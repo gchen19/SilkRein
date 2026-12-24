@@ -249,6 +249,7 @@ def _make_footprint(
                               tags=f"{fam} extracted")
         return fp, prepared, source, notes + more
     fp = dispatch(land.extraction, fam, _land_style(land.extraction, report))
+    notes += [("thermal_vias", note) for note in fp.notes]
     if report is not None and sides == 4 and land.body[2] != land.body[3]:
         notes.append(("equal_split", ("the pins of this rectangular package were split evenly over "
                                      "its four sides; check that against the drawing")))

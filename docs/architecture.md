@@ -1854,10 +1854,13 @@ It runs stages in this order:
 4. **Drill.** Excellon files plus the hit-count report and the PDF map.
 5. **Pick-and-place with DNP reconcile** (`fab_dnp.reconcile`, SR-2607). The footprint's DNP flag
    is set from the symbol in a staged copy (`asm_pcb`), so P&P and BOM drop the same parts.
-   `check_pos` verifies this, and `cleanup` removes the copy after the panel export.
+   `check_pos` verifies this, and `cleanup` removes the copy after the panel export. The file is on
+   the page origin, like the gerbers and drill (#707); `pos_variants` adds a vendor's layout
+   (`fab_placement`).
 6. **BOMs.** `_export_bom_variant` per variant (`raw`, `jlcpcb`, `lcsc`) uses `kicad-cli` field and
    label flags (`_BOM_VARIANT_SPECS`). The optional `jlc_catalog` adds basic/extended, stock and MOQ
-   columns through `parts.footprints.jlc_catalog`.
+   columns through `parts.footprints.jlc_catalog`, and `fab_jlc_part_check` compares each code's
+   catalog part with the symbol (`bom_reports["jlcpcb"]["part_check"]`, #691).
 7. **PDFs and 3D.**
    - PCB and schematic PDFs.
    - `_export_3d` writes STEP or another format. `on_escaping_models` is `refuse` or `strip` (SR-2789).

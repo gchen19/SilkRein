@@ -18,6 +18,7 @@ DEFAULT_TOLERANCE = 0.10
 
 _SI_PREFIXES: dict[str, float] = {
     "": 1.0,
+    "f": 1e-15,
     "p": 1e-12,
     "n": 1e-9,
     "µ": 1e-6,  # micro sign µ

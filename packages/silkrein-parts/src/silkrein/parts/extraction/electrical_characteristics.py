@@ -80,7 +80,13 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-from silkrein.core.pin_limits import match_table, normalize_mpn, write_cached
+from silkrein.core.pin_limits import (
+    NearTable,
+    match_table,
+    near_table,
+    normalize_mpn,
+    write_cached,
+)
 from silkrein.parts.footprints.triage_conditions import (
     CONDITION_UNITS,
     SENSED,
@@ -91,9 +97,23 @@ from silkrein.parts.footprints.triage_directions import MAGNITUDE_FIELDS
 from silkrein.parts.footprints.triage_units import Quantity, parse_quantity, tidy
 
 __all__ = [
-    "CONDITION_WORDS", "EC_FORMAT", "FILE_SUFFIX", "QUANTITIES", "ECError", "ECTable",
-    "cache_path", "ec_json", "load_ec_dir", "load_ec_json", "match_tables",
-    "merge_same_part", "row_quantity", "row_schema", "save_ec", "table_from_dict",
+    "CONDITION_WORDS",
+    "EC_FORMAT",
+    "FILE_SUFFIX",
+    "QUANTITIES",
+    "ECError",
+    "ECTable",
+    "cache_path",
+    "ec_json",
+    "load_ec_dir",
+    "load_ec_json",
+    "match_tables",
+    "merge_same_part",
+    "near",
+    "row_quantity",
+    "row_schema",
+    "save_ec",
+    "table_from_dict",
     "validate_table",
 ]
 
@@ -501,3 +521,9 @@ def match_tables(names: list[str], tables: list[ECTable]) -> list[tuple[ECTable,
             out.append(hit)
             pool = [t for t in pool if t is not hit[0]]
     return out
+
+
+def near(names: list[str], tables: list[ECTable]) -> NearTable | None:
+    """The table that may or may not be the part's, when :func:`match_tables` finds none
+    (:func:`silkrein.core.pin_limits.near_table`)."""
+    return near_table(names, {normalize_mpn(t.mpn): t for t in tables})

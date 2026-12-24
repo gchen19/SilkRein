@@ -22,6 +22,7 @@ from silkrein.parts.footprints.triage_checks import (
 from silkrein.parts.footprints.triage_datasheet import (
     evaluate_with_tables,
     load_tables,
+    table_notes,
 )
 from silkrein.parts.footprints.triage_directions import COMPUTED_FIELDS, SIZE_FIELDS
 from silkrein.parts.footprints.triage_heat import heat_warnings
@@ -53,6 +54,10 @@ from silkrein.parts.footprints.triage_scoring import (
     rank_survivors,
     validate_ranking,
 )
+from silkrein.parts.footprints.triage_search import (
+    coverage_warnings,
+    search_listings,
+)
 from silkrein.parts.footprints.triage_size import add_sizes
 from silkrein.parts.footprints.triage_thermal import (
     ThermalCheck,
@@ -73,6 +78,7 @@ from silkrein.parts.footprints.triage_warnings import (
     input_range_warnings,
     no_point_warnings,
     range_warnings,
+    supply_warnings,
     unstated_warnings,
 )
 
@@ -95,6 +101,9 @@ def derive_search_keywords(req: PartRequirement) -> str:
     """A DigiKey keyword query from the class + pinned (==/enum) constraints."""
     cmap = CLASS_ATTRIBUTE_MAPS[req.part_class]
     words = [cmap["search_keywords"]]
+    flags = cmap.get("flag_keywords", {})
+    words += dict.fromkeys(flags[c.field] for c in req.constraints
+                           if c.field in flags and c.op == "==" and c.value is True)
     for con in req.constraints:
         if con.op == "==" and isinstance(con.value, (int, float)) \
                 and not isinstance(con.value, bool):
@@ -322,9 +331,9 @@ def _rationale(survivors: list[dict], winners: list[str], why: str | None) -> st
 
 def _pull_candidates(req: PartRequirement, src: str,
                      backend_factory: Callable[[], Any] | None,
-                     limit: int) -> tuple[list | None, dict]:
-    """``(listings, source meta)`` of a distributor search derived from the spec, or
-    ``(None, structured error)``."""
+                     limit: int, ranking: str) -> tuple[list | None, dict]:
+    """``(listings, source meta)`` of a distributor search derived from the spec
+    (:func:`~.triage_search.search_listings`), or ``(None, structured error)``."""
     keywords = derive_search_keywords(req)
     try:
         backend = (backend_factory() if backend_factory is not None
@@ -338,12 +347,25 @@ def _pull_candidates(req: PartRequirement, src: str,
                       "error": f"no candidates given and {src} is unavailable: {reason}",
                       "query": keywords,
                       "hint": "pass candidates=[...] (PartListing dicts) to triage offline"}
-    listings, meta = backend.search_parts(keywords, limit=limit)
+    listings, meta = search_listings(
+        backend, req, keywords, source=src, limit=limit,
+        first_priority=_effective_priorities(req)[0] if ranking == "lexicographic" else None)
     if meta.get("error"):
         return None, {"ok": False, "error": f"{src} search failed: {meta['error']}",
                       "query": keywords}
-    return listings, {"query": keywords, "source": src,
-                      **{k: meta[k] for k in ("total", "returned") if k in meta}}
+    return listings, {"query": keywords, "source": src, **meta}
+
+
+def _shown(survivors: list[dict], fails: list[dict], source_meta: dict,
+           limit: int) -> tuple[list[dict], list[dict]]:
+    """The entries that the result lists. Of its own search, which reads several pages,
+    those are the ``limit`` best and as many that fail; ``counts`` has them all."""
+    if not source_meta or len(survivors) <= limit >= len(fails):
+        return survivors, fails
+    source_meta["listed"] = {"ranked": min(limit, len(survivors)),
+                             "fails": min(limit, len(fails)),
+                             "note": "the result lists the best parts only; counts has them all"}
+    return survivors[:limit], fails[:limit]
 
 
 def triage_parts(
@@ -367,7 +389,11 @@ def triage_parts(
     ``spec`` is a :class:`PartRequirement` or its dict interchange form.
     ``candidates`` are PartListing-shaped dicts (or PartListings); when
     omitted, a distributor keyword search derived from the spec supplies them
-    (guarded: missing creds return a structured error, never raise).
+    (guarded: missing creds return a structured error, never raise). That search pushes the
+    constraints down and sorts on the first priority where the source can, and reads up to
+    ``MAX_SEARCH_CALLS`` pages of ``limit`` listings (one API call each, 50 at most). The
+    result lists the ``limit`` best; ``source`` says what was read, and a warning says so
+    when more listings match than were (:mod:`.triage_search`).
 
     ``source`` selects the pull backend when ``candidates`` is omitted:
     ``"digikey"`` (default) or ``"mouser"``. Both expose the same
@@ -460,7 +486,8 @@ def triage_parts(
 
     source_meta: dict = {}
     if candidates is None:
-        candidates, source_meta = _pull_candidates(req, src, backend_factory, limit)
+        limit = max(1, int(limit))
+        candidates, source_meta = _pull_candidates(req, src, backend_factory, limit, ranking)
         if candidates is None:
             return source_meta
 
@@ -476,7 +503,7 @@ def triage_parts(
     asked = _asked_fields(req, weights)
     try:
         thermal, curve_problems = thermal_check(req, ec_tables, asked, part_thermal,
-                                                board_solver, curves)
+                                                board_solver, curves, candidates)
     except ValueError as exc:
         return {"ok": False, "error": f"invalid part_thermal: {exc}"}
     entries = _evaluate_candidates(req, candidates, ec_tables, currency, thermal, asked)
@@ -501,10 +528,13 @@ def triage_parts(
 
     survivors, winners, whys, extras, ranking_meta = _order(
         partition["meets"] + partition["marginal"], req)
+    listed, fails_listed = _shown(survivors, partition["fails"], source_meta, limit)
+    shown = {id(e) for e in listed}
 
     ranked_out = [{**_entry_dict(e), "rank": i, "why_over_next": why, **extra}
                   for i, (e, why, extra) in enumerate(
-                      zip(survivors, whys, extras, strict=True), start=1)]
+                      zip(survivors, whys, extras, strict=True), start=1)
+                  if id(e) in shown]
 
     price_extras: dict = {}
     if not price_usable:
@@ -514,11 +544,13 @@ def triage_parts(
             ask, candidates, ec_tables, thermal, _order, asked))
     thermal_out, thermal_warnings = thermal_extras(
         thermal, req, survivors, asked, candidates)
-    warnings = [*price_extras.pop("warnings", []), *_rail_warnings(req, survivors),
+    warnings = [*coverage_warnings(source_meta), *supply_warnings(ask, survivors, winners),
+                *price_extras.pop("warnings", []), *_rail_warnings(req, listed),
                 *linear_warnings(req.part_class, entries),
-                *no_point_warnings(req, survivors, asked), *unstated_warnings(req, survivors),
-                *range_warnings(req, survivors), *input_range_warnings(req, survivors),
-                *condition_warnings(req, survivors, asked), *ec_merged, *thermal_warnings,
+                *no_point_warnings(req, listed, asked), *unstated_warnings(req, listed),
+                *range_warnings(req, listed), *input_range_warnings(req, listed),
+                *condition_warnings(req, listed, asked), *ec_merged,
+                *table_notes(candidates, ec_tables), *thermal_warnings,
                 *heat_warnings(req, thermal, ec_tables, survivors, asked), *curve_problems,
                 *_default_order_warning(req, ranking, priorities, survivors)]
     if inspect is not None:
@@ -534,9 +566,9 @@ def triage_parts(
                    "meets": len(partition["meets"]),
                    "marginal": len(partition["marginal"]),
                    "fails": len(partition["fails"])},
-        "meets": [_entry_dict(e) for e in partition["meets"]],
-        "marginal": [_entry_dict(e) for e in partition["marginal"]],
-        "fails": [_entry_dict(e) for e in partition["fails"]],
+        "meets": [_entry_dict(e) for e in partition["meets"] if id(e) in shown],
+        "marginal": [_entry_dict(e) for e in partition["marginal"] if id(e) in shown],
+        "fails": [_entry_dict(e) for e in fails_listed],
         "ranked": ranked_out,
         "best": survivors[0]["listing"] if len(winners) == 1 else None,
         "rationale": _rationale(survivors, winners, whys[0] if whys else None),

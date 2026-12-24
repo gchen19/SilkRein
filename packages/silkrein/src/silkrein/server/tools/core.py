@@ -137,6 +137,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     # rules_from=pcb (SR-1202): grade the board where it lives — under whatever
     # .kicad_pro/.kicad_dru sit beside it; with none, refuse (SR-2410).
     from silkrein.core.drc import DetachedBoardError, detached_board_result
+    from silkrein.core.run_report import read_report
     try:
         drc = (_cli.drc(pcb, rules_from=pcb, allow_builtin_rules=allow_builtin_rules)
                if pcb else None)
@@ -145,7 +146,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         drc_out = detached_board_result(pcb, exc)
     else:
         drc_out = drc.to_dict() if drc else {"skipped": "no PCB found"}
-    completeness = (_erc_completeness(erc.report) if erc
+    completeness = (_erc_completeness(read_report(erc)) if erc
                     else {"skipped": "no schematic found"})
     if legacy_diag is not None:
         completeness["legacy_schematic"] = legacy_diag

@@ -167,8 +167,9 @@ def _board(mpn: str) -> dict:
         return {"ref": ref, "value": value, "footprint": "Resistor_SMD:R_0402_1005Metric",
                 "symbol": "Device:R", "properties": props}
     return {"parts": [part("R1", "10k", MPN=mpn), part("R2", "10k")],
-            "nets": [{"name": "VCC", "pins": ["R1.1"]}, {"name": "MID", "pins": ["R1.2", "R2.1"]},
-                     {"name": "GND", "pins": ["R2.2"]}],
+            "nets": [{"name": "VCC", "nodes": [["R1", "1"]]},
+                     {"name": "MID", "nodes": [["R1", "2"], ["R2", "1"]]},
+                     {"name": "GND", "nodes": [["R2", "2"]]}],
             "board": {"layers": 2, "fab_profile": "jlcpcb", "size_mm": [30, 20]}}
 
 

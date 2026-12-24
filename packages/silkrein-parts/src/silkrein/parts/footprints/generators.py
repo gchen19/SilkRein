@@ -284,8 +284,8 @@ def soic(
 ) -> Footprint:
     """Dual-row SMT package (SOIC, SOP, MSOP, SSOP, TSSOP, HSOP, HTSSOP).
 
-    ``pad_span_mm`` is the center-to-center distance between the two pad rows
-    (X direction). ``pincount`` must be even.
+    ``pad_span_mm`` is the X distance between the centers of the two pad rows, ``pincount`` even.
+    ``body_length_mm`` is the X size, ACROSS the rows, ``body_width_mm`` Y: not as in :func:`dip`.
 
     For power-SOIC variants with an exposed thermal pad (HSOP / HSOIC / HTSSOP
     / PowerSO), pass ``ep_size_mm`` for a square thermal slug or both
@@ -304,7 +304,7 @@ def soic(
     n_per_side = pincount // 2
     half_row_extent = (n_per_side - 1) * pitch_mm / 2
     half_pad_span = pad_span_mm / 2
-    half_crtyd_x = half_pad_span + pad_length_mm / 2 + courtyard_clearance_mm
+    half_crtyd_x = max(pad_span_mm + pad_length_mm, body_length_mm) / 2 + courtyard_clearance_mm
     half_crtyd_y = max(2 * half_row_extent + pad_width_mm, body_width_mm) / 2 + courtyard_clearance_mm
 
     _add_text_fields(fp, name, -half_crtyd_y - 0.5, half_crtyd_y + 0.5)

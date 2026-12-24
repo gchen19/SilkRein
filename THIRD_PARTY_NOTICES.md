@@ -58,6 +58,19 @@ text are in `kicad_mcp/tests/data/ibis/public/PROVENANCE.txt`.
   `kicad_mcp/tests/datasets/held_out/` were extracted from boards in its
   benchmark corpus (each fixture's `provenance.json` names the source board).
 
+## Fabrication-Toolkit
+
+- Project: https://github.com/bennymeg/Fabrication-Toolkit
+- License: Apache-2.0 (no NOTICE file upstream)
+- Used in: `packages/silkrein-fab/src/silkrein/fab/fab_placement_rotations.py`
+
+The rotation offsets of the JLCPCB placement file are a changed selection of
+`plugins/transformations.csv` at commit
+`7f627b6be76081b962161b9eb9fe3a326a18c915`: some patterns narrowed, and rows left
+out where a second public table (JLCKicadTools, GPL-3.0) disagrees. That second
+table was compared, not copied; the module records its differing angle for two
+package families.
+
 ## KiCad demo projects
 
 - Source: the `demos/` directory of KiCad's source tree,

@@ -44,14 +44,15 @@ from render_nogold_wiring import _best_seed                        # noqa: E402
 from kicad_mcp.authoring import build_project                      # noqa: E402
 from kicad_mcp.autorouter import FreeroutingJarBackend, autoroute  # noqa: E402
 from kicad_mcp.cli import KiCadCli                                 # noqa: E402
+from silkrein.core.run_report import require_report  # noqa: E402
 
 
 def drc_census(routed: Path, cli: KiCadCli) -> dict:
     """``unconnected`` + ERROR-severity violations **by type**. The by-type split
     is the whole point: `copper_edge_clearance` is the class the ring targets,
     and any OTHER type appearing is the ring's cost."""
-    rep = cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
-                  schematic_parity=False, rules_from=routed).report
+    rep = require_report(cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
+                                 schematic_parity=False, rules_from=routed))
     unc = rep.get("unconnected_items", []) or []
     errs = [v for v in rep.get("violations", []) if v.get("severity") == "error"]
     kinds: dict[str, int] = {}

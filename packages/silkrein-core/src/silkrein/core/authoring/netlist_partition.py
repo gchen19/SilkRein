@@ -48,6 +48,8 @@ import xml.etree.ElementTree as ET
 from collections.abc import Iterable
 from pathlib import Path
 
+from silkrein.core.authoring.stacked_pin_numbers import expand_pin_number
+
 # How many pins of a group to list in a finding. The full set is recoverable
 # from the spec; the report has to stay readable on a 115-part board.
 _PIN_SAMPLE = 8
@@ -124,8 +126,9 @@ def compare_partition(spec_nets: Iterable[tuple[str, Iterable]],
                       emitted: dict[str, frozenset]) -> dict:
     """The pure comparison: ``spec_nets`` is ``(name, [(ref, pin), ...])`` pairs,
     ``emitted`` is :func:`_export_netlist`'s shape. Returns the report dict
-    (without ``checked``)."""
-    spec = {name: frozenset((str(r), str(p)) for r, p in nodes)
+    (without ``checked``). A spec pin in stacked notation (``"[1,15]"``) is compared as
+    the pins KiCad's netlist lists for it (#693)."""
+    spec = {name: frozenset((str(r), n) for r, p in nodes for n in expand_pin_number(p))
             for name, nodes in spec_nets}
     emitted_pins = frozenset().union(*emitted.values()) if emitted else frozenset()
     owner: dict[tuple, str] = {}
@@ -194,8 +197,8 @@ def compare_net_names(sch_pins: dict[tuple, str],
       skipped under ``strict_footprints=False`` (parity: ``missing_footprint``)
       or a symbol pin its footprint does not number (``Q1.B`` on a footprint
       numbered 1-3 — parity files "No pad found for pin B" under
-      ``net_conflict`` too, but it is the SR-415 pin/pad agreement, which has its
-      own warning).
+      ``net_conflict`` too). One the spec put on a net is a finding all the same:
+      :func:`with_nodes_without_pad` lists it (#693).
     * ``pads_without_pin`` — a pad no schematic pin numbers (an unused
       footprint pad, a mounting hole); parity is silent on a netless one.
 
@@ -231,12 +234,26 @@ def with_net_names(report: dict, names: dict | None) -> dict:
     """Fold a :func:`compare_net_names` result into a partition ``report``.
     ``ok`` (present only on a checked partition) additionally requires no
     ``renamed`` pin; names that could not be compared leave ``ok`` as the
-    partition's and are warned about (:func:`partition_warnings`)."""
+    partition's and are warned about (:func:`partition_warnings`). A spec node with no
+    pad (:func:`with_nodes_without_pad`) makes it false whether or not they were."""
     names = names or names_not_checked("no board was compared")
     out = {**report, **names}
     if report.get("checked") and names["names_checked"]:
         out["ok"] = bool(report["ok"]) and not names["renamed"]
+    if report.get("checked") and names.get("nodes_without_pad"):
+        out["ok"] = False
     return out
+
+
+def with_nodes_without_pad(names: dict, rows: list[dict] | None) -> dict:
+    """The name half of a report plus ``nodes_without_pad`` (#693): each spec node the
+    board has no pad for, as ``{ref, pin, net, footprint}``. ``rows`` are the board
+    writer's ``pin_pad_map["unresolved"]``, whose warning names them; the key is absent
+    when there are none. ``pins_without_pad`` counts SCHEMATIC pins, wired or not."""
+    if not rows:
+        return names
+    return {**names, "nodes_without_pad": [
+        {k: r[k] for k in ("ref", "pin", "net", "footprint")} for r in rows]}
 
 
 def check_netlist_partition(sch_path: Path | str,

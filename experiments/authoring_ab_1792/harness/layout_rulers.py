@@ -9,7 +9,7 @@ gate, nothing is weighted, and there is no composite.
 
 The rulers, in the order of the row:
 
-* ``veto``       kicad-cli DRC on the refilled copy (errors, unconnected) — the columns the
+* ``veto``       ``run_drc`` on the refilled copy (errors, unconnected) — the columns the
                  round gate already has, repeated so a back-fill row stands alone
 * ``placement``  ``check_placement`` (courtyard overlaps, pad conflicts, parts outside the
                  outline, drilled pads in a courtyard, ratsnest crossings)
@@ -25,8 +25,8 @@ The rulers, in the order of the row:
 
 Three things are this file's own choices and are recorded in ``row["params"]``:
 
-1. The board is measured on a copy refilled by ``kicad-cli pcb drc --refill-zones
-   --save-board`` with its ``.kicad_pro`` beside it, so a stale pour cannot move a ruler.
+1. The board is measured on a refilled copy with its ``.kicad_pro`` and ``.kicad_dru`` beside
+   it, so a stale pour cannot move a ruler and the board's custom rules are in force.
 2. Net names are taken from the BOARD: an arm may name its nets anything (the netlist check
    compares pin sets), so each spec net is mapped to the board net its pads carry.
 3. The specs carry no currents. Every supply rail is checked at one assumed current. It is
@@ -41,7 +41,6 @@ import json
 import re
 import shutil
 import statistics
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -94,28 +93,30 @@ def _tool(res: dict) -> dict:
 
 
 def refilled_copy(pcb: Path, workdir: Path) -> tuple[Path, dict]:
-    """``pcb`` copied into ``workdir`` with its project file and refilled by KiCad's DRC.
-    Returns the copy and the DRC census of it."""
+    """``pcb`` copied into ``workdir`` with its project AND custom-rules files, refilled, then
+    graded by ``run_drc`` under those rules. Returns the copy and the DRC census of it.
+
+    The rules files stay beside the copy, because the other rulers read them too. A board
+    with no ``.kicad_pro`` is refused (``DetachedBoardError``), as by every DRC surface."""
+    from kicad_mcp.drc import SIDECAR_EXTS, run_drc, run_refill_zones, stage_design_rules
     workdir.mkdir(parents=True, exist_ok=True)
     copy = workdir / pcb.name
     shutil.copy(pcb, copy)
-    pro = pcb.with_suffix(".kicad_pro")
-    if pro.exists():
-        shutil.copy(pro, workdir / pro.name)
+    for ext in SIDECAR_EXTS:        # a reused workdir must not lend the board an older rules file
+        copy.with_suffix(ext).unlink(missing_ok=True)
+    stage_design_rules(copy, rules_from=pcb)
     rep = workdir / "drc_refilled.json"
     rep.unlink(missing_ok=True)
-    # every colliding pair, not the first per track (SR-3423): the argument run_drc passes
-    from kicad_mcp.cli import DRC_COMPLETENESS_ARGS
-    r = subprocess.run(["kicad-cli", "pcb", "drc", "--format", "json", "--severity-all", "--refill-zones",
-                        "--save-board", *DRC_COMPLETENESS_ARGS, "-o", str(rep), str(copy)],
-                       capture_output=True, text=True, timeout=900, check=False)
-    if not rep.exists():
-        raise RuntimeError(f"kicad-cli pcb drc wrote no report for {copy}: {r.stderr[-300:]}")
-    e = json.loads(rep.read_text())
-    c = collections.Counter((v["severity"], v["type"]) for v in e["violations"])
-    return copy, {"drc_errors": sum(n for (sev, _), n in c.items() if sev == "error"),
-                  "unconnected": len(e.get("unconnected_items", [])),
-                  "project_rules": pro.exists()}
+    fill = run_refill_zones(copy, rules_from=pcb)
+    if not fill.ok:
+        raise RuntimeError(f"zone refill failed for {copy}: {fill.stderr[-300:]}")
+    res = run_drc(copy, report_path=rep, schematic_parity=False, rules_from=pcb)
+    if res.report is None:
+        raise RuntimeError(f"kicad-cli pcb drc wrote no report for {copy}: {res.stderr[-300:]}")
+    return copy, {"drc_errors": sum(v["severity"] == "error" for v in res.report["violations"]),
+                  "unconnected": len(res.report.get("unconnected_items", [])),
+                  "project_rules": bool(res.design_rules["project"]),
+                  "custom_rules": bool(res.design_rules["dru"])}
 
 
 def board_nets(pcb: Path, spec: dict) -> dict:

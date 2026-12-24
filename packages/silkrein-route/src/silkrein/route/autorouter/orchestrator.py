@@ -12,6 +12,7 @@ from typing import Any, Iterable, Optional
 
 from silkrein.core.cli import KiCadCli
 from silkrein.core.drc import board_design_rules, stage_design_rules
+from silkrein.core.run_report import read_report
 
 from .. import intent_dsn as _intent_dsn  # module ref: it imports us
 from . import deadline as _dl
@@ -23,7 +24,6 @@ from .board_constraints import reads_board_constraints
 from .budget_spent import stamp_budget_spent
 from .fr_budget import retry_budget, stamp_budget
 from .route_verdict import is_routing_error, pad_only_mask_bridges
-from .route_verdict import simple_drc_delta as _simple_drc_delta  # moved, SR-2888
 
 _RULES_EXTS = (".kicad_pro", ".kicad_dru")
 
@@ -419,10 +419,10 @@ class _AutoroutePass:
             return
         cli, pcb, workdir = self.cli, self.pcb, self.workdir
 
-        def grade(board: Path) -> dict:
+        def grade(board: Path) -> dict | None:
             if _has_copper_pour(board):
                 cli.refill_zones(board, rules_from=pcb)
-            return cli.drc(board, schematic_parity=False, rules_from=pcb).report or {}
+            return read_report(cli.drc(board, schematic_parity=False, rules_from=pcb))
 
         self.neck_repair_info = repair_sub_min_tracks(
             pcb, self.pcb_out_tmp, (min_um or 0.0) / 1000.0, grade, workdir,
@@ -441,7 +441,7 @@ class _AutoroutePass:
         # the margin-padded copper survives). Degrades to FR-only without KRT.
         cooperative_summary = None
         if cooperative:
-            def _grade(board: Path) -> dict:
+            def _grade(board: Path) -> dict | None:
                 """Refilled DRC report of a COPY of ``board`` (originals untouched),
                 against the ORIGINAL board's rules files. SR-1864: ``rules_from`` is
                 the input board alone — never the candidate's own sidecars, which
@@ -453,12 +453,16 @@ class _AutoroutePass:
                 shutil.copy(board, probe)
                 if _has_copper_pour(probe):
                     cli.refill_zones(probe, rules_from=pcb)
-                return cli.drc(probe, schematic_parity=False, rules_from=pcb).report or {}
+                return read_report(cli.drc(probe, schematic_parity=False, rules_from=pcb))
 
             from . import finish_adoption as _fa
             from .cooperative import krt_finish_residual, poured_plane_nets
             fr_report = _grade(pcb_out_tmp)
             fr_unrouted = _fa.unconnected(fr_report)
+            if fr_report is None:
+                cooperative_summary = {"stage": "not_graded", "adopted": False,
+                                       "reason": "the DRC of the Freerouting board gave no "
+                                                 "report, so its open nets are unknown"}
             if fr_unrouted > 0:
                 rn = route_nets
                 if rn is None:
@@ -633,11 +637,6 @@ class _AutoroutePass:
                 drc_rules_from=pcb, report_path=workdir / "after.drc.json",
                 before_report=drc_before.report, refill=_has_copper_pour(pcb_out_tmp))
             result.update(extra)
-            result["drc_delta"] = _simple_drc_delta(
-                drc_before.report or {}, drc_after.report or {},
-            )
-            result["drc_before"] = drc_before.report
-            result["drc_after"] = drc_after.report
             # SR-1229: an honest verdict beside the delta. ``ok`` used to mean only
             # "the router ran"; a KRT sub-rule rescue that laid 0.127 mm tracks
             # under a 0.2 mm board minimum came back ``ok: true`` with
@@ -645,13 +644,11 @@ class _AutoroutePass:
             # out of ``drc_after`` (TPS62130 bare arm). Now: errors by type, the
             # errors this route ADDED, ``drc_clean``, and — when a cooperative
             # finish was adopted and added errors — ``ok: False`` with the reason.
-            verdict = drc_verdict(drc_before.report or {}, drc_after.report or {},
-                                  cooperative_summary)
-            result.update(verdict["result"])
-            # SR-1903: ``drc_clean`` is the verdict; say why it is False.
-            from .route_verdict import not_clean_reasons
-            result["not_clean_reasons"] = not_clean_reasons(
-                result["drc_errors_by_type"], result["unconnected_after"])
+            # SR-1903: ``drc_clean`` is the verdict; ``not_clean_reasons`` why it is
+            # False. #683: a DRC that gave no report leaves it None, never clean.
+            from .route_verdict import graded_result
+            keys, verdict = graded_result(drc_before, drc_after, cooperative_summary)
+            result.update(keys)
             if cooperative_summary is not None and verdict["adopted_with_violations"]:
                 cooperative_summary["adopted_with_violations"] = verdict["adopted_with_violations"]
                 result["ok"] = False
@@ -715,7 +712,7 @@ class _AutoroutePass:
             if not iso_gate.get("ok", True):
                 result["ok"] = False
                 result["stage"] = "isolation_gate"
-                result["reason"] = (
+                result["reason"] = iso_gate.get("reason") or (
                     f"{iso_gate['counts']['violations']} isolation spacing "
                     f"violation(s) on the routed board — refusing to report a "
                     f"successful route. The autorouter honours the DSN "
@@ -1063,7 +1060,9 @@ def autoroute(
     is False. ``netclass_floor_check`` / ``warnings`` name any net class in the
     board's own ``.kicad_pro`` that sits below that project's design-rule
     minimums (:func:`route_verdict.netclass_floor_check`) — such a board routes
-    sub-fab; the project file is never rewritten here.
+    sub-fab; the project file is never rewritten here. ``uncoupled_pairs`` + a
+    warning name each pair of a differential net class this route laid as two
+    ordinary nets (:mod:`.pair_notice`, #687).
 
     Returns a dict with ``ok``, ``backend_result``, ``pcb_out``,
     ``dsn_path`` (the DSN the backend routed, kept beside the routed board as
@@ -1172,6 +1171,8 @@ def _flag_self_short(result: dict, pcb=None, confirm=None, verify=True) -> dict:
     _pcs.confirm_routed(result, pcb, confirm, regrade=verify)
     from .route_verdict import stamp_routed_track_widths  # #246: laid < its class
     stamp_routed_track_widths(result, pcb)
+    from .pair_notice import stamp_uncoupled_pairs
+    stamp_uncoupled_pairs(result, pcb)                       # #687: pairs, not coupled
     from .edge_nudge import self_short_report
     rep = self_short_report(result)
     if rep is not None:
@@ -1328,7 +1329,8 @@ def _adopt_short_repair(p: _AutoroutePass, board: Path, repaired: Path, rep: dic
     p.verify_drc()
     p.isolation_gate()
     was = int(result["unconnected_after"]) + sum(result["drc_errors_by_type"].values())
-    now = int(p.result["unconnected_after"]) + sum(p.result["drc_errors_by_type"].values())
+    now = (was if p.result.get("drc_unrun")         # not graded: never an improvement
+           else int(p.result["unconnected_after"]) + sum(p.result["drc_errors_by_type"].values()))
     left = added_shorts(p.result)
     tail = (f"{result['unconnected_after']} unconnected + {result['drc_errors_by_type']} -> "
             f"{p.result['unconnected_after']} + {p.result['drc_errors_by_type']}")
@@ -1473,7 +1475,7 @@ def _errors_by_type(report: dict) -> dict[str, int]:
     return dict(sorted(out.items()))
 
 
-def drc_verdict(before: dict, after: dict, cooperative: dict | None) -> dict:
+def drc_verdict(before: dict | None, after: dict | None, cooperative: dict | None) -> dict:
     """SR-1229 — the manufacturability verdict of a route, from its before/after DRC.
 
     Returns ``{"result": {...}, "adopted_with_violations": {...}|None, "reason", "warning"}``
@@ -1481,10 +1483,20 @@ def drc_verdict(before: dict, after: dict, cooperative: dict | None) -> dict:
     (after − before, positive only), ``unconnected_after`` and ``drc_clean``
     (0 errors AND 0 unconnected). ``adopted_with_violations`` is the added-errors
     dict when a cooperative (KRT) finish was adopted and the route added errors —
-    the sub-rule rescue class — and is ``None`` otherwise. Pure; unit-tested."""
+    the sub-rule rescue class — and is ``None`` otherwise. Pure; unit-tested.
+
+    ``None`` for a report is a DRC that did not run (#683): with no ``after`` every
+    result key is ``None``, with no ``before`` only ``drc_errors_added_by_type``."""
+    if after is None:
+        return {"result": dict.fromkeys(("drc_errors_by_type", "drc_errors_added_by_type",
+                                         "unconnected_after", "drc_clean",
+                                         "mask_bridge_pad_only")),
+                "adopted_with_violations": None, "reason": None,
+                "warning": "the routed board was not graded: its DRC gave no report"}
     b = _errors_by_type(before)
     a = _errors_by_type(after)
-    added = {t: a[t] - b.get(t, 0) for t in a if a[t] > b.get(t, 0)}
+    added = (None if before is None
+             else {t: a[t] - b.get(t, 0) for t in a if a[t] > b.get(t, 0)})
     unconnected = len(after.get("unconnected_items", [])) if isinstance(after, dict) else 0
     clean = (not a) and unconnected == 0
     adopted = bool(cooperative and cooperative.get("adopted"))
@@ -1503,6 +1515,9 @@ def drc_verdict(before: dict, after: dict, cooperative: dict | None) -> dict:
         warning = reason
     elif added:
         warning = f"route added DRC errors {added} — see drc_errors_added_by_type"
+    elif before is None:
+        warning = ("the input board's DRC gave no report, so which errors this route "
+                   "added is unknown")
     return {"result": {"drc_errors_by_type": a, "drc_errors_added_by_type": added,
                        "unconnected_after": unconnected, "drc_clean": clean,
                        "mask_bridge_pad_only": pad_only_mask_bridges(after)},

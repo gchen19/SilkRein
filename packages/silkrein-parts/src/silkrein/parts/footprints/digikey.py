@@ -900,6 +900,8 @@ class DigiKeyBackend:
         self, keywords: str, *, limit: int = 10,
         manufacturer: Optional[str] = None,
         filter_request: Optional[dict] = None,
+        offset: int | None = None,
+        sort: dict | None = None,
     ) -> tuple[list[PartListing], dict]:
         """Selection/identification search — the working metadata half.
 
@@ -911,9 +913,12 @@ class DigiKeyBackend:
         non-matches are kept so the agent can still see alternatives.
 
         ``filter_request`` (issue SR-368) is a DigiKey ``FilterOptionsRequest``
-        (e.g. ``{"ParameterFilterRequests": [...]}``) posted alongside the
+        (e.g. ``{"ParameterFilterRequest": {...}}``) posted alongside the
         keywords to push parametric constraints server-side. Omitting it leaves
         the request body byte-identical to the keyword-only path.
+
+        ``offset`` skips that many hits, for a later page. ``sort`` is a DigiKey
+        ``SortOptions`` (``{"Field": "Price", "SortOrder": "Ascending"}``).
 
         ``meta`` carries diagnostics: ``total`` (DigiKey's ProductsCount),
         ``returned`` (len after limit), ``exact_matches``, and — when the
@@ -932,9 +937,11 @@ class DigiKeyBackend:
 
         limit = max(1, min(int(limit), 50))  # DigiKey caps keyword Limit at 50
         url = f"{self._base_url}/products/v4/search/keyword"
-        body: dict = {"Keywords": kw, "Limit": limit, "Offset": 0}
+        body: dict = {"Keywords": kw, "Limit": limit, "Offset": offset or 0}
         if filter_request:
             body["FilterOptionsRequest"] = filter_request
+        if sort:
+            body["SortOptions"] = sort
         try:
             raw = _http_post_json(url, body, self._api_headers())
         except Exception as exc:  # noqa: BLE001 — surface network errors as meta

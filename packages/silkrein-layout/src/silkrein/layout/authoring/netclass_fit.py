@@ -234,16 +234,22 @@ def pad_conflict_warnings(conflicts: list[dict]) -> list[str]:
 # --- result plumbing --------------------------------------------------------
 
 def netclass_fit_report(circuit, net_settings: dict | None,
-                        scaling: list[dict], diff_pairs: list[dict] = ()) -> dict:
-    """``{"scaling", "pad_conflicts", "diff_pairs"}`` for one build (the last is
-    SR-2641's solved differential classes, passed through). Impedance
+                        scaling: list[dict], diff_pairs: list[dict] = (),
+                        pair_overrides: list[dict] = ()) -> dict:
+    """``{"scaling", "pad_conflicts", "diff_pairs", "current_warnings"}`` for one
+    build (``diff_pairs`` is SR-2641's solved differential classes, passed through;
+    the last is :func:`.declared_current.declared_current_warnings`, #685). Impedance
     classes (``Z<ohm>_<net>``) are left out of the pad check: their width is a
     solved Z0 and the SR-546 neck in the ``.kicad_dru`` already narrows them at
     the pad."""
     import re
+
+    from .declared_current import declared_current_warnings
     imp = {c.get("name") for c in (net_settings or {}).get("classes") or ()
            if re.match(r"Z\d", str(c.get("name", "")))}
     return {"scaling": list(scaling), "diff_pairs": list(diff_pairs),
+            "current_warnings": declared_current_warnings(
+                circuit, net_settings, pair_overrides),
             "pad_conflicts": netclass_pad_conflicts(circuit, net_settings,
                                                     skip_classes=imp)}
 
@@ -265,6 +271,7 @@ def note_netclass_fit(pcb_result: dict, fit: dict | None) -> None:
         from silkrein.core.authoring.diff_pair_impedance import diff_pair_warnings
         pcb_result["diff_pair_impedance"] = list(fit["diff_pairs"])
         lines += diff_pair_warnings(fit["diff_pairs"])
+    lines += fit.get("current_warnings") or []
     if lines:
         pcb_result["warnings"] = list(pcb_result.get("warnings") or []) + lines
 

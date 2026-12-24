@@ -651,9 +651,12 @@ def select_opamp(request: dict, candidates: list | None = None,
     or None, and ``refused`` names each better-ranked part and what it failed.
     Nothing is picked while the profile has a target no op-amp can meet
     (``profile["unmet"]``). ``triage``'s ``price_basis``, and its warning that
-    another part is best at quantity, compare only parts that pass here.
+    another part is best at quantity, compare only parts that pass here. Its warning of a
+    first part that is out of stock or going away is left out: that part is refused here.
     """
     from silkrein.authoring.authoring.filter_synthesis import synthesize_filter
+    from silkrein.parts.footprints.triage_search import coverage_warnings
+    from silkrein.parts.footprints.triage_warnings import NO_FLOOR
 
     profile = synthesize_filter(dict(request))["opamp_profile"]
 
@@ -685,4 +688,10 @@ def select_opamp(request: dict, candidates: list | None = None,
             res.pop(key, None)
             if again.get(key):
                 res[key] = again[key]
+        # the second ranking was given its parts, so it knows nothing of the search
+        if missed := coverage_warnings(res.get("source") or {}):
+            res["warnings"] = [*missed, *res.get("warnings", [])]
+    kept = [w for w in res.pop("warnings", []) if NO_FLOOR not in w]
+    if kept:
+        res["warnings"] = kept
     return out

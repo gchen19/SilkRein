@@ -367,6 +367,20 @@ def _select_parts(opamp_request: dict | None, power: dict | None,
     return {"mode": "triage", "selections": selections}, pool
 
 
+def _keep_search(sel: dict, before: list, warnings: list) -> None:
+    """A retry judges what the first attempt's search read, so it says what that was."""
+    from silkrein.parts.footprints.triage_search import coverage_warnings
+
+    source = next((s["source"] for s in before
+                   if s["part_class"] == "opamp" and "source" in s), None)
+    if source is None:
+        return
+    sel["source"] = source
+    if missed := coverage_warnings(source):
+        sel["warnings"] = [*missed, *sel.get("warnings", [])]
+        warnings.extend(f"part_selection (opamp): {w}" for w in missed)
+
+
 def _select_for_attempt(result: dict, opamp_request: dict | None, pool: list | None,
                         part_candidates: dict | None, pipeline: list,
                         warnings: list) -> tuple[dict | None, list | None]:
@@ -387,6 +401,7 @@ def _select_for_attempt(result: dict, opamp_request: dict | None, pool: list | N
         pool = (part_candidates or {}).get("opamp")
     sel, pool = _select_opamp(opamp_request, pool, pipeline, warnings)
     record = result["part_selection"]
+    _keep_search(sel, record["selections"], warnings)
     record["selections"] = [sel, *(s for s in record["selections"]
                                    if s["part_class"] != "opamp")]
     return sel, pool
@@ -541,9 +556,13 @@ def _sweep_bounds(mask: dict) -> tuple:
 
 def _erc_summary(erc_result) -> dict:
     """Compact severity/type counts from a kicad-cli ERC report."""
+    from silkrein.core.run_report import no_report_reason, read_report
     counts: dict = {}
     errors = warnings_n = 0
-    report = erc_result.report or {}
+    report = read_report(erc_result)
+    if report is None:
+        return {"ok": False, "error_count": None, "warning_count": None, "violations": {},
+                "reason": no_report_reason(erc_result, "ERC"), "report_path": None}
     for sheet in report.get("sheets", []):
         for v in sheet.get("violations", []):
             sev = v.get("severity", "?")
@@ -594,7 +613,8 @@ def _realize_attempt(spec: dict, mask: dict, out_dir, name: str,
     erc = _erc_summary(KiCadCli().erc(sch))
     out["erc"] = erc
     _step(pipeline, "erc", "kicad-cli sch erc", erc["ok"],
-          f"{erc['error_count']} error(s), {erc['warning_count']} warning(s)")
+          erc.get("reason")
+          or f"{erc['error_count']} error(s), {erc['warning_count']} warning(s)")
     if not erc["ok"]:
         out["verdict"] = "erc_failed"
         return out

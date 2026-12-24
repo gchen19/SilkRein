@@ -87,6 +87,10 @@ steps run every time, in order**:
    (open — e.g. one a lock re-pose left after selection) entry refuses the
    build under `strict_net_merge`; `False` ships both as a report. Read
    `checked` on every `ok` result.
+   Since #693 so does a spec node whose pin has no pad on its footprint
+   (`node_without_pad`, before the search; `nodes_without_pad` in the report):
+   give the part a `pin_map`. Pins stacked on a wired pin (a module's hidden GND
+   pins) get its net on the board, as in KiCad's netlist.
    Since SR-1974 the same report also compares the schematic's net NAMES
    with the names on the board's pads: a `renamed` entry (what
    `--schematic-parity` calls `net_conflict`) makes `netlist_partition.ok`

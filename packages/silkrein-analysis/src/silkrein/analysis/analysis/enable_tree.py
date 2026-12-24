@@ -1,11 +1,13 @@
 """Enable-tree extraction (algorithm B).
 
 For each pin tagged ``enable`` or ``reset``, figure out who — if anyone — is
-driving it. Three outcomes per pin:
+driving it. The outcomes per pin:
 
   - active-driven by a component's output pin (GPIO, PG output, etc.)
-  - hardware-enabled by a pull-resistor to a power rail (hw-default)
-  - tied directly to a power rail (always-on when that rail is up)
+  - hardware-enabled by a pull-resistor to the level the part runs at
+  - tied directly to a rail at that level (always-on when that rail is up)
+  - held inactive by its pull or tie, waiting for a driver the net does not show
+    as an output, or of undecided polarity (#697, ``held_pins``)
   - floating (no driver, no pull, no rail) → violation seed for algorithm C
 
 Also flags the open-drain / wired-OR case when multiple drivers coexist.
@@ -23,6 +25,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+from silkrein.analysis.analysis import held_pins
 from silkrein.analysis.analysis.graph import CausalityGraph, NetGraph
 
 # Single-gate 74-family ICs. Conservative match — looks for the "74" family
@@ -168,6 +171,7 @@ def build_enable_tree(graph: NetGraph, causality: Optional[CausalityGraph] = Non
     hw_enabled: list[dict] = []
     rail_tied: list[dict] = []
     contention: list[dict] = []  # open-drain bus or multiple drivers
+    judged: dict[str, list[dict]] = {k: [] for k in held_pins.BUCKETS}
 
     for (ref, pin), tags in graph.pin_tags.items():
         if tags.function not in ("enable", "reset"):
@@ -177,13 +181,18 @@ def build_enable_tree(graph: NetGraph, causality: Optional[CausalityGraph] = Non
             continue
         net_kind = graph.net_kind(net_name)
 
-        # Case 1: pin tied directly to a power rail → always-on when rail present.
-        if net_kind == "power":
+        # Case 1: pin tied directly to a rail → always-on when rail present, if that
+        # is the level the part runs at.
+        if net_kind in ("power", "ground"):
+            held = held_pins.assess(graph, ref, pin, tags.function, [], _node_is_driver)
+            if held:
+                judged[held[0]].append(held[1])
+                continue
             rail_tied.append({
                 "target": ref, "target_pin": pin, "function": tags.function,
                 "rail": net_name,
             })
-            if causality is not None:
+            if causality is not None and net_kind == "power":
                 causality.add_power_edge(net_name, ref)
             continue
 
@@ -226,7 +235,10 @@ def build_enable_tree(graph: NetGraph, causality: Optional[CausalityGraph] = Non
         else:
             # Case 3: no active driver. Check for pull resistors.
             pulls = _find_pull_rails(graph, net_name, exclude_refs={ref})
-            if pulls:
+            held = held_pins.assess(graph, ref, pin, tags.function, pulls, _node_is_driver)
+            if held:
+                judged[held[0]].append(held[1])
+            elif pulls:
                 hw_enabled.append({
                     "target": ref, "target_pin": pin, "function": tags.function,
                     "net": net_name, "pulls": pulls,
@@ -240,10 +252,13 @@ def build_enable_tree(graph: NetGraph, causality: Optional[CausalityGraph] = Non
                     "net": net_name,
                 })
 
+    held_pins.assess_marked_pins(graph, judged, _find_pull_rails, _node_is_driver)
+    held_pins.record(causality, judged)
     return {
         "active_edges": edges,
         "hw_enabled": hw_enabled,
         "rail_tied": rail_tied,
         "contention": contention,
         "floating": floating,
+        **judged,
     }

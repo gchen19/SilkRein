@@ -287,8 +287,9 @@ def _spec(r2: str = "10k") -> dict:
     fp = "Resistor_SMD:R_0402_1005Metric"
     return {"parts": [{"ref": "R1", "value": "10k", "footprint": fp, "symbol": "Device:R"},
                       {"ref": "R2", "value": r2, "footprint": fp, "symbol": "Device:R"}],
-            "nets": [{"name": "VCC", "pins": ["R1.1"]}, {"name": "MID", "pins": ["R1.2", "R2.1"]},
-                     {"name": "GND", "pins": ["R2.2"]}],
+            "nets": [{"name": "VCC", "nodes": [["R1", "1"]]},
+                     {"name": "MID", "nodes": [["R1", "2"], ["R2", "1"]]},
+                     {"name": "GND", "nodes": [["R2", "2"]]}],
             "board": {"layers": 2, "fab_profile": "jlcpcb", "size_mm": [30, 20]}}
 
 

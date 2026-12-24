@@ -137,8 +137,8 @@ def save_current_format(
     """:func:`save_to_pretty`, then :func:`upgrade_saved_footprint`.
 
     ``(path, warnings)`` — what a tool that hands the file to ``build_pcb``
-    should call (SR-3035).
+    should call (SR-3035). The warnings start with the generator's own ``fp.notes``.
     """
     out = save_to_pretty(with_mount_attr(fp), pretty_dir, filename)
     note = upgrade_saved_footprint(out)
-    return out, [note] if note else []
+    return out, [*fp.notes, *([note] if note else [])]

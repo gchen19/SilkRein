@@ -43,6 +43,8 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
+from silkrein.core.run_report import no_report_reason, read_report
+
 #: #186: item kinds a router lays. ``items[*].description`` starts with one of
 #: these ("Track [GND] on F.Cu, …", "Via [RX] on F.Cu - B.Cu"); pads read
 #: "Pad 1 […] of U2", "PTH pad 12 […] of J1", "NPTH pad of J4".
@@ -94,6 +96,8 @@ def stamp_clean_verdict(result: Any) -> Any:
 
     * graded (``drc_errors_by_type`` / ``unconnected_after`` present):
       ``drc_clean`` is recomputed from them and the reasons listed;
+    * routed, but the DRC gave no report (``drc_unrun``, #683): ``drc_clean:
+      None`` with that reason;
     * no board (``ok`` falsy, never graded): ``drc_clean: False`` with the
       stage / reason the route stopped at;
     * produced but not graded (``verify=False``): ``drc_clean: None`` — unknown
@@ -106,7 +110,11 @@ def stamp_clean_verdict(result: Any) -> Any:
         reasons = not_clean_reasons(result.get("drc_errors_by_type"),
                                     result.get("unconnected_after"))
         result["drc_clean"] = not reasons
+        result.pop("drc_unrun", None)        # an earlier grade failed, this one did not
         result["not_clean_reasons"] = reasons
+    elif result.get("drc_unrun"):
+        result["drc_clean"] = None
+        result["not_clean_reasons"] = [result["drc_unrun"]]
     elif not result.get("ok"):
         why = result.get("reason") or (result.get("backend_result") or {}).get("reason")
         stage = result.get("stage")
@@ -318,8 +326,37 @@ def stamp_routed_track_widths(result: Any, project_pcb: Path | str | None) -> An
     return result
 
 
-def simple_drc_delta(before: dict, after: dict) -> dict:
-    """Per-kind before/after counts. Matches the shape used in ipc.move_footprint."""
+def graded_result(before: Any, after: Any, cooperative: dict | None = None,
+                  ) -> tuple[dict[str, Any], dict[str, Any]]:
+    """``(result keys, drc_verdict)`` of a route from its before / after DRC runs.
+
+    The keys are ``drc_delta``, ``drc_before``, ``drc_after``, the
+    :func:`orchestrator.drc_verdict` ones and ``not_clean_reasons``. When the after
+    run gave no report the board was not graded (#683): ``drc_clean``,
+    ``unconnected_after`` and the error counts are ``None`` and ``drc_unrun`` says
+    why, so nothing downstream reads zero errors off a DRC that did not run."""
+    from .orchestrator import drc_verdict
+    b, a = read_report(before), read_report(after)
+    verdict = drc_verdict(b, a, cooperative)
+    keys = {"drc_delta": simple_drc_delta(b, a), "drc_before": b, "drc_after": a,
+            **verdict["result"]}
+    why = no_report_reason(after)
+    if why:
+        keys["drc_unrun"] = f"not graded: {why}"
+        verdict["warning"] = f"the routed board was {keys['drc_unrun']}"
+        keys["not_clean_reasons"] = [keys["drc_unrun"]]
+    else:
+        keys["not_clean_reasons"] = not_clean_reasons(keys["drc_errors_by_type"],
+                                                      keys["unconnected_after"])
+    return keys, verdict
+
+
+def simple_drc_delta(before: dict | None, after: dict | None) -> dict:
+    """Per-kind before/after counts. Matches the shape used in ipc.move_footprint.
+    ``{"checked": False, "reason": …}`` when a side has no report, as there."""
+    for side, rep in (("before", before), ("after", after)):
+        if rep is None:
+            return {"checked": False, "reason": f"the {side} DRC gave no report"}
     out: dict[str, Any] = {"by_kind": {}, "totals": {}}
     for kind in ("violations", "unconnected_items"):
         b = before.get(kind, []) if isinstance(before, dict) else []
