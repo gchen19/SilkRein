@@ -46,6 +46,8 @@ _SMALL_SHARE = 0.05
 _NO_LOAD_IQ = ("the supply current is the one without load: a bipolar regulator's ground "
                "current rises with its load")
 _ESTIMATED = "an estimate from RDS(on): give an efficiency curve for this input and output"
+#: A part's own frequency is within this share of the one it is listed with.
+_SAME_FREQUENCY = 0.2
 _TYPICAL = "the efficiency is a typical part's, not a guaranteed one"
 
 
@@ -73,6 +75,7 @@ class Value:
                                     # operating point, by condition
     basis: str = ""                 # a reading of it that the source does not confirm
     from_c: float | None = None     # the lowest temperature it holds at
+    limit: bool = False             # a table's MIN or MAX: the part's own can be another
 
     @property
     def lacking(self) -> list[str]:
@@ -333,8 +336,9 @@ def _at(case: Case, vin: float | Asked, load: float) -> dict[str, Asked]:
 
 def _curve_loss(case: Case, vin: float, load: float) -> tuple[Loss | None, list[str]]:
     """The loss from the curves given at this input, output and load: of several the worst
-    efficiency, of those that say their switching frequency first where the project states
-    one. Else why each does not apply."""
+    efficiency. Those at the project's switching frequency come first, or where it states
+    none those that say no other than the part is listed with. Else why each does not
+    apply."""
     asked = case.point["supply"]
     here = asked if asked.nominal == vin else Asked((vin,) * 2)
     found, why = [], []
@@ -345,8 +349,9 @@ def _curve_loss(case: Case, vin: float, load: float) -> tuple[Loss | None, list[
         if far or read.value is None:
             why.append(f"{c.label} does not apply: {'; '.join(far) or read.why}")
         else:
-            found.append((read.value - c.uncertainty, read.value, c, left_open,
-                          "frequency" in gaps))
+            other = [] if "frequency" in case.point else _not_as_listed(case, c)
+            found.append((read.value - c.uncertainty, read.value, c, left_open + other,
+                          bool(other) or "frequency" in gaps))
     if not found:
         return None, why
     worst, eta, c, left_open, _ = min(found, key=lambda x: (x[4], x[0], x[1], x[2].label))
@@ -361,10 +366,24 @@ def _curve_loss(case: Case, vin: float, load: float) -> tuple[Loss | None, list[
         Lack(f"efficiency curve: {text}", elsewhere=True) for text in left_open)), why
 
 
+def _not_as_listed(case: Case, c: Curve) -> list[str]:
+    """That a curve was measured at another switching frequency than the part is listed
+    with, if it was (#721). One limit of a range, which a resistor may set, tells nothing."""
+    span, own = c.series.given().spans.get("freq"), case.values.get("switching_frequency")
+    if span is None or own is None or own.limit:
+        return []
+    if span[0] * (1 - _SAME_FREQUENCY) <= own.amount <= span[1] * (1 + _SAME_FREQUENCY):
+        return []
+    at = span_text(span, "Hz")
+    return [f"frequency: given at {at}, the part is listed with {own.display}"]
+
+
 def _frequency_note(case: Case, c: Curve) -> list[str]:
     """At what switching frequency a curve was measured, where the project states none."""
+    if "frequency" in case.point:
+        return _not_as_listed(case, c)
     span = c.series.given().spans.get("freq")
-    return [] if span is None or "frequency" in case.point else [
+    return [] if span is None else [
         f"it was measured at {span_text(span, 'Hz')}: state operating_point.frequency"]
 
 

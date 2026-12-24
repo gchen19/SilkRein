@@ -133,7 +133,8 @@ def _values(part_class: str, fields: dict, sources: dict,
             basis = ""
         out[name] = Value(
             amount=v.value, display=v.display(), at_c=at_c, from_c=from_c, gaps=found,
-            guaranteed=(src["guaranteed"] if from_table else name not in typical), basis=basis)
+            guaranteed=(src["guaranteed"] if from_table else name not in typical), basis=basis,
+            limit=from_table and src["bounds"][0]["bound"] != "typ")
     return out
 
 

@@ -3806,7 +3806,8 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   half-filled one it names what passes at a single temperature, supply, load or common mode that
   you did not state.
 - **A saved curve keeps the conditions that were read when it was extracted (#677).** A file from
-  before a caption could be read still lacks that output voltage: delete it and extract again.
+  before a caption could be read still lacks that output voltage, or a frequency printed alone
+  (#721): delete it and extract again.
 - **Package sizes are nominal outlines, not land patterns (#583).** `package_size`
   compares body length by lead-tip-to-lead-tip width (the body itself for a chip or
   a leadless part). A courtyard is larger for every package. A name that fixes no
@@ -3915,7 +3916,9 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
     judged at its two ends and needs a curve for each; the voltages between are taken to be
     no worse. A curve for another switching frequency than yours is not used, and one that
     does not say its frequency is `marginal` when you state one. When you state none, the
-    curve's own is named in the notes and not held against the part. A curve is of a
+    curve's own is named in the notes; if it is more than 20 % from the single one the part
+    is listed with, the curve comes after the others and leaves the part `marginal` (#721).
+    A curve is of a
     typical part, at the ambient it was drawn for: one for 25 °C is `marginal` at 50 °C.
     It includes the inductor and what else was on the test board. State `inductor_dcr`
     to take the copper loss off; core loss stays in, so the part reads too hot, and
@@ -4122,8 +4125,10 @@ electrical-characteristics pages; the calling agent fills in the rows and
   runs back along x. The spaces of a dashed line up to 12 points are drawn over.
 - **Conditions are as good as the words.** They come from the label, the plot's own
   texts, its caption and the page's "unless otherwise noted" line, the nearer first.
-  `measured_at` holds what was read as numbers. A mode (`PULSE SKIP`), an inductor or
-  `with 2.5 MHz` stays in the text only. When the plot's own words mention a voltage
+  `measured_at` holds what was read as numbers. A mode (`PULSE SKIP`) or an inductor
+  stays in the text only. A frequency that stands alone (`400 kHz`, `Efficiency with 2.5 MHz`,
+  `fS = 600 kHz`) is read as the switching frequency in a plot of efficiency against load
+  current or input voltage, if it is the only one there (#721). When the plot's own words mention a voltage
   that is not understood (`12V VOUT Efficiency`), the page's voltages are not taken
   for it. `8 VIN` and `3.3 V output` are understood; a bare `125°C` or `24V` is not, but
   keeps the page's temperature or voltages out. So does `3.3 V in PFM Mode`: a separate
