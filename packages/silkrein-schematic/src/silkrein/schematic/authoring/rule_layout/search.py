@@ -169,6 +169,7 @@ class _Search:
         self.max_evals = round(max_evals * min(1, (LARGE / max(1, len(self.best.els))) ** 2))
         self.known = {}  # state -> cost: a climb asks for the same neighbours again and again
         self.top = None
+        self.held = None  # the best arrangement, while a climb tries out a wish
 
     def run(self):
         """The best arrangement of the whole search, or of what was done of it when it ended."""
@@ -178,6 +179,8 @@ class _Search:
             return _with_backs(self.sv, self._so_far())
 
     def _so_far(self):
+        if self.held is not None:
+            return self.held[0]
         if self.top is None or self.best.cost < self.top[0].cost - EPS:
             return self.best
         return self.top[0]
@@ -220,19 +223,15 @@ class _Search:
             sv.wishes, self.known = [*sv.wishes, wish], {}
             starts = [(sv.solve(*way).cost, i, way) for i, way in
                       enumerate(wish.starts(m, *old[1:]))]  # fmt: skip
-            self.top = None
+            self.top, self.held = None, old
             for _cost, _i, way in sorted(starts, key=lambda t: t[:2])[:2]:
                 self.max_evals = sv.evals + spare // min(2, len(starts))
                 self.lay, self.opt = way
                 self.best = sv.solve(*way)
-                try:
-                    self._descend(self.max_evals)
-                except _EndedError:
-                    self.top = old
-                    raise
+                self._descend(self.max_evals)
                 if self.top is None or self.best.cost < self.top[0].cost - EPS:
                     self.top = (self.best, self.lay, self.opt)
-            self.max_evals = budget + spare
+            self.max_evals, self.held = budget + spare, None
             new = self.top
             if new is None or any(w.miss(m, new[0]) for w in sv.wishes) \
                     or new[0].cross > old[0].cross \

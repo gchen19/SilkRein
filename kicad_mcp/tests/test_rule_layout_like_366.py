@@ -115,6 +115,34 @@ def test_a_like_drawing_may_not_cost_a_crossing(monkeypatch):
         {r: p.at_mm for r, p in before.drawing.parts.items()}
 
 
+@pytest.mark.parametrize("takes", [True, False])
+def test_a_stop_while_a_wish_is_tried_gives_the_best_sheet_there_was(monkeypatch, takes):
+    """What is shown and handed out is the best right sheet, not the try in hand."""
+    spec = written(
+        f"U1 | STM32F030F4P6 | {_MCU}\nJ1 | IO | {_HEAD.format(n=8)}\n"
+        f"J2 | SENS | {_HEAD.format(n=6)}\nR1 | 1k\nC2 | 10nF\nR3 | 1k\nC4 | 10nF",
+        "+3V3: U1.16 U1.5 J1.1\nGND: U1.15 U1.1 J1.2 C2.2 C4.2\nN0: J2.4 R1.1\n"
+        "M0: R1.2 U1.17 C2.1\nN1: J2.5 R3.1 C4.1\nM1: R3.2 U1.20")
+    seen, before = [], []
+    real, descend = search._Search._wishes, search._Search._descend
+
+    def wishes(self):
+        before.append(self.top[0].cross)
+        monkeypatch.setattr(search._Search, "_descend", trying)
+        real(self)
+
+    def trying(self, limit):
+        self.stop.asked = lambda: seen.append(1) or len(seen) > 150
+        descend(self, limit)
+
+    monkeypatch.setattr(search, "ASK_EVERY", 0)
+    monkeypatch.setattr(search._Search, "_wishes", wishes)
+    got = draw(spec, max_seconds=None, asked=lambda: False,
+               accept=(lambda _r: True) if takes else None)
+    assert got.report.cut_short == search.REQUESTED
+    assert (before[0], got.report.faults.get("crossing", 0)) == (0, 0)
+
+
 def test_the_measure_sees_a_channel_that_stands_out():
     spec = owner_circuit("adc_filters")
     d, m = _drawn("adc_filters").drawing, _model(spec)
