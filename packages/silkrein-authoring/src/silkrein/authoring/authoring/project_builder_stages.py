@@ -246,15 +246,17 @@ def _project_rules(opts: _BuildOptions, out_dir, circuit, iso_ruleset,
     pro_path = out / f"{project_name}.kicad_pro"
 
     # Phase 14a: a BoardSpec drives the Default net class (track/clearance/via)
-    # in the emitted .kicad_pro. ``None`` when no board config ⇒ no
-    # ``net_settings`` key ⇒ byte-identical .kicad_pro for every pre-14a spec.
+    # in the emitted .kicad_pro. ``None`` when no board config and no declared net
+    # current (#685) ⇒ no ``net_settings`` key ⇒ byte-identical .kicad_pro.
     _netclass_clamps: list = []      # SR-1895: what the fab-floor clamp raised
     _netclass_scaling: list = []     # SR-2565: what followed the fab's Default
     _diff_pairs: list = []           # SR-2641: differential classes solved to a target
+    _pair_overrides: list = []       # #685: pair classes a declared current replaced
     board_net_settings = _board_net_settings(
         circuit, width_overrides=recipe_width_overrides,
         signal_taxonomy=signal_taxonomy, clamps_out=_netclass_clamps,
-        scaling_out=_netclass_scaling, diff_pairs_out=_diff_pairs)
+        scaling_out=_netclass_scaling, diff_pairs_out=_diff_pairs,
+        pair_overrides_out=_pair_overrides)
     # SR-750: realize isolation-domain membership as NET CLASSES so the
     # ``.kicad_dru`` ``A.NetClass``/``B.NetClass`` conditions have something
     # stable to bind to. This is the half that makes the derived spacing
@@ -268,7 +270,7 @@ def _project_rules(opts: _BuildOptions, out_dir, circuit, iso_ruleset,
     # SR-1799: the schematic's netclass flags name these classes; ERC needs them declared.
     board_net_settings = length_class_netclass_patch(board_net_settings, circuit)
     _netclass_fit = netclass_fit_report(circuit, board_net_settings, _netclass_scaling,
-                                        _diff_pairs)
+                                        _diff_pairs, _pair_overrides)
     # The partition / sheet-planning passes below rebuild the CircuitSpec from
     # scratch and don't carry the board field; hold onto it for re-attachment
     # so build_pcb still sees the requested layers / stackup / outline.

@@ -154,6 +154,7 @@ def _board_net_settings(
     circuit: CircuitSpec, *, width_overrides: Optional[dict] = None,
     signal_taxonomy: bool = False, clamps_out: list | None = None,
     scaling_out: list | None = None, diff_pairs_out: list | None = None,
+    pair_overrides_out: list | None = None,
 ) -> Optional[dict]:
     """Build the ``.kicad_pro`` ``net_settings`` block from a BoardSpec.
 
@@ -167,8 +168,10 @@ def _board_net_settings(
     The ``Default`` class stays first and carries the fab-resolved geometry; the
     derived classes are appended with their own standard geometry (wider tracks
     for power/ground, controlled-impedance gaps for diff pairs). Returns
-    ``None`` when the spec has no board config, so the emitted project omits
-    ``net_settings`` entirely and stays byte-identical for every board-less spec.
+    ``None`` when the spec has no board config and declares no net current, so the
+    emitted project omits ``net_settings`` entirely. A board-less spec that does
+    declare a ``current_a`` gets the default board's net settings (#685);
+    ``pair_overrides_out`` collects the pair classes a current replaced.
 
     BUG B — net-class TAXONOMY. The power classifier above buckets nets by their
     current-bearing character (Ground / Power / HighCurrent / ampacity-driven
@@ -205,7 +208,8 @@ def _board_net_settings(
     ``impedance_targets``) gets the width that hits it on the board's stackup
     (:mod:`.diff_pair_impedance`); ``diff_pairs_out`` collects one record each.
     """
-    board = getattr(circuit, "board", None)
+    from .declared_current import held_pair_targets, net_settings_board
+    board = net_settings_board(circuit)
     if board is None:
         return None
     from silkrein.analysis.authoring.circuit_to_netgraph import derive_circuit_layout_rules
@@ -221,7 +225,9 @@ def _board_net_settings(
     # current-less specs stay byte-identical).
     patch = derive_circuit_layout_rules(
         circuit, fab_floor_mm=dr.default_track_width_mm,
-        copper_thickness_m=_outer_copper_m(board))
+        copper_thickness_m=_outer_copper_m(board), held_pairs=held_pair_targets(board))
+    if pair_overrides_out is not None:
+        pair_overrides_out.extend(patch.pair_overrides)
     default_cls = next(c for c in patch.classes if c.name == "Default")
     default_cls.clearance = dr.default_clearance_mm
     default_cls.track_width = dr.default_track_width_mm
