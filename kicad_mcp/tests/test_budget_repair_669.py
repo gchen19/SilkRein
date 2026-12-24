@@ -294,8 +294,9 @@ def test_a_pick_the_selectors_own_ship_checks_displaced_is_named(record):
 @pytest.mark.slow
 def test_the_g0_board_ships_repaired_inside_its_budget(tmp_path):
     """Before: 5 HARD in the eyeball lens, at 100 s and at 300 s. 100 s is enough on an idle
-    4-core box; 180 leaves room for one half as fast, where the repair is cut. The search stops between candidate
-    builds, so allow a fifth over for a loaded box (as test_build_budget_498 does)."""
+    4-core box; 180 leaves room for one half as fast, where the repair is cut. The search
+    stops between candidate builds, so allow a fifth over for a loaded box (as
+    test_build_budget_498 does)."""
     from kicad_mcp.tools import authoring
     t0 = time.monotonic()
     got = authoring.build_project(json.loads(_G0.read_text()), str(tmp_path),
