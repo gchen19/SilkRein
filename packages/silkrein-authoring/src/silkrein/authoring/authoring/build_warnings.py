@@ -84,8 +84,8 @@ def _backend_availability_warnings(circuit) -> list:
 
 
 def _pin_pad_agreement_warnings(circuit) -> list:
-    """Issue SR-415: warn when a part's symbol pin count disagrees with its
-    footprint's pad count (Phase 11e ``check_pin_pad_agreement``).
+    """Issue SR-415: warn when a part's symbol pin numbers disagree with its
+    footprint's pad names (Phase 11e ``check_pin_pad_agreement``).
 
     The motif_test AFE bug class: a 3-pin power header assigned an 8-pad
     SOIC-8 land, accepted silently. ``pads > pins`` is the direction that
@@ -110,7 +110,8 @@ def _pin_pad_agreement_warnings(circuit) -> list:
                 continue
             lib_id = getattr(part, "symbol", None) or default_symbol_for(
                 part.ref, footprint)
-            reason = check_pin_pad_agreement(lib_id, footprint)
+            reason = check_pin_pad_agreement(
+                lib_id, footprint, pin_map=getattr(part, "pin_map", None))
             if reason:
                 warnings.append(f"pin/pad mismatch on {part.ref}: {reason}")
     except Exception as exc:

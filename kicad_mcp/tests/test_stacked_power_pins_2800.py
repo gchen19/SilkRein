@@ -58,7 +58,7 @@ def _spec(ground_net: str = "GND") -> dict:
     GND pins on the ground rail, the shield on a net of its own."""
     return {"parts": [{"ref": "J2", **_USB_C}], "nets": [
         {"name": ground_net, "nodes": [["J2", p] for p in _GND_PADS]},
-        {"name": "SHIELD", "nodes": [["J2", "S1"]]},
+        {"name": "SHIELD", "nodes": [["J2", "SH"]]},
         {"name": "VBUS_IN", "nodes": [["J2", p] for p in ("A4", "A9", "B4", "B9")]},
         {"name": "CC1", "nodes": [["J2", "A5"]]},
         {"name": "CC2", "nodes": [["J2", "B5"]]},

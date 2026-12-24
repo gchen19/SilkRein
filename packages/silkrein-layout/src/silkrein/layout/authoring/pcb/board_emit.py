@@ -131,8 +131,13 @@ def build_pcb(
     strict_footprints: bool = True,
     emit_project: bool = True,
     no_connect_nets: dict | None = None,
+    symbol_catalog=None,
 ) -> dict:
     """Emit a ``.kicad_pcb`` file from ``spec``.
+
+    ``symbol_catalog`` (a ``SymbolCatalog``) is where the parts' symbols are read, to
+    net the pads of pins stacked on a wired pin (#693); ``None`` reads the stock
+    libraries and a dict spec's own ``_lib_symbols``.
 
     ``no_connect_nets`` (SR-2448) is ``{(ref, pad): "unconnected-(…)"}``, the names
     a later schematic parity sync will give the no-connect pads
@@ -221,7 +226,8 @@ def build_pcb(
         infer_decouples=infer_decouples, infer_connectors=infer_connectors,
         center_on_page=center_on_page, extra_constraints=extra_constraints,
         silk_label_pins=silk_label_pins, strict_footprints=strict_footprints,
-        emit_project=emit_project, no_connect_nets=no_connect_nets)
+        emit_project=emit_project, no_connect_nets=no_connect_nets,
+        symbol_catalog=symbol_catalog)
     (circuit, warnings_out, skipped_parts, pin_pad_report, place_board, placement_report,
      net_entries, per_part_pad_nets, board, outline_bbox, outline_polygon, eff_margin,
      board_edge_rect, outline_fit) = plan
@@ -316,10 +322,17 @@ class _BoardPlan(NamedTuple):
     outline_fit: dict | None
 
 
+def _spec_symbols(spec):
+    """The catalog a board built straight from ``spec`` reads its symbols from."""
+    from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
+    return SymbolCatalog(
+        preloaded=spec.get("_lib_symbols") if isinstance(spec, dict) else None)
+
+
 def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, refine,
               placer, infer_decouples, infer_connectors, center_on_page, extra_constraints,
               silk_label_pins, strict_footprints, emit_project, no_connect_nets,
-              clearance=None) -> _BoardPlan:
+              symbol_catalog=None, clearance=None) -> _BoardPlan:
     """Parse, bind pins to pads, place, take the outline and judge the fit — every
     step of :func:`build_pcb` up to (not including) the first emitted line, moved
     verbatim (SR-3447). ``clearance`` (a :class:`~.clearance_rules.ClearanceRules`)
@@ -337,7 +350,8 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
     # the SOT-23 transistor pinout); a node that reaches no pad is warned, never
     # dropped silently. The schematic keeps its own copy of the circuit.
     from silkrein.parts.authoring.pcb.pin_pad_map import resolve_pin_pads
-    circuit, pin_pad_report = resolve_pin_pads(circuit, warnings_out)
+    circuit, pin_pad_report = resolve_pin_pads(
+        circuit, warnings_out, symbol_catalog or _spec_symbols(spec))
 
     # SR-1794: parts with no position all default to one point. Never ship that
     # stack silently — run the placer for them and say so. No stack (or
@@ -407,7 +421,7 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
 _PLAN_KEYWORDS = ("outline_margin_mm", "emit_outline", "place_board", "refine", "placer",
                   "infer_decouples", "infer_connectors", "center_on_page",
                   "extra_constraints", "silk_label_pins", "strict_footprints",
-                  "emit_project", "no_connect_nets")
+                  "emit_project", "no_connect_nets", "symbol_catalog")
 
 
 @symbol_snapshot()
@@ -425,7 +439,8 @@ def plan_board(spec, out_path, *, clearance=None, **build_pcb_kwargs) -> _BoardP
                 "place_board": None, "refine": False, "placer": None,
                 "infer_decouples": None, "infer_connectors": None, "center_on_page": True,
                 "extra_constraints": None, "silk_label_pins": None,
-                "strict_footprints": True, "emit_project": True, "no_connect_nets": None}
+                "strict_footprints": True, "emit_project": True, "no_connect_nets": None,
+                "symbol_catalog": None}
     return _pcb_plan(spec, out_path, clearance=clearance, **{**defaults, **plan_kw})
 
 
