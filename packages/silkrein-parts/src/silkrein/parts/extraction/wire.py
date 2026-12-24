@@ -32,7 +32,9 @@ from silkrein.parts.extraction.models import (
     Toleranced,
 )
 
-#: Limits of the structured-output documentation (Claude 5.5 and earlier).
+#: Limits of the structured-output documentation (Claude 5.5 and earlier). Being inside
+#: them is not enough there: the compiled size has a limit too, and Opus 5.5 refuses
+#: :class:`WireExtraction` for it (#680). They keep the schema simple for later models.
 MAX_OPTIONAL_PARAMETERS = 24
 MAX_UNION_PARAMETERS = 16
 

@@ -228,7 +228,7 @@ def test_pass_asks_for_the_wire_schema_and_returns_a_footprint_extraction(datash
     client = _Client(_wire())
     res = extract_footprint_dims(datasheet, client=client, part_number_hint="XY358DR")
     assert client.schema() == "WireExtraction"
-    assert client.kwargs["model"] == "claude-opus-5-5"
+    assert client.kwargs["model"] == "claude-opus-5-6"
     assert res.ok, res.error
     assert isinstance(res.extraction, FootprintExtraction)
     assert res.review_reasons == []
