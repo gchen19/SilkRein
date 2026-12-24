@@ -5,8 +5,8 @@
 
 One line per circuit: drawn or declined and why, whether KiCad's netlist of the sheet is the
 spec's, its ERC errors, the rules missed, the faults counted, the nets that names alone join, and
-the names on buses with those among them that KiCad made up. ``OUT/<id>/rule.kicad_sch`` is the
-sheet, on its page as ``build_project`` writes it. ``--only dev007 dev082`` draws those alone.
+the names on buses with those among them that KiCad made up, and what the owner's checks O16 to O20
+find on the sheet file (``owner_faults``). ``OUT/<id>/rule.kicad_sch`` is the sheet, on its page as ``build_project`` writes it. ``--only dev007 dev082`` draws those alone.
 Run it on an idle machine: a drawing has a time limit, and a busy machine meets it early
 (``cut_short`` is then ``deadline``, and the sheet is the best found by that time).
 """
@@ -17,10 +17,25 @@ import collections
 import hashlib
 import json
 import subprocess
+import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 from pathlib import Path
+
+_CHECKS = Path(__file__).resolve().parents[1] / "rule_layout"
+
+
+def owner_faults(sheet: Path, spec: dict) -> dict:
+    """``{rule: what it finds}`` for the rules O16 to O20 that the sheet misses; one that could not
+    be checked says so."""
+    sys.path[:0] = [p for p in [str(_CHECKS)] if p not in sys.path]
+    from owner_rules import SUPPORT
+    from owner_rules_support import check
+    found = check(sheet, spec)
+    return {rule: [f["what"] for f in said["findings"]] if said["checked"]
+            else [f"not checked: {said['why']}"] for rule, key in SUPPORT.items()
+            if not (said := found[key])["checked"] or said["findings"]}
 
 
 def score(out: Path, seconds: float, folder: Path) -> dict:
@@ -56,6 +71,7 @@ def score(out: Path, seconds: float, folder: Path) -> dict:
         return {**said, "result": "drawn", "netlist_ok": same.get("ok"), "erc": dict(errors),
                 "cut_short": report.cut_short,
                 "missed": [m.id for m in report.missed],
+                "owner_faults": owner_faults(sheet, spec),
                 "undecided": [text for r in report.rules for text in r.undecided],
                 "unknown_parts": len(report.unknown),
                 "boxes": {b.ref: b.why for b in report.substitutions if b.how == "box"},

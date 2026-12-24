@@ -67,6 +67,33 @@ two-pin parts and symbols that draw more than a plain rectangle keep their symbo
 pins stand against the flow of the drawing. In a sorted box, a signal that nothing says the function of and that runs to
 connectors alone keeps the side and the order the part's own symbol gives it.
 
+## Small parts and the part they serve (2026-12-23, #673)
+
+Source: the owner's comments in the blind ballot of #645, given on 2026-12-23 before the owner knew which tool drew which sheet. O20 rests only on
+a remark about the eighth pair, made afterwards. The owner allowed the comments to be quoted. `owner_rules_support.py` holds the checks.
+
+| # | The owner's words |
+|---|---|
+| O16 | "U4, the antiesd diode is not directly connected to the USB-C connector, which is needed to express that it is to protect the input." Of another pair: "both still have the same problem of the antiESD motif" |
+| O17 | "A has a crystal motif that should be connected to the microcontroller (proximity dictates importances of connections on a circuit board)." "A has the problem of having a weird crystal motif [...] B has the crystall oscillator not connected". Asked for a longest wire: it is not a matter of wire length but of the style of the motif. The usual form in the row below was put to the owner with a picture of the "weird" one, and confirmed |
+| O18 | "for B, GND net label is used instead of GND flag. and power is expressed with netlabels instead of power flags." |
+| O19 | "should connect the analog LPF filters to the header to express intent better" |
+| O20 | "there's wonkiness on the button filter and analog filter placement." |
+| O21 | "typically duplicate circuits are expressed on a hierarchy level first and then duplicated in different sheets." |
+
+| # | What the owner asked for | Check (our reading) | Key |
+|---|---|---|---|
+| O16 | A protection part is seen at the connector it protects | a wire joins the clamp to a connector pin on each signal line they share. The chip side may go by name. A single two-pin clamp may sit at the chip pin instead (ours) | `protection` |
+| O17 | A crystal is wired to its chip and drawn in the usual form | a wire joins each crystal pin to the chip, straight or through one part in series. The usual form: a matching capacitor on each side of the crystal, across its line and at the same height (within 2.54 mm, ours), and the wires of the chip arriving opposite the grounds. Not judged without one load capacitor on each side. The length of the longer side is reported in mm for information; it is no measure of this rule | `crystal` |
+| O18 | Ground and supplies are symbols, not text | no text label carries a ground, or a supply KiCad has a symbol for, unless its wired piece has the symbol too. Left out on purpose: a net made by a chip's plain output | `symbols` |
+| O19 | An input filter is seen at its connector | a wire joins the resistor of an RC filter to its connector, and (ours) another joins it to its capacitor. The chip side may go by name | `filter` |
+| O20 | No odd placement at the button filter and the analog filters | **our reading of what was seen there, not the owner's words:** two parts side by side whose opposite ends are joined, so the wire doubles back; and a sideways step of 0.3 to 2 mm in a wire that goes on in the same direction | `wires` |
+| O21 | Repeated channels are drawn once, as a sub-sheet used several times | no check | |
+
+A sheet that lacks a part or a pin of the spec, or has child sheets, is "not checked" unless a fault was found. It is never a pass.
+
+What the checks do not see is in [`OWNER_RULES_SUPPORT.md`](OWNER_RULES_SUPPORT.md).
+
 ## Open questions to the owner (2026-12-24)
 
 Nobody has answered these. The layout does what the last column says until then.

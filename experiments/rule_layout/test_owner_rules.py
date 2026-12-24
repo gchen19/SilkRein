@@ -484,6 +484,15 @@ def test_names_ref():
     assert not O.names_ref("C1-C4: bulk", "C5")
 
 
+def test_the_checks_of_the_small_parts_are_rules_here_too():
+    import owner_rules_support as S
+    assert set(O.SUPPORT.values()) == set(S.RULES)
+    sch, spec = golden("crystal_load_caps")
+    r, small = O.check(sch, spec), S.check(sch, spec)
+    assert {k: r[k] for k in O.SUPPORT} == {k: small[key] for k, key in O.SUPPORT.items()}
+    bad(r, "O17", "Y1")
+
+
 # --- never a silent pass ----------------------------------------------------------------------------------------
 def test_unreadable_or_incomplete_sheets_are_unchecked(tmp_path):
     r = run(ldo(), tmp_path, edit=lambda t: t[:len(t) // 2])

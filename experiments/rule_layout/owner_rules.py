@@ -1,7 +1,7 @@
-"""Checker for the owner's drafting rules O1..O8 (OWNER_RULES.md), read off a .kicad_sch file plus its spec.
+"""Checker for the owner's drafting rules O1..O8 and O16..O20 (OWNER_RULES.md), read off a .kicad_sch file plus its spec.
 
     from owner_rules import check
-    r = check("sheet.kicad_sch", spec)          # {"O1": {...}, ..., "O8": {...}, "sheet": {...}}
+    r = check("sheet.kicad_sch", spec)          # {"O1": {...}, ..., "O8": {...}, "O16": {...}, ..., "O20": {...}, "sheet": {...}}
     python owner_rules.py OUT.json name=sheet.kicad_sch:spec.json ...
     python owner_rules.py OUT.json --corpus     # 101 goldens + the 18 hand_wired references
 
@@ -37,7 +37,10 @@ from silkrein.schematic.authoring.sch.body_ink import (
 )
 from silkrein.schematic.authoring.sch.obstacle_pool import Kind
 
-RULES = tuple(f"O{i}" for i in range(1, 9))
+OWN = tuple(f"O{i}" for i in range(1, 9))
+# the rules of owner_rules_support.py: small parts and the part they serve
+SUPPORT = {"O16": "protection", "O17": "crystal", "O18": "symbols", "O19": "filter", "O20": "wires"}
+RULES = (*OWN, *SUPPORT)
 SMALL_SHEET_PARTS = 15        # O2: a "small sheet" has at most this many parts
 BYPASS_WIRE_MM = 50.8         # O4: capacitor pin to supply pin along the wire, when that wire also feeds other chips
 BYPASS_OWN_WIRE_MM = 101.6    # O4: the same when the wire reaches one chip only, so what it serves is plain
@@ -1043,7 +1046,7 @@ def o8(v: View):
 
 # --- entry points ----------------------------------------------------------------------------------------------
 def check(sch_path, spec) -> dict:
-    """The eight verdicts for one sheet. A file that cannot be read is reported unchecked, never clean."""
+    """The verdict of every rule for one sheet. A file that cannot be read is reported unchecked, never clean."""
     try:
         v = View(sch_path, spec)
         if not v.sh.parts:
@@ -1051,11 +1054,14 @@ def check(sch_path, spec) -> dict:
     except Exception as e:                                                    # noqa: BLE001 - any unreadable file
         return {**{k: {"checked": False, "why": f"cannot read the sheet: {type(e).__name__}: {e}"[:200]} for k in RULES}, "sheet": {}}
     out = {}
-    for k, fn in zip(RULES, (o1, o2, o3, o4, o5, o6, o7, o8), strict=True):
+    for k, fn in zip(OWN, (o1, o2, o3, o4, o5, o6, o7, o8), strict=True):
         try:
             out[k] = fn(v)
         except Exception as e:                                                # noqa: BLE001 - one rule must not hide the rest
             out[k] = {"checked": False, "why": f"checker error: {type(e).__name__}: {e}"[:200]}
+    import owner_rules_support                                                # it is built on this file
+    small = owner_rules_support.check(sch_path, spec)
+    out |= {k: small[key] for k, key in SUPPORT.items()}
     drawn = defaultdict(set)
     for q, p in v.pin.items():
         if q in v.n.net_of:
