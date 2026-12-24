@@ -11,7 +11,7 @@ readable and correctable by hand afterwards.
 
 It lives in core because both sides use it: the extractor (parts) writes it
 and the overlay (analysis) reads it, and neither may import the other. It is
-stdlib-only and makes no network call.
+needs nothing beyond the standard library and core, and makes no network call.
 
 The file, ``kicad_mcp.pin_limits/1``::
 
@@ -47,24 +47,26 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
+
+from silkrein.core.mpn_suffix import another_number, order_suffix
 
 __all__ = [
-    "FILE_SUFFIX", "LIMITS_FORMAT", "MPN_PROPERTIES", "NO_SUPPLY", "PinLimitError",
-    "PinLimitTable",
+    "FILE_SUFFIX", "LIMITS_FORMAT", "MPN_PROPERTIES", "NO_SUPPLY", "NearTable",
+    "PinLimitError", "PinLimitTable",
     "cache_path", "find_cached", "is_ground_name", "limits_json",
-    "load_cache_dir", "load_limits_json", "match_table", "name_tokens",
-    "normalize_mpn", "resolve_bound", "save_limits", "table_from_rows",
+    "load_cache_dir", "load_limits_json", "match_notes", "match_table",
+    "name_tokens", "near_table", "normalize_mpn", "resolve_bound", "save_limits", "table_from_rows",
     "write_cached",
 ]
 
 LIMITS_FORMAT = "kicad_mcp.pin_limits/1"
 FILE_SUFFIX = ".pin_limits.json"
-# shortest cache key a longer orderable MPN may extend (``TPS61235P`` →
-# ``TPS61235PRWLR``); a shorter key would make ``LM35`` answer for ``LM358``
-_MIN_PREFIX = 6
+# shortest cache key a longer orderable MPN may extend (``LM35`` → ``LM35DZ``)
+_MIN_PREFIX = 4
 _GROUND = re.compile(r"^(A|D|P|S|E)?(GND|VSS|GROUND)\w*$|^0V$|^EP$|^PAD$|^THERMAL\w*$")
 TABLES = ("abs_max", "recommended")
 #: ``io_supply`` of a pin whose logic level follows no supply of its part
@@ -311,29 +313,106 @@ def load_cache_dir(cache_dir: Path | str) -> tuple[dict[str, PinLimitTable], lis
     return tables, problems
 
 
-def match_table(candidates: list[str], tables: dict[str, PinLimitTable]
-                ) -> tuple[PinLimitTable, str] | None:
-    """The table for a part known by ``candidates`` (its MPN field, value, …),
-    and how it matched: ``'exact'`` on the MPN or an alias, else ``'prefix'``
-    when a key of at least six characters starts the candidate (a base part
-    number cached for an orderable one). The longest prefix wins, and a table's
-    own MPN over another table's alias."""
-    names = [n for n in (normalize_mpn(c) for c in candidates) if n]
-    if not names:
-        return None
-    index: dict[str, PinLimitTable] = {}
+class NearTable(NamedTuple):
+    """A table whose number begins a part's, with a remainder nobody can vouch for."""
+
+    table: PinLimitTable
+    name: str       # the part's number, as given
+    suffix: str     # what it has beyond the table's
+
+    def why(self) -> str:
+        """The reason, for a warning that has named the table and the part."""
+        return (f"{self.suffix!r} is not a package, grade or reel code known for this number, "
+                f"so {self.name} may be another part. If the table covers it, add {self.name} "
+                "to the table's aliases")
+
+
+def _index(tables: dict[str, PinLimitTable]) -> dict[str, PinLimitTable]:
+    """Every name a table answers to; a table's own MPN goes before another's alias."""
+    out: dict[str, PinLimitTable] = {}
     own = [(k, t) for key, t in tables.items() for k in (key, normalize_mpn(t.mpn))]
     aliases = [(normalize_mpn(a), t) for t in tables.values() for a in t.aliases]
     for k, t in own + aliases:
         if k:
-            index.setdefault(k, t)
-    for n in names:
+            out.setdefault(k, t)
+    return out
+
+
+def _split(name: str, key: str) -> tuple[str, str]:
+    """``name`` cut behind the characters that make up ``key``, both sides as written:
+    a hyphen or a slash there says what kind of suffix follows."""
+    n = next((i for i in range(len(key), len(name)) if normalize_mpn(name[:i]) == key),
+             len(name))
+    return name[:n], name[n:]
+
+
+def _beginnings(candidates: list[str], index: dict[str, PinLimitTable],
+                ) -> list[tuple[str, str, str, str]]:
+    """``(key, name, stem, rest)`` for every key that begins a candidate's number and does
+    not end inside a run of its digits, the longest key first."""
+    out = []
+    for name in (str(c).strip().upper() for c in candidates if c):
+        whole = normalize_mpn(name)
+        for key in index:
+            if len(key) >= _MIN_PREFIX and re.search(r"\d", key) and whole.startswith(key):
+                stem, rest = _split(name, key)
+                if rest and not another_number(stem, rest):
+                    out.append((key, name, stem, rest))
+    return sorted(out, key=lambda hit: -len(hit[0]))
+
+
+def match_table(candidates: list[str], tables: dict[str, PinLimitTable]
+                ) -> tuple[PinLimitTable, str] | None:
+    """The table for a part known by ``candidates`` (its MPN field, value, …),
+    and how it matched: ``'exact'`` on the MPN or an alias, else ``'prefix'``
+    when a table's name begins the candidate and the rest is an order code
+    (package, grade, reel) that :mod:`silkrein.core.mpn_suffix` knows. The
+    longest such name wins, and a table's own MPN over another table's alias.
+    Give the numbers as written: their punctuation tells suffixes apart.
+
+    ``None`` can still mean that a table comes close: see :func:`near_table`."""
+    index = _index(tables)
+    for n in (normalize_mpn(c) for c in candidates):
         if n in index:
             return index[n], "exact"
-    best = max(((k, t) for k, t in index.items() if len(k) >= _MIN_PREFIX
-                and any(n.startswith(k) for n in names)),
-               key=lambda kt: len(kt[0]), default=None)
-    return (best[1], "prefix") if best else None
+    return next(((index[key], "prefix") for key, _, stem, rest in _beginnings(candidates, index)
+                 if order_suffix(stem, rest)), None)
+
+
+def near_table(candidates: list[str], tables: dict[str, PinLimitTable]) -> NearTable | None:
+    """The table that would be the part's if its suffix were known, when
+    :func:`match_table` finds none: ``LMV321`` for an ``LMV321AIDBVR``. It may be
+    another die's, so its numbers must not clear anything."""
+    if match_table(candidates, tables) is not None:
+        return None
+    index = _index(tables)
+    return next((NearTable(index[key], name, rest)
+                 for key, name, _, rest in _beginnings(candidates, index)), None)
+
+
+def match_notes(parts: dict[str, list[str]], tables: Iterable[PinLimitTable], *,
+                what: str = "pin-limit table", part: str = "part") -> list[str]:
+    """One line per part whose table is only near (:func:`near_table`), and one that
+    names the tables no part matched: a table that is loaded and not used looks like one
+    that was checked. ``parts`` is ``{how a line calls it: its names}``."""
+    tables = list(tables)
+    keyed = {normalize_mpn(t.mpn): t for t in tables}
+    used: set[str] = set()
+    notes = []
+    for ref, names in parts.items():
+        hits = {normalize_mpn(t.mpn) for t in tables
+                if match_table(names, {normalize_mpn(t.mpn): t})}
+        used |= hits
+        if not hits and (near := near_table(names, keyed)):
+            used.add(normalize_mpn(near.table.mpn))
+            notes.append(f"{ref}: the {what} of {near.table.mpn} is not confirmed for it: "
+                         f"{near.why()}")
+    idle = sorted({t.mpn for t in tables if normalize_mpn(t.mpn) not in used})
+    if idle:
+        notes.append(f"no {part} matches the {what}{'s' if len(idle) > 1 else ''} of "
+                     f"{', '.join(idle)}: nothing was read from "
+                     f"{'them' if len(idle) > 1 else 'it'}")
+    return list(dict.fromkeys(notes))
 
 
 # --------------------------------------------------------------------------

@@ -163,7 +163,8 @@ def check_voltage_mismatch(graph: NetGraph, *, pin_limits=None,
     (``basis: "datasheet"`` on the endpoint). ``"none"`` takes the pin out of
     the comparison as long as the net stays within the pin's rated maximum.
     The result then also holds ``datasheet_pins`` (the pins decided),
-    ``datasheet_skipped`` and ``datasheet_problems``.
+    ``datasheet_skipped``, ``datasheet_problems`` and ``datasheet_warnings`` (tables
+    not confirmed for a part, or matching none: neither decides a pin).
 
     Known limitations (see LIMITATIONS.md):
       - Without a table, a part's I/O domain is read from its supply-pin NAMES. A part with

@@ -4102,6 +4102,34 @@ electrical-characteristics pages; the calling agent fills in the rows and
   code of the same part is therefore extracted, and paid for, again, unless you add the
   alias to the file. `save_electrical_characteristics` takes the aliases it is given.
 
+## Which part a datasheet table belongs to (#695)
+
+An electrical-characteristics, curve or pin-limit table is a part's own when the part's
+number is the table's `mpn`, one of its `aliases`, or one of these plus an order code
+(package, temperature grade, reel, finish) that `core/mpn_suffix.py` knows.
+
+- **An unknown suffix is not a match.** `LMV321` for an `LMV321AIDBVR` may be another die.
+  `triage_parts` reads nothing from the table, makes a pass on a quantity it states
+  `marginal`, and names both in `warnings`. The pin-voltage check still uses such a
+  table (`match: "unconfirmed"`), but not where that would clear a finding; the mismatch
+  check does not let it decide a pin. Both name it in `datasheet_warnings`. An alias in the file settles it.
+- **A digit after a digit is another number**: `TPS5430` is no part of `TPS54302`. So a table
+  for a fixed-output family (`TPS736`) does not reach its `TPS73633DBVR`; it is then named
+  among the tables that matched nothing.
+- **The conventions are a hand-written list**: TI, National, onsemi, ST, Microchip with
+  Atmel, Analog Devices, Linear, Maxim, NXP / Nexperia, and tape and finish codes that stand
+  apart (`-TR`, `#PBF`). They were written from knowledge of the vendors' order codes and
+  searched for false matches among KiCad's symbol names (18 pairs accepted, all of one part),
+  not compared with the vendors' ordering guides. The vendor
+  is guessed from how the number starts. Every other vendor's package codes are unknown, and
+  so are `-Q1`, revision letters, output voltages, speed grades and a TI package code that is
+  not listed.
+- **A grade is taken for the same part.** `OPA333AIDBVR` and `AD8221ARZ` read the table of
+  their base number. Where a maker sells an A and a B grade in one datasheet, a table that
+  holds only the B grade's limits is too good for the A part.
+- **`LM2904-N` and `LM2904N` are still one name** when a table has exactly that name: the
+  comparison of whole numbers drops the hyphen.
+
 ## Characteristic curves read from a datasheet (#593)
 
 `extract_characteristic_curves` reads plots that are drawn as lines into numbers
