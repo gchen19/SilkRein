@@ -1,5 +1,7 @@
 # Order checklist (#644)
 
+**On hold. Do not order yet:** first pass steps 1 to 3 of `TEST_PROCEDURE.md`.
+
 Nothing has been ordered. Order all four boards in one cart, on one day, so that they are
 likely to come from the same laminate.
 
