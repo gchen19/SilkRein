@@ -3531,21 +3531,23 @@ Method: `design/footprint_symbol_methodology_570.md`.
 - **Every vendor format is checked, only Mouser's and DigiKey's by an upload.** Read 2026-12-23:
   `jlcpcb` against JLCPCB's two help pages, `pcbway` against the README and the upload
   file of PCBWay's own KiCad plug-in, `lcsc` against LCSC's BOM page and its template
-  file, `digikey` against what DigiKey's staff wrote on its forum, its KiCad add-on and, on
-  2026-12-24, a three-part file uploaded as far as the mapping screen,
-  `mouser` by uploading a three-part file as far as the mapping screen. `generic` is the
+  file, `digikey` against what DigiKey's staff wrote on its forum, its KiCad add-on and by
+  uploading a three-part file, `mouser` by uploading a three-part file as far as the mapping screen. `generic` is the
   caller's. Each `bom_reports[variant]` has the pages, the date and what is open
   (`format_checked`, `format_note`, `format_basis`; source: `fab_bom_formats.py`).
 - **Mouser has no field for reference designators.** `bom.mouser.csv` keeps the column for
   the reader; leave it unset on Mouser's mapping screen. "Customer Part #" is cut at 21
   characters.
-- **Set DigiKey's columns yourself, the quantity above all.** Tried 2026-12-24: with
-  DigiKey's own names and row 2 chosen, every column was at "Skip", and it lets you
-  continue without a quantity. Choose row 2 as the start of the part info (row 1 has the
-  column names) and set each column of `bom.digikey.csv` to the choice of the same name.
-- **DigiKey's myLists cuts long reference lists.** Its users report 255 characters, with
-  no message. `bom.digikey.csv` keeps the full text; a longer cell gets a warning and an
-  entry in `bom_reports["digikey"]["too_long"]`. Quantities are not affected. The label on
+- **Set all six of DigiKey's columns yourself.** Tried 2026-12-23, not signed in: every column
+  starts at "Skip", also with DigiKey's own names, and the choices are not remembered. It
+  lets you continue without a quantity and then leaves it blank. Choose row 2 as the first
+  part (row 1 has the column names) and set each column of `bom.digikey.csv` to the choice of
+  the same name: with only the part number and the quantity, NE555DR had "Multiple matches
+  found". A second upload is added to the first list, not put in its place.
+- **DigiKey's myLists has short fields.** Reference Designator takes 255 characters and
+  Customer Reference 48; users report that a longer reference list is cut with no message.
+  `bom.digikey.csv` keeps the full text; a longer cell gets a warning and an entry in
+  `bom_reports["digikey"]["too_long"]`. Quantities are not affected. The label on
   the bag prints Customer Reference, where we write the value, not the designators.
 - **The `DigiKey` cell is empty unless you ask for the numbers.**
   `resolve_circuit_mpns(keep_digikey_numbers=True)` writes them to the circuit and a

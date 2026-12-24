@@ -304,10 +304,17 @@ def test_a_reference_list_mylists_would_cut_is_reported(tmp_path, monkeypatch, e
     res = bv.export_variants(None, SCH, tmp_path, ["digikey", "mouser"])
     assert res["reports"]["digikey"]["too_long"] == cut
     assert "too_long" not in res["reports"]["mouser"]
-    said = [w for w in res["warnings"] if "longer than the vendor keeps" in w]
-    assert len(said) == len(cut) and all("256 characters, 255 are kept" in w for w in said)
+    said = [w for w in res["warnings"] if "longer than the vendor's field" in w]
+    assert len(said) == len(cut) and all("256 characters, the field takes 255" in w for w in said)
     _, written = _read(tmp_path / "bom.digikey.csv")
     assert written[1]["Reference Designator"] == refs       # nothing is cut in our file
+
+
+def test_a_customer_reference_longer_than_digikeys_field_is_reported(tmp_path):
+    rows = [{"Reference": f"U{n}", "Value": "x" * n, "Footprint": "l:U", "MPN": "M"}
+            for n in (48, 49)]
+    assert bv.write_variant(rows, "digikey", tmp_path)["too_long"] == [
+        {"line": 2, "header": "Customer Reference", "length": 49, "limit": 48}]
 
 
 def test_reports_carry_the_format_record(tmp_path):

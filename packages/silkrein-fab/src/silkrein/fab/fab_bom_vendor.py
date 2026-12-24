@@ -93,8 +93,9 @@ VARIANTS: dict[str, dict] = {
             ("Customer Reference", "Value"),
         ),
         "required": ("Quantity 1", "DigiKey Part Number", "Manufacturer Part Number"),
-        # myLists cuts a longer one without a message (forum.digikey.com/t/35801)
-        "max_length": {"Reference Designator": 255},
+        # the fields of a myLists list (#660); users report that a longer reference is
+        # cut without a message (forum.digikey.com/t/35801)
+        "max_length": {"Reference Designator": 255, "Customer Reference": 48},
     },
     "mouser": {
         "filename": "bom.mouser.csv",
@@ -246,7 +247,7 @@ def minimum_warning(rep: dict) -> str:
 
 
 def _too_long(spec: dict, headers: list[str], written: list[list[str]]) -> dict:
-    """The cells longer than the vendor keeps (``max_length`` of the variant)."""
+    """The cells longer than the vendor's field (``max_length`` of the variant)."""
     limits = spec.get("max_length")
     if not limits:
         return {}
@@ -260,9 +261,9 @@ def too_long_warning(rep: dict) -> str:
     """The one-line warning for ``rep``'s cells the vendor would cut."""
     cut = rep["too_long"]
     shown = "; ".join(f"part line {u['line']}, {u['header']}: {u['length']} characters, "
-                      f"{u['limit']} are kept" for u in cut[:6])
+                      f"the field takes {u['limit']}" for u in cut[:6])
     more = f"; +{len(cut) - 6} more" if len(cut) > 6 else ""
-    return (f"{rep['file']}: {len(cut)} cell(s) longer than the vendor keeps ({shown}{more}); "
+    return (f"{rep['file']}: {len(cut)} cell(s) longer than the vendor's field ({shown}{more}); "
             f"the file has the full text and the quantities are not affected")
 
 

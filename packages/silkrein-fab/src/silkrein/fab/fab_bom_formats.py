@@ -60,16 +60,15 @@ FORMATS: dict[str, dict] = {
         "checked": True,
         "required_by_vendor": [["DigiKey Part Number", "Manufacturer Part Number"]],
         "basis": [
-            {"url": "https://www.digikey.com/en/mylists", "access": "screen",
-             "date": "2026-12-24",
-             "states": "the mapping screen after an upload of a three-part file: it asks for "
-                       "the row where the part info begins; with row 2 chosen every column "
-                       "was at 'Skip', though named as in its list. With only DigiKey Part "
-                       "Number set it lets you continue, so a quantity left at 'Skip' is not "
-                       "caught. The choices are Manufacturer Name, "
-                       "Manufacturer Part Number, DigiKey Part Number, Customer Reference, "
-                       "Reference Designator, Quantity 1 to 6, Alternate or Substitute Part, "
-                       "Note and Attrition %"},
+            {"url": "https://www.digikey.com/en/mylists", "access": "screen", "date": _READ_ON,
+             "states": "uploads of a three-part file, not signed in: every column starts at "
+                       "'Skip', also with the names of its list, and choices are not "
+                       "remembered. A DigiKey or a manufacturer part number must be set; a "
+                       "quantity need not be, and is then blank. With all six columns set and "
+                       "row 2 as the first part, all three parts were found with their "
+                       "quantities. Without Manufacturer Name and the rest, NE555DR had "
+                       "'Multiple matches found'. The list's fields take 48 characters of "
+                       "Customer Reference and 255 of Reference Designator"},
             {"url": "https://forum.digikey.com/t/857",
              "access": "read", "date": _READ_ON, "page_updated": "2025-06-11",
              "states": "a DigiKey employee's guide to uploading a KiCad BOM: assign columns to "
@@ -93,8 +92,10 @@ FORMATS: dict[str, dict] = {
              "states": "users report that myLists cuts a reference designator field at 255 "
                        "characters without a message; an employee passed it on (2024-04-24)"},
         ],
-        "not_checked": "the steps after the mapping screen. On it, choose row 2 (row 1 has the "
-                       "column names) and set each column by hand to the choice of the same name",
+        "not_checked": "an upload while signed in, .xlsx files, the limit on lines, and whether "
+                       "a longer reference is cut. On the mapping screen choose row 2 (row 1 "
+                       "has the column names) and set all six columns by hand to the choice "
+                       "of the same name",
     },
     "mouser": {
         "checked": True,
