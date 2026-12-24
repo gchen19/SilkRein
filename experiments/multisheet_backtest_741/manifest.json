@@ -1,0 +1,1592 @@
+{
+ "issue": 741,
+ "dataset": "bshada/open-schematics",
+ "revision": "5c74c3648d22e73426bbeb4691397d9cc8053e34",
+ "shards": "first 240, corpus.py order",
+ "split": "dev (all); owners of the #366 test half and its excluded.json dropped unread",
+ "counts": {
+  "rows": 22449,
+  "kicad6plus": 9560,
+  "rows_with_sheet_block": 1124,
+  "projects": 8118,
+  "projects_with_a_sheet_block": 723,
+  "projects_with_a_root": 722,
+  "projects_with_a_complete_root": 156,
+  "roots": 905,
+  "complete_roots": 178,
+  "incomplete_roots_why": {
+   "a sheet file has no row": 671,
+   "a sheet file matches two rows": 48,
+   "other": 8
+  },
+  "complete_roots_links_by": {
+   "uuid": 454,
+   "pins": 49
+  },
+  "linking": "uuid, else sheet pins = hierarchical labels"
+ },
+ "candidate_owners": 59,
+ "candidate_projects": 60,
+ "census": {
+  "projects passing rule 6": 52,
+  "owners passing rule 6": 51
+ },
+ "refused": {
+  "licence none": 67,
+  "licence NOASSERTION": 13,
+  "licence not found": 12,
+  "its spec is not exactly KiCad's netlist": 5,
+  "two parts share a reference": 2,
+  "parts without a number": 2
+ },
+ "projects": [
+  {
+   "id": "hdev001",
+   "project": "bseibold/letitrain",
+   "licence": "MIT",
+   "root_file": "letitrain.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00728.parquet",
+     "row": 186,
+     "sha256": "59b4d351b9f79ee1e71eeb0696243abd178c05466365410210f636adf309d837",
+     "path": "letitrain.kicad_sch",
+     "file_version": 20231120
+    },
+    {
+     "shard": "data/train-00728.parquet",
+     "row": 185,
+     "sha256": "4f26271a9b09d47012b000e80c1006a1679d73916f5ff79451f261744e9e30b8",
+     "path": "sensor.kicad_sch",
+     "file_version": 20231120
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "letitrain.kicad_sch",
+     "parts": 33
+    },
+    {
+     "path": "/Sensor/",
+     "depth": 1,
+     "file": "sensor.kicad_sch",
+     "parts": 14
+    }
+   ],
+   "parts": 47,
+   "nets": 32
+  },
+  {
+   "id": "hdev002",
+   "project": "ukmaker/BassMate",
+   "licence": "Apache-2.0",
+   "root_file": "BassMate.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00711.parquet",
+     "row": 124,
+     "sha256": "ee2ea3701881a07f0539171a7ef14a34b65d9a6327449f74f1d553362847ce26",
+     "path": "BassMate.kicad_sch",
+     "file_version": 20211123
+    },
+    {
+     "shard": "data/train-00711.parquet",
+     "row": 123,
+     "sha256": "a71823fc3bcbcd23275761df2b5e6093a73353980478bd4cabfb9e32c5b64c06",
+     "path": "VolumeBoard.kicad_sch",
+     "file_version": 20211123
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "BassMate.kicad_sch",
+     "parts": 32
+    },
+    {
+     "path": "/Volume Board/",
+     "depth": 1,
+     "file": "VolumeBoard.kicad_sch",
+     "parts": 12
+    }
+   ],
+   "parts": 44,
+   "nets": 55
+  },
+  {
+   "id": "hdev003",
+   "project": "nandgate/Homebrew-HW",
+   "licence": "MIT",
+   "root_file": "cpu8085.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00318.parquet",
+     "row": 44,
+     "sha256": "daea0f2d75b0cfe67b97e6aab8fc86cd49b71e8f57243117fc22429f2e5ba67c",
+     "path": "cpu8085.kicad_sch",
+     "file_version": 20211123
+    },
+    {
+     "shard": "data/train-00318.parquet",
+     "row": 45,
+     "sha256": "998b55fad5ff8a7a0e9345982884295af17233291cd7f6e3de144f8045b8dff7",
+     "path": "mem_conn.kicad_sch",
+     "file_version": 20230121
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "cpu8085.kicad_sch",
+     "parts": 19
+    },
+    {
+     "path": "/MEM_CONN/",
+     "depth": 1,
+     "file": "mem_conn.kicad_sch",
+     "parts": 15
+    }
+   ],
+   "parts": 34,
+   "nets": 93
+  },
+  {
+   "id": "hdev004",
+   "project": "brenocq/bldc-motor",
+   "licence": "MIT",
+   "root_file": "BLDCM-Power.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00347.parquet",
+     "row": 13,
+     "sha256": "49083a37d6712aeebe493ea1958a99212e49cffc97dd8f9ac5a434810a097035",
+     "path": "BLDCM-Power.kicad_sch",
+     "file_version": 20250114
+    },
+    {
+     "shard": "data/train-00347.parquet",
+     "row": 12,
+     "sha256": "bf5389f2065d2fc5d5e44d10b52519b4b277810c20baf662f98f8f7420c31c3d",
+     "path": "PowerManagement.kicad_sch",
+     "file_version": 20250114
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "BLDCM-Power.kicad_sch",
+     "parts": 46
+    },
+    {
+     "path": "/Power Management/",
+     "depth": 1,
+     "file": "PowerManagement.kicad_sch",
+     "parts": 14
+    }
+   ],
+   "parts": 60,
+   "nets": 43
+  },
+  {
+   "id": "hdev005",
+   "project": "rweather/generic-front-panel",
+   "licence": "MIT",
+   "root_file": "Generic_Front_Panel.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00398.parquet",
+     "row": 19,
+     "sha256": "a6bad5bdcde022e823a117bda77ab508f8243f5365893a5478358e472251ec3a",
+     "path": "Generic_Front_Panel.kicad_sch",
+     "file_version": 20231120
+    },
+    {
+     "shard": "data/train-00398.parquet",
+     "row": 16,
+     "sha256": "3dff4826254d336145212a890d456465db43ac92cfb9d18b7a83c376e86e5a4a",
+     "path": "displays.kicad_sch",
+     "file_version": 20231120
+    },
+    {
+     "shard": "data/train-00398.parquet",
+     "row": 18,
+     "sha256": "b7b0bdc2bb3c09d6f2b082eb4221b54f9f0c4076b7df71cf68e9ce60d829040c",
+     "path": "keypad.kicad_sch",
+     "file_version": 20231120
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "Generic_Front_Panel.kicad_sch",
+     "parts": 9
+    },
+    {
+     "path": "/Displays/",
+     "depth": 1,
+     "file": "displays.kicad_sch",
+     "parts": 24
+    },
+    {
+     "path": "/Keypad/",
+     "depth": 1,
+     "file": "keypad.kicad_sch",
+     "parts": 41
+    }
+   ],
+   "parts": 74,
+   "nets": 137
+  },
+  {
+   "id": "hdev006",
+   "project": "Ottercast/OtterCastAudioV2",
+   "licence": "MIT",
+   "root_file": "OtterCastAudioV2.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00330.parquet",
+     "row": 3,
+     "sha256": "dfe4fcdff7a9e57c32909d01d31b5904e1a46c90ebc3a992af3a76808d9c8370",
+     "path": "OtterCastAudioV2.kicad_sch",
+     "file_version": 20230121
+    },
+    {
+     "shard": "data/train-00330.parquet",
+     "row": 6,
+     "sha256": "c14e7fb5fb85057f02c466803080a4ee649113b4090593e6fbdd1fc1de33a606",
+     "path": "Power.kicad_sch",
+     "file_version": 20230121
+    },
+    {
+     "shard": "data/train-00330.parquet",
+     "row": 4,
+     "sha256": "54d94654e658d1290428d94d316ee656bb91ff3979c6da5d92ecbdd3377a9564",
+     "path": "Audio.kicad_sch",
+     "file_version": 20230121
+    },
+    {
+     "shard": "data/train-00330.parquet",
+     "row": 2,
+     "sha256": "ef1e97c3786341741678fc3b25fdaca6f4c3e04af9e4d0d341aa23e6aa2603ce",
+     "path": "WifiBT.kicad_sch",
+     "file_version": 20230121
+    },
+    {
+     "shard": "data/train-00330.parquet",
+     "row": 5,
+     "sha256": "bc3464956f3b176025f0cb966de9ff053e577d9bac5162346594fa5296965cc0",
+     "path": "MIPI.kicad_sch",
+     "file_version": 20230121
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "OtterCastAudioV2.kicad_sch",
+     "parts": 21
+    },
+    {
+     "path": "/Power/",
+     "depth": 1,
+     "file": "Power.kicad_sch",
+     "parts": 77
+    },
+    {
+     "path": "/Audio/",
+     "depth": 1,
+     "file": "Audio.kicad_sch",
+     "parts": 53
+    },
+    {
+     "path": "/WifiBT/",
+     "depth": 1,
+     "file": "WifiBT.kicad_sch",
+     "parts": 28
+    },
+    {
+     "path": "/MIPI & ETH/",
+     "depth": 1,
+     "file": "MIPI.kicad_sch",
+     "parts": 39
+    }
+   ],
+   "parts": 218,
+   "nets": 170
+  },
+  {
+   "id": "hdev007",
+   "project": "oxidecomputer/hw-ignitionlet",
+   "licence": "MPL-2.0",
+   "root_file": "ignitionlet.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00235.parquet",
+     "row": 22,
+     "sha256": "e3e5dbf8f271b5e91e23decf41e025c39dc4f062a097f808e27a9c7d9185efea",
+     "path": "ignitionlet.kicad_sch",
+     "file_version": 20230121
+    },
+    {
+     "shard": "data/train-00235.parquet",
+     "row": 20,
+     "sha256": "b6fc9ef64d96cddc6c0ef9a26455daad0f300d33ed76909b93014112271d3652",
+     "path": "ignitionlet-power.kicad_sch",
+     "file_version": 20230121
+    },
+    {
+     "shard": "data/train-00235.parquet",
+     "row": 21,
+     "sha256": "0ed0418dbcd9663ece9105c170c563d65881834db0a2ce801c6fd7d4f6637a09",
+     "path": "ignitionlet-config.kicad_sch",
+     "file_version": 20230121
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "ignitionlet.kicad_sch",
+     "parts": 70
+    },
+    {
+     "path": "/Power/",
+     "depth": 1,
+     "file": "ignitionlet-power.kicad_sch",
+     "parts": 40
+    },
+    {
+     "path": "/Config/",
+     "depth": 1,
+     "file": "ignitionlet-config.kicad_sch",
+     "parts": 32
+    }
+   ],
+   "parts": 142,
+   "nets": 92
+  },
+  {
+   "id": "hdev008",
+   "project": "orri93/electronics",
+   "licence": "MIT",
+   "root_file": "signalforamtransv1.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00248.parquet",
+     "row": 31,
+     "sha256": "186516bf6223e949d4dfb8cc82c501b2588082fe418e5a644e068700dacb2df5",
+     "path": "signalforamtransv1.kicad_sch",
+     "file_version": 20231120
+    },
+    {
+     "shard": "data/train-00248.parquet",
+     "row": 26,
+     "sha256": "83fac1a6feed2c3823282c4b6dbc143bc4b1515c820beb07186d4598fdec0323",
+     "path": "signalgen.kicad_sch",
+     "file_version": 20231120
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "signalforamtransv1.kicad_sch",
+     "parts": 6
+    },
+    {
+     "path": "/signal generator/",
+     "depth": 1,
+     "file": "signalgen.kicad_sch",
+     "parts": 14
+    }
+   ],
+   "parts": 20,
+   "nets": 11
+  },
+  {
+   "id": "hdev009",
+   "project": "fortytwosystems/Uno",
+   "licence": "GPL-3.0",
+   "root_file": "Uno.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00725.parquet",
+     "row": 173,
+     "sha256": "05e8538b29c452030b12b3cff9f5ed277e3e0947260fcd9cc9718dd975160cf8",
+     "path": "Uno.kicad_sch",
+     "file_version": 20210406
+    },
+    {
+     "shard": "data/train-00725.parquet",
+     "row": 172,
+     "sha256": "c3a8ef23f9587f897ef0abbc7475114ccc069b01392ee1d689b9b073afc88e14",
+     "path": "Power.kicad_sch",
+     "file_version": 20210406
+    },
+    {
+     "shard": "data/train-00725.parquet",
+     "row": 171,
+     "sha256": "f0768cb0b4d02680dc874489e5e50e3d46f2f22b79220e5179cbfaded72013d8",
+     "path": "USB.kicad_sch",
+     "file_version": 20210406
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "Uno.kicad_sch",
+     "parts": 38
+    },
+    {
+     "path": "/Power/",
+     "depth": 1,
+     "file": "Power.kicad_sch",
+     "parts": 14
+    },
+    {
+     "path": "/USB/",
+     "depth": 1,
+     "file": "USB.kicad_sch",
+     "parts": 21
+    }
+   ],
+   "parts": 73,
+   "nets": 69
+  },
+  {
+   "id": "hdev010",
+   "project": "MarijnVerschuren/BLDC_driver",
+   "licence": "MIT",
+   "root_file": "BLDC_driver.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00728.parquet",
+     "row": 69,
+     "sha256": "e14fbc25e6a9dc9c2b667fa053dfeccc1bc51dd6e5e1d3100311cca66aeb4ed6",
+     "path": "BLDC_driver.kicad_sch",
+     "file_version": 20231120
+    },
+    {
+     "shard": "data/train-00728.parquet",
+     "row": 71,
+     "sha256": "e283be873bfdd2e89e5185bc373ca33e4976ddeab0e6d575474faf1ed360b153",
+     "path": "inverter_stage.kicad_sch",
+     "file_version": 20231120
+    },
+    {
+     "shard": "data/train-00728.parquet",
+     "row": 67,
+     "sha256": "9797131f18577a33bcd9c16a8a81b5290cc386710e7464dbf0b0b86a95cf895f",
+     "path": "gate.kicad_sch",
+     "file_version": 20231120
+    },
+    {
+     "shard": "data/train-00728.parquet",
+     "row": 68,
+     "sha256": "9bd60a6647afe6ca46e2483584b22ff190d282b024b9cd9baae5925b95a56d03",
+     "path": "usb.kicad_sch",
+     "file_version": 20231120
+    },
+    {
+     "shard": "data/train-00728.parquet",
+     "row": 70,
+     "sha256": "804c79af2d525f1c331d54029ca7c304f485fca7ca91788137168a49321a756f",
+     "path": "power.kicad_sch",
+     "file_version": 20231120
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "BLDC_driver.kicad_sch",
+     "parts": 33
+    },
+    {
+     "path": "/USB/",
+     "depth": 1,
+     "file": "usb.kicad_sch",
+     "parts": 4
+    },
+    {
+     "path": "/inverter stage/",
+     "depth": 1,
+     "file": "inverter_stage.kicad_sch",
+     "parts": 51
+    },
+    {
+     "path": "/inverter stage/gate/",
+     "depth": 2,
+     "file": "gate.kicad_sch",
+     "parts": 6
+    },
+    {
+     "path": "/inverter stage/gate1/",
+     "depth": 2,
+     "file": "gate.kicad_sch",
+     "parts": 6
+    },
+    {
+     "path": "/inverter stage/gate2/",
+     "depth": 2,
+     "file": "gate.kicad_sch",
+     "parts": 6
+    },
+    {
+     "path": "/inverter stage/gate3/",
+     "depth": 2,
+     "file": "gate.kicad_sch",
+     "parts": 6
+    },
+    {
+     "path": "/inverter stage/gate4/",
+     "depth": 2,
+     "file": "gate.kicad_sch",
+     "parts": 6
+    },
+    {
+     "path": "/inverter stage/gate5/",
+     "depth": 2,
+     "file": "gate.kicad_sch",
+     "parts": 6
+    },
+    {
+     "path": "/power/",
+     "depth": 1,
+     "file": "power.kicad_sch",
+     "parts": 25
+    }
+   ],
+   "parts": 149,
+   "nets": 80
+  },
+  {
+   "id": "hdev011",
+   "project": "devicefuture/digicron",
+   "licence": "MIT",
+   "root_file": "DigiCron.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00693.parquet",
+     "row": 101,
+     "sha256": "16feef5d84ba1b927f9a8f9a847f69ba3001ac2d1bb7300734555ce969115eac",
+     "path": "DigiCron.kicad_sch",
+     "file_version": 20250114
+    },
+    {
+     "shard": "data/train-00693.parquet",
+     "row": 100,
+     "sha256": "1940b71fefc7b580205cc4895f2c89ecdb7e8a1d470a78729a9b71003447b2f5",
+     "path": "Power.kicad_sch",
+     "file_version": 20250114
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "DigiCron.kicad_sch",
+     "parts": 21
+    },
+    {
+     "path": "/Power and input/",
+     "depth": 1,
+     "file": "Power.kicad_sch",
+     "parts": 36
+    }
+   ],
+   "parts": 57,
+   "nets": 51
+  },
+  {
+   "id": "hdev012",
+   "project": "pedalboard/pedalboard-display",
+   "licence": "CERN-OHL-P-2.0",
+   "root_file": "pedalboard-display.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00753.parquet",
+     "row": 181,
+     "sha256": "b257feaf87c24b14ab763da28923d6520d3ec4af8b29e8d6d47ac94a591a7903",
+     "path": "pedalboard-display.kicad_sch",
+     "file_version": 20250114
+    },
+    {
+     "shard": "data/train-00753.parquet",
+     "row": 182,
+     "sha256": "4860ff92347bbe1338c2f8f3846f0aec0f4f015d1b9829a15491bd04beb85b23",
+     "path": "led_ring.kicad_sch",
+     "file_version": 20250114
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "pedalboard-display.kicad_sch",
+     "parts": 22
+    },
+    {
+     "path": "/Led Ring GAIN/",
+     "depth": 1,
+     "file": "led_ring.kicad_sch",
+     "parts": 25
+    },
+    {
+     "path": "/Led Ring F/",
+     "depth": 1,
+     "file": "led_ring.kicad_sch",
+     "parts": 25
+    },
+    {
+     "path": "/Led Ring C/",
+     "depth": 1,
+     "file": "led_ring.kicad_sch",
+     "parts": 25
+    },
+    {
+     "path": "/Led Ring B/",
+     "depth": 1,
+     "file": "led_ring.kicad_sch",
+     "parts": 25
+    },
+    {
+     "path": "/Led Ring E/",
+     "depth": 1,
+     "file": "led_ring.kicad_sch",
+     "parts": 25
+    },
+    {
+     "path": "/Led Ring VOL/",
+     "depth": 1,
+     "file": "led_ring.kicad_sch",
+     "parts": 25
+    },
+    {
+     "path": "/Led Ring D/",
+     "depth": 1,
+     "file": "led_ring.kicad_sch",
+     "parts": 25
+    },
+    {
+     "path": "/Led Ring A/",
+     "depth": 1,
+     "file": "led_ring.kicad_sch",
+     "parts": 25
+    }
+   ],
+   "parts": 222,
+   "nets": 105
+  },
+  {
+   "id": "hdev013",
+   "project": "Cipulot/m0118_integrated_usb",
+   "licence": "MIT",
+   "root_file": "m0118_integrated_usb.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00728.parquet",
+     "row": 78,
+     "sha256": "ce0b9261a89300b4b480a858aeba1b97de5947ef9f0a05bb265bc1d0337b641c",
+     "path": "m0118_integrated_usb.kicad_sch",
+     "file_version": 20211123
+    },
+    {
+     "shard": "data/train-00728.parquet",
+     "row": 79,
+     "sha256": "beb5dbabbc4620c8304dbcff98f3a62be83a907ec0413879730e937b6d8242e9",
+     "path": "matrix.kicad_sch",
+     "file_version": 20211123
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "m0118_integrated_usb.kicad_sch",
+     "parts": 22
+    },
+    {
+     "path": "/matrix/",
+     "depth": 1,
+     "file": "matrix.kicad_sch",
+     "parts": 164
+    }
+   ],
+   "parts": 186,
+   "nets": 115
+  },
+  {
+   "id": "hdev014",
+   "project": "HydrogreenPollub/legacy-pcb-fuel-cell-control-unit",
+   "licence": "MIT",
+   "root_file": "schematic-main.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00670.parquet",
+     "row": 81,
+     "sha256": "562de439fd2035352908a32edbb2af7c06d7888d37ec6b809d5187fc14d6fe95",
+     "path": "schematic-main.kicad_sch",
+     "file_version": 20231120
+    },
+    {
+     "shard": "data/train-00670.parquet",
+     "row": 82,
+     "sha256": "c0088399e69cf0e77a9123bdcbf4e271ac863015a44730bad2ac0d2d60209af8",
+     "path": "schematc-io.kicad_sch",
+     "file_version": 20231120
+    },
+    {
+     "shard": "data/train-00670.parquet",
+     "row": 84,
+     "sha256": "b0ccfdc6bf6cc7f2e95f29a65f869890833108bed3993e7e642f9b53152e6be4",
+     "path": "schematic-power.kicad_sch",
+     "file_version": 20231120
+    },
+    {
+     "shard": "data/train-00670.parquet",
+     "row": 83,
+     "sha256": "6c6e78b4226252da530f207c180f4f023bf24a3ec3a279229510bf9c4e3258c9",
+     "path": "schematic-mcu.kicad_sch",
+     "file_version": 20231120
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "schematic-main.kicad_sch",
+     "parts": 12
+    },
+    {
+     "path": "/Power/",
+     "depth": 1,
+     "file": "schematic-power.kicad_sch",
+     "parts": 35
+    },
+    {
+     "path": "/MCU/",
+     "depth": 1,
+     "file": "schematic-mcu.kicad_sch",
+     "parts": 29
+    },
+    {
+     "path": "/IO/",
+     "depth": 1,
+     "file": "schematc-io.kicad_sch",
+     "parts": 57
+    }
+   ],
+   "parts": 133,
+   "nets": 73
+  },
+  {
+   "id": "hdev015",
+   "project": "teiram/calypso-cyc1000-board",
+   "licence": "GPL-3.0",
+   "root_file": "calypso-cyc1000-board.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00742.parquet",
+     "row": 114,
+     "sha256": "61119fc54d888232c0def8b9008c587c8cf7fb6b6f3dd4005817304ba3cdeae3",
+     "path": "calypso-cyc1000-board.kicad_sch",
+     "file_version": 20211123
+    },
+    {
+     "shard": "data/train-00742.parquet",
+     "row": 116,
+     "sha256": "23959b2367dd57ad601e7eea77048be308d05062460fab0e0306d72868984788",
+     "path": "peripherals.kicad_sch",
+     "file_version": 20211123
+    },
+    {
+     "shard": "data/train-00742.parquet",
+     "row": 117,
+     "sha256": "38d7b27e897982b7b2a2cc2ad12ad9fc6b727d759f9e033b7d5e18ac88b106b5",
+     "path": "fpga.kicad_sch",
+     "file_version": 20211123
+    },
+    {
+     "shard": "data/train-00742.parquet",
+     "row": 115,
+     "sha256": "77c789a66466fa593ad491a1393e3e4d734f71e5caecaab374fcd7f3467f16b9",
+     "path": "power.kicad_sch",
+     "file_version": 20211123
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "calypso-cyc1000-board.kicad_sch",
+     "parts": 3
+    },
+    {
+     "path": "/FPGA, SD and RP2040/",
+     "depth": 1,
+     "file": "fpga.kicad_sch",
+     "parts": 6
+    },
+    {
+     "path": "/Power/",
+     "depth": 1,
+     "file": "power.kicad_sch",
+     "parts": 9
+    },
+    {
+     "path": "/Peripherals/",
+     "depth": 1,
+     "file": "peripherals.kicad_sch",
+     "parts": 73
+    }
+   ],
+   "parts": 91,
+   "nets": 96
+  },
+  {
+   "id": "hdev016",
+   "project": "shining-man/bsc_hw",
+   "licence": "MIT",
+   "root_file": "bsc.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00833.parquet",
+     "row": 181,
+     "sha256": "950262c290b020c779c6f5d6a6cfa3feede74a86b9bcb76b054ca68f0ceb7a47",
+     "path": "bsc.kicad_sch",
+     "file_version": 20230121
+    },
+    {
+     "shard": "data/train-00833.parquet",
+     "row": 179,
+     "sha256": "9c92114393a5539d45be5822b30733f24016149025f8abb405592f37bff3cd54",
+     "path": "ai.kicad_sch",
+     "file_version": 20230121
+    },
+    {
+     "shard": "data/train-00833.parquet",
+     "row": 180,
+     "sha256": "48f4b639cc5cc711082264712993a521b30d32c83ac6d5b6e27fa8e9bd66e1c4",
+     "path": "serial.kicad_sch",
+     "file_version": 20230121
+    },
+    {
+     "shard": "data/train-00833.parquet",
+     "row": 182,
+     "sha256": "7a7820572fc2e276cce913d51d7f95d22401c75d39be5e27b2436f1a9e445eb0",
+     "path": "io2.kicad_sch",
+     "file_version": 20230121
+    },
+    {
+     "shard": "data/train-00833.parquet",
+     "row": 183,
+     "sha256": "d2ba38fc34eb7902a47c6f01df7503782fe65787ecdfdf33d96e5bb74b5eb73c",
+     "path": "io.kicad_sch",
+     "file_version": 20230121
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "bsc.kicad_sch",
+     "parts": 74
+    },
+    {
+     "path": "/OUTPUT/",
+     "depth": 1,
+     "file": "io.kicad_sch",
+     "parts": 72
+    },
+    {
+     "path": "/INPUT/",
+     "depth": 1,
+     "file": "io2.kicad_sch",
+     "parts": 67
+    },
+    {
+     "path": "/serial/",
+     "depth": 1,
+     "file": "serial.kicad_sch",
+     "parts": 61
+    },
+    {
+     "path": "/Analogeing\u00e4nge/",
+     "depth": 1,
+     "file": "ai.kicad_sch",
+     "parts": 6
+    }
+   ],
+   "parts": 280,
+   "nets": 180
+  },
+  {
+   "id": "hdev017",
+   "project": "eaguirre12/CUNY-Js5",
+   "licence": "CC0-1.0",
+   "root_file": "SFS.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00762.parquet",
+     "row": 186,
+     "sha256": "163d0ea19ada4c6b1c25c5e804623faf58237a11ad076f4d4781849ab8963564",
+     "path": "SFS.kicad_sch",
+     "file_version": 20231120
+    },
+    {
+     "shard": "data/train-00762.parquet",
+     "row": 185,
+     "sha256": "86cadc687030e4371c50a1ed9ad068ef159b3affeb520d1785ce9b8660b63120",
+     "path": "analog.kicad_sch",
+     "file_version": 20231120
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "SFS.kicad_sch",
+     "parts": 28
+    },
+    {
+     "path": "/Analog/",
+     "depth": 1,
+     "file": "analog.kicad_sch",
+     "parts": 13
+    }
+   ],
+   "parts": 41,
+   "nets": 36
+  },
+  {
+   "id": "hdev018",
+   "project": "SanderSteeghs/kicad",
+   "licence": "GPL-3.0",
+   "root_file": "kit-dev-coldfire-xilinx_5213.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00631.parquet",
+     "row": 109,
+     "sha256": "526a497d1ef7bff98087602e157fc6f7f36a183b80eec376c9e61bbdfbe96a85",
+     "path": "kit-dev-coldfire-xilinx_5213.kicad_sch",
+     "file_version": 20230409
+    },
+    {
+     "shard": "data/train-00631.parquet",
+     "row": 108,
+     "sha256": "889ac99a02ede1ef2d0fe97d697e8b3b649d83704fe4ed17b33061052515c5c7",
+     "path": "in_out_conn.kicad_sch",
+     "file_version": 20230409
+    },
+    {
+     "shard": "data/train-00631.parquet",
+     "row": 98,
+     "sha256": "1374fe675fa5adf8e4031804244fed42222740d45ca5cda776243ae5fef24fa2",
+     "path": "xilinx.kicad_sch",
+     "file_version": 20230409
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "kit-dev-coldfire-xilinx_5213.kicad_sch",
+     "parts": 66
+    },
+    {
+     "path": "/xilinx/",
+     "depth": 1,
+     "file": "xilinx.kicad_sch",
+     "parts": 21
+    },
+    {
+     "path": "/inout_user/",
+     "depth": 1,
+     "file": "in_out_conn.kicad_sch",
+     "parts": 73
+    }
+   ],
+   "parts": 160,
+   "nets": 209
+  },
+  {
+   "id": "hdev019",
+   "project": "TheColonelYoung/Hephaestus",
+   "licence": "GPL-3.0",
+   "root_file": "Hephaestus.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00693.parquet",
+     "row": 40,
+     "sha256": "9cc544684abadb6fe685d21bdc9a1ac664fd30715d234e428411d846efbc0f94",
+     "path": "Hephaestus.kicad_sch",
+     "file_version": 20201015
+    },
+    {
+     "shard": "data/train-00693.parquet",
+     "row": 39,
+     "sha256": "04604cf0b6e56bd4e2c4f6b69c7c02f9af4a77925ca4a06f25e0a11708c98e9c",
+     "path": "Stepper_motor.kicad_sch",
+     "file_version": 20201015
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "Hephaestus.kicad_sch",
+     "parts": 67
+    },
+    {
+     "path": "/Stepper_motor/",
+     "depth": 1,
+     "file": "Stepper_motor.kicad_sch",
+     "parts": 32
+    }
+   ],
+   "parts": 99,
+   "nets": 72
+  },
+  {
+   "id": "hdev020",
+   "project": "zoftko/pcrap",
+   "licence": "BSD-3-Clause",
+   "root_file": "cocoro.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00422.parquet",
+     "row": 31,
+     "sha256": "21df0511348b3c343af2b7260a8d10aa97e96385e8ae4f579a264557a21e15bd",
+     "path": "cocoro.kicad_sch",
+     "file_version": 20231120
+    },
+    {
+     "shard": "data/train-00422.parquet",
+     "row": 32,
+     "sha256": "f1439bc382795ce84a130888f234a8c2a51de46880164aa1e26bf71b75fc26db",
+     "path": "ledc.kicad_sch",
+     "file_version": 20231120
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "cocoro.kicad_sch",
+     "parts": 25
+    },
+    {
+     "path": "/ledc/",
+     "depth": 1,
+     "file": "ledc.kicad_sch",
+     "parts": 25
+    }
+   ],
+   "parts": 50,
+   "nets": 50
+  },
+  {
+   "id": "hdev021",
+   "project": "strickyak/tfr9",
+   "licence": "MIT",
+   "root_file": "tfr905h.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00229.parquet",
+     "row": 35,
+     "sha256": "57774d4b6e69fee686d98152f76cee6e6e7418b6e790f9a28a0717d2f697e9a6",
+     "path": "tfr905h.kicad_sch",
+     "file_version": 20230121
+    },
+    {
+     "shard": "data/train-00229.parquet",
+     "row": 34,
+     "sha256": "b46b1772c755fe4889fab86040c9f867b53842a9699c6f936b78900e35674772",
+     "path": "busdrivers.kicad_sch",
+     "file_version": 20230121
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "tfr905h.kicad_sch",
+     "parts": 22
+    },
+    {
+     "path": "/busdrivers/",
+     "depth": 1,
+     "file": "busdrivers.kicad_sch",
+     "parts": 13
+    }
+   ],
+   "parts": 35,
+   "nets": 90
+  },
+  {
+   "id": "hdev022",
+   "project": "Rivercraft911/magtorque-optimization",
+   "licence": "MIT",
+   "root_file": "Z_Panels.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00833.parquet",
+     "row": 164,
+     "sha256": "a028c67430ccfdaf05e3a77a08d75cb6933538f09affdda186ae97611a402f31",
+     "path": "Z_Panels.kicad_sch",
+     "file_version": 20231120
+    },
+    {
+     "shard": "data/train-00833.parquet",
+     "row": 165,
+     "sha256": "b5a0e2017ddb34ac87320b082d5adef1409e62626763192df08681dc7d533d6a",
+     "path": "smol.kicad_sch",
+     "file_version": 20231120
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "Z_Panels.kicad_sch",
+     "parts": 27
+    },
+    {
+     "path": "/Photodiode 1/",
+     "depth": 1,
+     "file": "smol.kicad_sch",
+     "parts": 4
+    },
+    {
+     "path": "/Photodiode 2/",
+     "depth": 1,
+     "file": "smol.kicad_sch",
+     "parts": 4
+    }
+   ],
+   "parts": 35,
+   "nets": 16
+  },
+  {
+   "id": "hdev023",
+   "project": "Alignof/Juggernaut",
+   "licence": "MIT",
+   "root_file": "gen2.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00347.parquet",
+     "row": 43,
+     "sha256": "359d193543e03be55ff87f2eb224864432279d3534dec5dced9dd68f9ff2f37b",
+     "path": "gen2.kicad_sch",
+     "file_version": 20231120
+    },
+    {
+     "shard": "data/train-00347.parquet",
+     "row": 44,
+     "sha256": "9022712e02c8966934c847058b5144f17e37fbc6bb0505140564da46418a2b23",
+     "path": "pin_button.kicad_sch",
+     "file_version": 20231120
+    },
+    {
+     "shard": "data/train-00347.parquet",
+     "row": 45,
+     "sha256": "b5cba349ab7138e7172a315129da9f8fa1b8a735b0139412980899db330cefbc",
+     "path": "7seg_led.kicad_sch",
+     "file_version": 20231120
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "gen2.kicad_sch",
+     "parts": 5
+    },
+    {
+     "path": "/7seg_led/",
+     "depth": 1,
+     "file": "7seg_led.kicad_sch",
+     "parts": 26
+    },
+    {
+     "path": "/pin_button/",
+     "depth": 1,
+     "file": "pin_button.kicad_sch",
+     "parts": 5
+    }
+   ],
+   "parts": 36,
+   "nets": 74
+  },
+  {
+   "id": "hdev024",
+   "project": "ifilot/bytecradle-6502",
+   "licence": "GPL-3.0",
+   "root_file": "mini-board.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00470.parquet",
+     "row": 29,
+     "sha256": "21929553684a28aeeaae0690a0d982118a2d7e34b443cd5b13f55fc14989e0b0",
+     "path": "mini-board.kicad_sch",
+     "file_version": 20250114
+    },
+    {
+     "shard": "data/train-00470.parquet",
+     "row": 28,
+     "sha256": "7391f5e3a72a2c75d3d2ed7a5e1c8c1b1e0db2a775f269cdced6a9874560fc54",
+     "path": "peripherals.kicad_sch",
+     "file_version": 20250114
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "mini-board.kicad_sch",
+     "parts": 33
+    },
+    {
+     "path": "/peripherals/",
+     "depth": 1,
+     "file": "peripherals.kicad_sch",
+     "parts": 21
+    }
+   ],
+   "parts": 54,
+   "nets": 88
+  },
+  {
+   "id": "hdev025",
+   "project": "makerspacelt/WormControl-Relay15x5t15-PowerBoard",
+   "licence": "CERN-OHL-S-2.0",
+   "root_file": "WormControl-Relay15x5t15-PowerBoard.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00726.parquet",
+     "row": 38,
+     "sha256": "6d3fb6e5316eb3e7e7f172f2d62aa6ff00b24bcacbe261f91e6b118e7eddf4ab",
+     "path": "WormControl-Relay15x5t15-PowerBoard.kicad_sch",
+     "file_version": 20211123
+    },
+    {
+     "shard": "data/train-00726.parquet",
+     "row": 37,
+     "sha256": "5b296b32d7102bb6500d8716b5db23ff11b0719c7e901eb111ab5886489585b7",
+     "path": "_relay.kicad_sch",
+     "file_version": 20211123
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "WormControl-Relay15x5t15-PowerBoard.kicad_sch",
+     "parts": 21
+    },
+    {
+     "path": "/_relay2/",
+     "depth": 1,
+     "file": "_relay.kicad_sch",
+     "parts": 2
+    },
+    {
+     "path": "/_relay3/",
+     "depth": 1,
+     "file": "_relay.kicad_sch",
+     "parts": 2
+    },
+    {
+     "path": "/_relay4/",
+     "depth": 1,
+     "file": "_relay.kicad_sch",
+     "parts": 2
+    },
+    {
+     "path": "/_relay5/",
+     "depth": 1,
+     "file": "_relay.kicad_sch",
+     "parts": 2
+    },
+    {
+     "path": "/_relay6/",
+     "depth": 1,
+     "file": "_relay.kicad_sch",
+     "parts": 2
+    },
+    {
+     "path": "/_relay7/",
+     "depth": 1,
+     "file": "_relay.kicad_sch",
+     "parts": 2
+    },
+    {
+     "path": "/_relay8/",
+     "depth": 1,
+     "file": "_relay.kicad_sch",
+     "parts": 2
+    },
+    {
+     "path": "/_relay9/",
+     "depth": 1,
+     "file": "_relay.kicad_sch",
+     "parts": 2
+    },
+    {
+     "path": "/_relay10/",
+     "depth": 1,
+     "file": "_relay.kicad_sch",
+     "parts": 2
+    },
+    {
+     "path": "/_relay11/",
+     "depth": 1,
+     "file": "_relay.kicad_sch",
+     "parts": 2
+    },
+    {
+     "path": "/_relay12/",
+     "depth": 1,
+     "file": "_relay.kicad_sch",
+     "parts": 2
+    },
+    {
+     "path": "/_relay13/",
+     "depth": 1,
+     "file": "_relay.kicad_sch",
+     "parts": 2
+    },
+    {
+     "path": "/_relay14/",
+     "depth": 1,
+     "file": "_relay.kicad_sch",
+     "parts": 2
+    },
+    {
+     "path": "/_relay15/",
+     "depth": 1,
+     "file": "_relay.kicad_sch",
+     "parts": 2
+    },
+    {
+     "path": "/_relay16/",
+     "depth": 1,
+     "file": "_relay.kicad_sch",
+     "parts": 2
+    }
+   ],
+   "parts": 51,
+   "nets": 40
+  },
+  {
+   "id": "hdev026",
+   "project": "leoagea/Tracker_GPS",
+   "licence": "MIT",
+   "root_file": "GPS.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00714.parquet",
+     "row": 109,
+     "sha256": "87c13b1f723f9615ef8f6657bd9323c6d7b83e60472ca7780cbc4562842f5c30",
+     "path": "GPS.kicad_sch",
+     "file_version": 20230121
+    },
+    {
+     "shard": "data/train-00714.parquet",
+     "row": 108,
+     "sha256": "850be1eec4cd8ea3be178300afbddf2a51f9f2fcfa573e39f3dc62eb17140a9c",
+     "path": "Power_Supply.kicad_sch",
+     "file_version": 20230121
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "GPS.kicad_sch",
+     "parts": 43
+    },
+    {
+     "path": "/Power Supply/",
+     "depth": 1,
+     "file": "Power_Supply.kicad_sch",
+     "parts": 18
+    }
+   ],
+   "parts": 61,
+   "nets": 49
+  },
+  {
+   "id": "hdev027",
+   "project": "A-Helberg/A-TOTEM",
+   "licence": "CERN-OHL-P-2.0",
+   "root_file": "totem_0_3.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00719.parquet",
+     "row": 189,
+     "sha256": "0aa7dd58e1544c161d417f4ea8426bccebf2abc66c0da754e1efb6d3f25a2b0a",
+     "path": "totem_0_3.kicad_sch",
+     "file_version": 20231120
+    },
+    {
+     "shard": "data/train-00719.parquet",
+     "row": 190,
+     "sha256": "b6ba59981b4d918b61f4cc9da09091cde9d062cf1bb909898646ac2394cd432a",
+     "path": "mcu_auxiliaries.kicad_sch",
+     "file_version": 20231120
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "totem_0_3.kicad_sch",
+     "parts": 52
+    },
+    {
+     "path": "/Power Management/",
+     "depth": 1,
+     "file": "mcu_auxiliaries.kicad_sch",
+     "parts": 52
+    }
+   ],
+   "parts": 104,
+   "nets": 93
+  },
+  {
+   "id": "hdev028",
+   "project": "paulh002/rpi-audio-hat",
+   "licence": "MIT",
+   "root_file": "rpi-audio-hat.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00804.parquet",
+     "row": 36,
+     "sha256": "4073e669f454048335127131667891d9340e1d15074dc2a31a1db1a178521356",
+     "path": "rpi-audio-hat.kicad_sch",
+     "file_version": 20211123
+    },
+    {
+     "shard": "data/train-00804.parquet",
+     "row": 35,
+     "sha256": "2b5a363cff576d248a38c454decaf582000b8782bf92484c6825a2b194879753",
+     "path": "RPi_GPIO.kicad_sch",
+     "file_version": 20211123
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "rpi-audio-hat.kicad_sch",
+     "parts": 56
+    },
+    {
+     "path": "/RPi_GPIO/",
+     "depth": 1,
+     "file": "RPi_GPIO.kicad_sch",
+     "parts": 4
+    }
+   ],
+   "parts": 60,
+   "nets": 40
+  },
+  {
+   "id": "hdev029",
+   "project": "noahadhikari/micromouse",
+   "licence": "Apache-2.0",
+   "root_file": "micromouse.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00816.parquet",
+     "row": 3,
+     "sha256": "e8139cd1970ff88ff56ff4919c8aa13540dec4935f197a49aac0faf79671dd3c",
+     "path": "micromouse.kicad_sch",
+     "file_version": 20211123
+    },
+    {
+     "shard": "data/train-00816.parquet",
+     "row": 2,
+     "sha256": "c5513030dc64de21b9740db1a86dcbd6bcd9d8c1e63f158a976af858e0462b82",
+     "path": "ir.kicad_sch",
+     "file_version": 20211123
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "micromouse.kicad_sch",
+     "parts": 26
+    },
+    {
+     "path": "/cir/",
+     "depth": 1,
+     "file": "ir.kicad_sch",
+     "parts": 7
+    },
+    {
+     "path": "/lir/",
+     "depth": 1,
+     "file": "ir.kicad_sch",
+     "parts": 7
+    },
+    {
+     "path": "/rir/",
+     "depth": 1,
+     "file": "ir.kicad_sch",
+     "parts": 7
+    }
+   ],
+   "parts": 47,
+   "nets": 44
+  },
+  {
+   "id": "hdev030",
+   "project": "remmaTech12/omni-wheel",
+   "licence": "MIT",
+   "root_file": "omni-wheel.kicad_sch",
+   "files": [
+    {
+     "shard": "data/train-00631.parquet",
+     "row": 111,
+     "sha256": "7a0b42f4d0e9bfffbb1babff8a804a7a49817f21fc002b758e34acb3c00f3ea7",
+     "path": "omni-wheel.kicad_sch",
+     "file_version": 20211123
+    },
+    {
+     "shard": "data/train-00631.parquet",
+     "row": 110,
+     "sha256": "5df1d8e5055a8975d90d67ac1535c5ef8b8b09603e27a92c4d5bcb84d92d4ead",
+     "path": "motor.kicad_sch",
+     "file_version": 20211123
+    }
+   ],
+   "sheet_tree": [
+    {
+     "path": "/",
+     "depth": 0,
+     "file": "omni-wheel.kicad_sch",
+     "parts": 46
+    },
+    {
+     "path": "/motor/",
+     "depth": 1,
+     "file": "motor.kicad_sch",
+     "parts": 12
+    }
+   ],
+   "parts": 58,
+   "nets": 51
+  }
+ ]
+}
