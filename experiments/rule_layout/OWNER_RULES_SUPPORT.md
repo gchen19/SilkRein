@@ -1,12 +1,21 @@
 # Draft rows O16 to O21: small parts and the part they serve (#673)
 
 Source: the owner's comments in the blind ballot of #645, given on 2026-12-23 before the owner knew which tool drew which sheet. O20 rests only on
-a remark about the eighth pair, made afterwards. The comments are summarised here, not quoted. `owner_rules_support.py` holds the checks.
+a remark about the eighth pair, made afterwards. The owner allowed the comments to be quoted. `owner_rules_support.py` holds the checks.
+
+| Draft | The owner's words |
+|---|---|
+| O16 | "U4, the antiesd diode is not directly connected to the USB-C connector, which is needed to express that it is to protect the input." Of another pair: "both still have the same problem of the antiESD motif" |
+| O17 | "A has a crystal motif that should be connected to the microcontroller (proximity dictates importances of connections on a circuit board)." "A has the problem of having a weird crystal motif [...] B has the crystall oscillator not connected". Asked for a longest wire: it is not a matter of wire length but of the style of the motif |
+| O18 | "for B, GND net label is used instead of GND flag. and power is expressed with netlabels instead of power flags." |
+| O19 | "should connect the analog LPF filters to the header to express intent better" |
+| O20 | "there's wonkiness on the button filter and analog filter placement." |
+| O21 | "typically duplicate circuits are expressed on a hierarchy level first and then duplicated in different sheets." |
 
 | Draft | What the owner asked for | Check (our reading) | Key |
 |---|---|---|---|
 | O16 | A protection part is seen at the connector it protects | a wire joins the clamp to a connector pin on each signal line they share. The chip side may go by name. A single two-pin clamp may sit at the chip pin instead (ours) | `protection` |
-| O17 | A crystal is near its chip and wired to it | a wire joins each crystal pin to the chip, straight or through one part in series. The length of the longer side is reported in mm and never a fault: no limit was named | `crystal` |
+| O17 | A crystal is wired to its chip and drawn in the usual form | a wire joins each crystal pin to the chip, straight or through one part in series. The form of the figure has no check yet. The length of the longer side is reported in mm for information; it is no measure of this rule | `crystal` |
 | O18 | Ground and supplies are symbols, not text | no text label carries a ground, or a supply KiCad has a symbol for, unless its wired piece has the symbol too. Left out on purpose: a net made by a chip's plain output | `symbols` |
 | O19 | An input filter is seen at its connector | a wire joins the resistor of an RC filter to its connector, and (ours) another joins it to its capacitor. The chip side may go by name | `filter` |
 | O20 | No odd placement at the button filter and the analog filters | **our reading of what was seen there, not the owner's words:** two parts side by side whose opposite ends are joined, so the wire doubles back; and a sideways step of 0.3 to 2 mm in a wire that goes on in the same direction | `wires` |
@@ -18,7 +27,7 @@ A sheet that lacks a part or a pin of the spec, or has child sheets, is "not che
 
 - `protection`: a clamp on a supply line is listed (`on_a_supply`), not judged. Parts are recognised by
   value and symbol name from a fixed list, a diode by its purpose text too.
-- `crystal`: nearness is not judged. One sheet passes with 69 mm of wire.
+- `crystal`: the form of the figure is not judged. Opus's tool-drawn `rs485_node`, the "weird crystal motif", passes: its crystal is wired.
 - `symbols`: that a symbol is really connected is for ERC. the exemption goes by pin type, so it also spares the +3V0 of a converter whose output pin is a plain output (all four sheets of
   that circuit). `0V` is not known as a ground.
 - `filter`: one resistor and one capacitor. A filter with a ferrite or of two stages is not judged at all.
