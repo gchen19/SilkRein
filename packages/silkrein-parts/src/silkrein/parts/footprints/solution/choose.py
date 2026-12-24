@@ -20,7 +20,7 @@ from silkrein.parts.footprints.triage_purchase import plan_purchase
 from silkrein.parts.footprints.triage_units import Quantity, _same
 
 from .derating import effective
-from .inputs import Spec, as_record, refuse
+from .inputs import Limits, Spec, as_record, refuse
 from .stage import Stage
 
 CLASSES = ("inductor", "mlcc", "resistor")
@@ -139,11 +139,12 @@ def coil(stage: Stage, nominal: float, part: dict | None) -> Coil:
 
 
 def choose_inductor(records: list[dict], stage: Stage, fits: Callable[[float], bool],
-                    current_limit: float | None, picker: Picker, qty: int, given: dict, *,
+                    overload: Callable[[Coil], float | None], picker: Picker, qty: int,
+                    given: dict, *,
                     alone: bool) -> tuple[dict | None, str]:
     """``(record, why none)``. ``fits`` says whether a nominal inductance will do. The
     saturation current must reach the peak at the lowest inductance; of those that do, one
-    that also reaches the regulator's current limit is preferred. ``alone``: the only inductor,
+    that also reaches ``overload``, the most the regulator lets through, is preferred. ``alone``: the only inductor,
     by which the stage and its capacitors are held."""
     good, missed = [], {"another inductance": 0, "too little saturation current": 0,
                         "too little rms current": 0, "a figure missing": 0}
@@ -162,7 +163,8 @@ def choose_inductor(records: list[dict], stage: Stage, fits: Callable[[float], b
             elif c.rated_rms < c.rms:
                 missed["too little rms current"] += 1
             else:
-                short = current_limit is not None and c.saturation < current_limit
+                most = overload(c)
+                short = most is not None and c.saturation < most
                 good.append(Option(part, qty, behind=short, open=short and alone,
                                    sizes=(c.nominal, c.low) if alone else (), given=given))
     best = picker.pick(good)
@@ -176,8 +178,10 @@ def _why(missed: dict[str, int], what: str, n: int) -> str:
     return f"none of the {n} {what} given will do: {said}"
 
 
-def fits_need(need: float) -> Callable[[float], bool]:
-    return lambda nominal: need * (1 - 1e-9) <= nominal <= _LARGEST * need
+def fits_need(need: float, most: float | None = None) -> Callable[[float], bool]:
+    """``most`` is what the datasheet allows; without it, a loop slowed down for no use."""
+    top = _LARGEST * need if most is None else most * (1 + 1e-9)
+    return lambda nominal: need * (1 - 1e-9) <= nominal <= top
 
 
 def fits_value(value: float) -> Callable[[float], bool]:
@@ -186,9 +190,28 @@ def fits_value(value: float) -> Callable[[float], bool]:
 
 # --- capacitors and resistors -----------------------------------------------
 
+def _pieces(need: float, each: float, printed: float | None, allowed: Limits, firm: bool,
+            ) -> int | None:
+    """How many capacitors of ``each`` effective farads give ``need`` and add up to what is
+    ``allowed`` as printed; ``None`` if no number does. A need that is not ``firm`` gives way."""
+    n = max(1, math.ceil(need / each * (1 - 1e-9)))
+    least, most = allowed
+    if printed is None or allowed == (None, None):
+        return n
+    if least is not None:
+        n = max(n, math.ceil(least / printed * (1 - 1e-9)))
+    if most is not None and n * printed > most * (1 + 1e-9):
+        n = 0 if firm else math.floor(most / printed * (1 + 1e-9))
+        if n < 1 or (least is not None and n * printed < least * (1 - 1e-9)):
+            return None
+    return n
+
+
 def choose_capacitors(records: list[dict], need: float, volts: float, spec: Spec,
-                      picker: Picker, role: str) -> tuple[tuple[dict, int] | None, str]:
-    """``((record, pieces), why none)`` for ``need`` farads that are effective at ``volts``."""
+                      picker: Picker, role: str, allowed: Limits = (None, None),
+                      firm: bool = True) -> tuple[tuple[dict, int] | None, str]:
+    """``((record, pieces), why none)`` for ``need`` farads that are effective at ``volts``.
+    ``allowed`` is what they may add up to as printed, see :func:`_pieces`."""
     good, missed = [], {}
     for part in records:
         eff = effective(part, volts, spec.ambient, spec.targets.bias_left)
@@ -196,7 +219,11 @@ def choose_capacitors(records: list[dict], need: float, volts: float, spec: Spec
             reason = eff.why.split(",")[0]
             missed[reason] = missed.get(reason, 0) + 1
             continue
-        n = max(1, math.ceil(need / eff.farads * (1 - 1e-9)))
+        n = _pieces(need, eff.farads, eff.nominal, allowed, firm)
+        if n is None:
+            missed["outside of what the datasheet allows"] = missed.get(
+                "outside of what the datasheet allows", 0) + 1
+            continue
         if n > _MOST:
             missed[f"more than {_MOST} would be needed"] = missed.get(
                 f"more than {_MOST} would be needed", 0) + 1

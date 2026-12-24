@@ -4231,7 +4231,8 @@ heat, no EMI, no layout.
 
 - A total with an unknown part in it says "at least" (a stock: "at most"). It can break a
   limit and not keep one, and ranks after every known total, whatever its figure. An
-  incomplete solution that would in fact be the best is therefore not first; the reason says so.
+  incomplete solution that would in fact be the best is therefore not first. Where that may
+  be so, the headline names it and the notes say which figures would settle it (#679).
 - **The area is the sum of the parts' courtyard boxes, square to the board.** It is not the
   board area: room between parts, copper, vias and keep-outs come on top. The courtyard is the
   one the footprint draws, else its pads with 0.25 mm around them. Footprints are those built in and those of
@@ -4260,6 +4261,15 @@ heat, no EMI, no layout.
   tolerance, a loop crossover at a tenth of the frequency (or a quarter of the
   right-half-plane zero), 10 kΩ below in a divider. An assumption does not make a solution
   "marginal": read the list.
+- **An inductor is worked out from the ripple current alone, unless `inductance_range` is given
+  (#676).** The datasheet's own table can ask for less: the TPS562201 allows 3.3 to 4.7 µH where
+  30 % ripple would take 7.2 µH. With the range, the sizing, the search and a given inductor are held to
+  it, and the ripple gives way. `output_capacitance_range` does the same for the output capacitors as
+  printed. Without either, nothing here says whether the loop is stable with the parts sized.
+- **A switch current limit is on the peak or on the valley of the inductor current (#674).** Say
+  which with `current_limit.senses`. Not said, a limit between the two is "not shown" and no failure;
+  below both, the part fails. A listing never says it. The valley is taken at the highest frequency and
+  inductance, where it comes nearest to the load current.
 - **DC bias loss is assumed unless a curve is given.** For a class II ceramic the share left
   follows Johnson's equation with 20 % left at the rated voltage, which is this tool's figure
   and not a maker's. Two real parts of one value, rating and dielectric can differ by more
@@ -4286,7 +4296,7 @@ heat, no EMI, no layout.
   each such place makes the totals "at least". Other parts a datasheet may ask for (soft
   start, enable, input filter) are only known from an application circuit.
 - Losses and junction temperatures (#594) are not computed here. For an LDO a note gives the
-  heat at the highest input. Judge the regulator with `triage_parts` and a `board`.
+  heat at the highest input; from 2 W on it leaves the solution "not shown". Judge the regulator with `triage_parts` and a `board`.
 - One output. Of a part with several, the application circuit is listed and not sized.
 
 **Application circuits** are a language model's reading of a figure, and the maker's example
