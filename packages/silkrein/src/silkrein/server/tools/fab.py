@@ -384,6 +384,7 @@ def export_fab_package(
     three_d_format: str = "step",
     bom_variants: Optional[list[str]] = None,
     bom_columns: dict | None = None,
+    pos_variants: list[str] | None = None,
     zip_bundle: bool = False,
     jlc_catalog: bool = False,
     panel: dict | None = None,
@@ -416,6 +417,7 @@ def export_fab_package(
 
     - ``bom_variants``: raw (default), jlcpcb, lcsc, digikey, mouser, pcbway,
       generic (``bom_columns``={header: field}); gaps → bom_reports.
+    - ``pos_variants=["jlcpcb"]``: JLC P&P; unverified rotations → pos_reports.
     - ``jlc_catalog=True`` (with ``"jlcpcb"``): type, stock, MOQ; warns
       offline or on a wrong C-code.
     - ``interchange``: ``"ipcd356"`` (``board.d356``, bare-board test
@@ -442,6 +444,7 @@ def export_fab_package(
         three_d_format=three_d_format,
         bom_variants=bom_variants or ["raw"],
         bom_columns=bom_columns,
+        pos_variants=pos_variants or (),
         zip_bundle=zip_bundle,
         jlc_catalog=jlc_catalog,
         panel=panel,

@@ -747,15 +747,17 @@ class KiCadCli:
         fmt: str = "csv",
         side: str = "both",
         units: str = "mm",
-        use_drill_origin: bool = True,
+        use_drill_origin: bool = False,
         smd_only: bool = False,
         exclude_dnp: bool = True,
     ) -> CliResult:
         """Export a pick-and-place file for SMT assembly.
 
         Defaults match the "send this to a contract manufacturer" shape:
-        csv format, mm units, drill-file origin (CAM origin, what the EMS
-        expects), both sides, DNP parts excluded. Set ``smd_only=True`` to
+        csv format, mm units, both sides, DNP parts excluded, and the page
+        origin, which is what ``export_gerbers`` and ``export_drill`` write:
+        ``use_drill_origin=True`` puts the file off from both by the board's
+        drill/place origin. Set ``smd_only=True`` to
         drop through-hole parts entirely.
         """
         out_file = Path(out_file)

@@ -3081,6 +3081,18 @@ written. Known limits:
   direction). KiCad 10.0.0's `--schematic-parity` does not compare that flag
   at all (measured both ways). A footprint with no symbol is in the pos file
   and no BOM; it is named in `dnp_reconcile.pos_without_bom`, not removed.
+- **Placement file for JLCPCB: the rotation is only as good as its source (#707).**
+  `export_fab_package(pos_variants=["jlcpcb"])` writes KiCad's angle plus an
+  offset from a public table (`fab_placement_rotations.py` has the sources and
+  the rules a row had to meet). No assembled board or upload has confirmed any
+  of them. A footprint without one is written at KiCad's angle and named in
+  `pos_reports` and a warning: every chip R/C, any footprint from another
+  library, and SOT-23 and 16/20/24/28/40-pin QFN, on which the two public
+  tables differ by 90 or 180 degrees. The offset belongs to a package name;
+  JLCPCB's zero belongs to a part number, so check the placement preview.
+  X / Y are the footprint's anchor, which for many connectors is not the
+  centre JLCPCB expects. Bottom angles are `180 - KiCad's angle + offset`, as
+  three public exporters do it; JLCPCB's help pages say nothing about the bottom.
 - **The reference check reads a second, SVG plot** (`<desc>` texts) of the
   same annotated board, not the PDF, and that plot includes value texts
   (`kicad-cli pcb export svg` has no `--exclude-value`): a VALUE spelled like a

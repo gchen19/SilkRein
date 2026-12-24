@@ -341,6 +341,9 @@ def _fab_package(r: Review) -> dict:
             row.update({k: v for k, v in c.items()
                         if k in ("reason", "placed_dnp", "placed_not_in_bom",
                                  "in_bom_not_placed") or k.endswith("_count")})
+        elif c["name"].startswith("pnp_"):
+            row.update({k: c[k] for k in ("reason", "problem", "mismatched_count") if k in c})
+            row["refs"] = [m if isinstance(m, str) else m["ref"] for m in c.get("mismatched", ())]
         rows.append(row)
     return _row(len(bad), rows, checks=len(got["checks"]))
 

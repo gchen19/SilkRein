@@ -15,6 +15,7 @@ Output layout::
     ├── gerbers/ *.gbr + *.gm1
     ├── drill/ *.drl
     ├── pick_and_place.csv
+    ├── pick_and_place.<v>.csv (jlcpcb, if in pos_variants)
     ├── bom.csv
     ├── bom.jlcpcb.csv         (if "jlcpcb" in bom_variants)
     ├── bom.lcsc.csv           (if "lcsc" in bom_variants)
@@ -151,6 +152,9 @@ class FabPackage:
     # #690 — what was already in ``out_dir`` and is not from this export
     # (:mod:`silkrein.fab.fab_run_files`). ``None`` when there is nothing.
     unlisted_files: list[str] | None = None
+    # #707 — per vendor placement file: the rotation offsets applied and the
+    # footprints without one (:mod:`silkrein.fab.fab_placement`).
+    pos_reports: dict | None = None
 
     @property
     def ok(self) -> bool:
@@ -192,6 +196,8 @@ class FabPackage:
                if self.bom_reports is not None else {}),
             **({"unlisted_files": self.unlisted_files}
                if self.unlisted_files else {}),
+            **({"pos_reports": self.pos_reports}
+               if self.pos_reports is not None else {}),
         }
 
 
@@ -709,6 +715,7 @@ def export_fab_package(
     three_d_format: str = "step",
     bom_variants: Iterable[str] = ("raw",),
     bom_columns: dict | list | None = None,
+    pos_variants: Iterable[str] = (),
     zip_bundle: bool = False,
     jlc_catalog: bool = False,
     jlc_lookup: Optional[Callable[[str], dict]] = None,
@@ -748,6 +755,12 @@ def export_fab_package(
     A vendor BOM's lines with an empty required column (no distributor number
     for an MPN) are listed in ``FabPackage.bom_reports`` and warned about; the
     report also says how far that vendor's format was checked.
+
+    ``pos_variants=["jlcpcb"]`` (#707) adds ``pick_and_place.jlcpcb.csv`` (and
+    the panel's) in JLCPCB's columns. ``FabPackage.pos_reports`` has the rotation
+    offsets applied and names every footprint without a sourced one, which is
+    written at KiCad's angle and warned about. Gerbers, drill and placement are
+    all on the page origin, whatever drill/place origin the board sets.
 
     The vendor variants' ``Manufacturer`` / ``Mfr Part Number`` / ``LCSC
     Part #`` columns are read from the schematic symbols' ``Manufacturer`` /
@@ -989,6 +1002,9 @@ def export_fab_package(
     # --- panel (issue SR-759) -------------------------------------------------
     if panel is not None:
         _export_panel(pkg, cli, asm_pcb, out, panel, project_name)
+    if pos_variants:
+        from silkrein.fab.fab_placement import add_to_package as add_placement
+        add_placement(pkg, asm_pcb, out, pos_variants)
     fab_dnp.cleanup(asm_pcb, pcb)
 
     # --- safety-spacing evidence (issue SR-752) -------------------------------
@@ -1042,7 +1058,10 @@ _CATEGORY_DESCRIPTIONS: dict[str, str] = {
     ),
     "pos": (
         "Pick-and-place CSV with X/Y/rotation/layer per component. "
-        "mm units, drill-file origin. Parts the schematic marks DNP or "
+        "mm units, page origin like the gerbers and drill files. "
+        "pick_and_place.<vendor>.csv is the same parts in that vendor's "
+        "columns; manifest.json's `pos_reports` names the footprints whose "
+        "rotation has no sourced offset. Parts the schematic marks DNP or "
         "excludes from the BOM are excluded — the same parts the vendor BOMs "
         "leave out; manifest.json's `dnp_reconcile` names any "
         "the board's own footprint flags disagreed on."
@@ -1269,4 +1288,7 @@ def _build_manifest(
         # #690 — found in the folder, not written by this export.
         **({"unlisted_files": pkg.unlisted_files}
            if pkg.unlisted_files else {}),
+        # #707 — vendor placement files: offsets applied, footprints without one.
+        **({"pos_reports": pkg.pos_reports}
+           if pkg.pos_reports is not None else {}),
     }
