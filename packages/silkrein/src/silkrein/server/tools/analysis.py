@@ -175,7 +175,9 @@ def check_voltage_mismatch_tool(
     with ``"io_supply": "<supply pin name>"`` is compared by that supply;
     ``"io_supply": "none"`` (fixed-threshold input, open-drain output) is
     compared only against the pin's rated maximum. The result then lists
-    ``datasheet_pins``, ``datasheet_skipped`` and ``datasheet_problems``.
+    ``datasheet_pins``, ``datasheet_skipped``, ``datasheet_problems`` and
+    ``datasheet_warnings`` (tables that decided nothing: they match no part, or
+    a part whose suffix is not a known order code).
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)
@@ -207,7 +209,9 @@ def check_pin_voltage_tolerance_tool(
     abs-max limits instead of the structural rail+10% guess.
 
     Returns ``{violation_count, warning_count, violations, warnings, overlay_size}``
-    (plus ``datasheet_pins`` with ``pin_limits_dir``).
+    (plus ``datasheet_pins``, ``datasheet_problems`` and ``datasheet_warnings`` with
+    ``pin_limits_dir``; the last names each table that matched no part, or only a
+    part whose suffix is unknown, for which it can add a finding but not clear one).
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)
@@ -222,11 +226,13 @@ def check_pin_voltage_tolerance_tool(
             parsed_overrides[(ref.strip(), pin.strip())] = val
 
     overlay = build_pin_voltage_overlay(g, overrides=parsed_overrides,
-                                        pin_limits_dir=pin_limits_dir)
+                                        pin_limits_dir=pin_limits_dir, report=(tables := {}))
     result = check_pin_voltage_tolerance(g, overlay)
     result["overlay_size"] = len(overlay)
     if pin_limits_dir:
         result["datasheet_pins"] = sum(e.get("source") == "datasheet" for e in overlay.values())
+        result["datasheet_problems"] = tables["problems"]
+        result["datasheet_warnings"] = tables["notes"]
     return result
 
 

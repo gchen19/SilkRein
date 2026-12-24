@@ -23,7 +23,7 @@ import math
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 
-from silkrein.core.pin_limits import match_table, normalize_mpn
+from silkrein.core.pin_limits import match_notes, match_table, normalize_mpn
 from silkrein.parts.extraction import electrical_characteristics as EC
 from silkrein.parts.footprints.triage_attributes import channel_counts, field_readings
 from silkrein.parts.footprints.triage_board import BoardSolver, PartThermal, read_part_thermal
@@ -172,9 +172,13 @@ def _case(req: PartRequirement, listing: dict, fields: dict, sources: dict, chip
                 _outputs(req, fields), _channels(listing, fields), chip=chip, ambient=ambient)
 
 
+def _written(listing: dict) -> list[str]:
+    """The listing's part numbers as written: the punctuation says what a suffix is."""
+    return [str(listing[k]) for k in ("mpn", "manufacturer_part_number") if listing.get(k)]
+
+
 def _names(listing: dict) -> list[str]:
-    return [normalize_mpn(str(listing[k])) for k in ("mpn", "manufacturer_part_number")
-            if listing.get(k)]
+    return [normalize_mpn(n) for n in _written(listing)]
 
 
 def _limit(req: PartRequirement, listing: dict, fields: dict, sources: dict,
@@ -268,7 +272,7 @@ class ThermalCheck:
         """What is known of the part, its digitised efficiency curves among it (#593)."""
         names = _names(listing)
         chip = next((self.chips[n][1] for n in names if n in self.chips), PartThermal())
-        hit = match_table(names, self.curves)
+        hit = match_table(_written(listing), self.curves)
         if hit is None or self.req.part_class not in CURVE_CLASSES:
             return chip
         found, refused = usable_curves(hit[0])
@@ -499,11 +503,16 @@ def _report(v: Verdict, model: BoardModel | None) -> dict:
 
 def thermal_check(req: PartRequirement, tables: list, asked: list[str], part_thermal: object,
                   solver: BoardSolver | None, curves: object = None,
+                  candidates: Iterable[dict] = (),
                   ) -> tuple[ThermalCheck | None, list[str]]:
-    """``(the check for one spec, problems with its curve files)``; no check when nothing
+    """``(the check for one spec, problems with its curve files and whose curves no
+    candidate is confirmed to have)``; no check when nothing
     asks for it. Raises ``ValueError`` for a faulty ``part_thermal``."""
     chips = read_part_thermal(part_thermal)
     tabled, problems = ({}, []) if curves is None else load_curve_tables(curves)
+    problems = [*problems, *match_notes({str(c.get("mpn") or "?"): _written(c)
+                                         for c in candidates}, tabled.values(),
+                                        what="curve file", part="candidate")]
     if req.part_class not in LOSS_CLASSES or not (
             req.board or chips or (tabled and req.part_class in CURVE_CLASSES)
             or COMPUTED_FIELDS.keys() & set(asked)):

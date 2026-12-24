@@ -22,6 +22,7 @@ from silkrein.parts.footprints.triage_checks import (
 from silkrein.parts.footprints.triage_datasheet import (
     evaluate_with_tables,
     load_tables,
+    table_notes,
 )
 from silkrein.parts.footprints.triage_directions import COMPUTED_FIELDS, SIZE_FIELDS
 from silkrein.parts.footprints.triage_heat import heat_warnings
@@ -467,7 +468,7 @@ def triage_parts(
     asked = _asked_fields(req, weights)
     try:
         thermal, curve_problems = thermal_check(req, ec_tables, asked, part_thermal,
-                                                board_solver, curves)
+                                                board_solver, curves, candidates)
     except ValueError as exc:
         return {"ok": False, "error": f"invalid part_thermal: {exc}"}
     entries = _evaluate_candidates(req, candidates, ec_tables, currency, thermal, asked)
@@ -507,7 +508,8 @@ def triage_parts(
         thermal, req, survivors, asked, candidates)
     warnings = [*price_extras.pop("warnings", []), *_rail_warnings(req, survivors),
                 *range_warnings(req, survivors),
-                *condition_warnings(req, survivors, asked), *ec_merged, *thermal_warnings,
+                *condition_warnings(req, survivors, asked), *ec_merged,
+                *table_notes(candidates, ec_tables), *thermal_warnings,
                 *heat_warnings(req, thermal, ec_tables, survivors, asked), *curve_problems,
                 *_default_order_warning(req, ranking, priorities, survivors)]
     if inspect is not None:

@@ -22,6 +22,10 @@ The rules:
   extraction nobody has read) is still used, as pin-limit tables are, and
   every value from it says ``reviewed: false``. Two tables of one MPN that are
   equally reviewed are read as one table, with a warning.
+* **Whose table it is (#695).** A table is read for its own MPN, an alias, or a number that
+  only adds an order code to one of these. Where what is added is not known to be one
+  (``LMV321`` for an ``LMV321AIDBVR``), nothing is read from the table, and a pass on a
+  quantity it states is ``marginal``: the table may be the one that says otherwise.
 * **The bound a constraint needs.** ``>=`` reads the row's ``min``, ``<=`` its
   ``max``, ``range`` both (the worse check wins); ``==``, ``enum`` and an
   unconstrained field read ``typ``. Several rows for one quantity (25 °C and
@@ -59,6 +63,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from silkrein.core.pin_limits import match_notes
 from silkrein.parts.extraction import electrical_characteristics as EC
 from silkrein.parts.footprints.triage_attributes import (
     _FLAG_FALSE,
@@ -113,7 +118,7 @@ from silkrein.parts.footprints.triage_model import (
 from silkrein.parts.footprints.triage_units import Quantity, _le, _same, tidy
 
 __all__ = ["apply_datasheet_checks", "datasheet_fields", "evaluate_with_tables",
-           "listed_as_typical", "load_tables"]
+           "listed_as_typical", "load_tables", "table_notes"]
 
 _LIMIT_OPS = {">=": ("min",), "<=": ("max",), "range": ("min", "max")}
 # for each bound, which of two candidate values is the conservative one
@@ -178,6 +183,13 @@ def load_tables(source: Any) -> tuple[list[EC.ECTable], list[str]]:
         else:
             problems.append(f"not a table, file or directory: {type(item).__name__}")
     return tables, problems
+
+
+def table_notes(candidates: list[dict], tables: list[EC.ECTable]) -> list[str]:
+    """A warning per candidate whose table is not confirmed to be its own, and one that
+    names the tables no candidate matched."""
+    return match_notes({str(c.get("mpn") or "?"): _names(c) for c in candidates}, tables,
+                       what="datasheet table", part="candidate")
 
 
 def _names(candidate: dict) -> list[str]:
@@ -667,6 +679,24 @@ def apply_datasheet_checks(req: PartRequirement, evaluation: CandidateEvaluation
     return evaluation
 
 
+def _hold_to_table(req: PartRequirement, evaluation: CandidateEvaluation, candidate: dict,
+                   tables: list[EC.ECTable]) -> CandidateEvaluation:
+    """Where a table comes close to the candidate's number and may be another part's, a
+    pass on a quantity it states is ``marginal``. A miss stands: it is the listing's."""
+    near = EC.near(_names(candidate), tables)
+    if near is None:
+        return evaluation
+    stated = {r.get("quantity") for r in near.table.parameters}
+    for con, chk in zip(req.constraints, evaluation.checks, strict=False):
+        if con.field in stated:
+            chk.status = "marginal" if chk.status == "meets" else chk.status
+            chk.note = "; ".join(t for t in (chk.note, (
+                f"not read from the datasheet table of {near.table.mpn}, which states it: "
+                f"{near.why()}")) if t)
+    evaluation.rejudge()
+    return evaluation
+
+
 def evaluate_with_tables(req: PartRequirement, candidate: dict, tables: list[EC.ECTable],
                          ) -> tuple[dict, dict, CandidateEvaluation]:
     """``(fields, sources, evaluation)``: one candidate judged on its datasheet
@@ -677,5 +707,6 @@ def evaluate_with_tables(req: PartRequirement, candidate: dict, tables: list[EC.
                                        listing_sources(req, fields, readings))
     listed = {f: found for f, found in readings.items()
               if sources[f]["source"] == "distributor"}
-    return fields, sources, apply_datasheet_checks(
+    evaluation = apply_datasheet_checks(
         req, evaluate_candidate(req, candidate, fields, listed), fields, sources)
+    return fields, sources, _hold_to_table(req, evaluation, candidate, tables)

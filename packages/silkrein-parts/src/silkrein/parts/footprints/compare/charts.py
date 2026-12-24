@@ -15,7 +15,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from silkrein.core.pin_limits import match_table
+from silkrein.core.pin_limits import match_table, near_table
 from silkrein.parts.extraction.characteristic_curves import (
     CurveTable,
     Plot,
@@ -160,7 +160,9 @@ def _absent(name: str, group: list[_Line], every: list[_Line], tables: dict[str,
                 "why": f"its curves are for other conditions: {'; '.join(at[:3])}{more}"}
     hit = match_table([name], tables)
     if hit is None:
-        return {"mpn": name, "word": UNKNOWN, "why": "no curves were given for it"}
+        near = near_table([name], tables)
+        return {"mpn": name, "word": UNKNOWN, "why": "no curves were given for it" if near is None
+                else f"the curves given for {near.table.mpn} are not confirmed to be this part's"}
     if hit[0].not_read or not all(p.reviewed for p in hit[0].plots):
         return {"mpn": name, "word": UNKNOWN,
                 "why": "none among its plots that could be read, and nobody has reviewed them all"}
