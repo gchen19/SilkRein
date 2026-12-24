@@ -712,7 +712,7 @@ def fanout_board(
             g = grade_routed(pcb, graded, cli or KiCadCli(), workdir=Path(td))
         result.update({k: g.get(k) for k in (
             "drc_delta", "drc_errors_by_type", "drc_errors_added_by_type",
-            "unconnected_after") if k in g})
+            "unconnected_after", "ok", "stage", "reason") if k in g})
     return result
 
 

@@ -44,6 +44,7 @@ from . import run_record
 from .dials import CAUSES, TIMEOUT_RANGE_S, treating
 from .explain_board import (
     DrcFailedError,
+    as_printed,
     in_pour,
     net_table,
     nets_of,
@@ -195,32 +196,42 @@ def _open_row(net: str, vs: list[dict]) -> dict:
             "_points": [(p, id(v)) for v in vs for p in v["places"]]}
 
 
-def _covered_at(v: dict, covered: dict[str, dict]) -> str:
-    """The pad of ``v`` that drawn copper covers (:mod:`silkrein.core.covered_pads`)."""
-    said = [str(i.get("description", "")) for i in v.get("items") or []]
-    return next((pad for pad in covered for s in said if s == pad or s.startswith(pad + " ")), "")
+def _covered_at(v: dict, covered: list[dict]) -> dict | None:
+    """The covered pad (:mod:`silkrein.core.covered_pads`) that ``v`` ends on. By its uuid:
+    two pads may share a number, and two footprints a reference. A file without uuids is
+    matched by what DRC prints."""
+    for i in v.get("items") or []:
+        said = " ".join(str(i.get("description", "")).split())
+        for pad in covered:
+            name = " ".join(as_printed(pad["pad"]).split())
+            if (i.get("uuid") == pad["uuid"] if pad["uuid"] else
+                    said == name or said.startswith(f"{name} ")):
+                return pad
+    return None
 
 
-def _covered(row: dict, pads: set[str], covered: dict[str, dict]) -> None:
-    where = "; ".join(f"copper of no net runs over the middle of {p} to "
-                      f"{', '.join(covered[p]['joined_to'])}, and the pad stands out of it by "
-                      f"{covered[p]['free_mm']} mm at most" for p in sorted(pads))
-    _set(row, "covered_pad", f"{where}. If the joint is meant, the footprint has to name the "
-         "pads as a net tie; if not, its drawing is on the wrong layer")
+def _covered(row: dict, pads: list[dict]) -> None:
+    said = {f"copper of no net runs over the middle of {as_printed(p['pad'])} to "
+            f"{', '.join(map(as_printed, p['joined_to']))}, and the pad stands out of it by "
+            f"{p['free_mm']} mm at most" for p in pads}
+    _set(row, "covered_pad", f"{'; '.join(sorted(said))}. If the joint is meant, the footprint "
+         "has to name the pads as a net tie; if not, its drawing is on the wrong layer")
 
 
-def _open_rows(opens: list[dict], pours: dict[str, list], covered: dict[str, dict]) -> list[dict]:
+def _open_rows(opens: list[dict], pours: dict[str, list], covered: list[dict]) -> list[dict]:
     """One row per open net; more when a pour should connect some of its ends, a track the
     others, and a third ends on a covered pad."""
-    by_net: dict[tuple[str, bool, bool], list[dict]] = defaultdict(list)
+    by_net: dict[tuple[str, bool, bool], list[tuple[dict, dict | None]]] = defaultdict(list)
     for v in opens:
-        net, under = (v["nets"] or [""])[0], bool(_covered_at(v, covered))
-        by_net[net, under, not under and in_pour(v["places"], pours.get(net) or [])].append(v)
+        net, under = (v["nets"] or [""])[0], _covered_at(v, covered)
+        poured = under is None and in_pour(v["places"], pours.get(net) or [])
+        by_net[net, under is not None, poured].append((v, under))
     rows = []
-    for (net, under, poured), vs in sorted(by_net.items()):
+    for (net, under, poured), found in sorted(by_net.items(), key=lambda kv: kv[0]):
+        vs = [v for v, _ in found]
         row = _open_row(net, vs)
         if under:
-            _covered(row, {_covered_at(v, covered) for v in vs}, covered)
+            _covered(row, [pad for _, pad in found])
         elif poured:
             _set(row, "pour_gap", _pour_evidence(vs))
         rows.append(row)
@@ -391,7 +402,7 @@ def _patch(cause: str, rows: list[dict], ctx: dict) -> tuple[dict | None, str]:
         return _rule_patch(rows, ctx)
     if cause == "covered_pad":
         return None, ("no router reached such a pad without an error on the boards measured: "
-                      "correct the footprint")
+                      "correct the footprint, or check by hand whether a track to its edge fits")
     patch, why = None, ""
     second = _SECOND.get(engine)
     if cause == "order" and engine == "krt":
@@ -506,9 +517,9 @@ def _rows(before: Path, pcb: Path, facts: dict, cli, probe: dict | None):
     sides = outline_sides(before) if at_edge else []
     for v in [*added, *opens]:
         v["nets"], v["places"] = nets_of(v, table), places_of(v, table, geometry, sides)
-    covered = covered_pads(before, min((c["clearance"] for c in rules["classes"]
-                                        if c["clearance"] is not None), default=0.0))
-    rows = _open_rows(opens, pour_outlines(pcb) if opens else {}, covered)
+    least = min((c["clearance"] for c in rules["classes"] if c["clearance"] is not None),
+                default=0.0)
+    rows = _open_rows(opens, pour_outlines(pcb), covered_pads(pcb, least)) if opens else []
     probes = _probe_opens(rows, pcb, before, facts, **probe) if probe else []
     cut = facts.get("timed_out") or facts.get("partial")
     for r in rows:

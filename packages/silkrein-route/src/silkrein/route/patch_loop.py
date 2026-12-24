@@ -168,7 +168,7 @@ def _no_verdict(row: dict) -> bool:
     """The round says nothing about its intent, so the intent may be tried again: the route
     crashed, KiCad could not check the board, or the rules changed under it."""
     crashed = "record" not in row and not row.get("state")
-    return crashed or row.get("stage") in ("drc", "input_changed")
+    return crashed or (row.get("open") is None and row.get("stage") in ("drc", "input_changed"))
 
 
 def _enter(pcb: Path, record: dict, path: Path, max_rounds: int, cli,
@@ -289,6 +289,9 @@ def patch_route(pcb_path: str, patch: dict, *, route_fn: Callable[..., dict],
                if not result.get("ok") else {}),
             **_grade_round(out, record, cli),
             "dials_used": result.get("dials_used"), "intent_ignored": result.get("intent_ignored")}
+    if row["open"] is not None and row.get("stage") == "drc":
+        for k in ("stage", "reason"):            # the route's own check failed, this one did not
+            row.pop(k)
     row.pop("state")
     doc = _leave(path, row, entered, row)
     before = next((r for r in doc["rounds"] if r["board"] == pcb.name), doc["rounds"][0])

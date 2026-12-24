@@ -193,6 +193,8 @@ def repair_sub_min_tracks(pcb_in: Path | str, routed: Path | str, min_track_mm: 
         return info
     probe = _stage_probe(routed, Path(workdir))
     base_report = grade(probe)
+    if base_report.get("no_report"):          # nothing to compare a widened board with
+        return info | {"reason": f"KiCad could not check the board: {base_report['no_report']}"}
     if rule_widths:
         ruled = rule_width_targets(base_report, text, given)
         info["rule_width_found"] = len(ruled)

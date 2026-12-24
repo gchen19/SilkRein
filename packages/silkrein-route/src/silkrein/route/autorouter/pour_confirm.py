@@ -334,6 +334,12 @@ def _confirm_in(td: Path, pcb: Path, rules: Path, text: str, cand: list[str],
         return res
     after_text = routed["board"].read_text()
     after = stripped_drc(routed["board"], cli)
+    if not after["ran"]:                        # its copper must not reach the board (#143)
+        res["reason"] = "KiCad could not check the confirming route"
+        for n in need:
+            res["nets"][n].update(status="unconfirmed", reason=res["reason"])
+        res["unconfirmed"] = need
+        return res
     added = added_errors(before["errors"], after["errors"])
     keep: list[tuple[str, str]] = []
     for n in need:

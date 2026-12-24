@@ -12,6 +12,7 @@ from typing import Any, Iterable, Optional
 
 from silkrein.core.cli import KiCadCli
 from silkrein.core.drc import board_design_rules, stage_design_rules
+from silkrein.core.drc_report import judged_report
 
 from .. import intent_dsn as _intent_dsn  # module ref: it imports us
 from . import deadline as _dl
@@ -422,7 +423,7 @@ class _AutoroutePass:
         def grade(board: Path) -> dict:
             if _has_copper_pour(board):
                 cli.refill_zones(board, rules_from=pcb)
-            return cli.drc(board, schematic_parity=False, rules_from=pcb).report or {}
+            return judged_report(cli.drc(board, schematic_parity=False, rules_from=pcb))
 
         self.neck_repair_info = repair_sub_min_tracks(
             pcb, self.pcb_out_tmp, (min_um or 0.0) / 1000.0, grade, workdir,
@@ -453,7 +454,7 @@ class _AutoroutePass:
                 shutil.copy(board, probe)
                 if _has_copper_pour(probe):
                     cli.refill_zones(probe, rules_from=pcb)
-                return cli.drc(probe, schematic_parity=False, rules_from=pcb).report or {}
+                return judged_report(cli.drc(probe, schematic_parity=False, rules_from=pcb))
 
             from . import finish_adoption as _fa
             from .cooperative import krt_finish_residual, poured_plane_nets
@@ -718,7 +719,7 @@ class _AutoroutePass:
             if not iso_gate.get("ok", True):
                 result["ok"] = False
                 result["stage"] = "isolation_gate"
-                result["reason"] = (
+                result["reason"] = iso_gate.get("reason") or (
                     f"{iso_gate['counts']['violations']} isolation spacing "
                     f"violation(s) on the routed board — refusing to report a "
                     f"successful route. The autorouter honours the DSN "
@@ -1131,6 +1132,8 @@ def autoroute(
                               "was not tried; pass board_edge_clearance_mm to force it")
         elif not rule_mm:
             info["reason"] = f"no wall: {rule_source}"
+        elif first.result.get("drc_errors_added_by_type") is None:
+            info["reason"] = "the unwalled route could not be graded, so the wall was not tried"
         elif not edge_errors:
             info["reason"] = ("the unwalled route added no copper_edge_clearance "
                               "errors; no second route")

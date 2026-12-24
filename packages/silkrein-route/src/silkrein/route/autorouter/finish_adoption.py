@@ -138,7 +138,9 @@ def adoption_verdict(fr_report: dict | None, fin_report: dict | None) -> dict[st
     fr_e, fin_e = errors_by_type(fr_report), errors_by_type(fin_report)
     fr_u, fin_u = unconnected(fr_report), unconnected(fin_report)
     added = errors_added_by(fr_report, fin_report)
-    if fin_u >= fr_u:
+    if (why := (fr_report or {}).get("no_report") or (fin_report or {}).get("no_report")):
+        adopt, reason, fin_u, added = False, f"KiCad could not check the finish: {why}", None, {}
+    elif fin_u >= fr_u:
         adopt, reason = False, (f"finish leaves {fin_u} unconnected, Freerouting {fr_u} — "
                                 "it routes no more")
     elif added:

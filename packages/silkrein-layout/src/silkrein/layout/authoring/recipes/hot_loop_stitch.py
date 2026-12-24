@@ -13,6 +13,7 @@ from pathlib import Path
 
 from silkrein.core import sexpr
 from silkrein.core.drc import stage_design_rules
+from silkrein.core.drc_report import why_no_report
 from silkrein.route.autorouter.dsn_si import FixedVia, FixedWire
 
 from .hot_loop_wide_vias import (
@@ -117,7 +118,7 @@ def _poly_interior_point(poly) -> tuple[float, float]:
     return poly[0]
 
 
-def _measure_stitch(pcb_path, cli) -> "tuple[int, int, set]":
+def _measure_stitch(pcb_path, cli) -> "tuple[float, float, set]":
     """One refill+DRC → ``(unconnected_items, error_count, zone_nets)``.
 
     ``zone_nets`` = nets in a ``Zone[X] <-> Zone[X]`` unconnected pair — the only
@@ -134,8 +135,10 @@ def _measure_stitch(pcb_path, cli) -> "tuple[int, int, set]":
         cli.refill_zones(pcb_path, rules_from=pcb_path)
     except Exception:
         pass
-    rep = cli.drc(pcb_path, schematic_parity=False,
-                  rules_from=pcb_path).report or {}
+    res = cli.drc(pcb_path, schematic_parity=False, rules_from=pcb_path)
+    if why_no_report(res):                       # never better than a board that was checked
+        return math.inf, math.inf, set()
+    rep = res.report
     ui = rep.get("unconnected_items", []) or []
     u = len(ui)
     c = sum(1 for v in rep.get("violations", []) if v.get("severity") == "error")

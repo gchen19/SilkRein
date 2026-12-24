@@ -37,6 +37,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from silkrein.core.drc_report import why_no_report
+
 from .dsn_si import IsolationClassRule
 
 # Rule-name prefixes SR-750 writes into the ``.kicad_dru``. Parsing them back is
@@ -448,7 +450,8 @@ def check_routed_isolation(pcb_path, *, cli=None, report_path=None,
     Returns ``{ok, checked, violations, barrier_internal, rule_names, counts}``.
     ``ok`` is False when any non-exempt violation names an isolation rule. A
     board with no ``iso_*`` rules returns ``checked: False, ok: True`` —
-    nothing was asserted.
+    nothing was asserted. A board KiCad gave no DRC report on returns
+    ``checked: False, ok: False`` with the ``reason``.
     """
     from silkrein.core.cli import KiCadCli
 
@@ -464,7 +467,11 @@ def check_routed_isolation(pcb_path, *, cli=None, report_path=None,
     # where it lives — the declaration that nothing was staged away.
     res = cli.drc(pcb, report_path=report_path, schematic_parity=False,
                   rules_from=pcb)
-    report = res.report or {}
+    if (why := why_no_report(res)):
+        return {"ok": False, "checked": False, "rule_names": names, "violations": [],
+                "barrier_internal": [], "counts": {"violations": 0, "barrier_internal": 0},
+                "reason": f"KiCad could not check {pcb.name} for isolation spacing: {why}"}
+    report = res.report
     hits: list[dict] = []
     exempt: list[dict] = []
     for v in report.get("violations", []) or []:

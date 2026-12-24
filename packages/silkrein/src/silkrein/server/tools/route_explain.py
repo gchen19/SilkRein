@@ -57,8 +57,8 @@ def explain_route(pcb_path: str, before_pcb: str | None = None, probe: bool = Tr
     the ``dials`` that treat it on this router and, where one can be worked out, a ``patch``
     ready for ``patch_route``. Causes: ``rule_gap`` (the router was not given the rule),
     ``router_defect`` (it broke a rule), ``pour_gap``, ``time``, ``unfinished``, ``order``,
-    ``full_channel``, ``plane_layer``, ``walled_pad``, ``covered_pad`` (the
-    footprint has to change), ``unknown``.
+    ``full_channel``, ``plane_layer``, ``walled_pad``, ``covered_pad`` (its own
+    footprint draws copper over it; usually the footprint is wrong), ``unknown``.
 
     ``rows``: per net, what is open or wrong, the ``evidence``, where, ``blockers``,
     ``stopped_at``, what was ``laid``, distance to its ``corridor``, tight ``room`` beside its

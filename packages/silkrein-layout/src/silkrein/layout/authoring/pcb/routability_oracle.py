@@ -122,6 +122,7 @@ def score_placement_fr_probe(
     import time
 
     from silkrein.core.cli import KiCadCli
+    from silkrein.core.drc_report import counted_report
     from silkrein.route.autorouter import FreeroutingJarBackend
     from silkrein.route.autorouter.orchestrator import autoroute
 
@@ -150,7 +151,7 @@ def score_placement_fr_probe(
             cli.refill_zones(out, rules_from=pcb)
         except Exception:
             pass
-        rep = cli.drc(out, schematic_parity=False, rules_from=pcb).report or {}
+        rep = counted_report(cli.drc(out, schematic_parity=False, rules_from=pcb), out)
         unrouted = len(rep.get("unconnected_items", []) or [])
     except Exception as exc:
         return {"ok": False, "available": True,

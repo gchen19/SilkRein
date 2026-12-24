@@ -92,13 +92,13 @@ def list_unrouted_nets(
         # rules_from=pcb (SR-1202): grade the board where it lives.
         res = cli.drc(pcb, report_path=report_path, schematic_parity=False,
                       rules_from=pcb)
-        if res.returncode != 0:
+        if res.returncode != 0 or res.report is None:
             return {
                 "ok": False,
                 "pcb": str(pcb),
                 "reason": f"drc failed rc={res.returncode}: {res.stderr.strip()[:400]}",
             }
-        report = res.report or {}
+        report = res.report
 
     groups = report.get("unconnected_items", []) or []
     per_net: dict[str, UnroutedNet] = {}

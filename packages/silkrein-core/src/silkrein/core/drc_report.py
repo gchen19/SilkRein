@@ -1,0 +1,49 @@
+"""A DRC run that gave no report is not a clean board (#143).
+
+``kicad-cli`` writes no report when it cannot open the board (tracks on the layer ``*.Cu``), when
+it times out or when it crashes. Code that read ``result.report or {}`` then counted 0 open and 0
+errors, the best score there is: comparisons kept such a board over real ones and gates passed it.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+#: The type of the one error of a board without a report.
+NO_REPORT = "no_drc_report"
+
+
+class NoDrcReportError(RuntimeError):
+    """KiCad gave no DRC report on a board whose counts were asked for."""
+
+
+def why_no_report(res: Any) -> str | None:
+    """What ``kicad-cli`` said instead of a report; ``None`` when there is one."""
+    if getattr(res, "report", None) is not None:
+        return None
+    said = getattr(res, "stderr", "") or getattr(res, "stdout", "") or "no DRC report"
+    return " ".join(str(said).split())[-300:]
+
+
+def judged_report(res: Any) -> dict:
+    """The report of ``res`` for a judge that compares error counts. Without one, a report
+    whose only entry is an error of its own type: no baseline has it, so every "adds no
+    error" rule refuses the board. ``no_report`` holds the reason."""
+    why = why_no_report(res)
+    if why is None:
+        return res.report
+    return {"no_report": why, "unconnected_items": [], "violations": [
+        {"type": NO_REPORT, "severity": "error", "items": [],
+         "description": f"KiCad could not check the board: {why}"}]}
+
+
+def counted_report(res: Any, board: Path | str) -> dict:
+    """The report of ``res``, or :class:`NoDrcReportError`, for a caller that ranks by counts."""
+    why = why_no_report(res)
+    if why is None:
+        return res.report
+    msg = f"KiCad could not check {Path(board).name}: {why}"
+    raise NoDrcReportError(msg)
+
+
+__all__ = ["NO_REPORT", "NoDrcReportError", "counted_report", "judged_report", "why_no_report"]

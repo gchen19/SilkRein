@@ -25,11 +25,13 @@ from pathlib import Path
 from typing import Optional
 
 from silkrein.core.cli import KiCadCli
+from silkrein.core.drc_report import judged_report
 
 from . import deadline as _dl
 from .fanout_prepass import fanout_then_krt, generate_fanout
 from .freerouting import FreeroutingJarBackend
 from .routability import KiCadRoutingToolsBackend, diagnose_routability
+from .route_verdict import no_verdict, stamp_clean_verdict
 from .tools import list_unrouted_nets
 
 # route.py's own defaults — route_pcb otherwise forces a 0.05 mm grid + 8 rip-ups
@@ -113,10 +115,19 @@ def _fine_pitch_nets(copper) -> list[str]:
     return sorted(n for n in nets if n)
 
 
+def _unrouted(board: Path, cli: KiCadCli) -> tuple[list[str] | None, str | None]:
+    """``(the unrouted nets of board, None)``, or ``(None, why)`` when KiCad could not check
+    it: a board KiCad cannot open has no net list, which is not an empty one (#143)."""
+    found = list_unrouted_nets(board, cli=cli)
+    if not found.get("ok", True):
+        return None, str(found.get("reason") or "no DRC report")
+    return [n["name"] for n in found.get("nets", [])], None
+
+
 def _fp_unrouted(board: Path, fp_nets: set, cli: KiCadCli) -> int:
-    """How many of ``fp_nets`` are still unrouted on ``board``."""
-    unrouted = {n["name"] for n in list_unrouted_nets(board, cli=cli).get("nets", [])}
-    return len(fp_nets & unrouted)
+    """How many of ``fp_nets`` are still unrouted on ``board`` (all, when it cannot be read)."""
+    unrouted, _ = _unrouted(board, cli)
+    return len(fp_nets if unrouted is None else fp_nets & set(unrouted))
 
 
 def cooperative_route_netclass(
@@ -274,7 +285,9 @@ def cooperative_route_netclass(
     unlock_copper(routed, fp_locks)              # SR-2106: the input's lock state ships
     _copy_sidecars(pcb, routed)
 
-    bulk_residual = [n["name"] for n in list_unrouted_nets(routed, cli=cli).get("nets", [])]
+    bulk_residual, why = _unrouted(routed, cli)
+    if bulk_residual is None:
+        return {**res, **no_verdict(why, routed), "pcb_out": str(routed), "budget": dl.to_dict()}
     res.update(bulk_residual=bulk_residual, bulk_residual_count=len(bulk_residual),
                pcb_out=str(routed), budget=dl.to_dict())
 
@@ -295,7 +308,11 @@ def cooperative_route_netclass(
                 "final_residual": bulk_residual,
                 "final_residual_count": len(bulk_residual), "closed": [], **res}
     _copy_sidecars(pcb, finished)
-    final_residual = [n["name"] for n in list_unrouted_nets(finished, cli=cli).get("nets", [])]
+    final_residual, why = _unrouted(finished, cli)
+    if final_residual is None:                    # the finish broke it: the board before it stands
+        return {"ok": True, "stage": "netclass_finish_failed",
+                "reason": no_verdict(why, finished)["reason"], "final_residual": bulk_residual,
+                "final_residual_count": len(bulk_residual), "closed": [], **res}
     closed = sorted(set(bulk_residual) - set(final_residual))
     return {"ok": True, "stage": "netclass_finished", "closed": closed,
             "final_residual": final_residual, "final_residual_count": len(final_residual),
@@ -315,7 +332,7 @@ def _standalone_grader(pcb: Path, cli: KiCadCli, workdir: Path, reports: dict):
         shutil.copy(board, probe)
         if _has_copper_pour(probe):
             cli.refill_zones(probe, rules_from=pcb)
-        rep = cli.drc(probe, schematic_parity=False, rules_from=pcb).report or {}
+        rep = judged_report(cli.drc(probe, schematic_parity=False, rules_from=pcb))
         reports[str(board)] = rep
         return rep
     return grade
@@ -333,6 +350,10 @@ def _stamp_verdict(out: dict, before: dict, after: dict, pcb: Path) -> dict:
         stamp_netclass_floor_check,
         stamp_routed_track_widths,
     )
+    if (why := after.get("no_report")):
+        out.update(no_verdict(why, out.get("pcb_out") or pcb), final_residual=None,
+                   final_residual_count=None)
+        return stamp_clean_verdict(out)
     v = drc_verdict(before, after, None)
     out.update(v["result"])
     out["not_clean_reasons"] = not_clean_reasons(out["drc_errors_by_type"],
@@ -443,8 +464,10 @@ def cooperative_route(
     # ``fr_options`` / ``krt_options`` carry ``allow_plane_layer_routing``.
     res["plane_layers"] = (fr_res.stats or {}).get("plane_layers")
 
-    fr_residual = [n["name"] for n in
-                   list_unrouted_nets(routed, cli=cli).get("nets", [])]
+    fr_residual, why = _unrouted(routed, cli)
+    if fr_residual is None:
+        return stamp_clean_verdict({**res, **no_verdict(why, routed), "pcb_out": str(routed),
+                                    "budget": dl.to_dict()})
     res.update(fr_residual=fr_residual, fr_residual_count=len(fr_residual),
                pcb_out=str(routed))
 
@@ -571,8 +594,9 @@ def _adopt_finish(pcb: Path, routed: Path, finished: Path, fin, *, fr_report: di
             from silkrein.core.zone_fill_transplant import refill_keeping_fills  # SR-2718
             refill_keeping_fills(cli, finished, baseline=pcb, rules_from=pcb)
     reports[str(finished)] = shipped_report
-    final_residual = [n["name"] for n in
-                      list_unrouted_nets(finished, cli=cli).get("nets", [])]
+    final_residual, _ = _unrouted(finished, cli)
+    if final_residual is None:                    # it was graded above; only the list is missing
+        final_residual = fr_residual
     planes = res.get("plane_layers")
     if planes:
         from .plane_layers import detect_plane_layers, plane_layer_report, stages_verdict
@@ -670,10 +694,12 @@ def krt_finish_residual(
     src = Path(sidecar_src).resolve() if sidecar_src else routed
     res = {"backend": krt.version}
 
-    residual = [n["name"] for n in list_unrouted_nets(routed, cli=cli).get("nets", [])]
-    res["residual"] = residual
+    residual, why = _unrouted(routed, cli)
+    res["residual"] = residual or []
     if not residual:
-        return {"ok": True, "stage": "already_complete", "finished": False,
+        said = {"ok": True, "stage": "already_complete"} if residual is not None else \
+            {"ok": False, "stage": "drc", "reason": no_verdict(why, routed)["reason"]}
+        return {**said, "finished": False,
                 "pcb_out": str(routed), "closed": [], "final_residual": [],
                 "needs_placement": [], **res}
 
@@ -702,8 +728,9 @@ def krt_finish_residual(
                 "final_residual": residual,
                 "needs_placement": plan["needs_placement"], **res}
 
-    final_residual = [n["name"] for n in
-                      list_unrouted_nets(out, cli=cli).get("nets", [])]
+    final_residual, _ = _unrouted(out, cli)
+    if final_residual is None:                    # nothing shown closed; the caller grades it
+        final_residual = residual
     closed = sorted(set(residual) - set(final_residual))
     return {"ok": True, "stage": "krt_finished", "finished": True,
             "pcb_out": str(out), "closed": closed, "timed_out": _cut(fin),   # SR-2970

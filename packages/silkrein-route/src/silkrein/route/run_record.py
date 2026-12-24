@@ -68,7 +68,8 @@ def _facts(result: dict) -> dict:
         out["derived_rules_not_held"] = result["derived_rules"]["not_held"]
     if result.get("engines"):
         out["arms"] = [{"engine": arm, **{k: row[k] for k in
-                        ("ok", "stage", "unconnected", "drc_errors", "route_secs") if k in row}}
+                        ("ok", "stage", "unconnected", "drc_errors", "route_secs") if k in row},
+                        **({"reason": str(row["reason"])[:300]} if row.get("reason") else {})}
                        for arm, row in result["engines"].items()]
     return out
 

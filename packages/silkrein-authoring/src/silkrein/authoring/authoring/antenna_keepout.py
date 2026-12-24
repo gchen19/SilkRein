@@ -820,6 +820,7 @@ def _drc_delta(pcb_in: Path, out: Path, *, refilled: bool = False) -> dict:
     # Late imports: authoring/ keeps no hard dependency on the autorouter or
     # the KiCad CLI at import time (same reason as rf_fence).
     from silkrein.route.autorouter._verify import _has_copper_pour, _simple_drc_delta
+    from silkrein.route.autorouter.route_verdict import ungraded
 
     cli = KiCadCli()
     with tempfile.TemporaryDirectory(prefix="kicad_mcp_antko_") as td:
@@ -839,6 +840,8 @@ def _drc_delta(pcb_in: Path, out: Path, *, refilled: bool = False) -> dict:
             graded = "refilled_copy_not_saved"
         after = cli.drc(staged, report_path=work / "after.drc.json",
                         schematic_parity=False, rules_from=staged)
+    if (none := ungraded(after, out)):
+        return {"drc_before": before.report, "drc_after_graded": None, **none}
     return {
         "drc_delta": _simple_drc_delta(before.report or {}, after.report or {}),
         "drc_before": before.report,

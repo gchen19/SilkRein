@@ -87,9 +87,14 @@ def new_problems(before: Path, pcb: Path, cli) -> tuple[list[dict], list[dict], 
 
 # --- nets ------------------------------------------------------------------------------------
 
+def as_printed(name: str) -> str:
+    """``name`` as DRC prints it: the board file spells ``/`` in a net name ``{slash}``."""
+    return re.sub(r"\{(\w+)\}", lambda m: _SPELT.get(m[1], m[0]), name)
+
+
 def net_table(names) -> dict[str, str]:
     """``{the name DRC prints: the name the board file holds}``."""
-    return {re.sub(r"\{(\w+)\}", lambda m: _SPELT.get(m[1], m[0]), n): n for n in names}
+    return {as_printed(n): n for n in names}
 
 
 def nets_of(v: dict, table: dict[str, str]) -> list[str]:

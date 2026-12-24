@@ -105,8 +105,8 @@ DIALS: tuple[Dial, ...] = (
          "how many setups a router that tries several may run; the best is kept",
          treats=("order", "full_channel", "unknown"),
          effect="a try beyond the fourth starts when one ends, so raise timeout_s with it: 8 "
-                "tries in 1200 s closed a board that 4 in 600 s left 2 connections short on, "
-                "and changed nothing on another",
+                "tries in 1200 s closed a board that 4 in 600 s left 2 connections short on. "
+                "More time alone (4 tries) closed another board's last one in 2 routes of 3",
          routers={"trouting": Honour("--tries", default=4)}),
     Dial("dials.allow_plane_layer_routing", [True, False], False,
          "let signal tracks use the plane layers",

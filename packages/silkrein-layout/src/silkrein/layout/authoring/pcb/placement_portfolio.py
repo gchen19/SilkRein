@@ -49,6 +49,7 @@ from pathlib import Path
 from typing import Any
 
 from silkrein.core.cli import KiCadCli
+from silkrein.core.drc_report import why_no_report
 from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend
 
 from .route_feedback import _outline_from_text, _set_footprint_at
@@ -236,8 +237,11 @@ def probe_route(krt: KiCadRoutingToolsBackend, cli: KiCadCli, pcb: Path, rules_f
                        options={"grid_step": 0.05, "max_ripup": 8}, timeout_s=timeout_s)
     if not br.ok:
         return {"ok": False, "reason": br.reason}
-    rep = cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
-                  schematic_parity=False, rules_from=rules_from).report or {}
+    res = cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
+                  schematic_parity=False, rules_from=rules_from)
+    if (why := why_no_report(res)):              # no counts, so no key to rank it by (#143)
+        return {"ok": False, "reason": f"KiCad could not check the routed board: {why}"}
+    rep = res.report
     unc = len(rep.get("unconnected_items", []) or [])
     errs = sum(1 for v in rep.get("violations", []) if v.get("severity") == "error")
     txt = routed.read_text(errors="replace")

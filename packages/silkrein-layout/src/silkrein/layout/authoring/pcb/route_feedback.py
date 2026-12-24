@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Optional
 
 from silkrein.core.drc import carry_project
+from silkrein.core.drc_report import counted_report
 from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend, diagnose_routability
 
 from ..pcb_writer import CircuitSpec, PartSpec
@@ -392,8 +393,8 @@ def _hard_drc_count(cli, pcb: Path, work_dir: Path, tag: str) -> Optional[int]:
     ``pcb``. Returns ``None`` if kicad-cli can't run — the guard then degrades to
     off (the KRT key + courtyard guard remain). Never raises."""
     try:
-        rep = cli.drc(pcb, report_path=work_dir / f"{tag}.drc.json",
-                      schematic_parity=False, rules_from=pcb).report or {}
+        rep = counted_report(cli.drc(pcb, report_path=work_dir / f"{tag}.drc.json",
+                                     schematic_parity=False, rules_from=pcb), pcb)
     except Exception:
         return None
     return sum(1 for v in rep.get("violations", [])

@@ -43,6 +43,8 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
+from silkrein.core.drc_report import why_no_report
+
 #: #186: item kinds a router lays. ``items[*].description`` starts with one of
 #: these ("Track [GND] on F.Cu, …", "Via [RX] on F.Cu - B.Cu"); pads read
 #: "Pad 1 […] of U2", "PTH pad 12 […] of J1", "NPTH pad of J4".
@@ -77,20 +79,22 @@ def pad_only_mask_bridges(report: dict | None) -> int:
                if str(v.get("severity", "error")) == "error" and is_pad_only_mask_bridge(v))
 
 
-def ungraded(after: Any, board: Path | str) -> dict | None:
-    """The result keys of a routed board KiCad gave no DRC report on, ``None`` when it did.
-
-    No report is no verdict. Read as an empty one it scored 0 unconnected and 0 errors, and
-    ``best`` kept a board KiCad cannot open (tracks on the layer ``*.Cu``) over two it could
-    (#143). ``ok`` turns False and every graded key ``None``, so nothing ranks it."""
-    if after.report is not None:
-        return None
-    said = getattr(after, "stderr", "") or getattr(after, "stdout", "") or "no DRC report"
-    why = " ".join(str(said).split())[-300:]
+def no_verdict(why: str, board: Path | str) -> dict:
+    """The result keys of a routed board KiCad gave no DRC report on: ``ok`` False and every
+    graded key ``None``, so nothing ranks it and nothing calls it clean."""
     return {"ok": False, "stage": "drc",
             "reason": f"KiCad could not check {Path(board).name}: {why}",
             "drc_after": None, "drc_delta": None, "drc_errors_by_type": None,
             "drc_errors_added_by_type": None, "unconnected_after": None}
+
+
+def ungraded(after: Any, board: Path | str) -> dict | None:
+    """:func:`no_verdict` when the DRC run ``after`` gave no report, else ``None``.
+
+    Read as an empty report it scored 0 unconnected and 0 errors, and ``best`` kept a board
+    KiCad cannot open over two it could (#143)."""
+    why = why_no_report(after)
+    return None if why is None else no_verdict(why, board)
 
 
 def not_clean_reasons(errors_by_type: dict | None, unconnected: int | None) -> list[str]:

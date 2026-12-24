@@ -233,15 +233,18 @@ def _grade(cli, out_pcb: Path, baseline: Path, before, work: Path, result: dict)
 
     from . import waypoint_scope as ws
     from .orchestrator import _has_copper_pour, _simple_drc_delta, drc_verdict
-    from .route_verdict import not_clean_reasons
+    from .route_verdict import not_clean_reasons, ungraded
 
     b_rep = getattr(before, "report", None) or {}
     after, extra = refill_and_drc(
         cli, out_pcb, baseline=baseline, rules_from=baseline,
         report_path=work / "after.drc.json", before_report=b_rep,
         refill=_has_copper_pour(out_pcb))
-    a_rep = getattr(after, "report", None) or {}
     result.update(extra)
+    if (none := ungraded(after, out_pcb)):
+        result.update(none, unconnected=None, drc_errors=None, not_clean_reasons=[none["reason"]])
+        return
+    a_rep = after.report
     result["drc_delta"] = _simple_drc_delta(b_rep, a_rep)
     verdict = drc_verdict(b_rep, a_rep, None)
     result.update(verdict["result"])
