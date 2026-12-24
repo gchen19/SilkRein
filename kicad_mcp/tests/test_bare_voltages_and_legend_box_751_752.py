@@ -63,10 +63,14 @@ def boxed(sheet: Sheet, box, caption: str, labels=("Vin = 12 V", "Vin = 5 V"), *
           strokes: bool = False, **kw) -> Chart:
     """A chart with its legend in a box in the lower right corner, as TI draws them."""
     c = Chart(sheet, box, coarse(), percent(), caption=caption, **kw)
+    # the frame alone stands at the two ends: with a gridline there too, four lines of one
+    # style make the grid, and the box, which has another, was never looked at
+    ends = [f"{x:.4f} {box[1]:.4f} m {x:.4f} {box[3]:.4f} l" for x in (box[0], box[2])]
+    sheet.ops = [op for op in sheet.ops if not any(end in op for end in ends)]
     c.curve(WORST, RED)
     c.curve(BEST, BLUE)
     x0, y0, x1, _ = box
-    left, top = x1 - 76, y0 + 26
+    left, top = x1 - 73, y0 + 26    # at 0.0753 A, which is no round value
     if strokes:
         for way in ([(left, y0), (left, top)], [(left, top), (x1, top)]):
             sheet.line(way, width=1.0)
@@ -115,8 +119,8 @@ def test_a_caption_that_begins_close_to_the_end_of_another_is_its_own(tmp_path):
     sheet = Sheet()
     for x, name, volts in ((90, "5-15", "1.5"), (339, "5-16", "1.8")):
         boxed(sheet, (x, 500, x + 195, 633), "")
-        sheet.text(x - 32, 462, f"Figure {name}. TPS562208 VOUT = {volts} V Efficiency, L =", 6.7)
-        sheet.text(x + 97, 454, "2.2 uH", 6.7, centre=True)
+        sheet.text(x - 32, 462, f"Figure {name}. TPS562208 VOUT = {volts} V Efficiency, L =", 8)
+        sheet.text(x + 97, 452, "2.2 uH", 8, centre=True)
     got = {p.figure: p for p in read_plots(write(tmp_path / "a.pdf", sheet), 1).plots}
     assert {k: (p.title, p.series[0].measured_at["vout"]["min"]) for k, p in got.items()} == {
         f"Figure {n}": (f"Figure {n}. TPS562208 VOUT = {v} V Efficiency, L = 2.2 uH", float(v))
