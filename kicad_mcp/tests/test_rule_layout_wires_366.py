@@ -1,7 +1,7 @@
 """#366 — the rule layout keeps wires apart before it gives any of them a name.
 
 A header stands beside the part it shares most signals with and faces it, a bundle of eight or
-more nets may be a bus whatever the nets are called, and a name at both ends is the last means:
+more nets may be a bus however unlike their names are, and a name at both ends is the last means:
 only where a wire is in the way of many others. A ground hangs down, a supply stands up.
 """
 from __future__ import annotations
