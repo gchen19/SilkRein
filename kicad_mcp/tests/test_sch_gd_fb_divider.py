@@ -27,6 +27,7 @@ import pytest
 from kicad_mcp.authoring.sch_gd.verification import golden
 from tests import _lever_ledger as L
 from tests import _withheld_data
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 # Measured: 18 instances across 11 fixtures.
 EXPECTED = {

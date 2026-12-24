@@ -206,7 +206,11 @@ def check_pin_voltage_tolerance_tool(
     datasheet tables (one per MPN, SR-3177); a part found there gets its
     abs-max limits instead of the structural rail+10% guess.
 
-    Returns ``{violation_count, warning_count, violations, warnings, overlay_size}``
+    Ground and power-output pins are not checked: ``skipped_by_class`` names each.
+    If one is really an input, give it ``{"kind": "io"}`` in ``overrides``.
+
+    Returns ``{violation_count, warning_count, violations, warnings,
+    skipped_by_class_count, skipped_by_class, overlay_size}``
     (plus ``datasheet_pins`` with ``pin_limits_dir``).
     """
     g = NetGraph.from_describe(describe_project(project_path))

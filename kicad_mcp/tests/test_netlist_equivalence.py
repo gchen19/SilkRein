@@ -35,6 +35,7 @@ from kicad_mcp.authoring.sch_gd.glue import run_on_spec, _run_once
 from kicad_mcp.authoring.sch_gd.verification import netlist as N
 from kicad_mcp.authoring.sch_gd.verification.emit_cache import cached_run_once
 from kicad_mcp.authoring.sch_gd.verification.golden import list_fixtures
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 from tests._warm_selection import warm
 
 _FX = Path(__file__).resolve().parent / "datasets" / "hand_authored_references"

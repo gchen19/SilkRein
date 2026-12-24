@@ -39,6 +39,7 @@ from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.sch_gd.verification import golden as gh
 from kicad_mcp.authoring.sch_gd.verification.emit_cache import cached_run_once
 from kicad_mcp.authoring.sch_gd.verification.netlist import _q, pin_world_position
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 ALL_FIXTURES = gh.list_fixtures()
 

@@ -23,6 +23,7 @@ import pytest
 from kicad_mcp.authoring.sch_gd import registry_rescue as RR
 from kicad_mcp.authoring.sch_gd.verification import golden as gh
 from kicad_mcp.authoring.sch_gd.verification import legibility_floor as lf
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 
 class _Log:

@@ -1729,6 +1729,16 @@ is brittle, and what to revisit.
 
 ### Confirmed limitations
 
+- **KiCad 10's zone filler waits forever on zones that share an id (#661).** Two
+  zones with one UUID that overlap on a layer, on different nets, with equal
+  priority, hang `pcb drc --refill-zones` and `export gerbers --check-zones`
+  (measured, 10.0.9). KiCad 4 and 5 boards often have `tstamp 0` on every zone.
+  Every refill this package runs gives such zones their own ids first
+  (`silkrein.core.zone_ids`): on a private copy for a DRC, a plot and KRT's
+  oracle; in the file for a refill that saves it, which is reported (`zone_ids`
+  and a warning). Which of two such zones gets the shared copper is decided by
+  the id, so a board that cares must set priorities. A refill in the KiCad editor
+  or a bare `kicad-cli` call still hangs on the original file.
 - **KiCad 10's zone filler is not reproducible run to run (SR-2698, SR-873).**
   Refilling the same unmodified `solar_charger.kicad_pcb` lands in one of
   exactly two states: 31 refills, the committed fill in 12. Three F.Cu pours
@@ -2176,6 +2186,7 @@ We adopted the direct-emit path. Much cleaner surface.
 - **~~`invalid_outline` DRC warning on every emitted file~~ — FIXED.** `build_pcb(emit_outline=True)` (default on) emits a bounding-box `Edge.Cuts` rect with a 5 mm margin (overridable via `outline_margin_mm`; both are Python API only, the MCP tool refuses them). Computes pad corners in world coords including `rotation_deg`, picks min/max across all parts. Side effect: STEP / GLB export now works on spec-emitted boards, and the Phase 5 `export_fab_package` loop runs end-to-end.
 - **~~`lib_footprint_issues` DRC warning per footprint~~ — FIXED (for `build_project`).** The emitted `.kicad_pro` now sets `board.design_settings.rule_severities` to `"ignore"` for `lib_footprint_issues` + `silk_over_copper` (see `project_writer._IGNORED_DRC_RULES`). KiCad honors these when loading the project, so `kicad-cli pcb drc` returns an empty `violations` list on clean spec-emitted boards via `build_project`. Raw `build_pcb` without a matching `.kicad_pro` still produces the cosmetic warnings since KiCad synthesizes default severities when no project is present — pair it with `build_pro` when the warnings are unwanted.
 - **PCB emission is catalog-only, and an unregistered footprint is now a typed failure (SR-791).** Every pad-geometry consumer (`_compute_pad_bbox`, `_emit_footprint`, `footprint_geom`, `board_placer`) reads `FOOTPRINT_CATALOG[part.footprint]`; there is no path that emits pads for a footprint we never registered. Until SR-791 that surfaced as a bare `KeyError('RVC0020A')` from whichever subscript ran first — mid-emit, after the schematic had already been written — and `strict_footprints=False` did **not** protect it (that flag only relaxes `parse_spec`'s schematic-side check). Those subscripts now go through one choke point, `pcb_writer.catalog_entry(part)`, and `build_pcb` decides the policy up front: `strict_footprints=True` (default) raises `UnregisteredFootprintError` listing every offending `(ref, footprint)` plus how to register a land pattern (`Lib:Footprint` id / `fetch_footprint` / `generate_footprint_*` / `register_footprint`), before any file is written; `strict_footprints=False` drops those parts (and their net nodes) from the board, reports them in `result["skipped_parts"]` with one warning each, and completes. ⚠ A non-strict build therefore emits a board that is **missing parts** — read `skipped_parts`. The error subclasses both `ValueError` (what `parse_spec` strict mode always raised) and `KeyError` (what the subscripts raised, and what `board_score` catches to skip an unmeasurable part), so no pre-existing handler is orphaned.
+- **A sub-sheet's item UUIDs are scoped to its sheet; older sheets keep theirs until redrawn (#547).** Up to #547 two sub-sheets of one project repeated the UUIDs of their wires, power symbols and their pins, labels and no-connects, and KiCad's ERC reported a finding at the position of the other sheet's item. The last step of a sub-sheet's emission (`sch/sheet_item_uuids.py`) now derives each from the sheet file's UUID; a single-sheet project, the root sheet, and every placed part's symbol and pins (what a board's footprints link to) keep the UUIDs they had. Nothing is keyed by the ones that changed: the lock is keyed by reference, `drawn_edits` by geometry, the goldens replace UUIDs. A sheet on disk changes the next time it is drawn; one kept by `reuse_schematic=True` keeps the repeats. **KiCad also files `wire_dangling` and `unconnected_wire_endpoint` under `/` wherever the wire is** (10.0.9, unique UUIDs or not). `KiCadCli.erc` reads the sheet back from the item's UUID and moves the finding there (`reported_sheet` keeps KiCad's path, `core/erc_sheets.py`); the `.erc.json` on disk is KiCad's own and still says `/`. A finding whose UUID is on two sheets, such as a file drawn twice in the hierarchy, stays on `/`.
 - **Schematic reuse is exact, so it is narrow (SR-3275).** `build_project` keeps a sheet (`schematic_reuse.how: "kept"`) or rebuilds its recorded lever combo without selection (`"pinned"`) only when the key of everything the schematic stage reads is unchanged (`sch/sheet_reuse.py`; the record is `<sheet>.kicad_mcp.reuse.json`, a cache). What that leaves out, measured: (1) **`at_mm` and `rotation_deg` are in the key** — the schematic placer seeds from both, so moving or turning ONE footprint through those keys is a full search. What is left out of the key is the `board` block and the board pose `pcb_at_mm` / `pcb_rotation_deg` (nothing in the schematic package reads them): pose the board with those two keys, or pass `schematic=False`, to iterate on the board without redrawing. (2) **The process's hash seed is in the key**, because sch_gd's soft geometry is not proven seed-independent: a server started without `PYTHONHASHSEED` reuses for as long as it lives and searches once after a restart. (3) **Under `preserve_edits=True` the second identical build is `pinned`, not `kept`**: the lock the first build wrote gives the second one pins the first did not have; the third is kept. (4) A sheet a later stage rewrites after the bridge returns (SR-2282's package-pin renumbering) is never `kept`, only `pinned`. (5) Any edit to a `silkrein` source file changes the key, as does a different KiCad symbol library, a `KICAD*` / `SCH_GD*` / `SILKREIN_*` environment switch, a lever default or a selection limit. (6) A sheet above the size gate has no combo to pin: it is kept or rebuilt by its one pass. A direct `build_sch` call reads and writes no record.
 - **Five tracked asset-tag boards predate SR-3506 and keep an un-flipped `BT1` (SR-3514).** `BT1` (`Battery:BatteryHolder_Keystone_3002_1x2032`) is the only back-side footprint on each of: `evals/fixtures/rf_layout_seed/project/tag_pcb_antenna.kicad_pcb` (the `rf_layout_rules` seed), `experiments/asset_tag_ble_2026-07-25/boards/tag_pcb_antenna/tag_pcb_antenna.kicad_pcb` (its source — `make_seed.py` copies it verbatim), `experiments/asset_tag_ble_2026-07-25/boards/tag_int_antenna/tag_int_antenna.kicad_pcb`, and `evals/examples/rf_layout_rules/20260823_190956Z_sonnet_03ccb136/workdir/tag_pcb_antenna.kicad_pcb` and `tag_pcb_antenna.fenced.kicad_pcb`. Measured on `main` 9ebd0ab14 against pcbnew 10.0.0's own flip, on all five: pads 3 of 3 correct; 24 of 43 drawn shapes (10 `B.CrtYd`, 8 `B.Fab`, 6 `B.SilkS`) and three text anchors (`Reference`, `${REFERENCE}`, `Value`) are the y-mirror of what KiCad stores. The solder pattern is right; the coin-cell holder's courtyard, body outline and silkscreen are drawn on the wrong side of its pad row, so read the holder's position from its pads. The seed's one `lib_footprint_mismatch` DRC warning is this. Today's emitter writes `BT1` correctly. **Left as they are on purpose** (decision on SR-3514, 2026-12-11): a 53-line in-place correction of `BT1`'s block (sign of `y` only) exists and takes the seed's DRC from 5 violations to 4, but applying it moves `seed.tree_sha256` in `evals/scenarios/rf_layout_rules.json` and `baseline.drc.json`, puts `drc_max_violations: 5` in question, and makes earlier scorecards incomparable; the run's workdir boards are a record of what that run saw.
 - **Letter-numbered discretes on numbered footprints (SR-1922).** KiCad's generic `Device:Q_NMOS`/`Q_PMOS` number their pins `G`/`D`/`S` and `Device:Q_NPN`/`Q_PNP` `B`/`C`/`E`; `SOT-23` numbers its pads `1`/`2`/`3`. Until SR-1922 the board bound a node to a pad of the same name, so such a part shipped with every pad on net 0 and `ok: True` (33 nodes in 8 spec files of the test corpus). `build_pcb` now binds each node's symbol pin to a pad (`pcb/pin_pad_map.py`): the part's `pin_map` (`{"G": "1", "S": "2", "D": "3"}`) first, then — on a 3-pad SOT-23 / SOT-323 / SOT-416 / SC-70 / SC-75 only — the JEDEC transistor pinout `G=1 S=2 D=3` / `B=1 E=2 C=3`, **warned per part** because it is an assumption about the part. A node neither resolves stays off the board, but is warned per part and listed under `result["pin_pad_map"]["unresolved"]`; it does not refuse (several fixtures still carry nodes their footprint lacks). Since SR-2282 `build_project` numbers the SCHEMATIC the same way (`sch/package_pin_numbers.py`, from the same rule): the part is pointed at a `lib_symbols` copy named like KiCad's old package-numbered symbols (`Device:Q_NMOS_GSD`, `Device:Q_NPN_BEC`; `<name>_<pin><pad>_…` when the pads are not 1..n) whose pin NUMBERS are the pads and whose pin names, geometry and drawing are unchanged, so `--schematic-parity` is clean and *Update PCB from Schematic* keeps the nets (`result["package_pin_numbers"]` lists what was renumbered). ⚠ The copy's name is not in KiCad's 10.x `Device` library, so *Update Symbols from Library* cannot refresh it (the `lib_symbol_issues` lookup warning is already ignored in every emitted project), and a sheet REUSED from disk (`reuse_schematic`) is never rewritten — one written before SR-2282 keeps its letters. `build_sch` alone (no board) still emits the letters.
@@ -5014,6 +5025,50 @@ footprint's own items and its own NPTH holes
   rule, which only leaves more room.
 - Another footprint's pad, a track or a via next to the peg is still held to
   the board rule; the 0.15 mm floor still fails a pad moved onto its own peg.
+
+---
+
+## Small holes in a footprint's own pads: a pad-only rule on JLC, a warning elsewhere (#548)
+
+KiCad has one `min_through_hole_diameter` for vias and pads. The JLC standard
+profiles emit 0.30 because it also sizes the router's vias, but JLCPCB drills
+0.15 to 6.3 mm on 2 layers and on multilayer, and charges more for 0.2 mm only
+under a 0.45 mm diameter (https://jlcpcb.com/capabilities/pcb-capabilities, read
+2026-12-24). They record `min_pad_hole_mm` 0.20, and a board with a plated pad
+hole between the two gets a `pad_hole_size` rule in its `.kicad_dru`
+(`authoring/pad_hole_rule.py`). Vias and non-plated holes stay at 0.30.
+
+A profile that cannot drill the hole (`generic_2layer` 0.30, `flex_2layer` 0.30,
+OSH Park 0.254, 0.2032 on 6 layers) gets no rule: `build_project` warns, and
+`validate_against_fab` says it from the spec alone, naming the part and the
+profiles that do drill it.
+
+Stock footprints under 0.30 mm, of 15472 in KiCad 10.0.9's libraries (a file
+with two sizes counts once per size):
+
+| library | files | hole (mm) |
+|---|---|---|
+| `RF_Module` | 10 | 0.2: ESP32-S3-WROOM-1 / -1U / -2, ESP32-C3-WROOM-02 / -02U, ESP32-WROOM-32 / 32D / 32E / 32U / 32UE |
+| `Package_DFN_QFN` | 262 | 0.2 (one 0.25, one non-plated 0.2), nearly all `_ThermalVias` |
+| `Package_SO` | 45 | 0.2, two 0.25 |
+| `Package_QFP` | 22 | 0.2 |
+| `Package_SON` | 22 | 0.2, one 0.25, one 0.102 (`Texas_X2SON-5_…_RoutingVia`) |
+| `Package_CSP` / `Package_LGA` | 4 / 3 | 0.2 |
+| `Connector_USB` | 1 | 0.25 |
+
+- **The rule follows the build.** A part added to the board afterwards in KiCad
+  has no rule unless one was already needed; rebuild, or add it by hand.
+- **A written board is graded against the fab, not the spec's own number.**
+  `validate_against_fab(routed_pcb=…)` holds pad holes to the profile's drill
+  floor even when the spec sets `board.design_rules.min_hole_mm`; DRC holds them
+  to the spec's number. The two can differ. The spec-only check and the build's
+  warning use the spec's number.
+- **The price condition is not checked.** `Texas_VQFN-HR-12_…_ThermalVias` has
+  0.2 mm holes in 0.4 mm lands, which JLCPCB charges more for.
+- **The spec check reads library ids only.** A generated or fetched footprint is
+  checked by the build, on the board it wrote.
+- Only JLCPCB's page was re-read. OSH Park's and PCBWay's figures are the ones
+  already recorded in `board_spec_fabs.py`.
 
 ---
 

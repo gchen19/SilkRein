@@ -14,6 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from kicad_mcp.authoring.sch_gd.glue_stages_refine import _s1_tiers_hold
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 _PAIR = {"label_outward_justify": True, "power_glyph_avoid_pierce": True}
 
