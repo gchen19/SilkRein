@@ -14,6 +14,7 @@ import pytest
 
 from kicad_mcp import pin_limits as PL
 from kicad_mcp.analysis import NetGraph, annotate, check_voltage_mismatch
+from kicad_mcp.analysis.pin_voltage import build_pin_voltage_overlay, check_pin_voltage_tolerance
 
 REPO = Path(__file__).resolve().parents[2]
 TABLES = Path(__file__).parent / "data" / "pin_limits"
@@ -142,6 +143,26 @@ def test_io_supply_survives_a_round_trip_and_is_checked(tmp_path):
         path.write_text(json.dumps(data))
         with pytest.raises(PL.PinLimitError, match="io_supply"):
             PL.load_limits_json(path)
+
+
+@pytest.mark.parametrize(("rail", "flagged"), [("+5V", set()), ("+12V", {"6", "8"})])
+def test_the_tps25810_table_reaches_the_pin_voltage_check(rail, flagged):
+    """#670: with no abs-max in the table the pin-voltage check skipped every
+    pin in it and passed 12 V on EN, rated 7 V (SLVSCR1C p. 4)."""
+    g = _graph({"+3V0": ["TPS25810.5 AUX power_in"], "GND": ["TPS25810.9 REF_RTN input"],
+                rail: ["TPS25810.6 EN input", "TPS25810.7 CHG input", "TPS25810.8 CHG_HI input"]})
+    overlay = build_pin_voltage_overlay(g, pin_limits_dir=TABLES)
+    for pin in ("6", "7", "8"):
+        entry = overlay["TPS25810", pin]
+        assert (entry["source"], entry["v_abs_min"], entry["v_max"]) == ("datasheet", -0.3, 7)
+        assert (entry["v_rec_min"], entry["v_rec_max"]) == (0, 5.5)
+        assert entry["datasheet"]["reviewed"] is True
+    # internally grounded: the datasheet rates it with no voltage
+    assert overlay["TPS25810", "9"]["source"] == "structural"
+    # CHG is left out: annotate() tags a regulator's pin of that name as its
+    # output, and the check does not hold an output to an input rating
+    hit = {v["pin"] for v in check_pin_voltage_tolerance(g, overlay)["violations"]}
+    assert hit - {"7"} == flagged
 
 
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="needs kicad-cli")
