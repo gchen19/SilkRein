@@ -30,6 +30,7 @@ from .run_board import (
     _new_fdtd,
     _require_backend,
 )
+from .tht_ports import refuse_ports_in_pads
 from .workdir import manages_sim_workdir
 
 # ---------------------------------------------------------------------------
@@ -312,6 +313,7 @@ def _prepare_sim(
                                  n_poles=n_poles)
         _surround(model, bodies, f_eval_hz, cropped=region_mm is not None)
         resolved = [_resolve_port(p, model, signal_layer, ref_layer) for p in ports]
+        refuse_ports_in_pads(resolved, model.tht_sites)
         if region_mm is not None:
             rx0, ry0, rx1, ry1 = region_mm
             lo_x, hi_x = min(rx0, rx1), max(rx0, rx1)

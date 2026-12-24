@@ -112,6 +112,9 @@ _ABORT_RE = re.compile(r'Found file "ABORT", aborting simulation')
 # returned a plausible-looking pattern.
 _UNUSED_PRIM_RE = re.compile(
     r"Unused primitive \(type: (\w+)\) detected in property: (\S+?)!")
+#: The material of clearances that others cover but for a hair (#659): such a primitive
+#: with no cell is no loss, and is not listed.
+SLIVER_PREFIX = "covered_clearance_"
 
 # Issue SR-1613: openEMS's conducting-sheet extension is a SURFACE-impedance
 # model — it applies only to a 2-D primitive and, handed a 3-D one, silently
@@ -346,7 +349,8 @@ def parse_engine_log(
     excite = _EXCITE_RE.search(text)
     excite_ts = int(excite.group(1)) if excite else None
     dropped = sorted({f"{prop} ({kind})"
-                      for kind, prop in _UNUSED_PRIM_RE.findall(text)})
+                      for kind, prop in _UNUSED_PRIM_RE.findall(text)
+                      if not prop.startswith(SLIVER_PREFIX)})
     fallback = conductor_fallback(text)
     aborted = bool(_ABORT_RE.search(text))
     if not samples:

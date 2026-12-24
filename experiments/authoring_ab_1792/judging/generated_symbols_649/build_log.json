@@ -1,0 +1,403 @@
+{
+ "ams1117_33_sot223": {
+  "base": {
+   "parts": 3,
+   "seconds": 4,
+   "symbol_units": 1,
+   "symbol_pins": 3,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 3,
+   "seconds": 4,
+   "symbol_units": 1,
+   "symbol_pins": 3,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  }
+ },
+ "bq24074_vqfn16": {
+  "base": {
+   "parts": 13,
+   "seconds": 291,
+   "symbol_units": 1,
+   "symbol_pins": 17,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 13,
+   "seconds": 418,
+   "symbol_units": 1,
+   "symbol_pins": 17,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  }
+ },
+ "lm2662_soic8": {
+  "base": {
+   "parts": 3,
+   "seconds": 5,
+   "symbol_units": 1,
+   "symbol_pins": 8,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 3,
+   "seconds": 14,
+   "symbol_units": 1,
+   "symbol_pins": 8,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  }
+ },
+ "lm317_to220": {
+  "base": {
+   "parts": 5,
+   "seconds": 18,
+   "symbol_units": 1,
+   "symbol_pins": 3,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 5,
+   "seconds": 14,
+   "symbol_units": 1,
+   "symbol_pins": 3,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  }
+ },
+ "lm358_amp": {
+  "base": {
+   "parts": 8,
+   "seconds": 41,
+   "symbol_units": 3,
+   "symbol_pins": 8,
+   "erc_errors": [],
+   "erc_warnings": [
+    "isolated_pin_label"
+   ],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 8,
+   "seconds": 12,
+   "symbol_units": 3,
+   "symbol_pins": 8,
+   "erc_errors": [],
+   "erc_warnings": [
+    "isolated_pin_label"
+   ],
+   "netlist_ok": true
+  }
+ },
+ "lm7805_supply": {
+  "base": {
+   "parts": 4,
+   "seconds": 8,
+   "symbol_units": 1,
+   "symbol_pins": 3,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 4,
+   "seconds": 4,
+   "symbol_units": 1,
+   "symbol_pins": 3,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  }
+ },
+ "lmr33630_hsoic8": {
+  "base": {
+   "parts": 10,
+   "seconds": 22,
+   "symbol_units": 1,
+   "symbol_pins": 9,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 10,
+   "seconds": 102,
+   "symbol_units": 1,
+   "symbol_pins": 9,
+   "erc_errors": [
+    "pin_not_connected",
+    "power_pin_not_driven"
+   ],
+   "erc_warnings": [],
+   "netlist_ok": true
+  }
+ },
+ "lvc245_buffer": {
+  "base": {
+   "parts": 4,
+   "seconds": 64,
+   "symbol_units": 1,
+   "symbol_pins": 20,
+   "erc_errors": [],
+   "erc_warnings": [
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label"
+   ],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 4,
+   "seconds": 64,
+   "symbol_units": 1,
+   "symbol_pins": 20,
+   "erc_errors": [],
+   "erc_warnings": [
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label",
+    "isolated_pin_label"
+   ],
+   "netlist_ok": true
+  }
+ },
+ "mcp73831_sot23": {
+  "base": {
+   "parts": 6,
+   "seconds": 9,
+   "symbol_units": 1,
+   "symbol_pins": 5,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 6,
+   "seconds": 11,
+   "symbol_units": 1,
+   "symbol_pins": 5,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  }
+ },
+ "mt3608_sot23": {
+  "base": {
+   "parts": 7,
+   "seconds": 19,
+   "symbol_units": 1,
+   "symbol_pins": 6,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 7,
+   "seconds": 32,
+   "symbol_units": 1,
+   "symbol_pins": 6,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  }
+ },
+ "ne555_blinker": {
+  "base": {
+   "parts": 8,
+   "seconds": 96,
+   "symbol_units": 1,
+   "symbol_pins": 8,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 8,
+   "seconds": 208,
+   "symbol_units": 1,
+   "symbol_pins": 8,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  }
+ },
+ "tlv70033_sot23": {
+  "base": {
+   "parts": 3,
+   "seconds": 3,
+   "symbol_units": 1,
+   "symbol_pins": 5,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 3,
+   "seconds": 3,
+   "symbol_units": 1,
+   "symbol_pins": 5,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  }
+ },
+ "tps54331_soic8": {
+  "base": {
+   "parts": 18,
+   "seconds": 717,
+   "symbol_units": 1,
+   "symbol_pins": 8,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 18,
+   "seconds": 670,
+   "symbol_units": 1,
+   "symbol_pins": 8,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  }
+ },
+ "tps61088_qfn20": {
+  "base": {
+   "parts": 14,
+   "seconds": 1394,
+   "symbol_units": 1,
+   "symbol_pins": 21,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 14,
+   "seconds": 303,
+   "symbol_units": 1,
+   "symbol_pins": 21,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  }
+ },
+ "tps61235p_qfn": {
+  "base": {
+   "parts": 8,
+   "seconds": 81,
+   "symbol_units": 1,
+   "symbol_pins": 9,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 8,
+   "seconds": 21,
+   "symbol_units": 1,
+   "symbol_pins": 9,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  }
+ },
+ "tps62840_sot563": {
+  "base": {
+   "parts": 5,
+   "seconds": 82,
+   "symbol_units": 1,
+   "symbol_pins": 8,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 5,
+   "seconds": 14,
+   "symbol_units": 1,
+   "symbol_pins": 8,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  }
+ },
+ "tps63020_qfn": {
+  "base": {
+   "parts": 10,
+   "seconds": 87,
+   "symbol_units": 1,
+   "symbol_pins": 15,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 10,
+   "seconds": 154,
+   "symbol_units": 1,
+   "symbol_pins": 15,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  }
+ },
+ "tps65263_qfn32": {
+  "base": {
+   "parts": 31,
+   "seconds": 75,
+   "symbol_units": 1,
+   "symbol_pins": 33,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  },
+  "head": {
+   "parts": 31,
+   "seconds": 61,
+   "symbol_units": 1,
+   "symbol_pins": 33,
+   "erc_errors": [],
+   "erc_warnings": [],
+   "netlist_ok": true
+  }
+ }
+}

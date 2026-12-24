@@ -21,7 +21,7 @@ On top of ``autoroute``'s result:
   of a krt arm gets them (#220, :func:`.intent_krt.intent_krt_active`):
   corridors and soft keep-outs as ``--soft-costs``, the net order as
   ``--ordering original`` with the nets listed first, the objective as
-  ``--via-cost``. ``intent_applied["krt"]`` has one entry per run, with the
+  ``--via-cost`` and ``--turn-cost``. ``intent_applied["krt"]`` has one entry per run, with the
   flags it was given.
 
 An invalid intent returns ``ok: false``, ``error: "invalid_intent"`` and the

@@ -262,7 +262,8 @@ to the stub end in open space at standard rules.
 ## The inner link (session 13 — closes the WQFN-HR inner-row refusals)
 
 A 0.4 mm-pitch inner-row power pad takes copper ONLY via the pad (down to
-inner layers). `generate_inner_links` / `build_project(inner_links=True)` =
+inner layers). `generate_inner_links` / `build_project(inner_links=True)`
+(Python API only: the MCP tool refuses the argument) =
 via at the IC pad + via at each companion pad + stamped wide inner track —
 NO zones. Measured BQ floors: 7/7/9/5 → ≤4 everywhere, gt4 hit 2. Geometry
 that generalises:
