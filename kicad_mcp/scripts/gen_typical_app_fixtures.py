@@ -270,25 +270,35 @@ def default_build(spec: dict, out_dir: Path, project_name: str) -> dict:
 
 def default_erc(sch: Path, out_dir: Path) -> dict:
     from kicad_mcp.cli import KiCadCli
+    from silkrein.core.run_report import read_report
     res = KiCadCli().erc(sch, report_path=out_dir / "erc.json")
-    v = [x for s in (res.report or {}).get("sheets", []) for x in s.get("violations", [])]
+    report = read_report(res)
+    if report is None:
+        return {"returncode": res.returncode, "errors": None, "error_types": [],
+                "warnings": None, "report_ok": False}
+    v = [x for s in report.get("sheets", []) for x in s.get("violations", [])]
     errors = [x for x in v if x.get("severity") == "error"]
     return {"returncode": res.returncode, "errors": len(errors),
             "error_types": sorted({x.get("type") for x in errors}),
-            "warnings": len(v) - len(errors), "report_ok": res.report is not None}
+            "warnings": len(v) - len(errors), "report_ok": True}
 
 
 def default_drc(pcb: Path, out_dir: Path) -> dict:
     from kicad_mcp.cli import KiCadCli
+    from silkrein.core.run_report import read_report
     res = KiCadCli().drc(pcb, report_path=out_dir / "drc.json",
                          schematic_parity=False, rules_from=pcb)
-    v = (res.report or {}).get("violations", []) or []
+    report = read_report(res)
+    if report is None:
+        return {"returncode": res.returncode, "errors": None, "error_types": [],
+                "warnings": None, "unconnected_items": None, "report_ok": False}
+    v = report.get("violations", []) or []
     errors = [x for x in v if x.get("severity") == "error"]
     return {"returncode": res.returncode, "errors": len(errors),
             "error_types": sorted({x.get("type") for x in errors}),
             "warnings": len(v) - len(errors),
-            "unconnected_items": len((res.report or {}).get("unconnected_items", []) or []),
-            "report_ok": res.report is not None}
+            "unconnected_items": len(report.get("unconnected_items", []) or []),
+            "report_ok": True}
 
 
 def default_preflight() -> str | None:

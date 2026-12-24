@@ -831,8 +831,11 @@ def route_toy(b: ToyBuild, *, timeout_s: float | None = None,
         return {"ok": False, "stage": out.get("stage"), "reason": out.get("reason"),
                 "secs": secs}
     cli = KiCadCli()
-    rep = cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
-                  schematic_parity=False, rules_from=(routed, b.pcb)).report
+    res = cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
+                  schematic_parity=False, rules_from=(routed, b.pcb))
+    from silkrein.core.run_report import no_report_reason, read_report
+    if (rep := read_report(res)) is None:
+        return {"ok": False, "stage": "drc", "reason": no_report_reason(res), "secs": secs}
     unc = rep.get("unconnected_items", []) or []
     errs = [v for v in rep.get("violations", []) if v.get("severity") == "error"]
     row = {"ok": True, "unconnected": len(unc), "drc_errors": len(errs),

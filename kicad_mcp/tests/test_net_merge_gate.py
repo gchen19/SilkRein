@@ -65,7 +65,8 @@ def test_a_merge_kicad_already_calls_an_error_is_not_double_counted():
 @pytest.mark.parametrize("bad", [None, {}, {"sheets": None}, "nonsense", 7])
 def test_malformed_reports_never_raise(bad):
     """A verification call must not crash on an unparseable report."""
-    assert erc_completeness(bad)["clean"] is True
+    # #683: nor may it call an ungraded sheet clean
+    assert erc_completeness(bad)["clean"] is False
     assert net_merge_violations(bad) == []
 
 

@@ -95,6 +95,7 @@ from kicad_mcp.autorouter.fixed_wiring import (stamp_fixed_wiring_file,  # noqa:
                                                stamp_zone_pours_file)
 from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend  # noqa: E402
 from kicad_mcp.cli import KiCadCli  # noqa: E402
+from silkrein.core.run_report import require_report  # noqa: E402
 
 import router_bench_corpus as corpus  # noqa: E402
 
@@ -182,8 +183,8 @@ def census(rep: dict) -> dict:
 
 
 def _drc_census(cli: KiCadCli, pcb: Path, rules_from) -> dict:
-    rep = cli.drc(pcb, report_path=pcb.with_suffix(".drc.json"),
-                  schematic_parity=False, rules_from=rules_from).report or {}
+    rep = require_report(cli.drc(pcb, report_path=pcb.with_suffix(".drc.json"),
+                                 schematic_parity=False, rules_from=rules_from))
     return census(rep)
 
 

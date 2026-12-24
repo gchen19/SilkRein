@@ -15,6 +15,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from .run_report import clear_report
+
 DEFAULT_MAC_PATH = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
 
 # Bounded retry for transient kicad-cli *launch* failures (Windows spawn races
@@ -300,8 +302,9 @@ def _load_drc_report(res: CliResult, report_path: Path) -> None:
 
     kicad-cli writes some violations twice, byte-identical; they are collapsed
     here, the file rewritten to match, and the count kept on
-    ``res.duplicate_violations`` so an error count weighs each collision once."""
-    if not report_path.exists():
+    ``res.duplicate_violations`` so an error count weighs each collision once. A run
+    that failed has no report: a file at ``report_path`` is then not its verdict."""
+    if not res.ok or not report_path.exists():
         return
     from .drc_duplicates import collapse_duplicates
     res.report = json.loads(report_path.read_text())
@@ -423,13 +426,14 @@ class KiCadCli:
             report_path = sch.with_suffix(".erc.json")
         report_path = Path(report_path)
         report_path.parent.mkdir(parents=True, exist_ok=True)
+        clear_report(report_path)
         res = self._run(
             "sch", "erc", str(sch),
             "-o", str(report_path),
             "--format", "json",
             f"--severity-{severity}",
         )
-        if report_path.exists():
+        if res.ok and report_path.exists():
             res.report = json.loads(report_path.read_text())
             res.artifacts.append(report_path)
         return res
@@ -482,6 +486,7 @@ class KiCadCli:
             report_path = pcb.with_suffix(".drc.json")
         report_path = Path(report_path)
         report_path.parent.mkdir(parents=True, exist_ok=True)
+        clear_report(report_path)
         args = [
             "pcb", "drc", str(pcb),
             "-o", str(report_path),

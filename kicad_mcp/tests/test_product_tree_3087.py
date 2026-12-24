@@ -273,6 +273,7 @@ def test_a_facade_over_moved_code_is_still_a_facade(tree):
 _GLOB_OK = {
     "test_toolchain_gate.py": "globs tests/test_openems*.py, the suite itself",
     "test_fab_veto_2577.py": "globs the A/B experiment's harness scripts",
+    "test_unrun_report_683.py": "globs the two scripts/ directories beside product_files()",
     "test_product_tree_3087.py": "this guard: it walks the test suite",
 }
 _PY_GLOB = re.compile(r"""\.r?glob\(\s*["'][^"']*\.py["']""")

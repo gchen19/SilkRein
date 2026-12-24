@@ -541,9 +541,13 @@ def _sweep_bounds(mask: dict) -> tuple:
 
 def _erc_summary(erc_result) -> dict:
     """Compact severity/type counts from a kicad-cli ERC report."""
+    from silkrein.core.run_report import no_report_reason, read_report
     counts: dict = {}
     errors = warnings_n = 0
-    report = erc_result.report or {}
+    report = read_report(erc_result)
+    if report is None:
+        return {"ok": False, "error_count": None, "warning_count": None, "violations": {},
+                "reason": no_report_reason(erc_result, "ERC"), "report_path": None}
     for sheet in report.get("sheets", []):
         for v in sheet.get("violations", []):
             sev = v.get("severity", "?")
@@ -594,7 +598,8 @@ def _realize_attempt(spec: dict, mask: dict, out_dir, name: str,
     erc = _erc_summary(KiCadCli().erc(sch))
     out["erc"] = erc
     _step(pipeline, "erc", "kicad-cli sch erc", erc["ok"],
-          f"{erc['error_count']} error(s), {erc['warning_count']} warning(s)")
+          erc.get("reason")
+          or f"{erc['error_count']} error(s), {erc['warning_count']} warning(s)")
     if not erc["ok"]:
         out["verdict"] = "erc_failed"
         return out
