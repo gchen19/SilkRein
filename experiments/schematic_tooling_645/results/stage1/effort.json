@@ -1,0 +1,226 @@
+{
+ "cells": {
+  "A_opus/afe4ch": {
+   "minutes": 8.6,
+   "looks": 6,
+   "output_tokens": 51614,
+   "all_tokens": 1587840,
+   "usd": 1.78,
+   "ended": "success"
+  },
+  "A_opus/daq_node": {
+   "minutes": 16.5,
+   "looks": 17,
+   "output_tokens": 100705,
+   "all_tokens": 4146532,
+   "usd": 3.86,
+   "ended": "success"
+  },
+  "A_opus/jetson_agx_thor_baseboard_usb_hub_blk4": {
+   "minutes": 4.7,
+   "looks": 3,
+   "output_tokens": 29878,
+   "all_tokens": 1122579,
+   "usd": 1.09,
+   "ended": "success"
+  },
+  "A_opus/rp2040_min": {
+   "minutes": 9.4,
+   "looks": 13,
+   "output_tokens": 57850,
+   "all_tokens": 1857039,
+   "usd": 1.99,
+   "ended": "success"
+  },
+  "A_opus/rs485_node": {
+   "minutes": 11.0,
+   "looks": 8,
+   "output_tokens": 66173,
+   "all_tokens": 2162022,
+   "usd": 2.34,
+   "ended": "success"
+  },
+  "A_opus/solar_charger_charge_and_usb_pd_blk2": {
+   "minutes": 4.7,
+   "looks": 3,
+   "output_tokens": 28058,
+   "all_tokens": 819593,
+   "usd": 1.0,
+   "ended": "success"
+  },
+  "A_sonnet/afe4ch": {
+   "minutes": 5.9,
+   "looks": 7,
+   "output_tokens": 39133,
+   "all_tokens": 1196220,
+   "usd": 0.67,
+   "ended": "success"
+  },
+  "A_sonnet/daq_node": {
+   "minutes": 9.6,
+   "looks": 11,
+   "output_tokens": 55401,
+   "all_tokens": 3173697,
+   "usd": 1.15,
+   "ended": "success"
+  },
+  "A_sonnet/jetson_agx_thor_baseboard_usb_hub_blk4": {
+   "minutes": 3.6,
+   "looks": 3,
+   "output_tokens": 25045,
+   "all_tokens": 822088,
+   "usd": 0.45,
+   "ended": "success"
+  },
+  "A_sonnet/rp2040_min": {
+   "minutes": 9.6,
+   "looks": 11,
+   "output_tokens": 71552,
+   "all_tokens": 2396504,
+   "usd": 1.24,
+   "ended": "success"
+  },
+  "A_sonnet/rs485_node": {
+   "minutes": 6.8,
+   "looks": 6,
+   "output_tokens": 48348,
+   "all_tokens": 1794845,
+   "usd": 0.87,
+   "ended": "success"
+  },
+  "A_sonnet/solar_charger_charge_and_usb_pd_blk2": {
+   "minutes": 3.5,
+   "looks": 2,
+   "output_tokens": 18246,
+   "all_tokens": 882114,
+   "usd": 0.38,
+   "ended": "success"
+  },
+  "P_opus/afe4ch": {
+   "minutes": 6.8,
+   "looks": 8,
+   "output_tokens": 29770,
+   "all_tokens": 1729612,
+   "usd": 1.23,
+   "ended": "success"
+  },
+  "P_opus/daq_node": {
+   "minutes": 14.5,
+   "looks": 7,
+   "output_tokens": 87325,
+   "all_tokens": 3135974,
+   "usd": 3.26,
+   "ended": "success"
+  },
+  "P_opus/jetson_agx_thor_baseboard_usb_hub_blk4": {
+   "minutes": 2.6,
+   "looks": 3,
+   "output_tokens": 13391,
+   "all_tokens": 575143,
+   "usd": 0.6,
+   "ended": "success"
+  },
+  "P_opus/rp2040_min": {
+   "minutes": 8.9,
+   "looks": 6,
+   "output_tokens": 50659,
+   "all_tokens": 1580829,
+   "usd": 1.88,
+   "ended": "success"
+  },
+  "P_opus/rs485_node": {
+   "minutes": 12.4,
+   "looks": 5,
+   "output_tokens": 76457,
+   "all_tokens": 1147336,
+   "usd": 2.4,
+   "ended": "success"
+  },
+  "P_opus/solar_charger_charge_and_usb_pd_blk2": {
+   "minutes": 2.3,
+   "looks": 2,
+   "output_tokens": 13513,
+   "all_tokens": 510756,
+   "usd": 0.59,
+   "ended": "success"
+  },
+  "P_sonnet/afe4ch": {
+   "minutes": 2.4,
+   "looks": 5,
+   "output_tokens": 13971,
+   "all_tokens": 624940,
+   "usd": 0.32,
+   "ended": "success"
+  },
+  "P_sonnet/daq_node": {
+   "minutes": 7.9,
+   "looks": 4,
+   "output_tokens": 53818,
+   "all_tokens": 1489435,
+   "usd": 0.93,
+   "ended": "success"
+  },
+  "P_sonnet/jetson_agx_thor_baseboard_usb_hub_blk4": {
+   "minutes": 2.1,
+   "looks": 5,
+   "output_tokens": 13997,
+   "all_tokens": 737302,
+   "usd": 0.33,
+   "ended": "success"
+  },
+  "P_sonnet/rp2040_min": {
+   "minutes": 7.6,
+   "looks": 8,
+   "output_tokens": 50299,
+   "all_tokens": 1182499,
+   "usd": 0.84,
+   "ended": "success"
+  },
+  "P_sonnet/rs485_node": {
+   "minutes": 3.3,
+   "looks": 3,
+   "output_tokens": 21933,
+   "all_tokens": 529929,
+   "usd": 0.39,
+   "ended": "success"
+  },
+  "P_sonnet/solar_charger_charge_and_usb_pd_blk2": {
+   "minutes": 1.5,
+   "looks": 5,
+   "output_tokens": 8201,
+   "all_tokens": 413661,
+   "usd": 0.19,
+   "ended": "success"
+  }
+ },
+ "medians": {
+  "A_opus": {
+   "minutes": 9.0,
+   "looks": 7.0,
+   "output_tokens": 54732.0,
+   "all_tokens": 1722439.5,
+   "usd": 1.885
+  },
+  "A_sonnet": {
+   "minutes": 6.35,
+   "looks": 6.5,
+   "output_tokens": 43740.5,
+   "all_tokens": 1495532.5,
+   "usd": 0.77
+  },
+  "P_opus": {
+   "minutes": 7.85,
+   "looks": 5.5,
+   "output_tokens": 40214.5,
+   "all_tokens": 1364082.5,
+   "usd": 1.555
+  },
+  "P_sonnet": {
+   "minutes": 2.8499999999999996,
+   "looks": 5.0,
+   "output_tokens": 17965.0,
+   "all_tokens": 681121.0,
+   "usd": 0.36
+  }
+ }
+}

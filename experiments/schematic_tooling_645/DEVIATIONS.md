@@ -60,3 +60,9 @@ time and money to make a sheet matter too.
 14. **The owner's ballot was composed before any new verdict was read:** 11 pairs and 2 swapped repeats, all 24 sheets having passed the gate. SHA-256 of its sealed key:
    `6c2c2854ccc84e7a27af8c5ce13d0f7ebe7729a6d74a24632bbcf5c04bb5347f`. The key, the panel's verdicts and the effort table are published after the owner has voted.
    Known tell: the drawing tool prints no "GND" text under ground symbols, which the owner was told about the first pair.
+
+## 2026-12-23, after the owner's vote
+
+15. **One owner vote is reported as open.** On Sonnet's rs485_node the vote (A) and the one-sided reason given for it point to different sheets. It is
+   counted as given; `results/stage1/README.md` also states the other reading. No rule outcome depends on it.
+16. **The fault counts are not registered.** `harness/faults.py` was written after the owner's comments were read, to count what they name.

@@ -1,0 +1,2 @@
+{"opus/afe4ch":"A","opus/rs485_node":"A","opus/jetson_agx_thor_baseboard_usb_hub_blk4":"A","opus/rp2040_min":"A","opus/solar_charger_charge_and_usb_pd_blk2":"A","opus/daq_node":"P",
+"sonnet/solar_charger_charge_and_usb_pd_blk2":"A","sonnet/rs485_node":"TIE","sonnet/afe4ch":"P","sonnet/jetson_agx_thor_baseboard_usb_hub_blk4":"TIE","sonnet/rp2040_min":"A","sonnet/daq_node":"P"}
