@@ -87,7 +87,6 @@ def test_four_layer_candidates_stay_met_and_carry_the_ceiling_they_passed():
 def test_the_ceiling_falls_back_to_the_board_then_to_a_stated_constant():
     spec = _spec()
     orphan = copy.deepcopy(spec)                 # a target on a net no part is on
-    orphan["nets"].append({"name": "RF_FEED", "nodes": []})
     orphan["board"]["impedance_targets"] = [{"net": "RF_FEED", "z0": 50}]
     t = _target(_by_name(recommend_stackup(orphan))["JLC-2L-1.6"])
     assert t["status"] == "above_practical_width"

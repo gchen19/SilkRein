@@ -466,6 +466,7 @@ def _verify(old: str, new: str, pcb_path: Path, sch_path: Path) -> dict:
     import tempfile
 
     from silkrein.core.cli import KiCadCli
+    from silkrein.core.run_report import no_report_reason, read_report
     cli = KiCadCli()
     with tempfile.TemporaryDirectory(prefix="kicad_mcp_boardsync_") as td:
         reports = []
@@ -478,7 +479,11 @@ def _verify(old: str, new: str, pcb_path: Path, sch_path: Path) -> dict:
             # _stage put beside it — the board's own (SR-1202).
             res = cli.drc(staged, report_path=Path(td) / f"{label}.drc.json",
                           schematic_parity=True, refill_zones=True, rules_from=staged)
-            report = dict(res.report or {})
+            report = read_report(res)
+            if report is None:
+                return {"drc_delta": {"checked": False, "reason":
+                                      f"the {label} DRC: {no_report_reason(res)}"},
+                        "drc_before": reports[0] if reports else None, "drc_after": None}
             if res.parity_skipped:
                 report["parity_skipped"] = res.parity_skipped
             reports.append(report)

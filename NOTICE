@@ -24,6 +24,8 @@ full list with per-file attribution. In summary:
 * KiCadRoutingTools (MIT, Copyright (c) 2026 drandyhaas): an optional routing
   engine, checked out as a git submodule from a fork and not included in this
   source tree. Some test fixtures are derived from its benchmark boards.
+* Fabrication-Toolkit (Apache-2.0): some of the placement rotation offsets in
+  its transformations.csv, in the JLCPCB placement export.
 * KiCad demo projects and KiCad's standard symbol libraries: test fixtures
   derived from them, under the terms stated in THIRD_PARTY_NOTICES.md.
 

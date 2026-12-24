@@ -157,15 +157,15 @@ def validate_pcb_against_fab(pcb: Path | str, fab_profile: str) -> dict:
     Checks what the file itself states: the copper-layer count against the
     profile's supported counts, the written stackup against the profile's
     published catalog (exact / nearest with per-layer deltas / no match), the
-    finished thickness against the laminate floor, and the routed tracks and
-    via drills against the floors. Same result shape as
+    finished thickness against the laminate floor, and the routed tracks, arcs,
+    vias and pad holes against the floors (``not_checked`` names the rest). Same result shape as
     ``validate_against_fab`` — ``{ok, profile, violations, warnings,
     stackup_check}`` — with ``stackup_check["board_file"]`` holding the
     comparison. Spec-level checks (default net-class geometry, density,
     surface finish, impedance intent) need the spec and are not run.
     """
     from ..analysis.tline import parse_stackup
-    from .board_spec_validate import _scan_routed_board, _violation
+    from .board_spec_validate import _violation, scan_routed_board
     from .fab_profile_name import resolve_fab_profile_name
 
     violations: list[dict] = []
@@ -186,12 +186,15 @@ def validate_pcb_against_fab(pcb: Path | str, fab_profile: str) -> dict:
             "board thickness", thickness, profile.min_board_thickness_mm,
             "error"))
     report, warnings = _board_file_check(profile, pcb, None)
-    violations.extend(_scan_routed_board(pcb, profile))
+    scan = scan_routed_board(pcb, profile)
+    violations.extend(scan["violations"])
+    warnings.extend(scan["warnings"])
     return {
         "ok": not violations,
         "profile": profile.key,
         "violations": violations,
         "warnings": warnings,
         "stackup_check": {"source": "board_file", "board_file": report},
+        "not_checked": scan["not_checked"],
         **({"fab_profile_resolved": name.note()} if name.by_vendor else {}),
     }

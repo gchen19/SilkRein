@@ -1745,8 +1745,11 @@ _USB_PAIR_RUBRIC = {
 
 
 def _usb_pair(tmp_path: Path, **kw) -> Path:
+    """The pair drawn at the rubric's 0.1 mm gap (#687: the tool measures it)."""
+    widths = kw.get("widths") or dict.fromkeys(("USB_DP", "USB_DM"), kw.get("width_mm"))
+    y = round(0.1 + (widths["USB_DP"] + widths["USB_DM"]) / 2, 4)
     return _si_board(tmp_path / "b.kicad_pcb",
-                     {"USB_DP": [(0, 0, 30, 0)], "USB_DM": [(0, 1, 30, 1)]}, **kw)
+                     {"USB_DP": [(0, 0, 30, 0)], "USB_DM": [(0, y, 30, y)]}, **kw)
 
 
 def test_si_tight_90_ohm_pair_passes_despite_legs_above_45(tmp_path: Path):
@@ -1784,6 +1787,15 @@ def test_si_asymmetric_pair_fails_on_symmetry(tmp_path: Path):
     assert by["Zdiff USB_DP/USB_DM"]["pass"]
     assert not by["pair symmetry USB_DP/USB_DM"]["pass"]
     assert not got["pass"]
+
+
+def test_si_legs_drawn_apart_are_no_pair(tmp_path: Path):
+    """#687: 90 ohm at the rubric's gap, drawn 1 mm apart, used to pass on Zdiff."""
+    pcb = _si_board(tmp_path / "b.kicad_pcb",
+                    {"USB_DP": [(0, 0, 30, 0)], "USB_DM": [(0, 1, 30, 1)]}, width_mm=0.24)
+    by = {c["check"]: c for c in grade.grade_si(pcb, _USB_PAIR_RUBRIC)["checks"]}
+    assert not by["differential impedance"]["pass"]
+    assert "not coupled" in by["differential impedance"]["actual"]
 
 
 def test_si_unpaired_leg_keeps_its_per_leg_check(tmp_path: Path):

@@ -361,6 +361,12 @@ def _held(mpn: str, cache_dir: Path) -> dict | None:
                           table_mpn=hits[0][0].mpn) if hits else None)
 
 
+def _near_held(mpn: str, cache_dir: Path) -> list[str]:
+    """That a table held under a shorter number is not taken for ``mpn``'s, and why."""
+    near = EC.near([mpn], EC.load_ec_dir(cache_dir)[0]) if cache_dir.is_dir() else None
+    return [f"the table held for {near.table.mpn} is not used: {near.why()}"] if near else []
+
+
 def _write(table: EC.ECTable, cache_dir: Path, check: dict) -> Path:
     """Save ``table`` with what the number check found in its notes. A table held
     under the name of before #581 goes: two tables of one MPN are read as one."""
@@ -407,7 +413,7 @@ def get_table(part_number: str, cache_dir: Path | str, *, datasheet_url: str | N
         return {"ok": False, "error": problem}
     chosen = sorted(set(pages)) if pages else [p + 1 for p in X.pick_ec_pages(texts)]
     cost = estimate(len(chosen), model)
-    warnings = _wrong_datasheet(part_number, texts)
+    warnings = [*_wrong_datasheet(part_number, texts), *_near_held(part_number, cache)]
     left = [] if pages else [p + 1 for p in X.left_out_pages(texts)]
     if left:
         warnings.append(f"table pages {', '.join(map(str, left))} were left out (at most "

@@ -33,7 +33,9 @@ has a history. Each side is built by **its own checkout's code**; every board is
 base is built twice by default, so the comparison carries its own noise measurement. Also `fail`
 when the head side builds no board, routes no board, or a gated column cannot be measured there:
 what could not be checked does not pass. `no_verdict` (exit 2) when the base side built nothing.
-The DRC count is always `kicad-cli pcb drc` on a refilled copy, never a router's summary.
+The DRC count is always KiCad's DRC (`run_drc(rules_from=<the board>)`) on a refilled copy under the
+board's own `.kicad_pro` **and `.kicad_dru`**, never a router's summary. A board with no
+`.kicad_pro` is refused, so its columns read as not measurable.
 
 **`UNRESOLVED` (routed stage only, exit 2).** `autoroute` ships a *partial* board when it runs
 out of its budget (`--route-timeout-s`, 2400 s). The guard counts a route as cut off when
@@ -106,6 +108,10 @@ this guard is four small boards, not the bench.
   the head's: the PR changed a ruler, not (only) a board. Say so in the PR.
 - **`rule_severities_changed`.** The two sides' project files grade DRC differently. A rule
   lowered from `error` hides the errors it used to raise from `drc_errors`.
+- **`custom_rules_changed`.** The two sides' `.kicad_dru` files differ; it names the rules removed,
+  added or edited. Each side is graded under its own file, so a dropped rule hides the errors it
+  used to raise, a dropped waiver raises errors on an unchanged board, and a new rule can `FAIL`
+  a board whose copper did not move. Read it before believing a changed `drc_errors`.
 - **`UNRESOLVED` / `route cut off at its time budget`.** Those sides' boards are partial routes.
   An `UNRESOLVED` cell means: head was worse than both base runs, and this run cannot tell a
   regression from a busy box. Wait for a quiet box (`uptime`; the solver-job probe above), delete
@@ -141,16 +147,25 @@ The same code (main 822b6777) three times, base 1 / base 2 / head:
 - **On a busy box (2026-11-16, load 60–140, 600 s, memo on)** the spreads were 0/0/2, 42/37/28,
   0/2/0 and 65/56/54 with every route cut off; afe4ch read FAIL on no change under the plain
   rule, which is why `UNRESOLVED` exists. Run the routed stage when `uptime` is under ~8.
+- **Read before 2026-12-24 (#703) the DRC ignored the `.kicad_dru`.** Older `drc_errors` counts,
+  this section's included, are not comparable with today's: they miss custom-rule violations and
+  count errors those rules waive (on main at `afc322f1` the placed stage read 0 / 4 / 0 / 4 blind
+  and reads 0 / 0 / 0 / 0 with the rules; the 4 were the USB-C connector's own peg holes). The routed counts
+  have not been re-measured.
 - The routed `.kicad_pcb` files are not byte-identical even when the copper is (tracks written
   in another order), so the report's `head board identical to base` stays false at that stage.
 - That is still why the routed stage is not in CI and always builds the base twice. No
   `--head-runs`: on a finished route a second head run replicates a number that does not move.
 
-## Does it bite? (`bite`, 65 rows, 0 not as expected)
+## Does it bite? (`bite`, 74 rows, 0 not as expected)
 
 - 15 planted legality defects (5 on each of afe4ch, rp2040_min, daq_node): a track shorting two
   pads, a 0.05 mm track, a 0.1 mm via drill, a passive nudged into its neighbour's courtyard, a
   pad dropped on a foreign pad. **15 of 15 fail, each on the column it was planted for.**
+- 3 planted defects only the `.kicad_dru` can see (one per board, #703): a custom rule holds one net
+  to its narrowest track, and that net's longest track is drawn 0.02 mm under it, still above the
+  `.kicad_pro` minimum. **3 of 3 fail on `drc_errors`**; the same boards without the rules file
+  pass, and so do the clean boards with it.
 - 3 clean controls (the same board twice): pass, every column equal.
 - The 47 committed SR-2542 variants: the 12 that KiCad calls unconnected fail (6 `open_net`,
   3 `decap_far_open`, 3 `gnd_pour_removed`); **the 35 that are legal and worse pass** — every
@@ -164,7 +179,8 @@ The same code (main 822b6777) three times, base 1 / base 2 / head:
 - **A far decoupler when another capacitor is nearer.** The decoupling ruler reads the nearest
   capacitor per power pin: 0 of 3 planted moves on daq_node moved it.
 - **Any legal-but-worse board.** No craft column gates, by decision.
-- **A lowered DRC severity** in the emitted `.kicad_pro` (reported, not failed).
+- **A lowered DRC severity** in the emitted `.kicad_pro`, or **a custom rule dropped** from the
+  emitted `.kicad_dru` (both reported, not failed).
 - **Anything the four boards do not exercise:** BGA escape, dense switchers, RF, more than four
   layers, hand placements. `scripts/router_bench.py` and `scripts/pcb_bench.py` cover those.
 - **The schematic.** `build_project(schematic=False)`; schematic PRs follow `judge-schematic`.

@@ -284,3 +284,16 @@ def test_regrade_rescores_from_saved_reports(tmp_path):
     assert built["baseline"]["drc_errors"] == 0
     assert (fr["drc_errors"], fr["net_new_errors"], fr["mask_bridge_pad_only"]) == (1, 1, 2)
     assert krt["regrade_missing"] is True
+
+
+def test_a_bench_copy_carries_the_project_and_the_custom_rules(tmp_path):
+    src, dst = tmp_path / "src.kicad_pcb", tmp_path / "dst.kicad_pcb"
+    src.write_text("(kicad_pcb)")
+    src.with_suffix(".kicad_pro").write_text("{}")
+    src.with_suffix(".kicad_dru").write_text("(version 1)")
+    router_bench._copy_pair(src, dst)
+    assert dst.with_suffix(".kicad_pro").read_text() == "{}"
+    assert dst.with_suffix(".kicad_dru").read_text() == "(version 1)"
+    src.with_suffix(".kicad_dru").unlink()      # a rebuild that emits no rules
+    router_bench._copy_pair(src, dst)
+    assert not dst.with_suffix(".kicad_dru").exists()

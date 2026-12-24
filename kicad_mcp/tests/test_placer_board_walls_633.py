@@ -47,7 +47,7 @@ def _spec(n: int, board: dict | None, **parts) -> dict:
                        "footprint": "Resistor_SMD:R_0805_2012Metric", **parts.get(r, {})}
                       for r in refs],
             "nets": [{"name": "A", "nodes": [[r, "1"] for r in refs]},
-                     {"name": "B", "nodes": [[r, "2"] for r in refs]}],
+                     {"name": "B", "nodes": [[r, "2"] for r in refs]}] if refs else [],
             **({"board": board} if board else {})}
 
 

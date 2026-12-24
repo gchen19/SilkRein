@@ -52,6 +52,7 @@ import argparse
 import concurrent.futures
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -136,14 +137,18 @@ BLIND_SPOTS = (
     "moves on daq_node moved it (another capacitor on the rail is nearer).",
     "No craft column gates. A board that is legal and worse (jogs, vias, narrowed power, a "
     "cut ground return) passes; SR-2546 measured that no ruler tracks the blind panel.",
-    "The DRC verdict is taken under each side's OWN .kicad_pro, so a change that lowers a "
-    "rule's severity hides the errors it would have raised: read `rule_severities_changed`.",
+    "The DRC verdict is taken under each side's OWN .kicad_pro and .kicad_dru, so a change that "
+    "lowers a rule's severity or drops a custom rule hides the errors it would have raised: read "
+    "`rule_severities_changed` and `custom_rules_changed`.",
     "`placed` cannot see a router regression; `routed` is one default route of four small "
     "boards, not the router bench (design/router_bench/). A route that finishes reproduces "
     "itself (identical copper 3 of 3 on all four boards, quiet box, SR-2796); a route cut off "
     "at its time budget does not (2026-11-16, load 60-140: 0/0/2, 42/37/28, 0/2/0, 65/56/54 "
     "unconnected), so on a cut-off board a small routed delta is noise.",
 )
+
+#: The files beside a board that decide what its DRC reports.
+RULE_FILES = (".kicad_pro", ".kicad_dru")
 
 BUILD_KW = {"schematic": False, "place_board": True, "generate_pours": True}
 
@@ -297,9 +302,19 @@ def w_route(a):
                    "router_summary": {k: r.get(k) for k in ("ok", "timed_out", "partial", "unconnected_after", "drc_clean",
                                                             "not_clean_reasons", "warnings") if k in r}}
     if dst.exists():
-        shutil.copy(src.with_suffix(".kicad_pro"), dst.with_suffix(".kicad_pro"))
+        _copy_rules(src, dst)
     (out / "route.json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
     return 0 if res["ok"] else 1
+
+
+def _copy_rules(src: Path, dst: Path) -> None:
+    """``src``'s project and custom-rules files beside ``dst``, replacing what is there: a board
+    is graded under the rules it was built with, not the ones a router left behind."""
+    for ext in RULE_FILES:
+        if src.with_suffix(ext).exists():
+            shutil.copy(src.with_suffix(ext), dst.with_suffix(ext))
+        else:
+            dst.with_suffix(ext).unlink(missing_ok=True)
 
 
 PASS_CAP_ENV = "SILKREIN_FR_PASS_CAPS"
@@ -422,6 +437,23 @@ def severities_changed(base_pro: Path, head_pro: Path) -> dict:
     return {k: [a.get(k), b.get(k)] for k in sorted(set(a) | set(b)) if a.get(k) != b.get(k)}
 
 
+def custom_rules_changed(base_dru: Path, head_dru: Path) -> dict:
+    """Custom rules that differ between the two sides' ``.kicad_dru`` files (no file = no
+    rules): ``{"removed" | "added" | "edited": [rule name, ...]}``, empty when equal."""
+    def rules(p):
+        text = p.read_text(encoding="utf-8") if p.exists() else ""
+        chunks = re.split(r'^(?=\s*\(rule\s)', text, flags=re.M)[1:]
+        out = {}
+        for c in chunks:
+            name = re.match(r'\s*\(rule\s+("(?:[^"\\]|\\.)*"|[^\s()]+)', c)
+            out.setdefault(name.group(1).strip('"') if name else "?", []).append(" ".join(c.split()))
+        return out
+    a, b = rules(base_dru), rules(head_dru)
+    d = {"removed": sorted(set(a) - set(b)), "added": sorted(set(b) - set(a)),
+         "edited": sorted(k for k in set(a) & set(b) if a[k] != b[k])}
+    return {k: v for k, v in d.items() if v}
+
+
 # ----------------------------------------------------------------------------- report
 def _fmt(v):
     if isinstance(v, list):
@@ -465,7 +497,7 @@ def render_md(rep: dict) -> str:
              ["Every gated and reported column was identical across the base runs."]
     else:
         L.append("One base run: this comparison carries no noise measurement.")
-    for name in ("instrument", "rule_severities_changed", "notes"):
+    for name in ("instrument", "rule_severities_changed", "custom_rules_changed", "notes"):
         if rep.get(name):
             L += ["", f"## {name}", "", "```", json.dumps(rep[name], indent=1), "```"]
     L += ["", "## Wall time", "", "```", json.dumps(rep.get("wall_s", {})), "```",
@@ -543,7 +575,7 @@ def cmd_refs(a) -> int:
                          bdir(side, "routed", b) / "route.log", a.route_timeout_s * 3 + a.max_wait_s + 600)
         wall["route"], wall["route_cpu"] = round(time.time() - t, 1), round(_cpu() - c, 1)
     t, c = time.time(), _cpu()
-    # One measurement per distinct board: sides whose board AND project file are the same
+    # One measurement per distinct board: sides whose board AND rules files are the same
     # bytes (uuids aside) share a row. The placed stage is byte-reproducible, so a PR that
     # does not move a board costs one row per board, not three.
     jobs, same = {}, {}
@@ -551,7 +583,7 @@ def cmd_refs(a) -> int:
         for st in stages:
             for b in boards:
                 if pcb(s, st, b).exists():
-                    key = (st, b, _sha(pcb(s, st, b)), _sha(pcb(s, st, b).with_suffix(".kicad_pro")))
+                    key = (st, b, _sha(pcb(s, st, b)), *(_sha(pcb(s, st, b).with_suffix(e)) for e in RULE_FILES))
                     row = out / "rows" / s / st / f"{b}.json"
                     if key in jobs:
                         same[row] = jobs[key][3]
@@ -568,7 +600,7 @@ def cmd_refs(a) -> int:
             shutil.copy(src, row)
     wall["measure"], wall["measure_cpu"] = round(time.time() - t, 1), round(_cpu() - c, 1)
     wall["boards_measured"], wall["rows_shared"], wall["load_avg_1m"] = len(jobs), len(same), round(os.getloadavg()[0], 1)
-    instrument, sev = {}, {}
+    instrument, sev, dru = {}, {}, {}
     for st in stages:
         for b in boards:
             rows = {s: _cols(out / "rows" / s / st / f"{b}.json") for s, _ in sides}
@@ -596,11 +628,16 @@ def cmd_refs(a) -> int:
                 d = severities_changed(pcb("base1", st, b).with_suffix(".kicad_pro"), pcb("head", st, b).with_suffix(".kicad_pro"))
                 if d:
                     sev[b] = d
+                d = custom_rules_changed(pcb("base1", st, b).with_suffix(".kicad_dru"), pcb("head", st, b).with_suffix(".kicad_dru"))
+                if d:
+                    dru[b] = d
     if instrument:
         rep["instrument"] = {"what": "legality columns of the BASE board: [under the base checkout's graders, under this checkout's]. "
                                      "A difference is a change to the instrument, not to the board.", "columns": instrument}
     if sev:
         rep["rule_severities_changed"] = sev
+    if dru:
+        rep["custom_rules_changed"] = dru
     wall["total"], wall["total_cpu"] = round(time.time() - t0, 1), round(_cpu() - c0, 1)
     return finish(rep, out)
 
@@ -619,7 +656,6 @@ def _route_partial(route_json: Path) -> bool:
 
 def _sha(p: Path):
     import hashlib
-    import re
     return hashlib.sha256(re.sub(r'\(uuid "[^"]*"\)', "", p.read_text(encoding="utf-8")).encode()).hexdigest() if p.exists() else None
 
 
@@ -689,9 +725,47 @@ def legality_plants(text: str) -> dict:
     return out
 
 
+#: How far below the custom rule's minimum the planted track is.
+DRU_PLANT_MM = 0.02
+
+
+def dru_plant(text: str, min_track_mm: float) -> tuple[list, str]:
+    """``(ops, .kicad_dru text)``: one violation only the custom rules can see. The rule holds
+    one net to the narrowest track it has on the clean board, so the clean board passes it; the
+    op narrows that net's longest track by :data:`DRU_PLANT_MM`, still at or above
+    ``min_track_mm`` (the board's own floor), so without the rules file it is legal."""
+    sys.path.insert(0, str(PLANTED))
+    import pcbtext as P
+    b = P.load(text)
+    nets = {}
+    for s in b.segs:
+        nets.setdefault(s.net, []).append(s)
+    able = {n: segs for n, segs in nets.items() if n and min(s.w for s in segs) - DRU_PLANT_MM >= min_track_mm}
+    net = max(sorted(able), key=lambda n: max(s.length for s in able[n]))
+    floor = min(s.w for s in able[net])
+    seg = max(able[net], key=lambda s: s.length)
+    rules = (f'(version 1)\n(rule "planted_min_width"\n  (constraint track_width (min {P.fmt(floor)}mm))\n'
+             f"  (condition \"A.NetName == '{net}'\"))\n")
+    return [{"op": "set_width", "uuids": [seg.uuid], "w": round(floor - DRU_PLANT_MM, 4)}], rules
+
+
+def _bite_boards(text: str, pro: Path) -> dict:
+    """``{variant id: (ops, planted-for column or None, .kicad_dru text or None, the variant it
+    is compared with)}`` for one clean routed board. A ``None`` column must pass."""
+    out = {"clean": ([], None, None, "clean"), "control": ([], None, None, "clean")}
+    out.update({f"legality/{k}": (ops, want, None, "clean") for k, (ops, want) in legality_plants(text).items()})
+    floor = json.loads(pro.read_text(encoding="utf-8"))["board"]["design_settings"]["rules"]["min_track_width"]
+    ops, rules = dru_plant(text, floor)
+    out["dru/clean"] = ([], None, rules, "clean")       # the rule alone: the clean board meets it
+    out["dru/track_width"] = (ops, "veto.drc_errors", rules, "dru/clean")
+    out["dru/track_width_no_rules"] = (ops, None, None, "clean")    # what a gate blind to the rules reads
+    return out
+
+
 def cmd_bite(a) -> int:
     """Does the gate bite? Per base board of the SR-2542 set: a clean control (must pass), five
-    planted legality defects (each must fail, on the column it was planted for), and the 47
+    planted legality defects (each must fail, on the column it was planted for), one defect only
+    the board's ``.kicad_dru`` can see (fails with that file, passes without it), and the 47
     committed SR-2542 variants (fail exactly when KiCad's DRC says errors or unconnected)."""
     sys.path.insert(0, str(PLANTED))
     import pcbtext as P
@@ -705,16 +779,16 @@ def cmd_bite(a) -> int:
         src = REPO / info["source"]
         text = src.read_text(encoding="utf-8")
         spec = SPECS / f"{name}.spec.json"
-        variants = {"clean": ([], None), "control": ([], None)}
-        variants.update({f"legality/{k}": v for k, v in legality_plants(text).items()})
-        for vid, (ops, want) in variants.items():
+        for vid, (ops, want, rules, against) in _bite_boards(text, src.with_suffix(".kicad_pro")).items():
             d = out / "boards" / name / vid
             d.mkdir(parents=True, exist_ok=True)
             (d / f"{name}.kicad_pcb").write_text(P.apply_ops(P.load(text), ops, f"{name}/{vid}") if ops else text, encoding="utf-8")
             shutil.copy(src.with_suffix(".kicad_pro"), d / f"{name}.kicad_pro")
+            if rules:
+                (d / f"{name}.kicad_dru").write_text(rules, encoding="utf-8")
             jobs.append((REPO, d / f"{name}.kicad_pcb", spec, out / "rows" / name / f"{vid}.json"))
             if vid != "clean":
-                plan.append((name, vid, want, ops))
+                plan.append((name, vid, want, against))
         if a.remeasure:
             for v in info["variants"]:
                 d = out / "boards" / name / "m" / v["id"]
@@ -724,13 +798,13 @@ def cmd_bite(a) -> int:
                 jobs.append((REPO, d / f"{name}.kicad_pcb", spec, out / "rows" / name / "m" / f"{v['id']}.json"))
     _measure_many(jobs, a.jobs)
     rows, bad, counts = [], 0, {}
-    for name, vid, want, ops in plan:
-        clean, got = _cols(out / "rows" / name / "clean.json"), _cols(out / "rows" / name / f"{vid}.json")
+    for name, vid, want, against in plan:
+        clean, got = _cols(out / "rows" / name / f"{against}.json"), _cols(out / "rows" / name / f"{vid}.json")
         c = compare("routed", [clean], got)
         fired = sorted(f["column"] for f in c["failures"])
         expect = "pass" if want is None else "fail"
         ok = c["verdict"] == expect and (want is None or want in fired)
-        if want is None:     # the control must also be column-for-column identical
+        if vid == "control":     # the control must also be column-for-column identical
             ok = ok and clean == got
         bad += not ok
         rows.append({"board": name, "variant": vid, "planted_for": want, "expect": expect, "verdict": c["verdict"], "fired": fired, "as_expected": ok})

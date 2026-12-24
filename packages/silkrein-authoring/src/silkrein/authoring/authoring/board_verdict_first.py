@@ -60,7 +60,9 @@ def _with_placer_overrides(placer, overrides: dict | None):
 def board_pcb_kwargs(opts, recipes, no_connect) -> dict:
     """The keywords the board tail (``_emit_board``) passes to ``build_pcb`` — one
     place, so the pre-check below judges the board the tail will write."""
+    from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
     return {
+        "symbol_catalog": SymbolCatalog(opts.stock_library_root, opts.extra_lib_symbols),
         "no_connect_nets": no_connect, "place_board": opts.place_board,
         "refine": opts.refine_board,
         "placer": _with_placer_overrides(opts.placer, opts.placer_overrides),

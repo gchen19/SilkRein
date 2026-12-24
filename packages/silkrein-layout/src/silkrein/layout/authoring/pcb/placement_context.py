@@ -158,7 +158,7 @@ def _net_classes(circuit) -> tuple[dict, list, str]:
     """``(classes, clamps, source)`` — the build's own net-settings block."""
     from ..net_settings import _board_net_settings
     clamps: list = []
-    ns = _board_net_settings(circuit, clamps_out=clamps) if circuit.board is not None else None
+    ns = _board_net_settings(circuit, clamps_out=clamps)
     if not ns:
         return {"Default": dict(_KICAD_DEFAULT_CLASS, nets="*")}, [], "kicad_default"
     names = {n.name for n in circuit.nets}

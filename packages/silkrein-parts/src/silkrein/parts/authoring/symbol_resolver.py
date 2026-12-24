@@ -350,37 +350,56 @@ def check_pin_pad_agreement(
     footprint: str,
     *,
     allow_extra_pads: int = 0,
+    pin_map: dict | None = None,
 ) -> Optional[str]:
-    """Reason a symbol's pin count disagrees with its footprint's pad count.
+    """Reason a symbol's pin numbers disagree with its footprint's pad names.
 
-    Returns None when they agree (or when either side can't be resolved — an
-    unresolvable side is unknown, not wrong). Measured across the 79-fixture
-    corpus: 542 of 550 resolvable parts agree exactly, and 7 of the 8
-    mismatches are genuine defects (a 4-pin ``Conn_01x04`` symbol on an 8-pad
-    SOIC-8 land). The 8th is a QFN whose thermal/EP lands legitimately exceed
-    its pin count — that is what ``allow_extra_pads`` is for.
+    Returns None when the two SETS are equal (or when either side can't be
+    resolved — an unresolvable side is unknown, not wrong). Equal counts are not
+    enough (#693): ``Device:D_Photo`` numbers its pins 1, 2 and a footprint with pads
+    A, K has two of them, and no net reaches either. Pins are taken where the board
+    binds them: through ``pin_map``, else the SOT-23 transistor pinout
+    (``pin_pad_map``), and a pin in stacked notation is all of its pads.
+
+    A QFN whose thermal/EP lands legitimately exceed its pin count is what
+    ``allow_extra_pads`` is for; it never excuses a pin that has no pad.
     """
-    pins = _pin_count(lib_id)
-    pads = _pad_count(footprint)
+    from silkrein.parts.authoring.pcb.pin_pad_map import bind_pins
+
+    pins = _pin_numbers(lib_id)
+    pads = _pad_names(footprint)
     if pins is None or pads is None:
         return None
-    if pads == pins:
+    bound = bind_pins(footprint, pins, pads, pin_map)
+    no_pad, no_pin = pins - set(bound), pads - set(bound.values())
+    if not no_pad and len(no_pin) <= allow_extra_pads:
         return None
-    if pads > pins and (pads - pins) <= allow_extra_pads:
-        return None
-    direction = "more pads than pins" if pads > pins else "fewer pads than pins"
-    return (f"{lib_id} has {pins} pins but footprint {footprint} has {pads} "
-            f"pads ({direction})")
+    if len(pads) == len(pins):
+        direction = "as many pads as pins, but under other names"
+    else:
+        direction = "more pads than pins" if len(pads) > len(pins) else "fewer pads than pins"
+    named = "".join(f"; {what}: {_shown(which)}" for what, which in (
+        ("pins with no pad", no_pad), ("pads with no pin", no_pin)) if which)
+    return (f"{lib_id} has {len(pins)} pins but footprint {footprint} has {len(pads)} "
+            f"pads ({direction}){named}")
 
 
-def _pin_count(lib_id: str) -> Optional[int]:
+def _shown(names: set[str], limit: int = 12) -> str:
+    """Up to ``limit`` names in pad order, then how many more."""
+    from silkrein.parts.authoring.pcb.pin_pad_map import pad_sort_key
+    ordered = sorted(names, key=pad_sort_key)
+    more = f",… ({len(ordered)} in all)" if len(ordered) > limit else ""
+    return ",".join(ordered[:limit]) + more
+
+
+def _pin_numbers(lib_id: str) -> set[str] | None:
+    """The pads a symbol's pins stand for, or ``None`` when it cannot be read."""
     try:
-        from silkrein.parts.authoring import symbol_lib
+        from silkrein.core.authoring.stacked_pin_numbers import expand_pin_number
+        from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
 
-        block = symbol_lib.extract_symbol_block(lib_id)
-        # SR-1785: a De Morgan symbol draws its pins once per body style.
-        drawn = symbol_lib.select_body_style(block)
-        return len(symbol_lib.parse_pins_from_symbol_block(drawn))
+        catalog = SymbolCatalog()      # reads a derived symbol through its parent
+        return {n for p in catalog.pin_numbers(lib_id) for n in expand_pin_number(p)} or None
     except Exception:
         return None
 
@@ -431,7 +450,13 @@ def _bare_name_stock_footprint_path(name: str):
 
 
 def _pad_count(footprint: str) -> Optional[int]:
-    """Pad count from the generated catalog, else a stock ``.kicad_mod``.
+    """How many distinct pad names ``footprint`` has (:func:`_pad_names`)."""
+    names = _pad_names(footprint)
+    return None if names is None else len(names)
+
+
+def _pad_names(footprint: str) -> set[str] | None:
+    """Pad names from the generated catalog, else a stock ``.kicad_mod``.
 
     Handles all four footprint dialects the emitter accepts: a parametric
     catalog key (``0402``, ``SOIC-8``), a SR-315 through-hole alias
@@ -449,7 +474,7 @@ def _pad_count(footprint: str) -> Optional[int]:
     if entry is not None:
         # Distinct pad NAMES, as for a stock file below: SOT-223's tab is a
         # second aperture of pad "2" (KiCad's TabPin2, SR-2715), one pin.
-        return len({str(p[0]) for p in entry.get("pads") or [] if str(p[0])})
+        return {str(p[0]) for p in entry.get("pads") or [] if str(p[0])}
     try:
         fp_id = library_footprint.resolve_th_alias(footprint) or footprint
         path, _ = library_footprint.resolve_library_footprint_path(fp_id)
@@ -460,5 +485,4 @@ def _pad_count(footprint: str) -> Optional[int]:
         return None
     # Pad NAMES, deduped: a through-hole header's pads are named "1".."N", and
     # a multi-pad net (an EP split across lands) shares one name.
-    numbered = {n for n in re.findall(r'\(pad\s+"([^"]*)"', text) if n}
-    return len(numbered) or None
+    return {n for n in re.findall(r'\(pad\s+"([^"]*)"', text) if n} or None

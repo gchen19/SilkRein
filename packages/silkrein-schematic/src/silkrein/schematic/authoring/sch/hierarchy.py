@@ -963,6 +963,7 @@ def build_multi_sheet_project(
     root_uuid = sheet_uuid_for(project_name)
     root_path = out / f"{project_name}.kicad_sch"
 
+    from ..sch_gd import build_deadline
     from .port_direction import check_sheet_names, pin_type_lookup, sheet_port_shape
     check_sheet_names(circuit, part_sheet)
     pin_type_of = pin_type_lookup(
@@ -973,7 +974,7 @@ def build_multi_sheet_project(
     draw_by_sheet, draw_declined = _partition_draw_by_sheet(_draw, part_sheet)
 
     sub_sheet_infos: list[dict] = []
-    for sheet_no, sheet_name in enumerate(sheet_names, 1):
+    for sheet_no, sheet_name in build_deadline.sheets(sheet_names):
         build_status.sheet(sheet_name, sheet_no, len(sheet_names))
         file_uuid = sheet_file_uuid(project_name, sheet_name)
         instance_uuid = sheet_instance_uuid(project_name, sheet_name)

@@ -12,7 +12,7 @@ names already live there) — so nothing is hardcoded and nothing goes stale.
 Tiers:
 1. ``parse_filter_options`` — normalize the response block (tolerant of key
    spellings; garbage → ``[]``).
-2. ``build_parameter_filter_requests`` — Constraint → ParameterFilterRequests,
+2. ``build_parameter_filter_requests`` — Constraint → ParameterFilters,
    reusing triage's evaluator to pick buckets (server selection == client
    selection); unmatched / non-narrowing constraints stay client-side.
 3. ``DigiKeyBackend.search_parts`` — the ``filter_request`` reaches the POST
@@ -33,6 +33,7 @@ import pytest
 
 from kicad_mcp.footprints.digikey import DigiKeyBackend, PartListing
 from kicad_mcp.footprints.digikey_parametric import (
+    build_filter_request,
     build_parameter_filter_requests,
     parse_filter_options,
 )
@@ -141,6 +142,28 @@ def test_mixed_constraints_split_server_and_client():
     assert pushed == ["flash_kb"] and residual == ["ram_kb"]
 
 
+def test_the_request_names_one_category_and_only_its_parameters():
+    """DigiKey's schema has one ParameterFilterRequest with one CategoryFilter; the same
+    parameter name has other ids in another category."""
+    def param(category, pid, name, *values):
+        return {"Category": {"Id": category, "Value": "x"}, "ParameterId": pid,
+                "ParameterName": name,
+                "FilterValues": [{"ValueId": v, "ValueName": v} for v in values]}
+    fo = parse_filter_options({"FilterOptions": {"ParametricFilters": [
+        param(7, 1, "RAM Size", "32KB", "128KB"),
+        param(9, 2, "RAM Size", "32KB", "128KB"),
+        param(9, 3, "Program Memory Size", "128KB", "512KB")]}})
+    request, pushed, residual = build_filter_request("wireless_soc", [
+        Constraint(field="ram_kb", op=">=", value=64),
+        Constraint(field="flash_kb", op=">=", value=256)], fo)
+    assert request == {"ParameterFilterRequest": {
+        "CategoryFilter": {"Id": "9"},
+        "ParameterFilters": [{"ParameterId": 2, "FilterValues": [{"Id": "128KB"}]},
+                             {"ParameterId": 3, "FilterValues": [{"Id": "512KB"}]}]}}
+    assert pushed == ["ram_kb", "flash_kb"] and residual == []
+    assert build_filter_request("wireless_soc", [], [])[0] is None
+
+
 # --- tier 3: search_parts carries the filter_request + parses FilterOptions --
 
 def _product(mpn, flash_text, *, mfr="Nordic Semiconductor"):
@@ -160,8 +183,8 @@ def test_search_parts_posts_filter_request_and_parses_filter_options(tmp_path):
                              token_cache_path=tmp_path / "t.json")
     resp = {"Products": [_product("NRF52832", "512KB")],
             "ProductsCount": 1, "ExactMatches": [], **_filter_options_block()}
-    freq = {"ParameterFilterRequests": [
-        {"ParameterId": 2049, "FilterValues": [{"Id": "v512"}]}]}
+    freq = {"ParameterFilterRequest": {"ParameterFilters": [
+        {"ParameterId": 2049, "FilterValues": [{"Id": "v512"}]}]}}
     with patch("kicad_mcp.footprints.digikey._http_post_form",
                return_value={"access_token": "T", "expires_in": 600}), \
          patch("kicad_mcp.footprints.digikey._http_post_json") as mock_post:
@@ -225,7 +248,7 @@ class _FakeDigiKeyUnderlying:
                 "filter_options": parse_filter_options(_filter_options_block()),
             }
         # filtered: apply the pushed flash value-ids server-side
-        ids = {fv["Id"] for r in filter_request["ParameterFilterRequests"]
+        ids = {fv["Id"] for r in filter_request["ParameterFilterRequest"]["ParameterFilters"]
                for fv in r["FilterValues"]}
         text_by_id = {"v128": "128KB", "v256": "256KB", "v512": "512KB",
                       "v1m": "1MB", "v192": "192KB"}
@@ -261,7 +284,8 @@ def test_find_parts_all_server_pushdown_marks_source(digikey_fake):
         "pushed": ["flash_kb"], "residual": []}
     # discovery call (None) then a filtered call with the resolved request
     assert digikey_fake.calls[0] is None
-    assert digikey_fake.calls[1]["ParameterFilterRequests"][0]["ParameterId"] == 2049
+    assert digikey_fake.calls[1]["ParameterFilterRequest"]["ParameterFilters"][0][
+        "ParameterId"] == 2049
     # server narrowed to the >=256 parts; the 192KB part is gone
     assert {c["mpn"] for c in res["candidates"]} == {"NRF52832", "NRF52840"}
 

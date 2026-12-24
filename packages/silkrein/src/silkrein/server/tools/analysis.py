@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from silkrein.analysis.analysis.held_pins import BUCKETS
 from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import (
     NetGraph,
@@ -53,7 +54,10 @@ def analyze_enable_tree(project_path: str) -> dict:
 
     Returns active driver edges, hw-enabled pins (pull resistors), rail-tied
     pins (always-on when a rail is up), floating pins (no driver found), and
-    a mermaid ``flowchart LR`` diagram.
+    a mermaid ``flowchart LR`` diagram. A pull or tie is compared with the
+    pin's active level: ``held_inactive`` pins keep their part off,
+    ``waits_for_driver`` ones do until something else on the net moves them,
+    and ``undecided`` ones have a level neither name nor part tells.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)
@@ -65,6 +69,7 @@ def analyze_enable_tree(project_path: str) -> dict:
         "rail_tied": et["rail_tied"],
         "contention": et["contention"],
         "floating": et["floating"],
+        **{k: et[k] for k in BUCKETS},
         "mermaid": render_enable_tree(et),
     }
 
@@ -86,7 +91,12 @@ def check_power_cycles_tool(project_path: str) -> dict:
 
 @mcp.tool()
 def check_floating_pins(project_path: str) -> dict:
-    """Detect enable/reset pins with no driver, no pull, and no rail tie.
+    """Detect enable/reset pins with no driver, no pull, and no rail tie, and
+    those held inactive: a pull or tie at the level that keeps the part off
+    (``kind: "held_inactive"``), with no driver.
+
+    ``undecided`` lists held pins whose active level neither the name nor the
+    part says (a plain ``RESET``, ``CE``, ``SHDN``): check the datasheet.
 
     Known-good cases (e.g. STM32 NRST with internal pull-up) are suppressed
     by default but reported separately so agents can see the full picture.
@@ -120,7 +130,9 @@ def derive_boot_sequence_tool(project_path: str) -> dict:
     power rails.
 
     Returns a stepwise timeline, a list of any cycles that prevent clean ordering,
-    and a mermaid ``sequenceDiagram`` rendering for human review.
+    and a mermaid ``sequenceDiagram`` rendering for human review. An enable or
+    reset pin held inactive with no driver leaves no order: ``ok`` is false and
+    ``blocked_by`` names the pin.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)
@@ -170,12 +182,17 @@ def check_voltage_mismatch_tool(
     side). Where they do not, a net that fits one supply and not another is
     in ``undecided`` (not a violation): check which supply drives that pin.
 
+    A pull-up sets a net's level only if no push-pull output is on it; then
+    a pin whose supply is below the pull-up rail is flagged.
+
     ``pin_limits_dir`` is an optional directory of
     ``<MPN>.pin_limits.json`` files (``kicad_mcp.pin_limits/1``). A pin entry
     with ``"io_supply": "<supply pin name>"`` is compared by that supply;
     ``"io_supply": "none"`` (fixed-threshold input, open-drain output) is
     compared only against the pin's rated maximum. The result then lists
-    ``datasheet_pins``, ``datasheet_skipped`` and ``datasheet_problems``.
+    ``datasheet_pins``, ``datasheet_skipped``, ``datasheet_problems`` and
+    ``datasheet_warnings`` (tables that decided nothing: they match no part, or
+    a part whose suffix is not a known order code).
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)
@@ -211,7 +228,9 @@ def check_pin_voltage_tolerance_tool(
 
     Returns ``{violation_count, warning_count, violations, warnings,
     skipped_by_class_count, skipped_by_class, overlay_size}``
-    (plus ``datasheet_pins`` with ``pin_limits_dir``).
+    (plus ``datasheet_pins``, ``datasheet_problems`` and ``datasheet_warnings`` with
+    ``pin_limits_dir``; the last names each table that matched no part, or only a
+    part whose suffix is unknown, for which it can add a finding but not clear one).
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)
@@ -226,11 +245,13 @@ def check_pin_voltage_tolerance_tool(
             parsed_overrides[(ref.strip(), pin.strip())] = val
 
     overlay = build_pin_voltage_overlay(g, overrides=parsed_overrides,
-                                        pin_limits_dir=pin_limits_dir)
+                                        pin_limits_dir=pin_limits_dir, report=(tables := {}))
     result = check_pin_voltage_tolerance(g, overlay)
     result["overlay_size"] = len(overlay)
     if pin_limits_dir:
         result["datasheet_pins"] = sum(e.get("source") == "datasheet" for e in overlay.values())
+        result["datasheet_problems"] = tables["problems"]
+        result["datasheet_warnings"] = tables["notes"]
     return result
 
 
@@ -253,7 +274,8 @@ def enhanced_erc_report(project_path: str) -> dict:
         "enable_tree": {
             "active_edges": et["active_edges"], "hw_enabled": et["hw_enabled"],
             "rail_tied": et["rail_tied"], "contention": et["contention"],
-            "floating": et["floating"], "mermaid": render_enable_tree(et),
+            "floating": et["floating"], **{k: et[k] for k in BUCKETS},
+            "mermaid": render_enable_tree(et),
         },
         "cycles": cycles,
     }

@@ -20,6 +20,8 @@ from silkrein.analysis.analysis.datasheet_domains import (
 )
 from silkrein.analysis.analysis.enable_tree import build_enable_tree
 from silkrein.analysis.analysis.graph import CausalityGraph, NetGraph
+from silkrein.analysis.analysis.held_pins import add_findings
+from silkrein.analysis.analysis.pulled_nets import assess_pulled
 from silkrein.analysis.analysis.supply_domains import (
     io_domains,
     pin_candidates,
@@ -49,7 +51,9 @@ def check_floating_control_pins(
     extra_internal_pulls: Optional[set[tuple[str, str]]] = None,
 ) -> dict:
     """Flag enable/reset pins with no active driver, no hardware pull, and
-    no direct power-rail connection.
+    no direct power-rail connection, and those a pull or tie holds at the level
+    that keeps the part off (``kind: "held_inactive"``). A pin whose active level
+    cannot be decided is in ``undecided``, not passed.
 
     If ``enable_tree_result`` is given, reuse it (cheap). Otherwise recompute.
 
@@ -111,12 +115,12 @@ def check_floating_control_pins(
             "suggested_fix": suggested,
         })
 
-    return {
+    return add_findings({
         "violation_count": len(violations),
         "suppressed_count": len(suppressed),
         "violations": violations,
         "suppressed": suppressed,
-    }
+    }, enable_tree_result, graph)
 
 
 # --- algorithm D: voltage mismatch check ---
@@ -142,6 +146,11 @@ def check_voltage_mismatch(graph: NetGraph, *, pin_limits=None,
          another choice is more than 1 V apart, list the net in ``undecided``
          (not a violation): which supply drives that pin is the question.
 
+    A net with a pull-up to a rail of known voltage goes through
+    ``pulled_nets`` instead when no pin on it is push-pull: the pull-up level
+    is compared with each pin's domain. Above it is a finding, more than 1 V
+    below it is ``undecided``. With a push-pull pin, steps 3-5 apply.
+
     Logical-signal-group awareness (Phase 12a close-out): a level-shift-
     required chain ``Chip_A (5V) — series R — Chip_B (3.3V)`` surfaces as
     two net names (MCU-side and connector-side). Without group awareness
@@ -154,7 +163,8 @@ def check_voltage_mismatch(graph: NetGraph, *, pin_limits=None,
     (``basis: "datasheet"`` on the endpoint). ``"none"`` takes the pin out of
     the comparison as long as the net stays within the pin's rated maximum.
     The result then also holds ``datasheet_pins`` (the pins decided),
-    ``datasheet_skipped`` and ``datasheet_problems``.
+    ``datasheet_skipped``, ``datasheet_problems`` and ``datasheet_warnings`` (tables
+    not confirmed for a part, or matching none: neither decides a pin).
 
     Known limitations (see LIMITATIONS.md):
       - Without a table, a part's I/O domain is read from its supply-pin NAMES. A part with
@@ -195,6 +205,7 @@ def check_voltage_mismatch(graph: NetGraph, *, pin_limits=None,
     violations: list[dict] = []
     warnings: list[dict] = []
     undecided: list[dict] = []
+    filed = {"error": violations, "warning": warnings, "undecided": undecided}
 
     # Build a ``canonical → [member nets]`` index so each logical signal is
     # checked once. Nets without a group are their own canonical.
@@ -221,12 +232,17 @@ def check_voltage_mismatch(graph: NetGraph, *, pin_limits=None,
         if tags is None:
             continue
 
-        # If any group member has an effective (pull-up-derived) logic
-        # voltage, the signal swings to that level regardless of each
-        # endpoint's VDD. All endpoints see the same level — no mismatch.
-        # Fixes Phase 13b's false-positive I²C warnings where endpoints on
-        # different power rails shared a 3.0V pull-up.
-        if tags.effective_voltage_v is not None:
+        bidirectional_class = tags.signal_class in ("i2c", "spi", "swd", "status")
+
+        # A pull-up sets the level only when no pin drives the net high; then
+        # its level is what each pin is compared with. Else the endpoints are
+        # compared as on any net, and the pull-up is at most a question.
+        pull_decides, pulled = assess_pulled(
+            graph, canonical, tags.signal_class, members, by_table,
+            lambda node: _named_candidates(node, domain_of))
+        if pull_decides:
+            if pulled is not None:
+                _file_finding(pulled, bidirectional_class, filed)
             continue
 
         # Union endpoints across all group members.
@@ -240,12 +256,13 @@ def check_voltage_mismatch(graph: NetGraph, *, pin_limits=None,
 
         # Report name is the canonical (single-net case: same as the net).
         net_name = canonical
-        bidirectional_class = tags.signal_class in ("i2c", "spi", "swd", "status")
 
         if len(domains) <= 1:
             if worst_gap_v > 1.0 and not bidirectional_class:
                 undecided.append(_undecided_record(
                     net_name, tags.signal_class, domains, worst_gap_v, members))
+            elif pulled is not None:
+                undecided.append(pulled)
             continue
 
         voltages = sorted(domains.keys())
@@ -279,12 +296,8 @@ def check_voltage_mismatch(graph: NetGraph, *, pin_limits=None,
         #     component's power).
         #   - Gap > 1.0 V on a directional signal → error.
         small_gap = gap_v <= 1.0
-        if small_gap or bidirectional_class:
-            record["severity"] = "warning"
-            warnings.append(record)
-        else:
-            record["severity"] = "error"
-            violations.append(record)
+        record["severity"] = "warning" if small_gap else "error"
+        _file_finding(record, bidirectional_class, filed)
 
     return {
         "violation_count": len(violations),
@@ -298,6 +311,22 @@ def check_voltage_mismatch(graph: NetGraph, *, pin_limits=None,
     }
 
 
+def _file_finding(record: dict, bidirectional_class: bool,
+                  filed: dict[str, list[dict]]) -> None:
+    """Put a finding in the list its severity names. On a bus or status net an
+    error is a warning: they are often built to tolerate mixed domains."""
+    if record["severity"] == "error" and bidirectional_class:
+        record["severity"] = "warning"
+    filed[record["severity"]].append(record)
+
+
+def _named_candidates(node: dict, domain_of: dict[str, dict]) -> dict[float, str] | None:
+    """``{voltage_v: rail}`` a pin may swing to, read from supply-pin names."""
+    dom = domain_of.get(node["ref"])
+    return pin_candidates(dom, _strip_pad_suffix(
+        node.get("pinfunction") or "", str(node["pin"]))) if dom else None
+
+
 def _endpoint_candidates(
     all_nodes: list[tuple[str, dict]], domain_of: dict[str, dict],
     by_table: dict[tuple[str, str], PinDomain],
@@ -306,9 +335,7 @@ def _endpoint_candidates(
     in the comparison; ``extra`` goes into the endpoint's record."""
     ends, unsupplied = [], []
     for net, node in all_nodes:
-        dom = domain_of.get(node["ref"])
-        named = pin_candidates(dom, _strip_pad_suffix(
-            node.get("pinfunction") or "", str(node["pin"]))) if dom else None
+        named = _named_candidates(node, domain_of)
         sheet = by_table.get((node["ref"], str(node["pin"])))
         if sheet is None:
             if named:

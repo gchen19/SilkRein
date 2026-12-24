@@ -90,7 +90,7 @@ class _Canned(cli_mod.KiCadCli):
     def _run(self, *args: str) -> cli_mod.CliResult:
         out = Path(args[args.index("-o") + 1])
         out.write_text(json.dumps(self.canned))
-        return cli_mod.CliResult(returncode=5, stdout="", stderr="", command=list(args))
+        return cli_mod.CliResult(returncode=0, stdout="", stderr="", command=list(args))
 
 
 @pytest.mark.parametrize("raw", ["drc", "refill"])

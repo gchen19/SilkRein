@@ -21,6 +21,11 @@ from typing import Any, Optional
 
 import networkx as nx
 from silkrein.analysis.analysis.graph import CausalityGraph, NetGraph
+from silkrein.analysis.analysis.held_pins import (
+    boot_blockers,
+    boot_conditions,
+    open_question,
+)
 
 # Pseudo-nodes in the causality graph (EXT_SOURCE etc.) that aren't real
 # components or rails — filtered out of user-facing output by default.
@@ -48,10 +53,19 @@ def derive_boot_sequence(
         "ok":        True | False,
         "steps":     [{"step": n, "nodes": [...], "events": [...]}, ...],
         "cycles":    [list of cycles that had to be broken, if any],
+        "blocked_by": [enable / reset pins held inactive with no driver],
+        "undecided": [held pins whose active level is not known],
+        "waits_for_driver": [pins held inactive until something moves them],
         "reason":    str if not ok,
       }
+
+    A pin in ``blocked_by`` keeps its part off, so there is no order: ``ok`` is
+    false and ``steps`` empty, as for a cycle. The order takes the pins in
+    ``undecided`` and ``waits_for_driver`` for granted.
     """
     g = causality.graph
+    blocked = boot_blockers(causality)
+    pins = {"blocked_by": blocked, **boot_conditions(causality)}
 
     # Detect cycles. If there are any, we need to break them to topo-sort.
     cycles_info = _graph_cycles(g)
@@ -70,6 +84,15 @@ def derive_boot_sequence(
             ),
             "cycles": cycles_info,
             "steps": [],
+            **pins,
+        }
+    if blocked:
+        return {
+            "ok": False,
+            "reason": "No boot order: " + "; ".join(b["reason"] for b in blocked),
+            "cycles": [],
+            "steps": [],
+            **pins,
         }
 
     # Nice, acyclic. Group nodes by topological generation.
@@ -87,7 +110,7 @@ def derive_boot_sequence(
             "events": events,
         })
 
-    return {"ok": True, "steps": steps, "cycles": cycles_info}
+    return {"ok": True, "steps": steps, "cycles": cycles_info, **pins}
 
 
 def _describe_events_for_step(
@@ -215,6 +238,8 @@ def verify_boot_sequence(
 
     On a cyclic graph no order is valid: ``ok`` is false, ``cycles`` names the
     members as ``derive_boot_sequence`` does, and each cycle is a violation.
+    So is an enable or reset pin held inactive with no driver: its part never
+    starts, whatever the order.
 
     ``allow_partial=True`` is the explicit opt-in for checking only a prefix
     of the boot: omitted nodes no longer fail ``ok``, but the result says
@@ -245,6 +270,11 @@ def verify_boot_sequence(
                    + ", ".join(c["members"])
                    + " depend on each other (see check_power_cycles)", cycle=c["members"])
         for c in cycles)
+    violations.extend(_violation(b["ref"], "never starts, so no boot order satisfies it: "
+                                 + b["reason"], pin=b["pin"]) for b in boot_blockers(causality))
+    conditions = boot_conditions(causality)
+    if said := open_question(conditions["undecided"], conditions["waits_for_driver"]):
+        warnings.append({"reason": said, **conditions})
 
     unknown: list[dict] = []
     unknown_to_graph: list[dict] = []

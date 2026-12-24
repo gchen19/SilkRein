@@ -11,6 +11,8 @@ lever selection, and wrote nothing until the end. A client that stops waiting at
   build_deadline` that ends when what is left of the budget is what the board tail
   needs (:meth:`BudgetScope.search_seconds`); the deadline itself stops the search
   early enough for the sheet that is written;
+* a search cut short leaves time for one repair of the sheet that is written (#669);
+  ``build_budget.repair`` says what was held back for it and what it took;
 * the result carries ``build_budget`` (:func:`stamp`) and a warning when the
   deadline cut the search short or the build ran over.
 
@@ -174,6 +176,17 @@ def _stamp_request(scope: BudgetScope, result: dict) -> dict:
             "warnings": [*(result.get("warnings") or []), said]}
 
 
+def _repair_said(repair: dict) -> str:
+    """What the last repair did, for the warning of a search cut short."""
+    if not repair["builds"] and not repair["complete"]:
+        return "No time was left to repair it."
+    if not repair["builds"]:
+        return "It needed no repair."
+    left = "" if repair["complete"] else ", not all of what applied"
+    return (f"Repairs were tried on it within the budget ({repair['builds']} builds, "
+            f"{repair['seconds']:g} s{left}).")
+
+
 def _stamp_budget(scope: BudgetScope, result: dict) -> dict:
     if scope.seconds is None:
         return result
@@ -184,6 +197,9 @@ def _stamp_budget(scope: BudgetScope, result: dict) -> dict:
              "search_deadline_seconds": round(scope.search_end(), 1),
              "search_cut_short": bool(dl.get("hit")), "stopped": dl.get("stopped", []),
              "board_first": scope.board_first}
+    repair = build_deadline.repair_report(scope.deadline)
+    if repair is not None:                                       # #669
+        block["repair"] = repair
     warnings = list(result.get("warnings") or [])
     if block["search_cut_short"] and scope.deadline.why == build_deadline.DEADLINE:
         warnings.append(
@@ -191,6 +207,7 @@ def _stamp_budget(scope: BudgetScope, result: dict) -> dict:
             f"at its deadline ({block['search_deadline_seconds']:g} s; stopped: "
             f"{', '.join(block['stopped'])}). The sheet is the best found so far, not "
             f"the best of a full search, and two such builds of one spec can differ. "
+            f"{_repair_said(repair)} "
             f"Rebuild with a larger budget for a fuller search.")
     if not block["within"]:
         warnings.append(

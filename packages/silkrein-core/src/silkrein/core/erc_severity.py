@@ -86,16 +86,23 @@ def erc_completeness(report: Any) -> dict:
 
     ``clean`` is the value an authoring gate should read. A schematic with a
     merged net is NOT clean even when ``kicad_errors`` is 0.
+
+    Anything that is not a kicad-cli ERC report (``None`` from a run that failed,
+    a dict with no ``sheets`` list) was not graded: ``clean`` is False, the counts
+    are ``None`` and ``checked: False`` with a ``reason`` says so.
     """
+    if not isinstance(report, dict) or not isinstance(report.get("sheets"), list):
+        return {"errors": None, "kicad_errors": None, "net_merges": None,
+                "net_merge_items": [], "clean": False, "checked": False,
+                "reason": "kicad-cli gave no ERC report, so the schematic was not graded"}
     merges = net_merge_violations(report)
     kicad_errors = 0
-    if isinstance(report, dict):
-        for sheet in report.get("sheets") or ():
-            if not isinstance(sheet, dict):
-                continue
-            for v in sheet.get("violations") or ():
-                if isinstance(v, dict) and v.get("severity") == "error":
-                    kicad_errors += 1
+    for sheet in report["sheets"]:
+        if not isinstance(sheet, dict):
+            continue
+        for v in sheet.get("violations") or ():
+            if isinstance(v, dict) and v.get("severity") == "error":
+                kicad_errors += 1
     # A merge KiCad already called an error must not be counted twice.
     promoted = sum(1 for m in merges if m.get("kicad_severity") != "error")
     errors = kicad_errors + promoted

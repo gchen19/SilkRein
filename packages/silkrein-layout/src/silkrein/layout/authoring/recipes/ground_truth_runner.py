@@ -17,7 +17,6 @@ off by default.
 """
 from __future__ import annotations
 
-import json
 import math
 import re
 import shutil
@@ -424,11 +423,12 @@ def h_connectivity(check, pcb, board_path):
         # .kicad_pro rather than KiCad's built-in defaults. This was the last
         # raw `kicad-cli pcb drc` in the package.
         from silkrein.core.cli import KiCadCli
+        from silkrein.core.run_report import require_report
         rpt = Path(board_path).with_suffix(".gt.drc.json")
         board_path = Path(board_path)
         res = KiCadCli().drc(board_path, report_path=rpt, severity="all",
                              schematic_parity=False, rules_from=board_path)
-        d = res.report or json.loads(rpt.read_text())
+        d = require_report(res)
         unconn = len(d.get("unconnected_items", []))
         errs = len([v for v in d.get("violations", []) if v.get("severity") == "error"])
         return (PASS if (unconn == 0 and errs == 0) else FAIL), \

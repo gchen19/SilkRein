@@ -299,9 +299,10 @@ def validate_against_fab(spec: dict | None = None,
     Returns ``{ok, profile, violations[], warnings[], stackup_check}``.
     ``violations`` are hard (a build would be refused — e.g. a 0.1 mm trace
     under a 0.127 mm floor); ``warnings`` are advisory. Pass ``routed_pcb`` to
-    also scan a routed ``.kicad_pcb`` for tracks/vias/pad holes under the floor. Use
-    it before ``build_project`` and before ordering. ``pad hole``: a part whose
-    holes the fab cannot drill (its floor, not the spec's ``min_hole_mm``).
+    also scan a routed ``.kicad_pcb`` for tracks/vias/pad holes under the floor
+    (clearances: ``not_checked`` names the tool). Use it before
+    ``build_project`` and before ordering. ``pad hole``: a part whose holes
+    the fab cannot drill (its floor, not the spec's ``min_hole_mm``).
 
     SR-2553 ``stackup_check``: the stackup against the ones the fab PUBLISHES
     (``list_fab_profiles``) — ``exact``, ``nearest`` with per-layer ``deltas``
@@ -310,8 +311,7 @@ def validate_against_fab(spec: dict | None = None,
     whose copper count differs from ``layers`` is a violation. With
     ``routed_pcb`` the stackup WRITTEN in the file is compared too
     (``board_file``). **A board file validates on its own:** omit ``spec``,
-    pass ``routed_pcb`` + ``fab_profile`` (layer count, written stackup,
-    thickness, routed track/via floors; spec-level checks are not run).
+    pass ``routed_pcb`` + ``fab_profile`` (spec-level checks are not run).
 
     SR-352: chip-passive footprints (0402/0201/01005) and the board's
     ``density`` are checked against the profile's assembly floor and the
@@ -384,6 +384,7 @@ def export_fab_package(
     three_d_format: str = "step",
     bom_variants: Optional[list[str]] = None,
     bom_columns: dict | None = None,
+    pos_variants: list[str] | None = None,
     zip_bundle: bool = False,
     jlc_catalog: bool = False,
     panel: dict | None = None,
@@ -401,39 +402,38 @@ def export_fab_package(
     Writes ``gerbers/``, ``drill/`` (+ map, report),
     ``pick_and_place.csv``, ``bom*.csv``, PDFs, ``board.step``, ``README.md``,
     ``manifest.json`` (per-file SHA-256). A failed stage is in ``errors``
-    (``ok`` False); the rest ships.
+    (``ok`` False); the rest ships. Older files in ``out_dir`` are kept, not
+    zipped, and named in ``unlisted_files``.
 
-    **Stackup:** ``stackup`` names the fab stackup the board equals
-    (or says undetermined), its ``source`` and ``impedance_table``;
-    ``STACKUP_ORDER_NOTE.txt``: which to SELECT.
+    ``stackup`` names the fab stackup the board equals (or undetermined), its
+    ``source`` and ``impedance_table``; ``STACKUP_ORDER_NOTE.txt``: which to SELECT.
 
-    **KiCad's DRC runs first** into ``drc.json``; ``drc`` has counts
-    and a ``verdict`` (``pass`` | ``fail`` | ``unchecked``). Open nets or DRC
-    errors only WARN — read it before ordering; ``strict_drc=True``: errors.
+    **KiCad's DRC runs first** (``drc.json``); ``drc`` has counts and a
+    ``verdict`` (``pass`` | ``fail`` | ``unchecked``). Open nets or DRC errors
+    only WARN — read it before ordering; ``strict_drc=True``: errors.
 
-    P&P drops what the BOM drops: DNP follows the schematic (SR-2607);
-    ``dnp_reconcile`` names disagreeing refs.
+    P&P drops what the BOM drops (the schematic's DNP); ``dnp_reconcile``
+    names disagreeing refs.
 
     - ``bom_variants``: raw (default), jlcpcb, lcsc, digikey, mouser, pcbway,
       generic (``bom_columns``={header: field}); gaps → bom_reports.
-    - ``jlc_catalog=True`` (needs ``"jlcpcb"``): JLC basic/extended, stock,
-      MOQ; offline: warns.
-    - ``interchange`` (default none): ``"ipcd356"`` (``board.d356``,
-      bare-board test netlist), ``"ipc2581"`` (``board.ipc2581.xml``),
-      ``"odb"`` (``board.odb.zip``) — hashed, checked under ``interchange``;
-      malformed is an error.
-    - ``drawings`` (default none): ``"assembly"`` (PDF per populated
-      side: outlines, refs, DNP crossed out), ``"fab"`` (dimensions, drill
-      table, stackup, ``fab_profile``'s floors).
-    - ``panel`` (e.g. ``{"rows": 2, "cols": 2, "rail_mm": 5}``): also
-      ships the PANEL's gerbers / drill / P&P in ``panel/``.
-    - ``antennas`` (SR-767, ``[{"ref", "f0_hz"}]``): ``openems_antenna_gate``
+    - ``pos_variants=["jlcpcb"]``: JLC P&P; unverified rotations → pos_reports.
+    - ``jlc_catalog=True`` (with ``"jlcpcb"``): type, stock, MOQ; warns
+      offline or on a wrong C-code.
+    - ``interchange``: ``"ipcd356"`` (``board.d356``, bare-board test
+      netlist), ``"ipc2581"`` (``board.ipc2581.xml``), ``"odb"``
+      (``board.odb.zip``); malformed is an error.
+    - ``drawings``: ``"assembly"`` (PDF per populated side: outlines, refs,
+      DNP crossed out), ``"fab"`` (dimensions, drill table, stackup,
+      ``fab_profile``'s floors).
+    - ``panel`` (``{"rows": 2, "cols": 2, "rail_mm": 5}``): adds the
+      PANEL's gerbers / drill / P&P in ``panel/``.
+    - ``antennas`` (``[{"ref", "f0_hz"}]``): ``openems_antenna_gate``
       verdicts checked; stale WARN, REFUSED errors.
-    - ``isolation`` (SR-752): domains get ``safety_spacing.json`` / ``.md``
+    - ``isolation``: domains get ``safety_spacing.json`` / ``.md``
       (required vs DRC-measured); the spec's block cross-checks.
-    - ``refill_zones=False`` (SR-2309) plots the stored fill.
-    - ``include_3d``, ``three_d_format``, ``name``, ``zip_bundle``;
-      ``on_escaping_models``: ``export_pcb_3d``.
+    - ``refill_zones=False`` plots the stored fill.
+    - ``on_escaping_models``: as in ``export_pcb_3d``.
     """
     from silkrein.em.openems.antenna_gate import check_antenna_verdicts
 
@@ -444,6 +444,7 @@ def export_fab_package(
         three_d_format=three_d_format,
         bom_variants=bom_variants or ["raw"],
         bom_columns=bom_columns,
+        pos_variants=pos_variants or (),
         zip_bundle=zip_bundle,
         jlc_catalog=jlc_catalog,
         panel=panel,
