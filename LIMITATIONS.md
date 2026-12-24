@@ -3768,7 +3768,9 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   of your own unless its row has `measured_at`. The same holds for a list of values
   (`VS = 1.8 V, 5 V`), and the check says that the condition is in a form that is not
   read. An op-amp's common mode counts from its negative rail, so one given on split
-  supplies is moved by half the supply. A supply given as two rails (`VCC = +15 V, VEE =
+  supplies is moved by half the supply. `VCM = VS / 2` is read as half of *your* supply; on
+  split rails it is not read. An offset, a bias current or a rejection that does not say its
+  common mode is `marginal` once you state `input_common_mode` (#675). A supply given as two rails (`VCC = +15 V, VEE =
   -15 V`) is not read either: state it rail to rail (`±15 V`, or `measured_at` with 30 V).
   A typical passes a check, with a note that
   nothing is guaranteed, where the distributor's figure is a typical too (bandwidth,
@@ -3779,7 +3781,7 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   another frequency or temperature is not held against it. An adjustable regulator's
   dropout, accuracy or PSRR that does not say its output voltage is `marginal` once you
   state one; a fixed part's, or one whose output is not listed, is taken as its own. A part
-  whose own supply, output voltage, load, gate or temperature rating does not cover the
+  whose own supply, output voltage, load, gate, temperature or input range does not cover the
   point is named in `warnings` and is not ruled out: state the limit as a constraint for
   that. The load is held against a MOSFET's drain current and an inductor's saturation and
   heating current as they are listed, not against a peak. A key that no field of the class
@@ -3791,6 +3793,20 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   1.8 V beside a 10 MHz minimum at 5 V), the check is `marginal` too. Two tables of one
   MPN, equally reviewed, are read as one table with all their rows, and `warnings`
   names them.
+- **An amplifier's input range comes only from a saved table (#675).** No distributor lists it,
+  so `warnings` names a part whose `input_headroom_low` / `input_headroom_high` do not take your
+  common mode, and a saved table that lacks them; of a bare listing it says nothing.
+- **Offset drift is a remark, not a verdict (#678).** With `ambient` stated and an offset given at
+  another temperature, the check's note says what the table's own drift row (in µV/°C) would add.
+  The check stays `marginal` even where the sum is within the limit: a drift is an average over
+  its range. The sum leaves out the common-mode and supply error. Drift is no quantity to
+  constrain or rank on.
+- **Without an `operating_point` a figure passes wherever it was measured.** `warnings` says so
+  and names what passes on a typical figure alone (#678); the status does not change. With a
+  half-filled one it names what passes at a single temperature, supply, load or common mode that
+  you did not state.
+- **A saved curve keeps the conditions that were read when it was extracted (#677).** A file from
+  before a caption could be read still lacks that output voltage: delete it and extract again.
 - **Package sizes are nominal outlines, not land patterns (#583).** `package_size`
   compares body length by lead-tip-to-lead-tip width (the body itself for a chip or
   a leadless part). A courtyard is larger for every package. A name that fixes no
@@ -4251,7 +4267,8 @@ heat, no EMI, no layout.
 
 - A total with an unknown part in it says "at least" (a stock: "at most"). It can break a
   limit and not keep one, and ranks after every known total, whatever its figure. An
-  incomplete solution that would in fact be the best is therefore not first; the reason says so.
+  incomplete solution that would in fact be the best is therefore not first. Where that may
+  be so, the headline names it and the notes say which figures would settle it (#679).
 - **The area is the sum of the parts' courtyard boxes, square to the board.** It is not the
   board area: room between parts, copper, vias and keep-outs come on top. The courtyard is the
   one the footprint draws, else its pads with 0.25 mm around them. Footprints are those built in and those of
@@ -4280,6 +4297,15 @@ heat, no EMI, no layout.
   tolerance, a loop crossover at a tenth of the frequency (or a quarter of the
   right-half-plane zero), 10 kΩ below in a divider. An assumption does not make a solution
   "marginal": read the list.
+- **An inductor is worked out from the ripple current alone, unless `inductance_range` is given
+  (#676).** The datasheet's own table can ask for less: the TPS562201 allows 3.3 to 4.7 µH where
+  30 % ripple would take 7.2 µH. With the range, the sizing, the search and a given inductor are held to
+  it, and the ripple gives way. `output_capacitance_range` does the same for the output capacitors as
+  printed. Without either, nothing here says whether the loop is stable with the parts sized.
+- **A switch current limit is on the peak or on the valley of the inductor current (#674).** Say
+  which with `current_limit.senses`. Not said, a limit between the two is "not shown" and no failure;
+  below both, the part fails. A listing never says it. The valley is taken at the highest frequency and
+  inductance, where it comes nearest to the load current.
 - **DC bias loss is assumed unless a curve is given.** For a class II ceramic the share left
   follows Johnson's equation with 20 % left at the rated voltage, which is this tool's figure
   and not a maker's. Two real parts of one value, rating and dielectric can differ by more
@@ -4306,7 +4332,7 @@ heat, no EMI, no layout.
   each such place makes the totals "at least". Other parts a datasheet may ask for (soft
   start, enable, input filter) are only known from an application circuit.
 - Losses and junction temperatures (#594) are not computed here. For an LDO a note gives the
-  heat at the highest input. Judge the regulator with `triage_parts` and a `board`.
+  heat at the highest input; from 2 W on it leaves the solution "not shown". Judge the regulator with `triage_parts` and a `board`.
 - One output. Of a part with several, the application circuit is listed and not sized.
 
 **Application circuits** are a language model's reading of a figure, and the maker's example

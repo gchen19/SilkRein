@@ -12,6 +12,7 @@ from typing import Any, NamedTuple
 
 from silkrein.parts.footprints.compare.words import digits, number
 from silkrein.parts.footprints.triage_attributes import extract_fields
+from silkrein.parts.footprints.triage_units import _same
 
 from .choose import (
     Coil,
@@ -28,8 +29,9 @@ from .choose import (
 from .circuit import Drawn, kind_of, read_circuit, read_value
 from .derating import Effective, effective
 from .diode import hold_diodes
-from .inputs import ASSUMED, SWITCHERS, Candidate, External, Spec
+from .inputs import ASSUMED, SWITCHERS, Candidate, External, Limits, Spec
 from .needs import Findings, Needs
+from .stage import Stage
 
 GIVEN, CALLER, CIRCUIT, SIZED = "the candidate", "your list", "application circuit", "sized"
 NAMES = {"regulator": "Regulator", "inductor": "Inductor", "input_capacitor": "Input capacitor",
@@ -197,7 +199,7 @@ class Builder:
                 return
             line.part, why = choose_inductor(
                 self.passives.get("inductor", []), self.needs.stage, fits_value(value),
-                self.c.current_limit[1], self.picker, line.qty, line.given,
+                self._overload, self.picker, line.qty, line.given,
                 alone=not self.several and line.qty == 1 and sum(
                     e.role == "inductor" for e in self.c.externals) < 2)
             line.search = self._search_coil(value, value, line.qty)
@@ -241,6 +243,28 @@ class Builder:
 
     # -- the inductor --------------------------------------------------------
 
+    def _overload(self, c: Coil) -> float | None:
+        """The most the regulator lets through the inductor. Above a valley limit the current
+        still rises by the ripple."""
+        most = self.c.current_limit[1]
+        return most if most is None or self.c.senses != "valley" else most + c.ripple
+
+    def _aim(self) -> tuple[float, float | None, str]:
+        """``(the least inductance to take, the most the datasheet allows, what to say)``. The
+        datasheet's range goes before a ripple current: the loop inside is made for it."""
+        need, (least, most) = self.needs.stage.inductance(self.needs.ripple), self.c.inductance
+        ripple = f"{self.spec.targets.inductor_ripple:.0%}"
+        if (least, most) == (None, None):
+            return need, None, (f"worked out for a ripple current of {ripple}; the datasheet's own "
+                                f"range comes first: give it as inductance_range")
+        if most is not None and need > most * (1 + 1e-9):
+            aim = most if least is None else least
+            return aim, most, (f"by the datasheet's range: a ripple current of {ripple} would take "
+                               f"{number(need, 'H')}, which it does not allow")
+        if least is not None and need < least:
+            return least, most, "the least that the datasheet allows"
+        return need, most, "within the datasheet's range"
+
     def _inductor(self) -> None:
         if self.c.kind not in SWITCHERS or self.has("inductor"):
             return
@@ -249,20 +273,24 @@ class Builder:
         if self.needs.stage is None:
             line.notes.append(f"not sized: {self.needs.why}")
             return
-        need = self.needs.stage.inductance(self.needs.ripple)
-        if "inductor_ripple_pct" not in self.spec.targets.stated:
+        need, most, how = self._aim()
+        stated = "inductor_ripple_pct" in self.spec.targets.stated
+        if not stated and _same(need, self.needs.stage.inductance(self.needs.ripple)):
             self.out.assumed.append(f"a ripple current of {self.spec.targets.inductor_ripple:.0%} "
                                     f"of the inductor's mean current")
-        line.value = f"{number(need, 'H', 'higher')} or more"
-        line.search = self._search_coil(need, 3 * need)
+        line.value = (f"{number(need, 'H', 'higher')} or more" if most is None else
+                      number(need, "H") if _same(need, most) else
+                      f"{number(need, 'H')} to {number(most, 'H')}")
+        line.search = self._search_coil(need, 3 * need if most is None else most)
         line.part, why = choose_inductor(
-            self.passives.get("inductor", []), self.needs.stage, fits_need(need),
-            self.c.current_limit[1], self.picker, 1, line.given, alone=True)
+            self.passives.get("inductor", []), self.needs.stage, fits_need(need, most),
+            self._overload, self.picker, 1, line.given, alone=True)
         if line.part is None:
             c = coil(self.needs.stage, need, None)
             line.notes.append(f"saturation current {number(c.peak, 'A', 'higher')} or more, rms "
                               f"current {number(c.rms, 'A', 'higher')} or more")
         self._settle(line, why)
+        line.notes.append(how)
 
     def _check_coil(self) -> None:
         """Hold the inductor of the list, wherever it is from, to the stage."""
@@ -281,7 +309,7 @@ class Builder:
         line, out = lines[0], self.out
         nominal = _nominal(line)
         if nominal is None and line.source == SIZED:
-            nominal = stage.inductance(self.needs.ripple)
+            nominal = self._aim()[0]
         if nominal is None:
             out.open.append("the inductance is not known, so the peak current is not either")
             return
@@ -289,25 +317,48 @@ class Builder:
         out.assumed += c.assumed if line.part else ()
         if line.part:
             self._hold_coil(c, line)
-        if "inductor_ripple_pct" in self.spec.targets.stated and line.source != SIZED \
+        self._in_range(line, nominal)
+        if "inductor_ripple_pct" in self.spec.targets.stated \
                 and nominal * (1 + 1e-6) < stage.inductance(self.needs.ripple):
             out.open.append(f"the ripple current is {c.ripple / stage.mean:.0%} of the mean, above "
                             f"the {self.spec.targets.inductor_ripple:.0%} asked for")
-        least, most = self.c.current_limit
+        self._hold_limit(c, stage)
+        if line.part and self.c.current_limit[1] is None:
+            out.notes.append("the highest switch current limit is not given: the inductor is "
+                             "held to the peak current alone, not to an overload")
+
+    def _in_range(self, line: Line, nominal: float) -> None:
+        least, most = self.c.inductance
+        if (least is not None and nominal < least * 0.99) or (
+                most is not None and nominal > most * 1.01):
+            self.out.open.append(f"the {line.name} has {number(nominal, 'H')}, outside of the "
+                                 f"{_range(least, most, 'H')} that the datasheet allows")
+
+    def _hold_limit(self, c: Coil, stage: Stage) -> None:
+        """The switch current limit against the current it is on. One that is on the valley
+        lets a part carry the load though the peak is above it."""
+        out, least, senses = self.out, self.c.current_limit[0], self.c.senses
         if least is None:
             least = number_of(self.needs.fields, "switch_current_limit", "A")
             if least is not None:
                 out.assumed.append(f"{number(least, 'A')} as the least switch current limit: the "
                                    f"listing gives one value")
-        if least is not None and least < c.peak:
-            out.fails.append(f"its switch current limit is {number(least, 'A')}, below the peak "
-                             f"current of {number(c.peak, 'A')}")
-        elif least is None:
+        if least is None:
             out.open.append(f"its switch current limit is not known; the peak current is "
                             f"{number(c.peak, 'A')}")
-        if line.part and most is None:
-            out.notes.append("the highest switch current limit is not given: the inductor is "
-                             "held to the peak current alone, not to an overload")
+            return
+        valley = stage.valley(c.high)
+        said = f"its switch current limit is {number(least, 'A')}, below the"
+        high, low = (f"{k} current of {number(v, 'A')}" for k, v in (
+            ("peak", c.peak), ("valley", valley)))
+        if senses == "peak" and least < c.peak:
+            out.fails.append(f"{said} {high}")
+        elif least < valley:
+            out.fails.append(f"{said} {low}" if senses else f"{said} {high} and the {low}")
+        elif senses is None and least < c.peak:
+            out.open.append(f"{said} {high} and not below the {low}: which of them "
+                            f"it limits is not said. The datasheet's text on current protection "
+                            f"has it; give it as current_limit.senses")
 
     def _hold_coil(self, c: Coil, line: Line) -> None:
         out, name = self.out, line.name
@@ -319,11 +370,12 @@ class Builder:
             elif have < need:
                 out.fails.append(f"the {what} of {name} is {number(have, 'A')}, below the "
                                  f"{number(need, 'A')} it carries")
-        most = self.c.current_limit[1]
+        most = self._overload(c)
         if most is not None and c.saturation is not None and c.peak <= c.saturation < most:
+            what = "highest current limit" + (
+                " and the ripple above it, together" if self.c.senses == "valley" else "")
             out.open.append(f"{name} saturates at {number(c.saturation, 'A')}, below the "
-                            f"regulator's highest current limit of {number(most, 'A')}: an "
-                            f"overload saturates it")
+                            f"regulator's {what} of {number(most, 'A')}: an overload saturates it")
 
     # -- the capacitors ------------------------------------------------------
 
@@ -402,8 +454,11 @@ class Builder:
         self._assumed_target(role, stated)
         line = Line(role, 1, SIZED, "wanted", f"{number(need, 'F', 'higher')} effective at "
                                               f"{volts:g} V", ref, notes=[f"set by {what}"])
+        allowed = self._allowed(role)
+        if allowed != (None, None):
+            line.notes.append(f"{_range(*allowed, 'F')} as printed, by the datasheet")
         best, why = choose_capacitors(self.passives.get("mlcc", []), need, volts, self.spec,
-                                      self.picker, role)
+                                      self.picker, role, allowed, stated)
         if best:
             line.part, line.qty = best
         else:
@@ -413,6 +468,9 @@ class Builder:
             line.notes.append("how many are needed depends on what each keeps under DC bias")
         self._settle(line, why)
         self.lines.append(line)
+
+    def _allowed(self, role: str) -> Limits:
+        return self.c.printed_output if role == "output_capacitor" else (None, None)
 
     def _assumed_target(self, role: str, stated: bool) -> None:
         if stated:
@@ -444,9 +502,21 @@ class Builder:
                 printed = None if printed is None or e is None or e.nominal is None \
                     else printed + x.qty * e.nominal
                 self._rated(x, e)
+            self._printed(role, printed)
             held = self._hold_capacitors(role, lines, total, printed, unknown)
             if held is not None and held.farads > fixed:
                 self.wants[role] = held.farads - fixed
+
+    def _printed(self, role: str, printed: float | None) -> None:
+        """What is on the list against what the datasheet allows there."""
+        least, most = allowed = self._allowed(role)
+        if printed is None or allowed == (None, None):
+            return
+        if (least is not None and printed < least * 0.99) or (
+                most is not None and printed > most * 1.01):
+            self.out.open.append(f"the {NAMES[role].lower()}s are {number(printed, 'F')} as "
+                                 f"printed, outside of the {_range(least, most, 'F')} that the "
+                                 f"datasheet allows")
 
     def _effective(self, x: Line) -> Effective | None:
         volts, stated = self.volts[x.role], x.given.get("effective_capacitance")
@@ -471,7 +541,7 @@ class Builder:
             if role == "output_capacitor" and all(x.source != SIZED for x in lines):
                 self.out.open.append(f"how much {name} it needs is not known: {why}")
             return None
-        if all(x.source == SIZED for x in lines):
+        if all(x.source == SIZED for x in lines) and self._allowed(role)[1] is None:
             return None         # chosen for it
         most = max(needs)
         if not most.stated and not unknown and total < most.farads * (1 - 1e-6):
@@ -628,6 +698,13 @@ def _nominal(line: Line) -> float | None:
     """The value of a passive: its record's, else the one written beside it."""
     has = _in_record(line)
     return has if has is not None else read_value(line.value, kind_of(line.role))
+
+
+def _range(least: float | None, most: float | None, unit: str) -> str:
+    if least is None or most is None:
+        return (f"{number(most, unit)} or less" if least is None else
+                f"{number(least, unit)} or more")
+    return f"{number(least, unit)} to {number(most, unit)}"
 
 
 def _round(x: float) -> float:
