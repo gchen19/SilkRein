@@ -1726,6 +1726,16 @@ is brittle, and what to revisit.
 
 ### Confirmed limitations
 
+- **KiCad 10's zone filler waits forever on zones that share an id (#661).** Two
+  zones with one UUID that overlap on a layer, on different nets, with equal
+  priority, hang `pcb drc --refill-zones` and `export gerbers --check-zones`
+  (measured, 10.0.9). KiCad 4 and 5 boards often have `tstamp 0` on every zone.
+  Every refill this package runs gives such zones their own ids first
+  (`silkrein.core.zone_ids`): on a private copy for a DRC, a plot and KRT's
+  oracle; in the file for a refill that saves it, which is reported (`zone_ids`
+  and a warning). Which of two such zones gets the shared copper is decided by
+  the id, so a board that cares must set priorities. A refill in the KiCad editor
+  or a bare `kicad-cli` call still hangs on the original file.
 - **KiCad 10's zone filler is not reproducible run to run (SR-2698, SR-873).**
   Refilling the same unmodified `solar_charger.kicad_pcb` lands in one of
   exactly two states: 31 refills, the committed fill in 12. Three F.Cu pours
