@@ -108,9 +108,9 @@ def fixed_stock_symbol_roots() -> list[Path]:
     # 10.0.x resolves through the ``10.0`` dir without a pin, newest first.
     if os.name == "nt":
         roots.extend(_windows_symbol_roots())
-    # ``kicad_mcp``'s own mirror of vendor symbols (provisioned by CI /
-    # ``kicad-cli sym upgrade``). ``Path.home()`` resolves correctly on every
-    # platform, so this line is already cross-platform.
+    # ``kicad_mcp``'s own mirror of vendor symbols (filled by hand;
+    # ``kicad-cli sym upgrade`` converts an old export). ``Path.home()``
+    # resolves correctly on every platform, so this line is already cross-platform.
     roots.append(Path.home() / ".local/share/kicad_mcp/symbols")
     return roots
 
