@@ -197,14 +197,14 @@ def _extraction(X, page=2):
 
 
 class TestExtractor:
-    def test_request_follows_the_opus_5_5_contract(self, X, blank_pdf, monkeypatch):
+    def test_request_follows_the_opus_5_6_contract(self, X, blank_pdf, monkeypatch):
         sent = _fake_anthropic.install(
             monkeypatch, streamed(_extraction(X).model_dump_json(), "end_turn", 3000))
         res = X.extract_pin_limits(blank_pdf, part_number_hint="SENSORX100")
         assert res["ok"], res
         assert res["extraction"] == _extraction(X)
         (kw,) = sent
-        assert kw["model"] == "claude-opus-5-5"
+        assert kw["model"] == "claude-opus-5-6"
         assert kw["output_config"]["effort"] == "high"
         assert kw["output_config"]["format"]["type"] == "json_schema"
         assert "rows" in kw["output_config"]["format"]["schema"]["properties"]

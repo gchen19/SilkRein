@@ -38,6 +38,7 @@ def test_estimate_cost_usd_is_list_price_per_million_tokens():
     million = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_tokens",
                              "cache_creation_tokens"), 1_000_000)
     assert _estimate_cost_usd(**million, model="claude-opus-5-5") == pytest.approx(29.2)
+    assert _estimate_cost_usd(**million, model="claude-opus-5-6") == pytest.approx(29.2)
     assert _estimate_cost_usd(input_tokens=0, output_tokens=2_000, cache_read_tokens=0,
                               cache_creation_tokens=0,
                               model="claude-opus-5-5") == pytest.approx(0.04)
