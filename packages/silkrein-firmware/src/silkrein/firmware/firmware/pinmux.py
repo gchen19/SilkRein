@@ -387,7 +387,8 @@ def _check_row(row: dict, mcu: dict, parts: dict, table: PF.PinFunctionTable,
 
 def _refuse_contradiction(out: dict, req: dict) -> dict:
     """#465: a MOSI / MISO net (#709: or a UART's on an nRF) whose far end is
-    named the other way is not ``ok``; that the pin cannot carry the signal at all is the stronger verdict."""
+    named the other way is not ``ok``; that the pin cannot carry the signal at all
+    is the stronger verdict."""
     if out["status"] != "ok" or "contradicted" not in req:
         return out
     return {**{k: v for k, v in out.items() if k != "resolved"},
