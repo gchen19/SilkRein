@@ -8,9 +8,11 @@ are separate wires, and no bus carries them.
 
 from __future__ import annotations
 
+import itertools
+
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.rule_layout import draw
+from silkrein.schematic.authoring.rule_layout import draw, search
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.late_bus import named_bundles
 from silkrein.schematic.authoring.rule_layout.model import Model
@@ -86,13 +88,13 @@ def test_two_circuits_may_have_a_symbol_each():
     assert _rule(result.report, "O2").met is True
 
 
-def _by_hand(parts, nets, places, powers=(), wires=(), labels=()):
-    """What O2 says of a sheet put down by hand. A symbol or a text stands at a pin, a wire runs
-    from pin to pin."""
+def _by_hand(parts, nets, places, powers=(), wires=(), labels=(), turn=0):
+    """What O2 says of a sheet put down by hand, its parts turned by ``turn``. A symbol or a text
+    stands at a pin, a wire runs from pin to pin."""
     spec = {"parts": parts, "nets": _nets(nets)}
     d = Drawing(spec, kinds=(model := Model(*_source(spec))).reading.kinds)
     for ref, at in places.items():
-        d.place(ref, at)
+        d.place(ref, at, turn)
     at = {f"{q.ref}.{q.num}": q for r in d.parts for q in d.pins(r)}
     for pin in powers:
         d.power(at[pin].net, at[pin].at, 0)
@@ -119,6 +121,40 @@ def test_capacitors_in_a_row_want_one_rail_on_both_sides():
     hung = _by_hand(CAPS, BANK, ROW, powers=["C1.1", "C1.2"],
                     wires=[("C1.1", "C2.1", "C3.1"), ("C1.2", "C2.2", "C3.2")])
     assert hung.met is True
+
+
+def test_leds_in_a_row_want_one_rail():
+    """The arrows of an LED reach past its pins, and no lead that starts at a pin runs over them."""
+    leds = [_part(f"D{i}", "LED", "Device:LED") for i in (1, 2, 3)]
+    nets = {"GND": "D1.1 D2.1 D3.1", "A": "D1.2", "B": "D2.2", "C": "D3.2"}
+    row = {f"D{i}": (50.8 + 10.16 * i, 50.8) for i in (1, 2, 3)}
+    told = _by_hand(leds, nets, row, powers=["D1.1", "D2.1", "D3.1"], turn=90)
+    assert told.findings == (
+        "GND has 3 symbols where one straight rail fits: D1 pin 1, D2 pin 1, D3 pin 1",)
+    hung = _by_hand(leds, nets, row, powers=["D1.1"], wires=[("D1.1", "D2.1", "D3.1")], turn=90)
+    assert hung.met is True
+
+
+def _beside_the_chip(ref, away):
+    """A part ``away`` from the supply pin of an EEPROM, 5.08 mm lower, each with its own symbol."""
+    parts = [_part("U1", "24LC02", "Memory_EEPROM:24LC02"),
+             _part(ref, "100nF", "Device:C" if ref == "C1" else "Device:R")]
+    nets = {"+3V3": f"U1.8 {ref}.1", "GND": f"U1.4 {ref}.2"}
+    return _by_hand(parts, nets, {"U1": (101.6, 101.6), ref: (101.6 + away, 101.6)},
+                    powers=["U1.8", f"{ref}.1", "U1.4", f"{ref}.2"])
+
+
+def test_a_capacitor_right_beside_its_chip_wants_the_same_rail():
+    """No drawn wire joins them and their pins are at two heights, yet a reader sees one group."""
+    told = _beside_the_chip("C1", 12.7)
+    assert told.met is False
+    assert "+3V3 has 2 symbols where one straight rail fits: U1 pin 8, C1 pin 1" in told.findings
+
+
+@pytest.mark.parametrize(("ref", "away"), [("C1", 25.4), ("R1", 12.7)])
+def test_other_parts_beside_a_chip_may_have_their_own_symbol(ref, away):
+    """A capacitor further away, and a part that is no capacitor."""
+    assert _beside_the_chip(ref, away).met is True
 
 
 def test_capacitors_far_apart_are_two_groups():
@@ -210,15 +246,73 @@ def test_a_bus_of_a_mixed_bundle_carries_the_named_signals_alone(named, made_up)
     assert _rule(result.report, "O7").met is not False
 
 
-def test_a_tangle_of_three_headers_keeps_its_wires():
-    """Three nets had their made-up names at every pin, for a name cost less than its crossings."""
+def _three_headers():
     spec = _crossed_headers()
     for i, net in enumerate(spec["nets"]):
         if net["name"] not in ("GND", "+3V3"):
             net["name"] = _made_up(i)
-    result = draw(spec)
+    return spec
+
+
+def test_a_tangle_of_three_headers_keeps_its_wires():
+    """Three nets had their made-up names at every pin, for a name cost less than its crossings."""
+    result = draw(_three_headers())
     assert not result.report.joined_by_name
     assert not [n for n, *_ in result.drawing.labels if is_auto_name(n)]
+
+
+def test_a_search_that_is_stopped_leaves_no_made_up_name(monkeypatch):
+    """It may pass by such a name; the sheet that a caller asks for on the way has wires."""
+    monkeypatch.setattr(search, "ASK_EVERY", 0.0)
+    asked = itertools.count()
+    result = draw(_three_headers(), max_evals=3000, max_seconds=None,
+                  asked=lambda: next(asked) > 2600)
+    assert result.report.cut_short == search.REQUESTED
+    assert not netcheck(result.drawing)
+    assert not [n for n, *_ in result.drawing.labels if is_auto_name(n)]
+
+
+def _gauge():
+    """A symbol without pin names: two pins on the left, two on the right."""
+    text = "(effects (font (size 1.27 1.27)))"
+    pins = " ".join(
+        f'(pin bidirectional line (at {x} {y} {turn}) (length 2.54) (name "" {text}) '
+        f'(number "{k}" {text}))'
+        for k, x, y, turn in ((1, -5.08, 3.81, 0), (2, -5.08, 1.27, 0),
+                              (3, 5.08, 1.27, 180), (4, 5.08, 3.81, 180)))
+    said = " ".join(
+        f'(property "{k}" "{v}" (at 0 0 0) {text})'
+        for k, v in (("Reference", "M"), ("Value", "GAUGE"), ("Footprint", ""), ("Datasheet", "")))
+    return (f'(symbol "x:GAUGE" (exclude_from_sim no) (in_bom yes) (on_board yes) {said} '
+            '(symbol "GAUGE_0_1" (rectangle (start -2.54 5.08) (end 2.54 0) '
+            '(stroke (width 0.254) (type default)) (fill (type background)))) '
+            f'(symbol "GAUGE_1_1" {pins}))')
+
+
+def test_four_pull_ups_hang_from_one_rail():
+    """A high price on made-up names from the start kept the search from the sheet with one rail,
+    though no sheet of this circuit has such a name in the end."""
+    spec = written("""
+J1 | S | x4
+J2 | 5V | x2
+M1 | GAUGE | x:GAUGE
+C1 | 10nF
+R1 | 10 K
+R2 | 10 K
+R3 | 10 K
+R4 | 10 K
+""", """
++5V: C1.1 J2.1 R1.1 R2.1 R3.1 R4.1
+GND: C1.2 J2.2
+Net-(J1-Pin_1): J1.1 M1.1 R1.2
+Net-(J1-Pin_2): J1.2 M1.2 R4.2
+Net-(J1-Pin_3): J1.3 M1.3 R3.2
+Net-(J1-Pin_4): J1.4 M1.4 R2.2
+""")
+    spec["_lib_symbols"] = {"x:GAUGE": _gauge()}
+    d = draw(spec, max_evals=3000).drawing
+    assert sorted(net for net, *_ in d.powers) == ["+5V", "GND"]
+    assert not d.labels
 
 
 def test_no_bus_comes_back_when_a_part_is_moved_by_hand():

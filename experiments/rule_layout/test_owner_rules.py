@@ -142,6 +142,34 @@ def test_o2_a_symbol_at_each_group_is_met(tmp_path):
     bad(run(d, tmp_path), "O2", "at most a text", "C1.2")
 
 
+def test_o2_a_row_of_leds_is_one_group(tmp_path):
+    """The arrows of an LED reach past its pins; the layout's own check says the same of this row."""
+    d = Drawing(mk({f"D{i}": ("LED", "Device:LED", {}) for i in (1, 2, 3)},
+                   {"GND": "D1.1 D2.1 D3.1", "A": "D1.2", "B": "D2.2", "C": "D3.2"}))
+    for i in (1, 2, 3):
+        d.place(f"D{i}", (101.6 + 10.16 * i, Y), 90)
+        d.power("GND", d.pin(f"D{i}", 1).at)
+    bad(run(d, tmp_path), "O2", "3 symbols where one straight rail fits")
+
+
+@pytest.mark.parametrize(("ref", "away", "one"), [("C1", 10.16, True), ("C1", 25.4, False), ("R1", 10.16, False)])
+def test_o2_a_capacitor_right_beside_its_chip_is_in_its_group(tmp_path, ref, away, one):
+    """Each has its own symbols, no wire joins them, and the pins are at two heights."""
+    chip = ("CHIP", [("1", "VCC", "power_in"), ("2", "GND", "power_in")], [("3", "A", "input"), ("4", "B", "input")])
+    d = Drawing(mk({"U1": ("CHIP", "x:CHIP", {}), ref: ("100n", f"Device:{ref[0]}", {})},
+                   {"VCC": f"U1.1 {ref}.1", "GND": f"U1.2 {ref}.2", "A": "U1.3", "B": "U1.4"}, [chip]))
+    d.place("U1", (127, Y))
+    x, y = d.pin("U1", 1).at
+    d.place(ref, (x - away, y + 7.62))
+    for part, pin, net in (("U1", 1, "VCC"), ("U1", 2, "GND"), (ref, 1, "VCC"), (ref, 2, "GND")):
+        d.power(net, d.pin(part, pin).at)
+    r = run(d, tmp_path)
+    if one:
+        bad(r, "O2", "VCC: 2 symbols where one straight rail fits", "C1.1", "U1.1")
+    else:
+        good(r, "O2")
+
+
 def test_o2_a_tee_without_its_dot_is_not_on_the_rail(tmp_path):
     cut = lambda t: re.sub(r"\(junction.*?\n\t\)", "", t, flags=re.DOTALL)
     good(run(ldo(), tmp_path), "O2")

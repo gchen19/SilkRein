@@ -43,6 +43,7 @@ SMALL_SHEET_PARTS = 15        # O2: a "small sheet" has at most this many parts
 STEP = 1.27                    # one step of KiCad's grid
 RAIL_WIDE_MM = 50.8           # O2: two symbols this far apart may still be asking for one rail
 RAIL_CLOSE_MM = 25.4          # O2: the same where no wire joins their parts directly
+RAIL_BESIDE_MM = 12.7          # O2: and from a capacitor to the pin of a chip it stands at
 RAIL_LEAD_MM = 15.24           # O2: and so far a pin may be from that rail
 BYPASS_WIRE_MM = 50.8         # O4: capacitor pin to supply pin along the wire, when that wire also feeds other chips
 BYPASS_OWN_WIRE_MM = 101.6    # O4: the same when the wire reaches one chip only, so what it serves is plain
@@ -484,8 +485,8 @@ def _own_symbols(v):
 def _one_rail(v, net, pins):
     """[[pin, ...]]: the pins that have a symbol each and are one group. One straight level wire, below them for a ground and
     above them for a supply, would join two of the pins over nothing else, and a wire of another net joins the two parts, or
-    they are close and either wired both to one third part or in one row. Neighbours on one part are a group too, two
-    chips or connectors are two groups. One pin per symbol."""
+    they are close and either wired both to one third part or in one row, or one is a capacitor right beside a chip.
+    Neighbours on one part are a group too, two chips or connectors are two groups. One pin per symbol."""
     way = {name: (round((t[0] - e[0]) / ln), round((t[1] - e[1]) / ln)) for t, e, _c, name in v.leads
            if (ln := math.dist(t, e))}
     on = defaultdict(set)
@@ -507,15 +508,19 @@ def _one_rail(v, net, pins):
     def in_row(p, q):
         return way.get(p.name) == way.get(q.name) == (0, down) and abs(p.xy[1] - q.xy[1]) < .1
 
+    def at_a_chip(p, q):
+        return {v.n.kind(k.ref) for k in (p, q)} == {"C", "IC"} and (big(p.ref) or big(q.ref))
+
     def along(p, q):
         if big(p.ref) and big(q.ref):
             return False
         near = in_row(p, q) or wired[p.ref] & wired[q.ref]
-        wide = RAIL_WIDE_MM if q.ref in wired[p.ref] else RAIL_CLOSE_MM if near else 0
+        wide = RAIL_WIDE_MM if q.ref in wired[p.ref] else RAIL_CLOSE_MM if near else RAIL_BESIDE_MM if at_a_chip(p, q) else 0
         for a, b in itertools.product(feet(p), feet(q)):
             far = down * max(down * a[1], down * b[1])
             for y in (far + down * k * STEP for k in range(7)):
-                if (a == p.xy or b == q.xy) and abs(a[0] - b[0]) <= wide and max(abs(y - a[1]), abs(y - b[1])) <= RAIL_LEAD_MM \
+                if (a == p.xy or b == q.xy) and round(abs(a[0] - b[0]), 3) <= wide \
+                        and round(max(abs(y - a[1]), abs(y - b[1])), 3) <= RAIL_LEAD_MM \
                         and clear(p.xy, a, (a[0], y), (b[0], y), b, q.xy):
                     return True
         return False

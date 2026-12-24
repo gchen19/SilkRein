@@ -84,11 +84,13 @@ to ask again. No bus of made-up names is drawn until then.
 
 The owner did not say what a group is. We take what the drawing shows. Two pieces of a rail are **one group**, and want one
 drawn rail, when one straight level wire would join a pin of each: below them for a ground, above them for a supply, with a
-straight lead of at most 15.24 mm from each pin, over no part and nothing of another net. One of these must hold as well:
+straight lead of at most 15.24 mm from each pin, over no part and nothing of another net. The arrows of an LED are no part
+of its body here: they reach past its pins. One of these must hold as well:
 
 * a drawn wire of another net joins the two parts, and the pins are at most 50.8 mm apart;
 * wires join both parts to one third part, and the pins are at most 25.4 mm apart, as with the two capacitors of a regulator;
-* the pins stand in one row at one height, at most 25.4 mm apart, as in a bank of capacitors.
+* the pins stand in one row at one height, at most 25.4 mm apart, as in a bank of capacitors;
+* one part is a capacitor, the other a chip, and their pins are at most 12.7 mm apart.
 
 Two pins next to each other on one part are one group when a wire fits along their ends. Two chips or connectors are two
 groups, however they are joined, and so are parts of two subsystems. A capacitor above a chip whose ground pin is at its foot

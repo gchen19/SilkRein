@@ -333,8 +333,8 @@ def test_a_missed_rule_is_named_with_what_broke_it():
     report = result.check(d)
     assert [r.id for r in report.missed] == ["O2"]
     (told,) = report.missed[0].findings
-    assert told == ("GND has 4 symbols where one straight rail fits: "
-                    "J1 pin 2, C1 pin 2, U1 pin 1, C2 pin 2")
+    assert told == ("GND has 6 symbols where one straight rail fits: D1 pin 1, J1 pin 2, "
+                    "C1 pin 2, U1 pin 1, C2 pin 2, J2 pin 2")  # the LED and what stands beyond it
     assert [r.id for r in report.rules] == [f"O{i}" for i in range(1, 15)]
     assert next(r for r in report.rules if r.id == "O10").met is None
 

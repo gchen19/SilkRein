@@ -15,6 +15,7 @@ import time
 from collections.abc import Callable
 
 from .channels import repeated
+from .cost import made_up
 from .facing import astray, partners, turned_back, ways_to_face
 from .moves import as_partner, moves
 from .pairs import mirrored
@@ -27,6 +28,8 @@ KICKS = 120
 HOPE = 1500  # a header in another place that costs so much more is not worth a climb
 CROSSED = 4  # so many crossings, and the headers are tried in other places
 EPS = 1e-6
+# shares of the effort for the two searches after a sheet with a name that KiCad made up
+ONWARD, ANEW = 0.25, 0.5
 
 
 FLOOR = 50  # this fraction of the effort every search gets, however late it starts
@@ -111,8 +114,53 @@ class _EndedError(Exception):
 
 def improve(sv: Solver, max_evals, stop: Stop | None = None, start=None):
     """The best solution found, by the time ``stop`` ends the search if it does. The search goes
-    on from ``start``, ``({node: column}, {node: options})``, which may hold other nodes too."""
-    return _Search(sv, max_evals, stop or Stop(), start).run()
+    on from ``start``, ``({node: column}, {node: options})``, which may hold other nodes too.
+
+    A signal that only KiCad named stays a wire (O7), but the way to the best sheet of wires can
+    lead over such a name. So in the first search the name is cheap (``sv.lenient``). A sheet
+    without one has the same price either way and is the result. In one that kept a name wires take
+    its place, and two shorter searches pay the full price: one goes on from there, one begins anew.
+    The cheapest of the three is kept."""
+    stop, sv.lenient = stop or Stop(), True
+    try:
+        found = _Search(sv, max_evals, stop, start).run()
+    finally:
+        sv.lenient = False
+    if not _made_up_names(found.opt):
+        return found
+    done = sv.evals
+    sv.afresh()
+    best = wired = _with_wires(sv, found)
+    for share, begin in ((ONWARD, (wired.at, wired.opt)), (ANEW, start)):
+        if stop.why:
+            break
+        more = _Search(sv, round(max_evals * share), stop, begin, best).run()
+        done += sv.evals
+        sv.afresh()
+        more = redo(sv, start_of(more))
+        if more.cost < best.cost - EPS:
+            best = more
+    sv.evals += done
+    return best
+
+
+def _with_wires(sv, s):
+    """The solution with a wire for every name that KiCad made up, at the full price: in the order
+    it had, or in the one the solver finds when that costs less."""
+    at, opt, order = start_of(s)
+    wires = {
+        n: {**o, "lab": tuple(k for k in o["lab"] if not made_up(k))} if "lab" in o else o
+        for n, o in opt.items()
+    }
+    lenient, sv.lenient = sv.lenient, False
+    out = [redo(sv, (at, wires, hint)) for hint in (order, None)]
+    sv.lenient = lenient
+    return min(out, key=lambda s: s.cost)
+
+
+def _made_up_names(opt):
+    """Does a node of these options take a net by a name that KiCad made up?"""
+    return any(made_up(k) for o in opt.values() for k in o.get("lab", ()))
 
 
 def start_of(s):
@@ -147,8 +195,9 @@ def _columns(vals):
 
 
 class _Search:
-    def __init__(self, sv, max_evals, stop, start=None):
+    def __init__(self, sv, max_evals, stop, start=None, rival=None):
         self.sv, self.stop, self.again = sv, stop, start is not None
+        self.rival = rival  # what an earlier search found
         self.lay, self.opt = initial(sv)
         if start:
             self.lay = {n: start[0].get(n, v) for n, v in self.lay.items()}
@@ -170,6 +219,15 @@ class _Search:
         if self.top is None or self.best.cost < self.top[0].cost - EPS:
             return self.best
         return self.top[0]
+
+    def _now(self):
+        """What the sheet would be drawn from if the search ended here."""
+        s = self._so_far()
+        if self.sv.lenient:
+            s = _with_wires(self.sv, s)
+        if self.rival and self.rival.cost < s.cost:
+            s = self.rival
+        return start_of(s)
 
     def _run(self):
         self._descend(self.max_evals)
@@ -209,7 +267,7 @@ class _Search:
     def _attempt(self, lay, opt, hint=None):
         """Take the neighbour when it is cheaper."""
         if self.sv.evals > self.max_evals // FLOOR and self.stop() \
-                and not self.stop.goes_on(start_of(self._so_far())):
+                and not self.stop.goes_on(self._now()):
             raise _EndedError
         k = self.sv.state(lay, opt, hint)
         if self.known.get(k, NEG) >= self.best.cost - EPS:

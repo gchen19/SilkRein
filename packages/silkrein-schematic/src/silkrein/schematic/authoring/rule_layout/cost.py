@@ -30,6 +30,7 @@ COST = {
     "label": 30.0,
     "local": 48.0,
     "made_up": 400.0,  # by a name that nobody gave: such a signal stays a wire (O7)
+    "passing": 70.0,  # the same on the way to a sheet without such names (:func:`.search.improve`)
     "wig": 3.0,
     "bend": 5.0,
     "vert": 0.35,
@@ -514,11 +515,17 @@ def _set_columns(sv, s):
     s.box = (0.0, top, s.x[-1] + s.ext[-1][1], bot)
 
 
-def name_price(m, net, part):
+def made_up(net):
+    """Did nobody but KiCad name this net, or the net that this is one half of?"""
+    return is_auto_name(real(net))
+
+
+def name_price(m, net, part, lenient=False):
     """What it costs to join ``net`` by its name at one part, whoever proposes it: the search for a
-    single part, or :mod:`.tangles` for a whole net."""
-    if is_auto_name(real(net)):
-        return COST["made_up"]
+    single part, or :mod:`.tangles` for a whole net. A ``lenient`` search only passes by a name that
+    KiCad made up."""
+    if made_up(net):
+        return COST["passing" if lenient else "made_up"]
     return COST["label" if part in m.conn else "local"]
 
 
@@ -546,7 +553,7 @@ def _poses(sv, opt):
                 cost += COST["mir"]
             if n in m.conn and "x" in (o.get("mir") or ""):  # its pin 1 stands at the bottom
                 cost += COST["upended"]
-            cost += sum(name_price(m, k, n) for k in o.get("lab", ()))
+            cost += sum(name_price(m, k, n, sv.lenient) for k in o.get("lab", ()))
     return cost
 
 
