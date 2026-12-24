@@ -1,0 +1,20 @@
+{
+ "rows": 22449,
+ "kicad6plus": 9560,
+ "rows_with_sheet_block": 1124,
+ "projects": 8118,
+ "projects_with_a_sheet_block": 723,
+ "projects_with_a_root": 722,
+ "projects_with_a_complete_root": 152,
+ "roots": 907,
+ "complete_roots": 172,
+ "incomplete_roots_why": {
+  "a sheet file has no row": 687,
+  "a sheet file matches two rows": 44,
+  "other": 4
+ },
+ "complete_roots_links_by": {
+  "uuid": 447
+ },
+ "linking": "uuid only"
+}

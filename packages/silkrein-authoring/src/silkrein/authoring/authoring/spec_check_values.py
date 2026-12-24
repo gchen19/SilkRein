@@ -1,16 +1,11 @@
-"""The spec-check rules that read a spec's keys and LED polarities (#366).
+"""The spec-check rule that reads LED polarities (#366).
 
-* ``spec.unknown_key`` — a key nothing reads. ``parse_spec`` takes the keys it knows and
-  ignores the rest, so ``"diretcion": "out"`` was the same as no direction at all.
-* ``parts.polarity_suspect`` — an LED that can only be drawn backwards: its anode on
-  ground, or its cathode on a positive supply.
-
-Each function returns rows of ``{rule, message, refs, nets}``; :mod:`.spec_check` turns
-them into findings.
+``parts.polarity_suspect`` — an LED that can only be drawn backwards: its anode on ground,
+or its cathode on a positive supply. It returns rows of ``{rule, message, refs, nets}``;
+:mod:`.spec_check` turns them into findings.
 """
 from __future__ import annotations
 
-import difflib
 import re
 
 from silkrein.schematic.authoring.part_identity.kinds import says_led
@@ -20,111 +15,6 @@ from silkrein.schematic.authoring.part_identity.rails import (
     is_ground_name,
     is_positive_supply,
 )
-
-#: The keys each level of a spec has a reader for. A key added to a reader must be added
-#: here: ``test_build_checks_spec_rules`` reads the parsers and fails on a missing one.
-TOP_KEYS = frozenset({
-    "parts", "nets", "board", "sheets", "clusters", "draw", "rf", "metadata",
-    "annotations", "junctions", "placement_prefs", "isolation", "review_strictness",
-    "synth_ic_symbols",
-})
-PART_KEYS = frozenset({
-    "ref", "value", "footprint", "symbol", "unit", "at_mm", "rotation_deg", "sch_at_mm",
-    "sch_rotation_deg", "pcb_at_mm", "pcb_rotation_deg", "layer", "edge", "sheet",
-    "subsystem", "role", "purpose", "placement_hint", "criticality", "decouples",
-    "properties", "dnp", "spice", "label_pins", "pin_labels", "pin_map",
-    "isolation_domain", "isolation_rating", "ratings",
-    "mpn", "manufacturer", "datasheet_url", "pins",
-})
-NET_KEYS = frozenset({
-    "name", "nodes", "net_style", "direction", "purpose", "show_purpose", "length_class",
-    "driver", "consumers", "current_a", "pwr_flag", "driven_external", "isolation_domain",
-})
-#: Blocks read one level down. ``sheets``, ``clusters`` and ``ratings`` refuse an unknown
-#: key themselves, and the build's ``draw`` report names one in a ``draw`` entry.
-BLOCK_KEYS: dict[str, frozenset[str]] = {
-    "board": frozenset({
-        "layers", "size_mm", "outline_polygon", "origin_mm", "mounting_holes", "fiducials",
-        "keepouts", "stackup", "fab_stackup", "stackup_source", "design_rules",
-        "fab_profile", "controlled_impedance", "impedance_targets", "impedance_solve",
-        "density", "tech_class", "target_thickness_mm", "copper_weight_oz",
-        "inner_copper_weight_oz", "surface_finish", "mask_thickness_mm", "mask_epsilon_r",
-        "mask_over_laminate_mm", "backside_decouplers", "backside_decoupler_plan",
-        "ground_pour",
-    }),
-    "metadata": frozenset({"title", "date", "rev", "company", "comments"}),
-    "placement_prefs": frozenset({
-        "density", "silk_room", "edge_connectors", "keep_together", "group_by",
-        "reseat_decouplers",
-    }),
-    "annotations": frozenset({
-        "text", "at_mm", "rotation_deg", "style", "size_mm", "font_size_mm",
-    }),
-    "isolation": frozenset({"pairs"}),
-}
-#: Keys this repo's own extraction and sourcing tools write on a circuit: no typo of an
-#: author's, whether or not the build reads them.
-TOOL_KEYS: dict[str, frozenset[str]] = {
-    "top": frozenset({
-        "part_number", "topology", "primary_part", "application_variant", "io_ports",
-        "recommended_values", "design_dependent_values", "source_pages", "draft",
-        "draft_notice", "notes",
-    }),
-    "part": frozenset({"type", "package", "unit_price", "stock"}),
-    "net": frozenset({"confidence"}),
-}
-
-
-def _unknown(entry, known: frozenset[str]) -> list[str]:
-    """The keys of ``entry`` not in ``known``; a leading ``_`` marks a comment."""
-    if not isinstance(entry, dict):
-        return []
-    return [k for k in entry if isinstance(k, str) and k not in known
-            and not k.startswith("_")]
-
-
-def _suggest(key: str, known: frozenset[str]) -> str:
-    near = difflib.get_close_matches(key.lower(), sorted(known), n=1, cutoff=0.7)
-    return f" Did you mean {near[0]!r}?" if near else ""
-
-
-def _key_row(level: str, key: str, known: frozenset[str], *, refs=(), nets=()) -> dict:
-    names = [*refs, *nets]
-    more = f" and {len(names) - 5} more" if len(names) > 5 else ""
-    where = f" on {', '.join(names[:5])}{more}" if names else ""
-    return {"rule": "spec.unknown_key",
-            "message": f"{level} key {key!r}{where} is read by nothing, so the build ignores "
-                       f"it.{_suggest(key, known)} Correct or remove it; a key that starts "
-                       "with '_' is a comment.",
-            "refs": refs, "nets": nets}
-
-
-def _named(entries, known: frozenset[str], name_key: str) -> dict[str, list[str]]:
-    """``{unknown key: [the ref or name of each entry that has it]}``."""
-    out: dict[str, list[str]] = {}
-    for i, entry in enumerate(entries if isinstance(entries, list) else ()):
-        for key in _unknown(entry, known):
-            out.setdefault(key, []).append(str(entry.get(name_key) or f"#{i}"))
-    return out
-
-
-def unknown_keys(spec) -> list[dict]:
-    """``spec.unknown_key`` rows: one per key per level."""
-    if not isinstance(spec, dict):
-        return []
-    out = [_key_row("top-level", k, TOP_KEYS)
-           for k in _unknown(spec, TOP_KEYS | TOOL_KEYS["top"])]
-    out += [_key_row("part", k, PART_KEYS, refs=refs) for k, refs in _named(
-        spec.get("parts"), PART_KEYS | TOOL_KEYS["part"], "ref").items()]
-    out += [_key_row("net", k, NET_KEYS, nets=names) for k, names in _named(
-        spec.get("nets"), NET_KEYS | TOOL_KEYS["net"], "name").items()]
-    for block, known in BLOCK_KEYS.items():
-        raw = spec.get(block)
-        rows = raw if isinstance(raw, list) else [raw]
-        keys = dict.fromkeys(k for r in rows for k in _unknown(r, known))
-        out += [_key_row(block, k, known) for k in keys]
-    return out
-
 
 # --- LED polarity ------------------------------------------------------------------
 

@@ -60,6 +60,7 @@ for p in (str(PKG), str(HERE), str(PKG / "tests")):
 from kicad_mcp.authoring import build_project                      # noqa: E402
 from kicad_mcp.autorouter import FreeroutingJarBackend, autoroute  # noqa: E402
 from kicad_mcp.cli import KiCadCli                                 # noqa: E402
+from silkrein.core.run_report import require_report  # noqa: E402
 
 CORPUS = PKG / "tests/datasets/hand_authored_references"
 LIB = PKG / "../packages/silkrein-layout/src/silkrein/layout/authoring/recipes/library"
@@ -103,8 +104,8 @@ def census(routed: Path, cli: KiCadCli) -> dict:
         cli.refill_zones(routed, rules_from=routed)
     except Exception:                            # a board with no zones is fine
         pass
-    rep = cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
-                  schematic_parity=False, rules_from=routed).report or {}
+    rep = require_report(cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
+                                 schematic_parity=False, rules_from=routed))
     unc = rep.get("unconnected_items", []) or []
     errs = [v for v in rep.get("violations", []) if v.get("severity") == "error"]
     kinds: dict[str, int] = {}

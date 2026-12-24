@@ -121,14 +121,14 @@ def check_spec(spec: dict) -> dict:
 
     * ``findings`` — ``{rule, severity (error|warning|info), refs, nets, sheet,
       message}``; every message says what to change. Rules: ``structure.*`` (parse
-      refusal, pad on two nets, multi-unit part across sheets, empty / one-node nets,
-      parts in no net), ``sheets.*`` (mixed sheet / no-sheet parts — drawn flat,
-      1-2 part sheets, sheets over the 25-part page, a subsystem cut across sheets,
+      refusal, misspelled or unknown keys, pad on two nets, multi-unit part across
+      sheets, empty / one-node nets, parts in no net), ``sheets.*``
+      (mixed sheet / no-sheet parts — drawn flat, 1-2 part sheets, sheets over the
+      25-part page, a subsystem cut across sheets,
       partitioner / auto-split pages), ``netplan.*`` (per-sheet direction naming an
       unknown sheet, ``local`` net spanning sheets, direction vs driver,
       hierarchical net with no direction, power-like name with no power symbol),
-      ``spec.unknown_key`` (a misspelt key nothing reads), ``parts.*`` (an LED wired
-      backwards, a strip whose pads disagree with KiCad's own symbol of the part, an
+      ``parts.*`` (an LED wired backwards, a strip whose pads disagree with KiCad's own symbol of the part, an
       IC drawn as a strip with no pin names),
       ``poses.*`` (no ``at_mm``, stacked parts, overlapping bodies, ``rotation_deg``
       without ``pcb_rotation_deg`` when ``pcb_at_mm`` is used), ``motif.*``.

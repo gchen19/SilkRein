@@ -71,7 +71,9 @@ def validate_against_fab(
     Returns ``{ok, profile, violations[], warnings[]}``. ``violations`` are
     hard ``error`` items (caller should refuse to build); ``warnings`` are
     advisory. When ``routed_pcb`` is given, also scans the routed board's
-    track widths + via drills and flags any below the floor.
+    track and arc widths, via diameters, drills and rings, and pad holes
+    (:func:`scan_routed_board`); ``not_checked`` then lists the floors it does
+    not grade (clearances) with the tool that does.
 
     ``stackup_check`` (SR-2553) — always present. The board's stackup is
     compared with the stackups the fab profile PUBLISHES
@@ -223,11 +225,8 @@ def validate_against_fab(
     warnings.extend(fab_warnings(board))          # SR-2555: unmet width targets
     warnings.extend(fab_pair_warnings(board))     # SR-3161: unmet differential pairs
 
-    if routed_pcb is not None:
-        violations.extend(_scan_routed_board(routed_pcb, profile))
-        if check_fiducials:
-            for f in scan_fiducials(routed_pcb, profile):
-                (violations if f["severity"] == "error" else warnings).append(f)
+    not_checked = {} if routed_pcb is None else _grade_board_file(
+        routed_pcb, profile, check_fiducials, violations, warnings)
 
     result = {
         "ok": not violations,
@@ -235,38 +234,42 @@ def validate_against_fab(
         "violations": violations,
         "warnings": warnings,
         "stackup_check": stackup_report,
+        **not_checked,
     }
 
     return result
 
 
-def _scan_routed_board(routed_pcb: Path | str, profile: FabProfile) -> list[dict]:
-    """Scan a routed ``.kicad_pcb`` for tracks, vias and pad holes below the fab floor."""
-    from .. import sexpr  # lazy: heavy parse, only when checking a board
+def _grade_board_file(routed_pcb: Path | str, profile: FabProfile, check_fiducials: bool,
+                      violations: list[dict], warnings: list[dict]) -> dict:
+    """Add a written board's findings to the two lists; returns its result keys."""
+    scan = scan_routed_board(routed_pcb, profile)
+    violations.extend(scan["violations"])
+    warnings.extend(scan["warnings"])
+    if check_fiducials:
+        for f in scan_fiducials(routed_pcb, profile):
+            (violations if f["severity"] == "error" else warnings).append(f)
+    return {"not_checked": scan["not_checked"]}
 
-    out: list[dict] = []
-    doc = sexpr.load(routed_pcb)
-    min_seen_w: Optional[float] = None
-    for seg in sexpr.find_all(doc, "segment"):
-        w = sexpr.value_of(seg, "width")
-        if w is None:
-            continue
-        w = float(w)
-        if min_seen_w is None or w < min_seen_w:
-            min_seen_w = w
-    if min_seen_w is not None and min_seen_w < profile.min_track_width_mm - 1e-9:
-        out.append(_violation("routed trace", round(min_seen_w, 4),
-                              profile.min_track_width_mm, "error"))
-    for via in sexpr.find_all(doc, "via"):
-        drill = sexpr.value_of(via, "drill")
-        if drill is not None and float(drill) < profile.min_via_drill_mm - 1e-9:
-            out.append(_violation("routed via drill", round(float(drill), 4),
-                                  profile.min_via_drill_mm, "error"))
+
+def scan_routed_board(routed_pcb: Path | str, profile: FabProfile) -> dict:
+    """``{violations, warnings, not_checked}`` of a routed ``.kicad_pcb``: its
+    tracks, arcs, vias and pad holes against the fab floors (#689)."""
+    from .. import sexpr  # lazy: heavy parse, only when checking a board
     from .fab_profile_name import board_copper_layers
     from .pad_hole_rule import scan_board_pad_holes
-    out += scan_board_pad_holes(Path(routed_pcb).read_text(errors="replace"), profile,
-                                board_copper_layers(routed_pcb))
-    return out
+    from .routed_copper_scan import scan_copper
+
+    scan = scan_copper(sexpr.load(routed_pcb), profile)
+    scan["violations"] += scan_board_pad_holes(
+        Path(routed_pcb).read_text(errors="replace"), profile,
+        board_copper_layers(routed_pcb))
+    return scan
+
+
+def _scan_routed_board(routed_pcb: Path | str, profile: FabProfile) -> list[dict]:
+    """The violations of :func:`scan_routed_board`."""
+    return scan_routed_board(routed_pcb, profile)["violations"]
 
 
 def _finding(rule: str, severity: str, message: str, **extra) -> dict:

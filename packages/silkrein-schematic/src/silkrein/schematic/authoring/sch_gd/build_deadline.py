@@ -24,6 +24,21 @@ ladder and the lane search after it, and a caller with a 120 s limit got nothing
   :data:`FINAL_UNITS` typical stretches. Both are measured on this build, on this
   box; before any stretch is known the test is the plain one.
 
+**The last repair (#669).** The sheet that is written gets one bounded legibility ladder
+(``stopped_rescue``), and its time comes out of the deadline: :meth:`Deadline.stop` also
+holds back :meth:`Deadline.repair_reserve`, so the search ends that much sooner. Inside the
+repair (:func:`finishing`) each rung asks the clock again (:meth:`Deadline.rung_too_late`),
+so a repair the box runs slower than reserved is cut, never the deadline.
+:func:`repair_report` says what was reserved, what it took and what it did not try.
+
+A pick with levers is also checked on the sheet it ships before it is written, which the
+default sheet is not: 45 s on that board, and a 300 s build ran 314 s for want of it. So a
+lever is taken only while there is room for those checks too (``taking``), and they are held
+back from then on. A complete search may also probe other picks when one is refused; that
+took 60 s and with it the time of the repair. So with less room than that (:func:`checks_cut`)
+a refused pick, or one there is no time to check, gives way to the default sheet, which the
+repair then works on.
+
 A cut-short pick is never memoised, recorded for reuse or served to a later
 caller: it depends on how fast the box was. With no deadline open nothing here is
 read and nothing changes.
@@ -56,6 +71,19 @@ _clock = time.monotonic
 #: the issue's board: 17.5 s of written builds against a 4.3-6 s candidate build.
 FINAL_UNITS = 3
 
+#: How many typical stretches the search holds back for the last repair (#669): on the
+#: issue's board two rungs, each a build with every repair pass on (twice a candidate's)
+#: and the reading of its sheet, clear its five HARD findings.
+REPAIR_UNITS = 6
+#: What the first rung is taken to cost. After it, the longest rung seen.
+RUNG_UNITS = 3
+
+#: What the checks of a pick with levers cost, in typical stretches: the pick and the
+#: default sheet, each built and read as shipped. Measured: 44 s against 7-8 s stretches.
+CHECK_UNITS = 6
+#: The same with the probes of other picks a complete search makes when one is refused.
+FULL_CHECK_UNITS = 12
+
 #: ``Deadline.why``: what cut the search short.
 DEADLINE = "deadline"
 REQUESTED = "stop_requested"
@@ -65,8 +93,8 @@ class Deadline:
     """One open deadline: when it started, when it ends (``seconds=None``: never), who
     may ask for a stop before that, and what it stopped."""
 
-    __slots__ = ("asked", "end", "finishing", "gaps", "last", "picked", "seconds", "start",
-                 "stopped", "why")
+    __slots__ = ("asked", "end", "finishing", "gaps", "last", "levers", "picked", "repair",
+                 "rung_at", "rungs", "seconds", "sheets_left", "start", "stopped", "why")
 
     def __init__(self, seconds: float | None, asked: Callable[[], bool] | None = None):
         self.seconds = None if seconds is None else float(seconds)
@@ -79,6 +107,11 @@ class Deadline:
         self.picked = False                     # has a sheet of this build been selected?
         self.last: float | None = None          # when the search last asked
         self.gaps: list[float] = []             # the stretches between its checks
+        self.levers = False                     # does the pick so far have levers?
+        self.sheets_left = 0                    # of a hierarchy, after the one being drawn
+        self.repair: dict | None = None         # what the last repair did
+        self.rung_at: float | None = None       # when the repair last asked
+        self.rungs: list[float] = []            # the stretches between its checks
 
     def passed(self) -> bool:
         return _clock() >= self.end
@@ -89,12 +122,57 @@ class Deadline:
         builds that are written. 0.0 until one stretch has been seen."""
         if not self.gaps:
             return 0.0
-        ordered = sorted(self.gaps)
-        return ordered[-1] + FINAL_UNITS * ordered[len(ordered) // 2]
+        return max(self.gaps) + FINAL_UNITS * self.typical()
 
-    def stop(self, stage: str) -> bool:
-        """Will the deadline have passed by the next check and the written builds?
-        Records ``stage`` as stopped when it will."""
+    def typical(self) -> float:
+        """The median stretch between two checks (0.0 until one has been seen)."""
+        return sorted(self.gaps)[len(self.gaps) // 2] if self.gaps else 0.0
+
+    def warm(self) -> float:
+        """:meth:`typical` without the first stretch, which also fills the caches (twice a
+        later one on the issue's board): held back at that price, a 100 s search ended
+        after one candidate."""
+        rest = self.gaps[1:]
+        return sorted(rest)[len(rest) // 2] if rest else 0.0
+
+    def repair_reserve(self) -> float:
+        """Seconds the search leaves for the last repair of the sheet that is written."""
+        return REPAIR_UNITS * self.warm()
+
+    def rung_too_late(self) -> bool:
+        """Would one more rung of the last repair run into the builds that are written
+        after it: this sheet's, and those of a hierarchy's sheets still to come?"""
+        if self.seconds is None:
+            return False
+        now = _clock()
+        if self.rung_at is not None:
+            self.rungs.append(now - self.rung_at)
+        self.rung_at = now
+        unit = self.warm() or self.typical()
+        rung = max(self.rungs, default=RUNG_UNITS * unit)
+        # the first of this sheet's written builds is the one being repaired
+        written = unit * (FINAL_UNITS * (1 + self.sheets_left) - 1)
+        return now + rung + written >= self.end
+
+    def rung_stop(self, stage: str) -> bool:
+        """:meth:`stop` inside the last repair: may it build another rung? The search's
+        own reserves do not count here, the repair is what they were held back for."""
+        if not self.stopped and self.interrupted(stage):
+            return True                         # asked to stop during a complete search's
+        if self.rung_too_late():
+            self.repair["complete"] = False
+            return self._record(stage)
+        self.repair["builds"] += 1
+        return False
+
+    def check_reserve(self) -> float:
+        """Seconds the checks of a pick with levers take before it is written."""
+        return CHECK_UNITS * self.warm()
+
+    def stop(self, stage: str, *, taking: bool = False) -> bool:
+        """Will the deadline have passed by the next check, the checks of the pick, its
+        repair and the written builds? Records ``stage`` as stopped when it will.
+        ``taking``: the stage may give the pick a lever."""
         if self.interrupted(stage):
             return self._record(stage)
         if self.seconds is None:
@@ -103,7 +181,8 @@ class Deadline:
         if self.last is not None and now > self.last:
             self.gaps.append(now - self.last)
         self.last = now
-        if now + self.lookahead() < self.end:
+        after = self.repair_reserve() + (self.check_reserve() if taking or self.levers else 0.0)
+        if now + self.lookahead() + after < self.end:
             return False
         return self._record(stage)
 
@@ -113,6 +192,10 @@ class Deadline:
         if self.stopped:
             return True
         return self.asked() and self._record(stage, REQUESTED)
+
+    def cut(self, stage: str) -> bool:
+        """End ``stage`` on the clock. Always True."""
+        return self._record(stage)
 
     def _record(self, stage: str, why: str = DEADLINE) -> bool:
         self.why = self.why or why
@@ -146,25 +229,94 @@ def active() -> Deadline | None:
     return _ACTIVE.get()
 
 
-def stop(stage: str) -> bool:
+def stop(stage: str, *, taking: bool = False) -> bool:
     """Should ``stage`` stop offering work? False when no deadline is open."""
     d = _ACTIVE.get()
-    return d is not None and not d.finishing and d.stop(stage)
+    return d is not None and (d.rung_stop(stage) if d.finishing else d.stop(stage, taking=taking))
 
 
 @contextmanager
 def finishing() -> Iterator[None]:
     """The last repair of the sheet a stopped build writes (``stopped_rescue``): for the
-    block :func:`stop` lets work through. The search stays cut short."""
+    block :func:`stop` lets work through while the clock has room for it. The search stays
+    cut short."""
     d = _ACTIVE.get()
     if d is None:
         yield
         return
-    before, d.finishing = d.finishing, True
+    began, before = _clock(), d.finishing
+    d.finishing, d.rung_at = True, None
+    if d.repair is None:
+        d.repair = {"seconds": 0.0, "builds": 0, "complete": True}
     try:
         yield
     finally:
-        d.finishing = before
+        if d.rung_at is not None:               # the last rung had no check after it
+            d.rungs.append(_clock() - d.rung_at)
+        d.finishing, d.rung_at = before, None
+        d.repair["seconds"] += _clock() - began
+
+
+def holds(combo: dict) -> None:
+    """The search holds this pick."""
+    d = _ACTIVE.get()
+    if d is not None:
+        d.levers = bool(combo)
+
+
+def _no_room(d: Deadline, units: int) -> bool:
+    """Would ``units`` stretches run into the repair and the builds that are written?"""
+    after = d.repair_reserve() + FINAL_UNITS * d.typical()
+    return _clock() + units * d.warm() + after >= d.end
+
+
+def checks_cut() -> bool:
+    """Has a clock cut the search short, or is there no room for every check a complete
+    search makes of its pick (then it is cut here)?"""
+    d = _ACTIVE.get()
+    if d is None or d.seconds is None:
+        return False
+    if d.stopped:
+        return d.why == DEADLINE
+    return _no_room(d, FULL_CHECK_UNITS) and d.cut("ship_checks")
+
+
+def no_room_to_check() -> bool:
+    """After :func:`checks_cut`: not even room to check the pick itself?"""
+    d = _ACTIVE.get()
+    return d is not None and _no_room(d, CHECK_UNITS)
+
+
+def room_for_repair() -> bool:
+    """Was the search cut short, with time left for a first rung of the last repair?"""
+    d = _ACTIVE.get()
+    if d is None or not d.stopped:
+        return False
+    d.rung_at = None
+    return not d.rung_too_late()
+
+
+def repair_incomplete() -> None:
+    """The last repair left a rung untried, for its allowance of builds."""
+    d = _ACTIVE.get()
+    if d is not None and d.repair is not None:
+        d.repair["complete"] = False
+
+
+def timed() -> bool:
+    """Is a deadline with a clock open?"""
+    d = _ACTIVE.get()
+    return d is not None and d.seconds is not None
+
+
+def sheets(names: list[str]) -> Iterator[tuple[int, str]]:
+    """``enumerate(names, 1)`` over a hierarchy's sheets. The open deadline knows how many
+    are still to be written, so one sheet's repair does not spend their time."""
+    d = _ACTIVE.get()
+    for number, name in enumerate(names, 1):
+        if d is not None:
+            d.sheets_left, d.levers = len(names) - number, False
+        yield number, name
 
 
 def cut_short() -> bool:
@@ -200,6 +352,12 @@ def requested() -> bool:
     return d is not None and d.why == REQUESTED
 
 
+def why() -> str:
+    """What cut the search short: :data:`DEADLINE` or :data:`REQUESTED` (``""``: nothing)."""
+    d = _ACTIVE.get()
+    return (d.why or "") if d is not None else ""
+
+
 def picked() -> None:
     """A sheet of this build has its lever combo: from here a stop writes what there is."""
     d = _ACTIVE.get()
@@ -229,6 +387,17 @@ def selection_verdict() -> dict:
     if d.why == REQUESTED:
         return {"reason": REQUESTED}
     return {"reason": DEADLINE, "deadline": report(d)}
+
+
+def repair_report(d: Deadline | None) -> dict | None:
+    """``{reserved_seconds, seconds, builds, complete}`` of the last repair: what the
+    search held back for it, what it took, the candidate builds it made, and whether every
+    rung that applied was tried. ``None`` for a search that was not cut short."""
+    if d is None or d.seconds is None or not d.stopped:
+        return None
+    did = d.repair or {"seconds": 0.0, "builds": 0, "complete": False}
+    return {"reserved_seconds": round(d.repair_reserve(), 1),
+            **did, "seconds": round(did["seconds"], 1)}
 
 
 def report(d: Deadline | None) -> dict | None:

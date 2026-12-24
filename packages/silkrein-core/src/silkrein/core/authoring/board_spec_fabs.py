@@ -96,6 +96,10 @@ _JLC_FLOORS = dict(
     # stays 0.25. SR-2956: the build writes the 0.20 as a via-only .kicad_dru
     # rule instead (authoring/via_hole_rule.py).
     min_hole_clearance_floor_mm=0.20,
+    # #689: https://jlcpcb.com/capabilities/pcb-capabilities (read 2026-12-24),
+    # note to "Min. Via hole size/diameter": "Via diameter should be 0.1mm(0.15mm
+    # preferred) larger than Via hole size", a 0.05 mm ring.
+    min_via_annular_ring_floor_mm=0.05,
     copper_weight_oz=1.0,
     # Emitted defaults: comfortably above the floors, matching the repo's
     # existing default_class_template (track 0.20, clearance 0.15, via 0.6/0.3).
@@ -153,6 +157,7 @@ _JLC_ADVANCED_FLOORS = dict(
     # SR-2550: the same published row as the standard tiers (see _JLC_FLOORS).
     # PCBWay's number has not been read, so that profile keeps None.
     min_hole_clearance_floor_mm=0.20,
+    min_via_annular_ring_floor_mm=0.05,       # #689: likewise
 )
 
 # PCBWay HDI / advanced: min trace/space 3 mil = 0.075 mm, laser microvia
@@ -456,6 +461,7 @@ def list_fab_profiles(profile: str | None = None, *,
             "min_via_diameter_mm": p.min_via_diameter_mm,
             "min_via_drill_mm": p.min_via_drill_mm,
             "min_annular_ring_mm": p.min_annular_ring_mm,
+            "min_via_annular_ring_floor_mm": p.min_via_annular_ring_floor_mm,
             "min_hole_mm": p.min_hole_mm,
             "min_pad_hole_mm": p.min_pad_hole_mm,
             "copper_weight_oz": p.copper_weight_oz,

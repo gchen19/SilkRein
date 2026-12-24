@@ -35,6 +35,10 @@
       "ref": "U1",
       "value": "MCUC",
       "symbol": "MCUC_SYM:MCUC",
+      "pin_map": {
+        "98": "48",
+        "99": "47"
+      },
       "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm",
       "subsystem": "debug",
       "sheet": "main",

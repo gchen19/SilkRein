@@ -743,7 +743,7 @@ Each failed tier keeps its reason (`tier3_reason`, `tier4_reason`, …), and tho
 - Extraction (`extraction/extractor.py`, `pinout_extractor.py`, `circuit_extractor.py`, `pin_function_extractor.py`, `pin_limit_extractor.py`):
   - it calls `anthropic.Anthropic().messages.parse()` with Pydantic schemas (`extraction/models.py`: `FootprintExtraction`, `PinoutExtraction`, `CircuitExtraction`, …);
   - it narrows the PDF first with `page_finder.py` and `pdf_slicer.py`;
-  - model and effort come from `model_config.py` (`claude-opus-5-5`, effort `high`, both overridable by env).
+  - model and effort come from `model_config.py` (`claude-opus-5-6`, effort `high`, both overridable by env).
 
 **e. Supply resolution** (`footprints/supply.py`, 1,140 lines; `supply_backends.py`; `supply_cassette.py`)
 - `resolve_supply(query, sources=DEFAULT_SUPPLY_ORDER=("digikey","mouser","lcsc"))` normalises each distributor's listings into `SupplyOffer`. It ranks them with `_offer_sort_key` and returns `{ok, best, rationale, offers, sources}`.
@@ -820,7 +820,7 @@ A stdlib `http.server` that implements KiCad's HTTP-library GET endpoints over a
    - All of these fall through to LCSC.
 8. **SnapEDA is a dead file kept on purpose** (`snapeda.py`, `ENABLED=False`, SR-251). `footprints/__init__.py:7` still says the backends are "Stubbed for now", which is stale.
 9. **Mesh→STEP is a stub.** `threed/bodies.py:60` raises `StepNotImplemented`. Real STEP needs the optional build123d extra, and BGA bodies fall back to a flat box (`generate.py` docstring).
-10. **The extraction quality bench is stale.** `model_config.py` says the Phase 10b extraction bench was last run on Opus 4.7 (3/6 PASS) and has **not** been re-run on `claude-opus-5-5`. PHASES.md:240-244 says the pin-limit paid extraction run and its hand-labelled bench are still pending.
+10. **The extraction quality bench is stale.** `model_config.py` says the Phase 10b extraction bench was last run on Opus 5.5 (5/6 PASS) and has **not** been re-run on `claude-opus-5-6`. PHASES.md:240-244 says the pin-limit paid extraction run and its hand-labelled bench are still pending.
 11. **`fetcher.USER_AGENT` points at an old personal repo URL** (`datasheets/fetcher.py:48`). It should carry the project's public identity.
 12. **Credential-gated paths.** These need keys: DigiKey (`DIGIKEY_CLIENT_ID` / `SECRET`), Mouser (`MOUSER_API_KEY`) and Anthropic, for extraction. Offline coverage exists for DigiKey, Mouser and LCSC through the cassettes and injectable `search_fn` / `fetch_fn` (`kicad_mcp/tests/test_supply_cassette.py`, `test_digikey_backend.py`, `test_mouser_backend.py`, `test_lcsc_backend.py`). The LLM extraction passes have only stubbed-client tests; `pin_function_extractor.py:213` notes that only the stubbed client ever passed one path.
 
@@ -961,7 +961,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 4. Unify the SOIC/QFN/SOT pad math between `footprint_catalog.py` and `footprints/generators.py`, and dedupe `_safe_stem`.
 5. Scope or reset the global `FOOTPRINT_CATALOG` mutations per build.
 6. Add a scipy-sparse PDN solve and lift the 2,500-node cap.
-7. Re-run the extraction bench on Opus 5.5, and fix the stale docstrings (`pdn.py`, `simulation.py`, `impedance.py`, `footprints/__init__.py`).
+7. Re-run the extraction bench on Opus 5.6, and fix the stale docstrings (`pdn.py`, `simulation.py`, `impedance.py`, `footprints/__init__.py`).
 
 ---
 
@@ -1865,10 +1865,13 @@ It runs stages in this order:
 4. **Drill.** Excellon files plus the hit-count report and the PDF map.
 5. **Pick-and-place with DNP reconcile** (`fab_dnp.reconcile`, SR-2607). The footprint's DNP flag
    is set from the symbol in a staged copy (`asm_pcb`), so P&P and BOM drop the same parts.
-   `check_pos` verifies this, and `cleanup` removes the copy after the panel export.
+   `check_pos` verifies this, and `cleanup` removes the copy after the panel export. The file is on
+   the page origin, like the gerbers and drill (#707); `pos_variants` adds a vendor's layout
+   (`fab_placement`).
 6. **BOMs.** `_export_bom_variant` per variant (`raw`, `jlcpcb`, `lcsc`) uses `kicad-cli` field and
    label flags (`_BOM_VARIANT_SPECS`). The optional `jlc_catalog` adds basic/extended, stock and MOQ
-   columns through `parts.footprints.jlc_catalog`.
+   columns through `parts.footprints.jlc_catalog`, and `fab_jlc_part_check` compares each code's
+   catalog part with the symbol (`bom_reports["jlcpcb"]["part_check"]`, #691).
 7. **PDFs and 3D.**
    - PCB and schematic PDFs.
    - `_export_3d` writes STEP or another format. `on_escaping_models` is `refuse` or `strip` (SR-2789).

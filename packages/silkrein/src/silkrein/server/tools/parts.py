@@ -486,9 +486,10 @@ def triage_parts(
     gate_voltage: ``value`` (+ ``tolerance_pct``) or ``min``, ``max``.
 
     ``build`` (+ attrition_pct): price and stock at that count, else ONE.
-    Mixed currencies: ``currency`` {base, rates}.
+    ``currency``: {base, rates}.
 
-    ``candidates``: listings, else a search at ``source`` digikey | mouser.
+    ``candidates``: listings, else a search at ``source`` digikey | mouser:
+    4 calls of ``limit``.
 
     ``part_class``: ldo, buck, boost, buck_boost, power_module, load_switch,
     voltage_reference, opamp, comparator, adc, mosfet, mlcc, resistor,
@@ -497,7 +498,7 @@ def triage_parts(
     max_unit_price, max_moq.
 
     ``ranking``: lexicographic, weighted (``weights`` {field: w}), pareto.
-    ``selection_ok``: ``best`` meets all. ``alternates_for``: find_alternates.
+    ``selection_ok``: ``best`` meets all. ``alternates_for``: a part.
     ``electrical_characteristics_dir``: datasheet tables; ``curves_dir``: plots.
 
     Size: height_mm, area_mm2.
@@ -530,9 +531,8 @@ def find_alternates(
     key_parameters: list | None = None,
 ) -> dict:
     """Second-source search: classify candidates as replacements for a chosen
-    part without a board change (#461). Offline — fetch candidates with
-    ``find_parts_all`` / ``triage_parts`` (``alternates_for=`` runs this on
-    its own search).
+    part without a board change. Offline — fetch candidates with
+    ``find_parts_all`` / ``triage_parts`` (``alternates_for=`` runs this).
 
     ``original`` and each candidate are part records: PartListing-shaped
     dicts (``mpn``, ``parameters``, ``source``, ``quantity_available``) plus,
@@ -549,8 +549,8 @@ def find_alternates(
     * ``functional`` — same class and parameters, another package;
     * ``no`` — a parameter fails or the class differs (``reason``);
     * ``unknown`` — a deciding fact is missing; ``possible`` lists what the
-      known facts still allow. A missing pin map is ``unknown``, never a
-      match.
+      known facts still allow. No pin map is one such;
+      so is ``SOIC-8`` (several bodies) with no width stated.
 
     Pins are compared by function: another spelling of a pin
     (``VSS``/``V-``) matches and is listed in ``pins.names_differ``; a

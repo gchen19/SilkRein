@@ -132,6 +132,8 @@ class NetGraph:
 class CausalityGraph:
     """Directed dependency graph: edge A→B means "A must be alive for B to come up"."""
     graph: nx.DiGraph = field(default_factory=nx.DiGraph)
+    # Enable / reset pins no output drives, by verdict (see ``held_pins``).
+    control_pins: dict[str, list[dict]] = field(default_factory=dict)
 
     def add_power_edge(self, rail: str, consumer: str) -> None:
         self.graph.add_edge(rail, consumer, kind="power")

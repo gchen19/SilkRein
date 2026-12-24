@@ -201,7 +201,8 @@ def main() -> dict:
         cli = KiCadCli()
         sch_path = OUT_DIR / "solar_charger_inferred.kicad_sch"
         erc_result = cli.erc(sch_path)
-        report = erc_result.report or {}
+        from silkrein.core.run_report import require_report
+        report = require_report(erc_result, "ERC")
         # KiCad ERC JSON nests counts under different keys depending on
         # version; tolerate both.
         err_count = (report.get("error_count")

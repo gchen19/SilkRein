@@ -141,7 +141,7 @@ def _write_impedance_pcb(path: Path) -> None:
         '\t(net 3 "USB_N")', '\t(net 4 "STRIP")',
         seg((10, 10), (30, 10), 0.33, "F.Cu", 1, 1),   # ≈50 Ω microstrip
         seg((10, 20), (30, 20), 0.2, "F.Cu", 2, 2),    # USB_P, 20 mm
-        seg((10, 30), (28, 30), 0.2, "F.Cu", 3, 3),    # USB_N, 18 mm (2 mm skew)
+        seg((10, 20.4), (28, 20.4), 0.2, "F.Cu", 3, 3),  # USB_N, 18 mm (2 mm skew), 0.2 mm gap
         seg((10, 40), (30, 40), 0.2, "In1.Cu", 4, 4),  # stripline
         ")",
     ]) + "\n"

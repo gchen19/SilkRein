@@ -37,9 +37,34 @@ from .registry_levers import (
 from .selection import _AUTO_LEVER_CANDIDATES, _pick_best_lever_run, _spec_key
 
 
-def _best(build) -> None:
+def _best(build, displaced_by="") -> None:
     """#498: tell the build's status record the pick so far."""
-    build_status.best(build[0], build[3], cost=build[2])
+    build_status.best(build[0], build[3], cost=build[2], displaced_by=displaced_by)
+    build_deadline.holds(build[0])
+
+
+def _checkable(spec, chosen, runs):
+    """The pick to check on the sheet it ships: ``chosen``, or #669 the default build when a
+    deadline cut the search short and that sheet carries a LETHAL, or there is no time to
+    look. The time a complete search spends on other picks is the last repair's there."""
+    _best(chosen)
+    build_status.doing("checking the pick on the sheet it ships")
+    base = next((t for t in runs if not t[0]), None)
+    if not chosen[0] or base is None or not build_deadline.checks_cut():
+        return chosen
+    if build_deadline.no_room_to_check():
+        refused = "no time was left in the budget to check it on the sheet it ships"
+    else:
+        from .ship_lethal_guard import said, shipped_lethal_kinds
+        from .verification.emit_cache import cached_run_once
+        try:
+            refused = said(shipped_lethal_kinds(spec, cached_run_once(spec, chosen[0])) or {})
+        except Exception as exc:
+            refused = f"its sheet could not be built: {type(exc).__name__}"
+    if not refused:
+        return chosen
+    _best(base, refused)
+    return base
 
 
 def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None, top=False):
@@ -443,8 +468,7 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
         build=lambda combo: _budgeted_build(spec, circuit, combo, key, budget),
         stop=lambda: (budget is not None and budget.exhausted) or _swept_out())
 
-    _best(chosen)
-    build_status.doing("checking the pick on the sheet it ships")
+    chosen = _checkable(spec, chosen, runs)
     # SR-1634 arm 2 (default OFF): the wire re-rank runs BEFORE every whole-pick
     # ship-frame floor below (SR-997 shorts, SR-1596 lethal, SR-126 guard), so those
     # floors still have the last word on whatever it picks.
@@ -524,11 +548,12 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
     if legibility_guard and chosen[0] and _ship_guard.guard_fires(
             spec, chosen[0], metered=budget is not None or _swept_out()):
         chosen = _ship_guard.guarded_fallback(
-            spec, chosen, built, next((t for t in runs if not t[0]), chosen),
+            spec, chosen, [] if build_deadline.why() == build_deadline.DEADLINE else built,
+            next((t for t in runs if not t[0]), chosen),
             family=lambda t: _family(ctx, t),
             metered=budget is not None or _swept_out())
 
-    _best(chosen)
+    _best(chosen, "a check of the sheet as drawn for shipping preferred another pick")
     combo = chosen[0]
     if use_memo and key is not None and not build_deadline.cut_short():   # #498
         _REGISTRY_COMBO_CACHE[key] = combo

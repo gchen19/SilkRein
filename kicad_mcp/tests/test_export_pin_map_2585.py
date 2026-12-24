@@ -426,14 +426,19 @@ _STM_PINS = [("30", "PA9", "bidirectional"), ("31", "PA10", "bidirectional"),
 _NRF_PINS = [(str(i), f"P0.{i:02d}", "bidirectional") for i in range(10)]
 
 
-def test_uart_direction_comes_from_the_far_end_not_the_net_name():
-    # the nets are named from the BRIDGE's side: "TX" is the bridge's TXD
-    nl = _netlist("STM32F103C8Tx", "MCU_ST_STM32F1", _STM_PINS, {
-        "USART1_TX": ["U1.31", "U2.21"],      # PA10 <- bridge TXD : MCU receives
-        "USART1_RX": ["U1.30", "U2.20"],      # PA9  -> bridge RXD : MCU transmits
-    }, extra={"U2": _BRIDGE})
-    sk = _skeleton(nl)
+def test_uart_direction_needs_the_far_end_and_the_net_name_to_agree():
+    # named from the MCU's side: TX ends on the bridge's RXD
+    sk = _skeleton(_netlist("STM32F103C8Tx", "MCU_ST_STM32F1", _STM_PINS, {
+        "USART1_TX": ["U1.30", "U2.20"], "USART1_RX": ["U1.31", "U2.21"],
+    }, extra={"U2": _BRIDGE}))
     assert "pinctrl-0 = <&usart1_tx_pa9 &usart1_rx_pa10>;" in sk["dts"]
+    # named from the BRIDGE's side, and no pin table to settle it: a TODO each
+    sk = _skeleton(_netlist("STM32F103C8Tx", "MCU_ST_STM32F1", _STM_PINS, {
+        "USART1_TX": ["U1.31", "U2.21"], "USART1_RX": ["U1.30", "U2.20"],
+    }, extra={"U2": _BRIDGE}))
+    assert sk["derived"] == [] and "&usart1" not in sk["dts"]
+    by_name = {t["name"]: t["reason"] for t in sk["todo"]}
+    assert "the net name says TX and the far end says RX (U2.21 is named TXD)" in by_name["PA10"]
 
 
 def test_uart_with_no_named_far_end_is_a_todo_never_a_guess():

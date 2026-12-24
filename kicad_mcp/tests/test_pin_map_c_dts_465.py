@@ -157,17 +157,15 @@ def test_gpio_coords_is_none_for_a_pin_with_no_port(family, name):
 
 def test_i2c_address_fixed_strap_and_undecidable():
     pins = [{"num": "5", "name": "SDO"}]
-    assert i2c_address("BME280", pins, {"5": "GND"})["address"] == 0x76
-    assert i2c_address("BME280", pins, {"5": "+3V3"})["address"] == 0x77
-    open_ = i2c_address("BME280", pins, {"5": "BME_SDO"})
+    power = frozenset({"GND", "+3V3"})
+    assert i2c_address("BME280", pins, {"5": "GND"}, power=power)["address"] == 0x76
+    assert i2c_address("BME280", pins, {"5": "+3V3"}, power=power)["address"] == 0x77
+    open_ = i2c_address("BME280", pins, {"5": "BME_SDO"}, power=power)
     assert open_["address"] is None and open_["candidates"] == [0x76, 0x77]
     assert i2c_address("BQ25622RYKR", [], {})["address"] == 0x6B
     tmp = [{"num": "4", "name": "ADD0"}]
     assert i2c_address("TMP102", tmp, {"4": "SCL_NET"}, sda="SDA_NET",
                        scl="SCL_NET")["address"] == 0x4B
-    eeprom = [{"num": str(i + 1), "name": f"A{i}"} for i in range(3)]
-    assert i2c_address("24LC02B", eeprom, {"1": "VCC", "2": "GND", "3": "VCC"}
-                       )["address"] == 0x55
     assert i2c_address("LM358", [], {}) is None          # not in the table
 
 

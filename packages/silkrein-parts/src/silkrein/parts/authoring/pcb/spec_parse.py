@@ -31,6 +31,7 @@ from silkrein.core.authoring.pcb.spec_model import (
 )
 from silkrein.core.authoring.ratings import parse_part_ratings
 from silkrein.core.authoring.sch.pose import parse_sch_pose
+from silkrein.core.authoring.spec_keys import check_spec_keys
 from silkrein.core.lib_id_policy import LibIdRefused
 from silkrein.parts.authoring import distributor_pn
 from silkrein.parts.authoring import library_footprint as _library_footprint
@@ -196,6 +197,9 @@ def parse_spec(obj: dict, *, strict: bool = True,
     ``.pretty`` dirs) that our minimal catalog doesn't cover. PCB emission
     still requires a known footprint; only sch emission tolerates arbitrary
     footprint strings.
+
+    Both modes refuse a misspelled key and a net with no nodes, and warn about any
+    other key nothing reads (:mod:`silkrein.core.authoring.spec_keys`).
     """
     if not isinstance(obj, dict):
         raise ValueError(f"spec must be a dict, got {type(obj).__name__}")
@@ -215,6 +219,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
     nets_raw = obj.get("nets", [])
     if not isinstance(parts_raw, list) or not isinstance(nets_raw, list):
         raise ValueError("'parts' and 'nets' must both be lists")
+    check_spec_keys(obj)                                               # #684
 
     parts: list[PartSpec] = []
     # SR-229 multi-unit instances: a ref MAY appear on several entries when every

@@ -55,6 +55,11 @@ def _combo(fixture: str) -> dict:
 
 
 def _build(spec: dict, out: Path, **kw) -> dict:
+    # i2c_pullup_pair's MCU numbers its supply pins 98 / 99, which its LQFP-48 has no pads
+    # for: a refusal since #693. The committed spec stays (its hash is in a manifest).
+    pads = {"MCUI": {"98": "48", "99": "47"}}
+    spec = {**spec, "parts": [{**p, "pin_map": pads[p["value"]]} if p.get("value") in pads
+                              else p for p in spec["parts"]]}
     return build_project(spec, out, project_name="p", strict_footprints=False, **kw)
 
 

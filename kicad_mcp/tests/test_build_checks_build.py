@@ -56,15 +56,15 @@ def test_the_delivered_schematic_is_checked(tmp_path, path):
 def test_a_spec_mistake_is_warned_and_does_not_stop_the_build(tmp_path):
     spec = copy.deepcopy(SPEC)
     led = next(p["ref"] for p in spec["parts"] if "LED" in str(p.get("symbol")))
-    spec["parts"][0]["vlaue"] = "x"
+    spec["parts"][0]["tolerance"] = "1%"
     for net in spec["nets"]:                                  # turn the LED round
         for node in net["nodes"]:
             if node[0] == led:
                 node[1] = {"1": "2", "2": "1"}[str(node[1])]
     r = _build(spec, tmp_path / "typo")
-    said = [w for w in r["warnings"] if w.startswith("spec ")]
+    said = [w for w in r["warnings"] if w.startswith(("spec ", "spec:"))]
     assert r["ok"] is True
-    assert any("spec.unknown_key" in w and "Did you mean 'value'?" in w for w in said), said
+    assert sum("'tolerance'" in w for w in said) == 1, said
     assert any("parts.polarity_suspect" in w for w in said), said
     assert all(f["severity"] != "info" for f in r["spec_check"]["findings"])
     # the rest of the check's warnings stay in ``spec_check``, out of the build's list
@@ -207,14 +207,14 @@ def test_a_board_only_build_says_nothing_of_the_sheets(tmp_path, net):
     """Both nets are errors on a drawn sheet; a build that draws none goes through."""
     from silkrein.authoring.authoring.spec_check import SHEET_ONLY_RULES
     spec = {"parts": [{"ref": f"R{i}", "value": "1k", "footprint": "0603", "sheet": sheet,
-                       "at_mm": [40 + 20 * i, 50], "vlaue": "x"}
+                       "at_mm": [40 + 20 * i, 50], "tolerance": "1%"}
                       for i, sheet in enumerate("aab", 1)],
             "nets": [{"name": "A", "nodes": [[f"R{i}", "1"] for i in (1, 2, 3)], **net},
                      {"name": "GND", "nodes": [[f"R{i}", "2"] for i in (1, 2, 3)]}]}
     assert build_checks.spec_check_report(spec)["counts"]["by_severity"]["error"] == 1
     r = _build(spec, tmp_path, schematic=False)
-    said = [w for w in r["warnings"] if w.startswith("spec ")]
-    assert r["ok"] is True and len(said) == 1 and "spec.unknown_key" in said[0], said
+    said = [w for w in r["warnings"] if w.startswith(("spec ", "spec:"))]
+    assert r["ok"] is True and len(said) == 1 and "'tolerance'" in said[0], said
     counts = r["spec_check"]["counts"]
     assert not SHEET_ONLY_RULES & set(counts["by_rule"])
     assert counts["by_severity"]["error"] == 0

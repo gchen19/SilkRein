@@ -247,8 +247,10 @@ def lines_panel(lines, *, size: int = 18, wrap: int = 52):
 
 # ---------------------------------------------------------------- demo 1 --
 def blinker() -> Movie:
-    m = Movie("blinker", "live MCP calls  ·  KiCad 10.0.9  ·  Freerouting 2.5.0")
+    m = Movie("blinker", "live MCP calls")
     c = m.by_n
+    router = re.search(r"Freerouting v([\d.]+)", json.dumps(c[7]["result"]))[1]   # the one that ran
+    m.subtitle += f'  ·  KiCad {c[4]["result"]["drc"]["report"]["kicad_version"]}  ·  Freerouting {router}'
     tmpl = c[1]["result"]["achieved"]
     refused, built, ver = c[2]["result"], c[3]["result"], c[4]["result"]
     route, fab = c[7]["result"], c[9]["result"]
@@ -257,7 +259,9 @@ def blinker() -> Movie:
     part_off = off.split("of ")[1].split(" part")[0]
     np = built["netlist_partition"]
     erc_err = ver["erc_completeness"]["errors"]
-    drc_lines = ver["drc"]["stdout"].splitlines()
+    found = {k: v["total"] for k, v in ver["drc"]["report"]["counts"].items()}   # the lists in it are cut short
+    drc_lines = [f'Found {found["violations"]} violations', f'Found {found["unconnected_items"]} unconnected items',
+                 f'Found {found["schematic_parity"]} schematic parity issues']
     unconn = route["drc_delta"]["by_kind"]["unconnected_items"]
     viol = route["drc_delta"]["by_kind"]["violations"]
     segs = route["plane_layers"]["segments_by_layer"]
@@ -278,7 +282,7 @@ def blinker() -> Movie:
                 return ("9 parts, board 40×30 mm", f"REFUSED: {pads_off} pads off the board", False)
             return ("place_board=True", f'ok  ·  netlist {r["netlist_partition"]["pins_compared"]} pins match', True)
         if t == "verify":
-            return ("blinker.kicad_pro", f"ERC {erc_err} errors  ·  DRC 0 violations", True)
+            return ("blinker.kicad_pro", f'ERC {erc_err} errors  ·  DRC {found["violations"]} violations', True)
         if t == "render_schematic":
             return ("crop=True", "schematic.png", True)
         if t == "render_pcb":
@@ -326,7 +330,7 @@ def blinker() -> Movie:
         ("outline fit", f'{built["outline_fit"]["pads_off_board"]} pads off board', GOOD),
         ("parts / nets", f'{built["part_count"]} / {built["net_count"]}', None),
         ("netlist vs spec", f'{np["pins_compared"]} pins, {len(np["merged"])} shorts, {len(np["split"])} opens', GOOD),
-        ("schematic", f'drawn by {built["engine"]}', None),
+        ("schematic", "drawn by the rule layout" if built["engine"] == "rule" else f'drawn by {built["engine"]}', None),
         ("build time", f'{c[3]["elapsed_s"]:.0f} s', None)]),
         "Rebuilt with the board placer", "The agent re-runs with place_board=True. The placer fits all 9 parts on the "
         "40 × 30 mm outline, and kicad-cli's netlist of the drawn schematic matches the spec pin for pin.",
@@ -334,9 +338,9 @@ def blinker() -> Movie:
     m.hold(m.frame(4, short, lines_panel([
         ("$ kicad-cli sch erc", MUTED), (f"ERC: {erc_err} errors, 0 net merges", GOOD), ("", None),
         ("$ kicad-cli pcb drc --schematic-parity", MUTED),
-        *[(ln, GOOD if "0 " in ln else None) for ln in drc_lines[:3]]], size=17),
-        "verify: ERC + DRC", "ERC is clean and DRC finds no violations or parity issues. The 17 unconnected "
-        "items are the ratsnest: nothing is routed yet.", verdict=("ERC 0 · DRC 0", True)), 4.0)
+        *[(ln, GOOD if " 0 " in ln else None) for ln in drc_lines]], size=17),
+        "verify: ERC + DRC", "ERC is clean and DRC finds no violations or parity issues. The "
+        f"{found['unconnected_items']} unconnected items are the ratsnest: nothing is routed yet.", verdict=("ERC 0 · DRC 0", True)), 4.0)
     m.hold(m.frame(5, short, img("schematic.png"), "render_schematic",
                    "The agent renders the schematic and looks at it. ERC-clean does not mean legible, so it is "
                    "checked by eye every time."), 4.0)

@@ -1300,11 +1300,12 @@ def _grade_si_impedance(rep: dict, blk: dict, targets: dict[str, float],
                   f"{target} ohm ±{tol}%")
     if want is None:
         return
-    # Zdiff is only computable when the scenario states the pair spacing —
-    # the board does not record it.
+    # Zdiff is only computable when the scenario states a pair spacing to look
+    # for, and only for legs that run together: the tool measures the gap (#687).
     if not pairs:
+        said = "; ".join(p["reason"] for p in rep.get("diff_pairs", []) if p.get("reason"))
         check("differential impedance", False,
-              "no diff pair with a computable Zdiff "
+              said or "no diff pair with a computable Zdiff "
               "(needs diff_spacing_mm and a detected pair)", f"{want} ohm ±{dtol}%")
     for p in pairs:
         name = "/".join(p["pair"])
@@ -1404,7 +1405,8 @@ def grade_si(pcb: Path, rubric: dict) -> dict:
             tolerance_ps=spec.get("max_skew_ps"), **geom)
         entry = next((g for g in rep["groups"] if g["group"] == label), None)
         if entry is None:
-            check(f"length_match {label}", False, "not analyzed",
+            check(f"length_match {label}", False,
+                  {"not_checked": [n["why"] for n in rep["not_checked"]]},
                   spec.get("max_skew_mm"))
             continue
         out.setdefault("length_match", []).append(entry)

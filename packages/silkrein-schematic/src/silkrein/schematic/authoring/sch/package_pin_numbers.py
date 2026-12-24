@@ -78,7 +78,9 @@ def _variant_block(block: str, lib_id: str, variant: str, mapping: dict[str, str
     moved onto the pads."""
     old_bare, new_bare = lib_id.rpartition(":")[2], variant.rpartition(":")[2]
     out = block.replace(f'(symbol "{lib_id}"', f'(symbol "{variant}"', 1)
-    out = out.replace(f'(symbol "{old_bare}_', f'(symbol "{new_bare}_')
+    # The unit suffix keeps a library called ``<name>_SYM`` out of the match (#693).
+    out = re.sub(rf'\(symbol "{re.escape(old_bare)}(?=_\d+_\d+")',
+                 lambda _m: f'(symbol "{new_bare}', out)
     return re.sub(r'(\(number\s+")([^"]+)(")',
                   lambda m: m.group(1) + mapping.get(m.group(2), m.group(2)) + m.group(3), out)
 

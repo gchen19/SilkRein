@@ -76,6 +76,8 @@ import copy
 import tempfile
 from pathlib import Path
 
+from silkrein.core import build_status
+
 from . import run_stats
 
 #: Incumbents the guard may build and read per ship, beyond the pick itself. Two
@@ -134,6 +136,7 @@ SPEC_NET_MERGE = "spec_net_merge"
 #: Pseudo-kind (SR-3446): spec nets the shipped sheet's KiCad netlist leaves in
 #: two or more pieces — an open. SR-3391 shipped NE555 DIS that way.
 SPEC_NET_SPLIT = "spec_net_split"
+_KIND_WORDS = {SPEC_NET_MERGE: "nets shorted as drawn", SPEC_NET_SPLIT: "nets open as drawn"}
 
 
 def shipped_net_merges(spec, sch_path) -> int:
@@ -160,6 +163,18 @@ def shipped_partition_counts(spec, sch_path) -> tuple[int, int]:
     return len(rep.get("merged") or []), len(rep.get("split") or [])
 
 
+def said(kinds: dict) -> str:
+    """The LETHAL ``kinds`` of a sheet in words (``""``: none)."""
+    return ", ".join(f"{_KIND_WORDS.get(k, k)}: {n}" for k, n in sorted(kinds.items()))
+
+
+def _say_verdict(combo, kinds: dict | None) -> None:
+    """Tell the status record what ``kinds`` says of ``combo``'s sheet. Unmeasurable
+    (``None``) says nothing: the pick stays unchecked."""
+    if kinds is not None:
+        build_status.ship_check(combo or {}, refused=said(kinds))
+
+
 def guard_ship(spec, combo, res, *, incumbents, ship, diag=None):
     """``(combo, res)`` to SHIP: the pick, unless an incumbent's shipped sheet is
     strictly cleaner on the LETHAL kinds (module docstring).
@@ -168,7 +183,8 @@ def guard_ship(spec, combo, res, *, incumbents, ship, diag=None):
     ``ship(combo)`` returns an incumbent's shipped build. ``incumbents`` is
     tried in order, deduplicated, the pick itself skipped, at most
     :data:`MAX_INCUMBENTS`; the first strictly-cleaner one wins. A failure on
-    any side keeps the pick."""
+    any side keeps the pick. The verdict goes to the build's status record (#669),
+    before the incumbents are built: that is minutes on a pin-dense sheet."""
     from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 
     from .lethal_floor import kinds_cleaner
@@ -178,6 +194,7 @@ def guard_ship(spec, combo, res, *, incumbents, ship, diag=None):
         run_stats.bump_unmeasured("ship_lethal")
         return combo, res
     pick = shipped_lethal_kinds(spec, res, circuit)
+    _say_verdict(combo, pick)
     if not pick:                       # LETHAL-clean, or unmeasurable
         return combo, res
     shorted = bool(pick.get(SPEC_NET_MERGE) or pick.get(SPEC_NET_SPLIT))
@@ -209,5 +226,6 @@ def guard_ship(spec, combo, res, *, incumbents, ship, diag=None):
                             rationale=f"combo={'+'.join(sorted(combo or {})) or '{}'}"
                                       f" ships LETHAL {pick}; incumbent "
                                       f"{'+'.join(sorted(inc)) or '{}'} ships {alt}")
+            _say_verdict(inc, alt)
             return inc, inc_res
     return combo, res

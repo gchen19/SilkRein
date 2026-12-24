@@ -276,7 +276,8 @@ def _try_net(pcb: Path, cur: Path, cur_report: dict, cand: Path, row: dict,
     if not verdict["adopt"]:
         b, a = row["unconnected_before"], row["unconnected_after"]
         added = row["errors_added_by_type"]
-        row["reason"] = (f"unconnected {b} -> {a}: routes no more" if a >= b else
+        row["reason"] = (verdict["reason"] if a is None else
+                         f"unconnected {b} -> {a}: routes no more" if a >= b else
                          f"unconnected {b} -> {a} but ADDS DRC errors {added}")
         return None
     row["outcome"] = "adopted"

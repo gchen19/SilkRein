@@ -49,7 +49,8 @@ def add_exposed_pad(fp: Footprint, number: str | int, x: float, y: float, w: flo
                     via_pad_mm: float = VIA_PAD_MM) -> str | None:
     """Append the exposed pad ``number`` (``w`` x ``h`` at ``x, y``) to ``fp``.
 
-    Returns a sentence when thermal vias were asked for but do not fit."""
+    Returns a sentence when thermal vias were asked for but do not fit, and adds
+    it to ``fp.notes`` for a caller that only gets the finished footprint."""
     copper = Pad(number=number, type=Pad.TYPE_SMT, shape=Pad.SHAPE_RECT,
                  at=[x, y], size=[w, h], layers=["F.Cu", "F.Mask"])
     copper.kicad_property = "pad_prop_heatsink"
@@ -73,8 +74,10 @@ def add_exposed_pad(fp: Footprint, number: str | int, x: float, y: float, w: flo
                           size=[round(win[0], 3), round(win[1], 3)], layers=["F.Paste"]))
     if not vias:
         if thermal_vias:
-            return (f"thermal vias are recommended but do not fit a {w:g} x {h:g} mm "
+            note = (f"thermal vias are recommended but do not fit a {w:g} x {h:g} mm "
                     f"exposed pad; none were placed")
+            fp.notes.append(note)
+            return note
         return None
     for dx in _crossings(nx, w):
         for dy in _crossings(ny, h):

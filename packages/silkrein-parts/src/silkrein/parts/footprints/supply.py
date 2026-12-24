@@ -672,8 +672,8 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
 
     Upgrades the keyword-only distributor adapter: when a ``SupplyQuery`` carries
     triage ``filters`` + a ``part_class``, it discovers DigiKey's FilterOptions
-    for the query, translates the constraints it can express into
-    ``ParameterFilterRequests``, and re-queries *filtered* — marking its source
+    for the query, translates the constraints it can express into a
+    ``ParameterFilterRequest``, and re-queries *filtered* — marking its source
     ``filtered: "server"`` (or ``"partial"`` when some constraints fall back to
     the client-side pass, ``"client"`` when none push down). A query with no
     filters is byte-identical to the base keyword adapter. Because
@@ -698,54 +698,29 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
         if not (q.filters and q.part_class):
             return super().search(q)
 
-        from silkrein.parts.footprints.digikey_parametric import build_parameter_filter_requests
+        from silkrein.parts.footprints.digikey_parametric import filtered_search
 
         def _cands(listings: list) -> list:
             return [_candidate_from_listing(self.name, li.to_dict())
                     for li in listings]
 
-        # 1. Discovery keyword call → listings + FilterOptions buckets.
-        listings, meta = self._be.search_parts(
-            q.query, limit=q.limit, manufacturer=q.manufacturer,
-        )
-        if meta.get("error"):
+        found = filtered_search(self._be, q.query, part_class=q.part_class,
+                                constraints=q.filters, limit=q.limit,
+                                manufacturer=q.manufacturer)
+        out = {"returned": len(found.listings), "total": found.meta.get("total"),
+               "filtered": found.filtered}
+        if found.meta.get("error"):
             # Degrade: hand back whatever we got; find_parts_all's client pass
             # still enforces the constraints over the merged set.
-            out = {"returned": len(listings), "total": meta.get("total"),
-                   "error": meta["error"], "filtered": "client"}
-            return _cands(listings), out
-
-        requests, pushed, residual = build_parameter_filter_requests(
-            q.part_class, q.filters, meta.get("filter_options") or [],
-        )
-
-        filtered = "client"
-        refused: list = []
-        if requests:
-            # 2. Filtered keyword call with the resolved ParameterFilterRequests.
-            f_listings, f_meta = self._be.search_parts(
-                q.query, limit=q.limit, manufacturer=q.manufacturer,
-                filter_request={"ParameterFilterRequests": requests},
-            )
-            if f_meta.get("error"):
-                # Filtered call failed — keep discovery listings, client pass.
-                f_meta = {}
-            else:
-                # What DigiKey filtered out still goes to the merge, as evidence
-                # only: a part it gives a failing value for must not come back as
-                # another vendor's listing without that value (#581).
-                kept = {normalize_mpn(li.mpn) for li in f_listings}
-                refused = [li for li in listings if normalize_mpn(li.mpn) not in kept]
-                listings, meta = f_listings, f_meta
-                filtered = "server" if not residual else "partial"
-
-        out = {"returned": len(listings), "total": meta.get("total"),
-               "filtered": filtered,
-               "parametric_pushdown": {"pushed": pushed, "residual": residual}}
-        if meta.get("rate_limited"):
+            return _cands(found.listings), {**out, "error": found.meta["error"]}
+        out["parametric_pushdown"] = {"pushed": found.pushed, "residual": found.residual}
+        if found.meta.get("rate_limited"):
             out["rate_limited"] = True
-        return _cands(listings) + [
-            {**c, "filtered_out": True} for c in _cands(refused)], out
+        # What DigiKey filtered out still goes to the merge, as evidence only: a part
+        # it gives a failing value for must not come back as another vendor's listing
+        # without that value (#581).
+        return _cands(found.listings) + [
+            {**c, "filtered_out": True} for c in _cands(found.refused)], out
 
 
 class _LCSCSearchBackend:

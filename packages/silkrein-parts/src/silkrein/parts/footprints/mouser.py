@@ -579,6 +579,7 @@ class MouserBackend:
         manufacturer: Optional[str] = None,
         search_options: Optional[str] = None,
         manufacturer_id: Optional[int] = None,
+        offset: int | None = None,
     ) -> tuple[list[MouserPartListing], dict]:
         """Keyword/MPN selection search — the working metadata path.
 
@@ -591,7 +592,8 @@ class MouserBackend:
         (from :meth:`list_manufacturers`) switches to Mouser's server-side
         manufacturer filter (``search/keywordandmanufacturer``); otherwise a
         ``manufacturer`` name floats matching hits to the top client-side
-        (alias-aware), keeping non-matches visible.
+        (alias-aware), keeping non-matches visible. ``offset`` skips that many
+        hits, for a later page.
 
         Rate-limited to the Mouser ToS ceilings (may briefly block on the
         per-minute window; raises :class:`MouserRateLimitError` on the daily
@@ -615,13 +617,13 @@ class MouserBackend:
             url = self._search_url("keywordandmanufacturer")
             body = {"SearchByKeywordMfrRequest": {
                 "manufacturerId": int(manufacturer_id),
-                "keyword": kw, "records": records, "startingRecord": 0,
+                "keyword": kw, "records": records, "startingRecord": offset or 0,
                 "searchOptions": opt, "searchWithYourSignUpLanguage": "",
             }}
         else:
             url = self._search_url("keyword")
             body = {"SearchByKeywordRequest": {
-                "keyword": kw, "records": records, "startingRecord": 0,
+                "keyword": kw, "records": records, "startingRecord": offset or 0,
                 "searchOptions": opt, "searchWithYourSignUpLanguage": "",
             }}
 

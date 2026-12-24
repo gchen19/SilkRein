@@ -389,11 +389,13 @@ def _probe_text(text: str, work_dir: Path, tag: str, route_nets,
 
 def _hard_drc_count(cli, pcb: Path, work_dir: Path, tag: str) -> Optional[int]:
     """Count actionable DRC violations (everything outside ``_DRC_IGNORE``) on
-    ``pcb``. Returns ``None`` if kicad-cli can't run — the guard then degrades to
-    off (the KRT key + courtyard guard remain). Never raises."""
+    ``pcb``. Returns ``None`` if kicad-cli can't run or gives no report: on the
+    baseline the guard then degrades to off (the KRT key + courtyard guard
+    remain), on a candidate the move is refused. Never raises."""
+    from silkrein.core.run_report import require_report
     try:
-        rep = cli.drc(pcb, report_path=work_dir / f"{tag}.drc.json",
-                      schematic_parity=False, rules_from=pcb).report or {}
+        rep = require_report(cli.drc(pcb, report_path=work_dir / f"{tag}.drc.json",
+                                     schematic_parity=False, rules_from=pcb))
     except Exception:
         return None
     return sum(1 for v in rep.get("violations", [])
@@ -548,7 +550,7 @@ def refine_pcb_by_routability(
                     # would-commit candidate.
                     if base_hard is not None:
                         hard = _hard_drc_count(cli, trial_pcb, wd, f"iter{it}")
-                        if hard is not None and hard > base_hard:
+                        if hard is None or hard > base_hard:
                             drc_rejected += 1
                             if it >= max_iters:
                                 break

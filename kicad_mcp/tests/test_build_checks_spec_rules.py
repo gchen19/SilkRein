@@ -25,7 +25,7 @@ from silkrein.parts.authoring import stock_symbols
 DATASETS = Path(__file__).parent / "datasets"
 REFS = DATASETS / "hand_authored_references"
 CORPUS = sorted({*DATASETS.rglob("spec.json"), *DATASETS.rglob("*.spec.json")})
-NEW_RULES = {"spec.unknown_key": "warning", "parts.polarity_suspect": "warning",
+NEW_RULES = {"parts.polarity_suspect": "warning",
              "parts.pinout_mismatch": "warning"}
 
 
@@ -59,79 +59,6 @@ def _spec(**parts_or_nets) -> dict:
 
 def test_the_new_rules_are_registered_with_their_severity():
     assert {r: RULES[r] for r in NEW_RULES} == NEW_RULES
-
-
-# --- spec.unknown_key --------------------------------------------------------------
-
-def _mistyped(level: str, key: str) -> dict:
-    spec = _spec(board={"layers": 2}, metadata={"title": "t"},
-                 placement_prefs={"density": "compact"},
-                 annotations=[{"text": "t", "at_mm": [1, 2]}])
-    at = {"top": spec, "part": spec["parts"][1], "net": spec["nets"][1],
-          "annotations": spec["annotations"][0]}.get(level)
-    (spec[level] if at is None else at)[key] = "x"
-    return spec
-
-
-@pytest.mark.parametrize(("level", "key", "meant"), [
-    ("top", "placement_pref", "placement_prefs"), ("part", "purpos", "purpose"),
-    ("part", "vlaue", "value"), ("part", "rotation", "rotation_deg"),
-    ("net", "diretcion", "direction"), ("net", "net_stlye", "net_style"),
-    ("board", "fab_profil", "fab_profile"), ("metadata", "titel", "title"),
-    ("placement_prefs", "densty", "density"), ("annotations", "styel", "style")])
-def test_a_misspelt_key_is_named_with_the_key_it_was_meant_to_be(level, key, meant):
-    hits = _hits(_mistyped(level, key), "spec.unknown_key")
-    assert len(hits) == 1, hits
-    assert repr(key) in hits[0]["message"] and f"Did you mean {meant!r}?" in hits[0]["message"]
-    assert hits[0]["refs"] == (["R1"] if level == "part" else [])
-    assert hits[0]["nets"] == (["LED_A"] if level == "net" else [])
-    assert hits[0]["severity"] == "warning"
-
-
-def test_a_key_like_no_other_gets_no_guess_and_an_underscore_key_is_a_comment():
-    spec = _spec(zzzz=1, _comment="why")
-    spec["parts"][0]["_note"] = spec["nets"][0]["_note"] = "why"
-    hits = _hits(spec, "spec.unknown_key")
-    assert len(hits) == 1 and "Did you mean" not in hits[0]["message"]
-
-
-def test_a_key_on_many_parts_is_one_finding():
-    spec = _spec()
-    for p in spec["parts"]:
-        p["vlaue"] = "x"
-    (hit,) = _hits(spec, "spec.unknown_key")
-    assert hit["refs"] == ["D1", "J1", "R1"]
-
-
-def test_the_typo_is_named_when_the_parser_refuses_the_spec_for_it():
-    spec = _spec()
-    spec["parts"][1]["footprnt"] = spec["parts"][1].pop("footprint")
-    got = check_spec(spec)
-    rules = [f["rule"] for f in got["findings"]]
-    assert got["ok"] is False and "structure.parse_error" in rules, rules
-    assert any("Did you mean 'footprint'?" in f["message"] for f in got["findings"])
-
-
-def test_the_known_keys_hold_every_field_of_the_spec_model():
-    """A field added to a spec dataclass is a key somebody will write. It goes in the
-    known keys, or here when no spec key fills it."""
-    v = spec_check_values
-
-    def fields(cls, *, derived=()):
-        names = {f.name for f in dataclasses.fields(cls)}
-        assert names >= set(derived), "a derived field is gone: drop it here"
-        return names - set(derived)
-    assert fields(spec_model.PartSpec, derived=(
-        "layout_group", "layout_group_invented", "mirror", "extra_units",
-        "sch_rotation_keyed")) <= v.PART_KEYS
-    assert fields(spec_model.NetSpec, derived=("direction_by_sheet",)) <= v.NET_KEYS
-    assert fields(spec_model.CircuitSpec) <= v.TOP_KEYS
-    assert fields(BoardSpec, derived=("fab_profile_requested", "layers_declared")) \
-        <= v.BLOCK_KEYS["board"]
-    assert fields(spec_model.PlacementPrefs) == v.BLOCK_KEYS["placement_prefs"]
-    assert fields(spec_model.ProjectMetadata) == v.BLOCK_KEYS["metadata"]
-    assert fields(spec_model.Annotation) == v.BLOCK_KEYS["annotations"]
-    assert fields(IsolationSpec) == v.BLOCK_KEYS["isolation"]
 
 
 # --- parts.polarity_suspect ---------------------------------------------------------
@@ -356,9 +283,9 @@ def test_a_library_that_cannot_be_read_costs_no_finding(monkeypatch, tmp_path, t
         (tmp_path / "v.kicad_sym").write_text(text, encoding="latin-1")
     monkeypatch.setenv("KICAD_SYMBOL_DIR", str(tmp_path))
     spec = _ldo(CROSSED)
-    spec["parts"][0]["vlaue"] = "x"
+    spec["parts"][0]["tolerance"] = "x"
     rules = [f["rule"] for f in check_spec(spec, forecast=False)["findings"]]
-    assert "spec.unknown_key" in rules
+    assert "structure.unknown_key" in rules
     if _stock_installed() and not (text or "").startswith("(kicad_symbol_lib\n\t"):
         assert "parts.pinout_mismatch" in rules
 
@@ -413,11 +340,9 @@ def _rows(path: Path) -> list[tuple]:
     from silkrein.parts.authoring.pcb.spec_parse import parse_spec
     spec = json.loads(path.read_text())
     circuit = parse_spec(spec, strict=False, allow_pad_conflicts=True)
-    rows = [*spec_check_values.unknown_keys(spec),
-            *spec_check_values.polarity_suspects(circuit, spec.get("_lib_symbols") or {}),
+    rows = [*spec_check_values.polarity_suspects(circuit, spec.get("_lib_symbols") or {}),
             *spec_check_pinout.pinout_mismatches(circuit)]
-    return [(r["rule"], path.parent.name, *r["refs"]) for r in rows
-            if not (r["rule"] == "spec.unknown_key" and "board key 'name'" in r["message"])]
+    return [(r["rule"], path.parent.name, *r["refs"]) for r in rows]
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")

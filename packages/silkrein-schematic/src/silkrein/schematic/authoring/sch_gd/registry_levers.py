@@ -155,7 +155,7 @@ class Lever:
 
     def accept(self, ctx, cand, chosen) -> bool:
         # #498: judging a candidate costs ship passes; past the deadline it is declined.
-        if _build_deadline.stop("lever_accept") or (
+        if _build_deadline.stop("lever_accept", taking=True) or (
                 self.improvement is not None and not self.improvement.fn(ctx, cand, chosen)):
             return False
         if not self.guard.holds(ctx, cand, chosen):

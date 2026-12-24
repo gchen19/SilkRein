@@ -1153,8 +1153,10 @@ def build_status(out_dir: str = "", project_name: str = "") -> dict:
       ``counts`` and ``best_so_far`` are that sheet's.
     * ``counts``: ``{count, limit}`` of the search's work bounds. The limit is where the
       search gives up, not how many it needs: most end far below it.
-    * ``best_so_far``: the pick so far and its lethal / hard / soft / cosmetic defects. The
-      last check, on the sheet as shipped, can still go back to an earlier pick.
+    * ``best_so_far``: the pick so far and its lethal / hard / soft / cosmetic defects in
+      the search's own frame. Trust them only once ``ship_checked`` is true: the sheet as
+      drawn then passed. Until then a pick at 0 / 0 may still be refused (a short as
+      drawn). ``refused``: why it was. ``replaced``: the pick refused before this one.
     * ``files_on_disk``: each KiCad file and whether this build wrote it.
     * ``last_update_seconds_ago``: it reports between candidate builds, so a gap of one
       candidate (seconds to a few minutes on a large sheet) is normal.
