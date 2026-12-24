@@ -13,11 +13,11 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from silkrein.parts.extraction.curve_reader.axes import Axis, Frame
 from silkrein.parts.extraction.curve_reader.page import Page, Text
-from silkrein.parts.extraction.curve_reader.text import DASHES, is_tick, lines_of
+from silkrein.parts.extraction.curve_reader.text import DASHES, is_number, is_tick, lines_of
 from silkrein.parts.footprints.triage_conditions import (
     CONDITION_UNITS,
     Given,
@@ -138,8 +138,11 @@ def caption_side(page: Page, frames: list[Frame]) -> str:
             between = [o.y1 for o in lines if f.y1 < o.y1 <= t.y0 + 1]
             room["under"].append(max(0.0, t.y0 - max([f.y1, *between])))
         if (t := _figure_over(lines, f, frames)) is not None:
-            between = [o.y0 for o in lines if t.y1 - 1 <= o.y0 < f.y0]
-            room["over"].append(max(0.0, min([f.y0, *between]) - t.y1))
+            below = sorted((o for o in lines if t.cy < o.cy and o.y0 < f.y0
+                            and not is_tick(o.text)), key=lambda o: o.cy)
+            foot = _flow([t, *below])[-1].y1            # a caption can take two lines
+            between = [o.y0 for o in lines if foot - 1 <= o.y0 < f.y0]
+            room["over"].append(max(0.0, min([f.y0, *between]) - foot))
     under, over = room["under"], room["over"]
     if len(under) != len(over) or not under:
         return "under" if len(under) > len(over) else "over"
@@ -255,6 +258,12 @@ _MODE = re.compile(r"(?<=[VAz])\s+(?=\(?(?:forced|pulse|pwm|pfm|fpwm|auto|burst|
                    r"skip|eco|ccm|dcm|sync)\b)", re.IGNORECASE)
 
 
+# all of a clause: "400 kHz", "Efficiency with 2.5 MHz", "fS = 600 kHz"
+_SWITCHES_AT = re.compile(r"(?:(?:[Ee]fficiency )?(?:with|at) |[fF\u0192]_?[sS][wW]?\s?=\s?)?"
+                          r"(\d+(?:\.\d+)?)\s?([kKM]Hz)")
+_HERTZ = re.compile(r"\d\s?-?[a-zA-Z]?Hz\b")
+
+
 def _set_out(m: re.Match) -> str:
     """``8 VIN`` as ``VIN = 8 V``. An amount in an equation, a range or a list, or before
     the word "in" of a sentence, stays as it is, and so stays unread."""
@@ -281,6 +290,19 @@ def _kinds(given: Given) -> set[str]:
             if to_unit(1.0, "V" if m[2] else m[3].replace(" ", ""), want) is not None}
 
 
+def _switching(given: Given) -> Given:
+    """``given`` of an efficiency plot, with a frequency that stands alone read as the
+    switching frequency. Not where another one, or a number that may be the first of a
+    list (``400, 700 kHz``), is there too."""
+    said = [_SWITCHES_AT.fullmatch(c) for c in given.unread if _HERTZ.search(c)]
+    if not said or None in said or "freq" in given.spans.keys() | given.unsure or any(
+            is_number(c) for c in given.unread):
+        return given
+    found = {to_unit(float(m[1]), m[2].replace("K", "k"), "Hz") for m in said}
+    return given if len(found) > 1 else replace(
+        given, spans=given.spans | {"freq": (min(found),) * 2})
+
+
 def _as_dict(given: Given, keys: set[str]) -> dict:
     return {k: {"min": None if math.isinf(lo) else lo, "max": None if math.isinf(hi) else hi,
                 "unit": CONDITION_UNITS[k]}
@@ -305,6 +327,8 @@ def conditions_of(label: str | None, plot_texts: list[str], page_text: str | Non
     own, plot, page = (read_conditions("; ".join(map(_plain, t)) or None)
                        for t in ([label] if label else [], plot_texts,
                                  [page_text] if page_text else []))
+    if "efficiency_pct" in shown and shown & {"iout", "vin"}:   # a converter's, no Bode plot
+        own, plot = _switching(own), plot if "Hz" in differs else _switching(plot)
     text = "; ".join(t.strip().rstrip(".;") for t in (label, *plot_texts) if t) or None
     clash = {k for k in own.spans.keys() & plot.spans.keys() if own.spans[k] != plot.spans[k]}
     out = _as_dict(plot, plot.spans.keys() - own.spans.keys() - own.unsure
