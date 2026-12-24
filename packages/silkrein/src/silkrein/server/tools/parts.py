@@ -548,8 +548,8 @@ def find_alternates(
     * ``functional`` — same class and parameters, another package;
     * ``no`` — a parameter fails or the class differs (``reason``);
     * ``unknown`` — a deciding fact is missing; ``possible`` lists what the
-      known facts still allow. A missing pin map is ``unknown``;
-      so is a package name with several bodies (``SOIC-8``) and no size.
+      known facts still allow. No pin map is one such;
+      so is ``SOIC-8`` (several bodies) with no width stated.
 
     Pins are compared by function: another spelling of a pin
     (``VSS``/``V-``) matches and is listed in ``pins.names_differ``; a
