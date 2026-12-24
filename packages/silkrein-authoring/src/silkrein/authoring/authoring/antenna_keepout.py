@@ -63,6 +63,7 @@ from silkrein.core import sexpr
 from silkrein.core.analysis.pdn_parse import pad_rect_of
 from silkrein.core.drc import DRC_COULD_NOT_RUN
 from silkrein.core.unrun_check import check_error_warnings, unrun
+from silkrein.core.zone_ids import changed_warning
 from silkrein.layout.authoring.pcb.zones import _emit_keepout_zone
 
 #: Default rule-area name. Matches the name the asset-tag experiment script
@@ -751,7 +752,9 @@ def _refill_output(pcb_in: Path, out: Path) -> dict:
     except Exception as exc:  # no kicad-cli, detached board, …
         return unrun(exc, expected=DRC_COULD_NOT_RUN, key="refilled",
                      what="antenna keep-out refill")
-    return {"refilled": True, "zone_fills": getattr(res, "zone_fills", None)}
+    ids = getattr(res, "zone_ids", None)
+    return {"refilled": True, "zone_fills": getattr(res, "zone_fills", None),
+            **({"zone_ids": ids} if ids else {})}
 
 
 def _carry_project_then_refill(result: dict, pcb_in: Path, out: Path,
@@ -783,7 +786,9 @@ def _apply_refill(result: dict, pcb_in: Path, out: Path, dropped: list[dict],
     """Refill the saved board unless told not to; record it; return warnings."""
     result["zone_refill"] = (_refill_output(pcb_in, out) if refill else
                              {"refilled": False, "reason": "refill=False"})
+    ids = result["zone_refill"].get("zone_ids")
     return [*_fill_warnings(dropped, result["zone_refill"]),
+            *([changed_warning(out.name, ids["renumbered"])] if ids else []),
             *check_error_warnings(result["zone_refill"], "zone refill of the saved board")]
 
 
