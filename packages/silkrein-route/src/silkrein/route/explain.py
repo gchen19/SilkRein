@@ -11,7 +11,8 @@ What decides a cause:
   (:mod:`.explain_errors`). No router run.
 * **an open pour connection** — its ends lie in the outline of a zone of the net. No router
   run. An open end outside every such zone is a track's job, and is probed.
-* **any other open net** — a KRT probe on the finished board, planes as the route had them:
+* **any other open net** — a KRT probe on the finished board, planes and derived rules as the
+  route had them:
 
   ======================================  =================
   the net closes, nothing may move        ``unfinished`` (``time`` when the run was cut)
@@ -239,10 +240,24 @@ def _set(row: dict, cause: str, evidence: str) -> None:
     row["cause"], row["evidence"] = cause, evidence
 
 
-def _probe_opens(rows: list[dict], routed: Path, before: Path, facts: dict,
-                 **kw) -> list[dict]:
-    """:func:`_probe_staged` on copies of both boards, under the input board's rules."""
+def _derived(board: Path) -> None:
+    """Give ``board``, a throw-away copy, the rules ``autoroute`` derives before it routes."""
+    from .autorouter.derived_rules import stage
+    done = board.with_name("derived.kicad_pcb")
+    stage(board, done)
+    for suffix in (".kicad_pcb", ".kicad_pro"):
+        if done.with_suffix(suffix).is_file():
+            done.with_suffix(suffix).replace(board.with_suffix(suffix))
+
+
+def _probe_opens(rows: list[dict], routed: Path, before: Path, facts: dict, *,
+                 derived: bool = True, **kw) -> list[dict]:
+    """:func:`_probe_staged` on copies of both boards, under the rules the route had: the input
+    board's and, with ``derived``, those made from them. Under the input's alone KRT closes nets
+    with vias the board does not allow."""
     with staged(routed, before) as pcb, staged(before, before) as bare:
+        for board in (pcb, bare) if derived else ():
+            _derived(board)
         return _probe_staged(rows, pcb, bare, facts, **kw)
 
 
@@ -482,7 +497,9 @@ def explain_route(pcb_path: str, before_pcb: str | None = None, *, probe: bool =
     try:
         rows, probes, geometry, (added, opens, by_type) = _rows(
             before, pcb, facts, cli,
-            {"timeout_s": probe_timeout_s, "backend": backend} if probe else None)
+            {"timeout_s": probe_timeout_s, "backend": backend, "derived":
+             (record.get("route_args") or {}).get("derived_rules") is not False}
+            if probe else None)
     except DrcFailedError as exc:
         return _refuse(str(exc), error="drc_failed", notes=notes)
     regions = _regions(rows)

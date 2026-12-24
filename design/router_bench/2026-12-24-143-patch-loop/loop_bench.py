@@ -27,6 +27,7 @@ import os
 import shutil
 import sys
 import tempfile
+from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -115,17 +116,24 @@ def ladder(folder: Path, engines: list[str]) -> None:
             return
 
 
-def singles(work: Path, out: Path) -> None:
-    """Every engine's own first board, graded as the loop grades a round."""
+def _loop_grade(board: Path, source: Path, cli) -> dict:
+    """The loop's own count, taken now: a stored one may be from an earlier version of it."""
     from silkrein.route.explain_board import new_problems
+    if not board.is_file():
+        return {"open": None, "new_errors": None}
+    added, opens, _ = new_problems(source, board, cli)
+    return {"open": len(opens), "new_errors": len(added),
+            "new_errors_by_type": dict(Counter(v["type"] for v in added))}
+
+
+def singles(work: Path, out: Path) -> None:
+    """Every engine's own first board, graded as the loop grades a round. A board an engine
+    did not finish in its time has a row without numbers."""
     cli, rows = rb.KiCadCli(), []
-    for pcb in sorted(work.glob("work.*.[abc]/*/tool:*.rep0.kicad_pcb")):
-        added, opens, _ = new_problems(pcb.with_name("pre.kicad_pcb"), pcb, cli)
-        by_type: dict[str, int] = {}
-        for v in added:
-            by_type[v["type"]] = by_type.get(v["type"], 0) + 1
-        rows.append({"board": pcb.parent.name, "engine": pcb.name.split(".")[0].split(":")[1],
-                     "open": len(opens), "new_errors": len(added), "new_errors_by_type": by_type})
+    for pre in sorted(work.glob("work.*.[abc]/*/pre.kicad_pcb")):
+        engine = pre.parent.parent.name.split(".")[1]
+        rows.append({"board": pre.parent.name, "engine": engine, **_loop_grade(
+            pre.with_name(f"tool:{engine}.rep0.kicad_pcb"), pre, cli)})
     (out / "singles.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
 
 
@@ -146,15 +154,17 @@ def _bench_grade(board: Path, source: Path, cli) -> dict:
 
 def report(root: Path) -> None:
     cli, rows = rb.KiCadCli(), []
-    for path in sorted(root.glob("*/*/b.routed.kicad_mcp.rounds.json")):
-        folder = path.parent
-        for r in json.loads(path.read_text())["rounds"]:
-            keep = ("round", "from", "engine", "patch", "open", "new_errors",
-                    "new_errors_by_type", "vias", "track_mm", "seconds", "stage", "reason")
+    keep = ("round", "from", "engine", "patch", "vias", "track_mm", "seconds", "stage", "reason")
+    for folder in sorted(p for arm in ("auto", "agent", "ladder") for p in root.glob(f"{arm}/*")):
+        path, source = folder / "b.routed.kicad_mcp.rounds.json", folder / "b.kicad_pcb"
+        # no such file: nothing was offered, so round 0 is the result
+        rounds = (json.loads(path.read_text())["rounds"] if path.is_file() else
+                  [{"round": 0, "engine": "trouting", "board": board_of(folder, 0).name}])
+        for r in rounds:
+            board = folder / r["board"]
             rows.append({"arm": folder.parent.name, "board": folder.name,
                          **{k: r[k] for k in keep if r.get(k) is not None},
-                         "open": r.get("open"), "new_errors": r.get("new_errors"),
-                         **_bench_grade(folder / r["board"], folder / "b.kicad_pcb", cli)})
+                         **_loop_grade(board, source, cli), **_bench_grade(board, source, cli)})
     (root / "rows.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     arms = sorted({r["arm"] for r in rows})
     print("| board | round 0 | " + " | ".join(arms) + " |\n|---|---|" + "---|" * len(arms))

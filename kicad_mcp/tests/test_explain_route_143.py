@@ -432,17 +432,21 @@ def test_a_board_kicad_cannot_check_is_never_clean(tmp_path, name):
     assert ex.explain_route(str(tmp_path / "b.kicad_pro"))["error"] == "not_a_board"
 
 
-def test_the_probe_runs_under_the_inputs_rules_and_a_lowered_rule_closes_nothing(
-        tmp_path, monkeypatch):
-    routed = _files(tmp_path, facts={"partial": True, "plane_layers": {
+@pytest.mark.parametrize("args,via", [(None, 0.8), ({"derived_rules": False}, 0.6)])
+def test_the_probe_runs_under_the_routes_rules_and_a_lowered_rule_closes_nothing(
+        tmp_path, monkeypatch, args, via):
+    routed = _files(tmp_path, args=args, facts={"partial": True, "plane_layers": {
         "layers": ["In1.Cu"], "allow_plane_layer_routing": True}})
     (tmp_path / "b.kicad_dru").write_text("mine")
+    # the class via (0.6 / 0.3) has less ring than the board allows: autoroute routes with 0.8
+    (tmp_path / "b.kicad_pro").write_text(_pro(min_via_annular_width=0.25))
     routed.with_suffix(".kicad_pro").write_text("{}")
     calls = []
 
     def fake(pcb, *, route_nets, max_ripup, allow_plane_layer_routing, **_kw):
         calls.append((allow_plane_layer_routing, Path(pcb).with_suffix(".kicad_dru").is_file(),
-                      Path(pcb).with_suffix(".kicad_pro").read_text() == _pro()))
+                      json.loads(Path(pcb).with_suffix(".kicad_pro").read_text())
+                      ["net_settings"]["classes"][0]["via_diameter"]))
         return {"ok": True, "routed_nets": ["A"], "failed": [],
                 "sub_rule_rescued": [] if max_ripup else ["A"]}
     where = "silkrein.route.autorouter.routability_diagnose.diagnose_routability"
@@ -451,7 +455,7 @@ def test_the_probe_runs_under_the_inputs_rules_and_a_lowered_rule_closes_nothing
     cli = FakeCli(b_routed={"unconnected_items": [_open("A", (1, 1), (4, 5))],
                             "violations": [warning]})
     out = ex.explain_route(str(routed), cli=cli)
-    assert calls == [(True, True, True)] * 2
+    assert calls == [(True, True, via)] * 2
     assert [r["cause"] for r in out["rows"]] == ["order"]
     assert out["new_errors"] == 0 and not out["clean"]
     monkeypatch.setattr(where, lambda *_a, **_k: {"ok": False, "reason": "no krt"})

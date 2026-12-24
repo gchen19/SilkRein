@@ -96,8 +96,8 @@ def test_the_dial_runs_after_the_route_and_the_verdict_is_taken_again(
     cli.refill_zones = lambda pcb, **_kw: seen.append(Path(pcb).name)
     monkeypatch.setattr("silkrein.core.cli.KiCadCli", lambda: cli)
     monkeypatch.setattr("silkrein.route.autorouter.engines.grade_routed",
-                        lambda _pre, pcb, _cli, **_kw: {"unconnected_after": 0,
-                                                        "tracks": pcb.read_text().count("(segment ")})
+                        lambda _pre, pcb, _cli, **_kw: {
+                            "tracks": pcb.read_text().count("(segment ")})
 
     def route(_pcb, *, out_pcb, **kw):
         assert "pad_spokes" not in kw
