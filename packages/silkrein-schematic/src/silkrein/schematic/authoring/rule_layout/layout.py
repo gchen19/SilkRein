@@ -18,6 +18,7 @@ from .cost import track_spread
 from .counts import metrics
 from .hanging import hang
 from .header_names import join_facing, name_pins
+from .kinks import straighten
 from .late_bus import bus_for_names
 from .loops import drop_idle, idle_nets
 from .model import Model
@@ -343,6 +344,8 @@ def _finish(d, m, b, busy, plain, named):
         tidy(d)
     if idle_nets(d):
         drop_idle(d)
+        tidy(d)
+    if straighten(d):
         tidy(d)
     captions(d, m)  # first: a symbol that turns goes round a name, never into its place
     hang(d, m.neg)
