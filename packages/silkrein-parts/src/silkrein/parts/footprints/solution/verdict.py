@@ -8,7 +8,9 @@ known. A total that is only a lower bound can fail an upper limit and never pass
 The order goes by the status, then by each priority in turn. In a priority whose total is a
 lower bound for one solution and known for another, the known one comes first, whatever the
 bound: an incomplete list is cheap because it is incomplete. Two lower bounds say nothing
-about each other and count as equal, so the next priority decides.
+about each other and count as equal, so the next priority decides. Solutions that are equal in
+all of this stand in the order of their names, which says nothing: they share a rank, and where
+none comes first, none has one (#724).
 """
 from __future__ import annotations
 
@@ -142,12 +144,29 @@ def _axis(s: Solution, metric: str) -> tuple[bool, float]:
 
 
 def _key(s: Solution, priorities: tuple[str, ...]) -> tuple:
-    return (STATUS.index(s.status), *(_axis(s, m) for m in priorities), s.name)
+    return (STATUS.index(s.status), *(_axis(s, m) for m in priorities))
 
 
 def in_order(solutions: list[Solution], priorities: tuple[str, ...]) -> list[Solution]:
     """The solutions that do not fail, best first, then those that do."""
-    return sorted(solutions, key=lambda s: _key(s, priorities))
+    return sorted(solutions, key=lambda s: (_key(s, priorities), s.name))
+
+
+def ranks(ordered: list[Solution], priorities: tuple[str, ...]) -> dict[str, int]:
+    """The place of each solution that has one, by its name. Equals share the first of theirs."""
+    if leader(ordered, priorities)[0] is None:
+        return {}
+    keys = [_key(s, priorities) for s in ordered]
+    return {s.name: keys.index(k) + 1 for s, k in zip(ordered, keys, strict=True)
+            if s.status != "fails"}
+
+
+def level_with(first: Solution, ordered: list[Solution], priorities: tuple[str, ...]) -> str:
+    """A sentence for the headline that names those that nothing asked puts after ``first``."""
+    names = [s.name for s in ordered
+             if s is not first and _key(s, priorities) == _key(first, priorities)]
+    return (f"Nothing asked separates it from {_few(names)}: the order is that of the names."
+            if names else "")
 
 
 def _against(first: Solution, s: Solution, metric: str) -> str | None:
@@ -225,4 +244,4 @@ def leader(ordered: list[Solution], priorities: tuple[str, ...]) -> tuple[Soluti
 
 
 __all__ = ["STATUS", "WORDS", "Check", "Solution", "by_default", "check_limits", "figure",
-           "in_order", "leader", "said", "why_after"]
+           "in_order", "leader", "level_with", "ranks", "said", "why_after"]

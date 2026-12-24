@@ -56,7 +56,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from silkrein.parts.footprints.triage_board import measure
-from silkrein.parts.footprints.triage_conditions import OperatingPoint
+from silkrein.parts.footprints.triage_conditions import SENSES, OperatingPoint
 from silkrein.parts.footprints.triage_model import Build, Currency, _positive
 from silkrein.parts.footprints.triage_units import refuse_unknown_keys
 
@@ -66,8 +66,6 @@ Span = tuple[float, float]
 KINDS = {"buck": "buck", "boost": "boost", "inverting": "buck_boost",
          "buck_boost": "buck_boost", "ldo": "ldo", "module": "power_module"}
 SWITCHERS = ("buck", "boost", "inverting", "buck_boost")
-#: The current that a switch current limit is on: the inductor's highest, or its lowest.
-SENSES = ("peak", "valley")
 #: What an external part is for.
 ROLES = ("inductor", "input_capacitor", "output_capacitor", "feedback_top", "feedback_bottom",
          "bootstrap", "compensation", "diode", "bypass", "other")

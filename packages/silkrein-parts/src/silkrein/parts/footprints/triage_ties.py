@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import Any, NamedTuple
 
 from silkrein.parts.footprints.triage_directions import JUNCTION_FIELDS, badness
+from silkrein.parts.footprints.triage_evidence import evidence
 
 TIE_RULE = ("two parts tie when they differ by no more than the band on the larger of their "
             "temperature rises; ties are not transitive, so a group is its best part and "
@@ -46,8 +47,7 @@ def _sorted(entries: list[dict], field: str) -> list[dict]:
 def _class(entry: dict, field: str) -> tuple:
     """Parts are only grouped with those a ranking puts beside them: of one status, and
     with a loss that is as well known."""
-    shown = entry["field_sources"][field]["operating_point"]["shown"]
-    return entry["evaluation"].tier, not shown
+    return entry["evaluation"].tier, evidence(field, entry)
 
 
 def group_ties(entries: list[dict]) -> None:

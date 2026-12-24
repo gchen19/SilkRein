@@ -10,7 +10,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from silkrein.parts.extraction.page_finder import find_package_pages
+from silkrein.parts.extraction.page_finder import (
+    MAX_PINOUT_PAGES,
+    find_package_pages,
+    find_pinout_pages,
+)
 from silkrein.parts.extraction.pdf_slicer import (
     DEFAULT_FRONT_PAGES,
     naive_page_indices,
@@ -72,10 +76,13 @@ def load_datasheet_pages(
     if found is not None:
         keep, reasons = found.pages, found.reasons
     else:
-        keep = naive_page_indices(text.total, front_pages, back_pages)
+        pinout = find_pinout_pages(pdf_path, follow_pages=1) or []
+        keep = sorted({*naive_page_indices(text.total, front_pages, back_pages),
+                       *pinout[:MAX_PINOUT_PAGES]})
         why = "has no text layer" if not text.has_text() else "has no package drawing heading"
         reasons = [(f"the datasheet {why}, so the first {front_pages} and last {back_pages} "
-                   f"of its {text.total} pages were sent; the drawing may be on another page")]
+                   f"of its {text.total} pages were sent, with the pinout if it was found; "
+                   "the drawing may be on another page")]
     return SentPages(slice_to_pages(pdf_path, keep), [i + 1 for i in keep], text.total,
                      variant, list(reasons))
 

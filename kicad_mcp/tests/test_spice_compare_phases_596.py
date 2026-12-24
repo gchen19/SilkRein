@@ -254,7 +254,7 @@ def test_a_current_that_an_unknown_slew_rate_takes_is_not_known(tmp_path):
 @needs_ngspice
 def test_a_level_beyond_a_limit_is_outside_whatever_the_slew_rate(tmp_path):
     # 3 V across 50 ohm are 60 mA at rest
-    row = _row({**FOLLOWER, "load_ohm": 50}, tmp_path, **LIMITS)
+    row = _row({**FOLLOWER, "load_ohm": 50, "vref_v": 0}, tmp_path, **LIMITS)
     assert row["status"] == "outside_limits"
 
 

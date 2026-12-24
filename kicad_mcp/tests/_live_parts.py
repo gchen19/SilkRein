@@ -99,6 +99,43 @@ def truth_lands(part: str) -> list[Land]:
     ]
 
 
+def own_drawing(part: str) -> dict | None:
+    """The drawing in ``part``'s own datasheet when its truth was read from another
+    document's. A reader of the datasheet sees this one."""
+    return load_truth(part).get("alternate_drawing")
+
+
+def own_drawing_lands(part: str) -> list[Land]:
+    """The lands of :func:`own_drawing`, posed like :func:`truth_lands`: the same pins
+    at the same pitch, with the older drawing's pad size, row span and fingers."""
+    lp = own_drawing(part)["land_pattern"]
+    long, wide = lp["signal_pad_length"], lp["signal_pad_width"]
+    end_row = (lp["overall_long"] - long) / 2
+    side_row = (lp["overall_short"] - long) / 2
+    body_long, body_short = lp["exposed_pad_body"]
+    finger = lp["finger_plus_neck_length"]
+    out = []
+    for land in truth_lands(part):
+        x, y, w, h = land.x, land.y, wide, long
+        if land.number == "21" and not land.x:
+            w, h = body_short, body_long
+        elif land.number == "21":
+            x = math.copysign(lp["finger_offset_from_centreline"], land.x)
+            y = math.copysign((body_long + finger) / 2, land.y)
+            w, h = lp["finger_width"], finger
+        elif land.w > land.h:       # a pad of the long sides
+            x, w, h = math.copysign(side_row, land.x), long, wide
+        else:
+            y = math.copysign(end_row, land.y)
+        out.append(Land(land.number, round(x, 6), round(y, 6), w, h))
+    return out
+
+
+# Centre to centre of neighbouring leads, where consecutive numbers skip a position
+# and their pads are two pitches apart.
+_PITCH = {"SOT-23": 0.95, "TO-252": 2.29}
+
+
 def _pitch(leads: list[Land]) -> float | None:
     gaps = [
         math.hypot(a.x - b.x, a.y - b.y)
@@ -113,12 +150,13 @@ def _function(pin: dict) -> str:
     return _FUNCTION[pin["type"]]
 
 
-def truth_extraction(part: str) -> FootprintExtraction:
-    """What a perfect extractor would return for ``part``."""
+def truth_extraction(part: str, lands: list[Land] | None = None) -> FootprintExtraction:
+    """What a perfect extractor would return for ``part``, from its truth's drawing
+    unless other ``lands`` are given."""
     truth = load_truth(part)
     family, width, length = PACKAGES[part]
     ep_number = _exposed_number(truth)
-    lands = truth_lands(part)
+    lands = lands or truth_lands(part)
     leads = [land for land in lands if land.number != ep_number]
     pin_count = len({land.number for land in leads})
     ep_lands = [land for land in lands if land.number == ep_number]
@@ -156,7 +194,8 @@ def truth_extraction(part: str) -> FootprintExtraction:
     return FootprintExtraction(
         part_number=truth["order_code"], package_family=family,
         pin_count=pin_count,
-        body_mm=BodyDimensions(width=width, length=length), pitch_mm=_pitch(leads),
+        body_mm=BodyDimensions(width=width, length=length),
+        pitch_mm=_PITCH.get(family) or _pitch(leads),
         pads=[
             Pad(
                 number=land.number, position_mm=[land.x, land.y],
@@ -196,3 +235,51 @@ def worst_error_mm(built: list[Land], truth: list[Land]) -> float:
             left.remove(same[nearest])
         best = min(best, worst)
     return best
+
+
+def _as_the_prompt_asks(reading: FootprintExtraction) -> FootprintExtraction:
+    """``reading`` turned so that pin 1 is at the top of the left row, the pose the
+    prompt asks for. A truth lies as its page draws it, so a reader that followed the
+    prompt was graded wrong on every pad. Left alone when no quarter turn does it: pin 1
+    of an RHL package is on a short side."""
+    out = reading.model_dump()
+
+    def turned(number: str, at: list[float], size: list[float], quarter: int) -> Land:
+        return _turn(Land(number, *at, *size), quarter)
+
+    for quarter in range(4):
+        lands = [turned(p["number"], p["position_mm"], p["size_mm"], quarter)
+                 for p in out["pads"]]
+        first = next(n for n in lands if n.number == "1")
+        if first.y < 0 and first.x <= min(n.x for n in lands) + 0.01:
+            break
+    else:
+        return reading
+    for pad, land in zip(out["pads"], lands, strict=True):
+        pad.update(position_mm=[land.x, land.y], size_mm=[land.w, land.h])
+    if ep := out["exposed_pad"]:
+        for size in ("mask_opening_mm", "size_mm"):
+            if ep.get(size):
+                land = turned("", ep["position_mm"], ep[size], quarter)
+                ep[size] = [land.w, land.h]
+        ep["position_mm"] = [land.x, land.y]
+    if quarter and reading.keepouts:
+        raise NotImplementedError("a turned part with keepouts")
+    return FootprintExtraction.model_validate(out)
+
+
+def perfect_reading(part: str) -> FootprintExtraction:
+    """What a perfect extractor returns from ``part``'s own datasheet, whose drawing
+    can be another than the one its truth was read from, in the pose it is asked for."""
+    return _as_the_prompt_asks(
+        truth_extraction(part, own_drawing_lands(part) if own_drawing(part) else None))
+
+
+def truth_groundtruth(part: str) -> dict:
+    """``part`` as a ground truth of the extraction bench (#680): a perfect reading,
+    with the KiCad type of every pin so that names and types are graded too."""
+    out = perfect_reading(part).model_dump()
+    types = {str(p["number"]): p["type"] for p in load_truth(part)["pins"]}
+    for pin in out["pins"]:
+        pin["electrical_type"] = types[pin["number"]]
+    return out

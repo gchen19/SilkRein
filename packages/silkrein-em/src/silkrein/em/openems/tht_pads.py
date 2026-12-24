@@ -48,6 +48,7 @@ from silkrein.core.analysis.pdn_parse import copper_layers_on, pad_rect_of, zone
 from silkrein.core.copper_geometry import trapezoid_corners
 from silkrein.core.pad_outline import copper_polygons
 
+from .clearance_cuts import Cut, draw_cut
 from .export_geometry import (
     _VIA_PLATING_MM,
     PRIO_THT_BARREL,
@@ -61,6 +62,7 @@ from .export_geometry import (
     pad_on_layer,
     slot_drill,
 )
+from .polygon_clip import holds
 from .primitive_cover import Pile, Prim, area, disc, drawn, inside, needed
 
 _XY = tuple[float, float]
@@ -318,7 +320,7 @@ def _drawable(pcb: dict, layer_z: dict, region) -> Iterator[tuple[Any, tuple]]:
 def _zones_round(zones: list, layer: str, at: _XY) -> list:
     """The zones whose outline holds the point, the one KiCad fills first in front."""
     return sorted((z for z in zones if layer in z.layers and len(z.outline) >= 3
-                   and _point_in_polygon(*at, z.outline)), key=lambda z: -z.priority)
+                   and holds(z.outline, *at)), key=lambda z: -z.priority)
 
 
 def _flashed(b: Any, pcb: dict, pad: Any, layers: tuple) -> tuple:
@@ -489,27 +491,24 @@ def draw_tht_pads(b: Any) -> dict:
     solids, seen = _solids(plan), set()
     keeps = needed([p for _o, p, _d in solids], drawn(b.csx))
     for (owner, prim, round_), keep in zip(solids, keeps, strict=True):
-        (what, _index, net_id), priority = owner, prim.priority
-        if what != "cut":
-            prop = b.via_prop_for(net_id) if keep else None
-        elif keep:
-            prop = b.adjacent_gap_prop(prim.z_low, prim.z_high)
-        else:
-            # Others cover it but for a hair, and a hair of pour is a short. Under the cuts
-            # that are needed, so that it takes no cell from them.
-            prop = b.sliver_prop(prim.z_low, prim.z_high)
-            priority = PRIO_THT_CARVE - 1
-        if prop is None:
-            continue
+        what, _index, net_id = owner
         if keep:
             seen.add(owner)
+        at = (round_.cx, round_.cy, round_.hw) if round_ else None
+        if what == "cut":
+            ring = list(zip(*b.on_shared(*zip(*prim.ring, strict=True)), strict=True))
+            draw_cut(b, Cut(prim._replace(ring=ring), at), keep)
+            continue
+        prop = b.via_prop_for(net_id) if keep else None
+        if prop is None:
+            continue
         z = (prim.z_low, prim.z_high)
         if round_:
-            prop.AddCylinder([round_.cx, round_.cy, z[0]], [round_.cx, round_.cy, z[1]],
-                             round_.hw, priority=priority)
+            prop.AddCylinder([*at[:2], z[0]], [*at[:2], z[1]], at[2], priority=prim.priority)
         else:
             xs, ys = b.on_shared(*zip(*prim.ring, strict=True))
-            prop.AddLinPoly(b.np.array([xs, ys]), "z", z[0], z[1] - z[0], priority=priority)
+            prop.AddLinPoly(b.np.array([xs, ys]), "z", z[0], z[1] - z[0],
+                            priority=prim.priority)
     count = {w: sum(o[0] == w for o in seen) for w in ("cut", "land")}
     rows = [(s.cx, s.cy, s.r, *(() if s.disc else (s.hw - s.r, s.hh - s.r)))
             for _net, s, _lo, _hi in plan.barrels]

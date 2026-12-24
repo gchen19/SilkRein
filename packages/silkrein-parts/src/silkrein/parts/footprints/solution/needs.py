@@ -30,6 +30,7 @@ class Findings:
     open: list[str] = field(default_factory=list)       # not shown
     assumed: list[str] = field(default_factory=list)    # taken because nobody stated it
     unasked: list[str] = field(default_factory=list)    # short of a target nobody stated
+    left_out: list[str] = field(default_factory=list)   # smaller parts without a price or stock
     notes: list[str] = field(default_factory=list)
 
 

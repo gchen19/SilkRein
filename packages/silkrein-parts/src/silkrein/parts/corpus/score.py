@@ -17,6 +17,9 @@ The rubric (see ``tests/datasets/phase_10b/README.md``):
     low-confidence correct      → +0.5
     ``unclassified`` when datasheet classifies → 0
     high-confidence wrong       → −1   (confident-and-wrong is worse than refusal)
+  A ground-truth pin with an ``electrical_type`` is compared by the KiCad pin type
+  its function and name give, not by the function's word (#680): ``enable`` and
+  ``digital_in`` are both an ``input``.
 
 Total: ``geometric_pass_rate * 0.5 + pin_score_fraction * 0.5``.
 Threshold: total ≥ 0.8 AND no negative pin scores (no confidently-wrong pins)
@@ -31,11 +34,17 @@ writes the same shape the groundtruth uses — one contract, no translation.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Optional
 
 from silkrein.parts.package_family import same_family
-from silkrein.parts.symbols.pin_functions import is_known_function, normalize_function
+from silkrein.parts.symbols.pin_functions import (
+    electrical_type,
+    is_known_function,
+    normalize_function,
+    settle_vocabulary,
+)
 
 # --- rubric tolerances -----------------------------------------------------
 
@@ -285,9 +294,15 @@ def _function_matches(expected: str, actual: str) -> bool:
     return got == want or got in _ACCEPTED_AS.get(want, ())
 
 
-def _score_pin(gt_pin: dict, ex_pin: Optional[dict]) -> PinVerdict:
+def _pin_matches(gt_pin: dict, ex_pin: dict, names: Sequence[str]) -> bool:
+    if want := gt_pin.get("electrical_type"):
+        return electrical_type(ex_pin.get("name") or "", ex_pin["settled"], names) == want
+    return _function_matches(gt_pin["function"], ex_pin.get("function", "unclassified"))
+
+
+def _score_pin(gt_pin: dict, ex_pin: Optional[dict], names: Sequence[str] = ()) -> PinVerdict:
     num = gt_pin["number"]
-    expected = gt_pin["function"]
+    expected = gt_pin.get("electrical_type") or gt_pin["function"]
     if ex_pin is None:
         return PinVerdict(num, expected, "missing", "unknown",
                           PTS_UNCLASS_WHEN_KNOWN,
@@ -295,7 +310,7 @@ def _score_pin(gt_pin: dict, ex_pin: Optional[dict]) -> PinVerdict:
     actual = ex_pin.get("function", "unclassified")
     conf = (ex_pin.get("confidence") or "low").lower()
 
-    if _function_matches(expected, actual):
+    if _pin_matches(gt_pin, ex_pin, names):
         if expected == "unclassified":
             return PinVerdict(num, expected, actual, conf, PTS_CORRECT_UNCLASS,
                               "correct unclassified")
@@ -463,8 +478,14 @@ def score_extraction(
     card.geometric_diffs.extend(_compare_ball_grid(groundtruth, extractor_output))
 
     # Pin classifications.
-    ex_pins_by_num = {p.get("number"): p for p in extractor_output.get("pins") or []}
-    for gt_pin in groundtruth.get("pins") or []:
-        card.pin_verdicts.append(_score_pin(gt_pin, ex_pins_by_num.get(gt_pin["number"])))
+    ex_pins = extractor_output.get("pins") or []
+    names = [p.get("name") or "" for p in ex_pins]
+    # what the symbol builder makes of the words, seen over the whole part
+    settled = settle_vocabulary([p.get("function") for p in ex_pins], names)
+    ex_pins_by_num = {p.get("number"): {**p, "settled": word}
+                      for p, word in zip(ex_pins, settled, strict=True)}
+    card.pin_verdicts.extend(
+        _score_pin(gt_pin, ex_pins_by_num.get(gt_pin["number"]), names)
+        for gt_pin in groundtruth.get("pins") or [])
 
     return card

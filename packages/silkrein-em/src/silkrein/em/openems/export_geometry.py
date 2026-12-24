@@ -18,6 +18,8 @@ from typing import Optional
 from silkrein.analysis.analysis.pdn import detect_stale_fills
 from silkrein.core.analysis.pdn_parse import copper_layers_on, pad_rect_of
 
+from .polygon_clip import clip_to_rect, holds, is_a_sliver
+
 # Default via barrel radius (mm) — only for boards that omit size AND drill.
 _DEFAULT_VIA_RADIUS_MM = 0.15
 # Via barrel plating thickness (mm) — barrel outer radius = drill/2 + plating.
@@ -408,49 +410,6 @@ def _clip_segment_to_rect(x0, y0, x1, y1, rect):
     return (x0 + t0 * dx, y0 + t0 * dy, x0 + t1 * dx, y0 + t1 * dy)
 
 
-def _clip_polygon_to_rect(poly: list, rect) -> list:
-    """Sutherland–Hodgman polygon↔rect clip (poly = [(x, y), …], mm).
-
-    Returns the clipped vertex list (may be empty). Convex clip window, so
-    the result is a single polygon — good enough for pour outlines; a pour
-    that crosses the region boundary gets a straight cut edge there."""
-    xmin, ymin, xmax, ymax = rect
-
-    def clip_edge(pts, inside, intersect):
-        out = []
-        n = len(pts)
-        for i in range(n):
-            cur, nxt = pts[i], pts[(i + 1) % n]
-            cin, nin = inside(cur), inside(nxt)
-            if cin:
-                out.append(cur)
-                if not nin:
-                    out.append(intersect(cur, nxt))
-            elif nin:
-                out.append(intersect(cur, nxt))
-        return out
-
-    def x_cross(a, b, x):
-        t = (x - a[0]) / (b[0] - a[0])
-        return (x, a[1] + t * (b[1] - a[1]))
-
-    def y_cross(a, b, y):
-        t = (y - a[1]) / (b[1] - a[1])
-        return (a[0] + t * (b[0] - a[0]), y)
-
-    pts = list(poly)
-    for inside, intersect in (
-        (lambda p: p[0] >= xmin, lambda a, b: x_cross(a, b, xmin)),
-        (lambda p: p[0] <= xmax, lambda a, b: x_cross(a, b, xmax)),
-        (lambda p: p[1] >= ymin, lambda a, b: y_cross(a, b, ymin)),
-        (lambda p: p[1] <= ymax, lambda a, b: y_cross(a, b, ymax)),
-    ):
-        if not pts:
-            return []
-        pts = clip_edge(pts, inside, intersect)
-    return pts
-
-
 _POUR_GEOMETRY_MODES = ("auto", "fill", "outline")
 
 # (resolved path, mtime_ns, size) → detect_stale_fills rows. The check is a
@@ -553,11 +512,32 @@ def _resolve_pour_geometry(pcb: dict, requested: str, warnings: list[str],
     return True, census
 
 
+def _pour_pieces(ring: list, rect: tuple) -> list:
+    """What the crop leaves of a pour or a fill island: not the slivers it shaves off, which
+    get no cell and would be reported as copper gone missing."""
+    ring = list(ring)
+    return [c for c in clip_to_rect(ring, rect) if c == ring or not is_a_sliver(c)]
+
+
+def _zone_pieces(zone, outlines: list, fills: dict) -> list:
+    """One zone per outline the crop left (#681), each with the fill islands that lie in
+    it: most of an island's corners do, and the rest are on the outline."""
+    if len(outlines) == 1:
+        return [replace(zone, outline=outlines[0], fills=fills)]
+    home = {(ly, i): max(range(len(outlines)), key=lambda k: sum(
+        _point_in_polygon(x, y, outlines[k]) for x, y in island))
+        for ly, islands in fills.items() for i, island in enumerate(islands)}
+    return [replace(zone, outline=outline, fills={
+        ly: [q for i, q in enumerate(islands) if home[ly, i] == k]
+        for ly, islands in fills.items()}) for k, outline in enumerate(outlines)]
+
+
 def _clip_pcb_to_region(pcb: dict, region, warnings: list[str]) -> dict:
     """Crop parsed-board geometry to ``region = (xmin, ymin, xmax, ymax)`` mm.
 
     Tracks are Liang–Barsky-clipped (a crossing segment keeps its in-region
-    portion), pour outlines are Sutherland–Hodgman-clipped, vias are kept when
+    portion), pour outlines are cut into the
+    pieces inside (:mod:`.polygon_clip`), vias are kept when
     their **centre** is inside (a pad disk may overhang the edge — harmless).
     Copper cut by the crop simply *ends* at the region boundary: with the
     absorbing air box added later, a crop edge behaves as an open (radiating /
@@ -579,39 +559,32 @@ def _clip_pcb_to_region(pcb: dict, region, warnings: list[str]) -> dict:
             t = replace(t, start=(c[0], c[1]), end=(c[2], c[3]))
         tracks_in.append(t)
 
-    zones_in, n_zone_clipped, n_zone_dropped = [], 0, 0
+    zones_in, n_zone_kept, n_zone_clipped, n_zone_dropped = [], 0, 0, 0
     for z in pcb["zones"]:
-        clipped = _clip_polygon_to_rect(z.outline, rect)
-        if len(clipped) < 3:
+        pieces = _pour_pieces(z.outline, rect)
+        if not pieces:
             n_zone_dropped += 1
             continue
-        zone = z
-        if len(clipped) != len(z.outline) or clipped != list(z.outline):
-            n_zone_clipped += 1
-            zone = replace(zone, outline=clipped)
-        if zone.fills:
-            # Each island clips on its own (SR-712). A layer whose islands all
-            # fall outside the crop keeps its key with an empty list — that
-            # layer is voided inside the region, which is a real answer and
-            # must not fall back to "solid outline".
-            fills = {
-                ly: [c for c in (_clip_polygon_to_rect(poly, rect)
-                                 for poly in polys)
-                     if len(c) >= 3 and _polygon_area_mm2(c) > 1e-9]
-                for ly, polys in zone.fills.items()}
-            if fills != zone.fills:
-                zone = replace(zone, fills=fills)
-        zones_in.append(zone)
+        n_zone_kept += 1
+        n_zone_clipped += pieces != [list(z.outline)]
+        # Each island clips on its own (SR-712). A layer whose islands all
+        # fall outside the crop keeps its key with an empty list — that
+        # layer is voided inside the region, which is a real answer and
+        # must not fall back to "solid outline".
+        fills = {
+            ly: [c for poly in polys for c in _pour_pieces(poly, rect)]
+            for ly, polys in z.fills.items()}
+        zones_in += _zone_pieces(z, pieces, fills)
 
     vias_in = [v for v in pcb["vias"]
                if rect[0] <= v.at[0] <= rect[2] and rect[1] <= v.at[1] <= rect[3]]
     n_via_dropped = len(pcb["vias"]) - len(vias_in)
 
-    # Graphic copper (issue SR-651) clips like a pour — filled polys through
-    # Sutherland–Hodgman, stroked segments through Liang–Barsky. Without this
+    # Graphic copper (issue SR-651) clips like a pour — filled polys into
+    # their pieces, stroked segments through Liang–Barsky. Without this
     # the crop would silently draw an antenna's full radiator outside the
     # region it was asked to model.
-    graphics_in, n_gfx_clipped, n_gfx_dropped = [], 0, 0
+    graphics_in, n_gfx_kept, n_gfx_clipped, n_gfx_dropped = [], 0, 0, 0
     for g in pcb.get("graphic_polys", []):
         if g.width_mm > 0 and len(g.outline) == 2:
             c = _clip_segment_to_rect(g.outline[0][0], g.outline[0][1],
@@ -619,46 +592,31 @@ def _clip_pcb_to_region(pcb: dict, region, warnings: list[str]) -> dict:
             if c is None:
                 n_gfx_dropped += 1
                 continue
-            new_outline = [(c[0], c[1]), (c[2], c[3])]
+            pieces = [[(c[0], c[1]), (c[2], c[3])]]
         else:
-            new_outline = _clip_polygon_to_rect(g.outline, rect)
-            if len(new_outline) < 3:
+            pieces = [c for c in clip_to_rect(g.outline, rect) if len(c) >= 3]
+            if not pieces:
                 n_gfx_dropped += 1
                 continue
-        if new_outline != list(g.outline):
-            n_gfx_clipped += 1
-            graphics_in.append(replace(g, outline=new_outline))
-        else:
+        n_gfx_kept += 1
+        if pieces == [list(g.outline)]:
             graphics_in.append(g)
+        else:
+            n_gfx_clipped += 1
+            graphics_in += [replace(g, outline=piece) for piece in pieces]
 
     warnings.append(
         f"region crop {rect}: tracks {len(tracks_in)} kept "
         f"({n_track_clipped} clipped, {n_track_dropped} dropped), pours "
-        f"{len(zones_in)} kept ({n_zone_clipped} clipped, {n_zone_dropped} "
+        f"{n_zone_kept} kept ({n_zone_clipped} clipped, {n_zone_dropped} "
         f"dropped), vias {len(vias_in)} kept ({n_via_dropped} dropped), "
-        f"graphic copper {len(graphics_in)} kept ({n_gfx_clipped} clipped, "
+        f"graphic copper {n_gfx_kept} kept ({n_gfx_clipped} clipped, "
         f"{n_gfx_dropped} dropped); crop "
         f"edges terminate open, not as the removed copper")
     out = dict(pcb)
     out["tracks"], out["zones"], out["vias"] = tracks_in, zones_in, vias_in
     out["graphic_polys"] = graphics_in
     return out
-
-
-def _polygon_area_mm2(poly: list) -> float:
-    """Unsigned shoelace area. Sutherland–Hodgman on a CONCAVE ring (every
-    fractured fill is one) can emit zero-area slivers along the clip edge
-    where the ring's void passes through the rectangle; those are not
-    copper and must not be drawn (SR-712)."""
-    n = len(poly)
-    if n < 3:
-        return 0.0
-    s = 0.0
-    for i in range(n):
-        x0, y0 = poly[i]
-        x1, y1 = poly[(i + 1) % n]
-        s += x0 * y1 - x1 * y0
-    return abs(s) / 2.0
 
 
 def _point_in_polygon(x: float, y: float, poly: list) -> bool:
@@ -725,7 +683,7 @@ def _crop_stitch_points(
     net in ``stitch_nets``, every *adjacent* copper-layer pair whose pours
     both contain the site gets a candidate barrel — skipped when any
     foreign-net copper intersects the barrel's z-span at that spot (foreign
-    pour containing the site, or a foreign track/pad within
+    pour containing the site, or a foreign track/pad/via within
     ``r_mm + width/2 + guard_mm``; point-sampled like the carve — the same
     v1 honesty bound). Returns ``[{at, net, layer_lo, layer_hi, z_lo,
     z_hi}]``; the exporter draws one cylinder per entry.
@@ -770,6 +728,12 @@ def _crop_stitch_points(
             if _dist_point_seg(px, py, t.start[0], t.start[1],
                                t.end[0], t.end[1]) <= \
                     r_mm + t.width_mm / 2.0 + guard_mm:
+                return True
+        for v in pcb["vias"]:
+            lands = [layer_z[ly] for ly in v.layers if ly in layer_z]
+            if (v.net_id != net_id and lands and min(z for z, _ in lands) < z_hi
+                    and max(z for _, z in lands) > z_lo
+                    and math.dist(v.at, (px, py)) <= r_mm + _via_radius_mm(v) + guard_mm):
                 return True
         for pad in pads:
             if pad.net_id == net_id:
@@ -826,7 +790,7 @@ def _via_antipads(via, zones, layer_z,
     for z in zones:
         if z.net_id == via.net_id or len(z.outline) < 3:
             continue
-        if not _point_in_polygon(via.at[0], via.at[1], z.outline):
+        if not holds(z.outline, *via.at[:2]):
             continue
         clearance = getattr(z, "clearance_mm", 0.0)
         default_clearance = not clearance or clearance <= 0
