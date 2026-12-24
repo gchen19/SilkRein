@@ -114,6 +114,10 @@ def _table_kind(src: dict) -> str:
     return _BOUND[bounds[0]]
 
 
+def _bound(x: dict) -> str:
+    return x["bound"] + (f", {x['senses']} current" if x.get("senses") else "")
+
+
 def _from_datasheet(cell: dict, field: str, src: dict, entry: dict,
                     tables: list[EC.ECTable]) -> None:
     rows = src.get("bounds") or src.get("rows") or [{}]
@@ -129,10 +133,12 @@ def _from_datasheet(cell: dict, field: str, src: dict, entry: dict,
     if len(rows) == 1 and src.get("bounds") and (
             text := _row_text(rows[0], tables_of(entry, tables))):
         cell["row"] = text
+    if senses := src.get("bounds", [{}])[0].get("senses"):
+        cell["notes"].append(f"the limit on the {senses} current")
     if src.get("rows_differ"):
         cell["notes"].append("its datasheet gives several values for this: " + "; ".join(
             dict.fromkeys(" and ".join(
-                f"{number(x['value'], x['unit'])} ({x['bound']}) at {_conditions(x)}"
+                f"{number(x['value'], x['unit'])} ({_bound(x)}) at {_conditions(x)}"
                 for x in alt) for alt in src["rows_differ"][:4])))
 
 

@@ -39,6 +39,7 @@ from silkrein.parts.extraction import electrical_characteristics_extractor as X
 from silkrein.parts.extraction.model_config import DEFAULT_EXTRACTION_MODEL
 from silkrein.parts.footprints.triage_conditions import (
     CONDITION_UNITS,
+    SENSED,
     header_gaps,
     read_conditions,
     span_text,
@@ -253,7 +254,8 @@ def check_numbers(rows: list[dict], pdf: Path | str) -> dict:
     ``measured_at``'s), printed on the page the row names? The sign is not compared.
     ``conditions_disagree`` lists where the two tell different things, and
     ``conditions_not_stated`` the rows without a supply or ambient (:func:`header_gaps`),
-    and ``quantity_left_out`` the rows without the key of their like (:func:`_unlabelled`).
+    ``quantity_left_out`` the rows without the key of their like (:func:`_unlabelled`), and
+    ``senses_not_stated`` the switch current limits that do not say which current they limit.
 
     This finds a number that is not on the page. It does not find a printed number
     put in the wrong row, column or unit, or with the wrong sign."""
@@ -268,6 +270,8 @@ def check_numbers(rows: list[dict], pdf: Path | str) -> dict:
                             if not _on_page(where, v, printed[r["page"]])],
             "conditions_disagree": _disagree(rows), "conditions_not_stated": _not_stated(rows),
             "quantity_left_out": _unlabelled(rows),
+            "senses_not_stated": [i for i, r in enumerate(rows)
+                                  if r["quantity"] == SENSED and not r.get("senses")],
             "rows_without_page": [i for i, r in enumerate(rows) if not r.get("page")]}
 
 
@@ -288,9 +292,13 @@ def _check_lines(check: dict) -> list[str]:
 
 def _header_lines(check: dict) -> list[str]:
     """For the caller, who can still add it; the table's reader sees the row itself."""
-    return [(f"rows {', '.join(map(str, rows))} do not say at which {word} they were "
-             "measured: if the table's header does, add it to each")
-            for word, rows in check["conditions_not_stated"].items()]
+    lines = [(f"rows {', '.join(map(str, rows))} do not say at which {word} they were "
+              "measured: if the table's header does, add it to each")
+             for word, rows in check["conditions_not_stated"].items()]
+    if unsaid := check["senses_not_stated"]:
+        lines.append(f"rows {', '.join(map(str, unsaid))} do not say whether the peak or the "
+                     "valley current is limited: if the datasheet does, add senses to each")
+    return lines
 
 
 def estimate(n_pages: int, model: str) -> dict:

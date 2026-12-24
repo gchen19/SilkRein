@@ -13,7 +13,7 @@ from typing import Any, Optional
 from silkrein.parts.extraction.electrical_characteristics import QUANTITIES
 from silkrein.parts.footprints.triage_board import Board
 from silkrein.parts.footprints.triage_classes import CLASS_ATTRIBUTE_MAPS
-from silkrein.parts.footprints.triage_conditions import Asked, OperatingPoint
+from silkrein.parts.footprints.triage_conditions import SENSED, SENSES, Asked, OperatingPoint
 from silkrein.parts.footprints.triage_directions import (
     COMPUTED_FIELDS,
     HARD_LIMIT_FIELDS,
@@ -129,6 +129,15 @@ def _check_span_op(field: str, op: str) -> None:
         raise ValueError(msg)
 
 
+def _check_senses(field: str, senses: Any) -> None:
+    if field != SENSED:
+        msg = f"constraint {field!r} takes no senses: it says which current a {SENSED} is on"
+        raise ValueError(msg)
+    if senses not in SENSES:
+        msg = f"constraint {field!r}: senses must be one of {', '.join(SENSES)}, not {senses!r}"
+        raise ValueError(msg)
+
+
 def _check_sign(field: str, op: str, value: Any) -> None:
     """Refuse a negative value that would be read the other way round (#591).
 
@@ -159,6 +168,8 @@ class Constraint:
     unset, it is 10 %, or 0 for an operating limit (``HARD_LIMIT_FIELDS``).
     A span field (``SPAN_FIELDS``) takes only ``==`` and ``range``. A number needs its
     unit, unless the field's name says it or there is only one: 300 may be mA or A.
+    ``senses`` asks for the limit on the ``peak`` or the ``valley`` current, of a
+    ``switch_current_limit`` alone (#727).
     """
 
     field: str
@@ -166,8 +177,11 @@ class Constraint:
     value: Any
     unit: Optional[str] = None
     tolerance: float | None = None
+    senses: str | None = None
 
     def __post_init__(self) -> None:
+        if self.senses is not None:
+            _check_senses(self.field, self.senses)
         if self.tolerance is None:
             self.tolerance = _default_tolerance(self.field)
         if self.op not in VALID_OPS:
@@ -212,6 +226,8 @@ class Constraint:
              "unit": self.unit}
         if self.tolerance != _default_tolerance(self.field):
             d["tolerance"] = self.tolerance
+        if self.senses:
+            d["senses"] = self.senses
         return d
 
     @classmethod
@@ -222,7 +238,7 @@ class Constraint:
         if missing:
             raise ValueError(f"constraint missing key(s): {', '.join(missing)}")
         refuse_unknown_keys(d, f"constraint {d['field']!r}",
-                            ("field", "op", "value", "unit", "tolerance"))
+                            ("field", "op", "value", "unit", "tolerance", "senses"))
         return cls(
             field=str(d["field"]),
             op=str(d["op"]),
@@ -230,6 +246,7 @@ class Constraint:
             unit=d.get("unit"),
             tolerance=(None if d.get("tolerance") is None
                        else float(d["tolerance"])),
+            senses=d.get("senses"),
         )
 
     # -- display -------------------------------------------------------------
@@ -238,11 +255,12 @@ class Constraint:
         if self.op == "range":
             lo, hi = self.value
             u = self.unit or ""
-            return f"{lo}..{hi} {u}".rstrip()
+            return f"{lo}..{hi} {u}".rstrip() + (f" ({self.senses})" if self.senses else "")
         if self.op == "enum":
             return " | ".join(self.value)
         u = self.unit or ""
-        return f"{self.op} {self.value} {u}".rstrip()
+        return f"{self.op} {self.value} {u}".rstrip() + (
+            f" ({self.senses})" if self.senses else "")
 
 
 @dataclass

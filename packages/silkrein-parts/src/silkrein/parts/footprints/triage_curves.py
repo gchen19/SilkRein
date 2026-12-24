@@ -31,7 +31,7 @@ import re
 from dataclasses import dataclass, replace
 from itertools import pairwise
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from silkrein.core.pin_limits import normalize_mpn
 from silkrein.parts.extraction.characteristic_curves import (
@@ -244,25 +244,36 @@ def _of_a_sibling(plot: Plot, table: CurveTable) -> str | None:
     return f"its title says it is the {' and the '.join(named)}'s" if named else None
 
 
+def _figure(plot: Plot) -> str:
+    return _label(plot.figure or plot.title or f"plot {plot.id}", plot.page)
+
+
 def curve_name(plot: Plot, series: Series) -> str:
     """How a warning or a note calls one curve of a file."""
-    figure = plot.figure or plot.title or f"plot {plot.id}"
     said = f" ({series.label})" if series.label else ""
     weak = ", its label only the nearest text" if series.matched_by == "position" else ""
-    return f"{_label(figure, plot.page)}{said}{weak}"
+    return f"{_figure(plot)}{said}{weak}"
 
 
-def usable_curves(table: CurveTable) -> tuple[list[Curve], list[str]]:
+class Refused(NamedTuple):
+    """A curve of a file, its figure, and why no loss can come from it."""
+
+    name: str
+    figure: str
+    why: str
+
+
+def usable_curves(table: CurveTable) -> tuple[list[Curve], list[Refused]]:
     """``(curves, why not the others)``: a part's efficiency against load, as far as its
     file says at which input and output."""
     out, refused = [], []
     for plot, series in table.find(y="efficiency_pct", x="iout"):
         name = curve_name(plot, series)
         if why := _of_a_sibling(plot, table) or _refusal(plot, series):
-            refused.append(f"{name}: {why}")
+            refused.append(Refused(name, _figure(plot), why))
         else:
             out.append(Curve(plot, series, _READ_OFF[plot.origin], name))
-    refused += [f"{plot.figure or plot.title or f'plot {plot.id}'}: nobody knows what its x axis "
-                f"{plot.x.title!r} is" for plot in table.plots
+    refused += [Refused(_figure(plot), _figure(plot), "nobody knows what its x axis "
+                        f"{plot.x.title!r} is") for plot in table.plots
                 if plot.y.quantity == "efficiency_pct" and plot.x.quantity is None]
     return sorted(out, key=Curve.order), refused

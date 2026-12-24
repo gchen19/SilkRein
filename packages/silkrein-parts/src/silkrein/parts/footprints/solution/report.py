@@ -17,7 +17,17 @@ from silkrein.parts.footprints.supply_dates import now_utc
 from .bill import NAMES, Line
 from .inputs import ROLES, Spec
 from .totals import LineSize, Total, distributors
-from .verdict import WORDS, Solution, by_default, figure, leader, said, why_after
+from .verdict import (
+    WORDS,
+    Solution,
+    by_default,
+    figure,
+    leader,
+    level_with,
+    ranks,
+    said,
+    why_after,
+)
 
 SCHEMA = "kicad_mcp.solution_comparison/1"
 AREA_NOTE = ("The area is the sum of the parts' own courtyards. It is not the area the solution "
@@ -223,11 +233,14 @@ def _verdict(ordered: list[Solution], spec: Spec) -> dict:
         state = "marginal"
         head = f"{best.name} ranks first, but nothing here shows that it meets everything asked."
         notes = [*(sentence(t) for t in best.unshown()), *notes]
+    if level := level_with(best, ordered, spec.priorities):
+        head = f"{head} {level}"
     more, settle = by_default(best, ordered, spec.priorities)
     if more:
         head = f"{head} {more}"
         notes = [sentence(settle), *notes]
-    notes = [*(sentence(t) for t in best.findings.unasked), *notes]
+    notes = [*(sentence(t) for t in (*best.findings.unasked, *best.findings.left_out)),
+             *notes]
     if best.findings.assumed:
         notes.append(sentence(f"The sizing of {best.name} assumes "
                               f"{listed(list(dict.fromkeys(best.findings.assumed)))}"))
@@ -264,7 +277,7 @@ def _requirement(spec: Spec) -> dict:
 
 
 def build_model(ordered: list[Solution], spec: Spec, *, title: str, withheld: bool) -> dict:
-    ranks = {s.name: i for i, s in enumerate((s for s in ordered if s.status != "fails"), 1)}
+    place = ranks(ordered, spec.priorities)
     first, _ = leader(ordered, spec.priorities)
     # the price and stock dates of every part on a list, each once
     entries = [{"listing": p.part, "candidate": p.part}
@@ -276,16 +289,17 @@ def build_model(ordered: list[Solution], spec: Spec, *, title: str, withheld: bo
         "ranking": {"mode": "lexicographic", "by": [WORDS[m] for m in spec.priorities],
                     "weights": None},
         "verdict": _verdict(ordered, spec),
-        "candidates": [_head(s, first, ranks.get(s.name), spec) for s in ordered],
+        "candidates": [_head(s, first, place.get(s.name), spec) for s in ordered],
         "rows": [*_main_rows(ordered, spec), *_design_rows(ordered), *_part_rows(ordered)],
         "not_stated": [], "charts": [], "not_compared": [],
         "supply_dates": supply_dates(entries),
         "sources": [f"{s.name} assumes {listed(got)}." for s in ordered
                     if (got := list(dict.fromkeys(s.findings.assumed)))]
         + [f"{s.name}: {n}." for s in ordered for n in s.findings.notes],
-        "warnings": [*(f"{s.name}: {n}" for s in ordered for n in s.findings.unasked),
+        "warnings": [*(f"{s.name}: {n}" for s in ordered
+                       for n in (*s.findings.unasked, *s.findings.left_out)),
                      *undated(entries)], "withheld": withheld,
-        "solutions": [solution_dict(s, ranks.get(s.name)) for s in ordered]}
+        "solutions": [solution_dict(s, place.get(s.name)) for s in ordered]}
 
 
 __all__ = ["AREA_NOTE", "SCHEMA", "build_model", "solution_dict"]

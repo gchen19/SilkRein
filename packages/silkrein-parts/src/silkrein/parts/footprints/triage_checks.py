@@ -26,6 +26,7 @@ from silkrein.parts.footprints.triage_conditions import (
     for_class,
     gaps,
     read_qualifier,
+    sense_gap,
 )
 from silkrein.parts.footprints.triage_directions import SETTABLE_FIELDS
 from silkrein.parts.footprints.triage_model import (
@@ -531,13 +532,16 @@ def for_candidate(req: PartRequirement, readings: dict[str, list[Reading]],
 
 def point_source(quantity: str, found: dict[str, Gap], req: PartRequirement) -> dict:
     """What a field's source says of the operating point: is the value ``shown``
-    there, and if not why. Empty when nothing was compared."""
+    there, and if not why, and which conditions may make it look better than it would be
+    there. Empty when nothing was compared."""
     if not found and (req.operating_point is None or not any(
             quantity in rule.bears_on for rule in RULES
             if rule.word in req.operating_point.asked)):
         return {}
+    easy = [word for word, g in found.items() if g.level and g.optimistic]
     return {"operating_point": {"shown": not any(g.level for g in found.values()),
-                                **({"why": [g.text for g in found.values()]} if found else {})}}
+                                **({"why": [g.text for g in found.values()]} if found else {}),
+                                **({"optimistic": easy} if easy else {})}}
 
 
 def listing_sources(req: PartRequirement, fields: dict,
@@ -551,22 +555,27 @@ def listing_sources(req: PartRequirement, fields: dict,
             "source": "distributor",
             **({"conditions": x.qualifier} if x.qualifier else {}),
             **({"basis": x.basis} if x.basis else {}),
-            **point_source(field, gaps(field, reading_conditions(req.part_class, x), point),
-                           req),
+            **point_source(field, {**gaps(field, reading_conditions(req.part_class, x), point),
+                                   **_unsaid_sense(_ranking_constraint(req, field))}, req),
             **({"vendors_differ": [y.to_dict() for y in found]} if len(found) > 1 else {})}
     return out
+
+
+def _unsaid_sense(con: Constraint | None) -> dict[str, Gap]:
+    """No listing says which current a switch current limit is on."""
+    return sense_gap(con.senses if con else None, None)
 
 
 def hold_to_point(chk: Check, found: dict[str, Gap]) -> Check:
     """Hold a check to the operating point (#590). A pass on a value that is not given
     there is ``marginal``; a miss stands, unless the value was measured where the part
-    does worse than in the project."""
+    does worse than in the project, or is another figure than the one asked for."""
     if chk.actual is None or not found:
         return chk
     if chk.status == "meets" and any(g.level for g in found.values()):
         chk.status = "marginal"
         chk.elsewhere = all(g.level < 3 for g in found.values())
-    elif chk.status == "fails" and any(g.level == 0 for g in found.values()):
+    elif chk.status == "fails" and any(g.level in (0, 4) for g in found.values()):
         chk.status = "marginal"
     chk.note = "; ".join(t for t in (chk.note, *(g.text for g in found.values())) if t)
     return chk
@@ -601,7 +610,8 @@ def _judge(con: Constraint, fields: dict, found: list[Reading], part_class: str,
     for x in sorted(found, key=lambda x: x.value is not fields.get(con.field)):
         far = gaps(con.field, reading_conditions(part_class, x), point)
         chk = hold_to_point(hold_to_sides(
-            _check_constraint(con, {con.field: x.value}), con, x.larger), far)
+            _check_constraint(con, {con.field: x.value}), con, x.larger),
+            {**far, **_unsaid_sense(con)})
         if x.qualifier and all(g.level == 1 for g in far.values()):
             # said here where no gap says it
             chk.note = "; ".join(t for t in (chk.note, f"given at {x.qualifier}") if t)

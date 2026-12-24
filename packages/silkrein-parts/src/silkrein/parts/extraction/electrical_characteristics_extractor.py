@@ -27,7 +27,7 @@ from silkrein.parts.extraction.model_config import (
     DEFAULT_EXTRACTION_EFFORT,
     DEFAULT_EXTRACTION_MODEL,
 )
-from silkrein.parts.footprints.triage_conditions import measured_at_problems
+from silkrein.parts.footprints.triage_conditions import SENSED, SENSES, measured_at_problems
 
 __all__ = ["ECExtraction", "datasheet_characteristics", "extract_electrical_characteristics",
            "find_ec_pages", "page_texts", "pick_ec_pages"]
@@ -95,6 +95,10 @@ measures it gets the key, not only the typical or the best one: each frequency, 
 supply, load, mode and package, and the row over the full temperature range. Not a \
 row of the part in shutdown or starting up, unless the key is about that. A \
 CMRR or PSRR printed in µV/V is null: only dB converts.
+- senses: for switch_current_limit alone. "peak" when the limit ends the on-time, as a \
+high-side switch's does; "valley" when it holds off the next one until the current has \
+fallen, as a low-side switch's sourcing limit does; null when the pages do not show which. \
+A part with both has two rows.
 - text: for a key marked "in text", the answer in words, with min, typ, max and \
 unit left out; else null.
 {_quantity_lines()}
@@ -191,6 +195,8 @@ class ECRow(BaseModel):
     measured_at: list[ECCondition] = Field(
         default_factory=list, description="The same conditions as numbers.")
     text: str | None = Field(default=None, description="The answer of a key in text.")
+    senses: str | None = Field(
+        default=None, description="Of a switch current limit: peak, valley, or null.")
     page: int | None = Field(default=None, description="1-indexed page of the PDF sent.")
 
 
@@ -298,7 +304,10 @@ def table_from_extraction(res: dict, *, mpn: str,
     for r in ex.rows:
         measured_at, left = _measured_at(r)
         dropped += left
-        row = {**r.model_dump(), "measured_at": measured_at or None,
+        senses = r.senses if r.quantity == SENSED and r.senses in SENSES else None
+        if r.senses != senses:
+            dropped.append(f"{r.parameter}: senses left out ({r.senses!r})")
+        row = {**r.model_dump(), "measured_at": measured_at or None, "senses": senses,
                "page": _original_page(r.page, sliced)}
         if row["quantity"] not in (None, *EC.QUANTITIES):
             row["quantity"] = None
