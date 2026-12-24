@@ -6,8 +6,9 @@ label on any body's pin axis to a COSMETIC ``structural_pin_label``, while
 ``diagnose`` (ink ON) prices it ``label_inside_body`` HARD. ``count_label_inside_body``
 prices that one kind with the ink rule, and refine's gates never let it rise.
 
-Driven on dual_ldo_power_tree's recorded build, with its two LDOs on header strips as
-they were before #366: C3's ``VDD_3V3`` label is walked down its own pin axis into C3.
+Driven on dual_ldo_power_tree with its two LDOs on header strips and the levers of its
+recorded build, both as they were before #366: C3's ``VDD_3V3`` label is walked down its
+own pin axis into C3.
 """
 from __future__ import annotations
 
@@ -19,18 +20,17 @@ import pytest
 from kicad_mcp.authoring.sch.boundary_score import ViolationKind, score_pool
 from kicad_mcp.authoring.sch.label_body_ink import count_label_inside_body
 from kicad_mcp.authoring.sch.obstacle_pool_from_geometry import build_pool_from_geometry
-from kicad_mcp.authoring.sch_gd.verification import golden as gh
 from kicad_mcp.authoring.sch_gd.verification.emit_cache import cached_run_once
 
 _FX = "dual_ldo_power_tree"
 _STRIP = Path(__file__).parent / "datasets" / "strip_symbols_366" / f"{_FX}.spec.json"
+_COMBO = {"align_decaps": True}
 _PIN = (107.95, 129.54)   # C3's VDD_3V3 pin tip, where its label sits (moved by #366)
 
 
 @pytest.fixture
 def build():
-    combo = json.loads(gh._combo_path(_FX).read_text())["combo"]
-    return cached_run_once(json.loads(_STRIP.read_text()), combo)
+    return cached_run_once(json.loads(_STRIP.read_text()), _COMBO)
 
 
 def _label_at_pin(res):
