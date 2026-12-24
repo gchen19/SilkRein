@@ -276,6 +276,7 @@ def soic(
     ep_size_y_mm: Optional[float] = None,
     ep_offset_mm: tuple[float, float] = (0.0, 0.0),
     ep_number: str | None = None,
+    ep_mask_mm: Sequence[float] | None = None,
     thermal_vias: bool = False,
     courtyard_clearance_mm: float = CRTYD_CLEARANCE,
     pad_shape: str = Pad.SHAPE_RECT,
@@ -291,8 +292,8 @@ def soic(
     / PowerSO), pass ``ep_size_mm`` for a square thermal slug or both
     ``ep_size_mm`` (X extent) and ``ep_size_y_mm`` (Y extent) for a
     rectangular one. The pad sits at ``ep_offset_mm`` (the origin by default),
-    numbered ``ep_number`` or ``pincount + 1``, with windowed paste;
-    ``thermal_vias`` adds plated holes and a land on the back.
+    numbered ``ep_number`` or ``pincount + 1``, with windowed paste; ``ep_mask_mm``
+    is a mask opening smaller than its copper; ``thermal_vias`` adds plated holes and a back land.
     """
     if pincount % 2 != 0 or pincount < 2:
         raise ValueError(f"SOIC pincount must be a positive even number, got {pincount}")
@@ -327,9 +328,9 @@ def soic(
     ))
 
     if ep_size_mm is not None:
-        ep_y = ep_size_y_mm if ep_size_y_mm is not None else ep_size_mm
-        add_exposed_pad(fp, ep_number or pincount + 1, *ep_offset_mm, ep_size_mm, ep_y,
-                        thermal_vias=thermal_vias)
+        add_exposed_pad(fp, ep_number or pincount + 1, *ep_offset_mm, ep_size_mm,
+                        ep_size_mm if ep_size_y_mm is None else ep_size_y_mm,
+                        mask_opening_mm=ep_mask_mm, thermal_vias=thermal_vias)
 
     _add_courtyard(fp, half_crtyd_x, half_crtyd_y)
     _add_fab_outline(fp, body_length_mm / 2, body_width_mm / 2)
@@ -819,6 +820,7 @@ def qfn(
     ep_size_y_mm: float | None = None,
     ep_offset_mm: tuple[float, float] = (0.0, 0.0),
     ep_number: str | None = None,
+    ep_mask_mm: Sequence[float] | None = None,
     thermal_vias: bool = False,
     courtyard_clearance_mm: float = CRTYD_CLEARANCE,
     pad_shape: str = Pad.SHAPE_ROUNDRECT,
@@ -839,10 +841,8 @@ def qfn(
     counts, which isn't supported yet (draw with :mod:`.writer` for
     that case).
 
-    ``ep_size_mm`` adds an exposed pad of that width and ``ep_size_y_mm`` height
-    (square when omitted) at ``ep_offset_mm``, numbered ``ep_number`` or
-    ``pincount + 1``. Its paste is windowed; ``thermal_vias`` adds plated holes
-    and a land on the back.
+    ``ep_size_mm`` adds an exposed pad; it, the other ``ep_*`` arguments and
+    ``thermal_vias`` work as in :func:`soic`.
     """
     if pincount % 4 != 0 or pincount < 4:
         raise ValueError(f"QFN pincount must be a positive multiple of 4, got {pincount}")
@@ -906,9 +906,9 @@ def qfn(
     ))
 
     if ep_size_mm is not None:
-        ep_y = ep_size_y_mm if ep_size_y_mm is not None else ep_size_mm
-        add_exposed_pad(fp, ep_number or pincount + 1, *ep_offset_mm, ep_size_mm, ep_y,
-                        thermal_vias=thermal_vias)
+        add_exposed_pad(fp, ep_number or pincount + 1, *ep_offset_mm, ep_size_mm,
+                        ep_size_mm if ep_size_y_mm is None else ep_size_y_mm,
+                        mask_opening_mm=ep_mask_mm, thermal_vias=thermal_vias)
 
     _add_courtyard(fp, half_crtyd_x, half_crtyd_y)
     _add_fab_outline(fp, half_body_x, half_body_y)

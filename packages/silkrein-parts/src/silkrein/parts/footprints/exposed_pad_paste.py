@@ -5,6 +5,10 @@ floats on it and the outer joints open. KiCad's stock parts split the opening in
 windows that cover about two thirds of the land, on unnumbered paste-only pads,
 and so does :func:`add_exposed_pad`. The copper pad itself carries no paste.
 
+A solder-mask-defined pad has copper that reaches under the mask (#736). Its opening
+is then a pad of its own on ``F.Mask``, as in KiCad's ``..._EP3.4x9.7mm_Mask...`` parts,
+and the paste and the vias stay inside it.
+
 With ``thermal_vias`` the land also gets plated holes between the windows and a
 land on the back, all with the pad's number. The default hole is 0.3 mm in a
 0.6 mm pad; the 0.2 mm of the stock libraries is below several fabs' minimum
@@ -13,6 +17,7 @@ land on the back, all with the pad's number. The default hole is 0.3 mm in a
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 
 from silkrein.parts.footprints.writer import Footprint, Pad
 
@@ -45,15 +50,22 @@ def _crossings(n: int, side: float) -> list[float]:
 
 
 def add_exposed_pad(fp: Footprint, number: str | int, x: float, y: float, w: float, h: float, *,
+                    mask_opening_mm: Sequence[float] | None = None,
                     thermal_vias: bool = False, via_drill_mm: float = VIA_DRILL_MM,
                     via_pad_mm: float = VIA_PAD_MM) -> str | None:
     """Append the exposed pad ``number`` (``w`` x ``h`` at ``x, y``) to ``fp``.
+    ``mask_opening_mm`` is a solder mask opening smaller than that copper.
 
     Returns a sentence when thermal vias were asked for but do not fit."""
     copper = Pad(number=number, type=Pad.TYPE_SMT, shape=Pad.SHAPE_RECT,
-                 at=[x, y], size=[w, h], layers=["F.Cu", "F.Mask"])
+                 at=[x, y], size=[w, h], layers=["F.Cu"] if mask_opening_mm else ["F.Cu", "F.Mask"])
     copper.kicad_property = "pad_prop_heatsink"
     fp.append(copper)
+    copper_size = [w, h]
+    if mask_opening_mm:
+        w, h = mask_opening_mm              # what can be soldered
+        fp.append(Pad(number="", type=Pad.TYPE_SMT, shape=Pad.SHAPE_RECT,
+                      at=[x, y], size=[w, h], layers=["F.Mask"]))
 
     nx, ny = _count(w, thermal_vias), _count(h, thermal_vias)
     vias = thermal_vias and nx * ny > 1 and min(w, h) >= via_pad_mm + 0.1
@@ -82,7 +94,7 @@ def add_exposed_pad(fp: Footprint, number: str | int, x: float, y: float, w: flo
                           at=[round(x + dx, 4), round(y + dy, 4)], size=[via_pad_mm, via_pad_mm],
                           drill=via_drill_mm, layers=["*.Cu"]))
     fp.append(Pad(number=number, type=Pad.TYPE_SMT, shape=Pad.SHAPE_RECT,
-                  at=[x, y], size=[w, h], layers=["B.Cu"]))
+                  at=[x, y], size=copper_size, layers=["B.Cu"]))
     return None
 
 

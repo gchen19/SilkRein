@@ -346,7 +346,7 @@ def _exposed_pad(e: FootprintExtraction) -> dict[str, Any]:
     return {
         "ep_size_mm": float(ep.size_mm[0]), "ep_size_y_mm": float(ep.size_mm[1]),
         "ep_offset_mm": (float(ep.position_mm[0]), float(ep.position_mm[1])),
-        "ep_number": exposed_pad_number(e),
+        "ep_number": exposed_pad_number(e), "ep_mask_mm": ep.mask_opening_mm,
         "thermal_vias": bool(ep.thermal_via_recommended),
     }
 
@@ -627,6 +627,8 @@ def _dims_rows(extraction: FootprintExtraction) -> str:
         ("exposed_pad", (f"{ep.size_mm[0]}×{ep.size_mm[1]} @ "
                          f"({ep.position_mm[0]}, {ep.position_mm[1]})"
                          if ep else None)),
+        ("mask_opening", (" x ".join(map(str, ep.mask_opening_mm))
+                          if ep and ep.mask_opening_mm else None)),
     ]
     return "\n  ".join(
         f"<tr><td>{html.escape(k)}</td><td>{cell(v)}</td></tr>" for k, v in rows
