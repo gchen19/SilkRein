@@ -500,7 +500,10 @@ is brittle, and what to revisit.
   barrels between adjacent-layer same-net pours (SR-269 electric-wall
   convention at the crop boundary; foreign-copper guards are
   point-sampled). ⚠ A crop of a FILLED board solved before #681 is not to be trusted when
-  a signal inside a pour crosses the crop line: the model joined the two there. (9) **rect carves under-carve bend wedges and pad rings
+  a signal inside a pour crosses the crop line: the model joined the two there. Nor
+  a crop of an UNFILLED one when a pour's edge or a via's centre lay on the line, or a track
+  reached a pour only near it; nor `stitch_crop_nets` with another net's via on the crop's
+  rim: a barrel could ground it. (9) **rect carves under-carve bend wedges and pad rings
   rasterization-shorted the trace to the pour** (PEC-graph-proven, 166
   bridge edges) — carves now extend end-caps past segment endpoints and
   the corridor lattice covers the net's pads. Residual honesty: the carve

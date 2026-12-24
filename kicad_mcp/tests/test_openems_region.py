@@ -23,6 +23,7 @@ import types
 from pathlib import Path
 
 import pytest
+from silkrein.em.openems.polygon_clip import clip_to_rect
 
 from kicad_mcp.analysis.pdn import _parse_pcb
 from kicad_mcp.openems.export import (
@@ -38,7 +39,6 @@ from kicad_mcp.openems.region import (
     region_of_net,
 )
 from kicad_mcp.openems.run import auto_ports, find_open_ends, pad_ports
-from silkrein.em.openems.polygon_clip import clip_to_rect
 from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import requires_openems_bindings
 

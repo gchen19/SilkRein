@@ -9,7 +9,7 @@ from silkrein.em.openems import antenna_estimate as est
 from silkrein.em.openems import export_stages as stages
 from silkrein.em.openems.clearance_cuts import draw_cuts
 from silkrein.em.openems.health import SLIVER_PREFIX, parse_engine_log
-from silkrein.em.openems.primitive_cover import inside
+from silkrein.em.openems.primitive_cover import Pile, Prim, inside, needed
 
 from tests.test_openems_tht_pads_659 import _board, _pour, _unused
 
@@ -99,6 +99,20 @@ def test_the_gate_does_not_hear_of_a_covered_clearance():
     dropped = parse_engine_log(log.format("LinPoly", SLIVER_PREFIX + "0")
                                + log.format("LinPoly", "metal_SIG"))["dropped_primitives"]
     assert dropped == ["metal_SIG (LinPoly)"]
+
+
+def test_a_diagonal_bus_is_held_against_its_neighbours_only(monkeypatch):
+    """Every track is in the box of every other: 160 of them took a minute."""
+    def strip(i, half):
+        a, b, h = i * 0.5657, 40.0, half / 2 ** 0.5
+        return Prim(20, 0.0, 1.0, [(a - h, h), (a + h, -h), (a + b + h, b - h), (a + b - h, b + h)])
+    wide, asked = [strip(i, 0.3) for i in range(0, 40, 2)], []
+    thin = [strip(i, 0.1) for i in range(40)]
+    held = Pile._holds
+    monkeypatch.setattr(Pile, "_holds", lambda pile, at, near: (
+        asked.append(len(near)), held(pile, at, near))[1])
+    assert needed([*wide, *thin], []) == [True] * 20 + [i % 2 == 1 for i in range(40)]
+    assert asked and max(asked) <= 4
 
 
 @pytest.mark.openems

@@ -18,7 +18,7 @@ from typing import Optional
 from silkrein.analysis.analysis.pdn import detect_stale_fills
 from silkrein.core.analysis.pdn_parse import copper_layers_on, pad_rect_of
 
-from .polygon_clip import clip_to_rect, ring_area_mm2
+from .polygon_clip import clip_to_rect, holds, is_a_sliver
 
 # Default via barrel radius (mm) — only for boards that omit size AND drill.
 _DEFAULT_VIA_RADIUS_MM = 0.15
@@ -512,6 +512,13 @@ def _resolve_pour_geometry(pcb: dict, requested: str, warnings: list[str],
     return True, census
 
 
+def _pour_pieces(ring: list, rect: tuple) -> list:
+    """What the crop leaves of a pour or a fill island: not the slivers it shaves off, which
+    get no cell and would be reported as copper gone missing."""
+    ring = list(ring)
+    return [c for c in clip_to_rect(ring, rect) if c == ring or not is_a_sliver(c)]
+
+
 def _zone_pieces(zone, outlines: list, fills: dict) -> list:
     """One zone per outline the crop left (#681), each with the fill islands that lie in
     it: most of an island's corners do, and the rest are on the outline."""
@@ -529,7 +536,8 @@ def _clip_pcb_to_region(pcb: dict, region, warnings: list[str]) -> dict:
     """Crop parsed-board geometry to ``region = (xmin, ymin, xmax, ymax)`` mm.
 
     Tracks are Liang–Barsky-clipped (a crossing segment keeps its in-region
-    portion), pour outlines are cut into their pieces inside (:mod:`.polygon_clip`), vias are kept when
+    portion), pour outlines are cut into the
+    pieces inside (:mod:`.polygon_clip`), vias are kept when
     their **centre** is inside (a pad disk may overhang the edge — harmless).
     Copper cut by the crop simply *ends* at the region boundary: with the
     absorbing air box added later, a crop edge behaves as an open (radiating /
@@ -553,7 +561,7 @@ def _clip_pcb_to_region(pcb: dict, region, warnings: list[str]) -> dict:
 
     zones_in, n_zone_kept, n_zone_clipped, n_zone_dropped = [], 0, 0, 0
     for z in pcb["zones"]:
-        pieces = [c for c in clip_to_rect(z.outline, rect) if len(c) >= 3]
+        pieces = _pour_pieces(z.outline, rect)
         if not pieces:
             n_zone_dropped += 1
             continue
@@ -564,8 +572,7 @@ def _clip_pcb_to_region(pcb: dict, region, warnings: list[str]) -> dict:
         # layer is voided inside the region, which is a real answer and
         # must not fall back to "solid outline".
         fills = {
-            ly: [c for poly in polys for c in clip_to_rect(poly, rect)
-                 if len(c) >= 3 and ring_area_mm2(c) > 1e-9]
+            ly: [c for poly in polys for c in _pour_pieces(poly, rect)]
             for ly, polys in z.fills.items()}
         zones_in += _zone_pieces(z, pieces, fills)
 
@@ -676,7 +683,7 @@ def _crop_stitch_points(
     net in ``stitch_nets``, every *adjacent* copper-layer pair whose pours
     both contain the site gets a candidate barrel — skipped when any
     foreign-net copper intersects the barrel's z-span at that spot (foreign
-    pour containing the site, or a foreign track/pad within
+    pour containing the site, or a foreign track/pad/via within
     ``r_mm + width/2 + guard_mm``; point-sampled like the carve — the same
     v1 honesty bound). Returns ``[{at, net, layer_lo, layer_hi, z_lo,
     z_hi}]``; the exporter draws one cylinder per entry.
@@ -721,6 +728,12 @@ def _crop_stitch_points(
             if _dist_point_seg(px, py, t.start[0], t.start[1],
                                t.end[0], t.end[1]) <= \
                     r_mm + t.width_mm / 2.0 + guard_mm:
+                return True
+        for v in pcb["vias"]:
+            lands = [layer_z[ly] for ly in v.layers if ly in layer_z]
+            if (v.net_id != net_id and lands and min(z for z, _ in lands) < z_hi
+                    and max(z for _, z in lands) > z_lo
+                    and math.dist(v.at, (px, py)) <= r_mm + _via_radius_mm(v) + guard_mm):
                 return True
         for pad in pads:
             if pad.net_id == net_id:
@@ -777,7 +790,7 @@ def _via_antipads(via, zones, layer_z,
     for z in zones:
         if z.net_id == via.net_id or len(z.outline) < 3:
             continue
-        if not _point_in_polygon(via.at[0], via.at[1], z.outline):
+        if not holds(z.outline, *via.at[:2]):
             continue
         clearance = getattr(z, "clearance_mm", 0.0)
         default_clearance = not clearance or clearance <= 0

@@ -21,6 +21,7 @@ from silkrein.core.analysis.board_stackup import safe_resolve_board_stackup
 from silkrein.core.board_outline import board_outline_bbox
 from silkrein.core.pad_outline import copper_polygons
 
+from .clearance_cuts import Cut
 from .debye import (
     DIELECTRIC_MODELS,
     attach_debye_material,
@@ -40,7 +41,6 @@ from .export_geometry import (  # the pure helpers moved out in SR-1671; re-expo
     _disc_inside_polygon,
     _net_class_clearances,
     _netclass_clearance_mm,
-    _point_in_polygon,
     _rect_inside_polygon,
     _resolve_loss_tangent,
     _resolve_pour_geometry,
@@ -52,10 +52,10 @@ from .export_geometry import (  # the pure helpers moved out in SR-1671; re-expo
     _via_barrel_radius_mm,
     _via_radius_mm,
 )
-from .clearance_cuts import Cut
 from .health import SLIVER_PREFIX
 from .mask_coat import board_masks
 from .omitted_copper import scan_and_warn
+from .polygon_clip import holds
 from .primitive_cover import Prim, disc
 from .tht_pads import ThtPlan
 
@@ -281,8 +281,7 @@ class _CsxBuilder:
             if (z.net_id == net_id or layer not in z.layers
                     or len(z.outline) < 3):
                 continue
-            if not any(_point_in_polygon(px, py, z.outline)
-                       for px, py in samples):
+            if not any(holds(z.outline, px, py) for px, py in samples):
                 continue
             clearance = getattr(z, "clearance_mm", 0.0)
             if not clearance or clearance <= 0:

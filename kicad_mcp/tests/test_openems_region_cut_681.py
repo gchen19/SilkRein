@@ -7,8 +7,9 @@ from pathlib import Path
 
 import pytest
 from silkrein.core.analysis.pdn_parse import _parse_pcb
-from silkrein.em.openems.export_geometry import _clip_pcb_to_region
-from silkrein.em.openems.polygon_clip import clip_to_rect, ring_area_mm2
+from silkrein.em.openems.export import export_to_csxcad
+from silkrein.em.openems.export_geometry import _clip_pcb_to_region, _crop_stitch_points
+from silkrein.em.openems.polygon_clip import clip_to_rect, holds, ring_area_mm2
 
 SOLAR = Path(__file__).resolve().parents[2] / "solar_charger" / "solar_charger.kicad_pcb"
 #: 20 x 10 with a slot 1 wide from its right side to x = 5, and the same shape as a hole
@@ -82,6 +83,31 @@ def test_real_fills_keep_their_copper_and_gain_none():
     assert cut > 10
 
 
+@pytest.mark.parametrize("turn", [0, 1])
+def test_copper_that_only_touches_the_line_is_gone(turn):
+    """The lower arm of an L reaches in; the upper part has its edge on the line."""
+    ell = [(0, 0), (20, 0), (20, 12), (10, 12), (10, 4), (0, 4)]
+    if turn:
+        ell = ell[::-1]
+    [arm] = clip_to_rect(ell, (-1, -1, 10, 13))
+    assert ring_area_mm2(arm) == 40 and max(y for _, y in arm) == 4
+    assert clip_to_rect([(10, 0), (20, 0), (20, 9), (10, 9)], (0, -1, 10, 10)) == []
+
+
+def test_a_hole_with_a_corner_on_the_line_stays_a_hole():
+    """KiCad's slit comes in at the corner, so three edges meet the line in that point."""
+    keyholed = [(12, 9), (12, 0), (0, 0), (0, 4), (7, 4), (9, 5), (8, 7), (7, 4), (0, 4), (0, 9)]
+    for ring in (keyholed, keyholed[::-1]):
+        [piece] = clip_to_rect(ring, (7, 4, 12, 9))
+        assert ring_area_mm2(piece) == 25 - 2.5
+
+
+def test_a_point_on_an_edge_or_a_corner_is_held():
+    box = [(0, 0), (4, 0), (4, 3), (0, 3)]
+    assert all(holds(box, x, y) for x in (0, 2, 4) for y in (0, 1, 3))
+    assert not any(holds(box, *p) for p in ((4.001, 1), (2, 3.001), (-0.001, 0), (5, 3)))
+
+
 # --- the board ------------------------------------------------------------------
 
 def _pts(ring):
@@ -134,6 +160,52 @@ def test_a_graphic_in_two_pieces(tmp_path):
     got = _clip_pcb_to_region(pcb, (10, -1, 21, 13), said)["graphic_polys"]
     assert [ring_area_mm2(g.outline) for g in got] == [40, 40]
     assert "graphic copper 1 kept (1 clipped, 0 dropped)" in said[0]
+
+
+def test_the_crop_leaves_no_sliver_of_a_pour(tmp_path):
+    """What it shaves off beside a clearance has no cell and read as lost copper."""
+    whole = [(0, 0), (20, 0), (20, 12), (0, 12)]
+    comb = [(0, 0), (10.02, 0), (10.02, 5), (9, 5), (9, 6), (10.02, 6), (10.02, 12), (0, 12)]
+    pcb = _parse_pcb(_pcb(tmp_path, _zone("F.Cu", whole, comb)))
+    assert _clip_pcb_to_region(pcb, (10, -1, 21, 13), [])["zones"][0].fills == {"F.Cu": []}
+    [left] = _clip_pcb_to_region(pcb, (0, -1, 9.5, 13), [])["zones"][0].fills["F.Cu"]
+    assert ring_area_mm2(left) == 9.5 * 12 - 0.5
+    # a thin island the crop does not touch is the board's own copper
+    thin = [(12, 1), (18, 1), (18, 1.04), (12, 1.04)]
+    pcb = _parse_pcb(_pcb(tmp_path, _zone("F.Cu", whole, thin)))
+    assert _clip_pcb_to_region(pcb, (10, -1, 21, 13), [])["zones"][0].fills == {"F.Cu": [thin]}
+
+
+@pytest.mark.parametrize("region", [(2, 1, 14, 11), (2, 1, 14, 6), (14, 6, 19, 11)])
+def test_unfilled_copper_that_ends_on_the_line_keeps_its_clearance(tmp_path, region):
+    """A track that is only at its cut end in the pour, and a via on the line itself."""
+    pytest.importorskip("CSXCAD")
+    half, whole = ([(x, 0), (20, 0), (20, 12), (x, 12)] for x in (11, 0))
+    items = [_zone("F.Cu", half), _zone("B.Cu", whole), '(via (at 14 6) (size 0.6) '
+             '(drill 0.3) (layers "F.Cu" "B.Cu") (net 1))']
+    if region[0] == 2:
+        items.append('(segment (start 4 6) (end 18 6) (width 0.4) (layer "F.Cu") (net 1))')
+    got = export_to_csxcad(_pcb(tmp_path, *items), region_mm=region, honor_copper_keepouts=True)
+    assert got.summary["pour_geometry"]["mode"] == "outline"
+    assert got.summary["track_carves"] == (region[0] == 2)
+    assert got.summary["via_antipads"] == 2
+
+
+def test_a_stitch_barrel_keeps_off_another_nets_via(tmp_path):
+    whole = [(0, 0), (20, 0), (20, 12), (0, 12)]
+    via = '(via (at {} 2.3) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu") (net {}))'
+    layer_z = {"B.Cu": (0.0, 0.035), "F.Cu": (0.835, 0.87)}
+    region = (2.0, 2.0, 14.0, 10.0)
+
+    def sites(x, net):
+        pcb = _parse_pcb(_pcb(tmp_path, _zone("F.Cu", whole), _zone("B.Cu", whole),
+                              via.format(x, net)))
+        return {p["at"] for p in _crop_stitch_points(
+            _clip_pcb_to_region(pcb, region, []), region, ["GND"], layer_z)}
+    every = sites(12.0, 2)
+    assert (13.7, 2.3) in every
+    assert sites(13.3, 1) == every - {(13.7, 2.3)}
+    assert sites(13.3, 2) == every
 
 
 @pytest.mark.openems

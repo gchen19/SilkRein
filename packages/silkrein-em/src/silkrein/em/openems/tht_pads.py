@@ -62,6 +62,7 @@ from .export_geometry import (
     pad_on_layer,
     slot_drill,
 )
+from .polygon_clip import holds
 from .primitive_cover import Pile, Prim, area, disc, drawn, inside, needed
 
 _XY = tuple[float, float]
@@ -319,7 +320,7 @@ def _drawable(pcb: dict, layer_z: dict, region) -> Iterator[tuple[Any, tuple]]:
 def _zones_round(zones: list, layer: str, at: _XY) -> list:
     """The zones whose outline holds the point, the one KiCad fills first in front."""
     return sorted((z for z in zones if layer in z.layers and len(z.outline) >= 3
-                   and _point_in_polygon(*at, z.outline)), key=lambda z: -z.priority)
+                   and holds(z.outline, *at)), key=lambda z: -z.priority)
 
 
 def _flashed(b: Any, pcb: dict, pad: Any, layers: tuple) -> tuple:

@@ -286,6 +286,7 @@ def _touches(p: tuple, poly: dict, tol_mm: float = 0.05) -> bool:
 def _record_board(pcb_path: Path, f0_hz: float, warnings: list) -> tuple:
     """The exporter's drawing stages, run into a recorder, as the antenna gate
     asks for them: keepouts honoured, pads drawn, the stackup's own loss."""
+    from .clearance_cuts import draw_cuts
     from .export_stages import (
         _PRIO_VIA,
         _add_substrate,
@@ -299,7 +300,6 @@ def _record_board(pcb_path: Path, f0_hz: float, warnings: list) -> tuple:
         _export_inputs,
         _resolve_loss,
     )
-    from .clearance_cuts import draw_cuts
     from .tht_pads import draw_tht_pads, plan_tht_pads
     inputs = _export_inputs(pcb_path, region_mm=None, margin_mm=0.0,
                             pour_geometry="auto", warnings=warnings)
