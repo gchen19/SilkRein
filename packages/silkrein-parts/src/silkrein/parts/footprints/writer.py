@@ -232,6 +232,7 @@ class Footprint:
     attribute: str | None = None                        # "smd" or "through_hole"
     nodes: list[Node] = field(default_factory=list)
     zones: list[str] = field(default_factory=list)      # rule areas, as KiCad's text
+    notes: list[str] = field(default_factory=list)      # for the caller; never in the file
 
     def append(self, node: Node) -> None:
         self.nodes.append(node)

@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from silkrein.core.cli import KiCadCli
-from silkrein.core.drc_report import why_no_report
+from silkrein.core.run_report import no_report_reason, read_report
 
 from ._verify import drc_before_after, ship_routed
 from .routability import KiCadRoutingToolsBackend
@@ -74,6 +74,16 @@ def _erc_violation_count(report) -> int:
         return sum(len(s.get("violations", []) or [])
                    for s in report["sheets"] if isinstance(s, dict))
     return len(report.get("violations", []) or [])
+
+
+def _erc_count_delta(before, after) -> dict:
+    """``{before_count, after_count, net}`` of two ERC runs, or ``{"checked": False,
+    "reason"}`` when either gave no report: no report is not zero violations."""
+    why = no_report_reason(before, "ERC") or no_report_reason(after, "ERC")
+    if why:
+        return {"checked": False, "reason": why}
+    b, a = (_erc_violation_count(read_report(r)) for r in (before, after))
+    return {"before_count": b, "after_count": a, "net": a - b}
 
 
 def route_diff_pairs(
@@ -262,17 +272,9 @@ def route_diff_pairs(
             if erc_root is not None:
                 erc_after = cli.erc(
                     erc_root, report_path=workdir / "after.erc.json")
-                b = _erc_violation_count(erc_before.report
-                                         if erc_before else None)
-                a = _erc_violation_count(erc_after.report)
-                why = why_no_report(erc_after) or (erc_before and why_no_report(erc_before))
-                result["erc_delta"] = {
-                    "sch": str(erc_root), "error": f"KiCad could not check it: {why}",
-                } if why else {
-                    "sch": str(erc_root),
-                    "before_count": b, "after_count": a, "net": a - b,
-                }
-                result["erc_after"] = erc_after.report
+                result["erc_delta"] = {"sch": str(erc_root),
+                                       **_erc_count_delta(erc_before, erc_after)}
+                result["erc_after"] = read_report(erc_after)
             else:
                 result["erc_delta"] = None
                 result.setdefault("warnings", []).append(erc_warning)

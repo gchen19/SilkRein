@@ -207,8 +207,9 @@ def render_routed(pcb_path: Path, circuit, out_png: Path, *, title: str,
     sig_nets: list[str] = []
     if ok and routed.exists():
         from kicad_mcp.cli import KiCadCli
-        rep = KiCadCli().drc(routed, report_path=out_png.parent / (out_png.stem + ".drc.json"),
-                             schematic_parity=False, rules_from=routed).report
+        from silkrein.core.run_report import require_report
+        rep = require_report(KiCadCli().drc(routed, report_path=out_png.parent / (out_png.stem + ".drc.json"),
+                                            schematic_parity=False, rules_from=routed))
         unc = rep.get("unconnected_items", [])
         unrouted = len(unc)
         viol = len(rep.get("violations", []))

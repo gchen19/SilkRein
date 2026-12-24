@@ -66,6 +66,10 @@ class LayoutRulesPatch:
     # zones — see module docstring). Populated by attaching the result of
     # :func:`derive_switcher_keepouts`, or left empty for LDO-only designs.
     switcher_keepouts: list["SwitcherKeepout"] = field(default_factory=list)
+    # #685: one record per net whose declared current replaced a name-derived
+    # pair class: {net, partner, current_a, required_width_mm, netclass,
+    # replaced, replaced_width_mm}.
+    pair_overrides: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         """JSON-friendly projection for MCP responses."""
@@ -96,6 +100,7 @@ def derive_layout_rules(
     allowed_temp_rise_c: float = 10.0,        # pdn.DEFAULT_ALLOWED_TEMP_RISE_C
     ampacity_model: str = "ipc2221",
     fab_floor_mm: float = 0.0,
+    held_pairs: frozenset[str] = frozenset(),
 ) -> LayoutRulesPatch:
     """Walk the annotated ``NetGraph`` and pick a net class per net.
 
@@ -114,7 +119,7 @@ def derive_layout_rules(
        more classes (e.g. analog-sensitive signals) in later passes.
 
     **Current-driven width (Phase 16 B′.1).** ``currents`` maps a net name to
-    the steady-state current it carries (amperes). For each non-diff-pair net
+    the steady-state current it carries (amperes). For each net
     with a current, the track width is sized from the IPC-2221 ampacity curve
     (``trace_min_width_mm`` — the width that holds ΔT ≤ ``allowed_temp_rise_c``
     for that current on ``copper_thickness_m`` copper, ``external`` layer),
@@ -123,6 +128,11 @@ def derive_layout_rules(
     for that net — a 5 A rail gets a wide trace whatever its name. Power/ground
     nets *without* a current keep the name-based width but are flagged
     "current not specified" in their rationale (honest, not silently wrong).
+    A net in a differential-pair class keeps it while that class is wide enough
+    for the current (a data pair's milliamps never move it); a wider need replaces
+    the class, which was only guessed from the name, and is recorded in
+    ``pair_overrides`` (#685). ``held_pairs`` names nets or classes whose pair
+    geometry the spec declared: those keep it.
     ``currents`` ``None``/empty ⇒ byte-identical to the name-based derivation.
 
     The patch always includes the ``Default`` class definition so callers
@@ -134,6 +144,7 @@ def derive_layout_rules(
     }
     assignments: list[NetClassAssignment] = []
     rationale: dict[str, str] = {}
+    pair_overrides: list[dict] = []
     counts = {
         "total": 0,
         "ground": 0,
@@ -194,17 +205,21 @@ def derive_layout_rules(
                 counts["diff_pair"] += 1
 
         # Phase 16 B′.1: current-driven width overrides the name-based class for
-        # any non-diff-pair net whose current is known (diff pairs keep their
-        # controlled-impedance geometry). Power/ground rails without a current
-        # are flagged so the name-based width is honestly "not current-verified".
+        # any net whose current is known (a pair class yields only when it is too
+        # narrow, #685). Power/ground rails without a current are flagged so the
+        # name-based width is honestly "not current-verified".
         cur = currents.get(net_name)
-        if cur and cur > 0 and tags.signal_class != "diff_pair":
+        amp_w = 0.0
+        if cur and cur > 0:
             from silkrein.analysis.analysis.pdn import (
                 trace_min_width_mm,  # lazy: keeps numpy off the hot path
             )
             amp_w = trace_min_width_mm(
                 cur, copper_thickness_m=copper_thickness_m, external=external,
                 allowed_temp_rise_c=allowed_temp_rise_c, ampacity_model=ampacity_model)
+        pair_cls = cls if cls in (DIFF_PAIR_CLASS, DIFF_PAIR_USB_CLASS) else None
+        if amp_w > 0 and (pair_cls is None or _current_replaces_pair(
+                net_name, pair_cls, amp_w, held_pairs)):
             base_w = cls.track_width if cls is not None else default_class_template().track_width
             tier = _width_tier(max(amp_w, base_w, fab_floor_mm))
             cls = classes_used.get(f"Current_{tier:.2f}mm") or _current_driven_class(tier)
@@ -212,6 +227,11 @@ def derive_layout_rules(
                    f"({ampacity_model.upper()} ΔT≤{allowed_temp_rise_c:g}°C); "
                    f"track {tier:.2f} mm")
             counts["current_driven"] += 1
+            if pair_cls is not None:
+                pair_overrides.append({
+                    "net": net_name, "partner": tags.diff_partner, "current_a": cur,
+                    "required_width_mm": amp_w, "netclass": cls.name,
+                    "replaced": pair_cls.name, "replaced_width_mm": pair_cls.track_width})
         elif cls is not None and cls.name in (
             POWER_CLASS.name, GROUND_CLASS.name, HIGH_CURRENT_POWER_CLASS.name,
         ):
@@ -245,7 +265,16 @@ def derive_layout_rules(
         assignments=assignments,
         rationale=rationale,
         summary=counts,
+        pair_overrides=pair_overrides,
     )
+
+
+def _current_replaces_pair(net_name: str, pair_cls: NetClassDefinition,
+                           amp_w: float, held_pairs: frozenset[str]) -> bool:
+    """#685 — a declared current beats a pair class guessed from the net's name when
+    that class is too narrow for it, unless the spec declared the pair's geometry."""
+    return (amp_w > pair_cls.track_width + 1e-9
+            and net_name not in held_pairs and pair_cls.name not in held_pairs)
 
 
 # --- USB detection heuristic ----------------------------------------------

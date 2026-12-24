@@ -61,17 +61,15 @@ from typing import Any
 
 from silkrein.core.arc_geometry import arc_circle
 from silkrein.core.cli import KiCadCli
-from silkrein.core.drc_report import timed_out
+from silkrein.core.run_report import timed_out
 
 from ..router_settings import running
 from .orchestrator import (
     _has_copper_pour,
-    _simple_drc_delta,
-    drc_verdict,
     keep_route_artifacts,
 )
 from .routability import KiCadRoutingToolsBackend
-from .route_verdict import is_routing_error
+from .route_verdict import graded_result, is_routing_error
 
 ENGINES = ("freerouting", "krt", "krt_guarded", "krt_then_fr", "best")
 #: What ``best`` runs unless told otherwise. ``krt_then_fr`` joined in SR-1527,
@@ -299,6 +297,7 @@ def select_best(results: dict[str, dict]) -> tuple[str | None, dict[str, Any]]:
     best: tuple[str | None, FabKey | None] = (None, None)
     for name, res in results.items():
         key = m5_key(res)
+        ungraded = res.get("drc_unrun") if key is None else None
         census[name] = {
             "m5_key": list(key) if key else None,
             # SR-1721: an arm with DRC errors loses to any error-free arm.
@@ -309,12 +308,15 @@ def select_best(results: dict[str, dict]) -> tuple[str | None, dict[str, Any]]:
                                             "skipped_krt_timed_out"),
             "ok": bool(res.get("ok")),
             "stage": res.get("stage"),
-            "reason": res.get("reason") or (res.get("backend_result") or {}).get("reason"),
+            "reason": (res.get("reason") or (res.get("backend_result") or {}).get("reason")
+                       or ungraded),
+            # #683: routed, but its DRC gave no report — excluded, never read as 0u/0e
+            "ungraded": ungraded,
             "unconnected": key[0] if key else None,
             "drc_errors": key[1] if key else None,
             "drc_errors_by_type": res.get("drc_errors_by_type"),
             # SR-1903: the verdict per arm — ``ok`` is only "the arm produced a board".
-            "drc_clean": bool(key and key[0] == 0 and key[1] == 0),
+            "drc_clean": None if ungraded else bool(key and key[0] == 0 and key[1] == 0),
             "vias": key[2] if key else None,
             "track_mm": key[3] if key else None,
             "route_secs": res.get("route_secs"),
@@ -348,18 +350,7 @@ def grade_routed(pcb_in: Path, pcb_out: Path, cli: KiCadCli, *, workdir: Path) -
                                       report_path=workdir / "after.drc.json",
                                       before_report=drc_before.report,
                                       refill=_has_copper_pour(pcb_out))
-    from .route_verdict import ungraded
-    if none := ungraded(drc_after, pcb_out):
-        return {"drc_before": drc_before.report, **none}
-    out: dict[str, Any] = {
-        "drc_delta": _simple_drc_delta(drc_before.report or {}, drc_after.report or {}),
-        "drc_before": drc_before.report,
-        "drc_after": drc_after.report,
-    }
-    out.update(drc_verdict(drc_before.report or {}, drc_after.report or {}, None)["result"])
-    from .route_verdict import not_clean_reasons  # SR-1903: why not drc_clean
-    out["not_clean_reasons"] = not_clean_reasons(out["drc_errors_by_type"],
-                                                 out["unconnected_after"])
+    out: dict[str, Any] = graded_result(drc_before, drc_after)[0]   # #683: None, not clean
     out.update(extra)                    # refill_renetted_vias (SR-1753), zone_fill_transplant
     vias, track = _count_copper(pcb_out)
     out.update(vias=vias, track_mm=track)
@@ -763,12 +754,13 @@ def route_with_engine(pcb: Path | str, engine: str, *, out_pcb: Path | str,
     ``board_edge_clearance_mm``, else the rule KiCad's DRC will grade. What was
     passed lands on the result as ``krt_edge_clearance``."""
     from .krt_edge import krt_edge_options
+    from .pair_notice import stamp_uncoupled_pairs
     krt_options, edge = krt_edge_options(pcb, krt_options, board_edge_clearance_mm)
     with running(engine):                        # #143: names the run in the settings log
         res = _route_with_engine(pcb, engine, out_pcb=out_pcb, krt_options=krt_options, **kw)
     if isinstance(res, dict):
         res.setdefault("krt_edge_clearance", edge)
-    return res
+    return stamp_uncoupled_pairs(res, pcb)                   # #687, every engine
 
 
 def _route_with_engine(
@@ -973,6 +965,9 @@ def _route_best(
         result = dict(chosen)
         result.update({"engine": "best", "engine_chosen": winner, "engines": census,
                        "arm_budgets": budgets, "pcb_out": str(out_pcb)})
+        if (left_out := {k: v["ungraded"] for k, v in census.items() if v["ungraded"]}):
+            result["warnings"] = [*(result.get("warnings") or []), *(
+                f"engine {k!r} is not in the comparison: {why}" for k, why in left_out.items())]
         # SR-2203: a Freerouting winner's DSN/SES sit beside its arm board in
         # ``work``, deleted on return — keep them beside ``out_pcb`` instead.
         if "backend_result" in result:

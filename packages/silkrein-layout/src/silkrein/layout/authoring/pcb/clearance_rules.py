@@ -107,7 +107,7 @@ def for_board(pcb_path: Path | str, circuit=None, *, will_emit_project: bool = T
     got = from_project(Path(pcb_path).with_suffix(".kicad_pro"))
     if got is not None:
         return got
-    if will_emit_project and circuit is not None and getattr(circuit, "board", None) is not None:
+    if will_emit_project and circuit is not None:
         from ..net_settings import _board_net_settings
         return from_net_settings(_board_net_settings(circuit), source="build")
     return ClearanceRules()

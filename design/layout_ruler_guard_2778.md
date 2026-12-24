@@ -222,13 +222,43 @@ comparison logic on hand rows, and the 12 / 35 split on the committed rows.
 - The decoupling ruler reads the **nearest** capacitor per power pin: 0 of 3 planted decap moves
   on daq_node moved it, and no decap move fails the guard on any board.
 - No craft column gates.
-- The DRC verdict is taken under each side's own `.kicad_pro`; a lowered rule severity is
-  reported (`rule_severities_changed`), not failed.
+- The DRC verdict is taken under each side's own `.kicad_pro` and `.kicad_dru`; a lowered rule
+  severity or a changed custom rule is reported (`rule_severities_changed`,
+  `custom_rules_changed`), not failed.
 - The placed stage cannot see a router regression, and the routed stage is one default route of
   four small boards that could not resolve a 2-net change on the day it was measured (it can
   on a quiet box since SR-2796, when the routes finish).
 - `check_placement` is stricter than KiCad's courtyards by 0.25 mm, so `courtyard_overlaps` can
   fail a board KiCad's DRC passes. Whose margin counts is the open ruling from SR-2546.
+
+## The custom rules (#703, 2026-12-24)
+
+Until this date the ruler copied only the `.kicad_pro` beside the board it graded and called
+`kicad-cli` itself, so the gate never read a board's `.kicad_dru`. It now stages both files and
+grades through `run_refill_zones` + `run_drc(rules_from=<the board>)`. The route worker carries the
+`.kicad_dru` to the routed board, and two sides share a ruler row only when their rules files are
+equal too. `router_bench.py` had the same gap in its build-to-bench copy.
+
+Placed stage, main `afc322f1` against itself (kicad-cli 10.0.9), base 1 = base 2 = head:
+
+| `drc_errors` | afe4ch | rp2040_min | rs485_node | daq_node |
+|---|---|---|---|---|
+| before (rules file not read) | 0 | 4 | 0 | 4 |
+| after | 0 | 0 | 0 | 0 |
+
+The blindness ran in both directions. The 4 were `hole_clearance` between connector J1's own pads
+and its own locating pegs, which the emitted `own_npth_hole_clearance_J1` rule permits. A standing
+false error on both sides is not only cosmetic: a head that lost one and gained a real one would
+have read `4 -> 4`, pass.
+
+The comparison rule is unchanged and still holds: head fails above every base run, so an error
+both sides carry does not fail. What is new is that a change to the emitted rules can move the
+count with no copper moved; `custom_rules_changed` names the rules.
+
+`bite` gained one plant per base board that only the `.kicad_dru` can see, its clean board under
+the same rule, and the planted board without the rule: fail / pass / pass on all three (74 rows, 0
+not as expected). The evidence files under `design/layout_ruler_guard_2778/` and every routed
+count above predate this and were read without the rules file. The routed stage was not re-run.
 
 ## Found on the way
 

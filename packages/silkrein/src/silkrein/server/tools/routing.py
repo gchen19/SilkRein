@@ -948,8 +948,8 @@ def autoroute(
     unconnected items AND zero DRC errors on the refilled routed board, graded
     by ``kicad-cli pcb drc`` with the input board's project rules. It is on
     every result of every ``engine``: ``true`` / ``false`` when graded,
-    ``false`` when no board was produced, ``null`` when ``verify=False`` (not
-    graded — unknown is not clean). ``not_clean_reasons`` lists why it is not
+    ``false`` when no board was produced, ``null`` when not graded
+    (``verify=False``, or no DRC report). ``not_clean_reasons`` lists why it is not
     ``true`` (``"18 unconnected item(s)"``, ``"14 DRC error(s): clearance x9,
     …"``). Beside it: ``drc_errors_by_type`` (errors on the routed board),
     ``drc_errors_added_by_type`` (what THIS route added) and

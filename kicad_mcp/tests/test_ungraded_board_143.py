@@ -63,8 +63,8 @@ def test_best_never_ranks_an_ungraded_board(tmp_path):
                                        workdir=tmp_path))
     assert engines.m5_key(routed) is None
     route_verdict.stamp_clean_verdict(routed)
-    assert routed["drc_clean"] is False
-    assert routed["not_clean_reasons"][0].startswith("no DRC verdict (stage drc)")
+    assert routed["drc_clean"] is None and routed["ok"] is False
+    assert "gave no DRC report" in routed["not_clean_reasons"][0]
     routed.update(engines.grade_routed(before, after, _cli({"b.kicad_pcb": None,
                                                             "r.kicad_pcb": empty}),
                                        workdir=tmp_path))

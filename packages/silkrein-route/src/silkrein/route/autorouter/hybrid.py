@@ -226,12 +226,15 @@ def route_hybrid(
         budget["first_wall_s"] = round(time.time() - t0, 1)
         base: dict[str, Any] = {"engine": engine, "pcb_in": str(pcb), "budget": budget,
                                 "stages": {"first": _stage_summary(a)}}
-        if a.get("ok") and a_out.exists() and a.get("drc_after") is None:
-            a.update(grade_routed(pcb, a_out, cli, workdir=work))   # fr_route with verify=False
-        if not a.get("ok") or not a_out.exists():
+        if not (a.get("ok") or a.get("drc_unrun")) or not a_out.exists():
             return {**base, "ok": False, "stage": "first",
                     "timed_out": bool(a.get("timed_out")), "reason": a.get("reason")
                     or f"{first} produced no board"}
+        if a.get("drc_after") is None:       # a caller's fr_route run with verify=False
+            a.update(grade_routed(pcb, a_out, cli, workdir=work))
+        graded = a.get("drc_after") is not None
+        if not graded:                       # #683: which nets are open is unknown
+            base["warnings"] = [f"{second} not run: {first}'s board was not graded"]
         rip_nets = new_error_nets(a.get("drc_before"), a.get("drc_after"))
         text, removed = rip_up_added(pcb.read_text(errors="replace"),
                                      a_out.read_text(errors="replace"), rip_nets)
@@ -242,7 +245,8 @@ def route_hybrid(
         base["residual_nets"] = residual
         if not residual and not removed:
             return _first_is_final(a, a_out, pcb, out_pcb, base, cli, verify, work,
-                                   allow_plane_layer_routing)
+                                   allow_plane_layer_routing, **(
+                                       {} if graded else {"stage": "first_not_graded"}))
         left = timeout_s - (time.time() - t0)
         second_s = min(left, FR_FINISH_TIMEOUT_S) if second == "freerouting" else left
         budget["second_s"] = round(second_s, 1)
@@ -295,8 +299,8 @@ def _run_second(second: str, a_out: Path, out_pcb: Path, work: Path, *, residual
     b = dict(b or {})
     b.setdefault("route_secs", round(time.time() - t0, 1))
     base["stages"]["second"] = _stage_summary({**b, "engine": second})
-    if not b.get("ok") or not out_pcb.exists():
-        return None
+    if not (b.get("ok") or b.get("drc_unrun")) or not out_pcb.exists():
+        return None                      # an ungraded board is graded once more, by the caller
     released = unlock_copper(out_pcb, locks)
     base["first_copper_kept"] = {"locked": len(locks), "found_after": released,
                                  "all_kept": released == len(locks)}
@@ -310,7 +314,7 @@ def _first_is_final(a: dict, a_out: Path, pcb: Path, out_pcb: Path, base: dict, 
     from .engines import _copy_sidecars
     shutil.copy(a_out, out_pcb)
     _copy_sidecars(pcb, out_pcb)
-    result = {**a, **base, "ok": True, "stage": stage, "pcb_out": str(out_pcb)}
+    result = {**a, **base, "ok": not a.get("drc_unrun"), "stage": stage, "pcb_out": str(out_pcb)}
     return _grade_final(result, pcb, out_pcb, cli, verify and bool(base.get("ripped", {})
                                                                    .get("blocks")),
                         work, allow_plane_layer_routing)

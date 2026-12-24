@@ -229,28 +229,29 @@ def _grade(cli, out_pcb: Path, baseline: Path, before, work: Path, result: dict)
     """Refill ``out_pcb``, DRC it, and put the delta against ``before`` (the
     input's own DRC) on ``result`` in ``autoroute``'s keys, plus SR-3259's
     per-net regressions."""
+    from silkrein.core.run_report import read_report
     from silkrein.core.zone_fill_transplant import refill_and_drc
 
     from . import waypoint_scope as ws
-    from .orchestrator import _has_copper_pour, _simple_drc_delta, drc_verdict
-    from .route_verdict import not_clean_reasons, ungraded
+    from .orchestrator import _has_copper_pour
+    from .route_verdict import graded_result
 
-    b_rep = getattr(before, "report", None) or {}
+    b_rep = read_report(before)
     after, extra = refill_and_drc(
         cli, out_pcb, baseline=baseline, rules_from=baseline,
         report_path=work / "after.drc.json", before_report=b_rep,
         refill=_has_copper_pour(out_pcb))
+    a_rep = read_report(after)
     result.update(extra)
-    if (none := ungraded(after, out_pcb)):
-        result.update(none, unconnected=None, drc_errors=None, not_clean_reasons=[none["reason"]])
-        return
-    a_rep = after.report
-    result["drc_delta"] = _simple_drc_delta(b_rep, a_rep)
-    verdict = drc_verdict(b_rep, a_rep, None)
-    result.update(verdict["result"])
-    result["not_clean_reasons"] = not_clean_reasons(
-        result["drc_errors_by_type"], result["unconnected_after"])
+    keys, verdict = graded_result(before, after)
+    result.update({k: v for k, v in keys.items() if k not in ("drc_before", "drc_after")})
     result["unconnected"] = result["unconnected_after"]            # pre-SR-3259 keys
+    if b_rep is None or a_rep is None:       # #683: nothing to compare, so no "regressed"
+        result["drc_errors"] = None if a_rep is None else sum(
+            result["drc_errors_by_type"].values())
+        result["regressed"] = None
+        result.setdefault("warnings", []).append(verdict["warning"])
+        return
     result["drc_errors"] = sum(result["drc_errors_by_type"].values())
     reg = ws.route_regressions(b_rep, a_rep)
     warnings = reg.pop("warnings")

@@ -667,8 +667,10 @@ def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
         "max_builds": _budget.passes_left(), "stats": _stats}
     # SR-3114: a selection that ran out of work does not go on to spend the ladder's.
     if (_swept is not None and _swept.hit) or build_deadline.cut_short():   # #498 too
-        _rescue_kw = stopped_rescue.rescue_kwargs(_stats)       # #619: a request differs
+        _rescue_kw = stopped_rescue.rescue_kwargs(             # #619, #669: one last repair
+            _stats, _rescue_kw.get("max_builds"))
     _pre_rescue = dict(combo or {})          # SR-2209: an incumbent of the ship guard
+    combo, res = stopped_rescue.start(spec, combo, res, diag, _ctx)
     combo, res = stopped_rescue.finish(
         lambda: _rescued(spec, combo, res, diag, {**_rescue_kw, **_ctx}), _stats)
     build_status.enter("schematic_lanes")
@@ -691,11 +693,11 @@ def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
         from .glue import _run_once as _build
         return ship_build(spec, _build(spec, **c, **_ctx), **c, **_ctx)
     _picked = dict(combo or {})
+    # It tells the status record its verdict, and the pick it went back to (#669).
     combo, res = guard_ship(spec, _picked, res,
                             incumbents=stopped_rescue.incumbents(
                                 spec, _pre_rescue, _ctx, _rescued),
                             ship=_ship_incumbent, diag=diag)
-    _say_pick(combo, _picked)                 # the guard may have gone back
     # SR-708: stamp the report here, where the POST-rescue combo is known (the
     # rescue can replace the registry's pick, so reading it earlier would name
     # the wrong combo).

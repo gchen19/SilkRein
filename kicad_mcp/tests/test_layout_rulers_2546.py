@@ -52,7 +52,12 @@ def test_every_ruler_returns_a_row_on_a_committed_board(tmp_path):
     row = rulers.measure(src, spec_of("afe4ch"), workdir=tmp_path / "w")
     assert src.read_bytes() == before, "the committed board was written to"
     assert [s for s in SECTIONS if "error" in row[s]] == [], row
-    assert row["veto"] == {"drc_errors": 0, "unconnected": 0, "project_rules": True}
+    assert row["veto"] == {
+        "drc_errors": 0,
+        "unconnected": 0,
+        "project_rules": True,
+        "custom_rules": False,
+    }
     assert row["placement"]["legal"] is True
     assert row["craft"]["decap_dist_mm_max"] > 0 and row["craft"]["track_mm"] > 0
     assert row["recipes"]["matched"] == ["ams1117"]
@@ -88,6 +93,20 @@ def test_a_planted_defect_moves_the_column_that_names_it(tmp_path):
     assert (
         got["extra_vias__12"]["craft.decap_dist_mm_max"] == got["clean"]["craft.decap_dist_mm_max"]
     )
+
+
+@needs_kicad
+def test_a_board_with_no_project_is_refused_not_graded_under_builtin_rules(tmp_path):
+    src = AB / "runs" / "afe4ch" / "A" / "afe4ch.kicad_pcb"
+    bare = tmp_path / "bare" / src.name
+    bare.parent.mkdir()
+    shutil.copy(src, bare)
+    work = tmp_path / "w"
+    work.mkdir()
+    # an older project in a reused work directory is not this board's project
+    shutil.copy(src.with_suffix(".kicad_pro"), work)
+    with pytest.raises(RuntimeError, match="no design rules"):
+        rulers.refilled_copy(bare, work)
 
 
 def test_a_ruler_that_raises_is_recorded_and_the_rest_still_run(tmp_path, monkeypatch):

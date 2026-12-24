@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -227,6 +228,7 @@ def _fake_route(monkeypatch, tmp_path, result):
     src = tmp_path / "b.kicad_pcb"
     src.write_text("(kicad_pcb)", encoding="utf-8")
     src.with_suffix(".kicad_pro").write_text("{}", encoding="utf-8")
+    src.with_suffix(".kicad_dru").write_text("(version 1)", encoding="utf-8")
     assert G.main(["_route", "--src", str(src), "--dir", str(tmp_path / "out")]) == 0
     return seen, json.loads((tmp_path / "out" / "route.json").read_text(encoding="utf-8"))
 
@@ -241,5 +243,97 @@ def test_every_route_runs_without_the_pass_cap_memo(monkeypatch, tmp_path):
     assert seen == {"env": "off", "old_env": "off", "timeout_s": 2400.0}
     assert res["fr_pass_caps"] == "off"
     assert res["budget_spent"] and res["partial"]
+    # the routed board is graded under its own custom rules (#703)
+    assert (tmp_path / "out" / "b.kicad_dru").read_text(encoding="utf-8") == "(version 1)"
     _, res = _fake_route(monkeypatch, tmp_path, {"ok": True, "budget": {"remaining_s": 600.0}})
     assert not res["budget_spent"] and not res["partial"]
+
+
+# ------------------------------------------------------------------ custom rules (#703)
+def _manifest_boards():
+    man = json.loads((G.PLANTED / "manifest.json").read_text(encoding="utf-8"))
+    return {n: G.REPO / info["source"] for n, info in man["boards"].items()}
+
+
+def test_the_dru_plant_is_legal_by_every_rule_but_its_own():
+    for src in _manifest_boards().values():
+        text = src.read_text(encoding="utf-8")
+        pro = json.loads(src.with_suffix(".kicad_pro").read_text(encoding="utf-8"))
+        floor = pro["board"]["design_settings"]["rules"]["min_track_width"]
+        ops, rules = G.dru_plant(text, floor)
+        assert (ops, rules) == G.dru_plant(text, floor)
+        assert [op["op"] for op in ops] == ["set_width"] and ops[0]["w"] >= floor
+        assert "track_width" in rules
+        variants = G._bite_boards(text, src.with_suffix(".kicad_pro"))
+        assert variants["dru/track_width"] == (ops, "veto.drc_errors", rules, "dru/clean")
+        assert variants["dru/track_width_no_rules"] == (ops, None, None, "clean")
+
+
+@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
+def test_the_ruler_sees_a_violation_only_the_custom_rules_name(tmp_path):
+    sys.path[:0] = [str(G.HARNESS), str(G.PLANTED)]
+    import layout_rulers as LR
+    import pcbtext as P
+    src = _manifest_boards()["afe4ch"]
+    text = src.read_text(encoding="utf-8")
+    variants = G._bite_boards(text, src.with_suffix(".kicad_pro"))
+    got = {}
+    for vid in ("dru/clean", "dru/track_width", "dru/track_width_no_rules"):
+        ops, _want, rules, _against = variants[vid]
+        d = tmp_path / vid
+        d.mkdir(parents=True)
+        board = d / src.name
+        board.write_text(P.apply_ops(P.load(text), ops, vid) if ops else text, encoding="utf-8")
+        shutil.copy(src.with_suffix(".kicad_pro"), d)
+        if rules:
+            board.with_suffix(".kicad_dru").write_text(rules, encoding="utf-8")
+        # one work directory for all three: an earlier board's rules must not stay behind
+        got[vid] = LR.refilled_copy(board, tmp_path / "work")[1]
+    assert {k: (v["drc_errors"], v["custom_rules"]) for k, v in got.items()} == {
+        "dru/clean": (0, True), "dru/track_width": (1, True),
+        "dru/track_width_no_rules": (0, False)}
+
+
+def test_custom_rules_changed_names_the_rules(tmp_path):
+    def dru(name, *rules):
+        p = tmp_path / name
+        body = "".join(f'(rule "{n}"\n\t(constraint track_width (min {w}mm)))\n' for n, w in rules)
+        p.write_text("(version 1)\n" + body, encoding="utf-8")
+        return p
+    a = dru("a.kicad_dru", ("keep", 0.2), ("edit me", 0.2), ("gone", 0.3))
+    b = dru("b.kicad_dru", ("keep", 0.2), ("edit me", 0.1), ("new", 0.3))
+    assert G.custom_rules_changed(a, a) == {}
+    assert G.custom_rules_changed(a, b) == {
+        "removed": ["gone"], "added": ["new"], "edited": ["edit me"]}
+    assert G.custom_rules_changed(a, tmp_path / "none") == {"removed": ["edit me", "gone", "keep"]}
+
+
+def test_sides_that_differ_only_in_custom_rules_are_measured_apart(monkeypatch, tmp_path):
+    """The same board bytes under other custom rules are another DRC verdict: the two sides
+    must not share a ruler row, and the report names the rule that moved."""
+    base, head, out = tmp_path / "base", tmp_path / "head", tmp_path / "out"
+    base.mkdir()
+    head.mkdir()
+
+    def run(tree, args, log, timeout):
+        opt = dict(zip(args[1::2], args[2::2], strict=False))
+        if args[0] == "_build":
+            pcb = Path(opt["--dir"]) / f"{opt['--name']}.kicad_pcb"
+            pcb.parent.mkdir(parents=True)
+            pcb.write_text("(kicad_pcb)", encoding="utf-8")
+            pcb.with_suffix(".kicad_pro").write_text("{}", encoding="utf-8")
+            extra = '(rule "strict")\n' if tree == head else ""
+            pcb.with_suffix(".kicad_dru").write_text("(version 1)\n" + extra, encoding="utf-8")
+        else:
+            dru = Path(opt["--pcb"]).with_suffix(".kicad_dru")
+            strict = "strict" in dru.read_text(encoding="utf-8")
+            Path(opt["--out"]).parent.mkdir(parents=True, exist_ok=True)
+            cols = row(**{"veto.drc_errors": int(strict)})
+            Path(opt["--out"]).write_text(json.dumps({"columns": cols}), encoding="utf-8")
+        return 0
+    monkeypatch.setattr(G, "_run", run)
+    argv = ["refs", "--base", str(base), "--head", str(head), "--out", str(out)]
+    assert G.main([*argv, "--boards", "afe4ch"]) == 1
+    rep = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert rep["custom_rules_changed"] == {"afe4ch": {"added": ["strict"]}}
+    assert "custom_rules_changed" in (out / "report.md").read_text(encoding="utf-8")

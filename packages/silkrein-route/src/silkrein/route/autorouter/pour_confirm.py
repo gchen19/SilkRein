@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Any
 
 from silkrein.core.analysis.pdn_parse import _loads_board_text, _net_ref_tokens, _net_tables
+from silkrein.core.run_report import read_report
 
 from .plane_layers import _zone_net
 from .route_verdict import is_routing_error
@@ -199,8 +200,10 @@ def stripped_drc(board: Path, cli) -> dict:
     """``{"open": {net: n}, "errors": {type: n}}`` from kicad-cli DRC of
     ``board`` as it stands (no refill — call it on a fill-stripped board)."""
     rep = board.with_suffix(".drc.json")
-    cli.drc(board, report_path=rep, schematic_parity=False, rules_from=board)
-    report = json.loads(rep.read_text()) if rep.is_file() else {}
+    report = read_report(cli.drc(board, report_path=rep, schematic_parity=False,
+                                 rules_from=board))
+    if report is None:
+        return {"open": {}, "errors": [], "ran": False}
     open_: Counter = Counter()
     for item in report.get("unconnected_items") or []:
         descs = [it.get("description", "") for it in item.get("items") or []]
@@ -210,7 +213,7 @@ def stripped_drc(board: Path, cli) -> dict:
     errors = [(v.get("type"), tuple(sorted(it.get("description", "")
                                            for it in v.get("items") or [])))
               for v in report.get("violations") or [] if is_routing_error(v)]
-    return {"open": dict(open_), "errors": errors, "ran": bool(report)}
+    return {"open": dict(open_), "errors": errors, "ran": True}
 
 
 def added_errors(before: list, after: list) -> list[tuple[str, tuple]]:
@@ -334,8 +337,8 @@ def _confirm_in(td: Path, pcb: Path, rules: Path, text: str, cand: list[str],
         return res
     after_text = routed["board"].read_text()
     after = stripped_drc(routed["board"], cli)
-    if not after["ran"]:                        # its copper must not reach the board (#143)
-        res["reason"] = "KiCad could not check the confirming route"
+    if not after["ran"]:
+        res["reason"] = "kicad-cli DRC produced no report on the board with the traces"
         for n in need:
             res["nets"][n].update(status="unconfirmed", reason=res["reason"])
         res["unconfirmed"] = need

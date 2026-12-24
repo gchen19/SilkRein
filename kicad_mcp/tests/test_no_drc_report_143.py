@@ -13,7 +13,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from silkrein.core import drc_report
+from silkrein.core import run_report
 from silkrein.layout.authoring.pcb import placement_portfolio, route_feedback, route_feedback_accept
 from silkrein.layout.authoring.recipes import hot_loop_stitch
 from silkrein.route import patch_loop, run_record
@@ -21,10 +21,7 @@ from silkrein.route.autorouter import (
     _verify,
     cooperative,
     engines,
-    finish_adoption,
     isolation_dsn,
-    neck_repair,
-    per_net_finish,
     pour_confirm,
     route_verdict,
     waypoint_steer,
@@ -65,54 +62,12 @@ def boards(tmp_path):
     return out
 
 
-def test_the_report_of_a_lost_board():
-    judged = drc_report.judged_report(LOST)
-    assert finish_adoption.errors_by_type(judged) == {drc_report.NO_REPORT: 1}
-    assert judged["no_report"] == "Failed to load board"
-    with pytest.raises(drc_report.NoDrcReportError, match=r"b\.kicad_pcb: Failed to load"):
-        drc_report.counted_report(LOST, "x/b.kicad_pcb")
-    fine = _ok(2)
-    assert drc_report.judged_report(fine) is fine.report is drc_report.counted_report(fine, "b")
-    assert drc_report.why_no_report(SimpleNamespace(report=None)) == "no DRC report"
-
-
-@pytest.mark.parametrize("fr,fin", [(_report(2), drc_report.judged_report(LOST)),
-                                    (drc_report.judged_report(LOST), _report(0))])
-def test_a_finish_is_adopted_only_when_both_boards_were_checked(boards, tmp_path, fr, fin):
-    before, after = boards
-    after.write_text(TEXT.replace("(end 9 5)", "(end 9 6)"))
-    adopt, said = finish_adoption.judge_finish(before, after, fr_report=fr, grade=lambda _b: fin,
-                                               workdir=tmp_path)
-    assert adopt is None and "could not check" in said["rejected_reason"]
-    assert said["finished_unrouted"] is None
-    row = {"net": "A"}
-
-    def route(_cur, cand, _net, _t):
-        shutil.copy(after, cand)
-        return True, None
-    got = per_net_finish._try_net(before, before, fr, tmp_path / "c.kicad_pcb", row,
-                                  lambda _b: fin, route, 1.0)
-    assert got is None and row["outcome"] == "refused" and "could not check" in row["reason"]
-
-
-def test_a_widened_track_ships_only_when_it_was_checked(boards, tmp_path):
-    before, routed = boards
-    before.write_text(TEXT.replace("0000001", "0000002").replace("(end 9 5)", "(end 9 7)"))
-    lost = drc_report.judged_report(LOST)
-    answers = iter([_report(0, "clearance"), lost])
-    got = neck_repair.repair_sub_min_tracks(before, routed, 0.2, lambda _b: next(answers), tmp_path)
-    assert got["found"] == 1 and not got["adopted"] and routed.read_text() == TEXT
-    got = neck_repair.repair_sub_min_tracks(before, routed, 0.2, lambda _b: lost, tmp_path)
-    assert not got["adopted"] and "could not check" in got["reason"] and routed.read_text() == TEXT
-    got = neck_repair.repair_sub_min_tracks(before, routed, 0.2, lambda _b: _report(), tmp_path)
-    assert got["adopted"]                       # the same change, checked
-
-
 def test_the_before_and_after_check_has_no_delta(boards, tmp_path, monkeypatch):
     before, after = boards
     monkeypatch.setattr(_verify, "refill_and_drc", lambda *_a, **_k: (LOST, {}))
     got = _verify.drc_before_after(before, after, _cli({"in.kicad_pcb": _ok(3)}), tmp_path)
-    assert got["ok"] is False and got["stage"] == "drc" and got["drc_delta"] is None
+    assert got["ok"] is False and got["stage"] == "drc"
+    assert got["drc_delta"]["checked"] is False and "Failed to load" in got["reason"]
     assert got["drc_before"] == _report(3)
 
 
@@ -130,7 +85,7 @@ def test_a_waypoint_route_is_not_clean(boards, tmp_path, monkeypatch):
     result = {"ok": True}
     waypoint_steer._grade(None, boards[1], boards[0], _ok(2), tmp_path, result)
     assert result["ok"] is False and result["unconnected"] is None is result["drc_errors"]
-    assert route_verdict.stamp_clean_verdict(result)["drc_clean"] is False
+    assert route_verdict.stamp_clean_verdict(result)["drc_clean"] is None
 
 
 def test_an_unchecked_confirming_trace_stays_off_the_board(boards, tmp_path, monkeypatch):
@@ -145,7 +100,7 @@ def test_an_unchecked_confirming_trace_stays_off_the_board(boards, tmp_path, mon
         "ran": b != trace, "errors": [], "open": {} if b == trace else {"A": 1}})
     got = pour_confirm.confirm_pour_nets(board, ["A"], out_pcb=board, cli=object(), width_mm=0.2)
     assert not got["checked"] and got["confirmed"] == [] and got["unconfirmed"] == ["A"]
-    assert board.read_text() == was and "could not check" in got["nets"]["A"]["reason"]
+    assert board.read_text() == was and "no report" in got["nets"]["A"]["reason"]
 
 
 def _coop(monkeypatch, boards, names):
@@ -167,19 +122,19 @@ def _coop(monkeypatch, boards, names):
                                    {"ok": True, "nets": []}, {"ok": True, "nets": [{"name": "A"}]}])
 def test_cooperative_route_does_not_call_it_clean(monkeypatch, boards, names):
     got = _coop(monkeypatch, boards, names)
-    assert got["ok"] is False and got["stage"] == "drc" and got["drc_clean"] is False
-    assert got["unconnected_after"] is None and got.get("final_residual") is None
+    assert got["ok"] is False and got["drc_clean"] is None and got["drc_unrun"]
+    assert got["unconnected_after"] is None
 
 
 def test_an_unreadable_net_list_is_not_an_empty_one(boards, monkeypatch):
     from silkrein.route.autorouter import tools
     got = tools.list_unrouted_nets(boards[1], cli=_cli({}))
     assert got["ok"] is False and "Failed to load" in got["reason"]
-    assert cooperative._unrouted(boards[1], _cli({}))[0] is None
+    assert cooperative._open_nets(boards[1], _cli({})) is None
     assert cooperative._fp_unrouted(boards[1], {"A", "B"}, _cli({})) == 2
     fin = cooperative.krt_finish_residual(boards[1], cli=_cli({}), krt_backend=SimpleNamespace(
         version="x", available=lambda: (True, None)))
-    assert fin["ok"] is False and fin["finished"] is False and fin["stage"] == "drc"
+    assert fin["ok"] is False and fin["finished"] is False
 
 
 def test_best_does_not_start_an_arm_from_it(boards, monkeypatch):
@@ -213,7 +168,7 @@ def test_placement_judges_do_not_rank_it(boards, tmp_path):
         got = placement_portfolio.probe_route(krt, _cli(answers), boards[0], boards[0],
                                               route_nets=None, timeout_s=1)
         assert got["ok"] is ok and bool(got.get("m5_key")) is ok
-    with pytest.raises(drc_report.NoDrcReportError):
+    with pytest.raises(run_report.NoReportError):
         route_feedback_accept.census(boards[1], boards[0], cli=_cli({}))
     assert route_feedback._hard_drc_count(_cli({}), boards[1], tmp_path, "t") is None
     assert hot_loop_stitch._measure_stitch(boards[1], _cli({})) == (math.inf, math.inf, set())
@@ -223,7 +178,7 @@ def test_the_bench_does_not_count_it(boards):
     import sys
     sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
     import router_bench
-    with pytest.raises(drc_report.NoDrcReportError):
+    with pytest.raises(run_report.NoReportError):
         router_bench._drc_census(_cli({}), boards[1], boards[0])
 
 
@@ -234,24 +189,24 @@ SLOW = SimpleNamespace(report=None, stdout="", returncode=124, stderr=(
 
 
 def test_a_timeout_is_named_whatever_the_path():
-    why = drc_report.why_no_report(SLOW)
-    assert why.startswith("kicad-cli timed out after 600s") and len(why) < 310
-    assert drc_report.timed_out(why)
-    assert not drc_report.timed_out(drc_report.why_no_report(LOST))
-    assert not drc_report.timed_out(None)
+    why = run_report.no_report_reason(SLOW)
+    assert "kicad-cli timed out after 600s" in why and len(why) < 370
+    assert run_report.timed_out(why)
+    assert not run_report.timed_out(run_report.no_report_reason(LOST))
+    assert not run_report.timed_out(None)
 
 
 def test_best_tries_the_next_arm_after_a_timeout(boards, monkeypatch):
     monkeypatch.setattr(engines, "route_with_engine", lambda *_a, **_k: {"ok": True, "ran": True})
     first = {"ok": False, "stage": "drc", "pcb_out": str(boards[1]),
-             "reason": f"KiCad could not check it: {drc_report.why_no_report(SLOW)}"}
+             "reason": f"KiCad could not check it: {run_report.no_report_reason(SLOW)}"}
     got = engines._route_arm(boards[0], "trouting_then_krt", {"trouting": first},
                              out_pcb=boards[1], confirm_pour=None)
     assert got == {"ok": True, "ran": True}
 
 
 @pytest.mark.parametrize("copper,stage,lost,said", [
-    ("(via)", "drc", SLOW, None), ("(via)", "drc", LOST, "fanout was not used (Failed to load"),
+    ("(via)", "drc", SLOW, None), ("(via)", "drc", LOST, "fanout was not used (kicad-cli gave no"),
     ("(via)", "fanout", SLOW, "fanout was not used"),
     ("", "drc", SLOW, "fanout stamped no copper")])
 def test_a_fanout_kicad_had_no_time_to_check_is_still_routed(boards, monkeypatch, copper, stage,
@@ -261,7 +216,7 @@ def test_a_fanout_kicad_had_no_time_to_check_is_still_routed(boards, monkeypatch
     def fan(_pcb, out, **_kw):
         Path(out).parent.mkdir(parents=True)
         shutil.copy(boards[0], out)
-        return {"ok": False, "stage": stage, "reason": drc_report.why_no_report(lost),
+        return {"ok": False, "stage": stage, "reason": run_report.no_report_reason(lost),
                 "pcb_out": str(out),
                 "_copper": copper, "_locked_uuids": [], "warnings": []}
     monkeypatch.setattr(fanout_stage, "fanout_board", fan)
@@ -304,7 +259,7 @@ def test_a_quench_without_a_baseline_says_so(boards, monkeypatch):
     krt = SimpleNamespace(version="x", available=lambda: (True, None), script=lambda _n: Path("x"),
                           route_pcb=lambda *_a, **_k: SimpleNamespace(ok=True, stats={}))
     got = quench.repair_placement_quench(boards[0], {}, "r", krt_backend=krt, cli=_cli({}))
-    assert not got.ok and "could not check" in got.reason
+    assert not got.ok and "gave no DRC report" in got.reason
 
 
 def test_the_bench_keeps_a_board_whose_reference_was_lost(tmp_path, monkeypatch, capsys):

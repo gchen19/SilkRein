@@ -25,6 +25,7 @@ from silkrein.core import sexpr
 from silkrein.core.analysis.pdn_parse import _loads_board_text, _net_name_of, _net_tables
 from silkrein.core.cli import KiCadCli
 from silkrein.core.drc import DRC_COULD_NOT_RUN, carry_project
+from silkrein.core.run_report import read_report
 from silkrein.core.unrun_check import mark
 
 # --- list_unrouted_nets -----------------------------------------------------
@@ -92,13 +93,13 @@ def list_unrouted_nets(
         # rules_from=pcb (SR-1202): grade the board where it lives.
         res = cli.drc(pcb, report_path=report_path, schematic_parity=False,
                       rules_from=pcb)
-        if res.returncode != 0 or res.report is None:
+        report = read_report(res)
+        if report is None:
             return {
                 "ok": False,
                 "pcb": str(pcb),
                 "reason": f"drc failed rc={res.returncode}: {res.stderr.strip()[:400]}",
             }
-        report = res.report
 
     groups = report.get("unconnected_items", []) or []
     per_net: dict[str, UnroutedNet] = {}

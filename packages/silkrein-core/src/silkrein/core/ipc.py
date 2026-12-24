@@ -28,7 +28,7 @@ from . import footprint_flip
 from .cli import KiCadCli
 from .drc import DRC_COULD_NOT_RUN
 from .drc_delta import match_violations
-from .drc_report import before_count, snapshot_error
+from .run_report import before_count, snapshot_error
 from .footprint_items import (
     pad_positions,
     read_back,

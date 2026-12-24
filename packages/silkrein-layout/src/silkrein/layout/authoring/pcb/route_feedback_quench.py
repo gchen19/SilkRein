@@ -45,7 +45,7 @@ from pathlib import Path
 from typing import Any
 
 from silkrein.core.cli import KiCadCli
-from silkrein.core.drc_report import NoDrcReportError
+from silkrein.core.run_report import NoReportError
 from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend, _version_tuple
 
 from . import route_feedback_accept as accept
@@ -172,7 +172,7 @@ def repair_placement_quench(
     staged, spec_path, recipe_arg = _stage(pcb, work, spec, recipe)
     try:
         baseline = _baseline(pcb, staged, work, spec, recipe, krt, cli, time_budget_s)
-    except NoDrcReportError as exc:              # no floor, so no round could be judged by it
+    except NoReportError as exc:                 # no floor, so no round could be judged by it
         return QuenchRepairResult(ok=False, krt_version=krt.version, reason=str(exc),
                                   secs=round(time.time() - t0, 1))
     locked = lock_set(pcb, lock_min_pads=lock_min_pads, extra=lock_refs)

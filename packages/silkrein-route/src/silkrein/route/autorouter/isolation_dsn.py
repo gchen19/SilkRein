@@ -37,8 +37,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from silkrein.core.drc_report import why_no_report
-
 from .dsn_si import IsolationClassRule
 
 # Rule-name prefixes SR-750 writes into the ``.kicad_dru``. Parsing them back is
@@ -448,12 +446,13 @@ def check_routed_isolation(pcb_path, *, cli=None, report_path=None,
     are reported in full, not dropped.
 
     Returns ``{ok, checked, violations, barrier_internal, rule_names, counts}``.
-    ``ok`` is False when any non-exempt violation names an isolation rule. A
+    ``ok`` is False when any non-exempt violation names an isolation rule, and
+    with ``checked: False`` + ``reason`` when kicad-cli gave no report. A
     board with no ``iso_*`` rules returns ``checked: False, ok: True`` —
-    nothing was asserted. A board KiCad gave no DRC report on returns
-    ``checked: False, ok: False`` with the ``reason``.
+    nothing was asserted.
     """
     from silkrein.core.cli import KiCadCli
+    from silkrein.core.run_report import no_report_reason, read_report
 
     pcb = Path(pcb_path)
     names = rule_names if rule_names is not None else isolation_rule_names(pcb)
@@ -467,11 +466,11 @@ def check_routed_isolation(pcb_path, *, cli=None, report_path=None,
     # where it lives — the declaration that nothing was staged away.
     res = cli.drc(pcb, report_path=report_path, schematic_parity=False,
                   rules_from=pcb)
-    if (why := why_no_report(res)):
-        return {"ok": False, "checked": False, "rule_names": names, "violations": [],
-                "barrier_internal": [], "counts": {"violations": 0, "barrier_internal": 0},
-                "reason": f"KiCad could not check {pcb.name} for isolation spacing: {why}"}
-    report = res.report
+    report = read_report(res)
+    if report is None:
+        return {"ok": False, "checked": False, "violations": [], "barrier_internal": [],
+                "rule_names": names, "counts": {"violations": 0},
+                "reason": "the isolation rules were not checked: " + no_report_reason(res)}
     hits: list[dict] = []
     exempt: list[dict] = []
     for v in report.get("violations", []) or []:
@@ -547,6 +546,7 @@ def probe_creepage_enforced(cli=None, workdir=None) -> bool:
     import tempfile
 
     from silkrein.core.cli import KiCadCli
+    from silkrein.core.run_report import read_report
     cli = cli or KiCadCli()
     # SR-867: a caller-supplied ``workdir`` is theirs (pass one to keep the probe
     # board + DRC report for inspection); the fallback is ours and goes away
@@ -592,8 +592,9 @@ def probe_creepage_enforced(cli=None, workdir=None) -> bool:
     try:
         res = cli.drc(pcb, report_path=d / "probe.drc.json",
                       schematic_parity=False, rules_from=pcb)
-        return any(v.get("type") == "creepage"
-                   for v in (res.report or {}).get("violations", []) or [])
+        report = read_report(res)
+        return report is not None and any(v.get("type") == "creepage"
+                                          for v in report.get("violations") or [])
     finally:
         if own_tmp:
             shutil.rmtree(d, ignore_errors=True)

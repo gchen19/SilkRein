@@ -431,8 +431,10 @@ def select_body_style(block: str, body_style: int = 1) -> str:
     from style 0 ∪ that style only; parsing the whole block let style 2 overwrite
     style 1 and every wire landed on the wrong pin. A block with no alternate
     style comes back unchanged (same string)."""
+    # The outer symbol is no unit, whatever its name ends in (``Raspberry_Pi_2_3``).
     drop = [(s, e) for name, s, e in _subsymbol_spans(block)
-            if (st := subsymbol_body_style(name)) is not None and st not in (0, body_style)]
+            if '(symbol "' not in block[s + 9:e]
+            and (st := subsymbol_body_style(name)) is not None and st not in (0, body_style)]
     if not drop:
         return block
     out = block
@@ -487,6 +489,15 @@ def parse_pin_units(block: str) -> dict[str, int]:
         for p in parse_pins_from_symbol_block(block[s:e]):
             units[p["number"]] = unit
     return units
+
+
+def parse_unit_pins(block: str) -> list[tuple[int, dict]]:
+    """``(unit, pin)`` for every pin :func:`parse_pins_from_symbol_block` finds, one per
+    DRAWN pin. A number drawn in two units (``Diode:BAT54SDW`` pin 6) is listed twice,
+    where :func:`parse_pin_units` keeps only its last unit."""
+    return [(int(m.group(1)), p) for name, s, e in _subsymbol_spans(block)
+            if (m := re.search(r"_(\d+)_\d+$", name)) and "(symbol " not in block[s + 9:e]
+            for p in parse_pins_from_symbol_block(block[s:e])]
 
 
 def extends_parent(block: str) -> Optional[str]:

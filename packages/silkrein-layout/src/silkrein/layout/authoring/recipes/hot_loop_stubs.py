@@ -125,7 +125,7 @@ def generate_island_spines(
             stage_design_rules(probe, rules_from=pcb_path)
             stamp_fixed_wiring_file(probe, active, [])
             rep = _probe_drc_report(probe, cli)
-            if rep.get("no_report"):
+            if rep is None:
                 return []
             errs = [v for v in rep.get("violations", [])
                     if v.get("severity") == "error" and v.get("type") in bad_kinds]
@@ -288,7 +288,7 @@ def generate_pin_escape_stubs(
             stage_design_rules(probe, rules_from=pcb_path)
             stamp_fixed_wiring_file(probe, [w for _c, w in pairs], [])
             rep = _probe_drc_report(probe, cli)
-            if rep.get("no_report"):
+            if rep is None:
                 return []
             errs = [v for v in rep.get("violations", [])
                     if v.get("severity") == "error" and v.get("type") in bad_kinds]

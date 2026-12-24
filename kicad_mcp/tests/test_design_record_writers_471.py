@@ -111,8 +111,8 @@ def test_a_build_after_a_schematic_edit_leaves_no_drift(demo):
 
 @needs_kicad
 @pytest.mark.parametrize(("tool", "args"), [
-    (authoring.move_symbol, {"ref": "R1", "dx_mm": 12.7}),
-    (authoring.rotate_symbol, {"ref": "R1", "degrees": 180}),
+    (authoring.move_symbol, {"ref": "R1", "dx_mm": 50.8}),
+    (authoring.rotate_symbol, {"ref": "R1", "degrees": 90}),
     (authoring.mirror_symbol, {"ref": "R1", "axis": "y"}),
     (schematic_circuit.remove_part, {"ref": "R1"})])
 def test_every_in_place_edit_is_recorded(demo, tool, args):
@@ -125,9 +125,9 @@ def test_every_in_place_edit_is_recorded(demo, tool, args):
 @needs_kicad
 def test_a_preview_a_refusal_and_a_copy_are_not_edits(demo, tmp_path):
     sch, before = str(demo.home / "demo.kicad_sch"), _index(demo)
-    for got in (authoring.move_symbol(sch, "R1", 12.7, apply=False),
-                authoring.move_symbol(sch, "R99", 12.7),
-                authoring.move_symbol(sch, "R1", 12.7, out_path=str(tmp_path / "x.kicad_sch"))):
+    for got in (authoring.move_symbol(sch, "R1", 50.8, apply=False),
+                authoring.move_symbol(sch, "R99", 50.8),
+                authoring.move_symbol(sch, "R1", 50.8, out_path=str(tmp_path / "x.kicad_sch"))):
         assert "design_records" not in got
     assert _index(demo) == before
 
@@ -250,8 +250,13 @@ def test_a_drc_report_a_routing_step_overwrites_is_indexed_again(demo, monkeypat
 def test_a_report_older_than_its_board_is_left_as_drift(demo, monkeypatch):
     def grades_then_writes(pcb_in, *_args, out_pcb, **_kw):
         KiCadCli().drc(pcb_in, schematic_parity=False, rules_from=pcb_in)
-        board = Path(out_pcb)
+        # The board is unchanged, so this report differs from verify's only in KiCad's
+        # "date", which counts seconds; and two quick writes can share an mtime (#732).
+        report, board = Path(pcb_in).with_suffix(".drc.json"), Path(out_pcb)
+        report.write_text(report.read_text() + "\n")
         board.write_text(board.read_text() + "\n")
+        later = report.stat().st_mtime_ns + 1_000_000_000
+        os.utime(board, ns=(later, later))
         return {"ok": True, "pcb_out": str(board)}
     monkeypatch.setattr(routing, "_autoroute", grades_then_writes)
     pcb = str(demo.home / "demo.kicad_pcb")
@@ -556,7 +561,7 @@ def test_the_server_registers_the_wrapped_gate():
 def test_a_project_with_no_index_gets_none_and_an_unchanged_result(demo, router):
     shutil.rmtree(demo.root)
     got = [routing.autoroute(str(demo.home / "demo.kicad_pcb"), cooperative=False),
-           authoring.move_symbol(str(demo.home / "demo.kicad_sch"), "R1", 12.7),
+           authoring.move_symbol(str(demo.home / "demo.kicad_sch"), "R1", 50.8),
            core.design_review(str(demo.home / "demo.kicad_pro"))]
     assert not any("design_records" in g for g in got) and not demo.root.exists()
 

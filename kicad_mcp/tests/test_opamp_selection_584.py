@@ -292,13 +292,55 @@ def test_a_retry_does_not_search_the_distributor_again(tmp_path, monkeypatch):
 
         def search_parts(self, keywords, limit):
             searches.append(keywords)
-            return list(REFERENCE_OPAMPS), {}
+            return list(REFERENCE_OPAMPS), {"total": len(REFERENCE_OPAMPS)}
 
     monkeypatch.setattr(triage_surface, "_default_backend_for", lambda source: Backend())
     seen = _fake_realize(monkeypatch)
     res = synthesize_design(_req([5.0, -5.0], v_peak=0.6), tmp_path, part_selection="triage")
     assert res["ok"] and len(res["attempts"]) == 2 and len(searches) == 1
     assert res["part_selection"]["selections"][0]["mpn"] in seen[1]
+
+
+def test_a_retry_still_says_how_much_the_search_read(tmp_path, monkeypatch):
+    from silkrein.parts.footprints import triage_surface
+
+    class Backend:
+        def available(self):
+            return True, None
+
+        def search_parts(self, keywords, *, limit, offset=0, **_ask):
+            return ([] if offset else list(REFERENCE_OPAMPS)), {"total": 900}
+
+    monkeypatch.setattr(triage_surface, "_default_backend_for", lambda source: Backend())
+    _fake_realize(monkeypatch)
+    res = synthesize_design(_req([5.0, -5.0], v_peak=0.6), tmp_path, part_selection="triage")
+    assert len(res["attempts"]) == 2
+    sel = res["part_selection"]["selections"][0]
+    assert sel["source"]["total"] == 900
+    for said in (sel["warnings"], res["warnings"]):
+        assert sum("of 900 listings" in w for w in said) == 1
+
+
+def test_the_pick_says_that_more_parts_matched_than_were_read(monkeypatch):
+    """Also where it ranks again for a quantity, on parts it hands over itself (#696)."""
+    from silkrein.parts.footprints import triage_surface
+
+    class Backend:
+        def available(self):
+            return True, None
+
+        def search_parts(self, keywords, *, limit, offset=0, **_ask):
+            parts = [_listed("NE5532", 0.5, 0.05), _listed("LM358", 0.4, 0.3)]
+            return ([] if offset else parts), {"total": 900}
+
+    monkeypatch.setattr(triage_surface, "_default_backend_for", lambda source: Backend())
+    real, picks = do.select_opamp, []
+    monkeypatch.setattr(do, "select_opamp",
+                        lambda *a, **kw: picks.append(real(*a, **kw)) or picks[-1])
+    res = synthesize_design(_req([12.0]), part_selection="triage")
+    [sel, *_] = res["part_selection"]["selections"]
+    assert sel["selected"] and picks[0]["triage"]["price_basis"]["best_at_quantity"]
+    assert sum("best of 2 of 900" in w for w in sel["warnings"]) == 1
 
 
 @pytest.mark.parametrize(("listing", "why"), [

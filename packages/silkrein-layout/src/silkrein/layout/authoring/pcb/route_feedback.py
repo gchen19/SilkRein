@@ -35,7 +35,6 @@ from pathlib import Path
 from typing import Optional
 
 from silkrein.core.drc import carry_project
-from silkrein.core.drc_report import counted_report
 from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend, diagnose_routability
 
 from ..pcb_writer import CircuitSpec, PartSpec
@@ -403,11 +402,13 @@ def _guard_gap(no_baseline: bool, unchecked: int) -> str | None:
 
 def _hard_drc_count(cli, pcb: Path, work_dir: Path, tag: str) -> Optional[int]:
     """Count actionable DRC violations (everything outside ``_DRC_IGNORE``) on
-    ``pcb``. Returns ``None`` if kicad-cli can't run — the guard then degrades to
-    off (the KRT key + courtyard guard remain). Never raises."""
+    ``pcb``. Returns ``None`` if kicad-cli can't run or gives no report: on the
+    baseline the guard then degrades to off (the KRT key + courtyard guard
+    remain), on a candidate the move is refused. Never raises."""
+    from silkrein.core.run_report import require_report
     try:
-        rep = counted_report(cli.drc(pcb, report_path=work_dir / f"{tag}.drc.json",
-                                     schematic_parity=False, rules_from=pcb), pcb)
+        rep = require_report(cli.drc(pcb, report_path=work_dir / f"{tag}.drc.json",
+                                     schematic_parity=False, rules_from=pcb))
     except Exception:
         return None
     return sum(1 for v in rep.get("violations", [])

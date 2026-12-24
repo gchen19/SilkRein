@@ -5,12 +5,15 @@ Split out of :mod:`hot_loop` (SR-1685); re-exported there.
 """
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from silkrein.core import sexpr
 from silkrein.core.drc import stage_design_rules
-from silkrein.core.drc_report import NO_REPORT, judged_report
 from silkrein.core.pad_copper import iter_file_pad_copper
+from silkrein.core.run_report import NO_REPORT, no_report_reason, read_report
+
+logger = logging.getLogger(__name__)
 
 #: SR-1509 — two drills within this distance are the SAME hole.
 #:
@@ -55,7 +58,7 @@ def _drop_vias_already_on_board(vias, pcb_path) -> list:
                        for ex, ey in existing)]
 
 
-def _probe_drc_report(probe, cli) -> dict:
+def _probe_drc_report(probe, cli) -> dict | None:
     """Fill-aware probe DRC (session-13 L0, measured). kicad-cli ``drc`` does
     NOT fill zones: an as-emitted (unfilled) probe is zone-BLIND, and a probe
     carrying a stale fill fires phantom clearance errors at every candidate
@@ -63,12 +66,14 @@ def _probe_drc_report(probe, cli) -> dict:
     Refilling WITH the candidates already stamped reproduces the final-board
     order (stamp → route → refill → DRC); ``refill_zones`` is itself a DRC
     run, so the probe stays one kicad-cli pass. Error-severity only — every
-    probe filter judges ``severity == "error"`` anyway.
-
-    ``no_report`` in the result: KiCad gave none, and copper nobody checked is not laid."""
+    probe filter judges ``severity == "error"`` anyway. ``None`` when the run gave
+    no report: a candidate nobody graded is not kept, so a caller drops them all."""
     # rules_from=probe: the caller staged the board's rules beside it, so this
     # names them in place (SR-1202) rather than re-deriving the origin.
-    return judged_report(cli.refill_zones(probe, rules_from=probe))
+    res = cli.refill_zones(probe, rules_from=probe)
+    if (why := no_report_reason(res)):
+        logger.warning("probe DRC of generated copper: %s; the candidates are dropped", why)
+    return read_report(res)
 
 
 #: DRC violation types that disqualify a generated via / leg / stub (SR-1300).
@@ -329,10 +334,10 @@ def _drc_filter_return_vias(pcb_path, vias, cli, *, via_size_mm, via_drill_mm,
         stamp_fixed_wiring_file(probe, [], vias,
                                 via_size_mm=via_size_mm, via_drill_mm=via_drill_mm)
         rep = _probe_drc_report(probe, cli)
-        if rep.get("no_report"):
+        if rep is None:
             if declined is not None:
-                declined.extend(_declined_record(vv, "drc", via_size_mm, drc_types=[NO_REPORT])
-                                for vv in vias)
+                declined.extend(_declined_record(vv, "drc", via_size_mm,
+                                                 drc_types=[NO_REPORT]) for vv in vias)
             return []
         keep = list(vias)
         blamed: dict = {}

@@ -62,6 +62,7 @@ from silkrein.authoring.project_file import ensure_project_file
 from silkrein.core import sexpr
 from silkrein.core.analysis.pdn_parse import pad_rect_of
 from silkrein.core.drc import DRC_COULD_NOT_RUN
+from silkrein.core.run_report import read_report
 from silkrein.core.unrun_check import check_error_warnings, unrun
 from silkrein.core.zone_ids import changed_warning
 from silkrein.layout.authoring.pcb.zones import _emit_keepout_zone
@@ -825,7 +826,7 @@ def _drc_delta(pcb_in: Path, out: Path, *, refilled: bool = False) -> dict:
     # Late imports: authoring/ keeps no hard dependency on the autorouter or
     # the KiCad CLI at import time (same reason as rf_fence).
     from silkrein.route.autorouter._verify import _has_copper_pour, _simple_drc_delta
-    from silkrein.route.autorouter.route_verdict import ungraded
+    from silkrein.route.autorouter.route_verdict import unrun_keys
 
     cli = KiCadCli()
     with tempfile.TemporaryDirectory(prefix="kicad_mcp_antko_") as td:
@@ -845,15 +846,14 @@ def _drc_delta(pcb_in: Path, out: Path, *, refilled: bool = False) -> dict:
             graded = "refilled_copy_not_saved"
         after = cli.drc(staged, report_path=work / "after.drc.json",
                         schematic_parity=False, rules_from=staged)
-    if (none := ungraded(after, out)):
-        return {"drc_before": before.report, "drc_after_graded": None, **none}
     return {
-        "drc_delta": _simple_drc_delta(before.report or {}, after.report or {}),
-        "drc_before": before.report,
-        "drc_after": after.report,
+        "drc_delta": _simple_drc_delta(read_report(before), read_report(after)),
+        "drc_before": read_report(before),
+        "drc_after": read_report(after),
         # Which board ``drc_after`` graded: the file on disk, or a refilled
         # copy of it that was thrown away (only when the refill was skipped).
-        "drc_after_graded": graded,
+        "drc_after_graded": graded if read_report(after) else None,
+        **unrun_keys(after),
     }
 
 

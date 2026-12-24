@@ -346,13 +346,19 @@ def test_length_match_with_nothing_to_compare_says_so():
     assert res["all_matched"] is None and "no group given" in _why(res)
 
 
+@pytest.fixture
+def two_legs(tmp_path) -> Path:
+    """``A`` and ``B`` routed 20 and 22 mm, each one unbranched run (#688)."""
+    return _board(tmp_path / "legs.kicad_pcb", [("A", "F.Cu", 5, 20), ("B", "F.Cu", 8, 22)])
+
+
 @pytest.mark.parametrize("groups", [
-    {"good": ["FB", "VOUT"], "bad": ["NOPE_P", "NOPE_N"]},
-    {"good": ["FB", "VOUT"], "one": ["VOUT"]},
-    {"good": ["FB", "VOUT", "NOPE"]},
+    {"good": ["A", "B"], "bad": ["NOPE_P", "NOPE_N"]},
+    {"good": ["A", "B"], "one": ["B"]},
+    {"good": ["A", "B", "NOPE"]},
 ])
-def test_a_group_or_member_not_measured_is_not_matched(groups):
-    res = analyze_length_match(BUCK, groups, tolerance_mm=100.0)
+def test_a_group_or_member_not_measured_is_not_matched(two_legs, groups):
+    res = analyze_length_match(two_legs, groups, tolerance_mm=100.0)
     assert res["all_matched"] is None
     assert {n["group"] for n in res["not_checked"]} == {[*groups][-1]}
     assert res["groups"][0]["matched"] is (True if len(groups) > 1 else None)
@@ -408,10 +414,10 @@ def test_the_retry_ladder_refuses_a_retry_that_lost_a_net(tmp_path, retry, group
     assert res["match_report"]["all_matched"] is False
 
 
-def test_length_match_still_says_matched_and_missed():
-    pair = {"good": ["/FB", "VOUT"]}
-    assert analyze_length_match(BUCK, pair, tolerance_mm=100.0)["all_matched"] is True
-    res = analyze_length_match(BUCK, {"g": ["FB", "VOUT", "NOPE"]}, tolerance_mm=0.001)
+def test_length_match_still_says_matched_and_missed(two_legs):
+    pair = {"good": ["/A", "B"]}
+    assert analyze_length_match(two_legs, pair, tolerance_mm=100.0)["all_matched"] is True
+    res = analyze_length_match(two_legs, {"g": ["A", "B", "NOPE"]}, tolerance_mm=0.001)
     assert res["all_matched"] is False
 
 

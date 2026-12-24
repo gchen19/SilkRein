@@ -13,10 +13,12 @@ from pathlib import Path
 
 from silkrein.core.cli import KiCadCli
 from silkrein.core.drc import stage_design_rules
+from silkrein.core.run_report import read_report
 from silkrein.core.zone_fill_transplant import refill_and_drc
 
-from .orchestrator import _has_copper_pour, _simple_drc_delta
-from .route_verdict import ungraded
+from .orchestrator import _has_copper_pour
+from .route_verdict import simple_drc_delta as _simple_drc_delta
+from .route_verdict import unrun_keys
 
 
 def ship_routed(pcb_in: Path, routed: Path, out_final: Path) -> dict:
@@ -52,8 +54,8 @@ def drc_before_after(pcb_in: Path, routed: Path, cli: KiCadCli,
                      workdir: Path) -> dict:
     """DRC ``pcb_in`` (original, in place — its sidecars are already there)
     and ``routed`` (staged + refilled copy); returns
-    ``{drc_delta, drc_before, drc_after}``. When KiCad gives no report on ``routed``, the
-    keys of :func:`route_verdict.no_verdict` (``ok`` False) instead of a delta."""
+    ``{drc_delta, drc_before, drc_after}``, plus :func:`route_verdict.unrun_keys`
+    when the after-DRC gave no report."""
     # SR-1202: the rules travel with the routed copy, via the shared primitive.
     stage_design_rules(routed, rules_from=pcb_in)
     before = cli.drc(pcb_in, report_path=workdir / "before.drc.json",
@@ -63,11 +65,10 @@ def drc_before_after(pcb_in: Path, routed: Path, cli: KiCadCli,
                                   report_path=workdir / "after.drc.json",
                                   before_report=before.report,
                                   refill=_has_copper_pour(routed))
-    if (none := ungraded(after, routed)):
-        return {"drc_before": before.report, **extra, **none}
     return {
-        "drc_delta": _simple_drc_delta(before.report or {}, after.report or {}),
-        "drc_before": before.report,
-        "drc_after": after.report,
+        "drc_delta": _simple_drc_delta(read_report(before), read_report(after)),
+        "drc_before": read_report(before),
+        "drc_after": read_report(after),
+        **unrun_keys(after),
         **extra,
     }

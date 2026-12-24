@@ -9,7 +9,7 @@ verbatim.
 """
 from typing import TYPE_CHECKING
 
-from silkrein.core.drc_report import NO_REPORT
+from silkrein.core.run_report import NO_REPORT
 
 # Phase 16 Thread C, slice 5 — opt-in post-route return-path stitch via. Not a
 # build_pcb path (build_pcb emits unrouted boards); a standalone callable.

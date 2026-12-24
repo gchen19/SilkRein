@@ -31,7 +31,7 @@ from pathlib import Path
 from silkrein.analysis.analysis.thermal_geometry import exposed_pad_extent
 from silkrein.core import sexpr
 from silkrein.core.drc import stage_design_rules
-from silkrein.core.drc_report import NO_REPORT
+from silkrein.core.run_report import NO_REPORT
 
 from .hot_loop_drc import _drc_filter_return_vias
 from .hot_loop_inner_link import _dedistinct_overlap_priorities, _existing_zone_boxes

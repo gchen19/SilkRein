@@ -76,6 +76,11 @@ class FabProfile:
     # router's vias). ``None`` = no separate figure recorded. A build writes it
     # as a pad-only ``hole_size`` rule (authoring/pad_hole_rule.py).
     min_pad_hole_mm: float | None = None
+    # #689: the smallest via ring the FAB publishes, as opposed to
+    # ``min_annular_ring_mm``, which is the DRC rule a build emits. ``None`` = no
+    # separate figure recorded. Read by the scan of a written board only
+    # (authoring/routed_copper_scan.py); what a build emits does not follow it.
+    min_via_annular_ring_floor_mm: float | None = None
     min_silk_text_height_mm: float = 0.8
     min_silk_stroke_mm: float = 0.15
     min_silk_clearance_mm: float = 0.15

@@ -13,7 +13,6 @@ from pathlib import Path
 
 from silkrein.core import sexpr
 from silkrein.core.drc import stage_design_rules
-from silkrein.core.drc_report import why_no_report
 from silkrein.route.autorouter.dsn_si import FixedVia, FixedWire
 
 from .hot_loop_wide_vias import (
@@ -129,16 +128,21 @@ def _measure_stitch(pcb_path, cli) -> "tuple[float, float, set]":
     ``clearance`` — the clearance-only count was short-blind, and the accept
     gate happily kept a bridge wire that crossed and SHORTED foreign nets
     (measured on the asset-tag board: an accepted GND bridge added 3
-    ``shorting_items`` + 2 ``tracks_crossing`` while "lowering" the count)."""
+    ``shorting_items`` + 2 ``tracks_crossing`` while "lowering" the count).
+
+    A board DRC gave no report for measures infinitely bad, with no net to help: a
+    candidate is then never accepted, and a baseline has nothing to do."""
+    import math
     import re
+
+    from silkrein.core.run_report import read_report
     try:
         cli.refill_zones(pcb_path, rules_from=pcb_path)
     except Exception:
         pass
-    res = cli.drc(pcb_path, schematic_parity=False, rules_from=pcb_path)
-    if why_no_report(res):                       # never better than a board that was checked
+    rep = read_report(cli.drc(pcb_path, schematic_parity=False, rules_from=pcb_path))
+    if rep is None:
         return math.inf, math.inf, set()
-    rep = res.report
     ui = rep.get("unconnected_items", []) or []
     u = len(ui)
     c = sum(1 for v in rep.get("violations", []) if v.get("severity") == "error")

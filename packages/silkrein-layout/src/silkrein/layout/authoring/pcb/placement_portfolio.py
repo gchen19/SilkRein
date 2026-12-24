@@ -49,7 +49,12 @@ from pathlib import Path
 from typing import Any
 
 from silkrein.core.cli import KiCadCli
-from silkrein.core.drc_report import NO_REPORT, NoDrcReportError, counted_report, why_no_report
+from silkrein.core.run_report import (
+    NoReportError,
+    no_report_reason,
+    read_report,
+    require_report,
+)
 from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend
 
 from .route_feedback import _outline_from_text, _set_footprint_at
@@ -202,8 +207,8 @@ def apply_moves(text: str, moves: dict[str, dict]) -> str:
 # --------------------------------------------------------------------------
 
 def _drc_kinds(cli: KiCadCli, pcb: Path, rules_from: Path) -> dict[str, int]:
-    rep = counted_report(cli.drc(pcb, report_path=pcb.with_suffix(".legal.drc.json"),
-                                 schematic_parity=False, rules_from=rules_from), pcb)
+    rep = require_report(cli.drc(pcb, report_path=pcb.with_suffix(".legal.drc.json"),
+                                 schematic_parity=False, rules_from=rules_from))
     kinds: dict[str, int] = {}
     for v in rep.get("violations", []):
         if v.get("severity") == "error":
@@ -213,11 +218,12 @@ def _drc_kinds(cli: KiCadCli, pcb: Path, rules_from: Path) -> dict[str, int]:
 
 def legality(cli: KiCadCli, pcb: Path, rules_from: Path,
              baseline: dict[str, int]) -> tuple[bool, dict]:
-    """Legal iff no legality-class ERROR exceeds the input's own count."""
+    """Legal iff no legality-class ERROR exceeds the input's own count. A board
+    kicad-cli gave no DRC report for was not graded, so it is not legal."""
     try:
         kinds = _drc_kinds(cli, pcb, rules_from)
-    except NoDrcReportError as exc:
-        return False, {"kinds": {}, "added": {NO_REPORT: 1}, "reason": str(exc)}
+    except NoReportError as exc:
+        return False, {"kinds": {}, "added": {"drc_did_not_run": 1}, "reason": str(exc)}
     added = {k: kinds.get(k, 0) - baseline.get(k, 0) for k in LEGALITY_KINDS
              if kinds.get(k, 0) > baseline.get(k, 0)}
     return (not added), {"kinds": kinds, "added": added}
@@ -242,9 +248,9 @@ def probe_route(krt: KiCadRoutingToolsBackend, cli: KiCadCli, pcb: Path, rules_f
         return {"ok": False, "reason": br.reason}
     res = cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
                   schematic_parity=False, rules_from=rules_from)
-    if (why := why_no_report(res)):              # no counts, so no key to rank it by (#143)
-        return {"ok": False, "reason": f"KiCad could not check the routed board: {why}"}
-    rep = res.report
+    rep = read_report(res)
+    if rep is None:
+        return {"ok": False, "reason": no_report_reason(res)}
     unc = len(rep.get("unconnected_items", []) or [])
     errs = sum(1 for v in rep.get("violations", []) if v.get("severity") == "error")
     txt = routed.read_text(errors="replace")
@@ -317,7 +323,7 @@ def build_portfolio(
     outline = _outline_from_text(text, positions)
     try:
         baseline_kinds = _drc_kinds(cli, pcb, pcb)
-    except NoDrcReportError as exc:
+    except NoReportError as exc:
         return PortfolioResult(ok=False, reason=str(exc), input_pcb=str(pcb))
     base_mean = grade(pcb, spec, recipe)
 

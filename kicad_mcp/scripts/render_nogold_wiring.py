@@ -40,6 +40,7 @@ from kicad_mcp.autorouter.fixed_wiring import stamp_fixed_wiring_file  # noqa: E
 from kicad_mcp.authoring.pcb.drc_triage import (                    # noqa: E402
     triage_placement_drc, describe_violation)
 from kicad_mcp.cli import KiCadCli                                   # noqa: E402
+from silkrein.core.run_report import require_report  # noqa: E402
 from kicad_mcp.rendering import render_pcb                          # noqa: E402
 from kicad_mcp.render_dir import category_render_dir                # noqa: E402
 from render_nogold_placements import (PARTS, LIB, _load,            # noqa: E402
@@ -200,7 +201,7 @@ def _count_unrouted(pcb: Path, cli: KiCadCli) -> int:
             cli.refill_zones(pcb, rules_from=pcb)
         except Exception:
             pass
-    rep = cli.drc(pcb, schematic_parity=False, rules_from=pcb).report
+    rep = require_report(cli.drc(pcb, schematic_parity=False, rules_from=pcb))
     return len(rep.get("unconnected_items", []) or [])
 
 
@@ -247,7 +248,7 @@ def _placement_drc(placed: Path, cli: KiCadCli):
     clustering lever regresses) from intra-IC synthetic-footprint shorts. A non-zero
     placement count is a loud warning — a clustering regression can't hide behind a
     "routed to N" headline."""
-    rep = cli.drc(placed, schematic_parity=False, rules_from=placed).report
+    rep = require_report(cli.drc(placed, schematic_parity=False, rules_from=placed))
     placement, footprint = triage_placement_drc(rep)
     samples = [describe_violation(v) for v in placement[:4]]
     return len(placement), len(footprint), samples

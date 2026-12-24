@@ -90,6 +90,8 @@ def from_check(derived: list, todo: list, check: dict | None, tree=None) -> None
                                      f"(Nordic: analog inputs are fixed pins)",
                             "dts": f"NRF_SAADC_AIN{n}", "node_checked": checked,
                             "node_basis": why})
+        elif t["reason"].startswith(Z._NO_DIRECTION):     # it names both NRF_PSEL readings
+            t["reason"] += f"; {row['note']}" if row.get("note") else ""
         elif row["status"] in ("ok", "not_named") and row.get("note"):
             t["reason"] = row["note"]
         elif row["status"] == "undetermined":

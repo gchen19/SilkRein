@@ -32,6 +32,7 @@ from kicad_mcp.authoring.recipes import placement_suite as ps        # noqa: E40
 from kicad_mcp.authoring.recipes.ground_truth_runner import parse_pcb  # noqa: E402
 from kicad_mcp.authoring.pcb.route_feedback import _set_footprint_at  # noqa: E402
 from kicad_mcp.cli import KiCadCli                                    # noqa: E402
+from silkrein.core.run_report import require_report  # noqa: E402
 from kicad_mcp.rendering import render_pcb                            # noqa: E402
 from kicad_mcp.render_dir import category_render_dir                  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont                           # noqa: E402
@@ -138,8 +139,8 @@ def _route_no_plane(pcb: Path, cli, backend) -> "tuple":
                     timeout_s=300.0, out_pcb=routed)
     if not out.get("ok"):
         return None, {"ok": False, "reason": out.get("reason")}, None
-    rep = cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
-                  schematic_parity=False, rules_from=routed).report
+    rep = require_report(cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
+                                 schematic_parity=False, rules_from=routed))
     unc = rep.get("unconnected_items", []) or []
     errs = [v for v in rep.get("violations", []) if v.get("severity") == "error"]
     return len(unc) + len(errs), {"ok": True, "unconnected": len(unc),

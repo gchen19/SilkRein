@@ -176,6 +176,25 @@ def test_junit_escapes_and_drops_control_characters(tmp_path):
     assert props["requirement.text"] == "a�b <&> ]]>"
 
 
+@pytest.mark.parametrize("bad", ["\x01", "\x0b", "\x1f", "\ud800", "\udfff", "\ufffe", "\uffff"])
+def test_every_export_writes_a_character_xml_cannot_hold_as_valid_utf8(tmp_path, bad):
+    """#744: a lone surrogate, which a trace file can carry as a JSON escape,
+    raised ``UnicodeEncodeError`` in each export. (In a requirement's text it is
+    refused earlier, when the text is hashed.)"""
+    dirty, clean = f"a{bad}b\t\U0001f600", "a\ufffdb\t\U0001f600"
+    trace = tr.new_trace(dirty)
+    tr.upsert_requirements(trace, [{"id": "R-1", "text": "t", "kind": dirty, "source": dirty,
+                                    "verification_method": "test"}])
+    rep = tr.evaluate(trace, tmp_path / "t.trace.json")
+    junit = ET.fromstring(tr.to_junit(trace, rep).encode("utf-8"))
+    assert clean in {v for el in junit.iter() for v in el.attrib.values()}
+    with zipfile.ZipFile(io.BytesIO(tr.to_xlsx(trace, rep))) as zf:
+        sheet = ET.fromstring(zf.read("xl/worksheets/sheet1.xml"))
+    assert clean in {t.text for t in sheet.iter(f"{{{_NS['m']}}}t")}
+    reqif = ET.fromstring(tr.to_reqif(trace, rep).encode("utf-8"))
+    assert "ab\t\U0001f600" in {v for el in reqif.iter() for v in el.attrib.values()}
+
+
 def test_report_tool_writes_junit_and_xlsx_only_when_asked(traced, tmp_path):
     _trace, path, _rep = traced
     default = _call("report_requirements_trace", {"trace_path": str(path),

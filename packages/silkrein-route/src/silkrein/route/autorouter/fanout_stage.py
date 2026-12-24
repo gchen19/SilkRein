@@ -56,7 +56,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from silkrein.core.drc import stage_design_rules
-from silkrein.core.drc_report import timed_out
+from silkrein.core.run_report import timed_out
 
 from .fanout_caps import _on_layer, _pad_gap, connect_backside_caps
 from .fanout_prepass import (
@@ -713,7 +713,7 @@ def fanout_board(
             g = grade_routed(pcb, graded, cli or KiCadCli(), workdir=Path(td))
         result.update({k: g.get(k) for k in (
             "drc_delta", "drc_errors_by_type", "drc_errors_added_by_type",
-            "unconnected_after", "ok", "stage", "reason") if k in g})
+            "unconnected_after", "drc_unrun", "ok", "stage", "reason") if k in g})
     return result
 
 

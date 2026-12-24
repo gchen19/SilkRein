@@ -253,7 +253,7 @@ def _drop_lost_check(row: dict, isolation: dict) -> None:
         row |= {"stage": "isolation_unchecked", "reason": isolation.get("reason")}
         return
     for k in ("stage", "reason"):
-        row.pop(k)
+        row.pop(k, None)
 
 
 def _notes(folder: Path, rows: list[dict]) -> list[str]:
@@ -299,7 +299,7 @@ def patch_route(pcb_path: str, patch: dict, *, route_fn: Callable[..., dict],
                if not result.get("ok") else {}),
             **_grade_round(out, record, cli),
             "dials_used": result.get("dials_used"), "intent_ignored": result.get("intent_ignored")}
-    if row["open"] is not None and row.get("stage") == "drc":
+    if row["open"] is not None and (row.get("stage") == "drc" or result.get("drc_unrun")):
         _drop_lost_check(row, (result.get("isolation") or {}).get("routed_gate") or {})
     row.pop("state")
     doc = _leave(path, row, entered, row)

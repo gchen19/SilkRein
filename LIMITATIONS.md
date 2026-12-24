@@ -1168,6 +1168,24 @@ is brittle, and what to revisit.
   stripline of equal length differ >5 ps/20 mm). KiCad time-unit skew
   (`(max …ns)`) did not fire under `kicad-cli` without stackup delay context, so
   only mm is emitted.
+- **A differential pair is held together by rules KiCad applies by net name (#687).**
+  On a `controlled_impedance` board each solved pair class writes, beside its
+  `zdiff` width rule, a `diff_pair_gap` band (±20 % of the solved gap, a
+  **warning**: KiCad also reports the pad stubs of a good route), a
+  `diff_pair_uncoupled` limit (5 mm, an **error**) and one `skew` rule per pair
+  (2 mm, an **error**); `max_uncoupled_mm` / `max_skew_mm` in the
+  `impedance_targets` entry replace the limits. ⚠ KiCad 10 pairs nets that end
+  in `+`/`-` or `P`/`N` (digits may follow). **`USB_DP`/`USB_DM`, `CANH`/`CANL`
+  and `TX_P_A`/`TX_N_A` are no pair to it**, so on those only the skew rule
+  fires; the build warns. `analyze_impedance` measures gap and coupled length
+  from the copper whatever the nets are called, and fails a pair that is not
+  coupled. Its Zdiff is the coupled part's at the median gap; the fan-outs are
+  measured, not modelled. The limits are rules of thumb, not a standard's.
+- **`autoroute` does not couple pairs (#687).** Every engine routes the legs as
+  ordinary nets; `uncoupled_pairs` + a warning name them. Run `route_diff_pairs`
+  first with the class's `gap_mm` / `track_width_mm` (its own defaults read the
+  Default class), then `autoroute` with the pair excluded in `route_nets`:
+  `engine="krt"` without that ripped up a finished pair.
 - **Reference-plane continuity is a post-route check, not a DRC rule (Phase 16 C).**
   KiCad has no native "trace over a continuous plane" constraint, so
   `pdn.analyze_reference_plane_continuity(pcb, signal_nets, reference_nets=("GND",))`
@@ -2258,6 +2276,13 @@ We adopted the direct-emit path. Much cleaner surface.
   symbol's pin names, not from a datasheet); `check_spec` reports `structure.no_connect_pin`. The pin is not
   retyped: if the datasheet says it is bonded, pass a corrected symbol. `strict_net_merge=False` still ships the
   open as a report, and a net of that one pin is not refused.
+- **Pins of one unit at the same point are one net, and the board nets their pads the same way (#693).** Hidden or
+  not, whatever their names and types, except a `no_connect` pin; `[1,15,38,39]` in a pin's number is all of those
+  pads (a range is `[1,38-40]`). A spec that wires `U1.1` of `ESP32-WROOM-32` therefore nets pads 1, 15, 38 and 39
+  (`pin_pad_map["stacked"]`). The rule covers a stack with a WIRED pin. An unwired stack is one
+  `unconnected-(U1-GND-Pad1)` net of several pins in KiCad, its pads stay netless, and `netlist_partition` lists it
+  under `renamed`. On a symbol that uses the bracketed number the spec must name the pin as the symbol does: `U1.1` of
+  `ESP32-WROOM-32E` still refuses as a `net_split`, because the schematic writer looks the number up literally.
 - **The `10.0.x` STABLE series is format-stable and netlist-stable.** Patch
   releases (10.0.0 → 10.0.4 as of 2026-07) are bugfix-only: they do NOT bump the
   `.kicad_sch` (`20250114`) or `.kicad_pcb` (`20241229`) format versions, and
@@ -2377,7 +2402,9 @@ We adopted the direct-emit path. Much cleaner surface.
   480 s, 39 s at 930 s, against 1,247 s unstopped. The sheet graded as the unstopped one
   each time. `best_so_far` is judged in the search's own frame: the picks it held at 240 s
   and 480 s short two nets as drawn, so the build refused them and wrote the repaired
-  default sheet instead, which is most of the 200 s.
+  default sheet instead, which is most of the 200 s. `best_so_far.ship_checked` (#669) is
+  false until the sheet as drawn has been read, which happens once, at the end: during the
+  search it is always false. `refused` / `replaced` say what that check turned down.
   It reaches a build of the same server and one of another process that shares the
   `out_dir`; a direct library call of `build_project` has no status record and cannot be
   asked. On a hierarchy the sheets not searched yet ship unselected.
@@ -2389,6 +2416,10 @@ We adopted the direct-emit path. Much cleaner surface.
   candidates that failed to build. It does not cover the small fixed trial counts
   inside one build's repair passes (a caption walk, a label re-pose, a trunk de-strike):
   what those leave is scored like any other defect.
+- **A `build_budget_seconds` that is short for the board buys the repaired default sheet,
+  not a better pick (#669).** The search holds back the time of the last repair, and of the
+  ship checks a pick with levers needs. A small budget therefore ends the search early and
+  can return well inside its budget; `build_budget.repair` reports the repair.
 - **`lever_budget_seconds` is measured seconds, so a budgeted schematic is not
   reproducible (SR-3277).** The budget used to be converted once into a number of
   candidates from a part-count model, which kept a budgeted build a pure
@@ -3093,6 +3124,18 @@ written. Known limits:
   direction). KiCad 10.0.0's `--schematic-parity` does not compare that flag
   at all (measured both ways). A footprint with no symbol is in the pos file
   and no BOM; it is named in `dnp_reconcile.pos_without_bom`, not removed.
+- **Placement file for JLCPCB: the rotation is only as good as its source (#707).**
+  `export_fab_package(pos_variants=["jlcpcb"])` writes KiCad's angle plus an
+  offset from a public table (`fab_placement_rotations.py` has the sources and
+  the rules a row had to meet). No assembled board or upload has confirmed any
+  of them. A footprint without one is written at KiCad's angle and named in
+  `pos_reports` and a warning: every chip R/C, any footprint from another
+  library, and SOT-23 and 16/20/24/28/40-pin QFN, on which the two public
+  tables differ by 90 or 180 degrees. The offset belongs to a package name;
+  JLCPCB's zero belongs to a part number, so check the placement preview.
+  X / Y are the footprint's anchor, which for many connectors is not the
+  centre JLCPCB expects. Bottom angles are `180 - KiCad's angle + offset`, as
+  three public exporters do it; JLCPCB's help pages say nothing about the bottom.
 - **The reference check reads a second, SVG plot** (`<desc>` texts) of the
   same annotated board, not the PDF, and that plot includes value texts
   (`kicad-cli pcb export svg` has no `--exclude-value`): a VALUE spelled like a
@@ -3171,13 +3214,14 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 ### Voltage-mismatch check (algorithm D) known caveats
 
 - **A part's I/O domain is read from its supply-pin names (#411).** `check_voltage_mismatch` keeps every supply of a part: its single supply, else the pin named as an I/O supply (`IOVDD`, `VDDIO`, `VIO`, `VDRIVE`), else what is left once analog / core / backup / USB / regulator-input supplies are set aside. A `VCCA` + `VCCB` translator is read per side (`A<n>` / `B<n>` pins). A part still left with several voltages keeps them all: a net that fits one of them and is more than 1 V from another is listed in `undecided`, not in `violations` (solar_charger: three nets on the TPS25810, 3.0 V AUX against 5 V IN). So a real mismatch on one bank of a multi-bank part is `undecided` at worst, never silent, but never a violation either. Charger ICs running off `+BATT` are still in the 3.7 V domain, though their I²C/status pins swing at whatever external pull-ups set; severity is "warning" when the gap is ≤1 V or the net is a bidirectional bus. A `kicad_mcp.pin_limits/1` table passed as `pin_limits` / `pin_limits_dir` settles a pin (#464): `io_supply` names the supply its level follows, or `"none"` for a fixed-threshold input, open-drain output or analog pin, which is then compared only with its rated maximum (recommended, else abs-max). Blind spots: `io_supply` is written by hand (the extractor reads limits, and a `VIN + 0.3 V` limit is not a logic domain, so existing extracted tables decide nothing here); a `"none"` input is not checked for a driver too LOW for its threshold; `verify`'s summary passes no tables.
-- ~~**Pull-up rail drives the logic level for open-drain.**~~ **ADDRESSED** (Phase 12a): `_detect_pulls_and_effective_voltage` records `NetTags.pull_up_rail` / `pull_up_rails` / `effective_voltage_v`; the mismatch check skips any net with an effective logic voltage. Remaining edge case: pull-up drives the level for *members of a logical-signal-group* — since Phase 12a close-out propagates `effective_voltage_v` across series-passive chains, a pull-up on one net in the group covers all members.
+- **A pull-up decides a net's level only when no pin on it is push-pull (#686).** Until #686 one resistor from a net to any rail (a divider's top resistor included) made the check skip the net, so a push-pull 5 V output into a 1.8 V input read as clean. Now `pulled_nets.assess_pulled` reads each pin's symbol type. With a push-pull pin (`output`, `tri_state`, `open_emitter`) the endpoints are compared as on any net; if that finds nothing but the pull-up rail is more than 1 V above an input's supply, the net is `undecided`. Without one, the pull-up level is compared with each pin's domain: above an input or bidirectional pin's supply is a finding (a warning up to 1 V, and on I²C / SPI / SWD / status nets); above an open-drain output's supply, or more than 1 V below the supply of a pin that may drive high or has a supply-relative threshold, is `undecided`. A resistor to ground, or pull-ups to several rails, are solved as a resistor network; where a value cannot be read the finding is `undecided`. Blind spots: the pin types come from the symbol, so an open-drain pin typed `output` (other than a status flag by name, or SDA / SCL) is compared as push-pull, and a push-pull pin typed `open_collector` or `passive` is not seen as a driver; an external driver behind a connector is not seen; a pull-up below the supply is not reported for an enable pin, a regulator / charger / load switch (recognised by value pattern or library), or an input behind a divider; a net that also holds a `power_in` / `power_out` pin is taken as a filtered supply and skipped, as before; a pull-up to a rail of unknown voltage (`+VSYS`) is ignored. `check_pin_voltage_tolerance` still takes a pulled net's swing from the pull-up rail alone.
 - **Level shifters aren't recognized structurally.** Signals passing through a TXS0108 / discrete MOSFET translator will legitimately span domains on each side, but our check doesn't know the shifter is bridging them. Flagged and intended for human review.
 - **Variable rails (+VSYS, +VDC) have no inferred voltage.** Battery-and-solar-sourced supplies don't have a fixed nominal; rails with such names are simply excluded from the mismatch check. Components powered only from variable rails are skipped.
 
 ### Enhanced ERC (Phase 13a) known blind spots (by design — upgrade in Phase 12b/c)
 
 - **Chip-internal pull-ups not visible.** STM32's NRST has an internal pull-up; our analyzer sees no driver + no pull resistor and flags NRST as floating. The flag is correct information ("is this intentional?") but noisy; needs datasheet-level per-component rules to suppress.
+- **A pull is compared with the pin's active level, read from the pin name or a short part table (#697).** `EN`, `ON`, `CHG_EN` are active high; any negation mark (`~{EN}`, `!EN`, `EN_N`, `EN#`, `nEN`, `NRST`, `RSTN`) makes a pin active low; `control_level._PART_LEVELS` settles a few families whose symbols drop the mark (AVR / STM32 / ESP reset, AT89 reset, TI charger `CE`). A pin tied or pulled to the level that keeps its part off, with nothing that could move it, is in `held_inactive`: a finding of `check_floating_pins`, and `derive_boot_sequence` returns `ok: false` with `blocked_by`. A plain `RESET`, `RST`, `CE`, `SHDN` or `PS` is `undecided`, because KiCad's libraries carry both polarities under those names. Blind spots: a switch, transistor, diode or connector on the net counts as something that may move the pin (`waits_for_driver`, `confirmed: false`) without checking that it does; a pull-up and a pull-down together are a divider whose ratio is not computed, and pass; a pull against a part's internal pull is judged by the external one alone; a single sheet of a larger design is judged without the driver on the other sheet; compound names (`PF2-NRST`, `~{RESET}/PC6`, `EN1`) are not recognised; and a marked spelling the annotation does not tag (`~{EN}`, `RESET_N`) is judged only when held, not when floating or driven.
 - ~~**Logic-gate chains are not walked.**~~ **ADDRESSED** (Phase 12a close-out): `enable_tree._walk_gate_inputs` recognizes single/dual-gate 74-family ICs by value pattern and records each input's upstream driver as `ultimate_drivers` on the enable edge (3-hop cap). Causality still uses the proximate driver so boot sequence is unchanged.
 - ~~**Passive-traversal is heuristic.**~~ **ADDRESSED** (Phase 12a close-out): `annotate._build_logical_signal_groups` unions signal nets through series R/L/FB where both pins land on signals. Each group member shares `logical_signal_group` (sorted-first canonical) and propagates `signal_class` + `effective_voltage_v` when exactly one value is set. Voltage-mismatch check (algorithm D) consumes this and flags chain-through-R level crossings that previously slipped by.
 - **Regulator identification is name-pattern based.** Missing an IC whose value doesn't match the regex (e.g. a regulator with an uncommon naming scheme) will leave it out of the tree. Workaround: add explicit annotation or extend `REGULATOR_VALUE_PATTERNS`.
@@ -3609,6 +3653,16 @@ Method: `design/footprint_symbol_methodology_570.md`.
   uploading a three-part file, `mouser` by uploading a three-part file as far as the mapping screen. `generic` is the
   caller's. Each `bom_reports[variant]` has the pages, the date and what is open
   (`format_checked`, `format_note`, `format_basis`; source: `fab_bom_formats.py`).
+- **An LCSC code is compared with the symbol only under `jlc_catalog=True` (#691).** Then
+  `bom_reports["jlcpcb"]["part_check"]` lists each line as `match`, `differs` or
+  `not_checked`, and the last two are warned about (a line without a code only as an empty
+  column). Compared: the part number, packing codes aside; the
+  package's kind and lead count, and the body where both names state one; the value of an
+  R, C or L with the one in the catalog's description. Not compared: manufacturer, tolerance,
+  voltage, power, dielectric, exposed pad, pin order. A part number that only begins the
+  other (`AMS1117`, `AMS1117-3.3`) is `not_checked`. So is a part other than R, C and L
+  whose symbol has no `MPN`. Reel letters the packing table does not have (Murata's last letter)
+  read as another part. Tested with typed-in catalog answers, not against the live catalog.
 - **Mouser has no field for reference designators.** `bom.mouser.csv` keeps the column for
   the reader; leave it unset on Mouser's mapping screen. "Customer Part #" is cut at 21
   characters.
@@ -3696,6 +3750,24 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   round-trip in CI — validate against a live query before trusting the exact
   ParameterId/ValueId wiring. `CatalogFileBackend` (SR-332) remains the
   reference non-distributor `parametric=True` source.
+  Since #696 the request has the shape of DigiKey's published OpenAPI document (one
+  `ParameterFilterRequest` with one `CategoryFilter`); before, it was a field that document
+  does not have. A request names one category, so the constraints of another are left
+  to the client pass.
+- **`triage_parts`' own search reads at most 4 pages (#696).** With no `candidates` it
+  makes up to `MAX_SEARCH_CALLS` (4) API calls of `limit` listings each (50 at most):
+  by relevance, then with the constraints pushed down and, where the first priority is
+  `price` or `stock`, sorted on it (DigiKey), then the next pages. Mouser takes neither a
+  filter nor a sort and is only paged. On any other first priority the pages come in the
+  distributor's order. `source` has `total`, `returned`, `calls` and `sorted_by`, and a
+  warning says "best of N of M" when more listings match than were read. The result lists the
+  `limit` best parts; `counts` has all that were judged. DigiKey's filter, sort and
+  paging, and Mouser's paging, are tested against fakes only: a refused filter or
+  sort falls back to relevance order and is named in a warning. DigiKey may list parts
+  without a price first when it sorts on price.
+- **A spec without `availability` rules nothing out for lifecycle or stock (#696).** A
+  best part that is obsolete, not for new designs or out of stock is named in `warnings`;
+  it stays first. An unknown lifecycle or stock is not named.
 - **Parametric class coverage is data, not exhaustive.** `triage_parts`'
   `CLASS_ATTRIBUTE_MAPS` (`footprints/triage_classes.py`) covers 18 classes; an
   unknown `part_class` lists them. Only the `opamp` and `adc` DigiKey
@@ -3896,6 +3968,14 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   A bare `DFN-8` or `QFN-20` is taken as the usual body for that lead count, and
   the check says so. With no size and no width such a name is read as the usual
   body: an 8-pin VSSOP counts as the 3 mm wide one, not the 2.3 mm.
+- **`find_alternates` compares package bodies by what the listings state (#694).** Two
+  parts with one package name are `same` only when the name fixes one body
+  (`SOT-23-5`, `0603`, `TO-252-3`) or both listings state the same one. A bare `SOIC-8`,
+  `SSOP`, `MSOP`, `SOT-23-3`, `DFN`, `QFN`, `LQFP` or `Module` is `unknown`, so such a
+  part is a `drop_in` only with a width or a size in one of its package parameters, or
+  with a KiCad `footprint` on both records. A thin SOT-23 (`TSOT`) counts as another
+  package, though its pads nearly match. Lead pitch and the exposed pad are not
+  compared: check them in the two datasheets' land patterns.
 - **Listings are merged by part number alone (#581).** `find_parts_all` joins
   `parameters` over vendors and judges the least favourable where they differ
   (`parameter_conflicts`), but it does not check that the maker is the same: two
@@ -4148,6 +4228,34 @@ electrical-characteristics pages; the calling agent fills in the rows and
   prints is kept as an alias only when it is longer than the one asked for. Another order
   code of the same part is therefore extracted, and paid for, again, unless you add the
   alias to the file. `save_electrical_characteristics` takes the aliases it is given.
+
+## Which part a datasheet table belongs to (#695)
+
+An electrical-characteristics, curve or pin-limit table is a part's own when the part's
+number is the table's `mpn`, one of its `aliases`, or one of these plus an order code
+(package, temperature grade, reel, finish) that `core/mpn_suffix.py` knows.
+
+- **An unknown suffix is not a match.** `LMV321` for an `LMV321AIDBVR` may be another die.
+  `triage_parts` reads nothing from the table, makes a pass on a quantity it states
+  `marginal`, and names both in `warnings`. The pin-voltage check still uses such a
+  table (`match: "unconfirmed"`), but not where that would clear a finding; the mismatch
+  check does not let it decide a pin. Both name it in `datasheet_warnings`. An alias in the file settles it.
+- **A digit after a digit is another number**: `TPS5430` is no part of `TPS54302`. So a table
+  for a fixed-output family (`TPS736`) does not reach its `TPS73633DBVR`; it is then named
+  among the tables that matched nothing.
+- **The conventions are a hand-written list**: TI, National, onsemi, ST, Microchip with
+  Atmel, Analog Devices, Linear, Maxim, NXP / Nexperia, and tape and finish codes that stand
+  apart (`-TR`, `#PBF`). They were written from knowledge of the vendors' order codes and
+  searched for false matches among KiCad's symbol names (18 pairs accepted, all of one part),
+  not compared with the vendors' ordering guides. The vendor
+  is guessed from how the number starts. Every other vendor's package codes are unknown, and
+  so are `-Q1`, revision letters, output voltages, speed grades and a TI package code that is
+  not listed.
+- **A grade is taken for the same part.** `OPA333AIDBVR` and `AD8221ARZ` read the table of
+  their base number. Where a maker sells an A and a B grade in one datasheet, a table that
+  holds only the B grade's limits is too good for the A part.
+- **`LM2904-N` and `LM2904N` are still one name** when a table has exactly that name: the
+  comparison of whole numbers drops the hyphen.
 
 ## Characteristic curves read from a datasheet (#593)
 
@@ -5112,6 +5220,29 @@ with two sizes counts once per size):
 
 ---
 
+## `validate_against_fab` on a board file reads sizes, not distances (#689)
+
+`authoring/routed_copper_scan.py` holds every board-level track, arc and via to
+the profile's floors: width, via diameter, via drill, via ring (microvias to the
+microvia floors where the profile has them). Not graded, and listed in
+`not_checked` with the floor and the tool (`verify`): clearance, hole to hole,
+hole clearance, pad annular rings.
+
+- **`verify` grades the project's rules, not the fab's.** Its answer is the fab's
+  only when the `.kicad_pro` holds the floors `not_checked` states.
+- **Copper that is no track is not read**: copper graphics and the narrow necks of
+  a zone fill.
+- **The scan and DRC differ on JLC vias on purpose.** JLCPCB makes a 0.2 mm hole in
+  a 0.45 mm via and asks for a diameter 0.1 mm over the hole
+  (https://jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-24), so the scan
+  uses 0.20 mm and a 0.05 mm ring (`min_via_annular_ring_floor_mm`). A build emits
+  0.30 and 0.13. A via between the two is a `via under DRC rule` warning. Other
+  profiles record no separate ring and use `min_annular_ring_mm`.
+- **Price is not checked.** JLCPCB charges more for a 0.2 or 0.25 mm hole under a
+  0.45 mm diameter; the 0.45 diameter floor covers it, the HDI profiles do not say.
+
+---
+
 ## `diagnose_routability` — what the probe can and cannot locate (SR-2041)
 
 Each failed net carries `failed_pads`, `stuck_at`, `blocking_objects` (pad /
@@ -5232,9 +5363,17 @@ flow depends on them, neither is a gate.
   (`USART1_TX`, `I2C0_SDA`). That is every nRF (the instance is firmware's
   choice there) and any STM32 whose symbol lists no `(alternate …)` and gets
   no `pin_data`. With a table see the SR-2597 section below.
-- **UART direction is read from the pin name at the far end of the net**,
-  through one series resistor or ferrite bead since SR-2597, and through
-  nothing else.
+- **UART direction is read from a DEVICE's pin name at the far end of the
+  net**, through one series resistor or ferrite bead since SR-2597, and
+  through nothing else but this (#709): a connector's or test point's label
+  counts when the net name agrees with it (`UART_TX` on a header pin `RXD`)
+  and the MCU pin can carry that signal and not the other. Any other labelled
+  connector is a TODO naming both readings, with an entry in the result's
+  `warnings` saying what each of the three says; an nRF pin can carry
+  either, so there it always is. An unlabelled header pin (`Pin_5`) is a TODO without
+  a warning. It is also a TODO when the device's pin contradicts the net name
+  (`UART0_TX` on a `TXD`) on an MCU pin that can carry both. A pin that can
+  carry only one of the two settles that second case.
 - **On nRF, SPI/I2C are emitted as controller (`SPIM_*`, `TWIM_*`) unless the
   bus reaches another MCU-class part**, in which case controller-or-target is
   a TODO. Only UART, I2C and SPI signals are read; PWM, ADC, QSPI, I2S, NFC and
@@ -5270,10 +5409,15 @@ flow depends on them, neither is a gate.
   board file: controller and GPIO-bank labels are spelled from the instance
   (`&i2c1`, `&gpiob`) and marked GUESSED, because the Linux SoC `.dtsi` is not
   read; an unknown instance is `&todo_<kind>_<n>`. An I2C child is written
-  only at an address the built-in table knows (`firmware/i2c_known.py`, 14
+  only at an address the built-in table knows (`firmware/i2c_known.py`, 13
   part families, fixed or set by strap pins read off their nets: ground,
-  supply, or the bus's own SDA/SCL); any other part, or a strap on a GPIO, is
-  a comment naming the candidates, never an invented `reg`. A connector on a
+  supply, or the bus's own SDA/SCL; `firmware/i2c_eeprom.py` for 24LC / 24AA /
+  AT24C / M24C / CAT24 EEPROMs, by maker and density); any other part, or a
+  strap on a GPIO, is a comment naming the candidates, never an invented
+  `reg`. A strap net counts as ground or supply only when a `power_in` /
+  `power_out` pin is on it as well as the name (#709), so a sheet whose
+  symbols type no pin as power leaves every such strap open. Which straps an
+  EEPROM listens to is mostly recalled from datasheets, not re-read: check it. A connector on a
   bus is a comment. `compatible`, `spi-max-frequency` and the `cs-gpios`
   active level (`1`, active-low) are always GUESSED. Interrupt and reset
   lines a device shares with the MCU are listed, not written as properties.
@@ -5496,7 +5640,8 @@ flow depends on them, neither is a gate.
   reverse, is `undetermined`. Where no far-end pin name says, a chip that can put
   either signal on the pin (an ESP32) follows the net name, and `basis` says so.
 - **`undetermined` is not a pass, and a UART whose far end names no
-  direction is undetermined.** Whose TX a net names is read from the pin at the far end;
+  direction is undetermined.** Whose TX a net names is read from the pin at the far end
+  (a connector's label only when name and pin agree with it);
   `MCU_UART_TX -> R34.1` ends on a resistor, so the row states what the pin
   can be and stops. A net named TX on a pin that is RX only is reported as
   `as_named_from_the_mcu: unavailable`, not as a violation: if the name is

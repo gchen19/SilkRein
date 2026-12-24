@@ -18,7 +18,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from silkrein.core.pin_limits import find_cached, match_table, normalize_mpn
+from silkrein.core.pin_limits import find_cached, match_table, near_table, normalize_mpn
 from silkrein.parts.extraction import characteristic_curves as C
 from silkrein.parts.extraction import ec_table_tool as T
 from silkrein.parts.extraction import electrical_characteristics_extractor as X
@@ -179,7 +179,9 @@ def _extracted(part_number: str, cache: Path, old: C.CurveTable | None, *,
     found = sorted(set(pages)) if pages else pick_pages(texts, caption)
     chosen, left = found[:MAX_PAGES], found[MAX_PAGES:]
     wrong = T._wrong_datasheet(part_number, texts)
-    warnings = list(wrong)
+    near = near_table([part_number], C.load_curves_dir(cache)[0]) if cache.is_dir() else None
+    warnings = [*wrong, *([f"the curves held for {near.table.mpn} are not used: {near.why()}"]
+                          if near else [])]
     if left:
         warnings.append(f"pages {', '.join(map(str, left))} were not read (at most {MAX_PAGES} "
                         "at once): pass them in pages")

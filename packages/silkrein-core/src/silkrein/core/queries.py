@@ -18,7 +18,7 @@ from typing import Any, Optional
 
 from . import ipc, region_geometry
 from .cli import KiCadCli
-from .drc_report import snapshot_error
+from .run_report import snapshot_error
 
 
 # --- small helpers shared across queries ---

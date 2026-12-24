@@ -114,7 +114,8 @@ class TestSchema:
         hits = EC.match_tables(["EXAMPLEOPA321IDBVR"], [llm, mine])
         assert [t.reviewed for t, _ in hits] == [True, False]
         assert hits[0][1] == "exact"                 # alias
-        assert EC.match_tables(["EXAMPLEOPA321XYZ"], [mine])[0][1] == "prefix"
+        assert EC.match_tables(["EXAMPLEOPA321-TR"], [mine])[0][1] == "prefix"
+        assert EC.match_tables(["EXAMPLEOPA321XYZ"], [mine]) == []        # may be another part
         assert EC.match_tables(["LM358"], [mine]) == []
 
 

@@ -106,10 +106,10 @@ _MODEL_EXTENSIONS = (".lib", ".cir", ".sub", ".mod", ".sp", ".net", ".txt")
 # ngspice-42 supports all three (`set ngbehavior=…` per its manual §16.14).
 DEFAULT_COMPAT_MODES: tuple[str, ...] = ("", "psa", "ltpsa")
 
-# Each row: how to recognize the vendor (URL substrings / manufacturer names,
-# both lowercased before matching) and the probe order that historically works
-# for their models. Grow this table as vendors surface quirks; do NOT grow
-# conditionals in the probe itself.
+# Each row: how to recognize the vendor (``match_urls``: the URL's host is this
+# domain or under it; ``match_manufacturers``: a substring of the name; both
+# lowercase) and the probe order that historically works for their models. Grow
+# this table as vendors surface quirks; do NOT grow conditionals in the probe.
 VENDOR_QUIRKS: tuple[dict, ...] = (
     {
         "vendor": "ti",
@@ -161,13 +161,21 @@ ENCRYPTION_MARKERS: tuple[tuple[str, str], ...] = (
 )
 
 
+def _url_host(url: str | None) -> str:
+    """The lowercase host of ``url``; ``""`` for a file path or a malformed URL."""
+    try:
+        return urlsplit(url or "").hostname or ""
+    except ValueError:
+        return ""
+
+
 def identify_vendor(*, url: Optional[str] = None,
                     manufacturer: Optional[str] = None) -> Optional[dict]:
-    """Match a quirk-table row by URL substring or manufacturer name."""
-    u = (url or "").lower()
+    """Match a quirk-table row by the URL's host or the manufacturer name."""
+    host = _url_host(url)
     m = (manufacturer or "").lower()
     for row in VENDOR_QUIRKS:
-        if u and any(frag in u for frag in row["match_urls"]):
+        if any(host == d or host.endswith(f".{d}") for d in row["match_urls"]):
             return row
         if m and any(frag in m for frag in row["match_manufacturers"]):
             return row

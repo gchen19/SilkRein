@@ -95,7 +95,7 @@ from kicad_mcp.autorouter.fixed_wiring import (stamp_fixed_wiring_file,  # noqa:
                                                stamp_zone_pours_file)
 from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend  # noqa: E402
 from kicad_mcp.cli import KiCadCli  # noqa: E402
-from silkrein.core.drc_report import NoDrcReportError, counted_report  # noqa: E402
+from silkrein.core.run_report import NoReportError, require_report  # noqa: E402
 
 import router_bench_corpus as corpus  # noqa: E402
 
@@ -135,10 +135,16 @@ def resolve(name: str):
 
 
 def _copy_pair(src: Path, dst: Path) -> None:
+    """``src`` and the rules it is graded by (project and custom rules) as ``dst``. A rules
+    file ``src`` does not have is removed beside ``dst``: a reused work directory must not
+    grade one board under another build's rules."""
     shutil.copy(src, dst)
-    pro = src.with_suffix(".kicad_pro")
-    if pro.exists():
-        shutil.copy(pro, dst.with_suffix(".kicad_pro"))
+    for ext in (".kicad_pro", ".kicad_dru"):
+        side = src.with_suffix(ext)
+        if side.exists():
+            shutil.copy(side, dst.with_suffix(ext))
+        else:
+            dst.with_suffix(ext).unlink(missing_ok=True)
 
 
 #: #141: the copper a router lays. A mask aperture that exposes one of these
@@ -183,10 +189,9 @@ def census(rep: dict) -> dict:
 
 
 def _drc_census(cli: KiCadCli, pcb: Path, rules_from) -> dict:
-    """The :func:`census` of ``pcb``. A board KiCad gives no report on raises, so its row
-    carries an ``error`` and never counts as a clean pass (#143)."""
-    return census(counted_report(cli.drc(pcb, report_path=pcb.with_suffix(".drc.json"),
-                                         schematic_parity=False, rules_from=rules_from), pcb))
+    rep = require_report(cli.drc(pcb, report_path=pcb.with_suffix(".drc.json"),
+                                 schematic_parity=False, rules_from=rules_from))
+    return census(rep)
 
 
 def build_pre(name: str, work: Path, cli: KiCadCli, *, reuse: bool) -> dict:
@@ -265,7 +270,7 @@ def _build_pre_corpus(name: str, work: Path, cli: KiCadCli, *, reuse: bool) -> d
     try:
         ctx["reference"] = _filled_census(cli, src, src,
                                           work / entry["id"] / "reference.kicad_pcb")
-    except NoDrcReportError as exc:              # the engines are still worth running
+    except NoReportError as exc:                 # the engines are still worth running
         ctx["reference"] = None
         print(f"{name}: no reference: {exc}", file=sys.stderr)
     return ctx
@@ -700,7 +705,7 @@ def run(a) -> int:
         for rep in range(a.reps):
             for eng in a.engines:
                 routed = ctx["pre"].parent / f"{eng}.rep{rep}.kicad_pcb"
-                for f in (routed, routed.with_suffix(".kicad_pro")):
+                for f in (routed, routed.with_suffix(".kicad_pro"), routed.with_suffix(".kicad_dru")):
                     if f.exists():
                         f.unlink()
                 row = {"board": name, "engine": eng, "rep": rep}

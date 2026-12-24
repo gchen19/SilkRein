@@ -134,13 +134,21 @@ def adoption_verdict(fr_report: dict | None, fin_report: dict | None) -> dict[st
 
     Returns ``{adopt, reason, fr_unrouted, finished_unrouted, fr_drc_errors_by_type,
     finished_drc_errors_by_type, errors_added_by_type}``. ``adopt`` is True iff
-    the finish routes more AND adds no DRC error type count (module docstring)."""
+    the finish routes more AND adds no DRC error type count (module docstring).
+    A missing report (``None``) is a board that was not graded: never adopted (#683)."""
+    if fr_report is None or fin_report is None:
+        which = "finished" if fin_report is None else "Freerouting"
+        return {"adopt": False, "reason": f"the DRC of the {which} board gave no report — "
+                                          "not graded, so not adopted",
+                "fr_unrouted": None if fr_report is None else unconnected(fr_report),
+                "finished_unrouted": None if fin_report is None else unconnected(fin_report),
+                "fr_drc_errors_by_type": errors_by_type(fr_report),
+                "finished_drc_errors_by_type": errors_by_type(fin_report),
+                "errors_added_by_type": {}}
     fr_e, fin_e = errors_by_type(fr_report), errors_by_type(fin_report)
     fr_u, fin_u = unconnected(fr_report), unconnected(fin_report)
     added = errors_added_by(fr_report, fin_report)
-    if (why := (fr_report or {}).get("no_report") or (fin_report or {}).get("no_report")):
-        adopt, reason, fin_u, added = False, f"KiCad could not check the finish: {why}", None, {}
-    elif fin_u >= fr_u:
+    if fin_u >= fr_u:
         adopt, reason = False, (f"finish leaves {fin_u} unconnected, Freerouting {fr_u} — "
                                 "it routes no more")
     elif added:
