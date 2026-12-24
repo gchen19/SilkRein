@@ -145,7 +145,7 @@ def test_io_supply_survives_a_round_trip_and_is_checked(tmp_path):
             PL.load_limits_json(path)
 
 
-@pytest.mark.parametrize(("rail", "flagged"), [("+5V", set()), ("+12V", {"6", "8"})])
+@pytest.mark.parametrize(("rail", "flagged"), [("+5V", set()), ("+12V", {"6", "7", "8"})])
 def test_the_tps25810_table_reaches_the_pin_voltage_check(rail, flagged):
     """#670: with no abs-max in the table the pin-voltage check skipped every
     pin in it and passed 12 V on EN, rated 7 V (SLVSCR1C p. 4)."""
@@ -159,10 +159,9 @@ def test_the_tps25810_table_reaches_the_pin_voltage_check(rail, flagged):
         assert entry["datasheet"]["reviewed"] is True
     # internally grounded: the datasheet rates it with no voltage
     assert overlay["TPS25810", "9"]["source"] == "structural"
-    # CHG is left out: annotate() tags a regulator's pin of that name as its
-    # output, and the check does not hold an output to an input rating
+    # CHG (pin 7) is an input and is held to its rating like EN and CHG_HI (#671)
     hit = {v["pin"] for v in check_pin_voltage_tolerance(g, overlay)["violations"]}
-    assert hit - {"7"} == flagged
+    assert hit == flagged
 
 
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="needs kicad-cli")
