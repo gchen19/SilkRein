@@ -412,8 +412,8 @@ def export_fab_package(
 
     - ``bom_variants``: raw (default), jlcpcb, lcsc, digikey, mouser, pcbway,
       generic (``bom_columns``={header: field}); gaps → bom_reports.
-    - ``jlc_catalog=True`` (needs ``"jlcpcb"``): JLC basic/extended, stock,
-      MOQ; offline: warns.
+    - ``jlc_catalog=True`` (needs ``"jlcpcb"``): JLC type, stock, MOQ;
+      warns on a wrong C-code.
     - ``interchange`` (default none): ``"ipcd356"`` (``board.d356``,
       bare-board test netlist), ``"ipc2581"`` (``board.ipc2581.xml``),
       ``"odb"`` (``board.odb.zip``) — hashed, checked under ``interchange``;

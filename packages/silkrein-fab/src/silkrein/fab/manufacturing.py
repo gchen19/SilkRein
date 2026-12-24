@@ -392,7 +392,7 @@ def _export_vendor_boms(pkg: FabPackage, cli: KiCadCli, sch: Path, out: Path,
                         variants: list[str], bom_columns, pcb: Path) -> None:
     """The #470 variants (:mod:`silkrein.fab.fab_bom_vendor`) into ``pkg``, and
     a report on every vendor BOM, the ``jlcpcb`` / ``lcsc`` ones included."""
-    from silkrein.fab import fab_bom_vendor
+    from silkrein.fab import fab_bom_vendor, fab_jlc_part_check
 
     reports: dict = {}
     exported = {f.path for f in pkg.file_by_category("bom")}
@@ -410,6 +410,7 @@ def _export_vendor_boms(pkg: FabPackage, cli: KiCadCli, sch: Path, out: Path,
     reports.update(res["reports"])
     if reports:
         pkg.bom_reports = reports
+        fab_jlc_part_check.add_to_package(pkg, cli, sch)
     for path in res["files"]:
         _record(pkg, path, "bom")
 

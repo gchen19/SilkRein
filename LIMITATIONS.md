@@ -3555,6 +3555,16 @@ Method: `design/footprint_symbol_methodology_570.md`.
   uploading a three-part file, `mouser` by uploading a three-part file as far as the mapping screen. `generic` is the
   caller's. Each `bom_reports[variant]` has the pages, the date and what is open
   (`format_checked`, `format_note`, `format_basis`; source: `fab_bom_formats.py`).
+- **An LCSC code is compared with the symbol only under `jlc_catalog=True` (#691).** Then
+  `bom_reports["jlcpcb"]["part_check"]` lists each line as `match`, `differs` or
+  `not_checked`, and the last two are warned about (a line without a code only as an empty
+  column). Compared: the part number, packing codes aside; the
+  package's kind and lead count, and the body where both names state one; the value of an
+  R, C or L with the one in the catalog's description. Not compared: manufacturer, tolerance,
+  voltage, power, dielectric, exposed pad, pin order. A part number that only begins the
+  other (`AMS1117`, `AMS1117-3.3`) is `not_checked`. So is a part other than R, C and L
+  whose symbol has no `MPN`. Reel letters the packing table does not have (Murata's last letter)
+  read as another part. Tested with typed-in catalog answers, not against the live catalog.
 - **Mouser has no field for reference designators.** `bom.mouser.csv` keeps the column for
   the reader; leave it unset on Mouser's mapping screen. "Customer Part #" is cut at 21
   characters.
