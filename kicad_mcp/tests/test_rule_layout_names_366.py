@@ -18,6 +18,7 @@ from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.rewire import joined_by_name
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 
+from tests.test_rule_layout_symbols_366 import _own
 from tests.test_rule_layout_wires_366 import (
     WORDS,
     _header,
@@ -108,9 +109,13 @@ def test_a_part_on_such_a_bus_can_be_moved_by_hand(move):
 @pytest.mark.parametrize(("signals", "bundles"), [(7, 0), (8, 1)])
 def test_the_return_of_a_load_is_no_signal_of_a_bus(signals, bundles):
     """Two nets that end on ground pins made a bus of seven signals."""
-    nets = {w: f"A1.{i + 5} J1.{i}" for i, w in enumerate(WORDS[:signals], 1)}
-    spec = {"parts": [_part("A1", "Nano", "MCU_Module:Arduino_Nano_v3.x"), _header("J1", 12)],
-            "nets": _nets({**nets, "COM1": "A1.4 J1.11", "COM2": "A1.29 J1.12"})}
+    pins = [(i, f"IO{i}", "bidirectional", -10.16, 15.24 - 2.54 * i, 0) for i in range(1, 9)]
+    pins += [(n, "GND", "power_in", 10.16, 2.54 * (n - 10), 180) for n in (11, 12)]
+    nets = {w: f"U1.{i} J1.{i}" for i, w in enumerate(WORDS[:signals], 1)}
+    spec = {"parts": [_part("U1", "MCU", "my:MCU"), _header("J1", 12)],
+            "nets": _nets({**nets, "COM1": "U1.11 J1.11", "COM2": "U1.12 J1.12"}),
+            "_lib_symbols": {"my:MCU": _own("MCU", pins, half=12.7).replace(
+                "-12.7 12.7", "-7.62 12.7").replace("12.7 -12.7", "7.62 -12.7")}}
     model = Model(*_source(spec))
     found = loose_bundles(model)
     assert len(found) == bundles
@@ -118,8 +123,10 @@ def test_the_return_of_a_load_is_no_signal_of_a_bus(signals, bundles):
 
 
 def test_the_two_pins_of_an_antenna_say_nothing_of_its_body():
-    """A wire may not run through the lower half of a part with both pins on one side."""
+    """Only the strip between its pins counted as its body, and a wire ran through the rest."""
     d = Drawing({"parts": [_part("AE1", "loop", "Device:Antenna_Loop")], "nets": []})
     d.place("AE1", (0, 0))
-    d.wire("ANT", (-25.4, 1.27), (25.4, 1.27))
+    x0, y0, _x1, y1 = d.body("AE1")
+    assert all(q.at[0] > x0 + 1.5 for q in d.pins("AE1"))
+    d.wire("ANT", (x0 + 1, y0 - 10), (x0 + 1, y1 + 10))
     assert layout.metrics(d)["wire_through_body"] == [("ANT", "AE1")]
