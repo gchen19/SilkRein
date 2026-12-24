@@ -2048,8 +2048,16 @@ router reported back.
 - **New errors are matched one by one** (item pairs), with the input's pours filled. A
   starved thermal that moves from one pad to another is a new error here. The router
   bench counts per kind and sees none, so its numbers can be lower.
+- **KiCad's solder-mask check is not repeatable.** On an unchanged board it missed some
+  bridges in 2 of 25, 4 of 25 and 1 of 12 runs on three boards (KiCad 10.0.9); every other
+  count was the same each time. `explain_route` and `patch_route` check a board that looks
+  clean a second time. A single DRC anywhere else can still miss one.
 - **`patch_route` routes the original board again.** Nothing of the round before is
   kept, so a round can be worse; `best` names the board to use.
+- **A hard keep-out binds Freerouting, not the KRT finish after it.** `intent_ignored`
+  says so whenever that finish ran; look at what it laid there.
+- **A round compares only while the original board and its rules stand still.** An edit ends
+  the loop (`input_changed`). A project KiCad merely saved is not an edit.
 
 ### Hybrid router pipelines (SR-3389)
 

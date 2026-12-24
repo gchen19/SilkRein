@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import copy
 
-from .intent import intent_from_dict
+from .intent import validate_intent
 
 #: The intent's lists of named items; a patch changes them by name.
 NAMED = ("net_classes", "diff_pairs", "length_match", "corridors", "keepouts")
@@ -53,8 +53,8 @@ def changes_nothing(record: dict, patch: dict) -> bool:
     """``patch`` asks for what the route of ``record`` (:mod:`.run_record`) already ran with,
     whether that came from its intent or from the tool's arguments."""
     intent = record.get("intent") or {}
-    if intent_from_dict(patch_intent(intent, patch)).to_dict() == \
-            intent_from_dict(intent).to_dict():
+    after, was = validate_intent(patch_intent(intent, patch))[0], validate_intent(intent)[0]
+    if after and was and after.to_dict() == was.to_dict():
         return True
     if set(patch) != {"dials"}:
         return False

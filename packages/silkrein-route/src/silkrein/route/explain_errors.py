@@ -6,14 +6,15 @@ to give it the rule. A router defect is copper that breaks a rule the board stat
 """
 from __future__ import annotations
 
-import fnmatch
 import json
 import math
 import re
-from collections import defaultdict
 from pathlib import Path
 
-ROUTED = ("Track", "Via", "Arc")
+from .rule_view import KICAD_CLASS
+
+#: A routed arc is a "Track (arc)"; what DRC calls "Arc" is a drawing.
+ROUTED = ("Track", "Via")
 ALSO_CLEARANCE = ("clearance", "shorting_items", "tracks_crossing")
 #: A pad-local mask margin above this (a 3 mm battery-clip opening) is left alone: a
 #: net-class clearance that wide routes nothing.
@@ -21,7 +22,7 @@ LOCAL_MARGIN_CAP_MM = 0.3
 EPS_MM = 0.01
 #: The evidence of a bridge no clearance can prevent, and no intent field describes.
 DRAWN_MASK = "the copper crosses a mask opening that is drawn on the board, not a pad's"
-_CONDUCTOR = re.compile(r"(Track|Via|Arc|Zone|(\w+ )?pad )", re.IGNORECASE)
+_CONDUCTOR = re.compile(r"(Track|Via|Zone|(\w+ )?pad )", re.IGNORECASE)
 #: Fewer than this many mm of a board side is no strip.
 _MIN_STRIP_MM = 0.2
 
@@ -35,7 +36,8 @@ def on_routed_copper(v: dict) -> bool:
 
 
 def board_rules(pcb: Path | str) -> dict:
-    """Mask margins, floors and net classes of a board, from its own files."""
+    """Mask margins, floors and net classes of a board, from its own files. A field a class
+    leaves out is ``None``: KiCad takes it from the net's next class (:func:`class_values`)."""
     pcb = Path(pcb)
     text = pcb.read_text(errors="replace")
     try:
@@ -56,10 +58,8 @@ def board_rules(pcb: Path | str) -> dict:
                                 re.findall(r"\(solder_mask_margin (-?[\d.]+)\)", text)),
         "min_annular": rules.get("min_via_annular_width", 0.0),
         "min_hole": rules.get("min_through_hole_diameter", 0.0),
-        "classes": [{"name": c["name"], "clearance": c.get("clearance") or 0.0,
-                     "via_diameter": c.get("via_diameter") or 0.0,
-                     "via_drill": c.get("via_drill") or 0.0,
-                     "priority": c.get("priority", 0)}
+        "classes": [{"name": c["name"], "priority": c.get("priority", 0),
+                     **{k: c.get(k) for k in KICAD_CLASS}}
                     for c in settings.get("classes") or [] if c.get("name")],
         "assignments": {net: [c] if isinstance(c, str) else list(c or ()) for net, c in
                         (settings.get("netclass_assignments") or {}).items()},
@@ -81,7 +81,8 @@ def classify(v: dict, rules: dict, clearance_pairs: set) -> tuple[str, str]:
     if kind == "annular_width":
         m = re.search(r"actual ([\d.]+)", v.get("description", ""))
         actual = float(m.group(1)) if m else -1.0
-        rings = [(c["via_diameter"] - c["via_drill"]) / 2 for c in rules["classes"]]
+        sizes = [class_values([c["name"], "Default"], rules) for c in rules["classes"]]
+        rings = [(c["via_diameter"] - c["via_drill"]) / 2 for c in sizes]
         if any(abs(r - actual) < 0.002 for r in rings):
             return "rule_gap", "net-class via ring under the board minimum"
         return "router_defect", "via smaller than its net class"
@@ -92,42 +93,85 @@ def _ceil(x: float) -> float:
     return math.ceil(x * 100 - 1e-9) / 100
 
 
-def _class_of(net: str, rules: dict) -> str:
-    """The net class whose values the net gets: of all it is in, the highest priority, which
-    KiCad writes as the lowest number."""
+def _matches(pattern: str, net: str) -> bool:
+    """As KiCad matches a net-class pattern: the name itself, a wildcard with only ``*`` and
+    ``?``, or a regular expression, each against the whole name."""
+    glob = re.escape(pattern).replace(r"\*", ".*").replace(r"\?", ".")
+    if pattern == net or re.fullmatch(glob, net):
+        return True
+    try:
+        return re.fullmatch(pattern, net) is not None
+    except re.error:
+        return False
+
+
+def classes_of(net: str, rules: dict) -> list[str]:
+    """The net classes of ``net``, the one that wins first (KiCad writes the highest priority
+    as the lowest number), ``Default`` last."""
     rank = {c["name"]: c.get("priority", 0) for c in rules["classes"]}
     named = [*(rules.get("assignments") or {}).get(net, ()),
-             *(p["netclass"] for p in rules["patterns"]
-               if fnmatch.fnmatchcase(net, p["pattern"]))]
-    return min((c for c in named if c in rank), key=rank.__getitem__, default="Default")
+             *(p["netclass"] for p in rules["patterns"] if _matches(p["pattern"], net))]
+    own = {c for c in named if c in rank and c != "Default"}
+    return [*sorted(own, key=lambda c: (rank[c], c)), "Default"]
 
 
-def rule_fix_intent(rules: dict, only: set[str] | None = None) -> dict:
+def class_values(names: list[str], rules: dict) -> dict:
+    """What a net in the classes ``names`` gets: each field from the first that sets it."""
+    by_name = {c["name"]: c for c in rules["classes"]}
+    return {k: next((v for n in names if (v := by_name.get(n, {}).get(k)) is not None), kicad)
+            for k, kicad in KICAD_CLASS.items()}
+
+
+def _holders(held: list[dict], nets: list[str]) -> dict[str, dict]:
+    """``{net: the class of the intent it is in}``."""
+    return {n: c for c in reversed(held) for n in nets
+            if n in (c.get("nets") or ()) or any(_matches(p, n) for p in c.get("patterns") or ())}
+
+
+def rule_fix_intent(rules: dict, only: set[str] | None = None,
+                    held: list[dict] | tuple = ()) -> dict:
     """The net classes that close the two expressible rule gaps: clearance up to the widest
     mask margin not above the cap (+ the mask web, + EPS), via ring up to the board minimum.
-    One intent class per existing class, same members (``only``: just these nets)."""
+    One intent class per set of board classes (``only``: just these nets). No net gets a lower
+    clearance than the board gives it.
+
+    ``held``: the net classes the intent already has. A net can be in one intent class only,
+    so a net of theirs is treated by a change to its class, and a new net joins the others."""
     margins = [rules["mask_margin"]] + [m for m in rules["local_margins"]
                                         if m <= LOCAL_MARGIN_CAP_MM]
     need_clr = _ceil(max(margins) + rules["mask_min_width"] + EPS_MM)
-    assigned: dict[str, list[str]] = defaultdict(list)
+    holder, by_name = _holders(list(held), rules["nets"]), {c["name"]: c for c in held}
+    out: dict[str, dict] = {}
     for net in rules["nets"]:
-        assigned[_class_of(net, rules)].append(net)
-    out = []
-    for c in rules["classes"]:
-        nets = [n for n in assigned.get(c["name"], []) if only is None or n in only]
-        if not nets:
+        if only is not None and net not in only:
             continue
-        entry: dict = {"name": f"{c['name']}_fix", "nets": nets}
-        if c["clearance"] < need_clr:
-            entry["clearance_mm"] = need_clr
-        need_dia = _ceil(c["via_drill"] + 2 * rules["min_annular"])
+        names, mine = classes_of(net, rules), holder.get(net)
+        board = class_values(names, rules)
+        has = board | {k: mine[f"{k}_mm"] for k in board
+                       if mine and mine.get(f"{k}_mm") is not None}
+        fix = {"clearance_mm": need_clr} if has["clearance"] < need_clr else {}
+        need_dia = _ceil(has["via_drill"] + 2 * rules["min_annular"])
         # a class drill under the board's minimum hole is not a via to widen
-        if c["via_diameter"] < need_dia and c["via_drill"] >= rules["min_hole"]:
-            entry["via_diameter_mm"] = need_dia
-            entry["via_drill_mm"] = c["via_drill"]
-        if len(entry) > 2:
-            out.append(entry)
-    return {"net_classes": out}
+        if has["via_diameter"] < need_dia and has["via_drill"] >= max(rules["min_hole"], EPS_MM):
+            fix |= {"via_diameter_mm": need_dia, "via_drill_mm": has["via_drill"]}
+        if not fix:
+            continue
+        if mine:
+            entry = out.setdefault(mine["name"], {"name": mine["name"]})
+        else:
+            name = "_".join(names[:-1] or names) + "_fix"
+            entry = out.setdefault(name, {
+                "name": name, "nets": list((by_name.get(name) or {}).get("nets") or ())})
+            entry["nets"] = sorted({*entry["nets"], net})
+            if len(names) > 1:        # an intent class takes what it leaves out from Default
+                fix = {f"{k}_mm": v for k, v in board.items()} | fix
+        entry |= {k: max(v, entry.get(k, 0.0)) for k, v in fix.items()}
+    for name, entry in out.items():
+        same = [class_values(classes_of(n, rules), rules)["clearance"]
+                for n, c in holder.items() if c["name"] == name]
+        if "clearance_mm" in entry and same:
+            entry["clearance_mm"] = max(entry["clearance_mm"], *same)
+    return {"net_classes": list(out.values())}
 
 
 def _signed_area(loop: list) -> float:

@@ -44,13 +44,14 @@ from .explain_board import (
     net_table,
     nets_of,
     new_problems,
+    outline_sides,
     places_of,
     pour_outlines,
     staged,
     to_polygon,
 )
-from .intent import RoutingIntent, intent_from_dict
-from .intent_patch import changes_nothing
+from .intent import RoutingIntent, intent_from_dict, validate_intent
+from .intent_patch import changes_nothing, patch_intent
 
 #: Two items closer than this are one place on the board.
 REGION_MM = 5.0
@@ -145,7 +146,8 @@ def _error_cause(v: dict, rules: dict, pairs: set, facts: dict) -> tuple[str, st
         if edge and edge.get("applied") is False:
             return "rule_gap", f"the router was not told of the edge: {edge.get('reason')}"
     cause, why = ee.classify(v, rules, pairs)
-    if cause == "rule_gap" and kind == "solder_mask_bridge" and facts.get("derived_rules_not_held"):
+    if (kind == "solder_mask_bridge" and cause == "rule_gap" and why != ee.DRAWN_MASK
+            and facts.get("derived_rules_not_held")):
         why += "; " + facts["derived_rules_not_held"][0]["reason"]
     lowered = sorted(set(v["nets"]) & set(facts.get("sub_rule_rescued") or ()))
     if cause == "router_defect" and lowered:
@@ -331,7 +333,9 @@ def _patch(cause: str, rows: list[dict], ctx: dict) -> tuple[dict | None, str]:
     patch, why = None, ""
     second = _SECOND.get(engine)
     if cause == "order" and engine == "krt":
-        patch, why = {"net_order": nets}, "KRT routes these first"
+        had = (ctx["record"].get("intent") or {}).get("net_order") or []
+        patch = {"net_order": nets + [n for n in had if n not in nets]}
+        why = "KRT routes these first"
     elif cause in ("order", "unfinished", "router_defect") and second:
         patch = {"dials": {"engine": second}}
         why = "a second router rips the wrong nets and finishes around the rest"
@@ -343,14 +347,16 @@ def _rule_patch(rows: list[dict], ctx: dict) -> tuple[dict | None, str]:
     edge = [r for r in rows if r["kind"] == "copper_edge_clearance"]
     if edge:
         rule = max(r.get("required_mm") or 0.0 for r in edge) or 0.5
-        own = min((c["clearance"] for c in ctx["rules"]["classes"]), default=0.0)
+        own = min((c["clearance"] for c in ctx["rules"]["classes"]
+                   if c["clearance"] is not None), default=0.0)
         strips = ee.edge_strips(ctx["input"], max(rule - own, 0.05) + 0.02, own + 0.2)
         if strips:
             patch["keepouts"] = strips
     nets = {n for r in rows if r["kind"] != "copper_edge_clearance"
             and r["evidence"] != ee.DRAWN_MASK for n in r["nets"]}
     if nets:
-        patch.update({k: v for k, v in ee.rule_fix_intent(ctx["rules"], nets).items() if v})
+        held = (ctx["record"].get("intent") or {}).get("net_classes") or []
+        patch.update({k: v for k, v in ee.rule_fix_intent(ctx["rules"], nets, held).items() if v})
     return patch or None, "it gives the router the rule it was missing" if patch else ""
 
 
@@ -361,7 +367,11 @@ def _treatments(rows: list[dict], ctx: dict) -> list[dict]:
     out = []
     for cause, group in sorted(by_cause.items(), key=lambda kv: -sum(r["count"] for r in kv[1])):
         patch, why = _patch(cause, group, ctx)
-        if patch and changes_nothing(ctx["record"], patch):
+        errors = patch and validate_intent(patch_intent(ctx["record"].get("intent") or {},
+                                                        patch))[1]
+        if errors:
+            patch, why = None, f"no patch fits the intent there is: {errors[0]['message']}"
+        elif patch and changes_nothing(ctx["record"], patch):
             patch, why = None, f"this route already ran with {json.dumps(patch)[:80]}"
         out.append({"cause": cause, "means": CAUSES[cause],
                     "count": sum(r["count"] for r in group),
@@ -393,7 +403,7 @@ def _sources(pcb: Path, before: str | None) -> tuple[Path | None, dict, list[str
         given = Path(before)
         if record and record.get("input") and given.resolve() != record["input"]:
             notes.append("before_pcb is not the board the route record names")
-        return (given if given.is_file() else None), record or {}, notes
+        return given, record or {}, notes
     if record:
         return record["input"], record, notes
     if pcb.stem.endswith(".routed"):
@@ -430,8 +440,10 @@ def _rows(before: Path, pcb: Path, facts: dict, cli, probe: dict | None):
     rules = ee.board_rules(before)
     added, opens, by_type = new_problems(before, pcb, cli)
     geometry, table = BoardGeometry.load(before, pcb), net_table(rules["nets"])
+    at_edge = any(v["type"] == "copper_edge_clearance" for v in added)
+    sides = outline_sides(before) if at_edge else []
     for v in [*added, *opens]:
-        v["nets"], v["places"] = nets_of(v, table), places_of(v, table, geometry)
+        v["nets"], v["places"] = nets_of(v, table), places_of(v, table, geometry, sides)
     rows = _open_rows(opens, pour_outlines(pcb) if opens else {})
     probes = _probe_opens(rows, pcb, before, facts, **probe) if probe else []
     cut = facts.get("timed_out") or facts.get("partial")
@@ -452,6 +464,8 @@ def explain_route(pcb_path: str, before_pcb: str | None = None, *, probe: bool =
     pcb = Path(pcb_path)
     if pcb.suffix != ".kicad_pcb":
         return _refuse(f"{pcb.name} is not a .kicad_pcb", error="not_a_board")
+    if before_pcb and not Path(before_pcb).is_file():
+        return _refuse(f"before_pcb {before_pcb} is not a file", error="no_such_board")
     before, record, notes = _sources(pcb, before_pcb)
     if not pcb.is_file() or (record and not record.get("routed_sha256")):
         return _no_board(pcb, before, record, notes)

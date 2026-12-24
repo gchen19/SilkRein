@@ -164,10 +164,17 @@ def _checked(pcb: Path, patch) -> tuple[dict | None, dict | None]:
     return record, None
 
 
+def _no_verdict(row: dict) -> bool:
+    """The round says nothing about its intent, so the intent may be tried again: the route
+    crashed, KiCad could not check the board, or the rules changed under it."""
+    crashed = "record" not in row and not row.get("state")
+    return crashed or row.get("stage") in ("drc", "input_changed")
+
+
 def _enter(pcb: Path, record: dict, path: Path, max_rounds: int, cli,
            wanted: dict) -> tuple[dict, dict, dict | None]:
-    """Give the patch a round and write its row before the route: ``(row, the row of the
-    board it starts from, refusal)``. A route that dies has used its round."""
+    """Give the patch a round and write its row before the route: ``(row, the rounds file as
+    written, refusal)``. A route that dies has used its round."""
     with _locked(path):
         try:
             doc = _open_loop(pcb, record, path, max_rounds, cli)
@@ -182,12 +189,13 @@ def _enter(pcb: Path, record: dict, path: Path, max_rounds: int, cli,
             return {}, {}, _refuse(
                 "loop_over", f"the loop has ended: {state['stopped_because']}. route_with_intent "
                 "on the original board starts a new one", **state)
-        same = next((r for r in doc["rounds"]
-                     if intent_from_dict(r["intent"]).to_dict() == wanted["intent"]), None)
+        same = next((r for r in doc["rounds"] if not _no_verdict(r)
+                     and intent_from_dict(r["intent"]).to_dict() == wanted["intent"]), None)
         if same:
-            return {}, {}, _refuse("already_tried", f"round {same['round']} ran this very intent; "
+            said = ("has this very intent and is still running, or its process was killed"
+                    if same.get("state") else "ran this very intent")
+            return {}, {}, _refuse("already_tried", f"round {same['round']} {said}; "
                                    "no round was used", **state)
-        before = next((r for r in doc["rounds"] if r["board"] == pcb.name), doc["rounds"][0])
         n, stem = len(doc["rounds"]), path.name.removesuffix(SUFFIX)
         if doc["loop"] > 1:
             stem += f".loop{doc['loop']}"         # the boards of the loop before are kept
@@ -197,29 +205,51 @@ def _enter(pcb: Path, record: dict, path: Path, max_rounds: int, cli,
             os.replace(path, path.with_name(f"{path.stem}.{doc['loop'] - 1}.json"))
         doc["rounds"].append(row)
         _save(path, doc)
-    return row, before, None
+    return row, doc, None
 
 
-def _leave(path: Path, row: dict, **result) -> dict:
-    """Write what came of the round. Returns the rounds file as it now stands."""
+def _leave(path: Path, row: dict, entered: dict, result: dict) -> dict:
+    """Write what came of the round into the file that holds it, and return that file. A
+    fresh route may have started another loop meanwhile, and put this one's file aside. When
+    no file holds the round any more, ``entered`` answers and nothing is written."""
+    def fill(doc: dict) -> bool:
+        mine = [r for r in doc["rounds"] if r["board"] == row["board"]]
+        for r in mine:
+            r.pop("state", None)
+            r.update(result)
+        return bool(mine)
     with _locked(path):
-        doc = _load(path)
-        for r in doc["rounds"]:
-            if r["round"] == row["round"]:
-                r.pop("state", None)
-                r.update(result)
-        _save(path, doc)
-    return doc
+        for file in (path, *_retired(path)):
+            doc = _load(file)
+            if doc and fill(doc):
+                _save(file, doc)
+                return doc
+    fill(entered)
+    return entered
 
 
-def _grade_round(out: Path, source: Path, cli) -> dict:
-    """:func:`_graded`; a board KiCad could not check is kept, and is never clean."""
+def _grade_round(out: Path, record: dict, cli) -> dict:
+    """:func:`_graded`. A board KiCad could not check, or one graded under rules that changed
+    while it was routed, is kept and is never clean. ``record`` is the one the round started
+    from, so a change at any time since counts."""
+    none = {"vias": None, "track_mm": None, "open": None, "new_errors": None,
+            "new_errors_by_type": {}, "drc_errors_by_type": None}
+    source = record["input"]
     try:
-        return _graded(out, source, cli)
+        graded = _graded(out, source, cli)
     except DrcFailedError as exc:
-        return {"vias": None, "track_mm": None, "open": None, "new_errors": None,
-                "new_errors_by_type": {}, "drc_errors_by_type": None,
-                "stage": "drc", "reason": str(exc)}
+        graded = {**none, "stage": "drc", "reason": str(exc)}
+    now = run_record.fingerprint(source) if source.is_file() else {}
+    if any(now.get(k) != record.get(k) for k in ("input_sha256", "input_rules_sha256")):
+        return {**none, "stage": "input_changed", "reason": "the original board or its rules "
+                "changed during the round, so it cannot be compared; route it afresh"}
+    return graded
+
+
+def _notes(folder: Path, rows: list[dict]) -> list[str]:
+    """What no longer matches the score of ``rows``: a board that was changed since."""
+    return [f"round {r['round']}: {n}" for r in {r["round"]: r for r in rows}.values()
+            for n in run_record.read(folder / r["board"])[1]]
 
 
 def patch_route(pcb_path: str, patch: dict, *, route_fn: Callable[..., dict],
@@ -239,8 +269,8 @@ def patch_route(pcb_path: str, patch: dict, *, route_fn: Callable[..., dict],
         cli = KiCadCli()
     path, intent = rounds_path(pcb, record), parsed.to_dict()
     engine = (parsed.dials and parsed.dials.engine) or record["engine"]
-    row, before, refusal = _enter(pcb, record, path, min(max(1, int(max_rounds)), MAX_ROUNDS),
-                                  cli, {"patch": patch, "intent": intent, "engine": engine})
+    row, entered, refusal = _enter(pcb, record, path, min(max(1, int(max_rounds)), MAX_ROUNDS),
+                                   cli, {"patch": patch, "intent": intent, "engine": engine})
     if refusal:
         return refusal
     out, start = path.with_name(row["board"]), time.monotonic()
@@ -250,17 +280,18 @@ def patch_route(pcb_path: str, patch: dict, *, route_fn: Callable[..., dict],
             best_arms=record.get("best_arms"), out_pcb=str(out), loop=path.name,
             **(record.get("route_args") or {}))
     except Exception as exc:
-        _leave(path, row, stage="route", reason=f"{type(exc).__name__}: {exc}",
-               seconds=round(time.monotonic() - start, 1))
+        _leave(path, row, entered, {"stage": "route", "reason": f"{type(exc).__name__}: {exc}",
+                                    "seconds": round(time.monotonic() - start, 1)})
         raise
     row |= {"engine": result.get("engine_chosen") or result.get("engine") or engine,
             "record": _record_id(out), "seconds": round(time.monotonic() - start, 1),
             **({"stage": result.get("stage"), "reason": result.get("reason")}
                if not result.get("ok") else {}),
-            **_grade_round(out, record["input"], cli),
+            **_grade_round(out, record, cli),
             "dials_used": result.get("dials_used"), "intent_ignored": result.get("intent_ignored")}
     row.pop("state")
-    doc = _leave(path, row, **row)
+    doc = _leave(path, row, entered, row)
+    before = next((r for r in doc["rounds"] if r["board"] == pcb.name), doc["rounds"][0])
     return {"ok": row["open"] is not None, "clean": is_clean(row), "round": row["round"],
             "pcb_out": str(out) if out.is_file() else None,
             **{k: row[k] for k in ("open", "new_errors", "new_errors_by_type", "engine", "vias",
@@ -270,4 +301,5 @@ def patch_route(pcb_path: str, patch: dict, *, route_fn: Callable[..., dict],
             "unconnected_after": row["open"], "drc_errors_by_type": row["drc_errors_by_type"],
             "better": _rank(row) < _rank(before),
             "before": {k: before.get(k) for k in ("round", "open", "new_errors", "engine")},
-            **_state(doc, pcb.parent), "rounds_file": str(path)}
+            **_state(doc, pcb.parent), "rounds_file": str(path),
+            "notes": _notes(pcb.parent, [before, min(doc["rounds"], key=_rank)])}

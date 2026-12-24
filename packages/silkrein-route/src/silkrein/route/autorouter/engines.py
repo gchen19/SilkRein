@@ -611,7 +611,8 @@ def route_krt_then_fr(
                       timeout_s=timeout_s, verify=verify, cli=cli)
         if not k.get("ok"):
             return {"ok": False, "engine": "krt_then_fr", "stage": "krt",
-                    "reason": k.get("reason"), "krt": k}
+                    "reason": k.get("reason"), "timed_out": bool(k.get("timed_out")),
+                    "budget": {"timeout_s": timeout_s}, "krt": k}
         if verify and k.get("unconnected_after") == 0:
             # nothing left for FR: the KRT board IS the result
             shutil.copy(krt_out, out_pcb)
@@ -644,6 +645,7 @@ def route_krt_then_fr(
             "krt": {k2: k.get(k2) for k2 in ("backend_version", "escalation", "design_rules",
                                               "sub_rule_rescued", "route_secs")},
             "krt_locked": lock_summary,
+            "budget": {**(fr.get("budget") or {}), "timeout_s": timeout_s},
         })
         if not fr.get("ok"):
             result["stage"] = "fr_around_locked_krt"
@@ -945,6 +947,7 @@ def _route_best(
         if winner is None:
             return {"ok": False, "engine": "best", "engine_chosen": None,
                     "engines": census, "arm_budgets": budgets, "pcb_in": str(pcb),
+                    "timed_out": any(b.get("timed_out") for b in budgets.values()),
                     "reason": "no engine produced a graded board: "
                               + "; ".join(f"{k}: {v.get('reason')}" for k, v in census.items())}
         chosen = results[winner]

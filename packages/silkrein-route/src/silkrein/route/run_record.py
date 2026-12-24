@@ -16,6 +16,8 @@ from pathlib import Path
 
 from silkrein.core.workspace import confine
 
+from .rule_view import rules_view
+
 SUFFIX = ".kicad_mcp.route.json"
 SCHEMA = 1
 #: What a later question needs from a route result, copied as it is.
@@ -39,15 +41,16 @@ def sha256(path: Path | str) -> str:
 
 def fingerprint(board: Path | str) -> dict:
     """What a route's input is known by: the board file, and the rules KiCad would grade it
-    under. Of the project only the rules count: KiCad rewrites the rest when it is opened."""
+    under. Of the project only the rules count (:func:`~.rule_view.rules_view`): KiCad
+    rewrites the rest, and fills in its defaults, when somebody saves it."""
     board = Path(board)
     try:
         pro = json.loads(board.with_suffix(".kicad_pro").read_text())
     except (OSError, ValueError):
         pro = {}
-    rules = [(pro.get("board") or {}).get("design_settings"), pro.get("net_settings")]
     dru = board.with_suffix(".kicad_dru")
-    text = json.dumps(rules, sort_keys=True).encode() + (dru.read_bytes() if dru.is_file() else b"")
+    text = json.dumps(rules_view(pro if isinstance(pro, dict) else {}), sort_keys=True).encode()
+    text += dru.read_bytes() if dru.is_file() else b""
     return {"input_sha256": sha256(board), "input_rules_sha256": hashlib.sha256(text).hexdigest()}
 
 
@@ -82,12 +85,14 @@ def write(routed: Path | str, *, source: Path | str, engine: str, best_arms, int
     earlier route left there is not this route's board."""
     routed, source = Path(routed), Path(source)
     path = record_path(routed)
+    lies = sha256(routed) if routed.is_file() else None
     ran = result.get("engine_chosen") or result.get("engine") or tried or engine
     doc = {
         "schema": SCHEMA,
         "input_pcb": Path(os.path.relpath(source.resolve(), path.resolve().parent)).as_posix(),
         **(was or fingerprint(source)),
-        "routed_sha256": sha256(routed) if made and routed.is_file() else None,
+        "routed_sha256": lies if made else None,
+        "left_sha256": None if made else lies,       # an earlier route's board, still there
         "engine": engine,
         "engine_ran": ran,
         "best_arms": list(best_arms) if best_arms else None,
@@ -117,7 +122,12 @@ def read(pcb: Path | str) -> tuple[dict | None, list[str]]:
     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA:
         return None, ["the route record has another format"]
     source = confine((path.parent / str(doc.get("input_pcb"))).resolve())
-    in_place = source == Path(pcb).resolve()
+    here = sha256(pcb) if Path(pcb).is_file() else None
+    if not doc.get("routed_sha256") and here and here != doc.get("left_sha256"):
+        notes.append("the route its record describes returned no board, so the board that is "
+                     "here now came from something else")
+        return None, notes
+    in_place = source == Path(pcb).resolve() and bool(doc.get("routed_sha256"))
     doc["input"] = source if source.is_file() and not in_place else None
     doc["input_changed"] = True
     if in_place:
@@ -130,7 +140,7 @@ def read(pcb: Path | str) -> tuple[dict | None, list[str]]:
         doc["input_changed"] = any(doc.get(k) != v for k, v in now.items())
         if doc["input_changed"]:
             notes.append("the board that was routed, or its rules, have changed since")
-    if doc.get("routed_sha256") and Path(pcb).is_file() and sha256(pcb) != doc["routed_sha256"]:
+    if doc.get("routed_sha256") and here and here != doc["routed_sha256"]:
         notes.append("the routed board has changed since the route; the router's own facts "
                      "may not describe it")
     return doc, notes

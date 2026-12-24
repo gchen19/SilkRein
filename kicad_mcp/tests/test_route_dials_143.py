@@ -423,6 +423,35 @@ def test_what_freeroutings_krt_finish_does_not_hold_is_said(tmp_path):
     assert "KRT finish" in said["keepouts[0]"] and "only the KRT finish" in said["objective.bends"]
 
 
+@pytest.mark.parametrize("arm,held,rows", [
+    ("freerouting", True, 1), ("freerouting", False, 0), ("trouting_then_fr", False, 0),
+    ("topola", True, 0), ("gridless_then_trouting", True, 0), ("krt_then_fr", True, 0)])
+def test_the_krt_finish_is_named_only_where_freerouting_held_the_field(arm, held, rows):
+    from silkrein.route.intent_route import _finish_rows
+    wall = {"field": "keepouts[0]", "target": "krt", "reason": "no hard keep-out"}
+    said = [] if held else [{**wall, "arm": "freerouting"}]
+    assert len(_finish_rows([{"arm": arm}], [wall], said)) == rows
+
+
+@pytest.mark.parametrize("krt_ok", [True, False])
+def test_krt_then_fr_reports_the_time_of_the_whole_call(tmp_path, monkeypatch, krt_ok):
+    from silkrein.route.autorouter import engines
+    from silkrein.route.intent_route import _time_used
+    board = tmp_path / "b.kicad_pcb"
+    board.write_text(EMPTY)
+
+    def krt(_pcb, *, out_pcb, **_kw):
+        Path(out_pcb).write_text(EMPTY)
+        return {"ok": krt_ok, "timed_out": not krt_ok, "unconnected_after": 1, "reason": "cut"}
+    monkeypatch.setattr(engines, "route_krt", krt)
+    monkeypatch.setattr(engines, "fr_fit_for_locked_copper", lambda _v: (True, ""))
+    monkeypatch.setattr(engines, "KiCadCli", object)
+    res = engines.route_krt_then_fr(
+        board, out_pcb=tmp_path / "o.kicad_pcb", timeout_s=900.0, verify=False,
+        fr_route=lambda _a, _b, t: {"ok": False, "stage": "x", "budget_s": t, "budget": {"n": 1}})
+    assert _time_used(res) == 900.0 and bool(res.get("timed_out")) is not krt_ok
+
+
 def test_setups_trouting_cut_short_count_as_tried():
     log = "  setup via 8, plane 1: 0 unrouted\n(stopped 3 setups: a full route is in)\nbest: x"
     with rs.settings_active(_settings(dials={"tries": 4})[0]) as rows:

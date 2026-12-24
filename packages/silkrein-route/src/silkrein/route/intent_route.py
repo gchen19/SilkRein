@@ -172,12 +172,15 @@ def _new_first(logs: list[dict], static: list[dict]) -> list[dict]:
     return [e for log in logs for e in log["ignored"] if e not in static] + static
 
 
-def _finish_rows(krt_log: list[dict], krt_ign: list[dict]) -> list[dict]:
+def _finish_rows(krt_log: list[dict], krt_ign: list[dict], said: list[dict]) -> list[dict]:
     """What KRT does not hold in an arm that has no KRT stage of its own: the finish after
-    Freerouting, which lays copper under KRT's rules only."""
+    Freerouting, which lays copper under KRT's rules only. ``said``: the rows there are; a
+    field Freerouting does not hold itself needs no second one."""
     own = [a for a in dict.fromkeys(e["arm"] for e in krt_log)
-           if not any(KRT_TARGET in ARM_TARGETS.get(x, ()) for x in engine_arms(a))]
-    walls = [e for e in krt_ign if re.fullmatch(
+           if "freerouting" in engine_arms(a)
+           and not any(KRT_TARGET in ARM_TARGETS.get(x, ()) for x in engine_arms(a))]
+    not_held = {e["field"] for e in said if e["arm"] == "freerouting"}
+    walls = [e for e in krt_ign if e["field"] not in not_held and re.fullmatch(
         r"keepouts\[\d+\]|net_classes\[\d+\]\.preferred_layers", e["field"])]
     return [{**e, "reason": "Freerouting holds it; its KRT finish, which also ran, does not",
              "arm": a} for a in own for e in walls]
@@ -289,7 +292,7 @@ def route_with_intent(pcb_path: str, intent, *, route_fn: Callable[..., dict],
                "arm": r["arm"]} for r in set_log if r.get("ignored")),
             *ignored_dials(parsed.dials, arms, engine)]
     have = {(e["field"], e["arm"]) for e in said}
-    said += [e for e in _finish_rows(krt_log, krt_ign) if (e["field"], e["arm"]) not in have]
+    said += [e for e in _finish_rows(krt_log, krt_ign, said) if (e["field"], e["arm"]) not in have]
     out_ign = _unknown_nets(parsed, names)
     unknown = {e["field"] for e in out_ign}
     for e in (_bends_reason(e, krt_log) for e in said):

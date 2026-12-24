@@ -17,7 +17,8 @@ from pathlib import Path
 
 #: Between brackets, up to the LAST one: a bus net is called ``D[0]``.
 _NET = re.compile(r"\[(.*)\]")
-_COPPER = re.compile(r"(Track|Via|Arc|(\w+ )?pad )", re.IGNORECASE)
+#: KiCad calls a routed arc "Track (arc)"; "Arc" is a drawing.
+_COPPER = re.compile(r"(Track|Via|(\w+ )?pad )", re.IGNORECASE)
 _RULES = (".kicad_pro", ".kicad_dru")
 #: A pad this far outside its pour's outline still counts as in it.
 POUR_REACH_MM = 0.25
@@ -64,17 +65,30 @@ def new_problems(before: Path, pcb: Path, cli) -> tuple[list[dict], list[dict], 
     """``(new errors, opens, all errors by type)`` of ``pcb`` under ``before``'s rules, the
     same errors ``autoroute``'s verdict counts. ``before`` is graded with its pours filled in
     memory: what the pour breaks by itself (a starved thermal) is not the route's error.
-    Raises :class:`DrcFailedError` when either board could not be graded."""
+    Raises :class:`DrcFailedError` when either board could not be graded.
+
+    KiCad's solder-mask check misses some bridges in about one run of ten on an unchanged
+    file (never the other way round), so an answer that hangs on one is checked again: a
+    board that looks clean, and an input that seems not to have had a bridge."""
     from silkrein.core.drc_delta import match_violations
 
-    from .autorouter.route_verdict import is_routing_error
-    reports = [_report(before, before, cli, refill=True), _report(pcb, before, cli, refill=False)]
-    errors = [[v for v in r.get("violations") or [] if is_routing_error(v)] for r in reports]
+    def grade(board: Path, *, refill: bool) -> tuple[list[dict], list[dict]]:
+        from .autorouter.route_verdict import is_routing_error
+        report = _report(board, before, cli, refill=refill)
+        return ([v for v in report.get("violations") or [] if is_routing_error(v)],
+                list(report.get("unconnected_items") or []))
+    had, (has, opens) = grade(before, refill=True)[0], grade(pcb, refill=False)
+    added = match_violations(had, has).added
+    if not added and not opens:
+        has = max(has, grade(pcb, refill=False)[0], key=len)
+        added = match_violations(had, has).added
+    if any(v["type"] == "solder_mask_bridge" for v in added):
+        had = max(had, grade(before, refill=True)[0], key=len)
+        added = match_violations(had, has).added
     by_type: dict[str, int] = defaultdict(int)
-    for v in errors[1]:
+    for v in has:
         by_type[v["type"]] += 1
-    return (match_violations(*errors).added, list(reports[1].get("unconnected_items") or []),
-            dict(by_type))
+    return added, opens, dict(by_type)
 
 
 # --- nets ------------------------------------------------------------------------------------
@@ -123,11 +137,11 @@ def _shape(item: dict, net: str, geometry) -> tuple[tuple, tuple]:
     """An item as a segment: a track by its two ends, anything else by its position."""
     p = (float(item["pos"]["x"]), float(item["pos"]["y"]))
     text = str(item.get("description", ""))
-    if geometry is not None and text.startswith(("Track", "Arc")):
+    if geometry is not None and text.startswith("Track"):
         ends = [(tuple(t["a"]), tuple(t["b"])) for t in geometry.tracks
-                if t["net"] == net and f" on {t['layer']}" in text
-                and min(math.dist(p, t["a"]), math.dist(p, t["b"])) < 0.002]
-        # tracks that meet share the point; KiCad prints the length of the one it means
+                if t["net"] == net and min(math.dist(p, t["a"]), math.dist(p, t["b"])) < 0.002]
+        # tracks that meet share the point; KiCad prints the length of the one it means. Its
+        # layer is no help: DRC prints the name the user gave the layer
         m = re.search(r"length ([\d.]+)", text)
         said = float(m[1]) if m else 0.0
         if ends:
@@ -135,16 +149,27 @@ def _shape(item: dict, net: str, geometry) -> tuple[tuple, tuple]:
     return p, p
 
 
-def places_of(v: dict, table: dict[str, str], geometry) -> list[tuple[float, float]]:
+def places_of(v: dict, table: dict[str, str], geometry,
+              edges: list | tuple = ()) -> list[tuple[float, float]]:
     """Where the items of a DRC row come nearest to each other. A zone's own position is a
     corner of its outline, and a drawn line's is its start: neither says where, so a zone is
-    left out, and so is a drawing beside copper."""
+    left out, and so is a drawing beside copper. ``edges``: the sides of the board outline,
+    for an error that is about them."""
     items = [i for i in v.get("items") or [] if "x" in (i.get("pos") or {})
              and not str(i.get("description", "")).startswith("Zone")]
     items = [i for i in items if _COPPER.match(str(i.get("description", "")))] or items
     shapes = [_shape(i, (nets_of({"items": [i]}, table) or [""])[0], geometry) for i in items]
-    points = _nearest(*shapes[:2]) if len(shapes) > 1 else [s[0] for s in shapes]
+    if v.get("type") == "copper_edge_clearance" and edges and shapes:
+        points = [min((_nearest(shapes[0], e) for e in edges), key=lambda pq: math.dist(*pq))[0]]
+    else:
+        points = _nearest(*shapes[:2]) if len(shapes) > 1 else [s[0] for s in shapes]
     return [(round(x, 3), round(y, 3)) for x, y in points]
+
+
+def outline_sides(pcb: Path) -> list[tuple]:
+    from silkrein.core.copper_geometry import read_board_copper
+    return [(tuple(a), tuple(b)) for loop in read_board_copper(pcb, max_err_mm=0.05).outline_loops
+            for a, b in zip(loop, [*loop[1:], loop[0]], strict=True)]
 
 
 def to_polygon(p, ring) -> float:

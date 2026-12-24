@@ -13,7 +13,7 @@ from pathlib import Path
 from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import mcp
 
-_PAD = re.compile(r"[Pp]ad (\S+) (?:\[[^\]]*\] )?of (\S+)")
+_PAD = re.compile(r"[Pp]ad (\S+) (?:\[.*\] )?of (\S+)")
 #: Causes that room between parts, or for a via, can explain.
 _ROOM = ("walled_pad", "full_channel", "unknown", "plane_layer")
 

@@ -8,17 +8,22 @@ Round 0 is a board ``router_bench.py`` already routed: its work directory holds 
     loop_bench.py patch   --dir <arm>/<board> --from N --json '{…}'  one round
     loop_bench.py auto    --dir <arm>/<board> [--rounds 3]           apply the tool's own patches
     loop_bench.py ladder  --dir <arm>/<board> --engines a,b,c        blind: change the engine only
+    loop_bench.py singles --work <bench work root> --out <arms root>  grade every engine's round 0
     loop_bench.py report  --out <arms root>                          rows.jsonl + the table
 
 ``auto`` merges every patch ``explain_route`` offers; where two set the same dial, the one
 that treats more wins. ``ladder`` is the control: the same number of rounds, nothing read.
 Each round is graded twice: by the loop (errors matched one by one) and by the bench
-(``router_bench.grade``, errors counted per kind).
+(``router_bench.grade``, errors counted per kind). ``$LOOP_BENCH_LOCK`` names a file that
+lets one route run at a time, whichever arm asks: a router's time limit is wall time.
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -63,8 +68,18 @@ def explain(folder: Path, n: int) -> dict:
     return out
 
 
+@contextlib.contextmanager
+def one_at_a_time():
+    name = os.environ.get("LOOP_BENCH_LOCK")
+    with open(name, "a") if name else contextlib.nullcontext() as fh:
+        if fh:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+        yield
+
+
 def patch(folder: Path, n: int, change: dict, rounds: int) -> dict:
-    return patch_route(str(board_of(folder, n)), change, max_rounds=rounds)
+    with one_at_a_time():
+        return patch_route(str(board_of(folder, n)), change, max_rounds=rounds)
 
 
 def offered(answer: dict) -> dict:
@@ -98,6 +113,20 @@ def ladder(folder: Path, engines: list[str]) -> None:
                           ("round", "error", "open", "new_errors", "stopped_because")}), flush=True)
         if res.get("stopped_because"):
             return
+
+
+def singles(work: Path, out: Path) -> None:
+    """Every engine's own first board, graded as the loop grades a round."""
+    from silkrein.route.explain_board import new_problems
+    cli, rows = rb.KiCadCli(), []
+    for pcb in sorted(work.glob("work.*.[abc]/*/tool:*.rep0.kicad_pcb")):
+        added, opens, _ = new_problems(pcb.with_name("pre.kicad_pcb"), pcb, cli)
+        by_type: dict[str, int] = {}
+        for v in added:
+            by_type[v["type"]] = by_type.get(v["type"], 0) + 1
+        rows.append({"board": pcb.parent.name, "engine": pcb.name.split(".")[0].split(":")[1],
+                     "open": len(opens), "new_errors": len(added), "new_errors_by_type": by_type})
+    (out / "singles.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
 
 
 def _bench_grade(board: Path, source: Path, cli) -> dict:
@@ -144,7 +173,8 @@ def report(root: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("start", "explain", "patch", "auto", "ladder", "report"))
+    ap.add_argument("cmd", choices=("start", "explain", "patch", "auto", "ladder", "singles",
+                                    "report"))
     ap.add_argument("--work", type=Path)
     ap.add_argument("--dir", type=Path)
     ap.add_argument("--out", type=Path)
@@ -167,6 +197,8 @@ def main() -> None:
         auto(a.dir, a.rounds)
     elif a.cmd == "ladder":
         ladder(a.dir, a.engines.split(","))
+    elif a.cmd == "singles":
+        singles(a.work, a.out)
     else:
         report(a.out)
 

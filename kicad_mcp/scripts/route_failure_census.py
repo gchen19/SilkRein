@@ -68,7 +68,7 @@ def census(work: Path) -> dict:
         rules = board_rules(bdir / "pre.kicad_pcb")
         boards[bdir.name] = {k: rules[k] for k in
                              ("mask_margin", "mask_min_width", "local_margins", "min_annular")}
-        boards[bdir.name]["min_clearance"] = min(c["clearance"] for c in rules["classes"])
+        boards[bdir.name]["min_clearance"] = min(c["clearance"] or 0.0 for c in rules["classes"])
         pre = {_key(v) for v in json.loads(pre_report(bdir).read_text())["violations"]}
         for rep_path in sorted(bdir.glob("*.rep*.drc.json")):
             if rep_path.name.endswith(".refill.drc.json"):

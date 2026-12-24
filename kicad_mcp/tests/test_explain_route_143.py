@@ -60,6 +60,8 @@ class FakeCli:
         self.rules.append((pcb.with_suffix(".kicad_pro").read_text(),
                            dru.read_text() if dru.is_file() else None))
         rep = self.reports.get(pcb.name.removesuffix(".kicad_pcb").replace(".", "_"), {})
+        if isinstance(rep, list):                       # one answer per run
+            rep = rep.pop(0)
         if rep is None:
             return SimpleNamespace(report=None, stderr="cannot load the board")
         return SimpleNamespace(report={"violations": [], "unconnected_items": [], **rep})
@@ -397,10 +399,22 @@ def test_the_routed_boards_own_project_is_not_what_grades_it(tmp_path):
     (tmp_path / "b.kicad_dru").write_text("mine")
     routed.with_suffix(".kicad_pro").write_text("{}")
     ex.explain_route(str(routed), probe=False, cli=(cli := FakeCli()))
-    assert cli.rules == [(_pro(), "mine")] * 2
+    assert set(cli.rules) == {(_pro(), "mine")}
     assert {p.name for p in tmp_path.iterdir()} == {
         "b.kicad_pcb", "b.kicad_pro", "b.kicad_dru", "b.routed.kicad_pcb", "b.routed.kicad_pro",
         "b.routed.kicad_mcp.route.json"}, "nothing is left behind"
+
+
+def test_a_mask_bridge_kicad_missed_once_is_still_found(tmp_path):
+    """Its mask check misses some on an unchanged file, so "clean" is asked twice, and so is
+    an input that seems not to have had the bridge."""
+    routed = _files(tmp_path)
+    rep = {"violations": [_error("solder_mask_bridge", _item("Track [A] on F.Cu"),
+                                 _item("Pad 1 [B] of U1"))]}
+    assert ex.explain_route(str(routed), probe=False,
+                            cli=FakeCli(b_routed=[{}, rep]))["new_errors"] == 1
+    assert ex.explain_route(str(routed), probe=False,
+                            cli=FakeCli(b_routed=[rep], b=[{}, rep]))["clean"]
 
 
 @pytest.mark.parametrize("name", ["b", "b_routed"])
@@ -492,6 +506,99 @@ def test_strips_stay_on_their_own_edge_and_inside_a_second_board(tmp_path):
              for a, b in zip(ring, [*ring[1:], ring[0]], strict=True)]
     assert len(strips) == 10
     assert sum(math.dist(*s["polygon_mm"][:2]) for s in strips) <= sum(sides)
+
+
+def _rules(**kw) -> dict:
+    classes = [{"name": n, "clearance": c, "via_diameter": 0.6, "via_drill": 0.3,
+                "track_width": w, "priority": p}
+               for n, c, w, p in (("Default", 0.05, 0.2, 9), ("Power", 0.3, 1.0, 1),
+                                  ("Wide", None, 0.5, 0), ("Slow", 0.05, 0.4, 2))]
+    return {"classes": classes, "assignments": {}, "patterns": [], "nets": ["A", "B", "C"],
+            "mask_margin": 0.1, "mask_min_width": 0.0, "local_margins": [], "min_annular": 0.1,
+            "min_hole": 0.0, **kw}
+
+
+@pytest.mark.parametrize("pattern,net,yes", [
+    ("D[0]", "D[0]", True), ("D[0]", "D0", True), ("D[*", "D[7]", True), ("D[0", "D0", False),
+    ("/usb/D?", "/usb/DP", True), ("(VCC|VDD).*", "VDD_3V3", True), ("VCC", "VCC2", False)])
+def test_a_class_pattern_matches_as_kicad_matches_it(pattern, net, yes):
+    assert ee._matches(pattern, net) is yes
+
+
+def test_a_clearance_patch_never_lowers_what_the_board_gives():
+    """A class that leaves its clearance out gets it from the net's next class."""
+    rules = _rules(assignments={"A": ["Wide", "Power"], "B": ["Wide"]})
+    fix = {c.pop("name"): c for c in ee.rule_fix_intent(rules)["net_classes"]}
+    assert fix == {"Default_fix": {"nets": ["C"], "clearance_mm": 0.11},
+                   "Wide_fix": {"nets": ["B"], "clearance_mm": 0.11, "track_width_mm": 0.5,
+                                "via_diameter_mm": 0.6, "via_drill_mm": 0.3}}, "A has 0.3 mm"
+
+
+def test_a_rule_patch_builds_on_the_classes_the_intent_has():
+    held = [{"name": "Default_fix", "nets": ["A"], "clearance_mm": 0.11},
+            {"name": "mine", "nets": ["B", "P"], "track_width_mm": 0.3}]
+    rules = _rules(nets=["A", "B", "C", "P"], assignments={"P": ["Power"]})
+    assert ee.rule_fix_intent(rules, {"B", "C"}, held)["net_classes"] == [
+        {"name": "mine", "clearance_mm": 0.3},          # P is in it, and has 0.3 mm
+        {"name": "Default_fix", "nets": ["A", "C"], "clearance_mm": 0.11}]
+    assert ee.rule_fix_intent(rules, {"A"}, held) == {"net_classes": []}, "it has it"
+
+
+def _bridge(net: str, other: str = "Pad 1 [B] of U1") -> dict:
+    return {"violations": [_error("solder_mask_bridge", _item(f"Track [{net}] on F.Cu"),
+                                  _item(other))]}
+
+
+def test_the_offered_patch_fits_the_intent_the_board_was_routed_with(tmp_path):
+    mine = {"name": "mine", "nets": ["A"], "track_width_mm": 0.2}
+    routed = _files(tmp_path, intent={"net_classes": [mine], "net_order": ["B"]})
+    out = ex.explain_route(str(routed), probe=False, cli=FakeCli(b_routed=_bridge("A")))
+    patch = out["treatments"][0]["patch"]
+    after, errors = validate_intent(pl.patch_intent({"net_classes": [mine]}, patch))
+    assert errors == [] and {c.name: c.clearance_mm for c in after.net_classes} == {
+        "mine": 0.11, "Default_fix": 0.11}
+    ctx = {"engine": "krt", "record": run_record.read(routed)[0]}
+    assert ex._patch("order", [{"nets": ["A"]}], ctx)[0] == {"net_order": ["A", "B"]}
+
+
+def test_a_patch_that_cannot_fit_is_not_offered_and_nothing_crashes(tmp_path, monkeypatch):
+    monkeypatch.setattr(ex, "_patch", lambda *_a: ({"net_classes": [{"name": ""}]}, "x"))
+    out = ex.explain_route(str(_files(tmp_path)), probe=False, cli=FakeCli(b_routed=_bridge("A")))
+    (t,) = out["treatments"]
+    assert t["patch"] is None and "no patch fits" in t["patch_note"]
+
+
+@pytest.mark.parametrize("drawn", ["Segment of C1 on F.Mask", "Arc on F.Mask"])
+def test_a_drawn_opening_stays_one_when_a_rule_was_not_held(tmp_path, drawn):
+    facts = {"derived_rules": {"not_held": [{"reason": "it has no pad rule"}]}}
+    out = ex.explain_route(str(_files(tmp_path, facts=facts)), probe=False,
+                           cli=FakeCli(b_routed=_bridge("A", drawn)))
+    assert out["rows"][0]["evidence"] == ee.DRAWN_MASK and out["treatments"][0]["patch"] is None
+    out = ex.explain_route(str(_files(tmp_path, facts=facts)), probe=False,
+                           cli=FakeCli(b_routed=_bridge("A", "Track (arc) [B] on F.Cu")))
+    assert "it has no pad rule" in out["rows"][0]["evidence"] and out["treatments"][0]["patch"]
+
+
+def test_an_edge_error_is_placed_where_the_track_is_nearest_to_the_edge(tmp_path):
+    track = '\n (segment (start 20 15) (end 39.9 2) (width 0.2) (layer "F.Cu") (net 1))'
+    rep = {"violations": [_error("copper_edge_clearance", _item("Line on Edge.Cuts", 0, 0),
+                                 _item("Track [A] on Front, length 23.7699 mm", 20, 15))]}
+    out = ex.explain_route(str(_files(tmp_path, routed_extra=track)), probe=False,
+                           cli=FakeCli(b_routed=rep))
+    assert out["rows"][0]["at_mm"] == [(39.9, 2.0)], "whatever the user calls the layer"
+
+
+def test_a_board_from_a_later_route_is_graded_not_denied(tmp_path):
+    loop = Loop(tmp_path, {"r": 2})
+    loop.write = False
+    loop.start()
+    board = tmp_path / "r.kicad_pcb"
+    board.write_text(_board())                           # what autoroute leaves
+    out = ex.explain_route(str(board), str(loop.src), probe=False, cli=loop.cli)
+    assert out["open"] == 2 and "something else" in out["notes"][0]
+    assert loop.patch("r.kicad_pcb", {"net_order": ["A"]})["error"] == "no_route_record"
+    out = ex.explain_route(str(board), str(tmp_path / "typo.kicad_pcb"), cli=loop.cli)
+    assert out["error"] == "no_such_board" and "typo" in out["reason"]
 
 
 # --- the patch -------------------------------------------------------------------------------
@@ -688,6 +795,80 @@ def test_a_round_is_taken_before_the_route_and_a_crash_has_used_it(tmp_path):
     assert loop.patch("r.kicad_pcb", {"net_order": ["A", "B"]})["stopped_because"] == "round_cap"
 
 
+def test_a_round_that_ends_after_a_new_loop_began_goes_to_its_own_file(tmp_path):
+    loop = Loop(tmp_path, {"r": 3, "r_round1": 2, "r_loop2_round1": 1})
+    loop.start()
+    good, inner = loop.route, []
+
+    def new_loop_meanwhile(pcb, **kw):
+        loop.route = good
+        loop.start(engine="trouting")
+        inner.append(loop.patch("r.kicad_pcb", {"net_order": ["B"]}))
+        return good(pcb, **kw)
+    loop.route = new_loop_meanwhile
+    out = loop.patch("r.kicad_pcb", {"net_order": ["A"]})
+    assert (out["open"], out["best"]["open"], inner[0]["open"]) == (2, 2, 1)
+    now, old = (json.loads((tmp_path / f"r.kicad_mcp.rounds{n}.json").read_text())
+                for n in ("", ".1"))
+    assert [r["open"] for r in now["rounds"]] == [3, 1]
+    assert [r["open"] for r in old["rounds"]] == [3, 2]
+
+    def file_gone(pcb, **kw):
+        (tmp_path / "r.kicad_mcp.rounds.json").unlink()
+        return good(pcb, **kw)
+    loop.route = file_gone
+    assert loop.patch("r.kicad_pcb", {"net_order": ["GND"]})["round"] == 2
+
+
+def test_rules_changed_during_a_round_never_make_it_clean(tmp_path):
+    loop = Loop(tmp_path, {"r": 3})
+    loop.start()
+    good = loop.route
+
+    def edited_meanwhile(pcb, **kw):
+        loop.src.with_suffix(".kicad_pro").write_text(_pro(min_clearance=0.05))
+        return good(pcb, **kw)
+    loop.route = edited_meanwhile
+    out = loop.patch("r.kicad_pcb", {"net_order": ["A"]})
+    assert (out["ok"], out["clean"], out["stage"]) == (False, False, "input_changed")
+    assert out["stopped_because"] is None and out["best"]["round"] == 0
+
+
+def test_an_intent_whose_round_gave_no_verdict_can_be_tried_again(tmp_path):
+    loop = Loop(tmp_path, {"r": 3, "r_round2": 2})
+    loop.start()
+    good, again = loop.route, []
+
+    def crash(*_a, **_k):
+        again.append(loop.patch("r.kicad_pcb", {"net_order": ["A"]}))
+        raise RuntimeError("full")
+    loop.route = crash
+    with pytest.raises(RuntimeError):
+        loop.patch("r.kicad_pcb", {"net_order": ["A"]})
+    assert again[0]["error"] == "already_tried" and "still running" in again[0]["reason"]
+    loop.route = good
+    assert loop.patch("r.kicad_pcb", {"net_order": ["A"]})["round"] == 2
+
+
+def test_the_answer_says_when_a_score_is_of_another_file(tmp_path):
+    loop = Loop(tmp_path, {"r": 1, "r_round1": 2})
+    loop.start()
+    (tmp_path / "r.kicad_pcb").write_text(_board(extra="\n"))      # a plain autoroute
+    out = loop.patch("r.kicad_pcb", {"net_order": ["A"]})
+    (note,) = out["notes"]
+    assert note.startswith("round 0: the routed board has changed")
+
+
+def test_an_in_place_route_that_gave_no_board_left_the_input_as_it_was(tmp_path):
+    loop = Loop(tmp_path, {"b": 0})
+    loop.write = False
+    route_with_intent(str(loop.src), {}, route_fn=loop.route, out_pcb=str(loop.src))
+    record, notes = run_record.read(loop.src)
+    assert record["input"] == loop.src.resolve() and not record["input_changed"] and not notes
+    loop.write = True
+    assert loop.patch("b.kicad_pcb", {"net_order": ["A"]})["clean"]
+
+
 def test_a_round_kicad_cannot_check_is_kept_and_never_clean(tmp_path):
     loop = Loop(tmp_path, {})
     loop.cli.reports.update(r=None, r_round1=None)
@@ -714,7 +895,12 @@ def test_an_input_that_is_no_longer_the_one_routed_is_refused(tmp_path, change):
         doc = json.loads(pro.read_text())
         pro.write_text(json.dumps({**doc, "cvpcb": {"x": 1}}, indent=4))
         assert not run_record.read(tmp_path / board)[0]["input_changed"], "only the rules count"
-        doc["board"]["design_settings"]["rule_severities"] = {"clearance": "ignore"}
+        doc["board"]["design_settings"]["rule_severities"] = {"clearance": "error"}
+        doc["board"]["design_settings"]["rules"]["min_hole_clearance"] = 0.25
+        doc["net_settings"]["classes"][0] |= {"priority": 2147483647, "bus_width": 12}
+        pro.write_text(json.dumps(doc))
+        assert not run_record.read(tmp_path / board)[0]["input_changed"], "KiCad's own defaults"
+        doc["board"]["design_settings"]["rules"]["min_hole_clearance"] = 0
         pro.write_text(json.dumps(doc))
     if change == "in_place":
         board = loop.src.name
@@ -751,11 +937,12 @@ def test_the_tools_name_the_room_beside_a_walled_pad(monkeypatch):
                         "report_placement_channels", lambda _p: report)
     rows = [{"kind": "open", "cause": "walled_pad",
              "between": [["Pad Y6 [+5V] of U2 on F.Cu", "PTH pad 10 [+5V] of J3"]]},
-            {"kind": "open", "cause": "order", "between": [["Pad Y6 [+5V] of U2 on F.Cu"]]}]
+            {"kind": "open", "cause": "order", "between": [["Pad Y6 [+5V] of U2 on F.Cu"]]},
+            {"kind": "open", "cause": "unknown", "between": [["Pad Y6 [D[0]] of U2 on F.Cu"]]}]
     tool._room("x", rows)
     assert rows[0]["room"] == {"no_room_for_a_via": ["U2.Y6"], "tight_gaps": [
         {"part": "U2", "side": "top", "between": ["R1", "R2"], "at": [1, 2], "need": 4, "fit": 2}]}
-    assert "room" not in rows[1]
+    assert "room" not in rows[1] and rows[2]["room"] == rows[0]["room"], "a bus net too"
 
 
 def test_the_distance_to_a_polygon_is_to_its_nearest_side():
