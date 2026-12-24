@@ -110,7 +110,15 @@ def _triage(tables: list[dict], *mpns: str, listed: str = "2 mV") -> dict:
     got = triage_parts(SPEC, [{"mpn": m, "stock": 100, "parameters": {
         "Voltage - Input Offset": listed}} for m in mpns], electrical_characteristics=tables)
     assert got["ok"], got
-    return got
+    return _about_tables(got)
+
+
+def _about_tables(got: dict) -> dict:
+    """Drop the warning that SPEC states no operating point: these tests are about
+    which table reached which part, and SPEC leaves the operating point out on purpose."""
+    kept = [w for w in got.get("warnings", []) if not w.startswith("no operating_point is given")]
+    got = {k: v for k, v in got.items() if k != "warnings"}
+    return {**got, "warnings": kept} if kept else got
 
 
 def test_a_short_base_number_reaches_its_order_code():
@@ -165,7 +173,7 @@ def test_curves_that_match_nobody_are_named():
     got = triage_parts(SPEC, [{"mpn": "LMV321AIDBVR", "stock": 1, "parameters": {
         "Voltage - Input Offset": "2 mV"}}],
         curves=[CurveTable("LMV321", []), CurveTable("TPS5430", [])])
-    near, idle = got["warnings"]
+    near, idle = _about_tables(got)["warnings"]
     assert "curve file of LMV321" in near and "curve file of TPS5430" in idle
 
 

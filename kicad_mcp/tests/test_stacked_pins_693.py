@@ -112,7 +112,8 @@ def test_every_ground_pad_of_the_module_is_on_gnd(tmp_path, name, gnd):
     assert {pin for pin, nets in pads.items() if nets == {"GND"}} == kicad
     part = res["netlist_partition"]
     assert part["ok"] and part["renamed"] == [] and part["unverified_pins"] == 0
-    assert not any("U1" in w for w in res["warnings"])
+    # the module's 0.2 mm thermal holes draw their own warning on the default profile (#548)
+    assert not any("U1" in w and "pad hole" not in w for w in res["warnings"])
 
 
 def test_a_board_only_build_nets_them_too_and_names_them(tmp_path):
