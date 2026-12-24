@@ -22,7 +22,13 @@ def why_no_report(res: Any) -> str | None:
     if getattr(res, "report", None) is not None:
         return None
     said = getattr(res, "stderr", "") or getattr(res, "stdout", "") or "no DRC report"
-    return " ".join(str(said).split())[-300:]
+    said = " ".join(str(said).split())           # a timeout is named first, a load error last
+    return said if len(said) <= 300 else f"{said[:100]} … {said[-200:]}"
+
+
+def timed_out(why: str | None) -> bool:
+    """Did KiCad run out of time, so that the board itself may be fine?"""
+    return "kicad-cli timed out" in (why or "")
 
 
 def judged_report(res: Any) -> dict:
@@ -46,4 +52,5 @@ def counted_report(res: Any, board: Path | str) -> dict:
     raise NoDrcReportError(msg)
 
 
-__all__ = ["NO_REPORT", "NoDrcReportError", "counted_report", "judged_report", "why_no_report"]
+__all__ = ["NO_REPORT", "NoDrcReportError", "counted_report", "judged_report", "timed_out",
+           "why_no_report"]

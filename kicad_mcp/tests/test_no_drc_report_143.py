@@ -225,3 +225,87 @@ def test_the_bench_does_not_count_it(boards):
     import router_bench
     with pytest.raises(drc_report.NoDrcReportError):
         router_bench._drc_census(_cli({}), boards[1], boards[0])
+
+
+# --- a timeout loses one answer, not the work ------------------------------------------------
+
+SLOW = SimpleNamespace(report=None, stdout="", returncode=124, stderr=(
+    "kicad-cli timed out after 600s: kicad-cli pcb drc " + "/a/long/folder" * 30))
+
+
+def test_a_timeout_is_named_whatever_the_path():
+    why = drc_report.why_no_report(SLOW)
+    assert why.startswith("kicad-cli timed out after 600s") and len(why) < 310
+    assert drc_report.timed_out(why)
+    assert not drc_report.timed_out(drc_report.why_no_report(LOST))
+    assert not drc_report.timed_out(None)
+
+
+def test_best_tries_the_next_arm_after_a_timeout(boards, monkeypatch):
+    monkeypatch.setattr(engines, "route_with_engine", lambda *_a, **_k: {"ok": True, "ran": True})
+    first = {"ok": False, "stage": "drc", "pcb_out": str(boards[1]),
+             "reason": f"KiCad could not check it: {drc_report.why_no_report(SLOW)}"}
+    got = engines._route_arm(boards[0], "trouting_then_krt", {"trouting": first},
+                             out_pcb=boards[1], confirm_pour=None)
+    assert got == {"ok": True, "ran": True}
+
+
+@pytest.mark.parametrize("copper,stage,fanned", [
+    ("(via)", "drc", True), ("(via)", "fanout", False), ("", "drc", False)])
+def test_a_fanout_that_could_not_be_checked_is_still_routed(boards, monkeypatch, copper, stage,
+                                                            fanned):
+    from silkrein.route.autorouter import fanout_stage
+
+    def fan(_pcb, out, **_kw):
+        Path(out).parent.mkdir(parents=True)
+        shutil.copy(boards[0], out)
+        return {"ok": False, "stage": stage, "reason": "x", "_copper": copper, "_locked_uuids": [],
+                "warnings": []}
+    monkeypatch.setattr(fanout_stage, "fanout_board", fan)
+    asked = []
+
+    def route(pcb, _target):
+        asked.append(pcb)
+        return {"ok": True}
+    fanout_stage.route_fanned(route, boards[0], boards[1].with_name("t.kicad_pcb"), fanout="bga",
+                              verify=False, fr_version="2.6.0")
+    assert (asked != [str(boards[0])]) is fanned
+
+
+@pytest.mark.parametrize("answer,stage", [(LOST, "drc"), (SimpleNamespace(report={"violations": [
+    {"type": "clearance", "severity": "error", "description": "rule 'iso_clearance_a'",
+     "items": []}]}), "isolation_gate")])
+def test_the_isolation_stage_is_kept_for_real_violations(boards, tmp_path, answer, stage):
+    from silkrein.route.autorouter import orchestrator
+    for b in boards:
+        b.with_suffix(".kicad_dru").write_text(
+            '(version 1)\n(rule "iso_clearance_a" (constraint clearance (min 2mm)))\n')
+    one = SimpleNamespace(pcb=boards[0], isolation_rules=["x"], isolation_certified_barriers=None,
+                          cli=_cli({"in.kicad_pcb": _ok(), "out.kicad_pcb": answer}),
+                          workdir=tmp_path, si_aug=None, pcb_out_tmp=boards[1],
+                          result={"ok": True})
+    orchestrator._AutoroutePass.isolation_gate(one)
+    assert one.result["ok"] is False and one.result["stage"] == stage
+
+
+def test_a_quench_without_a_baseline_says_so(boards, monkeypatch):
+    from silkrein.layout.authoring.pcb import route_feedback_quench as quench
+    monkeypatch.setattr(quench.accept, "grade", lambda *_a: None)
+    monkeypatch.setattr(quench, "_run_loop", lambda *_a, **_k: pytest.fail("the loop ran"))
+    krt = SimpleNamespace(version="x", available=lambda: (True, None), script=lambda _n: Path("x"),
+                          route_pcb=lambda *_a, **_k: SimpleNamespace(ok=True, stats={}))
+    got = quench.repair_placement_quench(boards[0], {}, "r", krt_backend=krt, cli=_cli({}))
+    assert not got.ok and "could not check" in got.reason
+
+
+def test_the_bench_keeps_a_board_whose_reference_was_lost(tmp_path, monkeypatch, capsys):
+    import sys
+    sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
+    import router_bench as rb
+    monkeypatch.setattr(rb.corpus, "resolve_board", lambda _n: (tmp_path / "s.kicad_pcb",
+                                                                {"id": "s", "tier": "a"}))
+    monkeypatch.setattr(rb, "_build_pre_fixture", lambda *_a, **_k: {"baseline": {}})
+    (tmp_path / "s.kicad_pcb").write_text(TEXT)
+    got = rb._build_pre_corpus("d3:s", tmp_path, _cli({}), reuse=False)
+    assert got == {"baseline": {}, "tier": "a", "reference": None}
+    assert "no reference" in capsys.readouterr().err

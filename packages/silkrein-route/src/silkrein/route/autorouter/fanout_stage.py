@@ -768,7 +768,8 @@ def route_fanned(
         fanned = Path(td) / "fanned" / pcb.name
         fo = fanout_board(pcb, fanned, mode=mode, verify=verify, planner=planner, **opts)
         summary = public(fo)
-        if not fo["ok"] or not fo["_copper"]:
+        # a copy KiCad could not check is routed all the same: the routed board is graded
+        if not fo.get("_copper") or not (fo["ok"] or fo.get("stage") == "drc"):
             result = route(str(pcb), str(target))
             if isinstance(result, dict):
                 summary["routed_board"] = "input (the fanout stamped nothing)"

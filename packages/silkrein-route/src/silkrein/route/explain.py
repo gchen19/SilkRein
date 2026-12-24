@@ -196,16 +196,19 @@ def _open_row(net: str, vs: list[dict]) -> dict:
             "_points": [(p, id(v)) for v in vs for p in v["places"]]}
 
 
+_UUID = re.compile(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
+
+
 def _covered_at(v: dict, covered: list[dict]) -> dict | None:
     """The covered pad (:mod:`silkrein.core.covered_pads`) that ``v`` ends on. By its uuid:
-    two pads may share a number, and two footprints a reference. A file without uuids is
-    matched by what DRC prints."""
+    two pads may share a number, and two footprints a reference. A pad without a
+    real uuid gets a new one from KiCad each time, and is matched by what DRC prints."""
     for i in v.get("items") or []:
         said = " ".join(str(i.get("description", "")).split())
         for pad in covered:
             name = " ".join(as_printed(pad["pad"]).split())
-            if (i.get("uuid") == pad["uuid"] if pad["uuid"] else
-                    said == name or said.startswith(f"{name} ")):
+            if (str(i.get("uuid")).lower() == pad["uuid"].lower() if _UUID.fullmatch(pad["uuid"])
+                    else said == name or said.startswith(f"{name} ")):
                 return pad
     return None
 

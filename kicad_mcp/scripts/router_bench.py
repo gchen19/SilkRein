@@ -95,7 +95,7 @@ from kicad_mcp.autorouter.fixed_wiring import (stamp_fixed_wiring_file,  # noqa:
                                                stamp_zone_pours_file)
 from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend  # noqa: E402
 from kicad_mcp.cli import KiCadCli  # noqa: E402
-from silkrein.core.drc_report import counted_report  # noqa: E402
+from silkrein.core.drc_report import NoDrcReportError, counted_report  # noqa: E402
 
 import router_bench_corpus as corpus  # noqa: E402
 
@@ -262,8 +262,12 @@ def _build_pre_corpus(name: str, work: Path, cli: KiCadCli, *, reuse: bool) -> d
     ctx = _build_pre_fixture(name, work, cli, reuse=reuse, src=src,
                              bdir=work / entry["id"])
     ctx["tier"] = entry["tier"]
-    ctx["reference"] = _filled_census(cli, src, src,
-                                      work / entry["id"] / "reference.kicad_pcb")
+    try:
+        ctx["reference"] = _filled_census(cli, src, src,
+                                          work / entry["id"] / "reference.kicad_pcb")
+    except NoDrcReportError as exc:              # the engines are still worth running
+        ctx["reference"] = None
+        print(f"{name}: no reference: {exc}", file=sys.stderr)
     return ctx
 
 

@@ -501,6 +501,8 @@ def refine_pcb_by_routability(
                         f"board: {best.raw.get('reason') or 'unknown'}"))
         before_key, before_pb = best.key, list(best.placement_bound)
         base_hard = _hard_drc_count(cli, base_pcb, wd, "iter0") if cli else None
+        if cli and base_hard is None:            # once more: a lost baseline ends the guard
+            base_hard = _hard_drc_count(cli, base_pcb, wd, "iter0")
         drc_rejected = 0
         moves: list[dict] = []
 
@@ -549,7 +551,7 @@ def refine_pcb_by_routability(
                     # would-commit candidate.
                     if base_hard is not None:
                         hard = _hard_drc_count(cli, trial_pcb, wd, f"iter{it}")
-                        if hard is not None and hard > base_hard:
+                        if hard is None or hard > base_hard:
                             drc_rejected += 1
                             if it >= max_iters:
                                 break
@@ -592,6 +594,8 @@ def refine_pcb_by_routability(
             positions=positions,
             out_pcb=str(out_path) if out_path else None,
             available=True, probe_rules=probe_rules_d,
+            reason=("the DRC guard did not run: KiCad could not check the baseline board"
+                    if cli and base_hard is None else None),
             rounds=rounds, stopped_because=stopped)
     finally:
         if tmp_ctx is not None:

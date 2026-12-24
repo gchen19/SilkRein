@@ -19,6 +19,7 @@ from . import sexpr
 from .copper_geometry import _at
 from .copper_raster import rot
 from .drc_graphic_shorts import (
+    MAX_ERR_MM,
     _bbox,
     _Board,
     _edges,
@@ -30,6 +31,10 @@ from .drc_graphic_shorts import (
 
 #: Spacing of the points a pad's outline is tested by (mm).
 STEP_MM = 0.05
+
+#: The margin of the box tests (mm). They only choose what :func:`contact` is asked, so they
+#: must not be stricter than its own tolerance.
+SLACK_MM = 2.0 * MAX_ERR_MM
 
 
 class _Footprint(_Board):
@@ -59,20 +64,20 @@ def _outline(core: np.ndarray) -> np.ndarray:
 
 
 def _gaps(pts: np.ndarray, drawn: list) -> np.ndarray:
-    """How far each of ``pts`` is from the copper ``drawn`` (negative inside a round part)."""
+    """How far each of ``pts`` is from the copper ``drawn``, negative inside it."""
     best = np.full(len(pts), np.inf)
     for core, r in drawn:
         a, b = _edges(core)
         d = _point_segment(pts[:, None], a[None], b[None])[0].min(axis=1)
         if len(core) >= 3:
-            d[[_inside(p, core) for p in pts]] = 0.0
+            d = np.where([_inside(p, core) for p in pts], -d, d)
         best = np.minimum(best, d - r)
     return best
 
 
 def _near(parts: list, box: tuple) -> list:
-    """The ``parts`` whose bounding box meets ``box``."""
-    x0, y0, x1, y1 = box
+    """The ``parts`` whose bounding box meets ``box``, or misses it by a rounding error."""
+    x0, y0, x1, y1 = box[0] - SLACK_MM, box[1] - SLACK_MM, box[2] + SLACK_MM, box[3] + SLACK_MM
     out = []
     for part in parts:
         a0, b0, a1, b1 = _bbox([part])
@@ -90,12 +95,23 @@ def _touch(a: list, b: list) -> bool:
 
 def _pieces(drawings: list[list]) -> list[list]:
     """``drawings`` joined into pieces of copper: a drawing may be several lines that meet."""
-    pieces: list[list[list]] = []
-    for d in drawings:
-        met = [p for p in pieces if any(_touch(d, other) for other in p)]
-        rest = [p for p in pieces if not any(p is m for m in met)]
-        pieces = [*rest, [d, *(o for p in met for o in p)]]
-    return [[part for d in p for part in d] for p in pieces]
+    boxes = np.array([_bbox(d) for d in drawings])
+    of = list(range(len(drawings)))              # the piece of each drawing, by its first one
+
+    def root(i: int) -> int:
+        while of[i] != i:
+            of[i] = i = of[of[i]]
+        return i
+    for i, (x0, y0, x1, y1) in enumerate(boxes):
+        b = boxes[:i]
+        for k in np.flatnonzero((b[:, 0] <= x1 + SLACK_MM) & (b[:, 2] >= x0 - SLACK_MM)
+                                & (b[:, 1] <= y1 + SLACK_MM) & (b[:, 3] >= y0 - SLACK_MM)):
+            if root(i) != root(int(k)) and _touch(drawings[i], drawings[k]):
+                of[root(i)] = root(int(k))
+    pieces: dict[int, list] = {}
+    for i, d in enumerate(drawings):
+        pieces.setdefault(root(i), []).extend(d)
+    return list(pieces.values())
 
 
 def _covered(fp: _Footprint, clearance_mm: float) -> list[dict[str, Any]]:

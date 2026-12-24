@@ -61,6 +61,7 @@ from typing import Any
 
 from silkrein.core.arc_geometry import arc_circle
 from silkrein.core.cli import KiCadCli
+from silkrein.core.drc_report import timed_out
 
 from ..router_settings import running
 from .orchestrator import (
@@ -883,7 +884,8 @@ def _route_arm(pcb: Path, arm: str, results: dict[str, dict], *, out_pcb: Path,
     minutes twice for the same copper."""
     from .hybrid import HYBRIDS, reusable, route_hybrid
     first = results.get(HYBRIDS[arm][0]) if arm in HYBRIDS else None
-    if first and first.get("stage") == "drc":       # KiCad cannot check what it would start from
+    if first and first.get("stage") == "drc" and not timed_out(first.get("reason")):
+        # KiCad cannot open what this arm would start from
         return {"ok": False, "engine": arm, "stage": "drc", "reason": first.get("reason")}
     if not confirm_pour and reusable(first):
         with running(arm):

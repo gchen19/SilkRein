@@ -5,7 +5,9 @@ two pads with a copper line and declares no net tie. ``explain_route`` said ``un
 """
 from __future__ import annotations
 
+import itertools
 import json
+import math
 import time
 from types import SimpleNamespace
 
@@ -156,13 +158,49 @@ def test_a_drawn_arc_is_quick(tmp_path):
 
 
 def test_an_open_is_matched_by_the_pads_own_uuid():
-    pads = [{"pad": "Pad 1 [Sheet{slash}A] of NT1", "uuid": "u1"},
-            {"pad": "Pad  [A] of NT2", "uuid": ""}]
+    uuid = "3dda45c7-dd5b-4d92-892a-b359a15eab69"
+    pads = [{"pad": "Pad 1 [Sheet{slash}A] of NT1", "uuid": uuid.upper()},
+            {"pad": "Pad  [A] of NT2", "uuid": ""},
+            {"pad": "Pad 3 [B] of NT3", "uuid": "not-one"}]
 
     def at(desc, uuid):
         got = ex._covered_at({"items": [{"description": desc, "uuid": uuid}]}, pads)
         return got and got["pad"]
-    assert at("Pad 1 [Sheet/A] of NT1 on F.Cu", "u1") == pads[0]["pad"]
+    assert at("Pad 1 [Sheet/A] of NT1 on F.Cu", uuid) == pads[0]["pad"]
     assert at("Pad 1 [Sheet/A] of NT1 on B.Cu", "u9") is None      # a clear pad of that number
     assert at("Pad [A] of NT2 on Top", "random") == pads[1]["pad"]
     assert at("Pad [A] of NT22 on Top", "random") is None
+    assert at("Pad 3 [B] of NT3 on F.Cu", "random") == pads[2]["pad"]
+
+
+def test_a_drawing_that_ends_on_a_pads_edge_reaches_it(tmp_path):
+    """Placed off the grid, the shared edge differs by a rounding error in the last digit."""
+    poly = ('(fp_poly (pts (xy -0.2 -0.2) (xy 1.48 -0.2) (xy 1.48 0.2) (xy -0.2 0.2)) '
+            '(stroke (width 0) (type solid)) (fill yes) (layer "F.Cu"))')
+    pads = _pad(1, 0, "A"), _pad(2, 1.83, "B", size=0.7)
+    for at in ("149.2001 116.6247 0", "157.48 65.91 0", "44.19 172.54 90"):
+        pcb = _file(tmp_path, [*pads, poly])
+        pcb.write_text(pcb.read_text().replace("(at 10 10)", f"(at {at})"))
+        assert [p for p, _ in _found(pcb)] == ["Pad 1 [A] of NT1"]
+
+
+@pytest.mark.parametrize("shape", ["circle", "oval", "rect"])
+def test_a_buried_pad_stands_out_by_nothing(tmp_path, shape):
+    poly = ('(fp_poly (pts (xy -1 -1) (xy 4 -1) (xy 4 1) (xy -1 1)) '
+            '(stroke (width 0) (type solid)) (fill yes) (layer "F.Cu"))')
+    pcb = _file(tmp_path, [_pad(1, 0, "A", shape=shape), _pad(2, 3, "B", shape=shape), poly])
+    assert [p["free_mm"] for p in covered_pads(pcb, 0.127)] == [0.0, 0.0]
+
+
+def test_a_coil_of_many_lines_is_quick(tmp_path):
+    """KiCad saves a footprint's lines sorted by place, not in the order they were drawn."""
+    turn = [(r * math.cos(a), r * math.sin(a)) for a, r in
+            ((k * math.pi / 18, 1 + k / 72) for k in range(721))]
+    lines = sorted(itertools.pairwise(turn))
+    coil = [f'(fp_line (start {a[0]:.6f} {a[1]:.6f}) (end {b[0]:.6f} {b[1]:.6f}) '
+            '(stroke (width 0.2) (type solid)) (layer "F.Cu"))' for a, b in lines]
+    pcb = _file(tmp_path, [_pad(1, round(turn[0][0], 6), "A"), _pad(2, round(turn[-1][0], 6), "B"),
+                           *coil])
+    begun = time.process_time()
+    assert len(covered_pads(pcb, 0.127)) == 2
+    assert time.process_time() - begun < 4         # 7 s when each line was asked about each piece
