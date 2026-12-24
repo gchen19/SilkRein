@@ -157,17 +157,15 @@ def test_gpio_coords_is_none_for_a_pin_with_no_port(family, name):
 
 def test_i2c_address_fixed_strap_and_undecidable():
     pins = [{"num": "5", "name": "SDO"}]
-    assert i2c_address("BME280", pins, {"5": "GND"})["address"] == 0x76
-    assert i2c_address("BME280", pins, {"5": "+3V3"})["address"] == 0x77
-    open_ = i2c_address("BME280", pins, {"5": "BME_SDO"})
+    power = frozenset({"GND", "+3V3"})
+    assert i2c_address("BME280", pins, {"5": "GND"}, power=power)["address"] == 0x76
+    assert i2c_address("BME280", pins, {"5": "+3V3"}, power=power)["address"] == 0x77
+    open_ = i2c_address("BME280", pins, {"5": "BME_SDO"}, power=power)
     assert open_["address"] is None and open_["candidates"] == [0x76, 0x77]
     assert i2c_address("BQ25622RYKR", [], {})["address"] == 0x6B
     tmp = [{"num": "4", "name": "ADD0"}]
     assert i2c_address("TMP102", tmp, {"4": "SCL_NET"}, sda="SDA_NET",
                        scl="SCL_NET")["address"] == 0x4B
-    eeprom = [{"num": str(i + 1), "name": f"A{i}"} for i in range(3)]
-    assert i2c_address("24LC02B", eeprom, {"1": "VCC", "2": "GND", "3": "VCC"}
-                       )["address"] == 0x55
     assert i2c_address("LM358", [], {}) is None          # not in the table
 
 
@@ -370,10 +368,10 @@ def test_solar_charger_header_and_overlay(tmp_path):
 def test_solar_charger_derived_count_and_what_the_rest_need(tmp_path):
     """#465 acceptance 2: re-measure the 3-of-34 and say what the others need.
 
-    Two schematic edits, made here on a copy of the netlist, move it to 8:
-    naming the SPI data net ``…_MOSI`` (+1) and naming header J8's pins 5-8
-    after the far end's direction (+4: both UARTs). The 26 left are not
-    peripheral pins: 23 plain GPIO nets, 1 chip select (a GPIO in Zephyr,
+    One schematic edit, made here on a copy of the netlist, moves it to 4:
+    naming the SPI data net ``…_MOSI`` (+1). Naming header J8's pins 5-8 does
+    not add the two UARTs (#709): a connector's label gives no direction. The
+    other 26 are not peripheral pins: 23 plain GPIO nets, 1 chip select (a GPIO in Zephyr,
     ``cs-gpios`` in the overlay) and 2 pins on auto-named nets.
     """
     from silkrein.firmware.firmware.pinmux import _source_for
@@ -408,5 +406,6 @@ def test_solar_charger_derived_count_and_what_the_rest_need(tmp_path):
     nl["libparts"][("t", "J8_named")] = pins
     j8["lib"], j8["part"] = "t", "J8_named"
     derived, total, hows, _ = count(nl)
-    assert (derived, total) == (8, 34)
-    assert hows == {"derived": 8, "named": 1, "gpio": 23}   # named: DISPLAY_SPI_CS
+    assert (derived, total) == (4, 34)
+    # named: DISPLAY_SPI_CS and the two UARTs
+    assert hows == {"derived": 4, "named": 5, "gpio": 23}

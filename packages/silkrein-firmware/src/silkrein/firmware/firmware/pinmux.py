@@ -45,13 +45,8 @@ from silkrein.firmware.firmware.pin_map import (
 )
 from silkrein.firmware.firmware.rp2040_functions import builtin_table
 from silkrein.firmware.firmware.shared_pads import bare, shared_note
-from silkrein.firmware.firmware.zephyr import (
-    _OPPOSITE,
-    _peer_uart_signal,
-    far_note,
-    gpio_of,
-    net_signal,
-)
+from silkrein.firmware.firmware.uart_direction import OPPOSITE, read_direction
+from silkrein.firmware.firmware.zephyr import gpio_of, net_signal
 from silkrein.parts.firmware import pin_functions as PF
 
 __all__ = ["check_mcu", "check_pinmux", "required_function"]
@@ -166,16 +161,13 @@ def required_function(row: dict, parts: dict, vocabulary: list[str],
                "instance": sig["instance"], "named": sig["signal"],
                "signals": [sig["signal"]], "basis": f"net name {net!r}"}
         if sig["kind"] == "uart":
-            seen, evidence = _peer_uart_signal(row["peers"], parts, series)
-            if len(seen) == 1 and next(iter(seen)) in _OPPOSITE:
-                req["signals"] = [_OPPOSITE[next(iter(seen))]]
-                req["basis"] += f"; direction from the far end ({evidence[0]})"
+            way = read_direction(sig["signal"], row["peers"], parts, series)
+            if way["signal"] is None:
+                req["signals"] = sorted({sig["signal"], OPPOSITE[sig["signal"]]})
+                req["direction_unknown"] = way["why"]
+                req.update({k: way[k] for k in ("far_signal", "evidence") if k in way})
             else:
-                req["signals"] = sorted({sig["signal"], _OPPOSITE[sig["signal"]]})
-                req["direction_unknown"] = (
-                    f"peers disagree ({'; '.join(evidence)})" if seen else
-                    "no pin at the other end of the net is named TX/RX/RTS/CTS"
-                    + far_note(row["peers"], series))
+                req["basis"] += f"; direction from the far end ({way['evidence']})"
         elif sig["signal"] in ("mosi", "miso"):
             seen, req["far"] = PN.spi_far_end(row["peers"], parts, series)
             if seen and sig["signal"] not in seen:
@@ -271,6 +263,24 @@ def _candidates(req: dict, signal: str, funcs: list[str]) -> list[str]:
     return out
 
 
+def _settle_direction(req: dict, funcs: list[str], any_pin: bool) -> dict:
+    """A net name and a far-end device pin that disagree on a UART's direction
+    (#709), on a pin that can carry at most one of the two: the pin is the
+    third witness. The far end's reading then stands, to be met or violated.
+    A pin that can carry both (a GPIO matrix, an nRF) settles nothing."""
+    far = req.get("far_signal")
+    if far is not None and any_pin:
+        return {**req, "contradicted": (
+            f"{req['direction_unknown']}, and Nordic routes either to any GPIO: "
+            f"{_spell(req)} or {_spell(req, far)}")}
+    if far is None or all(_candidates(req, s, funcs) for s in req["signals"]):
+        return req
+    out = {k: v for k, v in req.items() if k not in ("direction_unknown", "far_signal")}
+    return {**out, "signals": [far], "basis": (
+        f"{req['basis']}; direction from the far end ({req['evidence']}); the net name "
+        f"reads the other way from this side, and this pin cannot be both")}
+
+
 def _spell(req: dict, signal: str | None = None) -> str:
     inst = "" if req["instance"] is None else str(req["instance"])
     return f"{req['word']}{inst}_{(signal or req['named']).upper()}"
@@ -364,6 +374,7 @@ def _check_row(row: dict, mcu: dict, parts: dict, table: PF.PinFunctionTable,
         return {**base, "status": "undetermined",
                 "reason": f"pin {row['name']} is not in the pin-function table"}
     if req["type"] == "serial":
+        req = _settle_direction(req, funcs, table.any_pin)
         got = _refuse_contradiction(_check_serial(req, funcs, table, mcu), req)
         return _spi_role_caveat({**base, "_req": req, **got}, req, funcs)
     if req["type"] == "literal":
@@ -375,8 +386,8 @@ def _check_row(row: dict, mcu: dict, parts: dict, table: PF.PinFunctionTable,
 
 
 def _refuse_contradiction(out: dict, req: dict) -> dict:
-    """#465: a MOSI / MISO net whose far end is named the other way is not
-    ``ok``; that the pin cannot carry the signal at all is the stronger verdict."""
+    """#465: a MOSI / MISO net (#709: or a UART's on an nRF) whose far end is
+    named the other way is not ``ok``; that the pin cannot carry the signal at all is the stronger verdict."""
     if out["status"] != "ok" or "contradicted" not in req:
         return out
     return {**{k: v for k, v in out.items() if k != "resolved"},
