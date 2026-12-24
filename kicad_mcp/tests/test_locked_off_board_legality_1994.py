@@ -177,7 +177,7 @@ def test_the_verdict_does_not_move_the_board(tmp_path):
     p = res["placement"]
     assert p["board_score"]["lex_tuple"][:3] == [1, 0, 0]
     assert p["locked_anchors"]["C3"] == [30.0, 10.0]
-    m = re.search(r'\(at ([-\d.]+) ([-\d.]+)[^)]*\)\s*(?:\(\w+[^\n]*\n\s*)*?'
+    m = re.search(r'\(at ([-\d.]+) ([-\d.]+)[^)]*\)\s*(?:\(\w[^\n]*\n\s*)*?'
                   r'\(property "Reference" "C3"', (tmp_path / "b.kicad_pcb").read_text())
     assert m and (float(m.group(1)), float(m.group(2))) == _OFF
 
