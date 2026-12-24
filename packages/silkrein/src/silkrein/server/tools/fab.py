@@ -300,8 +300,8 @@ def validate_against_fab(spec: dict | None = None,
     ``violations`` are hard (a build would be refused — e.g. a 0.1 mm trace
     under a 0.127 mm floor); ``warnings`` are advisory. Pass ``routed_pcb`` to
     also scan a routed ``.kicad_pcb`` for tracks/vias/pad holes under the floor. Use
-    it to pre-flight before ``build_project`` and to post-check before ordering.
-    A ``pad hole`` item names a part whose holes the fab cannot drill.
+    it before ``build_project`` and before ordering. ``pad hole``: a part whose
+    holes the fab cannot drill (its floor, not the spec's ``min_hole_mm``).
 
     SR-2553 ``stackup_check``: the stackup against the ones the fab PUBLISHES
     (``list_fab_profiles``) — ``exact``, ``nearest`` with per-layer ``deltas``
