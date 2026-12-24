@@ -62,6 +62,7 @@ from typing import Any
 from silkrein.core.arc_geometry import arc_circle
 from silkrein.core.cli import KiCadCli
 
+from ..router_settings import running
 from .orchestrator import (
     _has_copper_pour,
     _simple_drc_delta,
@@ -756,7 +757,8 @@ def route_with_engine(pcb: Path | str, engine: str, *, out_pcb: Path | str,
     passed lands on the result as ``krt_edge_clearance``."""
     from .krt_edge import krt_edge_options
     krt_options, edge = krt_edge_options(pcb, krt_options, board_edge_clearance_mm)
-    res = _route_with_engine(pcb, engine, out_pcb=out_pcb, krt_options=krt_options, **kw)
+    with running(engine):                        # #143: names the run in the settings log
+        res = _route_with_engine(pcb, engine, out_pcb=out_pcb, krt_options=krt_options, **kw)
     if isinstance(res, dict):
         res.setdefault("krt_edge_clearance", edge)
     return res
@@ -877,7 +879,8 @@ def _route_arm(pcb: Path, arm: str, results: dict[str, dict], *, out_pcb: Path,
     from .hybrid import HYBRIDS, reusable, route_hybrid
     first = results.get(HYBRIDS[arm][0]) if arm in HYBRIDS else None
     if not confirm_pour and reusable(first):
-        return route_hybrid(pcb, arm, out_pcb=out_pcb, verify=True, first_result=first, **kw)
+        with running(arm):
+            return route_hybrid(pcb, arm, out_pcb=out_pcb, verify=True, first_result=first, **kw)
     return route_with_engine(pcb, arm, out_pcb=out_pcb, verify=True,
                              confirm_pour=confirm_pour, **kw)
 
