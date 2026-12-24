@@ -4942,6 +4942,11 @@ with two sizes counts once per size):
 
 - **The rule follows the build.** A part added to the board afterwards in KiCad
   has no rule unless one was already needed; rebuild, or add it by hand.
+- **A written board is graded against the fab, not the spec's own number.**
+  `validate_against_fab(routed_pcb=…)` holds pad holes to the profile's drill
+  floor even when the spec sets `board.design_rules.min_hole_mm`; DRC holds them
+  to the spec's number. The two can differ. The spec-only check and the build's
+  warning use the spec's number.
 - **The price condition is not checked.** `Texas_VQFN-HR-12_…_ThermalVias` has
   0.2 mm holes in 0.4 mm lands, which JLCPCB charges more for.
 - **The spec check reads library ids only.** A generated or fetched footprint is

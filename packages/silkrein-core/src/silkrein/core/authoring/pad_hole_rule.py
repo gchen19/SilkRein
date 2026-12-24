@@ -42,6 +42,9 @@ _REF = re.compile(r'\(property\s+"Reference"\s+"((?:[^"\\]|\\.)*)"')
 _HOLE_PAD = re.compile(r'\(pad\s+(?:"(?:[^"\\]|\\.)*"|[^\s()"]+)\s+(thru_hole|np_thru_hole)\b')
 _DRILL = re.compile(r"\(drill\s+(?:oval\s+)?([\d.]+)(?:\s+([\d.]+))?")
 _NAMED = re.compile(r'\(rule\s+"?' + RULE_NAME + r'"?[\s)]')
+#: The whole rule as this module writes it, at any minimum.
+_OURS = re.compile(r'\(rule "' + RULE_NAME + r'"\s+\(constraint hole_size \(min [\d.]+mm\)\)\s+'
+                   r'\(condition "' + re.escape(RULE_CONDITION) + r'"\)\)\n?')
 _VIA_VARIANT = "_ThermalVias"
 
 
@@ -113,7 +116,8 @@ def _choice(h: PadHoles, layers: int | None, minimum: float, profile, own: bool)
     else:
         keys, same = profiles_that_drill(h, layers)
         if keys:
-            where = f"at {layers} layers" if same else "but only at another layer count"
+            where = ("(check its layer count)" if layers is None else
+                     f"at {layers} layers" if same else "but only at another layer count")
             ways.append(f"set board.fab_profile to one that drills it {where}: "
                         + ", ".join(keys))
     ways.append(f"use the footprint without {_VIA_VARIANT} in its name"
@@ -165,19 +169,34 @@ def pad_hole_dru_rule(min_mm: float) -> str:
             f'\t(condition "{RULE_CONDITION}"))')
 
 
-def _merge(dru: Path, min_mm: float) -> str:
-    """Put the rule in ``dru`` after whatever is there; returns what was done."""
-    block = pad_hole_dru_rule(min_mm) + "\n"
+def _strip(text: str) -> str:
+    """``text`` without the rule this module writes. A rule of the same name with
+    another condition is the user's and stays."""
+    return _OURS.sub("", text)
+
+
+def _merge(dru: Path, min_mm: float | None) -> str | None:
+    """Make ``dru`` hold the rule at ``min_mm``, or not at all for ``None`` (a
+    rebuild on another fab must not keep the last one's). Everything else in the
+    file is untouched. Returns what was done, ``None`` for nothing."""
     text = dru.read_text(errors="replace") if dru.exists() else None
+    if min_mm is None:
+        if text is None or _strip(text) == text:
+            return None
+        dru.write_text(_strip(text))
+        return "removed"
+    block = pad_hole_dru_rule(min_mm) + "\n"
     if text is None:
         dru.write_text("(version 1)\n" + block)
         return "created"
-    if _NAMED.search(text):
+    kept = _strip(text)
+    if _NAMED.search(kept) or [m.group(0).strip() for m in _OURS.finditer(text)] == [
+            block.strip()]:
         return "kept_existing"
-    head = "" if text.strip() else "(version 1)\n"
-    sep = "" if not text or text.endswith("\n") else "\n"
-    dru.write_text(text + sep + head + block)
-    return "appended"
+    head = "" if kept.strip() else "(version 1)\n"
+    sep = "" if not kept or kept.endswith("\n") else "\n"
+    dru.write_text(kept + sep + head + block)
+    return "appended" if kept == text else "rewritten"
 
 
 def apply_pad_hole_rule(pcb: Path | str, board) -> tuple[dict | None, list[str]]:
@@ -186,8 +205,9 @@ def apply_pad_hole_rule(pcb: Path | str, board) -> tuple[dict | None, list[str]]
     Returns ``(rule, warnings)``. ``rule`` is ``None``, or ``{min_mm, refs, dru,
     action}`` when the board has holes the fab drills and the board-wide minimum
     refuses: the rule is then in the ``.kicad_dru`` beside the board (``action``
-    is ``"created"``, ``"appended"`` or ``"kept_existing"``). ``warnings`` has one
-    message per footprint whose holes the fab does not drill."""
+    is ``"created"``, ``"appended"``, ``"rewritten"`` or ``"kept_existing"``). With
+    ``None``, a rule left there by an earlier build is taken out. ``warnings`` has
+    one message per footprint whose holes the fab does not drill."""
     pcb = Path(pcb)
     _profile, all_min, pad_min, _own = board_floors(board)
     try:
@@ -197,9 +217,10 @@ def apply_pad_hole_rule(pcb: Path | str, board) -> tuple[dict | None, list[str]]
     warnings = [c["message"] for c in pad_hole_conflicts(holes, board)]
     refs = list(dict.fromkeys(h.ref for h in holes
                               if h.plated and h.hole_mm >= pad_min - _EPS))
-    if not refs:
-        return None, warnings
     dru = pcb.with_suffix(".kicad_dru")
+    if not refs:
+        _merge(dru, None)
+        return None, warnings
     return {"min_mm": pad_min, "refs": refs, "dru": str(dru),
             "action": _merge(dru, pad_min)}, warnings
 

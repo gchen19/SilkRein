@@ -89,6 +89,36 @@ def test_the_rule_is_added_once_and_keeps_the_users_rules(tmp_path):
     assert dru.read_text() == text
 
 
+def test_a_board_that_no_longer_qualifies_loses_the_rule(tmp_path):
+    small = _write(tmp_path, _fp("U1", _pad("thru_hole", "0.2")))
+    dru = small.with_suffix(".kicad_dru")
+    mine = '(version 1)\n(rule "mine"\n\t(constraint clearance (min 0.3mm)))\n'
+    dru.write_text(mine)
+    for other in (_board("oshpark_2layer"), _board("generic_2layer"), _board(min_hole_mm=0.35)):
+        apply_pad_hole_rule(small, _board())
+        assert "pad_hole_size" in dru.read_text()
+        assert apply_pad_hole_rule(small, other)[0] is None
+        assert dru.read_text() == mine
+    apply_pad_hole_rule(small, _board())      # the part is swapped for one without holes
+    _write(tmp_path, _fp("U1", _pad("thru_hole", "1.0")))
+    assert apply_pad_hole_rule(small, _board()) == (None, [])
+    assert dru.read_text() == mine
+
+
+def test_another_minimum_is_rewritten_and_a_users_own_rule_is_not(tmp_path):
+    pcb = _write(tmp_path, _fp("U1", _pad("thru_hole", "0.2")))
+    dru = pcb.with_suffix(".kicad_dru")
+    dru.write_text("(version 1)\n" + pad_hole_dru_rule(0.15) + "\n")
+    assert apply_pad_hole_rule(pcb, _board())[0]["action"] == "rewritten"
+    assert dru.read_text() == "(version 1)\n" + pad_hole_dru_rule(0.2) + "\n"
+    theirs = ('(version 1)\n(rule "pad_hole_size"\n\t(constraint hole_size (min 0.1mm))\n'
+              '\t(condition "A.Reference == \'U1\'"))\n')
+    dru.write_text(theirs)
+    assert apply_pad_hole_rule(pcb, _board())[0]["action"] == "kept_existing"
+    apply_pad_hole_rule(pcb, _board("generic_2layer"))
+    assert dru.read_text() == theirs
+
+
 @pytest.mark.parametrize("board", [_board("generic_2layer"), None,
                                    _board(min_hole_mm=0.35)])
 def test_no_rule_where_the_fab_or_the_spec_says_no(tmp_path, board):
@@ -120,6 +150,12 @@ def test_a_conflict_names_the_parts_and_a_choice_that_works():
     (hdi,) = pad_hole_conflicts([PadHoles("U3", "a:b_ThermalVias", True, 0.15, 1)], _board())
     assert "only at another layer count: jlcpcb_hdi_6layer" in hdi["message"]
     assert "without _ThermalVias" in hdi["message"]
+
+
+def test_an_unknown_layer_count_is_not_called_another_one():
+    text = "(kicad_pcb\n" + _fp("U1", _pad("thru_hole", "0.2")) + ")"
+    (v,) = scan_board_pad_holes(text, FAB_PROFILES["generic_2layer"], None)
+    assert "another layer count" not in v["message"] and "jlcpcb_2layer" in v["message"]
 
 
 def test_the_relaxed_floor_is_for_plated_holes_only():
@@ -178,6 +214,16 @@ def test_the_generic_build_names_the_conflict_the_first_time(tmp_path):
     (w,) = [w for w in res["warnings"] if "pad hole" in w]
     assert "U1" in w and "jlcpcb_2layer" in w
     assert len(_drill_errors(Path(res["files"]["pcb"]), tmp_path / "a.json")) == 12
+
+
+@_needs_stock
+def test_a_rebuild_on_another_fab_drops_the_rule(tmp_path):
+    """The rule a JLC build wrote must not hide the holes from the next fab's DRC."""
+    counts = []
+    for profile in ("jlcpcb_2layer", "generic_2layer", "oshpark_2layer", "jlcpcb_2layer"):
+        res = pb.build_project(_spec(profile), tmp_path, project_name="b", schematic=False)
+        counts.append(len(_drill_errors(Path(res["files"]["pcb"]), tmp_path / "a.json")))
+    assert counts == [0, 12, 12, 0]
 
 
 @_needs_stock
