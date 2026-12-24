@@ -380,6 +380,7 @@ def export_fab_package(
     three_d_format: str = "step",
     bom_variants: Optional[list[str]] = None,
     bom_columns: dict | None = None,
+    pos_variants: list[str] | None = None,
     zip_bundle: bool = False,
     jlc_catalog: bool = False,
     panel: dict | None = None,
@@ -394,40 +395,38 @@ def export_fab_package(
 ) -> dict:
     """One-call fabrication bundle: gerbers, drill, P&P, BOM(s), PDFs, STEP, manifest.
 
-    Writes ``gerbers/``, ``drill/`` (+ map, report),
-    ``pick_and_place.csv``, ``bom*.csv``, PDFs, ``board.step``, ``README.md``,
-    ``manifest.json`` (per-file SHA-256). A failed stage is in ``errors``
-    (``ok`` False); the rest ships.
+    Writes ``gerbers/``, ``drill/``, ``pick_and_place.csv``, ``bom*.csv``,
+    PDFs, ``board.step``, ``README.md``, ``manifest.json`` (SHA-256s). A failed
+    stage is in ``errors`` (``ok`` False); the rest ships.
 
     **Stackup:** ``stackup`` names the fab stackup the board equals
-    (or says undetermined), its ``source`` and ``impedance_table``;
+    (or undetermined), ``source``, ``impedance_table``;
     ``STACKUP_ORDER_NOTE.txt``: which to SELECT.
 
     **KiCad's DRC runs first** into ``drc.json``; ``drc`` has counts
-    and a ``verdict`` (``pass`` | ``fail`` | ``unchecked``). Open nets or DRC
-    errors only WARN — read it before ordering; ``strict_drc=True``: errors.
+    and a ``verdict`` (``pass`` | ``fail`` | ``unchecked``). Open nets / DRC
+    errors only WARN; ``strict_drc=True``: errors.
 
-    P&P drops what the BOM drops: DNP follows the schematic (SR-2607);
-    ``dnp_reconcile`` names disagreeing refs.
+    P&P drops what the BOM drops: DNP follows the schematic; ``dnp_reconcile``
+    names disagreeing refs.
 
     - ``bom_variants``: raw (default), jlcpcb, lcsc, digikey, mouser, pcbway,
       generic (``bom_columns``={header: field}); gaps → bom_reports.
+    - ``pos_variants=["jlcpcb"]``: JLC P&P; unverified rotations → pos_reports.
     - ``jlc_catalog=True`` (needs ``"jlcpcb"``): JLC basic/extended, stock,
       MOQ; offline: warns.
-    - ``interchange`` (default none): ``"ipcd356"`` (``board.d356``,
-      bare-board test netlist), ``"ipc2581"`` (``board.ipc2581.xml``),
-      ``"odb"`` (``board.odb.zip``) — hashed, checked under ``interchange``;
-      malformed is an error.
+    - ``interchange`` (default none): ``"ipcd356"`` (bare-board test
+      netlist), ``"ipc2581"``, ``"odb"`` — checked; malformed is an error.
     - ``drawings`` (default none): ``"assembly"`` (PDF per populated
-      side: outlines, refs, DNP crossed out), ``"fab"`` (dimensions, drill
-      table, stackup, ``fab_profile``'s floors).
+      side, DNP crossed out), ``"fab"`` (dimensions, drill table, stackup,
+      ``fab_profile``'s floors).
     - ``panel`` (e.g. ``{"rows": 2, "cols": 2, "rail_mm": 5}``): also
       ships the PANEL's gerbers / drill / P&P in ``panel/``.
     - ``antennas`` (SR-767, ``[{"ref", "f0_hz"}]``): ``openems_antenna_gate``
       verdicts checked; stale WARN, REFUSED errors.
-    - ``isolation`` (SR-752): domains get ``safety_spacing.json`` / ``.md``
+    - ``isolation``: domains get ``safety_spacing.json`` / ``.md``
       (required vs DRC-measured); the spec's block cross-checks.
-    - ``refill_zones=False`` (SR-2309) plots the stored fill.
+    - ``refill_zones=False`` plots the stored fill.
     - ``include_3d``, ``three_d_format``, ``name``, ``zip_bundle``;
       ``on_escaping_models``: ``export_pcb_3d``.
     """
@@ -440,6 +439,7 @@ def export_fab_package(
         three_d_format=three_d_format,
         bom_variants=bom_variants or ["raw"],
         bom_columns=bom_columns,
+        pos_variants=pos_variants or (),
         zip_bundle=zip_bundle,
         jlc_catalog=jlc_catalog,
         panel=panel,
