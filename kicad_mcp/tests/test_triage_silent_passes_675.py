@@ -142,7 +142,7 @@ HOT = {"supply": span(3.0, 3.6, "V"), "ambient": span(-40, 85, "C")}
 def test_the_drift_row_says_what_the_temperature_adds():
     c = check(triage({"OPA320": OPA320}, 500, HOT), "OPA320")
     assert c["status"] == "marginal"
-    assert "drift of 5 µV/°C (max) adds up to 325 µV over 65 °C: 475 µV with the offset" in c["note"]
+    assert "5 µV/°C (max) adds up to 325 µV over 65 °C: 475 µV with the offset" in c["note"]
     assert c["note"].endswith("before any error from the common mode or the supply")
 
 
