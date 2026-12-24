@@ -10,7 +10,7 @@ import re
 
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.rule_layout import draw, search
+from silkrein.schematic.authoring.rule_layout import draw, search, sheet_text
 from silkrein.schematic.authoring.rule_layout.likeness import drawn_alike
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.reading import Reading
@@ -100,6 +100,9 @@ def test_a_like_drawing_may_not_cost_a_crossing(monkeypatch):
     before = draw(spec)
 
     class Never:
+        def worth(self, _m, _s):
+            return 1000.0
+
         def miss(self, _m, _s):
             return 1
 
@@ -166,3 +169,32 @@ def test_the_reset_parts_hang_on_the_wire_of_the_pin(name):
     assert len(hung) == 3
     level = [sorted((a[0], b[0])) for n, a, b in d.wires if n == "NRST" and a[1] == b[1] == row]
     assert all(any(x0 <= q.at[0] <= x1 for x0, x1 in level) for q in hung)
+
+
+# --- a group that reads as alike already ------------------------------------------
+
+def _buttons():
+    """Two buttons with their pull-ups at neighbouring pins of a header."""
+    return written("""
+J1 | IO | Connector:Conn_01x07_Socket | x
+J2 | ANT | Connector:Conn_01x01_Socket | x
+J3 | POWER | Connector:Conn_01x02_Socket | x
+R1 | 10k
+R2 | 10k
+SW1 | STOP | Switch:SW_Push | x
+SW2 | START | Switch:SW_Push | x
+""", """
++9V: J1.2 J1.5 J1.6 J3.2 R1.1 R2.1
+GND: J1.1 J3.1 SW1.2 SW2.2
+STOP: J1.3 R1.2 SW1.1
+START: J1.4 R2.2 SW2.1
+ANT: J1.7 J2.1
+""")
+
+
+def test_buttons_that_differ_in_their_widths_alone_stay_as_they_are(monkeypatch):
+    """The wires of both pins ran straight, each with its pull-up above and its button below. The
+    like drawing put one under the other, with a jog at the header."""
+    with_wish = sheet_text(draw(_buttons()).drawing)
+    monkeypatch.setattr(search._Search, "_wishes", lambda self: None)
+    assert sheet_text(draw(_buttons()).drawing) == with_wish

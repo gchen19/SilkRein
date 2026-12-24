@@ -274,7 +274,7 @@ class _Search:
         """Draw like channels alike, and small groups at their pin, where that costs no crossing:
         a short climb for each wish that the best arrangement leaves open."""
         sv, m = self.sv, self.sv.m
-        open_ = [w for w in wishes(sv) if w.miss(m, self.top[0])]
+        open_ = [w for w in wishes(sv) if w.miss(m, self.top[0]) and w.worth(m, self.top[0])]
         spare = sv.evals // (WISH * max(1, len(open_)))
         for wish in open_:
             old, budget = self.top, self.max_evals
@@ -293,7 +293,7 @@ class _Search:
             new = self.top
             if new is None or any(w.miss(m, new[0]) for w in sv.wishes) \
                     or new[0].cross > old[0].cross \
-                    or new[0].cost > old[0].cost + wish.worth(m):
+                    or new[0].cost > old[0].cost + wish.worth(m, old[0]):
                 self.top, self.known = old, {}
                 sv.wishes = sv.wishes[:-1]
 

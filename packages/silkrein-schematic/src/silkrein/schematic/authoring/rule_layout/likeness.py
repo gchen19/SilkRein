@@ -21,6 +21,7 @@ MOST = 8  # channels of one group
 _NEAR = 1.3  # millimetres that two like drawings may differ
 _HANGS = 8.0  # grid rows from a pin to the middle of what hangs right at it
 _DETOUR = 20.0  # what a like drawing of parts that only hang on their wires may cost more
+_LEAN = 3.0  # grid rows that parts of like channels may stand higher or lower, to be read as alike
 _WORTH = 40.0  # the price of each thing that is not alike, in the search for a like drawing
 
 
@@ -108,26 +109,52 @@ class Alike:
         self.group = group
         self.nodes = {n for c in group for n in c.nodes}
 
-    def worth(self, m):
-        """What the drawing may cost more for it: parts that only hang on their wires are easily
-        read one by one, so they do not get a detour; a channel in the line has no limit."""
+    def worth(self, m, s):
+        """What the drawing may cost more than the present ``s`` for it: parts that only hang on
+        their wires are easily read one by one, so they do not get a detour, and channels of
+        hanging parts that differ in their widths alone are read as alike already. A channel in
+        the line has no limit."""
         first = self.group[0]
-        return math.inf if first.parts or m.nodes[first.hub].kind == "S" else _DETOUR
+        if m.nodes[first.hub].kind == "S":
+            return math.inf
+        if not first.parts:
+            return _DETOUR
+        return 0.0 if self._only_wider(m, s) else math.inf
 
-    def miss(self, m, s):
-        """How much of the arrangement ``s`` is not alike; 0 when all of it is."""
+    def _only_wider(self, m, s):
+        """Has every channel the same parts, turned alike, in the same order at the same heights,
+        all on one side of the chip or the header?"""
+        bodies, _feet = self._rows(s)
+        first, hosts = self.group[0], [s.at[r] for r in _shared(m, self.group) if r in s.at]
+        for c in self.group:
+            columns = [s.at[n] for n in c.nodes]
+            if any(min(columns) < x < max(columns) for x in hosts):
+                return False
+            for x, y in zip(first.nodes, c.nodes, strict=True):
+                a, b = s.at[x] - s.at[first.hub], s.at[y] - s.at[c.hub]
+                lean = (bodies[y] - bodies[c.hub]) - (bodies[x] - bodies[first.hub])
+                if (a > 0) - (a < 0) != (b > 0) - (b < 0) or abs(lean) > _LEAN \
+                        or _turned_apart(m, s, x, y):
+                    return False
+        return True
+
+    def _rows(self, s):
+        """``{node: row of its body}``, ``{node: [rows of what else it draws]}``"""
         bodies, feet = {}, defaultdict(list)
         for i, k in enumerate(s.key):
             if k[0] in self.nodes and s.els[i].draw and not s.els[i].row:
                 bodies.setdefault(k[0], s.y[i])
             elif k[0] in self.nodes:
                 feet[k[0]].append(s.y[i])
+        return bodies, feet
+
+    def miss(self, m, s):
+        """How much of the arrangement ``s`` is not alike; 0 when all of it is."""
+        bodies, feet = self._rows(s)
         first, out = self.group[0], 0.0
         for c in self.group:
             for x, y in zip(first.nodes, c.nodes, strict=True):
-                a, b = _taught(m, x, y, s.opt[x]), s.opt[y]
-                out += sum(a.get(k) != b.get(k) for k in ("left", "cap", "wired"))
-                out += a.get("pose", "S") != b.get("pose", "S")
+                out += _turned_apart(m, s, x, y)
         if not (first.parts or m.nodes[first.hub].kind == "S"):
             return out + self._strays(m, s, bodies)
         for c in self.group:
@@ -160,6 +187,13 @@ class Alike:
 
     def starts(self, m, lay, opt):
         return in_step(m, self.group, lay, opt)
+
+
+def _turned_apart(m, s, x, y):
+    """In how many ways that a reader sees the parts ``x`` and ``y`` stand differently."""
+    a, b = _taught(m, x, y, s.opt[x]), s.opt[y]
+    return sum(a.get(k) != b.get(k) for k in ("left", "cap", "wired")) + (
+        a.get("pose", "S") != b.get("pose", "S"))
 
 
 def in_step(m, group, lay, opt):
