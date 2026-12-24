@@ -299,9 +299,10 @@ def validate_against_fab(spec: dict | None = None,
     Returns ``{ok, profile, violations[], warnings[], stackup_check}``.
     ``violations`` are hard (a build would be refused — e.g. a 0.1 mm trace
     under a 0.127 mm floor); ``warnings`` are advisory. Pass ``routed_pcb`` to
-    also scan a routed ``.kicad_pcb`` for tracks/vias/pad holes under the floor. Use
-    it before ``build_project`` and before ordering. ``pad hole``: a part whose
-    holes the fab cannot drill (its floor, not the spec's ``min_hole_mm``).
+    also scan a routed ``.kicad_pcb`` for tracks/vias/pad holes under the floor
+    (clearances: ``not_checked`` names the tool). Use it before
+    ``build_project`` and before ordering. ``pad hole``: a part whose holes
+    the fab cannot drill (its floor, not the spec's ``min_hole_mm``).
 
     SR-2553 ``stackup_check``: the stackup against the ones the fab PUBLISHES
     (``list_fab_profiles``) — ``exact``, ``nearest`` with per-layer ``deltas``
@@ -310,8 +311,7 @@ def validate_against_fab(spec: dict | None = None,
     whose copper count differs from ``layers`` is a violation. With
     ``routed_pcb`` the stackup WRITTEN in the file is compared too
     (``board_file``). **A board file validates on its own:** omit ``spec``,
-    pass ``routed_pcb`` + ``fab_profile`` (layer count, written stackup,
-    thickness, routed track/via floors; spec-level checks are not run).
+    pass ``routed_pcb`` + ``fab_profile`` (spec-level checks are not run).
 
     SR-352: chip-passive footprints (0402/0201/01005) and the board's
     ``density`` are checked against the profile's assembly floor and the
