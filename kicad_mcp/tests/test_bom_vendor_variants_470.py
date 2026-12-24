@@ -77,7 +77,7 @@ def test_write_variant_reads_distributor_aliases(tmp_path):
     bv.write_variant(rows, "mouser", tmp_path)
     _, dk = _read(tmp_path / "bom.digikey.csv")
     _, mo = _read(tmp_path / "bom.mouser.csv")
-    assert dk[0]["Digi-Key Part Number"] == "D1-ND"
+    assert dk[0]["DigiKey Part Number"] == "D1-ND"
     assert mo[0]["Mouser Part Number"] == "595-M1"
 
 
@@ -93,18 +93,18 @@ def test_digikey_variant(tmp_path):
     res = _export(tmp_path, ["digikey"])
     assert not res["errors"], res["errors"]
     header, rows = _read(tmp_path / "bom.digikey.csv")
-    assert header == ["Quantity", "Digi-Key Part Number", "Manufacturer Part Number",
-                      "Manufacturer", "Reference Designator", "Customer Reference"]
+    assert header == ["Quantity 1", "DigiKey Part Number", "Manufacturer Part Number",
+                      "Manufacturer Name", "Reference Designator", "Customer Reference"]
     by_ref = {r["Reference Designator"]: r for r in rows}
     assert set(by_ref) == {"C1", "R1,R2", "R3"}          # C2 is DNP
-    assert by_ref["R1,R2"]["Quantity"] == "2"
-    assert by_ref["R1,R2"]["Digi-Key Part Number"] == "311-10.0KHRCT-ND"
-    assert by_ref["C1"]["Digi-Key Part Number"] == ""
+    assert by_ref["R1,R2"]["Quantity 1"] == "2"
+    assert by_ref["R1,R2"]["DigiKey Part Number"] == "311-10.0KHRCT-ND"
+    assert by_ref["C1"]["DigiKey Part Number"] == ""
     assert by_ref["C1"]["Manufacturer Part Number"] == "GRM21BR71H104KA01L"
     rep = res["reports"]["digikey"]
     assert _missing(rep) == {
-        "C1": ["Digi-Key Part Number"],
-        "R3": ["Digi-Key Part Number", "Manufacturer Part Number"],
+        "C1": ["DigiKey Part Number"],
+        "R3": ["DigiKey Part Number", "Manufacturer Part Number"],
     }
     assert rep["format_checked"] is True and rep["too_long"] == []
     assert any("bom.digikey.csv: 2 of 3" in w for w in res["warnings"])
@@ -224,7 +224,7 @@ def test_a_line_never_hides_differing_distributor_numbers(tmp_path):
     sch.write_text(text[:first] + '"311-OTHER-ND"' + text[first + len('"311-10.0KHRCT-ND"'):])
     bv.export_variants(_cli(), sch, tmp_path, ["digikey"])
     _, rows = _read(tmp_path / "bom.digikey.csv")
-    pns = sorted(r["Digi-Key Part Number"] for r in rows
+    pns = sorted(r["DigiKey Part Number"] for r in rows
                  if r["Reference Designator"] in ("R1", "R2"))
     assert pns == ["311-10.0KHRCT-ND", "311-OTHER-ND"]
 

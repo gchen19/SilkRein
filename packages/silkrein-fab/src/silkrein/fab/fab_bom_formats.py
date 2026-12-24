@@ -13,7 +13,7 @@ each source with ``access``:
 
 ``states`` is what that source says, in our words. LCSC's is the only vendor
 template file that was opened (it is not in this repository), and no file was
-uploaded to any vendor but Mouser; ``not_checked`` says what that leaves open.
+uploaded to any vendor but Mouser and DigiKey; ``not_checked`` says what that leaves open.
 """
 from __future__ import annotations
 
@@ -58,9 +58,18 @@ FORMATS: dict[str, dict] = {
     },
     "digikey": {
         "checked": True,
-        "required_by_vendor": [["Digi-Key Part Number"], ["Manufacturer Part Number"],
-                               ["Quantity"]],
+        "required_by_vendor": [["DigiKey Part Number", "Manufacturer Part Number"]],
         "basis": [
+            {"url": "https://www.digikey.com/en/mylists", "access": "screen",
+             "date": "2026-12-24",
+             "states": "the mapping screen after an upload of a three-part file: it asks for "
+                       "the row where the part info begins; with row 2 chosen every column "
+                       "was at 'Skip', though named as in its list. With only DigiKey Part "
+                       "Number set it lets you continue, so a quantity left at 'Skip' is not "
+                       "caught. The choices are Manufacturer Name, "
+                       "Manufacturer Part Number, DigiKey Part Number, Customer Reference, "
+                       "Reference Designator, Quantity 1 to 6, Alternate or Substitute Part, "
+                       "Note and Attrition %"},
             {"url": "https://forum.digikey.com/t/857",
              "access": "read", "date": _READ_ON, "page_updated": "2025-06-11",
              "states": "a DigiKey employee's guide to uploading a KiCad BOM: assign columns to "
@@ -84,9 +93,8 @@ FORMATS: dict[str, dict] = {
              "states": "users report that myLists cuts a reference designator field at 255 "
                        "characters without a message; an employee passed it on (2024-04-24)"},
         ],
-        "not_checked": "www.digikey.com refuses automated reading, so today's myLists upload "
-                       "screen was not seen and no file was uploaded; check the mapping screen "
-                       "after the upload",
+        "not_checked": "the steps after the mapping screen. On it, choose row 2 (row 1 has the "
+                       "column names) and set each column by hand to the choice of the same name",
     },
     "mouser": {
         "checked": True,

@@ -3528,17 +3528,21 @@ Method: `design/footprint_symbol_methodology_570.md`.
 
 ## Vendor BOM variants — formats and distributor numbers (#470)
 
-- **Every vendor format is checked, only Mouser's by an upload.** Read 2026-12-23:
+- **Every vendor format is checked, only Mouser's and DigiKey's by an upload.** Read 2026-12-23:
   `jlcpcb` against JLCPCB's two help pages, `pcbway` against the README and the upload
   file of PCBWay's own KiCad plug-in, `lcsc` against LCSC's BOM page and its template
-  file, `digikey` against what DigiKey's staff wrote on its forum and its KiCad add-on
-  (www.digikey.com refuses automated reading, so today's upload screen was not seen),
+  file, `digikey` against what DigiKey's staff wrote on its forum, its KiCad add-on and, on
+  2026-12-24, a three-part file uploaded as far as the mapping screen,
   `mouser` by uploading a three-part file as far as the mapping screen. `generic` is the
   caller's. Each `bom_reports[variant]` has the pages, the date and what is open
   (`format_checked`, `format_note`, `format_basis`; source: `fab_bom_formats.py`).
 - **Mouser has no field for reference designators.** `bom.mouser.csv` keeps the column for
   the reader; leave it unset on Mouser's mapping screen. "Customer Part #" is cut at 21
   characters.
+- **Set DigiKey's columns yourself, the quantity above all.** Tried 2026-12-24: with
+  DigiKey's own names and row 2 chosen, every column was at "Skip", and it lets you
+  continue without a quantity. Choose row 2 as the start of the part info (row 1 has the
+  column names) and set each column of `bom.digikey.csv` to the choice of the same name.
 - **DigiKey's myLists cuts long reference lists.** Its users report 255 characters, with
   no message. `bom.digikey.csv` keeps the full text; a longer cell gets a warning and an
   entry in `bom_reports["digikey"]["too_long"]`. Quantities are not affected. The label on

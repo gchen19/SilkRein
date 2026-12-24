@@ -84,14 +84,15 @@ VARIANTS: dict[str, dict] = {
     "digikey": {
         "filename": "bom.digikey.csv",
         "columns": (
-            ("Quantity", "Quantity"),
-            ("Digi-Key Part Number", "DigiKey"),
+            # DigiKey's own names: its upload has every column picked by hand (#660)
+            ("Quantity 1", "Quantity"),
+            ("DigiKey Part Number", "DigiKey"),
             ("Manufacturer Part Number", "MPN"),
-            ("Manufacturer", "Manufacturer"),
+            ("Manufacturer Name", "Manufacturer"),
             ("Reference Designator", "Reference"),
             ("Customer Reference", "Value"),
         ),
-        "required": ("Quantity", "Digi-Key Part Number", "Manufacturer Part Number"),
+        "required": ("Quantity 1", "DigiKey Part Number", "Manufacturer Part Number"),
         # myLists cuts a longer one without a message (forum.digikey.com/t/35801)
         "max_length": {"Reference Designator": 255},
     },
