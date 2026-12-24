@@ -367,6 +367,20 @@ def _select_parts(opamp_request: dict | None, power: dict | None,
     return {"mode": "triage", "selections": selections}, pool
 
 
+def _keep_search(sel: dict, before: list, warnings: list) -> None:
+    """A retry judges what the first attempt's search read, so it says what that was."""
+    from silkrein.parts.footprints.triage_search import coverage_warnings
+
+    source = next((s["source"] for s in before
+                   if s["part_class"] == "opamp" and "source" in s), None)
+    if source is None:
+        return
+    sel["source"] = source
+    if missed := coverage_warnings(source):
+        sel["warnings"] = [*missed, *sel.get("warnings", [])]
+        warnings.extend(f"part_selection (opamp): {w}" for w in missed)
+
+
 def _select_for_attempt(result: dict, opamp_request: dict | None, pool: list | None,
                         part_candidates: dict | None, pipeline: list,
                         warnings: list) -> tuple[dict | None, list | None]:
@@ -387,6 +401,7 @@ def _select_for_attempt(result: dict, opamp_request: dict | None, pool: list | N
         pool = (part_candidates or {}).get("opamp")
     sel, pool = _select_opamp(opamp_request, pool, pipeline, warnings)
     record = result["part_selection"]
+    _keep_search(sel, record["selections"], warnings)
     record["selections"] = [sel, *(s for s in record["selections"]
                                    if s["part_class"] != "opamp")]
     return sel, pool

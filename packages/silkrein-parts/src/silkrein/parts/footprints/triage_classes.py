@@ -170,7 +170,10 @@ CLASS_ATTRIBUTE_MAPS: dict[str, dict] = {
     # so the architect→triage path connects without translation.
     "opamp": {
         "display": "operational amplifier",
-        "search_keywords": "rail-to-rail op amp operational amplifier",
+        "search_keywords": "op amp operational amplifier",
+        # words for a yes/no field, when the spec asks for a yes
+        "flag_keywords": {"rail_to_rail_output": "rail-to-rail",
+                          "rail_to_rail_input": "rail-to-rail"},
         "fields": (
             AttributeSpec("gain_bandwidth_hz", ("Gain Bandwidth Product",),
                           "quantity"),

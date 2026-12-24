@@ -486,9 +486,10 @@ def triage_parts(
     gate_voltage: ``value`` (+ ``tolerance_pct``) or ``min``, ``max``.
 
     ``build`` (+ attrition_pct): price and stock at that count, else ONE.
-    Mixed currencies: ``currency`` {base, rates}.
+    ``currency``: {base, rates}.
 
-    ``candidates``: listings, else a search at ``source`` digikey | mouser.
+    ``candidates``: listings, else a search at ``source`` digikey | mouser:
+    4 calls of ``limit``.
 
     ``part_class``: ldo, buck, boost, buck_boost, power_module, load_switch,
     voltage_reference, opamp, comparator, adc, mosfet, mlcc, resistor,
@@ -497,7 +498,7 @@ def triage_parts(
     max_unit_price, max_moq.
 
     ``ranking``: lexicographic, weighted (``weights`` {field: w}), pareto.
-    ``selection_ok``: ``best`` meets all. ``alternates_for``: find_alternates.
+    ``selection_ok``: ``best`` meets all. ``alternates_for``: a part.
     ``electrical_characteristics_dir``: datasheet tables; ``curves_dir``: plots.
 
     Size: height_mm, area_mm2.

@@ -339,8 +339,24 @@ def _check_constraint(con: Constraint, fields: dict) -> Check:
     return Check(con.field, con.op, required, actual.display(), status, note)
 
 
-_LIFECYCLE_FAIL = ("obsolete", "discontinued", "end of life", "last time buy")
-_LIFECYCLE_MARGINAL = ("not for new design", "nrnd")
+_LIFECYCLE_FAIL = ("obsolete", "discontinued", "end of life", "end-of-life", "eol",
+                   "last time buy")
+#: DigiKey's wording, the short form, and Mouser's.
+_LIFECYCLE_MARGINAL = ("not for new design", "nrnd", "not recommended for new design")
+#: Mouser marks a part it has just begun to sell with one of the last two.
+_LIFECYCLE_ACTIVE = ("active", "new product", "new at mouser")
+
+
+def lifecycle_kind(status: Any) -> str:
+    """``"active"`` | ``"nrnd"`` | ``"gone"`` | ``"unknown"`` (none given) | ``"other"``."""
+    low = str(status or "").strip().lower()
+    if not low:
+        return "unknown"
+    if low in _LIFECYCLE_ACTIVE:
+        return "active"
+    if any(k in low for k in _LIFECYCLE_FAIL):
+        return "gone"
+    return "nrnd" if any(k in low for k in _LIFECYCLE_MARGINAL) else "other"
 
 
 def _candidate_moq(candidate: dict) -> Optional[int]:
@@ -377,19 +393,18 @@ def _check_availability(floor: AvailabilityFloor, candidate: dict) -> list[Check
                             f"only {int(stock)} in stock"))
     if floor.lifecycle != "any":
         status_raw = str(candidate.get("product_status") or "").strip()
-        low = status_raw.lower()
+        kind = lifecycle_kind(status_raw)
         req = f"lifecycle {floor.lifecycle}"
         accept_nrnd = floor.lifecycle == "active_or_nrnd"
-        is_nrnd = any(k in low for k in _LIFECYCLE_MARGINAL)
-        if not status_raw:
+        if kind == "unknown":
             checks.append(Check("lifecycle", "==", req, None, "marginal",
                                 "lifecycle unknown"))
-        elif low == "active" or low == floor.lifecycle:
+        elif kind == "active":
             checks.append(Check("lifecycle", "==", req, status_raw, "meets"))
-        elif any(k in low for k in _LIFECYCLE_FAIL):
+        elif kind == "gone":
             checks.append(Check("lifecycle", "==", req, status_raw, "fails",
                                 f"lifecycle is {status_raw}"))
-        elif is_nrnd:
+        elif kind == "nrnd":
             # NRND is acceptable under active_or_nrnd, flagged under active.
             checks.append(Check("lifecycle", "==", req, status_raw,
                                 "meets" if accept_nrnd else "marginal",
