@@ -133,6 +133,7 @@ def check_spec(spec: dict) -> dict:
       ``poses.*`` (no ``at_mm``, stacked parts, overlapping bodies, ``rotation_deg``
       without ``pcb_rotation_deg`` when ``pcb_at_mm`` is used), ``motif.*``.
     * ``sheets`` — per sheet: parts, nets, cross-sheet nets, subsystems.
+    * ``sheet_layout`` — ``drawn_by`` ``rule`` or ``search``. The next two hold for ``search``.
     * ``net_plan`` — per net: ``kind`` (power | global | hierarchical | local),
       ``sheets``, per-sheet port ``direction`` and its source, ``label`` for local
       nets (``one_global_label`` | ``plain``).
