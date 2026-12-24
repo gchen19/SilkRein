@@ -21,11 +21,11 @@ from .oscillator_figure import drawable
 from .own_taps import own_taps
 from .poses import turns
 from .pulls import cut_off
-from .rail_names import is_supply_name
+from .rail_names import is_known_supply, is_supply_name
 from .sheet import Drawing
 from .sides import plan_sides
 from .split_nets import halves
-from .values import AMPLIFIERS, PASSIVE2, PLUGS, letter, value_num
+from .values import AMPLIFIERS, CHIPS, PASSIVE2, PLUGS, letter, value_num
 
 FILTER_OHMS = 47.0  # a resistor in a supply line up to this value filters; above, it is a load
 _SIGNAL_NAMES = {"switch", "boot", "feedback", "comp", "gate_hi", "gate_lo"}
@@ -129,6 +129,10 @@ class Model:
                 kinds[q.net].add(q.type)
         return {n for n in kinds if FLAG_CLASH & kinds[n] and "power_in" not in kinds[n]}
 
+    def given(self, n):
+        """Does an output pin give this net, so that a supply symbol on it would be an error?"""
+        return n in self.sent or "output" in self.types[n]
+
     def _feeds_a_chip(self, n):
         """A supply pin of a chip, at most its enable pin as well, and a capacitor to ground."""
         nn = self.nodes_of[n]
@@ -143,8 +147,12 @@ class Model:
 
     def _is_supply(self, n, nn):
         types, named = self.types[n], is_supply_name(n)
-        if "output" in types or n in self.sent or rail_role(n)[0] in _SIGNAL_NAMES:
+        if n in self.sent or rail_role(n)[0] in _SIGNAL_NAMES or (
+            "output" in types and not (named and self._from_a_module(n))
+        ):
             return False
+        if named and is_known_supply(n):
+            return True  # KiCad has a symbol of this name, and a reader looks for it (O18)
         if self.output_name(n):  # O11: a rail only where a regulator makes it
             return self.made(n)
         if types & {"power_in", "power_out"}:
@@ -156,6 +164,12 @@ class Model:
         if types == {"input"} and chips and not stores:
             return False  # signal inputs are all that reads it, whatever its name
         return (named and not self._is_reference(n, nn)) or self._feeds(n, nn)
+
+    def _from_a_module(self, n):
+        """Does the plain output on this net belong to no chip, as that of a converter module, and
+        does a supply pin read the net? What a chip gives by such a pin is a wire with its name."""
+        gives = {r for r in self.dev for q in self.d.pins(r) if q.net == n and q.type == "output"}
+        return "power_in" in self.types[n] and not any(self.kind[r] in CHIPS for r in gives)
 
     def _through_resistor(self, nn):
         """One pin behind one resistor: the lamp of a display, no supply."""

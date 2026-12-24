@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import re
 
+from .connectivity import netcheck
 from .grid import G, boxes_overlap, drawn_width
 from .net_use import is_auto_name
 from .paint import tidy
+from .rail_names import is_known_supply
 from .scene import Scene
 
 _PAD = 0.25  # millimetres round a name
@@ -24,7 +26,19 @@ def name_author_nets(d, m):
         if m.is_supply(net) and _arrow(d, net, m.below(net)):
             continue
         name_wire(d, net)
+    for net in sorted({n for n, *_ in d.labels}):
+        if m.c(net) == "S" and is_known_supply(net) and not m.given(net):
+            _symbol_for_text(d, net)
     tidy(d)
+
+
+def _symbol_for_text(d, net):
+    """Show a supply by its symbol and not by a text, also one that is wired like a signal, as
+    ``VSSA`` at the reference pin of a converter (O18). Not where its pieces need the names."""
+    save, was = (list(d.labels), list(d.powers)), netcheck(d)
+    d.labels = [lb for lb in d.labels if lb[0] != net]
+    if not _arrow(d, net, below=False) or not netcheck(d) <= was:
+        d.labels, d.powers = save
 
 
 def unnamed(d, nets):

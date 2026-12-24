@@ -23,8 +23,10 @@ from ..part_identity.rails import (
     only_about_a_rail,
     rail_volts,
 )
+from ..sch.power_symbols import STOCK_POWER_NAMES
 from .values import REGULATORS
 
+_SYMBOLS = {n.upper() for n in STOCK_POWER_NAMES}
 ANY = "V+"  # a positive supply of which no pin says more
 ANY_NEGATIVE = "V-"
 _VOLTAGE = re.compile(rf"[+-]?{VOLTS}")
@@ -59,6 +61,12 @@ def is_supply_name(net):
     stem = _VOLTAGES.sub("", up)
     return is_power_net(stem) or bool(_VOLTAGE.fullmatch(up) or _SIGNED.fullmatch(up)) \
         or is_negative_supply(up)
+
+
+def is_known_supply(net):
+    """Has KiCad a supply symbol of this name? A reader looks for that symbol (O18)."""
+    up = (net or "").strip().upper()
+    return up in _SYMBOLS and not is_ground_name(up) or up in ("VSS", "VSSA")
 
 
 def is_rail_word(name):

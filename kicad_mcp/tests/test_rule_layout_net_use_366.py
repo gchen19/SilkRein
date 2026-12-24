@@ -120,10 +120,11 @@ IO2: U1.2 J2.2
 
 
 def test_a_ground_name_on_a_reference_pin_is_no_ground():
+    """Its name stands at a supply symbol, not as text on the wire (O18)."""
     d, _report = _drawn(REFERENCE)
     assert not d.is_ground("VSSA")
-    assert "VSSA" not in {n for n, *_ in d.powers}
-    assert _classes(d) == {"GND": "ground", "VCC": "supply"}
+    assert _classes(d) == {"GND": "ground", "VCC": "supply", "VSSA": "supply"}
+    assert "VSSA" not in {n for n, *_ in d.labels}
     live, ground = sorted(d.pins("C2"), key=lambda q: q.at[1])
     assert (live.net, ground.net) == ("VSSA", "GND")
 
