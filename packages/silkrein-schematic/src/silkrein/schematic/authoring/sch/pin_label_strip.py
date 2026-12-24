@@ -254,6 +254,77 @@ def strip_intrusions(pool, *, min_overlap_mm2: float = MIN_OVERLAP_MM2) -> list[
     return sorted(hits, key=lambda h: (h["ic"], h["side"], h["kind"], h["item"], h["at"]))
 
 
+#: #443 — how far a pin's name reaches out of its tip, for a poser that plans a slot
+#: BEFORE the names are drawn. Measured on the 101 routine goldens (every name the
+#: strip counts, on a horizontal pin): a net label reaches 1.08 mm a character (the
+#: median for every length from 1 to 11). A power glyph reaches 4.05 mm at the median
+#: when no pin one row pitch away also takes a glyph (78 pins); with such a
+#: neighbour the power pass staggers them, every other one on a 2.54 mm stub, and the
+#: median is 6.54 mm (52 pins). Which glyph gets the stub is decided later, so a
+#: neighboured glyph is predicted at the stub's reach.
+LABEL_MM_PER_CHAR = 1.08
+GLYPH_REACH_MM = 4.05
+GLYPH_STAGGER_REACH_MM = 6.54
+#: Pin pitch: a glyph pin this far from another one is its neighbour.
+_PITCH_MM = 2.54
+#: Half the height a name takes across its pin's row.
+_NAME_HALF_MM = 0.75
+
+
+def predicted_reach_mm(net: str, glyph: bool, staggered: bool = False) -> float:
+    """How far out of its tip a pin on ``net`` will write its name: a glyph when
+    ``glyph`` (:data:`GLYPH_STAGGER_REACH_MM` when a glyph pin is its neighbour,
+    ``staggered``, else :data:`GLYPH_REACH_MM`), else a label of the net's name."""
+    if glyph:
+        return GLYPH_STAGGER_REACH_MM if staggered else GLYPH_REACH_MM
+    return LABEL_MM_PER_CHAR * len(str(net))
+
+
+def pin_name_reach(pool) -> dict:
+    """``{"REF.PAD": mm}`` — how far out of its tip each IC pin writes its own name on
+    the sheet ``pool`` was built from (the farthest of the names the strip counts for
+    it). A pin with no name there is absent. For a planner that reads a built sheet:
+    a pin it leaves alone keeps a name it already has (a glyph the power pass hung on
+    an L-shaped stub reaches 9-11 mm, past any prediction from the net)."""
+    wires = _Wires(pool)
+    names = [o for k in _NAME_KINDS for o in pool.iter_kind(k)]
+    out: dict = {}
+    for stub in pool.iter_kind(Kind.PIN_STUB):
+        own, _on = _pin_names(stub.anchor, wires, names)
+        if not own:
+            continue
+        (ox, oy), (tx, ty) = _outward(stub), stub.anchor
+        reach = max(((tx - o.bbox[0]) if ox < 0 else (o.bbox[2] - tx)) if ox else
+                    ((ty - o.bbox[1]) if oy < 0 else (o.bbox[3] - ty)) for o in own)
+        out[stub.name] = round(max(reach, out.get(stub.name, 0.0)), 3)
+    return out
+
+
+def predicted_strip(named) -> tuple[float, float, float] | None:
+    """#443 — the strip one IC side WILL have, predicted from what a planner knows:
+    ``named`` is ``[(row, net, glyph)]`` for each pin of the side expected to carry
+    its name at the tip (``row``: the pin's coordinate across the side); an entry may
+    carry a fourth item, a reach (mm) the name is known to have already
+    (:func:`pin_name_reach`), which the prediction never goes below. Returns
+    ``(depth, lo, hi)``: the strip reaches ``depth`` mm out of the tips (the farthest
+    name plus :data:`CLEARANCE_MM`) and spans ``lo`` .. ``hi`` across. ``None`` when no
+    pin is named. The planner decides which pins those are; a pin it wires itself, or
+    one on no net, writes no name."""
+    named = [(*n[:3], n[3] if len(n) > 3 else 0.0) for n in named]
+    if not named:
+        return None
+    glyph_rows = [r for r, _n, g, _k in named if g]
+
+    def staggered(row) -> bool:
+        return any(abs(abs(row - r) - _PITCH_MM) < 0.1 for r in glyph_rows)
+
+    depth = max(max(predicted_reach_mm(net, g, g and staggered(r)), known)
+                for r, net, g, known in named)
+    pad = _NAME_HALF_MM + CLEARANCE_MM
+    return (round(depth + CLEARANCE_MM, 3), min(n[0] for n in named) - pad,
+            max(n[0] for n in named) + pad)
+
+
 def detect_strip_intrusions(pool) -> list[Violation]:
     """#443 — :func:`strip_intrusions` as scored violations: one
     ``pin_label_strip_intrusion`` per foreign item per strip, at :data:`TIER`, with
