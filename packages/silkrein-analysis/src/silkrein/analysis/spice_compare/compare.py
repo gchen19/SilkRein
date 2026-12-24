@@ -42,6 +42,7 @@ class Candidate:
     model: dict | None
     notes: list[str]
     library: dict | None = None     # which file of the vendor's ran: its origin and SHA-256
+    ruled_out_by: tuple[str, ...] = ()      # numbers that the bench assumes
 
     @property
     def numbers(self) -> Values | None:
@@ -247,6 +248,7 @@ def _run(bench: Bench, c: Candidate, times: Times, folder: Path, *, timeout_s: f
         row["metrics"], row["fidelity"] = rows.with_fidelity(metrics, (c.numbers, bench.values))
     except rows.Failed as exc:
         row |= {"status": exc.status, "reasons": exc.reasons}
+        c.ruled_out_by = exc.bench
         waves = None
     sources = {**c.values.sources, **c.ratings.sources}
     row["parameters"] = {k: {"value": v, **({"source": sources[k]} if k in sources else {})}
@@ -356,6 +358,9 @@ def compare_candidates(bench: dict, candidates: list, *, out_dir: str | Path,
     run_dir = new_run_dir(root, "spice_compare")
     done = [_run(b, c, t, run_dir / _folder(c.name), timeout_s=timeout_s, backend=backend)
             for c, t in zip(cands, times, strict=True)]
+    for key in {k for c in cands for k in c.ruled_out_by}:
+        # after the runs: the figures of the other parts do not hang on it
+        b.values.assumed[key]["decides"] = list(rows.metric_units(b))
     out_rows = [row for row, _ in done]
     waves = {row["name"]: w for row, w in done}
     result = {

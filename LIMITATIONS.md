@@ -1497,7 +1497,12 @@ is brittle, and what to revisit.
   load would reach, next to an assumed resistance that is too high as well, can still read
   `not_known`. An op-amp that meets a limit only on the way from one level to the other, which
   hangs on an assumed slew rate, bandwidth, phase margin or output resistance, is `not_known`
-  too; one that meets it at rest is `outside_limits`. An output that
+  too; one that meets it at rest is `outside_limits`. It is `not_known` again where it rests there
+  because of a number that the bench assumes (`vref_v` at mid supply, `gain`, `load_ohm`,
+  `feedback_ohm`): another value of that one number, a reference between the supply rails, would keep every limit.
+  The reason names the number, and its `decides` lists all figures, though the
+  figures of other parts in the call do not hang on it. **For a circuit referenced to ground give `vref_v: 0`** (#726). Two
+  assumed numbers that would both have to change are not looked for. An output that
   does not come back into `regulation_band_pct` after the load falls, as an LDO's does not
   when nothing discharges the capacitor, has no settling time.
 - **A phase that ends too soon.** An output that misses its level and is still on its way
