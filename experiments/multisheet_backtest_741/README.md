@@ -47,7 +47,9 @@ them was read as an instruction.
    numbered per sheet (5 of 33 projects) and nothing elsewhere.
 5. **The rule layout draws every one of the 27 human sheets of ≤ 15 parts alone** (27 drawn, 0
    declined or crashed, 27 netlist-exact, 25 ERC-clean, 26 would be kept by `build_project`'s own
-   drop checks, median 5.6 s); the search engine's numbers are in the table below. But it names
+   drop checks, median 5.6 s); the search engine on the same sheets: 25 drawn, 1 refused (lethal
+   wire-on-pin), 1 cut off at a 720 s wall, 25 netlist-exact, 23 ERC-clean, median 75 s; the
+   owner's checks O16-O20 pass on 26 rule sheets and 12 search sheets. But the rule layout names
    the interface with **local labels** (231 of 311 interface nets; 69 are power glyphs), which
    do not connect across sheets: dropped into a hierarchy as is, each such sheet would be cut off
    from its parent. It puts those labels at the wire ends inside the drawing, with no left/right
@@ -123,18 +125,21 @@ crossing net cut to the pins on this sheet, named by KiCad's name without its sh
 a net as a port: the spec has no such key, so each engine writes the interface its own way, and
 that is measured (label kind, place across the drawing). Drawn by the rule layout (`score.py`'s
 `score()`: `draw_sheet` + `layout_spec`, 120 s) and by the search engine
-(`build_project(sheet_layout="search", build_budget_seconds=600, strict_footprints=False)`),
-one job each at a time while the other slot held an item-1 build, load recorded per row.
+(`build_project(sheet_layout="search", build_budget_seconds=600, strict_footprints=False)`).
+The first search run showed the budget not holding (a 12-part sheet past 13 min), so it was
+stopped after 4 sheets and the rest ran under a 720 s wall limit per sheet; a sheet killed there
+is a `cut off` row. At most two timed jobs at once (an item-1 build and one sheet, then two
+sheets), load recorded per row.
 
 ## Item 1 — the engines on the hier_corpus_157 DEV projects
 
 Each build: `build_project(spec, sheet_layout=…, build_budget_seconds=900,
-strict_footprints=False, preserve_edits=False)` (with `strict_footprints=True` the board path
-refuses three of the four, as the hier README says; `False` let every board through). `rooted`
+strict_footprints=False, preserve_edits=False)` (the hier README records that with strict
+footprints the board path refuses three of the four; with `False` every board went through). `rooted`
 gives root parts `sheet: "root"` and changes nothing else. `search` was run on pic_programmer
 only, to show it is the same decision as `auto` (it is, on both variants); `rule` on the
-`rooted` variant was run once (pic_programmer: same `several_sheets` block, search drew both
-sheets). The item had a ~2 h wall budget: builds that ran far past `build_budget_seconds` were
+`rooted` variant was run once, as a smoke test with a 300 s budget (pic_programmer: the same
+`several_sheets` block, search drew both sheets, 369 s, 0 ERC errors, netlist ok). The item had a ~2 h wall budget: builds that ran far past `build_budget_seconds` were
 stopped, and the queue was cut (see "Not done").
 
 <!-- ITEM1_BEGIN -->
@@ -159,13 +164,13 @@ Reading the rows:
   build says *"the design has N sheets; the rule layout draws a single one"*, `"rule"` included.
 - **`rule` on the flat (as committed) project**: the rule layout drew the 63-part flat sheet of
   pic_programmer, its own check dropped it (`glyph_on_body x1`), and the search engine drew it.
-  On complex_hierarchy (68 parts) the build was refused after the search fallback with a lethal
-  wire-on-pin, as with `auto`.
-- **`build_budget_seconds` did not bound these builds.** Every build of 60+ parts ran over its
+  On complex_hierarchy (68 parts) the build was refused with a lethal wire-on-pin, as with
+  `auto`, so which engine's sheet was refused is not in the result.
+- **`build_budget_seconds` did not bound these builds.** The 114-part builds ran far over their
   900 s (multichannel flat: 1,452 s; multichannel `rooted`: 1,307 s, search cut short), and two
-  hierarchy builds wrote no sheet at all: complex_hierarchy `rooted` (stopped by hand at 2,400 s)
-  and kit-dev `rooted` (killed by a 1,800 s wall limit) — the board-first files were on disk,
-  then nothing. The machine was loaded (load 7-10 on 24 cores, another backtest's builds
+  hierarchy builds did not finish: complex_hierarchy `rooted` (stopped by hand at 2,400 s) had
+  written only the board-first files, kit-dev `rooted` (killed by a 1,800 s wall limit) one of
+  its three sub-sheets (`inout_user`, 73 parts). The machine was loaded (load 7-10 on 24 cores, another backtest's builds
   alongside); the same code wrote pic_programmer's hierarchy in 358 s.
 - multichannel flat: `netlist_partition.ok` false with no short and no open — a `renamed` entry
   (net names on the board differ), not a wrong circuit.
@@ -200,8 +205,8 @@ channel strip's left-to-right signal path survives.
 | refused there: not exactly KiCad's netlist / shared reference / part without a number | 5 / 2 / 2 roots |
 | **DEV set (rules 7-8)** | **30 projects, 30 owners** |
 
-The DEV set: 20-280 parts (median 60), 2-16 sheet instances (median 2), files of KiCad 6 (7),
-7 (18), 8+ (4) and one KiCad 6 pre-release; licences MIT 16, GPL-3.0 6, Apache-2.0 2,
+The DEV set: 20-280 parts (median 60), 2-16 sheet instances (median 2), newest file format per project
+KiCad 6 (7), 7 (7), 8 (10), 9 (4) and KiCad 6 pre-release formats (2); licences MIT 16, GPL-3.0 6, Apache-2.0 2,
 CERN-OHL-P 2, CERN-OHL-S, MPL-2.0, CC0, BSD-3-Clause 1 each. `hdev018` is an older save of
 KiCad's own `kit-dev-coldfire-xilinx_5213` demo, the same project as a hier_corpus_157 DEV
 project (different file hashes); it is kept as the rules took it and left out of the pooled
@@ -237,8 +242,8 @@ Sheet instances counted with parts; an instance with no part (a sheet of only sh
 | hdev | 39 (36 %) | 9 (8 %) | 23 (21 %) | 36 (34 %) | 935 (48 %) |
 <!-- ITEM3_END -->
 
-**What a sheet is, by eye** (about ten sheets: multichannel root and a channel, kit-dev's xilinx
-sheet, pic_programmer's sockets, and six hdev projects). A sheet is a *function*: a channel
+**What a sheet is, by eye** (eight human sheets: multichannel's root and a channel, kit-dev's
+xilinx sheet, and five sheets of five hdev projects). A sheet is a *function*: a channel
 strip, a power section, a display driver bank, an LED/IR driver, a bus-driver bank, a USB port,
 a gate driver. Some are one chip and its support (the xilinx CPLD with its decoupling row and
 connectors), more are several chips doing one job (six latch+resistor+display groups repeated
@@ -315,9 +320,13 @@ Pooled (per set; `hdev018` is an older save of hier157's kit-dev demo and is lef
 
 - (a) around chips: almost never mixes two human sheets (purity 0.88), but splits every sheet
   into ~10 pieces, because a human sheet holds several chips and, in a third of sheets, no chip
-  at all (passive networks, connectors of < 5 pins, transistor stages) — those become orphan
-  clusters. Its misses at the sheet level are shared support parts (a pull-up between two chips
-  on two sheets) and connectors of ≥ 5 pins, which count as chips and pull their wires to them.
+  at all (passive networks, connectors of < 5 pins, transistor stages). Where it does mix
+  sheets (purity < 0.8 on 5 hdev projects) it is always one cluster that grew through chains of
+  two-pin parts: a hub chip that collects 79 parts from 5 sheets (hdev006), a connector of
+  ≥ 5 pins that collects one part from each of 16 relay sheets (hdev025), a chip-less LED/
+  passive web of 101 parts over 9 sheets (hdev012), three gate drivers each reaching into three
+  sheets (hdev010). Capping the hops, or not passing through a part of the next sheet's kind,
+  is where a rule would go next; it was not tried.
 - (b0) components without power nets: one big component per project swallows most of it (a
   bus or a reset net joins everything), so it scores high inverse purity and low purity.
 - (b) the upper bound that reads the answer (removes the human crossing nets) still only
@@ -332,7 +341,7 @@ Pooled (per set; `hdev018` is an older save of hier157's kit-dev demo and is lef
 | engine | sheets | drawn | declined | crashed | cut off at the 720 s wall | netlist ok | ERC clean | owner checks O16-O20 clean | kept by build_project's drop checks | rules missed (any) | undecided (any) | unknown parts (any) | cut short | seconds (median / max) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | rule | 27 | 27 | 0 | 0 | 0 | 27 | 25 | 26 | 26 | 19 | 2 | 4 | 0 | 5.6 / 61.1 |
-| search | 21 | 20 | 0 | 0 | 1 | 20 | 18 | 11 | n/a | n/a | n/a | n/a | 2 | 77.1 / 720 |
+| search | 27 | 25 | 0 | 1 | 1 | 25 | 23 | 12 | n/a | n/a | n/a | n/a | 3 | 74.9 / 720 |
 
 | sheet | parts | rule: result | netlist | ERC | missed | faults | kept | undecided | unknown | cut short | s | search: result | netlist | ERC | cut short | s |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -348,18 +357,18 @@ Pooled (per set; `hdev018` is an older save of hier157's kit-dev demo and is lef
 | hdev010/USB/ | 4 | drawn | True | 0 | O2 | - | yes | 0 | 1 | - | 2.1 | drawn | True | 0 | - | 59.4 |
 | hdev010/inverter stage/gate/ | 6 | drawn | True | 0 | - | crossingx1 | yes | 0 | 0 | - | 7.6 | drawn | True | 0 | - | 13.2 |
 | hdev014/ | 12 | drawn | True | 0 | O2,O14 | crossingx2 | yes | 0 | 0 | - | 5.6 | cut off | None | None | - | 720 |
-| hdev015/FPGA, SD and RP2040/ | 6 | drawn | True | 0 | O2 | crossingx7,text_on_crossx1 | yes | 0 | 0 | - | 43.1 | None | None | None | - | None |
+| hdev015/FPGA, SD and RP2040/ | 6 | drawn | True | 0 | O2 | crossingx7,text_on_crossx1 | yes | 0 | 0 | - | 43.1 | drawn | True | 0 | True | 504.1 |
 | hdev015/Power/ | 9 | drawn | True | 1 | O2 | - | yes | 0 | 0 | - | 2.4 | drawn | True | 1 | - | 22.4 |
 | hdev015/ | 3 | drawn | True | 0 | O2 | - | yes | 0 | 0 | - | 1.1 | drawn | True | 0 | - | 113.0 |
-| hdev016/Analogeingänge/ | 6 | drawn | True | 0 | - | - | yes | 0 | 0 | - | 1.3 | None | None | None | - | None |
+| hdev016/Analogeingänge/ | 6 | drawn | True | 0 | - | - | yes | 0 | 0 | - | 1.3 | drawn | True | 0 | - | 10.0 |
 | hdev017/Analog/ | 13 | drawn | True | 0 | O2 | crossingx14,glyph_on_textx1 | yes | 0 | 0 | - | 61.1 | drawn | True | 0 | - | 276.9 |
-| hdev021/busdrivers/ | 13 | drawn | True | 0 | O2 | crossingx23 | yes | 0 | 0 | - | 18.2 | None | None | None | - | None |
+| hdev021/busdrivers/ | 13 | drawn | True | 0 | O2 | crossingx23 | yes | 0 | 0 | - | 18.2 | crashed | None | None | - | 149.4 |
 | hdev022/Photodiode 1/ | 4 | drawn | True | 0 | - | - | yes | 0 | 0 | - | 2.1 | drawn | True | 0 | - | 9.5 |
-| hdev023/ | 5 | drawn | True | 0 | O2 | crossingx3 | yes | 0 | 0 | - | 9.8 | None | None | None | - | None |
+| hdev023/ | 5 | drawn | True | 0 | O2 | crossingx3 | yes | 0 | 0 | - | 9.8 | drawn | True | 0 | - | 57.4 |
 | hdev023/pin_button/ | 5 | drawn | True | 0 | - | - | yes | 0 | 1 | - | 0.2 | drawn | True | 0 | - | 11.0 |
-| hdev025/_relay10/ | 2 | drawn | True | 0 | - | - | yes | 0 | 0 | - | 0.1 | None | None | None | - | None |
+| hdev025/_relay10/ | 2 | drawn | True | 0 | - | - | yes | 0 | 0 | - | 0.1 | drawn | True | 0 | - | 18.2 |
 | hdev028/RPi_GPIO/ | 4 | drawn | True | 0 | O2 | crossingx1 | yes | 0 | 0 | - | 1.4 | drawn | True | 0 | - | 48.9 |
-| hdev029/cir/ | 7 | drawn | True | 0 | O13 | - | yes | 0 | 0 | - | 0.4 | None | None | None | - | None |
+| hdev029/cir/ | 7 | drawn | True | 0 | O13 | - | yes | 0 | 0 | - | 0.4 | drawn | True | 0 | - | 13.0 |
 | hdev030/motor/ | 12 | drawn | True | 0 | O2 | wire_on_glyphx3,wire_on_namex3 | yes | 0 | 0 | - | 1.2 | drawn | True | 0 | True | 562.6 |
 | multichannel/ | 10 | drawn | True | 0 | O2 | - | yes | 0 | 0 | - | 6.6 | drawn | True | 0 | - | 236.2 |
 | pic_programmer/pic_sockets/ | 7 | drawn | True | 0 | O2 | crossingx4 | yes | 1 | 0 | - | 7.6 | drawn | True | 0 | - | 46.9 |
@@ -369,7 +378,7 @@ Interface nets (crossing nets of the human design) on the drawn sheets: what nam
 | engine | interface nets | named by local label | global label | hierarchical label | power symbol | not named | human input: median x | human output: median x | human bidir/passive: median x |
 |---|---|---|---|---|---|---|---|---|---|
 | rule | 311 | 231 | 0 | 0 | 69 | 11 | 0.49 (n=18) | 1.00 (n=1) | 1.00 (n=2) |
-| search | 172 | 46 | 90 | 0 | 35 | 1 | 0.41 (n=48) | 0.71 (n=6) | 0.30 (n=2) |
+| search | 246 | 59 | 144 | 0 | 42 | 1 | 0.42 (n=52) | 0.71 (n=6) | 0.30 (n=2) |
 <!-- ITEM5_END -->
 
 **By eye, nine rule-drawn sheets** (renders kept outside the repository):
@@ -388,11 +397,18 @@ Interface nets (crossing nets of the human design) on the drawn sheets: what nam
 - `hdev017` (two ADCs, a terminal block, 13 parts) and `hdev021` (bus drivers, 13 parts) are
   readable but crowded with crossings (14 and 23 counted by the layout itself).
 
+**Against the search engine, by eye, on three of the same sheets** (hdev009 power, hdev008
+signal generator, multichannel root): the search drawings scatter the parts and join most nets
+by auto-named labels (`Net-(U2-+)`, `Net-(D1-K)`, eight times on a 14-part sheet), the
+regulator chain of hdev009 no longer reads left to right, and the op-amp's feedback becomes
+labels. On these three the rule drawing is clearly the easier read. (Not judged blind.)
+
 **Ports.** Every interface net that is not a supply came out as a *local* label (231) or
 not named at all because both its pins are on this sheet and a wire joins them (11); supplies
 became glyphs (69). The labels stand at the free end of a stub next to the pin, wherever the pin
 is: human inputs land at x = 0.49 across the drawing at the median (n = 18) — no left-for-inputs,
-right-for-outputs rule. The search engine writes global labels.
+right-for-outputs rule. The search engine names the interface mostly with global labels (144 of
+246; 59 local, 42 power), its human inputs at x = 0.42 (n = 52): no side rule either.
 
 ## What this says for #719
 
@@ -417,7 +433,7 @@ right-for-outputs rule. The search engine writes global labels.
   `build_project`'s own checks — so the drawing is not the obstacle; the plumbing (call it per
   sub-sheet, ports as hierarchical/global labels, the root's pins) is.
 - **Against**: on the larger sheets (pic_sockets, hdev017, hdev021) the rule drawing is a web
-  of long wires where the human named nets at the pins; the search engine on a hierarchy wrote nothing
+  of long wires where the human named nets at the pins; the search engine on a hierarchy did not finish
   in 30-40 min on two of the four DEV projects and ran past its budget on a third, on a loaded
   machine — the fallback the hybrid leans on is not cheap here either.
 
@@ -432,7 +448,7 @@ this backtest ran at once. Search-engine seconds here are not comparable with an
 
 - Item 1: `rule` on the flat multichannel and kit-dev, and `auto` on the flat kit-dev, were cut
   from the queue for time (the item's ~2 h budget was spent by then). The two hierarchy builds
-  that wrote nothing were stopped by hand (2,400 s) and by a 1,800 s wall limit; why the budget
+  that did not finish were stopped by hand (2,400 s) and by a 1,800 s wall limit; why the budget
   did not end them was not diagnosed.
 - Item 2: children were linked by uuid only; the image column's file path was not read.
 - Item 3/4 use KiCad's netlist and the files' own labels; a crossing net named by a bus label of
