@@ -299,8 +299,9 @@ def validate_against_fab(spec: dict | None = None,
     Returns ``{ok, profile, violations[], warnings[], stackup_check}``.
     ``violations`` are hard (a build would be refused — e.g. a 0.1 mm trace
     under a 0.127 mm floor); ``warnings`` are advisory. Pass ``routed_pcb`` to
-    also scan a routed ``.kicad_pcb`` for tracks/vias below the fab floor. Use
-    it to pre-flight before ``build_project`` and to post-check before ordering.
+    also scan a routed ``.kicad_pcb`` for tracks/vias/pad holes under the floor. Use
+    it before ``build_project`` and before ordering. ``pad hole``: a part whose
+    holes the fab cannot drill (its floor, not the spec's ``min_hole_mm``).
 
     SR-2553 ``stackup_check``: the stackup against the ones the fab PUBLISHES
     (``list_fab_profiles``) — ``exact``, ``nearest`` with per-layer ``deltas``
@@ -352,6 +353,9 @@ def validate_against_fab(spec: dict | None = None,
     res["profile_source"] = source
     if conflict:
         res["warnings"].append(conflict)
+    if not routed_pcb:      # a written board's own pads are scanned instead
+        from silkrein.parts.authoring.spec_pad_holes import spec_pad_hole_warnings
+        res["warnings"] += spec_pad_hole_warnings(spec.get("parts"), board)
     return res
 
 

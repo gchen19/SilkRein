@@ -102,11 +102,22 @@ class Pile:
         self.box = np.array([_box(p.ring) for p in prims], dtype=float).reshape(-1, 4)
         self.head = np.array([p[:3] for p in prims], dtype=float).reshape(-1, 3)
         self.area = np.array([abs(area(p.ring)) for p in prims], dtype=float)
+        self.corners = np.concatenate([*self.rings, np.empty((0, 2))])
+        self.starts = np.cumsum([0, *map(len, self.rings)])[:-1]
 
     def _meet(self, box: tuple) -> np.ndarray:
         x0, y0, x1, y1 = box
         b = self.box
         return (b[:, 0] < x1) & (b[:, 2] > x0) & (b[:, 1] < y1) & (b[:, 3] > y0)
+
+    def _beside(self, ring: np.ndarray, near: np.ndarray) -> np.ndarray:
+        """Those of ``near`` that a long slanted ``ring`` runs past: in a diagonal bus every
+        track is in the box of every other."""
+        run = np.roll(ring, -1, axis=0) - ring
+        dx, dy = run[np.argmax(np.hypot(*run.T))]
+        own, all_ = (c @ np.array([-dy, dx]) for c in (ring, self.corners))
+        low, high = (f.reduceat(all_, self.starts)[near] for f in (np.minimum, np.maximum))
+        return (high <= own.min()) | (low >= own.max())
 
     def spanning(self, p: Prim, *, level: bool = False) -> np.ndarray:
         """Which are above ``p`` (with ``level`` also those as high) at its full height."""
@@ -121,6 +132,9 @@ class Pile:
         a 0.3 mm pour of 80 mm was thinner than the samples, and gone."""
         x0, y0, x1, y1 = box = _box(p.ring)
         near = np.flatnonzero((self.spanning(p) if which is None else which) & self._meet(box))
+        own = np.asarray(p.ring, dtype=float)
+        if near.size > 8 and (x1 - x0) * (y1 - y0) > 4 * abs(area(p.ring)):
+            near = near[~self._beside(own, near)]
         if not near.size:
             return False
         b = self.box[near]
@@ -130,7 +144,6 @@ class Pile:
             return False
         seen, among = False, np.zeros(len(self.rings), dtype=bool)
         among[near] = True
-        own = np.asarray(p.ring, dtype=float)
         for x, y in _tiles(p.ring, box, lambda at: self._holds(at, near)):
             left = _on_grid(own, x, y)
             if not _blocks(left):

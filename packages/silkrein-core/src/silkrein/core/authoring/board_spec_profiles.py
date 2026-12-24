@@ -71,6 +71,11 @@ class FabProfile:
     # (authoring/via_hole_rule.py); the board-wide rule stays. A spec sets
     # every hole's rule itself with ``board.design_rules.min_hole_clearance_mm``.
     min_hole_clearance_floor_mm: float | None = None
+    # #548: the smallest plated hole in a FOOTPRINT'S PAD the fab drills at its
+    # standard price, where that is under ``min_hole_mm`` (which also sizes the
+    # router's vias). ``None`` = no separate figure recorded. A build writes it
+    # as a pad-only ``hole_size`` rule (authoring/pad_hole_rule.py).
+    min_pad_hole_mm: float | None = None
     min_silk_text_height_mm: float = 0.8
     min_silk_stroke_mm: float = 0.15
     min_silk_clearance_mm: float = 0.15

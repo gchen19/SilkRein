@@ -81,13 +81,16 @@ def _record_origin(res, pcb_in):
     custom ``out_pcb``) gets an origin record naming ``pcb_in``'s schematic, so
     every tool that reads the routed board finds it. The default
     ``<stem>.routed.kicad_pcb`` needs none and gets none. ``res["origin_record"]``
-    names a record written."""
+    names a record written. Also says (``zone_ids``) that the routed board's zones
+    carry new ids, when its refill had to give them some."""
     out = (res.get("pcb_out") or res.get("out_pcb")) if isinstance(res, dict) else None
     if out and Path(out).is_file():
         from silkrein.core.schematic import record_origin_schematic
         rec = record_origin_schematic(out, pcb_in)
         if rec is not None:
             res["origin_record"] = str(rec)
+        from silkrein.core.zone_ids import note_output
+        note_output(res, pcb_in, out)
     return res
 
 

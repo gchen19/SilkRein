@@ -14,6 +14,7 @@ import pytest
 from silkrein.em.openems import antenna_estimate as est
 from silkrein.em.openems import export_stages as stages
 from silkrein.em.openems import mesh as mesh_mod
+from silkrein.em.openems.clearance_cuts import draw_cuts
 from silkrein.em.openems.export_geometry import (
     PRIO_THT_BARREL,
     PRIO_THT_CARVE,
@@ -97,6 +98,7 @@ def _draw(pcb, *, region=None, draw_pads=True, sheet=False, honor=True, tracks=F
     b.tht = plan_tht_pads(b, inputs.pcb, draw_pads)
     if tracks:
         stages._draw_tracks(b, inputs.pcb["tracks"])
+    draw_cuts(b)
     return draw_tht_pads(b), rec.prims, b
 
 

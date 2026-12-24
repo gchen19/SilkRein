@@ -148,8 +148,21 @@ class Series:
         for a reason (the plot contradicts its page), so that is reported as unsure."""
         said = read_conditions(self.conditions)
         stated = read_conditions(None, self.measured_at)
-        return Given(stated.spans, said.unread, unsure=frozenset(
-            (said.spans.keys() | said.unsure) - stated.spans.keys()))
+        header = self._header_ranges()
+        # a file saved before #722 has the header's range as the curve's
+        spans = {k: v for k, v in stated.spans.items() if header.get(k) != v}
+        return Given(spans, said.unread, unsure=frozenset(
+            (said.spans.keys() | said.unsure) - spans.keys()),
+            header=frozenset(header.keys() - spans.keys()))
+
+    def _header_ranges(self) -> dict[str, tuple[float, float]]:
+        """The ranges that only the page's header gives ("TJ = -40°C to 150°C")."""
+        own, _, page = (self.conditions or "").partition("page: ")
+        if not page:
+            return {}
+        mine = read_conditions(own).spans
+        return {k: (low, high) for k, (low, high) in read_conditions(page).spans.items()
+                if low != high and k not in mine}
 
 
 @dataclass(frozen=True)

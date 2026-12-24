@@ -79,14 +79,17 @@ def save_electrical_characteristics(
     "max": 5, "unit": "V"}, "temperature": {"min": 25, "max": 25, "unit":
     "C"}}, "page": 13}``. ``measured_at`` is ``conditions`` as numbers, the
     table header's included: ``triage_parts`` holds them against the spec's
-    ``operating_point``. ``page`` counts from 1. Leave an empty cell null;
-    never move a typical into ``min`` or ``max``.
+    ``operating_point``. A ``switch_current_limit`` row says in ``senses`` whether
+    it is on the ``peak`` or the ``valley`` current. ``page`` counts
+    from 1. Leave an empty cell null; never move a typical into ``min`` or
+    ``max``.
 
     Rows that do not validate come back in ``problems`` and nothing is
     written. ``warnings`` name each number that is not in the text of its
     page, a ``measured_at`` that differs from ``conditions``, rows that state
-    no supply or temperature, and rows of an unknown ``quantity``. A printed
-    number put in the wrong row, column or unit, or with the wrong sign, is not noticed.
+    no supply or temperature, a switch current limit without ``senses``, and
+    rows of an unknown ``quantity``. A printed number put in the wrong row,
+    column or unit, or with the wrong sign, is not noticed.
 
     The table is ``reviewed: false``: triage uses it and says so per value,
     until a person checks the file and sets ``reviewed`` to true. A held table

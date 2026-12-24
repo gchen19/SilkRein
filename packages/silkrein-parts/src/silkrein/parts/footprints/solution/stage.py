@@ -42,6 +42,7 @@ class Stage(NamedTuple):
     points: tuple[Point, ...]
     load: float                     # A, the most
     f_low: float                    # Hz
+    f_high: float
 
     @property
     def mean(self) -> float:
@@ -57,6 +58,11 @@ class Stage(NamedTuple):
 
     def peak(self, inductance: float) -> float:
         return max(p.mean + p.volt_hz / (2 * self.f_low * inductance) for p in self.points)
+
+    def valley(self, inductance: float) -> float:
+        """The highest that the lowest inductor current gets at full load: at the highest
+        frequency, where the ripple is least."""
+        return max(p.mean - p.volt_hz / (2 * self.f_high * inductance) for p in self.points)
 
     def rms(self, inductance: float) -> float:
         return max(math.hypot(p.mean, p.volt_hz / (self.f_low * inductance) / math.sqrt(12))
@@ -147,14 +153,15 @@ def _point(mode: str, vi: float, vo: float, load: float, eff: float) -> Point:
     return Point(vi, vo, mode, duty, drawn + load, vi * duty)
 
 
-def stage_of(kind: str, vin: Span, vout: Span, load: float, f_low: float, eff: float) -> Stage:
+def stage_of(kind: str, vin: Span, vout: Span, load: float, f_low: float, eff: float,
+             f_high: float | None = None) -> Stage:
     """The stage over the whole range. ``kind`` "module" is a buck."""
     points = []
     for vo in _along(vout):
         for vi in _along(vin, vo / 2, 2 * vo, vo):
             mode = {"module": "buck", "buck_boost": "buck" if vi > vo else "boost"}.get(kind, kind)
             points.append(_point(mode, vi, vo, load, eff))
-    return Stage(kind, tuple(points), load, f_low)
+    return Stage(kind, tuple(points), load, f_low, f_high or f_low)
 
 
 __all__ = ["Point", "Stage", "cannot", "stage_of"]

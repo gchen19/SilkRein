@@ -25,6 +25,7 @@ from silkrein.parts.footprints.triage_datasheet import (
 )
 from silkrein.parts.footprints.triage_directions import COMPUTED_FIELDS, SIZE_FIELDS
 from silkrein.parts.footprints.triage_heat import heat_warnings
+from silkrein.parts.footprints.triage_linear import linear_warnings
 from silkrein.parts.footprints.triage_model import (
     Build,
     PartRequirement,
@@ -67,7 +68,13 @@ from silkrein.parts.footprints.triage_vocabulary import (
     unknown_ranking_error,
     vocabulary_extras,
 )
-from silkrein.parts.footprints.triage_warnings import condition_warnings, range_warnings
+from silkrein.parts.footprints.triage_warnings import (
+    condition_warnings,
+    input_range_warnings,
+    no_point_warnings,
+    range_warnings,
+    unstated_warnings,
+)
 
 # =============================================================================
 # Candidate ingestion + keyword derivation
@@ -404,7 +411,9 @@ def triage_parts(
     junction limit, efficiency curves (:mod:`.triage_board`). ``board_solver`` is the board
     model; this package cannot import one, so without it the temperature stays unknown.
     Where heat matters and no junction temperature is asked for, one warning says so and
-    names what to give (:mod:`.triage_heat`).
+    names what to give (:mod:`.triage_heat`). A candidate of a switching class whose listing
+    says that it is a linear regulator is named in ``warnings`` and has a linear part's loss
+    (:mod:`.triage_linear`).
     ``curves`` is a directory or file of digitised plots (``kicad_mcp.curves/1``, #593): a
     converter's loss is read off its efficiency curve at the operating point.
 
@@ -506,7 +515,9 @@ def triage_parts(
     thermal_out, thermal_warnings = thermal_extras(
         thermal, req, survivors, asked, candidates)
     warnings = [*price_extras.pop("warnings", []), *_rail_warnings(req, survivors),
-                *range_warnings(req, survivors),
+                *linear_warnings(req.part_class, entries),
+                *no_point_warnings(req, survivors, asked), *unstated_warnings(req, survivors),
+                *range_warnings(req, survivors), *input_range_warnings(req, survivors),
                 *condition_warnings(req, survivors, asked), *ec_merged, *thermal_warnings,
                 *heat_warnings(req, thermal, ec_tables, survivors, asked), *curve_problems,
                 *_default_order_warning(req, ranking, priorities, survivors)]

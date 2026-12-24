@@ -24,6 +24,7 @@ from kicad_mcp.authoring.sch_gd import serialize as ser
 from kicad_mcp.authoring.sch_gd.glue import _run_once
 from kicad_mcp.authoring.sch_gd.layer1_geometry import orient as o
 from kicad_mcp.authoring.sch_gd.verification.golden import list_fixtures
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 _FIX = Path(__file__).parent / "datasets" / "hand_authored_references"
 # SR-801: go through the shared enumerator so the LARGE fixtures stay out.

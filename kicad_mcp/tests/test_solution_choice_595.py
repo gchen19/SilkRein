@@ -158,7 +158,8 @@ def test_an_inductor_that_saves_a_capacitor_is_the_cheaper_one():
 
 
 def test_an_inductor_that_keeps_the_switch_below_its_limit_is_looked_for():
-    weak = {**BUCK, "current_limit": {"min": 2.35, "max": 4.5, "unit": "A"}}
+    weak = {**BUCK, "current_limit": {"min": 2.35, "max": 4.5, "unit": "A",
+                                      "senses": "peak"}}
     low, high = coil("L10", 0.10, 20.0), coil("L22", 0.50, 20.0, value="22µH")
     assert any("below the peak current" in t for t in one(weak, None, with_coils(low))["fails"])
     s = one(weak, None, with_coils(low, high))

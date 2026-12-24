@@ -35,6 +35,7 @@ from kicad_mcp.authoring.sch_gd.verification.legibility_floor import (
     legibility_counts,
     tier_lex,
 )
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 CORPUS = Path(__file__).parent / "datasets" / "hand_authored_references"
 FIRES = {"ams1117", "same_net_doubled_wire", "tlv70033"}

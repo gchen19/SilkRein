@@ -66,6 +66,10 @@ A quantity of the kind ``text`` (``light_load_mode``, ``channel_type``) has its 
 in ``text`` instead of min, typ and max. A supply current per amplifier is a
 ``quiescent_current_per_channel`` row, or one whose parameter or conditions say "per
 channel"; triage multiplies it by the number of channels.
+
+A ``switch_current_limit`` row says in ``senses`` which current it limits, as
+``compare_solutions`` does: ``peak``, the highest of a switching period, or ``valley``, the
+lowest (#727). One without it says neither. A part with both limits has a row for each.
 """
 from __future__ import annotations
 
@@ -77,7 +81,12 @@ from pathlib import Path
 from typing import Any
 
 from silkrein.core.pin_limits import match_table, normalize_mpn, write_cached
-from silkrein.parts.footprints.triage_conditions import CONDITION_UNITS, measured_at_problems
+from silkrein.parts.footprints.triage_conditions import (
+    CONDITION_UNITS,
+    SENSED,
+    SENSES,
+    measured_at_problems,
+)
 from silkrein.parts.footprints.triage_directions import MAGNITUDE_FIELDS
 from silkrein.parts.footprints.triage_units import Quantity, parse_quantity, tidy
 
@@ -203,6 +212,8 @@ _ROW_KEYS = {
     "measured_at": ('optional, those conditions as numbers: {"vs": {"min": 5, "max": 5, '
                     '"unit": "V"}, ...}, keyed by conditions; an open end is null'),
     "text": "the answer in words for a quantity of the kind text, without min, typ, max",
+    "senses": ("of a switch_current_limit alone: peak or valley, the current that is limited; "
+               "null when the datasheet does not say"),
     "page": "the PDF page the row is on, counting from 1",
 }
 
@@ -281,6 +292,18 @@ def _check_quantity(out: dict, where: str, problems: list[str],
         problems.append(f"{where}: {q} is a range and needs both min and max")
 
 
+def _check_senses(row: dict, where: str, problems: list[str]) -> dict:
+    """``{"senses": ...}`` of a row that says which current its limit is on."""
+    senses, quantity = row.get("senses"), row.get("quantity")
+    if senses is None:
+        return {}
+    if senses not in SENSES:
+        problems.append(f"{where}.senses: must be one of {', '.join(SENSES)}, not {senses!r}")
+    elif isinstance(quantity, str) and quantity in QUANTITIES.keys() - {SENSED}:
+        problems.append(f"{where}.senses: only a {SENSED} is on the peak or valley current")
+    return {"senses": senses}
+
+
 def _check_row(i: int, row: Any, problems: list[str], skipped: list[str]) -> dict | None:
     where = f"parameters[{i}]"
     if not isinstance(row, dict):
@@ -314,6 +337,7 @@ def _check_row(i: int, row: Any, problems: list[str], skipped: list[str]) -> dic
     out["unit"] = (unit or "").strip() if isinstance(unit, str) else ""
     if out["quantity"] is not None:
         _check_quantity(out, where, problems, skipped)
+    out.update(_check_senses(row, where, problems))
     for key in ("symbol", "conditions"):
         v = row.get(key)
         out[key] = str(v).strip() if v not in (None, "") else None

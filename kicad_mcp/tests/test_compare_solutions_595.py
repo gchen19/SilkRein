@@ -280,7 +280,8 @@ def test_a_complete_list_is_not_added_to():
     ({"part": buck(**{"Current - Output": "1A"})}, "output current is 1 A"),
     ({"part": buck(**{"Voltage - Output (Max)": "3V"})}, "set up to 3 V"),
     ({"feedback_voltage": q(5, "V")}, "below its reference of 5 V"),
-    ({"current_limit": {"min": 2.1, "max": 5, "unit": "A"}}, "switch current limit is 2.1 A"),
+    ({"current_limit": {"min": 2.1, "max": 5, "unit": "A", "senses": "peak"}},
+     "switch current limit is 2.1 A"),
     ({"kind": "boost"}, "a boost passes it through"),
     ({"kind": "inverting"}, "makes a negative output"),
     ({"external_parts": [{"role": "inductor", "part": inductor(
