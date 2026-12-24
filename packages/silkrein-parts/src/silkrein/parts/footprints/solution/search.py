@@ -18,6 +18,11 @@ Many places that share many parts have too many choices for that. From :data:`MO
 on, a part goes into some places of one kind and into all others that are left or none, only
 the :data:`KEPT` best partial choices by each measure go on, and ``exact`` is false: what is
 found is then a good choice, and no proof that none is better.
+
+A part without a price goes after one that has a price, and so does one whose stock is not
+known. That is counted by the place: where no part has a price, the missing prices put nothing in
+an order, and the area decides. Where they do keep a smaller part out,
+:meth:`Search.smaller` finds it, so that the result can say so (#724).
 """
 from __future__ import annotations
 
@@ -49,8 +54,8 @@ class Score(NamedTuple):
 
     behind: int = 0                 # does the job, and others of its kind do it better
     old: int = 0                    # not an active product
-    uncovered: int = 0              # the stock known does not fill the order
-    unpriced: int = 0
+    uncovered: int = 0              # places whose order the stock known does not fill
+    unpriced: int = 0               # places whose part has no price for the order
     cost: float = 0.0               # per board, what the part adds to the order
     unsized: int = 0
     area: float = 0.0
@@ -97,6 +102,9 @@ class Choice:
     score: Score
     over: tuple[str, ...]
     names: tuple
+    blank: dict[str, str]           # its parts whose price or stock is not known: which of them
+    scant: int                      # its parts of which there are too few, as is known
+    open: bool                      # not all is shown to be kept, whatever the blanks are
 
     @property
     def fails(self) -> int:
@@ -106,6 +114,16 @@ class Choice:
     def worth(self) -> tuple:
         """What it goes by without the limits on a sum."""
         return len(self.broken), self.score, self.names
+
+    def smaller_but_for_blanks(self, other: Choice) -> bool:
+        """Does it go after ``other``, though it is smaller, for a price or a stock that is
+        not known, and for nothing else?"""
+        a, b = self.score, other.score
+        return (self.broken <= other.broken and set(self.over) <= set(other.over)
+                and self.open <= other.open and self.scant <= other.scant
+                and (a.behind, a.old) <= (b.behind, b.old)
+                and (a.uncovered, a.unpriced) > (b.uncovered, b.unpriced)
+                and (a.unsized, a.area) < (b.unsized, b.area))
 
 
 @dataclass
@@ -122,15 +140,18 @@ class _Order(NamedTuple):
 
     short: bool
     unshown: bool
-    uncovered: int
-    unpriced: int
+    uncovered: bool
+    unpriced: bool
     cost: float
+    blank: str = ""                 # "price", "stock": what of it nobody gives
+    scant: bool = False             # too few, by a stock that is known
 
     def as_good_as(self, a: _Order, b: _Order) -> bool:
         """Is one order no worse than ``a`` and ``b`` seem to be, each for itself?"""
         return (self.short <= (a.short or b.short) and self.unshown <= (a.unshown or b.unshown)
-                and self.uncovered <= a.uncovered + b.uncovered
-                and self.unpriced <= a.unpriced + b.unpriced
+                # these are counted by the place, so both must have it
+                and self.uncovered <= (a.uncovered and b.uncovered)
+                and self.unpriced <= (a.unpriced and b.unpriced)
                 and self.cost <= a.cost + b.cost + 1e-6)    # order lines have six digits
 
 
@@ -227,16 +248,19 @@ class Search:
                                          self.prices))
             if there:
                 was = self._bought(there)
-                p = _Order(p.short, p.unshown > was.unshown, p.uncovered - was.uncovered,
-                           p.unpriced - was.unpriced, p.cost - was.cost)
+                p = p._replace(unshown=p.unshown > was.unshown, cost=p.cost - was.cost)
             self._orders[key, pieces] = p
         return self._orders[key, pieces]
 
     def _bought(self, p: Purchase) -> _Order:
         limits, none = self.spec.limits, p.money is None
         unshown = (limits[STOCK] and p.boards is None) or (none and "cost_per_board" in limits)
-        return _Order(self._too_few(p), bool(unshown), int(not p.plan["covered"]),
-                      int(none), (p.money or 0.0) / self.spec.build.boards)
+        covered, unknown = p.plan["covered"], p.boards is None
+        blank = " or ".join([*(["price"] if none and (covered or unknown) else []),
+                             *(["stock"] if unknown else [])])
+        return _Order(self._too_few(p), bool(unshown), not covered, none,
+                      (p.money or 0.0) / self.spec.build.boards, blank,
+                      not covered and not unknown)
 
     def _one_order(self, key: str) -> bool:
         """Would two moves with this part seem better than its one order is, since each has
@@ -262,20 +286,25 @@ class Search:
         old = number_key(part) not in self.fixed and str(
             part.get("product_status") or "").strip().lower() not in ("", "active")
         area = sum((size[0] or 0.0) * o.qty * n for o, size, n in some)
-        unshown = old or order.unshown or any(o.open for o, *_ in some) or (
-            "area_mm2" in self.spec.limits and not all(size[1] for _, size, _ in some)) or (
-            HEIGHT in self.spec.limits and not all(size[3] for _, size, _ in some))
+        unshown = old or order.unshown or any(self._open(o, size) for o, size, _ in some)
         broken = [*([HEIGHT] if any(self._too_high(size[2]) for _, size, _ in some) else []),
                   *([STOCK] if order.short else [])]
         sums = {"area_mm2": area, "cost_per_board": order.cost, "part_count": pieces}
-        score = Score(sum(o.behind * n for o, _, n in some), int(old), order.uncovered,
-                      order.unpriced, round(order.cost, 9),
+        places = sum(takes)
+        score = Score(sum(o.behind * n for o, _, n in some), int(old),
+                      places * order.uncovered, places * order.unpriced, round(order.cost, 9),
                       int(any(size[0] is None for _, size, _ in some)), round(area, 9))
         kept = [-sum(o.keeps * n for o, _, n in some if o.role == role) for role, _ in self.wants]
         return Partial(frozenset(broken), unshown, score,
                        tuple(round(x, 9) for x in (*(sums[m] for m, *_ in self.limits), *kept)),
                        frozenset([key]) & self.held,
                        tuple((g, key, n) for g, n in enumerate(takes) if n))
+
+    def _open(self, o: Option, size: tuple) -> bool:
+        """Is something not shown with this part in its place, beside its price and stock?"""
+        limits = self.spec.limits
+        return o.open or ("area_mm2" in limits and not size[1]) or (
+            HEIGHT in limits and not size[3])
 
     def _items(self, takes: Takes) -> list[Partial]:
         """The parts that can fill ``takes`` in one move, but for those that do no better."""
@@ -340,12 +369,48 @@ class Search:
                 picks[next(free[g])] = self.kinds[g].options[key].part
         over = tuple(m for (m, limit, base), x in zip(self.limits, p.sums, strict=False)
                      if not _le(base + x, limit))
-        return Choice(picks, p.broken, p.score, over, tuple(sorted(p.names)))
+        orders = {key: self._order(key, sum(self.kinds[g].options[key].qty * n
+                                            for g, k, n in p.names if k == key))
+                  for _, key, _ in p.names}
+        return Choice(
+            picks, p.broken, p.score, over, tuple(sorted(p.names)),
+            {str(next(k.options[key] for k in self.kinds if key in k.options).part["mpn"]): o.blank
+             for key, o in sorted(orders.items()) if o.blank},
+            sum(o.scant for o in orders.values()),
+            not self._keeps(p) or any(self._open(self.kinds[g].options[key], self.kinds[g].sizes[
+                key]) for g, key, _ in p.names))
+
+    def _keeps(self, p: Partial) -> bool:
+        kept = p.sums[len(self.limits):]
+        return all(-x >= farads * 1e6 * (1 - 1e-6) for (_, farads), x
+                   in zip(self.wants, kept, strict=True))
 
     def _shown(self, p: Partial) -> bool:
-        kept = p.sums[len(self.limits):]
-        return not p.unshown and all(-x >= farads * 1e6 * (1 - 1e-6) for (_, farads), x
-                                     in zip(self.wants, kept, strict=True))
+        return not p.unshown and self._keeps(p)
+
+    def _of(self, names: Iterable[tuple[int, str, int]]) -> Choice:
+        """The choice that ``names`` make, each part in one order."""
+        takes: dict[str, list[int]] = {}
+        for g, key, n in names:
+            takes.setdefault(key, [0] * len(self.kinds))[g] += n
+        p = Partial(self.lost, False, Score(), (0.0,) * (len(self.limits) + len(self.wants)),
+                    _NONE, ())
+        for key, some in sorted(takes.items()):
+            p = p.join(self._item(key, tuple(some)), _NONE)
+        return self._choice(p)
+
+    def smaller(self, choice: Choice) -> Choice:
+        """``choice`` with each part changed for the smallest one that goes after it for a
+        missing price or stock and for nothing else; ``choice`` where there is none."""
+        found = choice
+        for g, key, _ in choice.names:
+            kind = self.kinds[g]
+            others = [self._of([(h, other if (h, k) == (g, key) else k, m)
+                                for h, k, m in found.names])
+                      for other in kind.options if other != key]
+            found = min((c for c in others if c.smaller_but_for_blanks(found)),
+                        key=lambda c: (c.score.unsized, c.score.area, c.names), default=found)
+        return found
 
     def choices(self) -> Iterator[Choice]:
         """The best of those that leave nothing of their own open, where there is one; then
