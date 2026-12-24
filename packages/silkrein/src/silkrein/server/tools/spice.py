@@ -102,7 +102,9 @@ def spice_compare_candidates(
     ``bench``: ``kind`` buck | boost: ``vin_v, vout_v, load_low_a, load_high_a, l_h,
     cout_f`` (+ ``cout_esr_ohm, l_dcr_ohm, load_edge_s, startup``); ldo: the same
     without ``l_h``; opamp: ``vcc_v, vee_v, input_low_v, input_high_v`` (+ ``gain,
-    configuration, vref_v, load_ohm, load_f``). Plain numbers, the unit is in the key.
+    configuration, vref_v, load_ohm, load_f``). ``vref_v`` is where gain network and load
+    go, mid supply if not given: give 0 for a circuit referenced to ground, such as a
+    low-side current sense. Plain numbers, the unit is in the key.
     ``cout_f`` is what the capacitor has left at its DC bias.
 
     ``candidates``: ``{name, mpn, source, mode, parameters}``. ``parameters`` are

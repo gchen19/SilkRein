@@ -338,6 +338,19 @@ def package_size(text: Any) -> PackageSize:
     return _UNKNOWN_SIZE
 
 
+# DDPAK is left out: some makers call a package of another size so.
+_TAB_PACKAGES = ((re.compile(r"\bTO-?263(?!\d)|\bD[2²]-?PAK\b", re.IGNORECASE), "TO-263"),
+                 (re.compile(r"\bTO-?252(?!\d)|\bD-?PAK\b", re.IGNORECASE), "TO-252"))
+
+
+def tab_package_area(text: Any) -> float | None:
+    """The outline area (mm²) of a TO-252 or TO-263 with any number of leads, of which
+    :func:`package_size` knows only the bare name. For the least a part can heat up
+    (#725), where the outline is an upper end of what is soldered down."""
+    return next((_PACKAGE_AREA[name] for rx, name in _TAB_PACKAGES
+                 if rx.search(str(text or ""))), None)
+
+
 def package_area(text: Any) -> Optional[float]:
     """Nominal outline area (mm²) for size ordering; ``None`` when unknown.
 

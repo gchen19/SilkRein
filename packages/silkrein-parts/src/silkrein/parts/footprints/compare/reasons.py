@@ -19,6 +19,7 @@ from silkrein.parts.footprints.triage_directions import (
     JUNCTION_FIELDS,
     better_direction,
 )
+from silkrein.parts.footprints.triage_evidence import evidence, flattered_by
 from silkrein.parts.footprints.triage_model import (
     PartRequirement,
     _ranking_constraint,
@@ -28,7 +29,6 @@ from silkrein.parts.footprints.triage_ranking import (
     _rank_key,
     _unknown_axis,
     _why_over_next,
-    given_elsewhere,
 )
 from silkrein.parts.footprints.triage_surface import Judged
 
@@ -162,7 +162,7 @@ def _verb(why: str) -> str:
     head = why.split(" ", 1)[0]
     if head in ("meets", "ties", "dominates", "every"):
         return why if head != "every" else f"has figures that all pass: {why}"
-    if " is unknown for " in why or " is not given " in why:
+    if any(w in why for w in (" is unknown for ", " is not given ", " is less certain for ")):
         return f"is ahead because {why}"
     return f"has {why}" if why.startswith(("better", "more", "smaller")) else f"is {why}"
 
@@ -234,7 +234,10 @@ def _change_lexicographic(case: Case, entry: dict) -> list[str]:
     wanted = f"{best} or better" if equal else f"{way} {best}"
     if _unknown_axis(axis, req, entry):
         text = f"Its {name} is unknown: {wanted} would put it ahead"
-    elif given_elsewhere(axis, entry) and not given_elsewhere(axis, first):
+    elif evidence(axis, entry) > evidence(axis, first) > 0:
+        text = (f"Its {name}, {_value_text(axis, entry, req)}, cannot be held against {best}: "
+                f"{flattered_by(axis, entry)}; {wanted}, as well shown, would put it ahead")
+    elif evidence(axis, entry) and not evidence(axis, first):
         text = (f"Its {name}, {_value_text(axis, entry, req)}, is not given at your operating "
                 f"point: {wanted} there would put it ahead")
     else:

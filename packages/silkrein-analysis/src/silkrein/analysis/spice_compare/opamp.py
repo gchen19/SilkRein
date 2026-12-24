@@ -75,6 +75,69 @@ def supply_violations(p: Values, bench: dict) -> list[str]:
     return out
 
 
+#: How near to a limit counts as at it: a share of the supply, and of the limit current.
+_NEAR, _FULL = 1e-3, 0.98
+#: The bench's numbers that say where the op-amp rests.
+_LEVELS = ("vref_v", "gain", "load_ohm", "feedback_ohm")
+
+
+def _at_rest(p: Values, bench: dict) -> list[list[tuple[float, float, float]]]:
+    """``(value, lowest, highest)`` at both input levels for the input, the output and its
+    current. Each value is a straight line in any one of :data:`_LEVELS`, a resistance taken by
+    its inverse."""
+    ref, gain, vcc, vee = (bench[k] for k in ("vref_v", "gain", "vcc_v", "vee_v"))
+    turned, near = bench["inverting"], _NEAR * (vcc - vee)
+    offset = (gain + turned) * (p.values.get("input_offset_v") or 0.0)
+    low, high, most = (p[k] for k in ("common_mode_from_vee_v", "common_mode_from_vcc_v",
+                                      "output_current_limit_a"))
+    most = math.inf if most is None else _FULL * most
+    span = (-math.inf if low is None else vee + low - 1e-6,
+            math.inf if high is None else vcc + high + 1e-6)
+    swing = (vee + (p["output_low_from_vee_v"] or 0.0) + near,
+             vcc + (p["output_high_from_vcc_v"] or 0.0) - near)
+    inputs, outputs, currents = [], [], []
+    for level in (bench["input_low_v"], bench["input_high_v"]):
+        rise = (-gain if turned else gain) * (level - ref) + offset     # above the reference
+        back = rise if turned else (gain - 1) * (level - ref)           # across feedback_ohm
+        inputs.append((ref if turned else level, *span))
+        outputs.append((ref + rise, *swing))
+        currents.append((rise / bench["load_ohm"] + back / bench["feedback_ohm"], -most, most))
+    return [inputs, outputs, currents]
+
+
+def _another_would_do(p: Values, bench: dict, key: str, kinds: list[int]) -> bool:
+    """Is there a value of the bench's ``key`` that keeps the op-amp inside its limits of
+    ``kinds``? For the reference that is one between the supply rails."""
+    turn = (lambda x: 1 / x) if key.endswith("_ohm") else (lambda x: x)
+    least = 0.0 if key != "gain" or bench["inverting"] else 1.0
+    low, high = (bench["vee_v"], bench["vcc_v"]) if key == "vref_v" else (least, math.inf)
+    one, two = (_at_rest(p, {**bench, key: turn(x)}) for x in (1.0, 2.0))
+    for kind in kinds:
+        for (a, least, most), (b, *_) in zip(one[kind], two[kind], strict=True):
+            slope, base = b - a, 2 * a - b
+            if abs(slope) < 1e-12:
+                if not least <= base <= most:
+                    return False
+                continue
+            ends = sorted(((least - base) / slope, (most - base) / slope))
+            low, high = max(low, ends[0]), min(high, ends[1])
+    return low <= high
+
+
+def hangs_on(p: Values, bench: dict, assumed: dict) -> tuple[list[str], bool]:
+    """``(the bench's assumed numbers, is it all?)`` that put the op-amp outside its limits at
+    rest: with another value of one of them it would keep all of its limits, or else at least
+    one that it breaks."""
+    broken = [n for n, some in enumerate(_at_rest(p, bench))
+              if any(not low <= x <= high for x, low, high in some)]
+    names = [k for k in _LEVELS if k in assumed]
+    if not broken:
+        return [], False
+    if some := [k for k in names if _another_would_do(p, bench, k, [0, 1, 2])]:
+        return some, True
+    return [k for k in names if any(_another_would_do(p, bench, k, [n]) for n in broken)], False
+
+
 def violations(p: Values, bench: dict, waves: dict[str, np.ndarray]) -> list[str]:
     """What the finished run did outside the limits."""
     out = []
@@ -91,13 +154,13 @@ def violations(p: Values, bench: dict, waves: dict[str, np.ndarray]) -> list[str
     span = vcc - vee
     top = vcc + (p["output_high_from_vcc_v"] or 0.0)
     bottom = vee + (p["output_low_from_vee_v"] or 0.0)
-    near = 1e-3 * span
+    near = _NEAR * span
     for hit, edge, word in ((waves["out"].max() >= top - near, top, "highest"),
                             (waves["out"].min() <= bottom + near, bottom, "lowest")):
         if hit:
             out.append(f"output reaches {edge:.4g} V, the {word} it can go")
     most, limit = float(np.abs(waves["iload"]).max()), p["output_current_limit_a"]
-    if limit is not None and most >= 0.98 * limit:
+    if limit is not None and most >= _FULL * limit:
         out.append(f"output current reaches its limit of {limit:g} A")
     return out
 
@@ -154,5 +217,5 @@ def subckt(name: str, p: Values, bench: dict) -> list[str]:
     ]
 
 
-__all__ = ["LIMITS", "OPAMP", "PARAMS", "UNCHECKED", "check", "subckt", "supply_violations",
-           "suspects", "violations"]
+__all__ = ["LIMITS", "OPAMP", "PARAMS", "UNCHECKED", "check", "hangs_on", "subckt",
+           "supply_violations", "suspects", "violations"]

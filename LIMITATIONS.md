@@ -1495,7 +1495,12 @@ is brittle, and what to revisit.
   load would reach, next to an assumed resistance that is too high as well, can still read
   `not_known`. An op-amp that meets a limit only on the way from one level to the other, which
   hangs on an assumed slew rate, bandwidth, phase margin or output resistance, is `not_known`
-  too; one that meets it at rest is `outside_limits`. An output that
+  too; one that meets it at rest is `outside_limits`. It is `not_known` again where it rests there
+  because of a number that the bench assumes (`vref_v` at mid supply, `gain`, `load_ohm`,
+  `feedback_ohm`): another value of that one number, a reference between the supply rails, would keep every limit.
+  The reason names the number, and its `decides` lists all figures, though the
+  figures of other parts in the call do not hang on it. **For a circuit referenced to ground give `vref_v: 0`** (#726). Two
+  assumed numbers that would both have to change are not looked for. An output that
   does not come back into `regulation_band_pct` after the load falls, as an LDO's does not
   when nothing discharges the capacitor, has no settling time.
 - **A phase that ends too soon.** An output that misses its level and is still on its way
@@ -3791,9 +3796,30 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   1.8 V beside a 10 MHz minimum at 5 V), the check is `marginal` too. Two tables of one
   MPN, equally reviewed, are read as one table with all their rows, and `warnings`
   names them.
+- **What a part looks better for ranks it back, and only that (#720).** Of two values that are not
+  given at your operating point, one that may flatter its part comes after one that does not,
+  whatever the numbers: an offset at 25 °C (or that names no temperature) after one given over
+  your range, a dropout at a tenth of your load, a loss estimated from RDS(on) after one read
+  from an efficiency plot. The size of the effect is not estimated, so 150 µV over the range come
+  before 5 µV at 25 °C. A condition that is only another one (an offset at 5 V for your 3.3 V)
+  moves no value back; the reason then says that the conditions differ. `weighted` and
+  `pareto` count the flattered value as missing beside one that is not.
 - **An amplifier's input range comes only from a saved table (#675).** No distributor lists it,
   so `warnings` names a part whose `input_headroom_low` / `input_headroom_high` do not take your
   common mode, and a saved table that lacks them; of a bare listing it says nothing.
+- **A supply range given at 25 °C alone is held to the part's operating temperature range
+  (#723).** Every row under a "TA = 25 °C" heading has that temperature, a supply range too. With
+  `ambient` stated it `meets` when `operating_temperature` (a listing's or a saved row) covers
+  the ambient, and the note says so; without one it is `marginal`, and the note says to look it up.
+  A row for a range of temperatures keeps its own, and of two rows the one that covers the ambient is
+  read. A maker that marks only the rows that hold over temperature, and leaves the supply range
+  unmarked, means 25 °C: that is not noticed. No other quantity is read this way.
+- **A switch current limit is held to the peak or the valley only if you ask (#727).** Give the
+  constraint `senses: peak` or `valley`: a limit of the other kind, or one that does not say, is
+  then `marginal` whatever its value. No listing says it, and a saved row does only in its own
+  `senses`; its name ("High side current limit") is not interpreted. Without `senses` in the constraint
+  the lowest row decides, as before, but rows of two named kinds that give different verdicts are
+  `marginal`.
 - **Offset drift is a remark, not a verdict (#678).** With `ambient` stated and an offset given at
   another temperature, the check's note says what the table's own drift row (in µV/°C) would add.
   The check stays `marginal` even where the sum is within the limit: a drift is an average over
@@ -3804,7 +3830,8 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   half-filled one it names what passes at a single temperature, supply, load or common mode that
   you did not state.
 - **A saved curve keeps the conditions that were read when it was extracted (#677).** A file from
-  before a caption could be read still lacks that output voltage: delete it and extract again.
+  before a caption could be read still lacks that output voltage, or a frequency printed alone
+  (#721): delete it and extract again.
 - **Package sizes are nominal outlines, not land patterns (#583).** `package_size`
   compares body length by lead-tip-to-lead-tip width (the body itself for a chip or
   a leadless part). A courtyard is larger for every package. A name that fixes no
@@ -3903,8 +3930,12 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
     coverage (85 %) are assumed unless stated, and listed in `thermal.model.assumed`.
   - *Heat path.* Only through an exposed pad. A part without one, or whose pad size or
     θJC(bottom) is not given, has no temperature: it is `marginal`, however hot a SOT-23
-    is likely to get. It fails only if it would be too hot with its whole outline
-    soldered down and no resistance inside, which no real part reaches. Listings give
+    is likely to get; the check's note then gives its loss in watts, where that is known. It
+    fails only if it would be too hot with its whole outline soldered down and no resistance
+    inside, which no real part reaches without a heat sink. That needs the outline: a TO-252
+    or TO-263 has one with any number of leads (#725), but for a TO-220-3, a TO-247, a module
+    or an unknown name there is no safe bound, and 20 W in it stay `marginal` unless
+    `power_loss` is limited. Listings give
     neither figure: pass them in `part_thermal`, or a footprint and a datasheet to read
     them from. The θJA of a datasheet is shown and never used.
   - *Switchers.* An efficiency curve must be given for your input and output voltage and
@@ -3913,14 +3944,24 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
     judged at its two ends and needs a curve for each; the voltages between are taken to be
     no worse. A curve for another switching frequency than yours is not used, and one that
     does not say its frequency is `marginal` when you state one. When you state none, the
-    curve's own is named in the notes and not held against the part. A curve is of a
-    typical part, at the ambient it was drawn for: one for 25 °C is `marginal` at 50 °C.
+    curve's own is named in the notes; if it is more than 20 % from the single one the part
+    is listed with, the curve comes after the others and leaves the part `marginal` (#721).
+    A curve is of a typical part, at the ambient it was drawn for: one for 25 °C is `marginal`
+    at 50 °C, and so is one of a page headed `TJ = -40°C to 150°C`: that is the range of the
+    table (#722).
     It includes the inductor and what else was on the test board. State `inductor_dcr`
     to take the copper loss off; core loss stays in, so the part reads too hot, and
     without the DCR it can pass but never fail on it. Without a curve the loss is an estimate from
     RDS(on) and supply current that names what it lacks and never passes. A controller
     with external FETs gets no figure, and `power_module` is taken as one body with its
     inductor.
+  - *A linear regulator among switchers* is named in `warnings` and judged by
+    `(VIN - VOUT) x load` where its listing says what it is (#725): in its category, in a
+    parameter for its topology, or at the start of its description ("IC REG LINEAR 3.3V 3A").
+    Its class is no constraint, so it can still meet the others. One word of switching
+    anywhere in these, "linear" further on in a description, a dropout voltage or the bare part
+    number are no sign: such a part is still asked for its FETs' resistance. The loss of
+    a linear controller is its external transistor's and is not computed.
   - *RDS(on) and supply current* rise with the temperature. Without `on_resistance_drift`
     0.5 %/K is assumed above the temperature the value is given for, and such a part does
     not pass; a value for a hot junction does. A supply current that is typical or given
@@ -4065,8 +4106,9 @@ electrical-characteristics pages; the calling agent fills in the rows and
 - **Triage reads one kind of curve**: a converter's efficiency against load, from the
   directory given as `curves_dir`, for its loss and junction temperature (#594).
   `compare_parts` (#597) draws the others and takes no value from them. A curve that
-  states no input or no output voltage, or whose label is not known, gives no loss and is
-  named in `warnings`; so is every curve used that nobody has reviewed. So is a figure whose
+  states no input or no output voltage, or whose label is not known, gives no loss.
+  `warnings` has one line of figures for each part and reason, and `thermal.curves` names
+  each curve (#728); every curve used that nobody has reviewed is in `warnings` too. So is a figure whose
   title names another member of the family (`TPS62932`, `TPS62933F` for a `TPS62933`), and an
   efficiency plot over an x axis nobody knows. A title that names no part is taken for ours,
   though the datasheet may be a family's. A curve read off a
@@ -4084,8 +4126,9 @@ electrical-characteristics pages; the calling agent fills in the rows and
   thirty datasheet pages of eight makers, these four among them, so a new layout can
   still fail.
 - **A plot that is a picture is not read.** It is listed in `not_read` with its page and
-  caption. So is a plot with a second y or x axis, an axis without a unit, an axis that
-  runs backwards, a fit that misses a gridline by more than 0.5 % of the axis, and a
+  caption. So is a plot with a second y or x axis, an axis without a unit (but a linear
+  "Efficiency" axis whose numbers end at 1.0 is a fraction and is stored in %, #728), an axis
+  that runs backwards, a fit that misses a gridline by more than 0.5 % of the axis, and a
   page whose drawing is over the size limit. Pictures under 45 points a side are taken
   for logos and not listed. A plot without a frame line on its left and lower side is not
   seen; its caption is listed if it has "efficiency" or "vs" in it, and otherwise nothing
@@ -4119,9 +4162,13 @@ electrical-characteristics pages; the calling agent fills in the rows and
   label covers it), where it goes straight up or down, and anywhere on a curve that
   runs back along x. The spaces of a dashed line up to 12 points are drawn over.
 - **Conditions are as good as the words.** They come from the label, the plot's own
-  texts, its caption and the page's "unless otherwise noted" line, the nearer first.
-  `measured_at` holds what was read as numbers. A mode (`PULSE SKIP`), an inductor or
-  `with 2.5 MHz` stays in the text only. When the plot's own words mention a voltage
+  texts, its caption and the page's "unless otherwise noted" line, the nearer first. A
+  range in that line is not taken: a curve is drawn at one point of it (#722).
+  `measured_at` holds what was read as numbers. A mode (`PULSE SKIP`) or an inductor
+  stays in the text only. A frequency that stands alone (`400 kHz`, `Efficiency with 2.5 MHz`,
+  `fS = 600 kHz`) is read as the switching frequency in a plot of efficiency against load
+  current or input voltage, if it is the only one there (#721). When the plot's own words
+  mention a voltage
   that is not understood (`12V VOUT Efficiency`), the page's voltages are not taken
   for it. `8 VIN` and `3.3 V output` are understood; a bare `125°C` or `24V` is not, but
   keeps the page's temperature or voltages out. So does `3.3 V in PFM Mode`: a separate
@@ -4267,6 +4314,8 @@ heat, no EMI, no layout.
   limit and not keep one, and ranks after every known total, whatever its figure. An
   incomplete solution that would in fact be the best is therefore not first. Where that may
   be so, the headline names it and the notes say which figures would settle it (#679).
+- Solutions that are equal in all that is asked share a `rank` (1, 2, 2, 4), and the headline says
+  so of the first. Where no solution comes first, `rank` is null for all: the order is then partly that of the names (#724).
 - **The area is the sum of the parts' courtyard boxes, square to the board.** It is not the
   board area: room between parts, copper, vias and keep-outs come on top. The courtyard is the
   one the footprint draws, else its pads with 0.25 mm around them. Footprints are those built in and those of
@@ -4350,7 +4399,11 @@ leave nothing open, then the cheapest of those, and a limit "fails" only where n
 parts given keeps it. Within that, a part that is going away, an inductor that an overload saturates
 and a ceramic of unknown loss are taken only where nothing better is there, whatever the
 others cost. `priorities` order the solutions and do not choose the parts: with the area
-first, each solution still has its cheapest parts that keep the limits, not its smallest. That
+first, each solution still has its cheapest parts that keep the limits, not its smallest. A part
+without a price goes after one that has a price, and one of unknown stock after one whose stock is enough,
+counted by the place: where no part has a price, the smallest are taken. With the area before the
+cost in `priorities`, a warning names smaller parts that only a missing price or stock kept out, and says how much
+area they would save; with the price known they can still be the dearer ones (#724). The choice
 includes parts an application circuit gives by value; only the 1 % by which such a resistor may
 differ from the drawn value is not looked at when the parts are chosen. Where very many
 places share many parts, not every mix is looked at, so that the answer takes seconds: a note

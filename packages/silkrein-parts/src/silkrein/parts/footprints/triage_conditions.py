@@ -45,6 +45,11 @@ from silkrein.parts.footprints.triage_units import (
 CONDITION_UNITS = {"vs": "V", "vin": "V", "vout": "V", "iout": "A", "vcm": "V",
                    "freq": "Hz", "temperature": "degC", "vgs": "V"}
 
+#: The current that a switch current limit is on: the inductor's highest, or its lowest.
+SENSES = ("peak", "valley")
+#: The one quantity that has such a kind (#727).
+SENSED = "switch_current_limit"
+
 Span = tuple[float, float]
 
 
@@ -150,13 +155,15 @@ class Given:
     the clauses that were not read. A gate voltage and a load have no sign. ``strict``
     holds the ends the text gives with ``<`` or ``>``, as ``(condition, 0 or 1)``, and
     ``unsure`` the conditions it gives a value for in a form that is not read.
-    ``mid_supply``: the inputs were at half the supply, whichever that was."""
+    ``mid_supply``: the inputs were at half the supply, whichever that was. ``header``: the
+    conditions of a curve for which only its page's header gives a range."""
 
     spans: dict[str, Span]
     unread: tuple[str, ...] = ()
     strict: frozenset[tuple[str, int]] = frozenset()
     unsure: frozenset[str] = frozenset()
     mid_supply: bool = False
+    header: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         self.spans.update({k: _unsigned(self.spans[k]) for k in _SIZES if k in self.spans})
@@ -527,12 +534,18 @@ class OperatingPoint:
 class Gap:
     """Why one condition does not show the value at the operating point.
 
-    ``level`` 3: given where it is easier, so the project's own is worse. 2: given
+    ``level`` 4: it is another figure than the one asked for, so that neither a pass nor a
+    miss counts. 3: given where it is easier, so the project's own is worse. 2: given
     elsewhere. 1: not stated. 0: given where it is harder, so the project's own is no
-    worse and may be better."""
+    worse and may be better.
+
+    ``optimistic``: the value may look better than the project's own only because of this
+    (#720). It is given where it is easier, or for a part of the project's range, or does
+    not say, where one end is known to be the easy one: a part warms up, it is not cooled."""
 
     level: int
     text: str
+    optimistic: bool = False
 
 
 def span_text(span: Span, unit: str) -> str:
@@ -565,8 +578,16 @@ def _unread_gap(rule: Rule, quantity: str, asked: Asked, given: Given,
     unsure = any(k in given.unsure for k in rule.given)
     if asked.implied or not (unsure or asked.open or quantity in rule.must_state):
         return None
-    what = "given in a form that is not read" if unsure else "not stated"
-    return Gap(1, f"{rule.word}: {what}, project is {project}")
+    what = ("only the page's header gives a range, which does not say at what point of it "
+            "the curve was measured" if any(k in given.header for k in rule.given) else
+            "given in a form that is not read" if unsure else "not stated")
+    return Gap(1, f"{rule.word}: {what}, project is {project}",
+               optimistic=_easy_end(rule, quantity))
+
+
+def _easy_end(rule: Rule, quantity: str) -> bool:
+    """Is it known at which end of the condition a value of ``quantity`` is at its best?"""
+    return rule.word == "ambient" or quantity in rule.more_covers | rule.less_covers
 
 
 def _gap(rule: Rule, quantity: str, asked: Asked, given: Given) -> Gap | None:
@@ -587,7 +608,8 @@ def _gap(rule: Rule, quantity: str, asked: Asked, given: Given) -> Gap | None:
     if _shown(asked, span):
         return None
     return Gap(3 if quantity in rule.more_covers | rule.less_covers else 2,
-               f"{rule.word}: given at {at}, project is {project}")
+               f"{rule.word}: given at {at}, project is {project}",
+               optimistic=_easy_end(rule, quantity) or _within(span, asked.span))
 
 
 def _mid_supply_gap(rule: Rule, given: Given, point: dict[str, Asked]) -> Gap | None:
@@ -649,6 +671,18 @@ def one_sided(quantity: str, a: Given, b: Given) -> bool:
     gives it."""
     return any((span_for(r, a) is None) != (span_for(r, b) is None) for r in RULES
                if quantity in r.must_state and r.word != "ambient")
+
+
+def sense_gap(asked: str | None, said: str | None) -> dict[str, Gap]:
+    """The gap of a switch current limit that is not on the current a constraint asks
+    about (#727). The two differ by the ripple, which is not known here, so a limit on the
+    one is taken as neither a pass nor a miss for the other."""
+    if asked in (None, said):
+        return {}
+    is_on = f"this one is on the {said}" if said else \
+        "whether this one is on the peak or the valley is not said (senses)"
+    return {"current": Gap(4, f"current limit: one on the {asked} current is asked for, "
+                              f"and {is_on}")}
 
 
 def header_gaps(quantity: str, given: Given) -> list[str]:
