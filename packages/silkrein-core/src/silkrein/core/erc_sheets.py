@@ -67,23 +67,56 @@ def _sheet_of(violation: dict, drawn: dict[str, set[str]]) -> str | None:
     return found.pop() if len(found) == 1 else None
 
 
-def file_findings_by_sheet(report: dict, sch_path: Path | str) -> dict:
-    """``report`` (parsed, changed in place) with the findings KiCad left on the root
-    filed under the sheet they are on. Unreadable files leave it as it was."""
+def _by_uuid_path(sheets: list[dict], root: dict) -> dict[str, dict]:
+    """The report's sheets by ``uuid_path`` below the root's. A sheet that has none, or
+    shares one, is left out: a finding cannot be filed under it with certainty."""
+    prefix = root.get("uuid_path")
+    if not prefix:
+        return {}
+    out: dict[str, dict] = {}
+    shared: set[str] = set()
+    for sheet in sheets:
+        at = str(sheet.get("uuid_path") or "")
+        if sheet is root or not at.startswith(f"{prefix}/"):
+            continue
+        key = at.removeprefix(prefix)
+        if key in out:
+            shared.add(key)
+        out[key] = sheet
+    return {k: v for k, v in out.items() if k not in shared}
+
+
+def _targets(report: dict, sch_path: Path) -> tuple[dict, list[dict | None]] | None:
+    """The root sheet, and for each of its findings the sheet it belongs on (``None``:
+    leave it); ``None`` when there is nothing to file."""
     sheets = report.get("sheets") or []
     root = next((s for s in sheets if s.get("path") == "/"), None)
-    if root is None or len(sheets) < 2 or not root.get("violations"):
-        return report
+    if root is None or not root.get("violations"):
+        return None
+    by_path = _by_uuid_path(sheets, root)
+    if not by_path:
+        return None
+    drawn = _uuids_by_sheet(sch_path)
+    return root, [by_path.get(_sheet_of(v, drawn) or "") for v in root["violations"]]
+
+
+def file_findings_by_sheet(report: dict, sch_path: Path | str) -> dict:
+    """``report`` (parsed, changed in place) with the findings KiCad left on the root
+    filed under the sheet they are on.
+
+    This only improves a report KiCad already gave, so it never raises: whatever a file
+    holds that cannot be read (a pre-KiCad-6 ``.sch``, a truncated sheet: the parser
+    raises several unrelated types on those), the report comes back as it was."""
     try:
-        drawn = _uuids_by_sheet(Path(sch_path))
-    except (OSError, ValueError):
+        found = _targets(report, Path(sch_path))
+    except Exception:
         return report
-    prefix = str(root.get("uuid_path", ""))
-    by_path = {str(s.get("uuid_path", "")).removeprefix(prefix): s for s in sheets}
+    if found is None:
+        return report
+    root, targets = found
     stay = []
-    for violation in root["violations"]:
-        target = by_path.get(_sheet_of(violation, drawn) or "", root)
-        if target is root:
+    for violation, target in zip(root["violations"], targets, strict=True):
+        if target is None:
             stay.append(violation)
         else:
             target.setdefault("violations", []).append({**violation, "reported_sheet": "/"})

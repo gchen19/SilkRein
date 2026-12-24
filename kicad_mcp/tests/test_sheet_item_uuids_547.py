@@ -163,6 +163,86 @@ def test_a_file_drawn_twice_or_missing_leaves_the_finding_on_the_root(tmp_path):
     assert _paths(file_findings_by_sheet(_report(x), root)) == ["/"]
 
 
+@pytest.mark.parametrize("text", [
+    "EESchema Schematic File Version 4\n$Comp\n", "(kicad_sch (wire", "(kicad_sch))", "",
+    '(kicad_sch "x', "\x00\xff"])
+def test_a_malformed_sheet_leaves_the_report_as_it_was(tmp_path, text):
+    """The parser raises AssertionError, AttributeError and its own types on these."""
+    root = _hierarchy(tmp_path, ("x.kicad_sch", "y.kicad_sch"))
+    y = deterministic_uuid("w/y.kicad_sch")
+    for broken in ("x.kicad_sch", "r.kicad_sch"):
+        (tmp_path / broken).write_text(text, encoding="latin-1")
+        assert file_findings_by_sheet(_report(y), root) == _report(y)
+
+
+@pytest.mark.parametrize("without", [(0,), (1,), (2,), (1, 2), (0, 1, 2)])
+def test_a_report_without_uuid_paths_never_files_under_the_wrong_sheet(tmp_path, without):
+    root = _hierarchy(tmp_path, ("x.kicad_sch", "y.kicad_sch"))
+    report = _report(deterministic_uuid("w/y.kicad_sch"))
+    for i in without:
+        del report["sheets"][i]["uuid_path"]
+    # sheet 2 is y's own: it is the right answer only while it and the root have a path
+    assert _paths(file_findings_by_sheet(report, root)) == (
+        ["/two/"] if without == (1,) else ["/"])
+
+
+def test_two_sheets_on_one_uuid_path_take_no_finding(tmp_path):
+    root = _hierarchy(tmp_path, ("x.kicad_sch", "y.kicad_sch"))
+    report = _report(deterministic_uuid("w/y.kicad_sch"))
+    report["sheets"][1]["uuid_path"] = report["sheets"][2]["uuid_path"]
+    assert _paths(file_findings_by_sheet(report, root)) == ["/"]
+
+
+def _nest(folder):
+    """root -> one (sub/x) -> inner (sub/z, named relative to x): three levels."""
+    root = _hierarchy(folder, ("x.kicad_sch", "y.kicad_sch"))
+    (folder / "sub").mkdir()
+    (folder / "x.kicad_sch").unlink()
+    root.write_text(root.read_text().replace('"x.kicad_sch"', '"sub/x.kicad_sch"'))
+    (folder / "sub" / "x.kicad_sch").write_text(
+        f'(kicad_sch (wire (uuid "{deterministic_uuid("w/x")}")) (sheet '
+        f'(uuid "{deterministic_uuid("inner")}") (property "Sheetfile" "z.kicad_sch")))')
+    (folder / "sub" / "z.kicad_sch").write_text(
+        f'(kicad_sch (wire (uuid "{deterministic_uuid("w/z")}")))')
+    return root
+
+
+def test_a_finding_three_levels_down_goes_to_the_nested_sheet(tmp_path):
+    root = _nest(tmp_path)
+    for wire, sheet in (("w/z", "/one/inner/"), ("w/x", "/one/"), ("w/y.kicad_sch", "/two/")):
+        report = _report(deterministic_uuid(wire))
+        report["sheets"].append({
+            "path": "/one/inner/", "violations": [],
+            "uuid_path": f"{report['sheets'][1]['uuid_path']}/{deterministic_uuid('inner')}"})
+        assert _paths(file_findings_by_sheet(report, root)) == [sheet]
+
+
+@needs_cli
+def test_erc_on_a_real_three_level_hierarchy(tmp_path):
+    """The same against kicad-cli's own report, which names the nested uuid path."""
+    uid = {k: deterministic_uuid(f"3lvl/{k}") for k in ("r", "m", "l", "sm", "sl", "w")}
+
+    def sheet(key, name, page):
+        return (f'(sheet (at 50.8 50.8) (size 25.4 12.7) (stroke (width 0) (type solid)) '
+                f'(fill (color 0 0 0 0)) (uuid "{uid[key]}") '
+                f'(property "Sheetname" "{name}" (at 50.8 50 0)) '
+                f'(property "Sheetfile" "{name}.kicad_sch" (at 50.8 65 0)) (instances '
+                f'(project "root" (path "/{uid["r"]}{page}" (page "2")))))')
+
+    def write(name, key, body):
+        (tmp_path / f"{name}.kicad_sch").write_text(
+            f'(kicad_sch (version 20250114) (generator "eeschema") (uuid "{uid[key]}") '
+            f'(paper "A4") (lib_symbols) {body})\n')
+    write("root", "r", sheet("sm", "mid", "")
+          + ' (sheet_instances (path "/" (page "1")))')
+    write("mid", "m", sheet("sl", "leaf", f"/{uid['sm']}"))
+    write("leaf", "l", '(wire (pts (xy 101.6 101.6) (xy 111.76 101.6)) '
+          f'(stroke (width 0) (type default)) (uuid "{uid["w"]}"))')
+    res = KiCadCli().erc(tmp_path / "root.kicad_sch")
+    assert {s["path"] for s in res.report["sheets"] for v in s["violations"]
+            if any(i["uuid"] == uid["w"] for i in v["items"])} == {"/mid/leaf/"}
+
+
 def test_a_sheet_drawn_before_this_holds_the_same_drawn_items(built, tmp_path):
     """The migration: only UUIDs differ, and no record of a hand edit is keyed by
     them — the digests the lock keeps are the same with the old UUIDs."""
