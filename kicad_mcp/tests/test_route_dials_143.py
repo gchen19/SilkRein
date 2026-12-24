@@ -5,6 +5,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from silkrein.route import dials as d
@@ -151,7 +152,7 @@ def test_no_price_changes_no_command_line(tmp_path, objective):
         assert rs.freerouting_snapshot_args(tmp_path, (2, 6, 0)) == []
         assert rs.external_argv("trouting", Path("/x/trouting.py"), argv, tmp_path) == argv
         assert rs.external_argv("gridless", Path("/x/g"), argv, tmp_path) == argv
-        assert rs.external_options("trouting", {}) == {}
+        assert rs.external_options("trouting", {}, ["{tries}"]) == {}
     assert log == []
 
 
@@ -194,7 +195,8 @@ def test_trouting_runs_through_the_launcher_with_every_setup_repriced(tmp_path):
     argv = [sys.executable, str(exe), "in.kicad_pcb", "--tries", "2"]
     settings, _ = _settings({"vias": 5.0}, {"tries": 2})
     with rs.settings_active(settings) as log:
-        assert rs.external_options("trouting", {"jobs": 4}) == {"jobs": 4, "tries": 2}
+        assert rs.external_options("trouting", {"jobs": 4}, ["--tries", "{tries}"]) == {
+            "jobs": 4, "tries": 2}
         new = rs.external_argv("trouting", exe, argv, tmp_path)
         run = subprocess.run(new, capture_output=True, text=True, check=True, cwd=tmp_path)
         rs.external_read_back("trouting", run.stdout)
@@ -337,3 +339,125 @@ def test_a_net_the_board_does_not_have_is_named_for_every_engine(tmp_path):
         assert "did you mean 'A'" in rows[1]["reason"]
         assert len({e["field"] for e in res["intent_ignored"]
                     if e["field"].startswith("net_classes")}) == 1
+
+
+# --- what was sent, and what was done ---------------------------------------------------
+
+def test_the_freerouting_backend_sends_the_price_and_reads_it_back(tmp_path, monkeypatch):
+    """The product's own ``route()``, not only the helpers."""
+    from silkrein.route.autorouter.freerouting import FreeroutingJarBackend
+    backend = FreeroutingJarBackend()
+    backend.version = "2.6.0"
+    backend._java = backend._jar = Path("/x")
+    monkeypatch.setattr(backend, "available", lambda: (True, None))
+    seen = []
+
+    def run(cmd, *_a):
+        seen.extend(cmd)
+        path = next(c.split("=", 1)[1] for c in cmd if c.startswith("--router.result_json="))
+        Path(path).write_text(json.dumps({"settings_snapshot": {"scoring": {"via_costs": 250}}}))
+        return SimpleNamespace(stdout="", stderr="", returncode=1, fatal=None, timed_out=False,
+                               elapsed_s=1, stats={}, partial=False)
+    monkeypatch.setattr(backend, "_run_jar", run)
+    dsn = tmp_path / "a.dsn"
+    dsn.write_text("(pcb a)")
+    with rs.settings_active(_settings({"vias": 5.0})[0]) as log:
+        backend.route(dsn, tmp_path)
+    assert "--router.scoring.via_costs=250" in seen
+    assert [(r["sent"], r["confirmed"]) for r in log] == [(250, 250)]
+
+
+def test_each_arm_of_best_is_logged_under_its_own_name(monkeypatch):
+    from silkrein.route.autorouter import engines
+    seen = []
+    monkeypatch.setattr(engines, "_route_with_engine",
+                        lambda *_a, **_k: seen.append(rs.current_arm()) or {"ok": True})
+    with rs.running("best"):
+        engines._route_arm(Path("b"), "krt", {}, out_pcb=Path("o"), confirm_pour=None)
+    assert seen == ["krt"]
+
+
+ALL_DIALS = {"engine": "best", "timeout_s": 900, "allow_plane_layer_routing": True,
+             "confirm_pour": True, "fanout": "bga", "via_in_pad": True}
+
+
+@pytest.mark.parametrize("did,confirmed", [
+    ({"engine_chosen": "krt", "budget_s": 450.0,
+      "arm_budgets": {"trouting": {"budget_s": 900.0}, "krt": {"budget_s": 450.0}},
+      "pour_confirm": {"checked": True, "confirmed": ["GND"], "unconfirmed": [],
+                       "track_complete": [], "width_mm": 0.127},
+      "fanout": {"mode": "bga", "copper": {"vias": 4}, "via_in_pad": {"consented": True}}},
+     ["krt", 900.0, True, {"confirmed": ["GND"], "unconfirmed": [], "track_complete": [],
+                           "width_mm": 0.127}, "bga", True]),
+    # steps that ran and laid nothing are not confirmed
+    ({"engine": "trouting_then_krt", "budget_s": 450.0, "budget": {"timeout_s": 900.0},
+      "pour_confirm": {"checked": False, "confirmed": [], "width_mm": 0.2},
+      "fanout": {"mode": "bga", "copper": {"vias": 0, "segments": 0},
+                 "via_in_pad": {"consented": True}}},
+     ["trouting_then_krt", 900.0, True, None, None, None]),
+])
+def test_confirmed_is_what_the_route_did(tmp_path, did, confirmed):
+    res, _ = _route(tmp_path, {"dials": ALL_DIALS}, result={
+        "plane_layers": {"allow_plane_layer_routing": True}, **did}, inside=lambda: rs._log(
+            "trouting", "objective.vias", "via cost", None, ignored="not here"))
+    assert [r["confirmed"] for r in res["dials_used"] if r["router"] == "run"] == confirmed
+    assert "not here" in [e["reason"] for e in res["intent_ignored"]]
+
+
+def test_a_freerouting_run_names_itself(tmp_path):
+    res, _ = _route(tmp_path, {"dials": {"engine": "freerouting"}}, result={
+        "engine": None, "backend_result": {"backend": "freerouting-jar"}})
+    assert res["dials_used"][0]["confirmed"] == "freerouting"
+
+
+def test_what_freeroutings_krt_finish_does_not_hold_is_said(tmp_path):
+    from silkrein.route import intent_krt as ik
+    wall = {"name": "w", "layer": "*", "polygon_mm": [[0, 0], [1, 0], [1, 1]], "hard": True}
+    intent = {"keepouts": [wall], "objective": {"bends": 2}}
+    res, _ = _route(tmp_path, intent)
+    assert "keepouts[0]" not in {e["field"] for e in res["intent_ignored"]}
+    res, _ = _route(tmp_path, intent, lambda: ik.krt_route_args(
+        tmp_path / "x.kicad_pcb", None, lambda _flag: True))
+    said = {e["field"]: e["reason"] for e in res["intent_ignored"]}
+    assert set(said) == {"keepouts[0]", "objective.bends"}
+    assert "KRT finish" in said["keepouts[0]"] and "only the KRT finish" in said["objective.bends"]
+
+
+def test_setups_trouting_cut_short_count_as_tried():
+    log = "  setup via 8, plane 1: 0 unrouted\n(stopped 3 setups: a full route is in)\nbest: x"
+    with rs.settings_active(_settings(dials={"tries": 4})[0]) as rows:
+        rs.external_options("trouting", {}, ["{tries}"])
+        rs.external_read_back("trouting", log)
+        assert rs.external_options("trouting", {}, ["run", "{in}"]) == {}
+    assert rows[0]["confirmed"] == 4 and "no number of tries" in rows[1]["ignored"]
+
+
+def test_a_guarded_krt_and_a_declared_router_have_their_dials(monkeypatch):
+    dials = d.RunDials(tries=6)
+    assert [r["arm"] for r in d.ignored_dials(dials, ["krt_guarded"], "krt_guarded")] == [
+        "krt_guarded"]
+    assert d.catalogue_for("krt_guarded") == d.catalogue_for("krt")
+    names = {r["set"] for r in d.catalogue_for("myrouter")}
+    assert names == {"dials.engine", "dials.best_arms", "dials.timeout_s", "dials.confirm_pour",
+                     "dials.fanout", "dials.via_in_pad"}
+    monkeypatch.setattr("silkrein.route.autorouter.external_arm.registered_engines",
+                        lambda: ("myrouter",))
+    assert "net_order" not in {x.set for x in d.treating("order", "myrouter")}
+    assert "net_order" in {x.set for x in d.treating("order", "trouting_then_krt")}
+    assert "dials.allow_plane_layer_routing" not in {r["set"] for r in d.catalogue_for("topola")}
+
+
+def test_a_pipeline_whose_first_stage_ran_out_of_time_says_so(tmp_path, monkeypatch):
+    from silkrein.route import run_record
+    from silkrein.route.autorouter import engines, hybrid
+    board = tmp_path / "b.kicad_pcb"
+    board.write_text(EMPTY)
+    monkeypatch.setattr(engines, "route_with_engine",
+                        lambda *_a, **_k: {"ok": False, "timed_out": True, "reason": "cut"})
+    res = hybrid.route_hybrid(board, "trouting_then_krt", out_pcb=tmp_path / "o.kicad_pcb",
+                              fr_route=None, krt_backend=None, krt_options=None, route_nets=None,
+                              timeout_s=900.0, verify=False, cli=None, fr_version=None,
+                              allow_plane_layer_routing=False)
+    assert (res["stage"], res["timed_out"]) == ("first", True)
+    assert run_record._facts({**res, "engines": {"krt": {"ok": False, "stage": "x"}}})["arms"] == [
+        {"engine": "krt", "ok": False, "stage": "x"}]

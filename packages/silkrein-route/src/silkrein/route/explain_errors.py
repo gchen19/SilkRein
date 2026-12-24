@@ -19,6 +19,9 @@ ALSO_CLEARANCE = ("clearance", "shorting_items", "tracks_crossing")
 #: net-class clearance that wide routes nothing.
 LOCAL_MARGIN_CAP_MM = 0.3
 EPS_MM = 0.01
+#: The evidence of a bridge no clearance can prevent, and no intent field describes.
+DRAWN_MASK = "the copper crosses a mask opening that is drawn on the board, not a pad's"
+_CONDUCTOR = re.compile(r"(Track|Via|Arc|Zone|(\w+ )?pad )", re.IGNORECASE)
 #: Fewer than this many mm of a board side is no strip.
 _MIN_STRIP_MM = 0.2
 
@@ -55,8 +58,11 @@ def board_rules(pcb: Path | str) -> dict:
         "min_hole": rules.get("min_through_hole_diameter", 0.0),
         "classes": [{"name": c["name"], "clearance": c.get("clearance") or 0.0,
                      "via_diameter": c.get("via_diameter") or 0.0,
-                     "via_drill": c.get("via_drill") or 0.0}
+                     "via_drill": c.get("via_drill") or 0.0,
+                     "priority": c.get("priority", 0)}
                     for c in settings.get("classes") or [] if c.get("name")],
+        "assignments": {net: [c] if isinstance(c, str) else list(c or ()) for net, c in
+                        (settings.get("netclass_assignments") or {}).items()},
         "patterns": settings.get("netclass_patterns") or [],
         "nets": sorted(set(re.findall(r'\(net (?:\d+ )?"([^"]+)"\)', text))),
     }
@@ -69,6 +75,8 @@ def classify(v: dict, rules: dict, clearance_pairs: set) -> tuple[str, str]:
     if kind == "solder_mask_bridge":
         if item_key(v) in clearance_pairs:
             return "router_defect", "bridge on copper that also breaks clearance"
+        if not all(_CONDUCTOR.match(str(i.get("description", ""))) for i in v.get("items") or []):
+            return "rule_gap", DRAWN_MASK
         return "rule_gap", "mask opening wider than the net-class clearance"
     if kind == "annular_width":
         m = re.search(r"actual ([\d.]+)", v.get("description", ""))
@@ -84,6 +92,16 @@ def _ceil(x: float) -> float:
     return math.ceil(x * 100 - 1e-9) / 100
 
 
+def _class_of(net: str, rules: dict) -> str:
+    """The net class whose values the net gets: of all it is in, the highest priority, which
+    KiCad writes as the lowest number."""
+    rank = {c["name"]: c.get("priority", 0) for c in rules["classes"]}
+    named = [*(rules.get("assignments") or {}).get(net, ()),
+             *(p["netclass"] for p in rules["patterns"]
+               if fnmatch.fnmatchcase(net, p["pattern"]))]
+    return min((c for c in named if c in rank), key=rank.__getitem__, default="Default")
+
+
 def rule_fix_intent(rules: dict, only: set[str] | None = None) -> dict:
     """The net classes that close the two expressible rule gaps: clearance up to the widest
     mask margin not above the cap (+ the mask web, + EPS), via ring up to the board minimum.
@@ -93,9 +111,7 @@ def rule_fix_intent(rules: dict, only: set[str] | None = None) -> dict:
     need_clr = _ceil(max(margins) + rules["mask_min_width"] + EPS_MM)
     assigned: dict[str, list[str]] = defaultdict(list)
     for net in rules["nets"]:
-        cls = next((p["netclass"] for p in rules["patterns"]
-                    if fnmatch.fnmatchcase(net, p["pattern"])), "Default")
-        assigned[cls].append(net)
+        assigned[_class_of(net, rules)].append(net)
     out = []
     for c in rules["classes"]:
         nets = [n for n in assigned.get(c["name"], []) if only is None or n in only]
@@ -127,6 +143,7 @@ def edge_strips(pcb: Path | str, band_mm: float, gap_mm: float) -> list[dict]:
     Freerouting's own edge wall covers rectangular outlines only (#491). On a board with
     another outline strips like these took it from 18-29 edge errors to none."""
     from silkrein.core.copper_geometry import read_board_copper
+    from silkrein.core.region_geometry import polygon_hits_rect
     from silkrein.route.autorouter.routability_locate import BoardGeometry
     loops = read_board_copper(pcb, max_err_mm=0.05).outline_loops
     geometry = BoardGeometry.load(pcb)
@@ -134,11 +151,13 @@ def edge_strips(pcb: Path | str, band_mm: float, gap_mm: float) -> list[dict]:
             for p in (geometry.pads if geometry else [])]
     if not loops or band_mm <= 0:
         return []
-    outer = max(loops, key=lambda lp: abs(_signed_area(lp)))
     out: list[dict] = []
     for loop in loops:
-        # the inside of the board is left of the outer loop's edges, and right of a cut-out's
-        side = (1 if _signed_area(loop) > 0 else -1) * (1 if loop is outer else -1)
+        # a loop inside an odd number of others is a cut-out; a second board is not
+        depth = sum(polygon_hits_rect([other], (*loop[0], 0.0, 0.0))
+                    for other in loops if other is not loop)
+        # the inside of the board is left of an outer loop's edges, and right of a cut-out's
+        side = (1 if _signed_area(loop) > 0 else -1) * (-1 if depth % 2 else 1)
         for a, b in zip(loop, [*loop[1:], loop[0]], strict=True):
             out += _side_strips(a, b, side, band_mm, gap_mm, pads, len(out))
     return out
@@ -158,7 +177,7 @@ def _side_strips(a, b, side: int, band: float, gap: float, pads: list, n: int) -
             windows.append((along - reach - gap, along + reach + gap))
     spans, start = [], 0.0
     for lo, hi in sorted(windows):
-        if lo - start >= _MIN_STRIP_MM:
+        if min(lo, length) - start >= _MIN_STRIP_MM:
             spans.append((start, min(lo, length)))
         start = max(start, hi)
     if length - start >= _MIN_STRIP_MM:

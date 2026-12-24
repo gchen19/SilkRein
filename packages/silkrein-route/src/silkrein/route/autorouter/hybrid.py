@@ -227,7 +227,8 @@ def route_hybrid(
         base: dict[str, Any] = {"engine": engine, "pcb_in": str(pcb), "budget": budget,
                                 "stages": {"first": _stage_summary(a)}}
         if not a.get("ok") or not a_out.exists():
-            return {**base, "ok": False, "stage": "first", "reason": a.get("reason")
+            return {**base, "ok": False, "stage": "first",
+                    "timed_out": bool(a.get("timed_out")), "reason": a.get("reason")
                     or f"{first} produced no board"}
         if a.get("drc_after") is None:       # a caller's fr_route run with verify=False
             a.update(grade_routed(pcb, a_out, cli, workdir=work))
@@ -255,6 +256,7 @@ def route_hybrid(
                         allow_plane_layer_routing=allow_plane_layer_routing, base=base)
         if b is None:
             return {**base, "ok": False, "stage": "second",
+                    "timed_out": bool(base["stages"]["second"].get("timed_out")),
                     "reason": base["stages"]["second"].get("reason")
                     or f"{second} produced no board"}
         result = {**b, **base, "ok": True, "stage": f"{second}_finished_around_{first}",

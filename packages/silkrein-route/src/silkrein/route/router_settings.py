@@ -15,7 +15,7 @@ import contextlib
 import contextvars
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -156,10 +156,15 @@ def _last(router: str, what: str) -> dict | None:
 
 # --- Trouting and GridLess ----------------------------------------------------
 
-def external_options(router: str, options: dict) -> dict:
-    """``options`` with the number of tries (Trouting)."""
+def external_options(router: str, options: dict, template: Iterable[str]) -> dict:
+    """``options`` with the number of tries (Trouting). ``template``: the router's command
+    line, which a declared replacement may write without them."""
     tries = _settings().tries
     if tries is None or router != "trouting":
+        return options
+    if not any("{tries}" in token for token in template):
+        _log(router, "dials.tries", "--tries", None,
+             ignored="the command line declared for this Trouting has no number of tries")
         return options
     _log(router, "dials.tries", "--tries", tries)
     return {**options, "tries": tries}
@@ -195,6 +200,8 @@ def external_read_back(router: str, log: str) -> None:
     if (row := _last(router, "objective.vias")) and (m := re.findall(
             r"^best: via cost ([\d.]+)", log, re.MULTILINE)):
         row["confirmed"] = f"via cost {float(m[-1]):g} won"
-    if (row := _last(router, "dials.tries")) and (n := len(re.findall(
-            r"^\s*setup via ", log, re.MULTILINE))):
-        row["confirmed"] = n
+    ran = len(re.findall(r"^\s*setup via ", log, re.MULTILINE))
+    # a setup cut because another one routed everything prints no line of its own
+    ran += sum(int(n) for n in re.findall(r"\(stopped (\d+) setups", log))
+    if ran and (row := _last(router, "dials.tries")):
+        row["confirmed"] = ran

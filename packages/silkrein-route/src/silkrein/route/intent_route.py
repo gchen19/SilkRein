@@ -172,17 +172,52 @@ def _new_first(logs: list[dict], static: list[dict]) -> list[dict]:
     return [e for log in logs for e in log["ignored"] if e not in static] + static
 
 
+def _finish_rows(krt_log: list[dict], krt_ign: list[dict]) -> list[dict]:
+    """What KRT does not hold in an arm that has no KRT stage of its own: the finish after
+    Freerouting, which lays copper under KRT's rules only."""
+    own = [a for a in dict.fromkeys(e["arm"] for e in krt_log)
+           if not any(KRT_TARGET in ARM_TARGETS.get(x, ()) for x in engine_arms(a))]
+    walls = [e for e in krt_ign if re.fullmatch(
+        r"keepouts\[\d+\]|net_classes\[\d+\]\.preferred_layers", e["field"])]
+    return [{**e, "reason": "Freerouting holds it; its KRT finish, which also ran, does not",
+             "arm": a} for a in own for e in walls]
+
+
+def _bends_reason(row: dict, krt_log: list[dict]) -> dict:
+    """Freerouting has no price for a corner; say so when its KRT finish took it."""
+    took = any(e["arm"] == row["arm"] and e["prices"]["objective.bends"][1] is not None
+               and "--turn-cost" in e["flags"] for e in krt_log)
+    return {**row, "reason": f"{row['reason']}; here only the KRT finish took it"} \
+        if took and row["field"] == "objective.bends" else row
+
+
+def _time_used(result: dict) -> float | None:
+    """The time the route says it had. ``budget_s`` alone is the last stage's share."""
+    arms = [b["budget_s"] for b in (result.get("arm_budgets") or {}).values()]
+    return max(arms) if arms else (result.get("budget") or {}).get("timeout_s",
+                                                                    result.get("budget_s"))
+
+
+def _pour_seen(result: dict) -> dict | None:
+    pour = result.get("pour_confirm") or {}
+    keys = ("confirmed", "unconfirmed", "track_complete", "width_mm")
+    return {k: pour.get(k) for k in keys} if pour.get("checked") else None
+
+
 def _run_rows(dials: RunDials | None, engine: str, result: dict) -> list[dict]:
-    """The run settings of the intent, each with what the result says was used."""
+    """The run settings of the intent, each with what the result says was done: for
+    ``confirm_pour`` the nets, for the fanout nothing when it laid no copper."""
     planes = result.get("plane_layers") or {}
     fan = result.get("fanout") or {}
-    ran = "freerouting" if str(result.get("backend", "")).startswith("freerouting") else None
+    laid = (fan.get("copper") or {}).get("vias") or (fan.get("copper") or {}).get("segments")
+    backend = result.get("backend") or (result.get("backend_result") or {}).get("backend")
+    ran = "freerouting" if str(backend).startswith("freerouting") else None
     seen = {"engine": result.get("engine_chosen") or result.get("engine") or ran,
-            "timeout_s": result.get("budget_s"),
+            "timeout_s": _time_used(result),
             "allow_plane_layer_routing": planes.get("allow_plane_layer_routing"),
-            "confirm_pour": (result.get("pour_confirm") or {}).get("width_mm"),
-            "fanout": fan.get("mode") or (fan.get("ok") if fan else None),
-            "via_in_pad": (fan.get("via_in_pad") or {}).get("consented")}
+            "confirm_pour": _pour_seen(result),
+            "fanout": fan.get("mode") if laid else None,
+            "via_in_pad": (fan.get("via_in_pad") or {}).get("consented") if laid else None}
     return [{"router": "run", "arm": engine, "set": f"dials.{k}", "native": k, "sent": v,
              "confirmed": seen.get(k)}
             for k, v in (dials.given() if dials else {}).items() if k != "tries"]
@@ -220,6 +255,7 @@ def route_with_intent(pcb_path: str, intent, *, route_fn: Callable[..., dict],
     if not pcb.is_file():
         return _refusal("read_board", "no_such_board", str(pcb_path),
                         reason=f"{pcb} is not a file")
+    asked = {"engine": engine, "best_arms": best_arms, "route_kw": route_kw}
     if parsed.dials:
         engine = parsed.dials.engine or engine
         best_arms = list(parsed.dials.best_arms or best_arms or []) or None
@@ -227,6 +263,7 @@ def route_with_intent(pcb_path: str, intent, *, route_fn: Callable[..., dict],
     target = Path(out_pcb) if out_pcb else (
         default_out(str(pcb)) if default_out else pcb.with_suffix(".routed.kicad_pcb"))
     staged = _stage(pcb, target.parent / (target.stem + ".intent_input"))
+    source = run_record.fingerprint(staged)      # now: the route can take long
     names = board_net_names(staged.read_text(errors="replace"))
     arms = engine_arms(engine, best_arms)
     pro_applied, pro_ign = _stage_rules(parsed, staged, names, arms)
@@ -246,13 +283,16 @@ def route_with_intent(pcb_path: str, intent, *, route_fn: Callable[..., dict],
                                for e in krt_log]
     per_target = {DSN_TARGET: _new_first(dsn_log, dsn_ignored_static(parsed)),
                   KRT_TARGET: _new_first(krt_log, krt_ign), SETTINGS_TARGET: set_ign}
+    said = [*(e for arm in arms for e in _arm_ignored(
+                arm, {**per_target, PRO_TARGET: pro_ign.get(arm, [])})),
+            *({"field": r["set"], "target": r["router"], "reason": r["ignored"],
+               "arm": r["arm"]} for r in set_log if r.get("ignored")),
+            *ignored_dials(parsed.dials, arms, engine)]
+    have = {(e["field"], e["arm"]) for e in said}
+    said += [e for e in _finish_rows(krt_log, krt_ign) if (e["field"], e["arm"]) not in have]
     out_ign = _unknown_nets(parsed, names)
     unknown = {e["field"] for e in out_ign}
-    for e in [*(e for arm in arms for e in _arm_ignored(
-                  arm, {**per_target, PRO_TARGET: pro_ign.get(arm, [])})),
-              *({"field": r["set"], "target": r["router"], "reason": r["ignored"],
-                 "arm": r["arm"]} for r in set_log if r.get("ignored")),
-              *ignored_dials(parsed.dials, arms, engine)]:
+    for e in (_bends_reason(e, krt_log) for e in said):
         if e not in out_ign and e["field"] not in unknown:
             out_ign.append(e)
     result.update(intent_applied=applied, intent_ignored=out_ign,
@@ -260,8 +300,8 @@ def route_with_intent(pcb_path: str, intent, *, route_fn: Callable[..., dict],
                               *price_rows(krt_log)],
                   intent_compiled={KRT_TARGET: krt.to_dict()}, intent_arms=arms,
                   intent_staged_pcb=str(staged), intent_pcb_in=str(pcb))
-    record = run_record.write(target, source=pcb, engine=engine, best_arms=best_arms,
-                              intent=parsed.to_dict(), result=result, route_kw=route_kw, loop=loop,
+    record = run_record.write(target, source=pcb, intent=parsed.to_dict(), result=result,
+                              loop=loop, was=source, tried=engine, **asked,
                               made=bool(result.get("ok")) or not target.is_file()
                               or run_record.sha256(target) != was)
     result["route_record"] = str(record)

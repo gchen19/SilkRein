@@ -7,7 +7,7 @@ Run by Trouting's own Python, never imported by SilkRein::
 ``settings.json``: ``{"via_price": 4.0, "options": {"spoke_cost": 2.0}}``.
 ``via_price`` multiplies the via cost of every setup Trouting tries, so a run
 still tries several and keeps the best. ``options`` sets attributes of
-``router.Options``; a name Trouting does not have stops the run (exit 2), so a
+``router.Options``; a name Trouting does not have stops the run with an error, so a
 setting can never be dropped without a word.
 """
 import json

@@ -308,7 +308,7 @@ class _ExternalBase:
 
     def _run(self, inp: Path, out: Path, workdir: Path, options: dict,
              timeout_s: float) -> tuple[dict, dict]:
-        options = _settings.external_options(self.name, options)
+        options = _settings.external_options(self.name, options, self.spec.argv)
         values = self._values(inp, out, workdir, options, timeout_s)
         stats: dict[str, Any] = {}
         if self.spec.prepare:

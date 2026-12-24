@@ -44,7 +44,7 @@ def _room(before: str, rows: list[dict]) -> None:
 
 @mcp.tool()
 def explain_route(pcb_path: str, before_pcb: str | None = None, probe: bool = True,
-                  probe_timeout_s: float = 120.0, max_rows: int = 40) -> dict:
+                  probe_timeout_s: float = 120.0, max_rows: int = 0) -> dict:
     """Why a routed board is not clean: a cause for every open net and every new DRC error.
     Read-only, whichever router laid the board.
 
@@ -60,9 +60,10 @@ def explain_route(pcb_path: str, before_pcb: str | None = None, probe: bool = Tr
 
     ``rows``: per net, what is open or wrong, the ``evidence``, where, ``blockers``,
     ``stopped_at``, what was ``laid``, distance to its ``corridor``, tight ``room`` beside its
-    pads, and its ``regions``.
+    pads, and its ``regions``. ``max_rows`` caps ``rows`` and ``regions``; 0 gives all.
+    ``stopped`` is empty unless the route was cut short.
 
-    Open nets without a pour are probed with KRT (up to three runs of 10-40 s;
+    Open nets without a pour are probed with KRT (up to four runs of 10-40 s;
     ``probe=False`` skips it and leaves them ``unknown``). The probe says what KRT can do on
     this board now. It is not proof of why another router stopped, and no DRC grades it.
     """
@@ -74,8 +75,15 @@ def explain_route(pcb_path: str, before_pcb: str | None = None, probe: bool = Tr
     return out
 
 
+def _routed_from(call: dict) -> Path | None:
+    """The board every round is routed from: what a round goes stale with."""
+    from silkrein.route.run_record import read
+    record = read(call["pcb_path"])[0]
+    return record and record["input"]
+
+
 @mcp.tool()
-@records.routes(target="pcb_path")
+@records.routes(source=_routed_from, target="pcb_path")
 def patch_route(pcb_path: str, patch: dict, max_rounds: int = 3) -> dict:
     """Route the original board again under a small change to the intent, as one round of a
     capped loop. Read ``explain_route`` first; its ``patch`` values fit here.
@@ -97,7 +105,8 @@ def patch_route(pcb_path: str, patch: dict, max_rounds: int = 3) -> dict:
     so loosening a rule gains nothing), ``before``, ``better``, ``dials_used``,
     ``intent_ignored``, the ``best`` round so far with its board, ``rounds_left`` and
     ``stopped_because`` (``clean`` | ``round_cap`` | null). ``ok`` says a board came back,
-    not that it is clean. A round takes as long as the route did.
+    not that it is clean. A round takes as long as the route did. A new ``route_with_intent``
+    on the original board starts a new loop.
     """
     from silkrein.route.patch_loop import patch_route as _patch
     from silkrein.server.tools.routing import autoroute

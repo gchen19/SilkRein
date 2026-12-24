@@ -228,8 +228,9 @@ def router_backends() -> list[dict]:
     ``best_arms`` value, found via its env var or default path; absent →
     ``available: false`` with where it looked. Graded like KRT.
     ``trouting`` is a default ``best`` arm (won 3/10 bench boards with 0 DRC
-    errors; slowest arm, minutes on 30+ parts; install: ``.github/provision_trouting.py``). GridLess adds clearance
-    errors on dense boards; Topola is not yet usable.
+    errors; slowest arm, minutes on 30+ parts; install:
+    ``.github/provision_trouting.py``). GridLess adds clearance errors on dense
+    boards; Topola is not yet usable.
 
     **Two-stage engines (SR-3389):** ``trouting_then_krt`` (a default ``best``
     arm), ``trouting_then_fr``, ``fr_then_trouting``, ``krt_then_trouting``,

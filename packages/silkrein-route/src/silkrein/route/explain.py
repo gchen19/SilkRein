@@ -9,7 +9,8 @@ What decides a cause:
 
 * **an error** — the board's own rules and what the router was given
   (:mod:`.explain_errors`). No router run.
-* **an open pour connection** — the net owns a zone. No router run.
+* **an open pour connection** — its ends lie in the outline of a zone of the net. No router
+  run. An open end outside every such zone is a track's job, and is probed.
 * **any other open net** — a KRT probe on the finished board, planes as the route had them:
 
   ======================================  =================
@@ -17,8 +18,10 @@ What decides a cause:
   it closes when other nets may move      ``order``
   … and another net opens instead         ``full_channel``
   only with tracks on the plane layers    ``plane_layer``
-  never, and only pads are in the way     ``walled_pad``
+  never, not even on the unrouted board   ``walled_pad``
   ======================================  =================
+
+  A net that closes on the unrouted board, but not when other nets may move, is ``order`` too.
 
 The probe is KRT's word: its board is thrown away and no DRC sees it. It says what KRT can do
 now, not why another router stopped. A row whose evidence does not decide it says
@@ -26,39 +29,37 @@ now, not why another router stopped. A row whose evidence does not decide it say
 """
 from __future__ import annotations
 
+import json
 import math
 import re
-import shutil
-import tempfile
 from collections import defaultdict
 from pathlib import Path
 
 from . import explain_errors as ee
 from . import run_record
-from .dials import CAUSES, treating
+from .dials import CAUSES, TIMEOUT_RANGE_S, treating
+from .explain_board import (
+    DrcFailedError,
+    in_pour,
+    net_table,
+    nets_of,
+    new_problems,
+    places_of,
+    pour_outlines,
+    staged,
+    to_polygon,
+)
 from .intent import RoutingIntent, intent_from_dict
+from .intent_patch import changes_nothing
 
-_NET = re.compile(r"\[([^\]]*)\]")
 #: Two items closer than this are one place on the board.
 REGION_MM = 5.0
 #: Positions listed per row; the count is always the full one.
 PLACES = 3
-_STOPPED = ("timed_out", "partial", "budget_spent", "budget_s", "krt_progress")
+_CUT = ("timed_out", "partial", "budget_spent")
 #: What finishes a board another router left: the first stage's error nets are ripped too.
 _SECOND = {"trouting": "trouting_then_krt", "freerouting": "fr_then_trouting",
            "krt": "krt_then_trouting", "gridless": "gridless_then_trouting"}
-
-
-def _nets(v: dict) -> list[str]:
-    found = [n for i in v.get("items") or [] for n in _NET.findall(str(i.get("description", "")))]
-    return sorted({n for n in found if n and n != "<no net>"})
-
-
-def _points(v: dict) -> list[tuple[float, float]]:
-    """Where the items are. A zone's own position is its corner, not the gap: left out."""
-    return [(round(float(i["pos"]["x"]), 3), round(float(i["pos"]["y"]), 3))
-            for i in v.get("items") or [] if "x" in (i.get("pos") or {})
-            and not str(i.get("description", "")).startswith("Zone")]
 
 
 def _measured(v: dict) -> dict:
@@ -69,7 +70,9 @@ def _measured(v: dict) -> dict:
 # --- regions and corridors ---------------------------------------------------------
 
 def _regions(rows: list[dict]) -> list[dict]:
-    """Give each row a ``region`` and list the regions: places closer than REGION_MM join."""
+    """Give each row its ``regions`` and list them: places closer than REGION_MM join. A
+    region counts the opens and errors that lie in it, not all those of the rows it touches.
+    ``_points`` are ``(place, which open or error)``."""
     places = [(p, i) for i, r in enumerate(rows) for p in r["_points"]]
     group = list(range(len(places)))
 
@@ -79,32 +82,25 @@ def _regions(rows: list[dict]) -> list[dict]:
         return i
     for i, (p, _) in enumerate(places):
         for j in range(i):
-            if math.dist(p, places[j][0]) <= REGION_MM:
+            if math.dist(p[0], places[j][0][0]) <= REGION_MM:
                 group[root(i)] = root(j)
     members: dict[int, list[int]] = defaultdict(list)
     for i in range(len(places)):
         members[root(i)].append(i)
     out = []
+
+    def found(idx: list[int], kind: bool) -> int:
+        return len({places[i][0][1] for i in idx if (rows[places[i][1]]["kind"] == "open") == kind})
     for idx in sorted(members.values(), key=lambda m: -len(m)):
-        pts, inside = [places[i][0] for i in idx], {places[i][1] for i in idx}
+        pts, inside = [places[i][0][0] for i in idx], {places[i][1] for i in idx}
         rid = f"r{len(out) + 1}"
         for i in inside:
             rows[i].setdefault("regions", []).append(rid)
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         out.append({"region": rid, "box_mm": [min(xs), min(ys), max(xs), max(ys)],
                     "nets": sorted({n for i in inside for n in rows[i]["nets"]}),
-                    "open": sum(rows[i]["count"] for i in inside if rows[i]["kind"] == "open"),
-                    "errors": sum(rows[i]["count"] for i in inside if rows[i]["kind"] != "open")})
+                    "open": found(idx, True), "errors": found(idx, False)})
     return out
-
-
-def _to_polygon(p, ring) -> float:
-    """mm from ``p`` to the polygon; 0 inside."""
-    from silkrein.core.region_geometry import point_segment_distance, polygon_hits_rect
-    if polygon_hits_rect([ring], (p[0], p[1], 0.0, 0.0)):
-        return 0.0
-    return min(point_segment_distance(p, a, b)
-               for a, b in zip(ring, [*ring[1:], ring[0]], strict=True))
 
 
 def _corridor(net: str, points, geometry, intent: RoutingIntent) -> list[dict]:
@@ -120,13 +116,13 @@ def _corridor(net: str, points, geometry, intent: RoutingIntent) -> list[dict]:
         for t in tracks:
             length = math.dist(t["a"], t["b"])
             mid = ((t["a"][0] + t["b"][0]) / 2, (t["a"][1] + t["b"][1]) / 2)
-            away = _to_polygon(mid, c.polygon_mm)
+            away = to_polygon(mid, c.polygon_mm)
             total += length
             far = max(far, away)
             if away == 0.0 and c.layer in ("*", t["layer"]):
                 inside += length
         out.append({"corridor": c.name, "layer": c.layer,
-                    "gap_ends_to_it_mm": [round(_to_polygon(p, c.polygon_mm), 2)
+                    "gap_ends_to_it_mm": [round(to_polygon(p, c.polygon_mm), 2)
                                           for p in points[:2]],
                     "track_mm": round(total, 2), "track_inside_mm": round(inside, 2),
                     "farthest_track_mm": round(far, 2)})
@@ -142,13 +138,16 @@ def _error_cause(v: dict, rules: dict, pairs: set, facts: dict) -> tuple[str, st
     if not ee.on_routed_copper(v):
         return "unknown", "no track or via is in it; the pour, a pad or the outline is"
     if kind == "copper_edge_clearance":
+        if facts.get("no_record"):
+            return "unknown", ("no route record, so it is not known whether the router was given "
+                               "the edge rule")
         edge = facts.get("edge_keepout")
         if edge and edge.get("applied") is False:
             return "rule_gap", f"the router was not told of the edge: {edge.get('reason')}"
     cause, why = ee.classify(v, rules, pairs)
     if cause == "rule_gap" and kind == "solder_mask_bridge" and facts.get("derived_rules_not_held"):
         why += "; " + facts["derived_rules_not_held"][0]["reason"]
-    lowered = sorted(set(_nets(v)) & set(facts.get("sub_rule_rescued") or ()))
+    lowered = sorted(set(v["nets"]) & set(facts.get("sub_rule_rescued") or ()))
     if cause == "router_defect" and lowered:
         why += f"; the router lowered its own rule to close {', '.join(lowered)}"
     return cause, f"the board's {kind} rule is broken" if why == kind else why
@@ -158,33 +157,50 @@ def _error_rows(added: list[dict], rules: dict, facts: dict) -> list[dict]:
     pairs = {ee.item_key(v) for v in added if v["type"] in ee.ALSO_CLEARANCE}
     groups: dict[tuple, list[dict]] = defaultdict(list)
     for v in added:
-        groups[(tuple(_nets(v)), v["type"], *_error_cause(v, rules, pairs, facts))].append(v)
+        groups[(tuple(v["nets"]), v["type"], *_error_cause(v, rules, pairs, facts))].append(v)
     rows = []
     for (nets, kind, cause, why), vs in groups.items():
         sized = [(m["actual_mm"] - m["required_mm"], m) for v in vs if (m := _measured(v))]
         rows.append({"nets": list(nets), "kind": kind, "count": len(vs), "cause": cause,
                      "evidence": why, **(min(sized, key=lambda s: s[0])[1] if sized else {}),
-                     "_points": [p for v in vs for p in _points(v)[-1:]]})
+                     "_points": [(p, id(v)) for v in vs for p in v["places"][-1:]]})
     return rows
 
 
 # --- open nets -----------------------------------------------------------------------
 
-def _open_rows(opens: list[dict], poured: set[str]) -> list[dict]:
-    by_net: dict[str, list[dict]] = defaultdict(list)
+def _pour_evidence(vs: list[dict]) -> str:
+    """What an open pour connection is, from the kinds of its two ends."""
+    said = set()
+    for v in vs:
+        zones = sum(str(i.get("description", "")).startswith("Zone") for i in v.get("items") or [])
+        said.add("the pour is in pieces that nothing joins" if zones > 1 else
+                 "a pad, via or track of the net is cut off from the pour" if zones else
+                 "both ends lie where the net has a pour, but the filled copper does not join them")
+    return "; ".join(sorted(said))
+
+
+def _open_row(net: str, vs: list[dict]) -> dict:
+    gaps = [math.dist(*v["places"]) for v in vs if len(v["places"]) == 2]
+    return {"nets": [net], "kind": "open", "count": len(vs),
+            "between": [[str(i.get("description", "")).split(", length")[0]
+                         for i in v.get("items") or []] for v in vs[:PLACES]],
+            "gap_mm": round(min(gaps), 2) if gaps else None,
+            "_points": [(p, id(v)) for v in vs for p in v["places"]]}
+
+
+def _open_rows(opens: list[dict], pours: dict[str, list]) -> list[dict]:
+    """One row per open net; two when a pour should connect some of its ends and a track the
+    others."""
+    by_net: dict[tuple[str, bool], list[dict]] = defaultdict(list)
     for v in opens:
-        by_net[(_nets(v) or [""])[0]].append(v)
+        net = (v["nets"] or [""])[0]
+        by_net[net, in_pour(v["places"], pours.get(net) or [])].append(v)
     rows = []
-    for net, vs in sorted(by_net.items()):
-        gaps = [math.dist(*p[:2]) for v in vs if len(p := _points(v)) >= 2]
-        row = {"nets": [net], "kind": "open", "count": len(vs),
-               "between": [[str(i.get("description", "")).split(", length")[0]
-                            for i in v.get("items") or []] for v in vs[:PLACES]],
-               "gap_mm": round(min(gaps), 2) if gaps else None,
-               "_points": [p for v in vs for p in _points(v)]}
-        if net in poured:
-            row.update(cause="pour_gap", evidence="the net has a pour, and these items are "
-                       "neither in the filled copper nor joined to it by a track")
+    for (net, poured), vs in sorted(by_net.items()):
+        row = _open_row(net, vs)
+        if poured:
+            _set(row, "pour_gap", _pour_evidence(vs))
         rows.append(row)
     return rows
 
@@ -223,18 +239,12 @@ def _set(row: dict, cause: str, evidence: str) -> None:
 
 def _probe_opens(rows: list[dict], routed: Path, before: Path, facts: dict,
                  **kw) -> list[dict]:
-    """:func:`_probe_staged` on a copy of the routed board under the input board's rules: the
-    project beside a routed board may be missing, or hold rules an intent loosened."""
-    with tempfile.TemporaryDirectory(prefix="silkrein_explain_") as td:
-        pcb = Path(td) / "board.kicad_pcb"
-        shutil.copy2(routed, pcb)
-        for suffix in (".kicad_pro", ".kicad_dru"):
-            if before.with_suffix(suffix).is_file():
-                shutil.copy2(before.with_suffix(suffix), pcb.with_suffix(suffix))
-        return _probe_staged(rows, pcb, facts, **kw)
+    """:func:`_probe_staged` on copies of both boards, under the input board's rules."""
+    with staged(routed, before) as pcb, staged(before, before) as bare:
+        return _probe_staged(rows, pcb, bare, facts, **kw)
 
 
-def _probe_staged(rows: list[dict], pcb: Path, facts: dict, *, timeout_s: float,
+def _probe_staged(rows: list[dict], pcb: Path, bare: Path, facts: dict, *, timeout_s: float,
                   backend) -> list[dict]:
     """Decide the open rows that have no cause yet. Returns what each probe said."""
     log: list[dict] = []
@@ -242,8 +252,8 @@ def _probe_staged(rows: list[dict], pcb: Path, facts: dict, *, timeout_s: float,
     layers = facts.get("plane_layers") or {}
     planes = bool(layers.get("allow_plane_layer_routing"))
 
-    def ask(name: str, **kw) -> dict:
-        out = _probe(pcb, sorted(waiting), timeout_s=timeout_s, backend=backend, **kw)
+    def ask(name: str, board: Path = pcb, only: list[str] | None = None, **kw) -> dict:
+        out = _probe(board, only or sorted(waiting), timeout_s=timeout_s, backend=backend, **kw)
         log.append({"probe": name, "ok": out["ok"], "seconds": out.get("seconds"),
                     **({"reason": out["reason"]} if not out["ok"] else
                        {"closed": sorted(out["closed"]), "opened_instead": out["opened"]})})
@@ -279,25 +289,41 @@ def _probe_staged(rows: list[dict], pcb: Path, facts: dict, *, timeout_s: float,
         for net in (free.get("closed") or set()) & set(waiting):
             _set(waiting.pop(net), "plane_layer",
                  f"a KRT probe closes it only with tracks on {', '.join(layers['layers'])}")
-    for net in list(waiting):
-        if (moved["failed"].get(net) or {}).get("blocker_kind") == "placement":
-            _set(waiting.pop(net), "walled_pad", "a KRT probe that may move other nets finds "
-                 "none it could move to free the pad")
+    if walled := [n for n in sorted(waiting)
+                  if (moved["failed"].get(n) or {}).get("blocker_kind") == "placement"]:
+        # "nothing may be moved" is also what KRT says of a pad shut in by finished copper
+        alone = ask("no other net is routed", bare, walled, planes=planes, ripup=8)
+        for net in walled if alone["ok"] else ():
+            if net in alone["closed"]:
+                _set(waiting.pop(net), "order", "KRT closes it on the unrouted board, and finds "
+                     "no way to it past the copper laid since")
+            else:
+                _set(waiting.pop(net), "walled_pad", "KRT finds no way to it even with no other "
+                     "net routed; another router may")
     return log
 
 
 # --- treatments ------------------------------------------------------------------------
+
+def _time_given(record: dict) -> float:
+    """The time of the whole route. ``facts.budget_s`` may be one stage's share of it."""
+    return float(((record.get("intent") or {}).get("dials") or {}).get("timeout_s")
+                 or (record.get("route_args") or {}).get("timeout_s")
+                 or (record.get("facts") or {}).get("budget_s") or 600.0)
+
 
 def _patch(cause: str, rows: list[dict], ctx: dict) -> tuple[dict | None, str]:
     """The intent patch that treats these rows, when one can be worked out."""
     nets = sorted({n for r in rows for n in r["nets"]})
     engine = ctx["engine"]
     if cause == "pour_gap":
-        return {"dials": {"confirm_pour": True}}, "a thin track then joins what the pour misses"
+        return ({"dials": {"confirm_pour": True}},
+                "a step after the route then tries to join what the pour misses with thin tracks")
     if cause == "time":
-        spent = float((ctx["record"].get("facts") or {}).get("budget_s") or 600.0)
-        return ({"dials": {"timeout_s": min(14400.0, max(600.0, 2 * spent))}},
-                "twice the time it had")
+        had = _time_given(ctx["record"])
+        more = min(TIMEOUT_RANGE_S[1], max(600.0, 2 * had))
+        return (({"dials": {"timeout_s": more}}, f"it had {had:g} s") if more > had
+                else (None, "it already had the longest time that can be set"))
     if cause == "plane_layer":
         return {"dials": {"allow_plane_layer_routing": True}}, "it cuts the planes; look at them"
     if cause == "rule_gap":
@@ -321,10 +347,11 @@ def _rule_patch(rows: list[dict], ctx: dict) -> tuple[dict | None, str]:
         strips = ee.edge_strips(ctx["input"], max(rule - own, 0.05) + 0.02, own + 0.2)
         if strips:
             patch["keepouts"] = strips
-    nets = {n for r in rows if r["kind"] != "copper_edge_clearance" for n in r["nets"]}
+    nets = {n for r in rows if r["kind"] != "copper_edge_clearance"
+            and r["evidence"] != ee.DRAWN_MASK for n in r["nets"]}
     if nets:
         patch.update({k: v for k, v in ee.rule_fix_intent(ctx["rules"], nets).items() if v})
-    return patch or None, "it gives the router the rule it was missing"
+    return patch or None, "it gives the router the rule it was missing" if patch else ""
 
 
 def _treatments(rows: list[dict], ctx: dict) -> list[dict]:
@@ -334,11 +361,13 @@ def _treatments(rows: list[dict], ctx: dict) -> list[dict]:
     out = []
     for cause, group in sorted(by_cause.items(), key=lambda kv: -sum(r["count"] for r in kv[1])):
         patch, why = _patch(cause, group, ctx)
+        if patch and changes_nothing(ctx["record"], patch):
+            patch, why = None, f"this route already ran with {json.dumps(patch)[:80]}"
         out.append({"cause": cause, "means": CAUSES[cause],
                     "count": sum(r["count"] for r in group),
                     "nets": sorted({n for r in group for n in r["nets"]}),
                     "dials": [d.set for d in treating(cause, ctx["engine"])],
-                    "patch": patch, **({"patch_note": why} if patch else {})})
+                    "patch": patch, **({"patch_note": why} if why else {})})
     return out
 
 
@@ -348,8 +377,18 @@ def _refuse(reason: str, **kw) -> dict:
     return {"ok": False, "stage": "explain_route", "reason": reason, **kw}
 
 
+def _stopped(facts: dict) -> dict:
+    """How the route was cut short; empty for one that finished."""
+    if not any(facts.get(k) for k in _CUT):
+        return {}
+    return {k: facts[k] for k in (*_CUT, "budget_s", "krt_progress") if facts.get(k)}
+
+
 def _sources(pcb: Path, before: str | None) -> tuple[Path | None, dict, list[str]]:
     record, notes = run_record.read(pcb)
+    if not record and not notes:
+        notes.append("no route record beside this board, so what the router was told is not "
+                     "known; route_with_intent writes one")
     if before:
         given = Path(before)
         if record and record.get("input") and given.resolve() != record["input"]:
@@ -360,27 +399,8 @@ def _sources(pcb: Path, before: str | None) -> tuple[Path | None, dict, list[str
     if pcb.stem.endswith(".routed"):
         beside = pcb.with_name(pcb.stem.removesuffix(".routed") + ".kicad_pcb")
         if beside.is_file():
-            return beside, {}, [*notes, f"no route record; compared with {beside.name}"]
+            return beside, {}, [*notes, f"compared with {beside.name}"]
     return None, record or {}, notes
-
-
-def new_problems(before: Path, pcb: Path, cli) -> tuple[list[dict], list[dict], dict]:
-    """``(new errors, opens, all errors by type)`` of ``pcb`` under ``before``'s rules, the
-    same errors ``autoroute``'s verdict counts. ``before`` is graded with its pours filled in
-    memory: what the pour breaks by itself (a starved thermal) is not the route's error."""
-    from silkrein.core.drc_delta import match_violations
-
-    from .autorouter.route_verdict import is_routing_error
-    with tempfile.TemporaryDirectory(prefix="silkrein_explain_") as td:
-        reports = [cli.drc(p, report_path=Path(td) / f"{i}.json", schematic_parity=False,
-                           rules_from=before, refill_zones=p == before).report or {}
-                   for i, p in enumerate((before, pcb))]
-    errors = [[v for v in r.get("violations") or [] if is_routing_error(v)] for r in reports]
-    by_type: dict[str, int] = defaultdict(int)
-    for v in errors[1]:
-        by_type[v["type"]] += 1
-    return (match_violations(*errors).added, list(reports[1].get("unconnected_items") or []),
-            dict(by_type))
 
 
 def _no_board(pcb: Path, before: Path | None, record: dict, notes: list[str]) -> dict:
@@ -395,22 +415,43 @@ def _no_board(pcb: Path, before: Path | None, record: dict, notes: list[str]) ->
     return {
         "ok": True, "pcb": None, "before_pcb": str(before) if before else None, "clean": False,
         "open": None, "new_errors": None, "errors_by_type": {}, "engine": record["engine_ran"],
-        "stopped": {"stage": facts.get("stage"), **{k: facts[k] for k in _STOPPED if facts.get(k)}},
+        "stopped": {"stage": facts.get("stage"), **_stopped(facts)},
         "causes": {cause: 1}, "regions": [], "rows": [], "rows_left_out": 0, "probes": [],
         "treatments": [{"cause": cause, "means": CAUSES[cause], "count": 1, "nets": [],
                         "dials": [d.set for d in treating(cause, record["engine_ran"])],
-                        "patch": patch, **({"patch_note": note} if patch else {})}],
+                        "patch": patch, **({"patch_note": note} if note else {})}],
         "notes": [*notes, f"no board came back: {said}"],
     }
 
 
-def explain_route(pcb_path: str, before_pcb: str | None = None, *, probe: bool = True,
-                  probe_timeout_s: float = 120.0, max_rows: int = 40, cli=None,
-                  backend=None) -> dict:
-    """Explain what is left on ``pcb_path``. See the module docstring."""
-    from .autorouter.pour_confirm import zone_nets
+def _rows(before: Path, pcb: Path, facts: dict, cli, probe: dict | None):
+    """``(rows, probes, geometry, new_problems' answer)``."""
     from .autorouter.routability_locate import BoardGeometry
+    rules = ee.board_rules(before)
+    added, opens, by_type = new_problems(before, pcb, cli)
+    geometry, table = BoardGeometry.load(before, pcb), net_table(rules["nets"])
+    for v in [*added, *opens]:
+        v["nets"], v["places"] = nets_of(v, table), places_of(v, table, geometry)
+    rows = _open_rows(opens, pour_outlines(pcb) if opens else {})
+    probes = _probe_opens(rows, pcb, before, facts, **probe) if probe else []
+    cut = facts.get("timed_out") or facts.get("partial")
+    for r in rows:
+        if "cause" not in r:
+            _set(r, "time" if cut and not probes else "unknown",
+                 "the run was stopped before it finished; no probe looked further"
+                 if cut and not probes else
+                 "no probe decided it" if probes else "not probed (probe=False)")
+    return rows + _error_rows(added, rules, facts), probes, geometry, (added, opens, by_type)
+
+
+def explain_route(pcb_path: str, before_pcb: str | None = None, *, probe: bool = True,
+                  probe_timeout_s: float = 120.0, max_rows: int = 0, cli=None,
+                  backend=None) -> dict:
+    """Explain what is left on ``pcb_path``. See the module docstring. ``max_rows`` caps
+    ``rows`` and ``regions``; 0 leaves both whole."""
     pcb = Path(pcb_path)
+    if pcb.suffix != ".kicad_pcb":
+        return _refuse(f"{pcb.name} is not a .kicad_pcb", error="not_a_board")
     before, record, notes = _sources(pcb, before_pcb)
     if not pcb.is_file() or (record and not record.get("routed_sha256")):
         return _no_board(pcb, before, record, notes)
@@ -421,27 +462,20 @@ def explain_route(pcb_path: str, before_pcb: str | None = None, *, probe: bool =
         from silkrein.core.cli import KiCadCli
         cli = KiCadCli()
     intent = intent_from_dict(record.get("intent") or {})
-    facts, rules = record.get("facts") or {}, ee.board_rules(before)
-    added, opens, by_type = new_problems(before, pcb, cli)
-    geometry = BoardGeometry.load(before, pcb)
-    rows = _open_rows(opens, zone_nets(pcb.read_text(errors="replace")))
-    probes = (_probe_opens(rows, pcb, before, facts, timeout_s=probe_timeout_s, backend=backend)
-              if probe else [])
-    cut = facts.get("timed_out") or facts.get("partial")
-    for r in rows:
-        if "cause" not in r:
-            _set(r, "time" if cut and not probes else "unknown",
-                 "the run was stopped before it finished; no probe looked further"
-                 if cut and not probes else
-                 "no probe decided it" if probes else "not probed (probe=False)")
-    rows += _error_rows(added, rules, facts)
+    facts = record.get("facts") or {} if record else {"no_record": True}
+    try:
+        rows, probes, geometry, (added, opens, by_type) = _rows(
+            before, pcb, facts, cli,
+            {"timeout_s": probe_timeout_s, "backend": backend} if probe else None)
+    except DrcFailedError as exc:
+        return _refuse(str(exc), error="drc_failed", notes=notes)
     regions = _regions(rows)
-    ctx = {"engine": record.get("engine_ran") or "", "record": record, "rules": rules,
-           "input": before}
+    ctx = {"engine": record.get("engine_ran") or "", "record": record,
+           "rules": ee.board_rules(before), "input": before}
     treatments = _treatments(rows, ctx)
     rows.sort(key=lambda r: (r["kind"] != "open", -r["count"]))
     for r in rows:
-        points = r.pop("_points")
+        points = [p for p, _ in r.pop("_points")]
         r["at_mm"] = points[:PLACES]
         if len(r["nets"]) == 1 and geometry and r["kind"] == "open":
             net = r["nets"][0]
@@ -451,14 +485,15 @@ def explain_route(pcb_path: str, before_pcb: str | None = None, *, probe: bool =
                 "vias": sum(v["net"] == net and v["origin"] == "probe_laid"
                             for v in geometry.vias)}
         r["corridor"] = [c for n in r["nets"] for c in _corridor(n, points, geometry, intent)]
+    cap = max_rows if max_rows > 0 else None
     return {
         "ok": True, "pcb": str(pcb), "before_pcb": str(before),
         "clean": not opens and not added,
         "open": len(opens), "new_errors": len(added), "errors_by_type": by_type,
-        "engine": record.get("engine_ran"),
-        "stopped": {k: facts[k] for k in _STOPPED if facts.get(k)},
+        "engine": record.get("engine_ran"), "stopped": _stopped(facts),
         "causes": {t["cause"]: t["count"] for t in treatments},
-        "treatments": treatments, "regions": regions[:max_rows],
-        "rows": rows[:max_rows], "rows_left_out": max(0, len(rows) - max_rows),
+        "treatments": treatments, "regions": regions[:cap],
+        "regions_left_out": len(regions) - len(regions[:cap]),
+        "rows": rows[:cap], "rows_left_out": len(rows) - len(rows[:cap]),
         "probes": probes, "notes": notes,
     }

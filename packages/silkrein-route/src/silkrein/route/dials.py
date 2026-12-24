@@ -30,7 +30,7 @@ CAUSES: dict[str, str] = {
     "order": "copper of other nets is in the way, and they can move",
     "full_channel": "it closes only by opening another net",
     "plane_layer": "it closes only with a track on a plane layer",
-    "walled_pad": "pads and rules around the pad leave no way out, whatever the other nets do",
+    "walled_pad": "KRT finds no way out of the pad, even with no other net routed",
     "unknown": "the evidence does not decide it",
 }
 
@@ -80,7 +80,7 @@ def _all(native: str, **kw) -> dict[str, Honour]:
 DIALS: tuple[Dial, ...] = (
     Dial("dials.engine", "a router, a two-stage pipeline, or \"best\"", None,
          "which router, or pipeline of two routers, does the work",
-         treats=("router_defect", "unfinished", "order", "full_channel", "unknown"),
+         treats=("router_defect", "unfinished", "order", "full_channel", "walled_pad", "unknown"),
          effect="the largest of all: clean boards of 15 with 4 layers were Trouting 7, "
                 "Freerouting 2, KRT 2, any of them 9; of 50 with 2 layers KRT 38, Trouting 45, "
                 "either 46",
@@ -111,7 +111,7 @@ DIALS: tuple[Dial, ...] = (
          effect="cuts the planes: keeping signals off them took Trouting from 413 plane-layer "
                 "tracks to 7 on one board",
          routers={"freerouting": Honour("DSN layer rule"), "krt": Honour("--layer-costs"),
-                  "trouting": Honour("--plane-layers"), "topola": Honour("DSN layer rule")}),
+                  "trouting": Honour("--plane-layers")}),
     Dial("dials.confirm_pour", [True, False, "a track width in mm"], False,
          "lay a thin track through each net a pour serves, so a cut pour still connects",
          treats=("pour_gap",),
@@ -179,16 +179,26 @@ DIALS: tuple[Dial, ...] = (
          treats=("rule_gap",),
          effect="two strips along the board edge took one board from 27 edge errors to none "
                 "on Freerouting (2 of 2 runs)",
-         routers={"freerouting": Honour("DSN keepout (hard, every net)"),
+         routers={"freerouting": Honour("DSN keepout (hard, every net; not its KRT finish)"),
                   "krt": Honour("--soft-costs (soft only)")}),
 )
+
+
+def how(dial: Dial, engine: str) -> Honour | None:
+    """How ``engine`` takes ``dial``; ``None`` when it does not. A router declared in
+    ``$SILKREIN_ROUTERS`` takes the run settings that are applied around every router; whether
+    it reads net classes is not known."""
+    if engine in ROUTERS or engine == "krt_guarded":
+        return dial.routers.get("krt" if engine == "krt_guarded" else engine)
+    around = dial.set.startswith("dials.") and set(ROUTERS) <= set(dial.routers)
+    return dial.routers["gridless"] if around else None
 
 
 def catalogue_for(engine: str) -> list[dict]:
     """The dials router ``engine`` honours, with its own unit, default and effect."""
     rows = []
     for d in DIALS:
-        if (h := d.routers.get(engine)) is None:
+        if (h := how(d, engine)) is None:
             continue
         row = {"set": d.set, "values": d.values, "default": d.default, "what": d.what,
                "treats": list(d.treats), "effect": h.effect or d.effect,
@@ -200,8 +210,9 @@ def catalogue_for(engine: str) -> list[dict]:
 
 def treating(cause: str, engine: str | None = None) -> list[Dial]:
     """The dials that treat ``cause``, in table order; with ``engine``, those it honours."""
-    return [d for d in DIALS if cause in d.treats
-            and (engine is None or engine not in ROUTERS or engine in d.routers)]
+    from .autorouter.external_arm import registered_engines
+    single = engine in (*ROUTERS, "krt_guarded") or engine in registered_engines()
+    return [d for d in DIALS if cause in d.treats and (not single or how(d, engine))]
 
 
 # --- the intent's ``dials`` block ---------------------------------------------
@@ -301,7 +312,7 @@ def ignored_dials(dials: RunDials | None, arms: list[str], engine: str) -> list[
         return []
     out = [{"field": d.set, "target": arm, "arm": arm, "reason": f"{arm} has no such setting"}
            for d in DIALS if d.name in dials.given() and d.set.startswith("dials.")
-           for arm in arms if arm in ROUTERS and arm not in d.routers]
+           for arm in arms if how(d, arm) is None]
     if dials.best_arms and engine != "best":
         out.append({"field": "dials.best_arms", "target": engine, "arm": engine,
                     "reason": "only engine \"best\" picks among routers"})

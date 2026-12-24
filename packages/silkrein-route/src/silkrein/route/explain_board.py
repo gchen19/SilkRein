@@ -1,0 +1,173 @@
+"""What KiCad finds wrong with a routed board, read into nets and places (#143).
+
+:func:`new_problems` grades a routed board against the board it was routed from. The rest
+turns a DRC item, which is a line of text and one point, into a net of the board and the spot
+where the copper is: KiCad gives a track by its start, wherever along it the gap or the error
+is.
+"""
+from __future__ import annotations
+
+import contextlib
+import math
+import re
+import shutil
+import tempfile
+from collections import defaultdict
+from pathlib import Path
+
+#: Between brackets, up to the LAST one: a bus net is called ``D[0]``.
+_NET = re.compile(r"\[(.*)\]")
+_COPPER = re.compile(r"(Track|Via|Arc|(\w+ )?pad )", re.IGNORECASE)
+_RULES = (".kicad_pro", ".kicad_dru")
+#: A pad this far outside its pour's outline still counts as in it.
+POUR_REACH_MM = 0.25
+#: How a board file spells characters a net name may hold; DRC prints the plain ones.
+_SPELT = {"slash": "/", "backslash": "\\", "dblquote": '"', "quote": "'", "lt": "<", "gt": ">",
+          "bar": "|", "colon": ":", "brace": "{", "space": " ", "tab": "\t", "return": "\n"}
+
+
+class DrcFailedError(RuntimeError):
+    """KiCad gave no DRC report, so nothing is known about the board."""
+
+    def __init__(self, pcb: Path, why: str):
+        super().__init__(f"KiCad could not check {pcb.name}: {why}")
+
+
+@contextlib.contextmanager
+def staged(pcb: Path, rules_of: Path):
+    """A throw-away copy of ``pcb`` under exactly the rules of ``rules_of``. The project beside
+    a routed board may be missing, or hold rules an intent changed."""
+    with tempfile.TemporaryDirectory(prefix="silkrein_explain_") as td:
+        copy = Path(td) / pcb.name
+        shutil.copy2(pcb, copy)
+        for suffix in _RULES:
+            if rules_of.with_suffix(suffix).is_file():
+                shutil.copy2(rules_of.with_suffix(suffix), copy.with_suffix(suffix))
+        yield copy
+
+
+def _report(pcb: Path, rules_of: Path, cli, *, refill: bool) -> dict:
+    from silkrein.core.drc import DRC_COULD_NOT_RUN
+    with staged(pcb, rules_of) as copy:
+        try:
+            res = cli.drc(copy, report_path=copy.with_suffix(".drc.json"), rules_from=rules_of,
+                          schematic_parity=False, refill_zones=refill)
+        except DRC_COULD_NOT_RUN as exc:
+            raise DrcFailedError(pcb, str(exc)) from exc
+    if res.report is None:
+        said = str(getattr(res, "stderr", "") or "").strip()[-300:]
+        raise DrcFailedError(pcb, said or "it wrote no report and said nothing")
+    return res.report
+
+
+def new_problems(before: Path, pcb: Path, cli) -> tuple[list[dict], list[dict], dict]:
+    """``(new errors, opens, all errors by type)`` of ``pcb`` under ``before``'s rules, the
+    same errors ``autoroute``'s verdict counts. ``before`` is graded with its pours filled in
+    memory: what the pour breaks by itself (a starved thermal) is not the route's error.
+    Raises :class:`DrcFailedError` when either board could not be graded."""
+    from silkrein.core.drc_delta import match_violations
+
+    from .autorouter.route_verdict import is_routing_error
+    reports = [_report(before, before, cli, refill=True), _report(pcb, before, cli, refill=False)]
+    errors = [[v for v in r.get("violations") or [] if is_routing_error(v)] for r in reports]
+    by_type: dict[str, int] = defaultdict(int)
+    for v in errors[1]:
+        by_type[v["type"]] += 1
+    return (match_violations(*errors).added, list(reports[1].get("unconnected_items") or []),
+            dict(by_type))
+
+
+# --- nets ------------------------------------------------------------------------------------
+
+def net_table(names) -> dict[str, str]:
+    """``{the name DRC prints: the name the board file holds}``."""
+    return {re.sub(r"\{(\w+)\}", lambda m: _SPELT.get(m[1], m[0]), n): n for n in names}
+
+
+def nets_of(v: dict, table: dict[str, str]) -> list[str]:
+    """The nets a DRC row's items carry, as the board file spells them."""
+    found = (_NET.search(str(i.get("description", ""))) for i in v.get("items") or [])
+    return sorted({table.get(m[1], m[1]) for m in found if m and m[1] not in ("", "<no net>")})
+
+
+# --- places ----------------------------------------------------------------------------------
+
+def _along(p, a, b) -> tuple[float, float]:
+    """The point of segment ``a``-``b`` nearest to ``p``."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    size = dx * dx + dy * dy
+    t = 0.0 if not size else min(1.0, max(0.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / size))
+    return a[0] + t * dx, a[1] + t * dy
+
+
+def _crossing(s, t) -> tuple[float, float] | None:
+    (a, b), (c, d) = s, t
+    r, q = (b[0] - a[0], b[1] - a[1]), (d[0] - c[0], d[1] - c[1])
+    det = r[0] * q[1] - r[1] * q[0]
+    if abs(det) < 1e-12:
+        return None
+    u = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / det
+    w = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / det
+    return (a[0] + u * r[0], a[1] + u * r[1]) if 0 <= u <= 1 and 0 <= w <= 1 else None
+
+
+def _nearest(s, t) -> tuple[tuple, tuple]:
+    """The nearest points of two segments (a point is a segment of no length)."""
+    if (x := _crossing(s, t)) is not None:
+        return x, x
+    pairs = [(p, _along(p, *t)) for p in s] + [(_along(p, *s), p) for p in t]
+    return min(pairs, key=lambda pq: math.dist(*pq))
+
+
+def _shape(item: dict, net: str, geometry) -> tuple[tuple, tuple]:
+    """An item as a segment: a track by its two ends, anything else by its position."""
+    p = (float(item["pos"]["x"]), float(item["pos"]["y"]))
+    text = str(item.get("description", ""))
+    if geometry is not None and text.startswith(("Track", "Arc")):
+        ends = [(tuple(t["a"]), tuple(t["b"])) for t in geometry.tracks
+                if t["net"] == net and f" on {t['layer']}" in text
+                and min(math.dist(p, t["a"]), math.dist(p, t["b"])) < 0.002]
+        # tracks that meet share the point; KiCad prints the length of the one it means
+        m = re.search(r"length ([\d.]+)", text)
+        said = float(m[1]) if m else 0.0
+        if ends:
+            return min(ends, key=lambda ab: abs(math.dist(*ab) - said))
+    return p, p
+
+
+def places_of(v: dict, table: dict[str, str], geometry) -> list[tuple[float, float]]:
+    """Where the items of a DRC row come nearest to each other. A zone's own position is a
+    corner of its outline, and a drawn line's is its start: neither says where, so a zone is
+    left out, and so is a drawing beside copper."""
+    items = [i for i in v.get("items") or [] if "x" in (i.get("pos") or {})
+             and not str(i.get("description", "")).startswith("Zone")]
+    items = [i for i in items if _COPPER.match(str(i.get("description", "")))] or items
+    shapes = [_shape(i, (nets_of({"items": [i]}, table) or [""])[0], geometry) for i in items]
+    points = _nearest(*shapes[:2]) if len(shapes) > 1 else [s[0] for s in shapes]
+    return [(round(x, 3), round(y, 3)) for x, y in points]
+
+
+def to_polygon(p, ring) -> float:
+    """mm from ``p`` to the polygon; 0 inside."""
+    from silkrein.core.region_geometry import point_segment_distance, polygon_hits_rect
+    if polygon_hits_rect([ring], (p[0], p[1], 0.0, 0.0)):
+        return 0.0
+    return min(point_segment_distance(p, a, b)
+               for a, b in zip(ring, [*ring[1:], ring[0]], strict=True))
+
+
+def pour_outlines(pcb: Path) -> dict[str, list]:
+    """``{net: [outline of each of its zones]}``."""
+    from silkrein.core.analysis.pdn_parse import _parse_pcb
+    doc = _parse_pcb(pcb)
+    out: dict[str, list] = defaultdict(list)
+    for z in doc["zones"]:
+        if len(z.outline) > 2 and doc["net_names"].get(z.net_id):
+            out[doc["net_names"][z.net_id]].append([tuple(p) for p in z.outline])
+    return dict(out)
+
+
+def in_pour(points, outlines: list) -> bool:
+    """Every point lies in the outline of one of the net's zones, on whatever layer."""
+    return bool(outlines) and all(
+        any(to_polygon(p, ring) <= POUR_REACH_MM for ring in outlines) for p in points)
