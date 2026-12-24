@@ -6,7 +6,7 @@ import itertools
 from collections import defaultdict
 
 from .board_names import name_places
-from .buses import families, loose_bundles
+from .buses import families, loose_bundles, shared_bundles
 from .channels import channels
 from .elements import Node
 from .flow import signal_flow
@@ -45,6 +45,7 @@ def build_nodes(m):
     _twins(m)
     m.pairs = amp_pairs(m)
     m.buses = families(m)
+    m.buses |= {"=" + ns[0]: ns for ns in shared_bundles(m, itertools.chain(*m.buses.values()))}
     m.busof = {n: b for b, ns in m.buses.items() for n in ns}
     if m.loose:
         m.buses |= {"=" + ns[0]: ns for ns in loose_bundles(m)}

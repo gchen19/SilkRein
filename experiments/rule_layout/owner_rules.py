@@ -51,6 +51,7 @@ RAIL_LEAD_MM = 15.24           # O2: and so far a pin may be from that rail
 BYPASS_WIRE_MM = 50.8         # O4: capacitor pin to supply pin along the wire, when that wire also feeds other chips
 BYPASS_OWN_WIRE_MM = 101.6    # O4: the same when the wire reaches one chip only, so what it serves is plain
 NOTE_REACH_MM = 15.0          # O4/O8: an unframed note belongs to parts within this distance of its text
+SHARED_MIN = 5                # and so many that nobody named, where more than two connectors share them
 BUS_MIN = 8                   # O7: "QSPI wires or fewer often don't need a bus. It's usually something like 8,16 wires"
 CORPUS = enrich.kit.CORPUS
 GOLDENS = enrich.kit.REPO / "kicad_mcp/tests/goldens/sch_gd_emit"
@@ -1092,7 +1093,12 @@ def o7(v: View):
     index = _bus_index(v)
     findings, groups, un = [], [], []
     for (a, b), names in sorted(by.items()):
-        for fam in families(names):
+        alike = families(names)
+        unnamed = sorted(x for x in names if is_auto_name(x) and not any(x in fam for fam in alike))
+        by_ends = defaultdict(list)
+        for x in unnamed:
+            by_ends[frozenset(ends[x])].append(x)
+        for fam in alike + [xs for xs in by_ends.values() if len(xs) >= SHARED_MIN]:
             un += [f"{r} is not on this sheet" for r in (a, b) if r in v.missing]
             if a in v.missing or b in v.missing:
                 continue

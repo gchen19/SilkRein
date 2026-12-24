@@ -11,6 +11,7 @@ from .pulls import APART
 from .split_nets import real
 
 BUS_MIN = 8  # O7: so many like signals between two parts make a bus; fewer stay wires
+SHARED_MIN = 5  # so many signals without a name, where more than two connectors share them
 
 
 _PAIR = re.compile(r"(.*?)(_?DP|_?DM|_?DN|[+-]|_P|_N)$", re.IGNORECASE)
@@ -76,11 +77,21 @@ def _between(m):
 def loose_bundles(m):
     """The bundles that are no family: so many nets that all run between the same parts, however
     unlike the names are that the author gave them."""
+    return _bundles(m, BUS_MIN, set(_between(m)) - set(getattr(m, "busof", ())))
+
+
+def shared_bundles(m, taken):
+    """The bundles of :data:`SHARED_MIN` or more nets that nobody named, that the same parts share
+    and more than two connectors among them. ``taken`` are on a bus already."""
+    return _bundles(m, SHARED_MIN, {n for n in _between(m) if is_auto_name(real(n))} - set(taken))
+
+
+def _bundles(m, least, nets):
     by = defaultdict(set)
     for n, rs in _between(m).items():
-        if len(rs) > 1 and n not in getattr(m, "busof", ()):
+        if len(rs) > 1 and n in nets:
             by[frozenset(rs)].add(n)
-    big = [sorted(ns, key=natural) for ns in by.values() if len(ns) >= BUS_MIN]
+    big = [sorted(ns, key=natural) for ns in by.values() if len(ns) >= least]
     return sorted(big, key=lambda ns: (-len(ns), ns))
 
 

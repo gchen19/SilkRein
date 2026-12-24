@@ -241,10 +241,10 @@ def _passed_on(count, headers):
 
 
 @pytest.mark.parametrize(("count", "headers", "wanted"),
-                         [(16, 4, 1), (8, 3, 1), (7, 3, 0), (16, 2, 0)])
+                         [(16, 4, 1), (5, 3, 1), (4, 3, 0), (16, 2, 0)])
 def test_unnamed_signals_on_more_than_two_connectors_are_a_bus(count, headers, wanted):
-    """"Sure go for bus" (owner, 2026-12-24), for eight or more. A board that passes its headers on
-    had 224 crossings as separate wires."""
+    """"Sure go for bus" (owner, 2026-12-24), for five or more. A board that passes its headers on
+    had 224 crossings as separate wires, and one with bundles of five and six had 200."""
     result = draw(_passed_on(count, headers))
     d = result.drawing
     assert len(d.buses) == wanted
@@ -272,6 +272,7 @@ def _three_headers(monkeypatch):
     """Ten unnamed signals on three headers in mixed order, and a bus from eleven on: with one, none
     of them would be left to join."""
     monkeypatch.setattr(buses, "BUS_MIN", 11)
+    monkeypatch.setattr(buses, "SHARED_MIN", 11)
     spec = _crossed_headers()
     for i, net in enumerate(spec["nets"]):
         if net["name"] not in ("GND", "+3V3"):

@@ -491,6 +491,21 @@ def test_o7_signals_nobody_named_on_three_connectors_want_a_bus(tmp_path):
         three.wire(f"Net-(J1-D{i})", a, b)
         three.wire(f"Net-(J1-D{i})", b, c)
     bad(run(three, tmp_path), "O7", "8 like signals J1 to J2", "not on a bus")
+    for k, n in ((5, "bad"), (4, "none")):                                # five are enough there, whatever they are called
+        few = json.loads(json.dumps(spec))
+        few["nets"] = [{**net, "name": f"Net-(J1-{w})"} for net, w in zip(few["nets"], ("SCL", "INT", "CE", "PROG", "SDA")[:k])]
+        d = Drawing(few)
+        for r, x in (("J1", 76.2), ("J2", 152.4), ("J3", 203.2)):
+            d.place(r, (x, Y), 0, "y" if r == "J1" else "")
+        for i, net in enumerate(few["nets"], 1):
+            a, b, c = (d.pin(r, i).at for r in ("J1", "J2", "J3"))
+            d.wire(net["name"], a, b)
+            d.wire(net["name"], b, c)
+        r = run(d, tmp_path)
+        if n == "bad":
+            bad(r, "O7", "5 like signals J1 to J2", "not on a bus")
+        else:
+            assert r["O7"]["applicable"] is False
 
 
 def test_o7_families():
