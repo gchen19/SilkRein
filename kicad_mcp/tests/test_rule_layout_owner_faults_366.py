@@ -168,3 +168,24 @@ def test_a_step_of_one_grid_step_is_taken_out_and_a_real_turn_stays():
 
 def test_the_pair_of_a_usb_socket_has_no_step():
     assert kinks._steps(draw(owner_circuit("usb_c_array")).drawing) == []
+
+
+def test_a_step_with_a_branch_at_its_corner_is_a_step_too():
+    """C1 hangs from the lower corner, in line with the step: one wire goes on there, one ends."""
+    d = _stepped()
+    d.place("C1", (76.2, 63.5))
+    top = next(q.at for q in d.pins("C1") if q.num == "1")
+    d.wires[-1] = ("A", d.wires[1][2], top)
+    assert top[0] == d.wires[1][2][0]
+    assert len(kinks._steps(d)) == 1
+    assert kinks.straighten(d)
+    assert kinks._steps(d) == []
+
+
+def test_a_wire_along_the_outline_of_a_part_is_too_close():
+    d = Drawing(written("J1 | IO | x4", "A: J1.1"), kinds={"J1": "connector"})
+    d.place("J1", (50.8, 50.8))
+    x0, y0, x1, _y1 = d.body("J1")
+    for up, seen in ((0.3, 1), (1.27, 0)):
+        d.wires = [("A", (x0, y0 - up), (x1, y0 - up))]
+        assert kinks._close(d) == seen
