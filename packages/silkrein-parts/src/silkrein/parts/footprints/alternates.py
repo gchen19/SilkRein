@@ -10,9 +10,11 @@ Each candidate is compared with the original on three independent axes:
 * **footprint** — ``same`` | ``different`` | ``unknown``. A KiCad footprint id
   on both records (``footprint``) is compared exactly; otherwise the
   normalized package name (``package``, else the distributor's package
-  parameter) and, where both strings carry them, the body dims ``(3x3)``.
-  Package-name equality is evidence by name, not a land-pattern diff; the
-  ``basis`` says which was used.
+  parameter) and the body that any package text of the record states: ``(3x3)``,
+  ``5.30mm Width``, a thin SOT-23. A name sold with several bodies (``SOIC-8``,
+  ``DFN-8``) is ``unknown`` when a side states none, never ``same``
+  (:mod:`~silkrein.parts.footprints.package_match`). This is evidence by name
+  and size, not a land-pattern diff; the ``basis`` says which was used.
 * **pins** — ``match`` | ``differs`` | ``unknown``, compared pin number by pin
   number on a pin map (``pins``: a list of ``{number, name, function}`` — the
   :class:`~silkrein.parts.extraction.models.PinoutExtraction` pin shape — or a
@@ -56,10 +58,12 @@ import re
 from typing import Any
 
 from silkrein.core.pin_limits import normalize_mpn
+from silkrein.parts.footprints.package_match import compare_packages
 from silkrein.parts.footprints.pin_functions import pin_function
 from silkrein.parts.footprints.triage_attributes import (
     CLASS_ATTRIBUTE_MAPS,
     Reading,
+    _raw_rows,
     extract_fields,
     field_readings,
 )
@@ -238,7 +242,7 @@ def compare_pins(original: dict, candidate: dict) -> dict:
 
 # --- footprint ---------------------------------------------------------------------
 
-_DIMS_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:mm)?\s*[xX\u00d7]\s*(\d+(?:\.\d+)?)")
+_PACKAGE_PARAMETERS = ("Supplier Device Package", "Package / Case", "Package/Case", "Package")
 
 
 def _package_of(record: dict, part_class: str | None) -> tuple[Any, str]:
@@ -250,18 +254,19 @@ def _package_of(record: dict, part_class: str | None) -> tuple[Any, str]:
         if f.get("package_raw"):
             return f["package_raw"], _distributor(record)
     params = record.get("parameters") or {}
-    for key in ("Supplier Device Package", "Package / Case", "Package/Case"):
+    for key in _PACKAGE_PARAMETERS[:3]:
         if params.get(key):
             return params[key], _distributor(record)
     return None, "none"
 
 
-def _dims(raw: Any) -> tuple[float, float] | None:
-    m = _DIMS_RE.search(str(raw or ""))
-    if not m:
-        return None
-    a, b = float(m.group(1)), float(m.group(2))
-    return (min(a, b), max(a, b))
+def _package_texts(record: dict, preferred: Any) -> list[str]:
+    """Every package text of the record, ``preferred`` first: often only one of a
+    distributor's two package parameters states the body."""
+    texts = [str(preferred)]
+    for key in _PACKAGE_PARAMETERS:
+        texts += [raw for _, raw in _raw_rows(record, key)]
+    return list(dict.fromkeys(texts))
 
 
 def compare_footprint(original: dict, candidate: dict,
@@ -283,15 +288,8 @@ def compare_footprint(original: dict, candidate: dict,
                 + " and ".join(w for w, n in (("original", no),
                                               ("candidate", nc)) if not n),
                 **out}
-    if no != nc:
-        return {"status": "different", "basis": "package_name", **out}
-    do, dc = _dims(ro), _dims(rc)
-    if do and dc and any(abs(x - y) > 0.05 for x, y in zip(do, dc, strict=True)):
-        return {"status": "different", "basis": "package_dims",
-                "reason": f"body {do[0]:g}x{do[1]:g} vs {dc[0]:g}x{dc[1]:g} mm",
-                **out}
-    return {"status": "same",
-            "basis": "package_dims" if do and dc else "package_name", **out}
+    return {**compare_packages(_package_texts(original, ro),
+                               _package_texts(candidate, rc)), **out}
 
 
 # --- parameters ----------------------------------------------------------------------
@@ -593,7 +591,8 @@ def _reason(cls: str, fp: dict, pins: dict, params: dict,
         return "same footprint; pin(s) differ: " + ", ".join(
             d["pin"] for d in pins.get("differences", []))
     if cls == "functional":
-        return f"another package ({fp.get('candidate')}), parameters meet"
+        why = f": {fp['reason']}" if fp.get("reason") else ""
+        return f"another package ({fp.get('candidate')}{why}), parameters meet"
     unknown = [n for n, s in (("footprint", fp["status"]),
                               ("pin map", pins["status"]),
                               ("parameters", params["status"]))

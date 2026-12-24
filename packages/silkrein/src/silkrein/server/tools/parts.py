@@ -530,9 +530,8 @@ def find_alternates(
     key_parameters: list | None = None,
 ) -> dict:
     """Second-source search: classify candidates as replacements for a chosen
-    part without a board change (#461). Offline — fetch candidates with
-    ``find_parts_all`` / ``triage_parts`` (``alternates_for=`` runs this on
-    its own search).
+    part without a board change. Offline — fetch candidates with
+    ``find_parts_all`` / ``triage_parts`` (``alternates_for=`` runs this).
 
     ``original`` and each candidate are part records: PartListing-shaped
     dicts (``mpn``, ``parameters``, ``source``, ``quantity_available``) plus,
@@ -549,8 +548,8 @@ def find_alternates(
     * ``functional`` — same class and parameters, another package;
     * ``no`` — a parameter fails or the class differs (``reason``);
     * ``unknown`` — a deciding fact is missing; ``possible`` lists what the
-      known facts still allow. A missing pin map is ``unknown``, never a
-      match.
+      known facts still allow. A missing pin map is ``unknown``;
+      so is a package name with several bodies (``SOIC-8``) and no size.
 
     Pins are compared by function: another spelling of a pin
     (``VSS``/``V-``) matches and is listed in ``pins.names_differ``; a
