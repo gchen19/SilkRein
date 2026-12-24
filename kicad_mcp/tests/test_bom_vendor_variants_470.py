@@ -317,6 +317,32 @@ def test_a_customer_reference_longer_than_digikeys_field_is_reported(tmp_path):
         {"line": 2, "header": "Customer Reference", "length": 49, "limit": 48}]
 
 
+def _digikey_warnings(tmp_path, monkeypatch, rows):
+    monkeypatch.setattr(bv, "_wide_rows", lambda *_: rows)
+    res = bv.export_variants(None, SCH, tmp_path, ["digikey"])
+    return res["reports"]["digikey"], res["warnings"]
+
+
+def test_a_line_digikey_would_look_up_by_its_value_is_reported(tmp_path, monkeypatch):
+    rows = [{"Reference": "R1", "Value": "10k", "Footprint": "l:R", "MPN": "M"},
+            {"Reference": "R2", "Value": "11k", "Footprint": "l:R", "DigiKey": "D-ND"},
+            {"Reference": "R3", "Value": "12k", "Footprint": "l:R"}]
+    rep, warnings = _digikey_warnings(tmp_path, monkeypatch, rows)
+    assert rep["no_part_number"] == [3]
+    assert sum("part line(s) 3 have no part number" in w for w in warnings) == 1
+    rep, warnings = _digikey_warnings(tmp_path, monkeypatch, rows[:2])
+    assert rep["no_part_number"] == []
+    assert not any("no part number" in w for w in warnings)
+
+
+@pytest.mark.parametrize("lines, said", [(300, 0), (301, 1)])
+def test_more_lines_than_a_guest_list_takes_is_a_warning(tmp_path, monkeypatch, lines, said):
+    rows = [{"Reference": f"R{n}", "Value": "1", "Footprint": "l:R", "MPN": f"M{n}"}
+            for n in range(lines)]
+    _, warnings = _digikey_warnings(tmp_path, monkeypatch, rows)
+    assert sum("takes 300" in w for w in warnings) == said
+
+
 def test_reports_carry_the_format_record(tmp_path):
     rows = [{"Reference": "R1", "Value": "10k", "Footprint": "l:R_0603", "MPN": "M"}]
     pcbway = bv.write_variant(rows, "pcbway", tmp_path)

@@ -67,8 +67,14 @@ FORMATS: dict[str, dict] = {
                        "quantity need not be, and is then blank. With all six columns set and "
                        "row 2 as the first part, all three parts were found with their "
                        "quantities. Without Manufacturer Name and the rest, NE555DR had "
-                       "'Multiple matches found'. The list's fields take 48 characters of "
-                       "Customer Reference and 255 of Reference Designator"},
+                       "'Multiple matches found'"},
+            {"url": "https://www.digikey.com/mylists/dist/main.fc4c3e770d9eb330.js",
+             "access": "read", "date": _READ_ON,
+             "states": "the script of that page, read by a person's browser session: the server "
+                       "picks the columns; Customer Reference is cut to 48 characters and "
+                       "Reference Designator to 255; a line is looked up by DigiKey number, "
+                       "then manufacturer number, then Customer Reference; a quantity has to "
+                       "be plain digits; a list made without signing in takes 300 lines"},
             {"url": "https://forum.digikey.com/t/857",
              "access": "read", "date": _READ_ON, "page_updated": "2025-06-11",
              "states": "a DigiKey employee's guide to uploading a KiCad BOM: assign columns to "
@@ -92,10 +98,10 @@ FORMATS: dict[str, dict] = {
              "states": "users report that myLists cuts a reference designator field at 255 "
                        "characters without a message; an employee passed it on (2024-04-24)"},
         ],
-        "not_checked": "an upload while signed in, .xlsx files, the limit on lines, and whether "
-                       "a longer reference is cut. On the mapping screen choose row 2 (row 1 "
-                       "has the column names) and set all six columns by hand to the choice "
-                       "of the same name",
+        "not_checked": "an upload while signed in, .xlsx files, a file over 300 lines, and which "
+                       "headers the server would pick by itself. On the mapping screen choose "
+                       "row 2 (row 1 has the column names) and set all six columns by hand to "
+                       "the choice of the same name",
     },
     "mouser": {
         "checked": True,

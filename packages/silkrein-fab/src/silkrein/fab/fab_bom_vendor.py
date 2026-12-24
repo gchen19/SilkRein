@@ -93,9 +93,12 @@ VARIANTS: dict[str, dict] = {
             ("Customer Reference", "Value"),
         ),
         "required": ("Quantity 1", "DigiKey Part Number", "Manufacturer Part Number"),
-        # the fields of a myLists list (#660); users report that a longer reference is
-        # cut without a message (forum.digikey.com/t/35801)
+        # What the upload does (#660): it cuts a longer cell without a message, a list made
+        # without signing in takes 300 lines, and a line with no part number is looked up
+        # by its Customer Reference.
         "max_length": {"Reference Designator": 255, "Customer Reference": 48},
+        "max_lines": 300,
+        "looked_up_by": ("DigiKey Part Number", "Manufacturer Part Number"),
     },
     "mouser": {
         "filename": "bom.mouser.csv",
@@ -267,6 +270,35 @@ def too_long_warning(rep: dict) -> str:
             f"the file has the full text and the quantities are not affected")
 
 
+def _no_part_number(spec: dict, headers: list[str], written: list[list[str]]) -> dict:
+    """The part lines with none of the variant's ``looked_up_by`` cells filled."""
+    keys = spec.get("looked_up_by")
+    if not keys:
+        return {}
+    at = [headers.index(k) for k in keys]
+    return {"no_part_number": [n for n, cells in enumerate(written, start=1)
+                               if not any(cells[i] for i in at)]}
+
+
+def upload_warnings(variant: str, rep: dict) -> list[str]:
+    """What the vendor's upload would do with ``rep``'s file and not say."""
+    out: list[str] = []
+    if rep.get("too_long"):
+        out.append(too_long_warning(rep))
+    if rep.get("no_part_number"):
+        lines = rep["no_part_number"]
+        shown = ", ".join(map(str, lines[:6])) + (f"; +{len(lines) - 6} more"
+                                                  if len(lines) > 6 else "")
+        out.append(f"{rep['file']}: part line(s) {shown} have no part number: the upload looks "
+                   f"such a line up by its Customer Reference (the value) and can pick a "
+                   f"wrong part; leave them out or fill them in")
+    limit = VARIANTS[variant].get("max_lines")
+    if limit and rep["rows"] > limit:
+        out.append(f"{rep['file']}: {rep['rows']} part lines; a list made without signing in "
+                   f"takes {limit}")
+    return out
+
+
 def _format_report(variant: str) -> dict:
     """How far ``variant``'s format was checked; ``generic``'s is the caller's own."""
     if variant == "generic":
@@ -324,6 +356,7 @@ def write_variant(rows: list[dict], variant: str, out_dir: Path,
         **({"below_minimum_order": _below_minimum(rows)}
            if any(f == "DigiKey" for _, f in cols) else {}),
         **_too_long(spec, [h for h, _ in cols], written),
+        **_no_part_number(spec, [h for h, _ in cols], written),
         **_format_report(variant),
     }
 
@@ -388,8 +421,7 @@ def export_variants(cli: KiCadCli, sch: Path, out_dir: Path, variants: list[str]
             out["warnings"].append(unfilled_warning(v, rep))
         if rep.get("below_minimum_order"):
             out["warnings"].append(minimum_warning(rep))
-        if rep.get("too_long"):
-            out["warnings"].append(too_long_warning(rep))
+        out["warnings"] += upload_warnings(v, rep)
         if rep["empty_columns"]:
             out["warnings"].append(f"{rep['file']}: column(s) empty on every line: "
                                    f"{', '.join(rep['empty_columns'])}")

@@ -3543,12 +3543,14 @@ Method: `design/footprint_symbol_methodology_570.md`.
   lets you continue without a quantity and then leaves it blank. Choose row 2 as the first
   part (row 1 has the column names) and set each column of `bom.digikey.csv` to the choice of
   the same name: with only the part number and the quantity, NE555DR had "Multiple matches
-  found". A second upload is added to the first list, not put in its place.
-- **DigiKey's myLists has short fields.** Reference Designator takes 255 characters and
-  Customer Reference 48; users report that a longer reference list is cut with no message.
-  `bom.digikey.csv` keeps the full text; a longer cell gets a warning and an entry in
-  `bom_reports["digikey"]["too_long"]`. Quantities are not affected. The label on
-  the bag prints Customer Reference, where we write the value, not the designators.
+  found". A second upload was added to the first list; check the list before you order.
+- **What DigiKey's upload does without a message.** Read in the page's script 2026-12-23, not
+  tried: it cuts Reference Designator at 255 characters and Customer Reference at 48, and
+  looks a line with no part number up by its Customer Reference, where we write the value
+  ("10k"). A list made without signing in takes 300 lines. `bom.digikey.csv` is
+  not changed for any of these: each gives a warning, and
+  `bom_reports["digikey"]` has `too_long` and `no_part_number` (the part lines). The label
+  on the bag prints Customer Reference, not the designators.
 - **The `DigiKey` cell is empty unless you ask for the numbers.**
   `resolve_circuit_mpns(keep_digikey_numbers=True)` writes them to the circuit and a
   build then to the symbols. Without it they are only in the report the call returns,
