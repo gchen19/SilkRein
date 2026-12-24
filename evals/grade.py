@@ -1405,7 +1405,8 @@ def grade_si(pcb: Path, rubric: dict) -> dict:
             tolerance_ps=spec.get("max_skew_ps"), **geom)
         entry = next((g for g in rep["groups"] if g["group"] == label), None)
         if entry is None:
-            check(f"length_match {label}", False, "not analyzed",
+            check(f"length_match {label}", False,
+                  {"not_checked": [n["why"] for n in rep["not_checked"]]},
                   spec.get("max_skew_mm"))
             continue
         out.setdefault("length_match", []).append(entry)

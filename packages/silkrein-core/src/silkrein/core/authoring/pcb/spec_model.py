@@ -440,8 +440,9 @@ class NetSpec:
     directive label on the net's copper whose ``Netclass`` field names the
     class, and the ``.kicad_pro`` declares each class (name only, so no
     width or clearance moves). KiCad then puts the net in that class and
-    ``extract_spec`` reads it back off the flag. The board side does not
-    consume it yet (``build_pcb`` reads the spec).
+    ``extract_spec`` reads it back off the flag. Nothing on the board acts on
+    it: ``"matched"`` names no group, so the build warns that it is
+    documentation only and names ``length_match`` / ``bus_groups`` (#688).
 
     ``driver`` (Phase 4c-text-2, R25) explicitly names the
     ``"<ref>/<pad>"`` that drives this net. R8's hierarchical_label

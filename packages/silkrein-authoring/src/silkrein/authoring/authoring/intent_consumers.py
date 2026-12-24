@@ -116,6 +116,8 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'NetSpec.direction_by_sheet': ['other', 'sch'],
     'NetSpec.driver': ['analysis', 'other', 'place', 'sch'],
     'NetSpec.isolation_domain': ['other', 'pcb'],
+    # #688: the schematic flag and a name-only net class; length_class_note warns that
+    # a "matched" net gets no skew rule from it.
     'NetSpec.length_class': ['other', 'pcb'],
     'NetSpec.name': [
         'analysis', 'em', 'extract', 'mcp', 'other', 'pcb', 'place', 'proj', 'quote',
