@@ -2032,6 +2032,25 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
 ---
 
+### Router dials, `explain_route` and `patch_route` (#143)
+
+`router_backends` lists the dials each router honours; `route_with_intent` takes them
+in the intent (`objective`, `dials`) and `dials_used` says what was sent and what the
+router reported back.
+
+- **`confirmed: null` means no read-back, not a failure.** GridLess never prints its via
+  cost, and Freerouting reports its settings only from 2.6 on and not through its API.
+- **The probe is KRT's word.** `explain_route` decides an open net without a pour by
+  asking KRT to close it on the finished board. It says what KRT can do there now. It is
+  not proof of why another router stopped, and no DRC grades the probe.
+- **`full_channel` is shared.** When several nets are open, one probe serves them all: a
+  net it opens instead cannot be laid at the door of one of them.
+- **New errors are matched one by one** (item pairs), with the input's pours filled. A
+  starved thermal that moves from one pad to another is a new error here. The router
+  bench counts per kind and sees none, so its numbers can be lower.
+- **`patch_route` routes the original board again.** Nothing of the round before is
+  kept, so a round can be worse; `best` names the board to use.
+
 ### Hybrid router pipelines (SR-3389)
 
 Six two-stage engines (`autorouter/hybrid.py`): `trouting_then_krt`,

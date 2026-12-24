@@ -366,13 +366,15 @@ def _sources(pcb: Path, before: str | None) -> tuple[Path | None, dict, list[str
 
 def new_problems(before: Path, pcb: Path, cli) -> tuple[list[dict], list[dict], dict]:
     """``(new errors, opens, all errors by type)`` of ``pcb`` under ``before``'s rules, the
-    same errors ``autoroute``'s verdict counts."""
+    same errors ``autoroute``'s verdict counts. ``before`` is graded with its pours filled in
+    memory: what the pour breaks by itself (a starved thermal) is not the route's error."""
     from silkrein.core.drc_delta import match_violations
 
     from .autorouter.route_verdict import is_routing_error
     with tempfile.TemporaryDirectory(prefix="silkrein_explain_") as td:
         reports = [cli.drc(p, report_path=Path(td) / f"{i}.json", schematic_parity=False,
-                           rules_from=before).report or {} for i, p in enumerate((before, pcb))]
+                           rules_from=before, refill_zones=p == before).report or {}
+                   for i, p in enumerate((before, pcb))]
     errors = [[v for v in r.get("violations") or [] if is_routing_error(v)] for r in reports]
     by_type: dict[str, int] = defaultdict(int)
     for v in errors[1]:

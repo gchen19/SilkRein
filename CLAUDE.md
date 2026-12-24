@@ -159,6 +159,12 @@ From there:
    locked copper. Only `trouting_then_krt` is a default arm (tps65263 0u/0e;
    it reuses the `trouting` arm's board, so keep it after `trouting`); the
    rest are opt-in (`design/router_bench/2026-12-08-3389-hybrid-pipelines.md`).
+   **A route that is not clean (#143):** route with `route_with_intent` (an empty intent is
+   fine), then `explain_route(pcb)` gives each open net and new error a cause and, where one
+   can be worked out, a `patch`; `patch_route(pcb, patch)` routes the original board again,
+   at most `max_rounds` times, graded under the original rules. The dials are one table,
+   `silkrein.route.dials`: add a router setting there, never as a loose option. Rounds:
+   `<stem>.kicad_mcp.rounds.json`; benchmark: `design/router_bench/2026-12-24-143-patch-loop.md`.
 2. `export_fab_package(project, out_dir, bom_variants=["jlcpcb"], ...)` —
    one-call bundle: gerbers + drill + pick-and-place + BOM (raw + vendor
    variants) + PCB/schematic PDFs + STEP + `manifest.json` with per-file
