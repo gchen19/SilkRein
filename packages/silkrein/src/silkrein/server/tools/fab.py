@@ -107,11 +107,13 @@ def _no_board_block(routed_pcb: str | None, fab_profile: str | None) -> dict:
 @mcp.tool()
 def list_fab_profiles(profile: str | None = None,
                       stackup_rows: bool = True) -> dict:
-    """List the PCB fab capability profiles (JLCPCB, OSH Park, PCBWay, generic).
+    """List the PCB fab capability profiles: JLCPCB, OSH Park, PCBWay, generic,
+    and those of the files in the directory ``$SILKREIN_FAB_PROFILES`` names.
 
-    Each profile names the floors a board must satisfy (min trace / clearance /
-    via / hole), supported layer counts, and whether controlled impedance is
-    offered. Reference these by ``fab_profile`` in a spec's ``board`` block.
+    Use a ``key`` as ``board.fab_profile``. The top-level sizes are what a build
+    emits; ``published`` is what the fab says it can make, which
+    ``validate_against_fab`` checks. ``data_ages``: when the figures were read,
+    with a ``warning`` when old. ``refused_files``: user files left out, and why.
 
     SR-2553: each profile also lists the stackups the fab PUBLISHES.
     ``offered_stackups`` (by copper count) gives every entry's name, finished
@@ -125,10 +127,15 @@ def list_fab_profiles(profile: str | None = None,
     Pick another offered entry with ``board.fab_stackup: "<name>"``; an entry
     with ``fab_default: false`` must be selected when ordering.
 
-    ``profile`` narrows the listing to one key; ``stackup_rows=False`` drops
-    the per-layer rows (the full listing is ~38 KB with them).
+    ``profile`` narrows the listing to one key and adds ``figures`` (each with its
+    page, date, wording, conditions); ``stackup_rows=False`` drops the per-layer
+    rows (the full listing is ~38 KB with them).
     """
-    return {"profiles": _list_fab_profiles(profile, stackup_rows=stackup_rows)}
+    from silkrein.core.authoring.board_spec_fabs import fab_data_ages
+    from silkrein.core.authoring.fab_user_profiles import LOAD_ERRORS
+    return {"profiles": _list_fab_profiles(profile, stackup_rows=stackup_rows),
+            "data_ages": fab_data_ages(profile),
+            "refused_files": [dict(e) for e in LOAD_ERRORS]}
 
 
 @mcp.tool()
@@ -296,13 +303,12 @@ def validate_against_fab(spec: dict | None = None,
     ``fab_profile_conflict`` if they differ; ``profile_source`` says which). No
     ``board`` block: ``routed_pcb`` is graded alone, else ``nothing_checked``.
 
-    Returns ``{ok, profile, violations[], warnings[], stackup_check}``.
-    ``violations`` are hard (a build would be refused — e.g. a 0.1 mm trace
-    under a 0.127 mm floor); ``warnings`` are advisory. Pass ``routed_pcb`` to
-    also scan a routed ``.kicad_pcb`` for tracks/vias/pad holes under the floor
-    (clearances: ``not_checked`` names the tool). Use it before
-    ``build_project`` and before ordering. ``pad hole``: a part whose holes
-    the fab cannot drill (its floor, not the spec's ``min_hole_mm``).
+    Returns ``{ok, profile, violations[], warnings[], stackup_check, fab_data}``.
+    ``violations`` (under what the fab publishes) refuse a build. ``fab_data``:
+    age of the fab's figures. ``routed_pcb`` also scans a ``.kicad_pcb`` for
+    tracks/vias/pad holes under the floor (clearances: ``not_checked`` names
+    the tool). ``pad hole``: a part whose holes the fab cannot drill (its
+    floor, not the spec's ``min_hole_mm``).
 
     SR-2553 ``stackup_check``: the stackup against the ones the fab PUBLISHES
     (``list_fab_profiles``) — ``exact``, ``nearest`` with per-layer ``deltas``

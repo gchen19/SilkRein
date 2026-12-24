@@ -61,10 +61,11 @@ def test_at_least_one_profile_can_etch_01005_gap():
 def test_can_assemble_package_ordering():
     std = FAB_PROFILES["jlcpcb_2layer"]
     hdi = FAB_PROFILES["pcbway_hdi_multilayer"]
-    # standard line places 0201 but not 01005
+    # #748: JLCPCB's Standard PCBA places 01005 (page read 2026-12-24)
     assert can_assemble_package(std, "0402") is True
     assert can_assemble_package(std, "0201") is True
-    assert can_assemble_package(std, "01005") is False
+    assert can_assemble_package(std, "01005") is True
+    assert can_assemble_package(std, "008004") is False
     # HDI line places 01005 (and everything larger); 008004 is beyond it
     assert can_assemble_package(hdi, "01005") is True
     assert can_assemble_package(hdi, "0201") is True
@@ -110,10 +111,10 @@ def test_hdi_default_geometry_validates_clean():
 
 
 def test_fine_geometry_fails_standard_passes_hdi():
-    """A 0.09 mm clearance board — feasible only on HDI — is rejected by the
-    standard profile and accepted by the HDI one."""
-    rules = {"default_track_width_mm": 0.10, "default_clearance_mm": 0.09,
-             "min_clearance_mm": 0.09}
+    """A 0.08 mm clearance board — feasible only on HDI — is rejected by the
+    standard profile (0.09 mm published) and accepted by the HDI one."""
+    rules = {"default_track_width_mm": 0.10, "default_clearance_mm": 0.08,
+             "min_clearance_mm": 0.08}
 
     std = BoardSpec(layers=4, fab_profile="jlcpcb_4layer",
                     design_rules=parse_board_spec(

@@ -20,6 +20,8 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from .fab_capabilities import fab_floor, sourced_floor
+
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
@@ -80,9 +82,7 @@ def width_floor(board: BoardSpec, dr: DesignRules) -> tuple[float, str]:
     track and the board's own rule, as :func:`.net_settings._netclass_floors`."""
     from .board_spec_fabs import get_fab_profile
     profile = get_fab_profile(board.fab_profile)
-    if dr.min_track_width_mm > profile.min_track_width_mm:
-        return dr.min_track_width_mm, "board.design_rules.min_track_width_mm"
-    return profile.min_track_width_mm, f"fab profile {profile.key} min_track_width_mm"
+    return sourced_floor(profile, "min_track_width_mm", dr.min_track_width_mm)
 
 
 def _no(record: dict, status: str, reason: str, **extra) -> dict:
@@ -287,7 +287,7 @@ def solve_impedance_widths(board: BoardSpec, *,
             f"{held['fab_profile']} publishes (source: {held['source']}); name one "
             f"with board.fab_stackup")
     total = sum(ly.thickness_mm for ly in stackup)
-    profile = get_fab_profile(board.fab_profile)
+    thinnest = fab_floor(get_fab_profile(board.fab_profile), "min_board_thickness_mm")
     return {
         "solve": "width",
         "feasible": all(t["feasible"] for t in targets),
@@ -295,8 +295,8 @@ def solve_impedance_widths(board: BoardSpec, *,
         "stackup": stackup,
         "base_thickness_mm": round(total, 4),
         "thickness_mm": round(total, 4),
-        "manufacturable_thickness": total >= profile.min_board_thickness_mm - 1e-9,
-        "min_board_thickness_mm": profile.min_board_thickness_mm,
+        "manufacturable_thickness": total >= thinnest - 1e-9,
+        "min_board_thickness_mm": thinnest,
         "targets": targets,
         "warnings": warnings,
     }

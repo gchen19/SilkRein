@@ -74,9 +74,11 @@ def _pad_neck_resolver(circuit):
 
 def _netclass_floors(board, dr):
     """The floors every emitted net class is clamped to (SR-1895): the stricter
-    of the fab profile's minimum and the board's resolved rule, per field — a
-    board override may tighten a floor, and a looser one is
-    ``validate_against_fab``'s to refuse, not a licence to emit below the fab.
+    of what the fab PUBLISHES and the board's resolved rule, per field — a
+    board override may tighten a floor, or loosen it down to the published
+    figure (#748); under that is ``validate_against_fab``'s to refuse, not a
+    licence to emit below the fab. Without an override the resolved rule is the
+    profile's design default, which is never under the published figure.
     The via drill is also held to the through-hole floor, which is the rule
     KiCad's DRC actually checks a via's drill against. Through-via floors are
     the profile's MECHANICAL ones even on a microvia-capable process: a class
@@ -85,14 +87,15 @@ def _netclass_floors(board, dr):
     manufacturable."""
     from silkrein.analysis.analysis.layout_rules_classes import NetClassFloors
     from silkrein.core.authoring.board_spec import get_fab_profile
+    from silkrein.core.authoring.fab_capabilities import rule_floor
     profile = get_fab_profile(board.fab_profile)
     return NetClassFloors(
-        track_width=max(dr.min_track_width_mm, profile.min_track_width_mm),
-        clearance=max(dr.min_clearance_mm, profile.min_clearance_mm),
-        via_diameter=max(dr.min_via_diameter_mm, profile.min_via_diameter_mm),
-        via_drill=max(dr.min_via_drill_mm, profile.min_via_drill_mm,
-                      dr.min_hole_mm, profile.min_hole_mm),
-        annular_ring=max(dr.min_annular_ring_mm, profile.min_annular_ring_mm),
+        track_width=rule_floor(profile, "min_track_width_mm", dr.min_track_width_mm),
+        clearance=rule_floor(profile, "min_clearance_mm", dr.min_clearance_mm),
+        via_diameter=rule_floor(profile, "min_via_diameter_mm", dr.min_via_diameter_mm),
+        via_drill=rule_floor(profile, "min_via_drill_mm",
+                             max(dr.min_via_drill_mm, dr.min_hole_mm)),
+        annular_ring=rule_floor(profile, "min_annular_ring_mm", dr.min_annular_ring_mm),
         microvia_diameter=profile.min_microvia_diameter_mm,
         microvia_drill=profile.min_microvia_drill_mm,
         source=f"fab profile {profile.key}",

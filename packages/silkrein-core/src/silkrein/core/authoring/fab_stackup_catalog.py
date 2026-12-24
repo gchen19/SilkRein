@@ -17,7 +17,7 @@ them — heights add, and the dielectric constant is the series combination
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -432,6 +432,16 @@ def parse_catalog(doc: Any) -> dict[str, CatalogStackup]:
 def load_catalog() -> dict[str, CatalogStackup]:
     """The shipped catalog, by entry name. Read and checked once."""
     return parse_catalog(json.loads(CATALOG_PATH.read_text(encoding="utf-8")))
+
+
+def replace_user_stackups(old: Iterable[str], new: dict[str, CatalogStackup]) -> None:
+    """Swap the stackups that user fab files brought along: ``old`` names go,
+    ``new`` entries come. A shipped entry is never replaced."""
+    cat = load_catalog()
+    for name in old:
+        cat.pop(name, None)
+    cat.update({n: e for n, e in new.items() if n not in cat})
+    _published_copper.cache_clear()
 
 
 def get_stackup(name: str) -> CatalogStackup:

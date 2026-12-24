@@ -20,5 +20,6 @@ namespaces = true
 
 # Data read at runtime has to be in the wheel, not just the checkout: the fab
 # stackup catalog (SR-2553) moved here with fab_stackup_catalog (SR-3087).
+# The manufacturers' capability files are read by authoring/fab_profile_data.
 [tool.setuptools.package-data]
-"silkrein.core" = ["analysis/data/*.json"]
+"silkrein.core" = ["analysis/data/*.json", "authoring/fab_data/*.toml"]

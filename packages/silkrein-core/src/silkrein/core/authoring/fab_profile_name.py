@@ -74,9 +74,11 @@ def _listing(profiles: list[FabProfile]) -> str:
 
 
 def _unknown(name: str) -> ValueError:
+    from .fab_user_profiles import LOAD_ERRORS
+    refused = "".join(f"; refused {e['reason']}" for e in LOAD_ERRORS)
     return ValueError(
         f"fab_profile {name!r} not known (accepted: {sorted(FAB_PROFILES)}; "
-        f"or a fab's name with the board's layer count: {vendor_names()})")
+        f"or a fab's name with the board's layer count: {vendor_names()}){refused}")
 
 
 def resolve_fab_profile_name(name: str | None, layers: int | None = None
