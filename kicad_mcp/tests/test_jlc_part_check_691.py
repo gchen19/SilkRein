@@ -216,3 +216,13 @@ def test_a_failed_symbol_export_is_a_warning_not_a_pass(tmp_path):
     pc.add_to_package(pkg, Cli(), tmp_path / "x.kicad_sch")
     assert pkg.bom_reports["jlcpcb"]["part_check"]["checked"] is False
     assert "no such field" in pkg.warnings[0]
+
+
+def test_a_stated_body_ten_percent_apart_is_not_a_match():
+    """A 4.40 mm SO for a 3.90 mm land is inside the 10 % of area ``packages_agree`` allows."""
+    from silkrein.fab.fab_jlc_part_check import compare_package
+    got = compare_package("Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "SOIC-8 (4.40mm Width)")
+    assert (got["status"], got["what"]) == ("differs", "body")
+    narrow = compare_package("Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "SOIC-8_150mil")
+    assert narrow["status"] == "match"
+    assert compare_package("Package_TO_SOT_SMD:SOT-23", "SOT-23-3")["status"] == "match"

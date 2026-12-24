@@ -39,6 +39,7 @@ from silkrein.parts.footprints.mount_agreement import (
     footprint_package_family,
 )
 from silkrein.parts.footprints.mpn_match import match_name, same_order_code
+from silkrein.parts.footprints.package_match import compare_packages
 from silkrein.parts.footprints.package_reference import parse_package_name
 from silkrein.parts.footprints.triage_packages import package_size, packages_agree
 from silkrein.parts.package_family import family_classes, find_packages, same_family
@@ -145,6 +146,14 @@ def _contradiction(footprint: str, land: str, vendor: str) -> str | None:
     return None
 
 
+def _stated_body_differs(land: str, vendor: str) -> bool:
+    """Both texts state a body and the bodies differ. ``packages_agree`` allows 10 % of
+    area, which lets a 4.40 mm SO pass for a 3.90 mm one; a difference by name alone
+    (``SOT-23`` / ``SOT-23-3``) is not taken from here."""
+    got = compare_packages([land], [vendor])
+    return got["status"] == "different" and got.get("basis") == "package_dims"
+
+
 def compare_package(footprint: Any, catalog: Any) -> dict:
     """``{"status", "symbol", "catalog"}``: the footprint's name and the catalog's text."""
     a, b = _text(footprint), _text(catalog)
@@ -156,6 +165,8 @@ def compare_package(footprint: Any, catalog: Any) -> dict:
     if land is None or not _names_kind(vendor):
         return {"status": NOT_CHECKED, **out,
                 "note": f"no package can be read from {out['symbol'] if land is None else b}"}
+    if _stated_body_differs(land, vendor):
+        return {"status": DIFFERS, **out, "what": "body"}
     if packages_agree(land, vendor):
         return {"status": MATCH, **out}
     what = _contradiction(a, land, vendor)
