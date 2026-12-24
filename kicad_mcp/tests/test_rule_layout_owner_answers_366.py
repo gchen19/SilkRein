@@ -240,7 +240,8 @@ def _passed_on(count, headers):
     return {"parts": [_header(r, count + 1) for r in refs], "nets": _nets(nets)}
 
 
-@pytest.mark.parametrize(("count", "headers", "wanted"), [(16, 4, 1), (8, 3, 1), (7, 3, 0), (16, 2, 0)])
+@pytest.mark.parametrize(("count", "headers", "wanted"),
+                         [(16, 4, 1), (8, 3, 1), (7, 3, 0), (16, 2, 0)])
 def test_unnamed_signals_on_more_than_two_connectors_are_a_bus(count, headers, wanted):
     """"Sure go for bus" (owner, 2026-12-24), for eight or more. A board that passes its headers on
     had 224 crossings as separate wires."""
