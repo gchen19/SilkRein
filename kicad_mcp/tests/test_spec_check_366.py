@@ -21,6 +21,8 @@ import pytest
 from silkrein.authoring.authoring import spec_check_motifs
 from silkrein.authoring.authoring.spec_check import RULES, check_spec
 
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
+
 HERE = Path(__file__).parent
 REPO = HERE.parent.parent
 REFS = HERE / "datasets" / "hand_authored_references"

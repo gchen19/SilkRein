@@ -113,12 +113,25 @@ def symbol_findable() -> Iterator[None]:
     A spec that cites the symbol by library id finds it only where something
     copied it into ``~/.local/share/kicad_mcp/symbols``: CI's environment step
     does, a clean machine has no such copy (#621). This puts the dataset folder
-    ahead of the other symbol roots, so the committed file is the one read."""
+    ahead of the other symbol roots, so the committed file is the one read there
+    and in CI: CI's copy is of the same file, and no test that uses this reads it."""
     from silkrein.parts.authoring import symbol_lib
 
     roots = symbol_lib._fixed_stock_library_roots
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(symbol_lib, "_fixed_stock_library_roots", lambda: [DATASET, *roots()])
+        yield
+
+
+@pytest.fixture(scope="module", autouse=True)
+def tps61235_symbol() -> Iterator[None]:
+    """:func:`symbol_findable` around every test of a module that imports this (#667)::
+
+        from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
+
+    For a module that emits the ``tps61235`` corpus spec, whose symbol is cited
+    by library id. Importing it is all a module does."""
+    with symbol_findable():
         yield
 
 

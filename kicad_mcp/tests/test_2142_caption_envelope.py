@@ -26,6 +26,7 @@ import pytest
 from kicad_mcp.authoring.sch.obstacle_pool import Kind
 from kicad_mcp.authoring.sch.obstacle_pool_parser import build_pool_from_sch
 from kicad_mcp.authoring.sch_gd.verification import golden as gh
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 #: The scorer's cosmetic threshold: an own-body overlap at or above it is the
 #: caption the SR-1742 ratchet counts.

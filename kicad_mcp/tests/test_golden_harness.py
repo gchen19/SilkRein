@@ -31,17 +31,10 @@ from kicad_mcp import sexpr
 from kicad_mcp.authoring.pcb_writer import _PASSIVE_FAMILIES, footprint_namespace_for
 from kicad_mcp.authoring.sch_gd.verification import golden as gh
 from kicad_mcp.authoring.sch_gd.verification import invariants as inv
-from tests._tps61235_assets import symbol_findable
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 from tests._warm_selection import warm
 
 ALL_FIXTURES = gh.list_fixtures()
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _tps61235_symbol():
-    """The ``tps61235`` spec cites its symbol by library id; read the committed one."""
-    with symbol_findable():
-        yield
 
 
 def _recorded_combo(fx: str) -> dict:
