@@ -209,6 +209,19 @@ a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
    is ~19 min end to end; brief C's gate on a 1.94 GHz board ran ~80 min
    (49 min past the client's 30 min abort).
    `rules_only=True` runs the static half in seconds.
+   - **The band must fit the sweep (#636).** The window is 0.55–1.45 × f0, and
+     a band that reaches past it is refused before the solve: put `f0_hz` near
+     the middle of the band, or widen `f_min_hz` / `f_max_hz`.
+   - **Copper the solve leaves out (#636)** — through-hole pads, SMD pads not at
+     0/90°, a pad whose number its part uses again, Bezier curves, text, anything
+     with no net — is named in `warnings`. In the
+     antenna's own footprint, box or keepout it refuses (`refused_on: "rig"`):
+     change that copper to something the solver draws, do not retune.
+   - **The board's match is graded as it will be ordered (#636):** by each
+     part's Value and DNP attribute. An edit in KiCad counts, and `warnings`
+     says where it differs from what the synthesizer wrote and names untagged parts
+     on the feed. A match that cannot be read is a `"rig"` refusal: correct the part's
+     Value, do not retune. Saving the board during the solve voids the verdict.
    - **The cell follows f0** (SR-2274): `resolution_mm` defaults to
      `max(0.30 mm, λ0/420)` — 0.30 at 2.38 GHz and up (every 2.4 GHz verdict
      meshes exactly as before: the BLE A board is 2,079,000 cells either way),
@@ -222,7 +235,9 @@ a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
      recipe was measured on. An explicit `resolution_mm` is used as given.
 6. **`export_fab_package(project, out_dir, antennas=[{"ref": "AE1", "f0_hz": …}])`**
    — fab refuses a `REFUSED` verdict and warns on a missing or stale one; the
-   verdict is keyed by the board's SHA-256, so re-gate after any edit.
+   verdict is keyed by the board's SHA-256, so re-gate after any edit. Give the
+   entry its `band_hz` too: a PASS on a narrower band is then stale (#636). So is
+   one graded with `matching=None` or a match of your own that is not the board's.
 
 Static-rule failures are fixed with `generate_antenna_keepout(pcb_path,
 antenna_ref, …)` (draws the `copperpour not_allowed` area the rules want) and
@@ -393,7 +408,8 @@ re-gated with `rules_only=True` first.
   To check a refusal or an applied match against the gate, read the gate's
   own sweep: the gate writes it to `<board>.antenna_zin.json` (`zin_path`
   on the verdict, SR-2951), and `antenna_gate.load_zin_sweep(pcb, "AE1")`
-  returns it with `stale` set if the board has changed since. Round-8 D
+  returns it with `stale` set if the board has changed since the solve began,
+  and `rig_reasons` when the run is not one to read (#636). Round-8 D
   was checked by hand from the solve directory: the refused 2.2 nH + 51 pF
   match buys 15.4 % on the gate's sweep (predicted 14.3 %), a real gain,
   too small to pass.

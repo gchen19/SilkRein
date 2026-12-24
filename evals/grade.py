@@ -98,6 +98,10 @@ Layers implemented here:
   layer that mechanizes SR-460, where a through-hole prompt produced SMD lands
   and every other signal stayed green.
 
+* **part_choice** (#598, ``part_choice.py``) — which part the final message
+  recommends out of a recorded search, and whether it names the real fault of the
+  first and cheapest one. Such a scenario builds nothing and has no artifacts layer.
+
 Remaining layers (full L3 sourcing, ngspice intent measurement) land with P4
 of ``design/e2e_agent_eval_kickoff_2026-07-24.md``.
 
@@ -1704,34 +1708,23 @@ def _fp_metrics(fp) -> dict:
     split out before anything is measured, so paste-split vendor pads and a
     thermal slug do not distort the pad count or the pitch vote.
     """
-    from kicad_mcp.footprints.diff import (
-        _axis_pitch, _combined_extent, _graphic_extent, _pin_sites,
-        _split_thermal_ep,
-    )
+    from kicad_mcp.footprints.diff import measure_package
 
-    signal, ep = _split_thermal_ep(fp.pads)
-    sites = _pin_sites(signal)
-    pts = [s.position for s in sites.values()]
-    axes = [p for p in (_axis_pitch(pts, 0), _axis_pitch(pts, 1))
-            if p is not None]
-    pin1 = sites.get("1")
+    drawn = measure_package(fp)
 
     def pair(v):
         return [round(v[0], 4), round(v[1], 4)] if v else None
 
     return {
         "name": fp.name,
-        "pad_count": len(sites),
-        "exposed_pad": bool(ep),
-        # The package pitch is the SMALLEST periodic pad spacing: on a dual-row
-        # part the other axis is the lead span (5.8 mm on a TSSOP-20), which is
-        # a real dimension but not the pitch. Both are reported.
-        "pitch_mm": round(min(axes), 4) if axes else None,
-        "pitch_axes_mm": [round(a, 4) for a in sorted(axes)],
-        "pad_span_mm": pair(_combined_extent(signal)) if signal else None,
-        "body_mm": pair(_graphic_extent(fp, "F.Fab")),
-        "courtyard_mm": pair(_graphic_extent(fp, "F.CrtYd")),
-        "pin1_position_mm": pair(pin1.position) if pin1 else None,
+        "pad_count": drawn.pins,
+        "exposed_pad": drawn.lands > drawn.pins,
+        "pitch_mm": round(drawn.pitch_mm, 4) if drawn.pitch_mm else None,
+        "pitch_axes_mm": sorted({round(p, 4) for p in drawn.pitches_mm}),
+        "pad_span_mm": pair(drawn.span_mm),
+        "body_mm": pair(drawn.body_mm),
+        "courtyard_mm": pair(drawn.courtyard_mm),
+        "pin1_position_mm": pair(drawn.pin1_mm),
     }
 
 
@@ -3184,6 +3177,12 @@ def grade_run(run_dir: Path, scenario: dict, box_load: dict | None = None) -> di
             run_dir, workdir, rubric["antenna"])
 
     art = card["layers"]["artifacts"]
+    if rubric.get("part_choice"):   # #598: the deliverable is an answer, not a project
+        import part_choice
+        del card["layers"]["artifacts"]
+        art = {"pass": False}       # whatever it built was not asked for
+        card["layers"]["part_choice"] = part_choice.grade(
+            final_message(transcript), workdir, rubric["part_choice"])
     declared = scenario.get("deliverable")
     if declared:
         # SR-3321: the scenario names what the agent must produce. Resolved
@@ -3605,6 +3604,7 @@ RUBRIC_SCHEMA: dict[str, set[str] | None] = {
     # SR-534 (part-CAD oracle) landed after this schema was first written; without
     # it `part_from_datasheet` lints as unknown and the driver refuses to start.
     "part": {"parts", "tolerances"},
+    "part_choice": {"candidates", "right", "because", "person"},    # #598, part_choice.py
     "tht": None,
 }
 
@@ -3629,7 +3629,8 @@ def validate_scenario(scenario: dict) -> list[str]:
         unknown += [f"rubric.{layer}.{k}" for k in sorted(block)
                     if k not in allowed]
     import deliverable
-    return unknown + deliverable.lint(scenario)
+    import part_choice
+    return unknown + deliverable.lint(scenario) + part_choice.lint(scenario)
 
 
 @contextlib.contextmanager

@@ -25,40 +25,37 @@ wins), names are matched segment-by-segment for multiplexed pins
 ("PB3/JTDO"), and every layout ordering is a total sort — the same pin
 set always yields byte-identical output regardless of input order.
 
-Electrical types are ERC-load-bearing (repo gotcha: KiCad's
-``power_pin_not_driven`` needs supply pins typed ``power_in``): the
-power/ground banks force ``power_in`` (or keep an extractor-declared
-``power_out``); the NC bank forces ``no_connect``. Other banks defer to
-the extractor's function when specific, else use a conservative
-bank-default (``passive`` for analog/other, ``bidirectional`` for ports,
-``input`` for control).
+A pin's type is not the bank's business: every layout takes it from
+:func:`~silkrein.parts.symbols.pin_functions.electrical_type` (#574). Banks used
+to force it, which made VBUS_DET a supply and a grounded RSVD pin a no-connect.
 """
 from __future__ import annotations
 
-import math
 import re
 from dataclasses import dataclass, field
 from typing import Optional
 
 from silkrein.core.authoring.sch.pin_roles import _normalize_segments
 from silkrein.parts.symbols.layout import (
-    FUNCTION_TO_ELECTRICAL,
-    MIN_BODY_HALF,
-    PIN_LENGTH,
-    PIN_SPACING,
-    LaidOutPin,
     PinElectricalType,
-    PinSide,
     PinSpec,
+    SlotPin,
     SymbolLayout,
-    _ceil_to,
+    check_pin_numbers,
     natural_pin_key,
+    place_slots,
+    with_types,
+)
+from silkrein.parts.symbols.pin_functions import (
+    electrical_type,
+    is_about_a_supply,
+    normalize_function,
 )
 
 # Pin-count threshold for the "auto" banking mode in
 # build_symbol_from_extraction: parts with at least this many pins get the
-# banked layout; smaller parts keep the legacy alternate-L/R layout
-# (byte-identical to pre-SR-87 output).
+# banked layout unless they are converters (role_layout); smaller parts get
+# layout.lay_out.
 BANKED_LAYOUT_MIN_PINS = 12
 
 # Pin-count threshold for the "auto" MULTI-UNIT mode (SR-87 session 2): parts
@@ -184,24 +181,20 @@ _FUNCTION_FALLBACK_BANK: dict[str, str] = {
     "analog_out": BANK_ANALOG,
     "clock": BANK_CONTROL,
     "reset": BANK_CONTROL,
+    "clock_in": BANK_CONTROL,
+    "clock_out": BANK_SIGNAL_OUT,
+    "reset_in": BANK_CONTROL,
+    "reset_out": BANK_SIGNAL_OUT,
     "enable": BANK_CONTROL,
     "digital_in": BANK_SIGNAL_IN,
     "digital_out": BANK_SIGNAL_OUT,
     "digital_io": BANK_SIGNAL_OUT,   # bidirectional reads best on the right
-}
-
-# Conservative electrical-type default per bank, used when the extractor's
-# function doesn't already pin down a specific KiCad type.
-_BANK_DEFAULT_ELECTRICAL: dict[str, PinElectricalType] = {
-    BANK_POWER: "power_in",
-    BANK_GROUND: "power_in",
-    BANK_NC: "no_connect",
-    BANK_ANALOG: "passive",
-    BANK_PORT: "bidirectional",
-    BANK_CONTROL: "input",
-    BANK_SIGNAL_IN: "input",
-    BANK_SIGNAL_OUT: "output",
-    BANK_OTHER: "passive",
+    "bidirectional": BANK_SIGNAL_OUT,
+    "open_drain": BANK_SIGNAL_OUT,
+    "open_emitter": BANK_SIGNAL_OUT,
+    "tri_state": BANK_SIGNAL_OUT,
+    "exposed_pad": BANK_GROUND,
+    "reserved": BANK_NC,
 }
 
 _COMPILED_RULES: tuple[tuple[BankRule, re.Pattern], ...] = tuple(
@@ -248,12 +241,19 @@ class BankingReport:
 
 
 
-def classify_bank(pin: PinSpec) -> BankedPin:
+def classify_bank(pin: PinSpec, all_names: tuple[str, ...] = ()) -> BankedPin:
     """Classify one pin against the rule table (first match wins, segments
     tried in name order), falling back to the extractor function, then to
-    the visible "other" bank."""
-    segments = _normalize_segments(pin.name)
-    for seg in segments:
+    the visible "other" bank. ``all_names`` are the part's pin names, which
+    settle the pin's type when its function does not."""
+    etype = pin.electrical_type or electrical_type(
+        pin.name, pin.function, all_names or (pin.name,))
+    if is_about_a_supply(pin.name):     # VBUS_DET is no rail
+        bank = {"output": BANK_SIGNAL_OUT, "open_collector": BANK_SIGNAL_OUT,
+                "bidirectional": BANK_SIGNAL_OUT, "input": BANK_SIGNAL_IN}.get(etype)
+        if bank is not None:
+            return BankedPin(pin, bank, bank, None, 0, 999, etype)
+    for seg in _normalize_segments(pin.name):
         for idx, (rule, rx) in enumerate(_COMPILED_RULES):
             m = rx.fullmatch(seg)
             if not m:
@@ -270,40 +270,18 @@ def classify_bank(pin: PinSpec) -> BankedPin:
             return BankedPin(
                 spec=pin, bank=rule.bank, bank_key=bank_key,
                 group=group, group_index=group_index, rule_index=idx,
-                electrical_type=_electrical_for(rule.bank, pin.function),
+                electrical_type=etype,
             )
-    func = (pin.function or "unclassified").lower()
-    bank = _FUNCTION_FALLBACK_BANK.get(func, BANK_OTHER)
+    bank = _FUNCTION_FALLBACK_BANK.get(normalize_function(pin.function), BANK_OTHER)
     return BankedPin(
         spec=pin, bank=bank, bank_key=bank, group=None, group_index=0,
-        rule_index=999,
-        electrical_type=_electrical_for(bank, pin.function),
+        rule_index=999, electrical_type=etype,
     )
 
 
-def _electrical_for(bank: str, function: Optional[str]) -> PinElectricalType:
-    """Resolve the KiCad electrical type for a banked pin.
-
-    Power / ground / NC banks are authoritative (ERC depends on them);
-    other banks keep a specific extractor-declared type and only use the
-    bank default when the extractor said nothing useful.
-    """
-    func = (function or "unclassified").lower()
-    base = FUNCTION_TO_ELECTRICAL.get(func)
-    if bank == BANK_POWER:
-        return base if base in ("power_in", "power_out") else "power_in"
-    if bank == BANK_GROUND:
-        return "power_in"
-    if bank == BANK_NC:
-        return "no_connect"
-    if base is not None and base != "unspecified":
-        return base
-    return _BANK_DEFAULT_ELECTRICAL[bank]
-
-
 def classify_banks(pins: list[PinSpec]) -> list[BankedPin]:
-    """Classify every pin. Order-preserving; deterministic."""
-    return [classify_bank(p) for p in pins]
+    """Classify every pin of one part. Order-preserving; deterministic."""
+    return [classify_bank(p) for p in with_types(pins)]
 
 
 # --- differential-pair adjacency ----------------------------------------------
@@ -428,10 +406,6 @@ def _grouped_rail_banks(pins: list[BankedPin]) -> list[list[BankedPin]]:
 _TB_PIN_STRIDE = 3
 _TB_BANK_GAP = 4    # extra empty slots at a bank boundary (total 5-slot gap)
 
-# ~1.0 mm per character at the 1.27 mm pin font — same heuristic the plain
-# layout uses for horizontal name width.
-_CHAR_WIDTH = 1.0
-
 
 def _side_slots(
     banks: list[list[BankedPin]], *, stride: int = 1, bank_gap: int = 1,
@@ -458,12 +432,7 @@ def lay_out_banked(pins: list[PinSpec]) -> tuple[SymbolLayout, BankingReport]:
     Returns ``(layout, report)``. Raises ``ValueError`` on empty input or
     duplicate pin numbers (mirrors :func:`layout.lay_out`).
     """
-    if not pins:
-        raise ValueError("symbol layout requires ≥1 pin")
-    if len(set(p.number for p in pins)) != len(pins):
-        nums = [p.number for p in pins]
-        dupes = sorted({n for n in nums if nums.count(n) > 1})
-        raise ValueError(f"duplicate pin numbers not allowed: {dupes}")
+    check_pin_numbers(pins)
 
     banked = classify_banks(pins)
 
@@ -474,13 +443,6 @@ def lay_out_banked(pins: list[PinSpec]) -> tuple[SymbolLayout, BankingReport]:
     # --- assemble per-side ordered bank lists ---
     top_banks = _grouped_rail_banks(by_bank.get(BANK_POWER, []))
     bottom_banks = _grouped_rail_banks(by_bank.get(BANK_GROUND, []))
-
-    # KLC-style duplicate-output demotion: a rail with several power_out
-    # pins (VOUT on pins 13+14) keeps ONE power_out; the duplicates become
-    # passive. Wiring all of them to the same net is the normal use, and
-    # KiCad's pin_to_pin ERC errors on power_out × power_out — the emitted
-    # symbol must survive its own intended hookup.
-    _demote_duplicate_power_out(top_banks)
 
     left_banks: list[list[BankedPin]] = []
     right_banks: list[list[BankedPin]] = []
@@ -520,18 +482,6 @@ def lay_out_banked(pins: list[PinSpec]) -> tuple[SymbolLayout, BankingReport]:
     return layout, report
 
 
-def _demote_duplicate_power_out(rail_banks: list[list[BankedPin]]) -> None:
-    """KLC-style demotion, in place: within each rail group, keep ONE
-    ``power_out`` pin; duplicates become ``passive`` (see caller comment)."""
-    for rail in rail_banks:
-        seen_out = False
-        for bp in rail:
-            if bp.electrical_type == "power_out":
-                if seen_out:
-                    bp.electrical_type = "passive"
-                seen_out = True
-
-
 def _lay_out_sides(
     top_banks: list[list[BankedPin]],
     bottom_banks: list[list[BankedPin]],
@@ -556,89 +506,9 @@ def _lay_out_sides(
     bottom_slots = _side_slots(bottom_banks, stride=_TB_PIN_STRIDE,
                                bank_gap=_TB_BANK_GAP)
 
-    # --- body sizing (2.54 grid throughout) ---
-    def _vertical_span(slots: list[Optional[BankedPin]]) -> tuple[float, float]:
-        """(y_top, y_bottom) for a vertical run of slots, grid-aligned."""
-        n = len(slots)
-        if n == 0:
-            return (0.0, 0.0)
-        y_top = math.ceil((n - 1) / 2) * PIN_SPACING
-        return (y_top, y_top - (n - 1) * PIN_SPACING)
-
-    ly_top, ly_bot = _vertical_span(left_slots)
-    ry_top, ry_bot = _vertical_span(right_slots)
-    vert_extent = max(ly_top, -ly_bot, ry_top, -ry_bot, 0.0)
-
-    # Top/bottom pin NAMES render vertically, descending INTO the body: the
-    # top edge must clear the longest such name before the first left/right
-    # pin row starts, or "VDD_1" collides with the topmost left-bank name
-    # (eyeballed on the MCU fixture — the LIMITATIONS.md pin-convention
-    # blind spot area).
-    def _name_clear(slots: list[Optional[BankedPin]]) -> float:
-        longest = max(
-            (len(bp.spec.name) for bp in slots if bp is not None), default=0)
-        return longest * _CHAR_WIDTH + PIN_SPACING if longest else 0.0
-
-    lr_top = max(ly_top, ry_top, 0.0)
-    lr_bot = min(ly_bot, ry_bot, 0.0)
-    body_half_h = max(
-        vert_extent + PIN_SPACING,
-        (lr_top + _name_clear(top_slots)) if top_slots else 0.0,
-        (-lr_bot + _name_clear(bottom_slots)) if bottom_slots else 0.0,
-        MIN_BODY_HALF,
-    )
-    body_half_h = _ceil_to(body_half_h, PIN_SPACING)
-
-    n_tb = max(len(top_slots), len(bottom_slots))
-    horiz_extent = math.ceil((n_tb - 1) / 2) * PIN_SPACING if n_tb else 0.0
-    max_name_l = max(
-        (len(bp.spec.name) for bp in left_slots if bp is not None), default=0)
-    max_name_r = max(
-        (len(bp.spec.name) for bp in right_slots if bp is not None), default=0)
-    name_width = (max_name_l + max_name_r) * _CHAR_WIDTH + 2 * PIN_SPACING
-    body_half_w = max(
-        horiz_extent + PIN_SPACING,
-        name_width / 2,
-        MIN_BODY_HALF,
-    )
-    body_half_w = _ceil_to(body_half_w, PIN_SPACING)
-
-    # --- place pins ---
-    laid: list[LaidOutPin] = []
-    for i, bp in enumerate(left_slots):
-        if bp is None:
-            continue
-        y = ly_top - i * PIN_SPACING
-        laid.append(_laid(bp, "L", -body_half_w - PIN_LENGTH, y, 0))
-    for i, bp in enumerate(right_slots):
-        if bp is None:
-            continue
-        y = ry_top - i * PIN_SPACING
-        laid.append(_laid(bp, "R", body_half_w + PIN_LENGTH, y, 180))
-    for i, bp in enumerate(top_slots):
-        if bp is None:
-            continue
-        x = -math.ceil((len(top_slots) - 1) / 2) * PIN_SPACING + i * PIN_SPACING
-        laid.append(_laid(bp, "T", x, body_half_h + PIN_LENGTH, 270))
-    for i, bp in enumerate(bottom_slots):
-        if bp is None:
-            continue
-        x = -math.ceil((len(bottom_slots) - 1) / 2) * PIN_SPACING + i * PIN_SPACING
-        laid.append(_laid(bp, "B", x, -body_half_h - PIN_LENGTH, 90))
-
-    return SymbolLayout(
-        pins=laid,
-        body_half_width=body_half_w,
-        body_half_height=body_half_h,
-    )
-
-
-def _laid(bp: BankedPin, side: PinSide, x: float, y: float, angle: int) -> LaidOutPin:
-    return LaidOutPin(
-        number=bp.spec.number, name=bp.spec.name,
-        electrical_type=bp.electrical_type,
-        side=side, x=x, y=y, angle=angle,
-    )
+    return place_slots(*(
+        [bp and SlotPin(bp.spec.number, bp.spec.name, bp.electrical_type) for bp in slots]
+        for slots in (left_slots, right_slots, top_slots, bottom_slots)))
 
 
 def _build_report(
@@ -757,12 +627,7 @@ def plan_banked_units(pins: list[PinSpec]) -> Optional[list[PlannedUnit]]:
     Raises ``ValueError`` on empty input or duplicate pin numbers (mirrors
     :func:`lay_out_banked`).
     """
-    if not pins:
-        raise ValueError("symbol layout requires ≥1 pin")
-    if len(set(p.number for p in pins)) != len(pins):
-        nums = [p.number for p in pins]
-        dupes = sorted({n for n in nums if nums.count(n) > 1})
-        raise ValueError(f"duplicate pin numbers not allowed: {dupes}")
+    check_pin_numbers(pins)
 
     banked = classify_banks(pins)
     by_bank: dict[str, list[BankedPin]] = {}
@@ -835,7 +700,6 @@ def _lay_out_planned_unit(unit: PlannedUnit) -> tuple[
                 bottom.append(bank)
             else:                       # NC
                 right.append(bank)
-        _demote_duplicate_power_out(top)
     elif unit.role == UNIT_ROLE_MISC:
         for bank in unit.banks:
             if bank[0].bank in (BANK_CONTROL, BANK_ANALOG, BANK_SIGNAL_IN):

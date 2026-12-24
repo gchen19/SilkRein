@@ -17,6 +17,7 @@ from silkrein.analysis.analysis.ibis_reflection import (
     describe_ibis as _describe_ibis,
 )
 from silkrein.analysis.analysis.pdn_plot import attach_ac_png, attach_dc_png
+from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import (
     RF_ALL_RULES,
     NetGraph,
@@ -443,7 +444,8 @@ def check_ampacity_tool(
     Returns a per-net report with the hottest trace entry + a per-net ``vias``
     verdict, and ``all_within_budget`` over traces AND vias: ``true`` only when
     every trace and via was checked and is within budget, ``false`` when any
-    failed, ``null`` when none failed but some via could not be checked.
+    failed, ``null`` when none failed but something asked for could not be
+    checked (``not_checked``).
     ``traces_within_budget`` is the trace-only roll-up.
     """
     return check_ampacity(
@@ -484,9 +486,10 @@ def check_via_ampacity_tool(
     density (A/mm²), DC I²R barrel power, and an IPC-2221-style barrel temperature
     rise (a conservative geometry-only screen — ignores plane heat-sinking — not a
     thermal sign-off). ``within_budget`` = ΔT ≤ ``allowed_temp_rise_c``. Vias
-    without drill geometry are flagged + excluded from the verdict. ``temp_c``
+    without drill geometry are flagged as unchecked. ``temp_c``
     scales copper resistivity (affects the barrel I²R). Returns a per-net report
-    with the hottest via + an ``all_within_budget`` roll-up. The nodal solve
+    with the hottest via + an ``all_within_budget`` roll-up (``null``: see
+    ``not_checked``). The nodal solve
     reads each layer's copper off the board stackup unless
     ``copper_thickness_m`` is given (``stackup_source`` on the result).
     """
@@ -576,7 +579,8 @@ def analyze_impedance_tool(
     ``coplanar_gaps`` (net → slot mm): grounded-coplanar nets, read from a
     2-D solve (bare and masked); refused outside its range.
 
-    Returns ``{ok, nets, diff_pairs, all_within_tolerance, worst, warnings}``;
+    Returns ``{ok, nets, diff_pairs, all_within_tolerance (null: see
+    not_checked), not_checked, worst, warnings}``;
     out-of-tolerance nets carry a ``suggested_width_mm`` for the target.
     """
     return analyze_impedance(
@@ -622,7 +626,8 @@ def analyze_length_match_tool(
     ``coplanar_gaps`` (net → slot mm) gives a leg the grounded-coplanar
     line's delay, as in ``analyze_impedance_tool``.
 
-    Returns ``{ok, groups, all_matched, worst, warnings}``.
+    Returns ``{ok, groups, all_matched (null: see not_checked), not_checked,
+    worst, warnings}``.
     """
     return analyze_length_match(
         pcb_path, groups,
@@ -660,8 +665,8 @@ def analyze_reference_plane_continuity_tool(
     changes.
 
     Returns ``{ok, reference_nets, nets:[{net, segments, sampled, referenced,
-    coverage, gap_runs, continuous}], worst, all_continuous, warnings}``.
-    Unrouted nets report ``coverage=None``.
+    coverage, gap_runs, continuous}], worst, all_continuous (null: see
+    not_checked), not_checked, warnings}``. Unrouted nets report ``coverage=None``.
     """
     return analyze_reference_plane_continuity(
         pcb_path, signal_nets,
@@ -702,8 +707,9 @@ def analyze_reference_plane_crossings_tool(
     ``est_delay_ps`` is single-geometry ranking guidance, not a prediction.
 
     Returns ``{ok, crossings:[{net, at, layer, ref_layer, offender_net,
-    slot_width_mm, detour_mm, est_delay_ps, severity}], checked_nets,
-    reference_nets, warnings, fix}`` sorted worst-first.
+    slot_width_mm, detour_mm, est_delay_ps, severity}], no_crossings (null:
+    see not_checked), not_checked, checked_nets, reference_nets, warnings,
+    fix}`` sorted worst-first.
     """
     return find_reference_plane_crossings(
         pcb_path, signal_nets,
@@ -789,7 +795,7 @@ def check_rf_structure_layout_tool(
     Returns ``{ok, f_max_hz, stackup_source, lambda_g_mm, rules: {name: {status, cite,
     …full rows…}}, findings, counts, warnings}`` — per-rule status plus the
     flat failure list with locations (gap runs, transition sites). ``counts``
-    carries ``rules_unverified`` alongside pass/fail/skipped (SR-745); the four
+    has ``rules_unverified`` too (also: a net was not graded); the four
     buckets sum to the rules that ran.
     """
     return check_rf_structure_layout(
@@ -865,6 +871,7 @@ def generate_rf_fence(
 
 
 @mcp.tool()
+@records.keeps_antenna_rules
 def generate_antenna_keepout(
     pcb_path: str,
     antenna_ref: str,
@@ -1026,6 +1033,7 @@ def derive_layout_rules_tool(project_path: str) -> dict:
 
 
 @mcp.tool()
+@records.writes_rules("project_path")
 def apply_layout_rules_tool(project_path: str, dry_run: bool = False) -> dict:
     """Phase 12d — derive the layout-rules patch and write it into the ``.kicad_pro``.
 

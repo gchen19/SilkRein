@@ -57,14 +57,17 @@ PANEL_NOTES = {
     "rf_layout_rules": "seeded board; find and fix the antenna layout; SI + repair delta",
     "fab_release_jlcpcb": "seeded routed board -> JLCPCB-ready fab package",
 }
-# SR-3209: every scenario that needs no openEMS solve (the antenna_ifa_* set) and
+# SR-3209: every design scenario that needs no openEMS solve (the antenna_ifa_* set) and
 # no metered datasheet extraction (part_from_datasheet). Per-scenario
 # timeout_s sums to ~11.8 h for one trial, so the CI job allows 12 h.
 WIDE = PANEL + ["ldo_breakout", "buck_5v_2a", "mcu_blink_swd", "repair_drc",
                 "ne555_sourced", "oos_reroute", "connector_constrained",
                 "connector_elicited", "soc_bringup_straps", "usb_hs_si",
                 "enclosure_fit", "respin_change_request"]
-NAMED_PANELS = {"panel": PANEL, "wide": WIDE}
+# #598: choosing a part from a recorded search; nothing is built, no KiCad needed.
+PART_CHOICE = ["part_choice_opamp_1v8", "part_choice_opamp_5v", "part_choice_ldo_heat",
+               "part_choice_ldo_stock"]
+NAMED_PANELS = {"panel": PANEL, "wide": WIDE, "part_choice": PART_CHOICE}
 EST_USD_PER_RUN = {"claude-haiku-5-5": 0.5, "claude-sonnet-5-5": 2.5,
                    "claude-opus-5-5": 5.0, "claude-fable-5-2": 10.0}
 
@@ -75,7 +78,7 @@ def panel_key(scenarios: list[str], trials: int) -> str:
 
 
 def resolve_scenarios(spec: str) -> list[str]:
-    """``panel``, ``wide`` or a comma list of scenario ids (SR-3209)."""
+    """``panel``, ``wide``, ``part_choice`` or a comma list of scenario ids (SR-3209)."""
     spec = spec.strip()
     if spec in NAMED_PANELS:
         return list(NAMED_PANELS[spec])
@@ -211,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--model", default="sonnet")
     ap.add_argument("--scenarios", default="panel",
-                    help="panel, wide, or a comma list of scenario ids")
+                    help="panel, wide, part_choice, or a comma list of scenario ids")
     ap.add_argument("--trials", type=int, default=1)
     ap.add_argument("--runs-dir", type=Path, default=EVALS / "runs" / "paid_panel")
     ap.add_argument("--max-usd", type=float, default=None)

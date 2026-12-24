@@ -74,7 +74,7 @@ _SEARCH_URL = _JLC_BASE + "/selectSmtComponentList"
 
 _BOUNI_BASE_URL = "https://bouni.github.io/kicad-jlcpcb-tools"
 
-_USER_AGENT = "kicad_mcp/0.0.1 (+https://github.com/gchen19/SilkRoute-public)"
+_USER_AGENT = "kicad_mcp/0.0.1 (+https://github.com/gchen19/SilkRein)"
 
 _LCSC_CODE_RE = re.compile(r"^C\d+$", re.IGNORECASE)
 

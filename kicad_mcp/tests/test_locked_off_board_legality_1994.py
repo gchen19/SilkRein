@@ -156,12 +156,13 @@ def test_one_locked_part_off_the_board_among_movable_ones(tmp_path):
 
 
 def test_a_locked_part_over_a_cut_in_of_a_polygon_outline_is_not_legal(tmp_path):
-    """Inside the bbox of an L-shaped outline, outside the L: the score tests
-    the bbox and raises no note at all — the verdict still finds the part."""
+    """Inside the bbox of an L-shaped outline, outside the L: since #633 the
+    score names the part too, and the verdict still counts it once."""
     poly = [[0, 0], [20, 0], [20, 15], [10, 15], [10, 30], [0, 30]]
     res = _placed(tmp_path, (15.0, 22.0), polygon=poly, lock_others=False)
     p = res["placement"]
-    assert p["board_score"]["summary"]["constraint_violations"] == 0
+    assert _notes(p["board_score"]) == {"C3": "pad_off_board"}
+    assert p["board_score"]["summary"]["constraint_violations"] == 1
     row, = p["locked_off_board_parts"]
     assert (row["ref"], row["finding"], row["sides"]) == ("C3", "pad_off_board", {})
     assert p["legal"] is False and p["off_board_parts"] == 1

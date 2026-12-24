@@ -131,13 +131,10 @@ def test_a_stackup_material_with_a_quote_reads_back():
 
 
 def test_a_pad_number_and_net_name_with_a_quote_read_back():
-    from types import SimpleNamespace
-
     from silkrein.parts.footprints import drc_runner
-    pad = SimpleNamespace(number=NASTY, layers=["F.Cu"], pad_type="smd", shape="rect",
-                          position_mm=(0, 0), size_mm=(1, 1), drill_mm=None,
-                          drill_slot_mm=None)
-    text = drc_runner._pad_to_sexpr(pad, 1, NASTY)
+    pad = sexpr.loads(f'(pad {sexpr.quote(NASTY)} smd rect (at 0 0) (size 1 1) '
+                      '(layers "F.Cu"))')
+    text = drc_runner._pad_text(pad, 1, NASTY)
     assert _strings(text).count(NASTY) == 2
 
 

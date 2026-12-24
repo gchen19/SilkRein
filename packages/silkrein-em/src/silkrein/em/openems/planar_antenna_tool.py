@@ -155,7 +155,7 @@ def _result(t: dict, board: dict, environment: list | None) -> dict:
            "in_place" if environment else "free_space": _view(best)}
     if bare is not None:
         out["bare"] = _view(bare)
-        if "error" not in bare:
+        if "error" not in bare and best["healthy"] and bare["healthy"]:
             out["wall_shift_pct"] = round(100 * (best["f_dip_hz"] / bare["f_dip_hz"] - 1), 2)
     out |= {"board": board, "length_mm": lay["length_mm"],
             "trace_width_mm": lay["trace_width_mm"], "fold": lay["fold"],
@@ -183,7 +183,11 @@ def _warnings(t: dict, environment: list | None) -> list[str]:
     elif not t["met"]:
         out.append(f"NOT MET: {t['stop_reason']}; the board is the best length solved")
     if t["best"] is not None and not t["best"]["healthy"]:
-        out.append("the best run is not healthy (see health, dropped): do not use its figures")
+        out.append("the best run is not healthy (see health, health_reasons): do not use its "
+                   "figures")
+    if not (t["bare"] or {}).get("healthy", True):
+        out.append("the bare run is not healthy (see health, health_reasons): no wall_shift_pct "
+                   "is read off it")
     if ((t["best"] or {}).get("radiation_efficiency") or 0) > 1:
         out.append("radiation_efficiency reads over 1: that is the quick solve's error on it, "
                    "up to about 0.1 on a folded arm; compare no closer than that")

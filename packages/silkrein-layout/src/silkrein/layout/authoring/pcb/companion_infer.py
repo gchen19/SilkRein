@@ -30,6 +30,7 @@ import math
 
 from .decap_infer import _is_bypass_shape, _natural, _pin_info, is_control_name
 from .placer_anchor_geom import _RelAnchor
+from .two_sides import in_the_way
 
 
 def _crystal_anchor(net):
@@ -152,7 +153,8 @@ def _keep_legal_seats(inferred, before, by_ref, positions, rotations, channel_mm
     for ref in sorted(inferred):
         pos, rot = seats[ref]
         off, (hw, hh) = _part_center_half(by_ref[ref], rot, clear)
-        if not _seat_is_legal(ref, _rect(pos, off, hw, hh), positions, box_half,
+        if not _seat_is_legal(ref, _rect(pos, off, hw, hh),
+                              in_the_way(positions, {ref}, by_ref), box_half,
                               offsets, regions):
             pose = _nearest_legal_seat(ref, inferred[ref], rot, by_ref, positions,
                                        rotations, clear, boxes)
@@ -199,10 +201,11 @@ def _nearest_legal_seat(ref, hit, rot, by_ref, positions, rotations, clear, boxe
         face = local.get(faces.get(ref)) or next(iter(local.values()))
         off, (hw, hh) = _part_center_half(cap, r, clear)
         tries.append((r, face, off, hw, hh))
+    others = in_the_way(positions, {ref}, by_ref)      # #634
     for dx, dy in grid:
         for r, face, off, hw, hh in tries:
             org = (target[0] + dx - face[0], target[1] + dy - face[1])
-            if _seat_is_legal(ref, _rect(org, off, hw, hh), positions, box_half,
+            if _seat_is_legal(ref, _rect(org, off, hw, hh), others, box_half,
                               offsets, regions):
                 return org, r
     return None

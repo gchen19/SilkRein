@@ -18,8 +18,8 @@ Three things keep the old name on purpose:
 
 * **Records** (``RECORDS``): dated design notes, experiment results, eval runs
   and test datasets say what was run at the time.
-* **Names somebody else owns** (``KEEP``): the GitHub repositories, and the KRT
-  fork with its branches. Change these when the repositories are renamed.
+* **Repositories that keep their name** (``KEEP``): the archived internal one,
+  and the KRT fork with its branches. This one moved too (#635): ``REPO``.
 * **State shared between checkouts** (``KEEP``): the claim refs, the machine
   locks and the caches. A checkout that used a new lock name would not see the
   holder of the old one, so two agents could hold one issue or run two solvers.
@@ -50,10 +50,14 @@ SKIP_FILES = frozenset({
     SELF, "kicad_mcp/tests/test_silkrein_rename.py",
     "packages/silkrein-core/src/silkrein/core/legacy_env.py", ".gitmodules"})
 
+#: This repository's address before it was renamed (#635). GitHub redirects the old
+#: one, but ``github.repository`` in a workflow and the name on screen do not follow.
+REPO = (re.compile(r"gchen19/silkroute-public", re.IGNORECASE), "gchen19/SilkRein")
+
 KEEP = re.compile("|".join((
-    # GitHub repositories, the KRT fork and its branches
+    # the archived repository, the KRT fork and its branches
     r"KiCadRoutingTools-silkroute",
-    r"gchen19/(?:\" \+ \")?(?:SilkRoute|silkroute)(?:-public)?",
+    r"gchen19/(?:\" \+ \")?(?:SilkRoute|silkroute)",
     r"SilkRoute/issues",
     r"silkroute-0\.22[\w.-]*",
     r"(?:branch|KRT)\s+`?silkroute\b`?",
@@ -70,8 +74,6 @@ KEEP = re.compile("|".join((
     r"SilkRoute-worktrees",
     r"(?<=/)SilkRoute(?=[/\w\"'`\s-]|$)",
     r"-SilkRoute(?=/)",
-    r"(?<=\.git )SilkRoute",
-    r"(?<=cd )SilkRoute",
     # schemas of recorded experiment data
     r"silkroute_stimulus",
     r"silkroute\.human_ballot",
@@ -103,6 +105,7 @@ def _swap(text: str) -> str:
 def rename_line(line: str) -> str:
     if LEGACY_MARK in line:
         return line
+    line = REPO[0].sub(REPO[1], line)
     out, at = [], 0
     for m in KEEP.finditer(line):
         out += [_swap(line[at:m.start()]), m.group(0)]

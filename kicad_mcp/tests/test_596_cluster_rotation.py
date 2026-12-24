@@ -39,11 +39,18 @@ from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.recipes import library_recipe
 from kicad_mcp.authoring.recipes.compiler import compile_recipes
 from kicad_mcp.footprints.parse import parse_kicad_mod
+from tests.conftest import seeded_footprints
 
 sys.path.insert(0, str(Path(__file__).parent))   # the corpus registrar modules
 _FIX = Path(__file__).parent / "datasets" / "hand_authored_references"
 _NAME = "tps56a37"
 _RAN_WITH_FLAG_OFF = "cluster rotation search ran with the flag off"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("VQFN-HR-10_TPS56A37", "WQFN-HR18__RYK_TEX"):
+        yield
 
 
 def _register(name):

@@ -10,6 +10,7 @@ from typing import Optional
 
 from silkrein.core.board_load_check import with_board_load
 from silkrein.schematic import schematic_edit
+from silkrein.server import design_record_writers as records
 from silkrein.server.build_recording import recorded
 from silkrein.server.build_recording import report as _status_report
 from silkrein.server.design_record_hooks import indexes_build
@@ -28,6 +29,7 @@ from silkrein.server.tool_descriptions import as_sent
 
 
 @mcp.tool()
+@records.writes_rules("out_path")
 def build_pcb(
     spec: dict,
     out_path: str,
@@ -345,6 +347,7 @@ def describe_schematic_region(
 
 
 @mcp.tool()
+@records.keeps_schematic
 def refine_region(
     sch_path: str,
     x0: float,
@@ -423,6 +426,7 @@ def _with_symbol_edit_contract(fn):
 
 @mcp.tool()
 @_with_symbol_edit_contract
+@records.keeps_schematic
 def move_symbol(
     sch_path: str,
     ref: str,
@@ -457,6 +461,7 @@ def move_symbol(
 
 @mcp.tool()
 @_with_symbol_edit_contract
+@records.keeps_schematic
 def rotate_symbol(
     sch_path: str,
     ref: str,
@@ -481,6 +486,7 @@ def rotate_symbol(
 
 @mcp.tool()
 @_with_symbol_edit_contract
+@records.keeps_schematic
 def mirror_symbol(
     sch_path: str,
     ref: str,
@@ -588,7 +594,7 @@ def build_project(
 ) -> dict:
     """Emit a full KiCad project bundle (.kicad_pro + .kicad_sch + .kicad_pcb).
     ``max_rows > 0`` (#165): the summary result; all of it in ``full_report``.
-    A build can take many minutes; ``build_status`` says what a running one is doing. A
+    A build can take many minutes: see ``build_status`` and ``stop_build``. A
     first build writes the board and project files before the sheet search. No time limit
     unless ``build_budget_seconds`` is set; ``lever_selection.stopped_early`` = not tried.
 
@@ -1147,8 +1153,10 @@ def build_status(out_dir: str = "", project_name: str = "") -> dict:
       candidate (seconds to a few minutes on a large sheet) is normal.
     * ``client_cancelled``: the call was cancelled, but the build runs on to its end.
 
-    To wait or to stop: rising counts, or a new stage, mean it is working. A stopped
-    first build leaves the board and project files; a rebuild leaves the old bundle.
+    * ``stop``: a stop was requested (``stop_build``), when, and what it cut short.
+
+    Rising counts, or a new stage, mean it is working. ``stop_build`` ends the search and
+    writes the best sheet it has.
     """
     return _status_report(out_dir, project_name)
 

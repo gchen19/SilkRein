@@ -20,7 +20,8 @@ already routed, and nets with an active ripped-route ghost.
 * **net order** → ``net_order``: the explicit hint, then each net class's nets by
   descending ``priority``.
 * **objective** → ``via_cost``: KRT's ``via_cost`` knob (grid steps at the 0.1 mm
-  reference grid, default 50), scaled by ``vias / length``.
+  reference grid, default 75), scaled by ``vias / length``. Equal weights leave
+  KRT's own default alone: no ``--via-cost`` is sent (#632).
 
 What a soft-cost field cannot say goes to ``intent_ignored``. KRT's net classes
 are read from the ``.kicad_pro`` (:mod:`.intent_kicad_pro`), not from here.
@@ -38,7 +39,9 @@ from pathlib import Path
 from .intent import RoutingIntent, ignored
 
 TARGET = "krt"
-KRT_DEFAULT_VIA_COST = 50          # route.py --via-cost default (grid steps @ 0.1 mm)
+#: ``VIA_COST`` in the pinned KRT's ``py_router/routing_defaults.py`` (grid steps
+#: @ 0.1 mm). KRT raised it from 50 to 75; ``test_krt_dials_632`` compares the two.
+KRT_DEFAULT_VIA_COST = 75
 KRT_REFERENCE_GRID_MM = 0.1        # routing_config.REFERENCE_GRID_STEP
 
 
@@ -128,7 +131,8 @@ def compile_intent_krt(intent: RoutingIntent, *,
     if intent.objective is not None:
         ob = intent.objective
         if ob.length > 0:
-            res.via_cost = round(KRT_DEFAULT_VIA_COST * ob.vias / ob.length)
+            if ob.vias != ob.length:        # equal weights ask for KRT's own price
+                res.via_cost = round(KRT_DEFAULT_VIA_COST * ob.vias / ob.length)
             res.applied.append("objective.vias")
             res.applied.append("objective.length")
         else:

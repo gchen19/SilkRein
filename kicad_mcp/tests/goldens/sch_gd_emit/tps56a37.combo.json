@@ -3,6 +3,7 @@
     "decap_anchor": true,
     "fb_divider": true,
     "open_lanes": "0",
-    "pin_anchor": true
+    "pin_anchor": true,
+    "pin_pose": "U1.7=series.C5:5.08;U1.10=series.R3:5.08"
   }
 }

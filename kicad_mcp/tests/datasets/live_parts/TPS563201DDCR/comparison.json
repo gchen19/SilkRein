@@ -1,0 +1,223 @@
+{
+ "part": "TPS563201DDCR",
+ "order_code": "TPS563201DDCR",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR.kicad_mod",
+   "footprint": {
+    "pad_objects": 6,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6"
+    ],
+    "npth": [],
+    "truth_pad_count": 6,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.0,
+    "rotation_applied_deg": 180,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "2",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "3",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "4",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "5",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     },
+     {
+      "number": "6",
+      "dx": 0.0,
+      "dy": 0.0,
+      "dw": 0.0,
+      "dh": 0.0
+     }
+    ],
+    "max_centre_error_mm": 0.0
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "TPS563201DDCR",
+     "Footprint": "lcsc:SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+     "Manufacturer": "TI(德州仪器)",
+     "MPN": "TPS563201DDCR",
+     "LCSC Part": "C116592"
+    },
+    "pin_count": 6,
+    "truth_pin_count": 6,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [],
+    "type_diffs": [],
+    "type_unspecified": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6"
+    ]
+   }
+  },
+  "stock": {
+   "footprint_name": "TSOT-23-6.kicad_mod",
+   "footprint": {
+    "pad_objects": 6,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6"
+    ],
+    "npth": [],
+    "truth_pad_count": 6,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.213,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.0
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.213,
+      "dy": 0.0,
+      "dw": 0.225,
+      "dh": 0.0
+     },
+     {
+      "number": "2",
+      "dx": 0.213,
+      "dy": 0.0,
+      "dw": 0.225,
+      "dh": 0.0
+     },
+     {
+      "number": "3",
+      "dx": 0.213,
+      "dy": 0.0,
+      "dw": 0.225,
+      "dh": 0.0
+     },
+     {
+      "number": "4",
+      "dx": -0.213,
+      "dy": 0.0,
+      "dw": 0.225,
+      "dh": 0.0
+     },
+     {
+      "number": "5",
+      "dx": -0.213,
+      "dy": 0.0,
+      "dw": 0.225,
+      "dh": 0.0
+     },
+     {
+      "number": "6",
+      "dx": -0.213,
+      "dy": 0.0,
+      "dw": 0.225,
+      "dh": 0.0
+     }
+    ],
+    "max_centre_error_mm": 0.213
+   },
+   "symbol": {
+    "symbol": "TPS563201",
+    "properties": {
+     "Value": "TPS563201",
+     "Footprint": "Package_TO_SOT_SMD:SOT-23-6"
+    },
+    "pin_count": 6,
+    "truth_pin_count": 6,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [],
+    "type_diffs": [
+     {
+      "number": "6",
+      "name": "VBST",
+      "truth": "output",
+      "cad": "passive"
+     }
+    ],
+    "type_unspecified": []
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C116592",
+ "verdicts": [
+  {
+   "source": "lcsc",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres match, length matches, width matches.",
+   "proof": "p.26"
+  },
+  {
+   "source": "lcsc",
+   "item": "symbol",
+   "ok": false,
+   "finding": "6 of 6 pins typed 'unspecified'.",
+   "proof": "p.3"
+  },
+  {
+   "source": "stock",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres 0.21 mm closer in on average, pads 0.23 mm longer, width matches.",
+   "proof": "p.26"
+  },
+  {
+   "source": "stock",
+   "item": "symbol",
+   "ok": true,
+   "finding": "Pin numbers and functions agree; remaining differences are naming or KiCad stacked-pin conventions.",
+   "proof": "p.3"
+  }
+ ]
+}

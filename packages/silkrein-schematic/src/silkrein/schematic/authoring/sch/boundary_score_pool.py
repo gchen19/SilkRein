@@ -418,6 +418,12 @@ def score_pool(
                 description=description,
             ))
 
+    # #559: label text KiCad draws past the pool box, over a body the box stops short of.
+    if detect_ink_overlaps:
+        from .label_body_ink import detect_label_text_past_box
+        for v in detect_label_text_past_box(pool, pair_ctx):
+            score.append(v)
+
     # Second pass: escalate dense wire-overlap clusters to HARD.
     # Individual SOFT entries remain so the breakdown is legible;
     # one aggregate HARD per cluster surfaces the readability

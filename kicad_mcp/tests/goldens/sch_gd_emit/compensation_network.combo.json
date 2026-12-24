@@ -1,3 +1,5 @@
 {
-  "combo": {}
+  "combo": {
+    "port_labels": true
+  }
 }

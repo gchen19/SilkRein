@@ -128,6 +128,7 @@ def _convert(geometry, net, tips) -> None:
         geometry.labels.append(LabelGlyph(
             at=tip, net=net.name, rotation=float(rotation_for_label_outward(ow)),
             justify=justify_for_label_outward(ow)))
+        have.append(tip)               # #455: stacked pins share one label
 
 
 class _Sheet:

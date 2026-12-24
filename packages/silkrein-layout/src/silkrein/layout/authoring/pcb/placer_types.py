@@ -83,14 +83,15 @@ class BoardPlacerConfig:
     # cap) on the BACK (B.Cu) — via'd to the BTST/SW pins — instead of the near-side
     # front fallback. Opt-in (default off ⇒ ``opposite`` stays near-side front, so
     # the shipped recipes are byte-identical); the golden / datasheet-fidelity path
-    # turns it on. The companion keeps its packed 2-D position (on the back near its
-    # pin); true under-the-IC backside needs layer-aware legalization (deferred).
+    # turns it on. The companion is seated on the back near its pin, and front-side
+    # parts do not push it away (#634).
     backside_opposite: bool = False
     # Density-driven back-side relocation (opt-in): the refs the eligibility
     # classifier (authoring.pcb.backside.select_backside_relocations) chose to move
     # to B.Cu to free top-side routing channels for the critical nets. Empty ⇒ no
-    # relocation (byte-identical). The placer keeps each ref's packed 2-D pose and
-    # only flips its layer; the build path computes the set from the bound recipe.
+    # relocation (byte-identical). They are packed on the back from the start
+    # (SR-3513) and may lie under front-side parts (#634); the build path computes
+    # the set from the bound recipe.
     backside_relocate_refs: frozenset = field(default_factory=frozenset)
     # Cluster a buck/boost's VOUT output caps at the inductor's OUTPUT pad (a tight
     # SW→L→VOUT→Cout chain) instead of letting the orphan seeder column them on the

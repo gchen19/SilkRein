@@ -218,7 +218,9 @@ def _seat_one(ref, ic, pairs, by_ref, positions, rotations, cfg, boxes, channel_
     from . import footprint_geom as geom
     from .companion_infer import _rect, _seat_is_legal
     from .placer_constraints import _part_center_half
+    from .two_sides import in_the_way
     box_half, offsets, regions, half = boxes
+    obstacles = in_the_way(obstacles, {ref}, by_ref)
     part, chip = by_ref[ref], by_ref[ic]
     try:
         ic_pads = geom.pad_world_positions(chip, at=positions[ic],

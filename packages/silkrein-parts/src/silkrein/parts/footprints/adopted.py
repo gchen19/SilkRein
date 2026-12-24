@@ -71,6 +71,40 @@ def symbol_names(path: Path) -> list[str] | None:
     return [str(s[1]) for s in root if sexpr.tag_of(s) == "symbol" and len(s) > 1]
 
 
+# --- the symbol ---------------------------------------------------------------
+
+_FOOTPRINT_PROPERTY = re.compile(r'(\(property\s+"Footprint"\s+)"(?:[^"\\]|\\.)*"')
+
+
+def settle_adopted_symbol(sym_path: Path, footprint_id: str | None) -> list[str]:
+    """Make a vendor symbol of OURS usable in a project (#576): the pin types its
+    names settle, and a ``Footprint`` property that names the footprint beside it
+    instead of the vendor's library. The notes to report.
+    """
+    from silkrein.parts.symbols.adopted_types import settle_adopted_symbol_types
+
+    sym_path = Path(sym_path)
+    notes = []
+    try:
+        types = settle_adopted_symbol_types(sym_path)
+        if types["inferred"] or types["unspecified"]:
+            notes.append(
+                f"symbol: {types['inferred']} pin types were set from the pin names; "
+                f"{types['unspecified']} pins stay unspecified, so ERC checks nothing "
+                f"on them — take their types from the datasheet")
+        if footprint_id:
+            text = sym_path.read_text(encoding="utf-8")
+            new = _FOOTPRINT_PROPERTY.sub(lambda m: f'{m[1]}"{footprint_id}"', text)
+            if new != text:
+                sym_path.write_text(new, encoding="utf-8")
+            elif f'"{footprint_id}"' not in text:
+                notes.append(f"symbol: {sym_path.name} has no Footprint property; set "
+                             f"it to {footprint_id!r}")
+    except (OSError, ValueError) as exc:
+        notes.append(f"symbol: {sym_path.name} was left as downloaded: {exc}")
+    return notes
+
+
 # --- format and mount type ---------------------------------------------------
 
 def _is_legacy(data: bytes) -> bool:

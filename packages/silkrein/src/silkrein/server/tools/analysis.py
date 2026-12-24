@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import (
     NetGraph,
     annotate,
@@ -268,24 +269,23 @@ def analyze_thermal_tool(
     vias_filled: bool = False,
     max_junction_c: float | None = None,
 ) -> dict:
-    """Issue SR-592 — steady-state thermal analysis of a laid-out board.
+    """SR-592 — steady-state thermal analysis of a board.
 
     ``dissipation`` maps a part reference to either its power in watts
     (``{"U1": 1.2}``) or a dict
-    ``{"power_w", "theta_jc_k_w", "pad", "datasheet_pdf", "package"}``.
+    ``{"power_w", "theta_jc_k_w", "pad", "datasheet_pdf", "package", "part"}``.
     ``theta_jc_k_w`` is the part's junction-to-case resistance from its
     datasheet — **without it the reported temperature is the thermal-pad
     temperature, not the junction temperature**, and the result says so.
 
-    Instead of hard-coding it, pass ``datasheet_pdf`` (issue SR-617) and the
-    composable junction-to-case figure is harvested from the PDF's thermal
-    table, preferring the exposed-pad path (``theta_jc_bottom``). An explicit
-    ``theta_jc_k_w`` always wins; the datasheet is a fallback, never an
-    override. Each part's result then carries ``theta_jc_source`` — which value
-    was used, of which kind, and whether the choice was confident. A datasheet
-    publishing only ``theta_ja`` yields no usable figure (theta-JA is not
-    composable — it already contains its own JEDEC board) and the part is
-    reported as a pad temperature with a warning.
+    Or pass ``datasheet_pdf`` (SR-617): the figure is read from the PDF's
+    thermal table, preferring ``theta_jc_bottom`` (the exposed pad). Name
+    ``package`` ("SOIC" or "DBV"), and ``part`` (the order code) if the PDF
+    covers several devices: packages that differ give no figure otherwise. An
+    explicit ``theta_jc_k_w`` always wins. ``theta_jc_source`` says which value
+    was used and how confidently. A datasheet with only ``theta_ja`` (it
+    contains its own JEDEC board) gives no figure: the part is reported as a
+    pad temperature with a warning.
 
     Each dissipating part is solved as its own axisymmetric conduction network
     over the board's real layer stack, per-layer copper coverage (read from the
@@ -302,7 +302,7 @@ def analyze_thermal_tool(
 
     Model is **ranking-grade** (±25 % band; validated against an analytic
     flux-tube solution and driftpin's ``thermal_composite_wall``). Compare
-    options with it; do not quote absolute theta-JA as a datasheet number.
+    options with it; do not quote its absolute theta-JA.
     """
     from silkrein.analysis.analysis.thermal import analyze_thermal
     from silkrein.parts.datasheets.thermal_table import extract_thermal_data
@@ -324,15 +324,20 @@ def extract_chip_thermal_data_tool(
 ) -> dict:
     """Issue SR-617 — harvest a chip's thermal resistances from its datasheet PDF.
 
-    Deterministic text parsing of the "Thermal Information" table (via
-    `pdftotext -layout`), **not** a model call — so it cannot invent a value.
-    Handles the TI (symbol-first table), ADI/Maxim (prose rows, board condition
-    in a heading) and ST (one symbol column spanning many package rows)
-    dialects.
+    Text parsing of the thermal table (`pdftotext -layout`), not a model call.
+    Reads TI (one value column per package), ADI/Maxim (prose rows) and ST
+    (one symbol column spanning many package rows) layouts.
 
-    Returns every harvested metric with its ``kind``, ``package`` and
-    ``jedec_board``, plus a ``composable`` verdict naming which single number
-    may be placed in series with the board model — and why.
+    ``entries``: every value with ``kind``, ``device``, ``package``,
+    ``package_code``, ``pins``, ``jedec_board``. ``not_given``: what the table
+    marks "N/A", "TBD" or a dash. ``composable``: the one number that may go
+    in series with the board model, and why.
+
+    Name ``package_hint`` ("SOT-23", code "DBV", or "SOIC-8" when one comes in
+    several pin counts) and ``part`` (when one datasheet covers several).
+    ``composable`` never answers with another package's number: an unlisted
+    package, or several that match and differ, give ``value_k_w: None`` and a
+    ``reason`` naming the choices.
 
     **What composes matters more than the numbers.** ``theta_jc_bottom`` is the
     exposed-pad path and is preferred; ``theta_jc_top`` is the heatsink path;
@@ -343,15 +348,13 @@ def extract_chip_thermal_data_tool(
     double-counts the board. A datasheet with only ``theta_ja`` (common on ST
     parts) correctly yields ``composable.value_k_w = None``.
 
-    With ``jedec_cross_check_pad_mm`` (``[w, h]`` of the exposed pad) the result
-    also carries a ``jedec_cross_check``: we model the JEDEC test board, add the
-    published theta-JC, and compare the total to the published theta-JA. That is
-    the only gate in the thermal work that scores against a *measurement* rather
-    than another model. Its residual is dominated by the assumed pad size and
-    via count, so read it as a sanity check, not a calibration.
+    ``jedec_cross_check_pad_mm`` (``[w, h]`` of the exposed pad) adds
+    ``jedec_cross_check``: the JEDEC board modelled with the published theta-JC
+    against the published theta-JA. A sanity check, not a calibration: pad size
+    and via count are assumed.
 
-    Feed the result to ``analyze_thermal_tool`` by putting ``datasheet_pdf`` on
-    a dissipation entry, which does this resolution automatically.
+    ``analyze_thermal_tool`` does this itself for a dissipation entry with
+    ``datasheet_pdf``.
     """
     from silkrein.analysis.analysis.thermal_jedec import jedec_cross_check
     from silkrein.parts.datasheets.thermal_table import extract_thermal_data
@@ -397,7 +400,9 @@ def rank_thermal_via_arrays_tool(
     use ``analyze_thermal_tool`` instead — it reads the real stack and the real
     vias.
 
-    ``pad_size_mm`` is ``[w, h]`` of the exposed pad. Ranking-grade (±25 %);
+    ``pad_size_mm`` is ``[w, h]`` of the exposed pad. Without ``theta_jc_k_w``
+    (the part's junction-to-case resistance) ``t_junction_c`` is the pad
+    temperature, not the junction, and ``note`` says so. Ranking-grade (±25 %);
     the ordering is the trustworthy part, not the absolute values.
     """
     from silkrein.analysis.analysis.thermal import rank_via_arrays
@@ -489,6 +494,7 @@ def derive_isolation_rules_tool(spec: dict,
 
 
 @mcp.tool()
+@records.keeps_constraints
 def plan_isolation_layout(spec: dict, standard: str = "iec60601-1",
                           axis: str = "x",
                           board_size_mm: list | None = None,

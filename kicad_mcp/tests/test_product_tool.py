@@ -94,8 +94,8 @@ def test_a_misread_unit_or_bar_is_refused_before_any_solve(engine, kw, says):
 def test_a_board_match_changes_the_total_efficiency_it_is_given(engine, monkeypatch):
     from silkrein.em.openems import ifa_lumped_match
     shunt = {"role": "shunt", "kind": "C", "value_si": 2e-12, "label": "2 pF"}
-    monkeypatch.setattr(ifa_lumped_match, "match_network_from_board",
-                        lambda *a: {"elements": [shunt]})
+    monkeypatch.setattr(ifa_lumped_match, "board_match_findings", lambda *a: {
+        "network": {"elements": [shunt]}, "warnings": [], "problems": []})
     r = product_tool.openems_antenna_in_product(str(BOARD), F0, [CASE], port=PORT)
     [case] = r["cases"]
     s11 = 10 ** (case["with_board_match"]["s11_at_f0_db"] / 10)

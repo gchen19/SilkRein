@@ -64,8 +64,9 @@ def segment_currents(
 
     Requires an explicit ``source`` (no regulator-tree auto-resolution here).
     Returns ``{ok, net, total_current_a, segments: [{at_mm, layer, width_mm,
-    length_mm, current_a}], mesh, warnings}`` or a structured
-    ``{ok: False, error}``.
+    length_mm, current_a}], mesh, excluded_sinks, warnings}`` or a structured
+    ``{ok: False, error}``. ``excluded_sinks`` says which declared sinks the
+    solve left out, so their current is in no segment.
     """
     if isinstance(load, dict):
         load = PDNLoad.from_dict(load)
@@ -99,7 +100,7 @@ def segment_currents(
                 "error": f"source pad {load.source_ref}.{load.source_pad} "
                          f"not found or unrouted"}
 
-    current_by_node, warnings = sink_currents(rail, source_node, load, sink_pads)
+    current_by_node, excluded = sink_currents(rail, source_node, load, sink_pads)
     voltages = _node_voltages(rail.graph, source_node, current_by_node)
 
     segments: list[dict] = []
@@ -123,7 +124,8 @@ def segment_currents(
         "total_current_a": sum(s.current_a for s in load.sinks),
         "segments": segments,
         "mesh": mesh_report(rail),
-        "warnings": warnings + rail.warnings,
+        "excluded_sinks": excluded,
+        "warnings": excluded + rail.warnings,
     }
 
 

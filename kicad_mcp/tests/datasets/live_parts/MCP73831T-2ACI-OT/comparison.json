@@ -1,0 +1,199 @@
+{
+ "part": "MCP73831T-2ACI-OT",
+ "order_code": "MCP73831T-2ACI/OT",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BL.kicad_mod",
+   "footprint": {
+    "pad_objects": 5,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5"
+    ],
+    "npth": [],
+    "truth_pad_count": 5,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.245,
+    "rotation_applied_deg": 0,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.05
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.0,
+      "dy": -0.2,
+      "dw": -0.11,
+      "dh": 0.057
+     },
+     {
+      "number": "2",
+      "dx": 0.0,
+      "dy": -0.2,
+      "dw": -0.11,
+      "dh": 0.057
+     },
+     {
+      "number": "3",
+      "dx": 0.0,
+      "dy": -0.2,
+      "dw": -0.11,
+      "dh": 0.057
+     },
+     {
+      "number": "4",
+      "dx": 0.0,
+      "dy": 0.3,
+      "dw": -0.11,
+      "dh": 0.075
+     },
+     {
+      "number": "5",
+      "dx": 0.0,
+      "dy": 0.3,
+      "dw": -0.11,
+      "dh": 0.075
+     }
+    ],
+    "max_centre_error_mm": 0.3
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "MCP73831T-2ACI/OT",
+     "Footprint": "lcsc:SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BL",
+     "Manufacturer": "MICROCHIP(美国微芯)",
+     "MPN": "MCP73831T-2ACI/OT",
+     "LCSC Part": "C424093"
+    },
+    "pin_count": 5,
+    "truth_pin_count": 5,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [],
+    "type_diffs": [],
+    "type_unspecified": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5"
+    ]
+   }
+  },
+  "stock": {
+   "footprint_name": "SOT-23-5.kicad_mod",
+   "footprint": {
+    "pad_objects": 5,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5"
+    ],
+    "npth": [],
+    "truth_pad_count": 5,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.257,
+    "rotation_applied_deg": 270,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.052
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.0,
+      "dy": -0.21,
+      "dw": 0.0,
+      "dh": 0.225
+     },
+     {
+      "number": "2",
+      "dx": 0.0,
+      "dy": -0.21,
+      "dw": 0.0,
+      "dh": 0.225
+     },
+     {
+      "number": "3",
+      "dx": 0.0,
+      "dy": -0.21,
+      "dw": 0.0,
+      "dh": 0.225
+     },
+     {
+      "number": "4",
+      "dx": 0.0,
+      "dy": 0.315,
+      "dw": 0.0,
+      "dh": 0.225
+     },
+     {
+      "number": "5",
+      "dx": 0.0,
+      "dy": 0.315,
+      "dw": 0.0,
+      "dh": 0.225
+     }
+    ],
+    "max_centre_error_mm": 0.315
+   },
+   "symbol": {
+    "symbol": "MCP73831-2-OT",
+    "properties": {
+     "Value": "MCP73831-2-OT",
+     "Footprint": "Package_TO_SOT_SMD:SOT-23-5"
+    },
+    "pin_count": 5,
+    "truth_pin_count": 5,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [],
+    "type_diffs": [],
+    "type_unspecified": []
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C424093",
+ "verdicts": [
+  {
+   "source": "lcsc",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres 0.24 mm closer in on average, pads 0.06 mm longer, 0.11 mm narrower.",
+   "proof": "p.24"
+  },
+  {
+   "source": "lcsc",
+   "item": "symbol",
+   "ok": false,
+   "finding": "5 of 5 pins typed 'unspecified'.",
+   "proof": "p.11"
+  },
+  {
+   "source": "stock",
+   "item": "footprint",
+   "ok": true,
+   "finding": "Numbering correct, not mirrored; lead centres 0.25 mm closer in on average, pads 0.23 mm longer, width matches.",
+   "proof": "p.24"
+  },
+  {
+   "source": "stock",
+   "item": "symbol",
+   "ok": true,
+   "finding": "Pin numbers and functions agree; remaining differences are naming or KiCad stacked-pin conventions.",
+   "proof": "p.11"
+  }
+ ]
+}

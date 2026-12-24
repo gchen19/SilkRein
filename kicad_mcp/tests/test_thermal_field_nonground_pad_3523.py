@@ -43,6 +43,7 @@ from kicad_mcp.authoring.recipes import (
     library_recipe,
 )
 from kicad_mcp.cli import KiCadCli
+from tests.conftest import seeded_footprints
 
 REFS = Path(__file__).parent / "datasets" / "hand_authored_references"
 
@@ -61,6 +62,12 @@ TLV1117_SPEC = {
         {"name": "GND", "nodes": [["U1", "1"], ["C1", "2"], ["C2", "2"]]},
     ],
 }
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("RWL0009A"):
+        yield
 
 
 def _case(name):

@@ -19,16 +19,25 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 from kicad_mcp.authoring import build_project
 from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.recipes import (
     bind_recipe, generate_island_spines, library_recipe,
 )
 from kicad_mcp.cli import KiCadCli
+from tests.conftest import seeded_footprints
 
 sys.path.insert(0, str(Path(__file__).parent))
 import test_sw_inner_layer as tps61235     # noqa: E402
 import test_tps25810_genuine as tps25810   # noqa: E402
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("RWL0009A", "RVC0020A"):
+        yield
 
 
 def _locked_segments(pcb_text: str) -> int:

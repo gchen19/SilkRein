@@ -278,7 +278,7 @@ def test_wide_panel_3209():
         assert not s.startswith("antenna_"), s
         assert s != "part_from_datasheet"
     every = {p.stem for p in (REPO / "evals" / "scenarios").glob("*.json")}
-    left_out = every - set(sp.WIDE)
+    left_out = every - set(sp.WIDE) - set(sp.PART_CHOICE)      # #598: a panel of its own
     assert all(s.startswith("antenna_") or s == "part_from_datasheet" for s in left_out)
 
 

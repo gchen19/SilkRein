@@ -1,0 +1,82 @@
+{
+  "about": "#463: lands from public sources other than KiCad at IPC-7351 density A, B and C, with the package dimensions used to compare the calculator. Facts only; no file of any source is copied. All values in mm.",
+  "viewer_source": {
+   "what": "FreePCB footprints whose own source line reads 'Extracted from PCB Libraries IPC-7351 viewer' (files dated 2008-06-11)",
+   "repository": "github.com/waynegramlich/pcb_footprints",
+   "commit": "088148ea424adef01845a790b1f7922889785b98",
+   "files": {
+    "A": "IPC7351-Most_v2.zip",
+    "B": "IPC7351-Nominal_v2.zip",
+    "C": "IPC7351-Least_v2.zip"
+   },
+   "licence": "none stated in the repository or the files; only the pad numbers of the parts below are quoted",
+   "independence": "Written by PCB Libraries, before KiCad's generator. It shares the standard with the calculator, not code or data. The files date from June 2008 and IPC-7351B from June 2010, so the lands follow the original standard or revision A."
+  },
+  "goal_table_source": {
+   "what": "T. Hausherr, 'The CAD Library' (articles as one PDF, 2011), pages 70, 71 and 80: the IPC-7351B goals at A, B and C for chips, gull-wing leads and QFN. Read by eye; every goal equals FILLET_GOALS.",
+   "file": "CADlib.pdf in the same repository and commit",
+   "also": [
+    "github.com/qeda/qeda 8a8f890362e6099deef460457cd236d1d14fdca8 (MIT): same gull-wing and no-lead goals",
+    "github.com/andax/landforge 44a2608409771cf1d772bd12b319eff2235c004a (MIT): same goals; states that a J lead's heel is the outer edge"
+   ]
+  },
+  "librepcb_source": {
+   "what": "LibrePCB base library",
+   "repository": "github.com/LibrePCB-Libraries/LibrePCB_Base.lplib",
+   "commit": "dc037a238eb5efcc034dd9d62e5775d5c21e90e4",
+   "licence": "CC0-1.0",
+   "independence": "Its own generator. Chips use the 7351B goals on nominal dimensions with no tolerance. SO and QFP use other goals (toe and heel by pitch, nominal dimensions), so those lands are a different method, not a check."
+  },
+  "columns": "viewer_zgx: [Z outer span, G inner span, X land width] per level. dims: where the inputs come from; 'assumed' marks a value the named standard gives as BSC or that was not found. heel_compared: levels whose G is comparable (elsewhere the viewer pulls the heel back near the body, or the inner span is not known). x_compared: false when the viewer used another lead width.",
+  "viewer_rows": [
+    {"name": "SOIC127P600X175-8", "lead_form": "gull_wing", "lead_span": [5.8, 6.2], "terminal_length": [0.4, 1.27], "terminal_width": [0.31, 0.51], "pitch_mm": 1.27, "dims": "JEDEC MS-012", "viewer_zgx": {"A": [7.35, 3.85, 0.65], "B": [6.95, 3.85, 0.6], "C": [6.55, 3.85, 0.55]}, "heel_compared": "", "x_compared": true},
+    {"name": "SOIC127P1030X265-16", "lead_form": "gull_wing", "lead_span": [9.97, 10.63], "terminal_length": [0.4, 1.27], "terminal_width": [0.31, 0.51], "pitch_mm": 1.27, "dims": "JEDEC MS-013", "viewer_zgx": {"A": [11.75, 7.25, 0.65], "B": [11.35, 7.25, 0.6], "C": [10.95, 7.45, 0.55]}, "heel_compared": "BC", "x_compared": true},
+    {"name": "SOP65P640X120-14", "lead_form": "gull_wing", "lead_span": [6.2, 6.6], "terminal_length": [0.45, 0.75], "terminal_width": [0.19, 0.3], "pitch_mm": 0.65, "dims": "JEDEC MO-153", "viewer_zgx": {"A": [7.75, 4.45, 0.45], "B": [7.35, 4.45, 0.45], "C": [6.95, 4.45, 0.4]}, "heel_compared": "C", "x_compared": true},
+    {"name": "SOP65P490X110-8", "lead_form": "gull_wing", "lead_span": [4.65, 5.15], "terminal_length": [0.4, 0.8], "terminal_width": [0.22, 0.38], "pitch_mm": 0.65, "dims": "JEDEC MO-187; overall tolerance assumed (BSC)", "viewer_zgx": {"A": [6.3, 3.1, 0.45], "B": [5.9, 3.1, 0.45], "C": [5.5, 3.1, 0.45]}, "heel_compared": "", "x_compared": true},
+    {"name": "SOP65P780X200-28", "lead_form": "gull_wing", "lead_span": [7.4, 8.2], "terminal_length": [0.55, 0.95], "terminal_width": [0.22, 0.38], "pitch_mm": 0.65, "dims": "JEDEC MO-150", "viewer_zgx": {"A": [9.35, 5.45, 0.45], "B": [8.95, 5.45, 0.45], "C": [8.55, 5.45, 0.45]}, "heel_compared": "", "x_compared": true},
+    {"name": "QFP80P1200X1200X120-44", "lead_form": "gull_wing", "lead_span": [11.8, 12.2], "terminal_length": [0.45, 0.75], "terminal_width": [0.3, 0.45], "pitch_mm": 0.8, "dims": "JEDEC MS-026; overall tolerance +/-0.20 assumed (BSC)", "viewer_zgx": {"A": [13.3, 9.9, 0.6], "B": [12.9, 9.9, 0.55], "C": [12.55, 10.05, 0.55]}, "heel_compared": "C", "x_compared": true},
+    {"name": "QFP65P1600X1600X160-80", "lead_form": "gull_wing", "lead_span": [15.8, 16.2], "terminal_length": [0.45, 0.75], "terminal_width": [0.22, 0.38], "pitch_mm": 0.65, "dims": "JEDEC MS-026; overall tolerance +/-0.20 assumed (BSC)", "viewer_zgx": {"A": [17.3, 13.9, 0.45], "B": [16.9, 13.9, 0.45], "C": [16.55, 14.05, 0.45]}, "heel_compared": "C", "x_compared": true},
+    {"name": "QFP50P900X900X160-48", "lead_form": "gull_wing", "lead_span": [8.8, 9.2], "terminal_length": [0.45, 0.75], "terminal_width": [0.17, 0.27], "pitch_mm": 0.5, "dims": "JEDEC MS-026; overall tolerance +/-0.20 assumed (BSC)", "viewer_zgx": {"A": [10.3, 6.9, 0.3], "B": [9.9, 6.9, 0.3], "C": [9.55, 7.05, 0.25]}, "heel_compared": "C", "x_compared": true},
+    {"name": "QFP40P1600X1600X160-128", "lead_form": "gull_wing", "lead_span": [15.8, 16.2], "terminal_length": [0.45, 0.75], "terminal_width": [0.13, 0.23], "pitch_mm": 0.4, "dims": "JEDEC MS-026; overall tolerance +/-0.20 assumed (BSC)", "viewer_zgx": {"A": [17.3, 13.9, 0.2], "B": [16.9, 13.9, 0.2], "C": [16.55, 14.05, 0.2]}, "heel_compared": "C", "x_compared": true},
+    {"name": "QFP80P1720X1720X220-64", "lead_form": "gull_wing", "lead_span": [16.95, 17.45], "terminal_length": [0.73, 1.03], "terminal_width": [0.29, 0.45], "pitch_mm": 0.8, "dims": "JEDEC MS-022; overall tolerance +/-0.25 assumed (BSC)", "viewer_zgx": {"A": [18.6, 14.2, 0.6], "B": [18.2, 14.4, 0.55], "C": [17.8, 14.6, 0.55]}, "heel_compared": "ABC", "x_compared": true},
+    {"name": "QFP80P1720X2320X290-80", "lead_form": "gull_wing", "lead_span": [16.95, 17.45], "terminal_length": [0.73, 1.03], "terminal_width": [0.29, 0.45], "pitch_mm": 0.8, "dims": "JEDEC MS-022; overall tolerance +/-0.25 assumed (BSC)", "viewer_zgx": {"A": [18.6, 14.2, 0.6], "B": [18.2, 14.4, 0.55], "C": [17.8, 14.6, 0.55]}, "heel_compared": "ABC", "x_compared": true},
+    {"name": "QFN50P500X500X100-33", "lead_form": "no_lead", "lead_span": [4.9, 5.1], "terminal_length": [0.3, 0.5], "terminal_width": [0.18, 0.3], "pitch_mm": 0.5, "dims": "JEDEC MO-220; body tolerance +/-0.10 assumed (BSC)", "viewer_zgx": {"A": [6.0, 4.0, 0.3], "B": [5.8, 4.0, 0.3], "C": [5.6, 4.0, 0.3]}, "heel_compared": "ABC", "x_compared": true},
+    {"name": "QFN50P700X700X100-49", "lead_form": "no_lead", "lead_span": [6.9, 7.1], "terminal_length": [0.3, 0.5], "terminal_width": [0.18, 0.3], "pitch_mm": 0.5, "dims": "JEDEC MO-220; body tolerance +/-0.10 assumed (BSC)", "viewer_zgx": {"A": [8.0, 6.0, 0.3], "B": [7.8, 6.0, 0.3], "C": [7.6, 6.0, 0.3]}, "heel_compared": "ABC", "x_compared": true},
+    {"name": "QFN80P500X500X100-17", "lead_form": "no_lead", "lead_span": [4.9, 5.1], "terminal_length": [0.5, 0.7], "terminal_width": [0.28, 0.4], "pitch_mm": 0.8, "dims": "terminal length and body tolerance assumed", "viewer_zgx": {"A": [5.95, 3.65, 0.4], "B": [5.75, 3.65, 0.4], "C": [5.55, 3.65, 0.4]}, "heel_compared": "ABC", "x_compared": true},
+    {"name": "SON50P300X300X80-11", "lead_form": "no_lead", "lead_span": [2.9, 3.1], "terminal_length": [0.3, 0.5], "terminal_width": [0.18, 0.3], "pitch_mm": 0.5, "dims": "JEDEC MO-229; body tolerance +/-0.10 assumed (BSC)", "viewer_zgx": {"A": [3.95, 2.05, 0.3], "B": [3.75, 2.05, 0.3], "C": [3.55, 2.05, 0.3]}, "heel_compared": "ABC", "x_compared": true},
+    {"name": "CAPC1005X55", "lead_form": "chip", "lead_span": [0.9, 1.1], "terminal_length": [0.1, 0.3], "terminal_width": [0.4, 0.6], "dims": "IPC-SM-782 chip capacitor; the viewer clearly used other terminal and width values", "viewer_zgx": {"A": [1.75, 0.25, 0.7], "B": [1.55, 0.25, 0.6], "C": [1.35, 0.25, 0.5]}, "heel_compared": "", "x_compared": false},
+    {"name": "CAPC1608X90", "lead_form": "chip", "lead_span": [1.45, 1.75], "terminal_length": [0.2, 0.5], "terminal_width": [0.65, 0.95], "dims": "IPC-SM-782 chip capacitor", "viewer_zgx": {"A": [2.95, 0.65, 1.1], "B": [2.55, 0.65, 1.0], "C": [2.15, 0.65, 0.9]}, "heel_compared": "ABC", "x_compared": true},
+    {"name": "CAPC2012X100", "lead_form": "chip", "lead_span": [1.8, 2.2], "terminal_length": [0.25, 0.75], "terminal_width": [1.05, 1.45], "dims": "IPC-SM-782 chip capacitor", "viewer_zgx": {"A": [3.35, 0.65, 1.55], "B": [2.95, 0.65, 1.45], "C": [2.55, 0.65, 1.35]}, "heel_compared": "ABC", "x_compared": true},
+    {"name": "CAPC3216X125", "lead_form": "chip", "lead_span": [3.0, 3.4], "terminal_length": [0.25, 0.75], "terminal_width": [1.4, 1.8], "dims": "IPC-SM-782 chip capacitor", "viewer_zgx": {"A": [4.55, 1.85, 1.9], "B": [4.15, 1.85, 1.8], "C": [3.75, 1.85, 1.7]}, "heel_compared": "ABC", "x_compared": true},
+    {"name": "CAPC3225X100", "lead_form": "chip", "lead_span": [3.0, 3.4], "terminal_length": [0.25, 0.75], "terminal_width": [2.3, 2.7], "dims": "IPC-SM-782 chip capacitor", "viewer_zgx": {"A": [4.55, 1.85, 2.8], "B": [4.15, 1.85, 2.7], "C": [3.75, 1.85, 2.6]}, "heel_compared": "ABC", "x_compared": true},
+    {"name": "PLCC127P990X990X457-20", "lead_form": "j_lead", "lead_span": [9.78, 10.03], "terminal_width": [0.33, 0.53], "pitch_mm": 1.27, "dims": "JEDEC MS-018; inner span not comparable", "inner_span": [7.37, 8.38], "viewer_zgx": {"A": [11.2, 5.8, 0.65], "B": [10.8, 6.0, 0.65], "C": [10.4, 6.2, 0.6]}, "heel_compared": "", "x_compared": true},
+    {"name": "SOJ127P866X356-28", "lead_form": "j_lead", "lead_span": [8.51, 8.81], "terminal_width": [0.38, 0.51], "pitch_mm": 1.27, "dims": "overall span and lead width assumed; inner span not comparable", "inner_span": [6.2, 7.2], "viewer_zgx": {"A": [9.95, 4.45, 0.65], "B": [9.55, 4.65, 0.65], "C": [9.15, 4.85, 0.6]}, "heel_compared": "", "x_compared": true}
+  ],
+ "kicad_j_lead": {
+   "what": "KiCad's stock J-lead land, a known disagreement: its PLCC generator uses the toe goal for the outer edge and the heel goal for the inner one",
+   "file": "Package_LCC.pretty/PLCC-20_9.0x9.0mm_P1.27mm.kicad_mod",
+   "library": "KiCad 10.0.9",
+   "generator": "kicad-footprint-generator c3da03384b9bb0c7439bb2e0af7b58159c567ece, src/generators/package/PLCC/footprint.py, calcPadDetails",
+   "package": "PLCC127P990X990X457-20",
+   "stock_zgx": [10.05, 6.65, 0.6]
+ },
+ "viewer_level_steps": {
+    "what": "Mean change of [Z, G, X] from A to B and from B to C over every part of the family in the viewer data. It needs no package dimensions.",
+    "families": [
+      {"family": "gull wing, heel not pulled back (flat packs, CQFP, 0.80 and 1.00 mm rectangular QFP, 2.5 mm SOIC)", "goal_class": "gull_wing", "parts": 51, "a_minus_b": [0.399, -0.199, 0.043], "b_minus_c": [0.402, -0.198, 0.043]},
+      {"family": "PLCC and SOJ", "goal_class": "j_lead", "parts": 41, "a_minus_b": [0.4, -0.2, 0.006], "b_minus_c": [0.4, -0.2, 0.049]},
+      {"family": "QFN and SON", "goal_class": "no_lead", "parts": 367, "a_minus_b": [0.2, 0.0, 0.0], "b_minus_c": [0.2, 0.0, 0.0]},
+      {"family": "PQFN and PSON (pull-back)", "goal_class": "no_lead_pull_back", "parts": 87, "a_minus_b": [0.09, -0.032, 0.035], "b_minus_c": [0.096, -0.073, 0.067]},
+      {"family": "chips of 1.5 mm and longer", "goal_class": "chip", "parts": 209, "a_minus_b": [0.398, 0.0, 0.1], "b_minus_c": [0.398, 0.0, 0.1]},
+      {"family": "chips shorter than 1.5 mm", "goal_class": "chip_small", "parts": 24, "a_minus_b": [0.2, 0.0, 0.1], "b_minus_c": [0.2, 0.0, 0.1]}
+    ]
+  },
+  "librepcb_rows": [
+    {"name": "RESC1608", "lead_form": "chip", "lead_span": 1.6, "terminal_length": 0.4, "terminal_width": 0.8, "zgx": {"A": [2.7, 0.8, 0.9], "B": [2.3, 0.8, 0.8]}},
+    {"name": "RESC2012", "lead_form": "chip", "lead_span": 2.0, "terminal_length": 0.4, "terminal_width": 1.25, "zgx": {"A": [3.1, 1.2, 1.35], "B": [2.7, 1.2, 1.25]}},
+    {"name": "RESC3216", "lead_form": "chip", "lead_span": 3.2, "terminal_length": 0.7, "terminal_width": 1.6, "zgx": {"A": [4.3, 1.8, 1.7], "B": [3.9, 1.8, 1.6]}},
+    {"name": "RESC1005", "lead_form": "chip", "lead_span": 1.0, "terminal_length": 0.25, "terminal_width": 0.5, "zgx": {"A": [1.4, 0.5, 0.6], "B": [1.2, 0.5, 0.5]}},
+    {"name": "SOIC127P600X175-8", "lead_form": "gull_wing", "lead_span": 6.0, "terminal_width": 0.41, "pitch_mm": 1.27, "zgx": {"A": [6.801, 3.131, 0.65], "B": [6.699, 3.329, 0.61], "C": [6.599, 3.529, 0.57]}},
+    {"name": "LQFP50P900X900X140-48", "lead_form": "gull_wing", "lead_span": 9.0, "terminal_length": 0.6, "pitch_mm": 0.5, "zgx": {"A": [9.4, 7.0, 0.3], "B": [9.3, 7.2, 0.26], "C": [9.2, 7.4, 0.25]}}
+  ]
+}

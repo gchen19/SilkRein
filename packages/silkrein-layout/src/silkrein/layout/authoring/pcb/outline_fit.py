@@ -761,10 +761,10 @@ def _locked_off_board_verdict(score, parts, outline, locked_refs=()) -> dict:
     edge), so it is listed and labelled but stays legal, as a ``spacing_only``
     locked overlap does (SR-1968).
 
-    The score tests the outline's BOUNDING BOX only. ``locked_refs`` (every
-    user-locked ref) are checked as well, so a part pinned inside the bbox of an
-    ``outline_polygon`` but over a cut-in of it — no score note at all — is
-    found too."""
+    The placer's score notes a part over a cut-in of an ``outline_polygon`` too
+    (#633); a score taken without the polygon sees its BOUNDING BOX only. So
+    ``locked_refs`` (every user-locked ref) are checked here as well, and a part
+    both of them find is listed once."""
     refs = [v.refs[0] for v in score.constraint_violations if v.kind == "locked_off_board"]
     if outline is None:
         return {"parts": [{"ref": r, "finding": "unclassified"} for r in refs],
@@ -888,8 +888,8 @@ def placement_legality(score, *, outline_requested: bool,
     ``outline`` is the requested ``(rect, polygon | None)`` the placer scored
     against; only a requested outline can be left (a derived one is fitted
     round the parts, so the score never raises the note). ``locked_refs`` are
-    the user-locked refs (the placement report's ``locked_anchors``): the score
-    tests the outline's bbox, these are tested against the polygon as well.
+    the user-locked refs (the placement report's ``locked_anchors``), tested
+    against the polygon here whether or not the score was given it (#633).
     Needs ``parts`` too.
 
     With a requested outline the legalizer clamps every movable part inside it,

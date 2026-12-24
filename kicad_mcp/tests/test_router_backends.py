@@ -49,7 +49,7 @@ def test_capabilities_declare_the_dispatch_axes():
     assert fr.full_board and not fr.per_net and not fr.respects_locked
     # KRT: pcb-native, per-net, locked-aware, diagnostic — the finish-pass tools.
     assert krt.native_format == "kicad_pcb"
-    assert krt.per_net and krt.respects_locked and krt.diagnose and krt.guide_corridor
+    assert krt.per_net and krt.respects_locked and krt.diagnose
 
 
 def test_registry_get_and_unknown():

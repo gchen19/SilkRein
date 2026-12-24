@@ -121,7 +121,7 @@ def _pass1(monkeypatch, frames, *, active):
     r = object.__new__(lr._RefinePass)
     it = iter(frames)
     r._hyg, r._capt = {"v": 0}, {"v": (0, 0)}
-    r._gol, r.cur_gol, r.n_gol_vetoes = {"v": (0, 0)}, (0, 0), 0
+    r._gol, r.cur_gol, r.n_gol_vetoes = {"v": (0, 0, 0)}, (0, 0, 0), 0
     r.max_scores, r.n_scores, r.budget_exhausted = None, 0, False
     r.diag = None
     r.geometry = r.parts = r.catalog = r.lib_id_of = None

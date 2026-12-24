@@ -377,6 +377,27 @@ def test_kicad_drc_reports_no_lib_footprint_mismatch_on_a_matched_board(tmp_path
 
 # --- fab's checker and the eval grader --------------------------------------
 
+def _pads(*nets):
+    return " ".join(f'(pad "{k}" smd rect (at {k} 0) (size 0.6 0.6) (layers "F.Cu") (net "{n}"))'
+                    for k, n in enumerate(nets, 1))
+
+
+def _match_fp(ref, value, role, kind, si, order, nets):
+    props = {"Reference": ref, "Value": value, "Antenna_Match_Of": "AE1",
+             "Antenna_Match_Role": role, "Antenna_Match_Kind": kind,
+             "Antenna_Match_Value_SI": si, "Antenna_Match_Order": order}
+    return '(footprint "x" ' + " ".join(
+        f'(property "{k}" "{v}")' for k, v in props.items()) + f" {_pads(*nets)})"
+
+
+#: A board with the match ``_record`` says was graded: fab compares the two (#636).
+_MATCHED_BOARD = ("(kicad_pcb (version 20241229) "
+                  f'(footprint "a" (property "Reference" "AE1") {_pads("RF_ANT", "GND")}) '
+                  + _match_fp("L1", "1.5nH", "series", "L", "1.5e-09", 0, ("RF_IN", "RF_ANT"))
+                  + _match_fp("C1", "0.33pF", "shunt", "C", "3.3e-13", 1, ("RF_ANT", "GND"))
+                  + ")\n")
+
+
 def _record(pcb: Path, *, passed, match="lumped", bare_passed=False):
     rep = {"ok": True, "antenna_ref": "AE1", "f0_hz": F0, "band_hz": list(BAND),
            "thresholds": {"s11_max_db": BAR, "resonance_tol_pct": 5.0},
@@ -401,7 +422,7 @@ def _record(pcb: Path, *, passed, match="lumped", bare_passed=False):
 
 def test_fab_s_checker_says_which_figure_passed(tmp_path):
     pcb = tmp_path / "m.kicad_pcb"
-    pcb.write_text("(kicad_pcb (version 20241229))\n")
+    pcb.write_text(_MATCHED_BOARD)
     _record(pcb, passed=True)
     r = check_antenna_verdicts(pcb, [{"ref": "AE1", "f0_hz": F0}])
     row = r["antennas"][0]
@@ -419,7 +440,7 @@ def _eval_run(tmp_path: Path, *, passed=True, bare_passed=False):
     work = run / "workdir"
     work.mkdir(parents=True)
     pcb = work / "wifi5_ifa.kicad_pcb"
-    pcb.write_text("(kicad_pcb (version 20241229))\n")
+    pcb.write_text(_MATCHED_BOARD)
     _record(pcb, passed=passed, bare_passed=bare_passed)
     (work / "wifi5_ifa.ifa_result.json").write_text(json.dumps(
         {"schema": "kicad_mcp.ifa_result/1", "pcb": str(pcb), "pcb_sha256": pcb_sha256(pcb),

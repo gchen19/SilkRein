@@ -4,6 +4,7 @@ Split out of :mod:`triage` (SR-1683); re-exported there.
 """
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -45,6 +46,8 @@ _UNIT_ALIASES: tuple[tuple[str, str, float], ...] = (
     ("W", "W", 1.0),
     ("%", "%", 1.0),
     ("mm", "M", 1000.0),      # meters → mm
+    ("mm2", "MM2", 1.0),      # an area (#595); no prefix goes with it
+    ("mm2", "MM²", 1.0),
     # Slew rate (op-amps). NB: str.upper() maps both the micro sign µ and
     # greek mu μ to the greek capital Μ, hence the second alias spelling.
     ("V/us", "V/US", 1.0),
@@ -61,26 +64,41 @@ _UNIT_ALIASES: tuple[tuple[str, str, float], ...] = (
     ("dB", "DB", 1.0),
     ("bps", "BPS", 1.0),
     ("bps", "BIT/S", 1.0),
+    # Inductors, MOSFETs, references and thermal data (#591).
+    ("H", "H", 1.0),
+    ("s", "S", 1.0),
+    ("C", "C", 1.0),                # coulomb; a bare "C" is a temperature, see below
+    ("Vpp", "VPP", 1.0),            # peak to peak is no RMS and no level
+    ("Vpp", "VP-P", 1.0),
+    *(("degC/W", f"{t}/W", 1.0) for t in ("°C", "DEGC", "C", "K")),
+    *(("ppm/degC", f"PPM/{t}", 1.0) for t in ("°C", "DEGC", "C", "K")),
 )
 # Longest alias first so "OHMS" wins over "OHM", "HZ" over nothing, etc.
 _UNIT_ALIASES = tuple(sorted(_UNIT_ALIASES, key=lambda t: (-len(t[1]), t[1])))
+
+
+def tidy(x: float) -> float:
+    """``x`` without its float rounding: 3300 * 1e-3 is 3.3000000000000003, and
+    a ranking took that for a difference between two 3.3 V parts (#582)."""
+    return float(f"{x:.12g}")
 
 
 @dataclass(frozen=True)
 class Quantity:
     """A parsed physical quantity in its canonical unit.
 
-    ``unit`` is one of ``V A ohm F Hz W % mm degC V/us V/sqrtHz dBm dB bps`` or
-    ``""`` (dimensionless). ``value`` is already scaled: ``parse_quantity("300mV")``
-    → ``Quantity(0.3, "V")``. Memory sizes parse to a *dimensionless* Quantity
-    whose magnitude is in KB (the field name carries the unit, e.g. ``flash_kb``).
+    ``unit`` is one of ``V A ohm F H C s Hz W % mm degC V/us V/sqrtHz Vpp dBm dB
+    bps degC/W ppm/degC`` or ``""`` (dimensionless). ``value`` is already
+    scaled: ``parse_quantity("300mV")`` → ``Quantity(0.3, "V")``. Memory sizes parse to
+    a *dimensionless* Quantity whose magnitude is in KB (the field name carries the
+    unit, e.g. ``flash_kb``).
     """
 
     value: float
     unit: str
 
     def display(self) -> str:
-        u = {"degC": "°C"}.get(self.unit, self.unit)
+        u = self.unit.replace("degC", "°C")
         return f"{self.value:g} {u}".rstrip()
 
 
@@ -89,6 +107,8 @@ def _resolve_unit(token: str) -> Optional[tuple[str, float]]:
     tok = token.strip()
     if not tok:
         return ("", 1.0)
+    if tok in ("C", "degC"):        # "125 C" is a temperature, "12 nC" a charge
+        return ("degC", 1.0)
     up = tok.upper()
     for canon, alias, extra in _UNIT_ALIASES:
         if up.endswith(alias):
@@ -122,7 +142,7 @@ def parse_quantity(text: Any) -> Optional[Quantity]:
     if resolved is None:
         return None
     canon, scale = resolved
-    return Quantity(value * scale, canon)
+    return Quantity(tidy(value * scale), canon)
 
 
 def parse_range(text: Any) -> Optional[tuple[Quantity, Quantity]]:
@@ -131,6 +151,44 @@ def parse_range(text: Any) -> Optional[tuple[Quantity, Quantity]]:
         return None
     lo_s, _, hi_s = text.partition("~")
     lo, hi = parse_quantity(lo_s), parse_quantity(hi_s)
+    if lo is not None and hi is not None and not lo.unit:
+        lo = parse_quantity(lo_s + hi_s.strip().lstrip("±+-0123456789. "))   # "0.6 ~ 5.5V"
     if lo is None or hi is None:
         return None
     return (lo, hi)
+
+
+def _same(a: float, b: float) -> bool:
+    """Equal but for float rounding (3300 mV is 3.3000000000000003 V). The
+    slack is relative only: an absolute one accepted 100 pF for 1 nF."""
+    return math.isclose(a, b, rel_tol=1e-9)
+
+
+def _le(a: float, b: float) -> bool:
+    """``a <= b``, forgiving float rounding."""
+    return a <= b or _same(a, b)
+
+
+def refuse_unknown_keys(d: dict, what: str, known: tuple[str, ...]) -> None:
+    """A misspelt or unsupported key of a caller's dict is an error, not dropped."""
+    unknown = sorted(str(k) for k in d if k not in known)
+    if unknown:
+        msg = f"{what} has unknown key(s) {', '.join(unknown)} (known: {', '.join(known)})"
+        raise ValueError(msg)
+
+
+def difference(a: float, b: float) -> float:
+    """``a - b`` without float rounding. That is as large as ``a`` and ``b`` make
+    it, so it can show in a small difference: 3.3001 and 3.2999 are equally far
+    from 3.3, and one of them ranked before price (#582)."""
+    size = max(abs(a), abs(b))
+    if not size or math.isinf(size):
+        return a - b
+    return round(a - b, 11 - math.floor(math.log10(size)))
+
+
+def same_quantity(a: Quantity | tuple, b: Quantity | tuple) -> bool:
+    """Are two quantities, or two ``(lo, hi)`` spans, the same value and unit?"""
+    pa, pb = (q if isinstance(q, tuple) else (q,) for q in (a, b))
+    return len(pa) == len(pb) and all(
+        x.unit == y.unit and _same(x.value, y.value) for x, y in zip(pa, pb, strict=True))
