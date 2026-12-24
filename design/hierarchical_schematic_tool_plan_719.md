@@ -201,8 +201,10 @@ and found 63 % of the time when the tool truly wins three in four. 4 or fewer is
 equal**; then ship only if the owner calls at least as many of its pages usable, at half the cost or less. Four projects first
 (about $25) replace these guesses with prices.
 
-`schematizer` 0.3.0 (MIT) claims hierarchical KiCad output from JSON in under a second for 169 parts. It was not run here. As a third
-arm of stage A it is nearly free, and it could change how much of this is worth building.
+`schematizer` 0.3.0 (MIT) was run on the four DEV projects after this plan was written. It draws them correctly in one or two seconds, also the
+sheets our layout declines, but its pages read worse: overlapping labels, or a sprawl without groups. On the eight
+projects of stage B it shorts nets on two and, without labels, gives up on four. It does not replace the blocks; at most it is a fast preview behind the netlist check. Numbers:
+[`experiments/hier_compose_719`](../experiments/hier_compose_719/README.md).
 
 ## Phases
 
@@ -223,20 +225,24 @@ when this was written, so the holders are a proposal, not an agreement.
 
 ## Decisions for the owner
 
-1. **Is a page of titled blocks what you want for a large sheet?** Your rule O10 (modules are titled, connections between
-   chips are named) points that way.
+1. **How should a large sheet be organised?** The owner asked for the other ways, and has the same circuit drawn in each:
+   (A) titled blocks on one page, (B) a sheet for each function with the root as the map, (C) one wired page, (D) as A without frames.
+   Recommended: A up to about 8 blocks on a page, and B's further sheets above that. Rule O10 (modules are titled,
+   connections between chips are named) fits A, B and D. The choice changes the packing step only, not the blocks.
 2. **Blocks in `clusters`?** Recommended. One side effect: the board placer also groups parts by cluster. The choice is to
    accept that, and check it with the layout guard, or to mark such clusters as page-only.
-3. **Money:** about $8 for stage B now. Stages C and D (about $95 to $120) only if B passes.
-4. **May `schematizer` be installed and run**, in its own environment, for stage A?
+3. **Money:** stage B is approved (2026-12-24) and prepared: [`STAGE_B.md`](../experiments/hier_compose_719/STAGE_B.md). Stages C and D (about $95 to $120) only if
+   B passes.
+4. ~~May `schematizer` be installed and run?~~ Yes (2026-12-24), and done: see the evaluation section.
 
 ## Not tested, and known limits
 
 - **No blind look, no owner's look.** Pages with no error can still read badly.
 - **Blocks of 10 to 15 parts are a risk**: only 36 % of single sheets that size were usable in #719, and nearly half of the blocks
   here are that large.
-- The four projects are public KiCad examples a model may know, and the prototype was tuned on them. Four of four clean
-  still allows a true failure rate of about one in two.
+- The four projects are public KiCad examples a model may know, and the prototype was tuned on them. **On the eight unseen projects of
+  stage B the first pass joined pins wrongly on two**, from the prototype's naming of nets that cross blocks. The netlist check caught both,
+  and they are repaired, so the rate on new projects is again unknown: stage A stays necessary.
 - **How well an agent chooses the sheets is not measured.** They were given.
 - One run and one plan for each cell, so the spread is unknown.
 - Not run: the shipping checks, the board, captions, locks and hand edits. Times cover drawing, root, netlist and ERC.

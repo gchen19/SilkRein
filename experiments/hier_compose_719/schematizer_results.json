@@ -1,0 +1,374 @@
+[
+ {
+  "project": "kit_dev_coldfire_xilinx_5213",
+  "options": "blocks",
+  "seconds": 0.6048,
+  "parts": 160,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 21,
+  "crossings": 82,
+  "root_crossings": 0,
+  "labels": 652,
+  "erc_errors": {
+   "power_pin_not_driven": 2
+  },
+  "erc_warnings": 553
+ },
+ {
+  "project": "kit_dev_coldfire_xilinx_5213",
+  "options": "blockstub",
+  "seconds": 1.371,
+  "parts": 160,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 21,
+  "crossings": 82,
+  "root_crossings": 0,
+  "labels": 652,
+  "erc_errors": {
+   "power_pin_not_driven": 2
+  },
+  "erc_warnings": 553
+ },
+ {
+  "project": "kit_dev_coldfire_xilinx_5213",
+  "options": "default",
+  "seconds": 2.819,
+  "not_drawn": "routing failed"
+ },
+ {
+  "project": "kit_dev_coldfire_xilinx_5213",
+  "options": "stub6",
+  "seconds": 1.771,
+  "parts": 160,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 4,
+  "crossings": 18,
+  "root_crossings": 0,
+  "labels": 454,
+  "erc_errors": {
+   "power_pin_not_driven": 2
+  },
+  "erc_warnings": 557
+ },
+ {
+  "project": "kit_dev_coldfire_xilinx_5213",
+  "options": "tries",
+  "seconds": 7.473,
+  "not_drawn": "routing failed"
+ },
+ {
+  "project": "complex_hierarchy",
+  "options": "blocks",
+  "seconds": 0.5411,
+  "parts": 68,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 11,
+  "crossings": 10,
+  "root_crossings": 0,
+  "labels": 41,
+  "erc_errors": {
+   "power_pin_not_driven": 3
+  },
+  "erc_warnings": 179
+ },
+ {
+  "project": "complex_hierarchy",
+  "options": "blockstub",
+  "seconds": 1.052,
+  "parts": 68,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 11,
+  "crossings": 10,
+  "root_crossings": 0,
+  "labels": 41,
+  "erc_errors": {
+   "power_pin_not_driven": 3
+  },
+  "erc_warnings": 179
+ },
+ {
+  "project": "complex_hierarchy",
+  "options": "default",
+  "seconds": 0.4251,
+  "parts": 68,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 4,
+  "crossings": 36,
+  "root_crossings": 0,
+  "labels": 6,
+  "erc_errors": {
+   "power_pin_not_driven": 3
+  },
+  "erc_warnings": 177
+ },
+ {
+  "project": "complex_hierarchy",
+  "options": "stub6",
+  "seconds": 1.324,
+  "parts": 68,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 4,
+  "crossings": 0,
+  "root_crossings": 0,
+  "labels": 42,
+  "erc_errors": {
+   "power_pin_not_driven": 3
+  },
+  "erc_warnings": 182
+ },
+ {
+  "project": "complex_hierarchy",
+  "options": "tries",
+  "seconds": 0.9521,
+  "parts": 68,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 4,
+  "crossings": 28,
+  "root_crossings": 0,
+  "labels": 6,
+  "erc_errors": {
+   "power_pin_not_driven": 3
+  },
+  "erc_warnings": 177
+ },
+ {
+  "project": "multichannel",
+  "options": "blocks",
+  "seconds": 0.487,
+  "parts": 114,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 19,
+  "crossings": 28,
+  "root_crossings": 0,
+  "labels": 86,
+  "erc_errors": {
+   "power_pin_not_driven": 2
+  },
+  "erc_warnings": 278
+ },
+ {
+  "project": "multichannel",
+  "options": "blockstub",
+  "seconds": 1.18,
+  "parts": 114,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 19,
+  "crossings": 28,
+  "root_crossings": 0,
+  "labels": 86,
+  "erc_errors": {
+   "power_pin_not_driven": 2
+  },
+  "erc_warnings": 278
+ },
+ {
+  "project": "multichannel",
+  "options": "default",
+  "seconds": 0.4413,
+  "parts": 114,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 6,
+  "crossings": 104,
+  "root_crossings": 0,
+  "labels": 20,
+  "erc_errors": {
+   "power_pin_not_driven": 2
+  },
+  "erc_warnings": 278
+ },
+ {
+  "project": "multichannel",
+  "options": "stub6",
+  "seconds": 1.575,
+  "parts": 114,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 6,
+  "crossings": 12,
+  "root_crossings": 0,
+  "labels": 110,
+  "erc_errors": {
+   "power_pin_not_driven": 2
+  },
+  "erc_warnings": 278
+ },
+ {
+  "project": "multichannel",
+  "options": "tries",
+  "seconds": 1.526,
+  "parts": 114,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 6,
+  "crossings": 64,
+  "root_crossings": 0,
+  "labels": 20,
+  "erc_errors": {
+   "power_pin_not_driven": 2
+  },
+  "erc_warnings": 278
+ },
+ {
+  "project": "pic_programmer",
+  "options": "blocks",
+  "seconds": 0.52,
+  "parts": 63,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 11,
+  "crossings": 18,
+  "root_crossings": 0,
+  "labels": 48,
+  "erc_errors": {
+   "power_pin_not_driven": 3
+  },
+  "erc_warnings": 186
+ },
+ {
+  "project": "pic_programmer",
+  "options": "blockstub",
+  "seconds": 0.9439,
+  "parts": 63,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 11,
+  "crossings": 18,
+  "root_crossings": 0,
+  "labels": 48,
+  "erc_errors": {
+   "power_pin_not_driven": 3
+  },
+  "erc_warnings": 186
+ },
+ {
+  "project": "pic_programmer",
+  "options": "default",
+  "seconds": 0.9376,
+  "parts": 63,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 3,
+  "crossings": 49,
+  "root_crossings": 0,
+  "labels": 16,
+  "erc_errors": {
+   "power_pin_not_driven": 2
+  },
+  "erc_warnings": 184
+ },
+ {
+  "project": "pic_programmer",
+  "options": "stub6",
+  "seconds": 1.099,
+  "parts": 63,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 3,
+  "crossings": 0,
+  "root_crossings": 0,
+  "labels": 52,
+  "erc_errors": {
+   "power_pin_not_driven": 3
+  },
+  "erc_warnings": 190
+ },
+ {
+  "project": "pic_programmer",
+  "options": "tries",
+  "seconds": 5.131,
+  "parts": 63,
+  "parts_missing": 0,
+  "netlist_ok": true,
+  "merged": 0,
+  "split": 0,
+  "unverified_pins": 0,
+  "reason": null,
+  "pages": 3,
+  "crossings": 39,
+  "root_crossings": 0,
+  "labels": 16,
+  "erc_errors": {
+   "power_pin_not_driven": 2
+  },
+  "erc_warnings": 184
+ }
+]

@@ -11,17 +11,21 @@ that cannot be drawn is **not** replaced: it counts as a fault of the way that f
 **The two ways.** Same code, effort (14,000 evaluations), KiCad 10.0.9 and human sheets; only the division differs.
 - *Agent*: one answer to `PROMPT.md` for each project, large tier, first answer kept. A plan that is not valid gets its errors
   back one time.
-- *Rule*: `no_agent_plan.py`. So that names do not give it away, an agent names its unnamed nets that join blocks.
+- *Rule*: `no_agent_plan.py`. So that names do not give it away, an agent names its unnamed nets that join blocks, and titles
+  its blocks. (The titles were added after the circuits were fetched and before anything was drawn: the rule calls a block `U3`.)
 
-On the first four projects an agent also chooses the sheets, from the parts and nets without any sheet. Those pages are
-shown apart; they have no opponent and count only for "usable".
+*Left out of this run, before anything was drawn:* the plan's side question, an agent that also chooses the sheets. It waits for
+the owner's separate word.
 
 **What the owner sees.** Every sheet of more than 15 parts, both ways side by side as `1` and `2`, sides drawn by a sealed
 hash, no names of the ways, no numbers. For each project: better `1`, better `2`, or no difference. For each page: usable or not.
 
 **Rules.**
 - The agent's division is the default if it is preferred on 7 of 8 projects (3.5 % by luck). Otherwise the free rule is.
-- Agent pages usable (20 aimed at; the shares apply to the number shown): 60 % or more, go on; 40 to 59 %, repair and show new ones; less, stop.
+- Agent pages usable (the shares apply to the number shown, 12 sheets): 60 % or more, go on; 40 to 59 %, repair and show new ones; less, stop.
 - Reported beside it, deciding nothing: netlist, ERC, crossings, time, tokens, and the same projects by `schematizer` 0.3.0.
+
+**What happened before the vote.** The first pass joined pins wrongly on two projects, in both ways. The prototype was repaired and all 16 were
+drawn again by one version; the owner sees the second pass. See the README.
 
 **What it cannot show.** One answer for each project, one judge, and circuits that are public.

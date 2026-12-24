@@ -53,11 +53,24 @@ def classes_of(spec: dict) -> dict:
     one answer for every sheet. Asked per sheet, a rail is a supply here and a signal there."""
     from silkrein.schematic.authoring.rule_layout.model import Model
     from silkrein.schematic.authoring.rule_layout.reading import Reading
+    from silkrein.schematic.authoring.sch.power_symbols import power_symbol_for
     from silkrein.schematic.authoring.sch.rule_bridge import layout_spec
     reading = Reading(layout_spec(spec))
     model = Model(reading.source, reading)
-    return {n["name"]: (model.c(reading.renamed.get(n["name"], n["name"])),
-                        reading.renamed.get(n["name"], n["name"])) for n in spec["nets"]}
+    said = {n["name"]: reading.renamed.get(n["name"], n["name"]) for n in spec["nets"]}
+    # a +3V3 fed by an ordinary output pin is a signal to the model, but the writer still gives its
+    # name a power symbol: some blocks had the symbol and some a label, and nothing joined them
+    return {n: ("P" if model.c(m) == "S" and power_symbol_for(m) else model.c(m), m)
+            for n, m in said.items()}
+
+
+def without_paths(spec: dict) -> dict:
+    """The nets without a sheet path in their name: the layout writes the last part of
+    ``inverter/A`` at a lone pin and the whole of it elsewhere, which are two nets to KiCad."""
+    short = collections.Counter(n["name"].split("/")[-1] for n in spec["nets"])
+    return {**spec, "nets": [n if "/" not in n["name"].strip("/") or n["name"].startswith("Net-(") else
+                             {**n, "name": last if short[last := n["name"].split("/")[-1]] == 1
+                              else n["name"].strip("/").replace("/", "_")} for n in spec["nets"]]}
 
 
 def rail_flags(spec: dict, where: dict, cls: dict, flags: dict, rank) -> dict:
@@ -382,7 +395,7 @@ def compose(spec: dict, out: Path, *, max_parts=None, seconds=60.0, jobs=4, vari
     )
     start = time.monotonic()
     out.mkdir(parents=True, exist_ok=True)
-    spec = {**spec, "parts": [{**p, "sheet": p.get("sheet") or "main"} for p in spec["parts"]]}
+    spec = without_paths({**spec, "parts": [{**p, "sheet": p.get("sheet") or "main"} for p in spec["parts"]]})
     where, ports, _flags = ports_of(spec)
     cls = classes_of(spec)
     ports = {s: {n: x for n, x in ps.items() if cls[n][0] == "S"} for s, ps in ports.items()}
@@ -411,7 +424,8 @@ def compose(spec: dict, out: Path, *, max_parts=None, seconds=60.0, jobs=4, vari
                             for p in sub["parts"]]
             sub["nets"] = [{**{k: v for k, v in n.items() if k not in ("net_style", "direction")},
                             "_was": n["name"], **({"_class": cls[n["name"]][0], "name": cls[n["name"]][1]}
-                               if n["name"] in crossing else {})} for n in sub["nets"]]
+                               # every supply, for a block without GND calls its own unnamed ground GND
+                               if n["name"] in crossing or cls[n["name"]][0] != "S" else {})} for n in sub["nets"]]
             if not any(n["nodes"] for n in sub["nets"]):    # mounting holes: nothing to wire
                 sub["nets"] = [{"name": f"unconnected-({p['ref']}-Pad1)", "_was": "",
                                 "nodes": [[p["ref"], "1"]]} for p in sub["parts"]]

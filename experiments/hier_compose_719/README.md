@@ -9,7 +9,7 @@ in a checkout of the #366 branch (`a3916fff` here; since then opened as PR #771)
 
 ## Results
 
-In every run with blocks each part was drawn, every pin the spec wires was joined as the spec says (KiCad's
+In every run of the four tuning projects with blocks each part was drawn, every pin the spec wires was joined as the spec says (KiCad's
 netlist, no short and no open among them), and KiCad's ERC gave no error.
 **This is a development result**: the prototype was repaired on these four projects until they passed.
 Earlier versions lost parts and gave ERC errors. It is not a success rate.
@@ -82,6 +82,54 @@ What this says:
 - **Two of the four projects have a fault that the product refuses today**, under every plan and in one piece too: a ground
   symbol on a capacitor's body (complex_hierarchy) and a power symbol on a socket (pic_programmer).
 
+## Eight projects it was not tuned on (stage B, before the owner's look)
+
+Rules and draw: [`STAGE_B.md`](STAGE_B.md). Eight projects of 36 to 149 parts, human sheets, each divided by an agent and by the rule, full
+effort. Every part was drawn in all 16 runs. **The first pass joined pins wrongly on 2 of the 8 projects**, each in both ways:
+
+| Project | Fault in the first pass | Cause |
+|---|---|---|
+| `hdev011` | +3V3 in two or three pieces | fed by an ordinary output pin, so a signal to the layout: a label in some blocks, a power symbol in others |
+| `hdev010`, agent | three motor phases cut off from their connectors | a net called `inverter stage/A`: its last part alone was written at a lone pin |
+| `hdev010`, rule | an unnamed ground **shorted** to GND | a block without GND called its own unnamed ground GND |
+
+All three are in this prototype's naming of nets that cross blocks, not in the layout and not in how the circuit was divided. KiCad's netlist check
+found each one. They are repaired in `compose.py`. **So the honest rate on unseen projects is 6 of 8,**
+against 4 of 4 on the projects it was tuned on; the plan's stage A would have stopped here for repair (more than 10 % fail). The
+second pass is again a development result.
+
+Second pass, after the repair: 16 of 16 runs with every pin joined as the spec says, 14 to 68 s for a project. The ERC errors left are all
+`pin_to_pin`, between pins that the original design ties together as well. The four tuning projects were run again: no change in
+netlist, ERC or crossings.
+
+**The numbers for each way are held back until the owner has voted**, because they would tell the two drawings apart. They, the plans and the
+key to the sides are in `stage_b_sealed.txt` (gzip and base64, so sealed against a glance only).
+
+## The outside baseline: `schematizer` 0.3.0
+
+An open-source tool (MIT, 2026-12-05) that turns a hierarchical netlist in JSON into KiCad files. Run on the same four projects
+and human sheets by `schematizer_arm.py`, seed 42. Both tools are counted here by one ruler that reads only the wires in the
+files; for our pages it gives the same crossings as our own count. All numbers: `schematizer_results.json`.
+
+| Way | complex_hierarchy | pic_programmer | multichannel | coldfire |
+|---|---|---|---|---|
+| ours, agent's blocks, full effort | 24 s, 0 crossings, 22 labels | 28 s, 8, 27 | 39 s, 12, 40 | 66 s, 39, 340 |
+| `schematizer`, wired, best of 3 | 1 s, 28, 6 | 5 s, 39, 16 | 2 s, 64, 20 | **routing fails** |
+| `schematizer`, nets over 6 pins as labels | 1 s, 0, 42 | 1 s, 0, 52 | 2 s, 12, 110 | 2 s, 18, 454 |
+| `schematizer`, a sheet for each of the agent's blocks | 1 s, 10, 41 | 1 s, 18, 48 | 0.5 s, 28, 86 | 1 s, 82, 652 |
+
+- **It is 6 to 40 times faster, and correct on these four.** Whenever it drew, every part was there and the netlist was right, on the 66- and
+  73-part coldfire sheets too, which our layout declines in one piece.
+- **Its pages read worse** (the author's look, not blind). With labels it cuts circuits into pieces: names such as
+  `Net-(C201-Pad2)` stand on end, run over each other and over parts, and one leaves the page. Wired, a 56-part sheet is readable but
+  sprawls over A2, with no groups and no titles.
+- **On the eight unseen projects it does less well.** Wired, it gives up on 4 of 8. With labels it draws all 8, but joins nets wrongly on 2:
+  it puts the labels of two different nets on one point (six shorts on `hdev010`; on `hdev030` RTS is joined to GND, cause not traced).
+- On the four, 2 or 3 ERC errors a project, all `power_pin_not_driven`: it writes no power flags. That is easy to add.
+- **Use for us:** not in place of the blocks. At most a preview in a second, and only behind the netlist check.
+- Its input took two repairs in the adapter: KiCad refused the sheets at first, and **the netlist check still said "ok"**, because it passes
+  over pins it cannot find. The adapter now fails such a file. This is the gap that phase 0 of the plan closes.
+
 ## The agent's part
 
 The prompt is in [`PROMPT.md`](PROMPT.md), the answers in `plans/`. **The human sheets were given; the agent
@@ -143,4 +191,6 @@ From `kicad_mcp/` in a checkout of the #366 branch, with KiCad 10.0.9 (`SPEC` is
 | `no_agent_plan.py` | the baseline that divides without a model |
 | `plans/` | `<project>.<large, small or rule>.json` |
 | `summary.py`, `results.json` | the numbers above, from the runs |
+| `schematizer_arm.py`, `schematizer_results.json` | the outside baseline, and the check that counts both tools alike |
+| `STAGE_B.md`, `stage_b_sealed.txt` | the rules of the owner's blind look, fixed before its circuits were opened; the sealed key, plans and numbers |
 | `joined_pins.py` | joined pins and parts against crossings, for each block |
