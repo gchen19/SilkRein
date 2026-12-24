@@ -1,29 +1,40 @@
 # Draft rows O16 to O21: small parts and the part they serve (#673)
 
-Source: the owner's comments in the blind ballot of #645, given on 2026-12-23 before the owner knew which tool drew which sheet, and one
-remark about the eighth pair afterwards. The comments are summarised here, not quoted. `owner_rules_support.py` holds the checks.
+Source: the owner's comments in the blind ballot of #645, given on 2026-12-23 before the owner knew which tool drew which sheet. O20 rests only on
+a remark about the eighth pair, made afterwards. The comments are summarised here, not quoted. `owner_rules_support.py` holds the checks.
 
 | Draft | What the owner asked for | Check (our reading) | Key |
 |---|---|---|---|
-| O16 | A protection part is seen at the connector it protects | a wire joins the clamp to a connector pin on each line they share. The chip side may go by name. A single diode may sit at the chip pin instead (ours) | `protection` |
-| O17 | A crystal is near its chip and wired to it | a wire joins each crystal pin to the chip, straight or through the series resistor. The wire length is reported in mm and never a fault: no limit was named | `crystal` |
+| O16 | A protection part is seen at the connector it protects | a wire joins the clamp to a connector pin on each signal line they share. The chip side may go by name. A single diode may sit at the chip pin instead (ours) | `protection` |
+| O17 | A crystal is near its chip and wired to it | a wire joins each crystal pin to the chip, straight or through one part in series. The wire length is reported in mm and never a fault: no limit was named | `crystal` |
 | O18 | Ground and supplies are symbols, not text | no text label carries a ground, or a supply KiCad has a symbol for, unless its wired piece has the symbol too. Left out on purpose: a net made by a chip's plain output | `symbols` |
-| O19 | An input filter is seen at its connector | a wire joins the resistor of an RC filter to its connector. The other side may go by name | `filter` |
-| O20 | No odd placement at the button filter and the analog filters | **our reading of what was seen there:** two parts side by side whose opposite ends are joined, so the wire doubles back; and a sideways step of 0.3 to 2 mm in a wire that goes on in the same direction | `wires` |
+| O19 | An input filter is seen at its connector | a wire joins the resistor of an RC filter to its connector, and (ours) another joins it to its capacitor. The chip side may go by name | `filter` |
+| O20 | No odd placement at the button filter and the analog filters | **our reading of what was seen there, not the owner's words:** two parts side by side whose opposite ends are joined, so the wire doubles back; and a sideways step of 0.3 to 2 mm in a wire that goes on in the same direction | `wires` |
 | O21 | Repeated channels are drawn once, as a sub-sheet used several times | no check | |
 
-The switching loop of a regulator, also named, is O5 as far as its feedback goes; the switch node itself has no check.
+A sheet that lacks a part of the spec, or has child sheets, is "not checked" unless a fault was found. It is never a pass.
+
+## What the checks do not see
+
+- `protection`: a clamp on a supply line is listed (`on_a_supply`), not judged. Parts are recognised by value and symbol name from a fixed list.
+- `crystal`: nearness is not judged. One sheet passes with 69 mm of wire.
+- `symbols`: the exemption goes by pin type, so it also spares the +3V0 of a converter whose output pin is a plain output (all four sheets of
+  that circuit). `0V` is not known as a ground.
+- `filter`: resistor and capacitor only, not a ferrite and not the second stage.
+- `wires`: from pin to pin at resistors, capacitors, inductors and ferrites. A kink in a wire that ends at a name, a step of 2.54 mm and a wire that
+  goes round and comes back to the same level pass. Fans to closer chip pins and branches set off from each other are no kink.
+- A regulator's switch node: O5 judges the feedback only. On two of the eight sheets of #645 with a switching regulator the chip and the inductor are joined there
+  by name (the agent-written `daq_node` and `solar_charger` of Sonnet). Both fail O5, for their feedback.
 
 ## Sheets that fail
 
-| Check | Placed by the agent, drawn by the tool (12) | File written by the agent (12) | Hand-drawn references (18) |
-|---|---|---|---|
-| `protection` | 4 of 6 | 5 of 6 | none apply |
-| `crystal` | 0 of 6 | 4 of 6 | 0 of 2 |
-| `symbols` | 1 of 12 | 3 of 12 | 1 of 18 |
-| `filter` | 3 of 6 | 3 of 6 | none apply |
-| `wires` | 5 of 12 | 1 of 12 | 0 of 18 |
+| Check | Placed by the agent, drawn by the tool (12) | File written by the agent (12) | Hand-drawn references (18) | Golden sheets (101) |
+|---|---|---|---|---|
+| `protection` | 4 of 6 | 5 of 6 | none apply | 1 of 1 |
+| `crystal` | 0 of 6 | 4 of 6 | 0 of 2 | 0 of 4 |
+| `symbols` | 1 of 12 | 3 of 12 | 1 of 18 | 4 of 101 |
+| `filter` | 3 of 6 | 4 of 6 | none apply | none apply |
+| `wires` | 5 of 12 | 0 of 12 | 0 of 18 | 1 of 99 |
 
-"Of" counts the sheets a rule applies to. The first two columns are the sheets of #645, published there. The one hand-drawn sheet names VBUS in
-text once. No hand-drawn sheet has a protection part or an input filter, so the false alarms of those two checks are not measured.
-The sheets of the rule layout are not measured here; the learning circuits of #366 are for that.
+"Of" counts the sheets a rule applies to. The first two columns are the sheets of #645, published there. So few reference sheets have a protection part, a
+crystal or an input filter that the false alarms of those three checks are hardly measured. The learning circuits of #366 are still to be run.

@@ -131,9 +131,14 @@ def test_a_supply_made_by_a_plain_output_keeps_its_name(tmp_path):
 
 
 # --- input filter and the shape of its wires ------------------------------------------------------------------------
-def rc(connector="wire", step=0.0):
-    d = Drawing(mk({"J1": JACK, "R1": RES, "C1": CAP, "U1": ("MCU", "x:MCU", {})},
-                   {"AIN": "J1.1 R1.1", "AIN_F": "R1.2 C1.1 U1.1", "GND": "J1.2 C1.2 U1.3"}, [MCU]))
+def rc(connector="wire", step=0.0, cap="wire", clamp=False):
+    more = {"U4": ("USBLC6", "x:USBLC6", {})} if clamp else {}
+    d = Drawing(mk({"J1": JACK, "R1": RES, "C1": CAP, "U1": ("MCU", "x:MCU", {}), **more},
+                   {"AIN": "J1.1 R1.1" + " U4.1" * clamp, "AIN_F": "R1.2 C1.1 U1.1", "GND": "J1.2 C1.2 U1.3" + " U4.2" * clamp}, [MCU, ESD]))
+    if clamp:
+        d.place("U4", (101.6, 152.4))
+        d.label("AIN", d.pin("U4", 1).at, "left")
+        d.power("GND", d.pin("U4", 2).at)
     d.place("J1", (50.8, 101.6), mirror="y")
     x, y = d.pin("J1", 1).at
     d.place("R1", (x + 15.24, y), rot=90)
@@ -143,7 +148,9 @@ def rc(connector="wire", step=0.0):
     a = d.pin("R1", 2).at
     d.place("C1", (a[0] + 12.7, a[1] + 12.7))
     c = d.pin("C1", 1).at
-    if step:
+    if cap == "name":
+        d.label("AIN_F", c, "left")
+    elif step:
         mid = a[0] + 6.35
         d.wire("AIN_F", a, (mid, a[1]), (mid, a[1] + step), (c[0], a[1] + step), c)
     else:
@@ -204,3 +211,132 @@ def test_an_unreadable_sheet_is_not_a_pass(tmp_path):
     r = S.check(f, {"parts": [], "nets": []})
     assert set(r) == set(S.RULES)
     assert not any(x["checked"] for x in r.values())
+
+
+# --- cases an independent review found (2026-12-23) ------------------------------------------------------------------
+def test_filter_whose_capacitor_is_joined_by_name(tmp_path):
+    only(judge(rc(cap="name"), tmp_path), "filter", "R1", "C1", "AIN_F")
+
+
+def test_a_clamp_on_the_line_does_not_hide_the_filter(tmp_path):
+    bad(judge(rc(connector="name", clamp=True), tmp_path), "filter", "R1", "J1")
+
+
+@pytest.mark.parametrize("value,symbol,purpose,yes", [
+    ("x", "Device:D_TVS", "", True), ("SM712", "Device:D", "", True), ("P6SMB15CA", "Device:D", "", True), ("NUP2105L", "Device:D", "", True),
+    ("x", "Device:D", "ESD clamp", True), ("10", "Device:R", "limits ESD current", False), ("1N4148", "Device:D", "flyback", False),
+    ("removal", "Device:D", "", False)])
+def test_what_counts_as_a_protection_part(tmp_path, value, symbol, purpose, yes):
+    spec = mk({"D1": (value, symbol, {"purpose": purpose}), "R1": RES}, {"A": "D1.1 R1.1", "GND": "D1.2 R1.2"})
+    d = Drawing(spec)
+    d.place("D1", (101.6, 101.6))
+    d.place("R1", (152.4, 101.6))
+    f = tmp_path / "s.kicad_sch"
+    f.write_text(d.emit())
+    assert S._is_clamp(S.View(f, spec), "D1") is yes
+
+
+def series_clock(how, across=True):
+    """Crystal, 1 k in series to the chip, and a feedback resistor from pin to pin of the crystal."""
+    nets = {"XIN": "U1.1 Y1.1" + " R2.1" * across, "XR": "Y1.2 R1.1" + " R2.2" * across, "XOUT": "R1.2 U1.2", "GND": "U1.3"}
+    d = Drawing(mk({"U1": ("MCU", "x:MCU", {}), "Y1": ("16MHz", "Device:Crystal", {}), "R1": RES} | ({"R2": ("1M", "Device:R", {})} if across else {}),
+                   nets, [MCU]))
+    d.place("U1", (177.8, 101.6))
+    d.place("Y1", (101.6, 101.6))
+    d.place("R1", (127, 101.6), rot=90)
+    if d.pin("R1", 1).at[0] > d.pin("R1", 2).at[0]:
+        d.place("R1", (127, 101.6), rot=270)
+    q = d.pin("U1", 1).at
+    y1 = d.pin("Y1", 1).at
+    d.wire("XIN", y1, (y1[0], 76.2), (q[0] - 5.08, 76.2), (q[0] - 5.08, q[1]), q)
+    join(d, "XR", ("Y1", 2), ("R1", 1), how)
+    a, b = d.pin("R1", 2).at, d.pin("U1", 2).at
+    d.wire("XOUT", a, (a[0] + 5.08, a[1]), (a[0] + 5.08, b[1]), b)
+    if across:
+        d.place("R2", (101.6, 127))
+        d.label("XIN", d.pin("R2", 1).at, "right")
+        d.label("XIN", y1, "left")
+        d.label("XR", d.pin("R2", 2).at, "right")
+        d.label("XR", d.pin("Y1", 2).at, "right")
+    d.power("GND", d.pin("U1", 3).at)
+    return d
+
+
+@pytest.mark.parametrize("across", [False, True])
+def test_crystal_through_its_series_resistor(tmp_path, across):
+    good(judge(series_clock("wire", across), tmp_path), "crystal")
+    bad(judge(series_clock("name", across), tmp_path), "crystal", "Y1", "R1", "XR")
+
+
+@pytest.mark.parametrize("gone", ["U1", "C1"])
+def test_a_part_that_is_not_on_the_sheet_is_never_a_pass(tmp_path, gone):
+    whole = clock("wire")
+    spec = whole.spec
+    less = {**spec, "parts": [p for p in spec["parts"] if p["ref"] != gone],
+            "nets": [{**n, "nodes": [q for q in n["nodes"] if q[0] != gone]} for n in spec["nets"]]}
+    d = Drawing(less)
+    for ref, at in (("U1", (152.4, 101.6)), ("Y1", (101.6, 91.44)), ("C1", (88.9, 101.6)), ("C2", (114.3, 101.6))):
+        if ref != gone:
+            d.place(ref, at)
+    f = tmp_path / "s.kicad_sch"
+    f.write_text(d.emit())
+    r = S.check(f, spec)
+    assert not any(x["checked"] and x.get("ok") is not False for x in r.values()), r
+
+
+def test_a_net_name_with_a_slash(tmp_path):
+    d = rail(LDO, "/+3V3", text=True)
+    assert "/+3V3" not in judge(d, tmp_path)["symbols"]["made_by_an_output"]
+    bad(judge(d, tmp_path), "symbols", "+3V3")
+    assert not judge(rail(LDO, "SEL/VCC", text=True), tmp_path)["symbols"]["findings"]
+
+
+def fan(pitch, shift=0.0):
+    """Three resistors in a column, each wired to a chip pin."""
+    chip = ("COMB", [(str(i), f"P{i}", "input") for i in (1, 2, 3)], [])
+    d = Drawing(mk({"U1": ("COMB", "x:COMB", {})} | {f"R{i}": RES for i in (1, 2, 3)},
+                   {f"S{i}": f"R{i}.2 U1.{i}" for i in (1, 2, 3)}, [chip]))
+    d.place("U1", (152.4, 101.6))
+    for i in (1, 2, 3):
+        q = d.pin("U1", i).at
+        at = (q[0] - 38.1, d.pin("U1", 2).at[1] + (i - 2) * pitch + shift)
+        d.place(f"R{i}", at, rot=90)
+        if d.pin(f"R{i}", 2).at[0] < d.pin(f"R{i}", 1).at[0]:
+            d.place(f"R{i}", at, rot=270)
+        a, mid = d.pin(f"R{i}", 2).at, q[0] - 7.62 - 2.54 * (i % 2)
+        d.wire(f"S{i}", a, *([(mid, a[1]), (mid, q[1])] if abs(a[1] - q[1]) > .01 else []), q)
+    return d
+
+
+def test_a_fan_to_closer_pins_is_no_kink_but_a_whole_column_off_by_one_step_is(tmp_path):
+    pin_pitch = abs(fan(5.08).pin("U1", 2).at[1] - fan(5.08).pin("U1", 1).at[1])
+    good(judge(fan(pin_pitch + 1.27), tmp_path), "wires")
+    only(judge(fan(pin_pitch, 1.27), tmp_path), "wires", "kink of 1.27")
+
+
+def test_branches_set_off_from_each_other_are_no_kink(tmp_path):
+    d = Drawing(mk({f"R{i}": RES for i in range(1, 5)}, {"A": "R1.2 R2.1 R3.2 R4.1"}))
+    at = {"R1": (76.2, 101.6), "R2": (127, 102.87), "R3": (101.6, 76.2), "R4": (101.6, 127)}
+    for ref, xy in at.items():
+        d.place(ref, xy, rot=90 if ref in ("R1", "R2") else 0)
+    for ref, n, more in (("R1", 2, -1), ("R2", 1, 1)):
+        if (d.pin(ref, n).at[0] - at[ref][0]) * more > 0:
+            d.place(ref, at[ref], rot=270)
+    a, b, c, e = (d.pin(r, n).at for r, n in (("R1", 2), ("R2", 1), ("R3", 2), ("R4", 1)))
+    d.wire("A", c, e)
+    d.wire("A", a, (c[0], a[1]))
+    d.wire("A", (c[0], b[1]), b)
+    good(judge(d, tmp_path), "wires")
+
+
+def test_doubling_back_beside_a_switch(tmp_path):
+    d = Drawing(mk({"R1": RES, "SW1": ("KEY", "Switch:SW_Push", {})}, {"+3V3": "R1.1", "RESET": "R1.2 SW1.2", "GND": "SW1.1"}))
+    d.place("R1", (101.6, 101.6))
+    d.place("SW1", (114.3, 101.6), rot=90)
+    if d.pin("SW1", 2).at[1] > d.pin("SW1", 1).at[1]:
+        d.place("SW1", (114.3, 101.6), rot=270)
+    a, c = d.pin("R1", 2).at, d.pin("SW1", 2).at
+    d.wire("RESET", a, (a[0], a[1] + 5.08), (a[0] + 5.08, a[1] + 5.08), (a[0] + 5.08, c[1] - 5.08), (c[0], c[1] - 5.08), c)
+    d.power("+3V3", d.pin("R1", 1).at)
+    d.power("GND", d.pin("SW1", 1).at)
+    only(judge(d, tmp_path), "wires", "R1", "SW1", "doubles back")
