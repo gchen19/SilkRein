@@ -461,6 +461,11 @@ is brittle, and what to revisit.
   `KiCadCli.refill_zones` on KiCad 10 rewrites the file format
   (`20241229` → `20260206`); transplant the `filled_polygon` blocks rather
   than committing the refilled file.
+  **A refill can also wait for ever** (#661): on a board whose zones share the
+  all-zero UUID (`tstamp 0`, found in KiCad 4 and 5 files), `pcb drc --refill-zones` may never
+  return; 16 of 39 such PCBench boards did not in 45 s. Giving each zone its own
+  id cures it. The router bench does that when it converts a board; the product
+  does not yet.
   (2) **Forced port mesh lines don't survive smoothing on copper-dense
   boards** — `merge_close_lines` + `SmoothMeshLines` averaged the port-centre
   line 0.05 mm away, openEMS dropped the excite box as an *unused primitive*,
@@ -478,7 +483,8 @@ is brittle, and what to revisit.
   draws SMD pads as axis-aligned rectangles (opt-in, auto-enabled by
   `simulate_net(anchor="pads")`; non-90° pads skipped with a warning, and
   since #636 so is every other kind of copper left out, see the antenna gate
-  below; same anti-copper carve as tracks). **Issue SR-288 closed the residue** — the
+  below; plated through-hole pads are drawn with their barrels since #659;
+  same anti-copper carve as tracks). **Issue SR-288 closed the residue** — the
   solar through-line gate now passes hard (S21 ≈ 0 dB flat, τ +19 % of the
   launch-corrected closed form) after five more measured traps, each with
   a durable guard: (5) **transitive cluster-merge destroys forced
@@ -865,8 +871,8 @@ is brittle, and what to revisit.
   synthesized IFA (`gr_poly` copper, no footprint) reports them `skipped` and
   is graded by the sweep alone. See
   `design/openems_767_antenna_gate_2026-08-22.md`.
-  **What the solve leaves out (#636).** The export does not draw through-hole pads
-  (nor their barrels), SMD pads at angles other than 0/90°, all but the last SMD pad
+  **What the solve leaves out (#636).** The export does not draw pads at angles
+  other than 0/90° (a round through-hole pad is drawn at any), all but the last SMD pad
   of a part that uses one pad number twice, Bezier curves, text on a copper layer,
   or any pad, track, pour or via with no net. Each kind is a line in `warnings` and
   is kept in the verdict (`omitted_copper`), and fab repeats it. When the copper is of
@@ -874,8 +880,21 @@ is brittle, and what to revisit.
   gate refuses with `refused_on: "rig"`: the solve was of another antenna. A text
   counts only by where it lies, and another part's repeated pad never does (a u.FL
   numbers both shield lands 2), nor does a pad of the antenna with no net that no
-  track, via or other copper meets (a chip antenna's no-connect land). A library antenna grounded through a plated pad
-  (the TI SWRA117D footprint) therefore cannot PASS as it stands. On a board where
+  track, via or other copper meets (a chip antenna's no-connect land).
+  Plated through-hole pads are drawn since #659, land and barrel, so a library antenna
+  grounded through one (the TI SWRA117D footprint) is solved with its short; a verdict
+  recorded before that names them as left out. Lands have the outline
+  they have on each layer (oval, chamfered, trapezoid, custom, pad stack) and are left off
+  the layers `remove_unused_layers` takes them from; a via's lands are not (it is drawn
+  with one on every layer). A vertical port in a through-hole pad that joins both of its
+  layers is refused, by the solve and by `openems_antenna_estimate`: the barrel shorts it.
+  ⚠ **An unfilled board with closely set pads and a wide clearance can be refused for
+  nothing (#666).** The clearances cut round neighbouring surface-mount pads overlap, the
+  engine finds no cell for one that lies under the others, and the gate reads that as lost
+  copper (`dropped_primitives: ["substrate_0 (LinPoly)"]`). Seen on five QFN footprints
+  with thermal vias, from 0.3 mm clearance on two and at 0.5 mm on all; none at 0.2 mm.
+  Fill the zones and save the board before the solve: a filled board draws no such cut.
+  On a board where
   `antenna_ref` names no footprint, the antenna's keepouts are the rule areas that
   meet the port or copper joined to it; anything else left out is a warning. ⚠ A
   text's place is estimated from its character size, good to about a character at
@@ -920,7 +939,8 @@ is brittle, and what to revisit.
   ⚠ ~~**OPT-IN, wired NOWHERE**~~ → **REACHABLE, still not default (SR-702).**
   `crosstalk_min_spacing(h, k, kind=, model=, width_mm=)` /
   `crosstalk_spacing_for_layer(..., model=, width_mm=)` /
-  `build_project(crosstalk_rules=True, crosstalk_model=)` now select
+  `build_project(crosstalk_rules=True, crosstalk_model=)` (Python API only: the MCP
+  tool has `crosstalk_rules` but refuses `crosstalk_model`) now select
   `"ipc"` (default, byte-identical) | `"calibrated"` | `"width_aware"`, and
   `crosstalk_spacing_report` returns the model used, its held-out accuracy, and
   an envelope verdict. The model is stamped into each `.kicad_dru` rule as a
@@ -1028,7 +1048,7 @@ is brittle, and what to revisit.
   `0.1143·(w/b)^-0.6960·exp(-3.1012·s/b)`, **2.2% mean / 5.9% max on 3 HELD-OUT
   geometries** vs 163.6% for IPC; OPT-IN via `model="width_aware"` in
   `crosstalk_min_spacing` / `build_project(crosstalk_rules=True,
-  crosstalk_model=...)` (SR-702) — reachable, still not the default.
+  crosstalk_model=...)` (SR-702; `crosstalk_model` is Python API only) — reachable, still not the default.
   ⚠ **The width-blind form cannot be rescued by refitting it** — MEASURED by the
   SR-701 gate: refit A,B freely on the stripline anchor grid and leave-one-out
   still lands at **44.3 %**, failing the enrollment bar, while the width-aware
@@ -2150,7 +2170,7 @@ We adopted the direct-emit path. Much cleaner surface.
 
 ### Known Phase 4a limitations
 
-- **~~`invalid_outline` DRC warning on every emitted file~~ — FIXED.** `build_pcb(emit_outline=True)` (default on) emits a bounding-box `Edge.Cuts` rect with a 5 mm margin (overridable via `outline_margin_mm`). Computes pad corners in world coords including `rotation_deg`, picks min/max across all parts. Side effect: STEP / GLB export now works on spec-emitted boards, and the Phase 5 `export_fab_package` loop runs end-to-end.
+- **~~`invalid_outline` DRC warning on every emitted file~~ — FIXED.** `build_pcb(emit_outline=True)` (default on) emits a bounding-box `Edge.Cuts` rect with a 5 mm margin (overridable via `outline_margin_mm`; both are Python API only, the MCP tool refuses them). Computes pad corners in world coords including `rotation_deg`, picks min/max across all parts. Side effect: STEP / GLB export now works on spec-emitted boards, and the Phase 5 `export_fab_package` loop runs end-to-end.
 - **~~`lib_footprint_issues` DRC warning per footprint~~ — FIXED (for `build_project`).** The emitted `.kicad_pro` now sets `board.design_settings.rule_severities` to `"ignore"` for `lib_footprint_issues` + `silk_over_copper` (see `project_writer._IGNORED_DRC_RULES`). KiCad honors these when loading the project, so `kicad-cli pcb drc` returns an empty `violations` list on clean spec-emitted boards via `build_project`. Raw `build_pcb` without a matching `.kicad_pro` still produces the cosmetic warnings since KiCad synthesizes default severities when no project is present — pair it with `build_pro` when the warnings are unwanted.
 - **PCB emission is catalog-only, and an unregistered footprint is now a typed failure (SR-791).** Every pad-geometry consumer (`_compute_pad_bbox`, `_emit_footprint`, `footprint_geom`, `board_placer`) reads `FOOTPRINT_CATALOG[part.footprint]`; there is no path that emits pads for a footprint we never registered. Until SR-791 that surfaced as a bare `KeyError('RVC0020A')` from whichever subscript ran first — mid-emit, after the schematic had already been written — and `strict_footprints=False` did **not** protect it (that flag only relaxes `parse_spec`'s schematic-side check). Those subscripts now go through one choke point, `pcb_writer.catalog_entry(part)`, and `build_pcb` decides the policy up front: `strict_footprints=True` (default) raises `UnregisteredFootprintError` listing every offending `(ref, footprint)` plus how to register a land pattern (`Lib:Footprint` id / `fetch_footprint` / `generate_footprint_*` / `register_footprint`), before any file is written; `strict_footprints=False` drops those parts (and their net nodes) from the board, reports them in `result["skipped_parts"]` with one warning each, and completes. ⚠ A non-strict build therefore emits a board that is **missing parts** — read `skipped_parts`. The error subclasses both `ValueError` (what `parse_spec` strict mode always raised) and `KeyError` (what the subscripts raised, and what `board_score` catches to skip an unmeasurable part), so no pre-existing handler is orphaned.
 - **Schematic reuse is exact, so it is narrow (SR-3275).** `build_project` keeps a sheet (`schematic_reuse.how: "kept"`) or rebuilds its recorded lever combo without selection (`"pinned"`) only when the key of everything the schematic stage reads is unchanged (`sch/sheet_reuse.py`; the record is `<sheet>.kicad_mcp.reuse.json`, a cache). What that leaves out, measured: (1) **`at_mm` and `rotation_deg` are in the key** — the schematic placer seeds from both, so moving or turning ONE footprint through those keys is a full search. What is left out of the key is the `board` block and the board pose `pcb_at_mm` / `pcb_rotation_deg` (nothing in the schematic package reads them): pose the board with those two keys, or pass `schematic=False`, to iterate on the board without redrawing. (2) **The process's hash seed is in the key**, because sch_gd's soft geometry is not proven seed-independent: a server started without `PYTHONHASHSEED` reuses for as long as it lives and searches once after a restart. (3) **Under `preserve_edits=True` the second identical build is `pinned`, not `kept`**: the lock the first build wrote gives the second one pins the first did not have; the third is kept. (4) A sheet a later stage rewrites after the bridge returns (SR-2282's package-pin renumbering) is never `kept`, only `pinned`. (5) Any edit to a `silkrein` source file changes the key, as does a different KiCad symbol library, a `KICAD*` / `SCH_GD*` / `SILKREIN_*` environment switch, a lever default or a selection limit. (6) A sheet above the size gate has no combo to pin: it is kept or rebuilt by its one pass. A direct `build_sch` call reads and writes no record.
@@ -4742,7 +4762,7 @@ width that reaches the end of the sweep, a lower bound. Two limits stay:
   `scratch/_diag_rotation_20260615.py`, `scratch/_exp_rot4_20260615.py`.
 - **Framing 1 (per-cluster rotation) was BUILT and MEASURED — it is LATERAL, and
   the limitation above stands.** `BoardPlacerConfig.cluster_rotation` /
-  `build_project(cluster_rotation=True)` (opt-in, **default OFF**) picks one
+  `build_project(cluster_rotation=True)` (Python API only, opt-in, **default OFF**) picks one
   rotation *delta* per cluster — keyed `(anchor IC, side_hint)`, the edge-ring
   packer's own grouping — applies it to every member, and keeps it only when the
   board-wide active-pad→pin edge gap strictly improves on the **finished** board
