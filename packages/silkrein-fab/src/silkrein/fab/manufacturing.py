@@ -35,7 +35,6 @@ import datetime as _dt
 import json
 import re
 import shutil
-import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Optional
@@ -46,6 +45,7 @@ from silkrein.core.fab_artifact import sha256_file as _sha256
 from silkrein.core.legacy_schematic import is_legacy_schematic
 from silkrein.core.schematic import origin_schematic, schematic_not_found
 from silkrein.core.unrun_check import TOOL_FAILURES, check_error_warnings, mark, unrun
+from silkrein.fab import fab_run_files
 
 # --- BOM variant specs ------------------------------------------------------
 
@@ -148,6 +148,9 @@ class FabPackage:
     # (:mod:`silkrein.fab.fab_bom_vendor`): rows, the lines with an empty
     # required column, what the format was checked against and what not.
     bom_reports: dict | None = None
+    # #690 — what was already in ``out_dir`` and is not from this export
+    # (:mod:`silkrein.fab.fab_run_files`). ``None`` when there is nothing.
+    unlisted_files: list[str] | None = None
 
     @property
     def ok(self) -> bool:
@@ -187,6 +190,8 @@ class FabPackage:
                if self.stripped_models is not None else {}),
             **({"bom_reports": self.bom_reports}
                if self.bom_reports is not None else {}),
+            **({"unlisted_files": self.unlisted_files}
+               if self.unlisted_files else {}),
         }
 
 
@@ -319,10 +324,9 @@ def _record(pkg: FabPackage, path: Path, category: str) -> None:
     ))
 
 
-def _record_dir(pkg: FabPackage, dir_path: Path, category: str) -> None:
-    for child in sorted(dir_path.iterdir()):
-        if child.is_file():
-            _record(pkg, child, category)
+def _record_all(pkg: FabPackage, paths: Iterable[Path], category: str) -> None:
+    for path in paths:
+        _record(pkg, path, category)
 
 
 # --- per-stage helpers ------------------------------------------------------
@@ -369,18 +373,16 @@ def _export_panel(
     pkg.warnings.extend(f"panel: {w}" for w in pkg.panel.get("warnings", ()))
     _record(pkg, panel_pcb, "panel")
 
-    gerber_dir = panel_dir / "gerbers"
-    gerber_dir.mkdir(exist_ok=True)
-    if _expect_ok(cli.export_gerbers(panel_pcb, gerber_dir), pkg,
-                  "export_gerbers[panel]"):
-        _record_dir(pkg, gerber_dir, "panel_gerbers")
+    res, files = fab_run_files.export_dir(
+        panel_dir / "gerbers", lambda d: cli.export_gerbers(panel_pcb, d))
+    if _expect_ok(res, pkg, "export_gerbers[panel]"):
+        _record_all(pkg, files, "panel_gerbers")
 
-    drill_dir = panel_dir / "drill"
-    drill_dir.mkdir(exist_ok=True)
-    res = cli.export_drill(panel_pcb, drill_dir, generate_map=True,
-                           generate_report=True)
+    res, files = fab_run_files.export_dir(
+        panel_dir / "drill", lambda d: cli.export_drill(
+            panel_pcb, d, generate_map=True, generate_report=True))
     if _expect_ok(res, pkg, "export_drill[panel]"):
-        _record_dir(pkg, drill_dir, "panel_drill")
+        _record_all(pkg, files, "panel_drill")
 
     pos_file = panel_dir / "pick_and_place.csv"
     if _expect_ok(cli.export_pos(panel_pcb, pos_file), pkg,
@@ -685,8 +687,9 @@ def _export_drc_record(pkg: FabPackage, cli: KiCadCli, pcb: Path, sch: Path,
     from silkrein.fab.fab_drc import board_drc_record, findings
 
     report = out / "drc.json"
-    pkg.drc = board_drc_record(cli, pcb, sch, report)
-    if report.is_file():
+    pkg.drc, written = fab_run_files.export_file(
+        report, lambda path: board_drc_record(cli, pcb, sch, path))
+    if written:
         _record(pkg, report, "drc")
         pkg.drc["report"] = "drc.json"
     msgs = findings(pkg.drc)
@@ -847,6 +850,10 @@ def export_fab_package(
     unasked gets a warning naming the one to select. ``fab_profile`` narrows
     the comparison to that profile's stackups (:mod:`kicad_mcp.fab_stackup`).
 
+    **A folder that is not empty (#690).** Only files this run wrote are
+    recorded and zipped. Anything else found in ``out_dir`` is left where it is
+    and named in ``unlisted_files`` and a warning.
+
     Returns a :class:`FabPackage` whose ``files`` list is the manifest
     (relative path + size + SHA-256 + category). Any step that fails
     appears in ``errors`` and flips ``ok`` to ``False``, but other stages
@@ -897,25 +904,22 @@ def export_fab_package(
     _export_drc_record(pkg, cli, pcb, sch, out, strict=strict_drc)
 
     # --- gerbers ------------------------------------------------------------
-    gerber_dir = out / "gerbers"
-    gerber_dir.mkdir(exist_ok=True)
-    res = cli.export_gerbers(pcb, gerber_dir, check_zones=refill_zones)
+    res, files = fab_run_files.export_dir(
+        out / "gerbers", lambda d: cli.export_gerbers(pcb, d, check_zones=refill_zones),
+        inspect=lambda d: _check_zone_refill(pkg, cli, pcb, d, refill_zones))
     if _expect_ok(res, pkg, "export_gerbers"):
-        _record_dir(pkg, gerber_dir, "gerbers")
-        _check_zone_refill(pkg, cli, pcb, gerber_dir, refill_zones)
+        _record_all(pkg, files, "gerbers")
 
     # --- drill --------------------------------------------------------------
     # Request the hit-count report + PDF map alongside the Excellon files so
     # the `drill/` directory is self-describing for fab review — the report
     # is the standard "how many 0.3 mm PTH vias do you have" artifact every
     # CM asks for.
-    drill_dir = out / "drill"
-    drill_dir.mkdir(exist_ok=True)
-    res = cli.export_drill(
-        pcb, drill_dir, generate_map=True, generate_report=True,
-    )
+    res, files = fab_run_files.export_dir(
+        out / "drill", lambda d: cli.export_drill(
+            pcb, d, generate_map=True, generate_report=True))
     if _expect_ok(res, pkg, "export_drill"):
-        _record_dir(pkg, drill_dir, "drill")
+        _record_all(pkg, files, "drill")
 
     # --- pick-and-place: DNP / BOM flags follow the schematic (SR-2607) -------
     # ``asm_pcb`` is the board, or a staged copy whose footprint flags were
@@ -1000,6 +1004,10 @@ def export_fab_package(
     if note is not None:
         _record(pkg, note, "stackup")
 
+    # --- files in out_dir that this run did not write (#690) ------------------
+    zip_path = out / f"{project_name}.zip" if zip_bundle else None
+    fab_run_files.note_unlisted(pkg, zip_path)
+
     # --- manifest -----------------------------------------------------------
     manifest = _build_manifest(pkg, cli, project_name, sch, pcb)
     pkg.manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
@@ -1013,16 +1021,8 @@ def export_fab_package(
     _record(pkg, readme_path, "meta")
 
     # --- optional zip -------------------------------------------------------
-    if zip_bundle:
-        zip_path = out / f"{project_name}.zip"
-        if zip_path.exists():
-            zip_path.unlink()
-        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-            for root in (out,):
-                for p in sorted(root.rglob("*")):
-                    if p.is_file() and p != zip_path:
-                        zf.write(p, p.relative_to(out).as_posix())
-        pkg.zip_path = zip_path
+    if zip_path is not None:
+        pkg.zip_path = fab_run_files.write_zip(pkg, zip_path)
 
     return pkg
 
@@ -1265,4 +1265,7 @@ def _build_manifest(
         # #470 — digikey / mouser / pcbway / generic BOM reports.
         **({"bom_reports": pkg.bom_reports}
            if pkg.bom_reports is not None else {}),
+        # #690 — found in the folder, not written by this export.
+        **({"unlisted_files": pkg.unlisted_files}
+           if pkg.unlisted_files else {}),
     }
