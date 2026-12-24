@@ -1497,7 +1497,12 @@ is brittle, and what to revisit.
   load would reach, next to an assumed resistance that is too high as well, can still read
   `not_known`. An op-amp that meets a limit only on the way from one level to the other, which
   hangs on an assumed slew rate, bandwidth, phase margin or output resistance, is `not_known`
-  too; one that meets it at rest is `outside_limits`. An output that
+  too; one that meets it at rest is `outside_limits`. It is `not_known` again where it rests there
+  because of a number that the bench assumes (`vref_v` at mid supply, `gain`, `load_ohm`,
+  `feedback_ohm`): another value of that one number, a reference between the supply rails, would keep every limit.
+  The reason names the number, and its `decides` lists all figures, though the
+  figures of other parts in the call do not hang on it. **For a circuit referenced to ground give `vref_v: 0`** (#726). Two
+  assumed numbers that would both have to change are not looked for. An output that
   does not come back into `regulation_band_pct` after the load falls, as an LDO's does not
   when nothing discharges the capacitor, has no settling time.
 - **A phase that ends too soon.** An output that misses its level and is still on its way
@@ -4303,6 +4308,8 @@ heat, no EMI, no layout.
   limit and not keep one, and ranks after every known total, whatever its figure. An
   incomplete solution that would in fact be the best is therefore not first. Where that may
   be so, the headline names it and the notes say which figures would settle it (#679).
+- Solutions that are equal in all that is asked share a `rank` (1, 2, 2, 4), and the headline says
+  so of the first. Where no solution comes first, `rank` is null for all: the order is then partly that of the names (#724).
 - **The area is the sum of the parts' courtyard boxes, square to the board.** It is not the
   board area: room between parts, copper, vias and keep-outs come on top. The courtyard is the
   one the footprint draws, else its pads with 0.25 mm around them. Footprints are those built in and those of
@@ -4386,7 +4393,11 @@ leave nothing open, then the cheapest of those, and a limit "fails" only where n
 parts given keeps it. Within that, a part that is going away, an inductor that an overload saturates
 and a ceramic of unknown loss are taken only where nothing better is there, whatever the
 others cost. `priorities` order the solutions and do not choose the parts: with the area
-first, each solution still has its cheapest parts that keep the limits, not its smallest. That
+first, each solution still has its cheapest parts that keep the limits, not its smallest. A part
+without a price goes after one that has a price, and one of unknown stock after one whose stock is enough,
+counted by the place: where no part has a price, the smallest are taken. With the area before the
+cost in `priorities`, a warning names smaller parts that only a missing price or stock kept out, and says how much
+area they would save; with the price known they can still be the dearer ones (#724). The choice
 includes parts an application circuit gives by value; only the 1 % by which such a resistor may
 differ from the drawn value is not looked at when the parts are chosen. Where very many
 places share many parts, not every mix is looked at, so that the answer takes seconds: a note
