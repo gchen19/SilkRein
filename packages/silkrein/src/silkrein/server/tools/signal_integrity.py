@@ -556,25 +556,25 @@ def analyze_impedance_tool(
     computes Z0 + effective permittivity + propagation delay — no field solver.
     ``targets`` overrides the per-net target impedance (Ω); otherwise
     ``default_target_ohm`` applies. Power / ground nets are skipped unless
-    ``include_power`` or an explicit target is set. Differential pairs (detected
-    by D+/D-, _P/_N, TX_P/TX_N … naming) report each leg's Z0 + the routed
-    length skew; pass ``diff_spacing_mm`` to also get a differential Z0.
+    ``include_power`` or an explicit target is set.
+
+    A differential pair whose class records a target (the project's
+    ``.kicad_dru``) is graded on it at the gap measured from the copper
+    (``measured_gap_mm``, ``coupled_fraction``); legs that do not run together
+    fail with ``status: "not_coupled"``. Without a recorded target, pass
+    ``diff_spacing_mm``, the gap to look for, to get a differential Z0.
 
     A board with no stackup is solved on the emitter's default stack
-    (``stackup_source: "assumed_default"`` + a warning) unless you pass
-    ``dielectric_height_mm`` + ``dielectric_eps_r`` (+ optional
-    ``copper_thickness_mm``) to model every net as microstrip over that layer.
+    (``stackup_source: "assumed_default"``) unless you pass
+    ``dielectric_height_mm`` + ``dielectric_eps_r`` (+
+    ``copper_thickness_mm``) to model every net as microstrip.
 
-    ``z0_ohm`` is bare copper. Where the stackup declares a solder mask (a
-    thickness and an ``epsilon_r`` on F.Mask / B.Mask) an outer-layer net also
-    carries ``z0_masked_ohm``, and ``impedance_basis: "masked"`` says the
-    verdict is taken on it; otherwise ``"bare_copper"``. The delay follows the
-    same rule (``delay_basis``): ``eps_eff`` / ``delay_ps`` are bare copper,
-    ``eps_eff_masked`` / ``delay_masked_ps`` the line's, and ``skew_ps`` is
-    taken on the line's. A net under a solder-mask opening (``mask_openings``)
-    is two sections: ``mask_open_length_mm`` reads ``z0_ohm``, the covered
-    length ``z0_masked_ohm``; ``impedance_basis`` names the longer one,
-    ``other_section`` the shorter, ``delay_line_ps`` sums both.
+    ``z0_ohm`` is bare copper. Under a declared solder mask an outer-layer net
+    also carries ``z0_masked_ohm``, and ``impedance_basis: "masked"`` says the
+    verdict is taken on it. The delay follows the same rule
+    (``delay_basis``, ``delay_masked_ps``; ``skew_ps`` is the line's). A net
+    under a mask opening (``mask_openings``) is two sections:
+    ``impedance_basis`` names the longer, ``other_section`` the shorter.
 
     ``coplanar_gaps`` (net → slot mm): grounded-coplanar nets, read from a
     2-D solve (bare and masked); refused outside its range.

@@ -241,6 +241,8 @@ class BoardSpec:
         the clearance floor. A refused target leaves the class its template
         geometry and writes no rule. Without the knob the pair's width is
         solved at the class gap on the back-solved stackup, as before.
+        ``max_uncoupled_mm`` / ``max_skew_mm`` in the entry replace the limits
+        the pair's DRC rules carry (:mod:`.diff_pair_coupling`, #687).
 
     ``ground_pour`` — (#163) ``None`` ⇒ ``build_project``'s default: a 2-layer
         board gets its ground net poured on ``B.Cu``, a board with more layers

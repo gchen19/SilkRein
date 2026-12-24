@@ -1170,6 +1170,24 @@ is brittle, and what to revisit.
   stripline of equal length differ >5 ps/20 mm). KiCad time-unit skew
   (`(max …ns)`) did not fire under `kicad-cli` without stackup delay context, so
   only mm is emitted.
+- **A differential pair is held together by rules KiCad applies by net name (#687).**
+  On a `controlled_impedance` board each solved pair class writes, beside its
+  `zdiff` width rule, a `diff_pair_gap` band (±20 % of the solved gap, a
+  **warning**: KiCad also reports the pad stubs of a good route), a
+  `diff_pair_uncoupled` limit (5 mm, an **error**) and one `skew` rule per pair
+  (2 mm, an **error**); `max_uncoupled_mm` / `max_skew_mm` in the
+  `impedance_targets` entry replace the limits. ⚠ KiCad 10 pairs nets that end
+  in `+`/`-` or `P`/`N` (digits may follow). **`USB_DP`/`USB_DM`, `CANH`/`CANL`
+  and `TX_P_A`/`TX_N_A` are no pair to it**, so on those only the skew rule
+  fires; the build warns. `analyze_impedance` measures gap and coupled length
+  from the copper whatever the nets are called, and fails a pair that is not
+  coupled. Its Zdiff is the coupled part's at the median gap; the fan-outs are
+  measured, not modelled. The limits are rules of thumb, not a standard's.
+- **`autoroute` does not couple pairs (#687).** Every engine routes the legs as
+  ordinary nets; `uncoupled_pairs` + a warning name them. Run `route_diff_pairs`
+  first with the class's `gap_mm` / `track_width_mm` (its own defaults read the
+  Default class), then `autoroute` with the pair excluded in `route_nets`:
+  `engine="krt"` without that ripped up a finished pair.
 - **Reference-plane continuity is a post-route check, not a DRC rule (Phase 16 C).**
   KiCad has no native "trace over a continuous plane" constraint, so
   `pdn.analyze_reference_plane_continuity(pcb, signal_nets, reference_nets=("GND",))`
