@@ -469,8 +469,10 @@ def _heat_sink(v: Verdict, limit: float | None) -> list[str]:
     if not v.upright or limit is None or v.loss.unknown or v.ambient_c >= limit:
         return []
     watts = v.loss.at(v.at_c)[1]
-    return [f"to stay at {limit:g} °C it needs at most {(limit - v.ambient_c) / watts:.3g} K/W "
-            f"from junction to air, heat sink included, for {watts:.3g} W"] if watts else []
+    text = (f"to stay at {limit:g} °C it needs at most "
+            f"{(limit - v.ambient_c) / (watts or 1.0):.3g} K/W from junction to air, heat sink "
+            f"included, for {watts:.3g} W")
+    return [text] if watts else []
 
 
 def _judge_junction(con: Constraint, chk: Check, v: Verdict) -> None:
