@@ -9,6 +9,8 @@ verbatim.
 """
 from typing import TYPE_CHECKING
 
+from silkrein.core.drc_report import NO_REPORT
+
 # Phase 16 Thread C, slice 5 — opt-in post-route return-path stitch via. Not a
 # build_pcb path (build_pcb emits unrouted boards); a standalone callable.
 
@@ -486,6 +488,12 @@ def declined_via_warnings(report) -> list:
     out = []
     for key in ("wide_net_vias_declined", "return_vias_declined", "sense_vias_declined"):
         recs = (report or {}).get(key) if isinstance(report, dict) else None
+        unchecked = [r for r in recs or () if NO_REPORT in (r.get("drc_types") or ())]
+        recs = [r for r in recs or () if r not in unchecked]
+        what = key.removesuffix("_declined").replace("_", " ")
+        if unchecked:
+            out.append(f"{what}: {len(unchecked)} via(s) not placed — KiCad gave no DRC report "
+                       "on them, so nobody knows whether they are legal; build again")
         if not recs:
             continue
         where = ", ".join(
@@ -493,7 +501,7 @@ def declined_via_warnings(report) -> list:
             + (f" [{'/'.join(c['pad'] for c in r['conflicts'])}]"
                if r.get("conflicts") else f" [{'/'.join(r.get('drc_types') or ())}]")
             for r in recs)
-        out.append(f"{key.removesuffix('_declined').replace('_', ' ')}: {len(recs)} "
+        out.append(f"{what}: {len(recs)} "
                    f"via(s) not placed — the ring would touch or crowd another "
                    f"net's copper: {where}")
     return out

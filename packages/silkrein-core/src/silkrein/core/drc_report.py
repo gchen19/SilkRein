@@ -52,5 +52,22 @@ def counted_report(res: Any, board: Path | str) -> dict:
     raise NoDrcReportError(msg)
 
 
-__all__ = ["NO_REPORT", "NoDrcReportError", "counted_report", "judged_report", "timed_out",
-           "why_no_report"]
+def snapshot_error(rep: Any) -> str | None:
+    """Why ``rep`` is no report but the ``{"error": …}`` a live board's check gives instead;
+    ``None`` for a report."""
+    if isinstance(rep, dict) and "error" in rep and "violations" not in rep:
+        return f"the DRC did not run: {rep['error']}"[:300]
+    return None
+
+
+def before_count(rep: dict | None) -> dict[str, Any]:
+    """``drc_before_count`` of a live board's check: ``None`` when it was not asked for, or
+    gave no report (then with ``drc_before_error``)."""
+    if (why := snapshot_error(rep)):
+        return {"drc_before_count": None, "drc_before_error": why}
+    return {"drc_before_count": None if rep is None else
+            len(rep.get("violations", [])) + len(rep.get("unconnected_items", []))}
+
+
+__all__ = ["NO_REPORT", "NoDrcReportError", "before_count", "counted_report", "judged_report",
+           "snapshot_error", "timed_out", "why_no_report"]

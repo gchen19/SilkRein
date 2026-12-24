@@ -158,6 +158,54 @@ def test_a_package_does_not_ship_the_last_ones_drc(tmp_path):
     assert not (tmp_path / "drc.json").exists()
 
 
+def test_vias_nobody_checked_are_not_blamed_on_other_copper(tmp_path, monkeypatch):
+    from silkrein.authoring.authoring.recipe_stamps import declined_via_warnings
+    from silkrein.layout.authoring.recipes import thermal_own_net
+    rec = {"net": "VIN", "at_mm": [1, 1], "reason": "drc"}
+    lost, hit = declined_via_warnings({"return_vias_declined": [
+        {**rec, "drc_types": ["no_drc_report"]}, {**rec, "drc_types": ["clearance"]}]})
+    assert "return vias: 1 via(s)" in lost and "KiCad gave no DRC report" in lost
+    assert "return vias: 1 via(s)" in hit and "another net's copper" in hit
+
+    monkeypatch.setattr(thermal_own_net, "far_side_layer", lambda *_a: ("B.Cu", None))
+    monkeypatch.setattr(thermal_own_net, "exposed_pad_extent", lambda *_a: None)
+    monkeypatch.setattr(hot_loop_drc, "_pad_short_filter", lambda _p, vias, **_k: vias)
+    src = REPO / "kicad_mcp/tests/fixtures/autoroute_2105/decap_ladder.kicad_pcb"
+    pcb = Path(shutil.copy(src, tmp_path))
+    vias, pour, got = thermal_own_net.own_net_via_field(
+        {"ic": "U1", "pad": "9", "net": "VIN", "reason": "off ground"}, None, pcb, [], None,
+        cli=_cli(LATE), floor=1, grid=lambda *_a: [FixedVia(net="VIN", at_mm=(1.0, 1.0))],
+        via_size_mm=0.6, via_drill_mm=0.3)
+    assert (vias, pour) == ([], None) and "no DRC report" in got["reason"]
+
+
+# --- the live board --------------------------------------------------------------------------
+
+@pytest.mark.parametrize("answer,count", [(LATE, None), (_ok(), 0)])
+def test_the_live_board_has_no_count_it_was_not_given(monkeypatch, answer, count):
+    from silkrein.core import ipc, queries
+
+    class Board:
+        def __getattr__(self, name):
+            return lambda *_a: "(kicad_pcb)" if name == "get_as_string" else []
+    monkeypatch.setattr(ipc, "_connect_board", lambda: (Board(), None))
+    monkeypatch.setattr(ipc, "_project_path", lambda _b: None)
+    for mod in (ipc, queries):
+        monkeypatch.setattr(mod, "KiCadCli", lambda: _cli(answer))
+    for name in ("_enabled_copper_layers", "_board_outline_bbox_mm", "_stackup_summary"):
+        monkeypatch.setattr(queries, name, lambda _b: None)
+    got = queries.board_summary()["drc_summary"]
+    assert got["violation_count"] == got["unconnected_net_count"] == count
+    assert got["checked"] is (count is not None) and ("timed out" in got.get("reason", "")) is (
+        count is None)
+    try:
+        got = ipc.begin_batch("x")
+        assert got["ok"] and got["drc_before_count"] == count
+        assert ("timed out" in got.get("drc_before_error", "")) is (count is None)
+    finally:
+        ipc.rollback_batch()
+
+
 # --- what a router's answer says -------------------------------------------------------------
 
 @pytest.mark.parametrize("stage,said", [

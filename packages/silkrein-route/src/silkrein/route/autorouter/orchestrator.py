@@ -1338,9 +1338,11 @@ def _adopt_short_repair(p: _AutoroutePass, board: Path, repaired: Path, rep: dic
     p.verify_drc()
     p.isolation_gate()
     was = int(result["unconnected_after"]) + sum(result["drc_errors_by_type"].values())
-    now = int(p.result["unconnected_after"]) + sum(p.result["drc_errors_by_type"].values())
+    graded = p.result.get("unconnected_after") is not None
+    now = (int(p.result["unconnected_after"]) + sum(p.result["drc_errors_by_type"].values())
+           if graded else was)                    # an unchecked board is no better (#143)
     left = added_shorts(p.result)
-    tail = (f"{result['unconnected_after']} unconnected + {result['drc_errors_by_type']} -> "
+    tail = str(p.result.get("reason")) if not graded else (f"{result['unconnected_after']} unconnected + {result['drc_errors_by_type']} -> "
             f"{p.result['unconnected_after']} + {p.result['drc_errors_by_type']}")
     if left or now >= was or (result.get("ok") and not p.result.get("ok")):
         board.write_bytes(saved)

@@ -28,6 +28,7 @@ from . import footprint_flip
 from .cli import KiCadCli
 from .drc import DRC_COULD_NOT_RUN
 from .drc_delta import match_violations
+from .drc_report import before_count, snapshot_error
 from .footprint_items import (
     pad_positions,
     read_back,
@@ -414,7 +415,7 @@ def _delta_or_unrun(before: dict | None, after: dict | None) -> dict:
     one counts every violation of the other side as removed (or added): a DRC
     that did not run would read as a board that came out clean."""
     for side, rep in (("before", before), ("after", after)):
-        if isinstance(rep, dict) and "error" in rep and "violations" not in rep:
+        if snapshot_error(rep):
             out = {"checked": False,
                    "reason": f"the {side} DRC did not run: {rep['error']}"[:300]}
             if check_error(rep):
@@ -536,7 +537,7 @@ def begin_batch(label: str = "batch", run_drc: bool = True) -> dict:
             board=board, commit=commit, cli=cli, workdir=workdir,
             label=label, drc_before=drc_before,
         )
-        return {"ok": True, "label": label, "drc_before_count": _total_drc_count(drc_before) if drc_before is not None else None}
+        return {"ok": True, "label": label, **before_count(drc_before)}
 
 
 def end_batch(run_drc: bool = True) -> dict:
@@ -637,12 +638,6 @@ def batch_status() -> dict:
             "label": _active_batch.label,
             "operation_count": len(_active_batch.operations),
         }
-
-
-def _total_drc_count(report: Optional[dict]) -> int:
-    if not isinstance(report, dict):
-        return 0
-    return len(report.get("violations", []) or []) + len(report.get("unconnected_items", []) or [])
 
 
 # --- mutations ---
