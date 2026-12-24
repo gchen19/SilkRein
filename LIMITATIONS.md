@@ -3913,8 +3913,12 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
     coverage (85 %) are assumed unless stated, and listed in `thermal.model.assumed`.
   - *Heat path.* Only through an exposed pad. A part without one, or whose pad size or
     θJC(bottom) is not given, has no temperature: it is `marginal`, however hot a SOT-23
-    is likely to get. It fails only if it would be too hot with its whole outline
-    soldered down and no resistance inside, which no real part reaches. Listings give
+    is likely to get; the check's note then gives its loss in watts, where that is known. It
+    fails only if it would be too hot with its whole outline soldered down and no resistance
+    inside, which no real part reaches without a heat sink. That needs the outline: a TO-252
+    or TO-263 has one with any number of leads (#725), but for a TO-220-3, a TO-247, a module
+    or an unknown name there is no safe bound, and 20 W in it stay `marginal` unless
+    `power_loss` is limited. Listings give
     neither figure: pass them in `part_thermal`, or a footprint and a datasheet to read
     them from. The θJA of a datasheet is shown and never used.
   - *Switchers.* An efficiency curve must be given for your input and output voltage and
@@ -3932,6 +3936,13 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
     RDS(on) and supply current that names what it lacks and never passes. A controller
     with external FETs gets no figure, and `power_module` is taken as one body with its
     inductor.
+  - *A linear regulator among switchers* is named in `warnings` and judged by
+    `(VIN - VOUT) x load` where its listing says what it is (#725): in its category, in a
+    parameter for its topology, or at the start of its description ("IC REG LINEAR 3.3V 3A").
+    Its class is no constraint, so it can still meet the others. One word of switching
+    anywhere in these, "linear" further on in a description, a dropout voltage or the bare part
+    number are no sign: such a part is still asked for its FETs' resistance. The loss of
+    a linear controller is its external transistor's and is not computed.
   - *RDS(on) and supply current* rise with the temperature. Without `on_resistance_drift`
     0.5 %/K is assumed above the temperature the value is given for, and such a part does
     not pass; a value for a hot junction does. A supply current that is typical or given
