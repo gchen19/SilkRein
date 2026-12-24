@@ -11,6 +11,7 @@ from typing import Optional
 
 from .graph import NetGraph, NetTags, PinTags
 from .regulator_lib import in_regulator_library
+from .regulator_outputs import output_evidence
 
 # --- net name classification ---
 
@@ -148,7 +149,7 @@ _PIN_FUNCTION_PATTERNS: list[tuple[str, re.Pattern]] = [
     # Order matters: more specific before more general.
     ("ground",      re.compile(r"^(GND|VSS|AGND|DGND|PGND|VSSA|EGND|GND_?\w*)$")),
     ("power_in",    re.compile(r"^(V(CC|DD|IN|BAT|BUS|SYS|DDA|DDIO|A|DDQ)|AVDD|DVDD|AVCC|V\d+V\d*|BAT(T)?)(_.*)?$")),
-    ("power_out",   re.compile(r"^(V(OUT|SYS)|SW|LX|SYS|CHG|OUT\d*|VOUT\d*)$")),
+    ("power_out",   re.compile(r"^(V(OUT|SYS)|SW|LX|SYS|OUT\d*|VOUT\d*)$")),
     ("reset",       re.compile(r"^(N?RST|!?RESET|POR|!RST)$")),
     ("enable",      re.compile(r"^(!?EN|CE|ON|CHG_EN|SHDN|!SHDN|PS|EN_?N?)$")),
     ("power_good",  re.compile(r"^(PG|POWER_GOOD|PGOOD|READY|FAULT_?N?)$")),
@@ -191,8 +192,8 @@ def classify_pin_function(pin_function: Optional[str], pin_type: Optional[str] =
     for fn, pat in _PIN_FUNCTION_PATTERNS:
         if not pat.match(name):
             continue
-        # Skip regex matches that contradict pintype (e.g. "CHG" name with
-        # pintype=input is not a power output — it's a signaling pin).
+        # Skip regex matches that contradict pintype (e.g. a "VOUT" name with
+        # pintype=input is a sense pin until the netlist says otherwise).
         if fn == "power_out" and pt in ("input",):
             continue
         if fn == "power_in" and pt in ("output", "open_collector", "open_emitter"):
@@ -205,10 +206,6 @@ def classify_pin_function(pin_function: Optional[str], pin_type: Optional[str] =
             return "digital_io"
     return None
 
-
-# Regulator output pin names — conservative set to avoid tagging SW/LX
-# switching nodes (which connect to inductors, not to rails).
-_REG_OUTPUT_NAME_RE = re.compile(r"^(V?OUT\d*|VOUT|VO|SYS|CHG)$")
 
 # Same regulator value pattern as power_tree.py's REGULATOR_VALUE_PATTERNS,
 # duplicated here to avoid a circular import.
@@ -228,9 +225,8 @@ def _reclassify_regulator_outputs(graph: NetGraph) -> None:
     classifier then misses the regulator's outputs entirely.
 
     For components whose value matches a known regulator pattern, override
-    ``power_in`` with ``power_out`` when the pin name is a canonical output
-    (VOUT/OUT/SYS/CHG — conservative; deliberately excludes SW/LX which are
-    switching nodes, not rail outputs).
+    ``power_in`` with ``power_out`` when :func:`output_evidence` finds the pin
+    on the part's output rail. A pin typed ``input`` needs more than its name.
     """
     for ref, comp in graph.components.items():
         value = comp.get("value") or ""
@@ -240,11 +236,11 @@ def _reclassify_regulator_outputs(graph: NetGraph) -> None:
             for node in nodes:
                 if node["ref"] != ref:
                     continue
-                name = _normalize_pin_name(node.get("pinfunction"))
-                if _REG_OUTPUT_NAME_RE.match(name):
+                evidence = output_evidence(graph, ref, node, net_name)
+                if evidence is not None:
                     graph.pin_tags[(ref, str(node["pin"]))] = PinTags(
                         function="power_out",
-                        sources={"function": "regulator_name_override"},
+                        sources={"function": f"regulator_output:{evidence}"},
                     )
 
 
