@@ -199,8 +199,12 @@ LEDGER = {
     # a VOUT bypass cap centred on the FB row; `lane_open` steps it off the row.
     # #662: eyeball {} (0,8) -> (0,9), #559's `lead_through_label` (C2's lead through
     # the VOUT label) on an unchanged sheet. The pose has none; still disagrees.
+    # #366: eyeball {fb_divider} (0,3) -> (1,3), the spec and not the engine. Its LED was
+    # wired backwards; with D1 the right way round the GND PWR_FLAG stands elsewhere and a
+    # wire of the pose crosses that glyph (`wire_over_power_glyph` 0 -> 1). The code of
+    # before gives the same on the corrected spec. The pose never ships here.
     "regulator_with_fb_and_indicator":
-                 _R(((0, 0), (0, 0)),  L.NO_TRIGGER, ((0, 9),  (0, 3)),  False),
+                 _R(((0, 0), (0, 0)),  L.NO_TRIGGER, ((0, 9),  (1, 3)),  False),
     # SR-2873: eyeball {fb_divider} (0,9) -> (0,8) — SR-2827 (a glyph's stub run
     # back along its pin) took a `wire_along_own_pin` HARD off the pose.
     "tps56a37":  _R(((3, 2), (1, 1)),  L.GUARD,      ((0, 5),  (2, 3)),  True),
@@ -251,14 +255,13 @@ LEDGER = {
 # lens saw the pose MINT two LETHALs (before SR-2841); GUARD under SR-2841's shipped
 # hold; ACCEPT again with SR-2857, which took the LETHALs off the sheet — see
 # `SHIPPED`; GUARD since SR-3138. lt8640 left the set with SR-3369 (its verdict is
-# ACCEPT now, the side the eyeball lens was already on). SR-3166 adds
-# regulator_with_fb_and_indicator: the registry's trigger declines there
-# (NO_TRIGGER) while the eyeball lens now reads the pose as a gain,
-# (0, 9) -> (0, 3). tps7h4012 left the set with SR-3535 (its lone pose reads
+# ACCEPT now, the side the eyeball lens was already on).
+# regulator_with_fb_and_indicator was in it from SR-3166, (0, 9) -> (0, 3), until #366
+# turned its LED round: (0, 9) -> (1, 3) is no gain. tps7h4012 left the set with SR-3535 (its lone pose reads
 # worse in the eyeball lens too) and is back since #642 (#760): (1, 21) -> (1, 19)
 # there, no gain in the selector frame. The set is DERIVED from the rows
 # (`test_ledger_names_every_row_where_the_lenses_disagree`).
-LENSES_DISAGREE = {"lmr33630", "regulator_with_fb_and_indicator", "tps7h4012"}
+LENSES_DISAGREE = {"lmr33630", "tps7h4012"}
 
 # SR-2841 — what `GuardPolicy.lethal_shipped_hold` reads, for the row it was
 # declared on: (lethal, HARD) of the sheets `{}` and `{fb_divider}` SHIP, as
