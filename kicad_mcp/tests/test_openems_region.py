@@ -26,7 +26,6 @@ import pytest
 
 from kicad_mcp.analysis.pdn import _parse_pcb
 from kicad_mcp.openems.export import (
-    _clip_polygon_to_rect,
     _clip_segment_to_rect,
 )
 from kicad_mcp.openems.region import (
@@ -39,6 +38,7 @@ from kicad_mcp.openems.region import (
     region_of_net,
 )
 from kicad_mcp.openems.run import auto_ports, find_open_ends, pad_ports
+from silkrein.em.openems.polygon_clip import clip_to_rect
 from tests._fdtd_gate_health import assert_run_healthy
 from tests.conftest import requires_openems_bindings
 
@@ -91,13 +91,13 @@ def _shoelace(poly):
 
 def test_clip_polygon_rect_overlap():
     plate = [(0, 0), (50, 0), (50, 30), (0, 30)]
-    clipped = _clip_polygon_to_rect(plate, (0, 0, 35, 30))
+    (clipped,) = clip_to_rect(plate, (0, 0, 35, 30))
     assert _shoelace(clipped) == pytest.approx(35 * 30)
     assert all(0 - 1e-9 <= x <= 35 + 1e-9 for x, _ in clipped)
     # disjoint window — empty
-    assert _clip_polygon_to_rect(plate, (60, 0, 70, 30)) == []
+    assert clip_to_rect(plate, (60, 0, 70, 30)) == []
     # window fully inside the polygon — window itself
-    inner = _clip_polygon_to_rect(plate, (10, 10, 20, 20))
+    (inner,) = clip_to_rect(plate, (10, 10, 20, 20))
     assert _shoelace(inner) == pytest.approx(100)
 
 
