@@ -3863,6 +3863,14 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   A bare `DFN-8` or `QFN-20` is taken as the usual body for that lead count, and
   the check says so. With no size and no width such a name is read as the usual
   body: an 8-pin VSSOP counts as the 3 mm wide one, not the 2.3 mm.
+- **`find_alternates` compares package bodies by what the listings state (#694).** Two
+  parts with one package name are `same` only when the name fixes one body
+  (`SOT-23-5`, `0603`, `TO-252-3`) or both listings state the same one. A bare `SOIC-8`,
+  `SSOP`, `MSOP`, `SOT-23-3`, `DFN`, `QFN`, `LQFP` or `Module` is `unknown`, so such a
+  part is a `drop_in` only with a width or a size in one of its package parameters, or
+  with a KiCad `footprint` on both records. A thin SOT-23 (`TSOT`) counts as another
+  package, though its pads nearly match. Lead pitch and the exposed pad are not
+  compared: check them in the two datasheets' land patterns.
 - **Listings are merged by part number alone (#581).** `find_parts_all` joins
   `parameters` over vendors and judges the least favourable where they differ
   (`parameter_conflicts`), but it does not check that the maker is the same: two
