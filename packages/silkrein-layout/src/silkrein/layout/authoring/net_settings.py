@@ -559,6 +559,10 @@ def _emit_routing_dru(circuit, pcb_path, *, crosstalk: bool,
                 # ride along — those are new information by definition.
                 model=(report["model"] if report["model"] != "ipc" else None),
                 warnings=report["warnings"]))
+    # #687: before the length-match rules, so an asked-for pair skew (the last
+    # matching rule wins in KiCad) replaces the default one written here.
+    diff_target_blocks, pair_skew_blocks = diff_pair_dru_blocks(circuit)
+    blocks += pair_skew_blocks
     if length_match and graph is not None:
         blocks += length_match_dru_rules(
             derive_length_match_rules(graph, bus_groups=bus_groups))
@@ -584,7 +588,7 @@ def _emit_routing_dru(circuit, pcb_path, *, crosstalk: bool,
             impedance_width_rules_from_board(
                 _board, _ci, pad_neck_for=_pad_neck_resolver(circuit)))
         # SR-2641: each solved differential class's target, by name, and its width
-        blocks += diff_pair_dru_blocks(circuit)
+        blocks += diff_target_blocks
     # SR-2956: the fab's via-hole floor, for via holes only (see via_hole_rule)
     from silkrein.core.authoring.via_hole_rule import via_hole_clearance_dru_rules
     blocks += via_hole_clearance_dru_rules(_board)
@@ -595,22 +599,24 @@ def _emit_routing_dru(circuit, pcb_path, *, crosstalk: bool,
     return dru
 
 
-def diff_pair_dru_blocks(circuit) -> list[str]:
-    """The ``zdiff`` rules for ``circuit``'s board, from the same net settings
-    the ``.kicad_pro`` was written from; the neck is the narrowest pad any net
-    of the class lands on (SR-546). ``[]`` off a controlled-impedance board.
+def diff_pair_dru_blocks(circuit) -> tuple[list[str], list[str]]:
+    """``(the zdiff, gap-band and uncoupled-length rules, the skew rules)`` for
+    ``circuit``'s board, from the same net settings the ``.kicad_pro`` was
+    written from; the neck is the narrowest pad any net of the class lands on
+    (SR-546). Two ``[]`` off a controlled-impedance board.
 
     Lives here, beside the net settings it reads, so the pair math in
     :mod:`.diff_pair_impedance` does not import this module (SR-3087)."""
     board = getattr(circuit, "board", None)
     if board is None or not getattr(board, "controlled_impedance", False):
-        return []
+        return [], []
+    from silkrein.core.authoring.diff_pair_coupling import pair_band_rules, pair_skew_rules
     from silkrein.core.authoring.diff_pair_impedance import diff_pair_dru_rules
     records: list[dict] = []
     ns = _board_net_settings(circuit, diff_pairs_out=records) or {}
     solved = [r for r in records if "width_mm" in r]
     if not solved:
-        return []
+        return [], []
     neck_of = _pad_neck_resolver(circuit)
     nets_of: dict[str, list[str]] = {}
     for p in ns.get("netclass_patterns") or ():
@@ -620,4 +626,5 @@ def diff_pair_dru_blocks(circuit) -> list[str]:
         necks = [n for n in (neck_of(net) for net in nets_of.get(name, ())) if n]
         return min(necks) if necks else None
 
-    return diff_pair_dru_rules(solved, neck_for_class)
+    return (diff_pair_dru_rules(solved, neck_for_class) + pair_band_rules(solved),
+            pair_skew_rules(solved))

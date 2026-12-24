@@ -755,11 +755,12 @@ def route_with_engine(pcb: Path | str, engine: str, *, out_pcb: Path | str,
     ``board_edge_clearance_mm``, else the rule KiCad's DRC will grade. What was
     passed lands on the result as ``krt_edge_clearance``."""
     from .krt_edge import krt_edge_options
+    from .pair_notice import stamp_uncoupled_pairs
     krt_options, edge = krt_edge_options(pcb, krt_options, board_edge_clearance_mm)
     res = _route_with_engine(pcb, engine, out_pcb=out_pcb, krt_options=krt_options, **kw)
     if isinstance(res, dict):
         res.setdefault("krt_edge_clearance", edge)
-    return res
+    return stamp_uncoupled_pairs(res, pcb)                   # #687, every engine
 
 
 def _route_with_engine(

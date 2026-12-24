@@ -1063,7 +1063,9 @@ def autoroute(
     is False. ``netclass_floor_check`` / ``warnings`` name any net class in the
     board's own ``.kicad_pro`` that sits below that project's design-rule
     minimums (:func:`route_verdict.netclass_floor_check`) — such a board routes
-    sub-fab; the project file is never rewritten here.
+    sub-fab; the project file is never rewritten here. ``uncoupled_pairs`` + a
+    warning name each pair of a differential net class this route laid as two
+    ordinary nets (:mod:`.pair_notice`, #687).
 
     Returns a dict with ``ok``, ``backend_result``, ``pcb_out``,
     ``dsn_path`` (the DSN the backend routed, kept beside the routed board as
@@ -1172,6 +1174,8 @@ def _flag_self_short(result: dict, pcb=None, confirm=None, verify=True) -> dict:
     _pcs.confirm_routed(result, pcb, confirm, regrade=verify)
     from .route_verdict import stamp_routed_track_widths  # #246: laid < its class
     stamp_routed_track_widths(result, pcb)
+    from .pair_notice import stamp_uncoupled_pairs
+    stamp_uncoupled_pairs(result, pcb)                       # #687: pairs, not coupled
     from .edge_nudge import self_short_report
     rep = self_short_report(result)
     if rep is not None:
