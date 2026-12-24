@@ -608,6 +608,7 @@ def price(sv, s, opt):
         + _shape(sv, s)
         + _against_flow(sv, s, opt)
         + (turned_back(sv, s, opt) if sv.fronts else 0)
+        + sum(w.price(m, s) for w in sv.wishes)
     )
 
 

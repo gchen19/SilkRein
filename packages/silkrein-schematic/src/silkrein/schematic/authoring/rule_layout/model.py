@@ -168,7 +168,10 @@ class Model:
         """Does the plain output on this net belong to no chip, as that of a converter module, and
         does a supply pin read the net? What a chip gives by such a pin is a wire with its name."""
         gives = {r for r in self.dev for q in self.d.pins(r) if q.net == n and q.type == "output"}
-        return "power_in" in self.types[n] and not any(self.kind[r] in CHIPS for r in gives)
+        # PS: KiCad's letters for a power supply
+        return "power_in" in self.types[n] and all(
+            self.kind[r] not in CHIPS or r.rstrip("0123456789") == "PS"
+            or self.d.parts[r].symbol.startswith("Converter_") for r in gives)  # fmt: skip
 
     def _through_resistor(self, nn):
         """One pin behind one resistor: the lamp of a display, no supply."""

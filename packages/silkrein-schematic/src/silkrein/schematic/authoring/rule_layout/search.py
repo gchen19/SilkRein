@@ -14,15 +14,18 @@ import random
 import time
 from collections.abc import Callable
 
+from .at_pin import pin_groups
 from .channels import repeated
 from .cost import made_up
 from .facing import astray, partners, turned_back, ways_to_face
+from .likeness import Alike
 from .moves import as_partner, moves
 from .pairs import mirrored
 from .shapes import stacked
 from .solver import NEG, Solver
 from .start import initial
 
+WISH = 12  # this fraction of the effort so far goes into what is drawn alike
 LARGE = 30  # elements of one component up to which the whole budget is spent
 KICKS = 120
 HOPE = 1500  # a header in another place that costs so much more is not worth a climb
@@ -194,6 +197,14 @@ def _columns(vals):
     return [vals[0] - 1, *vals, vals[-1] + 1, *[(a + b) / 2 for a, b in itertools.pairwise(vals)]]
 
 
+def wishes(sv):
+    """What a reader expects of this circuit besides a short drawing."""
+    names = set(sv.names)
+    like = [w for w in map(Alike, sv.m.figures) if w.nodes <= names]
+    done = {n for w in like for n in w.nodes}
+    return like + [w for w in pin_groups(sv) if not done & set(w.nodes)]
+
+
 class _Search:
     def __init__(self, sv, max_evals, stop, start=None, rival=None):
         self.sv, self.stop, self.again = sv, stop, start is not None
@@ -207,6 +218,7 @@ class _Search:
         self.max_evals = round(max_evals * min(1, (LARGE / max(1, len(self.best.els))) ** 2))
         self.known = {}  # state -> cost: a climb asks for the same neighbours again and again
         self.top = None
+        self.held = None  # the best arrangement, while a climb tries out a wish
 
     def run(self):
         """The best arrangement of the whole search, or of what was done of it when it ended."""
@@ -216,6 +228,8 @@ class _Search:
             return _with_backs(self.sv, self._so_far())
 
     def _so_far(self):
+        if self.held is not None:
+            return self.held[0]
         if self.top is None or self.best.cost < self.top[0].cost - EPS:
             return self.best
         return self.top[0]
@@ -235,6 +249,7 @@ class _Search:
         if not self.again:
             self._known_figures()
         self._kicks()
+        self._wishes()
         if self.top[0].cross:  # last: does the order of a header's pins undo a crossing?
             self._partner_orders()
         self._face()
@@ -254,6 +269,33 @@ class _Search:
                 _best, lay, opt = self.top
                 for start in list(repeated(m, group, lay, opt)):
                     self._from(*start, sv.evals + 1 + self.max_evals // 8, 0)
+
+    def _wishes(self):
+        """Draw like channels alike, and small groups at their pin, where that costs no crossing:
+        a short climb for each wish that the best arrangement leaves open."""
+        sv, m = self.sv, self.sv.m
+        open_ = [w for w in wishes(sv) if w.miss(m, self.top[0])]
+        spare = sv.evals // (WISH * max(1, len(open_)))
+        for wish in open_:
+            old, budget = self.top, self.max_evals
+            sv.wishes, self.known = [*sv.wishes, wish], {}
+            starts = [(sv.solve(*way).cost, i, way) for i, way in
+                      enumerate(wish.starts(m, *old[1:]))]  # fmt: skip
+            self.top, self.held = None, old
+            for _cost, _i, way in sorted(starts, key=lambda t: t[:2])[:2]:
+                self.max_evals = sv.evals + spare // min(2, len(starts))
+                self.lay, self.opt = way
+                self.best = sv.solve(*way)
+                self._descend(self.max_evals)
+                if self.top is None or self.best.cost < self.top[0].cost - EPS:
+                    self.top = (self.best, self.lay, self.opt)
+            self.max_evals, self.held = budget + spare, None
+            new = self.top
+            if new is None or any(w.miss(m, new[0]) for w in sv.wishes) \
+                    or new[0].cross > old[0].cross \
+                    or new[0].cost > old[0].cost + wish.worth(m):
+                self.top, self.known = old, {}
+                sv.wishes = sv.wishes[:-1]
 
     def _from(self, lay, opt, limit, margin):
         """Climb from another start; keep the result when it is better than the best by more

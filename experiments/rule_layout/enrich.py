@@ -62,6 +62,10 @@ class Net:
                     self.lib[r] = stock
         self.two = {r: tuple(self.pads[r].get(p) for p in self._two_pads(r)) for r in self.parts if self._two_pads(r)}
 
+    def split(self, q):
+        """(ref, pad) of "U8.2.1": a pad number may have a dot of its own."""
+        return next(((q[:m.start()], q[m.end():]) for m in re.finditer(r"\.", q) if q[:m.start()] in self.parts), tuple(q.rsplit(".", 1)))
+
     def is_strip(self, r):
         lib = self.parts[r].get("symbol") or default_symbol_for(r, self.parts[r].get("footprint") or "")
         return bool(STRIP.match(lib)) and r[0].upper() not in "JPXT"
@@ -212,7 +216,7 @@ def infer(spec: dict, _net: Net | None = None) -> dict:
             if sum(g["net"] == f["net"] for g in byname) > 1:
                 f["conf"], f["rule"] = .65, f["rule"] + "; several unnamed pads here, one may be an enable"
     for q, f in pins.items():
-        r = q.rsplit(".", 1)[0]
+        r = n.split(q)[0]
         if n.is_strip(r) and f["name_source"] == "none":
             f["name"], f["name_source"] = _strip_name(n, f, n.kind(r))
     if any(n.is_strip(r) and n.kind(r) == "Q" for r in n.parts):
@@ -912,7 +916,7 @@ def _lint_pulls(n, pins, nets, parts, hit):
 
 def _lint_feedback(n, pins, nets, parts, hit):
     for q, f in pins.items():
-        r, net = q.rsplit(".", 1)[0], f["net"]
+        r, net = n.split(q)[0], f["net"]
         if n.kind(r) != "IC" or f["role"] != "feedback" or not net or rail_sign(net) is not None or \
                 re.search("GO?SNS", _norm(f["name"])):
             continue
@@ -921,7 +925,7 @@ def _lint_feedback(n, pins, nets, parts, hit):
             if any(rail_sign(o) == 0 for _x, o in n.hang(net, ("R",))):
                 hit("feedback_no_top", "info", q, f"{net} has a resistor to ground but none to an output: fine only if the top one is inside the IC")
             continue
-        ins = {n.pads[r].get(p.rsplit(".", 1)[1]) for p, g in pins.items() if p.rsplit(".", 1)[0] == r and g["role"] == "supply_in"}
+        ins = {n.pads[r].get(n.split(p)[1]) for p, g in pins.items() if n.split(p)[0] == r and g["role"] == "supply_in"}
         for x, o in ups:
             if o in ins and nets[o]["class"] != "reg_output":
                 hit("feedback_not_from_output", "error", x, f"feedback {net} is taken from {o}, a supply input of {r}, not from its output")

@@ -81,6 +81,7 @@ class Solver:
     def afresh(self):
         """Forget the last search."""
         self.evals = 0
+        self.wishes = []  # what the last steps of the search ask of the drawing besides its price
         self.fronts = False  # whether a wire that goes round its own header costs extra
         # and while it does: so many crossings are free, and these (node, net) may have a name
         self.most, self.labs = 0, set()
@@ -448,6 +449,9 @@ class _Rows:
             )
             if ms is not None and not loose and not self._passed(a, c):
                 self._near(a, c, 0.0)
+        for group in self.m.figures:
+            if s.opt.get(group[0].hub, {}).get("even"):
+                self._even(group)
         if self.sv.facing:
             self._level_halves()
         pairs = sorted(self._wire_pairs())
@@ -509,6 +513,25 @@ class _Rows:
         return both + (0.3 if a.dn < 1.2 and c.up < 1.2 and not a.row and not c.row else CLR)
 
     # --- wishes
+    def _even(self, group):
+        """Set like channels at one pitch: the parts of each on its wire, and the channels as far
+        apart as the closest pair allows. Where the pins leave room for that, the straight wires
+        to them do it better."""
+        s, where = self.s, defaultdict(list)
+        for i, k in enumerate(s.key):
+            where[k[0]].append(i)
+        for c in group:
+            ports = [(n, i, dy) for x in c.nodes for i in where[x]
+                     for n, _s, _x, dy in s.els[i].ports]  # fmt: skip
+            for (n, i, dy), (k, j, dk) in itertools.combinations(ports, 2):
+                if n == k and s.key[i][0] != s.key[j][0]:
+                    self._tie(i, j, dy - dk)
+        hubs = [next(i for i in where[c.hub] if s.els[i].draw and not s.els[i].row) for c in group]
+        steps = [self.D[a, b] for a, b in itertools.pairwise(hubs)]
+        if min(steps) > NEG / 2:
+            for a, b in itertools.pairwise(hubs):
+                self._tie(a, b, max(steps))
+
     def _late(self, link):
         """A lead towards an inner tap is tied before the lead towards the rail: the parts of a
         divider stand at their tap."""

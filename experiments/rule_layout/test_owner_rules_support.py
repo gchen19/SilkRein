@@ -4,14 +4,17 @@
 """
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import owner_rules as O
 import owner_rules_support as S
 from kit import Drawing
+from owner_rules import View
 from test_owner_rules import bad, good, mk
 
 ESD = ("USBLC6", [("1", "IO1", "passive"), ("2", "GND", "passive")], [("6", "IO1", "passive")])
@@ -573,3 +576,51 @@ def test_crystal_in_its_usual_form(tmp_path, way):
     ({"c1": (20.32, 5.08), "c2": (12.7, 5.08)}, ("C1 and C2", "each side of Y1"))])
 def test_crystal_in_an_unusual_form(tmp_path, change, words):
     bad(judge(figure(**change), tmp_path), "crystal", *words)
+
+
+# --- symbols that a part is easily missed by ------------------------------------------------------------------------
+@pytest.mark.parametrize("mirror", [None, "y"])
+@pytest.mark.parametrize("how", ["wire", "name"])
+def test_a_symbol_without_a_drawn_body_is_on_the_sheet(tmp_path, how, mirror):
+    """Nothing but pins: the connector counts, and each of its pins is where it is drawn."""
+    plug = ("PLUG", [("1", "A", "passive"), ("2", "B", "passive")], [])
+    d = Drawing(mk({"J1": ("PLUG", "x:PLUG", {}), "U4": ("USBLC6", "x:USBLC6", {})}, {"DP": "J1.1 U4.1", "GND": "J1.2 U4.2"}, [plug, ESD]))
+    d.place("J1", (50.8, 101.6), mirror=mirror)
+    d.place("U4", (127, 101.6))
+    join(d, "DP", ("J1", 1), ("U4", 1), how)
+    for ref in ("J1", "U4"):
+        d.power("GND", d.pin(ref, 2).at)
+    text = d.emit()
+    f = tmp_path / "s.kicad_sch"
+    f.write_text(re.sub(r'(\(symbol "PLUG_0_1")\s*\(rectangle.*?\(type background\)\s*\)\s*\)', r"\1", text, count=1, flags=re.DOTALL))
+    assert f.read_text() != text
+    v = View(f, d.spec)
+    assert v.missing == []
+    assert {n: q.xy for (r, n), q in v.pin.items() if r == "J1"} == {str(n): pytest.approx(d.pin("J1", n).at) for n in (1, 2)}
+    r = S.check(f, d.spec)
+    if how == "wire":
+        good(r, "protection")
+    else:
+        only(r, "protection", "U4", "J1", "DP")
+
+
+@pytest.mark.parametrize("how", ["wire", "name"])
+def test_a_pad_number_may_have_a_dot(tmp_path, how):
+    """A module with two rows numbers its pads 2.1, 3.1: both are pins of U4."""
+    esd = ("MODULE_USBLC6", [("2.1", "IO1", "passive"), ("3.1", "GND", "passive")], [])
+    spec = mk({"J1": JACK, "U4": ("USBLC6", "x:MODULE_USBLC6", {})}, {}, [esd])
+    spec["nets"] = [{"name": "DP", "nodes": [["J1", "1"], ["U4", "2.1"]]}, {"name": "GND", "nodes": [["J1", "2"], ["U4", "3.1"]]}]
+    d = Drawing(spec)
+    d.place("J1", (50.8, 101.6), mirror="y")
+    d.place("U4", (127, 101.6))
+    join(d, "DP", ("J1", 1), ("U4", "2.1"), how)
+    d.power("GND", d.pin("J1", 2).at)
+    d.power("GND", d.pin("U4", "3.1").at)
+    r = judge(d, tmp_path)
+    if how == "wire":
+        good(r, "protection")
+    else:
+        only(r, "protection", "U4", "J1", "DP")
+    f = tmp_path / "s.kicad_sch"
+    assert {n for ref, n in View(f, spec).pin if ref == "U4"} == {"2.1", "3.1"}
+    assert O.check(f, spec)["O1"]["checked"]

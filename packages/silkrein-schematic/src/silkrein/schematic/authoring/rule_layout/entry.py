@@ -13,6 +13,7 @@ from .captions import FAULTS
 from .counts import metrics
 from .emission import with_flag_wires
 from .layout import MAX_EVALS, NoDrawing, lay_out
+from .likeness import drawn_alike
 from .reading import Reading, Substitution
 from .rules import Rule, check_rules
 from .search import Stop
@@ -36,6 +37,7 @@ class Report:
     hidden: Mapping[str, tuple[str, ...]] = field(default_factory=dict)  # ref -> open unnamed pads
     notes: tuple[str, ...] = ()  # written on the sheet
     joined_by_name: tuple[str, ...] = ()  # nets no wire could be drawn for
+    like: tuple[tuple[tuple[str, ...], bool], ...] = ()  # groups of like channels: drawn alike?
     unnamed: tuple[str, ...] = ()  # nets whose name the sheet does not show: KiCad names them
     renamed: Mapping[str, str] = field(default_factory=dict)  # net of the spec -> name on the sheet
     left_out: Mapping[str, Mapping] = field(default_factory=dict)  # ref -> {unit: pads}, not drawn
@@ -157,5 +159,6 @@ def _found(d, model, trace):
         "rules": check_rules(d, model, [*trace["notes_left"], *trace["regions_left"]]),
         "faults": counts | {k: flagged[k] for k in FAULTS if k in flagged},
         "notes": tuple(t for t, _at in d.notes),
+        "like": tuple(drawn_alike(model, d)),
         "unnamed": tuple(sorted({n["name"] for n in model.source["nets"]} - named)),
     }
