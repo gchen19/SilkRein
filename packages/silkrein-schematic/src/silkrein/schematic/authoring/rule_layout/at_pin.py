@@ -39,7 +39,7 @@ class AtPin:
     def __init__(self, net, nodes, chip, side):
         self.net, self.nodes, self.chip, self.left = net, nodes, chip, side in ("L", -1)
 
-    def worth(self, _m):
+    def worth(self, _m, _s):
         return math.inf
 
     def miss(self, _m, s):
