@@ -1,8 +1,8 @@
 """The two summary blocks ``verify`` adds to ERC and DRC (#402).
 
-``bring_up`` runs the five board-start checks an agent otherwise has to know
+``bring_up`` runs the six board-start checks an agent otherwise has to know
 by name (boot straps, boot sequence, power cycles, floating control pins,
-voltage mismatches) on ONE net graph. ``legibility`` counts what
+voltage mismatches, BOOT / COMP / SS wiring) on ONE net graph. ``legibility`` counts what
 ``score_schematic(lens="eyeball")`` calls LETHAL or HARD, on every sheet of the
 project. Both give counts, a few worst rows and the name of the tool that
 returns everything; neither re-derives a verdict of its own.
@@ -175,6 +175,16 @@ def _voltage(b: _Board) -> dict:
     return out
 
 
+def _support_pins(b: _Board) -> dict:
+    from silkrein.analysis.analysis import check_support_pins
+    rep = check_support_pins(b.graph)
+    if not rep["support_pins"]:
+        return _not_assessed("no bootstrap, compensation or soft-start pin recognised by name")
+    rows = [_pick(v, "ref", "pin", "name", "kind", "reason") for v in rep["violations"]]
+    return _verdict(rep["violation_count"], rows, pins=len(rep["support_pins"]),
+                    suppressed=rep["suppressed_count"])
+
+
 #: check -> (the tool with the full result, the summary of it)
 CHECKS: dict[str, tuple[str, Callable[[_Board], dict]]] = {
     "strap_conflicts": ("check_strap_conflicts_tool", _straps),
@@ -182,6 +192,7 @@ CHECKS: dict[str, tuple[str, Callable[[_Board], dict]]] = {
     "power_cycles": ("check_power_cycles_tool", _power_cycles),
     "floating_control_pins": ("check_floating_pins", _floating),
     "voltage_mismatches": ("check_voltage_mismatch_tool", _voltage),
+    "support_pins": ("enhanced_erc_report", _support_pins),
 }
 
 
@@ -204,7 +215,7 @@ def bring_up(sch: Path | None, describe: Callable[[Path], dict], *,
     for name, (tool, run) in CHECKS.items():
         try:
             got = run(board)
-        except Exception as exc:  # one check must not hide the other four
+        except Exception as exc:  # one check must not hide the others
             got = {"status": FAILED, "error": _error(exc)}
         checks[name] = {**got, **_tool(tool)}
     by_status = {s: [n for n, c in checks.items() if c["status"] == s]

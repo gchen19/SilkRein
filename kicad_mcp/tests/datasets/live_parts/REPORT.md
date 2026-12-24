@@ -9,6 +9,11 @@ listed in each file's `uncertain`. Coordinates are millimetres, top view, +Y
 down. Pages are PDF page indexes. `comparison.json` normalises rotation and reports
 mirroring separately.
 
+A pin that only takes an external part (bootstrap, compensation, soft start) is typed
+`passive`, whatever the datasheet's I/O column says, because the datasheets disagree with each
+other on it: BOOT is P, O and I in this set. `datasheet_type` keeps the type
+the datasheet's own label gives. `SS/TR` stays `input`: it may follow another supply (#743).
+
 ## A. TPS61088 (RHL0020A): is `vqfn_rhl0020a()` mirrored? Yes.
 
 TI numbers the package **counter-clockwise from pin 1 in top view**. The

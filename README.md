@@ -259,8 +259,8 @@ When generating a KiCad project from a spec, **three steps run every time, in or
    `rule_severities` overrides for cosmetic warnings, so any DRC violation left
    is actionable.
    The same result carries `bring_up` (boot straps, boot sequence, power cycles,
-   floating control pins, voltage mismatches) and `legibility` (LETHAL / HARD
-   counts over every sheet). `not_assessed` there means nothing was recognised to
+   floating control pins, voltage mismatches, BOOT / COMP / SS wiring) and
+   `legibility` (LETHAL / HARD counts over every sheet). `not_assessed` there means nothing was recognised to
    check; it is not a pass.
 3. **`render_schematic(sch_path, out_png)` — render to PNG and *actually look at
    the image*.** ERC-clean doesn't mean legible. `score_schematic` grades

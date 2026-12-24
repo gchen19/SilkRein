@@ -1176,6 +1176,10 @@ compensation_network, multi_channel_repeat, current_mirror, coupled_mirror).
 - ERC strap handling (SR-3262): `sch/pwr_flag_pin_map.py:build_pro_with_flag_straps` writes the
   `.kicad_pro` `erc.pin_map` with the bidirectional/power_out pair cleared. Authoring calls it
   and reports `erc_flag_straps`.
+- Support pins (#743): `core/authoring/sch/support_pins.py` says why a pin is passive (bootstrap,
+  compensation, soft start, unknown), `analysis/analysis/support_pins.py` checks its wiring, and
+  `sch/support_pin_notes.py` writes the note after layout. Authoring calls them through
+  `support_pin_check.py` and reports `support_pins`; a sheet with no finding is not touched.
 
 #### Serialize
 

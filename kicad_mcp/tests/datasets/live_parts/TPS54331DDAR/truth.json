@@ -390,7 +390,8 @@
   {
    "number": "1",
    "name": "BOOT",
-   "type": "output",
+   "type": "passive",
+   "datasheet_type": "output",
    "evidence": "I/O 'O': A 0.1-μF bootstrap capacitor is required between the BOOT and PH pins",
    "page": 3
   },
@@ -411,7 +412,8 @@
   {
    "number": "4",
    "name": "SS",
-   "type": "input",
+   "type": "passive",
+   "datasheet_type": "input",
    "evidence": "I/O 'I': This pin is slow-start pin",
    "page": 3
   },
@@ -425,7 +427,8 @@
   {
    "number": "6",
    "name": "COMP",
-   "type": "output",
+   "type": "passive",
+   "datasheet_type": "output",
    "evidence": "I/O 'O': error-amplifier output and the input to the PWM comparator",
    "page": 3
   },

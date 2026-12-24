@@ -165,8 +165,8 @@ the list, never with the length of a list that `truncated` names.
 
 `verify` also returns two summary blocks (#402), the same at every `max_rows`:
 
-* `bring_up`: boot straps, boot sequence, power cycles, floating control pins and voltage
-  mismatches, run on one net graph. Each check has a `status` (`findings`, `no_findings`,
+* `bring_up`: boot straps, boot sequence, power cycles, floating control pins, voltage
+  mismatches and the wiring of BOOT, COMP and SS pins (#743), run on one net graph. Each check has a `status` (`findings`, `no_findings`,
   `partly_assessed`, `not_assessed`, `failed`), its counts, up to three `worst` rows, and
   the `tool` that returns everything (`tool_not_served` under a profile without it).
   `assessed` and `not_assessed` name the checks. Pins and rails resolve by name, so a
