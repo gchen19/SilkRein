@@ -30,7 +30,7 @@ _GOLDENS = Path(__file__).parent / "goldens" / "sch_gd_emit"
 _KICAD = shutil.which("kicad-cli")
 needs_kicad = pytest.mark.skipif(_KICAD is None, reason="kicad-cli not on PATH")
 
-SHEETS = ["opamp_difference", "mosfet_gate_drive", "crystal_damping_r", "led_bank4", "lt8640"]
+SHEETS = ["opamp_difference", "mosfet_gate_drive", "crystal_damping_r", "led_bank4", "lt8640s"]
 
 
 def _copy(name: str, out: Path) -> Path:
