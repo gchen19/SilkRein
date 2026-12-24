@@ -87,13 +87,22 @@ def _label_crossing_cost(pool) -> float:
     return LABEL_TEXT_CROSSING_COST * len(plain_label_crossings(pool))
 
 
-def _level_again(geometry, level, parts, catalog, bodies, diag) -> None:
-    """The names of ``level`` that the descent stood up pass R3's own test (#366): level again,
-    or upright because level covers something, with the record that says so."""
-    stood = [lab for lab in level if round(lab.rotation) % 180]
-    if stood:
-        zones = list(pin_text_zones_by_pad(parts, catalog).values())
-        _horizontalize_net_labels(geometry, bodies or {}, diag, zones, only=stood)
+def _level_again(level, build_pool, lie_down, diag) -> None:
+    """The names of ``level`` that the descent stood up pass R3's own test (#366): level again
+    (``lie_down``), or upright because level covers something, with the record that says so. That
+    test does not see wires, so a name that a foreign wire would cross stays upright too."""
+    for lab in level:
+        up = lab.rotation
+        if not round(up) % 180:
+            continue
+        crossed = _label_crossing_cost(build_pool())
+        lie_down(lab)
+        if lab.rotation != up and _label_crossing_cost(build_pool()) > crossed:
+            lab.rotation = up
+            if diag is not None:
+                diag.record(component="wire_hygiene", subject=lab.net, decision="kept_vertical",
+                            rule="net_label_horizontal",
+                            rationale=f"{lab.net} stays {int(up)}: level, a wire crosses it")
 
 
 @work_bound.stage("glyph_label_refine")
@@ -372,7 +381,9 @@ def refine_power_glyphs(
         if not improved:
             break
 
-    _level_again(geometry, level, parts, catalog, ref_bboxes, diag)
+    zones = list(pin_text_zones_by_pad(parts, catalog).values())
+    _level_again(level, _build_pool, lambda lab: _horizontalize_net_labels(
+        geometry, ref_bboxes or {}, diag, zones, only=[lab]), diag)
     lexf, costf, objf, _idsf = _score()
     return {
         "n_accepted": n_accepted,
