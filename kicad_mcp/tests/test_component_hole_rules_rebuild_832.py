@@ -40,14 +40,14 @@ def _about_rules(result: dict) -> list[str]:
 
 def test_a_rebuild_on_another_profile_takes_them_out(tmp_path):
     _first, dru = _build(_spec("jlcpcb_2layer"), tmp_path)
-    assert _HOLE_RULES <= set(rule_names(dru.read_text()))
+    assert set(rule_names(dru.read_text())) >= _HOLE_RULES
 
     again, dru = _build(_spec("jlcpcb_2layer"), tmp_path)
-    assert _HOLE_RULES <= set(rule_names(dru.read_text()))
+    assert set(rule_names(dru.read_text())) >= _HOLE_RULES
     assert _about_rules(again) == []
 
     other, dru = _build(_spec("generic_2layer"), tmp_path)
-    fresh, fresh_dru = _build(_spec("generic_2layer"), tmp_path / "fresh")
+    _fresh, fresh_dru = _build(_spec("generic_2layer"), tmp_path / "fresh")
     assert dru.exists() == fresh_dru.exists()       # as in a new directory
     left = set(rule_names(dru.read_text())) if dru.exists() else set()
     assert not _HOLE_RULES & left
@@ -58,10 +58,10 @@ def test_a_users_rule_beside_them_is_kept(tmp_path):
     _first, dru = _build(_spec("jlcpcb_2layer"), tmp_path)
     dru.write_text(dru.read_text() + _MINE)
 
-    again, dru = _build(_spec("jlcpcb_2layer"), tmp_path)
+    _again, dru = _build(_spec("jlcpcb_2layer"), tmp_path)
     assert {"mine", *_HOLE_RULES} <= set(rule_names(dru.read_text()))
     assert _MINE in dru.read_text()
 
-    other, dru = _build(_spec("generic_2layer"), tmp_path)
+    _other, dru = _build(_spec("generic_2layer"), tmp_path)
     assert "mine" in rule_names(dru.read_text())
     assert not _HOLE_RULES & set(rule_names(dru.read_text()))
