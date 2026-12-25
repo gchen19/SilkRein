@@ -5398,13 +5398,16 @@ flow depends on them, neither is a gate.
   supply, or the bus's own SDA/SCL; `firmware/i2c_eeprom.py` for 24LC / 24AA /
   AT24C / M24C / CAT24 EEPROMs, by maker and density); any other part, or a
   strap on a GPIO, is a comment naming the candidates, never an invented
-  `reg`. A strap net counts as ground or supply only when a `power_in` /
+  `reg`; so are two parts at one address, and a part when only one bus line is
+  known. A strap net counts as ground or supply only when a `power_in` /
   `power_out` pin is on it as well as the name (#709), so a sheet whose
   symbols type no pin as power leaves every such strap open. Which straps an
   EEPROM listens to is mostly recalled from datasheets, not re-read: check it. A connector on a
-  bus is a comment. `compatible`, `spi-max-frequency` and the `cs-gpios`
-  active level (`1`, active-low) are always GUESSED. Interrupt and reset
-  lines a device shares with the MCU are listed, not written as properties.
+  bus is a comment. `compatible` and `spi-max-frequency` are always GUESSED, and
+  so is the `cs-gpios` active level (`1`, active-low) where nothing on the net is
+  marked. A device's reset and interrupt line is written (`reset-gpios`,
+  `interrupts-extended`, property name GUESSED) where its active level is read
+  (#710, next section but one), else listed in a comment.
   Raw cells are used so plain `dtc` compiles it without `cpp`.
 - **Third-party checks run in the tool, and say when they did not.**
   `compile_check` (`cc`/`gcc`/`clang -std=c99 -Wall -Wextra -Werror`) and
@@ -5418,7 +5421,8 @@ flow depends on them, neither is a gate.
   naming the SPI data net `DISPLAY_SPI_MOSI` (+1, `spi2_mosi_pb15`) and naming
   header J8's pins 5-8 after the far end's direction (+4, both UARTs). The 26
   left are not peripheral pins and no edit derives them: 23 nets that are
-  plain GPIO lines (enables, status, interrupts, SWD, BOOT0), the display's
+  plain GPIO lines (enables, status, interrupts, SWD, BOOT0; #710 reads the flags of
+  some of them, below), the display's
   chip select (a GPIO in Zephyr, `cs-gpios` in the overlay) and the two
   auto-named nets. They are what the C header and `gpio-line-names` are for.
 
@@ -5534,8 +5538,8 @@ flow depends on them, neither is a gate.
   `placeholders` does nothing (the result says why).
 - **Not written, because no schematic says it:** the clock tree (`&rcc`; the
   oscillator pins' nets are listed as facts — a placeholder at most), UART
-  `current-speed` (a placeholder at most), I2C addresses and child devices, `zephyr,console`, `compatible`'s
-  vendor prefix, `board.cmake` (flash runner), `Kconfig.defconfig`, the
+  `current-speed` (a placeholder at most), a bus device's `compatible`, `zephyr,console`, the board
+  `compatible`'s vendor prefix, `board.cmake` (flash runner), `Kconfig.defconfig`, the
   twister `<board>.yaml`, sleep pinctrl states.
 - **Compile status.** With a Zephyr 4.4.0-rc3 workspace the three test
   boards preprocess and compile with `dtc` (every include and `&label`
@@ -5552,6 +5556,41 @@ flow depends on them, neither is a gate.
   `[a-z0-9_]`, with the reference appended when two nRF/STM32 parts are on
   the sheet. The file layout changed from SR-2585's single
   `<project>_<ref>.zephyr.dts`.
+
+## Firmware handoff — GPIO flags, LEDs, keys and bus devices (#710)
+
+- **One derivation for both devicetree writers** (`firmware/sheet_facts.py`,
+  `firmware/bus_devices.py`): the Zephyr skeleton and the Linux overlay give a
+  part the same address and a line the same level. Zephyr's child nodes carry
+  `reg` and no `compatible`; the Linux ones carry a GUESSED one.
+- **Active level comes from a mark, or from how an LED or switch is wired.** Marks:
+  `_N`, `#`, `~{…}`, a lower-case `n` before or after an upper-case word, and the
+  words `NRST`, `CSN`, `NSS`, `RSTN`, `NCS`, `INTN` … on the net or on a device's pin
+  (also past one series resistor). `X_N` beside an `X_P` is a differential leg.
+  **An unmarked name decides nothing**: `BQ25622_INT`, `_CE` and `_QON` on
+  `solar_charger` are active low by the datasheet and drawn unmarked, so they are
+  TODOs naming both levels. A plain `EN` / `ON` pin is quoted, never used, and on a
+  net marked active low it makes a TODO. A mark on a connector's pin alone does not decide.
+- **A pull resistor is reported, not turned into `GPIO_PULL_UP`.** That flag turns on
+  the MCU's own resistor, which a line with one on the board does not need. It
+  counts only when it goes to a net named like a rail with a power pin on it.
+  Resistor arrays are not read. A do-not-populate part is not read at all.
+- **A key needs its pull resistor.** A switch with none is a TODO naming
+  `GPIO_PULL_UP | GPIO_ACTIVE_LOW` and the missing resistor; so is an open-collector
+  output with no pull-up. An LED needs a series resistor and a rail on its far side, and
+  nothing else on the line: one driven through a transistor, or hung on a device's
+  status output, is not a `gpio-leds` node. `zephyr,code` / `linux,code` is never read.
+- **Other marked lines go to `zephyr,user`** in the Zephyr board. Their direction is not
+  stated. Device reset / interrupt lines are there too, and quoted in the device's node,
+  since the property name belongs to the binding.
+- **`solar_charger`: 3 of 34 pins before; 10 now** (3 peripheral, 1 LED, 1 key, 5
+  marked lines), 24 TODOs, was 31. Of those, 15 plain lines and the chip select have
+  no mark, 4 are the UART nets, 1 is `DISPLAY_SPI_DATA`, 3 are SWD.
+- **What was checked.** `dtc` compiles the overlay of every family, and the Zephyr
+  `.dts` with stubs in place of the SoC's files. The new nodes were not compiled against a
+  real Zephyr checkout or booted under Linux, and nothing ran on hardware.
+- **Not covered: Linux processors** (Raspberry Pi CM, i.MX, AM335x, Allwinner,
+  Rockchip). `linux_dts` still refuses them as "no MCU".
 
 ## Firmware handoff — the Zephyr skeleton for RP2040 and ESP32 (#465)
 

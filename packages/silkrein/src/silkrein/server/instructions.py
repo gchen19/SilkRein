@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-MAX_WORDS = 250
+MAX_WORDS = 285
 
 _TOOL = re.compile(r"`([a-z0-9_]+)`")
 
@@ -32,6 +32,10 @@ legibility. "not_assessed" means nothing was checked; it is not a pass.""",
 not mean a readable sheet. `render_pcb` does the same for the board.""",
         "Route: `autoroute`, then `verify` the routed board.",
         "Release: `export_fab_package`.",
+        """Firmware: `check_pinmux`, then `export_pin_map` with out_dir. After a pin change, \
+export again.""",
+        """Sign off: `design_review`, then `check_design_records`: rerun what is stale, and say \
+why a record changed with `record_design_change`.""",
         """Finish: fix every error, start-up finding and LETHAL or HARD legibility defect \
 `verify` reports, or say plainly which remain and why.""",
     )),

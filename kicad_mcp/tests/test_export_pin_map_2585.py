@@ -367,7 +367,10 @@ def test_stm32_zephyr_skeleton_spells_nodes_only_when_the_net_name_does():
     # role), so SR-2585's line is now a TODO naming both
     assert "&spi1" not in dts and "spi1_sck_master_pa5" in todo["PA5"]["reason"]
     assert todo["PA5"]["gpio"] == "<&gpioa 5 FLAGS>"
-    assert "PC13" in todo                               # the LED: a plain GPIO
+    # #710: the LED on PC13 has a resistor and a rail, so it is written as one
+    assert "PC13" not in todo
+    (led,) = [g for g in sk["gpio"] if g["name"] == "PC13"]
+    assert led["use"].startswith("led ") and led["gpio"].startswith("<&gpioc 13 GPIO_ACTIVE_")
     assert "not checked" in dts and "-pinctrl.dtsi" in dts
 
 
