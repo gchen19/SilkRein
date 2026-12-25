@@ -39,8 +39,10 @@ from typing import Any, Optional
 import sexpdata
 from silkrein.core import sexpr
 from silkrein.core.authoring.sch.support_pins import marked_texts
+from silkrein.core.schematic_upgrade import current_format_text
 from silkrein.parts.authoring.symbol_lib import lib_symbols_body_style
 
+from .sch import spec_net_names
 from .sch.emit import (
     parse_net_intent_property_name as _parse_net_intent_property_name,
 )
@@ -933,13 +935,13 @@ def extract_spec(sch_path: Path | str) -> dict:
     """
     sch_path = Path(sch_path)
     tree = sexpr.load(sch_path)
-    raw = sch_path.read_text()
     lib_block = sexpr.first(tree, "lib_symbols")
     # SR-1785: pins of the body style the instances draw, not every style's.
     lib_pins = (_parse_lib_symbol_pins(lib_symbols_body_style(lib_block))
                 if lib_block is not None else {})
     parts = extract_parts(tree)
     nets = extract_nets(tree, parts, lib_pins)
+    spec_net_names.restore(nets, sch_path, tree, parts)
 
     # 4c-1a + 4c-1b: round-trip document-layer primitives.
     rectangles = _extract_rectangles(tree)
@@ -1077,7 +1079,7 @@ def extract_spec(sch_path: Path | str) -> dict:
             "junction_count": len(junctions),
             "net_purpose_count": len(net_purposes),
         },
-        "_lib_symbols": _extract_lib_symbol_blocks(raw),
+        "_lib_symbols": _extract_lib_symbol_blocks(current_format_text(sch_path)),
         "parts": [
             {
                 "ref": p["ref"],

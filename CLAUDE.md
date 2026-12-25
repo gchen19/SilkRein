@@ -54,6 +54,19 @@ steps run every time, in order**:
    schematic stage reads — `at_mm` and `rotation_deg` included — so only an
    identical spec, a `board`-block change or a `pcb_at_mm` / `pcb_rotation_deg`
    change is reused.
+   **Which engine draws the sheet (#366).** `sheet_layout="auto"`, the default, draws a
+   single sheet of up to 15 parts by the owner's drafting rules
+   (`experiments/rule_layout/OWNER_RULES.md`) when the spec, the options and the lock fix
+   no pose on it; every other sheet, and any rule-drawn one that misses a check, is
+   sch_gd's. `"search"` always takes sch_gd, `"rule"` also draws over legacy `at_mm` and
+   on larger sheets. Read `result["sheet_layout"]`: who drew it and why, symbols it
+   replaced, rules it missed, and `cut_short` when the clock or a stop ended its search.
+   Give a part KiCad's own symbol, not a header strip: the
+   spec check names the one that fits (`parts.chip_as_connector`).
+   Last, each sheet's visible Reference / Value texts, and nothing else, are moved
+   to a free place (`place_captions=True`, the default; `result["captions"]`).
+   `lever_selection` was scored before that. A caption moved by hand is redrawn by
+   the next build, as before.
    `<name>.kicad_mcp.records/` (#471) is the design-record index: one entry per
    record (spec, constraints, trace, schematic, rules, fab profile, lock, last build / ERC /
    DRC / route / review / fab package) and

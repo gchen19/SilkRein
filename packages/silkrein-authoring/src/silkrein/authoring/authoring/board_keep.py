@@ -24,6 +24,11 @@ What happens to an edited file is ``on_board_edited``:
 * ``"refuse"``: :class:`BoardEditedError` before any file of the bundle is written.
 * ``"overwrite"``: today's behaviour before #251 — replaced, but still warned.
 
+The record of a board whose sheet the rule layout drew (#366) also holds ``net_names``,
+``{spec net: board net}``: that board carries the names of its sheet. A net somebody named can
+stand there under a name KiCad made up, and a ground or supply the spec left unnamed under a
+proper name. ``board_net_names.followed_names`` reads it.
+
 A first build, and a rebuild of an untouched bundle, find nothing: no backup, no
 warning, and the same files as before.
 """
@@ -149,12 +154,20 @@ def _warning(entry: dict) -> str:
             "overwritten (on_board_edited='overwrite') — no copy kept")
 
 
+def _unlike_names(pcb_result: dict) -> dict[str, str]:
+    """``{spec net: board net}`` of the nets nothing on the sheet names (#159), and of those only
+    the sheet names (#366): the two that the board alone does not tell from a rename."""
+    sync = pcb_result.get("schematic_sync") or {}
+    return {f["spec_net"]: f["board_net"] for f in sync.get("auto_names_followed") or ()
+            if f.get("why") in ("unnamed_wire", "named_on_sheet")}
+
+
 def settle_and_record(kept: list[dict], pcb_result: dict, pcb_path: Path | str,
-                      pro_path: Path | str, dru_path) -> None:
+                      pro_path: Path | str, dru_path, *, names: bool = False) -> None:
     """Run when the board tail has written its last byte: keep only the backups the
     build needed, say each in ``pcb_result["warnings"]`` and
     ``pcb_result["board_preserved"]``, and record the hashes of what this build left
-    (the ``.kicad_dru`` only when this build wrote it)."""
+    (the ``.kicad_dru`` only when this build wrote it). ``names`` records ``net_names``."""
     kept = _settled(kept)
     if kept:
         pcb_result["warnings"] = [*(pcb_result.get("warnings") or []),
@@ -162,5 +175,7 @@ def settle_and_record(kept: list[dict], pcb_result: dict, pcb_path: Path | str,
         pcb_result["board_preserved"] = kept
     written = [Path(pcb_path), Path(pro_path), *([Path(dru_path)] if dru_path else [])]
     files = {p.name: _sha256(p) for p in written if p.is_file()}
-    record_path(pcb_path).write_text(json.dumps(
-        {"version": _RECORD_VERSION, "files": files}, indent=2, sort_keys=True) + "\n")
+    record = {"version": _RECORD_VERSION, "files": files}
+    if names and (unlike := _unlike_names(pcb_result)):
+        record["net_names"] = unlike
+    record_path(pcb_path).write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")

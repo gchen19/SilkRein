@@ -98,7 +98,8 @@ def test_compiler_resolves_recipe_widths():
 def test_recipe_emits_wide_net_classes(tmp_path):
     _register()
     res = build_project(_SPEC, tmp_path / "wide", project_name="tps61235",
-                        place_board=True, layout_recipes=["tps61235"])
+                        place_board=True, layout_recipes=["tps61235"],
+                        sheet_layout="search")   # #366: the spec's net names
     cls, pat = _classes(res["files"]["pro"])
     assert cls.get("Wide_SW") == 0.4 and cls.get("Wide_VOUT") == 0.6
     # the wide pattern replaces the net's prior class assignment (one match each)
@@ -198,7 +199,7 @@ def test_wide_traces_route_wider_and_lower_resistance(tmp_path):
     def route(tag, recipe):
         b = build_project(_SPEC, tmp_path / tag, project_name="tps61235",
                           place_board=True, layout_recipes=[recipe],
-                          wide_net_escapes=True)
+                          wide_net_escapes=True, sheet_layout="search")
         src = Path(b["files"]["pcb"])
         out = tmp_path / tag / "routed.kicad_pcb"
         shutil.copy(src.with_suffix(".kicad_pro"), out.with_suffix(".kicad_pro"))

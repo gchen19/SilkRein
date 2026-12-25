@@ -1021,7 +1021,17 @@ a docstring.
   `reuse_pose.stamp` re-stamps the lock.
 - `_emit_schematic_multi` (l.510) → `sch.hierarchy:build_multi_sheet_project`, which calls
   `build_sch` once per sub-sheet (`hierarchy.py` l.1019) and then `_build_root_sch` (l.1102).
-- `_renumber_package_pins` → `sch.package_pin_numbers` (SR-2282). `_project_rules` →
+- `_renumber_package_pins` → `sch.package_pin_numbers` (SR-2282).
+- `rule_sheet_stage.single_sheet` picks the engine of a single sheet (`sheet_layout.why_not` decides
+  from the spec, the options and the lock). The rule layout draws in a scratch directory
+  (`sch.rule_bridge:draw_sheet` → `rule_layout:draw`), the sheet goes through the pin renumber, the
+  captions and every check, and only then to `out_dir`; any miss falls back to
+  `_emit_schematic_single`. The lock's `sheet_layout` mark keeps who drew the sheet and what was
+  moved by hand. The board of a rule-drawn sheet follows its net names (#159).
+- `caption_stage.settle_captions` → `sch.caption_place:place_captions` (plots with kicad-cli, then
+  `caption_sheet` / `caption_ink` / `caption_candidates` / `caption_choose`) and
+  `sch.sheet_reuse:record_captions/placed_captions`.
+- `_project_rules` →
   `sch.pwr_flag_pin_map:build_pro_with_flag_straps` (SR-3262 `erc.pin_map`).
 - Post-emit scans in `authoring/emit_scans.py` call `sch.boundary_score:score_schematic`,
   `sch.obstacle_pool_parser:build_pool_from_sch`, `sch.wire_across_flag:crossed_nets`,
@@ -1225,7 +1235,8 @@ It reuses `sch/emit.py` element emitters. `gd_bridge._ser_to` turns on the ship-
     every `silkrein` package source digest and version, symbol libraries, env switches and
     `PYTHONHASHSEED`. Any source edit or a server restart without a fixed seed invalidates them.
 - `reuse_schematic=True` (authoring `_reuse_decision`) is a separate, whole-sheet reuse keyed on
-  `netlist_hash` plus `reuse_pose.verdict`.
+  `netlist_hash` plus `reuse_pose.verdict`. It keeps the sheet of either engine; one it cannot
+  keep goes to the engine `sheet_layout` picks (`rule_sheet_stage.single_sheet`).
 
 #### Hierarchy and partitioning
 
@@ -2076,7 +2087,8 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
    - `schematic=False` goes to `_board_only_build`.
    - Otherwise `outline_error_first` checks first whether the requested outline can hold the placement (SR-3447). It returns a board-only early refusal if not.
 7. **Schematic emission (calls into silkrein.schematic).**
-   - **Single sheet** (`_emit_schematic_single`, `stages.py:581`):
+   - **Single sheet** (`rule_sheet_stage.single_sheet`, #366): by the drafting rules, or by the search
+     engine (`_emit_schematic_single`, `stages.py:581`), which goes:
      - `_reuse_decision` hashes the netlist (`lockfile.netlist_hash_for`) and compares it with the lock (SR-1231/3272/3311).
      - The global-label promotion mode is resolved (`"one"` by default, SR-1797).
      - `build_sch(spec_dict, engine="sch_gd", preserve_edits, lever_budget_seconds, sch_gd_levers, global_nets/one_global_nets)` runs inside the `sheet_reuse.policy` context (SR-3275).
@@ -2085,6 +2097,7 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
      - `gate_authored_splits` re-emits an authored sheet whole and decides whether to keep the planner's split.
      - `_emit_schematic_multi` then calls `build_multi_sheet_project`.
    - **Both paths** run `_renumber_package_pins` (SR-2282), which rewrites the `lib_symbols` of letter-pin discrete parts so their pins carry the pad numbers.
+   - **Then `caption_stage.settle_captions`** (`place_captions=True`, the default) moves the visible Reference / Value texts of each sheet's parts, and nothing else, to a free place (`schematic/authoring/sch/caption_place.py`). A sheet reused from disk is skipped, a `"kept"` one already has its captions, and any failure leaves the sheet as laid out. The report is `result["captions"]`.
 8. **Board tail** (`_emit_board`, `stages.py:853`; the same code for single-sheet, multi-sheet and board-only builds):
    - `build_pro_with_flag_straps` writes the project file and the ERC `pin_map` for strap pins (SR-3262).
    - `_predict_identity` provides the no-connect pad names.
@@ -2096,6 +2109,7 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
 9. **Scans and grades** (`_scan_and_grade`, `stages.py:939`):
    - The emit-block LETHAL scans (`emit_scans.py`): wire-on-pin, net-merge, visual-short, wire-on-body and other. Each refuses only when its `strict_*` gate is on.
    - Wires across flags, and stacked symbols.
+   - A sheet a scan could not read is noted (`unread_sheets.py`), not counted as clean: `scans_unchecked` lists it, and a `strict_*` gate that is on refuses when the sheet is one this build wrote.
    - **`netlist_partition`:** `emit_scans._scan_netlist_partition` gets kicad-cli's netlist of the root sheet and compares it with the circuit (the logic is in `core/authoring/netlist_partition.py:check_netlist_partition`). It refuses on `merged` or `split` entries under `strict_net_merge`, and never on a schematic reused from disk. `with_net_names` folds in the `renamed` / `auto_names_followed` results.
    - The isolation report proves the spacing rules reached the `.kicad_dru` and `.kicad_pro`.
    - A `ValueError` from this stage is re-raised by `refusal_with_context`, which lists the files left on disk (SR-2570).
@@ -2103,7 +2117,8 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
 11. **Result assembly:**
     - `_single_sheet_result` (157 lines), `_multi_sheet_result` (176) or `_board_only_result`.
     - `_finished` then adds `erc_flag_straps` and `board_load`, KiCad's own load check of the written board (`core.board_load_check`, SR-3512).
-    - The result keys are `ok, engine, strict_defaults, isolation_ok, isolation, out_dir, sheet_uuid, files{pro,sch,pcb,lock,dru}, warnings, netlist_partition, lever_selection, schematic_reuse, placement, stitching, outline_fit, stackup, antenna, schematic_sync`, plus optional diagnostic blocks that appear only when they fire.
+    - `build_checks.BuildChecks.add` runs last, after every file is written: `schematic_erc` (KiCad's ERC of the delivered root sheet), `spec_check` (the read-only `spec_check.py` on the spec as given, without the motif forecast) and, when a selection measurement did not run, `selection_unmeasured`. Report-only.
+    - The result keys are `ok, engine, strict_defaults, isolation_ok, isolation, out_dir, sheet_uuid, files{pro,sch,pcb,lock,dru}, warnings, netlist_partition, lever_selection, schematic_reuse, captions, placement, stitching, outline_fit, stackup, antenna, schematic_sync, scans_unchecked, schematic_erc, spec_check`, plus optional diagnostic blocks that appear only when they fire.
 12. **MCP wrapper** (`server/tools/authoring.py:485`, 604 lines including a 435-line docstring):
     - It pre-validates with `parse_spec(strict=False)`, then the library parses again with `strict=True`.
     - It validates `sch_gd_levers` against `known_lever_names()` and builds a `PourStyle` from 8 flat `pour_*` arguments.

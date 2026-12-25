@@ -426,7 +426,8 @@ def test_build_project_ships_the_dru_rules_and_the_netclasses(tmp_path: Path):
     """SR-750's acceptance criterion. Deriving without emitting, or emitting the
     rules without the classes they condition on, is a structured failure."""
     res = build_project(_opto_spec(), tmp_path, project_name="iso",
-                        strict_footprints=False)
+                        strict_footprints=False,
+                        sheet_layout="search")            # #366: the spec's net names
     assert res["isolation_ok"] is True
     assert res["isolation"]["checked"] is True
     assert res["isolation"]["emitted"]["verified"] is True

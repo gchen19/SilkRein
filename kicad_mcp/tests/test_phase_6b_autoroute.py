@@ -59,6 +59,7 @@ def test_list_unrouted_finds_voltage_divider_vout(tmp_path: Path):
             {"name": "GND",  "nodes": [["R2", "2"]]},
         ]},
         tmp_path, project_name="d",
+        sheet_layout="search",       # #366: the board of a rule-drawn sheet has KiCad's name
     )
     summary = list_unrouted_nets(tmp_path / "d.kicad_pcb")
     assert summary["ok"]

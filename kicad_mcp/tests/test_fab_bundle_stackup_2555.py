@@ -294,7 +294,8 @@ def test_tool_lists_impedance_classes_and_says_a_solved_laminate_is_unlisted(
         "spec": _spec(4, fab_profile="jlcpcb_4layer", controlled_impedance=True,
                       impedance_targets=[{"net": "RF", "z0": 50,
                                           "width_mm": 0.2}]),
-        "out_dir": str(tmp_path / "proj"), "project_name": "ci"})
+        "out_dir": str(tmp_path / "proj"), "project_name": "ci",
+        "sheet_layout": "search"})          # #366: the board has the spec's net names
     res = _call("export_fab_package", {
         "project": str(tmp_path / "proj" / "ci.kicad_pro"),
         "out_dir": str(tmp_path / "fab"), "include_3d": False,

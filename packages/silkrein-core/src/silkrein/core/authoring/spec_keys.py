@@ -37,7 +37,9 @@ def _keys(text: str) -> frozenset[str]:
 #: Level → the keys something reads there. Some are read off the raw dict rather than by
 #: ``parse_spec``: ``draw`` / ``synth_ic_symbols`` (the schematic writer), ``rf`` (the RF
 #: front end), ``parts[].type`` / ``package`` / ``unit_price`` / ``stock`` (the
-#: part-number resolver reads the first two and writes the last three).
+#: part-number resolver reads the first two and writes the last three), ``parts[].units`` /
+#: ``pins`` (the rule layout: the units of a package to draw, which ``layout_spec`` writes
+#: for a part listed once per unit, and ``{pad: {name, type}}``).
 KEYS: dict[str, frozenset[str]] = {
     TOP: _keys("""parts nets metadata annotations junctions review_strictness board
         placement_prefs isolation clusters sheets draw rf synth_ic_symbols"""),
@@ -45,7 +47,7 @@ KEYS: dict[str, frozenset[str]] = {
         pcb_rotation_deg sch_at_mm sch_rotation_deg sheet subsystem properties mpn
         manufacturer datasheet_url distributor_pns role edge dnp purpose placement_hint
         criticality decouples spice label_pins pin_labels pin_map isolation_domain
-        isolation_rating ratings type package unit_price stock"""),
+        isolation_rating ratings type package unit_price stock units pins"""),
     NET: _keys("""name nodes net_style direction purpose show_purpose length_class driver
         consumers current_a pwr_flag driven_external isolation_domain diff_pair_with
         impedance_ohm max_length_mm net_class voltage_v"""),

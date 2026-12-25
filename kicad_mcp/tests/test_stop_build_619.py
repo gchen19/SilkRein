@@ -236,7 +236,8 @@ def _build(spec, out: Path, monkeypatch=None, *, stop_when=None) -> tuple[dict, 
     got: dict = {}
     t0 = time.monotonic()
     job = threading.Thread(target=lambda: got.update(
-        authoring.build_project(spec, str(out), project_name="rc")))
+        authoring.build_project(spec, str(out), project_name="rc",
+                                sheet_layout="search")))
     job.start()
     job.join()
     return got, time.monotonic() - t0
@@ -319,7 +320,7 @@ def test_a_stop_with_no_search_left_is_a_complete_build(tmp_path, monkeypatch):
             assert stop_build(str(tmp_path))["ok"]
         return real(*args, **kwargs)
     monkeypatch.setattr(project_builder, "_emit_kept_board", late)
-    got = authoring.build_project(spec, str(tmp_path), project_name="rc")
+    got = authoring.build_project(spec, str(tmp_path), project_name="rc", sheet_layout="search")
     assert got["ok"] and got["stopped_on_request"]["search_cut_short"] is False, got
     assert got["lever_selection"]["reason"] == "selected"
     assert any("complete build" in w for w in got["warnings"])
@@ -328,7 +329,8 @@ def test_a_stop_with_no_search_left_is_a_complete_build(tmp_path, monkeypatch):
 _CHILD = """
 import json, sys
 from kicad_mcp.tools import authoring
-res = authoring.build_project(json.load(open(sys.argv[1])), sys.argv[2], project_name="g0")
+res = authoring.build_project(json.load(open(sys.argv[1])), sys.argv[2], project_name="g0",
+                              sheet_layout="search")
 print("RESULT " + json.dumps({k: res.get(k) for k in ("ok", "stopped_on_request")}))
 """
 

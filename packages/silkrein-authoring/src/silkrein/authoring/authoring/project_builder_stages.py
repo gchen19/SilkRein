@@ -489,7 +489,7 @@ def _emit_schematic_multi(opts: _BuildOptions, circuit, spec_dict_for_gd, out: P
     bare_sheet_local_net_names = opts.bare_sheet_local_net_names
     lever_budget_seconds = opts.lever_budget_seconds
     sch_gd_levers = opts.sch_gd_levers
-    with sheet_reuse.policy(sheet_reuse.policy_for(opts.reuse_schematic)):       # SR-3275
+    with sheet_reuse.policy_of(opts):                                            # SR-3275
         multi_result = build_multi_sheet_project(
             circuit, out,
             project_name=project_name,
@@ -519,10 +519,11 @@ def _emit_schematic_multi(opts: _BuildOptions, circuit, spec_dict_for_gd, out: P
     return multi_result
 
 
-def _reuse_decision(opts: _BuildOptions, spec, circuit, sch_path: Path) -> tuple[str, dict | None]:
+def _reuse_decision(opts: _BuildOptions, spec, circuit, sch_path: Path, *,
+                    pinned=None) -> tuple[str, dict | None]:
     """Stage 5b-i — SR-1231: fingerprint the netlist and decide whether the schematic already
     on disk was built from it. Returns ``(netlist_hash, reuse)``; ``reuse`` is ``None`` unless
-    ``reuse_schematic`` was asked for."""
+    ``reuse_schematic`` was asked for. ``pinned``: see :func:`.reuse_pose.verdict`."""
     reuse_schematic = opts.reuse_schematic
     from silkrein.schematic.authoring.lockfile import lock_path_for as _lock_path_for
     from silkrein.schematic.authoring.lockfile import netlist_hash_for as _netlist_hash_for
@@ -545,16 +546,18 @@ def _reuse_decision(opts: _BuildOptions, spec, circuit, sch_path: Path) -> tuple
             _reuse = {"schematic_reused": False,
                       "reason": "netlist changed since the schematic was emitted"}
         else:
-            _reuse = reuse_pose.verdict(_lp, spec, circuit)   # SR-3311: and the poses match
+            _reuse = reuse_pose.verdict(_lp, spec, circuit, pinned=pinned,       # SR-3311
+                                        asked=opts.sheet_layout)
     return _net_hash, _reuse
 
 
 def _emit_schematic_single(opts: _BuildOptions, circuit, spec, spec_dict_for_gd,
-                           sch_path: Path) -> tuple[dict, dict | None]:
+                           sch_path: Path, decided=None) -> tuple[dict, dict | None]:
     """Stage 5b — the single sheet: the SR-1231 reuse decision, the SR-1277 bare-name promotion,
     then ``build_sch`` (sch_gd, the one engine since SR-1732) or the schematic left on disk, and the
     netlist-hash stamp on the lock. Returns ``(sch_result, reuse)``; ``reuse`` is ``None``
-    unless ``reuse_schematic`` was asked for."""
+    unless ``reuse_schematic`` was asked for. ``decided``: the reuse decision, when the caller
+    took it already."""
     bare_sheet_local_net_names = opts.bare_sheet_local_net_names
     single_sheet_global_labels = opts.single_sheet_global_labels
     stock_library_root = opts.stock_library_root
@@ -563,7 +566,7 @@ def _emit_schematic_single(opts: _BuildOptions, circuit, spec, spec_dict_for_gd,
     lever_budget_seconds = opts.lever_budget_seconds
     sch_gd_levers = opts.sch_gd_levers
     project_name = opts.project_name
-    _net_hash, _reuse = _reuse_decision(opts, spec, circuit, sch_path)
+    _net_hash, _reuse = decided or _reuse_decision(opts, spec, circuit, sch_path)
     # SR-1277 / SR-1797: bare net names on the SINGLE sheet. SR-545 promotes sheet-local nets
     # to ``global_label`` so KiCad names them bare and the schematic agrees with the PCB,
     # but it was gated on ``len(sheet_names) > 1``; a single-sheet build shipped a project
@@ -594,7 +597,7 @@ def _emit_schematic_single(opts: _BuildOptions, circuit, spec, spec_dict_for_gd,
         # ORIGINAL dict spec (run_on_spec re-places from it; the partition / sheet-
         # planning passes above are single-sheet no-ops here). The .pro / .pcb sides
         # below are unchanged. stock_library_root must be None (preloaded-only).
-        with sheet_reuse.policy(sheet_reuse.policy_for(opts.reuse_schematic)):   # SR-3275
+        with sheet_reuse.policy_of(opts):                                        # SR-3275
             sch_result = build_sch(
                 spec_dict_for_gd, sch_path,
                 engine="sch_gd",

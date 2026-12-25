@@ -512,7 +512,7 @@ def _stage_glyph_label_refine(
             weights=legibility_weights, avoid_own_pierce=_refine_avoid_pierce,
             avoid_inter_net_stack=power_glyph_destack,
             avoid_body_overlap=power_glyph_avoid_body_overlap,
-            diag=diag)
+            diag=diag, ref_bboxes=ref_bboxes)
         if _emit_guard and _base_o is not None:
             try:
                 _new_o, _new_lex, _new_vis, _new_raw = _emit_obj_lex()

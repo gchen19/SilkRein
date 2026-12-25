@@ -285,7 +285,8 @@
   {
    "number": "2",
    "name": "SW",
-   "type": "output",
+   "type": "power_out",
+   "datasheet_type": "output",
    "evidence": "Type O. 'Switch node connection between high-side NFET and low-side NFET.'",
    "page": 3
   },

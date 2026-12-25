@@ -255,6 +255,14 @@ def test_the_design_rule_keys_are_the_fields_the_parser_fills():
     assert filled == KEYS["board.design_rules"]
 
 
+def test_the_part_keys_the_rule_layout_reads_are_known():
+    """``layout_spec`` writes ``units`` for a part listed per unit; read as a typo of
+    ``unit``, it cost such a sheet the rule layout."""
+    spec = _spec()
+    spec["parts"][0] |= {"units": [1, 2], "pins": {"1": {"type": "passive"}}}
+    assert spec_key_findings(spec) == []
+
+
 def test_the_specs_in_the_test_tree_are_not_refused():
     """Every ``spec.json`` / fixture spec under tests/ parses past the key gate."""
     seen, bad = 0, []
