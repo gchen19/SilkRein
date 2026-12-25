@@ -158,3 +158,11 @@ Our reading, not the owner's words:
 - Eight or more signals with unlike names stay wires while the wires can be followed, and get names once they are a tangle.
 - The names on one side of a part begin in one column, 0.3 mm or more from the pin numbers.
 - A part that protects a connector stays wired to it (O16). Only what lies behind it goes on by name.
+
+Later that day the owner saw two more pairs of sheets and chose "1B and 2B":
+
+- A clamp on the lines between two connectors is wired to the one it protects. The other one has names at its pins.
+- The names stay at every pin when a part is moved by hand, also where two rows of pins then face each other.
+
+Which connector a clamp protects is our reading: the one that the purpose of the clamp names. Where the spec does not say it,
+the socket for a cable or a card, then the connector with most of the lines, then the one with the lowest number.

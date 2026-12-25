@@ -26,6 +26,11 @@ def _wider(box, by):
     return box[0] - by, box[1] - by, box[2] + by, box[3] + by
 
 
+def _within(p, box, eps=0.01):
+    """Is the point in the box or on its edge?"""
+    return box[0] - eps <= p[0] <= box[2] + eps and box[1] - eps <= p[1] <= box[3] + eps
+
+
 def inward(q):
     """One grid step from the tip of a pin towards its body."""
     return point((q.at[0] - q.out[0] * G, q.at[1] - q.out[1] * G))
@@ -78,6 +83,8 @@ class Ground:
         self.texts += [box for _name, box in d.bus_labels()] + [b for _pin, b in d.cross_boxes()]
         self.foreign = [(a, b) for n, a, b in d.wires if n != net]
         self.foreign += [s for _members, points, *_ in d.buses for s in itertools.pairwise(points)]
+        self.own = [(at, d.glyph_boxes(n, at, turn)[0])
+                    for n, at, turn in d.powers if n == net]  # fmt: skip
         # where a wire of the net can neither end nor pass: a pin, and a name or a symbol of others
         self.pins = {q.at for q in pins if q.net != net}
         self.pins |= {at for n, at, *_ in (*d.labels, *d.powers) if n != net}
@@ -118,6 +125,10 @@ class Ground:
         if any(segment_in_box(a, b, box) for box in self._solid[column]):
             return None
         price = 1 + TEXT * any(segment_in_box(a, b, box) for box in self._soft[column])
+        # it may end at a symbol of its own net, and had better not run through it or round it
+        price += CROSSING * any(
+            segment_in_box(a, b, box) or (at not in (a, b) and _within(a, box) and _within(b, box))
+            for at, box in self.own)  # fmt: skip
         for c, e in self._met.get(b, ()):
             if b in (c, e) or on_segment(a, c, e):
                 return None

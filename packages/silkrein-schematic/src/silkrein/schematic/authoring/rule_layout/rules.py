@@ -13,7 +13,7 @@ from ..part_identity import CONNECTOR
 from ..part_identity.kinds import is_strip
 from .board_names import board_nets
 from .box_need import is_plain
-from .buses import natural
+from .buses import own_names
 from .channels import misfits
 from .connectivity import pieces, place
 from .counts import crossing, metrics
@@ -25,7 +25,7 @@ from .notes import wire_leads_to, wire_shows
 from .pulls import pulls
 from .rail_groups import one_rail
 from .split_nets import real
-from .values import AMPLIFIERS, CHIPS, PLUGS
+from .values import AMPLIFIERS, CHIPS, PLUGS, natural
 
 _OUT = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
 
@@ -246,7 +246,7 @@ def _buses(s):
     """O7. The signals of a bundle that somebody named have their names at the pins, and no bus. A
     bus is for those without a name."""
     named = {n for ns, *_ in s.d.buses for n in ns if not is_auto_name(n)}
-    wired = {n for n in s.m.at_pins if s.on[n] and s.pieces_of(s.on[n]) < 2} - named
+    wired = {n for n, own in own_names(s.m).items() if _wired_to_own(s, n, own)} - named
     found = [f"{', '.join(sorted(named, key=natural))} have names of their own and are on a bus"
              ] * bool(named)  # fmt: skip
     found += [f"{n} is wired, and the bundle it is of has names at its pins"
@@ -271,6 +271,16 @@ def _buses(s):
                     away[r].append(n)
         found += [f"{', '.join(k)} of {r} not on the bus" for r, k in away.items()]
     return found
+
+
+def _wired_to_own(s, net, own):
+    """Does a wire of the net join a pin of one of its ``own`` parts to another chip or
+    connector?"""
+    on = defaultdict(set)
+    for q in s.on[net]:
+        if q.ref in s.m.dev:
+            on[s.wire_of(q)].add(q.ref)
+    return any(len(refs) > 1 and refs & own for refs in on.values())
 
 
 def _said(s):

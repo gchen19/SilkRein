@@ -14,7 +14,7 @@ from .guards import wired_whole
 from .net_use import is_auto_name
 from .pulls import APART
 from .split_nets import real
-from .values import PLUGS
+from .values import PLUGS, natural
 
 BUS_MIN = 8  # O7: so many like signals between two parts have their names there; fewer are wires
 SHARED_MIN = 5  # so many signals without a name, where more than two connectors share them
@@ -36,11 +36,6 @@ def _like(names):
         if q := re.match(r"([A-Za-z][A-Za-z0-9]*)[_.](?=.)", x):
             by[q[1] + "_",].add(x)
     return sorted((s for s in by.values() if len(s) >= BUS_MIN), key=lambda s: (-len(s), sorted(s)))
-
-
-def natural(x):
-    """A key that sorts D2 before D10."""
-    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", x)]
 
 
 def no_member(m, net):
@@ -101,6 +96,17 @@ def named_at_pins(m):
     along = _bundles(m, BUS_MIN, {n for n in _between(m) if not is_auto_name(real(n))})
     out = {n for ns in (like, *(b for b in along if like & set(b))) for n in ns}
     return {real(n) for n in out} - wired_whole(m, out)
+
+
+def own_names(m):
+    """``{net: the parts with a name of their own at each pin}`` of :func:`named_at_pins`: the chips
+    and connectors on it but for a clamp and the connector it protects, which a wire joins."""
+    out = defaultdict(set)
+    for n, pins in m.nodes_of.items():
+        if real(n) in m.at_pins:
+            wired = {r for r, _p in m.guards.get(n, ())}
+            out[real(n)] |= {r for r, _p in pins if r in m.dev} - wired
+    return dict(out)
 
 
 def _bundles(m, least, nets):

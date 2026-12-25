@@ -17,7 +17,7 @@ import itertools
 from collections import defaultdict
 
 from .board_names import name_board_nets
-from .buses import BUS_MIN, natural, no_member
+from .buses import BUS_MIN, no_member
 from .captions import captions, text_faults
 from .connectivity import netcheck
 from .counts import crossing, metrics
@@ -29,6 +29,7 @@ from .paint import tidy
 from .pulls import pulls
 from .scene import Scene
 from .split_nets import HALF, real
+from .values import natural
 
 CROSSED = 2  # other wires that the new wires of one bundle may cross together
 STRAIGHT = 3  # and a wire straight from pin to pin alone

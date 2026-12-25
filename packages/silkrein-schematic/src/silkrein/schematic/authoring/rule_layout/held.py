@@ -199,16 +199,24 @@ def _join(d, net, glyph, named):
     """Wire the loose pieces of ``net`` together, or give a piece the ``glyph`` of the net or its
     name, where the net has one (``named``)."""
     pins = {q.at: q for r in d.parts for q in d.pins(r) if q.net == net}
+    own = d.own.get(net, ())
+    alone = {p for p, q in pins.items() if q.ref in own}
     for _try in range(2 * len(pins) + 1):
         marks = _marks(d, net)
         found = pieces([(a, b) for n, a, b in d.wires if n == net], marks, set(pins))
         bare = sorted((g for g in found if not g & marks), key=lambda g: (len(g), min(g)))
         if not bare or (len(found) < 2 and not (glyph or named)):
             return
-        piece, goals = bare[0], {p for g in found if g is not bare[0] for p in g}
+        piece = bare[0]
         here = [pins[p] for p in sorted(piece & set(pins))]
+        if piece & alone and _mark(d, here, glyph=False):  # no wire from part to part (O7)
+            continue
+        rest = [g for g in found if g is not piece]
+        rest = [g for g in rest if not g & alone] or rest
+        goals = {p for g in rest for p in g}
         if glyph or named:
-            if way := _route(d, net, piece, goals, pins, NAMED):
+            most = math.inf if own else NAMED  # a clamp or a pull-up is wired however far it is
+            if way := _route(d, net, piece, goals, pins, most):
                 d.wire(net, *way)
                 continue
             if _mark(d, here, glyph):
@@ -225,19 +233,22 @@ def _join(d, net, glyph, named):
 
 
 def _mark(d, pins, glyph) -> bool:
-    """Give a loose piece its own glyph or name, off the first of its pins with room for one; with
-    no room off any of them the name goes on the tip of a pin."""
-    for pin in pins:
+    """Give a loose piece its own glyph or name, off the first of its pins with room for one; a
+    glyph also further out, clear of the one on the next pin. With no room off any of them the name
+    goes on the tip of a pin."""
+    for pin, far in itertools.product(pins, (2, 4, 6) if glyph else (2,)):
         ground = Ground(d, pin.net)
-        step = point((pin.at[0] + G * pin.out[0], pin.at[1] + G * pin.out[1]))
-        end = point((pin.at[0] + 2 * G * pin.out[0], pin.at[1] + 2 * G * pin.out[1]))
-        costs = [ground.cost(pin.at, step), ground.cost(step, end)]
+        steps = [point((pin.at[0] + k * G * pin.out[0], pin.at[1] + k * G * pin.out[1]))
+                 for k in range(far + 1)]  # fmt: skip
+        end = steps[-1]
+        costs = [ground.cost(*leg) for leg in itertools.pairwise(steps)]
         if None in costs or max(costs) >= CROSSING:
             continue
         side = STEPS[pin.out]
         ways = {t: d.glyph_boxes(pin.net, end, t) for t in _turns(d, pin)} if glyph \
             else {0: [d.label_box(pin.net, end, side)]}  # fmt: skip
-        ways = {t: _lies_on(boxes, ground.texts) for t, boxes in ways.items()
+        near = [*ground.texts, *_ways_out(d, pin)]
+        ways = {t: _lies_on(boxes, near) for t, boxes in ways.items()
                 if not _lies_on(boxes, ground.bodies)}  # fmt: skip
         if not ways:
             continue
@@ -259,6 +270,17 @@ def _mark(d, pins, glyph) -> bool:
 
     d.label(pin.net, pin.at, min(("left", "right"), key=hidden))
     return True
+
+
+def _ways_out(d, pin):
+    """The first steps off the other pins of a part, where their wires will go."""
+    out = []
+    for q in d.pins(pin.ref):
+        if q.net and q.at != pin.at:
+            ends = [sorted((v, v + 2 * G * o)) for v, o in zip(q.at, q.out, strict=True)]
+            (x0, x1), (y0, y1) = ends
+            out.append((x0, y0 - 0.1, x1, y1 + 0.1) if q.out[0] else (x0 - 0.1, y0, x1 + 0.1, y1))
+    return out
 
 
 def _lies_on(boxes, others):

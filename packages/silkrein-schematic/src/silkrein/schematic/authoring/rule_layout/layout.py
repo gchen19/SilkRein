@@ -10,7 +10,7 @@ from .align import align, over_wire
 from .arrange import Found, NoDrawing, Task, sheet_spec
 from .board_names import name_board_nets
 from .bus_names import name_buses
-from .buses import draw_buses
+from .buses import draw_buses, own_names
 from .captions import captions, crowded, text_fault_list, text_faults
 from .clock import OutOfTimeError
 from .connectivity import netcheck
@@ -252,6 +252,7 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
         tidy(d)
     if clear_of_their_wires(d, Scene, _fault_count):
         tidy(d)
+    d.own = own_names(m)
     name_author_nets(d, m)  # last: a name takes no room from anything
     clear_sources(d, Scene)
     if off_the_names(d, Scene, _fault_count):
