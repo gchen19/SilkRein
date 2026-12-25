@@ -334,6 +334,8 @@ def with_unlocks(table: dict, review: dr.Review,
                  from_records: dict[str, str] | None = None) -> dict:
     """``design_review.run``'s ``table`` with an ``unlock`` on every row that did not run
     in full, and the checks that have no row. No status or verdict changes."""
+    if "checks" not in table:           # refused before any check ran
+        return table
     facts = _Facts(review)
     for name, row in table["checks"].items():
         if row["status"] in (dr.NOT_ASSESSED, dr.PARTLY):

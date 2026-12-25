@@ -97,7 +97,7 @@ count grows. Start the server with `KICAD_MCP_TOOL_PROFILE` to register only one
 * `authoring,fab`: comma-separated names take the union.
 * An unknown name, or a named profile whose map cannot be read, stops the server at import
   with the reason and the valid names. It never falls back to serving everything.
-* `review`: for looking at a finished board. 38 tools (256 in all, 103 under `analysis,rf`):
+* `review`: for looking at a finished board. 39 tools (256 in all, 103 under `analysis,rf`):
   `design_review`, the tools its rows and `unlock`s name, and the renders. Give it to an
   agent that is asked to review and not to change anything.
 * The profile is fixed for the life of the process. There is no CLI flag: tools register
@@ -127,7 +127,7 @@ against these numbers on another version.
 | profile | tools | schema bytes | ~tokens | of `all` | groups |
 |---|---:|---:|---:|---:|---|
 | `all` | 256 | 614,001 | 153,500 | 100% | (every group) |
-| `review` | 38 | 77,343 | 19,336 | 13% | introspection + 34 named tools |
+| `review` | 39 | 78,659 | 19,665 | 13% | introspection + 35 named tools |
 | `authoring` | 77 | 205,067 | 51,267 | 33% | introspection, authoring, verification, refine_repair, simulation, digital_boot |
 | `layout` | 94 | 201,200 | 50,300 | 33% | introspection, verification, routing, refine_repair, interactive_ipc, datasheet, mech_3d |
 | `rf` | 81 | 210,932 | 52,733 | 34% | introspection, verification, si_pi_rf, openems, antenna, simulation |

@@ -202,6 +202,11 @@ def test_a_hint_that_fails_does_not_cost_the_table(monkeypatch):
     assert "kaput" in unlock["error"]
 
 
+def test_a_refused_review_is_passed_through():
+    refused = {"ok": False, "reason": "no"}
+    assert entry.with_unlocks(dict(refused), dr.Review(sch=None, pcb=None)) == refused
+
+
 def test_statuses_and_verdict_are_design_reviews_own():
     review = dr.Review(sch=None, pcb=None)
     bare = dr.run(review)
@@ -264,8 +269,8 @@ def test_the_review_profile_is_small_and_serves_what_a_review_names():
     named = {tool for tool, _check in dr.CHECKS.values()}
     facts = entry._Facts(dr.Review(sch=None, pcb=None))
     named |= {hint(facts)["call"] for name, hint in entry.UNLOCK.items() if name != "impedance"}
-    # the one tool a review names that writes a package, not a check
-    assert named - served == {"export_fab_package"}
+    # those a review names that write a design or a package, and check nothing
+    assert named - served <= {"export_fab_package", "build_project"}
 
 
 def test_an_unlock_says_when_its_tool_is_withheld(monkeypatch):

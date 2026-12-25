@@ -15,6 +15,7 @@
         "check_derating_tool", "score_schematic",
         "check_placement", "report_board_craft", "audit_assembly_marks", "dft_coverage",
         "list_fab_profiles", "validate_against_fab", "safety_spacing_report",
+        "check_isolation_topology_tool",
         "analyze_reference_plane_crossings_tool", "analyze_reference_plane_continuity_tool",
         "analyze_length_match_tool", "analyze_impedance_tool", "check_rf_structure_layout_tool",
         "analyze_all_power_rails_tool", "analyze_ac_pdn_tool", "check_ampacity_tool",
