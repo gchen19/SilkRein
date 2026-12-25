@@ -28,4 +28,11 @@ hash, no names of the ways, no numbers. For each project: better `1`, better `2`
 **What happened before the vote.** The first pass joined pins wrongly on two projects, in both ways. The prototype was repaired and all 16 were
 drawn again by one version; the owner sees the second pass. See the README.
 
+**Changed by the owner: a critique instead of the vote.** On seeing the page the owner said that both drawings have clear problems
+and asked to write critiques. So the vote is **not held**, and neither rule above is applied: no default between the agent and the free
+rule follows from this stage, and no usable share is claimed. The same 12 sheets, numbers and sides are shown again, still without the
+names of the ways, and the owner pins notes to spots. The notes are sorted by cause (layout inside a block, division, page) and each cause
+is counted for both ways. That count describes these drawings; it is not a test. A new comparison waits until the faults named are repaired,
+and needs projects that were not used here.
+
 **What it cannot show.** One answer for each project, one judge, and circuits that are public.

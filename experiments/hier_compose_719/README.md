@@ -102,7 +102,7 @@ Second pass, after the repair: 16 of 16 runs with every pin joined as the spec s
 `pin_to_pin`, between pins that the original design ties together as well. The four tuning projects were run again: no change in
 netlist, ERC or crossings.
 
-**The numbers for each way are held back until the owner has voted**, because they would tell the two drawings apart. They, the plans and the
+**The numbers for each way are held back until the owner has written their critiques** (they replace the vote, see `STAGE_B.md`), because they would tell the two drawings apart. They, the plans and the
 key to the sides are in `stage_b_sealed.txt` (gzip and base64, so sealed against a glance only).
 
 ## The outside baseline: `schematizer` 0.3.0

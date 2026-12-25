@@ -191,7 +191,7 @@ sheets is reported and never decides, because a design has several good division
 | Stage | Question | Data | Cost | Rule, fixed before the run |
 |---|---|---|---|---|
 | A | Does it hold on projects it was not tuned on? From what size do blocks help? | the 30 DEV projects of #741, human sheets; each drawn whole, and in blocks by the rule without a model | none | stop and repair when over 10 % fail a veto or the median is over 5 min. A package on two sheets is counted apart |
-| B | Does the owner accept the pages, and is the agent's division worth paying for? | 8 of the 30, drawn at random; blocks by an agent and by the rule (its nets named too), shown unlabelled in random order; on 4 of them an agent also chooses the sheets | about $8 | agent preferred on 7 of 8 (3.5 % by luck), else the free rule is the default. Of 20 agent pages, 12 usable: go on; 8 to 11: repair and show 20 new ones; fewer: stop |
+| B | Does the owner accept the pages, and is the agent's division worth paying for? | 8 of the 30, drawn at random; blocks by an agent and by the rule (its nets named too), shown unlabelled in random order (**changed 2026-12-25:** the owner found clear problems in both drawings and writes critiques in place of a vote) | about $8 | agent preferred on 7 of 8 (3.5 % by luck), else the free rule is the default. Of 20 agent pages, 12 usable: go on; 8 to 11: repair and show 20 new ones; fewer: stop |
 | C | Same sheet, by blocks or by its human author: where is the tool weaker? | 40 pairs and 4 identical controls, vision judge | about $5, and $6 if the judge is calibrated again | none; it says what to improve |
 | D | Does the tool help an agent? With the tools, or writing files itself, from a netlist without sheets | 16 projects, one run each | $90–110 | see below |
 
@@ -212,7 +212,7 @@ projects of stage B it shorts nets on two and, without labels, gives up on four.
 |---|---|---|---|---|---|
 | 0 | a failing check for absent parts and sheets; stage A with the prototype | a new issue; #719 | nothing | a project with a sheet removed fails the check; stage A reported | this session; the runs by the #719 session, which holds the data |
 | 1 | ports, supply names and net classes from outside; `clusters` and `net_style` accepted; the power-symbol fault | #766 | PR #771 merged | the four DEV projects reproduce without patches, no refused fault | #366 session |
-| — | stage B | #719 | phase 0 | the owner has voted | owner |
+| — | stage B | #719 | phase 0 | the faults in the owner's critiques are repaired, and a new look on unused projects accepts the pages | owner |
 | 2 | block pages, library, CLI, the two tools, the skill | #719, #365, #769 | phase 1 **and stage B passed** | an agent with only the tool descriptions completes the four projects | this session |
 | 3 | `build_project` keeps composed sheets | #766, #768 | phase 2 | compose, then build: sheet files identical, board and schematic names equal | #719 session |
 | — | stage D | #719 | phase 3 | the rule above | — |
