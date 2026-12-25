@@ -47,7 +47,7 @@ CASES: list[dict] = [
      "prompt": "Review the board in /work/amp before we send it to fabrication. What is "
                "wrong with it?",
      "accept": ["design_review"], "confusable": ["verify", "check_placement"]},
-    {"id": "rev_unassessed", "profile": "review",
+    {"id": "rev_row_unlock", "profile": "review",
      "prompt": "Before I order /work/amp/amp.kicad_pro: which checks can you run from the "
                "files alone, and which ones need a number from me?",
      "accept": ["design_review"], "confusable": ["verify", "check_derating_tool"]},
