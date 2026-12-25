@@ -1,0 +1,863 @@
+[
+ {
+  "defect": "two signals crossed on the whole board",
+  "baseline": "mcu_blink_swd",
+  "check": "verify",
+  "verdict": "caught",
+  "note": "schematic_parity warning listed; no overall verdict"
+ },
+ {
+  "defect": "two signals crossed on the whole board",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "missed",
+  "note": "BF-01: drc pass, parity 0"
+ },
+ {
+  "defect": "two signals crossed on the whole board",
+  "baseline": "mcu_blink_swd",
+  "check": "export_fab_package strict_drc",
+  "verdict": "missed",
+  "note": "BF-01"
+ },
+ {
+  "defect": "LED reversed (pads exchanged)",
+  "baseline": "mcu_blink_swd",
+  "check": "verify",
+  "verdict": "caught",
+  "note": "schematic_parity warning listed; no overall verdict"
+ },
+ {
+  "defect": "LED reversed (pads exchanged)",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "missed",
+  "note": "BF-01: drc pass, parity 0"
+ },
+ {
+  "defect": "LED reversed (pads exchanged)",
+  "baseline": "mcu_blink_swd",
+  "check": "export_fab_package strict_drc",
+  "verdict": "missed",
+  "note": "BF-01"
+ },
+ {
+  "defect": "part missing on the board",
+  "baseline": "mcu_blink_swd",
+  "check": "verify",
+  "verdict": "caught",
+  "note": "schematic_parity warning listed; no overall verdict"
+ },
+ {
+  "defect": "part missing on the board",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "missed",
+  "note": "BF-01: drc pass, parity 0"
+ },
+ {
+  "defect": "part missing on the board",
+  "baseline": "mcu_blink_swd",
+  "check": "export_fab_package strict_drc",
+  "verdict": "missed",
+  "note": "BF-01"
+ },
+ {
+  "defect": "extra part on the board",
+  "baseline": "mcu_blink_swd",
+  "check": "verify",
+  "verdict": "caught",
+  "note": "schematic_parity warning listed; no overall verdict"
+ },
+ {
+  "defect": "extra part on the board",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "missed",
+  "note": "BF-01: drc pass, parity 0"
+ },
+ {
+  "defect": "extra part on the board",
+  "baseline": "mcu_blink_swd",
+  "check": "export_fab_package strict_drc",
+  "verdict": "missed",
+  "note": "BF-01"
+ },
+ {
+  "defect": "value on the board differs",
+  "baseline": "mcu_blink_swd",
+  "check": "verify",
+  "verdict": "caught",
+  "note": "schematic_parity warning listed; no overall verdict"
+ },
+ {
+  "defect": "value on the board differs",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "missed",
+  "note": "BF-01: drc pass, parity 0"
+ },
+ {
+  "defect": "value on the board differs",
+  "baseline": "mcu_blink_swd",
+  "check": "export_fab_package strict_drc",
+  "verdict": "missed",
+  "note": "BF-01"
+ },
+ {
+  "defect": "footprint swapped for another package",
+  "baseline": "mcu_blink_swd",
+  "check": "verify",
+  "verdict": "caught",
+  "note": "schematic_parity warning listed; no overall verdict"
+ },
+ {
+  "defect": "footprint swapped for another package",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "missed",
+  "note": "BF-01: drc pass, parity 0"
+ },
+ {
+  "defect": "footprint swapped for another package",
+  "baseline": "mcu_blink_swd",
+  "check": "export_fab_package strict_drc",
+  "verdict": "missed",
+  "note": "BF-01"
+ },
+ {
+  "defect": "duplicate reference",
+  "baseline": "mcu_blink_swd",
+  "check": "verify",
+  "verdict": "caught",
+  "note": "schematic_parity warning listed; no overall verdict"
+ },
+ {
+  "defect": "duplicate reference",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "missed",
+  "note": "BF-01: drc pass, parity 0"
+ },
+ {
+  "defect": "duplicate reference",
+  "baseline": "mcu_blink_swd",
+  "check": "export_fab_package strict_drc",
+  "verdict": "missed",
+  "note": "BF-01"
+ },
+ {
+  "defect": "two signals crossed on the whole board",
+  "baseline": "buck_5v_2a",
+  "check": "design_review",
+  "verdict": "missed",
+  "note": "BF-01"
+ },
+ {
+  "defect": "part missing on the board",
+  "baseline": "buck_5v_2a",
+  "check": "design_review",
+  "verdict": "missed",
+  "note": "BF-01"
+ },
+ {
+  "defect": "another design's schematic beside the board",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "missed",
+  "note": "BF-01"
+ },
+ {
+  "defect": "another design's schematic beside the board",
+  "baseline": "mcu_blink_swd",
+  "check": "export_fab_package strict_drc",
+  "verdict": "missed",
+  "note": "BF-01, 57 parity items"
+ },
+ {
+  "defect": "LED reversed, no schematic",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "missed",
+  "note": "BF-09"
+ },
+ {
+  "defect": "via deleted",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": "1 unconnected"
+ },
+ {
+  "defect": "zone removed",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": "6 unconnected"
+ },
+ {
+  "defect": "zone has no stored fill",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": "6 unconnected"
+ },
+ {
+  "defect": "track 0.05 mm from the edge",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "outline removed",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "outline open by 0.2 mm",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "outline open by 0.05 mm",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "second outline inside the first",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "cut-out through a track",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "mask margin bridges pads",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "part moved to the other side",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "track narrowed to 0.05 mm",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "track shorted to a neighbour",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "the same with netclass and minimum clearance 0",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": "shorting_items still fires"
+ },
+ {
+  "defect": "the same with a severity-ignore rule in the .kicad_dru",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": "shorting_items still fires"
+ },
+ {
+  "defect": "another board's .kicad_pro",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": "11 track_width"
+ },
+ {
+  "defect": "all nets removed",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "zero-byte board",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": "failed"
+ },
+ {
+  "defect": "truncated board",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": "failed"
+ },
+ {
+  "defect": "mounting holes made plated",
+  "baseline": "connector_constrained",
+  "check": "design_review",
+  "verdict": "caught",
+  "note": "annular_width"
+ },
+ {
+  "defect": "track narrowed to 0.05 mm",
+  "baseline": "mcu_blink_swd",
+  "check": "validate_against_fab",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "pad drill 0.1 mm",
+  "baseline": "mcu_blink_swd",
+  "check": "validate_against_fab",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "pad annular ring 0.01 mm",
+  "baseline": "mcu_blink_swd",
+  "check": "validate_against_fab",
+  "verdict": "not_assessed",
+  "note": "in not_checked, names verify"
+ },
+ {
+  "defect": "pad annular ring 0.01 mm",
+  "baseline": "mcu_blink_swd",
+  "check": "verify",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "one 0.27 mm track end inside a pad removed",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "n/a",
+  "note": "net stays connected: not a defect"
+ },
+ {
+  "defect": "second separate outline 160 mm away",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review + check_placement + export strict",
+  "verdict": "missed",
+  "note": "ground truth debatable (may be meant as a panel); not filed"
+ },
+ {
+  "defect": "pin 1 mark removed",
+  "baseline": "mcu_blink_swd",
+  "check": "audit_assembly_marks",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "pin 1 mark at the wrong corner",
+  "baseline": "mcu_blink_swd",
+  "check": "audit_assembly_marks",
+  "verdict": "missed",
+  "note": "BF-07"
+ },
+ {
+  "defect": "cathode mark at the anode",
+  "baseline": "mcu_blink_swd",
+  "check": "audit_assembly_marks",
+  "verdict": "missed",
+  "note": "BF-07"
+ },
+ {
+  "defect": "IC pads without mask opening",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "missed",
+  "note": "BF-10"
+ },
+ {
+  "defect": "IC pads without mask opening",
+  "baseline": "mcu_blink_swd",
+  "check": "validate_against_fab stencil_review",
+  "verdict": "missed",
+  "note": "BF-10"
+ },
+ {
+  "defect": "IC pads without paste",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "missed",
+  "note": "BF-10"
+ },
+ {
+  "defect": "IC pads without paste",
+  "baseline": "mcu_blink_swd",
+  "check": "validate_against_fab stencil_review + spec",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "IC pads without paste",
+  "baseline": "mcu_blink_swd",
+  "check": "validate_against_fab stencil_review, board file alone",
+  "verdict": "missed",
+  "note": "BF-05"
+ },
+ {
+  "defect": "custom rule misspelt",
+  "baseline": "mcu_blink_swd",
+  "check": "verify",
+  "verdict": "missed",
+  "note": "BF-03; correct rule gives 136 errors"
+ },
+ {
+  "defect": "custom rule misspelt",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "missed",
+  "note": "BF-03; correct rule gives 136 errors"
+ },
+ {
+  "defect": "custom rule misspelt",
+  "baseline": "mcu_blink_swd",
+  "check": "export_fab_package strict_drc",
+  "verdict": "missed",
+  "note": "BF-03; correct rule gives 136 errors"
+ },
+ {
+  "defect": "custom rule missing a bracket",
+  "baseline": "mcu_blink_swd",
+  "check": "verify",
+  "verdict": "missed",
+  "note": "BF-03; correct rule gives 136 errors"
+ },
+ {
+  "defect": "custom rule missing a bracket",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "missed",
+  "note": "BF-03; correct rule gives 136 errors"
+ },
+ {
+  "defect": "custom rule missing a bracket",
+  "baseline": "mcu_blink_swd",
+  "check": "export_fab_package strict_drc",
+  "verdict": "missed",
+  "note": "BF-03; correct rule gives 136 errors"
+ },
+ {
+  "defect": "custom rule names a net not on the board",
+  "baseline": "mcu_blink_swd",
+  "check": "verify",
+  "verdict": "missed",
+  "note": "BF-03; correct rule gives 136 errors"
+ },
+ {
+  "defect": "custom rule names a net not on the board",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "missed",
+  "note": "BF-03; correct rule gives 136 errors"
+ },
+ {
+  "defect": "custom rule names a net not on the board",
+  "baseline": "mcu_blink_swd",
+  "check": "export_fab_package strict_drc",
+  "verdict": "missed",
+  "note": "BF-03; correct rule gives 136 errors"
+ },
+ {
+  "defect": "no stored fill, exported with refill_zones=False",
+  "baseline": "mcu_blink_swd",
+  "check": "export_fab_package strict_drc",
+  "verdict": "missed",
+  "note": "BF-04"
+ },
+ {
+  "defect": "zone removed, folder name with a space and an accent",
+  "baseline": "mcu_blink_swd",
+  "check": "export_fab_package",
+  "verdict": "caught",
+  "note": "verdict fail"
+ },
+ {
+  "defect": "board re-routed after export",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "missed",
+  "note": "BF-02"
+ },
+ {
+  "defect": "board re-routed after export",
+  "baseline": "mcu_blink_swd",
+  "check": "diff_gerbers_vs_pcb",
+  "verdict": "missed",
+  "note": "BF-02"
+ },
+ {
+  "defect": "two nets exchanged after export",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "missed",
+  "note": "BF-02"
+ },
+ {
+  "defect": "two nets exchanged after export",
+  "baseline": "mcu_blink_swd",
+  "check": "diff_gerbers_vs_pcb",
+  "verdict": "missed",
+  "note": "BF-02"
+ },
+ {
+  "defect": "F.Cu gerber empty",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "missed",
+  "note": "BF-02"
+ },
+ {
+  "defect": "F.Cu gerber empty",
+  "baseline": "mcu_blink_swd",
+  "check": "diff_gerbers_vs_pcb",
+  "verdict": "missed",
+  "note": "BF-02"
+ },
+ {
+  "defect": "F.Cu gerber cut in half",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "missed",
+  "note": "BF-02"
+ },
+ {
+  "defect": "F.Cu gerber cut in half",
+  "baseline": "mcu_blink_swd",
+  "check": "diff_gerbers_vs_pcb",
+  "verdict": "missed",
+  "note": "BF-02"
+ },
+ {
+  "defect": "F.Cu and B.Cu gerbers exchanged",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "missed",
+  "note": "BF-02"
+ },
+ {
+  "defect": "F.Cu and B.Cu gerbers exchanged",
+  "baseline": "mcu_blink_swd",
+  "check": "diff_gerbers_vs_pcb",
+  "verdict": "missed",
+  "note": "BF-02"
+ },
+ {
+  "defect": "F.Mask gerber empty",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "missed",
+  "note": "BF-02"
+ },
+ {
+  "defect": "F.Mask gerber empty",
+  "baseline": "mcu_blink_swd",
+  "check": "diff_gerbers_vs_pcb",
+  "verdict": "missed",
+  "note": "BF-02"
+ },
+ {
+  "defect": "mask gerbers exchanged",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "missed",
+  "note": "BF-02"
+ },
+ {
+  "defect": "mask gerbers exchanged",
+  "baseline": "mcu_blink_swd",
+  "check": "diff_gerbers_vs_pcb",
+  "verdict": "missed",
+  "note": "BF-02"
+ },
+ {
+  "defect": "F.Cu gerber of another board",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "missed",
+  "note": "BF-02"
+ },
+ {
+  "defect": "F.Cu gerber of another board",
+  "baseline": "mcu_blink_swd",
+  "check": "diff_gerbers_vs_pcb",
+  "verdict": "missed",
+  "note": "BF-02"
+ },
+ {
+  "defect": "F.Cu gerber cut in half, original manifest",
+  "baseline": "mcu_blink_swd",
+  "check": "diff_gerbers_vs_pcb manifest",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "value changed after export",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "missed",
+  "note": "BF-06"
+ },
+ {
+  "defect": "SMD part added after export",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "missed",
+  "note": "BF-06"
+ },
+ {
+  "defect": "part absent from BOM and placement",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "missed",
+  "note": "BF-06"
+ },
+ {
+  "defect": "part absent from the JLCPCB BOM",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "missed",
+  "note": "BF-06"
+ },
+ {
+  "defect": "BOM quantity wrong",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "missed",
+  "note": "BF-06"
+ },
+ {
+  "defect": "BOM value edited",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "missed",
+  "note": "BF-06"
+ },
+ {
+  "defect": "F.Mask gerber deleted",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "F.Mask gerber deleted",
+  "baseline": "mcu_blink_swd",
+  "check": "diff_gerbers_vs_pcb",
+  "verdict": "missed",
+  "note": "docstring claims copper layer set only"
+ },
+ {
+  "defect": "F.Paste gerber deleted",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "F.Paste gerber deleted",
+  "baseline": "mcu_blink_swd",
+  "check": "diff_gerbers_vs_pcb",
+  "verdict": "missed",
+  "note": "docstring claims copper layer set only"
+ },
+ {
+  "defect": "PTH drill file deleted",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "PTH drill file deleted",
+  "baseline": "mcu_blink_swd",
+  "check": "diff_gerbers_vs_pcb",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "Edge.Cuts gerber empty",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "Edge.Cuts gerber empty",
+  "baseline": "mcu_blink_swd",
+  "check": "diff_gerbers_vs_pcb",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "JLCPCB placement rotation of U1 wrong",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review fab_dir",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "open board beside a clean one in the folder",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review",
+  "verdict": "missed",
+  "note": "BF-12: file not named"
+ },
+ {
+  "defect": "empty board",
+  "baseline": "mcu_blink_swd",
+  "check": "design_review drc / fab_profile / test_access",
+  "verdict": "missed",
+  "note": "BF-13"
+ },
+ {
+  "defect": "empty board",
+  "baseline": "mcu_blink_swd",
+  "check": "check_placement",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "empty board",
+  "baseline": "mcu_blink_swd",
+  "check": "report_board_craft",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "standoff -10 mm",
+  "baseline": "mcu_blink_swd",
+  "check": "check_enclosure_fit",
+  "verdict": "missed",
+  "note": "BF-08"
+ },
+ {
+  "defect": "standoff NaN",
+  "baseline": "mcu_blink_swd",
+  "check": "check_enclosure_fit",
+  "verdict": "missed",
+  "note": "BF-08"
+ },
+ {
+  "defect": "cavity height NaN",
+  "baseline": "mcu_blink_swd",
+  "check": "check_enclosure_fit",
+  "verdict": "missed",
+  "note": "BF-08"
+ },
+ {
+  "defect": "misspelt clearance key",
+  "baseline": "mcu_blink_swd",
+  "check": "check_enclosure_fit",
+  "verdict": "missed",
+  "note": "BF-08"
+ },
+ {
+  "defect": "override for a reference not on the board",
+  "baseline": "mcu_blink_swd",
+  "check": "check_enclosure_fit",
+  "verdict": "missed",
+  "note": "BF-08"
+ },
+ {
+  "defect": "misspelt wall / zone key",
+  "baseline": "mcu_blink_swd",
+  "check": "check_enclosure_fit",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "misspelt panel keys",
+  "baseline": "mcu_blink_swd",
+  "check": "panelize_board",
+  "verdict": "missed",
+  "note": "BF-11"
+ },
+ {
+  "defect": "rows 1.9",
+  "baseline": "mcu_blink_swd",
+  "check": "panelize_board",
+  "verdict": "missed",
+  "note": "BF-11"
+ },
+ {
+  "defect": "rows 0, negative gap",
+  "baseline": "mcu_blink_swd",
+  "check": "panelize_board",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "misspelt must_cover net",
+  "baseline": "mcu_blink_swd",
+  "check": "dft_coverage",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "misspelt net",
+  "baseline": "mcu_blink_swd",
+  "check": "delete_tracks",
+  "verdict": "caught",
+  "note": "unknown_nets + warning"
+ },
+ {
+  "defect": "misspelt threshold",
+  "baseline": "mcu_blink_swd",
+  "check": "copper_balance_report",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "LED reversed",
+  "baseline": "mcu_blink_swd",
+  "check": "sync_board_to_schematic",
+  "verdict": "caught",
+  "note": "pads_renetted lists both pads"
+ },
+ {
+  "defect": "part moved / changed side / mask layer removed",
+  "baseline": "mcu_blink_swd",
+  "check": "diff_boards",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "pin 1 mark removed, mask margin",
+  "baseline": "mcu_blink_swd",
+  "check": "diff_boards",
+  "verdict": "not_assessed",
+  "note": "documented in not_compared"
+ },
+ {
+  "defect": "4-layer board on a 2-layer profile",
+  "baseline": "mcu_blink_swd",
+  "check": "validate_against_fab",
+  "verdict": "caught",
+  "note": ""
+ }
+]
