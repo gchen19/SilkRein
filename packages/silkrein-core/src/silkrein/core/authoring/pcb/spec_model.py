@@ -502,6 +502,14 @@ class NetSpec:
     # Layer-2 checker reconciles both sources and refuses a conflict.
     # ``None`` ⇒ untagged (byte-identical default).
     isolation_domain: str | None = None
+    # #702: what the net says about itself (``core.authoring.net_constraints`` has the
+    # rules). ``impedance_ohm`` is the DIFFERENTIAL impedance on a leg of a declared
+    # pair; ``voltage_v`` makes the net a supply rail. ``None`` ⇒ byte-identical.
+    diff_pair_with: str | None = None
+    impedance_ohm: float | None = None
+    max_length_mm: float | None = None
+    net_class: str | None = None
+    voltage_v: float | None = None
 
 
 NET_STYLE_ENUM: frozenset[str] = frozenset({"auto", "global", "hierarchical", "local"})

@@ -110,12 +110,14 @@ def _gerber_layers(fab_dir: Path) -> set[str]:
     return {li["name"] for li in insp.layers}
 
 
-def layer_check(pcb: str | Path, fab_dir: str | Path) -> dict:
-    """``{name: "layers", ok, missing: [{layer, used_by, declared}], gerber_layers}``."""
+def layer_check(pcb: str | Path, fab_dir: str | Path, *, have: set[str] | None = None) -> dict:
+    """``{name: "layers", ok, missing: [{layer, used_by, declared}], gerber_layers}``.
+    ``have``: the layers with a gerber, when the caller has read them already."""
     from silkrein.core import sexpr
     used = board_layers_used(pcb)
     _, declared = _declared(sexpr.load(Path(pcb)))
-    have = _gerber_layers(Path(fab_dir))
+    if have is None:
+        have = _gerber_layers(Path(fab_dir))
     missing = [{"layer": lay, "used_by": used[lay], "declared": lay in declared}
                for lay in sorted(used) if lay not in have]
     return {"name": "layers", "ok": not missing, "missing": missing,

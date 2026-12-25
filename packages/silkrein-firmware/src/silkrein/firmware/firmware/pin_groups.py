@@ -32,7 +32,7 @@ from silkrein.firmware.firmware.shared_pads import coords
 from silkrein.firmware.firmware.zephyr_flat import FAMILIES as _FLAT
 from silkrein.firmware.firmware.zephyr_flat import gpio_number, refusal
 
-__all__ = ["gpio_coords", "group_pins", "leaf", "net_stem", "pin_groups"]
+__all__ = ["gpio_coords", "gpio_rows", "group_pins", "leaf", "net_stem", "pin_groups"]
 
 _LETTER = re.compile(r"P([A-K])(\d{1,2})(?![A-Z0-9])")    # PA9, PB05 (SAM)
 _DOTTED = re.compile(r"P(\d)\.(\d{1,2})")                  # P0.06, P1.0
@@ -212,8 +212,8 @@ def group_pins(mcu: dict, pin_map: dict, table=None, tree=None) -> dict:
     ``kind`` (uart | i2c | spi | gpio), ``signal`` (``scl``, ``cs``, ...,
     ``None`` for a plain line), ``how`` (derived | named | gpio), ``basis``
     and, where the oracle declined, ``todo``.
-    ``unnamed``: signal pins on an auto-named ``Net-(…)`` net (no define is
-    written for them). ``unconnected``: pin names left open or NC-flagged.
+    ``unnamed``: signal pins on an auto-named ``Net-(…)`` net, with their ``gpio``
+    (no define is written for them). ``unconnected``: pin names left open or NC-flagged.
     """
     derived, warnings = _derived_rows(mcu, pin_map, table, tree)
     groups: dict[str, list] = {}
@@ -224,11 +224,12 @@ def group_pins(mcu: dict, pin_map: dict, table=None, tree=None) -> dict:
         if row["status"] in ("unconnected", "no_connect"):
             unconnected.append(row["name"])
             continue
-        if not _is_named(row["net"]):
-            unnamed.append({"pin": row["pin"], "name": row["name"], "net": row["net"]})
-            continue
         hit = derived.get(row["pin"], {})
         gpio, pad_todo = _row_gpio(mcu["family"], _numbered(mcu, row["name"]), hit)
+        if not _is_named(row["net"]):
+            unnamed.append({"pin": row["pin"], "name": row["name"], "net": row["net"],
+                            "gpio": gpio, **({"todo": hit["todo"]} if "todo" in hit else {})})
+            continue
         base = {"pin": row["pin"], "name": row["name"], "net": row["net"],
                 "leaf": leaf(row["net"]), "peers": row["peers"], "gpio": gpio,
                 **({"pad_todo": pad_todo} if pad_todo else {})}
@@ -257,6 +258,14 @@ def group_pins(mcu: dict, pin_map: dict, table=None, tree=None) -> dict:
     order = sorted(groups, key=lambda k: (k == "gpio", k))
     return {"groups": {k: groups[k] for k in order}, "unnamed": unnamed,
             "unconnected": unconnected, "warnings": warnings}
+
+
+def gpio_rows(g: dict) -> list[dict]:
+    """The plain GPIO lines of a :func:`group_pins` entry, auto-named nets too:
+    the same pins the Zephyr skeleton reads flags for (:func:`sheet_facts.is_plain_line`)."""
+    from silkrein.firmware.firmware.sheet_facts import is_plain_line
+    return [r for r in (*g["groups"].get("gpio", ()), *g["unnamed"])
+            if r["gpio"] is not None and is_plain_line(r["net"], r.get("todo"))]
 
 
 def pin_groups(sch, pin_map: dict, pin_data: dict, zephyr_base=None) -> list[dict]:

@@ -114,7 +114,11 @@ def test_the_rail_ranks_a_fixed_and_an_adjustable_part_alike(ranking, cons, buil
     spec = {"part_class": "buck", "constraints": cons,
             "priorities": ["output_voltage", "price"], **build}
     res = triage_parts(spec, [OFF, FAR, FIX, ADJ], ranking=ranking)
-    assert [r["candidate"]["mpn"] for r in res["ranked"]] == ["ADJ", "FIX", "OFF"]
+    # In a weighted ranking 1.75 V, inside a range that is asked for, at half the price
+    # beats 1.8 V (#713); of a target of 1.8 V it is 2.8 % off and behind, as in turn
+    window = ranking == "weighted" and all(c["op"] != "==" for c in cons)
+    assert [r["candidate"]["mpn"] for r in res["ranked"]] == (
+        ["ADJ", "OFF", "FIX"] if window else ["ADJ", "FIX", "OFF"])
     assert _split(res)["fails"] == ["FAR"]
 
 

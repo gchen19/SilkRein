@@ -21,10 +21,11 @@ def declared_currents(circuit) -> dict[str, float]:
 
 def net_settings_board(circuit):
     """The ``BoardSpec`` the net settings are built from: the spec's own, else the
-    default one when a net declares a current. ``None`` when the spec has neither,
-    so a board-less spec with no currents still emits no ``net_settings``."""
+    default one when a net declares a current, its class or its pair (#702). ``None``
+    when the spec has none of them, so any other board-less spec still emits no ``net_settings``."""
+    from .declared_net_rules import declares_classes
     board = getattr(circuit, "board", None)
-    if board is not None or not declared_currents(circuit):
+    if board is not None or not (declared_currents(circuit) or declares_classes(circuit)):
         return board
     from silkrein.core.authoring.board_spec import BoardSpec
     return BoardSpec()

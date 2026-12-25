@@ -4,6 +4,7 @@ Split out of :mod:`board_spec` (SR-1684); re-exported there.
 """
 from __future__ import annotations
 
+import math
 from typing import Optional
 
 from .board_spec_density import (
@@ -32,6 +33,7 @@ from .board_spec_validate import (
 )
 from .fab_profile_name import resolve_fab_profile_name
 from .impedance_width import parse_impedance_solve
+from .outline_shape import has_arcs, parse_cutouts, parse_outline
 from .spec_keys import check_board_keys
 
 # --- dict → BoardSpec parsing ----------------------------------------------
@@ -90,13 +92,21 @@ def _parse_mounting_hole(i: int, raw: dict) -> MountingHole:
     if dia <= 0:
         raise ValueError(f"board.mounting_holes[{i}].diameter_mm must be > 0")
     pad_d = raw.get("pad_diameter_mm")
-    return MountingHole(
+    keepout = raw.get("keepout_diameter_mm")
+    hole = MountingHole(
         at_mm=(float(at[0]), float(at[1])),
         diameter_mm=dia,
         ref=str(raw["ref"]) if raw.get("ref") is not None else None,
         plated=bool(raw.get("plated", False)),
         pad_diameter_mm=float(pad_d) if pad_d is not None else None,
+        keepout_diameter_mm=float(keepout) if keepout is not None else None,
     )
+    if keepout is not None and not (math.isfinite(hole.keepout_diameter_mm)
+                                    and hole.keepout_diameter_mm >= hole.copper_diameter_mm):
+        msg = (f"board.mounting_holes[{i}].keepout_diameter_mm ({keepout}) must be at least "
+               f"the hole's own {hole.copper_diameter_mm:g} mm")
+        raise ValueError(msg)
+    return hole
 
 
 def _parse_fiducial(i: int, raw: dict) -> Fiducial:
@@ -269,7 +279,7 @@ def parse_board_spec(raw: dict, *, validate_fab: bool = True) -> BoardSpec:
 
     poly_raw = raw.get("outline_polygon")
     outline_polygon: Optional[list[tuple[float, float]]] = None
-    if poly_raw is not None:
+    if poly_raw is not None and not has_arcs(poly_raw):
         if not isinstance(poly_raw, (list, tuple)) or len(poly_raw) < 3:
             raise ValueError(
                 "board.outline_polygon must be a list of >= 3 [x, y] vertices")
@@ -285,6 +295,10 @@ def parse_board_spec(raw: dict, *, validate_fab: bool = True) -> BoardSpec:
     if not isinstance(origin, (list, tuple)) or len(origin) != 2:
         raise ValueError("board.origin_mm must be [x, y]")
     origin_mm = (float(origin[0]), float(origin[1]))
+    rect = None if size_mm is None else (
+        *origin_mm, origin_mm[0] + size_mm[0], origin_mm[1] + size_mm[1])
+    outline_polygon, outline_edges = parse_outline(raw, outline_polygon, rect)
+    cutouts = parse_cutouts(raw.get("cutouts"), outline_polygon, rect)
 
     mh_raw = raw.get("mounting_holes") or []
     if not isinstance(mh_raw, list):
@@ -342,6 +356,8 @@ def parse_board_spec(raw: dict, *, validate_fab: bool = True) -> BoardSpec:
         layers=layers,
         size_mm=size_mm,
         outline_polygon=outline_polygon,
+        outline_edges=outline_edges,
+        cutouts=cutouts,
         origin_mm=origin_mm,
         mounting_holes=mounting_holes,
         fiducials=fiducials,

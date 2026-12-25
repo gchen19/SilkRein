@@ -16,6 +16,7 @@ Paths are below `src/silkrein/firmware/`, the same path each module had below
 
 * Pin maps and pin functions, pinmux and its kinds, what a net reaches through a series part such as a damping resistor (`firmware.pin_*`, `pinmux*`, `series_walk`). `firmware.pin_swaps` says which pins two nets could trade and what that would break; it knows no geometry.
 * Zephyr devicetree and board generation, bindings, peripherals, vendor and west files (`firmware.zephyr*`).
+* What a GPIO line and a bus device are, read off the sheet with the evidence, once for the Zephyr and the Linux output (`firmware.sheet_facts`, `firmware.bus_devices`).
 * The pin-function extraction bench, which scores an extraction with `check_pinmux`'s own reader (`extraction/pin_function_bench`).
 
 ## Does not own

@@ -80,7 +80,8 @@ def measure(profiles: list[str] | None = None) -> list[dict]:
     return [{"profile": p, "tools": len(r["names"]), "bytes": r["bytes"],
              "approx_tokens": round(r["bytes"] / 4),
              "share_of_all": round(r["bytes"] / total, 3) if total else None,
-             "groups": r["tool_profile"]["groups"], "mcp_version": r["mcp_version"]}
+             "groups": r["tool_profile"]["groups"],
+             "named_tools": len(r["tool_profile"].get("extra_tools", ())), "mcp_version": r["mcp_version"]}
             for p, r in zip(profiles, results)]
 
 
@@ -99,9 +100,10 @@ def main() -> int:
     print("|---|---:|---:|---:|---:|---|")
     for r in rows:
         share = f"{r['share_of_all']:.0%}" if r["share_of_all"] is not None else "-"
+        named = f" + {r['named_tools']} named tools" if r["named_tools"] else ""
         print(f"| `{r['profile']}` | {r['tools']} | {r['bytes']:,} | "
               f"{r['approx_tokens']:,} | {share} | "
-              f"{', '.join(r['groups'] or ['(every group)'])} |")
+              f"{', '.join(r['groups'] or ['(every group)'])}{named} |")
     return 0
 
 

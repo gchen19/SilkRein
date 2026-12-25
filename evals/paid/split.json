@@ -58,6 +58,8 @@
     "lay_strip": {"profile": "layout", "split": "heldout"},
     "lay_unrouted": {"profile": "layout", "split": "train"},
     "lay_why_unroutable": {"profile": "layout", "split": "train"},
+    "rev_row_unlock": {"profile": "review", "split": "heldout"},
+    "rev_whole_board": {"profile": "review", "split": "train"},
     "rf_ampacity": {"profile": "rf", "split": "heldout"},
     "rf_fence": {"profile": "rf", "split": "train"},
     "rf_fullwave_line": {"profile": "rf", "split": "train"},

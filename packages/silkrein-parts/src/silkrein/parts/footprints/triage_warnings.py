@@ -20,8 +20,9 @@ from silkrein.parts.footprints.triage_model import PartRequirement
 from silkrein.parts.footprints.triage_units import Quantity, _le, _same, tidy
 
 #: The fields that say whether a part works at a condition, by :attr:`Rule.word`.
-_WORKS_AT = {"supply": ("supply_voltage_v", "input_voltage_min", "input_voltage_max"),
-             "output voltage": ("output_voltage",),
+_WORKS_AT = {"supply": ("supply_voltage_v", "input_voltage_min", "input_voltage_max",
+                        "voltage_rating"),      # a capacitor's, on that rail (#713)
+             "output voltage": ("output_voltage", "voltage_rating"),
              "load": ("output_current", "drain_current", "drain_current_case",
                       "saturation_current", "rms_current"),
              "gate drive": ("gate_source_voltage_max",),
@@ -74,6 +75,8 @@ def _covers(field: str, v: Quantity | tuple, asked: Asked) -> bool:
         return _le(v[0].value, low) and _le(high, v[1].value)
     if field == "output_voltage":       # a fixed part: is its voltage one the project takes?
         return _le(low, v.value) and _le(v.value, high)
+    if field == "voltage_rating":       # a ceramic capacitor has no polarity
+        low, high = 0.0, max(abs(low), abs(high))
     if field in RAIL_FIELDS:
         if v.value * (low + high) < 0:  # a positive regulator on a negative rail
             return False

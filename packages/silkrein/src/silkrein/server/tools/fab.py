@@ -398,27 +398,28 @@ def export_fab_package(
     antennas: list | None = None,
     strict_drc: bool = False,
     refill_zones: bool = True,
+    extra_gerber_layers: list[str] | None = None,
     interchange: list[str] | None = None,
     drawings: list[str] | None = None,
     fab_profile: str | None = None,
     on_escaping_models: str = "refuse",
 ) -> dict:
-    """One-call fabrication bundle: gerbers, drill, P&P, BOM(s), PDFs, STEP, manifest.
+    """Fabrication bundle: gerbers, drill, P&P, BOM(s), PDFs, STEP, manifest.
 
-    Writes ``gerbers/``, ``drill/`` (+ map, report),
+    Writes ``gerbers/`` (fab layers), ``drill/`` (PTH, NPTH, maps, report),
     ``pick_and_place.csv``, ``bom*.csv``, PDFs, ``board.step``, ``README.md``,
-    ``manifest.json`` (per-file SHA-256). A failed stage is in ``errors``
-    (``ok`` False); the rest ships. Older files in ``out_dir`` are kept, not
-    zipped, and named in ``unlisted_files``.
+    ``manifest.json`` (SHA-256s). A failed stage is in ``errors``
+    (``ok`` False); the rest ships. Older files in ``out_dir``: kept, not
+    zipped, in ``unlisted_files``.
 
-    ``stackup`` names the fab stackup the board equals (or undetermined), its
-    ``source`` and ``impedance_table``; ``STACKUP_ORDER_NOTE.txt``: which to SELECT.
+    ``stackup`` names the fab stackup the board equals (or undetermined);
+    ``STACKUP_ORDER_NOTE.txt``: which to SELECT.
 
     **KiCad's DRC runs first** (``drc.json``); ``drc`` has counts and a
     ``verdict`` (``pass`` | ``fail`` | ``unchecked``). Open nets or DRC errors
-    only WARN — read it before ordering; ``strict_drc=True``: errors.
+    only WARN; ``strict_drc=True``: errors.
 
-    P&P drops what the BOM drops (the schematic's DNP); ``dnp_reconcile``
+    P&P drops what the BOM drops (DNP); ``dnp_reconcile``
     names disagreeing refs.
 
     - ``bom_variants``: raw (default), jlcpcb, lcsc, digikey, mouser, pcbway,
@@ -426,19 +427,19 @@ def export_fab_package(
     - ``pos_variants=["jlcpcb"]``: JLC P&P; unverified rotations → pos_reports.
     - ``jlc_catalog=True`` (with ``"jlcpcb"``): type, stock, MOQ; warns
       offline or on a wrong C-code.
-    - ``interchange``: ``"ipcd356"`` (``board.d356``, bare-board test
-      netlist), ``"ipc2581"`` (``board.ipc2581.xml``), ``"odb"``
-      (``board.odb.zip``); malformed is an error.
-    - ``drawings``: ``"assembly"`` (PDF per populated side: outlines, refs,
-      DNP crossed out), ``"fab"`` (dimensions, drill table, stackup,
-      ``fab_profile``'s floors).
+    - ``interchange``: ``"ipcd356"`` (bare-board test netlist),
+      ``"ipc2581"``, ``"odb"``; malformed is an error.
+    - ``drawings``: ``"assembly"`` (PDF per side: refs, DNP crossed out),
+      ``"fab"`` (dimensions, drill table, stackup, ``fab_profile``'s floors).
     - ``panel`` (``{"rows": 2, "cols": 2, "rail_mm": 5}``): adds the
       PANEL's gerbers / drill / P&P in ``panel/``.
     - ``antennas`` (``[{"ref", "f0_hz"}]``): ``openems_antenna_gate``
-      verdicts checked; stale WARN, REFUSED errors.
+      verdicts; stale WARN, REFUSED errors.
     - ``isolation``: domains get ``safety_spacing.json`` / ``.md``
-      (required vs DRC-measured); the spec's block cross-checks.
-    - ``refill_zones=False`` plots the stored fill.
+      (required vs DRC-measured).
+    - ``refill_zones=False``: the stored fill.
+    - ``extra_gerber_layers``: ``["F.Fab"]`` or ``["all"]``; a used layer
+      with no gerber WARNs → ``gerber_layers``.
     - ``on_escaping_models``: as in ``export_pcb_3d``.
     """
     from silkrein.em.openems.antenna_gate import check_antenna_verdicts
@@ -459,6 +460,7 @@ def export_fab_package(
         antenna_checker=check_antenna_verdicts,
         strict_drc=strict_drc,
         refill_zones=refill_zones,
+        extra_gerber_layers=extra_gerber_layers or (),
         interchange=interchange or (),
         drawings=drawings or (),
         fab_profile=fab_profile,

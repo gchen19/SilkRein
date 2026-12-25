@@ -4,7 +4,8 @@ The server registers 256 tools flat (release 0.1.0). A client that loads every s
 for all of them on every turn, and picks the wrong tool more often as the
 count grows. A profile is a named union of the capability groups in
 ``evals/tool_groups.json``; starting the server with one registers only the
-tools of those groups.
+tools of those groups. A profile may also name single tools (``"tools"``) where
+whole groups would be too much: ``review`` does (#715).
 
     KICAD_MCP_TOOL_PROFILE=authoring            # one profile
     KICAD_MCP_TOOL_PROFILE=authoring,fab        # the union of two
@@ -63,6 +64,8 @@ class Selection:
     """
     profiles: tuple[str, ...] = (ALL,)
     groups: tuple[str, ...] = ()
+    #: tools a profile names one by one, beside its groups
+    extra: tuple[str, ...] = ()
     allowed: frozenset | None = None
     map_path: str | None = None
     available: tuple[str, ...] = ()
@@ -126,7 +129,20 @@ def tools_of(profiles: tuple[str, ...], data: dict) -> tuple[tuple[str, ...], fr
                f"{', '.join(missing)} that the group map does not define")
         raise ToolProfileError(msg)
     tools = frozenset(t for g in groups for t in data["groups"][g]["tools"])
-    return tuple(groups), tools
+    return tuple(groups), tools | frozenset(extra_tools(profiles, data))
+
+
+def extra_tools(profiles: tuple[str, ...], data: dict) -> tuple[str, ...]:
+    """The tools ``profiles`` name one by one (``"tools"``), each of which must be in
+    some group: that map is also the list of what exists."""
+    named = dict.fromkeys(t for p in profiles for t in data["profiles"][p].get("tools", ()))
+    grouped = {t for g in data["groups"].values() for t in g["tools"]}
+    missing = [t for t in named if t not in grouped]
+    if missing:
+        msg = (f"tool profile(s) {', '.join(profiles)} name tool(s) "
+               f"{', '.join(missing)} that no group of the map has")
+        raise ToolProfileError(msg)
+    return tuple(named)
 
 
 def resolve(env: Mapping[str, str] | None = None) -> Selection:
@@ -139,6 +155,7 @@ def resolve(env: Mapping[str, str] | None = None) -> Selection:
     data = load_map(path)
     groups, tools = tools_of(profiles, data)
     return Selection(profiles=profiles, groups=groups, allowed=tools,
+                     extra=extra_tools(profiles, data),
                      map_path=str(path), available=tuple(profile_names(data)))
 
 
@@ -190,4 +207,5 @@ def report(mcp_obj, selection: Selection | None = None) -> dict:
         "groups": list(sel.groups) or None,
         "available": available,
         "env": ENV,
+        **({"extra_tools": list(sel.extra)} if sel.extra else {}),
     }

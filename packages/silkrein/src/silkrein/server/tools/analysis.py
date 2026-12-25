@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Optional
 
 from silkrein.analysis.analysis.held_pins import BUCKETS
+from silkrein.analysis.analysis.rail_voltages import rail_voltage_report
 from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import (
     NetGraph,
@@ -32,20 +33,51 @@ from silkrein.server.mcp_app import (
 
 
 @mcp.tool()
-def analyze_power_tree(project_path: str) -> dict:
-    """Extract the power distribution tree from the schematic.
+def analyze_power_tree(
+    project_path: str,
+    loads: dict | None = None,
+    rail_voltages: dict | None = None,
+    regulators: dict | None = None,
+    electrical_characteristics_dir: str | None = None,
+    ambient_c: float = 50.0,
+) -> dict:
+    """Extract the power distribution tree from the schematic and check each
+    regulator against its load: rated output current, dropout, dissipation.
 
-    Returns rails, regulators, external sources, and a mermaid ``flowchart TD``
-    diagram. Deterministic; no LLM required.
+    Returns ``rails``, ``regulators``, external ``sources``, a mermaid
+    ``flowchart TD``, and ``rail_budget``: ``{status, regulators, findings,
+    not_assessed}``. A schematic states no currents, so without inputs the
+    budget is ``not_assessed``, never a pass; each entry's ``needs`` names the
+    input that would unlock it:
+
+    * ``loads`` in amps: ``{"U1": 0.05}``, ``{"U1": {"+3V3": 0.05, "+1V8":
+      0.01}}`` for a part on several rails, ``{"+3V3": 0.2}`` for a rail's
+      total. A part left out is unknown, not zero: the sum can then prove an
+      overload but not a pass. A regulator's input current follows from its
+      own load.
+    * ``rail_voltages``: ``{"+VSYS": 3.8}``, or ``{"+BATT": [3.0, 4.2]}`` where
+      the minimum matters (dropout) or the maximum (heat).
+    * ``regulators``: ``{"U4": {"i_out_max_a": 0.5, "dropout_v": 0.3,
+      "theta_ja_c_per_w": 60}}``; also ``efficiency`` (0-1),
+      ``on_resistance_ohm``, ``quiescent_a``, ``t_junction_max_c``,
+      ``topology`` (linear | switcher | load_switch), ``input_rail``.
+    * ``electrical_characteristics_dir``: tables saved by
+      ``save_electrical_characteristics``, for what ``regulators`` leaves out.
     """
+    from silkrein.authoring.authoring.rail_budget import check_rail_budget
     g = NetGraph.from_describe(describe_project(project_path))
-    annotate(g)
+    annotate(g, rail_voltages)
     pt = build_power_tree(g)
     return {
         "rails": pt["rails"],
         "regulators": pt["regulators"],
         "sources": pt["sources"],
         "mermaid": render_power_tree(pt),
+        **rail_voltage_report(g.nets, rail_voltages),
+        "rail_budget": check_rail_budget(
+            g, loads=loads, rail_voltages=rail_voltages, regulators=regulators,
+            electrical_characteristics_dir=electrical_characteristics_dir,
+            ambient_c=ambient_c),
     }
 
 
@@ -171,6 +203,7 @@ def verify_boot_sequence_tool(project_path: str, proposed_sequence: list,
 def check_voltage_mismatch_tool(
     project_path: str,
     pin_limits_dir: str | None = None,
+    rail_voltages: dict | None = None,
 ) -> dict:
     """Detect signal nets that span multiple voltage domains.
 
@@ -194,11 +227,15 @@ def check_voltage_mismatch_tool(
     ``datasheet_pins``, ``datasheet_skipped``, ``datasheet_problems`` and
     ``datasheet_warnings`` (tables that decided nothing: they match no part, or
     a part whose suffix is not a known order code).
+
+    ``rail_voltages`` (``{"VBAT": 7.4}``) replaces the voltage read from a net's
+    name; ``rail_voltages.unmatched`` in the result lists names of no net.
     """
     g = NetGraph.from_describe(describe_project(project_path))
-    annotate(g)
+    annotate(g, rail_voltages)
     build_power_tree(g)
-    return check_voltage_mismatch(g, pin_limits_dir=pin_limits_dir)
+    return {**check_voltage_mismatch(g, pin_limits_dir=pin_limits_dir),
+            **rail_voltage_report(g.nets, rail_voltages)}
 
 
 @mcp.tool()
@@ -206,12 +243,14 @@ def check_pin_voltage_tolerance_tool(
     project_path: str,
     overrides: dict | None = None,
     pin_limits_dir: str | None = None,
+    rail_voltages: dict | None = None,
 ) -> dict:
-    """Phase 12c/13b — per-component pin-voltage overlay + ERC tolerance check.
+    """Flag pins whose net's voltage is above their v_max or below their v_min.
 
-    Builds a per-pin voltage-tolerance overlay for the design (structural
-    inference + curated part table), then flags pins where the connected net's
-    driving voltage exceeds the pin's rated v_max or falls below its v_min.
+    0 violations is no pass for a pin that was not compared. Read ``compared``,
+    ``not_compared`` (by reason) and ``self_referential``: supply pins with no
+    rating, whose only limit is their own rail + 10 %. Each is in
+    ``not_assessed``; an override or a table gives it a rating.
 
     Over-voltage findings on bidirectional buses (I²C/SPI/SWD) or with a gap
     ≤ 0.3V are reported as warnings; larger gaps on directional pins are errors.
@@ -220,21 +259,25 @@ def check_pin_voltage_tolerance_tool(
     ``overrides`` is an optional ``{"U1,1": {"v_max": 4.5, "kind": "power_in"}}``
     dict (keys are "ref,pin" strings) that takes precedence over all inference.
 
+    ``rail_voltages`` (``{"VBAT": 7.4, "+VSYS": 8.4}``) replaces the voltage read
+    from a net's name; ``rail_voltages.unmatched`` lists names of no net.
+
     ``pin_limits_dir`` is an optional directory of ``kicad_mcp.pin_limits/1``
     datasheet tables (one per MPN, SR-3177); a part found there gets its
     abs-max limits instead of the structural rail+10% guess.
 
     Ground and power-output pins are not checked: ``skipped_by_class`` names each.
-    If one is really an input, give it ``{"kind": "io"}`` in ``overrides``.
+    ``undecided_outputs`` are outputs by name only: if one is really an input,
+    give it ``{"kind": "io", "v_max": <rating>}`` in ``overrides``.
 
-    Returns ``{violation_count, warning_count, violations, warnings,
+    Also returns ``{violation_count, warning_count, violations, warnings,
     skipped_by_class_count, skipped_by_class, overlay_size}``
     (plus ``datasheet_pins``, ``datasheet_problems`` and ``datasheet_warnings`` with
     ``pin_limits_dir``; the last names each table that matched no part, or only a
     part whose suffix is unknown, for which it can add a finding but not clear one).
     """
     g = NetGraph.from_describe(describe_project(project_path))
-    annotate(g)
+    annotate(g, rail_voltages)
     build_power_tree(g)
 
     # Convert string-keyed overrides ("U1,3") to tuple-keyed.
@@ -249,6 +292,7 @@ def check_pin_voltage_tolerance_tool(
                                         pin_limits_dir=pin_limits_dir, report=(tables := {}))
     result = check_pin_voltage_tolerance(g, overlay)
     result["overlay_size"] = len(overlay)
+    result.update(rail_voltage_report(g.nets, rail_voltages))
     if pin_limits_dir:
         result["datasheet_pins"] = sum(e.get("source") == "datasheet" for e in overlay.values())
         result["datasheet_problems"] = tables["problems"]
@@ -257,15 +301,33 @@ def check_pin_voltage_tolerance_tool(
 
 
 @mcp.tool()
-def enhanced_erc_report(project_path: str) -> dict:
+def enhanced_erc_report(
+    project_path: str,
+    i2c_bus_speed_hz: float | dict | None = None,
+    i2c_bus_capacitance_pf: float | dict | None = None,
+    rail_voltages: dict | None = None,
+) -> dict:
     """Run all Phase 13a analyses and return a bundled report.
 
-    Includes power tree, enable tree, cycle check, and mermaid diagrams, and
-    ``support_pins`` (#743): bootstrap, compensation and soft-start pins, which
-    ERC does not judge because they are passive, and pins of unknown purpose.
+    Includes power tree, enable tree, cycle check, mermaid diagrams, and
+    ``i2c_pullups``: is each SDA / SCL line's pull-up small enough for the
+    bus's rise time and large enough for a device to pull the line low?
+
+    ``i2c_bus_speed_hz`` and ``i2c_bus_capacitance_pf`` (traces, pins and
+    cables) are one number for every bus or ``{net: number}``. Neither is on a
+    schematic: without them ``i2c_pullups.not_assessed`` says which is missing,
+    and ``lines[].rise_time.by_mode`` gives the largest capacitance the fitted
+    resistor supports. ``not_assessed`` is not a pass. ``rail_voltages``
+    (``{"+VIO": 1.8}``) is for a pull-up rail whose name does not say it.
+
+    ``support_pins``: bootstrap, compensation and soft-start pins, which ERC
+    does not judge because they are passive, and pins of unknown purpose.
+
+    Each regulator against its load is in ``analyze_power_tree``.
     """
+    from silkrein.analysis.analysis.i2c_pullups import check_i2c_pullups
     g = NetGraph.from_describe(describe_project(project_path))
-    annotate(g)
+    annotate(g, rail_voltages)
     pt = build_power_tree(g)
     et = build_enable_tree(g, causality=pt["causality"])
     cycles = check_power_cycles(g, pt["causality"])
@@ -282,6 +344,10 @@ def enhanced_erc_report(project_path: str) -> dict:
         },
         "cycles": cycles,
         "support_pins": check_support_pins(g),
+        **rail_voltage_report(g.nets, rail_voltages),
+        "i2c_pullups": check_i2c_pullups(
+            g, i2c_bus_speed_hz=i2c_bus_speed_hz,
+            i2c_bus_capacitance_pf=i2c_bus_capacitance_pf, rail_voltages=rail_voltages),
     }
 
 
@@ -317,18 +383,18 @@ def analyze_thermal_tool(
     contains its own JEDEC board) gives no figure: the part is reported as a
     pad temperature with a warning.
 
-    Each dissipating part is solved as its own axisymmetric conduction network
-    over the board's real layer stack, per-layer copper coverage (read from the
-    pours, so a signal layer is not credited as a plane), and the thermal vias
-    actually sitting under its pad. Other parts' power is added as a board-wide
-    bulk rise. Copper weights: the board stackup (``stackup_source``) unless
-    ``outer_cu_um`` / ``inner_cu_um``.
+    Each part is solved over the board's real layer stack with the copper on
+    ITS OWN nets, where it lies (pads, tracks, filled pours: ``own_copper``),
+    and the vias under its pad. Other parts' power is a board-wide bulk rise.
+    Copper weights: the board stackup unless ``outer_cu_um`` / ``inner_cu_um``.
+
+    A part with about no such copper within 10 mm has ``status:
+    "not_assessed"``, no temperature and a ``reason``: pour copper first.
 
     Returns per-part ``theta_ja_k_w`` / ``t_junction_c`` / ``n_thermal_vias``
-    sorted hottest-first, plus the homogenized ``stack``, the self-consistent
-    ``convection`` solution, and ``warnings``. With ``max_junction_c`` each part
-    gains ``margin_k`` / ``within_budget`` and the result gains
-    ``all_within_budget``.
+    hottest-first, ``stack``, ``convection`` and ``warnings``; with
+    ``max_junction_c`` also ``margin_k`` / ``within_budget`` and
+    ``all_within_budget`` (null when a part was not assessed).
 
     Model is **ranking-grade** (±25 % band; validated against an analytic
     flux-tube solution and driftpin's ``thermal_composite_wall``). Compare

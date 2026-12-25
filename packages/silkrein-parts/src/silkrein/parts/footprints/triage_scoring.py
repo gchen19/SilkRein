@@ -4,29 +4,32 @@ The default ranking (:mod:`triage_ranking`) is lexicographic: the first
 priority decides and the rest only break ties. This module adds two more
 modes over the same survivors:
 
-* ``"weighted"`` — every attribute is turned into a *basis* value where higher
-  is better (the margin against the requirement when the spec states one),
-  min-max normalised over the survivors to a 0..1 score, and summed with the
-  caller's weights (equal weights when none are given).
-* ``"pareto"`` — the non-dominated set over the same basis values, then the
-  next layer once that set is removed, and so on; each dominated row names
-  the candidates that dominate it.
+* ``"weighted"`` — every attribute scores its ratio to the best value present (1.0
+  is the best, 0.1 is ten times worse; :mod:`triage_scales` has the scales of what
+  has no ratio), and a part's score is the geometric mean of those with the
+  caller's weights (equal weights when none are given). The order of two parts that
+  have every value does not depend on which others are in the list (#713).
+* ``"pareto"`` — every attribute is turned into a *basis* value where higher is
+  better (the margin against the requirement when the spec states one); the
+  non-dominated set over these, then the next layer once that set is removed, and
+  so on; each dominated row names the candidates that dominate it.
 
 In both modes a part that meets every constraint still ranks above a marginal
 one (the status key comes first, as in the default mode), and the MPN is the
-last tie-break. Normalisation is stated in the result (``ranking.attributes``):
+last tie-break. The scale is stated in the result (``ranking.attributes``):
 direction, basis, the scale actually used, and the missing-value policy. A
-missing value is never imputed: it scores 0.0 (no better than the worst
-candidate that has a value) in weighted mode, ranks below every present value
-in Pareto mode, and is listed in the row's ``missing``. So does a value not given at
-the spec's operating point, where another candidate's is (#590), and one whose conditions
-may flatter it, where another's do not (#720).
+missing value is never imputed: in weighted mode it scores as one a thousand times
+worse than the best (or as the worst one present, if that is worse still), it ranks
+below every present value in Pareto mode, and is listed in the row's ``missing``.
+So does a value not given at the spec's operating point, where another candidate's is
+(#590), and one whose conditions may flatter it, where another's do not (#720).
 """
 from __future__ import annotations
 
 import math
 from typing import Any
 
+from silkrein.parts.footprints import triage_scales as scales
 from silkrein.parts.footprints.triage_checks import _check_constraint
 from silkrein.parts.footprints.triage_directions import (
     JUNCTION_FIELDS,
@@ -54,8 +57,8 @@ RANKING_MODES = ("lexicographic", "weighted", "pareto")
 
 _CHECK_SCORE = {"meets": 1.0, "marginal": 0.5, "fails": 0.0}
 _MISSING_POLICY = {
-    "weighted": "missing value scores 0.0 (no better than the worst present "
-                "value); never imputed; listed in the row's 'missing'",
+    "weighted": f"missing value scores {scales.MISSING:g}, or as the worst present value "
+                "if that is lower; never imputed; listed in the row's 'missing'",
     "pareto": "missing value ranks below every present value on this "
               "attribute; never imputed; listed in the row's 'missing'",
 }
@@ -143,14 +146,19 @@ def _field_axis(pri: str, req: PartRequirement, fields: dict) -> dict:
         return {"basis": None, "margin": None}
     if isinstance(val, Quantity):
         if con is None:
-            return {"basis": -badness(pri, val.value), "margin": None}
+            return {"basis": -badness(pri, val.value), "margin": None, "unit": val.unit,
+                    "level": scales.level(pri, val, higher=better_direction(pri) == "higher")}
         if _is_numeric(con):
             margin = _numeric_margin(con, val)
-            return {"basis": margin, "margin": margin,
+            return {"basis": margin, "margin": margin, "unit": val.unit,
+                    "level": None if margin is None else
+                    scales.level(pri, val, higher=con.op == ">=") if con.op in (">=", "<=")
+                    else scales.target_level(tidy(margin), con.op),
                     **({"note": "unit mismatch"} if margin is None else {})}
     if con is not None:
-        return {"basis": _CHECK_SCORE[_check_constraint(con, fields).status],
-                "margin": None, "kind": "check"}
+        score = _CHECK_SCORE[_check_constraint(con, fields).status]
+        return {"basis": score, "margin": None, "kind": "check",
+                "level": scales.check_level(score)}
     return {"basis": None, "margin": None, "unscorable": True}
 
 
@@ -164,29 +172,31 @@ def _special_axis(pri: str, req: PartRequirement, cand: dict,
                   fields: dict) -> dict:
     """Basis/margin for package / stock / price / lifecycle."""
     floor = req.availability
-    basis = margin = None
+    basis = margin = level = None
     if pri == "package":
         area = package_area(fields.get("package_raw") or fields.get("package"))
         ceil = package_area(req.package_ceiling) if req.package_ceiling else None
         if area is not None:
-            basis = -area
+            basis, level = -area, scales.ratio_level(area, higher=False)
             margin = _rel(ceil - area, ceil) if ceil else None
     elif pri == "stock":
         stock = _number(cand.get("quantity_available"))
         need = floor.min_stock if floor else None
         if stock is not None:
-            basis = math.log10(1.0 + max(stock, 0.0))
+            basis, level = math.log10(1.0 + max(stock, 0.0)), scales.stock_level(stock)
             margin = _rel(stock - need, max(need, 1)) if need else None
     elif pri == "price":
         price = _number(cand.get("unit_price"))
         cap = floor.max_unit_price if floor else None
         if price is not None:
-            basis = -price
+            basis, level = -price, scales.ratio_level(price, higher=False)
             margin = _rel(cap - price, cap) if cap else None
     else:
         status = str(cand.get("product_status") or "").strip().lower()
-        basis = (1.0 if status == "active" else 0.0) if status else None
-    return {"basis": basis, "margin": margin}
+        if status:
+            basis = 1.0 if status == "active" else 0.0
+            level = scales.check_level(basis)
+    return {"basis": basis, "margin": margin, "level": level}
 
 
 _SPECIAL_DIRECTION = {
@@ -237,6 +247,8 @@ def _axis(pri: str, req: PartRequirement, entry: dict) -> dict:
             if pri in _SPECIAL_DIRECTION else _field_axis(pri, req, entry["fields"]))
     if (tied := standing(entry, pri)) is not None:
         axis["basis"] = -badness(pri, tied.basis)
+        axis["level"] = scales.level(pri, Quantity(tied.basis, axis["unit"]),
+                                     higher=better_direction(pri) == "higher")
     return {**axis, **{k: tidy(axis[k]) for k in ("basis", "margin")
                        if axis[k] is not None}}
 
@@ -279,22 +291,25 @@ def _attribute_table(entries: list[dict], attrs: list[str],
         [[row[j] for j in keep] for row in axes]
 
 
-def _normalise(axes: list[list[dict]], n_attrs: int) -> list[dict]:
-    """Min-max each attribute's basis into a 0..1 score, in place."""
-    scales = []
-    for j in range(n_attrs):
-        present = [row[j]["basis"] for row in axes
-                   if row[j]["basis"] is not None]
+def _score_attributes(axes: list[list[dict]], attrs: list[str],
+                      req: PartRequirement) -> list[dict]:
+    """Score each attribute against the best value present, in place."""
+    out = []
+    for j, a in enumerate(attrs):
+        column = [row[j] for row in axes]
+        present = [x["basis"] for x in column if x["basis"] is not None]
+        for x, score in zip(column, scales.scores(
+                [None if x["basis"] is None else x["level"] for x in column]), strict=True):
+            x["score"] = score
+        con = None if a in _SPECIAL_DIRECTION else _ranking_constraint(req, a)
+        op = "check" if any(x.get("kind") == "check" for x in column) else con and con.op
+        unit = next((x["unit"] for x in column if x.get("unit")), None)
         lo, hi = (min(present), max(present)) if present else (None, None)
-        for row in axes:
-            b = row[j]["basis"]
-            row[j]["score"] = (0.0 if b is None else
-                               1.0 if hi == lo else (b - lo) / (hi - lo))
-        scales.append({"method": "min_max over ranked candidates",
-                       "worst": lo, "best": hi,
-                       **({"note": "all present values equal: each scores 1.0"}
-                          if present and hi == lo else {})})
-    return scales
+        out.append({"method": f"against the best value present: {scales.rule(a, unit, op)}",
+                    "worst": lo, "best": hi,
+                    **({"note": "all present values equal: each scores 1.0"}
+                       if present and hi == lo else {})})
+    return out
 
 
 def _dominates(a: list[dict], b: list[dict]) -> bool:
@@ -323,9 +338,14 @@ def _mpn(entry: dict) -> str:
     return str(entry["candidate"].get("mpn") or "")
 
 
+def _short(score: float) -> float:
+    """Four digits, not four places: a score can be a thousandth."""
+    return float(f"{score:.4g}")
+
+
 def _row_attributes(attrs: list[str], row: list[dict], entry: dict) -> dict:
     return {a: {"value": _fmt_axis(a, entry), "margin": x["margin"],
-                "score": round(x["score"], 4), "missing": x["basis"] is None,
+                "score": _short(x["score"]), "missing": x["basis"] is None,
                 **({"note": x["note"]} if "note" in x else {})}
             for a, x in zip(attrs, row, strict=True)}
 
@@ -350,9 +370,11 @@ def _compared(a: dict, b: dict, attrs: list[str]) -> tuple[list[str], list[str],
         if (x["basis"] is None) != (y["basis"] is None):
             who = _mpn((a if x["basis"] is None else b)["entry"]) or "?"
             unknown.append(f"{name} unknown for {who}")
-        elif x["score"] > y["score"]:
+        elif x["basis"] is None:
+            continue
+        elif x["basis"] > y["basis"]:
             better.append(name)
-        elif x["score"] < y["score"]:
+        elif x["basis"] < y["basis"]:
             worse.append(name)
     return better, worse, unknown
 
@@ -363,16 +385,16 @@ def _weighted_why(a: dict, b: dict, attrs: list[str], wts: list[float]) -> str:
     if why:
         return why
     if math.isclose(a["score"], b["score"], abs_tol=1e-12):
-        return f"ties with {nxt} on score {a['score']:.3f}; MPN order"
+        return f"ties with {nxt} on score {a['score']:.3g}; MPN order"
     total = sum(wts) or 1.0
-    gains = sorted(((w * (x["score"] - y["score"]) / total,
+    gains = sorted((((x["score"] / y["score"]) ** (w / total),
                      f"unknown for {nxt}" if y["basis"] is None else "", name)
                     for name, w, x, y in zip(attrs, wts, a["axes"], b["axes"],
                                              strict=True)
-                    if w * (x["score"] - y["score"]) > 0), reverse=True)
-    lead = ", ".join(f"{n} +{g:.3f}" + (f" ({u})" if u else "")
+                    if w > 0 and x["score"] > y["score"]), reverse=True)
+    lead = ", ".join(f"{n} x{g:.3g}" + (f" ({u})" if u else "")
                      for g, u, n in gains[:3])
-    return (f"score {a['score']:.3f} vs {b['score']:.3f} over {nxt}"
+    return (f"score {a['score']:.3g} vs {b['score']:.3g} over {nxt}"
             + (f"; largest gains: {lead}" if lead else ""))
 
 
@@ -417,11 +439,8 @@ def rank_survivors(survivors: list[dict], req: PartRequirement,
         attrs = list(priorities)
     attrs, excluded, axes = _attribute_table(survivors, attrs, req)
     wts = [float(weights[a]) if weights else 1.0 for a in attrs]
-    scales = _normalise(axes, len(attrs))
-    total = sum(wts) or 1.0
-    rows = [{"entry": e, "axes": ax,
-             "score": sum(w * x["score"]
-                          for w, x in zip(wts, ax, strict=True)) / total}
+    stated = _score_attributes(axes, attrs, req)
+    rows = [{"entry": e, "axes": ax, "score": scales.combine([x["score"] for x in ax], wts)}
             for e, ax in zip(survivors, axes, strict=True)]
     for row, layer in zip(rows, _pareto_layers(axes), strict=True):
         row["layer"] = layer
@@ -444,7 +463,7 @@ def rank_survivors(survivors: list[dict], req: PartRequirement,
                                                      strict=True)
                                    if x["basis"] is None]}
         if mode == "weighted":
-            extra["score"] = round(r["score"], 4)
+            extra["score"] = _short(r["score"])
         else:
             extra["pareto_layer"] = r["layer"]
             extra["dominated_by"] = r["dominated_by"]
@@ -464,13 +483,14 @@ def rank_survivors(survivors: list[dict], req: PartRequirement,
                         "missing_policy": _MISSING_POLICY[mode],
                         **({"weight": w} if mode == "weighted" else {})}
                        for j, (a, s, w) in enumerate(
-                           zip(attrs, scales, wts, strict=True))],
+                           zip(attrs, stated, wts, strict=True))],
         "excluded": excluded,
         "tie_break": _TIE_BREAK[mode],
     }
     if mode == "weighted":
         meta["weights"] = dict(zip(attrs, wts, strict=True))
         meta["weights_source"] = "caller" if weights else "equal (default)"
+        meta["score"] = "weighted geometric mean of the attribute scores"
     else:
         meta["pareto_front"] = [_mpn(r["entry"]) for r in rows
                                 if r["layer"] == 1]

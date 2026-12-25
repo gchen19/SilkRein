@@ -1,7 +1,7 @@
 """Where a board has no laminate, as polygons the placer keeps parts off (#633).
 
-``board.mounting_holes`` and the part of an ``outline_polygon``'s bounding box
-that is not board: a part there cannot be built, whatever side it is on. Until
+``board.mounting_holes``, ``board.cutouts`` and the part of an ``outline_polygon``'s
+bounding box that is not board: a part there cannot be built, whatever side it is on. Until
 #633 the placer saw neither. It read a polygon as its bounding box, so an
 L-shaped board got parts in its notch, and it put parts on a mounting hole; both
 placements scored as perfect.
@@ -24,13 +24,16 @@ _HOLE_SIDES = 16
 
 
 def hole_outline(hole) -> list[Pt]:
-    """A mounting hole as a polygon AROUND its circle: the drill, or the annular
-    pad of a plated one. A screw head or a washer is not in the spec, so it is
-    not in here; a ``keepouts`` entry says how much room that needs."""
-    pad = (hole.pad_diameter_mm or 0.0) if hole.plated else 0.0
+    """A mounting hole as a polygon AROUND its circle: the drill, the annular pad
+    of a plated one, or the ``keepout_diameter_mm`` the screw head needs."""
+    return circle_outline(hole.at_mm, hole.blocked_diameter_mm)
+
+
+def circle_outline(at: Pt, diameter_mm: float) -> list[Pt]:
+    """A regular polygon AROUND the circle: every point of the circle is in it."""
     half = math.pi / _HOLE_SIDES
-    r = max(hole.diameter_mm, pad) / 2.0 / math.cos(half)
-    x, y = hole.at_mm
+    r = diameter_mm / 2.0 / math.cos(half)
+    x, y = at
     return [(x + r * math.cos((2 * i + 1) * half), y + r * math.sin((2 * i + 1) * half))
             for i in range(_HOLE_SIDES)]
 

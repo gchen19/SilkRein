@@ -29,6 +29,7 @@ from silkrein.core.analysis.length_match import analyze_length_match
 from silkrein.core.analysis.pdn_parse import _parse_pcb
 from silkrein.core.cli import KiCadCli
 
+from . import krt_impedance
 from ._verify import drc_before_after, ship_routed
 from .routability import KiCadRoutingToolsBackend
 
@@ -138,6 +139,10 @@ def route_length_matched(
     ``margin_fallback``). ``meander_amplitude_used`` /
     ``amplitude_fallback_used`` record what happened.
 
+    ``impedance_ohms`` routes nets the build solved for that target at the build's
+    width; ``impedance_model`` on the result says so, or gives KRT's own width per
+    layer beside what this repo reads for it (:mod:`krt_impedance`, #704).
+
     Returns ``{ok, backend_result, pcb_out, match_report?, drc_delta?, ...}``.
     The input board is never modified; the routed board lands at ``out_pcb``
     (default: sibling ``<stem>.matched.kicad_pcb``).
@@ -174,6 +179,9 @@ def route_length_matched(
         "add_teardrops": add_teardrops,
         "board_edge_clearance": board_edge_clearance_mm,
     }
+    geometry, why_not = krt_impedance.build_geometry(     # #704
+        pcb, impedance_ohms, nets, differential=False, width_mm=track_width_mm)
+    krt_impedance.apply_build_geometry(options, geometry)
 
     explicit = [g for g in groups if [p.lower() for p in g] != ["auto"]]
     # Expand patterns against the board's net table BEFORE verification so
@@ -243,6 +251,8 @@ def route_length_matched(
                     result["amplitude_fallback_first_worst"] = first_worst
                     break
 
+        krt_impedance.stamp_impedance(result, routed, impedance_ohms, nets, geometry=geometry,
+                                      why_not=why_not, stats=br.stats, differential=False)
         if report is not None:
             result["match_report"] = report
         if len(explicit) != len(groups):

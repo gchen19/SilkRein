@@ -175,6 +175,9 @@ from silkrein.route.autorouter import (
     KiCadRoutingToolsBackend,
 )
 from silkrein.route.autorouter import (
+    add_teardrops as _add_teardrops,
+)
+from silkrein.route.autorouter import (
     autoroute as _autoroute,
 )
 from silkrein.route.autorouter import (

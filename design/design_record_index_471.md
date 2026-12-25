@@ -92,6 +92,7 @@ Nothing existing moved or changed format. The records stay where their tools put
 | `design_review` | none | result | `design_review` |
 | `antenna_verdict` | `<board>.antenna_verdict.json` | result | `openems_antenna_gate` |
 | `fab_package` | the bundle's `manifest.json` | result | `export_fab_package` |
+| `pin_map.<format>` (#710) | the exported table or header; none for `zephyr` and `linux_dts` | result | `export_pin_map` with `out_dir` |
 
 **The schematic is recorded by every build**, not only once a tool has edited it. The build
 is what writes a sheet most often; without its entry, an edit by hand would show only
@@ -108,6 +109,14 @@ with, so a chain still goes stale when the placed board changes. `errors` and
 `unconnected` are the tool's own, `null` when it graded nothing. A board whose name does
 not lead back to the project (`autoroute` to a custom `out_pcb`, `<stem>.stitched`) gets
 the origin record `autoroute` writes, and only where there is an index.
+
+**`pin_map.<format>`** has one entry per format, so exporting the header again does not
+hide an old board skeleton. `computed_from.design` is the sheets and the `pin_data` files,
+without the rules in the `.kicad_pro`: a changed ERC severity moves no pin. Any other edit
+of a sheet makes it stale, a moved symbol too. A `zephyr` or `linux_dts` export has no
+`path`, because firmware goes on to edit it; `outcome.files` lists what was written. An
+export that was only returned (no `out_dir`) is not recorded, and neither is
+`check_pinmux`. A Zephyr checkout read through `zephyr_base` is not hashed.
 
 A routing step or `design_review` that overwrites a report file `verify` indexed indexes it
 again, with itself as the writer. `parity` is then `null` if the tool did not run that

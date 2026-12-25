@@ -11,44 +11,60 @@ lock file records every part's emitted position and rotation. A position counts 
 kept when it lies within :data:`KEEP_MM` of the authored one after the one
 translation that keeps the most authored parts on that sheet (sch_gd re-centres a
 sheet). A translation that keeps only one of two or more is no evidence of
-anything: then every position on the sheet is reported. A sheet with ONE
+anything: then every position on the sheet is reported. A build that writes no lock
+(``preserve_edits=False``) is read off the ``.kicad_sch`` itself. A sheet with ONE
 authored position always keeps it — a lone point cannot tell a move from the
 re-centring.
 
 Only what the author wrote is compared: a part with no ``at_mm`` is not an
-override, nor one with no ``rotation_deg``. A ref the spec lists twice (the per-unit
-multi-unit form) and a ref the lock path preserved from a hand edit are skipped.
+override, nor one with no ``rotation_deg``. A ref the spec lists once per unit is
+compared unit by unit, under the name ``draw`` gives a unit (``U1#u2``). A ref the
+lock path preserved from a hand edit is skipped.
+
+A legacy ``at_mm`` / ``rotation_deg`` that was not kept is also one warning naming the
+parts and the ``sch_*`` keys that do hold a symbol (:func:`legacy_pose_warning`, #716).
 """
 from __future__ import annotations
 
 import json
 import math
+from collections import Counter
 from pathlib import Path
 
 from silkrein.core.authoring.sch.pose import schematic_view
 from silkrein.core.sch_build_error import override_row
+from silkrein.schematic.authoring.sch.unit_pins import emitted_poses, unit_name
 
-__all__ = ["KEEP_MM", "schematic_overrides", "with_schematic_overrides"]
+__all__ = ["KEEP_MM", "legacy_pose_warning", "schematic_overrides",
+           "with_schematic_overrides"]
 
 #: A position within this of the authored one (after the sheet's translation) is
 #: kept — half a 2.54 mm grid step, PR #395's measure.
 KEEP_MM = 1.27
+_GRID = 1.27
+_SHOWN = 12
+
+
+def _listed_per_unit(parts) -> set:
+    count = Counter(p.get("ref") for p in parts)
+    return {ref for ref, n in count.items() if n > 1}
 
 
 def _authored(spec) -> dict[str, dict]:
     """``{ref: {"at_mm": (x, y)?, "rotation_deg": r?}}`` for keys the author wrote,
     read through the schematic view (#404): a ``sch_*`` key stands in for the legacy
-    one, and ``key_at`` / ``key_rot`` name the key the author wrote."""
+    one, and ``key_at`` / ``key_rot`` name the key the author wrote. An entry of a
+    part listed once per unit goes under its unit's name."""
     spec = schematic_view(spec)
     parts = (spec.get("parts") or []) if isinstance(spec, dict) else []
-    seen: dict[str, int] = {}
-    for p in parts:
-        seen[p.get("ref")] = seen.get(p.get("ref"), 0) + 1
+    multi = _listed_per_unit(parts)
     out: dict[str, dict] = {}
     for p in parts:
         ref = p.get("ref")
-        if not isinstance(ref, str) or seen[ref] != 1:
+        if not isinstance(ref, str):
             continue
+        if ref in multi:
+            ref = unit_name(ref, p.get("unit"))
         keys = {}
         at = p.get("at_mm")
         if isinstance(at, (list, tuple)) and len(at) == 2:
@@ -123,16 +139,16 @@ def _sheet_rows(authored: dict, shipped: dict, sheet: str | None) -> list[dict]:
     return rows
 
 
-def _locks(result: dict) -> list[tuple[str | None, str | None, set]]:
-    """``[(sheet, lock path, preserved refs)]`` of a schematic build's result."""
+def _locks(result: dict) -> list[tuple[str | None, str | None, str | None, set]]:
+    """``[(sheet, lock path, sheet path, preserved refs)]`` of a schematic build's result."""
     files = result.get("files") or {}
     subs = files.get("sub_sheets") or []
     if subs:
         kept = {s.get("name"): set(s.get("preserved_refs") or ())
                 for s in result.get("sub_sheets") or () if isinstance(s, dict)}
-        return [(s.get("name"), s.get("lock"), kept.get(s.get("name"), set()))
+        return [(s.get("name"), s.get("lock"), s.get("path"), kept.get(s.get("name"), set()))
                 for s in subs]
-    return [(None, files.get("lock"), set(result.get("preserved_refs") or ()))]
+    return [(None, files.get("lock"), files.get("sch"), set(result.get("preserved_refs") or ()))]
 
 
 def schematic_overrides(spec, result: dict) -> list[dict]:
@@ -142,14 +158,50 @@ def schematic_overrides(spec, result: dict) -> list[dict]:
     rows: list[dict] = []
     if not authored:
         return rows
-    for sheet, lock, preserved in _locks(result):
-        shipped = {r: v for r, v in _shipped(lock).items() if r not in preserved}
+    multi = _listed_per_unit(spec["parts"])
+    for sheet, lock, path, preserved in _locks(result):
+        poses = _shipped(lock) or (emitted_poses(path, multi) if path else {})
+        shipped = {r: v for r, v in poses.items() if r not in preserved}
         mine = {r: authored[r] for r in authored if r in shipped}
         rows.extend(_sheet_rows(mine, shipped, sheet))
     return rows
 
 
 def with_schematic_overrides(spec, result: dict) -> dict:
-    """``result`` with its ``schematic_overrides`` list (a schematic build only)."""
-    result["schematic_overrides"] = schematic_overrides(spec, result)
+    """``result`` with its ``schematic_overrides`` list (a schematic build only), and a
+    warning for the legacy poses in it."""
+    rows = result["schematic_overrides"] = schematic_overrides(spec, result)
+    warning = legacy_pose_warning(rows)
+    if warning:
+        result.setdefault("warnings", []).append(warning)
     return result
+
+
+def _named(refs: list[str]) -> str:
+    return ", ".join(refs[:_SHOWN]) + (
+        f" and {len(refs) - _SHOWN} more" if len(refs) > _SHOWN else "")
+
+
+def legacy_pose_warning(rows: list[dict]) -> str | None:
+    """One warning for the ``at_mm`` / ``rotation_deg`` rows of ``schematic_overrides``:
+    which parts, and what to write instead. ``None`` with no such row."""
+    lost = {key: sorted({r["part"] for r in rows if r["key"] == key})
+            for key in ("at_mm", "rotation_deg")}
+    if not any(lost.values()):
+        return None
+    listed = "; ".join(f"{key} of {_named(refs)}" for key, refs in lost.items() if refs)
+    row = next(r for r in rows if r["key"] in lost)
+    if row["key"] == "at_mm":
+        value = json.dumps([round(round(v / _GRID) * _GRID, 2) for v in row["asked"]])
+        example = f'"sch_at_mm": {value}'
+    else:
+        example = f'"sch_rotation_deg": {row["asked"] % 360:g}'
+    ref, _, unit = row["part"].partition("#u")
+    named = f'"ref": "{ref}"' + (f', "unit": {unit}' if unit else "")
+    return (
+        f"schematic: the sheet does not keep {listed}. at_mm / rotation_deg are only a "
+        "starting point for the symbol. To hold a symbol where you want it, write "
+        "sch_at_mm (multiples of 1.27 mm) / sch_rotation_deg (0, 90, 180 or 270), for "
+        f"example {{{named}, ..., {example}}}; the build keeps those exactly or refuses. "
+        "at_mm / rotation_deg still place the footprint where no pcb_at_mm / "
+        "pcb_rotation_deg is given. Asked and drawn poses: schematic_overrides.")

@@ -51,8 +51,9 @@ GROUPS = json.loads((REPO / "evals" / "tool_groups.json").read_text())
 # --- the corpus -------------------------------------------------------------
 
 def _profile_tools(profile: str) -> set[str]:
-    groups = GROUPS["profiles"][profile]["groups"]
-    return {t for g in groups for t in GROUPS["groups"][g]["tools"]}
+    body = GROUPS["profiles"][profile]
+    return {t for g in body["groups"] for t in GROUPS["groups"][g]["tools"]} \
+        | set(body.get("tools", ()))
 
 
 def _all_grouped() -> set[str]:

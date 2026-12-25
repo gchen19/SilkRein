@@ -205,7 +205,13 @@ from silkrein.server.tools.mech_3d import (
     enclosure_to_solid_spec,
     export_pcb_3d,
     find_3d_model,
+    import_board_outline,
     install_3d_library,
+)
+from silkrein.server.tools.package_lands import (
+    calculate_land_pattern,
+    generate_footprint,
+    search_kicad_library,
 )
 from silkrein.server.tools.part_selection import (
     check_part_selections,
@@ -271,6 +277,7 @@ from silkrein.server.tools.recipes import (
 )
 from silkrein.server.tools.reliability import estimate_reliability, fmea_skeleton
 from silkrein.server.tools.routing import (
+    add_teardrops,
     autoroute,
     autorouter_diagnostics,
     cooperative_route,

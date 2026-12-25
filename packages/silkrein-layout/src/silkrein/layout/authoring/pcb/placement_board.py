@@ -48,6 +48,7 @@ from silkrein.core.pad_copper import file_pad_box
 from silkrein.core.pad_rect import pad_shape_offset
 from silkrein.parts.authoring.pcb.pad_offsets import local_shape_offset
 
+from .board_shape import read_shape
 from .courtyard_outline import courtyard_pieces
 from .footprint_geom import COURTYARD_CLEARANCE_MM, _rotate2, body_centre_local
 
@@ -218,6 +219,8 @@ class PlacedBoard:
     rules_source: str                     # "project" | "default"
     # SR-3528: every rule area, the board's and each footprint's own.
     keepouts: list[BoardKeepout] = field(default_factory=list)
+    # #705: the holes milled through the board, as polygons.
+    cutouts: list[list[tuple[float, float]]] = field(default_factory=list)
 
     @property
     def pads(self) -> list[BoardPad]:
@@ -508,6 +511,15 @@ def _read_outline(root) -> tuple[Rect | None, list | None]:
     return _bbox(pts), (polys[0] if len(polys) == 1 and n_graphics == 1 else None)
 
 
+def _read_edges(root) -> tuple[Rect | None, list | None, list]:
+    """``(box, polygon, cutouts)``: :func:`_read_outline`, and for an outline drawn as
+    more than one graphic the shape they close into (#705)."""
+    box, polygon = _read_outline(root)
+    drawn = [n for n in root if isinstance(n, list) and (sexpr.tag_of(n) or "").startswith("gr_")
+             and "Edge.Cuts" in _layer_names(n)]
+    return (box, polygon, []) if len(drawn) < 2 else (box, *read_shape(drawn))
+
+
 def _read_pours(root, net_names, name_to_id) -> list[dict]:
     out: list[dict] = []
     for zone in root:
@@ -638,7 +650,7 @@ def read_placed_board_doc(pcb_path: Path | str) -> tuple[PlacedBoard, list]:
         raise BoardUnreadable(_why("empty", pcb, f"{len(parts)} footprint(s) and {n_pads} pad(s)"))
     if not any(pad.net for p in parts.values() for pad in p.pads):
         raise BoardUnreadable(_why("nets", pcb, str(n_pads)))
-    outline, polygon = _read_outline(root)
+    outline, polygon, cutouts = _read_edges(root)
     copper = [str(ly[1]).strip('"') for ly in (sexpr.first(root, "layers") or [])[1:]
               if isinstance(ly, list) and len(ly) >= 3 and str(ly[1]).strip('"').endswith(".Cu")]
     classes, patterns, min_clr, edge_clr, source = _read_rules(pcb)
@@ -647,4 +659,4 @@ def read_placed_board_doc(pcb_path: Path | str) -> tuple[PlacedBoard, list]:
         pours=_read_pours(root, net_names, name_to_id), copper_layers=copper,
         classes=classes, patterns=patterns, min_clearance_mm=min_clr,
         edge_clearance_mm=edge_clr, rules_source=source,
-        keepouts=_read_keepouts(root)), doc
+        keepouts=_read_keepouts(root), cutouts=cutouts), doc
