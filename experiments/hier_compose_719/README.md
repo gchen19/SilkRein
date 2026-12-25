@@ -140,8 +140,8 @@ same as before:
 | `hdev028` | agent | 36 s | 0 | 3 → 3 | 0 |
 | `hdev030` | agent | 31 s | 2 | 1 → 1 | 0 |
 
-The other eight divisions and the four tuning projects were drawn at 300 evaluations only: every netlist right. **The root page is as bad as
-before** where it has many nets; nothing here touches it, and the owner was not shown it.
+The other eight divisions and the four tuning projects were drawn at 300 evaluations only: every netlist right. **The root page was as bad as
+before** where it has many nets; the next section repairs it.
 
 Of the 25 points that ask for a change, 23 are fixed and 2 are not (the author's look, one time):
 - a protection part is still joined to its connector by names, because a wire would run through two resistors;
@@ -152,6 +152,32 @@ sheet the owner did not see, and on `hdev023` three ports of a header stand on t
 
 **The rules were written for these notes and tried on the same circuits.** Whether they help elsewhere needs projects that were
 not used here, and the owner's eyes.
+
+## Further sheets, and a root joined by names
+
+The owner decided on 2026-12-25: titled blocks on one page, and further sheets of the same function when they do not fit. `pages.py` does it,
+without a model:
+
+- **When:** the blocks of a function do not fit on A3 (`--page`). The number of blocks is no limit.
+- **How:** the fewest sheets, and of those divisions the one with the fewest nets between the sheets. Up to 9 blocks every division is
+  looked at. A net between two sheets of a function gets a port, and only the blocks it changes are drawn again.
+- **Names:** `main_p1`, `main_p2`, as `build_project` names such pages; the title says `main (1 of 2)`.
+- **The root** is wired up to 3 crossings (`--wired`). Above that every pin has the name of its net, and each box lists its blocks.
+
+| What | Before | Now |
+|---|---|---|
+| coldfire, its two large functions | one A2 page each | two A3 pages each, 52 → 55 ports |
+| root of coldfire | A2, 248 crossings | A3, no wires between the boxes |
+| root of `hdev025` | A1, 306 | A3, none |
+| root of `hdev010` | A2, 51 | A4, none |
+
+All 20 divisions were drawn again at 300 evaluations: every netlist right, ERC as before. As a harder test they were drawn with A4 as the
+limit, which makes 39 more sheets: again 20 of 20. A page stays larger than the limit only when one block alone does not fit.
+Numbers: `pages_results.json`. coldfire at full effort takes 84 s.
+
+**Known limits:** only one of these projects needs further sheets on A3, so how well the division reads is seen on two functions. A name on
+the root does not say where the net goes. When a project is drawn again into the same folder and has fewer sheets now, the old files stay;
+the result names them (`left_over`).
 
 ## The outside baseline: `schematizer` 0.3.0
 
@@ -241,6 +267,7 @@ From `kicad_mcp/` in a checkout of the #366 branch, with KiCad 10.0.9 (`SPEC` is
 | `summary.py`, `results.json` | the numbers above, from the runs |
 | `schematizer_arm.py`, `schematizer_results.json` | the outside baseline, and the check that counts both tools alike |
 | `together.py` | repairs a division: `together.py SPEC PLAN OUT` |
+| `pages.py`, `pages_results.json` | further sheets for a large function, the root joined by names; the numbers |
 | `tidy.py` | the passes over a finished block, called by `compose.py` |
 | `STAGE_B.md`, `stage_b_results.json` | the rules of the owner's look, fixed before its circuits were opened, and its result; the numbers, plans and key |
 | `joined_pins.py` | joined pins and parts against crossings, for each block |

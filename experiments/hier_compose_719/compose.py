@@ -27,6 +27,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import kicad_mcp  # noqa: F401  (sets the import path up)
+import pages as sheets_of
 
 
 def ports_of(spec: dict) -> tuple[dict, dict, dict]:
@@ -335,23 +336,62 @@ def pack(sizes: list) -> tuple[str, list]:
     """The smallest paper on which the boxes fit in rows, in their order, clear of the title
     block, and where each goes."""
     for name, w, h in PAPERS:
-        for top_heavy in (False, True):
-            order = sorted(range(len(sizes)), key=lambda i: -sizes[i][1]) if top_heavy \
-                else range(len(sizes))
-            x = y = MARGIN
-            row, spots = 0.0, {}
+        for way in ("in order", "tall first", "any row"):
+            order = range(len(sizes)) if way == "in order" else \
+                sorted(range(len(sizes)), key=lambda i: -sizes[i][1])
+            rows, spots = [], {}            # a row: [x of the next box, y, height]
             for i in order:
                 bw, bh = sizes[i]
-                if x > MARGIN and x + bw > w - MARGIN:
-                    x, y, row = MARGIN, y + row + GAP, 0.0
-                spots[i] = (x, y)
-                x, row = x + bw + GAP, max(row, bh)
+                row = next((r for r in (rows if way == "any row" else rows[-1:])
+                            if r[0] + bw <= w - MARGIN), None)
+                if row is None:
+                    rows.append(row := [MARGIN, rows[-1][1] + rows[-1][2] + GAP if rows else MARGIN, 0.0])
+                spots[i] = (row[0], row[1])
+                row[0], row[2] = row[0] + bw + GAP, max(row[2], bh)
             fits = all(px + sizes[i][0] <= w - MARGIN and py + sizes[i][1] <= h - MARGIN
                        and not (px + sizes[i][0] > w - 112 and py + sizes[i][1] > h - 45)
                        for i, (px, py) in spots.items())
             if fits:
                 return name, [spots[i] for i in range(len(sizes))]
     return "A0", [spots[i] for i in range(len(sizes))]
+
+
+def box_of(row: dict) -> tuple[float, float]:
+    """The size of a drawn block with its frame and title."""
+    b = row["ink"]
+    return (math.ceil(max(b[2] - b[0] + 2 * PAD, 1.55 * len(row["block"]) + PAD) / 2.54) * 2.54,
+            math.ceil((b[3] - b[1] + 2 * PAD + HEAD) / 2.54) * 2.54)
+
+
+def further_sheets(work: list, rows: dict, function: dict, largest: str) -> dict:
+    """``{"to": {(sheet, block): new sheet}, "function": {new sheet: its function}}`` when a
+    function does not fit on ``largest``, else nothing."""
+    names = [p[0] for p in PAPERS]
+    allowed = names[:names.index(largest) + 1]
+    out, said = {}, {}
+    for f in dict.fromkeys(function[j["sheet"]] for j in work):
+        mine = [k for k, j in enumerate(work) if function[j["sheet"]] == f]
+        if any(rows[k]["result"] != "drawn" for k in mine):
+            continue
+        now = collections.defaultdict(list)
+        for k in mine:
+            now[work[k]["sheet"]].append(box_of(rows[k]))
+        if all(len(v) == 1 or pack(v)[0] in allowed for v in now.values()):
+            continue
+        parts = sheets_of.divide([set(work[k]["_signals"]) for k in mine], lambda g, m=mine: pack(
+            [box_of(rows[m[i]]) for i in g])[0] in allowed)
+        for i, group in enumerate(parts, 1):
+            name = f"{f}_p{i}" if len(parts) > 1 else f     # the product's name for such a page
+            said[name] = f
+            out |= {(work[mine[g]]["sheet"], work[mine[g]]["block"]): name for g in group}
+    return {"to": out, "function": said} if out else {}
+
+
+def title_of(sheet: str, function: dict) -> str:
+    """``inout_user (2 of 3)`` for a further sheet, else the name."""
+    f = function[sheet]
+    same = [s for s, g in function.items() if g == f]
+    return sheet if sheet == f else f"{f} ({sheet.rsplit('_p', 1)[1]} of {len(same)})"
 
 
 def page_text(job: dict, rows: list, title: str) -> tuple[str, str]:
@@ -362,9 +402,7 @@ def page_text(job: dict, rows: list, title: str) -> tuple[str, str]:
         paper = re.search(r'\(paper "([^"]+)"\)', rows[0]["text"])[1]
         spots = [None]
     else:
-        sizes = [(math.ceil(max(b[2] - b[0] + 2 * PAD, 1.55 * len(r["block"]) + PAD) / 2.54) * 2.54,
-                  math.ceil((b[3] - b[1] + 2 * PAD + HEAD) / 2.54) * 2.54)
-                 for r in rows for b in [r["ink"]]]
+        sizes = [box_of(r) for r in rows]
         paper, spots = pack(sizes)
     for k, (row, spot) in enumerate(zip(rows, spots)):
         own, body = _blocks_text(row["text"])
@@ -388,7 +426,7 @@ def page_text(job: dict, rows: list, title: str) -> tuple[str, str]:
                      f'"{row["block"]}" (exclude_from_sim no) (at {x + 1.27:g} {y + 2.54:g} 0)\n'
                      f'\t\t(effects (font (size 1.8 1.8) bold) (justify left)) (uuid "head/{k}"))')
         body = re.sub(r'"#PWR_?(\w+)"', rf'"#PWR{k}\1"', body)
-        body = body.replace(f'(label "{job["sheet"]}/', '(label "')   # the sheet's own path
+        body = body.replace(f'(label "{job["function"]}/', '(label "')   # the sheet's own path
         space = uuid.uuid5(uuid.UUID(job["instance_uuid"]), str(k))
         body = re.sub(r'\(uuid "([^"]+)"\)', lambda m: f'(uuid "{uuid.uuid5(space, m[1])}")', body)
         items.append(body)
@@ -401,7 +439,10 @@ def page_text(job: dict, rows: list, title: str) -> tuple[str, str]:
 
 
 def compose(spec: dict, out: Path, *, max_parts=None, seconds=60.0, jobs=4, variant="B",
-            blocks=True, reuse=True, evals=None) -> dict:
+            blocks=True, reuse=True, evals=None, page="A3", wired=3, _again=None) -> dict:
+    """``page``: the largest paper of a function; what does not fit goes on further sheets.
+    ``wired``: the root is wired up to this many crossings, above it the pins are joined by name.
+    ``_again``: for the call to itself after a function got further sheets."""
     from silkrein.core.authoring.netlist_partition import check_netlist_partition
     from silkrein.core.authoring.project_writer import build_pro
     from silkrein.core.cli import find_kicad_cli
@@ -412,7 +453,8 @@ def compose(spec: dict, out: Path, *, max_parts=None, seconds=60.0, jobs=4, vari
         sheet_instance_uuid,
         sheet_uuid_for,
     )
-    start = time.monotonic()
+    again = _again or {"start": time.monotonic(), "function": {}, "drawn": {}, "cpu": 0.0, "round": 0}
+    start, function = again["start"], again["function"]
     out.mkdir(parents=True, exist_ok=True)
     spec = without_paths({**spec, "parts": [{**p, "sheet": p.get("sheet") or "main"} for p in spec["parts"]]})
     where, ports, _flags = ports_of(spec)
@@ -432,7 +474,8 @@ def compose(spec: dict, out: Path, *, max_parts=None, seconds=60.0, jobs=4, vari
     for i, s in enumerate(sheets):
         inst = sheet_instance_uuid(name, s)
         file = re.sub(r"[^A-Za-z0-9_-]+", "_", s)
-        base = {"sheet": s, "project": name, "file_uuid": sheet_file_uuid(name, s),
+        function.setdefault(s, s)
+        base = {"sheet": s, "function": function[s], "project": name, "file_uuid": sheet_file_uuid(name, s),
                 "instance_uuid": inst, "root_uuid": root_uuid, "variant": variant,
                 "max_parts": max_parts, "seconds": seconds, "evals": evals, "file": out / f"{file}.kicad_sch"}
         pages[s] = base
@@ -458,11 +501,13 @@ def compose(spec: dict, out: Path, *, max_parts=None, seconds=60.0, jobs=4, vari
                     claimed |= {(s, n)} if first else set()
             work.append({**{k: v for k, v in base.items() if k != "file"}, "block": b, "spec": sub,
                          "ports": mine, "_key": key,
+                         "_signals": [n for n in ports_b.get(key, {}) if cls[n][0] == "S"],
                          "away": sorted({cls[n][1] for n in crossing}),
                          "rails": sorted({cls[n][1] for n in crossing if cls[n][0] != "S"}), "out": str(out / f".{len(work)}.part")})
         refs = {p["ref"] for p in spec["parts"] if p["sheet"] == s}
         nets = {n["name"] for n in spec["nets"] if any(str(r) in refs for r, _p in n["nodes"])}
         infos.append({"name": s, "filename": f"{file}.kicad_sch", "instance_uuid": inst,
+                      "blocks": list(dict.fromkeys(split[p["ref"]][1] for p in spec["parts"] if p["sheet"] == s)),
                       "pins": sorted(ports.get(s, {}).items()), "part_count": len(refs),
                       "part_roles": [], "category": "", "spec_order": i,
                       "parts": [{"ref": p["ref"], "value": p.get("value"), "role": p.get("role")}
@@ -486,8 +531,9 @@ def compose(spec: dict, out: Path, *, max_parts=None, seconds=60.0, jobs=4, vari
         for n in job["spec"]["nets"]:
             if (was := n.pop("_was")) in own:
                 n["pwr_flag"] = own[was]
+        job["_sig"] = sig
         job["_like"] = first_of.setdefault(sig, k) if reuse else k
-        if job["_like"] == k:
+        if job["_like"] == k and not (reuse and sig in again["drawn"]):
             todo.append(k)
     said["prepare_seconds"] = round(time.monotonic() - start, 1)
     todo.sort(key=lambda k: -sum(len(n["nodes"]) for n in work[k]["spec"]["nets"]))
@@ -495,10 +541,12 @@ def compose(spec: dict, out: Path, *, max_parts=None, seconds=60.0, jobs=4, vari
     with ProcessPoolExecutor(jobs, max_tasks_per_child=1) as pool:
         plain = [{k: v for k, v in work[i].items() if k[0] != "_"} for i in todo]
         rows.update(zip(todo, pool.map(draw_one, plain)))
+    again["cpu"] += sum(r["seconds"] for r in rows.values())
+    again["drawn"] |= {work[k]["_sig"]: (work[k], row) for k, row in rows.items()}
     for k, job in enumerate(work):
         if k in rows:
             continue
-        old, like = work[job["_like"]], rows[job["_like"]]
+        old, like = again["drawn"][job["_sig"]]
         refs = {v: r for r, v in job["_refs"].items()}
         nets = {v: n for n, v in job["_nets"].items()}
         rows[k] = {**like, "sheet": job["sheet"], "block": job["block"], "seconds": 0.0,
@@ -507,15 +555,26 @@ def compose(spec: dict, out: Path, *, max_parts=None, seconds=60.0, jobs=4, vari
                                         {n: nets[v] for n, v in old["_nets"].items()})}
                       if "text" in like else {})}
     said["draw_seconds"] = round(time.monotonic() - start, 1)
-    said["cpu_seconds"] = round(sum(r["seconds"] for r in rows.values()), 1)
+    said["cpu_seconds"] = round(again["cpu"], 1)
+    more = further_sheets(work, rows, function, page) if blocks and again["round"] < 4 else {}
+    if more:                    # a net between two sheets of a function needs a port: draw those blocks
+        moved = {**spec, "parts": [{**p, "sheet": more["to"].get(
+            (p["sheet"], p.get("subsystem") or "other"), p["sheet"])} for p in spec["parts"]]}
+        kept = {p["sheet"]: function.get(p["sheet"], p["sheet"]) for p in moved["parts"]}
+        return compose(moved, out, max_parts=max_parts, seconds=seconds, jobs=jobs, variant=variant,
+                       reuse=reuse, evals=evals, page=page, wired=wired,
+                       _again={**again, "function": kept | more["function"], "round": again["round"] + 1})
+    said["further_sheets"] = {s: f for s, f in function.items() if s != f}
     drawn, papers = set(), {}
     for s in sheets:
         mine = [rows[k] for k, j in enumerate(work) if j["sheet"] == s]
         if all(r["result"] == "drawn" for r in mine):
-            text, papers[s] = page_text(pages[s], mine, s)
+            text, papers[s] = page_text(pages[s], mine, title_of(s, function))
             pages[s]["file"].write_text(text)
             drawn.add(s)
     said["papers"] = papers
+    said["left_over"] = sorted({f.name for f in out.glob("*.kicad_sch")} - {pages[s]["file"].name for s in sheets}
+                               - {f"{name}.kicad_sch"})     # of an earlier run: no part of this project
     said["not_drawn"] = [s for s in sheets if s not in drawn]
     root = out / f"{name}.kicad_sch"
     said["parts_not_drawn"] = sum(p["sheet"] not in drawn for p in {q["ref"]: q for q in spec["parts"]}.values())
@@ -523,7 +582,11 @@ def compose(spec: dict, out: Path, *, max_parts=None, seconds=60.0, jobs=4, vari
                             sub_sheets=[i for i in infos if i["name"] in drawn])
     build_pro(out / f"{name}.kicad_pro", sheet_uuid=root_uuid, project_name=name,
               sub_sheets=[(i["instance_uuid"], i["name"]) for i in infos if i["name"] in drawn])
-    said["root"] = {k: got.get(k) for k in ("paper", "wire_crossings")}
+    said["root"] = {"paper": got.get("paper"), "joined_by": "wires", "wire_crossings": got.get("wire_crossings") or []}
+    if (tangle := len(said["root"]["wire_crossings"])) > wired:
+        said["root"] = {"joined_by": "names", "wire_crossings": [], "crossings_if_wired": tangle,
+                        "paper": sheets_of.named_root(root, [i for i in infos if i["name"] in drawn],
+                                                      root_uuid=root_uuid, project=name, pack=pack)}
     nets = [(n["name"], [tuple(x) for x in n["nodes"]]) for n in spec["nets"]]
     same = check_netlist_partition(root, nets)
     said["netlist"] = {k: same.get(k) for k in ("checked", "ok", "merged", "split",
@@ -553,6 +616,8 @@ if __name__ == "__main__":
     a.add_argument("--jobs", type=int, default=4)
     a.add_argument("--variant", choices="ABCD", default="D")
     a.add_argument("--evals", type=int, default=None)
+    a.add_argument("--page", choices=[p[0] for p in PAPERS], default="A3")
+    a.add_argument("--wired", type=int, default=3, help="crossings up to which the root is wired")
     a.add_argument("--no-blocks", action="store_true")
     a.add_argument("--no-reuse", action="store_true")
     o = a.parse_args()
@@ -571,4 +636,4 @@ if __name__ == "__main__":
                              for p in the_spec["parts"]]
     print(json.dumps(compose(the_spec, o.out, max_parts=o.max_parts, seconds=o.seconds,
                              jobs=o.jobs, variant=o.variant, blocks=not o.no_blocks,
-                             reuse=not o.no_reuse, evals=o.evals), indent=1))
+                             reuse=not o.no_reuse, evals=o.evals, page=o.page, wired=o.wired), indent=1))

@@ -231,7 +231,7 @@ The passes of `tidy.py` patch the drawing from outside. In the product they belo
 | 2 | block pages, library, CLI, the two tools, the skill | #719, #365, #769 | phase 1 **and stage B passed** | an agent with only the tool descriptions completes the four projects | this session |
 | 3 | `build_project` keeps composed sheets | #766, #768 | phase 2 | compose, then build: sheet files identical, board and schematic names equal | #719 session |
 | — | stage D | #719 | phase 3 | the rule above | — |
-| 4 | buses on the root, nesting, shared sheet files | #156, #153 | a need | — | deferred |
+| 4 | nesting, shared sheet files (buses on the root only if the names do not satisfy the owner) | #156, #153 | a need | — | deferred |
 
 Worth doing even if stage B fails: phase 0, phase 1 and #767.
 
@@ -240,10 +240,12 @@ when this was written, so the holders are a proposal, not an agreement.
 
 ## Decisions for the owner
 
-1. **How should a large sheet be organised?** The owner asked for the other ways, and has the same circuit drawn in each:
-   (A) titled blocks on one page, (B) a sheet for each function with the root as the map, (C) one wired page, (D) as A without frames.
-   Recommended: A up to about 8 blocks on a page, and B's further sheets above that. Rule O10 (modules are titled,
-   connections between chips are named) fits A, B and D. The choice changes the packing step only, not the blocks.
+1. ~~How should a large sheet be organised?~~ **Decided by the owner (2026-12-25): titled blocks on one page, and further sheets of the same
+   function when they do not fit.** The prototype does it (`pages.py`):
+   - The limit is the paper, A3, and not a number of blocks: two sheets with 9 blocks fit well, and the owner called one of them clean.
+   - The blocks go on the fewest sheets, and of those divisions the one with the fewest nets between the sheets is taken. No model is asked.
+   - The sheets are called `<function>_p1`, `_p2`, as `build_project` names such pages today.
+   - The root is wired up to 3 crossings. Above that every pin has its net's name in place of wires, and each box lists its blocks.
 2. **Blocks in `clusters`?** Recommended. One side effect: the board placer also groups parts by cluster. The choice is to
    accept that, and check it with the layout guard, or to mark such clusters as page-only.
 3. **Money:** stage B is done, the owner gave critiques in place of votes (2026-12-25): [`STAGE_B.md`](../experiments/hier_compose_719/STAGE_B.md). Stages C and D (about $95 to $120) only if
