@@ -784,7 +784,8 @@
   {
    "number": "4",
    "name": "SW",
-   "type": "input",
+   "type": "power_out",
+   "datasheet_type": "input",
    "evidence": "I/O 'I': The switching node pin of the converter. It is connected to the drain of the internal low-side power MOSFET and the source of the internal high-side power MOSFET",
    "page": 3,
    "pdf": "datasheet_lcsc_copy.pdf"
@@ -792,7 +793,8 @@
   {
    "number": "5",
    "name": "SW",
-   "type": "input",
+   "type": "power_out",
+   "datasheet_type": "input",
    "evidence": "I/O 'I': The switching node pin of the converter. It is connected to the drain of the internal low-side power MOSFET and the source of the internal high-side power MOSFET",
    "page": 3,
    "pdf": "datasheet_lcsc_copy.pdf"
@@ -800,7 +802,8 @@
   {
    "number": "6",
    "name": "SW",
-   "type": "input",
+   "type": "power_out",
+   "datasheet_type": "input",
    "evidence": "I/O 'I': The switching node pin of the converter. It is connected to the drain of the internal low-side power MOSFET and the source of the internal high-side power MOSFET",
    "page": 3,
    "pdf": "datasheet_lcsc_copy.pdf"
@@ -808,7 +811,8 @@
   {
    "number": "7",
    "name": "SW",
-   "type": "input",
+   "type": "power_out",
+   "datasheet_type": "input",
    "evidence": "I/O 'I': The switching node pin of the converter. It is connected to the drain of the internal low-side power MOSFET and the source of the internal high-side power MOSFET",
    "page": 3,
    "pdf": "datasheet_lcsc_copy.pdf"

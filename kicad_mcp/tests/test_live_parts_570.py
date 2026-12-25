@@ -23,7 +23,8 @@ PARTS = sorted(live.PACKAGES)
 #: on one net are an ERC error.
 STACKED = {
     "MCP73831T-2ACI-MC": {"4"},             # VBAT, with pin 3
-    "TPS61088RHLR": {"15", "16"},           # VOUT, with pin 14
+    "TPS546D24ARVFR": {"9", "10", "11", "12"},      # SW, with pin 8
+    "TPS61088RHLR": {"5", "6", "7", "15", "16"},    # SW with pin 4, VOUT with pin 14
     "TPS62130RGTR": {"2", "3"},             # SW, with pin 1
     "TPS7A4700RGWR": {"20"},                # OUT, with pin 1
 }
