@@ -83,7 +83,9 @@ def new_problems(before: Path, pcb: Path, cli, *,
                                for vs in (had_rest, has_rest))).added + bridges
     counted = [v for v in has if is_routing_error(v)]
     counted += [v for v in bridges if not any(v is c for c in counted)]
-    return (added, list(reports[1].get("unconnected_items") or []),
+    # one the user has excluded in KiCad is still listed, and is not for a router to close
+    opens = [v for v in reports[1].get("unconnected_items") or [] if not v.get("excluded")]
+    return (added, opens,
             dict(Counter(v["type"] for v in counted)))
 
 

@@ -13,6 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from . import derived_rules as dr
+from .route_verdict import came_with_board
 
 _SIDECARS = (".kicad_pro", ".kicad_dru", ".kicad_prl")
 #: engines (and ``best`` arms) whose router is held to a pad's ``(clearance …)``:
@@ -59,6 +60,7 @@ def route_with_derived_rules(route: Callable[[str, str], dict], pcb_path: str, o
     if not rules.pad_rules and not rules.via_classes:
         shutil.rmtree(stage_dir)
         return None
+    was = target.read_bytes() if target.is_file() else None
     result = route(str(staged), str(target))
     if not isinstance(result, dict):
         result = {"ok": False, "stage": "route", "result": result}
@@ -67,7 +69,9 @@ def route_with_derived_rules(route: Callable[[str, str], dict], pcb_path: str, o
     result["derived_rules"] = report
     result["pcb_in"] = str(pcb)
     out = Path(result.get("pcb_out") or result.get("out_pcb") or target)
-    if out.is_file():
+    came = came_with_board(result)
+    # an earlier route's board that is still there is neither rewritten nor graded
+    if out.is_file() and (came or out != target or out.read_bytes() != was):
         text, report["pads_restored"] = dr.restore_pad_clearances(
             out.read_text(errors="replace"), rules)
         out.write_text(text)
@@ -75,7 +79,7 @@ def route_with_derived_rules(route: Callable[[str, str], dict], pcb_path: str, o
         for suffix in (".kicad_pro", ".kicad_dru"):
             if pcb.with_suffix(suffix).exists():
                 shutil.copy2(pcb.with_suffix(suffix), out.with_suffix(suffix))
-        if verify:
+        if verify and came:
             from silkrein.core.cli import KiCadCli
 
             from .engines import grade_routed

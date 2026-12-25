@@ -541,7 +541,7 @@ def test_the_probe_runs_under_the_routes_rules_and_a_lowered_rule_closes_nothing
     assert out["new_errors"] == 0 and not out["clean"]
     monkeypatch.setattr(where, lambda *_a, **_k: {"ok": False, "reason": "no krt"})
     out = ex.explain_route(str(routed), cli=cli)
-    assert out["rows"][0]["cause"] == "unknown" and len(out["probes"]) == 1
+    assert out["rows"][0]["cause"] == "time" and len(out["probes"]) == 1, "as with probe=False"
 
 
 def test_without_a_record_an_edge_error_blames_nobody(tmp_path):

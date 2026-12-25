@@ -138,7 +138,7 @@ def reusable(res: dict | None) -> bool:
 
 def _stage_summary(res: dict) -> dict:
     keys = ("ok", "engine", "stage", "reason", "route_secs", "budget_s", "timed_out",
-            "partial", "unconnected_after", "vias", "track_mm", "drc_errors_by_type")
+            "partial", "unconnected_after", "drc_unrun", "vias", "track_mm", "drc_errors_by_type")
     return {k: res.get(k) for k in keys if k in res}
 
 
@@ -274,7 +274,6 @@ def _run_second(second: str, a_out: Path, out_pcb: Path, work: Path, *, residual
     from .engines import _copy_sidecars, route_krt
     from .external_arm import route_external
     from .residual_route import lock_for_router, unlock_copper
-    from .route_verdict import stopped_with_board
     locked = work / f"{a_out.stem}.locked.kicad_pcb"
     shutil.copy(a_out, locked)
     _copy_sidecars(a_out, locked)
@@ -298,7 +297,7 @@ def _run_second(second: str, a_out: Path, out_pcb: Path, work: Path, *, residual
     b.setdefault("route_secs", round(time.time() - t0, 1))
     base["stages"]["second"] = _stage_summary({**b, "engine": second})
     if not b.get("ok") or not out_pcb.exists():
-        if stopped_with_board(b, out_pcb):       # refused: its board stays, without our locks
+        if out_pcb.exists():        # refused, or KRT's copy of its input: not with our locks
             unlock_copper(out_pcb, locks)
         return None
     released = unlock_copper(out_pcb, locks)
@@ -309,13 +308,16 @@ def _run_second(second: str, a_out: Path, out_pcb: Path, work: Path, *, residual
 
 def _second_failed(base: dict, second: str, out_pcb: Path) -> dict:
     """The pipeline's result when stage B failed. A refusal keeps its own stage."""
-    from .route_verdict import stopped_with_board
+    from .route_verdict import came_with_board, stopped_with_board
     told = base["stages"]["second"]
     refused = stopped_with_board(told, out_pcb)
+    graded = ("unconnected_after", "drc_errors_by_type", "drc_unrun")
+    came = came_with_board(told) and out_pcb.exists()
     return {**base, "ok": False, "stage": told["stage"] if refused else "second",
             "timed_out": bool(told.get("timed_out")),
             "reason": told.get("reason") or f"{second} produced no board",
-            **({"pcb_out": str(out_pcb)} if refused else {})}
+            **({"pcb_out": str(out_pcb), **{k: told[k] for k in graded if k in told}}
+               if came else {})}
 
 
 def _first_is_final(a: dict, a_out: Path, pcb: Path, out_pcb: Path, base: dict, cli,

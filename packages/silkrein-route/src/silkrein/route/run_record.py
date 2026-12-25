@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import uuid
 from pathlib import Path
 
 from silkrein.core.workspace import confine
@@ -23,7 +24,8 @@ SCHEMA = 1
 #: What a later question needs from a route result, copied as it is.
 _FACTS = ("ok", "stage", "reason", "error", "timed_out", "partial", "budget_spent", "budget_s",
           "route_secs", "krt_progress", "sub_rule_rescued", "unconnected_after",
-          "drc_errors_by_type", "drc_errors_added_by_type", "drc_unrun", "vias", "track_mm")
+          "drc_errors_by_type", "drc_errors_added_by_type", "drc_unrun", "refill_failed", "vias",
+          "track_mm")
 #: Arguments of the route a re-route must repeat.
 REPLAY = ("timeout_s", "allow_plane_layer_routing", "route_nets", "cooperative",
           "placement_preflight", "fanout", "fanout_options", "confirm_pour",
@@ -55,7 +57,10 @@ def fingerprint(board: Path | str) -> dict:
 
 
 def _facts(result: dict) -> dict:
+    from .autorouter.route_verdict import why_not_ok
     out = {k: result[k] for k in _FACTS if result.get(k) is not None}
+    if not result.get("ok") and (why := why_not_ok(result)):
+        out["reason"] = str(why)[:300]
     edge = result.get("edge_keepout") or {}
     if edge:
         out["edge_keepout"] = {k: edge.get(k) for k in
@@ -90,10 +95,11 @@ def write(routed: Path | str, *, source: Path | str, engine: str, best_arms, int
     ran = result.get("engine_chosen") or result.get("engine") or tried or engine
     doc = {
         "schema": SCHEMA,
+        "route_id": uuid.uuid4().hex,         # two routes that failed alike are still two
         "input_pcb": Path(os.path.relpath(source.resolve(), path.resolve().parent)).as_posix(),
         **(was or fingerprint(source)),
         "routed_sha256": lies if made else None,
-        "left_sha256": None if made else lies,       # an earlier route's board, still there
+        "left_sha256": None if made else lies,       # what lies there is not a routed board
         "engine": engine,
         "engine_ran": ran,
         "best_arms": list(best_arms) if best_arms else None,
@@ -111,7 +117,8 @@ def write(routed: Path | str, *, source: Path | str, engine: str, best_arms, int
 def fill_is_current(pcb: Path | str, record: dict | None) -> bool:
     """Do the pours stored in ``pcb`` belong to its copper? The route that wrote it filled them
     when it had KiCad check the board, and only its record says so."""
-    return bool(record and (record.get("facts") or {}).get("unconnected_after") is not None
+    facts = (record or {}).get("facts") or {}
+    return bool(facts.get("unconnected_after") is not None and not facts.get("refill_failed")
                 and record.get("routed_sha256") == sha256(pcb))
 
 

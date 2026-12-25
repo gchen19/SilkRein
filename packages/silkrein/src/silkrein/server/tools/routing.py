@@ -857,7 +857,7 @@ def autoroute(
     with that copper locked. Report: ``result["fanout"]``.
 
     **``confirm_pour``** (SR-2888, off): every engine lays a thin trace
-    (``confirm_width_mm``, default the board's min track width) through each
+    (``confirm_width_mm``, default board min track, if ≥ 0.075) through each
     pour-served net before grading. Report: ``result["pour_confirm"]``.
 
     **No project, no route:** with no ``<stem>.kicad_pro`` beside

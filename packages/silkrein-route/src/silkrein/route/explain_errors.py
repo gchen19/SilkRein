@@ -96,6 +96,59 @@ def classify(v: dict, rules: dict, clearance_pairs: set) -> tuple[str, str]:
     return "router_defect", kind
 
 
+#: The fields of an intent class that decide an error of this kind.
+_SETS = {"clearance": ("clearance_mm",), "track_width": ("track_width_mm",),
+         "annular_width": ("via_diameter_mm", "via_drill_mm")}
+
+
+def _setting(kind: str, held: list[dict], nets: list[str]) -> dict[str, dict]:
+    """``{net: the intent class it is in}``, of the classes that set what decides ``kind``."""
+    return {n: c for n, c in _holders(held, nets).items()
+            if kind in _SETS and all(c.get(k) is not None for k in _SETS[kind])}
+
+
+def _asked(kind: str, given: dict) -> float | None:
+    """What the values ``given`` of one net make the router keep, of an error of ``kind``."""
+    if kind == "annular_width":
+        via, drill = given.get("via_diameter"), given.get("via_drill")
+        return None if via is None or drill is None else (via - drill) / 2
+    return given.get(kind)
+
+
+def intent_rule(v: dict, rules: dict, held: list[dict], size: dict) -> str | None:
+    """Did the router keep what the intent's own net classes ``held`` gave it, and is that less
+    than the board asks? What to say of it, else ``None``. ``size``: the row's
+    ``required_mm`` and ``actual_mm``. Between two nets KiCad holds the wider clearance."""
+    holder = _holders(held, v["nets"])
+    setting = _setting(v["type"], held, v["nets"])
+    given = [class_values(classes_of(n, rules), rules)
+             | {k: c[f"{k}_mm"] for k in KICAD_CLASS if c.get(f"{k}_mm") is not None}
+             for n in v["nets"] for c in [holder.get(n, {})]]
+    asked = [a for g in given if (a := _asked(v["type"], g)) is not None]
+    if not setting or not size or not asked or not (
+            max(asked) < size["required_mm"] - 1e-6 and size["actual_mm"] >= max(asked) - 0.002):
+        return None
+    names = ", ".join(sorted({c["name"] for c in setting.values()}))
+    return (f"the intent's class {names} gives the router {round(max(asked), 4):g} mm, and the "
+            f"board asks for {size['required_mm']:g} mm")
+
+
+def raised_classes(rows: list[dict], held: list[dict]) -> list[dict]:
+    """The change to the intent's classes that takes them up to what the board asks for in
+    ``rows``, those :func:`intent_rule` explained."""
+    out: dict[str, dict] = {}
+    for r in rows:
+        for c in _setting(r["kind"], held, r["nets"]).values():
+            entry, need = out.setdefault(c["name"], {"name": c["name"]}), r["required_mm"]
+            if r["kind"] == "annular_width":
+                key, need = "via_diameter_mm", _ceil(c["via_drill_mm"] + 2 * need)
+            else:
+                key = f"{r['kind']}_mm"
+            if c[key] < need:
+                entry[key] = max(entry.get(key, 0.0), need)
+    return [e for e in out.values() if len(e) > 1]
+
+
 def _ceil(x: float) -> float:
     return math.ceil(x * 100 - 1e-9) / 100
 
@@ -179,6 +232,15 @@ def rule_fix_intent(rules: dict, only: set[str] | None = None,
         if "clearance_mm" in entry and same:
             entry["clearance_mm"] = max(entry["clearance_mm"], *same)
     return {"net_classes": list(out.values())}
+
+
+def joined(classes: list[dict]) -> list[dict]:
+    """One change per class name: of two values the larger."""
+    out: dict[str, dict] = {}
+    for c in classes:
+        entry = out.setdefault(c["name"], dict(c))
+        entry |= {k: max(v, entry.get(k, 0.0)) for k, v in c.items() if k.endswith("_mm")}
+    return list(out.values())
 
 
 def _signed_area(loop: list) -> float:

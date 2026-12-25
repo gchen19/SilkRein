@@ -189,7 +189,7 @@ def test_a_refusal_of_the_finished_board_is_passed_on(tmp_path, board, grader, m
     res = engines.route_with_engine(board, "trouting_then_fr", out_pcb=out, fr_route=fr,
                                     cli=object(), fr_version="2.5.0", timeout_s=600)
     assert (res["ok"], res["stage"], res["reason"]) == (False, passed_on, "why")
-    assert ("(locked yes)" in out.read_text()) is (told == "backend")
+    assert "(locked yes)" not in out.read_text()
 
 
 def test_a_finisher_that_drops_the_fixed_copper_is_reported(

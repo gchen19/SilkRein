@@ -68,7 +68,12 @@ from .orchestrator import (
     keep_route_artifacts,
 )
 from .routability import KiCadRoutingToolsBackend
-from .route_verdict import graded_result, is_routing_error, stopped_with_board
+from .route_verdict import (
+    STOPPED_WITH_BOARD,
+    graded_result,
+    is_routing_error,
+    stopped_with_board,
+)
 
 ENGINES = ("freerouting", "krt", "krt_guarded", "krt_then_fr", "best")
 #: What ``best`` runs unless told otherwise. ``krt_then_fr`` joined in SR-1527,
@@ -283,9 +288,11 @@ def plane_veto(result: dict) -> bool:
 def selection_key(key: M5Key, result: dict) -> FabKey:
     """:func:`fab_key` with the veto widened to a plane cut (SR-3323): a board
     that splits a plane is not fab-ready either, so it loses to any arm with
-    neither DRC errors nor plane cuts, and vetoed arms still compete on M5."""
+    neither DRC errors nor plane cuts, and vetoed arms still compete on M5.
+    So does a board the isolation check would not pass."""
     fk = fab_key(key)
-    return (fk[0] or plane_veto(result), *fk[1:])
+    refused = result.get("stage") in STOPPED_WITH_BOARD
+    return (fk[0] or plane_veto(result) or refused, *fk[1:])
 
 
 def select_best(results: dict[str, dict]) -> tuple[str | None, dict[str, Any]]:

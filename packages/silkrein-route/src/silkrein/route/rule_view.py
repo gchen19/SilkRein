@@ -58,6 +58,14 @@ def _class_view(c: dict) -> dict:
     return {k: _plain(c[k] if c.get(k) is not None else v) for k, v in base.items()}
 
 
+def _component_classes(pro: dict) -> dict:
+    """What custom rules match with ``hasComponentClass``; empty for KiCad's own defaults."""
+    block = pro.get("component_class_settings") or {}
+    sheets = block.get("sheet_component_classes") or {}
+    return {**({"assignments": block["assignments"]} if block.get("assignments") else {}),
+            **({"sheets": sheets} if sheets.get("enabled") else {})}
+
+
 def rules_view(pro: dict) -> dict:
     """The part of a ``.kicad_pro`` DRC grades by, with KiCad's defaults filled in."""
     design = (pro.get("board") or {}).get("design_settings") or {}
@@ -72,4 +80,5 @@ def rules_view(pro: dict) -> dict:
         "assignments": {net: [c] if isinstance(c, str) else list(c or ()) for net, c in
                         (nets.get("netclass_assignments") or {}).items()},
         "patterns": nets.get("netclass_patterns") or [],
+        "component_classes": _component_classes(pro),
     }

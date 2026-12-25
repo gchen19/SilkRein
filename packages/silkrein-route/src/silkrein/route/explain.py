@@ -137,7 +137,8 @@ def _corridor(net: str, points, geometry, intent: RoutingIntent) -> list[dict]:
 
 # --- errors --------------------------------------------------------------------------
 
-def _error_cause(v: dict, rules: dict, pairs: set, facts: dict) -> tuple[str, str]:
+def _error_cause(v: dict, rules: dict, pairs: set, facts: dict,
+                 held: list[dict]) -> tuple[str, str]:
     kind = v["type"]
     if kind == "starved_thermal":
         return "pour_gap", "too few spokes reach the pad from its pour"
@@ -150,6 +151,8 @@ def _error_cause(v: dict, rules: dict, pairs: set, facts: dict) -> tuple[str, st
         edge = facts.get("edge_keepout")
         if edge and edge.get("applied") is False:
             return "rule_gap", f"the router was not told of the edge: {edge.get('reason')}"
+    if said := ee.intent_rule(v, rules, held, _measured(v)):
+        return "rule_gap", said
     cause, why = ee.classify(v, rules, pairs)
     if (kind == "solder_mask_bridge" and cause == "rule_gap" and why != ee.DRAWN_MASK
             and facts.get("derived_rules_not_held")):
@@ -160,11 +163,11 @@ def _error_cause(v: dict, rules: dict, pairs: set, facts: dict) -> tuple[str, st
     return cause, f"the board's {kind} rule is broken" if why == kind else why
 
 
-def _error_rows(added: list[dict], rules: dict, facts: dict) -> list[dict]:
+def _error_rows(added: list[dict], rules: dict, facts: dict, held: list[dict]) -> list[dict]:
     pairs = {ee.item_key(v) for v in added if v["type"] in ee.ALSO_CLEARANCE}
     groups: dict[tuple, list[dict]] = defaultdict(list)
     for v in added:
-        groups[(tuple(v["nets"]), v["type"], *_error_cause(v, rules, pairs, facts))].append(v)
+        groups[(tuple(v["nets"]), v["type"], *_error_cause(v, rules, pairs, facts, held))].append(v)
     rows = []
     for (nets, kind, cause, why), vs in groups.items():
         sized = [(m["actual_mm"] - m["required_mm"], m) for v in vs if (m := _measured(v))]
@@ -268,8 +271,9 @@ def _probe(pcb: Path, nets: list[str], *, planes: bool, ripup: int, timeout_s: f
 
 
 def _literal(net: str) -> str:
-    """A net name as a KRT pattern that matches only itself."""
-    return re.sub(r"([*?\[])", r"[\1]", net)
+    """A net name as a KRT pattern that matches only itself, and that its command line does not
+    take for an option (``-VDC``)."""
+    return re.sub(r"^-|[*?\[]", lambda m: f"[{m[0]}]", net)
 
 
 def _set(row: dict, cause: str, evidence: str) -> None:
@@ -307,6 +311,9 @@ def _probe_opens(rows: list[dict], routed: Path, before: Path, facts: dict, *,
     them. Under the input's alone KRT closes nets with copper the route may not lay."""
     if all("cause" in r for r in rows):
         return []
+    if not facts.get("plane_layers"):         # no record, or none that names them
+        from .autorouter.plane_layers import detect_plane_layers
+        facts = {**facts, "plane_layers": {"layers": detect_plane_layers(before)["layers"]}}
     with staged(routed, before) as pcb, staged(before, before) as bare:
         for board in (pcb, bare):
             if intent is not None:
@@ -411,7 +418,10 @@ def _patch(cause: str, rows: list[dict], ctx: dict) -> tuple[dict | None, str]:
         return (({"dials": {"timeout_s": more}}, f"it had {had:g} s") if more > had
                 else (None, "it already had the longest time that can be set"))
     if cause == "plane_layer":
-        return {"dials": {"allow_plane_layer_routing": True}}, "it cuts the planes; look at them"
+        held_off = any(d.set == "dials.allow_plane_layer_routing" for d in treating(cause, engine))
+        return (({"dials": {"allow_plane_layer_routing": True}},
+                 "it cuts the planes; look at them") if held_off else
+                (None, f"nothing keeps {engine} off the plane layers, so no setting opens them"))
     if cause == "rule_gap":
         return _rule_patch(rows, ctx)
     if cause == "covered_pad":
@@ -424,8 +434,12 @@ def _patch(cause: str, rows: list[dict], ctx: dict) -> tuple[dict | None, str]:
         patch = {"net_order": nets + [n for n in had if n not in nets]}
         why = "KRT routes these first"
     elif cause in ("order", "unfinished", "router_defect") and second:
-        patch = {"dials": {"engine": second}}
-        why = "a second router rips the wrong nets and finishes around the rest"
+        arms = (ctx["record"].get("facts") or {}).get("arms") or ()
+        if any(a.get("engine") == second and a.get("unconnected") is not None for a in arms):
+            why = f"{second} ran as an arm of this route too, and its board was no better"
+        else:
+            patch = {"dials": {"engine": second}}
+            why = "a second router rips the wrong nets and finishes around the rest"
     return patch, why
 
 
@@ -439,11 +453,17 @@ def _rule_patch(rows: list[dict], ctx: dict) -> tuple[dict | None, str]:
         strips = ee.edge_strips(ctx["input"], max(rule - own, 0.05) + 0.02, own + 0.2)
         if strips:
             patch["keepouts"] = strips
-    nets = {n for r in rows if r["kind"] != "copper_edge_clearance"
+    intent = ctx["record"].get("intent") or {}
+    held, asked = intent.get("net_classes") or [], ("clearance", "track_width", "annular_width")
+    # an error of these kinds that the board's own classes cause has no class of the intent
+    low = [r for r in rows if r["kind"] in asked and "the intent's class" in r["evidence"]]
+    nets = {n for r in rows if r["kind"] != "copper_edge_clearance" and r not in low
             and r["evidence"] != ee.DRAWN_MASK for n in r["nets"]}
-    if nets:
-        held = (ctx["record"].get("intent") or {}).get("net_classes") or []
-        patch.update({k: v for k, v in ee.rule_fix_intent(ctx["rules"], nets, held).items() if v})
+    for p in intent.get("diff_pairs") or ():        # the class of a pair is that of both nets
+        nets |= {p["p"], p["n"]} if {p["p"], p["n"]} & nets else set()
+    fixes = ee.rule_fix_intent(ctx["rules"], nets, held)["net_classes"] if nets else []
+    if fixes := ee.joined([*fixes, *ee.raised_classes(low, held)]):
+        patch["net_classes"] = fixes
     return patch or None, "it gives the router the rule it was missing" if patch else ""
 
 
@@ -521,8 +541,9 @@ def _no_board(pcb: Path, before: Path | None, record: dict, notes: list[str]) ->
     }
 
 
-def _rows(before: Path, pcb: Path, facts: dict, cli, probe: dict | None, *, refill: bool):
-    """``(rows, probes, geometry, new_problems' answer)``."""
+def _rows(before: Path, pcb: Path, facts: dict, cli, probe: dict | None, *, refill: bool,
+          held: list[dict]):
+    """``(rows, probes, geometry, new_problems' answer)``. ``held``: the intent's net classes."""
     from .autorouter.routability_locate import BoardGeometry
     rules = ee.board_rules(before)
     added, opens, by_type = new_problems(before, pcb, cli, refill=refill)
@@ -536,13 +557,14 @@ def _rows(before: Path, pcb: Path, facts: dict, cli, probe: dict | None, *, refi
     rows = _open_rows(opens, pour_outlines(pcb), covered_pads(pcb, least)) if opens else []
     probes = _probe_opens(rows, pcb, before, facts, **probe) if probe else []
     cut = facts.get("timed_out") or facts.get("partial")
+    looked = any(p["ok"] for p in probes)
     for r in rows:
         if "cause" not in r:
-            _set(r, "time" if cut and not probes else "unknown",
+            _set(r, "time" if cut and not looked else "unknown",
                  "the run was stopped before it finished; no probe looked further"
-                 if cut and not probes else
+                 if cut and not looked else
                  "no probe decided it" if probes else "not probed (probe=False)")
-    return rows + _error_rows(added, rules, facts), probes, geometry, (added, opens, by_type)
+    return rows + _error_rows(added, rules, facts, held), probes, geometry, (added, opens, by_type)
 
 
 def _reservations(pcb: Path, record: dict, notes: list[str]) -> tuple[bool, bool]:
@@ -587,7 +609,8 @@ def explain_route(pcb_path: str, before_pcb: str | None = None, *, probe: bool =
             {"timeout_s": probe_timeout_s, "backend": backend, "derived":
              (record.get("route_args") or {}).get("derived_rules") is not False,
              "intent": intent}
-            if probe else None, refill=refill)
+            if probe else None, refill=refill,
+            held=(record.get("intent") or {}).get("net_classes") or [])
     except DrcFailedError as exc:
         return _refuse(str(exc), error="drc_failed", notes=notes)
     regions = _regions(rows)

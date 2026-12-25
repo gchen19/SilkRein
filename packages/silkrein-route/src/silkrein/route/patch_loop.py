@@ -17,6 +17,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -29,6 +30,8 @@ from .intent_route import route_with_intent
 
 SUFFIX = ".kicad_mcp.rounds.json"
 SCHEMA = 1
+#: What a loop's scores hold for: the board that is routed, and the rules it is graded under.
+_INPUT = ("input_sha256", "input_rules_sha256")
 DEFAULT_ROUNDS = 3
 MAX_ROUNDS = 10
 
@@ -126,14 +129,26 @@ def _open_loop(pcb: Path, record: dict, path: Path, max_rounds: int, cli) -> dic
     if doc and doc["rounds"][0].get("record") == mine:
         return doc
     facts = record.get("facts") or {}
-    return {"schema": SCHEMA, "loop": len(_retired(path)) + path.is_file() + 1,
-            "input_sha256": record["input_sha256"], "max_rounds": max_rounds,
+    return {"schema": SCHEMA, "loop": _last_loop(path) + 1,
+            **{k: record.get(k) for k in _INPUT}, "max_rounds": max_rounds,
             "rounds": [{"round": 0, "board": pcb.name, "record": mine, "patch": None,
                         "intent": record.get("intent") or {}, "engine": record.get("engine_ran"),
                         "seconds": facts.get("route_secs"),
                         **({k: facts.get(k) for k in ("stage", "reason")}
                            if _refused(facts) else {}),
                         **_graded(pcb, record["input"], cli)}]}
+
+
+def _last_loop(path: Path) -> int:
+    """The highest loop number with a rounds file or a board here. Counting the files would give
+    a number out again after somebody deletes one, and write over the boards of that loop."""
+    stem = re.escape(path.name.removesuffix(SUFFIX))
+    boards = (re.fullmatch(rf"{stem}(?:\.loop(\d+))?\.round\d+\.kicad_pcb", p.name)
+              for p in path.parent.glob("*.kicad_pcb"))
+    last = max([0, *(int(p.stem.rpartition(".")[2]) for p in _retired(path)),
+                *(int(m[1] or 1) for m in boards if m)])
+    doc = _load(path)
+    return max(last, int(doc["loop"])) if doc else last + path.is_file()   # one not readable
 
 
 def _retired(path: Path) -> list[Path]:
@@ -194,6 +209,10 @@ def _enter(pcb: Path, record: dict, path: Path, max_rounds: int, cli,
             return {}, {}, _refuse("other_loop", "this board is a round of an earlier loop, whose "
                                    "rounds file is gone or was replaced: patch a board of the "
                                    "current loop, or route it afresh")
+        if any(doc.get(k) != record.get(k) for k in _INPUT):
+            return {}, {}, _refuse("input_changed", "this board was routed from another version "
+                                   "of the original board or its rules than the loop's first "
+                                   "round, so they cannot be compared; route it afresh")
         state = _state(doc, pcb.parent)
         if state["stopped_because"]:
             return {}, {}, _refuse(
@@ -212,7 +231,8 @@ def _enter(pcb: Path, record: dict, path: Path, max_rounds: int, cli,
         row = {"round": n, "from": pcb.name, "board": f"{stem}.round{n}.kicad_pcb", **wanted,
                "state": "running", "open": None, "new_errors": None}
         if n == 1 and path.is_file():
-            os.replace(path, path.with_name(f"{path.stem}.{doc['loop'] - 1}.json"))
+            mine = (_load(path) or {"loop": doc["loop"] - 1})["loop"]
+            os.replace(path, path.with_name(f"{path.stem}.{mine}.json"))
         doc["rounds"].append(row)
         _save(path, doc)
     return row, doc, None
@@ -247,10 +267,10 @@ def _grade_round(out: Path, record: dict, cli) -> dict:
     source = record["input"]
     try:
         graded = _graded(out, source, cli)
-    except DrcFailedError as exc:
+    except (DrcFailedError, OSError) as exc:      # OSError: one of the boards is gone
         graded = {**none, "stage": "drc", "reason": str(exc)}
     now = run_record.fingerprint(source) if source.is_file() else {}
-    if any(now.get(k) != record.get(k) for k in ("input_sha256", "input_rules_sha256")):
+    if any(now.get(k) != record.get(k) for k in _INPUT):
         return {**none, "stage": "input_changed", "reason": "the original board or its rules "
                 "changed during the round, so it cannot be compared; route it afresh"}
     return graded
@@ -283,6 +303,7 @@ def patch_route(pcb_path: str, patch: dict, *, route_fn: Callable[..., dict],
                                    cli, {"patch": patch, "intent": intent, "engine": engine})
     if refusal:
         return refusal
+    from .autorouter.route_verdict import stamp_clean_verdict, why_not_ok
     out, start = path.with_name(row["board"]), time.monotonic()
     try:
         result = route_with_intent(
@@ -295,7 +316,7 @@ def patch_route(pcb_path: str, patch: dict, *, route_fn: Callable[..., dict],
         raise
     row |= {"engine": result.get("engine_chosen") or result.get("engine") or engine,
             "record": _record_id(out), "seconds": round(time.monotonic() - start, 1),
-            **({"stage": result.get("stage"), "reason": result.get("reason")}
+            **({"stage": result.get("stage"), "reason": why_not_ok(result)}
                if not result.get("ok") else {}),
             **_grade_round(out, record, cli),
             "dials_used": result.get("dials_used"), "intent_ignored": result.get("intent_ignored")}
@@ -304,10 +325,9 @@ def patch_route(pcb_path: str, patch: dict, *, route_fn: Callable[..., dict],
     before = next((r for r in doc["rounds"] if r["board"] == pcb.name), doc["rounds"][0])
     left = run_record.read(out)[0] or {}
     came = out.is_file() and bool(left.get("routed_sha256"))
-    from .autorouter.route_verdict import stamp_clean_verdict
     return stamp_clean_verdict({
         "ok": came, "clean": is_clean(row), "round": row["round"],
-        "pcb_out": str(out) if out.is_file() else None,
+        "pcb_out": str(out) if came else None,
         **{k: row[k] for k in ("open", "new_errors", "new_errors_by_type", "engine", "vias",
                                "track_mm", "seconds", "dials_used", "intent_ignored")},
         **{k: row[k] for k in ("stage", "reason") if k in row},

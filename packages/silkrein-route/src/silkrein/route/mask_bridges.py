@@ -175,6 +175,7 @@ def new_bridges(had: list[tuple[dict, list[dict]]], has: list[tuple[dict, list[d
         return []
     copper = _Copper(before, pcb)
     named_before: dict[object, set[str]] = defaultdict(set)
+    had_one = {key for o, _ in had for key in (o.get("uuid"), _place(o)) if key}
     for opening, rows in had:
         nets = {_net_of(i) for v in rows for i in v["items"] if not is_drawn(i)}
         for key in (opening.get("uuid"), _place(opening)):
@@ -195,8 +196,15 @@ def new_bridges(had: list[tuple[dict, list[dict]]], has: list[tuple[dict, list[d
         old = {copper.table.get(n, n) for n in named_before[opening.get("uuid")]
                | named_before[_place(opening)]}
         if shapes and set(laid) - old:
-            old |= set(copper.nets_in(shapes, layer, laid=False))
+            there = set(copper.nets_in(shapes, layer, laid=False))
+            # with no bridge here before, the route made this one: a pour's outline may take in
+            # an opening that its copper, cut back by another pour, does not reach
+            if old or set(laid) - there:
+                old |= there
         spelt = {copper.table.get(n, n): v for n, v in said.items()}
-        out += [spelt.get(net) or {**rows[0], "items": [opening, laid[net]]}
-                for net in sorted(set(laid) - old)]
+        new = [spelt.get(net) or {**rows[0], "items": [opening, laid[net]]}
+               for net in sorted(set(laid) - old)]
+        if not new and not shapes and not {opening.get("uuid"), _place(opening)} & had_one:
+            new = rows[:1]      # its shape cannot be read, and there was no bridge at it before
+        out += new
     return out

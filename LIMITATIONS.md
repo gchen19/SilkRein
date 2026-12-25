@@ -2085,7 +2085,8 @@ router reported back.
   from KiCad only that the opening has a bridge, and read from the two boards which nets the
   route brought there: tracks and vias within the board's `pad_to_mask_clearance` of it, of a
   net that had no copper there. A net whose pour outline covers the opening on that side counts
-  as there before. Everything else that compares two DRC reports, the router bench too, can see
+  as there before, unless KiCad saw no bridge at it on the input and every net the route
+  brought is such a one. Everything else that compares two DRC reports, the router bench too, can see
   a bridge come or go.
 - **`pad_spokes` adds a joint, or nothing.** KiCad counts any track of the net that runs from
   the pad into the pour as a spoke, also one that lies on a spoke already there: its error

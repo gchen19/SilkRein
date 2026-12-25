@@ -316,7 +316,8 @@ def route_with_intent(pcb_path: str, intent, *, route_fn: Callable[..., dict],
     result, dsn_log, krt_log, set_log = _routed(
         route_fn, engine, parsed, krt, settings, str(staged), out_pcb=str(target),
         best_arms=best_arms, dsn=uses_dsn, **route_kw)
-    made = target.is_file() and run_record.sha256(target) != was
+    from .autorouter.route_verdict import came_with_board
+    made = (target.is_file() and run_record.sha256(target) != was) and came_with_board(result)
     if parsed.dials and parsed.dials.pad_spokes:
         _spokes_after(result, staged, target, made=made or bool(result.get("ok")))
     applied: dict = {PRO_TARGET: pro_applied} if pro_applied is not None else {}
