@@ -555,7 +555,8 @@ def test_bundle_without_a_controlled_net_gains_only_the_source(tmp_path):
         "determined", "status", "name", "fab", "fab_name", "determined_by", "fab_profile",
         "pcb", "select_at_order", "fab_default", "notes", "compared_with", "copper_layers",
         "board_thickness_mm", "board_layers", "catalog", "detail", "impedance",
-        "order_note", "warnings"}
+        "order_note", "warnings",
+        "catalog_age"}                          # #748
     note = (tmp / "fab" / NOTE).read_text()
     assert "Impedance table" not in note
     added = [ln for ln in note.splitlines() if ln.startswith("Stackup chosen by: default")]

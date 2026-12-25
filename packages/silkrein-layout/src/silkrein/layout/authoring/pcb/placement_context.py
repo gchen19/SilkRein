@@ -221,11 +221,13 @@ def _board_entry(circuit, *, pour_power_planes: bool, generate_stitching: bool) 
     if board is not None:
         rules = board_design_rules(board)
         dr = resolve_design_rules(board)
+        from silkrein.core.authoring.fab_capabilities import rule_floor
         profile = get_fab_profile(board.fab_profile)
         out["min"] = {
             "track": _r(rules["min_track_width"]), "clearance": _r(rules["min_clearance"]),
             "via": [_r(rules["min_via_diameter"]),
-                    _r(max(dr.min_via_drill_mm, dr.min_hole_mm, profile.min_hole_mm))],
+                    _r(rule_floor(profile, "min_via_drill_mm",
+                                  max(dr.min_via_drill_mm, dr.min_hole_mm)))],
             "annular": _r(rules["min_via_annular_width"]),
             "hole_to_hole": _r(rules["min_hole_to_hole"]),
             "hole_clearance": _r(rules["min_hole_clearance"]),

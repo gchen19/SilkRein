@@ -552,8 +552,8 @@ def test_default_off_leaves_validate_against_fab_shape_unchanged(
     off = validate_against_fab(board, routed_pcb=toy_pcb)
     # SR-2553 added the always-present ``stackup_check``; the opt-in DFT key
     # (``test_coverage``) is what this guards, and it is still absent. #689 added
-    # ``not_checked`` for a scanned board.
-    assert sorted(off) == ["not_checked", "ok", "profile", "stackup_check",
+    # ``not_checked`` for a scanned board, #748 ``fab_data`` (the age of the figures).
+    assert sorted(off) == ["fab_data", "not_checked", "ok", "profile", "stackup_check",
                            "violations", "warnings"]
     assert off["ok"]
     assert off["violations"] == []

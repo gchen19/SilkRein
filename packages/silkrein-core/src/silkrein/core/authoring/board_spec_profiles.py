@@ -10,6 +10,7 @@ from typing import Optional
 from .board_spec_model import (
     StackupLayer,
 )
+from .fab_capabilities import FabCapabilities
 
 # --- fab capability profiles ----------------------------------------------
 
@@ -17,6 +18,8 @@ from .board_spec_model import (
 @dataclass
 class FabProfile:
     """A manufacturer's capability set: floors + default stackups.
+
+    The built-in ones are read from ``fab_data/*.toml`` (:mod:`.fab_profile_data`).
 
     ``default_stackups`` is keyed by layer count; values are the physical
     stack to emit when the BoardSpec doesn't supply its own.
@@ -239,6 +242,11 @@ class FabProfile:
     # table, and ``validate_against_fab`` warns about it; the generic profile
     # names no fab, so there is no published table for it to have missed.
     names_a_fab: bool = True
+    # Every figure with its published value, design default, page and date
+    # (:mod:`.fab_capabilities`). The attributes above are what a build emits,
+    # but for the ``_floor`` ones and ``min_via_drill_mm``, which are published.
+    # ``None`` for a profile made in code.
+    capabilities: FabCapabilities | None = field(default=None, compare=False, repr=False)
 
 
 # --- electrical-test (DFT) profiles ----------------------------------------

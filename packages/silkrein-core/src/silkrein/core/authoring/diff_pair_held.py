@@ -68,15 +68,12 @@ def pair_floors(board, design_rules=None) -> dict:
     floor clamp (:func:`.impedance_width.width_floor`)."""
     from .board_spec_fabs import get_fab_profile
     from .board_spec_rules import resolve_design_rules
+    from .fab_capabilities import sourced_floor
     from .impedance_width import width_floor
     dr = design_rules or resolve_design_rules(board)
     track, track_source = width_floor(board, dr)
     profile = get_fab_profile(board.fab_profile)
-    if dr.min_clearance_mm > profile.min_clearance_mm:
-        gap, gap_source = dr.min_clearance_mm, "board.design_rules.min_clearance_mm"
-    else:
-        gap, gap_source = (profile.min_clearance_mm,
-                           f"fab profile {profile.key} min_clearance_mm")
+    gap, gap_source = sourced_floor(profile, "min_clearance_mm", dr.min_clearance_mm)
     return {"track_mm": track, "track_source": track_source,
             "gap_mm": gap, "gap_source": gap_source}
 
