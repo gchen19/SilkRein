@@ -162,10 +162,12 @@
     "part_cad": {
       "label": "Part CAD generation",
       "tools": [
+        "calculate_land_pattern",
         "check_mount_agreement",
         "describe_part",
         "fetch_footprint",
         "generate_connector",
+        "generate_footprint",
         "generate_footprint_bga",
         "generate_footprint_dip",
         "generate_footprint_qfn",
@@ -177,6 +179,7 @@
         "list_footprint_backends",
         "list_passive_packages",
         "render_part",
+        "search_kicad_library",
         "start_library_server",
         "stop_library_server"
       ]

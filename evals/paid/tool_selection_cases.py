@@ -289,7 +289,7 @@ CASES: list[dict] = [
     {"id": "src_qfn", "profile": "sourcing",
      "prompt": "Make me a footprint for a 4x4 mm 24-pin QFN with 0.5 mm pitch and a "
                "2.6 mm exposed pad.",
-     "accept": ["generate_footprint_qfn"], "confusable": ["generate_part"]},
+     "accept": ["generate_footprint_qfn", "generate_footprint"], "confusable": ["generate_part"]},
     {"id": "src_full_part", "profile": "sourcing",
      "prompt": "Create a complete KiCad part, symbol and footprint, for the TPS62840 "
                "from its datasheet.",
