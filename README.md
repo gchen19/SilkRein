@@ -411,7 +411,9 @@ registry order `kicad_builtin → lcsc → digikey → ultralibrarian`):
 
 - **Attach existing models** (`attach_3d_model`, `find_3d_model`) — Full,
   pure-Python. Indexes KiCad's bundled `*.3dshapes` + UL trees and writes
-  `(model …)` blocks into `.kicad_mod` files, with AABB-vs-courtyard validation.
+  `(model …)` blocks into `.kicad_mod` files. The placed model's box is checked
+  against the courtyard, the drawn package and the board surface; a check that
+  could not be made says `unchecked`. An absolute path is never written silently.
 - **Generate parametric bodies** — `.wrl` mesh bodies (box/SOIC/QFN/QFP/SOT/
   cylindrical, pure-Python, Full) and real parametric **STEP solids** via
   `build123d`/OpenCASCADE (opt-in `[solids]` extra; graceful WRL degrade when
