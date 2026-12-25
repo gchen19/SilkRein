@@ -1,8 +1,7 @@
-"""Board-level net settings and the routing ``.kicad_dru`` emission.
+"""Board-level net settings and the routing ``.kicad_dru`` rules.
 
 Split out of ``authoring/__init__.py`` in SR-604 — moved verbatim.
 """
-from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
 from .declared_net_rules import apply_net_classes, declared_dru_rules, split_pair_classes
@@ -460,21 +459,21 @@ def _crosstalk_envelope_gate(report, stack, layer_name, k_target, *,
     return fallback
 
 
-def _emit_routing_dru(circuit, pcb_path, *, crosstalk: bool,
-                      crosstalk_k_target: float, keepout_areas,
-                      length_match: bool = False, bus_groups=None,
-                      signal_layer: str = "F.Cu", board_keepout_areas=None,
-                      crosstalk_model: str = "ipc",
-                      crosstalk_extrapolate: bool = False,
-                      crosstalk_report_out: "dict | None" = None,
-                      isolation_rules=None):
-    """Phase 16 Thread C: write ``<board>.kicad_dru`` with SI routing rules —
+def _routing_dru_blocks(circuit, pcb_path, *, crosstalk: bool,
+                        crosstalk_k_target: float, keepout_areas,
+                        length_match: bool = False, bus_groups=None,
+                        signal_layer: str = "F.Cu", board_keepout_areas=None,
+                        crosstalk_model: str = "ipc",
+                        crosstalk_extrapolate: bool = False,
+                        crosstalk_report_out: "dict | None" = None,
+                        isolation_rules=None) -> list[str]:
+    """Phase 16 Thread C: the SI routing rules of ``<board>.kicad_dru`` —
     aggressor↔victim crosstalk clearances (slice 1, spacing from the emitted
     stackup), geometric switcher keep-out ``insideArea`` rules (from the
     build_pcb-emitted rule areas), and diff-pair / bus length-skew constraints.
     plus (SR-544/SR-546) per-net controlled-impedance track-width constraints.
     All share one project ``.kicad_dru`` (KiCad ``pcb drc`` loads + enforces it).
-    Returns the path, or ``None`` when no rule applies.
+    Returns the ``(rule …)`` blocks in file order; :mod:`.dru_build_rules` writes them.
 
     ``crosstalk_model`` (SR-702) picks which measured coupling model sizes the
     clearance — ``"ipc"`` (default, unchanged output), ``"calibrated"`` or
@@ -523,7 +522,6 @@ def _emit_routing_dru(circuit, pcb_path, *, crosstalk: bool,
         impedance_width_rules_from_board,
         keepout_dru_rules,
         length_match_dru_rules,
-        render_kicad_dru,
     )
     blocks: list[str] = []
     # SR-750: the safety-spacing rules lead the file. See the docstring.
@@ -609,11 +607,7 @@ def _emit_routing_dru(circuit, pcb_path, *, crosstalk: bool,
     # SR-2956: the fab's via-hole floor, for via holes only (see via_hole_rule)
     from silkrein.core.authoring.via_hole_rule import via_hole_clearance_dru_rules
     blocks += via_hole_clearance_dru_rules(_board)
-    if not blocks:
-        return None
-    dru = Path(pcb_path).with_suffix(".kicad_dru")
-    dru.write_text(render_kicad_dru(blocks))
-    return dru
+    return blocks
 
 
 def diff_pair_dru_blocks(circuit) -> tuple[list[str], list[str]]:

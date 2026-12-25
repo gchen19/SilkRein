@@ -974,7 +974,7 @@ is brittle, and what to revisit.
   to `warnings` as prose, and the `.kicad_dru` clearance written from the
   extrapolating model regardless — a router constraint sized by a model that
   was never validated at that geometry, which is precisely the silently-wrong
-  output class. `_emit_routing_dru` now branches on it: a **non-`ipc`** model
+  output class. `_routing_dru_blocks` now branches on it: a **non-`ipc`** model
   out of envelope falls back to `"ipc"` (pessimistic by design, and the only
   model with no envelope to leave), names the geometry + the violated bound +
   the discarded number in the rule rationale, and surfaces the structured
@@ -5311,15 +5311,24 @@ what it is.
   via-only floor (generic, PCBWay) gets no `.kicad_dru`.
 - **The rule follows the profile on a rebuild (#776).** A rebuild in the same
   directory takes the rule out when the new profile publishes no distance, and
-  rewrites it when the distance differs; a `.kicad_dru` whose last rule goes
-  keeps its `(version 1)` line (`authoring/dru_owned_rule.py`, shared with
+  rewrites it when the distance differs (`authoring/dru_owned_rule.py`, shared with
   `pad_hole_size`). It is
   recognised by its exact name, constraint and condition, so a rule of yours that
   differs in any of them stays, and one you copied word for word does not.
-- **The other rules a build writes do not follow it.** When a rebuild writes no
-  rule at all, the last build's keep-out, impedance, pair, length, crosstalk,
-  isolation and own-peg rules stay in the file. Delete the `.kicad_dru` before
-  rebuilding a spec that dropped them.
+- **Every other rule a build writes follows the spec too (#798).** Keep-out,
+  impedance, pair, length, crosstalk and isolation rules are kept word for word in
+  `<project>.kicad_mcp.board.json` (`dru_rules`); the next build takes exactly those
+  out, writes its own in their place and leaves the rest of the file
+  (`authoring/dru_build_rules.py`). Own-peg rules are known by their fixed form. A
+  file with nothing of yours left in it is removed. Before, a build that wrote any
+  rule replaced the whole file, your rules included.
+  - A build's rule you edit becomes yours: it stays, the build writes none of that
+    name, and a warning says so. An isolation rule is the exception that stops the
+    build: one that is not the derived one is refused, not reported as verified.
+  - A directory last built before this has no `dru_rules`. Its file is the build's
+    when nobody touched it since and it holds only rules a build names; otherwise
+    what cannot be proved stays, and one build names it in a warning. A rule that an
+    older build had already left behind is such a case: delete it by hand.
 
 ---
 

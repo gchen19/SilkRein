@@ -31,16 +31,21 @@ def _write(path: Path, text: str) -> None:
     path.write_bytes(text.encode("utf-8", "surrogateescape"))
 
 
-def empty_rules_file(pcb: Path | str) -> Path | None:
-    """The ``.kicad_dru`` beside ``pcb`` when it is there and holds the header alone,
-    which is what taking out the last rule leaves (KiCad reads it as no rules).
+def rule_spans(text: str, blocks: list[str]) -> list[tuple[int, int]]:
+    """Where ``blocks`` stand in ``text``, each from the start of a line to the end of
+    its last. Either line ending: an editor may have changed it."""
+    out = []
+    for block in dict.fromkeys(blocks):
+        lines = r"\r?\n".join(map(re.escape, block.split("\n")))
+        out += [m.span() for m in re.finditer(rf"(?m)^{lines}[ \t]*(?:\r?\n|\Z)", text)]
+    return out
 
-    The build names such a file as its own. It is not deleted, because the design
-    records follow it and would report it missing; and left unnamed, the next build
-    would take it for a file the user made and keep a backup of it."""
-    dru = Path(pcb).with_suffix(".kicad_dru")
-    text = _read(dru)
-    return dru if text is not None and text.strip() == HEADER.strip() else None
+
+def without(text: str, spans: list[tuple[int, int]]) -> str:
+    """``text`` with ``spans`` cut out."""
+    for start, end in sorted(set(spans), reverse=True):
+        text = text[:start] + text[end:]
+    return text
 
 
 @dataclass(frozen=True)
@@ -63,6 +68,10 @@ class OwnedRule:
             rf'\(constraint {re.escape(self.constraint)} \(min [\d.]+mm\)\)\s+'
             rf'\(condition "{re.escape(self.condition)}"\)\)(?:\r?\n)?')
 
+    def find(self, text: str) -> list[re.Match[str]]:
+        """The build's copies of the rule in ``text``, each with its line ending."""
+        return list(self._ours().finditer(text))
+
     def _named(self) -> re.Pattern[str]:
         return re.compile(rf'\(rule\s+"?{re.escape(self.name)}"?[\s)]')
 
@@ -71,15 +80,15 @@ class OwnedRule:
 
         Returns ``"created"``, ``"appended"``, ``"rewritten"`` (at its place in the
         file: KiCad lets a later rule win), ``"kept_existing"``, ``"removed"``, or
-        ``None`` for nothing to remove. A file whose last rule goes keeps its header:
-        see :func:`empty_rules_file`."""
+        ``None`` for nothing to remove. A file whose last rule goes keeps its header;
+        a build removes such a file (:mod:`.dru_build_rules`)."""
         if min_mm is None:
             return self._remove(dru)
         text, block = _read(dru), self.block(min_mm) + "\n"
         if text is None:
             _write(dru, HEADER + block)
             return "created"
-        ours = list(self._ours().finditer(text))
+        ours = self.find(text)
         kept = self._ours().sub("", text)
         if self._named().search(kept) or [m.group(0).strip() for m in ours] == [block.strip()]:
             return "kept_existing"
