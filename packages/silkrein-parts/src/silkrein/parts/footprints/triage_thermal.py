@@ -453,7 +453,7 @@ def _judge_loss(con: Constraint, chk: Check, v: Verdict) -> None:
     if low > limit * (1 + abs(con.tolerance)):
         _set(chk, "fails", f"{how}: at least {low:.3g} W", actual)
     elif high is not None and high <= limit:
-        _set(chk, "meets", how, actual)
+        _set(chk, "meets", "; ".join(t for t in (how, v.loss.omits) if t), actual)
     else:
         near = not v.loss.unknown and nominal <= limit
         _set(chk, "marginal", "; ".join([how, *(why or [
@@ -501,7 +501,8 @@ def _judge_junction(con: Constraint, chk: Check, v: Verdict) -> None:
         _set(chk, "fails", "; ".join(t for t in (temps, past, lost, need) if t), actual)
         return
     if limit is not None and j.high is not None and j.high <= limit:
-        _set(chk, "meets", "; ".join(t for t in (temps, need) if t), actual)
+        left_out = v.loss.omits if v.loss is not None else ""
+        _set(chk, "meets", "; ".join(t for t in (temps, need, left_out) if t), actual)
         return
     why = [*_why_open(v, junction=True), *_heat_sink(v, limit)]
     inside = shown is not None and limit is not None and j.high is not None
