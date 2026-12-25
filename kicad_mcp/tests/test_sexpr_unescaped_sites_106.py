@@ -49,8 +49,7 @@ REVIEWED: dict[str, dict[str, str]] = {
     "authoring/sch_gd/pcb_to_spec.py": {"lib_id": _LIB_ID},
     "analysis/mask_material.py": {"material": "a warning message, not a file"},
     "authoring/diff_pair_impedance.py": {"name": _DRU},
-    "authoring/dru_owned_rule.py": {k: "a constant of the module that owns the rule"
-                                    for k in ("self.name", "self.condition")},
+    "authoring/dru_owned_rule.py": {"self.name": _FIXED, "self.condition": _FIXED},
     "authoring/own_npth_rule.py": {"rule_name(ref)": _DRU, "cond": _DRU_COND},
     "openems/ifa_lumped_match.py": {"_FOOTPRINT[kind]": _FIXED},
     "authoring/impedance_coupon.py": {"esc": _ALREADY},
