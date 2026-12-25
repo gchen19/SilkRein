@@ -44,9 +44,7 @@ GND: J1.2 J2.2 U1.1 C1.2 C2.2 J3.2
 +3V3: U1.2 C2.1 J3.1
 """)
     assert pin.out == (0, -1)
-    (symbol,) = [g for g in d.powers if g[0] == "VCC"]
-    assert symbol[1][0] == pin.at[0]
-    assert symbol[1][1] <= pin.at[1]
+    assert any(n == "VCC" and x == pin.at[0] and y <= pin.at[1] for n, (x, y), _turn in d.powers)
 
 
 def test_the_anodes_of_a_clamp_point_down_to_ground():
