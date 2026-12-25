@@ -84,7 +84,7 @@ INVENTED = "Supply current     3   uA   TA = 25 C, VIN = 1.25 V\nNoise          
 
 @pytest.mark.parametrize("poppler", ["", INVENTED])
 @pytest.mark.parametrize(("typ", "high", "conditions"), [
-    (2, 5, "TA = 25 C"), (1.2, 5, "VIN = 1.25 V, TA = 25 C")])
+    (2, 5, "TA = 25 C"), (1.2, 5, "VIN = 1.25 V, TA = 25 C"), (2, 5, None), (1.2, 5, None)])
 def test_an_invented_number_is_not_found_in_another(tmp_path, monkeypatch, poppler, typ, high,
                                                     conditions):
     pdf = write_text_pdf(tmp_path / "x.pdf", [INVENTED])
