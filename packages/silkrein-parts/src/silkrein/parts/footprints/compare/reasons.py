@@ -69,9 +69,13 @@ _SPECIAL = {"stock": ("quantity_available",), "price": ("unit_price", "currency"
 
 def _judged_as(entry: dict, other: dict, axis: str) -> CandidateEvaluation:
     """``entry``'s checks with ``other``'s verdict on one field: with its value a part also
-    has what triage said of that value. Both were held to the same list of checks."""
-    checks = [theirs if theirs.field == axis else mine for mine, theirs in
-              zip(entry["evaluation"].checks, other["evaluation"].checks, strict=True)]
+    has what triage said of that value. Both were held to the same list of checks, but for
+    those that the operating point adds to a part that does not cover it (#816)."""
+    mine, theirs = entry["evaluation"].checks, other["evaluation"].checks
+    checks = [b if b.field == axis else a for a, b in zip(
+        (c for c in mine if not c.fit), (c for c in theirs if not c.fit), strict=True)]
+    checks += [*(c for c in mine if c.fit and c.field != axis),
+               *(c for c in theirs if c.fit and c.field == axis)]
     out = CandidateEvaluation("meets", checks)
     out.rejudge()
     return out

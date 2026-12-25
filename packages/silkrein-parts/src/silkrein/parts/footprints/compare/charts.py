@@ -112,6 +112,17 @@ def _lines(names: list[str], tables: dict[str, CurveTable], chips: dict) -> list
     return out
 
 
+def _unknown(names: list[str], tables: dict[str, CurveTable]) -> set[str]:
+    """The plots with an axis for which the file has no quantity, as for a capacitance or an
+    avalanche current: two parts' axes may have one title and mean two things, so they are
+    not laid over each other, but they are named (#823)."""
+    return {f"{name}: {p.y.title or 'an axis without a title'} against "
+            f"{p.x.title or 'an axis without a title'}, {p.figure or p.id}: the "
+            f"curve file does not name what an axis shows"
+            for name in names if (hit := match_table([name], tables))
+            for p in hit[0].plots if not (p.x.quantity and p.y.quantity)}
+
+
 def _labelled(line: _Line) -> bool:
     """Is it known which curve of its plot this is?"""
     return line.series.label is not None or not (
@@ -261,7 +272,7 @@ def build_charts(names: list[str], tables: dict[str, CurveTable], chips: dict,
                      tables, point, slots) for k in drawn]
     rest = {f"{x.mpn}: {label(x.pair[0])} against {low(x.pair[1])}, {x.name}, "
             f"{x.at() if _labelled(x) else 'its label is not known'}" for x in alone}
-    return {"charts": charts, "not_compared": sorted(rest)}
+    return {"charts": charts, "not_compared": sorted(rest | _unknown(names, tables))}
 
 
 __all__ = ["MAX_CHARTS", "MAX_LINES", "build_charts"]

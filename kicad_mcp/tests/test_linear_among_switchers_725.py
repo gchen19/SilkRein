@@ -208,6 +208,7 @@ def test_the_outline_of_a_tab_package_does_not_need_its_lead_count(text, like):
     assert tab_package_area(text) == (package_size(like).area if like else None)
 
 
-def test_the_size_that_is_ranked_on_stays_unknown():
+def test_the_size_that_is_ranked_on_is_the_outlines():        # since #819
     res = go("ldo", lm1085())
-    assert entry(res, "LM1085")["field_sources"]["package"]["area_mm2"] is None
+    assert entry(res, "LM1085")["field_sources"]["package"]["area_mm2"] == \
+        package_size("TO-263").area

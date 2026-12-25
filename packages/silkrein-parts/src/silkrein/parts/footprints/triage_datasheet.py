@@ -163,6 +163,8 @@ _TYPICAL_BY_NATURE = _ONLY_TYPICAL | {
     "low_frequency_noise", "inductance", "saturation_current", "rms_current",
     "self_resonant_frequency", "on_resistance", "number_of_channels"}
 _AMPLIFIERS = ("opamp", "comparator")
+#: What a class's datasheets give a limit for, though other classes' do not.
+_GUARANTEED = {"opamp": {"psrr_db"}, "comparator": {"psrr_db"}}
 #: Conditions at another value of which a guaranteed limit still says something of the
 #: project's: a supply, not a frequency or a temperature.
 _NEAR_ENOUGH = frozenset({"supply", "output voltage"})
@@ -762,7 +764,8 @@ def listed_as_typical(part_class: str) -> set[str]:
     ``Gain Bandwidth Product``, not a ``Voltage Dropout (Max)`` or an ``Rds On (Max) @
     Id, Vgs``. And the quantities no vendor guarantees."""
     typical = _TYPICAL_BY_NATURE | ({"output_current"} if part_class == "opamp" else set())
-    return _ONLY_TYPICAL | {
+    # a regulator's rejection has no MIN in any datasheet, an amplifier's does (#817)
+    return _ONLY_TYPICAL | ({"psrr_db"} - _GUARANTEED.get(part_class, set())) | {
         s.field for s in CLASS_ATTRIBUTE_MAPS[part_class]["fields"] if s.field in typical
         and not any("(Max)" in p or "(Min)" in p for p in s.attributes)}
 

@@ -25,6 +25,13 @@ _LEADERS = re.compile(r"\.{4,}|(?:\. ){4,}|\u2026{2,}")
 #: A page with this many dot-leader lines is a table of contents.
 CONTENTS_LEADERS = 5
 
+#: "Pin Functions ........ 4", but not "Maximum Junction Temperature ........ 150°C", a rating
+#: that Microchip prints so above its table (#820)
+CONTENTS_LINE = re.compile(
+    r"(?:\.{6,}|(?:\. ){6,})(?=\s*(?:\d{1,3}(?![\d.]|\s?(?:°|%|[mkµμunp]?(?:[VAWsΩCK]|Hz)\b))|$))",
+    re.MULTILINE)
+
+_DIGITS = re.compile(r"\d")
 _GLYPH = re.compile(r"/g(\d{1,5})(?!\d)")
 #: TrueType fonts number their glyphs from the space, which is glyph 3.
 _GLYPH_TO_ASCII = 29
@@ -112,9 +119,22 @@ class PdfText:
             self._lines[index] = [ln.strip() for ln in text.splitlines() if ln.strip()]
         return self._lines[index]
 
+    def columns(self, index: int) -> tuple[str, bool]:
+        """The page with its columns kept apart, blank lines and all, as poppler lays it out
+        where that is installed, and whether cells may have run together all the same:
+        pypdf's own layout joins neighbours of some tables, a typ of 1.6 and a max of 4 to
+        1.64 (#821)."""
+        text = self._pdftotext(index)
+        plain = self.plain(index)
+        # a font without a character map gives poppler no digits, and pypdf its glyphs
+        joins = 2 * len(_DIGITS.findall(text)) < len(_DIGITS.findall(plain)) or not text.strip()
+        if joins:
+            text = self._extract(index, extraction_mode="layout")
+        return (text if text.strip() else plain), joins
+
     def has_text(self) -> bool:
         """Whether any page has a text layer (a scan has none)."""
         return any(self.plain(i).strip() for i in range(self.total))
 
 
-__all__ = ["CONTENTS_LEADERS", "PdfText", "looks_like_contents", "readable_glyphs"]
+__all__ = ["CONTENTS_LEADERS", "CONTENTS_LINE", "PdfText", "looks_like_contents", "readable_glyphs"]

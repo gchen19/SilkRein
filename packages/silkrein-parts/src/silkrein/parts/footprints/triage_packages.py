@@ -313,6 +313,20 @@ def _area_from_string(text: str, name: str) -> float | None:
     return a * b
 
 
+# An outline with a tab, named with a count of leads: DigiKey's SOT-223-4 and its
+# TO-261-4, TO-261AA are SOT-223, a TO-252-3 or -5 is a DPAK (#819). SOT-89-5 is larger.
+_COUNTED = ((re.compile(r"(?:SOT-223|TO-261)(?:-[3-6]|AA)?"), "SOT-223"),
+            (re.compile(r"SOT-89-3|TO-243(?:-3|AA)?"), "SOT-89"),
+            (re.compile(r"TO-252(?:-[2-5]|A[A-D])"), "TO-252"),
+            (re.compile(r"TO-263(?:-[2-9]|[A-C][A-B])"), "TO-263"))
+
+
+def _outline_name(name: str) -> str:
+    """The row of the table that ``name`` is, if it is one with its leads counted. The name
+    itself stays: a part with five leads fits no land for three."""
+    return next((row for rx, row in _COUNTED if rx.fullmatch(name)), name)
+
+
 def package_size(text: Any) -> PackageSize:
     """The nominal outline area (mm², leads included) of a package string.
 
@@ -328,8 +342,8 @@ def package_size(text: Any) -> PackageSize:
     spans, other = _lead_spans(name), _OTHER_SIZE_RE.search(text)
     if spans:
         return _leaded_size(name, text, spans)
-    if name in _PACKAGE_OUTLINE and not other:
-        return PackageSize(_PACKAGE_AREA[name], "table")
+    if (row := _outline_name(name)) in _PACKAGE_OUTLINE and not other:
+        return PackageSize(_PACKAGE_AREA[row], "table")
     area = _area_from_string(text, name)
     if area is not None:
         return PackageSize(round(area, 3), "string")
@@ -345,7 +359,7 @@ _TAB_PACKAGES = ((re.compile(r"\bTO-?263(?!\d)|\bD[2²]-?PAK\b", re.IGNORECASE),
 
 def tab_package_area(text: Any) -> float | None:
     """The outline area (mm²) of a TO-252 or TO-263 with any number of leads, of which
-    :func:`package_size` knows only the bare name. For the least a part can heat up
+    :func:`package_size` knows the plain names. For the least a part can heat up
     (#725), where the outline is an upper end of what is soldered down."""
     return next((_PACKAGE_AREA[name] for rx, name in _TAB_PACKAGES
                  if rx.search(str(text or ""))), None)
@@ -381,7 +395,7 @@ def package_text(texts: list[str]) -> str:
 
     That is the first one, joined with a later one that changes its size: DigiKey
     gives a wide SOIC as ``16-SOIC`` and its body width only in the other. One of
-    unknown size keeps its name: ``TO-252-3`` is not renamed by a later ``DPAK``."""
+    unknown size keeps its name: a later ``DPAK`` does not rename it."""
     first, name = package_size(texts[0]), normalize_package(texts[0])
     if first.source != "string":
         for more in texts[1:]:

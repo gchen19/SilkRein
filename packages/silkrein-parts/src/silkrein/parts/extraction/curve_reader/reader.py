@@ -223,6 +223,8 @@ def _read_one(page: Page, r: _Found, caption_for, frames: list[Frame], name: str
     _check_one_quantity(ay, [*filter(None, m.labels), *m.missing, *texts])
     top = page_line(page, r.frame)
     shown = {q for q in (ax.quantity, ay.quantity) if q}
+    if any(a.unit.lstrip("°º ") == "C" for a in (ax, ay)):      # whichever temperature it is
+        shown.add("temperature")
     labels = [*filter(None, m.labels), *m.missing]
     volts = bare_voltages(labels, texts, shown)
     differs = told_apart_by(labels) | ({volts} if volts else set())
@@ -233,7 +235,8 @@ def _read_one(page: Page, r: _Found, caption_for, frames: list[Frame], name: str
     series = []
     for c, label, way in zip(m.curves, m.labels, m.ways, strict=True):
         points, gaps = _series_points(c, x, y)
-        given = conditions_of(label, texts, top, shown, differs, volts)
+        given = conditions_of(label, texts, top, shown, differs, volts,
+                              named=bool(labels) or len(m.curves) == 1)
         warnings += [w for w in given.warnings if w not in warnings]
         series.append(Series(label, points, given.text, given.measured_at, gaps, way, c.look))
     if not cap.title:

@@ -234,7 +234,8 @@ def _curves(m: dict) -> str:
                 'parts.</p></section>')
     n = len(m["not_compared"])
     rest = (f'<details class="rest"><summary>{n} {"curve" if n == 1 else "curves"} not drawn: no '
-            f'other part has one at the same conditions, or its conditions are not known'
+            f'other part has one at the same conditions, or its conditions or what it shows are '
+            f'not known'
             f'</summary>{_items(m["not_compared"], "plain")}</details>') if n else ""
     return (f'<section><h2>Curves</h2><div class="charts">'
             f'{"".join(_figure(c, i) for i, c in enumerate(m["charts"]))}</div>{rest}</section>')
