@@ -74,7 +74,12 @@ def test_gap_reasons_are_capped_and_every_gap_is_counted():
     out = table.with_gaps(table.row(0), [(f"R{i}", f"why {i}") for i in range(10)], done=1)
     assert out["unassessed"] == 10 == sum(r["count"] for r in out["unassessed_reasons"])
     assert len(out["unassessed_reasons"]) == 7
-    assert table.with_gaps(table.row(0), [], done=0)["status"] == "pass"
+    empty = table.with_gaps(table.row(0), [], done=0, nothing="no fuse on the board")
+    assert (empty["status"], empty["reason"]) == ("not_assessed", "no fuse on the board")
+    assert "findings" not in empty
+    assert table.with_gaps(table.row(0), [], done=0)["reason"]
+    assert table.with_gaps(table.row(2), [], done=0)["status"] == "findings"
+    assert table.with_gaps(table.row(0), [], done=1)["status"] == "pass"
 
 
 def test_a_sheet_that_was_not_scored_is_not_a_legibility_pass(monkeypatch, tmp_path):

@@ -222,7 +222,7 @@ def test_an_op_amp_numbered_like_a_regulator_makes_no_rail():
 @pytest.mark.parametrize("bad", [
     {"loads": {"U9": 0.1}}, {"loads": {"U2": -1}}, {"loads": {"U2": float("nan")}},
     {"loads": {"U2": True}}, {"loads": {"U2": {"+5V": 0.1}}},
-    {"rail_voltages": {"+9V": 9}}, {"rail_voltages": {"+5V": [5.5, 4.5]}},
+    {"rail_voltages": {"+9V": "nine"}}, {"rail_voltages": {"+5V": [5.5, 4.5]}},
     {"regulators": {"U2": {"i_out_max_a": 1}}}, {"regulators": {"U1": {"imax": 1}}},
     {"regulators": {"U1": {"efficiency": 90}}}, {"regulators": {"U1": {"topology": "ldo"}}},
     {"regulators": {"U1": {"input_rail": "+9V"}}}, {"ambient_c": float("nan")},

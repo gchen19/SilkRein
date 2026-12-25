@@ -115,7 +115,7 @@ def _drc(r: Review) -> dict:
 def _bring_up(r: Review) -> dict:
     if not r.sch:
         return _na("no schematic found")
-    got = vs.bring_up(r.sch, r.describe)
+    got = vs.bring_up(r.sch, r.describe, rail_voltages=r.rail_voltages)
     if got["status"] == vs.NOT_ASSESSED and "reason" not in got:
         # every one of its checks had nothing to look at; say which, and why
         why = {k: c.get("reason") for k, c in got["checks"].items()}
@@ -160,7 +160,8 @@ def _legibility(r: Review) -> dict:
     out = _row(got["lethal"] + got["hard"], got.get("worst"),
                lethal=got["lethal"], hard=got["hard"])
     return with_gaps(out, (got.get("not_scored") or {}).items(),
-                     done=got["sheets_scored"], noun="sheets")
+                     done=got["sheets_scored"], noun="sheets",
+                     nothing="no sheet could be scored")
 
 
 # --- board checks ------------------------------------------------------------------
@@ -194,8 +195,10 @@ def _dft(r: Review) -> dict:
             + [{"rule": v.get("rule"), "net": v.get("net"), "ref": v.get("ref")}
                for v in errs])
     c = got.get("counts") or {}
-    return _row(len(dark) + len(errs), rows, test_method=got.get("test_method"),
-                nets=c.get("nets"), covered=c.get("covered"))
+    out = _row(len(dark) + len(errs), rows, test_method=got.get("test_method"),
+               nets=c.get("nets"), covered=c.get("covered"))
+    return with_gaps(out, (), done=c.get("nets") or 0, noun="nets",
+                     nothing="the board has no net to give a test point")
 
 
 def _marks(r: Review) -> dict:
@@ -318,7 +321,7 @@ CHECKS: dict[str, tuple[str, Callable[[Review], dict]]] = {
 
 def run(review: Review) -> dict:
     """The sign-off table for ``review``."""
-    if why := refusal(CHECKS, review.inputs, review.waivers):
+    if why := refusal(CHECKS, review.inputs, review.waivers, review.rail_voltages):
         return {"ok": False, "reason": why}
     checks: dict[str, dict] = {}
     unused: dict[str, str] = {}
@@ -347,4 +350,4 @@ def run(review: Review) -> dict:
         out["waived"] = {n: checks[n].pop("waiver") for n in by[WAIVED]}
     if unused:
         out["unused_waivers"] = unused
-    return {**out, "checks": checks}
+    return {**out, **review.voltage_report(), "checks": checks}

@@ -41,5 +41,5 @@ def test_the_rail_budget_takes_a_last_part_name_and_skips_a_negative_rail():
     got = _read_voltages({"VBAT": [3.0, 4.2], "+3V3": 3.3, "-12V": -12}, nets)
     assert got.window == {"/power/VBAT": [3.0, 4.2]}
     assert got.nominal == {"/power/VBAT": pytest.approx(3.6), "+3V3": 3.3}
-    with pytest.raises(ValueError, match="no net"):
-        _read_voltages({"NOPE": 5}, nets)
+    assert got.unmatched == []
+    assert _read_voltages({"NOPE": 5}, nets).unmatched == ["NOPE"]
