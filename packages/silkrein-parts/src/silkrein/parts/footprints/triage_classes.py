@@ -2,8 +2,11 @@
 parameter names it is read from.
 
 Split out of :mod:`triage_attributes` (#591), which reads the values. **Which names are
-checked.** The ``opamp`` and ``adc`` names were captured from live DigiKey payloads; for
-the ``ldo``, ``buck``, ``mlcc`` and ``resistor`` ones no capture is recorded. The names of
+checked.** The ``opamp`` and ``adc`` names were captured from live DigiKey payloads on the
+date in :data:`KEYS_CAPTURED`. Those payloads are a distributor's data and are not in this
+repository: its tests run on synthetic ones, which hold the code to these names and do not
+show that DigiKey still uses them. For the ``ldo``, ``buck``, ``mlcc`` and ``resistor``
+names no dated capture is recorded. The names of
 every class made by :func:`_unchecked_class`, and of every field made with
 :func:`_unchecked`, are DigiKey's as they are understood to be, NOT compared with a live
 payload: ``class_vocabulary`` lists those fields as ``unverified_fields``. A name that is
@@ -101,6 +104,10 @@ _SWITCHER_DATASHEET = ("efficiency_pct", "light_load_mode", "high_side_rds_on",
                        "low_side_rds_on", "output_voltage_accuracy", "theta_ja")
 _INPUT_RANGE = ("input_headroom_low", "input_headroom_high")
 
+#: When a class's parameter names were compared with a live DigiKey payload. The payloads
+#: are not in this repository; a fresh live check changes the date.
+KEYS_CAPTURED = {"opamp": "2026-07-11", "adc": "2026-07-11"}
+
 #: ``fields`` come from a distributor's parameters or a datasheet table; ``datasheet``
 #: names the quantities no distributor lists, which only a table gives.
 CLASS_ATTRIBUTE_MAPS: dict[str, dict] = {
@@ -161,9 +168,9 @@ CLASS_ATTRIBUTE_MAPS: dict[str, dict] = {
         ),
     },
     # Attribute names below were captured from live DigiKey Product Search V4
-    # keyword payloads on 2026-07-11 (fixtures: tests/data/triage/
-    # opamp_digikey_search.json + adc_digikey_search.json) — they are the real
-    # ``ParameterText`` strings, not guesses, except where marked UNVERIFIED.
+    # keyword payloads on 2026-07-11 — they were the real ``ParameterText``
+    # strings then, not guesses, except where marked UNVERIFIED. The captures
+    # (opamp_ and adc_digikey_search.json) are not in this repository.
     # Canonical field names match what authoring.design_architect emits in
     # its SR-89 requirement handoff (gain_bandwidth_hz / slew_rate_v_per_us /
     # input_noise_density_nv_sqrthz / supply_voltage_v / rail_to_rail_output)

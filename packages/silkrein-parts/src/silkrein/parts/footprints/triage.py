@@ -90,7 +90,8 @@ Three layers, all offline-testable:
    name → canonical field + parser), not code per class. The attribute names
    mirror DigiKey Product Search V4 ``ParameterText`` strings as parsed by
    ``digikey._parse_part_listings`` (the ``opamp``/``adc`` names were captured
-   from live V4 payloads on 2026-07-11). Adding a class is a data addition to
+   from live V4 payloads on 2026-07-11, which are not in this repository). Adding a
+   class is a data addition to
    ``CLASS_ATTRIBUTE_MAPS`` (:mod:`.triage_classes`, which says which names are
    unverified), and each field gets its better direction in
    :mod:`.triage_directions`. With datasheet tables, every quantity a table states
