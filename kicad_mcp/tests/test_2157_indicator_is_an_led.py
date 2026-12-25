@@ -6,7 +6,9 @@ diode (D1 on DISCH, R1 to VCC) standing in for the LED. An indicator is now an
 ``LED*`` ref, or a part whose value / lib_id names an LED.
 
 Corpus census (all 104 fixtures, every tier): before 2 matches
-(bq25622_charger, timer_555_pwm), after 1 (bq25622_charger).
+(bq25622_charger, timer_555_pwm), after 1 (bq25622_charger). Since #366 corrected
+that fixture's LED wiring the corpus has none; its first wiring is built here by
+``_stat_led_parallel``.
 """
 
 from __future__ import annotations
@@ -21,6 +23,7 @@ from kicad_mcp.authoring.sch_gd.layer3_judgment.detectors import (
     _is_led,
 )
 from kicad_mcp.authoring.sch_gd.verification import golden
+from tests._stat_led_parallel import bq25622_with_led_parallel_to_stat
 
 
 def _part(ref, value, symbol):
@@ -52,7 +55,9 @@ def test_timer_555_steering_diode_is_not_an_indicator():
 
 
 def test_bq25622_stat_led_still_detected():
-    assert _has_indicator_motif(golden.load_spec("bq25622_charger")) is True
+    # The STAT chain as the fixture first wired it; the corrected spec (#366) has the
+    # LED in series with R3 and no longer carries the motif.
+    assert _has_indicator_motif(bq25622_with_led_parallel_to_stat()) is True
 
 
 def _timer_with_d1(value, symbol, new_ref="D1"):

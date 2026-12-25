@@ -16,6 +16,7 @@ from silkrein.core.authoring.board_spec import (
     stackup_provenance,
 )
 from silkrein.core.authoring.board_spec_mask import resolve_mask
+from silkrein.core.authoring.custom_stackup import stackup_warnings
 from silkrein.core.authoring.pcb.spec_model import CircuitSpec
 from silkrein.parts.authoring.pcb.footprint_registry import (
     FOOTPRINT_REGISTRATION_HINT,
@@ -32,6 +33,7 @@ from silkrein.parts.authoring.symbol_text import symbol_snapshot
 from .board_features import (
     _emit_board_keepout_zones,
     _emit_fiducials,
+    _emit_hole_keepout_zones,
     _emit_layers,
     _emit_mounting_holes,
     _emit_setup_with_stackup,
@@ -44,9 +46,7 @@ from .outline import (
     _DEFAULT_OUTLINE_MARGIN_MM,
     _center_on_page,
     _compute_pad_bbox,
-    _emit_edge_cuts_explicit,
-    _emit_edge_cuts_poly,
-    _emit_edge_cuts_rect,
+    emit_board_edges,
 )
 from .sexpr_emit import (
     _LAYER_BLOCK,
@@ -241,7 +241,7 @@ def build_pcb(
     lines = _pcb_header_lines(
         thickness_str=thickness_str, layer_block=layer_block, setup_block=setup_block,
         net_entries=net_entries, outline_polygon=outline_polygon, outline_bbox=outline_bbox,
-        eff_margin=eff_margin
+        eff_margin=eff_margin, board=board
     )
 
     wide_via_declined: list = []
@@ -402,7 +402,8 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
             outline_fit_warnings,
             with_no_connect_nets,
         )
-        outline_fit = check_outline_fit(circuit.parts, outline_bbox, outline_polygon)
+        outline_fit = check_outline_fit(circuit.parts, outline_bbox, outline_polygon,
+                                        [c.polygon for c in board.cutouts])
         if placement_report is not None:
             # The legalizer keeps every movable part inside a requested outline,
             # so parts that do not fit come back stacked, not off the board.
@@ -598,6 +599,7 @@ def _pcb_result(
         # SR-2553: which stackup that is — the fab's published entry by name
         # (with its source), the spec's own list, or the generic table.
         result["stackup"] = stackup_provenance(board)
+        warnings_out.extend(stackup_warnings(result["stackup"]))     # #704
     if ci_report is not None:
         # Drop the StackupLayer objects (not JSON-friendly); keep the report.
         result["controlled_impedance"] = {
@@ -677,6 +679,7 @@ def _pcb_footprint_lines(
         lines.extend(blocks)
     if board is not None and board.mounting_holes:
         lines.extend(_emit_mounting_holes(board.mounting_holes))
+        lines.extend(_emit_hole_keepout_zones(board.mounting_holes, board.layers))
     # SR-760: fiducials, after the mounting holes — both are synthetic
     # ``kicad_mcp:`` footprints that carry no net. No sites ⇒ no block ⇒ every
     # board that did not ask for fiducials stays byte-identical.
@@ -834,7 +837,7 @@ def _pcb_pours(
                 via_size_mm=_STITCH_VIA_SIZE_MM, via_drill_mm=_STITCH_VIA_DRILL_MM,
                 keepouts=(board.keepouts if board is not None else None),
                 mounting_holes=(board.mounting_holes if board is not None else None),
-                emitted=lines, report_out=stitch_report,
+                emitted=lines, report_out=stitch_report, board=board,
                 **_stitch_style_kwargs(stitch_style, stitch_priority_refs, board)))
             dropped_layers = sorted({
                 s["layer"] for s in pour_skipped
@@ -860,6 +863,7 @@ def _pcb_header_lines(
     outline_polygon,
     outline_bbox,
     eff_margin,
+    board=None,
 ):
     """Start the .kicad_pcb text: the header, general and paper blocks, the layer and setup blocks,
     the net table and the Edge.Cuts outline.
@@ -878,13 +882,7 @@ def _pcb_header_lines(
     lines.append(setup_block)
     for net_id, net_name in net_entries:
         lines.append(f'\t(net {net_id} "{_escape(net_name)}")')
-    if outline_polygon is not None:
-        lines.append(_emit_edge_cuts_poly(outline_polygon))
-    elif outline_bbox is not None:
-        if eff_margin == 0.0:
-            lines.append(_emit_edge_cuts_explicit(outline_bbox))
-        else:
-            lines.append(_emit_edge_cuts_rect(outline_bbox, eff_margin))
+    lines.extend(emit_board_edges(board, outline_polygon, outline_bbox, eff_margin))
     return lines
 
 
@@ -1174,7 +1172,8 @@ def _pcb_place(
             _pb.size_mm is not None or _pb.outline_polygon is not None)
         # SR-1994: the outline the score was taken against, for the locked parts
         # it found off the board — only a requested one can be left.
-        _outline = (_placement.outline_bbox, _pb.outline_polygon) if _asked else None
+        _outline = (_placement.outline_bbox, _pb.outline_polygon,
+                    [c.polygon for c in _pb.cutouts]) if _asked else None
         # SR-2031: pads of two nets closer than the board's clearance rule are a
         # KiCad ``clearance`` error; judge them at the rules DRC will use.
         from . import clearance_rules as _clr

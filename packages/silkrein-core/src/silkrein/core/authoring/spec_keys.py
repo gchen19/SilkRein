@@ -8,7 +8,7 @@ net written with ``pins`` for ``nodes`` built an unconnected board and a part ma
   case or separator (``DNP``), a missing or different unit (``current``, ``at``), a typo
   (``footprnt``), or a listed synonym (``pins``, ``do_not_populate``). The author's
   intent is known and the board would not carry it. A net with no nodes is refused too.
-* **Warned about**: any other unknown key (``tolerance``, ``net_class``), with the
+* **Warned about**: any other unknown key (``tolerance``, ``width_mm``), with the
   nearest key or where that intent does belong. Specs in circulation carry notes and
   records under keys of their own (``name`` on a board, an extractor's ``draft``), and
   a key that resembles nothing cannot be told from one of those.
@@ -37,7 +37,9 @@ def _keys(text: str) -> frozenset[str]:
 #: Level → the keys something reads there. Some are read off the raw dict rather than by
 #: ``parse_spec``: ``draw`` / ``synth_ic_symbols`` (the schematic writer), ``rf`` (the RF
 #: front end), ``parts[].type`` / ``package`` / ``unit_price`` / ``stock`` (the
-#: part-number resolver reads the first two and writes the last three).
+#: part-number resolver reads the first two and writes the last three), ``parts[].units`` /
+#: ``pins`` (the rule layout: the units of a package to draw, which ``layout_spec`` writes
+#: for a part listed once per unit, and ``{pad: {name, type}}``).
 KEYS: dict[str, frozenset[str]] = {
     TOP: _keys("""parts nets metadata annotations junctions review_strictness board
         placement_prefs isolation clusters sheets draw rf synth_ic_symbols"""),
@@ -45,16 +47,21 @@ KEYS: dict[str, frozenset[str]] = {
         pcb_rotation_deg sch_at_mm sch_rotation_deg sheet subsystem properties mpn
         manufacturer datasheet_url distributor_pns role edge dnp purpose placement_hint
         criticality decouples spice label_pins pin_labels pin_map isolation_domain
-        isolation_rating ratings type package unit_price stock"""),
+        isolation_rating ratings type package unit_price stock units pins"""),
     NET: _keys("""name nodes net_style direction purpose show_purpose length_class driver
-        consumers current_a pwr_flag driven_external isolation_domain"""),
-    BOARD: _keys("""layers size_mm outline_polygon origin_mm mounting_holes fiducials
+        consumers current_a pwr_flag driven_external isolation_domain diff_pair_with
+        impedance_ohm max_length_mm net_class voltage_v"""),
+    BOARD: _keys("""layers size_mm outline_polygon corner_radius_mm cutouts origin_mm
+        mounting_holes fiducials
         keepouts stackup fab_stackup stackup_source design_rules fab_profile
         controlled_impedance impedance_targets impedance_solve target_thickness_mm
         copper_weight_oz inner_copper_weight_oz surface_finish mask_thickness_mm
         mask_epsilon_r mask_over_laminate_mm density tech_class backside_decouplers
         backside_decoupler_plan ground_pour"""),
-    "board.mounting_holes[]": _keys("at_mm diameter_mm ref plated pad_diameter_mm"),
+    "board.mounting_holes[]": _keys("""at_mm diameter_mm ref plated pad_diameter_mm
+        keepout_diameter_mm"""),
+    "board.cutouts[]": _keys("""name rect_mm polygon at_mm diameter_mm
+        corner_radius_mm"""),
     "board.fiducials[]": _keys("at_mm ref copper_dia_mm mask_dia_mm kind owner"),
     "board.keepouts[]": _keys("""name rect_mm layers allow_nets tracks vias pads
         copperpour footprints"""),
@@ -66,7 +73,7 @@ KEYS: dict[str, frozenset[str]] = {
         default_via_drill_mm"""),
     "board.impedance_targets[]": _keys("""net name z0 z0_ohm impedance_ohm kind layer
         width_mm width pad_width_mm taper_len_mm netclass pair zdiff zdiff_ohm z_diff
-        z_diff_ohm gap_mm solve"""),
+        z_diff_ohm gap_mm solve max_uncoupled_mm max_skew_mm"""),
     "metadata": _keys("title date rev company comments"),
     "annotations[]": _keys("text at_mm rotation_deg style size_mm font_size_mm"),
     "placement_prefs": _keys("""density silk_room edge_connectors keep_together group_by
@@ -86,8 +93,9 @@ _NESTED: dict[str, tuple[tuple[str, str], ...]] = {
           ("isolation", "isolation")),
     PART: (("isolation_rating", "parts[].isolation_rating"),),
     BOARD: (("design_rules", "board.design_rules"),
-            *((k, f"board.{k}[]") for k in ("mounting_holes", "fiducials", "keepouts",
-                                            "stackup", "impedance_targets"))),
+            *((k, f"board.{k}[]") for k in ("mounting_holes", "cutouts", "fiducials",
+                                            "keepouts", "stackup",
+                                            "impedance_targets"))),
     "isolation": (("pairs", "isolation.pairs[]"),),
 }
 
@@ -101,25 +109,23 @@ _SYNONYMS: dict[str, dict[str, str]] = {
 #: several spellings and report an entry they cannot use themselves.
 _WARN_ONLY = frozenset({"board.impedance_targets[]"})
 
-_IMPEDANCE = "impedance is declared in board.impedance_targets: [{net, z0, width_mm}]"
-_WIDTH = ("no net class or width is set from a net; its width follows from 'current_a' or "
+_IMPEDANCE = "impedance is 'impedance_ohm', or a board.impedance_targets entry"
+_WIDTH = ("no width is set from a net; it follows from 'current_a', 'impedance_ohm' or "
           "board.impedance_targets")
+_CLASSES = "a net names its class in 'net_class'; widths follow from 'current_a' / 'impedance_ohm'"
 #: Where an intent with no key of that name does belong.
 _ELSEWHERE: dict[tuple[str, str], str] = {
-    **{(NET, k): _IMPEDANCE for k in ("impedance_ohm", "impedance", "z0")},
-    **{(NET, k): _WIDTH for k in ("net_class", "netclass", "width_mm", "width")},
-    **{(NET, k): "a pair is declared in board.impedance_targets: [{pair: [P, N], zdiff}]"
+    **{(NET, k): _IMPEDANCE for k in ("impedance", "z0")},
+    **{(NET, k): _WIDTH for k in ("width_mm", "width")},
+    **{(NET, k): "a pair is 'diff_pair_with': '<the other net>'"
        for k in ("diff_pair", "differential", "pair")},
     ("board.impedance_targets[]", "nets"): "a pair is 'pair': [P, N], one net is 'net'",
     (PART, "tolerance"): "write it in the part's 'properties'",
-    (TOP, "net_classes"): _WIDTH,
+    (TOP, "net_classes"): _CLASSES,
     **{(BOARD, k): "the outline is 'size_mm': [width, height]"
        for k in ("width_mm", "height_mm", "width", "height")},
     ("board.design_rules", "min_hole_to_hole_mm"): (
         "it is not read from a spec; the fab profile sets it"),
-    ("board.mounting_holes[]", "keepout_diameter_mm"): (
-        "no keep-out is made from it; add a board.keepouts entry ({name, rect_mm}) "
-        "around the hole"),
 }
 
 _UNIT = re.compile(r"_(mm|mil|um|in|inch|deg|a|ma|ohm|ohms|oz|v)$")

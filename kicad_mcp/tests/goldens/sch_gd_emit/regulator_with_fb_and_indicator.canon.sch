@@ -1189,7 +1189,7 @@
 	)
 	(symbol
 		(lib_id "Device:LED")
-		(at 146.0500 134.6200 270)
+		(at 146.0500 134.6200 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1199,11 +1199,11 @@
 		(uuid "<UUID>")
 		(property "Reference" "D1"
 			(at 139.7000 134.6200 90)
-			(effects (font (size 1.27 1.27)) (justify right))
+			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "PGOOD"
-			(at 150.3200 132.9690 90)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 151.3360 136.2710 90)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Footprint" "kicad_mcp:D_0603"
 			(at 146.0500 134.6200 0)
@@ -1566,7 +1566,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 146.0500 140.9700 0)
+		(at 146.0500 138.4300 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1575,11 +1575,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_4_GND"
-			(at 146.0500 137.9700 0)
+			(at 146.0500 135.4300 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 146.0500 144.5260 0)
+			(at 146.0500 141.9860 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1591,11 +1591,6 @@
 				)
 			)
 		)
-	)
-	(wire
-		(pts (xy 130.8100 73.6600) (xy 146.0500 73.6600))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -1654,6 +1649,11 @@
 		)
 	)
 	(wire
+		(pts (xy 130.8100 73.6600) (xy 146.0500 73.6600))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
 		(pts (xy 130.8100 86.3600) (xy 146.0500 86.3600))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
@@ -1684,12 +1684,7 @@
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 146.0500 124.4600) (xy 146.0500 127.0000))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 146.0500 138.4300) (xy 146.0500 140.9700))
+		(pts (xy 146.0500 124.4600) (xy 146.0500 130.8100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1720,16 +1715,6 @@
 	)
 	(label "VOUT"
 		(at 146.0500 83.8200 0)
-		(effects (font (size 1.27 1.27)) (justify left))
-		(uuid "<UUID>")
-	)
-	(label "PGIND"
-		(at 146.0500 127.0000 0)
-		(effects (font (size 1.27 1.27)) (justify left))
-		(uuid "<UUID>")
-	)
-	(label "PGIND"
-		(at 146.0500 130.8100 0)
 		(effects (font (size 1.27 1.27)) (justify left))
 		(uuid "<UUID>")
 	)

@@ -824,21 +824,24 @@
   {
    "number": "1",
    "name": "CP1",
-   "type": "bidirectional",
+   "type": "passive",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Charge pump flying capacitor'",
    "page": 3
   },
   {
    "number": "2",
    "name": "CP2",
-   "type": "bidirectional",
+   "type": "passive",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Charge pump flying capacitor'",
    "page": 3
   },
   {
    "number": "3",
    "name": "VCP",
-   "type": "bidirectional",
+   "type": "passive",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'High-side gate drive voltage'",
    "page": 3
   },
@@ -859,7 +862,8 @@
   {
    "number": "6",
    "name": "ISENA",
-   "type": "bidirectional",
+   "type": "passive",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Bridge A ground / Isense'",
    "page": 4
   },
@@ -880,7 +884,8 @@
   {
    "number": "9",
    "name": "ISENB",
-   "type": "bidirectional",
+   "type": "passive",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Bridge B ground / Isense'",
    "page": 4
   },
@@ -1042,11 +1047,11 @@
   },
   {
    "path": "pins[0,1,2].type",
-   "reason": "CP1, CP2 and VCP are charge-pump capacitor pins; column says I/O. Judgement call (passive is also defensible)."
+   "reason": "CP1, CP2 and VCP are charge-pump capacitor pins; column says I/O. passive by the rule in REPORT.md (#794)."
   },
   {
    "path": "pins[5,8].type",
-   "reason": "ISENA and ISENB are bridge grounds / current-sense pins; column says I/O. Judgement call (passive or power_in is also defensible)."
+   "reason": "ISENA and ISENB are bridge grounds / current-sense pins; column says I/O. passive by the rule in REPORT.md (#794)."
   },
   {
    "path": "land_pattern.paste.coverage_pct",

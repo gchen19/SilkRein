@@ -30,6 +30,7 @@ the board model's band.
 """
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from typing import NamedTuple
@@ -249,9 +250,11 @@ def _linear(case: Case, vin: float, load: float, *, external: bool = False) -> L
     if not same_side or size_in < size_out:
         msg = f"a linear regulator cannot make {case.vout:g} V from {vin:g} V"
         raise CannotWork(msg)
-    if external:
+    if external or case.flags.get("external_pass"):
+        watts = (size_in - size_out) * load
         return Loss("computed", vin, load, (), unknown=True, lacks=(
-            Lack("a linear controller: its external pass transistor's loss is not the part's"),))
+            Lack("a linear controller: its external pass transistor's loss is not the part's"
+                 + (f": judge that transistor on its {watts:.3g} W" if watts else "")),))
     kind = str(case.flags.get("reference_type") or "")
     if kind.lower() == "shunt":
         return Loss("computed", vin, load, (), unknown=True, lacks=(
@@ -320,14 +323,28 @@ def _from_total(case: Case, method: str, vin: float, load: float,
 _OPEN = ("ambient", "frequency")
 
 
-def _held(gaps: dict[str, Gap]) -> tuple[list[str], list[str]]:
-    """``(why an efficiency does not apply, what it leaves open)``. It applies at the
+def _held(gaps: dict[str, Gap]) -> tuple[dict[str, str], list[str]]:
+    """``(why an efficiency does not apply, by condition, what it leaves open)``. It applies at the
     input, output and load it is given for. Another ambient leaves its loss without an upper
     end, as does a switching frequency it does not say; one it gives elsewhere is another
     converter's."""
-    no = [g.text for word, g in gaps.items()
-          if word not in _OPEN or (word == "frequency" and g.level >= 2)]
-    return no, [g.text for word, g in gaps.items() if word in _OPEN and g.text not in no]
+    no = {word: g.text for word, g in gaps.items()
+          if word not in _OPEN or (word == "frequency" and g.level >= 2)}
+    return no, [g.text for word, g in gaps.items() if word in _OPEN and word not in no]
+
+
+def _out_of_use(why: list[tuple[str, dict[str, str]]]) -> list[str]:
+    """Why no curve applies, from ``(curve, why not, by condition)`` of each. With more than
+    two, only the one that comes nearest, by how much keeps it out, and of the others how
+    many each condition keeps out (#756)."""
+    near = sorted(why, key=lambda w: (len(w[1]), w[0]))[:1] if len(why) > 2 else why
+    out = [f"{name} does not apply: {'; '.join(no.values())}" for name, no in near]
+    if len(near) < len(why):
+        rest = [w for w in why if w is not near[0]]
+        counts = Counter(word for _, no in rest for word in no)
+        out.append(f"{len(rest)} more efficiency curves do not apply: " + ", ".join(
+            f"{n} for the {word}" for word, n in counts.most_common()))
+    return out
 
 
 def _at(case: Case, vin: float | Asked, load: float) -> dict[str, Asked]:
@@ -351,13 +368,13 @@ def _curve_loss(case: Case, vin: float, load: float) -> tuple[Loss | None, list[
         far, left_open = _held(gaps)
         read = c.read(load)
         if far or read.value is None:
-            why.append(f"{c.label} does not apply: {'; '.join(far) or read.why}")
+            why.append((c.label, far or {"value at this load": read.why}))
         else:
             other = [] if "frequency" in case.point else _not_as_listed(case, c)
             found.append((read.value - c.uncertainty, read.value, c, left_open + other,
                           bool(other) or "frequency" in gaps))
     if not found:
-        return None, why
+        return None, _out_of_use(why)
     worst, eta, c, left_open, _ = min(found, key=lambda x: (x[4], x[0], x[1], x[2].label))
     if worst <= 0:
         return None, [f"{c.label} does not apply: it is as uncertain as it is large"]
@@ -367,7 +384,7 @@ def _curve_loss(case: Case, vin: float, load: float) -> tuple[Loss | None, list[
                        (f"efficiency {eta:.4g} % from {c.label}{read}", _TYPICAL,
                         *_frequency_note(case, c)))
     return replace(loss, lacks=tuple(
-        Lack(f"efficiency curve: {text}", elsewhere=True) for text in left_open)), why
+        Lack(f"efficiency curve: {text}", elsewhere=True) for text in left_open)), []
 
 
 def _not_as_listed(case: Case, c: Curve) -> list[str]:

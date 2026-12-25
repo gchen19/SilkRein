@@ -148,6 +148,8 @@ def _net_voltage(net, extra: dict | None = None) -> float | None:
     """Nominal potential of a net, from its name (``+3V3`` → 3.3). Ground is 0.
     ``extra`` supplies potentials solved elsewhere (divider taps)."""
     name = getattr(net, "name", str(net))
+    if getattr(net, "voltage_v", None) is not None:      # #702: declared beats named
+        return net.voltage_v
     if extra and name in extra:
         return extra[name]
     if (name or "").upper().lstrip("+-") in _GROUND_NAMES:
@@ -404,8 +406,10 @@ def _check_divider_tolerance(rep, circuit, nets_of) -> None:
             if len(shared) != 1:
                 continue
             tap = next(iter(shared))
-            if _net_voltage_by_name(tap) is not None:
-                continue        # a named rail, not a divider tap
+            stated = any(n.name == tap and getattr(n, "voltage_v", None) is not None
+                         for n in by_ref_nets[top.ref])
+            if stated or _net_voltage_by_name(tap) is not None:
+                continue        # a named or declared rail, not a divider tap
             key = tuple(sorted((top.ref, bot.ref)))
             if key in seen:
                 continue

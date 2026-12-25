@@ -4477,6 +4477,8 @@ source = { editable = "packages/silkrein-schematic" }
 dependencies = [
     { name = "networkx", version = "3.6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "networkx", version = "3.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "sexpdata" },
     { name = "silkrein-core" },
     { name = "silkrein-parts" },
@@ -4490,6 +4492,7 @@ plot = [
 [package.metadata]
 requires-dist = [
     { name = "networkx", specifier = ">=3.0" },
+    { name = "numpy", specifier = ">=1.24" },
     { name = "pillow", marker = "extra == 'plot'", specifier = ">=10.0" },
     { name = "sexpdata", specifier = ">=1.0.0" },
     { name = "silkrein-core", editable = "packages/silkrein-core" },

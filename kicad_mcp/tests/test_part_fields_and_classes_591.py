@@ -256,6 +256,9 @@ def test_the_tables_cover_every_field_of_the_new_classes():
     used = {f for _, f in ROW_CASES}
     before = {"gain_bandwidth_hz", "slew_rate_v_per_us", "input_noise_density_nv_sqrthz",
               "output_voltage"}
+    # and those of an op-amp's datasheet (#713), which have theirs too
+    before |= {"input_offset_drift", "input_current_noise_density", "open_loop_gain_db",
+               "phase_margin", "min_stable_gain"}
     assert set(EC.QUANTITIES) - used == before
 
 
@@ -782,7 +785,7 @@ def test_a_rejection_at_another_frequency_is_named(cls, field):
     parts = [_part("A"), _part("B")]
     [said] = [w for w in triage_parts(spec, parts, electrical_characteristics=tables)[
         "warnings"] if "different conditions" in w]
-    assert field in said and "frequency 100000 Hz (A), 1e+06 Hz (B)" in said
+    assert field in said and "frequency 1 MHz (B), 100 kHz (A)" in said
     spec["operating_point"] = {"frequency": {"value": 100, "unit": "kHz"}}
     assert "different conditions" not in str(triage_parts(
         spec, parts, electrical_characteristics=tables).get("warnings"))

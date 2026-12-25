@@ -387,6 +387,7 @@ length-match / plane routing through KRT.
   - `ar/diff_pair.route_diff_pairs`;
   - `ar/length_match.route_length_matched`;
   - `ar/planes.route_planes/repair_planes/stitch_planes`;
+  - `ar/teardrops.add_teardrops` (after any router, needs none);
   - `ar/routability.diagnose_routability`;
   - `ar/tools.list_unrouted_nets/delete_tracks/strip_tracks_and_vias`;
   - `ar/fanout_stage.fanout_board`;
@@ -756,9 +757,9 @@ Each failed tier keeps its reason (`tier3_reason`, `tier4_reason`, …), and tho
 - The registry is extensible in two ways: entry-point plugins (`plugins.py`, gated by `SILKREIN_LOAD_PLUGINS`), and `SILKREIN_CATALOG_FILE`, which registers `CatalogFileBackend`.
 - Cassettes: `KICAD_MCP_SUPPLY_CASSETTE=record:<dir>|replay:<dir>` decorates `search_parts` (DigiKey, Mouser), `resolve_lcsc_id` and the three `available()` gates. Replay never falls back to live: a missing entry raises `CassetteMiss`.
 
-**f. Triage** (`footprints/triage*.py`, 24 modules, 8,670 lines)
+**f. Triage** (`footprints/triage*.py`, 31 modules, 10,238 lines)
 
-A `PartRequirement` (part class + `Constraint`s with ops `== <= >= range enum`, unit-normalised) is evaluated against each candidate's fields. The fields come from the data-driven `CLASS_ATTRIBUTE_MAPS` (`triage_classes.py`, 18 part classes), keyed on DigiKey V4 `ParameterText`; fields whose names were never compared with a live payload are marked unverified there. With `electrical_characteristics` tables, `triage_datasheet.py` adds every quantity a table states, over the distributor's value, and each can be constrained and ranked on. Each constraint gets its own check, also when two name one field. The result is meets / marginal / fails; a missing field counts as marginal. A regulator's `output_voltage` is what it can be set to: one value when fixed, a range when adjustable. With an `operating_point` in the spec, `triage_conditions.py` reads the conditions of each value (a datasheet row's `measured_at` or its text, a distributor's `@`) and its `RULES` table says whether it holds there; a value given elsewhere is marginal and ranks after one that is not; of two given elsewhere, `triage_evidence.py` puts the one that may flatter its part (25 °C, a loss with a part left out) after the other. The survivors are ranked by priorities, then by stock, price, lifecycle and MPN, with an explanation for each place in the order. `triage_directions.py` holds each field's better direction, the span fields, the fields compared without their sign and the limits with no marginal band; every field is in exactly one direction set. `triage_warnings.py` names values that were compared at different conditions, and parts whose own ranges do not cover the operating point. `triage_text.py` compares fields in words. With a `build` in the spec, `triage_purchase.py` restates each candidate's price and stock for that quantity before it is judged, from every vendor offer and DigiKey packaging; the listing itself is returned unchanged. Without one, price is that of one piece: the ranking is run again for 10, 100, 1,000 and 10,000 pieces, `price_basis.best_at_quantity` lists each quantity another part wins, and `warnings` names each such part once, at the smallest of them. With a `board` in the spec, or a constraint or priority on `power_loss`, `junction_temperature` or `junction_margin`, `triage_thermal.py` computes the three for each candidate: `triage_loss.py` has one loss model per class, `triage_junction.py` settles loss against temperature on the board, `triage_ties.py` groups the parts the model cannot tell apart, `triage_linear.py` tells a linear regulator among switching ones by its listing, `triage_board.py` and `triage_curves.py` read the board, the parts' pads and the efficiency curves. Where such a part has an operating point and nothing limits its junction, `triage_heat.py` adds one warning that names the part with the largest loss and what to give. The board solver is that of `rank_thermal_via_arrays`, passed in by `authoring/part_thermal.py` because `silkrein-parts` may not import `silkrein-analysis`. The BOM tools (`price_bom_mouser`, `estimate_pcba_cost`) price their orders through the same module. `triage_parts`'s default backends are DigiKey and Mouser (`triage_surface.py:_default_backend_for`).
+A `PartRequirement` (part class + `Constraint`s with ops `== <= >= range enum`, unit-normalised) is evaluated against each candidate's fields. The fields come from the data-driven `CLASS_ATTRIBUTE_MAPS` (`triage_classes.py`, 18 part classes), keyed on DigiKey V4 `ParameterText`; fields whose names were never compared with a live payload are marked unverified there. With `electrical_characteristics` tables, `triage_datasheet.py` adds every quantity a table states, over the distributor's value, and each can be constrained and ranked on. Each constraint gets its own check, also when two name one field. The result is meets / marginal / fails; a missing field counts as marginal. A regulator's `output_voltage` is what it can be set to: one value when fixed, a range when adjustable. With an `operating_point` in the spec, `triage_conditions.py` reads the conditions of each value (a datasheet row's `measured_at` or its text, a distributor's `@`) and its `RULES` table says whether it holds there; a value given elsewhere is marginal and ranks after one that is not; of two given elsewhere, `triage_evidence.py` puts the one that may flatter its part (25 °C, a loss with a part left out) after the other. The survivors are ranked by priorities, then by stock, price, lifecycle and MPN, with an explanation for each place in the order. `triage_directions.py` holds each field's better direction, the span fields, the fields compared without their sign and the limits with no marginal band; every field is in exactly one direction set. `triage_warnings.py` names values that were compared at different conditions, and parts whose own ranges do not cover the operating point. `triage_text.py` compares fields in words. `triage_bias.py` holds a class-II ceramic capacitor to the voltage across it, and `triage_stability.py` an op-amp's smallest stable gain to the project's noise gain. A `weighted` ranking scores each value by its ratio to the best one (`triage_scales.py`), so that no third part turns the order of two. With a `build` in the spec, `triage_purchase.py` restates each candidate's price and stock for that quantity before it is judged, from every vendor offer and DigiKey packaging; the listing itself is returned unchanged. Without one, price is that of one piece: the ranking is run again for 10, 100, 1,000 and 10,000 pieces, `price_basis.best_at_quantity` lists each quantity another part wins, and `warnings` names each such part once, at the smallest of them. With a `board` in the spec, or a constraint or priority on `power_loss`, `junction_temperature` or `junction_margin`, `triage_thermal.py` computes the three for each candidate: `triage_loss.py` has one loss model per class, `triage_junction.py` settles loss against temperature on the board, `triage_ties.py` groups the parts the model cannot tell apart, `triage_linear.py` tells a linear regulator among switching ones by its listing, `triage_board.py` and `triage_curves.py` read the board, the parts' pads and the efficiency curves. Where such a part has an operating point and nothing limits its junction, `triage_heat.py` adds one warning that names the part with the largest loss and what to give. The board solver is that of `rank_thermal_via_arrays`, passed in by `authoring/part_thermal.py` because `silkrein-parts` may not import `silkrein-analysis`. The BOM tools (`price_bom_mouser`, `estimate_pcba_cost`) price their orders through the same module. `triage_parts`'s default backends are DigiKey and Mouser (`triage_surface.py:_default_backend_for`).
 
 `footprints/compare/` (#597) puts triaged parts side by side, behind `compare_parts`:
 - `surface.py` takes out display-only data (`display_only.py`), triages what is left, and has `model.py` build the comparison, `kicad_mcp.part_comparison/1`. The HTML page, the CSV and the selection record are made from that model alone. With display-only data the tool's result also has `live_view`, made from everything.
@@ -879,7 +880,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 - `build_power_tree` identifies regulators by value regex and returns rails, regulators, sources and a `CausalityGraph`. `build_enable_tree` walks EN/RESET drivers, including 74-family gate inputs up to 3 hops.
 - `checks.py` holds the power-cycle SCC detector, floating control pins, voltage mismatch and strap conflicts.
 - `sequence.py` derives a boot order from the causality DAG and verifies it.
-- `pin_voltage.py` builds an abs-max overlay with this precedence: overrides, then curated table, then structural inference, then datasheet `pin_limits` files read from disk. The data comes from `parts`' extractor through files, not through imports.
+- `pin_voltage.py` builds an abs-max overlay with this precedence: overrides, then curated table, then structural inference, then datasheet `pin_limits` files read from disk. The data comes from `parts`' extractor through files, not through imports. `pin_voltage_coverage.py` counts what the check compared and why the other pins were not; `rail_voltages.py` applies voltages the caller gives over those read from net names.
 
 **b. PDN** (`pdn.py` is a re-export façade; the implementation sits in `pdn_{types,graph,solver,analyze,sinks,ampacity,reference_plane}.py`, split by SR-1666)
 - Board parsing and constants live in **core** (`core/analysis/pdn_parse.py:_parse_pcb`, `pdn_constants.py`).
@@ -1020,7 +1021,17 @@ a docstring.
   `reuse_pose.stamp` re-stamps the lock.
 - `_emit_schematic_multi` (l.510) → `sch.hierarchy:build_multi_sheet_project`, which calls
   `build_sch` once per sub-sheet (`hierarchy.py` l.1019) and then `_build_root_sch` (l.1102).
-- `_renumber_package_pins` → `sch.package_pin_numbers` (SR-2282). `_project_rules` →
+- `_renumber_package_pins` → `sch.package_pin_numbers` (SR-2282).
+- `rule_sheet_stage.single_sheet` picks the engine of a single sheet (`sheet_layout.why_not` decides
+  from the spec, the options and the lock). The rule layout draws in a scratch directory
+  (`sch.rule_bridge:draw_sheet` → `rule_layout:draw`), the sheet goes through the pin renumber, the
+  captions and every check, and only then to `out_dir`; any miss falls back to
+  `_emit_schematic_single`. The lock's `sheet_layout` mark keeps who drew the sheet and what was
+  moved by hand. The board of a rule-drawn sheet follows its net names (#159).
+- `caption_stage.settle_captions` → `sch.caption_place:place_captions` (plots with kicad-cli, then
+  `caption_sheet` / `caption_ink` / `caption_candidates` / `caption_choose`) and
+  `sch.sheet_reuse:record_captions/placed_captions`.
+- `_project_rules` →
   `sch.pwr_flag_pin_map:build_pro_with_flag_straps` (SR-3262 `erc.pin_map`).
 - Post-emit scans in `authoring/emit_scans.py` call `sch.boundary_score:score_schematic`,
   `sch.obstacle_pool_parser:build_pool_from_sch`, `sch.wire_across_flag:crossed_nets`,
@@ -1224,7 +1235,8 @@ It reuses `sch/emit.py` element emitters. `gd_bridge._ser_to` turns on the ship-
     every `silkrein` package source digest and version, symbol libraries, env switches and
     `PYTHONHASHSEED`. Any source edit or a server restart without a fixed seed invalidates them.
 - `reuse_schematic=True` (authoring `_reuse_decision`) is a separate, whole-sheet reuse keyed on
-  `netlist_hash` plus `reuse_pose.verdict`.
+  `netlist_hash` plus `reuse_pose.verdict`. It keeps the sheet of either engine; one it cannot
+  keep goes to the engine `sheet_layout` picks (`rule_sheet_stage.single_sheet`).
 
 #### Hierarchy and partitioning
 
@@ -1857,9 +1869,11 @@ It runs stages in this order:
 2. **DRC record** (`fab_drc.board_drc_record`, SR-2288). It runs `kicad-cli pcb drc` with
    schematic parity into `drc.json`. The verdict is `pass`, `fail` or `unchecked`. The default
    only warns; `strict_drc=True` turns findings into errors.
-3. **Gerbers.** `cli.export_gerbers(check_zones=refill_zones)` runs, then `_check_zone_refill`
-   reports which layers' stored fill changed (SR-2309).
-4. **Drill.** Excellon files plus the hit-count report and the PDF map.
+3. **Gerbers.** `cli.export_gerbers(check_zones=refill_zones)` plots the fab layers
+   (`core.gerber_layers`; `extra_gerber_layers` adds others), then `_check_zone_refill`
+   reports which layers' stored fill changed (SR-2309) and `fab_gerber_layers` warns about a
+   layer the board uses that got no file (#708).
+4. **Drill.** Separate PTH and NPTH Excellon files plus the hit-count report and a PDF map of each.
 5. **Pick-and-place with DNP reconcile** (`fab_dnp.reconcile`, SR-2607). The footprint's DNP flag
    is set from the symbol in a staged copy (`asm_pcb`), so P&P and BOM drop the same parts.
    `check_pos` verifies this, and `cleanup` removes the copy after the panel export. The file is on
@@ -1931,6 +1945,7 @@ It runs stages in this order:
 - `enclosure.check_enclosure_fit` (a 314-line function) does AABB math in the cavity frame against
   part heights from `parts.threed.heights`.
 - `enclosure_to_board_outline` derives the outline and mounting holes.
+- `core.authoring.outline_shape` holds arcs, corner radii and cutouts; `outline_dxf` reads them from a DXF.
 - `enclosure_3d.enclosure_to_solid_spec` emits explicit solids for CAD boolean checks.
 
 #### Key data structures
@@ -2072,7 +2087,8 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
    - `schematic=False` goes to `_board_only_build`.
    - Otherwise `outline_error_first` checks first whether the requested outline can hold the placement (SR-3447). It returns a board-only early refusal if not.
 7. **Schematic emission (calls into silkrein.schematic).**
-   - **Single sheet** (`_emit_schematic_single`, `stages.py:581`):
+   - **Single sheet** (`rule_sheet_stage.single_sheet`, #366): by the drafting rules, or by the search
+     engine (`_emit_schematic_single`, `stages.py:581`), which goes:
      - `_reuse_decision` hashes the netlist (`lockfile.netlist_hash_for`) and compares it with the lock (SR-1231/3272/3311).
      - The global-label promotion mode is resolved (`"one"` by default, SR-1797).
      - `build_sch(spec_dict, engine="sch_gd", preserve_edits, lever_budget_seconds, sch_gd_levers, global_nets/one_global_nets)` runs inside the `sheet_reuse.policy` context (SR-3275).
@@ -2081,6 +2097,7 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
      - `gate_authored_splits` re-emits an authored sheet whole and decides whether to keep the planner's split.
      - `_emit_schematic_multi` then calls `build_multi_sheet_project`.
    - **Both paths** run `_renumber_package_pins` (SR-2282), which rewrites the `lib_symbols` of letter-pin discrete parts so their pins carry the pad numbers.
+   - **Then `caption_stage.settle_captions`** (`place_captions=True`, the default) moves the visible Reference / Value texts of each sheet's parts, and nothing else, to a free place (`schematic/authoring/sch/caption_place.py`). A sheet reused from disk is skipped, a `"kept"` one already has its captions, and any failure leaves the sheet as laid out. The report is `result["captions"]`.
 8. **Board tail** (`_emit_board`, `stages.py:853`; the same code for single-sheet, multi-sheet and board-only builds):
    - `build_pro_with_flag_straps` writes the project file and the ERC `pin_map` for strap pins (SR-3262).
    - `_predict_identity` provides the no-connect pad names.
@@ -2092,6 +2109,7 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
 9. **Scans and grades** (`_scan_and_grade`, `stages.py:939`):
    - The emit-block LETHAL scans (`emit_scans.py`): wire-on-pin, net-merge, visual-short, wire-on-body and other. Each refuses only when its `strict_*` gate is on.
    - Wires across flags, and stacked symbols.
+   - A sheet a scan could not read is noted (`unread_sheets.py`), not counted as clean: `scans_unchecked` lists it, and a `strict_*` gate that is on refuses when the sheet is one this build wrote.
    - **`netlist_partition`:** `emit_scans._scan_netlist_partition` gets kicad-cli's netlist of the root sheet and compares it with the circuit (the logic is in `core/authoring/netlist_partition.py:check_netlist_partition`). It refuses on `merged` or `split` entries under `strict_net_merge`, and never on a schematic reused from disk. `with_net_names` folds in the `renamed` / `auto_names_followed` results.
    - The isolation report proves the spacing rules reached the `.kicad_dru` and `.kicad_pro`.
    - A `ValueError` from this stage is re-raised by `refusal_with_context`, which lists the files left on disk (SR-2570).
@@ -2099,7 +2117,8 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
 11. **Result assembly:**
     - `_single_sheet_result` (157 lines), `_multi_sheet_result` (176) or `_board_only_result`.
     - `_finished` then adds `erc_flag_straps` and `board_load`, KiCad's own load check of the written board (`core.board_load_check`, SR-3512).
-    - The result keys are `ok, engine, strict_defaults, isolation_ok, isolation, out_dir, sheet_uuid, files{pro,sch,pcb,lock,dru}, warnings, netlist_partition, lever_selection, schematic_reuse, placement, stitching, outline_fit, stackup, antenna, schematic_sync`, plus optional diagnostic blocks that appear only when they fire.
+    - `build_checks.BuildChecks.add` runs last, after every file is written: `schematic_erc` (KiCad's ERC of the delivered root sheet), `spec_check` (the read-only `spec_check.py` on the spec as given, without the motif forecast) and, when a selection measurement did not run, `selection_unmeasured`. Report-only.
+    - The result keys are `ok, engine, strict_defaults, isolation_ok, isolation, out_dir, sheet_uuid, files{pro,sch,pcb,lock,dru}, warnings, netlist_partition, lever_selection, schematic_reuse, captions, placement, stitching, outline_fit, stackup, antenna, schematic_sync, scans_unchecked, schematic_erc, spec_check`, plus optional diagnostic blocks that appear only when they fire.
 12. **MCP wrapper** (`server/tools/authoring.py:485`, 604 lines including a 435-line docstring):
     - It pre-validates with `parse_spec(strict=False)`, then the library parses again with `strict=True`.
     - It validates `sch_gd_levers` against `known_lever_names()` and builds a `PourStyle` from 8 flat `pour_*` arguments.
@@ -2114,7 +2133,7 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
 
   `decide_architecture → synthesize_filter → (triage_parts) → size_digital_filter_path → synthesize_power_tree → build_project → kicad-cli ERC → ngspice AC of the built sheet → check_bode_mask`.
 
-  If the mask fails, it retries at order+1, up to `max_attempts`. Every step is recorded in `pipeline` and `attempts`. `status` is one of 12 enumerated outcomes. With `out_dir=None` it stops at the spec.
+  If the mask fails, it retries at order+1, up to `max_attempts`. Every step is recorded in `pipeline` and `attempts`. `status` is one of 13 enumerated outcomes; a mask met with op-amps on the generic model is `verified_generic_model`, not `verified`, and `simulation_model` names the stand-in. With `out_dir=None` it stops at the spec.
 - **Filter synthesis** handles the butterworth, chebyshev and bessel families over passive_lc, sallen_key, mfb and rc topologies. The math is closed-form or numpy, values are snapped to the E-series, and an analytic check runs on the snapped values. The work is split across `filter_synth_{prototype,ladder,biquad,opamp,design,emit,verify}.py`.
 - **Power synthesis** (`power_synth_*.py`) works out rail merging, the current budget and an LDO-vs-switcher table. It then checks itself round trip by building the circuit and running `analysis/power_tree` plus `pin_voltage` on it.
 - **Templates:** `TEMPLATES` has only 3 entries, all NE555 (`ne555_astable`, `ne555_monostable`, `ne555_pwm`).
@@ -2321,6 +2340,7 @@ This package is the hardware-to-firmware handoff. It reads which MCU pin does wh
 3. **The Zephyr pipeline** (nRF, STM32, RP2040, ESP32, ESP32-S3, ESP32-C3):
    - `zephyr_derive.derive` intersects what the net asks for with what the pin can do, by calling `pinmux.check_mcu`, so the skeleton and `check_pinmux` cannot disagree. One candidate is derived; several become a TODO.
    - `zephyr_vendor` reads node names and SoC includes from `$ZEPHYR_BASE` when one is given.
+   - `sheet_facts` and `bus_devices` read GPIO levels, pull resistors, LEDs, switches and bus devices off the netlist, for this pipeline (`zephyr_lines`) and the Linux overlay (`pin_map_dts`) alike.
    - `zephyr_board` writes `<board>.dts`, `-pinctrl.dtsi`, `_defconfig`, `board.yml` and `Kconfig.<board>`.
    - `zephyr_required.apply` checks every `okay` node against its binding's `required` properties (`zephyr_dts_read`, `zephyr_bindings`). It records each as `soc`, `board`, `placeholder` (only with `placeholders=True`) or `todo`.
    - `zephyr_f1_remap` and `zephyr_f1_can` cover STM32F1 quirks.

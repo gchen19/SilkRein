@@ -110,6 +110,24 @@ def test_a_stated_direction_beats_the_name(function: str, expected: str):
         assert electrical_type(name, function, [name, "GND", "VDD"]) == expected
 
 
+@pytest.mark.parametrize("name", [
+    "SMB_ALRT", "SMB_ALERT", "SMBALERT", "SMBALERT#", "~{SMBALERT}", "nSMBALERT", "SMBALERT_N",
+    "SMBALERTB", "SMBALERTA", "SMBALERT1", "SMB_ALERT_B",
+    "PMB_ALERT", "PMBUS_ALERT", "ALERT/SMBALERT"])
+def test_an_smbus_alert_only_pulls_down(name):
+    """#805: the bus makes the line a wired AND, whatever the datasheet's "O" says."""
+    for function in ("digital_out", "analog_out", "open_drain", "digital_io", "unclassified"):
+        assert electrical_type(name, function, [name, "SDA", "GND"]) == "open_collector"
+    # The host's side of the line, and a pin the datasheet says goes both ways.
+    assert electrical_type(name, "digital_in", [name, "SDA", "GND"]) == "input"
+    assert electrical_type(name, "bidirectional", [name, "SDA", "GND"]) == "bidirectional"
+
+
+@pytest.mark.parametrize("name", ["ALERT", "ALERT/RDY", "GPIO3/SMBALERT", "INT", "PG", "SMB_DATA"])
+def test_another_name_does_not_correct_a_stated_output(name):
+    assert electrical_type(name, "digital_out", [name, "SDA", "GND"]) == "output"
+
+
 SWITCHER = ("VIN", "GND", "SW", "FB", "EN", "BST")
 LDO = ("IN", "GND", "EN", "NR", "OUT")
 

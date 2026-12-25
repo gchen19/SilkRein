@@ -478,18 +478,19 @@ def triage_parts(
 
     Ops: ==, <=, >=, range ([lo, hi]), enum (list), with ``unit``;
     ``supply_voltage_v`` is a span: only == (runs at) / range (covers).
-    *Marginal*: in the band (10%; 0 for voltage, size) or missing.
+    *Marginal*: within 10% (voltage, size: 0) or missing.
     Unknown fields: ``vocabulary``, ``unrecognised_parameters``.
 
     ``operating_point``: a value given elsewhere is *marginal*. Also supply |
     input_voltage, output_voltage, frequency, ambient, input_common_mode,
-    gate_voltage: ``value`` (+ ``tolerance_pct``) or ``min``, ``max``.
+    gate_voltage, closed_loop_gain: ``value`` (+ ``tolerance_pct``) |
+    ``min``, ``max``.
 
     ``build`` (+ attrition_pct): price and stock at that count, else ONE.
     ``currency``: {base, rates}.
 
-    ``candidates``: listings, else a search at ``source`` digikey | mouser:
-    4 calls of ``limit``.
+    ``candidates``: listings, else 4 searches of ``limit`` at ``source``
+    digikey | mouser.
 
     ``part_class``: ldo, buck, boost, buck_boost, power_module, load_switch,
     voltage_reference, opamp, comparator, adc, mosfet, mlcc, resistor,
@@ -499,7 +500,7 @@ def triage_parts(
 
     ``ranking``: lexicographic, weighted (``weights`` {field: w}), pareto.
     ``selection_ok``: ``best`` meets all. ``alternates_for``: a part.
-    ``electrical_characteristics_dir``: datasheet tables; ``curves_dir``: plots.
+    ``electrical_characteristics_dir``: tables; ``curves_dir``: plots.
 
     Size: height_mm, area_mm2.
     Heat: power_loss, junction_temperature, junction_margin (±25%).

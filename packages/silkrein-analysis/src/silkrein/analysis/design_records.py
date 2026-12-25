@@ -84,6 +84,7 @@ KNOWN: dict[str, Known] = {
     "design_review": Known(RESULT, None),
     "antenna_verdict": Known(RESULT, ".antenna_verdict.json"),
     "fab_package": Known(RESULT, None),
+    "pin_map": Known(RESULT, None),        # pin_map.<format>, one per exported format
 }
 _HASHES = frozenset({"bytes", "canonical_json", "grading_settings", "fab_profile"})
 _NAME = re.compile(r"[a-z][a-z0-9_]*(\.[A-Za-z0-9_.-]+)?")
@@ -92,7 +93,7 @@ _SLOT = re.compile(r"[A-Za-z0-9_-]+")
 
 def known(record: str) -> Known:
     """What ``record`` is. ``lock.<sheet>`` is a ``lock``, ``custom_rules.<board>`` a
-    ``custom_rules``; a name not in :data:`KNOWN`
+    ``custom_rules``, ``pin_map.<format>`` a ``pin_map``; a name not in :data:`KNOWN`
     is an intent file hashed by its bytes."""
     return KNOWN.get(record.partition(".")[0], Known(INTENT, None))
 

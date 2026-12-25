@@ -7,9 +7,12 @@ cascades, LLM context classification) are Phase 12 upgrades.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from typing import Optional
 
+from .declared_nets import CALLER, SPEC, apply_declared, spec_voltages
 from .graph import NetGraph, NetTags, PinTags
+from .rail_voltages import match_rail_voltages
 from .regulator_lib import in_regulator_library
 from .regulator_outputs import output_evidence
 
@@ -332,7 +335,10 @@ def _identify_diff_pairs(graph: NetGraph) -> None:
     which requires structural (connector-pin) matching. See LIMITATIONS.md.
     """
     all_names = set(graph.nets.keys())
-    already_paired: set[str] = set()
+    # #702: a pair the spec declared is not re-paired by name, from either end.
+    declared = {n for n, t in graph.net_tags.items() if t.sources.get("diff_partner") == SPEC}
+    all_names -= declared
+    already_paired: set[str] = set(declared)
 
     for name in list(graph.nets.keys()):
         if name in already_paired:
@@ -545,23 +551,47 @@ def _infer_power_pins_from_net_membership(graph: NetGraph) -> None:
 
 # --- top-level: annotate a NetGraph in place ---
 
-def annotate(graph: NetGraph) -> None:
-    """Populate ``graph.net_tags`` and ``graph.pin_tags`` using rule-based inference."""
+def _kind_of(net_name: str, given: Mapping[str, float]) -> str:
+    """The net's kind: ``power`` when the caller gave it a voltage, else by name."""
+    kind = classify_net(net_name)
+    if net_name not in given:
+        return kind
+    if kind == "ground":
+        msg = f"rail_voltages names {net_name!r}, which is a ground net"
+        raise ValueError(msg)
+    return "power"
+
+
+def annotate(graph: NetGraph, rail_voltages: Mapping[str, float] | None = None) -> None:
+    """Populate ``graph.net_tags`` and ``graph.pin_tags`` using rule-based inference.
+
+    ``rail_voltages`` (``{net: volts}``) replaces the voltage read from a net's name;
+    a net named there is a power rail whatever its name says. Names that match no
+    net are ignored here: :func:`.rail_voltages.rail_voltage_report` lists them.
+    Raises ``ValueError`` for a ground net. A ``voltage_v`` the spec declared does the
+    same for its net where the caller says nothing, except that a ground stays one; the
+    spec's other declarations go on the tags too (:mod:`.declared_nets`, #702).
+    """
+    asked, _unmatched = match_rail_voltages(graph.nets, rail_voltages)
+    given = {**{net: v for net, v in spec_voltages(graph).items()
+                if classify_net(net) != "ground"}, **asked}
     for net_name in graph.nets:
-        kind = classify_net(net_name)
+        kind = _kind_of(net_name, given)
         subclass = classify_signal_subtype(net_name) if kind == "signal" else None
-        voltage = infer_rail_voltage(net_name) if kind == "power" else None
+        voltage = given.get(net_name, infer_rail_voltage(net_name) if kind == "power" else None)
         sources_map: dict[str, str] = {"kind": "rule"}
         if subclass:
             sources_map["signal_class"] = "rule"
         if voltage is not None:
-            sources_map["voltage_nominal_v"] = "rule"
+            sources_map["voltage_nominal_v"] = (
+                CALLER if net_name in asked else SPEC if net_name in given else "rule")
         graph.net_tags[net_name] = NetTags(
             kind=kind,
             voltage_nominal_v=voltage,
             signal_class=subclass,
             sources=sources_map,
         )
+    apply_declared(graph)
 
     for net_name, nodes in graph.nets.items():
         for node in nodes:

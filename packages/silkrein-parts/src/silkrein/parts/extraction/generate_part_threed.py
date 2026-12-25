@@ -207,6 +207,7 @@ def _attach_and_validate(
         return
     result.kicad_3d_path = step_path
     result.kicad_3d_source = source_label
+    result.warnings.extend(f"3d: {w}" for w in ar.warnings)
 
     vr = validate_aabb(step_path, mod_path)
     for w in vr.warnings:

@@ -1,8 +1,27 @@
 {
   "schema": 1,
   "note": "Capability-group map for evals/report.py --coverage. Tracked, hand-maintained: a tool absent here shows up in the report as (ungrouped) rather than being silently dropped from the denominator. Supersedes the hand-computed first pass in design/evals_coverage_expansion_2026-07-25.md section 1.1.",
-  "profiles_note": "Tool-surface profiles for the MCP server (#2584): KICAD_MCP_TOOL_PROFILE=<name>[,<name>] registers only the union of these groups' tools; unset or `all` registers every tool. Read by kicad_mcp/kicad_mcp/tool_profiles.py. Every group must be in at least one profile, and every profile must include `introspection` (server_info reports the active profile) - kicad_mcp/tests/test_tool_profiles.py holds both.",
+  "profiles_note": "Tool-surface profiles for the MCP server (SR-2584): KICAD_MCP_TOOL_PROFILE=<name>[,<name>] registers only the union of these groups' tools, plus the single tools a profile lists under `tools`; unset or `all` registers every tool. Read by kicad_mcp/kicad_mcp/tool_profiles.py. Every group must be in at least one profile, and every profile must include `introspection` (server_info reports the active profile) - kicad_mcp/tests/test_tool_profiles.py holds both.",
   "profiles": {
+    "review": {
+      "label": "Review a finished board before fabrication: design_review first, then the tools its rows and unlocks name",
+      "groups": ["introspection"],
+      "tools": [
+        "design_review", "verify", "describe_schematic", "render_schematic", "render_pcb",
+        "schematic_to_spec", "ensure_project_file",
+        "check_floating_pins", "check_strap_conflicts_tool", "derive_boot_sequence_tool",
+        "check_power_cycles_tool", "check_voltage_mismatch_tool",
+        "check_pin_voltage_tolerance_tool", "check_connector_protection", "check_pinmux",
+        "check_derating_tool", "score_schematic",
+        "check_placement", "report_board_craft", "audit_assembly_marks", "dft_coverage",
+        "list_fab_profiles", "validate_against_fab", "safety_spacing_report",
+        "check_isolation_topology_tool",
+        "analyze_reference_plane_crossings_tool", "analyze_reference_plane_continuity_tool",
+        "analyze_length_match_tool", "analyze_impedance_tool", "check_rf_structure_layout_tool",
+        "analyze_all_power_rails_tool", "analyze_ac_pdn_tool", "check_ampacity_tool",
+        "analyze_thermal_tool", "spice_simulate"
+      ]
+    },
     "authoring": {
       "label": "Spec to schematic + board: synthesize, build, verify, edit symbols, simulate",
       "groups": ["introspection", "authoring", "verification", "refine_repair", "simulation", "digital_boot"]
@@ -162,10 +181,12 @@
     "part_cad": {
       "label": "Part CAD generation",
       "tools": [
+        "calculate_land_pattern",
         "check_mount_agreement",
         "describe_part",
         "fetch_footprint",
         "generate_connector",
+        "generate_footprint",
         "generate_footprint_bga",
         "generate_footprint_dip",
         "generate_footprint_qfn",
@@ -177,6 +198,7 @@
         "list_footprint_backends",
         "list_passive_packages",
         "render_part",
+        "search_kicad_library",
         "start_library_server",
         "stop_library_server"
       ]
@@ -272,6 +294,7 @@
       "label": "Routing depth",
       "tools": [
         "autoroute",
+        "add_teardrops",
         "autorouter_diagnostics",
         "cooperative_route",
         "delete_tracks",
@@ -334,6 +357,7 @@
         "enclosure_to_solid_spec",
         "export_pcb_3d",
         "find_3d_model",
+        "import_board_outline",
         "install_3d_library"
       ]
     },

@@ -1016,7 +1016,8 @@ def analyze_all_power_rails(
 
     Rail nominal voltage is inferred from the net name via 12a's
     ``infer_rail_voltage`` (e.g. ``+3V3`` → 3.3 V, ``VBUS`` → 5.0 V) unless
-    overridden via the optional ``rail_voltages`` dict.
+    the spec declared the net's ``voltage_v`` (#702) or the optional
+    ``rail_voltages`` dict gives it, which wins.
 
     Returns::
 
@@ -1045,9 +1046,11 @@ def analyze_all_power_rails(
     reach, and ``discovery`` on the result records what was found.
     """
     from .annotate import infer_rail_voltage
+    from .declared_nets import board_rail_voltages
 
-    rail_voltages = rail_voltages or {}
     currents = currents or {}
+    rail_voltages = rail_voltages or {}
+    stated = board_rail_voltages(pcb_path, currents, rail_voltages)
     if not currents and discover is None:
         return {"ok": False, "pcb": str(pcb_path), "rails": [],
                 "all_within_budget": False, "worst": None,
@@ -1056,7 +1059,7 @@ def analyze_all_power_rails(
                           "net patterns + currents)")}
     per_rail: list[dict] = []
     for rail_name, sinks in currents.items():
-        voltage = rail_voltages.get(rail_name)
+        voltage = stated.get(rail_name)
         if voltage is None:
             voltage = infer_rail_voltage(rail_name) or 3.3
         per_rail.append(analyze_pdn(

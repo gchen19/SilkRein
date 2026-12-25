@@ -9,7 +9,7 @@ finish the job (that is the scenario panel's question).
 Rules for a case, checked offline by ``kicad_mcp/tests/test_paid_evals_3143.py``:
 
 * the prompt never names a tool;
-* every accepted tool is in a group its profile serves;
+* every accepted tool is served by its profile (its groups and its single ``tools``);
 * ``accept`` lists every tool a careful engineer would call first, and no
   tool that only looks related. A case with one obvious tool and three
   plausible ones is a description problem worth seeing, so keep it narrow.
@@ -42,6 +42,15 @@ AMP = (
 )
 
 CASES: list[dict] = [
+    # --- review -----------------------------------------------------------
+    {"id": "rev_whole_board", "profile": "review",
+     "prompt": "Review the board in /work/amp before we send it to fabrication. What is "
+               "wrong with it?",
+     "accept": ["design_review"], "confusable": ["verify", "check_placement"]},
+    {"id": "rev_row_unlock", "profile": "review",
+     "prompt": "Before I order /work/amp/amp.kicad_pro: which checks can you run from the "
+               "files alone, and which ones need a number from me?",
+     "accept": ["design_review"], "confusable": ["verify", "check_derating_tool"]},
     # --- authoring --------------------------------------------------------
     {"id": "auth_build_bundle", "profile": "authoring",
      "prompt": "Here is my circuit spec: " + BLINKY + ". Turn it into a full "
@@ -289,7 +298,7 @@ CASES: list[dict] = [
     {"id": "src_qfn", "profile": "sourcing",
      "prompt": "Make me a footprint for a 4x4 mm 24-pin QFN with 0.5 mm pitch and a "
                "2.6 mm exposed pad.",
-     "accept": ["generate_footprint_qfn"], "confusable": ["generate_part"]},
+     "accept": ["generate_footprint_qfn", "generate_footprint"], "confusable": ["generate_part"]},
     {"id": "src_full_part", "profile": "sourcing",
      "prompt": "Create a complete KiCad part, symbol and footprint, for the TPS62840 "
                "from its datasheet.",

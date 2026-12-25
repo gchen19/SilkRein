@@ -244,18 +244,24 @@ def _rot_matrix(rotate_deg: tuple[float, float, float]) -> list[list[float]]:
     return mul(mat_z(rz), mul(mat_y(ry), mat_x(rx)))
 
 
-def model_z_span_mm(bbox: Bbox3, ref: ModelRef) -> tuple[float, float]:
-    """Board-frame ``(zmin, zmax)`` of a model AABB under its model block:
-    ``v' = offset + R · (scale ⊙ v)`` applied to the 8 corners (exact for
-    90°-multiple rotations, conservative otherwise)."""
+def model_bbox_on_board(bbox: Bbox3, ref: ModelRef) -> Bbox3:
+    """The box of a model AABB under its model block, in the footprint's 3D
+    frame (+y up, board at z = 0): ``v' = offset + R · (scale ⊙ v)`` applied to
+    the 8 corners (exact for 90°-multiple rotations, conservative otherwise)."""
     r = _rot_matrix(ref.rotate_deg)
-    sx, sy, sz = ref.scale
-    oz = ref.offset_mm[2]
-    zs = []
-    for (x, y, z) in bbox.corners():
-        v = (x * sx, y * sy, z * sz)
-        zs.append(oz + r[2][0] * v[0] + r[2][1] * v[1] + r[2][2] * v[2])
-    return min(zs), max(zs)
+    placed = [
+        tuple(ref.offset_mm[i] + sum(r[i][k] * corner[k] * ref.scale[k] for k in range(3))
+              for i in range(3))
+        for corner in bbox.corners()]
+    (x0, x1), (y0, y1), (z0, z1) = (
+        (min(axis), max(axis)) for axis in zip(*placed, strict=True))
+    return Bbox3(x0, x1, y0, y1, z0, z1)
+
+
+def model_z_span_mm(bbox: Bbox3, ref: ModelRef) -> tuple[float, float]:
+    """Board-frame ``(zmin, zmax)`` of :func:`model_bbox_on_board`."""
+    placed = model_bbox_on_board(bbox, ref)
+    return placed.zmin, placed.zmax
 
 
 # --- model path resolution ---------------------------------------------------

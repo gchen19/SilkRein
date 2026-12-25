@@ -86,7 +86,7 @@ GBW = [_row("gain_bandwidth_hz", "MHz", "VS = 5 V", typ=12),
 
 
 @pytest.mark.parametrize(("point", "value", "status", "cond"), [
-    (AT_1V8, "1.5e+06 Hz", "fails", "VS = 1.8 V"), ({"supply": _v(5, "V")}, "1.2e+07 Hz",
+    (AT_1V8, "1.5 MHz", "fails", "VS = 1.8 V"), ({"supply": _v(5, "V")}, "12 MHz",
                                                     "meets", "VS = 5 V")])
 def test_the_row_for_the_projects_supply_is_read_in_any_order(point, value, status, cond):
     chk, src = _every_order(GBW, "gain_bandwidth_hz", ">=", 3, "MHz", point=point)
@@ -147,7 +147,7 @@ def test_the_structure_of_a_row_is_read_before_its_text():
     rows = [{**_row("gain_bandwidth_hz", "MHz", "low-voltage supply", typ=2),
              "measured_at": {"vs": {"min": 1800, "max": 1800, "unit": "mV"}}}, GBW[0]]
     chk, src = _every_order(rows, "gain_bandwidth_hz", ">=", 1, "MHz", point=AT_1V8)
-    assert (chk["actual"], chk["status"]) == ("2e+06 Hz", "meets")
+    assert (chk["actual"], chk["status"]) == ("2 MHz", "meets")
     assert src["bounds"][0]["measured_at"]["vs"]["max"] == 1800
 
 

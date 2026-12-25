@@ -115,6 +115,8 @@ def _quoted_forms(old: str, new: str, ext: str) -> list[tuple[str, str]]:
     if ext == ".kicad_pro":
         forms += [(json.dumps(old, ensure_ascii=a), json.dumps(new, ensure_ascii=a))
                   for a in (True, False)]
+        # the net constraints are JSON inside a JSON string (#702)
+        forms.append(tuple(json.dumps(json.dumps(n))[1:-1] for n in (old, new)))
     return list(dict.fromkeys(forms))
 
 

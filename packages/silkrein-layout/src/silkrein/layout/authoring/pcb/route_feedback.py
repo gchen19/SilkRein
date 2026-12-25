@@ -481,7 +481,7 @@ def refine_pcb_by_routability(
     positions = {r: tuple(v["at"]) for r, v in fps.items()}
     rotations = {r: float(v.get("rot", 0.0)) for r, v in fps.items()}
     by_ref = {p.ref: p for p in circuit.parts}
-    board_names = followed_names(circuit, text)
+    board_names = followed_names(circuit, pcb)
     outline = _outline_from_text(text, positions)
     probe_rules = _resolve_probe_rules(circuit)
     probe_rules_d = {

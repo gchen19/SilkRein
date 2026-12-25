@@ -14,6 +14,7 @@ from silkrein.parts.extraction.electrical_characteristics import (
 from silkrein.parts.footprints.triage_attributes import (
     CLASS_ATTRIBUTE_MAPS,
 )
+from silkrein.parts.footprints.triage_bias import bias_warnings
 from silkrein.parts.footprints.triage_board import BoardSolver
 from silkrein.parts.footprints.triage_checks import (
     _is_interval,
@@ -59,6 +60,7 @@ from silkrein.parts.footprints.triage_search import (
     search_listings,
 )
 from silkrein.parts.footprints.triage_size import add_sizes
+from silkrein.parts.footprints.triage_stability import gain_warnings
 from silkrein.parts.footprints.triage_thermal import (
     ThermalCheck,
     group_ties,
@@ -546,9 +548,10 @@ def triage_parts(
         thermal, req, survivors, asked, candidates)
     warnings = [*coverage_warnings(source_meta), *supply_warnings(ask, survivors, winners),
                 *price_extras.pop("warnings", []), *_rail_warnings(req, listed),
-                *linear_warnings(req.part_class, entries),
+                *linear_warnings(req, entries),
                 *no_point_warnings(req, listed, asked), *unstated_warnings(req, listed),
                 *range_warnings(req, listed), *input_range_warnings(req, listed),
+                *gain_warnings(req, listed), *bias_warnings(req, listed),
                 *condition_warnings(req, listed, asked), *ec_merged,
                 *table_notes(candidates, ec_tables), *thermal_warnings,
                 *heat_warnings(req, thermal, ec_tables, survivors, asked), *curve_problems,

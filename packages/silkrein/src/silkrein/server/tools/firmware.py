@@ -6,10 +6,12 @@ from __future__ import annotations
 
 from silkrein.firmware.firmware import pin_map as _pin_map
 from silkrein.firmware.firmware import pinmux as _pinmux
+from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import mcp
 
 
 @mcp.tool()
+@records.keeps_pin_map
 def export_pin_map(project_path: str, format: str = "json",
                    ref: str | None = None,
                    out_dir: str | None = None,
@@ -17,8 +19,7 @@ def export_pin_map(project_path: str, format: str = "json",
                    zephyr_base: str | None = None,
                    placeholders: bool = False) -> dict:
     """Export the MCU pin assignment for firmware: a pin table, C header,
-    Linux DT overlay or Zephyr board skeleton. Read-only, from
-    kicad-cli's netlist of the schematic.
+    Linux DT overlay or Zephyr board skeleton, from kicad-cli's netlist.
 
     ``project_path``: ``.kicad_pro``, root ``.kicad_sch`` or project dir.
     ``ref``: one MCU (``"U1"``); omitted = every MCU-class part. A non-MCU
@@ -32,19 +33,20 @@ def export_pin_map(project_path: str, format: str = "json",
 
     ``format="c_header"``: ``header``, a ``#define`` block per pin on a
     named net (``U1_<NET>_PORT``/``_PIN``) by peripheral; ``compile_check``.
-    ``format="linux_dts"``: per MCU ``dts``: I2C/SPI buses (I2C address if
-    the part is known, ``cs-gpios``), ``gpio-line-names``; ``guessed`` lists
-    each GUESSED line; ``dtc_check``. No checker: ``ran: false``.
+    ``format="linux_dts"``: per MCU ``dts``: I2C/SPI buses and devices, LEDs,
+    keys, ``gpio-line-names``; ``guessed`` lists each GUESSED line;
+    ``dtc_check``. No checker: ``ran: false``.
 
     ``format="zephyr"``: nRF, STM32, RP2040, ESP32, ESP32-S3, ESP32-C3
     (others in ``unsupported``, and why). ``mcus[*].files``
     is ``boards/<board>/``; ``build_target`` is for ``west build -b``
     (null + ``build_target_todo``: choose a CPU cluster).
-    A pin is ``derived`` (with ``basis``) only when settled: signal from the
-    net, UART direction from the far-end pin, the instance from the pin's
+    A pin is ``derived`` (``basis``) when settled: signal from the net,
+    UART direction from the far-end pin, the instance from the pin's
     function table (``check_pinmux``) when ONE function matches; on an ESP32
-    from the net (its matrix routes any). Rest: ``todo`` rows + ``TODO``
-    comments naming candidates; no guess.
+    from the net (its matrix routes any). ``gpio``: lines whose active level
+    is read (``_N``, LED, switch), with ``evidence``. Rest: ``todo`` rows,
+    ``TODO`` comments.
 
     ``zephyr_base`` (or ``$ZEPHYR_BASE``): a Zephyr checkout to READ node
     names, SoC includes, Kconfig symbol and required properties from;
@@ -52,8 +54,8 @@ def export_pin_map(project_path: str, format: str = "json",
     ``placeholders=True`` (needs ``zephyr_base``): a compiling stand-in
     per missing required property.
 
-    ``out_dir``: write them (a ``BOARD_ROOT``) or
-    ``<project>.pin_map.json`` / ``.csv`` / ``.h`` / ``.dtso``; ``written``.
+    ``out_dir``: write files (``written``) and record them:
+    ``check_design_records`` says when a pin change makes them stale.
     """
     return _pin_map.export_pin_map(project_path, format=format, ref=ref,
                                    out_dir=out_dir, pin_data=pin_data,

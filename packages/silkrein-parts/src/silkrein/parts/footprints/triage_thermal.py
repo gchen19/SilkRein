@@ -56,8 +56,9 @@ from silkrein.parts.footprints.triage_junction import (
     heat_path,
     highest_ambient,
     solve,
+    upright_path,
 )
-from silkrein.parts.footprints.triage_linear import LinearSign, linear_sign
+from silkrein.parts.footprints.triage_linear import LinearSign, external_pass, linear_sign
 from silkrein.parts.footprints.triage_loss import (
     CURVE_CLASSES,
     LOSS_CLASSES,
@@ -80,6 +81,7 @@ from silkrein.parts.footprints.triage_model import (
 from silkrein.parts.footprints.triage_packages import (
     normalize_package,
     package_size,
+    stands_upright,
     tab_package_area,
 )
 from silkrein.parts.footprints.triage_ties import TIE_RULE, group_ties, tied_pairs
@@ -181,7 +183,8 @@ def _case(req: PartRequirement, listing: dict, fields: dict, sources: dict, chip
     return Case(req.part_class, point, _values(req.part_class, fields, sources, point),
                 {**{k: fields.get(k) for k in ("fet_integrated", "synchronous",
                                                "reference_type")},
-                 "linear": linear_sign(req.part_class, listing)},
+                 "linear": linear_sign(req.part_class, listing),
+                 "external_pass": req.part_class == "ldo" and external_pass(listing)},
                 _outputs(req, fields), _channels(listing, fields), chip=chip, ambient=ambient)
 
 
@@ -231,6 +234,7 @@ class Verdict:
     unknown: list[str] = field(default_factory=list)    # what no figure can be had without
     theta_ja: str | None = None
     linear: LinearSign | None = None                # a linear part in a switching class
+    upright: bool = False                           # its tab is in the air, off the board
     notes: tuple[str, ...] = ()
 
     @property
@@ -325,6 +329,12 @@ class ThermalCheck:
         if out.loss is None or self.model is None:
             return out
         raw = fields.get("package_raw") or fields.get("package")
+        name = stands_upright(raw)
+        if name and chip.pad_mm is None:
+            out.upright = True
+            out.path = upright_path(name, chip, self.model.solver.band_pct)
+            out.junction = solve(out.loss, out.path, self.ambient_c)
+            return out
         size = package_size(raw)
         known = size.area if size.source in ("string", "table") else \
             tab_package_area(raw)
@@ -458,6 +468,17 @@ def _band_text(j: Junction) -> str:
     return f"{j.nominal:.0f} °C, from {j.low:.0f} °C to {high} with the board model's band"
 
 
+def _heat_sink(v: Verdict, limit: float | None) -> list[str]:
+    """What a heat sink has to do for a part whose tab stands in the air (#755)."""
+    if not v.upright or limit is None or v.loss.unknown or v.ambient_c >= limit:
+        return []
+    watts = v.loss.at(v.at_c)[1]
+    text = (f"to stay at {limit:g} °C it needs at most "
+            f"{(limit - v.ambient_c) / (watts or 1.0):.3g} K/W from junction to air, heat sink "
+            f"included, for {watts:.3g} W")
+    return [text] if watts else []
+
+
 def _judge_junction(con: Constraint, chk: Check, v: Verdict) -> None:
     j, asked = v.junction, _to_canonical(con.value, con.unit).value
     margin = con.field == "junction_margin"
@@ -475,14 +496,14 @@ def _judge_junction(con: Constraint, chk: Check, v: Verdict) -> None:
             SOLDER_MELTS_C, math.inf if limit is None else limit):
         past = "" if limit is not None and j.low > limit else \
             f"above the {SOLDER_MELTS_C:g} °C at which solder melts"
-        if j.nominal is None:
+        if j.nominal is None and not v.upright:
             temps += " by the best way through this board, without a heat sink"
         _set(chk, "fails", "; ".join(t for t in (temps, past, lost, need) if t), actual)
         return
     if limit is not None and j.high is not None and j.high <= limit:
         _set(chk, "meets", "; ".join(t for t in (temps, need) if t), actual)
         return
-    why = _why_open(v, junction=True)
+    why = [*_why_open(v, junction=True), *_heat_sink(v, limit)]
     inside = shown is not None and limit is not None and j.high is not None
     if inside:
         why = [f"the limit is within the board model's band: {temps}", *v.loss.larger]

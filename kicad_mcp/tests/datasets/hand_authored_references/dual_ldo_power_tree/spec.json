@@ -6,10 +6,10 @@
       "ref": "U1",
       "value": "MCP1700-3.3",
       "footprint": "SOT-23-3",
-      "symbol": "Connector_Generic:Conn_01x03",
+      "symbol": "Regulator_Linear:MCP1700x-330xxTT",
       "subsystem": "vdd_3v3",
       "sheet": "main",
-      "purpose": "5V \u2192 3.3V LDO. Pin 1=VOUT, 2=GND, 3=VIN.",
+      "purpose": "5V \u2192 3.3V LDO. Pin 1=GND, 2=VOUT, 3=VIN.",
       "at_mm": [
         100.0,
         80.0
@@ -58,7 +58,7 @@
       "ref": "U2",
       "value": "MCP1700-1.8",
       "footprint": "SOT-23-3",
-      "symbol": "Connector_Generic:Conn_01x03",
+      "symbol": "Regulator_Linear:MCP1700x-180xxTT",
       "subsystem": "vdd_1v8",
       "sheet": "main",
       "purpose": "3.3V \u2192 1.8V LDO. Same pinout as U1.",
@@ -127,11 +127,11 @@
     },
     {
       "name": "VDD_3V3",
-      "driver": "U1/1",
+      "driver": "U1/2",
       "nodes": [
         [
           "U1",
-          "1"
+          "2"
         ],
         [
           "C3",
@@ -152,7 +152,7 @@
       "nodes": [
         [
           "U2",
-          "1"
+          "2"
         ],
         [
           "C5",
@@ -169,11 +169,11 @@
       "nodes": [
         [
           "U1",
-          "2"
+          "1"
         ],
         [
           "U2",
-          "2"
+          "1"
         ],
         [
           "C1",

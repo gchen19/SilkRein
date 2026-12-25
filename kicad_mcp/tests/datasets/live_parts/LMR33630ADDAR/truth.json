@@ -580,11 +580,11 @@
   },
   {
    "path": "pins[6].type",
-   "reason": "BOOT is a bootstrap pin; table type is only P (power). Judgement call (passive is also defensible)."
+   "reason": "BOOT is a bootstrap pin; table type is only P (power). passive by the rule in REPORT.md (#743)."
   },
   {
    "path": "pins[7].type",
-   "reason": "SW is the switch node; table type is only P (power). Judgement call (output is also defensible)."
+   "reason": "SW is the switch node; table type is only P (power). power_out by the rule in REPORT.md (#794)."
   },
   {
    "path": "pins[8].number",

@@ -67,10 +67,12 @@ from silkrein.parts.footprints.triage_attributes import (
     extract_fields,
     field_readings,
 )
+from silkrein.parts.footprints.triage_bias import hold_to_bias
 from silkrein.parts.footprints.triage_checks import (
     _interval_display,
     evaluate_candidate,
     reading_conditions,
+    settle_fields,
 )
 from silkrein.parts.footprints.triage_conditions import as_point, gaps, one_sided
 from silkrein.parts.footprints.triage_directions import (
@@ -81,6 +83,7 @@ from silkrein.parts.footprints.triage_directions import (
 )
 from silkrein.parts.footprints.triage_model import PartRequirement
 from silkrein.parts.footprints.triage_packages import normalize_package
+from silkrein.parts.footprints.triage_stability import hold_to_gain
 from silkrein.parts.footprints.triage_text import fold
 from silkrein.parts.footprints.triage_units import Quantity
 
@@ -504,7 +507,10 @@ def _requirement_parameters(req: PartRequirement, original: dict,
     bare = PartRequirement(part_class=req.part_class,
                            constraints=list(req.constraints),
                            operating_point=req.operating_point)
-    ev = evaluate_candidate(bare, candidate)
+    fields, readings = settle_fields(bare, candidate)
+    ev = evaluate_candidate(bare, candidate, fields, readings)
+    hold_to_bias(bare, ev, candidate, fields, {})
+    hold_to_gain(bare, ev, fields, {})
     status = ev.status if ev.checks else "unknown"
     out = {"status": status, "basis": "requirement",
            "checks": [c.to_dict() for c in ev.checks]}

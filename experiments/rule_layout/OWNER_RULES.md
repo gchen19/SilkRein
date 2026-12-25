@@ -1,0 +1,133 @@
+# Drafting rules set by the repository owner (2026-12-22)
+
+Answers from the "Schematic drafting choices" page, and from the page that followed it (marked "page 2"). Where a literature rule, an audit or a judge disagrees with one of
+these, this file wins. **Quoted text is the owner's; the "Test" column is our reading of it.**
+
+| # | Rule | Owner's words | Test on a drawing |
+|---|---|---|---|
+| O1 | A chip is a box, never a connector strip | "The strip should not be used to express a chip, because the strip is suggestive of a header pin connection." | no part with a U reference uses a `Connector_*` symbol |
+| O2 | Supply and ground rails are drawn as wires on a small sheet | picked "Drawn rails" | parts of one group hang from one straight wire. Each group may have its own symbol (2026-12-24, below). Not at an op-amp: there the capacitor sits at the supply pin with its own ground symbol (page 2) |
+| O3 | Feedback does not cross: put it on the side of the − input, or flip the op-amp and put it above | "What should not happen is the feedback wire crossing over." | no crossing on a feedback net around an op-amp |
+| O4 | A decoupling capacitor shows which part it serves: wired beside the pin, or grouped **with a written note naming the part** | "either by wire, or using clear annotation" | each bypass capacitor is wired to its pin, or lies in a group whose note names the part |
+| O5 | A feedback tap is always wired, as long as needed. Change the arrangement rather than use a label. It may cross wires (no dot), never a component | "a reviewer would glance at B and say 'that's your power defect there, it has no feedback'" | feedback net is one wired piece, no label joins it, no wire passes over a body |
+| O6 | Pull-ups and pull-downs are wired, not joined by label | "try your best to ensure pullup/pulldown resistors are connected by wire, not with net labels" | the resistor's signal pin shares a wired piece with the pin it pulls |
+| O7 | Several GPIOs leaving together are drawn as a bus | "multiple GPIO's going out should be expressed as a bus" | eight or more like signals to one destination use a bus (see page 2 below). Signals that nobody named count only where more than two connectors share them, and there five make a bus (2026-12-24, below) |
+| O8 | The sheet states board intent: notes for rules, shapes round parts of the board that are to be kept apart | "use comments and annotations as needed to express rules, and shapes to express isolation of different parts of the board" | placement-critical parts carry a note; each declared region has an outline and a title |
+
+O3 and O5 fit together: around an op-amp there is always a side with no crossing, so none is accepted. A long regulator
+feedback wire may cross other wires if it must.
+
+Notes (O4, O8) must come from the spec (`decouples`, `purpose`, regions) or from a rule that names its source. The
+layout never invents a design rule.
+
+## Page 2 (2026-12-22)
+
+| # | Rule | Owner's words | Test, or what it changes |
+|---|---|---|---|
+| O2/O4 | At an op-amp the capacitor at the pin wins over one drawn ground wire | picked "Capacitor at the pin, own ground symbol" | `amp_bypass_grounds` in `owner_rules.py` |
+| O7 | A bus starts at about eight like signals | "QSPI wires or fewer often don't need a bus. It's usually something like 8,16 wires (LCD wires, for example) or drawing multiple gpio pins out to wires." | `BUS_MIN = 8` (it was 3) |
+| O9 | How a filtered supply reaches its pin depends on the side the pin is on | "B works because VDDA is on the top, and it looks cleaner to not have a wire crosss. A works because VDDA is on the left." | wire it when the pin faces the filter; use a supply symbol when the wire would have to cross |
+| O10 | An analog circuit is wired; connections between chips are named; a block is titled when it is a module of its own | "wires are often used so a viewer can have a good grasp of the current/voltage going through nodes [...] If it's digital/analog input connections on chip packages, net labels to the other components often works better, wherein the analog circuit is sectioned off." | no test yet: it needs a spec key that says which parts form a module (`subsystem` is the nearest) |
+| O11 | VOUT is a signal, not a supply | "VOUT of a power component, like an LDO or DCDC could be a supply rail, but then designers often specify the voltage output if it's fixed, VOUT in this context is reserved for variable voltage output, and an annotation presents the voltage output range." | VOUT is a rail only on a regulator's output (`View.is_rail`); a variable output carries a note with its range, a fixed one is named by its voltage |
+| O12 | Only a net that leaves the sheet carries a tag | "tags are useful only in the context in which a wire on a different circuit is also connected to it." | no global label on a net whose pins are all on this sheet. `build_project(single_sheet_global_labels="follow")` draws it so; the default does not |
+
+Also decided there: the rule layout becomes the default for small sheets, and the three solar example files are to be
+regenerated from a corrected reader (GitHub issue 571 has a pull request for it).
+
+The sheets in `results/` were drawn and judged with a bus from three signals, before these answers. Every signal group
+in them that uses a bus would now be drawn as plain wires.
+
+## Symbols and kinds (2026-12-22, from the review of the rule-layout sheets)
+
+The owner's words, whole: "the rule layout is definitely the way to go - we should have some concept of rule violations in
+the case of which a symbol does not match properly - so LDO's and transistors + other components use the appropriate
+symbol so the algorithm does not get confused. OR some mechanism of identify the symbol and driving a deterministic layout
+given those constrains (i.e. if the male header strip symbols are used, they should follow along with typical conventions
+of connections)"
+
+| # | Rule | Owner's words | Test on a spec or a drawing |
+|---|---|---|---|
+| O13 | A symbol must express the part it stands for | "LDO's and transistors + other components use the appropriate symbol so the algorithm does not get confused" | `identify_parts(spec).violations` is empty. The spec check reports each as `parts.*`, with a replacement only when its pin numbers are proven to fit |
+| O14 | A part follows the drawing convention of its kind, and a header is a header only when it is one | "if the male header strip symbols are used, they should follow along with typical conventions of connections" | each pin leaves on the side `part_identity.CONVENTIONS` gives its role; a connector keeps its pins in physical order and faces its circuit (`CONNECTOR`); the connector power comes in through stands left of the parts on its nets, the one it leaves through right of them; transistor blocks that repeat are drawn alike |
+
+O13 is the first half of the quote and O14 the second; both are built, not one of the two. The sides in `CONVENTIONS` are
+common drafting practice, not the owner's words. A part or pin nobody can identify is `unknown` and gets no convention:
+a transistor's pins are never guessed from their numbers.
+
+## Pin order of plain chip symbols (2026-12-23)
+
+The question: should plain chip rectangles with pins in package order be redrawn with their pins sorted by function?
+
+| # | Rule | Owner's words | Test, or what it changes |
+|---|---|---|---|
+| O15 | A plain chip rectangle may be drawn with its pins sorted by function | "Keep sorted pins", and right after it "either or is seen in designs" | our reading: both orders occur in real designs. Sorted is what the layout does; package order is acceptable too and never a fault. O14 therefore judges no pin side on a plain rectangle that keeps its own symbol |
+
+The limits are ours, not the owner's words. KiCad's own symbols, recognised amplifiers, regulators and transistors,
+two-pin parts and symbols that draw more than a plain rectangle keep their symbol. A rectangle is redrawn only where its
+pins stand against the flow of the drawing. In a sorted box, a signal that nothing says the function of and that runs to
+connectors alone keeps the side and the order the part's own symbol gives it.
+
+## Small parts and the part they serve (2026-12-23, #673)
+
+Source: the owner's comments in the blind ballot of #645, given on 2026-12-23 before the owner knew which tool drew which sheet. O20 rests only on
+a remark about the eighth pair, made afterwards. The owner allowed the comments to be quoted. `owner_rules_support.py` holds the checks.
+
+| # | The owner's words |
+|---|---|
+| O16 | "U4, the antiesd diode is not directly connected to the USB-C connector, which is needed to express that it is to protect the input." Of another pair: "both still have the same problem of the antiESD motif" |
+| O17 | "A has a crystal motif that should be connected to the microcontroller (proximity dictates importances of connections on a circuit board)." "A has the problem of having a weird crystal motif [...] B has the crystall oscillator not connected". Asked for a longest wire: it is not a matter of wire length but of the style of the motif. The usual form in the row below was put to the owner with a picture of the "weird" one, and confirmed |
+| O18 | "for B, GND net label is used instead of GND flag. and power is expressed with netlabels instead of power flags." |
+| O19 | "should connect the analog LPF filters to the header to express intent better" |
+| O20 | "there's wonkiness on the button filter and analog filter placement." |
+| O21 | "typically duplicate circuits are expressed on a hierarchy level first and then duplicated in different sheets." |
+
+| # | What the owner asked for | Check (our reading) | Key |
+|---|---|---|---|
+| O16 | A protection part is seen at the connector it protects | a wire joins the clamp to a connector pin on each signal line they share. The chip side may go by name. A single two-pin clamp may sit at the chip pin instead (ours) | `protection` |
+| O17 | A crystal is wired to its chip and drawn in the usual form | a wire joins each crystal pin to the chip, straight or through one part in series. The usual form: a matching capacitor on each side of the crystal, across its line and at the same height (within 2.54 mm, ours), and the wires of the chip arriving opposite the grounds. Not judged without one load capacitor on each side. The length of the longer side is reported in mm for information; it is no measure of this rule | `crystal` |
+| O18 | Ground and supplies are symbols, not text | no text label carries a ground, or a supply KiCad has a symbol for, unless its wired piece has the symbol too. Left out on purpose: a net made by a chip's plain output | `symbols` |
+| O19 | An input filter is seen at its connector | a wire joins the resistor of an RC filter to its connector, and (ours) another joins it to its capacitor. The chip side may go by name | `filter` |
+| O20 | No odd placement at the button filter and the analog filters | **our reading of what was seen there, not the owner's words:** two parts side by side whose opposite ends are joined, so the wire doubles back; and a sideways step of 0.3 to 2 mm in a wire that goes on in the same direction | `wires` |
+| O21 | Repeated channels are drawn once, as a sub-sheet used several times | no check | |
+
+A sheet that lacks a part or a pin of the spec, or has child sheets, is "not checked" unless a fault was found. It is never a pass.
+
+What the checks do not see is in [`OWNER_RULES_SUPPORT.md`](OWNER_RULES_SUPPORT.md).
+
+## A rail in several pieces, and signals without a name (2026-12-24)
+
+Two questions went to the owner, 1 and 2, and one line came back: "1 symbol at each group is fine. 2 probably separate wires
+in that case".
+
+| # | The question | Owner's words | Test, or what it changes |
+|---|---|---|---|
+| O2 | 1. "The ground or a supply is often drawn as several separate symbols instead of one connected wire. We count that as missing your 'drawn rails' rule, on 123 of 149 sheets. Is a symbol at each group of parts fine on sheets with several chips?" | "1 symbol at each group is fine." | a rail in several pieces is met when each piece is a group of parts with the rail's own symbol on it. Symbols inside one group are a miss, and so is a piece that only a text joins |
+| O7 | 2. "When a bus carries signals you gave no name, KiCad makes up names like Net-(U1-SW1). Would you still want the bus there, or separate wires?" | "2 probably separate wires in that case" | such a signal is on no bus and does not count towards the eight; it is a wire. In a mixed bundle the named signals alone make the bus, when they are eight or more |
+
+The rest of this section is our reading, not the owner's words.
+
+"Probably" is soft: a sheet that cannot be read with wires alone was a reason to ask again. That was a sheet of eight headers
+in two sets of four, sixteen signals in each set: two buses before, 224 crossings as separate wires. Asked whether unnamed
+signals that run between more than two connectors want a bus or separate wires, the owner said "Sure go for bus"
+(2026-12-24). A second sheet, a charger with twelve headers, had no bundle above six signals and 200 crossings. Shown it with
+a bus from eight, from six (78 crossings) and from five (29), the owner agreed to "Start a bus at five signals instead of
+eight, only where more than two connectors share unnamed signals". Everywhere else a signal that nobody named stays a wire,
+and signals with a name make a bus from eight on.
+
+The owner did not say what a group is. We take what the drawing shows. Two pieces of a rail are **one group**, and want one
+drawn rail, when one straight level wire would join a pin of each: below them for a ground, above them for a supply, with a
+straight lead of at most 15.24 mm from each pin, over no part and nothing of another net. The arrows of an LED are no part
+of its body here: they reach past its pins. One of these must hold as well:
+
+* a drawn wire of another net joins the two parts, and the pins are at most 50.8 mm apart;
+* wires join both parts to one third part, and the pins are at most 25.4 mm apart, as with the two capacitors of a regulator;
+* the pins stand in one row at one height, at most 25.4 mm apart, as in a bank of capacitors;
+* one part is a capacitor, the other a chip, and their pins are at most 12.7 mm apart.
+
+Two pins next to each other on one part are one group when a wire fits along their ends. Two chips or connectors are two
+groups, however they are joined, and so are parts of two subsystems. A capacitor above a chip whose ground pin is at its foot
+is a group of its own: a rail would have to run down past the chip. An op-amp, the capacitor at its supply pin and a crystal
+with its load capacitors keep their own symbols (page 2). The distances are ours.
+
+The layout does not aim at more symbols: it still joins what hangs from one rail, and one drawn rail on a small sheet stays
+one.

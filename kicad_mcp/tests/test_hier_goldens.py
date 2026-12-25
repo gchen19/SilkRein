@@ -10,8 +10,8 @@ golden, gate or PR guard carried a sub-sheet to see it.
 
 Each fixture under ``tests/datasets/cross_sheet/`` — the four 3-6-part toys and
 the cut-down rp2040 flash+gpio partition — is built with ``build_project``'s
-defaults and ``engine="sch_gd"``; every emitted page (the planner's
-``X_p1, X_p2 …`` included) and the root are committed as
+defaults and ``engine="sch_gd"`` (but ``place_captions=False``: the goldens hold the
+emit); every emitted page (the planner's ``X_p1, X_p2 …`` included) and the root are committed as
 ``goldens/sch_gd_emit/hier/<fixture>__<sheet>.canon.sch``. Regenerate like the
 rest, ``SCH_GD_UPDATE_GOLDENS=1``; the regen prunes a page the planner no longer
 emits. ~1.5 min cold for the five (SR-2436: 4-8 s per toy, 54 s for the rp2040 cut).

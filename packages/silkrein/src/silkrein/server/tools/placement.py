@@ -508,13 +508,14 @@ def place_board(
     )
     _rules = _clr.for_board(res["path"], placed)
     _poly = placed.board.outline_polygon if placed.board is not None else None
+    _holes = [c.polygon for c in placed.board.cutouts] if placed.board is not None else []
     out["legality"] = outline_verdict_for_placement(
         res, result.score, placed.parts, placed.nets, _poly,
-        result.report.get("locked_anchors") or (), clearance=_rules)
+        result.report.get("locked_anchors") or (), clearance=_rules, cutouts=_holes)
     _fit = res.get("outline_fit")
     label_placement_notes(
         out["board_score"], result.score, placed.parts, placed.nets,
-        None if _fit is None else (tuple(_fit["outline_mm"]), _poly), _rules)
+        None if _fit is None else (tuple(_fit["outline_mm"]), _poly, _holes), _rules)
     # SR-3528: a part left in a rule area that bars footprints is not legal.
     from silkrein.layout.authoring.pcb.placer_keepouts import placement_keepout_verdict
     _in_area = placement_keepout_verdict(out["legality"], placed)

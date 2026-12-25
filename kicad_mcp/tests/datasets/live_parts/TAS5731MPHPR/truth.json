@@ -1249,14 +1249,16 @@
   {
    "number": "10",
    "name": "PLL_FLTM",
-   "type": "output",
+   "type": "passive",
+   "datasheet_type": "output",
    "evidence": "AO; \"PLL negative loop-filter terminal\"",
    "page": 5
   },
   {
    "number": "11",
    "name": "PLL_FLTP",
-   "type": "output",
+   "type": "passive",
+   "datasheet_type": "output",
    "evidence": "AO; \"PLL positive loop-filter terminal\"",
    "page": 5
   },
@@ -1292,7 +1294,8 @@
   {
    "number": "16",
    "name": "OSC_RES",
-   "type": "output",
+   "type": "passive",
+   "datasheet_type": "output",
    "evidence": "AO; \"Oscillator trim resistor. Connect an 18.2-kΩ, 1% resistor to DVSSO.\"",
    "page": 5
   },
@@ -1569,7 +1572,7 @@
   },
   {
    "path": "pins[3], pins[32], pins[41], pins[42] .type",
-   "reason": "BST_x bootstrap pins: TYPE is P (power/ground/decoupling), described as bootstrap supply, so power_in; passive is also defensible"
+   "reason": "BST_x bootstrap pins: TYPE is P (power/ground/decoupling), described as bootstrap supply. passive by the rule in REPORT.md (#743)"
   },
   {
    "path": "pins[11], pins[17], pins[30], pins[31] .type",
@@ -1577,7 +1580,7 @@
   },
   {
    "path": "pins[5], pins[9], pins[10], pins[15] .type",
-   "reason": "SSTIMER (AI), PLL_FLTM, PLL_FLTP and OSC_RES (AO) only take external R/C parts; typed from the TYPE column, passive is also defensible"
+   "reason": "SSTIMER (AI), PLL_FLTM, PLL_FLTP and OSC_RES (AO) only take external R/C parts. passive by the rule in REPORT.md (#743, #794)"
   },
   {
    "path": "pins[48].number",

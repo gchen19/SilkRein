@@ -11,13 +11,14 @@
 
   python -m silkrein.parts.threed attach <kicad_mod_path> <step_path>
                                     [--path-style …] [--library-subdir …]
+                                    [--project-dir …]
     Append a ``(model …)`` block to an existing .kicad_mod. Idempotent —
     re-running with the same target path replaces, doesn't duplicate.
 
   python -m silkrein.parts.threed validate <step_path> <kicad_mod_path>
-    Pure-Python AABB check: STEP body extents vs footprint courtyard.
-    Exits 0 on pass, 1 on mismatch (the validator's contract is
-    "model not much LARGER than courtyard"; smaller is silently fine).
+    Pure-Python box check: does the STEP, attached with no offset or turn,
+    fit the footprint in size, place, turn and height over the board?
+    Exits 0 on pass, 1 on mismatch, 3 when the check could not be made.
 
   python -m silkrein.parts.threed index [--rebuild]
     Inspect or rebuild the cached index. Useful for debugging "why does
@@ -45,7 +46,7 @@ from silkrein.parts.threed.install import (
     find_kicad_appimage,
 )
 from silkrein.parts.threed.resolve import FootprintSpec
-from silkrein.parts.threed.validate import validate_aabb
+from silkrein.parts.threed.validate import STATUS_OK, STATUS_UNCHECKED, validate_aabb
 
 # --- install -------------------------------------------------------------
 
@@ -121,10 +122,13 @@ def _cmd_attach(args: argparse.Namespace) -> int:
         Path(args.step),
         path_style=style,
         library_subdir=args.library_subdir,
+        project_root=args.project_dir,
     )
     if not r.ok:
         print(f"error: {r.error}", file=sys.stderr)
         return 1
+    for w in r.warnings:
+        print(f"  warning: {w}")
     action = "replaced" if r.replaced_existing else "added"
     print(f"{action} (model …) block: {r.model_ref}")
     return 0
@@ -154,8 +158,8 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         print(f"delta:          Δx={dx:+.1f}%  Δy={dy:+.1f}%")
     for w in r.warnings:
         print(f"  warning: {w}")
-    print(f"\n{'ok' if r.ok else 'FAIL'}")
-    return 0 if r.ok else 1
+    print(f"\n{r.status}")
+    return {STATUS_OK: 0, STATUS_UNCHECKED: 3}.get(r.status, 1)
 
 
 # --- generate ------------------------------------------------------------
@@ -291,6 +295,11 @@ def main(argv: list[str] | None = None) -> int:
     p_attach.add_argument(
         "--library-subdir", default=None,
         help="library directory name (only used with --path-style=kicad_3dmodel_dir)",
+    )
+    p_attach.add_argument(
+        "--project-dir", default=None,
+        help="directory ${KIPRJMOD} stands for (default: the nearest one above "
+             "the footprint with a .kicad_pro, else the library's own)",
     )
     p_attach.set_defaults(fn=_cmd_attach)
 

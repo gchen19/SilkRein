@@ -29,6 +29,7 @@ from silkrein.parts.extraction.curve_reader.surroundings import (
     FIGURE,
     Caption,
     axis_titles,
+    bare_voltages,
     caption_of,
     caption_side,
     conditions_of,
@@ -222,12 +223,17 @@ def _read_one(page: Page, r: _Found, caption_for, frames: list[Frame], name: str
     _check_one_quantity(ay, [*filter(None, m.labels), *m.missing, *texts])
     top = page_line(page, r.frame)
     shown = {q for q in (ax.quantity, ay.quantity) if q}
-    differs = told_apart_by([*filter(None, m.labels), *m.missing])
+    labels = [*filter(None, m.labels), *m.missing]
+    volts = bare_voltages(labels, texts, shown)
+    differs = told_apart_by(labels) | ({volts} if volts else set())
     warnings = fraction + mended + _warnings(m, found, r.axes)
+    if volts:
+        warnings.append(f"the labels {', '.join(labels)} do not say which voltage they are: "
+                        f"read as {volts.upper()}, as the plot gives the other one")
     series = []
     for c, label, way in zip(m.curves, m.labels, m.ways, strict=True):
         points, gaps = _series_points(c, x, y)
-        given = conditions_of(label, texts, top, shown, differs)
+        given = conditions_of(label, texts, top, shown, differs, volts)
         warnings += [w for w in given.warnings if w not in warnings]
         series.append(Series(label, points, given.text, given.measured_at, gaps, way, c.look))
     if not cap.title:

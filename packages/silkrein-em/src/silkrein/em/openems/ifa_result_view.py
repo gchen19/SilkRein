@@ -69,7 +69,7 @@ _DROP_FROM_LOSS_MODEL = ("tan_delta_profile", "conductor_caveat", "copper_sheets
 #: without them a compact solve cannot be re-graded for a risen tail.
 _KEEP_IN_ENGINE_HEALTH = ("parsed", "verdict", "healthy", "aborted",
                           "reached_end_criteria", "excitation_covered",
-                          "dropped_primitives", "timesteps_used_frac",
+                          "dropped_primitives", "dropped_mask", "timesteps_used_frac",
                           "engine_s", "engine_cells", "tail_slope_db",
                           "ended_at_peak", "last_timestep")
 #: The per-solve figures an agent compares across the ledger; the rest of

@@ -97,6 +97,14 @@ def test_the_stacked_notation(number, pads):
     assert expand_pin_number(number) == pads
 
 
+def _about(ref: str, warnings: list[str]) -> list[str]:
+    """Warnings that name ``ref``, apart from two a spec draws whatever its pins do:
+    0.2 mm thermal holes on the default profile (#548), and a legacy ``at_mm`` pose
+    not being kept on the sheet (#716)."""
+    return [w for w in warnings
+            if ref in w and "pad hole" not in w and "does not keep at_mm" not in w]
+
+
 # --- the board ---------------------------------------------------------------
 
 @needs_kicad
@@ -112,8 +120,7 @@ def test_every_ground_pad_of_the_module_is_on_gnd(tmp_path, name, gnd):
     assert {pin for pin, nets in pads.items() if nets == {"GND"}} == kicad
     part = res["netlist_partition"]
     assert part["ok"] and part["renamed"] == [] and part["unverified_pins"] == 0
-    # the module's 0.2 mm thermal holes draw their own warning on the default profile (#548)
-    assert not any("U1" in w and "pad hole" not in w for w in res["warnings"])
+    assert not _about("U1", res["warnings"])
 
 
 def test_a_board_only_build_nets_them_too_and_names_them(tmp_path):
@@ -180,9 +187,11 @@ def test_strict_off_builds_it_and_the_partition_is_not_ok(tmp_path):
 def test_a_pin_map_answers_it(tmp_path):
     res = build_project(_photodiode(pin_map={"1": "K", "2": "A"}), tmp_path, project_name="t")
     pads = read_board_pad_nets((tmp_path / "t.kicad_pcb").read_text())
-    assert (pads["D1", "A"], pads["D1", "K"]) == ({"ANODE"}, {"CATHODE"})
+    kicad = NP._export_netlist(tmp_path / "t.kicad_sch")          # it names a plain wire itself
+    nets = {name: {pad for pad, on in pads.items() if on == {name}} for name in kicad}
+    assert nets == kicad and {("D1", "A"), ("R1", "1")} in nets.values()
     assert res["netlist_partition"]["ok"] and "nodes_without_pad" not in res["netlist_partition"]
-    assert not any("D1" in w for w in res["warnings"])
+    assert not _about("D1", res["warnings"])
 
 
 def test_a_node_without_a_pad_is_not_ok_even_when_names_were_not_compared():

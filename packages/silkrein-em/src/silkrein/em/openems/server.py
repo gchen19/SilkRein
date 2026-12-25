@@ -1417,6 +1417,8 @@ def openems_antenna_gate(
     parts_model: str = "ideal",
     sim_dir: str | None = None,
     bodies: list | None = None,
+    stackup: str | dict = "board",
+    corners: bool = False,
 ) -> dict:
     """Issue SR-767 — the end-to-end antenna **verdict**: PASS or REFUSED.
 
@@ -1434,9 +1436,13 @@ def openems_antenna_gate(
     solve runs on in the background and still writes the verdict sidecar. Read
     ``engine_health`` and ``caveats`` — an unhealthy run is a refusal.
     ``resolution_mm`` defaults to the cell rule
-    ``max(0.30 mm, λ0/420)`` (SR-2274: 0.30 at 2.4 GHz and up, 0.78 at
-    915 MHz), re-meshed coarser to fit ``max_cells``; ``mesh_cell`` reports the cell, λ0/cell and a
-    ``cell_at_rule`` control. An explicit cell is used as given.
+    ``max(0.30 mm, λ0/420)``, re-meshed coarser to fit ``max_cells``;
+    ``mesh_cell`` reports it. An explicit cell is kept.
+    ``stackup`` is the laminate graded: ``"board"``, the file's (often not what
+    a fab builds), or a fab's published one: a ``list_fab_profiles`` key, or
+    ``{"fab_profile", "finished_thickness_mm", "epsilon_r_tolerance", "entry"}``.
+    ``corners=True`` adds a full solve at each end of its tolerances
+    (``rules_only``: only files); ``passed``: nominal.
     ⚠ **A lossless verdict is not the conservative one.** Loss walks R
     *toward* the port: an under-matched antenna (the sub-GHz case) is
     graded **harder** than reality and an over-matched one **easier** — and
@@ -1445,7 +1451,7 @@ def openems_antenna_gate(
     SR-1182); pass a number to override or ``0`` for a deliberate lossless
     run; a board declaring nothing is lossless either way. ``caveats`` says
     which case a verdict is in, and a stored verdict measured on a different
-    laminate or conductor model reports **stale** rather than passing.
+    laminate or conductor model reports **stale**.
 
     * ``antenna_ref`` — the antenna FOOTPRINT's designator (the radiator
       carries no net, SR-651). ``subject.found`` says whether it owns copper
@@ -1453,11 +1459,9 @@ def openems_antenna_gate(
       with rules skipped is the |S11| half only.
       ``openems_synthesize_ifa`` emits the radiator as footprint ``AE1``.
     * ``port`` — ``{"at": [x, y], "width_mm": w, "axis": "x"|"y"}`` on the
-      feed line where a reference plane still exists (the SR-651 placement
-      note). **Omit it for a synthesized board** (SR-2442: it carries its
-      port; ``port_source`` says so, ``port_offset_mm`` flags a caller's
-      port over a feed width off). ``rules_only=True`` skips the solve and
-      reports the static rules.
+      feed line where a reference plane still exists. **Omit it for a
+      synthesized board**: it carries its port. ``rules_only=True`` skips the
+      solve and reports the static rules.
     * ``band_hz`` — ``[lo, hi]``; defaults to ±2 % of ``f0_hz`` — declare the
       real band (BLE: 2.400–2.4835 GHz). ``s11_max_db`` / ``resonance_tol_pct``
       are the spec's thresholds, not this tool's opinion. ``coverage``
@@ -1465,8 +1469,6 @@ def openems_antenna_gate(
       ``uncovered_spans_hz`` at the bar, ``covered_frac``, ``worst_db`` at
       ``worst_f_hz``, ``edges_at_bar_hz``.
     * The three air margins default to ``max(30 mm, λ0/4)`` at ``f0_hz``.
-      ``dielectric_model`` is ``"constant_kappa"`` (SR-1183): all models
-      coincide at f0.
     * ``bodies`` (#612) puts the board in its housing, as in
       ``openems_antenna_in_product``; never recorded as the board's verdict.
     * ``copper_conductivity_s_per_m`` defaults to ``5.8e7`` (SR-1345, a
@@ -1478,7 +1480,7 @@ def openems_antenna_gate(
       parts + pads in ``lumped_match.real_part`` (report-only).
 
     Returns ``{ok, passed, reasons, s11, coverage, resonance, rules,
-    mesh_cell, engine_health, loss_model, caveats, match, port_source,
+    stackup, corners, engine_health, loss_model, caveats, match, port_source,
     verdict_path, …}`` or ``{ok: False, error}``.
     """
     from .antenna_gate import antenna_gate
@@ -1496,7 +1498,7 @@ def openems_antenna_gate(
             loss_tangent=loss_tangent, dielectric_model=dielectric_model,
             copper_conductivity_s_per_m=copper_conductivity_s_per_m,
             write_verdict=write_verdict, sim_dir=sim_dir, matching=matching,
-            parts_model=parts_model, bodies=bodies)
+            parts_model=parts_model, bodies=bodies, stackup=stackup, corners=corners)
     except (ValueError, RuntimeError, OSError) as exc:
         return {"ok": False, "error": str(exc)}
 

@@ -414,6 +414,20 @@ def interrupted(stage: str) -> bool:
     return d is not None and d.interrupted(stage)
 
 
+def asked() -> bool:
+    """Has the caller asked for a stop? Unlike :func:`interrupted` this stops nothing."""
+    d = _ACTIVE.get()
+    return d is not None and (d.why == REQUESTED or d.asked())
+
+
+def ended(stage: str, why: str) -> None:
+    """``stage``, a search with a clock of its own, was cut short (``why``: :data:`DEADLINE` or
+    :data:`REQUESTED`) and what it had is the sheet."""
+    d = _ACTIVE.get()
+    if d is not None:
+        d._record(stage, why)
+
+
 def requested() -> bool:
     """Was the search cut short because the caller asked?"""
     d = _ACTIVE.get()

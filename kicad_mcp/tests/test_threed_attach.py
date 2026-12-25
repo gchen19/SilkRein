@@ -113,21 +113,86 @@ def test_attach_absolute_path_style(two_space_mod, model_in_project):
     r = attach_model(two_space_mod, model_in_project, path_style=PATH_STYLE_ABSOLUTE)
     assert r.ok
     assert r.model_ref == str(model_in_project.resolve())
+    assert any("absolute path" in w for w in r.warnings)
 
 
 def test_attach_kiprjmod_falls_back_to_absolute_when_outside_project(
     two_space_mod, tmp_path,
 ):
     """Model outside the project root → kiprjmod can't form a relative path
-    → fall back to absolute (caller's job to copy/symlink first)."""
+    → fall back to absolute, and say so."""
     elsewhere = tmp_path.parent / "elsewhere.step"
     elsewhere.write_text("")
     try:
         r = attach_model(two_space_mod, elsewhere, path_style=PATH_STYLE_KIPRJMOD)
         assert r.ok
         assert r.model_ref == str(elsewhere.resolve())
+        assert any("absolute path" in w and str(elsewhere.resolve()) in w for w in r.warnings)
     finally:
         elsewhere.unlink()
+
+
+# --- the project directory ------------------------------------------------
+
+
+def _library(tmp_path: Path, *, project_file: bool) -> tuple[Path, Path]:
+    """``hw/lib/parts.pretty/R.kicad_mod`` and ``hw/models/R.step``."""
+    mod = tmp_path / "hw/lib/parts.pretty/R.kicad_mod"
+    mod.parent.mkdir(parents=True)
+    mod.write_text(_MOD_TWOSPACE)
+    model = tmp_path / "hw/models/R.step"
+    model.parent.mkdir()
+    model.write_text("")
+    if project_file:
+        (tmp_path / "hw/board.kicad_pro").write_text("{}")
+    return mod, model
+
+
+def test_the_project_is_the_nearest_directory_with_a_kicad_pro(tmp_path):
+    mod, model = _library(tmp_path, project_file=True)
+    r = attach_model(mod, model)
+    assert (r.model_ref, r.warnings) == ("${KIPRJMOD}/models/R.step", ())
+    assert (r.project_root, r.project_root_from) == ((tmp_path / "hw").resolve(), "kicad_pro")
+
+
+def test_a_library_with_no_project_file_is_taken_to_sit_in_the_project(tmp_path):
+    mod, _model = _library(tmp_path, project_file=False)
+    model = tmp_path / "hw/lib/R.step"
+    model.write_text("")
+    r = attach_model(mod, model)
+    assert (r.model_ref, r.project_root_from) == ("${KIPRJMOD}/R.step", "guessed")
+
+
+def test_a_given_project_directory_wins(tmp_path):
+    mod, model = _library(tmp_path, project_file=True)
+    r = attach_model(mod, model, project_root=tmp_path)
+    assert (r.model_ref, r.project_root_from) == ("${KIPRJMOD}/hw/models/R.step", "given")
+    missing = attach_model(mod, model, project_root=tmp_path / "nowhere")
+    assert not missing.ok
+    assert "project directory" in missing.error
+
+
+def test_a_stock_model_gets_kicads_variable_not_its_absolute_path(tmp_path, monkeypatch):
+    mod, _model = _library(tmp_path, project_file=True)
+    stock = tmp_path / "3dmodels/Resistor_SMD.3dshapes/R_0603.step"
+    stock.parent.mkdir(parents=True)
+    stock.write_text("")
+    monkeypatch.setenv("KICAD_3DMODEL_DIR", str(tmp_path / "3dmodels"))
+    r = attach_model(mod, stock)
+    assert r.model_ref == "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603.step"
+    assert str(tmp_path) not in mod.read_text()
+    assert r.warnings
+
+
+def test_re_attaching_drops_the_absolute_path_written_before(tmp_path):
+    mod, model = _library(tmp_path, project_file=True)
+    attach_model(mod, model, path_style=PATH_STYLE_ABSOLUTE)
+    assert str(model.resolve()) in mod.read_text()
+    r = attach_model(mod, model)
+    text = mod.read_text()
+    assert r.replaced_existing
+    assert text.count("(model ") == 1
+    assert str(tmp_path) not in text
 
 
 # --- idempotent regeneration ---------------------------------------------

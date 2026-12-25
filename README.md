@@ -187,12 +187,12 @@ it ships with the result instead of being summarized away.
 | **Which stackup?** (SR-3112): every stackup the spec's fab publishes, ranked, each with what it satisfies and what it does not — the signal layers an area array needs, a manufacturable width for each single-ended impedance target and a width / gap for each differential one (SR-2555; or the named refusal), plane roles, the trace a declared current needs, an antenna footprint's reference substrate, the cost delta — and the inputs the spec did not carry. `build_project` warns when `board.layers` is unset and 2 layers do not serve a part or net; the build result and the fab bundle say who chose the stackup (`caller` / `recommended` / `default`) and carry the impedance table | `recommend_stackup` (the record in `build_project`, `export_fab_package`) |
 | **Review the routed board by measurement** (SR-2545): nearest decoupling capacitor per IC power pin, track-angle census, vias under parts, fine-pitch escape, signal tracks on plane layers — located rows, no score | `report_board_craft` |
 | **Render & eyeball** | `render_schematic`, `render_pcb`, `render_part`, `render_gerbers`, `export_board_layers_pdf` |
-| **Route** headlessly — Freerouting **and** cooperative KiCadRoutingTools | `autoroute`, `fanout`, `cooperative_route`, `route_through_waypoints`, `route_with_intent`, `explain_route`, `patch_route`, `route_diff_pairs`, `route_length_matched`, `route_planes`, `repair_planes`, `stitch_planes`, `list_unrouted_nets`, `diagnose_routability`, `routability_diagnostics`, `autorouter_diagnostics`, `router_backends`, `strip_tracks_and_vias`, `delete_tracks` |
+| **Route** headlessly — Freerouting **and** cooperative KiCadRoutingTools | `autoroute`, `fanout`, `cooperative_route`, `route_through_waypoints`, `route_with_intent`, `explain_route`, `patch_route`, `route_diff_pairs`, `route_length_matched`, `route_planes`, `repair_planes`, `stitch_planes`, `add_teardrops`, `list_unrouted_nets`, `diagnose_routability`, `routability_diagnostics`, `autorouter_diagnostics`, `router_backends`, `strip_tracks_and_vias`, `delete_tracks` |
 | **Mutate** a live board over IPC, with DRC deltas | `ipc_move_footprint`, `ipc_rotate_footprint`, `ipc_flip_footprint`, `ipc_set_footprint_layer`, `ipc_add_track`, `ipc_add_via`, `ipc_delete_track`, `ipc_delete_via`, `ipc_reroute_net`, `ipc_begin_batch`/`ipc_end_batch`/`ipc_rollback_batch`/`ipc_batch_status`; `ipc_check`, `ipc_list_footprints` to probe the session |
 | **Query** existing state | `find_footprints`, `describe_net`, `describe_region`, `board_summary`, `diff_boards`, `diff_schematics` (electrical vs position-only, per sheet, SR-2581) |
 | **Take an existing project in** (#157): a `.kicad_sch` — one sheet or a whole hierarchy — as the spec `build_project` reads, checked against KiCad's own netlist | `schematic_to_spec` |
 | **Enhanced ERC** (power/enable/boot/voltage/straps) | `analyze_power_tree`, `analyze_enable_tree`, `check_floating_pins`, `check_voltage_mismatch_tool`, `check_pin_voltage_tolerance_tool`, `check_power_cycles_tool`, `check_strap_conflicts_tool`, `check_connector_protection`, `derive_boot_sequence_tool`, `verify_boot_sequence_tool`, `enhanced_erc_report` |
-| **Hand the pin assignment to firmware** (SR-2585): per-MCU pin table (json/csv) read from KiCad's own netlist — net, peers, SR-385 role, power/unconnected pins listed — and a Zephyr board skeleton for nRF, STM32, RP2040, ESP32, ESP32-S3 and ESP32-C3 (SR-2597, #465: `<board>.dts`, pinctrl, defconfig, `board.yml`, `Kconfig.<board>`) that derives a pin only when `check_pinmux` resolves it to one function, reads vendor node names from a Zephyr checkout when given one, and marks the rest `TODO` | `export_pin_map` |
+| **Hand the pin assignment to firmware** (SR-2585): per-MCU pin table (json/csv) read from KiCad's own netlist — net, peers, SR-385 role, power/unconnected pins listed — and a Zephyr board skeleton for nRF, STM32, RP2040, ESP32, ESP32-S3 and ESP32-C3 (SR-2597, #465: `<board>.dts`, pinctrl, defconfig, `board.yml`, `Kconfig.<board>`) that derives a pin only when `check_pinmux` resolves it to one function, reads vendor node names from a Zephyr checkout when given one, and marks the rest `TODO`; GPIO flags, LEDs, keys and bus devices are read off the sheet, each with its evidence, for Zephyr and Linux alike (#710); an export is a design record that goes stale when the schematic changes | `export_pin_map` |
 | **Check the pin assignment against what each pin can carry** (SR-2586): per MCU, a net's required function (net name + far-end pin name) vs. the pin's functions — from a vendor file you point at (ST open pin data XML, Zephyr `-pinctrl.dtsi`), the `(alternate …)` lists stock STM32 symbols embed, built-in RP2040 and ESP32 / -S3 / -C3 tables, Nordic's any-pin model, or an opt-in datasheet extraction (SR-2617: benched vs ST data, its "can carry" stays `undetermined` until reviewed); the source is named per MCU. Wrong pin, double-claimed signal and split bus are violations by ref/pin/net; no data = `unchecked`, unreadable = `undetermined`, neither passes | `check_pinmux` |
 | **Suggest MCU pin swaps on the placed board** (#466): for each MCU net whose function `check_pinmux` can verify, the free pins (or pins to exchange with) that carry the same function, scored by the ratsnest crossings and half-perimeter length they save. Read-only: each suggestion is an exact spec edit, and a swap that would break something (pin in use, function not there, shared pad, debug / reset pin, F1 remap) is listed apart with every conflict | `suggest_pin_swaps` |
 | **Requirements traceability** (SR-2591): one JSON trace file (published JSON Schema) linking requirement → check → evidence; a verdict is read from the tool result you pass, evidence files carry SHA-256; coverage both ways plus failed and stale evidence; CSV / HTML / ReqIF 1.2 / JUnit XML / XLSX exports; ReqIF and Doorstop input | `trace_requirements`, `record_trace_check`, `report_requirements_trace` |
@@ -203,8 +203,8 @@ it ships with the result instead of being summarized away.
 | **RF / EM** (openEMS FDTD, antennas) | `openems_simulate`, `openems_simulate_net`, `openems_simulate_microstrip`, `openems_simulate_diff_pair`, `openems_rf_net_sparams`, `openems_measure_crosstalk`, `openems_fit_crosstalk_model`, `openems_emit_coupled_pair`, `openems_emit_coupled_stripline`, `openems_plan_region_mesh`, `openems_export_summary`, `openems_check_connectivity`, `openems_synthesize_ifa`, `openems_chip_antenna_check`, `openems_antenna_gate`, `openems_emit_chip_antenna_board`, `openems_antenna_setup_check`, `openems_antenna_selftest`, `openems_status`, `check_rf_structure_layout_tool`, `generate_rf_fence`, `generate_antenna_keepout` |
 | **Antennas in products** (#612): a fast estimate with its measured error, flex / monopole / slot / NFC / metal-frame antennas, the match from a VNA file, housing and battery and hand, two radios on one board, the RF front end of a spec | `antenna_estimate`, `openems_synthesize_antenna`, `design_nfc_coil`, `openems_frame_antenna`, `frame_antenna_states`, `find_match_network`, `tune_antenna_match`, `apply_antenna_match`, `antenna_to_touchstone`, `openems_antenna_in_product`, `openems_antenna_isolation`, `check_antenna_proximity`, `check_rf_coexistence`, `rf_link_budget`, `plan_rf_frontend`, `route_rf_chain` |
 | **Source** parts — search, triage, live stock/price/lifecycle | `find_parts` (DigiKey), `find_parts_all`, `find_parts_mouser`/`price_bom_mouser`, `resolve_supply` (DigiKey+Mouser+LCSC+JLC), `triage_parts`, `find_wireless_module`, `find_antennas`, `suggest_dev_kit`, `resolve_circuit_mpns`, `resolve_circuit_footprints`, `download_jlc_parts_snapshot`, `fetch_datasheet`, `extract_electrical_characteristics`, `save_electrical_characteristics`, `extract_characteristic_curves`, `compare_parts`, `compare_solutions`, `record_part_selection`, `check_part_selections` |
-| **Generate** parts (footprints/symbols/connectors/3D) | `generate_part`, `generate_part_from_mouser`, `generate_connector`, `generate_footprint_soic/_qfn/_bga/_dip/_twopad`, `extract_datasheet_layout`, `fetch_footprint`, `attach_3d_model`, `find_3d_model` |
-| **Mechanical** (enclosure fit, board outline, 3D) | `check_enclosure_fit`, `enclosure_to_board_outline`, `enclosure_to_solid_spec`, `export_pcb_3d`, `component_heights`, `check_mount_agreement` |
+| **Generate** parts (footprints/symbols/connectors/3D) | `generate_part`, `generate_part_from_mouser`, `generate_connector`, `generate_footprint_soic/_qfn/_bga/_dip/_twopad`, `generate_footprint` (SOT-23, diodes, QFP, TO-92 / 220 / 252, any land pad by pad), `calculate_land_pattern` (a package drawing's min / max to IPC-7351B pads), `search_kicad_library` (stock footprints and symbols by package or part number), `extract_datasheet_layout`, `fetch_footprint`, `attach_3d_model`, `find_3d_model` |
+| **Mechanical** (enclosure fit, board outline, 3D) | `check_enclosure_fit`, `enclosure_to_board_outline`, `import_board_outline` (DXF), `enclosure_to_solid_spec`, `export_pcb_3d`, `component_heights`, `check_mount_agreement` |
 | **Test & DFT** | `plan_test_points`, `dft_coverage`, `list_test_profiles`, `audit_assembly_marks` |
 | **Export & inspect** the fab bundle | `export_fab_package`, `export`, `panelize_board`, `generate_impedance_coupons`, `inspect_gerbers`, `diff_gerbers_vs_pcb`, `copper_balance_report`, `add_copper_thieving`, `list_fab_profiles`, `validate_against_fab`, `bom_variants_supported`. Each manufacturer is a file of sourced, dated figures, and you can add your own: [`docs/fab_profiles.md`](docs/fab_profiles.md) |
 | **Quote** the board and assembly | `quote_board`, `compare_fab_quotes`, `estimate_pcba_cost`, `estimate_process_cost_delta`, `list_fab_quote_backends` |
@@ -318,6 +318,7 @@ and boards with more layers get no pour unless asked (limits in
    (`diagnose_routability` explains why nets won't route). Diff pairs,
    length-matched groups and planes have dedicated tools (`route_diff_pairs`,
    `route_length_matched`, `route_planes` / `repair_planes` / `stitch_planes`).
+   `add_teardrops` gives the finished board teardrops, whichever router drew it.
 2. **`export_fab_package(project, out_dir, bom_variants=["jlcpcb"], ...)`** —
    one call → gerbers + drill + pick-and-place + BOM (raw + vendor variants) +
    PCB/schematic PDFs + STEP + `manifest.json` with per-file SHA-256 + optional
@@ -411,7 +412,9 @@ registry order `kicad_builtin → lcsc → digikey → ultralibrarian`):
 
 - **Attach existing models** (`attach_3d_model`, `find_3d_model`) — Full,
   pure-Python. Indexes KiCad's bundled `*.3dshapes` + UL trees and writes
-  `(model …)` blocks into `.kicad_mod` files, with AABB-vs-courtyard validation.
+  `(model …)` blocks into `.kicad_mod` files. The placed model's box is checked
+  against the courtyard, the drawn package and the board surface; a check that
+  could not be made says `unchecked`. An absolute path is never written silently.
 - **Generate parametric bodies** — `.wrl` mesh bodies (box/SOIC/QFN/QFP/SOT/
   cylindrical, pure-Python, Full) and real parametric **STEP solids** via
   `build123d`/OpenCASCADE (opt-in `[solids]` extra; graceful WRL degrade when
@@ -457,7 +460,7 @@ A real fixture (`tests/datasets/keepout/A_row_of_socs.spec.json`):
 - **`NetSpec`**: `name` + `nodes`, a list of `[ref, pad]` pairs.
 - **`CircuitSpec`**: `parts` + `nets`.
 
-**Where parts go.** `at_mm` and `rotation_deg` pose the symbol on the schematic
+**Where parts go.** `at_mm` and `rotation_deg` seed the place on a searched
 sheet. Changing either can redraw the schematic, which is the slow part of a
 build. `pcb_at_mm` and `pcb_rotation_deg` place the footprint on the board. They
 never change the schematic. Where a `pcb_` field is absent, the board uses
@@ -489,6 +492,13 @@ back on its pin with its wires repaired. Two pinned bodies that overlap are
 whose netlist opens or shorts a spec net is `pose_unroutable`. `schematic_pins`
 lists every pin (`asked`, `kept`, and per part what was asked, what the sheet
 has, and how far the layout had drifted it).
+
+A multi-unit part takes a pose per unit: list the ref once per unit, each entry with
+its `unit` and its own `sch_at_mm`, for example `{"ref": "U1", "unit": 2, ...,
+"sch_at_mm": [101.6, 114.3]}`. `schematic_pins` names that pin `U1#u2`.
+
+When the sheet does not keep a legacy `at_mm` / `rotation_deg`, `warnings` names the
+parts and the `sch_*` keys to write instead; `schematic_overrides` has the details.
 
 > Symbol/footprint names must be library-qualified where KiCad expects it
 > (`Device:R`, not `R`) or pin resolution silently breaks. Power nets need
@@ -675,7 +685,7 @@ Server environment knobs:
 | `KICAD_MCP_OFFLOAD` | Long tool calls run on a bounded worker-thread pool so the event loop stays responsive (default on; `0` = inline). |
 | `KICAD_MCP_MAX_WORKERS` | Size of that worker pool. |
 | `KICAD_MCP_PROTECT_STDOUT` | Serve the stdio transport on a private duplicate of fd 1 and point fd 1 at stderr, so an engine that redirects stdout into its log (openEMS, for the length of a solve), a stray `print()` or a child process cannot swallow or corrupt the protocol (SR-2257; default on, `0` = the SDK's bare `sys.stdout`). |
-| `KICAD_MCP_TOOL_PROFILE` | Register only a named slice of the tool surface: `authoring`, `layout`, `rf`, `antenna`, `analysis`, `sourcing`, `fab`, or a comma-separated union. Unset or `all` = every tool (the default). Profiles are unions of the groups in `evals/tool_groups.json`; `server_info.tool_profile` reports the active one. Sizes and details: `kicad_mcp/docs/mcp_deployment.md` (SR-2584). |
+| `KICAD_MCP_TOOL_PROFILE` | Register only a named slice of the tool surface: `review`, `authoring`, `layout`, `rf`, `antenna`, `analysis`, `sourcing`, `fab`, or a comma-separated union. Unset or `all` = every tool (the default). Profiles are unions of the groups in `evals/tool_groups.json` (`review` lists single tools); `server_info.tool_profile` reports the active one. Sizes and details: `kicad_mcp/docs/mcp_deployment.md` (SR-2584). |
 
 Tool failures come back as structured error results rather than raw
 exceptions. A call with an argument the tool does not declare is refused by

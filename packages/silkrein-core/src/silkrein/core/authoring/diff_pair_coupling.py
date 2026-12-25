@@ -68,9 +68,9 @@ def class_pairs(nets: list[str], *, differential: bool = True
     be ``differential`` — two nets left over are that pair, whatever they are
     called. KiCad saves a ``diff_pair_gap`` on every class, so that field alone
     does not make one: ``Power`` with ``+3V3`` and ``+5V`` is no pair."""
-    from ..analysis.length_match import _find_diff_pairs
+    from ..analysis.length_match import find_diff_pairs
     names = sorted({str(n) for n in nets})
-    pairs = _find_diff_pairs(names)
+    pairs = find_diff_pairs(names)
     left = [n for n in names if not any(n in p for p in pairs)]
     for a in list(left):
         b = next((n for n in left if n != a and kicad_pairs(a, n)), None)

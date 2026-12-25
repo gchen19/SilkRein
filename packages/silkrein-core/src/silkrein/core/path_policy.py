@@ -100,6 +100,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "trace_path",                                             # SR-2591
         "reqif_path",                 # trace_requirements: ReqIF read (SR-2644)
         "comparison_path",            # record_part_selection: a saved comparison read (#597)
+        "dxf_path",                   # import_board_outline: a DXF drawing read (#705)
         "plan_path", "placement_plan",   # a .placement.json plan read back (#370)
     )},
     # outputs — every one is a write surface
@@ -115,6 +116,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
     **{n: _r(PATH) for n in (
         "library_dir", "pretty_dir", "ul_dir", "review_dir", "cache_dir",
         "schematic_dir", "directory", "gerber_dir", "zephyr_base",
+        "project_dir",                # attach_3d_model: what ${KIPRJMOD} stands for (#711)
         "doorstop_dir",               # trace_requirements: Doorstop tree read (SR-2674)
         "pin_limits_dir",             # pin-voltage check: per-MPN limit JSON read (SR-3177)
         "electrical_characteristics_dir",  # per-MPN datasheet tables (#462, #592)
@@ -139,6 +141,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
     "datasheets": _r(PATH, "*"),            # {ref: datasheet pdf}
     "part_thermal": (Rule(PATH, ("*", "footprint")),         # triage_parts (#594):
                      Rule(PATH, ("*", "datasheet_pdf"))),    # {mpn: {files read}}
+    "dissipation": _r(PATH, "*", "datasheet_pdf"),  # {ref: {theta_jc read from a pdf}}
     "application_circuits": _r(PATH, "*"),  # compare_solutions: {name: saved circuit} (#595)
     "driver_ibis": _r(PATH, "path"),        # {"path": <.ibs>, "pin": …}
     "receiver_ibis": _r(PATH, "path"),

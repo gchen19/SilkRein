@@ -55,7 +55,7 @@ def named(res: dict) -> list[str]:
 @pytest.mark.parametrize("cls", ["buck", "buck_boost", "power_module"])
 def test_in_a_switching_class_it_is_named_and_its_own_loss_counts(cls):
     # a package without a known size, so that no temperature can be given
-    res = go(cls, lm1085("TO-220-3", category=LINEAR), part("K"), watts=30)
+    res = go(cls, lm1085("Module", category=LINEAR), part("K"), watts=30)
     [text] = named(res)
     assert text.startswith("LM1085 is no switching regulator but a linear regulator")
     assert LINEAR in text
@@ -91,7 +91,7 @@ def test_a_linear_controller_is_named_and_has_no_loss_of_its_own():
     [text] = named(res)
     assert "external pass transistor" in text
     chk = check(res, "LM1085", HOT)
-    assert chk["status"] == "marginal" and "21.4 W" not in chk["note"]
+    assert chk["status"] == "marginal" and "it loses" not in chk["note"]
     assert "a linear controller" in chk["note"]
 
 

@@ -11,6 +11,7 @@ import os
 import shutil
 import subprocess
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
@@ -613,7 +614,13 @@ class KiCadCli:
 
     def export_gerbers(
         self, pcb: Path | str, out_dir: Path | str, *, check_zones: bool = True,
+        extra_layers: Iterable[str] = (),
     ) -> CliResult:
+        """Plot the fab layers (copper, mask, paste, silkscreen, outline) plus any
+        ``extra_layers`` by KiCad name; ``("all",)`` plots every declared layer
+        (:mod:`.gerber_layers`, #708)."""
+        from .gerber_layers import layer_args
+        layers = layer_args(extra_layers)
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         # --check-zones refills pours at plot time so generated copper pours
@@ -626,8 +633,8 @@ class KiCadCli:
             from .zone_ids import shared_zone_ids
             uuids = legacy_npth_pads(pcb)
             if uuids or shared_zone_ids(pcb):
-                return self._export_gerbers_copy(pcb, out_dir, uuids)
-        args = ["pcb", "export", "gerbers", str(pcb), "-o", str(out_dir) + "/"]
+                return self._export_gerbers_copy(pcb, out_dir, uuids, layers)
+        args = ["pcb", "export", "gerbers", str(pcb), "-o", str(out_dir) + "/", *layers]
         if check_zones:
             args.append("--check-zones")
         res = self._run(*args)
@@ -635,7 +642,8 @@ class KiCadCli:
             res.artifacts = sorted(p for p in out_dir.iterdir() if p.is_file())
         return res
 
-    def _export_gerbers_copy(self, pcb: Path | str, out_dir: Path, uuids: list[str]) -> CliResult:
+    def _export_gerbers_copy(self, pcb: Path | str, out_dir: Path, uuids: list[str],
+                             layers: list[str]) -> CliResult:
         """Plot-time refill of a board with ``F&B.Cu`` NPTH pads (SR-2727): plot a copy
         with them written ``*.Cu``, or kicad-cli 10.0.0 refills the inner pours
         straight across the holes. Zones that share an id get their own on that copy
@@ -649,7 +657,7 @@ class KiCadCli:
             copy = normalized_copy(pcb, tmp)
             new_ids = zone_ids.renumber(copy)
             res = self._run("pcb", "export", "gerbers", str(copy), "-o", str(out_dir) + "/",
-                            "--check-zones")
+                            *layers, "--check-zones")
         res.legacy_npth = {"pads": uuids, "normalized": True} if uuids else None
         res.zone_ids = zone_ids.record(new_ids, board_changed=False)
         if res.ok:
@@ -664,8 +672,12 @@ class KiCadCli:
         generate_map: bool = False,
         generate_report: bool = False,
         map_format: str = "pdf",
+        separate_plating: bool = True,
     ) -> CliResult:
-        """Export Excellon drill files.
+        """Export Excellon drill files: ``<stem>-PTH.drl`` with the plated holes and
+        ``<stem>-NPTH.drl`` with the others (KiCad writes both, a hole-free one
+        too). ``separate_plating=False`` writes one ``<stem>.drl``, where only a
+        comment per tool says which holes are not plated (#708).
 
         ``generate_map`` adds a drill-hit map (default PDF) — useful for
         reviewers who want to eyeball hole locations without loading the
@@ -678,6 +690,8 @@ class KiCadCli:
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         args = ["pcb", "export", "drill", str(pcb), "-o", str(out_dir) + "/"]
+        if separate_plating:
+            args.append("--excellon-separate-th")
         if generate_map:
             args += ["--generate-map", "--map-format", map_format]
         if generate_report:

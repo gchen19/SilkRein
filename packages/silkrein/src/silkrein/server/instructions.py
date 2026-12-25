@@ -14,38 +14,44 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-MAX_WORDS = 250
+MAX_WORDS = 285
 
 _TOOL = re.compile(r"`([a-z0-9_]+)`")
 
 #: (heading, lines). A heading with no line left is dropped.
 SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("""SilkRein designs, checks and manufactures KiCad boards. Read a result's \
-counts and reasons, not only its ok flag.""", ()),
+    ("SilkRein reviews, designs and manufactures KiCad boards.", ()),
+    ("To review a board, before any script of your own:", (
+        """Call `design_review` with the project folder: every check the files allow, with \
+findings to confirm. A check it could not run has an unlock: the call and the figure it \
+waits for: take that from the notes or datasheets, then call.""",
+    )),
     ("Order of work. After any change, repeat from the check:", (
-        """Build: `build_project` writes the schematic and the board from a JSON spec. That can \
-take many minutes: `build_status` shows progress, `stop_build` ends it with the best sheet \
-so far.""",
+        """Build: `build_project` writes schematic and board from a JSON spec, often for \
+minutes: `build_status` shows progress, `stop_build` keeps the best sheet.""",
         """Check: `verify` runs ERC and DRC and summarises start-up checks and schematic \
-legibility. "not_assessed" means nothing was checked; it is not a pass.""",
-        """Look: `render_schematic`, then open the image and look at it. A clean ERC does \
-not mean a readable sheet. `render_pcb` does the same for the board.""",
+legibility. "not_assessed" is not a pass.""",
+        """Look: `render_schematic`, open the image and look at it. ERC does not \
+judge legibility. `render_pcb` for the board.""",
         "Route: `autoroute`, then `verify` the routed board.",
         "Release: `export_fab_package`.",
+        """Firmware: `check_pinmux`, then `export_pin_map` with out_dir. After a pin change, \
+export again.""",
+        """Sign off: `design_review`, then `check_design_records`: rerun what is stale, and say \
+why a record changed with `record_design_change`.""",
         """Finish: fix every error, start-up finding and LETHAL or HARD legibility defect \
-`verify` reports, or say plainly which remain and why.""",
+`verify` reports, or say plainly which remain.""",
     )),
     ("Which tool answers what:", (
         """Where a legibility defect is: `score_schematic` with lens "eyeball"; repair it \
 with `refine_region` or `move_symbol`.""",
-        "Will it start up: the tool `verify` names beside each bring_up check.",
         """What is in the schematic: `describe_schematic`. What is on the board: \
 `board_summary`, `describe_net`.""",
         """Is the placement sound: `check_placement`. Why a route failed: `explain_route`; \
 retry: `patch_route`.""",
         "Impedance: `analyze_impedance_tool`. Supply drop: `analyze_all_power_rails_tool`.",
         """Which part to use: `find_parts_all`, then `triage_parts` at your operating point, \
-`compare_solutions`, `compare_parts`. Not just the first hit. A person decides; then \
+`compare_solutions`, `compare_parts`. A person decides; then \
 `record_part_selection`.""",
         "Can the fab make it: `validate_against_fab`.",
         "A tool is missing: `server_info` names the active tool profile.",

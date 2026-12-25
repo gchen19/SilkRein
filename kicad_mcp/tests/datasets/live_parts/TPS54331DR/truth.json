@@ -373,7 +373,8 @@
   {
    "number": "8",
    "name": "PH",
-   "type": "output",
+   "type": "power_out",
+   "datasheet_type": "output",
    "evidence": "I/O: O. 'The PH pin is the source of the internal high-side power MOSFET.'",
    "page": 3
   }
@@ -540,19 +541,19 @@
  "uncertain": [
   {
    "path": "pins[0].type",
-   "reason": "BOOT is a bootstrap pin; I/O column says O. Judgement call (passive is also defensible)."
+   "reason": "BOOT is a bootstrap pin; I/O column says O. passive by the rule in REPORT.md (#743)."
   },
   {
    "path": "pins[3].type",
-   "reason": "SS is a capacitor programming pin; I/O column says I. Judgement call."
+   "reason": "SS is a capacitor programming pin; I/O column says I. passive by the rule in REPORT.md (#743)."
   },
   {
    "path": "pins[5].type",
-   "reason": "COMP: I/O column says O, but the text also calls it the PWM comparator input. Judgement call."
+   "reason": "COMP: I/O column says O, but the text also calls it the PWM comparator input. passive by the rule in REPORT.md (#743)."
   },
   {
    "path": "pins[7].type",
-   "reason": "PH is the switch node; I/O column says O. Judgement call (power_out is also defensible)."
+   "reason": "PH is the switch node; I/O column says O. power_out by the rule in REPORT.md (#794)."
   },
   {
    "path": "application.pin_sides",

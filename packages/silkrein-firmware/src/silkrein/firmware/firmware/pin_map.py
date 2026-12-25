@@ -78,7 +78,7 @@ def root_schematic(project_path: Path | str) -> Path:
 def parse_netlist_xml(xml_path: Path | str) -> dict:
     """KiCad's ``kicadxml`` netlist → ``{components, libparts, nets}``.
 
-    ``components``: ``{ref: {value, lib, part, description, keywords}}``.
+    ``components``: ``{ref: {value, lib, part, description, keywords, dnp}}``.
     ``libparts``: ``{(lib, part): [{num, name, type}, ...]}`` in symbol order.
     ``nets``: ``{name: [{ref, pin, pinfunction, pintype}, ...]}``.
     """
@@ -95,6 +95,7 @@ def parse_netlist_xml(xml_path: Path | str) -> dict:
                             or (src.get("description") if src is not None else "")
                             or ""),
             "keywords": props.get("ki_keywords", ""),
+            "dnp": "dnp" in props,
         }
     libparts: dict[tuple, list] = {}
     for lp in root.findall("./libparts/libpart"):
@@ -321,7 +322,8 @@ def build_pin_map(netlist: dict, ref: str | None = None) -> dict:
     return {"mcus": mcus, "parts": parts, "mcu_refs": sorted(
         (r for r in comps if classify_mcu(comps[r], pins_of(r)) is not None),
         key=_natural),
-        "series": series_parts(netlist, sorted(mentioned, key=_natural))}
+        "series": series_parts(netlist, sorted(mentioned, key=_natural)),
+        "netlist": netlist}
 
 
 def pin_map_csv(pin_map: dict) -> str:

@@ -73,6 +73,12 @@ from silkrein.core.authoring.fab_profile_name import board_copper_layers as _cu_
 from silkrein.core.pad_copper import file_pad_box, is_custom_pad
 from silkrein.core.pad_rect import file_pad_rect, pad_rect_delta, pad_shape_offset, parse_at
 from silkrein.fab.authoring import panel_coupons
+from silkrein.fab.authoring.panel_edges import (
+    SHAPED_OUTLINE_WARNING,
+    _coords,
+    _edge_bbox,
+    cutouts_of,
+)
 from silkrein.fab.authoring.panel_project import copy_net_name, write_panel_project
 
 # --- vocabulary --------------------------------------------------------------
@@ -410,6 +416,8 @@ class SourceBoard:
     items: list = field(default_factory=list)
     keep_once: list = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
+    # The board's own edge is not its bounding box; the panel cuts the box.
+    shaped_outline: bool = False
 
     @property
     def size_mm(self) -> tuple[float, float]:
@@ -429,41 +437,6 @@ class SourceBoard:
         return float(value) if isinstance(value, (int, float)) else None
 
 
-def _coords(node: list, tag: str) -> tuple[float, float | None]:
-    child = sexpr.first(node, tag)
-    if child is None or len(child) < 3:
-        return None
-    try:
-        return (float(child[1]), float(child[2]))
-    except (TypeError, ValueError):
-        return None
-
-
-def _edge_bbox(tree: list) -> tuple[float, float, float, float]:
-    """Bounding box of every ``Edge.Cuts`` graphic in a parsed board."""
-    xs: list[float] = []
-    ys: list[float] = []
-    for node in tree:
-        if not isinstance(node, list) or sexpr.value_of(node, "layer") != "Edge.Cuts":
-            continue
-        for tag in ("start", "end", "mid", "center"):
-            pt = _coords(node, tag)
-            if pt is not None:
-                xs.append(pt[0])
-                ys.append(pt[1])
-        for xy in sexpr.find_all(node, "xy"):
-            if len(xy) >= 3:
-                xs.append(float(xy[1]))
-                ys.append(float(xy[2]))
-    if not xs or not ys:
-        msg = ("source board has no Edge.Cuts outline — panelization needs the "
-               "board edge to know what to replicate. Emit the board with "
-               "build_pcb(emit_outline=True), or give it an explicit "
-               "board.size_mm / board.outline_polygon.")
-        raise ValueError(msg)
-    return (min(xs), min(ys), max(xs), max(ys))
-
-
 def read_source_board(pcb_path: Path | str) -> SourceBoard:
     """Parse a ``.kicad_pcb`` into the pieces :func:`panelize` replicates."""
     path = Path(pcb_path)
@@ -472,6 +445,7 @@ def read_source_board(pcb_path: Path | str) -> SourceBoard:
     items: list = []
     keep_once: list = []
     skipped: list[str] = []
+    edges: list = []
     for node in tree[1:]:
         if not isinstance(node, list):
             continue
@@ -485,10 +459,15 @@ def read_source_board(pcb_path: Path | str) -> SourceBoard:
         elif tag in _SINGLETON_TAGS:
             continue
         elif sexpr.value_of(node, "layer") != "Edge.Cuts":
-            items.append(node)  # the panel draws its own board edge
+            items.append(node)
+        else:
+            edges.append(node)  # the panel draws its own board edge …
+    cutouts, shaped = cutouts_of(edges)
+    items += cutouts  # … and every copy keeps its cutouts
     return SourceBoard(path=path, tree=tree, bbox=_edge_bbox(tree), nets=nets,
                        name_only_nets=_name_only_nets(path, tree, nets),
-                       items=items, keep_once=keep_once, skipped=skipped)
+                       items=items, keep_once=keep_once, skipped=skipped,
+                       shaped_outline=shaped)
 
 
 def _name_only_nets(path: Path, tree: list, declared: list[tuple[int, str]]
@@ -1480,6 +1459,8 @@ def panelize(
     warnings.extend(c["message"] for c in clashes)
     warnings.extend(_panel_checks(layout, spec, profile, _pad_rects(source),
                                   components))
+    if source.shaped_outline:
+        warnings.append(SHAPED_OUTLINE_WARNING)
     if source.skipped:
         warnings.append(
             f"source board carries {sorted(set(source.skipped))} blocks that "

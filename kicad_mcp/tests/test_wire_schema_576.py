@@ -12,6 +12,7 @@ pytest.importorskip("anthropic")
 pytest.importorskip("pypdf")
 
 import silkrein.parts.extraction as extraction_package
+from silkrein.parts.extraction.evidence import _numbers, check_citations
 from silkrein.parts.extraction.extractor import SYSTEM_PROMPT, extract_footprint_dims
 from silkrein.parts.extraction.land_pattern_check import check_land_pattern
 from silkrein.parts.extraction.models import FootprintExtraction
@@ -485,3 +486,47 @@ def test_every_function_word_has_a_kicad_pin_type():
     "mechanical_holes", "TO-220 / TO-247 is not a land", "List EVERY pad", "drawing_code"])
 def test_prompt_covers(phrase):
     assert phrase.replace("\n", "") in SYSTEM_PROMPT.replace("\n", "")
+
+
+@pytest.mark.parametrize(("printed", "nom", "page"), [
+    ("(R0.05) TYP", 0.05, "(1.325) (R0.05) TYP 20X (0.31) 4.65"),
+    ("(\u00d80.2) VIA TYP", 0.2, "20X (0.31) (\u00d80.2) VIA TYP 4.65 0.75"),
+    ("(\u00d80.2) TYP VIA", 0.2, "( 0.2) TYP VIA 12X (0.5) (2.8) (2.8)"),
+    ("\u00d83", 3.0, "4X \u00d83 5.1 7.62 2.54"),
+    ("1.4 1.2", 1.3, "3.04 2.80 B1.4 1.2 (0.95)"),
+    ("44x0,5", 0.5, "44x0,5 0,27 0,17 7,00"),
+])
+def test_a_dimension_with_a_letter_against_it_is_found(printed, nom, page):
+    """#793: a radius, a diameter, a count or a datum letter hid the number."""
+    cited = [{"quantity": "other", "printed_text": printed, "page": 1,
+              "min": None, "nom": nom, "max": None}]
+    out, reasons = check_citations(cited, _Page(page), [1])
+    assert (out[0]["check"], reasons) == ("found", [])
+
+
+@pytest.mark.parametrize(("printed", "nom", "check"), [
+    ("(R0.07) TYP", 0.07, "not_found"), ("(\u00d80.3) TYP", 0.3, "not_found"),
+    ("2.3", 2.3, "not_found"),              # SOT23 and its like hold no dimension
+    ("(R0.05) TYP", 0.5, "value_differs"),
+])
+def test_a_wrong_dimension_is_still_reported(printed, nom, check):
+    page = _Page("SOT23 VQFN16 HTQFP48 (R0.05) TYP (\u00d80.2) 4.65 0.75 0.31 1.325")
+    cited = [{"quantity": "other", "printed_text": printed, "page": 1,
+              "min": None, "nom": nom, "max": None}]
+    out, reasons = check_citations(cited, page, [1])
+    assert out[0]["check"] == check and len(reasons) == 1
+
+
+def test_digits_inside_a_name_are_no_numbers():
+    assert _numbers("SOT23 TPS62130 VQFN16 A3 REV2.1") == []
+
+
+class _Page:
+    """A one-page datasheet with this text."""
+    total = 1
+
+    def __init__(self, text: str):
+        self.text = text
+
+    def plain(self, index: int) -> str:
+        return self.text

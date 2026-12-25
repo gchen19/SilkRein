@@ -1033,35 +1033,40 @@
   {
    "number": "8",
    "name": "SW",
-   "type": "bidirectional",
+   "type": "power_out",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Switched power output of the device.'",
    "page": 4
   },
   {
    "number": "9",
    "name": "SW",
-   "type": "bidirectional",
+   "type": "power_out",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Switched power output of the device.'",
    "page": 4
   },
   {
    "number": "10",
    "name": "SW",
-   "type": "bidirectional",
+   "type": "power_out",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Switched power output of the device.'",
    "page": 4
   },
   {
    "number": "11",
    "name": "SW",
-   "type": "bidirectional",
+   "type": "power_out",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Switched power output of the device.'",
    "page": 4
   },
   {
    "number": "12",
    "name": "SW",
-   "type": "bidirectional",
+   "type": "power_out",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Switched power output of the device.'",
    "page": 4
   },
@@ -1625,11 +1630,11 @@
   },
   {
    "path": "pins[6].type",
-   "reason": "BOOT is a bootstrap pin; column says I. Judgement call (passive is also defensible)."
+   "reason": "BOOT is a bootstrap pin; column says I. passive by the rule in REPORT.md (#743)."
   },
   {
    "path": "pins[7..11].type",
-   "reason": "SW is the switch node; column says I/O although the text says 'Switched power output'. Judgement call (power_out or output is also defensible)."
+   "reason": "SW is the switch node; column says I/O although the text says 'Switched power output'. power_out by the rule in REPORT.md (#794)."
   },
   {
    "path": "pins[28..31].type",
