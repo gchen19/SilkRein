@@ -39,6 +39,17 @@ took 60 s and with it the time of the repair. So with less room than that (:func
 a refused pick, or one there is no time to check, gives way to the default sheet, which the
 repair then works on.
 
+**The passes over the sheet that is written (#768).** A sheet above the selector's size
+gate is built once, with no search to stop, and the label passes that follow that build
+score the whole sheet per trial: on a 56-part root sheet of a hierarchy the one build took
+70 s and those passes 285 s, none of it under any check, so a 150 s budget ran 390 s.
+Inside :func:`writing` — the passes over the sheet being written, never a frame the search
+judges or memoises — ``work_bound`` asks :func:`overdue` before each trial of the stages
+it names there, and once the clock has passed they stop offering work: the sheet keeps
+what it had accepted. One build of a sheet is still never interrupted;
+:meth:`Deadline.unchecked` is the longest stretch that ran with no check, and on which
+sheet, for the result to name.
+
 A cut-short pick is never memoised, recorded for reuse or served to a later
 caller: it depends on how fast the box was. With no deadline open nothing here is
 read and nothing changes.
@@ -93,8 +104,9 @@ class Deadline:
     """One open deadline: when it started, when it ends (``seconds=None``: never), who
     may ask for a stop before that, and what it stopped."""
 
-    __slots__ = ("asked", "end", "finishing", "gaps", "last", "levers", "picked", "repair",
-                 "rung_at", "rungs", "seconds", "sheets_left", "start", "stopped", "why")
+    __slots__ = ("asked", "end", "finishing", "gaps", "last", "levers", "picked", "quiet",
+                 "repair", "rung_at", "rungs", "seconds", "seen_at", "sheet", "sheets_left",
+                 "start", "stopped", "why", "writing")
 
     def __init__(self, seconds: float | None, asked: Callable[[], bool] | None = None):
         self.seconds = None if seconds is None else float(seconds)
@@ -112,6 +124,43 @@ class Deadline:
         self.repair: dict | None = None         # what the last repair did
         self.rung_at: float | None = None       # when the repair last asked
         self.rungs: list[float] = []            # the stretches between its checks
+        self.writing = 0                        # inside the passes of the written sheet
+        self.sheet: str | None = None           # of a hierarchy, the one being drawn
+        self.seen_at = self.start               # when anything last asked the clock
+        self.quiet: dict | None = None          # the longest stretch nothing asked in
+
+    def seen(self, now: float, stage: str) -> None:
+        """A check at ``now``: keep the longest stretch that ran without one (#768)."""
+        gap = now - self.seen_at
+        self.seen_at = now
+        if self.quiet is None or gap > self.quiet["seconds"]:
+            self.quiet = {"seconds": gap, "ended_at": stage,
+                          **({"sheet": self.sheet} if self.sheet is not None else {})}
+
+    def overdue(self, stage: str) -> bool:
+        """Has the clock passed, for a pass over the sheet that is written (#768), or
+        will it have once the sheets still to come are built? Only inside
+        :func:`writing`; a True records ``stage`` as stopped."""
+        if self.seconds is None or not self.writing:
+            return False
+        now = _clock()
+        self.seen(now, stage)
+        # each sheet of a hierarchy still to come costs at least one build
+        ahead = self.sheets_left * (self.warm() or self.typical())
+        return now + ahead >= self.end and self._record(stage)
+
+    def unchecked(self) -> dict | None:
+        """``{seconds, ended_at[, sheet]}``: the longest stretch of this build in which
+        nothing asked the clock, the check that ended it (or the end of the build, for
+        what ran after the last one: the last sheet's passes and the board) and the
+        sheet it was on. ``None`` before the first check."""
+        if self.quiet is None:
+            return None
+        tail = _clock() - self.seen_at          # what ran after the last check
+        longest = self.quiet if self.quiet["seconds"] >= tail else {
+            "seconds": tail, "ended_at": "the end of the build",
+            **({"sheet": self.sheet} if self.sheet is not None else {})}
+        return {**longest, "seconds": round(longest["seconds"], 1)}
 
     def passed(self) -> bool:
         return _clock() >= self.end
@@ -178,6 +227,7 @@ class Deadline:
         if self.seconds is None:
             return False
         now = _clock()
+        self.seen(now, stage)
         if self.last is not None and now > self.last:
             self.gaps.append(now - self.last)
         self.last = now
@@ -257,6 +307,36 @@ def finishing() -> Iterator[None]:
         d.repair["seconds"] += _clock() - began
 
 
+@contextmanager
+def writing() -> Iterator[None]:
+    """The passes over the sheet that is written, for the block: the only place
+    :func:`overdue` can end a stage (#768). A frame the search judges, or a memo keeps,
+    is never built inside one, so no such frame depends on the clock."""
+    d = _ACTIVE.get()
+    if d is None:
+        yield
+        return
+    d.writing += 1
+    try:
+        yield
+    finally:
+        d.writing -= 1
+
+
+def written(fn, *args, **kwargs):
+    """``fn(*args, **kwargs)`` inside :func:`writing`."""
+    with writing():
+        return fn(*args, **kwargs)
+
+
+def overdue(stage: str) -> bool:
+    """Should ``stage``, a pass over the sheet that is written, stop offering work
+    because the clock has passed? False when no timed deadline is open, and outside
+    :func:`writing`."""
+    d = _ACTIVE.get()
+    return d is not None and d.overdue(stage)
+
+
 def holds(combo: dict) -> None:
     """The search holds this pick."""
     d = _ACTIVE.get()
@@ -315,7 +395,9 @@ def sheets(names: list[str]) -> Iterator[tuple[int, str]]:
     d = _ACTIVE.get()
     for number, name in enumerate(names, 1):
         if d is not None:
-            d.sheets_left, d.levers = len(names) - number, False
+            if d.seconds is not None and number > 1:    # #768: a stretch is one sheet's
+                d.seen(_clock(), "the end of the sheet")
+            d.sheets_left, d.levers, d.sheet = len(names) - number, False, name
         yield number, name
 
 
@@ -393,3 +475,8 @@ def report(d: Deadline | None) -> dict | None:
     return {"seconds": d.seconds, "elapsed_seconds": round(_clock() - d.start, 1),
             "hit": bool(d.stopped), "stopped": list(d.stopped),
             "lookahead_seconds": round(d.lookahead(), 1)}
+
+
+def unchecked(d: Deadline | None) -> dict | None:
+    """:meth:`Deadline.unchecked` of a timed deadline (``None`` for none)."""
+    return d.unchecked() if d is not None and d.seconds is not None else None

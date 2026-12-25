@@ -13,8 +13,11 @@ lever selection, and wrote nothing until the end. A client that stops waiting at
   early enough for the sheet that is written;
 * a search cut short leaves time for one repair of the sheet that is written (#669);
   ``build_budget.repair`` says what was held back for it and what it took;
+* the passes over the sheet that is written end at the same deadline (#768): the
+  stages it ended are in ``build_budget.stopped`` with the search's;
 * the result carries ``build_budget`` (:func:`stamp`) and a warning when the
-  deadline cut the search short or the build ran over.
+  deadline cut the search short or the build ran over; ``longest_unchecked`` there is
+  the longest stretch in which nothing asked the deadline, and the sheet it was on.
 
 A search that finishes before its deadline is the search without one: the deadline
 is read between candidate builds and changes nothing until it has passed. ``None``
@@ -137,10 +140,14 @@ def write_board_first(scope: BudgetScope, board_only_build, opts, spec, circuit,
 @contextmanager
 def naming_files_left(scope: BudgetScope, rules) -> Iterator[None]:
     """A refusal of the schematic stage names the board-first files it leaves on disk
-    (``exc.files``, keyed as ``result["files"]`` is), unless it already names files."""
+    (``exc.files``, keyed as ``result["files"]`` is), unless it already names files. Under
+    a budget it also carries ``exc.build_budget`` (#768): a sheet the deadline cut short
+    can be one a strict gate refuses, and the refusal must say the clock had a part."""
     try:
         yield
     except ValueError as exc:
+        if scope.seconds is not None:
+            exc.build_budget = _block(scope)[0]
         if scope.board_first == "written" and not getattr(exc, "files", None):
             paths = {"pro": rules.pro_path, "pcb": rules.pcb_path,
                      "dru": rules.pcb_path.with_suffix(".kicad_dru")}
@@ -187,19 +194,22 @@ def _repair_said(repair: dict) -> str:
             f"{repair['seconds']:g} s{left}).")
 
 
+def _unchecked_said(quiet: dict | None) -> str:
+    """#768: where an overrun went, as far as the deadline can tell: the longest stretch
+    in which nothing asked it, which is one build of a sheet or one pass over it."""
+    if quiet is None:
+        return ""
+    on = f" on sheet {quiet['sheet']!r}" if "sheet" in quiet else ""
+    return (f" The longest stretch with no deadline check was {quiet['seconds']:g} s{on}, "
+            f"up to the check of {quiet['ended_at']!r}: one build of a sheet is never "
+            f"interrupted.")
+
+
 def _stamp_budget(scope: BudgetScope, result: dict) -> dict:
     if scope.seconds is None:
         return result
-    elapsed = round(_clock() - scope.start, 1)
-    dl = build_deadline.report(scope.deadline) or {}
-    block = {"seconds": scope.seconds, "elapsed_seconds": elapsed,
-             "within": elapsed <= scope.seconds,
-             "search_deadline_seconds": round(scope.search_end(), 1),
-             "search_cut_short": bool(dl.get("hit")), "stopped": dl.get("stopped", []),
-             "board_first": scope.board_first}
-    repair = build_deadline.repair_report(scope.deadline)
-    if repair is not None:                                       # #669
-        block["repair"] = repair
+    block, repair, quiet = _block(scope)
+    elapsed = block["elapsed_seconds"]
     warnings = list(result.get("warnings") or [])
     if block["search_cut_short"] and scope.deadline.why == build_deadline.DEADLINE:
         warnings.append(
@@ -213,5 +223,24 @@ def _stamp_budget(scope: BudgetScope, result: dict) -> dict:
         warnings.append(
             f"build_budget_seconds={scope.seconds:g}: the build took {elapsed:g} s, over "
             f"its budget (the search stops between builds, never inside one, and a "
-            f"stretch longer than any it had timed cannot be foreseen).")
+            f"stretch longer than any it had timed cannot be foreseen).{_unchecked_said(quiet)}")
     return {**result, "build_budget": block, "warnings": warnings}
+
+
+def _block(scope: BudgetScope) -> tuple[dict, dict | None, dict | None]:
+    """``(build_budget block, its repair report, its longest unchecked stretch)`` as of
+    now, for a result or a refusal."""
+    elapsed = round(_clock() - scope.start, 1)
+    dl = build_deadline.report(scope.deadline) or {}
+    block = {"seconds": scope.seconds, "elapsed_seconds": elapsed,
+             "within": elapsed <= scope.seconds,
+             "search_deadline_seconds": round(scope.search_end(), 1),
+             "search_cut_short": bool(dl.get("hit")), "stopped": dl.get("stopped", []),
+             "board_first": scope.board_first}
+    repair = build_deadline.repair_report(scope.deadline)
+    if repair is not None:                                       # #669
+        block["repair"] = repair
+    quiet = build_deadline.unchecked(scope.deadline)
+    if quiet is not None:                                        # #768
+        block["longest_unchecked"] = quiet
+    return block, repair, quiet
