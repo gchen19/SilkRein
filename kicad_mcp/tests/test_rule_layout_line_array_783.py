@@ -12,6 +12,7 @@ from silkrein.core.cli import KiCadCli
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import draw, sheet_text
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
+from silkrein.schematic.authoring.rule_layout.counts import metrics
 from silkrein.schematic.authoring.rule_layout.loops import way_between
 
 from tests._circuits_366 import written
@@ -74,3 +75,20 @@ def test_each_line_of_the_array_is_wired_to_the_connector(third, tmp_path):
     said = _support().check(sheet, spec)["protection"]
     assert said["checked"], said
     assert said["findings"] == []
+
+
+def test_a_wire_out_of_the_foot_of_a_chip_passes_under_a_symbol_that_stepped_aside():
+    """The names of two grounds side by side do not fit: one symbol stands beside its pin."""
+    spec = written(
+        "U1 | Pico | MCU_Module:RaspberryPi_Pico | Module:RaspberryPi_Pico_Common_Unspecified\n"
+        "J2 | OUT | x4",
+        "VSYS: U1.39 J2.1\nGND: U1.33 J2.2\nGND_U1: U1.18 J2.3\nSHIELD: U1.23 J2.4",
+    )
+    d = draw(spec).drawing
+    feet = {q.net: q.at for q in d.pins("U1") if q.net}
+    beside = [at for n, at, _r in d.powers if n == "GND" and at[1] > feet["GND"][1]]
+    assert beside, "the symbol of pin 33 stands on its pin: this circuit shows nothing"
+    counts = metrics(d)
+    assert not counts["wire_on_glyph"]
+    assert not counts["wire_on_name"]
+    assert netcheck(d) == set()

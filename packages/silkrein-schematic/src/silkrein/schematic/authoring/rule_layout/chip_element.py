@@ -535,9 +535,9 @@ class _Chip:
             if k and k != n and (way == "LR" or (x1 < x) == (way == "L")):
                 out.append(y1 + 1)
         for kind, k, at, *_turn in self.dec:
-            if kind == "p" and sg * at[1] > 0 and at[0] != x and (
-                    way == "LR" or (at[0] < x) == (way == "L")) \
-                    and at[0] in {x1 for x1, _y, _k in ends}:  # fmt: skip
+            # one that stepped aside from its neighbour stands beside its pin
+            if kind == "p" and sg * at[1] >= min(y1 for _x, y1, _k in ends) and at[0] != x and (
+                    way == "LR" or (at[0] < x) == (way == "L")):  # fmt: skip
                 high = self.m.gnd_h if self.m.c(k) == "G" else RAIL_H
                 out.append(math.ceil(sg * at[1] + high))
         return max(out)
