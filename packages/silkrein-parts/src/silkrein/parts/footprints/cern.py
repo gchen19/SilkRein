@@ -195,8 +195,11 @@ def footprint_copy(text: str, name: str) -> str:
 
 # --- the backend ---------------------------------------------------------------
 
-def _row_warnings(row: CernRow, manufacturer: str | None) -> list[str]:
+def _row_warnings(row: CernRow, part_number: str, manufacturer: str | None) -> list[str]:
     out = []
+    if same_order_code(row.mpn, part_number) is None:     # only by cern_part
+        out.append(f"CERN's entry {row.id} is {row.mpn or row.key}, not {part_number}: it was "
+                   f"taken because it was asked for; compare the pins and the package")
     if _FLAGGED.match(row.status):
         out.append(f"CERN marks {row.mpn or row.key} {row.status!r}: check that it can "
                    f"still be bought")
@@ -253,7 +256,7 @@ class CernBackend:
         sym_path, mod_path = out_dir / f"{stem}.kicad_sym", pretty / f"{fp_name}.kicad_mod"
         sym_path.write_text(symbol, encoding="utf-8")
         mod_path.write_text(footprint, encoding="utf-8")
-        warnings = _row_warnings(row, query.manufacturer)
+        warnings = _row_warnings(row, query.part_number, query.manufacturer)
         return FootprintArtifact(
             ok=True, source=self.name, kicad_mod_path=mod_path, symbol_path=sym_path,
             raw_metadata={

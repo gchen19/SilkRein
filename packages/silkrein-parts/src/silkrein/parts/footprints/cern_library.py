@@ -20,7 +20,8 @@ import sqlite3
 import subprocess
 import tempfile
 import time
-from contextlib import closing
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -40,6 +41,10 @@ _failed: dict[str, tuple[float, str]] = {}      # url -> when, why
 
 class CernLibraryError(RuntimeError):
     """The library, or a file of it, cannot be read. The text says why."""
+
+
+class _CacheError(CernLibraryError):
+    """The cache cannot be written. Not the network, so the next call tries again."""
 
 
 class _NotInLibraryError(CernLibraryError):
@@ -70,6 +75,16 @@ def _cache_root() -> Path:
     return (Path(xdg) if xdg else Path.home() / ".cache") / "silkroute" / "cern"
 
 
+@contextmanager
+def _writing(root: Path) -> Iterator[None]:
+    """A cache that is read-only or full is a reason, like any other."""
+    try:
+        yield
+    except OSError as exc:
+        msg = f"the cache {root} cannot be written: {exc.strerror or exc}"
+        raise _CacheError(msg) from exc
+
+
 def _no_symlink_out(root: Path, rel: str) -> Path:
     path = (root / rel).resolve()
     if root.resolve() not in path.parents:
@@ -85,7 +100,7 @@ class LocalClone:
         self.root = root
 
     def available(self) -> tuple[bool, str]:
-        if (self.root / _INDEX).is_file():
+        if os.path.isfile(self.root / _INDEX):      # False, not an error, when not allowed
             return True, f"CERN KiCad libraries in {self.root}"
         return False, f"${ENV_VAR} is {str(self.root)!r}, which holds no {_INDEX}"
 
@@ -121,7 +136,7 @@ class PinnedCommit:
         return self.root / "library.git"
 
     def available(self) -> tuple[bool, str]:
-        if self._repo.is_dir():
+        if os.path.isdir(self._repo):
             return True, f"CERN KiCad libraries at {self.commit[:8]} (cached in {self.root})"
         if shutil.which("git") is None:
             return False, "git is not installed; it downloads the CERN KiCad libraries"
@@ -159,7 +174,11 @@ class PinnedCommit:
         ok, why = self.available()
         if not ok:
             raise CernLibraryError(why)
-        self.root.mkdir(parents=True, exist_ok=True)
+        with _writing(self.root):
+            self.root.mkdir(parents=True, exist_ok=True)
+            self._download_beside()
+
+    def _download_beside(self) -> None:
         with tempfile.TemporaryDirectory(dir=self.root, ignore_cleanup_errors=True) as tmp:
             new = Path(tmp) / "library.git"
             self._git(new, "init", "--quiet", "--bare")
@@ -169,7 +188,7 @@ class PinnedCommit:
             try:
                 new.rename(self._repo)
             except OSError:
-                if not self._repo.is_dir():        # not somebody else's equal copy
+                if not os.path.isdir(self._repo):  # not somebody else's equal copy
                     raise
 
     def read(self, rel: str) -> bytes:
@@ -185,12 +204,12 @@ class PinnedCommit:
                 msg = f"{why} (not tried again within {_RETRY_AFTER_S // 60} minutes)"
                 raise CernLibraryError(msg) from exc
         try:
-            if not self._repo.is_dir():
+            if not os.path.isdir(self._repo):
                 self._download()
             blob = self._blob_of(rel)
             return self._git(self._repo, "cat-file", "blob", blob)
         except CernLibraryError as exc:
-            if not self.offline and not isinstance(exc, _NotInLibraryError):
+            if not self.offline and not isinstance(exc, (_NotInLibraryError, _CacheError)):
                 _failed[self.url] = (time.monotonic(), str(exc))
             raise
 
@@ -207,11 +226,13 @@ class PinnedCommit:
     def index(self) -> Path:
         """SQLite needs a real file."""
         path = self.root / _INDEX
-        if not path.is_file():
+        if not os.path.isfile(path):
             data = self.read(_INDEX)
-            with tempfile.NamedTemporaryFile(dir=self.root, delete=False) as out:
-                out.write(data)
-            os.replace(out.name, path)
+            with _writing(self.root), tempfile.TemporaryDirectory(
+                    dir=self.root, ignore_cleanup_errors=True) as tmp:
+                new = Path(tmp) / _INDEX
+                new.write_bytes(data)
+                new.replace(path)
         return path
 
 

@@ -3,6 +3,7 @@ a small library in the same layout is written here, and read as a clone and thro
 a git repository on disk."""
 from __future__ import annotations
 
+import errno
 import sqlite3
 import subprocess
 from contextlib import closing
@@ -124,6 +125,12 @@ def test_two_footprints_are_a_refusal_that_names_both(clone, tmp_path):
         assert entry.ok and entry.raw_metadata["cern_part"].endswith(key)
     assert fetch(tmp_path, "DIODE20", cern_part="DIODE20_v").kicad_mod_path.stem == "standing"
     assert "no entry 'DIODE20_x'" in fetch(tmp_path, "DIODE20", cern_part="DIODE20_x").reason
+
+
+def test_an_entry_of_another_part_is_used_and_said(clone, tmp_path):
+    meta = fetch(tmp_path, "REG1234DDA", cern_part="DIODE20_v").raw_metadata
+    assert "is DIODE20, not REG1234DDA" in meta["warnings"][0]
+    assert "warnings" not in fetch(tmp_path, "DIODE20", cern_part="DIODE20_v").raw_metadata
 
 
 def test_an_alternate_drawing_of_one_symbol_is_no_second_part(clone, tmp_path):
@@ -259,6 +266,34 @@ def test_a_failed_download_leaves_nothing_and_is_not_repeated_at_once(
     monkeypatch.setattr(subprocess, "run", lambda *_a, **_k: pytest.fail("tried again"))
     with pytest.raises(CernLibraryError, match=r"git fetch failed.*not tried again"):
         lib.read("CERN.sqlite")
+
+
+def test_a_cache_that_cannot_be_made_is_a_reason(tmp_path, monkeypatch):
+    """Of ``generate_part`` too: the sources after CERN are asked."""
+    (tmp_path / "file").write_text("")
+    monkeypatch.setattr(cern_library, "_failed", {})
+    monkeypatch.delenv(cern_library.ENV_VAR)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "file"))
+    monkeypatch.setattr(cern_library.shutil, "which", lambda _name: "git")
+    res = reg.fetch_footprint("REG1234DDA", tmp_path / "m.pretty", backend="cern")
+    assert not res.ok and "cannot be written" in res.reason
+    made = make(tmp_path, "REG1234DDA", allow_fetch=True, allow_extract=False)
+    assert not made.ok and "cannot be written" in made.error
+    assert not cern_library._failed                 # the network was not the trouble
+
+
+def test_a_full_disk_is_a_reason_and_leaves_no_half_index(upstream, tmp_path, monkeypatch):
+    lib = PinnedCommit(tmp_path / "cache", url=upstream[0], commit=upstream[1])
+    lib.read("PcbLib/ICs SMD.pretty/lying.kicad_mod")
+
+    def full(_self, _data):
+        raise OSError(errno.ENOSPC, "No space left on device")
+    with monkeypatch.context() as m:
+        m.setattr(Path, "write_bytes", full)
+        with pytest.raises(CernLibraryError, match="No space left"):
+            lib.index()
+    assert [p.name for p in lib.root.iterdir()] == ["library.git"]
+    assert len(cern_library.index_rows(lib)) == len(ROWS)
 
 
 def test_another_commit_is_never_served(upstream, tmp_path):
