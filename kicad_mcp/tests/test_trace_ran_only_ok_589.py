@@ -14,6 +14,7 @@ from silkrein.analysis.traceability.verdicts import RAN_ONLY_OK, VERDICT_FIELDS,
 
 from kicad_mcp import traceability as tr
 from kicad_mcp.footprints.triage import triage_parts
+from tests.util.product_tree import product_files
 
 SPEC = {"part_class": "opamp",
         "constraints": [{"field": "gain_bandwidth_hz", "op": ">=", "value": 100, "unit": "MHz"}]}
@@ -178,8 +179,8 @@ def _verdict_keys(tree: ast.AST) -> set[str]:
 def test_every_rolled_up_verdict_is_on_the_list():
     """The list is kept by hand and missed ``no_crossings`` (#791). ``roll_up``
     makes the verdict of a check over many items, so its keys belong there."""
-    root = Path(__file__).resolve().parents[2] / "packages"
-    keys = {k for path in root.glob("*/src/**/*.py") if "roll_up" in (text := path.read_text())
+    keys = {k for path in product_files().values()
+            if "roll_up" in (text := path.read_text(encoding="utf-8"))
             for k in _verdict_keys(ast.parse(text))}
     assert {"no_crossings", "all_within_budget", "all_matched"} <= keys    # the scan sees them
     assert keys <= set(VERDICT_FIELDS)
