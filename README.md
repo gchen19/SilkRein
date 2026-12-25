@@ -493,6 +493,13 @@ whose netlist opens or shorts a spec net is `pose_unroutable`. `schematic_pins`
 lists every pin (`asked`, `kept`, and per part what was asked, what the sheet
 has, and how far the layout had drifted it).
 
+A multi-unit part takes a pose per unit: list the ref once per unit, each entry with
+its `unit` and its own `sch_at_mm`, for example `{"ref": "U1", "unit": 2, ...,
+"sch_at_mm": [101.6, 114.3]}`. `schematic_pins` names that pin `U1#u2`.
+
+When the sheet does not keep a legacy `at_mm` / `rotation_deg`, `warnings` names the
+parts and the `sch_*` keys to write instead; `schematic_overrides` has the details.
+
 > Symbol/footprint names must be library-qualified where KiCad expects it
 > (`Device:R`, not `R`) or pin resolution silently breaks. Power nets need
 > `power:GND` + `power:PWR_FLAG` together so ERC's `power_pin_not_driven` check
