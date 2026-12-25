@@ -272,7 +272,8 @@ class _Chip:
                 f = Built()
                 f.el.append(self.b0._foot(n, self._foot_side(sg, n, grp), dx=0))
                 out.append((f, [(x, y, far)], n, "foot"))
-        self._names_apart(sg, [(q[0], n) for n, ps in grp.items() for q in ps])
+        hung = [pp[0][0] for _chain, pp, _n, kind in out if kind != "bank"]
+        self._names_apart(sg, [(q[0], n) for n, ps in grp.items() for q in ps], hung)
         return out
 
     def _past_hung(self, sg, n, x, y):
@@ -341,10 +342,11 @@ class _Chip:
         """Half the width of the name at the symbol of a net."""
         return self.m.half_ground(n) if self.m.c(n) == "G" else text_width(n) / 2
 
-    def _names_apart(self, sg, pins):
+    def _names_apart(self, sg, pins, hung=()):
         """Two grounds or supplies on neighbour pins: where their names would meet, the symbol of
         an outer pin steps aside, and one between other pins goes further out. ``pins``: the
-        places and the nets of the wired pins of this side."""
+        places and the nets of the wired pins of this side; ``hung``: the places of those from
+        which a wire leads straight on or a part hangs."""
         first, last = min(pins, default=(0, ""))[0], max(pins, default=(0, ""))[0]
         rows = [sg * y for _p, _n, _t, (_x, y), o in self.pins if o == (0, sg)]
         base = max(rows, default=0) + 1.5  # a symbol at the pins, no farther
@@ -354,6 +356,10 @@ class _Chip:
             if t[0] == "p" and 0 < t[2][1] * sg <= base and first <= t[2][0] <= last
             and t[3] == turn[self.m.c(t[1])]
         )  # fmt: skip
+        if moves := self._off_the_leads(sg, upright, hung):
+            for move in moves:
+                self._aside(sg, *move)
+            return
         moves = []
         for (xa, a), (xb, b) in itertools.pairwise(upright):
             need = self._half_name(self.dec[a][1]) + self._half_name(self.dec[b][1]) + 0.5
@@ -371,6 +377,39 @@ class _Chip:
                 break
         for move in moves:
             self._aside(sg, *move)
+
+    def _off_the_leads(self, sg, upright, hung):
+        """Where the name of a symbol would lie on the wire of a signal beside it: that symbol steps
+        away from the wire, and those that are in its way step on before it, each a row higher.
+        Nothing where signals stand on both sides."""
+        dec, moves = self.dec, []
+        for side in (1, -1):  # the wire on the right, on the left
+            line, last = sorted(upright, reverse=side > 0), None
+            for x, i in line:
+                half, to = self._half_name(dec[i][1]), side * x
+                walls = [side * q for q in hung if side * q > side * x]
+                if walls:
+                    to = min(to, min(walls) - half - 0.3)
+                if last:
+                    to = min(to, last[0] - last[1] - half - 0.5)
+                step = math.ceil(side * x - to)
+                if moves and not step:
+                    break
+                if not step:
+                    continue
+                last = (side * x - step, half)
+                moves.append((i, -side * step))
+            if moves:
+                gone = last[0] - last[1]
+                if any(gone < side * q < side * dec[moves[0][0]][2][0] for q in hung):
+                    return []
+                break
+        out, row = [], 0
+        for i, step in reversed(moves):
+            y = sg * dec[i][2][1]
+            row = max(row, y) + 1
+            out.append((i, step, row - y))
+        return out
 
     def _stairs(self, upright, pins):
         """Every symbol of a row one storey lower than the one before, and so far to the side that
