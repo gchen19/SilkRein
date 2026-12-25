@@ -39,6 +39,7 @@ from .lock_wire_square import (
     wire_ends,
 )
 from .sheets_block import sheet_metadata, sheet_paper
+from .unit_pins import changed_units, unit_spec_poses
 
 
 def _gd_lock_pins(
@@ -443,6 +444,7 @@ def _lock_pins_minus_respec(
     now = spec_pose_keys(circuit.parts)
     changed = sorted(r for r in pinned
                      if prior[r].spec_pose is not None and prior[r].spec_pose != now.get(r))
+    changed += changed_units(prior, circuit)                 # #716: a pinned unit's pose
     if not changed:
         return pinned, None
     hand = {r for r, (at, rot) in pinned.items()
@@ -460,7 +462,7 @@ def _lock_pins_minus_respec(
 def _lock_of(placed, circuit) -> Lock:
     """The lock of an emitted placement: each part's pose, and the spec pose it
     was solved from (SR-3278)."""
-    spec_poses = spec_pose_keys(circuit.parts)
+    spec_poses = {**spec_pose_keys(circuit.parts), **unit_spec_poses(circuit)}
     return Lock(parts={
         ref: LockEntry(
             at_mm=placed[ref].at_mm,
@@ -691,16 +693,17 @@ def _build_sch_via_sch_gd(
         r = _reuse.run(spec_for_gd, _budget_kw, lever_kw)
         lock_yielded, pins_now, mirrors_now = _pins.with_lock(        # #405: + the pins
             r, held_frame, *_lock_pins_minus_draw(spec_for_gd, r, pinned, pinned_mirrors))
+        wired = _pins.repose_circuit(r, circuit)      # #716: a pinned unit's nets by alias
         # Order matters: re-pose the preserved parts BEFORE backfilling cross-sheet
         # labels, so the backfill anchors on each net's FINAL pin tip. The reverse
         # order also works (the re-pose drags a label sitting on a pad tip along with
         # it), but only by relying on that drag — this way the backfill is computed
         # from the placement that will actually be emitted.
         ends, on_wire, stacked = (wire_ends(r), labels_on_copper(r),
-                                  stacked_pins(r, circuit, pins_now or ()))
+                                  stacked_pins(r, wired, pins_now or ()))
         preserved_refs = _pins.split_moved(
-            r, moved := _gd_apply_lock_pins(r, circuit, pins_now, mirrors_now))
-        lock_nudged = _nudge_square_and_repair(r, circuit, moved, ends, on_wire, stacked)
+            r, moved := _gd_apply_lock_pins(r, wired, pins_now, mirrors_now))
+        lock_nudged = _nudge_square_and_repair(r, wired, moved, ends, on_wire, stacked)
         _gd_backfill_cross_sheet_labels(
             r, circuit, hierarchical_nets or {}, global_nets or {})
         return r

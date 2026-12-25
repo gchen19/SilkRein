@@ -2524,9 +2524,21 @@ We adopted the direct-emit path. Much cleaner surface.
   refuses with `net_split`, not `pose_unroutable`. The same 23 rotations as #397,
   written as `sch_rotation_deg`, build with the net intact (the motifs that would turn
   a pinned passive are withdrawn).
-- **A multi-unit part cannot be pinned yet.** `sch_*` on a part whose units are drawn as
-  separate symbols is `pose_invalid`: one copied position stacked every gate of afe4ch's
-  MCP6004 on one point and shorted four nets.
+- **A multi-unit part is pinned per unit (#716).** List the ref once per unit, each entry
+  with its `unit` and its own `sch_at_mm` / `sch_rotation_deg`; the result names the pins
+  `U1#u1`, `U1#u2`. A unit without a key is placed by the engine. On a part listed once, a
+  `sch_at_mm` pins the lowest unit only, and the build says so. Two units may share a pose
+  only when no pin of one lands on a pin of the other (an op-amp's supply unit drawn on a
+  gate); every other overlap is `pose_conflict`, judged on the unit's own drawing, or on
+  the span of its pins when nothing is drawn (a supply unit).
+  Measured on afe4ch with its quad op-amp: all 46 bodies pinned at the engine's own poses,
+  and the 9 IC and connector bodies alone, both build with every pin kept and the netlist
+  exact; moving three of the five units 25.4 mm down opened a net on a unit nobody moved
+  (the #397 shape), which the build refuses.
+- **Legacy `at_mm` / `rotation_deg` do not hold a symbol, and the build warns when the sheet
+  did not keep them (#716).** The warning names the parts and the `sch_*` keys to write. What
+  counts as kept is `schematic_overrides`' rule: the position after the one shift that keeps
+  the most parts of the sheet. A sheet with a single `at_mm` is therefore never warned about.
 - **The frame is the pins'.** The sheet is emitted in the translation that puts the
   position pins on their coordinates and is never re-centred; content past the A4
   page escalates the paper. A sheet with only rotation pins is centred as before.
