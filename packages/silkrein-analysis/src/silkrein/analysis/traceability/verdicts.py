@@ -30,6 +30,7 @@ RAN_ONLY_OK: dict[str, str] = {
     "design_review": "verdict with pass_when",
     "check_pinmux": "verdict with pass_when",
     "check_antenna_proximity": "verdict with pass_when",
+    "antenna_cross_check": "cross_check.agree",
     "openems_frame_antenna": "all_bands_covered",   # ok of a preview: nothing solved
     "frame_antenna_states": "all_bands_covered",
     "synthesize_design": "mask_check.ok",       # ok without a build: nothing simulated

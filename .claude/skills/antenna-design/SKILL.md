@@ -11,6 +11,8 @@ Read `kicad_mcp/docs/antenna_workflow.md` before the first call. The short form:
    trace, flex, NFC, metal frame, ceramic beside a BLE chip, housing, two
    radios, clocks near a receiver. `antenna_estimate` first: about a minute,
    and it says how wrong it has been.
+   After the gate, `antenna_cross_check` gives a second solver's opinion of its
+   rig in a few minutes; it is advice and never changes the verdict.
 1. For an inverted-F: `openems_synthesize_ifa` makes a straight or meandered
    one at one band. Dipole, monopole and slot are `openems_synthesize_antenna`;
    dual-band, patch and LTE low band are not synthesizable — go to

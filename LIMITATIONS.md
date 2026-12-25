@@ -6328,6 +6328,16 @@ flow depends on them, neither is a gate.
   notch reads 2.3302 GHz (-6.8 % of f0) against 2.4907 GHz on the gate's box,
   so the gate's 0.6 % agreement is a property of its box as much as of the
   stub. Neither is settled here.
+- **`antenna_cross_check` sees a wrong antenna, not a slightly wrong one (#86).** EMerge
+  against the gate's sweep: on ten sound boards the resonance is within 1.9 %, |S11| within
+  2.3 dB rms, and the impedance at f0 up to 31 ohm apart, with EMerge's resistance the lower on
+  nine. A feed stub and undrawn pads, both healthy runs, read `agree: false`. MUR in place of
+  PML at the gate's own air is NOT seen. A level or a band edge past its limit with the
+  reflections alike is `null`, as is a difference a solder mask can make. EMerge's model
+  has no mask and lossless copper. The limit on the reflection (0.25 rms) was set on the
+  same boards that show it. Both solvers draw from one exporter, so copper it leaves out
+  is missing from both, and neither knows the real laminate.
+  `design/antenna_cross_check_86_2026-12-25.md`.
 - **The line rigs draw a declared mask since #102; the chip-antenna rig does not.**
   `simulate_microstrip` and the coupled-pair / crosstalk rig carry the coat a stackup
   declares over the signal layer, and the closed form beside them follows it

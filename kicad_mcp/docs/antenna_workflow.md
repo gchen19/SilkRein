@@ -249,6 +249,13 @@ a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
      tries, seconds each) and says so: read `mesh_cell.control.cell_at_rule`
      — `passed: false` means the verdict was read on a coarser mesh than the
      recipe was measured on. An explicit `resolution_mm` is used as given.
+   - **Is the gate's model right? `antenna_cross_check(pcb_path, antenna_ref)` (#86)**
+     solves the same board with a second solver (EMerge) in 1 to 5 min and compares it
+     with the sweep the gate just recorded. Worth it before ordering, and whenever a
+     verdict surprises you. `cross_check.agree`: `false` means look at the rig (port,
+     air, dropped copper) before the board; `null` means it cannot say (or only a few ohms apart), and `why` has the
+     reason. It never changes the verdict, and agreement is not a measurement: both solve
+     the laminate and the copper the file declares.
 6. **`export_fab_package(project, out_dir, antennas=[{"ref": "AE1", "f0_hz": …}])`**
    — fab refuses a `REFUSED` verdict and warns on a missing or stale one; the
    verdict is keyed by the board's SHA-256, so re-gate after any edit. Give the
