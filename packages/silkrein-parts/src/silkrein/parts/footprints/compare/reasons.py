@@ -146,11 +146,11 @@ def _behind(case: Case, entry: dict) -> str:
         return sentence(f"{name} {_verb(why)}")
     if case.mode == "weighted":
         top = case.rows[id(first)]
-        lost = sorted(((top["attributes"][a]["score"] - x["score"], a)
+        lost = sorted(((top["attributes"][a]["score"] / x["score"], a)
                        for a, x in row["attributes"].items()), key=lambda t: (-t[0], t[1]))
         on = [low(a) + (" (unknown)" if row["attributes"][a]["missing"] else "")
-              for d, a in lost if d > 0][:3]
-        return sentence(f"Scores {row['score']:.3f} against {top['score']:.3f} for {name}"
+              for d, a in lost if d > 1][:3]
+        return sentence(f"Scores {row['score']:.3g} against {top['score']:.3g} for {name}"
                         + (f"; behind on {listed(on)}" if on else ""))
     return sentence(f"{listed(row['dominated_by'])} "
                     f"{'is' if len(row['dominated_by']) == 1 else 'are each'} at least as good "

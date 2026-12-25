@@ -83,7 +83,8 @@ For a converter's loss at your load, `extract_characteristic_curves("<part>", "c
 the efficiency plots (minutes on a long datasheet); give triage `curves_dir="curves"` and a
 limit on `power_loss`.
 
-For an op-amp also state `input_common_mode` and save `input_headroom_low` / `_high`.
+For an op-amp also state `input_common_mode`, `closed_loop_gain`; save `input_headroom_low` /
+`_high`, `min_stable_gain`. A ceramic capacitor's voltage is its `supply`.
 
 *Cannot tell:* that you read the right row; a number in the wrong column is not noticed. Tables
 stay `reviewed: false` until a person has checked them. Typical is not guaranteed.

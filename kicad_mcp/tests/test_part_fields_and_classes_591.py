@@ -256,6 +256,9 @@ def test_the_tables_cover_every_field_of_the_new_classes():
     used = {f for _, f in ROW_CASES}
     before = {"gain_bandwidth_hz", "slew_rate_v_per_us", "input_noise_density_nv_sqrthz",
               "output_voltage"}
+    # and those of an op-amp's datasheet (#713), which have theirs too
+    before |= {"input_offset_drift", "input_current_noise_density", "open_loop_gain_db",
+               "phase_margin", "min_stable_gain"}
     assert set(EC.QUANTITIES) - used == before
 
 
