@@ -45,7 +45,7 @@ def test_the_issue_board_fails_and_the_clearance_is_named(tmp_path):
     pcb = _board(tmp_path, _via(0.32, 0.3), ARC.format(w=0.05), CLOSE_TRACKS)
     r = validate_against_fab(routed_pcb=pcb, fab_profile="jlcpcb_2layer")
     assert r["ok"] is False
-    assert _rows(r) == [("routed arc", 0.05, 0.127), ("routed via diameter", 0.32, 0.45),
+    assert _rows(r) == [("routed arc", 0.05, 0.1), ("routed via diameter", 0.32, 0.45),
                         ("routed via annular ring", 0.01, 0.05)]
     assert r["violations"][1]["at"] == [10.0, 10.0]
     clearance = r["not_checked"][0]
@@ -80,12 +80,22 @@ def test_each_floor_alone_and_at_its_edge(tmp_path):
 
 
 def test_a_thin_track_is_one_item_with_a_count_and_every_bad_via_is_one(tmp_path):
-    thin = '(segment (start {0} 0) (end {0} 1) (width 0.1) (layer "F.Cu") (net 1))'
+    thin = '(segment (start {0} 0) (end {0} 1) (width 0.09) (layer "F.Cu") (net 1))'
     scan = _scan(tmp_path, "jlcpcb_2layer", thin.format(1), thin.format(2),
                  _via(0.4, 0.2), _via(0.4, 0.2))
-    assert _rows(scan) == [("routed trace", 0.1, 0.127)] + 2 * [
+    assert _rows(scan) == [("routed trace", 0.09, 0.1)] + 2 * [
         ("routed via diameter", 0.4, 0.45)]
     assert scan["violations"][0]["count"] == 2
+
+
+def test_a_track_the_fab_makes_and_drc_refuses_is_a_warning_that_says_so(tmp_path):
+    thin = '(segment (start {0} 0) (end {0} 1) (width {1}) (layer "F.Cu") (net 1))'
+    scan = _scan(tmp_path, "jlcpcb_2layer", thin.format(1, 0.11), thin.format(2, 0.12),
+                 ARC.format(w=0.127))
+    assert scan["violations"] == []
+    [w] = scan["warnings"]
+    assert (w["rule"], w["requested"], w["minimum"], w["count"]) == (
+        "routed trace under DRC rule", 0.11, 0.127, 2)
 
 
 def test_a_via_the_fab_makes_and_drc_refuses_is_a_warning_that_says_so(tmp_path):
@@ -106,10 +116,11 @@ def test_the_published_ring_moves_no_emitted_rule():
 
 
 def test_a_microvia_is_held_to_the_microvia_floors_where_the_profile_has_them(tmp_path):
+    # #748: JLCPCB asks for a pad 0.15 mm over a laser hole of 0.075 mm or more
     micro = _via(0.2, 0.1, "micro")
-    assert _rows(_scan(tmp_path, "jlcpcb_4layer", micro)) == []
-    assert _rows(_scan(tmp_path, "jlcpcb_4layer", _via(0.18, 0.1, "micro"))) == [
-        ("routed via diameter", 0.18, 0.2), ("routed via annular ring", 0.04, 0.05)]
+    assert _rows(_scan(tmp_path, "jlcpcb_4layer", _via(0.25, 0.1, "micro"))) == []
+    assert _rows(_scan(tmp_path, "jlcpcb_4layer", micro)) == [
+        ("routed via diameter", 0.2, 0.225), ("routed via annular ring", 0.05, 0.075)]
     assert ("routed via drill", 0.1, 0.3) in _rows(_scan(tmp_path, "generic_2layer", micro))
     # the same geometry drilled through is no microvia
     assert ("routed via drill", 0.1, 0.2) in _rows(

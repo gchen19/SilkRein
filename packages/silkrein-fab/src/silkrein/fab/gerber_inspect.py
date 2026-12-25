@@ -51,17 +51,17 @@ _GERBER_DATA_ERRORS: tuple[type[BaseException], ...] = (ValueError, OSError)
 
 _GERBONARA_HINT = (
     "gerber inspection needs the 'gerber' extra — install with "
-    "`pip install -e './kicad_mcp[gerber]'` in the checkout (provides gerbonara)."
+    "`pip install gerbonara`."
 )
 _RENDER_HINT = (
     "render_gerbers needs the 'gerber' extra (gerbonara) — rendering has no "
     "degraded fallback (inspect_gerbers / diff_gerbers_vs_pcb do). Install "
-    "with `pip install -e './kicad_mcp[gerber]'` in the checkout; PNG output also needs "
-    "matplotlib (`pip install -e './kicad_mcp[dev]'`)."
+    "with `pip install gerbonara`; PNG output also needs matplotlib "
+    "(`pip install matplotlib`)."
 )
 _MATPLOTLIB_HINT = (
     "gerber rendering needs matplotlib — install with "
-    "`pip install -e './kicad_mcp[dev]'` (or `pip install matplotlib`)."
+    "`pip install matplotlib`."
 )
 
 # What the degraded (no-gerbonara) path cannot provide. Surfaced verbatim in
@@ -615,7 +615,7 @@ def _inspect_gerbers_degraded(d: Path) -> GerberInspection:
     for the layer-set / outline / drill-count checks, explicitly ``degraded``."""
     warnings = [
         "gerbonara not installed — degraded header-only inspection "
-        "(install the 'gerber' extra: `pip install -e './kicad_mcp[gerber]'`). "
+        "(install the 'gerber' extra: `pip install gerbonara`). "
         "Skipped: " + "; ".join(_DEGRADED_SKIPPED)
     ]
     errors: list[str] = []
@@ -1339,7 +1339,7 @@ def diff_gerbers_vs_pcb(
         warnings.append(
             "gerbonara not installed — diff ran in degraded (header-only) "
             "mode; skipped: " + "; ".join(_DEGRADED_SKIPPED) + ". Install the "
-            "'gerber' extra (`pip install -e './kicad_mcp[gerber]'`) for the full "
+            "'gerber' extra (`pip install gerbonara`) for the full "
             "deep-parse."
         )
     if insp.errors:

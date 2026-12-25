@@ -1,9 +1,9 @@
 """CLI entry for connector generation.
 
-  python -m kicad_mcp.connectors list
+  python -m silkrein.parts.connectors list
     Print the connector families this tool supports.
 
-  python -m kicad_mcp.connectors generate FAMILY PINCOUNT \\
+  python -m silkrein.parts.connectors generate FAMILY PINCOUNT \\
                                           [--out DIR] [--pitch P] [--rows R]
                                           [--no-mount-tabs]
     Emit .kicad_mod + .kicad_sym for the requested connector. Mirrors the
@@ -15,6 +15,7 @@ import argparse
 import json
 import sys
 
+from silkrein.core.module_command import python_m
 from silkrein.parts.connectors import generate_connector, supported_families
 
 
@@ -41,7 +42,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="kicad_mcp.connectors",
+        prog=python_m("silkrein.parts.connectors"),
         description="Parametric SMT + THT connector generators.",
     )
     sub = parser.add_subparsers(dest="cmd", required=True)

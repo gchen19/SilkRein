@@ -68,6 +68,7 @@ from typing import Any
 import sexpdata
 from silkrein.core import sexpr
 from silkrein.core.authoring.board_spec import FabProfile, get_fab_profile
+from silkrein.core.authoring.fab_capabilities import panel_limit
 from silkrein.core.authoring.fab_profile_name import board_copper_layers as _cu_layers
 from silkrein.core.pad_copper import file_pad_box, is_custom_pad
 from silkrein.core.pad_rect import file_pad_rect, pad_rect_delta, pad_shape_offset, parse_at
@@ -252,17 +253,16 @@ def _check_breaks(spec: PanelSpec, profile: FabProfile,
     if spec.tabs_per_edge < 1:
         msg = "panel.tabs_per_edge must be >= 1 for a routed panel"
         raise ValueError(msg)
-    if spec.tab_width_mm < profile.min_panel_tab_mm - _EPS:
-        msg = (f"panel.tab_width_mm {spec.tab_width_mm} < "
-               f"{profile.min_panel_tab_mm} mm minimum break tab for fab "
-               f"profile {profile.key!r}")
+    shortest = panel_limit(profile, "min_panel_tab_mm", spec.break_method)
+    if spec.tab_width_mm < shortest - _EPS:
+        msg = (f"panel.tab_width_mm {spec.tab_width_mm} < {shortest:g} mm minimum "
+               f"break tab for fab profile {profile.key!r}")
         raise ValueError(msg)
     if spec.break_method != "mouse_bites":
         return
     if spec.mouse_bite_hole_mm < profile.min_hole_mm - _EPS:
         msg = (f"panel.mouse_bite_hole_mm {spec.mouse_bite_hole_mm} < "
-               f"{profile.min_hole_mm} mm minimum drill for fab profile "
-               f"{profile.key!r}")
+               f"{profile.min_hole_mm} mm minimum drill for fab profile {profile.key!r}")
         raise ValueError(msg)
     if spec.mouse_bite_pitch_mm <= spec.mouse_bite_hole_mm + _EPS:
         msg = (f"panel.mouse_bite_pitch_mm {spec.mouse_bite_pitch_mm} must "
@@ -319,7 +319,7 @@ def parse_panel_spec(
         break_method=method,
         tabs_per_edge=int(raw.get("tabs_per_edge", 2)),
         tab_width_mm=_positive(raw, "tab_width_mm",
-                               max(5.0, profile.min_panel_tab_mm)),
+                               max(5.0, panel_limit(profile, "min_panel_tab_mm", method))),
         mouse_bite_hole_mm=_positive(raw, "mouse_bite_hole_mm",
                                      profile.mouse_bite_hole_mm),
         mouse_bite_pitch_mm=_positive(raw, "mouse_bite_pitch_mm",
@@ -1346,7 +1346,7 @@ def _panel_checks(layout: PanelLayout, spec: PanelSpec, profile: FabProfile,
             f"panel substrate falls into {components} disconnected pieces — the "
             f"break tabs do not hold every board to the panel. Increase "
             f"tabs_per_edge, or add rails.")
-    mx = profile.max_panel_size_mm
+    mx = panel_limit(profile, "max_panel_size_mm", spec.break_method)
     if mx is not None and not (
             (pw <= mx[0] + _EPS and ph <= mx[1] + _EPS)
             or (pw <= mx[1] + _EPS and ph <= mx[0] + _EPS)):

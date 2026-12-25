@@ -16,7 +16,12 @@ dependencies = [
     "silkrein-parts ~= 0.1.0",
     "silkrein-analysis ~= 0.1.0",
     "silkrein-route ~= 0.1.0",
+    "pydantic>=2.0",
 ]
+
+[project.optional-dependencies]
+# reading a layout recipe from a datasheet
+extract = ["anthropic>=0.97.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

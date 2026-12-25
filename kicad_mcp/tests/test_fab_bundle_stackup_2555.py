@@ -209,7 +209,7 @@ def test_the_order_note_for_a_default_jlc_4layer_board(tmp_path):
     assert "is 0.155 mm wide on this board's stackup (under" in note   # SR-3120
     assert "solder mask: 0.01524 mm over the copper, 0.03048 mm over the" in note
     assert "dielectric 1 thickness_mm: this board 0.0994, JLC04161H-7628 0.2104" in note
-    assert "source: https://jlcpcb.com/impedance (retrieved 2026-11-09)" in note
+    assert "source: https://jlcpcb.com/impedance (retrieved 2026-12-24)" in note
     assert "finished thickness 1.6 mm +/- 0.16 mm" in note
     assert "Controlled-impedance net classes declared in the project: none." in note
     assert max(len(ln) for ln in lines) <= 78

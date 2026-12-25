@@ -452,6 +452,13 @@ Unlabelled priority is the normal case — don't label everything.
   copies it, `fab_profile=<key>` generates one. `allow_builtin_rules=True` is the
   explicit escape; a new one in product code must be ledgered in
   `tests/test_detached_board_refusal_2410.py::BUILTIN_OPT_INS`.
+- **A manufacturer's figures are data: `authoring/fab_data/*.toml` in `silkrein-core`
+  (#748).** Each has `published` (what the fab says, with page and date) and, where a
+  build is more careful, `design_default`. A fab check reads `fab_floor(profile, name)`;
+  what a build emits reads the `FabProfile` attribute. Re-reading a page changes
+  `published` and `read`, never a `design_default`: that moves every emitted board.
+  `kicad_mcp/scripts/check_fab_pages.py` compares the files with the pages.
+  `$SILKREIN_FAB_PROFILES` adds a directory of files. Format: `docs/fab_profiles.md`.
 - `Box2.merge` mutates in place and returns `None`. Trap for idiomatic code.
 - `Pad` has no parent-footprint pointer; build an index per query call.
 - **Pad rotation is handled by the OUTER footprint `(at fx fy frot)`** — pad

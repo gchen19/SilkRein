@@ -17,13 +17,8 @@ def _registered() -> set[str]:
 
 
 def _tool_version() -> dict:
-    from importlib import metadata
-
-    from silkrein.server import server_provenance
-    try:
-        version = metadata.version("kicad-mcp")
-    except metadata.PackageNotFoundError:
-        version = "unknown"
+    from silkrein.server import release_manifest, server_provenance
+    version = release_manifest.manifest()["release"] or "unknown"
     prov = server_provenance.provenance()
     try:
         kicad = _cli.version()

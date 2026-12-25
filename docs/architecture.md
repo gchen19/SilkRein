@@ -113,14 +113,15 @@ the EM loop (em).
 ### The legacy shell
 
 `kicad_mcp/kicad_mcp/` now holds only one-line aliases from every old module path
-to its moved module (kept until v1.0), real re-exporting packages for the old
+to its moved module (being retired, #638), real re-exporting packages for the old
 package paths (so a monkeypatch through either name reaches the same object, via
 `_mirror_package`), and `ci_solver_job` (run as a script by file path). Its
 `__init__` prepends `packages/*/src` to `sys.path`, which is how the
 `pip install -e kicad_mcp` route (CI's) finds the packages: that distribution
-does **not** declare the `silkrein-*` packages as dependencies. The
-`kicad-mcp` console script points at `kicad_mcp.server:main`, which runs
-`silkrein.server.server`.
+does **not** declare the `silkrein-*` packages as dependencies. The packages do
+not need it: each declares its own dependencies, and the `silkrein` bundle defines the
+`silkrein` command (`silkrein.server.server:main`). This distribution still defines
+`silkrein` and the old `kicad-mcp` through `kicad_mcp.server:main`, for that route.
 
 ---
 
@@ -253,7 +254,10 @@ surface. It decides nothing about a design.
   - `_parse`: `parse_board_spec`, 143 lines;
   - `_validate`: `validate_against_fab`, 180 lines;
   - `_rules`: `resolve_design_rules`, `stackup_provenance`;
-  - `_profiles` and `_fabs`: `FabProfile`, `get_fab_profile`, `list_fab_profiles`;
+  - `_profiles` and `_fabs`: `FabProfile`, `get_fab_profile`, `list_fab_profiles`. The
+    figures come from `fab_data/*.toml` (`fab_profile_data`, `fab_data_fields`), user
+    files from `$SILKREIN_FAB_PROFILES` (`fab_user_profiles`), and `fab_capabilities`
+    keeps published and design values apart (`docs/fab_profiles.md`);
   - `_stackup`: generated 2/4/6/N-layer stackups, `assign_planes`;
   - `_impedance`: `solve_impedance_stackup`, 212 lines, the largest function in core;
   - `_density`, `_mask`, `_stackup_check`.
@@ -333,7 +337,7 @@ surface. It decides nothing about a design.
    - `cli.py:448` points at "see :mod:`kicad_mcp.drc`";
    - `queries.py` points at `kicad_mcp.ipc`.
 
-   They are harmless until the v1.0 alias removal, at which point they become wrong.
+   They are harmless until the alias removal (#638), at which point they become wrong.
 7. **`_no_rules(strict=...)` is dead.** Its docstring says that since SR-2410 every path
    refuses, so `strict` changes nothing [V `drc.py:329`].
 8. **The README was stale** *(fixed alongside this review)*. `packages/silkrein-core/README.md` said the package is
@@ -2155,7 +2159,7 @@ Imports by package, counting import lines in `src/` [verified]: layout 94, schem
    - When an outline is requested, `outline_error_first` runs `board_outline_verdict` on a deep copy using the same `build_pcb` keywords, so placement probably runs twice on every build with an outline.
 4. **Templates are thin [verified].** There are 3 templates, all NE555, so the template library is close to a stub.
 5. **Inconsistent LLM defaults [verified].** `recipes/recipe_extractor.py:36` uses `DEFAULT_MODEL = "claude-opus-4-8"`, while the reviewer uses `claude-opus-5-5`.
-6. **Stale docstrings [verified].** 53 files across the four packages still name `kicad_mcp.*` paths in docstrings, for example `templates/__init__.py:17` shows `from kicad_mcp.authoring.templates import`. They will be wrong when the aliases go at v1.0.
+6. **Stale docstrings [verified].** 53 files across the four packages still name `kicad_mcp.*` paths in docstrings, for example `templates/__init__.py:17` shows `from kicad_mcp.authoring.templates import`. They will be wrong when the aliases go (#638).
 
 ---
 
@@ -2165,7 +2169,7 @@ Imports by package, counting import lines in `src/` [verified]: layout 94, schem
 This is the L4 bundle. It owns the FastMCP instance, the boundary plumbing every tool call passes through, the tool definitions (`tools/*.py`, plus openEMS's own registration), the tool profiles, the result summaries, provenance and the release manifest. Each tool body is meant to parse its arguments, call a lower package and shape the result.
 
 #### Entry points
-- `server/server.py:main`. The `silkrein` console script (and its old name `kicad-mcp`) resolves to it through the alias `kicad_mcp/kicad_mcp/server.py`, and so does `python -m kicad_mcp.server`.
+- `server/server.py:main`, the bundle's `silkrein` console script. In a `pip install -e kicad_mcp` venv, `silkrein`, its old name `kicad-mcp` and `python -m kicad_mcp.server` reach it through the alias `kicad_mcp/kicad_mcp/server.py`.
 - `server/mcp_app.py:mcp`, the single `FastMCP("silkrein")` instance.
 
 #### How it works [verified]
@@ -2224,7 +2228,7 @@ The server imports every package: layout 54 import lines, parts 49, analysis 29,
 3. **A wide import hub [verified].** `mcp_app.py` imports roughly 60 helpers from lower packages eagerly, under underscore names, and `server.py` re-exports them. Tool modules depend on `mcp_app` private names rather than on the packages directly, so any rename ripples through. Startup imports every package [inference: this matters for cold-start time; not measured].
 4. **Depends on a checkout [verified].** `tool_profiles.CHECKOUT_MAP` and `release_manifest.REPO` both use `parents[5]` to reach the repo root. Named profiles fail on a wheel install unless `KICAD_MCP_TOOL_GROUPS` is set. That blocks packaging as separate wheels.
 5. **Large tool modules [verified]:** `routing.py` 1249 lines, `parts.py` 1174, `placement.py` 1141, `authoring.py` 1105 (mostly the 435-line docstring), `signal_integrity.py` 1010.
-6. **Alias removal at v1.0 [verified].** 897 alias files and 53 docstrings still name `kicad_mcp.*`. The `kicad-mcp` console script also resolves through an alias. Removing them needs a plan: a deprecation warning on import, the console-script rename, and fixes to the docstring references.
+6. **Alias removal, tracked in #638 [verified].** 897 alias files and 53 docstrings still name `kicad_mcp.*`. The `kicad-mcp` console script also resolves through an alias. The bundle has its own `silkrein` script and the packages declare their dependencies, so they run without `kicad_mcp`; the tests, scripts and tool settings still have to move out before the folder can go.
 
 ---
 
@@ -2357,7 +2361,7 @@ Imports core (`cli`, `pin_roles`) and parts (`pin_functions`). **It imports noth
 2. **Bring the `build_project` knobs under control.** Nest the options, generate the MCP schema from `_BuildOptions`, add a parity test, and expose or deliberately drop the 31 library-only knobs.
 3. **Merge `_single_sheet_result` and `_multi_sheet_result`** before `project_builder_stages.py` crosses 1500 lines.
 4. **Split `ifa_tune.py`, `chip_antenna.py` and `distributed_elements.py`** (1498–1499 lines each) for real.
-5. **Prepare for v1.0 alias removal.** Rewrite the 53 `kicad_mcp.*` docstring references, plan the console-script rename, and remove the `parents[5]` checkout assumptions in `tool_profiles` and `release_manifest`.
+5. **Finish the alias removal (#638).** Rewrite the 53 `kicad_mcp.*` docstring references, decide whether the `kicad-mcp` command stays, and remove the `parents[5]` checkout assumptions in `tool_profiles` and `release_manifest`.
 6. **Fix the stale docs:** tool counts (139 / ~190 / "6-tool"), the README edges for firmware, and the `server.py` re-export claim.
 
 ---
@@ -2432,10 +2436,9 @@ ship as separate wheels:
    39 private analysis imports and about 12 layout→fab ones (`panelize` uses
    `pcb_writer` internals). Fix: publish one board model in core, then add an
    underscore-import rule to `layer_ratchet.py`.
-9. **Prepare the v1.0 alias removal.** 897 of the 928 files in
+9. **Finish the alias removal (#638).** 897 of the 928 files in
    `kicad_mcp/kicad_mcp/` are one-line aliases. 41–53 files still name
-   `kicad_mcp.*` paths in docstrings, and the console script is
-   `kicad_mcp.server:main`.
+   `kicad_mcp.*` paths in docstrings.
 
 ### 7.3 Size and complexity: the next ratchet failures
 

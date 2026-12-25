@@ -15,6 +15,7 @@ from pathlib import Path
 from .board_spec_model import BoardSpec
 from .board_spec_profiles import FabProfile
 from .board_spec_rules import stackup_provenance
+from .fab_capabilities import age_finding, fab_floor
 from .fab_stackup_catalog import compare_with_catalog, get_stackup
 from .fab_stackup_select import no_published_stackup_warning
 
@@ -181,20 +182,22 @@ def validate_pcb_against_fab(pcb: Path | str, fab_profile: str) -> dict:
             "message": (f"{n}-layer not supported by {profile.key} "
                         f"(supports {list(profile.supported_layers)})")})
     thickness = round(sum(lay.thickness_mm for lay in stack), 4)
-    if stack and thickness < profile.min_board_thickness_mm - 1e-9:
-        violations.append(_violation(
-            "board thickness", thickness, profile.min_board_thickness_mm,
-            "error"))
+    thinnest = fab_floor(profile, "min_board_thickness_mm")
+    if stack and thickness < thinnest - 1e-9:
+        violations.append(_violation("board thickness", thickness, thinnest, "error"))
     report, warnings = _board_file_check(profile, pcb, None)
     scan = scan_routed_board(pcb, profile)
     violations.extend(scan["violations"])
     warnings.extend(scan["warnings"])
+    fab_data, age_warnings = age_finding(profile)
+    warnings.extend(age_warnings)
     return {
         "ok": not violations,
         "profile": profile.key,
         "violations": violations,
         "warnings": warnings,
         "stackup_check": {"source": "board_file", "board_file": report},
+        "fab_data": fab_data,
         "not_checked": scan["not_checked"],
         **({"fab_profile_resolved": name.note()} if name.by_vendor else {}),
     }

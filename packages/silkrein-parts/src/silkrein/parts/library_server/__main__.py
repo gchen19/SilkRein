@@ -1,10 +1,10 @@
 """CLI entry for the KiCad HTTP library server.
 
-  python -m kicad_mcp.library_server serve [--library-dir DIR] [--host H]
+  python -m silkrein.parts.library_server serve [--library-dir DIR] [--host H]
                                            [--port P] [--token T]
     Start the HTTP server.  Blocks until SIGINT.
 
-  python -m kicad_mcp.library_server install [--library-dir DIR]
+  python -m silkrein.parts.library_server install [--library-dir DIR]
                                              [--server-url URL] [--token T]
     Write the .kicad_httplib config and print the lib-table rows the user
     needs to paste into KiCad's Manage Symbol/Footprint Libraries dialogs.
@@ -15,6 +15,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from silkrein.core.module_command import python_m
 from silkrein.parts.library_server import PartsHttpServer
 from silkrein.parts.library_server.installer import build_install_plan, emit_install_help
 
@@ -61,7 +62,7 @@ def _cmd_install(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="kicad_mcp.library_server",
+        prog=python_m("silkrein.parts.library_server"),
         description="KiCad HTTP-library server for kicad-mcp generated parts.",
     )
     sub = parser.add_subparsers(dest="cmd", required=True)

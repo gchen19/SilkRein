@@ -19,13 +19,14 @@ organisation. `LIMITATIONS.md` (search for "DigiKey's API agreement") lists thos
 
 ## Recommended: store the key once
 
-From `kicad_mcp/`, with its environment active, run this in your own terminal:
+With the server's environment active, run this in your own terminal. (An install made
+with `pip install -e kicad_mcp` needs the old name, `python -m kicad_mcp.credentials`.)
 
 ```bash
-python -m kicad_mcp.credentials set DIGIKEY_CLIENT_ID
-python -m kicad_mcp.credentials set DIGIKEY_CLIENT_SECRET
-python -m kicad_mcp.credentials set MOUSER_API_KEY
-python -m kicad_mcp.credentials status
+python -m silkrein.core.credentials set DIGIKEY_CLIENT_ID
+python -m silkrein.core.credentials set DIGIKEY_CLIENT_SECRET
+python -m silkrein.core.credentials set MOUSER_API_KEY
+python -m silkrein.core.credentials status
 ```
 
 The prompt does not echo, so the key stays out of your shell history. Each key
@@ -38,7 +39,7 @@ startup files. Restart the MCP server, then check `list_supply_backends`.
 `set` also reads a pipe, for a password manager:
 
 ```bash
-op read "op://Private/Mouser/api key" | python -m kicad_mcp.credentials set MOUSER_API_KEY
+op read "op://Private/Mouser/api key" | python -m silkrein.core.credentials set MOUSER_API_KEY
 ```
 
 ## Other sources

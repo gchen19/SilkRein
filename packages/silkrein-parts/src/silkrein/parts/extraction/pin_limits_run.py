@@ -1,7 +1,7 @@
 """SR-3177 — extract per-pin voltage limits for a list of datasheets into a cache.
 
-    python -m kicad_mcp.extraction.pin_limits_run --dry-run --corpus kicad_mcp/tests/datasets
-    python -m kicad_mcp.extraction.pin_limits_run a.pdf b.pdf:TPS61235P \\
+    python -m silkrein.parts.extraction.pin_limits_run --dry-run --corpus kicad_mcp/tests/datasets
+    python -m silkrein.parts.extraction.pin_limits_run a.pdf b.pdf:TPS61235P \\
         --cache-dir ~/.cache/silkroute/pin_limits --max-usd 10 [--key-file F]
 
 A PDF is named ``path`` or ``path:MPN``; without an MPN the label comes from
@@ -34,6 +34,7 @@ import sys
 from pathlib import Path
 
 from silkrein.core import pin_limits as PL
+from silkrein.core.module_command import python_m
 from silkrein.parts.extraction import bench_cost
 from silkrein.parts.extraction import pin_limit_extractor as X
 from silkrein.parts.extraction.model_config import DEFAULT_EXTRACTION_MODEL
@@ -174,7 +175,7 @@ def _run(jobs: list[tuple[dict, dict]], a: argparse.Namespace, cache_dir: Path) 
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m kicad_mcp.extraction.pin_limits_run",
+    ap = argparse.ArgumentParser(prog=python_m("silkrein.parts.extraction.pin_limits_run"),
                                  description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("pdfs", nargs="*", help="PDF or PDF:MPN")
     ap.add_argument("--corpus", type=Path, action="append", default=[],
