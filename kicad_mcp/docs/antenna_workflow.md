@@ -212,6 +212,22 @@ a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
    - **The band must fit the sweep (#636).** The window is 0.55–1.45 × f0, and
      a band that reaches past it is refused before the solve: put `f0_hz` near
      the middle of the band, or widen `f_min_hz` / `f_max_hz`.
+   - **Grade the laminate that will be built (#717).** The gate reads the board file's
+     `(stackup)`, which is what the antenna was drawn for. A fab's thickness counts the
+     copper: 0.8 mm of εr 4.4 in the file is ordered as "0.8 mm" and built, by JLCPCB's
+     published figures, as 0.73 mm of εr 4.5. On one inverted-F (PR 654) that alone moved
+     the worst in-band |S11| from −11.02 to −9.15 dB, across its −10 dB bar.
+     `stackup="jlcpcb_2layer"` grades the fab's published laminate, on a copy of the board
+     in `<stem>.antenna_stackups/`; `stackup` in the result names the source, the page and
+     what differs from the file. The thickness is matched to a published build within its
+     tolerance, or give `{"fab_profile": …, "finished_thickness_mm": 0.8}`. The solder
+     mask stays the one the board declares.
+   - **`corners=True`** solves the ends of the published thickness tolerance too: two more
+     full solves, four with `epsilon_r_tolerance` in the `stackup` dict (no fab in the
+     catalog publishes one, so it is yours to state). `passed` stays the nominal verdict;
+     a corner that fails is in `corners`, in `warnings`, and again in the fab package.
+     With `rules_only=True` the corner boards are written and none is solved: every one
+     reads `not_run`. Corners are skipped when the nominal laminate is refused.
    - **Copper the solve leaves out (#636)** — pads not at 0/90°, an SMD pad
      whose number its part uses again, Bezier curves, text, anything with no net — is
      named in `warnings`. Plated through-hole pads are in the solve since #659. In the

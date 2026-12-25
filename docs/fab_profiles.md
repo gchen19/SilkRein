@@ -80,6 +80,15 @@ that is no longer on them. It changes nothing. After reading a page again, updat
 values and its `read` date. Do not change a `design_default` with it: that changes
 every board built on the profile.
 
+## Read by the antenna gate
+
+`openems_antenna_gate(stackup=<profile>)` grades a board on the profile's published
+stackup, and `corners=True` at the ends of its thickness tolerance. For two layers
+JLCPCB prints no table, so the build is derived: `standard_thicknesses_mm` less the
+copper, with `board_thickness_tolerance_pct` from 1.0 mm up and
+`board_thickness_tolerance_under_1mm_mm` below. A ply in a stackup file may carry
+`tolerance_mm` and `epsilon_r_tolerance`; no fab in the catalog publishes the second.
+
 ## Not checked
 
 - **Copper weight.** Track and clearance are the figures for 1 oz. The ones for heavier
@@ -88,5 +97,5 @@ every board built on the profile.
 - These JLCPCB figures are recorded and read by no check: slot widths, castellated
   holes, distance of a component hole to a track, ring of a component hole, copper to
   board edge, gap between SMD pads, mask bridge, board size, plugged and filled via
-  sizes, tolerances. Of the hole to hole distances, KiCad checks the design default.
+  sizes, tolerances of outline, track width and impedance. Of the hole to hole distances, KiCad checks the design default.
 - HASL on a 6-layer HDI board: that profile has one list of finishes for 4 and 6 layers.

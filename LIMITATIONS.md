@@ -838,6 +838,14 @@ is brittle, and what to revisit.
   feature the fundamental shows as depends on the feed tap (SR-1056 measured a
   dip with no crossing from one tap and a crossing with no dip from another),
   and in a lossless model Prad = Pacc so radiated power cannot pick a mode.
+  ⚠ **It grades one laminate, by default the one the board file declares** (#717),
+  which is often not the one a fab builds: `stackup=<fab profile>` grades the
+  published one, and `corners=True` the ends of its thickness tolerance. No fab
+  in the catalog publishes a permittivity tolerance, so without the caller's
+  figure the corners vary the thickness alone; copper etch and mask thickness
+  are not varied, and the 2-layer JLCPCB core is derived, not published. A
+  failing corner is a warning, not a refusal. No corner had been solved
+  when this was written.
   The tolerance grades the nearest candidate of ANY kind (`nearest_feature`);
   the `resonance` reported beside it is the sweep's genuine |S11| dip (−6 dB
   or deeper, 3 dB clear on both sides, #359) when there is one, so a wide
