@@ -3296,13 +3296,14 @@ linking requirement → check → evidence. What it cannot do:
   `record_trace_check` refuses a pass read off the bare `ok` of the tools in
   `traceability/verdicts.py` (triage, the part and supply
   searches, the routers, `design_review`, `check_pinmux`, `check_antenna_proximity`,
-  `synthesize_design`), off an `ok` that
+  the frame antenna, `synthesize_design`), off an `ok` that
   stands beside a false or null verdict field (`all_within_budget`, `passed`,
   `drc_clean`, `no_crossings`, … — `VERDICT_FIELDS` there), and off a result that carries an
   `error` and no `ok: true`. The report judges a pass off that table
   in an older trace `inconclusive`; it holds no result to check for the other
-  two. **Not covered:** both lists are kept by hand (a test holds
-  only the fields made by `roll_up` to them, #791), so a tool in neither
+  two. **Not covered:** both lists are kept by hand (a test holds to
+  them only the fields whose value is a `roll_up` call written in place, not one
+  passed through a variable or a helper, #791), so a tool in neither
   whose result shows its failure under another field name or as a non-empty list,
   and a true field that answers another question, such as
   `counts.candidates >= 1`.
