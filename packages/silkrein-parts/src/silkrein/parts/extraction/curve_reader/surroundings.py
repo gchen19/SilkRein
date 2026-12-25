@@ -25,14 +25,16 @@ from silkrein.parts.footprints.triage_conditions import (
     to_unit,
 )
 
-__all__ = ["Caption", "Conditions", "axis_titles", "caption_of", "caption_side", "conditions_of",
-           "figure_lines", "page_line", "told_apart_by"]
+__all__ = ["Caption", "Conditions", "axis_titles", "bare_voltages", "caption_of", "caption_side",
+           "conditions_of", "figure_lines", "page_line", "told_apart_by"]
 
 FIGURE = re.compile(r"(?:figure|fig\.?)\s*(\d+(?:[-.\u2010-\u2013]\d+)*[A-Za-z]?)", re.IGNORECASE)
 # a caption, not a sentence that begins with "Figure 4 shows ..."
 _CAPTION = re.compile(FIGURE.pattern + r"(?![-.\u2010-\u2013]?\d|[A-Za-z]|\s+"
                       r"(?:(?:show|illustrate|depict|describe|give|present|plot|compare)s?"
                       r"|is|are|and|to|through|for|in)\b)", re.IGNORECASE)
+# the first word of one: that of the next plot can stand close to the end of this one's
+_FIG = re.compile(r"fig(?:ure|\.)", re.IGNORECASE)
 _BELOW = 75.0                   # how far from its frame a caption may stand
 _OTHERWISE = re.compile(r"\bunless otherwise|\bexcept as noted", re.IGNORECASE)
 
@@ -77,15 +79,29 @@ def _in_legend(page: Page, t: Text) -> bool:
                and p.box[3] - p.box[1] <= 0.4 and abs(p.box[1] - t.cy) <= 0.3 * t.height
                and t.x0 - 25 <= p.box[0] and p.box[2] <= t.x1 + 25 for p in page.paths)
 
+def _begin(words: list[Text]) -> list[Text]:
+    """The words "Figure" that a number with a stop goes after, as in a caption: "Figure
+    5-16." and not "see Figure 34 shows" of a text with wide spaces."""
+    return [w for w in words if _FIG.fullmatch(w.text) and any(
+        0 <= n.x0 - w.x1 <= w.height and abs(n.cy - w.cy) < 2
+        and re.fullmatch(r"\d[\d.\u2010-\u2013-]*[A-Za-z]?[.:]", n.text) for n in words)]
+
+
 def _column(page: Page, frame: Frame, frames: list[Frame]) -> list[Text]:
     """The lines of text over and under a frame, but not those in any frame or legend."""
     free = [w for w in page.words if w.upright and not any(f.holds(w.cx, w.cy) for f in frames)]
     words = [w for w in free if frame.x0 - 45 <= w.cx <= frame.x1 + 30]
     # "Figure" of a caption that begins further left than the axis's numbers
-    words += [w for w in free if w.cx < frame.x0 - 45 and re.fullmatch(
-        r"fig(?:ure|\.)", w.text, re.IGNORECASE) and any(
+    words += [w for w in free if w.cx < frame.x0 - 45 and _FIG.fullmatch(w.text) and any(
             0 <= n.x0 - w.x1 <= w.height and abs(n.cy - w.cy) < 2 for n in words)]
-    return [t for t in lines_of(words, gap=1.6) if not _in_legend(page, t)]
+    lines = [t for t in lines_of(words, gap=1.6, starts=_begin(words))
+             if not _in_legend(page, t) and not _FIG.fullmatch(t.text)]
+    mine = [t for t in lines if _CAPTION.match(t.text)
+            and min(t.x1, frame.x1) - max(t.x0, frame.x0) > 0.3 * frame.width]
+    # in the row of its own caption: the end of the one to the left, the start of the next
+    return [t for t in lines if t in mine or not any(
+        abs(o.cy - t.cy) < 0.5 * o.height and (t.x1 <= o.x0 or _CAPTION.match(t.text))
+        for o in mine)]
 
 
 def _under(lines: list[Text], frame: Frame, frames: list[Frame]) -> list[Text]:
@@ -219,7 +235,8 @@ def page_line(page: Page, frame: Frame) -> str | None:
 
 def figure_lines(page: Page) -> list[Text]:
     """The first line of every figure caption on the page."""
-    return [t for t in lines_of((w for w in page.words if w.upright), gap=1.6)
+    words = [w for w in page.words if w.upright]
+    return [t for t in lines_of(words, gap=1.6, starts=_begin(words))
             if _CAPTION.match(t.text)]
 
 
@@ -309,6 +326,25 @@ def _as_dict(given: Given, keys: set[str]) -> dict:
             for k, (lo, hi) in sorted(given.spans.items()) if k in keys}
 
 
+_BARE_VOLTAGE = re.compile(r"\d+(?:\.\d+)?[\s-]?V")
+
+
+def bare_voltages(labels: list[str], plot_texts: list[str], shown: set[str]) -> str | None:
+    """Which voltage the labels ``5V``, ``12V`` and ``24V`` of a converter's efficiency
+    against its load are: the input where the plot's own texts give the output, and the
+    reverse (#751). ``None`` where a label says anything else, or the plot gives neither,
+    both, a range, or a voltage that is not understood."""
+    if not labels or not {"efficiency_pct", "iout"} <= shown or not all(
+            _BARE_VOLTAGE.fullmatch(t.strip().translate(_DASHES)) for t in labels):
+        return None
+    plot = read_conditions("; ".join(map(_plain, plot_texts)) or None)
+    given = {k for k in ("vin", "vout") if k in plot.spans.keys() | plot.unsure}
+    if len(given) != 1 or "V" in _kinds(plot):
+        return None
+    low, high = plot.spans.get(*given, (0.0, 1.0))
+    return ({"vin", "vout"} - given).pop() if low == high else None
+
+
 def told_apart_by(labels: list[str]) -> set[str]:
     """What differs from curve to curve, so that only a curve's own label can say it: the
     conditions that a plot's labels give, and the unit of each amount in them that does not
@@ -318,14 +354,16 @@ def told_apart_by(labels: list[str]) -> set[str]:
 
 
 def conditions_of(label: str | None, plot_texts: list[str], page_text: str | None,
-                  shown: set[str], differs: set[str]) -> Conditions:
+                  shown: set[str], differs: set[str], volts: str | None = None) -> Conditions:
     """The conditions of one series. ``shown`` are the quantities of the plot's own axes,
     which are no conditions, and ``differs`` what only the label can give
     (:func:`told_apart_by`): a unit in it keeps the page's conditions of that kind out.
     Where the label and the plot disagree neither is taken. A range in the page's header is
-    that of its table of values: a curve is drawn at one point of it, so it is left out."""
+    that of its table of values: a curve is drawn at one point of it, so it is left out.
+    ``volts`` is what the plot's labels are if they are all bare (:func:`bare_voltages`)."""
+    said = f"{volts.upper()} = {label}" if volts and label else label
     own, plot, page = (read_conditions("; ".join(map(_plain, t)) or None)
-                       for t in ([label] if label else [], plot_texts,
+                       for t in ([said] if said else [], plot_texts,
                                  [page_text] if page_text else []))
     if "efficiency_pct" in shown and shown & {"iout", "vin"}:   # a converter's, no Bode plot
         own, plot = _switching(own), plot if "Hz" in differs else _switching(plot)

@@ -351,6 +351,18 @@ def tab_package_area(text: Any) -> float | None:
                  if rx.search(str(text or ""))), None)
 
 
+# Through-hole packages with a tab for a heat sink. A TO-92 has none, and IPAK is a TO-251.
+_UPRIGHT = re.compile(r"\bTO-?(?:3P|126|202|218|220|247|251|262|264)(?!\d)|\bI2?-?PAK\b"
+                      r"|\bPENTAWATT\b|\bMULTIWATT", re.IGNORECASE)
+
+
+def stands_upright(text: Any) -> str | None:
+    """The package's name if it stands on its leads with a tab for a heat sink, as a
+    TO-220 with any number of leads does (#755)."""
+    hit = _UPRIGHT.search(str(text or ""))
+    return hit[0] if hit and tab_package_area(text) is None else None
+
+
 def package_area(text: Any) -> Optional[float]:
     """Nominal outline area (mm²) for size ordering; ``None`` when unknown.
 

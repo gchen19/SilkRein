@@ -375,15 +375,27 @@ def _labels(frame: Frame, ticks: list[Tick]) -> dict[str, list[Tick]]:
             key=lambda k: -k.y)))}
 
 
-def _crossing(lines: list[Line], lo: float, hi: float, a: float,
-              b: float) -> tuple[list[float], list[float]]:
+def _side_of_box(ln: Line, across: list[Line], a: float, b: float) -> bool:
+    """Is ``ln`` the side of a box that stands at the frame's edge, as a legend's does? It
+    ends inside the frame, at a corner with a line of its own style. A gridline that is cut
+    by a box ends at the side of that box and not at its corner (#752)."""
+    inside = [e for e in (ln.lo, ln.hi) if a + 1.5 < e < b - 1.5]
+    return any(o.style == ln.style and o.length > 4 and abs(o.at - e) <= 0.7
+               and min(abs(o.lo - ln.at), abs(o.hi - ln.at)) <= 0.7
+               for e in inside for o in across)
+
+
+def _crossing(lines: list[Line], lo: float, hi: float, a: float, b: float,
+              across: list[Line]) -> tuple[list[float], list[float]]:
     """The positions between ``lo`` and ``hi`` of lines that cross the frame from ``a``
     to ``b``, or that touch one of its sides: a gridline, whole or cut by a label's box,
     or a tick mark. The second list has only those in a style that three of them share,
-    if any do: a line in a style of its own may be a level curve."""
+    if any do: a line in a style of its own may be a level curve. ``across`` are the lines
+    of the other direction, by which the sides of a box are known: they are left out."""
     found = [ln for ln in lines if lo - 0.6 <= ln.at <= hi + 0.6 and ln.length >= 1
             and ln.hi >= a - 6 and ln.lo <= b + 6
-            and (min(abs(ln.lo - a), abs(ln.hi - a), abs(ln.lo - b), abs(ln.hi - b)) <= 1.5)]
+            and (min(abs(ln.lo - a), abs(ln.hi - a), abs(ln.lo - b), abs(ln.hi - b)) <= 1.5)
+            and not _side_of_box(ln, across, a, b)]
     styles = [ln.style for ln in found]
     grid = [ln.at for ln in found if styles.count(ln.style) >= 3]
     return [ln.at for ln in found], grid or [ln.at for ln in found]
@@ -468,10 +480,10 @@ def calibrate(frame: Frame, page: Page, others: list[Frame]) -> tuple[Axis, Axis
     _check_labels(frame, page, side)
     level, upright = straight_lines(page.paths)
     x = _named("x", lambda: fit_axis(
-        side["bottom"], _crossing(upright, frame.x0, frame.x1, frame.y0, frame.y1),
+        side["bottom"], _crossing(upright, frame.x0, frame.x1, frame.y0, frame.y1, level),
         (frame.x0, frame.x1), upright=False))
     y = _named("y", lambda: fit_axis(
-        side["left"], _crossing(level, frame.y0, frame.y1, frame.x0, frame.x1),
+        side["left"], _crossing(level, frame.y0, frame.y1, frame.x0, frame.x1, upright),
         (frame.y0, frame.y1), upright=True))
     for why in (second_y_axis(frame, page.words, others, y),
                 second_x_axis(frame, page.words, others, side["top"], x)):

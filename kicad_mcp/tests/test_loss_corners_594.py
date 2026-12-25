@@ -193,7 +193,7 @@ def test_a_curve_at_another_switching_frequency_is_not_this_converters():
     slow = curve_at(span(500, 500, "kHz"))
     res = at("buck", FAST, pad(efficiency=[slow]))
     assert loss(res)["watts"] is None and check(res, "A")["status"] == "marginal"
-    assert "frequency: given at 500000 Hz" in check(res, "A")["note"]
+    assert "frequency: given at 500 kHz" in check(res, "A")["note"]
     assert not any("frequency is not compared" in w for w in res.get("warnings", []))
     here = at("buck", FAST, pad(efficiency=[curve_at(span(2, 2, "MHz")), slow]))
     assert check(here, "A")["status"] == "meets"
@@ -216,7 +216,7 @@ def test_a_curve_that_does_not_say_its_frequency_never_passes_for_one():
 def test_a_project_without_a_frequency_is_told_the_curves():
     res = at("buck", rail(5, 3.3, 3), pad(efficiency=[curve_at(span(500, 500, "kHz"))]))
     assert check(res, "A")["status"] == "meets"
-    assert any("measured at 500000 Hz: state operating_point.frequency" in n
+    assert any("measured at 500 kHz: state operating_point.frequency" in n
                for n in loss(res)["notes"])
 
 

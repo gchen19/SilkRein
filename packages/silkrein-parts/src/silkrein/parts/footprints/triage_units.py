@@ -99,8 +99,12 @@ class Quantity:
     unit: str
 
     def display(self) -> str:
-        u = self.unit.replace("degC", "°C")
-        return f"{self.value:g} {u}".rstrip()
+        u, value = self.unit.replace("degC", "°C"), self.value
+        if u == "Hz" and abs(value) >= 1e3:         # 2.1 MHz, not 2.1e+06 Hz (#756)
+            times, u = next((x for x in ((1e9, "GHz"), (1e6, "MHz")) if abs(value) >= x[0]),
+                            (1e3, "kHz"))
+            value /= times
+        return f"{value:g} {u}".rstrip()
 
 
 def _resolve_unit(token: str) -> Optional[tuple[str, float]]:
