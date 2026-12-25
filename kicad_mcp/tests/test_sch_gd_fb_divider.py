@@ -257,10 +257,10 @@ LEDGER = {
 # `SHIPPED`; GUARD since SR-3138. lt8640 left the set with SR-3369 (its verdict is
 # ACCEPT now, the side the eyeball lens was already on).
 # regulator_with_fb_and_indicator was in it from SR-3166, (0, 9) -> (0, 3), until #366
-# turned its LED round: (0, 9) -> (1, 3) is no gain. tps7h4012 left the set with SR-3535 (its lone pose reads
-# worse in the eyeball lens too) and is back since #642 (#760): (1, 21) -> (1, 19)
-# there, no gain in the selector frame. The set is DERIVED from the rows
-# (`test_ledger_names_every_row_where_the_lenses_disagree`).
+# turned its LED round: (0, 9) -> (1, 3) is no gain. tps7h4012 left the set with
+# SR-3535 (its lone pose reads worse in the eyeball lens too) and is back since #642
+# (#760): (1, 21) -> (1, 19) there, no gain in the selector frame. The set is
+# DERIVED from the rows (`test_ledger_names_every_row_where_the_lenses_disagree`).
 LENSES_DISAGREE = {"lmr33630", "tps7h4012"}
 
 # SR-2841 — what `GuardPolicy.lethal_shipped_hold` reads, for the row it was
