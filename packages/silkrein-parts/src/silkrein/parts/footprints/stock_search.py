@@ -22,6 +22,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, NoReturn
 
+from silkrein.core import sexpr
 from silkrein.core.kicad_install import stock_symbol_roots
 from silkrein.parts.footprints.kicad_builtin import _library_stamp
 from silkrein.parts.footprints.mpn_match import match_name
@@ -145,16 +146,12 @@ _EXTENDS = re.compile(r'\(extends\s+"((?:[^"\\]|\\.)*)"')
 _PIN_NUMBER = re.compile(r'\(number\s+"((?:[^"\\]|\\.)*)"')
 
 
-def _plain(text: str) -> str:
-    return re.sub(r"\\(.)", r"\1", text)
-
-
 def _symbol_blocks(text: str) -> list[tuple[str, str]]:
     starts = [(m[1], m.start()) for m in _TOP_SYMBOL.finditer(text)]
     if not starts:                  # another layout: by tokens, some ten times slower
         return [(name, text[a:b]) for name, a, b in _scan(text).symbols]
     ends = [at for _, at in starts[1:]] + [len(text)]
-    return [(_plain(name), text[at:end]) for (name, at), end in zip(starts, ends, strict=True)]
+    return [(sexpr.unescape(name), text[at:end]) for (name, at), end in zip(starts, ends, strict=True)]
 
 
 @dataclass
@@ -167,9 +164,9 @@ class _Raw:
 def _raw(block: str) -> _Raw:
     fields: dict[str, str] = {}
     for key, value in _PROPERTY.findall(block):
-        fields.setdefault("Description" if key == "ki_description" else key, _plain(value))
+        fields.setdefault("Description" if key == "ki_description" else key, sexpr.unescape(value))
     parent = _EXTENDS.search(block)
-    return _Raw(_plain(parent[1]) if parent else None,
+    return _Raw(sexpr.unescape(parent[1]) if parent else None,
                 frozenset(_PIN_NUMBER.findall(block)) - _MOUNTING,
                 fields)
 
