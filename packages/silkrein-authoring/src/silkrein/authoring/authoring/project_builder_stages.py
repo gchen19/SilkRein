@@ -56,6 +56,7 @@ from silkrein.authoring.authoring.stackup_decision import (
     note_stackup_decision,
     stackup_text_variables,
 )
+from silkrein.core.authoring.dru_owned_rule import empty_rules_file
 from silkrein.core.authoring.netlist_partition import (
     names_not_checked,
     net_name_warnings,
@@ -65,7 +66,7 @@ from silkrein.core.authoring.netlist_partition import (
 )
 from silkrein.core.authoring.pad_hole_rule import note_pad_holes
 from silkrein.core.authoring.pcb.cluster_spec import board_subsystems_restored
-from silkrein.core.authoring.via_hole_rule import via_hole_clearance_mm
+from silkrein.core.authoring.via_hole_rule import merge_via_hole_rule, via_hole_clearance_mm
 from silkrein.layout.authoring import pcb_writer
 from silkrein.layout.authoring.net_settings import (
     _board_net_settings,
@@ -896,6 +897,8 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
             or bool(_iso_ruleset.rules)
             # SR-2956: the fab's via-hole floor (JLC 0.20) is a DRU rule too.
             or via_hole_clearance_mm(circuit.board) is not None) else None)
+    if dru_path is None:    # #776: the last build's rule must not outlive its fab profile
+        merge_via_hole_rule(pcb_path.with_suffix(".kicad_dru"), circuit.board)
     _stamp_recipes_reporting_skips(opts, circuit, pcb_path, recipes, pcb_result)
     _names = with_nodes_without_pad(
         _parity_sync(opts, circuit, rules.sch_path, pcb_path, pcb_result, spec_dict, identity),
@@ -904,7 +907,8 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
     note_stackup_decision(pcb_result, pcb_path, circuit)  # SR-3112: reads it too
     note_ground_pour(pcb_result, pcb_path, circuit, recipes.ground_pour)   # #163
     dru_path = _merge_own_npth_rules(pcb_path, pcb_result, dru_path)  # #100
-    dru_path = note_pad_holes(pcb_path, circuit.board, pcb_result) or dru_path  # #548
+    dru_path = (note_pad_holes(pcb_path, circuit.board, pcb_result) or dru_path  # #548
+                or empty_rules_file(pcb_path))    # #776
     return _BoardResult(pro_result=pro_result, pcb_result=pcb_result, dru_path=dru_path,
                         xtalk_report=_xtalk_report, net_names=_names)
 
