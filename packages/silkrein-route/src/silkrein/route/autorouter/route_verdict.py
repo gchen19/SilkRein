@@ -96,6 +96,12 @@ STOPPED_WITH_BOARD = {"isolation_unchecked": "no isolation verdict",
                       "isolation_gate": "isolation violations on the routed board"}
 
 
+def stopped_with_board(result: dict, out_pcb: Path | str) -> bool:
+    """Was this route refused with its board written to ``out_pcb``? A pipeline has to pass
+    such a ``stage`` on: under a stage of its own the refusal is lost."""
+    return result.get("stage") in STOPPED_WITH_BOARD and Path(out_pcb).exists()
+
+
 def stamp_clean_verdict(result: Any) -> Any:
     """Make ``drc_clean`` + ``not_clean_reasons`` present on ``result``.
 

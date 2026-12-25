@@ -283,6 +283,27 @@ def test_a_net_the_probe_is_silent_on_is_not_walled(tmp_path, monkeypatch):
     assert [p.get("no_verdict") for p in out["probes"]] == [None, None, ["B"]]
 
 
+@pytest.mark.parametrize("also_failed", [True, False])
+def test_a_net_krt_reaches_only_below_the_rules_is_not_walled(tmp_path, monkeypatch, also_failed):
+    from silkrein.route.autorouter import routability_diagnose as rd
+    shut = {"A": "placement"}
+    _diagnoser(monkeypatch, {(False, 0): ([], shut), (False, 8): ([], shut), "bare": ([], shut)})
+    whole, asked = rd.diagnose_routability, []
+
+    def thin_on_the_bare_board(pcb, **kw):
+        d = whole(pcb, **kw)
+        asked.append(pcb)
+        if len(asked) == 3:
+            d = d | {"sub_rule_rescued": ["A"], "failed": d["failed"] if also_failed else []}
+        return d
+    monkeypatch.setattr(rd, "diagnose_routability", thin_on_the_bare_board)
+    out = ex.explain_route(str(_files(tmp_path)), cli=FakeCli(
+        b_routed={"unconnected_items": [_open("A", (1, 1), (4, 5))]}))
+    (row,) = out["rows"]
+    assert row["cause"] == "unknown" and "smaller than the rules allow" in row["evidence"]
+    assert out["probes"][-1]["below_the_rules"] == ["A"]
+
+
 def test_a_poured_net_needs_no_probe_and_a_zones_corner_is_not_the_gap(tmp_path, monkeypatch):
     calls = _diagnoser(monkeypatch, {})
     zone = (' (zone (net 3) (net_name "GND") (layer "F.Cu") (polygon (pts (xy 1 1) (xy 9 1) '

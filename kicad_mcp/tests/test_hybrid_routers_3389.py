@@ -172,6 +172,26 @@ def test_the_second_stage_finishes_around_the_first_stage_copper_locked(
     assert grader.seen[-1] == "o.kicad_pcb"   # graded against the caller's board, last
 
 
+@pytest.mark.parametrize("told,passed_on", [
+    ("isolation_gate", "isolation_gate"), ("isolation_unchecked", "isolation_unchecked"),
+    ("backend", "second")])
+def test_a_refusal_of_the_finished_board_is_passed_on(tmp_path, board, grader, monkeypatch,
+                                                      told, passed_on):
+    """The refused board is on disk: who grades it has to learn that it was refused (#143)."""
+    _external(monkeypatch, {"trouting": lambda t: _with(t, _seg("t1", 1, 3))}, [])
+    grader.queued["board.trouting.kicad_pcb"] = {"after": _report(unconnected=["B"])}
+
+    def fr(pcb_in, out, timeout_s):
+        Path(out).write_text(_with(Path(pcb_in).read_text(), _seg("fr1", 2, 9)))
+        return {"ok": False, "stage": told, "reason": "why", "pcb_out": str(out)}
+
+    out = tmp_path / "o.kicad_pcb"
+    res = engines.route_with_engine(board, "trouting_then_fr", out_pcb=out, fr_route=fr,
+                                    cli=object(), fr_version="2.5.0", timeout_s=600)
+    assert (res["ok"], res["stage"], res["reason"]) == (False, passed_on, "why")
+    assert ("(locked yes)" in out.read_text()) is (told == "backend")
+
+
 def test_a_finisher_that_drops_the_fixed_copper_is_reported(
         tmp_path, board, grader, monkeypatch):
     calls: list = []

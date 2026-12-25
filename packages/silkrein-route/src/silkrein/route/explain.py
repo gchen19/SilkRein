@@ -262,7 +262,8 @@ def _probe(pcb: Path, nets: list[str], *, planes: bool, ripup: int, timeout_s: f
             "closed": {n for n in nets if n in set(d.get("routed_nets") or ())
                        and n not in failed and n not in narrowed},
             # a partial answer: KRT said nothing of these
-            "silent": set(nets) - set(failed) - set(d.get("routed_nets") or ()),
+            "silent": set(nets) - set(failed) - set(d.get("routed_nets") or ()) - narrowed,
+            "narrowed": narrowed & set(nets),
             "seconds": d.get("elapsed_s")}
 
 
@@ -319,16 +320,20 @@ def _probe_staged(rows: list[dict], pcb: Path, bare: Path, facts: dict, *, timeo
                   backend) -> list[dict]:
     """Decide the open rows that have no cause yet. Returns what each probe said."""
     log: list[dict] = []
+    thin: set[str] = set()                    # reached, and only with copper under the rules
     waiting = {r["nets"][0]: r for r in rows if "cause" not in r and r["nets"][0]}
     layers = facts.get("plane_layers") or {}
     planes = bool(layers.get("allow_plane_layer_routing"))
 
     def ask(name: str, board: Path = pcb, only: list[str] | None = None, **kw) -> dict:
         out = _probe(board, only or sorted(waiting), timeout_s=timeout_s, backend=backend, **kw)
+        thin.update(out.get("narrowed") or ())
         log.append({"probe": name, "ok": out["ok"], "seconds": out.get("seconds"),
                     **({"reason": out["reason"]} if not out["ok"] else
                        {"closed": sorted(out["closed"]), "opened_instead": out["opened"],
-                        **({"no_verdict": sorted(out["silent"])} if out["silent"] else {})})})
+                        **({"no_verdict": sorted(out["silent"])} if out["silent"] else {}),
+                        **({"below_the_rules": sorted(out["narrowed"])}
+                           if out["narrowed"] else {})})})
         return out
     if not waiting:
         return log
@@ -369,9 +374,12 @@ def _probe_staged(rows: list[dict], pcb: Path, bare: Path, facts: dict, *, timeo
             if net in alone["closed"]:
                 _set(waiting.pop(net), "order", "KRT closes it on the unrouted board, and finds "
                      "no way to it past the copper laid since")
-            elif net not in alone["silent"]:
+            elif net not in alone["silent"] | alone["narrowed"]:
                 _set(waiting.pop(net), "walled_pad", "KRT finds no way to it even with no other "
                      "net routed; another router may")
+    for net in thin & set(waiting):
+        _set(waiting.pop(net), "unknown", "KRT finds a way to it only with a track or a gap "
+             "smaller than the rules allow: move parts or use a finer rule where the fab has one")
     return log
 
 

@@ -179,21 +179,29 @@ def test_a_route_that_has_a_board_does_not_say_there_is_none(stage, said):
     assert why.startswith(said)
 
 
-@pytest.mark.parametrize("inner,stage", [
-    ("isolation_unchecked", "isolation_unchecked"), ("backend", "fr_around_locked_krt")])
-def test_krt_then_fr_tells_an_unchecked_board_from_a_failed_route(tmp_path, monkeypatch, inner,
-                                                                  stage):
+@pytest.mark.parametrize("inner,board,stage", [
+    ("isolation_unchecked", True, "isolation_unchecked"),
+    ("isolation_gate", True, "isolation_gate"),
+    ("isolation_gate", False, "fr_around_locked_krt"),
+    ("backend", False, "fr_around_locked_krt")])
+def test_krt_then_fr_tells_a_refused_board_from_a_failed_route(tmp_path, monkeypatch, inner,
+                                                               board, stage):
     pcb = tmp_path / "b.kicad_pcb"
     pcb.write_text("(kicad_pcb)")
 
     def krt(_pcb, *, out_pcb, **_kw):
         out_pcb.write_text("(kicad_pcb)")
         return {"ok": True, "unconnected_after": 1}
+
+    def fr(_pcb, out, _s):
+        if board:
+            Path(out).write_text("(kicad_pcb)")
+        return {"ok": False, "stage": inner, "reason": "r"}
     monkeypatch.setattr(engines, "route_krt", krt)
     got = engines.route_krt_then_fr(
         pcb, out_pcb=tmp_path / "o.kicad_pcb", cli=_cli(LATE), krt_backend=None,
         fr_version="2.6.0", timeout_s=9,
-        fr_route=lambda *_a: {"ok": False, "stage": inner, "reason": "r"})
+        fr_route=fr)
     assert got["ok"] is False and got["stage"] == stage
 
 

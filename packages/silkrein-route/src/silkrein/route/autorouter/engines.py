@@ -68,7 +68,7 @@ from .orchestrator import (
     keep_route_artifacts,
 )
 from .routability import KiCadRoutingToolsBackend
-from .route_verdict import graded_result, is_routing_error
+from .route_verdict import graded_result, is_routing_error, stopped_with_board
 
 ENGINES = ("freerouting", "krt", "krt_guarded", "krt_then_fr", "best")
 #: What ``best`` runs unless told otherwise. ``krt_then_fr`` joined in SR-1527,
@@ -642,9 +642,7 @@ def route_krt_then_fr(
             "budget": {**(fr.get("budget") or {}), "timeout_s": timeout_s},
         })
         if not fr.get("ok"):
-            if fr.get("stage") != "isolation_unchecked":       # routed, not checked
-                result["stage"] = "fr_around_locked_krt"
-            return result
+            return _fr_stopped(result, out_pcb, krt_locks)
         result["stage"] = "fr_finished_around_locked_krt"
         if Path(out_pcb).exists():           # SR-2106: the input's lock state ships
             lock_summary["released"] = unlock_copper(Path(out_pcb), krt_locks)
@@ -665,6 +663,16 @@ def route_krt_then_fr(
             _warn_plane_tracks(result)
         result["pcb_out"] = str(out_pcb)
         return result
+
+
+def _fr_stopped(result: dict, out_pcb: Path, krt_locks) -> dict:
+    """``result`` of a Freerouting finish that failed. A refusal keeps its own stage, and its
+    board loses the locks we put on it."""
+    from .residual_route import unlock_copper
+    if stopped_with_board(result, out_pcb):
+        result["krt_locked"]["released"] = unlock_copper(out_pcb, krt_locks)
+        return result
+    return {**result, "stage": "fr_around_locked_krt"}
 
 
 def _reserve_follows_main_pass(timeout_s: float, reserve: float) -> dict:

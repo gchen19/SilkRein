@@ -259,10 +259,7 @@ def route_hybrid(
                         timeout_s=second_s, cli=cli,
                         allow_plane_layer_routing=allow_plane_layer_routing, base=base)
         if b is None:
-            return {**base, "ok": False, "stage": "second",
-                    "timed_out": bool(base["stages"]["second"].get("timed_out")),
-                    "reason": base["stages"]["second"].get("reason")
-                    or f"{second} produced no board"}
+            return _second_failed(base, second, out_pcb)
         result = {**b, **base, "ok": True, "stage": f"{second}_finished_around_{first}",
                   "pcb_out": str(out_pcb), "route_secs": round(time.time() - t0, 1)}
         return _grade_final(result, pcb, out_pcb, cli, verify, work,
@@ -273,10 +270,11 @@ def _run_second(second: str, a_out: Path, out_pcb: Path, work: Path, *, residual
                 fr_route, krt_backend, krt_options, timeout_s: float, cli,
                 allow_plane_layer_routing: bool, base: dict) -> dict | None:
     """Stage B on stage A's (ripped) board, its copper locked; unlocks on the
-    way out. Returns stage B's raw result, or ``None`` when it wrote nothing."""
+    way out. Returns stage B's raw result, or ``None`` when it failed."""
     from .engines import _copy_sidecars, route_krt
     from .external_arm import route_external
     from .residual_route import lock_for_router, unlock_copper
+    from .route_verdict import stopped_with_board
     locked = work / f"{a_out.stem}.locked.kicad_pcb"
     shutil.copy(a_out, locked)
     _copy_sidecars(a_out, locked)
@@ -300,11 +298,24 @@ def _run_second(second: str, a_out: Path, out_pcb: Path, work: Path, *, residual
     b.setdefault("route_secs", round(time.time() - t0, 1))
     base["stages"]["second"] = _stage_summary({**b, "engine": second})
     if not b.get("ok") or not out_pcb.exists():
+        if stopped_with_board(b, out_pcb):       # refused: its board stays, without our locks
+            unlock_copper(out_pcb, locks)
         return None
     released = unlock_copper(out_pcb, locks)
     base["first_copper_kept"] = {"locked": len(locks), "found_after": released,
                                  "all_kept": released == len(locks)}
     return b
+
+
+def _second_failed(base: dict, second: str, out_pcb: Path) -> dict:
+    """The pipeline's result when stage B failed. A refusal keeps its own stage."""
+    from .route_verdict import stopped_with_board
+    told = base["stages"]["second"]
+    refused = stopped_with_board(told, out_pcb)
+    return {**base, "ok": False, "stage": told["stage"] if refused else "second",
+            "timed_out": bool(told.get("timed_out")),
+            "reason": told.get("reason") or f"{second} produced no board",
+            **({"pcb_out": str(out_pcb)} if refused else {})}
 
 
 def _first_is_final(a: dict, a_out: Path, pcb: Path, out_pcb: Path, base: dict, cli,
