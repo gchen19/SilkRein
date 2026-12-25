@@ -3,7 +3,7 @@ did not keep.
 
 ``sch_at_mm`` on the entries of a per-unit part pins each unit's body on its own
 (``sch/unit_pins.py``); a legacy ``at_mm`` / ``rotation_deg`` the shipped sheet dropped is
-one warning naming the parts and the ``sch_*`` keys (``schematic_overrides``).
+one line with their number and the ``sch_*`` keys (``schematic_overrides`` has the poses).
 """
 from __future__ import annotations
 
@@ -139,7 +139,7 @@ def _lock(path: Path, poses: dict) -> str:
     return str(path)
 
 
-def test_the_warning_names_the_parts_and_the_keys_to_write(tmp_path):
+def test_the_warning_counts_the_parts_and_names_the_keys_to_write(tmp_path):
     spec = {"parts": [{"ref": "R1", "at_mm": [10, 10]}, {"ref": "R2", "at_mm": [20, 10]},
                       {"ref": "U1", "unit": 1, "at_mm": [30, 10]},
                       {"ref": "U1", "unit": 2, "at_mm": [40, 10], "rotation_deg": 90}]}
@@ -148,8 +148,10 @@ def test_the_warning_names_the_parts_and_the_keys_to_write(tmp_path):
         "U1#u2": ((99, 99), 0.0)})
     res = so.with_schematic_overrides(spec, {"files": {"lock": lock}, "warnings": []})
     (text,) = res["warnings"]
-    assert "at_mm of U1#u2; rotation_deg of U1#u2." in text
-    assert '{"ref": "U1", "unit": 2, ..., "sch_at_mm": [39.37, 10.16]}' in text
+    assert text == ("schematic: 1 part uses at_mm / rotation_deg, which the sheet does not keep; "
+                    "write sch_at_mm / sch_rotation_deg to hold a symbol (schematic_overrides)")
+    assert [(r["part"], r["key"], r["asked"], r["got"]) for r in res["schematic_overrides"]] == [
+        ("U1#u2", "at_mm", [40.0, 10.0], [99, 99]), ("U1#u2", "rotation_deg", 90.0, 0.0)]
     kept = {"parts": spec["parts"][:3]}
     assert so.with_schematic_overrides(kept, {"files": {"lock": lock}, "warnings": []}) \
         ["warnings"] == []
@@ -160,8 +162,8 @@ def test_a_turned_part_alone_is_shown_its_rotation_key(tmp_path):
     rows = so.schematic_overrides({"parts": [{"ref": "R1", "rotation_deg": 450}]},
                                   {"files": {"lock": lock}})
     text = so.legacy_pose_warning(rows)
-    assert "does not keep rotation_deg of R1." in text
-    assert '"sch_rotation_deg": 90}' in text
+    assert text == ("schematic: 1 part uses rotation_deg, which the sheet does not keep; "
+                    "write sch_rotation_deg to hold a symbol (schematic_overrides)")
     assert so.legacy_pose_warning([]) is None
 
 
@@ -176,4 +178,6 @@ def test_a_build_that_drops_legacy_poses_warns_with_and_without_a_lock(tmp_path,
     res = _build(spec, tmp_path, preserve_edits=preserve)
     lost = {r["part"] for r in res["schematic_overrides"] if r["key"] == "at_mm"}
     (text,) = [w for w in res["warnings"] if "sch_at_mm" in w]
-    assert lost and all(ref in text for ref in lost)
+    assert len(lost) > 1
+    assert text == (f"schematic: {len(lost)} parts use at_mm, which the sheet does not keep; "
+                    "write sch_at_mm to hold a symbol (schematic_overrides)")

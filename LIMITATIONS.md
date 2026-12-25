@@ -2607,8 +2607,9 @@ We adopted the direct-emit path. Much cleaner surface.
   exact; moving three of the five units 25.4 mm down opened a net on a unit nobody moved
   (the #397 shape), which the build refuses.
 - **Legacy `at_mm` / `rotation_deg` do not hold a symbol, and the build warns when the sheet
-  did not keep them (#716).** The warning names the parts and the `sch_*` keys to write. What
-  counts as kept is `schematic_overrides`' rule: the position after the one shift that keeps
+  did not keep them (#716).** The warning is one line: how many parts, and the `sch_*` key to
+  write (#828); `schematic_overrides` lists each part's asked and drawn pose. What counts as
+  kept is that list's rule: the position after the one shift that keeps
   the most parts of the sheet. A sheet with a single `at_mm` is therefore never warned about.
 - **The frame is the pins'.** The sheet is emitted in the translation that puts the
   position pins on their coordinates and is never re-centred; content past the A4
