@@ -215,13 +215,15 @@ def test_recipe_route_beats_baseline_live(tmp_path):
     bound = _bound()
     rules = keepout_crosstalk_rules(bound)
 
+    # #877: both boards from the search engine's sheet, whose net names are the spec's.
+    # A small sheet now goes to the rule layout by default (#771); its names are #788's.
     recipe_pcb = Path(build_project(
-        _SPEC, tmp_path / "recipe", project_name="tps61235",
+        _SPEC, tmp_path / "recipe", project_name="tps61235", sheet_layout="search",
         place_board=True, layout_recipes=["tps61235"],
         wide_net_escapes=True,                # let FR finish the wide VOUT/SW
         extra_lib_symbols=LIB_SYMBOLS)["files"]["pcb"])
     base_pcb = Path(build_project(
-        _SPEC, tmp_path / "base", project_name="tps61235",
+        _SPEC, tmp_path / "base", project_name="tps61235", sheet_layout="search",
         place_board=True, extra_lib_symbols=LIB_SYMBOLS)["files"]["pcb"])
 
     r_routed = tmp_path / "recipe.routed.kicad_pcb"

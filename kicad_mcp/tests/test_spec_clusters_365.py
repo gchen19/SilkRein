@@ -279,6 +279,13 @@ def _build(spec, out: Path):
     return build_project(spec, out, project_name="p")
 
 
+def _build_search(spec, out: Path):
+    """#877: both sides on the search engine. A ``clusters`` block sends a sheet there
+    (#771), so with the default the plain spec would go to the rule layout instead."""
+    from kicad_mcp.authoring import build_project
+    return build_project(spec, out, project_name="p", sheet_layout="search")
+
+
 @pytest.mark.slow     # two full sch_gd builds, ~130 s
 def test_a_cluster_restating_the_subsystems_emits_the_same_bytes(tmp_path):
     """No new information ⇒ no new bytes: ``signal_bus_crossing`` with its subsystems
@@ -289,8 +296,8 @@ def test_a_cluster_restating_the_subsystems_emits_the_same_bytes(tmp_path):
     for p in moved["parts"]:
         groups.setdefault(p.pop("subsystem"), []).append(p["ref"])
     moved["clusters"] = [{"name": n, "parts": refs} for n, refs in sorted(groups.items())]
-    a = _build(copy.deepcopy(base), tmp_path / "a")
-    b = _build(moved, tmp_path / "b")
+    a = _build_search(copy.deepcopy(base), tmp_path / "a")
+    b = _build_search(moved, tmp_path / "b")
     assert "declared_motifs" not in b
     for key in ("sch", "pcb"):
         assert Path(a["files"][key]).read_bytes() == Path(b["files"][key]).read_bytes(), key

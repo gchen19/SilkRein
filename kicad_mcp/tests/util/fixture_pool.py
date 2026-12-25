@@ -146,7 +146,11 @@ def build_sch_gd_and_pool(
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     spec = json.loads(Path(spec_path).read_text())
-    res = build_project(spec, out_dir, project_name=project_name, strict_footprints=False)
+    # #877: the toy specs pair symbols with placeholder footprints, so a wired pin may
+    # have no pad; #693 refuses that only under strict_net_merge, which this audit of
+    # the schematic obstacle pool does not need.
+    res = build_project(spec, out_dir, project_name=project_name, strict_footprints=False,
+                        strict_net_merge=False)
     if not res.get("ok"):
         msg = f"build_project refused {Path(spec_path).name}: {res}"
         raise AssertionError(msg)
