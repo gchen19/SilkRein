@@ -5185,6 +5185,17 @@ what it is.
   `.kicad_dru`, or appends to the user's own when no rule of that name is
   there, and reports it as `via_hole_rule` (`project_file.py`). A fab with no
   via-only floor (generic, PCBWay) gets no `.kicad_dru`.
+- **The rule follows the profile on a rebuild (#776).** A rebuild in the same
+  directory takes the rule out when the new profile publishes no distance, and
+  rewrites it when the distance differs; a `.kicad_dru` whose last rule goes
+  keeps its `(version 1)` line (`authoring/dru_owned_rule.py`, shared with
+  `pad_hole_size`). It is
+  recognised by its exact name, constraint and condition, so a rule of yours that
+  differs in any of them stays, and one you copied word for word does not.
+- **The other rules a build writes do not follow it.** When a rebuild writes no
+  rule at all, the last build's keep-out, impedance, pair, length, crosstalk,
+  isolation and own-peg rules stay in the file. Delete the `.kicad_dru` before
+  rebuilding a spec that dropped them.
 
 ---
 
