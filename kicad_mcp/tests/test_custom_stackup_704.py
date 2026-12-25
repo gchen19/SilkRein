@@ -33,6 +33,7 @@ USB = {"pair": ["USB_D+", "USB_D-"], "zdiff": 90}
 
 
 def _board(profile="jlcpcb_4layer", layers=4, targets=(RF_WIDE,), **kw) -> BoardSpec:
+    kw.setdefault("impedance_solve", "height")      # the default before #831
     return BoardSpec(layers=layers, fab_profile=profile, controlled_impedance=True,
                      impedance_targets=list(targets), **kw)
 
@@ -135,7 +136,7 @@ def _build(out: Path, *targets, **board) -> tuple[dict, Path]:
 
 
 def test_the_build_warns_that_the_stackup_is_custom_and_lopsided(tmp_path):
-    res, _ = _build(tmp_path, RF_WIDE)
+    res, _ = _build(tmp_path, RF_WIDE, impedance_solve="height")
     said = [w for w in res["warnings"] if w.startswith("stackup: ")]
     assert len(said) == 2
     assert "custom stackup" in said[0] and "not symmetric" in said[1]
@@ -144,7 +145,7 @@ def test_the_build_warns_that_the_stackup_is_custom_and_lopsided(tmp_path):
 
 
 def test_a_pairs_only_board_writes_the_project_record_it_always_wrote(tmp_path):
-    res, pcb = _build(tmp_path, USB)
+    res, pcb = _build(tmp_path, USB, impedance_solve="height")
     assert not [w for w in res["warnings"] if w.startswith("stackup: ")]
     assert res["stackup"]["published_stackup"] is True
     assert "layers unchanged" in res["stackup"]["decision_basis"]

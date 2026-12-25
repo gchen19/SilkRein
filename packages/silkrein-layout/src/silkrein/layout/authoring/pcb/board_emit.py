@@ -895,8 +895,8 @@ def _pcb_fiducials_and_stackup(
     warnings_out,
 ) -> tuple:
     """SR-760 fiducial sites (declared, plus the auto-placed set when asked), then the layer table,
-    setup block and board thickness from the stackup, back-solving dielectric heights for
-    controlled impedance.
+    setup block and board thickness from the stackup, solving trace widths (or, on request,
+    dielectric heights) for controlled impedance.
 
     Extracted verbatim from ``build_pcb`` (SR-1812).
     """
@@ -911,8 +911,8 @@ def _pcb_fiducials_and_stackup(
         warnings_out.extend(_fid_warn)
 
     # Layer table / setup-with-stackup / board thickness from the config.
-    # When controlled_impedance is set, the stackup's dielectric heights are
-    # back-solved to hit each impedance_target; the report rides on the result.
+    # When controlled_impedance is set, each impedance_target's width (or, with
+    # impedance_solve "height", the dielectric) is solved; the report rides on the result.
     ci_report: Optional[dict] = None
     if board is not None:
         if board.controlled_impedance and board.impedance_targets:

@@ -30,8 +30,8 @@ from .impedance_width import back_solves_heights, holds_stackup, solve_impedance
 def resolve_stackup(board: BoardSpec) -> list[StackupLayer]:
     """The stackup the emitter writes: the base stackup, with dielectric heights
     back-solved to hit each ``impedance_target`` when ``controlled_impedance``
-    is set. With no targets (or CI off) this is the base stackup unchanged, so
-    the byte-identical canary holds; so is ``impedance_solve: "width"`` (SR-2555)."""
+    is set and ``impedance_solve`` is ``"height"``. Otherwise (no targets, CI off,
+    or the default width solve) this is the base stackup unchanged."""
     if back_solves_heights(board):
         return solve_impedance_stackup(board)["stackup"]
     return _base_stackup(board)
@@ -100,7 +100,7 @@ def solve_impedance_stackup(board: BoardSpec, *,
     The returned ``stackup`` is a fresh list — the shared profile defaults are
     never mutated.
 
-    ``board.impedance_solve: "width"`` (SR-2555) holds the stackup and solves the
+    ``board.impedance_solve: "width"``, the default, holds the stackup and solves the
     widths instead (:func:`.impedance_width.solve_impedance_widths`).
     """
     if holds_stackup(board):

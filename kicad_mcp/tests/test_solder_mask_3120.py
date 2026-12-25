@@ -327,6 +327,7 @@ def test_an_inner_layer_solve_has_no_mask_to_speak_of():
 def test_the_height_solve_targets_the_masked_impedance():
     r = solve_impedance_stackup(parse_board_spec({
         "layers": 4, "fab_profile": "jlcpcb_4layer", "controlled_impedance": True,
+        "impedance_solve": "height",
         "impedance_targets": [{"net": "S", "z0": 50, "layer": "F.Cu", "width_mm": 0.2}]}))
     t = r["targets"][0]
     assert t["ok"] and t["solved_for"] == BASIS_MASKED
@@ -334,6 +335,7 @@ def test_the_height_solve_targets_the_masked_impedance():
     assert t["achieved_bare_ohm"] > 52.0
     bare = solve_impedance_stackup(parse_board_spec({
         "layers": 4, "controlled_impedance": True,
+        "impedance_solve": "height",
         "impedance_targets": [{"net": "S", "z0": 50, "layer": "F.Cu", "width_mm": 0.2}]}))
     assert bare["targets"][0]["solved_for"] == BASIS_BARE
     # under a mask the same width needs MORE dielectric for the same impedance

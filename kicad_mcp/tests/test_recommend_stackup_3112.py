@@ -440,7 +440,11 @@ def test_stackup_source_is_a_record_of_a_named_stackup():
     ({"layers": 4, "fab_profile": "jlcpcb_4layer", "target_thickness_mm": 1.2},
      "caller", None),
     ({"layers": 4, "fab_profile": "jlcpcb_4layer", "controlled_impedance": True,
+      "impedance_solve": "height",
       "impedance_targets": [{"net": "RF", "z0": 50, "width_mm": 0.2}]}, "caller", None),
+    # #831: the default solve leaves the profile's own stackup, which nobody chose
+    ({"layers": 4, "fab_profile": "jlcpcb_4layer", "controlled_impedance": True,
+      "impedance_targets": [{"net": "RF", "z0": 50, "width_mm": 0.2}]}, "default", None),
 ])
 def test_the_build_says_who_chose_and_records_it_only_when_somebody_did(
         tmp_path, board, source, names):

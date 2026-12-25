@@ -18,7 +18,9 @@ builds the files it always built.
 
 - **`impedance_ohm` needs `board.controlled_impedance: true`.** Without it the fab holds no
   impedance: the value is recorded, no width is solved, and the build warns. If
-  `board.impedance_targets` names the same net or pair, the ohms must agree.
+  `board.impedance_targets` names the same net or pair, the ohms must agree. The width is
+  solved on the fab's published stackup; `board.impedance_solve: "height"` changes the
+  dielectric heights instead, and the result is a custom stackup.
 - **`net_class` is a name, not a geometry.** A new class takes the widths its nets would have
   had, the largest of each when they differ. Naming a class that exists joins it as it is. A
   net whose solved impedance width the class cannot carry stays where it was, with a warning.
