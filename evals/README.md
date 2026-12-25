@@ -357,6 +357,38 @@ part first. Both chose by price themselves. The tool now names the field that wa
   exactly what happens: `straps_detected: 0`, `strap_conflicts: 0`.
   `require_straps_detected` turns "nothing was measurable" into a failure that
   says so, rather than a clean bill of health.
+
+  Every gate this layer states needs the same (#799). `coverage` holds the
+  status `verify` gives each check, and a stated cap fails when that status is
+  `not_assessed` or `failed`; `partly_assessed` passes, with the open part in
+  `reason`. `max_pin_voltage_violations` needs `min_pins_compared` pins compared
+  with an upper limit (default 1; 0 counts as 1). State a higher figure when the
+  brief makes one: most pins have no known rating, so 1 only rules out a check
+  that looked at nothing.
+
+  What a pass does not say: a voltage mismatch on an I2C, SPI, SWD or status net
+  is a warning, and `max_voltage_mismatches` does not count warnings.
+- **"No violations" gates** (#799, `judged.py`) — zero findings on an empty
+  project is not a pass. Each layer that gates on a count of findings says what
+  it judged, and fails when that is nothing:
+
+  | layer | needs |
+  |---|---|
+  | `L1_electrical` | a part in the schematic, a footprint on the board, and with `require_routed` a net that joins two pads. `board_only: true` drops the first, for a seed whose schematic is blank by design (the six antenna briefs): ERC proves nothing there |
+  | `L2_intent` | a golden with nets, or `roles` |
+  | `L4_legibility` | a part on the sheet it scores. Only the root sheet is scored, so a root sheet that holds nothing but sub-sheets fails |
+  | `system` | see above |
+  | `repair` | a baseline board with parts, and a readable `drc.json` |
+  | `L6_fab` | a file whose hash was checked; a routed net for `profile` |
+  | `mount_agreement` | a part whose package could be compared (`parts_decided`) |
+  | `mech` | a part with a known height |
+  | `respin` | a part of turn 0 still there; a lock file at turn 0 |
+
+  `tht`, `L3_sourcing`, `performance`, `part`, `antenna` and `si` had such a rule.
+  Three still pass on nothing, by choice: `via_ampacity` for a routed net with no
+  via (listed under `no_vias`), `recipe_companions` for a part with no recipe
+  (`nets_checked: 0`), and `decoupling` for a board with no sub-1 µF capacitor
+  (`hf_decouplers: 0`). A correct board can be any of these.
 - **si** (SR-536) — signal-integrity requirements, measured by **re-running the
   analysis tools on the emitted board**: `analyze_impedance` (per-net Z0 and
   differential Zdiff), `analyze_length_match` (bus and pair skew),
