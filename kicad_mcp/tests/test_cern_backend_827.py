@@ -257,6 +257,16 @@ def test_a_missing_file_is_not_taken_for_a_dead_network(upstream, tmp_path):
     assert lib.read("PcbLib/ICs SMD.pretty/lying.kicad_mod")
 
 
+def test_a_git_that_fails_is_not_a_file_that_is_missing(upstream, tmp_path, monkeypatch):
+    lib = PinnedCommit(tmp_path / "cache", url=upstream[0], commit=upstream[1], offline=True)
+    PinnedCommit(tmp_path / "cache", url=upstream[0], commit=upstream[1]).index()
+    (lib.root / "library.git" / "HEAD").unlink()
+    with pytest.raises(CernLibraryError, match="git ls-tree failed"):
+        lib.read("PcbLib/ICs SMD.pretty/lying.kicad_mod")
+    monkeypatch.setattr(cern_library.shutil, "which", lambda _name: None)
+    assert "git is not installed" in lib.available()[1]
+
+
 def test_a_failed_download_leaves_nothing_and_is_not_repeated_at_once(
         upstream, tmp_path, monkeypatch):
     lib = PinnedCommit(tmp_path / "cache", url=(tmp_path / "gone").as_uri(), commit=upstream[1])

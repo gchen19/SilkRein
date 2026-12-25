@@ -136,10 +136,10 @@ class PinnedCommit:
         return self.root / "library.git"
 
     def available(self) -> tuple[bool, str]:
+        if shutil.which("git") is None:
+            return False, "git is not installed; it downloads and reads the CERN KiCad libraries"
         if os.path.isdir(self._repo):
             return True, f"CERN KiCad libraries at {self.commit[:8]} (cached in {self.root})"
-        if shutil.which("git") is None:
-            return False, "git is not installed; it downloads the CERN KiCad libraries"
         if self.offline:
             return False, "not downloaded yet, and downloads are off for this call"
         return True, (f"CERN KiCad libraries at {self.commit[:8]} "
@@ -216,12 +216,12 @@ class PinnedCommit:
     def _blob_of(self, rel: str) -> str:
         """The hash of a file, from the listings: no download, so a file that is
         not in the library is told from a network that is not there."""
-        try:
-            return self._git(self._repo, "rev-parse", "--verify", "--quiet",
-                             f"{self.commit}:{rel}").decode().strip()
-        except CernLibraryError as exc:
+        # "100644 blob <hash>\t<path>", or nothing; a git that fails is another matter
+        entry = self._git(self._repo, "ls-tree", "-z", self.commit, "--", rel).split()
+        if len(entry) < 3 or entry[1] != b"blob":
             msg = f"CERN's library at {self.commit[:8]} has no file {rel!r}"
-            raise _NotInLibraryError(msg) from exc
+            raise _NotInLibraryError(msg)
+        return entry[2].decode()
 
     def index(self) -> Path:
         """SQLite needs a real file."""
