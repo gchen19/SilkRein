@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "Capability-group map for evals/report.py --coverage. Tracked, hand-maintained: a tool absent here shows up in the report as (ungrouped) rather than being silently dropped from the denominator. Supersedes the hand-computed first pass in design/evals_coverage_expansion_2026-07-25.md section 1.1.",
-  "profiles_note": "Tool-surface profiles for the MCP server (#2584): KICAD_MCP_TOOL_PROFILE=<name>[,<name>] registers only the union of these groups' tools, plus the single tools a profile lists under `tools`; unset or `all` registers every tool. Read by kicad_mcp/kicad_mcp/tool_profiles.py. Every group must be in at least one profile, and every profile must include `introspection` (server_info reports the active profile) - kicad_mcp/tests/test_tool_profiles.py holds both.",
+  "profiles_note": "Tool-surface profiles for the MCP server (SR-2584): KICAD_MCP_TOOL_PROFILE=<name>[,<name>] registers only the union of these groups' tools, plus the single tools a profile lists under `tools`; unset or `all` registers every tool. Read by kicad_mcp/kicad_mcp/tool_profiles.py. Every group must be in at least one profile, and every profile must include `introspection` (server_info reports the active profile) - kicad_mcp/tests/test_tool_profiles.py holds both.",
   "profiles": {
     "review": {
       "label": "Review a finished board before fabrication: design_review first, then the tools its rows and unlocks name",

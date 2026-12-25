@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 from silkrein.core.analysis.board_stackup import resolve_board_stackup
@@ -96,7 +97,8 @@ def test_a_fab_profile_grades_the_laminate_the_fab_builds(board, solve):
     s = r["stackup"]
     assert (s["source"], s["fab_profile"]) == ("fab_profile", "jlcpcb_2layer")
     assert (s["finished_thickness_mm"], s["thickness_tolerance_mm"]) == (0.8, 0.1)
-    assert s["solved_board"] == str(solved) and s["source_url"].startswith("https://jlcpcb.com")
+    assert s["solved_board"] == str(solved)
+    assert urlsplit(s["source_url"]).hostname == "jlcpcb.com"
     assert [(d["field"], d["board"], d["catalog"]) for d in s["differs_from_board_file"]] == [
         ("thickness_mm", 0.8, 0.73), ("epsilon_r", 4.4, 4.5)]
     assert any("not on the laminate the board file declares" in w for w in r["warnings"])
