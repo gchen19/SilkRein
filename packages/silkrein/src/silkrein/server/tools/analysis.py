@@ -19,6 +19,7 @@ from silkrein.server.mcp_app import (
     check_pin_voltage_tolerance,
     check_power_cycles,
     check_strap_conflicts,
+    check_support_pins,
     check_voltage_mismatch,
     derive_boot_sequence,
     describe_project,
@@ -259,7 +260,9 @@ def check_pin_voltage_tolerance_tool(
 def enhanced_erc_report(project_path: str) -> dict:
     """Run all Phase 13a analyses and return a bundled report.
 
-    Includes power tree, enable tree, cycle check, and mermaid diagrams.
+    Includes power tree, enable tree, cycle check, and mermaid diagrams, and
+    ``support_pins`` (#743): bootstrap, compensation and soft-start pins, which
+    ERC does not judge because they are passive, and pins of unknown purpose.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)
@@ -278,6 +281,7 @@ def enhanced_erc_report(project_path: str) -> dict:
             "mermaid": render_enable_tree(et),
         },
         "cycles": cycles,
+        "support_pins": check_support_pins(g),
     }
 
 

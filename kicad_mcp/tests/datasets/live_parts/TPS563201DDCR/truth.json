@@ -313,7 +313,8 @@
   {
    "number": "6",
    "name": "VBST",
-   "type": "output",
+   "type": "passive",
+   "datasheet_type": "output",
    "evidence": "Type O. 'Supply input for the high-side NFET gate drive circuit. Connect 0.1 uF capacitor between VBST and SW pins.'",
    "page": 3
   }
