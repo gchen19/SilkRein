@@ -1857,9 +1857,11 @@ It runs stages in this order:
 2. **DRC record** (`fab_drc.board_drc_record`, SR-2288). It runs `kicad-cli pcb drc` with
    schematic parity into `drc.json`. The verdict is `pass`, `fail` or `unchecked`. The default
    only warns; `strict_drc=True` turns findings into errors.
-3. **Gerbers.** `cli.export_gerbers(check_zones=refill_zones)` runs, then `_check_zone_refill`
-   reports which layers' stored fill changed (SR-2309).
-4. **Drill.** Excellon files plus the hit-count report and the PDF map.
+3. **Gerbers.** `cli.export_gerbers(check_zones=refill_zones)` plots the fab layers
+   (`core.gerber_layers`; `extra_gerber_layers` adds others), then `_check_zone_refill`
+   reports which layers' stored fill changed (SR-2309) and `fab_gerber_layers` warns about a
+   layer the board uses that got no file (#708).
+4. **Drill.** Separate PTH and NPTH Excellon files plus the hit-count report and a PDF map of each.
 5. **Pick-and-place with DNP reconcile** (`fab_dnp.reconcile`, SR-2607). The footprint's DNP flag
    is set from the symbol in a staged copy (`asm_pcb`), so P&P and BOM drop the same parts.
    `check_pos` verifies this, and `cleanup` removes the copy after the panel export. The file is on

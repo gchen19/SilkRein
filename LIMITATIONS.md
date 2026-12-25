@@ -5831,8 +5831,21 @@ flow depends on them, neither is a gate.
   had two phantom zero-thickness dielectrics outside the copper, and the outer
   layers were no longer the copper the mask rides on). A board KiCad itself
   made (solar_charger, whose layer table has the paste layers) keeps its paste
-  entries on 10.0.9. Not changed: the emitter still omits the paste layers from
-  the layer table.
+  entries on 10.0.9. Since #105 the emitter declares `F.Paste` / `B.Paste` too,
+  so a board built now gets its paste gerbers; one built before that does not.
+- **Gerbers are the fab layers, and drill files are separate for plated and
+  non-plated holes (#708).** `export_gerbers` plots copper, mask, paste, silkscreen
+  and Edge.Cuts; courtyard, Fab, margin, adhesive and User layers are plotted only
+  when `export_fab_package(extra_gerber_layers=[...])` names them. What follows:
+  - KiCad writes no file for a layer the board does not declare. A pad on `F.Paste`
+    on a board without that layer (an emitted board from before #105) gets no
+    stencil opening. The export warns and `gerber_layers.missing` names the layer; it
+    does not add the layer, and `ok` stays true.
+  - A note drawn on the board on `Dwgs.User` (solar_charger has 7 such items) is
+    not in the package unless asked for; `gerber_layers.not_plotted` and a warning
+    count them. Items inside footprints are not counted: a glue dot on `F.Adhes`
+    is left out with nothing said.
+  - KiCad always writes `-NPTH.drl`, with no hits on a board that has no such hole.
 - **A board whose mask `material` is edited in KiCad loses the second figure,
   and the readers now say so (SR-3151).** KiCad shows that string in Board Setup;
   picking one of its own materials ("Dry Film", "Epoxy", "Liquid Ink") or
