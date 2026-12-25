@@ -244,3 +244,21 @@ def test_kicad_holds_pad_holes_apart_and_lets_vias_closer(tmp_path):
     errors = _errors(pcb, "hole_to_hole")             # the header's holes: 0.40 mm
     assert len(errors) == 3
     assert all("pad_hole_to_hole" in e and "0.4500 mm; actual 0.4000" in e for e in errors)
+
+
+# --- 5. laser microvias --------------------------------------------------------------
+
+@pytest.mark.parametrize("key", ["jlcpcb_4layer", "jlcpcb_6layer", "jlcpcb_hdi_6layer"])
+def test_a_microvia_is_held_to_the_published_pad_and_hole(key):
+    from silkrein.core.authoring.board_spec import hdi_design_rules
+    rules = hdi_design_rules(_board(key))
+    assert (rules["min_microvia_diameter"], rules["min_microvia_drill"]) == (0.225, 0.075)
+    assert rules["min_via_diameter"] == 0.225
+    # the escape's own microvia, 0.30 on 0.15 mm, still passes: its ring is the published one
+    assert rules["min_via_annular_width"] == pytest.approx((0.225 - 0.075) / 2)
+
+
+def test_pcbway_microvias_do_not_move():
+    from silkrein.core.authoring.board_spec import hdi_design_rules
+    rules = hdi_design_rules(_board("pcbway_hdi_multilayer"))
+    assert (rules["min_microvia_diameter"], rules["min_microvia_drill"]) == (0.2, 0.1)

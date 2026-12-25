@@ -102,11 +102,8 @@ def test_the_figures_a_build_may_undercut_are_the_known_ones():
            for k, p in fabs.FAB_PROFILES.items()}
     std = {"min_panel_tab_mm"}
     assert {k: v for k, v in got.items() if v} == {
-        "jlcpcb_2layer": std, "jlcpcb_multilayer": std,
-        "jlcpcb_4layer": std | {"min_microvia_diameter_mm"},
-        "jlcpcb_6layer": std | {"min_microvia_diameter_mm"},
-        "jlcpcb_hdi_6layer": {"min_board_thickness_mm",
-                              "min_microvia_diameter_mm", "min_panel_tab_mm"}}
+        "jlcpcb_2layer": std, "jlcpcb_multilayer": std, "jlcpcb_4layer": std,
+        "jlcpcb_6layer": std, "jlcpcb_hdi_6layer": std | {"min_board_thickness_mm"}}
 
 
 # --- which side a check reads ----------------------------------------------------

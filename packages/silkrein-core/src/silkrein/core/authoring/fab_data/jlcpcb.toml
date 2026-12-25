@@ -508,7 +508,6 @@ options = [{ value = [599, 497], applies_to = "boards under 0.8 mm" }]
 
 [capabilities.microvia.min_microvia_drill_mm]
 published = 0.075
-design_default = 0.10
 unit = "mm"
 source = "hdi"
 quote = "0.075–0.125 mm"
@@ -517,7 +516,6 @@ options = [{ value = 0.10, applies_to = "the default laser hole" }]
 
 [capabilities.microvia.min_microvia_diameter_mm]
 published = 0.225
-design_default = 0.20
 unit = "mm"
 source = "hdi"
 quote = "Laser drilled; the corresponding pad diameter should be at least 0.15 mm larger than the blind-via diameter."
