@@ -52,6 +52,12 @@ Three layers, all offline-testable:
    ``output_current >= 300 mA`` without a stated load still means that a dropout
    ``@ 10mA`` is not enough.
 
+   An amplifier's ``closed_loop_gain`` (V/V, no unit; -1 for an inverting stage) is held to
+   its ``min_stable_gain``, which only a datasheet gives (:mod:`.triage_stability`). For an
+   ``mlcc`` the supply, the input or the output voltage is the one across it, and a class-II
+   part's ``capacitance`` is ``marginal`` until its record says what is left there
+   (:mod:`.triage_bias`, #713).
+
    A supply range that is given at 25 °C alone holds where the part operates (#723).
 
    A constraint on ``switch_current_limit`` may say ``"senses": "peak"`` or ``"valley"``, as

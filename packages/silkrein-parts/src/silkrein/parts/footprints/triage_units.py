@@ -57,6 +57,11 @@ _UNIT_ALIASES: tuple[tuple[str, str, float], ...] = (
     ("V/sqrtHz", "V/SQRTHZ", 1.0),
     ("V/sqrtHz", "V/√HZ", 1.0),
     ("V/sqrtHz", "V/RTHZ", 1.0),
+    # Op-amp current noise, offset drift, phase margin and a gain as a ratio (#713).
+    *(("A/sqrtHz", f"A/{t}", 1.0) for t in ("SQRTHZ", "√HZ", "RTHZ")),
+    *(("V/degC", f"V/{t}", 1.0) for t in ("°C", "DEGC", "C", "K")),
+    *(("deg", t, 1.0) for t in ("DEG", "DEGREE", "DEGREES", "°")),
+    ("", "V/V", 1.0),
     # Radio silicon (SR-331): RF output power / sensitivity in dBm (logarithmic —
     # magnitude compares fine, negatives allowed) and serial/air data rate in
     # bit/s. "8dBm" → 8 dBm; "-95dBm" → -95 dBm; "2Mbps" → 2e6 bps.
@@ -88,8 +93,8 @@ def tidy(x: float) -> float:
 class Quantity:
     """A parsed physical quantity in its canonical unit.
 
-    ``unit`` is one of ``V A ohm F H C s Hz W % mm degC V/us V/sqrtHz Vpp dBm dB
-    bps degC/W ppm/degC`` or ``""`` (dimensionless). ``value`` is already
+    ``unit`` is one of ``V A ohm F H C s Hz W % mm degC deg V/us V/sqrtHz A/sqrtHz
+    V/degC Vpp dBm dB bps degC/W ppm/degC`` or ``""`` (dimensionless). ``value`` is already
     scaled: ``parse_quantity("300mV")`` → ``Quantity(0.3, "V")``. Memory sizes parse to
     a *dimensionless* Quantity whose magnitude is in KB (the field name carries the
     unit, e.g. ``flash_kb``).

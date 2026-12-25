@@ -35,6 +35,7 @@ _SHARED_WORDS = frozenset({"current", "voltage", "output", "input", "supply", "m
 #: Names whose words mislead: the field each is here, or none.
 _KNOWN_NAMES = {
     "supply_current": "quiescent_current", "Current - Supply (Max)": "quiescent_current",
+    "unity_gain_stable": "min_stable_gain", "decompensated": "min_stable_gain",
     "Drive Voltage (Max Rds On, Min Rds On)": None,  # a gate drive, no resistance
     "Noise - 10Hz to 10kHz": None,                   # not the noise from 0.1 to 10 Hz
     "Current - Drain (Idss) @ Vds (Vgs=0)": None}    # a leakage, no rating
@@ -77,6 +78,11 @@ def known_fields(part_class: str, with_datasheets: bool) -> set[str]:
     return fields | set(QUANTITIES) if with_datasheets else fields
 
 
+def _with_datasheet(vocab: dict) -> dict[str, list[str]]:
+    """The class's fields for finding a near name, those only a table gives included."""
+    return {**{f: [] for f in vocab["datasheet_fields"]}, **vocab["fields"]}
+
+
 def unknown_constraint_error(req: PartRequirement,
                              with_datasheets: bool) -> dict | None:
     """A structured error when a constraint names a field nothing supplies.
@@ -92,7 +98,7 @@ def unknown_constraint_error(req: PartRequirement,
     vocab = class_vocabulary(req.part_class)
     listed = [f for f in unknown if f in QUANTITIES]
     hints = {f: n for f in unknown if f not in QUANTITIES
-             and (n := _nearest_field(f, vocab["fields"])) is not None}
+             and (n := _nearest_field(f, _with_datasheet(vocab))) is not None}
     return {"ok": False,
             "error": f"constraints name fields the {req.part_class} class "
                      f"does not have: {', '.join(unknown)} (fields: "
@@ -115,10 +121,11 @@ def unknown_ranking_error(req: PartRequirement, weights: Any, with_datasheets: b
         unknown = [str(n) for n in names if n not in known]
         if not unknown:
             continue
-        fields = class_vocabulary(req.part_class)["fields"]
+        vocab = class_vocabulary(req.part_class)
+        fields = vocab["fields"]
         listed = [n for n in unknown if n in QUANTITIES]
         hints = {n: near for n in unknown if n not in QUANTITIES
-                 and (near := _nearest_ranked(n, fields, special)) is not None}
+                 and (near := _nearest_ranked(n, _with_datasheet(vocab), special)) is not None}
         guess = f". Did you mean {', '.join(dict.fromkeys(hints.values()))}?" if hints else ""
         table = f". Only a datasheet table gives {', '.join(listed)}" if listed else ""
         return {"ok": False,

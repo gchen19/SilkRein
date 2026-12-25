@@ -212,7 +212,9 @@ CLASS_ATTRIBUTE_MAPS: dict[str, dict] = {
             _PACKAGE,
         ),
         "datasheet": (*_INPUT_RANGE, "output_swing_headroom", "cmrr_db", "psrr_db",
-                      "input_offset_current", "theta_ja"),
+                      "input_offset_current", "input_offset_drift",
+                      "input_current_noise_density", "open_loop_gain_db", "phase_margin",
+                      "min_stable_gain", "theta_ja"),
     },
     "adc": {
         "display": "analog-to-digital converter",

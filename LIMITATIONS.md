@@ -3926,8 +3926,33 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
 - **Offset drift is a remark, not a verdict (#678).** With `ambient` stated and an offset given at
   another temperature, the check's note says what the table's own drift row (in µV/°C) would add.
   The check stays `marginal` even where the sum is within the limit: a drift is an average over
-  its range. The sum leaves out the common-mode and supply error. Drift is no quantity to
-  constrain or rank on.
+  its range. The sum leaves out the common-mode and supply error. To limit
+  the drift itself, constrain `input_offset_drift` (#713).
+- **An op-amp is checked for stability only if you state its gain (#713).** Give
+  `operating_point.closed_loop_gain` in V/V, 1 for a buffer and negative for an inverting stage:
+  each part's `min_stable_gain` is then held to the noise gain (2 for a gain of -1), and a part
+  for which no table gives it is `marginal`. No distributor lists it, and it often stands only in
+  the text of the first page, which `extract_electrical_characteristics` mostly leaves out: ask for
+  that page with `pages`, or add the row by hand. A capacitive load, the feedback network and the
+  layout can make a stage oscillate that passes. `open_loop_gain_db`, `phase_margin`,
+  `input_offset_drift` and `input_current_noise_density` come only from a table too; the load or
+  capacitance a gain or a margin was measured with is not compared. Settling time,
+  capacitive-load drive, distortion and the AEC-Q grade are still no fields.
+- **A ceramic capacitor is held to the voltage across it only if you state one (#713).** For an
+  `mlcc`, `operating_point.supply`, `input_voltage` or `output_voltage` is that voltage (the highest,
+  if several are given). A class II part (X5R, X7R, ...) that passes `capacitance` at 0 V is then
+  `marginal`, and so is one with an unknown dielectric, until its record has `dc_bias_curve` or
+  `effective_capacitance`; nothing is estimated here, and nothing taken off for tolerance,
+  temperature or ageing. No distributor gives either figure, so a search alone always ends
+  `marginal`. Without a stated voltage the check is at 0 V and a warning names the parts.
+- **A `weighted` score is a geometric mean of ratios (#713).** Ten times worse scores 0.1, whatever
+  else is in the list, so a third part does not turn the order of two that have every value. What has
+  no ratio has a fixed scale instead, which is this tool's choice and stands in the result: 20 dB as
+  a factor of ten, 10 K and ten times the stock as a factor of two, 1 V of headroom as a factor of
+  ten. Three things can still depend on the list: a missing value scores 0.001, or as the worst value
+  present if that is lower; a value that is not given at the operating point counts as missing
+  once another part's is given there (#590); and junction temperatures that the board model cannot
+  tell apart are grouped from the best part down (#594).
 - **Without an `operating_point` a figure passes wherever it was measured.** `warnings` says so
   and names what passes on a typical figure alone (#678); the status does not change. With a
   half-filled one it names what passes at a single temperature, supply, load or common mode that
@@ -3940,8 +3965,8 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   a leadless part). A courtyard is larger for every package. A name that fixes no
   size (`DSBGA-6`, `WLCSP`, `Module`, `LQFP-48`) is unknown unless the string gives
   one: it ranks after the known ones and the reason says "unknown" (`weighted`
-  scores it level with the largest known one, so MPN order can put it before that
-  one). SOIC, MSOP, TSSOP and SOT-23 names cover several bodies: a stated size
+  scores it as a thousand times larger than the smallest one).
+  SOIC, MSOP, TSSOP and SOT-23 names cover several bodies: a stated size
   (`16-SOIC (10.3x7.5)`) is used, with the leads added, and a stated width alone
   (`7.50mm Width`, in either DigiKey package parameter) picks the usual body of
   that width. A width or a lead count that is not in the table is unknown.
