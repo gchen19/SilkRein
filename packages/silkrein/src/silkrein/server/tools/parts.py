@@ -126,7 +126,7 @@ def generate_part(
     "kicad_builtin" | "checkpoint" | "lcsc" | "local_pdf" | "fetched_pdf" |
     "digikey"``), ``kicad_mod_path``, ``kicad_sym_path``, ``verification``,
     ``family_canonical``, ``ref_prefix``, ``tokens``, ``estimated_cost_usd``,
-    ``banks``, ``warnings``, ``error``. Both files are immediately usable in
+    ``banks``, ``pin_renames``, ``warnings``, ``error``. Both files are usable in
     KiCad — drop the .pretty into a project's footprint search path and add the
     .kicad_sym to the symbol library table.
     """

@@ -4,18 +4,24 @@ The symbol's counterpart of :mod:`.built_check`. Names and KiCad pin types are
 counted apart, because they fail apart: a wrong name misleads the reader of the
 schematic, a wrong type misleads ERC. Only a ground truth whose pins carry an
 ``electrical_type`` is compared; the older corpus has functions only.
+
+An op-amp is drawn as KiCad draws it, with ``+``, ``-``, ``V+``, ``V-`` and an unnamed
+output. Such a pin is right when its reading has the ground truth's name and it is
+drawn as that name's kind of pin (#758).
 """
 from __future__ import annotations
 
 import re
 import tempfile
 import unicodedata
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from silkrein.parts.extraction.exposed_pad import exposed_pad_number
 from silkrein.parts.extraction.models import FootprintExtraction
+from silkrein.parts.symbols.pin_functions import is_ground_name
 from silkrein.parts.symbols.symbol_pins import SymbolPin, read_symbol_pins
 
 _SIGNS = str.maketrans({"\u2013": "-", "\u2014": "-", "\u2212": "-",
@@ -53,6 +59,29 @@ def same_pin_name(want: str, got: str) -> bool:
     return any(equal(plain, _plain_name(g)) for g in (got, *re.split(r"[/(),]", got)))
 
 
+def _drawn_for(want: dict[str, Any]) -> str | None:
+    """How KiCad's op-amp symbols draw the pin the ground truth describes, by its
+    own name and type; None when they do not settle it (``INP``)."""
+    kind = want["electrical_type"]
+    signs = re.findall(r"[+\-]", _plain_name(want["name"]))
+    if kind == "power_in":
+        return "V-" if is_ground_name(want["name"]) or signs == ["-"] else "V+"
+    if kind == "input":
+        return signs[0] if len(signs) == 1 else None
+    return ""
+
+
+def _name_problem(want: dict[str, Any], drawn: str, read: str | None) -> str | None:
+    """What is wrong with a pin's name. ``read`` is the name it was read under when
+    the symbol draws it under another one."""
+    if not same_pin_name(want["name"], drawn if read is None else read):
+        return f"is named {(drawn if read is None else read)!r}, not {want['name']!r}"
+    expected = _drawn_for(want)
+    if read is not None and expected is not None and drawn != expected:
+        return f"({want['name']}) is drawn as {drawn!r}, not {expected!r}"
+    return None
+
+
 def _type_ok(want: str, pin: SymbolPin, pins: list[SymbolPin]) -> bool:
     """A second pin of one output is passive on purpose: two outputs on a net are
     an ERC error, so KiCad's libraries type only one of them."""
@@ -64,8 +93,11 @@ def _type_ok(want: str, pin: SymbolPin, pins: list[SymbolPin]) -> bool:
 
 
 def compare_symbol(pins: list[SymbolPin], extraction: FootprintExtraction,
-                   groundtruth: dict[str, Any]) -> SymbolCheck:
-    """The symbol's pins against the ground truth's, pin by pin."""
+                   groundtruth: dict[str, Any],
+                   renamed: Mapping[str, str] | None = None) -> SymbolCheck:
+    """The symbol's pins against the ground truth's, pin by pin. ``renamed`` is the
+    build's ``pin_renames``: number -> the name read, for pins drawn under another."""
+    renamed = renamed or {}
     wanted = groundtruth.get("pins") or []
     check = SymbolCheck(built=True, pins=len(wanted))
     by_number = {p.number: p for p in pins}
@@ -75,10 +107,10 @@ def compare_symbol(pins: list[SymbolPin], extraction: FootprintExtraction,
         if got is None:
             check.problems.append(f"pin {number} ({want['name']}) is missing")
             continue
-        if same_pin_name(want["name"], got.name):
-            check.names_right += 1
+        if problem := _name_problem(want, got.name, renamed.get(number)):
+            check.problems.append(f"pin {number} {problem}")
         else:
-            check.problems.append(f"pin {number} is named {got.name!r}, not {want['name']!r}")
+            check.names_right += 1
         if _type_ok(want["electrical_type"], got, pins):
             check.types_right += 1
         else:
@@ -113,7 +145,7 @@ def check_built_symbol(extraction: FootprintExtraction, groundtruth: dict[str, A
         except Exception as e:      # any failure to build is a failed part, not a failed bench
             return SymbolCheck(built=False, matches=False, pins=len(wanted),
                                problems=[f"the symbol was not built: {type(e).__name__}: {e}"])
-    return compare_symbol(pins, extraction, groundtruth)
+    return compare_symbol(pins, extraction, groundtruth, result.pin_renames)
 
 
 __all__ = ["SymbolCheck", "check_built_symbol", "compare_symbol", "same_pin_name"]

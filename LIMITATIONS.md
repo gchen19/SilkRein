@@ -3603,7 +3603,7 @@ Method: `design/footprint_symbol_methodology_570.md`.
   comparator counts as push-pull, so a wired-OR of it gives a false `pin_to_pin` error.
 - A second pin of one supply or switch output is passive, as in KiCad's libraries.
 - Op-amp pins carry KiCad's names (`+`, `-`, `V+`, `V-`, unnamed output). Wire them by
-  number, or look the datasheet's name up in `pin_renames`.
+  number, or look the datasheet's name up in `pin_renames` of the `generate_part` result.
 
 **Datasheet input**
 - Finding the pages and the package variant needs a text layer. A scanned datasheet gets its
