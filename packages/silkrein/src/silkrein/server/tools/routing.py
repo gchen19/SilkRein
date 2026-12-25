@@ -13,6 +13,7 @@ from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import (
     FreeroutingJarBackend,
     KiCadRoutingToolsBackend,
+    _add_teardrops,
     _autoroute,
     _cooperative_route,
     _delete_tracks,
@@ -731,6 +732,35 @@ def stitch_planes(
         via_drill_mm=via_drill_mm,
         hole_to_hole_clearance_mm=hole_to_hole_clearance_mm,
         grid_step_mm=grid_step_mm, verify=verify, timeout_s=timeout_s)
+
+
+@mcp.tool()
+@records.routes()
+def add_teardrops(
+    pcb_path: str,
+    out_pcb: str | None = None,
+    vias: bool = True,
+    skip_nets: list[str] | None = None,
+) -> dict:
+    """Give a ROUTED board teardrops, whichever router drew it, with a DRC delta.
+
+    The last step after ``autoroute`` (which adds none itself). Needs no router:
+    it switches KiCad's own teardrop settings on for every pad on a net, and for
+    every via unless ``vias=False``, and KiCad draws the copper when it refills
+    the zones. Run it again after any re-route.
+
+    ``skip_nets`` are net names or patterns (``["RF_*", "USB_D?"]``) to leave as
+    they are: a teardrop widens the line at the pad, which an RF feed or a
+    controlled-impedance pair may not want.
+
+    The input board is not modified: the output lands at ``out_pcb`` (default
+    sibling ``<stem>.teardrops.kicad_pcb``) with both rule sidecars, its zones
+    refilled. ``teardrops.drawn`` counts what KiCad drew. ``drc_delta`` is
+    against the input refilled the same way. ``ok`` is false, with a ``reason``,
+    when none was drawn (no board is written then), when DRC gave no report, or
+    when the board has more unconnected items or errors than before.
+    """
+    return _add_teardrops(pcb_path, out_pcb=out_pcb, vias=vias, skip_nets=skip_nets)
 
 
 @mcp.tool()

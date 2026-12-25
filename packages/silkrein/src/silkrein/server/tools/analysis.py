@@ -383,18 +383,18 @@ def analyze_thermal_tool(
     contains its own JEDEC board) gives no figure: the part is reported as a
     pad temperature with a warning.
 
-    Each dissipating part is solved as its own axisymmetric conduction network
-    over the board's real layer stack, per-layer copper coverage (read from the
-    pours, so a signal layer is not credited as a plane), and the thermal vias
-    actually sitting under its pad. Other parts' power is added as a board-wide
-    bulk rise. Copper weights: the board stackup (``stackup_source``) unless
-    ``outer_cu_um`` / ``inner_cu_um``.
+    Each part is solved over the board's real layer stack with the copper on
+    ITS OWN nets, where it lies (pads, tracks, filled pours: ``own_copper``),
+    and the vias under its pad. Other parts' power is a board-wide bulk rise.
+    Copper weights: the board stackup unless ``outer_cu_um`` / ``inner_cu_um``.
+
+    A part with about no such copper within 10 mm has ``status:
+    "not_assessed"``, no temperature and a ``reason``: pour copper first.
 
     Returns per-part ``theta_ja_k_w`` / ``t_junction_c`` / ``n_thermal_vias``
-    sorted hottest-first, plus the homogenized ``stack``, the self-consistent
-    ``convection`` solution, and ``warnings``. With ``max_junction_c`` each part
-    gains ``margin_k`` / ``within_budget`` and the result gains
-    ``all_within_budget``.
+    hottest-first, ``stack``, ``convection`` and ``warnings``; with
+    ``max_junction_c`` also ``margin_k`` / ``within_budget`` and
+    ``all_within_budget`` (null when a part was not assessed).
 
     Model is **ranking-grade** (±25 % band; validated against an analytic
     flux-tube solution and driftpin's ``thermal_composite_wall``). Compare

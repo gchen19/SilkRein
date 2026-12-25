@@ -387,6 +387,7 @@ length-match / plane routing through KRT.
   - `ar/diff_pair.route_diff_pairs`;
   - `ar/length_match.route_length_matched`;
   - `ar/planes.route_planes/repair_planes/stitch_planes`;
+  - `ar/teardrops.add_teardrops` (after any router, needs none);
   - `ar/routability.diagnose_routability`;
   - `ar/tools.list_unrouted_nets/delete_tracks/strip_tracks_and_vias`;
   - `ar/fanout_stage.fanout_board`;

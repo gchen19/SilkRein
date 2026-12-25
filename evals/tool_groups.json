@@ -272,6 +272,7 @@
       "label": "Routing depth",
       "tools": [
         "autoroute",
+        "add_teardrops",
         "autorouter_diagnostics",
         "cooperative_route",
         "delete_tracks",

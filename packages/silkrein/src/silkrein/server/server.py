@@ -271,6 +271,7 @@ from silkrein.server.tools.recipes import (
 )
 from silkrein.server.tools.reliability import estimate_reliability, fmea_skeleton
 from silkrein.server.tools.routing import (
+    add_teardrops,
     autoroute,
     autorouter_diagnostics,
     cooperative_route,

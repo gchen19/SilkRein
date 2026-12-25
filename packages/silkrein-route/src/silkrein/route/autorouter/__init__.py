@@ -15,6 +15,7 @@ from .length_match import route_length_matched
 from .orchestrator import autoroute
 from .planes import repair_planes, route_planes, stitch_planes
 from .routability import KiCadRoutingToolsBackend, diagnose_routability
+from .teardrops import add_teardrops
 from .tools import (
     UnroutedNet,
     delete_tracks,
@@ -39,6 +40,7 @@ __all__ = [
     "FreeroutingJarBackend",
     "KiCadRoutingToolsBackend",
     "UnroutedNet",
+    "add_teardrops",
     "autoroute",
     "cooperative_route",
     "krt_finish_residual",
