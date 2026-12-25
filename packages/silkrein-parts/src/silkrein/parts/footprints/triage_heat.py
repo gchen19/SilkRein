@@ -93,7 +93,7 @@ def _heats_up(part: _Part, req: PartRequirement) -> bool:
         return (v.loss.unknown or v.loss.method == "estimate") \
             and abs(v.loss.vout) * v.loss.load >= NEGLIGIBLE_W
     if kind == "mosfet":
-        return (v.loss.unknown or "frequency" in req.point()) and _switches_enough(part, req)
+        return (v.loss.unknown or v.loss.partial) and _switches_enough(part, req)
     return v.loss.unknown
 
 
@@ -123,13 +123,14 @@ def _loses_most(parts: list[_Part], part_class: str) -> str | None:
         return next((p.verdict.unknown[0] for p in parts if p.verdict.loss is None), None)
     top = max(known, key=lambda p: p.watts)
     loss = top.verdict.loss
-    if top.package_watts < NEGLIGIBLE_W and (part_class == "mosfet" or loss.method == "estimate"):
+    if top.package_watts < NEGLIGIBLE_W and (
+            (part_class == "mosfet" and loss.vin is None) or loss.method == "estimate"):
         return (f"the switching loss is not known, and what is known of the loss is below "
                 f"{NEGLIGIBLE_W:g} W")
     partial = any(lack.text.startswith("switching loss:") for lack in loss.lacks)
     how = (", estimated from RDS(on)" + (" without its switching loss" if partial else "")
            ) if loss.method == "estimate" else (
-        " in conduction alone" if part_class == "mosfet" else "")
+        " in conduction alone" if part_class == "mosfet" and loss.vin is None else "")
     each = f", in one of its {top.channels} channels" if top.channels > 1 and loss.load else ""
     most = "" if len(parts) == 1 else (
         ", the most of them" if len(known) == len(parts)

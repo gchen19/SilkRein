@@ -4002,15 +4002,18 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   A typical passes a check, with a note that
   nothing is guaranteed, where the distributor's figure is a typical too (bandwidth,
   slew, noise, offset, supply current, an op-amp's output current), whether it comes
-  from the listing or the datasheet; elsewhere a value that is only typical (a
+  from the listing or the datasheet, and for a regulator's or a reference's PSRR, for which
+  no maker states a minimum (#817); elsewhere a value that is only typical (a
   regulator's accuracy or output current) is `marginal`. So is a typical given at your
   supply when a guaranteed limit at no stated supply, or at another one, fails; a limit at
   another frequency or temperature is not held against it. An adjustable regulator's
   dropout, accuracy or PSRR that does not say its output voltage is `marginal` once you
   state one; a fixed part's, or one whose output is not listed, is taken as its own. A part
   whose own supply, output voltage, load, gate, temperature or input range does not cover the
-  point is named in `warnings` and is not ruled out: state the limit as a constraint for
-  that. The load is held against a MOSFET's drain current and an inductor's saturation and
+  point is `marginal` and named in `warnings` (#816), even where it meets every constraint. It is
+  not ruled out, since the point does not say how the part is wired: state the limit as a
+  constraint for that. A MOSFET's drain-source rating is held against the supply alone, without
+  a margin for ringing, and one that never sees the supply is marked all the same. The load is held against a MOSFET's drain current and an inductor's saturation and
   heating current as they are listed, not against a peak. A key that no field of the class
   depends on is named there too. The units after a distributor's `@`
   are taken at their word: `@ 500mA` is the load (a MOSFET's drain current), and a bare
@@ -4028,6 +4031,17 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   before 5 µV at 25 °C. A condition that is only another one (an offset at 5 V for your 3.3 V)
   moves no value back; the reason then says that the conditions differ. `weighted` and
   `pareto` count the flattered value as missing beside one that is not.
+- **A linear regulator is held to the room it has (#814).** A listed dropout larger than the
+  lowest input less the output makes it `marginal`, also where the dropout is given for more
+  load than yours: it is less at yours, but by how much is not estimated. Where the dropout is
+  given for less load or none, is typical, or is not listed and there is less than 2 V of room,
+  `warnings` says that it is not known. A dropout grows with temperature, which counts only
+  as far as its row says. This needs `input_voltage` and an output voltage.
+- **A MOSFET without an on-resistance at your gate voltage is `marginal` (#815)**, as its
+  threshold says only when it starts to conduct. The value itself, or DigiKey's `Drive Voltage
+  (Max Rds On, Min Rds On)`, has to be given at your lowest gate voltage or less. With the
+  second alone `warnings` says that the resistance there is not known: the figure shown is
+  another gate voltage's.
 - **An amplifier's input range comes only from a saved table (#675).** No distributor lists it,
   so `warnings` names a part whose `input_headroom_low` / `input_headroom_high` do not take your
   common mode, and a saved table that lacks them; of a bare listing it says nothing.
@@ -4090,7 +4104,8 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   SOIC, MSOP, TSSOP and SOT-23 names cover several bodies: a stated size
   (`16-SOIC (10.3x7.5)`) is used, with the leads added, and a stated width alone
   (`7.50mm Width`, in either DigiKey package parameter) picks the usual body of
-  that width. A width or a lead count that is not in the table is unknown.
+  that width. A width or a lead count that is not in the table is unknown. SOT-223, TO-261,
+  SOT-89, TO-252 and TO-263 keep their outline with their usual lead counts (#819).
   A bare `DFN-8` or `QFN-20` is taken as the usual body for that lead count, and
   the check says so. With no size and no width such a name is read as the usual
   body: an 8-pin VSSOP counts as the 3 mm wide one, not the 2.3 mm.
@@ -4120,8 +4135,8 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   row's `output` says that is assumed. A datasheet table found by a shorter part number (a
   family's) does not replace a listed output voltage. Where one vendor says fixed and another
   adjustable, the check names both and a datasheet's `output_voltage` is not read. An adjustable part with no maximum is
-  `marginal` above its reference. Headroom is not checked: the span is what the
-  part can be set to, not what it can hold from your input. A list of several
+  `marginal` above its reference. The span is what the part can be set to; whether it holds
+  that from your input is the dropout's to say (#814). A list of several
   outputs (`1.8V, 3.3V`) is not read and leaves the field missing. When
   `triage_parts` searches by itself, the rail's voltage is one of the keywords,
   which favours fixed parts: to compare adjustable ones, search for them with
@@ -4226,7 +4241,7 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
     number are no sign: such a part is still asked for its FETs' resistance. The loss of
     a linear controller is its external transistor's and is not computed.
   - *RDS(on) and supply current* rise with the temperature. Without `on_resistance_drift`
-    0.5 %/K is assumed above the temperature the value is given for, and such a part does
+    in `part_thermal` 0.5 %/K is assumed above the temperature the value is given for, and such a part does
     not pass; a value for a hot junction does. A supply current that is typical or given
     elsewhere is counted twice where it is up to 5 % of the loss, and otherwise bars a
     pass. An LDO's ground current at load is not known to triage: the no-load figure is
@@ -4238,7 +4253,13 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   - *Several channels.* The load you state is one channel's. The loss of a dual FET, load
     switch or regulator is that of one channel, and with a load such a part is `marginal`.
     How many there are is read from the listing; a part that says nothing counts as one.
-  - *FETs* are counted for conduction alone. An op-amp's output stage is counted as
+  - *FETs* are counted for conduction, and for switching once you state a `frequency`, an
+    `input_voltage` and the part's `transition_time` in `part_thermal` (#818): the whole supply
+    times the whole load over that time, twice a cycle. No listing gives that time, as it
+    depends on your driver. Output charge and diode recovery are left out, and a FET that
+    switches at almost no voltage, as a synchronous rectifier, is counted too high: this
+    share can keep a part from passing, but never fails it. Without the time such a part is `marginal` on
+    its heat, and `warnings` says that a ranking on it favours the largest die. An op-amp's output stage is counted as
     supply times load, the most it can be, and that share never fails a part.
   - *Limits.* The part's limit is what you state, or an operating temperature marked TJ.
     `junction_max` is taken at its word, so give the recommended maximum and not the
@@ -4255,15 +4276,16 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
     once a part would get hotter than its own limit, or than 125 °C where none is known; a
     part whose temperature cannot be computed does not bring it. It is not said without an
     `operating_point` or a load, nor where every part is seen to lose less than 0.1 W, as
-    it would then stand on every search. A MOSFET's switching loss is not computed: with a
-    `frequency` it is taken to be anything up to the load current times the stated supply, or
+    it would then stand on every search. A MOSFET's switching loss without a `transition_time`: with
+    a `frequency` it is taken to be anything up to the load current times the stated supply, or
     times the drain-source rating, so a small FET can bring the warning for very little heat,
     which then says that the switching loss is not known. An op-amp, a comparator or a reference whose
     supply current is not listed is passed over in silence. The loss it names has the
     faults above; an RDS(on) estimate reads too low.
   - `find_alternates` does not compare these fields.
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
-  — it contributes at most one ID-only candidate. Unchanged by this epic.
+  — it contributes at most one ID-only candidate. A search in words returns the first hit's
+  own part number and maker as `mpn` and `manufacturer` (#824); it need not be a good match.
 
 ## Datasheet tables an agent can make (#592)
 
@@ -4454,7 +4476,10 @@ number is the table's `mpn`, one of its `aliases`, or one of these plus an order
   runs back along x. The spaces of a dashed line up to 12 points are drawn over.
 - **Conditions are as good as the words.** They come from the label, the plot's own
   texts, its caption and the page's "unless otherwise noted" line, the nearer first. A
-  range in that line is not taken: a curve is drawn at one point of it (#722).
+  range in that line is not taken: a curve is drawn at one point of it (#722). Nor is that line
+  taken where a plot has several curves and none has a label, as they may differ in just what it
+  states, such as the temperature (#822): they are listed as not known. One curve that was read
+  in pieces loses them too.
   `measured_at` holds what was read as numbers. A mode (`PULSE SKIP`) or an inductor
   stays in the text only. A frequency that stands alone (`400 kHz`, `Efficiency with 2.5 MHz`,
   `fS = 600 kHz`) is read as the switching frequency in a plot of efficiency against load
@@ -4513,7 +4538,9 @@ of triage above holds here too. What is particular to the page, the files and th
   leave out one that decides the quantity, such as an efficiency's input voltage. A
   temperature that no curve states does not keep them apart; the chart says "temperature
   not stated". Curves are typical values. At most 8 curves in a chart and 8 charts; what
-  is not drawn is listed.
+  is not drawn is listed. A curve with an axis whose `quantity` is null in the file (a capacitance, a
+  drain-source voltage) is listed and not drawn (#823). Files made before #823 have null for
+  a dropout, a PSRR, an on-resistance and a gate voltage too: extract them again.
 - **A retrieval date is the time of the live search.** Records from before #597, recorded
   cassettes and hand-made ones have none and say "retrieval date unknown", with a warning.
   A distributor's own cache may be older than the date.
