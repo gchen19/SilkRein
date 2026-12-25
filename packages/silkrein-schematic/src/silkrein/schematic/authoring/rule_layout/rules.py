@@ -257,12 +257,20 @@ def _buses(s):
     buses = [list(dict.fromkeys(map(real, ns))) for ns in s.m.buses.values()]
     buses += [list(ns) for ns, *_ in s.d.buses if not any(set(ns) <= set(b) for b in buses)]
     entries = {
-        n: sum(at in (a, b) for k, a, b in s.d.wires if k == n for at in ends)
+        n: [s.piece_at(at) for k, a, b in s.d.wires if k == n for at in ends if at in (a, b)]
         for ns in buses
         for n in ns
     }  # a line that runs over the bus enters it and leaves it
-    off = [[n for n in ns if entries[n] < 2] for ns in buses]
-    return found + [f"{', '.join(ns)} not on the bus" for ns in off if ns]
+    for ns in buses:
+        off = [n for n in ns if len(entries[n]) < 2]
+        found += [f"{', '.join(off)} not on the bus"] * bool(off)
+        away = defaultdict(list)
+        for n in (n for n in ns if n not in off):
+            for r in sorted({q.ref for q in s.on[n] if s.d.kinds.get(q.ref) == "connector"}):
+                if all(s.wire_of(q) not in entries[n] for q in s.on[n] if q.ref == r):
+                    away[r].append(n)
+        found += [f"{', '.join(k)} of {r} not on the bus" for r, k in away.items()]
+    return found
 
 
 def _said(s):

@@ -336,6 +336,9 @@ Net-(J1-Pin_3): J1.3 M1.3 R3.2
 Net-(J1-Pin_4): J1.4 M1.4 R2.2
 """)
     spec["_lib_symbols"] = {"x:GAUGE": _gauge()}
+    whole = draw(spec, max_evals=3000)  # as it is given out: the long part of the rail is symbols
+    assert sorted(net for net, *_ in whole.drawing.powers) == ["+5V", "+5V", "GND"]
+    assert not [r.id for r in whole.report.rules if r.met is False]
     monkeypatch.setattr(layout, "split_long_rails", lambda *_a: False)  # what the search found
     d = draw(spec, max_evals=3000).drawing
     assert sorted(net for net, *_ in d.powers) == ["+5V", "GND"]

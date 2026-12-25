@@ -819,7 +819,7 @@ _NO_ROOM = {("_three_rows", "J1", (0, 0, 90)): 7, ("_three_rows", "J2", (0, 0, 9
 
 @pytest.mark.parametrize("spec", [_shuffled, _three_rows])
 @pytest.mark.parametrize("move", [(5.08, 2.54), (-5.08, -7.62), (1.27, 0), (0, -76.2),
-                                  (76.2, 38.1), (0, 0, 180), (0, 0, 90)])
+                                  (76.2, 38.1), (-76.2, 38.1), (0, 0, 180), (0, 0, 90)])
 def test_a_part_on_a_bus_can_be_moved_by_hand(spec, move):
     """Every pin leads to the bus again, a row of pins with no room for that has names, and nothing
     else has moved."""
@@ -835,7 +835,7 @@ def test_a_part_on_a_bus_can_be_moved_by_hand(spec, move):
             continue
         assert len(out.buses) == 1
         no_room = _NO_ROOM.get((spec.__name__, ref, move), 0)
-        assert next(r for r in result.check(out).rules if r.id == "O7").met is (no_room < 27)
+        assert next(r for r in result.check(out).rules if r.id == "O7").met is (not no_room)
         assert len(out.bus_entries) == len(d.bus_entries) - no_room
         feet = [(x + dx, y + dy) for (x, y), (dx, dy) in out.bus_entries]
         line = list(itertools.pairwise(out.buses[0][1]))
@@ -843,6 +843,15 @@ def test_a_part_on_a_bus_can_be_moved_by_hand(spec, move):
         worse = {k for k, n in metrics(out)["counts"].items() if n > before.get(k, 0)}
         assert not worse & {"bus_through_body", "wire_through_body", "wire_on_foreign_pin"}
         assert not joined_to_a_bus(out)
+
+
+def test_the_rule_names_the_connector_that_has_left_the_bus():
+    """Two of three headers still on the bus were enough for the rule."""
+    result = _with_bus(_three_rows)
+    out = _moved(result.drawing, "J2", turn=90)
+    said = next(r for r in result.check(out).rules if r.id == "O7").findings
+    assert said
+    assert all(f.endswith(" of J2 not on the bus") for f in said)
 
 
 def test_the_bus_goes_where_a_moved_part_leaves_it_no_room():
