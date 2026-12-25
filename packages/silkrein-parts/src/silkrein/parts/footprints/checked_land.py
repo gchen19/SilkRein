@@ -145,11 +145,8 @@ def _courtyard_warnings(fp: Footprint, body: tuple[float, float]) -> list[str]:
     return [text]
 
 
-def save_checked(fp: Footprint, out_dir: Path | str, *, body: tuple[float, float]) -> SavedLand:
-    """Check ``fp`` and, if it is sound, write it to the ``out_dir`` library.
-
-    ``body`` is the Fab body's (X, Y) size in mm. An error leaves the library as
-    it was, a footprint of the same name included."""
+def check_land(fp: Footprint, body: tuple[float, float]) -> SavedLand:
+    """What is wrong with ``fp`` and what is odd about it; nothing is written."""
     parsed = parse_kicad_mod(fp.name, text=fp.text())
     report = validate_footprint(parsed, include_graphics_checks=True,
                                 include_mask_paste_checks=True)
@@ -157,10 +154,19 @@ def save_checked(fp: Footprint, out_dir: Path | str, *, body: tuple[float, float
     errors = report.errors()
     if not any(e.kind == "pad_overlap" for e in errors):
         errors += _touching(parsed)
-    if errors:
-        return SavedLand(warnings=[*fp.notes, *warnings], errors=errors)
+    return SavedLand(warnings=warnings, errors=errors)
+
+
+def save_checked(fp: Footprint, out_dir: Path | str, *, body: tuple[float, float]) -> SavedLand:
+    """Check ``fp`` and, if it is sound, write it to the ``out_dir`` library.
+
+    ``body`` is the Fab body's (X, Y) size in mm. An error leaves the library as
+    it was, a footprint of the same name included."""
+    found = check_land(fp, body)
+    if found.errors:
+        return SavedLand(warnings=[*fp.notes, *found.warnings], errors=found.errors)
     path, notes = save_current_format(fp, out_dir)
-    return SavedLand(path=path, warnings=notes + warnings)
+    return SavedLand(path=path, warnings=notes + found.warnings)
 
 
 # --- two or four sides -------------------------------------------------------
@@ -265,6 +271,6 @@ def no_lead(d: NoLead, sides: int, *, name: str, description: str = "",
 
 __all__ = [
     "BODY_SLACK_MM", "CHIP", "GULL_WING", "NO_LEAD", "THROUGH_HOLE", "TOUCH_MM", "NoLead",
-    "Rows", "SavedLand", "body_pose_warnings", "no_lead", "no_lead_sides",
+    "Rows", "SavedLand", "body_pose_warnings", "check_land", "no_lead", "no_lead_sides",
     "refuse_bad_dimensions", "refused", "save_checked",
 ]

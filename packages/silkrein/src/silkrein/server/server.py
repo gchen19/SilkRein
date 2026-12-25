@@ -207,6 +207,11 @@ from silkrein.server.tools.mech_3d import (
     find_3d_model,
     install_3d_library,
 )
+from silkrein.server.tools.package_lands import (
+    calculate_land_pattern,
+    generate_footprint,
+    search_kicad_library,
+)
 from silkrein.server.tools.part_selection import (
     check_part_selections,
     compare_parts,
