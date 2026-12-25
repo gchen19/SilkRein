@@ -64,8 +64,12 @@ def thermal(r: Review) -> dict:
     if given.get("max_junction_c") is None:
         return {**na("no temperature limit to judge by (inputs.thermal.max_junction_c)"),
                 **hottest}
-    hot = [p for p in parts if not p["within_budget"]]
+    # a part the model could not assess (#706) has no temperature: a gap, never hot or cool
+    unknown = [p for p in parts if p.get("status") == "not_assessed"]
+    parts = [p for p in parts if p.get("status") != "not_assessed"]
+    hot = [p for p in parts if p["within_budget"] is False]
     gaps = [(n["ref"], n["why"]) for n in got["not_checked"]]
+    gaps += [(p["ref"], p.get("reason") or "not assessed") for p in unknown]
     # without theta_jc the figure is the pad's: over the limit is a finding, under it
     # says nothing about the junction
     pad_only = [p for p in parts if p["within_budget"] and p["theta_jc_k_w"] == 0.0]

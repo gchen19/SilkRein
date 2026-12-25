@@ -383,7 +383,8 @@ def test_a_clean_fully_supplied_project_passes(clean_project):
 @needs_kicad
 def test_the_supplied_numbers_decide_the_rows(clean_project):
     given = _inputs(clean_project)
-    given["thermal"]["max_junction_c"] = 30
+    # R1 reads 29.7 C now that pad copper is counted (#706): a limit it is clearly over
+    given["thermal"]["max_junction_c"] = 27
     given["pdn_drop"]["max_drop_pct"] = 1e-5
     given.pop("spice")
     got = _review(clean_project, inputs=given)["checks"]
