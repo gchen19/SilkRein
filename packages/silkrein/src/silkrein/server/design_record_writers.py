@@ -315,10 +315,12 @@ def _fab_package(call: dict, tool: str) -> Finish | None:
 
 def _design_review(call: dict, tool: str) -> Finish | None:
     from silkrein.server.mcp_app import _resolve_sch_pcb
+    from silkrein.server.review_entry import project_file
     if not Path(call["project_path"]).exists():
         return None
-    sch, pcb = _resolve_sch_pcb(call["project_path"])
-    project = _open(dr.project_of(call["project_path"]))
+    path = project_file(call["project_path"])
+    sch, pcb = _resolve_sch_pcb(path)
+    project = _open(dr.project_of(path))
     graded = [f for f in (pcb, sch) if f]
     if project is None or not graded:
         return None

@@ -350,7 +350,7 @@ def _inputs(project):
 _NOTHING_THERE = {name: {"by": "Reviewer A", "reason": why} for name, why in {
     "bring_up": "no IC", "pin_voltage": "no IC", "length_match": "no differential pair",
     "impedance": "no controlled net", "isolation_topology": "one 5 V domain",
-    "isolation_spacing": "one 5 V domain"}.items()}
+    "isolation_spacing": "one 5 V domain", "decoupling": "no IC", "pinmux": "no MCU"}.items()}
 
 
 def _review(project, **kw):

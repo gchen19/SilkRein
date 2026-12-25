@@ -685,7 +685,7 @@ Server environment knobs:
 | `KICAD_MCP_OFFLOAD` | Long tool calls run on a bounded worker-thread pool so the event loop stays responsive (default on; `0` = inline). |
 | `KICAD_MCP_MAX_WORKERS` | Size of that worker pool. |
 | `KICAD_MCP_PROTECT_STDOUT` | Serve the stdio transport on a private duplicate of fd 1 and point fd 1 at stderr, so an engine that redirects stdout into its log (openEMS, for the length of a solve), a stray `print()` or a child process cannot swallow or corrupt the protocol (SR-2257; default on, `0` = the SDK's bare `sys.stdout`). |
-| `KICAD_MCP_TOOL_PROFILE` | Register only a named slice of the tool surface: `authoring`, `layout`, `rf`, `antenna`, `analysis`, `sourcing`, `fab`, or a comma-separated union. Unset or `all` = every tool (the default). Profiles are unions of the groups in `evals/tool_groups.json`; `server_info.tool_profile` reports the active one. Sizes and details: `kicad_mcp/docs/mcp_deployment.md` (SR-2584). |
+| `KICAD_MCP_TOOL_PROFILE` | Register only a named slice of the tool surface: `review`, `authoring`, `layout`, `rf`, `antenna`, `analysis`, `sourcing`, `fab`, or a comma-separated union. Unset or `all` = every tool (the default). Profiles are unions of the groups in `evals/tool_groups.json` (`review` lists single tools); `server_info.tool_profile` reports the active one. Sizes and details: `kicad_mcp/docs/mcp_deployment.md` (SR-2584). |
 
 Tool failures come back as structured error results rather than raw
 exceptions. A call with an argument the tool does not declare is refused by

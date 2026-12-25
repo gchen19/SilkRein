@@ -223,7 +223,7 @@ def test_solar_charger_table_is_small_and_agrees_with_the_tools_it_names():
     got = _fn(core.design_review)(str(SOLAR / "solar_charger.kicad_pro"),
                                   fab_profile="jlcpcb_4layer")
     size = len(json.dumps(got))
-    assert size < 8000, size                           # #165: counts, not reports
+    assert size < 12_000, size                           # #165: counts, not reports
     rows = got["checks"]
     assert set(rows) == set(dr.CHECKS)
     assert all(r["reason"] for r in rows.values() if r["status"] == "not_assessed")

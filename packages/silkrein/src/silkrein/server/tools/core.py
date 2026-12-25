@@ -171,47 +171,55 @@ def design_review(project_path: str, fab_profile: str | None = None,
                   fab_dir: str | None = None, spec: dict | None = None,
                   impedance_targets: dict | None = None,
                   inputs: dict | None = None, waivers: dict | None = None) -> dict:
-    """Is this design ready to send out, and what has nobody checked? (#468)
+    """Review a KiCad board before fabrication: CALL THIS FIRST. One call runs
+    every check the project's files allow, changes no design file, and says for
+    each check it could not run which call and input would unlock it.
 
-    One table over every review check: ``pass`` / ``findings`` /
-    ``partly_assessed`` / ``not_assessed`` / ``failed`` / ``waived``, with
-    counts, up to 3 ``worst`` rows, and the ``tool`` with the full result.
-    Rows: ERC, DRC, bring_up, legibility; ``fab_profile`` floors; test_access;
-    orientation_marks; reference_plane_crossings; impedance (declared
-    stackup + ``impedance_targets``, net -> ohm); fab_package (``fab_dir``,
-    an ``export_fab_package`` out_dir). From the circuit ``spec``: derating,
-    isolation_topology, netlist_partition; isolation_spacing.
+    ``project_path``: the project folder, or its .kicad_pro / .kicad_sch /
+    .kicad_pcb. No other argument is needed to start.
 
-    ``inputs`` = {row: {arguments of the row's tool}}:
-      thermal {dissipation: {ref: W | {power_w, theta_jc_k_w}},
-        max_junction_c, ambient_c}
-      pdn_drop {currents: {rail: [{ref, pad, current_a}]}, max_drop_pct}
-      spice {benches: [{source, analysis, probes, …, limits: [{probe,
-        figure: "last" | "max" | … or measured: <.meas name>, at_least,
-        at_most}]}]}
-      length_match {tolerance_ps | tolerance_mm, groups}
-      pin_voltage {pin_limits_dir, overrides}
-      connector_protection {external, internal, waivers}
-      derating {profile}
+    ``checks``: a row per check, ``pass`` / ``findings`` (count, up to 3
+    ``worst``) / ``partly_assessed`` / ``not_assessed`` / ``failed`` /
+    ``waived``; ``tool`` has the full result. A finding is that tool's
+    heuristic: confirm it on the design before you report it.
 
-    ``not_assessed`` and ``partly_assessed`` are never a pass: ``reason``
-    says what is missing. Ask the user for it; do not guess a figure.
+    ``not_assessed`` and ``partly_assessed`` are never a pass. Their ``unlock``
+    is the next step: ``call`` with the project path and ``args``, already
+    filled with this board's nets and parts, each ``<...>`` a figure from
+    ``source`` or from the user (do not guess one), or the missing ``file``.
+    ``other_checks``: the same for checks with no row.
+
+    Optional: ``fab_profile``, ``fab_dir`` (an ``export_fab_package`` out_dir;
+    ``from_records`` names those read from the project's records), ``spec``
+    (circuit spec with part ratings and isolation domains),
+    ``impedance_targets`` (net -> ohm), and ``inputs`` = {row: {arguments of
+    the row's tool}} for thermal, pdn_drop, spice {benches: [{source,
+    analysis, probes, limits: [{probe, figure | measured, at_least,
+    at_most}]}]}, length_match, pin_voltage, connector_protection, derating.
     ``waivers`` = {row: {by, reason}}: a named person accepts what a row did
     not check. Only on the user's word. Findings, ERC and DRC take none.
+
     ``verdict``: ``findings`` if any row has one, else ``incomplete`` if a
     row is neither passed nor waived, else ``pass``; read ``waived`` with it.
-    ``project_path``: the .kicad_pro, .kicad_sch or .kicad_pcb.
     """
     from silkrein.server import design_review as dr
+    from silkrein.server import review_entry
     if not Path(project_path).exists():
         return {"ok": False, "reason": f"path does not exist: {project_path}"}
+    project_path = review_entry.project_file(project_path)
+    given = {"fab_profile": fab_profile, "fab_dir": fab_dir}
+    recorded = {k: v for k, v in review_entry.recorded_inputs(project_path).items()
+                if not given[k]}
+    fab_profile = fab_profile or recorded.get("fab_profile")
+    fab_dir = fab_dir or recorded.get("fab_dir")
     sch, pcb = _resolve_sch_pcb(project_path)
-    return dr.run(dr.Review(
+    review = dr.Review(
         sch=sch, pcb=pcb, fab_profile=fab_profile,
         fab_dir=Path(fab_dir) if fab_dir else None, spec=spec,
         impedance_targets=impedance_targets, cli=_cli,
         inputs=inputs or {}, waivers=waivers or {},
-        describe=lambda path: describe_project(path, cli=_cli)))
+        describe=lambda path: describe_project(path, cli=_cli))
+    return review_entry.with_unlocks(dr.run(review), review, recorded)
 
 
 @mcp.tool()
