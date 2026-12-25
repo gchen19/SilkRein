@@ -253,7 +253,7 @@ def build_pcb(
         pour_thermal=pour_thermal, pour_power_planes=pour_power_planes,
         pour_style=pour_style, stitch_pitch_mm=stitch_pitch_mm, wide_via_specs=wide_via_specs,
         stitch_style=stitch_style, stitch_priority_refs=stitch_priority_refs,
-        wide_via_declined=wide_via_declined,
+        wide_via_declined=wide_via_declined, fiducial_sites=fiducial_sites,
     )
     if wide_via_declined:
         warnings_out.append(_wide_via_declined_warning(wide_via_declined))
@@ -779,6 +779,7 @@ def _pcb_pours(
     wide_via_declined=None,
     pour_copper_clearance_mm=None,
     warnings_out=None,
+    fiducial_sites=None,
 ):
     """Phase 16 copper pours and via stitching (opt-in): the ground return plane, an inner power
     plane on four or more layers, recipe pour specs and the GND stitch-via grid, recording pours
@@ -838,6 +839,7 @@ def _pcb_pours(
                 keepouts=(board.keepouts if board is not None else None),
                 mounting_holes=(board.mounting_holes if board is not None else None),
                 emitted=lines, report_out=stitch_report, board=board,
+                fiducials=fiducial_sites,
                 **_stitch_style_kwargs(stitch_style, stitch_priority_refs, board)))
             dropped_layers = sorted({
                 s["layer"] for s in pour_skipped
