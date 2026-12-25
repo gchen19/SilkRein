@@ -49,10 +49,8 @@ class FabProfile:
     # The ladder may shrink silk text toward these but NEVER below: text height
     # (KiCad font size), stroke (font thickness), and the silk-to-silk clearance
     # its candidate-acceptance test enforces. 0.8 mm height / 0.15 mm stroke is
-    # the widely-accepted legible silkscreen floor (JLCPCB lists 0.15 mm min
-    # character width; 1 mm height is their *recommendation*, 0.8 mm the DFM
-    # legibility floor) — re-verify against the capabilities page like the
-    # copper floors above.
+    # the default for a fab with no figure of its own. JLCPCB's is 1.0 mm (#832):
+    # it calls shorter characters unidentifiable.
     # SR-1255: drill-to-drill floor (edge to edge). KiCad's built-in default is
     # 0.25 mm; JLCPCB lists 0.5 mm via-to-via / hole-to-hole. A stamped via
     # field that ignores it drills holes 0.118 mm apart and DRC, without the

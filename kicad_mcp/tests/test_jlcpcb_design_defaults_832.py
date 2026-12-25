@@ -192,3 +192,25 @@ def test_a_generated_project_file_has_the_rule_too(tmp_path):
     assert res["written"].count(str(pcb.with_suffix(".kicad_dru"))) == 1
     assert res["warnings"] == thin_ring_warnings(pcb, _board("jlcpcb_2layer"))
     assert json.loads(pcb.with_suffix(".kicad_pro").read_text())
+
+
+# --- 3. silkscreen text height -------------------------------------------------------
+
+def test_silk_text_is_not_drawn_under_the_published_height(tmp_path):
+    from silkrein.layout.authoring.pcb.silk_labels import pin_label_size_mm
+    for key in (*RIGID, "flex_2layer"):
+        assert get_fab_profile(key).min_silk_text_height_mm == 1.0
+        assert pin_label_size_mm(_board(key)) == 1.0
+    for key in OTHERS:
+        assert get_fab_profile(key).min_silk_text_height_mm == 0.8
+        assert pin_label_size_mm(_board(key)) == 0.8
+    assert pin_label_size_mm(None) == 0.8
+
+
+@_needs_stock
+def test_the_pin_labels_of_a_build_have_that_height(tmp_path):
+    for key, size in (("jlcpcb_2layer", "1 1"), ("oshpark_2layer", "0.8 0.8")):
+        pcb, _ = _build(tmp_path / key, key, _part("J1", _HEADER_254, [18, 8]),
+                        silk_label_pins="connectors")
+        label = pcb.read_text().split('(gr_text "SIG"')[1]
+        assert f"(size {size})" in label.split("(gr_text")[0]

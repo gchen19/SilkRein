@@ -183,7 +183,6 @@ design_default = "flying_probe"
 
 [capabilities.standard.min_silk_text_height_mm]
 published = 1.0
-design_default = 0.8
 unit = "mm"
 source = "rigid"
 quote = "Characters height less than 40 mil(1.0mm) will be unidentifiable."
@@ -932,7 +931,6 @@ note = "Their thinnest 2-layer build without coverlay: 12 + 25 + 12 um."
 
 [profiles.flex_2layer.capabilities.min_silk_text_height_mm]
 published = 1.0
-design_default = 0.8
 unit = "mm"
 source = "flex"
 quote = "≥ 1mm (More in case of complex patterns or knock-out text)"

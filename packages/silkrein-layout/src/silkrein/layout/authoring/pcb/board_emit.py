@@ -62,6 +62,7 @@ from .silk_labels import (
     _emit_pin_silk_labels,
     _resolve_ref_silk_offsets,
     _silk_pin_label_selected,
+    pin_label_size_mm,
 )
 from .stitching import (
     _STITCH_VIA_DRILL_MM,
@@ -671,10 +672,11 @@ def _pcb_footprint_lines(
     # board-level ``gr_text`` so the footprint blocks stay byte-identical; no
     # selected part ⇒ no blocks ⇒ byte-identical default output.
     silk_pin_label_count = 0
+    label_size = pin_label_size_mm(board)
     for part in circuit.parts:
         if not _silk_pin_label_selected(part, silk_label_pins):
             continue
-        blocks = _emit_pin_silk_labels(part, per_part_pad_nets[part.ref])
+        blocks = _emit_pin_silk_labels(part, per_part_pad_nets[part.ref], label_size)
         silk_pin_label_count += len(blocks)
         lines.extend(blocks)
     if board is not None and board.mounting_holes:
