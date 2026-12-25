@@ -235,6 +235,9 @@ def _faults(opts, sch: Path, circuit, pins, drawing, captions: dict | None,
     if wrong:
         return wrong, [], partition
     here = sch.parent
+    # These two refuse under their own gate and count for nothing here. Visual shorts include each
+    # plain crossing of two nets (77 of 135 sheets of the open circuits) and power symbols that
+    # only stand close: the scan's boxes are larger than the ink. The build reports them.
     with noting_unread([sch]) as unread:
         _scan_visual_shorts(here, bool(opts.strict_visual_short))
         _scan_lethal_wire_on_body(here, bool(opts.strict_wire_on_body))
