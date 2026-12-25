@@ -10,7 +10,8 @@ counts (``metrics``) find no new fault in it.
   pair whose common pin is a supply has that pin up;
 * ``guards_wired``: a protection part stands below the rows of its connector, wired to them;
 * ``one_pattern``: a wire that wanders is drawn again, with its name on the row of its pin;
-* ``bars_shown``: the bar over the name of an active-low signal does not lie under the next wire.
+* ``bars_shown``: the bar over the name of an active-low signal does not lie under the next wire: the
+  name moves along its wire, or its stub grows, so that such names stand in steps.
 """
 from __future__ import annotations
 
@@ -744,41 +745,84 @@ def _name_on_row(d, net, ports):
     d.wires, d.labels = wires, labels
 
 
+def _hidden(d, net, at, side) -> bool:
+    """Does a wire of the row above lie on the bar of this name?"""
+    x0, _y0, x1, _y1 = d.label_box(net, at, side)
+    y = at[1] - 2.54
+    return any(n != net and a[1] == b[1] and abs(a[1] - y) < 0.4 and min(a[0], b[0]) < x1 - 0.5
+               and max(a[0], b[0]) > x0 + 0.5 for n, a, b in d.wires)
+
+
 def bars_shown(d, done):
     """KiCad draws the bar of ``~{NAME}`` as high over its wire as the next pin row lies: a wire there
-    hides it, and the signal reads the wrong way round. Such a name moves along its own wire."""
+    hides it, and the signal reads the wrong way round. Such a name moves along its own wire; one at the
+    end of a stub goes past the end of the wire above (the owner's choice, 2026-12-25). From the top row
+    down, for a name that has moved out has a longer wire over the next one."""
+    ports = getattr(d, "port_names", {})
+    for lab in sorted(d.labels, key=lambda x: (x[1][1], x[1][0], x[0])):
+        net, _at, side = lab
+        if not net.startswith("~{") or ports.get(net) or side not in ("left", "right") or not _hidden(d, *lab):
+            continue
+        old = _faults(d)
+        for way, moves in (("bars shown", _slid), ("names staggered", _staggered)):
+            new = next((got for got in moves(d, lab) if not _worse(old, _faults(got))), None)
+            if new:
+                _take(d, new)
+                done[way] += 1
+                break
+        else:
+            done["bars still hidden"] += 1
+
+
+def _slid(d, lab):
+    """The name elsewhere on its own wires, the nearest place first."""
     from silkrein.schematic.authoring.rule_layout.grid import G, drawn_width, on_segment, point
     from silkrein.schematic.authoring.rule_layout.scene import Scene
-    ports = getattr(d, "port_names", {})
+    net, at, _side = lab
+    if not any(on_segment(at, a, b) and at not in (a, b) or sum(at in w[1:] for w in d.wires) > 1
+               for n, a, b in d.wires if n == net):
+        return                                  # it stands at the end of its wire
+    spots, w = [], drawn_width(net)
+    for n, a, b in d.wires:
+        if n == net and a[1] == b[1]:
+            x0, x1 = sorted((a[0], b[0]))
+            spots += [(net, point((x0 + k * G, a[1])), "right") for k in range(1, int((x1 - x0 - w) / G))]
+    bare = _copy(d)
+    bare.labels.remove(lab)
+    sc = Scene(bare)
+    for spot in sorted(spots, key=lambda s: abs(s[1][0] - at[0]) + abs(s[1][1] - at[1])):
+        if not _hidden(d, *spot) and sc.clear(d.label_box(*spot), 0.2):
+            new = _copy(bare)
+            new.labels.append(spot)
+            yield new
 
-    def hidden(net, at, side):
-        x0, _y0, x1, _y1 = d.label_box(net, at, side)
-        y = at[1] - 2.54
-        return any(n != net and a[1] == b[1] and abs(a[1] - y) < 0.4 and min(a[0], b[0]) < x1 - 0.5
-                   and max(a[0], b[0]) > x0 + 0.5 for n, a, b in d.wires)
-    for lab in list(d.labels):
-        net, at, side = lab
-        if not net.startswith("~{") or ports.get(net) or side not in ("left", "right") or not hidden(*lab):
+
+def _staggered(d, lab, most=40):
+    """The stub of a name made longer, step by step, until the bar is clear of the wire above."""
+    from silkrein.schematic.authoring.rule_layout.grid import G, point
+    from silkrein.schematic.authoring.rule_layout.scene import Scene
+    from tidy import _graph, _rewired
+    net, at, _side = lab
+    pins = [q for q in _piece(d, net, at)[1] if q.at[1] == at[1] and q.out[0]]
+    ends = [w for w in d.wires if w[0] == net and at in w[1:]]
+    if len(pins) != 1 or len(ends) > 1 or (at[0] - pins[0].at[0]) * pins[0].out[0] < 0:
+        return
+    way = pins[0].out[0]
+    bare = _copy(d)
+    bare.labels.remove(lab)
+    sc = Scene(bare)
+    for k in range(1, most):
+        tip = point((at[0] + way * k * G, at[1]))
+        spot = (net, tip, "left" if way > 0 else "right")       # the text runs back over its wire
+        if not sc.free(net, at, tip, touch=(at,)):
+            return
+        if _hidden(d, *spot) or not sc.clear(d.label_box(*spot), 0.0):
             continue
-        if not any(on_segment(at, a, b) and at not in (a, b) or sum(at in w[1:] for w in d.wires) > 1
-                   for n, a, b in d.wires if n == net):
-            continue                            # it stands at the end of its wire
-        old, spots, w = _faults(d), [], drawn_width(net)
-        for n, a, b in d.wires:
-            if n == net and a[1] == b[1]:
-                x0, x1 = sorted((a[0], b[0]))
-                spots += [(net, point((x0 + k * G, a[1])), "right") for k in range(1, int((x1 - x0 - w) / G))]
-        d.labels.remove(lab)
-        sc = Scene(d)
-        for spot in sorted(spots, key=lambda s: abs(s[1][0] - at[0]) + abs(s[1][1] - at[1])):
-            if not hidden(*spot) and sc.clear(d.label_box(*spot), 0.2):
-                d.labels.append(spot)
-                if not _worse(old, _faults(d)):
-                    done["bars shown"] += 1
-                    break
-                d.labels.remove(spot)
-        else:
-            d.labels.append(lab)
+        new = _copy(bare)
+        new.wires.append((net, *sorted((at, tip))))
+        new.labels.append(spot)
+        new.wires = _rewired(new, net, _graph(new, net))
+        yield new
 
 
 def motifs(d, guards, ports, done):

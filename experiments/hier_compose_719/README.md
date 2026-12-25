@@ -170,13 +170,14 @@ engine's own counts, and by three checks of ours: no text or symbol on a port, n
 fails leaves the drawing as it was and is counted (`given up`).
 
 One fault was found on the way: KiCad draws the bar of an active-low name exactly where the wire of the next pin row runs, so
-`~{IRQ1}` reads as `IRQ1`. Such a name moves along its wire to a place where the bar shows. **Names at the end of a short stub cannot move** and still have
-the fault, on `NMI` at the processor of `hdev024` for one.
+`~{IRQ1}` reads as `IRQ1`. Such a name moves along its wire to a place where the bar shows. At the end of a short stub it cannot, so the owner decided
+(2026-12-25) that these names are **staggered**: from the top row down, a stub grows until its name is past the end of the wire above. 17 names on `hdev024` were moved
+so, in both divisions. Three stay hidden and are counted (`bars still hidden`): a gate or a crossing wire beside them leaves no room.
 
-All eight points are mended, by the author's look; the owner has not seen it yet. The seven sheets that needed nothing more stay as they were: six are the same to
-the pixel, and the blocks of one (`7seg_led`) stand closer, on A4 in place of A3, by the packing of the section below. All 20 divisions were drawn
-again: every netlist right, ERC as before, no pass given up. A project at full effort takes 12 to 55 s (before: 12 to 49 s). The passes did 39 things on the 20
-divisions: 22 wires drawn again, 7 parts hung at a pin, 5 parts turned, 3 bars shown, 2 protection parts wired. Numbers: `second_round` in
+All eight points are mended, by the author's look; the owner has not seen it yet. The seven sheets that needed nothing more stay as they were: five are the same to
+the pixel, on one (`hdev024`, peripherals) two names are staggered, and the blocks of one (`7seg_led`) stand closer, on A4 in place of A3, by the packing of the section below. All 20 divisions were drawn
+again: every netlist right, ERC as before, no pass given up. A project at full effort takes 15 to 51 s (before: 12 to 49 s). On the 20
+divisions the passes drew 22 wires again, hung 7 parts at a pin, turned 5 parts, wired 2 protection parts, moved 3 names along their wire and staggered 17. Numbers: `second_round` in
 `stage_b_results.json`.
 
 **Known limits:** the protection part is wired only to a connector whose rows leave to the right. The wire from its supply pin crosses one other
