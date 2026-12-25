@@ -24,6 +24,7 @@ from silkrein.authoring.authoring.board_verdict_first import (
 from silkrein.authoring.authoring.build_checks import BuildChecks, with_unread_sheets
 from silkrein.authoring.authoring.caption_stage import settle_captions, with_captions
 from silkrein.authoring.authoring.drawn_edits_report import reports_drawn_edits
+from silkrein.authoring.authoring.flattened_sheets import flattened_sheet_warnings
 from silkrein.authoring.authoring.ground_pour_default import resolve as resolve_ground_pour
 from silkrein.authoring.authoring.ground_pour_default import with_default_pour_spec
 from silkrein.authoring.authoring.length_class_note import length_class_warnings
@@ -244,7 +245,8 @@ def _build(opts: _BuildOptions, spec, out_dir, scope: "_build_budget.BudgetScope
     kept = guard_edited_board(opts.on_board_edited, rules.pcb_path, rules.pro_path)
     split_mode = check_auto_split(opts.auto_split)
     # SR-2460: the author's own partition, read before the planner rewrites it.
-    authored = authored_sheet_of(_unify_multi_unit_atoms(circuit)[0].parts)
+    authored_parts = _unify_multi_unit_atoms(circuit)[0].parts
+    authored = authored_sheet_of(authored_parts)
     circuit, hierarchical, auto_split_info = _plan_sheets(opts, circuit, rules.board_cfg)
 
     if not opts.schematic:
@@ -264,6 +266,9 @@ def _build(opts: _BuildOptions, spec, out_dir, scope: "_build_budget.BudgetScope
         iso_ruleset, auto_split_info, lever_budget_warnings, spec_dict_for_gd, kept)
     if opts.place_captions:
         scope.captions = _build_budget.caption_seconds(scope.seconds, len(circuit.parts))
+    # #767: named sheets beside parts with none are drawn as ONE flat sheet; say so.
+    lever_budget_warnings = lever_budget_warnings + flattened_sheet_warnings(
+        authored_parts, hierarchical)
     build_status.enter("schematic")
     with _build_budget.search_deadline(scope), _build_budget.naming_files_left(scope, rules):
         return _emit_all(scope, opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,

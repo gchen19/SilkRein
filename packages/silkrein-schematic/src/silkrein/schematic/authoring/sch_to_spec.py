@@ -232,6 +232,20 @@ def _spec_net_name(raw: str, taken: set[str]) -> str:
     return name
 
 
+def root_sheet_warnings(parts: list[dict]) -> list[str]:
+    """#767 — a read that leaves root-sheet parts on ``sheet: None`` beside named
+    sheets rebuilds flat: ``build_project`` takes its hierarchy path only when every
+    part names a sheet. One warning for that shape, else ``[]``."""
+    named = {p["sheet"] for p in parts if p.get("sheet") is not None}
+    root = sum(1 for p in parts if p.get("sheet") is None)
+    if not named or not root:
+        return []
+    return [(f"{root} part(s) are drawn on the root sheet and carry `sheet: null` beside "
+             f"{len(named)} named sheet(s): build_project draws such a spec as ONE flat "
+             "sheet and warns `sheets flattened`. Give those parts a sheet name to "
+             "rebuild the hierarchy")]
+
+
 def spec_from_netlist(root_sch: Path | str, nl: ET.Element, *,
                       lib_symbols: bool = True) -> dict:
     """The whole project under ``root_sch`` as one spec, read off KiCad's
@@ -399,6 +413,7 @@ def sch_to_spec(sch_path: Path | str, *, nets_from: str = "kicad", hierarchy: bo
         if pose_keys == "sch":
             _to_sch_pose_keys(spec)
 
+    warnings += root_sheet_warnings(spec.get("parts") or [])
     if nl is None:
         report = {"checked": False, "reason": oracle_reason}
         if nets_from == "drawing":
