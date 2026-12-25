@@ -433,8 +433,8 @@ def route_diff_pairs(
     ``gap_mm`` is honoured exactly; note KiCad applies the board-minimum
     clearance BETWEEN P and N, so a tighter-than-clearance gap will show up in
     the ``drc_delta`` unless the project's rules allow it.
-    ``impedance_ohms`` derives per-layer track widths from the board stackup
-    instead of a fixed ``track_width_mm``; ``track_width_mm``/``clearance_mm``
+    ``impedance_ohms`` uses the width and gap the build solved for it, else
+    KRT's model (``impedance_model``); ``track_width_mm``/``clearance_mm``
     default to the board's own netclass rules (pairs prefer the netclass
     ``diff_pair_width``). ``intra_pair_match`` meanders the shorter of P/N to
     close intra-pair skew.
@@ -527,9 +527,9 @@ def route_length_matched(
     the groups when you want the verdict). ``meander_amplitude_mm`` bounds
     the trombone height.
 
-    ``impedance_ohms`` — target single-ended Z0; per-layer track widths are
-    derived from the board stackup (overrides ``track_width_mm``; verify the
-    result with ``analyze_impedance``). ``power_nets`` glob patterns +
+    ``impedance_ohms`` — target single-ended Z0: the width the build solved for
+    it, else KRT's own per layer; ``impedance_model`` says which and what each
+    layer reads. ``power_nets`` glob patterns +
     ``power_net_widths`` (one width per pattern, mm) route power wide with
     automatic pad-entry **neck-down**: taps that can't fit at width re-enter
     at the layer default for ``neckdown_length_mm`` (2.5) with a stepped

@@ -16,6 +16,7 @@ from silkrein.core.authoring.board_spec import (
     stackup_provenance,
 )
 from silkrein.core.authoring.board_spec_mask import resolve_mask
+from silkrein.core.authoring.custom_stackup import stackup_warnings
 from silkrein.core.authoring.pcb.spec_model import CircuitSpec
 from silkrein.parts.authoring.pcb.footprint_registry import (
     FOOTPRINT_REGISTRATION_HINT,
@@ -598,6 +599,7 @@ def _pcb_result(
         # SR-2553: which stackup that is — the fab's published entry by name
         # (with its source), the spec's own list, or the generic table.
         result["stackup"] = stackup_provenance(board)
+        warnings_out.extend(stackup_warnings(result["stackup"]))     # #704
     if ci_report is not None:
         # Drop the StackupLayer objects (not JSON-friendly); keep the report.
         result["controlled_impedance"] = {
