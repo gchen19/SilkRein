@@ -114,6 +114,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
     **{n: _r(PATH) for n in (
         "library_dir", "pretty_dir", "ul_dir", "review_dir", "cache_dir",
         "schematic_dir", "directory", "gerber_dir", "zephyr_base",
+        "project_dir",                # attach_3d_model: what ${KIPRJMOD} stands for (#711)
         "doorstop_dir",               # trace_requirements: Doorstop tree read (SR-2674)
         "pin_limits_dir",             # pin-voltage check: per-MPN limit JSON read (SR-3177)
         "electrical_characteristics_dir",  # per-MPN datasheet tables (#462, #592)
