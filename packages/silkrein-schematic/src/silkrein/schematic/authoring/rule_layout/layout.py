@@ -29,7 +29,7 @@ from .oscillator_near import draw_near
 from .paint import draw_bank, draw_solution, drop_loose, tidy
 from .rails import rails
 from .regions import regions
-from .rewire import wire_named
+from .rewire import in_pieces, wire_named
 from .rules import check_rules
 from .scene import Scene
 from .search import DEADLINE, REQUESTED, SettledError, Stop
@@ -210,8 +210,11 @@ def _rank(bad, faults, cut, step):
 
 
 def marks_down(d, m):
-    """What speaks against a drawing: its faults, and what the owner's rules find."""
-    return _fault_count(d), *(len(r.findings) for r in check_rules(d, m))
+    """What speaks against a drawing: its faults, what the owner's rules find, and the capacitors
+    that do not show which chip they serve."""
+    rules = check_rules(d, m)
+    unsaid = sum(len(said.split(", ")) for r in rules for said in r.undecided)
+    return _fault_count(d), unsaid, *(len(r.findings) for r in rules)
 
 
 def _fault_count(d):
@@ -257,6 +260,7 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
         **left,
         "evals": a.evals,
         "cut": sorted((cut | set(map(real, a.named))) - wired),
+        "at_pins": in_pieces(d, set(map(real, m.at_pins))),
     }
     return d, m, said
 

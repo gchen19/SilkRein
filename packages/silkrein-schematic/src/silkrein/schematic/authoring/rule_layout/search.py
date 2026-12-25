@@ -448,7 +448,7 @@ class _Search:
         self.sv.labs = {(n, k) for n, o in self.top[2].items() for k in o.get("lab", ())}
 
     def _about(self):
-        """Headers that still face away from their circuit (O14): on either side of it, facing it."""
+        """Headers that still face away from their circuit (O14): on either side, facing it."""
         sv, m = self.sv, self.sv.m
         best, _lay, opt = self.top
         back = back_price(sv, best, opt)

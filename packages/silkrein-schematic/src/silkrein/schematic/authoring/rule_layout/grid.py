@@ -18,6 +18,7 @@ _LETTERS = {
     for letter in letters
 }  # fmt: skip
 TEXT_H = 1.6  # drawn height of a text
+CROSS = 0.7  # half the drawn cross on an open pin, with its line
 
 
 def drawn_width(s: str) -> float:

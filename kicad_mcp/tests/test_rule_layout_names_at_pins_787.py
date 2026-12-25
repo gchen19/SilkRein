@@ -6,10 +6,12 @@ separate wires, or a bus from five on where more than two connectors share them.
 from __future__ import annotations
 
 import collections
+import importlib
+from pathlib import Path
 
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.rule_layout import arrange, draw
+from silkrein.schematic.authoring.rule_layout import arrange, draw, sheet_text
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.loops import way_between
 from silkrein.schematic.authoring.rule_layout.net_use import is_auto_name
@@ -21,6 +23,7 @@ from tests._circuits_366 import nobody_named, written
 pytestmark = pytest.mark.skipif("74xx:74HC595" not in stock_index(),
                                 reason="KiCad's symbol libraries are not installed")
 
+_CHECKS = Path(__file__).resolve().parents[2] / "experiments" / "rule_layout"
 _LATCH = "74xx:74LS573 | Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm"
 
 
@@ -61,6 +64,7 @@ def test_a_named_bundle_has_its_names_at_the_pins(spec):
     lines = [n["name"] for n in spec["nets"] if n["name"].startswith("D")]
     assert _said(d) == dict.fromkeys(lines, 2)
     assert _o7(result).met is True
+    assert set(lines) <= set(result.report.joined_by_name)
     assert not netcheck(d)
 
 
@@ -139,8 +143,21 @@ def test_the_part_that_protects_a_connector_is_wired_to_it(chip):
     for net in (f"D{i}" for i in range(8)):
         assert way_between(d, net, ends["J1", net], ends["D1", net]), net
     assert set(_said(d)) == ({f"D{i}" for i in range(8)} if chip else set())
+    assert set(result.report.joined_by_name) == set(_said(d))
     assert _o7(result).met is not False
     assert netcheck(d) == set()
+
+
+def test_the_check_of_the_sheet_lets_a_clamp_be_wired(tmp_path, monkeypatch):
+    """O7 and O16 asked for opposite things: eight named signals were a fault as wires."""
+    monkeypatch.syspath_prepend(str(_CHECKS))
+    owner_rules = importlib.import_module("owner_rules")
+    spec = _behind_a_clamp(True)
+    sheet = tmp_path / "p.kicad_sch"
+    sheet.write_text(sheet_text(draw(spec).drawing))
+    said = owner_rules.check(sheet, spec)
+    assert said["O7"]["applicable"], said["O7"]
+    assert {k: said[k]["findings"] for k in ("O7", "O16") if said[k]["findings"]} == {}
 
 
 def test_a_tangle_behind_a_clamp_is_named_on_the_far_side_only():

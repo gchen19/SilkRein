@@ -1076,6 +1076,12 @@ def on_one_bus(v, net, here, there, index):
     return any(name in carries.get(k, ()) for k in a & b)
 
 
+def _protects(v, a, b):
+    """Is one of two parts a clamp at the other, a connector?"""
+    from owner_rules_support import _is_clamp                                 # it is built on this file
+    return any(_is_clamp(v, x) and v.n.kind(y) == "J" for x, y in ((a, b), (b, a)))
+
+
 def o7(v: View):
     n, by, through = v.n, defaultdict(set), defaultdict(set)
     shared = {x for x in n.nets if len({r for r, _p in n.nets[x] if n.kind(r) == "J"}) > 2}
@@ -1105,6 +1111,8 @@ def o7(v: View):
             at = {x: [[q for q in v.drawn(x) if q.ref == r] for r in (a, b)] for x in fam}
             on = [x for x in fam if on_one_bus(v, x, *at[x], index)]
             wired = [x for x in fam if {q.comp for q in at[x][0]} & {q.comp for q in at[x][1]}]
+            if _protects(v, a, b):                                       # a clamp is wired to its connector (O16)
+                wired = []
             groups.append({"between": [a, b], "nets": fam, "on_a_bus": len(on), "wired": len(wired)})
             faults = [("not on a bus", [x for x in fam if x not in on])] if bus else [
                 ("named, but on a bus", on), ("named, but wired", [x for x in wired if x not in on])]

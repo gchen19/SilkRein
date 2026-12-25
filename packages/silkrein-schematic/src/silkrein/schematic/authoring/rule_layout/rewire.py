@@ -83,13 +83,18 @@ def _worse(before, after):
 # --- which nets ---------------------------------------------------------------
 
 
+def in_pieces(d, nets):
+    """Those of these nets that no wire holds together."""
+    return {n for n in nets if len(_pieces(d, n)) > 1}
+
+
 def joined_by_name(d, m):
     """The signals that names alone join. A net that runs through a part keeps the names on both
     sides of it, and one on a bus or with a symbol is no question of names."""
     shown = {n for n, *_ in d.powers} | {n for ns, *_ in d.buses for n in ns}
     shown |= {real(n) for n in m.nodes_of if n.endswith(HALF)}
     nets = {n for n in d.net_of.values() if m.c(n) == "S"} - shown
-    return {n for n in nets if len(_pieces(d, n)) > 1}
+    return in_pieces(d, nets)
 
 
 def named_bundles(d, m):

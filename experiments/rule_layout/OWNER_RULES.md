@@ -104,7 +104,7 @@ in that case".
 | # | The question | Owner's words | Test, or what it changes |
 |---|---|---|---|
 | O2 | 1. "The ground or a supply is often drawn as several separate symbols instead of one connected wire. We count that as missing your 'drawn rails' rule, on 123 of 149 sheets. Is a symbol at each group of parts fine on sheets with several chips?" | "1 symbol at each group is fine." | a rail in several pieces is met when each piece is a group of parts with the rail's own symbol on it. Symbols inside one group are a miss, and so is a piece that only a text joins |
-| O7 | 2. "When a bus carries signals you gave no name, KiCad makes up names like Net-(U1-SW1). Would you still want the bus there, or separate wires?" | "2 probably separate wires in that case" | such a signal is on no bus and does not count towards the eight; it is a wire. In a mixed bundle the named signals alone make the bus, when they are eight or more |
+| O7 | 2. "When a bus carries signals you gave no name, KiCad makes up names like Net-(U1-SW1). Would you still want the bus there, or separate wires?" | "2 probably separate wires in that case" | such a signal is on no bus and does not count towards the eight; it is a wire. In a mixed bundle the named signals alone counted for the bus; since 2026-12-25 they have names at their pins instead (below) |
 
 The rest of this section is our reading, not the owner's words.
 
@@ -114,21 +114,6 @@ signals that run between more than two connectors want a bus or separate wires, 
 (2026-12-24). A second sheet, a charger with twelve headers, had no bundle above six signals and 200 crossings. Shown it with
 a bus from eight, from six (78 crossings) and from five (29), the owner agreed to "Start a bus at five signals instead of
 eight, only where more than two connectors share unnamed signals". Everywhere else a signal that nobody named stays a wire.
-
-## A bundle of named signals (2026-12-25)
-
-The owner saw two sheets, each drawn with a bus and with a name at every pin, and chose "Names at the pins", between chips and
-between connectors alike. This replaces the bus from eight signals on for every signal that somebody named; the quotes on O7
-above are older. Signals without a name are as they were.
-
-Our reading, not the owner's words:
-
-- The eight are counted as for the bus: like names between the same two parts. Fewer stay wires.
-- Other named signals between the same parts as such a bundle have names too when all of them together are eight or more: a
-  header with half of its rows by name and half by wire is harder to read.
-- Eight or more signals with unlike names stay wires while the wires can be followed, and get names once they are a tangle.
-- The names on one side of a part begin in one column, 0.3 mm or more from the pin numbers.
-- A part that protects a connector stays wired to it (O16). Only what lies behind it goes on by name.
 
 The owner did not say what a group is. We take what the drawing shows. Two pieces of a rail are **one group**, and want one
 drawn rail, when one straight level wire would join a pin of each: below them for a ground, above them for a supply, with a
@@ -146,7 +131,8 @@ is a group of its own: a rail would have to run down past the chip. An op-amp, t
 with its load capacitors keep their own symbols (page 2). The distances are ours.
 
 The layout joins what hangs from one rail, and a short rail stays one wire. A rail that runs 25.4 mm or more from one group
-to the next is taken out there and each group gets its own symbol (#785), unless that breaks a rule or adds a fault. The
+to the next is taken out there and each group gets its own symbol (#785), unless that breaks a rule, adds a fault, or leaves
+a capacitor with no wire to the chip it is there for. The
 length is ours. It was measured on 44 open test circuits of eight parts or more, summed over their sheets:
 
 | cut from (mm) | never | 50.8 | 38.1 | 30.5 | **25.4** | 20.3 | 15.2 |
@@ -156,3 +142,18 @@ length is ours. It was measured on 44 open test circuits of eight parts or more,
 | wires that cross | 282 | 277 | 276 | 275 | **275** | 274 | 273 |
 
 Two symbols a sheet halve the wire at 25.4 mm. Below that little is won.
+
+## A bundle of named signals (2026-12-25)
+
+The owner saw two sheets, each drawn with a bus and with a name at every pin, and chose "Names at the pins", between chips and
+between connectors alike. This replaces the bus from eight signals on for every signal that somebody named; the quotes on O7
+above are older. Signals without a name are as they were.
+
+Our reading, not the owner's words:
+
+- The eight are counted as for the bus: like names between the same two parts. Fewer stay wires.
+- Other named signals between the same parts as such a bundle have names too when all of them together are eight or more: a
+  header with half of its rows by name and half by wire is harder to read.
+- Eight or more signals with unlike names stay wires while the wires can be followed, and get names once they are a tangle.
+- The names on one side of a part begin in one column, 0.3 mm or more from the pin numbers.
+- A part that protects a connector stays wired to it (O16). Only what lies behind it goes on by name.

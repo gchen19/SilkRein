@@ -8,7 +8,7 @@ import math
 from collections import defaultdict
 
 from .elements import RAIL_H, Built, Element, _stub_text
-from .grid import G, text_width
+from .grid import CROSS, G, drawn_width, text_width
 from .values import _padkey, value_num
 
 LYING = 3  # how far a supply or ground symbol that lies at a level pin reaches out
@@ -87,13 +87,15 @@ class _Chip:
         names = [self._past_number(sg, x, ys[0]) for n, ys, x in groups if self.end(n) == "label"]
         for i, (n, ys, x) in enumerate(groups):
             e = self.end(n)
-            if e == "none":
+            if e == "none" and not self._cross_moves_out(sg, x, ys[0]):
                 continue
             s = 2 if len(ys) > 1 or e in ("glyph", "ground") else 0
             if len(ys) > 1:
                 self.dec.append(("w", n, (x + sg * s, ys[0]), (x + sg * s, ys[-1])))
                 self.dec += [("w", n, (x, y), (x + sg * s, y)) for y in ys]
-            if e == "port":
+            if e == "none":
+                ext = 1  # no wire runs where the cross stands
+            elif e == "port":
                 ext = self._side_port(sg, n, ys, x, s)
             elif e == "label":
                 start = max(self._past_symbol(sg, x, ys[0], s), *names)  # they make a column
@@ -137,6 +139,16 @@ class _Chip:
         lead = sg * x - (self.box[2] if sg > 0 else -self.box[0])
         wide = max(text_width(str(p)) for p, _n, _t, at, _o in self.pins if at == (x, y))
         return math.ceil(max(0.0, (wide - lead) / 2 + DAYLIGHT / G))
+
+    def _cross_moves_out(self, sg, x, y):
+        """Does the number of an open pin, or of the pin below it, reach the cross at its tip? Then
+        the cross stands one step further out (:mod:`.crosses`)."""
+        if not any(n is None and t != "no_connect" and at == (x, y)
+                   for _p, n, t, at, _o in self.pins):  # fmt: skip
+            return False
+        lead = sg * x - (self.box[2] if sg > 0 else -self.box[0])
+        return any(at in ((x, y), (x, y + 2)) and (lead * G - drawn_width(p)) / 2 < CROSS
+                   for p, _n, _t, at, _o in self.pins)  # fmt: skip
 
     def _side_label(self, sg, n, y, x, s, start):
         """A name on a stub; it begins ``start`` steps out."""
@@ -518,6 +530,9 @@ class _Chip:
     def _stacked(self, body, above, below):
         order = {"foot": 0, "stack": 1, "bank": 2}
         top_el, top_lk, bot_el, bot_lk = [], [], [], []
+        if wings := self._wings(above):
+            top_el, top_lk = wings
+            above = [t for t in above if t[3] != "bank"]
         for ch, pp, n, kind in sorted(above, key=lambda t: -order[t[3]]):
             if kind == "bank":
                 bank, links = self._bank(len(top_el), ch, pp, n)
@@ -549,6 +564,37 @@ class _Chip:
         out.links += [(nb if a is None else a + nb + 1, c + nb + 1, *r) for a, c, *r in bot_lk]
         out.body = nb
         return out
+
+    def _wings(self, above):
+        """The capacitors of two supplies on the top of a chip, on one level: those of the left
+        supply hang to the left and those of the right one to the right. One over the other, the
+        lead of the left pin ran through the symbol of the right one. ``None`` when it has not two
+        such supplies side by side."""
+        banks = sorted((t for t in above if t[3] == "bank"), key=lambda t: t[1][0][0])
+        if self.opt.get("bank") or len(banks) != 2:
+            return None
+        (_ps, left, a, _k), (qs, right, b, _q) = banks
+        caps = self.m.topbank[self.ref, a]
+        if len(caps) > BANK_ROW or left[-1][0] >= right[0][0]:
+            return None
+        one = bank_row_left(self.b0, caps, a, [q[0] for q in left],
+                            right[0][0] - text_width(b) / 2 - 1)  # fmt: skip
+        two = bank_row(self.b0, self.m.topbank[self.ref, b], b, qs)
+        sep = max(self._over_chip(one), self._over_chip(two))
+        return [_joined(one, two)], [
+            (0, None, x, 0, y, n, None if q else sep)
+            for n, pp in ((a, left), (b, right)) for q, (x, y, _h) in enumerate(pp)]  # fmt: skip
+
+    def _over_chip(self, el):
+        """How far a row of capacitors stands over the middle of the chip: clear of its box, its
+        name, and the pins and symbols under the row."""
+        x, w = self.cap[0], self.name_w
+        name = (x - w, x) if self.cap[2] == "right" else (x, x + w)
+        high = [-a[1] for _p, _n, _t, a, o in self.pins if o == (0, -1)
+                and any(x0 < a[0] < x1 for x0, x1 in el.cols)]  # fmt: skip
+        under = any(name[0] < x1 and x0 < name[1] for x0, x1 in el.cols)
+        high += self._symbols_under(el.cols)
+        return el.dn + max([-self.box[1] + (3.2 if under else 0), *high]) + 0.5
 
     def _symbols_under(self, cols):
         """How high the supply and ground symbols on the top pins reach that stand under one of the
@@ -672,6 +718,45 @@ def lying_cap(b0, cap, rail, sg):
         [],
         draw,
     )
+
+
+def _joined(one, two):
+    """Two rows of capacitors on one level as one element."""
+    def draw(d, X, Y):
+        one.draw(d, X, Y)
+        two.draw(d, X, Y)
+
+    el = Element(max(one.up, two.up), max(one.dn, two.dn), max(one.xl, two.xl),
+                 max(one.xr, two.xr), [], draw, net=two.net)  # fmt: skip
+    el.gnd, el.sup, el.cols = one.gnd + two.gnd, one.sup + two.sup, one.cols + two.cols
+    return el
+
+
+def bank_row_left(b0, caps, n, pins, end):
+    """:func:`bank_row` to the left of the ``pins``. The supply symbol stands over the first
+    capacitor, and its name ends before ``end``."""
+    value = {c: value_num(b0.m.d.parts[c].value) for c in caps}
+    caps = sorted(caps, key=lambda c: (value[c], _padkey(c)))  # the small one nearest the pin
+    made = [b0._vpart(c, n, False, True) for c in caps]
+    wide = math.ceil(max(el.xr for el, _h in made))
+    step = wide + math.ceil(max(0, *[el.xl - 2 for el, _h in made])) + 2
+    first = math.floor(min(pins[0] - max(4, wide + 1), end - text_width(n) / 2))
+    items = [(first - k * step, el, half) for k, (el, half) in enumerate(made)]
+    mm = b0.mm
+
+    def draw(d, X, Y):
+        d.wire(n, mm(X + items[-1][0], Y), mm(X + pins[-1], Y))
+        d.power(n, mm(X + first, Y))
+        for x, el, half in items:
+            el.draw(d, X + x, Y + half)
+
+    el = Element(RAIL_H, max(e.dn + half for _x, e, half in items),
+                 max(text_width(n) / 2 - first, *[e.xl - x for x, e, _h in items]),
+                 max(0, pins[-1]), [], draw, net=n)  # fmt: skip
+    el.gnd = [(x + dx, half + dy) for x, e, half in items for dx, dy in e.gnd]
+    el.sup = [(n, first, 0)]
+    el.cols = [(x - e.xl, x + e.xr) for x, e, _h in items]
+    return el
 
 
 def bank_row(b0, caps, n, ps, beside=None):
