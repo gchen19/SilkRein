@@ -230,10 +230,10 @@ def _spy(monkeypatch) -> list[tuple]:
     ran: list[tuple] = []
     real = KiCadCli._run
 
-    def run(self, *args):
+    def run(self, *args, **kw):
         if args[0] != "version" and not args[0].startswith("-"):
             ran.append(tuple(args[:3]) if args[1] == "export" else tuple(args[:2]))
-        return real(self, *args)
+        return real(self, *args, **kw)
 
     monkeypatch.setattr(KiCadCli, "_run", run)
     return ran
