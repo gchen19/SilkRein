@@ -52,6 +52,12 @@ not written to.
   placed unit, a one-pin `unconnected-(…)` / `Net-(…)` net is dropped.
 * **Symbols are the sheets' embedded `lib_symbols`.** A symbol KiCad saved
   under a `lib_name` (a variant of its library symbol) keeps its own id.
+* **As committed, a spec builds as ONE flat sheet (#767).** `build_project` takes its
+  hierarchy path only when every part names a sheet, and the root's parts here carry
+  `sheet: null`. The build says so (`sheets flattened` in `warnings`). A measurement
+  of the hierarchy has to give the root's parts a sheet name first, which is what
+  `experiments/multisheet_backtest_741` calls its `rooted` variant; the specs were
+  not rewritten, because the TEST half stays unopened.
 * **No coordinates.** The spec is an evaluation input; a build must not be
   able to read the human's placement back.
 * `netlist_check` in the provenance compares the written spec with the

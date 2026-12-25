@@ -202,7 +202,12 @@ def test_sheet_files_walks_nested_and_repeated_sheets(tmp_path):
 @needs_cli
 def test_kicad_read_is_exact_on_repeated_and_nested_sheets(tmp_path):
     r = sch_to_spec(_project(tmp_path / "p"))
-    assert r["ok"] and r["nets_from"] == "kicad" and r["warnings"] == []
+    assert r["ok"] and r["nets_from"] == "kicad"
+    # #767: R1 sits on the root beside four named sheets, and the read says what a
+    # rebuild of that shape does. Nothing else is warned about.
+    (w,) = r["warnings"]
+    assert w.startswith("1 part(s) are drawn on the root sheet and carry `sheet: null` "
+                        "beside 4 named sheet(s)")
     assert r["netlist_check"]["checked"] and r["netlist_check"]["exact"]
     spec = r["spec"]
     assert {p["ref"]: p["sheet"] for p in spec["parts"]} == {
