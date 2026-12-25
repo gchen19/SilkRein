@@ -4982,6 +4982,29 @@ at the dip, and this board's residual is R — but its own move respects it:
 the arm a height step carries into the next pass (`arm − Δh`, tap held) is
 held at the same arm floor (`height_steps[i].arm_floor_clamped`).
 
+## The IFA's lumped match: ideal parts unless asked, and one part family when asked (#82, #150)
+
+`openems_synthesize_ifa` picks its L match with ideal parts by default. On the
+wifi5 boards of rounds 4–9 that pick covers 17–62 % of the band once the parts,
+their pads and the ground via are in the cascade (100 % with ideal parts).
+`parts_model="typical_0402"` picks and grades it through them instead, on the
+power that reaches the antenna (`design/openems_150_real_part_search_2026-12-25.md`).
+What that does not cover:
+
+- **`openems_antenna_gate`'s `passed` grades ideal parts** whatever `parts_model`
+  says; `lumped_match.real_part` holds the other grade and a warning names a
+  difference. A 915 MHz match at Q ≈ 3 can be right for real parts and refused
+  by the gate, or the reverse.
+- One inductor model (Coilcraft 0402HP) and one capacitor model (GJM15). Vendors'
+  files for the same 1–2 nH value differ by ±20 %.
+- The pad capacitance comes from a fringe factor fitted on 1.0 mm FR4. On a
+  0.1–0.2 mm prepreg it reads about twice the microstrip figure
+  `tune_antenna_match` uses, so on a thin stack use that tool.
+- Two parts, one of each neighbourhood of the ideal solutions. Values under
+  0.2 pF are not tried (round-4 wifi5 wants 0.1 pF and stays at 53 %), and a
+  one-part match is not offered; `tune_antenna_match` tries both forms.
+- No board carrying a #150 pick has been built or measured.
+
 ## openEMS IFA band coverage is graded on the tuner's own sweep; the series reactance knob is the height, searched only on request (SR-2192, SR-2272)
 
 `tune_ifa` / `openems_synthesize_ifa` and the gate now report `coverage` —
