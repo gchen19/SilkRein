@@ -213,7 +213,9 @@ def export(
     """Generate manufacturing + review artifacts.
 
     ``kinds`` (default all): gerbers, drill, step, pcb_pdf, bom, netlist,
-    sch_pdf. ``step`` takes ``on_escaping_models`` as ``export_pcb_3d`` does.
+    sch_pdf. ``gerbers`` is the fab layers only and ``drill`` separate PTH and
+    NPTH files; ``export_fab_package`` can add layers.
+    ``step`` takes ``on_escaping_models`` as ``export_pcb_3d`` does.
 
     Opt-in kinds, never part of the default (SR-2588): ``ipcd356`` (IPC-D-356
     bare-board electrical-test netlist, ``<stem>.d356``), ``ipc2581``

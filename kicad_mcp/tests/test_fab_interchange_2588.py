@@ -219,7 +219,8 @@ _DEFAULT_SUBCOMMANDS = {
 _DEFAULT_MANIFEST_KEYS = [
     "project_name", "generated_at", "kicad_version", "source", "files",
     "warnings", "errors", "drc", "zone_refill", "dnp_reconcile",
-    "stackup"]                                    # SR-2555: always present
+    "stackup",                                    # SR-2555: always present
+    "gerber_layers"]                              # #708: always present
 _DEFAULT_CATEGORIES = {"gerbers", "drill", "pos", "bom", "pdf", "drc", "stackup"}
 
 
