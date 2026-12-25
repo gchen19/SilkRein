@@ -824,21 +824,24 @@
   {
    "number": "1",
    "name": "CP1",
-   "type": "bidirectional",
+   "type": "passive",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Charge pump flying capacitor'",
    "page": 3
   },
   {
    "number": "2",
    "name": "CP2",
-   "type": "bidirectional",
+   "type": "passive",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Charge pump flying capacitor'",
    "page": 3
   },
   {
    "number": "3",
    "name": "VCP",
-   "type": "bidirectional",
+   "type": "passive",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'High-side gate drive voltage'",
    "page": 3
   },
@@ -859,7 +862,8 @@
   {
    "number": "6",
    "name": "ISENA",
-   "type": "bidirectional",
+   "type": "passive",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Bridge A ground / Isense'",
    "page": 4
   },
@@ -880,7 +884,8 @@
   {
    "number": "9",
    "name": "ISENB",
-   "type": "bidirectional",
+   "type": "passive",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Bridge B ground / Isense'",
    "page": 4
   },

@@ -373,7 +373,8 @@
   {
    "number": "8",
    "name": "PH",
-   "type": "output",
+   "type": "power_out",
+   "datasheet_type": "output",
    "evidence": "I/O: O. 'The PH pin is the source of the internal high-side power MOSFET.'",
    "page": 3
   }

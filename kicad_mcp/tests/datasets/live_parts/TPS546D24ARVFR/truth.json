@@ -1033,35 +1033,40 @@
   {
    "number": "8",
    "name": "SW",
-   "type": "bidirectional",
+   "type": "power_out",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Switched power output of the device.'",
    "page": 4
   },
   {
    "number": "9",
    "name": "SW",
-   "type": "bidirectional",
+   "type": "power_out",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Switched power output of the device.'",
    "page": 4
   },
   {
    "number": "10",
    "name": "SW",
-   "type": "bidirectional",
+   "type": "power_out",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Switched power output of the device.'",
    "page": 4
   },
   {
    "number": "11",
    "name": "SW",
-   "type": "bidirectional",
+   "type": "power_out",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Switched power output of the device.'",
    "page": 4
   },
   {
    "number": "12",
    "name": "SW",
-   "type": "bidirectional",
+   "type": "power_out",
+   "datasheet_type": "bidirectional",
    "evidence": "I/O: I/O. 'Switched power output of the device.'",
    "page": 4
   },
