@@ -1512,7 +1512,7 @@ authoring and the server.
 **From `silkrein-authoring` (`build_project`):**
 - `L/authoring/pcb_writer.py:build_pcb` and `CircuitSpec` (re-exported), called from
   `packages/silkrein-authoring/.../project_builder_stages.py:64-79`.
-- `L/authoring/net_settings.py:_board_net_settings`, `_emit_routing_dru` and
+- `L/authoring/net_settings.py:_board_net_settings`, `_routing_dru_blocks` and
   `length_class_netclass_patch`. Two of these are private names imported across a package boundary.
 - `L/authoring/netclass_fit.py:netclass_fit_report`, `note_netclass_fit` and `hoist_netclass_reports`.
 - `L/authoring/pcb/bga_escape_build.py:hoist_bga_escape` and `note_bga_escape`.
@@ -1599,7 +1599,7 @@ Some of those modules now live in core or parts.
    5. `_pcb_result` builds the result. UUIDs are UUIDv5-seeded, so the output is deterministic.
    6. With `emit_project=True` a matching `.kicad_pro` is written (SR-1202). `build_project`
       passes `False` and writes its own `.kicad_pro`, using `net_settings._board_net_settings`
-      and `_emit_routing_dru`.
+      and `_routing_dru_blocks`.
 
 **Net classes.**
 - `_net_taxonomy.py` buckets signal nets.
@@ -1724,7 +1724,7 @@ Separate placement-adjacent pieces:
 - **Private names cross package boundaries (verified):**
   - The server imports `_ANCHOR_PAD_COUNT`, `_LIBRARY_DIR`, `_emit_keepout_zone`,
     `_as_kicad_stores`, `_NOT_MIRRORED`, `_parse_footprint_placements` and `_has_pad_short`.
-  - Authoring imports `_board_net_settings` and `_emit_routing_dru`.
+  - Authoring imports `_board_net_settings` and `_routing_dru_blocks`.
   - Layout imports `route.autorouter.engines._count_copper` and `routability._version_tuple`.
   - The layer ratchet counts packages, not underscore names, so none of this is gated.
 
@@ -2102,7 +2102,7 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
    - `build_pro_with_flag_straps` writes the project file and the ERC `pin_map` for strap pins (SR-3262).
    - `_predict_identity` provides the no-connect pad names.
    - **`build_pcb(circuit, pcb_path, **board_pcb_kwargs(...))`** (layout package) emits the board. It also runs **placement**: `place_board`, `placer`/`placer_overrides`, `refine`, `infer_*`, and the recipe constraints.
-   - `_strip_orphan_gnd_vias` runs, and `_emit_routing_dru` writes the DRU when crosstalk, keepout, length-match, impedance, isolation or via-hole rules need one.
+   - `_strip_orphan_gnd_vias` runs, and `_routing_dru_blocks` gives the DRU's rules and `core/authoring/dru_build_rules.py` writes them beside the user's when crosstalk, keepout, length-match, impedance, isolation or via-hole rules need one.
    - `_stamp_recipes_reporting_skips` stamps the recipe copper in its measured order.
    - `_parity_sync` copies the schematic's footprint fields and net names onto the board and returns `net_names` (SR-1974).
    - `note_bga_escape` and `note_stackup_decision` run last.

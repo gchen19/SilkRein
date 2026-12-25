@@ -3,7 +3,7 @@
   python -m silkrein.parts.threed install [--appimage PATH] [--cache-dir DIR] [--force]
     Extract the bundled KiCad ``share/kicad/3dmodels/`` tree out of an
     AppImage into a stable cache location. Prints the
-    ``export KICAD_3DMODEL_DIR=…`` line to paste into your shell rc.
+    ``export KICAD10_3DMODEL_DIR=…`` line to paste into your shell rc.
 
   python -m silkrein.parts.threed find <footprint_stem>
     Show every index entry whose stem matches. Useful for "what STEPs do

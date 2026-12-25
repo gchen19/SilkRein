@@ -84,6 +84,9 @@ from silkrein.core.pad_copper import is_custom_pad, pad_node_copper
 from silkrein.core.pad_outline import copper_polygons, inscribed_disc
 from silkrein.core.pad_rect import file_pad_rect, pad_shape_offset
 
+from . import clearance_rules
+from .clearance_rules import ClearanceRules
+
 # --- must-cover net classification ------------------------------------------
 
 #: Control nets a board is untestable without: you cannot bring a unit up on the
@@ -752,6 +755,16 @@ def _blocked(x: float, y: float, radius: float, side: str,
     return False
 
 
+def _foreign_via_discs(geo: BoardProbeGeometry, net: str, radius: float,
+                       rules: ClearanceRules) -> list[tuple[float, float, float]]:
+    """``(x, y, reach)`` per via of another net: how near its centre a test pad's may come.
+
+    KiCad's DRC does not report a pad put on a stitch via: loading the board moves
+    the via onto the pad's net (#803)."""
+    return [(*p.at_mm, radius + p.diameter_mm / 2.0 + rules.between(net, p.net))
+            for p in geo.points if p.kind == "via" and p.net != net]
+
+
 def _best_grid_position(
     grid: tuple[float, float, float, float],
     anchors: list[tuple[float, float]],
@@ -761,6 +774,7 @@ def _best_grid_position(
     side: str,
     geo: BoardProbeGeometry,
     test: TestProfile,
+    foreign_vias: list[tuple[float, float, float]],
 ) -> tuple[float, float, float] | None:
     """``(score, x, y)`` of the legal grid slot CLOSEST to one of ``anchors``.
 
@@ -781,6 +795,9 @@ def _best_grid_position(
             if best is not None and score >= best[0]:
                 continue
             if any(math.dist((cx, cy), o) < spacing for o in occupied):
+                continue
+            if any(math.dist((cx, cy), (vx, vy)) < reach - _EPS_MM
+                   for vx, vy, reach in foreign_vias):
                 continue
             if _blocked(cx, cy, radius, side, geo, test):
                 continue
@@ -804,10 +821,11 @@ def plan_test_points(
 
     Placement is a deterministic grid search inside the Edge.Cuts extent: every
     candidate must clear the probe keep-out from every courtyard on the chosen
-    side, clear every mounting hole, and sit at least the profile's pitch floor
-    from every existing probe point AND every already-planned proposal. Among
-    the survivors the one CLOSEST to a pad of the target net wins, so the test
-    pad lands next to its own net rather than wherever there happens to be room.
+    side, clear every mounting hole and every via of another net, and sit at
+    least the profile's pitch floor from every existing probe point AND every
+    already-planned proposal. Among the survivors the one CLOSEST to a pad of
+    the target net wins, so the test pad lands next to its own net rather than
+    wherever there happens to be room.
 
     ``nets`` overrides the target set (otherwise: the coverage report's
     ``must_cover_uncovered``). ``side`` forces a copper side; the default is the
@@ -858,6 +876,7 @@ def plan_test_points(
     index = _next_tp_index(geo)
 
     grid = (gx0, gy0, gx1, gy1)
+    rules = clearance_rules.for_board(geo.pcb)
     for net in sorted(targets):
         net_id = name_to_id.get(net)
         if net_id is None:
@@ -869,13 +888,14 @@ def plan_test_points(
                             "reason": "net has no pad on the board to place near"})
             continue
         best = _best_grid_position(grid, anchors, occupied, spacing, radius,
-                                   want_side, geo, test)
+                                   want_side, geo, test,
+                                   _foreign_via_discs(geo, net, radius, rules))
         if best is None:
             skipped.append({
                 "net": net,
                 "reason": (f"no grid position on {want_side} clears the "
-                           f"{test.probe_keepout_mm}mm probe keep-out, the "
-                           f"{spacing}mm centre spacing and the board outline"),
+                           f"{test.probe_keepout_mm}mm probe keep-out, other nets' "
+                           f"vias, the {spacing}mm centre spacing and the board outline"),
             })
             continue
         score, cx, cy = best

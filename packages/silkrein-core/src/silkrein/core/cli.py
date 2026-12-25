@@ -322,38 +322,55 @@ def _load_drc_report(res: CliResult, report_path: Path) -> None:
         report_path.write_text(json.dumps(res.report, indent=2))
 
 
+def _child_env(tmp_dir: Path | None = None) -> dict[str, str] | None:
+    """:func:`_subprocess_env`, with the child's temporary directory moved to
+    ``tmp_dir`` when one is given (wxWidgets reads all three names)."""
+    env = _subprocess_env()
+    if tmp_dir is None:
+        return env
+    return {**(os.environ if env is None else env),
+            **dict.fromkeys(("TMPDIR", "TMP", "TEMP"), str(tmp_dir))}
+
+
 def _subprocess_env() -> Optional[dict[str, str]]:
     """Environment for kicad-cli children: define ``KICAD10_3DMODEL_DIR``
-    when unset (SR-318).
+    and the unversioned ``KICAD_3DMODEL_DIR`` when unset (SR-318).
 
     Emitted footprints reference bundled 3D shapes through the
     ``${KICAD10_3DMODEL_DIR}`` path variable; kicad-cli usually resolves it
     from its own install, but a headless/CI shell (or a relocated install)
     may not have it configured — then STEP/GLB exports silently drop every
     component body. Point it at the detected 3dmodels root so the
-    substitution always resolves. Returns ``None`` (inherit parent env
-    unchanged) when the caller already set the variable or no models
-    directory exists — never fatal when KiCad isn't installed.
+    substitution always resolves. KiCad never defines the unversioned name,
+    which footprints attached by an earlier release carry, so it gets the same
+    directory. A variable the caller set is never changed. Returns ``None``
+    (inherit parent env unchanged) when both are set or no models directory
+    exists — never fatal when KiCad isn't installed.
     """
-    if os.environ.get("KICAD10_3DMODEL_DIR"):
+    from .kicad_install import (
+        MODEL_DIR_VAR,
+        UNVERSIONED_MODEL_DIR_VAR,
+        detect_kicad_3dmodel_dir,
+    )
+    unset = [v for v in (MODEL_DIR_VAR, UNVERSIONED_MODEL_DIR_VAR) if not os.environ.get(v)]
+    if not unset:
         return None
-    try:
-        from .kicad_install import detect_kicad_3dmodel_dir
-        root = detect_kicad_3dmodel_dir()
-    except Exception:
-        return None
+    root = os.environ.get(MODEL_DIR_VAR)
+    if not root:
+        try:
+            root = detect_kicad_3dmodel_dir()
+        except Exception:
+            return None
     if root is None:
         return None
-    env = dict(os.environ)
-    env["KICAD10_3DMODEL_DIR"] = str(root)
-    return env
+    return {**os.environ, **dict.fromkeys(unset, str(root))}
 
 
 class KiCadCli:
     def __init__(self, binary: Optional[str] = None):
         self.binary = binary or find_kicad_cli()
 
-    def _run(self, *args: str) -> CliResult:
+    def _run(self, *args: str, tmp_dir: Path | None = None) -> CliResult:
         cmd = [self.binary, *args]
         # stdin=DEVNULL: kicad-cli never reads stdin, and inheriting the
         # parent's stdin is actively harmful on Windows. When the parent has no
@@ -381,7 +398,7 @@ class KiCadCli:
                 proc = subprocess.run(
                     cmd, capture_output=True, text=True,
                     stdin=subprocess.DEVNULL, timeout=timeout_s,
-                    env=_subprocess_env(),
+                    env=_child_env(tmp_dir),
                 )
                 break
             except subprocess.TimeoutExpired as exc:
@@ -823,12 +840,14 @@ class KiCadCli:
     ) -> CliResult:
         """``kicad-cli pcb export odb`` — an ODB++ job. ``compression`` is
         ``"zip"`` (default), ``"tgz"`` or ``"none"``; with ``"none"`` the
-        output path is a directory tree, not a file."""
+        output path is a directory tree, not a file. Runs may overlap, and a
+        damaged job is a failed result: see :mod:`silkrein.core.odb_job`."""
         if compression not in ("zip", "tgz", "none"):
             msg = f"ODB++ compression must be zip, tgz or none, got {compression!r}"
             raise ValueError(msg)
-        return self._export_one_file(
-            "odb", pcb, out_file, "--compression", compression, "--units", units)
+        from . import odb_job
+
+        return odb_job.export(self, pcb, out_file, compression=compression, units=units)
 
     def _export_one_file(self, kind: str, pcb: Path | str,
                          out_file: Path | str, *extra: str) -> CliResult:

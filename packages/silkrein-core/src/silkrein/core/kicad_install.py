@@ -16,6 +16,20 @@ import re
 from pathlib import Path
 from typing import Optional
 
+MODEL_DIR_VAR = "KICAD10_3DMODEL_DIR"
+"""The model-tree variable KiCad 10 defines by itself and its own footprints
+use. Measured on kicad-cli 10.0.9: KiCad also reads another version's name
+(``KICAD9_3DMODEL_DIR``) and ``KISYS3DMOD`` as this one, but not the bare
+:data:`UNVERSIONED_MODEL_DIR_VAR`."""
+
+UNVERSIONED_MODEL_DIR_VAR = "KICAD_3DMODEL_DIR"
+"""Resolved by KiCad only when it is set in the environment. Footprints written
+before the versioned name was used have it; nothing new may."""
+
+MODEL_DIR_VAR_RE = re.compile(
+    r"^\$\{(KISYS3DMOD|KICAD[0-9]*_3DMODEL_DIR)\}[/\\]?(.*)$")
+"""Any spelling of KiCad's model tree, and the path under it."""
+
 _CONVENTIONAL_KICAD_3D_DIRS = (
     "/Applications/KiCad/KiCad.app/Contents/SharedSupport/3dmodels",  # macOS
     "/usr/share/kicad/3dmodels",
@@ -29,7 +43,8 @@ _CONVENTIONAL_KICAD_3D_DIRS = (
 def detect_kicad_3dmodel_dir() -> Optional[Path]:
     """Find a stable KiCad 3D-model root.
 
-    Resolution order: ``$KICAD_3DMODEL_DIR`` → conventional install paths →
+    Resolution order: ``$KICAD_3DMODEL_DIR`` → ``$KICAD10_3DMODEL_DIR`` →
+    conventional install paths →
     the live AppImage mount under ``/tmp/.mount_kicad*/``. Returns ``None``
     when nothing is found — :func:`kicad_mcp.threed.index.build_index` falls
     through to whatever other roots the caller supplied.
@@ -39,11 +54,12 @@ def detect_kicad_3dmodel_dir() -> Optional[Path]:
     should run :mod:`kicad_mcp.threed.install` once to extract the
     bundle into a persistent location and then export the env var.
     """
-    env = os.environ.get("KICAD_3DMODEL_DIR")
-    if env:
-        p = Path(env).expanduser()
-        if p.is_dir():
-            return p
+    for var in (UNVERSIONED_MODEL_DIR_VAR, MODEL_DIR_VAR):
+        env = os.environ.get(var)
+        if env:
+            p = Path(env).expanduser()
+            if p.is_dir():
+                return p
 
     for raw in _CONVENTIONAL_KICAD_3D_DIRS:
         p = Path(raw).expanduser()

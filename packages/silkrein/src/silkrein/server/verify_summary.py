@@ -79,7 +79,7 @@ def _pick(row: dict, *keys: str) -> dict:
 class _Board:
     """The annotated net graph, with the power and enable trees built once."""
 
-    def __init__(self, described: dict):
+    def __init__(self, described: dict, rail_voltages: dict | None = None):
         from silkrein.analysis.analysis import (
             NetGraph,
             annotate,
@@ -87,7 +87,7 @@ class _Board:
             build_power_tree,
         )
         self.graph = NetGraph.from_describe(described)
-        annotate(self.graph)
+        annotate(self.graph, rail_voltages)
         self.power = build_power_tree(self.graph)
         self.causality = self.power["causality"]
         self.enable = build_enable_tree(self.graph, causality=self.causality)
@@ -227,10 +227,11 @@ CHECKS: dict[str, tuple[str, Callable[[_Board], dict]]] = {
 
 
 def bring_up(sch: Path | None, describe: Callable[[Path], dict], *,
-             legacy: bool = False) -> dict:
+             legacy: bool = False, rail_voltages: dict | None = None) -> dict:
     """The ``bring_up`` block of ``verify`` for root schematic ``sch``.
 
-    ``describe`` is ``describe_project``; it is called once. ``assessed`` and
+    ``describe`` is ``describe_project``; it is called once. ``rail_voltages`` is
+    ``annotate``'s. ``assessed`` and
     ``not_assessed`` name the checks, ``with_findings`` the ones to look at."""
     if sch is None:
         return _not_assessed(_LEGACY if legacy else _NO_SCHEMATIC)
@@ -238,7 +239,7 @@ def bring_up(sch: Path | None, describe: Callable[[Path], dict], *,
         described = describe(sch)
         if not described["components"]:
             return _not_assessed("the netlist of this schematic has no parts")
-        board = _Board(described)
+        board = _Board(described, rail_voltages)
     except Exception as exc:  # the block reports it; ERC and DRC stand
         return {"status": FAILED, "error": _error(exc)}
     checks: dict[str, dict] = {}

@@ -10,6 +10,7 @@ reason it had.
 """
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -63,6 +64,8 @@ class Review:
     describe: Callable[[Path], dict] | None = None
     inputs: dict = field(default_factory=dict)
     waivers: dict = field(default_factory=dict)
+    #: ``{net: volts or [min, max]}``, a fact of the board: every row reads this one
+    rail_voltages: dict = field(default_factory=dict)
     _routed: bool | None = field(default=None, repr=False)
     _graph: object = field(default=None, repr=False)
     _circuit: object = field(default=None, repr=False)
@@ -78,9 +81,38 @@ class Review:
         if self._graph is None:
             from silkrein.analysis.analysis import NetGraph, annotate, build_power_tree
             g = NetGraph.from_describe(self.describe(self.sch))
-            annotate(g)
+            annotate(g, self.rail_voltages)
             self._graph = g, build_power_tree(g)
         return self._graph
+
+    def voltages_on(self, nets: Iterable[str], *, lowest: bool = False) -> dict[str, float]:
+        """The caller's ``rail_voltages`` by the names in ``nets``. A ``[min, max]`` pair is
+        its maximum, as ``annotate`` reads it, or with ``lowest`` its smaller magnitude."""
+        from silkrein.analysis.analysis.rail_voltages import match_rail_voltages
+        given = self.rail_voltages
+        if lowest:
+            given = {n: min(map(abs, v)) if isinstance(v, (list, tuple)) else abs(v)
+                     for n, v in given.items()}
+        return match_rail_voltages(nets, given)[0]
+
+    def board_nets(self) -> list[str]:
+        from silkrein.core.analysis.pdn_parse import _parse_pcb
+        return [n for n in _parse_pcb(self.pcb)["net_names"].values() if n] if self.pcb else []
+
+    def voltage_report(self) -> dict:
+        """``rail_voltages: {applied, unmatched}`` over the nets of the schematic and the
+        board, or of the spec when there is neither; empty when none were given. A file that
+        cannot be read has its own row."""
+        from silkrein.analysis.analysis.rail_voltages import rail_voltage_report
+        if not self.rail_voltages:
+            return {}
+        nets: dict[str, None] = {}
+        for read in (lambda: self.graph()[0].nets if self.sch else (), self.board_nets):
+            with contextlib.suppress(Exception):
+                nets.update(dict.fromkeys(read()))
+        if not (self.sch or self.pcb):
+            nets = dict.fromkeys(n["name"] for n in (self.spec or {}).get("nets") or ())
+        return rail_voltage_report(nets, self.rail_voltages)
 
     def circuit(self):
         """The parsed ``spec``."""
@@ -119,14 +151,18 @@ def short(text) -> str:
 
 
 def with_gaps(out: dict, gaps: Iterable[tuple[str, str]], *, done: int,
-              noun: str = "checks") -> dict:
+              noun: str = "checks", nothing: str = "nothing to judge was found") -> dict:
     """``out`` with ``gaps``: ``(what, why)`` of each thing that was not judged. A row
     that found nothing is then ``partly_assessed``, or ``not_assessed`` when nothing at all was
-    judged (``done`` is 0); a row with findings keeps them and still counts the gaps."""
+    judged (``done`` is 0); a row with findings keeps them and still counts the gaps. With
+    no gap either, ``nothing`` is the reason: what this row looked for and did not find."""
     why: dict[str, list[str]] = {}
     for what, reason in gaps:
         why.setdefault(short(reason), []).append(what)
     if not why:
+        if out["status"] == PASS and not done:
+            out.update(na(nothing))
+            out.pop("findings", None)       # no zero that could read as a pass
         return out
     n = sum(map(len, why.values()))
     top = sorted(why.items(), key=lambda kv: -len(kv[1]))[:_REASONS]
@@ -159,7 +195,20 @@ def _input_error(name: str, given) -> str | None:
         return f"inputs[{name!r}] must be a dict of arguments of {tool}"
     if unknown := sorted(set(given) - keys):
         return (f"inputs[{name!r}]: unknown {', '.join(unknown)}; "
-                f"accepted: {', '.join(sorted(keys))}")
+                f"accepted: {', '.join(sorted(keys))}"
+                + ("; rail_voltages is an argument of the review itself, for every row"
+                   if "rail_voltages" in unknown else ""))
+    return None
+
+
+def _voltage_error(given) -> str | None:
+    from silkrein.analysis.analysis.rail_voltages import match_rail_voltages
+    if not isinstance(given, dict):
+        return "rail_voltages must be a dict: {net: volts or [min, max]}"
+    try:
+        match_rail_voltages((), given)
+    except ValueError as exc:
+        return str(exc)
     return None
 
 
@@ -175,12 +224,14 @@ def _waiver_error(name: str, waiver, rows: set[str]) -> str | None:
     return None
 
 
-def refusal(rows: Iterable[str], inputs: dict | None, waivers: dict | None) -> str | None:
-    """Why ``inputs`` or ``waivers`` cannot be used as they are. A misspelt row or key
+def refusal(rows: Iterable[str], inputs: dict | None, waivers: dict | None,
+            rail_voltages: dict | None = None) -> str | None:
+    """Why ``inputs``, ``waivers`` or ``rail_voltages`` cannot be used. A misspelt row or key
     would otherwise be a check that silently kept its default."""
     known = set(rows)
     errors = [_input_error(name, given) for name, given in (inputs or {}).items()]
     errors += [_waiver_error(name, w, known) for name, w in (waivers or {}).items()]
+    errors.append(_voltage_error(rail_voltages or {}))
     return next(filter(None, errors), None)
 
 

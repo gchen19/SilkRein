@@ -62,6 +62,7 @@ from silkrein.core.lib_id_policy import model_path_refusal
 from silkrein.core.pad_copper import file_pad_box, is_custom_pad
 from silkrein.core.pad_rect import file_pad_rect, pad_rect_delta, pad_shape_offset, parse_at
 from silkrein.core.threed.model_scan import _fp_reference
+from silkrein.parts.threed.footprint_outline import drawn_courtyard
 
 # ---------------------------------------------------------------------------
 # STEP reading (unit-aware)
@@ -350,32 +351,12 @@ def _parse_model(node: list) -> ModelRef:
     )
 
 
-_CRTYD_LAYERS = {"F.CrtYd", "B.CrtYd"}
-
-
-def _bbox_accumulate(xs: list[float], ys: list[float], node: list) -> None:
-    for tag in ("start", "end", "mid", "center"):
-        child = sexpr.first(node, tag)
-        if child is not None and len(child) >= 3:
-            xs.append(_num(child[1])); ys.append(_num(child[2]))
-    pts = sexpr.first(node, "pts")
-    if pts is not None:
-        for xy in pts:
-            if isinstance(xy, list) and sexpr.tag_of(xy) == "xy" and len(xy) >= 3:
-                xs.append(_num(xy[1])); ys.append(_num(xy[2]))
+_CRTYD_LAYERS = frozenset({"F.CrtYd", "B.CrtYd"})
 
 
 def _courtyard_bbox_local(fp_node: list) -> Optional[tuple[float, float, float, float]]:
-    xs: list[float] = []; ys: list[float] = []
-    for tag in ("fp_line", "fp_rect", "fp_poly", "fp_arc", "fp_circle"):
-        for g in sexpr.find_all(fp_node, tag):
-            layer = sexpr.value_of(g, "layer")
-            if str(layer) not in _CRTYD_LAYERS:
-                continue
-            _bbox_accumulate(xs, ys, g)
-    if not xs:
-        return None
-    return (min(xs), min(ys), max(xs), max(ys))
+    box = drawn_courtyard(fp_node, _CRTYD_LAYERS)
+    return None if box is None else (box.xmin, box.ymin, box.xmax, box.ymax)
 
 
 def _pad_bbox_local(fp_node: list) -> Optional[tuple[float, float, float, float]]:

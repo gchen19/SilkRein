@@ -48,7 +48,8 @@
       "erc_max_errors": 0,
       "erc_allowed_warning_types": [],
       "drc_max_violations": 0,
-      "require_routed": false
+      "require_routed": false,
+      "board_only": true
     },
     "antenna": {
       "board": "ble_ifa.kicad_pcb",

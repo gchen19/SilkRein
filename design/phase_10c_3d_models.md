@@ -312,6 +312,10 @@ Per-slug bundle still uses `${KIPRJMOD}/…` paths; shared-library bundle
 uses `${KICAD_3DMODEL_DIR}/…`. Both work, matching the layout for
 which they'll be used.
 
+**Since #801** the name written is `${KICAD10_3DMODEL_DIR}`, which KiCad 10
+defines by itself; it does not resolve the unversioned name unless that is
+exported. The unversioned name is still read.
+
 ### 5. `library_server/installer.py` hint
 
 Currently prints the 3 lib-table rows. Append a fourth hint when a
