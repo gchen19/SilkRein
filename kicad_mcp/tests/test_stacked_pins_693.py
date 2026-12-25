@@ -102,7 +102,7 @@ def _about(ref: str, warnings: list[str]) -> list[str]:
     0.2 mm thermal holes on the default profile (#548), and a legacy ``at_mm`` pose
     not being kept on the sheet (#716)."""
     return [w for w in warnings
-            if ref in w and "pad hole" not in w and "does not keep at_mm" not in w]
+            if ref in w and "pad hole" not in w and "the sheet does not keep" not in w]
 
 
 # --- the board ---------------------------------------------------------------
