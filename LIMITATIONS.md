@@ -343,9 +343,14 @@ is brittle, and what to revisit.
   finite-volume network over the real layer stack, gated against an analytic
   flux-tube eigenfunction solution (< 0.05 %). **Ranking-grade (±25 %)** per
   SR-592's own "ship ranking before prediction" guidance — the *ordering* of via
-  arrays is the trustworthy output, not absolute θJA. Caveats: copper coverage
-  comes from zone *outlines* not filled polygons (so θJA is optimistic, and the
-  result warns which layers saturated); isoflux source ⇒ mean pad temperature;
+  arrays is the trustworthy output, not absolute θJA. Caveats: a part is
+  credited only with the copper on its own nets, ring by ring around it, as
+  filled (#706; a pour with no fill in the file is read from its outline, with a
+  warning). Copper of another net under the part does take some of its heat, so
+  such a part reads warm; copper is spread evenly within a ring, so a pour on
+  one side only reads cool; a part whose nets have about no copper within 10 mm
+  is `not_assessed`, not a number; plated holes that belong to the footprint's
+  own thermal pad are not counted as thermal vias; isoflux source ⇒ mean pad temperature;
   natural convection assumes a vertical plate. Absolute junction temperature
   still needs per-part θJC — supply it via `dissipation`, or the tool states
   plainly that it returned a *pad* temperature.
