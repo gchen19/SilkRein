@@ -9,8 +9,6 @@ than a silently skipped review when the core function gets a review flag.
 """
 from __future__ import annotations
 
-import ast
-import importlib.util
 from pathlib import Path
 
 import pytest
@@ -19,6 +17,7 @@ import kicad_mcp
 from kicad_mcp.authoring import board_spec
 from kicad_mcp.authoring.board_spec import parse_board_spec
 from kicad_mcp.authoring.pcb import assembly_review
+from silkrein.server.engine_names import ENGINES
 
 # A plain two-layer routed board: one footprint, one track, one via.
 _BOARD = """(kicad_pcb (version 20241229)
@@ -44,13 +43,9 @@ def board(tmp_path: Path) -> Path:
 
 
 def test_the_tool_calls_the_full_check():
-    # Read, not imported: importing mcp_app needs kicad-cli on PATH. It lives in
-    # the silkrein bundle since SR-3092; its legacy file is an alias.
-    origin = importlib.util.find_spec("silkrein.server.mcp_app").origin
-    src = Path(origin).read_text()
-    homes = {node.module for node in ast.walk(ast.parse(src))
-             if isinstance(node, ast.ImportFrom)
-             and any((a.asname or a.name) == "_validate_against_fab" for a in node.names)}
+    # The table mcp_app loads its engine names from (#875); importing mcp_app itself
+    # needs kicad-cli on PATH.
+    homes = {module for module, names in ENGINES.items() if "_validate_against_fab" in names}
     assert homes == {"silkrein.layout.authoring.pcb.assembly_review"}
 
 
