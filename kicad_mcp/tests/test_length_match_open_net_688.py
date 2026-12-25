@@ -15,7 +15,8 @@ from silkrein.core.analysis.length_match import analyze_length_match
 from silkrein.core.analysis.net_route_path import RoutePath, net_route_path
 from silkrein.core.analysis.pdn_parse import _parse_pcb
 from silkrein.route.autorouter.length_match import _retry_holds
-from silkrein.server import design_review as dr
+from silkrein.server import design_review_rows as rows
+from silkrein.server.design_review_table import Review
 
 NETS = {"D_P": 1, "D_N": 2}
 
@@ -87,7 +88,7 @@ def test_the_open_net_of_the_issue_is_not_checked(tmp_path):
     assert row["group"] == "d" and row["net"] == "D_N"
     assert "not connected" in row["why"] and "U2.1" in row["why"] and "J2.1" in row["why"]
     assert row["why"] in rep["warnings"]
-    review = dr._length_match(dr.Review(sch=None, pcb=pcb))
+    review = rows.length_match(Review(sch=None, pcb=pcb))
     assert review["status"] == "not_assessed" and "not connected" in review["reason"]
 
 

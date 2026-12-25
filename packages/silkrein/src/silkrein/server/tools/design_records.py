@@ -33,8 +33,8 @@ def check_design_records(project_path: str) -> dict:
     ``<project>.kicad_mcp.records/index/`` holds one entry per record: the spec,
     constraints, requirements trace, schematic, project and custom rules, fab profile,
     lock, part selections, and the last build, ERC, DRC, placement plan, route, design
-    review, antenna verdict and fab package. Each says where the record is, its hash, and
-    which tool wrote it when. This compares them with the disk.
+    review, antenna verdict, fab package and pin map exports. Each says where the record
+    is, its hash, and which tool wrote it when. This compares them with the disk.
 
     * ``drift``: ``modified`` (the record changed without its entry), ``missing`` (an
       entry with no file), ``not_indexed`` (a file with no entry). If the edit was

@@ -17,7 +17,7 @@ AT_LEAST = frozenset({
     "efficiency_pct", "switch_current_limit", "isolation_voltage",
     "saturation_current", "rms_current", "self_resonant_frequency",
     "drain_source_voltage", "gate_source_voltage_max", "drain_current",
-    "drain_current_case",
+    "drain_current_case", "open_loop_gain_db", "phase_margin",
     "junction_margin",
 })
 #: Less is better (losses, error terms).
@@ -30,6 +30,7 @@ AT_MOST = frozenset({
     "high_side_rds_on", "low_side_rds_on", "on_resistance", "rds_on", "gate_charge",
     "dc_resistance", "height", "theta_ja", "propagation_delay", "temperature_drift",
     "low_frequency_noise",
+    "min_stable_gain", "input_offset_drift", "input_current_noise_density",
     "power_loss", "junction_temperature",
     "height_mm", "area_mm2",
 })
@@ -62,7 +63,7 @@ SETTABLE_FIELDS = frozenset({"output_voltage", "switching_frequency"})
 #: Operating limits: a part outside one does not work or is damaged, so a
 #: near miss is a failure. Every other field keeps the 10 % marginal band.
 HARD_LIMIT_FIELDS = SPAN_FIELDS | {
-    "input_voltage_min", "input_voltage_max", "voltage_rating",
+    "input_voltage_min", "input_voltage_max", "voltage_rating", "min_stable_gain",
     "drain_source_voltage", "gate_source_voltage_max", "isolation_voltage"}
 #: Compared by size, without the sign (#591): a P-channel datasheet prints -20 V where
 #: a distributor prints 20 V, and a bias current of -45 nA is 45 nA of error.
@@ -71,11 +72,11 @@ MAGNITUDE_FIELDS = frozenset({
     "output_voltage_accuracy", "tolerance", "temperature_drift",
     "drain_source_voltage", "gate_source_voltage_max", "gate_threshold_voltage",
     "drain_current", "drain_current_case", "gate_charge", "rds_on", "output_current",
-    "input_offset_voltage", "input_bias_current", "input_offset_current"})
+    "input_offset_voltage", "input_bias_current", "input_offset_current", "input_offset_drift"})
 #: Of those, what a part is off by: a limit on either side of zero is a limit on the size.
 _ERROR_FIELDS = frozenset({
     "output_voltage_accuracy", "tolerance", "temperature_drift",
-    "input_offset_voltage", "input_bias_current", "input_offset_current"})
+    "input_offset_voltage", "input_bias_current", "input_offset_current", "input_offset_drift"})
 #: And what a part gives or takes on both sides of zero, of which the smaller counts.
 _TWO_SIDED = frozenset({"gate_source_voltage_max", "output_current"})
 #: Rail limits keep their sign: -40 V is the input limit of a negative regulator, and

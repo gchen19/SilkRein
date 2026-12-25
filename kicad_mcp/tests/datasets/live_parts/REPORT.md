@@ -17,7 +17,9 @@ the datasheet's own label gives. `SS/TR` stays `input`: it may follow another su
 Two more kinds of pin follow a rule and not the I/O column, for the same reason (#794). The
 switch node of a buck converter is `power_out`: the column says P, O and I/O in this set. Pins
 for a charge pump capacitor, a current sense resistor, a loop filter or a trim resistor are
-`passive`: CP1, CP2, VCP, ISENA and ISENB on DRV8825, PLL_FLTM, PLL_FLTP and OSC_RES on TAS5731M.
+`passive`: CP1, CP2, VCP, ISENA and ISENB on DRV8825, PLL_FLTM, PLL_FLTP and OSC_RES on TAS5731M,
+FSW and ILIM on TPS61088 (#805). FSW on TPS62130 is a logic select and PROG on MCP73831 also turns
+the charger off, so both stay `input`.
 The switch node of TPS61088, a boost converter, keeps its label's `input`.
 
 ## A. TPS61088 (RHL0020A): is `vqfn_rhl0020a()` mirrored? Yes.

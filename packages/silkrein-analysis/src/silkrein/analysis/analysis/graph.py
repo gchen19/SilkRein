@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 import networkx as nx
+from silkrein.core.authoring.net_constraints import for_graph_nets, net_constraints
 
 
 @dataclass
@@ -35,6 +36,10 @@ class NetTags:
     # shared by every member of the group. Used to propagate signal_class and
     # effective_voltage_v through passive chains.
     logical_signal_group: Optional[str] = None
+    # #702: declared in the spec, never inferred.
+    impedance_ohm: float | None = None        # differential on a leg of a pair
+    max_length_mm: float | None = None
+    net_class: str | None = None
     sources: dict[str, str] = field(default_factory=dict)  # which tag came from where
 
 
@@ -57,6 +62,8 @@ class NetGraph:
     pin_to_net: dict[tuple[str, str], str] = field(default_factory=dict)  # (ref, pin) → net_name
     net_tags: dict[str, NetTags] = field(default_factory=dict)
     pin_tags: dict[tuple[str, str], PinTags] = field(default_factory=dict)
+    # #702: net → the fields the spec declared; ``annotate`` lets them replace its guesses.
+    net_constraints: dict[str, dict] = field(default_factory=dict)
 
     @classmethod
     def from_describe(cls, describe: dict) -> "NetGraph":
@@ -68,7 +75,9 @@ class NetGraph:
             nets[name] = net["nodes"]
             for node in net["nodes"]:
                 pin_to_net[(node["ref"], str(node["pin"]))] = name
-        return cls(components=components, nets=nets, pin_to_net=pin_to_net)
+        declared = for_graph_nets(describe.get("net_constraints") or {}, nets)
+        return cls(components=components, nets=nets, pin_to_net=pin_to_net,
+                   net_constraints=declared)
 
     @classmethod
     def from_circuit(cls, circuit, catalog=None) -> "NetGraph":
@@ -103,7 +112,8 @@ class NetGraph:
                               "pinfunction": name, "pintype": None})
                 pin_to_net[(ref, str(pad))] = net.name
             nets[net.name] = nodes
-        return cls(components=components, nets=nets, pin_to_net=pin_to_net)
+        return cls(components=components, nets=nets, pin_to_net=pin_to_net,
+                   net_constraints=net_constraints(circuit))
 
     def nodes_on(self, net_name: str) -> list[dict]:
         return self.nets.get(net_name, [])

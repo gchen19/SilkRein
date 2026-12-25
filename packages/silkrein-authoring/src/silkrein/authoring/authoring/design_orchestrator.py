@@ -59,12 +59,18 @@ from silkrein.authoring.authoring.filter_synth_opamp_select import (
     triage_across_currencies,
 )
 from silkrein.authoring.authoring.filter_synthesis import check_bode_mask, synthesize_filter
+from silkrein.authoring.authoring.simulated_model import (
+    VERIFIED,
+    VERIFIED_GENERIC,
+    identity,
+    passed_status,
+)
 from silkrein.parts.authoring.distributor_pn import quoted_number, stamp
 
 __all__ = ["synthesize_design"]
 
 # Statuses that mean the orchestration reached its requested depth.
-_OK_STATUSES = ("verified", "spec_emitted", "digital_chain_sized")
+_OK_STATUSES = (VERIFIED, VERIFIED_GENERIC, "spec_emitted", "digital_chain_sized")
 
 # KiCad's bundled generic op-amp (Simulation_SPICE.sp, ``kicad_builtin_opamp``):
 # a single-pole model with POLE=20 Hz and GAIN=20k → GBW = 400 kHz. The AC
@@ -641,7 +647,8 @@ def _realize_attempt(spec: dict, mask: dict, out_dir, name: str,
     out["spice_ac"] = {"ok": bool(sim.get("ok")), "sweep_hz": [lo, hi],
                        "points_per_decade": points_per_decade,
                        "stimulus_net": in_net,
-                       "errors": sim.get("errors")}
+                       "errors": sim.get("errors"),
+                       "stand_ins": (sim.get("model_fidelity") or {}).get("stand_ins", [])}
     _step(pipeline, "spice_ac", "spice_simulate", bool(sim.get("ok")),
           f"AC {lo:g}..{hi:g} Hz on the built schematic (VIN at {in_net}, "
           f"probe OUT{', kicad_builtin_opamp' if has_opamp else ''})")
@@ -881,8 +888,11 @@ def _analog_branch(result: dict, decision: dict, out_dir, pipeline: list,
                     "check the gain handoff / stage distribution")
         attempts.append(attempt)
         v = realized["verdict"]
+        if realized.get("mask_check") is not None:
+            result["simulation_model"] = identity(
+                filt["circuit_spec"], realized.get("spice_ac"))
         if v == "mask_pass":
-            status = "verified"
+            status = passed_status(result["simulation_model"])
             result["files"] = realized["build"]["files"]
             result["erc"] = realized["erc"]
             result["mask_check"] = realized["mask_check"]
@@ -1021,7 +1031,7 @@ def synthesize_design(
     Returns (top level; branch keys as applicable)::
 
         {
-          "ok": bool, "status": "verified"|"spec_emitted"|
+          "ok": bool, "status": "verified"|"verified_generic_model"|"spec_emitted"|
               "digital_chain_sized"|"mask_failed"|"erc_failed"|"sim_failed"|
               "build_failed"|"infeasible"|"executor_infeasible"|
               "rf_handoff_only"|"rail_plan_failed"|"part_selection_failed",
@@ -1037,7 +1047,13 @@ def synthesize_design(
                                          # selections with mpn/rationale/
                                          # counts or the fallback why)
           "files", "erc", "mask_check", "digital", "warnings", "residual",
+          "simulation_model",            # with a mask_check: what the op-amps
+                                         # were simulated as, and for which parts
         }
+
+    ``"verified"`` is a circuit of R / L / C only. A design with op-amps that
+    meets the mask is ``"verified_generic_model"``, picked MPN or not: the
+    simulation runs KiCad's generic op-amp, never the part's own model.
 
     Raises ``ValueError`` on contradictory intake (same contract as
     ``decide_architecture``) and on a contradictory knob combination

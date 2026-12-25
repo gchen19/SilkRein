@@ -12,8 +12,8 @@ Output layout::
 
     out_dir/
     ├── manifest.json
-    ├── gerbers/ *.gbr + *.gm1
-    ├── drill/ *.drl
+    ├── gerbers/               one file per fab layer + *-job.gbrjob (#708)
+    ├── drill/                 *-PTH.drl + *-NPTH.drl, a PDF map of each, *-drill.rpt
     ├── pick_and_place.csv
     ├── pick_and_place.<v>.csv (jlcpcb, if in pos_variants)
     ├── bom.csv
@@ -155,6 +155,10 @@ class FabPackage:
     # #707 — per vendor placement file: the rotation offsets applied and the
     # footprints without one (:mod:`silkrein.fab.fab_placement`).
     pos_reports: dict | None = None
+    # #708 — fab layers plotted, layers the board uses that got no gerber, and
+    # drawings on layers not plotted (:mod:`silkrein.fab.fab_gerber_layers`).
+    # ``None`` when no gerbers were written.
+    gerber_layers: dict | None = None
 
     @property
     def ok(self) -> bool:
@@ -198,6 +202,8 @@ class FabPackage:
                if self.unlisted_files else {}),
             **({"pos_reports": self.pos_reports}
                if self.pos_reports is not None else {}),
+            **({"gerber_layers": self.gerber_layers}
+               if self.gerber_layers is not None else {}),
         }
 
 
@@ -349,7 +355,7 @@ def _expect_ok(res: CliResult, pkg: FabPackage, label: str) -> bool:
 
 def _export_panel(
     pkg: FabPackage, cli: KiCadCli, pcb: Path, out: Path,
-    panel: dict, project_name: str,
+    panel: dict, project_name: str, extra_layers: Iterable[str] = (),
 ) -> None:
     """Panelize ``pcb`` and stage the PANEL's gerbers/drill/P&P (issue SR-759).
 
@@ -361,6 +367,7 @@ def _export_panel(
     rest of the bundle: the single-board artifacts are still worth having.
     """
     from silkrein.core.board_load_check import with_board_load
+    from silkrein.fab import fab_gerber_layers
     from silkrein.fab.authoring.panelize import panelize
 
     panel_dir = out / "panel"
@@ -379,8 +386,14 @@ def _export_panel(
     pkg.warnings.extend(f"panel: {w}" for w in pkg.panel.get("warnings", ()))
     _record(pkg, panel_pcb, "panel")
 
+    # The V-score lines and their label are on Cmts.User: the fab scores by them.
+    lines = pkg.panel.get("vscore_lines_mm") or {}
+    layers = [*extra_layers, *(["Cmts.User"] if lines.get("x") or lines.get("y") else [])]
     res, files = fab_run_files.export_dir(
-        panel_dir / "gerbers", lambda d: cli.export_gerbers(panel_pcb, d))
+        panel_dir / "gerbers",
+        lambda d: cli.export_gerbers(panel_pcb, d, extra_layers=layers),
+        inspect=lambda d: fab_gerber_layers.add_to_package(
+            pkg, panel_pcb, d, layers, panel=True))
     if _expect_ok(res, pkg, "export_gerbers[panel]"):
         _record_all(pkg, files, "panel_gerbers")
 
@@ -725,6 +738,7 @@ def export_fab_package(
     antenna_checker: Callable[[Path, list], dict] | None = None,
     strict_drc: bool = False,
     refill_zones: bool = True,
+    extra_gerber_layers: Iterable[str] = (),
     interchange: Iterable[str] = (),
     drawings: Iterable[str] = (),
     fab_profile: str | None = None,
@@ -834,6 +848,14 @@ def export_fab_package(
     much. ``refill_zones=False`` ships the stored fill as released — the right
     call for a board designed and filled elsewhere.
 
+    **Gerber layers and drill files (#708).** One gerber per copper, mask, paste,
+    silkscreen and outline layer. ``extra_gerber_layers`` adds others by KiCad
+    name (``["F.Fab", "Dwgs.User"]``; ``["all"]``: every layer the board
+    declares), for the panel too, whose V-score lines (``Cmts.User``) are always
+    plotted. ``FabPackage.gerber_layers`` and a warning name each layer the
+    board uses that got no gerber, and each layer with board drawings that was
+    not plotted. Plated and non-plated holes are in separate drill files.
+
     ``interchange`` (SR-2588, default none) adds CAM interchange files to the
     bundle: ``"ipcd356"`` (``board.d356``, the bare-board electrical-test
     netlist), ``"ipc2581"`` (``board.ipc2581.xml``) and ``"odb"``
@@ -918,9 +940,17 @@ def export_fab_package(
     _export_drc_record(pkg, cli, pcb, sch, out, strict=strict_drc)
 
     # --- gerbers ------------------------------------------------------------
+    extra_layers = list(extra_gerber_layers)
+
+    def _inspect_gerbers(d: Path) -> None:
+        from silkrein.fab import fab_gerber_layers
+        _check_zone_refill(pkg, cli, pcb, d, refill_zones)
+        fab_gerber_layers.add_to_package(pkg, pcb, d, extra_layers)
+
     res, files = fab_run_files.export_dir(
-        out / "gerbers", lambda d: cli.export_gerbers(pcb, d, check_zones=refill_zones),
-        inspect=lambda d: _check_zone_refill(pkg, cli, pcb, d, refill_zones))
+        out / "gerbers", lambda d: cli.export_gerbers(
+            pcb, d, check_zones=refill_zones, extra_layers=extra_layers),
+        inspect=_inspect_gerbers)
     if _expect_ok(res, pkg, "export_gerbers"):
         _record_all(pkg, files, "gerbers")
 
@@ -1001,7 +1031,7 @@ def export_fab_package(
 
     # --- panel (issue SR-759) -------------------------------------------------
     if panel is not None:
-        _export_panel(pkg, cli, asm_pcb, out, panel, project_name)
+        _export_panel(pkg, cli, asm_pcb, out, panel, project_name, extra_layers)
     if pos_variants:
         from silkrein.fab.fab_placement import add_to_package as add_placement
         add_placement(pkg, asm_pcb, out, pos_variants)
@@ -1049,12 +1079,15 @@ def export_fab_package(
 # file is for. Order matches the typical fab submission checklist.
 _CATEGORY_DESCRIPTIONS: dict[str, str] = {
     "gerbers": (
-        "Copper / soldermask / silkscreen / fab / edge-cut layers in Gerber "
-        "RS-274X format. Every layer the board carries, one file per layer."
+        "Copper / soldermask / paste / silkscreen / Edge.Cuts layers in Gerber "
+        "RS-274X format, one file per layer, plus any layer the export was asked "
+        "to add. manifest.json's `gerber_layers` lists them, and names a layer "
+        "the board uses that has no file here."
     ),
     "drill": (
-        "Excellon-format drill files for plated and non-plated holes, plus "
-        "a human-readable drill map if emitted."
+        "Excellon drill files: `-PTH.drl` has the plated holes, `-NPTH.drl` the "
+        "non-plated ones (written even when the board has none). Send both. The "
+        "PDF maps and the hit-count report (`.rpt`) are for people."
     ),
     "pos": (
         "Pick-and-place CSV with X/Y/rotation/layer per component. "
@@ -1108,11 +1141,13 @@ _CATEGORY_DESCRIPTIONS: dict[str, str] = {
     "panel_gerbers": (
         "Gerbers of the PANEL, not the single board. One board image per "
         "copy plus the rails; the Edge.Cuts layer carries the routed streets "
-        "and the tabs that interrupt them."
+        "and the tabs that interrupt them; V-score lines are in the "
+        "User_Comments file."
     ),
     "panel_drill": (
-        "Excellon drill for the panel: the board's own holes replicated per "
-        "copy, plus the mouse-bite perforations and the rail tooling holes."
+        "Excellon drill for the panel, `-PTH.drl` and `-NPTH.drl`: the board's "
+        "own holes replicated per copy, plus the mouse-bite perforations and the "
+        "rail tooling holes."
     ),
     "panel_pos": (
         "Pick-and-place for the PANEL — one row per component per copy, with "
@@ -1274,6 +1309,9 @@ def _build_manifest(
            if pkg.dnp_reconcile is not None else {}),
         # SR-2555 — the fab stackup by name, or that it could not be determined.
         **({"stackup": pkg.stackup} if pkg.stackup is not None else {}),
+        # #708 — which layers have a gerber, and which the board uses without one.
+        **({"gerber_layers": pkg.gerber_layers}
+           if pkg.gerber_layers is not None else {}),
         # SR-2588 — file checks of the opt-in interchange exports.
         **({"interchange": pkg.interchange}
            if pkg.interchange is not None else {}),

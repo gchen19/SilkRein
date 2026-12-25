@@ -59,7 +59,11 @@ Span = tuple[float, float]
 
 _AMPLIFIER = frozenset({
     "gain_bandwidth_hz", "slew_rate_v_per_us", "input_noise_density_nv_sqrthz",
-    "input_offset_voltage", "input_bias_current", "input_offset_current", "cmrr_db"})
+    "input_offset_voltage", "input_bias_current", "input_offset_current", "cmrr_db",
+    "input_offset_drift", "input_current_noise_density", "open_loop_gain_db", "phase_margin"})
+#: What is given at one frequency each.
+_AT_FREQUENCY = frozenset({"input_noise_density_nv_sqrthz", "input_current_noise_density",
+                           "cmrr_db", "psrr_db", "efficiency_pct"})
 _SUPPLY_CURRENT = frozenset({"quiescent_current", "quiescent_current_per_channel"})
 _ERRORS = _AMPLIFIER | _SUPPLY_CURRENT | {"psrr_db", "output_voltage_accuracy"}
 #: What a part loses, for which two figures compare only at one condition (#591). Not a
@@ -118,9 +122,7 @@ RULES = (
          frozenset({"rds_on", "gate_charge"}), frozenset({"rds_on", "gate_charge"}),
          more_covers=frozenset({"gate_charge"}), less_covers=frozenset({"rds_on"})),
     # An efficiency is the converter's at one switching frequency.
-    Rule("frequency", ("frequency",), ("freq",),
-         frozenset({"input_noise_density_nv_sqrthz", "cmrr_db", "psrr_db", "efficiency_pct"}),
-         frozenset({"input_noise_density_nv_sqrthz", "cmrr_db", "psrr_db", "efficiency_pct"})),
+    Rule("frequency", ("frequency",), ("freq",), _AT_FREQUENCY, _AT_FREQUENCY),
     # An offset moves with the common mode by the rejection: 76 dB over 1.65 V is 261 uV.
     Rule("common mode", ("input_common_mode",), ("vcm",), _AT_COMMON_MODE, _AT_COMMON_MODE),
     # TA and TJ alike: self-heating is not added to the ambient.
@@ -462,7 +464,9 @@ class Asked:
     followed: bool = False
 
 
-_KEYS = tuple(k for rule in RULES for k in rule.asked)
+#: What the project states of its circuit and no value is given at (#713).
+_GAIN = "closed_loop_gain"
+_KEYS = (*(k for rule in RULES for k in rule.asked), _GAIN)
 _QUANTITY_KEYS = ("value", "tolerance_pct", "min", "max", "unit")
 _SHAPE = '{"value", "unit", "tolerance_pct"} or {"min", "max", "unit"}'
 
@@ -498,12 +502,30 @@ def _asked(key: str, d: Any, unit: str) -> Asked:
     return Asked((tidy(low - room), tidy(high + room)), nominal=low)
 
 
+def _noise_gain(d: Any) -> float:
+    """The lowest noise gain of a stated closed-loop gain, which is what stability hangs on
+    (#713). An inverting stage of -1 has a noise gain of 2."""
+    shape = (f'operating_point.{_GAIN} must be {{"value"}} or {{"min", "max"}} in V/V, 1 for a '
+             f"buffer and negative for an inverting stage, not {d!r}")
+    if not isinstance(d, dict):
+        raise ValueError(shape)  # noqa: TRY004 — every spec error is a ValueError
+    refuse_unknown_keys(d, f"operating_point.{_GAIN}", ("value", "min", "max", "unit"))
+    ends = [v for k in ("value", "min", "max") if (v := d.get(k)) is not None]
+    whole = len(ends) == (1 if d.get("value") is not None else 2)
+    if not whole or not all(_is_number(v) for v in ends) or d.get("unit") not in (
+            None, "", "V/V") or ends[0] > ends[-1] or not (ends[0] >= 1 or ends[-1] < 0):
+        raise ValueError(shape)
+    return float(ends[0]) if ends[0] >= 1 else tidy(1 - ends[-1])
+
+
 @dataclass(frozen=True)
 class OperatingPoint:
-    """The spec's ``operating_point``: where the project runs the part."""
+    """The spec's ``operating_point``: where the project runs the part. ``noise_gain`` is an
+    amplifier's lowest one, from its closed-loop gain."""
 
     stated: dict[str, dict]           # as the caller wrote it
     asked: dict[str, Asked]           # by Rule.word
+    noise_gain: float | None = None
 
     def to_dict(self) -> dict:
         return {k: dict(v) for k, v in self.stated.items()}
@@ -523,7 +545,8 @@ class OperatingPoint:
             raise ValueError(msg)
         asked = {rule.word: _asked(k, stated[k], CONDITION_UNITS[rule.given[0]])
                  for rule in RULES for k in rule.asked if k in stated}
-        return cls(stated, asked) if stated else None
+        gain = _noise_gain(stated[_GAIN]) if _GAIN in stated else None
+        return cls(stated, asked, gain) if stated else None
 
 
 # =============================================================================

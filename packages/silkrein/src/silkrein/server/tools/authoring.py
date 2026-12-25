@@ -867,10 +867,8 @@ def build_project(
     "recognizers_tried": N, "recognizers_fired": N, "audit"}``
     (``audit`` flags wrong motif claims). Informational only.
 
-    **Board configuration (optional).** Add a ``"board"`` key to the
-    spec to control the PCB's copper-layer count, stackup, outline, mounting
-    holes, and design rules — otherwise the historical 2-layer / bbox-outline
-    board is emitted byte-identically. Shape::
+    **Board configuration.** The spec's ``"board"`` key; without it a 2-layer
+    board fitted round the parts. Shape::
 
         "board": {
             "layers": 4,                       # 2, 4 or 6
@@ -878,19 +876,22 @@ def build_project(
             "size_mm": [80, 60],               # explicit rect; omit for bbox-fit
             "outline_polygon": [[0,0],[80,0],[80,40],[40,60],[0,40]],  # or a poly
             "origin_mm": [0, 0],
-            "mounting_holes": [{"at_mm": [3, 3], "diameter_mm": 3.2}],
+            "corner_radius_mm": 3,
+            "cutouts": [{"rect_mm": [30, 20, 40, 30], "corner_radius_mm": 1}],
+            "mounting_holes": [{"at_mm": [5, 5], "diameter_mm": 3.2,
+                                "keepout_diameter_mm": 7}],
             "design_rules": {"default_track_width_mm": 0.25},  # else fab defaults
             "controlled_impedance": True,      # back-solve dielectric heights
             "impedance_targets": [{"net": "HS_CLK", "z0": 50, "width_mm": 0.2}]
         }
 
-    A 4-/6-layer board emits a real ``In*.Cu`` stack + ``(stackup …)`` (usable by
-    ``analyze_impedance``) and writes the Default net class into the
-    ``.kicad_pro``. ``outline_polygon`` cuts a non-rectangular Edge.Cuts (convex
-    / rounded-rect; the placer gates on its bounding rect). ``controlled_impedance``
+    A 4-/6-layer board emits a real ``In*.Cu`` stack + ``(stackup …)`` and
+    writes the Default net class into the ``.kicad_pro``. An ``outline_polygon``
+    item may be an arc, ``{"mid": [x, y], "end": [x, y]}``; a cutout is a
+    ``rect_mm``, ``polygon`` or ``at_mm`` + ``diameter_mm``. ``controlled_impedance``
     back-solves heights so ``impedance_targets`` nets hit Z0
-    (``"impedance_solve": "width"``: solves widths). Sub-minimum geometry vs the fab
-    profile fails at parse time; pre-flight a board with ``validate_against_fab``.
+    (``"impedance_solve": "width"``: solves widths). Geometry under the fab's minimum
+    is refused at parse; check with ``validate_against_fab``.
 
     **Board floorplan.** The placer (``place_board``, see "Where parts go") puts connectors
     on edges, decouplers at their IC pins, clusters subsystems and keeps courtyards apart.

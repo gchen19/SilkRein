@@ -185,7 +185,12 @@ def describe_project(
             raise RuntimeError(
                 f"netlist export failed (rc={res.returncode}): {res.stderr or res.stdout}"
             )
-        return parse_kicad_netlist_xml(netlist_path, source=root_sch)
+        described = parse_kicad_netlist_xml(netlist_path, source=root_sch)
+    # #702: what the spec declared about its nets, which no schematic carries.
+    from silkrein.core.authoring.net_constraints import project_net_constraints
+    if declared := project_net_constraints(root_sch):
+        described["net_constraints"] = declared
+    return described
 
 
 def parse_kicad_netlist_xml(xml_path: Path | str, source: Path | str | None = None) -> dict:

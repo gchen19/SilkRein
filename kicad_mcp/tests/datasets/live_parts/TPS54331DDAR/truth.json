@@ -631,7 +631,7 @@
   },
   {
    "path": "pins 1, 4, 8 type",
-   "reason": "BOOT/PH follow the printed 'O' and SS the printed 'I'; PH is a switching power node."
+   "reason": "The column says O for BOOT and PH and I for SS. BOOT and SS are passive (#743) and PH, a switching power node, is power_out (#794) by the rule in REPORT.md."
   }
  ],
  "reconciliation": {

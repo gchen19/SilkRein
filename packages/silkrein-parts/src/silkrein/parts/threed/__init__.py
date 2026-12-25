@@ -14,6 +14,7 @@ from silkrein.parts.threed.attach import (
     PATH_STYLE_KIPRJMOD,
     AttachResult,
     attach_model,
+    infer_project_root,
 )
 from silkrein.parts.threed.bodies import (
     BodyGeometry,
@@ -107,6 +108,7 @@ __all__ = [
     "PATH_STYLE_KICAD_3D",
     "PATH_STYLE_KIPRJMOD",
     "attach_model",
+    "infer_project_root",
     # index
     "ModelEntry",
     "build_index",

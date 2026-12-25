@@ -41,6 +41,7 @@ the catalog pad rects rotated by :func:`emit_geom._rotate2`, and
 """
 from __future__ import annotations
 
+from silkrein.core.authoring.outline_shape import distance_to_polygon, point_in_polygon
 from silkrein.parts.authoring.pcb.footprint_registry import catalog_entry
 from silkrein.parts.authoring.pcb.pad_offsets import copper_pads
 
@@ -138,7 +139,7 @@ def _pad_rect_world(pad, at, rot, copper=None):
     return (min(xs), min(ys), max(xs), max(ys)), (at[0] + cx, at[1] + cy)
 
 
-def check_outline_fit(parts, outline_rect, outline_polygon=None) -> dict:
+def check_outline_fit(parts, outline_rect, outline_polygon=None, cutouts=()) -> dict:
     """Compare every part's pads and courtyard with a requested board outline.
 
     ``outline_rect`` is ``(x0, y0, x1, y1)`` — the ``size_mm`` box, or a
@@ -151,6 +152,8 @@ def check_outline_fit(parts, outline_rect, outline_polygon=None) -> dict:
     with a drill offset — and the rect is its copper (SR-3561); a pad a slot cuts
     into with its centre on the board is ``pad_over_edge``. The bbox overhang is what the
     ``*_mm`` numbers report, so a polygon-only finding has empty ``sides``.
+    ``cutouts`` are the polygons of the holes milled through the board (#705): a pad
+    or courtyard over one is off the board in the same way.
 
     Returns::
 
@@ -170,10 +173,15 @@ def check_outline_fit(parts, outline_rect, outline_polygon=None) -> dict:
     ox0, oy0, ox1, oy1 = outline_rect
     outline = (min(ox0, ox1), min(oy0, oy1), max(ox0, ox1), max(oy0, oy1))
     poly = [(float(x), float(y)) for x, y in outline_polygon] if outline_polygon else None
+    edges = [p for p in (poly, *cutouts) if p]
 
     def _inside(x: float, y: float) -> bool:
         if not (outline[0] - _TOL_MM <= x <= outline[2] + _TOL_MM
                 and outline[1] - _TOL_MM <= y <= outline[3] + _TOL_MM):
+            return False
+        # a point ON a cutout's side is on the board's edge, which is on the board
+        if any(point_in_polygon((x, y), c) and distance_to_polygon((x, y), c) > _TOL_MM
+               for c in cutouts):
             return False
         return True if poly is None else _point_in_polygon(x, y, poly)
 
@@ -185,7 +193,7 @@ def check_outline_fit(parts, outline_rect, outline_polygon=None) -> dict:
         # inside it — a slot narrower than a pad passes between the corners.
         # With the corners inside, the rect is inside exactly when no outline
         # edge enters its interior.
-        return poly is None or not _boundary_enters(poly, rect)
+        return not any(_boundary_enters(p, rect) for p in edges)
 
     rows: list[dict] = []
     seen: set[str] = set()
@@ -255,7 +263,7 @@ def _listed(rows: list[dict], describe) -> str:
 
 def _where(r: dict) -> str:
     if not r["sides"]:        # inside the bbox, outside the polygon (SR-1914)
-        return "over a cut-in of the outline polygon"
+        return "over a cut-in of the outline polygon or a cutout"
     return ", ".join(f"{v:.2f} mm past the {s} edge" for s, v in r["sides"].items())
 
 
@@ -744,7 +752,7 @@ def _locked_off_board_verdict(score, parts, outline, locked_refs=()) -> dict:
     ``score_board`` hoists a user-locked part that leaves the outline out of
     ``off_board_parts`` into the constraint tier — same test, same spacing
     envelope, different list — so the legality verdict never saw it. ``outline``
-    is the REQUESTED outline ``(rect, polygon | None)`` the score was taken
+    is the REQUESTED outline ``(rect, polygon | None[, cutouts])`` the score was taken
     against. Each such part is run through :func:`check_outline_fit`, so what
     is said here is what ``outline_fit`` says of the same part: ``finding`` is
     ``pad_off_board`` (a pad centre outside — copper with no board under it),
@@ -769,9 +777,10 @@ def _locked_off_board_verdict(score, parts, outline, locked_refs=()) -> dict:
     if outline is None:
         return {"parts": [{"ref": r, "finding": "unclassified"} for r in refs],
                 "finding": dict.fromkeys(refs, "unclassified")}
-    rect, polygon = outline
+    rect, polygon, *cutouts = outline
     asked = set(refs) | set(locked_refs or ())
-    fit = check_outline_fit([p for p in parts if p.ref in asked], rect, polygon)
+    fit = check_outline_fit([p for p in parts if p.ref in asked], rect, polygon,
+                            *cutouts)
     rows = [{k: r[k] for k in ("ref", "at_mm", "finding", "pads_off_board",
                                "pads_over_edge", "sides")} for r in fit["parts"]]
     finding = dict.fromkeys(refs, "on_edge")
@@ -1008,7 +1017,7 @@ def label_placement_notes(board_score: dict, score, parts, nets, outline=None,
 
 def outline_verdict_for_placement(result: dict, score, parts, nets,
                                   outline_polygon=None, locked_refs=(),
-                                  clearance=None) -> dict:
+                                  clearance=None, cutouts=()) -> dict:
     """SR-1914 — the same verdict for a caller that placed the board itself and
     then emitted it (the MCP ``place_board`` tool): ``result`` is that emit's
     ``build_pcb`` result, ``score`` the placement's ``BoardScore``, ``parts`` /
@@ -1024,7 +1033,8 @@ def outline_verdict_for_placement(result: dict, score, parts, nets,
     fit = result.get("outline_fit")
     info, warn = placement_legality(
         score, outline_requested=fit is not None, parts=parts, nets=nets,
-        outline=None if fit is None else (tuple(fit["outline_mm"]), outline_polygon),
+        outline=None if fit is None else (tuple(fit["outline_mm"]), outline_polygon,
+                                            cutouts),
         locked_refs=locked_refs, clearance=clearance)
     if warn:
         result["warnings"] = [*result.get("warnings", []), *warn]

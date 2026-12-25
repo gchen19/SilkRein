@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 
 from silkrein.analysis.analysis.annotate import annotate
 from silkrein.analysis.analysis.graph import NetGraph
+from silkrein.core.authoring.net_constraints import net_constraints
 
 from ..analysis.layout_rules import LayoutRulesPatch, derive_layout_rules
 
@@ -57,7 +58,8 @@ def circuit_to_netgraph(circuit: "CircuitSpec") -> NetGraph:
             })
             pin_to_net[(ref, str(pad))] = name
         nets[name] = node_list
-    return NetGraph(components=components, nets=nets, pin_to_net=pin_to_net)
+    return NetGraph(components=components, nets=nets, pin_to_net=pin_to_net,
+                    net_constraints=net_constraints(circuit))
 
 
 def derive_circuit_layout_rules(

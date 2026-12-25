@@ -212,7 +212,7 @@ def test_iterate_loop_bumps_order_and_records_attempts(tmp_path, monkeypatch):
     monkeypatch.setattr(do, "_realize_attempt", fake_realize)
     res = synthesize_design(ACTIVE_REQ, tmp_path, project_name="loop",
                             max_attempts=3)
-    assert res["ok"] and res["status"] == "verified"
+    assert res["ok"] and res["status"] == "verified_generic_model"
     assert [a["verdict"] for a in res["attempts"]] == \
         ["mask_fail", "mask_fail", "mask_pass"]
     orders = [a["order"] for a in res["attempts"]]
@@ -486,7 +486,7 @@ def test_triage_winner_reaches_the_spec_handed_to_build(tmp_path, monkeypatch):
     monkeypatch.setattr(do, "_realize_attempt", fake_realize)
     res = synthesize_design(TRIAGE_REQ, tmp_path, part_selection="triage",
                             part_candidates={"opamp": _opamp_candidates()})
-    assert res["ok"] and res["status"] == "verified"
+    assert res["ok"] and res["status"] == "verified_generic_model"
     assert captured
     built_opamps = [p for p in captured[0]["parts"] if p.get("spice")]
     assert built_opamps
@@ -544,7 +544,7 @@ def test_active_filter_requirement_to_verified_design(tmp_path):
     the original Bode mask, zero hand edits."""
     res = synthesize_design(ACTIVE_REQ, tmp_path, project_name="acc98")
     assert res["ok"], (res["status"], res.get("why"))
-    assert res["status"] == "verified"
+    assert res["status"] == "verified_generic_model"
     assert res["architecture"] == "active"
     # ERC: zero errors on the emitted schematic
     assert res["erc"]["error_count"] == 0
@@ -578,7 +578,7 @@ def test_triage_winner_lands_in_the_built_schematic(tmp_path):
     res = synthesize_design(TRIAGE_REQ, tmp_path, project_name="tri89",
                             part_selection="triage",
                             part_candidates={"opamp": _opamp_candidates()})
-    assert res["status"] in ("verified", "mask_failed"), \
+    assert res["status"] in ("verified_generic_model", "mask_failed"), \
         (res["status"], res.get("why"))
     assert res["erc"]["error_count"] == 0
     sch_text = Path(res["files"]["sch"]).read_text()

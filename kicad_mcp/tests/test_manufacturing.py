@@ -17,11 +17,14 @@ so it's always available.
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import zipfile
 from pathlib import Path
 
 import pytest
+from silkrein.fab.drill_census import excellon_plating, pcb_hole_census
 
 from kicad_mcp.manufacturing import (
     FabPackage, bom_variants_supported, export_fab_package,
@@ -38,6 +41,16 @@ SOLAR_CHARGER = Path(__file__).resolve().parents[2] / "solar_charger"
 def _require_file(p: Path) -> None:
     if not p.is_file():
         pytest.skip(f"test fixture missing: {p}")
+
+
+def _assert_manifest_matches_disk(pkg: FabPackage) -> None:
+    """Every entry's hash and size, recomputed from the file it names."""
+    manifest = json.loads(Path(pkg.manifest_path).read_text())
+    assert manifest["files"], "the manifest lists nothing"
+    for f in manifest["files"]:
+        data = (pkg.out_dir / f["path"]).read_bytes()
+        assert f["sha256"] == hashlib.sha256(data).hexdigest(), f["path"]
+        assert f["size_bytes"] == len(data), f["path"]
 
 
 # --- lightweight: Phase 4b voltage divider ---------------------------------
@@ -69,10 +82,8 @@ def test_divider_manifest_shape(divider_bundle: FabPackage):
     manifest = json.loads(Path(divider_bundle.manifest_path).read_text())
     for key in ("project_name", "generated_at", "kicad_version", "source", "files"):
         assert key in manifest, f"manifest missing {key}"
-    # Every file entry has a sha256.
+    _assert_manifest_matches_disk(divider_bundle)
     for f in manifest["files"]:
-        assert f["sha256"] and len(f["sha256"]) == 64
-        assert f["size_bytes"] >= 0
         assert f["category"] in {"gerbers", "drill", "pos", "bom", "pdf", "3d", "drc",
                                  "stackup", "meta"}
 
@@ -115,16 +126,27 @@ def test_solar_bundle_covers_every_category(solar_bundle: FabPackage):
     assert expected.issubset(cats), f"missing categories: {expected - cats}"
 
 
-def test_solar_bundle_gerber_count_reasonable(solar_bundle: FabPackage):
-    """4-layer board emits per-layer copper + silk + mask + fab + edge + job.
-    Expect at least the 4 copper gerbers plus silk/mask/edge — roughly 15+ files.
-    """
-    gerbers = solar_bundle.file_by_category("gerbers")
-    assert len(gerbers) >= 15, f"unexpectedly few gerbers: {len(gerbers)}"
-    # F.Cu and B.Cu should always be present for any non-empty board.
-    names = {Path(f.path).name for f in gerbers}
-    assert any("F_Cu" in n or "F.Cu" in n for n in names), f"no F.Cu gerber in {names}"
-    assert any("B_Cu" in n or "B.Cu" in n for n in names), f"no B.Cu gerber in {names}"
+# What a fab needs of a 4-layer board, and the function KiCad states in each file.
+SOLAR_GERBERS = {
+    "F_Cu.gtl": "Copper,L1,Top", "In1_Cu.g1": "Copper,L2,Inr",
+    "In2_Cu.g2": "Copper,L3,Inr", "B_Cu.gbl": "Copper,L4,Bot",
+    "F_Mask.gts": "Soldermask,Top", "B_Mask.gbs": "Soldermask,Bot",
+    "F_Paste.gtp": "Paste,Top", "B_Paste.gbp": "Paste,Bot",
+    "F_Silkscreen.gto": "Legend,Top", "B_Silkscreen.gbo": "Legend,Bot",
+    "Edge_Cuts.gm1": "Profile,NP",
+}
+
+
+def test_solar_bundle_has_every_fab_layer_and_no_other(solar_bundle: FabPackage):
+    """Both inner layers, mask, paste, silkscreen and the outline, each with
+    something drawn on it — and no courtyard, fab or margin plot (#708)."""
+    gerbers = {Path(f.path).name: solar_bundle.out_dir / f.path
+               for f in solar_bundle.file_by_category("gerbers")}
+    assert set(gerbers) == {f"solar_charger-{n}" for n in (*SOLAR_GERBERS, "job.gbrjob")}
+    for name, function in SOLAR_GERBERS.items():
+        text = gerbers[f"solar_charger-{name}"].read_text()
+        assert f"%TF.FileFunction,{function}*%" in text, name
+        assert re.search(r"D0[13]\*", text), f"nothing is drawn in {name}"
 
 
 def test_solar_bundle_ships_drill_report_and_map(solar_bundle: FabPackage):
@@ -133,9 +155,16 @@ def test_solar_bundle_ships_drill_report_and_map(solar_bundle: FabPackage):
     audit hit counts per tool diameter."""
     drill_files = solar_bundle.file_by_category("drill")
     names = {Path(f.path).name for f in drill_files}
-    assert any(n.endswith(".drl") for n in names), (
-        f"no Excellon .drl file in drill/ {names}"
-    )
+    census = pcb_hole_census(SOLAR_CHARGER / "solar_charger.kicad_pcb")
+    assert census["plated"] > 200 and census["nonplated"] == 4
+    hits = {n: {k: v for k, v in excellon_plating(solar_bundle.out_dir / "drill" / n).items()
+                if k != "file"} for n in names if n.endswith(".drl")}
+    assert hits == {
+        "solar_charger-PTH.drl": {"plated_hits": census["plated"], "nonplated_hits": 0,
+                                  "unknown_plating_hits": 0},
+        "solar_charger-NPTH.drl": {"plated_hits": 0, "nonplated_hits": census["nonplated"],
+                                   "unknown_plating_hits": 0},
+    }
     assert any(".rpt" in n or "report" in n.lower() for n in names), (
         f"no plaintext drill report in drill/ {names}"
     )
@@ -187,12 +216,8 @@ def test_solar_bundle_zip_exists_and_contains_everything(solar_bundle: FabPackag
         assert f.path in zip_names, f"{f.path} missing from zip"
 
 
-def test_solar_manifest_every_file_has_sha256(solar_bundle: FabPackage):
-    manifest = json.loads(Path(solar_bundle.manifest_path).read_text())
-    for f in manifest["files"]:
-        assert len(f["sha256"]) == 64
-        # SHA-256 is hex only.
-        assert all(c in "0123456789abcdef" for c in f["sha256"])
+def test_solar_manifest_hashes_match_the_files(solar_bundle: FabPackage):
+    _assert_manifest_matches_disk(solar_bundle)
 
 
 def test_solar_bundle_ships_readme(solar_bundle: FabPackage):

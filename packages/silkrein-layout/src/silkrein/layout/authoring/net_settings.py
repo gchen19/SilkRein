@@ -5,6 +5,7 @@ Split out of ``authoring/__init__.py`` in SR-604 — moved verbatim.
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
+from .declared_net_rules import apply_net_classes, declared_dru_rules, split_pair_classes
 from .pcb_writer import (
     CircuitSpec,
 )
@@ -322,9 +323,16 @@ def _board_net_settings(
 
     # SR-2641: a differential class with a target gets the width that hits it on
     # this stackup, kept through the floor clamp like an impedance class.
-    _solve_diff_classes(board, classes, patterns, _impedance_classes, diff_pairs_out)
+    # #702: a pair the spec declares gets its own class first; the class a net names
+    # is applied last, to final geometry.
+    split_pair_classes(circuit, classes, patterns)
+    records: list[dict] = []
+    _solve_diff_classes(board, classes, patterns, _impedance_classes, records)
     _fit_classes_to_fab(board, dr, classes, _impedance_classes,
                         clamps_out=clamps_out, scaling_out=scaling_out)
+    apply_net_classes(circuit, classes, patterns, _impedance_classes, records)
+    if diff_pairs_out is not None:
+        diff_pairs_out.extend(records)
 
     return {
         "meta": {"version": 4},
@@ -571,7 +579,7 @@ def _emit_routing_dru(circuit, pcb_path, *, crosstalk: bool,
     # #687: before the length-match rules, so an asked-for pair skew (the last
     # matching rule wins in KiCad) replaces the default one written here.
     diff_target_blocks, pair_skew_blocks = diff_pair_dru_blocks(circuit)
-    blocks += pair_skew_blocks
+    blocks += declared_dru_rules(circuit, pair_skew_blocks)     # #702: + the nets' own rules
     if length_match and graph is not None:
         blocks += length_match_dru_rules(
             derive_length_match_rules(graph, bus_groups=bus_groups))

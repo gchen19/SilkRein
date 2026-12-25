@@ -94,7 +94,7 @@ condition that is no number ("VIN = VOUT + 0.3 V") or not stated.
 measures it gets the key, not only the typical or the best one: each frequency, \
 supply, load, mode and package, and the row over the full temperature range. Not a \
 row of the part in shutdown or starting up, unless the key is about that. A \
-CMRR or PSRR printed in µV/V is null: only dB converts.
+CMRR or PSRR printed in µV/V, or an open-loop gain in V/mV, is null: only dB converts.
 - senses: for switch_current_limit alone. "peak" when the limit ends the on-time, as a \
 high-side switch's does; "valley" when it holds off the next one until the current has \
 fallen, as a low-side switch's sourcing limit does; null when the pages do not show which. \

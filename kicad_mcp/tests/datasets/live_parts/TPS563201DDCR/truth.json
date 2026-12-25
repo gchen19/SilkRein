@@ -432,11 +432,11 @@
  "uncertain": [
   {
    "path": "pins[1].type",
-   "reason": "SW is the switch node; type column says O. Judgement call (power_out is also defensible)."
+   "reason": "SW is the switch node; type column says O. power_out by the rule in REPORT.md (#794)."
   },
   {
    "path": "pins[5].type",
-   "reason": "VBST: type column says O but the description says 'Supply input for the high-side NFET gate drive circuit'. Column value used; judgement call."
+   "reason": "VBST: type column says O but the description says 'Supply input for the high-side NFET gate drive circuit'. passive by the rule in REPORT.md (#743)."
   },
   {
    "path": "application.external_parts[2].value",

@@ -69,7 +69,8 @@ def test_the_symbol_has_every_pin_with_the_datasheets_type(part, tmp_path):
 BUCKS = ("LMR33630ADDAR", "TPS54331DDAR", "TPS54331DR", "TPS546D24ARVFR", "TPS563201DDCR",
          "TPS62130RGTR")
 EXTERNAL_PART = {"DRV8825PWPR": {"CP1", "CP2", "VCP", "ISENA", "ISENB"},
-                 "TAS5731MPHPR": {"PLL_FLTM", "PLL_FLTP", "OSC_RES"}}
+                 "TAS5731MPHPR": {"PLL_FLTM", "PLL_FLTP", "OSC_RES"},
+                 "TPS61088RHLR": {"FSW", "ILIM"}}
 
 
 def test_pins_the_datasheets_label_differently_follow_one_rule():

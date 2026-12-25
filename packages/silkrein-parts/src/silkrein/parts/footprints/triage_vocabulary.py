@@ -22,6 +22,7 @@ from typing import Any
 
 from silkrein.parts.extraction.electrical_characteristics import QUANTITIES
 from silkrein.parts.footprints.triage_attributes import CLASS_ATTRIBUTE_MAPS
+from silkrein.parts.footprints.triage_classes import KEYS_CAPTURED
 from silkrein.parts.footprints.triage_directions import COMPUTED_FIELDS, SIZE_FIELDS
 from silkrein.parts.footprints.triage_loss import LOSS_CLASSES
 from silkrein.parts.footprints.triage_model import PartRequirement
@@ -35,9 +36,21 @@ _SHARED_WORDS = frozenset({"current", "voltage", "output", "input", "supply", "m
 #: Names whose words mislead: the field each is here, or none.
 _KNOWN_NAMES = {
     "supply_current": "quiescent_current", "Current - Supply (Max)": "quiescent_current",
+    "unity_gain_stable": "min_stable_gain", "decompensated": "min_stable_gain",
     "Drive Voltage (Max Rds On, Min Rds On)": None,  # a gate drive, no resistance
     "Noise - 10Hz to 10kHz": None,                   # not the noise from 0.1 to 10 Hz
     "Current - Drain (Idss) @ Vds (Vgs=0)": None}    # a leakage, no rating
+
+
+def _keys_checked(part_class: str, unverified: list[str], fields: dict) -> str:
+    """What the class's parameter keys were compared with, in words."""
+    if len(unverified) == len(fields):
+        return "never compared with a live DigiKey payload"
+    but = " (except unverified_fields)" if unverified else ""
+    if when := KEYS_CAPTURED.get(part_class):
+        return (f"verified{but} against a DigiKey capture that is not in this repository, dated "
+                f"{when}; not checked since")
+    return f"no dated capture is recorded for these keys{but}: treat them as unverified"
 
 
 def class_vocabulary(part_class: str) -> dict:
@@ -47,7 +60,8 @@ def class_vocabulary(part_class: str) -> dict:
     ``ParameterText`` names); the field names are what a constraint, a
     priority or a weight names. ``datasheet_fields`` are the class's quantities that
     only a datasheet table gives, ``unverified_fields`` those whose parameter keys were
-    never compared with a live distributor payload, and ``computed_fields`` what is worked
+    never compared with a live distributor payload, ``parameter_keys_checked`` what the
+    others were compared with and when, and ``computed_fields`` what is worked
     out from the spec's operating point and board (#594). ``size_fields`` are the two that
     every class has (#595), with their units.
     """
@@ -60,6 +74,7 @@ def class_vocabulary(part_class: str) -> dict:
     return {"part_class": part_class, "fields": fields,
             "datasheet_fields": list(cmap.get("datasheet", ())),
             **({"unverified_fields": unverified} if unverified else {}),
+            "parameter_keys_checked": _keys_checked(part_class, unverified, fields),
             **({"computed_fields": list(COMPUTED_FIELDS)} if part_class in LOSS_CLASSES else {}),
             "size_fields": dict(SIZE_FIELDS),
             "note": "constraints name fields; a candidate's parameters use "
@@ -77,6 +92,11 @@ def known_fields(part_class: str, with_datasheets: bool) -> set[str]:
     return fields | set(QUANTITIES) if with_datasheets else fields
 
 
+def _with_datasheet(vocab: dict) -> dict[str, list[str]]:
+    """The class's fields for finding a near name, those only a table gives included."""
+    return {**{f: [] for f in vocab["datasheet_fields"]}, **vocab["fields"]}
+
+
 def unknown_constraint_error(req: PartRequirement,
                              with_datasheets: bool) -> dict | None:
     """A structured error when a constraint names a field nothing supplies.
@@ -92,7 +112,7 @@ def unknown_constraint_error(req: PartRequirement,
     vocab = class_vocabulary(req.part_class)
     listed = [f for f in unknown if f in QUANTITIES]
     hints = {f: n for f in unknown if f not in QUANTITIES
-             and (n := _nearest_field(f, vocab["fields"])) is not None}
+             and (n := _nearest_field(f, _with_datasheet(vocab))) is not None}
     return {"ok": False,
             "error": f"constraints name fields the {req.part_class} class "
                      f"does not have: {', '.join(unknown)} (fields: "
@@ -115,10 +135,11 @@ def unknown_ranking_error(req: PartRequirement, weights: Any, with_datasheets: b
         unknown = [str(n) for n in names if n not in known]
         if not unknown:
             continue
-        fields = class_vocabulary(req.part_class)["fields"]
+        vocab = class_vocabulary(req.part_class)
+        fields = vocab["fields"]
         listed = [n for n in unknown if n in QUANTITIES]
         hints = {n: near for n in unknown if n not in QUANTITIES
-                 and (near := _nearest_ranked(n, fields, special)) is not None}
+                 and (near := _nearest_ranked(n, _with_datasheet(vocab), special)) is not None}
         guess = f". Did you mean {', '.join(dict.fromkeys(hints.values()))}?" if hints else ""
         table = f". Only a datasheet table gives {', '.join(listed)}" if listed else ""
         return {"ok": False,

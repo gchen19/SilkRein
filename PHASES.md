@@ -263,6 +263,12 @@ Catches bring-up killers. `analysis/{graph,power_tree,enable_tree,checks,mermaid
   a recorded waiver. External is declared or inferred, reported per connector;
   everything else is listed as internal. solar_charger baseline: no protection
   part on the board — 6 errors (J2 D+/D-/CC), 8 VBUS warnings.
+- **Rail budget and I2C pull-ups (#701)** — `analyze_power_tree` returns
+  `rail_budget` (`silkrein-authoring` `rail_budget.py`): summed load against each
+  regulator's rated current, dropout headroom, dissipation. `enhanced_erc_report`
+  returns `i2c_pullups` (`silkrein-analysis` `i2c_pullups.py`): the pull-up window
+  from bus capacitance, rise time and sink current. Both answer `not_assessed`,
+  with the input that would unlock it, for whatever nobody stated.
 - **Emissions estimate (#469) · DESIGN NOTE, nothing built.**
   `design/emissions_estimate_469.md` says which estimates are defensible from a board
   file, their expected error, the board to measure, and the first child issue (buck input

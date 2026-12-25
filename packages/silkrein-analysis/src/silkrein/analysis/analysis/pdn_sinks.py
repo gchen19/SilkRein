@@ -737,6 +737,7 @@ def discover_rail_sinks(
     from silkrein.core import sexpr
 
     from .annotate import infer_rail_voltage
+    from .declared_nets import board_rail_voltages
     from .pdn import _parse_pcb
 
     pcb_path = Path(pcb_path)
@@ -794,7 +795,7 @@ def discover_rail_sinks(
 
     values = _footprint_values(sexpr.load(pcb_path))
     graph = _net_graph(pcb_path)
-    rail_voltages = rail_voltages or {}
+    rail_voltages = board_rail_voltages(pcb_path, matched, rail_voltages)
     probe_kwargs = probe_kwargs or {}
 
     for net in matched:
