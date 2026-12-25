@@ -140,7 +140,8 @@ def generate_part(
     datasheet comes after (#576). The sources, in the order they are asked:
 
       1. **An explicit Ultra Librarian bundle** (``ul_bundle``), or an entry of
-         CERN's index (``cern_part``) — the caller chose it for this part.
+         CERN's index (``cern_part``) — the caller chose it for this part, so
+         ``allow_cern=False`` does not hold it back.
       2. **KiCad's stock libraries** (``allow_kicad_lib``) — local, free. Taken
          only when the number proves the package: ``NE555DR`` is KiCad's
          ``NE555D`` on a reel. ``NE555PWR`` is a TSSOP-8 and KiCad's ``NE555P``
@@ -275,10 +276,11 @@ def generate_part(
     if done := _from_checkpoint(tiers, corpus, slug, build):
         return done
 
-    if not allow_cern:
+    if cern_part:
+        pass        # asked first, above, whatever allow_cern says
+    elif not allow_cern:
         tiers.skip(_CERN, "allow_cern=False so it was skipped")
-    elif not cern_part and (
-            done := tiers.adopt(_CERN, _try_cern(req, offline=not allow_fetch))):
+    elif done := tiers.adopt(_CERN, _try_cern(req, offline=not allow_fetch)):
         return done
 
     spare: Adopted | None = None

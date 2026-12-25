@@ -332,6 +332,13 @@ def test_generate_part_goes_on_without_it(clone, tmp_path):
     assert make(tmp_path, "DIODE20", cern_part="DIODE20_v").source == "cern"
 
 
+def test_a_chosen_entry_wins_over_allow_cern_false(clone, tmp_path):
+    chosen = {"cern_part": "DIODE20_v", "allow_cern": False}
+    assert make(tmp_path, "DIODE20", **chosen).source == "cern"
+    failed = make(tmp_path, "DIODE20", **{**chosen, "cern_part": "none such"})
+    assert "no entry 'none such'" in failed.error and "allow_cern=False" not in failed.error
+
+
 def test_it_is_asked_after_kicad_and_before_lcsc():
     order = reg.DEFAULT_BACKEND_ORDER
     assert order.index("kicad_builtin") < order.index("cern") < order.index("lcsc")
@@ -354,6 +361,8 @@ def test_fetch_footprint_asks_cern_first_for_an_entry_of_cerns(clone, tmp_path):
     ("SOP65P640X120-20N", PackageSpec("TSSOP", 20, pitch_mm=0.65)),
     ("SOP65P490X110-9N-R168X188",
      PackageSpec("MSOP", 8, pitch_mm=0.65, has_ep=True, ep_size_mm=(1.68, 1.88))),
+    ("SOP50P810X120-48N", PackageSpec("TSSOP", 48, pitch_mm=0.5)),    # 1.2 mm high
+    ("SOP65P780X200-20N", PackageSpec("SSOP", 20, pitch_mm=0.65)),    # 2.0 mm high
     ("SOT95P280X145-5N", PackageSpec("SOT-23", 5)),
     ("SOT65P210X110-3N", PackageSpec("SC-70", 3)),
     ("SOT460P700X180-3N", None),

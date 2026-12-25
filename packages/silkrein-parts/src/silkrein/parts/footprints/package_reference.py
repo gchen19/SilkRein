@@ -150,8 +150,10 @@ _IPC_NAME = re.compile(
 #: What IPC calls just "SOT", by pitch and lead span in 1/100 mm, and its lead counts.
 _IPC_SOT = ((95, 230, 290, "SOT-23", (3, 5, 6)), (65, 260, 290, "SOT-23", (8,)),
             (65, 200, 230, "SC-70", (3, 5, 6)))
-#: And its "SOP" at 0.65 mm and less, by lead span.
-_IPC_SOP = ((470, 510, "MSOP"), (610, 670, "TSSOP"), (760, 830, "SSOP"))
+#: And its "SOP" at 0.65 mm and less, by lead span and greatest height: a wide TSSOP
+#: is 1.2 mm high and an SSOP over the same span 2.0 mm.
+_IPC_SOP = ((470, 510, 130, "MSOP"), (610, 670, 130, "TSSOP"), (760, 830, 130, "TSSOP"),
+            (760, 830, 250, "SSOP"))
 
 
 def parse_ipc_name(name: str) -> PackageSpec | None:
@@ -171,7 +173,8 @@ def parse_ipc_name(name: str) -> PackageSpec | None:
     if family == "SON":
         family = "DFN"
     elif family == "SOP" and pitch <= 65:
-        family = next((n for low, high, n in _IPC_SOP if low <= first <= high), family)
+        family = next((n for low, high, top, n in _IPC_SOP
+                       if low <= first <= high and int(m[4]) <= top), family)
     return PackageSpec(
         family=family, pins=lands - 1 if ep else lands, pitch_mm=pitch / 100,
         # of a part with leads the name gives the span over them, not the body

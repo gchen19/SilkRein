@@ -105,8 +105,9 @@ def generate_part(
     part is never served: the next source is asked.
 
     Set ``allow_extract=False`` to refuse the API-token-spending steps
-    (7, 8). Set ``allow_fetch=False`` to refuse PDF downloads but still allow
-    LCSC. For a part built from the datasheet, set ``allow_kicad_lib=False``,
+    (7, 8). Set ``allow_fetch=False`` to refuse PDF and CERN downloads
+    (CERN then has only what an earlier call fetched) but still allow LCSC.
+    For a part built from the datasheet, set ``allow_kicad_lib=False``,
     ``allow_cern=False`` and ``allow_lcsc_fallback=False``.
 
     **Pinout second pass** (``allow_pinout_pass=True`` default): when an
