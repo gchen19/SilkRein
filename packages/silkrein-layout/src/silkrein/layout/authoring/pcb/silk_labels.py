@@ -46,7 +46,7 @@ def is_connector_class(part) -> bool:
 # designators (labels read as annotations, not designators) while sitting
 # exactly at KiCad's default silk minimum text height — smaller trips the
 # ``text_height`` DRC warning on every label. 0.1 mm stroke clears the
-# default 0.08 mm minimum.
+# default 0.08 mm minimum. A fab whose own floor is taller gets that height (#832).
 _PIN_LABEL_TEXT_SIZE_MM = 0.8
 _PIN_LABEL_TEXT_THICK_MM = 0.1
 # Gap between the pad edge and the near edge of the label text.
@@ -55,6 +55,13 @@ _PIN_LABEL_GAP_MM = 0.3
 # (``_REF_TEXT_ADV_MM``) — deliberately generous so "clear in our geometry"
 # stays conservative.
 _PIN_LABEL_ADV_MM = _PIN_LABEL_TEXT_SIZE_MM
+
+
+def pin_label_size_mm(board) -> float:
+    """The height of the pin labels on ``board``: never under its fab's silk floor."""
+    from silkrein.core.authoring.board_spec_fabs import get_fab_profile
+    profile = get_fab_profile(getattr(board, "fab_profile", None))
+    return max(_PIN_LABEL_TEXT_SIZE_MM, profile.min_silk_text_height_mm)
 
 
 def _ref_prefix(ref: str) -> str:
@@ -81,8 +88,9 @@ def _silk_pin_label_selected(part: PartSpec, mode) -> bool:
 
 def _emit_pin_silk_labels(
     part: PartSpec, pad_nets: dict[str, tuple[int, str]],
+    size_mm: float = _PIN_LABEL_TEXT_SIZE_MM,
 ) -> list[str]:
-    """Per-pad net-name silk labels for one footprint (SR-336 v1).
+    """Per-pad net-name silk labels for one footprint (SR-336 v1), ``size_mm`` tall.
 
     One ``(gr_text …)`` on the part's silk layer per NETTED pad, carrying the
     pad's net name (or the ``pin_labels`` override). Placement: just outside
@@ -145,7 +153,7 @@ def _emit_pin_silk_labels(
             else:
                 dx, dy = 0.0, (1.0 if oy > 0 else -1.0)
         pad_half = pw / 2 if dx else ph / 2
-        text_len = max(1, len(text)) * _PIN_LABEL_ADV_MM
+        text_len = max(1, len(text)) * (_PIN_LABEL_ADV_MM / _PIN_LABEL_TEXT_SIZE_MM * size_mm)
         dist = pad_half + _PIN_LABEL_GAP_MM + text_len / 2
         lx, ly = sx + dx * dist, sy + dy * dist
         rx, ry = _rotate2(lx, ly, brot)
@@ -170,7 +178,7 @@ def _emit_pin_silk_labels(
 		(uuid "{label_uuid}")
 		(effects
 			(font
-				(size {_PIN_LABEL_TEXT_SIZE_MM:g} {_PIN_LABEL_TEXT_SIZE_MM:g})
+				(size {size_mm:g} {size_mm:g})
 				(thickness {_PIN_LABEL_TEXT_THICK_MM:g})
 			){justify}
 		)

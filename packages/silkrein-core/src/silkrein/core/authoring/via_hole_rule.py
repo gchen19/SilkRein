@@ -5,7 +5,8 @@ clearance 0.2mm", and on the same table "PTH to Track 0.28mm" (0.35
 recommended) — https://jlcpcb.com/capabilities/pcb-capabilities, re-read
 2026-11-25. KiCad has ONE board-wide ``min_hole_clearance`` (0.25 mm, which the
 build declares), and it covers plated-pad holes as well as vias, so writing
-0.20 there would pass a PTH 0.20 from a track. The 0.20 is therefore emitted
+0.20 there would pass a PTH 0.20 from a track (the 0.28 is a pad-only rule of its own,
+:mod:`.component_hole_rule`). The 0.20 is therefore emitted
 as a custom rule that only a via's hole gets:
 
     (rule "via_hole_clearance"

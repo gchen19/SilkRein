@@ -5284,7 +5284,7 @@ Track 0.2mm" / "Inner layer via hole to copper clearance 0.2mm",
 https://jlcpcb.com/capabilities/pcb-capabilities, re-read 2026-11-25) gets a
 custom `via_hole_clearance` rule in its routing `.kicad_dru`, and keeps the
 board-wide `min_hole_clearance` at 0.25 (the same page gives "PTH to Track
-0.28mm"). `authoring/via_hole_rule.py` has the rule and why its condition is
+0.28mm", a pad-only rule since #832). `authoring/via_hole_rule.py` has the rule and why its condition is
 what it is.
 
 - **The condition is not the symmetric `A.Type == 'Via' || B.Type == 'Via'`.**
@@ -5366,6 +5366,49 @@ footprint's own items and its own NPTH holes
   rule, which only leaves more room.
 - Another footprint's pad, a track or a via next to the peg is still held to
   the board rule; the 0.15 mm floor still fails a pad moved onto its own peg.
+
+---
+
+## Component holes on JLC: pad-only rules, and stock parts that miss them (#832)
+
+JLCPCB wants 0.18 mm of copper round a component hole on 2 layers and 0.15 mm on
+more (https://jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-24); KiCad has
+one ring minimum for vias and pads. A build on a JLC profile therefore adds a
+`pad_annular_ring` rule to the `.kicad_dru` (`authoring/component_hole_rule.py`), and a `pad_hole_to_track` rule for the
+0.28 mm JLCPCB wants between such a hole and a track.
+
+- **`pad_hole_to_track` covers tracks, vias and pours, not other pads**: those stay at
+  the board's 0.25 mm. Routers do not read it; the ring plus the clearance normally
+  leaves more. A class at the 0.127 mm minimum beside a 0.15 mm ring leaves 0.277 mm,
+  which DRC then reports.
+- **Holes of up to 0.30 mm are taken for vias**, and keep the via ring rule. The
+  stock `_ThermalVias` footprints need this: their 0.5 mm pads on 0.2 mm holes at the
+  rim of the ground pad miss 0.18.
+- **Many stock footprints miss 0.18 mm**: 1.00 and 1.27 mm pin headers and sockets
+  (0.175 or 0.15), Molex PicoBlade, JST ZH, TO-92 inline. On 2 layers DRC reports each
+  pad, and the build names the part in `warnings`. Nothing widens the pad: use another
+  footprint, 4 layers where 0.15 is enough, or set
+  `board.design_rules.min_annular_ring_mm`, which turns the rule off.
+- **On the HDI profile `pad_hole_to_hole` holds component holes 0.45 mm apart**; vias
+  keep 0.25 mm, because 0.45 closes via-in-pad on a 0.5 mm ball pitch. A via beside a
+  component hole is held to 0.25 mm as well.
+- **The HDI profile has neither a ring nor a track figure** in its data file, so its pads are held to the
+  rules for vias.
+
+---
+
+## Silkscreen and fiducials on JLC: 1.0 mm text, 3.85 mm from the edge (#832)
+
+- **The silk ladder has no room to shrink on a JLC profile.** Designators are emitted
+  1.0 mm tall and JLCPCB calls anything shorter unidentifiable, so a colliding one is
+  moved or left out. On the guard's `daq_node` board that is 4 designators left out
+  instead of 1. Connector pin labels are 1.0 mm there and 0.8 mm elsewhere.
+- **Pin labels keep a 0.1 mm stroke on every profile**, under the 0.15 mm JLCPCB
+  publishes.
+- **The HDI profile has no silkscreen figures** and keeps the 0.8 mm floor.
+- **A panel's fiducials sit 3.85 mm from its edge only where the fab publishes a
+  distance**; on other profiles they stay in the middle of the rail. In a rail too
+  narrow for the mask opening at 3.85 mm they move outwards.
 
 ---
 
