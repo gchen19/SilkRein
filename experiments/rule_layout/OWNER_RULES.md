@@ -53,8 +53,9 @@ of connections)"
 O13 is the first half of the quote and O14 the second; both are built, not one of the two. The sides in `CONVENTIONS` are
 common drafting practice, not the owner's words. A part or pin nobody can identify is `unknown` and gets no convention:
 a transistor's pins are never guessed from their numbers.
-A connector faces its circuit when at least half of the parts it is wired to stand in front of it. Last of all, the
-search tries each connector that misses this on both sides of its circuit, for a price of up to eight crossings.
+A connector faces its circuit when at least half of the pins it is wired to stand in front of it. A resistor in the line
+is not the circuit: the chip behind it is. Last of all, the search tries each connector that misses this on both sides of
+its circuit, for a price of up to eight crossings.
 
 ## Pin order of plain chip symbols (2026-12-23)
 

@@ -61,8 +61,9 @@ def astray(m, s, opt, bundle):
 
 
 def wired_to(sv, opt, h):
-    """``[(net, side of the pin, part)]``: what the signals of a header run to by wire, once for
-    each pin there, as O14 counts it; nothing for a header with pins on both sides."""
+    """``[(net, side of the pin, node, (part, net there))]``: what the signals of a header run to by
+    wire, once for each pin there, as O14 counts it; nothing for a header with pins on both sides.
+    ``node`` is on the net itself; the part is that one, or the chip behind it."""
     level = _level(sv.m, h, opt[h])
     if len({face for face, _y in level.values()}) != 1:
         return []
@@ -70,10 +71,31 @@ def wired_to(sv, opt, h):
     for n, (face, _y) in level.items():
         if n not in opt[h].get("lab", ()):
             net = sv.m.busof.get(n, n)
-            for r in sv.names:
-                if r != h and net in sv.node_nets(r) and n not in opt[r].get("lab", ()):
-                    out += [(net, face, r)] * _pins_on(sv.m, n, sv.m.nodes[r])
+            for r in _on_wire(sv, opt, net, n, h):
+                far = _behind_a_part(sv, opt, h, r, n)
+                far = far or [(r, net)] * _pins_on(sv.m, n, sv.m.nodes[r])
+                out += [(net, face, r, pin) for pin in far]
     return out
+
+
+def _on_wire(sv, opt, net, n, *but):
+    """The nodes that a wire of the net runs to. ``n``: its name on a bus called ``net``."""
+    return [r for r in sv.names
+            if r not in but and net in sv.node_nets(r) and n not in opt[r].get("lab", ())]
+
+
+def _behind_a_part(sv, opt, h, r, n):
+    """``[(chip, net)]``, once for each pin: what the other end of a part in the line is wired to.
+    The part is not the circuit, wherever it stands."""
+    nets = getattr(sv.m.nodes[r], "nets", ())
+    if len(nets) != 2 or n not in nets:
+        return []
+    other = nets[1] if nets[0] == n else nets[0]
+    if sv.m.c(other) != "S" or other in opt[r].get("lab", ()):
+        return []
+    net = sv.m.busof.get(other, other)
+    return [(q, net) for q in _on_wire(sv, opt, net, other, h, r) if sv.m.nodes[q].kind == "D"
+            for _ in range(_pins_on(sv.m, other, sv.m.nodes[q]))]  # fmt: skip
 
 
 def _pins_on(m, net, node):
@@ -97,7 +119,7 @@ def faces_away(sv, s, opt, h, at=None):
     """Does the header have most of the pins it is wired to behind its own (O14)? A pin right above
     or below it is not behind. ``at``: :func:`_pins_at`, for one who asks for many headers."""
     at = _pins_at(s) if at is None else at
-    pairs = [(face, at[h, net], at[r, net]) for net, face, r in wired_to(sv, opt, h)]
+    pairs = [(face, at[h, net], at[pin]) for net, face, _r, pin in wired_to(sv, opt, h)]
     behind = [max(x * face for x in far) < min(x * face for x in own)
               for face, own, far in pairs if own and far]  # fmt: skip
     return 2 * sum(behind) > len(behind)
@@ -109,7 +131,7 @@ def ways_to_turn(sv, lay, opt, h):
     near = wired_to(sv, opt, h)
     if not near:
         return []
-    cols, now = [lay[r] for _n, _f, r in near], near[0][1]
+    cols, now = [lay[r] for _n, _f, node, (chip, _k) in near for r in (node, chip)], near[0][1]
     out = []
     for face, edge in ((1, min(cols)), (-1, max(cols))):
         for upended in (False, True):

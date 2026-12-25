@@ -370,18 +370,30 @@ def _off_the_edge(s):
 
 
 def _turned_away(s, ref):
-    """Does a one-sided connector have most of the parts it is wired to behind its back?"""
+    """Does a one-sided connector have most of the pins it is wired to behind its back?"""
     pins = [q for q in s.d.pins(ref) if q.net]
     if len({q.out for q in pins}) != 1 or not pins[0].out[0]:
         return False
     ahead = [
-        (k.at[0] - q.at[0]) * q.out[0]
+        (far.at[0] - q.at[0]) * q.out[0]
         for q in pins
         if s.m.c(q.net) == "S"
         for k in s.on[q.net]
         if k.ref != ref and s.wire_of(k) == s.wire_of(q)
+        for far in _behind_a_part(s, ref, k)
     ]
     return sum(v < 0 for v in ahead) > len(ahead) / 2
+
+
+def _behind_a_part(s, ref, pin):
+    """What a wire leads to that ends at this pin: a resistor in the line is not the circuit, the
+    chips that its other end is wired to are. The pin itself where there is nothing like that."""
+    other = [q for q in s.d.pins(pin.ref) if q.num != pin.num] if pin.ref in s.m.two else []
+    if len(other) != 1 or not other[0].net or s.m.c(other[0].net) != "S":
+        return [pin]
+    far = [k for k in s.on[other[0].net] if k.ref != ref and k.ref in s.m.dev
+           and s.wire_of(k) == s.wire_of(other[0])]  # fmt: skip
+    return far or [pin]
 
 
 def _mirrored(s, ref, pin):

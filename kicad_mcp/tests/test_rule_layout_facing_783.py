@@ -73,3 +73,41 @@ def test_a_signal_by_name_does_not_count():
     named = {**s.opt, "J1": {**s.opt["J1"], "lab": ("D",)}}
     assert not facing.faces_away(sv, s, named, "J1")
     assert facing.ways_to_turn(sv, s.at, named, "J1") == []
+
+
+def test_a_resistor_in_the_line_is_not_the_circuit():
+    """A resistor in front of a header does not make it face a chip that stands behind it."""
+    sv, s = _solved("through_a_resistor")
+    pins = {pin for _net, _face, _node, pin in facing.wired_to(sv, s.opt, "J1")}
+    assert pins == {("U1", "E")}
+    chip, mir = s.at["U1"], s.opt["J1"]["mir"]
+    face = facing.wired_to(sv, s.opt, "J1")[0][1]
+    lay = {**s.at, "J1": chip + face * 2, "R1": chip + face * 4}
+    sv.most = 10 ** 6
+    assert facing.faces_away(sv, sv.solve(lay, s.opt), s.opt, "J1")
+    about = {**s.opt, "J1": {**s.opt["J1"], "mir": facing._turned(mir, True, False)}}
+    assert not facing.faces_away(sv, sv.solve(lay, about), about, "J1")
+
+
+def test_the_rule_looks_through_a_resistor_too():
+    result = draw(CIRCUITS["through_a_resistor"])
+    d = result.drawing
+    d.wires[:] = [w for w in d.wires if w[0] not in ("D", "E")]
+    chip = next(q.at for q in d.pins("U1") if q.net == "E")
+    ahead = next(q for q in d.pins("J1") if q.net == "D").out[0]
+
+    def put(ref, net, to):
+        at, part = next(q.at for q in d.pins(ref) if q.net == net), d.parts[ref]
+        d.place(ref, (part.at_mm[0] + to[0] - at[0], part.at_mm[1] + to[1] - at[1]),
+                part.rotation_deg, part.mirror)
+
+    y = chip[1] - 101.6
+    put("J1", "D", (chip[0] + ahead * 50.8, y))
+    put("R1", "D", (chip[0] + ahead * 76.2, y))
+    for net, ref in (("D", "J1"), ("E", "U1")):
+        a = next(q.at for q in d.pins(ref) if q.net == net)
+        b = next(q.at for q in d.pins("R1") if q.net == net)
+        d.wire(net, a, (a[0], b[1]))
+        d.wire(net, (a[0], b[1]), b)
+    rule = next(r for r in result.check(d).rules if r.id == "O14")
+    assert "connector J1 does not face its circuit" in rule.findings
