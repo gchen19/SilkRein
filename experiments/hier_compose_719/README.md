@@ -147,8 +147,40 @@ Of the 25 points that ask for a change, 23 are fixed and 2 are not (the author's
 - a protection part is still joined to its connector by names, because a wire would run through two resistors;
 - a diode pair is not turned so that its supply points up.
 
-Both need another placement, so they belong to the layout engine (#366). Also open: on `hdev015` one name runs into another, on a
+Both need another placement; the next section does it. Also open: on `hdev015` one name runs into another, on a
 sheet the owner did not see, and on `hdev023` three ports of a header stand on their wire.
+
+## The second round: parts that move
+
+The owner looked at the twelve sheets again. Seven need nothing more, and the other five had eight points left. Most of those
+are about where a part stands, which `tidy.py` could not change. `motifs.py` can. It runs after the engine, without a model:
+
+| The owner's note | The rule now |
+|---|---|
+| decoupling capacitors should be wired to the chip | a capacitor that stands alone hangs on the row of a supply pin of a chip |
+| a resistor from a supply to ground "looks like just a short" | it is wired to the gate it holds, and `together.py` brings it into the block of that transistor |
+| wire the protection diode to the connector | it stands below the rows it guards, wired to them; the parts beside it make room |
+| mirror the diode; pin 3 up | a diode pair is turned until its supply points up and its wired side looks at its chip |
+| mirror the oscillator | it is turned over, with its capacitor, when that makes its wires shorter |
+| `IRQ2` should run like `IRQ0` and `IRQ1` | a wire with three bends or more is drawn again, with its name on the row of the pin |
+| say who uses `VDIV` | the note of a divider names the chip and the pin that read it, when they are on another block |
+
+The wires are drawn by a small router on the grid that pays for bends and crossings. **A change is kept only when nothing got worse** by the
+engine's own counts, and by three checks of ours: no text or symbol on a port, no pin that lost its net, no piece of wire without one. A pass that
+fails leaves the drawing as it was and is counted (`given up`).
+
+One fault was found on the way: KiCad draws the bar of an active-low name exactly where the wire of the next pin row runs, so
+`~{IRQ1}` reads as `IRQ1`. Such a name moves along its wire to a place where the bar shows. **Names at the end of a short stub cannot move** and still have
+the fault, on `NMI` at the processor of `hdev024` for one.
+
+All eight points are mended, by the author's look; the owner has not seen it yet. The seven sheets that needed nothing more stay as they were: six are the same to
+the pixel, and the blocks of one (`7seg_led`) stand closer, on A4 in place of A3, by the packing of the section below. All 20 divisions were drawn
+again: every netlist right, ERC as before, no pass given up. A project at full effort takes 12 to 55 s (before: 12 to 49 s). The passes did 39 things on the 20
+divisions: 22 wires drawn again, 7 parts hung at a pin, 5 parts turned, 3 bars shown, 2 protection parts wired. Numbers: `second_round` in
+`stage_b_results.json`.
+
+**Known limits:** the protection part is wired only to a connector whose rows leave to the right. The wire from its supply pin crosses one other
+wire. A row of equal parts that stand alike is never turned, so that it stays alike.
 
 **The rules were written for these notes and tried on the same circuits.** Whether they help elsewhere needs projects that were
 not used here, and the owner's eyes.
@@ -269,5 +301,6 @@ From `kicad_mcp/` in a checkout of the #366 branch, with KiCad 10.0.9 (`SPEC` is
 | `together.py` | repairs a division: `together.py SPEC PLAN OUT` |
 | `pages.py`, `pages_results.json` | further sheets for a large function, the root joined by names; the numbers |
 | `tidy.py` | the passes over a finished block, called by `compose.py` |
+| `motifs.py` | the passes that move parts and draw their wires again, called by `tidy.py` |
 | `STAGE_B.md`, `stage_b_results.json` | the rules of the owner's look, fixed before its circuits were opened, and its result; the numbers, plans and key |
 | `joined_pins.py` | joined pins and parts against crossings, for each block |

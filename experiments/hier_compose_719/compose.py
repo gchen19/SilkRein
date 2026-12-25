@@ -255,6 +255,7 @@ def draw_one(job: dict) -> dict:
     from silkrein.schematic.authoring.sch.rule_bridge import draw_sheet, layout_spec
     ports, out = job["ports"], Path(job["out"])
     _teach(ports, job["variant"], job["away"], job["rails"], job["twins"])
+    tidy.READERS = job["readers"]
     if job["evals"]:
         from functools import partial
         from silkrein.schematic.authoring import rule_layout
@@ -285,6 +286,30 @@ def draw_one(job: dict) -> dict:
             "ports_without_label": sorted({n for n, v in ports.items() if v} - shown),
             "renamed": dict(r.renamed), "tidied": dict(tidy.DONE),
             "texts": tidy.text_faults(d, ports)}
+
+
+def readers(spec: dict) -> dict:
+    """``{(ref, pin): [(chip, "U100 pin 16 (P0.27)")]}`` for the nets between two resistors that one or
+    two chips measure: a divider drawn on another sheet than its chip says there who reads it."""
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+    from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
+    parts = {p.ref: p for p in parse_spec(spec, strict=False).parts}
+    cat, out = SymbolCatalog(preloaded=spec.get("_lib_symbols") or {}), collections.defaultdict(list)
+    for n in spec["nets"]:
+        nodes = [(str(r), str(p)) for r, p in n["nodes"]]
+        rest = [(r, p) for r, p in nodes if not re.match(r"R\d", r)]
+        if len(nodes) - len(rest) != 2 or not 0 < len(rest) < 3 or not all(re.match(r"U\d", r) for r, _p in rest):
+            continue
+        said = []
+        for r, p in rest:
+            try:
+                cat.ensure(parts[r].symbol)
+                name = cat.pin_name(parts[r].symbol, p)
+            except (KeyError, LookupError, ValueError):
+                name = ""
+            said.append((r, f"{r} pin {p}" + (f" ({name})" if name and name not in (p, "~") else "")))
+        out.update(dict.fromkeys(nodes, said))
+    return out
 
 
 # --- the same circuit twice -----------------------------------------------------------------
@@ -514,9 +539,14 @@ def compose(spec: dict, out: Path, *, max_parts=None, seconds=60.0, jobs=4, vari
                                 for p in spec["parts"] if p["sheet"] == s],
                       "global_nets": [], "cross_sheet_nets": sorted(ports.get(s, {})),
                       "power_nets": sorted(n for n in nets if power_symbol_for(n))})
+    read = readers(spec)
     chips = collections.Counter(p.get("symbol") for p in {q["ref"]: q for q in spec["parts"]}.values())
     for job in work:
         job["twins"] = sorted(k for k, n in chips.items() if k and n > 1)
+        own = {p["ref"] for p in job["spec"]["parts"]}
+        far = {n["name"]: sorted(text for r, text in read.get(tuple(map(str, n["nodes"][0])), ()) if r not in own)
+               for n in job["spec"]["nets"] if n["nodes"]}
+        job["readers"] = {n: "\nand ".join(v) for n, v in far.items() if v}    # an empty one would part twins
     said = {"variant": variant, "parts": len(where), "jobs": len(work),
             "ports": len({n for p in ports.values() for n in p})}
     first_of, todo = {}, []
@@ -527,7 +557,7 @@ def compose(spec: dict, out: Path, *, max_parts=None, seconds=60.0, jobs=4, vari
     for k, job in enumerate(work):
         sig, job["_refs"], job["_nets"] = signs[k]
         own = flags_b.get(job["_key"], {})
-        sig += repr(sorted((n, v) for n, v in own.items() if v))
+        sig += repr(sorted((n, v) for n, v in own.items() if v)) + repr(sorted(job["readers"].items()))
         for n in job["spec"]["nets"]:
             if (was := n.pop("_was")) in own:
                 n["pwr_flag"] = own[was]

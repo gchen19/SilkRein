@@ -10,6 +10,10 @@ what they serve move. No model is asked. In this order:
 * ``pull-up``: the pull-ups of an I2C bus stand at the chip with the most pins on it, the main device;
 * ``buttons``: buttons and joysticks that no wire joins to their block stand in one block;
 * ``stranded``: a part that only names would join to its block goes to the block where its signal is;
+* ``gate``: a resistor from a supply to ground stands at the transistor whose gate that supply drives:
+  alone it looks like a short;
+* ``supply``: the one capacitor of a supply that nothing else in its block uses stands at the source
+  of that supply;
 * ``guard``: a protection part stands at the connector whose lines it guards;
 * ``chips``: chips of one block that only named signals join get blocks of their own, so that names
   join them and not a bundle of wires.
@@ -59,6 +63,12 @@ class Circuit:
             for r, _p in nodes:
                 self.nets[r].add(n)
                 self.pins[r] += 1
+        types = {(package.get(str(r), str(r)), str(q)): t for (r, q), t in pin_types_of(spec).items()}
+        self.gives = {n: [r for r, p in nodes if types.get((r, p)) == "power_out"
+                          or (types.get((r, p)) == "output" and "regulator" in str(self.kind.get(r)))]
+                      for n, nodes in self.on.items() if n not in self.signal}
+        self.gates = {n: [r for r, p in nodes if self.symbol[r].startswith("Transistor_")
+                          and types.get((r, p)) == "input"] for n, nodes in self.on.items()}
         self.crystals = [({package.get(r, r) for r in o.refs}, package.get(o.chip, o.chip))
                          for o in oscillators(model).values()]
         self.open = sorted(n for n in self.signal if not UNNAMED.match(n) and (
@@ -84,6 +94,14 @@ class Circuit:
     def is_chip(self, ref):
         return self.pins[ref] > 3 and self.kind.get(ref) not in (*LITTLE, "crystal") \
             and not (self.is_plug(ref) or self.is_switch(ref) or self.is_guard(ref))
+
+
+def pin_types_of(spec: dict) -> dict:
+    """``{(ref, pin): KiCad's type}``."""
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+    from silkrein.schematic.authoring.sch.port_direction import pin_type_lookup
+    asked = pin_type_lookup(parse_spec(spec, strict=False), spec.get("_lib_symbols") or {})
+    return {(str(r), str(p)): asked(r, str(p)) for n in spec["nets"] for r, p in n["nodes"]}
 
 
 class Plan:
@@ -135,6 +153,30 @@ class Plan:
             net = next(iter(own))
             if BUS.search(net) and (on := [q for q, _p in self.c.on[net] if self.c.is_chip(q)]):
                 self.move([r], self.of(max(on, key=lambda q: (self.c.pins[q], q))), "pull-up")
+
+    def _across(self, ref):
+        """The supply, when the part stands between one and a ground."""
+        nets = self.c.nets[ref]
+        ground = {n for n in nets if re.search(r"GND|VSS|GROUND", n.upper())}
+        rest = nets - ground
+        return next(iter(rest)) if len(nets) == 2 and ground and len(rest) == 1 and not rest & self.c.signal else None
+
+    def gates(self):
+        for r in sorted(self.c.nets):
+            net = self._across(r) if self.c.kind.get(r) == "resistor" else None
+            if net and len(on := sorted(set(self.c.gates[net]))) == 1:
+                self.move([r], self.of(on[0]), "gate")
+
+    def supplies(self):
+        for r in sorted(self.c.nets):
+            net = self._across(r) if "capacitor" in str(self.c.kind.get(r)) else None
+            if not net or len(givers := sorted(set(self.c.gives.get(net, ())))) != 1:
+                continue
+            here = self.of(r)
+            users = [q for q, _p in self.c.on[net] if q != r and q in here["parts"]
+                     and not (self.c.is_plug(q) and self.c.pins[q] < 2)]
+            if not users and self.of(givers[0])["sheet"] == here["sheet"]:
+                self.move([r], self.of(givers[0]), "supply")
 
     def buttons(self):
         for s in self.sheets:
@@ -244,7 +286,7 @@ class Plan:
 def repair(spec: dict, plan: dict) -> dict:
     p = Plan(copy.deepcopy(plan), Circuit(spec))
     before = sorted(r for b in p.blocks for r in b["parts"])
-    for rule in (p.crystals, p.pull_ups, p.buttons, p.guards, p.strays, p.chips, p.strays):
+    for rule in (p.crystals, p.pull_ups, p.gates, p.supplies, p.buttons, p.guards, p.strays, p.chips, p.strays):
         rule()
     out = p.result()
     if before != sorted(r for s in out["sheets"] for b in s["blocks"] for r in b["parts"]):

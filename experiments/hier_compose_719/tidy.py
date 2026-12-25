@@ -16,11 +16,14 @@ from __future__ import annotations
 import collections
 import copy
 import itertools
+import re
 
 TAG = 2.286             # mm, the mark of an undriven input
 LONG = 20               # grid steps from which a supply wire is worse than a second symbol
+GUARD = re.compile("rotection|ESD")
 DONE: collections.Counter = collections.Counter()
 LAST: list = []         # the drawing as it went to the file
+READERS: dict = {}      # net -> who measures it on another block or sheet: "U100 pin 16 (P0.27)"
 
 
 def _pins(d):
@@ -467,7 +470,7 @@ def divider_notes(d):
         a, b = (value_num(d.parts[r].value) for r in (top[0][0], low[0]))
         if not a or not b or any(t.startswith(net) for t, _at in d.notes):
             continue
-        text = f"{net} = {b / (a + b):.2g} x {top[0][1]}"
+        text = f"{net} = {b / (a + b):.2g} x {top[0][1]}" + (f"\nread by {READERS[net]}" if READERS.get(net) else "")
         x, y = at
         for dx, dy in itertools.product((0, -4, 4, -12, 8), (3, 4, -4, -5, 6, -7)):
             spot = (x + dx * G, y + dy * G)
@@ -479,8 +482,10 @@ def divider_notes(d):
 
 def tidy(d, rails=(), ports=()):
     """A tidied copy, and the rails that still need a label."""
+    from motifs import motifs
     d = copy.copy(d)
     d.wires, d.labels, d.powers, d.notes = list(d.wires), list(d.labels), list(d.powers), list(d.notes)
+    d.parts, d.text = dict(d.parts), dict(d.text)
     ports = dict(ports)
     names_not_buses(d)
     no_loose_names(d)
@@ -492,6 +497,7 @@ def tidy(d, rails=(), ports=()):
     straight_pulls(d)
     clear_of_names(d)
     names_clear_of_ports(d, ports)
+    motifs(d, [r for r, p in d.parts.items() if GUARD.search(p.symbol)], ports, DONE)
     divider_notes(d)
     LAST.append(d)
     return d, left

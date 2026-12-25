@@ -49,4 +49,8 @@ Where the owner called one drawing of a sheet better, it was the rule's on 3 she
 separate the two ways**, and they were not made to. The agent leaves fewer parts in the wrong place; its larger blocks give the
 layout more to do. Both causes were repaired without a model: see "After the owner's critique" in the README.
 
+**The second critique (2026-12-25).** On the twelve sheets as redrawn the owner called one good, one legible and acceptable, and ten better or
+cleaner than before. Eight points were left on five sheets: a part away from the pin it is for (3), a part that looks the wrong way (3), a wire
+unlike its neighbours (1), and a divider that does not say who reads it (1). They are mended as "The second round" in the README says.
+
 **What it cannot show.** One answer for each project, one judge, and circuits that are public.

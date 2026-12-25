@@ -4121,5 +4121,314 @@
     }
    ]
   }
+ ],
+ "second_round": [
+  {
+   "project": "hdev010",
+   "way": "agent",
+   "evals": 14000,
+   "seconds": 55.0,
+   "seconds_before": 49.4,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {
+    "isolated_pin_label": 14,
+    "ground_pin_not_ground": 1
+   },
+   "erc_as_before": true,
+   "moved": {
+    "parts turned over": 1
+   }
+  },
+  {
+   "project": "hdev011",
+   "way": "rule",
+   "evals": 14000,
+   "seconds": 34.9,
+   "seconds_before": 25.6,
+   "netlist_ok": true,
+   "erc_errors": {
+    "pin_to_pin": 11
+   },
+   "erc_warnings": {
+    "isolated_pin_label": 3,
+    "pin_to_pin": 14
+   },
+   "erc_as_before": true,
+   "moved": {
+    "parts hung at their pin": 3,
+    "parts turned over": 1
+   }
+  },
+  {
+   "project": "hdev015",
+   "way": "agent",
+   "evals": 14000,
+   "seconds": 54.3,
+   "seconds_before": 43.0,
+   "netlist_ok": true,
+   "erc_errors": {
+    "pin_to_pin": 1
+   },
+   "erc_warnings": {},
+   "erc_as_before": true,
+   "moved": {}
+  },
+  {
+   "project": "hdev023",
+   "way": "rule",
+   "evals": 14000,
+   "seconds": 38.0,
+   "seconds_before": 31.1,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "erc_as_before": true,
+   "moved": {
+    "wandering wires drawn again": 2
+   }
+  },
+  {
+   "project": "hdev024",
+   "way": "rule",
+   "evals": 14000,
+   "seconds": 24.7,
+   "seconds_before": 21.8,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "erc_as_before": true,
+   "moved": {
+    "wandering wires drawn again": 1,
+    "bars shown": 3
+   }
+  },
+  {
+   "project": "hdev025",
+   "way": "rule",
+   "evals": 14000,
+   "seconds": 15.7,
+   "seconds_before": 12.2,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "erc_as_before": true,
+   "moved": {}
+  },
+  {
+   "project": "hdev028",
+   "way": "agent",
+   "evals": 14000,
+   "seconds": 43.3,
+   "seconds_before": 36.2,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "erc_as_before": true,
+   "moved": {
+    "parts hung at their pin": 2,
+    "parts turned over": 1,
+    "wandering wires drawn again": 1
+   }
+  },
+  {
+   "project": "hdev030",
+   "way": "agent",
+   "evals": 14000,
+   "seconds": 39.0,
+   "seconds_before": 31.4,
+   "netlist_ok": true,
+   "erc_errors": {
+    "pin_to_pin": 1
+   },
+   "erc_warnings": {
+    "pin_to_pin": 1
+   },
+   "erc_as_before": true,
+   "moved": {
+    "protection parts wired": 1
+   }
+  },
+  {
+   "project": "complex_hierarchy",
+   "way": "agent",
+   "evals": 300,
+   "seconds": 6.0,
+   "seconds_before": 6.3,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "erc_as_before": true,
+   "moved": {}
+  },
+  {
+   "project": "hdev010",
+   "way": "rule",
+   "evals": 300,
+   "seconds": 16.4,
+   "seconds_before": 18.5,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {
+    "isolated_pin_label": 14,
+    "ground_pin_not_ground": 1
+   },
+   "erc_as_before": true,
+   "moved": {
+    "parts turned over": 1
+   }
+  },
+  {
+   "project": "hdev011",
+   "way": "agent",
+   "evals": 300,
+   "seconds": 16.1,
+   "seconds_before": 15.5,
+   "netlist_ok": true,
+   "erc_errors": {
+    "pin_to_pin": 11
+   },
+   "erc_warnings": {
+    "isolated_pin_label": 3,
+    "pin_to_pin": 14
+   },
+   "erc_as_before": true,
+   "moved": {
+    "parts hung at their pin": 2,
+    "parts turned over": 1
+   }
+  },
+  {
+   "project": "hdev015",
+   "way": "rule",
+   "evals": 300,
+   "seconds": 15.7,
+   "seconds_before": 16.4,
+   "netlist_ok": true,
+   "erc_errors": {
+    "pin_to_pin": 1
+   },
+   "erc_warnings": {},
+   "erc_as_before": true,
+   "moved": {}
+  },
+  {
+   "project": "hdev023",
+   "way": "agent",
+   "evals": 300,
+   "seconds": 9.4,
+   "seconds_before": 9.5,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "erc_as_before": true,
+   "moved": {
+    "wandering wires drawn again": 2
+   }
+  },
+  {
+   "project": "hdev024",
+   "way": "agent",
+   "evals": 300,
+   "seconds": 15.8,
+   "seconds_before": 16.8,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "erc_as_before": true,
+   "moved": {
+    "wandering wires drawn again": 2
+   }
+  },
+  {
+   "project": "hdev025",
+   "way": "agent",
+   "evals": 300,
+   "seconds": 12.2,
+   "seconds_before": 14.4,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "erc_as_before": true,
+   "moved": {}
+  },
+  {
+   "project": "hdev028",
+   "way": "rule",
+   "evals": 300,
+   "seconds": 7.9,
+   "seconds_before": 9.1,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "erc_as_before": true,
+   "moved": {
+    "wandering wires drawn again": 2
+   }
+  },
+  {
+   "project": "hdev030",
+   "way": "rule",
+   "evals": 300,
+   "seconds": 13.8,
+   "seconds_before": 10.7,
+   "netlist_ok": true,
+   "erc_errors": {
+    "pin_to_pin": 1
+   },
+   "erc_warnings": {
+    "pin_to_pin": 1
+   },
+   "erc_as_before": true,
+   "moved": {
+    "protection parts wired": 1
+   }
+  },
+  {
+   "project": "kit_dev_coldfire_xilinx_5213",
+   "way": "agent",
+   "evals": 300,
+   "seconds": 49.6,
+   "seconds_before": 43.4,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {
+    "multiple_net_names": 2
+   },
+   "erc_as_before": true,
+   "moved": {
+    "wandering wires drawn again": 5
+   }
+  },
+  {
+   "project": "multichannel",
+   "way": "agent",
+   "evals": 300,
+   "seconds": 7.5,
+   "seconds_before": 8.0,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {
+    "pin_to_pin": 3
+   },
+   "erc_as_before": true,
+   "moved": {
+    "wandering wires drawn again": 6
+   }
+  },
+  {
+   "project": "pic_programmer",
+   "way": "agent",
+   "evals": 300,
+   "seconds": 11.7,
+   "seconds_before": 10.9,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "erc_as_before": true,
+   "moved": {
+    "wandering wires drawn again": 1
+   }
+  }
  ]
 }
