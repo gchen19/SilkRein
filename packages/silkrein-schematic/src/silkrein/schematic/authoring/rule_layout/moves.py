@@ -89,7 +89,7 @@ def _by_name(sv, n, o):
     for k in sorted(sv.node_nets(n)):
         if m.c(k) != "S" or k not in level or k in sv.tapped or (n, k) in m.taps:
             continue
-        if any(r == n for r, _p in m.guards.get(k, ())):  # a clamp is wired to its connector (O16)
+        if k in m.clamped:  # a clamp is wired to its connector (O16)
             continue
         # while headers turn to their partner a new name would hide a wire that goes round its own
         if sv.fronts and (n, k) not in sv.labs:

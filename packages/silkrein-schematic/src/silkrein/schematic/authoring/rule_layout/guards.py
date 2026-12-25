@@ -39,12 +39,17 @@ def guarded(m, nets):
     return out
 
 
-def wired_whole(m, nets):
-    """Those of the nets that go no further than such a part and its connector, neither to another
-    chip nor through a part in the path."""
+def to_the_clamp(m):
+    """The nets that go no further than such a part and its connector, neither to another chip nor
+    through a part in the path."""
     on = {*m.dev, *(r for r, _a, _b in m.S)}
 
-    def beyond(n):
-        return {r for r, _p in m.nodes_of[n] if r in on} - {r for r, _p in m.guards[n]}
+    def beyond(n, pins):
+        return {r for r, _p in m.nodes_of[n] if r in on} - {r for r, _p in pins}
 
-    return {real(n) for n in {*nets} & {*m.guards} if not beyond(n)}
+    return {n for n, pins in m.guards.items() if not beyond(n, pins)}
+
+
+def wired_whole(m, nets):
+    """The names of those of the nets that go no further than a clamp and its connector."""
+    return {real(n) for n in {*nets} & m.clamped}

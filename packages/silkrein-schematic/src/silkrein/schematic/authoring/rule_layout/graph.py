@@ -11,7 +11,7 @@ from .channels import channels
 from .elements import Node
 from .equal_boxes import spread_alike
 from .flow import signal_flow
-from .guards import guarded
+from .guards import guarded, to_the_clamp
 from .likeness import MOST, figures
 from .oscillator_figure import rows_between
 from .poses import level, standing, upright
@@ -47,6 +47,7 @@ def build_nodes(m):
     _twins(m)
     m.pairs = amp_pairs(m)
     m.guards = guarded(m, [n for n in m.nodes_of if m.c(n) == "S"])
+    m.clamped = to_the_clamp(m)
     m.at_pins = named_at_pins(m)
     m.buses = {"=" + ns[0]: ns for ns in shared_bundles(m)}
     m.busof = {n: b for b, ns in m.buses.items() for n in ns}
