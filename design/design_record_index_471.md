@@ -119,7 +119,7 @@ export that was only returned (no `out_dir`) is not recorded, and neither is
 `check_pinmux`. A Zephyr checkout read through `zephyr_base` is not hashed.
 
 **`design_review`** keeps the verdict and the waivers in `outcome`. A review that relied on a
-waiver reads `pass_with_waivers` (#829); an entry written before that word existed reads `pass`
+waiver, of a row (`waived`) or of a connector pin (`waived_items`), reads `pass_with_waivers` (#829); an entry written before that word existed reads `pass`
 with a `waived` list beside it. The checker compares hashes and grades no verdict, so its `ok`
 says nothing about either word.
 

@@ -374,6 +374,8 @@ def test_a_clean_fully_supplied_project_passes(clean_project):
     assert got["verdict"] == "pass_with_waivers", {k: v for k, v in got.items() if k != "checks"}
     assert set(got["passed"]) == set(dr.CHECKS) - set(_NOTHING_THERE)
     assert got["waived"] == _NOTHING_THERE
+    assert [w["reason"] for w in got["waived_items"]["connector_protection"]] \
+        == ["bench supply only"]
     assert len(json.dumps(got)) < 8000
 
     no_waiver = _review(clean_project, inputs=_inputs(clean_project))

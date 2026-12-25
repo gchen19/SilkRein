@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import ast
 import inspect
+import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -55,6 +57,100 @@ def test_one_waived_row_is_enough_and_an_unused_waiver_is_not(monkeypatch):
     assert set(unused["unused_waivers"]) == {"spice"}
 
 
+def _board(props: dict | None = None):
+    """A logic part whose input leaves on J1 with nothing to protect it."""
+    def pin(ref, num, name, kind):
+        return {"ref": ref, "pin": num, "pinfunction": name, "pintype": kind}
+    return {
+        "components": [{"ref": "U1", "value": "SOMELOGIC", "lib_id": "x:y"},
+                       {"ref": "J1", "value": "USB_C", "lib_id": "Connector:USB_C_Receptacle",
+                        "properties": props or {}}],
+        "nets": [{"name": "+3V3", "nodes": [pin("U1", "1", "VCC", "power_in")]},
+                 {"name": "GND", "nodes": [pin("U1", "2", "GND", "power_in")]},
+                 {"name": "SENSE", "nodes": [pin("U1", "3", "A", "input"),
+                                             pin("J1", "A5", "CC1", "bidirectional")]}]}
+
+
+def _pin_review(monkeypatch, tmp_path, props=None, waivers=None, **stubs):
+    """The real connector row on ``_board``; every other row passes, or is in ``stubs``."""
+    real = dr.CHECKS["connector_protection"]
+    _stub(monkeypatch, **stubs)
+    monkeypatch.setitem(dr.CHECKS, "connector_protection", real)
+    given = {"connector_protection": {"waivers": waivers}} if waivers else {}
+    got = dr.run(dr.Review(tmp_path / "a.kicad_sch", None, inputs=given,
+                           describe=lambda _p: _board(props)))
+    monkeypatch.undo()
+    return got
+
+
+@pytest.mark.parametrize(("props", "waivers", "source"), [
+    (None, {"J1.A5": "bench use only"}, "inputs.connector_protection.waivers"),
+    ({"ESD_Waiver": "A5=bench use only"}, None, "ESD_Waiver property of J1"),
+])
+def test_a_waived_connector_pin_is_no_plain_pass(monkeypatch, tmp_path, props, waivers, source):
+    assert _pin_review(monkeypatch, tmp_path)["verdict"] == "findings"
+    got = _pin_review(monkeypatch, tmp_path, props, waivers)
+    assert got["verdict"] == "pass_with_waivers"
+    assert got["waived_items"] == {"connector_protection": [
+        {"of": ["J1.A5"], "count": 1, "reason": "bench use only", "source": source}]}
+    assert "waived" not in got              # no row was
+    row = got["checks"]["connector_protection"]
+    assert (row["status"], row["waived_pins"]) == ("pass", 1)
+    assert "waived_items" not in row        # said once
+
+
+def test_a_pin_waiver_hides_no_gap_and_is_listed_all_the_same(monkeypatch, tmp_path):
+    got = _pin_review(monkeypatch, tmp_path, waivers={"J1.A5": "bench"},
+                      spice=table.na("no bench"))
+    assert got["verdict"] == "incomplete"
+    assert "connector_protection" in got["waived_items"]
+
+
+def test_a_pin_waiver_that_covered_nothing_was_not_relied_on(monkeypatch, tmp_path):
+    got = _pin_review(monkeypatch, tmp_path, waivers={"J1.A5": "bench", "J1.Z9": "no such pin"})
+    assert got["waived_items"]["connector_protection"][0]["of"] == ["J1.A5"]
+    _stub(monkeypatch, connector_protection=table.row(0, waived_pins=0))
+    assert dr.run(dr.Review(None, None))["verdict"] == "pass"
+
+
+def test_many_pin_waivers_stay_short_and_are_all_counted():
+    one = table.items_by_reason((f"J1.{i}", "same", "s") for i in range(40))
+    assert (len(one), one[0]["count"], len(one[0]["of"])) == (1, 40, 6)
+    many = table.items_by_reason((f"J1.{i}", f"why {i}", "s") for i in range(40))
+    assert sum(g["count"] for g in many) == 40
+    assert len(many) == 7
+
+
+@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="needs kicad-cli")
+def test_a_violation_excluded_in_kicad_is_still_a_finding(tmp_path):
+    """KiCad's own per-item acceptance does not let the ``erc`` row pass."""
+    home = Path(__file__).resolve().parents[2] / "solar_charger"
+    for f in (*home.glob("*.kicad_sch"), *home.glob("*.kicad_pro")):
+        shutil.copy(f, tmp_path)
+    sch, pro = tmp_path / "solar_charger.kicad_sch", tmp_path / "solar_charger.kicad_pro"
+    review = dr.Review(sch, None, cli=core._cli)
+    before = dr._erc(review)
+    assert before["findings"] > 0
+    report = core._cli.erc(sch).report
+    nil = "00000000-0000-0000-0000-000000000000"
+    keys = []
+    for sheet in report["sheets"]:
+        for v in sheet["violations"]:
+            if v["type"] == "pin_not_connected":
+                item, path = v["items"][0], sheet["uuid_path"]
+                x, y = (round(item["pos"][k] * 1e4) for k in "xy")      # KiCad's own units
+                keys.append([f"{v['type']}|{x}|{y}|{item['uuid']}|{nil}|{path}|{path}|",
+                             "accepted"])
+    assert keys
+    project = json.loads(pro.read_text())
+    project.setdefault("erc", {})["erc_exclusions"] = keys
+    pro.write_text(json.dumps(project))
+    after = core._cli.erc(sch).report
+    marked = [v for s in after["sheets"] for v in s["violations"] if v.get("excluded")]
+    assert len(marked) == len(keys)
+    assert dr._erc(review)["findings"] == before["findings"]
+
+
 def test_the_records_keep_the_word_and_who_waived(monkeypatch, tmp_path):
     (tmp_path / "p.kicad_pro").write_text("{}")
     (tmp_path / "p.kicad_sch").write_text("(kicad_sch (version 20250114))")
@@ -63,8 +159,13 @@ def test_the_records_keep_the_word_and_who_waived(monkeypatch, tmp_path):
     _stub(monkeypatch, spice=table.na("no bench"))
     got = core.design_review(str(tmp_path), waivers={"spice": BY})
     assert got["verdict"] == "pass_with_waivers"
+    # and the pins waived one by one
+    _stub(monkeypatch, connector_protection={**table.row(0), table.ITEMS: [{"of": ["J1.1"]}]})
     outcome = records.read_index(project)[0]["design_review"]["outcome"]
     assert (outcome["verdict"], outcome["waived"]) == ("pass_with_waivers", {"spice": BY})
+    core.design_review(str(tmp_path))
+    outcome = records.read_index(project)[0]["design_review"]["outcome"]
+    assert outcome["waived_items"] == {"connector_protection": [{"of": ["J1.1"]}]}
 
 
 def test_a_requirement_takes_waivers_only_when_its_criterion_says_so():

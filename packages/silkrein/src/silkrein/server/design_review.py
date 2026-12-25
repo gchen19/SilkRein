@@ -24,8 +24,9 @@ The table stays small (#165): counts and the worst rows, never a full report.
 called check's own — nothing here re-grades it — and ``verdict`` is ``findings``
 when any row has one, ``incomplete`` when none does but a row did not run or ran
 only in part, ``pass_with_waivers`` when every row ran clean or is waived and at
-least one is waived (``waived`` says who and why), and ``pass`` only when every row
-ran clean.
+least one row (``waived`` says who and why) or one item inside a row
+(``waived_items``: which, why, and where that was written) is waived, and ``pass``
+only when every row ran clean with nothing waived.
 
 The rows here read the project's files. Those that need a number from the designer
 (dissipation, load currents, a testbench, a skew budget) or the spec are in
@@ -41,6 +42,7 @@ from silkrein.server import verify_summary as vs
 from silkrein.server.design_review_table import (
     FAILED,
     FINDINGS,
+    ITEMS,
     NOT_ASSESSED,
     PARTLY,
     PASS,
@@ -336,9 +338,11 @@ def run(review: Review) -> dict:
         if not_used:
             unused[name] = not_used
         checks[name] = {**got, **vs._tool(tool)}
+    items = {n: c.pop(ITEMS) for n, c in checks.items() if ITEMS in c}
     by = {s: [n for n, c in checks.items() if c["status"] == s]
           for s in (FINDINGS, PASS, PARTLY, NOT_ASSESSED, FAILED, WAIVED)}
-    out = {"ok": True, "verdict": overall(c["status"] for c in checks.values()),
+    out = {"ok": True, "verdict": overall((c["status"] for c in checks.values()),
+                                          items_waived=bool(items)),
            "with_findings": by[FINDINGS], "passed": by[PASS],
            "not_assessed": {n: checks[n].get("reason") for n in by[NOT_ASSESSED]}}
     if by[PARTLY]:
@@ -347,6 +351,8 @@ def run(review: Review) -> dict:
         out["failed"] = by[FAILED]
     if by[WAIVED]:
         out["waived"] = {n: checks[n].pop("waiver") for n in by[WAIVED]}
+    if items:
+        out[ITEMS] = items
     if unused:
         out["unused_waivers"] = unused
     return {**out, **review.voltage_report(), "checks": checks}
