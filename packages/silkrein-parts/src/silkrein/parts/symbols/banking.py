@@ -49,6 +49,7 @@ from silkrein.parts.symbols.layout import (
 from silkrein.parts.symbols.pin_functions import (
     electrical_type,
     is_about_a_supply,
+    name_segments,
     normalize_function,
 )
 
@@ -253,7 +254,7 @@ def classify_bank(pin: PinSpec, all_names: tuple[str, ...] = ()) -> BankedPin:
                 "bidirectional": BANK_SIGNAL_OUT, "input": BANK_SIGNAL_IN}.get(etype)
         if bank is not None:
             return BankedPin(pin, bank, bank, None, 0, 999, etype)
-    for seg in _normalize_segments(pin.name):
+    for seg in name_segments(pin.name):
         for idx, (rule, rx) in enumerate(_COMPILED_RULES):
             m = rx.fullmatch(seg)
             if not m:

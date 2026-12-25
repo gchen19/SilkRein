@@ -47,6 +47,9 @@ needs_stock = pytest.mark.skipif(not STOCK.is_dir(), reason="needs KiCad's symbo
         ("CS SCK MISO MOSI VDD VSS", {"CS": "input", "SCK": "input", "VDD": "power_in",
                                       "VSS": "power_in"}),
         ("G D S", {"G": "input", "D": "passive", "S": "passive"}),
+        # a trailing "#" is the bar over an active-low name (#809)
+        ("OE# CE# WE# A0 VDD GND", {"OE#": "input", "CE#": "input", "WE#": "input",
+                                    "VDD": "power_in", "GND": "power_in"}),
         ("A K NC", {"A": "passive", "K": "passive", "NC": "no_connect"}),
         ("SDI/SDA NC/GND ~{WP}/SIO2", {}),
     ],

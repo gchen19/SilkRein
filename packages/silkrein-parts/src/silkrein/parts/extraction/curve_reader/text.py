@@ -193,7 +193,18 @@ _QUANTITIES = (
     ("freq", "Hz", r"frequency"),
     ("temperature", "degC", (r"(?:ambient |junction |free-air )?temperature"
                              r"(?: ?,? ?t ?_?[aj])?|t ?_?[aj]"
-                             r"|t ?_?[aj] ?-? ?(?:ambient |junction )?temperature")),
+                             r"|t ?_?[aj] ?-? ?(?:ambient |junction )?temperature"
+                             r"|(?:t ?_?c ?-? ?)?case temperature")),
+    # a MOSFET's and a linear regulator's (#823)
+    ("vgs", "V", r"(?:v ?_?gs ?-? ?)?gate[ -]to[ -]source voltage|v ?_?gs"),
+    ("rds_on", "ohm", (r"(?:r ?_?ds ?_?\(?on\)? ?-? ?)?(?:drain[ -]to[ -]source )?on[ -]?"
+                       r"(?:state )?resistance|r ?_?ds ?_?\(?on\)?")),
+    ("gate_threshold_voltage", "V", (r"(?:v ?_?gs ?_?\(?th\)? ?-? ?)?(?:gate )?threshold voltage"
+                                     r"|v ?_?gs ?_?\(?th\)?")),
+    ("dropout_voltage", "V", (r"dropout(?: voltage)?(?: ?,? ?v ?_?do)?"
+                              r"|v ?_?do(?: ?-? ?dropout voltage)?")),
+    ("psrr_db", "dB", (r"power[ -]supply (?:ripple )?rejection(?: ratio)?(?: ?,? ?\(?psrr\)?)?"
+                       r"|psrr")),
 )
 
 

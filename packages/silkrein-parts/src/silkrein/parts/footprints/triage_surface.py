@@ -26,6 +26,7 @@ from silkrein.parts.footprints.triage_datasheet import (
     table_notes,
 )
 from silkrein.parts.footprints.triage_directions import COMPUTED_FIELDS, SIZE_FIELDS
+from silkrein.parts.footprints.triage_fit import fit_warnings, hold_to_fit
 from silkrein.parts.footprints.triage_heat import heat_warnings
 from silkrein.parts.footprints.triage_linear import linear_warnings
 from silkrein.parts.footprints.triage_model import (
@@ -77,9 +78,7 @@ from silkrein.parts.footprints.triage_vocabulary import (
 )
 from silkrein.parts.footprints.triage_warnings import (
     condition_warnings,
-    input_range_warnings,
     no_point_warnings,
-    range_warnings,
     supply_warnings,
     unstated_warnings,
 )
@@ -315,8 +314,10 @@ def _selection_ok(survivors: list[dict], req: PartRequirement) -> bool | None:
     """Does the best part meet every constraint? A ``marginal`` one is near a limit
     or lacks a value: not shown. The first one answers for several best parts,
     which share its status (:func:`_order_survivors`). ``None`` when the spec has no
-    constraint, so nothing was checked."""
-    if survivors and not req.constraints:
+    constraint, so nothing was checked, unless the part does not cover the operating
+    point."""
+    if survivors and not req.constraints and not any(
+            c.fit for c in survivors[0]["evaluation"].checks):
         return None
     return bool(survivors) and survivors[0]["evaluation"].status == "meets"
 
@@ -550,7 +551,7 @@ def triage_parts(
                 *price_extras.pop("warnings", []), *_rail_warnings(req, listed),
                 *linear_warnings(req, entries),
                 *no_point_warnings(req, listed, asked), *unstated_warnings(req, listed),
-                *range_warnings(req, listed), *input_range_warnings(req, listed),
+                *fit_warnings(req, listed),
                 *gain_warnings(req, listed), *bias_warnings(req, listed),
                 *condition_warnings(req, listed, asked), *ec_merged,
                 *table_notes(candidates, ec_tables), *thermal_warnings,
@@ -610,6 +611,7 @@ def _evaluate_candidates(req: PartRequirement, candidates: list,
                         "field_sources": field_sources, "evaluation": evaluation,
                         "output": describe_output(fields)})
         add_sizes(req, entries[-1], asked)
+        hold_to_fit(req, entries[-1])
         if thermal is not None:
             thermal.judge(index, entries[-1])
     return entries
