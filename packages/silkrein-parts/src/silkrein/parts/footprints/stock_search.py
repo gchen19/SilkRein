@@ -151,7 +151,8 @@ def _symbol_blocks(text: str) -> list[tuple[str, str]]:
     if not starts:                  # another layout: by tokens, some ten times slower
         return [(name, text[a:b]) for name, a, b in _scan(text).symbols]
     ends = [at for _, at in starts[1:]] + [len(text)]
-    return [(sexpr.unescape(name), text[at:end]) for (name, at), end in zip(starts, ends, strict=True)]
+    return [(sexpr.unescape(name), text[at:end])
+            for (name, at), end in zip(starts, ends, strict=True)]
 
 
 @dataclass
