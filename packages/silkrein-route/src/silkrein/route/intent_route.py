@@ -217,13 +217,18 @@ def _spokes_after(result: dict, staged: Path, out: Path, *, made: bool) -> None:
     from silkrein.core.cli import KiCadCli
 
     from .autorouter.engines import grade_routed
-    from .pad_spokes import add_pad_spokes
+    from .explain_board import DrcFailedError
+    from .pad_spokes import add_pad_spokes, refill
     cli = KiCadCli()
     result["pad_spokes"] = done = add_pad_spokes(out, rules_from=staged, cli=cli)
     if not done["joined"]:
         return
     if result.get("drc_after") is None:             # verify=False: only fill the pours again
-        cli.refill_zones(out, rules_from=staged)
+        try:
+            refill(out, staged, cli)
+        except DrcFailedError as exc:
+            stale = f"pad_spokes added tracks, and the pours were not filled again after it: {exc}"
+            result["warnings"] = [*(result.get("warnings") or []), stale]
         return
     from .autorouter.orchestrator import drc_verdict
     said = [drc_verdict(result.get("drc_before") or {}, result["drc_after"],

@@ -267,6 +267,22 @@ def test_the_cause_of_an_open_net(tmp_path, monkeypatch, answers, facts, cause, 
         assert row["blockers"][0]["net"] == "B"
 
 
+def test_a_net_the_probe_is_silent_on_is_not_walled(tmp_path, monkeypatch):
+    """KRT can answer for some of the nets it was asked about (``partial``)."""
+    from silkrein.route.autorouter import routability_diagnose as rd
+    shut = {"A": "placement", "B": "placement"}
+    _diagnoser(monkeypatch, {(False, 0): ([], shut), (False, 8): ([], shut),
+                             "bare": ([], {"A": "placement"})})
+    whole = rd.diagnose_routability
+    monkeypatch.setattr(rd, "diagnose_routability", lambda pcb, **kw: (
+        lambda d: d | {"ok": len(d["failed"]) == 2, "partial": len(d["failed"]) < 2})(
+            whole(pcb, **kw)))
+    out = ex.explain_route(str(_files(tmp_path)), cli=FakeCli(b_routed={"unconnected_items": [
+        _open("A", (1, 1), (4, 5)), _open("B", (2, 1), (5, 5))]}))
+    assert {r["nets"][0]: r["cause"] for r in out["rows"]} == {"A": "walled_pad", "B": "unknown"}
+    assert [p.get("no_verdict") for p in out["probes"]] == [None, None, ["B"]]
+
+
 def test_a_poured_net_needs_no_probe_and_a_zones_corner_is_not_the_gap(tmp_path, monkeypatch):
     calls = _diagnoser(monkeypatch, {})
     zone = (' (zone (net 3) (net_name "GND") (layer "F.Cu") (polygon (pts (xy 1 1) (xy 9 1) '

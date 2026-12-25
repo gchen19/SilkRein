@@ -261,6 +261,8 @@ def _probe(pcb: Path, nets: list[str], *, planes: bool, ripup: int, timeout_s: f
     return {"ok": True, "failed": failed, "opened": sorted(set(failed) - set(nets)),
             "closed": {n for n in nets if n in set(d.get("routed_nets") or ())
                        and n not in failed and n not in narrowed},
+            # a partial answer: KRT said nothing of these
+            "silent": set(nets) - set(failed) - set(d.get("routed_nets") or ()),
             "seconds": d.get("elapsed_s")}
 
 
@@ -325,7 +327,8 @@ def _probe_staged(rows: list[dict], pcb: Path, bare: Path, facts: dict, *, timeo
         out = _probe(board, only or sorted(waiting), timeout_s=timeout_s, backend=backend, **kw)
         log.append({"probe": name, "ok": out["ok"], "seconds": out.get("seconds"),
                     **({"reason": out["reason"]} if not out["ok"] else
-                       {"closed": sorted(out["closed"]), "opened_instead": out["opened"]})})
+                       {"closed": sorted(out["closed"]), "opened_instead": out["opened"],
+                        **({"no_verdict": sorted(out["silent"])} if out["silent"] else {})})})
         return out
     if not waiting:
         return log
@@ -366,7 +369,7 @@ def _probe_staged(rows: list[dict], pcb: Path, bare: Path, facts: dict, *, timeo
             if net in alone["closed"]:
                 _set(waiting.pop(net), "order", "KRT closes it on the unrouted board, and finds "
                      "no way to it past the copper laid since")
-            else:
+            elif net not in alone["silent"]:
                 _set(waiting.pop(net), "walled_pad", "KRT finds no way to it even with no other "
                      "net routed; another router may")
     return log

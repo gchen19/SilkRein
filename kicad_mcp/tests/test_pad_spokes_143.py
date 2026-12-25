@@ -49,10 +49,14 @@ class Kicad:
 
     def __init__(self, *, breaks=(), opens=()):
         self.breaks, self.opens, self.runs, self.rules, self.filled = breaks, opens, 0, set(), []
+        self.no_fill = ""                      # the board whose refill fails
 
     def refill_zones(self, pcb, *, rules_from):
         self.filled.append(Path(pcb).name)
         self.rules.add(Path(rules_from))
+        if self.no_fill and Path(pcb).name.startswith(self.no_fill):
+            return SimpleNamespace(report=None, returncode=124, stderr="kicad-cli timed out")
+        return SimpleNamespace(report={}, returncode=0)
 
     def drc(self, _pcb, *, refill_zones, rules_from, **_kw):
         assert refill_zones, "an old fill says nothing about a new track"
@@ -179,6 +183,23 @@ def test_an_ungraded_route_gets_its_pours_filled(board, monkeypatch):
     res, graded = _route(board, monkeypatch, cli=cli, answer={"ok": True, "engine": "krt"})
     assert graded == [] and cli.filled[-1] == "r.kicad_pcb"
     assert len(res["pad_spokes"]["joined"]) == 2
+
+
+def test_pours_that_were_not_filled_are_not_read_as_pads_nothing_can_join(board):
+    cli = Kicad()
+    cli.no_fill = "filled."
+    out = ps.add_pad_spokes(board, rules_from=board, cli=cli)
+    assert not out["checked"] and "timed out" in out["reason"] and out["left"] == []
+    assert cli.runs == 0 and board.read_text() == BOARD
+
+
+def test_an_ungraded_route_says_when_its_pours_stay_stale(board, monkeypatch):
+    cli = Kicad()
+    cli.no_fill = "r."
+    res, _ = _route(board, monkeypatch, cli=cli, answer={"ok": True, "engine": "krt"})
+    assert len(res["pad_spokes"]["joined"]) == 2
+    (said,) = [w for w in res["warnings"] if "pad_spokes" in w]
+    assert "not filled again" in said and "timed out" in said
 
 
 def test_a_route_with_no_board_says_why_the_step_did_not_run(board, monkeypatch):

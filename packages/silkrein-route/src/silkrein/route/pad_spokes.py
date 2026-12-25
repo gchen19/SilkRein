@@ -187,6 +187,14 @@ def _with(text: str, tracks: list[dict]) -> str:
             + text[last:])
 
 
+def refill(board: Path, rules_from: Path, cli) -> None:
+    """Fill the pours of ``board`` again, or raise :class:`DrcFailedError`: a fill that was not
+    made reads as pads nothing can join."""
+    from silkrein.core.run_report import no_report_reason
+    if why := no_report_reason(cli.refill_zones(board, rules_from=rules_from), "pour refill"):
+        raise DrcFailedError(board, why)
+
+
 class _Board:
     """The board as text, and KiCad's word on it with some tracks added."""
 
@@ -198,7 +206,7 @@ class _Board:
         self.layers, self.nets = _layer_names(self.text), net_table(self.tokens)
         filled = folder / f"filled.{board.name}"
         filled.write_text(self.text)
-        cli.refill_zones(filled, rules_from=rules_from)
+        refill(filled, rules_from, cli)
         self.copper = _Copper(filled)
 
     def graded(self, tracks: list[dict]) -> tuple[dict, list[dict]]:
