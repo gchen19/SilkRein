@@ -70,7 +70,7 @@ def _flattened(warnings) -> list[str]:
 def test_named_sheets_plus_unnamed_parts_on_a_flat_plan_warn_once():
     parts = [_p("R1", None), _p("U1", "io"), _p("U2", "io"), _p("U3", "cpu"), _p("R2", None)]
     (w,) = flattened_sheet_warnings(parts, hierarchical=False)
-    assert w.startswith("sheets flattened (#767): the spec names 2 sheet(s) (cpu, io) "
+    assert w.startswith("sheets flattened: the spec names 2 sheet(s) (cpu, io) "
                         "on 3 part(s), but 2 part(s) have no 'sheet' (R1, R2).")
     assert "ONE flat sheet" in w and "set 'sheet' on those parts" in w
 

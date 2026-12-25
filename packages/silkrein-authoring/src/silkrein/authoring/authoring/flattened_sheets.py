@@ -40,7 +40,7 @@ def flattened_sheet_warnings(authored_parts, hierarchical: bool) -> list[str]:
     if not named or not rootless:
         return []
     return [(
-        f"sheets flattened (#767): the spec names {len(named)} sheet(s) "
+        f"sheets flattened: the spec names {len(named)} sheet(s) "
         f"({_listed(sorted(named))}) on {sum(named.values())} part(s), but "
         f"{len(rootless)} part(s) have no 'sheet' ({_listed(rootless)}). A hierarchy is "
         "built only when EVERY part names a sheet, so the schematic was drawn as ONE "
