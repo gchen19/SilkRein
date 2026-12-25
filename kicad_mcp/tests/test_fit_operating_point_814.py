@@ -269,6 +269,14 @@ def test_the_highest_supply_and_frequency_count():
     assert entry(res, "A")["thermal"]["loss"]["terms"]["switching loss"] == pytest.approx(0.16)
 
 
+def test_a_switching_loss_that_may_not_be_there_rules_nothing_out():
+    """A synchronous rectifier switches at almost no voltage."""
+    res = _hot(pad(transition_time=q(20, "us")))        # 160 W by the formula
+    chk = _open(res, "A")["junction_temperature"]
+    assert res["selection_ok"] is False
+    assert "a part of that loss may not be this part's" in chk["note"]
+
+
 def test_a_frequency_that_nothing_uses_is_said():
     point = {"gate_voltage": q(10, "V"), "frequency": q(100, "kHz")}
     assert _said(_ask("mosfet", point, [_fet("A")], LOW_THRESHOLD),

@@ -93,6 +93,15 @@ def test_an_invented_number_is_not_found_in_another(tmp_path, monkeypatch, poppl
     assert [m["value"] for m in T.check_numbers([row], pdf)["not_on_page"]] == [typ, high]
 
 
+def test_a_short_symbol_is_a_word_of_its_own(tmp_path, monkeypatch):
+    """``VO`` stands in every line with a voltage."""
+    pdf = write_text_pdf(tmp_path / "x.pdf", ["Input voltage   25  V\nOutput  VO   1.64 V"])
+    monkeypatch.setattr(PdfText, "_pdftotext", lambda self, index: "")
+    rows = [{**_row("Out", typ, high, "V"), "symbol": "VO"} for typ, high in ((2, 5), (1.6, 4))]
+    found = T.check_numbers(rows, pdf)["not_on_page"]
+    assert [(m["row"], m["value"]) for m in found] == [(0, 2), (0, 5)]
+
+
 def test_where_poppler_keeps_cells_apart_none_are_taken_as_joined(tmp_path, monkeypatch):
     pdf = write_text_pdf(tmp_path / "x.pdf", ["Iq  1.64 uA"])
     monkeypatch.setattr(PdfText, "_pdftotext", lambda self, index: "Iq  1.64 uA\n")

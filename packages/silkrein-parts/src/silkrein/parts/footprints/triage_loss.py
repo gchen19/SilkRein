@@ -10,7 +10,8 @@ input, output voltage and load, and again at its lightest load:
   ``I² x RDS(on)`` of the integrated FETs by duty cycle, the voltage-current overlap where
   a transition time is known, and ``VIN x IQ``. What the estimate lacks is listed. A part
   that its listing calls a linear regulator (:mod:`.triage_linear`) has an **ldo**'s loss.
-* **mosfet**: ``I² x RDS(on)`` at the stated gate drive; **load_switch** adds ``VIN x IQ``.
+* **mosfet**: ``I² x RDS(on)`` at the stated gate drive, and at most ``VIN x I`` over the
+  stated transition time of each edge; **load_switch** adds ``VIN x IQ``.
 * **opamp**, **comparator**: supply x IQ of the whole part, and at most supply x load current
   in the output stage.
 
@@ -49,8 +50,9 @@ _NO_LOAD_IQ = ("the supply current is the one without load: a bipolar regulator'
                "current rises with its load")
 _ESTIMATED = "an estimate from RDS(on): give an efficiency curve for this input and output"
 _SWITCHED = ("switching loss: the whole supply at the full load current over the stated "
-             "transition_time, twice in each cycle; the charge of the output capacitance and of "
-             "a diode's recovery are not in it")
+             "transition_time, twice in each cycle, which is too high for one that switches at "
+             "little voltage, as a synchronous rectifier does; the charge of the output "
+             "capacitance and of a diode's recovery are not in it")
 #: A part's own frequency is within this share of the one it is listed with.
 _SAME_FREQUENCY = 0.2
 _TYPICAL = "the efficiency is a typical part's, not a guaranteed one"
@@ -498,7 +500,8 @@ def _switcher(case: Case, vin: float, load: float) -> Loss:
 def _switched(case: Case, vin: float, load: float) -> tuple[Term | None, Lack | None]:
     """What a MOSFET loses by switching the supply at the load current at the stated
     frequency (#818): half the product of the two over both edges of each cycle. It needs
-    how long an edge takes, which depends on the driver and which no listing gives."""
+    how long an edge takes, which depends on the driver and which no listing gives. None of
+    it is certain: a synchronous rectifier switches at almost no voltage."""
     if "frequency" not in case.point:
         return None, None
     needs = [*(["part_thermal.transition_time"] if case.chip.transition_s is None else []),
@@ -506,8 +509,8 @@ def _switched(case: Case, vin: float, load: float) -> tuple[Term | None, Lack | 
     if needs:
         return None, Lack(f"switching loss, which the stated frequency brings: give "
                           f"{' and '.join(needs)}")
-    low, high = (abs(vin) * load * case.chip.transition_s * f for f in case.span("frequency"))
-    return Term("switching loss", high, low, high), None
+    most = abs(vin) * load * case.chip.transition_s * case.span("frequency")[1]
+    return Term("switching loss", most, 0.0, most), None
 
 
 def _mosfet(case: Case, vin: float, load: float) -> Loss:

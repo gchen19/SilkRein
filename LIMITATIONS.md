@@ -4257,7 +4257,8 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
     `input_voltage` and the part's `transition_time` in `part_thermal` (#818): the whole supply
     times the whole load over that time, twice a cycle. No listing gives that time, as it
     depends on your driver. Output charge and diode recovery are left out, and a FET that
-    switches at no voltage is counted too high. Without the time such a part is `marginal` on
+    switches at almost no voltage, as a synchronous rectifier, is counted too high: this
+    share can keep a part from passing, but never fails it. Without the time such a part is `marginal` on
     its heat, and `warnings` says that a ranking on it favours the largest die. An op-amp's output stage is counted as
     supply times load, the most it can be, and that share never fails a part.
   - *Limits.* The part's limit is what you state, or an operating temperature marked TJ.

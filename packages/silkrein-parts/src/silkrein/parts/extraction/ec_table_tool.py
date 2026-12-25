@@ -211,9 +211,10 @@ def _joined(r: dict, page: _PageText) -> set[float]:
     and not as a number of its conditions: 2 and 5 are not the 25 of ``TA = 25 °C``."""
     if not page.joins:
         return set()
-    names = ["".join(n.casefold().split()) for n in (r["parameter"], r.get("symbol")) if n]
-    printed = {v for ln in page.columns.splitlines()
-               if any(n in "".join(ln.casefold().split()) for n in names) for v in _numbers(ln)}
+    names = [re.compile(r"(?<!\w)" + r"\s*".join(map(re.escape, "".join(n.split()))) + r"(?!\w)",
+                        re.IGNORECASE) for n in (r["parameter"], r.get("symbol")) if n]
+    printed = {v for ln in page.columns.splitlines() if any(n.search(ln) for n in names)
+               for v in _numbers(ln)}
     printed -= {v for where, v in _claims(r) if where not in ("min", "typ", "max")}
     cells = [abs(r[b]) for b in ("min", "typ", "max") if r.get(b) is not None]
     runs = [cells[i:j] for i in range(len(cells)) for j in range(i + 2, len(cells) + 1)]
