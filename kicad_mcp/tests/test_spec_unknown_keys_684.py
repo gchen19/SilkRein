@@ -281,3 +281,8 @@ def test_the_specs_in_the_test_tree_are_not_refused():
                 walk(json.loads(path.read_text(encoding="utf-8")), path.name)
     assert seen > 100
     assert not bad, bad
+
+
+def test_the_pair_limits_of_an_impedance_target_are_known_keys():
+    """#687 reads them; unregistered, the build said they were ignored."""
+    assert {"max_uncoupled_mm", "max_skew_mm"} <= KEYS["board.impedance_targets[]"]
