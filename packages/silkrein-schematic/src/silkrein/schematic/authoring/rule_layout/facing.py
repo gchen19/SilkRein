@@ -63,25 +63,25 @@ def astray(m, s, opt, bundle):
 def wired_to(sv, opt, h):
     """``[(net, side of the pin, node, (part, net there))]``: what the signals of a header run to by
     wire, once for each pin there, as O14 counts it; nothing for a header with pins on both sides.
-    ``node`` is on the net itself; the part is that one, or the chip behind it."""
+    ``node`` is on the net itself; the part is that one, or the chip behind it. A signal on a bus
+    does not count: its pin faces the bus."""
     level = _level(sv.m, h, opt[h])
     if len({face for face, _y in level.values()}) != 1:
         return []
     out = []
     for n, (face, _y) in level.items():
-        if n not in opt[h].get("lab", ()):
-            net = sv.m.busof.get(n, n)
-            for r in _on_wire(sv, opt, net, n, h):
+        if n not in sv.m.busof and n not in opt[h].get("lab", ()):
+            for r in _on_wire(sv, opt, n, h):
                 far = _behind_a_part(sv, opt, h, r, n)
-                far = far or [(r, net)] * _pins_on(sv.m, n, sv.m.nodes[r])
-                out += [(net, face, r, pin) for pin in far]
+                far = far or [(r, n)] * _pins_on(sv.m, n, sv.m.nodes[r])
+                out += [(n, face, r, pin) for pin in far]
     return out
 
 
-def _on_wire(sv, opt, net, n, *but):
-    """The nodes that a wire of the net runs to. ``n``: its name on a bus called ``net``."""
+def _on_wire(sv, opt, n, *but):
+    """The nodes that a wire of the net runs to."""
     return [r for r in sv.names
-            if r not in but and net in sv.node_nets(r) and n not in opt[r].get("lab", ())]
+            if r not in but and n in sv.node_nets(r) and n not in opt[r].get("lab", ())]
 
 
 def _behind_a_part(sv, opt, h, r, n):
@@ -91,10 +91,9 @@ def _behind_a_part(sv, opt, h, r, n):
     if len(nets) != 2 or n not in nets:
         return []
     other = nets[1] if nets[0] == n else nets[0]
-    if sv.m.c(other) != "S" or other in opt[r].get("lab", ()):
+    if sv.m.c(other) != "S" or other in sv.m.busof or other in opt[r].get("lab", ()):
         return []
-    net = sv.m.busof.get(other, other)
-    return [(q, net) for q in _on_wire(sv, opt, net, other, h, r) if sv.m.nodes[q].kind == "D"
+    return [(q, other) for q in _on_wire(sv, opt, other, h, r) if sv.m.nodes[q].kind == "D"
             for _ in range(_pins_on(sv.m, other, sv.m.nodes[q]))]  # fmt: skip
 
 

@@ -12,7 +12,7 @@ from silkrein.schematic.authoring.rule_layout.arrange import Task, first
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 
-from tests._circuits_366 import written
+from tests._circuits_366 import nobody_named, written
 
 pytestmark = pytest.mark.skipif("MCU_Microchip_ATtiny:ATtiny85-20P" not in stock_index(),
                                 reason="KiCad's symbol libraries are not installed")
@@ -111,3 +111,18 @@ def test_the_rule_looks_through_a_resistor_too():
         d.wire(net, (a[0], b[1]), b)
     rule = next(r for r in result.check(d).rules if r.id == "O14")
     assert "connector J1 does not face its circuit" in rule.findings
+
+
+def test_a_signal_on_a_bus_does_not_count():
+    """The rule counts what a wire joins. The search also counted what a bus leads to, and turned
+    headers for pins that the rule does not look at."""
+    nets = [f"S{i}" for i in range(8)]
+    spec = written("J1 | A | x9\nJ2 | B | x9", "GND: J1.9 J2.9\n" + "\n".join(
+        f"{n}: J1.{i + 1} J2.{8 - i}" for i, n in enumerate(nets)))
+    spec = nobody_named(spec, nets, "J3")
+    reading = Reading(spec)
+    best = first(Task(reading, reading.source, 60))
+    sv, s = next((sv, s) for sv, s in zip(best.svs, best.sols, strict=True) if "J1" in sv.names)
+    assert len(sv.m.busof) == 8
+    assert facing.wired_to(sv, s.opt, "J1") == []
+    assert facing.back_price(sv, s, s.opt) == 0
