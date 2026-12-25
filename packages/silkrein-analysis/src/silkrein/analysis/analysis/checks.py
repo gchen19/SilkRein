@@ -447,8 +447,8 @@ def _primary_power_rail_per_component(graph: NetGraph) -> dict[str, dict]:
         if net is None:
             continue
         ntags = graph.net_tags.get(net)
-        if ntags is None or ntags.voltage_nominal_v is None:
-            continue
+        if ntags is None or (ntags.voltage_nominal_v or 0) <= 0:
+            continue        # unknown, or a declared negative rail: no logic level (#702)
         result[ref] = {"rail": net, "voltage_v": ntags.voltage_nominal_v}
     return result
 

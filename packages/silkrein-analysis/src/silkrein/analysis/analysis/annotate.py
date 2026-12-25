@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+from .declared_nets import SPEC, apply_declared
 from .graph import NetGraph, NetTags, PinTags
 from .regulator_lib import in_regulator_library
 from .regulator_outputs import output_evidence
@@ -332,7 +333,10 @@ def _identify_diff_pairs(graph: NetGraph) -> None:
     which requires structural (connector-pin) matching. See LIMITATIONS.md.
     """
     all_names = set(graph.nets.keys())
-    already_paired: set[str] = set()
+    # #702: a pair the spec declared is not re-paired by name, from either end.
+    declared = {n for n, t in graph.net_tags.items() if t.sources.get("diff_partner") == SPEC}
+    all_names -= declared
+    already_paired: set[str] = set(declared)
 
     for name in list(graph.nets.keys()):
         if name in already_paired:
@@ -545,8 +549,11 @@ def _infer_power_pins_from_net_membership(graph: NetGraph) -> None:
 
 # --- top-level: annotate a NetGraph in place ---
 
-def annotate(graph: NetGraph) -> None:
-    """Populate ``graph.net_tags`` and ``graph.pin_tags`` using rule-based inference."""
+def annotate(graph: NetGraph, *, rail_voltages: dict[str, float] | None = None) -> None:
+    """Populate ``graph.net_tags`` and ``graph.pin_tags`` using rule-based inference.
+
+    What the spec declared (``graph.net_constraints``) replaces what a net's name says,
+    and ``rail_voltages`` (net name to volts) replaces both (:mod:`.declared_nets`)."""
     for net_name in graph.nets:
         kind = classify_net(net_name)
         subclass = classify_signal_subtype(net_name) if kind == "signal" else None
@@ -562,6 +569,7 @@ def annotate(graph: NetGraph) -> None:
             signal_class=subclass,
             sources=sources_map,
         )
+    apply_declared(graph, rail_voltages)
 
     for net_name, nodes in graph.nets.items():
         for node in nodes:

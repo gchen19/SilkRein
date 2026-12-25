@@ -341,7 +341,8 @@ def _primary_rail_voltage(graph: NetGraph, ref: str) -> Optional[float]:
         if net is None:
             continue
         ntags = graph.net_tags.get(net)
-        if ntags is not None and ntags.voltage_nominal_v is not None:
+        # a negative rail (only a declared one, #702) sets no logic level
+        if ntags is not None and (ntags.voltage_nominal_v or 0) > 0:
             return ntags.voltage_nominal_v
     return None
 
@@ -365,6 +366,16 @@ def _normalize_pin_name(pinfunction: Optional[str]) -> str:
     return re.sub(r"_\d+$", "", pinfunction)
 
 
+def _negative_rail_entry(kind: str, rail_voltage: float) -> PinVoltageEntry:
+    """The structural window of a pin on a negative rail: a supply pin's mirrors the
+    positive one; for any other pin nothing is known, so no limit is made up."""
+    far, near = rail_voltage * (1 + _RAIL_HEADROOM), rail_voltage * (1 - _RAIL_UNDERSHOOT)
+    window = {"power_in": (round(far, 3), round(near, 3)),
+              "power_out": (round(far, 3), 0.0)}.get(kind, (None, None))
+    return PinVoltageEntry(v_nom=rail_voltage, v_min=window[0], v_max=window[1],
+                           kind=kind, source="structural")
+
+
 def _structural_entry(
     kind: str,
     rail_voltage: Optional[float],
@@ -375,6 +386,8 @@ def _structural_entry(
             v_nom=None, v_min=None, v_max=None,
             kind=kind, source="structural",
         )
+    if rail_voltage < 0:
+        return _negative_rail_entry(kind, rail_voltage)
     if kind == "power_in":
         return PinVoltageEntry(
             v_nom=rail_voltage,

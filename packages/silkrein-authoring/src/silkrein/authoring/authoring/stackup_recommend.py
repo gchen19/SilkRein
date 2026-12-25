@@ -96,7 +96,10 @@ def _board_raw(spec: dict, profile_key: str, layers: int, **extra) -> dict:
 def _targets(spec: dict) -> tuple[list[dict], list[dict]]:
     """``(single-ended, differential)`` impedance targets, as the spec wrote them."""
     from silkrein.core.authoring.diff_pair_impedance import is_differential_target
-    raw = (spec.get("board") or {}).get("impedance_targets") or []
+    from silkrein.core.authoring.net_constraints import board_with_net_targets
+    raw = board_with_net_targets(                 # #702: the nets' own impedance_ohm too
+        {**(spec.get("board") or {}), "controlled_impedance": True},
+        [n for n in spec.get("nets") or () if isinstance(n, dict)]).get("impedance_targets") or []
     single = [dict(t) for t in raw if isinstance(t, dict) and not is_differential_target(t)]
     diff = [dict(t) for t in raw if is_differential_target(t)]
     return single, diff

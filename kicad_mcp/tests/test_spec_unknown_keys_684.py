@@ -23,6 +23,7 @@ from silkrein.core.authoring import (
     diff_pair_impedance,
     impedance_width,
     isolation,
+    net_constraints,
 )
 from silkrein.core.authoring.board_spec_model import DesignRules
 from silkrein.core.authoring.board_spec_parse import parse_board_spec
@@ -93,6 +94,8 @@ def test_a_net_written_with_pins_is_refused_by_both_modes_and_by_check_spec():
     ("parts[]", "purpse", "x", "purpose"),
     ("nets[]", "current", 3.0, "current_a"),
     ("nets[]", "current_ma", 300, "current_a"),
+    ("nets[]", "voltage", 5, "voltage_v"),
+    ("nets[]", "netclass", "Fast", "net_class"),
     ("board", "size", [40, 30], "size_mm"),
     ("board", "Layers", 4, "layers"),
     ("board.mounting_holes[]", "diameter", 3.2, "diameter_mm"),
@@ -140,10 +143,9 @@ def test_the_build_refuses_before_it_writes_a_file(tmp_path):
 
 @pytest.mark.parametrize(("level", "key", "hint"), [
     ("parts[]", "tolerance", "'properties'"),
-    ("nets[]", "net_class", "current_a"),
     ("nets[]", "width_mm", "board.impedance_targets"),
-    ("nets[]", "impedance_ohm", "board.impedance_targets"),
-    ("nets[]", "diff_pair", "zdiff"),
+    ("nets[]", "z0", "impedance_ohm"),
+    ("nets[]", "diff_pair", "diff_pair_with"),
     ("spec", "net_classes", "current_a"),
     ("spec", "variants", "accepted: "),
     ("spec", "fab_profile", "belongs in 'board'"),
@@ -197,7 +199,7 @@ READERS = {
     "parts[]": ("p", [spec_parse._parse_part_entry, spec_parse._parse_part_unit,
                       spec_parse._parse_part_footprint, pose.parse_sch_pose]),
     "nets[]": ("n", [spec_parse._parse_net_entry, spec_parse._parse_net_endpoints,
-                     spec_parse._parse_net_nodes]),
+                     spec_parse._parse_net_nodes, net_constraints.parse_net_constraints]),
     "spec": ("obj", [spec_parse.parse_spec, spec_parse._parse_sheet_extras]),
     "metadata": ("metadata_raw", [spec_parse._parse_sheet_extras]),
     "annotations[]": ("a", [spec_parse._parse_sheet_extras]),

@@ -12,6 +12,11 @@ from silkrein.core.authoring.isolation import (
     parse_barrier_rating,
     parse_isolation,
 )
+from silkrein.core.authoring.net_constraints import (
+    board_with_net_targets,
+    check_net_constraints,
+    parse_net_constraints,
+)
 from silkrein.core.authoring.pcb.spec_model import (
     CRITICALITY_ENUM,
     DENSITY_ENUM,
@@ -271,6 +276,8 @@ def parse_spec(obj: dict, *, strict: bool = True,
             f"REVIEW_STRICTNESS_ENUM (accepted: {sorted(REVIEW_STRICTNESS_ENUM)})"
         )
 
+    check_net_constraints(nets)                                        # #702
+
     # Phase 14a: board-level config. Absent ⇒ None (byte-identical emission).
     # ``parse_board_spec`` validates structure AND hard fab violations, so a
     # sub-minimum trace fails here rather than at fab time.
@@ -278,7 +285,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
     board = None
     if board_raw is not None:
         from silkrein.core.authoring.board_spec import parse_board_spec
-        board = parse_board_spec(board_raw)
+        board = parse_board_spec(board_with_net_targets(board_raw, nets))   # #702
 
     # SR-337: board-level placement intent. Absent ⇒ None (byte-identical). Every
     # ref named in ``edge_connectors`` / ``keep_together`` must be a real part —
@@ -522,6 +529,7 @@ def _parse_net_entry(
         current_a=current_a,
         pwr_flag=pwr_flag_final,
         isolation_domain=net_iso_val,
+        **parse_net_constraints(n, i),                                 # #702
     ))
 
 

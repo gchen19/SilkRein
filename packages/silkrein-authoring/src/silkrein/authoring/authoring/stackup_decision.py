@@ -70,6 +70,13 @@ def stackup_text_variables(board) -> dict | None:
     return out
 
 
+def project_text_variables(circuit) -> dict:
+    """Every record the project file carries: the stackup decision and what the nets
+    declare (#702). ``{}`` for a spec that makes neither."""
+    from silkrein.core.authoring.net_constraints import constraint_text_variables
+    return {**(stackup_text_variables(circuit.board) or {}), **constraint_text_variables(circuit)}
+
+
 def board_impedance_table(pcb_path: Path | str) -> list[dict]:
     """The fab bundle's impedance table for an emitted board (same function)."""
     from silkrein.fab.fab_stackup import impedance_table, stackup_record
