@@ -169,26 +169,37 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
 @records.keeps_design_review
 def design_review(project_path: str, fab_profile: str | None = None,
                   fab_dir: str | None = None, spec: dict | None = None,
-                  impedance_targets: dict | None = None) -> dict:
+                  impedance_targets: dict | None = None,
+                  inputs: dict | None = None, waivers: dict | None = None) -> dict:
     """Is this design ready to send out, and what has nobody checked? (#468)
 
-    One table over every review check, each row ``pass`` / ``findings`` /
-    ``partly_assessed`` / ``not_assessed`` / ``failed`` with counts, up to 3 ``worst`` rows and the
-    ``tool`` that has the full result: ERC, DRC, the bring-up checks and the
-    legibility of ``verify``; fab-profile floors (needs ``fab_profile``); test
-    access (``dft_coverage``); orientation marks; reference-plane crossings,
-    length match and impedance (a routed board; impedance needs a declared
-    stackup and ``impedance_targets``, net -> ohm); derating (needs the
-    circuit ``spec`` with part ratings); thermal, PDN drop and SPICE (need
-    inputs this tool does not take, so always ``not_assessed``); and the fab
-    package (needs ``fab_dir``, an ``export_fab_package`` out_dir): every
-    layer the board uses has a gerber, drill hits match the holes, the
-    pick-and-place and BOM agree on parts and DNP.
+    One table over every review check: ``pass`` / ``findings`` /
+    ``partly_assessed`` / ``not_assessed`` / ``failed`` / ``waived``, with
+    counts, up to 3 ``worst`` rows, and the ``tool`` with the full result.
+    Rows: ERC, DRC, bring_up, legibility; ``fab_profile`` floors; test_access;
+    orientation_marks; reference_plane_crossings; impedance (declared
+    stackup + ``impedance_targets``, net -> ohm); fab_package (``fab_dir``,
+    an ``export_fab_package`` out_dir). From the circuit ``spec``: derating,
+    isolation_topology, netlist_partition; isolation_spacing.
+
+    ``inputs`` = {row: {arguments of the row's tool}}:
+      thermal {dissipation: {ref: W | {power_w, theta_jc_k_w}},
+        max_junction_c, ambient_c}
+      pdn_drop {currents: {rail: [{ref, pad, current_a}]}, max_drop_pct}
+      spice {benches: [{source, analysis, probes, …, limits: [{probe,
+        figure: "last" | "max" | … or measured: <.meas name>, at_least,
+        at_most}]}]}
+      length_match {tolerance_ps | tolerance_mm, groups}
+      pin_voltage {pin_limits_dir, overrides}
+      connector_protection {external, internal, waivers}
+      derating {profile}
 
     ``not_assessed`` and ``partly_assessed`` are never a pass: ``reason``
-    says what the check needs or what did not run. ``verdict``: ``findings``
-    when any row has one, else ``incomplete`` when a row did not run in full,
-    else ``pass``. Each row's verdict is its check's own.
+    says what is missing. Ask the user for it; do not guess a figure.
+    ``waivers`` = {row: {by, reason}}: a named person accepts what a row did
+    not check. Only on the user's word. Findings, ERC and DRC take none.
+    ``verdict``: ``findings`` if any row has one, else ``incomplete`` if a
+    row is neither passed nor waived, else ``pass``; read ``waived`` with it.
     ``project_path``: the .kicad_pro, .kicad_sch or .kicad_pcb.
     """
     from silkrein.server import design_review as dr
@@ -199,6 +210,7 @@ def design_review(project_path: str, fab_profile: str | None = None,
         sch=sch, pcb=pcb, fab_profile=fab_profile,
         fab_dir=Path(fab_dir) if fab_dir else None, spec=spec,
         impedance_targets=impedance_targets, cli=_cli,
+        inputs=inputs or {}, waivers=waivers or {},
         describe=lambda path: describe_project(path, cli=_cli)))
 
 

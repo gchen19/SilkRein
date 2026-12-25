@@ -139,6 +139,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
     "datasheets": _r(PATH, "*"),            # {ref: datasheet pdf}
     "part_thermal": (Rule(PATH, ("*", "footprint")),         # triage_parts (#594):
                      Rule(PATH, ("*", "datasheet_pdf"))),    # {mpn: {files read}}
+    "dissipation": _r(PATH, "*", "datasheet_pdf"),  # {ref: {theta_jc read from a pdf}}
     "application_circuits": _r(PATH, "*"),  # compare_solutions: {name: saved circuit} (#595)
     "driver_ibis": _r(PATH, "path"),        # {"path": <.ibs>, "pin": …}
     "receiver_ibis": _r(PATH, "path"),
