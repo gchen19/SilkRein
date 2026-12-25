@@ -22,7 +22,7 @@ from .kinks import straighten
 from .long_rails import split_long_rails
 from .loops import drop_idle, idle_nets
 from .model import Model
-from .near_misses import off_the_names, straight_pulls
+from .near_misses import clear_of_their_wires, off_the_names, straight_pulls
 from .net_names import name_author_nets
 from .notes import notes
 from .oscillator_near import draw_near
@@ -246,6 +246,8 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
         "regions_left": regions(d, m.source),
     }
     if split_long_rails(d, m, Scene, lambda d: marks_down(d, m)):
+        tidy(d)
+    if clear_of_their_wires(d, Scene, _fault_count):
         tidy(d)
     name_author_nets(d, m)  # last: a name takes no room from anything
     clear_sources(d, Scene)

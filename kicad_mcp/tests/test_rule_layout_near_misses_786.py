@@ -10,6 +10,7 @@ from silkrein.schematic.authoring.rule_layout.counts import metrics
 from silkrein.schematic.authoring.rule_layout.grid import G
 from silkrein.schematic.authoring.rule_layout.near_misses import (
     beside_names,
+    clear_of_their_wires,
     off_the_names,
     straight_pulls,
     turned_back,
@@ -121,3 +122,50 @@ def test_a_name_slides_along_its_own_wire_first():
     ((_net, at, _side),) = d.labels
     assert at[0] < 20 * G
     assert any(n == "B" and a[0] == b[0] == x for n, a, b in d.wires)
+
+
+def _grounded_pair():
+    """R1 and R2 lie one over the other; an upright wire joins their ground pins two steps out.
+    The ground symbol stands one step inside it, on the wire of the lower pin, and points left."""
+    spec = written("R1 | 10k\nR2 | 10k", "GND: R1.1 R2.1\nA: R1.2\nB: R2.2")
+    d = Drawing(spec)
+    for ref, row in (("R1", 20), ("R2", 24)):
+        d.place(ref, (60 * G, row * G), 90)
+    ends = sorted((q.at for r in ("R1", "R2") for q in d.pins(r) if q.net == "GND"),
+                  key=lambda p: p[1])  # fmt: skip
+    way = next(q.out[0] for q in d.pins("R1") if q.net == "GND")
+    far = round(ends[0][0] + 2 * way * G, 4)
+    d.wire("GND", ends[0], (far, ends[0][1]), (far, ends[1][1]), ends[1])
+    foot = (round(far - way * G, 4), ends[1][1])
+    d.power("GND", foot, 270 if way < 0 else 90)
+    tidy(d)
+    assert netcheck(d) == set()
+    return d, foot, far
+
+
+def test_the_wire_of_a_ground_symbol_runs_through_its_foot():
+    d, foot, far = _grounded_pair()
+    assert metrics(d)["wire_on_glyph"]
+    assert clear_of_their_wires(d, Scene, _faults)
+    tidy(d)
+    assert not metrics(d)["wire_on_glyph"]
+    assert netcheck(d) == set()
+    assert d.powers[0][1] == foot
+    assert not any(p[0] == far for n, *ab in d.wires if n == "GND" for p in ab)
+
+
+def test_the_symbol_moves_where_the_wire_cannot():
+    d, foot, far = _grounded_pair()
+    d.notes.append(("x", (foot[0], round(foot[1] - 2 * G, 4))))  # in the way of the wire
+    assert clear_of_their_wires(d, Scene, _faults)
+    assert d.powers[0][1] == (far, foot[1])
+    assert not metrics(d)["wire_on_glyph"]
+    assert netcheck(d) == set()
+
+
+def test_a_ground_symbol_at_the_end_of_its_wire_is_left():
+    d, foot, far = _grounded_pair()
+    d.powers[0] = ("GND", (far, foot[1]), d.powers[0][2])
+    before = list(d.wires), list(d.powers)
+    assert not clear_of_their_wires(d, Scene, _faults)
+    assert (d.wires, d.powers) == before

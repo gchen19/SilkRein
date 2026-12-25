@@ -3,15 +3,17 @@ row it belongs to and turns back, and an upright wire so close to the end of a n
 source mark on an open input, that the two seem to touch.
 
 Both are counted with the other faults of a drawing. What :func:`straight_pulls` and
-:func:`off_the_names` can mend without adding a fault, they do.
+:func:`off_the_names` can mend without adding a fault, they do. :func:`clear_of_their_wires` mends
+a third: a ground or supply symbol that lies half on a wire of its own net.
 """
 
 from __future__ import annotations
 
 import itertools
+import math
 
 from .connectivity import netcheck
-from .grid import G, on_segment, point
+from .grid import G, on_segment, point, segment_in_box
 from .loops import wire_paths
 from .sources import source_boxes
 
@@ -91,6 +93,41 @@ def _runs(d, net, a, b):
     return any(n == net and on_segment(a, p, q) and on_segment(b, p, q) for n, p, q in d.wires)
 
 
+# --- a symbol on its own wire ---------------------------------------------------
+def clear_of_their_wires(d, scene, worth) -> bool:
+    """Lead the upright wire that runs through such a symbol through its foot, or move the symbol
+    on to the wire: one stood a step inside the wire that joins the ground pins of a header. True
+    when something moved."""
+    done = False
+    for i in range(len(d.powers)):
+        net, at, _turn = d.powers[i]
+        boxes = d.glyph_boxes(*d.powers[i])
+        through = [w for w in d.wires if w[0] == net and at not in w[1:]
+                   and any(segment_in_box(*w[1:], box) for box in boxes)]  # fmt: skip
+        done = any(
+            w[1][0] == w[2][0] != at[0] and _lead(d, scene, worth, w, _run(d, w), at[0])
+            for w in through
+        ) or bool(through and _slide_symbol(d, worth, i, boxes[0])) or done
+    return done
+
+
+def _slide_symbol(d, worth, i, box):
+    """Move the symbol the way it points, along the wires of its net."""
+    net, at, turn = d.powers[i]
+    was, joined = worth(d), netcheck(d)
+    far = [(a + b) / 2 - p for a, b, p in zip(box[:2], box[2:], at, strict=True)]
+    way = [0 if abs(v) < G / 2 else math.copysign(G, v) for v in far]
+    for k in range(1, 5):
+        to = point((at[0] + way[0] * k, at[1] + way[1] * k))
+        if not any(n == net and on_segment(to, a, b) for n, a, b in d.wires):
+            break
+        d.powers[i] = (net, to, turn)
+        if netcheck(d) <= joined and worth(d) < was:
+            return True
+    d.powers[i] = (net, at, turn)
+    return False
+
+
 # --- beside a name --------------------------------------------------------------
 def beside_names(d) -> list:
     """``[(net of the name, net of the wire)]``"""
@@ -143,24 +180,28 @@ def _slide(d, worth, label, way):
 
 def _step_aside(d, scene, worth, wire, way):
     """Move the whole upright run of the wire, away from the name first."""
-    net, (x, _y), _b = wire
-    run = _run(d, wire)
+    x, run = wire[1][0], _run(d, wire)
+    return any(_lead(d, scene, worth, wire, run, point((x + way * k * G, 0))[0])
+               for k in (2, 3, 4, 5, 6, 1, *range(7, _LONGEST)))  # fmt: skip
+
+
+def _lead(d, scene, worth, wire, run, to):
+    """Move the upright ``run`` of the wire to the place ``to``, if that mends more than it harms."""
     if run is None:
         return False
-    save, was, joined = list(d.wires), worth(d), netcheck(d)
-    for k in (2, 3, 4, 5, 6, 1, *range(7, _LONGEST)):
-        to = point((x + way * k * G, 0))[0]
-        moved = [(n, *((to if n == net and p in run else p[0], p[1]) for p in (a, b)))
-                 for n, a, b in save]  # fmt: skip
-        fresh = [w for w in moved if w not in save and w[1] != w[2]]
-        d.wires = [w for w in save if w in moved]
-        touch = tuple(p for w in fresh for p in w[1:])
-        sc = scene(d)
-        if all(sc.free(net, a, b, touch=touch) for _n, a, b in fresh):
-            d.wires = [w for w in moved if w[1] != w[2]]
-            if netcheck(d) <= joined and worth(d) < was:
-                return True
-        d.wires = save
+    net, save, was, joined = wire[0], list(d.wires), worth(d), netcheck(d)
+    moved = [(n, *((to if n == net and p in run else p[0], p[1]) for p in (a, b)))
+             for n, a, b in save]  # fmt: skip
+    fresh = [w for w in moved if w not in save and w[1] != w[2]]
+    d.wires = [w for w in save if w in moved]
+    here = [p for p in d.powers if (p[0], p[1][0]) == (net, to)]  # it may touch these
+    touch = tuple(p for w in fresh for p in w[1:])
+    sc = scene(d)
+    if all(sc.free(net, a, b, here, touch) for _n, a, b in fresh):
+        d.wires = [w for w in moved if w[1] != w[2]]
+        if netcheck(d) <= joined and worth(d) < was:
+            return True
+    d.wires = save
     return False
 
 
