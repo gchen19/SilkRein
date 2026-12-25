@@ -879,7 +879,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 - `build_power_tree` identifies regulators by value regex and returns rails, regulators, sources and a `CausalityGraph`. `build_enable_tree` walks EN/RESET drivers, including 74-family gate inputs up to 3 hops.
 - `checks.py` holds the power-cycle SCC detector, floating control pins, voltage mismatch and strap conflicts.
 - `sequence.py` derives a boot order from the causality DAG and verifies it.
-- `pin_voltage.py` builds an abs-max overlay with this precedence: overrides, then curated table, then structural inference, then datasheet `pin_limits` files read from disk. The data comes from `parts`' extractor through files, not through imports.
+- `pin_voltage.py` builds an abs-max overlay with this precedence: overrides, then curated table, then structural inference, then datasheet `pin_limits` files read from disk. The data comes from `parts`' extractor through files, not through imports. `pin_voltage_coverage.py` counts what the check compared and why the other pins were not; `rail_voltages.py` applies voltages the caller gives over those read from net names.
 
 **b. PDN** (`pdn.py` is a re-export façade; the implementation sits in `pdn_{types,graph,solver,analyze,sinks,ampacity,reference_plane}.py`, split by SR-1666)
 - Board parsing and constants live in **core** (`core/analysis/pdn_parse.py:_parse_pcb`, `pdn_constants.py`).

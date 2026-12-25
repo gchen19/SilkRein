@@ -7,9 +7,11 @@ cascades, LLM context classification) are Phase 12 upgrades.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from typing import Optional
 
 from .graph import NetGraph, NetTags, PinTags
+from .rail_voltages import match_rail_voltages
 from .regulator_lib import in_regulator_library
 from .regulator_outputs import output_evidence
 
@@ -545,17 +547,35 @@ def _infer_power_pins_from_net_membership(graph: NetGraph) -> None:
 
 # --- top-level: annotate a NetGraph in place ---
 
-def annotate(graph: NetGraph) -> None:
-    """Populate ``graph.net_tags`` and ``graph.pin_tags`` using rule-based inference."""
+def _kind_of(net_name: str, given: Mapping[str, float]) -> str:
+    """The net's kind: ``power`` when the caller gave it a voltage, else by name."""
+    kind = classify_net(net_name)
+    if net_name not in given:
+        return kind
+    if kind == "ground":
+        msg = f"rail_voltages names {net_name!r}, which is a ground net"
+        raise ValueError(msg)
+    return "power"
+
+
+def annotate(graph: NetGraph, rail_voltages: Mapping[str, float] | None = None) -> None:
+    """Populate ``graph.net_tags`` and ``graph.pin_tags`` using rule-based inference.
+
+    ``rail_voltages`` (``{net: volts}``) replaces the voltage read from a net's name;
+    a net named there is a power rail whatever its name says. Names that match no
+    net are ignored here: :func:`.rail_voltages.rail_voltage_report` lists them.
+    Raises ``ValueError`` for a ground net.
+    """
+    given, _unmatched = match_rail_voltages(graph.nets, rail_voltages)
     for net_name in graph.nets:
-        kind = classify_net(net_name)
+        kind = _kind_of(net_name, given)
         subclass = classify_signal_subtype(net_name) if kind == "signal" else None
-        voltage = infer_rail_voltage(net_name) if kind == "power" else None
+        voltage = given.get(net_name, infer_rail_voltage(net_name) if kind == "power" else None)
         sources_map: dict[str, str] = {"kind": "rule"}
         if subclass:
             sources_map["signal_class"] = "rule"
         if voltage is not None:
-            sources_map["voltage_nominal_v"] = "rule"
+            sources_map["voltage_nominal_v"] = "caller" if net_name in given else "rule"
         graph.net_tags[net_name] = NetTags(
             kind=kind,
             voltage_nominal_v=voltage,
