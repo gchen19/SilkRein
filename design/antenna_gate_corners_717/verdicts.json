@@ -1,0 +1,215 @@
+{
+ "solved": "2026-12-25",
+ "antenna": {
+  "ref": "AE1",
+  "f0_hz": 2440000000.0,
+  "band_hz": [
+   2400000000.0,
+   2483500000.0
+  ],
+  "s11_max_db": -10.0
+ },
+ "openems_library_sha256": "6efbfe3ad09f58363a5ae750911ea4efaeba255361cc91a3ac8bb22d3e083720",
+ "runs": [
+  {
+   "name": "old_code_open_pads",
+   "board": "ifa_a_tuned at 9df05f03 (pads not covered)",
+   "board_sha256": "a1b3539e7397aa56129cd18fc9ba9cbd8321776a63add4dd794a88594675d084",
+   "source_commit": "fc78f40d",
+   "call": {
+    "resolution_mm": 0.8,
+    "nr_timesteps": 3000
+   },
+   "passed": false,
+   "refused_on": "rig",
+   "reasons": [
+    "engine health: openEMS dropped mask_F_Cu_copper_a (LinPoly) \u2014 copper on the board that owned no cell, so the solve was not of this board and its S-parameters are not trusted"
+   ],
+   "s11": {
+    "in_band_max_db": -18.37,
+    "at_f0_db": -27.78,
+    "min_db": -40.1,
+    "f_min_hz": 2421177142.857143
+   },
+   "cell_mm": 0.8,
+   "engine": {
+    "verdict": "ringing",
+    "dropped_primitives": [
+     "mask_F_Cu_copper_a (LinPoly)"
+    ],
+    "dropped_mask": null,
+    "last_timestep": 73224,
+    "engine_s": 777.81
+   },
+   "wall_s": 1053.6,
+   "laminate": "board file",
+   "corners": null,
+   "warnings": [
+    "cell 0.8 mm (\u03bb0/154) is coarser than the rule's 0.3 mm (\u03bb0/420): set by the caller \u2014 the verdict is read on a coarser mesh than the recipe was measured on",
+    "copper left out of the solve: 1 pad(s) not drawn because their part uses the pad number again (only its last pad of a number is drawn): J1.2"
+   ]
+  },
+  {
+   "name": "open_pads_fab_corners",
+   "board": "ifa_a_tuned at 9df05f03 (pads not covered)",
+   "board_sha256": "a1b3539e7397aa56129cd18fc9ba9cbd8321776a63add4dd794a88594675d084",
+   "source_commit": "46b7fda8",
+   "call": {
+    "stackup": "jlcpcb_2layer",
+    "corners": true
+   },
+   "passed": true,
+   "refused_on": null,
+   "reasons": [],
+   "s11": {
+    "in_band_max_db": -17.35,
+    "at_f0_db": -21.72,
+    "min_db": -22.02,
+    "f_min_hz": 2449411428.5714283
+   },
+   "cell_mm": 0.3,
+   "engine": {
+    "verdict": "decayed",
+    "dropped_primitives": [],
+    "dropped_mask": [],
+    "last_timestep": 42380,
+    "engine_s": 983.2
+   },
+   "wall_s": 4152.7,
+   "laminate": [
+    {
+     "name": "dielectric 1",
+     "thickness_mm": 0.73,
+     "epsilon_r": 4.5,
+     "loss_tangent": 0.02
+    }
+   ],
+   "corners": {
+    "status": "solved",
+    "passed": true,
+    "why": null,
+    "cases": [
+     {
+      "name": "thin",
+      "layers": [
+       {
+        "name": "dielectric 1",
+        "thickness_mm": 0.63,
+        "epsilon_r": 4.5,
+        "loss_tangent": 0.02
+       }
+      ],
+      "status": "solved",
+      "passed": true,
+      "s11": {
+       "in_band_max_db": -10.83,
+       "at_f0_db": -12.8,
+       "min_db": -14.04,
+       "f_min_hz": 2487057142.857143
+      }
+     },
+     {
+      "name": "thick",
+      "layers": [
+       {
+        "name": "dielectric 1",
+        "thickness_mm": 0.83,
+        "epsilon_r": 4.5,
+        "loss_tangent": 0.02
+       }
+      ],
+      "status": "solved",
+      "passed": true,
+      "s11": {
+       "in_band_max_db": -17.03,
+       "at_f0_db": -23.99,
+       "min_db": -32.69,
+       "f_min_hz": 2411765714.285714
+      }
+     }
+    ]
+   },
+   "warnings": [
+    "copper left out of the solve: 1 pad(s) not drawn because their part uses the pad number again (only its last pad of a number is drawn): J1.2",
+    "graded on JLC-2L-1.6 at 0.8 mm of jlcpcb_2layer, not on the laminate the board file declares (dielectric 1 thickness 0.8 -> 0.73, dielectric 1 epsilon_r 4.4 -> 4.5)"
+   ]
+  },
+  {
+   "name": "board_b_fab",
+   "board": "ifa_b_mid at 2bb05e77",
+   "board_sha256": "30fe2cc43b1463c6839fb6e34e18bc09bc8451ba6ac9c6ada60a6944902e0b97",
+   "source_commit": "46b7fda8",
+   "call": {
+    "stackup": "jlcpcb_2layer",
+    "corners": true
+   },
+   "passed": false,
+   "refused_on": "antenna",
+   "reasons": [
+    "in-band |S11| reaches -9.15 dB at 2.4024 GHz \u2014 above the declared -10.0 dB bar across 2.4000-2.4835 GHz"
+   ],
+   "s11": {
+    "in_band_max_db": -9.15,
+    "at_f0_db": -10.94,
+    "min_db": -16.55,
+    "f_min_hz": 2568622857.1428576
+   },
+   "cell_mm": 0.3,
+   "engine": {
+    "verdict": "decayed",
+    "dropped_primitives": [],
+    "dropped_mask": [],
+    "last_timestep": 38142,
+    "engine_s": 937.02
+   },
+   "wall_s": 1833.8,
+   "laminate": [
+    {
+     "name": "dielectric 1",
+     "thickness_mm": 0.73,
+     "epsilon_r": 4.5,
+     "loss_tangent": 0.02
+    }
+   ],
+   "corners": {
+    "status": "not_run",
+    "passed": null,
+    "why": "the nominal laminate did not pass",
+    "cases": [
+     {
+      "name": "thin",
+      "layers": [
+       {
+        "name": "dielectric 1",
+        "thickness_mm": 0.63,
+        "epsilon_r": 4.5,
+        "loss_tangent": 0.02
+       }
+      ],
+      "status": "not_run",
+      "passed": null,
+      "s11": null
+     },
+     {
+      "name": "thick",
+      "layers": [
+       {
+        "name": "dielectric 1",
+        "thickness_mm": 0.83,
+        "epsilon_r": 4.5,
+        "loss_tangent": 0.02
+       }
+      ],
+      "status": "not_run",
+      "passed": null,
+      "s11": null
+     }
+    ]
+   },
+   "warnings": [
+    "graded on JLC-2L-1.6 at 0.8 mm of jlcpcb_2layer, not on the laminate the board file declares (dielectric 1 thickness 0.8 -> 0.73, dielectric 1 epsilon_r 4.4 -> 4.5)",
+    "no verdict at the tolerance corner thin, thick: the nominal laminate did not pass"
+   ]
+  }
+ ]
+}

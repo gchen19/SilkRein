@@ -227,7 +227,9 @@ a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
      catalog publishes one, so it is yours to state). `passed` stays the nominal verdict;
      a corner that fails is in `corners`, in `warnings`, and again in the fab package.
      With `rules_only=True` the corner boards are written and none is solved: every one
-     reads `not_run`. Corners are skipped when the nominal laminate is refused.
+     reads `not_run`. Corners are skipped when the nominal laminate is refused. Measured on
+     a 2.4 GHz inverted-F: 17 to 23 min a solve, about an hour with both corners, and the
+     thin one took -17.35 dB to -10.83 (`design/antenna_gate_corners_717_2026-12-25.md`).
    - **Copper the solve leaves out (#636)** — pads not at 0/90°, an SMD pad
      whose number its part uses again, Bezier curves, text, anything with no net — is
      named in `warnings`. Plated through-hole pads are in the solve since #659. In the

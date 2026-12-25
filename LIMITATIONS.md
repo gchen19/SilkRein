@@ -849,8 +849,10 @@ is brittle, and what to revisit.
   in the catalog publishes a permittivity tolerance, so without the caller's
   figure the corners vary the thickness alone; copper etch and mask thickness
   are not varied, and the 2-layer JLCPCB core is derived, not published. A
-  failing corner is a warning, not a refusal. No corner had been solved
-  when this was written.
+  failing corner is a warning, not a refusal. Solved on two boards
+  (`design/antenna_gate_corners_717_2026-12-25.md`): the thin corner took one from
+  -17.35 to -10.83 dB. No solved corner has failed yet, and no permittivity corner
+  has been solved.
   The tolerance grades the nearest candidate of ANY kind (`nearest_feature`);
   the `resonance` reported beside it is the sweep's genuine |S11| dip (−6 dB
   or deeper, 3 dB clear on both sides, #359) when there is one, so a wide
