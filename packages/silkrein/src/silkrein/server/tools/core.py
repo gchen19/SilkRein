@@ -170,36 +170,54 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
 def design_review(project_path: str, fab_profile: str | None = None,
                   fab_dir: str | None = None, spec: dict | None = None,
                   impedance_targets: dict | None = None) -> dict:
-    """Is this design ready to send out, and what has nobody checked? (#468)
+    """Review a KiCad board before fabrication: CALL THIS FIRST. One call runs
+    every check the project's files allow, changes no design file, and says for
+    each check it could not run which call and input would unlock it.
 
-    One table over every review check, each row ``pass`` / ``findings`` /
-    ``partly_assessed`` / ``not_assessed`` / ``failed`` with counts, up to 3 ``worst`` rows and the
-    ``tool`` that has the full result: ERC, DRC, the bring-up checks and the
-    legibility of ``verify``; fab-profile floors (needs ``fab_profile``); test
-    access (``dft_coverage``); orientation marks; reference-plane crossings,
-    length match and impedance (a routed board; impedance needs a declared
-    stackup and ``impedance_targets``, net -> ohm); derating (needs the
-    circuit ``spec`` with part ratings); thermal, PDN drop and SPICE (need
-    inputs this tool does not take, so always ``not_assessed``); and the fab
-    package (needs ``fab_dir``, an ``export_fab_package`` out_dir): every
-    layer the board uses has a gerber, drill hits match the holes, the
-    pick-and-place and BOM agree on parts and DNP.
+    ``project_path``: the project folder, or its .kicad_pro / .kicad_sch /
+    .kicad_pcb. No other argument is needed to start.
 
-    ``not_assessed`` and ``partly_assessed`` are never a pass: ``reason``
-    says what the check needs or what did not run. ``verdict``: ``findings``
-    when any row has one, else ``incomplete`` when a row did not run in full,
-    else ``pass``. Each row's verdict is its check's own.
-    ``project_path``: the .kicad_pro, .kicad_sch or .kicad_pcb.
+    ``checks`` has a row per check: ERC, DRC, bring-up (straps, boot order,
+    floating enables, voltage domains), legibility, placement, decoupling, MCU
+    pin functions, fab floors, test access, orientation marks, reference-plane
+    crossings, length match, impedance, derating, thermal, supply drop, SPICE,
+    fab package. ``status``: ``pass`` (ran, found nothing) / ``findings``
+    (count, up to 3 ``worst``) / ``partly_assessed`` / ``not_assessed`` /
+    ``failed``. ``tool`` has the full result. A finding is that tool's
+    heuristic: confirm it on the design before you report it.
+
+    ``not_assessed`` and ``partly_assessed`` are never a pass. Their ``unlock``
+    is the next step: ``call`` with the board or project path and ``args``,
+    already filled with this board's nets and parts, each ``<...>`` a figure to
+    take from ``source`` (design notes, datasheet), or the missing ``file``.
+    ``other_checks``: the same for checks that always need a figure (track
+    current, AC supply impedance, return path, RF layout).
+
+    Optional here: ``fab_profile`` (``list_fab_profiles`` key), ``fab_dir`` (an
+    ``export_fab_package`` out_dir), ``spec`` (circuit spec with part
+    ratings), ``impedance_targets`` (net -> ohm). ``from_records`` names those
+    read from the project's own records.
+
+    ``verdict``: ``findings`` when any row has one, else ``incomplete`` when a
+    row did not run in full, else ``pass``.
     """
     from silkrein.server import design_review as dr
+    from silkrein.server import review_entry
     if not Path(project_path).exists():
         return {"ok": False, "reason": f"path does not exist: {project_path}"}
+    project_path = review_entry.project_file(project_path)
+    given = {"fab_profile": fab_profile, "fab_dir": fab_dir}
+    recorded = {k: v for k, v in review_entry.recorded_inputs(project_path).items()
+                if not given[k]}
+    fab_profile = fab_profile or recorded.get("fab_profile")
+    fab_dir = fab_dir or recorded.get("fab_dir")
     sch, pcb = _resolve_sch_pcb(project_path)
-    return dr.run(dr.Review(
+    review = dr.Review(
         sch=sch, pcb=pcb, fab_profile=fab_profile,
         fab_dir=Path(fab_dir) if fab_dir else None, spec=spec,
         impedance_targets=impedance_targets, cli=_cli,
-        describe=lambda path: describe_project(path, cli=_cli)))
+        describe=lambda path: describe_project(path, cli=_cli))
+    return review_entry.with_unlocks(dr.run(review), review, recorded)
 
 
 @mcp.tool()

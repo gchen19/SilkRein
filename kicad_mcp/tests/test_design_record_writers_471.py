@@ -342,7 +342,9 @@ def test_design_review_records_itself_and_the_reports_it_overwrites(demo):
     assert entries["erc"]["written_by"] == entries["drc"]["written_by"] == "design_review"
     assert entries["drc"]["outcome"]["parity"] == 0
     assert _checked(demo)["ok"]
-    core.design_review(pro, fab_profile="jlcpcb")
+    # the fab profile the build recorded is used unasked, so naming it changes nothing
+    assert got["from_records"]["fab_profile"].startswith("jlcpcb")
+    core.design_review(pro, fab_dir=str(demo.home))        # no package there: one row moves
     assert _index(demo)["design_review"]["outcome"] != entries["design_review"]["outcome"]
     core.design_review(pro, spec=_spec("22k"))      # not the spec this project was built from
     assert _stale(demo) == {"design_review"}
