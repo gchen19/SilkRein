@@ -12,6 +12,11 @@ from collections.abc import Iterable, Mapping
 
 
 def _volts(name: str, value: object) -> float:
+    # the rail budget takes a ``[min, max]`` pair for a rail that moves (a battery);
+    # a pin sees the highest of it, so that is the one voltage the graph carries
+    if (isinstance(value, (list, tuple)) and len(value) == 2
+            and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in value)):
+        value = max(value)
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         msg = f"rail_voltages[{name!r}] must be a number of volts, got {value!r}"
         raise ValueError(msg)
@@ -28,7 +33,8 @@ def match_rail_voltages(net_names: Iterable[str], given: Mapping[str, float] | N
 
     A name is a net's full name, or its last part (``VBAT`` for ``/power/VBAT``,
     on every sheet that has one). A full name wins over a last part. Raises
-    ``ValueError`` for a value that is no finite number.
+    ``ValueError`` for a value that is no finite number. A ``[min, max]`` pair counts
+    as its maximum.
     """
     if not given:
         return {}, []

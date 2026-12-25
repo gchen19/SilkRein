@@ -199,3 +199,9 @@ def test_solar_charger_through_the_tools():
     for tool in (S.check_voltage_mismatch_tool, S.enhanced_erc_report):
         assert tool(str(SOLAR), **given)["rail_voltages"]["applied"] == {"VBUS": 20.0}
         assert "rail_voltages" not in tool(str(SOLAR))
+
+
+def test_a_min_max_pair_is_read_as_its_maximum():
+    """The rail budget takes ``[min, max]`` under the same argument; a pin sees the top."""
+    from silkrein.analysis.analysis.rail_voltages import match_rail_voltages
+    assert match_rail_voltages(["+VSYS"], {"+VSYS": [3.5, 4.2]}) == ({"+VSYS": 4.2}, [])
