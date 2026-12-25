@@ -389,6 +389,8 @@ part first. Both chose by price themselves. The tool now names the field that wa
   via (listed under `no_vias`), `recipe_companions` for a part with no recipe
   (`nets_checked: 0`), and `decoupling` for a board with no sub-1 µF capacitor
   (`hf_decouplers: 0`). A correct board can be any of these.
+  `parity` passes an empty schematic and board too; `L1_electrical`, which always
+  runs beside it, fails them.
 - **si** (SR-536) — signal-integrity requirements, measured by **re-running the
   analysis tools on the emitted board**: `analyze_impedance` (per-net Z0 and
   differential Zdiff), `analyze_length_match` (bus and pair skew),
