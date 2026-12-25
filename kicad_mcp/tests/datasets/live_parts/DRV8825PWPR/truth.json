@@ -1047,11 +1047,11 @@
   },
   {
    "path": "pins[0,1,2].type",
-   "reason": "CP1, CP2 and VCP are charge-pump capacitor pins; column says I/O. Judgement call (passive is also defensible)."
+   "reason": "CP1, CP2 and VCP are charge-pump capacitor pins; column says I/O. passive by the rule in REPORT.md (#794)."
   },
   {
    "path": "pins[5,8].type",
-   "reason": "ISENA and ISENB are bridge grounds / current-sense pins; column says I/O. Judgement call (passive or power_in is also defensible)."
+   "reason": "ISENA and ISENB are bridge grounds / current-sense pins; column says I/O. passive by the rule in REPORT.md (#794)."
   },
   {
    "path": "land_pattern.paste.coverage_pct",
