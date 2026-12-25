@@ -1164,8 +1164,9 @@ def crosstalk_calibration_report(
 #: #102: beside a point solved under a declared mask.
 MASKED_CAVEAT = (
     "this pair was solved under the board's solder mask; the three k models and every point "
-    "they were fitted to are bare copper. solder_mask.coupling_over_bare is what a 2-D solve "
-    "says the mask does to k. Do not fit masked and bare points together")
+    "they were fitted to are bare copper. solder_mask.coupling_over_bare, where the "
+    "mask covers the pair, is what a 2-D solve says it does to k. Do not fit masked and bare "
+    "points together")
 
 
 # ---------------------------------------------------------------------------

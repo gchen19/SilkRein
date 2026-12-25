@@ -458,7 +458,7 @@ def _tuner_real_part(f, z, elements: list, *, f0_hz: float, band_hz, bar_db: flo
 
 #: What reads the typical grade on a tune (#150), against the gate's report-only.
 _PICKED_MODE = ("the pick, `matched`, `robustness` and emit_match read the typical grade "
-                "(#150); the gate's `passed` grades ideal parts")
+                "of a tune; the gate's `passed` grades ideal parts")
 
 
 def _sensitive_note(rp: dict | None) -> str:

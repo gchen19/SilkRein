@@ -96,6 +96,21 @@ def test_a_bar_only_one_solver_meets_is_a_level_too():
     assert cc.judge(broken, _sweep(SWEEPS["emerge"]["ble"]), **ask)["agree"] is False
 
 
+@pytest.mark.parametrize("wide", [0, 1])
+def test_a_span_the_sweep_cuts_off_is_not_a_missed_bar(wide):
+    """One solver's span runs off the end of its sweep. It meets the bar there, so its
+    lost edge is no figure, and nothing says that it missed."""
+    f, z = _sweep(json.loads((FIX / "openems_86/gated_0p8mm.json").read_text())["gate"])
+    pair = [(f, z), (f, z)]
+    near = f <= 2.5e9                                   # inside the gate's own span
+    pair[wide] = (f, np.where(near, z, z[near][-1]))
+    r = _judge(*pair)
+    edges = [r["gate_band_edges_hz"], r["band_edges_hz"]]
+    assert edges[wide] is None and edges[1 - wide]
+    assert not r["bar_met_by_gate_only"] and not r["bar_met_by_second_only"]
+    assert not [w for w in r["why"] if w in (cc.BAR_MISSED, cc.BAR_MET)], r["why"]
+
+
 @pytest.mark.parametrize("side", [0, 1])
 def test_a_sweep_with_a_nan_is_no_comparison(side):
     pair = [_on_record("ble"), _sweep(SWEEPS["emerge"]["ble"])]

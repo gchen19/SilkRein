@@ -558,7 +558,7 @@ class _CoupledRun:
             "analytic": {
                 "zdiff_ohm": round(zdiff_analytic, 3),
                 "note": analytic_note,
-                **({"basis": self.coat.basis} if self.coat else {}),
+                **(self.coat.says_basis() if self.coat else {}),
                 # Homogeneous dielectric ⇒ εeff IS εr, exactly. Only true for
                 # stripline; None for microstrip, whose εeff is a fitted formula.
                 "eps_eff_exact": round(eps_r, 3) if kind == "stripline" else None,

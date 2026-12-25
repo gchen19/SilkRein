@@ -93,6 +93,10 @@ class RigMask:
             return "the board opens the mask over most of the trace"
         return None
 
+    def says_basis(self) -> dict:
+        why = self.why_bare()
+        return {"basis": self.basis, **({"basis_reason": why} if why else {})}
+
     def _args(self) -> tuple:
         g, m = self.geo, self.mask
         return (g["height_mm"], g["copper_thickness_mm"], g["eps_r"], m.thickness_mm, m.eps_r,
@@ -185,9 +189,9 @@ def line_reference(coat: RigMask | None, width_mm: float, z0_ohm: float,
     say so (none when no mask is declared)."""
     if coat is None:
         return z0_ohm, eps_eff, {}
-    says = {"basis": coat.basis, "z0_bare_ohm": round(z0_ohm, 3),
+    says = {**coat.says_basis(), "z0_bare_ohm": round(z0_ohm, 3),
             "eps_eff_bare": round(eps_eff, 4)}
-    if why := coat.why_bare():
-        return z0_ohm, eps_eff, {**says, "basis_reason": why}
+    if "basis_reason" in says:
+        return z0_ohm, eps_eff, says
     ratio = coat.line_ratio(width_mm)
     return z0_ohm * ratio, eps_eff / ratio ** 2, says

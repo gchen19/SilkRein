@@ -167,6 +167,7 @@ def test_a_trace_the_board_opens_is_compared_with_bare_copper(rig, tmp_path):
     assert coat.open_mm == pytest.approx(coat.line_mm) and coat.basis == "bare_copper"
     z0, _eps, says = rig_mask.line_reference(coat, W, 50.0, 3.2)
     assert z0 == 50.0 and "opens the mask" in says["basis_reason"]
+    assert coat.says_basis() == {k: says[k] for k in ("basis", "basis_reason")}
     # the rig still carries the coat over the laminate, and air over the whole trace
     csx = rig(run_microstrip.simulate_microstrip, board, signal_net="DP")
     assert {"mask_F_Cu_laminate_a", "mask_F_Cu_opening"} <= {p["name"] for p in _coat(csx)}

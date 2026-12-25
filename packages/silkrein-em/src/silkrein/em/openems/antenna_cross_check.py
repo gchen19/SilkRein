@@ -78,10 +78,17 @@ def _pct(a: float, b: float) -> float:
     return round(100.0 * (a / b - 1.0), 2)
 
 
-def _edges(f: np.ndarray, s: np.ndarray, bar_db: float, band_hz: list) -> list | None:
-    """The antenna's own edges at the bar, or ``None`` without two of them in the sweep."""
+def _span(f: np.ndarray, s: np.ndarray, bar_db: float,
+          band_hz: list) -> tuple[list | None, bool]:
+    """The antenna's own edges at the bar, or ``None`` without two of them in the sweep,
+    and whether that is because the sweep cuts the span off: such a one meets the bar."""
     c = band_coverage(f, s, bar_db=bar_db, band_hz=band_hz)
-    return None if c["bandwidth_clipped_by_sweep"] else c["edges_at_bar_hz"]
+    clipped = bool(c["bandwidth_clipped_by_sweep"])
+    return (None if clipped else c["edges_at_bar_hz"]), clipped
+
+
+def _edges(f: np.ndarray, s: np.ndarray, bar_db: float, band_hz: list) -> list | None:
+    return _span(f, s, bar_db, band_hz)[0]
 
 
 def _sharp(f: np.ndarray, s: np.ndarray, bar_db: float, band_hz: list) -> list[bool]:
@@ -104,7 +111,8 @@ def compare_sweeps(gate: tuple, second: tuple, *, f0_hz: float, band_hz: list,
     z_g, z_s = (np.interp(f, x, z.real) + 1j * np.interp(f, x, z.imag) for x, z in (gate, second))
     s_g, s_s = _s11_db(z_g, z0), _s11_db(z_s, z0)
     dip_g, dip_s = _dip(f, s_g), _dip(f, s_s)
-    edges = [_edges(f, s, bar_db, band_hz) for s in (s_g, s_s)]
+    edges, clipped = zip(*(_span(f, s, bar_db, band_hz) for s in (s_g, s_s)), strict=True)
+    missed = [e is None and not c for e, c in zip(edges, clipped, strict=True)]
     sharp, sharp_s = (_sharp(f, s, bar_db, band_hz) for s in (s_g, s_s))
     moved = [_pct(b, a) for a, b, ok in zip(*edges, sharp, strict=True) if ok] if all(edges) else []
     at = [complex(np.interp(f0_hz, f, z.real), np.interp(f0_hz, f, z.imag)) for z in (z_g, z_s)]
@@ -118,7 +126,8 @@ def compare_sweeps(gate: tuple, second: tuple, *, f0_hz: float, band_hz: list,
             np.abs(_gamma(z_s, z0) - _gamma(z_g, z0)) ** 2))), 3),
         "band_edges_hz": edges[1], "gate_band_edges_hz": edges[0],
         "band_edges_sharp": sharp,
-        "bar_met_by_second_only": edges[0] is None and any(sharp_s),
+        "bar_met_by_gate_only": missed[1] and any(sharp),
+        "bar_met_by_second_only": missed[0] and any(sharp_s),
         "delta_band_pct": max(moved, key=abs, default=None),
         "z_at_f0": [round(at[1].real, 1), round(at[1].imag, 1)],
         "delta_z_at_f0": [round(gap.real, 1), round(gap.imag, 1)],
@@ -134,7 +143,7 @@ def _over(figures: dict) -> list[str]:
            if figures[name] is not None and abs(figures[name]) > limit]
     if (figures["f_s11_min_hz"] is None) != (figures["gate_f_s11_min_hz"] is None):
         out.append("one solver finds a dip in the sweep and the other finds none")
-    if any(figures["band_edges_sharp"]) and figures["band_edges_hz"] is None:
+    if figures["bar_met_by_gate_only"]:
         out.append(BAR_MISSED)
     if figures["bar_met_by_second_only"]:
         out.append(BAR_MET)
