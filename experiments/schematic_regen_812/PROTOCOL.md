@@ -164,9 +164,10 @@ Afterwards a separate reviewer attacks the scorer with cases of their own.
 - **`shipped`**: `sch_to_spec(root)`, then `build_project` with its defaults. The spec carries no
   positions; `run.py` checks this and strips any. Own process, wall limit 1,800 s, at most 3 at once.
   Two runs per project, to see whether the output repeats.
-- **`relaxed`**: only when `shipped` yields no schematic: the refusing gates set to report
-  (`strict_*=False`), so that there is a sheet to look at. A diagnostic; it never replaces the
-  `shipped` verdict.
+- **`relaxed`**: only when `shipped` yields no schematic: `strict_footprints=False`, nothing else.
+- **`open`**: only when `relaxed` yields none either: every refusing gate set to report
+  (`strict_*=False`). Both are diagnostics, so that there is a sheet to look at and the gate that
+  refused is known; neither replaces the `shipped` verdict.
 
 ## 6. Causes
 
@@ -178,4 +179,5 @@ refuted causes stay in the report. The pipeline is not changed.
 
 ## Amendments
 
-None.
+1. Section 5, before the scorer was finished and before any build: the single fallback run was split
+   into `relaxed` and `open`. One run with all gates off would not say which gate had refused.
