@@ -19,7 +19,7 @@ PACKAGES = ("1206", "0805", "0603", "0402", "0201", "01005", "008004")
 @dataclass(frozen=True)
 class FigureSpec:
     unit: str | None = "mm"
-    kind: str = "number"      # number | count | bool | names | size | word
+    kind: str = "number"      # number | numbers | count | bool | names | size | word
     attribute: bool = True    # is it a FabProfile attribute of the same name?
     design_side: bool = True  # does a build use its design_default?
     signed: bool = False      # may it be zero or negative?
@@ -78,7 +78,11 @@ _PUBLISHED_ONLY: dict[str, FigureSpec] = {
         # mask
         "min_mask_bridge_mm", "min_mask_to_track_mm",
         # board
-        "max_board_thickness_mm", "outline_tolerance_mm"), _LISTED),
+        "max_board_thickness_mm", "outline_tolerance_mm",
+        "board_thickness_tolerance_under_1mm_mm"), _LISTED),
+    # of the finished board, copper and mask included
+    "standard_thicknesses_mm": FigureSpec(kind="numbers", attribute=False, design_side=False),
+    "board_thickness_tolerance_pct": FigureSpec(unit="%", attribute=False, design_side=False),
     "max_copper_layers": FigureSpec(unit=None, kind="count", attribute=False, design_side=False),
     "impedance_tolerance_pct": FigureSpec(unit="%", attribute=False, design_side=False),
     "track_width_tolerance_pct": FigureSpec(unit="%", attribute=False, design_side=False),

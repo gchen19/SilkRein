@@ -214,6 +214,26 @@ quote = "2.5 mm and above are for 12+ layer PCBs only"
 applies_to = "up to 10 layers"
 options = [{ value = 4.5, applies_to = "12 layers and more" }]
 
+[capabilities.standard.standard_thicknesses_mm]
+published = [0.4, 0.6, 0.8, 1.0, 1.2, 1.6, 2.0]
+unit = "mm"
+source = "rigid"
+quote = "Thickness for FR4 are: 0.4/0.6/0.8/1.0/1.2/1.6/2.0 mm"
+
+[capabilities.standard.board_thickness_tolerance_pct]
+published = 10
+unit = "%"
+source = "rigid"
+quote = "the finished board thickness ranges from 1.44mm(T-1.6×10%) to 1.76mm(T+1.6×10%)"
+applies_to = "boards of 1.0 mm and more"
+
+[capabilities.standard.board_thickness_tolerance_under_1mm_mm]
+published = 0.1
+unit = "mm"
+source = "rigid"
+quote = "the finished board thickness ranges from 0.7mm(T-0.1) to 0.9mm(T+0.1)"
+applies_to = "boards under 1.0 mm"
+
 [capabilities.standard.stencil_thickness_mm]
 published = 0.12
 unit = "mm"

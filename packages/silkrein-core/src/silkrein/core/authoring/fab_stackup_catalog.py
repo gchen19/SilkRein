@@ -94,6 +94,9 @@ def _check_row(row: Any, where: str, fab_assumed: dict) -> None:
             _need(key in ply, pw, f"ply must state {key} (null = unpublished)")
             _need(ply[key] is None or (_is_num(ply[key]) and ply[key] > 0),
                   pw, f"{key} must be null or > 0")
+        for key in ("tolerance_mm", "epsilon_r_tolerance"):      # optional, +/-
+            _need(key not in ply or (_is_num(ply[key]) and ply[key] > 0),
+                  pw, f"{key} must be > 0")
         assumed = ply.get("assumed", {})
         _check_assumed(assumed, pw)
         _need(ply["epsilon_r"] is None or "epsilon_r" not in assumed, pw,

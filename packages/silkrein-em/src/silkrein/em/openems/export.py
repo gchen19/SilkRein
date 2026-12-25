@@ -151,7 +151,7 @@ from .export_stages import (  # the stages (SR-1671); the constants are re-expor
     _export_warnings,
     _resolve_loss,
 )
-from .mask_coat import add_board_coats
+from .mask_coat import add_board_coats, draw_coats
 from .omitted_copper import census as omitted_census
 from .tht_pads import draw_tht_pads, plan_tht_pads
 
@@ -367,6 +367,7 @@ def export_to_csxcad(
         if stitch_crop_nets and region_mm is not None else (0, {}))
     draw_cuts(b)
     tht = draw_tht_pads(b)                                  # #659: last, see there
+    draw_coats(b.coats, mask_summary)                       # #717: no metal among them
 
     _export_warnings(
         warnings, n_track_carves=n_track_carves, n_track_carve_default=n_track_carve_default,

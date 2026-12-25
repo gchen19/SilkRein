@@ -106,10 +106,11 @@ def _value(chk: _Check, name: str, value: Any, where: str) -> Any:
             chk.need(set(value) <= set(TEST_PROFILES), where,
                      f"known test methods are {sorted(TEST_PROFILES)}")
         return tuple(value)
-    if kind == "size":
-        chk.need(isinstance(value, list) and len(value) == 2
+    if kind in ("size", "numbers"):
+        chk.need(isinstance(value, list) and value and (kind == "numbers" or len(value) == 2)
                  and all(_is_num(v) and v > 0 for v in value),
-                 where, "must be two numbers > 0, [width, height]")
+                 where, "must be two numbers > 0, [width, height]" if kind == "size"
+                 else "must be a non-empty list of numbers > 0")
         return tuple(float(v) for v in value)
     if kind == "word":
         allowed = PACKAGES if name.endswith(("_metric", "_package")) else tuple(TEST_PROFILES)

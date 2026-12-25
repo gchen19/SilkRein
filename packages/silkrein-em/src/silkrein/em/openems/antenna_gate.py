@@ -50,14 +50,16 @@ import numpy as np
 from silkrein.analysis.analysis.antenna_rules import antenna_keepout_report
 from silkrein.core.authoring.mask_default import board_bare_warnings
 
+from . import gate_corners, gate_stackup
 from .farfield import (
     REAL_DIP_DB,
     _im_z_crossings,
     _resonance_candidates,
 )
+from .gate_run import GateRun, refused_on
 from .ifa_coverage import SWEEP_GAP_MARK, band_coverage, sweep_gap
 from .ifa_real_part import check_parts_model
-from .omitted_copper import gate_view, recorded_warnings
+from .omitted_copper import recorded_warnings
 from .run_health import ONE_PORT_PASSIVITY_MAX_DB, engine_misses
 
 #: The usual pass bar for a small PCB antenna: |S11| ≤ −6 dB (VSWR 3:1, 75 %
@@ -508,7 +510,8 @@ def antenna_verdict(
     }
 
 
-def _loss_caveat(loss_model: dict | None) -> str:
+def _loss_caveat(loss_model: dict | None,
+                 stackup: str = "the board's declared stackup") -> str:
     """The substrate-loss caveat, told from what the solve DID (SR-593).
 
     The string used to say "lossless substrate unless the run declared loss"
@@ -538,7 +541,7 @@ def _loss_caveat(loss_model: dict | None) -> str:
         return (f"LOSSLESS substrate (the board declares no loss tangent) "
                 f"— {tail}")
     profile = lm.get("tan_delta_profile") or {}
-    src = ("the board's declared stackup"
+    src = (stackup
            if lm.get("declared_loss_tangent") == lm["loss_tangent"]
            else "the recipe")
     caveat = profile.get("caveat")
@@ -690,8 +693,12 @@ def _dropped_copper(health: dict, pcb_path, antenna_ref: str, *,
     or a via's annular pad (SR-3029) that lies wholly inside other copper, the
     two benign sources measured: no drop is excused here by its name."""
     dropped = list(health.get("dropped_primitives") or [])
+    mask_notes = ([(f"openEMS found no cell for {', '.join(health['dropped_mask'])}: a strip or "
+                    f"an opening of the solder mask narrower than the mesh, so the mask is not "
+                    f"in the solve there; the copper under it is")]
+                  if health.get("dropped_mask") else [])
     if not dropped:
-        return [], []
+        return [], mask_notes
     behind: set = set()
     if matched:
         from .export_geometry import _sanitize
@@ -705,7 +712,7 @@ def _dropped_copper(health: dict, pcb_path, antenna_ref: str, *,
     notes = ([(f"openEMS dropped {', '.join(kept)} behind the match's reference plane; "
                f"the parts are cascaded on the port's sweep, so this copper is not part "
                f"of the graded one-port")] if kept else [])
-    return reasons, notes
+    return reasons, notes + mask_notes
 
 
 def _set_window(knobs: dict, band: list, f0_hz: float, f_min_hz: float | None,
@@ -802,6 +809,8 @@ def antenna_gate(
     sim_dir: str | None = None,
     matching: Any = "board",
     parts_model: str = "ideal",
+    stackup: Any = gate_stackup.BOARD,
+    corners: bool = False,
     **recipe,
 ) -> dict:
     """Run the whole loop on one antenna and return the verdict.
@@ -825,10 +834,19 @@ def antenna_gate(
     0402 parts and the board's pads beside it (``lumped_match.real_part``,
     report-only: ``passed`` stays the ideal grade; a warning names a
     ``REAL-PART SENSITIVE`` match).
+
+    ``stackup`` (#717) is the laminate graded: ``"board"``, the file's, or a fab
+    profile's published one (:func:`.gate_stackup.fab_laminate`), solved on a copy of
+    the board. ``corners=True`` grades that at the fab's tolerances too
+    (:mod:`.gate_corners`); ``passed`` stays the nominal verdict.
     """
     pcb_path = Path(pcb_path)
     band = list(band_hz) if band_hz else default_band_hz(f0_hz)
-    rules = antenna_keepout_report(pcb_path, antenna_ref=antenna_ref)
+    laminate = gate_stackup.fab_laminate(pcb_path, stackup)
+    at_corners = gate_corners.models(pcb_path, laminate) if corners else None
+    # `solved` is the file the rules and the solver read the laminate from
+    solved, stack = gate_stackup.solved_board(pcb_path, laminate)
+    rules = antenna_keepout_report(solved, antenna_ref=antenna_ref)
     rules_skipped = [name for name, r in (rules.get("rules") or {}).items()
                      if r.get("status") == "skipped"]
     geometry = rules.get("geometry") or {}
@@ -840,6 +858,9 @@ def antenna_gate(
         "antenna_ref": antenna_ref,
         "f0_hz": f0_hz,
         "band_hz": band,
+        # #717: which laminate this is a verdict on, and at which corners of it.
+        "stackup": stack,
+        "corners": at_corners,
         # #82: refused here, before any solve, when it names no model.
         "parts_model": check_parts_model(parts_model),
         "thresholds": {"s11_max_db": s11_max_db,
@@ -883,6 +904,8 @@ def antenna_gate(
             f"wrapped in a footprint (the boards openems_synthesize_ifa emits "
             f"carry it as 'AE1')"))
     if rules_only:
+        gate_corners.summarised(at_corners, "rules_only: no solve was asked for")
+        report["warnings"] += gate_corners.notes(report)
         report.update({"stage": "rules", "passed": None, "reasons": reasons,
                        "note": "static rules only — no openEMS verdict"})
         return report
@@ -902,50 +925,26 @@ def antenna_gate(
                 "reasons": reasons, "error": short}
     board_match = _board_match(pcb_path, antenna_ref, matching)
     report["warnings"] += board_match["warnings"]
-    sim, mesh_cell = _solve_within_budget(
-        pcb_path, port, knobs, f0_hz=f0_hz, explicit_cell=explicit_cell,
-        signal_layer=signal_layer, ref_layer=ref_layer, sim_dir=sim_dir)
+
+    rig = GateRun(
+        pcb_path=pcb_path, sha=report["pcb_sha256"], antenna_ref=antenna_ref, port=port,
+        signal_layer=signal_layer, ref_layer=ref_layer, explicit_cell=explicit_cell,
+        matching=matching, parts_model=parts_model, problems=board_match["problems"],
+        radiator_bbox=geometry.get("radiator_bbox"), knobs=knobs, sim_dir=sim_dir,
+        ask={"f0_hz": f0_hz, "band_hz": band, "s11_max_db": s11_max_db,
+             "resonance_tol_pct": resonance_tol_pct})
+    sim, mesh_cell = rig.solve(solved, knobs, sim_dir)
     if not mesh_cell["control"]["passed"]:
         report["warnings"].append(mesh_cell["control"]["note"])
     if not sim.get("ok"):
+        gate_corners.summarised(at_corners, "the nominal laminate was not solved")
         return {**report, "ok": False, "stage": "solve", "passed": None,
                 "reasons": reasons, "error": sim.get("error"),
                 "recipe": knobs, "mesh_cell": mesh_cell}
-    zf = sim["z_in_freq_ohm"]
-    z0 = float(port.get("z0", 50.0))
-    verdict = antenna_verdict(
-        zf["freq_hz"], zf["re"], zf["im"], f0_hz=f0_hz, band_hz=band,
-        z_ref_ohm=z0, s11_max_db=s11_max_db,
-        resonance_tol_pct=resonance_tol_pct)
-    # SR-2415: a board carrying its L match is graded MATCHED, bare beside it.
-    from .ifa_lumped_match import gate_match_view
-    lumped = gate_match_view(pcb_path, antenna_ref, matching, zf, f0_hz=f0_hz,
-                             band_hz=band, z0=z0, s11_max_db=s11_max_db,
-                             resonance_tol_pct=resonance_tol_pct,
-                             bare_verdict=verdict, parts_model=parts_model,
-                             stack=_pad_stack(pcb_path, signal_layer, parts_model))
-    if lumped:
-        verdict = lumped["verdict"]
-    health = sim.get("engine_health") or {}
-    # #257: the whole run-health rule, not only `healthy is False` — a tail
-    # risen 18 dB+ or a verdict that measured nothing passed here before.
-    reasons += [f"engine health '{health.get('verdict')}' — {m}"
-                for m in engine_misses(health, refuse_no_evidence=True)]
-    dropped_reasons, dropped_notes = _dropped_copper(
-        health, pcb_path, antenna_ref, matched=bool(lumped))
-    omitted = gate_view(sim.get("omitted_copper"), pcb_path, antenna_ref,
-                        radiator_bbox=geometry.get("radiator_bbox"), recipe=knobs,
-                        port={"signal_layer": signal_layer, **port})
-    reasons += (dropped_reasons + omitted["reasons"]
-                + _board_changed(pcb_path, report["pcb_sha256"])
-                + _graded_reasons(verdict, board_match["problems"]))
-    report["warnings"] += dropped_notes + omitted["warnings"] + _real_part_warning(lumped)
-    # What the refusal is ABOUT (SR-1095): every reason a rig reason → the
-    # measurement is void and must be repeated; any antenna/rule reason →
-    # the board is detuned. Fab and the acceptance tests read this, not the
-    # strings.
-    rig_only = bool(reasons) and all(
-        any(mark in r for mark in _RIG_REASON_MARKS) for r in reasons)
+    graded = rig.grade(solved, sim, knobs)
+    verdict, lumped, omitted = graded["verdict"], graded["lumped"], graded["omitted"]
+    reasons += graded["reasons"]
+    report["warnings"] += graded["warnings"]
     # What loss the verdict was actually measured on (SR-593) — read off the
     # solve, not asserted. `simulate_ports` reports the substrate model and
     # the tan δ it presented across this sweep, and (SR-1345) the copper it
@@ -955,8 +954,7 @@ def antenna_gate(
         "stage": "verdict",
         "passed": not reasons,
         "reasons": reasons,
-        "refused_on": (None if not reasons else "rig" if rig_only
-                       else "antenna"),
+        "refused_on": refused_on(reasons),
         "timestep_budget": sim.get("timestep_budget"),
         "s11": verdict["s11"],
         "coverage": verdict["coverage"],
@@ -974,7 +972,7 @@ def antenna_gate(
         "port": port,
         "mesh": sim.get("mesh"),
         "mesh_cell": mesh_cell,
-        "engine_health": health,
+        "engine_health": sim.get("engine_health") or {},
         "sim_warnings": sim.get("warnings", []),
         # #636: the board's copper the export did not draw, by kind.
         "omitted_copper": omitted["record"],
@@ -988,19 +986,38 @@ def antenna_gate(
         # Caveats a reader must carry with the number (SR-767 acceptance).
         "caveats": [
             _surroundings_caveat(sim.get("bodies")),
-            _loss_caveat(loss_model),
+            _loss_caveat(loss_model, *([laminate.entry.name] if laminate else [])),
             _conductor_caveat(loss_model),
             *_geometry_caveat(loss_model),
             (f"mesh {knobs['resolution_mm']} mm (λ0/{mesh_cell['lambda_over_cell']:g}"
              f"{', coarser than the rule' if mesh_cell['coarsened_past_rule'] else ''})"
              f" / floor {knobs['min_gap_mm']} mm: features under the floor "
              f"are rasterized, not resolved"),
+            *([] if at_corners else [gate_corners.NO_CORNERS]),
         ],
         "recorded_at": time.time(),
     })
-    if write_verdict:
-        _record_verdict(report, pcb_path, antenna_ref, zf, z0, void_reasons(reasons))
+    _corners_and_record(report, rig, at_corners, sim["z_in_freq_ohm"], write=write_verdict)
     return report
+
+
+def _corners_and_record(report: dict, rig: GateRun, corners: dict | None, zf: dict, *,
+                        write: bool) -> None:
+    """Solve the corners of a laminate that passed, and write the sidecars. A corner
+    takes as long as the nominal did, so its verdict is written before the first."""
+    reasons = report["reasons"]
+
+    def record() -> None:
+        if write:
+            _record_verdict(report, rig.pcb_path, rig.antenna_ref, zf,
+                            float(rig.port.get("z0", 50.0)), void_reasons(reasons))
+
+    if corners and not reasons and not report["bodies"]:
+        record()
+    gate_corners.solve(corners, rig.corner,
+                       skip="the nominal laminate did not pass" if reasons else None)
+    report["warnings"] += gate_corners.notes(report)
+    record()
 
 
 def _record_verdict(report: dict, pcb_path, antenna_ref: str, zf: dict, z0: float,
@@ -1329,7 +1346,8 @@ def _recorded_notes(v: dict, pcb_path: Path) -> list[str]:
     easy = v.get("passed") and bar is not None and bar > DEFAULT_S11_MAX_DB + 1e-9
     match = (v["match_warnings"] if "match_warnings" in v
              else _board_match(pcb_path, v.get("antenna_ref"), None)["warnings"])
-    return [*([(f"passed at a bar of {bar:g} dB, easier than the gate's default "
+    return [*gate_corners.notes(v),
+            *([(f"passed at a bar of {bar:g} dB, easier than the gate's default "
                 f"{DEFAULT_S11_MAX_DB:g} dB")] if easy else []),
             *recorded_warnings(v.get("omitted_copper")), *match]
 
@@ -1385,7 +1403,7 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
             # the truthful label, and it warns just the same.
             row["status"] = "rules_only"
             row["detail"] = "static rules only — no openEMS verdict recorded"
-        elif _loss_model_stale(v, declared_tan_d):
+        elif _loss_model_stale(v, tan_d := gate_stackup.graded_tan_delta(v, declared_tan_d)):
             # SR-1182: the sidecar is keyed by board SHA-256 and f0, so a change
             # to WHAT WAS SIMULATED was invisible — a verdict measured on a
             # lossless substrate and one measured on the board's declared
@@ -1393,7 +1411,7 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
             # direction on efficiency and the harsh one on |S11|. SR-1345: the
             # same for the copper — a PEC verdict against today's σ default.
             row["status"] = "stale"
-            row["detail"] = _loss_model_stale(v, declared_tan_d)
+            row["detail"] = _loss_model_stale(v, tan_d)
         elif v.get("passed") and _recorded_health_misses(v):
             # #284: a PASS recorded before the run-health rule (#257) was
             # graded on less of the engine's trace; re-grade it as recorded.
