@@ -1,8 +1,9 @@
 """The rules a build writes into its ``.kicad_dru``, kept apart from the user's.
 
-A build writes keep-out, impedance, pair, length, crosstalk, isolation, via-hole,
-peg, pad-hole and component-hole rules. Rebuilt in the same directory from a spec
-that calls for fewer, the file must lose those of the last build and nothing else. Which rules are the build's:
+A build writes keep-out, impedance, pair, length, crosstalk, isolation, via-hole, peg,
+pad-hole and component-hole rules. Rebuilt in the same directory from a spec that calls
+for fewer, the file must lose those of the last build and nothing else. Which rules are
+the build's:
 
 * the routing rules (everything but the last two): their text, word for word, is in the
   build's own record, ``<project>.kicad_mcp.board.json`` under ``dru_rules``. A rule in
