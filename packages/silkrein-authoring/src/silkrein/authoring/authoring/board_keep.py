@@ -25,8 +25,9 @@ What happens to an edited file is ``on_board_edited``:
 * ``"overwrite"``: today's behaviour before #251 — replaced, but still warned.
 
 The record of a board whose sheet the rule layout drew (#366) also holds ``net_names``,
-``{spec net: board net}``: that board carries the names of its sheet, and a net somebody
-named can stand there under a name KiCad made up. ``board_net_names.followed_names`` reads it.
+``{spec net: board net}``: that board carries the names of its sheet. A net somebody named can
+stand there under a name KiCad made up, and a ground or supply the spec left unnamed under a
+proper name. ``board_net_names.followed_names`` reads it.
 
 A first build, and a rebuild of an untouched bundle, find nothing: no backup, no
 warning, and the same files as before.
@@ -154,10 +155,11 @@ def _warning(entry: dict) -> str:
 
 
 def _unlike_names(pcb_result: dict) -> dict[str, str]:
-    """``{spec net: board net}`` of the nets nothing on the sheet names (#159)."""
+    """``{spec net: board net}`` of the nets nothing on the sheet names (#159), and of those only
+    the sheet names (#366): the two that the board alone does not tell from a rename."""
     sync = pcb_result.get("schematic_sync") or {}
     return {f["spec_net"]: f["board_net"] for f in sync.get("auto_names_followed") or ()
-            if f.get("why") == "unnamed_wire"}
+            if f.get("why") in ("unnamed_wire", "named_on_sheet")}
 
 
 def settle_and_record(kept: list[dict], pcb_result: dict, pcb_path: Path | str,

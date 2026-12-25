@@ -23,6 +23,7 @@ import pytest
 from silkrein.authoring.authoring import project_builder, rule_sheet_stage, sheet_layout
 from silkrein.authoring.authoring.build_checks import schematic_erc
 from silkrein.authoring.authoring.project_builder_options import _BuildOptions
+from silkrein.authoring.authoring.unread_sheets import UnreadSheets
 from silkrein.core import build_status
 from silkrein.core.cli import KiCadCli
 from silkrein.parts.authoring.stock_symbols import stock_index
@@ -263,6 +264,17 @@ def test_a_reader_with_the_spec_finds_the_renamed_nets_on_the_board(switch, tmp_
     alone = tmp_path / "p.kicad_pcb"                       # without the record: not guessed
     alone.write_bytes((out / "p.kicad_pcb").read_bytes())
     assert "DRAIN" not in followed_names(_switch(), alone)
+
+
+def test_a_scan_that_cannot_read_the_rule_sheet_has_not_passed_it(tmp_path, monkeypatch):
+    def blind(out, _strict):
+        UnreadSheets("lethal_net_merge").note(out / "p.kicad_sch", "it broke off")
+        return {"total": 0, "items": []}
+
+    monkeypatch.setattr(rule_sheet_stage, "_scan_net_merge", blind)
+    block = _build(_divider(), tmp_path)["sheet_layout"]
+    assert block["drawn_by"] == "search"
+    assert "the lethal_net_merge scan could not read the sheet: it broke off" in block["reason"]
 
 
 def test_a_wrong_symbol_is_told_once_with_the_right_one(switch):

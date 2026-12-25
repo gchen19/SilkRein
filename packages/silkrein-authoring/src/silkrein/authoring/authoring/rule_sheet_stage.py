@@ -51,6 +51,7 @@ from silkrein.authoring.authoring.sheet_layout import (
     seeds_left_out,
     why_not,
 )
+from silkrein.authoring.authoring.unread_sheets import noting_unread
 from silkrein.core import build_status
 from silkrein.core.authoring.netlist_partition import check_netlist_partition
 from silkrein.core.sch_build_error import SchematicBuildError
@@ -225,20 +226,28 @@ def _erc_fault(sch: Path, pins) -> tuple[str, list[str]]:
 def _faults(opts, sch: Path, circuit, pins, drawing, captions: dict | None,
             moved) -> tuple[str, list[str], dict]:
     """``(what is wrong with the finished sheet, warnings, KiCad's netlist report)``. The first
-    is empty when the sheet can ship. A check that could not look has not passed. With parts
-    ``moved`` by hand on it, what only looks bad is a warning."""
+    is empty when the sheet can ship. A scan that could not read the sheet has not passed. A
+    caption pass that did not run says nothing here: the texts then stand where the layout, which
+    checks its own (:func:`_drawing_faults`), put them. With parts ``moved`` by hand on it, what
+    only looks bad is a warning."""
     partition = check_netlist_partition(sch, [(n.name, n.nodes) for n in circuit.nets])
     wrong, told = _circuit_fault(sch, partition, pins)
     if wrong:
         return wrong, [], partition
     here = sch.parent
-    _scan_visual_shorts(here, bool(opts.strict_visual_short))
-    _scan_lethal_wire_on_body(here, bool(opts.strict_wire_on_body))
-    found = {"wire on a pin": len(_scan_lethal_wire_on_pin(here, False)),
+    with noting_unread([sch]) as unread:
+        _scan_visual_shorts(here, bool(opts.strict_visual_short))
+        _scan_lethal_wire_on_body(here, bool(opts.strict_wire_on_body))
+        on_pins = len(_scan_lethal_wire_on_pin(here, False))
+        joined = _scan_net_merge(here, False)["total"]
+    if unread:
+        row = unread[0]
+        return f"the {row['scan']} scan could not read the sheet: {row['error']}", [], partition
+    found = {"wire on a pin": on_pins,
              # The scan's own counts take the arrows of an LED for its body.
              "wire over a body": metrics(drawing)["counts"].get("wire_through_body", 0),
              "wire along a body": len(edge_riders(drawing)),
-             "joined nets": _scan_net_merge(here, False)["total"],
+             "joined nets": joined,
              "text over text": len(text_overlaps(sch)),
              "caption over something": (captions or {}).get("overlaps_after", 0)}
     hard = ("wire on a pin", "joined nets") if moved else tuple(

@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 from silkrein.authoring.authoring import project_builder
 from silkrein.core.cli import KiCadCli
+from silkrein.layout.authoring.pcb.board_net_names import followed_names
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import draw, sheet_text
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
@@ -102,6 +103,11 @@ def test_the_board_takes_the_names_the_sheet_gives_such_nets(tmp_path):
     board = (tmp_path / "p.kicad_pcb").read_text()
     assert '"GND"' in board
     assert "Net-(C1-Pad2)" not in board
+    # A reader with the spec alone finds them too: the build record tells it (#366).
+    followed = {f["spec_net"]: f["board_net"]
+                for f in r["netlist_partition"]["auto_names_followed"]}
+    assert followed["Net-(C1-Pad2)"] == "GND"
+    assert followed_names(UNNAMED, tmp_path / "p.kicad_pcb") == followed
 
 
 REFERENCE = written("""
