@@ -298,7 +298,7 @@ def test_inserted_test_points_stay_out_from_under_the_head(tmp_path):
     board = {"size_mm": [30, 20], "mounting_holes": [
         {"at_mm": [15, 7], "diameter_mm": 3.2, "keepout_diameter_mm": 11}]}
     pcb = tmp_path / "b.kicad_pcb"
-    _build(_spec(2, board, R1={"pcb_at_mm": [14, 14.5]}, R2={"pcb_at_mm": [18, 14.5]}), pcb)
+    _build(_spec(2, board, R1={"pcb_at_mm": [12, 10.5]}, R2={"pcb_at_mm": [18, 10.5]}), pcb)
     plan = plan_test_points(pcb, nets=["GND", "B"], side="B")
     assert len(plan["proposals"]) == 2
     for p in plan["proposals"]:
