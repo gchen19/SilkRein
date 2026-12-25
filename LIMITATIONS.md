@@ -3229,6 +3229,37 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 
 ---
 
+## Rail budget and I2C pull-up check (#701)
+
+`analyze_power_tree(...)["rail_budget"]`:
+
+- **A schematic states no load current**, so with no inputs every regulator is
+  `not_assessed`. A part left out of `loads` makes the sum a lower bound: it can
+  prove an overload, never a pass.
+- **DC and steady state only.** No inrush, load steps, foldback, duty cycle or
+  current sharing between two sources of one rail.
+- **A regulator is found by part number or symbol library**, as in the power tree.
+  A discrete pass transistor or an ORing diode is a part with no stated current;
+  the rail behind it is a rail of its own.
+- **A charger's charging current is not modelled**: its dissipation is never
+  judged and its input current has to be stated. A part with several outputs gets
+  no output-current or dissipation verdict.
+- **Without `theta_ja_c_per_w` the package's typical value from the power
+  synthesis table is used** (SOT-23-5, SOT-89, SOT-223, TO-252, TO-263, by
+  footprint name) and the source says so; any other package is `not_assessed`.
+
+`enhanced_erc_report(...)["i2c_pullups"]`:
+
+- **Lines are found by name**: a net token or a pin called SDA / SCL. A 3-wire SPI
+  net that a person named `..._SDA` reads as I2C.
+- **Not seen:** pull-ups inside an MCU or beyond a connector, resistor tolerance,
+  a part that sinks less than its mode asks for, and bus capacitance (it is not
+  estimated from the board).
+- **The 20 mA Fast-mode Plus sink current** comes from device datasheets, not from
+  the specification text; the module's docstring says so.
+
+---
+
 ## Connector ESD/EMC coverage check (SR-2590)
 
 `check_connector_protection` is a netlist-topology check. What it cannot see:

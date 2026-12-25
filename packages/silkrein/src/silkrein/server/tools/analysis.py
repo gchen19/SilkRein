@@ -33,14 +33,38 @@ from silkrein.server.mcp_app import (
 
 
 @mcp.tool()
-def analyze_power_tree(project_path: str, rail_voltages: dict | None = None) -> dict:
-    """Extract the power distribution tree from the schematic.
+def analyze_power_tree(
+    project_path: str,
+    loads: dict | None = None,
+    rail_voltages: dict | None = None,
+    regulators: dict | None = None,
+    electrical_characteristics_dir: str | None = None,
+    ambient_c: float = 50.0,
+) -> dict:
+    """Extract the power distribution tree from the schematic and check each
+    regulator against its load: rated output current, dropout, dissipation.
 
-    Returns rails, regulators, external sources, and a mermaid ``flowchart TD``
-    diagram. Deterministic; no LLM required. A rail's voltage is read from its
-    name (``VBUS`` 5 V, ``VBAT`` 3.7 V); ``rail_voltages`` (``{"VBAT": 7.4}``)
-    replaces it.
+    Returns ``rails``, ``regulators``, external ``sources``, a mermaid
+    ``flowchart TD``, and ``rail_budget``: ``{status, regulators, findings,
+    not_assessed}``. A schematic states no currents, so without inputs the
+    budget is ``not_assessed``, never a pass; each entry's ``needs`` names the
+    input that would unlock it:
+
+    * ``loads`` in amps: ``{"U1": 0.05}``, ``{"U1": {"+3V3": 0.05, "+1V8":
+      0.01}}`` for a part on several rails, ``{"+3V3": 0.2}`` for a rail's
+      total. A part left out is unknown, not zero: the sum can then prove an
+      overload but not a pass. A regulator's input current follows from its
+      own load.
+    * ``rail_voltages``: ``{"+VSYS": 3.8}``, or ``{"+BATT": [3.0, 4.2]}`` where
+      the minimum matters (dropout) or the maximum (heat).
+    * ``regulators``: ``{"U4": {"i_out_max_a": 0.5, "dropout_v": 0.3,
+      "theta_ja_c_per_w": 60}}``; also ``efficiency`` (0-1),
+      ``on_resistance_ohm``, ``quiescent_a``, ``t_junction_max_c``,
+      ``topology`` (linear | switcher | load_switch), ``input_rail``.
+    * ``electrical_characteristics_dir``: tables saved by
+      ``save_electrical_characteristics``, for what ``regulators`` leaves out.
     """
+    from silkrein.authoring.authoring.rail_budget import check_rail_budget
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g, rail_voltages)
     pt = build_power_tree(g)
@@ -50,6 +74,10 @@ def analyze_power_tree(project_path: str, rail_voltages: dict | None = None) -> 
         "sources": pt["sources"],
         "mermaid": render_power_tree(pt),
         **rail_voltage_report(g.nets, rail_voltages),
+        "rail_budget": check_rail_budget(
+            g, loads=loads, rail_voltages=rail_voltages, regulators=regulators,
+            electrical_characteristics_dir=electrical_characteristics_dir,
+            ambient_c=ambient_c),
     }
 
 
@@ -273,14 +301,31 @@ def check_pin_voltage_tolerance_tool(
 
 
 @mcp.tool()
-def enhanced_erc_report(project_path: str, rail_voltages: dict | None = None) -> dict:
+def enhanced_erc_report(
+    project_path: str,
+    i2c_bus_speed_hz: float | dict | None = None,
+    i2c_bus_capacitance_pf: float | dict | None = None,
+    rail_voltages: dict | None = None,
+) -> dict:
     """Run all Phase 13a analyses and return a bundled report.
 
-    Includes power tree, enable tree, cycle check, and mermaid diagrams, and
-    ``support_pins`` (#743): bootstrap, compensation and soft-start pins, which
-    ERC does not judge because they are passive, and pins of unknown purpose.
-    ``rail_voltages`` (``{"VBAT": 7.4}``) replaces voltages read from net names.
+    Includes power tree, enable tree, cycle check, mermaid diagrams, and
+    ``i2c_pullups``: is each SDA / SCL line's pull-up small enough for the
+    bus's rise time and large enough for a device to pull the line low?
+
+    ``i2c_bus_speed_hz`` and ``i2c_bus_capacitance_pf`` (traces, pins and
+    cables) are one number for every bus or ``{net: number}``. Neither is on a
+    schematic: without them ``i2c_pullups.not_assessed`` says which is missing,
+    and ``lines[].rise_time.by_mode`` gives the largest capacitance the fitted
+    resistor supports. ``not_assessed`` is not a pass. ``rail_voltages``
+    (``{"+VIO": 1.8}``) is for a pull-up rail whose name does not say it.
+
+    ``support_pins``: bootstrap, compensation and soft-start pins, which ERC
+    does not judge because they are passive, and pins of unknown purpose.
+
+    Each regulator against its load is in ``analyze_power_tree``.
     """
+    from silkrein.analysis.analysis.i2c_pullups import check_i2c_pullups
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g, rail_voltages)
     pt = build_power_tree(g)
@@ -300,6 +345,9 @@ def enhanced_erc_report(project_path: str, rail_voltages: dict | None = None) ->
         "cycles": cycles,
         "support_pins": check_support_pins(g),
         **rail_voltage_report(g.nets, rail_voltages),
+        "i2c_pullups": check_i2c_pullups(
+            g, i2c_bus_speed_hz=i2c_bus_speed_hz,
+            i2c_bus_capacitance_pf=i2c_bus_capacitance_pf, rail_voltages=rail_voltages),
     }
 
 
