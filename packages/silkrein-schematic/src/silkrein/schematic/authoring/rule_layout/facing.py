@@ -12,6 +12,7 @@ from collections import Counter, defaultdict
 
 FEW = 2  # so many wires between a header and one other part are a bundle
 BACK = 16.0  # the price of a wire that leaves a header away from everything it goes to
+AWAY = 128.0  # of a header with most of what it is wired to behind it (O14): eight crossings
 MORE = 48.0  # and, on top of its usual price, of a crossing that turning the headers adds
 _FLIPS = {(False, False): None, (True, False): "y", (False, True): "x", (True, True): "xy"}
 
@@ -57,6 +58,71 @@ def astray(m, s, opt, bundle):
         for n in nets
         if n in mine and n in far
     )
+
+
+def wired_to(sv, opt, h):
+    """``[(net, side of the pin, part)]``: what the signals of a header run to by wire, once for
+    each pin there, as O14 counts it; nothing for a header with pins on both sides."""
+    level = _level(sv.m, h, opt[h])
+    if len({face for face, _y in level.values()}) != 1:
+        return []
+    out = []
+    for n, (face, _y) in level.items():
+        if n not in opt[h].get("lab", ()):
+            net = sv.m.busof.get(n, n)
+            for r in sv.names:
+                if r != h and net in sv.node_nets(r) and n not in opt[r].get("lab", ()):
+                    out += [(net, face, r)] * _pins_on(sv.m, n, sv.m.nodes[r])
+    return out
+
+
+def _pins_on(m, net, node):
+    """How many pins of a net the parts of a node have: a string of parts moves as one, and so do
+    a transistor and what stands on it."""
+    refs = set(getattr(node, "refs", None) or [node.ref])
+    refs |= {q for r in refs if r in m.stack for on_it, _nets in m.stack[r].values() for q in on_it}
+    return sum(r in refs for r, _p in m.nodes_of[net])
+
+
+def _pins_at(s):
+    """``{(part, net): [x]}``: where the wires of a solution meet its parts."""
+    out = defaultdict(list)
+    for (r, *_piece), layer, e in zip(s.key, s.layer_of, s.els, strict=True):
+        for n, _side, dx, _dy in e.ports:
+            out[r, n].append(s.x[layer] + dx)
+    return out
+
+
+def faces_away(sv, s, opt, h, at=None):
+    """Does the header have most of the pins it is wired to behind its own (O14)? A pin right above
+    or below it is not behind. ``at``: :func:`_pins_at`, for one who asks for many headers."""
+    at = _pins_at(s) if at is None else at
+    pairs = [(face, at[h, net], at[r, net]) for net, face, r in wired_to(sv, opt, h)]
+    behind = [max(x * face for x in far) < min(x * face for x in own)
+              for face, own, far in pairs if own and far]  # fmt: skip
+    return 2 * sum(behind) > len(behind)
+
+
+def ways_to_turn(sv, lay, opt, h):
+    """``[(columns, options)]`` in which the header stands on one side of all it is wired to and
+    faces them, with its pins in their order from the top or upended."""
+    near = wired_to(sv, opt, h)
+    if not near:
+        return []
+    cols, now = [lay[r] for _n, _f, r in near], near[0][1]
+    out = []
+    for face, edge in ((1, min(cols)), (-1, max(cols))):
+        for upended in (False, True):
+            mir = _turned(opt[h].get("mir"), face != now, upended)
+            new = {**opt, h: {**opt[h], "mir": mir}}
+            out += [({**lay, h: edge - face * off}, new) for off in (0.25, 1)]
+    return out
+
+
+def back_price(sv, s, opt):
+    """The price of the headers that face away from their circuit."""
+    at = _pins_at(s)
+    return AWAY * sum(faces_away(sv, s, opt, h, at) for h in sv.names if h in sv.m.conn)
 
 
 def turned_back(sv, s, opt):

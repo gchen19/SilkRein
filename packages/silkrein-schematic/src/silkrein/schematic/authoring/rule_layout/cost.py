@@ -11,7 +11,7 @@ import numpy as np
 
 from .channels import unlike
 from .elements import CLR, RAIL_H
-from .facing import turned_back
+from .facing import back_price, turned_back
 from .flow import power_flow
 from .grid import text_width
 from .net_use import is_auto_name
@@ -608,6 +608,7 @@ def price(sv, s, opt):
         + _shape(sv, s)
         + _against_flow(sv, s, opt)
         + (turned_back(sv, s, opt) if sv.fronts else 0)
+        + (back_price(sv, s, opt) if sv.backs else 0)
         + sum(w.price(m, s) for w in sv.wishes)
     )
 

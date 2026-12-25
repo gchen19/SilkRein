@@ -1,0 +1,75 @@
+"""O14 — a connector faces its circuit, however few signals it has and however they get there.
+
+The search paid only for a wire that has all it runs to behind its header, and turned a header only
+towards a part that shares two signals with it. The rule counts the parts behind each header.
+"""
+from __future__ import annotations
+
+import pytest
+from silkrein.parts.authoring.stock_symbols import stock_index
+from silkrein.schematic.authoring.rule_layout import draw, facing
+from silkrein.schematic.authoring.rule_layout.arrange import Task, first
+from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
+from silkrein.schematic.authoring.rule_layout.reading import Reading
+
+from tests._circuits_366 import written
+
+pytestmark = pytest.mark.skipif("MCU_Microchip_ATtiny:ATtiny85-20P" not in stock_index(),
+                                reason="KiCad's symbol libraries are not installed")
+
+_MCU = "U1 | ATtiny85 | MCU_Microchip_ATtiny:ATtiny85-20P | Package_DIP:DIP-8_W7.62mm"
+_LDO = "U3 | AP2112K-3.3 | Regulator_Linear:AP2112K-3.3 | Package_TO_SOT_SMD:SOT-23-5"
+
+
+def _fed_by_the_connector(signal, *parts):
+    """A header brings the supply to a regulator and one signal to the chip behind it."""
+    return written("\n".join([_MCU, _LDO, "J1 | LED | x3", "C1 | 1uF", "C2 | 1uF", "C3 | 100nF",
+                              *parts]),
+                   "+5V: J1.3 U3.1 U3.3 C1.1\nGND: J1.1 U3.2 U1.4 C1.2 C2.2 C3.2\n"
+                   f"+3V3: U3.5 U1.8 C2.1 C3.1\n{signal}")
+
+
+CIRCUITS = {
+    "one_signal": _fed_by_the_connector("D: J1.2 U1.5"),
+    "another_pin": _fed_by_the_connector("D: J1.2 U1.6"),
+    "through_a_resistor": _fed_by_the_connector("D: J1.2 R1.1\nE: R1.2 U1.5", "R1 | 330"),
+}
+
+
+@pytest.mark.parametrize("name", CIRCUITS)
+def test_a_connector_with_one_signal_faces_its_circuit(name):
+    result = draw(CIRCUITS[name])
+    rule = next(r for r in result.report.rules if r.id == "O14")
+    assert rule.met is True, rule.findings
+    assert netcheck(result.drawing) == set()
+
+
+def _solved(name):
+    reading = Reading(CIRCUITS[name])
+    best = first(Task(reading, reading.source, 60))
+    return next((sv, s) for sv, s in zip(best.svs, best.sols, strict=True) if "J1" in sv.names)
+
+
+def test_the_search_pays_for_what_the_rule_forbids():
+    """Each way to turn the header stands on one side of its circuit and faces it, and the same
+    place with the header turned about costs :data:`facing.AWAY` more."""
+    sv, s = _solved("one_signal")
+    ways = facing.ways_to_turn(sv, s.at, s.opt, "J1")
+    assert {opt["J1"]["mir"] for _lay, opt in ways} == {None, "x", "y", "xy"}
+    sv.most = 10 ** 6
+    for lay, opt in ways:
+        new = sv.solve(lay, opt)
+        assert not facing.faces_away(sv, new, opt, "J1")
+        mir = facing._turned(opt["J1"]["mir"], True, False)
+        about = {**opt, "J1": {**opt["J1"], "mir": mir}}
+        old = sv.solve(lay, about)
+        assert facing.faces_away(sv, old, about, "J1")
+        assert facing.back_price(sv, old, about) - facing.back_price(sv, new, opt) \
+            >= facing.AWAY
+
+
+def test_a_signal_by_name_does_not_count():
+    sv, s = _solved("one_signal")
+    named = {**s.opt, "J1": {**s.opt["J1"], "lab": ("D",)}}
+    assert not facing.faces_away(sv, s, named, "J1")
+    assert facing.ways_to_turn(sv, s.at, named, "J1") == []
