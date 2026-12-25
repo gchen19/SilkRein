@@ -39,6 +39,12 @@ def tab_hole_numbers(fp: Footprint) -> list[str]:
     return sorted({p.number for p in fp.pads if _is_tab_hole(p)} - leads)
 
 
+def leads_on_the_tab(fp: Footprint) -> list[str]:
+    """The numbers that a lead shares with a mounting hole: the tab is on that lead's net."""
+    holes = {p.number for p in fp.pads if _is_tab_hole(p)}
+    return sorted(holes - set(tab_hole_numbers(fp)))
+
+
 def with_plain_tab_hole(fp: Footprint) -> Footprint:
     """``fp`` with its mounting holes as KiCad draws them: no copper and no number."""
     return replace(fp, pads=[
@@ -62,4 +68,5 @@ def tab_side(fp: Footprint) -> int:
     return sides.pop() if len(sides) == 1 else 0
 
 
-__all__ = ["lies_flat", "spelled_out", "tab_hole_numbers", "tab_side", "with_plain_tab_hole"]
+__all__ = ["leads_on_the_tab", "lies_flat", "spelled_out", "tab_hole_numbers", "tab_side",
+           "with_plain_tab_hole"]

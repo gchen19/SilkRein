@@ -65,6 +65,7 @@ from silkrein.parts.footprints.diff import (
     measure_package,
 )
 from silkrein.parts.footprints.flat_tabs import (
+    leads_on_the_tab,
     lies_flat,
     tab_hole_numbers,
     tab_side,
@@ -471,7 +472,8 @@ def _settle_dip_row(query: PackageQuery) -> tuple[PackageQuery, str | None]:
         return replace(query, row_mm=usual), (
             f"a body {width:g} mm wide does not fit between rows {row:g} mm apart: compare "
             f"both with the datasheet")
-    if width < row and abs(usual - row) > 0.5:
+    # a wider lead span in the name: the row spacing is in doubt, and slack in the body too
+    if (width < row or query.lead_span_mm) and abs(usual - row) > 0.5:
         return query, (f"the rows are {row:g} mm apart, and a body {width:g} mm wide usually "
                        f"has them at {usual:g} mm: compare the row spacing with the datasheet")
     span = query.lead_span_mm
@@ -507,13 +509,17 @@ def _best_of(fp: Footprint, candidates: Sequence[PackageCandidate],
 
 def _with_plain_tab(v: _Verdict, fp: Footprint, query: PackageQuery) -> Footprint:
     """A part that lies on the board as KiCad draws it, its tab's hole without a number.
-    Whether the tab has that number is asked."""
+    What the number said, a land of its own or the net of a lead, is asked."""
     if not lies_flat(query.family):
         return fp
     if numbers := tab_hole_numbers(fp):
         v.doubts.append(
             f"the tab's mounting hole is land {', '.join(numbers)} here and a plain hole in "
             f"KiCad's footprint: check in the datasheet what the tab is connected to")
+    if leads := leads_on_the_tab(fp):
+        v.doubts.append(
+            f"the tab's mounting hole is joined to lead {', '.join(leads)} here and a plain "
+            f"hole in KiCad's footprint: check in the datasheet that the tab is on that lead")
     return with_plain_tab_hole(fp)
 
 

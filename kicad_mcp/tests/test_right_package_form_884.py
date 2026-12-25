@@ -87,9 +87,11 @@ def test_a_lead_span_is_not_always_the_row_spacing(tmp_path, span, drawn, status
     assert word in verdict["said"]
 
 
-def test_a_wide_body_still_needs_wide_rows(tmp_path):
-    verdict = _verdict(tmp_path, dip8("DIP-8_L9.4-W9.0-P2.54-LS11.5-BL", span=7.62))
-    assert verdict["status"] != "confirmed"
+@pytest.mark.parametrize(("body", "span"), [("9.0", "11.5"), ("8.4", "10.9"), ("7.9", "9.1")])
+def test_a_wide_body_still_needs_wide_rows(tmp_path, body, span):
+    """The name says more than 7.62 mm, and this body usually has its rows further apart."""
+    verdict = _verdict(tmp_path, dip8(f"DIP-8_L9.4-W{body}-P2.54-LS{span}-BL", span=7.62))
+    assert verdict["status"] != "confirmed", verdict["said"]
 
 
 # --- parts that lie on the board -------------------------------------------------------------
@@ -115,6 +117,16 @@ def test_a_numbered_tab_hole_is_no_lead(tmp_path, name, leads, pitch, number, re
     verdict = _verdict(tmp_path, text)
     assert (verdict["status"], verdict["reference"]) == ("unconfirmed", reference), verdict["said"]
     assert f"mounting hole is land {number} here" in verdict["said"]
+
+
+@pytest.mark.parametrize("name", ["TO-220-H", "TO-247-h"])
+@pytest.mark.parametrize("number", ["1", "2", "3"])
+def test_a_tab_on_a_leads_net_is_asked(tmp_path, name, number):
+    """It may be the wrong lead. KiCad's plain hole says nothing about it."""
+    text = _to(name, pitch=5.45 if "247" in name else 2.54, tab=TAB_DOWN, tab_number=number)
+    verdict = _verdict(tmp_path, text)
+    assert verdict["status"] == "unconfirmed", verdict["said"]
+    assert f"mounting hole is joined to lead {number} here" in verdict["said"]
 
 
 def test_a_plain_tab_hole_leaves_nothing_to_ask(tmp_path):
