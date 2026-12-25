@@ -322,6 +322,16 @@ def _load_drc_report(res: CliResult, report_path: Path) -> None:
         report_path.write_text(json.dumps(res.report, indent=2))
 
 
+def _child_env(tmp_dir: Path | None = None) -> dict[str, str] | None:
+    """:func:`_subprocess_env`, with the child's temporary directory moved to
+    ``tmp_dir`` when one is given (wxWidgets reads all three names)."""
+    env = _subprocess_env()
+    if tmp_dir is None:
+        return env
+    return {**(os.environ if env is None else env),
+            **dict.fromkeys(("TMPDIR", "TMP", "TEMP"), str(tmp_dir))}
+
+
 def _subprocess_env() -> Optional[dict[str, str]]:
     """Environment for kicad-cli children: define ``KICAD10_3DMODEL_DIR``
     when unset (SR-318).
@@ -353,7 +363,7 @@ class KiCadCli:
     def __init__(self, binary: Optional[str] = None):
         self.binary = binary or find_kicad_cli()
 
-    def _run(self, *args: str) -> CliResult:
+    def _run(self, *args: str, tmp_dir: Path | None = None) -> CliResult:
         cmd = [self.binary, *args]
         # stdin=DEVNULL: kicad-cli never reads stdin, and inheriting the
         # parent's stdin is actively harmful on Windows. When the parent has no
@@ -381,7 +391,7 @@ class KiCadCli:
                 proc = subprocess.run(
                     cmd, capture_output=True, text=True,
                     stdin=subprocess.DEVNULL, timeout=timeout_s,
-                    env=_subprocess_env(),
+                    env=_child_env(tmp_dir),
                 )
                 break
             except subprocess.TimeoutExpired as exc:
@@ -822,12 +832,14 @@ class KiCadCli:
     ) -> CliResult:
         """``kicad-cli pcb export odb`` — an ODB++ job. ``compression`` is
         ``"zip"`` (default), ``"tgz"`` or ``"none"``; with ``"none"`` the
-        output path is a directory tree, not a file."""
+        output path is a directory tree, not a file. Runs may overlap, and a
+        damaged job is a failed result: see :mod:`silkrein.core.odb_job`."""
         if compression not in ("zip", "tgz", "none"):
             msg = f"ODB++ compression must be zip, tgz or none, got {compression!r}"
             raise ValueError(msg)
-        return self._export_one_file(
-            "odb", pcb, out_file, "--compression", compression, "--units", units)
+        from . import odb_job
+
+        return odb_job.export(self, pcb, out_file, compression=compression, units=units)
 
     def _export_one_file(self, kind: str, pcb: Path | str,
                          out_file: Path | str, *extra: str) -> CliResult:
