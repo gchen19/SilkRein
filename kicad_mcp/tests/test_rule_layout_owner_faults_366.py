@@ -13,7 +13,10 @@ from pathlib import Path
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import draw, kinks, sheet_text
+from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
+from silkrein.schematic.authoring.rule_layout.grid import G
 from silkrein.schematic.authoring.rule_layout.model import Model
+from silkrein.schematic.authoring.rule_layout.net_names import name_author_nets
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 from silkrein.schematic.authoring.rule_layout.values import CHIPS
@@ -109,6 +112,32 @@ SDO: U1.6 J1.6
     assert "VSSA" not in texts
     if KICAD_CLI:
         assert set(_erc(tmp_path, sheet_text(d))) <= {"pin_not_connected", "pin_not_driven"}
+
+
+def test_each_piece_of_a_supply_in_pieces_has_the_symbol():
+    """The names joined them, so a symbol for only one piece would have cut the net."""
+    spec = written("U1 | MCP3201 | Analog_ADC:MCP3201 | Package_SO:SOIC-8_3.9x4.9mm_P1.27mm\n"
+                   "C1 | 100nF\nJ1 | IO | x3", "+5V: U1.8 J1.1\nGND: U1.4 U1.3 J1.2 C1.2\n"
+                   "VSSA: U1.1 C1.1 J1.3")
+    reading = Reading(spec)
+    m = Model(reading.source, reading)
+    d = Drawing(spec)
+    for ref, x in (("J1", 20), ("C1", 50), ("U1", 80)):
+        d.place(ref, (x * G, 40 * G))
+    at = {r: next(q for q in d.pins(r) if q.net == "VSSA") for r in ("J1", "C1", "U1")}
+    for r, way in (("J1", at["J1"].out[0]), ("U1", at["U1"].out[0])):
+        x, y = at[r].at
+        end = (round(x + 3 * way * G, 4), y)
+        d.wire("VSSA", (x, y), end)
+        d.label("VSSA", end, "left" if way > 0 else "right")
+    (x, y), (x1, y1) = at["C1"].at, at["U1"].at
+    d.wire("VSSA", (x, y), (x, y1), (round(x1 + 3 * at["U1"].out[0] * G, 4), y1))
+    before = netcheck(d) - {"GND", "+5V"}
+    assert not before
+    name_author_nets(d, m)
+    assert not [lb for lb in d.labels if lb[0] == "VSSA"]
+    assert len([p for p in d.powers if p[0] == "VSSA"]) == 2
+    assert "VSSA" not in netcheck(d)
 
 
 @pytest.mark.parametrize(("ref", "unnamed", "drawn_as"), [

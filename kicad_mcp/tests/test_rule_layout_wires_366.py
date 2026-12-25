@@ -1,7 +1,7 @@
 """#366 — the rule layout keeps wires apart before it gives any of them a name.
 
-A header stands beside the part it shares most signals with and faces it, a bundle of eight or
-more nets may be a bus however unlike their names are, and a name at both ends is the last means:
+A header stands beside the part it shares most signals with and faces it, a bundle of nets that
+nobody named may be a bus, and a name at both ends is the last means:
 only where a wire is in the way of many others. A ground hangs down, a supply stands up.
 """
 from __future__ import annotations
@@ -45,7 +45,7 @@ from silkrein.schematic.authoring.rule_layout.scene import Scene
 from silkrein.schematic.authoring.rule_layout.search import DEADLINE, REQUESTED, _Search
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 
-from tests._circuits_366 import circuit
+from tests._circuits_366 import circuit, nobody_named
 
 pytestmark = pytest.mark.skipif("74xx:74HC595" not in stock_index(),
                                 reason="KiCad's symbol libraries are not installed")
@@ -153,14 +153,14 @@ def test_a_header_stands_on_the_side_of_the_chip_it_belongs_to():
     assert not metrics(d).get("crossing")
 
 
-def test_a_bundle_is_a_bus_whatever_its_nets_are_called():
+def test_a_bundle_is_one_whatever_its_nets_are_called():
     spec = _pin_to_pin(10)
     reading = Reading(spec)
     plain = Model(reading.source, reading)
     assert not plain.buses
+    assert not plain.at_pins, "no like names: they stay wires while the wires can be followed"
     free = sorted(WORDS[2:10])  # the first two go to a resistor as well
     assert [sorted(b) for b in loose_bundles(plain)] == [free]
-    assert [sorted(b) for b in Model(reading.source, reading, loose=True).buses.values()] == [free]
     assert not loose_bundles(Model(*_source(_pin_to_pin(9)))), "seven wires stay wires"
 
 
@@ -185,10 +185,14 @@ def test_only_a_tangle_gets_names_and_every_end_of_the_net_has_one():
     named = _named(d)
     assert named, "nine headers on one connector are a tangle"
     labels = collections.Counter(n for n, *_ in d.labels)
-    assert all(labels[n] == 4 for n in named), "one at each of its four pins"
     piece, _find, _names = pieces(d)
-    pins = [q for r in d.parts for q in d.pins(r) if q.net in named]
-    assert len({piece[q.ref, q.num] for q in pins}) == len(pins), "no wire runs on to another pin"
+    for n in named:
+        ends = collections.defaultdict(list)
+        for q in (q for r in d.parts for q in d.pins(r) if q.net == n):
+            ends[piece[q.ref, q.num]].append(q)
+        assert labels[n] == len(ends), "a name at each of its ends"
+        for wired in (qs for qs in ends.values() if len(qs) > 1):
+            assert len({q.at[1] for q in wired}) == 1, "only pins face to face are wired"
 
 
 @pytest.mark.parametrize("name", ["seven", "ten", "register"])
@@ -346,17 +350,19 @@ def _entered(d):
 
 
 def test_a_bus_takes_the_pins_of_both_sides_of_a_part():
-    result = draw(_two_rows(5), max_evals=1000, max_seconds=600)
+    result = draw(nobody_named(_two_rows(5), WORDS, "J3"), max_evals=1000, max_seconds=600)
     d = result.drawing
     assert not result.report.joined_by_name, "the first drawing has every net right"
-    assert [len(members) for members, *_ in d.buses] == [8]
-    assert _entered(d) == dict.fromkeys(WORDS[:8], 2)
+    (members, *_rest), = d.buses
+    assert len(members) == 8
+    assert _entered(d) == dict.fromkeys(members, 3)
 
 
 def test_every_net_of_a_bus_runs_in_it_at_every_part():
-    d = draw(_parallel(5, 8), max_evals=1000, max_seconds=600).drawing
-    assert [len(members) for members, *_ in d.buses] == [8]
-    assert _entered(d) == dict.fromkeys(WORDS[:8], 5)
+    d = draw(nobody_named(_parallel(5, 8), WORDS), max_evals=1000, max_seconds=600).drawing
+    (members, *_rest), = d.buses
+    assert len(members) == 8
+    assert _entered(d) == dict.fromkeys(members, 5)
 
 
 def test_turning_headers_adds_no_name_and_no_tangle(monkeypatch):
@@ -732,11 +738,13 @@ def _arrays(ground="GND"):
             "_lib_symbols": {"Own:ARRAY": symbol}}
 
 
-def test_a_net_that_runs_through_a_part_has_one_name_also_on_a_bus():
-    """Both buses carry the names of the spec; one had a hidden mark behind each of them."""
+def test_a_net_that_runs_through_a_part_has_one_name_also_at_the_pins():
+    """Both sides carry the names of the spec; one had a hidden mark behind each of them."""
     result = draw(_arrays())
     assert result.drawing is not None, result.report.declined
-    assert [len(members) for members, *_ in result.drawing.buses] == [8, 8]
+    assert not result.drawing.buses
+    said = collections.Counter(n for n, *_ in result.drawing.labels)
+    assert all(said[f"LINE{i}"] >= 3 for i in range(8)), said
     assert "\u200b" not in sheet_text(result.drawing)
     assert next(r for r in result.report.rules if r.id == "O7").met is True
 
@@ -772,7 +780,7 @@ def test_a_supply_pin_keeps_its_net_in_one_piece(ground):
 
 
 def _shuffled():
-    """Two headers joined by fourteen nets in mixed order: a bus of unlike names."""
+    """Two headers joined by fourteen nets in mixed order."""
     order = [6, 11, 0, 9, 4, 13, 2, 7, 12, 1, 10, 5, 3, 8]
     nets = {w: f"J1.{i + 3} J2.{order[i] + 3}" for i, w in enumerate(WORDS[:14])}
     return {"parts": [_header("J1", 16), _header("J2", 16)],
@@ -791,7 +799,8 @@ def _three_rows():
 
 @functools.cache
 def _with_bus(spec):
-    result = draw(spec(), max_seconds=600)
+    more = ["J3"] if spec is _shuffled else []
+    result = draw(nobody_named(spec(), WORDS, *more), max_seconds=600)
     assert len(result.drawing.buses) == 1
     return result
 
@@ -802,9 +811,15 @@ def _moved(d, ref, dx=0.0, dy=0.0, turn=0, mirror=None):
     return hold(d, {ref: (at, (p.rotation_deg + turn) % 360, mirror or p.mirror)})
 
 
+# what is off the bus where it finds no way: a header of two rows on its side, and one that somebody
+# put down in front of the two others
+_NO_ROOM = {("_three_rows", "J1", (0, 0, 90)): 7, ("_three_rows", "J2", (0, 0, 90)): 14,
+            ("_three_rows", "J3", (0, 0, 90)): 7, ("_shuffled", "J1", (76.2, 38.1)): 27}
+
+
 @pytest.mark.parametrize("spec", [_shuffled, _three_rows])
 @pytest.mark.parametrize("move", [(5.08, 2.54), (-5.08, -7.62), (1.27, 0), (0, -76.2),
-                                  (76.2, 38.1), (0, 0, 180), (0, 0, 90)])
+                                  (76.2, 38.1), (-76.2, 38.1), (0, 0, 180), (0, 0, 90)])
 def test_a_part_on_a_bus_can_be_moved_by_hand(spec, move):
     """Every pin leads to the bus again, a row of pins with no room for that has names, and nothing
     else has moved."""
@@ -819,8 +834,8 @@ def test_a_part_on_a_bus_can_be_moved_by_hand(spec, move):
         if metrics(out)["counts"].get("body_overlap"):
             continue
         assert len(out.buses) == 1
-        assert next(r for r in result.check(out).rules if r.id == "O7").met is True
-        no_room = 7 if spec is _three_rows and (ref, move) == ("J2", (0, 0, 90)) else 0
+        no_room = _NO_ROOM.get((spec.__name__, ref, move), 0)
+        assert next(r for r in result.check(out).rules if r.id == "O7").met is (not no_room)
         assert len(out.bus_entries) == len(d.bus_entries) - no_room
         feet = [(x + dx, y + dy) for (x, y), (dx, dy) in out.bus_entries]
         line = list(itertools.pairwise(out.buses[0][1]))
@@ -828,6 +843,15 @@ def test_a_part_on_a_bus_can_be_moved_by_hand(spec, move):
         worse = {k for k, n in metrics(out)["counts"].items() if n > before.get(k, 0)}
         assert not worse & {"bus_through_body", "wire_through_body", "wire_on_foreign_pin"}
         assert not joined_to_a_bus(out)
+
+
+def test_the_rule_names_the_connector_that_has_left_the_bus():
+    """Two of three headers still on the bus were enough for the rule."""
+    result = _with_bus(_three_rows)
+    out = _moved(result.drawing, "J2", turn=90)
+    said = next(r for r in result.check(out).rules if r.id == "O7").findings
+    assert said
+    assert all(f.endswith(" of J2 not on the bus") for f in said)
 
 
 def test_the_bus_goes_where_a_moved_part_leaves_it_no_room():
@@ -897,6 +921,6 @@ def test_a_request_gives_as_good_a_sheet_as_the_clock(monkeypatch):
     late = began[0] + ([*began, looks][1] - began[0]) * 9 // 10
     by_clock, _began, _looks = _cost_at(monkeypatch, late, DEADLINE)
     asked, _began, _looks = _cost_at(monkeypatch, late, REQUESTED)
-    before, _began, _looks = _cost_at(monkeypatch, began[0], DEADLINE)
+    before, _began, _looks = _cost_at(monkeypatch, began[0] - 1, DEADLINE)
     assert by_clock[0] < before[0], "the search has found nothing yet: the test shows nothing"
     assert asked == by_clock

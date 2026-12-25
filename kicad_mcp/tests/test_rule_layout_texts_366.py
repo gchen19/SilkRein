@@ -533,6 +533,11 @@ ROW = {"VIN": (1, "power_in", -10.16, 2.54, 0), "A": (2, "input", -10.16, 0, 0),
        "O": (7, "output", 10.16, 0, 180)}
 
 
+#: The same chip with its bottom row the other way round.
+MIRRORED = ROW | {k: (v[0], v[1], -v[2] - 2.54, *v[3:]) for k, v in ROW.items() if v[3] < -10}
+
+
+@pytest.mark.parametrize("row", [ROW, MIRRORED], ids=["left", "right"])
 @pytest.mark.parametrize("nets", ["""
 VIN: J1.1 U1.1 C1.1 C2.1 C3.1
 AGND: J1.2 U1.3 C1.2
@@ -547,11 +552,12 @@ GND_MOTOR: J1.3 U1.4 U1.5 C2.2 C3.2 R1.2
 A: J1.5 U1.2
 B: U1.6 R1.1
 """], ids=["three", "two_long_ones"])
-def test_named_grounds_on_neighbour_pins_stand_apart(nets):
-    d = draw(_chip(nets.strip(), **ROW)).drawing
+def test_named_grounds_on_neighbour_pins_stand_apart(nets, row):
+    d = draw(_chip(nets.strip(), **row)).drawing
     grounds = {n for n, *_ in d.powers if d.is_ground(n)}
     assert len(grounds) == nets.count("GND")
     assert _as_shown(d) == {}
+    assert set(metrics(d)["counts"]) <= {"crossing"}  # the long name lay on R1, then on its wire
     assert netcheck(d) == set()
 
 

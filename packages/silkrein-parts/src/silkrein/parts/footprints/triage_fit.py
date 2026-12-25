@@ -307,35 +307,34 @@ def _drive_gap(req: PartRequirement, entry: dict) -> tuple[Asked, Gap | None] | 
 
 
 def _on_resistance(req: PartRequirement, entry: dict) -> list[Misfit]:
-    """A MOSFET whose on-resistance is given from 4.5 V on, driven with 3.3 V. Its threshold
-    says when it starts to conduct, not that it is on."""
+    """A MOSFET whose on-resistance is given from 4.5 V on, driven with 3.3 V, or for no gate
+    voltage at all (#835). Its threshold says when it starts to conduct, not that it is on."""
     drive, gap = _drive_gap(req, entry) or (None, None)
-    least = _driven_from(entry["candidate"])
-    if gap is None or gap.level < 2 or (least is not None and _le(least, drive.span[0])):
+    value, least = entry["fields"].get(_RDS), _driven_from(entry["candidate"])
+    if drive is None or (least is not None and _le(least, drive.span[0])) or (
+            value is not None and (gap is None or not gap.level)):
         return []
     at = span_text((drive.span[0],) * 2, "V")
     listed = "" if least is None else f"; the listing gives one from {least:g} V on"
-    value = entry["fields"][_RDS].display()
+    shown = "not listed" if value is None else value.display()
+    why = f"project is {span_text(drive.span, 'V')}" if value is None else gap.text
     return [Misfit(
-        Check(_RDS, "at", f"given at a gate voltage of {at} or less", value, "marginal",
-              gap.text + listed, fit=True),
-        f"{_RDS} is {value}, {gap.text}{listed}")]
+        Check(_RDS, "at", f"given at a gate voltage of {at} or less", shown, "marginal",
+              why + listed, fit=True),
+        f"{_RDS} is {shown}, {why}{listed}")]
 
 
 def _drive_unknown(req: PartRequirement, entry: dict) -> str | None:
-    """Why the on-resistance at the project's gate voltage is not known, if it is not."""
-    found = _drive_gap(req, entry)
-    if found is None:
-        return None
+    """Why the on-resistance at the project's gate voltage is not known, for a part whose
+    listing says that there is one."""
+    found, least = _drive_gap(req, entry), _driven_from(entry["candidate"])
+    if found is None or least is None or not _le(least, found[0].span[0]):
+        return None                     # nothing to say, or :func:`_on_resistance` says it
+    gap = found[1]
     if entry["fields"].get(_RDS) is None:
-        return "none is listed"
-    drive, gap = found
-    if gap is None or not gap.level:
-        return None
-    least = _driven_from(entry["candidate"])
-    if least is not None and _le(least, drive.span[0]):
-        return f"{gap.text}, though the listing has one at {least:g} V"
-    return gap.text if gap.level == 1 else None
+        return f"none is listed, though the listing has one at {least:g} V"
+    return None if gap is None or not gap.level else \
+        f"{gap.text}, though the listing has one at {least:g} V"
 
 
 # =============================================================================

@@ -19,7 +19,7 @@ from silkrein.schematic.authoring.rule_layout import draw
 from silkrein.schematic.authoring.rule_layout.connectivity import pieces
 from silkrein.schematic.authoring.rule_layout.notes import wire_leads_to, wire_shows
 
-from tests._circuits_366 import circuit
+from tests._circuits_366 import circuit, nobody_named
 
 pytestmark = pytest.mark.skipif("Device:R" not in stock_index(),
                                 reason="KiCad's symbol libraries are not installed")
@@ -187,24 +187,27 @@ def test_the_catch_diode_stands_between_the_switch_and_the_coil(name):
     assert ends[0][1] == ends[1][1], "the coil lies in the line of the output"
 
 
-# --- O7: buses --------------------------------------------------------------------
+# --- O7: names at the pins, and buses ----------------------------------------------
 
-def test_all_lines_of_a_bus_are_on_it():
+def test_the_lines_from_a_controller_to_a_latch_have_their_names_at_the_pins():
     s = _sheet("mcu_latch_bus")
     assert s.rules["O7"].met
-    named = [n for ns, *_ in s.d.buses for n in ns]
-    assert {f"AD{i}" for i in range(8)} <= set(named)
-    ends = [at for at, _way in s.d.bus_entries]
+    assert not s.d.buses
+    said = [n for n, *_ in s.d.labels]
     for i in range(8):
-        wires = [w for w in s.d.wires if w[0] == f"AD{i}"]
-        assert sum(at in w[1:] for w in wires for at in ends) == 2
+        assert said.count(f"AD{i}") == 2
     pins = identify_parts(circuit("mcu_latch_bus")).parts["U1"].pins
     assert len({pins[str(n)].role for n in range(2, 10)}) == 1   # AD0 is no address strap here
 
 
 def test_a_line_left_off_the_bus_breaks_the_rule():
-    result = draw(circuit("mcu_latch_bus"))
-    del result.drawing.bus_entries[0]
+    lines = [f"AD{i}" for i in range(8)]
+    result = draw(nobody_named(circuit("mcu_latch_bus"), lines, "J7", "J8", "J9"))
+    assert next(r for r in result.report.rules if r.id == "O7").met
+    d = result.drawing
+    (line, *_ends) = next(w for w in d.wires if w[0] in d.buses[0][0])
+    ends = {p for n, *way in d.wires for p in way if n == line}
+    d.bus_entries = [e for e in d.bus_entries if e[0] not in ends]
     rule = next(r for r in result.check(result.drawing).rules if r.id == "O7")
     assert not rule.met
 

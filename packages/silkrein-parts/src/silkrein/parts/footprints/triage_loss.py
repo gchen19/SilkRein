@@ -51,8 +51,9 @@ _NO_LOAD_IQ = ("the supply current is the one without load: a bipolar regulator'
 _ESTIMATED = "an estimate from RDS(on): give an efficiency curve for this input and output"
 _SWITCHED = ("switching loss: the whole supply at the full load current over the stated "
              "transition_time, twice in each cycle, which is too high for one that switches at "
-             "little voltage, as a synchronous rectifier does; the charge of the output "
-             "capacitance and of a diode's recovery are not in it")
+             "little voltage, as a synchronous rectifier does")
+_UNCOUNTED = ("the charge of the output capacitance and a diode's recovery are not counted in the "
+              "switching loss")
 #: A part's own frequency is within this share of the one it is listed with.
 _SAME_FREQUENCY = 0.2
 _TYPICAL = "the efficiency is a typical part's, not a guaranteed one"
@@ -131,6 +132,7 @@ class Loss:
                                     # or another part's is in it
     vout: float | None = None       # the output voltage of this corner
     larger: tuple[str, ...] = ()    # why the part's own loss may be less than ``nominal``
+    omits: str = ""                 # what a computed loss leaves out, for a part that passes
     partial: bool = False           # a term that the project brings is not in it
 
     def at(self, t_c: float) -> tuple[float, float, float | None]:
@@ -519,13 +521,13 @@ def _mosfet(case: Case, vin: float, load: float) -> Loss:
             Lack("on-resistance: state operating_point.gate_voltage"),))
     term, lacks = _resistance(case, "rds_on", "on-resistance", load * load)
     switching, lack = _switched(case, vin, load)
-    notes = (_SWITCHED if switching else
-             "conduction only: a FET that switches also has switching loss",)
+    notes = (_SWITCHED, _UNCOUNTED) if switching else (
+        "conduction only: a FET that switches also has switching loss",)
     terms = tuple(t for t in (term, switching) if t)
     return Loss("computed", vin if switching else None, load, terms,
                 (*lacks, *([lack] if lack else [])), notes, unknown=term is None,
                 larger=_more_than(case, terms, rds_on="on-resistance"),
-                partial=lack is not None)
+                partial=lack is not None, omits=_UNCOUNTED if switching else "")
 
 
 def _load_switch(case: Case, vin: float, load: float) -> Loss:

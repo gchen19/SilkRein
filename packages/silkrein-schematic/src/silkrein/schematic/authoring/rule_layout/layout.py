@@ -10,7 +10,7 @@ from .align import align, over_wire
 from .arrange import Found, NoDrawing, Task, sheet_spec
 from .board_names import name_board_nets
 from .bus_names import name_buses
-from .buses import draw_buses
+from .buses import draw_buses, own_names
 from .captions import captions, crowded, text_fault_list, text_faults
 from .clock import OutOfTimeError
 from .connectivity import netcheck
@@ -19,16 +19,18 @@ from .counts import metrics
 from .hanging import hang
 from .header_names import join_facing, name_pins
 from .kinks import straighten
-from .late_bus import bus_for_names
+from .long_rails import split_long_rails
 from .loops import drop_idle, idle_nets
 from .model import Model
+from .near_misses import clear_of_their_wires, off_the_names, straight_pulls
 from .net_names import name_author_nets
 from .notes import notes
 from .oscillator_near import draw_near
 from .paint import draw_bank, draw_solution, drop_loose, tidy
 from .rails import rails
 from .regions import regions
-from .rewire import wire_named
+from .rewire import in_pieces, wire_named
+from .rules import check_rules
 from .scene import Scene
 from .search import DEADLINE, REQUESTED, SettledError, Stop
 from .sheet import Drawing
@@ -39,6 +41,7 @@ from .underside import place_under
 
 FATAL = ("body_overlap", "wire_on_foreign_pin", "unplaced")  # never handed out
 HARD = (*FATAL, "wire_through_body")
+SOFT = ("crossing", "wire_turns_back", "wire_beside_name")  # each a small thing to read past
 TRIES = 5
 ROOMIER = 2  # of these, how many may go to a right drawing whose texts collide
 MAX_EVALS = 14000
@@ -156,7 +159,7 @@ class _Tries:
         except (ValueError, LookupError, ArithmeticError, StopIteration) as e:
             self.trace["raised"].append(f"{type(e).__name__}: {e}")
             if self.wide and not self.again:  # more room did not help: join the buses by name
-                buses = Model(self.source, self.reading, self.task.found.loose).buses
+                buses = Model(self.source, self.reading).buses
                 self.cut |= {n for nets in buses.values() for n in nets}
             self.wide = 2
             return None
@@ -202,8 +205,20 @@ def _rank(bad, faults, cut, step):
     """Sort key of a try: wrong nets, hard faults, wires turned into names, then what a reader
     stumbles over (a text on something counts as three crossings), then the earlier one."""
     hard = sum(len(faults.get(k, ())) for k in HARD)
-    soft = 3 * text_faults(faults) + len(faults.get("crossing", ()))
+    soft = 3 * text_faults(faults) + sum(len(faults.get(k, ())) for k in SOFT)
     return len(bad), hard, len(cut), soft, step
+
+
+def marks_down(d, m):
+    """What speaks against a drawing: its faults, what the owner's rules find, and the capacitors
+    that do not show which chip they serve."""
+    rules = check_rules(d, m)
+    unsaid = sum(len(said.split(", ")) for r in rules for said in r.undecided)
+    return _fault_count(d), unsaid, *(len(r.findings) for r in rules)
+
+
+def _fault_count(d):
+    return sum(metrics(d)["counts"].values())
 
 
 def _fault(bad, faults):
@@ -228,17 +243,25 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
     if m.bank:
         draw_bank(d, m, b, _clear_of(taken, x, [(0, mid - BANK, 1, mid + BANK)]), mid)
     _finish(d, m, b, busy, plain, a.named)
-    wired = bus_for_names(d, m) | wire_named(d, m)
+    wired = wire_named(d, m)
     left = {
         "notes_left": notes(d, m.source, m.reading),
         "regions_left": regions(d, m.source),
     }
+    if split_long_rails(d, m, Scene, lambda d: marks_down(d, m)):
+        tidy(d)
+    if clear_of_their_wires(d, Scene, _fault_count):
+        tidy(d)
+    d.own = own_names(m)
     name_author_nets(d, m)  # last: a name takes no room from anything
     clear_sources(d, Scene)
+    if off_the_names(d, Scene, _fault_count):
+        tidy(d)
     said = {
         **left,
         "evals": a.evals,
         "cut": sorted((cut | set(map(real, a.named))) - wired),
+        "at_pins": in_pieces(d, set(map(real, m.at_pins))),
     }
     return d, m, said
 
@@ -346,6 +369,8 @@ def _finish(d, m, b, busy, plain, named):
         drop_idle(d)
         tidy(d)
     if straighten(d):
+        tidy(d)
+    if straight_pulls(d, Scene, _fault_count):
         tidy(d)
     captions(d, m)  # first: a symbol that turns goes round a name, never into its place
     hang(d, m.neg)

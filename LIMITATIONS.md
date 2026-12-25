@@ -2093,6 +2093,47 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
 ---
 
+### Router dials, `explain_route` and `patch_route` (#143)
+
+`router_backends` lists the dials each router honours; `route_with_intent` takes them
+in the intent (`objective`, `dials`) and `dials_used` says what was sent and what the
+router reported back.
+
+- **`confirmed: null` means no read-back, not a failure.** GridLess never prints its via
+  cost, and Freerouting reports its settings only from 2.6 on and not through its API.
+- **The probe is KRT's word.** `explain_route` decides an open net without a pour by
+  asking KRT to close it on the finished board. It says what KRT can do there now. It is
+  not proof of why another router stopped, and no DRC grades the probe.
+- **`full_channel` is shared.** When several nets are open, one probe serves them all: a
+  net it opens instead cannot be laid at the door of one of them.
+- **New errors are matched one by one** (item pairs), with the input's pours filled. A
+  starved thermal that moves from one pad to another is a new error here. The router
+  bench counts per kind and sees none, so its numbers can be lower.
+- **KiCad's solder-mask bridges are not repeatable where the opening is drawn.** Of the nets
+  that meet in one drawn mask opening it reports some, and which ones, and how many, changes
+  from run to run on an unchanged board (KiCad 10.0.9). `explain_route` and `patch_route` take
+  from KiCad only that the opening has a bridge, and read from the two boards which nets the
+  route brought there: tracks and vias within the board's `pad_to_mask_clearance` of it, of a
+  net that had no copper there. A net whose pour outline covers the opening on that side counts
+  as there before, unless KiCad saw no bridge at it on the input and every net the route
+  brought is such a one. Everything else that compares two DRC reports, the router bench too, can see
+  a bridge come or go.
+- **`pad_spokes` adds a joint, or nothing.** KiCad counts any track of the net that runs from
+  the pad into the pour as a spoke, also one that lies on a spoke already there: its error
+  would go and the copper would be the same. So a track must cross the gap where nothing of the
+  net is, over its full width, and hold the class clearance. It is as wide as the net class, at
+  most the pad's narrower side, or else the board's minimum: `joined` gives each width, and a
+  narrow one carries less than a spoke. In a crowded spot nothing fits and the pad stays in
+  `left`, with KiCad's error. The step runs only when the intent asks for it, and with engine
+  `best` only on the board that was picked: an arm whose only errors are starved pads can
+  already have lost to one with open nets, so name that engine to have the step on it.
+- **`patch_route` routes the original board again.** Nothing of the round before is
+  kept, so a round can be worse; `best` names the board to use.
+- **A hard keep-out binds Freerouting, not the KRT finish after it.** `intent_ignored`
+  says so whenever that finish ran; look at what it laid there.
+- **A round compares only while the original board and its rules stand still.** An edit ends
+  the loop (`input_changed`). A project KiCad merely saved is not an edit.
+
 ### Hybrid router pipelines (SR-3389)
 
 Six two-stage engines (`autorouter/hybrid.py`): `trouting_then_krt`,
@@ -2339,9 +2380,9 @@ We adopted the direct-emit path. Much cleaner surface.
   - The steps before the layout proper (which symbol fits, which capacitor serves which pin) know the stated class or the name of a net. The layout itself also weighs its pins. So a net can be a supply on the sheet that the early steps took for a signal.
   - `sheet_layout.faults` counts the faults the counter knows (`rule_layout/counts.py`, `captions.FAULTS` for the texts). A zero is no proof that a sheet reads well. The width of a text comes from a table of KiCad's letters, not from a plot; a letter that is not in the table counts as an average one. Names inside a symbol, such as the names of its pins, are not looked at. A text of the symbol itself that reaches out of its body is, but not on a package of several units. A text may lie up to 0.1 mm (`TOUCH_NUMBER`) on the number of a pin before it counts. The cross of an open pin that touches a number is counted (`cross_on_number`) and does not cause another try: the cross goes one step out on a short wire, and where a wire of the sheet runs one step beside the pins there is no room for that. The boxes are a little larger than the letters: a `name_on_glyph` can be two names that only stand close. A symbol that draws no body, only pins, takes the room of its pins and their names. The name of a supply symbol can still be crossed by the wire of the pin one grid step beside it. A PWR_FLAG that finds no room on what is drawn of its net stands under the sheet on a stub with the net's name.
   - A right sheet whose texts lie on something is drawn again with more room, twice at most. The clock never costs the sheet there: past the deadline such a try takes the arrangement it has and only gives it more room, and when that takes too long the first sheet stays (`cut_short: "deadline"`). After a request to stop there is no such try. So a slow machine can ship a sheet with a text fault that a fast one mends.
-  - **A tangled sheet gets names, also a small one.** When the wires of a signal cross many others, the search tries the sheet again with names on whole nets and keeps it when it costs less. Two chips with their pins in unlike orders are the usual case: a display with 20 signals to a module, 8 parts in all, had 268 crossings as wires and has 20 with names. A net on a feedback pin stays wired, a pull-up stays wired to a pin of its net, and a net with a made-up name (`Net-(U1-SW1)`) stays a wire: the owner wants separate wires there ("probably", 2026-12-24), except where more than two connectors share five or more of them: that is a bus. So another tangle of such nets keeps its crossings: a computer module with a display, a radio and a header has 90, and 10 with names in the spec. Name the nets in the spec to get names or a bus. Four cases still write a made-up name: a line that runs straight through a chip between a connector and another part has it on both sides, the two legs of a differential pair carry theirs on the wire, for the board looks them up, after a part was moved by hand a signal that no wire can reach any more is joined by its name, and so is a net whose wires came out wrong on the sheet (`report.joined_by_name`). A name needs room at each pin, so a wire or a no-connect mark can touch one. `report.joined_by_name` lists the nets.
+  - **A tangled sheet gets names, also a small one.** When the wires of a signal cross many others, the search tries the sheet again with names on whole nets and keeps it when it costs less. Two chips with their pins in unlike orders are the usual case: a display with 20 signals to a module, 8 parts in all, had 268 crossings as wires and has 20 with names. A net on a feedback pin stays wired, a pull-up stays wired to a pin of its net, and a net with a made-up name (`Net-(U1-SW1)`) stays a wire: the owner wants separate wires there ("probably", 2026-12-24), except where more than two connectors share five or more of them: that is a bus. So another tangle of such nets keeps its crossings: a computer module with a display, a radio and a header has 90, and 10 with names in the spec. Name the nets in the spec to get names. Four cases still write a made-up name: a line that runs straight through a chip between a connector and another part has it on both sides, the two legs of a differential pair carry theirs on the wire, for the board looks them up, after a part was moved by hand a signal that no wire can reach any more is joined by its name, and so is a net whose wires came out wrong on the sheet (`report.joined_by_name`). A name needs room at each pin, so a wire or a no-connect mark can touch one. `report.joined_by_name` lists the nets.
   - **What gets a wire back, and what keeps its names.** On the finished sheet every net that names alone join is tried once more with wires (`rule_layout/rewire.py`). The nets between the same parts are wired together or not at all, when all their new wires cross two others at most and none is longer than 90 grid steps. When most nets of such a bundle are wired already, the rest may cross six others and be longer. A net that fits neither keeps its names, also on a small sheet, and its pull-up is wired to the nearest pin of the net when that crosses two others at most. Else rule O6 lists the pull-up. The wires cost crossings: a sheet can have more of them than with the names.
-  - Eight or more names between two parts become a bus, whichever way the pins point (`rule_layout/late_bus.py`). Where a pin finds no way to the bus the names stay, and rule O7 says so. A net that ends on a ground pin is no signal of a bus and does not count towards the eight, so a bundle of seven signals and two returns is drawn as nine wires, however often they cross. Neither does a signal whose name KiCad made up, unless more than two connectors share it (five such signals make a bus): of any other mixed bundle only the named signals go into the bus, and only when they are eight.
+  - Eight or more like signals that somebody named have their names at their pins and no wire from part to part (rule O7, the owner's choice of 2026-12-25; `named_at_pins` in `rule_layout/buses.py`), and other named signals between the same parts go with them. A reader finds the other end by the name alone: nothing on the sheet leads there. A net that ends on a ground pin does not count towards the eight. A bus is drawn only for signals whose names KiCad made up, five or more that more than two connectors share. The spec has no key that asks for a bus; `sheet_layout="search"` still draws its own kind.
   - **O2 is met by a symbol at each group of parts.** A rail in several pieces is no miss any more; symbols inside one group are. What a group is, the drawing decides (`rule_layout/rail_groups.py`, written down in `experiments/rule_layout/OWNER_RULES.md`), and the distances in it are ours. It sees only what one straight wire could join: two symbols that a rail with a corner would join, or that stand on both sides of another wire, pass.
   - A net name with a slash (`P0/0`) is written on the board as it is, and KiCad's netlist of the sheet has `P0{slash}0` inside. `kicad-cli pcb drc --schematic-parity` then reports `net_conflict` on each pad, while `netlist_partition` compares the exported names, which have the slash back, and says `ok`. Both engines do this. Use a name without a slash.
   - A unit of a package that the spec wires no pin of and does not list by its number is not drawn (`sheet_layout.units_left_out`), its supply unit included. KiCad then reports `missing_unit` and, for supply pins, the error `missing_power_pin`; the sheet ships and KiCad's words are in `warnings`. Tie the inputs of a spare gate in the spec, and it is drawn.
@@ -4054,7 +4095,8 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   as far as its row says. This needs `input_voltage` and an output voltage.
 - **A MOSFET without an on-resistance at your gate voltage is `marginal` (#815)**, as its
   threshold says only when it starts to conduct. The value itself, or DigiKey's `Drive Voltage
-  (Max Rds On, Min Rds On)`, has to be given at your lowest gate voltage or less. With the
+  (Max Rds On, Min Rds On)`, has to be given at your lowest gate voltage or less; one that
+  names no gate voltage, or that is not listed, does not count (#835). With the
   second alone `warnings` says that the resistance there is not known: the figure shown is
   another gate voltage's.
 - **An amplifier's input range comes only from a saved table (#675).** No distributor lists it,

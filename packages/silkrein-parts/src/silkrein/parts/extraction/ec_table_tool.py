@@ -205,16 +205,21 @@ def _claims(r: dict) -> list[tuple[str, float]]:
             *dict.fromkeys((where, abs(v)) for where, v in ends)]
 
 
+#: ``TA = 25``, ``VR > 2.5``: a condition of the page's line, and no cell of its table.
+_STATED = re.compile(r"[=<>≤≥]\s*[-+±\u2013\u2212]?\s*\d[\d.,]*")
+
+
 def _joined(r: dict, page: _PageText) -> set[float]:
     """The row's own numbers that its page has only run together, as pypdf reads some tables:
     178 and 350 as 178350 (#821). They count on a line with the row's name or symbol alone,
-    and not as a number of its conditions: 2 and 5 are not the 25 of ``TA = 25 °C``."""
+    and not as a number of its conditions, nor as one that the page gives after an equals
+    sign: 2 and 5 are not the 25 of ``TA = 25 °C``."""
     if not page.joins:
         return set()
     names = [re.compile(r"(?<!\w)" + r"\s*".join(map(re.escape, "".join(n.split()))) + r"(?!\w)",
                         re.IGNORECASE) for n in (r["parameter"], r.get("symbol")) if n]
     printed = {v for ln in page.columns.splitlines() if any(n.search(ln) for n in names)
-               for v in _numbers(ln)}
+               for v in _numbers(_STATED.sub(" ", ln))}
     printed -= {v for where, v in _claims(r) if where not in ("min", "typ", "max")}
     cells = [abs(r[b]) for b in ("min", "typ", "max") if r.get(b) is not None]
     runs = [cells[i:j] for i in range(len(cells)) for j in range(i + 2, len(cells) + 1)]
