@@ -2114,7 +2114,7 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
 
   `decide_architecture → synthesize_filter → (triage_parts) → size_digital_filter_path → synthesize_power_tree → build_project → kicad-cli ERC → ngspice AC of the built sheet → check_bode_mask`.
 
-  If the mask fails, it retries at order+1, up to `max_attempts`. Every step is recorded in `pipeline` and `attempts`. `status` is one of 12 enumerated outcomes. With `out_dir=None` it stops at the spec.
+  If the mask fails, it retries at order+1, up to `max_attempts`. Every step is recorded in `pipeline` and `attempts`. `status` is one of 13 enumerated outcomes; a mask met with op-amps on the generic model is `verified_generic_model`, not `verified`, and `simulation_model` names the stand-in. With `out_dir=None` it stops at the spec.
 - **Filter synthesis** handles the butterworth, chebyshev and bessel families over passive_lc, sallen_key, mfb and rc topologies. The math is closed-form or numpy, values are snapped to the E-series, and an analytic check runs on the snapped values. The work is split across `filter_synth_{prototype,ladder,biquad,opamp,design,emit,verify}.py`.
 - **Power synthesis** (`power_synth_*.py`) works out rail merging, the current budget and an LDO-vs-switcher table. It then checks itself round trip by building the circuit and running `analysis/power_tree` plus `pin_voltage` on it.
 - **Templates:** `TEMPLATES` has only 3 entries, all NE555 (`ne555_astable`, `ne555_monostable`, `ne555_pwm`).

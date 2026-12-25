@@ -1381,7 +1381,21 @@ is brittle, and what to revisit.
   removes the sign assumption, not the vertices-only one. (5) *One scalar
   per call* (`measure`), and `cutoff_hz` / `*_at` are interpolated on the
   swept grid — a coarse `points_per_decade` shows up as measurement error.
-  (6) Values are read by the schematic convention (`1M` is one megohm,
+  (6) *What stayed fixed is named, and withholds a pass (#700)*:
+  `not_varied` lists every simulated device that kept one value, with the
+  reason, and `held_in_path` those that can move the measured node. With one
+  there, limits that hold give `pass: null` + `pass_varied_only: true`, not
+  `pass: true`, and a Monte Carlo is `partial: true`; a failed limit stays
+  `pass: false`. That includes the supply: a divider's `V1` counts until it
+  has a `reference` error term or is declared exact with
+  `tolerances={"V1": 0}`. A source passed in `sources` cannot take an error
+  term; write it in the netlist to vary it. The path is topology, not a
+  sensitivity: DC-conducting parts from the measured node outward, every pin
+  of an IC, stopping at a rail that voltage sources tie to ground (`ac` and
+  `tran` also go through C; `ac` does not count sources). So it can name a
+  part that only loads the node, and an op-amp's supply. Over temperature the
+  combined `pass` is now `false` when any temperature fails, also beside an
+  undecided one. (7) Values are read by the schematic convention (`1M` is one megohm,
   SR-2615 — this line used to say milliohm, the ngspice reading); the netlist
   is respelled to match on load and a nominal-vs-rewritten check still
   refuses the run when the two readings differ.
@@ -3987,6 +4001,12 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   does not compare how high the original's output goes; for a part in another
   package that needs other feedback resistors it says so in `parameters.note`
   and does not reject it.
+- **`synthesize_design` never simulates the picked op-amp (#700).** Every op-amp
+  runs as KiCad's generic `kicad_builtin_opamp` (GBW 400 kHz, 10 mV offset). A
+  design with op-amps that meets the mask has `status: "verified_generic_model"`;
+  `"verified"` is left for circuits of R / L / C only (ideal values). The result's
+  `simulation_model` and the trace evidence name the model and the parts it stood in
+  for. The trace still counts the mask as met: its verdict is `mask_check.ok`.
 - **`synthesize_design` picks an op-amp on listing figures (#584).** A part must
   pass the filter's own `opamp_check` with the numbers its listing publishes. A
   figure the listing leaves out (a supply limit, slew, noise) is named in the
