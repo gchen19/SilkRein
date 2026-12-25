@@ -490,6 +490,7 @@ def test_a_pipeline_whose_first_stage_ran_out_of_time_says_so(tmp_path, monkeypa
     board.write_text(EMPTY)
     monkeypatch.setattr(engines, "route_with_engine",
                         lambda *_a, **_k: {"ok": False, "timed_out": True, "reason": "cut"})
+    monkeypatch.setattr(hybrid, "_unavailable", lambda *_a: None)     # Trouting is an extra
     res = hybrid.route_hybrid(board, "trouting_then_krt", out_pcb=tmp_path / "o.kicad_pcb",
                               fr_route=None, krt_backend=None, krt_options=None, route_nets=None,
                               timeout_s=900.0, verify=False, cli=None, fr_version=None,

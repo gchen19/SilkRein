@@ -82,7 +82,8 @@ def test_explain_route_names_the_pad_and_probes_only_the_rest(tmp_path, monkeypa
 
     def probe(pcb, nets, **_kw):
         asked.append(nets)
-        return {"ok": True, "failed": {}, "opened": [], "closed": set(nets), "seconds": 1.0}
+        return {"ok": True, "failed": {}, "opened": [], "closed": set(nets),
+                "silent": set(), "seconds": 1.0}
     monkeypatch.setattr(ex, "_probe", probe)
     out = ex.explain_route(str(routed), str(before), cli=cli)
     assert out["causes"] == {"covered_pad": 2, "unfinished": 1} and asked == [["B"]]

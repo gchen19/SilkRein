@@ -92,8 +92,8 @@ def not_clean_reasons(errors_by_type: dict | None, unconnected: int | None) -> l
 
 
 #: Stages a route stops at with its board on disk, and what is missing or wrong there.
-_WITH_BOARD = {"isolation_unchecked": "no isolation verdict",
-               "isolation_gate": "isolation violations on the routed board"}
+STOPPED_WITH_BOARD = {"isolation_unchecked": "no isolation verdict",
+                      "isolation_gate": "isolation violations on the routed board"}
 
 
 def stamp_clean_verdict(result: Any) -> Any:
@@ -125,7 +125,7 @@ def stamp_clean_verdict(result: Any) -> Any:
         stage = result.get("stage")
         result["drc_clean"] = False
         result["not_clean_reasons"] = [
-            _WITH_BOARD.get(stage, "no routed board")
+            STOPPED_WITH_BOARD.get(stage, "no routed board")
             + (f" (stage {stage})" if stage else "")
             + (f": {str(why)[:200]}" if why else "")]
     else:

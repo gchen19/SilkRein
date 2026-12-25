@@ -983,6 +983,52 @@ def test_a_round_keeps_what_the_isolation_check_said(tmp_path, stage):
     out = loop.patch("r.kicad_pcb", {"net_order": ["A"]})
     assert out["ok"] and out.get("stage") == stage
     assert out.get("reason") == refused.get("reason")
+    assert (out["clean"], out["stopped_because"]) == ((False, None) if stage else (True, "clean"))
+    said = ex.explain_route(out["pcb_out"], cli=FakeCli(), probe=False)
+    assert said["clean"] is not bool(stage)
+    assert any("the isolation reason" in n for n in said["notes"]) is bool(stage)
+
+
+def test_a_first_board_the_isolation_check_refused_is_not_a_finished_loop(tmp_path):
+    """Its broken row may have been on the input, so it is no NEW error."""
+    loop, stopped = Loop(tmp_path, {}), {"ok": False, "stage": "isolation_gate", "reason": "x"}
+    good = loop.route
+    loop.route = lambda pcb, **kw: good(pcb, **kw) | stopped
+    loop.start()
+    loop.route = good
+    out = loop.patch("r.kicad_pcb", {"net_order": ["A"]})
+    assert out["round"] == 1 and out["better"] and out["best"]["round"] == 1
+
+
+def test_a_record_file_cannot_set_what_a_route_never_kept(tmp_path):
+    loop = Loop(tmp_path, {"r": 1})
+    loop.start(timeout_s=60.0)
+    file = run_record.record_path(tmp_path / "r.kicad_pcb")
+    doc = json.loads(file.read_text())
+    doc["route_args"] |= {"allow_builtin_rules": True, "rules_from": "/etc/x.kicad_pro"}
+    file.write_text(json.dumps(doc))
+    loop.patch("r.kicad_pcb", {"net_order": ["A"]})
+    assert loop.calls[-1]["timeout_s"] == 60.0
+    assert not {"allow_builtin_rules", "rules_from"} & set(loop.calls[-1])
+
+
+POUR = (' (zone (net 3) (net_name "GND") (layer "F.Cu") (hatch edge 0.5) (fill yes) '
+        '(polygon (pts (xy 1 1) (xy 9 1) (xy 9 9) (xy 1 9))))')
+
+
+@pytest.mark.parametrize("case", ["graded", "not graded", "changed since", "no record"])
+def test_pours_no_record_vouches_for_are_filled_before_the_board_is_judged(tmp_path, case):
+    routed = _files(tmp_path, routed_extra=POUR, record=case != "no record",
+                    facts={} if case == "not graded" else {"unconnected_after": 0})
+    if case == "changed since":
+        routed.write_text(routed.read_text() + "\n")
+    cli, filled = FakeCli(), {}
+    drc = cli.drc
+    cli.drc = lambda pcb, *, refill_zones, **kw: (
+        filled.setdefault(Path(pcb).name, refill_zones), drc(pcb, **kw))[1]
+    out = ex.explain_route(str(routed), str(tmp_path / "b.kicad_pcb"), cli=cli)
+    assert filled == {"b.kicad_pcb": True, "b.routed.kicad_pcb": case != "graded"}
+    assert any("filled again" in n for n in out["notes"]) is (case != "graded")
 
 
 @pytest.mark.parametrize("change", ["rules", "during", "in_place"])

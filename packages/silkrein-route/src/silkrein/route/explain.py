@@ -513,11 +513,11 @@ def _no_board(pcb: Path, before: Path | None, record: dict, notes: list[str]) ->
     }
 
 
-def _rows(before: Path, pcb: Path, facts: dict, cli, probe: dict | None):
+def _rows(before: Path, pcb: Path, facts: dict, cli, probe: dict | None, *, refill: bool):
     """``(rows, probes, geometry, new_problems' answer)``."""
     from .autorouter.routability_locate import BoardGeometry
     rules = ee.board_rules(before)
-    added, opens, by_type = new_problems(before, pcb, cli)
+    added, opens, by_type = new_problems(before, pcb, cli, refill=refill)
     geometry, table = BoardGeometry.load(before, pcb), net_table(rules["nets"])
     at_edge = any(v["type"] == "copper_edge_clearance" for v in added)
     sides = outline_sides(before) if at_edge else []
@@ -535,6 +535,20 @@ def _rows(before: Path, pcb: Path, facts: dict, cli, probe: dict | None):
                  if cut and not probes else
                  "no probe decided it" if probes else "not probed (probe=False)")
     return rows + _error_rows(added, rules, facts), probes, geometry, (added, opens, by_type)
+
+
+def _reservations(pcb: Path, record: dict, notes: list[str]) -> tuple[bool, bool]:
+    """``(KiCad must fill the pours again to grade this board, its route was refused)``, each
+    said in ``notes``."""
+    from .autorouter.route_verdict import STOPPED_WITH_BOARD
+    refill = not run_record.fill_is_current(pcb, record)
+    if refill and pour_outlines(pcb):
+        notes.append("no route record says the pours stored in this board are current, so it is "
+                     "graded with its pours filled again; the file itself is unchanged")
+    facts = record.get("facts") or {}
+    if held := facts.get("stage") in STOPPED_WITH_BOARD:
+        notes.append(f"the route was refused: {facts.get('reason') or facts['stage']}")
+    return refill, held
 
 
 def explain_route(pcb_path: str, before_pcb: str | None = None, *, probe: bool = True,
@@ -558,13 +572,14 @@ def explain_route(pcb_path: str, before_pcb: str | None = None, *, probe: bool =
         cli = KiCadCli()
     intent = intent_from_dict(record.get("intent") or {})
     facts = record.get("facts") or {} if record else {"no_record": True}
+    refill, held = _reservations(pcb, record, notes)
     try:
         rows, probes, geometry, (added, opens, by_type) = _rows(
             before, pcb, facts, cli,
             {"timeout_s": probe_timeout_s, "backend": backend, "derived":
              (record.get("route_args") or {}).get("derived_rules") is not False,
              "intent": intent}
-            if probe else None)
+            if probe else None, refill=refill)
     except DrcFailedError as exc:
         return _refuse(str(exc), error="drc_failed", notes=notes)
     regions = _regions(rows)
@@ -586,7 +601,7 @@ def explain_route(pcb_path: str, before_pcb: str | None = None, *, probe: bool =
     cap = max_rows if max_rows > 0 else None
     return {
         "ok": True, "pcb": str(pcb), "before_pcb": str(before),
-        "clean": not opens and not added,
+        "clean": not (opens or added or held),
         "open": len(opens), "new_errors": len(added),
         "new_errors_by_type": dict(Counter(v["type"] for v in added)),
         "errors_by_type": by_type,

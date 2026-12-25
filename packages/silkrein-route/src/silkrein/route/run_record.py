@@ -108,6 +108,13 @@ def write(routed: Path | str, *, source: Path | str, engine: str, best_arms, int
     return path
 
 
+def fill_is_current(pcb: Path | str, record: dict | None) -> bool:
+    """Do the pours stored in ``pcb`` belong to its copper? The route that wrote it filled them
+    when it had KiCad check the board, and only its record says so."""
+    return bool(record and (record.get("facts") or {}).get("unconnected_after") is not None
+                and record.get("routed_sha256") == sha256(pcb))
+
+
 def read(pcb: Path | str) -> tuple[dict | None, list[str]]:
     """``(record, notes)`` of a routed board. ``record["input"]`` is the resolved input
     board, or ``None`` when it is gone, and ``record["input_changed"]`` says whether it or its
@@ -122,6 +129,9 @@ def read(pcb: Path | str) -> tuple[dict | None, list[str]]:
         return None, [f"the route record cannot be read: {exc}"]
     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA:
         return None, ["the route record has another format"]
+    given = doc.get("route_args")                # a file anyone can write: only what a route kept
+    doc["route_args"] = {k: given[k] for k in REPLAY if k in given} if isinstance(
+        given, dict) else {}
     source = confine((path.parent / str(doc.get("input_pcb"))).resolve())
     here = sha256(pcb) if Path(pcb).is_file() else None
     if not doc.get("routed_sha256") and here and here != doc.get("left_sha256"):

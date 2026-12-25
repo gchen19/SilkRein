@@ -9,7 +9,8 @@ intent, the score, and which board is the best so far.
 * **The score is taken under the original board's rules.** A patch that lowers a clearance
   gains nothing: KiCad still grades the copper against the rule the board states.
 * **Clean means no open net and no new error.** ``drc_clean`` stays false on a board whose
-  own pads or outline break a rule, which no route can mend.
+  own pads or outline break a rule, which no route can mend. A board the isolation check
+  refused is never clean, though the rows it breaks may be there before the route.
 """
 from __future__ import annotations
 
@@ -77,13 +78,19 @@ def rounds_path(pcb: Path, record: dict) -> Path:
 def _rank(row: dict) -> tuple:
     """Smaller is better: a board first, then no new error, as ``engine="best"`` chooses."""
     if row.get("open") is None:
-        return (1, 0, 0, 0, 0, 0.0)
-    return (0, row["new_errors"] > 0, row["open"], row["new_errors"],
+        return (1, 0, 0, 0, 0, 0, 0.0)
+    return (0, _refused(row), row["new_errors"] > 0, row["open"], row["new_errors"],
             row.get("vias") or 0, row.get("track_mm") or 0.0)
 
 
+def _refused(row: dict) -> bool:
+    """The route wrote a board and an isolation check would not pass it."""
+    from .autorouter.route_verdict import STOPPED_WITH_BOARD
+    return row.get("stage") in STOPPED_WITH_BOARD
+
+
 def is_clean(row: dict) -> bool:
-    return row.get("open") == 0 and row.get("new_errors") == 0
+    return row.get("open") == 0 and row.get("new_errors") == 0 and not _refused(row)
 
 
 def _graded(board: Path, source: Path, cli) -> dict:
@@ -92,7 +99,8 @@ def _graded(board: Path, source: Path, cli) -> dict:
     if not board.is_file() or not (record and record.get("routed_sha256")):
         return {"vias": None, "track_mm": None, "open": None, "new_errors": None,
                 "new_errors_by_type": {}, "drc_errors_by_type": None}
-    added, opens, all_types = new_problems(source, board, cli)
+    added, opens, all_types = new_problems(
+        source, board, cli, refill=not run_record.fill_is_current(board, record))
     by_type: dict[str, int] = {}
     for v in added:
         by_type[v["type"]] = by_type.get(v["type"], 0) + 1
@@ -123,6 +131,8 @@ def _open_loop(pcb: Path, record: dict, path: Path, max_rounds: int, cli) -> dic
             "rounds": [{"round": 0, "board": pcb.name, "record": mine, "patch": None,
                         "intent": record.get("intent") or {}, "engine": record.get("engine_ran"),
                         "seconds": facts.get("route_secs"),
+                        **({k: facts.get(k) for k in ("stage", "reason")}
+                           if _refused(facts) else {}),
                         **_graded(pcb, record["input"], cli)}]}
 
 

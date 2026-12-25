@@ -63,16 +63,18 @@ def _report(pcb: Path, rules_of: Path, cli, *, refill: bool) -> dict:
     return res.report
 
 
-def new_problems(before: Path, pcb: Path, cli) -> tuple[list[dict], list[dict], dict]:
+def new_problems(before: Path, pcb: Path, cli, *,
+                 refill: bool = False) -> tuple[list[dict], list[dict], dict]:
     """``(new errors, opens, all errors by type)`` of ``pcb`` under ``before``'s rules, the
     same errors ``autoroute``'s verdict counts, and every net the route brought into a mask
     opening drawn on the board (:mod:`.mask_bridges`). ``before`` is graded with its pours
     filled in memory: what the pour breaks by itself (a starved thermal) is not the route's
-    error. Raises :class:`DrcFailedError` when either board could not be graded."""
+    error. ``refill`` does the same to ``pcb``, for one whose stored pours may be old. Raises
+    :class:`DrcFailedError` when either board could not be graded."""
     from silkrein.core.drc_delta import match_violations
 
     from .autorouter.route_verdict import is_routing_error
-    reports = [_report(before, before, cli, refill=True), _report(pcb, before, cli, refill=False)]
+    reports = [_report(before, before, cli, refill=True), _report(pcb, before, cli, refill=refill)]
     had, has = ([v for v in r.get("violations") or [] if v.get("severity", "error") == "error"]
                 for r in reports)
     (openings_had, had_rest), (openings_has, has_rest) = by_opening(had), by_opening(has)
