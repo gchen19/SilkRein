@@ -11,8 +11,10 @@ from __future__ import annotations
 import math
 
 from silkrein.server.design_review_table import (
+    ITEMS,
     Review,
     crashed,
+    items_by_reason,
     na,
     row,
     short,
@@ -322,7 +324,10 @@ def pin_voltage(r: Review) -> dict:
 
 
 def connector_protection(r: Review) -> dict:
-    from silkrein.analysis.analysis.connector_protection import check_connector_protection
+    from silkrein.analysis.analysis.connector_protection import (
+        WAIVER_PROPERTY,
+        check_connector_protection,
+    )
     if not r.sch:
         return na(_NO_SCH)
     given = r.args("connector_protection")
@@ -341,6 +346,11 @@ def connector_protection(r: Review) -> dict:
             for x in errors]
     out = row(got["error_count"], rows, warnings=got["warning_count"],
               external=got["external_count"], waived_pins=got["waived_count"])
+    if got["waived"]:
+        out[ITEMS] = items_by_reason(
+            (f"{w['ref']}.{w['pin']}", w["reason"],
+             "inputs.connector_protection.waivers" if w["source"] == "argument"
+             else f"{WAIVER_PROPERTY} property of {w['ref']}") for w in got["waived"])
     return with_gaps(out, gaps, done=got["external_count"], noun="connectors or clamps",
                      nothing="no external connector recognised or declared")
 

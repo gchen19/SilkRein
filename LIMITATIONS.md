@@ -3407,6 +3407,16 @@ linking requirement → check → evidence. What it cannot do:
   `drc.report.unconnected_items.len() == 0` against "DRC shall be clean" proves
   zero unconnected items, not zero violations. The field and `pass_when` are
   in the file and in every export so a reviewer can see what was claimed.
+- **A design review that relied on waivers reads `pass_with_waivers`, not `pass` (#829).** A
+  criterion `{"op": "eq", "value": "pass"}` on `design_review`'s `verdict` therefore fails such
+  a review; to accept one, say so: `{"op": "in", "value": ["pass", "pass_with_waivers"]}`. The
+  word covers waived rows (`waived`) and connector pins waived one by one
+  (`inputs.connector_protection.waivers`, or an `ESD_Waiver` property), listed in
+  `waived_items`; the connector row itself can still read `pass`. A pin waiver has a reason and a
+  source but no name: neither of its two forms asks who gave it. KiCad's own ERC and DRC
+  exclusions are not honoured: an excluded error is still a finding of the `erc` or `drc` row. A
+  whole check set to "ignore" in the project's severities gives no violation, and the review
+  does not mention it.
 - **An `ok` that only means "it ran" is no verdict (#589).** `triage_parts`
   says `ok: true` when every candidate fails; read `selection_ok`, which is
   true when the best part meets every constraint (a marginal one does not).
