@@ -30,6 +30,7 @@ from silkrein.parts.extraction.generate_part_sources import (
     PartRequest,
     _find_ul_bundle_in_dir,
     _near_ul_bundles,
+    _try_cern,
     _try_digikey,
     _try_kicad_builtin,
     _try_lcsc,
@@ -44,6 +45,7 @@ from silkrein.parts.extraction.part_checkpoint import find_checkpoints
 _KICAD = "tier-1.5 (KiCad stock)"
 _CHECKPOINT = "tier-1 (checkpoint)"
 _UL = "tier-3.5 (Ultra Librarian)"
+_CERN = "tier-3.7 (CERN)"
 _LCSC = "tier-4 (LCSC)"
 _LOCAL = "tier-2 (local PDF)"
 _FETCH = "tier-3 (fetch+extract)"
@@ -128,6 +130,8 @@ def generate_part(
     allow_kicad_lib: bool = True,
     banking: str = "auto",
     multi_unit: str = "auto",
+    allow_cern: bool = True,
+    cern_part: str | None = None,
 ) -> GeneratePartResult:
     """Generate a complete KiCad part (``.kicad_mod`` + ``.kicad_sym``) from
     just a part number.
@@ -135,8 +139,8 @@ def generate_part(
     A part somebody else drew and checked comes first; a part built here from a
     datasheet comes after (#576). The sources, in the order they are asked:
 
-      1. **An explicit Ultra Librarian bundle** (``ul_bundle``) — the caller
-         chose this file for this part.
+      1. **An explicit Ultra Librarian bundle** (``ul_bundle``), or an entry of
+         CERN's index (``cern_part``) — the caller chose it for this part.
       2. **KiCad's stock libraries** (``allow_kicad_lib``) — local, free. Taken
          only when the number proves the package: ``NE555DR`` is KiCad's
          ``NE555D`` on a reel. ``NE555PWR`` is a TSSOP-8 and KiCad's ``NE555P``
@@ -151,15 +155,19 @@ def generate_part(
          whose extraction names this number (``LM358`` inside the one for
          ``LM358DGKR``), has a package nobody asked for: it is never
          ``confirmed``, and the reason names the package.
-      5. **LCSC / EasyEDA** (``allow_lcsc_fallback``) — only the hit with exactly
+      5. **CERN's KiCad libraries** (``allow_cern``, #827) — by order code, free,
+         no key. A part CERN draws in several ways is not taken: the reason names
+         the entries for ``cern_part``. ``allow_fetch=False`` uses only what was
+         downloaded before; ``$SILKREIN_CERN_LIB`` names a clone, or is ``off``.
+      6. **LCSC / EasyEDA** (``allow_lcsc_fallback``) — only the hit with exactly
          this part number. Community CAD: marked so in ``warnings``. Needs the
          optional ``[lcsc]`` dependency.
-      6. **Local PDF** — a ``datasheet.pdf`` in the corpus, extracted and saved
+      7. **Local PDF** — a ``datasheet.pdf`` in the corpus, extracted and saved
          as a checkpoint (unless ``save_checkpoint=False``).
-      7. **Fetch + extract** (``allow_fetch``) — the manufacturer's PDF, resolved
+      8. **Fetch + extract** (``allow_fetch``) — the manufacturer's PDF, resolved
          via :func:`infer_manufacturer` when ``manufacturer`` is omitted and
          saved as ``<out_dir>/<slug>.datasheet.pdf``.
-      8. **DigiKey** (``allow_digikey_fallback``, OFF by default) — its "EDA
+      9. **DigiKey** (``allow_digikey_fallback``, OFF by default) — its "EDA
          Models" link is an interactive Ultra Librarian portal page, not a
          bundle; a live test got 0 usable CAD of 15 parts
          (``design/phase_10b_retrieval_coverage_findings.md``).
@@ -179,8 +187,8 @@ def generate_part(
     useful for "use only what's cached" workflows where token-spending
     requires explicit opt-in. Set ``allow_fetch=False`` to refuse network
     PDF downloads (LCSC still allowed unless explicitly disabled). To insist on
-    a part built from the datasheet, set ``allow_kicad_lib=False`` and
-    ``allow_lcsc_fallback=False``.
+    a part built from the datasheet, set ``allow_kicad_lib=False``,
+    ``allow_cern=False`` and ``allow_lcsc_fallback=False``.
 
     **Ultra Librarian** has no scriptable download API, so the workflow is: log
     into your UL account, export the part as a KiCad bundle, and point kicad_mcp
@@ -208,8 +216,8 @@ def generate_part(
 
     ``out_dir`` defaults to ``./kicad_mcp_generated/<slug>/``. Returns a
     :class:`GeneratePartResult` — ``source`` tells which source it was
-    (``"ultralibrarian" | "kicad_builtin" | "checkpoint" | "lcsc" |
-    "local_pdf" | "fetched_pdf" | "digikey"``). ``estimated_cost_usd`` counts
+    (``"ultralibrarian" | "kicad_builtin" | "checkpoint" | "cern" |
+    "lcsc" | "local_pdf" | "fetched_pdf" | "digikey"``). ``estimated_cost_usd`` counts
     every extraction of the call, a failed one too: ~$0.50 for each, 0 without.
 
     When ``library_dir`` is set, the generated part is ALSO registered with
@@ -250,6 +258,10 @@ def generate_part(
         if done:
             return done
 
+    if cern_part and (done := tiers.adopt(
+            _CERN, _try_cern(req, cern_part=cern_part, offline=not allow_fetch))):
+        return done
+
     if not allow_kicad_lib:
         tiers.skip(_KICAD, "allow_kicad_lib=False so it was skipped")
     elif done := tiers.adopt(_KICAD, _try_kicad_builtin(req)):
@@ -261,6 +273,12 @@ def generate_part(
             return done
 
     if done := _from_checkpoint(tiers, corpus, slug, build):
+        return done
+
+    if not allow_cern:
+        tiers.skip(_CERN, "allow_cern=False so it was skipped")
+    elif not cern_part and (
+            done := tiers.adopt(_CERN, _try_cern(req, offline=not allow_fetch))):
         return done
 
     spare: Adopted | None = None

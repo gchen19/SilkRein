@@ -289,12 +289,12 @@ def _predict_next_tier(
     """The step ``generate_part`` would take from what is cached, and its cost.
 
     It asks its sources in this order (#576): KiCad's own libraries, a
-    checkpoint, LCSC with the exact number, a local PDF, a fetched PDF, DigiKey.
-    KiCad and LCSC cost nothing, but whether they have the part is not known
+    checkpoint, CERN, LCSC with the exact number, a local PDF, a fetched PDF, DigiKey.
+    KiCad, CERN and LCSC cost nothing, but whether they have the part is not known
     without asking, so ``asked_first`` names the ones that may answer before
     this step is reached.
     """
-    free = ["kicad_builtin", "lcsc"]
+    free = ["kicad_builtin", "cern", "lcsc"]
     if checkpoint["available"]:
         return {"tier": "checkpoint", "estimated_cost_usd": 0.0, "asked_first": free[:1]}
     if local_pdf["available"]:

@@ -9,7 +9,7 @@ input).
 
 1. **Use an existing part when the part number really matches.** Order: a bundle the
    user passed, KiCad's own libraries, a downloaded Ultra Librarian folder, an earlier
-   extraction, LCSC/EasyEDA, the datasheet, and DigiKey if asked for. A match must
+   extraction, CERN's KiCad libraries (#827), LCSC/EasyEDA, the datasheet, and DigiKey if asked for. A match must
    name the same package: `mpn_match.py` separates the parts of an order code that
    change the package from the ones that change reel, grade or temperature. An earlier
    extraction made for another order code can be used but is never `confirmed`.
@@ -77,7 +77,7 @@ and symbol. Useful pieces exist for single steps.
 | KiCad stock libraries | CC-BY-SA 4.0 with a design exception | first source, and the reference for step 5 |
 | KiCad footprint generator | GPL-3.0-or-later | rebuilt 1,491 of 1,491 stock footprints tried. Can be run as a separate program; must not be imported |
 | KiCad KLC checker | GPL-3.0 | separate style check. It gave the same report for four deliberately wrong SOIC-8 footprints, so it says nothing about copper |
-| CERN KiCad libraries | CERN-OHL-P-2.0 | candidate source: 24,585 part numbers. Pin numbers agree with KiCad's for 408 of 482 shared parts, so it needs step 5 as well |
+| CERN KiCad libraries | CERN-OHL-P-2.0 | a source since #827: 20,000 order codes. Pin numbers agree with KiCad's for 408 of 482 shared parts, so step 5 runs on it as well |
 | STM32 open pin data | BSD-3-Clause | candidate pin source for STM32 |
 | easyeda2kicad | AGPL-3.0 | converts LCSC parts. Runs as a separate program (#600) |
 | KiPart | MIT | writes symbols from a table, but somebody must choose sides and types |
@@ -88,7 +88,7 @@ footprints of irregular packages.
 
 ## Not done
 
-- The CERN and STM32 sources.
+- The STM32 source.
 - A second, blind reading of the datasheet compared pad by pad. `land_pattern_check`
   reviews the first reading instead.
 - A paid run on real datasheets with the new input schema.

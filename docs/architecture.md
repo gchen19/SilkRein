@@ -700,10 +700,11 @@ Other packages:
 
 **a. Footprint backend registry** (`footprints/backends.py`, 50 lines; `footprints/registry.py`, 465 lines)
 - `FootprintBackend` is a `runtime_checkable` Protocol with `name`, `available() -> (bool, why)` and `fetch(FootprintQuery, out_dir) -> FootprintArtifact`.
-- Backends are registered by zero-arg factory (`register_backend`, `registry.py:44`). The defaults are `lcsc`, `digikey`, `ultralibrarian`, `kicad_builtin` and `mouser` (`registry.py:98-111`).
-- `DEFAULT_BACKEND_ORDER = ("kicad_builtin", "lcsc", "digikey", "ultralibrarian")` (`registry.py`). `mouser` is registered but is **not** in the default order. Mouser is metadata-only, and its `fetch` is a no-CAD stub (`mouser.py:749`).
+- Backends are registered by zero-arg factory (`register_backend`, `registry.py:44`). The defaults are `cern`, `lcsc`, `digikey`, `ultralibrarian`, `kicad_builtin` and `mouser` (`registry.py:98-111`).
+- `DEFAULT_BACKEND_ORDER = ("kicad_builtin", "cern", "lcsc", "digikey", "ultralibrarian")` (`registry.py`). `mouser` is registered but is **not** in the default order. Mouser is metadata-only, and its `fetch` is a no-CAD stub (`mouser.py:749`).
 - `fetch_footprint` (`registry.py:311-396`) works through the order. If `available()` is false it skips the backend, unless the caller passed `extra` (for example an offline UL bundle). Otherwise it calls `fetch` into a sibling scratch dir `.<pretty>.fetch_scratch`. On the first success it runs `adopt_artifact`, which copies the files into the `.pretty` and writes a provenance sidecar (`write_provenance`). It never raises on normal failures: it returns a `FetchResult` with an `attempts` list.
 - Per backend:
+  - `cern.py` reads CERN's KiCad libraries (#827) through `cern_library.py`: a bare git repository in the cache that holds one pinned commit and fetches a file's blob on first use, or the clone `$SILKREIN_CERN_LIB` names. It matches the order code, refuses a part drawn in several ways, and repairs its copy (pin types, `${…}` placeholders, dead 3D links).
   - `lcsc.py` runs `easyeda2kicad` (AGPL) as a separate process through `easyeda_process.py`, the one file that imports it (#600): it uses the LCSC id directly when the query is `C\d+`, otherwise it needs an exact part-number match (#576), then post-normalises the generated footprint's `attr`.
   - `digikey.py` (1,140 lines) handles OAuth client-credentials and the media lookup.
   - `ultralibrarian.py` adopts a local `ul_bundle` offline, or else delegates to DigiKey.
@@ -717,10 +718,11 @@ The real order, as the code runs it:
 2. KiCad stock library (`_try_kicad_builtin`). It finishes only when the stock symbol names a footprint; a symbol-only hit falls through.
 3. A folder of downloaded UL bundles (`ul_dir`).
 4. Checkpoint JSON in `<corpus>/extraction_checkpoints/`.
-5. LCSC/EasyEDA, on an exact part number only.
-6. Local corpus PDF, then LLM extraction.
-7. Datasheet URL resolve + fetch, then extraction. Missing or unnamed pins trigger a second pinout pass (`extract_pinout_table`).
-8. DigiKey/UL. It is **off by default** (`allow_digikey_fallback=False`). The docstring records 0/15 usable CAD from DigiKey: its "EDA Models" link is a gated UL portal page.
+5. CERN's KiCad libraries, by order code.
+6. LCSC/EasyEDA, on an exact part number only.
+7. Local corpus PDF, then LLM extraction.
+8. Datasheet URL resolve + fetch, then extraction. Missing or unnamed pins trigger a second pinout pass (`extract_pinout_table`).
+9. DigiKey/UL. It is **off by default** (`allow_digikey_fallback=False`). The docstring records 0/15 usable CAD from DigiKey: its "EDA Models" link is a gated UL portal page.
 
 Each failed tier keeps its reason (`tier3_reason`, `tier4_reason`, …), and those reasons are folded into the final error. Helpers live in `generate_part_{build,sources,checks,format,result,threed}.py`, 2,514 lines in all. A successful build:
 - writes `.kicad_mod` and `.kicad_sym`, with symbol layout chosen by `banking=` / `multi_unit=` (`symbols/banking.py`, `multi_unit.py`);

@@ -142,6 +142,44 @@ def parse_package_name(name: str) -> PackageSpec | None:
         ep_size_mm=ep)
 
 
+# IPC-7351, as CERN and Ultra Librarian write it, in 1/100 mm: QFN65P500X500X100-21N-S325
+# is family, pitch, two sizes, height, lands, and the exposed pad when there is one.
+_IPC_NAME = re.compile(
+    r"P?(SOIC|SOP|QFP|QFN|SON|DFN|SOT)(\d+)P(\d+)X(\d+)(?:X(\d+))?-(\d+)[A-Z]?"
+    r"(?:-(?:S(\d+)|R(\d+)X(\d+)))?(?:_\w+)?", re.IGNORECASE)
+#: What IPC calls just "SOT", by pitch and lead span in 1/100 mm, and its lead counts.
+_IPC_SOT = ((95, 230, 290, "SOT-23", (3, 5, 6)), (65, 260, 290, "SOT-23", (8,)),
+            (65, 200, 230, "SC-70", (3, 5, 6)))
+#: And its "SOP" at 0.65 mm and less, by lead span.
+_IPC_SOP = ((470, 510, "MSOP"), (610, 670, "TSSOP"), (760, 830, "SSOP"))
+
+
+def parse_ipc_name(name: str) -> PackageSpec | None:
+    """An IPC-7351 footprint name as a spec; ``None`` when it is not one, or is one
+    of the many outlines IPC calls "SOT" that this does not tell apart."""
+    m = _IPC_NAME.fullmatch(name)
+    if m is None:
+        return None
+    family, pitch, first = m[1].upper(), int(m[2]), int(m[3])
+    lands = int(m[6])
+    if family == "SOT":
+        code = next((c for p, low, high, c, counts in _IPC_SOT
+                     if p == pitch and low <= first <= high and lands in counts), None)
+        return PackageSpec(code, lands) if code and not (m[7] or m[8]) else None
+    ep = (m[7], m[7]) if m[7] else (m[8], m[9]) if m[8] else None
+    leadless = family in ("QFN", "SON", "DFN") and m[5]
+    if family == "SON":
+        family = "DFN"
+    elif family == "SOP" and pitch <= 65:
+        family = next((n for low, high, n in _IPC_SOP if low <= first <= high), family)
+    return PackageSpec(
+        family=family, pins=lands - 1 if ep else lands, pitch_mm=pitch / 100,
+        # of a part with leads the name gives the span over them, not the body
+        body_mm=(first / 100, int(m[4]) / 100) if leadless else None,
+        has_ep=True if ep else None,
+        ep_size_mm=(int(ep[0]) / 100, int(ep[1]) / 100) if ep else None)
+
+
 # --- packages whose number is a name ----------------------------------------------
 
 _SMD, _THT, _DIODE = "Package_TO_SOT_SMD", "Package_TO_SOT_THT", "Diode_SMD"
@@ -591,8 +629,9 @@ def query_from_footprint(fp: Footprint, name: str | None = None) -> PackageQuery
     a package with one."""
     name = name or fp.name
     drawn = measure_package(fp)
-    spec = parse_package_name(name)
-    text = _PART_PREFIX.sub("", plain(name).strip())
+    ipc = parse_ipc_name(name)
+    spec = ipc or parse_package_name(name)
+    text = ipc.family if ipc else _PART_PREFIX.sub("", plain(name).strip())
     if _NOT_THE_PACKAGE.search(name) or _REVERSED.search(name):
         return None
     coded = _CHIP_NAME.match(text) or any(re.match(p, text) for p, _ in _NAMED)
@@ -619,5 +658,5 @@ __all__ = [
     "AMBIGUOUS", "FOUND", "INSUFFICIENT", "NONE", "TABBED", "UNAVAILABLE",
     "PackageCandidate", "PackageQuery", "PackageReferenceResult", "PackageSpec",
     "find_package_reference", "footprint_roots", "is_another_gull_wing",
-    "parse_package_name", "query_from_footprint",
+    "parse_ipc_name", "parse_package_name", "query_from_footprint",
 ]
