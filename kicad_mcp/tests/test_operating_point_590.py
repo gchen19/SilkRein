@@ -711,6 +711,8 @@ def test_a_silent_listing_does_not_displace_a_row_that_says_another_output(outpu
 # -- what the parts' own ratings say of the operating point --------------------------------
 
 def _outside(part_class, point, **params):
+    if part_class == "mosfet":          # one without an on-resistance is named for that (#835)
+        params["Rds On (Max) @ Id, Vgs"] = "9mOhm @ 8A, 4.5V"
     res = triage_parts({"part_class": part_class, "operating_point": point},
                        [{"mpn": "A", "parameters": params}])
     assert res["ok"], res

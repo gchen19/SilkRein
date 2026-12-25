@@ -150,9 +150,31 @@ def test_a_saved_row_at_the_projects_gate_voltage_settles_it():
     assert "rds_on" not in _open(res, "A") and not _said(res, "gate voltage is not known")
 
 
-def test_a_fet_without_an_on_resistance_is_named():
-    res = _ask("mosfet", GATE_3V, [_fet("A", None, None)], LOW_THRESHOLD)
-    assert _said(res, "gate voltage is not known for A (none is listed)")
+@pytest.mark.parametrize("drive", [None, "4.5V, 10V"])
+@pytest.mark.parametrize(("rds", "shown"), [(None, "not listed"), ("9mOhm", "0.009 ohm")])
+def test_an_on_resistance_for_no_gate_voltage_shows_nothing(rds, shown, drive):     # #835
+    res = _ask("mosfet", GATE_3V, [_fet("A", rds, drive)], LOW_THRESHOLD)
+    chk = _open(res, "A")["rds_on"]
+    assert res["selection_ok"] is False and chk["actual"] == shown
+    assert "project is 3 V to 3.3 V" in chk["note"]
+    assert ("from 4.5 V on" in chk["note"]) == (drive is not None)
+    assert _said(res, f"A does not cover the operating point: rds_on is {shown}")
+
+
+@pytest.mark.parametrize("rds", [None, "9mOhm"])
+def test_the_listings_drive_voltage_is_enough_to_pass(rds):
+    res = _ask("mosfet", GATE_3V, [_fet("A", rds, "2.5V, 8V")], LOW_THRESHOLD)
+    assert res["selection_ok"] is True
+    assert _said(res, "though the listing has one at 2.5 V")
+
+
+@pytest.mark.parametrize("drive", ["4.5V, 10V", "-4.5V, -10V"])
+@pytest.mark.parametrize(("gate", "ok"), [(-10, True), (-4.5, True), (-3, False)])
+def test_a_p_channel_fet_is_judged_by_the_size_of_its_gate_voltage(drive, gate, ok):
+    fet = _fet("P", None if ok else "9mOhm", drive, "-30 V", **{"FET Type": "P-Channel"})
+    res = _ask("mosfet", {"gate_voltage": q(gate, "V")}, [fet],
+               {"field": "drain_source_voltage", "op": ">=", "value": 20, "unit": "V"})
+    assert res["selection_ok"] is ok
 
 
 def test_a_limit_on_the_on_resistance_says_it_itself():
@@ -249,6 +271,9 @@ def test_a_stated_transition_time_gives_the_switching_loss():
     assert loss["terms"]["switching loss"] == pytest.approx(16 * 5 * 20e-9 * 100e3)
     assert loss["terms"]["on-resistance"] == pytest.approx(25 * .005)
     assert res["selection_ok"] is True and not _said(res, "conduction alone")
+    [chk] = [c for c in entry(res, "A")["evaluation"]["checks"]
+             if c["field"] == "junction_temperature"]
+    assert "a diode's recovery are not counted" in chk["note"]          # #835
 
 
 def test_without_it_the_ranking_says_what_is_missing():

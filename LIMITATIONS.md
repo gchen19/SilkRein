@@ -4039,7 +4039,8 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   as far as its row says. This needs `input_voltage` and an output voltage.
 - **A MOSFET without an on-resistance at your gate voltage is `marginal` (#815)**, as its
   threshold says only when it starts to conduct. The value itself, or DigiKey's `Drive Voltage
-  (Max Rds On, Min Rds On)`, has to be given at your lowest gate voltage or less. With the
+  (Max Rds On, Min Rds On)`, has to be given at your lowest gate voltage or less; one that
+  names no gate voltage, or that is not listed, does not count (#835). With the
   second alone `warnings` says that the resistance there is not known: the figure shown is
   another gate voltage's.
 - **An amplifier's input range comes only from a saved table (#675).** No distributor lists it,
