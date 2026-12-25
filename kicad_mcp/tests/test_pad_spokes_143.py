@@ -168,7 +168,8 @@ def test_the_verdict_is_taken_again_and_the_old_warning_goes(board, monkeypatch)
     cli = Kicad()
     # ok False, as the isolation gate says it of a board it wrote
     res, graded = _route(board, monkeypatch, cli=cli, answer={
-        "ok": False, "engine": "krt", "drc_before": {}, "drc_after": starved, "warnings": [
+        "ok": False, "stage": "isolation_gate", "engine": "krt", "drc_before": {},
+        "drc_after": starved, "warnings": [
             "route added DRC errors {'starved_thermal': 1} — see drc_errors_added_by_type", "x"]})
     staged = Path(res["intent_staged_pcb"])
     assert graded == [(staged, 2)] and cli.rules == {staged}
