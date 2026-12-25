@@ -6313,8 +6313,9 @@ flow depends on them, neither is a gate.
   copper and only re-read under the mask — done since SR-3497 (the bandpass
   entry below). (2) The
   chip-antenna surrogate rig (`2270-v1`) and its frozen feed rule carry no
-  mask: its records were fitted on the rig as drawn. (3) `simulate_microstrip`,
-  the coupled-pair / crosstalk rigs and the patch control have no mask. (4)
+  mask: its records were fitted on the rig as drawn (#102 entry below). (3) The patch
+  control has no mask; `simulate_microstrip` and the coupled-pair / crosstalk rigs draw it
+  since #102. (4)
   The coat on a trace's side walls, the coat over via pads, loss in the mask,
   and the laminate-filled clearance gaps the exporter carves in a pour. (5)
   **A masked board needs air between it and the absorber.** The stub-notch
@@ -6327,6 +6328,16 @@ flow depends on them, neither is a gate.
   notch reads 2.3302 GHz (-6.8 % of f0) against 2.4907 GHz on the gate's box,
   so the gate's 0.6 % agreement is a property of its box as much as of the
   stub. Neither is settled here.
+- **The line rigs draw a declared mask since #102; the chip-antenna rig does not.**
+  `simulate_microstrip` and the coupled-pair / crosstalk rig carry the coat a stackup
+  declares over the signal layer, and the closed form beside them follows it
+  (`analytic.basis: "masked"`). They show 62-65 % of the 2-D solve's shift on a single line
+  (-2.3 % against -3.5 % of Z0 for 0.37 mm on 0.2 mm FR4): sheet copper has no coated side
+  wall. On a tight pair (0.37 / 0.2 / 0.2 mm) k rises 7.9 % and the FEXT peak falls 1.7 dB. The
+  crosstalk models are still bare copper, and a masked point says so. The chip-antenna
+  surrogate stays bare, because its record was fitted bare: a solve on a board that
+  declares a mask warns, and only its deltas are to be read. A re-fit is over 2 hours of
+  solving. `design/openems_102_line_rigs_mask_2026-12-25.md`.
 - **Which mask an antenna or a distributed element gets by default (SR-3500).**
   The 12-11 decision, one rule on every surface that builds its own board
   (`core/authoring/mask_default.py::choose_mask`): the caller's mask wins
@@ -6362,8 +6373,7 @@ flow depends on them, neither is a gate.
   coupled sections — its sections are solved under the coat since SR-3497 (next
   entry); (4) a board that declares a mask by
   default now meets the stub-notch box caveat of the SR-3305 entry (item 5) —
-  not re-measured here; (5) the stripline coupon and `openems_simulate_microstrip`
-  take no mask.
+  not re-measured here; (5) the stripline coupon takes no mask: a buried strip has none.
 - **The edge-coupled bandpass is bare copper too, and only one fixture's
   response is field-solved (SR-3119, SR-3157).** `synthesize_distributed_element` solves each coupled
   section's width and gap for its Z0e / Z0o on the coupled-microstrip model
