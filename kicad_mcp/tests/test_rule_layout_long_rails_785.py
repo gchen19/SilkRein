@@ -12,6 +12,7 @@ from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.counts import metrics
 from silkrein.schematic.authoring.rule_layout.grid import G
 from silkrein.schematic.authoring.rule_layout.long_rails import LONG, split_long_rails
+from silkrein.schematic.authoring.rule_layout.loops import way_between
 from silkrein.schematic.authoring.rule_layout.paint import tidy
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.scene import Scene
@@ -96,6 +97,25 @@ def test_a_symbol_at_the_end_of_a_long_wire_comes_to_its_pin():
     d.powers = [("GND", far, 0), ("GND", b, 0)]
     assert split_long_rails(d, MODEL, Scene, _faults)
     assert sorted(d.powers) == [("GND", a, 0), ("GND", b, 0)]
+    assert netcheck(d) == set()
+
+
+def test_a_part_that_is_cut_off_joins_the_rail_of_its_neighbour():
+    """R3 hung from the far R2 and not from R1 beside it. It gets no symbol of its own."""
+    d = Drawing(written("R1 | 10k\nR2 | 10k\nR3 | 10k",
+                        "GND: R1.2 R2.2 R3.2\nA: R1.1\nB: R2.1\nC: R3.1"))
+    d.place("R1", (20 * G, 40 * G))
+    d.place("R3", (32 * G, 40 * G))
+    d.place("R2", (32 * G, (50 + LONG) * G))
+    r1, r2, r3 = (next(q.at for q in d.pins(r) if q.net == "GND") for r in ("R1", "R2", "R3"))
+    aside = round(r3[0] + 5 * G, 4)
+    d.wire("GND", r3, (r3[0], r3[1] + G), (aside, r3[1] + G), (aside, r2[1]), r2)
+    d.powers = [("GND", r1, 0), ("GND", r2, 0)]
+    tidy(d)
+    assert netcheck(d) == set()
+    assert split_long_rails(d, MODEL, Scene, _faults)
+    assert sorted(d.powers) == [("GND", r1, 0), ("GND", r2, 0)]
+    assert way_between(d, "GND", r1, r3)
     assert netcheck(d) == set()
 
 

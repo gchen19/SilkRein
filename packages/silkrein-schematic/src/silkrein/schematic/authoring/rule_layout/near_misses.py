@@ -186,7 +186,7 @@ def _step_aside(d, scene, worth, wire, way):
 
 
 def _lead(d, scene, worth, wire, run, to):
-    """Move the upright ``run`` of the wire to the place ``to``, if that mends more than it harms."""
+    """Move the upright ``run`` of the wire to the place ``to``, if that mends more than it adds."""
     if run is None:
         return False
     net, save, was, joined = wire[0], list(d.wires), worth(d), netcheck(d)

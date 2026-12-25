@@ -10,6 +10,7 @@ import itertools
 import re
 from collections import defaultdict
 
+from .guards import wired_whole
 from .net_use import is_auto_name
 from .pulls import APART
 from .split_nets import real
@@ -98,7 +99,8 @@ def named_at_pins(m):
     bundle. A header with half of its rows by name and half by wire is harder to read."""
     like = {n for ns in families(m) for n in ns}
     along = _bundles(m, BUS_MIN, {n for n in _between(m) if not is_auto_name(real(n))})
-    return {real(n) for ns in (like, *(b for b in along if like & set(b))) for n in ns}
+    out = {n for ns in (like, *(b for b in along if like & set(b))) for n in ns}
+    return {real(n) for n in out} - wired_whole(m, out)
 
 
 def _bundles(m, least, nets):

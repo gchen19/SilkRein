@@ -1,0 +1,45 @@
+"""A part that protects the lines of a connector is wired to it (O16: "not directly connected to
+the USB-C connector, which is needed to express that it is to protect the input"), also where the
+lines go on by name.
+"""
+
+from __future__ import annotations
+
+import re
+
+from .split_nets import real
+from .values import PLUGS
+
+_CLAMP = re.compile(
+    r"^(USBLC\d|TPD\d+[EFS]|PRTR5V|PESD\d|ESD[A-Z]*\d|[LN]?ESD\d|SM[ABCF]J|SMF\d|P[46](KE|SMB)"
+    r"|SP05\d|SP30[0-5]\d|RCLAMP|(SZ)?NUP\d|IP4\d{3}|D3V3|CDSOT|SRV05|SM712|P?TVS|D_TVS|CM12\d\d"
+    r"|ECMF|DT1240|Varistor)",
+    re.IGNORECASE,
+)
+
+
+def clamps(m):
+    """The chips and diode arrays whose number or symbol says that they protect lines."""
+    return {
+        r for r in m.dev
+        if m.d.kinds.get(r) not in PLUGS and any(
+            _CLAMP.match(s or "") for s in (m.d.parts[r].value, m.d.parts[r].symbol.split(":")[-1]))
+    }  # fmt: skip
+
+
+def guarded(m, nets):
+    """``{net: [(part, pad)]}``: the pins of the clamp and of the connector on each of these."""
+    guards, out = clamps(m), {}
+    plugs = {r for r in m.dev if m.d.kinds.get(r) in PLUGS}
+    for n in sorted(nets) if guards and plugs else ():
+        on = m.nodes_of.get(n, ())
+        pins = [q for q in on if q[0] in guards | plugs]
+        if {r for r, _p in pins} & guards and {r for r, _p in pins} & plugs:
+            out[n] = pins
+    return out
+
+
+def wired_whole(m, nets):
+    """Those of the nets that go no further than such a part and its connector."""
+    return {real(n) for n, pins in guarded(m, nets).items()
+            if {r for r, _p in pins} >= {r for r, _p in m.nodes_of[n] if r in m.dev}}  # fmt: skip

@@ -126,6 +126,7 @@ Our reading, not the owner's words:
   header with half of its rows by name and half by wire is harder to read.
 - Eight or more signals with unlike names stay wires while the wires can be followed, and get names once they are a tangle.
 - The names on one side of a part begin in one column, 0.3 mm or more from the pin numbers.
+- A part that protects a connector stays wired to it (O16). Only what lies behind it goes on by name.
 
 The owner did not say what a group is. We take what the drawing shows. Two pieces of a rail are **one group**, and want one
 drawn rail, when one straight level wire would join a pin of each: below them for a ground, above them for a supply, with a

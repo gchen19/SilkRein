@@ -86,9 +86,30 @@ def _symbols(d, scene, rail, sides):
         if not side & set(pins):
             d.powers = [g for g in d.powers if g not in mine]
             d.wires = [w for w in d.wires if w[0] != net or w[1] not in side]
-        elif not mine and not _put(d, scene, rail, side, pins):
+        elif not mine and not (_to_the_row(d, scene, rail, side, pins)
+                               or _put(d, scene, rail, side, pins)):  # fmt: skip
             return False
     return True
+
+
+def _to_the_row(d, scene, rail, side, pins):
+    """Join this piece to the next part in its row, whose pin points the same way from the same
+    height: two capacitors side by side are one group, and want one rail."""
+    net, down = rail[0], 1 if rail[1] or d.is_ground(rail[0]) else -1
+    row = [(abs(a[0] - b[0]), a, b) for a, b in itertools.product(sorted(side), sorted(pins))
+           if a in pins and b not in side and a[1] == b[1]
+           and pins[a].out == pins[b].out == (0, down)]  # fmt: skip
+    for wide, a, b in sorted(row):
+        if wide >= LONG * G:
+            break
+        for k in range(3):
+            ends = [point((x, a[1] + down * k * G)) for x in (a[0], b[0])]
+            wires = [w for w in ((a, ends[0]), ends, (ends[1], b)) if w[0] != w[1]]
+            sc, here = scene(d), [g for g in d.powers if g[0] == net]
+            if all(sc.free(net, *w, here, (a, b, *ends)) for w in wires):
+                d.wires += [(net, *w) for w in wires]
+                return True
+    return False
 
 
 def _put(d, scene, rail, side, pins):

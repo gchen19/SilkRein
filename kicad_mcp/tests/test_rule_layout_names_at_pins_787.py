@@ -11,6 +11,7 @@ import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import draw
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
+from silkrein.schematic.authoring.rule_layout.loops import way_between
 from silkrein.schematic.authoring.rule_layout.net_use import is_auto_name
 
 from tests._circuits_366 import nobody_named, written
@@ -115,3 +116,26 @@ def test_named_signals_on_a_bus_are_a_miss_of_o7():
     told = next(r for r in result.check(d).rules if r.id == "O7")
     assert told.met is False
     assert "have names of their own and are on a bus" in told.findings[0]
+
+
+def _behind_a_clamp(chip):
+    """Eight lines from a header past a clamp array, and on to a chip with ``chip``."""
+    lines = [f"D{i}: J1.{i + 1} D1.{i + 1}" + f" U1.{i + 2}" * chip for i in range(8)]
+    parts = ("J1 | HOST | x9\nC1 | 100n\nD1 | TPD8F003 | Power_Protection:TPD8F003 | "
+             "Package_SON:Texas_X2SON-16_1.7x3.3mm_P0.4mm\n"
+             f"U1 | 74HC573 | {_LATCH}")
+    return written(parts, "\n".join([*lines, "GND: J1.9 D1.17 U1.10 U1.1 C1.2",
+                                     "+5V: U1.20 U1.11 C1.1"]))
+
+
+@pytest.mark.parametrize("chip", [True, False])
+def test_the_part_that_protects_a_connector_is_wired_to_it(chip):
+    """O16: only what lies behind the clamp goes on by name."""
+    result = draw(_behind_a_clamp(chip))
+    d = result.drawing
+    ends = {(r, q.net): q.at for r in ("J1", "D1") for q in d.pins(r) if q.net}
+    for net in (f"D{i}" for i in range(8)):
+        assert way_between(d, net, ends["J1", net], ends["D1", net]), net
+    assert set(_said(d)) == ({f"D{i}" for i in range(8)} if chip else set())
+    assert _o7(result).met is not False
+    assert netcheck(d) == set()
