@@ -29,6 +29,9 @@ RAN_ONLY_OK: dict[str, str] = {
     "route_through_waypoints": "drc_clean",
     "design_review": "verdict with pass_when",
     "check_pinmux": "verdict with pass_when",
+    "check_antenna_proximity": "verdict with pass_when",
+    "openems_frame_antenna": "all_bands_covered",   # ok of a preview: nothing solved
+    "frame_antenna_states": "all_bands_covered",
     "synthesize_design": "mask_check.ok",       # ok without a build: nothing simulated
     **dict.fromkeys(("find_parts", "find_parts_all", "find_parts_mouser",
                      "lookup_parts_mouser", "find_wireless_module", "find_antennas"),
@@ -40,7 +43,8 @@ RAN_ONLY_OK: dict[str, str] = {
 #: could not be judged, shows that a true ``ok`` beside it means only "it ran".
 VERDICT_FIELDS = (
     "selection_ok", "within_target", "within_budget", "all_within_budget",
-    "within_tolerance", "all_within_tolerance", "all_matched", "all_continuous", "eye_open",
+    "within_tolerance", "all_within_tolerance", "all_matched", "all_continuous",
+    "no_crossings", "all_bands_covered", "eye_open",
     "legal", "passed", "pass", "meets_spec", "meets_bar", "drc_clean", "clean", "fits",
     "feasible", "converged",
 )

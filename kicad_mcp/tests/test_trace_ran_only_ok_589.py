@@ -5,14 +5,16 @@ who read the verdict off ``ok`` got a requirement marked ``verified``.
 """
 from __future__ import annotations
 
+import ast
 import inspect
 from pathlib import Path
 
 import pytest
-from silkrein.analysis.traceability.verdicts import RAN_ONLY_OK, read_instead
+from silkrein.analysis.traceability.verdicts import RAN_ONLY_OK, VERDICT_FIELDS, read_instead
 
 from kicad_mcp import traceability as tr
 from kicad_mcp.footprints.triage import triage_parts
+from tests.util.product_tree import product_files
 
 SPEC = {"part_class": "opamp",
         "constraints": [{"field": "gain_bandwidth_hz", "op": ">=", "value": 100, "unit": "MHz"}]}
@@ -136,21 +138,52 @@ SOLAR = Path(__file__).resolve().parents[2] / "solar_charger" / "solar_charger.k
 
 @pytest.mark.skipif(not SOLAR.exists(), reason="board not present")
 def test_the_board_checks_that_fail_beside_a_true_ok(trace):
-    """A net over its ampacity budget, a track off its impedance, an antenna
-    rule that failed: each answered ``ok: true`` and was recorded verified."""
+    """A net over its ampacity budget, a track off its impedance, a signal over
+    a split plane, an antenna rule that failed: each answered ``ok: true`` and
+    was recorded verified."""
     from kicad_mcp.analysis.impedance import analyze_impedance
     from kicad_mcp.analysis.pdn_ampacity import check_ampacity
+    from kicad_mcp.analysis.pdn_reference_plane import find_reference_plane_crossings
     from kicad_mcp.openems.antenna_gate import antenna_gate
     for tool, field, result in (
             ("check_ampacity_tool", "all_within_budget", check_ampacity(SOLAR, {"GND": 50.0})),
             ("analyze_impedance_tool", "all_within_tolerance",
              analyze_impedance(SOLAR, default_target_ohm=50)),
+            ("analyze_reference_plane_crossings_tool", "no_crossings",
+             find_reference_plane_crossings(SOLAR)),
             ("openems_antenna_gate", "passed",
              antenna_gate(SOLAR, antenna_ref="U1", f0_hz=2.4e9, rules_only=True))):
         assert result["ok"] is True and not result[field]
         with pytest.raises(tr.TraceError, match=f"use verdict_field {field}"):
             _record(trace, result, "ok", tool=tool)
     assert _status(trace) == "unverified"
+
+
+def _verdict_keys(tree: ast.AST) -> set[str]:
+    """Result keys whose value is made by ``roll_up``."""
+    def rolls_up(value):
+        return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                   and n.func.id == "roll_up" for n in ast.walk(value))
+    keys = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Dict):
+            keys |= {k.value for k, v in zip(node.keys, node.values, strict=True)
+                     if isinstance(k, ast.Constant) and not isinstance(v, ast.Dict)
+                     and rolls_up(v)}
+        elif isinstance(node, ast.Assign) and rolls_up(node.value):
+            keys |= {t.slice.value for t in node.targets
+                     if isinstance(t, ast.Subscript) and isinstance(t.slice, ast.Constant)}
+    return keys
+
+
+def test_every_rolled_up_verdict_is_on_the_list():
+    """The list is kept by hand and missed ``no_crossings`` (#791). ``roll_up``
+    makes the verdict of a check over many items, so its keys belong there."""
+    keys = {k for path in product_files().values()
+            if "roll_up" in (text := path.read_text(encoding="utf-8"))
+            for k in _verdict_keys(ast.parse(text))}
+    assert {"no_crossings", "all_within_budget", "all_matched"} <= keys    # the scan sees them
+    assert keys <= set(VERDICT_FIELDS)
 
 
 def test_a_triage_with_a_part_that_meets_the_spec_verifies(trace):
