@@ -72,7 +72,7 @@ class CernRow:
 
 def _cache_root() -> Path:
     xdg = os.environ.get("XDG_CACHE_HOME")
-    return (Path(xdg) if xdg else Path.home() / ".cache") / "silkroute" / "cern"
+    return (Path(xdg) if xdg else Path.home() / ".cache") / "silkrein" / "cern"
 
 
 @contextmanager
