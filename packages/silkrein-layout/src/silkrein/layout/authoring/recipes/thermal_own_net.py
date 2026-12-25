@@ -31,6 +31,7 @@ from pathlib import Path
 from silkrein.analysis.analysis.thermal_geometry import exposed_pad_extent
 from silkrein.core import sexpr
 from silkrein.core.drc import stage_design_rules
+from silkrein.core.run_report import NO_REPORT
 
 from .hot_loop_drc import _drc_filter_return_vias
 from .hot_loop_inner_link import _dedistinct_overlap_priorities, _existing_zone_boxes
@@ -178,9 +179,12 @@ def own_net_via_field(rec: dict, circuit, pcb_path, pads, window, *, cli, floor:
     extent = exposed_pad_extent(pads, ic)
     # copper_only: a DPAK's F.Paste windowpane over the tab is not copper and
     # cannot short a via; read as a pad on no net it took all 64 tlv1117 vias.
+    declined: list[dict] = []
     vias = _drc_filter_return_vias(pcb_path, grid(window, net), cli,
                                    via_size_mm=via_size_mm, via_drill_mm=via_drill_mm,
-                                   copper_only=True)
+                                   copper_only=True, declined=declined)
+    if any(NO_REPORT in (d.get("drc_types") or ()) for d in declined):
+        return _refuse("KiCad gave no DRC report on the vias, so none is placed; build again")
     if len(vias) < floor:
         return _refuse(f"only {len(vias)} {net} via(s) clear the pad guard and DRC, "
                        f"under the floor of {floor}")

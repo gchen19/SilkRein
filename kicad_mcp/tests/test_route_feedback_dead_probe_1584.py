@@ -191,3 +191,43 @@ def test_a_live_trial_that_improves_is_still_accepted(monkeypatch, boxed):
     assert res.accepted is True, res.to_dict()
     assert res.moves and tuple(res.after) < tuple(res.before)
     assert res.placement_bound_after == []
+
+
+# --- #143: the DRC guard ----------------------------------------------------
+
+@pytest.mark.parametrize("counts,accepted,rejected,said", [
+    ([0, 3], False, True, None),            # the baseline was checked, every move adds errors
+    ([None, 0, 3], False, True, None),      # asked again, the baseline was there after all
+    ([0, None], False, False, "4 move(s) that improve"),        # not taken, and not blamed
+    ([None, None, 3], True, False, "the DRC guard did not run"),
+])
+def test_a_lost_drc_does_not_quietly_end_the_guard(monkeypatch, boxed, counts, accepted, rejected,
+                                                   said):
+    pcb, circuit = boxed
+    asked = []
+
+    def probe(*_a, **_k):
+        asked.append(1)
+        return _live(["SIG"] if len(asked) == 1 else [], 4, 3 if len(asked) == 1 else 4)
+    monkeypatch.setattr(RF, "diagnose_routability", probe)
+    left = list(counts)
+    monkeypatch.setattr(RF, "_hard_drc_count",
+                        lambda *_a: left.pop(0) if len(left) > 1 else left[0])
+    res = refine_pcb_by_routability(pcb, circuit, max_iters=4)
+    assert res.accepted is accepted and bool(res.drc_rejected) is rejected
+    assert (res.reason or "").startswith(said or "") and bool(res.reason) is bool(said)
+    assert res.to_dict()["drc_unchecked"] == (4 if counts == [0, None] else 0)
+
+
+def test_moves_lost_to_kicad_do_not_read_as_no_better_move(monkeypatch, boxed):
+    pcb, circuit = boxed
+    asked = []
+
+    def probe(*_a, **_k):
+        asked.append(1)
+        return _live(["SIG"] if len(asked) == 1 else [], 4, 3 if len(asked) == 1 else 4)
+    monkeypatch.setattr(RF, "diagnose_routability", probe)
+    monkeypatch.setattr(RF, "_hard_drc_count",
+                        lambda _c, _p, _w, tag: 0 if tag == "iter0" else None)
+    res = refine_pcb_by_routability(pcb, circuit, max_iters=5000)
+    assert not res.accepted and res.stopped_because == "drc_unchecked"

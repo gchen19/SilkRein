@@ -46,6 +46,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from .. import router_settings as _settings
 from .base import AutorouterResult, BackendCapabilities, register_backend
 
 #: env var naming a JSON file of extra :class:`RouterSpec` dicts.
@@ -307,15 +308,17 @@ class _ExternalBase:
 
     def _run(self, inp: Path, out: Path, workdir: Path, options: dict,
              timeout_s: float) -> tuple[dict, dict]:
+        options = _settings.external_options(self.name, options, self.spec.argv)
         values = self._values(inp, out, workdir, options, timeout_s)
         stats: dict[str, Any] = {}
         if self.spec.prepare:
             values.update(self.spec.prepare(inp, workdir, options))
             stats["prepared"] = {k: v for k, v in values.items()
                                  if k not in ("exe", "python", "workdir")}
-        argv = _fill(self.spec.argv, values)
+        argv = _settings.external_argv(self.name, self.exe, _fill(self.spec.argv, values), workdir)
         argv += [str(a) for a in options.get("extra_args") or []]
         run = run_router(argv, cwd=workdir, timeout_s=timeout_s, env=self.spec.env)
+        _settings.external_read_back(self.name, run["log"])
         stats.update(argv=argv, rc=run["rc"], timed_out=run["timed_out"],
                      router_secs=run["secs"])
         if any("{minutes}" in tok for tok in self.spec.argv):

@@ -379,6 +379,7 @@ def test_a_shorted_route_has_its_nets_ripped_up_and_rerouted_by_krt(krt_route):
 @pytest.mark.parametrize("repaired", [
     _graded(0, {"shorting_items": 1}),      # KRT's own route still shorts
     _graded(8, {}),                         # no short, but not strictly better (8 vs 8)
+    {"drc_unrun": "not graded", "unconnected_after": None, "drc_errors_by_type": None},
 ])
 def test_a_repair_that_does_not_pay_is_undone_and_the_short_is_reported(krt_route, repaired):
     route, _ = krt_route

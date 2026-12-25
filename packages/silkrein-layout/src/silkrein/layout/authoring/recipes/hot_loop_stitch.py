@@ -117,7 +117,7 @@ def _poly_interior_point(poly) -> tuple[float, float]:
     return poly[0]
 
 
-def _measure_stitch(pcb_path, cli) -> "tuple[int, int, set]":
+def _measure_stitch(pcb_path, cli) -> "tuple[float, float, set]":
     """One refill+DRC → ``(unconnected_items, error_count, zone_nets)``.
 
     ``zone_nets`` = nets in a ``Zone[X] <-> Zone[X]`` unconnected pair — the only

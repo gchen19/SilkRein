@@ -2090,6 +2090,47 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
 ---
 
+### Router dials, `explain_route` and `patch_route` (#143)
+
+`router_backends` lists the dials each router honours; `route_with_intent` takes them
+in the intent (`objective`, `dials`) and `dials_used` says what was sent and what the
+router reported back.
+
+- **`confirmed: null` means no read-back, not a failure.** GridLess never prints its via
+  cost, and Freerouting reports its settings only from 2.6 on and not through its API.
+- **The probe is KRT's word.** `explain_route` decides an open net without a pour by
+  asking KRT to close it on the finished board. It says what KRT can do there now. It is
+  not proof of why another router stopped, and no DRC grades the probe.
+- **`full_channel` is shared.** When several nets are open, one probe serves them all: a
+  net it opens instead cannot be laid at the door of one of them.
+- **New errors are matched one by one** (item pairs), with the input's pours filled. A
+  starved thermal that moves from one pad to another is a new error here. The router
+  bench counts per kind and sees none, so its numbers can be lower.
+- **KiCad's solder-mask bridges are not repeatable where the opening is drawn.** Of the nets
+  that meet in one drawn mask opening it reports some, and which ones, and how many, changes
+  from run to run on an unchanged board (KiCad 10.0.9). `explain_route` and `patch_route` take
+  from KiCad only that the opening has a bridge, and read from the two boards which nets the
+  route brought there: tracks and vias within the board's `pad_to_mask_clearance` of it, of a
+  net that had no copper there. A net whose pour outline covers the opening on that side counts
+  as there before, unless KiCad saw no bridge at it on the input and every net the route
+  brought is such a one. Everything else that compares two DRC reports, the router bench too, can see
+  a bridge come or go.
+- **`pad_spokes` adds a joint, or nothing.** KiCad counts any track of the net that runs from
+  the pad into the pour as a spoke, also one that lies on a spoke already there: its error
+  would go and the copper would be the same. So a track must cross the gap where nothing of the
+  net is, over its full width, and hold the class clearance. It is as wide as the net class, at
+  most the pad's narrower side, or else the board's minimum: `joined` gives each width, and a
+  narrow one carries less than a spoke. In a crowded spot nothing fits and the pad stays in
+  `left`, with KiCad's error. The step runs only when the intent asks for it, and with engine
+  `best` only on the board that was picked: an arm whose only errors are starved pads can
+  already have lost to one with open nets, so name that engine to have the step on it.
+- **`patch_route` routes the original board again.** Nothing of the round before is
+  kept, so a round can be worse; `best` names the board to use.
+- **A hard keep-out binds Freerouting, not the KRT finish after it.** `intent_ignored`
+  says so whenever that finish ran; look at what it laid there.
+- **A round compares only while the original board and its rules stand still.** An edit ends
+  the loop (`input_changed`). A project KiCad merely saved is not an edit.
+
 ### Hybrid router pipelines (SR-3389)
 
 Six two-stage engines (`autorouter/hybrid.py`): `trouting_then_krt`,

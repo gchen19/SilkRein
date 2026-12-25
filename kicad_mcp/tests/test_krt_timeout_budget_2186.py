@@ -334,6 +334,12 @@ def _best(tmp_path, monkeypatch, clock, *, fr_secs, fr_graded=True, krt_kind="ok
     return res, seen
 
 
+def test_best_that_ran_out_of_time_with_no_board_says_so(tmp_path, monkeypatch, clock):
+    res, _ = _best(tmp_path, monkeypatch, clock, fr_secs=9.0, fr_graded=False, krt_kind="timeout",
+                   arms=("freerouting", "krt"))
+    assert (res["ok"], res["timed_out"]) == (False, True)
+
+
 @pytest.mark.parametrize("fr_secs,timeout_s,budget", [
     (80.0, 600.0, 240.0),     # 3 x 80 = 240
     (90.0, 600.0, 270.0),     # 3 x 90

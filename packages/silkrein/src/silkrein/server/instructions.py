@@ -47,8 +47,8 @@ why a record changed with `record_design_change`.""",
 with `refine_region` or `move_symbol`.""",
         """What is in the schematic: `describe_schematic`. What is on the board: \
 `board_summary`, `describe_net`.""",
-        """Is the placement sound: `check_placement`. What is unrouted, and why: \
-`list_unrouted_nets`, `diagnose_routability`.""",
+        """Is the placement sound: `check_placement`. Why a route failed: `explain_route`; \
+retry: `patch_route`.""",
         "Impedance: `analyze_impedance_tool`. Supply drop: `analyze_all_power_rails_tool`.",
         """Which part to use: `find_parts_all`, then `triage_parts` at your operating point, \
 `compare_solutions`, `compare_parts`. A person decides; then \

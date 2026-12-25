@@ -582,6 +582,7 @@ class KiCadCli:
         only headless refill kicad-cli exposes). Returns the DRC ``CliResult``."""
         pcb = Path(pcb)
         report_path = pcb.with_suffix(".refill.drc.json")
+        report_path.unlink(missing_ok=True)      # as in _drc_raw
         res = self._run(
             "pcb", "drc", str(pcb), "-o", str(report_path), "--format", "json",
             "--refill-zones", "--save-board", "--severity-error",
