@@ -294,6 +294,17 @@ def test_inserted_test_points_stay_off_the_cutouts(tmp_path):
         assert not (4 - r < x < 26 + r and 2 - r < y < 9 + r)
 
 
+def test_inserted_test_points_stay_out_from_under_the_head(tmp_path):
+    board = {"size_mm": [30, 20], "mounting_holes": [
+        {"at_mm": [15, 7], "diameter_mm": 3.2, "keepout_diameter_mm": 11}]}
+    pcb = tmp_path / "b.kicad_pcb"
+    _build(_spec(2, board, R1={"pcb_at_mm": [14, 14.5]}, R2={"pcb_at_mm": [18, 14.5]}), pcb)
+    plan = plan_test_points(pcb, nets=["GND", "B"], side="B")
+    assert len(plan["proposals"]) == 2
+    for p in plan["proposals"]:
+        assert math.dist(p["at_mm"], (15, 7)) >= 5.5 + p["diameter_mm"] / 2
+
+
 def test_a_panel_keeps_the_cutouts_and_says_the_corners_are_square(tmp_path):
     pcb = tmp_path / "b.kicad_pcb"
     _build(_spec(2, SHAPED), pcb, place_board=True)

@@ -209,6 +209,8 @@ class BoardProbeGeometry:
     outline_bbox_mm: tuple[float, float, float, float] | None = None
     #: the outline as a polygon (``None``: its box) and the cutouts (#705).
     outline_shape: tuple[list | None, list] = (None, [])
+    #: rule areas (``placement_board.BoardKeepout``): some bar footprints.
+    keepouts: list = field(default_factory=list)
     #: ref → (world AABB, height_mm, height_source, side)
     parts: dict[str, tuple[tuple[float, float, float, float],
                            float | None, str | None, str]] = field(
@@ -374,9 +376,10 @@ def read_probe_geometry(pcb_path: Path | str) -> BoardProbeGeometry:
     geo.net_names, _ = _net_tables(doc)
     geo.net_tokens = _net_ref_tokens(doc)
 
-    from .placement_board import _read_edges  # lazy: import cycle
+    from .placement_board import _read_edges, _read_keepouts  # lazy: import cycle
     geo.outline_bbox_mm = _edge_cuts_bbox(doc)
     geo.outline_shape = _read_edges(doc)[1:]
+    geo.keepouts = _read_keepouts(doc)
     for fp in sexpr.find_all(doc, "footprint"):
         _read_footprint(fp, geo)
     _require_named_pad_nets(geo.pads_seen, len(geo.points),
@@ -732,6 +735,9 @@ def _blocked(x: float, y: float, radius: float, side: str,
     from .footprint_geom import rect_gap  # lazy: import cycle via pcb_writer
 
     if not on_laminate((x, y), *geo.outline_shape, radius + _EDGE_MARGIN_MM):
+        return True
+    if not on_laminate((x, y), None, [k.outline for k in geo.keepouts
+                                      if k.bars_footprints_on(side)], radius):
         return True
 
     pad_rect = (x - radius, y - radius, x + radius, y + radius)
