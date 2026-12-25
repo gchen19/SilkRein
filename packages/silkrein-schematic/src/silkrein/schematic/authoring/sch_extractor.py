@@ -38,6 +38,7 @@ from typing import Any, Optional
 
 import sexpdata
 from silkrein.core import sexpr
+from silkrein.core.authoring.sch.support_pins import marked_texts
 from silkrein.parts.authoring.symbol_lib import lib_symbols_body_style
 
 from .sch.emit import (
@@ -943,6 +944,8 @@ def extract_spec(sch_path: Path | str) -> dict:
     # 4c-1a + 4c-1b: round-trip document-layer primitives.
     rectangles = _extract_rectangles(tree)
     texts = _extract_top_level_texts(tree)
+    notes = marked_texts(t["text"] for t in texts)      # #743: the build writes them anew
+    texts = [t for t in texts if t["text"] not in notes]
     junctions = _extract_junctions(tree)
     part_subsys, title_text_indices = _infer_part_subsystems(parts, rectangles, texts)
     metadata = _extract_title_block(tree)

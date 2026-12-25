@@ -220,7 +220,7 @@ def test_a_failure_in_an_added_block_hides_neither_erc_nor_drc(bq, monkeypatch):
 @pytest.mark.parametrize("source", [BQ, RP2040, SOLAR / "solar_charger.kicad_sch"],
                          ids=["bq25622", "rp2040", "solar_charger"])
 def test_the_counts_are_the_ones_the_named_tools_report(source):
-    """One graph, shared and annotated, must give what five fresh graphs give."""
+    """One graph, shared and annotated, must give what fresh graphs give."""
     sch = str(source)
     got = vs.bring_up(source, core.describe_project)["checks"]
     floating = analysis.check_floating_pins(sch)
@@ -239,6 +239,9 @@ def test_the_counts_are_the_ones_the_named_tools_report(source):
         full = analysis.check_voltage_mismatch_tool(sch)
         assert volts["findings"] == full["violation_count"]
         assert volts.get("undecided", 0) == full["undecided_count"]
+    support = analysis.enhanced_erc_report(sch)["support_pins"]
+    assert got["support_pins"].get("findings", 0) == support["violation_count"]
+    assert got["support_pins"].get("pins", 0) == len(support["support_pins"])
 
 
 def test_solar_chargers_sub_sheets_are_scored_as_score_schematic_scores_them():

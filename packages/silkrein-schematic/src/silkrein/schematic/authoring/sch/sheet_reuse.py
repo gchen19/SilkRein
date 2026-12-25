@@ -250,6 +250,19 @@ def sheet_sha(path: Path) -> str | None:
         return None
 
 
+def follow_edit(sch_path: Path, before: str | None) -> None:
+    """A build step rewrote the sheet it had just recorded: record the new file, so the
+    next build still knows it. ``before`` is the file's hash ahead of that step; a sheet
+    the record did not name stays unknown."""
+    path = record_path(sch_path)
+    record = _load(path)
+    entry = record.get("file") or {}
+    if before and entry.get("sha256") == before:
+        entry["sha256"] = sheet_sha(sch_path)
+        with contextlib.suppress(OSError):
+            path.write_text(json.dumps(record, indent=1) + "\n")
+
+
 # -- the record ---------------------------------------------------------------------
 
 def _load(path: Path) -> dict:

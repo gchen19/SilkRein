@@ -2,8 +2,8 @@
 """Measure the error and the speed of ``antenna_estimate``'s engines.
 
 Every engine solves the same board from the same port, and each figure is
-compared with a fine openEMS solve: the committed antenna-gate verdict or tuner
-record where a fixture has one, a finer-cell run made here (``--reference``)
+compared with a fine openEMS solve: the committed sweep, antenna-gate verdict or tuner
+record where there is one, a finer-cell run made here (``--reference``)
 where none exists. The rows go to a JSON-lines file; ``--report`` turns it into
 the table of ``design/antenna_estimate_bench_2026-12-22.md`` and into the
 ``BENCH`` dict that :mod:`silkrein.em.openems.antenna_estimate` decides with.
@@ -28,6 +28,8 @@ import numpy as np
 from silkrein.em.openems import antenna_estimate as est
 
 FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
+#: The bare Z(f) of the mesh ladders of #641.
+SOLVES = Path(__file__).resolve().parents[2] / "design" / "antenna_reference_solves_641"
 HOUSING = [{"name": "case", "shape": "housing", "material": {"eps_r": 3.0, "tan_delta": 0.01},
             "wall_mm": 2.0, "gap_xy_mm": 1.0, "gap_top_mm": 1.0, "gap_bottom_mm": 3.0}]
 #: A pouch cell under the board's ground end, 1 mm below it, 2 mm short of the
@@ -52,9 +54,11 @@ CASES: dict[str, dict] = {
                 "tuner": "openems_2762/lte_mid_ifa.ifa_result.json"},
     "lora": {"pcb": "openems_2624/lora_matched.kicad_pcb", "f0": 915e6,
              "band": [902e6, 928e6], "bar": -10.0,
-             "tuner": "openems_2625/lora_r5.ifa_result.json"},
-    # A routed product board (52 vias, 293 pads and tracks), for wall time only: the
-    # solve on record for it is older than the exporter's pads and poured copper.
+             # The finest cell of six runs within 0.5 %. The tuner's own record of this
+             # board is 5.7 % below them (#641).
+             "solve": ("lora", "lora_c039", "im_z_series_crossing", 906e6)},
+    # A routed product board (52 vias, 293 pads and tracks), for wall time only: its mesh
+    # ladder has not converged (#641).
     "tag": {"pcb": "../../../experiments/asset_tag_ble_2026-07-25/boards/tag_pcb_antenna/"
                    "tag_pcb_antenna.kicad_pcb", "f0": 2.45e9, "band": [2.4e9, 2.4835e9],
             "bar": -10.0, "port": {"at": [23.5, 8.9], "width_mm": 0.9, "axis": "y"}},
@@ -165,8 +169,8 @@ def _figures(sweep: dict, req: dict, near_hz: float | None = None, kind: str | N
 
 
 def reference(name: str, rows: list) -> dict | None:
-    """The fine figures of a case: the gate's record, else the tuner's sweep,
-    else the ``--reference`` row."""
+    """The fine figures of a case: a kept sweep, the gate's record, else the tuner's
+    sweep, else the ``--reference`` row."""
     case = CASES[name]
     if "dipole" in case:
         with tempfile.TemporaryDirectory() as tmp:
@@ -176,6 +180,12 @@ def reference(name: str, rows: list) -> dict | None:
         return {**_figures({"freq_hz": f, "re": z.real, "im": z.imag, "efficiency": {
             "radiation_efficiency": 1.0, "total_efficiency": None}}, req),
             "source": "moment-method wire"}
+    if "solve" in case:
+        board, rung, kind, near = case["solve"]
+        sweep = json.loads((SOLVES / f"{board}.zin.json").read_text())[rung]
+        cells = json.loads((SOLVES / "figures.json").read_text())[rung]["engine_cells"]
+        return {**_figures(sweep, _request(case, ""), near, kind),
+                "source": f"mesh ladder {rung}", "cells": cells}
     if "tuner" not in case:
         return next((r for r in rows if r["case"] == name and r["engine"] == "reference"), None)
     rec = json.loads((FIXTURES / case["tuner"]).read_text())
@@ -253,7 +263,9 @@ def summarize(rows: list, levels: dict) -> dict:
 
     A class with a body around the board is never better than the same antenna
     bare: its reference is a 0.5 mm solve, itself 0.9 % off the fine record on
-    the bare 2.44 GHz board."""
+    the bare 2.44 GHz board. Nor is a trace antenna outside 1.2 to 7.2 GHz better than
+    the ones inside: its one board can hit by luck, and 0.1 dB at -2 dB says little of
+    the error at -10 dB."""
     out: dict = {}
     for row in rows:
         ref = reference(row["case"], rows)
@@ -273,7 +285,7 @@ def summarize(rows: list, levels: dict) -> dict:
                 cell[k] = round(max(cell[k] or 0.0, abs(e[k])), 1)
     for classes in out.values():
         for name, cell in classes.items():
-            bare = classes.get(name.partition("+")[0], {})
+            bare = classes.get("trace" if name.startswith("trace") else name.partition("+")[0], {})
             cell.update({k: max(cell[k], bare[k]) for k in ("f_pct", "s11_db", "eff_pp")
                          if cell[k] is not None and bare.get(k) is not None})
     return out

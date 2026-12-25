@@ -816,7 +816,8 @@
   {
    "number": "8",
    "name": "BOOT",
-   "type": "output",
+   "type": "passive",
+   "datasheet_type": "output",
    "evidence": "I/O 'O': Power supply for high-side MOSFET gate driver",
    "page": 3,
    "pdf": "datasheet_lcsc_copy.pdf"
@@ -832,7 +833,8 @@
   {
    "number": "10",
    "name": "SS",
-   "type": "output",
+   "type": "passive",
+   "datasheet_type": "output",
    "evidence": "I/O 'O': Soft-start programming pin",
    "page": 3,
    "pdf": "datasheet_lcsc_copy.pdf"
@@ -896,7 +898,8 @@
   {
    "number": "18",
    "name": "COMP",
-   "type": "output",
+   "type": "passive",
+   "datasheet_type": "output",
    "evidence": "I/O 'O': Output of the internal error amplifier",
    "page": 3,
    "pdf": "datasheet_lcsc_copy.pdf"

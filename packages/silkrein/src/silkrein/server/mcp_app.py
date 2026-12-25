@@ -39,6 +39,7 @@ from silkrein.analysis.analysis import (
     check_floating_control_pins,
     check_power_cycles,
     check_strap_conflicts,
+    check_support_pins,
     check_via_ampacity,
     check_voltage_mismatch,
     derive_boot_sequence,

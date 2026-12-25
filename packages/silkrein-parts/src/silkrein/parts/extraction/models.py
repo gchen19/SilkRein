@@ -60,8 +60,13 @@ class ExposedPad(BaseModel):
     LQFP-EP, or the tab of a surface-mount power package. Never a mounting hole
     (use :class:`MechanicalHole`) and not the metal tab of a vertical TO-220,
     which has no land."""
-    size_mm: list[float] = Field(min_length=2, max_length=2)
+    size_mm: list[float] = Field(
+        min_length=2, max_length=2, description="The copper, also where solder mask covers it.")
     position_mm: list[float] = Field(min_length=2, max_length=2)
+    mask_opening_mm: list[float] | None = Field(
+        default=None, min_length=2, max_length=2,
+        description=("Solder mask opening [x, y] of a solder-mask-defined pad, centred on it and "
+                     "smaller than the copper. Null: the mask is open over all of it."))
     thermal_via_recommended: Optional[bool] = Field(default=None)
     number: str | None = Field(
         default=None,
