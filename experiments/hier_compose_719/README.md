@@ -102,8 +102,56 @@ Second pass, after the repair: 16 of 16 runs with every pin joined as the spec s
 `pin_to_pin`, between pins that the original design ties together as well. The four tuning projects were run again: no change in
 netlist, ERC or crossings.
 
-**The numbers for each way are held back until the owner has written their critiques** (they replace the vote, see `STAGE_B.md`), because they would tell the two drawings apart. They, the plans and the
-key to the sides are in `stage_b_sealed.txt` (gzip and base64, so sealed against a glance only).
+The numbers for each way, first and second pass, were sealed until the owner had written the critiques. They are in
+`stage_b_results.json` now, with the plans and the key to the sides.
+
+## After the owner's critique
+
+The owner wrote notes on the 12 sheets in place of a vote. [`STAGE_B.md`](STAGE_B.md) sorts them by cause. Most were repaired by two
+programs that use no model, so a drawing costs nothing more:
+
+**`together.py` repairs a division**, an agent's or the rule's. It moves parts between blocks by the engine's own reading of
+the circuit:
+- a crystal and its capacitors go to the chip they clock, **also from another sheet**;
+- the pull-ups of a bus go to its main device;
+- buttons and joysticks stand together, a protection part stands at its connector;
+- a capacitor, resistor, LED or transistor whose wired nets all lead to one other block goes there;
+- chips that share many named signals get a block each, so names join them and not a bundle of wires.
+
+It also lists named nets that reach only one pin, or a crystal that reaches no chip (`open_nets`). On `hdev010` that found an
+unfinished design: only the ground pins of its microcontroller are joined to anything.
+
+**`tidy.py` goes over each finished block**: a long wire to a supply or ground becomes a second symbol; a supply is named by its symbol, not
+by a label on the wire; a pull resistor is wired straight to its row; names at the pins replace buses; a wire that passes close to a net
+name moves away; a divider says what it gives; texts that run into one another are reported. `compose.py` keeps one symbol for
+a part used more than once, and a block is never narrower than its title.
+
+The eight divisions the owner saw, drawn again at full effort. Every pin is joined as the spec says, and the ERC errors and warnings are the
+same as before:
+
+| Project | Way | Time | Parts moved by `together.py`, times | Crossings on the function sheets, before → after | On the root page |
+|---|---|---|---|---|---|
+| `hdev010` | agent | 49 s | 0 | 9 → 6 | 51 |
+| `hdev011` | rule | 26 s | 5 | 1 → 1 | 0 |
+| `hdev015` | agent | 43 s | 1 | 13 → 2 | 0 |
+| `hdev023` | rule | 31 s | 1 | 3 → 0 | 0 |
+| `hdev024` | rule | 22 s | 0 | 1 → 1 | 0 |
+| `hdev025` | rule | 12 s | 0 | 0 → 0 | **306** |
+| `hdev028` | agent | 36 s | 0 | 3 → 3 | 0 |
+| `hdev030` | agent | 31 s | 2 | 1 → 1 | 0 |
+
+The other eight divisions and the four tuning projects were drawn at 300 evaluations only: every netlist right. **The root page is as bad as
+before** where it has many nets; nothing here touches it, and the owner was not shown it.
+
+Of the 25 points that ask for a change, 23 are fixed and 2 are not (the author's look, one time):
+- a protection part is still joined to its connector by names, because a wire would run through two resistors;
+- a diode pair is not turned so that its supply points up.
+
+Both need another placement, so they belong to the layout engine (#366). Also open: on `hdev015` one name runs into another, on a
+sheet the owner did not see, and on `hdev023` three ports of a header stand on their wire.
+
+**The rules were written for these notes and tried on the same circuits.** Whether they help elsewhere needs projects that were
+not used here, and the owner's eyes.
 
 ## The outside baseline: `schematizer` 0.3.0
 
@@ -192,5 +240,7 @@ From `kicad_mcp/` in a checkout of the #366 branch, with KiCad 10.0.9 (`SPEC` is
 | `plans/` | `<project>.<large, small or rule>.json` |
 | `summary.py`, `results.json` | the numbers above, from the runs |
 | `schematizer_arm.py`, `schematizer_results.json` | the outside baseline, and the check that counts both tools alike |
-| `STAGE_B.md`, `stage_b_sealed.txt` | the rules of the owner's blind look, fixed before its circuits were opened; the sealed key, plans and numbers |
+| `together.py` | repairs a division: `together.py SPEC PLAN OUT` |
+| `tidy.py` | the passes over a finished block, called by `compose.py` |
+| `STAGE_B.md`, `stage_b_results.json` | the rules of the owner's look, fixed before its circuits were opened, and its result; the numbers, plans and key |
 | `joined_pins.py` | joined pins and parts against crossings, for each block |

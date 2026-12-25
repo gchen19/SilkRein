@@ -206,6 +206,21 @@ sheets our layout declines, but its pages read worse: overlapping labels, or a s
 projects of stage B it shorts nets on two and, without labels, gives up on four. It does not replace the blocks; at most it is a fast preview behind the netlist check. Numbers:
 [`experiments/hier_compose_719`](../experiments/hier_compose_719/README.md).
 
+### What stage B taught (2026-12-25)
+
+The owner's notes changed the split of the work between the agent and the tool:
+
+- **The agent proposes blocks; the tool repairs them.** Where a crystal, a pull-up, a protection part or a series resistor belongs follows
+  from the circuit, so no model is asked. `together.py` does it for any division, and says what it moved.
+- **A crystal may change its sheet** to stand at its chip. The tool has to report that, because the board and a human's sheets refer to it.
+- **Digital signals between chips are names, not buses or bundles of wire.** Chips that share many of them get a block each.
+- **One part, one symbol** in the whole project.
+- **The tool reports nets that reach nothing**, such as a crystal without a chip. That is a fault of the design, and no layout shows it.
+- **Neither division is the default yet.** The notes do not separate the agent's from the free rule's. The free rule leaves more parts in the
+  wrong place, which the repair corrects; so the paid division must show its worth again after the repair.
+
+The passes of `tidy.py` patch the drawing from outside. In the product they belong in the rule layout, so phase 1 grows by them.
+
 ## Phases
 
 | Phase | Work | Issues | Needs | Done when | Suggested holder |
@@ -231,7 +246,7 @@ when this was written, so the holders are a proposal, not an agreement.
    connections between chips are named) fits A, B and D. The choice changes the packing step only, not the blocks.
 2. **Blocks in `clusters`?** Recommended. One side effect: the board placer also groups parts by cluster. The choice is to
    accept that, and check it with the layout guard, or to mark such clusters as page-only.
-3. **Money:** stage B is approved (2026-12-24) and prepared: [`STAGE_B.md`](../experiments/hier_compose_719/STAGE_B.md). Stages C and D (about $95 to $120) only if
+3. **Money:** stage B is done, the owner gave critiques in place of votes (2026-12-25): [`STAGE_B.md`](../experiments/hier_compose_719/STAGE_B.md). Stages C and D (about $95 to $120) only if
    B passes.
 4. ~~May `schematizer` be installed and run?~~ Yes (2026-12-24), and done: see the evaluation section.
 

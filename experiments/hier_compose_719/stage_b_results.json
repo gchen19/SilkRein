@@ -1,0 +1,4125 @@
+{
+ "key": {
+  "salt": "9fe39e454a65ca86",
+  "sides": {
+   "P1": {
+    "id": "hdev011",
+    "1": "agent",
+    "2": "rule"
+   },
+   "P2": {
+    "id": "hdev030",
+    "1": "agent",
+    "2": "rule"
+   },
+   "P3": {
+    "id": "hdev028",
+    "1": "rule",
+    "2": "agent"
+   },
+   "P4": {
+    "id": "hdev024",
+    "1": "agent",
+    "2": "rule"
+   },
+   "P5": {
+    "id": "hdev023",
+    "1": "agent",
+    "2": "rule"
+   },
+   "P6": {
+    "id": "hdev010",
+    "1": "rule",
+    "2": "agent"
+   },
+   "P7": {
+    "id": "hdev015",
+    "1": "rule",
+    "2": "agent"
+   },
+   "P8": {
+    "id": "hdev025",
+    "1": "agent",
+    "2": "rule"
+   }
+  }
+ },
+ "results": {
+  "blocks": [
+   {
+    "project": "hdev011",
+    "way": "agent",
+    "pass": "first",
+    "parts": 57,
+    "seconds": 28.9,
+    "blocks": 11,
+    "netlist_ok": false,
+    "merged": [],
+    "split": [
+     "+3V3"
+    ],
+    "erc_errors": {
+     "power_pin_not_driven": 1,
+     "pin_to_pin": 10
+    },
+    "crossings": 12,
+    "other_faults": {
+     "cross_on_number": 1,
+     "wire_on_glyph": 2
+    },
+    "cut_short": 0
+   },
+   {
+    "project": "hdev011",
+    "way": "agent",
+    "pass": "second",
+    "parts": 57,
+    "seconds": 29.4,
+    "blocks": 11,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {
+     "pin_to_pin": 11
+    },
+    "crossings": 12,
+    "other_faults": {
+     "cross_on_number": 2,
+     "wire_on_glyph": 2
+    },
+    "cut_short": 0
+   },
+   {
+    "project": "hdev011",
+    "way": "rule",
+    "pass": "first",
+    "parts": 57,
+    "seconds": 31.8,
+    "blocks": 14,
+    "netlist_ok": false,
+    "merged": [],
+    "split": [
+     "+3V3"
+    ],
+    "erc_errors": {
+     "pin_to_pin": 10,
+     "power_pin_not_driven": 1
+    },
+    "crossings": 0,
+    "other_faults": {
+     "cross_on_number": 1,
+     "wire_on_glyph": 4
+    },
+    "cut_short": 0
+   },
+   {
+    "project": "hdev011",
+    "way": "rule",
+    "pass": "second",
+    "parts": 57,
+    "seconds": 23.5,
+    "blocks": 14,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {
+     "pin_to_pin": 11
+    },
+    "crossings": 1,
+    "other_faults": {
+     "cross_on_number": 2,
+     "wire_on_glyph": 4
+    },
+    "cut_short": 0
+   },
+   {
+    "project": "hdev030",
+    "way": "agent",
+    "pass": "first",
+    "parts": 58,
+    "seconds": 27.3,
+    "blocks": 7,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {
+     "pin_to_pin": 1
+    },
+    "crossings": 1,
+    "other_faults": {
+     "wire_on_glyph": 3,
+     "wire_on_name": 3
+    },
+    "cut_short": 0
+   },
+   {
+    "project": "hdev030",
+    "way": "agent",
+    "pass": "second",
+    "parts": 58,
+    "seconds": 28.2,
+    "blocks": 7,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {
+     "pin_to_pin": 1
+    },
+    "crossings": 1,
+    "other_faults": {
+     "wire_on_glyph": 3,
+     "wire_on_name": 3
+    },
+    "cut_short": 0
+   },
+   {
+    "project": "hdev030",
+    "way": "rule",
+    "pass": "first",
+    "parts": 58,
+    "seconds": 42.0,
+    "blocks": 7,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {
+     "pin_to_pin": 1
+    },
+    "crossings": 0,
+    "other_faults": {
+     "wire_on_glyph": 3,
+     "wire_on_name": 3
+    },
+    "cut_short": 0
+   },
+   {
+    "project": "hdev030",
+    "way": "rule",
+    "pass": "second",
+    "parts": 58,
+    "seconds": 39.0,
+    "blocks": 7,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {
+     "pin_to_pin": 1
+    },
+    "crossings": 0,
+    "other_faults": {
+     "wire_on_glyph": 3,
+     "wire_on_name": 3
+    },
+    "cut_short": 0
+   },
+   {
+    "project": "hdev028",
+    "way": "agent",
+    "pass": "first",
+    "parts": 60,
+    "seconds": 45.0,
+    "blocks": 7,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 3,
+    "other_faults": {
+     "wire_on_glyph": 6
+    },
+    "cut_short": 0
+   },
+   {
+    "project": "hdev028",
+    "way": "agent",
+    "pass": "second",
+    "parts": 60,
+    "seconds": 35.8,
+    "blocks": 7,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 3,
+    "other_faults": {
+     "wire_on_glyph": 6
+    },
+    "cut_short": 0
+   },
+   {
+    "project": "hdev028",
+    "way": "rule",
+    "pass": "first",
+    "parts": 60,
+    "seconds": 26.3,
+    "blocks": 6,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 2,
+    "other_faults": {
+     "wire_on_glyph": 6
+    },
+    "cut_short": 0
+   },
+   {
+    "project": "hdev028",
+    "way": "rule",
+    "pass": "second",
+    "parts": 60,
+    "seconds": 27.6,
+    "blocks": 6,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 2,
+    "other_faults": {
+     "wire_on_glyph": 6
+    },
+    "cut_short": 0
+   },
+   {
+    "project": "hdev024",
+    "way": "agent",
+    "pass": "first",
+    "parts": 54,
+    "seconds": 58.7,
+    "blocks": 10,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 44,
+    "other_faults": {
+     "wire_on_text": 1
+    },
+    "cut_short": 0
+   },
+   {
+    "project": "hdev024",
+    "way": "agent",
+    "pass": "second",
+    "parts": 54,
+    "seconds": 40.8,
+    "blocks": 10,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 38,
+    "other_faults": {},
+    "cut_short": 0
+   },
+   {
+    "project": "hdev024",
+    "way": "rule",
+    "pass": "first",
+    "parts": 54,
+    "seconds": 20.8,
+    "blocks": 16,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 1,
+    "other_faults": {},
+    "cut_short": 0
+   },
+   {
+    "project": "hdev024",
+    "way": "rule",
+    "pass": "second",
+    "parts": 54,
+    "seconds": 18.7,
+    "blocks": 16,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 1,
+    "other_faults": {},
+    "cut_short": 0
+   },
+   {
+    "project": "hdev023",
+    "way": "agent",
+    "pass": "first",
+    "parts": 36,
+    "seconds": 28.8,
+    "blocks": 5,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 14,
+    "other_faults": {},
+    "cut_short": 0
+   },
+   {
+    "project": "hdev023",
+    "way": "agent",
+    "pass": "second",
+    "parts": 36,
+    "seconds": 20.8,
+    "blocks": 5,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 14,
+    "other_faults": {},
+    "cut_short": 0
+   },
+   {
+    "project": "hdev023",
+    "way": "rule",
+    "pass": "first",
+    "parts": 36,
+    "seconds": 25.1,
+    "blocks": 5,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 3,
+    "other_faults": {},
+    "cut_short": 0
+   },
+   {
+    "project": "hdev023",
+    "way": "rule",
+    "pass": "second",
+    "parts": 36,
+    "seconds": 24.6,
+    "blocks": 5,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 3,
+    "other_faults": {},
+    "cut_short": 0
+   },
+   {
+    "project": "hdev010",
+    "way": "agent",
+    "pass": "first",
+    "parts": 149,
+    "seconds": 43.8,
+    "blocks": 20,
+    "netlist_ok": false,
+    "merged": [],
+    "split": [
+     "inverter stage/A",
+     "inverter stage/B",
+     "inverter stage/C"
+    ],
+    "erc_errors": {},
+    "crossings": 6,
+    "other_faults": {},
+    "cut_short": 0
+   },
+   {
+    "project": "hdev010",
+    "way": "agent",
+    "pass": "second",
+    "parts": 149,
+    "seconds": 43.9,
+    "blocks": 20,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 9,
+    "other_faults": {},
+    "cut_short": 0
+   },
+   {
+    "project": "hdev010",
+    "way": "rule",
+    "pass": "first",
+    "parts": 149,
+    "seconds": 41.8,
+    "blocks": 21,
+    "netlist_ok": false,
+    "merged": [
+     [
+      "GND",
+      "Net-(U1-VSS-Pad23)"
+     ]
+    ],
+    "split": [],
+    "erc_errors": {
+     "pin_to_pin": 1
+    },
+    "crossings": 6,
+    "other_faults": {
+     "glyph_on_body": 1
+    },
+    "cut_short": 0
+   },
+   {
+    "project": "hdev010",
+    "way": "rule",
+    "pass": "second",
+    "parts": 149,
+    "seconds": 39.8,
+    "blocks": 21,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 6,
+    "other_faults": {
+     "glyph_on_body": 1
+    },
+    "cut_short": 0
+   },
+   {
+    "project": "hdev015",
+    "way": "agent",
+    "pass": "first",
+    "parts": 91,
+    "seconds": 69.5,
+    "blocks": 10,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {
+     "pin_to_pin": 1
+    },
+    "crossings": 13,
+    "other_faults": {
+     "text_on_cross": 1,
+     "cross_on_number": 2
+    },
+    "cut_short": 1
+   },
+   {
+    "project": "hdev015",
+    "way": "agent",
+    "pass": "second",
+    "parts": 91,
+    "seconds": 66.5,
+    "blocks": 10,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {
+     "pin_to_pin": 1
+    },
+    "crossings": 13,
+    "other_faults": {
+     "text_on_cross": 1,
+     "cross_on_number": 2
+    },
+    "cut_short": 1
+   },
+   {
+    "project": "hdev015",
+    "way": "rule",
+    "pass": "first",
+    "parts": 91,
+    "seconds": 67.4,
+    "blocks": 12,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {
+     "pin_to_pin": 1
+    },
+    "crossings": 14,
+    "other_faults": {
+     "text_on_cross": 1,
+     "cross_on_number": 2
+    },
+    "cut_short": 1
+   },
+   {
+    "project": "hdev015",
+    "way": "rule",
+    "pass": "second",
+    "parts": 91,
+    "seconds": 67.5,
+    "blocks": 12,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {
+     "pin_to_pin": 1
+    },
+    "crossings": 14,
+    "other_faults": {
+     "text_on_cross": 1,
+     "cross_on_number": 2
+    },
+    "cut_short": 1
+   },
+   {
+    "project": "hdev025",
+    "way": "agent",
+    "pass": "first",
+    "parts": 51,
+    "seconds": 17.7,
+    "blocks": 18,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 2,
+    "other_faults": {},
+    "cut_short": 0
+   },
+   {
+    "project": "hdev025",
+    "way": "agent",
+    "pass": "second",
+    "parts": 51,
+    "seconds": 17.0,
+    "blocks": 18,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 2,
+    "other_faults": {},
+    "cut_short": 0
+   },
+   {
+    "project": "hdev025",
+    "way": "rule",
+    "pass": "first",
+    "parts": 51,
+    "seconds": 15.0,
+    "blocks": 21,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 0,
+    "other_faults": {},
+    "cut_short": 0
+   },
+   {
+    "project": "hdev025",
+    "way": "rule",
+    "pass": "second",
+    "parts": 51,
+    "seconds": 13.5,
+    "blocks": 21,
+    "netlist_ok": true,
+    "merged": [],
+    "split": [],
+    "erc_errors": {},
+    "crossings": 0,
+    "other_faults": {},
+    "cut_short": 0
+   }
+  ],
+  "schematizer": [
+   {
+    "project": "hdev010",
+    "options": "stub6",
+    "seconds": 0.4637,
+    "parts_missing": 0,
+    "netlist_ok": false,
+    "merged": 6,
+    "split": 0,
+    "unverified_pins": 0,
+    "reason": null,
+    "pages": 11,
+    "crossings": 0,
+    "root_crossings": 0,
+    "labels": 199,
+    "erc_errors": {
+     "pin_not_driven": 8,
+     "power_pin_not_driven": 6,
+     "pin_not_connected": 1
+    },
+    "erc_warnings": 404
+   },
+   {
+    "project": "hdev010",
+    "options": "wired",
+    "seconds": 0.7557,
+    "not_drawn": "routing failed"
+   },
+   {
+    "project": "hdev011",
+    "options": "stub6",
+    "seconds": 0.9544,
+    "parts_missing": 0,
+    "netlist_ok": true,
+    "merged": 0,
+    "split": 0,
+    "unverified_pins": 0,
+    "reason": null,
+    "pages": 3,
+    "crossings": 1,
+    "root_crossings": 0,
+    "labels": 116,
+    "erc_errors": {
+     "pin_to_pin": 10,
+     "power_pin_not_driven": 6
+    },
+    "erc_warnings": 216
+   },
+   {
+    "project": "hdev011",
+    "options": "wired",
+    "seconds": 0.7793,
+    "parts_missing": 0,
+    "netlist_ok": true,
+    "merged": 0,
+    "split": 0,
+    "unverified_pins": 0,
+    "reason": null,
+    "pages": 3,
+    "crossings": 61,
+    "root_crossings": 0,
+    "labels": 71,
+    "erc_errors": {
+     "pin_to_pin": 10,
+     "power_pin_not_driven": 6
+    },
+    "erc_warnings": 216
+   },
+   {
+    "project": "hdev015",
+    "options": "stub6",
+    "seconds": 1.986,
+    "parts_missing": 0,
+    "netlist_ok": true,
+    "merged": 0,
+    "split": 0,
+    "unverified_pins": 0,
+    "reason": null,
+    "pages": 5,
+    "crossings": 3,
+    "root_crossings": 0,
+    "labels": 265,
+    "erc_errors": {
+     "power_pin_not_driven": 1,
+     "pin_not_driven": 2
+    },
+    "erc_warnings": 300
+   },
+   {
+    "project": "hdev015",
+    "options": "wired",
+    "seconds": 2.248,
+    "parts_missing": 0,
+    "netlist_ok": true,
+    "merged": 0,
+    "split": 0,
+    "unverified_pins": 0,
+    "reason": null,
+    "pages": 5,
+    "crossings": 76,
+    "root_crossings": 0,
+    "labels": 199,
+    "erc_errors": {
+     "pin_not_driven": 2,
+     "power_pin_not_driven": 1
+    },
+    "erc_warnings": 300
+   },
+   {
+    "project": "hdev023",
+    "options": "stub6",
+    "seconds": 1.076,
+    "parts_missing": 0,
+    "netlist_ok": true,
+    "merged": 0,
+    "split": 0,
+    "unverified_pins": 0,
+    "reason": null,
+    "pages": 4,
+    "crossings": 4,
+    "root_crossings": 0,
+    "labels": 138,
+    "erc_errors": {
+     "power_pin_not_driven": 3
+    },
+    "erc_warnings": 110
+   },
+   {
+    "project": "hdev023",
+    "options": "wired",
+    "seconds": 0.6031,
+    "not_drawn": "routing failed"
+   },
+   {
+    "project": "hdev024",
+    "options": "stub6",
+    "seconds": 0.8562,
+    "parts_missing": 0,
+    "netlist_ok": true,
+    "merged": 0,
+    "split": 0,
+    "unverified_pins": 0,
+    "reason": null,
+    "pages": 3,
+    "crossings": 1,
+    "root_crossings": 0,
+    "labels": 284,
+    "erc_errors": {
+     "power_pin_not_driven": 1
+    },
+    "erc_warnings": 217
+   },
+   {
+    "project": "hdev024",
+    "options": "wired",
+    "seconds": 2.031,
+    "not_drawn": "routing failed"
+   },
+   {
+    "project": "hdev025",
+    "options": "stub6",
+    "seconds": 0.8299,
+    "parts_missing": 0,
+    "netlist_ok": true,
+    "merged": 0,
+    "split": 0,
+    "unverified_pins": 0,
+    "reason": null,
+    "pages": 17,
+    "crossings": 2,
+    "root_crossings": 0,
+    "labels": 120,
+    "erc_errors": {
+     "power_pin_not_driven": 6
+    },
+    "erc_warnings": 172
+   },
+   {
+    "project": "hdev025",
+    "options": "wired",
+    "seconds": 0.3007,
+    "parts_missing": 0,
+    "netlist_ok": true,
+    "merged": 0,
+    "split": 0,
+    "unverified_pins": 0,
+    "reason": null,
+    "pages": 17,
+    "crossings": 7,
+    "root_crossings": 0,
+    "labels": 120,
+    "erc_errors": {
+     "power_pin_not_driven": 4
+    },
+    "erc_warnings": 163
+   },
+   {
+    "project": "hdev028",
+    "options": "stub6",
+    "seconds": 1.208,
+    "parts_missing": 0,
+    "netlist_ok": true,
+    "merged": 0,
+    "split": 0,
+    "unverified_pins": 0,
+    "reason": null,
+    "pages": 3,
+    "crossings": 5,
+    "root_crossings": 0,
+    "labels": 59,
+    "erc_errors": {
+     "power_pin_not_driven": 7
+    },
+    "erc_warnings": 198
+   },
+   {
+    "project": "hdev028",
+    "options": "wired",
+    "seconds": 1.236,
+    "parts_missing": 0,
+    "netlist_ok": true,
+    "merged": 0,
+    "split": 0,
+    "unverified_pins": 0,
+    "reason": null,
+    "pages": 3,
+    "crossings": 36,
+    "root_crossings": 0,
+    "labels": 28,
+    "erc_errors": {
+     "power_pin_not_driven": 7
+    },
+    "erc_warnings": 198
+   },
+   {
+    "project": "hdev030",
+    "options": "stub6",
+    "seconds": 0.5751,
+    "parts_missing": 0,
+    "netlist_ok": false,
+    "merged": 1,
+    "split": 0,
+    "unverified_pins": 0,
+    "reason": null,
+    "pages": 3,
+    "crossings": 0,
+    "root_crossings": 0,
+    "labels": 74,
+    "erc_errors": {
+     "power_pin_not_driven": 2,
+     "pin_to_pin": 1,
+     "pin_not_connected": 1
+    },
+    "erc_warnings": 185
+   },
+   {
+    "project": "hdev030",
+    "options": "wired",
+    "seconds": 1.474,
+    "not_drawn": "routing failed"
+   }
+  ]
+ },
+ "plans": {
+  "hdev011.agent": {
+   "sheets": [
+    {
+     "name": "main",
+     "title": "Controller, display, sensors and output drivers",
+     "purpose": "Bluetooth microcontroller module with its LED character display, I2C sensors, and the IR, vibration motor and piezo outputs.",
+     "blocks": [
+      {
+       "name": "I2C sensors",
+       "parts": [
+        "U104",
+        "U105",
+        "U106",
+        "R106",
+        "R107"
+       ]
+      },
+      {
+       "name": "Microcontroller, display and piezo",
+       "parts": [
+        "U100",
+        "U101",
+        "U102",
+        "J102",
+        "J103"
+       ]
+      },
+      {
+       "name": "IR LED driver",
+       "parts": [
+        "R101",
+        "R102",
+        "Q100",
+        "R100",
+        "D100"
+       ]
+      },
+      {
+       "name": "Vibration motor driver",
+       "parts": [
+        "R103",
+        "R104",
+        "Q101",
+        "D101",
+        "J100",
+        "J101"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Power and input",
+     "title": "Power supply and user input",
+     "purpose": "USB-C input, battery charging, 3.3 V and 5 V supplies, the 32 kHz crystal, buttons and debug pads.",
+     "blocks": [
+      {
+       "name": "USB-C connector",
+       "parts": [
+        "X200",
+        "R200",
+        "R201",
+        "R209",
+        "R210"
+       ]
+      },
+      {
+       "name": "Battery charger and voltage sense",
+       "parts": [
+        "U202",
+        "R208",
+        "C205",
+        "J200",
+        "R206",
+        "R207"
+       ]
+      },
+      {
+       "name": "Power path and 3.3 V regulator",
+       "parts": [
+        "Q200",
+        "D200",
+        "R202",
+        "R203",
+        "C200",
+        "U200",
+        "C201"
+       ]
+      },
+      {
+       "name": "5 V boost converter",
+       "parts": [
+        "C202",
+        "L200",
+        "U201",
+        "R204",
+        "R205",
+        "C203",
+        "C204",
+        "D201"
+       ]
+      },
+      {
+       "name": "Buttons and joystick",
+       "parts": [
+        "SW200",
+        "SW201",
+        "SW202"
+       ]
+      },
+      {
+       "name": "32 kHz crystal",
+       "parts": [
+        "XTAL200",
+        "C206",
+        "C207"
+       ]
+      },
+      {
+       "name": "Debug pads",
+       "parts": [
+        "J201",
+        "J202",
+        "J203",
+        "J204"
+       ]
+      }
+     ]
+    }
+   ],
+   "net_names": {}
+  },
+  "hdev011.rule": {
+   "sheets": [
+    {
+     "name": "main",
+     "blocks": [
+      {
+       "name": "Bluetooth microcontroller module, IR LED driver and I2C pull-ups",
+       "parts": [
+        "D100",
+        "J102",
+        "J103",
+        "Q100",
+        "R100",
+        "R101",
+        "R102",
+        "R106",
+        "R107",
+        "U100"
+       ]
+      },
+      {
+       "name": "Vibration motor driver",
+       "parts": [
+        "D101",
+        "J100",
+        "Q101",
+        "R103",
+        "R104"
+       ]
+      },
+      {
+       "name": "LED character display, second in chain",
+       "parts": [
+        "U101"
+       ]
+      },
+      {
+       "name": "LED character display, first in chain",
+       "parts": [
+        "U102"
+       ]
+      },
+      {
+       "name": "Accelerometer",
+       "parts": [
+        "U104"
+       ]
+      },
+      {
+       "name": "Temperature, humidity and pressure sensor",
+       "parts": [
+        "U105"
+       ]
+      },
+      {
+       "name": "Ambient light and UV sensor",
+       "parts": [
+        "U106"
+       ]
+      },
+      {
+       "name": "3.3 V solder pad",
+       "parts": [
+        "J101"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Power and input",
+     "blocks": [
+      {
+       "name": "USB/battery switchover and 3.3 V regulator",
+       "parts": [
+        "C200",
+        "D200",
+        "Q200",
+        "R203",
+        "U200"
+       ]
+      },
+      {
+       "name": "5 V boost converter with USB diode OR",
+       "parts": [
+        "C203",
+        "C204",
+        "D201",
+        "L200",
+        "R204",
+        "R205",
+        "U201"
+       ]
+      },
+      {
+       "name": "32.768 kHz crystal",
+       "parts": [
+        "C206",
+        "C207",
+        "XTAL200"
+       ]
+      },
+      {
+       "name": "USB-C connector",
+       "parts": [
+        "R200",
+        "R201",
+        "R209",
+        "R210",
+        "X200"
+       ]
+      },
+      {
+       "name": "Five-way joystick switch",
+       "parts": [
+        "SW202"
+       ]
+      },
+      {
+       "name": "Battery charger and voltage sense, buttons and programming pads",
+       "parts": [
+        "C201",
+        "C202",
+        "C205",
+        "J200",
+        "J201",
+        "J202",
+        "J203",
+        "J204",
+        "R202",
+        "R206",
+        "R207",
+        "R208",
+        "U202",
+        "SW200",
+        "SW201"
+       ]
+      }
+     ]
+    }
+   ],
+   "net_names": {}
+  },
+  "hdev030.agent": {
+   "sheets": [
+    {
+     "name": "main",
+     "title": "Controller, USB, Power and IMU",
+     "purpose": "Supply entry and 3.3 V regulation, USB-C to UART programming interface, ESP32 controller and BNO055 orientation sensor",
+     "blocks": [
+      {
+       "name": "Power Input and 3.3V Regulator",
+       "parts": [
+        "J1",
+        "D4",
+        "C1",
+        "U1",
+        "C6",
+        "D1",
+        "R3"
+       ]
+      },
+      {
+       "name": "USB-C Connector and ESD",
+       "parts": [
+        "J2",
+        "D3",
+        "R8",
+        "R10"
+       ]
+      },
+      {
+       "name": "USB-UART Bridge",
+       "parts": [
+        "U3",
+        "R7",
+        "R9",
+        "R11",
+        "R12",
+        "R13",
+        "R14",
+        "C7",
+        "C8"
+       ]
+      },
+      {
+       "name": "Auto-Program, Reset and Boot",
+       "parts": [
+        "Q1",
+        "Q2",
+        "R1",
+        "R2",
+        "R4",
+        "C4",
+        "C5",
+        "SW1",
+        "SW2"
+       ]
+      },
+      {
+       "name": "ESP32 Controller",
+       "parts": [
+        "U2",
+        "C2",
+        "C3",
+        "D2",
+        "R6",
+        "SW3",
+        "R5"
+       ]
+      },
+      {
+       "name": "BNO055 IMU",
+       "parts": [
+        "U4",
+        "C9",
+        "C10",
+        "C11",
+        "R15",
+        "R16",
+        "R17",
+        "R18",
+        "R19",
+        "R20"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "motor",
+     "title": "Motor Drivers",
+     "purpose": "Three DRV8837 H-bridge drivers with motor and encoder connectors",
+     "blocks": [
+      {
+       "name": "Motor Drivers and Encoder Connectors",
+       "parts": [
+        "U5",
+        "C12",
+        "C13",
+        "J3",
+        "U6",
+        "C14",
+        "C15",
+        "J4",
+        "U7",
+        "C16",
+        "C17",
+        "J5"
+       ]
+      }
+     ]
+    }
+   ],
+   "net_names": {}
+  },
+  "hdev030.rule": {
+   "sheets": [
+    {
+     "name": "main",
+     "blocks": [
+      {
+       "name": "Orientation sensor",
+       "parts": [
+        "C11",
+        "R17",
+        "R18",
+        "R19",
+        "R20",
+        "U4"
+       ]
+      },
+      {
+       "name": "Buttons, auto-program circuit, user LED and I2C pull-ups",
+       "parts": [
+        "C4",
+        "C5",
+        "D2",
+        "Q1",
+        "Q2",
+        "R13",
+        "R14",
+        "R15",
+        "R16",
+        "R4",
+        "R5",
+        "R6",
+        "SW1",
+        "SW2",
+        "SW3"
+       ]
+      },
+      {
+       "name": "ESP32 module",
+       "parts": [
+        "U2"
+       ]
+      },
+      {
+       "name": "USB to serial converter and ESD protection",
+       "parts": [
+        "D3",
+        "R1",
+        "R11",
+        "R12",
+        "R2",
+        "R7",
+        "R9",
+        "U3"
+       ]
+      },
+      {
+       "name": "USB-C connector",
+       "parts": [
+        "J2",
+        "R10",
+        "R8"
+       ]
+      },
+      {
+       "name": "Supply input, 3.3 V regulator, decoupling and power LED",
+       "parts": [
+        "C1",
+        "C10",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "D1",
+        "R3",
+        "D4",
+        "J1",
+        "U1"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "motor",
+     "blocks": [
+      {
+       "name": "motor",
+       "parts": [
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "J3",
+        "J4",
+        "J5",
+        "U5",
+        "U6",
+        "U7"
+       ]
+      }
+     ]
+    }
+   ],
+   "net_names": {
+    "Net-(D2-A)": "USER_LED",
+    "Net-(Q1-B)": "EN_Q_BASE",
+    "Net-(Q2-B)": "IO0_Q_BASE",
+    "Net-(U2-IO34)": "USER_BTN",
+    "Net-(U3-RXD)": "USB_UART_RXD",
+    "Net-(U3-TXD)": "USB_UART_TXD"
+   }
+  },
+  "hdev028.agent": {
+   "sheets": [
+    {
+     "name": "main",
+     "title": "Stereo audio ADC and DAC",
+     "purpose": "Digitises a stereo line input with a PCM1808 and plays a stereo line output with a PCM5102, both on the Raspberry Pi I2S bus.",
+     "blocks": [
+      {
+       "name": "Audio input and anti-alias filter",
+       "parts": [
+        "J1",
+        "J2",
+        "J7",
+        "C1",
+        "C2",
+        "R1",
+        "R14",
+        "C4",
+        "C6"
+       ]
+      },
+      {
+       "name": "3.3 V regulator",
+       "parts": [
+        "U2",
+        "C11",
+        "C12"
+       ]
+      },
+      {
+       "name": "Filtered converter supplies",
+       "parts": [
+        "L1",
+        "C5",
+        "L2",
+        "C9",
+        "L3",
+        "C13",
+        "L4",
+        "C15",
+        "L5",
+        "C20"
+       ]
+      },
+      {
+       "name": "Audio ADC, mode jumpers and master clock",
+       "parts": [
+        "U1",
+        "C3",
+        "C7",
+        "C8",
+        "C10",
+        "JP1",
+        "JP2",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "Y1",
+        "C25"
+       ]
+      },
+      {
+       "name": "Audio DAC",
+       "parts": [
+        "U3",
+        "C14",
+        "C16",
+        "C23",
+        "C17",
+        "C18",
+        "C19",
+        "C21",
+        "R7",
+        "R8",
+        "R9",
+        "R10",
+        "R11"
+       ]
+      },
+      {
+       "name": "Output filter and audio output",
+       "parts": [
+        "R12",
+        "R13",
+        "C22",
+        "C24",
+        "J3",
+        "J4",
+        "J8"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "RPi_GPIO",
+     "title": "Raspberry Pi header",
+     "purpose": "Connects the I2S bus, master clock, 5 V supply and I2C port to the Raspberry Pi.",
+     "blocks": [
+      {
+       "name": "Raspberry Pi header and I2C port",
+       "parts": [
+        "J6",
+        "R15",
+        "R16",
+        "J5"
+       ]
+      }
+     ]
+    }
+   ],
+   "net_names": {
+    "Net-(U3-OUTL)": "DAC_OUTL",
+    "Net-(U3-OUTR)": "DAC_OUTR"
+   }
+  },
+  "hdev028.rule": {
+   "sheets": [
+    {
+     "name": "main",
+     "blocks": [
+      {
+       "name": "Audio input connectors and coupling",
+       "parts": [
+        "C1",
+        "C2",
+        "J1",
+        "J2",
+        "J7",
+        "R1",
+        "R14"
+       ]
+      },
+      {
+       "name": "DAC capacitors and audio output connectors",
+       "parts": [
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "J3",
+        "J4",
+        "J8"
+       ]
+      },
+      {
+       "name": "Audio DAC with supply inductors and series resistors",
+       "parts": [
+        "L3",
+        "L4",
+        "L5",
+        "R10",
+        "R11",
+        "R12",
+        "R13",
+        "R7",
+        "R8",
+        "R9",
+        "U3"
+       ]
+      },
+      {
+       "name": "Audio ADC, clock oscillator and mode jumpers",
+       "parts": [
+        "JP1",
+        "JP2",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "U1",
+        "Y1"
+       ]
+      },
+      {
+       "name": "3.3 V regulator and ADC supply and input filtering",
+       "parts": [
+        "C10",
+        "C11",
+        "C12",
+        "C25",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "L1",
+        "L2",
+        "U2"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "RPi_GPIO",
+     "blocks": [
+      {
+       "name": "RPi_GPIO",
+       "parts": [
+        "J5",
+        "J6",
+        "R15",
+        "R16"
+       ]
+      }
+     ]
+    }
+   ],
+   "net_names": {
+    "Net-(U3-CAPM)": "DAC_CAPM",
+    "Net-(U3-CAPP)": "DAC_CAPP",
+    "Net-(U3-LDOO)": "DAC_LDOO",
+    "Net-(U3-VNEG)": "DAC_VNEG"
+   }
+  },
+  "hdev024.agent": {
+   "sheets": [
+    {
+     "name": "main",
+     "title": "65C02 CPU, address decoding and system bus",
+     "purpose": "USB power entry, clock and reset, the W65C02 processor, the CPLD that decodes addresses and banks memory, and the system bus connector with interrupt combining.",
+     "blocks": [
+      {
+       "name": "USB power input",
+       "parts": [
+        "J1",
+        "R2",
+        "SW1",
+        "C6",
+        "C7",
+        "R3",
+        "D1"
+       ]
+      },
+      {
+       "name": "Clock, reset and NMI button",
+       "parts": [
+        "X1",
+        "C3",
+        "U11",
+        "SW2",
+        "SW3",
+        "R7",
+        "C9"
+       ]
+      },
+      {
+       "name": "65C02 CPU",
+       "parts": [
+        "U2",
+        "R9",
+        "C1"
+       ]
+      },
+      {
+       "name": "Address decoder CPLD and JTAG",
+       "parts": [
+        "U23",
+        "J4",
+        "C33",
+        "C34",
+        "C35",
+        "C36"
+       ]
+      },
+      {
+       "name": "System bus and interrupt combining",
+       "parts": [
+        "J5",
+        "U1",
+        "R10",
+        "R11",
+        "R12",
+        "C4"
+       ]
+      },
+      {
+       "name": "Mounting holes",
+       "parts": [
+        "H1",
+        "H2",
+        "H3",
+        "H4"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "peripherals",
+     "title": "Memory, parallel I/O and serial port",
+     "purpose": "Flash ROM and static RAM, the W65C22 VIA with SD card and expansion connectors, and the W65C51 UART with its RS-232 port.",
+     "blocks": [
+      {
+       "name": "ROM and RAM",
+       "parts": [
+        "U15",
+        "C16",
+        "U16",
+        "C17"
+       ]
+      },
+      {
+       "name": "VIA, SD card and expansion bus",
+       "parts": [
+        "U19",
+        "C24",
+        "J3",
+        "J2"
+       ]
+      },
+      {
+       "name": "UART and baud crystal",
+       "parts": [
+        "U21",
+        "C26",
+        "Y1",
+        "R8",
+        "C25",
+        "R13"
+       ]
+      },
+      {
+       "name": "RS-232 transceiver and serial port",
+       "parts": [
+        "U22",
+        "C27",
+        "C28",
+        "C29",
+        "C30",
+        "C31",
+        "J8"
+       ]
+      }
+     ]
+    }
+   ],
+   "net_names": {}
+  },
+  "hdev024.rule": {
+   "sheets": [
+    {
+     "name": "main",
+     "blocks": [
+      {
+       "name": "System bus connector, interrupt pull-ups and NMI button",
+       "parts": [
+        "C9",
+        "J5",
+        "R10",
+        "R11",
+        "R12",
+        "R7",
+        "SW3"
+       ]
+      },
+      {
+       "name": "USB power input",
+       "parts": [
+        "J1",
+        "R2"
+       ]
+      },
+      {
+       "name": "JTAG connector",
+       "parts": [
+        "J4"
+       ]
+      },
+      {
+       "name": "Address decoder CPLD, clock oscillator and reset",
+       "parts": [
+        "SW2",
+        "U11",
+        "U23",
+        "X1"
+       ]
+      },
+      {
+       "name": "Interrupt combining gate",
+       "parts": [
+        "U1"
+       ]
+      },
+      {
+       "name": "Supply capacitors, power LED and mounting holes",
+       "parts": [
+        "C1",
+        "C3",
+        "C33",
+        "C34",
+        "C35",
+        "C36",
+        "C4",
+        "C6",
+        "C7",
+        "D1",
+        "R3",
+        "H1",
+        "H2",
+        "H3",
+        "H4"
+       ]
+      },
+      {
+       "name": "65C02 processor and power switch",
+       "parts": [
+        "R9",
+        "U2",
+        "SW1"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "peripherals",
+     "blocks": [
+      {
+       "name": "Serial interface controller and baud rate crystal",
+       "parts": [
+        "C25",
+        "R13",
+        "R8",
+        "U21",
+        "Y1"
+       ]
+      },
+      {
+       "name": "RS-232 level converter",
+       "parts": [
+        "C28",
+        "C29",
+        "C30",
+        "C31",
+        "U22"
+       ]
+      },
+      {
+       "name": "Expansion bus connector",
+       "parts": [
+        "J2"
+       ]
+      },
+      {
+       "name": "SD card board connector",
+       "parts": [
+        "J3"
+       ]
+      },
+      {
+       "name": "Serial port connector",
+       "parts": [
+        "J8"
+       ]
+      },
+      {
+       "name": "Flash ROM",
+       "parts": [
+        "U15"
+       ]
+      },
+      {
+       "name": "Static RAM",
+       "parts": [
+        "U16"
+       ]
+      },
+      {
+       "name": "Parallel I/O and timer controller",
+       "parts": [
+        "U19"
+       ]
+      },
+      {
+       "name": "Decoupling capacitors",
+       "parts": [
+        "C16",
+        "C17",
+        "C24",
+        "C26",
+        "C27"
+       ]
+      }
+     ]
+    }
+   ],
+   "net_names": {
+    "Net-(U22-R1IN)": "RS232_RX",
+    "Net-(U22-T1OUT)": "RS232_TX"
+   }
+  },
+  "hdev023.agent": {
+   "sheets": [
+    {
+     "name": "main",
+     "title": "ESP32 DevKitC and breakout headers",
+     "purpose": "Supply sockets, the ESP32 module and the two headers that bring out its pins.",
+     "blocks": [
+      {
+       "name": "ESP32 module, supply sockets and pin headers",
+       "parts": [
+        "J1",
+        "J3",
+        "U1",
+        "J2",
+        "J4"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "7seg_led",
+     "title": "4-digit 7-segment display and status LEDs",
+     "purpose": "Two chained 74HC595 shift registers drive the digit transistors, the display segments and three status LEDs.",
+     "blocks": [
+      {
+       "name": "Primary shift register and digit drivers",
+       "parts": [
+        "primary1",
+        "R_US8",
+        "R_US9",
+        "R_US10",
+        "R_US11",
+        "R_US12",
+        "Q1",
+        "Q2",
+        "Q3",
+        "Q4",
+        "Q5"
+       ]
+      },
+      {
+       "name": "Secondary shift register and 7-segment display",
+       "parts": [
+        "secondary1",
+        "R_US1",
+        "R_US2",
+        "R_US3",
+        "R_US4",
+        "R_US5",
+        "R_US6",
+        "R_US7",
+        "U2"
+       ]
+      },
+      {
+       "name": "Status LEDs",
+       "parts": [
+        "R_US13",
+        "LED1",
+        "R_US14",
+        "LED2",
+        "R_US15",
+        "LED3"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin_button",
+     "title": "Buttons and buzzer",
+     "purpose": "Select and start buttons with pull-ups, and the buzzer.",
+     "blocks": [
+      {
+       "name": "Select and start buttons, buzzer",
+       "parts": [
+        "R_US16",
+        "SW1",
+        "R_US17",
+        "SW2",
+        "BZ1"
+       ]
+      }
+     ]
+    }
+   ],
+   "net_names": {
+    "Net-(primary1-QH')": "SER_CHAIN",
+    "Net-(Q5-C)": "DIG1_K",
+    "Net-(Q4-C)": "DIG2_K",
+    "Net-(Q3-C)": "DIG3_K",
+    "Net-(Q2-C)": "DIG4_K",
+    "Net-(Q1-C)": "COLON_K",
+    "Net-(primary1-QF)": "LED_GREEN",
+    "Net-(primary1-QG)": "LED_YELLOW",
+    "Net-(primary1-QH)": "LED_RED"
+   }
+  },
+  "hdev023.rule": {
+   "sheets": [
+    {
+     "name": "main",
+     "blocks": [
+      {
+       "name": "main",
+       "parts": [
+        "J1",
+        "J2",
+        "J3",
+        "J4",
+        "U1"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "7seg_led",
+     "blocks": [
+      {
+       "name": "Digit select shift register and indicator LEDs",
+       "parts": [
+        "LED1",
+        "LED2",
+        "LED3",
+        "R_US10",
+        "R_US11",
+        "R_US12",
+        "R_US13",
+        "R_US14",
+        "R_US15",
+        "R_US8",
+        "R_US9",
+        "primary1"
+       ]
+      },
+      {
+       "name": "4-digit 7-segment display and digit transistors",
+       "parts": [
+        "Q1",
+        "Q2",
+        "Q3",
+        "Q4",
+        "Q5",
+        "U2"
+       ]
+      },
+      {
+       "name": "Segment shift register and series resistors",
+       "parts": [
+        "R_US1",
+        "R_US2",
+        "R_US3",
+        "R_US4",
+        "R_US5",
+        "R_US6",
+        "R_US7",
+        "secondary1"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin_button",
+     "blocks": [
+      {
+       "name": "pin_button",
+       "parts": [
+        "BZ1",
+        "R_US16",
+        "R_US17",
+        "SW1",
+        "SW2"
+       ]
+      }
+     ]
+    }
+   ],
+   "net_names": {
+    "Net-(Q1-B)": "COLON_BASE",
+    "Net-(Q2-B)": "DIG4_BASE",
+    "Net-(Q3-B)": "DIG3_BASE",
+    "Net-(Q4-B)": "DIG2_BASE",
+    "Net-(Q5-B)": "DIG1_BASE",
+    "Net-(U2-a/D1)": "SEG_A",
+    "Net-(U2-b/D2)": "SEG_B",
+    "Net-(U2-c/D3)": "SEG_C",
+    "Net-(U2-d)": "SEG_D",
+    "Net-(U2-e)": "SEG_E",
+    "Net-(U2-f)": "SEG_F",
+    "Net-(U2-g)": "SEG_G",
+    "Net-(primary1-QH')": "SR_CASCADE"
+   }
+  },
+  "hdev010.agent": {
+   "sheets": [
+    {
+     "name": "main",
+     "title": "Controller",
+     "purpose": "DC input bulk capacitors, STM32F412 controller with clock, reset, flash, connectors and indicators",
+     "blocks": [
+      {
+       "name": "Power input and bulk capacitors",
+       "parts": [
+        "J2",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+       ]
+      },
+      {
+       "name": "Reset and boot buttons",
+       "parts": [
+        "SW1",
+        "R5",
+        "SW2",
+        "R3",
+        "C15"
+       ]
+      },
+      {
+       "name": "Microcontroller, clock and analog supply",
+       "parts": [
+        "U1",
+        "C9",
+        "C10",
+        "C13",
+        "L1",
+        "C14",
+        "Y1",
+        "C16",
+        "C17",
+        "R4"
+       ]
+      },
+      {
+       "name": "SPI flash memory",
+       "parts": [
+        "U2",
+        "C11",
+        "C12"
+       ]
+      },
+      {
+       "name": "Control and JTAG connectors, status LEDs",
+       "parts": [
+        "J1",
+        "J3",
+        "D1",
+        "R1",
+        "D2",
+        "R2"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "USB",
+     "title": "USB-C interface",
+     "purpose": "USB-C connector with ESD protection and common-mode choke",
+     "blocks": [
+      {
+       "name": "USB-C port with ESD protection and choke",
+       "parts": [
+        "J4",
+        "R6",
+        "U3",
+        "FL1"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "inverter stage",
+     "title": "Three-phase inverter stage",
+     "purpose": "Half-bridge gate drivers, low-side current shunts and motor phase outputs",
+     "blocks": [
+      {
+       "name": "Phase A gate driver",
+       "parts": [
+        "U4",
+        "C18",
+        "C19",
+        "D3",
+        "D6",
+        "D9",
+        "R7",
+        "R10",
+        "R13",
+        "R16",
+        "R19",
+        "R22",
+        "R31",
+        "R34"
+       ]
+      },
+      {
+       "name": "Phase B gate driver",
+       "parts": [
+        "U5",
+        "C20",
+        "C21",
+        "D4",
+        "D7",
+        "D10",
+        "R8",
+        "R11",
+        "R14",
+        "R17",
+        "R20",
+        "R23",
+        "R32",
+        "R35"
+       ]
+      },
+      {
+       "name": "Phase C gate driver",
+       "parts": [
+        "U6",
+        "C22",
+        "C23",
+        "D5",
+        "D8",
+        "D11",
+        "R9",
+        "R12",
+        "R15",
+        "R18",
+        "R21",
+        "R24",
+        "R33",
+        "R36"
+       ]
+      },
+      {
+       "name": "Low-side current shunts",
+       "parts": [
+        "R25",
+        "R26",
+        "R27",
+        "R28",
+        "R29",
+        "R30"
+       ]
+      },
+      {
+       "name": "Phase output jacks",
+       "parts": [
+        "J5",
+        "J6",
+        "J7"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "inverter stage__gate",
+     "title": "Phase A high-side MOSFETs",
+     "purpose": "Three paralleled MOSFETs with gate-source capacitors",
+     "blocks": [
+      {
+       "name": "Phase A high-side MOSFETs",
+       "parts": [
+        "Q1",
+        "Q2",
+        "Q3",
+        "C24",
+        "C25",
+        "C26"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "inverter stage__gate1",
+     "title": "Phase A low-side MOSFETs",
+     "purpose": "Three paralleled MOSFETs with gate-source capacitors",
+     "blocks": [
+      {
+       "name": "Phase A low-side MOSFETs",
+       "parts": [
+        "Q4",
+        "Q5",
+        "Q6",
+        "C27",
+        "C28",
+        "C29"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "inverter stage__gate2",
+     "title": "Phase B high-side MOSFETs",
+     "purpose": "Three paralleled MOSFETs with gate-source capacitors",
+     "blocks": [
+      {
+       "name": "Phase B high-side MOSFETs",
+       "parts": [
+        "Q7",
+        "Q8",
+        "Q9",
+        "C30",
+        "C31",
+        "C32"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "inverter stage__gate3",
+     "title": "Phase B low-side MOSFETs",
+     "purpose": "Three paralleled MOSFETs with gate-source capacitors",
+     "blocks": [
+      {
+       "name": "Phase B low-side MOSFETs",
+       "parts": [
+        "Q10",
+        "Q11",
+        "Q12",
+        "C33",
+        "C34",
+        "C35"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "inverter stage__gate4",
+     "title": "Phase C high-side MOSFETs",
+     "purpose": "Three paralleled MOSFETs with gate-source capacitors",
+     "blocks": [
+      {
+       "name": "Phase C high-side MOSFETs",
+       "parts": [
+        "Q13",
+        "Q14",
+        "Q15",
+        "C36",
+        "C37",
+        "C38"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "inverter stage__gate5",
+     "title": "Phase C low-side MOSFETs",
+     "purpose": "Three paralleled MOSFETs with gate-source capacitors",
+     "blocks": [
+      {
+       "name": "Phase C low-side MOSFETs",
+       "parts": [
+        "Q16",
+        "Q17",
+        "Q18",
+        "C39",
+        "C40",
+        "C41"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "power",
+     "title": "Power supplies",
+     "purpose": "VPWR to +43V pre-regulator, +12V buck converter and +3V3 linear regulators",
+     "blocks": [
+      {
+       "name": "+43V transistor pre-regulator",
+       "parts": [
+        "R37",
+        "R38",
+        "C42",
+        "R39",
+        "D12",
+        "Q19",
+        "R40",
+        "R41"
+       ]
+      },
+      {
+       "name": "+12V buck converter",
+       "parts": [
+        "C43",
+        "C44",
+        "U7",
+        "C45",
+        "D13",
+        "D14",
+        "L2",
+        "C46",
+        "R42",
+        "R43"
+       ]
+      },
+      {
+       "name": "+3V3 regulators from +12V and USB",
+       "parts": [
+        "C47",
+        "U8",
+        "C48",
+        "C49",
+        "U9",
+        "C50",
+        "D15"
+       ]
+      }
+     ]
+    }
+   ],
+   "net_names": {}
+  },
+  "hdev010.rule": {
+   "sheets": [
+    {
+     "name": "main",
+     "blocks": [
+      {
+       "name": "Reset button",
+       "parts": [
+        "C15",
+        "R3",
+        "SW2"
+       ]
+      },
+      {
+       "name": "25 MHz crystal",
+       "parts": [
+        "C16",
+        "C17",
+        "R4",
+        "Y1"
+       ]
+      },
+      {
+       "name": "STM32F412 microcontroller",
+       "parts": [
+        "U1"
+       ]
+      },
+      {
+       "name": "SPI flash memory",
+       "parts": [
+        "U2"
+       ]
+      },
+      {
+       "name": "Bulk and decoupling capacitors, power LED",
+       "parts": [
+        "C1",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "D1"
+       ]
+      },
+      {
+       "name": "Connectors, boot button, status LED and analog supply filter",
+       "parts": [
+        "R1",
+        "D2",
+        "R2",
+        "J1",
+        "J2",
+        "J3",
+        "L1",
+        "R5",
+        "SW1"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "USB",
+     "blocks": [
+      {
+       "name": "USB",
+       "parts": [
+        "FL1",
+        "J4",
+        "R6",
+        "U3"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "inverter stage",
+     "blocks": [
+      {
+       "name": "Phase A gate driver and output",
+       "parts": [
+        "C19",
+        "D3",
+        "D6",
+        "D9",
+        "J5",
+        "R10",
+        "R13",
+        "R16",
+        "R19",
+        "R22",
+        "R31",
+        "R34",
+        "R7",
+        "U4"
+       ]
+      },
+      {
+       "name": "Phase B gate driver and output",
+       "parts": [
+        "C21",
+        "D10",
+        "D4",
+        "D7",
+        "J6",
+        "R11",
+        "R14",
+        "R17",
+        "R20",
+        "R23",
+        "R32",
+        "R35",
+        "R8",
+        "U5"
+       ]
+      },
+      {
+       "name": "Phase C gate driver and output",
+       "parts": [
+        "C23",
+        "D11",
+        "D5",
+        "D8",
+        "J7",
+        "R12",
+        "R15",
+        "R18",
+        "R21",
+        "R24",
+        "R33",
+        "R36",
+        "R9",
+        "U6"
+       ]
+      },
+      {
+       "name": "Current shunts and gate driver decoupling",
+       "parts": [
+        "C18",
+        "C20",
+        "C22",
+        "R25",
+        "R26",
+        "R27",
+        "R28",
+        "R29",
+        "R30"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "inverter stage__gate",
+     "blocks": [
+      {
+       "name": "inverter stage__gate",
+       "parts": [
+        "C24",
+        "C25",
+        "C26",
+        "Q1",
+        "Q2",
+        "Q3"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "inverter stage__gate1",
+     "blocks": [
+      {
+       "name": "inverter stage__gate1",
+       "parts": [
+        "C27",
+        "C28",
+        "C29",
+        "Q4",
+        "Q5",
+        "Q6"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "inverter stage__gate2",
+     "blocks": [
+      {
+       "name": "inverter stage__gate2",
+       "parts": [
+        "C30",
+        "C31",
+        "C32",
+        "Q7",
+        "Q8",
+        "Q9"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "inverter stage__gate3",
+     "blocks": [
+      {
+       "name": "inverter stage__gate3",
+       "parts": [
+        "C33",
+        "C34",
+        "C35",
+        "Q10",
+        "Q11",
+        "Q12"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "inverter stage__gate4",
+     "blocks": [
+      {
+       "name": "inverter stage__gate4",
+       "parts": [
+        "C36",
+        "C37",
+        "C38",
+        "Q13",
+        "Q14",
+        "Q15"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "inverter stage__gate5",
+     "blocks": [
+      {
+       "name": "inverter stage__gate5",
+       "parts": [
+        "C39",
+        "C40",
+        "C41",
+        "Q16",
+        "Q17",
+        "Q18"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "power",
+     "blocks": [
+      {
+       "name": "43 V linear pre-regulator",
+       "parts": [
+        "C42",
+        "D12",
+        "Q19",
+        "R37",
+        "R38",
+        "R39",
+        "R40",
+        "R41"
+       ]
+      },
+      {
+       "name": "12 V buck converter",
+       "parts": [
+        "C45",
+        "D13",
+        "D14",
+        "L2",
+        "R42",
+        "R43",
+        "U7"
+       ]
+      },
+      {
+       "name": "3.3 V regulators with diode OR",
+       "parts": [
+        "C48",
+        "C50",
+        "D15",
+        "U8",
+        "U9"
+       ]
+      },
+      {
+       "name": "Supply filter capacitors",
+       "parts": [
+        "C43",
+        "C44",
+        "C46",
+        "C47",
+        "C49"
+       ]
+      }
+     ]
+    }
+   ],
+   "net_names": {
+    "Net-(D1-A)": "LED_PWR_A"
+   }
+  },
+  "hdev015.agent": {
+   "sheets": [
+    {
+     "name": "main",
+     "title": "Expansion and debug connectors",
+     "purpose": "Headers that bring out the FPGA and RP2040 signals, the serial port and the SWD port.",
+     "blocks": [
+      {
+       "name": "Expansion and debug headers",
+       "parts": [
+        "J2",
+        "J1",
+        "J5"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "FPGA, SD and RP2040",
+     "title": "FPGA, SD card and RP2040",
+     "purpose": "CYC1000 FPGA module, RP2040 module and the micro SD card they share.",
+     "blocks": [
+      {
+       "name": "FPGA, RP2040 and SD card",
+       "parts": [
+        "IC1",
+        "U3",
+        "J6",
+        "R1",
+        "R3",
+        "C18"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Power",
+     "title": "Power input and 3.3 V supply",
+     "purpose": "USB 5 V input with power switch and LED, 3.3 V regulator and the reset button.",
+     "blocks": [
+      {
+       "name": "USB input, 3.3 V regulator and reset",
+       "parts": [
+        "J7",
+        "SW1",
+        "R45",
+        "D13",
+        "C1",
+        "U1",
+        "C2",
+        "C3",
+        "SW2"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Peripherals",
+     "title": "Keyboard, mouse, joystick, audio and video",
+     "purpose": "User ports: PS/2, joystick and tape inputs, I2S audio output, VGA and composite video.",
+     "blocks": [
+      {
+       "name": "PS/2 keyboard and mouse",
+       "parts": [
+        "J4",
+        "D3",
+        "D4",
+        "R10",
+        "R11",
+        "J3",
+        "D2",
+        "D5",
+        "R9",
+        "R8"
+       ]
+      },
+      {
+       "name": "Joystick port",
+       "parts": [
+        "J13",
+        "D9",
+        "D10",
+        "D11",
+        "D12",
+        "D6",
+        "D7",
+        "R41",
+        "R42",
+        "R43",
+        "R44",
+        "R21",
+        "R22"
+       ]
+      },
+      {
+       "name": "Tape audio input",
+       "parts": [
+        "J10",
+        "R7",
+        "R6",
+        "C9",
+        "D1",
+        "C6",
+        "R5",
+        "Q1",
+        "R4"
+       ]
+      },
+      {
+       "name": "I2S audio DAC",
+       "parts": [
+        "U2",
+        "C4",
+        "C5",
+        "C7",
+        "C8",
+        "C10",
+        "C13",
+        "C11",
+        "C12",
+        "C14",
+        "C15"
+       ]
+      },
+      {
+       "name": "Audio output filter and jack",
+       "parts": [
+        "R12",
+        "C17",
+        "R13",
+        "C16",
+        "J11"
+       ]
+      },
+      {
+       "name": "VGA output",
+       "parts": [
+        "R27",
+        "R28",
+        "R29",
+        "R30",
+        "R31",
+        "R32",
+        "R33",
+        "R34",
+        "R35",
+        "R36",
+        "R37",
+        "R38",
+        "R39",
+        "R40",
+        "J15"
+       ]
+      },
+      {
+       "name": "Composite video output",
+       "parts": [
+        "R16",
+        "R17",
+        "R18",
+        "R19",
+        "R20",
+        "Q2",
+        "R24",
+        "R25",
+        "R26",
+        "J14"
+       ]
+      }
+     ]
+    }
+   ],
+   "net_names": {
+    "Net-(U2-OUTL)": "DAC_OUTL",
+    "Net-(U2-OUTR)": "DAC_OUTR"
+   }
+  },
+  "hdev015.rule": {
+   "sheets": [
+    {
+     "name": "main",
+     "blocks": [
+      {
+       "name": "main",
+       "parts": [
+        "J1",
+        "J2",
+        "J5"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "FPGA, SD and RP2040",
+     "blocks": [
+      {
+       "name": "FPGA, SD and RP2040",
+       "parts": [
+        "C18",
+        "IC1",
+        "J6",
+        "R1",
+        "R3",
+        "U3"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Power",
+     "blocks": [
+      {
+       "name": "Power",
+       "parts": [
+        "C1",
+        "C2",
+        "C3",
+        "D13",
+        "J7",
+        "R45",
+        "SW1",
+        "SW2",
+        "U1"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Peripherals",
+     "blocks": [
+      {
+       "name": "Audio DAC",
+       "parts": [
+        "C11",
+        "C12",
+        "C14",
+        "C15",
+        "R12",
+        "R13",
+        "U2"
+       ]
+      },
+      {
+       "name": "Audio output jack and filter",
+       "parts": [
+        "C16",
+        "C17",
+        "J11"
+       ]
+      },
+      {
+       "name": "Audio input jack and transistor amplifier",
+       "parts": [
+        "C6",
+        "C9",
+        "D1",
+        "J10",
+        "Q1",
+        "R4",
+        "R5",
+        "R6",
+        "R7"
+       ]
+      },
+      {
+       "name": "Joystick port with input protection",
+       "parts": [
+        "D10",
+        "D11",
+        "D12",
+        "D6",
+        "D7",
+        "D9",
+        "J13",
+        "R21",
+        "R22",
+        "R41",
+        "R42",
+        "R43",
+        "R44"
+       ]
+      },
+      {
+       "name": "PS/2 mouse port",
+       "parts": [
+        "D2",
+        "D5",
+        "J3",
+        "R8",
+        "R9"
+       ]
+      },
+      {
+       "name": "PS/2 keyboard port",
+       "parts": [
+        "D3",
+        "D4",
+        "J4",
+        "R10",
+        "R11"
+       ]
+      },
+      {
+       "name": "VGA connector, red DAC and composite video output",
+       "parts": [
+        "J14",
+        "J15",
+        "Q2",
+        "R16",
+        "R17",
+        "R18",
+        "R19",
+        "R20",
+        "R24",
+        "R25",
+        "R26",
+        "R27",
+        "R28",
+        "R29",
+        "R30"
+       ]
+      },
+      {
+       "name": "VGA green and blue DAC and sync resistors",
+       "parts": [
+        "R31",
+        "R32",
+        "R33",
+        "R34",
+        "R35",
+        "R36",
+        "R37",
+        "R38",
+        "R39",
+        "R40"
+       ]
+      },
+      {
+       "name": "Decoupling capacitors",
+       "parts": [
+        "C10",
+        "C13",
+        "C4",
+        "C5",
+        "C7",
+        "C8"
+       ]
+      }
+     ]
+    }
+   ],
+   "net_names": {
+    "Net-(C16-Pad1)": "AUDIO_OUT_R",
+    "Net-(C17-Pad1)": "AUDIO_OUT_L",
+    "Net-(J15-Pad13)": "VGA_HSYNC",
+    "Net-(J15-Pad14)": "VGA_VSYNC",
+    "Net-(J15-Pad2)": "VGA_GREEN",
+    "Net-(J15-Pad3)": "VGA_BLUE"
+   }
+  },
+  "hdev025.agent": {
+   "sheets": [
+    {
+     "name": "main",
+     "title": "Relay board: connectors and sensor",
+     "purpose": "Takes 24 V, 3.3 V, I2C and relay drive from the controller cable, reports board temperature, and brings mains in and the 15 switched outputs out.",
+     "blocks": [
+      {
+       "name": "Controller connector, supply and temperature sensor",
+       "parts": [
+        "J105",
+        "C101",
+        "C102",
+        "R101",
+        "D101",
+        "R102",
+        "D102",
+        "U101",
+        "C103"
+       ]
+      },
+      {
+       "name": "Mains input and relay output terminals",
+       "parts": [
+        "J101",
+        "H101",
+        "J102",
+        "J103",
+        "J104"
+       ]
+      },
+      {
+       "name": "Mating plugs, cable and logos",
+       "parts": [
+        "BOM101",
+        "BOM102",
+        "BOM103",
+        "BOM105",
+        "BOM104",
+        "G101",
+        "G102"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay2",
+     "title": "Relay channel 2",
+     "purpose": "Switches LINE to output COM of channel 2; the diode clamps the 24 V coil.",
+     "blocks": [
+      {
+       "name": "Relay and flyback diode",
+       "parts": [
+        "D201",
+        "K201"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay3",
+     "title": "Relay channel 3",
+     "purpose": "Switches LINE to output COM of channel 3; the diode clamps the 24 V coil.",
+     "blocks": [
+      {
+       "name": "Relay and flyback diode",
+       "parts": [
+        "D301",
+        "K301"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay4",
+     "title": "Relay channel 4",
+     "purpose": "Switches LINE to output COM of channel 4; the diode clamps the 24 V coil.",
+     "blocks": [
+      {
+       "name": "Relay and flyback diode",
+       "parts": [
+        "D401",
+        "K401"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay5",
+     "title": "Relay channel 5",
+     "purpose": "Switches LINE to output COM of channel 5; the diode clamps the 24 V coil.",
+     "blocks": [
+      {
+       "name": "Relay and flyback diode",
+       "parts": [
+        "D501",
+        "K501"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay6",
+     "title": "Relay channel 6",
+     "purpose": "Switches LINE to output COM of channel 6; the diode clamps the 24 V coil.",
+     "blocks": [
+      {
+       "name": "Relay and flyback diode",
+       "parts": [
+        "D601",
+        "K601"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay7",
+     "title": "Relay channel 7",
+     "purpose": "Switches LINE to output COM of channel 7; the diode clamps the 24 V coil.",
+     "blocks": [
+      {
+       "name": "Relay and flyback diode",
+       "parts": [
+        "D701",
+        "K701"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay8",
+     "title": "Relay channel 8",
+     "purpose": "Switches LINE to output COM of channel 8; the diode clamps the 24 V coil.",
+     "blocks": [
+      {
+       "name": "Relay and flyback diode",
+       "parts": [
+        "D801",
+        "K801"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay9",
+     "title": "Relay channel 9",
+     "purpose": "Switches LINE to output COM of channel 9; the diode clamps the 24 V coil.",
+     "blocks": [
+      {
+       "name": "Relay and flyback diode",
+       "parts": [
+        "D901",
+        "K901"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay10",
+     "title": "Relay channel 10",
+     "purpose": "Switches LINE to output COM of channel 10; the diode clamps the 24 V coil.",
+     "blocks": [
+      {
+       "name": "Relay and flyback diode",
+       "parts": [
+        "D1001",
+        "K1001"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay11",
+     "title": "Relay channel 11",
+     "purpose": "Switches LINE to output COM of channel 11; the diode clamps the 24 V coil.",
+     "blocks": [
+      {
+       "name": "Relay and flyback diode",
+       "parts": [
+        "D1101",
+        "K1101"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay12",
+     "title": "Relay channel 12",
+     "purpose": "Switches LINE to output COM of channel 12; the diode clamps the 24 V coil.",
+     "blocks": [
+      {
+       "name": "Relay and flyback diode",
+       "parts": [
+        "D1201",
+        "K1201"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay13",
+     "title": "Relay channel 13",
+     "purpose": "Switches LINE to output COM of channel 13; the diode clamps the 24 V coil.",
+     "blocks": [
+      {
+       "name": "Relay and flyback diode",
+       "parts": [
+        "D1301",
+        "K1301"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay14",
+     "title": "Relay channel 14",
+     "purpose": "Switches LINE to output COM of channel 14; the diode clamps the 24 V coil.",
+     "blocks": [
+      {
+       "name": "Relay and flyback diode",
+       "parts": [
+        "D1401",
+        "K1401"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay15",
+     "title": "Relay channel 15",
+     "purpose": "Switches LINE to output COM of channel 15; the diode clamps the 24 V coil.",
+     "blocks": [
+      {
+       "name": "Relay and flyback diode",
+       "parts": [
+        "D1501",
+        "K1501"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay16",
+     "title": "Relay channel 16",
+     "purpose": "Switches LINE to output COM of channel 16; the diode clamps the 24 V coil.",
+     "blocks": [
+      {
+       "name": "Relay and flyback diode",
+       "parts": [
+        "D1601",
+        "K1601"
+       ]
+      }
+     ]
+    }
+   ],
+   "net_names": {}
+  },
+  "hdev025.rule": {
+   "sheets": [
+    {
+     "name": "main",
+     "blocks": [
+      {
+       "name": "Output terminals for relays 7 to 11",
+       "parts": [
+        "J103"
+       ]
+      },
+      {
+       "name": "Output terminals for relays 12 to 16",
+       "parts": [
+        "J104"
+       ]
+      },
+      {
+       "name": "Relay control flat cable connector",
+       "parts": [
+        "J105"
+       ]
+      },
+      {
+       "name": "Temperature sensor",
+       "parts": [
+        "U101"
+       ]
+      },
+      {
+       "name": "Supply LEDs, decoupling and mechanical parts",
+       "parts": [
+        "BOM101",
+        "BOM102",
+        "BOM103",
+        "BOM104",
+        "BOM105",
+        "C101",
+        "C102",
+        "C103",
+        "D101",
+        "R101",
+        "D102",
+        "R102",
+        "G101",
+        "G102",
+        "H101"
+       ]
+      },
+      {
+       "name": "Mains input and output terminals for relays 2 to 6",
+       "parts": [
+        "J101",
+        "J102"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay2",
+     "blocks": [
+      {
+       "name": "_relay2",
+       "parts": [
+        "D201",
+        "K201"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay3",
+     "blocks": [
+      {
+       "name": "_relay3",
+       "parts": [
+        "D301",
+        "K301"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay4",
+     "blocks": [
+      {
+       "name": "_relay4",
+       "parts": [
+        "D401",
+        "K401"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay5",
+     "blocks": [
+      {
+       "name": "_relay5",
+       "parts": [
+        "D501",
+        "K501"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay6",
+     "blocks": [
+      {
+       "name": "_relay6",
+       "parts": [
+        "D601",
+        "K601"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay7",
+     "blocks": [
+      {
+       "name": "_relay7",
+       "parts": [
+        "D701",
+        "K701"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay8",
+     "blocks": [
+      {
+       "name": "_relay8",
+       "parts": [
+        "D801",
+        "K801"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay9",
+     "blocks": [
+      {
+       "name": "_relay9",
+       "parts": [
+        "D901",
+        "K901"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay10",
+     "blocks": [
+      {
+       "name": "_relay10",
+       "parts": [
+        "D1001",
+        "K1001"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay11",
+     "blocks": [
+      {
+       "name": "_relay11",
+       "parts": [
+        "D1101",
+        "K1101"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay12",
+     "blocks": [
+      {
+       "name": "_relay12",
+       "parts": [
+        "D1201",
+        "K1201"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay13",
+     "blocks": [
+      {
+       "name": "_relay13",
+       "parts": [
+        "D1301",
+        "K1301"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay14",
+     "blocks": [
+      {
+       "name": "_relay14",
+       "parts": [
+        "D1401",
+        "K1401"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay15",
+     "blocks": [
+      {
+       "name": "_relay15",
+       "parts": [
+        "D1501",
+        "K1501"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "_relay16",
+     "blocks": [
+      {
+       "name": "_relay16",
+       "parts": [
+        "D1601",
+        "K1601"
+       ]
+      }
+     ]
+    }
+   ],
+   "net_names": {}
+  }
+ },
+ "after_the_critique": [
+  {
+   "project": "hdev010",
+   "way": "agent",
+   "evals": 14000,
+   "seconds": 49.4,
+   "blocks": 20,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {
+    "isolated_pin_label": 14,
+    "ground_pin_not_ground": 1
+   },
+   "crossings_in_files": 57,
+   "crossings_in_files_before": 60,
+   "tidied": {
+    "long supply wires cut": 18,
+    "wires moved off a name": 3
+   },
+   "texts_that_touch": 0,
+   "parts_moved": []
+  },
+  {
+   "project": "hdev011",
+   "way": "rule",
+   "evals": 14000,
+   "seconds": 25.6,
+   "blocks": 13,
+   "netlist_ok": true,
+   "erc_errors": {
+    "pin_to_pin": 11
+   },
+   "erc_warnings": {
+    "isolated_pin_label": 3,
+    "pin_to_pin": 14
+   },
+   "crossings_in_files": 1,
+   "crossings_in_files_before": 1,
+   "tidied": {
+    "long supply wires cut": 17,
+    "names moved clear of a port": 1,
+    "divider notes": 1,
+    "symbols brought to their pin": 1
+   },
+   "texts_that_touch": 0,
+   "parts_moved": [
+    {
+     "part": "C206",
+     "why": "crystal",
+     "from": "Power and input/32.768 kHz crystal",
+     "to": "main/Bluetooth microcontroller module, IR LED driver and I2C pull-ups"
+    },
+    {
+     "part": "C207",
+     "why": "crystal",
+     "from": "Power and input/32.768 kHz crystal",
+     "to": "main/Bluetooth microcontroller module, IR LED driver and I2C pull-ups"
+    },
+    {
+     "part": "XTAL200",
+     "why": "crystal",
+     "from": "Power and input/32.768 kHz crystal",
+     "to": "main/Bluetooth microcontroller module, IR LED driver and I2C pull-ups"
+    },
+    {
+     "part": "SW200",
+     "why": "buttons",
+     "from": "Power and input/Battery charger and voltage sense, buttons and programming pads",
+     "to": "Power and input/Five-way joystick switch"
+    },
+    {
+     "part": "SW201",
+     "why": "buttons",
+     "from": "Power and input/Battery charger and voltage sense, buttons and programming pads",
+     "to": "Power and input/Five-way joystick switch"
+    }
+   ]
+  },
+  {
+   "project": "hdev015",
+   "way": "agent",
+   "evals": 14000,
+   "seconds": 43.0,
+   "blocks": 12,
+   "netlist_ok": true,
+   "erc_errors": {
+    "pin_to_pin": 1
+   },
+   "erc_warnings": {},
+   "crossings_in_files": 2,
+   "crossings_in_files_before": 13,
+   "tidied": {
+    "long supply wires cut": 16,
+    "symbols brought to their pin": 2,
+    "names set at their pin": 1,
+    "names moved clear of a port": 6,
+    "wires moved off a name": 1
+   },
+   "texts_that_touch": 1,
+   "parts_moved": [
+    {
+     "block": "FPGA, SD and RP2040/FPGA, RP2040 and SD card",
+     "why": "chips",
+     "into": 3
+    }
+   ]
+  },
+  {
+   "project": "hdev023",
+   "way": "rule",
+   "evals": 14000,
+   "seconds": 31.1,
+   "blocks": 7,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "crossings_in_files": 0,
+   "crossings_in_files_before": 3,
+   "tidied": {
+    "buses replaced by names": 2,
+    "loose names taken off": 64,
+    "names set at their pin": 50,
+    "long supply wires cut": 8,
+    "symbols brought to their pin": 3
+   },
+   "texts_that_touch": 0,
+   "parts_moved": [
+    {
+     "block": "main/main",
+     "why": "chips",
+     "into": 3
+    }
+   ]
+  },
+  {
+   "project": "hdev024",
+   "way": "rule",
+   "evals": 14000,
+   "seconds": 21.8,
+   "blocks": 16,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "crossings_in_files": 1,
+   "crossings_in_files_before": 1,
+   "tidied": {
+    "long supply wires cut": 14,
+    "symbols brought to their pin": 1,
+    "names moved clear of a port": 4
+   },
+   "texts_that_touch": 0,
+   "parts_moved": []
+  },
+  {
+   "project": "hdev025",
+   "way": "rule",
+   "evals": 14000,
+   "seconds": 12.2,
+   "blocks": 21,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "crossings_in_files": 306,
+   "crossings_in_files_before": 306,
+   "tidied": {
+    "long supply wires cut": 16,
+    "symbols brought to their pin": 1,
+    "names moved clear of a port": 2
+   },
+   "texts_that_touch": 0,
+   "parts_moved": []
+  },
+  {
+   "project": "hdev028",
+   "way": "agent",
+   "evals": 14000,
+   "seconds": 36.2,
+   "blocks": 7,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "crossings_in_files": 3,
+   "crossings_in_files_before": 3,
+   "tidied": {
+    "wires moved off a name": 1,
+    "rails named by a symbol": 2,
+    "long supply wires cut": 9,
+    "symbols brought to their pin": 1
+   },
+   "texts_that_touch": 0,
+   "parts_moved": []
+  },
+  {
+   "project": "hdev030",
+   "way": "agent",
+   "evals": 14000,
+   "seconds": 31.4,
+   "blocks": 7,
+   "netlist_ok": true,
+   "erc_errors": {
+    "pin_to_pin": 1
+   },
+   "erc_warnings": {
+    "pin_to_pin": 1
+   },
+   "crossings_in_files": 1,
+   "crossings_in_files_before": 1,
+   "tidied": {
+    "long supply wires cut": 21
+   },
+   "texts_that_touch": 0,
+   "parts_moved": [
+    {
+     "part": "R15",
+     "why": "pull-up",
+     "from": "main/BNO055 IMU",
+     "to": "main/ESP32 Controller"
+    },
+    {
+     "part": "R16",
+     "why": "pull-up",
+     "from": "main/BNO055 IMU",
+     "to": "main/ESP32 Controller"
+    }
+   ]
+  },
+  {
+   "project": "hdev010",
+   "way": "rule",
+   "evals": 300,
+   "seconds": 15.5,
+   "blocks": 21,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {
+    "isolated_pin_label": 14,
+    "ground_pin_not_ground": 1
+   },
+   "crossings_in_files": 85,
+   "crossings_in_files_before": null,
+   "tidied": {
+    "long supply wires cut": 14,
+    "wires moved off a name": 3
+   },
+   "texts_that_touch": 0,
+   "parts_moved": [
+    {
+     "part": "D1",
+     "why": "stranded",
+     "from": "main/Bulk and decoupling capacitors, power LED",
+     "to": "main/Connectors, boot button, status LED and analog supply filter"
+    }
+   ]
+  },
+  {
+   "project": "hdev011",
+   "way": "agent",
+   "evals": 300,
+   "seconds": 13.7,
+   "blocks": 14,
+   "netlist_ok": true,
+   "erc_errors": {
+    "pin_to_pin": 11
+   },
+   "erc_warnings": {
+    "isolated_pin_label": 3,
+    "pin_to_pin": 14
+   },
+   "crossings_in_files": 1,
+   "crossings_in_files_before": null,
+   "tidied": {
+    "long supply wires cut": 17,
+    "pull resistors wired straight": 1,
+    "names moved clear of a port": 1,
+    "divider notes": 1
+   },
+   "texts_that_touch": 0,
+   "parts_moved": [
+    {
+     "part": "C206",
+     "why": "crystal",
+     "from": "Power and input/32 kHz crystal",
+     "to": "main/Microcontroller, display and piezo"
+    },
+    {
+     "part": "C207",
+     "why": "crystal",
+     "from": "Power and input/32 kHz crystal",
+     "to": "main/Microcontroller, display and piezo"
+    },
+    {
+     "part": "XTAL200",
+     "why": "crystal",
+     "from": "Power and input/32 kHz crystal",
+     "to": "main/Microcontroller, display and piezo"
+    },
+    {
+     "part": "R106",
+     "why": "pull-up",
+     "from": "main/I2C sensors",
+     "to": "main/Microcontroller, display and piezo"
+    },
+    {
+     "part": "R107",
+     "why": "pull-up",
+     "from": "main/I2C sensors",
+     "to": "main/Microcontroller, display and piezo"
+    },
+    {
+     "block": "main/I2C sensors",
+     "why": "chips",
+     "into": 3
+    },
+    {
+     "block": "main/Microcontroller, display and piezo",
+     "why": "chips",
+     "into": 3
+    }
+   ]
+  },
+  {
+   "project": "hdev015",
+   "way": "rule",
+   "evals": 300,
+   "seconds": 15.2,
+   "blocks": 14,
+   "netlist_ok": true,
+   "erc_errors": {
+    "pin_to_pin": 1
+   },
+   "erc_warnings": {},
+   "crossings_in_files": 1,
+   "crossings_in_files_before": null,
+   "tidied": {
+    "long supply wires cut": 8,
+    "symbols brought to their pin": 1,
+    "names moved clear of a port": 6,
+    "names set at their pin": 1,
+    "pull resistors wired straight": 1,
+    "wires moved off a name": 2
+   },
+   "texts_that_touch": 1,
+   "parts_moved": [
+    {
+     "part": "R39",
+     "why": "stranded",
+     "from": "Peripherals/VGA green and blue DAC and sync resistors",
+     "to": "Peripherals/VGA connector, red DAC and composite video output"
+    },
+    {
+     "part": "R40",
+     "why": "stranded",
+     "from": "Peripherals/VGA green and blue DAC and sync resistors",
+     "to": "Peripherals/VGA connector, red DAC and composite video output"
+    },
+    {
+     "block": "FPGA, SD and RP2040/FPGA, SD and RP2040",
+     "why": "chips",
+     "into": 3
+    }
+   ]
+  },
+  {
+   "project": "hdev023",
+   "way": "agent",
+   "evals": 300,
+   "seconds": 9.3,
+   "blocks": 7,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "crossings_in_files": 21,
+   "crossings_in_files_before": null,
+   "tidied": {
+    "names moved clear of a port": 2,
+    "buses replaced by names": 2,
+    "loose names taken off": 66,
+    "names set at their pin": 62,
+    "long supply wires cut": 3,
+    "wires moved off a name": 1
+   },
+   "texts_that_touch": 0,
+   "parts_moved": [
+    {
+     "block": "main/ESP32 module, supply sockets and pin headers",
+     "why": "chips",
+     "into": 3
+    }
+   ]
+  },
+  {
+   "project": "hdev024",
+   "way": "agent",
+   "evals": 300,
+   "seconds": 15.7,
+   "blocks": 14,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "crossings_in_files": 6,
+   "crossings_in_files_before": null,
+   "tidied": {
+    "names moved clear of a port": 2,
+    "long supply wires cut": 18,
+    "symbols brought to their pin": 1
+   },
+   "texts_that_touch": 0,
+   "parts_moved": [
+    {
+     "block": "main/Address decoder CPLD and JTAG",
+     "why": "chips",
+     "into": 2
+    },
+    {
+     "block": "main/System bus and interrupt combining",
+     "why": "chips",
+     "into": 2
+    },
+    {
+     "block": "peripherals/ROM and RAM",
+     "why": "chips",
+     "into": 2
+    },
+    {
+     "block": "peripherals/VIA, SD card and expansion bus",
+     "why": "chips",
+     "into": 2
+    }
+   ]
+  },
+  {
+   "project": "hdev025",
+   "way": "agent",
+   "evals": 300,
+   "seconds": 11.8,
+   "blocks": 20,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "crossings_in_files": 306,
+   "crossings_in_files_before": null,
+   "tidied": {
+    "long supply wires cut": 20,
+    "names moved clear of a port": 2
+   },
+   "texts_that_touch": 0,
+   "parts_moved": [
+    {
+     "block": "main/Mains input and relay output terminals",
+     "why": "chips",
+     "into": 3
+    }
+   ]
+  },
+  {
+   "project": "hdev028",
+   "way": "rule",
+   "evals": 300,
+   "seconds": 8.2,
+   "blocks": 6,
+   "netlist_ok": true,
+   "erc_errors": {},
+   "erc_warnings": {},
+   "crossings_in_files": 0,
+   "crossings_in_files_before": null,
+   "tidied": {
+    "wires moved off a name": 1,
+    "long supply wires cut": 16
+   },
+   "texts_that_touch": 0,
+   "parts_moved": [
+    {
+     "part": "C17",
+     "why": "stranded",
+     "from": "main/DAC capacitors and audio output connectors",
+     "to": "main/Audio DAC with supply inductors and series resistors"
+    },
+    {
+     "part": "C18",
+     "why": "stranded",
+     "from": "main/DAC capacitors and audio output connectors",
+     "to": "main/Audio DAC with supply inductors and series resistors"
+    },
+    {
+     "part": "C4",
+     "why": "stranded",
+     "from": "main/3.3 V regulator and ADC supply and input filtering",
+     "to": "main/Audio input connectors and coupling"
+    },
+    {
+     "part": "C6",
+     "why": "stranded",
+     "from": "main/3.3 V regulator and ADC supply and input filtering",
+     "to": "main/Audio input connectors and coupling"
+    }
+   ]
+  },
+  {
+   "project": "hdev030",
+   "way": "rule",
+   "evals": 300,
+   "seconds": 10.5,
+   "blocks": 7,
+   "netlist_ok": true,
+   "erc_errors": {
+    "pin_to_pin": 1
+   },
+   "erc_warnings": {
+    "pin_to_pin": 1
+   },
+   "crossings_in_files": 0,
+   "crossings_in_files_before": null,
+   "tidied": {
+    "long supply wires cut": 16,
+    "pull resistors wired straight": 1
+   },
+   "texts_that_touch": 0,
+   "parts_moved": [
+    {
+     "part": "R15",
+     "why": "pull-up",
+     "from": "main/Buttons, auto-program circuit, user LED and I2C pull-ups",
+     "to": "main/ESP32 module"
+    },
+    {
+     "part": "R16",
+     "why": "pull-up",
+     "from": "main/Buttons, auto-program circuit, user LED and I2C pull-ups",
+     "to": "main/ESP32 module"
+    },
+    {
+     "part": "D3",
+     "why": "guard",
+     "from": "main/USB to serial converter and ESD protection",
+     "to": "main/USB-C connector"
+    },
+    {
+     "part": "R13",
+     "why": "stranded",
+     "from": "main/Buttons, auto-program circuit, user LED and I2C pull-ups",
+     "to": "main/ESP32 module"
+    },
+    {
+     "part": "R14",
+     "why": "stranded",
+     "from": "main/Buttons, auto-program circuit, user LED and I2C pull-ups",
+     "to": "main/ESP32 module"
+    }
+   ]
+  }
+ ]
+}

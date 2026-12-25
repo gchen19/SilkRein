@@ -35,4 +35,18 @@ names of the ways, and the owner pins notes to spots. The notes are sorted by ca
 is counted for both ways. That count describes these drawings; it is not a test. A new comparison waits until the faults named are repaired,
 and needs projects that were not used here.
 
+**The critique (2026-12-25).** The owner wrote notes on all 12 sheets. Sorted by cause and then opened (a note that names
+two faults counts as two):
+
+| Cause | Agent's division | Free rule's division |
+|---|---|---|
+| Division: a part away from the chip it serves, chips in one block that only names should join | 4 | 10 |
+| Drawing inside a block: long supply wires, names on wires, a symbol of one chip drawn two ways | 15 | 4 |
+| Page: a title that runs into the next block | 0 | 2 |
+| Question about the circuit itself | 0 | 2 |
+
+Where the owner called one drawing of a sheet better, it was the rule's on 3 sheets and the agent's on 2, perhaps 3. **So the notes do not
+separate the two ways**, and they were not made to. The agent leaves fewer parts in the wrong place; its larger blocks give the
+layout more to do. Both causes were repaired without a model: see "After the owner's critique" in the README.
+
 **What it cannot show.** One answer for each project, one judge, and circuits that are public.

@@ -48,6 +48,9 @@ def ports_of(spec: dict) -> tuple[dict, dict, dict]:
     return where, dict(ports), flags
 
 
+SUPPLY = re.compile(r"[A-Z]{0,3}V(CC|DD|DDA|DDIO|BAT)[A-Z0-9]{0,3}$")
+
+
 def classes_of(spec: dict) -> dict:
     """``{net: (class, name on the sheet)}`` by the rule layout's own model of the WHOLE circuit:
     one answer for every sheet. Asked per sheet, a rail is a supply here and a signal there."""
@@ -60,7 +63,10 @@ def classes_of(spec: dict) -> dict:
     said = {n["name"]: reading.renamed.get(n["name"], n["name"]) for n in spec["nets"]}
     # a +3V3 fed by an ordinary output pin is a signal to the model, but the writer still gives its
     # name a power symbol: some blocks had the symbol and some a label, and nothing joined them
-    return {n: ("P" if model.c(m) == "S" and power_symbol_for(m) else model.c(m), m)
+    def supply(n, m):       # CPVDD behind its inductor is a rail as VCC is
+        nodes = next(x["nodes"] for x in spec["nets"] if x["name"] == n)
+        return power_symbol_for(m) or (SUPPLY.match(m) and len(nodes) > 1)
+    return {n: ("P" if model.c(m) == "S" and supply(n, m) else model.c(m), m)
             for n, m in said.items()}
 
 
@@ -93,6 +99,7 @@ def rail_flags(spec: dict, where: dict, cls: dict, flags: dict, rank) -> dict:
     return out
 
 
+GUARD = re.compile("rotection|ESD")
 PORT = "PORT9"          # refs of the stand-ins for the ports, dropped before the file is written
 
 
@@ -100,7 +107,10 @@ def with_ports(spec: dict, ports: dict, variant: str) -> dict:
     """The sheet with stand-ins for its ports, so that the layout gives them a place: ``C`` one
     one-pin connector for each, ``B`` one connector for what comes in and one for what goes out."""
     if variant == "D":      # a net with one pin here gets its name at that pin, no stand-in
-        many = {n["name"] for n in spec["nets"] if len(n["nodes"]) > 1}
+        # nor one at a protection part: with a third device on it the net would be joined by names
+        guard = {p["ref"] for p in spec["parts"] if GUARD.search(p.get("symbol") or "")}
+        many = {n["name"] for n in spec["nets"] if len(n["nodes"]) > 1
+                and not any(r in guard for r, _p in n["nodes"])}
         ports = {n: s for n, s in ports.items() if n in many}
     if variant == "A" or not ports:
         return spec
@@ -156,15 +166,22 @@ def _to_labels(d, ports, variant):
     return out
 
 
-def _teach(ports: dict, variant: str = "A", away=(), rails=()) -> None:
+def _teach(ports: dict, variant: str = "A", away=(), rails=(), twins=()) -> None:
     """What the engine has to know of ports: they carry their name, nobody hangs a source on
     them, and the first name of each is a hierarchical label."""
-    from silkrein.schematic.authoring.rule_layout import board_names, emission, sources
+    import tidy
+    from silkrein.schematic.authoring.rule_layout import board_names, emission, reading, sources
     from silkrein.schematic.authoring.sch import emit
     from silkrein.schematic.authoring import rule_layout
     whole = rule_layout.sheet_text
-    rule_layout.sheet_text = lambda d, flags=None, doc=None: whole(_named_rails(_to_labels(d, ports, variant), rails),
-                                                                  flags, doc)
+
+    def tidied(d, flags=None, doc=None):
+        d, left = tidy.tidy(_to_labels(d, ports, variant), rails, ports)
+        return whole(_named_rails(d, left), flags, doc)
+    rule_layout.sheet_text = tidied
+    flow = reading.against_the_flow     # one chip used twice looks the same twice
+    reading.against_the_flow = lambda d, ref, rd, block: \
+        d.parts[ref].symbol not in twins and flow(d, ref, rd, block)
     names, fed, label = board_names.board_nets, sources.fed_nets, emit.emit_label
     if variant in "AD":      # a stand-in carries the name already
         board_names.board_nets = lambda m: names(m) | {
@@ -232,10 +249,11 @@ def _moved(item: str, dx: float, dy: float) -> str:
 
 def draw_one(job: dict) -> dict:
     """Draw one block (a whole sheet when the sheet has no blocks); the text comes back."""
+    import tidy
     from silkrein.schematic.authoring.rule_layout.document import _ink
     from silkrein.schematic.authoring.sch.rule_bridge import draw_sheet, layout_spec
     ports, out = job["ports"], Path(job["out"])
-    _teach(ports, job["variant"], job["away"], job["rails"])
+    _teach(ports, job["variant"], job["away"], job["rails"], job["twins"])
     if job["evals"]:
         from functools import partial
         from silkrein.schematic.authoring import rule_layout
@@ -254,7 +272,7 @@ def draw_one(job: dict) -> dict:
     said["seconds"] = round(time.monotonic() - start, 1)
     if got.drawing is None:
         return {**said, "result": "declined", "why": got.report.declined}
-    d, r = got.drawing, got.report
+    d, r = tidy.LAST[-1], got.report        # as it was written
     text = out.read_text()
     out.unlink()
     ink = _ink(d)
@@ -264,7 +282,8 @@ def draw_one(job: dict) -> dict:
             "ink": [min(b[0] for b in ink), min(b[1] for b in ink),
                     max(b[2] for b in ink), max(b[3] for b in ink)],
             "ports_without_label": sorted({n for n, v in ports.items() if v} - shown),
-            "renamed": dict(r.renamed)}
+            "renamed": dict(r.renamed), "tidied": dict(tidy.DONE),
+            "texts": tidy.text_faults(d, ports)}
 
 
 # --- the same circuit twice -----------------------------------------------------------------
@@ -343,9 +362,9 @@ def page_text(job: dict, rows: list, title: str) -> tuple[str, str]:
         paper = re.search(r'\(paper "([^"]+)"\)', rows[0]["text"])[1]
         spots = [None]
     else:
-        sizes = [(math.ceil((b[2] - b[0] + 2 * PAD) / 2.54) * 2.54,
+        sizes = [(math.ceil(max(b[2] - b[0] + 2 * PAD, 1.55 * len(r["block"]) + PAD) / 2.54) * 2.54,
                   math.ceil((b[3] - b[1] + 2 * PAD + HEAD) / 2.54) * 2.54)
-                 for b in (r["ink"] for r in rows)]
+                 for r in rows for b in [r["ink"]]]
         paper, spots = pack(sizes)
     for k, (row, spot) in enumerate(zip(rows, spots)):
         own, body = _blocks_text(row["text"])
@@ -450,6 +469,9 @@ def compose(spec: dict, out: Path, *, max_parts=None, seconds=60.0, jobs=4, vari
                                 for p in spec["parts"] if p["sheet"] == s],
                       "global_nets": [], "cross_sheet_nets": sorted(ports.get(s, {})),
                       "power_nets": sorted(n for n in nets if power_symbol_for(n))})
+    chips = collections.Counter(p.get("symbol") for p in {q["ref"]: q for q in spec["parts"]}.values())
+    for job in work:
+        job["twins"] = sorted(k for k, n in chips.items() if k and n > 1)
     said = {"variant": variant, "parts": len(where), "jobs": len(work),
             "ports": len({n for p in ports.values() for n in p})}
     first_of, todo = {}, []
