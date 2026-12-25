@@ -110,11 +110,10 @@ def symbol():
 def symbol_findable() -> Iterator[None]:
     """Resolve ``TPS61235PRWLR:TPS61235PRWLR`` from this repository for the block.
 
-    A spec that cites the symbol by library id finds it only where something
-    copied it into ``~/.local/share/kicad_mcp/symbols``: CI's environment step
-    does, a clean machine has no such copy (#621). This puts the dataset folder
-    ahead of the other symbol roots, so the committed file is the one read there
-    and in CI: CI's copy is of the same file, and no test that uses this reads it."""
+    A spec that cites the symbol by library id finds it only where a symbol
+    root has it, and neither KiCad nor CI installs it (#621, #667). This puts the
+    dataset folder ahead of the other roots, so the committed file is the one
+    read, also on a machine with its own copy in ``~/.local/share/kicad_mcp/symbols``."""
     from silkrein.parts.authoring import symbol_lib
 
     roots = symbol_lib._fixed_stock_library_roots
@@ -158,7 +157,7 @@ def generate(out_dir: Path) -> tuple[Path, Path]:
     text = text.replace(old, f"(length {PIN_LENGTH_MM:g})")
     # KiCad leaves a pin-name offset out of the file when it is the default.
     # Written that way here too, the symbol is the same text before and after
-    # ``kicad-cli sym upgrade`` (#621: CI provisions the upgraded copy).
+    # ``kicad-cli sym upgrade`` (#621).
     if text.count(DEFAULT_PIN_NAMES) != 1:
         raise AssetError("symbol", "no default pin-name offset to leave out")
     sym_path.write_text(text.replace(DEFAULT_PIN_NAMES, ""), encoding="utf-8")

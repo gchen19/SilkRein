@@ -373,10 +373,11 @@ It has three layers — **source** (find an existing part + its CAD), **generate
 | **Datasheet fetch** | `fetch_datasheet` | Partial — TI / ST / ON / NXP / Diodes / ADI resolve; **Microchip, Infineon, most Xilinx do not yet** (see SR-250) | none |
 
 **CAD-footprint backends** (behind `fetch_footprint` / `generate_part`,
-registry order `kicad_builtin → lcsc → digikey → ultralibrarian`):
+registry order `kicad_builtin → cern → lcsc → digikey → ultralibrarian`):
 
 | Backend | Status | Auth / dep |
 |---|---|---|
+| **CERN KiCad libraries** (~20k order codes; strong on connectors) | Full — symbol + footprint, no 3D; downloaded a file at a time from a pinned commit. `SILKREIN_CERN_LIB` names a local clone, or `off` | none, needs `git` |
 | **LCSC / EasyEDA** (~500k parts) | Full — symbol + footprint + 3D via `easyeda2kicad` | none, `pip install '.[lcsc]'` |
 | **DigiKey + Ultra Librarian** | Full — OAuth2 Product Search V4 + UL CAD bundle from `/media` | `DIGIKEY_CLIENT_ID` + `DIGIKEY_CLIENT_SECRET` |
 | **Ultra Librarian** | Full — via DigiKey mirror or a pre-downloaded local bundle (no live UL scrape by design) | DigiKey creds or local bundle |
@@ -402,8 +403,8 @@ registry order `kicad_builtin → lcsc → digikey → ultralibrarian`):
   — an Anthropic-LLM pipeline turns a datasheet PDF into a `FootprintExtraction`
   (dims/pads), a symbol, and (Phase 11a) a circuit netlist draft. `generate_part`
   asks its sources in this order: a given Ultra Librarian bundle → KiCad built-in →
-  downloaded UL folder → checkpoint → LCSC → local PDF → fetch+extract → DigiKey
-  (opt-in). Every part is then compared with an independent footprint and reported
+  downloaded UL folder → checkpoint → CERN → LCSC → local PDF → fetch+extract →
+  DigiKey (opt-in). Every part is then compared with an independent footprint and reported
   as `confirmed`, `unconfirmed` or `contradicted`
   ([how](design/footprint_symbol_methodology_570.md)). Needs `[extract]` +
   `ANTHROPIC_API_KEY`.
@@ -767,7 +768,7 @@ skip cleanly when it isn't. The standing rule: *don't break `solar_charger`.*
   FR 2.2.4 loops forever on locked copper (freerouting#759), which is why
   `krt_then_fr` requires 2.3.0+ and refuses an older jar immediately.
 - Mouser never yields CAD; SnapEDA is retired (unverified stub, not wired into
-  the registry) — use LCSC / DigiKey / Ultra Librarian / KiCad-builtin for
+  the registry) — use CERN / LCSC / DigiKey / Ultra Librarian / KiCad-builtin for
   footprints.
 
 The full list is in [`LIMITATIONS.md`](LIMITATIONS.md) and `CLAUDE.md`.
