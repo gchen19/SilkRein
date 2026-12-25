@@ -572,6 +572,18 @@ def _ship_writer(ser_to, one_global_nets, circuit):
         SHIP_WRITER.reset(token)
 
 
+def _built_and_serialized(build, serialize, out: Path, spec, lever_kw: dict, sch_gd_levers):
+    """The build that ships, written to ``out``. SR-1866/SR-1944: a posed spec ships
+    outward-justified labels, guarded per label and LETHAL-vetoed against the lever-off
+    build (see ``ship_outward``). Others: one build."""
+    from ..sch_gd.label_justify_guard import lever_on, ship_outward
+    if lever_on(spec, sch_gd_levers):
+        return ship_outward(build, serialize, out, spec, lever_kw)
+    res = build(lever_kw)
+    serialize(res)
+    return res
+
+
 def _build_sch_via_sch_gd(
     spec, out: Path, sheet_uuid: str, *,
     extra_lib_symbols: Optional[dict] = None,
@@ -792,21 +804,21 @@ def _build_sch_via_sch_gd(
         _charged(res, _ser_to, res.geometry, res.parts, res.catalog, out,  # SR-3114
                  res.net_intent, getattr(res, "driven_power_nets", frozenset()))
 
-    # SR-1866/SR-1944: a posed spec ships outward-justified labels, guarded per label and
-    # LETHAL-vetoed against the lever-off build (see ship_outward). Others: unchanged.
-    from ..sch_gd.label_justify_guard import lever_on, ship_outward
-    with _ship_writer(_ser_to, one_global_nets, circuit):  # SR-3292
-        if lever_on(spec_for_gd, sch_gd_levers):
-            res = ship_outward(_build, _ser, out, spec_for_gd, _lever_kw)
-        else:
-            res = _build(_lever_kw)
-            _ser(res)
-    # SR-1797: bare net names for ONE global label per net, chosen on the emitted
-    # file by the scorer — after the solve, so the layout is the unpromoted one.
-    # #154: then one PORT per hierarchical net on the sheet; its other labels go plain.
-    _label_reports = _label_kind_passes(res, out, one_global_nets, hierarchical_nets, circuit)
-    _netclass_flags = _last_file_passes(out, circuit, sheet_uuid,
-                                        sub_sheet=instance_path is not None)
+    def _written():
+        """Build the sheet and write it: ``(build, label reports, netclass flags)``."""
+        with _ship_writer(_ser_to, one_global_nets, circuit):  # SR-3292
+            r = _built_and_serialized(_build, _ser, out, spec_for_gd, _lever_kw, sch_gd_levers)
+        # SR-1797: bare net names for ONE global label per net, chosen on the emitted
+        # file by the scorer — after the solve, so the layout is the unpromoted one.
+        # #154: then one PORT per hierarchical net on the sheet; its other labels go plain.
+        reports = _label_kind_passes(r, out, one_global_nets, hierarchical_nets, circuit)
+        return r, reports, _last_file_passes(out, circuit, sheet_uuid,
+                                             sub_sheet=instance_path is not None)
+
+    # #802: a sheet of pinned parts is written once, and again only if it may not ship.
+    res, _label_reports, _netclass_flags = _reuse.draw(
+        _written, out, circuit, spec_for_gd, _budget_kw, _lever_kw,
+        standalone=hierarchical_nets is None and instance_path is None)
 
     # Refresh the lock from the emitted placement so a subsequent regen has a
     # baseline (positions round-trip). Written AFTER the pin reassertion, so a

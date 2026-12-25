@@ -291,6 +291,12 @@ class _BuildOptions:
     ``reuse_schematic="search"`` forces the full search. ``True`` is the SR-1231
     behaviour above, which compares parts + nets only.
 
+    #802: a single sheet whose every part carries ``sch_at_mm`` is drawn in one pass with
+    the search skipped (``one_pass``, see ``sch.one_pass``), under the lever combo of its
+    last full search if only poses changed since, else those of a posed sheet. Its wires and
+    labels can differ from the sheet the search would ship; ``"search"`` still gives that
+    one. It falls back to the search when KiCad's netlist or ERC finds fault with it.
+
     ``<project_name>.kicad_mcp.lock.json`` is read / written each run, and
     human-moved parts keep their positions across rebuilds. Pass
     ``preserve_edits=False`` to force a clean placer run and overwrite the

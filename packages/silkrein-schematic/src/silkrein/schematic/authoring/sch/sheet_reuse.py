@@ -10,6 +10,7 @@ beside it, ``<sheet>.kicad_mcp.reuse.json``, and the next build of that sheet is
               hash: nothing is run, the recorded result is returned.
 ``pinned``    a run key matches: the pipeline runs under the recorded combo, with no
               selection, rescue or ship guard, and the sheet is serialized as always.
+``one_pass``  every part carries ``sch_at_mm``: drawn once, with no search (:mod:`.one_pass`).
 ``searched``  anything else — the full build, exactly as before SR-3275.
 
 **The keys are what the stage reads, taken whole.** The run key hashes the spec dict
@@ -66,6 +67,10 @@ import re
 import sys
 from contextvars import ContextVar
 from pathlib import Path
+
+from silkrein.core.authoring.sch.pose import SCH_POSE_KEYS
+
+from . import one_pass
 
 SCHEMA = 1
 SUFFIX = ".kicad_mcp.reuse.json"
@@ -257,6 +262,17 @@ def run_key(spec: dict, budget_kw: dict, lever_kw: dict) -> str:
     })
 
 
+def unposed_key(spec: dict, lever_kw: dict) -> str:
+    """Key of a sheet whatever its poses: :func:`run_key` without the parts' schematic
+    poses, and without the hash seed, since no byte is promised from it."""
+    bare = spec_for_key(spec)
+    posed = (*SCH_POSE_KEYS, "at_mm", "rotation_deg")
+    bare["parts"] = [{k: v for k, v in p.items() if k not in posed}
+                     if isinstance(p, dict) else p for p in bare["parts"]]
+    return _digest({"spec": bare, "levers": lever_kw, "defaults": lever_defaults(),
+                    "code": code_fingerprint(), "env": _environment()})
+
+
 def file_key(spec: dict, budget_kw: dict, lever_kw: dict, bridge: dict) -> str:
     """Key of one emitted sheet: the run plus the rest of the bridge call."""
     return _digest({"run": run_key(spec, budget_kw, lever_kw), "bridge": bridge})
@@ -351,7 +367,9 @@ class Session:
         self.path = record_path(sch_path)
         self.record = _load(self.path) if self.mode != "off" else {}
         self.runs: dict[str, dict] = {}      # run key -> record entry, this call's
-        self.how: list[str] = []             # per pipeline run: pinned / searched
+        self.how: list[str] = []             # per pipeline run: pinned / one_pass / searched
+        self.plan = one_pass.Plan()          # #802: how a sheet of pinned parts is drawn
+        self.pins: dict | None = self.record.get("pins")     # its last full search's combo
         self.why = ""
         self.key = "" if self.mode == "off" else file_key(spec, budget_kw, lever_kw, bridge)
         #: the recorded result, when the sheet on disk is the one recorded for the key
@@ -383,15 +401,40 @@ class Session:
         return None
 
     # -- pinned / searched -----------------------------------------------------
+    def draw(self, make, out: Path, circuit, spec: dict, budget_kw: dict, lever_kw: dict,
+             *, standalone: bool):
+        """``make()``, which builds and writes the sheet through :meth:`run`. A sheet drawn
+        in one pass that may not ship (``one_pass.refusal``) is made again by the full
+        search."""
+        from ..sch_gd import build_deadline
+        if self.mode == "auto":
+            have = self.pins or {}
+            known = bool(have) and have.get("key") == unposed_key(spec, lever_kw)
+            self.plan = one_pass.plan(spec, budget_kw, lever_kw, standalone=standalone,
+                                      recorded=have["combo"] if known else None)
+        had, made = self.pins, make()
+        if self.plan.draw and "one_pass" in self.how:
+            if not (why := one_pass.refusal(out, circuit)):
+                build_deadline.picked()
+                return made
+            self.how, self.plan = [], one_pass.Plan(
+                note=f"one pass was drawn first, every part having sch_at_mm, and not "
+                     f"used: {why}")
+            made = make()
+        if self.pins is not had and one_pass.refusal(out, circuit):
+            self.pins = None                 # searched just now, and no sheet to follow
+        return made
+
     def run(self, spec: dict, budget_kw: dict, lever_kw: dict):
         """``run_on_spec`` for this sheet, or the recorded combo's build."""
         from ..sch_gd import build_deadline
         res = self._run(spec, budget_kw, lever_kw)
-        build_deadline.picked()              # #619: a stop from here on writes a sheet
+        if self.how[-1:] != ["one_pass"]:    # #802: that one is a sheet once it is checked
+            build_deadline.picked()          # #619: a stop from here on writes a sheet
         return res
 
     def _run(self, spec: dict, budget_kw: dict, lever_kw: dict):
-        from ..sch_gd.glue import run_on_spec
+        from ..sch_gd.glue import CONTEXT_KWARGS, run_on_spec
         if self.mode == "off":
             return run_on_spec(spec, **budget_kw, **lever_kw)
         key = run_key(spec, budget_kw, lever_kw)
@@ -401,13 +444,19 @@ class Session:
             self.runs[key] = entry
             self.how.append("pinned")
             return res
+        if self.plan.draw and lever_kw.keys() <= set(CONTEXT_KWARGS):
+            self.how.append("one_pass")
+            return one_pass.build(spec, self.plan.combo, lever_kw)
         res = run_on_spec(spec, **budget_kw, **lever_kw)
-        self.how.append("searched")
+        self.how.append("one_pass" if self.plan.gated or self.plan.draw else "searched")
         selection = dict(getattr(res, "lever_selection", None) or {})
         # #498: nor is a selection a deadline or a stop request cut short.
         if selection.get("ran") and selection.get("reason") not in CUT_SHORT:
             self.runs[key] = {"combo": dict(selection.get("combo") or {}),
                               "lever_selection": selection}
+            if not one_pass.unpinned(spec)[0]:
+                self.pins = {"key": unposed_key(spec, lever_kw),
+                             "combo": self.runs[key]["combo"]}
         return res
 
     def finish(self, sch_path: Path, result: dict) -> dict:
@@ -420,16 +469,20 @@ class Session:
             return {**result, "schematic_reuse": {
                 "how": "searched", "reason": f"{by} cut the search short; "
                                              "nothing was recorded"}}
-        how = "searched" if "searched" in self.how or not self.how else "pinned"
+        how = next((h for h in ("searched", "one_pass") if h in self.how or not self.how),
+                   "pinned")
         reason = ("the recorded lever combo was rebuilt without selection; "
                   + (self.why or "the sheet was rewritten") if how == "pinned"
                   else self.why or "no record matched this sheet's inputs")
+        if self.plan.note and how != "pinned":
+            reason = self.plan.note if how == "one_pass" else f"{reason}; {self.plan.note}"
         runs = {**(self.record.get("runs") or {}), **self.runs}
         for stale in list(runs)[:max(0, len(runs) - MAX_RUNS)]:
             del runs[stale]
         record = {"schema": SCHEMA, "runs": runs,
                   "file": {"key": self.key, "sha256": sheet_sha(sch_path),
-                           "result": _storable(result)}}
+                           "result": _storable(result)},
+                  **({"pins": self.pins} if self.pins else {})}
         with contextlib.suppress(OSError):    # a cache that cannot be written is no cache
             self.path.write_text(json.dumps(record, indent=1) + "\n")
         return {**result, "schematic_reuse": {"how": how, "reason": reason}}
@@ -503,7 +556,7 @@ def summary(sub_sheets: list[dict]) -> dict:
     sheets = {s["name"]: s["schematic_reuse"] for s in sub_sheets
               if s.get("schematic_reuse")}
     hows = {v["how"] for v in sheets.values()}
-    how = next((h for h in ("searched", "pinned", "kept") if h in hows), None)
+    how = next((h for h in ("searched", "one_pass", "pinned", "kept") if h in hows), None)
     if how is None:
         return {}
     return {"how": how, "reason": "per sheet — see sheets",

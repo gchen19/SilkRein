@@ -1001,11 +1001,11 @@ def build_project(
       SR-3608); an SW or unclassified one, ``thermal_via_field_refused``.
 
     * ``reuse_schematic`` (SR-1231, SR-3275) — a sheet whose inputs are unchanged
-      is kept, or redrawn from its recorded lever combo with no search, on
-      every build: ``schematic_reuse`` says ``kept`` / ``pinned`` / ``searched``
-      and why. ``"search"`` forces the full search. ``True`` also keeps the
-      ``.kicad_sch`` when only the lock's ``netlist_hash`` (parts + nets)
-      matches, and reports ``schematic_reused``; the board is always rebuilt.
+      is kept, or redrawn from its recorded lever combo:
+      ``schematic_reuse`` says ``kept`` / ``pinned`` / ``searched``, or ``one_pass``
+      (every part has ``sch_at_mm``: no search), and why. ``"search"`` forces the
+      full search. ``True`` also keeps the ``.kicad_sch`` when only the lock's
+      ``netlist_hash`` (parts + nets) matches; the board is always rebuilt.
 
     Typical use: ``build_project(spec, out_dir, place_board=True,
     use_library_recipes=True, place_considerations=True)`` for a fully automatic
