@@ -153,7 +153,7 @@ def _not_checked(profile, unread: int) -> list[dict]:
              "why": _WHY.format(key=key, minimum=minimum)}
             for rule, key, minimum in (
                 ("clearance", "min_clearance", profile.min_clearance_mm),
-                ("hole to hole", "min_hole_to_hole", profile.min_hole_to_hole_mm),
+                ("hole to hole", "min_hole_to_hole", profile.board_hole_to_hole_mm),
                 ("hole clearance", "min_hole_clearance", profile.min_hole_clearance_mm))]
     rows.append({"rule": "pad annular ring",
                  "minimum": profile.min_pth_annular_ring_mm or profile.min_annular_ring_mm,

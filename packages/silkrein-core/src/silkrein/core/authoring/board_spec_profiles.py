@@ -56,6 +56,9 @@ class FabProfile:
     # field that ignores it drills holes 0.118 mm apart and DRC, without the
     # rule in the project file, only warns.
     min_hole_to_hole_mm: float = 0.25
+    # #832: the drill-to-drill rule of a via, where the profile builds vias closer
+    # than the holes of component pads. ``None`` = the figure above is for every hole.
+    via_hole_to_hole_rule_mm: float | None = None
     # SR-1455: copper-to-HOLE-edge clearance (KiCad Board Setup "hole clearance",
     # ``rules.min_hole_clearance``). KiCad enforces 0.25 mm whether or not the
     # project writes the key; KRT ≤ 0.22 only honours it when the project
@@ -247,6 +250,12 @@ class FabProfile:
     # table, and ``validate_against_fab`` warns about it; the generic profile
     # names no fab, so there is no published table for it to have missed.
     names_a_fab: bool = True
+    @property
+    def board_hole_to_hole_mm(self) -> float:
+        """KiCad's one board-wide ``min_hole_to_hole``. A larger distance between pad
+        holes is then a pad-only rule (authoring/component_hole_rule.py)."""
+        return self.via_hole_to_hole_rule_mm or self.min_hole_to_hole_mm
+
     # Every figure with its published value, design default, page and date
     # (:mod:`.fab_capabilities`). The attributes above are what a build emits,
     # but for the ``_floor`` ones and ``min_via_drill_mm``, which are published.

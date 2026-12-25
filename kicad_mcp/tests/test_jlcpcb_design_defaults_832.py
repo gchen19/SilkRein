@@ -12,6 +12,7 @@ import pytest
 from silkrein.core.authoring.board_spec import board_design_rules, parse_board_spec
 from silkrein.core.authoring.board_spec_fabs import FAB_PROFILES, get_fab_profile
 from silkrein.core.authoring.component_hole_rule import (
+    PITCH_RULE,
     RING_RULE,
     TRACK_RULE,
     component_hole_minimum,
@@ -214,3 +215,32 @@ def test_the_pin_labels_of_a_build_have_that_height(tmp_path):
                         silk_label_pins="connectors")
         label = pcb.read_text().split('(gr_text "SIG"')[1]
         assert f"(size {size})" in label.split("(gr_text")[0]
+
+
+# --- 4. hole to hole on the HDI profile ----------------------------------------------
+
+def test_component_holes_on_hdi_keep_the_published_distance_and_vias_do_not_move():
+    from silkrein.layout.authoring.pcb.bga_escape import escape_table
+    got = {k: component_hole_minimum(PITCH_RULE, _board(k)) for k in FAB_PROFILES}
+    assert {k: v for k, v in got.items() if v is not None} == {"jlcpcb_hdi_6layer": 0.45}
+    hdi = get_fab_profile("jlcpcb_hdi_6layer")
+    assert hdi.min_hole_to_hole_mm == published(hdi, "min_hole_to_hole_mm") == 0.45
+    # the project's one rule, which routers and via fields read, is the via's
+    assert board_design_rules(_board("jlcpcb_hdi_6layer"))["min_hole_to_hole"] == 0.25
+    assert board_design_rules(_board("jlcpcb_2layer"))["min_hole_to_hole"] == 0.50
+    rows = escape_table([(0.5, 0.25)], ["jlcpcb_hdi_6layer"])["rows"]
+    assert all(r["rules"]["hole_to_hole"] == 0.25 and r["via_in_pad"]["fits"] for r in rows)
+
+
+@_needs_stock
+def test_kicad_holds_pad_holes_apart_and_lets_vias_closer(tmp_path):
+    pcb, _ = _build(tmp_path, "jlcpcb_hdi_6layer", _part("J1", _HEADER_254, [18, 8]), layers=4)
+    text = pcb.read_text()
+    assert text.count("(drill 1)") == 4
+    text = text.replace("(drill 1)", "(drill 2.14)").replace("(size 1.7 1.7)", "(size 2.4 2.4)")
+    vias = "".join(f'(via (at {x} 20) (size 0.3) (drill 0.15) (layers "F.Cu" "B.Cu") (net 0))'
+                   for x in (30, 30.45))              # holes 0.30 mm apart
+    pcb.write_text(text[:text.rstrip().rfind(")")] + vias + ")\n")
+    errors = _errors(pcb, "hole_to_hole")             # the header's holes: 0.40 mm
+    assert len(errors) == 3
+    assert all("pad_hole_to_hole" in e and "0.4500 mm; actual 0.4000" in e for e in errors)

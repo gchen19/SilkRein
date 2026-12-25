@@ -5339,7 +5339,10 @@ one ring minimum for vias and pads. A build on a JLC profile therefore adds a
   pad, and the build names the part in `warnings`. Nothing widens the pad: use another
   footprint, 4 layers where 0.15 is enough, or set
   `board.design_rules.min_annular_ring_mm`, which turns the rule off.
-- **The HDI profile has neither figure** in its data file, so its pads are held to the
+- **On the HDI profile `pad_hole_to_hole` holds component holes 0.45 mm apart**; vias
+  keep 0.25 mm, because 0.45 closes via-in-pad on a 0.5 mm ball pitch. A via beside a
+  component hole is held to 0.25 mm as well.
+- **The HDI profile has neither a ring nor a track figure** in its data file, so its pads are held to the
   rules for vias.
 
 ---

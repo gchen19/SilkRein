@@ -36,7 +36,9 @@ Some figures have rules of their own in KiCad's custom rule file, because KiCad'
 setup has one number where the fab gives several: a via hole's clearance and a hole in a
 footprint's pad (the published value), and the copper ring round a component hole
 (`min_pth_annular_ring_mm`) and its distance to a track (`min_pth_hole_to_track_mm`), both
-the design default. A hole of up to 0.30 mm in a pad counts
+the design default. Where a profile builds vias closer together than pad holes
+(`min_via_hole_to_hole_mm` with a `design_default`), `min_hole_to_hole_mm` is such a rule
+too. A hole of up to 0.30 mm in a pad counts
 as a via there, not as a component hole.
 
 A size between the two values is a warning (`… under DRC rule`): the fab makes it, and

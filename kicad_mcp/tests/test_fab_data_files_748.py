@@ -105,7 +105,7 @@ def test_the_figures_a_build_may_undercut_are_the_known_ones():
         "jlcpcb_2layer": std, "jlcpcb_multilayer": std,
         "jlcpcb_4layer": std | {"min_microvia_diameter_mm"},
         "jlcpcb_6layer": std | {"min_microvia_diameter_mm"},
-        "jlcpcb_hdi_6layer": {"min_board_thickness_mm", "min_hole_to_hole_mm",
+        "jlcpcb_hdi_6layer": {"min_board_thickness_mm",
                               "min_microvia_diameter_mm", "min_panel_tab_mm"}}
 
 

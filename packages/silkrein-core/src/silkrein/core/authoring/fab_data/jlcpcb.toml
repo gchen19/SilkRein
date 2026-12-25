@@ -586,12 +586,17 @@ options = [{ value = 0.15, applies_to = "blind, buried and through vias of an HD
 
 [capabilities.advanced.min_hole_to_hole_mm]
 published = 0.45
-design_default = 0.25
 unit = "mm"
 source = "rigid"
 quote = "Pad Hole-to-Hole Spacing | 0.45mm"
 applies_to = "holes of component pads"
 options = [{ value = 0.24, applies_to = "blind via to another via, different nets (the HDI page)" }]
+note = "A rule for the holes of component pads. Vias have min_via_hole_to_hole_mm: at 0.45 a 0.15 mm via would not fit under each ball of a 0.5 mm array."
+
+[capabilities.advanced.min_via_hole_to_hole_mm]
+design_default = 0.25
+unit = "mm"
+note = "KiCad's own default. JLCPCB publishes 0.2 mm between via holes (rigid) and 0.24 mm from a blind via (HDI)."
 
 [capabilities.advanced.copper_weight_oz]
 published = 1.0

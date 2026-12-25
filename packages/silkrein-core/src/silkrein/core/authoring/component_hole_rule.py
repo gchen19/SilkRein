@@ -15,7 +15,13 @@ setup has one minimum for each, and the default via (0.60 mm on a 0.30 mm hole, 
         (condition "A.Type == 'Pad' && A.Pad_Type == 'Through-hole' && A.Hole_Size_X > 0.3mm
                     && B.Type != 'Pad'"))
 
-The second covers tracks, vias and pours. Pads are left at the board's own hole rule:
+    (rule "pad_hole_to_hole"
+        (constraint hole_to_hole (min 0.45mm))
+        (condition "A.Type == 'Pad' && B.Type == 'Pad' && A.Hole_Size_X > 0.3mm
+                    && B.Hole_Size_X > 0.3mm"))
+
+The third is written on the HDI profile only: the standard ones hold every hole to
+0.50 mm. The second covers tracks, vias and pours. Pads are left at the board's own hole rule:
 the distance between a part's hole and its next pad is the part's, not the board's.
 KiCad tries a condition both ways round, so a via's hole beside a component pad's
 copper is held to 0.28 mm too. No router reads the file; the ring plus the default
@@ -53,11 +59,17 @@ _PLATED = ("A.Type == 'Pad' && A.Pad_Type == 'Through-hole' "
            f"&& A.Hole_Size_X > {VIA_LIKE_HOLE_MM:g}mm")
 RING_RULE = OwnedRule("pad_annular_ring", "annular_width", _PLATED)
 TRACK_RULE = OwnedRule("pad_hole_to_track", "hole_clearance", _PLATED + " && B.Type != 'Pad'")
+PITCH_RULE = OwnedRule("pad_hole_to_hole", "hole_to_hole",
+                       "A.Type == 'Pad' && B.Type == 'Pad' "
+                       f"&& A.Hole_Size_X > {VIA_LIKE_HOLE_MM:g}mm "
+                       f"&& B.Hole_Size_X > {VIA_LIKE_HOLE_MM:g}mm")
 
-#: rule -> (the profile's figure for a component hole, the design rule for every hole)
-_FIGURES: dict[OwnedRule, tuple[str, str]] = {
-    RING_RULE: ("min_pth_annular_ring_mm", "min_annular_ring_mm"),
-    TRACK_RULE: ("min_pth_hole_to_track_mm", "min_hole_clearance_mm"),
+#: rule -> (the profile's figure for a component hole, the profile's rule for every
+#: hole, the ``board.design_rules`` key a spec sets that rule with)
+_FIGURES: dict[OwnedRule, tuple[str, str, str]] = {
+    RING_RULE: ("min_pth_annular_ring_mm", "min_annular_ring_mm", "min_annular_ring_mm"),
+    TRACK_RULE: ("min_pth_hole_to_track_mm", "min_hole_clearance_mm", "min_hole_clearance_mm"),
+    PITCH_RULE: ("min_hole_to_hole_mm", "board_hole_to_hole_mm", "min_hole_to_hole_mm"),
 }
 
 
@@ -65,8 +77,8 @@ def component_hole_minimum(rule: OwnedRule, board) -> float | None:
     """The value ``board``'s ``.kicad_dru`` carries for ``rule``, or ``None``."""
     if board is None:
         return None
-    figure, general = _FIGURES[rule]
-    if getattr(getattr(board, "design_rules", None), general, None) is not None:
+    figure, general, own = _FIGURES[rule]
+    if getattr(getattr(board, "design_rules", None), own, None) is not None:
         return None
     profile = get_fab_profile(getattr(board, "fab_profile", None))
     value = getattr(profile, figure)
