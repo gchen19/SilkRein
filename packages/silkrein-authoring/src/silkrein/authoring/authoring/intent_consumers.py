@@ -119,6 +119,13 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     # #688: the schematic flag and a name-only net class; length_class_note warns that
     # a "matched" net gets no skew rule from it.
     'NetSpec.length_class': ['other', 'pcb'],
+    # #702: net class + .kicad_dru, the project's text_variables record, the net graph's tags.
+    # impedance_ohm becomes a board.impedance_targets entry at parse.
+    'NetSpec.diff_pair_with': ['analysis', 'pcb', 'proj'],
+    'NetSpec.impedance_ohm': ['analysis', 'pcb', 'proj', 'stackup'],
+    'NetSpec.max_length_mm': ['analysis', 'pcb', 'proj'],
+    'NetSpec.net_class': ['analysis', 'pcb', 'proj'],
+    'NetSpec.voltage_v': ['analysis', 'pcb', 'proj'],
     'NetSpec.name': [
         'analysis', 'em', 'extract', 'mcp', 'other', 'pcb', 'place', 'proj', 'quote',
         'recipe', 'route', 'sch', 'stackup'

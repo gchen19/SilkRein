@@ -10,6 +10,7 @@ import re
 from collections.abc import Mapping
 from typing import Optional
 
+from .declared_nets import CALLER, SPEC, apply_declared, spec_voltages
 from .graph import NetGraph, NetTags, PinTags
 from .rail_voltages import match_rail_voltages
 from .regulator_lib import in_regulator_library
@@ -334,7 +335,10 @@ def _identify_diff_pairs(graph: NetGraph) -> None:
     which requires structural (connector-pin) matching. See LIMITATIONS.md.
     """
     all_names = set(graph.nets.keys())
-    already_paired: set[str] = set()
+    # #702: a pair the spec declared is not re-paired by name, from either end.
+    declared = {n for n, t in graph.net_tags.items() if t.sources.get("diff_partner") == SPEC}
+    all_names -= declared
+    already_paired: set[str] = set(declared)
 
     for name in list(graph.nets.keys()):
         if name in already_paired:
@@ -564,9 +568,13 @@ def annotate(graph: NetGraph, rail_voltages: Mapping[str, float] | None = None) 
     ``rail_voltages`` (``{net: volts}``) replaces the voltage read from a net's name;
     a net named there is a power rail whatever its name says. Names that match no
     net are ignored here: :func:`.rail_voltages.rail_voltage_report` lists them.
-    Raises ``ValueError`` for a ground net.
+    Raises ``ValueError`` for a ground net. A ``voltage_v`` the spec declared does the
+    same for its net where the caller says nothing, except that a ground stays one; the
+    spec's other declarations go on the tags too (:mod:`.declared_nets`, #702).
     """
-    given, _unmatched = match_rail_voltages(graph.nets, rail_voltages)
+    asked, _unmatched = match_rail_voltages(graph.nets, rail_voltages)
+    given = {**{net: v for net, v in spec_voltages(graph).items()
+                if classify_net(net) != "ground"}, **asked}
     for net_name in graph.nets:
         kind = _kind_of(net_name, given)
         subclass = classify_signal_subtype(net_name) if kind == "signal" else None
@@ -575,13 +583,15 @@ def annotate(graph: NetGraph, rail_voltages: Mapping[str, float] | None = None) 
         if subclass:
             sources_map["signal_class"] = "rule"
         if voltage is not None:
-            sources_map["voltage_nominal_v"] = "caller" if net_name in given else "rule"
+            sources_map["voltage_nominal_v"] = (
+                CALLER if net_name in asked else SPEC if net_name in given else "rule")
         graph.net_tags[net_name] = NetTags(
             kind=kind,
             voltage_nominal_v=voltage,
             signal_class=subclass,
             sources=sources_map,
         )
+    apply_declared(graph)
 
     for net_name, nodes in graph.nets.items():
         for node in nodes:

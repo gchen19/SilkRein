@@ -54,7 +54,7 @@ from silkrein.authoring.authoring.recipe_stamps import (
 )
 from silkrein.authoring.authoring.stackup_decision import (
     note_stackup_decision,
-    stackup_text_variables,
+    project_text_variables,
 )
 from silkrein.core.authoring.dru_owned_rule import empty_rules_file
 from silkrein.core.authoring.netlist_partition import (
@@ -68,6 +68,7 @@ from silkrein.core.authoring.pad_hole_rule import note_pad_holes
 from silkrein.core.authoring.pcb.cluster_spec import board_subsystems_restored
 from silkrein.core.authoring.via_hole_rule import merge_via_hole_rule, via_hole_clearance_mm
 from silkrein.layout.authoring import pcb_writer
+from silkrein.layout.authoring.declared_net_rules import declared_net_warnings, needs_dru
 from silkrein.layout.authoring.net_settings import (
     _board_net_settings,
     _emit_routing_dru,
@@ -274,6 +275,7 @@ def _project_rules(opts: _BuildOptions, out_dir, circuit, iso_ruleset,
     board_net_settings = length_class_netclass_patch(board_net_settings, circuit)
     _netclass_fit = netclass_fit_report(circuit, board_net_settings, _netclass_scaling,
                                         _diff_pairs, _pair_overrides)
+    _netclass_fit["current_warnings"] += declared_net_warnings(circuit, board_net_settings)  # #702
     # The partition / sheet-planning passes below rebuild the CircuitSpec from
     # scratch and don't carry the board field; hold onto it for re-attachment
     # so build_pcb still sees the requested layers / stackup / outline.
@@ -844,7 +846,7 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
         circuit, pro_path, stock_library_root=opts.stock_library_root,
         extra_lib_symbols=opts.extra_lib_symbols, sheet_uuid=sheet_uuid,
         project_name=project_name, sub_sheets=sub_sheets, net_settings=board_net_settings,
-        design_rules=_hdi_design_rules, text_variables=stackup_text_variables(circuit.board))
+        design_rules=_hdi_design_rules, text_variables=project_text_variables(circuit))
     # SR-2448: the sync below names every no-connect pad ``unconnected-(…)`` AFTER the
     # placement verdict is taken; give the verdict those names now, so a no-connect pad
     # touching another pad is the short KiCad will report on this board.
@@ -895,6 +897,7 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
             # Gating it on ``board`` would silently drop the isolation gate
             # for every board-less spec — the SR-544 shape this epic fights.
             or bool(_iso_ruleset.rules)
+            or needs_dru(circuit)                      # #702: a net's own length / pair
             # SR-2956: the fab's via-hole floor (JLC 0.20) is a DRU rule too.
             or via_hole_clearance_mm(circuit.board) is not None) else None)
     if dru_path is None:    # #776: the last build's rule must not outlive its fab profile
