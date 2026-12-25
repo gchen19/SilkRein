@@ -2280,7 +2280,7 @@ This package does full-wave FDTD with openEMS on real KiCad boards: N-port S-par
    - `ifa_tune.tune_ifa` iterates arm, tap and height on the measured resonance. The pieces are `ifa_search`, `ifa_laws`, `ifa_height`, `ifa_coverage`, `ifa_lumped_match` and `ifa_sim.simulate_ifa`.
    - `ifa_geometry.emit_ifa_board` writes the board.
 8. **Antenna gate** (`antenna_gate.py`):
-   - Static rules C1–C3 and D1, then an openEMS one-port sweep, then in-band |S11| against a declared bar, giving PASS or REFUSED.
+   - Static rules C1–C3 and D1, then an openEMS one-port sweep, then in-band |S11| against a declared bar, giving PASS or REFUSED. With `corners=True`, a miss at an end of the fab's tolerances is REFUSED too (`gate_corners.py`).
    - The verdict and Zin sidecars are written beside the board with `pcb_sha256`, so `export_fab_package(antennas=…)` can check them.
    - `antenna_verdict` is the pure grader.
 9. **Chip antenna** (`chip_antenna_static.evaluate_chip_antenna`):
