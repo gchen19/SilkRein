@@ -214,7 +214,7 @@ def _pad(pad: WirePad, notes: list[str]) -> Pad:
                shape=pad.shape, drill_mm=max(pad.drill, default=None))
 
 
-def _mask_opening(ep: WireExposedPad, notes: list[str]) -> list[float] | None:
+def mask_opening(ep: WireExposedPad, notes: list[str]) -> list[float] | None:
     """The opening of a solder-mask-defined pad; None when all its copper is open (#736)."""
     if not ep.mask_opening:
         return None
@@ -233,7 +233,7 @@ def _mask_opening(ep: WireExposedPad, notes: list[str]) -> list[float] | None:
 def _exposed_pad(ep: WireExposedPad, notes: list[str]) -> ExposedPad:
     vias = {"yes": True, "no": False}.get(ep.thermal_vias)
     return ExposedPad(size_mm=[ep.w, ep.h], position_mm=[ep.x, ep.y],
-                      mask_opening_mm=_mask_opening(ep, notes),
+                      mask_opening_mm=mask_opening(ep, notes),
                       thermal_via_recommended=vias, number=ep.number.strip() or None,
                       net_hint=ep.connects_to.strip() or None)
 
@@ -246,7 +246,7 @@ def _no_vias(number: str) -> str:
 
 def _all_open(ep: WireExposedPad, number: str) -> list[str]:
     """A further exposed pad is an ordinary land, which has no mask opening of its own."""
-    opening = _mask_opening(ep, [])
+    opening = mask_opening(ep, [])
     return [] if opening is None else [
         (f"exposed pad {number}: the datasheet limits its solder mask opening to {opening[0]:g} x "
          f"{opening[1]:g} mm and the whole land was left open; cover the rest")]
