@@ -849,8 +849,11 @@ is brittle, and what to revisit.
   in the catalog publishes a permittivity tolerance, so without the caller's
   figure the corners vary the thickness alone; copper etch and mask thickness
   are not varied, and the 2-layer JLCPCB core is derived, not published. A
-  failing corner is a warning, not a refusal. No corner had been solved
-  when this was written.
+  failing corner refuses the board (#830); one that was not run, or whose run
+  gave no verdict, is a warning and leaves `passed` to the nominal laminate, so
+  read `corners.status` before calling a PASS a pass over the tolerance. No
+  corner had been solved when this was written: the refusal is tested on
+  made-up sweeps only.
   The tolerance grades the nearest candidate of ANY kind (`nearest_feature`);
   the `resonance` reported beside it is the sweep's genuine |S11| dip (−6 dB
   or deeper, 3 dB clear on both sides, #359) when there is one, so a wide

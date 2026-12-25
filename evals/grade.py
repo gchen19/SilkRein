@@ -2839,14 +2839,16 @@ def _lumped_match_status(out: dict, rubric: dict, declared: dict, rec: dict,
     if match != "lumped":
         return status
     bare_passed = (declared.get("bare") or {}).get("passed")
+    # A tolerance corner refused the board (#830); the bare port was not graded there.
+    at_corner = (declared.get("corners") or {}).get("passed") is False
     out["passed_on"] = ("lumped" if status == "passed"
-                        else ("bare" if bare_passed else None))
+                        else ("bare" if bare_passed and not at_corner else None))
     out["bare_passed"] = bare_passed
     lm = declared.get("lumped_match") or {}
     out["lumped_match"] = {k: lm.get(k) for k in ("elements", "parts", "source")}
     if allowed or status not in ("passed", "refused"):
         return status
-    return "passed" if bare_passed else "refused"
+    return "passed" if bare_passed and not at_corner else "refused"
 
 
 #: ``kicad_mcp.openems.ifa_coverage.BAND_CHECK_NAME`` (SR-2649), spelled here so
