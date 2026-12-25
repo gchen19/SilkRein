@@ -15,6 +15,7 @@ from .board_shape import edge_keep
 from .emit_geom import _effective_pose
 from .pad_apertures import lead_apertures
 from .sexpr_emit import _deterministic_uuid
+from .stitch_exclusions import board_feature_discs, hole_room_mm
 from .zones import (
     _emit_keepout_zone,
     _inset_rect,
@@ -222,6 +223,7 @@ def _generate_stitch_vias(
     priority_refs: list | None = None,
     via_pitch_mm: float | None = None,
     board=None,
+    fiducials: list | None = None,
 ) -> list[str]:
     """A ground stitch-via grid (Phase 16 B′.3, plane-to-plane flavour).
 
@@ -274,6 +276,9 @@ def _generate_stitch_vias(
 
     ``board`` (#705) is the ``BoardSpec``: on one with arcs or cutouts a via also
     keeps the edge inset from the rounded edge and from every cutout.
+
+    ``fiducials`` (#803) are the sites this board gets, declared and auto-placed: a via
+    keeps out of each one's mask opening and the clear ring round it.
     """
     from .footprint_geom import (  # lazy: avoids import cycle
         courtyard_rect_world,
@@ -315,12 +320,13 @@ def _generate_stitch_vias(
             drill = meta.get("drill_mm")
             centre = centres.get(num)
             if drill and centre:
-                drilled.append((centre[0], centre[1], drill / 2.0 + via_reach))
+                drilled.append((centre[0], centre[1], (drill + via_size_mm) / 2.0
+                                + hole_room_mm(board, keepout_mm)))
     # A plated hole's annular pad is copper the via must also clear, and its
-    # keep-out bars vias.
-    drilled.extend((float(mh.at_mm[0]), float(mh.at_mm[1]),
-                    float(mh.blocked_diameter_mm) / 2.0 + via_reach)
-                   for mh in (mounting_holes or ()))
+    # keep-out bars vias. A fiducial is no drill, but the test is the same: a disc no
+    # via centre may be in, in either style.
+    drilled += board_feature_discs(mounting_holes, fiducials, board,
+                                   via_r=via_size_mm / 2.0, clearance_mm=keepout_mm)
     # SR-496: a declared keep-out that bars vias must also bar STITCHING vias —
     # otherwise the generator drops a grid straight through the antenna it was
     # told to keep clear, and DRC reports items_not_allowed against the rule

@@ -1,5 +1,5 @@
 """The database sources of :func:`generate_part`: KiCad stock, Ultra Librarian,
-LCSC and DigiKey.
+CERN, LCSC and DigiKey.
 
 Each ``_try_*`` fetches, repairs, validates and verifies; none registers the
 part or attaches a 3D model, because the cascade may still turn it down (#576).
@@ -237,6 +237,27 @@ def _try_lcsc(req: PartRequest) -> Adopted:
             f"from its datasheet instead"))
     return Adopted(res, art, flaw,
                    description=meta.get("matched_name") or meta.get("title"))
+
+
+def _try_cern(req: PartRequest, *, cern_part: str | None = None, offline: bool = False) -> Adopted:
+    """CERN's KiCad libraries (#827), by order code, or the entry ``cern_part``.
+    ``offline`` uses what an earlier call downloaded and nothing else."""
+    from silkrein.parts.footprints.cern import CernBackend
+
+    res = req.result("cern")
+    _, art = _fetch(req, res, "CERN", lambda: CernBackend(offline=offline),
+                    extra={"cern_part": cern_part} if cern_part else None)
+    if art is None:
+        return Adopted(res)
+    meta = art.raw_metadata or {}
+    flaw = _take(
+        req, res, art, vendor="CERN",
+        headline=(f"CERN KiCad library entry {meta['cern_part']!r} (footprint "
+                  f"{meta['footprint_id']!r}), licence {meta['license']}: compare its "
+                  f"exposed pad and pin types with the datasheet"))
+    if flaw is not None and res.ok:
+        req.fail(res, f"CERN's part cannot be used: {flaw}")
+    return Adopted(res, art, flaw, description=meta.get("matched_description") or None)
 
 
 def _try_digikey(req: PartRequest) -> Adopted:

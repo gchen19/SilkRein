@@ -17,7 +17,15 @@ from collections.abc import Callable
 from .at_pin import pin_groups
 from .channels import repeated
 from .cost import made_up
-from .facing import astray, partners, turned_back, ways_to_face
+from .facing import (
+    astray,
+    back_price,
+    faces_away,
+    partners,
+    turned_back,
+    ways_to_face,
+    ways_to_turn,
+)
 from .likeness import Alike
 from .moves import as_partner, moves
 from .pairs import mirrored
@@ -182,6 +190,8 @@ def _with_backs(sv, s):
     if not sv.fronts:
         sv.most = _bearable(s.cross)
         s.cost += turned_back(sv, s, s.opt)
+    if not sv.backs:
+        s.cost += back_price(sv, s, s.opt)
     return s
 
 
@@ -253,6 +263,7 @@ class _Search:
         if self.top[0].cross:  # last: does the order of a header's pins undo a crossing?
             self._partner_orders()
         self._face()
+        self._about()
         return self.top[0]
 
     def _known_figures(self):
@@ -416,8 +427,7 @@ class _Search:
         if best.cross < CROSSED and not back:
             return
         best.cost += back
-        sv.fronts, self.known = True, {}
-        sv.labs = {(n, k) for n, o in opt.items() for k in o.get("lab", ())}
+        self._no_new_names()
         bundles = partners(m, sv.names)
         spare, end = self.max_evals // max(10, 3 * len(bundles)), sv.evals + self.max_evals // 2
         self.max_evals = sv.evals + spare
@@ -431,6 +441,33 @@ class _Search:
                     self._turn_to(ways_to_face(m, lay, opt, bundle), spare, end, tried)
             if self.top[0].cost >= before - EPS:
                 break
+
+    def _no_new_names(self):
+        """From here on wires round a header cost extra, and no further name hides one."""
+        self.sv.fronts, self.known = True, {}
+        self.sv.labs = {(n, k) for n, o in self.top[2].items() for k in o.get("lab", ())}
+
+    def _about(self):
+        """Headers that still face away from their circuit (O14): on either side, facing it."""
+        sv, m = self.sv, self.sv.m
+        best, _lay, opt = self.top
+        back = back_price(sv, best, opt)
+        if not back:
+            return
+        if not sv.fronts:
+            sv.most = _bearable(best.cross)
+            best.cost += turned_back(sv, best, opt)
+            self._no_new_names()
+        best.cost += back
+        sv.backs, self.known, tried = True, {}, set()
+        most = max(self.max_evals, sv.evals)
+        spare, end = most // 10, sv.evals + most // 2
+        self.max_evals = sv.evals + spare
+        self._from(self.top[1], self.top[2], self.max_evals, EPS)
+        for h in [n for n in sv.names if n in m.conn and n not in m.turn]:
+            best, lay, opt = self.top
+            if faces_away(sv, best, opt, h):
+                self._turn_to([ways_to_turn(sv, lay, opt, h)], spare, end, tried)
 
     def _turn_to(self, choices, spare, end, tried):
         """Climb from each of these ways to stand, the cheapest first."""
@@ -447,7 +484,7 @@ class _Search:
 
     def _partner_orders(self):
         sv = self.sv
-        for r in [r for r in sv.names if "plan" in self.top[2][r]]:
+        for r in [r for r in sv.names if "plan" in self.top[2][r] and r not in sv.m.settled]:
             chosen = self.top[2]
 
             def pose_of(q, chosen=chosen):

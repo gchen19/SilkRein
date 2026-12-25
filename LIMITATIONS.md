@@ -974,7 +974,7 @@ is brittle, and what to revisit.
   to `warnings` as prose, and the `.kicad_dru` clearance written from the
   extrapolating model regardless — a router constraint sized by a model that
   was never validated at that geometry, which is precisely the silently-wrong
-  output class. `_emit_routing_dru` now branches on it: a **non-`ipc`** model
+  output class. `_routing_dru_blocks` now branches on it: a **non-`ipc`** model
   out of envelope falls back to `"ipc"` (pessimistic by design, and the only
   model with no envelope to leave), names the geometry + the violated bound +
   the discarded number in the rule rationale, and surfaces the structured
@@ -2090,6 +2090,47 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
 ---
 
+### Router dials, `explain_route` and `patch_route` (#143)
+
+`router_backends` lists the dials each router honours; `route_with_intent` takes them
+in the intent (`objective`, `dials`) and `dials_used` says what was sent and what the
+router reported back.
+
+- **`confirmed: null` means no read-back, not a failure.** GridLess never prints its via
+  cost, and Freerouting reports its settings only from 2.6 on and not through its API.
+- **The probe is KRT's word.** `explain_route` decides an open net without a pour by
+  asking KRT to close it on the finished board. It says what KRT can do there now. It is
+  not proof of why another router stopped, and no DRC grades the probe.
+- **`full_channel` is shared.** When several nets are open, one probe serves them all: a
+  net it opens instead cannot be laid at the door of one of them.
+- **New errors are matched one by one** (item pairs), with the input's pours filled. A
+  starved thermal that moves from one pad to another is a new error here. The router
+  bench counts per kind and sees none, so its numbers can be lower.
+- **KiCad's solder-mask bridges are not repeatable where the opening is drawn.** Of the nets
+  that meet in one drawn mask opening it reports some, and which ones, and how many, changes
+  from run to run on an unchanged board (KiCad 10.0.9). `explain_route` and `patch_route` take
+  from KiCad only that the opening has a bridge, and read from the two boards which nets the
+  route brought there: tracks and vias within the board's `pad_to_mask_clearance` of it, of a
+  net that had no copper there. A net whose pour outline covers the opening on that side counts
+  as there before, unless KiCad saw no bridge at it on the input and every net the route
+  brought is such a one. Everything else that compares two DRC reports, the router bench too, can see
+  a bridge come or go.
+- **`pad_spokes` adds a joint, or nothing.** KiCad counts any track of the net that runs from
+  the pad into the pour as a spoke, also one that lies on a spoke already there: its error
+  would go and the copper would be the same. So a track must cross the gap where nothing of the
+  net is, over its full width, and hold the class clearance. It is as wide as the net class, at
+  most the pad's narrower side, or else the board's minimum: `joined` gives each width, and a
+  narrow one carries less than a spoke. In a crowded spot nothing fits and the pad stays in
+  `left`, with KiCad's error. The step runs only when the intent asks for it, and with engine
+  `best` only on the board that was picked: an arm whose only errors are starved pads can
+  already have lost to one with open nets, so name that engine to have the step on it.
+- **`patch_route` routes the original board again.** Nothing of the round before is
+  kept, so a round can be worse; `best` names the board to use.
+- **A hard keep-out binds Freerouting, not the KRT finish after it.** `intent_ignored`
+  says so whenever that finish ran; look at what it laid there.
+- **A round compares only while the original board and its rules stand still.** An edit ends
+  the loop (`input_changed`). A project KiCad merely saved is not an edit.
+
 ### Hybrid router pipelines (SR-3389)
 
 Six two-stage engines (`autorouter/hybrid.py`): `trouting_then_krt`,
@@ -2335,9 +2376,9 @@ We adopted the direct-emit path. Much cleaner surface.
   - The steps before the layout proper (which symbol fits, which capacitor serves which pin) know the stated class or the name of a net. The layout itself also weighs its pins. So a net can be a supply on the sheet that the early steps took for a signal.
   - `sheet_layout.faults` counts the faults the counter knows (`rule_layout/counts.py`, `captions.FAULTS` for the texts). A zero is no proof that a sheet reads well. The width of a text comes from a table of KiCad's letters, not from a plot; a letter that is not in the table counts as an average one. Names inside a symbol, such as the names of its pins, are not looked at. A text of the symbol itself that reaches out of its body is, but not on a package of several units. A text may lie up to 0.1 mm (`TOUCH_NUMBER`) on the number of a pin before it counts. The cross of an open pin that touches a number is counted (`cross_on_number`) and does not cause another try: the cross goes one step out on a short wire, and where a wire of the sheet runs one step beside the pins there is no room for that. The boxes are a little larger than the letters: a `name_on_glyph` can be two names that only stand close. A symbol that draws no body, only pins, takes the room of its pins and their names. The name of a supply symbol can still be crossed by the wire of the pin one grid step beside it. A PWR_FLAG that finds no room on what is drawn of its net stands under the sheet on a stub with the net's name.
   - A right sheet whose texts lie on something is drawn again with more room, twice at most. The clock never costs the sheet there: past the deadline such a try takes the arrangement it has and only gives it more room, and when that takes too long the first sheet stays (`cut_short: "deadline"`). After a request to stop there is no such try. So a slow machine can ship a sheet with a text fault that a fast one mends.
-  - **A tangled sheet gets names, also a small one.** When the wires of a signal cross many others, the search tries the sheet again with names on whole nets and keeps it when it costs less. Two chips with their pins in unlike orders are the usual case: a display with 20 signals to a module, 8 parts in all, had 268 crossings as wires and has 20 with names. A net on a feedback pin stays wired, a pull-up stays wired to a pin of its net, and a net with a made-up name (`Net-(U1-SW1)`) stays a wire: the owner wants separate wires there ("probably", 2026-12-24), except where more than two connectors share five or more of them: that is a bus. So another tangle of such nets keeps its crossings: a computer module with a display, a radio and a header has 90, and 10 with names in the spec. Name the nets in the spec to get names or a bus. Four cases still write a made-up name: a line that runs straight through a chip between a connector and another part has it on both sides, the two legs of a differential pair carry theirs on the wire, for the board looks them up, after a part was moved by hand a signal that no wire can reach any more is joined by its name, and so is a net whose wires came out wrong on the sheet (`report.joined_by_name`). A name needs room at each pin, so a wire or a no-connect mark can touch one. `report.joined_by_name` lists the nets.
+  - **A tangled sheet gets names, also a small one.** When the wires of a signal cross many others, the search tries the sheet again with names on whole nets and keeps it when it costs less. Two chips with their pins in unlike orders are the usual case: a display with 20 signals to a module, 8 parts in all, had 268 crossings as wires and has 20 with names. A net on a feedback pin stays wired, a pull-up stays wired to a pin of its net, and a net with a made-up name (`Net-(U1-SW1)`) stays a wire: the owner wants separate wires there ("probably", 2026-12-24), except where more than two connectors share five or more of them: that is a bus. So another tangle of such nets keeps its crossings: a computer module with a display, a radio and a header has 90, and 10 with names in the spec. Name the nets in the spec to get names. Four cases still write a made-up name: a line that runs straight through a chip between a connector and another part has it on both sides, the two legs of a differential pair carry theirs on the wire, for the board looks them up, after a part was moved by hand a signal that no wire can reach any more is joined by its name, and so is a net whose wires came out wrong on the sheet (`report.joined_by_name`). A name needs room at each pin, so a wire or a no-connect mark can touch one. `report.joined_by_name` lists the nets.
   - **What gets a wire back, and what keeps its names.** On the finished sheet every net that names alone join is tried once more with wires (`rule_layout/rewire.py`). The nets between the same parts are wired together or not at all, when all their new wires cross two others at most and none is longer than 90 grid steps. When most nets of such a bundle are wired already, the rest may cross six others and be longer. A net that fits neither keeps its names, also on a small sheet, and its pull-up is wired to the nearest pin of the net when that crosses two others at most. Else rule O6 lists the pull-up. The wires cost crossings: a sheet can have more of them than with the names.
-  - Eight or more names between two parts become a bus, whichever way the pins point (`rule_layout/late_bus.py`). Where a pin finds no way to the bus the names stay, and rule O7 says so. A net that ends on a ground pin is no signal of a bus and does not count towards the eight, so a bundle of seven signals and two returns is drawn as nine wires, however often they cross. Neither does a signal whose name KiCad made up, unless more than two connectors share it (five such signals make a bus): of any other mixed bundle only the named signals go into the bus, and only when they are eight.
+  - Eight or more like signals that somebody named have their names at their pins and no wire from part to part (rule O7, the owner's choice of 2026-12-25; `named_at_pins` in `rule_layout/buses.py`), and other named signals between the same parts go with them. A reader finds the other end by the name alone: nothing on the sheet leads there. A net that ends on a ground pin does not count towards the eight. A bus is drawn only for signals whose names KiCad made up, five or more that more than two connectors share. The spec has no key that asks for a bus; `sheet_layout="search"` still draws its own kind.
   - **O2 is met by a symbol at each group of parts.** A rail in several pieces is no miss any more; symbols inside one group are. What a group is, the drawing decides (`rule_layout/rail_groups.py`, written down in `experiments/rule_layout/OWNER_RULES.md`), and the distances in it are ours. It sees only what one straight wire could join: two symbols that a rail with a corner would join, or that stand on both sides of another wire, pass.
   - A net name with a slash (`P0/0`) is written on the board as it is, and KiCad's netlist of the sheet has `P0{slash}0` inside. `kicad-cli pcb drc --schematic-parity` then reports `net_conflict` on each pad, while `netlist_partition` compares the exported names, which have the slash back, and says `ok`. Both engines do this. Use a name without a slash.
   - A unit of a package that the spec wires no pin of and does not list by its number is not drawn (`sheet_layout.units_left_out`), its supply unit included. KiCad then reports `missing_unit` and, for supply pins, the error `missing_power_pin`; the sheet ships and KiCad's words are in `warnings`. Tie the inputs of a spare gate in the spec, and it is drawn.
@@ -3280,7 +3321,7 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 - **A part's I/O domain is read from its supply-pin names (#411).** `check_voltage_mismatch` keeps every supply of a part: its single supply, else the pin named as an I/O supply (`IOVDD`, `VDDIO`, `VIO`, `VDRIVE`), else what is left once analog / core / backup / USB / regulator-input supplies are set aside. A `VCCA` + `VCCB` translator is read per side (`A<n>` / `B<n>` pins). A part still left with several voltages keeps them all: a net that fits one of them and is more than 1 V from another is listed in `undecided`, not in `violations` (solar_charger: three nets on the TPS25810, 3.0 V AUX against 5 V IN). So a real mismatch on one bank of a multi-bank part is `undecided` at worst, never silent, but never a violation either. Charger ICs running off `+BATT` are still in the 3.7 V domain, though their I²C/status pins swing at whatever external pull-ups set; severity is "warning" when the gap is ≤1 V or the net is a bidirectional bus. A `kicad_mcp.pin_limits/1` table passed as `pin_limits` / `pin_limits_dir` settles a pin (#464): `io_supply` names the supply its level follows, or `"none"` for a fixed-threshold input, open-drain output or analog pin, which is then compared only with its rated maximum (recommended, else abs-max). Blind spots: `io_supply` is written by hand (the extractor reads limits, and a `VIN + 0.3 V` limit is not a logic domain, so existing extracted tables decide nothing here); a `"none"` input is not checked for a driver too LOW for its threshold; `verify`'s summary passes no tables.
 - **A pull-up decides a net's level only when no pin on it is push-pull (#686).** Until #686 one resistor from a net to any rail (a divider's top resistor included) made the check skip the net, so a push-pull 5 V output into a 1.8 V input read as clean. Now `pulled_nets.assess_pulled` reads each pin's symbol type. With a push-pull pin (`output`, `tri_state`, `open_emitter`) the endpoints are compared as on any net; if that finds nothing but the pull-up rail is more than 1 V above an input's supply, the net is `undecided`. Without one, the pull-up level is compared with each pin's domain: above an input or bidirectional pin's supply is a finding (a warning up to 1 V, and on I²C / SPI / SWD / status nets); above an open-drain output's supply, or more than 1 V below the supply of a pin that may drive high or has a supply-relative threshold, is `undecided`. A resistor to ground, or pull-ups to several rails, are solved as a resistor network; where a value cannot be read the finding is `undecided`. Blind spots: the pin types come from the symbol, so an open-drain pin typed `output` (other than a status flag by name, or SDA / SCL) is compared as push-pull, and a push-pull pin typed `open_collector` or `passive` is not seen as a driver; an external driver behind a connector is not seen; a pull-up below the supply is not reported for an enable pin, a regulator / charger / load switch (recognised by value pattern or library), or an input behind a divider; a net that also holds a `power_in` / `power_out` pin is taken as a filtered supply and skipped, as before; a pull-up to a rail of unknown voltage (`+VSYS`) is ignored. `check_pin_voltage_tolerance` still takes a pulled net's swing from the pull-up rail alone.
 - **"0 violations" from the pin-voltage check covers only the pins in `compared` (#698).** A supply pin with no datasheet table, curated entry or override has no rating: its window is its own rail + 10 %, which holds at any voltage. Such pins count in `self_referential`, are listed in `not_assessed`, and are never a finding: 24 V on a 74HC04's `VCC` is "not assessed", not wrong. `not_compared_by_reason` counts the rest (no known voltage on the net, outputs, passives, connectors). On solar_charger 31 of 399 pins are compared. An `EN` tied to the part's own supply is self-referential too, although the part's other rail might say more. A push-pull output into a lower-voltage input has no known net voltage here; `check_voltage_mismatch` covers it.
-- **Rail voltages are read from net names unless the caller gives them (#698).** `VBUS` is taken as 5 V and `VBAT` as 3.7 V whatever the board does. `rail_voltages` on `check_pin_voltage_tolerance_tool`, `check_voltage_mismatch_tool`, `analyze_power_tree` and `enhanced_erc_report` replaces that; a name that matches no net is in `rail_voltages.unmatched`. The derating and clamp-rating checks do not take it.
+- **Rail voltages are read from net names unless the caller gives them (#698).** `VBUS` is taken as 5 V and `VBAT` as 3.7 V whatever the board does. `rail_voltages` on `check_pin_voltage_tolerance_tool`, `check_voltage_mismatch_tool`, `analyze_power_tree` and `enhanced_erc_report` replaces that; a name that matches no net is in `rail_voltages.unmatched`. `design_review` takes it once, for every row (#807): bring-up, pin voltages, clamp ratings and derating at the maximum of a `[min, max]` pair, the voltage drop at the minimum. `check_derating_tool` and `check_connector_protection` called on their own do not take it: the first reads `voltage_v` from its spec.
 - **An output known only by its name is undecided (#698).** A `passive`, `unspecified`, `bidirectional` or `power_in` pin named `OUT` / `VOUT` / `VO` / `SYS` is still an output for the power tree, but the pin-voltage check lists it in `undecided_outputs` unless another pin of the part on that net is typed as an output, or the part's own inductor feeds the net. KiCad's `LM16255K` display has a `VO` that is an input. A real output drawn that way (the TPS25810's `OUT` pins in solar_charger) is listed until an override says `{"kind": "power_out"}`.
 - **Level shifters aren't recognized structurally.** Signals passing through a TXS0108 / discrete MOSFET translator will legitimately span domains on each side, but our check doesn't know the shifter is bridging them. Flagged and intended for human review.
 - **Variable rails (+VSYS, +VDC) have no inferred voltage.** Battery-and-solar-sourced supplies don't have a fixed nominal; rails with such names are simply excluded from the mismatch check. Components powered only from variable rails are skipped.
@@ -3703,6 +3744,13 @@ Method: `design/footprint_symbol_methodology_570.md`.
 - A slotted plated hole becomes a round hole of the larger size, with a review reason.
 - A height limit is only a drawing on `Cmts.User` and a warning. No DRC rule checks it.
 - `vqfn_rhl0020a` puts its lands at 1.5 / 2.05 mm; KiCad's stock part has 1.65 / 2.15 mm.
+- CERN's libraries (#827) have few recent parts: 6 of the 24 in `tests/datasets/live_parts`.
+  An exposed pad may be the size of the mask opening: TPS54331DDA has 2.4 x 3.1 mm where
+  the datasheet prints 4.89 x 2.94 mm of copper. Many connectors have no courtyard. Of 647
+  order codes there are several footprints, and `generate_part` refuses until `cern_part`
+  names one. Its IPC-7351 names are read, so most lands are compared with KiCad's; that
+  check passes the small exposed pad above. An `input` pin may be a supply (31 of 884 compared), which ERC does not see.
+  The commit is pinned in `footprints/cern_library.py` and moves only by a change there.
 - LCSC parts are EasyEDA community drawings, often turned against KiCad's. The
   verification says so when it finds it; check the rotation in the placement file.
 
@@ -5312,15 +5360,24 @@ what it is.
   via-only floor (generic, PCBWay) gets no `.kicad_dru`.
 - **The rule follows the profile on a rebuild (#776).** A rebuild in the same
   directory takes the rule out when the new profile publishes no distance, and
-  rewrites it when the distance differs; a `.kicad_dru` whose last rule goes
-  keeps its `(version 1)` line (`authoring/dru_owned_rule.py`, shared with
+  rewrites it when the distance differs (`authoring/dru_owned_rule.py`, shared with
   `pad_hole_size`). It is
   recognised by its exact name, constraint and condition, so a rule of yours that
   differs in any of them stays, and one you copied word for word does not.
-- **The other rules a build writes do not follow it.** When a rebuild writes no
-  rule at all, the last build's keep-out, impedance, pair, length, crosstalk,
-  isolation and own-peg rules stay in the file. Delete the `.kicad_dru` before
-  rebuilding a spec that dropped them.
+- **Every other rule a build writes follows the spec too (#798).** Keep-out,
+  impedance, pair, length, crosstalk and isolation rules are kept word for word in
+  `<project>.kicad_mcp.board.json` (`dru_rules`); the next build takes exactly those
+  out, writes its own in their place and leaves the rest of the file
+  (`authoring/dru_build_rules.py`). Own-peg rules are known by their fixed form. A
+  file with nothing of yours left in it is removed. Before, a build that wrote any
+  rule replaced the whole file, your rules included.
+  - A build's rule you edit becomes yours: it stays, the build writes none of that
+    name, and a warning says so. An isolation rule is the exception that stops the
+    build: one that is not the derived one is refused, not reported as verified.
+  - A directory last built before this has no `dru_rules`. Its file is the build's
+    when nobody touched it since and it holds only rules a build names; otherwise
+    what cannot be proved stays, and one build names it in a warning. A rule that an
+    older build had already left behind is such a case: delete it by hand.
 
 ---
 

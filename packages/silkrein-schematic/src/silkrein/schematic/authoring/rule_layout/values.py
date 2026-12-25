@@ -49,3 +49,8 @@ def value_num(v):
 
 def _padkey(p):
     return [(0, int(t)) if t.isdigit() else (1, t) for t in re.split(r"(\d+)", str(p)) if t]
+
+
+def natural(x):
+    """A key that sorts D2 before D10."""
+    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", x)]

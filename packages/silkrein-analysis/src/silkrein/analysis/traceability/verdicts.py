@@ -26,6 +26,8 @@ RAN_ONLY_OK: dict[str, str] = {
     "autoroute": "drc_clean",
     "cooperative_route": "drc_clean",
     "route_with_intent": "drc_clean",
+    "explain_route": "clean",
+    "patch_route": "clean",
     "route_through_waypoints": "drc_clean",
     "design_review": "verdict with pass_when",
     "check_pinmux": "verdict with pass_when",

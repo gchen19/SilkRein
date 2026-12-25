@@ -416,8 +416,9 @@ def test_route_with_intent_freerouting(tmp_path):
     ign = res["intent_ignored"]
     assert all(e["arm"] == "freerouting" for e in ign)
     # what NEITHER the .kicad_pro nor the DSN carries is listed …
-    assert {"corridors[0]", "length_match[0]", "net_order", "objective",
+    assert {"corridors[0]", "length_match[0]", "net_order", "objective.bends",
             "keepouts[1]"} <= _fields(ign)
+    assert "objective" not in _fields(ign)          # #143: the via price reaches its command line
     # … and what the DSN applies is not, though the .kicad_pro cannot say it
     assert not {"keepouts[0]", "protected_nets"} & _fields(ign)
     assert "net_classes[0].preferred_layers" not in _fields(ign)    # use_layer landed

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 from silkrein.core.authoring import fab_user_profiles
-from silkrein.core.authoring.dru_owned_rule import HEADER, OwnedRule, empty_rules_file
+from silkrein.core.authoring.dru_owned_rule import HEADER, OwnedRule
 from silkrein.core.authoring.fab_profile_data import DATA_DIR
 from silkrein.core.authoring.pad_hole_rule import pad_hole_dru_rule
 from silkrein.core.authoring.via_hole_rule import (
@@ -55,11 +55,9 @@ def test_the_rule_goes_and_the_users_rules_stay(tmp_path, other):
 
 def test_a_file_with_nothing_else_in_it_keeps_its_header(tmp_path):
     dru = tmp_path / "b.kicad_dru"
-    assert empty_rules_file(dru) is None
     assert merge_via_hole_rule(dru, _board())["action"] == "created"
-    assert empty_rules_file(dru) is None
     assert merge_via_hole_rule(dru, _board("generic_2layer")) is None
-    assert dru.read_text() == HEADER and empty_rules_file(dru) == dru
+    assert dru.read_text() == HEADER
 
 
 def test_another_distance_is_rewritten_where_it_stands(tmp_path):
@@ -158,7 +156,8 @@ def test_a_rebuild_has_the_rules_of_a_first_build(tmp_path):
     for profile in _PROFILES:
         dru = _build(tmp_path / "same", profile).with_suffix(".kicad_dru")
         first = fresh[profile]
-        assert dru.read_text() == (first.read_text() if first.exists() else HEADER)
+        assert dru.exists() == first.exists()            # #798: no rules, no file
+        assert not dru.exists() or dru.read_bytes() == first.read_bytes()
 
 
 def test_the_design_records_follow_the_change_of_fab(tmp_path):

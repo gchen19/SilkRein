@@ -6,6 +6,7 @@ goes on with the one before it.
 """
 from __future__ import annotations
 
+import copy
 import re
 
 _PASSIVE = {"R": ("Device:R", "Resistor_SMD:R_0402_1005Metric"),
@@ -722,3 +723,16 @@ def written(parts: str, nets: str) -> dict:
 
 def circuit(name: str) -> dict:
     return written(*CIRCUITS[name])
+
+
+def nobody_named(spec: dict, signals, *more: str) -> dict:
+    """The same circuit with the names KiCad makes up for these ``signals``, and with ``more``
+    headers on them. A bus is for signals without a name that more than two connectors share."""
+    spec = copy.deepcopy(spec)
+    nets = [n for n in spec["nets"] if n["name"] in signals]
+    for net in nets:
+        net["name"] = "Net-({}-Pin_{})".format(*net["nodes"][0])
+    spec["parts"] += [_part(f"{ref} | {ref} | x{len(nets)}") for ref in more]
+    for i, net in enumerate(nets, 1):
+        net["nodes"] += [[ref, str(i)] for ref in more]
+    return spec

@@ -5,7 +5,7 @@ The AppImage's ``share/kicad/3dmodels/`` is mounted ephemerally under
 exit, which breaks any cache pinned to the mount path. This module
 extracts the tree once into a stable location (default
 ``~/.local/share/kicad_mcp/3dmodels/``) and prints the
-``KICAD_3DMODEL_DIR`` env-var hint.
+``KICAD10_3DMODEL_DIR`` env-var hint.
 
 Uses the AppImage's own ``--appimage-extract`` because it's the official
 mechanism and doesn't need ``squashfs-tools`` to be installed separately.
@@ -23,6 +23,8 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
+
+from silkrein.core.kicad_install import MODEL_DIR_VAR, UNVERSIONED_MODEL_DIR_VAR
 
 DEFAULT_CACHE_DIR = Path("~/.local/share/kicad_mcp/3dmodels").expanduser()
 # Documentation-only — the actual scan via _find_3dshapes_parents walks
@@ -210,7 +212,10 @@ def _count_steps(root: Path) -> int:
 
 def _env_hint(cache: Path) -> str:
     """One-liner the user should paste into their shell rc."""
-    return f"export KICAD_3DMODEL_DIR={cache}"
+    # KiCad 10 reads the first by itself; the second is for footprints that were
+    # attached under the unversioned name.
+    return (f"export {MODEL_DIR_VAR}={cache} "
+            f"{UNVERSIONED_MODEL_DIR_VAR}={cache}")
 
 
 # --- AppImage discovery ---------------------------------------------------

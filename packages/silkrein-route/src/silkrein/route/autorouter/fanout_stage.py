@@ -56,6 +56,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from silkrein.core.drc import stage_design_rules
+from silkrein.core.run_report import timed_out
 
 from .fanout_caps import _on_layer, _pad_gap, connect_backside_caps
 from .fanout_prepass import (
@@ -70,6 +71,8 @@ from .fanout_prepass import (
 from .routability import _find_krt_dir, _find_krt_python, _resolve_script
 
 MODES = ("bga", "perimeter", "all")
+#: ``routed_board`` of a fanout whose copper is on the routed board.
+FANNED = "fanned copy"
 OPTION_KEYS = ("parts", "allow_via_in_pad", "fab_profile", "escape_method", "timeout_s")
 ESCAPE_METHODS = ("auto", "channel", "underpad", "dogbone")
 _TOL = 1e-3
@@ -768,20 +771,26 @@ def route_fanned(
         fanned = Path(td) / "fanned" / pcb.name
         fo = fanout_board(pcb, fanned, mode=mode, verify=verify, planner=planner, **opts)
         summary = public(fo)
-        if not fo["ok"] or not fo["_copper"]:
+        summary["pcb_out"] = None            # the fanned copy is a temp file, gone on return
+        # a copy KiCad had no time to check is routed all the same: the routed board is graded
+        lost = fo.get("drc_unrun")
+        unread = bool(lost) and not timed_out(lost)
+        if not fo["ok"] or not fo["_copper"] or unread:
+            bare, why = not fo.get("_copper"), fo.get("reason") or lost
             result = route(str(pcb), str(target))
             if isinstance(result, dict):
-                summary["routed_board"] = "input (the fanout stamped nothing)"
+                summary["routed_board"] = (
+                    f"input (the fanout {'stamped nothing' if bare else 'was not used'})")
                 result["fanout"] = summary
                 result.setdefault("warnings", [])
                 result["warnings"] = [
                     *(result["warnings"] or []),
-                    "fanout stamped no copper"
-                    + (f" ({fo['reason']})" if fo.get("reason") else "")
+                    f"fanout {'stamped no copper' if bare else 'was not used'}"
+                    + (f" ({why})" if why else "")
                     + "; the board was routed as it is",
-                    *(summary.get("warnings") or [])]
+                    # those of a copy that was thrown away are not about this board
+                    *((summary.get("warnings") or []) if bare else [])]
             return result
-        summary["pcb_out"] = None            # the fanned copy is a temp file, gone on return
         result = route(str(fanned), str(target))
         if not isinstance(result, dict):
             return result
@@ -796,7 +805,7 @@ def route_fanned(
             if verify and result.get("ok"):
                 from silkrein.core.cli import KiCadCli
                 result.update(grade_routed(pcb, out, KiCadCli(), workdir=Path(td)))
-        summary["routed_board"] = "fanned copy"
+        summary["routed_board"] = FANNED
         result["fanout"] = summary
         result["warnings"] = list(result.get("warnings") or []) + list(summary["warnings"])
     return stamp_clean_verdict(result)

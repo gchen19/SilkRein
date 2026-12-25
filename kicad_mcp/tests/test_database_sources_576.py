@@ -304,7 +304,8 @@ def _source(name, tmp_path, *, mod=True, available=True):
 
 @pytest.fixture
 def sources(monkeypatch, tmp_path):
-    made = {n: _source(n, tmp_path, mod=n != "kicad_builtin", available=n != "ultralibrarian")
+    made = {n: _source(n, tmp_path, mod=n != "kicad_builtin",
+                       available=n not in ("cern", "ultralibrarian"))
             for n in reg.DEFAULT_BACKEND_ORDER}
     monkeypatch.setattr(reg, "get_backend", made.__getitem__)
     return made
@@ -344,7 +345,7 @@ def test_a_miss_everywhere_names_every_reason(sources, tmp_path, monkeypatch):
         monkeypatch.setattr(s, "available", lambda: (False, "switched off"))
     got = reg.fetch_footprint("X1", tmp_path / "m.pretty")
     assert not got.ok
-    assert got.reason.count("switched off") == 4
+    assert got.reason.count("switched off") == len(reg.DEFAULT_BACKEND_ORDER)
 
 
 def test_an_adopted_symbol_names_the_footprint_beside_it(tmp_path, monkeypatch):

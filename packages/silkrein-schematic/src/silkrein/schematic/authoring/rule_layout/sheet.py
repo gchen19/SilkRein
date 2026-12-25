@@ -87,6 +87,7 @@ class Drawing:
     bus_entries: list = field(default_factory=list)  # (wire end, (dx, dy) to the bus)
     kinds: dict = field(default_factory=dict)  # ref -> what the part is, from the identity
     named: set = field(default_factory=set)  # nets with a name on a wire that joins them anyway
+    own: dict = field(default_factory=dict)  # net -> parts whose pins each have its name (O7)
     ends: tuple = ()  # points where the emitter hangs a flag or a source symbol
 
     def __post_init__(self):

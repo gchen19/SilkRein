@@ -11,6 +11,7 @@ from silkrein.core.authoring.sch.net_roles import rail_role
 from ..part_identity.kinds import TRANSISTORS
 from ..part_identity.rails import is_below_ground, is_ground_name
 from .elements import GND_H, RAIL_H, TwoPin
+from .equal_boxes import settle
 from .flow import directions
 from .graph import build_nodes
 from .grid import G, text_width
@@ -37,10 +38,9 @@ _OUTPUT = re.compile(r"[+-]?V_?OUT(?:_?[A-Z]?\d?)?[+-]?")  # VOUT, V_OUT1, VOUT_
 class Model:
     """Net classes, two-pin branches and the nodes of the layered graph. No coordinates."""
 
-    def __init__(self, source, reading, loose=False, kept=None):
-        """``loose``: a bundle may be a bus whatever its nets are called. ``kept``: the nets that
-        :func:`.pulls.cut_off` cuts in two."""
-        self.source, self.reading, self.loose = source, reading, loose
+    def __init__(self, source, reading, kept=None):
+        """``kept``: the nets that :func:`.pulls.cut_off` cuts in two."""
+        self.source, self.reading = source, reading
         spec, self.boxes = reading.spec, reading.boxes
         self.whole = spec["nets"]
         self.taps = own_taps(spec["nets"], reading.role)
@@ -88,6 +88,7 @@ class Model:
         self.flow = directions(self)
         self.strays = {}  # (chip, pad) -> why the pin is not on its usual side
         self.plan = {r: plan_sides(self, r) for r in self.strip}
+        self.settled = settle(self)  # the boxes whose pin order is not the search's to change
         self.memo = memos(d, self.source)
         self._branches()
         build_nodes(self)

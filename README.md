@@ -10,7 +10,7 @@ SilkRein exposes KiCad 10's CLI and IPC surfaces — plus a purpose-built
 spec-to-bundle authoring layer, a graph-drawing schematic generator (`sch_gd`),
 a top-down design synthesizer, a part-sourcing and generation stack, a
 multi-engine autorouter, an openEMS FDTD bridge, and bare-board fab quoting — as
-**256 Model Context Protocol tools** (release 0.1.0; count from the live server,
+**258 Model Context Protocol tools** (release 0.1.0; count from the live server,
 see [below](#what-an-agent-can-do)). An agent can go from a requirement or a
 JSON circuit description (or even a component datasheet) all the way to
 ERC/DRC-clean schematics, placed and autorouted boards, sourced BOMs with live
@@ -187,7 +187,7 @@ it ships with the result instead of being summarized away.
 | **Which stackup?** (SR-3112): every stackup the spec's fab publishes, ranked, each with what it satisfies and what it does not — the signal layers an area array needs, a manufacturable width for each single-ended impedance target and a width / gap for each differential one (SR-2555; or the named refusal), plane roles, the trace a declared current needs, an antenna footprint's reference substrate, the cost delta — and the inputs the spec did not carry. `build_project` warns when `board.layers` is unset and 2 layers do not serve a part or net; the build result and the fab bundle say who chose the stackup (`caller` / `recommended` / `default`) and carry the impedance table | `recommend_stackup` (the record in `build_project`, `export_fab_package`) |
 | **Review the routed board by measurement** (SR-2545): nearest decoupling capacitor per IC power pin, track-angle census, vias under parts, fine-pitch escape, signal tracks on plane layers — located rows, no score | `report_board_craft` |
 | **Render & eyeball** | `render_schematic`, `render_pcb`, `render_part`, `render_gerbers`, `export_board_layers_pdf` |
-| **Route** headlessly — Freerouting **and** cooperative KiCadRoutingTools | `autoroute`, `fanout`, `cooperative_route`, `route_through_waypoints`, `route_with_intent`, `route_diff_pairs`, `route_length_matched`, `route_planes`, `repair_planes`, `stitch_planes`, `add_teardrops`, `list_unrouted_nets`, `diagnose_routability`, `routability_diagnostics`, `autorouter_diagnostics`, `router_backends`, `strip_tracks_and_vias`, `delete_tracks` |
+| **Route** headlessly — Freerouting **and** cooperative KiCadRoutingTools | `autoroute`, `fanout`, `cooperative_route`, `route_through_waypoints`, `route_with_intent`, `explain_route`, `patch_route`, `route_diff_pairs`, `route_length_matched`, `route_planes`, `repair_planes`, `stitch_planes`, `add_teardrops`, `list_unrouted_nets`, `diagnose_routability`, `routability_diagnostics`, `autorouter_diagnostics`, `router_backends`, `strip_tracks_and_vias`, `delete_tracks` |
 | **Mutate** a live board over IPC, with DRC deltas | `ipc_move_footprint`, `ipc_rotate_footprint`, `ipc_flip_footprint`, `ipc_set_footprint_layer`, `ipc_add_track`, `ipc_add_via`, `ipc_delete_track`, `ipc_delete_via`, `ipc_reroute_net`, `ipc_begin_batch`/`ipc_end_batch`/`ipc_rollback_batch`/`ipc_batch_status`; `ipc_check`, `ipc_list_footprints` to probe the session |
 | **Query** existing state | `find_footprints`, `describe_net`, `describe_region`, `board_summary`, `diff_boards`, `diff_schematics` (electrical vs position-only, per sheet, SR-2581) |
 | **Take an existing project in** (#157): a `.kicad_sch` — one sheet or a whole hierarchy — as the spec `build_project` reads, checked against KiCad's own netlist | `schematic_to_spec` |
@@ -373,10 +373,11 @@ It has three layers — **source** (find an existing part + its CAD), **generate
 | **Datasheet fetch** | `fetch_datasheet` | Partial — TI / ST / ON / NXP / Diodes / ADI resolve; **Microchip, Infineon, most Xilinx do not yet** (see SR-250) | none |
 
 **CAD-footprint backends** (behind `fetch_footprint` / `generate_part`,
-registry order `kicad_builtin → lcsc → digikey → ultralibrarian`):
+registry order `kicad_builtin → cern → lcsc → digikey → ultralibrarian`):
 
 | Backend | Status | Auth / dep |
 |---|---|---|
+| **CERN KiCad libraries** (~20k order codes; strong on connectors) | Full — symbol + footprint, no 3D; downloaded a file at a time from a pinned commit. `SILKREIN_CERN_LIB` names a local clone, or `off` | none, needs `git` |
 | **LCSC / EasyEDA** (~500k parts) | Full — symbol + footprint + 3D via `easyeda2kicad` | none, `pip install '.[lcsc]'` |
 | **DigiKey + Ultra Librarian** | Full — OAuth2 Product Search V4 + UL CAD bundle from `/media` | `DIGIKEY_CLIENT_ID` + `DIGIKEY_CLIENT_SECRET` |
 | **Ultra Librarian** | Full — via DigiKey mirror or a pre-downloaded local bundle (no live UL scrape by design) | DigiKey creds or local bundle |
@@ -402,8 +403,8 @@ registry order `kicad_builtin → lcsc → digikey → ultralibrarian`):
   — an Anthropic-LLM pipeline turns a datasheet PDF into a `FootprintExtraction`
   (dims/pads), a symbol, and (Phase 11a) a circuit netlist draft. `generate_part`
   asks its sources in this order: a given Ultra Librarian bundle → KiCad built-in →
-  downloaded UL folder → checkpoint → LCSC → local PDF → fetch+extract → DigiKey
-  (opt-in). Every part is then compared with an independent footprint and reported
+  downloaded UL folder → checkpoint → CERN → LCSC → local PDF → fetch+extract →
+  DigiKey (opt-in). Every part is then compared with an independent footprint and reported
   as `confirmed`, `unconfirmed` or `contradicted`
   ([how](design/footprint_symbol_methodology_570.md)). Needs `[extract]` +
   `ANTHROPIC_API_KEY`.
@@ -769,7 +770,7 @@ skip cleanly when it isn't. The standing rule: *don't break `solar_charger`.*
   FR 2.2.4 loops forever on locked copper (freerouting#759), which is why
   `krt_then_fr` requires 2.3.0+ and refuses an older jar immediately.
 - Mouser never yields CAD; SnapEDA is retired (unverified stub, not wired into
-  the registry) — use LCSC / DigiKey / Ultra Librarian / KiCad-builtin for
+  the registry) — use CERN / LCSC / DigiKey / Ultra Librarian / KiCad-builtin for
   footprints.
 
 The full list is in [`LIMITATIONS.md`](LIMITATIONS.md) and `CLAUDE.md`.

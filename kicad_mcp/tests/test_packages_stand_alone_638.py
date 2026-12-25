@@ -38,7 +38,9 @@ DIST = {"yaml": "pyyaml", "PIL": "pillow", "kipy": "kicad-python"}
 
 #: Imported only where a fallback exists, and not installable as a plain
 #: dependency: KiCad's own Python, solver bindings built from source, a private parser.
-EXTERNAL = {"pcbnew", "CSXCAD", "openEMS", "emerge", "kicad_parser"}
+#: ``trouting`` is imported by ``trouting_launch.py`` alone, a script that Trouting's
+#: own Python runs (#143).
+EXTERNAL = {"pcbnew", "CSXCAD", "openEMS", "emerge", "kicad_parser", "trouting"}
 
 #: Module-level imports of an extra: debug overlays that nothing else imports.
 DEBUG_ONLY = {"silkrein-schematic": {"pillow"}}
