@@ -331,7 +331,8 @@ def test_length_class_round_trips_every_net(tmp_path: Path):
     """spec -> build -> extract: every net comes back with the class it was
     given, nets without one come back without, and each flag sits on the
     1.27 mm connection grid."""
-    build_project(_LENGTH_CLASS_SPEC, tmp_path, project_name="lc")
+    build_project(_LENGTH_CLASS_SPEC, tmp_path, project_name="lc",
+                  sheet_layout="search")                 # #366: read back by the spec's names
     sch = (tmp_path / "lc.kicad_sch").read_text()
     anchors = _flag_anchors(sch)
     assert len(anchors) == 4
@@ -352,7 +353,8 @@ def test_length_class_is_erc_clean_and_reaches_the_kicad_netlist(tmp_path: Path)
     """KiCad itself must see the class: ERC raises no ``undefined_netclass`` (or
     any other error), and ``kicad-cli sch export netlist`` puts each flagged net
     in its class (KiCad 10 writes the composite ``"<class>,Default"``)."""
-    build_project(_LENGTH_CLASS_SPEC, tmp_path, project_name="lc")
+    build_project(_LENGTH_CLASS_SPEC, tmp_path, project_name="lc",
+                  sheet_layout="search")                 # #366: read back by the spec's names
     sch_path = tmp_path / "lc.kicad_sch"
     report = tmp_path / "erc.json"
     subprocess.run([_KICAD_CLI, "sch", "erc", "--format", "json", "--severity-all",

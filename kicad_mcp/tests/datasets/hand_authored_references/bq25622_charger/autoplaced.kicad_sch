@@ -1598,7 +1598,12 @@
 		(effects (font (size 1.27 1.27)) (justify left))
 		(uuid "0b7d6586-536b-5219-9c83-fcaa433b460c")
 	)
-	(label "STAT_DRV"
+	(label "LED_A"
+		(at 186.6900 71.1200 0)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "9ca4d163-1bd0-5d11-9441-ceb9ecd14759")
+	)
+	(label "LED_A"
 		(at 186.6900 78.7400 0)
 		(effects (font (size 1.27 1.27)) (justify left))
 		(uuid "3aca85dd-9d1a-5bbb-8fe4-3d21dcb03f3c")
@@ -1771,34 +1776,6 @@
 			(project ""
 				(path "/3f256137-5a29-5755-9835-0b917b32a775"
 					(reference "#PWR_GND/C5/2")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 186.6900 71.1200 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "67bcb8bf-73fe-52c1-8450-359e2fac5002")
-		(property "Reference" "#PWR_GND/D1/2"
-			(at 183.6900 71.1200 0)
-			(effects (font (size 1.27 1.27)) (hide yes))
-		)
-		(property "Value" "GND"
-			(at 189.6900 71.1200 0)
-			(effects (font (size 1.27 1.27)) (hide yes))
-		)
-		(pin "1" (uuid "e81c0c16-1005-5836-85ae-ca09ee9a988c"))
-		(instances
-			(project ""
-				(path "/3f256137-5a29-5755-9835-0b917b32a775"
-					(reference "#PWR_GND/D1/2")
 					(unit 1)
 				)
 			)

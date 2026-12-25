@@ -19,6 +19,7 @@ from silkrein.authoring.authoring.declared_clusters import refuse_unknown_motifs
 from silkrein.authoring.authoring.emit_scans import (
     resolve_strict_defaults,
 )
+from silkrein.authoring.authoring.sheet_layout import check_sheet_layout
 from silkrein.layout.authoring import pcb_writer
 from silkrein.layout.authoring.pcb_writer import (
     CircuitSpec,
@@ -274,7 +275,10 @@ class _BuildOptions:
     the lock is missing (only ``preserve_edits=False`` builds so far) or carries
     no hash (built before SR-1231), the netlist changed, a part's ``at_mm`` /
     ``rotation_deg`` changed (a redraw: ``schematic_reused["changed"]`` names
-    the parts, SR-3311; a lock stamped before SR-3311 is redrawn once), or the spec
+    the parts, SR-3311; a lock stamped before SR-3311 is redrawn once; on a sheet the rule
+    layout drew they move the board alone and the sheet is kept, #366), the rule layout drew
+    the sheet and the spec now has ``sch_at_mm`` / ``sch_rotation_deg`` or the caller names the
+    search engine (``sheet_layout="search"``, ``engine="sch_gd"``), or the spec
     is multi-sheet. Reported as ``schematic_reused`` / ``reason``. The hash is
     re-stamped on the lock on disk by every build that writes the schematic,
     whether or not that build wrote the lock (SR-3272).
@@ -662,10 +666,23 @@ class _BuildOptions:
     # the board and project files are written first, and the schematic search stops
     # between candidate builds at 60 % of it. ``None`` = no budget, nothing changes.
     build_budget_seconds: float | None = None
+    # The last step on every sheet the build draws: move the visible Reference / Value
+    # texts of its parts, and nothing else, to a tidy free place measured on KiCad's own
+    # plot (``sch/caption_place``). Reported under ``captions``; a sheet the pass cannot
+    # do keeps its bytes. ``False`` ships the sheet as it was laid out. A schematic kept
+    # by ``reuse_schematic=True`` is the user's file and is never touched.
+    place_captions: bool = True
     # #498: write the board and project files before the schematic search when the
     # project has no board on disk yet, so a build that is killed leaves something.
     # The MCP tool passes True. A rebuild keeps the last good bundle until the end.
     board_first: bool = False
+    # #366: which engine draws a single sheet (:mod:`.sheet_layout`). "auto": the rule layout
+    # for up to 15 parts when nothing the user fixed would be lost, else the search engine.
+    # "rule": the rule layout on a sheet of any size and over legacy ``at_mm`` seeds.
+    # "search": always the search engine, as does ``engine="sch_gd"`` under "auto". A
+    # rule-drawn sheet that misses one check is dropped for the search engine's;
+    # ``result["sheet_layout"]`` says who drew it and why.
+    sheet_layout: str = "auto"
 
 
 _OPTION_NAMES = frozenset(f.name for f in fields(_BuildOptions))
@@ -690,6 +707,9 @@ def _resolve_engine(opts: _BuildOptions,
     engine = opts.engine
     from silkrein.schematic.authoring.sch.entry import check_engine
     check_engine(engine, "build_project")                  # SR-1732: "legacy" is gone
+    check_sheet_layout(opts.sheet_layout)                                        # #366
+    if engine == "sch_gd" and opts.sheet_layout == "auto":     # the caller named the engine
+        opts = replace(opts, sheet_layout="search")
     # SR-1728: a board-only build writes no schematic, so there is nothing to reuse.
     if not opts.schematic and opts.reuse_schematic is True:
         msg = ("build_project: reuse_schematic=True with schematic=False — a board-only "

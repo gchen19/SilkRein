@@ -293,7 +293,8 @@ def test_a_built_bundle_hands_its_isolation_rules_back_to_the_router(tmp_path):
     be recoverable from what the project persisted, or the router silently gets
     nothing — the SR-547 shape. Reads the .kicad_dru + .kicad_pro back off disk."""
     res = build_project(_two_domain_spec(), tmp_path, project_name="iso",
-                        strict_footprints=False)
+                        strict_footprints=False,
+                        sheet_layout="search")            # #366: the spec's net names
     pcb = Path(res["files"]["pcb"])
     assert isolation_rule_names(pcb) == ["iso_clearance_MAINS_SELV",
                                          "iso_creepage_MAINS_SELV"]

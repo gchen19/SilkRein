@@ -193,7 +193,7 @@ with `max_rows=0` and record that result. The reader is
 |---|---|---|
 | `verify` | violation / unconnected / parity lists cut, `report.counts` added | the `.erc.json` / `.drc.json` kicad-cli writes |
 | `autoroute` | `drc_before` / `drc_after` as `counts` + N rows, router log cut to its tail | `<routed stem>.autoroute.json` |
-| `build_project` | ref lists and `lethal_*.items` cut; `placement` and per-sheet search diagnostics omitted | `<out_dir>/<project>.build_result.json` |
+| `build_project` | ref lists and `lethal_*.items` cut; `placement` and per-sheet search diagnostics omitted; of `sheet_layout` and `captions` only the verdict, its reason and what is left to do | `<out_dir>/<project>.build_result.json` |
 | `analyze_all_power_rails_tool` | `rails[].paths`, each `path_segments` and the discovered `pads` cut | `<board stem>.pdn.json` |
 | `recommend_stackup` | N candidates whole, the rest one row each in `also_ranked` | none (`{}`): it has nowhere to write, call again with `max_rows=0` |
 | `report_board_craft`, `report_bga_escape` | each list cut | none: `truncated` holds the counts |

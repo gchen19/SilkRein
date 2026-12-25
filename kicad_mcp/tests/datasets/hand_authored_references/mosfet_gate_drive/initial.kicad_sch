@@ -1842,7 +1842,7 @@
 	)
 	(symbol
 		(lib_id "Device:LED")
-		(at 140.0000 85.0000 0)
+		(at 140.0000 85.0000 180)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1852,11 +1852,11 @@
 		(uuid "b3abd3b9-eb33-5238-81fe-a2ed555753cd")
 		(property "Reference" "D1"
 			(at 140.0000 80.4300 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "LOAD_LED"
 			(at 140.0000 90.5860 0)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Purpose" "Switched load: Rs -> D1 -> Q1 drain. Q1 sinks it to GND when driven on."
 			(at 140.0000 85.0000 0)
