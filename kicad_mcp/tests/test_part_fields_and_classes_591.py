@@ -785,7 +785,7 @@ def test_a_rejection_at_another_frequency_is_named(cls, field):
     parts = [_part("A"), _part("B")]
     [said] = [w for w in triage_parts(spec, parts, electrical_characteristics=tables)[
         "warnings"] if "different conditions" in w]
-    assert field in said and "frequency 100000 Hz (A), 1e+06 Hz (B)" in said
+    assert field in said and "frequency 1 MHz (B), 100 kHz (A)" in said
     spec["operating_point"] = {"frequency": {"value": 100, "unit": "kHz"}}
     assert "different conditions" not in str(triage_parts(
         spec, parts, electrical_characteristics=tables).get("warnings"))
