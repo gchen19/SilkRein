@@ -1,0 +1,77 @@
+# The `silkrein` command
+
+Every SilkRein tool that works on files can be run from a shell, a script or CI. It is a
+supported surface, like the MCP server, and it is made from the same tool registry: a tool
+added to the server is a command at once, with the same arguments, checks and refusals.
+
+```bash
+silkrein                            # start the MCP server on stdio (also: silkrein serve)
+silkrein tools impedance            # which tools fit a word
+silkrein help analyze_impedance_tool
+silkrein verify board.kicad_pro     # run one tool
+```
+
+The command comes with the install in the [README](../README.md). In a checkout it is
+`kicad_mcp/.venv/bin/silkrein`. An install made before this page needs its `pip install -e` or
+`uv sync` run once more.
+
+## Arguments
+
+- Words without a flag fill the tool's required arguments in order; every argument also has a flag
+  (`--out_dir`, or `--out-dir`).
+- A list is `--nets VCC,GND`, or the flag repeated, or JSON.
+- A structured argument is JSON, or `@file.json`: `silkrein build_project @spec.json out --project_name ldo`.
+- A flag that is true or false can stand alone; `--no-verify` is `--verify false`.
+- A flag or tool that does not exist is refused, with the closest names. Nothing is run.
+
+## Output
+
+The first line is the verdict, then a short result as JSON, then the path of a file with the
+full one. Messages and engine logs go to stderr.
+
+```
+$ silkrein verify usb_uart.kicad_pro
+FINDINGS: ERC 0 errors; DRC 0 errors, 2 warnings, 1 unconnected, 1 differences from the schematic; ...
+{"erc":{...},"drc":{...}}
+full result: /tmp/silkrein-verify-rds0pmau.json
+```
+
+`--json` prints the full result and nothing else. `--get drc.report.counts` prints one part of it.
+
+| Exit code | First word | Meaning |
+|---|---|---|
+| 0 | `CLEAN`, `PASS`, `DONE` | ran, and reports nothing wrong. `DONE`: a tool that does something and judges nothing |
+| 1 | `FINDINGS` | ran, and found something |
+| 2 | `REFUSED`, `FAILED` | did not run, or could not finish |
+| 3 | `INCOMPLETE`, `UNJUDGED` | ran, but something it should judge was not assessed, or its result has no plain pass or fail |
+
+So `silkrein verify board.kicad_pro` works as a CI step as it stands. Code 3 is not a pass: read
+what is named after `NOT ASSESSED`. A start-up check with nothing to judge (no boot pin on the board,
+say) is named on the line and does not change the code. A DRC warning is counted on the line and does
+not change it either; an unconnected item and a difference from the schematic do.
+
+The verdict is only as good as the tool's result: a check that misses a fault gives exit code 0.
+
+## For an agent
+
+Give the agent the text of `silkrein --help`, for example in its instructions file. It holds the
+order of work and which tool answers what, the same text an MCP client gets when it connects.
+Which of the two doors to use, with measurements:
+[`experiments/cli_vs_mcp_875/`](../experiments/cli_vs_mcp_875/).
+
+## What does not work from a shell
+
+- `ipc_begin_batch`, `ipc_end_batch`, `ipc_batch_status`, `ipc_rollback_batch`: a batch lives in the
+  server that began it. The other `ipc_*` tools and `describe_net`, `describe_region`,
+  `find_footprints` and `board_summary` need the board open in KiCad, as they do through MCP.
+- `start_library_server`, `stop_library_server`: the library server ends with the process that started it.
+
+`build_status` and `stop_build` do work: run them in a second shell while `build_project` runs.
+
+## Stability
+
+The commands `serve`, `tools` and `help`, the options `--json` and `--get`, the exit codes and the
+rule that the first line is the verdict stay as they are within a minor release, and a change is
+listed as a breaking one in the release notes. The words after the verdict and the short result
+may change: a script reads `--json` or the exit code. Tool names and arguments follow the rules for
+the MCP tools ([`packages/VERSIONING.md`](../packages/VERSIONING.md)).

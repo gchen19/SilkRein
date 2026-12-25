@@ -125,7 +125,7 @@ def test_one_bound_per_dependency():
 
 def test_the_bundle_defines_the_command():
     assert _project(REPO / "packages/silkrein")["scripts"] == {
-        "silkrein": "silkrein.server.server:main"}
+        "silkrein": "silkrein.server.command:main"}
 
 
 def test_the_pip_list_names_every_package():

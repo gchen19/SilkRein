@@ -658,10 +658,13 @@ startup file: [`docs/supplier_keys.md`](docs/supplier_keys.md).
 ## Running the server
 
 ```bash
-silkrein                          # console script (runs silkrein.server.server)
+silkrein                          # console script: with no argument, the MCP server
+silkrein verify board.kicad_pro   # with a tool's name, that tool, from the shell
 python -m silkrein.server.server  # the same as a module, where the packages are installed
 python -m kicad_mcp.server        # the old name; works after `pip install -e kicad_mcp` too
 ```
+
+**From a shell, a script or CI.** Every tool that works on files is also a command: `silkrein tools <word>` finds one, `silkrein help <tool>` shows its flags, and the exit code says whether it is clean. See [`docs/command_line.md`](docs/command_line.md).
 
 **Upgrading from before the rename?** Run your install command again after pulling (`uv sync --all-packages --extra dev`, or `pip install -e .` in `kicad_mcp/`). Until you do, only `kicad-mcp` and `python -m kicad_mcp.server` start the server.
 

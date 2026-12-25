@@ -5,6 +5,10 @@ the 18 openEMS tools ``silkrein.em.openems.server.register`` adds) can live in
 per-domain modules under ``silkrein/server/tools/`` without any of them
 importing ``server`` (which would be circular).
 
+The engine functions the tool modules take from here (``_autoroute``, ``NetGraph``, ...)
+are in :mod:`.engine_names` and load on first use, so the ``silkrein`` command pays only
+for the tool it runs (#875).
+
 Import ordering is load-bearing: ``_install_structured_errors(mcp)`` runs at
 the bottom of the moved block, so ``mcp.tool`` is ALREADY wrapped by the time
 any tool module is imported. Everything here moved verbatim.
@@ -23,200 +27,20 @@ import anyio
 import anyio.lowlevel
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
-from silkrein.analysis import simulation
-from silkrein.analysis.analysis import (
-    NetGraph,
-    analyze_ac_pdn,
-    analyze_all_power_rails,
-    analyze_impedance,
-    analyze_length_match,
-    analyze_pdn,
-    annotate,
-    apply_layout_rules_to_pro,
-    build_enable_tree,
-    build_power_tree,
-    check_ampacity,
-    check_floating_control_pins,
-    check_power_cycles,
-    check_strap_conflicts,
-    check_support_pins,
-    check_via_ampacity,
-    check_voltage_mismatch,
-    derive_boot_sequence,
-    derive_layout_rules,
-    render_enable_tree,
-    render_power_tree,
-    render_rules_report,
-    render_sequence_mermaid,
-    segment_currents,
-    verify_boot_sequence,
-)
-from silkrein.analysis.analysis.pdn import (
-    analyze_reference_plane_continuity,
-    find_reference_plane_crossings,
-)
-from silkrein.analysis.analysis.pin_voltage import (
-    build_pin_voltage_overlay,
-    check_pin_voltage_tolerance,
-)
-from silkrein.analysis.analysis.rf_rules import ALL_RULES as RF_ALL_RULES
-from silkrein.analysis.analysis.rf_rules import check_rf_structure_layout
-from silkrein.analysis.authoring.matching_network import (
-    synthesize_matching_network as _synthesize_matching_network,
-)
-from silkrein.authoring.authoring import (
-    build_pcb as _build_pcb,
-)
-from silkrein.authoring.authoring import (
-    build_project as _build_project,
-)
-from silkrein.authoring.authoring import (
-    describe_circuit as _describe_circuit,
-)
-from silkrein.authoring.authoring.antenna_keepout import (
-    generate_antenna_keepout as _generate_antenna_keepout,
-)
-from silkrein.authoring.authoring.design_architect import (
-    decide_architecture as _decide_architecture,
-)
-from silkrein.authoring.authoring.design_orchestrator import (
-    synthesize_design as _synthesize_design,
-)
-from silkrein.authoring.authoring.digital_path import (
-    size_digital_filter_path as _size_digital_filter_path,
-)
-from silkrein.authoring.authoring.distributed_elements import (
-    synthesize_distributed_element as _synthesize_distributed_element,
-)
-from silkrein.authoring.authoring.filter_synthesis import synthesize_filter as _synthesize_filter
-from silkrein.authoring.authoring.power_synthesis import (
-    synthesize_power_tree as _synthesize_power_tree,
-)
-from silkrein.authoring.authoring.rf_fence import generate_rf_fence as _generate_rf_fence
-from silkrein.authoring.authoring.templates import (
-    list_templates as _list_templates,
-)
-from silkrein.authoring.authoring.templates import (
-    synthesize_from_template as _synthesize_from_template,
-)
 from silkrein.core import inflight as _inflight
-from silkrein.core import ipc, queries, rendering
-from silkrein.core.authoring.board_spec import (
-    list_fab_profiles as _list_fab_profiles,
-)
-from silkrein.core.authoring.board_spec import (
-    list_test_profiles as _list_test_profiles,
-)
-from silkrein.core.authoring.board_spec import (
-    parse_board_spec as _parse_board_spec,
-)
-from silkrein.core.authoring.board_spec_stackup_check import (
-    validate_pcb_against_fab as _validate_pcb_against_fab,
-)
 from silkrein.core.cli import KiCadCliNotFoundError, LazyKiCadCli
-from silkrein.core.erc_severity import erc_completeness as _erc_completeness
-from silkrein.core.schematic import describe_project
-from silkrein.fab import gerber_inspect, manufacturing
-from silkrein.fab.enclosure import check_enclosure_fit as _check_enclosure_fit
-from silkrein.fab.enclosure import enclosure_to_board_outline as _enclosure_to_board_outline
-from silkrein.fab.enclosure_3d import enclosure_to_solid_spec as _enclosure_to_solid_spec
-from silkrein.layout.authoring.pcb.assembly_review import (
-    validate_against_fab as _validate_against_fab,  # with the assembly reviews (SR-3087)
-)
-from silkrein.layout.authoring.pcb.dft import (
-    dft_coverage as _dft_coverage,
-)
-from silkrein.layout.authoring.pcb.dft import (
-    insert_test_points as _insert_test_points,
-)
-from silkrein.layout.authoring.pcb.dft import (
-    plan_test_points as _plan_test_points,
-)
-from silkrein.parts import datasheets
-from silkrein.parts.footprints import (
-    bga as _bga,
-)
-from silkrein.parts.footprints import (
-    check_mount_agreement as _check_mount_agreement,
-)
-from silkrein.parts.footprints import (
-    dip as _dip,
-)
-from silkrein.parts.footprints import (
-    fetch_footprint as _fetch_footprint,
-)
-from silkrein.parts.footprints import (
-    qfn as _qfn,
-)
-from silkrein.parts.footprints import (
-    registered_backends as _registered_backends,
-)
-from silkrein.parts.footprints import (
-    save_to_pretty,
-)
-from silkrein.parts.footprints import (
-    soic as _soic,
-)
-from silkrein.parts.footprints import (
-    twopad as _twopad,
-)
-from silkrein.parts.footprints.supply import (
-    annotate_lcsc_part_numbers as _annotate_lcsc_part_numbers,
-)
-from silkrein.parts.footprints.supply import (
-    find_parts_all as _find_parts_all,
-)
-from silkrein.parts.footprints.supply import (
-    resolve_supply as _resolve_supply,
-)
-from silkrein.parts.threed.heights import height_report as _height_report
-from silkrein.route.autorouter import (
-    FreeroutingJarBackend,
-    KiCadRoutingToolsBackend,
-)
-from silkrein.route.autorouter import (
-    add_teardrops as _add_teardrops,
-)
-from silkrein.route.autorouter import (
-    autoroute as _autoroute,
-)
-from silkrein.route.autorouter import (
-    cooperative_route as _cooperative_route,
-)
-from silkrein.route.autorouter import (
-    delete_tracks as _delete_tracks,
-)
-from silkrein.route.autorouter import (
-    diagnose_routability as _diagnose_routability,
-)
-from silkrein.route.autorouter import (
-    list_backends as _list_router_backends,
-)
-from silkrein.route.autorouter import (
-    list_unrouted_nets as _list_unrouted_nets,
-)
-from silkrein.route.autorouter import (
-    repair_planes as _repair_planes,
-)
-from silkrein.route.autorouter import (
-    route_diff_pairs as _route_diff_pairs,
-)
-from silkrein.route.autorouter import (
-    route_length_matched as _route_length_matched,
-)
-from silkrein.route.autorouter import (
-    route_planes as _route_planes,
-)
-from silkrein.route.autorouter import (
-    stitch_planes as _stitch_planes,
-)
-from silkrein.route.autorouter import (
-    strip_tracks_and_vias as _strip_tracks_and_vias,
-)
-from silkrein.schematic import schematic_inspect, schematic_refine
 from silkrein.server import call_log as _call_log
+from silkrein.server import engine_names as _engine_names
 from silkrein.server import server_provenance as _provenance
 from silkrein.server import undeclared_args as _undeclared
+
+
+def __getattr__(name: str):
+    """An engine name re-exported here, imported when something asks for it (#875)."""
+    value = _engine_names.load(name)
+    globals()[name] = value
+    return value
+
 
 mcp = FastMCP("silkrein")
 # Resolved on first use, not here: importing the server must not need KiCad
@@ -710,3 +534,6 @@ def _datasheet_grade_dict(g) -> dict:
     return out
 
 
+# ``server`` stars this module and must get the engine names as well, which are
+# not in ``globals()`` until something asks for them.
+__all__ = [n for n in (*globals(), *_engine_names.MODULE_OF) if not n.startswith("_")]

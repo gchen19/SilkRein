@@ -120,8 +120,9 @@ package paths (so a monkeypatch through either name reaches the same object, via
 `pip install -e kicad_mcp` route (CI's) finds the packages: that distribution
 does **not** declare the `silkrein-*` packages as dependencies. The packages do
 not need it: each declares its own dependencies, and the `silkrein` bundle defines the
-`silkrein` command (`silkrein.server.server:main`). This distribution still defines
-`silkrein` and the old `kicad-mcp` through `kicad_mcp.server:main`, for that route.
+`silkrein` command (`silkrein.server.command:main`: the MCP server with no argument, one
+tool with a tool's name, [`command_line.md`](command_line.md)). This distribution still defines
+`silkrein` and the old `kicad-mcp` through `kicad_mcp.command:main`, for that route.
 
 ---
 

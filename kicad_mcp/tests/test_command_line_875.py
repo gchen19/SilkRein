@@ -1,0 +1,277 @@
+"""The ``silkrein`` command (#875, #856): the same tools as the MCP server, one process each."""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from silkrein.server.command import arguments, catalogue, entry, verdict
+
+from kicad_mcp import server
+
+REPO = Path(__file__).resolve().parents[2]
+PLANTED = REPO / "evals/fixtures/planted_defects"
+SCRIPT = "from kicad_mcp.command import main; main()"
+needs_kicad = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="needs kicad-cli")
+
+
+def silkrein(*words, cwd=None, stdin="", code=SCRIPT):
+    env = {**os.environ, "PYTHONPATH": str(REPO / "kicad_mcp"), "KICAD_MCP_STALENESS": "0"}
+    return subprocess.run([sys.executable, "-c", code, *map(str, words)],
+                          cwd=cwd or REPO / "kicad_mcp", env=env, input=stdin,
+                          capture_output=True, text=True, timeout=120, check=False)
+
+
+def then_print(what):
+    """The console script, then ``what`` as the last line of stderr."""
+    return (f"from kicad_mcp.command import main\nimport sys\n"
+            f"try: main()\nfinally: print({what}, file=sys.stderr)")
+
+
+def registered():
+    return {t.name: t for t in server.mcp._tool_manager.list_tools()}
+
+
+# --- one list of tools, two doors
+
+def test_the_catalogue_is_the_registry():
+    live, read = registered(), catalogue.load()
+    assert set(read) == set(live)
+    # a tool may add to its docstring when it registers (move_symbol)
+    assert [n for n, e in read.items() if not live[n].description.startswith(e.description)] == []
+
+
+def test_every_tool_but_the_session_ones_can_be_found_and_called():
+    live = registered()
+    assert set(catalogue.SESSION_ONLY) <= set(live)
+    assert {n for n in live if catalogue.module_of(n) is None} == set()
+    for name, tool in live.items():
+        need = tool.parameters.get("required", [])
+        sample = {"integer": "3", "number": "1.5", "boolean": "true", "array": "[]", "object": "{}"}
+        words = [w for k in need for w in (f"--{k}", sample.get(
+            next(iter(arguments.types(tool.parameters["properties"][k]) - {"null"})), "x"))]
+        assert set(arguments.parse(words, tool.parameters)) == set(need), name
+
+
+def test_no_tool_has_a_parameter_the_command_keeps_for_itself():
+    taken = {"json", "get", "help", "version"}
+    assert {(n, k) for n, t in registered().items()
+            for k in t.parameters.get("properties", {}) if k in taken} == set()
+
+
+def test_a_session_tool_says_why_it_needs_the_server(capfd):
+    assert entry.run(["ipc_begin_batch"]) == verdict.REFUSED
+    assert "MCP server only" in capfd.readouterr().err
+
+
+# --- the entry point: #856
+
+@pytest.mark.parametrize("code", [SCRIPT, "from kicad_mcp.server import main; main()"])
+def test_a_word_is_never_a_silent_server(code):
+    unknown = silkrein("verfy", "board.kicad_pcb", code=code)
+    assert unknown.returncode == 2
+    assert unknown.stdout == ""
+    assert "'verfy'" in unknown.stderr
+    assert "verify" in unknown.stderr
+
+
+def test_help_and_version_answer_without_loading_the_server():
+    code = then_print("'mcp' in sys.modules")
+    for word, wanted in (("--version", "silkrein "), ("--help", "Exit code"),
+                         ("tools", "analysis:")):
+        out = silkrein(word, code=code)
+        assert out.returncode == 0
+        assert wanted in out.stdout
+        assert out.stderr.strip().endswith("False"), word
+
+
+@pytest.mark.parametrize("words", [(), ("serve",)])
+def test_with_no_word_the_mcp_server_starts(words):
+    hello = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+        "protocolVersion": "2025-03-26", "capabilities": {},
+        "clientInfo": {"name": "t", "version": "0"}}}
+    out = silkrein(*words, stdin=json.dumps(hello) + "\n")
+    reply = json.loads(out.stdout.splitlines()[0])
+    assert reply["result"]["serverInfo"]["name"] == "silkrein"
+    assert "design_review" in reply["result"]["instructions"]
+
+
+def test_a_tool_call_loads_its_own_module_only():
+    code = then_print("[m for m in sys.modules if m in ('scipy', 'networkx')"
+                      " or m.startswith('silkrein.server.tools.')]")
+    out = silkrein("verify", "no_such.kicad_pcb", code=code)
+    assert out.stderr.strip().endswith("['silkrein.server.tools.core']")
+
+
+# --- the four exit codes, on `silkrein verify`
+
+@needs_kicad
+@pytest.mark.parametrize(("exit_code", "word"), [
+    (0, "CLEAN"), (1, "FINDINGS"), (2, "REFUSED"), (3, "INCOMPLETE")])
+def test_verify_exit_codes(tmp_path, exit_code, word):
+    project = tmp_path / "p"
+    shutil.copytree(PLANTED / "buck_5v_2a/project", project)
+    board = project / "buck_5v.kicad_pcb"
+    if exit_code == 1:
+        text = board.read_text()
+        start = text.index("\t(segment")
+        board.write_text(text[:start] + text[text.index("\n\t)\n", start) + 4:])
+    elif exit_code == 2:
+        board = board.rename(project / "buck_5v.txt")
+    elif exit_code == 3:
+        board.write_text(board.read_text()[:2000])
+    out = silkrein("verify", board)
+    first = out.stdout.splitlines()[0]
+    assert (out.returncode, first.split(":")[0]) == (exit_code, word), out.stdout + out.stderr
+
+
+# --- words into arguments
+
+SCHEMA = {"required": ["pcb_path"], "properties": {
+    "pcb_path": {"type": "string"},
+    "nets": {"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "null"}]},
+    "currents": {"anyOf": [{"type": "object"}, {"type": "null"}], "default": None},
+    "gap_mm": {"type": "number", "default": 0.2}, "rows": {"type": "integer", "default": 5},
+    "refill": {"type": "boolean", "default": True},
+    "variant": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": None}}}
+
+
+@pytest.mark.parametrize(("words", "expected"), [
+    (["b.kicad_pcb"], {"pcb_path": "b.kicad_pcb"}),
+    (["--pcb-path=b", "--gap_mm", "-0.5"], {"pcb_path": "b", "gap_mm": -0.5}),
+    (["123", "--variant", "12"], {"pcb_path": "123", "variant": "12"}),
+    (["b", "--nets", "VCC,GND"], {"pcb_path": "b", "nets": ["VCC", "GND"]}),
+    (["b", "--nets", '["A,B"]', "--nets", "C"], {"pcb_path": "b", "nets": ["A,B", "C"]}),
+    (["b", "--currents", '{"VCC": 1}'], {"pcb_path": "b", "currents": {"VCC": 1}}),
+    (["--refill", "b"], {"pcb_path": "b", "refill": True}),
+    (["b", "--no-refill", "--rows", "7"], {"pcb_path": "b", "refill": False, "rows": 7}),
+    (["b", "--refill", "false"], {"pcb_path": "b", "refill": False}),
+])
+def test_words_become_arguments(words, expected):
+    assert arguments.parse(words, SCHEMA) == expected
+
+
+def test_a_structured_argument_from_a_file(tmp_path):
+    (tmp_path / "c.json").write_text('{"VCC": 1}')
+    got = arguments.parse(["b", "--currents", f"@{tmp_path / 'c.json'}"], SCHEMA)
+    assert got["currents"] == {"VCC": 1}
+
+
+@pytest.mark.parametrize(("words", "said"), [
+    ([], "missing: pcb_path"),
+    (["b", "c"], "'c' has no flag"),
+    (["b", "--gap", "1"], "--gap_mm"),
+    (["b", "--gap_mm"], "needs a value"),
+    (["b", "--gap_mm", "wide"], "takes NUMBER, got 'wide'"),
+    (["b", "--rows", "1.5"], "takes INT"),
+    (["b", "--currents", "{VCC: 1}"], "takes JSON"),
+    (["b", "--currents", "@nope.json"], "cannot read nope.json"),
+])
+def test_a_wrong_word_is_refused_by_name(words, said):
+    with pytest.raises(arguments.UsageError, match=None) as exc:
+        arguments.parse(words, SCHEMA)
+    assert said in str(exc.value)
+
+
+# --- the verdict says no more than the result
+
+@pytest.mark.parametrize(("name", "result", "expected"), [
+    ("check_x", {"ok": True, "violations": []}, ("CLEAN", 0)),
+    ("check_x", {"ok": True, "violations": [{"net": "A"}]}, ("FINDINGS", 1)),
+    ("check_x", {"ok": True, "violations": [], "not_checked": ["VIN"]}, ("INCOMPLETE", 3)),
+    ("check_x", {"error_count": 2}, ("FINDINGS", 1)),
+    ("check_x", {"ok": True, "all_within_budget": False}, ("FINDINGS", 1)),
+    ("check_x", {"ok": True, "errors": [], "degraded": True}, ("INCOMPLETE", 3)),
+    ("check_x", {"ok": False}, ("FINDINGS", 1)),
+    ("check_x", {"ok": True, "verdict": "not_assessed"}, ("INCOMPLETE", 3)),
+    ("check_x", {"ok": True, "rows": []}, ("UNJUDGED", 3)),
+    ("describe_x", {"ok": True, "rows": []}, ("DONE", 0)),
+    ("check_x", {"ok": False, "reason": "no file", "error_type": "input"}, ("REFUSED", 2)),
+    ("check_x", {"ok": False, "reason": "kicad-cli crashed"}, ("FAILED", 2)),
+    ("list_unrouted_nets", {"ok": True, "net_count": 2}, ("FINDINGS", 1)),
+    ("design_review", {"ok": True, "verdict": "incomplete", "failed": ["drc"]}, ("INCOMPLETE", 3)),
+    ("design_review", {"ok": True, "verdict": "pass"}, ("PASS", 0)),
+    ("autoroute", {"ok": True, "drc_after": None}, ("INCOMPLETE", 3)),
+    ("autoroute", {"ok": True, "drc_after": {"unconnected_items": [{}], "violations": []}},
+     ("FINDINGS", 1)),
+    ("delete_tracks", {"ok": True, "drc_after": {"unconnected_items": [{}], "violations": []}},
+     ("DONE", 0)),
+    ("verify", {"erc_completeness": {"errors": None}, "drc": {}}, ("INCOMPLETE", 3)),
+])
+def test_the_verdict(name, result, expected):
+    word, _, code = verdict.judge(name, result)
+    assert (word, code) == expected
+
+
+def test_a_parity_difference_is_a_finding_of_verify():
+    """An exchanged pad shows only in KiCad's comparison with the schematic (#847)."""
+    fine = {"status": "no_findings"}
+    result = {"erc_completeness": {"errors": 0}, "bring_up": fine, "legibility": fine, "drc": {
+        "report": {"counts": {"violations": {"total": 0}, "unconnected_items": {"total": 0},
+                              "schematic_parity": {"total": 2}}}}}
+    word, why, code = verdict.judge("verify", result)
+    assert (word, code) == ("FINDINGS", 1)
+    assert "2 differences from the schematic" in why
+
+
+def test_the_short_result_fits_and_names_what_it_cut():
+    big = {"violations": [{"net": f"N{i}", "text": "x" * 500} for i in range(300)],
+           "stdout": "noise", "none": None}
+    out = verdict.short("check_x", big, lambda v: len(json.dumps(v)))
+    assert len(json.dumps(out)) <= 4000
+    assert "stdout" not in out
+    assert out["violations"][-1].startswith("... ")
+
+
+# --- what lands on stdout
+
+def _tool(monkeypatch, body):
+    class Tool:
+        def __init__(self):
+            self.parameters = {"properties": {"n": {"type": "integer"}}, "required": []}
+
+        async def run(self, args):
+            return body(**args)
+
+    monkeypatch.setattr(entry, "_registered", lambda name: Tool())
+
+
+def test_json_get_and_the_full_file(monkeypatch, capfd):
+    def body(n=60):
+        os.write(1, b"engine chatter\n")
+        print("more chatter")
+        rows = [{"i": i, "text": "y" * 100} for i in range(n)]
+        return {"ok": True, "violations": [], "rows": rows}
+
+    _tool(monkeypatch, body)
+    assert entry.run(["check_x", "--json"]) == 0
+    out, err = capfd.readouterr()
+    assert len(json.loads(out)["rows"]) == 60
+    assert "engine chatter" in err
+    assert "more chatter" in err
+    assert entry.run(["check_x", "--get", "rows.3.i"]) == 0
+    assert capfd.readouterr().out == "3\n"
+    assert entry.run(["check_x", "--get", "nope"]) == 2
+    assert "there is ok, violations, rows" in capfd.readouterr().err
+    assert entry.run(["check_x"]) == 0
+    lines = capfd.readouterr().out.splitlines()
+    assert lines[0] == "CLEAN: nothing wrong reported"
+    path = Path(lines[-1].removeprefix("full result: "))
+    assert len(json.loads(path.read_text())["rows"]) == 60
+    path.unlink()
+
+
+def test_an_argument_pydantic_refuses_reads_as_one_line(capfd):
+    assert entry.run(["generate_footprint_soic", "--pins", "8", "--body_w_mm", "null"]) == 2
+    out, err = capfd.readouterr()
+    assert "Traceback" not in out + err
+
+
+def test_search_puts_the_name_first():
+    found = catalogue.search(["impedance"], catalogue.load())
+    assert found[0].name.startswith("analyze_impedance")
+    assert catalogue.search(["zzzz"], catalogue.load()) == []

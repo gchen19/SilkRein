@@ -50,7 +50,7 @@ plot = [
 ]
 
 [project.scripts]
-silkrein = "silkrein.server.server:main"
+silkrein = "silkrein.server.command:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
