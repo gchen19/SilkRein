@@ -5319,6 +5319,26 @@ footprint's own items and its own NPTH holes
 
 ---
 
+## Component holes on JLC: pad-only rules, and stock parts that miss them (#832)
+
+JLCPCB wants 0.18 mm of copper round a component hole on 2 layers and 0.15 mm on
+more (https://jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-24); KiCad has
+one ring minimum for vias and pads. A build on a JLC profile therefore adds a
+`pad_annular_ring` rule to the `.kicad_dru` (`authoring/component_hole_rule.py`).
+
+- **Holes of up to 0.30 mm are taken for vias**, and keep the via ring rule. The
+  stock `_ThermalVias` footprints need this: their 0.5 mm pads on 0.2 mm holes at the
+  rim of the ground pad miss 0.18.
+- **Many stock footprints miss 0.18 mm**: 1.00 and 1.27 mm pin headers and sockets
+  (0.175 or 0.15), Molex PicoBlade, JST ZH, TO-92 inline. On 2 layers DRC reports each
+  pad, and the build names the part in `warnings`. Nothing widens the pad: use another
+  footprint, 4 layers where 0.15 is enough, or set
+  `board.design_rules.min_annular_ring_mm`, which turns the rule off.
+- **The HDI profile has no such figure** in its data file, so its pads are held to the
+  ring rule for vias.
+
+---
+
 ## Small holes in a footprint's own pads: a pad-only rule on JLC, a warning elsewhere (#548)
 
 KiCad has one `min_through_hole_diameter` for vias and pads. The JLC standard

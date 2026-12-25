@@ -100,7 +100,7 @@ source = "rigid"
 quote = "Via diameter should be 0.1mm(0.15mm preferred) larger than Via hole size."
 applies_to = "vias"
 options = [{ value = 0.075, applies_to = "preferred" }]
-note = "Half of the 0.1 mm the page asks for between hole and diameter. A component hole needs more: min_pth_annular_ring_mm."
+note = "Half of the 0.1 mm the page asks for between hole and diameter. A component hole gets a rule of its own: min_pth_annular_ring_mm."
 
 [capabilities.standard.min_pad_hole_mm]
 published = 0.20

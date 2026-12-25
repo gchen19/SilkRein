@@ -84,6 +84,10 @@ class FabProfile:
     # separate figure recorded. Read by the scan of a written board only
     # (authoring/routed_copper_scan.py); what a build emits does not follow it.
     min_via_annular_ring_floor_mm: float | None = None
+    # #832: the smallest copper ring round a COMPONENT hole, where the fab asks more
+    # for it than for a via. ``None`` = no separate figure recorded. A build writes it
+    # as a pad-only ``annular_width`` rule (authoring/component_hole_rule.py).
+    min_pth_annular_ring_mm: float | None = None
     min_silk_text_height_mm: float = 0.8
     min_silk_stroke_mm: float = 0.15
     min_silk_clearance_mm: float = 0.15

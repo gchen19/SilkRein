@@ -155,7 +155,8 @@ def _not_checked(profile, unread: int) -> list[dict]:
                 ("clearance", "min_clearance", profile.min_clearance_mm),
                 ("hole to hole", "min_hole_to_hole", profile.min_hole_to_hole_mm),
                 ("hole clearance", "min_hole_clearance", profile.min_hole_clearance_mm))]
-    rows.append({"rule": "pad annular ring", "minimum": profile.min_annular_ring_mm,
+    rows.append({"rule": "pad annular ring",
+                 "minimum": profile.min_pth_annular_ring_mm or profile.min_annular_ring_mm,
                  "tool": "verify", "why": "only the rings of vias are read here"})
     if unread:
         rows.append({"rule": "track and via sizes", "count": unread, "tool": "verify",
