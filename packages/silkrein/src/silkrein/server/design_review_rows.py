@@ -69,7 +69,9 @@ def thermal(r: Review) -> dict:
     parts = [p for p in parts if p.get("status") != "not_assessed"]
     hot = [p for p in parts if p["within_budget"] is False]
     gaps = [(n["ref"], n["why"]) for n in got["not_checked"]]
-    gaps += [(p["ref"], p.get("reason") or "not assessed") for p in unknown]
+    listed = {ref for ref, _why in gaps}     # analyze_thermal names them there too
+    gaps += [(p["ref"], p.get("reason") or "not assessed") for p in unknown
+             if p["ref"] not in listed]
     # without theta_jc the figure is the pad's: over the limit is a finding, under it
     # says nothing about the junction
     pad_only = [p for p in parts if p["within_budget"] and p["theta_jc_k_w"] == 0.0]
@@ -256,24 +258,23 @@ def spice(r: Review) -> dict:
 
 # --- checks on the net graph ----------------------------------------------------------
 
-def _limits_not_known(graph, overlay: dict) -> tuple[int, list[tuple[str, str]]]:
-    """``(pins held to a real limit, one reason per pin that was not)``. A structural
-    entry is the pin's own rail plus 10 %: compared with that rail it cannot fail."""
-    done, gaps = 0, []
-    for (ref, pin), entry in overlay.items():
-        if (ref.rstrip("0123456789") in _NOT_AN_IC
-                or entry.get("kind") in ("ground", "power_out", "other")):
-            continue
-        net = graph.net_of(ref, pin)
-        tags = graph.net_tags.get(net) if net else None
-        if entry.get("source") == "structural" or entry.get("v_max") is None:
-            gaps.append((f"{ref}.{pin}", _NO_LIMIT))
-        elif net is None or tags is None or (tags.voltage_nominal_v is None
-                                             and tags.effective_voltage_v is None):
-            gaps.append((f"{ref}.{pin}", "the voltage of the pin's net is not known"))
-        else:
-            done += 1
-    return done, gaps
+#: The check's reasons, in the few words a table row has room for.
+_NOT_JUDGED = {
+    "limit_from_own_rail": _NO_LIMIT, "no_limit": _NO_LIMIT,
+    "no_known_voltage": "the voltage of the pin's net is not known",
+    "undecided_output": "an output by name only (undecided_outputs)",
+}
+
+
+def _coverage_gaps(got: dict) -> list[tuple[str, str]]:
+    """One ``(pin, reason)`` per pin the check itself says it did not judge: a pin
+    whose limit is its own rail, whose voltage or limit is unknown, or that is an
+    output by its name alone."""
+    gaps = [(f"{p['ref']}.{p['pin']}", _NOT_JUDGED.get(p["reason"], p["reason"]))
+            for p in got.get("not_assessed") or ()]
+    gaps += [(f"{p['ref']}.{p['pin']}", _NOT_JUDGED["undecided_output"])
+             for p in got.get("undecided_outputs") or ()]
+    return gaps
 
 
 def pin_voltage(r: Review) -> dict:
@@ -290,7 +291,7 @@ def pin_voltage(r: Review) -> dict:
     overlay = build_pin_voltage_overlay(graph, overrides=overrides or None, report=tables,
                                         pin_limits_dir=given.get("pin_limits_dir"))
     got = check_pin_voltage_tolerance(graph, overlay)
-    done, gaps = _limits_not_known(graph, overlay)
+    done, gaps = got.get("compared", 0), _coverage_gaps(got)
     gaps += [("pin limit table", str(p)) for p in tables.get("problems") or ()]
     rows = [{k: v[k] for k in ("ref", "pin", "net", "driving_v", "v_max_allowed")}
             for v in sorted(got["violations"], key=lambda v: -v["excess_v"])]

@@ -184,8 +184,8 @@ class _Facts:
 
     @cached_property
     def pairs(self) -> list[tuple[str, str]]:
-        from silkrein.core.analysis.length_match import _find_diff_pairs
-        return _find_diff_pairs(self._nets)[:_NAMES] or [("<net>", "<net>")]
+        from silkrein.core.analysis.length_match import find_diff_pairs
+        return find_diff_pairs(self._nets)[:_NAMES] or [("<net>", "<net>")]
 
     @cached_property
     def regulators(self) -> list[str]:

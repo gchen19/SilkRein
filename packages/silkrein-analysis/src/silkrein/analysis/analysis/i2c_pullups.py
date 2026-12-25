@@ -62,6 +62,7 @@ from silkrein.analysis.analysis.connector_protection import (
     _passive_kind,
 )
 from silkrein.analysis.analysis.graph import NetGraph
+from silkrein.analysis.analysis.rail_voltages import match_rail_voltages
 
 #: ln(0.7 / 0.3), as SLVA689A equation 5 rounds it
 RISE_CONSTANT = 0.8473
@@ -402,7 +403,10 @@ def check_i2c_pullups(
     the ``reason`` and, in ``needs``, the input that would unlock it. Raises
     ``ValueError`` on an input that is not a positive number or names no line.
     """
-    rails = {r: _positive(f"rail_voltages[{r!r}]", v) for r, v in (rail_voltages or {}).items()}
+    # the same reading as annotate(): a bare last-part name, a [min, max] pair as its
+    # maximum; a rail at or below 0 V pulls nothing up
+    applied, _unmatched = match_rail_voltages(graph.nets, rail_voltages)
+    rails = {r: v for r, v in applied.items() if v > 0}
     lines = _find_lines(graph, rails)
     speeds = _per_net("i2c_bus_speed_hz", i2c_bus_speed_hz, lines)
     caps = _per_net("i2c_bus_capacitance_pf", i2c_bus_capacitance_pf, lines)

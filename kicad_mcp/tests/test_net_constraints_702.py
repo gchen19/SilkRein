@@ -321,9 +321,11 @@ def test_the_graph_of_the_emitted_project_carries_every_field(tmp_path):
         "max_length_mm": 20, "net_class": "Fast"}, "GND": {}}, CI), schematic=True)
     graph = NetGraph.from_describe(describe_project(tmp_path / "p.kicad_pro"))
     annotate(graph)
-    tags = graph.net_tags
+    # a small sheet may draw these as sheet-local labels (``/CLK``): look up by leaf
+    tags = {name.rsplit("/", 1)[-1]: t for name, t in graph.net_tags.items()}
     assert (tags["MOTOR_SUPPLY"].kind, tags["MOTOR_SUPPLY"].voltage_nominal_v) == ("power", 24.0)
-    assert (tags["SIG_B"].diff_partner, tags["SIG_B"].impedance_ohm) == ("LANE_A", 100.0)
+    assert tags["SIG_B"].diff_partner.rsplit("/", 1)[-1] == "LANE_A"
+    assert tags["SIG_B"].impedance_ohm == 100.0
     assert (tags["CLK"].max_length_mm, tags["CLK"].net_class) == (20.0, "Fast")
 
 

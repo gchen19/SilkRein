@@ -93,21 +93,31 @@ class _Voltages:
 
 def _read_voltages(given: dict, nets) -> _Voltages:
     out = _Voltages()
-    for net, v in given.items():
-        if net not in nets:
-            msg = f"rail_voltages: no net {net!r}"
+    for name, v in given.items():
+        # as annotate() reads the same argument: a full net name, or its last part
+        # (``VBAT`` for ``/power/VBAT``, on every sheet that has one)
+        hits = [name] if name in nets else [n for n in nets if n.rsplit("/", 1)[-1] == name]
+        if not hits:
+            msg = f"rail_voltages: no net {name!r}"
             raise ValueError(msg)
-        where = f"rail_voltages[{net!r}]"
-        if isinstance(v, (list, tuple)) and len(v) == 2:
-            low, high = (number(where, x) for x in v)
-            if low > high:
-                msg = f"{where}: [min, max], not {list(v)}"
-                raise ValueError(msg)
-            out.window[net] = [low, high]
-            out.nominal[net] = (low + high) / 2
-        else:
-            out.nominal[net] = number(where, v)
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and v < 0:
+            continue    # a negative rail: no regulator here is budgeted on it
+        for net in hits:
+            _read_voltage(out, net, v)
     return out
+
+
+def _read_voltage(out: _Voltages, net: str, v) -> None:
+    where = f"rail_voltages[{net!r}]"
+    if isinstance(v, (list, tuple)) and len(v) == 2:
+        low, high = (number(where, x) for x in v)
+        if low > high:
+            msg = f"{where}: [min, max], not {list(v)}"
+            raise ValueError(msg)
+        out.window[net] = [low, high]
+        out.nominal[net] = (low + high) / 2
+    else:
+        out.nominal[net] = number(where, v)
 
 
 def _unknown(reason: str, needs: list[str], **seen) -> dict:

@@ -879,7 +879,7 @@ def build_project(
             "corner_radius_mm": 3,
             "cutouts": [{"rect_mm": [30, 20, 40, 30], "corner_radius_mm": 1}],
             "mounting_holes": [{"at_mm": [5, 5], "diameter_mm": 3.2,
-                                "keepout_diameter_mm": 7}],  # screw head
+                                "keepout_diameter_mm": 7}],
             "design_rules": {"default_track_width_mm": 0.25},  # else fab defaults
             "controlled_impedance": True,      # back-solve dielectric heights
             "impedance_targets": [{"net": "HS_CLK", "z0": 50, "width_mm": 0.2}]
@@ -891,7 +891,7 @@ def build_project(
     ``rect_mm``, ``polygon`` or ``at_mm`` + ``diameter_mm``. ``controlled_impedance``
     back-solves heights so ``impedance_targets`` nets hit Z0
     (``"impedance_solve": "width"``: solves widths). Geometry under the fab's minimum
-    is refused at parse; pre-flight with ``validate_against_fab``.
+    is refused at parse; check with ``validate_against_fab``.
 
     **Board floorplan.** The placer (``place_board``, see "Where parts go") puts connectors
     on edges, decouplers at their IC pins, clusters subsystems and keeps courtyards apart.
