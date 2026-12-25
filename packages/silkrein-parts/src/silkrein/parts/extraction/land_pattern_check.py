@@ -87,7 +87,8 @@ either confirm it or correct it:
 - body_mm width / length / height
 - pitch_mm
 - each pad's position_mm, size_mm, shape and drill_mm
-- exposed_pad and ball_grid, when present
+- exposed_pad and ball_grid, when present. An exposed pad's size_mm is its copper; \
+mask_opening_mm is the smaller solder mask opening of a "solder mask defined" pad
 - package_drawing's min / nom / max, when there are no pads
 
 COORDINATE FRAME
@@ -96,7 +97,8 @@ COORDINATE FRAME
 Do not rotate the figure to make X the long axis.
 - position_mm is the pad CENTRE; size_mm is [extent along X, extent along Y] \
 in that same frame.
-- The reply writes a pad as x, y (its position_mm) and w, h (its size_mm).
+- The reply writes a pad as x, y (its position_mm) and w, h (its size_mm), and \
+an exposed pad's mask_opening_mm as mask_opening ([] for null).
 - In a dual-row package (DIP, SOIC, SOP, TSSOP, DFN) the rows sit at -X and \
 +X however the datasheet draws them, pin 1 is the top pin of the left row, and \
 pins count down the left row and back up the right row. In a quad package pin 1 is the top \
@@ -303,6 +305,9 @@ def _corrected(original: FootprintExtraction, geometry: WireGeometry
         # a reply that is only about sizes must not lose the pad's number and net
         first = out["exposed_pad"] or {}
         ep = {k: first.get(k) if v is None else v for k, v in ep.model_dump().items()}
+        opening = ep["mask_opening_mm"]
+        if opening and any(o > c for o, c in zip(opening, ep["size_mm"], strict=True)):
+            ep["mask_opening_mm"] = None        # carried over from a larger copper
     out["exposed_pad"] = ep
     grid = fields["ball_grid"]
     if grid is not None:

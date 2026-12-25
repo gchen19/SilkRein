@@ -96,6 +96,7 @@ from silkrein.analysis.analysis.sequence import (
     render_sequence_mermaid,
     verify_boot_sequence,
 )
+from silkrein.analysis.analysis.support_pins import check_support_pins
 
 __all__ = [
     "NetGraph", "CausalityGraph", "NetTags", "PinTags",
@@ -103,7 +104,7 @@ __all__ = [
     "identify_regulators", "build_power_tree",
     "build_enable_tree",
     "check_floating_control_pins", "check_power_cycles", "check_strap_conflicts",
-    "check_voltage_mismatch",
+    "check_support_pins", "check_voltage_mismatch",
     "PinVoltageEntry", "build_pin_voltage_overlay", "check_pin_voltage_tolerance",
     "derive_boot_sequence", "verify_boot_sequence", "render_sequence_mermaid",
     "render_power_tree", "render_enable_tree",

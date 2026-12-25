@@ -1025,7 +1025,8 @@
   {
    "number": "7",
    "name": "BOOT",
-   "type": "input",
+   "type": "passive",
+   "datasheet_type": "input",
    "evidence": "I/O: I. 'Bootstrap pin for the internal flying high side driver.'",
    "page": 4
   },

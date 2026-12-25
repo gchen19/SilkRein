@@ -59,6 +59,7 @@ from silkrein.authoring.authoring.rule_sheet_stage import board_options, single_
 from silkrein.authoring.authoring.sch_pins_note import pins_refusal
 from silkrein.authoring.authoring.schematic_overrides import with_schematic_overrides
 from silkrein.authoring.authoring.sheet_layout import several_sheets, with_sheet_layout
+from silkrein.authoring.authoring.support_pin_check import note_support_pins, with_support_pins
 from silkrein.authoring.authoring.unread_sheets import noting_unread
 from silkrein.core import build_status
 from silkrein.core.authoring.spec_keys import ignored_key_warnings
@@ -294,6 +295,7 @@ def _emit_all(scope, opts, spec, circuit, rules, recipes, iso_topology, iso_rule
         sheets = [multi_result["root_path"], *(s["path"] for s in multi_result["sub_sheets"])]
         pkg_pins, partition_circ = _renumber_package_pins(sheets, circuit)        # SR-2282
         captions = settle_captions(opts, sheets, scope.caption_seconds_left)
+        support = note_support_pins(opts, sheets, circuit)     # #743, clear of the captions
         board = _emit_kept_board(kept, opts, circuit, rules, recipes, iso_ruleset, sheet_uuid,
                                  sub_sheets)
         try:
@@ -310,18 +312,20 @@ def _emit_all(scope, opts, spec, circuit, rules, recipes, iso_topology, iso_rule
                     s["path"] for s in multi_result["sub_sheets"]])) from exc.__cause__
         antenna = _grade_antennas(spec, board.pcb_result["path"])
         return with_sheet_layout(with_schematic_overrides(spec_dict_for_gd, _finished(  # #403
-            board, _with_scan_notes(unread, pkg_pins, with_captions(captions, _multi_sheet_result(
+            board, _with_scan_notes(unread, pkg_pins, with_captions(
+                captions, with_support_pins(support, _multi_sheet_result(
             opts, circuit=circuit, out=rules.out, sheet_uuid=sheet_uuid,
             strict_defaults=strict_defaults, iso_report=iso_report, multi_result=multi_result,
             board=board, lethal=lethal, recipe_report=recipes.report,
             auto_split_info=auto_split_info, lever_budget_warnings=lever_budget_warnings,
-            objective_warnings=recipes.objective_warnings, antenna=antenna))))),
+            objective_warnings=recipes.objective_warnings, antenna=antenna)))))),
             several_sheets(opts, len(sub_sheets)))
 
     sheet = single_sheet(opts, circuit, spec, spec_dict_for_gd, rules.sch_path, scope)
     opts, sch_result, reuse = sheet.opts, sheet.sch_result, sheet.reuse       # #366
     sheet_uuid = sch_result["sheet_uuid"]
     reused = bool(reuse and reuse["schematic_reused"])
+    support = note_support_pins(opts, [sch_result["path"]], circuit, reused=reused)     # #743
     board = _emit_kept_board(kept, opts, circuit, rules, recipes, iso_ruleset, sheet_uuid, None)
     try:
         with noting_unread([sch_result["path"]]) as unread:
@@ -337,12 +341,12 @@ def _emit_all(scope, opts, spec, circuit, rules, recipes, iso_topology, iso_rule
             _files_left(board, sch=sch_result["path"],
                         lock=sch_result["lock_path"])) from exc.__cause__
     antenna = _grade_antennas(spec, board.pcb_result["path"])   # SR-1715: on both paths now
-    result = _single_sheet_result(
+    result = with_support_pins(support, _single_sheet_result(
         opts, circuit=circuit, out=rules.out, sheet_uuid=sheet_uuid,
         strict_defaults=strict_defaults, iso_report=iso_report, sch_result=sch_result,
         reuse=reuse, board=board, lethal=lethal, recipe_report=recipes.report,
         auto_split_info=auto_split_info, lever_budget_warnings=lever_budget_warnings,
-        objective_warnings=recipes.objective_warnings, antenna=antenna)
+        objective_warnings=recipes.objective_warnings, antenna=antenna))
     result = _with_scan_notes(unread, sheet.pkg_pins, with_captions(sheet.captions, result))
     return with_sheet_layout(with_schematic_overrides(               # #403
         spec_dict_for_gd, _finished(board, result)), sheet.block)

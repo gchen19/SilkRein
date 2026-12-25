@@ -1205,7 +1205,8 @@
   {
    "number": "4",
    "name": "BST_A",
-   "type": "power_in",
+   "type": "passive",
+   "datasheet_type": "power_in",
    "evidence": "P; \"High-side bootstrap supply for half-bridge A\"",
    "page": 5
   },
@@ -1219,7 +1220,8 @@
   {
    "number": "6",
    "name": "SSTIMER",
-   "type": "input",
+   "type": "passive",
+   "datasheet_type": "input",
    "evidence": "AI; \"Controls ramp time of OUT_x to minimize pop... Requires capacitor of 2.2 nF to GND in AD mode\"",
    "page": 5
   },
@@ -1411,7 +1413,8 @@
   {
    "number": "33",
    "name": "BST_D",
-   "type": "power_in",
+   "type": "passive",
+   "datasheet_type": "power_in",
    "evidence": "P; \"High-side bootstrap supply for half-bridge D\"",
    "page": 5
   },
@@ -1474,14 +1477,16 @@
   {
    "number": "42",
    "name": "BST_C",
-   "type": "power_in",
+   "type": "passive",
+   "datasheet_type": "power_in",
    "evidence": "P; \"High-side bootstrap supply for half-bridge C\"",
    "page": 5
   },
   {
    "number": "43",
    "name": "BST_B",
-   "type": "power_in",
+   "type": "passive",
+   "datasheet_type": "power_in",
    "evidence": "P; \"High-side bootstrap supply for half-bridge B\"",
    "page": 5
   },

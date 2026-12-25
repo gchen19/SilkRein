@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 from typing import Optional
 
+from silkrein.core.authoring.sch.support_pins import is_erc_marker
 from silkrein.core.sexpr import tag_of
 
 from .annotation_collisions import (
@@ -851,7 +852,7 @@ def _register_free_text(node: list, pool: ObstaclePool, *, label_idx: int) -> No
         return
     text = node[1]
     at_node = _find_atom(node, "at")
-    if at_node is None:
+    if at_node is None or is_erc_marker(text):          # #743: KiCad draws a marker as nothing
         return
     x, y, rot = _xyr(at_node)
     # Extract font size from (effects (font (size W H))). Defaults to
