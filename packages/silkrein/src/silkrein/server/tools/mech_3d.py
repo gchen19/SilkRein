@@ -286,7 +286,8 @@ def attach_3d_model(
         ``.kicad_pro``, else a guess, named in ``warnings``. A model outside it
         gets KiCad's model variable if it is a stock one, else an ABSOLUTE
         path, with a warning: do not share such a library.
-      - ``"kicad_3dmodel_dir"``: ``${KICAD_3DMODEL_DIR}/<library_subdir>/<file>``
+      - ``"kicad_3dmodel_dir"``: ``${KICAD10_3DMODEL_DIR}/<library_subdir>/<file>``;
+        warns when the file is not in that tree
       - ``"absolute"``: debug only; warns.
 
     Re-running replaces the block for the same model; blocks for other models
@@ -359,7 +360,7 @@ def install_3d_library(
     The AppImage mounts its filesystem ephemerally under
     ``/tmp/.mount_kicad*/`` while KiCad is running — that path vanishes
     on exit and breaks any cache pinned to it. Run this once to extract
-    the ~2 GB tree to a stable path, then export ``KICAD_3DMODEL_DIR``
+    the ~2 GB tree to a stable path, then export ``KICAD10_3DMODEL_DIR``
     so the index always finds it.
 
     ``appimage_path`` defaults to auto-discovery in ``~/Applications/`` +
@@ -370,7 +371,7 @@ def install_3d_library(
     wipe and rebuild.
 
     Returns ``{ok, cache_dir, model_count, bytes_written, env_hint,
-    warnings, error}``. ``env_hint`` is the ``export KICAD_3DMODEL_DIR=…``
+    warnings, error}``. ``env_hint`` is the ``export KICAD10_3DMODEL_DIR=…``
     line to paste into your shell rc.
     """
     from pathlib import Path
