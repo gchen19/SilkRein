@@ -22,6 +22,7 @@ from typing import Any
 
 from silkrein.parts.extraction.electrical_characteristics import QUANTITIES
 from silkrein.parts.footprints.triage_attributes import CLASS_ATTRIBUTE_MAPS
+from silkrein.parts.footprints.triage_classes import KEYS_CAPTURED
 from silkrein.parts.footprints.triage_directions import COMPUTED_FIELDS, SIZE_FIELDS
 from silkrein.parts.footprints.triage_loss import LOSS_CLASSES
 from silkrein.parts.footprints.triage_model import PartRequirement
@@ -40,6 +41,17 @@ _KNOWN_NAMES = {
     "Current - Drain (Idss) @ Vds (Vgs=0)": None}    # a leakage, no rating
 
 
+def _keys_checked(part_class: str, unverified: list[str], fields: dict) -> str:
+    """What the class's parameter keys were compared with, in words."""
+    if len(unverified) == len(fields):
+        return "never compared with a live DigiKey payload"
+    but = " (except unverified_fields)" if unverified else ""
+    if when := KEYS_CAPTURED.get(part_class):
+        return (f"verified{but} against a DigiKey capture that is not in this repository, dated "
+                f"{when}; not checked since")
+    return f"no dated capture is recorded for these keys{but}: treat them as unverified"
+
+
 def class_vocabulary(part_class: str) -> dict:
     """``{"part_class", "fields": {field: [parameter keys]}, ...}`` for one class.
 
@@ -47,7 +59,8 @@ def class_vocabulary(part_class: str) -> dict:
     ``ParameterText`` names); the field names are what a constraint, a
     priority or a weight names. ``datasheet_fields`` are the class's quantities that
     only a datasheet table gives, ``unverified_fields`` those whose parameter keys were
-    never compared with a live distributor payload, and ``computed_fields`` what is worked
+    never compared with a live distributor payload, ``parameter_keys_checked`` what the
+    others were compared with and when, and ``computed_fields`` what is worked
     out from the spec's operating point and board (#594). ``size_fields`` are the two that
     every class has (#595), with their units.
     """
@@ -60,6 +73,7 @@ def class_vocabulary(part_class: str) -> dict:
     return {"part_class": part_class, "fields": fields,
             "datasheet_fields": list(cmap.get("datasheet", ())),
             **({"unverified_fields": unverified} if unverified else {}),
+            "parameter_keys_checked": _keys_checked(part_class, unverified, fields),
             **({"computed_fields": list(COMPUTED_FIELDS)} if part_class in LOSS_CLASSES else {}),
             "size_fields": dict(SIZE_FIELDS),
             "note": "constraints name fields; a candidate's parameters use "
