@@ -49,13 +49,17 @@ KEYS: dict[str, frozenset[str]] = {
     NET: _keys("""name nodes net_style direction purpose show_purpose length_class driver
         consumers current_a pwr_flag driven_external isolation_domain diff_pair_with
         impedance_ohm max_length_mm net_class voltage_v"""),
-    BOARD: _keys("""layers size_mm outline_polygon origin_mm mounting_holes fiducials
+    BOARD: _keys("""layers size_mm outline_polygon corner_radius_mm cutouts origin_mm
+        mounting_holes fiducials
         keepouts stackup fab_stackup stackup_source design_rules fab_profile
         controlled_impedance impedance_targets impedance_solve target_thickness_mm
         copper_weight_oz inner_copper_weight_oz surface_finish mask_thickness_mm
         mask_epsilon_r mask_over_laminate_mm density tech_class backside_decouplers
         backside_decoupler_plan ground_pour"""),
-    "board.mounting_holes[]": _keys("at_mm diameter_mm ref plated pad_diameter_mm"),
+    "board.mounting_holes[]": _keys("""at_mm diameter_mm ref plated pad_diameter_mm
+        keepout_diameter_mm"""),
+    "board.cutouts[]": _keys("""name rect_mm polygon at_mm diameter_mm
+        corner_radius_mm"""),
     "board.fiducials[]": _keys("at_mm ref copper_dia_mm mask_dia_mm kind owner"),
     "board.keepouts[]": _keys("""name rect_mm layers allow_nets tracks vias pads
         copperpour footprints"""),
@@ -87,8 +91,9 @@ _NESTED: dict[str, tuple[tuple[str, str], ...]] = {
           ("isolation", "isolation")),
     PART: (("isolation_rating", "parts[].isolation_rating"),),
     BOARD: (("design_rules", "board.design_rules"),
-            *((k, f"board.{k}[]") for k in ("mounting_holes", "fiducials", "keepouts",
-                                            "stackup", "impedance_targets"))),
+            *((k, f"board.{k}[]") for k in ("mounting_holes", "cutouts", "fiducials",
+                                            "keepouts", "stackup",
+                                            "impedance_targets"))),
     "isolation": (("pairs", "isolation.pairs[]"),),
 }
 
@@ -119,9 +124,6 @@ _ELSEWHERE: dict[tuple[str, str], str] = {
        for k in ("width_mm", "height_mm", "width", "height")},
     ("board.design_rules", "min_hole_to_hole_mm"): (
         "it is not read from a spec; the fab profile sets it"),
-    ("board.mounting_holes[]", "keepout_diameter_mm"): (
-        "no keep-out is made from it; add a board.keepouts entry ({name, rect_mm}) "
-        "around the hole"),
 }
 
 _UNIT = re.compile(r"_(mm|mil|um|in|inch|deg|a|ma|ohm|ohms|oz|v)$")

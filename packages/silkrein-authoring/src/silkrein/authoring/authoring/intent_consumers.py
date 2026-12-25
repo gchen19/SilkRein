@@ -77,6 +77,8 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'BoardSpec.mask_over_laminate_mm': ['stackup'],
     'BoardSpec.mask_thickness_mm': ['pcb', 'stackup'],
     'BoardSpec.mounting_holes': ['pcb', 'quote', 'stackup'],
+    'BoardSpec.cutouts': ['pcb', 'place'],
+    'BoardSpec.outline_edges': ['pcb'],
     'BoardSpec.origin_mm': ['pcb', 'place', 'stackup'],
     'BoardSpec.outline_polygon': ['other', 'pcb', 'place', 'quote', 'stackup'],
     'BoardSpec.size_mm': [

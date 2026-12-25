@@ -205,6 +205,7 @@ from silkrein.server.tools.mech_3d import (
     enclosure_to_solid_spec,
     export_pcb_3d,
     find_3d_model,
+    import_board_outline,
     install_3d_library,
 )
 from silkrein.server.tools.package_lands import (

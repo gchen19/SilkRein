@@ -24,6 +24,7 @@ from silkrein.core.authoring import (
     impedance_width,
     isolation,
     net_constraints,
+    outline_shape,
 )
 from silkrein.core.authoring.board_spec_model import DesignRules
 from silkrein.core.authoring.board_spec_parse import parse_board_spec
@@ -151,7 +152,7 @@ def test_the_build_refuses_before_it_writes_a_file(tmp_path):
     ("spec", "fab_profile", "belongs in 'board'"),
     ("board", "width_mm", "'size_mm': [width, height]"),
     ("board", "placement_prefs", "belongs at the top level"),
-    ("board.mounting_holes[]", "keepout_diameter_mm", "board.keepouts"),
+    ("board.mounting_holes[]", "countersink_mm", "accepted: "),
 ])
 def test_an_unknown_key_is_ignored_by_name(level, key, hint):
     spec = _spec()
@@ -167,14 +168,14 @@ def test_an_unknown_key_is_ignored_by_name(level, key, hint):
 def test_the_build_result_carries_the_ignored_keys(tmp_path):
     spec = _spec()
     spec["parts"][0]["tolerance"] = "1%"
-    spec["board"]["mounting_holes"][0]["keepout_diameter_mm"] = 6.0
+    spec["board"]["mounting_holes"][0]["countersink_mm"] = 6.0
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         res = build_project(spec, tmp_path, project_name="p", schematic=False)
     said = [w for w in res["warnings"] if w.startswith("spec: ")]
     assert len(said) == 2
     assert "'tolerance'" in said[0]
-    assert "'keepout_diameter_mm'" in said[1]
+    assert "'countersink_mm'" in said[1]
 
 
 def test_clean_specs_and_private_keys_say_nothing():
@@ -206,7 +207,8 @@ READERS = {
     "placement_prefs": ("raw", [spec_parse._parse_placement_prefs,
                                 spec_parse._parse_grouping_prefs]),
     "board": ("raw", [board_spec_parse.parse_board_spec, board_spec_parse.parse_stackup_source,
-                      impedance_width.parse_impedance_solve]),
+                      impedance_width.parse_impedance_solve, outline_shape.parse_outline]),
+    "board.cutouts[]": ("raw", [outline_shape.parse_cutout]),
     "board.keepouts[]": ("raw", [board_spec_parse._parse_keepout]),
     "board.mounting_holes[]": ("raw", [board_spec_parse._parse_mounting_hole]),
     "board.fiducials[]": ("raw", [board_spec_parse._parse_fiducial]),

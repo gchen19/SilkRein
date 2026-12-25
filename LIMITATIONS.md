@@ -7128,6 +7128,27 @@ What this does not cover:
   slivers under three tiles, components under `min_area_mm2` dropped), so it
   under-fills a sparse cell's ragged edge by up to a tile.
 
+## Board outlines: arcs, rounded corners, cutouts, screw heads (#705)
+
+- **`mounting_holes[].keepout_diameter_mm` is a circle on every copper layer and both sides.**
+  It bars parts, tracks, vias and pours; it is a rule area of its own on the board, so moving
+  the hole by hand in KiCad leaves it behind. There is no per-side form.
+- **The router's edge wall is for a rectangle only.** Freerouting is told the board's
+  copper-to-edge rule by bands along a rectangular outline (`edge_keepout.py`). A rounded or
+  arced outline gets none, and a cutout never gets one: KiCad's DSN carries the real shape, so
+  tracks stay on the board, but at the router's own clearance, not the 0.5 mm edge rule. Read
+  `copper_edge_clearance` in the DRC delta. Not run with a router: none was at hand.
+- **A panel cuts each copy as its bounding box** and says so in `warnings`; cutouts are copied.
+- **Stitching vias still cover the bounding box of an `outline_polygon` of straight sides**, so
+  one can land in a notch, as before. With an arc, a corner radius or a cutout they do not.
+- **Silkscreen text is not kept off a cutout.** KiCad warns (`silk_edge_clearance`).
+- **The area `analyze_thermal` uses** is the bounding box of an outline with arcs, and the quote
+  does not subtract cutouts.
+- **`import_board_outline` reads ASCII DXF only**, 2D, lines and arcs. Splines, ellipses and
+  block inserts are refused, not approximated. No STEP import.
+
+---
+
 ## Enclosure 3D verify (issue SR-90 session 5)
 
 - **kicad-cli STEP export frame (10.0.0, default origin):** `x_step =
