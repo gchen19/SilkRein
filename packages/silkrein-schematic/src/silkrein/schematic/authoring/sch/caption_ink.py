@@ -3,7 +3,7 @@
 The measuring half of the caption pass (:mod:`.caption_place`). Nothing here models a font:
 ``kicad-cli sch export svg`` draws the sheet and :func:`plot` reads the strokes, the text
 boxes and the closed shapes out of the drawing. :class:`SegIndex` answers "how near is the
-nearest stroke to this box" from a grid, in plain Python (this package has no numpy).
+nearest stroke to this box" from a grid, in plain Python.
 """
 from __future__ import annotations
 
