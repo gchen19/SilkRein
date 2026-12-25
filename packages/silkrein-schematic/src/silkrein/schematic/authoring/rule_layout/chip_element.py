@@ -490,12 +490,14 @@ class _Chip:
             half = 0 if ch.el[-1].row else ch.el[-1].dn
             clear = half + (max(self.plain_up, *self._long_names(-1)) if kind == "foot" else -y)
             clear = max(clear, half - y + far + 1) if far else clear
+            clear = max(clear, half + self._past_ends(-1, n, x)) if kind == "foot" else clear
             top_lk.append((len(top_el) - 1, None, x, half, y, n, clear))
         for ch, pp, n, kind in sorted(below, key=lambda t: order[t[3]]):
             x, y, far = pp[0]
             low = max(0, *self._names_below(y), *(v - y for v in self._long_names(1))) \
                 if kind == "foot" else 0  # fmt: skip
             low = max(low, far + 1) if far else low
+            low = max(low, self._past_ends(1, n, x) - y) if kind == "foot" else low
             lead = 0 if ch.el[0].row else ch.el[0].up
             i0 = len(bot_el)
             bot_lk.append((None, i0, x, y, -lead, n, y + low + lead))
@@ -517,6 +519,27 @@ class _Chip:
             if half and any(at[0] - half < x1 and x0 < at[0] + half for x0, x1 in cols):
                 out.append((self.m.gnd_h if self.m.c(n) == "G" else RAIL_H) - at[1])
         return out
+
+    def _past_ends(self, sg, n, x):
+        """How far out from the middle of the part the wire of a top or bottom pin turns aside: past
+        the ends of the other wired pins there that it may run over, and their symbols (#783)."""
+        ends = [(at[0], sg * at[1], k) for _p, k, _t, at, o in self.pins if o == (0, sg)]
+        grp = defaultdict(list)
+        for x1, y1, k in ends:
+            if k:
+                grp[k].append((x1, y1))
+        way = self._foot_side(sg, n, grp)
+        out = [0]
+        for x1, y1, k in ends:
+            if k and k != n and (way == "LR" or (x1 < x) == (way == "L")):
+                out.append(y1 + 1)
+        for kind, k, at, *_turn in self.dec:
+            if kind == "p" and sg * at[1] > 0 and at[0] != x and (
+                    way == "LR" or (at[0] < x) == (way == "L")) \
+                    and at[0] in {x1 for x1, _y, _k in ends}:  # fmt: skip
+                high = self.m.gnd_h if self.m.c(k) == "G" else RAIL_H
+                out.append(math.ceil(sg * at[1] + high))
+        return max(out)
 
     def _names_below(self, y):
         """Room for the names of the supply symbols that hang under the chip."""
