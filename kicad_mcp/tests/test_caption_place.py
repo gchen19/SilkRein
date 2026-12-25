@@ -95,6 +95,7 @@ def test_only_captions_move_and_none_touches_anything(tmp_path, name):
 
 _CHILD = """
 import sys
+import kicad_mcp
 from silkrein.schematic.authoring.sch.caption_place import place_captions
 rep = place_captions(sys.argv[1:])
 assert rep["applied"], rep
