@@ -12,12 +12,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from silkrein.server.engine_names import ENGINES
 
 import kicad_mcp
 from kicad_mcp.authoring import board_spec
 from kicad_mcp.authoring.board_spec import parse_board_spec
 from kicad_mcp.authoring.pcb import assembly_review
-from silkrein.server.engine_names import ENGINES
 
 # A plain two-layer routed board: one footprint, one track, one via.
 _BOARD = """(kicad_pcb (version 20241229)
