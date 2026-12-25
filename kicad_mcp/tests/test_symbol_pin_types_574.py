@@ -12,7 +12,7 @@ import pytest
 from silkrein.parts.corpus import score
 from silkrein.parts.extraction.models import Pin
 from silkrein.parts.symbols import PinSpec, electrical_type, natural_pin_key, normalize_function
-from silkrein.parts.symbols.banking import lay_out_banked
+from silkrein.parts.symbols.banking import classify_bank, lay_out_banked
 from silkrein.parts.symbols.layout import PinElectricalType, lay_out, lay_out_units, with_types
 from silkrein.parts.symbols.pin_functions import (
     FUNCTION_ALIASES,
@@ -126,6 +126,35 @@ def test_an_smbus_alert_only_pulls_down(name):
 @pytest.mark.parametrize("name", ["ALERT", "ALERT/RDY", "GPIO3/SMBALERT", "INT", "PG", "SMB_DATA"])
 def test_another_name_does_not_correct_a_stated_output(name):
     assert electrical_type(name, "digital_out", [name, "SDA", "GND"]) == "output"
+
+
+@pytest.mark.parametrize("name, expected", [
+    ("RESET#", "input"), ("CS#", "input"), ("OE#", "input"), ("WP#/HOLD#", "input"),
+    ("RST #", "input"), ("INT#", "open_collector"), ("ALERT#", "open_collector"),
+    ("PG#", "open_collector"), ("INT#/GPIO3", "open_collector"), ("Q#", "output"),
+    ("DQS#", "bidirectional")])
+def test_a_trailing_hash_marks_active_low_and_nothing_else(name, expected):
+    """#809: ``RST#`` is the pin other datasheets draw as RST with a bar."""
+    others = ("SDA", "SCL", "D0", "VDD", "GND")
+    barred = "/".join(f"~{{{s.rstrip('# ')}}}" for s in name.split("/"))
+    for function in ("unclassified", "digital_io"):
+        assert electrical_type(name, function, (*others, name)) == expected
+        assert electrical_type(barred, function, (*others, barred)) == expected
+        banks = [classify_bank(PinSpec("1", n, function), others).bank for n in (name, barred)]
+        assert banks[0] == banks[1]
+    # The mark says nothing about who drives the pin: a stated direction still wins.
+    assert electrical_type(name, "digital_in", (*others, name)) == "input"
+
+
+@pytest.mark.parametrize("name, bank", [
+    ("RESET#", "control"), ("V_{DD}", "power"), ("V_{SS}", "ground")])
+def test_the_bank_reads_a_name_without_its_markup(name, bank):
+    assert classify_bank(PinSpec("1", name, "unclassified")).bank == bank
+
+
+def test_a_supervisor_with_a_hash_drives_its_reset():
+    names = ("RESET#", "VDD", "GND")
+    assert electrical_type("RESET#", "reset", names) == "output"
 
 
 SWITCHER = ("VIN", "GND", "SW", "FB", "EN", "BST")
