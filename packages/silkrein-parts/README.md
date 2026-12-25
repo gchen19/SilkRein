@@ -42,7 +42,7 @@ SR-3090 (step 6) moved the 30 modules the schematic engine imports, so that `sil
 
 SR-3091 (step 7) moved the symbol catalog (`authoring.sch.symbol_catalog`) out of `silkrein-schematic`, because the board's decap inference reads it too. It also moved what the layout code imports: the 3D body generators, model index, attach and height lookups (`threed.attach`, `bodies`, `generate`, `heights`, `index`, `resolve`, `solids`) and the KLC silk marks (`footprints.klc_marks`).
 
-Step 8 (SR-3092) moved the rest, including the pin-function tables (`firmware/pin_functions`). Every old `kicad_mcp` path is an alias of the moved module, importable until v1.0.
+Step 8 (SR-3092) moved the rest, including the pin-function tables (`firmware/pin_functions`). Every old `kicad_mcp` path is an alias of the moved module, importable until `kicad_mcp` is retired (#638).
 
 The package map, the layer table and the rules for adding code are in
 [`../README.md`](../README.md); `PACKAGE_RULES` in `.github/layer_ratchet.py` is the

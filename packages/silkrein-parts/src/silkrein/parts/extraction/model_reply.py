@@ -14,7 +14,7 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
-NO_SDK = "the anthropic package is not installed (pip install -e './kicad_mcp[extract]')"
+NO_SDK = "the anthropic package is not installed (pip install anthropic pypdf)"
 
 _USAGE = {"input_tokens": "input_tokens", "output_tokens": "output_tokens",
           "cache_read_tokens": "cache_read_input_tokens",

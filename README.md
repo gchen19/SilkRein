@@ -24,7 +24,7 @@ every step about structured verification deltas instead of raw file diffs.
 > active legibility work. The code split into eleven `silkrein-*` packages
 > (epic SR-3084) is complete: every module now lives under
 > [`packages/`](packages/README.md) with **zero** cross-layer imports, and the
-> old `kicad_mcp.*` import paths are aliases kept until v1.0. How the packages
+> old `kicad_mcp.*` import paths are aliases, on their way out from 0.2.0 (#638). How the packages
 > work, stage by stage, is in [`docs/architecture.md`](docs/architecture.md). See [`PHASES.md`](PHASES.md) for the
 > roadmap and per-phase exit criteria, [`LIMITATIONS.md`](LIMITATIONS.md) for
 > known quirks and blind spots, and [`CLAUDE.md`](CLAUDE.md) for the agent
@@ -525,7 +525,7 @@ SilkRein/
 │                              #     tools/ (one module per domain), tool profiles
 ├── kicad_mcp/                 # the legacy project shell
 │   ├── kicad_mcp/             # one-line aliases from every old module path to its
-│   │                          #   moved module (kept until v1.0) + ci_solver_job
+│   │                          #   moved module (going away, #638) + ci_solver_job
 │   ├── tests/                 # pytest suite (~1,350 test modules) + datasets/,
 │   │                          #   goldens, floors and registry fixtures
 │   ├── scripts/               # gate train, review_board.py, layout_ruler_guard.py,
@@ -590,34 +590,44 @@ pip install -e ".[ipc,dev]"               # + live-board IPC + pytest/xdist/ruff
 pip install -e ".[extract,lcsc]"          # + datasheet extraction + LCSC parts
 ```
 
-The two routes differ in one way worth knowing: `uv sync` installs every
-`silkrein-*` package, while `pip install -e kicad_mcp` installs none of them.
-In a source checkout, importing `kicad_mcp` puts `packages/*/src` on `sys.path`
-first, so the server and tests work either way — but `import silkrein.…` on its
-own only works after `uv sync`.
+To run the server without the legacy `kicad_mcp` folder, install the packages
+themselves, with either tool:
 
-Core dependencies (from [`kicad_mcp/pyproject.toml`](kicad_mcp/pyproject.toml)):
-`mcp` (capped `<2`: the server is built on FastMCP, which mcp 2.x removed),
-`anyio`, `sexpdata`, `networkx`, `numpy`.
+```bash
+uv sync --package silkrein                        # add --extra ipc, --extra extract, …
+pip install -r packages/editable.txt              # the same with plain pip
+pip install -e "packages/silkrein[ipc,extract]"   # then any extras
+```
+
+The `kicad_mcp` route differs in one way worth knowing: it installs none of the
+`silkrein-*` packages. Importing `kicad_mcp` puts `packages/*/src` on `sys.path`
+first, so the server and tests work, but `import silkrein.…` and
+`python -m silkrein.…` on their own do not. That folder is being retired (#638); for
+now it still holds the tests and the `dev` extra.
+
+Each package declares what it imports in its own `pyproject.toml`; the `silkrein`
+bundle adds `mcp` (capped `<2`: the server is built on FastMCP, which mcp 2.x
+removed) and `anyio`.
 
 Optional extras:
 
 | Extra | Pulls in | Enables |
 |---|---|---|
 | `ipc` | `kicad-python` (kipy) | live-board mutation + query tools |
-| `dev` | `pytest`, `pytest-xdist`, `reportlab`, `matplotlib`, `Pillow`, `scipy`, `ruff`, `mypy` | test suite (xdist is required by the gate train and CI), PDF generation, lint ratchet |
+| `plot` (packages only) | `matplotlib`, `Pillow` | plots, gerber PNGs, cropped renders |
+| `dev` (`kicad_mcp` only) | `pytest`, `pytest-xdist`, `reportlab`, `matplotlib`, `Pillow`, `scipy`, `ruff`, `mypy` | test suite (xdist is required by the gate train and CI), PDF generation, lint ratchet |
 | `gerber` | `gerbonara` | gerber/Excellon inspection (`inspect_gerbers`) |
-| `extract` | `anthropic`, `pydantic`, `pypdf` | datasheet → footprint/symbol/circuit |
+| `extract` | `anthropic`, `pypdf` | datasheet → footprint/symbol/circuit |
 | `lcsc` | `easyeda2kicad` | LCSC/EasyEDA part catalog (~500k parts) |
 | `solids` | `build123d` (OCP/OpenCASCADE) | real parametric STEP solid bodies |
-| `digikey` | — (stdlib) | DigiKey + Ultra Librarian backend (needs `DIGIKEY_CLIENT_ID`/`DIGIKEY_CLIENT_SECRET`) |
-| `embeddings` | `sentence-transformers`, `scikit-learn` | embedding-based subsystem inference (~750 MB torch) |
+| `digikey` (`kicad_mcp` only) | — (stdlib) | DigiKey + Ultra Librarian backend (needs `DIGIKEY_CLIENT_ID`/`DIGIKEY_CLIENT_SECRET`) |
+| `embeddings` (`kicad_mcp` only) | `sentence-transformers`, `scikit-learn` | embedding-based subsystem inference (~750 MB torch) |
 
 **Credential-gated, no extra needed** (pure stdlib + network): **Mouser**
 (`MOUSER_API_KEY` → `find_parts_mouser`, `price_bom_mouser`, `resolve_supply`)
 **JLCPCB** (no key → `resolve_supply`, `download_jlc_parts_snapshot`), and
 **PCBWay** quoting (`PCBWAY_API_KEY` → `quote_board`). Store keys with
-`python -m kicad_mcp.credentials set <NAME>`, not in a client config or a shell
+`python -m silkrein.core.credentials set <NAME>`, not in a client config or a shell
 startup file: [`docs/supplier_keys.md`](docs/supplier_keys.md).
 
 ### External tools
@@ -639,15 +649,15 @@ startup file: [`docs/supplier_keys.md`](docs/supplier_keys.md).
 
 ```bash
 silkrein                          # console script (runs silkrein.server.server)
-python -m kicad_mcp.server        # or as a module, from either install
-python -m silkrein.server.server  # the package itself; needs the uv install (see above)
+python -m silkrein.server.server  # the same as a module, where the packages are installed
+python -m kicad_mcp.server        # the old name; works after `pip install -e kicad_mcp` too
 ```
 
 **Upgrading from before the rename?** Run your install command again after pulling (`uv sync --all-packages --extra dev`, or `pip install -e .` in `kicad_mcp/`). Until you do, only `kicad-mcp` and `python -m kicad_mcp.server` start the server.
 
 Two things stop working: <!-- legacy-name --> `python -m silkroute.server.server` (use a command above) and `import silkroute.…` (now `import silkrein.…`, so `silkroute.core` is `silkrein.core`). The server now introduces itself to clients as `silkrein`, not `kicad-mcp`, and `server_info` lists the packages as `silkrein-*`.
 
-These still work: the `kicad-mcp` command, `python -m kicad_mcp.server`, `import kicad_mcp`, <!-- legacy-name --> `SILKROUTE_*` settings, and the `silkroute_*` keys in DRC reports (until v1.0).
+These still work: <!-- legacy-name --> `SILKROUTE_*` settings and the `silkroute_*` keys in DRC reports (until v1.0), and, from a checkout, the `kicad-mcp` command, `python -m kicad_mcp.server` and `import kicad_mcp` (until the `kicad_mcp` folder is retired, #638: move to `silkrein`).
 
 Register it with your MCP client (Claude Desktop / Claude Code / etc.) the same
 way as any stdio MCP server, pointing at the `silkrein` command (`kicad-mcp` still works). File-emitting

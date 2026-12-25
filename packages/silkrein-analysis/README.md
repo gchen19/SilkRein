@@ -35,7 +35,7 @@ Started early by SR-3088 (step 4 of SR-3084), which moved what the openEMS packa
 
 SR-3091 (step 7) moved what the layout code imports: the layout-rule derivation (`analysis.layout_rules*`), the AC PDN, the stencil review, the thermal via-field geometry and the spec's net graph (`authoring.circuit_to_netgraph`).
 
-SR-3092 (step 8) moved the rest: the remaining `analysis` modules, `simulation`, the SPICE helpers (`spice_*`) and `traceability`. Every old `kicad_mcp` path is an alias of the moved module, importable until v1.0.
+SR-3092 (step 8) moved the rest: the remaining `analysis` modules, `simulation`, the SPICE helpers (`spice_*`) and `traceability`. Every old `kicad_mcp` path is an alias of the moved module, importable until `kicad_mcp` is retired (#638).
 
 The package map, the layer table and the rules for adding code are in
 [`../README.md`](../README.md); `PACKAGE_RULES` in `.github/layer_ratchet.py` is the

@@ -12,7 +12,19 @@ readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
 dependencies = [
+    "numpy>=1.24",
+    "sexpdata>=1.0.0",
+    # The line models hold every dense solve to one BLAS thread (SR-3148).
+    "threadpoolctl>=3.1",
 ]
+
+[project.optional-dependencies]
+# the live-board tools (imports as `kipy`)
+ipc = ["kicad-python>=0.9.3"]
+# reading gerbers back
+gerber = ["gerbonara>=1.0"]
+# cropping a render
+plot = ["Pillow>=10.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

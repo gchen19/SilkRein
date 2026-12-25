@@ -23,7 +23,34 @@ dependencies = [
     "silkrein-firmware == 0.1.0",
     "silkrein-fab == 0.1.0",
     "silkrein-authoring == 0.1.0",
+    # Capped below 2.0 (SR-650): mcp 2.x removed FastMCP, which `mcp_app.py` is
+    # built on. Lifting the cap is a port to MCPServer, not a version bump.
+    "mcp>=1.0.0,<2",
+    # The event-loop thread offload (SR-244) imports it directly.
+    "anyio>=4.0",
 ]
+
+[project.optional-dependencies]
+# live-board IPC mutation and query
+ipc = ["silkrein-core[ipc]"]
+# datasheet -> footprint, symbol, circuit, layout recipe
+extract = ["silkrein-parts[extract]", "silkrein-layout[extract]", "silkrein-authoring[extract]"]
+# gerber and drill inspection
+gerber = ["silkrein-core[gerber]", "silkrein-fab[gerber]"]
+# the LCSC / EasyEDA part catalog
+lcsc = ["silkrein-parts[lcsc]"]
+# real STEP bodies (a large download)
+solids = ["silkrein-parts[solids]"]
+# plots, gerber PNGs, cropped renders
+plot = [
+    "silkrein-core[plot]",
+    "silkrein-analysis[plot]",
+    "silkrein-schematic[plot]",
+    "silkrein-fab[plot]",
+]
+
+[project.scripts]
+silkrein = "silkrein.server.server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

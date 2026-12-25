@@ -1,25 +1,25 @@
 """CLI entry for the 3D-model attachment subsystem.
 
-  python -m kicad_mcp.threed install [--appimage PATH] [--cache-dir DIR] [--force]
+  python -m silkrein.parts.threed install [--appimage PATH] [--cache-dir DIR] [--force]
     Extract the bundled KiCad ``share/kicad/3dmodels/`` tree out of an
     AppImage into a stable cache location. Prints the
     ``export KICAD_3DMODEL_DIR=…`` line to paste into your shell rc.
 
-  python -m kicad_mcp.threed find <footprint_stem>
+  python -m silkrein.parts.threed find <footprint_stem>
     Show every index entry whose stem matches. Useful for "what STEPs do
     I have for SOIC-8?" before generating a part.
 
-  python -m kicad_mcp.threed attach <kicad_mod_path> <step_path>
+  python -m silkrein.parts.threed attach <kicad_mod_path> <step_path>
                                     [--path-style …] [--library-subdir …]
     Append a ``(model …)`` block to an existing .kicad_mod. Idempotent —
     re-running with the same target path replaces, doesn't duplicate.
 
-  python -m kicad_mcp.threed validate <step_path> <kicad_mod_path>
+  python -m silkrein.parts.threed validate <step_path> <kicad_mod_path>
     Pure-Python AABB check: STEP body extents vs footprint courtyard.
     Exits 0 on pass, 1 on mismatch (the validator's contract is
     "model not much LARGER than courtyard"; smaller is silently fine).
 
-  python -m kicad_mcp.threed index [--rebuild]
+  python -m silkrein.parts.threed index [--rebuild]
     Inspect or rebuild the cached index. Useful for debugging "why does
     resolve miss this part" without re-running the AppImage extract.
 """
@@ -30,6 +30,7 @@ import json
 import sys
 from pathlib import Path
 
+from silkrein.core.module_command import python_m
 from silkrein.parts.threed.attach import (
     PATH_STYLE_ABSOLUTE,
     PATH_STYLE_KICAD_3D,
@@ -241,7 +242,7 @@ def _human_bytes(n: int) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="kicad_mcp.threed",
+        prog=python_m("silkrein.parts.threed"),
         description="3D-model attachment for generated KiCad footprints.",
     )
     sub = parser.add_subparsers(dest="cmd", required=True)

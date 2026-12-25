@@ -24,7 +24,7 @@ Verdict, in order (a REJECT is an exit code, a ranking is the SCORE):
    the tie-break — the M5 key with the grade as a hard constraint rather than
    a weighted term (no measured exchange rate exists between them).
 
-Runs as ``python -m kicad_mcp.authoring.pcb.route_feedback_accept …`` so the
+Runs as ``python -m silkrein.layout.authoring.pcb.route_feedback_accept …`` so the
 loop can call it with the same interpreter that imports this package.
 """
 from __future__ import annotations

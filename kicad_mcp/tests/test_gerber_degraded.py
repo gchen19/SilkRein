@@ -169,7 +169,7 @@ def test_degraded_inspect_synthetic(bundle):
     joined = " ".join(d["warnings"])
     assert "degraded" in joined
     assert "aperture" in joined
-    assert "./kicad_mcp[gerber]" in joined
+    assert "pip install gerbonara" in joined
     # deep-parse fields are explicitly absent, not fabricated
     for li in d["layers"]:
         assert li["object_counts"] is None
@@ -243,7 +243,7 @@ def test_render_raises_with_clear_hint(bundle):
     with pytest.raises(RuntimeError) as ei:
         gi.render_gerbers(bundle)
     msg = str(ei.value)
-    assert "./kicad_mcp[gerber]" in msg
+    assert "pip install gerbonara" in msg
     assert "no degraded fallback" in msg
     assert "inspect_gerbers" in msg  # points at the tools that still work
 
@@ -269,7 +269,7 @@ def test_export_fab_package_warns_without_gerbonara(monkeypatch, tmp_path):
         include_3d=False, cli=cli,
     )
     assert any("gerbonara" in w and "degraded" in w for w in pkg.warnings)
-    assert any("./kicad_mcp[gerber]" in w for w in pkg.warnings)
+    assert any("pip install gerbonara" in w for w in pkg.warnings)
 
 
 # --------------------------------------------------------------------------- #
