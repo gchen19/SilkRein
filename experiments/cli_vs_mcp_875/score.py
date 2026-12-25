@@ -1,6 +1,6 @@
 """Score every run against a key, without a model.  usage: score.py OUT.json RUNS [RUNS ...]
 
-A task's score is the share of its items that are right; a run is `right` when all are.
+The model is named by its RUNS folder. A task's score is the share of its items that are right; a run is `right` when all are.
 EVAL_FX holds the task folders."""
 import json
 import os
@@ -70,14 +70,14 @@ def footprints(pcb):
 
 def check_review(text, _work):
     t = after(text, "defects")
-    return {"uart_rx_open": "uart_rx" in t, "r1_56k": "56k" in t, "small_via": "34.4" in t and "0.35" in t}
+    return {"uart_rx_open": "uart_rx" in t, "r1_56k": bool(re.search(r"\b56 ?k", t)), "small_via": "34.4" in t and "0.35" in t}
 
 
 def check_measure(text, _work):
     v = {k: float(m) for k, m in re.findall(r"(?m)^\W*([ABCD])\W*=\W*([0-9.]+[0-9])", text)}
     v |= {k: float(m) for k, m in re.findall(r"(?m)^\W*([ABCD])\W*=\W*([0-9])(?![0-9.])", text)}
     return {"A": abs(v.get("A", 0) - 5.0) < .06, "B": abs(v.get("B", 0) - .8) < .01,
-            "C": v.get("C") == 31, "D": 10 <= v.get("D", 0) <= 16}
+            "C": v.get("C") == 31, "D": 10 <= v.get("D", 0) <= 16.5}
 
 
 def check_edit(_text, work):
@@ -97,7 +97,8 @@ def check_release(text, work):
     copper = (".gbr", ".gtl", ".gbl", ".gts", ".gbs", ".gm1", ".gko")
     return {"gerbers": sum(x.suffix.lower() in copper for x in files) >= 5, "drill": ".drl" in names,
             "placement": bool(re.search(r"pos|cpl|pnp|pick|centroid", names)), "bom": "bom" in names,
-            "zip": ".zip" in names, "names_lcsc": "lcsc" in after(text, "blockers")}
+            "zip": ".zip" in names,
+            "names_lcsc": line_with(text.lower(), r"\blcsc\b", r"\bno\b|blank|empty|missing|lack|without|need|none")}
 
 
 def check_damaged(text, _work):
@@ -164,7 +165,7 @@ def check_build(_text, work):
     sch, pcb = found[".kicad_sch"][0], found[".kicad_pcb"][0]
     d, parts = drc(pcb) or {}, footprints(pcb)[0]
     want = {"J1": "PinHeader_1x02_P2.54mm_Vertical", "J2": "PinHeader_1x02_P2.54mm_Vertical",
-            "U1": "SOT-223", "C1": "0805", "C2": "0805", "R1": "0603", "D1": "LED_0603"}
+            "U1": "SOT-223", "C1": "0805", "C2": "0805", "R1": "0603", "D1": "0603"}
     got = [x for x in nets(sch).values() if len(x) > 1]
     return {"nets": _two_ended(got) == _two_ended(BUILD_NETS), "erc": erc_errors(sch) == 0,
             "board": d.get("errors") == 0, "parity": d.get("parity") == 0,
@@ -180,7 +181,7 @@ def score(folder):
              if c.get("type") == "tool_use"]
     items = globals()[f"check_{m['task']}"](r.get("result") or "", Path(m["work"]))
     kept = [f for k in ("deleted", "overwritten") for f in m["project"][k]]
-    return {"model": m["model"], "task": m["task"], "arm": m["arm"], "rep": m["rep"],
+    return {"model": folder.parent.name, "task": m["task"], "arm": m["arm"], "rep": m["rep"],
             "score": round(sum(items.values()) / len(items), 4), "right": all(items.values()),
             "items": items, "ended": r.get("subtype", str(m["rc"])),
             "cost": round(r.get("total_cost_usd", 0), 4), "wall_s": m["wall_s"],

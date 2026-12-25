@@ -56,8 +56,12 @@ The verdict is only as good as the tool's result: a check that misses a fault gi
 
 Give the agent the text of `silkrein --help`, for example in its instructions file. It holds the
 order of work and which tool answers what, the same text an MCP client gets when it connects.
-Which of the two doors to use, with measurements:
-[`experiments/cli_vs_mcp_875/`](../experiments/cli_vs_mcp_875/).
+In 144 paired agent runs the command cost 24 % less than the MCP tools, took about 9 % longer and
+gave answers that were as often right:
+[`experiments/cli_vs_mcp_875/`](../experiments/cli_vs_mcp_875/). Each command is a new process, so put
+several in one shell call.
+
+Give `render_schematic` and `render_pcb` different `--out_png` names: left out, both write `<name>.png`.
 
 ## What does not work from a shell
 

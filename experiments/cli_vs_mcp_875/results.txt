@@ -1,0 +1,67 @@
+
+all: 144 runs
+  score    mcp    0.968  cli    0.968  diff  -0.000  [-0.021, 0.019]  p 1.0000  (none = 0)
+  wall_s   mcp   66.871  cli   64.629  ratio  1.086  [1.009, 1.172]  p 0.1075  (none = 1)
+  model_s  mcp   55.846  cli   43.219  ratio  0.853  [0.793, 0.922]  p 0.0027  (none = 1)
+  cost     mcp    0.127  cli    0.092  ratio  0.763  [0.716, 0.818]  p 0.0002  (none = 1)
+  turns    mcp   12.833  cli   11.792  ratio  0.945  [0.884, 1.011]  p 0.2007  (none = 1)
+
+model mid: 72 runs
+  score    mcp    1.000  cli    0.986  diff  -0.014  [-0.014, -0.014]  p 0.1005  (none = 0)
+  wall_s   mcp   53.461  cli   57.853  ratio  1.162  [1.094, 1.235]  p 0.0030  (none = 1)
+  model_s  mcp   41.947  cli   35.278  ratio  0.874  [0.821, 0.930]  p 0.0022  (none = 1)
+  cost     mcp    0.229  cli    0.169  ratio  0.772  [0.732, 0.813]  p 0.0002  (none = 1)
+  turns    mcp   12.056  cli    9.472  ratio  0.861  [0.791, 0.939]  p 0.0147  (none = 1)
+
+model small: 72 runs
+  score    mcp    0.935  cli    0.949  diff   0.014  [-0.028, 0.051]  p 0.6906  (none = 0)
+  wall_s   mcp   80.281  cli   71.406  ratio  1.015  [0.891, 1.159]  p 0.8788  (none = 1)
+  model_s  mcp   69.744  cli   51.161  ratio  0.832  [0.731, 0.957]  p 0.0550  (none = 1)
+  cost     mcp    0.024  cli    0.015  ratio  0.754  [0.667, 0.858]  p 0.0007  (none = 1)
+  turns    mcp   13.611  cli   14.111  ratio  1.038  [0.938, 1.148]  p 0.5474  (none = 1)
+
+new tasks: 48 runs
+  score    mcp    0.944  cli    0.944  diff  -0.000  [-0.014, 0.014]  p 1.0000  (none = 0)
+  wall_s   mcp  100.696  cli   89.133  ratio  1.014  [0.873, 1.191]  p 0.8925  (none = 1)
+  model_s  mcp   87.638  cli   62.796  ratio  0.811  [0.690, 0.966]  p 0.0875  (none = 1)
+  cost     mcp    0.149  cli    0.107  ratio  0.787  [0.671, 0.929]  p 0.0275  (none = 1)
+  turns    mcp   16.292  cli   15.375  ratio  0.986  [0.885, 1.098]  p 0.8595  (none = 1)
+
+old tasks: 96 runs
+  score    mcp    0.979  cli    0.979  diff   0.000  [-0.031, 0.031]  p 1.0000  (none = 0)
+  wall_s   mcp   49.958  cli   52.377  ratio  1.123  [1.035, 1.216]  p 0.0392  (none = 1)
+  model_s  mcp   39.950  cli   33.431  ratio  0.874  [0.815, 0.935]  p 0.0080  (none = 1)
+  cost     mcp    0.115  cli    0.084  ratio  0.752  [0.706, 0.799]  p 0.0002  (none = 1)
+  turns    mcp   11.104  cli   10.000  ratio  0.926  [0.854, 1.006]  p 0.1597  (none = 1)
+
+task, model: score mcp cli | wall s mcp cli | USD mcp cli
+  build    mid       1.000   1.000 |  66.633  65.833 |   0.319   0.173 |
+  changes  mid       1.000   1.000 |  38.400  47.833 |   0.151   0.142 |
+  damaged  mid       1.000   1.000 |  30.800  35.133 |   0.159   0.127 |
+  edit     mid       1.000   1.000 |  25.067  41.267 |   0.157   0.141 |
+  measure  mid       1.000   1.000 |  30.700  45.933 |   0.134   0.105 |
+  release  mid       1.000   1.000 |  70.467  79.533 |   0.352   0.225 |
+  repair   mid       1.000   1.000 |  48.500  66.633 |   0.179   0.219 |
+  review   mid       1.000   1.000 |  79.400  76.533 |   0.313   0.232 |
+  six      mid       1.000   0.833 | 107.000  71.000 |   0.368   0.225 |
+  t_match  mid       1.000   1.000 |  88.533  88.933 |   0.378   0.227 |
+  t_rail   mid       1.000   1.000 |  32.833  49.967 |   0.143   0.123 |
+  t_rules  mid       1.000   1.000 |  23.200  25.633 |   0.100   0.085 |
+  build    small     1.000   1.000 | 253.800 138.367 |   0.100   0.026 |
+  changes  small     1.000   1.000 |  93.800  86.200 |   0.021   0.019 |
+  damaged  small     1.000   1.000 |  14.233  20.400 |   0.006   0.004 |
+  edit     small     1.000   1.000 |  76.000  59.533 |   0.027   0.013 |
+  measure  small     1.000   1.000 |  48.000  58.100 |   0.012   0.012 |
+  release  small     1.000   1.000 |  42.533  56.033 |   0.014   0.012 |
+  repair   small     1.000   1.000 |  94.167 137.000 |   0.025   0.032 |
+  review   small     1.000   1.000 |  82.600  90.067 |   0.024   0.018 |
+  six      small     0.556   0.722 | 103.267 100.200 |   0.029   0.023 |
+  t_match  small     0.667   0.833 |  23.867  44.267 |   0.008   0.008 |
+  t_rail   small     1.000   1.000 |  92.600  41.967 |   0.013   0.009 |
+  t_rules  small     1.000   0.833 |  38.500  24.733 |   0.009   0.006 |
+
+read-only runs that changed a design file / lost a report; runs not ended normally
+  mcp: 0 / 4; 0 of 72
+  cli: 0 / 4; 0 of 72
+
+total 15.73 USD

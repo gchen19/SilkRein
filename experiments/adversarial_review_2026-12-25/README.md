@@ -76,6 +76,9 @@ command well: the shell runs it in the background, and `build_status` / `stop_bu
 
 ### The experiment
 
+*Run again with the finished command, 144 runs: [`cli_vs_mcp_875/`](../cli_vs_mcp_875/). There it was 24 % cheaper,
+about 9 % slower and as often right.*
+
 One model (a mid-size one, the same in every run) got the same task in the same folder, with a shell in every arm:
 
 - **mcp**: the server as shipped, 261 tools, found through the client's tool search;
