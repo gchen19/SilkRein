@@ -54,6 +54,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from silkrein.analysis.analysis.graph import NetGraph
+from silkrein.analysis.analysis.rail_voltages import match_rail_voltages
 from silkrein.authoring.authoring.power_synth_policy import (
     DEFAULT_HEADROOM_FRACTION,
     LDO_GROUND_CURRENT_A,
@@ -89,21 +90,18 @@ class _Voltages:
 
     nominal: dict[str, float] = field(default_factory=dict)
     window: dict[str, list[float]] = field(default_factory=dict)
+    unmatched: list[str] = field(default_factory=list)      # names of no net
 
 
 def _read_voltages(given: dict, nets) -> _Voltages:
-    out = _Voltages()
-    for name, v in given.items():
-        # as annotate() reads the same argument: a full net name, or its last part
-        # (``VBAT`` for ``/power/VBAT``, on every sheet that has one)
-        hits = [name] if name in nets else [n for n in nets if n.rsplit("/", 1)[-1] == name]
-        if not hits:
-            msg = f"rail_voltages: no net {name!r}"
-            raise ValueError(msg)
-        if isinstance(v, (int, float)) and not isinstance(v, bool) and v < 0:
+    # as annotate() reads the same argument: a full net name, or its last part
+    # (``VBAT`` for ``/power/VBAT``, on every sheet that has one)
+    applied, unmatched = match_rail_voltages(nets, given)
+    out = _Voltages(unmatched=unmatched)
+    for net, highest in applied.items():
+        if highest < 0:
             continue    # a negative rail: no regulator here is budgeted on it
-        for net in hits:
-            _read_voltage(out, net, v)
+        _read_voltage(out, net, given[net if net in given else net.rsplit("/", 1)[-1]])
     return out
 
 
@@ -538,8 +536,10 @@ def check_rail_budget(
     is never assumed are in the module's docstring.
 
     ``status`` is ``findings``, ``partly_assessed``, ``not_assessed`` or ``no_findings``
-    (every check of every regulator ran and passed). Raises ``ValueError`` on an input that
-    is no usable number or names nothing on the sheet.
+    (every check of every regulator ran and passed). A ``rail_voltages`` name that is no
+    net is listed in ``unmatched_rail_voltages`` and otherwise ignored, as the other checks
+    do. Raises ``ValueError`` on any other input that names nothing on the sheet, and on one
+    that is no usable number.
     """
     if isinstance(ambient_c, bool) or not isinstance(ambient_c, (int, float)) \
             or not -273.15 < ambient_c < 1000:
@@ -562,6 +562,8 @@ def check_rail_budget(
     out = {"status": _overall(findings, not_assessed, passed), "regulators": rows,
            "findings": findings, "not_assessed": not_assessed,
            "not_a_rail_source": rails.skipped, "table_problems": problems}
+    if volts.unmatched:
+        out["unmatched_rail_voltages"] = volts.unmatched
     if not rows:
         out["reason"] = "no regulator recognised by part number or symbol library"
     return out

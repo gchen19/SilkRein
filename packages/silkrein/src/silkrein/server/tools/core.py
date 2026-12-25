@@ -170,7 +170,8 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
 def design_review(project_path: str, fab_profile: str | None = None,
                   fab_dir: str | None = None, spec: dict | None = None,
                   impedance_targets: dict | None = None,
-                  inputs: dict | None = None, waivers: dict | None = None) -> dict:
+                  inputs: dict | None = None, waivers: dict | None = None,
+                  rail_voltages: dict | None = None) -> dict:
     """Review a KiCad board before fabrication: CALL THIS FIRST. One call runs
     every check the project's files allow, changes no design file, and says for
     each check it could not run which call and input would unlock it.
@@ -192,7 +193,9 @@ def design_review(project_path: str, fab_profile: str | None = None,
     Optional: ``fab_profile``, ``fab_dir`` (an ``export_fab_package`` out_dir;
     ``from_records`` names those read from the project's records), ``spec``
     (circuit spec with part ratings and isolation domains),
-    ``impedance_targets`` (net -> ohm), and ``inputs`` = {row: {arguments of
+    ``impedance_targets`` (net -> ohm), ``rail_voltages`` ({"VBAT": 8.4} or
+    [min, max], for every row: a name like VBAT is read as 3.7 V without it;
+    ``unmatched`` lists names of no net), and ``inputs`` = {row: {arguments of
     the row's tool}} for thermal, pdn_drop, spice {benches: [{source,
     analysis, probes, limits: [{probe, figure | measured, at_least,
     at_most}]}]}, length_match, pin_voltage, connector_protection, derating.
@@ -217,7 +220,7 @@ def design_review(project_path: str, fab_profile: str | None = None,
         sch=sch, pcb=pcb, fab_profile=fab_profile,
         fab_dir=Path(fab_dir) if fab_dir else None, spec=spec,
         impedance_targets=impedance_targets, cli=_cli,
-        inputs=inputs or {}, waivers=waivers or {},
+        inputs=inputs or {}, waivers=waivers or {}, rail_voltages=rail_voltages or {},
         describe=lambda path: describe_project(path, cli=_cli))
     return review_entry.with_unlocks(dr.run(review), review, recorded)
 
