@@ -6923,6 +6923,21 @@ flow depends on them, neither is a gate.
   A stripline figure in a two-dielectric cavity costs a field integral on top
   of its solve (SR-3149): about 3 ms instead of 0.6, a pair 18 ms instead of 4.
 
+## Length matching: tied pads of one part are one end (#833)
+
+- **`analyze_length_match` measures a USB-C pair from where each route leaves its tied
+  pads, and the copper beyond that is not in the skew.** A6/B6 (or A7/B7) joined at the
+  connector is one end when the joining copper, via barrels included, is at most 4 mm
+  (about 28 ps on an FR-4 inner layer; `core/analysis/pad_ties.py` has the figures behind
+  the number). The leg lists the pads in `merged_pads` with the longest run from the join to
+  one of them, and the report states the limit in `pad_tie_rule`. So two legs that read
+  equal can still differ by up to that run, one way up of the plug: read `farthest_pad_mm`
+  on both when the skew budget is tighter than that.
+- **A tie that goes through a 1.6 mm board and back is about 6 mm and is not merged**: the
+  net is `not_checked`, and the reason gives the length. So is a tie with anything else on
+  it (another part's pad, a stub, a test point), one that forms a loop, and one whose pads
+  are on two footprints. A part the net runs through keeps its copper in the length.
+
 ## Differential targets on a held stackup: width and gap (SR-2555)
 
 With `board.impedance_solve: "width"` a declared differential
