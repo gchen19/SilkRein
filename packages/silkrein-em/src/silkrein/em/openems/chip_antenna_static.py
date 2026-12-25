@@ -80,6 +80,7 @@ from .chip_antenna import (
     resolve_entry,
     simulate_chip_antenna,
 )
+from .rig_mask import left_out_of_chip_rig
 
 __all__ = [
     "CHIP_RULES",
@@ -1026,11 +1027,15 @@ def _deltas(user: dict, evb: dict, e: ChipAntenna) -> dict:
     return out
 
 
-def _warn_reference_plane(report: dict, cal: dict, matching) -> None:
-    """SR-2251: a delta is only a delta when both sides are graded behind the
-    same network. The EVB record says what it was graded behind; say so when
-    this solve will not be."""
+def _warn_what_differs(report: dict, cal: dict, matching, stackup: list) -> None:
+    """What this solve does not share with the board or with the EVB record.
+
+    #102: the board's solder mask, which the rig does not draw. SR-2251: a delta is
+    only a delta when both sides are graded behind the same network. The EVB record
+    says what it was graded behind; say so when this solve will not be."""
     from .chip_matching import network_summary
+    report["solder_mask"], bare = left_out_of_chip_rig(stackup)
+    report["warnings"] += bare
     rec = network_summary((cal.get("measured") or {}).get("matching"))
     rec_applied = bool(rec and rec.get("applied"))
     want_none = matching is None or matching is False or (
@@ -1146,7 +1151,7 @@ def evaluate_chip_antenna(
             f"{cal.get('f_tol_pct')} % (residual {cal.get('residual_pct')} %); "
             f"the deltas below are still same-rig comparisons")
     solve_kw.setdefault("matching", "catalog")      # explicit: the sim and the warning agree
-    _warn_reference_plane(report, cal, solve_kw["matching"])
+    _warn_what_differs(report, cal, solve_kw["matching"], facts["stackup"])
     try:
         geo = board_geometry_from_pcb(pcb_path, antenna_ref, e,
                                       reference_nets=reference_nets, facts=facts)

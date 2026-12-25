@@ -16,6 +16,7 @@ from .debye import attach_debye_material, debye_tan_delta, tan_delta_profile
 from .health import run_engine_logged
 from .mesh import add_edge, lambda_resolution_mm
 from .ports import add_msl_port_pair, set_microstrip_boundaries
+from .rig_mask import declared, line_reference, summary_of
 from .run_board import (
     _analytic_alpha,
     _copper_thickness_mm,
@@ -54,6 +55,11 @@ def simulate_microstrip(
     pass/fail agreement check (Z0 + εeff within 5%). Structured
     ``{ok: False, error}`` if openEMS is missing or the board isn't a
     recognizable microstrip.
+
+    **Solder mask (#102).** A mask the stackup declares over the trace's layer
+    (thickness and ``epsilon_r``) is drawn, and ``analytic`` is the figure under
+    it (``basis: "masked"``, the bare one beside it). ``solder_mask`` says what was
+    drawn. A board that declares none is solved as bare copper, as before.
 
     **Loss parameters (Phase 7c D1; opt-in, both default lossless):**
     ``copper_conductivity_s_per_m`` — finite copper conductivity (S/m; 5.8e7 for
@@ -163,6 +169,13 @@ def simulate_microstrip(
     else:
         trace = CSX.AddMetal("trace")
 
+    # The declared solder mask (#102), drawn by its own materials over the trace.
+    coat = declared(pcb_path, geom["signal_layer"], (signal_net,))
+    coat_z = coat.paint(
+        CSX, np, h_mm=h, strips=[(x0, yc - w / 2.0, x1, yc + w / 2.0)],
+        board=(geom["sub_xmin"], geom["sub_ymin"], geom["sub_xmax"], geom["sub_ymax"]),
+    ) if coat else []
+
     # --- mesh: graded. x uniform at λ/N (no transverse variation along the
     # line); y fine (λ/4N) across the trace, coarse out to the board edge;
     # z several lines through the thin dielectric, coarse air above.
@@ -174,7 +187,7 @@ def simulate_microstrip(
     mesh.SmoothMeshLines("y", res / 4.0)
     mesh.AddLine("y", [geom["sub_ymin"], geom["sub_ymax"]])
     mesh.SmoothMeshLines("y", res)
-    mesh.AddLine("z", np.linspace(0.0, h, 5))
+    mesh.AddLine("z", [*np.linspace(0.0, h, 5), *coat_z])
     mesh.AddLine("z", h + max(10.0 * h, 2.0))
     mesh.SmoothMeshLines("z", res)
 
@@ -227,6 +240,8 @@ def simulate_microstrip(
     # t = 0 on purpose (SR-3160): this rig draws the trace as a sheet, and a
     # sheet's eps_eff is the zero-thickness figure, not the real copper's.
     eps_eff_analytic = microstrip_eps_eff(w, h, eps_r, thickness_mm=0.0)
+    z0_analytic, eps_eff_analytic, reference = line_reference(
+        coat, w, z0_analytic, eps_eff_analytic)
     z0_dev = abs(z0 - z0_analytic) / z0_analytic * 100.0
     eps_dev = abs(eps_eff - eps_eff_analytic) / eps_eff_analytic * 100.0
 
@@ -297,7 +312,8 @@ def simulate_microstrip(
                      "length_mm": round(x1 - x0, 3), "resolution_mm": round(res, 4),
                      "stackup_source": geom.get("stackup_source")},
         "analytic": {"z0_ohm": round(z0_analytic, 3),
-                     "eps_eff": round(eps_eff_analytic, 4)},
+                     "eps_eff": round(eps_eff_analytic, 4), **reference},
+        "solder_mask": summary_of(coat),
         "agreement": {
             "z0_deviation_pct": round(z0_dev, 2),
             "eps_eff_deviation_pct": round(eps_dev, 2),

@@ -55,6 +55,7 @@
     "antenna": {
       "label": "Antennas in products",
       "tools": [
+        "antenna_cross_check",
         "antenna_estimate",
         "antenna_to_touchstone",
         "apply_antenna_match",

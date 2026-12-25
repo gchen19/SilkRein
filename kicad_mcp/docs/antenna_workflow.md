@@ -251,6 +251,13 @@ a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
      tries, seconds each) and says so: read `mesh_cell.control.cell_at_rule`
      — `passed: false` means the verdict was read on a coarser mesh than the
      recipe was measured on. An explicit `resolution_mm` is used as given.
+   - **Is the gate's model right? `antenna_cross_check(pcb_path, antenna_ref)` (#86)**
+     solves the same board with a second solver (EMerge) in 1 to 5 min and compares it
+     with the sweep the gate just recorded. Worth it before ordering, and whenever a
+     verdict surprises you. `cross_check.agree`: `false` means look at the rig (port,
+     air, dropped copper) before the board; `null` means it cannot say (or only a few ohms apart), and `why` has the
+     reason. It never changes the verdict, and agreement is not a measurement: both solve
+     the laminate and the copper the file declares.
 6. **`export_fab_package(project, out_dir, antennas=[{"ref": "AE1", "f0_hz": …}])`**
    — fab refuses a `REFUSED` verdict and warns on a missing or stale one; the
    verdict is keyed by the board's SHA-256, so re-gate after any edit. Give the
@@ -431,22 +438,39 @@ re-gated with `rules_only=True` first.
   was checked by hand from the solve directory: the refused 2.2 nH + 51 pF
   match buys 15.4 % on the gate's sweep (predicted 14.3 %), a real gain,
   too small to pass.
-  **Real parts (#82, SR-3394).** `parts_model="typical_0402"` on
-  `openems_synthesize_ifa` and `openems_antenna_gate` grades the same
-  network again with real 0402 parts (the Coilcraft 0402HP equivalent
+  **Real parts (#82, #150, SR-3394).** `parts_model="typical_0402"` on
+  `openems_synthesize_ifa` and `openems_antenna_gate` uses real 0402 parts (the Coilcraft 0402HP equivalent
   circuit, a GJM15-class C with 0.32 nH ESL and 0.22 Ω ESR), the pad C at
   each node and the shunt part's ground via, both computed from the stackup
   (0.04 pF and 0.72 nH on 1.0 mm FR4). The result is `lumped_match.real_part`,
   `ideal` and `typical` side by side. It is flagged `sensitive` (REAL-PART
   SENSITIVE in `detail`, a gate warning) when the two verdicts differ, when
   the antenna-plane |ΔZ(f0)| is over 2.5 Ω, or when a part's SRF is below
-  1.5 × the top of the band. It is **report-only**: `passed`, the pick and
-  `emit_match` still read the ideal grade. The default `"ideal"` adds
-  nothing. Read it at 5 GHz. On r9 wifi5 the gate's −13.51 dB PASS becomes
+  1.5 × the top of the band. On the **gate it is report-only**: `passed` is
+  the ideal grade. The default `"ideal"` adds nothing. Read it at 5 GHz. On r9 wifi5 the gate's −13.51 dB PASS becomes
   −11.99 dB with the parts alone, −9.71 dB with the 0.04 pF pad alone, and
   REFUSED at −7.59 dB with both and the via. Below 2.5 GHz the pads and via
   alone are worth about 4–10 Ω, so most lte_mid matches come out
   `sensitive` by the |ΔZ| trigger while their verdicts hold.
+  On the **tuner the pick itself goes through the real parts** (#150): every
+  pair within ±3 E24 steps of an ideal candidate, capacitors under 10 pF on
+  the 0.1 pF grid they are sold on, ranked on the power that reaches the
+  antenna (`matched.delivered`: mismatch and the parts' own loss together).
+  Never on |S11|, which through lossy parts buys LTE-low coverage with 3 dB
+  burnt in the inductor. `matched`, `robustness`, `verified` and `emit_match`
+  then read the real-part grade, and `real_part.ideal_pick` is what ideal
+  parts would have chosen. On the wifi5 boards that is 0.51 pF + 3 nH, which
+  covers 56–62 % with real parts, against 94–100 % for 1.3 nH + 0.2 pF. Checked
+  on the round-9 boards' own gate sweeps, which the pick did not see: wifi5
+  passes with ideal and real parts, and lte_mid, refused at −5.63 dB, passes
+  at −7.07 dB ideal. **Pass it whenever you emit a match**, and always above
+  3 GHz. `emit_match` leaves the board bare when the match delivers no more
+  than the bare antenna (NO GAIN); a match the two models disagree on is
+  emitted with a REAL-PART SENSITIVE warning, because bare covers less.
+  ORDERING in `detail`, and `stock_note` on a `board.match.parts` row, say when
+  a value is not sold in the high-Q family, in either model. A pi or T footprint, or one
+  part instead of two, is `tune_antenna_match`'s search.
+  Measured: `design/openems_150_real_part_search_2026-12-25.md`.
 - `tap_reach` (SR-2381) — present only when the FOLD bounded the tap (a SR-1094
   limb-bounded step or segment cross): `wanted_arc_mm` (what the tap law
   asked for), `segment_arc_mm` / `first_segment_mm` (what the fold lets it
