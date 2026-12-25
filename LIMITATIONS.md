@@ -3407,6 +3407,12 @@ linking requirement → check → evidence. What it cannot do:
   `drc.report.unconnected_items.len() == 0` against "DRC shall be clean" proves
   zero unconnected items, not zero violations. The field and `pass_when` are
   in the file and in every export so a reviewer can see what was claimed.
+- **A design review that relied on waivers reads `pass_with_waivers`, not `pass` (#829).** A
+  criterion `{"op": "eq", "value": "pass"}` on `design_review`'s `verdict` therefore fails such
+  a review; to accept one, say so: `{"op": "in", "value": ["pass", "pass_with_waivers"]}`. The
+  word covers waived ROWS. Pins waived inside the connector check
+  (`inputs.connector_protection.waivers`, or an `ESD_Waiver` property) are counted in that row's
+  `waived_pins`, and the row can still read `pass`.
 - **An `ok` that only means "it ran" is no verdict (#589).** `triage_parts`
   says `ok: true` when every candidate fails; read `selection_ok`, which is
   true when the best part meets every constraint (a marginal one does not).

@@ -1,6 +1,6 @@
 """#699 — a ``design_review`` row that judged one thing of nine is not a pass, the rows
 that were always ``not_assessed`` take what they need, a row nobody can check takes a
-recorded waiver, and a clean, fully supplied project reaches ``pass``.
+recorded waiver, and a clean, fully supplied project reaches ``pass_with_waivers``.
 
 The last part builds a small board with KiCad, routes it by hand, exports its fab
 package and runs every row on it: nothing is stubbed.
@@ -133,7 +133,7 @@ def test_a_waiver_covers_what_was_not_checked_and_is_recorded(monkeypatch):
     half = dr.run(dr.Review(None, None, waivers={"spice": by}))
     assert half["verdict"] == "incomplete"
     got = dr.run(dr.Review(None, None, waivers={"spice": by, "derating": by}))
-    assert got["verdict"] == "pass"
+    assert got["verdict"] == "pass_with_waivers"
     assert got["waived"] == {"spice": by, "derating": by}
     assert not {"spice", "derating"} & set(got["passed"])
     row = got["checks"]["spice"]
@@ -371,7 +371,7 @@ def test_a_clean_fully_supplied_project_passes(clean_project):
     """Everything the board has is checked for real; what it has nothing of is waived by
     name; without the waivers, or without the inputs, the same board does not pass."""
     got = _review(clean_project, inputs=_inputs(clean_project), waivers=_NOTHING_THERE)
-    assert got["verdict"] == "pass", {k: v for k, v in got.items() if k != "checks"}
+    assert got["verdict"] == "pass_with_waivers", {k: v for k, v in got.items() if k != "checks"}
     assert set(got["passed"]) == set(dr.CHECKS) - set(_NOTHING_THERE)
     assert got["waived"] == _NOTHING_THERE
     assert len(json.dumps(got)) < 8000

@@ -202,8 +202,9 @@ def design_review(project_path: str, fab_profile: str | None = None,
     ``waivers`` = {row: {by, reason}}: a named person accepts what a row did
     not check. Only on the user's word. Findings, ERC and DRC take none.
 
-    ``verdict``: ``findings`` if any row has one, else ``incomplete`` if a
-    row is neither passed nor waived, else ``pass``; read ``waived`` with it.
+    ``verdict``: ``findings`` if a row has one; ``incomplete`` if a row is
+    not passed or waived; ``pass_with_waivers`` if any is waived (say which);
+    ``pass``: every row passed.
     """
     from silkrein.server import design_review as dr
     from silkrein.server import review_entry

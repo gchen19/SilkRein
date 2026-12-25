@@ -118,6 +118,11 @@ of a sheet makes it stale, a moved symbol too. A `zephyr` or `linux_dts` export 
 export that was only returned (no `out_dir`) is not recorded, and neither is
 `check_pinmux`. A Zephyr checkout read through `zephyr_base` is not hashed.
 
+**`design_review`** keeps the verdict and the waivers in `outcome`. A review that relied on a
+waiver reads `pass_with_waivers` (#829); an entry written before that word existed reads `pass`
+with a `waived` list beside it. The checker compares hashes and grades no verdict, so its `ok`
+says nothing about either word.
+
 A routing step or `design_review` that overwrites a report file `verify` indexed indexes it
 again, with itself as the writer. `parity` is then `null` if the tool did not run that
 check. A report older than a file it graded is left as drift.

@@ -23,8 +23,9 @@ The table stays small (#165): counts and the worst rows, never a full report.
 ``tool`` names the tool with the full result. The verdict of each row is the
 called check's own — nothing here re-grades it — and ``verdict`` is ``findings``
 when any row has one, ``incomplete`` when none does but a row did not run or ran
-only in part, and ``pass`` only when every row ran clean or is waived. The waived
-rows are then in ``waived`` beside the verdict, with who and why.
+only in part, ``pass_with_waivers`` when every row ran clean or is waived and at
+least one is waived (``waived`` says who and why), and ``pass`` only when every row
+ran clean.
 
 The rows here read the project's files. Those that need a number from the designer
 (dissipation, load currents, a testbench, a skew budget) or the spec are in
@@ -46,6 +47,7 @@ from silkrein.server.design_review_table import (
     WAIVED,
     WORST_ROWS,
     Review,
+    overall,
     refusal,
     waive,
     with_gaps,
@@ -336,11 +338,8 @@ def run(review: Review) -> dict:
         checks[name] = {**got, **vs._tool(tool)}
     by = {s: [n for n, c in checks.items() if c["status"] == s]
           for s in (FINDINGS, PASS, PARTLY, NOT_ASSESSED, FAILED, WAIVED)}
-    verdict = (FINDINGS if by[FINDINGS]
-               else "incomplete" if by[NOT_ASSESSED] or by[FAILED] or by[PARTLY]
-               else PASS)
-    out = {"ok": True, "verdict": verdict, "with_findings": by[FINDINGS],
-           "passed": by[PASS],
+    out = {"ok": True, "verdict": overall(c["status"] for c in checks.values()),
+           "with_findings": by[FINDINGS], "passed": by[PASS],
            "not_assessed": {n: checks[n].get("reason") for n in by[NOT_ASSESSED]}}
     if by[PARTLY]:
         out["partly_assessed"] = {n: checks[n].get("reason") for n in by[PARTLY]}

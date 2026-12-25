@@ -6,7 +6,7 @@ A **waiver** says that a named person accepts a row that was not checked, and wh
 It is never assumed. It covers only what did not run (``not_assessed`` or
 ``partly_assessed``): a finding or a crash stays what it is, and ERC and DRC take
 none. A waived row says ``waived``, never ``pass``, and keeps the status and the
-reason it had.
+reason it had. A review with such a row says ``pass_with_waivers`` at best.
 """
 from __future__ import annotations
 
@@ -20,6 +20,8 @@ from silkrein.server import verify_summary as vs
 PASS, FINDINGS, NOT_ASSESSED, FAILED = "pass", "findings", "not_assessed", "failed"
 PARTLY = vs.PARTLY
 WAIVED = "waived"
+#: verdicts of the whole table, beside ``pass`` and ``findings``
+INCOMPLETE, PASS_WITH_WAIVERS = "incomplete", "pass_with_waivers"
 WORST_ROWS = vs.WORST_ROWS
 _TEXT = 160
 #: distinct reasons listed in one row, and names listed under one; the rest are a count
@@ -233,6 +235,17 @@ def refusal(rows: Iterable[str], inputs: dict | None, waivers: dict | None,
     errors += [_waiver_error(name, w, known) for name, w in (waivers or {}).items()]
     errors.append(_voltage_error(rail_voltages or {}))
     return next(filter(None, errors), None)
+
+
+def overall(statuses: Iterable[str]) -> str:
+    """The verdict of a table whose rows have these ``statuses``. ``pass`` is what is left
+    when every row is a ``pass``; a status this does not know is ``incomplete``."""
+    seen = set(statuses)
+    if FINDINGS in seen:
+        return FINDINGS
+    if seen - {PASS, WAIVED}:
+        return INCOMPLETE
+    return PASS_WITH_WAIVERS if WAIVED in seen else PASS
 
 
 def waive(got: dict, waiver: dict | None) -> tuple[dict, str | None]:
