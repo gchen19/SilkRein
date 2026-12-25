@@ -171,7 +171,7 @@ _INPUT_RAIL = _rx(r"P?VIN\w*", r"IN\d?", r"INPUT")
 
 # The SMBus alert line, by the names that can mean nothing else. A plain ALERT may be a
 # push-pull output (AD7380).
-_SMBUS_ALERT = _rx(r"N?[SP]MB(US)?_?(ALERT|ALRT)(\d*|N|_N)#?")
+_SMBUS_ALERT = _rx(r"N?[SP]MB(US)?_?(ALERT|ALRT)(\d*|[AB]|_?[NB])#?")
 _OPEN_DRAIN = _rx(
     _SMBUS_ALERT.pattern,
     r"N?(INT|IRQ|ALERT|ALRT|FAULT|FLT|FLAG|FLG|ERR|PG|PGOOD|PWRGD|PWROK|POK|CHRG|CHG"

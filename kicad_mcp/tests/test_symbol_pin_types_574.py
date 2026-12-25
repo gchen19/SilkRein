@@ -112,6 +112,7 @@ def test_a_stated_direction_beats_the_name(function: str, expected: str):
 
 @pytest.mark.parametrize("name", [
     "SMB_ALRT", "SMB_ALERT", "SMBALERT", "SMBALERT#", "~{SMBALERT}", "nSMBALERT", "SMBALERT_N",
+    "SMBALERTB", "SMBALERTA", "SMBALERT1", "SMB_ALERT_B",
     "PMB_ALERT", "PMBUS_ALERT", "ALERT/SMBALERT"])
 def test_an_smbus_alert_only_pulls_down(name):
     """#805: the bus makes the line a wired AND, whatever the datasheet's "O" says."""
