@@ -136,8 +136,10 @@ def settle_vocabulary(functions: Iterable[str | None], names: Iterable[str] = ()
 
 
 def name_segments(name: str) -> list[str]:
-    """Core's segments, with KiCad's ``V_{DD}`` / ``~{RST}`` markup taken off."""
-    return _normalize_segments(re.sub(r"[_^~]\{([^}]*)\}", r"\1", name or ""))
+    """Core's segments, with KiCad's ``V_{DD}`` / ``~{RST}`` markup and the ``#`` of an
+    active-low ``RST#`` taken off."""
+    plain = re.sub(r"[_^~]\{([^}]*)\}", r"\1", name or "")
+    return [s.rstrip("# ") for s in _normalize_segments(plain)]
 
 
 def _rx(*alternatives: str) -> re.Pattern[str]:
@@ -171,7 +173,7 @@ _INPUT_RAIL = _rx(r"P?VIN\w*", r"IN\d?", r"INPUT")
 
 # The SMBus alert line, by the names that can mean nothing else. A plain ALERT may be a
 # push-pull output (AD7380).
-_SMBUS_ALERT = _rx(r"N?[SP]MB(US)?_?(ALERT|ALRT)(\d*|[AB]|_?[NB])#?")
+_SMBUS_ALERT = _rx(r"N?[SP]MB(US)?_?(ALERT|ALRT)(\d*|[AB]|_?[NB])")
 _OPEN_DRAIN = _rx(
     _SMBUS_ALERT.pattern,
     r"N?(INT|IRQ|ALERT|ALRT|FAULT|FLT|FLAG|FLG|ERR|PG|PGOOD|PWRGD|PWROK|POK|CHRG|CHG"
