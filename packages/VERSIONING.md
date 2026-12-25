@@ -46,8 +46,8 @@ From 1.0 on: breaking → major, addition → minor, fix → patch, for both.
    set of packages. Packages depend on each other with compatible ranges
    (`silkrein-core ~= 0.3.0`, which admits 0.3.x and not 0.4), so a core patch never
    breaks em, and a core minor does until em is updated.
-4. **`kicad-mcp` carries the release version** while it exists (until v1.0 it becomes a
-   re-export shim over the packages).
+4. **`kicad-mcp` carries the release version** while it exists. It is a re-export shim over the
+   packages, and is being retired from 0.2.0 (#638).
 5. **A verdict change** (a DRC result, an impedance figure, a routing outcome) is listed
    under **Behaviour changes** in that package's changelog, even when its API did not
    change.

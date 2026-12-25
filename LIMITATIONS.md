@@ -2190,6 +2190,7 @@ finishes around A's copper, locked. Measured on the 11-board bench in
 - **`nets_from="drawing"` (`extract_spec` / `extract_multi_sheet_spec`) is NOT exact on human-drawn projects**: 1 of 16 demos (11 hierarchical, 5 flat; KiCad 10.0.9's) matched KiCad's netlist, and 1,692 of their 3,534 nets. It was 0 of 16 and 1,053 nets until #571 read `(mirror …)` and joined a label anywhere along a wire. It reads no buses or bus entries; it joins two wires at their END points only, so a junction in the middle of a wire is not seen (KiCad splits the wire there when it saves); it walks the root's own sheets and no deeper; it joins sheets by net name, not through sheet pins; a sheet file drawn several times yields one set of references; a multi-unit part is one entry per placed unit with no `unit`. It round-trips sheets this project emitted, which is what it was written for. The tool returns `netlist_check` and a warning either way — read it.
 - **A legacy KiCad 5 `.sch` is refused**, not converted: kicad-cli 10 exports a netlist with zero components for one (SR-2296). Save it in KiCad 6+ first.
 - **`sheet` is one flat name.** A nested instance `/a/b/` becomes `a__b`: `build_project` writes one sheet file per name and does not nest, so a rebuilt project is one level deep whatever the original was. A sheet file drawn N times becomes N sheets.
+- **Parts on the root sheet come back as `sheet: null`, and a spec that mixes null and named sheets rebuilds FLAT (#767).** `build_project` takes its hierarchy path only when every part names a sheet; it does not draw parts on the root page beside the sheet boxes (`build_multi_sheet_project` refuses root-level parts). A spec with named sheets on some parts and none on others is drawn as one flat sheet, the names are ignored, and the result says so: a `sheets flattened` entry in `warnings` (schematic builds; a `schematic=False` build draws no sheet and does not warn). `schematic_to_spec` warns at the source when a read has that shape. To rebuild the hierarchy, give the root's parts a sheet name: they then land on a sub-sheet of that name, not on the root page. The `experiments/hier_corpus_157` specs have this shape as committed.
 - **Net names are KiCad's with the leading `/` dropped** (`/CH1/IN` → `CH1/IN`) unless that collides. A one-pin `unconnected-(…)` or `Net-(…)` net is dropped; a one-pin NAMED net is kept (an interface pin).
 - **`_lib_symbols` comes from the sheets' embedded libraries by text scan**, which reads the tab-indented format KiCad 8+ writes. A sheet saved by KiCad 6/7 yields none and its symbols are listed in `_meta.missing_symbols`. A symbol saved under a `lib_name` gets the id `<lib>:<lib_name>`; an id two sheets embed differently is listed in `_meta.symbol_conflicts` and the first copy is kept (3 on vme-wren).
 - **The spec is not a build.** Footprints are named, not carried: `build_project(schematic=False)` accepted 1 of the 11 corpus specs, the rest stopped at `FootprintResolutionError` on a project-local footprint library or a no-pad footprint (mounting hole, fiducial). No full schematic build of a corpus spec has been run.
@@ -2420,6 +2421,25 @@ We adopted the direct-emit path. Much cleaner surface.
   not a better pick (#669).** The search holds back the time of the last repair, and of the
   ship checks a pick with levers needs. A small budget therefore ends the search early and
   can return well inside its budget; `build_budget.repair` reports the repair.
+- **A `build_budget_seconds` ends the passes over the written sheet too, and what it
+  cannot end is one build of a sheet (#768).** A sheet above the selector's size gate
+  (30 parts) is built once, with no search to stop, and `trunk_destrike` then scores
+  the whole sheet per trial, each trial running one whole one-global-label promotion.
+  Nothing there read the deadline: on a loaded machine a 56-part root sheet built in
+  70 s and spent 285 s in those passes (budget 150 s, build 390 s); two 30-part sheets
+  spent 352 s there (budget 120 s, build 459 s). Those two stages now stop at the
+  deadline on the sheet that is written (`build_budget.stopped` names them): the
+  destrike keeps the conversions it had accepted, and each remaining promoted net takes
+  its first label choice unscored (`one_global_label.clock_cut`), still held to KiCad's
+  netlist of the sheet. The same builds: 143 s, and 104 s. A frame the search judges is
+  never cut this way, so no memo depends on the clock. Still not bounded: one build of a
+  sheet (70 s above) and the other passes inside it; every sheet of a hierarchy costs at
+  least one, deadline or not. `build_budget.longest_unchecked` is the longest stretch
+  that ran with no check and the sheet it was on, and an overrun's warning quotes it.
+  A sheet cut this way can be one a strict gate refuses: complex_hierarchy at 120 s
+  ships two sheets with a LETHAL wire-on-pin that the full destrike happened to remove
+  (at 459 s). The refusal then carries `build_budget`, and a larger budget is the way
+  out. A `stop_build` request does not end these passes yet.
 - **`lever_budget_seconds` is measured seconds, so a budgeted schematic is not
   reproducible (SR-3277).** The budget used to be converted once into a number of
   candidates from a part-count model, which kept a budgeted build a pure

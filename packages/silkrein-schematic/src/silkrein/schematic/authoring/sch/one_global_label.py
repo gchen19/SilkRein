@@ -762,7 +762,7 @@ def _restub(text: str, cur: tuple, report: dict, scratch: Path, score_kw: tuple,
     (the sheet before any promotion), a glyph still stuck on a promoted global label
     after that has the net's other labels tried as the global instead (SR-2341,
     ``REPROMOTE_STUCK``). ``(text, lex)`` after."""
-    if not report["promoted"]:
+    if not report["promoted"] or work_bound.cut("one_global_label"):   # #768: no time
         return text, cur
     keeps = None
     if before is not None:
@@ -833,7 +833,9 @@ def promote_one_label_per_net(sch_path: Path | str, nets: dict, *, circuit=None,
     global moved to another of their labels because a glyph stayed stuck on the first
     (``[{net, was, lex}]``, SR-2341), ``across_wires``
     the promoted nets whose flag is drawn across another net's wire (``[{net, over}]``,
-    SR-2036). When the guard fails, ``guard_nets`` names the nets KiCad saw change
+    SR-2036), ``clock_cut`` (present only then) the nets that took their first choice
+    unscored because the build's deadline had passed (#768; ``lex_after`` does not count
+    them). When the guard fails, ``guard_nets`` names the nets KiCad saw change
     (``[{name, pins}]``) and the sheet is put back (``reverted``). Lexes are summed over
     ``lens`` and the production frame."""
     from ...schematic_inspect import _lens_kwargs
@@ -874,6 +876,12 @@ def promote_one_label_per_net(sch_path: Path | str, nets: dict, *, circuit=None,
                 added = bool(variants)
             if not variants:
                 report["unlabelled"].append(name)
+                continue
+            if work_bound.cut("one_global_label"):
+                # #768: the build's clock is out. The net takes its first choice, as at
+                # the work bound, and that choice is not scored either.
+                report["clock_cut"] = [*report.get("clock_cut", ()), name]
+                _, text = _taken(report, name, added, (cur, variants[0]), cur)
                 continue
             best = _pick(variants, name, frozenset() if added else in_body, cur, scratch,
                          score_kw, report)

@@ -18,7 +18,7 @@ PNG, then score the emitted file with the production boundary scorer and write:
 
 Usage (from the repo's kicad_mcp/ dir, venv python):
 
-    python -m kicad_mcp.authoring.sch_gd.verification.corpus_render [label]
+    python -m silkrein.schematic.authoring.sch_gd.verification.corpus_render [label]
 
 ``label`` defaults to a YYYYMMDD-HHMMSS timestamp (CLAUDE.md: date-stamp every
 render folder; same-label re-runs overwrite history). Output goes under

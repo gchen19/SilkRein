@@ -13,7 +13,18 @@ license = "Apache-2.0"
 requires-python = ">=3.11"
 dependencies = [
     "silkrein-core ~= 0.1.0",
+    "pydantic>=2.0",
+    "sexpdata>=1.0.0",
 ]
+
+[project.optional-dependencies]
+# datasheet extraction
+extract = ["anthropic>=0.97.0", "pypdf>=4.0"]
+# the LCSC / EasyEDA part catalog
+lcsc = ["easyeda2kicad>=1.0.0"]
+# real STEP bodies; >=0.11 has the export_step(timestamp=...) that keeps them
+# byte-stable. A large download (OCP wheels)
+solids = ["build123d>=0.11"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

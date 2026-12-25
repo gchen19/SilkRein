@@ -46,12 +46,16 @@ class EmitBlockRefusal(ValueError):
         self.items = list(items)
         self.files: dict = {}
         self.work_bound: dict | None = None       # SR-3114: filled in by ``build_project``
+        #: #768: of a budgeted build (``build_budget.naming_files_left`` sets it)
+        self.build_budget: dict | None = None
 
     def as_result(self) -> dict:
+        budget = getattr(self, "build_budget", None)     # a subclass may skip ``__init__``
         return {"ok": False, "refused": True, "gate": self.gate, "stage": self.stage,
                 "error": str(self), "violation_count": len(self.items),
                 self.stage: self.items, "files": dict(self.files),
-                **({"work_bound": self.work_bound} if self.work_bound else {})}
+                **({"work_bound": self.work_bound} if self.work_bound else {}),
+                **({"build_budget": budget} if budget else {})}
 
 
 def _scan_lethal_wire_on_pin(out: Path, strict_wire_on_pin: bool) -> list:

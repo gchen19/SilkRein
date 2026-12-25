@@ -34,7 +34,7 @@ Its own, in `pyproject.toml`. It bumps only when this package changes; the `silk
 ## Status
 
 Moved by SR-3092 (step 8 of SR-3084). Every module listed above lives in `src/silkrein/fab/`;
-its old `kicad_mcp` path is an alias of the moved module, importable until v1.0.
+its old `kicad_mcp` path is an alias of the moved module, importable until `kicad_mcp` is retired (#638).
 
 The package map, the layer table and the rules for adding code are in
 [`../README.md`](../README.md); `PACKAGE_RULES` in `.github/layer_ratchet.py` is the

@@ -34,10 +34,10 @@ Its own, in `pyproject.toml`. It bumps only when this package changes; the `silk
 
 Moved by SR-3092 (step 8 of SR-3084). Every module listed above lives in
 `src/silkrein/authoring/`; its old `kicad_mcp` path is an alias of the moved module,
-importable until v1.0. `kicad_mcp.authoring`, `kicad_mcp.authoring.templates` and
+importable until `kicad_mcp` is retired (#638). `kicad_mcp.authoring`, `kicad_mcp.authoring.templates` and
 `kicad_mcp.review` stay real packages that re-export the moved ones, and a name set on
 them (a monkeypatch) is set on the moved package too.
-`python -m kicad_mcp.review` and `python -m kicad_mcp.review.calibration_run` still run.
+Run them as `python -m silkrein.authoring.review` and `python -m silkrein.authoring.review.calibration_run`.
 
 The package map, the layer table and the rules for adding code are in
 [`../README.md`](../README.md); `PACKAGE_RULES` in `.github/layer_ratchet.py` is the

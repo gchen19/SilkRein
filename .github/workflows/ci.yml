@@ -143,6 +143,9 @@ jobs:
       - name: uv.lock is current
         run: uv lock --check
 
+      - name: The packages run without kicad_mcp (#638)
+        run: kicad_mcp/.venv/bin/python .github/check_standalone_install.py
+
   plan:
     name: plan pytest shards
     runs-on: ubuntu-24.04

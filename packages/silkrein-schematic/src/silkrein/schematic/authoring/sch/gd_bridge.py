@@ -506,9 +506,12 @@ def _promote_one_global(res, out, one_global_nets, circuit):
     ``None`` when the build asked for none."""
     if not one_global_nets:
         return None
+    from ..sch_gd import build_deadline
     from .one_global_label import promote_one_label_per_net
-    return _charged(res, promote_one_label_per_net, out, one_global_nets, circuit=circuit,
-                    parts=res.parts, catalog=res.catalog)
+    # #768: on the written file, so it ends at a build deadline (``written``)
+    return build_deadline.written(_charged, res, promote_one_label_per_net, out,
+                                  one_global_nets, circuit=circuit, parts=res.parts,
+                                  catalog=res.catalog)
 
 
 def _label_kind_passes(res, out, one_global_nets, hierarchical_nets, circuit) -> dict:

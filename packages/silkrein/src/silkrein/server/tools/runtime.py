@@ -49,7 +49,7 @@ def start_library_server(
 
     The server runs in a background thread of the MCP process — when the
     MCP server stops, this server stops too. For long-lived deployments
-    use the standalone CLI: ``python -m kicad_mcp.library_server serve``.
+    use the standalone CLI: ``python -m silkrein.parts.library_server serve``.
 
     Returns ``{ok, url, library_dir, install_help}`` — ``install_help`` is
     the human-readable text the user should paste into KiCad's Manage
