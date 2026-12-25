@@ -2,7 +2,7 @@
 
 The search names a net where it sees no cheap way between two columns. On the finished sheet such
 a net gets a wire after all when there is room for one, a bundle that is wired but for one net
-gets that one too, and eight or more names between two parts become a bus, whichever way their
+gets that one too, and eight or more names between two parts stay names, whichever way their
 pins point.
 """
 
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.rule_layout import draw, layout
+from silkrein.schematic.authoring.rule_layout import draw, layout, rewire
 from silkrein.schematic.authoring.rule_layout.buses import loose_bundles
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.held import joined_to_a_bus
@@ -63,12 +63,21 @@ def test_a_net_of_a_small_sheet_is_wired_where_there_is_room(spec):
     assert not netcheck(result.drawing)
 
 
-def test_a_wire_that_crosses_many_others_stays_a_name(monkeypatch):
+@pytest.mark.parametrize(("crossed", "wired"), [(rewire.CROSSED, {"1A", "1B"}), (-1, set())])
+def test_a_wire_that_crosses_many_others_stays_a_name(monkeypatch, crossed, wired):
     """The names of a sheet are judged one bundle at a time, and a bundle all or nothing."""
-    monkeypatch.setattr("silkrein.schematic.authoring.rule_layout.rewire.CROSSED", -1)
-    result = draw(_motors(1))
-    assert result.report.joined_by_name == ("1A", "1B")
-    assert not netcheck(result.drawing)
+    monkeypatch.setattr(rewire, "CROSSED", crossed)
+    spec = _motors(1)
+    d = draw(spec).drawing
+    d.wires = [w for w in d.wires if w[0] not in ("1A", "1B")]
+    d.labels = [x for x in d.labels if x[0] not in ("1A", "1B")]
+    for q in (q for r in ("U1", "M1") for q in d.pins(r) if q.net in ("1A", "1B")):
+        d.label(q.net, q.at)
+    model = Model(*_source(spec))
+    assert joined_by_name(d, model) == {"1A", "1B"}
+    assert rewire.wire_named(d, model) == wired
+    assert joined_by_name(d, model) == {"1A", "1B"} - wired
+    assert not netcheck(d)
 
 
 def _display(n):
@@ -77,29 +86,18 @@ def _display(n):
 
 
 @pytest.mark.parametrize("n", [10, 16])
-def test_many_names_between_two_parts_become_a_bus_at_any_side(n):
-    """A bus was drawn only between pins on the left and the right."""
+def test_many_names_between_two_parts_stay_names_at_any_side(n):
+    """They were a bus until the owner chose the names at the pins (#787)."""
     result = draw(_display(n))
     d = result.drawing
-    assert not result.report.joined_by_name
-    (members, *_rest), = d.buses
-    assert len(members) >= n - 1
-    assert next(r for r in result.report.rules if r.id == "O7").met is True
+    assert not d.buses
+    assert len(result.report.joined_by_name) >= n - 1
+    assert next(r for r in result.report.rules if r.id == "O7").met is not False
     assert not netcheck(d)
-    assert not joined_to_a_bus(d)
-
-
-def test_many_names_without_a_bus_are_a_miss_of_o7(monkeypatch):
-    """The rule had no word on a sheet without any bus."""
-    monkeypatch.setattr(layout, "bus_for_names", lambda _d, _m: set())
-    result = draw(_display(10))
-    told = next(r for r in result.report.rules if r.id == "O7")
-    assert told.met is False
-    assert told.findings == ("10 signals between J1 and K1 are joined by name one by one",)
 
 
 @pytest.mark.parametrize("move", [("J1", -12.7, 5.08), ("K1", 12.7, -5.08)])
-def test_a_part_on_such_a_bus_can_be_moved_by_hand(move):
+def test_a_part_with_names_at_its_pins_can_be_moved_by_hand(move):
     d = draw(_display(10)).drawing
     out = _moved(d, *move)
     assert not netcheck(out)
@@ -107,8 +105,8 @@ def test_a_part_on_such_a_bus_can_be_moved_by_hand(move):
 
 
 @pytest.mark.parametrize(("signals", "bundles"), [(7, 0), (8, 1)])
-def test_the_return_of_a_load_is_no_signal_of_a_bus(signals, bundles):
-    """Two nets that end on ground pins made a bus of seven signals."""
+def test_the_return_of_a_load_is_no_signal_of_a_bundle(signals, bundles):
+    """Two nets that end on ground pins made a bundle of seven signals."""
     pins = [(i, f"IO{i}", "bidirectional", -10.16, 15.24 - 2.54 * i, 0) for i in range(1, 9)]
     pins += [(n, "GND", "power_in", 10.16, 2.54 * (n - 10), 180) for n in (11, 12)]
     nets = {w: f"U1.{i} J1.{i}" for i, w in enumerate(WORDS[:signals], 1)}

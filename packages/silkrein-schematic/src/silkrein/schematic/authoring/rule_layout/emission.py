@@ -19,7 +19,7 @@ from silkrein.schematic.authoring.sch.uuids import deterministic_uuid
 from .board_names import longest_run
 from .crosses import cross_spots
 from .document import Document, on_page, remarks
-from .flags import flag_spot, tag_spot
+from .flags import flag_box, flag_spot, tag_spot
 from .grid import G, drawn_width, on_segment, point, snap
 from .net_use import FLAG_CLASH
 from .scene import Scene
@@ -116,15 +116,19 @@ def _hang_drivers(d, flags):
             extra.append((PORT, n, *at, f"s{len(extra)}"))
     out = copy.copy(d)  # the drawing itself stays as it is
     out.wires = list(d.wires)
-    left = []
+    left, hung = [], []
     for n in sorted({*flags, *loose}):
-        got, symbol = flag_spot(out, n, Scene(out)), FLAG
+        scene = Scene(out)
+        scene.sources += hung
+        got, symbol = flag_spot(out, n, scene), FLAG
         if got is None:
-            got, symbol = tag_spot(out, n, Scene(out)), FEED if n in flags else PORT
+            got, symbol = tag_spot(out, n, scene), FEED if n in flags else PORT
         if got is None:
             left.append(n)
             continue
         p, q, rot = got
+        if symbol == FLAG:
+            hung.append(flag_box(q, rot))
         out.wire(n, p, q)
         out.wires = _split(out.wires, n, p)
         out.ends = (*out.ends, q)

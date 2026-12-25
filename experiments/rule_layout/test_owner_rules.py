@@ -457,17 +457,54 @@ def bus_sheet(n=8, bus=True, name=True, drop=(), names="D{}"):
     return d if name else (d, lambda t: re.sub(r'\(label "D\[0\.\.7\]"', '(label "OTHER"', t))
 
 
+def shared_bus(drop=()):
+    """Eight signals that nobody named on one bus between three connectors."""
+    one = Drawing(bus_sheet(names="Net-(J1-D{})").spec)
+    spec = json.loads(json.dumps(one.spec))
+    spec["parts"].append({**spec["parts"][1], "ref": "J3"})
+    names = [n["name"] for n in spec["nets"]]
+    for i, net in enumerate(spec["nets"], 1):
+        net["nodes"].append(["J3", str(i)])
+    d, feet = Drawing(spec), []
+    for r, x, s in (("J1", 76.2, 1), ("J2", 152.4, -1), ("J3", 228.6, -1)):
+        d.place(r, (x, Y), 0, "y" if s > 0 else "")
+        feet.append(d.pin(r, 1).at[0] + s * 12.7)
+        for i, x1 in enumerate(names):
+            p = d.pin(r, i + 1).at
+            w = (p[0] + s * 10.16, p[1])
+            d.wire(x1, p, w)
+            d.label(x1, w, "left" if s > 0 else "right")
+            if i not in drop:
+                d.bus_entry(w, (s, 1))
+    a, b, c = feet
+    d.bus(names, (a, Y - 10.16), (a, Y + 15.24), (b, Y + 15.24), (b, Y - 10.16), label_at=(a + 5.08, Y + 15.24))
+    d.bus(names, (b, Y + 15.24), (c, Y + 15.24), (c, Y - 10.16), label_at=(b + 5.08, Y + 15.24))
+    return d
+
+
+def named_sheet(wired=()):
+    """The eight signals with their names at the pins, but the ``wired`` ones."""
+    d = bus_sheet(bus=False)
+    d.wires = [w for w in d.wires if w[0] in wired]
+    for i in range(8):
+        for r, s, side in (("J1", 1, "left"), ("J2", -1, "right")):
+            p = d.pin(r, i + 1).at
+            d.wire(f"D{i}", p, (p[0] + s * 5.08, p[1]))
+            d.label(f"D{i}", (p[0] + s * 5.08, p[1]), side)
+    return d
+
+
 def test_o7(tmp_path):
-    good(run(bus_sheet(), tmp_path), "O7")
-    bad(run(bus_sheet(bus=False), tmp_path), "O7", "8 like signals", "D0, D1, D2, D3")
-    r = run(bus_sheet(drop=(2,)), tmp_path)
-    bad(r, "O7", "not on a bus: D2")
-    d, rename = bus_sheet(name=False)
-    bad(run(d, tmp_path, edit=rename), "O7", "D0")                       # a bus that does not carry the names
+    """"Names at the pins" (owner, 2026-12-25): not on a bus and not wired."""
+    good(run(named_sheet(), tmp_path), "O7")
+    bad(run(named_sheet(wired=("D2",)), tmp_path), "O7", "named, but wired: D2")
+    bad(run(bus_sheet(bus=False), tmp_path), "O7", "8 like signals", "named, but wired: D0, D1, D2, D3")
+    bad(run(bus_sheet(), tmp_path), "O7", "named, but on a bus: D0, D1")
+    bad(run(bus_sheet(drop=(2,)), tmp_path), "O7", "on a bus: D0, D1, D3")
 
 
 @pytest.mark.parametrize("n", [2, 4, 7])
-def test_o7_a_qspi_or_fewer_needs_no_bus(tmp_path, n):
+def test_o7_a_qspi_or_fewer_stays_wires(tmp_path, n):
     assert run(bus_sheet(n=n, bus=False), tmp_path)["O7"]["applicable"] is False
 
 
@@ -806,10 +843,15 @@ def test_o5_the_inductor_of_a_later_filter_does_not_make_the_output(tmp_path):
 
 
 def test_o7_bus_wires_need_their_labels_and_an_alias_counts(tmp_path):
-    bad(run(bus_sheet(), tmp_path, edit=lambda t: re.sub(r'\(label "D\d".*?\n\t\)', "", t, flags=re.DOTALL)), "O7", "D0, D1, D2, D3")
-    bad(run(bus_sheet(), tmp_path, edit=lambda t: t.replace('(label "D2"', '(label "X2"', 1)), "O7", "not on a bus: D2")
-    alias = '\t(bus_alias "DATA" (members "D0" "D1" "D2" "D3" "D4" "D5" "D6" "D7"))\n\t(lib_symbols'
-    good(run(bus_sheet(), tmp_path, edit=lambda t: t.replace('(label "D[0..7]"', '(label "{DATA}"').replace("\t(lib_symbols", alias, 1)), "O7")
+    d = shared_bus()
+    good(run(d, tmp_path), "O7")
+    bad(run(d, tmp_path, edit=lambda t: re.sub(r'\(label "Net-\(J1-D\d\)".*?\n\t\)', "", t, flags=re.DOTALL)), "O7", "not on a bus: Net-(J1-D0), Net-(J1-D1)")
+    bad(run(d, tmp_path, edit=lambda t: t.replace('(label "Net-(J1-D2)"', '(label "X2"', 1)), "O7", "not on a bus: Net-(J1-D2)")
+    bad(run(shared_bus(drop=(2,)), tmp_path), "O7", "not on a bus: Net-(J1-D2)")
+    group = re.compile(r'\(label "\{Net.*?\}"')
+    alias = '\t(bus_alias "DATA" (members {}))\n\t(lib_symbols'.format(" ".join(f'"Net-(J1-D{i})"' for i in range(8)))
+    good(run(d, tmp_path, edit=lambda t: group.sub('(label "{DATA}"', t).replace("\t(lib_symbols", alias, 1)), "O7")
+    bad(run(d, tmp_path, edit=lambda t: group.sub('(label "OTHER"', t)), "O7", "not on a bus: Net-(J1-D0)")
 
 
 def test_o7_active_low_names_are_not_half_a_pair():

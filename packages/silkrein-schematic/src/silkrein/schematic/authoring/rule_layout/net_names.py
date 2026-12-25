@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 
 from .connectivity import netcheck
-from .grid import G, boxes_overlap, drawn_width
+from .grid import G, boxes_overlap, drawn_width, on_segment
 from .net_use import is_auto_name
 from .paint import tidy
 from .rail_names import is_known_supply
@@ -34,11 +34,27 @@ def name_author_nets(d, m):
 
 def _symbol_for_text(d, net):
     """Show a supply by its symbol and not by a text, also one that is wired like a signal, as
-    ``VSSA`` at the reference pin of a converter (O18). Not where its pieces need the names."""
+    ``VSSA`` at the reference pin of a converter (O18). Where the names join its pieces, each
+    piece gets the symbol, or all keep their names."""
     save, was = (list(d.labels), list(d.powers)), netcheck(d)
     d.labels = [lb for lb in d.labels if lb[0] != net]
-    if not _arrow(d, net, below=False) or not netcheck(d) <= was:
+    if _arrow(d, net, below=False) and netcheck(d) <= was:
+        return
+    d.labels, d.powers = [lb for lb in save[0] if lb[0] != net], list(save[1])
+    texts = [lb for lb in save[0] if lb[0] == net]  # a symbol for each, as each joins a piece
+    if not all(_arrow(d, net, False, _piece(d, lb)) for lb in texts) or not netcheck(d) <= was:
         d.labels, d.powers = save
+
+
+def _piece(d, label):
+    """The wires that hang together with the one a text stands on."""
+    net, at, _side = label
+    rest = [w[1:] for w in d.wires if w[0] == net]
+    seen = [w for w in rest if on_segment(at, *w)]
+    for w in seen:  # it grows while it is read
+        seen += [v for v in rest if v not in seen and (
+            any(on_segment(p, *w) for p in v) or any(on_segment(p, *v) for p in w))]  # fmt: skip
+    return seen
 
 
 def unnamed(d, nets):
@@ -66,17 +82,23 @@ def _says(pin_name, net):
     return bool(plain(net)) and plain(net) in [*words, plain(str(pin_name))]
 
 
-def _arrow(d, net, below):
-    """The supply symbol of the net on one of its wires: on an end of a level one, the left one
-    first and the tip of a chip's pin last, else on the way."""
+def _arrow(d, net, below, piece=None):
+    """The supply symbol of the net on one of its wires, or of those of a ``piece``: on an end of a
+    level one, the left one first and the tip of a chip's pin last, else on the way. On a piece it
+    may also lie at a free end, pointing on."""
     scene, turn = Scene(d), 180 if below else 0
     tips = {q.at for r in d.parts if len(d.pins(r)) > 2 for q in d.pins(r)}
-    ends = sorted({p for n, a, b in d.wires if n == net and a[1] == b[1] for p in (a, b)},
-                  key=lambda p: (p in tips, p))  # fmt: skip
+    level = [w[1:] for w in d.wires if w[0] == net and w[1][1] == w[2][1]
+             and (piece is None or w[1:] in piece)]  # fmt: skip
+    ends = sorted({p for w in level for p in w}, key=lambda p: (p in tips, p))
     inner = sorted({(round(lo + k * G, 4), y) for lo, hi, y in _level_runs(d, net)
-                    for k in range(1, int((hi - lo) / G))})  # fmt: skip
-    for at in (*ends, *inner):
-        glyph = (net, at, turn)
+                    for k in range(1, int((hi - lo) / G))
+                    if piece is None or any(on_segment((round(lo + k * G, 4), y), *w)
+                                            for w in level)})  # fmt: skip
+    lying = [(at, 90 if at[0] < max(p[0] for w in level if at in w for p in w) else 270)
+             for at in ends if piece is not None and at not in tips]  # fmt: skip
+    for at, way in (*((at, turn) for at in (*ends, *inner)), *lying):
+        glyph = (net, at, way)
         if scene.glyph_ok(glyph) and not _on_digits(d, scene, glyph):
             d.power(*glyph)
             return True

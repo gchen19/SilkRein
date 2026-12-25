@@ -6,10 +6,12 @@ import itertools
 from collections import defaultdict
 
 from .board_names import name_places
-from .buses import families, loose_bundles, shared_bundles
+from .buses import named_at_pins, shared_bundles
 from .channels import channels
 from .elements import Node
+from .equal_boxes import spread_alike
 from .flow import signal_flow
+from .guards import guarded, to_the_clamp
 from .likeness import MOST, figures
 from .oscillator_figure import rows_between
 from .poses import level, standing, upright
@@ -44,12 +46,11 @@ def build_nodes(m):
     signal_flow(m, strings)
     _twins(m)
     m.pairs = amp_pairs(m)
-    m.buses = families(m)
-    m.buses |= {"=" + ns[0]: ns for ns in shared_bundles(m, itertools.chain(*m.buses.values()))}
+    m.guards = guarded(m, [n for n in m.nodes_of if m.c(n) == "S"])
+    m.clamped = to_the_clamp(m)
+    m.at_pins = named_at_pins(m)
+    m.buses = {"=" + ns[0]: ns for ns in shared_bundles(m)}
     m.busof = {n: b for b, ns in m.buses.items() for n in ns}
-    if m.loose:
-        m.buses |= {"=" + ns[0]: ns for ns in loose_bundles(m)}
-        m.busof = {n: b for b, ns in m.buses.items() for n in ns}
     m.name_at = name_places(m)
     for b, ns in m.buses.items():
         m.cls[b] = "S"
@@ -401,3 +402,4 @@ def _spread(m):
                     if o.chip == r and {a, b} == set(o.pins):
                         gaps[s, i] = rows_between(m, o, s) - 2
         m.plan[r] = pl.spaced(gaps)
+    spread_alike(m)

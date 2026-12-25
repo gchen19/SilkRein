@@ -36,7 +36,7 @@ class Report:
     exceptions: Mapping[str, str] = field(default_factory=dict)  # "U1.3" -> why it left its side
     hidden: Mapping[str, tuple[str, ...]] = field(default_factory=dict)  # ref -> open unnamed pads
     notes: tuple[str, ...] = ()  # written on the sheet
-    joined_by_name: tuple[str, ...] = ()  # nets no wire could be drawn for
+    joined_by_name: tuple[str, ...] = ()  # nets with a name in place of a wire
     like: tuple[tuple[tuple[str, ...], bool], ...] = ()  # groups of like channels: drawn alike?
     unnamed: tuple[str, ...] = ()  # nets whose name the sheet does not show: KiCad names them
     renamed: Mapping[str, str] = field(default_factory=dict)  # net of the spec -> name on the sheet
@@ -140,7 +140,7 @@ def _result(got, start, known) -> Result:
         exceptions={f"{d.parts[r].ref}.{p}": why for (r, p), why in sorted(model.strays.items())},
         hidden={r: pads for r, box in model.plan.items() if (pads := box.hidden())},
         left_out=d.left_out,
-        joined_by_name=tuple(trace["cut"]),
+        joined_by_name=tuple(sorted({*trace["cut"], *trace["at_pins"]})),
         retries=tuple(trace["raised"]),
         evaluated=trace["evals"],
         cut_short=trace["cut_short"],

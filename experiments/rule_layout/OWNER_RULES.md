@@ -11,7 +11,7 @@ these, this file wins. **Quoted text is the owner's; the "Test" column is our re
 | O4 | A decoupling capacitor shows which part it serves: wired beside the pin, or grouped **with a written note naming the part** | "either by wire, or using clear annotation" | each bypass capacitor is wired to its pin, or lies in a group whose note names the part |
 | O5 | A feedback tap is always wired, as long as needed. Change the arrangement rather than use a label. It may cross wires (no dot), never a component | "a reviewer would glance at B and say 'that's your power defect there, it has no feedback'" | feedback net is one wired piece, no label joins it, no wire passes over a body |
 | O6 | Pull-ups and pull-downs are wired, not joined by label | "try your best to ensure pullup/pulldown resistors are connected by wire, not with net labels" | the resistor's signal pin shares a wired piece with the pin it pulls |
-| O7 | Several GPIOs leaving together are drawn as a bus | "multiple GPIO's going out should be expressed as a bus" | eight or more like signals to one destination use a bus (see page 2 below). Signals that nobody named count only where more than two connectors share them, and there five make a bus (2026-12-24, below) |
+| O7 | Several GPIOs leaving together are drawn as a bus | "multiple GPIO's going out should be expressed as a bus" | eight or more like signals that somebody named have their names at their pins, and no bus (2026-12-25, below). Signals that nobody named are wires, but five or more of them that more than two connectors share make a bus (2026-12-24, below) |
 | O8 | The sheet states board intent: notes for rules, shapes round parts of the board that are to be kept apart | "use comments and annotations as needed to express rules, and shapes to express isolation of different parts of the board" | placement-critical parts carry a note; each declared region has an outline and a title |
 
 O3 and O5 fit together: around an op-amp there is always a side with no crossing, so none is accepted. A long regulator
@@ -53,6 +53,9 @@ of connections)"
 O13 is the first half of the quote and O14 the second; both are built, not one of the two. The sides in `CONVENTIONS` are
 common drafting practice, not the owner's words. A part or pin nobody can identify is `unknown` and gets no convention:
 a transistor's pins are never guessed from their numbers.
+A connector faces its circuit when at least half of the pins it is wired to stand in front of it. A resistor in the line
+is not the circuit: the chip behind it is. Last of all, the search tries each connector that misses this on both sides of
+its circuit, for a price of up to eight crossings.
 
 ## Pin order of plain chip symbols (2026-12-23)
 
@@ -102,7 +105,7 @@ in that case".
 | # | The question | Owner's words | Test, or what it changes |
 |---|---|---|---|
 | O2 | 1. "The ground or a supply is often drawn as several separate symbols instead of one connected wire. We count that as missing your 'drawn rails' rule, on 123 of 149 sheets. Is a symbol at each group of parts fine on sheets with several chips?" | "1 symbol at each group is fine." | a rail in several pieces is met when each piece is a group of parts with the rail's own symbol on it. Symbols inside one group are a miss, and so is a piece that only a text joins |
-| O7 | 2. "When a bus carries signals you gave no name, KiCad makes up names like Net-(U1-SW1). Would you still want the bus there, or separate wires?" | "2 probably separate wires in that case" | such a signal is on no bus and does not count towards the eight; it is a wire. In a mixed bundle the named signals alone make the bus, when they are eight or more |
+| O7 | 2. "When a bus carries signals you gave no name, KiCad makes up names like Net-(U1-SW1). Would you still want the bus there, or separate wires?" | "2 probably separate wires in that case" | such a signal is on no bus and does not count towards the eight; it is a wire. In a mixed bundle the named signals alone counted for the bus; since 2026-12-25 they have names at their pins instead (below) |
 
 The rest of this section is our reading, not the owner's words.
 
@@ -111,8 +114,7 @@ in two sets of four, sixteen signals in each set: two buses before, 224 crossing
 signals that run between more than two connectors want a bus or separate wires, the owner said "Sure go for bus"
 (2026-12-24). A second sheet, a charger with twelve headers, had no bundle above six signals and 200 crossings. Shown it with
 a bus from eight, from six (78 crossings) and from five (29), the owner agreed to "Start a bus at five signals instead of
-eight, only where more than two connectors share unnamed signals". Everywhere else a signal that nobody named stays a wire,
-and signals with a name make a bus from eight on.
+eight, only where more than two connectors share unnamed signals". Everywhere else a signal that nobody named stays a wire.
 
 The owner did not say what a group is. We take what the drawing shows. Two pieces of a rail are **one group**, and want one
 drawn rail, when one straight level wire would join a pin of each: below them for a ground, above them for a supply, with a
@@ -129,5 +131,38 @@ groups, however they are joined, and so are parts of two subsystems. A capacitor
 is a group of its own: a rail would have to run down past the chip. An op-amp, the capacitor at its supply pin and a crystal
 with its load capacitors keep their own symbols (page 2). The distances are ours.
 
-The layout does not aim at more symbols: it still joins what hangs from one rail, and one drawn rail on a small sheet stays
-one.
+The layout joins what hangs from one rail, and a short rail stays one wire. A rail that runs 25.4 mm or more from one group
+to the next is taken out there and each group gets its own symbol (#785), unless that breaks a rule, adds a fault, or leaves
+a capacitor with no wire to the chip it is there for. The
+length is ours. It was measured on 44 open test circuits of eight parts or more, summed over their sheets:
+
+| cut from (mm) | never | 50.8 | 38.1 | 30.5 | **25.4** | 20.3 | 15.2 |
+|---|---|---|---|---|---|---|---|
+| symbols | 400 | 445 | 458 | 473 | **486** | 493 | 497 |
+| supply and ground wire (mm) | 9559 | 6139 | 5516 | 4999 | **4600** | 4386 | 4315 |
+| wires that cross | 282 | 277 | 276 | 275 | **275** | 274 | 273 |
+
+Two symbols a sheet halve the wire at 25.4 mm. Below that little is won.
+
+## A bundle of named signals (2026-12-25)
+
+The owner saw two sheets, each drawn with a bus and with a name at every pin, and chose "Names at the pins", between chips and
+between connectors alike. This replaces the bus from eight signals on for every signal that somebody named; the quotes on O7
+above are older. Signals without a name are as they were.
+
+Our reading, not the owner's words:
+
+- The eight are counted as for the bus: like names between the same two parts. Fewer stay wires.
+- Other named signals between the same parts as such a bundle have names too when all of them together are eight or more: a
+  header with half of its rows by name and half by wire is harder to read.
+- Eight or more signals with unlike names stay wires while the wires can be followed, and get names once they are a tangle.
+- The names on one side of a part begin in one column, 0.3 mm or more from the pin numbers.
+- A part that protects a connector stays wired to it (O16). Only what lies behind it goes on by name.
+
+Later that day the owner saw two more pairs of sheets and chose "1B and 2B":
+
+- A clamp on the lines between two connectors is wired to the one it protects. The other one has names at its pins.
+- The names stay at every pin when a part is moved by hand, also where two rows of pins then face each other.
+
+Which connector a clamp protects is our reading: the one that the purpose of the clamp names. Where the spec does not say it,
+the socket for a cable or a card, then the connector with most of the lines, then the one with the lowest number.

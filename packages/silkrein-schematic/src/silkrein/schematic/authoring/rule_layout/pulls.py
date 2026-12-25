@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import Counter
 
+from .guards import guarded
 from .split_nets import HALF
 from .values import CHIPS
 
@@ -27,19 +28,24 @@ def pulls(m):
 def kept_wired(m, named):
     """``{net: [(part, pad)]}``: what stays on one wire of the nets of ``named`` with such a
     resistor. That is all its two-pin parts and one pin, of a chip if there is one, and of the
-    same part for as many nets as can be."""
-    walled, wanted = m.walled(), set(pulls(m).values()) & set(named)
+    same part for as many nets as can be. Of a net that a part protects (:mod:`.guards`) it is the
+    pins of that part and of the connector, and the resistor."""
+    pull = pulls(m)
+    walled, wanted = m.walled(), set(pull.values()) & set(named)
+    guards = guarded(m, set(named) - walled)
     ends = {n: [q for q in m.nodes_of[n] if q[0] in m.dev] for n in wanted - walled}
     many = Counter(r for on in ends.values() for r in {r for r, _p in on})
 
     def rank(q):
         return m.d.kinds.get(q[0]) not in CHIPS, -many[q[0]], q[0], len(q[1]), q[1]
 
-    return {
+    near = {
         n: [min(on, key=rank), *(q for q in m.nodes_of[n] if q[0] in m.two)]
         for n, on in sorted(ends.items())
-        if len(on) > 1
+        if len(on) > 1 and n not in guards
     }
+    return near | {n: [*pins, *(q for q in m.nodes_of[n] if pull.get(q[0]) == n)]
+                   for n, pins in guards.items()}  # fmt: skip
 
 
 def cut_off(nets, kept):

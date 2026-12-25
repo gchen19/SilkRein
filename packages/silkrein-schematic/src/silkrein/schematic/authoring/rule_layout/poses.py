@@ -36,17 +36,29 @@ def turns(m):
 
 
 def standing(m, r):
-    """Upside-down when a pot, or another plain part with a track or a contact between its top
-    and its bottom pin, would have a ground over a signal or a signal over a supply."""
+    """How a plain part stands. A pair of diodes has its common pin at a supply up and at a ground
+    down. A pot, or another plain part with a track or a contact between its top and its bottom
+    pin, is upside-down when it would have a ground over a signal or a signal over a supply."""
     if r in m.strip or r in m.conn or r in m.turn or m.reading.kind(r) in CHIPS | TRANSISTORS:
         return None
     ends = {}
     for _p, n, _t, _a, o in m.dev_pins(r)[0]:
         if o[0] == 0:
             ends.setdefault(o, []).append(n)
+    if m.reading.kind(r) == "diode" and len(ends) == 1:
+        return _pair(m, *ends.popitem())
     if len(ends) != 2 or any(len(v) != 1 or v[0] is None for v in ends.values()):
         return None
     return "x" if level(m, ends[0, -1][0]) < level(m, ends[0, 1][0]) else None
+
+
+def _pair(m, out, nets):
+    """Upside-down when the common pin of a diode pair, which leaves at ``out``, would hang from
+    its supply or stand on its ground: the symbol there points the other way."""
+    if len(nets) != 1 or nets[0] is None:
+        return None
+    way = {2: (0, -1), 0: (0, 1), -1: (0, 1)}.get(level(m, nets[0]), out)
+    return "x" if way != out else None
 
 
 def upright(m, r):

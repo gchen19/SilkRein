@@ -15,11 +15,11 @@ def _marks(d, net):
     return out | {at for at, _way in d.bus_entries} | set(d.ends)
 
 
-def _strands(d, net):
+def _strands(d, net, marks=None):
     """The wires of a net as strands between its marks, forks and ends:
-    ``[(first point, last point, [(a, b)])]``."""
+    ``[(first point, last point, [(a, b)])]``. ``marks``: these points instead of all of them."""
     wires = [(a, b) for n, a, b in d.wires if n == net and a != b]
-    marks = _marks(d, net)
+    marks = _marks(d, net) if marks is None else marks
     points = {p for w in wires for p in w} | marks
     near = defaultdict(set)
     for a, b in wires:
@@ -41,6 +41,14 @@ def _strands(d, net):
             if len(path) > 1:
                 out.append((path[0], path[-1], list(itertools.pairwise(path))))
     return out, marks
+
+
+def wire_paths(d, net):
+    """The wires of a net as paths between its pins, forks and ends, past the names and symbols
+    on the way: ``[[point, ...]]``."""
+    pins = {q.at for r in d.parts for q in d.pins(r) if q.net == net} | set(d.ends)
+    pins |= {at for at, _way in d.bus_entries}
+    return [[p[0] for p in steps] + [steps[-1][1]] for *_e, steps in _strands(d, net, pins)[0]]
 
 
 def way_between(d, net, start, end):

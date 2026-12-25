@@ -13,18 +13,19 @@ from ..part_identity import CONNECTOR
 from ..part_identity.kinds import is_strip
 from .board_names import board_nets
 from .box_need import is_plain
+from .buses import own_names
 from .channels import misfits
 from .connectivity import pieces, place
 from .counts import crossing, metrics
 from .flow import power_flow, stays
 from .known_caps import known_part, users
-from .late_bus import named_bundles
 from .loops import way_between
+from .net_use import is_auto_name
 from .notes import wire_leads_to, wire_shows
 from .pulls import pulls
 from .rail_groups import one_rail
 from .split_nets import real
-from .values import AMPLIFIERS, CHIPS, PLUGS
+from .values import AMPLIFIERS, CHIPS, PLUGS, natural
 
 _OUT = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
 
@@ -242,21 +243,44 @@ def _wired_pulls(s):
 
 
 def _buses(s):
-    """O7."""
-    loose = [f"{len(nets)} signals between {' and '.join(pair)} are joined by name one by one"
-             for pair, nets in named_bundles(s.d, s.m)]  # fmt: skip
+    """O7. The signals of a bundle that somebody named have their names at the pins, and no bus. A
+    bus is for those without a name."""
+    named = {n for ns, *_ in s.d.buses for n in ns if not is_auto_name(n)}
+    wired = {n for n, own in own_names(s.m).items() if _wired_to_own(s, n, own)} - named
+    found = [f"{', '.join(sorted(named, key=natural))} have names of their own and are on a bus"
+             ] * bool(named)  # fmt: skip
+    found += [f"{n} is wired, and the bundle it is of has names at its pins"
+              for n in sorted(wired, key=natural)]  # fmt: skip
     if not s.m.buses and not s.d.buses:
-        return loose or None
+        return found if s.m.at_pins else None
     ends = [at for at, _way in s.d.bus_entries]
     buses = [list(dict.fromkeys(map(real, ns))) for ns in s.m.buses.values()]
     buses += [list(ns) for ns, *_ in s.d.buses if not any(set(ns) <= set(b) for b in buses)]
     entries = {
-        n: sum(at in (a, b) for k, a, b in s.d.wires if k == n for at in ends)
+        n: [s.piece_at(at) for k, a, b in s.d.wires if k == n for at in ends if at in (a, b)]
         for ns in buses
         for n in ns
     }  # a line that runs over the bus enters it and leaves it
-    off = [[n for n in ns if entries[n] < 2] for ns in buses]
-    return loose + [f"{', '.join(ns)} not on the bus" for ns in off if ns]
+    for ns in buses:
+        off = [n for n in ns if len(entries[n]) < 2]
+        found += [f"{', '.join(off)} not on the bus"] * bool(off)
+        away = defaultdict(list)
+        for n in (n for n in ns if n not in off):
+            for r in sorted({q.ref for q in s.on[n] if s.d.kinds.get(q.ref) == "connector"}):
+                if all(s.wire_of(q) not in entries[n] for q in s.on[n] if q.ref == r):
+                    away[r].append(n)
+        found += [f"{', '.join(k)} of {r} not on the bus" for r, k in away.items()]
+    return found
+
+
+def _wired_to_own(s, net, own):
+    """Does a wire of the net join a pin of one of its ``own`` parts to another chip or
+    connector?"""
+    on = defaultdict(set)
+    for q in s.on[net]:
+        if q.ref in s.m.dev:
+            on[s.wire_of(q)].add(q.ref)
+    return any(len(refs) > 1 and refs & own for refs in on.values())
 
 
 def _said(s):
@@ -364,18 +388,30 @@ def _off_the_edge(s):
 
 
 def _turned_away(s, ref):
-    """Does a one-sided connector have most of the parts it is wired to behind its back?"""
+    """Does a one-sided connector have most of the pins it is wired to behind its back?"""
     pins = [q for q in s.d.pins(ref) if q.net]
     if len({q.out for q in pins}) != 1 or not pins[0].out[0]:
         return False
     ahead = [
-        (k.at[0] - q.at[0]) * q.out[0]
+        (far.at[0] - q.at[0]) * q.out[0]
         for q in pins
         if s.m.c(q.net) == "S"
         for k in s.on[q.net]
         if k.ref != ref and s.wire_of(k) == s.wire_of(q)
+        for far in _behind_a_part(s, ref, k)
     ]
     return sum(v < 0 for v in ahead) > len(ahead) / 2
+
+
+def _behind_a_part(s, ref, pin):
+    """What a wire leads to that ends at this pin: a resistor in the line is not the circuit, the
+    chips that its other end is wired to are. The pin itself where there is nothing like that."""
+    other = [q for q in s.d.pins(pin.ref) if q.num != pin.num] if pin.ref in s.m.two else []
+    if len(other) != 1 or not other[0].net or s.m.c(other[0].net) != "S":
+        return [pin]
+    far = [k for k in s.on[other[0].net] if k.ref != ref and k.ref in s.m.dev
+           and s.wire_of(k) == s.wire_of(other[0])]  # fmt: skip
+    return far or [pin]
 
 
 def _mirrored(s, ref, pin):
@@ -398,7 +434,7 @@ _RULES = (
     ("O4", "a decoupling capacitor shows which part it serves", _bypass_shown),
     ("O5", "a feedback tap is always wired, never over a part", _wired_feedback),
     ("O6", "pull-ups and pull-downs are wired", _wired_pulls),
-    ("O7", "eight or more like signals are drawn as a bus", _buses),
+    ("O7", "a bundle of named signals has its names at the pins, one without names a bus", _buses),
     ("O8", "notes and outlines state what the board must keep", _said),
     ("O9", "a filtered supply is wired to a pin that faces its filter", _filtered_supplies),
     ("O11", "VOUT is a rail only where a regulator makes it", _output_rails),
