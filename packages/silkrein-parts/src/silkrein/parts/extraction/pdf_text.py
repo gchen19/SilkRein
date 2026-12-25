@@ -25,6 +25,7 @@ _LEADERS = re.compile(r"\.{4,}|(?:\. ){4,}|\u2026{2,}")
 #: A page with this many dot-leader lines is a table of contents.
 CONTENTS_LEADERS = 5
 
+_DIGITS = re.compile(r"\d")
 _GLYPH = re.compile(r"/g(\d{1,5})(?!\d)")
 #: TrueType fonts number their glyphs from the space, which is glyph 3.
 _GLYPH_TO_ASCII = 29
@@ -111,6 +112,17 @@ class PdfText:
                 text = self._pdftotext(index)
             self._lines[index] = [ln.strip() for ln in text.splitlines() if ln.strip()]
         return self._lines[index]
+
+    def columns(self, index: int) -> str:
+        """The page with its columns kept apart, blank lines and all, as poppler lays it out
+        where that is installed. pypdf's own layout joins neighbouring cells of some tables:
+        a typ of 1.6 and a max of 4 read 1.64 (#821)."""
+        text = self._pdftotext(index)
+        plain = self.plain(index)
+        # a font without a character map gives poppler no digits, and pypdf its glyphs
+        if 2 * len(_DIGITS.findall(text)) < len(_DIGITS.findall(plain)) or not text.strip():
+            text = self._extract(index, extraction_mode="layout")
+        return text if text.strip() else plain
 
     def has_text(self) -> bool:
         """Whether any page has a text layer (a scan has none)."""

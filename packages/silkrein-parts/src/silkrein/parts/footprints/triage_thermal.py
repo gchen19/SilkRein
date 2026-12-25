@@ -357,7 +357,7 @@ class ThermalCheck:
         verdict, report = self._done[index]
         shown = verdict.loss is not None and not verdict.lacks
         why = [x.text for x in verdict.lacks]
-        partial = verdict.loss is not None and verdict.loss.method == "estimate"
+        partial = verdict.loss is not None and verdict.loss.partial
         entry["thermal"] = report
         for name, value in _computed(verdict).items():
             entry["fields"][name] = value
@@ -593,7 +593,20 @@ def thermal_extras(check: ThermalCheck | None, req: PartRequirement, survivors: 
     warnings = [f"part_thermal names {', '.join(stray)}, which is no candidate's MPN"] \
         if stray else []
     return {"thermal": check.summary(survivors, asked)}, [
-        *warnings, *_curve_warnings(check)]
+        *warnings, *_unswitched(check, req, survivors), *_curve_warnings(check)]
+
+
+def _unswitched(check: ThermalCheck, req: PartRequirement, survivors: list[dict]) -> list[str]:
+    """Name the MOSFETs whose computed figures leave out the switching loss that the stated
+    frequency brings (#818): the largest die then looks the coolest."""
+    if req.part_class != "mosfet":
+        return []
+    without = [str(e["listing"].get("mpn") or "?") for e in survivors
+               if (loss := check.verdict(e["listing"]).loss) is not None and loss.partial]
+    return [(f"power_loss and junction_temperature are of conduction alone for "
+             f"{', '.join(without)}: the switching loss that the stated frequency brings needs "
+             f"part_thermal.transition_time and operating_point.input_voltage. Without it a "
+             f"larger and slower FET looks better than it is")] if without else []
 
 
 def _not_used(refused: list[Refused]) -> list[str]:

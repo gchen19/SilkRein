@@ -37,6 +37,7 @@ from silkrein.parts.extraction import bench_cost
 from silkrein.parts.extraction import electrical_characteristics as EC
 from silkrein.parts.extraction import electrical_characteristics_extractor as X
 from silkrein.parts.extraction.model_config import DEFAULT_EXTRACTION_MODEL
+from silkrein.parts.extraction.pdf_text import PdfText
 from silkrein.parts.footprints.triage_conditions import (
     CONDITION_UNITS,
     SENSED,
@@ -153,18 +154,12 @@ def _open(pdf: Path | str) -> Any:
 
 def _read_pages(pdf: Path | str, numbers: Iterable[int]) -> dict[int, tuple[str, str]]:
     """``{page from 1: (text with its columns kept, plain text)}``. Only the first
-    shows whether a lone number is a MIN, a TYP or a MAX; it falls back to the
-    second where pypdf's layout mode fails."""
-    reader = _open(pdf)
-    out = {}
+    shows whether a lone number is a MIN, a TYP or a MAX
+    (:meth:`~.pdf_text.PdfText.columns`)."""
+    pages, out = PdfText(pdf), {}
     for n in numbers:
-        plain = X._page_text(reader.pages[n - 1], str)
-        try:
-            text = reader.pages[n - 1].extract_text(extraction_mode="layout") or plain
-        except Exception:
-            text = plain
-        lines = "\n".join(ln.rstrip() for ln in text.splitlines())
-        out[n] = (re.sub(r"\n{3,}", "\n\n", lines), plain)
+        lines = "\n".join(ln.rstrip() for ln in pages.columns(n - 1).splitlines())
+        out[n] = (re.sub(r"\n{3,}", "\n\n", lines), pages.plain(n - 1))
     return out
 
 
@@ -202,9 +197,22 @@ def _claims(r: dict) -> list[tuple[str, float]]:
             *dict.fromkeys((where, abs(v)) for where, v in ends)]
 
 
-def _on_page(where: str, v: float, printed: set[float]) -> bool:
+def _joined(r: dict, printed: set[float]) -> set[float]:
+    """The row's own numbers that its page has only run together, as pypdf reads some tables:
+    178 and 350 as 178350 (#821)."""
+    cells = [abs(r[b]) for b in ("min", "typ", "max") if r.get(b) is not None]
+    runs = [cells[i:j] for i in range(len(cells)) for j in range(i + 2, len(cells) + 1)]
+    return {v for run in runs if _number("".join(f"{v:g}" for v in run)) in printed for v in run}
+
+
+def _number(text: str) -> float | None:
+    return float(text) if _NUMBER.fullmatch(text) else None
+
+
+def _on_page(where: str, v: float, printed: set[float], joined: set[float]) -> bool:
     """A supply from rail to rail may be printed by its half: ±2.5 V is 5 V."""
-    return v in printed or (where == "measured_at.vs" and v / 2 in printed)
+    return v in printed or (where == "measured_at.vs" and v / 2 in printed) \
+        or (where in ("min", "typ", "max") and v in joined)
 
 
 def _disagree(rows: list[dict]) -> list[dict]:
@@ -267,7 +275,8 @@ def check_numbers(rows: list[dict], pdf: Path | str) -> dict:
             "not_on_page": [{"row": i, "parameter": r["parameter"], "page": r["page"],
                              "where": where, "value": v}
                             for i, r, where, v in wanted
-                            if not _on_page(where, v, printed[r["page"]])],
+                            if not _on_page(where, v, printed[r["page"]],
+                                            _joined(r, printed[r["page"]]))],
             "conditions_disagree": _disagree(rows), "conditions_not_stated": _not_stated(rows),
             "quantity_left_out": _unlabelled(rows),
             "senses_not_stated": [i for i, r in enumerate(rows)

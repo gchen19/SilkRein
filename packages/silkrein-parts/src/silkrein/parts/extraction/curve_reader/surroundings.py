@@ -354,13 +354,17 @@ def told_apart_by(labels: list[str]) -> set[str]:
 
 
 def conditions_of(label: str | None, plot_texts: list[str], page_text: str | None,
-                  shown: set[str], differs: set[str], volts: str | None = None) -> Conditions:
+                  shown: set[str], differs: set[str], volts: str | None = None, *,
+                  named: bool = True) -> Conditions:
     """The conditions of one series. ``shown`` are the quantities of the plot's own axes,
     which are no conditions, and ``differs`` what only the label can give
     (:func:`told_apart_by`): a unit in it keeps the page's conditions of that kind out.
     Where the label and the plot disagree neither is taken. A range in the page's header is
     that of its table of values: a curve is drawn at one point of it, so it is left out.
-    ``volts`` is what the plot's labels are if they are all bare (:func:`bare_voltages`)."""
+    ``volts`` is what the plot's labels are if they are all bare (:func:`bare_voltages`).
+    ``named`` is false where several curves share a plot and nothing says in what they differ:
+    it may be what the page's header gives, 25 °C for one and 125 °C for the other, so no
+    curve takes the header's (#822)."""
     said = f"{volts.upper()} = {label}" if volts and label else label
     own, plot, page = (read_conditions("; ".join(map(_plain, t)) or None)
                        for t in ([said] if said else [], plot_texts,
@@ -373,7 +377,7 @@ def conditions_of(label: str | None, plot_texts: list[str], page_text: str | Non
                    - shown - differs)
     out |= _as_dict(own, own.spans.keys() - clash - shown)
     vague = _kinds(own) | _kinds(plot) | differs
-    points = {k for k, (low, high) in page.spans.items() if low == high}
+    points = {k for k, (low, high) in page.spans.items() if low == high and named}
     free = {k for k in points if k not in out and k not in clash | shown | differs
             | own.unsure | plot.unsure and CONDITION_UNITS[k] not in vague}
     if free:

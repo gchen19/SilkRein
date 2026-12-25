@@ -48,6 +48,9 @@ _SMALL_SHARE = 0.05
 _NO_LOAD_IQ = ("the supply current is the one without load: a bipolar regulator's ground "
                "current rises with its load")
 _ESTIMATED = "an estimate from RDS(on): give an efficiency curve for this input and output"
+_SWITCHED = ("switching loss: the whole supply at the full load current over the stated "
+             "transition_time, twice in each cycle; the charge of the output capacitance and of "
+             "a diode's recovery are not in it")
 #: A part's own frequency is within this share of the one it is listed with.
 _SAME_FREQUENCY = 0.2
 _TYPICAL = "the efficiency is a typical part's, not a guaranteed one"
@@ -126,6 +129,7 @@ class Loss:
                                     # or another part's is in it
     vout: float | None = None       # the output voltage of this corner
     larger: tuple[str, ...] = ()    # why the part's own loss may be less than ``nominal``
+    partial: bool = False           # a term that the project brings is not in it
 
     def at(self, t_c: float) -> tuple[float, float, float | None]:
         rows = [t.at(t_c) for t in self.terms]
@@ -437,7 +441,7 @@ def _estimate(case: Case, vin: float, load: float, why: list[str]) -> Loss:
         iq, more = _standing(case, abs(vin), [])
         return Loss("estimate", vin, load, tuple(iq), (*lacks, *more, Lack(
             "a controller with external FETs: their loss is not the part's, and its gate "
-            "drive loss needs their gate charge")), unknown=True)
+            "drive loss needs their gate charge")), unknown=True, partial=True)
     terms: list[Term] = []
     four = case.part_class == "power_module" or (case.part_class == "buck_boost"
                                                  and _signed(case, vin) > 0)
@@ -470,7 +474,7 @@ def _estimate(case: Case, vin: float, load: float, why: list[str]) -> Loss:
     lacks += [*more, Lack("gate drive, dead time, inductor ripple and the current that "
                           "rises with the loss itself")]
     return Loss("estimate", vin, load, (*terms, *iq), tuple(lacks), unknown=unknown,
-                notes=(_ESTIMATED,), larger=_more_than(
+                notes=(_ESTIMATED,), partial=True, larger=_more_than(
                     case, (*terms, *iq), high_side_rds_on="high-side FET",
                     low_side_rds_on="low-side FET", quiescent_current="supply current"))
 
@@ -491,17 +495,34 @@ def _switcher(case: Case, vin: float, load: float) -> Loss:
     return loss or _table_loss(case, vin, load) or _estimate(case, vin, load, why)
 
 
-def _mosfet(case: Case, _vin: float | None, load: float) -> Loss:
+def _switched(case: Case, vin: float, load: float) -> tuple[Term | None, Lack | None]:
+    """What a MOSFET loses by switching the supply at the load current at the stated
+    frequency (#818): half the product of the two over both edges of each cycle. It needs
+    how long an edge takes, which depends on the driver and which no listing gives."""
+    if "frequency" not in case.point:
+        return None, None
+    needs = [*(["part_thermal.transition_time"] if case.chip.transition_s is None else []),
+             *(["operating_point.input_voltage"] if "supply" not in case.point else [])]
+    if needs:
+        return None, Lack(f"switching loss, which the stated frequency brings: give "
+                          f"{' and '.join(needs)}")
+    low, high = (abs(vin) * load * case.chip.transition_s * f for f in case.span("frequency"))
+    return Term("switching loss", high, low, high), None
+
+
+def _mosfet(case: Case, vin: float, load: float) -> Loss:
     if "gate drive" not in case.point:
         return Loss("computed", None, load, (), unknown=True, lacks=(
             Lack("on-resistance: state operating_point.gate_voltage"),))
     term, lacks = _resistance(case, "rds_on", "on-resistance", load * load)
-    notes = ("conduction only: a FET that switches also has switching loss",)
-    if "frequency" in case.point:
-        lacks.append(Lack("switching loss, which the stated frequency brings"))
-    terms = (term,) if term else ()
-    return Loss("computed", None, load, terms, tuple(lacks), notes, unknown=term is None,
-                larger=_more_than(case, terms, rds_on="on-resistance"))
+    switching, lack = _switched(case, vin, load)
+    notes = (_SWITCHED if switching else
+             "conduction only: a FET that switches also has switching loss",)
+    terms = tuple(t for t in (term, switching) if t)
+    return Loss("computed", vin if switching else None, load, terms,
+                (*lacks, *([lack] if lack else [])), notes, unknown=term is None,
+                larger=_more_than(case, terms, rds_on="on-resistance"),
+                partial=lack is not None)
 
 
 def _load_switch(case: Case, vin: float, load: float) -> Loss:

@@ -47,7 +47,11 @@ _COLUMNS = re.compile(rf"\bmin\.?{_NOTE}\s+typ\.?{_NOTE}\s+max\b|\bmin\s*/\s*typ
 _REVISION = re.compile(r"revision\s*history|document\s*revision|changes\s*from\s*revision",
                        re.IGNORECASE)
 _TOC = re.compile(r"table\s*of\s*contents", re.IGNORECASE)
-_LEADER = re.compile(r"\.{6,}|(?:\. ){6,}")
+# "Pin Functions ........ 4", but not "Maximum Junction Temperature ........ 150°C", a rating
+# that Microchip prints so above its table (#820)
+_LEADER = re.compile(
+    r"(?:\.{6,}|(?:\. ){6,})(?=\s*(?:\d{1,3}(?![\d.]|\s?(?:°|%|[mkµμunp]?(?:[VAWsΩCK]|Hz)\b))|$))",
+    re.MULTILINE)
 
 
 def _quantity_lines() -> str:

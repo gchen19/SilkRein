@@ -474,10 +474,15 @@ def _candidate_from_lcsc(query: str, lcsc_id: str, meta: dict) -> dict:
     LCSC exposes no parametric keyword search through our backend — only a
     best-match resolve to a single LCSC part number — so stock/price/spec
     fields stay ``None`` by design (``id_only`` marks it).
+
+    ``mpn`` is the number of the part that was found: for a search in words the query is no
+    part number, and triage would match no datasheet table by it (#824). A number that was
+    asked for stays as it was written, since the hit is proven to be that order code.
     """
+    found = (meta.get("matched_model") or meta.get("matched_name")) if meta.get("keyword") else None
     return {
-        "mpn": query,
-        "manufacturer": None,
+        "mpn": found or query,
+        "manufacturer": meta.get("matched_brand") if found else None,
         "description": meta.get("matched_name"),
         "unit_price": None,
         "currency": None,
