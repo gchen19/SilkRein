@@ -9,10 +9,12 @@ import collections
 
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.rule_layout import draw
+from silkrein.schematic.authoring.rule_layout import arrange, draw
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.loops import way_between
 from silkrein.schematic.authoring.rule_layout.net_use import is_auto_name
+from silkrein.schematic.authoring.rule_layout.reading import Reading
+from silkrein.schematic.authoring.rule_layout.split_nets import real
 
 from tests._circuits_366 import nobody_named, written
 
@@ -139,3 +141,31 @@ def test_the_part_that_protects_a_connector_is_wired_to_it(chip):
     assert set(_said(d)) == ({f"D{i}" for i in range(8)} if chip else set())
     assert _o7(result).met is not False
     assert netcheck(d) == set()
+
+
+def test_a_tangle_behind_a_clamp_is_named_on_the_far_side_only():
+    """The names come after the first search, which left each resistor on the whole net. It goes on
+    with the half of the net that the resistor has now."""
+    lines = [f"A{i}: J1.{i + 1} D1.{i + 1} R{i + 1}.1\nB{i}: R{i + 1}.2 U1.{i + 2}"
+             for i in range(8)]
+    parts = "\n".join(f"R{i} | 33" for i in range(1, 9))
+    spec = written("J1 | HOST | x9\nD1 | TPD8F003 | Power_Protection:TPD8F003 | "
+                   f"Package_SON:Texas_X2SON-16_1.7x3.3mm_P0.4mm\nU1 | 74HC573 | {_LATCH}\n{parts}",
+                   "\n".join([*lines, "GND: J1.9 D1.17 U1.10 U1.1", "+5V: U1.20 U1.11"]))
+    reading = Reading(spec)
+    task = arrange.Task(reading, reading.source, 60)
+    nets = {f"A{i}" for i in range(8)}
+    best = arrange.first(task)
+    new = arrange.again(task, best, nets, 1, -1e9)
+    assert new is not best
+    m = new.m
+    for i in range(8):
+        near, = (n for n in m.nodes_of if n == f"A{i}")
+        assert {r for r, _p in m.nodes_of[near]} == {"J1", "D1"}
+        far = next(n for n in m.nodes[f"R{i + 1}"].nets if real(n) == f"A{i}")
+        assert far != near
+        for s in new.sols:
+            if f"R{i + 1}" in s.opt:
+                assert s.opt[f"R{i + 1}"]["left"] in m.nodes[f"R{i + 1}"].nets
+            for r in ("J1", "D1"):
+                assert near not in s.opt.get(r, {}).get("lab", ())

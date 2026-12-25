@@ -32,14 +32,19 @@ def guarded(m, nets):
     guards, out = clamps(m), {}
     plugs = {r for r in m.dev if m.d.kinds.get(r) in PLUGS}
     for n in sorted(nets) if guards and plugs else ():
-        on = m.nodes_of.get(n, ())
-        pins = [q for q in on if q[0] in guards | plugs]
-        if {r for r, _p in pins} & guards and {r for r, _p in pins} & plugs:
+        pins = [q for q in m.nodes_of.get(n, ()) if q[0] in guards | plugs]
+        on = {r for r, _p in pins}
+        if on & guards and on & plugs:
             out[n] = pins
     return out
 
 
 def wired_whole(m, nets):
-    """Those of the nets that go no further than such a part and its connector."""
-    return {real(n) for n, pins in guarded(m, nets).items()
-            if {r for r, _p in pins} >= {r for r, _p in m.nodes_of[n] if r in m.dev}}  # fmt: skip
+    """Those of the nets that go no further than such a part and its connector, neither to another
+    chip nor through a part in the path."""
+    on = {*m.dev, *(r for r, _a, _b in m.S)}
+
+    def beyond(n):
+        return {r for r, _p in m.nodes_of[n] if r in on} - {r for r, _p in m.guards[n]}
+
+    return {real(n) for n in {*nets} & {*m.guards} if not beyond(n)}

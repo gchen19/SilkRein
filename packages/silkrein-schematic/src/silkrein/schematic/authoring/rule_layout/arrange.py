@@ -154,7 +154,7 @@ def _arranged(task, found, effort, tell):
     """The arrangement that begins as ``found``, with a search for every group it has no start of.
     ``tell`` hears after each group what there is now."""
     m, b, svs = _groups(task, found.named)
-    near = _where(found.near, found.named | set(m.busof) | b.cut) if found.near else None
+    near = _where(m, found.near, found.named | set(m.busof) | b.cut) if found.near else None
     sols = []
     for sv, start in itertools.zip_longest(svs, found.starts):
         sols.append(redo(sv, start) if start else improve(sv, effort, task.stop, near))
@@ -180,14 +180,18 @@ def _groups(task, named):
     return m, b, [Solver(m, b, c, task.wide) for c in groups_of(m, b)]
 
 
-def _where(starts, done):
+def _where(m, starts, done):
     """``({node: column}, {node: options})`` of an arrangement. The nets of ``done`` keep no name
-    at a single part: each of their wires ends in one anyway, or runs into a bus."""
+    at a single part: each of their wires ends in one anyway, or runs into a bus. A net may be in
+    two halves by now: a part in the path has the half that the model ``m`` gives it."""
     lay, opt = {}, {}
     for at, options, _order in starts:
         lay |= at
         for n, o in options.items():
             opt[n] = {k: v for k, v in o.items() if k != "lab"}
+            if "left" in o and n in m.nodes:
+                here = {real(k): k for k in m.nodes[n].nets}
+                opt[n]["left"] = here.get(real(o["left"]), m.left.get(n))
             if lab := tuple(k for k in o.get("lab", ()) if k not in done):
                 opt[n]["lab"] = lab
     return lay, opt

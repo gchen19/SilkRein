@@ -18,6 +18,7 @@ from .buses import loose_bundles
 from .cost import name_price
 from .counts import crossing
 from .grid import G
+from .guards import wired_whole
 from .net_use import is_auto_name
 from .paint import draw_solution, tidy
 from .sheet import Drawing
@@ -42,7 +43,8 @@ def untangle(task):
     best = first(task)
     if task.stop.why or settled:
         return best
-    unlike = frozenset(n for ns in loose_bundles(best.m) for n in ns)
+    unlike = {n for ns in loose_bundles(best.m) for n in ns}
+    unlike = frozenset(n for n in unlike if real(n) not in wired_whole(best.m, unlike))
     if unlike and _load(best) >= SHEET and not task.ended():
         best = again(task, best, best.named | unlike, SHARE, BUNDLE_GAIN)
     missed = set()
@@ -70,9 +72,10 @@ def _parts(m, net):
 def _bundles(a, load):
     """``{parts: nets}`` of the heavy nets that run between the same chips and connectors, the
     heaviest bundle first. A net has no room for its name where pins stand closer than names, a
-    feedback is always wired (O5), and a signal that nobody named stays a wire (O7)."""
+    feedback is always wired (O5), so is a clamp to its connector (O16), and a signal that nobody
+    named stays a wire (O7)."""
     by, never = defaultdict(set), _close(a.m) | _feedback(a.m)
-    never |= {n for n in load if is_auto_name(real(n))}
+    never |= {n for n in load if is_auto_name(real(n)) or real(n) in wired_whole(a.m, load)}
     for n, w in load.items():
         if w >= HEAVY and a.m.c(n) == "S" and n not in a.m.busof and n not in never:
             by[frozenset(_parts(a.m, n) & set(a.m.dev))].add(n)
