@@ -273,6 +273,8 @@ def _cmd_generate_part(args: argparse.Namespace) -> int:
         allow_fetch=not args.no_fetch,
         allow_extract=not args.no_extract,
         allow_lcsc_fallback=not args.no_lcsc,
+        allow_cern=not args.no_cern,
+        cern_part=args.cern_part,
         allow_digikey_fallback=not args.no_digikey,
         allow_pinout_pass=not args.no_pinout_pass,
     )
@@ -487,6 +489,14 @@ def main(argv: list[str] | None = None) -> int:
     gpart.add_argument(
         "--no-extract", action="store_true",
         help="refuse to spend API tokens — use only existing extraction checkpoints",
+    )
+    gpart.add_argument(
+        "--no-cern", action="store_true",
+        help="Do not ask CERN's KiCad libraries.",
+    )
+    gpart.add_argument(
+        "--cern-part",
+        help="Use this entry of CERN's index, as a refusal of it names them.",
     )
     gpart.add_argument(
         "--no-lcsc", action="store_true",

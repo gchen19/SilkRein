@@ -2,7 +2,8 @@
 
 Backends turn a part identifier (manufacturer + part number, or MPN alone)
 into a Footprint. Concrete backends live alongside this module and are wired
-through ``registry.py``: LCSC/EasyEDA (``lcsc.py``), DigiKey + Ultra Librarian
+through ``registry.py``: CERN's KiCad libraries (``cern.py``), LCSC/EasyEDA
+(``lcsc.py``), DigiKey + Ultra Librarian
 (``digikey.py`` / ``ultralibrarian.py``), and KiCad's built-in libraries
 (``kicad_builtin.py``) are full CAD sources; ``mouser.py`` is metadata/price/
 stock only (no CAD); ``snapeda.py`` is retired (unverified stub, not

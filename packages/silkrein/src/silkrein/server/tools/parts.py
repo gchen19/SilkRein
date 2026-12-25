@@ -65,6 +65,8 @@ def generate_part(
     allow_kicad_lib: bool = True,
     banking: str = "auto",
     multi_unit: str = "auto",
+    allow_cern: bool = True,
+    cern_part: str | None = None,
 ) -> dict:
     """Generate a complete KiCad part (``.kicad_mod`` + ``.kicad_sym``) for
     ``part_number`` — agent says "make me an LM7805" and gets both files.
@@ -73,20 +75,24 @@ def generate_part(
     comes after. Sources, in the order they are asked:
       1. **``ul_bundle``** — an Ultra Librarian export (dir or .zip) you chose
          for this part. UL has no download API: log in, export the part as a
-         KiCad bundle, pass its path.
+         KiCad bundle, pass its path. Or **``cern_part``**, an entry a refusal
+         of source 5 named.
       2. **KiCad's stock libraries** (``allow_kicad_lib``) — free, local. Taken
          only when the part number proves the package (``NE555DR`` is KiCad's
          ``NE555D`` on a reel); otherwise ``warnings`` name the candidates.
       3. **``ul_dir``** — a folder of UL exports, searched by part number.
       4. **Checkpoint** — an earlier extraction of this part. Zero API cost.
-      5. **LCSC / EasyEDA** (``allow_lcsc_fallback``) — exact part number only.
+      5. **CERN's KiCad libraries** (``allow_cern``) — 20,000 order codes, free,
+         no key; strong on connectors. A part drawn in several ways is not taken:
+         the reason names the entries for ``cern_part``.
+      6. **LCSC / EasyEDA** (``allow_lcsc_fallback``) — exact part number only.
          Free, no key; community CAD, so compare it with the datasheet.
-      6. **Local PDF** — a ``datasheet.pdf`` in the corpus. One extraction
+      7. **Local PDF** — a ``datasheet.pdf`` in the corpus. One extraction
          (~$0.50, ~30s), saved as a checkpoint.
-      7. **Fetch + extract** (``allow_fetch``) — downloads the manufacturer's
+      8. **Fetch + extract** (``allow_fetch``) — downloads the manufacturer's
          PDF first. If ``manufacturer`` is omitted, the part-number prefix is
          used to guess (TI ``LM``/``SN``/``TPS``, ST ``STM``, …).
-      8. **DigiKey** (``allow_digikey_fallback``, OFF by default) — its API
+      9. **DigiKey** (``allow_digikey_fallback``, OFF by default) — its API
          returned 0 usable CAD in a live test; use ``find_parts`` for metadata.
 
     A source that fails is recorded and the next one is asked: the reasons are
@@ -99,9 +105,10 @@ def generate_part(
     part is never served: the next source is asked.
 
     Set ``allow_extract=False`` to refuse the API-token-spending steps
-    (6, 7). Set ``allow_fetch=False`` to refuse PDF downloads but still allow
-    LCSC. For a part built from the datasheet, set ``allow_kicad_lib=False``
-    and ``allow_lcsc_fallback=False``.
+    (7, 8). Set ``allow_fetch=False`` to refuse PDF and CERN downloads
+    (CERN then has only what an earlier call fetched) but still allow LCSC.
+    For a part built from the datasheet, set ``allow_kicad_lib=False``,
+    ``allow_cern=False`` and ``allow_lcsc_fallback=False``.
 
     **Pinout second pass** (``allow_pinout_pass=True`` default): when an
     extraction has fewer pins than the package, or pins without names, a second
@@ -123,8 +130,8 @@ def generate_part(
     plan is in ``banks["units"]``.
 
     Returns a dict with: ``ok``, ``source`` (``"ultralibrarian" |
-    "kicad_builtin" | "checkpoint" | "lcsc" | "local_pdf" | "fetched_pdf" |
-    "digikey"``), ``kicad_mod_path``, ``kicad_sym_path``, ``verification``,
+    "kicad_builtin" | "checkpoint" | "cern" | "lcsc" | "local_pdf" |
+    "fetched_pdf" | "digikey"``), ``kicad_mod_path``, ``kicad_sym_path``, ``verification``,
     ``family_canonical``, ``ref_prefix``, ``tokens``, ``estimated_cost_usd``,
     ``banks``, ``pin_renames``, ``warnings``, ``error``. Both files are usable in
     KiCad — drop the .pretty into a project's footprint search path and add the
@@ -146,6 +153,8 @@ def generate_part(
         allow_kicad_lib=allow_kicad_lib,
         banking=banking,
         multi_unit=multi_unit,
+        allow_cern=allow_cern,
+        cern_part=cern_part,
     )
     return result.to_dict()
 

@@ -3744,6 +3744,13 @@ Method: `design/footprint_symbol_methodology_570.md`.
 - A slotted plated hole becomes a round hole of the larger size, with a review reason.
 - A height limit is only a drawing on `Cmts.User` and a warning. No DRC rule checks it.
 - `vqfn_rhl0020a` puts its lands at 1.5 / 2.05 mm; KiCad's stock part has 1.65 / 2.15 mm.
+- CERN's libraries (#827) have few recent parts: 6 of the 24 in `tests/datasets/live_parts`.
+  An exposed pad may be the size of the mask opening: TPS54331DDA has 2.4 x 3.1 mm where
+  the datasheet prints 4.89 x 2.94 mm of copper. Many connectors have no courtyard. Of 647
+  order codes there are several footprints, and `generate_part` refuses until `cern_part`
+  names one. Its IPC-7351 names are read, so most lands are compared with KiCad's; that
+  check passes the small exposed pad above. An `input` pin may be a supply (31 of 884 compared), which ERC does not see.
+  The commit is pinned in `footprints/cern_library.py` and moves only by a change there.
 - LCSC parts are EasyEDA community drawings, often turned against KiCad's. The
   verification says so when it finds it; check the rotation in the placement file.
 
