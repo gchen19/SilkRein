@@ -881,16 +881,16 @@ def build_project(
             "mounting_holes": [{"at_mm": [5, 5], "diameter_mm": 3.2,
                                 "keepout_diameter_mm": 7}],
             "design_rules": {"default_track_width_mm": 0.25},  # else fab defaults
-            "controlled_impedance": True,      # back-solve dielectric heights
-            "impedance_targets": [{"net": "HS_CLK", "z0": 50, "width_mm": 0.2}]
+            "controlled_impedance": True,      # solve the trace widths
+            "impedance_targets": [{"net": "HS_CLK", "z0": 50}]
         }
 
     A 4-/6-layer board emits a real ``In*.Cu`` stack + ``(stackup …)`` and
     writes the Default net class into the ``.kicad_pro``. An ``outline_polygon``
     item may be an arc, ``{"mid": [x, y], "end": [x, y]}``; a cutout is a
     ``rect_mm``, ``polygon`` or ``at_mm`` + ``diameter_mm``. ``controlled_impedance``
-    back-solves heights so ``impedance_targets`` nets hit Z0
-    (``"impedance_solve": "width"``: solves widths). Geometry under the fab's minimum
+    solves the widths that give ``impedance_targets`` nets their Z0
+    (``"impedance_solve": "height"``: solves heights). Geometry under the fab's minimum
     is refused at parse; check with ``validate_against_fab``.
 
     **Board floorplan.** The placer (``place_board``, see "Where parts go") puts connectors
