@@ -29,7 +29,8 @@ reads TOML with its standard library, and TOML has dates.
 | how far a spec's own `design_rules.min_*` may go down | published |
 | `.kicad_pro` / `.kicad_dru` rules, default net class, stackup | design default |
 | gap between the two pads of a passive | design default: KiCad's DRC grades it with that rule |
-| other panel figures, silkscreen, stencil, fiducials | design default |
+| distance of a panel's fiducials from its edge | published; without one, the middle of the rail |
+| other panel figures, silkscreen, stencil, a board's own fiducials | design default |
 | BGA escape table and its `floors` | design default, but for the via hole clearance |
 
 Some figures have rules of their own in KiCad's custom rule file, because KiCad's board

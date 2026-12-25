@@ -5347,6 +5347,21 @@ one ring minimum for vias and pads. A build on a JLC profile therefore adds a
 
 ---
 
+## Silkscreen and fiducials on JLC: 1.0 mm text, 3.85 mm from the edge (#832)
+
+- **The silk ladder has no room to shrink on a JLC profile.** Designators are emitted
+  1.0 mm tall and JLCPCB calls anything shorter unidentifiable, so a colliding one is
+  moved or left out. On the guard's `daq_node` board that is 4 designators left out
+  instead of 1. Connector pin labels are 1.0 mm there and 0.8 mm elsewhere.
+- **Pin labels keep a 0.1 mm stroke on every profile**, under the 0.15 mm JLCPCB
+  publishes.
+- **The HDI profile has no silkscreen figures** and keeps the 0.8 mm floor.
+- **A panel's fiducials sit 3.85 mm from its edge only where the fab publishes a
+  distance**; on other profiles they stay in the middle of the rail. In a rail too
+  narrow for the mask opening at 3.85 mm they move outwards.
+
+---
+
 ## Small holes in a footprint's own pads: a pad-only rule on JLC, a warning elsewhere (#548)
 
 KiCad has one `min_through_hole_diameter` for vias and pads. The JLC standard
