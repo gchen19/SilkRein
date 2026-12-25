@@ -360,14 +360,25 @@ def _change_row(new: dict, was: dict | None) -> dict | None:
     return row if changed else None
 
 
+def _gone(new: dict) -> bool:
+    """``new`` says the record's file is there no longer: a tool removed it. (A result
+    may be kept nowhere, and a fab profile is in no file.)"""
+    return (new["kind"] == INTENT and new["hash_of"] == "bytes"
+            and new["path"] is None and new["sha256"] is None)
+
+
 def record_run(project: Project, entries: list[dict], before: dict[str, dict],
                tool: str) -> dict:
     """What a wired tool calls when it has written its records: update their entries,
-    and append one change when an intent record is not what the index said."""
-    updated = [e["record"] for e in entries if put_entry(project, e)]
+    and append one change when an intent record is not what the index said. A record whose
+    file the tool removed (an entry with no path and no hash) leaves the index."""
+    updated = [e["record"] for e in entries if not _gone(e) and put_entry(project, e)]
     rows = [row for e in entries if e["kind"] == INTENT
             if (row := _change_row(e, before.get(e["record"])))]
     change = add_change(project, tool=tool, request=None, records=rows) if rows else None
+    for name in (e["record"] for e in entries if _gone(e)):
+        (project.index / f"{name}.json").unlink(missing_ok=True)
+        updated.append(name)
     return {"recorded": True, "index": str(project.root), "updated": updated,
             "change": change}
 
