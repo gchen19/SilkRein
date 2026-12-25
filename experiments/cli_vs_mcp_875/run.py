@@ -1,9 +1,10 @@
-"""MCP tools against the `silkrein` command, on the same tasks.          PAID MODEL RUNS
+"""Two ways to reach the same tools, on the same tasks.                 PAID MODEL RUNS
 
 usage: run.py OUT MODEL REPS [TASK,TASK ...]
 
 One pair at a time: both arms of a task start together, so whatever else the machine does
-weighs on both. Needs root (a private /tmp per run) and, in the environment, SILKREIN_REPO
+weighs on both. EVAL_ARMS names the two: `mcp,cli` (default) or `mcp,short`.
+Needs root (a private /tmp per run) and, in the environment, SILKREIN_REPO
 (the checkout, with kicad_mcp/.venv), EVAL_FX (the task folders) and EVAL_WORK (scratch).
 The KiCad bind mount fits a KiCad unpacked in /opt/kicad10; drop it for another."""
 import json
@@ -23,6 +24,7 @@ REPO, FX, WORK = (Path(os.environ[k]) for k in ("SILKREIN_REPO", "EVAL_FX", "EVA
 SILKREIN = REPO / "kicad_mcp/.venv/bin/silkrein"
 OUT, MODEL, REPS = Path(sys.argv[1]).resolve(), sys.argv[2], int(sys.argv[3])
 CHOSEN = sys.argv[4].split(",") if len(sys.argv) > 4 else list(TASKS)
+ARMS = os.environ.get("EVAL_ARMS", "mcp,cli").split(",")
 SESSION = ("CLAUDE_CODE_SESSION", "CLAUDE_CODE_CHILD", "CLAUDE_CODE_REMOTE", "CLAUDE_CODE_MESS",
            "CLAUDE_CODE_ADDITIONAL", "CLAUDE_CODE_ARTIFACT", "CLAUDE_EFFORT", "CCR_",
            "SESSION_", "CLAUDECODE", "AI_AGENT")
@@ -49,10 +51,13 @@ def one(task, arm, rep):
     env = {k: v for k, v in os.environ.items() if not k.startswith(SESSION)}
     env |= {"TMPDIR": "/tmp", "KICAD_MCP_STALENESS": "0"}
     tools = "Bash,Read,Write,Edit"
-    if arm == "mcp":
+    if arm != "cli":
         env["ENABLE_TOOL_SEARCH"] = "true"
         tools += ",ToolSearch"
         server = {"command": str(SILKREIN), "env": {"KICAD_MCP_STALENESS": "0"}}
+        if arm == "short":
+            server |= {"command": str(SILKREIN.with_name("python")),
+                       "args": [str(Path(__file__).with_name("short_server.py"))]}
         (w / "tmp/mcp.json").write_text(json.dumps({"mcpServers": {"silkrein": server}}))
         extra = ["--mcp-config", "/tmp/mcp.json", "--allowedTools", tools + ",mcp__silkrein"]
     else:
@@ -88,4 +93,4 @@ pairs = [(t, r) for r in range(REPS) for t in CHOSEN]
 random.Random(875).shuffle(pairs)
 with ThreadPoolExecutor(2) as pool:
     for task, rep in pairs:
-        list(pool.map(lambda arm, t=task, r=rep: one(t, arm, r), ("mcp", "cli")))
+        list(pool.map(lambda arm, t=task, r=rep: one(t, arm, r), ARMS))

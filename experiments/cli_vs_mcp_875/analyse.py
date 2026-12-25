@@ -1,4 +1,6 @@
-"""Ratios, intervals and permutation p.  usage: analyse.py SCORES.json"""
+"""Ratios, intervals and permutation p.  usage: analyse.py SCORES.json [ARM,ARM]
+
+Everything is the second arm against the first; `mcp,cli` unless named."""
 import json
 import math
 import random
@@ -9,7 +11,8 @@ from pathlib import Path
 from tasks import NEW
 
 ROWS = json.loads(Path(sys.argv[1]).read_text())
-ARMS = ("mcp", "cli")
+ARMS = tuple(sys.argv[2].split(",")) if len(sys.argv) > 2 else ("mcp", "cli")
+BASE, OTHER = ARMS
 N = 4000
 
 
@@ -27,9 +30,9 @@ def cells(rows, key):
 def effect(cs, ratio):
     """Every task and model weighs the same."""
     if ratio:
-        return math.exp(mean([mean([math.log(max(v, 1e-6)) for v in c["cli"]])
-                              - mean([math.log(max(v, 1e-6)) for v in c["mcp"]]) for c in cs]))
-    return mean([mean(c["cli"]) - mean(c["mcp"]) for c in cs])
+        return math.exp(mean([mean([math.log(max(v, 1e-6)) for v in c[OTHER]])
+                              - mean([math.log(max(v, 1e-6)) for v in c[BASE]]) for c in cs]))
+    return mean([mean(c[OTHER]) - mean(c[BASE]) for c in cs])
 
 
 def report(name, rows, rng):
@@ -45,12 +48,12 @@ def report(name, rows, rng):
         for _ in range(N):
             shuffled = []
             for c in cs:
-                pool = c["mcp"] + c["cli"]
+                pool = c[BASE] + c[OTHER]
                 rng.shuffle(pool)
-                shuffled.append({"mcp": pool[:len(c["mcp"])], "cli": pool[len(c["mcp"]):]})
+                shuffled.append({BASE: pool[:len(c[BASE])], OTHER: pool[len(c[BASE]):]})
             hits += size(effect(shuffled, ratio)) >= size(est) - 1e-12
         by = {a: mean([r[key] for r in rows if r["arm"] == a]) for a in ARMS}
-        print(f"  {key:8} mcp {by['mcp']:8.3f}  cli {by['cli']:8.3f}  "
+        print(f"  {key:8} {BASE} {by[BASE]:8.3f}  {OTHER} {by[OTHER]:8.3f}  "
               f"{'ratio' if ratio else 'diff '} {est:6.3f}  "
               f"[{boot[int(.025 * N)]:.3f}, {boot[int(.975 * N)]:.3f}]  "
               f"p {(hits + 1) / (N + 1):.4f}  (none = {null:g})")
@@ -63,7 +66,7 @@ for model in sorted({r["model"] for r in ROWS}):
 report("new tasks", [r for r in ROWS if r["task"] in NEW], rng)
 report("old tasks", [r for r in ROWS if r["task"] not in NEW], rng)
 
-print("\ntask, model: score mcp cli | wall s mcp cli | USD mcp cli")
+print(f"\ntask, model: score {BASE} {OTHER} | wall s {BASE} {OTHER} | USD {BASE} {OTHER}")
 for model, task in sorted({(r["model"], r["task"]) for r in ROWS}):
     pick = {a: [r for r in ROWS if (r["model"], r["task"], r["arm"]) == (model, task, a)] for a in ARMS}
     print(f"  {task:8} {model:7}", *(" ".join(f"{mean([r[k] for r in pick[a]]):7.3f}" for a in ARMS) + " |"
