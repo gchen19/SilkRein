@@ -65,11 +65,11 @@ def _build(tmp_path: Path, key: str, *parts: dict, layers: int = 2, **options) -
     return Path(res["files"]["pcb"]), res
 
 
-def _errors(pcb: Path, kind: str) -> list[str]:
+def _errors(pcb: Path, kind: str, severities=("error",)) -> list[str]:
     report = KiCadCli().drc(pcb, report_path=pcb.with_name("drc.json"),
                             schematic_parity=False).report
     return [v["description"] + " " + v["items"][0]["description"] for v in report["violations"]
-            if v["type"] == kind and v["severity"] == "error"]
+            if v["type"] == kind and v["severity"] in severities]
 
 
 # --- 1. the copper ring round a component hole ---------------------------------------
@@ -262,3 +262,39 @@ def test_pcbway_microvias_do_not_move():
     from silkrein.core.authoring.board_spec import hdi_design_rules
     rules = hdi_design_rules(_board("pcbway_hdi_multilayer"))
     assert (rules["min_microvia_diameter"], rules["min_microvia_drill"]) == (0.2, 0.1)
+
+
+# --- 6. fiducials --------------------------------------------------------------------
+
+def test_board_fiducials_sit_at_the_published_distance():
+    for key in FAB_PROFILES:
+        want = 3.85 if key.startswith("jlcpcb_") else 3.0
+        assert get_fab_profile(key).fiducial_edge_clearance_mm == want
+
+
+@pytest.mark.parametrize(("rail", "options", "want"), [
+    (5.0, {}, 3.85),
+    (12.0, {}, 3.85),
+    (5.0, {"fiducial_mask_mm": 3.0}, 3.5),       # the opening stays on the rail
+])
+def test_panel_fiducials_sit_at_the_published_distance(tmp_path, rail, options, want):
+    from kicad_mcp.authoring.panelize import panelize
+    pcb, _ = _build(tmp_path, "jlcpcb_2layer", _part("J1", _HEADER_254, [18, 8]))
+
+    def offsets(key: str) -> set[float]:
+        out = set()
+        for sides in ("top_bottom", "left_right"):
+            res = panelize(pcb, tmp_path / f"{key}_{sides}.kicad_pcb",
+                           {"rows": 2, "cols": 2, "rail_mm": rail, "rail_sides": sides, **options},
+                           fab_profile=key)
+            w, h = res["panel_size_mm"]
+            assert len(res["fiducials"]) == 3
+            for x, y in (f["at_mm"] for f in res["fiducials"]):
+                out.add(round(min(x, y, w - x, h - y), 3))
+        return out
+
+    assert offsets("jlcpcb_2layer") == {want}
+    for sides in ("top_bottom", "left_right"):       # the names stay on the rail as well
+        assert _errors(tmp_path / f"jlcpcb_2layer_{sides}.kicad_pcb", "silk_edge_clearance",
+                       ("error", "warning")) == []
+    assert offsets("generic_2layer") == {rail / 2}

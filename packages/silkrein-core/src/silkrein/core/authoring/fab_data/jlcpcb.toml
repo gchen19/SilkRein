@@ -751,7 +751,6 @@ quote = "1 mm fiducials centered at 3.85 mm from the panel edges"
 
 [capabilities.panel.fiducial_edge_clearance_mm]
 published = 3.85
-design_default = 3.0
 unit = "mm"
 source = "rigid"
 quote = "1 mm fiducials centered at 3.85 mm from the panel edges"

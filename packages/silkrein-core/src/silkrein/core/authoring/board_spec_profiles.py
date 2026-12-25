@@ -135,7 +135,7 @@ class FabProfile:
     #       copper on every side or the camera loses contrast.
     #   ``fiducial_edge_clearance_mm`` — dot centre to board edge. Below ~3 mm
     #       the conveyor's edge rails and the router's break-out tolerance eat
-    #       the target.
+    #       the target. A panel's fiducials sit at the published distance too.
     #   ``fiducial_copper_clearance_mm`` — clear copper/silk annulus OUTSIDE
     #       the mask opening; other copper inside it destroys the contrast the
     #       whole feature exists to provide.
