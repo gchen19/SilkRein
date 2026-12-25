@@ -29,7 +29,7 @@ import re
 import tempfile
 from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from silkrein.core.pin_limits import find_cached, normalize_mpn
 from silkrein.parts.datasheets.resolvers import splits_a_package, ti_ldo_families
@@ -152,14 +152,22 @@ def _open(pdf: Path | str) -> Any:
     return PdfReader(str(pdf))
 
 
-def _read_pages(pdf: Path | str, numbers: Iterable[int]) -> dict[int, tuple[str, str]]:
-    """``{page from 1: (text with its columns kept, plain text)}``. Only the first
-    shows whether a lone number is a MIN, a TYP or a MAX
-    (:meth:`~.pdf_text.PdfText.columns`)."""
+class _PageText(NamedTuple):
+    """Only ``columns`` shows whether a lone number is a MIN, a TYP or a MAX. ``joins``
+    says that cells in it may have run together (:meth:`~.pdf_text.PdfText.columns`)."""
+
+    columns: str
+    plain: str
+    joins: bool
+
+
+def _read_pages(pdf: Path | str, numbers: Iterable[int]) -> dict[int, _PageText]:
+    """``{page from 1: its text}``"""
     pages, out = PdfText(pdf), {}
     for n in numbers:
-        lines = "\n".join(ln.rstrip() for ln in pages.columns(n - 1).splitlines())
-        out[n] = (re.sub(r"\n{3,}", "\n\n", lines), pages.plain(n - 1))
+        text, joins = pages.columns(n - 1)
+        lines = "\n".join(ln.rstrip() for ln in text.splitlines())
+        out[n] = _PageText(re.sub(r"\n{3,}", "\n\n", lines), pages.plain(n - 1), joins)
     return out
 
 
@@ -197,9 +205,16 @@ def _claims(r: dict) -> list[tuple[str, float]]:
             *dict.fromkeys((where, abs(v)) for where, v in ends)]
 
 
-def _joined(r: dict, printed: set[float]) -> set[float]:
+def _joined(r: dict, page: _PageText) -> set[float]:
     """The row's own numbers that its page has only run together, as pypdf reads some tables:
-    178 and 350 as 178350 (#821)."""
+    178 and 350 as 178350 (#821). They count on a line with the row's name or symbol alone,
+    and not as a number of its conditions: 2 and 5 are not the 25 of ``TA = 25 °C``."""
+    if not page.joins:
+        return set()
+    names = ["".join(n.casefold().split()) for n in (r["parameter"], r.get("symbol")) if n]
+    printed = {v for ln in page.columns.splitlines()
+               if any(n in "".join(ln.casefold().split()) for n in names) for v in _numbers(ln)}
+    printed -= {v for where, v in _claims(r) if where not in ("min", "typ", "max")}
     cells = [abs(r[b]) for b in ("min", "typ", "max") if r.get(b) is not None]
     runs = [cells[i:j] for i in range(len(cells)) for j in range(i + 2, len(cells) + 1)]
     return {v for run in runs if _number("".join(f"{v:g}" for v in run)) in printed for v in run}
@@ -265,10 +280,11 @@ def check_numbers(rows: list[dict], pdf: Path | str) -> dict:
     ``quantity_left_out`` the rows without the key of their like (:func:`_unlabelled`), and
     ``senses_not_stated`` the switch current limits that do not say which current they limit.
 
-    This finds a number that is not on the page. It does not find a printed number
+    This finds a number that is not on the page. Without poppler it takes a row's cells that
+    ran together on their line for printed (:func:`_joined`). It does not find a printed number
     put in the wrong row, column or unit, or with the wrong sign."""
     texts = _read_pages(pdf, sorted({r["page"] for r in rows if r.get("page")}))
-    printed = {n: _numbers(columns) | _numbers(plain) for n, (columns, plain) in texts.items()}
+    printed = {n: _numbers(t.columns) | _numbers(t.plain) for n, t in texts.items()}
     wanted = [(i, r, where, v) for i, r in enumerate(rows) if r.get("page")
               for where, v in _claims(r)]
     return {"checked": len(wanted),
@@ -276,7 +292,7 @@ def check_numbers(rows: list[dict], pdf: Path | str) -> dict:
                              "where": where, "value": v}
                             for i, r, where, v in wanted
                             if not _on_page(where, v, printed[r["page"]],
-                                            _joined(r, printed[r["page"]]))],
+                                            _joined(r, texts[r["page"]]))],
             "conditions_disagree": _disagree(rows), "conditions_not_stated": _not_stated(rows),
             "quantity_left_out": _unlabelled(rows),
             "senses_not_stated": [i for i, r in enumerate(rows)
@@ -436,8 +452,8 @@ def get_table(part_number: str, cache_dir: Path | str, *, datasheet_url: str | N
                                  warnings, cost["usd_worst"])}
     return {"ok": True, "status": "needs_table", "table_path": None, **found,
             "not_spent": unspent,
-            "page_text": [{"page": n, "text": t}
-                          for n, (t, _) in _read_pages(pdf, chosen).items()],
+            "page_text": [{"page": n, "text": t.columns}
+                          for n, t in _read_pages(pdf, chosen).items()],
             **(_images(pdf, chosen, cache, key) if page_images else {}),
             "row_schema": EC.row_schema(), "instructions": X.SYSTEM_PROMPT,
             "next": ("fill in one row per table row and call save_electrical_characteristics "

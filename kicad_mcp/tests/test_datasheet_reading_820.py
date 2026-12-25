@@ -13,6 +13,7 @@ from silkrein.parts.extraction.curve_reader.reader import read_plots
 from silkrein.parts.extraction.curve_reader.surroundings import conditions_of
 from silkrein.parts.extraction.curve_reader.text import axis_quantity
 from silkrein.parts.extraction.pdf_text import PdfText
+from silkrein.parts.extraction.pin_limit_extractor import _is_limits_page
 from silkrein.parts.footprints.compare.surface import compare_parts
 from silkrein.parts.footprints.supply import _candidate_from_lcsc
 
@@ -46,6 +47,12 @@ def test_a_contents_page_is_still_none(page):
     assert X.pick_ec_pages([f"{page}\nMin Typ Max", TABLE]) == [1]
 
 
+def test_dotted_ratings_are_found_for_the_pin_limits_too():
+    page = f"1.1 Absolute Maximum Ratings\n{RATINGS}"
+    assert _is_limits_page(page)
+    assert not _is_limits_page(f"{page}\n{CONTENTS}")
+
+
 # --- #821 -------------------------------------------------------------------------------
 
 @pytest.fixture
@@ -62,7 +69,7 @@ def _row(parameter: str, typ: float, high: float, unit: str) -> dict:
 
 
 def test_cells_that_ran_together_are_found(joined):
-    good = [_row("Iq", 1.6, 4, "uA"), _row("dropout", 178, 350, "mV")]
+    good = [_row("Iq", 1.6, 4, "uA"), {**_row("dropout", 178, 350, "mV"), "symbol": "VIN - VOUT"}]
     assert T.check_numbers(good, joined)["not_on_page"] == []
 
 
@@ -70,6 +77,27 @@ def test_a_wrong_number_is_still_not_on_the_page(joined):
     found = T.check_numbers([_row("Iq", 1.7, 4, "uA"), _row("dropout", 178, 360, "mV")], joined)
     assert {(m["row"], m["value"]) for m in found["not_on_page"]} == {
         (0, 1.7), (0, 4), (1, 178), (1, 360)}
+
+
+INVENTED = "Supply current     3   uA   TA = 25 C, VIN = 1.25 V\nNoise             25   uV\n"
+
+
+@pytest.mark.parametrize("poppler", ["", INVENTED])
+@pytest.mark.parametrize(("typ", "high", "conditions"), [
+    (2, 5, "TA = 25 C"), (1.2, 5, "VIN = 1.25 V, TA = 25 C")])
+def test_an_invented_number_is_not_found_in_another(tmp_path, monkeypatch, poppler, typ, high,
+                                                    conditions):
+    pdf = write_text_pdf(tmp_path / "x.pdf", [INVENTED])
+    monkeypatch.setattr(PdfText, "_pdftotext", lambda self, index: poppler)
+    row = {**_row("Supply current", typ, high, "uA"), "conditions": conditions}
+    assert [m["value"] for m in T.check_numbers([row], pdf)["not_on_page"]] == [typ, high]
+
+
+def test_where_poppler_keeps_cells_apart_none_are_taken_as_joined(tmp_path, monkeypatch):
+    pdf = write_text_pdf(tmp_path / "x.pdf", ["Iq  1.64 uA"])
+    monkeypatch.setattr(PdfText, "_pdftotext", lambda self, index: "Iq  1.64 uA\n")
+    found = T.check_numbers([_row("Iq", 1.6, 4, "uA")], pdf)["not_on_page"]
+    assert [m["value"] for m in found] == [1.6, 4]
 
 
 def test_the_page_text_is_popplers_where_it_is_there(tmp_path, monkeypatch):

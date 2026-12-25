@@ -27,6 +27,7 @@ from silkrein.parts.extraction.model_config import (
     DEFAULT_EXTRACTION_EFFORT,
     DEFAULT_EXTRACTION_MODEL,
 )
+from silkrein.parts.extraction.pdf_text import CONTENTS_LINE
 from silkrein.parts.footprints.triage_conditions import SENSED, SENSES, measured_at_problems
 
 __all__ = ["ECExtraction", "datasheet_characteristics", "extract_electrical_characteristics",
@@ -47,11 +48,6 @@ _COLUMNS = re.compile(rf"\bmin\.?{_NOTE}\s+typ\.?{_NOTE}\s+max\b|\bmin\s*/\s*typ
 _REVISION = re.compile(r"revision\s*history|document\s*revision|changes\s*from\s*revision",
                        re.IGNORECASE)
 _TOC = re.compile(r"table\s*of\s*contents", re.IGNORECASE)
-# "Pin Functions ........ 4", but not "Maximum Junction Temperature ........ 150°C", a rating
-# that Microchip prints so above its table (#820)
-_LEADER = re.compile(
-    r"(?:\.{6,}|(?:\. ){6,})(?=\s*(?:\d{1,3}(?![\d.]|\s?(?:°|%|[mkµμunp]?(?:[VAWsΩCK]|Hz)\b))|$))",
-    re.MULTILINE)
 
 
 def _quantity_lines() -> str:
@@ -117,7 +113,7 @@ DO NOT
 
 def _usable_text(text: str) -> bool:
     return not (_TOC.search(text) or _REVISION.search(text)
-                or len(_LEADER.findall(text)) >= 5)
+                or len(CONTENTS_LINE.findall(text)) >= 5)
 
 
 def pick_ec_pages(texts: list[str], limit: int = MAX_PAGES) -> list[int]:
