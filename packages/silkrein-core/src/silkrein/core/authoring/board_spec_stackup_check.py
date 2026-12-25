@@ -15,6 +15,7 @@ from pathlib import Path
 from .board_spec_model import BoardSpec
 from .board_spec_profiles import FabProfile
 from .board_spec_rules import stackup_provenance
+from .custom_stackup import asymmetry_warning
 from .fab_capabilities import age_finding, fab_floor
 from .fab_stackup_catalog import compare_with_catalog, get_stackup
 from .fab_stackup_select import no_published_stackup_warning
@@ -145,6 +146,9 @@ def check_stackup_against_fab(
             if sel and sel["entry"] is None:   # SR-2556: say why, not just how far
                 warning["message"] += f". {sel['reason']}"
             warnings.append(warning)
+    if report.get("asymmetry"):
+        warnings.append({"rule": "stackup symmetry", "severity": "warning", "requested": None,
+                         "minimum": None, "message": asymmetry_warning(report["asymmetry"])})
     if routed_pcb is not None:
         report["board_file"], file_warnings = _board_file_check(
             profile, routed_pcb, board.layers)

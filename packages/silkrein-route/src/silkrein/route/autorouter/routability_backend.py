@@ -15,6 +15,7 @@ from silkrein.core import drc_canon_shim as _drc_canon_shim
 
 from .. import intent_krt as _intent_krt
 from . import krt_deps as _krt_deps
+from . import krt_impedance as _krt_impedance
 from . import krt_pth_layers
 from . import krt_run as _krt_run
 from .base import AutorouterResult, BackendCapabilities
@@ -666,6 +667,8 @@ class KiCadRoutingToolsBackend:
             "summary": summary,
             "probe_geometry": {"clearance": clearance, "track_width": track_width},
         }
+        if options.get("impedance") is not None:
+            stats["impedance_plan"] = _krt_impedance.krt_plan(stdout)     # #704
         # SR-1108 — the rules-integrity block. ``design_rules_preserved`` False
         # means the caller ASKED for KRT's writeback (relax_drc_settings);
         # ``design_rules_rewritten`` True means this checkout did it anyway and
@@ -936,6 +939,8 @@ class KiCadRoutingToolsBackend:
             "probe_geometry": {"clearance": clearance, "track_width": track_width,
                                "gap": gap},
         }
+        if options.get("impedance") is not None:
+            stats["impedance_plan"] = _krt_impedance.krt_plan(stdout)     # #704
         # SR-1108 — the rules-integrity block. ``design_rules_preserved`` False
         # means the caller ASKED for KRT's writeback (relax_drc_settings);
         # ``design_rules_rewritten`` True means this checkout did it anyway and
