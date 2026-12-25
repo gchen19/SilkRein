@@ -171,6 +171,7 @@ def delivered_figures(f, run: dict, *, f0_hz: float, band_hz, bar_db: float) -> 
         "covered_frac": cov["covered_frac"],
         "worst_db": _delivered_db(cov["worst_db"]),
         "at_f0_db": round(float(d[k0]), 2),
+        "window_hz": cov["bandwidth_at_bar_hz"],
         "loss_db_at_f0": round(float(loss[k0]), 3),
         "loss_db_max_in_band": round(float(loss[inband].max()), 3) if inband.any() else None,
     }
@@ -181,19 +182,14 @@ def delivered_figures(f, run: dict, *, f0_hz: float, band_hz, bar_db: float) -> 
 # ---------------------------------------------------------------------------
 
 def _rank(row: dict) -> tuple:
+    """The band's share, its worst point, then f0. Without a band: the bar met at f0,
+    then the widest window at the bar, or 0.1 dB at f0 would buy a match far narrower."""
     d = row["delivered"]
+    if d["covered_frac"] is None:
+        return (0 if row["buildable"] else 1, -min(d["at_f0_db"], d["bar_db"]),
+                -(d["window_hz"] or 0), -d["at_f0_db"])
     return (0 if row["buildable"] else 1, -(d["covered_frac"] or 0.0),
             -(d["worst_db"] if d["worst_db"] is not None else d["at_f0_db"]), -d["at_f0_db"])
-
-
-def _rank_kept(row: dict) -> tuple:
-    """:func:`_rank` between neighbourhoods. Without a band: the bar met at f0, then the
-    widest window at the bar, or 0.1 dB at f0 would buy a match far narrower than another."""
-    d = row["delivered"]
-    if d["covered_frac"] is not None:
-        return _rank(row)
-    return (0 if row["buildable"] else 1, -min(d["at_f0_db"], d["bar_db"]),
-            -(row["matched"]["window_width_hz"] or 0), -d["at_f0_db"])
 
 
 def neighbourhood_picks(f, z, candidates: list, *, rig: Rig, ask: dict, grade,
@@ -220,7 +216,7 @@ def neighbourhood_picks(f, z, candidates: list, *, rig: Rig, ask: dict, grade,
                      "delivered": best["delivered"], "matched": grade(best["elements"]),
                      "searched": len(rows),
                      "ideal_start": [e["label"] for e in cand["elements"]]})
-    kept.sort(key=_rank_kept)
+    kept.sort(key=_rank)
     return kept
 
 

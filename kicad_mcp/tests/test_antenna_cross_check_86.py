@@ -90,6 +90,8 @@ def test_a_bar_only_one_solver_meets_is_a_level_too():
            "not_comparable": [], "masked": False}
     r = cc.judge(_sweep(gated["gate"]), _sweep(gated["emerge"]), **ask)
     assert r["agree"] is None and cc.BAR_MISSED in r["why"], r
+    r = cc.judge(_sweep(gated["emerge"]), _sweep(gated["gate"]), **ask)     # and the other way
+    assert r["agree"] is None and cc.BAR_MET in r["why"], r
     broken = _sweep(SWEEPS["openems_ble"]["feed_stub"])
     assert cc.judge(broken, _sweep(SWEEPS["emerge"]["ble"]), **ask)["agree"] is False
 
@@ -313,6 +315,18 @@ def test_the_second_solve_is_fed_between_the_gates_layers(gated):
     r = cc.antenna_cross_check(str(pcb))
     assert r["cross_check"]["agree"] is None
     assert any("which layers" in w for w in r["cross_check"]["why"])
+
+
+def test_an_old_record_is_blamed_for_a_port_off_the_copper(gated, monkeypatch):
+    monkeypatch.setattr(est, "board_model", lambda *_a, **_k: (_ for _ in ()).throw(
+        est.EstimateRefused("port: there is no copper on B.Cu")))
+    pcb = gated(ref_layer="In1.Cu")
+    assert cc.antenna_cross_check(str(pcb))["error"].startswith("port: ")
+    path = gate.verdict_path_for(pcb)
+    doc = json.loads(path.read_text())
+    del doc["antennas"]["AE1"]["ref_layer"]
+    path.write_text(json.dumps(doc))
+    assert "openems_antenna_gate again" in cc.antenna_cross_check(str(pcb))["error"]
 
 
 def test_a_fab_build_named_by_its_entry_is_solved_again_on_that_build(gated):

@@ -56,6 +56,7 @@ GAMMA_RMS = 0.25
 #: The figures a few ohms move; the resonance is not one of them.
 LEVEL_FIGURES = ("delta_band_pct", "s11_rms_db")
 BAR_MISSED = "the gate's sweep passes the bar and the second solver's does not"
+BAR_MET = "the second solver's sweep passes the bar and the gate's does not"
 _GRID = 801
 
 
@@ -104,7 +105,7 @@ def compare_sweeps(gate: tuple, second: tuple, *, f0_hz: float, band_hz: list,
     s_g, s_s = _s11_db(z_g, z0), _s11_db(z_s, z0)
     dip_g, dip_s = _dip(f, s_g), _dip(f, s_s)
     edges = [_edges(f, s, bar_db, band_hz) for s in (s_g, s_s)]
-    sharp = _sharp(f, s_g, bar_db, band_hz)
+    sharp, sharp_s = (_sharp(f, s, bar_db, band_hz) for s in (s_g, s_s))
     moved = [_pct(b, a) for a, b, ok in zip(*edges, sharp, strict=True) if ok] if all(edges) else []
     at = [complex(np.interp(f0_hz, f, z.real), np.interp(f0_hz, f, z.imag)) for z in (z_g, z_s)]
     gap = at[1] - at[0]
@@ -116,7 +117,9 @@ def compare_sweeps(gate: tuple, second: tuple, *, f0_hz: float, band_hz: list,
         "gamma_rms": round(float(np.sqrt(np.mean(
             np.abs(_gamma(z_s, z0) - _gamma(z_g, z0)) ** 2))), 3),
         "band_edges_hz": edges[1], "gate_band_edges_hz": edges[0],
-        "band_edges_sharp": sharp, "delta_band_pct": max(moved, key=abs, default=None),
+        "band_edges_sharp": sharp,
+        "bar_met_by_second_only": edges[0] is None and any(sharp_s),
+        "delta_band_pct": max(moved, key=abs, default=None),
         "z_at_f0": [round(at[1].real, 1), round(at[1].imag, 1)],
         "delta_z_at_f0": [round(gap.real, 1), round(gap.imag, 1)],
     }
@@ -133,12 +136,14 @@ def _over(figures: dict) -> list[str]:
         out.append("one solver finds a dip in the sweep and the other finds none")
     if any(figures["band_edges_sharp"]) and figures["band_edges_hz"] is None:
         out.append(BAR_MISSED)
+    if figures["bar_met_by_second_only"]:
+        out.append(BAR_MET)
     return out
 
 
 def _level_only(over: list[str]) -> bool:
     """Whether ``over`` names nothing but levels and edges, the reflections being alike."""
-    return all(o.startswith((*LEVEL_FIGURES, BAR_MISSED)) for o in over)
+    return all(o.startswith((*LEVEL_FIGURES, BAR_MISSED, BAR_MET)) for o in over)
 
 
 def judge(gate: tuple, second: tuple, *, not_comparable: list[str], masked: bool,
@@ -211,6 +216,17 @@ def _gate_port(verdict: dict) -> tuple[dict, str | None]:
                   f"{est.GATE} again")
 
 
+def _model_on(pcb: Path, port: dict, f0_hz: float, unsaid: str | None) -> dict:
+    """The board's model; a port that misses the copper is the record's fault if ``unsaid``."""
+    try:
+        return est.board_model(pcb, port, f0_hz=f0_hz)
+    except est.EstimateRefused as exc:
+        if unsaid is None:
+            raise
+        msg = f"{unsaid} ({exc})"
+        raise est.EstimateRefused(msg) from exc
+
+
 def _class_of(model: dict, f0_hz: float) -> str:
     try:
         est.closed_form_resonance(model, f0_hz)
@@ -257,8 +273,8 @@ def antenna_cross_check(pcb_path: str, antenna_ref: str = "AE1",
         port, unsaid = _gate_port(verdict)
         req = est._request(pcb, antenna_ref, ask["f0_hz"], ask["band_hz"], ask["bar_db"],
                            port, timeout_s)
-        model = est.board_model(_solved_file(pcb, verdict.get("stackup") or {}), req["port"],
-                                f0_hz=ask["f0_hz"])
+        model = _model_on(_solved_file(pcb, verdict.get("stackup") or {}), req["port"],
+                          ask["f0_hz"], unsaid)
         kind = _class_of(model, ask["f0_hz"])
         apart = [f"EMerge's model lacks copper of the antenna: {r}"
                  for r in est._left_out_of_antenna(model, req, antenna_ref)]

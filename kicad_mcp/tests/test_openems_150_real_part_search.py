@@ -148,14 +148,19 @@ def test_ideal_stays_the_default_and_the_exact_pick():
         "0.51pF", "3nH"]
 
 
-@pytest.mark.parametrize("name", ["openems_2763/lte_low_r6", "openems_513/lora_r10"])
-def test_without_a_band_the_bar_at_f0_then_the_widest_window(name):
-    """0.08 dB at f0 bought an 85 MHz window (bare: 131) over a 286 MHz one."""
+@pytest.mark.parametrize(("name", "at_least_mhz"), [
+    ("openems_2763/lte_low_r6", 280),    # f0 alone: 85, narrower than the bare 131
+    ("openems_2775/lte_low_r7", 180),    # 59, bare 108
+    ("openems_513/lora_r10", 170),       # 121
+])
+def test_without_a_band_the_bar_at_f0_then_the_widest_window(name, at_least_mhz):
+    """A tenth of a dB at f0 bought a window narrower than the bare antenna's."""
     r = _result(name)
     lm = r["lumped_match"]
     b = lumped_match_block(r["best"]["resonance"], f0_hz=lm["f0_hz"], bar_db=lm["bar_db"],
                            parts_model="typical_0402", stack=STACK)
-    assert b["matched"]["window_width_hz"] > b["bare"]["window_width_hz"]
+    assert b["matched"]["window_width_hz"] > max(
+        b["bare"]["window_width_hz"], at_least_mhz * 1e6)
     assert b["matched"]["delivered"]["at_f0_db"] >= b["matched"]["delivered"]["bar_db"]
 
 
