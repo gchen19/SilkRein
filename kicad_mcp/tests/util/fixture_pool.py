@@ -154,6 +154,15 @@ def build_sch_gd_and_pool(
     if not res.get("ok"):
         msg = f"build_project refused {Path(spec_path).name}: {res}"
         raise AssertionError(msg)
+    # strict_net_merge=False also lets a short or an open through with ok=True, so check
+    # those here: only a node with no pad is allowed.
+    partition = res.get("netlist_partition") or {}
+    lethal = (res.get("lethal_net_merge") or {}).get("total") or 0
+    if partition.get("merged") or partition.get("split") or lethal:
+        msg = (f"{Path(spec_path).name} built with a merged or split net: "
+               f"merged={partition.get('merged')} split={partition.get('split')} "
+               f"lethal_net_merge={lethal}")
+        raise AssertionError(msg)
     sch_path = out_dir / f"{project_name}.kicad_sch"
     if render_to is not None:
         _render_or_warn(sch_path, render_to, dpi=dpi)
