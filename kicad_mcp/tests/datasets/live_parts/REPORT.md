@@ -9,13 +9,10 @@ listed in each file's `uncertain`. Coordinates are millimetres, top view, +Y
 down. Pages are PDF page indexes. `comparison.json` normalises rotation and reports
 mirroring separately.
 
-A pin that only takes an external part (bootstrap, compensation, soft start, charge pump,
-current-sense resistor, loop filter, oscillator resistor) is typed `passive`, whatever the
-datasheet's I/O column says, because the datasheets disagree with each other on it: BOOT is
-P, O and I in this set. `datasheet_type` keeps the type the datasheet's own label gives. `SS/TR` stays `input`: it may follow another supply (#743).
-
-A regulator's switch pin (SW, PH) is typed `power_out`, for the same reason: this set prints it
-as O, I/O, I and P (#680).
+A pin that only takes an external part (bootstrap, compensation, soft start) is typed
+`passive`, whatever the datasheet's I/O column says, because the datasheets disagree with each
+other on it: BOOT is P, O and I in this set. `datasheet_type` keeps the type
+the datasheet's own label gives. `SS/TR` stays `input`: it may follow another supply (#743).
 
 ## A. TPS61088 (RHL0020A): is `vqfn_rhl0020a()` mirrored? Yes.
 

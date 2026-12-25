@@ -106,21 +106,6 @@ def test_tps61088_is_graded_by_the_drawing_its_own_datasheet_prints(tmp_path, mo
     assert got.status == "FAIL" and got.built_matches is False
 
 
-def test_one_kind_of_pin_has_one_type_in_every_key():
-    """The datasheets print a switch pin as O, I/O, I and P, and a pin that only takes an
-    external part as I/O and O. The key follows one rule and keeps what they print."""
-    pins = [(part, p) for part in PARTS for p in live.load_truth(part)["pins"]]
-    switch = [p for _, p in pins if p["name"] in ("SW", "PH")]
-    assert {p["type"] for p in switch} == {"power_out"}
-    assert {p.get("datasheet_type") for p in switch} == {None, "output", "bidirectional", "input"}
-    outside = {("DRV8825PWPR", n) for n in ("CP1", "CP2", "VCP", "ISENA", "ISENB")} | {
-        ("TAS5731MPHPR", n) for n in ("PLL_FLTM", "PLL_FLTP", "OSC_RES")}
-    found = {(part, p["name"]): (p["type"], p["datasheet_type"]) for part, p in pins
-             if (part, p["name"]) in outside}
-    assert found == {key: ("passive", "bidirectional" if key[0] == "DRV8825PWPR" else "output")
-                     for key in outside}
-
-
 def _in_the_readers_words(part: str, swap: dict[str, str] | None = None) -> FootprintExtraction:
     """The key with ``analog_in`` for an amplifier's inputs, the word that starts the
     op-amp drawing. ``swap`` maps a pin to the pin whose name it is read under."""

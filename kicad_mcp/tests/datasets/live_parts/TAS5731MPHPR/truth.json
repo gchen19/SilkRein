@@ -1249,16 +1249,14 @@
   {
    "number": "10",
    "name": "PLL_FLTM",
-   "type": "passive",
-   "datasheet_type": "output",
+   "type": "output",
    "evidence": "AO; \"PLL negative loop-filter terminal\"",
    "page": 5
   },
   {
    "number": "11",
    "name": "PLL_FLTP",
-   "type": "passive",
-   "datasheet_type": "output",
+   "type": "output",
    "evidence": "AO; \"PLL positive loop-filter terminal\"",
    "page": 5
   },
@@ -1294,8 +1292,7 @@
   {
    "number": "16",
    "name": "OSC_RES",
-   "type": "passive",
-   "datasheet_type": "output",
+   "type": "output",
    "evidence": "AO; \"Oscillator trim resistor. Connect an 18.2-kΩ, 1% resistor to DVSSO.\"",
    "page": 5
   },
