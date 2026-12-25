@@ -603,9 +603,9 @@ for exactly this split.
 
 The fixture is the point. It is the **SR-651 asset tag** — ERC-clean, DRC-quiet
 (five warning-grade findings), netlist-correct, controlled-impedance feed
-measuring 50.0 Ω on the nose — and it came off the bench at 2.787 GHz against a
-2.45 GHz target because a ground pour was drawn over the radiator. Every other
-layer in this harness certifies that board as fine. Three static antenna rules
+measuring 50.0 Ω on the nose — and it was solved at 2.787 GHz (openEMS, not a
+measurement; older than today's exporter) against a 2.45 GHz target because a ground pour
+was drawn over the radiator. Every other layer in this harness certifies that board as fine. Three static antenna rules
 fail on it: `antenna_keepout_declared`, `antenna_keepout_matches_footprint`,
 `antenna_reference_substrate`. See `fixtures/rf_layout_seed/README.md`.
 
