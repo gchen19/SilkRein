@@ -886,12 +886,17 @@ _TEMPERATURE_KEYS = ("theta_pad_to_ambient_k_w", "theta_ja_k_w", "t_junction_c",
                      "t_rise_k", "t_pad_peak_c")
 
 
+def _on_back(pads: list) -> bool:
+    """Are these pads soldered on the bottom of the board?"""
+    return all("B.Cu" in p.layers and "F.Cu" not in p.layers for p in pads)
+
+
 def _pad_metal_mm2(pads: list) -> float:
     """Copper area of one pad number's apertures, overlaps counted once. The holes of a
     pad that also has a soldered land are its thermal vias, and a land on the far side
     is not where the heat enters: neither adds to it."""
     land = [p for p in pads if p.kind != "thru_hole"] or pads
-    side = "B.Cu" if all("B.Cu" in p.layers for p in land) else "F.Cu"
+    side = "B.Cu" if _on_back(land) else "F.Cu"
     near = [p for p in land if side in p.layers or "*.Cu" in p.layers] or land
     polys = [q for p in near for q in (
         copper_polygons(p.copper) if p.copper is not None else [pad_rect_of(p).corners()])]
@@ -902,7 +907,7 @@ def _pad_metal_mm2(pads: list) -> float:
 
 def _heat_source(ref: str, pads: list, warnings: list[str]) -> dict | None:
     """Where the heat enters the copper (SR-636): ``{verdict, pad, pads, area_mm2,
-    centre}``, or ``None`` when no pad has a size.
+    centre, back}``, or ``None`` when no pad has a size.
 
     An exposed pad takes it all; a package *without* one delivers it through the whole
     lead frame, every pad in parallel. Picking the largest pad in that second case
@@ -952,7 +957,8 @@ def _heat_source(ref: str, pads: list, warnings: list[str]) -> dict | None:
     centre = ((min(b[0] for b in boxes) + max(b[2] for b in boxes)) / 2.0,
               (min(b[1] for b in boxes) + max(b[3] for b in boxes)) / 2.0)
     return {"verdict": verdict, "pad": max(source_pads, key=size), "pads": source_pads,
-            "area_mm2": area, "centre": centre}
+            "area_mm2": area, "centre": centre,
+            "back": _on_back([p for p in source_pads if p.kind != "thru_hole"] or source_pads)}
 
 
 def _own_copper(copper, ref: str, centre, layers: list[dict], a_m: float, b_m: float,
@@ -1100,10 +1106,15 @@ def analyze_thermal(
                   "span": (0, len(layers) - 1)}
 
         own, near = _own_copper(copper, ref, src["centre"], layers, a_m, b_m, stack)
+        # The network heats its first layer: a part on the back sees the stack turned over
+        # (the gaps are all equal, so they need no turning).
+        faces = (conv["h_top_w_m2k"], conv["h_bottom_w_m2k"])
+        if src["back"]:
+            own, faces = own[::-1], faces[::-1]
         sol = solve_radial_network(
             layers=own, gaps_m=gaps, board_radius_m=b_m, source_radius_m=a_m,
-            power_w=max(e["power_w"], 1e-9), h_top=conv["h_top_w_m2k"],
-            h_bottom=conv["h_bottom_w_m2k"], ambient_c=ambient_c,
+            power_w=max(e["power_w"], 1e-9), h_top=faces[0],
+            h_bottom=faces[1], ambient_c=ambient_c,
             k_dielectric=stack.k_dielectric_through, via_array=va,
             k_dielectric_inplane=stack.k_dielectric_inplane)
 

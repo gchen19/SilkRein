@@ -144,6 +144,18 @@ def test_paste_windows_and_via_holes_do_not_grow_the_source(tmp_path):
     assert part["pad_area_mm2"] == pytest.approx(10.6)
 
 
+def test_a_part_on_the_back_heats_the_back_layer(tmp_path):
+    """The same board seen from the other side gives the same answer."""
+    kw = {"top_face_blocked_frac": 0.0}
+    front = board(tmp_path, zone("VOUT", "F.Cu", 1, 1, 49, 49))
+    want = solve(front, **kw)[0]
+    text = front.read_text()
+    head, body = text.split('(footprint "SOT-223"')
+    front.write_text(head + '(footprint "SOT-223"' + body.replace('"F.Cu"', '"B.Cu"'))
+    got = solve(front, **kw)[0]
+    assert got["theta_ja_k_w"] == pytest.approx(want["theta_ja_k_w"], rel=1e-6)
+
+
 def test_a_temperature_past_the_melting_point_of_solder_is_named(tmp_path):
     path = board(tmp_path, zone("GND", "B.Cu", 1, 1, 49, 49))
     part, out = solve(path)
