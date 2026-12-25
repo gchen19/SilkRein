@@ -123,7 +123,8 @@ def erc_warnings(report: dict) -> list[str]:
         return []
     kinds = ", ".join(f"{t} x{n}" for t, n in report["errors_by_type"].items())
     line = (f"schematic ERC: KiCad reports {report['errors']} error(s) on the emitted "
-            f"schematic: {kinds}. Run kicad-cli sch erc on files.sch to see where.")
+            f"schematic: {kinds}. Run kicad-cli sch erc on the sheet "
+            "(files['sch'] in the result) to see where.")
     return [line]
 
 
