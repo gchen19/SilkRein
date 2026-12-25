@@ -10,6 +10,10 @@ net and pin names, ``series_walk`` finds what is past a series resistor,
 skeleton and ``check_pinmux`` cannot disagree), ``zephyr_vendor`` reads the
 vendor's spellings out of a Zephyr checkout, and ``zephyr_board`` writes the
 files.
+
+``sheet_facts`` (active level, pull resistor, LED, switch) and ``bus_devices``
+(the parts on an I2C or SPI bus) are read once for the Zephyr skeleton
+(``zephyr_lines``) and the Linux overlay (``pin_map_dts``) (#710).
 """
 from silkrein.firmware.firmware.pin_map import (
     PinMapError,

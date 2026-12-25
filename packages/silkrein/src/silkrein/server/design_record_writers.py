@@ -539,6 +539,46 @@ def _antenna_verdict(call: dict, tool: str) -> Finish | None:
     return _into(project, tool, entries)
 
 
+# --- the firmware exports ------------------------------------------------------------------------
+
+#: Formats firmware goes on to edit: what matters is what they were made from, not
+#: whether they are still as written.
+_TO_FILL_IN = frozenset({"zephyr", "linux_dts"})
+
+
+def _pin_map(call: dict, tool: str) -> Finish | None:
+    """An export written to ``out_dir``. One only returned is a look, and is not recorded."""
+    from silkrein.firmware.firmware.pin_map import root_schematic
+    if not call["out_dir"]:
+        return None
+    sch = root_schematic(call["project_path"])
+    project = _open(dr.project_of(sch))
+    if project is None:
+        return None
+    # the pins come from the sheets and pin_data alone: a changed ERC severity or net
+    # class in the .kicad_pro does not make the export old
+    collected = _design(project, [sch])
+    given = [design_inputs.file_row(Path(p).resolve(), project.home)
+             for p in (call["pin_data"] or {}).values() if Path(p).is_file()]
+    design = {**collected, "covers": [], "files": [
+        *(r for r in collected["files"] if r["category"] == "design"), *given]}
+
+    def entries(result: dict) -> list[dict]:
+        written = result.get("written") or []
+        if not written:
+            return []
+        kind = call["format"]
+        one = written[0] if len(written) == 1 and kind not in _TO_FILL_IN else None
+        rows = result.get("mcus") or []
+        outcome: dict = {"files": [project.stored(p) for p in written],
+                         "mcus": [m["ref"] for m in rows]}
+        if kind == "zephyr":
+            outcome |= {k: sum(len(m[k]) for m in rows) for k in ("derived", "gpio", "todo")}
+        return [dr.entry(project, f"pin_map.{kind}", path=one, written_by=tool, outcome=outcome,
+                         computed_from={"design": design})]
+    return _into(project, tool, entries)
+
+
 keeps_fab_package = keeps(_fab_package)
 keeps_design_review = keeps(_design_review)
 keeps_antenna_rules = keeps(_antenna_keepout)
@@ -547,6 +587,7 @@ keeps_placement_plan = keeps(_placement_plan)
 keeps_trace = keeps(_trace)
 keeps_synthesis = keeps(_synthesis)
 keeps_schematic = keeps(_schematic)
+keeps_pin_map = keeps(_pin_map)
 
 
 def keeps_openems_records(tool: Callable) -> Callable:

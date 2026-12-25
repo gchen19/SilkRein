@@ -2324,6 +2324,7 @@ This package is the hardware-to-firmware handoff. It reads which MCU pin does wh
 3. **The Zephyr pipeline** (nRF, STM32, RP2040, ESP32, ESP32-S3, ESP32-C3):
    - `zephyr_derive.derive` intersects what the net asks for with what the pin can do, by calling `pinmux.check_mcu`, so the skeleton and `check_pinmux` cannot disagree. One candidate is derived; several become a TODO.
    - `zephyr_vendor` reads node names and SoC includes from `$ZEPHYR_BASE` when one is given.
+   - `sheet_facts` and `bus_devices` read GPIO levels, pull resistors, LEDs, switches and bus devices off the netlist, for this pipeline (`zephyr_lines`) and the Linux overlay (`pin_map_dts`) alike.
    - `zephyr_board` writes `<board>.dts`, `-pinctrl.dtsi`, `_defconfig`, `board.yml` and `Kconfig.<board>`.
    - `zephyr_required.apply` checks every `okay` node against its binding's `required` properties (`zephyr_dts_read`, `zephyr_bindings`). It records each as `soc`, `board`, `placeholder` (only with `placeholders=True`) or `todo`.
    - `zephyr_f1_remap` and `zephyr_f1_can` cover STM32F1 quirks.
