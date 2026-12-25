@@ -28,7 +28,7 @@ import numpy as np
 
 from . import antenna_estimate as est
 from . import gate_stackup
-from .antenna_gate import load_zin_sweep, verdict_path_for
+from .antenna_gate import load_zin_sweep, verdict_path_for, void_reasons
 from .ifa_coverage import band_coverage
 
 __all__ = ["TOLERANCE", "antenna_cross_check", "compare_sweeps", "judge"]
@@ -55,6 +55,7 @@ EDGE_LEVEL_DB = 1.0
 GAMMA_RMS = 0.25
 #: The figures a few ohms move; the resonance is not one of them.
 LEVEL_FIGURES = ("delta_band_pct", "s11_rms_db")
+BAR_MISSED = "the gate's sweep passes the bar and the second solver's does not"
 _GRID = 801
 
 
@@ -131,21 +132,24 @@ def _over(figures: dict) -> list[str]:
     if (figures["f_s11_min_hz"] is None) != (figures["gate_f_s11_min_hz"] is None):
         out.append("one solver finds a dip in the sweep and the other finds none")
     if any(figures["band_edges_sharp"]) and figures["band_edges_hz"] is None:
-        out.append("the gate's sweep passes the bar and the second solver's does not")
+        out.append(BAR_MISSED)
     return out
 
 
 def _level_only(over: list[str]) -> bool:
     """Whether ``over`` names nothing but levels and edges, the reflections being alike."""
-    return all(o.startswith(LEVEL_FIGURES) for o in over)
+    return all(o.startswith((*LEVEL_FIGURES, BAR_MISSED)) for o in over)
 
 
 def judge(gate: tuple, second: tuple, *, not_comparable: list[str], masked: bool,
           **ask: Any) -> dict:
     """:func:`compare_sweeps` with ``agree`` and ``why`` (module docstring)."""
-    figures = compare_sweeps(gate, second, **ask)
+    finite = np.isfinite(gate[1]).all() and np.isfinite(second[1]).all()
+    figures = compare_sweeps(gate, second, **ask) if finite else {"compared_hz": None}
     if figures["compared_hz"] is None:
-        return {**figures, "agree": None, "why": ["the two sweeps do not both span the band"]}
+        return {**figures, "agree": None, "why": [
+            "the two sweeps do not both span the band" if finite
+            else "a sweep holds values that are not numbers"]}
     over = _over(figures)
     if not_comparable:
         return {**figures, "agree": None, "why": [*not_comparable, *over]}
@@ -153,7 +157,8 @@ def judge(gate: tuple, second: tuple, *, not_comparable: list[str], masked: bool
         return {**figures, "agree": True, "why": []}
     if masked:
         for k in np.linspace(1 - MASK_SHIFT_PCT / 100, 1, 9):
-            if not _over(compare_sweeps(gate, (second[0] * k, second[1]), **ask)):
+            moved = compare_sweeps(gate, (second[0] * k, second[1]), **ask)
+            if moved["compared_hz"] is not None and not _over(moved):
                 return {**figures, "agree": None, "why": [
                     *over, ("the board's solder mask is not in EMerge's model, and moving its "
                             f"sweep down by {100 * (1 - k):.2g} % removes the difference")]}
@@ -186,13 +191,24 @@ def _solved_file(pcb: Path, stack: dict) -> Path:
     if stack.get("source") != gate_stackup.FAB:
         return pcb
     laminate = gate_stackup.fab_laminate(pcb, {
-        "fab_profile": stack["fab_profile"],
+        "fab_profile": stack["fab_profile"], "entry": stack["entry"],
         "finished_thickness_mm": stack["finished_thickness_mm"]})
     if gate_stackup.layer_dicts(laminate.layers()) != stack["layers"]:
         msg = (f"the fab's laminate is no longer the one the verdict was graded on "
                f"({stack['entry']}): run {est.GATE} again")
         raise est.EstimateRefused(msg)
     return gate_stackup.solved_board(pcb, laminate)[0]
+
+
+def _gate_port(verdict: dict) -> tuple[dict, str | None]:
+    """The port with the layers the gate drove it between, and what the record lacks.
+    A verdict from before #86 does not say them, and an inner ground is then a guess."""
+    layers = {k: verdict[k] for k in ("signal_layer", "ref_layer") if verdict.get(k)}
+    port = {**layers, **verdict["port"]}
+    if port.get("gap_mm") or {"signal_layer", "ref_layer"} <= port.keys():
+        return port, None
+    return port, ("the verdict does not say which layers its port joined: run "
+                  f"{est.GATE} again")
 
 
 def _class_of(model: dict, f0_hz: float) -> str:
@@ -220,7 +236,9 @@ def antenna_cross_check(pcb_path: str, antenna_ref: str = "AE1",
     before the board; null = the comparison says nothing, and ``why`` says for what reason
     (a routed board, a flex film, a slot, loop or patch: no measured comparison of such a
     board exists; a difference the board's solder mask explains, which EMerge's model does
-    not have; or a level or band edge that a few ohms moved). ``ok`` only says that it ran.
+    not have; a level or band edge that a few ohms moved; or a gate run that is itself
+    void, see ``gate_rig_reasons``). ``agree`` is not ``gate_passed``, and ``ok`` only says
+    that it ran. A MUR boundary at the gate's own air margin is not seen (LIMITATIONS.md).
 
     ``cross_check``: ``delta_f_pct`` (|S11| minimum), ``delta_band_pct`` (edges at the bar),
     ``s11_rms_db`` and ``gamma_rms`` (the reflection, in dB and complex), ``z_at_f0``,
@@ -236,8 +254,9 @@ def antenna_cross_check(pcb_path: str, antenna_ref: str = "AE1",
         ask = {"f0_hz": float(verdict["f0_hz"]), "band_hz": [float(x) for x in verdict["band_hz"]],
                "bar_db": float(verdict["thresholds"]["s11_max_db"]),
                "z0": float(sweep["z0_ohm"] or 50.0)}
+        port, unsaid = _gate_port(verdict)
         req = est._request(pcb, antenna_ref, ask["f0_hz"], ask["band_hz"], ask["bar_db"],
-                           verdict["port"], timeout_s)
+                           port, timeout_s)
         model = est.board_model(_solved_file(pcb, verdict.get("stackup") or {}), req["port"],
                                 f0_hz=ask["f0_hz"])
         kind = _class_of(model, ask["f0_hz"])
@@ -245,6 +264,10 @@ def antenna_cross_check(pcb_path: str, antenna_ref: str = "AE1",
                  for r in est._left_out_of_antenna(model, req, antenna_ref)]
         if kind not in est.BENCH["emerge"]:
             apart.append(f"the two solvers were never compared on a board of this kind ({kind})")
+        if unsaid and len(model["layers"]) > 2:
+            apart.append(unsaid)
+        apart += [f"the gate's own run is not usable: {r}" for r in sweep["rig_reasons"]
+                  or void_reasons(verdict.get("reasons") or [])]
         second = est.emerge_solve(model, f0_hz=ask["f0_hz"], timeout_s=req["timeout_s"])
     except (ValueError, RuntimeError, OSError, KeyError) as exc:
         return {"ok": False, "error": str(exc) or type(exc).__name__}

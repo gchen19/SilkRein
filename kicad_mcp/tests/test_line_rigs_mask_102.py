@@ -7,6 +7,7 @@ where the engine would start. What the coat does to the figures was measured:
 """
 from __future__ import annotations
 
+import re
 import sys
 import types
 from typing import ClassVar
@@ -142,6 +143,9 @@ def test_a_buried_pair_has_no_mask_over_it(rig, tmp_path):
     assert "F.Mask" in text
     board.write_text(text)
     assert not _coat(rig(run_coupled.simulate_coupled_lines, board))
+    said = rig_mask.summary_of(None, board, "In1.Cu")
+    assert said["declared_on"] == ["F.Cu"] and said["reason"] != NOT_DECLARED
+    assert "does not lie over In1.Cu" in said["reason"]
 
 
 def test_the_closed_form_moves_with_the_mask(tmp_path):
@@ -170,11 +174,47 @@ def test_a_trace_the_board_opens_is_compared_with_bare_copper(rig, tmp_path):
 
 
 def test_the_result_says_whether_the_mask_was_drawn(tmp_path):
-    assert rig_mask.summary_of(None) == {"modelled": False, "reason": NOT_DECLARED}
-    coat = rig_mask.declared(_board(tmp_path, COAT), "F.Cu", ("DP", "DN"))
-    said = rig_mask.summary_of(coat)
+    bare = _board(tmp_path, False, name="bare.kicad_pcb")
+    assert rig_mask.summary_of(None, bare, "F.Cu") == {"modelled": False, "reason": NOT_DECLARED}
+    board = _board(tmp_path, COAT)
+    coat = rig_mask.declared(board, "F.Cu", ("DP", "DN"))
+    said = rig_mask.summary_of(coat, board, "F.Cu")
+    assert said["openings_not_read"] == {} and "solder_mask_warnings" not in said
     assert said["modelled"] and said["line_mm"] == pytest.approx(80.0)
     assert 0.0 <= said["line_open_mm"] < 1.0
+
+
+def test_a_mask_the_reader_could_not_take_whole_is_named(tmp_path):
+    """The thickness on the laminate is written in the material's name; edited by hand it
+    falls back to the one on copper, and a text on the mask layer is no known opening."""
+    board = _board(tmp_path, COAT)
+    text, n = re.subn(r'\(material "[^"]*"\)', '(material "mask, 0.03048 mm on laminate")',
+                      board.read_text())
+    assert n
+    board.write_text(text.rstrip()[:-1] + '(gr_text "X" (at 1 1) (layer "F.Mask")))\n')
+    said = rig_mask.declared(board, "F.Cu", ("DP",)).summary()
+    assert said["openings_not_read"] == {"gr_text": 1}
+    assert said["solder_mask_warnings"][0]["code"] == "mask_material_unparsed"
+
+
+@pytest.mark.usefixtures("rig")
+def test_a_lossless_coat_adds_no_dielectric_loss(monkeypatch, tmp_path):
+    """The formula reads every rise of eps_eff as field in the lossy laminate."""
+    def read(port, _path, f, ref_impedance=None):
+        ones = np.ones(len(f))
+        port.Z_ref, port.beta = 50.0 * ones, 2 * np.pi * f * 1.8 / 299792458.0
+        port.uf_ref, port.uf_inc = 0.01 * ones, ones
+
+    seen: list = []
+    port = type("Port", (), {"CalcPort": read})
+    monkeypatch.setattr(run_microstrip, "add_msl_port_pair", lambda *_a, **_k: (port(), port()))
+    monkeypatch.setattr(run_microstrip, "run_engine_logged", lambda *_a, **_k: {})
+    monkeypatch.setattr(run_microstrip, "_analytic_alpha",
+                        lambda **kw: seen.append(kw["eps_eff"]) or {})
+    r = run_microstrip.simulate_microstrip(_board(tmp_path, COAT), signal_net="DP",
+                                           loss_tangent=0.02)
+    assert r["ok"] and r["analytic"]["eps_eff"] > r["analytic"]["eps_eff_bare"]
+    assert seen == [pytest.approx(r["analytic"]["eps_eff_bare"], abs=1e-4)]
 
 
 def test_the_mask_raises_the_coupling_and_the_models_do_not_know(tmp_path):

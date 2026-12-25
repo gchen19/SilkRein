@@ -710,7 +710,7 @@ def apply_lumped_match(result: dict, *, f0_hz: float, band_hz=None,
         better = ((m["covered_frac"] or 0) > (b["covered_frac"] or 0)
                   if b["covered_frac"] is not None
                   else m["s11_at_f0_db"] < b["s11_at_f0_db"])
-        if better:
+        if better and not block["loses_coverage"]:
             result["stop_reason"] = (
                 f"LUMPED MATCH: {block['detail']} — then: "
                 f"{result.get('stop_reason')}")

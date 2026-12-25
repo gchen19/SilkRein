@@ -186,6 +186,16 @@ def _rank(row: dict) -> tuple:
             -(d["worst_db"] if d["worst_db"] is not None else d["at_f0_db"]), -d["at_f0_db"])
 
 
+def _rank_kept(row: dict) -> tuple:
+    """:func:`_rank` between neighbourhoods. Without a band: the bar met at f0, then the
+    widest window at the bar, or 0.1 dB at f0 would buy a match far narrower than another."""
+    d = row["delivered"]
+    if d["covered_frac"] is not None:
+        return _rank(row)
+    return (0 if row["buildable"] else 1, -min(d["at_f0_db"], d["bar_db"]),
+            -(row["matched"]["window_width_hz"] or 0), -d["at_f0_db"])
+
+
 def neighbourhood_picks(f, z, candidates: list, *, rig: Rig, ask: dict, grade,
                         buildable) -> list:
     """The best real-part network of each ideal candidate's neighbourhood, best
@@ -202,12 +212,15 @@ def neighbourhood_picks(f, z, candidates: list, *, rig: Rig, ask: dict, grade,
                          "delivered": delivered_figures(
                              f, cascade_parts(f, z, els, rig), **ask)})
         best = min(rows, key=_rank)
-        kept.append({**cand, "elements": best["elements"],
+        # exact_si and the constant-load figures are the ideal start's, not this network's
+        els = [{k: v for k, v in e.items() if k != "exact_si"} for e in best["elements"]]
+        kept.append({**cand, "elements": els,
+                     "network": {"q_loaded": cand["network"]["q_loaded"]},
                      "buildable": best["buildable"], "buildable_0402": best["buildable"],
                      "delivered": best["delivered"], "matched": grade(best["elements"]),
                      "searched": len(rows),
                      "ideal_start": [e["label"] for e in cand["elements"]]})
-    kept.sort(key=_rank)
+    kept.sort(key=_rank_kept)
     return kept
 
 

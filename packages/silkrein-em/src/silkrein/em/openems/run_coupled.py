@@ -564,7 +564,7 @@ class _CoupledRun:
                 "eps_eff_exact": round(eps_r, 3) if kind == "stripline" else None,
             },
             "line": line,
-            "solder_mask": {**summary_of(self.coat), **(
+            "solder_mask": {**summary_of(self.coat, self.pcb_path, geom["signal_layer"]), **(
                 {"coupling_over_bare": round(self.coat.coupling_ratio(w, gap), 4)}
                 if self.coat and self.coat.basis == "masked" else {})},
             "validation": {

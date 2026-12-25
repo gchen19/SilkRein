@@ -148,6 +148,33 @@ def test_ideal_stays_the_default_and_the_exact_pick():
         "0.51pF", "3nH"]
 
 
+@pytest.mark.parametrize("name", ["openems_2763/lte_low_r6", "openems_513/lora_r10"])
+def test_without_a_band_the_bar_at_f0_then_the_widest_window(name):
+    """0.08 dB at f0 bought an 85 MHz window (bare: 131) over a 286 MHz one."""
+    r = _result(name)
+    lm = r["lumped_match"]
+    b = lumped_match_block(r["best"]["resonance"], f0_hz=lm["f0_hz"], bar_db=lm["bar_db"],
+                           parts_model="typical_0402", stack=STACK)
+    assert b["matched"]["window_width_hz"] > b["bare"]["window_width_hz"]
+    assert b["matched"]["delivered"]["at_f0_db"] >= b["matched"]["delivered"]["bar_db"]
+
+
+def test_a_moved_network_keeps_none_of_the_ideal_ones_figures():
+    ideal, real = _blocks("openems_2625/wifi5_r5")
+    assert "return_loss_db_at_f0_constant_load" in ideal["network"]
+    assert set(real["network"]) == {"q_loaded"}
+    assert not [e for e in real["elements"] if "exact_si" in e]
+
+
+def test_a_match_marked_no_gain_does_not_lead_the_stop_reason():
+    from silkrein.em.openems.ifa_lumped_match import apply_lumped_match
+    r = {**_result("openems_2775/lte_low_r7"), "converged": False, "stop_reason": "x"}
+    lm = r["lumped_match"]
+    apply_lumped_match(r, f0_hz=lm["f0_hz"], band_hz=lm["band_hz"], bar_db=lm["bar_db"],
+                       parts_model="typical_0402", stack=STACK)
+    assert r["lumped_match"]["loses_coverage"] and r["stop_reason"] == "x"
+
+
 # ---------------------------------------------------------------- values one can buy
 @pytest.mark.parametrize(("kind", "value", "says"), [
     ("C", 0.51e-12, "nearest one is 0.5 pF"), ("C", 0.43e-12, "nearest one is 0.4 pF"),

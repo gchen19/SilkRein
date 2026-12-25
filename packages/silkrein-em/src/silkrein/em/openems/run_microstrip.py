@@ -240,6 +240,7 @@ def simulate_microstrip(
     # t = 0 on purpose (SR-3160): this rig draws the trace as a sheet, and a
     # sheet's eps_eff is the zero-thickness figure, not the real copper's.
     eps_eff_analytic = microstrip_eps_eff(w, h, eps_r, thickness_mm=0.0)
+    eps_eff_bare = eps_eff_analytic
     z0_analytic, eps_eff_analytic, reference = line_reference(
         coat, w, z0_analytic, eps_eff_analytic)
     z0_dev = abs(z0 - z0_analytic) / z0_analytic * 100.0
@@ -291,7 +292,8 @@ def simulate_microstrip(
     if lossy_copper or lossy_diel:
         loss_model["analytic_alpha_db_per_m"] = _analytic_alpha(
             f_max_hz=f_max_hz, z0=z0_analytic, eps_r=eps_r,
-            eps_eff=eps_eff_analytic, w_m=w * 1e-3, t_m=t_copper_mm * 1e-3,
+            # the coat is drawn lossless: only the bare figure is field in the laminate
+            eps_eff=eps_eff_bare, w_m=w * 1e-3, t_m=t_copper_mm * 1e-3,
             sigma=copper_conductivity_s_per_m if lossy_copper else None,
             tan_delta=loss_tangent if lossy_diel else None,
             h_m=h * 1e-3, ground_lossy=False,   # ground = PEC z-min boundary
@@ -313,7 +315,7 @@ def simulate_microstrip(
                      "stackup_source": geom.get("stackup_source")},
         "analytic": {"z0_ohm": round(z0_analytic, 3),
                      "eps_eff": round(eps_eff_analytic, 4), **reference},
-        "solder_mask": summary_of(coat),
+        "solder_mask": summary_of(coat, pcb_path, geom["signal_layer"]),
         "agreement": {
             "z0_deviation_pct": round(z0_dev, 2),
             "eps_eff_deviation_pct": round(eps_dev, 2),

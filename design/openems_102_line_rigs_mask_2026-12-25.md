@@ -55,7 +55,9 @@ The shipped coupling models were fitted on bare pairs. A masked point carries
 `solder_mask.coupling_over_bare` (the 2-D figure) and a caveat not to fit it with bare ones.
 The committed calibration set is untouched, its boards declare no mask.
 
-Cost: none measurable (9.1 s bare, 8.8 s coated for the 0.2 mm line).
+Cost: the coat itself adds nothing measurable on one mesh (9.1 s without, 8.8 s with, 0.2 mm
+laminate). The 35 um cell it needs does: against the mesh a masked board had before, about
+1.4 times the work on 0.2 mm and 2.5 times on 0.8 mm, by cells over time step, not timed.
 
 ## What the chip rig's re-fit needs
 
@@ -63,7 +65,7 @@ Not done. One rig version bump covers this issue and #71's item: draw the declar
 both sides of the comparison, size the coplanar feed with `solve_coplanar_width_for_z0`
 instead of the frozen `chip_feed_rule.rig_rule_gcpw_width` (then delete that file), re-fit
 and re-record the 2450AT18 entry. The estimate comes from the records in the tree: the
-10 mm-gap record solve took 33 min, and the 2270 ladder 107 engine-minutes for one set.
+1.0 mm-gap record solve took 33 min, and the 2270 ladder 107 engine-minutes for one set.
 Until then a chip solve on a board that declares a mask says that the mask is not in it.
 Read the deltas: both sides are bare, so what the coat does to each largely cancels.
 That it cancels is reasoned, not measured.

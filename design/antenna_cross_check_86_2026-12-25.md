@@ -16,7 +16,7 @@ Solves: `kicad_mcp/scripts/antenna_cross_check_86.py`; sweeps:
 |---|---|
 | `true` | resonance ≤ 2 %, sharp band edges ≤ 2 %, \|S11\| ≤ 2.5 dB rms (#86's limits), and the complex reflection ≤ 0.25 rms |
 | `false` | the resonance or the complex reflection is past its limit, and the mask does not explain it |
-| `null` | no comparison exists for this kind of board; or EMerge's model lacks copper; or moving EMerge's sweep down by ≤ 2 %, as a solder mask would, removes the difference; or only a level or an edge is past its limit |
+| `null` | no comparison exists for this kind of board; or EMerge's model lacks copper; or moving EMerge's sweep down by ≤ 2 %, as a solder mask would, removes the difference; or only a level or an edge is past its limit, a bar that one solver alone meets included; or the gate's own run was void |
 
 Two parts are not in the issue, and both came from the data:
 

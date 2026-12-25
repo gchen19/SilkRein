@@ -955,6 +955,7 @@ def antenna_gate(
         "passed": not reasons,
         "reasons": reasons,
         "refused_on": refused_on(reasons),
+        "signal_layer": signal_layer, "ref_layer": ref_layer,
         "timestep_budget": sim.get("timestep_budget"),
         "s11": verdict["s11"],
         "coverage": verdict["coverage"],

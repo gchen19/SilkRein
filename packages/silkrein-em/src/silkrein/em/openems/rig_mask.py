@@ -56,6 +56,8 @@ class RigMask:
     #: Length of the signal traces, and how much of it is under an opening.
     line_mm: float
     open_mm: float
+    #: Kinds of mask opening the reader could not read, and how many.
+    not_read: dict = field(default_factory=dict)
     drawn: dict = field(default_factory=dict)
 
     @property
@@ -117,7 +119,10 @@ class RigMask:
 
     def summary(self) -> dict:
         """The result's ``solder_mask`` block, in the board export's words."""
+        bad = self.mask.material_warning
         return {"modelled": True, "model": MODEL, "sides": [self.drawn],
+                "openings_not_read": self.not_read,
+                **({"solder_mask_warnings": [bad]} if bad else {}),
                 "line_mm": round(self.line_mm, 3), "line_open_mm": round(self.open_mm, 3),
                 "not_modelled": ["the coat on a trace's side walls", "loss in the mask"]}
 
@@ -137,7 +142,9 @@ def declared(pcb_path: Path | str, layer: str, nets: tuple[str, ...]) -> RigMask
     cov = mask_coverage(pcb_path, tracks, stack)
     rows = [cov.net(n) for n in {t.net_id for t in tracks}] if cov else []
     side = layer.replace(".Cu", ".Mask")
-    return RigMask(layer, mask, geo, read_mask_openings(sexpr.load(pcb_path)).by_side.get(side, []),
+    openings = read_mask_openings(sexpr.load(pcb_path))
+    return RigMask(layer, mask, geo, openings.by_side.get(side, []),
+                   not_read=dict(openings.not_read),
                    line_mm=sum(r["outer_mm"] for r in rows),
                    open_mm=sum(open_length_mm(r) for r in rows))
 
@@ -161,9 +168,15 @@ def left_out_of_chip_rig(stackup: list) -> tuple[dict, list[str]]:
               f"{CHIP_RIG_BARE}")])
 
 
-def summary_of(coat: RigMask | None) -> dict:
-    """``solder_mask`` of a result: what was drawn, or why nothing was."""
-    return coat.summary() if coat else {"modelled": False, "reason": NOT_DECLARED}
+def summary_of(coat: RigMask | None, pcb_path: Path | str, layer: str) -> dict:
+    """``solder_mask`` of a result: what was drawn over ``layer``, or why nothing was."""
+    if coat:
+        return coat.summary()
+    masks = sorted(board_masks(list(safe_resolve_board_stackup(pcb_path).layers)))
+    if not masks:
+        return {"modelled": False, "reason": NOT_DECLARED}
+    return {"modelled": False, "declared_on": masks,
+            "reason": f"the mask declared on {' and '.join(masks)} does not lie over {layer}"}
 
 
 def line_reference(coat: RigMask | None, width_mm: float, z0_ohm: float,

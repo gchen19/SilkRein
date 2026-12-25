@@ -8,6 +8,7 @@ made. The question that matters is the last group's: does a broken rig read ``ag
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -81,6 +82,27 @@ def test_a_level_a_few_ohms_moved_is_neither_agreement_nor_a_broken_rig():
         assert "delta_band_pct" in r["why"][0] and "a few ohms" in r["why"][-1]
 
 
+def test_a_bar_only_one_solver_meets_is_a_level_too():
+    """At -15 dB the gated board's gate sweep passes and EMerge's does not, 0.11 apart in
+    reflection: the same few ohms, so not a broken rig. A broken one stays false there."""
+    gated = json.loads((FIX / "openems_86/gated_0p8mm.json").read_text())
+    ask = {"f0_hz": 2.44175e9, "band_hz": [2.4e9, 2.4835e9], "bar_db": -15.0,
+           "not_comparable": [], "masked": False}
+    r = cc.judge(_sweep(gated["gate"]), _sweep(gated["emerge"]), **ask)
+    assert r["agree"] is None and cc.BAR_MISSED in r["why"], r
+    broken = _sweep(SWEEPS["openems_ble"]["feed_stub"])
+    assert cc.judge(broken, _sweep(SWEEPS["emerge"]["ble"]), **ask)["agree"] is False
+
+
+@pytest.mark.parametrize("side", [0, 1])
+def test_a_sweep_with_a_nan_is_no_comparison(side):
+    pair = [_on_record("ble"), _sweep(SWEEPS["emerge"]["ble"])]
+    f, z = pair[side]
+    pair[side] = (f, np.where(np.arange(len(z)) == 1, np.nan, z))
+    r = _judge(*pair)
+    assert r["agree"] is None and "not numbers" in r["why"][0]
+
+
 def test_a_moved_resonance_is_never_called_a_few_ohms():
     f, z = _on_record("ble")
     r = _judge((0.975 * f, z), (f, z))
@@ -145,6 +167,15 @@ def test_a_difference_the_mask_can_make_is_null_and_one_it_cannot_is_false():
     assert coated["agree"] is None and "solder mask" in coated["why"][-1]
     assert _judge(higher, second, masked=True)["agree"] is False
     assert _judge(far, second, masked=True)["agree"] is False
+
+
+def test_a_mask_shift_that_runs_off_the_band_excuses_nothing():
+    """EMerge sweeps to 1.4 f0; moved down 2 % it no longer spans a band that ends just
+    below that, and "no figures" was read as "no difference"."""
+    f, z = _sweep(SWEEPS["openems_ble"]["feed_stub"])
+    ask = {"f0_hz": 2.44175e9, "band_hz": [2.4e9, 1.38 * 2.44175e9], "bar_db": -10.0}
+    r = cc.judge((f, z), _sweep(SWEEPS["emerge"]["ble"]), not_comparable=[], masked=True, **ask)
+    assert r["compared_hz"] and r["agree"] is False, r
 
 
 # --- the tool ------------------------------------------------------------------------
@@ -228,6 +259,78 @@ def test_a_verdict_on_a_fab_laminate_is_checked_on_that_laminate(board):
     own, fab = (m["dielectrics"][0] for m in board.solved)
     core = next(ly for ly in stack["layers"] if "epsilon_r" in ly)
     assert fab["eps_r"] == core["epsilon_r"] != own["eps_r"]
+
+
+def _four_layers() -> str:
+    """The BLE board with its ground on In1.Cu as well, 0.21 mm under the feed."""
+    t = BLE.read_text()
+    core = ('(layer "dielectric 1" (type "core") (thickness 1.6) (epsilon_r 4.4) '
+            '(loss_tangent 0.02))')
+    assert core in t
+    t = t.replace('(31 "B.Cu" signal)',
+                  '(4 "In1.Cu" signal)\n(6 "In2.Cu" signal)\n(31 "B.Cu" signal)')
+    copper = '(layer "In{}.Cu" (type "copper") (thickness 0.0152))'
+    slab = ('(layer "dielectric {}" (type "core") (thickness {}) '
+            '(epsilon_r 4.4) (loss_tangent 0.02))')
+    t = t.replace(core, "\n".join([slab.format(1, 0.21), copper.format(1), slab.format(2, 1.065),
+                                   copper.format(2), slab.format(3, 0.21)]))
+    ground = re.search(r"\t\(zone \(net 2\).*?\n(?=\t\(zone)", t, re.DOTALL).group(0)
+    inner = re.sub(r'\(uuid "[^"]*"\)', "", ground.replace("B.Cu", "In1.Cu"))
+    return t.replace(ground, ground + inner)
+
+
+@pytest.fixture
+def gated(board, tmp_path, monkeypatch):
+    """``gated(**kw)`` -> a 4-layer board behind the gate itself, its solve replaced."""
+    from silkrein.em.openems import run
+    monkeypatch.setattr(run, "simulate_ports", lambda *_a, **_k: {
+        "ok": True, "z_in_freq_ohm": SWEEPS["openems_ble"]["control"], "loss_model": {},
+        "engine_health": {"verdict": "decayed", "healthy": True}, "mesh": {}})
+    f0, band, bar, _ = BOARDS["ble"]
+
+    def run_gate(**kw) -> Path:
+        pcb = tmp_path / "four.kicad_pcb"
+        pcb.write_text(_four_layers())
+        r = gate.antenna_gate(pcb, antenna_ref="AE1", f0_hz=f0, band_hz=band, s11_max_db=bar,
+                              port={"at": [5.7838, 17.0], "width_mm": 2.949273, "axis": "x"}, **kw)
+        assert r["verdict_path"], r
+        return pcb
+
+    run_gate.solved = board.solved
+    return run_gate
+
+
+def test_the_second_solve_is_fed_between_the_gates_layers(gated):
+    """``ref_layer`` is an argument of the gate, not a key of the port. Left out, EMerge
+    was fed through the inner ground to the far side of the board."""
+    pcb = gated(ref_layer="In1.Cu")
+    assert cc.antenna_cross_check(str(pcb))["ok"]
+    assert gated.solved[0]["port"]["v_mm"][2] == pytest.approx(0.21, abs=0.05)
+    path = gate.verdict_path_for(pcb)              # a verdict from before the layers were kept
+    doc = json.loads(path.read_text())
+    assert doc["antennas"]["AE1"].pop("ref_layer") == "In1.Cu"
+    path.write_text(json.dumps(doc))
+    r = cc.antenna_cross_check(str(pcb))
+    assert r["cross_check"]["agree"] is None
+    assert any("which layers" in w for w in r["cross_check"]["why"])
+
+
+def test_a_fab_build_named_by_its_entry_is_solved_again_on_that_build(gated):
+    """JLCPCB's four 4-layer builds share 1.6 mm, so the thickness does not name one."""
+    pcb = gated(ref_layer="In1.Cu",
+                stackup={"fab_profile": "jlcpcb_4layer", "entry": "JLC04161H-7628"})
+    r = cc.antenna_cross_check(str(pcb))
+    assert r["ok"], r
+
+
+def test_a_void_gate_run_is_neither_confirmed_nor_blamed(board):
+    pcb = board(passed=False, reasons=["engine health: the run did not decay"])
+    zf = SWEEPS["openems_ble"]["control"]
+    gate.write_zin_sidecar(pcb, "AE1", zf, z0=50.0,
+                           rig_reasons=["engine health: the run did not decay"])
+    r = cc.antenna_cross_check(str(pcb))
+    assert r["cross_check"]["agree"] is None and r["gate_rig_reasons"]
+    assert "not usable" in r["cross_check"]["why"][0]
 
 
 def test_without_emerge_the_answer_says_how_to_get_it(board, monkeypatch):
