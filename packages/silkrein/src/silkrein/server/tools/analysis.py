@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Optional
 
 from silkrein.analysis.analysis.held_pins import BUCKETS
+from silkrein.analysis.analysis.rail_voltages import rail_voltage_report
 from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import (
     NetGraph,
@@ -31,20 +32,23 @@ from silkrein.server.mcp_app import (
 
 
 @mcp.tool()
-def analyze_power_tree(project_path: str) -> dict:
+def analyze_power_tree(project_path: str, rail_voltages: dict | None = None) -> dict:
     """Extract the power distribution tree from the schematic.
 
     Returns rails, regulators, external sources, and a mermaid ``flowchart TD``
-    diagram. Deterministic; no LLM required.
+    diagram. Deterministic; no LLM required. A rail's voltage is read from its
+    name (``VBUS`` 5 V, ``VBAT`` 3.7 V); ``rail_voltages`` (``{"VBAT": 7.4}``)
+    replaces it.
     """
     g = NetGraph.from_describe(describe_project(project_path))
-    annotate(g)
+    annotate(g, rail_voltages)
     pt = build_power_tree(g)
     return {
         "rails": pt["rails"],
         "regulators": pt["regulators"],
         "sources": pt["sources"],
         "mermaid": render_power_tree(pt),
+        **rail_voltage_report(g.nets, rail_voltages),
     }
 
 
@@ -170,6 +174,7 @@ def verify_boot_sequence_tool(project_path: str, proposed_sequence: list,
 def check_voltage_mismatch_tool(
     project_path: str,
     pin_limits_dir: str | None = None,
+    rail_voltages: dict | None = None,
 ) -> dict:
     """Detect signal nets that span multiple voltage domains.
 
@@ -193,11 +198,15 @@ def check_voltage_mismatch_tool(
     ``datasheet_pins``, ``datasheet_skipped``, ``datasheet_problems`` and
     ``datasheet_warnings`` (tables that decided nothing: they match no part, or
     a part whose suffix is not a known order code).
+
+    ``rail_voltages`` (``{"VBAT": 7.4}``) replaces the voltage read from a net's
+    name; ``rail_voltages.unmatched`` in the result lists names of no net.
     """
     g = NetGraph.from_describe(describe_project(project_path))
-    annotate(g)
+    annotate(g, rail_voltages)
     build_power_tree(g)
-    return check_voltage_mismatch(g, pin_limits_dir=pin_limits_dir)
+    return {**check_voltage_mismatch(g, pin_limits_dir=pin_limits_dir),
+            **rail_voltage_report(g.nets, rail_voltages)}
 
 
 @mcp.tool()
@@ -205,12 +214,14 @@ def check_pin_voltage_tolerance_tool(
     project_path: str,
     overrides: dict | None = None,
     pin_limits_dir: str | None = None,
+    rail_voltages: dict | None = None,
 ) -> dict:
-    """Phase 12c/13b — per-component pin-voltage overlay + ERC tolerance check.
+    """Flag pins whose net's voltage is above their v_max or below their v_min.
 
-    Builds a per-pin voltage-tolerance overlay for the design (structural
-    inference + curated part table), then flags pins where the connected net's
-    driving voltage exceeds the pin's rated v_max or falls below its v_min.
+    0 violations is no pass for a pin that was not compared. Read ``compared``,
+    ``not_compared`` (by reason) and ``self_referential``: supply pins with no
+    rating, whose only limit is their own rail + 10 %. Each is in
+    ``not_assessed``; an override or a table gives it a rating.
 
     Over-voltage findings on bidirectional buses (I²C/SPI/SWD) or with a gap
     ≤ 0.3V are reported as warnings; larger gaps on directional pins are errors.
@@ -219,21 +230,25 @@ def check_pin_voltage_tolerance_tool(
     ``overrides`` is an optional ``{"U1,1": {"v_max": 4.5, "kind": "power_in"}}``
     dict (keys are "ref,pin" strings) that takes precedence over all inference.
 
+    ``rail_voltages`` (``{"VBAT": 7.4, "+VSYS": 8.4}``) replaces the voltage read
+    from a net's name; ``rail_voltages.unmatched`` lists names of no net.
+
     ``pin_limits_dir`` is an optional directory of ``kicad_mcp.pin_limits/1``
     datasheet tables (one per MPN, SR-3177); a part found there gets its
     abs-max limits instead of the structural rail+10% guess.
 
     Ground and power-output pins are not checked: ``skipped_by_class`` names each.
-    If one is really an input, give it ``{"kind": "io"}`` in ``overrides``.
+    ``undecided_outputs`` are outputs by name only: if one is really an input,
+    give it ``{"kind": "io", "v_max": <rating>}`` in ``overrides``.
 
-    Returns ``{violation_count, warning_count, violations, warnings,
+    Also returns ``{violation_count, warning_count, violations, warnings,
     skipped_by_class_count, skipped_by_class, overlay_size}``
     (plus ``datasheet_pins``, ``datasheet_problems`` and ``datasheet_warnings`` with
     ``pin_limits_dir``; the last names each table that matched no part, or only a
     part whose suffix is unknown, for which it can add a finding but not clear one).
     """
     g = NetGraph.from_describe(describe_project(project_path))
-    annotate(g)
+    annotate(g, rail_voltages)
     build_power_tree(g)
 
     # Convert string-keyed overrides ("U1,3") to tuple-keyed.
@@ -248,6 +263,7 @@ def check_pin_voltage_tolerance_tool(
                                         pin_limits_dir=pin_limits_dir, report=(tables := {}))
     result = check_pin_voltage_tolerance(g, overlay)
     result["overlay_size"] = len(overlay)
+    result.update(rail_voltage_report(g.nets, rail_voltages))
     if pin_limits_dir:
         result["datasheet_pins"] = sum(e.get("source") == "datasheet" for e in overlay.values())
         result["datasheet_problems"] = tables["problems"]
@@ -256,13 +272,14 @@ def check_pin_voltage_tolerance_tool(
 
 
 @mcp.tool()
-def enhanced_erc_report(project_path: str) -> dict:
+def enhanced_erc_report(project_path: str, rail_voltages: dict | None = None) -> dict:
     """Run all Phase 13a analyses and return a bundled report.
 
     Includes power tree, enable tree, cycle check, and mermaid diagrams.
+    ``rail_voltages`` (``{"VBAT": 7.4}``) replaces voltages read from net names.
     """
     g = NetGraph.from_describe(describe_project(project_path))
-    annotate(g)
+    annotate(g, rail_voltages)
     pt = build_power_tree(g)
     et = build_enable_tree(g, causality=pt["causality"])
     cycles = check_power_cycles(g, pt["causality"])
@@ -278,6 +295,7 @@ def enhanced_erc_report(project_path: str) -> dict:
             "mermaid": render_enable_tree(et),
         },
         "cycles": cycles,
+        **rail_voltage_report(g.nets, rail_voltages),
     }
 
 
