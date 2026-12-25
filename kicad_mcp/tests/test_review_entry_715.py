@@ -275,6 +275,5 @@ def test_the_review_profile_is_small_and_serves_what_a_review_names():
 
 def test_an_unlock_says_when_its_tool_is_withheld(monkeypatch):
     monkeypatch.setattr(tp.ACTIVE, "allowed", frozenset({"design_review"}))
-    unlock = _unlocks(_table())
-    assert unlock["spice"]["call_not_served"] == "spice_simulate"
-    assert unlock["derating"]["call"] == "design_review"
+    assert entry._call("spice_simulate", {}, "")["call_not_served"] == "spice_simulate"
+    assert _unlocks(_table())["derating"]["call"] == "design_review"
