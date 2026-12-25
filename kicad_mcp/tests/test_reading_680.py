@@ -33,8 +33,13 @@ from silkrein.parts.extraction.models import FootprintExtraction
 from silkrein.parts.extraction.pad_frame import normalize_extraction_dict
 from silkrein.parts.extraction.page_finder import MAX_PINOUT_PAGES, find_package_pages
 from silkrein.parts.extraction.pdf_text import PdfText, readable_glyphs
-from silkrein.parts.extraction.symbol_check import check_built_symbol, same_pin_name
+from silkrein.parts.extraction.symbol_check import (
+    check_built_symbol,
+    compare_symbol,
+    same_pin_name,
+)
 from silkrein.parts.extraction.variant import Variant
+from silkrein.parts.symbols.symbol_pins import SymbolPin
 
 from scripts import live_parts_corpus as corpus
 from tests import _live_parts as live
@@ -99,6 +104,50 @@ def test_tps61088_is_graded_by_the_drawing_its_own_datasheet_prints(tmp_path, mo
     other = {"TPS61088RHLR": live.truth_extraction("TPS61088RHLR")}
     got = _run(tmp_path, other, monkeypatch).part_reports[0]
     assert got.status == "FAIL" and got.built_matches is False
+
+
+def _in_the_readers_words(part: str, swap: dict[str, str] | None = None) -> FootprintExtraction:
+    """The key with ``analog_in`` for an amplifier's inputs, the word that starts the
+    op-amp drawing. ``swap`` maps a pin to the pin whose name it is read under."""
+    key = live.perfect_reading(part)
+    names = {p.number: p.name for p in key.pins}
+    return key.model_copy(update={"pins": [p.model_copy(update={
+        "name": names[(swap or {}).get(p.number, p.number)],
+        "function": "analog_in" if p.function == "digital_in" else p.function})
+        for p in key.pins]})
+
+
+@pytest.mark.parametrize("part", ["LM358DR", "LM393DR"])
+def test_an_op_amp_drawn_as_kicad_draws_it_is_right(part):
+    """Read right, they scored 2/8 and 0/8 on names: the symbol draws +, -, V+, V-."""
+    got = check_built_symbol(_in_the_readers_words(part), live.truth_groundtruth(part))
+    assert (got.names_right, got.types_right, got.problems) == (8, 8, [])
+
+
+@pytest.mark.parametrize("swap", [{"2": "3", "3": "2"}, {"4": "8", "8": "4"},
+                                  {"3": "5", "5": "3"}, {"1": "7", "7": "1"}],
+                         ids=["polarity", "supplies", "channel", "outputs"])
+def test_swapped_op_amp_pins_are_wrong_whatever_they_are_drawn_as(swap):
+    got = check_built_symbol(_in_the_readers_words("LM393DR", swap),
+                             live.truth_groundtruth("LM393DR"))
+    assert got.names_right == 6
+    assert {p.split()[1] for p in got.problems} >= set(swap)
+
+
+@pytest.mark.parametrize(("pin", "drawn"), [("2", "+"), ("3", "-"), ("8", "V-"), ("4", "V+"),
+                                            ("1", "+")])
+def test_an_op_amp_pin_read_right_and_drawn_wrong_is_found(pin, drawn):
+    """The names read are the builder's own word; the drawing is checked apart."""
+    reading, right = _in_the_readers_words("LM393DR"), dict(zip(
+        "12345678", ("", "-", "+", "V-", "+", "-", "", "V+"), strict=True))
+    names = {p.number: p.name for p in reading.pins}
+    truth = live.truth_groundtruth("LM393DR")
+    pins = [SymbolPin(p["number"], right[p["number"]], p["electrical_type"])
+            for p in truth["pins"]]
+    assert compare_symbol(pins, reading, truth, names).matches is True
+    pins = [p._replace(name=drawn) if p.number == pin else p for p in pins]
+    got = compare_symbol(pins, reading, truth, names)
+    assert got.names_right == 7 and f"pin {pin} " in got.problems[0]
 
 
 #: The truths drawn on their page with pin 1 elsewhere than at the top of the left row.

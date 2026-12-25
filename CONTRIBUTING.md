@@ -124,6 +124,16 @@ CI runs on GitHub-hosted runners (`.github/workflows/ci.yml`):
   directories, runner and account names). Keep them out of code, docs, commits
   and issues.
 
+### The agent review
+
+`Agent review` (`.github/workflows/agent-review.yml`) has Claude read a
+maintainer's PR from a branch in this repository, and posts one comment that is
+updated on each push. It is advisory: red means it found something the maintainer
+should look at, not that the merge is blocked, and it never approves. A PR from a
+fork gets no secrets, so it is not reviewed this way; the check passes with a
+notice and a maintainer reads the PR. A draft is reviewed when it is marked ready.
+What it looks for is in `.github/agent_review/prompt.md`.
+
 ### A branch from before the rename to SilkRein
 
 Do not merge `main` into it directly: about 1,200 files moved, and git reports

@@ -16,6 +16,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Optional
 
+from .authoring.sch.support_pins import FIELD, read_roles
 from .cli import KiCadCli
 
 #: The stem suffix ``autoroute`` gives a board it writes beside its input
@@ -203,6 +204,10 @@ def parse_kicad_netlist_xml(xml_path: Path | str, source: Path | str | None = No
                 "title": _text(title_block.find("title")) if title_block is not None else None,
             })
 
+    pin_roles = {
+        f"{part.get('lib')}:{part.get('part')}": read_roles(_text(f))
+        for part in root.findall(".//libparts/libpart")
+        for f in part.findall("fields/field") if f.get("name") == FIELD}
     components: list[dict] = []
     for comp in root.findall(".//components/comp"):
         sheetpath = comp.find("sheetpath")
@@ -224,6 +229,8 @@ def parse_kicad_netlist_xml(xml_path: Path | str, source: Path | str | None = No
                 p.get("name"): p.get("value") for p in comp.findall("property")
             },
         })
+        if roles := pin_roles.get(components[-1]["lib_id"]):        # #743
+            components[-1]["pin_roles"] = roles
 
     nets: list[dict] = []
     for net in root.findall(".//nets/net"):

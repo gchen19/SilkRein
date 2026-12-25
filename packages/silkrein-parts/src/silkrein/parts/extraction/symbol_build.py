@@ -21,6 +21,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Optional
 
+from silkrein.core.authoring.sch.support_pins import FIELD, roles_to_record, write_roles
 from silkrein.parts.extraction.generate import _footprint_name, _normalize_family
 from silkrein.parts.extraction.models import FootprintExtraction
 from silkrein.parts.extraction.symbol_pads import settle_pins_against_pads
@@ -29,6 +30,7 @@ from silkrein.parts.symbols import (
     BANKED_MULTI_UNIT_MIN_PINS,
     PinSpec,
     Symbol,
+    SymbolProperty,
     default_properties,
     is_converter,
     lay_out,
@@ -352,6 +354,7 @@ def build_symbol_from_extraction(
         datasheet_url=datasheet_url,
         description=description or f"Extracted {extraction.part_number} ({fam_canon})",
     )
+    props += _role_field(settled.pins, layouts)
     sym = Symbol(
         name=sym_name,
         layout=layouts[0],
@@ -372,6 +375,14 @@ def build_symbol_from_extraction(
         uncovered_pads=settled.uncovered_pads + drawn.dropped,
         pin_renames=drawn.renamed,
     )
+
+
+def _role_field(pins: list[PinSpec], layouts: list[SymbolLayout]) -> list[SymbolProperty]:
+    """Why each ``passive`` pin is passive (#743), hidden; nothing when that is plain."""
+    kinds = {p.number: p.electrical_type for unit in layouts for p in unit.pins}
+    roles = roles_to_record((p.number, p.name, normalize_function(p.function),
+                             kinds.get(p.number, "")) for p in pins)
+    return [SymbolProperty(FIELD, write_roles(roles), hide=True)] if roles else []
 
 
 @dataclass

@@ -444,7 +444,8 @@
   {
    "number": "7",
    "name": "BOOT",
-   "type": "power_in",
+   "type": "passive",
+   "datasheet_type": "power_in",
    "evidence": "Type P. 'Boot-strap supply voltage for internal high-side driver.'",
    "page": 5
   },
