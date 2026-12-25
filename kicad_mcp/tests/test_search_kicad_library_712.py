@@ -160,6 +160,14 @@ def test_a_library_that_changes_is_read_again(library):
     assert library("footprint", "SOIC-8")["count"] == 1
 
 
+@pytest.mark.parametrize("pads,found", [(8, 1), (9, 1), (10, 1), (11, 0)])
+def test_two_exposed_pads_are_no_pins(library, pads, found):
+    """Each has its own number, or both share one."""
+    folder = library.root / "footprints" / "Package_SO.pretty"
+    (folder / "USON-8-2EP_3x4mm_P0.8mm.kicad_mod").write_text(_mod("USON", _numbers(pads)))
+    assert library("footprint", "USON", pins=8)["count"] == found
+
+
 def test_no_library_is_said_and_not_an_empty_answer(tmp_path):
     with pytest.raises(ValueError, match="KICAD_FOOTPRINT_DIR"):
         search_library("footprint", "SOIC-8", footprint_dirs=[tmp_path])

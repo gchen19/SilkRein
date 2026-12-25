@@ -53,7 +53,8 @@ class StockFootprint:
     body: tuple[float, float] | None = None
     pitch: float | None = None
     ep: tuple[float, float] | None = None
-    has_ep: bool = False
+    #: Exposed pads the name states: 2 for ``QFN-40-32-2EP``.
+    ep_count: int = 0
 
     @property
     def lib_id(self) -> str:
@@ -83,7 +84,7 @@ _N = r"(\d+(?:\.\d+)?)"
 _BODY = re.compile(rf"_{_N}x{_N}(?:x{_N})?mm(?=_|-|$)")
 _PITCH = re.compile(rf"_P{_N}(?:x{_N})?mm")
 _EP = re.compile(rf"_EP{_N}x{_N}mm")
-_HAS_EP = re.compile(r"-\d+EP(?=_|-|$)")
+_EP_COUNT = re.compile(r"-(\d+)EP(?=_|-|$)")
 _PAD = re.compile(r'\(pad\s+"((?:[^"\\]|\\.)*)"')
 _ATTR = re.compile(r"\(attr\s+(smd|through_hole)")
 _TEXT = re.compile(r'\((?:descr|tags)\s+"((?:[^"\\]|\\.)*)"')
@@ -112,7 +113,7 @@ def _footprint(path: Path) -> StockFootprint:
         mount={"smd": "smd", "through_hole": "tht"}[attr[1]] if attr else "",
         text=" ".join(_TEXT.findall(text)),
         body=_pair(_BODY.search(name)), pitch=float(pitch[1]) if pitch else None,
-        ep=_pair(_EP.search(name)), has_ep=bool(_HAS_EP.search(name)))
+        ep=_pair(_EP.search(name)), ep_count=int(m[1]) if (m := _EP_COUNT.search(name)) else 0)
 
 
 @lru_cache(maxsize=4)
@@ -333,8 +334,11 @@ def _gap(asked: tuple[float, float], has: tuple[float, float]) -> float:
 
 
 def _pins_fit(pins: int, fp: StockFootprint) -> bool:
-    """An exposed pad is one pad more, and counts as no pin in a package's name."""
-    return len(fp.pads) == pins or (fp.has_ep and len(fp.pads) == pins + 1)
+    """Each exposed pad is one pad more, and counts as no pin in a package's name.
+
+    Several of them may share one number, so one more is right too.
+    """
+    return len(fp.pads) - pins in {0, min(fp.ep_count, 1), fp.ep_count}
 
 
 def judge_footprint(wanted: Wanted, fp: StockFootprint) -> tuple[float, list[str]] | None:
@@ -356,7 +360,7 @@ def judge_footprint(wanted: Wanted, fp: StockFootprint) -> tuple[float, list[str
             score += 10 * gap
             notes.append(f"body is {fp.body[0]:g} x {fp.body[1]:g} mm")
     if wanted.ep is not None:
-        if (max(wanted.ep) > 0) != (fp.has_ep or fp.ep is not None):
+        if (max(wanted.ep) > 0) != (fp.ep_count > 0 or fp.ep is not None):
             return None
         if fp.ep and (gap := _gap(wanted.ep, fp.ep)):
             score += 4 * gap
