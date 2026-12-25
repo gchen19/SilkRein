@@ -31,6 +31,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
+from silkrein.core.kicad_install import MODEL_DIR_VAR_RE, expand_model_path
 from silkrein.parts.corpus.phase_10b import corpus_root as default_corpus_root
 from silkrein.parts.extraction.datasheet_pages import checkpoint_source_page
 from silkrein.parts.extraction.generate_part import (
@@ -196,9 +197,8 @@ def _describe_3d_attachment(kicad_mod_path: Path, part_dir: Path) -> dict:
     detail = {"attached": True, "model_ref": model_ref}
 
     # Resolve ${KIPRJMOD}/... against part_dir; that's the convention
-    # generate_part uses for per-slug output. Other path styles (the
-    # ${KICAD_3DMODEL_DIR}/... library form, absolute paths) we surface
-    # verbatim but don't try to dereference.
+    # generate_part uses for per-slug output. The library form names KiCad's
+    # model tree, which is known only when it is installed or a variable is set.
     if model_ref.startswith("${KIPRJMOD}/"):
         rel = model_ref[len("${KIPRJMOD}/"):]
         candidate = part_dir / rel
@@ -209,9 +209,16 @@ def _describe_3d_attachment(kicad_mod_path: Path, part_dir: Path) -> dict:
         else:
             detail["step_on_disk"] = False
             detail["reason"] = f"referenced STEP not found at {candidate}"
-    elif model_ref.startswith("${KICAD_3DMODEL_DIR}/"):
-        detail["step_on_disk"] = None       # unresolvable without env
-        detail["reason"] = "path uses ${KICAD_3DMODEL_DIR} — resolution requires env var"
+    elif tree_ref := MODEL_DIR_VAR_RE.match(model_ref):
+        candidate = expand_model_path(model_ref, pcb_dir=part_dir)
+        if candidate is not None and candidate.is_file():
+            detail["step_on_disk"] = True
+            detail["step_path"] = str(candidate)
+            detail["step_size_bytes"] = candidate.stat().st_size
+        else:
+            detail["step_on_disk"] = None       # KiCad's tree may be elsewhere
+            detail["reason"] = (f"path uses ${{{tree_ref.group(1)}}} — not found in the "
+                                "model tree known here; resolution requires env var")
     else:
         # Absolute path
         candidate = Path(model_ref)

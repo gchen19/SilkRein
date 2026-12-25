@@ -93,7 +93,7 @@ def test_attach_kicad_3dmodel_dir_uses_subdir(two_space_mod, model_in_project):
         library_subdir="Resistor_SMD.3dshapes",
     )
     assert r.ok
-    assert r.model_ref == "${KICAD_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603.step"
+    assert r.model_ref == "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603.step"
 
 
 def test_attach_kicad_3dmodel_dir_infers_subdir_from_parent(tmp_path):
@@ -106,7 +106,7 @@ def test_attach_kicad_3dmodel_dir_infers_subdir_from_parent(tmp_path):
     model = shapes_dir / "x.step"
     model.write_text("")
     r = attach_model(mod, model, path_style=PATH_STYLE_KICAD_3D)
-    assert r.model_ref == "${KICAD_3DMODEL_DIR}/Custom.3dshapes/x.step"
+    assert r.model_ref == "${KICAD10_3DMODEL_DIR}/Custom.3dshapes/x.step"
 
 
 def test_attach_absolute_path_style(two_space_mod, model_in_project):
