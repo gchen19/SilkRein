@@ -8,6 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional
 
+from .outline_shape import Cutout, OutlineEdge
+
 # --- spec dataclasses ------------------------------------------------------
 
 
@@ -45,12 +47,33 @@ class MountingHole:
     ``pad_diameter_mm`` set + ``plated=True`` makes it a plated through-hole
     with an annular pad (e.g. a grounded standoff). NPTH holes land in the
     drill file but carry no net.
+
+    ``keepout_diameter_mm`` is the circle round the hole that a screw head, a
+    washer or a standoff covers: no other part, track, via or pour may be in it, on
+    either side of the board. ``None`` (and a value equal to the hole) keeps
+    nothing off beyond the hole itself.
     """
     at_mm: tuple[float, float]
     diameter_mm: float
     ref: Optional[str] = None  # silk ref; None → auto "MH<i>"
     plated: bool = False
     pad_diameter_mm: Optional[float] = None
+    keepout_diameter_mm: float | None = None
+
+    @property
+    def copper_diameter_mm(self) -> float:
+        """The hole itself: its drill, or the annular pad of a plated one."""
+        return max(self.diameter_mm, (self.pad_diameter_mm or 0.0) if self.plated else 0.0)
+
+    @property
+    def has_keepout(self) -> bool:
+        """Does the keep-out reach past the hole itself?"""
+        return (self.keepout_diameter_mm or 0.0) > self.copper_diameter_mm
+
+    @property
+    def blocked_diameter_mm(self) -> float:
+        """What nothing else may enter: the hole itself, or its keep-out."""
+        return max(self.copper_diameter_mm, self.keepout_diameter_mm or 0.0)
 
 
 @dataclass
@@ -188,8 +211,11 @@ class BoardSpec:
         existing bounding-box-around-parts behavior.
     ``outline_polygon`` — explicit list of ``(x, y)`` vertices for a
         non-rectangular Edge.Cuts outline; wins over ``size_mm`` when set.
-        Convex / rounded-rect shapes are the supported V1 case (the placer +
-        scorer gate on the polygon's bounding rect).
+        In a spec an item may also be an arc, and ``corner_radius_mm`` rounds
+        every corner (of ``size_mm`` too); this field then holds the shape as
+        straight sides and ``outline_edges`` the exact lines and arcs that are
+        drawn (:mod:`.outline_shape`). ``None`` there: straight sides as given.
+    ``cutouts`` — holes milled through the board: no part, copper or via there.
     ``origin_mm`` — top-left of the explicit rect.
     ``mounting_holes`` — mechanical holes.
     ``fiducials`` — optical registration targets for the pick-and-place line
@@ -267,6 +293,8 @@ class BoardSpec:
     layers: int = 2
     size_mm: Optional[tuple[float, float]] = None
     outline_polygon: Optional[list[tuple[float, float]]] = None
+    outline_edges: list[OutlineEdge] | None = None
+    cutouts: list[Cutout] = field(default_factory=list)
     origin_mm: tuple[float, float] = (0.0, 0.0)
     mounting_holes: list[MountingHole] = field(default_factory=list)
     fiducials: list[Fiducial] = field(default_factory=list)

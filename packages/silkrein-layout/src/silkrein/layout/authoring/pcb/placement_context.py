@@ -179,6 +179,16 @@ def _net_classes(circuit) -> tuple[dict, list, str]:
 
 
 def _outline_entry(board) -> dict:
+    """:func:`_outline_shape`, with ``cutouts`` ``[{name, polygon}]`` on a board that
+    has holes milled through it."""
+    entry = _outline_shape(board)
+    if board is not None and board.cutouts:
+        entry["cutouts"] = [{"name": c.name, "polygon": [[_r(x), _r(y)] for x, y in c.polygon]}
+                            for c in board.cutouts]
+    return entry
+
+
+def _outline_shape(board) -> dict:
     """The outline the spec fixes, as the build will draw it (SR-2042).
 
     ``board.outline_polygon`` wins over ``size_mm`` in the emitter, and

@@ -81,14 +81,38 @@ def enclosure_to_board_outline(
     board's min-XY corner in the cavity frame (the spec's ``board_offset_mm``
     when pinned, else centred), and ``mounting_holes`` = one entry per
     ``boss_positions`` post in board-local coordinates
-    (``{name, at_mm, diameter_mm, keepout_diameter_mm, in_bounds}``).
+    (``{name, at_mm, diameter_mm, keepout_diameter_mm, in_bounds}``, y up).
 
-    Feed ``size_mm`` (and ``origin_mm``) into ``build_project``/``build_pcb``
-    and the emitted board passes ``check_enclosure_fit`` against the same
-    enclosure with positive edge margins. Raises on a cavity too small to yield
-    a positive-area board.
+    ``board`` is the same as a spec's ``board`` block, y down, holes that are on
+    the board only: a boss's ``keepout_diameter_mm`` keeps parts, tracks, vias
+    and pours out of its circle. Feed it into ``build_project``/``build_pcb`` and
+    the emitted board passes ``check_enclosure_fit`` against the same enclosure
+    with positive edge margins. Raises on a cavity too small to yield a
+    positive-area board.
     """
     return _enclosure_to_board_outline(enclosure, fit_margin_mm=fit_margin_mm)
+
+
+@mcp.tool()
+def import_board_outline(dxf_path: str, layer: str | None = None,
+                         units: str | None = None) -> dict:
+    """Read a board outline and its cutouts from a mechanical DXF drawing.
+
+    Returns ``board``, a spec's ``board`` block with ``outline_polygon`` (arcs kept
+    as arcs) and ``cutouts``: the largest closed shape is the board, every closed
+    shape inside it is milled out. The drawing's y (up) becomes the board's (down),
+    with the board's upper-left corner at (0, 0). Move a round cutout that is a screw
+    hole to ``mounting_holes``. Also ``size_mm``, ``units``, ``layers`` (what each
+    layer of the drawing holds) and ``ignored`` (text, dimensions).
+
+    ``layer`` reads one layer only; ``units`` (``mm``, ``cm``, ``m``, ``um``, ``in``,
+    ``mil``, ``uin``) replaces the file's own, and is needed when the file states
+    none. ASCII DXF with LINE, ARC, CIRCLE, LWPOLYLINE and POLYLINE. Refused, with
+    the place: an outline that does not close, splines, ellipses and block inserts,
+    shapes side by side.
+    """
+    from silkrein.core.authoring.outline_dxf import dxf_board_outline
+    return dxf_board_outline(dxf_path, layer=layer, units=units)
 
 
 @mcp.tool()

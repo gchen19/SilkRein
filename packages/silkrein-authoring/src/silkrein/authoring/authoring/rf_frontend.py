@@ -315,8 +315,10 @@ def _check_board(board: dict) -> None:
 
 
 def _board_rect(board: dict) -> tuple[float, float, float, float]:
-    if board.get("outline_polygon"):
-        msg = "board.outline_polygon: only a rectangular board (size_mm) is planned"
+    shaped = next((k for k in ("outline_polygon", "corner_radius_mm", "cutouts")
+                   if board.get(k)), None)
+    if shaped:
+        msg = f"board.{shaped}: only a rectangular board (size_mm) is planned"
         raise FrontendError(msg)
     size = board.get("size_mm")
     ok = (isinstance(size, list | tuple) and len(size) == 2

@@ -1927,6 +1927,7 @@ It runs stages in this order:
 - `enclosure.check_enclosure_fit` (a 314-line function) does AABB math in the cavity frame against
   part heights from `parts.threed.heights`.
 - `enclosure_to_board_outline` derives the outline and mounting holes.
+- `core.authoring.outline_shape` holds arcs, corner radii and cutouts; `outline_dxf` reads them from a DXF.
 - `enclosure_3d.enclosure_to_solid_spec` emits explicit solids for CAD boolean checks.
 
 #### Key data structures
