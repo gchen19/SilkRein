@@ -181,3 +181,16 @@ refuted causes stay in the report. The pipeline is not changed.
 
 1. Section 5, before the scorer was finished and before any build: the single fallback run was split
    into `relaxed` and `open`. One run with all gates off would not say which gate had refused.
+2. At the freeze, before any build of a benchmark project. Readings the scorer relies on where the
+   text above is silent:
+   - G1 is judged on the plotted ink, pen width included. Measured to the middle of the pen the same
+     boxes would miss it (text about 12 % at the median).
+   - Two pins of one part with the same number count as one pin for `pins_*`, but a connection lost
+     between them is an open.
+   - A wire that leaves a pin straight out is not a `wire_body`, even where the box covers the pin.
+   - ERC is run five times (sheet positions and repeats), because KiCad's ERC changes from run to run
+     and with the sheet's position; types that varied are listed as `unstable`.
+   - A dangling label that is renamed reads as one new and one fixed error. Known, not repaired.
+3. At the freeze: two projects are awkward and stay, because the rules of section 2 were fixed first.
+   M2 is an autosave copy that the author committed. L has a symbol with four unnumbered pins on
+   different nets. Each of the five originals scored zero against itself, twice.
