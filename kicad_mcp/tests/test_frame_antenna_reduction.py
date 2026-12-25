@@ -9,6 +9,7 @@ import json
 
 import numpy as np
 import pytest
+from silkrein.analysis.traceability.verdicts import pass_refusal
 from silkrein.em.openems import frame_antenna as fa
 from silkrein.em.openems import frame_antenna_tool as tool
 
@@ -256,6 +257,9 @@ def test_efficiency_reaches_the_answer_per_volt_of_incident_wave(engine, tmp_pat
     assert set(out["quality"]["plastic_loss_scale"]) == {"lo", "hi"}
     # off resonance the stand-in absorbs less than it is said to radiate
     assert out["quality"]["radiated_excess"] > 0.06 and not out["quality"]["trusted"]
+    assert out["ok"] and out["all_bands_covered"] is False         # so ok is no pass (#791)
+    assert "use verdict_field all_bands_covered" in pass_refusal(
+        "openems_frame_antenna", out, "ok")
     again = tool.frame_antenna_states(out["files"]["nport_npz"], bands={
         "lo": ASK["bands"]["lo"], "hi": [1.56e9, 1.62e9]})
     assert "at_centre" in again["chosen"]["lo"] and "at_centre" not in again["chosen"]["hi"]
