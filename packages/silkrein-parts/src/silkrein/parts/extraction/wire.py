@@ -48,7 +48,7 @@ _NAME = re.compile(r"[A-Za-z][\w+/-]{0,15}")
 Quantity = Literal[
     "body_width", "body_length", "body_height", "pitch",
     "land_length", "land_width", "land_span",
-    "exposed_pad_x", "exposed_pad_y", "drill",
+    "exposed_pad_x", "exposed_pad_y", "mask_opening_x", "mask_opening_y", "drill",
     "lead_span", "lead_span_y", "terminal_length", "terminal_width",
     "inner_span", "pull_back", "ball_pitch", "ball_diameter", "other",
 ]
@@ -99,8 +99,10 @@ class WireExposedPad(BaseModel):
     """One thermal land."""
     x: float
     y: float
-    w: float
-    h: float
+    w: float = Field(description="Copper size along X, mm, also where solder mask covers it.")
+    h: float = Field(description="Copper size along Y, mm.")
+    mask_opening: list[float] = Field(
+        description="[x size, y size] of a solder mask opening smaller than the copper, or [].")
     number: str = Field(description="Its pad number as printed, or ''.")
     connects_to: str = Field(description="What the datasheet says it connects to, or ''.")
     thermal_vias: Literal["yes", "no", "not_stated"]
@@ -212,9 +214,26 @@ def _pad(pad: WirePad, notes: list[str]) -> Pad:
                shape=pad.shape, drill_mm=max(pad.drill, default=None))
 
 
-def _exposed_pad(ep: WireExposedPad) -> ExposedPad:
+def _mask_opening(ep: WireExposedPad, notes: list[str]) -> list[float] | None:
+    """The opening of a solder-mask-defined pad; None when all its copper is open (#736)."""
+    if not ep.mask_opening:
+        return None
+    given = " x ".join(f"{v:g}" for v in ep.mask_opening)
+    if len(ep.mask_opening) == 2 and min(ep.mask_opening) > 0:
+        over = [o - c for o, c in zip(ep.mask_opening, (ep.w, ep.h), strict=True)]
+        if min(over) >= -_SAME_VALUE_MM:            # as large as the copper, or around it
+            return None
+        if max(over) <= _SAME_VALUE_MM:
+            return [min(o, c) for o, c in zip(ep.mask_opening, (ep.w, ep.h), strict=True)]
+    notes.append(f"the solder mask opening of the exposed pad, {given} mm, does not lie inside its "
+                 f"{ep.w:g} x {ep.h:g} mm copper and was dropped")
+    return None
+
+
+def _exposed_pad(ep: WireExposedPad, notes: list[str]) -> ExposedPad:
     vias = {"yes": True, "no": False}.get(ep.thermal_vias)
     return ExposedPad(size_mm=[ep.w, ep.h], position_mm=[ep.x, ep.y],
+                      mask_opening_mm=_mask_opening(ep, notes),
                       thermal_via_recommended=vias, number=ep.number.strip() or None,
                       net_hint=ep.connects_to.strip() or None)
 
@@ -223,6 +242,14 @@ def _no_vias(number: str) -> str:
     """Only the first exposed pad is drawn with vias and split paste; the rest are lands."""
     return (f"exposed pad {number}: the datasheet asks for thermal vias and none were drawn; "
             "add them, and divide its solder paste")
+
+
+def _all_open(ep: WireExposedPad, number: str) -> list[str]:
+    """A further exposed pad is an ordinary land, which has no mask opening of its own."""
+    opening = _mask_opening(ep, [])
+    return [] if opening is None else [
+        (f"exposed pad {number}: the datasheet limits its solder mask opening to {opening[0]:g} x "
+         f"{opening[1]:g} mm and the whole land was left open; cover the rest")]
 
 
 def _exposed_pads(geometry: WireGeometry, pins: Iterable[WirePin | Pin], pin_count: int,
@@ -239,8 +266,10 @@ def _exposed_pads(geometry: WireGeometry, pins: Iterable[WirePin | Pin], pin_cou
     further = [ep for ep, number in zip(others, placed, strict=True) if number is None]
     notes += [_no_vias(number) for ep, number in zip(others, placed, strict=True)
               if number is not None and ep.thermal_vias == "yes"]
+    for ep, number in zip(others, placed, strict=True):
+        notes += _all_open(ep, number) if number is not None else []
     if not further:
-        return (_exposed_pad(first) if first else None), []
+        return (_exposed_pad(first, notes) if first else None), []
     leads = {p.number.strip() for p in geometry.pads}
     taken = leads | {ep.number.strip() for ep in geometry.exposed_pad}
     named = [n for p in pins
@@ -255,7 +284,9 @@ def _exposed_pads(geometry: WireGeometry, pins: Iterable[WirePin | Pin], pin_cou
         notes.append(f"{len(numbered)} exposed pads, and the datasheet reading gave no number "
                      f"for {len(guessed)}: check that {', '.join(guessed)} are the right way round")
     notes += [_no_vias(ep.number.strip()) for ep in numbered[1:] if ep.thermal_vias == "yes"]
-    return _exposed_pad(numbered[0]), [
+    for ep in numbered[1:]:
+        notes += _all_open(ep, ep.number.strip())
+    return _exposed_pad(numbered[0], notes), [
         Pad(number=ep.number.strip(), position_mm=[ep.x, ep.y], size_mm=[ep.w, ep.h],
             shape="rect") for ep in numbered[1:]]
 

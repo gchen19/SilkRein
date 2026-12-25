@@ -158,7 +158,7 @@ def test_conversion_keeps_every_field():
     wire = _wire(
         geometry={**_soic8()["geometry"], "exposed_pad": [
             {"x": 0.1, "y": 0, "w": 2.4, "h": 3.1, "number": "9", "connects_to": "GND",
-             "thermal_vias": "yes"}]},
+             "thermal_vias": "yes", "mask_opening": []}]},
         keepouts=[{"name": "antenna", "polygon": [{"x": 0, "y": 0}, {"x": 1, "y": 0},
                                                   {"x": 1, "y": 1}],
                    "layers": [], "forbids": ["tracks", "copper_pour"], "max_height": [2.5],
@@ -285,7 +285,7 @@ def test_reply_that_stopped_early_is_not_used(datasheet, stop):
 
 def _ep(x, number="", connects_to="", w=1.0):
     return {"x": x, "y": 0, "w": w, "h": 1.5, "number": number, "connects_to": connects_to,
-            "thermal_vias": "yes"}
+            "thermal_vias": "yes", "mask_opening": []}
 
 
 def _exposed(eps, exposed_pins=(), pads=None):
@@ -432,10 +432,10 @@ def _check(datasheet, original, corrected):
 def test_check_reply_keeps_what_it_leaves_out(datasheet):
     geometry = {**_soic8()["geometry"], "exposed_pad": [
         {"x": 0, "y": 0, "w": 2.4, "h": 3.1, "number": "9", "connects_to": "GND",
-         "thermal_vias": "yes"}]}
+         "thermal_vias": "yes", "mask_opening": []}]}
     original, _notes = to_extraction(_wire(geometry=geometry))
     ep = {**geometry["exposed_pad"][0], "w": 2.5, "number": "", "connects_to": "",
-          "thermal_vias": "not_stated"}
+          "thermal_vias": "not_stated", "mask_opening": []}
     client, res = _check(datasheet, original, {
         **geometry, "dimensions": [_dim("body_width", [3.9])], "exposed_pad": [ep]})
     assert client.schema() == "WireLandPatternCheck"
