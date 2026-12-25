@@ -142,5 +142,14 @@ groups, however they are joined, and so are parts of two subsystems. A capacitor
 is a group of its own: a rail would have to run down past the chip. An op-amp, the capacitor at its supply pin and a crystal
 with its load capacitors keep their own symbols (page 2). The distances are ours.
 
-The layout does not aim at more symbols: it still joins what hangs from one rail, and one drawn rail on a small sheet stays
-one.
+The layout joins what hangs from one rail, and a short rail stays one wire. A rail that runs 25.4 mm or more from one group
+to the next is taken out there and each group gets its own symbol (#785), unless that breaks a rule or adds a fault. The
+length is ours. It was measured on 44 open test circuits of eight parts or more, summed over their sheets:
+
+| cut from (mm) | never | 50.8 | 38.1 | 30.5 | **25.4** | 20.3 | 15.2 |
+|---|---|---|---|---|---|---|---|
+| symbols | 400 | 445 | 458 | 473 | **486** | 493 | 497 |
+| supply and ground wire (mm) | 9559 | 6139 | 5516 | 4999 | **4600** | 4386 | 4315 |
+| wires that cross | 282 | 277 | 276 | 275 | **275** | 274 | 273 |
+
+Two symbols a sheet halve the wire at 25.4 mm. Below that little is won.
