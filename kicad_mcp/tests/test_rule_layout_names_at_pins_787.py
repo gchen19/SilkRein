@@ -1,0 +1,117 @@
+"""#787 — a bundle of named signals has its names at the pins (owner, 2026-12-25).
+
+Between two chips and between two connectors alike. Signals that nobody named are as they were:
+separate wires, or a bus from five on where more than two connectors share them.
+"""
+from __future__ import annotations
+
+import collections
+
+import pytest
+from silkrein.parts.authoring.stock_symbols import stock_index
+from silkrein.schematic.authoring.rule_layout import draw
+from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
+from silkrein.schematic.authoring.rule_layout.net_use import is_auto_name
+
+from tests._circuits_366 import nobody_named, written
+
+pytestmark = pytest.mark.skipif("74xx:74HC595" not in stock_index(),
+                                reason="KiCad's symbol libraries are not installed")
+
+_LATCH = "74xx:74LS573 | Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm"
+
+
+def _chips(lines, *more):
+    """Two latches, the outputs of one on the inputs of the other."""
+    nets = [f"D{i}: U1.{19 - i} U2.{i + 2}" for i in range(lines)]
+    return written(f"U1 | 74HC573 | {_LATCH}\nU2 | 74HC573 | {_LATCH}\nC1 | 100nF",
+                   "\n".join(["+5V: U1.20 U2.20 C1.1", "GND: U1.10 U2.10 U1.1 U2.1 C1.2",
+                              *nets, *more]))
+
+
+def _headers(names, rows=1):
+    """Two headers joined pin to pin, with a supply and a ground."""
+    n = len(names) + 2
+    nets = "\n".join(f"{w}: J1.{i} J2.{i}" for i, w in enumerate(names, 3))
+    size = (f"x{n}" if rows == 1 else f"Connector_Generic:Conn_02x{n // 2:02d}_Odd_Even | "
+            f"Connector_PinHeader_2.54mm:PinHeader_2x{n // 2:02d}_P2.54mm_Vertical")
+    return written(f"J1 | A | {size}\nJ2 | B | {size}", f"+5V: J1.1 J2.1\nGND: J1.2 J2.2\n{nets}")
+
+
+def _said(d):
+    """How many names each net has, of those that have more than one."""
+    ends = collections.Counter(n for n, *_ in d.labels)
+    return {n: many for n, many in ends.items() if many > 1}
+
+
+def _o7(result):
+    return next(r for r in result.report.rules if r.id == "O7")
+
+
+@pytest.mark.parametrize("spec", [_chips(8), _headers([f"D{i}" for i in range(8)]),
+                                  _headers([f"D{i}" for i in range(16)], rows=2)],
+                         ids=["chips", "headers", "two_rows"])
+def test_a_named_bundle_has_its_names_at_the_pins(spec):
+    result = draw(spec)
+    d = result.drawing
+    assert not d.buses
+    lines = [n["name"] for n in spec["nets"] if n["name"].startswith("D")]
+    assert _said(d) == dict.fromkeys(lines, 2)
+    assert _o7(result).met is True
+    assert not netcheck(d)
+
+
+def test_seven_like_signals_stay_wires():
+    result = draw(_chips(7))
+    assert not result.drawing.buses
+    assert not _said(result.drawing)
+
+
+def test_the_other_signals_of_such_a_header_have_names_as_well():
+    """Eight data lines had names, and nine more rows of the same two headers long wires."""
+    others = ["CPUCLK", "GROM", "VIDEO", "SOUND", "RESET", "MODE", "STROBE", "READY"]
+    result = draw(_headers([*(f"CD{i}" for i in range(8)), *others], rows=2))
+    assert set(_said(result.drawing)) == {*others, *(f"CD{i}" for i in range(8))}
+    assert not result.report.faults.get("crossing")
+
+
+def test_a_few_other_signals_stay_wires():
+    result = draw(_chips(6, "CLOCK: U1.13 U2.8", "LATCH: U1.12 U2.11"))
+    assert not _said(result.drawing)
+
+
+def test_the_names_on_one_side_of_a_part_make_a_column_clear_of_the_numbers():
+    """``10`` and ``D1`` stood 0.06 mm apart and read as one word, and the names of the pins 2
+    to 9 began a step further in than those of the pins from 10 on."""
+    d = draw(_headers([f"D{i}" for i in range(10)])).drawing
+    for ref in ("J1", "J2"):
+        pins = [q for q in d.pins(ref) if q.net in _said(d)]
+        assert len(pins) == 10
+        far = {q.num: abs(end[0] - q.at[0]) for q in pins for n, *ends in d.wires
+               if n == q.net and q.at in ends for end in ends if end != q.at}
+        assert len(far) == 10
+        far.pop("3")  # it goes round the symbol of the pin beside it
+        assert len(set(far.values())) == 1, far
+        names = [d.label_box(n, at, side) for n, at, side in d.labels
+                 if any(n == q.net and at[1] == q.at[1] for q in pins)]
+        gaps = [max(a[0] - b[2], b[0] - a[2]) for a in d.number_boxes(ref) for b in names
+                if a[1] < b[3] and b[1] < a[3]]
+        assert min(gaps) >= 0.29
+
+
+def test_a_bundle_that_nobody_named_keeps_its_bus():
+    spec = _headers([f"D{i}" for i in range(8)])
+    result = draw(nobody_named(spec, [f"D{i}" for i in range(8)], "J3"))
+    (members, *_rest), = result.drawing.buses
+    assert len(members) == 8
+    assert all(map(is_auto_name, members))
+    assert _o7(result).met is True
+
+
+def test_named_signals_on_a_bus_are_a_miss_of_o7():
+    result = draw(_headers([f"D{i}" for i in range(8)]))
+    d = result.drawing
+    d.bus([f"D{i}" for i in range(8)], (0, -50.8), (25.4, -50.8))
+    told = next(r for r in result.check(d).rules if r.id == "O7")
+    assert told.met is False
+    assert "have names of their own and are on a bus" in told.findings[0]

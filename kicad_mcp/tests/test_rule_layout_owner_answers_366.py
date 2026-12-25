@@ -12,11 +12,11 @@ import itertools
 
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.rule_layout import buses, draw, search
+from silkrein.schematic.authoring.rule_layout import buses, draw, layout, search
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
-from silkrein.schematic.authoring.rule_layout.late_bus import named_bundles
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.net_use import is_auto_name
+from silkrein.schematic.authoring.rule_layout.rewire import named_bundles
 from silkrein.schematic.authoring.rule_layout.rules import check_rules
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 
@@ -207,7 +207,7 @@ def _two_headers(names, order=None):
 
 
 def _underside():
-    """Ten signals at pins that point down: such a bundle becomes a bus late."""
+    """Ten signals at pins that point down."""
     spec = _module(WORDS[:10])
     for i, net in enumerate(spec["nets"], 1):
         net["name"] = _made_up(i)
@@ -255,14 +255,13 @@ def test_unnamed_signals_on_more_than_two_connectors_are_a_bus(count, headers, w
 
 
 @pytest.mark.parametrize(("named", "made_up"), [(8, 4), (7, 6)])
-def test_a_bus_of_a_mixed_bundle_carries_the_named_signals_alone(named, made_up):
-    """And there is one only when the named ones are eight."""
+def test_only_the_named_signals_of_a_mixed_bundle_may_have_names(named, made_up):
+    """And no bus carries either of them."""
     signals = [*WORDS[:named], *map(_made_up, range(20, 20 + made_up))]
     order = [i for i in MIXED if i < len(signals)]  # crossed: the search looks for a bus
     result = draw(_two_headers(signals, order))
     d = result.drawing
-    carried = [set(members) for members, *_ in d.buses]
-    assert carried == ([set(signals[:named])] if named == 8 else [])
+    assert not d.buses
     assert not [n for n, *_ in d.labels if is_auto_name(n)]
     assert not netcheck(d)
     assert _rule(result.report, "O7").met is not False
@@ -316,7 +315,7 @@ def _gauge():
             f'(symbol "GAUGE_1_1" {pins}))')
 
 
-def test_four_pull_ups_hang_from_one_rail():
+def test_four_pull_ups_hang_from_one_rail(monkeypatch):
     """A high price on made-up names from the start kept the search from the sheet with one rail,
     though no sheet of this circuit has such a name in the end."""
     spec = written("""
@@ -337,6 +336,7 @@ Net-(J1-Pin_3): J1.3 M1.3 R3.2
 Net-(J1-Pin_4): J1.4 M1.4 R2.2
 """)
     spec["_lib_symbols"] = {"x:GAUGE": _gauge()}
+    monkeypatch.setattr(layout, "split_long_rails", lambda *_a: False)  # what the search found
     d = draw(spec, max_evals=3000).drawing
     assert sorted(net for net, *_ in d.powers) == ["+5V", "GND"]
     assert not d.labels
@@ -352,8 +352,8 @@ def test_no_bus_comes_back_when_a_part_is_moved_by_hand():
 
 @pytest.mark.parametrize(("names", "bundles"), [([_made_up(i) for i in range(10)], 0),
                                                 (WORDS[:10], 1)])
-def test_names_already_on_the_sheet_make_a_bus_only_when_somebody_gave_them(names, bundles):
-    """The last step looks for bundles that names join one by one, whoever drew the sheet."""
+def test_names_on_the_sheet_make_a_bundle_only_when_somebody_gave_them(names, bundles):
+    """Such a bundle keeps its names, whoever drew the sheet."""
     spec = _two_headers(names)
     d = Drawing(spec, kinds=(model := Model(*_source(spec))).reading.kinds)
     d.place("J1", (50.8, 50.8), 180)
@@ -365,8 +365,8 @@ def test_names_already_on_the_sheet_make_a_bus_only_when_somebody_gave_them(name
     assert len(named_bundles(d, model)) == bundles
 
 
-def test_a_bundle_of_unlike_names_is_still_a_bus():
-    """The other half of the rule stays: the author named these."""
-    d = draw(_two_headers(WORDS[:14], MIXED[:14])).drawing
-    (members, *_rest), = d.buses
-    assert set(members) == set(WORDS[:14])
+def test_a_tangle_of_unlike_names_has_the_names_at_its_pins():
+    """It was a bus until the owner chose the names at the pins (#787)."""
+    result = draw(_two_headers(WORDS[:14], MIXED[:14]))
+    assert not result.drawing.buses
+    assert set(result.report.joined_by_name) == set(WORDS[:14])

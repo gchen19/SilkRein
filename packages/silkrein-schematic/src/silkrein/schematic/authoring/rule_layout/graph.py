@@ -6,7 +6,7 @@ import itertools
 from collections import defaultdict
 
 from .board_names import name_places
-from .buses import families, loose_bundles, shared_bundles
+from .buses import named_at_pins, shared_bundles
 from .channels import channels
 from .elements import Node
 from .equal_boxes import spread_alike
@@ -45,12 +45,9 @@ def build_nodes(m):
     signal_flow(m, strings)
     _twins(m)
     m.pairs = amp_pairs(m)
-    m.buses = families(m)
-    m.buses |= {"=" + ns[0]: ns for ns in shared_bundles(m, itertools.chain(*m.buses.values()))}
+    m.at_pins = named_at_pins(m)
+    m.buses = {"=" + ns[0]: ns for ns in shared_bundles(m)}
     m.busof = {n: b for b, ns in m.buses.items() for n in ns}
-    if m.loose:
-        m.buses |= {"=" + ns[0]: ns for ns in loose_bundles(m)}
-        m.busof = {n: b for b, ns in m.buses.items() for n in ns}
     m.name_at = name_places(m)
     for b, ns in m.buses.items():
         m.cls[b] = "S"

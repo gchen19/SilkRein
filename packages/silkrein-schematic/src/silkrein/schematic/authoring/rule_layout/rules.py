@@ -13,13 +13,14 @@ from ..part_identity import CONNECTOR
 from ..part_identity.kinds import is_strip
 from .board_names import board_nets
 from .box_need import is_plain
+from .buses import natural
 from .channels import misfits
 from .connectivity import pieces, place
 from .counts import crossing, metrics
 from .flow import power_flow, stays
 from .known_caps import known_part, users
-from .late_bus import named_bundles
 from .loops import way_between
+from .net_use import is_auto_name
 from .notes import wire_leads_to, wire_shows
 from .pulls import pulls
 from .rail_groups import one_rail
@@ -242,11 +243,16 @@ def _wired_pulls(s):
 
 
 def _buses(s):
-    """O7."""
-    loose = [f"{len(nets)} signals between {' and '.join(pair)} are joined by name one by one"
-             for pair, nets in named_bundles(s.d, s.m)]  # fmt: skip
+    """O7. The signals of a bundle that somebody named have their names at the pins, and no bus. A
+    bus is for those without a name."""
+    named = {n for ns, *_ in s.d.buses for n in ns if not is_auto_name(n)}
+    wired = {n for n in s.m.at_pins if s.on[n] and s.pieces_of(s.on[n]) < 2} - named
+    found = [f"{', '.join(sorted(named, key=natural))} have names of their own and are on a bus"
+             ] * bool(named)  # fmt: skip
+    found += [f"{n} is wired, and the bundle it is of has names at its pins"
+              for n in sorted(wired, key=natural)]  # fmt: skip
     if not s.m.buses and not s.d.buses:
-        return loose or None
+        return found if s.m.at_pins else None
     ends = [at for at, _way in s.d.bus_entries]
     buses = [list(dict.fromkeys(map(real, ns))) for ns in s.m.buses.values()]
     buses += [list(ns) for ns, *_ in s.d.buses if not any(set(ns) <= set(b) for b in buses)]
@@ -256,7 +262,7 @@ def _buses(s):
         for n in ns
     }  # a line that runs over the bus enters it and leaves it
     off = [[n for n in ns if entries[n] < 2] for ns in buses]
-    return loose + [f"{', '.join(ns)} not on the bus" for ns in off if ns]
+    return found + [f"{', '.join(ns)} not on the bus" for ns in off if ns]
 
 
 def _said(s):
@@ -398,7 +404,7 @@ _RULES = (
     ("O4", "a decoupling capacitor shows which part it serves", _bypass_shown),
     ("O5", "a feedback tap is always wired, never over a part", _wired_feedback),
     ("O6", "pull-ups and pull-downs are wired", _wired_pulls),
-    ("O7", "eight or more like signals are drawn as a bus", _buses),
+    ("O7", "a bundle of named signals has its names at the pins, one without names a bus", _buses),
     ("O8", "notes and outlines state what the board must keep", _said),
     ("O9", "a filtered supply is wired to a pin that faces its filter", _filtered_supplies),
     ("O11", "VOUT is a rail only where a regulator makes it", _output_rails),

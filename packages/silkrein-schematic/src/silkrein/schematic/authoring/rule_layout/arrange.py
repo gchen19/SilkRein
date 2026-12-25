@@ -22,13 +22,12 @@ class NoDrawing(RuntimeError):
 
 @dataclass(frozen=True)
 class Found:
-    """What a try could be drawn from now: the nets joined by name, whether a bundle may be any
-    bus, and ``starts``, one :func:`.search.start_of` for each group whose search is done.
-    ``near``: the starts of another arrangement, from which the groups without one are searched
-    on. ``settled``: which nets are joined by name is decided."""
+    """What a try could be drawn from now: the nets joined by name, and ``starts``, one
+    :func:`.search.start_of` for each group whose search is done. ``near``: the starts of
+    another arrangement, from which the groups without one are searched on. ``settled``: which nets
+    are joined by name is decided."""
 
     named: frozenset = frozenset()
-    loose: bool = False
     starts: tuple = ()
     near: tuple = ()
     settled: bool = False
@@ -39,15 +38,15 @@ class Found:
 
     def once_more(self):
         """For the next try of a sheet whose time is up: the same names, and the same places."""
-        return Found(self.named, self.loose, near=(*self.near, *self.starts))
+        return Found(self.named, near=(*self.near, *self.starts))
 
     def with_more_room(self, late):
         """For the next try of a right sheet whose texts need more room: the same nets joined by
-        name or in a bus, and once it is ``late`` the same places too. A sheet of wires alone is
-        searched anew, one with names or such a bus from where it is."""
+        name, and once it is ``late`` the same places too. A sheet of wires alone is searched anew,
+        one with names from where it is."""
         if late:
             return self
-        start = self.once_more() if self.named or self.loose else Found()
+        start = self.once_more() if self.named else Found()
         return replace(start, settled=True)
 
 
@@ -96,15 +95,13 @@ class Task:
 @dataclass
 class Arrangement:
     """The groups ``svs`` and their solutions ``sols``. ``named``: nets joined by name because
-    their wires were in the way of others; ``loose``: whether a bundle may be a bus whatever its
-    nets are called; ``evals``: the drawings tried so far."""
+    their wires were in the way of others; ``evals``: the drawings tried so far."""
 
     m: Model
     b: Builder
     svs: list
     sols: list
     named: frozenset = frozenset()
-    loose: bool = False
     evals: int = 0
 
     @property
@@ -115,7 +112,7 @@ class Arrangement:
     @property
     def found(self):
         """What it takes to draw it again."""
-        return Found(self.named, self.loose, tuple(map(start_of, self.sols)))
+        return Found(self.named, tuple(map(start_of, self.sols)))
 
 
 def first(task):
@@ -131,11 +128,11 @@ def first(task):
     return _weighed(task, best, rival) if rival else best
 
 
-def again(task, best, named, loose, share, margin):
+def again(task, best, named, share, margin):
     """Search the sheet once more, from the arrangement ``best`` on and with ``share`` of the
-    effort: with the nets of ``named`` joined by name, and any bundle as a bus when ``loose``.
-    The new arrangement when it is cheaper by more than ``margin``, else ``best``."""
-    start = Found(frozenset(named), loose, near=best.found.starts)
+    effort: with the nets of ``named`` joined by name. The new arrangement when it is cheaper by
+    more than ``margin``, else ``best``."""
+    start = Found(frozenset(named), near=best.found.starts)
     return _weighed(task, best, Rival(start, round(task.max_evals * share), margin))
 
 
@@ -156,26 +153,28 @@ def _weighed(task, best, rival):
 def _arranged(task, found, effort, tell):
     """The arrangement that begins as ``found``, with a search for every group it has no start of.
     ``tell`` hears after each group what there is now."""
-    m, b, svs = _groups(task, found.named, found.loose)
-    near = _where(found.near, found.named | set(m.busof)) if found.near else None
+    m, b, svs = _groups(task, found.named)
+    near = _where(found.near, found.named | set(m.busof) | b.cut) if found.near else None
     sols = []
     for sv, start in itertools.zip_longest(svs, found.starts):
         sols.append(redo(sv, start) if start else improve(sv, effort, task.stop, near))
         tell(replace(found, starts=tuple(map(start_of, sols))))
-    return Arrangement(m, b, svs, sols, found.named, found.loose, sum(sv.evals for sv in svs))
+    return Arrangement(m, b, svs, sols, found.named, sum(sv.evals for sv in svs))
 
 
-def _groups(task, named, loose):
+def _groups(task, named):
     """The model, its builder, and a solver for each group of nodes that wires join."""
-    m = Model(task.source, task.reading, loose)
+    m = Model(task.source, task.reading)
     if halves := half_bridges(m):
         pairs = " and ".join(f"{a} over {b}" for a, b in halves)
         msg = f"a bridge of transistors ({pairs}) has none here yet"
         raise NoDrawing(msg)
-    cut, apart = ({n for n in m.cls if real(n) in nets} for nets in (task.cut, task.apart))
+    at_pins = m.at_pins
+    cut, apart = ({n for n in m.cls if real(n) in ns} for ns in (task.cut | at_pins, task.apart))
     b = Builder(m, cut | named | m.walled(), task.roomy, apart)
     if kept := kept_wired(m, b.cut - task.bare):
-        m = Model(task.source, task.reading, loose, kept)
+        m = Model(task.source, task.reading, kept)
+        m.at_pins = at_pins
         named = {n + APART if n in kept else n for n in b.cut}
         b = Builder(m, named, task.roomy, apart)
     return m, b, [Solver(m, b, c, task.wide) for c in groups_of(m, b)]

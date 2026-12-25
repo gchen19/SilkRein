@@ -7,7 +7,7 @@ rest of its net, round the bodies, the pins and the texts. The names go when all
 wired; a net that stays in pieces keeps its names, but its pull-ups are wired to one of its pins
 (O6), and pins that look at each other are wired straight. Nets that names join together, between
 the same chips and connectors, are wired together or not at all: half a bundle by name is harder
-to read than either.
+to read than either. The bundles that have their names at the pins (O7) stay so.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ import itertools
 from collections import defaultdict
 
 from .board_names import name_board_nets
+from .buses import BUS_MIN, natural, no_member
 from .captions import captions, text_faults
 from .connectivity import netcheck
 from .counts import crossing, metrics
@@ -91,12 +92,30 @@ def joined_by_name(d, m):
     return {n for n in nets if len(_pieces(d, n)) > 1}
 
 
+def named_bundles(d, m):
+    """``[(two parts, nets)]``: the bundles of :data:`.buses.BUS_MIN` or more signals between two
+    chips or connectors that names join one by one, the largest first. Those are signals that
+    somebody named (:func:`.buses.no_member`)."""
+    pairs = defaultdict(list)
+    for net in sorted(joined_by_name(d, m), key=natural):
+        pins = _pins(d, net)
+        for pair in itertools.combinations(sorted({q.ref for q in pins.values()} & set(m.dev)), 2):
+            if any(m.is_q(r) for r in pair) or no_member(m, net):
+                continue
+            ends = [{p for p, q in pins.items() if q.ref == r} for r in pair]
+            if not any(g & ends[0] and g & ends[1] for g in _pieces(d, net)):
+                pairs[pair].append(net)
+    big = [(pair, nets) for pair, nets in pairs.items() if len(nets) >= BUS_MIN]
+    return sorted(big, key=lambda b: (-len(b[1]), b))
+
+
 def _bundles(d, m):
     """``[(nets that names alone join, is most of their bundle wired?)]``, those between the
     same parts together, a single net first."""
     named, wired = defaultdict(list), defaultdict(int)
     loose = joined_by_name(d, m)
-    for n in sorted({n for n in d.net_of.values() if m.c(n) == "S"}):
+    stay = m.at_pins | {n for _pair, ns in named_bundles(d, m) for n in ns}
+    for n in sorted({n for n in d.net_of.values() if m.c(n) == "S"} - stay):
         ends = frozenset(r for r, _p in m.nodes_of[n] if r in m.dev)
         if n in loose:
             named[ends].append(n)

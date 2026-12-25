@@ -19,7 +19,6 @@ from .counts import metrics
 from .hanging import hang
 from .header_names import join_facing, name_pins
 from .kinks import straighten
-from .late_bus import bus_for_names
 from .long_rails import split_long_rails
 from .loops import drop_idle, idle_nets
 from .model import Model
@@ -160,7 +159,7 @@ class _Tries:
         except (ValueError, LookupError, ArithmeticError, StopIteration) as e:
             self.trace["raised"].append(f"{type(e).__name__}: {e}")
             if self.wide and not self.again:  # more room did not help: join the buses by name
-                buses = Model(self.source, self.reading, self.task.found.loose).buses
+                buses = Model(self.source, self.reading).buses
                 self.cut |= {n for nets in buses.values() for n in nets}
             self.wide = 2
             return None
@@ -241,7 +240,7 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
     if m.bank:
         draw_bank(d, m, b, _clear_of(taken, x, [(0, mid - BANK, 1, mid + BANK)]), mid)
     _finish(d, m, b, busy, plain, a.named)
-    wired = bus_for_names(d, m) | wire_named(d, m)
+    wired = wire_named(d, m)
     left = {
         "notes_left": notes(d, m.source, m.reading),
         "regions_left": regions(d, m.source),

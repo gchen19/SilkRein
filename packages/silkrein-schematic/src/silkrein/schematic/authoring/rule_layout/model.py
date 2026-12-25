@@ -38,10 +38,9 @@ _OUTPUT = re.compile(r"[+-]?V_?OUT(?:_?[A-Z]?\d?)?[+-]?")  # VOUT, V_OUT1, VOUT_
 class Model:
     """Net classes, two-pin branches and the nodes of the layered graph. No coordinates."""
 
-    def __init__(self, source, reading, loose=False, kept=None):
-        """``loose``: a bundle may be a bus whatever its nets are called. ``kept``: the nets that
-        :func:`.pulls.cut_off` cuts in two."""
-        self.source, self.reading, self.loose = source, reading, loose
+    def __init__(self, source, reading, kept=None):
+        """``kept``: the nets that :func:`.pulls.cut_off` cuts in two."""
+        self.source, self.reading = source, reading
         spec, self.boxes = reading.spec, reading.boxes
         self.whole = spec["nets"]
         self.taps = own_taps(spec["nets"], reading.role)

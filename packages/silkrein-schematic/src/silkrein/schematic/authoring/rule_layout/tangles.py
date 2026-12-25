@@ -1,4 +1,4 @@
-"""Wires that no arrangement keeps apart: first one thick line for a bundle, then names.
+"""Wires that no arrangement keeps apart: they give way to names.
 
 Names are the last means. A name spares a wire only when every end of the net has it, so a net
 is named as a whole, and a bundle of nets between the same parts together. Each name has a high
@@ -27,23 +27,24 @@ CROSS = 16.0  # what one crossing burdens a wire with, as in the search
 LONGER = 0.35  # and one step of the way round
 HEAVY = 160.0  # a wire with less burden than this is never named
 SHEET = 400.0  # nor any wire of a sheet whose wires have less than this together
-BUS_GAIN = 60.0  # a bus with names that are not alike has to spare so much
 SHARE = 0.1  # of the effort of the first search goes into each further one
 APART = 2  # grid steps from one name to the next
+BUNDLE_GAIN = 0.0  # what the names of a bundle whose names are not alike have to spare
 ROUNDS = 8
 MISSES = 3  # bundles that may fail before the search for names ends
 
 
 def untangle(task):
-    """The best arrangement: with wires, with a bus for a bundle, and with names. Every search
+    """The best arrangement: with wires, and with names for a bundle. Every search
     ends when ``task.stop`` says so, and none starts after that; ``task`` knows the best one all
     the while, and the one that is being searched for."""
     settled = task.found.settled
     best = first(task)
     if task.stop.why or settled:
         return best
-    if loose_bundles(best.m) and _load(best) >= SHEET and not task.ended():
-        best = again(task, best, best.named, True, SHARE, BUS_GAIN)
+    unlike = frozenset(n for ns in loose_bundles(best.m) for n in ns)
+    if unlike and _load(best) >= SHEET and not task.ended():
+        best = again(task, best, best.named | unlike, SHARE, BUNDLE_GAIN)
     missed = set()
     for _round in range(ROUNDS):
         load = _load(best, detail=True)
@@ -55,7 +56,7 @@ def untangle(task):
             break
         more = bundles[bundle]
         price = sum(name_price(best.m, n, r) for n in more for r in _parts(best.m, n))
-        got = again(task, best, best.named | more, best.loose, SHARE, price)
+        got = again(task, best, best.named | more, SHARE, price)
         if got is best:
             missed.add(bundle)
         best = got

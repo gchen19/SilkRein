@@ -7,13 +7,13 @@ import itertools
 import math
 from collections import defaultdict
 
-from .counts import TOUCH_NUMBER
 from .elements import RAIL_H, Built, Element, _stub_text
 from .grid import G, text_width
 from .values import _padkey, value_num
 
 LYING = 3  # how far a supply or ground symbol that lies at a level pin reaches out
 FAR = 10  # a name does not begin further out than this
+DAYLIGHT = 0.3  # millimetres from the number of a pin to its name: `10 D1`, not `10D1`
 BANK_ROW = 6  # bypass capacitors in one row before the bank is folded
 
 
@@ -84,6 +84,7 @@ class _Chip:
 
     def _side(self, sg):
         groups = self._pin_groups(sg)
+        names = [self._past_number(sg, x, ys[0]) for n, ys, x in groups if self.end(n) == "label"]
         for i, (n, ys, x) in enumerate(groups):
             e = self.end(n)
             if e == "none":
@@ -95,7 +96,7 @@ class _Chip:
             if e == "port":
                 ext = self._side_port(sg, n, ys, x, s)
             elif e == "label":
-                start = max(self._past_symbol(sg, x, ys[0], s), self._past_number(sg, x, ys[0]))
+                start = max(self._past_symbol(sg, x, ys[0], s), *names)  # they make a column
                 ext = self._side_label(sg, n, ys[0], x, s, start)
             elif e == "glyph":
                 ext = self._side_supply(
@@ -132,10 +133,10 @@ class _Chip:
         return s
 
     def _past_number(self, sg, x, y):
-        """How far a long pin number (``DSW2``) sticks out over the tip of its pin."""
+        """How far a long pin number (``DSW2``) and some daylight reach out over the pin's tip."""
         lead = sg * x - (self.box[2] if sg > 0 else -self.box[0])
         wide = max(text_width(str(p)) for p, _n, _t, at, _o in self.pins if at == (x, y))
-        return math.ceil(max(0.0, (wide - lead) / 2 - TOUCH_NUMBER / G))
+        return math.ceil(max(0.0, (wide - lead) / 2 + DAYLIGHT / G))
 
     def _side_label(self, sg, n, y, x, s, start):
         """A name on a stub; it begins ``start`` steps out."""
