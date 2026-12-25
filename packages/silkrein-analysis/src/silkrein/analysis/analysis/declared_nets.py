@@ -3,8 +3,9 @@
 ``graph.net_constraints`` holds what the spec declared (``{net: {voltage_v, diff_pair_with,
 impedance_ohm, max_length_mm, net_class}}``, :mod:`silkrein.core.authoring.net_constraints`),
 whether the graph was built from the spec or from a project's netlist. :func:`~.annotate.annotate`
-applies it through :func:`apply_declared`; a caller's ``rail_voltages`` goes the same way and
-wins over the spec's. Everything that wants a rail's voltage asks the tags, or
+applies it: a ``voltage_v`` takes the path of a caller's ``rail_voltages``
+(:mod:`.rail_voltages`), which wins over it, and the rest goes through
+:func:`apply_declared`. Everything that wants a rail's voltage asks the tags, or
 :func:`declared_voltage` where a voltage read off a name is not good enough.
 """
 from __future__ import annotations
@@ -16,24 +17,18 @@ from silkrein.core.authoring.net_constraints import for_graph_nets, project_net_
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from .graph import NetGraph, NetTags
+    from .graph import NetGraph
 
 #: ``NetTags.sources`` values of a voltage somebody stated.
-SPEC, CALLER = "spec", "rail_voltages"
+SPEC, CALLER = "spec", "caller"
 
 _COPIED = ("impedance_ohm", "max_length_mm", "net_class")
 
 
-def _set_voltage(tags: NetTags, volts: float, source: str) -> None:
-    """A stated voltage makes the net a power net, except one named as a ground."""
-    if tags.kind == "ground":
-        return
-    if tags.kind != "power":
-        tags.kind, tags.signal_class = "power", None
-        tags.sources.pop("signal_class", None)
-        tags.sources["kind"] = source
-    tags.voltage_nominal_v = float(volts)
-    tags.sources["voltage_nominal_v"] = source
+def spec_voltages(graph: NetGraph) -> dict[str, float]:
+    """``{net: volts}`` of the ``voltage_v`` the spec declared."""
+    return {net: float(row["voltage_v"]) for net, row in graph.net_constraints.items()
+            if net in graph.nets and row.get("voltage_v") is not None}
 
 
 def _set_partner(graph: NetGraph, net: str, partner: str) -> None:
@@ -47,9 +42,10 @@ def _set_partner(graph: NetGraph, net: str, partner: str) -> None:
         tags.sources["diff_partner"] = tags.sources["signal_class"] = SPEC
 
 
-def apply_declared(graph: NetGraph, rail_voltages: dict[str, float] | None = None) -> None:
-    """Put ``graph.net_constraints``, then ``rail_voltages`` (net name to volts), on the
-    name-derived ``net_tags``. Runs before the passes that read a neighbour's voltage."""
+def apply_declared(graph: NetGraph) -> None:
+    """Put the partners, impedances, lengths and classes of ``graph.net_constraints`` on
+    the name-derived ``net_tags``. Voltages are not here: ``annotate`` reads them with
+    the caller's (:func:`spec_voltages`)."""
     for net, row in graph.net_constraints.items():
         tags = graph.net_tags.get(net)
         if tags is None:
@@ -60,11 +56,6 @@ def apply_declared(graph: NetGraph, rail_voltages: dict[str, float] | None = Non
                 tags.sources[key] = SPEC
         if row.get("diff_pair_with") in graph.net_tags:
             _set_partner(graph, net, row["diff_pair_with"])
-        if row.get("voltage_v") is not None:
-            _set_voltage(tags, row["voltage_v"], SPEC)
-    given = {net: {"voltage_v": v} for net, v in (rail_voltages or {}).items()}
-    for net, row in for_graph_nets(given, graph.net_tags).items():
-        _set_voltage(graph.net_tags[net], row["voltage_v"], CALLER)
 
 
 def declared_voltage(graph: NetGraph, net: str | None) -> float | None:

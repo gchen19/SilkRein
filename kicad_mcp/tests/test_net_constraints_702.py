@@ -271,7 +271,7 @@ def test_a_callers_rail_voltage_beats_the_specs():
     tags = _tags(spec, rail_voltages={"VBAT": 14.4, "RAIL": 9})
     assert tags["VBAT"].voltage_nominal_v == 14.4
     assert (tags["RAIL"].kind, tags["RAIL"].voltage_nominal_v) == ("power", 9.0)
-    assert tags["RAIL"].sources["voltage_nominal_v"] == "rail_voltages"
+    assert tags["RAIL"].sources["voltage_nominal_v"] == "caller"
 
 
 def test_a_ground_that_declares_a_voltage_is_said(tmp_path):

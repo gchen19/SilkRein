@@ -37,7 +37,7 @@ The build records the fields in the project's `text_variables`
 
 A tool that takes `rail_voltages` from its caller passes it on:
 `annotate(graph, rail_voltages={"VBAT": 14.4})`. The order is the caller, then the spec, then
-the name. A tool that reads a board and builds no graph calls
+the name, and `sources["voltage_nominal_v"]` says which (`caller`, `spec`, `rule`). A tool that reads a board and builds no graph calls
 `declared_nets.board_rail_voltages(pcb_path, nets, given)`.
 
 `extract_spec` does not read these fields back.
