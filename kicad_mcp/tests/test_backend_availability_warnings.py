@@ -165,7 +165,9 @@ def test_build_project_no_warnings_when_backend_available(
 
     monkeypatch.setenv("MOUSER_API_KEY", "test-key")
     res = build_project(DIVIDER_SPEC, tmp_path, project_name="divider")
-    assert res["warnings"] == []
+    # the spec poses its parts with the legacy at_mm, which draws its own warning (#716);
+    # this test is about the backends
+    assert [w for w in res["warnings"] if "does not keep at_mm" not in w] == []
 
 
 def test_build_project_multi_sheet_carries_warnings(zero_backends, tmp_path):
