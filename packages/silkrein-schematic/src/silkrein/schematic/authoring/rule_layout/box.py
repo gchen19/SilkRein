@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import math
 import re
+from collections import defaultdict
 
 from silkrein.core import sexpr
 
 from .grid import G, drawn_width
 from .net_use import is_auto_name
 
+FAMILY = re.compile(r"(.*?)(\d+)(\D*)")  # D0 D1 D2 ...
 _CROSS = 0.635  # half of the cross at an open pin
 _FONT = "(effects (font (size 1.27 1.27)))"
 
@@ -165,3 +167,17 @@ class BoxPlan:
                 "\t\t)\n\t)",
             ]
         )
+
+
+def in_order(row):
+    """The same pins with D0 D1 D2 ... sorted among the places they hold."""
+    fam = defaultdict(list)
+    for i, (_p, n) in enumerate(row):
+        if n and (q := FAMILY.fullmatch(n)):
+            fam[q[1], q[3]].append((int(q[2]), i))
+    out = list(row)
+    for v in fam.values():
+        if len(v) > 2:
+            for i, (_k, a) in zip(sorted(i for _k, i in v), sorted(v), strict=True):
+                out[i] = row[a]
+    return out

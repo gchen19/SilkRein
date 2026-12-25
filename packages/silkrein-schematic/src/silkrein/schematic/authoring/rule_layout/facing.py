@@ -103,7 +103,7 @@ def _boxed(m, p, plan, nets, side):
 def _partner_ways(m, p, opt, nets, order):
     """``[(options, side)]``: how the partner may show the bundle on one side."""
     o = opt[p]
-    if "plan" in o:
+    if "plan" in o and p not in m.settled:
         plans = ((_boxed(m, p, o["plan"], order, k), sg) for k, sg in (("L", -1), ("R", 1)))
         return [({**o, "plan": q}, sg) for q, sg in plans if q]
     sides = Counter(sg for n, (sg, _y) in _level(m, p, o).items() if n in nets)

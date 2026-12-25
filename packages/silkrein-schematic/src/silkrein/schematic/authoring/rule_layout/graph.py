@@ -9,6 +9,7 @@ from .board_names import name_places
 from .buses import families, loose_bundles, shared_bundles
 from .channels import channels
 from .elements import Node
+from .equal_boxes import spread_alike
 from .flow import signal_flow
 from .likeness import MOST, figures
 from .oscillator_figure import rows_between
@@ -401,3 +402,4 @@ def _spread(m):
                     if o.chip == r and {a, b} == set(o.pins):
                         gaps[s, i] = rows_between(m, o, s) - 2
         m.plan[r] = pl.spaced(gaps)
+    spread_alike(m)

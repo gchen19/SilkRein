@@ -447,7 +447,7 @@ class _Search:
 
     def _partner_orders(self):
         sv = self.sv
-        for r in [r for r in sv.names if "plan" in self.top[2][r]]:
+        for r in [r for r in sv.names if "plan" in self.top[2][r] and r not in sv.m.settled]:
             chosen = self.top[2]
 
             def pose_of(q, chosen=chosen):

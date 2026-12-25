@@ -26,6 +26,7 @@ from ..part_identity.symbol_rules import by_terminals
 from .bodies import identities, packages, split
 from .box import box_id
 from .box_need import against_the_flow, cramped, hidden_supplies, is_picture, stock_copy
+from .equal_boxes import equals
 from .net_use import left_open, net_uses, with_uses
 from .rail_names import is_supply_name
 from .sheet import Drawing
@@ -257,7 +258,17 @@ class Reading:
                 self._box_for(d, ref, "its pin names cannot be read")
             elif lib in own and against_the_flow(d, ref, self, own[lib]):
                 self._box_for(d, ref, "its pins stand against the flow")
+        for group in equals(d.parts, [r for r in d.parts if self._may_be_boxed(d, r)]):
+            if boxed := [r for r in group if r in self.boxes]:
+                for ref in (r for r in group if r not in self.boxes):
+                    self._box_for(d, ref, f"{boxed[0]}, the same part, is drawn as a box")
         self._open(d)
+
+    def _may_be_boxed(self, d, ref):
+        return ref in self.boxes or (
+            self.parts[ref].kind in CHIPS and self._a_box(ref)
+            and not d.cat.is_multi_unit(d.parts[ref].symbol)
+        )
 
     def _open(self, d):
         """Take out the nets that join nothing: pins on one point of one symbol, under the name

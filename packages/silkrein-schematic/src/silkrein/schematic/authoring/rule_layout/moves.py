@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import itertools
-import re
 from collections import defaultdict
 
+from .box import FAMILY, in_order
 from .oscillator_figure import ways
 from .solver import Solver
 
 NEAR = 2  # so few bypass capacitors stand at the pin they serve, never beside the chip
-_FAMILY = re.compile(r"(.*?)(\d+)(\D*)")
 
 
 def moves(sv: Solver, n, o):
@@ -28,7 +27,7 @@ def moves(sv: Solver, n, o):
     elif kind == "D":
         yield from _device(sv, n, o)
         yield from _by_name(sv, n, o)
-        if "plan" in o:
+        if "plan" in o and n not in sv.m.settled:
             for plan in _pin_orders(o["plan"]):
                 yield {**o, "plan": plan}
 
@@ -128,22 +127,8 @@ def _pin_orders(plan):
 
 
 def _same_family(a, b):
-    a, b = _FAMILY.fullmatch(a or ""), _FAMILY.fullmatch(b or "")
+    a, b = FAMILY.fullmatch(a or ""), FAMILY.fullmatch(b or "")
     return bool(a and b) and a.group(1, 3) == b.group(1, 3)
-
-
-def in_order(row):
-    """The same pins with D0 D1 D2 ... sorted among the places they hold."""
-    fam = defaultdict(list)
-    for i, (_p, n) in enumerate(row):
-        if n and (q := _FAMILY.fullmatch(n)):
-            fam[q[1], q[3]].append((int(q[2]), i))
-    out = list(row)
-    for v in fam.values():
-        if len(v) > 2:
-            for i, (_k, a) in zip(sorted(i for _k, i in v), sorted(v), strict=True):
-                out[i] = row[a]
-    return out
 
 
 def as_partner(m, ref, plan, pose_of):

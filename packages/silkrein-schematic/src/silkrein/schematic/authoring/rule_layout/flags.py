@@ -86,6 +86,11 @@ def _tip_box(q, ux, uy):
     return (x[0], y[0], x[1], y[1])
 
 
+def flag_box(at, rot):
+    """The drawn diamond of a flag that is on the sheet."""
+    return _tip_box(at, *_WAYS[rot])
+
+
 def _wire_there(n, p, q, k, ux, uy):
     """Does a wire leave the node on the side the flag would take?"""
     for w in n.wires:

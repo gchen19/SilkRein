@@ -149,17 +149,23 @@ class _Chip:
     def _side_supply(self, sg, n, y, x, s, room_up):
         """A supply symbol: upright on a short lead, or lying where the pin above is close."""
         if room_up >= 5:
+            if self.box[1] < y - 2:  # the name stands beside the body and keeps off it
+                s = max(s, self._off_body(sg, x, text_width(n) / 2))
             self.dec += [("w", n, (x, y), (x + sg * s, y)), ("p", n, (x + sg * s, y), 0)]
             self.up = max(self.up, RAIL_H - y)
             return s + max(1, text_width(n) / 2)
         self.dec += [("w", n, (x, y), (x + sg, y)), ("p", n, (x + sg, y), 90 if sg < 0 else 270)]
         return 1 + 2.4 + text_width(n)
 
+    def _off_body(self, sg, x, half):
+        """How far out from a pin a name that reaches ``half`` to each side clears the body."""
+        edge = self.box[2] if sg > 0 else -self.box[0]
+        return math.ceil(half + 0.2 - (sg * x - edge))
+
     def _side_ground(self, sg, n, y, x, s, free):
         if free:
-            edge = self.box[2] if sg > 0 else -self.box[0]
             if self.box[3] > y + 2:  # the name stands beside the body and keeps off it
-                s = max(s, math.ceil(self.m.half_ground(n) + 0.2 - (sg * x - edge)))
+                s = max(s, self._off_body(sg, x, self.m.half_ground(n)))
             self.dec += [("w", n, (x, y), (x + sg * s, y)), ("p", n, (x + sg * s, y), 0)]
             self.dn = max(self.dn, y + self.m.gnd_h)
             return s + max(1, self.m.half_ground(n))
@@ -502,6 +508,16 @@ class _Chip:
         out.body = nb
         return out
 
+    def _symbols_under(self, cols):
+        """How high the supply and ground symbols on the top pins reach that stand under one of the
+        columns ``(left, right)`` of a bank."""
+        out = []
+        for kind, n, at, *_turn in self.dec:
+            half = max(1, self._half_name(n)) if kind == "p" and at[1] < self.box[1] else None
+            if half and any(at[0] - half < x1 and x0 < at[0] + half for x0, x1 in cols):
+                out.append((self.m.gnd_h if self.m.c(n) == "G" else RAIL_H) - at[1])
+        return out
+
     def _names_below(self, y):
         """Room for the names of the supply symbols that hang under the chip."""
         return [
@@ -532,6 +548,7 @@ class _Chip:
                 self.cap[2] == "left" and self.cap[0] + self.name_w > first
             )
             high = [-a[1] for _p, _n, _t, a, o in self.pins if o == (0, -1) and a[0] > first]
+            high += self._symbols_under(el.cols)
             sep = el.dn + max([-self.box[1] + (3.2 if wide and over else 0), *high]) + 0.5
         return el, [
             (i, None, x, 0, y, n, sep if q == 0 else None) for q, (x, y, _h) in enumerate(pp)
