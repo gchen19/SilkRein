@@ -21,6 +21,8 @@ PLAIN = {"layers": 2, "fab_profile": "generic_2layer", "size_mm": [60, 60], "ori
 CI = {**PLAIN, "layers": 4, "fab_profile": "oshpark_4layer", "controlled_impedance": True}
 _MINE = '(rule "mine"\n\t(constraint clearance (min 0.3mm)))\n'
 _USB_C = "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal"
+#: jlcpcb_2layer also writes its two component-hole rules (#832)
+_JLC_2L = ["via_hole_clearance", "pad_annular_ring", "pad_hole_to_track"]
 
 
 def _part(ref, footprint, symbol, x, y=50) -> dict:
@@ -105,7 +107,7 @@ FAMILIES = {
     "isolation": (_isolated(True), {},
                   ["iso_clearance_MAINS_SELV", "iso_creepage_MAINS_SELV"], _isolated(False)),
     "pegs": (_pegs(_USB_C), {}, ["own_npth_hole_clearance_J3"], _pegs("PinHeader_1x02")),
-    "via hole": (_spec(_AB, fab_profile="jlcpcb_2layer"), {}, ["via_hole_clearance"], _spec(_AB)),
+    "via hole": (_spec(_AB, fab_profile="jlcpcb_2layer"), {}, _JLC_2L, _spec(_AB)),
 }
 
 
