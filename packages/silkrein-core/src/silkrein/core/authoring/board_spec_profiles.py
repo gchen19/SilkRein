@@ -88,6 +88,9 @@ class FabProfile:
     # for it than for a via. ``None`` = no separate figure recorded. A build writes it
     # as a pad-only ``annular_width`` rule (authoring/component_hole_rule.py).
     min_pth_annular_ring_mm: float | None = None
+    # #832: a component hole's edge to a track, likewise, as a pad-only
+    # ``hole_clearance`` rule; ``min_hole_clearance_mm`` stays the rule for the rest.
+    min_pth_hole_to_track_mm: float | None = None
     min_silk_text_height_mm: float = 0.8
     min_silk_stroke_mm: float = 0.15
     min_silk_clearance_mm: float = 0.15

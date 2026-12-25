@@ -5243,7 +5243,7 @@ Track 0.2mm" / "Inner layer via hole to copper clearance 0.2mm",
 https://jlcpcb.com/capabilities/pcb-capabilities, re-read 2026-11-25) gets a
 custom `via_hole_clearance` rule in its routing `.kicad_dru`, and keeps the
 board-wide `min_hole_clearance` at 0.25 (the same page gives "PTH to Track
-0.28mm"). `authoring/via_hole_rule.py` has the rule and why its condition is
+0.28mm", a pad-only rule since #832). `authoring/via_hole_rule.py` has the rule and why its condition is
 what it is.
 
 - **The condition is not the symmetric `A.Type == 'Via' || B.Type == 'Via'`.**
@@ -5324,8 +5324,13 @@ footprint's own items and its own NPTH holes
 JLCPCB wants 0.18 mm of copper round a component hole on 2 layers and 0.15 mm on
 more (https://jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-24); KiCad has
 one ring minimum for vias and pads. A build on a JLC profile therefore adds a
-`pad_annular_ring` rule to the `.kicad_dru` (`authoring/component_hole_rule.py`).
+`pad_annular_ring` rule to the `.kicad_dru` (`authoring/component_hole_rule.py`), and a `pad_hole_to_track` rule for the
+0.28 mm JLCPCB wants between such a hole and a track.
 
+- **`pad_hole_to_track` covers tracks, vias and pours, not other pads**: those stay at
+  the board's 0.25 mm. Routers do not read it; the ring plus the clearance normally
+  leaves more. A class at the 0.127 mm minimum beside a 0.15 mm ring leaves 0.277 mm,
+  which DRC then reports.
 - **Holes of up to 0.30 mm are taken for vias**, and keep the via ring rule. The
   stock `_ThermalVias` footprints need this: their 0.5 mm pads on 0.2 mm holes at the
   rim of the ground pad miss 0.18.
@@ -5334,8 +5339,8 @@ one ring minimum for vias and pads. A build on a JLC profile therefore adds a
   pad, and the build names the part in `warnings`. Nothing widens the pad: use another
   footprint, 4 layers where 0.15 is enough, or set
   `board.design_rules.min_annular_ring_mm`, which turns the rule off.
-- **The HDI profile has no such figure** in its data file, so its pads are held to the
-  ring rule for vias.
+- **The HDI profile has neither figure** in its data file, so its pads are held to the
+  rules for vias.
 
 ---
 

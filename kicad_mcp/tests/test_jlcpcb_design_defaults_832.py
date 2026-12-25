@@ -13,6 +13,7 @@ from silkrein.core.authoring.board_spec import board_design_rules, parse_board_s
 from silkrein.core.authoring.board_spec_fabs import FAB_PROFILES, get_fab_profile
 from silkrein.core.authoring.component_hole_rule import (
     RING_RULE,
+    TRACK_RULE,
     component_hole_minimum,
     merge_component_hole_rules,
     thin_ring_parts,
@@ -99,6 +100,7 @@ def test_the_rules_follow_the_profile_and_leave_the_users_alone(tmp_path):
     mine = '(version 1)\n(rule "mine"\n\t(constraint clearance (min 0.3mm)))\n'
     dru.write_text(mine)
     first = merge_component_hole_rules(dru, _board("jlcpcb_2layer"))["rules"]
+    assert first["pad_hole_to_track"] == {"min_mm": 0.28, "action": "appended"}
     assert first["pad_annular_ring"] == {"min_mm": 0.18, "action": "appended"}
     assert dru.read_text().startswith(mine)
     four = merge_component_hole_rules(dru, _board("jlcpcb_4layer"))["rules"]
@@ -145,6 +147,38 @@ def test_kicad_holds_a_component_hole_to_it_and_not_a_thermal_via(tmp_path):
     pcb, res = _build(tmp_path / "four", "jlcpcb_4layer", *parts, layers=4)
     assert _errors(pcb, "annular_width") == []
     assert not [w for w in res.get("warnings", []) if "copper ring" in w]
+
+
+# --- 2. a component hole to a track --------------------------------------------------
+
+def test_a_component_hole_keeps_the_published_distance_to_a_track():
+    got = {k: component_hole_minimum(TRACK_RULE, _board(k)) for k in FAB_PROFILES}
+    assert {k: v for k, v in got.items() if v is not None} == dict.fromkeys(RIGID, 0.28)
+    assert all(published(get_fab_profile(k), "min_pth_hole_to_track_mm") == 0.28 for k in RIGID)
+    # every other hole keeps the board's rule, which the router reads
+    assert board_design_rules(_board("jlcpcb_2layer"))["min_hole_clearance"] == 0.25
+    own = _board("jlcpcb_2layer", min_hole_clearance_mm=0.25)
+    assert component_hole_minimum(TRACK_RULE, own) is None
+    assert component_hole_minimum(RING_RULE, own) == 0.18
+
+
+@_needs_stock
+def test_kicad_holds_a_track_to_it_and_a_via_to_its_own(tmp_path):
+    """Tracks 0.27 mm from a 1.0 mm hole and from a via's hole, over the bare board."""
+    pcb, _ = _build(tmp_path, "jlcpcb_2layer", _part("J1", _HEADER_254, [18, 8]))
+    text = pcb.read_text()
+    i = text.index('(pad "4" thru_hole circle')
+    j = text.index("(size 1.7 1.7)", i)           # a thin land, so the hole is what is near
+    text = text[:j] + "(size 1.02 1.02)" + text[j + len("(size 1.7 1.7)"):]
+    x, y = 18, 8 + 3 * 2.54
+    copper = "".join(
+        f'(segment (start {a:.4f} {b - 1:.4f}) (end {a:.4f} {b + 1:.4f}) (width 0.2) '
+        f'(layer "B.Cu") (net 1))'
+        for a, b in ((x + 0.5 + 0.27 + 0.1, y), (30.15 + 0.27 + 0.1, 20)))
+    copper += '(via (at 30 20) (size 0.31) (drill 0.3) (layers "F.Cu" "B.Cu") (net 0))'
+    pcb.write_text(text[:text.rstrip().rfind(")")] + copper + ")\n")
+    (error,) = _errors(pcb, "hole_clearance")
+    assert "pad_hole_to_track" in error and "0.2800 mm; actual 0.2700" in error
 
 
 @_needs_stock

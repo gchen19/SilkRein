@@ -35,7 +35,8 @@ reads TOML with its standard library, and TOML has dates.
 Some figures have rules of their own in KiCad's custom rule file, because KiCad's board
 setup has one number where the fab gives several: a via hole's clearance and a hole in a
 footprint's pad (the published value), and the copper ring round a component hole
-(`min_pth_annular_ring_mm`, the design default). A hole of up to 0.30 mm in a pad counts
+(`min_pth_annular_ring_mm`) and its distance to a track (`min_pth_hole_to_track_mm`), both
+the design default. A hole of up to 0.30 mm in a pad counts
 as a via there, not as a component hole.
 
 A size between the two values is a warning (`… under DRC rule`): the fab makes it, and
@@ -98,7 +99,7 @@ copper, with `board_thickness_tolerance_pct` from 1.0 mm up and
   copper are recorded under `options` and nothing applies them.
 - **Price.** Most figures that cost more are under `options`.
 - These JLCPCB figures are recorded and read by no check: slot widths, castellated
-  holes, distance of a component hole to a track, copper to
+  holes, copper to
   board edge, gap between SMD pads, mask bridge, board size, plugged and filled via
   sizes, tolerances of outline, track width and impedance. Of the hole to hole distances, KiCad checks the design default.
 - HASL on a 6-layer HDI board: that profile has one list of finishes for 4 and 6 layers.

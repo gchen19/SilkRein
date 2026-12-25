@@ -1,14 +1,25 @@
 """#832 — the fab's minimums for a component hole, as pad-only ``.kicad_dru`` rules.
 
 JLCPCB asks more of a hole that takes a component lead than of a via: a copper ring
-of at least 0.18 mm on 2 layers and 0.15 mm on more, against 0.05 mm round a via
+of at least 0.18 mm on 2 layers and 0.15 mm on more, against 0.05 mm round a via, and
+0.28 mm from the hole to a track, against 0.20 mm
 (https://jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-24). KiCad's board
-setup has one minimum for both, and the default via (0.60 mm on a 0.30 mm hole, ring
-0.15 mm) would fail the larger one, so the pads get a rule of their own:
+setup has one minimum for each, and the default via (0.60 mm on a 0.30 mm hole, ring
+0.15 mm) would fail the larger one, so the pads get rules of their own:
 
     (rule "pad_annular_ring"
         (constraint annular_width (min 0.18mm))
         (condition "A.Type == 'Pad' && A.Pad_Type == 'Through-hole' && A.Hole_Size_X > 0.3mm"))
+    (rule "pad_hole_to_track"
+        (constraint hole_clearance (min 0.28mm))
+        (condition "A.Type == 'Pad' && A.Pad_Type == 'Through-hole' && A.Hole_Size_X > 0.3mm
+                    && B.Type != 'Pad'"))
+
+The second covers tracks, vias and pours. Pads are left at the board's own hole rule:
+the distance between a part's hole and its next pad is the part's, not the board's.
+KiCad tries a condition both ways round, so a via's hole beside a component pad's
+copper is held to 0.28 mm too. No router reads the file; the ring plus the default
+clearance (0.15 mm) already keeps a track 0.30 mm from the hole.
 
 A hole of up to 0.30 mm, the default via's, is left to the rule for vias: no lead goes
 through it. The stock ``..._ThermalVias`` footprints draw such vias as pads of 0.5 mm on
@@ -18,8 +29,9 @@ well inside its land passes. Measured on kicad-cli 10.0.9: a 1.0 mm pad on a 0.6
 hole (ring 0.175) fails the rule.
 
 A profile gets a rule when it states the figure and the figure is above the rule for
-every hole. A spec that sets ``board.design_rules.min_annular_ring_mm`` has given its
-own number for every ring, and gets no rule. A part whose own pads are under the
+every hole. A spec that sets ``board.design_rules.min_annular_ring_mm`` or
+``min_hole_clearance_mm`` has given its own number for every ring or hole, and gets
+no such rule. A part whose own pads are under the
 minimum cannot be fixed by the board, so a build names it in ``warnings``.
 """
 from __future__ import annotations
@@ -40,10 +52,12 @@ VIA_LIKE_HOLE_MM = 0.30
 _PLATED = ("A.Type == 'Pad' && A.Pad_Type == 'Through-hole' "
            f"&& A.Hole_Size_X > {VIA_LIKE_HOLE_MM:g}mm")
 RING_RULE = OwnedRule("pad_annular_ring", "annular_width", _PLATED)
+TRACK_RULE = OwnedRule("pad_hole_to_track", "hole_clearance", _PLATED + " && B.Type != 'Pad'")
 
 #: rule -> (the profile's figure for a component hole, the design rule for every hole)
 _FIGURES: dict[OwnedRule, tuple[str, str]] = {
     RING_RULE: ("min_pth_annular_ring_mm", "min_annular_ring_mm"),
+    TRACK_RULE: ("min_pth_hole_to_track_mm", "min_hole_clearance_mm"),
 }
 
 

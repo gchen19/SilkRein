@@ -32,7 +32,7 @@ _WORD = FigureSpec(unit=None, kind="word")
 _ATTRIBUTES: dict[str, FigureSpec] = {
     **dict.fromkeys((
         "min_track_width_mm", "min_clearance_mm", "min_via_diameter_mm", "min_via_drill_mm",
-        "min_annular_ring_mm", "min_pth_annular_ring_mm",
+        "min_annular_ring_mm", "min_pth_annular_ring_mm", "min_pth_hole_to_track_mm",
         "default_track_width_mm", "default_clearance_mm", "default_via_diameter_mm",
         "default_via_drill_mm", "min_microvia_diameter_mm", "min_microvia_drill_mm",
         "min_hole_to_hole_mm", "min_hole_clearance_mm", "min_silk_text_height_mm",
@@ -71,7 +71,7 @@ _PUBLISHED_ONLY: dict[str, FigureSpec] = {
         "min_via_hole_to_hole_mm", "max_plugged_via_mm", "min_filled_via_mm",
         "max_filled_via_mm",
         # copper
-        "min_pth_hole_to_track_mm", "min_npth_hole_to_track_mm",
+        "min_npth_hole_to_track_mm",
         "min_inner_pth_hole_clearance_mm", "min_copper_edge_clearance_mm",
         "min_vcut_edge_clearance_mm", "min_same_net_spacing_mm", "min_smd_pad_gap_mm",
         "min_bga_pad_mm",

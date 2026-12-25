@@ -134,7 +134,7 @@ unit = "mm"
 source = "rigid"
 quote = "Via hole to Track | 0.2mm"
 applies_to = "via holes, inner and outer layers"
-note = "A build writes 0.20 as a rule for via holes only and keeps 0.25 for the others. A component hole needs more: min_pth_hole_to_track_mm."
+note = "A build writes 0.20 as a rule for via holes only and keeps 0.25 for the others. A component hole's distance to a track has a rule of its own: min_pth_hole_to_track_mm."
 
 [capabilities.standard.copper_weight_oz]
 published = 1.0

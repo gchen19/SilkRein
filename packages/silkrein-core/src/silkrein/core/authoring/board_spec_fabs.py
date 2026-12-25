@@ -142,7 +142,7 @@ def list_fab_profiles(profile: str | None = None, *,
 
 def _component_hole_listing(p: FabProfile) -> dict:
     """The minimums a build writes for component holes, on a profile that has them."""
-    return {name: value for name in ("min_pth_annular_ring_mm",)
+    return {name: value for name in ("min_pth_annular_ring_mm", "min_pth_hole_to_track_mm")
             if (value := getattr(p, name)) is not None}
 
 
