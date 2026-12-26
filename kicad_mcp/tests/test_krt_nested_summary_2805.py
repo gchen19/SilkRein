@@ -13,6 +13,10 @@ The fork fix (KRT ``silkroute-0.22.1-2805``) stamps the nested call
 ``scope: "nested"`` and recounts the merged tally per net. The recorded stdout
 (``tests/datasets/krt_nested_summary_2805/``) is the real run on that board
 with the fixed KRT, trimmed to the lines the readers parse.
+
+The checks of the installed KRT skip only where no KRT is expected. Under
+``KICAD_MCP_KRT_REQUIRED`` a KRT without the stamp fails them (#908): that is a
+fork change lost in a repin, which a skip would hide.
 """
 from __future__ import annotations
 
@@ -24,6 +28,7 @@ import pytest
 
 from kicad_mcp.autorouter import routability as r
 from kicad_mcp.autorouter.routability import diagnose_routability
+from tests.conftest import KRT_REQUIRED_ENV, require_krt, require_toolchain
 
 HERE = Path(__file__).parent
 STDOUT = (HERE / "datasets/krt_nested_summary_2805/"
@@ -112,13 +117,12 @@ def test_diagnose_agrees_with_krts_min_line(ufbga81_board, tmp_path, monkeypatch
 # --- the installed KRT -----------------------------------------------------------
 
 def _installed_krt_is_fixed() -> Path:
+    require_krt()
     krt = r._find_krt_dir()
     route_py = r._resolve_script(krt, "route.py")
-    if route_py is None or not route_py.exists():
-        pytest.skip("no KRT checkout")
-    summary_py = route_py.parent / "route_summary.py"
-    if "NESTED_SCOPE" not in summary_py.read_text(encoding="utf-8", errors="replace"):
-        pytest.skip(f"KRT at {krt} predates the SR-2805 nested-scope fix")
+    text = (route_py.parent / "route_summary.py").read_text(encoding="utf-8", errors="replace")
+    require_toolchain("KRT's nested-scope stamp (SR-2805)", "NESTED_SCOPE" in text,
+                      f"KRT at {krt} does not have the fork's change", KRT_REQUIRED_ENV)
     return route_py
 
 
@@ -130,11 +134,15 @@ def test_installed_krt_stamps_the_finalize_sub_run_nested():
 
 @pytest.mark.slow
 def test_live_krt_min_line_matches_the_probe(ufbga81_board):
-    """The real run (~30 s): KRT's MIN count and diagnose_routability's count
-    are the same number, whatever KRT's routing does on the day."""
+    """The real run (~30 s on KRT 0.22, ~100 s on 0.25): KRT's MIN count and
+    diagnose_routability's count are the same number, whatever KRT's routing
+    does on the day."""
     route_py = _installed_krt_is_fixed()
-    counts_every_net = "_uncounted_open" in (
-        route_py.parent / "route_summary.py").read_text(encoding="utf-8", errors="replace")
+    # Two ways KRT's MIN covers every net: the fork's recount on 0.22
+    # (SR-2877), and the final re-grade of 0.25.
+    summary_src = (route_py.parent / "route_summary.py").read_text(
+        encoding="utf-8", errors="replace")
+    counts_every_net = "_uncounted_open" in summary_src or "def regrade_record" in summary_src
     seen: list[str] = []
     real_run = r.subprocess.run
 
@@ -146,8 +154,10 @@ def test_live_krt_min_line_matches_the_probe(ufbga81_board):
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(r.subprocess, "run", _spy)
-        out = diagnose_routability(ufbga81_board)
-    assert seen, "route.py never ran"
+        # The counts are under test, not the wall: KRT 0.25 needs over 100 s here
+        # and passes the default 180 s on a busy machine.
+        out = diagnose_routability(ufbga81_board, timeout_s=900)
+    assert seen, f"route.py gave no output: {out.get('reason')}"
     m = _min(seen[-1])
     assert out["census"]["complete"] is True
     assert m["routed"] == out["summary"]["nets_routed"]
