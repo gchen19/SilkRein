@@ -317,6 +317,9 @@ def antenna_cross_check(pcb_path: str, antenna_ref: str = "AE1",
         "is_verdict": False, "gate_passed": verdict.get("passed"),
         "gate_rig_reasons": sweep["rig_reasons"], "structure_class": kind,
         "antenna_ref": antenna_ref, "f0_hz": ask["f0_hz"], "band_hz": ask["band_hz"],
+        # EMerge sweeps around the main band only (#924)
+        **({"bands_not_compared": [b["band_hz"] for b in verdict["bands"][1:]]}
+           if verdict.get("bands") else {}),
         "s11_max_db": ask["bar_db"], "engine_version": second["engine_version"],
         "size": second["size"], "copper": second["copper"], "left_out": second["left_out"],
         "warnings": list(dict.fromkeys(model["warnings"])),

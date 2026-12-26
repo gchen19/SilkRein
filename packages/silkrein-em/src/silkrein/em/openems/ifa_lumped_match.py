@@ -1172,7 +1172,8 @@ def behind_plane_nets(pcb_path, antenna_ref: str) -> list:
 def gate_match_view(pcb_path, antenna_ref: str, matching, zf: dict, *, f0_hz: float,
                     band_hz, z0: float, s11_max_db: float, resonance_tol_pct: float,
                     bare_verdict: dict, parts_model: str = "ideal",
-                    stack: tuple | None = None) -> dict | None:
+                    stack: tuple | None = None,
+                    feature_band_hz: list | None = None) -> dict | None:
     """The SR-767 gate's view of a matched board (SR-2415): resolve the network —
     ``"board"`` reads the ``Antenna_Match_Of`` footprints, a string or list is
     the caller's network as SR-2251 spells it (source → antenna), ``None`` /
@@ -1202,7 +1203,8 @@ def gate_match_view(pcb_path, antenna_ref: str, matching, zf: dict, *, f0_hz: fl
                                bar_db=s11_max_db, z0=z0)
     v = antenna_verdict(f, np.real(g["z_in_ohm"]), np.imag(g["z_in_ohm"]), f0_hz=f0_hz,
                         band_hz=list(band_hz) if band_hz else None, z_ref_ohm=z0,
-                        s11_max_db=s11_max_db, resonance_tol_pct=resonance_tol_pct)
+                        s11_max_db=s11_max_db, resonance_tol_pct=resonance_tol_pct,
+                        feature_band_hz=feature_band_hz)
     k0 = int(np.argmin(np.abs(f - f0_hz)))
     block = {
         "applied": True,
@@ -1223,7 +1225,8 @@ def gate_match_view(pcb_path, antenna_ref: str, matching, zf: dict, *, f0_hz: fl
         block["real_part"] = _gate_real_part(f, z, net["elements"], verdict=v, stack=stack,
                                              kw={"f0_hz": f0_hz, "band_hz": band_hz,
                                                  "z_ref_ohm": z0, "s11_max_db": s11_max_db,
-                                                 "resonance_tol_pct": resonance_tol_pct})
+                                                 "resonance_tol_pct": resonance_tol_pct,
+                                                 "feature_band_hz": feature_band_hz})
     bare = {k: bare_verdict.get(k) for k in (
         "passed", "reasons", "s11", "coverage", "resonance", "nearest_feature")}
     return {"match": "lumped", "verdict": v, "block": block, "bare": bare}

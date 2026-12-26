@@ -412,6 +412,10 @@ def _band_of(entry, f0_hz, band_hz) -> tuple[float | None, list | None]:
 def _write_antenna(spec: dict, ref: str, entry, f0_hz, band_hz) -> dict:
     row = {"ref": ref, "f0_hz": f0_hz, "band_hz": band_hz, "mpn": entry.mpn}
     rf = dict(spec.get("rf") or {})
+    # the further bands the spec had declared for it stay declared (#924)
+    if also := next((a.get("also_bands") for a in rf.get("antennas") or []
+                     if a.get("ref") == ref), None):
+        row["also_bands"] = also
     rf["antennas"] = [*(a for a in rf.get("antennas") or [] if a.get("ref") != ref), row]
     spec["rf"] = rf
     return row

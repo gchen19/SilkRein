@@ -1421,6 +1421,7 @@ def openems_antenna_gate(
     bodies: list | None = None,
     stackup: str | dict = "board",
     corners: bool = False,
+    also_bands: list | None = None,
 ) -> dict:
     """Issue SR-767 — the end-to-end antenna **verdict**: PASS or REFUSED.
 
@@ -1447,12 +1448,11 @@ def openems_antenna_gate(
     (``rules_only``: only files); a miss there is a warning.
     ⚠ **A lossless verdict is not the conservative one.** Loss walks R
     *toward* the port: an under-matched antenna (the sub-GHz case) is
-    graded **harder** than reality and an over-matched one **easier** — and
-    |S11| is what this gate grades. ``loss_tangent`` defaults to
-    ``"stackup"`` (the tan δ the board's ``(setup (stackup …))`` declares,
-    SR-1182); pass a number to override or ``0`` for a deliberate lossless
+    graded **harder** than reality and an over-matched one **easier**.
+    ``loss_tangent`` defaults to ``"stackup"`` (the tan δ the board
+    declares); a number overrides, ``0`` is a deliberate lossless
     run; a board declaring nothing is lossless either way. ``caveats`` says
-    which case a verdict is in, and a stored verdict measured on a different
+    which, and a stored verdict measured on a different
     laminate or conductor model reports **stale**.
 
     * ``antenna_ref`` — the antenna FOOTPRINT's designator (the radiator
@@ -1462,14 +1462,16 @@ def openems_antenna_gate(
       ``openems_synthesize_ifa`` emits the radiator as footprint ``AE1``.
     * ``port`` — ``{"at": [x, y], "width_mm": w, "axis": "x"|"y"}`` on the
       feed line where a reference plane still exists. **Omit it for a
-      synthesized board**: it carries its port. ``rules_only=True`` skips the
-      solve and reports the static rules.
+      synthesized board**: it carries its port. ``rules_only=True``: the
+      static rules, no solve.
     * ``band_hz`` — ``[lo, hi]``; defaults to ±2 % of ``f0_hz`` — declare the
       real band (BLE: 2.400–2.4835 GHz). ``s11_max_db`` / ``resonance_tol_pct``
-      are the spec's thresholds, not this tool's opinion. ``coverage``
-      (SR-2192) reports the band as a brief reads it: ``covered_spans_hz`` /
-      ``uncovered_spans_hz`` at the bar, ``covered_frac``, ``worst_db`` at
-      ``worst_f_hz``, ``edges_at_bar_hz``.
+      are the spec's thresholds. ``coverage`` (SR-2192): ``covered_spans_hz``,
+      ``uncovered_spans_hz``, ``covered_frac``, ``worst_db``,
+      ``edges_at_bar_hz``.
+    * ``also_bands`` grades a dual-band antenna on ONE solve (a second run
+      replaces the first's record): ``[{"band_hz": [lo, hi], "f0_hz",
+      "s11_max_db"}]``. ``passed`` needs every band; ``bands``: a row each.
     * The three air margins default to ``max(30 mm, λ0/4)`` at ``f0_hz``.
     * ``bodies`` (#612) puts the board in its housing, as in
       ``openems_antenna_in_product``; never recorded as the board's verdict.
@@ -1500,7 +1502,8 @@ def openems_antenna_gate(
             loss_tangent=loss_tangent, dielectric_model=dielectric_model,
             copper_conductivity_s_per_m=copper_conductivity_s_per_m,
             write_verdict=write_verdict, sim_dir=sim_dir, matching=matching,
-            parts_model=parts_model, bodies=bodies, stackup=stackup, corners=corners)
+            parts_model=parts_model, bodies=bodies, stackup=stackup, corners=corners,
+            also_bands=also_bands)
     except (ValueError, RuntimeError, OSError) as exc:
         return {"ok": False, "error": str(exc)}
 

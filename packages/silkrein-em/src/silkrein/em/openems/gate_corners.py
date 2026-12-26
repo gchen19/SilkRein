@@ -24,6 +24,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from .gate_bands import band_text, nominal_reads, over_db, worst_miss
 from .gate_stackup import FAB, FabLaminate, layer_dicts, write_board
 
 NOT_RUN, SOLVED, FAILED = "not_run", "solved", "failed"
@@ -82,32 +83,30 @@ def solve(block: dict | None, grade: Callable[[Path, str], dict], *,
 
 def case_result(graded: dict, refused_on: str | None, mesh_cell: dict) -> dict:
     """What a solved corner keeps of its verdict."""
-    v, reasons = graded["verdict"], graded["reasons"]
+    v, reasons, bands = graded["verdict"], graded["reasons"], graded["bands"]
+    over = over_db(v["s11"].get("in_band_max_db"), v["thresholds"].get("s11_max_db"))
+    miss = worst_miss(bands or [])
     return {"status": SOLVED, "passed": not reasons, "refused_on": refused_on,
-            "over_limit_db": _over_db(v["s11"], v["thresholds"]),
+            "over_limit_db": over if bands is None else miss and miss["over_db"],
+            **({"over_limit_band_hz": miss["band_hz"]} if miss else {}),
+            **({"bands": bands} if bands else {}),
             "reasons": reasons, "warnings": graded["warnings"],
             "s11": {k: v["s11"][k] for k in ("in_band_max_db", "at_f0_db", "min_db", "f_min_hz")},
             "resonance": v["resonance"], "cell_mm": mesh_cell["cell_mm"]}
 
 
-def _over_db(s11: dict, thresholds: dict) -> float | None:
-    """By how much the worst in-band |S11| misses its bar, dB; ``None`` when it does not."""
-    worst, bar = s11.get("in_band_max_db"), thresholds.get("s11_max_db")
-    over = None if worst is None or bar is None else round(worst - bar, 2)
-    return over if over is not None and over > 0 else None
-
-
 def _failed(case: dict, record: dict) -> str:
     """One corner at which the antenna failed: its figures, the limits they miss, and what
     `passed` is beside them. A record that a corner refused is one of #830's day."""
-    over, nominal = case.get("over_limit_db"), (record.get("s11") or {}).get("in_band_max_db")
+    over, nominal = case.get("over_limit_db"), nominal_reads(record)
+    where = f" in {band_text(at)}" if (at := case.get("over_limit_band_hz")) else ""
     beside = ("part of a batch can miss the bar; `passed` is the nominal laminate's"
-              f"{'' if nominal is None else f', which reads {nominal:g} dB'}"
+              f"{f', which reads {nominal}' if nominal else ''}"
               if record.get("passed") else
               "recorded when that refused the board: run openems_antenna_gate again for the "
               "nominal laminate's verdict")
     return (f"tolerance corner {case['name']} FAILED"
-            f"{f', {over:g} dB over the |S11| limit' if over else ''}: "
+            f"{f', {over:g} dB over the |S11| limit{where}' if over else ''}: "
             f"{'; '.join(case['reasons'])} ({beside})")
 
 
