@@ -109,25 +109,24 @@ class KiCadRoutingToolsBackend:
         layout, upstream rename included (SR-1450) — or ``None``."""
         return _resolve_script(self.dir, name)
 
-    def _run_krt(self, cmd: list, timeout_s: float, pcb_out: Path):
+    def _run_krt(self, cmd: list, timeout_s: float, pcb_out: Path,
+                 rules_from: Path | None = None):
         """Run a KRT script that routes ``pcb_out`` IN PLACE (a copy of the
         caller's board), with every ``F&B.Cu`` through-hole pad shown to KRT as
         the all-layer copper KiCad flashes it as, and put back afterwards (SR-1756,
         :mod:`.krt_pth_layers`). The count lands in ``self.pth_layers_normalized``
-        for the caller's stats. Never used on a script that reads ``pcb_in``."""
-        changed = krt_pth_layers.normalize(pcb_out) if Path(pcb_out).exists() else []
-        self.pth_layers_normalized = len(changed)
-        try:
+        for the caller's stats. Never used on a script that reads ``pcb_in``.
+        A keep-out only some nets may enter is shut for KRT meanwhile, by the rules
+        beside ``rules_from``, the caller's board (:mod:`~silkrein.core.keepout_zone_flags`)."""
+        with krt_pth_layers.as_krt_reads_it(pcb_out, rules_from) as self.pth_layers_normalized:
             # SR-2692: KRT's oracle reads kicad-cli's DRC through a wrapper that
             # gives every open canonical anchors, so its copper is repeatable.
             env = {**os.environ, **_drc_canon_shim.shim_env()}
             return subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                   timeout=timeout_s, cwd=str(self.dir), env=env)
-        finally:
-            if changed and Path(pcb_out).exists():
-                krt_pth_layers.restore(pcb_out, changed)
 
     def _run_krt_streamed(self, cmd: list, timeout_s: float, pcb_out: Path,
+                          rules_from: Path | None = None,
                           env_extra: dict | None = None,
                           **stop_kw) -> _krt_run.KrtRun:
         """:meth:`_run_krt` for ``route.py`` (SR-2186): stdout streamed and read
@@ -136,17 +135,12 @@ class KiCadRoutingToolsBackend:
         nothing. ``env_extra`` sets KRT's own env knobs for this run only;
         ``stop_kw`` (``stop_after_s`` / ``stop_on_main_pass``) asks KRT to stop
         and write (SR-2566).
-        Same PTH normalize/restore as :meth:`_run_krt`."""
-        changed = krt_pth_layers.normalize(pcb_out) if Path(pcb_out).exists() else []
-        self.pth_layers_normalized = len(changed)
-        try:
+        Same PTH normalize/restore and shut keep-outs as :meth:`_run_krt`."""
+        with krt_pth_layers.as_krt_reads_it(pcb_out, rules_from) as self.pth_layers_normalized:
             env_extra = {**_drc_canon_shim.shim_env(), **(env_extra or {})}   # SR-2692
             return _krt_run.run_streamed(cmd, timeout_s=timeout_s, pcb_out=pcb_out,
                                          cwd=str(self.dir), env_extra=env_extra,
                                          **stop_kw)
-        finally:
-            if changed and Path(pcb_out).exists():
-                krt_pth_layers.restore(pcb_out, changed)
 
     def _post_route_stitch(self, pcb_out: Path, timeout_s: float) -> dict:
         """SR-1609: ``route_pcb(options={"stitch_planes": True})`` on a checkout
@@ -633,7 +627,8 @@ class KiCadRoutingToolsBackend:
             stop_kw["stop_on_main_pass"] = True
         if options.get("extend_budget"):     # SR-2731: more time for a quick main pass
             stop_kw["extend_budget"] = dict(options["extend_budget"])
-        run = self._run_krt_streamed(cmd, timeout_s, pcb_out, env_extra=krt_env, **stop_kw)
+        run = self._run_krt_streamed(cmd, timeout_s, pcb_out, rules_from=pcb_in,
+                                     env_extra=krt_env, **stop_kw)
         guide_stats = self._erase_guide(pcb_out, options)     # #632: whatever came of the run
         if run.timed_out and not run.restored_checkpoint:
             if guard_rules:
@@ -906,7 +901,7 @@ class KiCadRoutingToolsBackend:
         guard_rules = not options.get("relax_drc_settings")
         pro_before = _snapshot_project_rules(pcb_out) if guard_rules else None
         try:
-            proc = self._run_krt(cmd, timeout_s, pcb_out)
+            proc = self._run_krt(cmd, timeout_s, pcb_out, rules_from=pcb_in)
         except subprocess.TimeoutExpired as e:
             if guard_rules:
                 _restore_project_rules(pcb_in, pcb_out, pro_before)
@@ -1093,7 +1088,7 @@ class KiCadRoutingToolsBackend:
         guard_rules = not options.get("relax_drc_settings")
         pro_before = _snapshot_project_rules(pcb_out) if guard_rules else None
         try:
-            proc = self._run_krt(cmd, timeout_s, pcb_out)
+            proc = self._run_krt(cmd, timeout_s, pcb_out, rules_from=pcb_in)
         except subprocess.TimeoutExpired as e:
             if guard_rules:
                 _restore_project_rules(pcb_in, pcb_out, pro_before)
@@ -1237,7 +1232,7 @@ class KiCadRoutingToolsBackend:
         guard_rules = not options.get("relax_drc_settings")
         pro_before = _snapshot_project_rules(pcb_out) if guard_rules else None
         try:
-            proc = self._run_krt(cmd, timeout_s, pcb_out)
+            proc = self._run_krt(cmd, timeout_s, pcb_out, rules_from=pcb_in)
         except subprocess.TimeoutExpired as e:
             if guard_rules:
                 _restore_project_rules(pcb_in, pcb_out, pro_before)
@@ -1363,7 +1358,7 @@ class KiCadRoutingToolsBackend:
         cmd += plane_via_flags
 
         try:
-            proc = self._run_krt(cmd, timeout_s, pcb_out)
+            proc = self._run_krt(cmd, timeout_s, pcb_out, rules_from=pcb_in)
         except subprocess.TimeoutExpired as e:
             return AutorouterResult(
                 ok=False, backend=self.name, pcb_out=pcb_out,

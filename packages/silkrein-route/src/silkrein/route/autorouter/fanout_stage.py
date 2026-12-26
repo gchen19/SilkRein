@@ -57,6 +57,7 @@ from pathlib import Path
 
 from silkrein.core.authoring.hole_room import pad_hole_need
 from silkrein.core.drc import stage_design_rules
+from silkrein.core.keepout_zone_flags import shut_areas
 from silkrein.core.run_report import timed_out
 
 from .fanout_caps import _on_layer, _pad_gap, connect_backside_caps, pad_hole_misfit
@@ -525,6 +526,7 @@ def _fan_area_arrays(pcb: Path, report: dict, check, arrays: dict, board, *, ref
         work = Path(td) / pcb.name
         shutil.copy(pcb, work)
         stage_design_rules(work, rules_from=pcb, exts=(".kicad_pro",))
+        shut_areas(work, rules_from=pcb)               # only the escape copper comes back
         for n, part in enumerate(p for p in report["parts"] if p["ref"] in refs):
             ref, arr = part["ref"], arrays[part["ref"]]
             permitted = part["nominal"][next(iter(part["nominal"]))]["via_in_pad"]["permitted"]

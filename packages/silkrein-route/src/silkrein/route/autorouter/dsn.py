@@ -23,6 +23,8 @@ import subprocess
 from pathlib import Path
 from typing import Iterable, Optional
 
+from silkrein.core.keepout_zone_flags import shut_copy
+
 from . import pcbnew_probe as _pcbnew_probe
 from .dsn_si import augment_dsn_text
 
@@ -134,7 +136,9 @@ def export_dsn(pcb: Path | str, dsn_out: Path | str) -> dict:
     pcb = Path(pcb).resolve()
     dsn_out = Path(dsn_out).resolve()
     dsn_out.parent.mkdir(parents=True, exist_ok=True)
-    result = _run_worker(["export_dsn", str(pcb), str(dsn_out)])
+    # a DSN keep-out names no net: an area only some nets may enter is exported shut
+    with shut_copy(pcb) as shut:
+        result = _run_worker(["export_dsn", str(shut), str(dsn_out)])
     if result.get("ok") and dsn_out.exists():
         result["size_bytes"] = dsn_out.stat().st_size
     return result

@@ -44,6 +44,7 @@ from pathlib import Path
 from typing import Any
 
 from silkrein.core.cli import KiCadCli
+from silkrein.core.keepout_zone_flags import reopen_areas, shut_areas
 
 #: ``engine name: (stage A, stage B)``. ``krt_then_fr`` is not here: it is the
 #: older built-in (:func:`.engines.route_krt_then_fr`) and keeps its own code.
@@ -254,10 +255,12 @@ def route_hybrid(
             base["warnings"] = [f"{second} not run: {second_s:.0f}s left of timeout_s"]
             return _first_is_final(a, a_out, pcb, out_pcb, base, cli, True, work,
                                    allow_plane_layer_routing, stage="second_out_of_time")
+        shut = shut_areas(a_out, rules_from=pcb)   # a reused stage A has no rules beside it
         b = _run_second(second, a_out, out_pcb, work, residual=residual, fr_route=fr_route,
                         krt_backend=krt_backend, krt_options=krt_options,
                         timeout_s=second_s, cli=cli,
                         allow_plane_layer_routing=allow_plane_layer_routing, base=base)
+        reopen_areas(out_pcb, shut)
         if b is None:
             return _second_failed(base, second, out_pcb)
         result = {**b, **base, "ok": True, "stage": f"{second}_finished_around_{first}",

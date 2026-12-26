@@ -34,6 +34,7 @@ from silkrein.authoring.authoring.emit_scans import (
     stacked_symbol_warnings,
 )
 from silkrein.authoring.authoring.ground_pour_default import note_ground_pour
+from silkrein.authoring.authoring.keepout_open_stage import note_open_keepouts
 from silkrein.authoring.authoring.recipe_stamps import (
     _mark_hdi_report,
     _maybe_route_feedback,
@@ -924,6 +925,7 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
     dru_path = note_pad_holes(pcb_path, circuit.board, pcb_result) or dru_path  # #548
     _followed = (pcb_result.get("schematic_sync") or {}).get("auto_names_followed") or []
     _dru_blocks = rules_left(dru_path, followed_rules(_dru_blocks, _followed))
+    note_open_keepouts(pcb_path, pcb_result)              # after all that lays copper
     return _BoardResult(pro_result=pro_result, pcb_result=pcb_result, dru_path=dru_path,
                         xtalk_report=_xtalk_report, net_names=_names, dru_rules=_dru_blocks)
 
