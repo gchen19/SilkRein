@@ -763,9 +763,9 @@ def route_feedback(
     ``grade_tolerance`` is how much ``placement_mean`` a round may cost
     (default 0.005): on bq25622 every SDA-closing round cost 0.03–0.05, so at
     the default the loop returns the input unchanged with six rejected rounds
-    in ``verdicts`` — the trade is the caller's to take, by raising it. Needs
-    the KRT ≥ 0.19 submodule (``py_placer/place_route_loop.py``); reports
-    ``available: False`` otherwise.
+    in ``verdicts`` — the trade is the caller's to take, by raising it. KRT
+    dropped that loop after 0.23.1: on 0.25 this only answers
+    ``available: False`` and why; use ``"nudge"``.
 
     ``diagnose_routability`` tells you a net is *placement-bound* — boxed in by
     static obstacles, so no router can ever close it and the **placer** must

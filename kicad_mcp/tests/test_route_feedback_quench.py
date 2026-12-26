@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 from kicad_mcp.authoring.pcb import route_feedback_accept as acc
 from kicad_mcp.authoring.pcb import route_feedback_quench as q
@@ -30,6 +33,25 @@ def _board(tmp_path: Path, with_copper: bool = False) -> Path:
         body += "\t(segment\n\t\t(start 1 1)\n\t\t(end 2 2)\n\t)\n"
     pcb.write_text("(kicad_pcb\n" + body + ")\n")
     return pcb
+
+
+def test_a_krt_without_the_loop_says_so_and_runs_nothing(tmp_path, monkeypatch):
+    """#908: KRT 0.25 has no place_route_loop.py. The tool must answer
+    ``available`` False, name the KRT it looked at and say what is missing, and
+    must not start a route or write a board."""
+    from silkrein.server.tools import placement
+    monkeypatch.setattr(q, "_run_loop", lambda *a, **k: pytest.fail("the loop ran"))
+    monkeypatch.setattr(q, "_baseline", lambda *a, **k: pytest.fail("a baseline was routed"))
+    krt = SimpleNamespace(dir=Path("krt"), version="0.25.0", available=lambda: (True, None),
+                          script=lambda _name: None)
+    monkeypatch.setattr(q, "KiCadRoutingToolsBackend", lambda: krt)
+    pcb = _board(tmp_path)
+    got = placement.route_feedback(str(pcb), {}, strategy="quench", recipe="bq25622")
+    assert got["ok"] is False and got["available"] is False
+    assert "krt (KRT 0.25.0) has no py_placer/place_route_loop.py" in got["reason"]
+    assert "removed it after 0.23.1" in got["reason"] and "'nudge'" in got["reason"]
+    assert "0.22.0" not in got["reason"]            # it named a pin that is not this one
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["b.kicad_pcb"]
 
 
 def test_lock_set_locks_ics_by_pad_count_and_named_refs(tmp_path):

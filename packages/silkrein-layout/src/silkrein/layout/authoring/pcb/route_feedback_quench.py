@@ -2,7 +2,7 @@
 
 :func:`route_feedback.refine_pcb_by_routability` (SR-1044) nudges one small part
 at a time and accepts iff KRT's ``placement_bound`` set shrinks — a local
-un-boxing repair. Upstream KiCadRoutingTools ships the fuller loop
+un-boxing repair. Upstream KiCadRoutingTools shipped the fuller loop
 (``py_placer/place_route_loop.py``): route, read the **failed and blocker**
 nets off the router's frontier analysis, micro-quench the parts that own their
 pads (nudge / 90° / same-footprint swap, failed nets weighted 3×), re-route,
@@ -29,6 +29,9 @@ The board handed in is the EMITTED one (``build_project`` output, recipe copper
 stamped) because that is the board the router sees (SR-1044's finding). Placement
 moves footprints and not copper, so the loop runs with ``--allow-routed``; the
 stamped escapes it detaches are re-stamped by the caller's normal route flow.
+
+**KRT removed the loop after 0.23.1**, so on the 0.25 line this repair cannot run and
+answers ``available=False`` with that reason (#908). Nothing here replaces it yet.
 """
 from __future__ import annotations
 
@@ -49,6 +52,12 @@ from silkrein.core.run_report import NoReportError
 from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend, _version_tuple
 
 from . import route_feedback_accept as accept
+
+#: Why the repair is unavailable on a checkout without the loop script (#908).
+NO_LOOP_REASON = (
+    "has no py_placer/place_route_loop.py, the place-and-route loop this repair runs. "
+    "KRT removed it after 0.23.1 and ships no loop like it since, so the quench repair "
+    "cannot run on this KRT. route_feedback's default strategy 'nudge' does not need it.")
 
 DEFAULT_ROUTE_ARGS = "--grid-step 0.05 --max-ripup 8 --escalation board"
 
@@ -165,8 +174,7 @@ def repair_placement_quench(
     if loop is None:
         return QuenchRepairResult(
             ok=False, available=False, krt_version=krt.version,
-            reason=f"{krt.dir}: no place_route_loop.py — upstream ≥ 0.19 carries it under "
-                   "py_placer/; this checkout does not (pins 0.22.0)")
+            reason=f"{krt.dir} (KRT {krt.version}) {NO_LOOP_REASON}")
     cli = cli or KiCadCli()
     work = Path(work_dir) if work_dir else out_pcb.parent / f".{pcb.stem}.quench"
     staged, spec_path, recipe_arg = _stage(pcb, work, spec, recipe)
