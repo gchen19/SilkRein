@@ -68,7 +68,8 @@ def test_a_deadline_stops_only_once_it_has_passed(monkeypatch):
         assert build_deadline.cut_short()
         assert build_deadline.report(d) == {
             "seconds": 10.0, "elapsed_seconds": 10.0, "hit": True,
-            "stopped": ["lever_candidates", "open_lanes"], "lookahead_seconds": 40.0}
+            "stopped": ["lever_candidates", "open_lanes"],
+            "lookahead_seconds": 10.0 * (1 + build_deadline.FINAL_UNITS)}
     assert build_deadline.active() is None
 
 
@@ -79,13 +80,13 @@ def test_a_deadline_stops_when_the_next_check_would_come_too_late(monkeypatch):
     (FINAL_UNITS typical stretches), still fits."""
     now = [0.0]
     monkeypatch.setattr(build_deadline, "_clock", lambda: now[0])
-    with build_deadline.deadline(84) as d:
+    with build_deadline.deadline(100) as d:
         for t in (2, 8, 12, 18, 22, 26):               # candidate builds, 4-6 s apart
             now[0] = float(t)
             assert build_deadline.stop("lever_candidates") is False
         assert d.lookahead() == pytest.approx(6 + build_deadline.FINAL_UNITS * 4)
         now[0] = 56.0                                  # two ship-frame builds, unchecked
-        assert d.passed() is False                     # 28 s before the deadline...
+        assert d.passed() is False                     # 44 s before the deadline...
         assert build_deadline.stop("lever_candidates") is True    # ...and too late to go on
         assert d.lookahead() == pytest.approx(30 + build_deadline.FINAL_UNITS * 6)   # median now 6
         now[0] = 57.0

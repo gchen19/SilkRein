@@ -29,11 +29,10 @@ _REGISTRY_COMBO_CACHE: dict = {}
 
 
 def _cached_build(spec, circuit, combo, spec_key):
-    if spec_key is not None:
-        k = (spec_key, tuple(sorted(combo.items())))
-        if k in _BUILD_CACHE:
-            return _BUILD_CACHE[k]
-    with work_bound.tally() as spent:
+    k = (spec_key, tuple(sorted(combo.items())))
+    if spec_key is not None and k in _BUILD_CACHE:
+        return _BUILD_CACHE[k]
+    with work_bound.tally() as spent, build_deadline.building(k):
         t = _build_candidate(spec, circuit, combo)
     if spec_key is not None:
         _BUILD_CACHE[k] = t
