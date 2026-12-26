@@ -7,7 +7,8 @@ a dependency list, a submodule pointer, a symlink. ``ci.yml`` runs this in the r
 ``leak gate`` job. When a pull request comes from a fork whose author is not a
 maintainer and touches one of those, it fails until a maintainer **approves the exact
 commit** in a review; then re-run the job. A push after the approval needs a new one,
-which is why this is a review and not a label.
+which is why this is a review and not a label. The tests need this job, so they start only
+after that approval: it says "I have read these files", and the merge still waits for tests.
 
     python3 -I .github/outside_pr_gate.py HEAD^1      # in CI, on the PR's merge commit
 
@@ -16,7 +17,8 @@ It reads the event from ``$GITHUB_EVENT_PATH`` and the reviews from the API with
 
 WHAT IT CANNOT DO. A fork's run uses the fork's copy of the workflow and of this file, so
 a pull request can switch the gate off. It guards against a change nobody noticed; the
-person who approves the run and merges still reads the list of files.
+person who approves the run and merges still reads the list of files. Nor does it guard
+every document an agent may read, only those that ``CLAUDE.md`` sends it to for commands.
 """
 from __future__ import annotations
 
@@ -37,6 +39,10 @@ NAMES = frozenset({
     "pyproject.toml", "uv.lock", "setup.py", "setup.cfg",            # what an install fetches or runs
     "license", "security.md",
 })
+# Documents CLAUDE.md sends an agent to for the commands it then runs.
+FOLLOWED = frozenset({
+    "contributing.md", "docs/agent_claims.md", "kicad_mcp/docs/antenna_workflow.md",
+})
 # CONTRIBUTING.md asks for this one to be regenerated with a tool change.
 OPEN = frozenset({".github/tool_surface.json"})
 MODES = {"120000": "symlink", "160000": "submodule"}
@@ -55,7 +61,8 @@ def why_guarded(path: str, mode: str) -> str | None:
     low = path.lower()
     if path in OPEN:
         return None
-    if low.startswith(DIRS) or "/.claude/" in low or low.rsplit("/", 1)[-1] in NAMES:
+    if (low.startswith(DIRS) or "/.claude/" in low or low in FOLLOWED
+            or low.rsplit("/", 1)[-1] in NAMES):
         return "guarded file"
     return None
 

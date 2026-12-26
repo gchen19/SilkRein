@@ -128,6 +128,7 @@ def test_a_later_comment_does_not_undo_an_approval(gate):
     ".github/workflows/ci.yml", ".githooks/pre-push", "CLAUDE.md", "claude.md",
     "kicad_mcp/CLAUDE.md", ".Claude/skills/x/SKILL.md", "sub/.claude/settings.json",
     "uv.lock", "packages/silkrein-core/pyproject.toml", ".mcp.json", ".gitmodules",
+    "CONTRIBUTING.md", "docs/agent_claims.md", "kicad_mcp/docs/antenna_workflow.md",
 ])
 def test_guarded_paths(gate, path):
     assert gate.why_guarded(path, "100644")
@@ -139,6 +140,16 @@ def test_guarded_paths(gate, path):
 ])
 def test_open_paths(gate, path):
     assert gate.why_guarded(path, "100644") is None
+
+
+def test_the_followed_documents_exist_and_claude_md_names_them(gate):
+    # A renamed document would otherwise drop out of the guard without a word.
+    orders = (_REPO / "CLAUDE.md").read_text(encoding="utf-8").lower()
+    tracked = subprocess.run(["git", "ls-files"], cwd=_REPO, check=True,
+                             capture_output=True, text=True).stdout.lower().split("\n")
+    for path in gate.FOLLOWED:
+        assert path in tracked
+        assert path in orders
 
 
 def test_a_submodule_pointer_is_guarded(gate):

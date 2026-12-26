@@ -101,11 +101,13 @@ These apply to anyone without write access to the repository:
 - **It is merged only with green tests**, `pytest (default markers)` included, and after
   a maintainer has read it.
 - **Some files need a maintainer**: workflows and scripts under `.github/`, git hooks,
-  `CLAUDE.md` and `.claude/`, dependency files (`pyproject.toml`, `uv.lock`), submodules
-  and symlinks. They run on, or give orders to, a maintainer's machine. A pull request
-  that changes one fails the `leak gate` job until a maintainer approves that exact
-  commit (`.github/outside_pr_gate.py`). `.github/tool_surface.json` is exempt. If your
-  change needs one of these files, say so on the issue first.
+  `CLAUDE.md`, `.claude/` and the guides they send agents to (this one included),
+  dependency files (`pyproject.toml`, `uv.lock`), submodules and symlinks. They run on,
+  or give orders to, a maintainer's machine. A pull request that changes one fails the
+  `leak gate` job until a maintainer approves that exact commit
+  (`.github/outside_pr_gate.py`), and the tests start only then.
+  `.github/tool_surface.json` is exempt. If your change needs one of these files, say so
+  on the issue first.
 
 ### Issue references: `SR-NNNN` and `#NNNN`
 
