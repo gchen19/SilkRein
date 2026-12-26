@@ -70,6 +70,7 @@ from urllib.request import Request, urlopen
 
 from silkrein.core.credentials import credential, missing_reason
 from silkrein.parts.footprints.backends import FootprintArtifact, FootprintQuery
+from silkrein.parts.footprints.mouser_match import missing
 from silkrein.parts.footprints.mouser_rate import (
     MAX_CALLS_PER_DAY,
     MAX_CALLS_PER_MINUTE,
@@ -668,9 +669,11 @@ class MouserBackend:
         duty/customs-inclusive pricing (``mouserPaysCustomsAndDuties``).
 
         Returns ``(listings, meta)``; ``meta`` carries ``requested``,
-        ``returned``, ``calls``, ``skipped`` (out-of-range PNs), and ``errors``.
-        Never raises on network/parse failure. Like everything here the result
-        is display-only (ToS §4) — do not persist it.
+        ``returned``, ``calls``, ``skipped`` (out-of-range PNs), ``not_found``
+        (numbers Mouser answered for and does not have), ``not_checked`` (numbers
+        whose call failed or was never made) and ``errors``. Never raises
+        on network/parse failure. Like everything here the result is display-only
+        (ToS §4) — do not persist it.
         """
         avail, reason = self.available()
         if not avail:
@@ -688,6 +691,8 @@ class MouserBackend:
         url = self._search_url("partnumber")
         out: list[MouserPartListing] = []
         errors: list[str] = []
+        not_found: list[str] = []
+        not_checked: list[str] = []
         calls = 0
         for i in range(0, len(valid), 10):
             chunk = valid[i:i + 10]
@@ -702,21 +707,29 @@ class MouserBackend:
                 errors.append(str(exc))
                 return (out, {"requested": len(cleaned), "returned": len(out),
                               "calls": calls, "skipped": skipped,
+                              "not_found": list(dict.fromkeys(not_found)),
+                              "not_checked": list(dict.fromkeys(not_checked + valid[i:])),
                               "errors": errors, "rate_limited": True})
             calls += 1
             try:
                 raw = _http_post_json(url, body)
             except Exception as exc:  # noqa: BLE001
                 errors.append(self._redact(str(exc)))
+                not_checked += chunk
                 continue
             chunk_errors = _response_errors(raw)
             if chunk_errors:
                 errors.append(self._redact("; ".join(chunk_errors)))
+                not_checked += chunk
                 continue
-            out.extend(stamp_retrieved(_parse_part_listings(raw)))
+            found = stamp_retrieved(_parse_part_listings(raw))
+            not_found += missing(chunk, found, exact=exact)
+            out.extend(found)
 
         meta = {"requested": len(cleaned), "returned": len(out), "calls": calls,
-                "skipped": skipped}
+                "skipped": skipped,
+                "not_found": list(dict.fromkeys(not_found)),
+                "not_checked": list(dict.fromkeys(not_checked))}
         if errors:
             meta["errors"] = errors
         return (out, meta)

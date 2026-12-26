@@ -245,7 +245,8 @@ def resolve_supply(
     ``sources`` — one backend failing never hides the others.
 
     ``for_persistence=True`` excludes display-only sources (Mouser ToS) so
-    the result may be written into specs/BOMs. LCSC offers carry only the
+    the result may be written into specs/BOMs; a result with a Mouser offer has
+    ``display_only: True`` and must not be saved. LCSC offers carry only the
     resolved LCSC part number (``source_pn``) — no retail stock/price —
     which is what the JLCPCB BOM flow needs.
 
@@ -645,33 +646,31 @@ def find_parts_mouser(
     parametric specs for each match so an agent can *choose* a part before
     committing to ``generate_part``.
 
-    Mouser's Search API serves no CAD/footprint data, so this tool never fetches
-    footprints — use ``generate_part`` for CAD (LCSC EasyEDA / Ultra Librarian /
-    deterministic generators).
+    The search is loose: a number Mouser does not have returns unrelated products.
+    Read ``exact_matches`` before taking a hit; at 0 every hit is another part.
+
+    Mouser serves no CAD: use ``generate_part`` for the footprint.
 
     **ToS NOTICE** (https://www.mouser.com/apiterms/, archived at
     ``design/mouser_search_api_tos_2013-03-11.txt``): Mouser Data is licensed for
-    *display only*. §4 forbids caching/recording/storing any of it — do NOT
-    persist these results (don't write the price/stock into a saved spec, a file,
-    or a provenance sidecar; this is also why ``resolve_circuit_mpns`` refuses
-    the Mouser backend). Re-query live when you need fresh data. Each listing is
-    attributed to Mouser; its links must not be obscured (§5). Calls are limited
-    per key (default 30/min, 1000/day, §6).
+    *display only*. §4 forbids storing any of it — do NOT persist these results
+    (no price/stock in a saved spec, a file or a provenance sidecar). Re-query
+    live. Each listing is attributed to Mouser; its links must not be obscured
+    (§5). Calls are limited per key (default 30/min, 1000/day, §6).
 
-    Requires ``MOUSER_API_KEY`` (free Search API key from
-    https://www.mouser.com/api-hub/; loaded via the ``mouser-key`` shell helper).
+    Requires ``MOUSER_API_KEY`` (free, https://www.mouser.com/api-hub/).
 
     Args:
       keywords: MPN or free-text (e.g. ``"GRM188R71C104KA01D"``, ``"0.1uF 0603 X7R"``).
-      limit: max listings to return (1-50; Mouser caps keyword search at 50).
+      limit: max listings to return (1-50, Mouser's cap).
       manufacturer: optional — floats matching-manufacturer hits to the top
-        (alias-aware). Non-matches are kept so alternatives stay visible.
+        (alias-aware). Non-matches are kept.
       in_stock_only: when True, applies Mouser's server-side ``InStock`` filter
-        (so the 50-record cap isn't spent on out-of-stock parts) and drops any
-        zero/unknown-stock stragglers client-side.
+        and drops any zero/unknown-stock stragglers.
 
-    Returns a dict with ``ok``, ``count``, ``total`` (Mouser's full match
-    count), ``display_only`` (always True), ``attribution``, ``listings`` (each:
+    Returns ``ok``, ``count``, ``total`` (Mouser's full match count),
+    ``exact_matches``, ``warnings`` (when ``keywords`` is a part number no listing
+    has), ``display_only`` (always True), ``attribution``, ``listings`` (each:
     source, attribution, mpn, mouser_pn, manufacturer, description, unit_price,
     currency, price_breaks, quantity_available, availability, product_status,
     datasheet_url, product_url, category, rohs_status, alternate_mpns,
@@ -680,6 +679,7 @@ def find_parts_mouser(
     it waits for a slot (``rate_limit_waited_s``).
     """
     from silkrein.parts.footprints.mouser import ATTRIBUTION, MouserBackend
+    from silkrein.parts.footprints.mouser_match import keyword_match
 
     backend = MouserBackend()
     avail, reason = backend.available()
@@ -704,6 +704,7 @@ def find_parts_mouser(
         "ok": True,
         "count": len(listings),
         "total": meta.get("total"),
+        **keyword_match(keywords, listings, in_stock_only=in_stock_only),
         "display_only": True,        # ToS §4: do not persist these results
         "attribution": ATTRIBUTION,  # ToS §5: conspicuous source attribution
         "listings": [l.to_dict() for l in listings],
@@ -736,8 +737,10 @@ def lookup_parts_mouser(
       customs_paid: when True, request duty/customs-inclusive pricing.
 
     Returns ``ok``, ``count``, ``requested``, ``calls``, ``skipped``,
-    ``display_only`` (True), ``attribution``, ``listings`` (same per-listing
-    shape as ``find_parts_mouser``), and on failure ``error``/``errors``.
+    ``not_found`` (numbers Mouser does not have), ``not_checked`` (numbers whose
+    call failed, see ``errors``: ask again), ``display_only`` (True),
+    ``attribution``, ``listings`` (same per-listing shape as
+    ``find_parts_mouser``), and on failure ``error``/``errors``.
     """
     from silkrein.parts.footprints.mouser import ATTRIBUTION, MouserBackend
 
@@ -762,6 +765,8 @@ def lookup_parts_mouser(
         "requested": meta.get("requested"),
         "calls": meta.get("calls"),
         "skipped": meta.get("skipped", []),
+        "not_found": meta.get("not_found", []),
+        "not_checked": meta.get("not_checked", []),
         "errors": meta.get("errors", []),
         "display_only": True,
         "attribution": ATTRIBUTION,

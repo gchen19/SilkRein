@@ -353,7 +353,8 @@ def resolve_supply(
     resolution. The block is persistable (not display-only).
 
     Returns ``{"ok", "query", "best", "rationale", "offers", "sources"}``
-    with offers ranked best-first (see ``_offer_sort_key``).
+    with offers ranked best-first (see ``_offer_sort_key``), and ``display_only``
+    + ``attribution`` when a Mouser offer is among them, as ``find_parts_all``.
     """
     prefer = tuple(prefer_order or DEFAULT_SUPPLY_ORDER)
     wanted = [s.lower().strip() for s in (sources or list(prefer))]
@@ -418,7 +419,16 @@ def resolve_supply(
         "rationale": _rationale(offers, prefer),
         "offers": [o.to_dict() for o in offers],
         "sources": source_meta,
+        **_display_only_mark(offers),
     }
+
+
+def _display_only_mark(offers: list) -> dict:
+    """The mark of a whole result that holds Mouser's data (ToS §4, §5; #889)."""
+    if not any(o.display_only for o in offers):
+        return {}
+    from silkrein.parts.footprints.mouser import ATTRIBUTION
+    return {"display_only": True, "attribution": ATTRIBUTION}
 
 
 # --- unified cross-vendor keyword search (SR-252) ----------------------------------
