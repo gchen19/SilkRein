@@ -181,3 +181,18 @@ def users_rules(pcb: Path | str) -> str:
     blocks = [b for r in records for key in ("dru_rules", _PENDING) for b in r.get(key) or ()]
     routing, fitted = _own_spans(text, blocks)
     return without(text, routing + fitted)
+
+
+def carry_build_rules(source_pcb: Path | str, copy_pcb: Path | str) -> None:
+    """Give ``copy_pcb`` (a panel or a coupon, which takes a copy of ``source_pcb``'s
+    ``.kicad_dru``) the record of which of those rules a build wrote, so a reader of the
+    copy does not take the build's rules for the user's (:func:`users_rules`)."""
+    records = [read_record(origin) for origin in _origins(source_pcb)]
+    blocks = [b for r in records for key in ("dru_rules", _PENDING) for b in r.get(key) or ()]
+    if blocks:
+        write_record(copy_pcb, {**read_record(copy_pcb), "dru_rules": list(dict.fromkeys(blocks))})
+
+
+def _origins(pcb: Path | str) -> list[Path]:
+    from silkrein.core.schematic import schematic_candidates
+    return schematic_candidates(pcb)

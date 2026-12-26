@@ -27,6 +27,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from silkrein.core.authoring.dru_build_rules import carry_build_rules
+
 
 def copy_net_name(name: str, k: int) -> str:
     """Copy ``k``'s (1-based) name for the source net ``name``."""
@@ -104,6 +106,7 @@ def copy_rules_file(source_pcb: Path, panel_pcb: Path) -> None:
     dru = source_pcb.with_suffix(".kicad_dru")
     if dru.is_file():
         panel_pcb.with_suffix(".kicad_dru").write_text(dru.read_text())
+        carry_build_rules(source_pcb, panel_pcb)      # which of them a build wrote
 
 
 __all__ = ["board_copy_classes", "carry_board_classes", "copy_net_name",

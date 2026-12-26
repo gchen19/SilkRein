@@ -497,7 +497,8 @@ def _emit_wide_net_vias(
         pts = _net_pad_world_positions(circuit, net)
         want, placed = int(spec.get("min_vias") or 2), 0
         room = HoleRoomLedger(circuit, board, net=net, size_mm=via_size_mm,
-                              drill_mm=via_drill_mm)
+                              drill_mm=via_drill_mm,
+                              mounting_holes=board.mounting_holes if board else None)
         for (x, y) in _via_array_positions(pts, max(want, len(pts))):
             if placed >= want:
                 break

@@ -56,6 +56,7 @@ from silkrein.core.analysis.mask_material import mask_warning_keys, mask_warning
 from silkrein.core.authoring.impedance_width import dru_layer_clause
 from silkrein.core.board_load_check import with_board_load
 from silkrein.core.unrun_check import check_error_warnings, mark
+from silkrein.fab.authoring.panel_project import copy_rules_file
 
 #: The common TDR coupon line length (IPC-2221 type-Z coupons run 150 mm / 6 in).
 DEFAULT_LENGTH_MM = 150.0
@@ -663,7 +664,7 @@ def _drc(coupon: Path, cli) -> dict:
         return unrun(exc, expected=DRC_COULD_NOT_RUN, what="impedance coupon DRC")
     if not res.report:
         return {"checked": False, "reason": (res.stderr or res.stdout)[-300:]}
-    rec = summarize_drc_report(res.report)
+    rec = summarize_drc_report(res.report, coupon)
     rec["violation_count"] = len(res.report.get("violations") or [])
     rec["violations"] = [
         {"type": v.get("type"), "severity": v.get("severity"),
@@ -747,9 +748,7 @@ def emit_impedance_coupons(
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text)
     out.with_suffix(".kicad_pro").write_text(json.dumps(project, indent=2) + "\n")
-    dru = source.with_suffix(".kicad_dru")
-    if dru.is_file():
-        out.with_suffix(".kicad_dru").write_text(dru.read_text())
+    copy_rules_file(source, out)              # with the record of which a build wrote
 
     drc: dict[str, Any] = {"checked": False, "reason": "run_drc=False"}
     filled = False
