@@ -161,6 +161,8 @@ class BomSourcingReport:
     build_qty: int
     lines: list[BomLineQuote] = field(default_factory=list)
     not_found: list[str] = field(default_factory=list)
+    #: The call for these failed or was never made: Mouser may have them (#922).
+    not_checked: list[str] = field(default_factory=list)
     out_of_stock: list[str] = field(default_factory=list)
     #: Found, but with no price to quote: not in ``total_cost``.
     unpriced: list[str] = field(default_factory=list)
@@ -178,7 +180,7 @@ class BomSourcingReport:
     @property
     def ok(self) -> bool:
         """All lines found, priced, in sufficient stock, and no errors."""
-        return not (self.not_found or self.out_of_stock or self.unpriced
+        return not (self.not_found or self.not_checked or self.out_of_stock or self.unpriced
                     or self.errors)
 
     def to_dict(self) -> dict:
@@ -196,11 +198,20 @@ class BomSourcingReport:
             "line_count": len(self.lines),
             "lines": [l.to_dict() for l in self.lines],
             "not_found": self.not_found,
+            "not_checked": self.not_checked,
             "out_of_stock": self.out_of_stock,
             "unpriced": self.unpriced,
             "calls": self.calls,
             "errors": self.errors,
         }
+
+
+def _unchecked(asked: list[str], meta: dict) -> set[str]:
+    """The normalized MPNs a lookup says nothing about. With an ``error`` for the
+    whole lookup that is all of them but the ``skipped``, which Mouser cannot have."""
+    if meta.get("error"):
+        return {_norm(m) for m in asked} - {_norm(m) for m in meta.get("skipped") or []}
+    return {_norm(m) for m in meta.get("not_checked") or []}
 
 
 def _needs_by_mpn(lines: list[dict], build_qty: int) -> dict[str, list]:
@@ -282,7 +293,9 @@ def price_bom_mouser(
     ``leftover_cost``; when an MPN is on several lines, the last of them carries
     the order's leftover. Lines whose stock can't cover the order are flagged
     ``out_of_stock``; MPNs Mouser doesn't return are listed in ``not_found``,
-    those with no price in ``unpriced``.
+    those whose call failed in ``not_checked``, those with no price in ``unpriced``.
+    An order is for the number as written, but for its case: ``MAX3232ESE`` is not
+    priced as ``MAX3232ESE+``, which a lookup would find.
 
     ``currency`` (``{"base": "USD", "rates": {"JPY": <USD per JPY>}}``, as in a
     ``triage_parts`` spec) converts every price to the base; an ill-formed one
@@ -304,16 +317,20 @@ def price_bom_mouser(
     needs = _needs_by_mpn(lines or [], build_qty)
 
     by_mpn: dict[str, list] = {}
+    unchecked: set[str] = set()
     if needs:
+        asked = [mpn for mpn, _, _ in needs.values()]
         try:
-            listings, meta = search_fn([mpn for mpn, _, _ in needs.values()],
-                                       exact=True, customs_paid=customs_paid)
+            listings, meta = search_fn(asked, exact=True, customs_paid=customs_paid)
         except Exception as exc:  # never let a backend error sink the report
             report.errors.append(f"lookup failed: {exc}")
-            listings, meta = [], {}
+            listings, meta = [], {"not_checked": asked}
         report.calls = int(meta.get("calls") or 0)
         for e in (meta.get("errors") or []):
             report.errors.append(str(e))
+        if meta.get("error"):       # no call was made at all
+            report.errors.append(str(meta["error"]))
+        unchecked = _unchecked(asked, meta)
         for lst in listings:
             by_mpn.setdefault(_norm(getattr(lst, "mpn", "")), []).append(lst)
 
@@ -333,7 +350,7 @@ def price_bom_mouser(
         quote = orders.get(_norm(mpn))
         if quote is None:
             qpb = _line_qty(line)
-            report.not_found.append(mpn)
+            (report.not_checked if _norm(mpn) in unchecked else report.not_found).append(mpn)
             report.lines.append(BomLineQuote(
                 mpn=mpn, refs=_line_refs(line), qty_per_board=qpb,
                 total_qty=qpb * build_qty, found=False))

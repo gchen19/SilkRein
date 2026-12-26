@@ -648,16 +648,16 @@ def find_parts_mouser(
 
     The search is loose: a number Mouser does not have returns unrelated products.
     When ``keywords`` is one, read ``exact_matches`` before taking a hit: at 0
-    every hit is another part.
+    every hit is another part. ``MAX3232ESE`` also counts ``MAX3232ESE+``.
 
     Mouser serves no CAD: use ``generate_part`` for the footprint.
 
     **ToS NOTICE** (https://www.mouser.com/apiterms/, archived at
     ``design/mouser_search_api_tos_2013-03-11.txt``): Mouser Data is licensed for
     *display only*. §4 forbids storing any of it — do NOT persist these results
-    (no price/stock in a saved spec, a file or a provenance sidecar). Re-query
-    live. Each listing is attributed to Mouser; its links must not be obscured
-    (§5). Calls are limited per key (default 30/min, 1000/day, §6).
+    (no price/stock in a spec, file or sidecar). Re-query live. Each listing is
+    attributed to Mouser; its links must not be obscured (§5). Calls are limited
+    per key (30/min, 1000/day, §6).
 
     Requires ``MOUSER_API_KEY`` (free, https://www.mouser.com/api-hub/).
 
@@ -738,7 +738,8 @@ def lookup_parts_mouser(
       customs_paid: when True, request duty/customs-inclusive pricing.
 
     Returns ``ok``, ``count``, ``requested``, ``calls``, ``skipped``,
-    ``not_found`` (numbers Mouser does not have), ``not_checked`` (numbers whose
+    ``not_found`` (numbers Mouser does not have; punctuation is ignored, so
+    ``MAX3232ESE`` is found as ``MAX3232ESE+``), ``not_checked`` (numbers whose
     call failed, see ``errors``: ask again), ``display_only`` (True),
     ``attribution``, ``listings`` (same per-listing shape as
     ``find_parts_mouser``), and on failure ``error``/``errors``.
@@ -811,8 +812,8 @@ def price_bom_mouser(
     leftover included), ``currency``, ``totals_by_currency``, ``lines`` (each:
     ``total_qty`` needed, ``buy_qty``, ``moq``, ``stock``, ``leftover_qty``,
     ``leftover_cost``, ``unit_price`` at the order, ``extended_price``,
-    lifecycle, lead time, alternates), ``not_found``, ``out_of_stock``,
-    ``unpriced``, ``calls``, ``errors``.
+    lifecycle, lead time, alternates), ``not_found``, ``not_checked`` (the call
+    failed: ask again), ``out_of_stock``, ``unpriced``, ``calls``, ``errors``.
     """
     from silkrein.parts.authoring.mouser_sourcing import price_bom_mouser as _price_bom
     from silkrein.parts.footprints.mouser import MouserBackend
@@ -876,10 +877,11 @@ def generate_part_from_mouser(
         return {"ok": False, "error": reason, "reason": reason}
 
     listings, meta = backend.search_part_numbers([mpn], exact=True)
-    if meta.get("error"):
-        return {"ok": False, "error": meta["error"],
+    error = meta.get("error") or "; ".join(meta.get("errors") or [])
+    if error:
+        return {"ok": False, "error": error,
                 "rate_limited": bool(meta.get("rate_limited")),
-                "reason": f"Mouser lookup for {mpn!r} failed: {meta['error']}"}
+                "reason": f"Mouser lookup for {mpn!r} failed: {error}"}
     # Prefer an exact MPN match; fall back to the first returned listing.
     match = next(
         (l for l in listings if (l.mpn or "").strip().lower() == mpn.strip().lower()),
