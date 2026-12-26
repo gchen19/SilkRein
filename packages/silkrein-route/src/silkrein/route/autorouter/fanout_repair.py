@@ -134,8 +134,8 @@ class _Field:
     def add_pad(self, p, hole_extra: float = 0.0) -> None:
         """``hole_extra``: what the pad's own hole needs beyond a via's."""
         self._min(self.cu, p.net or f"<nonet {p.name}>", _pad_dist(self.g.wx, self.g.wy, p))
-        if p.drill_mm:
-            d = np.hypot(self.g.wx - p.at[0], self.g.wy - p.at[1]) - p.drill_mm / 2.0 - hole_extra
+        if p.hole:
+            d = _seg_dist(self.g.wx, self.g.wy, p.hole.a, p.hole.b) - p.hole.r - hole_extra
             self._min(self.hole, p.net or f"<nonet {p.name}>", d)
 
     def copy(self) -> _Field:

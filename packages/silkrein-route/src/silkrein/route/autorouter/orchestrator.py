@@ -23,6 +23,7 @@ from .base import AutorouterResult, DsnRouterBackend
 from .board_constraints import reads_board_constraints
 from .budget_spent import stamp_budget_spent
 from .fr_budget import retry_budget, stamp_budget
+from .hole_room_dsn import via_hole_clearance_um
 from .route_verdict import is_routing_error, pad_only_mask_bridges
 
 _RULES_EXTS = (".kicad_pro", ".kicad_dru")
@@ -209,7 +210,7 @@ class _AutoroutePass:
         # inflated or FR itself creates ``hole_clearance`` DRC errors next
         # to them. After the pad, so the two compose exactly.
         hole_guards.append(_dsn.guard_dsn_via_hole_clearances(
-            dsn_path, hole_clearance_um=hole_clearance_um))
+            dsn_path, hole_clearance_um=via_hole_clearance_um(pcb, hole_clearance_um)))
         # 1a'''. SR-1386 hole-to-hole guard, the sibling rule. FR has no
         # concept of a drill at all, so two vias it places sit only
         # ``od + C - drill`` apart at the HOLE — 450 um for a stock
