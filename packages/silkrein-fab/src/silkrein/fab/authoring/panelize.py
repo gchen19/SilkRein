@@ -61,6 +61,7 @@ with at most ``gap_mm / 2`` of stub, which is what a deburring pass removes.
 from __future__ import annotations
 
 import copy as _copy
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -79,6 +80,7 @@ from silkrein.fab.authoring.panel_edges import (
     _edge_bbox,
     cutouts_of,
 )
+from silkrein.fab.authoring.panel_fiducials import fiducial_label_at, fiducial_offset
 from silkrein.fab.authoring.panel_project import copy_net_name, write_panel_project
 
 # --- vocabulary --------------------------------------------------------------
@@ -1137,7 +1139,7 @@ def _emit_mouse_bites(tab: Tab, holes: list[tuple[float, float]],
 
 
 def _emit_fiducial(ref: str, x: float, y: float, copper: float,
-                   mask: float, *, net_table: bool = True) -> str:
+                   mask: float, *, net_table: bool = True, label_at: str = "0 -1.5") -> str:
     seed = f"fiducial/{ref}"
     # A no-net pad is ``(net 0 "")`` where the panel has a net table and simply
     # carries no ``(net …)`` on a table-less (KiCad 10 dialect) one.
@@ -1148,7 +1150,7 @@ def _emit_fiducial(ref: str, x: float, y: float, copper: float,
             f"\t\t(at {x:.4f} {y:.4f})\n"
             f"\t\t(attr exclude_from_bom allow_missing_courtyard)\n"
             f'\t\t(property "Reference" "{sexpr.escape(ref)}"\n'
-            f"\t\t\t(at 0 -1.5 0)\n"
+            f"\t\t\t(at {label_at} 0)\n"
             f'\t\t\t(layer "F.SilkS")\n'
             f'\t\t\t(uuid "{_uuid(f"{seed}/ref")}")\n'
             f"\t\t\t(effects (font (size 1 1) (thickness 0.15)))\n"
@@ -1165,9 +1167,11 @@ def _emit_fiducial(ref: str, x: float, y: float, copper: float,
             f"\t)")
 
 
-def _rail_feature_points(layout: PanelLayout, inset: float, count: int
+def _rail_feature_points(layout: PanelLayout, inset: float, count: int, *,
+                         across: Callable[[float], float] = lambda rail: rail / 2,
                          ) -> list[tuple[float, float]]:
-    """Points centred in the rails, used for tooling holes and fiducials.
+    """Points in the rails, used for tooling holes and fiducials: ``inset`` along a
+    rail, and ``across(rail width)`` from the panel's edge, by default the middle.
 
     Walks whichever rails exist, alternating ends, so a two-rail panel spreads
     its features across both rather than crowding them onto one.
@@ -1176,13 +1180,13 @@ def _rail_feature_points(layout: PanelLayout, inset: float, count: int
     pw, ph = layout.panel_size_mm
     pts: list[tuple[float, float]] = []
     if rail_t > 0:
-        pts += [(inset, rail_t / 2), (pw - inset, rail_t / 2)]
+        pts += [(inset, across(rail_t)), (pw - inset, across(rail_t))]
     if rail_b > 0:
-        pts += [(pw - inset, ph - rail_b / 2), (inset, ph - rail_b / 2)]
+        pts += [(pw - inset, ph - across(rail_b)), (inset, ph - across(rail_b))]
     if rail_l > 0 and rail_t <= 0:
-        pts += [(rail_l / 2, inset), (rail_l / 2, ph - inset)]
+        pts += [(across(rail_l), inset), (across(rail_l), ph - inset)]
     if rail_r > 0 and rail_b <= 0:
-        pts += [(pw - rail_r / 2, ph - inset), (pw - rail_r / 2, inset)]
+        pts += [(pw - across(rail_r), ph - inset), (pw - across(rail_r), inset)]
     return [(round(x, 4), round(y, 4)) for x, y in pts[:count]]
 
 
@@ -1278,7 +1282,7 @@ def _emit_breaks(layout: PanelLayout, spec: PanelSpec) -> tuple[list[str], int]:
     return blocks, holes
 
 
-def _emit_rail_features(layout: PanelLayout, spec: PanelSpec, *,
+def _emit_rail_features(layout: PanelLayout, spec: PanelSpec, profile: FabProfile, *,
                         net_table: bool = True,
                         ) -> tuple[list[str], list[dict], list[dict], list[str]]:
     """Tooling holes + panel fiducials in the rails."""
@@ -1301,14 +1305,16 @@ def _emit_rail_features(layout: PanelLayout, spec: PanelSpec, *,
                             "diameter_mm": spec.tooling_hole_mm})
     if spec.fiducials:
         inset = spec.tooling_hole_inset_mm + max(spec.tooling_hole_mm, 0.0) + 2.0
-        pts = _rail_feature_points(layout, inset, 3)
+        pts = _rail_feature_points(layout, inset, 3,
+                                   across=fiducial_offset(profile, spec.fiducial_mask_mm))
         if not pts:
             warnings.append("panel fiducials requested but the panel has no rail")
-        for i, (x, y) in enumerate(pts):
+        middles = _rail_feature_points(layout, inset, 3)
+        for i, ((x, y), middle) in enumerate(zip(pts, middles, strict=True)):
             ref = f"FID{i + 1}"
             blocks.append(_emit_fiducial(ref, x, y, spec.fiducial_copper_mm,
-                                         spec.fiducial_mask_mm,
-                                         net_table=net_table))
+                                         spec.fiducial_mask_mm, net_table=net_table,
+                                         label_at=fiducial_label_at((x, y), middle)))
             fids.append({"ref": ref, "at_mm": [x, y],
                          "copper_mm": spec.fiducial_copper_mm,
                          "mask_mm": spec.fiducial_mask_mm})
@@ -1422,7 +1428,7 @@ def panelize(
 
     net_lines, net_maps = _net_table(source, spec.board_count)
     rail_blocks, tooling, fids, warnings = _emit_rail_features(
-        layout, spec, net_table=bool(net_lines))
+        layout, spec, profile, net_table=bool(net_lines))
     coupon = None if spec.coupons is None else panel_coupons.place_on_rail(
         source.path, layout, spec.coupons, band, tooling=tooling, fids=fids,
         next_net_id=len(net_lines), net_table=bool(net_lines),

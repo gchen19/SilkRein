@@ -339,7 +339,7 @@ def _design_review(call: dict, tool: str) -> Finish | None:
         rows = [dr.entry(project, "design_review", path=None, written_by=tool, outcome={
             "verdict": result["verdict"], "with_findings": result["with_findings"],
             "not_assessed": sorted(result["not_assessed"]),
-            **{k: result[k] for k in ("partly_assessed", "waived") if k in result},
+            **{k: result[k] for k in ("partly_assessed", "waived", "waived_items") if k in result},
             "failed": result.get("failed", [])}, computed_from=basis)]
         if sch:
             rows += reports.entry(project, "erc", [sch], tool)
@@ -541,7 +541,9 @@ def _antenna_verdict(call: dict, tool: str) -> Finish | None:
         if not written or not Path(written).is_file():
             return []
         return [dr.entry(project, "antenna_verdict", path=written, written_by=tool, outcome={
-            "antenna_ref": call["antenna_ref"], "passed": result.get("passed")},
+            "antenna_ref": call["antenna_ref"], "passed": result.get("passed"),
+            # false: one failed, which `passed` does not say; null: not all have a verdict
+            **({"corners_passed": at["passed"]} if (at := result.get("corners")) else {})},
             computed_from={"design": design})]
     return _into(project, tool, entries)
 

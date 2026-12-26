@@ -838,7 +838,7 @@ def antenna_gate(
     ``stackup`` (#717) is the laminate graded: ``"board"``, the file's, or a fab
     profile's published one (:func:`.gate_stackup.fab_laminate`), solved on a copy of
     the board. ``corners=True`` grades that at the fab's tolerances too
-    (:mod:`.gate_corners`); ``passed`` stays the nominal verdict.
+    (:mod:`.gate_corners`); one that fails is a warning, ``passed`` the nominal verdict (#893).
     """
     pcb_path = Path(pcb_path)
     band = list(band_hz) if band_hz else default_band_hz(f0_hz)
@@ -955,6 +955,7 @@ def antenna_gate(
         "passed": not reasons,
         "reasons": reasons,
         "refused_on": refused_on(reasons),
+        "signal_layer": signal_layer, "ref_layer": ref_layer,
         "timestep_budget": sim.get("timestep_budget"),
         "s11": verdict["s11"],
         "coverage": verdict["coverage"],
@@ -1003,8 +1004,9 @@ def antenna_gate(
 
 def _corners_and_record(report: dict, rig: GateRun, corners: dict | None, zf: dict, *,
                         write: bool) -> None:
-    """Solve the corners of a laminate that passed, and write the sidecars. A corner
-    takes as long as the nominal did, so its verdict is written before the first."""
+    """Solve the corners of a laminate that passed, and write the sidecars. A corner takes
+    as long as the nominal did, so the verdict so far is written before the first and
+    after each."""
     reasons = report["reasons"]
 
     def record() -> None:
@@ -1012,9 +1014,13 @@ def _corners_and_record(report: dict, rig: GateRun, corners: dict | None, zf: di
             _record_verdict(report, rig.pcb_path, rig.antenna_ref, zf,
                             float(rig.port.get("z0", 50.0)), void_reasons(reasons))
 
-    if corners and not reasons and not report["bodies"]:
-        record()
-    gate_corners.solve(corners, rig.corner,
+    def so_far() -> None:
+        if not report["bodies"]:
+            record()
+
+    if corners and not reasons:
+        so_far()
+    gate_corners.solve(corners, rig.corner, done=so_far,
                        skip="the nominal laminate did not pass" if reasons else None)
     report["warnings"] += gate_corners.notes(report)
     record()
@@ -1365,8 +1371,9 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
     #636: a PASS is ``stale`` as well when its band does not hold the ``band_hz``
     the spec declares (or that is no band), when its sweep did not span its band, or
     when the match it graded, or none, is not what the board carries. A current
-    record's ``warnings`` (an easy bar, copper the solve left out, the match's own) do
-    not change ``ok``.
+    record's ``warnings`` (an easy bar, copper the solve left out, the match's own,
+    a tolerance corner that failed) do not change ``ok``. A record that such a corner
+    refused, as the gate did for a day, stays ``refused`` until the gate is run again.
     """
     pcb_path = Path(pcb_path)
     sha = pcb_sha256(pcb_path) if pcb_path.exists() else None

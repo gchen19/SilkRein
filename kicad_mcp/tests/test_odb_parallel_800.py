@@ -37,11 +37,23 @@ def _board(folder: Path) -> Path:
     return folder / "b.kicad_pcb"
 
 
-def _content(path: Path) -> dict[str, bytes]:
-    """Every member, without the lines that carry the time of the run."""
+def _content(path: Path) -> dict[str, tuple[int, bytes]]:
+    """Every member as ``(its number of lines, its bytes)``, without the lines that
+    carry the time of the run.
+
+    kicad-cli does not write a layer's features in the same order on every run, even
+    alone (measured on 10.0.9: two exports of one board, one after the other, differ in
+    the order of the pads in ``f.mask/features``). The symbol table of the layer and
+    ``eda/data`` are numbered in that order. So those members are held to their number
+    of lines, which a truncated or half-written one does not keep, and every other
+    member to its bytes."""
+    out = {}
     with zipfile.ZipFile(path) as zf:
-        return {n: re.sub(rb"(?m)^(?:\s*\w+_DATE=|# \d{4}-).*$", b"", zf.read(n))
-                for n in zf.namelist()}
+        for n in zf.namelist():
+            data = re.sub(rb"(?m)^(?:\s*\w+_DATE=|# \d{4}-).*$", b"", zf.read(n))
+            ordered = n.endswith(("/features", "eda/data"))
+            out[n] = (len(data.splitlines()), b"" if ordered else data)
+    return out
 
 
 @pytest.fixture(scope="module")

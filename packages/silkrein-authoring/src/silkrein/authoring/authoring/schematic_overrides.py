@@ -21,8 +21,9 @@ override, nor one with no ``rotation_deg``. A ref the spec lists once per unit i
 compared unit by unit, under the name ``draw`` gives a unit (``U1#u2``). A ref the
 lock path preserved from a hand edit is skipped.
 
-A legacy ``at_mm`` / ``rotation_deg`` that was not kept is also one warning naming the
-parts and the ``sch_*`` keys that do hold a symbol (:func:`legacy_pose_warning`, #716).
+A legacy ``at_mm`` / ``rotation_deg`` that was not kept is also one short warning: how
+many parts, and the ``sch_*`` key that does hold a symbol (:func:`legacy_pose_warning`,
+#716, #828).
 """
 from __future__ import annotations
 
@@ -41,8 +42,6 @@ __all__ = ["KEEP_MM", "legacy_pose_warning", "schematic_overrides",
 #: A position within this of the authored one (after the sheet's translation) is
 #: kept — half a 2.54 mm grid step, PR #395's measure.
 KEEP_MM = 1.27
-_GRID = 1.27
-_SHOWN = 12
 
 
 def _listed_per_unit(parts) -> set:
@@ -177,31 +176,15 @@ def with_schematic_overrides(spec, result: dict) -> dict:
     return result
 
 
-def _named(refs: list[str]) -> str:
-    return ", ".join(refs[:_SHOWN]) + (
-        f" and {len(refs) - _SHOWN} more" if len(refs) > _SHOWN else "")
-
-
 def legacy_pose_warning(rows: list[dict]) -> str | None:
-    """One warning for the ``at_mm`` / ``rotation_deg`` rows of ``schematic_overrides``:
-    which parts, and what to write instead. ``None`` with no such row."""
-    lost = {key: sorted({r["part"] for r in rows if r["key"] == key})
-            for key in ("at_mm", "rotation_deg")}
-    if not any(lost.values()):
+    """One line for the ``at_mm`` / ``rotation_deg`` rows of ``schematic_overrides``: how
+    many parts and the key to write instead. The rows name them. ``None`` with no such row."""
+    lost = [r for r in rows if r["key"] in ("at_mm", "rotation_deg")]
+    if not lost:
         return None
-    listed = "; ".join(f"{key} of {_named(refs)}" for key, refs in lost.items() if refs)
-    row = next(r for r in rows if r["key"] in lost)
-    if row["key"] == "at_mm":
-        value = json.dumps([round(round(v / _GRID) * _GRID, 2) for v in row["asked"]])
-        example = f'"sch_at_mm": {value}'
-    else:
-        example = f'"sch_rotation_deg": {row["asked"] % 360:g}'
-    ref, _, unit = row["part"].partition("#u")
-    named = f'"ref": "{ref}"' + (f', "unit": {unit}' if unit else "")
+    keys = sorted({r["key"] for r in lost})
+    n = len({r["part"].partition("#u")[0] for r in lost})
     return (
-        f"schematic: the sheet does not keep {listed}. at_mm / rotation_deg are only a "
-        "starting point for the symbol. To hold a symbol where you want it, write "
-        "sch_at_mm (multiples of 1.27 mm) / sch_rotation_deg (0, 90, 180 or 270), for "
-        f"example {{{named}, ..., {example}}}; the build keeps those exactly or refuses. "
-        "at_mm / rotation_deg still place the footprint where no pcb_at_mm / "
-        "pcb_rotation_deg is given. Asked and drawn poses: schematic_overrides.")
+        f"schematic: {n} part{'s use' if n > 1 else ' uses'} {' / '.join(keys)}, which the "
+        f"sheet does not keep; write {' / '.join('sch_' + k for k in keys)} to hold a symbol "
+        "(schematic_overrides)")

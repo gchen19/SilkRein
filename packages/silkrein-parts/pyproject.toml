@@ -6,13 +6,24 @@ build-backend = "setuptools.build_meta"
 name = "silkrein-parts"
 # Own version (SR-3084): bump it in a release PR, and bump the bundle with it —
 # packages/VERSIONING.md has the rule, .github/version_ratchet.py checks it.
-version = "0.1.0"
+version = "0.0.2"
 description = "SilkRein L1 — footprints, symbols, connectors, 3D models, datasheets and part data."
 readme = "README.md"
 license = "Apache-2.0"
+# Links to the files at the repo root, so every wheel and sdist carries them.
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "George Chen" }]
+keywords = ["kicad", "pcb", "eda", "mcp", "electronics"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Manufacturing",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
+]
 requires-python = ">=3.11"
 dependencies = [
-    "silkrein-core ~= 0.1.0",
+    "silkrein-core ~= 0.0.2",
     "pydantic>=2.0",
     "sexpdata>=1.0.0",
 ]
@@ -25,6 +36,12 @@ lcsc = ["easyeda2kicad>=1.0.0"]
 # real STEP bodies; >=0.11 has the export_step(timestamp=...) that keeps them
 # byte-stable. A large download (OCP wheels)
 solids = ["build123d>=0.11"]
+
+[project.urls]
+Homepage = "https://github.com/gchen19/SilkRein"
+Documentation = "https://github.com/gchen19/SilkRein/blob/main/packages/silkrein-parts/README.md"
+Changelog = "https://github.com/gchen19/SilkRein/blob/main/CHANGELOG.md"
+Issues = "https://github.com/gchen19/SilkRein/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]

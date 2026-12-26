@@ -945,9 +945,9 @@ def tune_ifa(
     figures, ``gap_db_at_f0`` and ``matched_verified`` says whether it
     passed. The elements stay at the port's reference plane rather than in
     the field solution — SR-2251 measured an in-FDTD 3.1 nH element reading as
-    a wire on 0.30 mm cells. ``parts_model="typical_0402"`` (#82) adds
-    ``lumped_match.real_part``: the pick graded with real 0402 parts, beside
-    the ideal grade (report-only).
+    a wire on 0.30 mm cells. ``parts_model="typical_0402"`` (#150)
+    picks the pair through real 0402 parts, ranked on delivered power, and
+    grades it with them; ``lumped_match.real_part`` keeps both grades.
     """
     real_part = real_part_kw(parts_model, kw)     # #82: refused before any solve
     height = kw.get("height_mm", 5.0)

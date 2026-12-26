@@ -37,6 +37,8 @@ class Rule:
     void: tuple[str, ...] = ()
     #: the tool says that all is well, in words the general rules do not read
     good: tuple[str, ...] = ()
+    #: worth a word on the verdict line, and no change of the code
+    note: tuple[str, ...] = ()
     #: keys that are no verdict; ``key if CONDITION`` only then
     ignore: tuple[str, ...] = ()
 
@@ -272,9 +274,16 @@ RULES: dict[str, Rule] = {
     "spice_sweep_parameter": Rule(stop=("points=0 & failures>0",), open=("failures>0",)),
     "spice_compare_candidates": Rule(open=("complete=false",)),
     # openEMS
+    # ``passed`` is the nominal laminate's; a tolerance corner that failed is a warning (#893)
     "openems_antenna_gate": Rule(
-        wrong=("corners.passed=false", "stage=rules & rule_findings>0"),
+        ignore=("corners",), note=("corners.passed=false & warnings~^tolerance corner",),
+        wrong=("stage=rules & rule_findings>0",),
         open=("corners.passed=null",), void=("refused_on=rig",)),
+    # its word is ``agree``: the gate's own verdict is only quoted, ``not_compared`` is a remark
+    "antenna_cross_check": Rule(
+        ignore=("gate_passed", "gate_rig_reasons", "cross_check", "left_out"),
+        good=("cross_check.agree=true",), wrong=("cross_check.agree=false",),
+        open=("cross_check.agree=null",)),
     "openems_chip_antenna_check": Rule(open=("counts.unverified>0",)),
     "openems_simulate_microstrip": Rule(open=("agreement.run_health>0",)),
     "openems_simulate_diff_pair": Rule(

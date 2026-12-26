@@ -110,6 +110,9 @@ class _Pad:
     # #659: a pad stack's lands off the front layer: ``(layer, {field: value})`` with the
     # fields of this class that differ there; ``Inner`` stands for every inner layer.
     stack: tuple[tuple[str, dict], ...] = ()
+    # #833: which footprint of the file the pad is on (its index). Two footprints may
+    # share a reference; -1 = not read.
+    part: int = -1
 
 
 def copper_layers_on(names, modelled) -> tuple[str, ...]:
@@ -824,7 +827,7 @@ def _parse_pad_apertures(doc: list) -> dict[tuple[str, str], list[_Pad]]:
 
 def _iter_pads(doc: list, name_to_id: dict[str, int] | None):
     """Every pad of every footprint as a world-frame :class:`_Pad`."""
-    for fp in sexpr.find_all(doc, "footprint"):
+    for part, fp in enumerate(sexpr.find_all(doc, "footprint")):
         fx, fy, frot = _parse_at(fp)
         ref = _footprint_ref(fp)
         if ref is None:
@@ -869,7 +872,7 @@ def _iter_pads(doc: list, name_to_id: dict[str, int] | None):
                 net_id=net_id, size_mm=size, rot_deg=prot,
                 shape_offset_mm=offset,
                 rect_delta_mm=pad_rect_delta(pad),
-                kind=pad_type or "", copper=copper,
+                kind=pad_type or "", copper=copper, part=part,
                 stack=_pad_stack((fx, fy, frot), pad, world, prot),
                 **_pad_connection(fp, pad),
             )

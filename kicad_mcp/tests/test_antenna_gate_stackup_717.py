@@ -264,15 +264,19 @@ def _fab(board, **kw):
 def test_a_failing_corner_is_said_and_the_fab_package_repeats_it(board, solve):
     solve["by_core"][0.63] = _parallel(2.787e9, 99.0)
     r = _gate(board, stackup=JLC, corners=True)
-    assert r["passed"] is True and r["refused_on"] is None        # the nominal laminate's
+    assert (r["passed"], r["refused_on"], r["reasons"]) == (True, None, [])   # the nominal's
     assert r["corners"]["passed"] is False and r["corners"]["status"] == "solved"
     assert [(k["passed"], k["refused_on"]) for k in r["corners"]["cases"]] == [
         (False, "antenna"), (True, None)]
-    said = [w for w in r["warnings"] if "REFUSED at the tolerance corner thin (" in w]
-    assert len(said) == 1
+    (said,) = (w for w in r["warnings"] if "FAILED" in w)
+    assert said.startswith("tolerance corner thin FAILED, 3.46 dB over the |S11| limit: ")
+    assert "-2.54 dB" in said and "-6.0 dB bar" in said          # its figure and the limit
+    assert "the nominal laminate's, which reads -25.55 dB" in said
+    assert r["s11"]["in_band_max_db"] == -25.55                  # the nominal's stays
+    assert [k["over_limit_db"] for k in r["corners"]["cases"]] == [3.46, None]
     out, row = _fab(board)
-    assert row["status"] == "passed" and out["ok"] is True
-    assert said[0] in row["warnings"]
+    assert row["status"] == "passed" and out["ok"] is True and out["errors"] == []
+    assert said in row["warnings"]
     assert any("not on the laminate the board file declares" in w for w in out["warnings"])
 
 

@@ -56,6 +56,7 @@ from silkrein.authoring.authoring.stackup_decision import (
     note_stackup_decision,
     project_text_variables,
 )
+from silkrein.core.authoring.component_hole_rule import note_component_holes
 from silkrein.core.authoring.dru_build_rules import rules_left, write_build_rules
 from silkrein.core.authoring.netlist_partition import (
     names_not_checked,
@@ -907,6 +908,8 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
             or via_hole_clearance_mm(circuit.board) is not None) else [])
     # #798: in place of the last build's rules, beside the user's
     dru_path = write_build_rules(pcb_path, _dru_blocks, pcb_result)
+    # #832: before the stamps below, whose DRC filters read the file
+    dru_path = note_component_holes(pcb_path, circuit.board, pcb_result) or dru_path
     _stamp_recipes_reporting_skips(opts, circuit, pcb_path, recipes, pcb_result)
     _names = with_nodes_without_pad(
         _parity_sync(opts, circuit, rules.sch_path, pcb_path, pcb_result, spec_dict, identity),

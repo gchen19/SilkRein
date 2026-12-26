@@ -28,7 +28,16 @@ CASES = [
      1),
     ("generate_antenna_keepout", {**EDIT, "rules_after": {"ok": T, "counts": {"rules_fail": 0}}},
      0),
-    ("openems_antenna_gate", {"ok": T, "passed": T, "corners": {"passed": F}}, 1),
+    ("openems_antenna_gate", {"ok": T, "passed": T, "corners": {"passed": F, "cases": [
+        {"name": "er+", "passed": F}]}, "warnings": ["tolerance corner er+ FAILED: x"]}, 0),
+    ("openems_antenna_gate", {"ok": T, "passed": F, "corners": {"passed": F}}, 1),
+    ("antenna_cross_check", {"ok": T, "is_verdict": F, "gate_passed": F, "cross_check": {
+        "agree": T, "not_compared": ["delta_band_pct"]}}, 0),
+    ("antenna_cross_check", {"ok": T, "is_verdict": F, "gate_passed": T, "cross_check": {
+        "agree": F, "why": ["x"]}}, 1),
+    ("antenna_cross_check", {"ok": T, "is_verdict": F, "gate_passed": T, "cross_check": {
+        "agree": N, "why": ["x"]}}, 3),
+    ("antenna_cross_check", {"ok": F, "error": "no recorded sweep"}, 2),
     ("openems_antenna_gate", {"ok": T, "passed": T, "corners": {"passed": N}}, 3),
     ("openems_antenna_gate", {"ok": T, "passed": T, "corners": N}, 0),
     ("openems_antenna_gate", {"ok": T, "passed": F, "refused_on": "rig", "reasons": ["x"]}, 3),
@@ -276,9 +285,18 @@ def test_the_exit_code(name, result, code):
     assert why or code == 0
 
 
+def test_a_warning_is_on_the_verdict_line():
+    word, why, code = judge("openems_antenna_gate", {
+        "ok": T, "passed": T, "corners": {"passed": F},
+        "warnings": ["tolerance corner er+ FAILED, 1.2 dB over the |S11| limit"]})
+    assert (word, code) == ("CLEAN", 0)
+    assert "er+ FAILED" in why
+
+
 def _paths():
     for tool, rule in RULES.items():
-        for conditions in (rule.wrong, rule.open, rule.stop, rule.void, rule.good, rule.ignore):
+        for conditions in (rule.wrong, rule.open, rule.stop, rule.void, rule.good, rule.note,
+                           rule.ignore):
             for condition in conditions:
                 head, _, tail = condition.partition(" if ")
                 for term in (tail or head).split(" & ") + ([head] if tail else []):

@@ -129,6 +129,7 @@ def list_fab_profiles(profile: str | None = None, *,
             "panel_tooling_hole_mm": p.panel_tooling_hole_mm,
             "max_panel_size_mm": (list(p.max_panel_size_mm)
                                   if p.max_panel_size_mm else None),
+            **_component_hole_listing(p),
             **_stackup_listing(p, rows=stackup_rows),
             "published": published_figures(p),
             "looser_than_published": looser_than_published(p),
@@ -137,6 +138,12 @@ def list_fab_profiles(profile: str | None = None, *,
             out[-1]["figures"] = {n: c.to_dict() for n, c in
                                   sorted(p.capabilities.entries.items())}
     return out
+
+
+def _component_hole_listing(p: FabProfile) -> dict:
+    """The minimums a build writes for component holes, on a profile that has them."""
+    return {name: value for name in ("min_pth_annular_ring_mm", "min_pth_hole_to_track_mm")
+            if (value := getattr(p, name)) is not None}
 
 
 def _stackup_listing(p: FabProfile, *, rows: bool = True) -> dict:

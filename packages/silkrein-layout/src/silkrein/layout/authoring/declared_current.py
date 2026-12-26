@@ -46,6 +46,25 @@ def held_pair_targets(board) -> frozenset[str]:
     return frozenset(held)
 
 
+def _single_ended_targets(board) -> frozenset[str]:
+    """The nets whose track width a single-ended impedance target sets."""
+    if not getattr(board, "controlled_impedance", False):
+        return frozenset()
+    from silkrein.core.authoring.diff_pair_impedance import is_differential_target
+    return frozenset(str(t.get("net") or t.get("name"))
+                     for t in getattr(board, "impedance_targets", None) or ()
+                     if not is_differential_target(t))
+
+
+def _narrow_impedance_line(net: str, amps: float, need: float, cname: str, have: float) -> str:
+    """A declared current on a net whose width its impedance target set (#831)."""
+    return (f"net {net!r} declares {amps:g} A, which needs a {need:.3f} mm track, but its "
+            f"net class {cname!r} is {have:g} mm, the width its impedance target gives: the "
+            f"impedance width was kept and does not carry the current; use a stackup with "
+            f"more dielectric under the trace, or impedance_solve: 'height' with width_mm "
+            f"{need:.3f} or more (a custom stackup)")
+
+
 def _replaced_pair_line(rec: dict, currents: dict[str, float]) -> str:
     partner = rec["partner"]
     alone = "" if not partner or partner in currents else (
@@ -71,13 +90,18 @@ def declared_current_warnings(circuit, net_settings: dict | None,
     widths = {c.get("name"): c.get("track_width") for c in net_settings.get("classes") or ()}
     net_class = {p.get("pattern"): p.get("netclass")
                  for p in net_settings.get("netclass_patterns") or ()}
+    held = _single_ended_targets(net_settings_board(circuit))
     lines = [_replaced_pair_line(r, currents) for r in replaced
              if net_class.get(r["net"]) == r["netclass"]]
     for net, amps in currents.items():
         cname = net_class.get(net, "Default")      # KiCad's class for a net in no pattern
         have = widths.get(cname)
         need = trace_min_width_mm(amps, copper_thickness_m=copper)
-        if have is not None and have < need - 1e-6:
+        if have is None or have >= need - 1e-6:
+            continue
+        if net in held and cname != "Default":
+            lines.append(_narrow_impedance_line(net, amps, need, cname, have))
+        else:
             lines.append(
                 f"net {net!r} declares {amps:g} A, which needs a {need:.3f} mm track, but its "
                 f"net class {cname!r} is {have:g} mm: the class width was kept; "

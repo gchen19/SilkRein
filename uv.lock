@@ -1656,7 +1656,7 @@ wheels = [
 
 [[package]]
 name = "kicad-mcp"
-version = "0.1.0"
+version = "0.0.2"
 source = { editable = "kicad_mcp" }
 dependencies = [
     { name = "anyio" },
@@ -4135,7 +4135,7 @@ wheels = [
 
 [[package]]
 name = "silkrein"
-version = "0.1.0"
+version = "0.0.2"
 source = { editable = "packages/silkrein" }
 dependencies = [
     { name = "anyio" },
@@ -4209,7 +4209,7 @@ provides-extras = ["ipc", "extract", "gerber", "lcsc", "solids", "plot"]
 
 [[package]]
 name = "silkrein-analysis"
-version = "0.1.0"
+version = "0.0.2"
 source = { editable = "packages/silkrein-analysis" }
 dependencies = [
     { name = "jsonschema" },
@@ -4242,7 +4242,7 @@ provides-extras = ["plot"]
 
 [[package]]
 name = "silkrein-authoring"
-version = "0.1.0"
+version = "0.0.2"
 source = { editable = "packages/silkrein-authoring" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -4285,7 +4285,7 @@ provides-extras = ["extract"]
 
 [[package]]
 name = "silkrein-core"
-version = "0.1.0"
+version = "0.0.2"
 source = { editable = "packages/silkrein-core" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -4319,7 +4319,7 @@ provides-extras = ["ipc", "gerber", "plot"]
 
 [[package]]
 name = "silkrein-em"
-version = "0.1.0"
+version = "0.0.2"
 source = { editable = "packages/silkrein-em" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -4339,7 +4339,7 @@ requires-dist = [
 
 [[package]]
 name = "silkrein-fab"
-version = "0.1.0"
+version = "0.0.2"
 source = { editable = "packages/silkrein-fab" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -4375,7 +4375,7 @@ provides-extras = ["gerber", "plot"]
 
 [[package]]
 name = "silkrein-firmware"
-version = "0.1.0"
+version = "0.0.2"
 source = { editable = "packages/silkrein-firmware" }
 dependencies = [
     { name = "pyyaml" },
@@ -4394,7 +4394,7 @@ requires-dist = [
 
 [[package]]
 name = "silkrein-layout"
-version = "0.1.0"
+version = "0.0.2"
 source = { editable = "packages/silkrein-layout" }
 dependencies = [
     { name = "pydantic" },
@@ -4422,7 +4422,7 @@ provides-extras = ["extract"]
 
 [[package]]
 name = "silkrein-parts"
-version = "0.1.0"
+version = "0.0.2"
 source = { editable = "packages/silkrein-parts" }
 dependencies = [
     { name = "pydantic" },
@@ -4456,7 +4456,7 @@ provides-extras = ["extract", "lcsc", "solids"]
 
 [[package]]
 name = "silkrein-route"
-version = "0.1.0"
+version = "0.0.2"
 source = { editable = "packages/silkrein-route" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -4472,7 +4472,7 @@ requires-dist = [
 
 [[package]]
 name = "silkrein-schematic"
-version = "0.1.0"
+version = "0.0.2"
 source = { editable = "packages/silkrein-schematic" }
 dependencies = [
     { name = "networkx", version = "3.6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },

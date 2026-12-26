@@ -214,8 +214,14 @@ def _review(r: dict) -> Verdict:
     waiting = len(r.get("not_assessed") or {}) + len(r.get("partly_assessed") or {})
     if waiting:
         said.append(f"{waiting} not or partly assessed (each says what it needs under unlock)")
+    if r.get("waived"):
+        said.append(f"WAIVED by a person, not checked: {_names(r['waived'], 12)}")
+    if r.get("waived_items"):
+        n = sum(row["count"] for rows in r["waived_items"].values() for row in rows)
+        said.append(f"{n} single items waived in {_names(r['waived_items'], 12)}")
     word = str(r.get("verdict") or "incomplete")
-    return word.upper(), "; ".join(said), {"pass": CLEAN, "findings": FINDINGS}.get(word, GAP)
+    return word.upper().replace("_", " "), "; ".join(said), {
+        "pass": CLEAN, "pass_with_waivers": CLEAN, "findings": FINDINGS}.get(word, GAP)
 
 
 def _score(r: dict) -> Verdict:
@@ -712,6 +718,7 @@ def judge(name: str, result: Any) -> Verdict:
         word, why, code = "CLEAN", "", CLEAN
     if code == FINDINGS and not wrong and tool_rules.said(rule.void, whole):
         word, code, why = "INCOMPLETE", GAP, f"NOT ASSESSED: {why}"
+    why = "; ".join(filter(None, (why, *tool_rules.said(rule.note, whole))))
     gaps = tool_rules.said(rule.open, whole)
     gaps += [f"{check} ({reason})" for check, reason in dict.fromkeys(
         _unrun(whole, crashed_only=name in _BLOCKS_READ)) if check not in why]

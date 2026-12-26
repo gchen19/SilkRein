@@ -100,7 +100,7 @@ source = "rigid"
 quote = "Via diameter should be 0.1mm(0.15mm preferred) larger than Via hole size."
 applies_to = "vias"
 options = [{ value = 0.075, applies_to = "preferred" }]
-note = "Half of the 0.1 mm the page asks for between hole and diameter. A component hole needs more: min_pth_annular_ring_mm."
+note = "Half of the 0.1 mm the page asks for between hole and diameter. A component hole gets a rule of its own: min_pth_annular_ring_mm."
 
 [capabilities.standard.min_pad_hole_mm]
 published = 0.20
@@ -134,7 +134,7 @@ unit = "mm"
 source = "rigid"
 quote = "Via hole to Track | 0.2mm"
 applies_to = "via holes, inner and outer layers"
-note = "A build writes 0.20 as a rule for via holes only and keeps 0.25 for the others. A component hole needs more: min_pth_hole_to_track_mm."
+note = "A build writes 0.20 as a rule for via holes only and keeps 0.25 for the others. A component hole's distance to a track has a rule of its own: min_pth_hole_to_track_mm."
 
 [capabilities.standard.copper_weight_oz]
 published = 1.0
@@ -183,7 +183,6 @@ design_default = "flying_probe"
 
 [capabilities.standard.min_silk_text_height_mm]
 published = 1.0
-design_default = 0.8
 unit = "mm"
 source = "rigid"
 quote = "Characters height less than 40 mil(1.0mm) will be unidentifiable."
@@ -509,7 +508,6 @@ options = [{ value = [599, 497], applies_to = "boards under 0.8 mm" }]
 
 [capabilities.microvia.min_microvia_drill_mm]
 published = 0.075
-design_default = 0.10
 unit = "mm"
 source = "hdi"
 quote = "0.075–0.125 mm"
@@ -518,7 +516,6 @@ options = [{ value = 0.10, applies_to = "the default laser hole" }]
 
 [capabilities.microvia.min_microvia_diameter_mm]
 published = 0.225
-design_default = 0.20
 unit = "mm"
 source = "hdi"
 quote = "Laser drilled; the corresponding pad diameter should be at least 0.15 mm larger than the blind-via diameter."
@@ -587,12 +584,17 @@ options = [{ value = 0.15, applies_to = "blind, buried and through vias of an HD
 
 [capabilities.advanced.min_hole_to_hole_mm]
 published = 0.45
-design_default = 0.25
 unit = "mm"
 source = "rigid"
 quote = "Pad Hole-to-Hole Spacing | 0.45mm"
 applies_to = "holes of component pads"
 options = [{ value = 0.24, applies_to = "blind via to another via, different nets (the HDI page)" }]
+note = "A rule for the holes of component pads. Vias have min_via_hole_to_hole_mm: at 0.45 a 0.15 mm via would not fit under each ball of a 0.5 mm array."
+
+[capabilities.advanced.min_via_hole_to_hole_mm]
+design_default = 0.25
+unit = "mm"
+note = "KiCad's own default. JLCPCB publishes 0.2 mm between via holes (rigid) and 0.24 mm from a blind via (HDI)."
 
 [capabilities.advanced.copper_weight_oz]
 published = 1.0
@@ -749,7 +751,6 @@ quote = "1 mm fiducials centered at 3.85 mm from the panel edges"
 
 [capabilities.panel.fiducial_edge_clearance_mm]
 published = 3.85
-design_default = 3.0
 unit = "mm"
 source = "rigid"
 quote = "1 mm fiducials centered at 3.85 mm from the panel edges"
@@ -932,7 +933,6 @@ note = "Their thinnest 2-layer build without coverlay: 12 + 25 + 12 um."
 
 [profiles.flex_2layer.capabilities.min_silk_text_height_mm]
 published = 1.0
-design_default = 0.8
 unit = "mm"
 source = "flex"
 quote = "≥ 1mm (More in case of complex patterns or knock-out text)"

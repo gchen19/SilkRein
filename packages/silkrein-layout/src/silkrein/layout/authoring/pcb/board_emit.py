@@ -62,6 +62,7 @@ from .silk_labels import (
     _emit_pin_silk_labels,
     _resolve_ref_silk_offsets,
     _silk_pin_label_selected,
+    pin_label_size_mm,
 )
 from .stitching import (
     _STITCH_VIA_DRILL_MM,
@@ -614,8 +615,8 @@ def _pcb_result(
     if warnings_out:
         result["warnings"] = warnings_out
     if emit_project:
-        from silkrein.core.authoring.pad_hole_rule import note_pad_holes
-        note_pad_holes(out, board, result)     # #548
+        from silkrein.core.authoring.component_hole_rule import note_footprint_holes
+        note_footprint_holes(out, board, result)     # #548, #832
     # SR-791: parts left off the board because their footprint isn't registered.
     # Only when non-empty ⇒ a catalog-complete build keeps the historical shape.
     if skipped_parts:
@@ -671,10 +672,11 @@ def _pcb_footprint_lines(
     # board-level ``gr_text`` so the footprint blocks stay byte-identical; no
     # selected part ⇒ no blocks ⇒ byte-identical default output.
     silk_pin_label_count = 0
+    label_size = pin_label_size_mm(board)
     for part in circuit.parts:
         if not _silk_pin_label_selected(part, silk_label_pins):
             continue
-        blocks = _emit_pin_silk_labels(part, per_part_pad_nets[part.ref])
+        blocks = _emit_pin_silk_labels(part, per_part_pad_nets[part.ref], label_size)
         silk_pin_label_count += len(blocks)
         lines.extend(blocks)
     if board is not None and board.mounting_holes:
@@ -897,8 +899,8 @@ def _pcb_fiducials_and_stackup(
     warnings_out,
 ) -> tuple:
     """SR-760 fiducial sites (declared, plus the auto-placed set when asked), then the layer table,
-    setup block and board thickness from the stackup, back-solving dielectric heights for
-    controlled impedance.
+    setup block and board thickness from the stackup, solving trace widths (or, on request,
+    dielectric heights) for controlled impedance.
 
     Extracted verbatim from ``build_pcb`` (SR-1812).
     """
@@ -913,8 +915,8 @@ def _pcb_fiducials_and_stackup(
         warnings_out.extend(_fid_warn)
 
     # Layer table / setup-with-stackup / board thickness from the config.
-    # When controlled_impedance is set, the stackup's dielectric heights are
-    # back-solved to hit each impedance_target; the report rides on the result.
+    # When controlled_impedance is set, each impedance_target's width (or, with
+    # impedance_solve "height", the dielectric) is solved; the report rides on the result.
     ci_report: Optional[dict] = None
     if board is not None:
         if board.controlled_impedance and board.impedance_targets:

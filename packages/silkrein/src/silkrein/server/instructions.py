@@ -37,8 +37,8 @@ judge legibility. `render_pcb` for the board.""",
         "Release: `export_fab_package`.",
         """Firmware: `check_pinmux`, then `export_pin_map` with out_dir. After a pin change, \
 export again.""",
-        """Sign off: `design_review`, then `check_design_records`: rerun what is stale, and say \
-why a record changed with `record_design_change`.""",
+        """Sign off: `design_review` (name each waiver), then `check_design_records`: rerun \
+what is stale, and say why a record changed with `record_design_change`.""",
         """Finish: fix every error, start-up finding and LETHAL or HARD legibility defect \
 `verify` reports, or say plainly which remain.""",
     )),
