@@ -838,7 +838,7 @@ def antenna_gate(
     ``stackup`` (#717) is the laminate graded: ``"board"``, the file's, or a fab
     profile's published one (:func:`.gate_stackup.fab_laminate`), solved on a copy of
     the board. ``corners=True`` grades that at the fab's tolerances too
-    (:mod:`.gate_corners`), and one that fails refuses the board (#830).
+    (:mod:`.gate_corners`); one that fails is a warning, ``passed`` the nominal verdict (#893).
     """
     pcb_path = Path(pcb_path)
     band = list(band_hz) if band_hz else default_band_hz(f0_hz)
@@ -1004,24 +1004,24 @@ def antenna_gate(
 
 def _corners_and_record(report: dict, rig: GateRun, corners: dict | None, zf: dict, *,
                         write: bool) -> None:
-    """Solve the corners of a laminate that passed, refuse the board for one that fails,
-    and write the sidecars. A corner takes as long as the nominal did, so the verdict so
-    far is written before the first and after each."""
+    """Solve the corners of a laminate that passed, and write the sidecars. A corner takes
+    as long as the nominal did, so the verdict so far is written before the first and
+    after each."""
+    reasons = report["reasons"]
+
     def record() -> None:
         if write:
             _record_verdict(report, rig.pcb_path, rig.antenna_ref, zf,
-                            float(rig.port.get("z0", 50.0)), void_reasons(report["reasons"]))
+                            float(rig.port.get("z0", 50.0)), void_reasons(reasons))
 
     def so_far() -> None:
-        gate_corners.refuse(report)
         if not report["bodies"]:
             record()
 
-    refused = bool(report["reasons"])
-    if corners and not refused:
+    if corners and not reasons:
         so_far()
     gate_corners.solve(corners, rig.corner, done=so_far,
-                       skip="the nominal laminate did not pass" if refused else None)
+                       skip="the nominal laminate did not pass" if reasons else None)
     report["warnings"] += gate_corners.notes(report)
     record()
 
@@ -1249,17 +1249,15 @@ def _match_row(row: dict, v: dict) -> None:
         return
     bare = v.get("bare") or {}
     row["bare_passed"] = bare.get("passed")
-    # the bare port was not graded at the corners, so it does not pass a board they refuse
-    row["passed_on"] = ("lumped" if v.get("passed") else
-                        "bare" if bare.get("passed") and not gate_corners.failing(v) else None)
+    row["passed_on"] = ("lumped" if v.get("passed")
+                        else ("bare" if bare.get("passed") else None))
     row["lumped_match"] = {"elements": lm.get("elements"), "parts": lm.get("parts"),
                            "source": lm.get("source")}
     parts = ", ".join(f"{e.get('label')} {e.get('role')}" for e in lm.get("elements") or [])
     whose = "the caller's match" if lm.get("source") == "caller" else "the board's L match"
     row["detail"] = (f"{row.get('detail')} — graded behind {whose} "
                      f"({parts}); bare port "
-                     f"{'passed' if bare.get('passed') else 'refused'}"
-                     f"{' on the nominal laminate' if gate_corners.failing(v) else ''}")
+                     f"{'passed' if bare.get('passed') else 'refused'}")
 
 
 def _recorded_health_misses(v: dict) -> list[str]:
@@ -1373,9 +1371,8 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
     #636: a PASS is ``stale`` as well when its band does not hold the ``band_hz``
     the spec declares (or that is no band), when its sweep did not span its band, or
     when the match it graded, or none, is not what the board carries. A current
-    record's ``warnings`` (an easy bar, copper the solve left out, the match's own) do
-    not change ``ok``. A record with a failed tolerance corner is ``refused`` (#830),
-    one made when that was a warning included.
+    record's ``warnings`` (an easy bar, copper the solve left out, the match's own,
+    a tolerance corner that failed) do not change ``ok``.
     """
     pcb_path = Path(pcb_path)
     sha = pcb_sha256(pcb_path) if pcb_path.exists() else None
@@ -1392,7 +1389,7 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
         ref = a.get("ref")
         f0 = a.get("f0_hz")
         row: dict = {"ref": ref, "f0_hz": f0}
-        v = gate_corners.refuse(recorded.get(ref) or {})
+        v = recorded.get(ref)
         if not v:
             row["status"] = "missing"
             row["detail"] = ("no recorded verdict — run openems_antenna_gate "

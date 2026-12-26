@@ -1442,7 +1442,7 @@ def openems_antenna_gate(
     a fab builds), or a fab's published one: a ``list_fab_profiles`` key, or
     ``{"fab_profile", "finished_thickness_mm", "epsilon_r_tolerance", "entry"}``.
     ``corners=True`` adds a full solve at each end of its tolerances
-    (``rules_only``: only files); a miss is REFUSED.
+    (``rules_only``: only files); a miss there is a warning.
     ⚠ **A lossless verdict is not the conservative one.** Loss walks R
     *toward* the port: an under-matched antenna (the sub-GHz case) is
     graded **harder** than reality and an over-matched one **easier** — and
