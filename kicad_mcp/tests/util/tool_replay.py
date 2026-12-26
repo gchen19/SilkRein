@@ -254,7 +254,14 @@ async def _replay(board: str, tmp: Path) -> dict[str, dict]:
 
 def replay(board: str, tmp: Path) -> dict[str, dict]:
     """``{call: digest}`` for one board, from a server of its own."""
-    return asyncio.run(_replay(board, tmp))
+    try:
+        return asyncio.run(_replay(board, tmp))
+    except Exception as exc:
+        # A client only learns that the connection closed; the server's log says why.
+        log = tmp / f"{board}.stderr"
+        said = log.read_text(encoding="utf-8", errors="replace")[-3000:] if log.is_file() else ""
+        msg = f"the replay on {board} stopped; the server said:\n{said}"
+        raise RuntimeError(msg) from exc
 
 
 def golden(board: str) -> Path:

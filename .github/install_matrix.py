@@ -103,6 +103,8 @@ def check(row: Row, wheels: list[Path], tmp: Path, want: tool_surface.Surface) -
         run("uv", "pip", "check", "-q", "--python", bindir / "python", cwd=tmp)
         env = {k: v for k, v in os.environ.items()
                if not k.startswith(("PYTHON", "KICAD_MCP_", "SILKREIN_", "VIRTUAL_ENV"))}
+        # First, because a client waits for a server that died, and does not say why it did.
+        run(bindir / "python", "-I", "-c", "import silkrein.server.server", cwd=tmp, env=env)
         got = json.loads(run(bindir / "python", "-I", "-c", CLIENT, bindir / "silkrein",
                              cwd=tmp, env=env).splitlines()[-1])
     except (RuntimeError, subprocess.TimeoutExpired, StopIteration) as exc:
