@@ -217,7 +217,7 @@ the result names them (`left_over`).
 The owner accepted all seven pages: the root by names is "likely the preferred approach". One fault was mended: pin 1 of the coldfire
 processor had a supply symbol of its own beside ten pins that share one. `tidy.py` had cut it off; it no longer parts pins that stand side by side.
 
-The owner proposed a rule to test: **names in place of wires for more than two connections**. It can be read in two ways (`--top`):
+The owner proposed a rule to test: **names in place of wires for more than two connections**. It can be read in two ways:
 
 | Root of | connections | wired | `net`: only nets on more than two sheets by name | `page`: all by name |
 |---|---|---|---|---|
@@ -227,13 +227,40 @@ The owner proposed a rule to test: **names in place of wires for more than two c
 | `hdev015` | 49 | A2, 0 | A2, 0 | A4 |
 | `hdev024` | 40 | A3, 0 | not drawn: no net is on more than two sheets | A4 |
 
-**`net` is the worse reading**: the wires that are left still need the lanes, and the names need room beside them. `page` changes the root of 14 of the 20
-divisions, all from wires to names, and no other sheet: every netlist right, ERC as before. By this rule no root of the 20 is wired, for the smallest has one net on
-three sheets and the next three nets. From how many connections on a root should have names is for the owner to say; until then the default
-stays `crossings`.
+By `page` no root of the 20 divisions would be wired, for the smallest has one net on three sheets and the next three nets.
+
+**The owner's answer (2026-12-26):** names are good, wires are good and "strongly convey connections", the mixture `net` is "a bit messy". So the rule
+stays: **wires up to 3 crossings, names above that**. Both other readings are taken out of the code again; their numbers are in `pages_results.json`.
+The comments the engine writes on a wired root did not help the owner. A wired root now lists the blocks of each sheet, as a root by names does.
 
 **Pull-ups at the processor**, which the owner named as another way: with the six resistors in the block of the processor the engine draws long
-wires in steps around them. That is worse than the block of pull-ups, so the plan stays. It would need a rule that fans such rows out.
+wires in steps around them. The owner finds that acceptable but messier than the block of pull-ups, so the block stays.
+
+## Twenty projects no rule was written for (2026-12-26)
+
+Everything above was repaired on circuits the author had looked at. These are the other development projects of the corpus, 34 to 280 parts, none
+opened before; `hdev008` is left out, as no sheet of it has more than 15 parts. The first six in the order fixed in `STAGE_B.md` were divided by an agent and drawn at full effort; the other 14 were divided by the free rule
+and drawn at 300 evaluations. **The first pass drew 16 of 20 whole and right.** The four others:
+
+| Project | Fault | Cause | Repair |
+|---|---|---|---|
+| `hdev020` | two LED colours **shorted** | a tidying step moved a wire onto the point where another net has its name | the engine's own net check runs after every step; a step that changes a net is taken back |
+| `hdev027`, `hdev005` | four and two blocks refused | the engine takes `SW_Push_45deg`, whose pins are not in one line, for a part that lies in a wire | such a part is drawn as a chip is |
+| `hdev007` | the engine stopped | `likeness._grown` fails on a part that belongs to two groups | taken as "not alike" |
+
+The last two are faults of the engine, worked around in `compose.py` (`_mend_engine`). KiCad's netlist check or the engine's refusal showed all four; none was silent.
+A ground with a name like `GND_L` was drawn as a supply too, which is mended.
+
+**After the repair all 20 are whole and right.** The six at full effort take 13 to 168 s. This second pass is a development result again; the rate to quote for new
+circuits is 16 of 20. What is left:
+
+- 6 ERC errors on four projects, all `pin_to_pin`. Five are a supply flag on a net that an ordinary output pin feeds. The sixth joins two power outputs of one chip, as the circuit does.
+- 8 pairs of texts that lie on each other, in five of the 14 projects divided by the rule.
+- A processor of five units is drawn in one row, which takes an A1 page (`hdev006`).
+- Taking a block apart lost the title the agent gave it: "Clock select jumper" became `J2 Conn_02x05_Odd_Even`. A plan can now give `titles` for the new blocks,
+  and `together.py` lists the ones that are missing. For `hdev003` and `hdev007` the author wrote them after the first drawing.
+
+Numbers: `unseen_results.json`. How the pages read is for the owner to say; that look is open.
 
 ## The outside baseline: `schematizer` 0.3.0
 
@@ -324,6 +351,7 @@ From `kicad_mcp/` in a checkout of the #366 branch, with KiCad 10.0.9 (`SPEC` is
 | `schematizer_arm.py`, `schematizer_results.json` | the outside baseline, and the check that counts both tools alike |
 | `together.py` | repairs a division: `together.py SPEC PLAN OUT` |
 | `pages.py`, `pages_results.json` | further sheets for a large function, the root joined by names; the numbers |
+| `unseen_results.json` | the twenty projects no rule was written for, first pass and after the repair |
 | `tidy.py` | the passes over a finished block, called by `compose.py` |
 | `motifs.py` | the passes that move parts and draw their wires again, called by `tidy.py` |
 | `STAGE_B.md`, `stage_b_results.json` | the rules of the owner's look, fixed before its circuits were opened, and its result; the numbers, plans and key |

@@ -31,17 +31,29 @@ import pages as sheets_of
 
 
 def _mend_engine() -> None:
-    """The engine takes a part that hangs on two of the groups it compares for a part of one, and stops
-    (``likeness._grown``, seen on ``hdev007``). Such groups are not alike: no channels, as it says elsewhere."""
+    """Two faults of the engine that only circuits it was not tried on show.
+
+    ``likeness._grown`` stops at a part that hangs on two of the groups it compares (``hdev007``). Such
+    groups are not alike: no channels, as it says elsewhere. ``Model._is_two`` takes a part whose two pins
+    look opposite ways for one that lies in a wire, also when the pins are not in one line, as on
+    ``Switch:SW_Push_45deg``: its wires and symbols then miss the pins and the block is refused."""
     from silkrein.schematic.authoring.rule_layout import likeness
-    grown = likeness._grown
+    from silkrein.schematic.authoring.rule_layout.model import Model
+    grown, is_two = likeness._grown, Model._is_two
 
     def safe(*args):
         try:
             return grown(*args)
         except ValueError:
             return ()
-    likeness._grown = safe
+
+    def in_line(self, r):
+        if not is_two(self, r):
+            return False
+        a, b = self.d.pins(r)
+        across = (b.at[0] - a.at[0]) * a.out[1] - (b.at[1] - a.at[1]) * a.out[0]
+        return abs(across) < 0.01
+    likeness._grown, Model._is_two = safe, in_line
 
 
 _mend_engine()
@@ -66,6 +78,7 @@ def ports_of(spec: dict) -> tuple[dict, dict, dict]:
     return where, dict(ports), flags
 
 
+GROUND = re.compile(r"(?<![A-Z0-9])[A-Z]?GND[A-Z]?\d*(?![A-Z0-9])")
 SUPPLY = re.compile(r"[A-Z]{0,3}V(CC|DD|DDA|DDIO|BAT)[A-Z0-9]{0,3}$")
 
 
@@ -84,8 +97,9 @@ def classes_of(spec: dict) -> dict:
     def supply(n, m):       # CPVDD behind its inductor is a rail as VCC is
         nodes = next(x["nodes"] for x in spec["nets"] if x["name"] == n)
         return power_symbol_for(m) or (SUPPLY.match(m) and len(nodes) > 1)
-    return {n: ("P" if model.c(m) == "S" and supply(n, m) else model.c(m), m)
-            for n, m in said.items()}
+    out = {n: ("P" if model.c(m) == "S" and supply(n, m) else model.c(m), m) for n, m in said.items()}
+    # GND_L of a keyboard half: the engine believes such a name only on a pin that is a ground as well
+    return {n: ("G" if c == "P" and GROUND.search(m.upper()) else c, m) for n, (c, m) in out.items()}
 
 
 def without_paths(spec: dict) -> dict:

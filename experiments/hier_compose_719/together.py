@@ -18,6 +18,10 @@ what they serve move. No model is asked. In this order:
 * ``chips``: chips of one block that only named signals join get blocks of their own, so that names
   join them and not a bundle of wires.
 
+A block that ``chips`` takes apart loses its title. The plan may give titles for the new ones,
+``{"titles": {"J2": "Clock select jumper"}}`` by the largest part of each; one without a title is called by
+its part and listed under ``untitled``, for the agent to name.
+
 Nets that go nowhere in the circuit itself are listed as ``open_nets``: no drawing can mend those.
 """
 from __future__ import annotations
@@ -111,6 +115,7 @@ class Plan:
                        for s in plan["sheets"] for b in s["blocks"]]
         self.sheets = [s["name"] for s in plan["sheets"]]
         self.net_names = plan.get("net_names") or {}
+        self.titles, self.untitled = plan.get("titles") or {}, []      # {part: title of the block it leads}
 
     def of(self, ref):
         return next((b for b in self.blocks if ref in b["parts"]), None)
@@ -259,10 +264,14 @@ class Plan:
                 before = [q for q in order[:order.index(r)] if self.c.is_chip(q)]
                 last = next((g for g in cores if before and before[-1] in g), last)
                 last.append(r)
-            at = self.blocks.index(b)
-            self.blocks[at:at + 1] = [{"sheet": b["sheet"], "parts": sorted(g, key=order.index),
-                                       "name": self.c.title(max((r for r in g if r in big), key=lambda r: self.c.pins[r]))}
-                                      for g in cores]
+            at, new = self.blocks.index(b), []
+            for g in cores:
+                lead = max((r for r in g if r in big), key=lambda r: self.c.pins[r])
+                new.append({"sheet": b["sheet"], "name": self.titles.get(lead) or self.c.title(lead),
+                            "parts": sorted(g, key=order.index)})
+                if lead not in self.titles:
+                    self.untitled.append({"part": lead, "sheet": b["sheet"], "from": b["name"]})
+            self.blocks[at:at + 1] = new
             self.moves.append({"block": f'{b["sheet"]}/{b["name"]}', "why": "chips", "into": len(cores)})
 
     def _bundled(self, cores, big):
@@ -280,6 +289,7 @@ class Plan:
                                                   if b["sheet"] == s and b["parts"]]}
                            for s in self.sheets if any(b["sheet"] == s and b["parts"] for b in self.blocks)],
                 "net_names": self.net_names, "moves": self.moves, "open_nets": self.c.open,
+                "titles": self.titles, "untitled": self.untitled,
                 "no_room": sorted(self.full)}
 
 

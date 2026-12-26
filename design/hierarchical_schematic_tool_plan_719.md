@@ -227,7 +227,7 @@ The passes of `tidy.py` patch the drawing from outside. In the product they belo
 |---|---|---|---|---|---|
 | 0 | a failing check for absent parts and sheets; stage A with the prototype | a new issue; #719 | nothing | a project with a sheet removed fails the check; stage A reported | this session; the runs by the #719 session, which holds the data |
 | 1 | ports, supply names and net classes from outside; `clusters` and `net_style` accepted; the power-symbol fault | #766 | PR #771 merged | the four DEV projects reproduce without patches, no refused fault | #366 session |
-| — | stage B | #719 | phase 0 | the faults in the owner's two critiques are repaired (done, accepted by the owner 2026-12-26), and a new look on unused projects accepts the pages | owner |
+| — | stage B | #719 | phase 0 | the faults in the owner's two critiques are repaired (done, accepted by the owner 2026-12-26), and a new look on unused projects accepts the pages (20 drawn on 2026-12-26, 16 right at the first try and all after a repair; the look is open) | owner |
 | 2 | block pages, library, CLI, the two tools, the skill | #719, #365, #769 | phase 1 **and stage B passed** | an agent with only the tool descriptions completes the four projects | this session |
 | 3 | `build_project` keeps composed sheets | #766, #768 | phase 2 | compose, then build: sheet files identical, board and schematic names equal | #719 session |
 | — | stage D | #719 | phase 3 | the rule above | — |

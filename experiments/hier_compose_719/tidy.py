@@ -350,10 +350,30 @@ def _shift(d, scene, net, x, to, a, b):
     if len({frozenset(w) for w in fresh}) == len(fresh) and all(
             sc.free(net, p, q, touch=ends) for p, q in fresh):
         d.wires += [(net, p, q) for p, q in moved if p != q]
-        if not _dangling(d, net):
+        if not _dangling(d, net) and not wrong_nets(d):
             return True
     d.wires = old
     return False
+
+
+def wrong_nets(d) -> set:
+    """The nets that do not come out as the circuit has them, by the engine's own check."""
+    from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
+    return netcheck(d)
+
+
+def _sound(step, d, *more):
+    """Do one step of the tidying, and take it back when a net is not what it was: a wire that ends up
+    on the point of another name joins two nets, and no look at boxes and texts sees that."""
+    before = {k: copy.copy(getattr(d, k)) for k in ("wires", "labels", "powers", "notes", "parts", "text")}
+    wrong = wrong_nets(d)
+    got = step(d, *more)
+    if wrong_nets(d) - wrong:
+        for k, v in before.items():
+            setattr(d, k, v)
+        DONE[f"given up: {step.__name__}"] += 1
+        return None
+    return got
 
 
 def _name_boxes(d, ports):
@@ -495,16 +515,18 @@ def tidy(d, rails=(), ports=()):
     d.wires, d.labels, d.powers, d.notes = list(d.wires), list(d.labels), list(d.powers), list(d.notes)
     d.parts, d.text = dict(d.parts), dict(d.text)
     ports = dict(ports)
-    names_not_buses(d)
-    no_loose_names(d)
+    _sound(names_not_buses, d)
+    _sound(no_loose_names, d)
     for _ in range(3):                  # a name may find room once its neighbour has moved
-        short_stubs(d, ports)
-    left = rail_symbols(d, rails, ports)
-    own_symbols(d, ports)
-    symbols_at_their_pin(d, ports)
-    straight_pulls(d)
-    clear_of_names(d)
-    names_clear_of_ports(d, ports)
+        _sound(short_stubs, d, ports)
+    left = _sound(rail_symbols, d, rails, ports)
+    if left is None:
+        left = sorted({q.net for q in _pins(d)} & set(rails) - {n for n, *_ in d.powers})
+    _sound(own_symbols, d, ports)
+    _sound(symbols_at_their_pin, d, ports)
+    _sound(straight_pulls, d)
+    _sound(clear_of_names, d)
+    _sound(names_clear_of_ports, d, ports)
     motifs(d, [r for r, p in d.parts.items() if GUARD.search(p.symbol)], ports, DONE)
     divider_notes(d)
     LAST.append(d)

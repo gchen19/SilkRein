@@ -56,4 +56,7 @@ unlike its neighbours (1), and a divider that does not say who reads it (1). The
 **The look at the result (2026-12-26).** The owner called all six redrawn sheets good, one "wonderful", and accepted the seven pages with further
 sheets and top pages. That closes the repairs on these circuits. Nothing here says how the rules do on circuits they were not written for.
 
+**Twenty projects not used before (2026-12-26).** Six of them, the next in the order above, were divided by an agent. 16 of 20 were drawn whole and right at the first try,
+all 20 after a repair: see the README. The owner has not looked at them yet.
+
 **What it cannot show.** One answer for each project, one judge, and circuits that are public.

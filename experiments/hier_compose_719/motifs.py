@@ -42,11 +42,12 @@ def _faults(d) -> collections.Counter:
     """The engine's counts, texts and symbols on the shape of a port, and pins that lost their net."""
     from silkrein.schematic.authoring.rule_layout.counts import metrics
     from silkrein.schematic.authoring.rule_layout.grid import segment_in_box
-    from tidy import _name_boxes, _over, text_faults
+    from tidy import _name_boxes, _over, text_faults, wrong_nets
     ports = getattr(d, "port_names", {})
     out = collections.Counter(metrics(d)["counts"])
     out["texts"] = len(text_faults(d, ports))
     out["apart"] = len(_apart(d))
+    out["wrong nets"] = len(wrong_nets(d))
     flags = [(n, b) for n, _at, _s, flag, b in _name_boxes(d, ports) if flag]
     solid = [b for g in d.powers for b in d.glyph_boxes(*g)] + [b for x in d.parts for b in d.bodies(x).values()]
     out["on_port"] = sum(_over(f, b, 0.1) for _n, f in flags for b in solid) + sum(
