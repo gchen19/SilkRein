@@ -1867,6 +1867,18 @@ is brittle, and what to revisit.
   `dsn_si.rewrite_board_keepouts` re-emits the region minus a corridor per
   invited net. Enforcement is unchanged — the `.kicad_dru` `insideArea` rule
   still bars every other net from the whole region.
+- **A keep-out with `allow_nets` has an open zone on disk** (#897, measured on
+  KiCad 10.0.9). KiCad 10.0.4 and later hold a zone's own `not_allowed` flags
+  against every net, and no rule lifts them off a track (a `(severity ignore)`
+  rule excuses a via only). So a build sets the track / via / pad flags its
+  `.kicad_dru` rule covers to `allowed`; the rule alone bars the other nets.
+  Three things follow. The board needs its `.kicad_dru` beside it: without it
+  nothing bars the other nets. `autoroute`, KRT and the external routers are given
+  the zone shut (`core/keepout_zone_flags.py`), so only Freerouting, through its
+  corridor, can take the allowed net in, and that corridor is open to any net
+  (DRC reports one that uses it). A router started from KiCad itself sees no track
+  keep-out. An area named `A` or `B` stays shut: `insideArea('A')` means the item
+  under test in KiCad's rule language, so its rule never fires.
 - **Freerouting 2.2.4 cannot re-route a board that already carries routing**
   (SR-1724 / SR-307, measured 2026-09-27 on `solar_charger`). While inserting a new
   connection, `BasicBoard.normalize_traces` → `PolylineTrace.combine` →
@@ -2672,7 +2684,7 @@ We adopted the direct-emit path. Much cleaner surface.
 
 ### Known limitations
 
-- **Schematic-only merge; the board is guarded, not merged (#251).** The `.kicad_pcb` is still re-emitted from the spec on every run — no pcb-side lock, so hand placement and routing do not carry into the new board. What changed in #251 is that they are no longer destroyed silently: every build records the SHA-256 of the `.kicad_pcb`, the `.kicad_pro` and (when it wrote one) the `.kicad_dru` it left in `<project>.kicad_mcp.board.json`, and the next build compares the files on disk with that record before writing anything. A file that differs — or one the record does not list — is handled by `on_board_edited`: `"backup"` (default) copies it to `<file>.<YYYYmmdd-HHMMSS>.bak`, rebuilds, and names it in `board_preserved` and `warnings`; `"refuse"` raises `BoardEditedError` before any file of the bundle is written; `"overwrite"` replaces it and still warns. A backup the build turned out not to need (a hand-made `.kicad_dru` this build did not write) is removed again. Blind spots: with no record at all (a project built before #251, or a deleted sidecar) only a board carrying tracks (`segment` / `arc`) counts as edited, so a hand placement with no copper on such a project is still replaced without a backup; and KiCad can rewrite `.kicad_pro` when it saves or closes a project, so opening the project in KiCad may be enough to back that file up on the next build. Merging placement and copper into the rebuilt board is still open.
+- **Schematic-only merge; the board is guarded, not merged (#251).** The `.kicad_pcb` is still re-emitted from the spec on every run — no pcb-side lock, so hand placement and routing do not carry into the new board. What changed in #251 is that they are no longer destroyed silently: every build records the SHA-256 of the `.kicad_pcb`, the `.kicad_pro` and (when it wrote one) the `.kicad_dru` it left in `<project>.kicad_mcp.board.json`, and the next build compares the files on disk with that record before writing anything. A file that differs — or one the record does not list — is handled by `on_board_edited`: `"backup"` (default) copies it to `<file>.<YYYYmmdd-HHMMSS>.bak`, rebuilds, and names it in `board_preserved` and `warnings`; `"refuse"` raises `BoardEditedError` before any file of the bundle is written; `"overwrite"` replaces it and still warns. A backup the build turned out not to need (a hand-made `.kicad_dru` this build did not write) is removed again. Blind spots: with no record at all (a project built before #251, or a deleted sidecar) only a board carrying tracks (`segment` / `arc`) counts as edited, so a hand placement with no copper on such a project is still replaced without a backup; a build that stops half way (#895) notes the hash of each file before it writes it, so the next build tells its files from an edit, but a file cut short in the middle of one write still reads as edited; and KiCad can rewrite `.kicad_pro` when it saves or closes a project, so opening the project in KiCad may be enough to back that file up on the next build. Merging placement and copper into the rebuilt board is still open.
 - **Power symbols / PWR_FLAG / wires / labels are re-derived each run.** Only part positions are locked. If a reviewer relocates a GND symbol for readability it gets overwritten. Intentional — power plumbing follows the consumer pin, so locking it separately would fight the emitter's logic. Consequence: reviewer edits to wires or labels also don't survive. Neither does a Reference / Value text moved by hand, and `drawn_edits` lists labels, glyphs and wires only.
 - **Lock key is component reference, not UUID.** Renaming `R1 → R99` in the spec is treated as "remove R1, add R99" and R99 runs through the placer fresh. UUID-keyed tracking would fix this but would need the agent to pass stable UUIDs through the spec; reference-keyed is simpler, human-readable in the JSON, and matches how humans discuss circuits.
 - **Position hash quantizes to 0.1 µm.** `position_hash("114.3000/55.8800/180.0")` uses 4-decimal-place mm + 1-decimal-place deg. Stable against float rounding noise; a reviewer who moves a part by ≤ 0.1 µm would be ignored (not a real-world concern but worth recording).
@@ -3462,14 +3474,21 @@ linking requirement → check → evidence. What it cannot do:
   `waived_items`; the connector row itself can still read `pass`. A pin waiver has a reason and a
   source but no name: neither of its two forms asks who gave it. KiCad's own ERC and DRC
   exclusions are not honoured: an excluded error is still a finding of the `erc` or `drc` row.
-- **A weakened ERC or DRC check is only noticed when the project's severities say "ignore"
-  (#838).** `design_review`, `verify` and the fab package's DRC record name such a check in
-  `project_ignored_checks` and do not call the result a pass, except for the checks this tool
-  sets to ignore itself (`project_writer`) and those KiCad 10.0.9 leaves off by default
-  (`core/ignored_checks.py`), `missing_courtyard` among them. ERC and DRC take no waiver, so a
-  review of a project that ignores a check on purpose stays `incomplete`. Two other ways to
-  silence a check still read as a pass: an error lowered to "warning" (only errors are
-  findings), and a `.kicad_dru` rule with `(severity ignore)`.
+- **What counts as a weakened ERC or DRC check, and what is not noticed (#838, #900).**
+  `design_review`, `verify` and the fab package's DRC record do not call a result a pass when
+  the project turned a check off or down, and name what it did: `project_ignored_checks` (set
+  to "ignore"), `project_lowered_checks` (an error in KiCad 10.0.9, a "warning" in the project)
+  and `project_weakening_rules` (a `.kicad_dru` rule with `(severity ignore)`, or with
+  `(severity warning)` where a violation would be an error). A check is named whether or not it
+  found something. Not named: what this tool sets itself (`project_writer`), the rules a build
+  wrote, and what KiCad leaves off by default (`core/ignored_checks.py`), `missing_courtyard`
+  among them. A build's rules are known from its `<name>.kicad_mcp.board.json`: a board copied
+  away without that file has its `pair_gap_*` rule (a warning on purpose) named as the
+  project's. A project last saved by an older KiCad may hold that version's lower default, such
+  as `pth_inside_courtyard`, and is named for it. ERC and DRC take no waiver, so a review of a
+  project that weakens a check on purpose stays `incomplete`. Still read as a pass: a pin
+  conflict lowered in the ERC pin matrix (`erc.pin_map`), and a limit made looser, in the board
+  rules or by a custom rule, instead of a severity.
 - **An `ok` that only means "it ran" is no verdict (#589).** `triage_parts`
   says `ok: true` when every candidate fails; read `selection_ok`, which is
   true when the best part meets every constraint (a marginal one does not).
@@ -5467,13 +5486,28 @@ one ring minimum for vias and pads. A build on a JLC profile therefore adds a
   the board's 0.25 mm. Routers do not read it; the ring plus the clearance normally
   leaves more. A class at the 0.127 mm minimum beside a 0.15 mm ring leaves 0.277 mm,
   which DRC then reports.
-- **Which via placers read it (#896)**: the BGA fanout, the vias of the caps under an
-  array, return-path vias and RF fences, all through `authoring/hole_room.py`. The recipe
-  stamps ask KiCad's DRC. Not `route_rf_chain`'s ground vias, targeted stitching, the
-  perimeter (QFN / QFP) fanout or the recipe stamps on a machine without `kicad-cli`:
-  beside a plated pad those keep the copper clearance or 0.25 mm, so a via of theirs can
-  fail DRC there. The default via at the 0.15 mm clearance from a pad with a 0.15 mm ring
-  meets the 0.28 mm, but leaves 0.45 mm between the two holes where the board asks 0.50.
+- **Which via placers read it (#896, #904)**: the BGA fanout, the vias of the caps under an
+  array, return-path vias, RF fences, `route_rf_chain`'s ground vias, both stitch styles and
+  the wide-net vias of `build_pcb`, the perimeter (QFN / QFP) fanout, and the recipe vias that
+  do not ask KiCad's DRC: the default one return via per capacitor, and every return, sense or
+  wide-net via on a machine without `kicad-cli`. All read
+  `authoring/hole_room.py`; `authoring/pad_holes.py` does the arithmetic. A site given up is
+  named in the result with the rule, its distance and the one there: `refused_for_hole_room`,
+  or `hole_room` in a `…_declined` record.
+- **A slot is measured as a slot**, but its distance to a via's hole is held to the board's
+  hole-to-hole rule, which KiCad's DRC tests between round holes only. A via beside a slot can
+  be refused where DRC would pass it.
+- **Recipe vias that do not ask KiCad's DRC** are checked against pads, pad holes and vias. Tracks,
+  zones, rule areas and the board edge are not looked at.
+- **The perimeter fanout tool lets go of 5 % of every distance.** What it places is judged
+  again beside drilled pads and against other vias' holes; the clearance to an SMD pad is not,
+  and can come out 0.1425 mm where 0.15 is asked. DRC reports it.
+- **Freerouting is told nothing of holes** (`autorouter/hole_room_dsn.py`). A via's hole is
+  kept from copper by the via's ring plus the class clearance, so a thin-ring via (0.45 / 0.30)
+  is widened in the DSN until that is 0.28 mm on a board with component holes. A via's hole and
+  a pad's hole are not kept apart: the default via at the 0.15 mm clearance from a pad with a
+  0.15 mm ring leaves 0.45 mm between them where the board asks 0.50, and DRC reports it after
+  the route. KRT and Trouting do not read the rule either.
 - **Holes of up to 0.30 mm are taken for vias**, and keep the via ring rule. The
   stock `_ThermalVias` footprints need this: their 0.5 mm pads on 0.2 mm holes at the
   rim of the ground pad miss 0.18.
@@ -5502,6 +5536,25 @@ one ring minimum for vias and pads. A build on a JLC profile therefore adds a
 - **A panel's fiducials sit 3.85 mm from its edge only where the fab publishes a
   distance**; on other profiles they stay in the middle of the rail. In a rail too
   narrow for the mask opening at 3.85 mm they move outwards.
+
+---
+
+## Features off the board: what is checked, and what is not (#901)
+
+KiCad's DRC reports no error for a footprint outside `Edge.Cuts`. `features_on_board`
+(in the result of `build_pcb`, `build_project`, `insert_test_points` and `panelize`, and
+a check of the fab package) reads the board file and names each fiducial, mounting or
+tooling hole, test point and mouse bite that is off the laminate or crosses its edge.
+
+- **It finds them by how the footprint name starts** (`Fiducial`, `MountingHole`, `TestPoint`,
+  `MouseBites`). A hole or target under another name is not looked at.
+- **It warns.** `ok` of the build stays true; the fab package's check fails.
+- **An `Edge.Cuts` that is not one closed outline** (an open run, two boards in one file)
+  gives `checked: false`, not a pass.
+- **A shaped board with no room gets fewer than three fiducials**, with a warning. On a
+  strip where three would be in one line it gets two, at the ends.
+- **On a rectangle a fiducial with no free place near its corner is still placed over
+  what is there**, with the warning it always had: it is on the board, not clear.
 
 ---
 

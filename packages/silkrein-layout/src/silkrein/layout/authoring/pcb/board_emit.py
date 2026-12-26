@@ -9,6 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple, Optional
 
+from silkrein.core.authoring.board_record import write_text
 from silkrein.core.authoring.board_spec import (
     assign_planes,
     resolve_stackup,
@@ -17,6 +18,7 @@ from silkrein.core.authoring.board_spec import (
 )
 from silkrein.core.authoring.board_spec_mask import resolve_mask
 from silkrein.core.authoring.custom_stackup import stackup_warnings
+from silkrein.core.authoring.pad_holes import declined_vias_text
 from silkrein.core.authoring.pcb.spec_model import CircuitSpec
 from silkrein.parts.authoring.pcb.footprint_registry import (
     FOOTPRINT_REGISTRATION_HINT,
@@ -281,7 +283,8 @@ def build_pcb(
 
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("\n".join(lines) + "\n")
+    write_text(out, "\n".join(lines) + "\n")
+    features = _features_report(out, board, fiducial_sites, warnings_out)
 
     result = _pcb_result(
         out=out, circuit=circuit, emit_project=emit_project, pour_skipped=pour_skipped,
@@ -294,12 +297,23 @@ def build_pcb(
         warnings_out=warnings_out, skipped_parts=skipped_parts, placement_report=placement_report,
         outline_fit=outline_fit
     )
+    result.update(features)
     if pin_pad_report:
         result["pin_pad_map"] = pin_pad_report    # SR-1922
     if wide_via_declined:
         result["wide_net_vias_declined"] = wide_via_declined    # SR-3419
     return result
 
+
+
+def _features_report(out, board, fiducial_sites, warnings_out: list) -> dict:
+    """#901: ``{"features_on_board": …}`` of the written board, for one with fiducials or
+    mounting holes. DRC reports none that is off the board."""
+    from .feature_outline import report_features
+    got: dict = {}
+    if fiducial_sites or (board is not None and board.mounting_holes):
+        report_features(got, out, warnings_out)
+    return got
 
 
 class _BoardPlan(NamedTuple):
@@ -455,11 +469,7 @@ def board_outline_verdict(spec, out_path, *, clearance=None, **build_pcb_kwargs)
 
 def _wide_via_declined_warning(declined: list) -> str:
     """SR-3419 — name the wide-net vias ``build_pcb`` refused to place."""
-    where = ", ".join(
-        f"{r['net']} at ({r['at_mm'][0]}, {r['at_mm'][1]}) "
-        f"[{'/'.join(c['pad'] for c in r['conflicts'])}]" for r in declined)
-    return (f"wide-net vias: {len(declined)} via(s) not placed — the ring would "
-            f"touch or crowd another net's pad: {where}")
+    return f"wide-net vias: {len(declined)} via(s) not placed — {declined_vias_text(declined)}"
 
 
 def _emit_bare_project(out, pro_path, circuit, result: dict, warnings_out: list) -> None:
@@ -854,7 +864,7 @@ def _pcb_pours(
         if wide_via_specs:
             lines.extend(_emit_wide_net_vias(
                 circuit, name_to_id, wide_via_specs, clearance_mm=pad_clr,
-                declined=wide_via_declined))
+                declined=wide_via_declined, board=board))
     return pour_skipped, stitch_report
 
 

@@ -59,6 +59,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .board_record import write_text
+
 
 PROJECT_META_VERSION = 3
 
@@ -200,7 +202,7 @@ def build_pro(
         doc["erc"]["pin_map"] = [list(row) for row in erc_pin_map]
 
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(doc, indent=2) + "\n")
+    write_text(out, json.dumps(doc, indent=2) + "\n")
     return {
         "ok": True,
         "path": str(out),

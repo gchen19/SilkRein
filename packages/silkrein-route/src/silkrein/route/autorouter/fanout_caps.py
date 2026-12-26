@@ -51,6 +51,7 @@ from collections import Counter
 from itertools import pairwise
 
 from silkrein.core.authoring.hole_room import pad_hole_need
+from silkrein.core.authoring.pad_holes import misfit, via_misfit
 
 REACH_PITCHES = 2.0
 _TOL = 1e-6
@@ -80,7 +81,7 @@ def _pt_rect(x: float, y: float, r) -> float:
 
 def _pad_gap(pad, x: float, y: float) -> float:
     """Distance from ``(x, y)`` to ``pad``'s copper edge; <= 0 inside it."""
-    return _pt_rect(x, y, pad.core) - pad.radius
+    return pad.copper_gap(x, y)
 
 
 def _samples(a, b) -> list[tuple[float, float]]:
@@ -110,31 +111,8 @@ def _seg_seg(a1, a2, b1, b2) -> float:
 
 def pad_hole_misfit(pads, floors: dict, net: str, at, size: float, drill: float) -> dict | None:
     """#896: the worst binding hole rule between a via of ``net`` at ``at`` and the pads
-    that have a hole, or ``None``: hole to hole whatever the nets, and beside a pad of
-    another net the room both ways round, as KiCad's DRC tries it: the via's hole to the
-    pad's copper and the pad's hole to the via's copper."""
-    worst = None
-    for p in pads:
-        if not p.drill_mm:
-            continue
-        to_hole = math.dist(p.at, at) - p.drill_mm / 2
-        worst = misfit(worst, "min_hole_to_hole", floors["min_hole_to_hole"],
-                       to_hole - drill / 2, p.name)
-        if p.net and p.net == net:
-            continue
-        rule, need = pad_hole_need(floors, p.kind, p.drill_mm)
-        room = min(_pad_gap(p, *at) - drill / 2, to_hole - size / 2)
-        worst = misfit(worst, rule, need, room, p.name)
-    return worst
-
-
-def misfit(worst: dict | None, rule: str, need: float, actual: float, against: str
-           ) -> dict | None:
-    """``worst``, or this rule's row when it is broken by more."""
-    if actual - need < -_TOL and (worst is None or actual - need < worst["margin_mm"]):
-        return {"rule": rule, "need_mm": round(need, 4), "actual_mm": round(actual, 4),
-                "margin_mm": round(actual - need, 4), "against": against}
-    return worst
+    that have a hole (``silkrein.core.authoring.pad_holes``), or ``None``."""
+    return via_misfit([p for p in pads if p.hole], floors, net, at, size, drill)
 
 
 def _on_layer(layers, layer: str) -> bool:
@@ -213,10 +191,9 @@ class _Judge:
                 continue
             gap = min(_pad_gap(p, *q) for q in pts) - half
             worst = self._worst(worst, "clearance", self.need(net, p.net), gap, p.name)
-            if p.drill_mm:
-                hole = min(math.dist(q, p.at) for q in pts) - p.drill_mm / 2 - half
+            if p.hole:
                 worst = self._worst(worst, *pad_hole_need(self.floors, p.kind, p.drill_mm),
-                                    hole, p.name)
+                                    p.hole.track_gap(a, b) - half, p.name)
         for v in self.vias:
             if v["net"] == net:
                 continue

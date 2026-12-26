@@ -18,7 +18,7 @@ from pathlib import Path
 
 from silkrein.analysis import design_records as dr
 from silkrein.analysis.traceability import design_inputs
-from silkrein.core.ignored_checks import unclean_fields
+from silkrein.core.ignored_checks import FIELDS, unclean_fields
 from silkrein.core.run_report import read_report
 from silkrein.core.workspace import confine, workspace_root
 
@@ -155,6 +155,7 @@ class VerifyRun:
     def __init__(self, project_path: str, sch: Path | None, pcb: Path | None):
         self.why: dict | None = None
         self.design: dict[str, dict | None] = {}
+        self.pcb = pcb
         self.project = dr.project_of(project_path)
         self.indexed = self.project.index.is_dir()
         if not self.indexed:
@@ -187,15 +188,21 @@ class VerifyRun:
         if self.why is None:
             try:
                 self.why = dr.record_run(self.project, [
-                    *self._entry("erc", erc, {"errors": completeness.get("errors"),
-                                              "clean": completeness.get("clean")}),
-                    *self._entry("drc", drc, _drc_outcome(drc))], self.before, "verify")
+                    *self._entry("erc", erc, _erc_outcome(completeness)),
+                    *self._entry("drc", drc, _drc_outcome(drc, self.pcb))], self.before, "verify")
             except (OSError, ValueError) as exc:
                 self.why = _not_recorded(exc)
         return {KEY: self.why}
 
 
-def _drc_outcome(drc) -> dict:
+def _erc_outcome(completeness: dict) -> dict:
+    """The verdict of ``erc_completeness``, and why it is not clean when the count of
+    errors does not say it."""
+    return {"errors": completeness.get("errors"), "clean": completeness.get("clean"),
+            **{k: completeness[k] for k in FIELDS if k in completeness}}
+
+
+def _drc_outcome(drc, pcb: Path | None = None) -> dict:
     report = read_report(drc)
     if report is None:                      # not graded: no counts, not zeros
         return dict.fromkeys(("errors", "violations", "unconnected", "parity"))
@@ -203,7 +210,7 @@ def _drc_outcome(drc) -> dict:
     return {"errors": sum(r.get("severity") == "error" for r in rows),
             "violations": len(rows), "unconnected": len(report.get("unconnected_items") or []),
             "parity": len(report.get("schematic_parity") or []),
-            **unclean_fields(report)}      # a check switched off is on the record too
+            **unclean_fields(report, pcb)}      # a weakened check is on the record too
 
 
 # --- part selections (#597) -------------------------------------------------------

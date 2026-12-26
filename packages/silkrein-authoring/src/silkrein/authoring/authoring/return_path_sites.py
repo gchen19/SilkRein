@@ -60,9 +60,11 @@ from silkrein.core.analysis.pdn_parse import (
     _parse_keepouts,
     _parse_zones,
     _rotate,
+    keepouts_with_rules,
     zone_copper_polygons,
 )
 from silkrein.core.authoring.hole_room import dru_minima, takes_a_lead
+from silkrein.core.authoring.pad_holes import PadHole, drill_sizes
 from silkrein.core.copper_geometry import read_board_copper
 from silkrein.core.copper_raster import arc_points
 from silkrein.core.pad_copper import iter_file_pad_copper
@@ -278,9 +280,7 @@ def _layer_list(node) -> list[str]:
 
 @dataclass
 class _Hole:
-    x: float
-    y: float
-    r: float          # drill radius (the larger half-axis of an oval)
+    shape: PadHole    # as drilled: a slot is not a round hole of its longer axis (#904)
     net: str | None
     what: str
     component: bool = False    # a component pad's (see :func:`_takes_a_lead`)
@@ -297,14 +297,9 @@ class _Cu:
     component: bool = False
 
 
-def _drill_sizes(pad) -> list[float]:
-    """The hole's own sizes: one for a round hole, two for a slot, none without a hole."""
-    return [float(v) for v in (sexpr.first(pad, "drill") or [])[1:] if isinstance(v, (int, float))]
-
-
 def _takes_a_lead(pad) -> bool:
     """Whether ``pad_hole_to_track`` covers the file's ``pad`` node."""
-    return takes_a_lead(str(pad[2]), max(_drill_sizes(pad), default=0.0))
+    return takes_a_lead(str(pad[2]), max(drill_sizes(pad), default=0.0))
 
 
 class SiteChecker:
@@ -338,7 +333,8 @@ class SiteChecker:
                     self.pours.setdefault(ly, []).append(z.outline)
             elif unfilled_pours_block or z.fills:
                 self._read_foreign_zone(z, id_to_name.get(z.net_id) or None)
-        self.keepouts = [k for k in _parse_keepouts(doc, self.order) if k.blocks_vias]
+        self.keepouts = [k for k in keepouts_with_rules(_parse_keepouts(doc, self.order), pcb_path)
+                         if k.blocks_vias]
         board = read_board_copper(pcb_path)
         self.outline = board.outline_loops if board.outline_closed else []
         self.outline_edges = [(lp[i], lp[(i + 1) % len(lp)])
@@ -388,7 +384,8 @@ class SiteChecker:
             self.copper.append(_Cu(net, span, f"via {net or '(no net)'}",
                                    lambda px, py, x=x, y=y, r=r: math.hypot(px - x, py - y) - r,
                                    (x - r, y - r, x + r, y + r)))
-            self.holes.append(_Hole(x, y, d, net, f"via {net or '(no net)'}"))
+            self.holes.append(_Hole(PadHole.round((x, y), 2.0 * d), net,
+                                    f"via {net or '(no net)'}"))
 
     def _read_pads(self, doc, id_to_name) -> None:
         for fp, pad, cu in iter_file_pad_copper(doc):
@@ -404,12 +401,13 @@ class SiteChecker:
             component = _takes_a_lead(pad)
             if layers:
                 self.copper.append(_Cu(net, layers, what, cu.distance, bbox, component))
-            nums = _drill_sizes(pad)
+            nums = drill_sizes(pad)
             if nums and max(nums) > 0:
                 fx, fy, frot = parse_at(fp)
-                px, py, _ = parse_at(pad)
+                px, py, turn = parse_at(pad)
                 wx, wy = _rotate(px, py, -frot)
-                self.holes.append(_Hole(fx + wx, fy + wy, max(nums) / 2.0, net, what, component))
+                hole = PadHole.drilled((fx + wx, fy + wy), nums, turn)
+                self.holes.append(_Hole(hole, net, what, component))
 
     def _read_foreign_zone(self, zone, net: str | None) -> None:
         """Another net's pour is an obstacle where it is copper: its stored
@@ -484,11 +482,11 @@ class SiteChecker:
     def _hole_reason(self, x: float, y: float, placed) -> str | None:
         rules, rc, rh, m = self.rules, self.r_cu, self.r_hole, MARGIN_MM
         for h in self.holes:
-            dist = math.hypot(x - h.x, y - h.y)
-            if dist - rh - h.r < rules.hole_to_hole_mm + m:
+            gap = h.shape.gap(x, y)
+            if gap - rh < rules.hole_to_hole_mm + m:
                 return f"hole_to_hole: {h.what}"
             if h.net != self.reference_net and (
-                    dist - rc - h.r < rules.hole_clearance(h.component) + m):
+                    gap - rc < rules.hole_clearance(h.component) + m):
                 return f"hole_clearance: {h.what}"
         for px, py in placed:
             if math.hypot(x - px, y - py) - 2 * rh < rules.hole_to_hole_mm + m:
