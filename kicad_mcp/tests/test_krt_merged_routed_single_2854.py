@@ -3,13 +3,13 @@
 KRT's ``route_summary.merge_summaries`` recounted ``successful`` per net in
 SR-2805 but kept ``routed_single`` last-wins, so on the UFBGA-81 fixture the
 merged tally ``--json-out`` writes said ``successful: 22`` beside
-``routed_single: []`` (the second reconciliation lap recovered nothing). The
-fork fix (KRT ``silkroute-0.22.1-2854``) rebuilds the list across passes.
+``routed_single: []`` (the second reconciliation lap recovered nothing). Our
+0.22.1 KRT rebuilt the list across passes.
 
 The recorded stdout is a real run on that board; the merge here is the
 INSTALLED KRT's, so this file goes red if the submodule is repinned to a KRT
-without the fix — under ``KICAD_MCP_KRT_REQUIRED`` also when the fork's stamp is
-gone (#908).
+without the fix — under ``KICAD_MCP_KRT_REQUIRED`` also when the stamp of our
+patch 02 is gone (#908).
 
 Each KRT is given its own log. KRT 0.25 no longer rebuilds the list from the
 passes: it grades the shipped board and prints ``JSON_REGRADE``, and its merge
@@ -46,7 +46,7 @@ def _installed_route_summary():
     path = r._resolve_script(r._find_krt_dir(), "route.py").parent / "route_summary.py"
     require_toolchain("KRT's SR-2805 merge",
                       "NESTED_SCOPE" in path.read_text(encoding="utf-8", errors="replace"),
-                      f"KRT at {path.parent} does not have the fork's change",
+                      f"KRT at {path.parent} does not have SilkRein's patches",
                       KRT_REQUIRED_ENV)
     spec = importlib.util.spec_from_file_location("_krt_route_summary_2854", path)
     mod = importlib.util.module_from_spec(spec)

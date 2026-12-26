@@ -9,14 +9,14 @@ so the closing ``JSON_SUMMARY_MIN`` reported the last reconciliation lap's
 count. On the UFBGA-81 fixture (``tests/datasets/bga_2549/ufbga81_stm32u073_hdi``)
 that was ``routed: 0`` with 22 of 32 nets routed.
 
-The fork fix (KRT ``silkroute-0.22.1-2805``) stamps the nested call
+Our fix (KRT patch 02, ``krt_patches``) stamps the nested call
 ``scope: "nested"`` and recounts the merged tally per net. The recorded stdout
 (``tests/datasets/krt_nested_summary_2805/``) is the real run on that board
 with the fixed KRT, trimmed to the lines the readers parse.
 
 The checks of the installed KRT skip only where no KRT is expected. Under
 ``KICAD_MCP_KRT_REQUIRED`` a KRT without the stamp fails them (#908): that is a
-fork change lost in a repin, which a skip would hide.
+fix of ours lost in a KRT update, which a skip would hide.
 """
 from __future__ import annotations
 
@@ -122,7 +122,7 @@ def _installed_krt_is_fixed() -> Path:
     route_py = r._resolve_script(krt, "route.py")
     text = (route_py.parent / "route_summary.py").read_text(encoding="utf-8", errors="replace")
     require_toolchain("KRT's nested-scope stamp (SR-2805)", "NESTED_SCOPE" in text,
-                      f"KRT at {krt} does not have the fork's change", KRT_REQUIRED_ENV)
+                      f"KRT at {krt} does not have SilkRein's patches", KRT_REQUIRED_ENV)
     return route_py
 
 
@@ -138,7 +138,7 @@ def test_live_krt_min_line_matches_the_probe(ufbga81_board):
     diagnose_routability's count are the same number, whatever KRT's routing
     does on the day."""
     route_py = _installed_krt_is_fixed()
-    # Two ways KRT's MIN covers every net: the fork's recount on 0.22
+    # Two ways KRT's MIN covers every net: our recount on 0.22
     # (SR-2877), and the final re-grade of 0.25.
     summary_src = (route_py.parent / "route_summary.py").read_text(
         encoding="utf-8", errors="replace")
@@ -166,7 +166,7 @@ def test_live_krt_min_line_matches_the_probe(ufbga81_board):
     assert out["summary"]["nets_routed"] + out["summary"]["nets_failed"] == n_nets
     # SR-2877: KRT's MIN classifies every net too -- a net the last lap skipped
     # "Already fully connected" and then broke used to be in neither count
-    # (19 + 12 of 32). Fixed in KRT silkroute-0.22.1-2877; an older KRT's
+    # (19 + 12 of 32). Fixed in our 0.22.1 KRT; an older KRT's
     # ``failed`` is comparable only when it covers every net.
     if counts_every_net:
         assert m["routed"] + m["failed"] == n_nets

@@ -1,16 +1,15 @@
 """SR-2912 — every runnable KRT tool carries a ``KRT_TOOL`` registry declaration.
 
-KRT's own ``tests/test_937_tool_registry.py`` (the fork's SR-937 anti-deletion
-gate) failed on the pinned fork for months: the four scripts ported into
+KRT's own ``tests/test_937_tool_registry.py`` (its anti-deletion gate)
+failed for months on the fork SilkRein used until #908: the four scripts ported into
 ``py_tools`` for v0.22.1 (SR-1609) — ``stitch_planes``, ``plane_escape``,
 ``prune_orphan_stubs``, ``qfp_dogbone_fanout`` — had no declaration. Nothing on
-the SilkRein side ran that fork test, so the red was invisible here. Fixed on
-the fork branch ``silkroute-0.22.1-2912`` (all four declared actors). Those four are
+the SilkRein side ran that test, so the red was invisible here. Those four are
 SilkRein's own tools now and live in this repository (#908), where nothing registers
-them with KRT; a copy a fork still carries is covered by the completeness check below,
+them with KRT; a copy a KRT tree still carries is covered by the completeness check below,
 which looks at every runnable script in the checkout.
 
-This runs the fork's registry test against the INSTALLED KRT, so a repin to a
+This runs KRT's registry test against the INSTALLED KRT, so a repin to a
 KRT where a runnable tool has lost (or never had) its declaration goes red here.
 """
 from __future__ import annotations

@@ -5,11 +5,11 @@ below a ``.kicad_dru`` ``(constraint track_width (min ...))``: the diff-pair
 partner neck (bare fab minimum — a 0.266 mm ``DiffPair_USB`` leg could be
 necked to 0.127), the terminal-graze neck (rule floor resolved with
 ``layer=None``), the graze-prune soft-joint neck (fab minimum) and the
-routing-time neck-down width (no floor). Fixed on the fork branch
-``silkroute-0.22.1-2876``.
+routing-time neck-down width (no floor). Fixed by our KRT
+patch 04 (``krt_patches``).
 
-This runs the fork's own regression test against the INSTALLED KRT, so it goes
-red if the submodule is repinned to a KRT without the fix.
+This runs the patch's own regression test against the INSTALLED KRT, so it goes
+red if the submodule is moved to a KRT without the fix.
 """
 from __future__ import annotations
 

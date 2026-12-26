@@ -202,7 +202,7 @@ def _apply_reconcile_subset(base: dict, sub: dict) -> dict:
 
 
 # The scope KRT stamps on a batch_route sub-run inside its plane finalize
-# (route.py, since the fork fix for SR-2805).
+# (route.py, with SilkRein's KRT patch 02, SR-2805).
 _NESTED_SCOPE = "nested"
 # The scope of every later summary of a run: a reconciliation lap's and, on an
 # upstream 0.25 without that fix, the plane finalize's sub-run's too.
@@ -225,7 +225,7 @@ def _is_nested_run(base: dict, sub: dict, in_finalize: bool) -> bool:
     does a plane script's closing summary (no routing net lists) — see
     :func:`_reconciled_summary`.
 
-    Since the fork fix for SR-2805 KRT stamps such a sub-run ``scope: "nested"``
+    With SilkRein's fix for SR-2805 (KRT patch 02) KRT stamps such a sub-run ``scope: "nested"``
     itself, and that stamp is enough. The banner path stays for older KRTs,
     which stamp it ``run``.
 

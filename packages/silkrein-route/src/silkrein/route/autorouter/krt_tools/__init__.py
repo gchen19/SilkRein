@@ -1,7 +1,7 @@
 """SilkRein's own board tools that run on KiCadRoutingTools' engine (#908).
 
 They used to live in SilkRein's fork of KiCadRoutingTools (KRT). KRT changes
-quickly, so they live here now and the fork no longer has to carry them:
+quickly, so they live here now and SilkRein runs the official KRT:
 
 * ``stitch_planes.py`` ties stranded pads of an existing pour to it with vias,
   and ``plane_escape.py`` does the same for fine-pitch pads;

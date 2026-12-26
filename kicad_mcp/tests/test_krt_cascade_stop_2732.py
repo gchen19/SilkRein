@@ -4,8 +4,8 @@ SR-2566 (PR SR-2730) made the pinned KRT honour ``KICAD_STOP_FILE`` at every pha
 boundary and between Phase 3 nets, but not INSIDE a net's rip-up cascade (rip a
 blocker, retry the tap, re-route the victims, rip again for a victim...). On the
 TFBGA-216 board one such cascade ran 198 s, so a stop touched at the grace point
-could be overrun and the run killed with no board. The fork (branch
-``silkroute-0.22.1-2732``) now polls the stop at every rung of the cascade:
+could be overrun and the run killed with no board. Our KRT patch 03
+(``krt_patches``) polls the stop at every rung of the cascade:
 a stop between rungs restores what the cascade ripped, and a successful retry
 seen with the stop is dropped before its victims re-route — the board is back
 to its exact pre-cascade copper and the run goes straight to its WRITE.
