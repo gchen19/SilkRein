@@ -62,7 +62,7 @@ index 7e312c024051ce74bc570cdb4d2b65980328b276..c01631ef70888472e86c5ef1f71c375f
              # synthesized end-of-chain dict). Satisfied either way: a layer
              # that already reads correctly needs no edit.
 diff --git a/py_router/pcb_modification.py b/py_router/pcb_modification.py
-index 762450db7238633ce1732b3a62ca313f96e9bdbb..b0acdcfacb4a0207141359ad1484ab4e5f11b622 100644
+index bef1de4853f7e8e65159ee7dc2b8f5c998077d45..72a2fc1489acb4e53a9bfbf4a8d2abb5717d4302 100644
 --- a/py_router/pcb_modification.py
 +++ b/py_router/pcb_modification.py
 @@ -916,6 +916,7 @@ def close_soft_joints(results, pcb_data: PCBData, scope_net_ids, config,

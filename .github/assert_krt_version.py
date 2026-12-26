@@ -107,8 +107,7 @@ def main(argv: list[str] | None = None) -> int:
     vf = sub / "VERSION"
     if not sub.is_dir() or not vf.exists():
         _err(f"the pinned KRT submodule is not checked out at {sub}. "
-             "Run `git submodule update --init references/KiCadRoutingTools` "
-             "and then `kicad_mcp/.venv/bin/python .github/provision_krt.py`.")
+             "Run `kicad_mcp/.venv/bin/python .github/provision_krt.py`.")
         return 1
 
     try:

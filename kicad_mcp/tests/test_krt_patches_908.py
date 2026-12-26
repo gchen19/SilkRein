@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -69,6 +70,7 @@ def test_apply_then_unapply_gives_the_original_tree_back(krt):
 def test_a_patch_that_does_not_fit_changes_nothing(krt):
     tree, root = krt
     (tree / "a.py").write_text(_body("one", "something else"))   # only patch two fails
+    _git(tree, "commit", "-qam", "upstream moved on")
     before = (tree / "a.py").read_text()
     with pytest.raises(kp.PatchError, match="02-second-change"):
         kp.apply(tree, root)
@@ -85,6 +87,51 @@ def test_a_hand_edit_on_top_is_refused_both_ways(krt):
         with pytest.raises(kp.PatchError, match=r"a\.py"):
             call()
     assert (tree / "a.py").read_text() == _body("ONE", "THREE") + "mine\n"
+
+
+def test_an_edit_the_patches_fit_over_is_refused_not_absorbed(krt):
+    """Stamped with the patches it would pass for ours, and a clean-up could delete it."""
+    tree, root = krt
+    mine = _body("one", "three").replace("line 4", "my work")
+    (tree / "a.py").write_text(mine)
+    with pytest.raises(kp.EditedError, match=r"a\.py"):
+        kp.apply(tree, root)
+    assert (tree / "a.py").read_text() == mine
+    assert not (tree / kp.STAMP).exists()
+
+
+def test_commits_and_export_give_the_same_series_back(krt, tmp_path):
+    tree, root = krt
+    _git(tree, "config", "user.name", "t")
+    _git(tree, "config", "user.email", "t@example.com")
+    _git(tree, "config", "diff.noprefix", "true")
+    kp.commit_each(tree, root)
+    again = kp.export(tree, "v1.0", tmp_path / "again")
+    assert [p.read_text() for p in again] == [p.read_text() for p in kp.series("1.0", root)]
+
+
+def test_export_refuses_a_commit_that_holds_the_stamp(krt, tmp_path):
+    tree, root = krt
+    kp.apply(tree, root)
+    _git(tree, "add", "-A")
+    _git(tree, "commit", "-qm", "all at once")
+    with pytest.raises(kp.PatchError, match="commit"):
+        kp.export(tree, "v1.0", tmp_path / "out")
+
+
+def test_the_module_runs_with_dash_m(krt):
+    tree, _root = krt
+    out = subprocess.run(
+        [sys.executable, "-m", "silkrein.route.autorouter.krt_patches", "status", str(tree)],
+        capture_output=True, text=True, check=False)
+    assert '"version": "1.0"' in out.stdout, out.stderr
+
+
+def test_a_pin_without_a_series_is_not_ready(krt):
+    tree, root = krt
+    (tree / "VERSION").write_text("9.9\n")
+    assert not kp.pin_is_ready(kp.status(tree, root), root)
+    assert kp.pin_is_ready(kp.status(tree, root / "none"), root / "none")
 
 
 def test_patches_undone_by_git_can_be_applied_again(krt):
@@ -144,6 +191,16 @@ def test_an_unpatched_pin_is_not_called_the_pin(krt, monkeypatch):
     assert "provision_krt.py" in warning
     kp.apply(tree, root)
     assert install.krt_pin_status(tree)["matches"] is True
+    assert install.krt_pin_warning(tree) is None
+
+
+def test_a_plain_install_without_the_patches_says_how_to_apply_them(krt, monkeypatch):
+    tree, root = krt
+    monkeypatch.setattr(install, "_inrepo_krt", lambda: None)
+    real = kp.status
+    monkeypatch.setattr(install.krt_patches, "status", lambda t, _root=None: real(t, root))
+    assert f"krt_patches apply {tree}" in install.krt_pin_warning(tree)
+    kp.apply(tree, root)
     assert install.krt_pin_warning(tree) is None
 
 

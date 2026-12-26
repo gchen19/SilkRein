@@ -11,6 +11,7 @@ Standard library only, and importable by path: ``.github/provision_krt.py`` and 
     python <this file> status  <krt tree>
     python <this file> apply   <krt tree>
     python <this file> unapply <krt tree>
+    python <this file> commit  <krt clone>                          # one commit each
     python <this file> export  <krt clone> <base ref> <out dir>     # a new series
 
 ``apply`` leaves a stamp in the tree with the SHA-256 of every file it changed, so
@@ -43,6 +44,10 @@ class PatchError(RuntimeError):
     """The patches cannot be applied to, or taken off, this tree."""
 
 
+class EditedError(PatchError):
+    """Because somebody's own changes are in the way."""
+
+
 def tree_version(tree: Path) -> str | None:
     try:
         return (Path(tree) / "VERSION").read_text().strip() or None
@@ -53,6 +58,18 @@ def tree_version(tree: Path) -> str | None:
 def series(version: str | None, root: Path = HERE) -> list[Path]:
     """The patches for one KRT version, in order; empty when there are none."""
     return sorted((root / version).glob("*.patch")) if version else []
+
+
+def shipped_versions(root: Path = HERE) -> list[str]:
+    """The KRT versions this package has patches for."""
+    return sorted({p.parent.name for p in root.glob("*/*.patch")})
+
+
+def pin_is_ready(state: dict, root: Path = HERE) -> bool:
+    """Is the PINNED KRT in the state SilkRein was tested with? A pin moved to a version
+    nobody wrote a series for is not: it would run unpatched and say nothing."""
+    return state["state"] == APPLIED or (state["state"] == NOT_NEEDED
+                                         and not shipped_versions(root))
 
 
 def _digest(patches: list[Path]) -> str:
@@ -103,21 +120,27 @@ def _hand_edited(tree: Path, stamp: dict) -> list[str]:
         if data is not None and hashlib.sha256(data).hexdigest() == digest:
             continue
         text = originals.get(name)
-        if data != (None if text is None else text.encode("utf-8")) and not _clean(tree, name):
+        if data != (None if text is None else text.encode("utf-8")):
             out.append(name)
-    return out
+    # After a move to another commit a file is neither, and still nobody's work.
+    uncommitted = _uncommitted(tree, out) if out else []
+    return out if uncommitted is None else uncommitted
 
 
-def _clean(tree: Path, name: str) -> bool:
-    """``name`` is as this checkout's own commit has it (after a move to another one)."""
+def _uncommitted(tree: Path, names: list[str]) -> list[str] | None:
+    """Those of ``names`` that differ from this checkout's own commit, or ``None`` when
+    the tree is no checkout of its own (a release archive)."""
     def git(*args: str) -> subprocess.CompletedProcess:
         return subprocess.run(["git", *args], cwd=tree, capture_output=True, text=True,
                               timeout=60, check=False)
     top = git("rev-parse", "--show-toplevel")
     if top.returncode != 0 or Path(top.stdout.strip()).resolve() != tree.resolve():
-        return False
-    st = git("status", "--porcelain", "--", name)
-    return st.returncode == 0 and not st.stdout.strip()
+        return None
+    st = git("status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--",
+             *names)
+    if st.returncode != 0:
+        return None
+    return sorted(e[3:] for e in st.stdout.split("\0") if e)
 
 
 def status(tree: Path, root: Path = HERE) -> dict:
@@ -177,14 +200,21 @@ def apply(tree: Path, root: Path = HERE) -> str:
         return f"no patches for KRT {st['version']}"
     if st["state"] == EDITED:
         message = f"{tree}: {st['detail']}. Move that work elsewhere first"
-        raise PatchError(message)
+        raise EditedError(message)
     if st["state"] == STALE:
         unapply(tree)
     patches = series(st["version"], root)
     if not patches:
         return f"older patches removed; none for KRT {st['version']}"
-    _try_series(tree, patches)
     names = _touched(patches)
+    # An edit the patches still fit over would be stamped as part of them, and every
+    # later check would then call somebody's work our own.
+    mine = _uncommitted(tree, names)
+    if mine:
+        message = (f"{tree}: uncommitted changes in files the patches change too: "
+                   f"{', '.join(mine)}. Move that work elsewhere first")
+        raise EditedError(message)
+    _try_series(tree, patches)
     kept = {n: (tree / n).read_bytes() if (tree / n).is_file() else None for n in names}
     try:
         _apply_series(tree, patches, tree)
@@ -227,7 +257,7 @@ def unapply(tree: Path) -> str:
     if changed:
         message = (f"{tree}: changed since the patches were applied, not touching it: "
                    + ", ".join(changed))
-        raise PatchError(message)
+        raise EditedError(message)
     # Only what still is as the patches left it: git has already put back the rest.
     now = _hashes(tree, sorted(stamp["files"]))
     _restore(tree, {n: None if t is None else t.encode("utf-8")
@@ -243,6 +273,23 @@ def _slug(subject: str) -> str:
     return "-".join(words)
 
 
+def commit_each(clone: Path, root: Path = HERE) -> list[str]:
+    """One commit per patch on a clean clone, ready to be rebased onto a new version."""
+    def git(*args: str) -> None:
+        subprocess.run(["git", *args], cwd=clone, capture_output=True, text=True,
+                       timeout=120, check=True)
+    patches = series(tree_version(clone), root)
+    names = _touched(patches)
+    if _uncommitted(clone, names) != [] or (clone / STAMP).exists():
+        message = f"{clone} is not a clean git checkout"
+        raise PatchError(message)
+    for p in patches:
+        _apply_series(clone, [p], clone)
+        git("add", "--", *_touched([p]))
+        git("commit", "-q", "-m", p.read_text().split("\n---\n", 1)[0])
+    return [p.name for p in patches]
+
+
 def export(clone: Path, base: str, out: Path) -> list[Path]:
     """Write each commit of ``base..HEAD`` in ``clone`` as one patch file: its message,
     without trailer lines, then its diff. Replaces the ``*.patch`` files in ``out``."""
@@ -250,13 +297,18 @@ def export(clone: Path, base: str, out: Path) -> list[Path]:
         return subprocess.run(["git", *args], cwd=clone, capture_output=True, text=True,
                               timeout=120, check=True).stdout
     commits = git("rev-list", "--reverse", f"{base}..HEAD").split()
+    if STAMP in git("log", "--format=", "--name-only", f"{base}..HEAD").split():
+        message = f"a commit after {base} holds {STAMP}; use `commit`, not `apply`"
+        raise PatchError(message)
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("*.patch"):
         old.unlink()
     written = []
     for i, sha in enumerate(commits, 1):
         message = _TRAILER.sub("", git("show", "-s", "--format=%B", sha)).strip()
-        diff = git("show", "--format=", "--no-color", "--no-ext-diff", "--full-index", sha)
+        # Spelled out: a reader's own git settings must not change the files.
+        diff = git("show", "--format=", "--no-color", "--no-ext-diff", "--full-index",
+                   "--no-renames", "--src-prefix=a/", "--dst-prefix=b/", "-U3", sha)
         path = out / f"{i:02d}-{_slug(message.splitlines()[0])}.patch"
         path.write_text(f"{message}\n\n---\n{diff.lstrip()}")
         written.append(path)
@@ -267,7 +319,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("status", "apply", "unapply"):
+    for name in ("status", "apply", "unapply", "commit"):
         sub.add_parser(name).add_argument("tree", type=Path)
     ex = sub.add_parser("export")
     ex.add_argument("clone", type=Path)
@@ -277,6 +329,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if a.cmd == "export":
             print("\n".join(p.name for p in export(a.clone, a.base, a.out)))
+        elif a.cmd == "commit":
+            print("\n".join(commit_each(a.tree)))
         elif a.cmd == "status":
             st = status(a.tree)
             print(json.dumps(st, indent=1))

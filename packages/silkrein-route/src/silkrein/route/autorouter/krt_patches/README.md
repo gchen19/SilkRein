@@ -9,7 +9,7 @@ SilkRein.
 |---|---|
 | `01` route.py is one module | `route.py` loads twice, and the guard against a plane finalize inside a plane finalize reads the wrong copy |
 | `02` nested scope | a repair step's one-net summary replaces the count of the whole run |
-| `03` stop file in every phase | a run at its time limit goes on and is killed without writing its board |
+| `03` stop file in every phase | a run at its time limit goes on and is killed without writing its board; a board that is written reports the count of a repair step |
 | `04` rule minimum at necks | tracks near pads and narrowed pairs go below the net's own minimum width |
 | `05` ball-grid escape | pair legs and single-layer escapes graze the part's own balls and count as escaped |
 | `06` no layer sets on copper | a segment on `*.Cu` can be written, and KiCad cannot open that board |
@@ -26,17 +26,20 @@ Each patch brings its own test, which lands in the KRT tree under `tests/`.
     python -m silkrein.route.autorouter.krt_patches unapply <krt tree>
 
 `apply` changes nothing unless every patch fits. A file somebody edited on top of a patch is refused, never overwritten.
-A KRT version without a folder here runs unpatched.
+A pinned KRT version without a folder here does not count as ready: moving the pin means writing its series.
+
+Before you check out a commit of SilkRein from before these patches (#908), run `unapply` on the submodule. The older
+setup script cannot tell our patches from somebody's work and refuses to move it.
 
 ## Move to a new KRT version
 
-1. Clone KRT, check out the old version, `apply` the old patches one by one with a commit each (or use
-   `git am`-style commits you kept), then rebase those commits onto the new tag. Drop a commit when upstream has the fix:
-   its test then passes without it.
-2. Run the patches' tests and the KRT tests of the files they touch.
-3. `python -m silkrein.route.autorouter.krt_patches export <clone> <new tag> <this folder>/<new version>` writes the new
-   series, one file per commit.
-4. Move the pin of `references/KiCadRoutingTools` to the new tag, delete the old folder, and measure:
+1. In a clean clone of KRT with the old version checked out on a branch, `python -m
+   silkrein.route.autorouter.krt_patches commit <clone>` makes one commit per patch.
+2. `git rebase --onto <new tag> <old tag>`. Drop a commit when upstream has the fix: its test then passes without it.
+3. Run the patches' tests and the KRT tests of the files they touch.
+4. `python -m silkrein.route.autorouter.krt_patches export <clone> <new tag> <this folder>/<new version>` writes the new
+   series, one file per commit. `<new version>` is what KRT's `VERSION` file says.
+5. Move the pin of `references/KiCadRoutingTools` to the new tag, delete the old folder, and measure:
    `design/router_bench/` has the record of each earlier move.
 
 Report a fault of KRT itself upstream, with steps that work on a plain KRT checkout.

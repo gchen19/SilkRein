@@ -87,12 +87,9 @@ runs:
       #
       # `build_router.py` first tries to DOWNLOAD a prebuilt binary from
       # upstream's GitHub releases (drandyhaas/KiCadRoutingTools) and falls back
-      # to a local `cargo build --release`. Measured on this box 2026-08-24: our
-      # fork's v0.18.2 has no matching upstream release asset, so the fallback
-      # is what actually runs — 34 s, and it works because the Linux runner box
-      # (which is also the dev workstation) has the Rust toolchain. If cargo
-      # ever disappears from a runner this step warns and the gate below reds;
-      # it does not silently fall back to the legacy install.
+      # to a local `cargo build --release` (34 s, measured 2026-08-24). Without
+      # either, this step warns and the gate below reds; it does not silently
+      # fall back to the legacy install.
       #
       # Not a hard failure on its own: the assertion step below is the gate,
       # and it produces a far better message ("resolved v0.15.11 at

@@ -5,32 +5,136 @@ without the board's own minimum. Was SR-2860, SR-2876 and SR-2898 in the fork.
 
 ---
 diff --git a/py_router/diff_pair_loop.py b/py_router/diff_pair_loop.py
-index b5e8fd0aaa05ba34ca0b522f5b76dd2885a96cbd..4f929ee083f256debadee46943f9da67a79ad930 100644
+index b5e8fd0aaa05ba34ca0b522f5b76dd2885a96cbd..3b543caab71f15ed2a44c918e3a9c9e0d9cb56c3 100644
 --- a/py_router/diff_pair_loop.py
 +++ b/py_router/diff_pair_loop.py
-@@ -206,7 +206,8 @@ def _annotate_pair_lengths(result, pair, pcb_data, config):
+@@ -7,7 +7,7 @@ extracted from route.py for better maintainability.
+ from __future__ import annotations
+ 
+ import time
+-from typing import List, Tuple
++from typing import Dict, List, Tuple
+ 
+ from routing_state import RoutingState, record_pair_rip_ancestry, diff_pair_rip_exclude
+ from routing_config import DiffPairNet
+@@ -203,23 +203,35 @@ def _annotate_pair_lengths(result, pair, pcb_data, config):
+         result['route_length'] = centreline + (p_stub + n_stub) / 2
+ 
+ 
++def pair_layer_floors(config, pcb_data, pair) -> Dict[str, float]:
++    """{layer: the narrowest width both members may take there}: the fab floor,
++    raised to either member's own rule on that layer. A (layer ...) rule binds no
++    net asked for without one, and none on another layer (SilkRoute #2876)."""
++    from single_ended_routing import _fab_track_floor
++    fab = _fab_track_floor(pcb_data)
++    return {l: max(config.track_floor(nid, l, fab)
++                   for nid in (pair.p_net_id, pair.n_net_id))
++            for l in config.layers}
++
++
  def narrow_pair_rungs(config, pcb_data, pair) -> List[float]:
      """#1742: the widths a pair that fits at no layer width is tried at, widest
      first: one grid step apart below the widest layer width, down to the fab
--    floor (the escalation ladder's floor, raised to the members' own rules).
-+    floor (the escalation ladder's floor, raised to the members' own rules on
-+    every layer the pair may take: a rung is one width for all of them).
+     floor (the escalation ladder's floor, raised to the members' own rules).
++    A rung is a cap: `narrowed_pair_config` holds a layer whose own floor is
++    higher there, so the ladder ends at the lowest layer's floor.
      Empty unless the run routes pairs at per-layer (impedance) widths above
      that floor."""
      if not getattr(config, 'layer_widths', None):
-@@ -216,8 +217,10 @@ def narrow_pair_rungs(config, pcb_data, pair) -> List[float]:
-     layers = [l for l in config.routable_layers()] or list(config.layers)
-     full = max(config.get_track_width(l) for l in layers)
-     fab = _fab_track_floor(pcb_data)
+         return []
+-    from single_ended_routing import _fab_track_floor
+     from diff_pair_custody import DRAWN_WIDTH_TOL
+-    layers = [l for l in config.routable_layers()] or list(config.layers)
+-    full = max(config.get_track_width(l) for l in layers)
+-    fab = _fab_track_floor(pcb_data)
 -    floor = max(config.track_floor(pair.p_net_id, None, fab),
 -                config.track_floor(pair.n_net_id, None, fab))
-+    # per layer: a (layer ...) rule binds no net asked for without one
-+    # (SilkRoute #2876)
-+    floor = max(config.track_floor(nid, l, fab)
-+                for nid in (pair.p_net_id, pair.n_net_id) for l in layers)
-     if full <= floor + 1e-6:
+-    if full <= floor + 1e-6:
++    floors = pair_layer_floors(config, pcb_data, pair)
++    layers = [l for l in (list(config.routable_layers()) or list(config.layers))
++              if config.get_track_width(l) > floors[l] + 1e-6]
++    if not layers:
          return []
++    full = max(config.get_track_width(l) for l in layers)
++    floor = min(floors[l] for l in layers)
      rungs = []
+     w = full - config.grid_step
+     while w > floor + 1e-6:
+@@ -243,17 +255,23 @@ def _width_runs(segs):
+     return runs
+ 
+ 
+-def narrowed_pair_config(config, width, gaps=None):
++def narrowed_pair_config(config, width, gaps=None, floors=None):
+     """`config` with every layer's pair width capped at `width` (#1742); the
+     call's track width (the connectors') too where it is wider. `gaps`
+-    ({layer: gap}, #1747) sets the P/N gap of a narrowed layer."""
++    ({layer: gap}, #1747) sets the P/N gap of a narrowed layer. `floors`
++    (`pair_layer_floors`) holds a layer at its own minimum, and the
++    connectors, one width for every layer, at the highest of them the call's
++    track width holds."""
++    floors = floors or {}
++    held = [f for f in floors.values() if f <= config.track_width + 1e-9]
+     return replace(config,
+-                   layer_widths={l: min(w, width) for l, w in config.layer_widths.items()},
+-                   track_width=min(config.track_width, width),
++                   layer_widths={l: min(w, max(width, floors.get(l, 0.0)))
++                                 for l, w in config.layer_widths.items()},
++                   track_width=min(config.track_width, max([width, *held])),
+                    pair_layer_gaps=dict(gaps or {}))
+ 
+ 
+-def narrowed_pair_gaps(config, pcb_data, width, target, gap_floor):
++def narrowed_pair_gaps(config, pcb_data, width, target, gap_floor, floors=None):
+     """#1747: {layer: (gap, zdiff)} for each layer whose pair width `width`
+     narrows: the P/N gap that holds the differential impedance `target`
+     (ohms, coplanar gap) at `width` there, no wider than the pair's gap
+@@ -261,7 +279,8 @@ def narrowed_pair_gaps(config, pcb_data, width, target, gap_floor):
+     clearance between P and N allows (None: the pair's gap). A narrower
+     trace raises Zdiff and a narrower gap lowers it, so the stretch that does
+     not fit at the layer width keeps as much of the target as the floor
+-    allows; `zdiff` is what it reaches. Empty without a target."""
++    allows; `zdiff` is what it reaches. `floors` as in `narrowed_pair_config`.
++    Empty without a target."""
+     if not target:
+         return {}
+     from impedance import differential_gap_for_impedance
+@@ -271,9 +290,10 @@ def narrowed_pair_gaps(config, pcb_data, width, target, gap_floor):
+     routable = set(config.routable_layers()) or set(config.layers)
+     out = {}
+     for layer, lw in config.layer_widths.items():
+-        if lw <= width + 1e-9 or layer not in routable:
++        w = max(width, (floors or {}).get(layer, 0.0))
++        if lw <= w + 1e-9 or layer not in routable:
+             continue
+-        got = differential_gap_for_impedance(pcb_data, layer, width, ohms, floor, gap,
++        got = differential_gap_for_impedance(pcb_data, layer, w, ohms, floor, gap,
+                                              coplanar_gap=coplanar)
+         if got is not None:
+             out[layer] = (got[0], round(got[1], 1))
+@@ -293,6 +313,7 @@ def _route_narrowed_to_fit(state, pair, pair_name, config):
+     rungs = narrow_pair_rungs(config, state.pcb_data, pair)
+     if builder is None or not rungs:
+         return None
++    floors = pair_layer_floors(config, state.pcb_data, pair)
+     from diff_pair_routing import centreline_extra_clearance, narrowed_pair_widening
+     pgeom = getattr(state, 'pair_diff_geom', None) or {}
+     geom = pgeom.get(pair.p_net_id, getattr(state, 'global_pair_geom', None))
+@@ -318,10 +339,11 @@ def _route_narrowed_to_fit(state, pair, pair_name, config):
+     gap_floor = (getattr(state, 'pair_gap_floors', None) or {}).get(pair.p_net_id)
+ 
+     def attempt(width):
+-        gz = narrowed_pair_gaps(config, state.pcb_data, width, target, gap_floor)
++        gz = narrowed_pair_gaps(config, state.pcb_data, width, target, gap_floor, floors)
+         gaps = {l: g for l, (g, _z) in gz.items()}
+-        ncfg = narrowed_pair_config(config, width, gaps)
+-        key = (geom, width, tuple(sorted(gaps.items())))
++        ncfg = narrowed_pair_config(config, width, gaps, floors)
++        key = (geom, ncfg.track_width, tuple(sorted(ncfg.layer_widths.items())),
++               tuple(sorted(gaps.items())))
+         if key not in cache:
+             cache[key] = builder(ncfg, geom)
+         nobs, stubs = pair_map(cache[key], ncfg)
 diff --git a/py_router/diff_pair_routing.py b/py_router/diff_pair_routing.py
 index 725e48e975cf6a023097bcd1aa72a119c304c2c5..893925dad6eb439604c4458f20fe554704517108 100644
 --- a/py_router/diff_pair_routing.py
@@ -60,7 +164,7 @@ index 725e48e975cf6a023097bcd1aa72a119c304c2c5..893925dad6eb439604c4458f20fe5547
                            track_minimum_at(config, s))
                  new_w = max(_fl, 2.0 * (d - o.width / 2.0 - clr - 2e-4))
 diff --git a/py_router/pcb_modification.py b/py_router/pcb_modification.py
-index b18ffa417e1c52f7bdf3d8d9044721acf6b7f89c..762450db7238633ce1732b3a62ca313f96e9bdbb 100644
+index b18ffa417e1c52f7bdf3d8d9044721acf6b7f89c..bef1de4853f7e8e65159ee7dc2b8f5c998077d45 100644
 --- a/py_router/pcb_modification.py
 +++ b/py_router/pcb_modification.py
 @@ -4537,7 +4537,9 @@ def neck_wide_segments_grazing_pads(results, pcb_data, config) -> int:
@@ -82,17 +186,29 @@ index b18ffa417e1c52f7bdf3d8d9044721acf6b7f89c..762450db7238633ce1732b3a62ca313f
      pads_by_layer = defaultdict(list)
      for fp in pcb_data.footprints.values():
          for pad in fp.pads:
-@@ -4563,7 +4566,8 @@ def neck_wide_segments_grazing_pads(results, pcb_data, config) -> int:
+@@ -4563,7 +4566,11 @@ def neck_wide_segments_grazing_pads(results, pcb_data, config) -> int:
      necked = 0
      for r in results:
          for seg in r.get('new_segments', []):
 -            default_w = config.get_track_width(seg.layer)
-+            default_w = _floored_neck_width(config, seg.net_id, seg.layer,
-+                                            config.get_track_width(seg.layer))
++            layer_w = config.get_track_width(seg.layer)
++            # the layer width decides WHETHER a neck clears the pad, the net's own
++            # minimum how far it goes: a neck held at the minimum may still graze,
++            # but the wide track may overlap the pad (SilkRoute #2860)
++            default_w = _floored_neck_width(config, seg.net_id, seg.layer, layer_w)
              if seg.width <= default_w + 1e-9:
                  continue
              own = _own(seg.net_id)
-@@ -5958,7 +5962,7 @@ def prune_grazing_segments(results, pcb_data: PCBData, scope_net_ids=None,
+@@ -4595,7 +4602,7 @@ def neck_wide_segments_grazing_pads(results, pcb_data, config) -> int:
+                 # legal traces beside elongated pads and missed real grazes.
+                 if (check_pad_segment_overlap(pad, seg, clr, config.layers, 0.0)[0]
+                         and not check_pad_segment_overlap(
+-                            pad, replace(seg, width=default_w), clr,
++                            pad, replace(seg, width=layer_w), clr,
+                             config.layers, 0.0)[0]):
+                     seg.width = default_w
+                     necked += 1
+@@ -5958,7 +5965,7 @@ def prune_grazing_segments(results, pcb_data: PCBData, scope_net_ids=None,
                  # Removal would open a soft joint: neck to clear instead.
                  from single_ended_routing import (_seg_foreign_pad_dist as _fpd,
                                                    _seg_foreign_via_dist as _fvd,
@@ -101,7 +217,7 @@ index b18ffa417e1c52f7bdf3d8d9044721acf6b7f89c..762450db7238633ce1732b3a62ca313f
                  eff = _eff(s.net_id)  # #436 own-net floor; foreign class folded
                  d = min(_fpd(pcb_data, s.net_id, s.start_x, s.start_y,
                               s.end_x, s.end_y, s.layer,
-@@ -5979,8 +5983,8 @@ def prune_grazing_segments(results, pcb_data: PCBData, scope_net_ids=None,
+@@ -5979,8 +5986,8 @@ def prune_grazing_segments(results, pcb_data: PCBData, scope_net_ids=None,
                  allowed = 2.0 * (d - eff - 1e-4)
                  floor = _fab_track_floor(pcb_data)
                  if config is not None and hasattr(config, 'custom_track_min'):
@@ -270,10 +386,10 @@ index 0000000000000000000000000000000000000000..79f3b301b4927cf8b72c50d5b7de4290
 +        fab_tiers.set_escalation_policy('board')
 diff --git a/tests/test_2860_neck_respects_rule_floor.py b/tests/test_2860_neck_respects_rule_floor.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..9b1b373ece4be3a1f31a89dd1af991663f2171ae
+index 0000000000000000000000000000000000000000..01ddb793948775a3fb73c03c8ec621fab6f9115d
 --- /dev/null
 +++ b/tests/test_2860_neck_respects_rule_floor.py
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,63 @@
 +"""The width neck never narrows a track below its net's design-rule minimum
 +(SilkRoute #2860).
 +
@@ -313,6 +429,11 @@ index 0000000000000000000000000000000000000000..9b1b373ece4be3a1f31a89dd1af99166
 +    def test_rule_min_between_the_two_necks_to_the_min(self):
 +        self.assertEqual(self._neck(0.4, dru=width_rule(0.26, OWN)), (1, 0.26))  # was 0.2
 +
++    def test_a_neck_the_minimum_stops_short_still_takes_the_overlap_away(self):
++        # drawn 0.7: its edge is 0.05 inside the pad; at the 0.35 minimum the gap
++        # is 0.125, short of the 0.15 clearance but no longer an overlap
++        self.assertEqual(self._neck(0.7, dru=width_rule(0.35, OWN)), (1, 0.35))
++
 +    def test_rule_of_another_net_or_layer_does_not_bind(self):
 +        self.assertEqual(self._neck(dru=width_rule(0.35, FOREIGN)), (1, 0.2))
 +        self.assertEqual(self._neck(dru=width_rule(0.35, OWN, 'B.Cu')), (1, 0.2))
@@ -334,10 +455,10 @@ index 0000000000000000000000000000000000000000..9b1b373ece4be3a1f31a89dd1af99166
 +    unittest.main(warnings='ignore')
 diff --git a/tests/test_2876_neck_passes_respect_rule_floor.py b/tests/test_2876_neck_passes_respect_rule_floor.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..1a9d632f9df7075bc390667b9b745d63063b4ac0
+index 0000000000000000000000000000000000000000..438d03dfe2479b0c9946058bfd4389a9185f64f3
 --- /dev/null
 +++ b/tests/test_2876_neck_passes_respect_rule_floor.py
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,191 @@
 +"""The other necks never narrow a track below the net's design-rule minimum
 +either (SilkRoute #2876).
 +
@@ -366,7 +487,8 @@ index 0000000000000000000000000000000000000000..1a9d632f9df7075bc390667b9b745d63
 +
 +import fab_tiers  # noqa: E402
 +import single_ended_routing as ser  # noqa: E402
-+from diff_pair_loop import narrow_pair_rungs  # noqa: E402
++from diff_pair_loop import (narrow_pair_rungs, narrowed_pair_config,  # noqa: E402
++                            pair_layer_floors)
 +from diff_pair_routing import _neck_pair_partner_grazes  # noqa: E402
 +from pcb_modification import prune_grazing_segments  # noqa: E402
 +from routing_config import GridCoord  # noqa: E402
@@ -482,12 +604,37 @@ index 0000000000000000000000000000000000000000..1a9d632f9df7075bc390667b9b745d63
 +    def test_no_rule_goes_to_the_fab_floor(self):
 +        self.assertEqual(self._narrowest(), 0.127)
 +
-+    def test_rule_min_of_either_member_on_any_layer_is_the_floor(self):
++    def test_rule_min_of_either_member_is_the_floor(self):
 +        for net in (OWN, FOREIGN):
-+            for layer in (None, 'F.Cu', 'B.Cu'):                 # a layer: was 0.127
-+                with self.subTest(net=net, layer=layer):
-+                    self.assertEqual(self._narrowest(dru=width_rule(0.3, net, layer)), 0.3)
++            with self.subTest(net=net):
++                self.assertEqual(self._narrowest(dru=width_rule(0.3, net, None)), 0.3)
 +        self.assertEqual(self._narrowest(board_min=0.3), 0.3)
++
++    def test_a_layer_rule_holds_its_layer_and_leaves_the_other_free(self):
++        for net in (OWN, FOREIGN):
++            for layer, other in (('F.Cu', 'B.Cu'), ('B.Cu', 'F.Cu')):
++                with self.subTest(net=net, layer=layer):
++                    pcb = board()
++                    cfg = config(pcb, layer_widths={'F.Cu': 0.4, 'B.Cu': 0.4},
++                                 grid_step=0.05, dru=width_rule(0.3, net, layer))
++                    pair = SimpleNamespace(p_net_id=OWN, n_net_id=FOREIGN)
++                    low = min(narrow_pair_rungs(cfg, pcb, pair))
++                    self.assertEqual(low, 0.127)
++                    got = narrowed_pair_config(
++                        cfg, low, floors=pair_layer_floors(cfg, pcb, pair))
++                    self.assertEqual(got.layer_widths[layer], 0.3)     # was 0.127
++                    self.assertEqual(got.layer_widths[other], 0.127)
++
++    def test_the_connectors_keep_a_layer_minimum_they_met(self):
++        pcb = board()
++        pair = SimpleNamespace(p_net_id=OWN, n_net_id=FOREIGN)
++        for rule, want in ((0.15, 0.15), (0.3, 0.127)):     # 0.3: 0.2 never met it
++            with self.subTest(rule=rule):
++                cfg = config(pcb, layer_widths={'F.Cu': 0.4, 'B.Cu': 0.4},
++                             track_width=0.2, dru=width_rule(rule, OWN, 'B.Cu'))
++                got = narrowed_pair_config(
++                    cfg, 0.127, floors=pair_layer_floors(cfg, pcb, pair))
++                self.assertEqual(got.track_width, want)
 +
 +
 +class TestNeckWidthForNet(EscalationBoard):

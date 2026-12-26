@@ -31,6 +31,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from silkrein.route.autorouter import krt_patches
 
 from kicad_mcp.autorouter import routability as R
 from tests.util.rebind import rebind_everywhere
@@ -98,6 +99,10 @@ def _point_at(monkeypatch, sub: Path, tmp_path: Path):
     (inst / "rust_router" / "grid_router.so").write_bytes(b"")
     monkeypatch.delenv("KICAD_ROUTING_TOOLS_DIR", raising=False)
     rebind_everywhere(monkeypatch, R, "_inrepo_krt", lambda: sub)
+    # A provisioned pin carries our patches (#908); this file is about the commit.
+    monkeypatch.setattr(krt_patches, "status",
+                        lambda _tree: {"state": krt_patches.APPLIED, "version": "x",
+                                       "detail": ""})
     rebind_everywhere(monkeypatch, R, "_DEFAULT_KRT_DIR", inst)
 
 
@@ -124,7 +129,7 @@ def test_a_submodule_behind_its_gitlink_is_a_MISMATCH(super_repo, tmp_path,
     assert st["matches"] is False, st
     assert st["pinned_sha"] == pinned and st["resolved_sha"] == older, st
     assert older[:8] in st["reason"] and pinned[:8] in st["reason"], st
-    assert "git submodule update" in st["remedy"], st
+    assert "provision_krt.py" in st["remedy"], st
 
 
 def test_the_drift_warning_leads_with_the_shas(super_repo, tmp_path,
@@ -140,7 +145,7 @@ def test_the_drift_warning_leads_with_the_shas(super_repo, tmp_path,
     warn = R.krt_pin_warning()
     assert warn and warn.startswith("KRT PIN DRIFT:"), warn
     assert older[:8] in warn and pinned[:8] in warn, warn
-    assert "git submodule update" in warn, warn
+    assert "provision_krt.py" in warn, warn
     # and it must not degenerate into the same-path-twice sentence
     assert "instead of the pinned submodule" not in warn, warn
 

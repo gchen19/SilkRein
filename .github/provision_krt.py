@@ -251,8 +251,7 @@ def ensure_patches(repo_root: Path, sub: Path) -> str:
     try:
         return krt_patches.apply(sub)
     except krt_patches.PatchError as exc:
-        kind = Refused if krt_patches.status(sub)["state"] == krt_patches.EDITED \
-            else ProvisionError
+        kind = Refused if isinstance(exc, krt_patches.EditedError) else ProvisionError
         raise kind(str(exc)) from exc
 
 
