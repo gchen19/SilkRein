@@ -1372,7 +1372,8 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
     the spec declares (or that is no band), when its sweep did not span its band, or
     when the match it graded, or none, is not what the board carries. A current
     record's ``warnings`` (an easy bar, copper the solve left out, the match's own,
-    a tolerance corner that failed) do not change ``ok``.
+    a tolerance corner that failed) do not change ``ok``. A record that such a corner
+    refused, as the gate did for a day, stays ``refused`` until the gate is run again.
     """
     pcb_path = Path(pcb_path)
     sha = pcb_sha256(pcb_path) if pcb_path.exists() else None

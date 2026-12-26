@@ -98,14 +98,17 @@ def _over_db(s11: dict, thresholds: dict) -> float | None:
 
 
 def _failed(case: dict, record: dict) -> str:
-    """One corner at which the antenna failed: its figures, the limits they miss, and the
-    nominal's beside them."""
+    """One corner at which the antenna failed: its figures, the limits they miss, and what
+    `passed` is beside them. A record that a corner refused is one of #830's day."""
     over, nominal = case.get("over_limit_db"), (record.get("s11") or {}).get("in_band_max_db")
-    beside = "" if nominal is None else f", which reads {nominal:g} dB"
+    beside = ("part of a batch can miss the bar; `passed` is the nominal laminate's"
+              f"{'' if nominal is None else f', which reads {nominal:g} dB'}"
+              if record.get("passed") else
+              "recorded when that refused the board: run openems_antenna_gate again for the "
+              "nominal laminate's verdict")
     return (f"tolerance corner {case['name']} FAILED"
             f"{f', {over:g} dB over the |S11| limit' if over else ''}: "
-            f"{'; '.join(case['reasons'])} (part of a batch can miss the bar; `passed` is the "
-            f"nominal laminate's{beside})")
+            f"{'; '.join(case['reasons'])} ({beside})")
 
 
 def notes(record: dict) -> list[str]:

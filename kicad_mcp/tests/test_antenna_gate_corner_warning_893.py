@@ -120,6 +120,21 @@ def test_the_warning_names_the_figure_the_limit_and_the_nominal():
          "which reads -11.02 dB)")]
 
 
+def test_a_record_a_corner_refused_stays_refused_and_says_what_to_do(board, solve):  # noqa: F811
+    """#830 refused such a board for a day. Its records are not re-read as passes."""
+    solve["by_core"][THIN] = BAD
+    _gate(board, stackup=JLC, corners=True)
+    path = ag.verdict_path_for(board)
+    doc = json.loads(path.read_text())
+    doc["antennas"]["AE1"].update(passed=False, refused_on="antenna", passed_on=None,
+                                  reasons=["tolerance corner thin FAILED"])
+    path.write_text(json.dumps(doc))
+    out, row = _fab(board)
+    assert (out["ok"], row["status"]) == (False, "refused")
+    (said,) = _said(row)
+    assert "run openems_antenna_gate again" in said and "nominal laminate's, which" not in said
+
+
 def test_the_fab_package_warns(board, solve, tmp_path):  # noqa: F811
     solve["by_core"][THIN] = BAD
     _gate(board, stackup=JLC, corners=True)

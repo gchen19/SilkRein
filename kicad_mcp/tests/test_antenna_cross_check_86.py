@@ -65,7 +65,13 @@ def test_emerge_agrees_with_the_sweeps_on_record(board):
     r = _judge(_on_record(board), _sweep(SWEEPS["emerge"][board]), board)
     assert r["agree"] is True, r["why"]
     # a true answer names the figures it says nothing on
-    assert r["not_compared"] == [k for k in ("delta_f_pct", "delta_band_pct") if r[k] is None]
+    flat = [f"{end} band edge" for end, ok in zip(("lower", "upper"), r["band_edges_sharp"],
+                                                  strict=True) if not ok]
+    assert r["not_compared"] == [
+        *(["delta_f_pct"] if r["delta_f_pct"] is None else []),
+        *(["delta_band_pct"] if r["delta_band_pct"] is None else flat)]
+    if board == "lte_mid":                          # its lower edges are 3.5 % apart
+        assert r["not_compared"] == ["lower band edge"]
     assert r["s11_rms_db"] <= cc.TOLERANCE["s11_rms_db"] == 2.5
     for key in ("delta_f_pct", "delta_band_pct"):
         assert r[key] is None or abs(r[key]) <= 2.0 == cc.TOLERANCE[key]

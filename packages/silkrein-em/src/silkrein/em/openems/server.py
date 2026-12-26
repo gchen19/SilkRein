@@ -175,7 +175,7 @@ def openems_simulate_microstrip(
     validates the two against each other. A declared solder mask is in both
     (``solder_mask``; ``analytic.basis`` says when the closed form is bare).
 
-    **Loss (opt-in, default lossless):** set
+    **Loss (default lossless):** set
     ``copper_conductivity_s_per_m`` (copper 5.8e7) for a finite-σ
     ConductingSheet trace and/or ``loss_tangent`` (FR4 ~0.02) for a lossy
     dielectric; the result gains a ``loss_model`` block with the closed-form α·L
