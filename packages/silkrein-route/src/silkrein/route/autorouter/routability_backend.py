@@ -14,6 +14,7 @@ from typing import Optional
 from silkrein.core import drc_canon_shim as _drc_canon_shim
 
 from .. import intent_krt as _intent_krt
+from . import krt_bus as _krt_bus
 from . import krt_deps as _krt_deps
 from . import krt_impedance as _krt_impedance
 from . import krt_pth_layers
@@ -162,7 +163,7 @@ class KiCadRoutingToolsBackend:
     def _absent_script_reason(self, script: str, what: str) -> str:
         """SR-1609 — why a fork-only KRT script is missing. Upstream never shipped
         ``stitch_planes.py`` / ``prune_orphan_stubs.py`` / ``qfp_dogbone_fanout.py``;
-        the pinned fork line (``silkroute-0.22.1``) carries them in ``py_tools/``.
+        the pinned fork line (``silkroute-<version>``) carries them in ``py_tools/``.
         A checkout without them is an unported upstream one, or a pre-0.18 one."""
         return (f"{self.dir}/{script} missing — {what} is not served by this KRT "
                 f"checkout ({self.version}): it is a SilkRein fork tool that the "
@@ -260,34 +261,6 @@ class KiCadRoutingToolsBackend:
             return info, [], (f"KRT {self.version} has no --layer-costs, so plane layers "
                               "cannot be forbidden (needs the pinned submodule)")
         return info, _pl.krt_layer_flags(info), None
-
-    def _bus_flags(self, options: dict) -> list[str]:
-        """SR-411 lane 3 — KRT's bus-group auto-detection + attraction knobs.
-
-        Emits nothing unless ``bus`` is truthy, so a baseline invocation stays
-        byte-identical when the feature is off (same contract as lane 1's
-        ``--add-teardrops``). The four knobs ride along only with ``--bus``:
-        KRT gives them argparse defaults, so emitting them bare would drift the
-        command string for no behavioural gain.
-        """
-        if not options.get("bus"):
-            return []
-        cmd = ["--bus"]
-        for key, flag in (("bus_detection_radius", "--bus-detection-radius"),
-                          ("bus_attraction_radius", "--bus-attraction-radius"),
-                          ("bus_attraction_bonus", "--bus-attraction-bonus"),
-                          ("bus_min_nets", "--bus-min-nets")):
-            if options.get(key) is not None:
-                cmd += [flag, str(options[key])]
-        return cmd
-
-    def _bus_refusal(self, options: dict) -> str | None:
-        """Why ``options["bus"]`` cannot be served, or ``None``."""
-        if not options.get("bus") or self._script_speaks("route.py", "--bus"):
-            return None
-        return (f"{self.dir}/route.py has no --bus flag — this KRT "
-                f"checkout ({self.version}) predates bus routing; "
-                "update the submodule or drop options['bus'].")
 
     def _guide_refusal(self, options: dict) -> str | None:
         """Why ``options["guide_corridor"]`` cannot be served, or ``None`` (#632)."""
@@ -410,7 +383,7 @@ class KiCadRoutingToolsBackend:
             guide_corridor=self._script_speaks("route.py", "--guide-corridor"),
             diff_pair=True, plane_stitch=True,
             diagnose=True, respects_locked=True, teardrops=True,
-            bus_routing=self._script_speaks("route.py", "--bus"),
+            bus_routing=_krt_bus.serves_bus(self, "route.py"),
             ac_couple_match=self._script_speaks(
                 "route_diff.py", "--ac-couple-match"),
             orphan_stub_prune=self.script("prune_orphan_stubs.py") is not None)
@@ -502,12 +475,13 @@ class KiCadRoutingToolsBackend:
                 ok=False, backend=self.name,
                 reason=f"power_nets ({len(power_nets)}) and power_net_widths "
                        f"({len(power_widths)}) must pair one-to-one")
-        # SR-411 lane 3: refuse bus routing on a checkout that predates it, with a
+        # SR-411 lane 3: refuse bus routing on a checkout that cannot do it, with a
         # named reason. Without this the opt-in flag reaches argparse as an
         # `unrecognized arguments` hard error surfaced in ``reason`` — the
         # version-guard gap the lane-1 review flagged.
         # #632: and a guide corridor, likewise.
-        if (why := self._bus_refusal(options) or self._guide_refusal(options)) is not None:
+        if (why := _krt_bus.bus_refusal(self, options, "route.py")
+                or self._guide_refusal(options)) is not None:
             return AutorouterResult(ok=False, backend=self.name, reason=why)
         # SR-1609: upstream 0.22's route.py has no --stitch-planes (the flag was
         # fork-only, and passing it is an argparse hard error). The pinned fork
@@ -587,7 +561,7 @@ class KiCadRoutingToolsBackend:
             cmd += ["--add-teardrops"]
         if options.get("stitch_planes") and not post_stitch:
             cmd += ["--stitch-planes"]
-        cmd += self._bus_flags(options) + guide_flags
+        cmd += _krt_bus.bus_flags(options) + guide_flags
         cmd += self._project_writeback_flags("route.py", options)
         cmd += self._escalation_flags(options)
         # SR-1824: signal tracks stay off the board's plane layers unless the
@@ -806,13 +780,14 @@ class KiCadRoutingToolsBackend:
                            "to route with polarity swaps that could not be "
                            "applied to the schematic")
         # SR-411 lanes 3/4 — same named-refusal guard as route_pcb's --bus.
-        for opt, flag in (("bus", "--bus"), ("ac_couple_match", "--ac-couple-match")):
-            if options.get(opt) and not self._script_speaks("route_diff.py", flag):
-                return AutorouterResult(
-                    ok=False, backend=self.name,
-                    reason=f"{self.dir}/route_diff.py has no {flag} flag — this "
-                           f"KRT checkout ({self.version}) predates it; update "
-                           f"the submodule or drop options['{opt}'].")
+        refusal = _krt_bus.bus_refusal(self, options, "route_diff.py")
+        if options.get("ac_couple_match") and not self._script_speaks(
+                "route_diff.py", "--ac-couple-match"):
+            refusal = (f"{self.dir}/route_diff.py has no --ac-couple-match flag — this "
+                       f"KRT checkout ({self.version}) predates it; update the "
+                       "submodule or drop options['ac_couple_match'].")
+        if refusal:
+            return AutorouterResult(ok=False, backend=self.name, reason=refusal)
         pcb_out.parent.mkdir(parents=True, exist_ok=True)
         # Same contract as route_pcb: route a copy at pcb_out in place
         # (--overwrite); pcb_in is never touched.
@@ -892,7 +867,7 @@ class KiCadRoutingToolsBackend:
         # byte-identical with it off (route_diff.py's own note at the gather).
         if options.get("ac_couple_match"):
             cmd += ["--ac-couple-match"]
-        cmd += self._bus_flags(options)
+        cmd += _krt_bus.bus_flags(options)
         cmd += self._project_writeback_flags("route_diff.py", options)
         if sch_dir is not None:
             cmd += ["--schematic-dir", str(sch_dir)]

@@ -12,6 +12,9 @@ rather than hardcoded True (unlike lanes 1-2), because an env-pointed
 ``KICAD_ROUTING_TOOLS_DIR`` can legitimately be older than the pinned submodule
 — measured on this box: the default ``~/.local/opt/KiCadRoutingTools`` speaks
 ``--bus`` but has neither ``--ac-couple-match`` nor ``prune_orphan_stubs.py``.
+
+KRT 0.25 still takes ``--bus`` and does nothing with it (#908), so bus routing
+counts as served only where ``--bus-attraction-radius`` is there too.
 """
 from __future__ import annotations
 
@@ -22,23 +25,28 @@ from types import SimpleNamespace
 import pytest
 
 from kicad_mcp.autorouter import routability as r
-from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
+from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend, _version_tuple
 
 #: SR-1615 — these fake checkouts run under the test interpreter; see the fixture.
 pytestmark = pytest.mark.usefixtures("fake_krt_interpreter_deps_ok")
 
 
-def _fake_krt(tmp_path: Path, *, bus: bool = True, ac_couple: bool = True,
+#: The bus flags a script declares: KRT 0.22 routes with them, 0.25 only takes them.
+_BUS_ROUTES = "add_argument('--bus')\nadd_argument('--bus-attraction-radius')\n"
+_BUS_RETIRED = "add_argument('--bus', help='taken and not used')\n"
+
+
+def _fake_krt(tmp_path: Path, *, bus: str = _BUS_ROUTES, ac_couple: bool = True,
               prune: bool = True) -> Path:
     """A checkout that passes ``available()``, with each lane-3/4/5 surface
     independently present or absent so the sniffers can be exercised."""
     d = tmp_path / "krt"
     (d / "rust_router").mkdir(parents=True)
     (d / "route.py").write_text(
-        "# stub\n" + ("add_argument('--bus')\n" if bus else ""))
+        "# stub\n" + bus)
     (d / "route_diff.py").write_text(
         "# stub add_argument('--polarity-swap-nets')\n"
-        + ("add_argument('--bus')\n" if bus else "")
+        + bus
         + ("add_argument('--ac-couple-match')\n" if ac_couple else ""))
     if prune:
         (d / "prune_orphan_stubs.py").write_text("# stub\n")
@@ -73,7 +81,7 @@ def test_capabilities_sniff_each_lane_independently(tmp_path):
             full.orphan_stub_prune) == (True, True, True)
 
     old = KiCadRoutingToolsBackend(
-        krt_dir=_fake_krt(tmp_path / "old", bus=False, ac_couple=False,
+        krt_dir=_fake_krt(tmp_path / "old", bus="", ac_couple=False,
                           prune=False),
         python=sys.executable).capabilities()
     assert (old.bus_routing, old.ac_couple_match,
@@ -142,12 +150,31 @@ def test_bus_on_old_checkout_refuses_by_name(tmp_path, monkeypatch):
     calls: list = []
     _patch_run(monkeypatch, calls)
     b = KiCadRoutingToolsBackend(
-        krt_dir=_fake_krt(tmp_path, bus=False), python=sys.executable)
+        krt_dir=_fake_krt(tmp_path, bus=""), python=sys.executable)
     out = tmp_path / "out.kicad_pcb"
     res = b.route_pcb(_board(tmp_path), out, options={"bus": True})
     assert res.ok is False
     assert "--bus" in res.reason and "predates" in res.reason
     # Refused BEFORE the copy: no half-made board left at the output path.
+    assert not out.exists()
+    assert calls == []
+
+
+@pytest.mark.parametrize("method", ["route_pcb", "route_diff_pairs"])
+def test_a_bus_flag_that_does_nothing_is_not_bus_routing(tmp_path, monkeypatch, method):
+    """#908: KRT 0.25 takes ``--bus`` and ignores it. A plain ``bus=True`` run
+    came back ok with nothing routed as a bus, and with an attraction radius it
+    died on an unknown flag. Both must be refused by name before anything runs."""
+    calls: list = []
+    _patch_run(monkeypatch, calls)
+    b = _backend(tmp_path, bus=_BUS_RETIRED)
+    assert b.capabilities().bus_routing is False
+    out = tmp_path / "out.kicad_pcb"
+    for options in ({"bus": True}, {"bus": True, "bus_attraction_radius": 1.0}):
+        res = getattr(b, method)(_board(tmp_path), out, options=options)
+        assert res.ok is False
+        assert "takes --bus and does nothing with it" in res.reason
+        assert "options['bus']" in res.reason
     assert not out.exists()
     assert calls == []
 
@@ -299,19 +326,19 @@ def test_wrapper_defaults_leave_both_off(tmp_path):
 
 @pytest.mark.freerouting
 def test_lanes_live_against_the_real_checkout():
-    """The pinned submodule must actually speak all three surfaces — this is
+    """The pinned submodule must actually speak these surfaces — this is
     what turns the sniffers from plausible into verified."""
     b = KiCadRoutingToolsBackend()
     ok, why = b.available()
     if not ok:
         pytest.skip(f"KRT unavailable: {why}")
     caps = b.capabilities()
-    if not (caps.bus_routing and caps.ac_couple_match
-            and caps.orphan_stub_prune):
+    # Bus routing left KRT with 0.25 (#908); the flag alone must not read as it.
+    assert caps.bus_routing is (_version_tuple(b.version) < (0, 25))
+    if not (caps.ac_couple_match and caps.orphan_stub_prune):
         pytest.skip(
-            f"resolved KRT {b.dir} ({b.version}) does not serve lanes 3-5 "
+            f"resolved KRT {b.dir} ({b.version}) does not serve lanes 4-5 "
             f"(an unported upstream or pre-0.18 checkout; the pinned "
-            f"fork line carries them, SR-1609): "
-            f"bus={caps.bus_routing} ac={caps.ac_couple_match} "
+            f"fork line carries them, SR-1609): ac={caps.ac_couple_match} "
             f"prune={caps.orphan_stub_prune}")
     assert b.script("prune_orphan_stubs.py") is not None
