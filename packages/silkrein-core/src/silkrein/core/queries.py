@@ -14,7 +14,7 @@ Functions:
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from . import ipc, region_geometry
 from .cli import KiCadCli
@@ -24,7 +24,7 @@ from .run_report import snapshot_error
 # --- small helpers shared across queries ---
 
 
-def _footprint_bbox_mm(board, fp) -> Optional[tuple[float, float, float, float]]:
+def _footprint_bbox_mm(board, fp) -> tuple[float, float, float, float] | None:
     """Return (x, y, w, h) mm for a footprint's bbox, or None if kipy refuses."""
     bb = board.get_item_bounding_box(fp)
     if bb is None:
@@ -55,7 +55,7 @@ def _build_pad_index(board) -> dict:
     return index
 
 
-def _fp_summary_extended(board, fp, pad_index: Optional[dict] = None) -> dict:
+def _fp_summary_extended(board, fp, pad_index: dict | None = None) -> dict:
     """Same shape as ipc._footprint_summary, plus bbox if available."""
     base = ipc._footprint_summary(fp)
     bb = _footprint_bbox_mm(board, fp)
@@ -68,13 +68,14 @@ def _fp_summary_extended(board, fp, pad_index: Optional[dict] = None) -> dict:
 
 
 def find_footprints(
-    value: Optional[str] = None,
-    ref_prefix: Optional[str] = None,
-    layer: Optional[str] = None,
-    in_rect_mm: Optional[list] = None,
-    on_net: Optional[str] = None,
-    fixed: Optional[bool] = None,
-    constraints_path: Optional[str] = None,
+    value: str | None = None,
+    ref_prefix: str | None = None,
+    layer: str | None = None,
+    in_rect_mm: list | None = None,
+    on_net: str | None = None,
+    fixed: bool | None = None,
+    constraints_path: str | None = None,
+    pcb_path: str | None = None,
 ) -> dict:
     """Filter footprints on the open board.
 
@@ -94,10 +95,16 @@ def find_footprints(
 
     Returns ``{ok, count, footprints}`` — the same shape as ``list_footprints``.
     """
+    if pcb_path:
+        from . import file_queries
+        return file_queries.find_footprints(
+            pcb_path, value=value, ref_prefix=ref_prefix, layer=layer,
+            in_rect_mm=in_rect_mm, on_net=on_net, fixed=fixed,
+            constraints_path=constraints_path)
     # Pure-argument validation first, before we reach for kipy — lets misuse
     # surface offline (useful for tests + for agents prototyping against a
     # disconnected environment).
-    fixed_refs: Optional[set[str]] = None
+    fixed_refs: set[str] | None = None
     if fixed is not None:
         if not constraints_path:
             return {
@@ -113,7 +120,9 @@ def find_footprints(
 
     board, err = ipc._connect_board()
     if err:
-        return err
+        return {**err, "source": "live",
+                "hint": ("find_footprints without pcb_path reads the board open in KiCad; "
+                         "KiCad is not running here. Pass pcb_path to read a file.")}
 
     layer_id = None
     if layer is not None:
@@ -128,7 +137,7 @@ def find_footprints(
             return {"ok": False, "reason": "in_rect_mm must be [x, y, w, h]"}
         target_rect = tuple(float(v) for v in in_rect_mm)
 
-    pads_on_net_ids: Optional[set[str]] = None
+    pads_on_net_ids: set[str] | None = None
     if on_net is not None:
         net = ipc._lookup_net(board, on_net)
         if net is None:
@@ -179,7 +188,7 @@ def find_footprints(
 
         out.append(summary)
 
-    return {"ok": True, "count": len(out), "footprints": out}
+    return {"ok": True, "source": "live", "count": len(out), "footprints": out}
 
 
 def _mm(v) -> tuple[float, float]:
@@ -198,7 +207,7 @@ def _track_entry(t) -> dict:
 # --- describe_net ---
 
 
-def describe_net(net_name: str) -> dict:
+def describe_net(net_name: str, pcb_path: str | None = None) -> dict:
     """Return pads, tracks, vias, and zones on the named net.
 
     Pads are resolved back to their parent footprint references via the
@@ -210,9 +219,15 @@ def describe_net(net_name: str) -> dict:
     not dropped: ``other`` counts it under its kipy type name and
     ``counts.other`` is their total.
     """
+    if pcb_path:
+        from . import file_queries
+        return file_queries.describe_net(net_name, pcb_path)
+
     board, err = ipc._connect_board()
     if err:
-        return err
+        return {**err, "source": "live",
+                "hint": ("describe_net without pcb_path reads the board open in KiCad; "
+                         "KiCad is not running here. Pass pcb_path to read a file.")}
 
     net = ipc._lookup_net(board, net_name)
     if net is None:
@@ -256,6 +271,7 @@ def describe_net(net_name: str) -> dict:
 
     return {
         "ok": True,
+        "source": "live",
         "net": net_name,
         "counts": {
             "pads": len(pads), "tracks": len(tracks),
@@ -319,7 +335,8 @@ def _region_zone(z, rect: region_geometry.Rect) -> dict | None:
     }
 
 
-def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float) -> dict:
+def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float,
+                    pcb_path: str | None = None) -> dict:
     """Return every footprint/track/via/zone reaching into an (x, y, w, h) rect in mm.
 
     Semantics (#249):
@@ -333,9 +350,15 @@ def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float) -> dict:
         ``filled_layers_in_region`` names the layers with copper there: an
         empty list is a rule area, an unfilled zone, or a gap in the pour.
     """
+    if pcb_path:
+        from . import file_queries
+        return file_queries.describe_region(x_mm, y_mm, w_mm, h_mm, pcb_path)
+
     board, err = ipc._connect_board()
     if err:
-        return err
+        return {**err, "source": "live",
+                "hint": ("describe_region without pcb_path reads the board open in KiCad; "
+                         "KiCad is not running here. Pass pcb_path to read a file.")}
 
     target = (float(x_mm), float(y_mm), float(w_mm), float(h_mm))
 
@@ -367,6 +390,7 @@ def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float) -> dict:
 
     return {
         "ok": True,
+        "source": "live",
         "region_mm": {"x": target[0], "y": target[1], "w": target[2], "h": target[3]},
         "counts": {
             "footprints": len(fps_out),
@@ -384,7 +408,7 @@ def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float) -> dict:
 # --- board_summary ---
 
 
-def _board_outline_bbox_mm(board) -> Optional[dict]:
+def _board_outline_bbox_mm(board) -> dict | None:
     """Compute the board outline bounding box from Edge.Cuts shapes."""
     from kipy.board_types import BoardLayer
     edge_cuts = BoardLayer.BL_Edge_Cuts
@@ -455,15 +479,21 @@ def _enabled_copper_layers(board) -> list[dict]:
     ]
 
 
-def board_summary(run_drc: bool = True) -> dict:
+def board_summary(run_drc: bool = True, pcb_path: str | None = None) -> dict:
     """Return headline dimensions, stackup, counts, and DRC summary.
 
     Cheap to call; the only expensive part is the optional DRC pass (turn off
     via ``run_drc=False`` for a quick counts-only view).
     """
+    if pcb_path:
+        from . import file_queries
+        return file_queries.board_summary(pcb_path, run_drc=run_drc)
+
     board, err = ipc._connect_board()
     if err:
-        return err
+        return {**err, "source": "live",
+                "hint": ("board_summary without pcb_path reads the board open in KiCad; "
+                         "KiCad is not running here. Pass pcb_path to read a file.")}
 
     counts = {
         "footprints": len(board.get_footprints()),
@@ -476,6 +506,7 @@ def board_summary(run_drc: bool = True) -> dict:
 
     result: dict[str, Any] = {
         "ok": True,
+        "source": "live",
         "copper_layer_count": board.get_copper_layer_count(),
         "copper_layers": _enabled_copper_layers(board),
         "outline_mm": _board_outline_bbox_mm(board),

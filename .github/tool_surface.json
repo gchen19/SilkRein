@@ -273,6 +273,7 @@
   },
   "autorouter_diagnostics": {},
   "board_summary": {
+   "pcb_path": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "run_drc": {"default": true, "type": "boolean"}
   },
   "bom_variants_supported": {},
@@ -602,7 +603,8 @@
    "z0_ohm": {"default": 50.0, "type": "number"}
   },
   "describe_net": {
-   "net_name": {"required": true, "type": "string"}
+   "net_name": {"required": true, "type": "string"},
+   "pcb_path": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null}
   },
   "describe_part": {
    "library_dir": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
@@ -617,6 +619,7 @@
   },
   "describe_region": {
    "h_mm": {"required": true, "type": "number"},
+   "pcb_path": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "w_mm": {"required": true, "type": "number"},
    "x_mm": {"required": true, "type": "number"},
    "y_mm": {"required": true, "type": "number"}
@@ -915,6 +918,7 @@
    "in_rect_mm": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
    "layer": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "on_net": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "pcb_path": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "ref_prefix": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "value": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null}
   },

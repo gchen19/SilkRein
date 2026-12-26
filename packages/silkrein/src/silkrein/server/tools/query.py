@@ -5,8 +5,6 @@ module REGISTERS its tools on the shared ``mcp`` instance.
 """
 from __future__ import annotations
 
-from typing import Optional
-
 from silkrein.server.mcp_app import (
     _describe_circuit,
     mcp,
@@ -16,15 +14,16 @@ from silkrein.server.mcp_app import (
 
 @mcp.tool()
 def find_footprints(
-    value: Optional[str] = None,
-    ref_prefix: Optional[str] = None,
-    layer: Optional[str] = None,
-    in_rect_mm: Optional[list] = None,
-    on_net: Optional[str] = None,
-    fixed: Optional[bool] = None,
-    constraints_path: Optional[str] = None,
+    value: str | None = None,
+    ref_prefix: str | None = None,
+    layer: str | None = None,
+    in_rect_mm: list | None = None,
+    on_net: str | None = None,
+    fixed: bool | None = None,
+    constraints_path: str | None = None,
+    pcb_path: str | None = None,
 ) -> dict:
-    """Filter footprints on the open board by value, ref prefix, layer, bbox, net, or fixed status.
+    """Filter footprints by value, ref prefix, layer, bbox, net, or fixed status.
 
     All filters are optional and AND-combined. Returns
     ``{ok, count, footprints}`` with bbox_mm attached to each footprint when
@@ -38,38 +37,43 @@ def find_footprints(
         value=value, ref_prefix=ref_prefix, layer=layer,
         in_rect_mm=in_rect_mm, on_net=on_net,
         fixed=fixed, constraints_path=constraints_path,
+        pcb_path=pcb_path,
     )
 
 
 @mcp.tool()
-def describe_net(net_name: str) -> dict:
+def describe_net(net_name: str, pcb_path: str | None = None) -> dict:
     """Return every pad / track / via / zone on the named net.
 
     Pads are resolved back to their parent footprint references. ``tracks``
     lists segments and arcs (``kind``; an arc has ``mid_mm``); any other item
-    type is counted by name in ``other``.
+    type is counted by name in ``other``. ``metrics`` adds track length by layer,
+    width range, via count, pad count, zone count and open copper islands.
+    Pass ``pcb_path`` to read a file; without it the board open in KiCad is read.
     """
-    return queries.describe_net(net_name)
+    return queries.describe_net(net_name, pcb_path=pcb_path)
 
 
 @mcp.tool()
-def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float) -> dict:
+def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float,
+                    pcb_path: str | None = None) -> dict:
     """Return the footprints / tracks / vias / zones that reach into the rect.
 
     Copper counts at its full width, so a track passing straight through is
     listed. Each track, arc and via says ``relation``: ``inside`` | ``crosses``.
     A zone's ``filled_layers_in_region`` names the layers with copper there.
     """
-    return queries.describe_region(x_mm, y_mm, w_mm, h_mm)
+    return queries.describe_region(x_mm, y_mm, w_mm, h_mm, pcb_path=pcb_path)
 
 
 @mcp.tool()
-def board_summary(run_drc: bool = True) -> dict:
+def board_summary(run_drc: bool = True, pcb_path: str | None = None) -> dict:
     """Headline dims, stackup, counts, and DRC summary for the open board.
 
     Set ``run_drc=False`` for a counts-only view without the ~1s DRC cost.
+    Pass ``pcb_path`` to read a ``.kicad_pcb`` file with no KiCad window open.
     """
-    return queries.board_summary(run_drc=run_drc)
+    return queries.board_summary(run_drc=run_drc, pcb_path=pcb_path)
 
 
 # --- Phase 4a authoring: JSON circuit spec → .kicad_pcb ---
