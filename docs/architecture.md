@@ -303,7 +303,7 @@ surface. It decides nothing about a design.
    - `sexpr.py` imports `sexpdata` at module level, and `numpy` is imported by
      `copper_raster`, `drc_anchor_canon`, `zone_fill_transplant`, `line_models` and
      others. Route likewise declares only `silkrein-core`, yet imports `numpy`
-     (`ar/fanout_repair.py:46`).
+     (`ar/fanout_repair.py:50`).
    - Every third-party dependency lives only in `kicad_mcp/pyproject.toml`. No
      `silkrein-*` package declares one [V, all 11 checked].
    - [I] A standalone `pip install silkrein-core` cannot `import silkrein.core.sexpr`.
