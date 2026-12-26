@@ -37,10 +37,10 @@ def clamps(m):
 
 def guarded(m, nets):
     """``{net: [(part, pad)]}``: the pins of the clamp and of the connector it protects on each of
-    these."""
+    the signals among these. A supply that they share has its symbols."""
     guards, out = clamps(m), {}
     plugs = {r for r in m.dev if m.d.kinds.get(r) in PLUGS}
-    on = {n: {r for r, _p in m.nodes_of.get(n, ())} for n in sorted(nets)}
+    on = {n: {r for r, _p in m.nodes_of.get(n, ())} for n in sorted(nets) if m.c(n) == "S"}
     on = {n: rs for n, rs in on.items() if rs & guards and rs & plugs}
     ranks = {c: _ranked(m, c, [rs & plugs for rs in on.values() if c in rs])
              for c in guards} if on else {}  # fmt: skip
