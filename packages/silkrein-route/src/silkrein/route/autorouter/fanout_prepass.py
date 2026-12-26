@@ -48,6 +48,7 @@ from silkrein.core import sexpr
 from silkrein.core.drc import stage_design_rules
 
 from .dsn_si import FixedVia, FixedWire
+from .fanout_hole_room import keep_with_room, tool_hole_to_hole_mm
 from .routability import _find_krt_dir, _find_krt_python, _resolve_script
 
 # The fanout primitive's own defaults (qfp_dogbone_fanout.py).
@@ -132,6 +133,7 @@ class FanoutResult:
     copper: FanoutCopper = field(default_factory=FanoutCopper)  # exact, to stamp
     n_dogbones: int = 0
     stderr: str = ""
+    refused: list = field(default_factory=list)       # dogbones too near a hole (#904)
 
     def to_dict(self) -> dict:
         return {
@@ -141,6 +143,7 @@ class FanoutResult:
             "n_dogbones": self.n_dogbones,
             "n_fixed_wires": len(self.fixed_wires),
             "n_fixed_vias": len(self.fixed_vias),
+            **({"refused_for_hole_room": list(self.refused)} if self.refused else {}),
         }
 
 
@@ -287,6 +290,7 @@ def generate_fanout(
             "--inner-layer", inner_layer, "--surface", surface,
             "--via-size", str(via_size), "--via-drill", str(via_drill),
             "--stub-width", str(stub_width), "--clearance", str(clearance),
+            "--hole-to-hole-clearance", str(tool_hole_to_hole_mm(pcb)),
             "--exclude-nets", *exclude,
         ]
         if components:
@@ -312,6 +316,8 @@ def generate_fanout(
     vias = _parse_vias(out_text, out_id2name)
     new_segs = [segs[u] for u in segs if u not in seg_before]
     new_vias = [vias[u] for u in vias if u not in via_before]
+    new_segs, new_vias, refused = keep_with_room(
+        pcb, new_segs, new_vias, [vias[u] for u in vias if u in via_before], clearance=clearance)
 
     fixed_wires: list[FixedWire] = []
     copper = FanoutCopper()
@@ -329,10 +335,11 @@ def generate_fanout(
         fixed_vias.append(FixedVia(net=v["net"], at_mm=v["at"], wire_type="fix"))
         copper.vias.append(v)
 
-    comps = _components_from_log(proc.stdout) or (components or [])
     return FanoutResult(
-        ok=True, components=comps, fixed_wires=fixed_wires, fixed_vias=fixed_vias,
+        ok=True, components=_components_from_log(proc.stdout) or (components or []),
+        fixed_wires=fixed_wires, fixed_vias=fixed_vias,
         copper=copper, n_dogbones=len(copper.vias), stderr=proc.stderr[-2000:],
+        refused=refused,
     )
 
 

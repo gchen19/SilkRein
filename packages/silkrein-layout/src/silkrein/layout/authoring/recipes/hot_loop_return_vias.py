@@ -117,7 +117,8 @@ def _guarded_return_vias(ledger, pcb_path, cli, *, via_size_mm, via_drill_mm,
     the cap's ``ref``. A candidate past the cap's count was never going to be
     placed, so it is not reported."""
     def key(p):
-        return (round(p[0], 3), round(p[1], 3))
+        # by way of the 4 decimals a refusal is recorded with, so both round alike (#904)
+        return (round(round(p[0], 4), 3), round(round(p[1], 4), 3))
 
     pool = [FixedVia(net=net, at_mm=p, wire_type=wire_type)
             for _ref, net, positions, _want in ledger for p in positions]

@@ -51,6 +51,7 @@ from silkrein.core import escape_plan
 from silkrein.core.authoring.board_spec_fabs import FAB_PROFILES
 from silkrein.core.authoring.fab_profile_name import resolved_key
 from silkrein.core.authoring.hole_room import hole_room, pad_hole_need, read_hole_room
+from silkrein.core.authoring.pad_holes import PadHole
 
 # The cap-box test is core's since SR-3089 (fanout shares it); re-exported here.
 from silkrein.core.escape_plan import CAP_BOX_TOL, in_cap_box  # noqa: F401
@@ -124,6 +125,12 @@ class Ball:
     # #896: the pad's own hole, centred on ``local_at``, and its KiCad pad type
     drill: float = 0.0
     kind: str = "smd"
+    # #904: that hole as drilled, footprint frame; ``drill`` is a slot's larger axis
+    hole: PadHole | None = None
+
+    def __post_init__(self) -> None:
+        if self.hole is None and self.drill > 0.0:
+            object.__setattr__(self, "hole", PadHole.round(self.local_at, self.drill))
 
     def edge_gap(self, x: float, y: float) -> float:
         """Distance from ``(x, y)`` (footprint frame) to this land's copper edge."""
@@ -423,7 +430,8 @@ def _field_pads(board: PlacedBoard, part, balls: list[Ball]) -> tuple:
             net = pad.net if _is_netted(pad.net) else ""
             out.append(Ball(pad.name, (lx, ly), (w, h), False, net,
                             str(board.net_class(net).get("name", "Default")),
-                            bool(pad.through), drill=pad.drill_mm, kind=pad.kind))
+                            bool(pad.through), drill=pad.drill_mm, kind=pad.kind,
+                            hole=pad.hole and pad.hole.moved(part.to_local)))
     return tuple(out)
 
 
@@ -501,8 +509,8 @@ def _site(ball: Ball, sx: float, sy: float, balls: list[Ball], cls: dict, classe
     for o in balls:
         if o is ball:
             continue
-        to_hole = math.hypot(sx - o.local_at[0], sy - o.local_at[1]) - o.drill / 2
-        if o.drill:
+        to_hole = o.hole.gap(sx, sy) if o.hole else math.inf
+        if o.hole:
             want, actual = floors["min_hole_to_hole"], to_hole - drill / 2
             if worst is None or actual - want < worst[2] - worst[1]:
                 worst = ("min_hole_to_hole", want, actual, o.num)

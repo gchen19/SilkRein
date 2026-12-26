@@ -60,6 +60,7 @@ from silkrein.core.drc import stage_design_rules
 from silkrein.core.run_report import timed_out
 
 from .fanout_caps import _on_layer, _pad_gap, connect_backside_caps, pad_hole_misfit
+from .fanout_hole_room import refused_warning
 from .fanout_prepass import (
     FanoutCopper,
     _net_id_to_name,
@@ -272,10 +273,10 @@ def _judge_segments(ref: str, segs: list[dict], vias: list[dict], check, arr: di
             if gap < need - 1e-6 and (worst is None or gap - need < worst[0]):
                 worst = (gap - need, {"rule": "clearance", "need_mm": round(need, 4),
                                       "actual_mm": round(gap, 4), "against": pad.name})
-            if not pad.drill_mm:
+            if not pad.hole:
                 continue
             rule, need = pad_hole_need(floors, pad.kind, pad.drill_mm)
-            gap = min(math.dist(p, pad.at) for p in pts) - pad.drill_mm / 2.0 - half
+            gap = pad.hole.track_gap(s["start"], s["end"]) - half
             if gap < need - 1e-6 and (worst is None or gap - need < worst[0]):
                 worst = (gap - need, {"rule": rule, "need_mm": round(need, 4),
                                       "actual_mm": round(gap, 4), "against": pad.name})
@@ -692,6 +693,7 @@ def fanout_board(
     if mode in ("perimeter", "all"):
         entry, p_segs, p_vias = _fan_perimeter(pcb, board, array_refs, parts, timeout_s)
         entries.append(entry)
+        warnings += refused_warning(entry.get("refused_for_hole_room"))
         segs += p_segs
         vias += p_vias
     copper = FanoutCopper(segments=segs, vias=vias)

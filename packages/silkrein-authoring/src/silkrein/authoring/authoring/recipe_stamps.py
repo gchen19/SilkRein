@@ -9,6 +9,7 @@ verbatim.
 """
 from typing import TYPE_CHECKING
 
+from silkrein.core.authoring.pad_holes import declined_vias_text
 from silkrein.core.run_report import NO_REPORT
 
 # Phase 16 Thread C, slice 5 — opt-in post-route return-path stitch via. Not a
@@ -496,14 +497,7 @@ def declined_via_warnings(report) -> list:
                        "on them, so nobody knows whether they are legal; build again")
         if not recs:
             continue
-        where = ", ".join(
-            f"{r['net']} at ({r['at_mm'][0]}, {r['at_mm'][1]})"
-            + (f" [{'/'.join(c['pad'] for c in r['conflicts'])}]"
-               if r.get("conflicts") else f" [{'/'.join(r.get('drc_types') or ())}]")
-            for r in recs)
-        out.append(f"{what}: {len(recs)} "
-                   f"via(s) not placed — the ring would touch or crowd another "
-                   f"net's copper: {where}")
+        out.append(f"{what}: {len(recs)} via(s) not placed — {declined_vias_text(recs)}")
     return out
 
 

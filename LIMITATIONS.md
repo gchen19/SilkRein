@@ -5467,13 +5467,28 @@ one ring minimum for vias and pads. A build on a JLC profile therefore adds a
   the board's 0.25 mm. Routers do not read it; the ring plus the clearance normally
   leaves more. A class at the 0.127 mm minimum beside a 0.15 mm ring leaves 0.277 mm,
   which DRC then reports.
-- **Which via placers read it (#896)**: the BGA fanout, the vias of the caps under an
-  array, return-path vias and RF fences, all through `authoring/hole_room.py`. The recipe
-  stamps ask KiCad's DRC. Not `route_rf_chain`'s ground vias, targeted stitching, the
-  perimeter (QFN / QFP) fanout or the recipe stamps on a machine without `kicad-cli`:
-  beside a plated pad those keep the copper clearance or 0.25 mm, so a via of theirs can
-  fail DRC there. The default via at the 0.15 mm clearance from a pad with a 0.15 mm ring
-  meets the 0.28 mm, but leaves 0.45 mm between the two holes where the board asks 0.50.
+- **Which via placers read it (#896, #904)**: the BGA fanout, the vias of the caps under an
+  array, return-path vias, RF fences, `route_rf_chain`'s ground vias, both stitch styles and
+  the wide-net vias of `build_pcb`, the perimeter (QFN / QFP) fanout, and the recipe vias that
+  do not ask KiCad's DRC: the default one return via per capacitor, and every return, sense or
+  wide-net via on a machine without `kicad-cli`. All read
+  `authoring/hole_room.py`; `authoring/pad_holes.py` does the arithmetic. A site given up is
+  named in the result with the rule, its distance and the one there: `refused_for_hole_room`,
+  or `hole_room` in a `…_declined` record.
+- **A slot is measured as a slot**, but its distance to a via's hole is held to the board's
+  hole-to-hole rule, which KiCad's DRC tests between round holes only. A via beside a slot can
+  be refused where DRC would pass it.
+- **Recipe vias that do not ask KiCad's DRC** are checked against pads, pad holes and vias. Tracks,
+  zones, rule areas and the board edge are not looked at.
+- **The perimeter fanout tool lets go of 5 % of every distance.** What it places is judged
+  again beside drilled pads and against other vias' holes; the clearance to an SMD pad is not,
+  and can come out 0.1425 mm where 0.15 is asked. DRC reports it.
+- **Freerouting is told nothing of holes** (`autorouter/hole_room_dsn.py`). A via's hole is
+  kept from copper by the via's ring plus the class clearance, so a thin-ring via (0.45 / 0.30)
+  is widened in the DSN until that is 0.28 mm on a board with component holes. A via's hole and
+  a pad's hole are not kept apart: the default via at the 0.15 mm clearance from a pad with a
+  0.15 mm ring leaves 0.45 mm between them where the board asks 0.50, and DRC reports it after
+  the route. KRT and Trouting do not read the rule either.
 - **Holes of up to 0.30 mm are taken for vias**, and keep the via ring rule. The
   stock `_ThermalVias` footprints need this: their 0.5 mm pads on 0.2 mm holes at the
   rim of the ground pad miss 0.18.
