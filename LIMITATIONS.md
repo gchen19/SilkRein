@@ -3631,7 +3631,8 @@ registry but kept OUT of `DEFAULT_BACKEND_ORDER`.
   `ceil(N/10)` calls. `not_found` names the numbers Mouser does not have,
   `not_checked` those whose call failed (#887); `price_bom_mouser` has both too
   (#922). The two searches ignore punctuation, so `MAX3232ESE` is found as
-  `MAX3232ESE+`; `price_bom_mouser` orders the number as written and calls it not found.
+  `MAX3232ESE+`; `price_bom_mouser` orders the number as written and calls it not found,
+  and Mouser's own numbers (`595-LM358P`) too (#938).
 - **`price_bom_mouser`** — live BOM sourcing rollup
   (`authoring/mouser_sourcing.py`): per line the pieces needed, bought and left
   over, their cost, stock, lead time and alternates; a total; not-found /
