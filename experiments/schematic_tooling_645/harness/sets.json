@@ -1,0 +1,63 @@
+{
+ "instrument_sha": "387b44e20bf0db362e3df374b8f3c3530675dbf7",
+ "sets": {
+  "seen": {
+   "why": "development fixtures of the rule layout: a trend line for each commit, never evidence of quality",
+   "held_out": false,
+   "specs": [
+    "timer_555_pwm",
+    "opamp_sallen_key",
+    "ldo_3v3_board",
+    "usb_front_end_micro",
+    "mcu_quad_decoupling",
+    "bq25622_charger"
+   ],
+   "root": "kicad_mcp/tests/datasets/hand_authored_references/{}/spec.json"
+  },
+  "open": {
+   "why": "not named in the rule-layout work up to the instrument commit, but public in this repository since autumn: may be run on every commit, not proof of generalisation",
+   "held_out": false,
+   "specs": [
+    "afe4ch",
+    "rp2040_min",
+    "rs485_node",
+    "daq_node"
+   ],
+   "root": "experiments/authoring_ab_1792/specs/{}.spec.json"
+  },
+  "held_small": {
+   "why": "the locked test half of experiments/open_schematics_366 (3 to 15 parts, drawn by strangers)",
+   "held_out": true,
+   "source": "open_schematics_366:test",
+   "per_look": 25
+  },
+  "held_large": {
+   "why": "the TEST half of experiments/sealed_large_1777 that is in this repository (25 sheets, 9 to 40 parts, cut from real designs). Not named in the rule-layout work. Used once before, by experiments/arm_e_1814 on the engine of September 2026.",
+   "held_out": true,
+   "source": "sealed_large_1777:test",
+   "per_look": 9
+  },
+  "agent_stage1": {
+   "why": "stage 1 of the agent arms: two small sheets from the sealed DEV half, first in the fixed hash order, and the four round-7 circuits",
+   "held_out": false,
+   "pool": "sealed_large_1777:dev<=15",
+   "take": 2,
+   "plus": [
+    "afe4ch",
+    "rp2040_min",
+    "rs485_node",
+    "daq_node"
+   ]
+  },
+  "agent_stage2": {
+   "why": "stage 2 of the agent arms: the last six of the sealed TEST half in the fixed hash order, which no look uses",
+   "held_out": true,
+   "pool": "sealed_large_1777:test",
+   "take": -6
+  }
+ },
+ "looks": {
+  "held_small": 2,
+  "held_large": 2
+ }
+}

@@ -1,0 +1,154 @@
+{
+ "P_opus/afe4ch": {
+  "decoupling capacitor not tied to its chip": false,
+  "feedback or regulator output not wired": false,
+  "pull-up or pull-down not wired to its pin": true,
+  "input filter not wired to its connector": false,
+  "ground written as text": false
+ },
+ "A_opus/afe4ch": {
+  "decoupling capacitor not tied to its chip": true,
+  "feedback or regulator output not wired": false,
+  "pull-up or pull-down not wired to its pin": false,
+  "input filter not wired to its connector": false,
+  "ground written as text": false
+ },
+ "P_opus/rs485_node": {
+  "decoupling capacitor not tied to its chip": false,
+  "pull-up or pull-down not wired to its pin": true,
+  "crystal not wired to the chip": false,
+  "input filter not wired to its connector": false,
+  "ground written as text": false
+ },
+ "A_opus/rs485_node": {
+  "decoupling capacitor not tied to its chip": false,
+  "pull-up or pull-down not wired to its pin": true,
+  "crystal not wired to the chip": true,
+  "input filter not wired to its connector": true,
+  "ground written as text": false
+ },
+ "P_opus/rp2040_min": {
+  "decoupling capacitor not tied to its chip": true,
+  "pull-up or pull-down not wired to its pin": false,
+  "crystal not wired to the chip": false,
+  "protection diode not wired to its connector": true,
+  "ground written as text": false
+ },
+ "A_opus/rp2040_min": {
+  "decoupling capacitor not tied to its chip": true,
+  "pull-up or pull-down not wired to its pin": true,
+  "crystal not wired to the chip": false,
+  "protection diode not wired to its connector": true,
+  "ground written as text": false
+ },
+ "P_opus/daq_node": {
+  "decoupling capacitor not tied to its chip": true,
+  "feedback or regulator output not wired": false,
+  "pull-up or pull-down not wired to its pin": true,
+  "crystal not wired to the chip": false,
+  "protection diode not wired to its connector": true,
+  "ground written as text": false
+ },
+ "A_opus/daq_node": {
+  "decoupling capacitor not tied to its chip": true,
+  "feedback or regulator output not wired": false,
+  "pull-up or pull-down not wired to its pin": true,
+  "crystal not wired to the chip": false,
+  "protection diode not wired to its connector": true,
+  "ground written as text": false
+ },
+ "P_opus/jetson_agx_thor_baseboard_usb_hub_blk4": {
+  "ground written as text": false
+ },
+ "A_opus/jetson_agx_thor_baseboard_usb_hub_blk4": {
+  "ground written as text": false
+ },
+ "P_opus/solar_charger_charge_and_usb_pd_blk2": {
+  "decoupling capacitor not tied to its chip": false,
+  "feedback or regulator output not wired": true,
+  "pull-up or pull-down not wired to its pin": false,
+  "ground written as text": false
+ },
+ "A_opus/solar_charger_charge_and_usb_pd_blk2": {
+  "decoupling capacitor not tied to its chip": false,
+  "feedback or regulator output not wired": false,
+  "pull-up or pull-down not wired to its pin": false,
+  "ground written as text": false
+ },
+ "P_sonnet/afe4ch": {
+  "decoupling capacitor not tied to its chip": true,
+  "feedback or regulator output not wired": false,
+  "pull-up or pull-down not wired to its pin": true,
+  "input filter not wired to its connector": true,
+  "ground written as text": false
+ },
+ "A_sonnet/afe4ch": {
+  "decoupling capacitor not tied to its chip": false,
+  "feedback or regulator output not wired": false,
+  "pull-up or pull-down not wired to its pin": false,
+  "input filter not wired to its connector": true,
+  "ground written as text": false
+ },
+ "P_sonnet/rs485_node": {
+  "decoupling capacitor not tied to its chip": true,
+  "pull-up or pull-down not wired to its pin": true,
+  "crystal not wired to the chip": false,
+  "input filter not wired to its connector": true,
+  "ground written as text": false
+ },
+ "A_sonnet/rs485_node": {
+  "decoupling capacitor not tied to its chip": true,
+  "pull-up or pull-down not wired to its pin": true,
+  "crystal not wired to the chip": true,
+  "input filter not wired to its connector": true,
+  "ground written as text": true
+ },
+ "P_sonnet/rp2040_min": {
+  "decoupling capacitor not tied to its chip": true,
+  "pull-up or pull-down not wired to its pin": true,
+  "crystal not wired to the chip": false,
+  "protection diode not wired to its connector": true,
+  "ground written as text": false
+ },
+ "A_sonnet/rp2040_min": {
+  "decoupling capacitor not tied to its chip": true,
+  "pull-up or pull-down not wired to its pin": true,
+  "crystal not wired to the chip": true,
+  "protection diode not wired to its connector": true,
+  "ground written as text": true
+ },
+ "P_sonnet/daq_node": {
+  "decoupling capacitor not tied to its chip": true,
+  "feedback or regulator output not wired": false,
+  "pull-up or pull-down not wired to its pin": true,
+  "crystal not wired to the chip": false,
+  "protection diode not wired to its connector": true,
+  "ground written as text": false
+ },
+ "A_sonnet/daq_node": {
+  "decoupling capacitor not tied to its chip": true,
+  "feedback or regulator output not wired": true,
+  "pull-up or pull-down not wired to its pin": true,
+  "crystal not wired to the chip": true,
+  "protection diode not wired to its connector": true,
+  "ground written as text": false
+ },
+ "P_sonnet/jetson_agx_thor_baseboard_usb_hub_blk4": {
+  "ground written as text": false
+ },
+ "A_sonnet/jetson_agx_thor_baseboard_usb_hub_blk4": {
+  "ground written as text": false
+ },
+ "P_sonnet/solar_charger_charge_and_usb_pd_blk2": {
+  "decoupling capacitor not tied to its chip": true,
+  "feedback or regulator output not wired": true,
+  "pull-up or pull-down not wired to its pin": false,
+  "ground written as text": false
+ },
+ "A_sonnet/solar_charger_charge_and_usb_pd_blk2": {
+  "decoupling capacitor not tied to its chip": false,
+  "feedback or regulator output not wired": true,
+  "pull-up or pull-down not wired to its pin": false,
+  "ground written as text": true
+ }
+}

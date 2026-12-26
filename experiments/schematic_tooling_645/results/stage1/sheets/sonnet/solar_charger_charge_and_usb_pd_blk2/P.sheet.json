@@ -1,0 +1,173 @@
+{
+ "parts": {
+  "U4": {
+   "at": [
+    101.6,
+    58.42
+   ],
+   "text": "above"
+  },
+  "C20": {
+   "at": [
+    66.04,
+    62.23
+   ],
+   "text": "left"
+  },
+  "L3": {
+   "at": [
+    78.74,
+    64.77
+   ],
+   "text": "left"
+  },
+  "C21": {
+   "at": [
+    175.26,
+    76.2
+   ],
+   "text": "right"
+  },
+  "C22": {
+   "at": [
+    193.04,
+    76.2
+   ],
+   "text": "right"
+  },
+  "R13": {
+   "at": [
+    152.4,
+    54.61
+   ],
+   "rot": 180,
+   "text": "right"
+  },
+  "C23": {
+   "at": [
+    165.1,
+    62.23
+   ],
+   "text": "right"
+  },
+  "R12": {
+   "at": [
+    152.4,
+    69.85
+   ],
+   "text": "left"
+  },
+  "TP1": {
+   "at": [
+    101.6,
+    101.6
+   ],
+   "text": "right"
+  },
+  "TP2": {
+   "at": [
+    127.0,
+    101.6
+   ],
+   "text": "right"
+  },
+  "TP3": {
+   "at": [
+    152.39999999999998,
+    101.6
+   ],
+   "text": "right"
+  },
+  "TP4": {
+   "at": [
+    177.79999999999998,
+    101.6
+   ],
+   "text": "right"
+  },
+  "TP5": {
+   "at": [
+    203.2,
+    101.6
+   ],
+   "text": "right"
+  },
+  "TP6": {
+   "at": [
+    228.6,
+    101.6
+   ],
+   "text": "right"
+  }
+ },
+ "nets": {
+  "+BATT": {
+   "style": "power"
+  },
+  "GND": {
+   "style": "power"
+  },
+  "+3V0": {
+   "style": "label"
+  },
+  "Net-(U4-EN)": {
+   "style": "wire"
+  },
+  "Net-(U4-LX)": {
+   "style": "wire"
+  },
+  "Net-(U4-RSEL/NC)": {
+   "style": "wire"
+  },
+  "VBUS": {
+   "style": "label"
+  },
+  "+VSYS": {
+   "style": "label"
+  },
+  "+5V": {
+   "style": "label"
+  },
+  "+VDC": {
+   "style": "label"
+  }
+ },
+ "labels": {
+  "U4.5": {
+   "at": [
+    149.86,
+    62.23
+   ],
+   "side": "right"
+  }
+ },
+ "wires": [
+  {
+   "net": "+3V0",
+   "pts": [
+    [
+     147.32,
+     60.96
+    ],
+    [
+     149.86,
+     60.96
+    ],
+    [
+     149.86,
+     62.23
+    ]
+   ]
+  }
+ ],
+ "notes": [
+  {
+   "text": "MAX38641 3V0 boost from battery; test points",
+   "at": [
+    88.9,
+    40.64
+   ],
+   "size": 2.0
+  }
+ ]
+}

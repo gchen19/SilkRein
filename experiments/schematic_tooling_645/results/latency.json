@@ -1,0 +1,362 @@
+{
+ "lmr33630": {
+  "parts": 10,
+  "steps": [
+   {
+    "step": "cold build",
+    "wall_s": 1426.47,
+    "cpu_s": 1248.85,
+    "load1": 13.9,
+    "ok": true,
+    "error": "",
+    "reuse": "searched"
+   },
+   {
+    "step": "rebuild, same spec (cache)",
+    "wall_s": 1.45,
+    "cpu_s": 1.23,
+    "load1": 20.0,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "render_schematic",
+    "wall_s": 0.82,
+    "cpu_s": 0.79,
+    "load1": 21.6,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "score_schematic (eyeball)",
+    "wall_s": 0.09,
+    "cpu_s": 0.09,
+    "load1": 21.6,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "kicad-cli erc",
+    "wall_s": 3.0,
+    "cpu_s": 12.43,
+    "load1": 21.6,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "kicad-cli netlist",
+    "wall_s": 0.67,
+    "cpu_s": 0.44,
+    "load1": 21.6,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "move_symbol (one part, 5.08 mm)",
+    "wall_s": 5.0,
+    "cpu_s": 26.5,
+    "load1": 23.4,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "rebuild, one sch_at_mm changed",
+    "wall_s": 1162.51,
+    "cpu_s": 1124.55,
+    "load1": 24.7,
+    "ok": true,
+    "error": "",
+    "reuse": "searched",
+    "pins": {
+     "asked": 1,
+     "kept": 1
+    }
+   }
+  ]
+ },
+ "timer_555_pwm": {
+  "parts": 9,
+  "steps": [
+   {
+    "step": "cold build",
+    "wall_s": 115.76,
+    "cpu_s": 115.2,
+    "load1": 16.0,
+    "ok": true,
+    "error": "",
+    "reuse": "searched"
+   },
+   {
+    "step": "rebuild, same spec (cache)",
+    "wall_s": 0.96,
+    "cpu_s": 0.96,
+    "load1": 14.6,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "render_schematic",
+    "wall_s": 0.68,
+    "cpu_s": 0.67,
+    "load1": 14.6,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "score_schematic (eyeball)",
+    "wall_s": 0.05,
+    "cpu_s": 0.06,
+    "load1": 14.6,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "kicad-cli erc",
+    "wall_s": 2.7,
+    "cpu_s": 12.35,
+    "load1": 14.6,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "kicad-cli netlist",
+    "wall_s": 0.6,
+    "cpu_s": 0.52,
+    "load1": 14.1,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "move_symbol (one part, 5.08 mm)",
+    "wall_s": 3.22,
+    "cpu_s": 25.34,
+    "load1": 14.1,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "rebuild, one sch_at_mm changed",
+    "wall_s": 113.3,
+    "cpu_s": 112.49,
+    "load1": 14.0,
+    "ok": true,
+    "error": "",
+    "reuse": "searched",
+    "pins": {
+     "asked": 1,
+     "kept": 1
+    }
+   }
+  ]
+ },
+ "afe4ch": {
+  "parts": 42,
+  "steps": [
+   {
+    "step": "cold build",
+    "wall_s": 228.89,
+    "cpu_s": 207.86,
+    "load1": 65.0,
+    "ok": true,
+    "error": "",
+    "reuse": "searched"
+   },
+   {
+    "step": "rebuild, same spec (cache)",
+    "wall_s": 1.47,
+    "cpu_s": 1.47,
+    "load1": 30.0,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "render_schematic",
+    "wall_s": 1.22,
+    "cpu_s": 1.21,
+    "load1": 30.0,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "score_schematic (eyeball)",
+    "wall_s": 0.33,
+    "cpu_s": 0.26,
+    "load1": 28.9,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "kicad-cli erc",
+    "wall_s": 2.14,
+    "cpu_s": 11.31,
+    "load1": 28.9,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "kicad-cli netlist",
+    "wall_s": 0.59,
+    "cpu_s": 0.57,
+    "load1": 28.9,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "move_symbol (one part, 5.08 mm)",
+    "wall_s": 3.21,
+    "cpu_s": 27.36,
+    "load1": 28.9,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "rebuild, one sch_at_mm changed",
+    "wall_s": 217.85,
+    "cpu_s": 198.91,
+    "load1": 28.4,
+    "ok": false,
+    "error": {
+     "code": "net_merged",
+     "message": "build_project: the emitted schematic's netlist (kicad-cli) merges 1 group(s) of spec nets \u2014 a short KiCad's ERC does not error on. Refusing (strict_net_merge=True). First: spec nets AMP1, GND are one net (GND) [AMP1: R4.1; GND: C1.2, C10.2, C11.2, C12.2, C2.2, C3.2, C4.2, C5.2]"
+    }
+   }
+  ]
+ },
+ "rp2040_min": {
+  "parts": 40,
+  "steps": [
+   {
+    "step": "cold build",
+    "wall_s": 328.68,
+    "cpu_s": 324.1,
+    "load1": 30.8,
+    "ok": true,
+    "error": "",
+    "reuse": "searched"
+   },
+   {
+    "step": "rebuild, same spec (cache)",
+    "wall_s": 2.12,
+    "cpu_s": 2.1,
+    "load1": 22.4,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "render_schematic",
+    "wall_s": 1.28,
+    "cpu_s": 1.28,
+    "load1": 22.4,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "score_schematic (eyeball)",
+    "wall_s": 0.47,
+    "cpu_s": 0.47,
+    "load1": 21.8,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "kicad-cli erc",
+    "wall_s": 2.55,
+    "cpu_s": 13.11,
+    "load1": 21.8,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "kicad-cli netlist",
+    "wall_s": 0.44,
+    "cpu_s": 0.45,
+    "load1": 21.8,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "move_symbol (one part, 5.08 mm)",
+    "wall_s": 4.12,
+    "cpu_s": 29.18,
+    "load1": 21.8,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "rebuild, one sch_at_mm changed",
+    "wall_s": 296.86,
+    "cpu_s": 293.75,
+    "load1": 20.8,
+    "ok": true,
+    "error": "",
+    "reuse": "searched",
+    "pins": {
+     "asked": 1,
+     "kept": 1
+    }
+   }
+  ]
+ },
+ "daq_node": {
+  "parts": 89,
+  "steps": [
+   {
+    "step": "cold build",
+    "wall_s": 1446.95,
+    "cpu_s": 1434.08,
+    "load1": 16.3,
+    "ok": true,
+    "error": "",
+    "reuse": "searched"
+   },
+   {
+    "step": "rebuild, same spec (cache)",
+    "wall_s": 2.95,
+    "cpu_s": 2.93,
+    "load1": 18.1,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "render_schematic",
+    "wall_s": 1.58,
+    "cpu_s": 1.57,
+    "load1": 17.1,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "score_schematic (eyeball)",
+    "wall_s": 0.82,
+    "cpu_s": 0.81,
+    "load1": 17.1,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "kicad-cli erc",
+    "wall_s": 2.43,
+    "cpu_s": 10.99,
+    "load1": 17.1,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "kicad-cli netlist",
+    "wall_s": 0.5,
+    "cpu_s": 0.47,
+    "load1": 16.5,
+    "ok": true,
+    "error": ""
+   },
+   {
+    "step": "move_symbol (one part, 5.08 mm)",
+    "wall_s": 0.16,
+    "cpu_s": 0.13,
+    "load1": 16.5,
+    "ok": false,
+    "error": "R45.2 would land on a wire of another net at (486.41, 127.0) \u2014 a short; pick another position"
+   }
+  ]
+ }
+}
