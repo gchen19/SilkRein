@@ -201,6 +201,17 @@ def test_a_wrong_word_is_refused_by_name(words, said):
     ("delete_tracks", {"ok": True, "drc_after": {"unconnected_items": [{}], "violations": []}},
      ("DONE", 0)),
     ("verify", {"erc_completeness": {"errors": None}, "drc": {}}, ("INCOMPLETE", 3)),
+    ("check_x", {"violations": [], "undecided": [{"net": "A"}]}, ("INCOMPLETE", 3)),
+    ("check_x", {"violation_count": 0, "waits_for_driver": [{"ref": "U1"}]}, ("INCOMPLETE", 3)),
+    ("export", {"gerbers": {"ok": True}, "drill": {"ok": True}}, ("DONE", 0)),
+    ("export", {"gerbers": {"ok": True}, "step": {"ok": False}}, ("FAILED", 2)),
+    ("export", {"gerbers": {"ok": True}, "bom": {"skipped": "no source"}}, ("INCOMPLETE", 3)),
+    ("export", {"gerbrs": {"skipped": "no source for gerbrs"}}, ("FAILED", 2)),
+    ("patch_route", {"ok": True, "open": 0, "new_errors": 0}, ("CLEAN", 0)),
+    ("patch_route", {"ok": True, "open": 5, "new_errors": 0}, ("FINDINGS", 1)),
+    ("patch_route", {"ok": True, "open": 0, "new_errors": 1}, ("FINDINGS", 1)),
+    ("patch_route", {"ok": True, "open": None, "new_errors": None}, ("INCOMPLETE", 3)),
+    ("patch_route", {"ok": False, "open": None, "new_errors": None}, ("FAILED", 2)),
 ])
 def test_the_verdict(name, result, expected):
     word, _, code = verdict.judge(name, result)
@@ -216,6 +227,29 @@ def test_a_parity_difference_is_a_finding_of_verify():
     word, why, code = verdict.judge("verify", result)
     assert (word, code) == ("FINDINGS", 1)
     assert "2 differences from the schematic" in why
+
+
+PASSED = {"status": "no_findings"}
+
+
+@pytest.mark.parametrize(("bring_up", "legibility", "expected", "named"), [
+    ({"checks": {"straps": PASSED}, "not_assessed": ["support_pins"]}, PASSED, 0, "support_pins"),
+    ({"status": "not_assessed", "checks": {"straps": {"status": "not_assessed"}},
+      "not_assessed": ["straps"]}, PASSED, 0, "nothing to judge: straps"),
+    ({"status": "failed", "error": "no netlist"}, PASSED, 3, "bring_up (no netlist)"),
+    ({"checks": {"straps": {"status": "failed", "error": "KeyError"}}},
+     PASSED, 3, "straps (KeyError)"),
+    ({"checks": {"voltage": {"status": "partly_assessed", "reason": "1 net"}}},
+     PASSED, 3, "voltage (1 net)"),
+    ({}, {"status": "partly_assessed", "not_scored": {"b.kicad_sch": "too big"}},
+     3, "b.kicad_sch (too big)"),
+])
+def test_verify_is_not_clean_when_something_was_left_out(bring_up, legibility, expected, named):
+    counts = {k: {"total": 0} for k in ("violations", "unconnected_items", "schematic_parity")}
+    _, why, code = verdict.judge("verify", {
+        "erc_completeness": {"errors": 0}, "drc": {"report": {"counts": counts}},
+        "bring_up": {"status": "partly_assessed", **bring_up}, "legibility": legibility})
+    assert (code, named in why) == (expected, True), why
 
 
 def test_the_short_result_fits_and_names_what_it_cut():

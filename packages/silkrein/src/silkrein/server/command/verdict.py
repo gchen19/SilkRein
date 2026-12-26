@@ -31,7 +31,8 @@ _WRONG = (("violations", "violation_count"), ("findings", "finding_count"),
           ("blockers",), ("unprotected",), ("crossings",))
 _LEFT_OUT = (("not_assessed",), ("not_checked", "unchecked"), ("undetermined",),
              ("not_compared",), ("uninspected",), ("unknown", "unknown_count"),
-             ("unverified_refs", "unverifiable_count"), ("ratings_unchecked",))
+             ("unverified_refs", "unverifiable_count"), ("ratings_unchecked",),
+             ("undecided", "undecided_count"), ("waits_for_driver",))
 _BAD_WHEN_FALSE = ("legal", "passed", "clean", "fits", "all_within_tolerance",
                    "all_within_budget", "all_matched", "all_continuous", "all_ok", "in_sync")
 _CHECKS = re.compile(r"^(check|verify|validate|audit|grade|enhanced_erc)_")
@@ -88,6 +89,17 @@ def _drc_line(report: dict) -> tuple[str, bool]:
     return line, bool(errors or unrouted or parity)
 
 
+def _unjudged(block: dict) -> list[str]:
+    """What a block of ``verify`` had before it and did not judge: a check that crashed or left
+    a pin or net open, a sheet that was not scored. A check in ``not_assessed`` is not one: it
+    found nothing on this board to look at."""
+    checks = block.get("checks") or {}
+    out = [f"{name} ({row.get('error') or row.get('reason') or 'left open'})"
+           for name, row in checks.items() if row.get("status") in ("failed", "partly_assessed")]
+    return out + [f"legibility of {sheet} ({why})"
+                  for sheet, why in (block.get("not_scored") or {}).items()]
+
+
 def _verify(r: dict) -> Verdict:
     said, gaps, bad = [], [], False
     erc, drc = r.get("erc_completeness") or {}, r.get("drc") or {}
@@ -102,7 +114,7 @@ def _verify(r: dict) -> Verdict:
         bad |= wrong
     else:
         gaps.append(f"DRC ({drc.get('reason') or (drc.get('stderr') or 'no board').strip()})")
-    partial = ""
+    idle: list[str] = []
     for name in ("bring_up", "legibility"):
         block = r.get(name) or {}
         status = block.get("status")
@@ -110,11 +122,11 @@ def _verify(r: dict) -> Verdict:
             what = block.get("with_findings") or block.get("kinds") or ["findings"]
             said.append(f"{name}: {_names(what)}")
             bad = True
-        elif status == "partly_assessed":
-            idle = _names(block.get("not_assessed") or [])
-            partial = f"; start-up checks with nothing to judge: {idle}"
-        elif status not in _GOOD:
+        elif status not in _GOOD and not block.get("checks") and status != "partly_assessed":
             gaps.append(f"{name} ({block.get('reason') or block.get('error') or 'did not run'})")
+        gaps += _unjudged(block)
+        idle += block.get("not_assessed") or []
+    partial = f"; start-up checks with nothing to judge: {_names(idle)}" if idle else ""
     why = "; ".join(said) + (f"; NOT ASSESSED: {'; '.join(gaps)}" if gaps else "") + partial
     if bad:
         return "FINDINGS", why, FINDINGS
@@ -149,6 +161,30 @@ def _unrouted(r: dict) -> Verdict:
         "CLEAN", "every net is routed", CLEAN)
 
 
+def _export(r: dict) -> Verdict:
+    """One row per kind asked for, and no word about the whole."""
+    rows = {k: v for k, v in r.items() if isinstance(v, dict)}
+    failed = [k for k, v in rows.items() if v.get("ok") is False]
+    skipped = [f"{k} ({v['skipped']})" for k, v in rows.items() if v.get("skipped")]
+    done = [k for k in rows if k not in failed and not rows[k].get("skipped")]
+    why = "; ".join(f"{said}: {_names(what, 12)}" for said, what in (
+        ("failed", failed), ("not written", skipped), ("written", done)) if what)
+    if failed or not done:
+        return "FAILED", why or "nothing was written", REFUSED
+    return ("INCOMPLETE", why, GAP) if skipped else ("DONE", why, CLEAN)
+
+
+def _patched(r: dict) -> Verdict:
+    """``patch_route``: its ``ok`` says that a board came back, not that it is clean."""
+    if r.get("ok") is False:
+        return "FAILED", "no board came back", REFUSED
+    left, new = r.get("open"), r.get("new_errors")
+    if left is None or new is None:
+        return "INCOMPLETE", str(r.get("drc_unrun") or "the new board was not graded"), GAP
+    why = f"{left} open connections, {new} new DRC errors"
+    return ("FINDINGS", why, FINDINGS) if left or new else ("CLEAN", why, CLEAN)
+
+
 def _changed_board(name: str, r: dict) -> Verdict:
     """A tool that changed a board and ran DRC on it. A router is judged by that DRC; any
     other edit did what it was asked, and the line says what DRC finds now."""
@@ -168,6 +204,8 @@ _OWN: dict[str, Callable[[dict], Verdict]] = {
     "design_review": _review,
     "score_schematic": _score,
     "list_unrouted_nets": _unrouted,
+    "export": _export,
+    "patch_route": _patched,
 }
 
 

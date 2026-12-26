@@ -47,8 +47,11 @@ full result: /tmp/silkrein-verify-rds0pmau.json
 
 So `silkrein verify board.kicad_pro` works as a CI step as it stands. Code 3 is not a pass: read
 what is named after `NOT ASSESSED`. A start-up check with nothing to judge (no boot pin on the board,
-say) is named on the line and does not change the code. A DRC warning is counted on the line and does
+say) is named on the line and does not change the code; one that crashed or left a pin or net open, and
+a sheet that was not scored, give code 3. A DRC warning is counted on the line and does
 not change it either; an unconnected item and a difference from the schematic do.
+
+`silkrein export` gives code 2 when a kind failed or nothing was written, and 3 when a kind was skipped.
 
 The verdict is only as good as the tool's result: a check that misses a fault gives exit code 0.
 
