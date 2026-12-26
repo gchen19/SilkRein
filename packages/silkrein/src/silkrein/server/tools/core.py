@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from silkrein.core.ignored_checks import ignored_fields
+from silkrein.core.ignored_checks import unclean_fields
 from silkrein.core.legacy_schematic import legacy_erc, legacy_sibling
 from silkrein.fab import fab_drawings, fab_interchange
 from silkrein.server import design_record_hooks, verify_summary
@@ -146,7 +146,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         drc = None
         drc_out = detached_board_result(pcb, exc)
     else:
-        drc_out = ({**drc.to_dict(), **ignored_fields(read_report(drc))} if drc
+        drc_out = ({**drc.to_dict(), **unclean_fields(read_report(drc))} if drc
                    else {"skipped": "no PCB found"})
     completeness = (_erc_completeness(read_report(erc)) if erc
                     else {"skipped": "no schematic found"})

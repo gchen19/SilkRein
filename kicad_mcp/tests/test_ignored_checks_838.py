@@ -165,6 +165,7 @@ def test_an_untouched_project_names_nothing_in_any_of_the_three(tmp_path):
     assert got["erc_completeness"]["clean"] is True
     assert "project_ignored_checks" not in got["erc_completeness"]
     assert "project_ignored_checks" not in got["drc"]
+    assert "clean" not in got["drc"]
     assert fab.export_fab_package(str(pro), str(tmp_path / "fab"),
                                   include_3d=False)["drc"]["verdict"] == "pass"
 
@@ -182,6 +183,7 @@ def test_a_clearance_error_hidden_by_ignore_is_no_pass_in_any_of_the_three(tmp_p
     drc = core.verify(str(pro))["drc"]
     assert drc["report"]["counts"]["violations"]["by_severity"].get("error") is None
     assert drc["project_ignored_checks"] == ["clearance"]
+    assert drc["clean"] is False            # ``ok`` is the exit code: this refuses it
 
     got = fab.export_fab_package(str(pro), str(tmp_path / "fab"), include_3d=False,
                                  strict_drc=True)
@@ -206,3 +208,16 @@ def test_an_open_pin_hidden_by_ignore_is_no_pass_in_the_review_or_verify(tmp_pat
     completeness = core.verify(str(pro))["erc_completeness"]
     assert (completeness["errors"], completeness["clean"]) == (0, False)
     assert completeness["project_ignored_checks"] == list(off)
+
+
+def test_the_design_record_of_a_drc_run_names_a_switched_off_check():
+    from silkrein.server import design_record_hooks as hooks
+
+    class _Run:
+        def __init__(self, ignored):
+            self.report = {"violations": [], "unconnected_items": [],
+                           "schematic_parity": [], "ignored_checks": ignored}
+
+    off = hooks._drc_outcome(_Run([{"key": "clearance"}]))
+    assert (off["errors"], off["clean"], off["project_ignored_checks"]) == (0, False, ["clearance"])
+    assert "clean" not in hooks._drc_outcome(_Run([]))

@@ -57,3 +57,10 @@ def ignored_fields(report: Any) -> dict:
     """``{project_ignored_checks, reason}`` for a result, or ``{}`` when none is off."""
     checks = project_ignored_checks(report)
     return {KEY: checks, "reason": ignored_reason(checks)} if checks else {}
+
+
+def unclean_fields(report: Any) -> dict:
+    """:func:`ignored_fields` with ``clean: False``, for a result whose own ``ok`` is only
+    the exit code of the run: a reader of ``ok`` finds the sibling that refuses it."""
+    fields = ignored_fields(report)
+    return {**fields, "clean": False} if fields else {}

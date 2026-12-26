@@ -18,6 +18,7 @@ from pathlib import Path
 
 from silkrein.analysis import design_records as dr
 from silkrein.analysis.traceability import design_inputs
+from silkrein.core.ignored_checks import unclean_fields
 from silkrein.core.run_report import read_report
 from silkrein.core.workspace import confine, workspace_root
 
@@ -201,7 +202,8 @@ def _drc_outcome(drc) -> dict:
     rows = report.get("violations") or []
     return {"errors": sum(r.get("severity") == "error" for r in rows),
             "violations": len(rows), "unconnected": len(report.get("unconnected_items") or []),
-            "parity": len(report.get("schematic_parity") or [])}
+            "parity": len(report.get("schematic_parity") or []),
+            **unclean_fields(report)}      # a check switched off is on the record too
 
 
 # --- part selections (#597) -------------------------------------------------------
