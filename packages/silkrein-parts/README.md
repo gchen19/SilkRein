@@ -1,5 +1,9 @@
 # silkrein-parts
 
+Part of [SilkRein](https://github.com/gchen19/SilkRein), an MCP server that lets AI agents design, verify and
+manufacture PCBs through KiCad 10. To use the server, install
+[`silkrein`](https://pypi.org/project/silkrein/); it brings this package with it.
+
 Everything about a single part: its footprint, symbol, 3D model and datasheet, and finding or generating them.
 
 | | |
@@ -26,7 +30,7 @@ Where a part goes on a board (layout) or in a schematic (schematic), and BOM and
 
 ## Version
 
-Its own, in `pyproject.toml`. It bumps only when this package changes; the `silkrein` bundle then bumps by at least as much and updates its `==` pin. Other packages depend on it with a compatible range (`~=`). Full rules: [`../VERSIONING.md`](../VERSIONING.md).
+Its own, in `pyproject.toml`. It bumps only when this package changes; the `silkrein` bundle then bumps by at least as much and updates its `==` pin. Other packages depend on it with a compatible range (`~=`). Full rules: [`packages/VERSIONING.md`](https://github.com/gchen19/SilkRein/blob/main/packages/VERSIONING.md).
 
 ## Status
 
@@ -45,5 +49,5 @@ SR-3091 (step 7) moved the symbol catalog (`authoring.sch.symbol_catalog`) out o
 Step 8 (SR-3092) moved the rest, including the pin-function tables (`firmware/pin_functions`). Every old `kicad_mcp` path is an alias of the moved module, importable until `kicad_mcp` is retired (#638).
 
 The package map, the layer table and the rules for adding code are in
-[`../README.md`](../README.md); `PACKAGE_RULES` in `.github/layer_ratchet.py` is the
+[`packages/README.md`](https://github.com/gchen19/SilkRein/blob/main/packages/README.md); `PACKAGE_RULES` in `.github/layer_ratchet.py` is the
 authority on which module belongs here.

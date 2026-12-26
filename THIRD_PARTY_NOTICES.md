@@ -9,8 +9,8 @@ for ported code is also kept inline in the ported source files.
 ## tscircuit/schematic-trace-solver
 
 - Project: https://github.com/tscircuit/schematic-trace-solver
-- License: MIT
-- Used in: `kicad_mcp/kicad_mcp/authoring/trace_solver/`
+- License: MIT (Copyright (c) 2024 tscircuit Inc.); the text is below
+- Used in: `packages/silkrein-schematic/src/silkrein/schematic/authoring/trace_solver/`
 
 The Phase 4d trace-solver pipeline (MST connection-pair grouping,
 elbow-variant trace generation, parallel-shift, smart label
@@ -33,6 +33,30 @@ than line-by-line transliterating the TypeScript — graph structures
 use NetworkX, geometry helpers reuse our existing
 `_segment_crosses_bbox` / pin-anchor types. Attribution is kept in
 the docstring of each ported function plus this file.
+
+```
+MIT License
+
+Copyright (c) 2024 tscircuit Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## pybis2spice test corpus (public IBIS sample files)
 

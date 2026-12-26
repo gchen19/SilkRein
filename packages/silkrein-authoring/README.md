@@ -1,5 +1,9 @@
 # silkrein-authoring
 
+Part of [SilkRein](https://github.com/gchen19/SilkRein), an MCP server that lets AI agents design, verify and
+manufacture PCBs through KiCad 10. To use the server, install
+[`silkrein`](https://pypi.org/project/silkrein/); it brings this package with it.
+
 Turning a circuit spec into a whole project: `build_project` and the stages it runs, plus design synthesis and review.
 
 | | |
@@ -28,7 +32,7 @@ Any single domain's engine: those are the L2 packages it calls.
 
 ## Version
 
-Its own, in `pyproject.toml`. It bumps only when this package changes; the `silkrein` bundle then bumps by at least as much and updates its `==` pin. Other packages depend on it with a compatible range (`~=`). Full rules: [`../VERSIONING.md`](../VERSIONING.md).
+Its own, in `pyproject.toml`. It bumps only when this package changes; the `silkrein` bundle then bumps by at least as much and updates its `==` pin. Other packages depend on it with a compatible range (`~=`). Full rules: [`packages/VERSIONING.md`](https://github.com/gchen19/SilkRein/blob/main/packages/VERSIONING.md).
 
 ## Status
 
@@ -40,5 +44,5 @@ them (a monkeypatch) is set on the moved package too.
 Run them as `python -m silkrein.authoring.review` and `python -m silkrein.authoring.review.calibration_run`.
 
 The package map, the layer table and the rules for adding code are in
-[`../README.md`](../README.md); `PACKAGE_RULES` in `.github/layer_ratchet.py` is the
+[`packages/README.md`](https://github.com/gchen19/SilkRein/blob/main/packages/README.md); `PACKAGE_RULES` in `.github/layer_ratchet.py` is the
 authority on which module belongs here.

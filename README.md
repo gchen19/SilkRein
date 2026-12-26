@@ -10,7 +10,7 @@ SilkRein exposes KiCad 10's CLI and IPC surfaces — plus a purpose-built
 spec-to-bundle authoring layer, a graph-drawing schematic generator (`sch_gd`),
 a top-down design synthesizer, a part-sourcing and generation stack, a
 multi-engine autorouter, an openEMS FDTD bridge, and bare-board fab quoting — as
-**258 Model Context Protocol tools** (release 0.1.0; count from the live server,
+**263 Model Context Protocol tools** (release 0.0.2; count from the live server,
 see [below](#what-an-agent-can-do)). An agent can go from a requirement or a
 JSON circuit description (or even a component datasheet) all the way to
 ERC/DRC-clean schematics, placed and autorouted boards, sourced BOMs with live
@@ -584,6 +584,16 @@ how they fit together; `layer_ratchet.py --which <module>` names a module's pack
 
 Requires **Python ≥ 3.11** and **KiCad 10** (for `kicad-cli` and IPC). On
 Ubuntu: `sudo add-apt-repository ppa:kicad/kicad-10.0-releases && sudo apt install kicad`.
+
+To use the server, install it from [PyPI](https://pypi.org/project/silkrein/) and
+[register it with your MCP client](packages/silkrein/README.md#install):
+
+```bash
+pip install silkrein                # add extras as in "silkrein[gerber,plot]"
+```
+
+(`kicad-mcp` on PyPI is a different project.) The rest of this section is for working on
+SilkRein, or for the setup scripts under `.github/`, which the packages do not include.
 
 ```bash
 git clone https://github.com/gchen19/SilkRein.git
