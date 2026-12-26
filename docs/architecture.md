@@ -1869,8 +1869,9 @@ It runs stages in this order:
    3. It warns when gerbonara is absent, which means degraded verification (SR-317), and when no
       sourcing backend is configured (SR-323).
 2. **DRC record** (`fab_drc.board_drc_record`, SR-2288). It runs `kicad-cli pcb drc` with
-   schematic parity into `drc.json`. The verdict is `pass`, `fail` or `unchecked`. The default
-   only warns; `strict_drc=True` turns findings into errors.
+   schematic parity into `drc.json`. The verdict is `pass`, `fail`, `incomplete`
+   (nothing found, but the project set a check to ignore) or `unchecked`. The default only
+   warns; `strict_drc=True` turns findings into errors.
 3. **Gerbers.** `cli.export_gerbers(check_zones=refill_zones)` plots the fab layers
    (`core.gerber_layers`; `extra_gerber_layers` adds others), then `_check_zone_refill`
    reports which layers' stored fill changed (SR-2309) and `fab_gerber_layers` warns about a

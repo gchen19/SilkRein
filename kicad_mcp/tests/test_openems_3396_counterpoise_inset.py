@@ -133,6 +133,22 @@ def test_the_emitted_board_is_drc_clean_stored_and_refilled(tmp_path, kind):
 
 
 @needs_cli
+@pytest.mark.parametrize("width", [0.2, 0.3, 0.5, 0.6, 1.0])
+def test_the_short_via_stays_out_of_the_keepout(tmp_path, width):
+    """#840: the via is 0.6 mm at least, but it was centred half a TRACE below
+    the ground edge, so under a trace narrower than that its ring was in the
+    keep-out: ``items_not_allowed`` from KiCad 10.0.4 on."""
+    dims = _dims(trace_width_mm=width)
+    res = {**_result(), "dims": dims, "layout": _layout(dims)}
+    pcb = _emit(tmp_path, "narrow", res)
+    y, size = map(float, re.search(
+        r"\(via \(at [\d.]+ ([\d.]+)\) \(size ([\d.]+)\)", pcb.read_text()).groups())
+    assert y + size / 2 <= res["layout"]["y_gnd_mm"] + 1e-6
+    assert _drc(pcb, refill=False) == []
+    assert _drc(pcb, refill=True) == []
+
+
+@needs_cli
 def test_the_pre_fix_emission_is_the_control(tmp_path):
     """The old geometry (inset 0) on the same writer fails exactly the edge
     rule — the test above is not passing because DRC grades nothing."""

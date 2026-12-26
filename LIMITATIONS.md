@@ -2275,7 +2275,7 @@ We adopted the direct-emit path. Much cleaner surface.
 ### Known Phase 4a limitations
 
 - **~~`invalid_outline` DRC warning on every emitted file~~ — FIXED.** `build_pcb(emit_outline=True)` (default on) emits a bounding-box `Edge.Cuts` rect with a 5 mm margin (overridable via `outline_margin_mm`; both are Python API only, the MCP tool refuses them). Computes pad corners in world coords including `rotation_deg`, picks min/max across all parts. Side effect: STEP / GLB export now works on spec-emitted boards, and the Phase 5 `export_fab_package` loop runs end-to-end.
-- **~~`lib_footprint_issues` DRC warning per footprint~~ — FIXED (for `build_project`).** The emitted `.kicad_pro` now sets `board.design_settings.rule_severities` to `"ignore"` for `lib_footprint_issues` + `silk_over_copper` (see `project_writer._IGNORED_DRC_RULES`). KiCad honors these when loading the project, so `kicad-cli pcb drc` returns an empty `violations` list on clean spec-emitted boards via `build_project`. Raw `build_pcb` without a matching `.kicad_pro` still produces the cosmetic warnings since KiCad synthesizes default severities when no project is present — pair it with `build_pro` when the warnings are unwanted.
+- **~~`lib_footprint_issues` DRC warning per footprint~~ — FIXED (for `build_project`).** The emitted `.kicad_pro` now sets `board.design_settings.rule_severities` to `"ignore"` for `lib_footprint_issues` + `silk_over_copper` (see `project_writer.IGNORED_DRC_RULES`). KiCad honors these when loading the project, so `kicad-cli pcb drc` returns an empty `violations` list on clean spec-emitted boards via `build_project`. Raw `build_pcb` without a matching `.kicad_pro` still produces the cosmetic warnings since KiCad synthesizes default severities when no project is present — pair it with `build_pro` when the warnings are unwanted.
 - **PCB emission is catalog-only, and an unregistered footprint is now a typed failure (SR-791).** Every pad-geometry consumer (`_compute_pad_bbox`, `_emit_footprint`, `footprint_geom`, `board_placer`) reads `FOOTPRINT_CATALOG[part.footprint]`; there is no path that emits pads for a footprint we never registered. Until SR-791 that surfaced as a bare `KeyError('RVC0020A')` from whichever subscript ran first — mid-emit, after the schematic had already been written — and `strict_footprints=False` did **not** protect it (that flag only relaxes `parse_spec`'s schematic-side check). Those subscripts now go through one choke point, `pcb_writer.catalog_entry(part)`, and `build_pcb` decides the policy up front: `strict_footprints=True` (default) raises `UnregisteredFootprintError` listing every offending `(ref, footprint)` plus how to register a land pattern (`Lib:Footprint` id / `fetch_footprint` / `generate_footprint_*` / `register_footprint`), before any file is written; `strict_footprints=False` drops those parts (and their net nodes) from the board, reports them in `result["skipped_parts"]` with one warning each, and completes. ⚠ A non-strict build therefore emits a board that is **missing parts** — read `skipped_parts`. The error subclasses both `ValueError` (what `parse_spec` strict mode always raised) and `KeyError` (what the subscripts raised, and what `board_score` catches to skip an unmeasurable part), so no pre-existing handler is orphaned.
 - **A sub-sheet's item UUIDs are scoped to its sheet; older sheets keep theirs until redrawn (#547).** Up to #547 two sub-sheets of one project repeated the UUIDs of their wires, power symbols and their pins, labels and no-connects, and KiCad's ERC reported a finding at the position of the other sheet's item. The last step of a sub-sheet's emission (`sch/sheet_item_uuids.py`) now derives each from the sheet file's UUID; a single-sheet project, the root sheet, and every placed part's symbol and pins (what a board's footprints link to) keep the UUIDs they had. Nothing is keyed by the ones that changed: the lock is keyed by reference, `drawn_edits` by geometry, the goldens replace UUIDs. A sheet on disk changes the next time it is drawn; one kept by `reuse_schematic=True` keeps the repeats. **KiCad also files `wire_dangling` and `unconnected_wire_endpoint` under `/` wherever the wire is** (10.0.9, unique UUIDs or not). `KiCadCli.erc` reads the sheet back from the item's UUID and moves the finding there (`reported_sheet` keeps KiCad's path, `core/erc_sheets.py`); the `.erc.json` on disk is KiCad's own and still says `/`. A finding whose UUID is on two sheets, such as a file drawn twice in the hierarchy, stays on `/`.
 - **Schematic reuse is exact, so it is narrow (SR-3275).** `build_project` keeps a sheet (`schematic_reuse.how: "kept"`) or rebuilds its recorded lever combo without selection (`"pinned"`) only when the key of everything the schematic stage reads is unchanged (`sch/sheet_reuse.py`; the record is `<sheet>.kicad_mcp.reuse.json`, a cache). What that leaves out, measured: (1) **`at_mm` and `rotation_deg` are in the key** — the schematic placer seeds from both, so moving or turning ONE footprint through those keys is a full search. What is left out of the key is the `board` block and the board pose `pcb_at_mm` / `pcb_rotation_deg` (nothing in the schematic package reads them): pose the board with those two keys, or pass `schematic=False`, to iterate on the board without redrawing. (2) **The process's hash seed is in the key**, because sch_gd's soft geometry is not proven seed-independent: a server started without `PYTHONHASHSEED` reuses for as long as it lives and searches once after a restart. (3) **Under `preserve_edits=True` the second identical build is `pinned`, not `kept`**: the lock the first build wrote gives the second one pins the first did not have; the third is kept. (4) A sheet a later stage rewrites after the bridge returns (SR-2282's package-pin renumbering) is never `kept`, only `pinned`. (5) Any edit to a `silkrein` source file changes the key, as does a different KiCad symbol library, a `KICAD*` / `SCH_GD*` / `SILKREIN_*` environment switch, a lever default or a selection limit. (6) A sheet above the size gate has no combo to pin: it is kept or rebuilt by its one pass. A direct `build_sch` call reads and writes no record.
@@ -3461,9 +3461,15 @@ linking requirement → check → evidence. What it cannot do:
   (`inputs.connector_protection.waivers`, or an `ESD_Waiver` property), listed in
   `waived_items`; the connector row itself can still read `pass`. A pin waiver has a reason and a
   source but no name: neither of its two forms asks who gave it. KiCad's own ERC and DRC
-  exclusions are not honoured: an excluded error is still a finding of the `erc` or `drc` row. A
-  whole check set to "ignore" in the project's severities gives no violation, and the review
-  does not mention it.
+  exclusions are not honoured: an excluded error is still a finding of the `erc` or `drc` row.
+- **A weakened ERC or DRC check is only noticed when the project's severities say "ignore"
+  (#838).** `design_review`, `verify` and the fab package's DRC record name such a check in
+  `project_ignored_checks` and do not call the result a pass, except for the checks this tool
+  sets to ignore itself (`project_writer`) and those KiCad 10.0.9 leaves off by default
+  (`core/ignored_checks.py`), `missing_courtyard` among them. ERC and DRC take no waiver, so a
+  review of a project that ignores a check on purpose stays `incomplete`. Two other ways to
+  silence a check still read as a pass: an error lowered to "warning" (only errors are
+  findings), and a `.kicad_dru` rule with `(severity ignore)`.
 - **An `ok` that only means "it ran" is no verdict (#589).** `triage_parts`
   says `ok: true` when every candidate fails; read `selection_ok`, which is
   true when the best part meets every constraint (a marginal one does not).
@@ -5385,13 +5391,16 @@ what it is.
   therefore neither tightens nor loosens a KRT route. The hole guard
   (`routability_board_rules.board_hole_rules`) still reads only the
   `.kicad_pro` 0.25, which is the conservative side.
-- **`report_bga_escape` reads only this rule from the `.kicad_dru`**, as
-  `board.rules.via_hole_clearance`. Since SR-2986 the back-side decap placer's
+- **`report_bga_escape` reads the `hole_clearance` rules of the `.kicad_dru`, and no
+  other kind** (`authoring/hole_room.py`): this one as `board.rules.via_hole_clearance`,
+  `pad_hole_to_track` as `component_pad_hole_clearance` (#896), and any rule it does not
+  know at its value for every pair. Since SR-2986 the back-side decap placer's
   reserved via sites (`spec_via_sites`), the fanout's site check
   (`via_site_checker`) and the fanout's own stub and via checks
   (`fanout_caps`, `fanout_stage`) read it too: a via's hole is held at 0.20
   against an SMD pad, a track or another via's copper, and every pad-owned
-  (PTH / NPTH) hole stays at the board-wide 0.25, as KiCad's condition does.
+  (PTH / NPTH) hole stays at the board-wide 0.25, or a component hole's 0.28, as KiCad's
+  conditions do.
   At 0.20 the ref-order placer found poses on the UFBGA-81 fixture whose
   ground pad hung past the box the fanout's cap step searches (C5, C8), so it
   now takes only poses the fanout sees; a cap with none is `unfit` and goes
@@ -5458,6 +5467,13 @@ one ring minimum for vias and pads. A build on a JLC profile therefore adds a
   the board's 0.25 mm. Routers do not read it; the ring plus the clearance normally
   leaves more. A class at the 0.127 mm minimum beside a 0.15 mm ring leaves 0.277 mm,
   which DRC then reports.
+- **Which via placers read it (#896)**: the BGA fanout, the vias of the caps under an
+  array, return-path vias and RF fences, all through `authoring/hole_room.py`. The recipe
+  stamps ask KiCad's DRC. Not `route_rf_chain`'s ground vias, targeted stitching, the
+  perimeter (QFN / QFP) fanout or the recipe stamps on a machine without `kicad-cli`:
+  beside a plated pad those keep the copper clearance or 0.25 mm, so a via of theirs can
+  fail DRC there. The default via at the 0.15 mm clearance from a pad with a 0.15 mm ring
+  meets the 0.28 mm, but leaves 0.45 mm between the two holes where the board asks 0.50.
 - **Holes of up to 0.30 mm are taken for vias**, and keep the via ring rule. The
   stock `_ThermalVias` footprints need this: their 0.5 mm pads on 0.2 mm holes at the
   rim of the ground pad miss 0.18.

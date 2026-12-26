@@ -17,12 +17,17 @@ against the rules KiCad's DRC will apply:
 
 and a rows-to-layers estimate from the tracks per channel.
 
-Every hole checked here is a VIA's, so the hole rule is ``via_hole_clearance``
+The hole checked against a ball is a VIA's, so the hole rule is ``via_hole_clearance``
 (SR-2956): the via-only ``.kicad_dru`` rule a build writes for a fab that
 publishes a via-hole floor (JLC 0.20 mm), else the board's
 ``min_hole_clearance``. ``board.rules`` reports both; a check still names its
 rule ``min_hole_clearance`` (the hole-clearance family), with the number it
 was held to.
+
+Another part's plated pad inside the field is held to the board's rule for a component hole
+(``pad_hole_to_track``, #896), both ways round: the via's hole to the pad's copper and the
+pad's hole to the via's copper. All of it comes from one reader,
+:mod:`silkrein.core.authoring.hole_room`.
 
 ``nominal`` rows are the full-cell arithmetic for the part's pitch and modal
 land, one per net class, with every number shown. ``rows`` are per ball from
@@ -45,6 +50,7 @@ from pathlib import Path
 from silkrein.core import escape_plan
 from silkrein.core.authoring.board_spec_fabs import FAB_PROFILES
 from silkrein.core.authoring.fab_profile_name import resolved_key
+from silkrein.core.authoring.hole_room import hole_room, pad_hole_need, read_hole_room
 
 # The cap-box test is core's since SR-3089 (fanout shares it); re-exported here.
 from silkrein.core.escape_plan import CAP_BOX_TOL, in_cap_box  # noqa: F401
@@ -91,9 +97,10 @@ BLIND_SPOTS = [
      "rules are"),
     ("the layer estimate counts the tracks that pass each ring of vias, at the Default class; "
      "it knows nothing of where a track goes once it has left the field"),
-    ("of a .kicad_dru only the via_hole_clearance rule a build writes is read; any "
-     "other custom rule (a net-class clearance, a hand-written hole rule) is not, and an "
-     "unknown fab profile leaves via_in_pad.permitted null"),
+    ("of a .kicad_dru only the hole_clearance rules are read: the two a build writes where "
+     "KiCad applies them, any other at its value for every pair; no other custom rule (a "
+     "net-class clearance, say) is, and an unknown fab profile leaves via_in_pad.permitted "
+     "null"),
 ]
 
 
@@ -114,6 +121,9 @@ class Ball:
     # it off ``local_at``. ``local_at`` stays the ball's position — the grid,
     # the via-in-pad site and the pitch are read from it.
     copper_local_at: tuple[float, float] | None = None
+    # #896: the pad's own hole, centred on ``local_at``, and its KiCad pad type
+    drill: float = 0.0
+    kind: str = "smd"
 
     def edge_gap(self, x: float, y: float) -> float:
         """Distance from ``(x, y)`` (footprint frame) to this land's copper edge."""
@@ -373,25 +383,21 @@ def _is_netted(net: str) -> bool:
     return bool(net) and not net.startswith("unconnected-")
 
 
-def _with_via_hole(floors: dict, via_rule: float | None) -> dict:
-    """``floors`` plus ``via_hole_clearance``: the via-only rule, else the board's."""
-    floors["via_hole_clearance"] = (floors["min_hole_clearance"] if via_rule is None
-                                    else float(via_rule))
-    return floors
-
-
 def _board_floors(pcb: Path) -> tuple[dict, str]:
-    from silkrein.core.authoring.via_hole_rule import read_via_hole_clearance
-    via_rule = read_via_hole_clearance(pcb)
+    """``(floors, source)``: the ``.kicad_pro`` rules and the ``.kicad_dru`` hole rules."""
+    out, source = dict(_KICAD_RULES), "project"
     try:
         data = json.loads(pcb.with_suffix(".kicad_pro").read_text())
         rules = ((data.get("board") or {}).get("design_settings") or {}).get("rules") or {}
     except (OSError, ValueError, AttributeError):
-        return _with_via_hole(dict(_KICAD_RULES), via_rule), "kicad_default"
-    out = dict(_KICAD_RULES)
+        rules, source = {}, "kicad_default"
     out.update({k: float(v) for k, v in rules.items()
                 if k in _KICAD_RULES and isinstance(v, (int, float))})
-    return _with_via_hole(out, via_rule), "project" if via_rule is None else "project+dru"
+    board_min = out["min_hole_clearance"]
+    room = read_hole_room(pcb, board_min)
+    if source == "project" and room != hole_room(board_min, None, None):
+        source = "project+dru"
+    return room.into(out), source
 
 
 def _field_pads(board: PlacedBoard, part, balls: list[Ball]) -> tuple:
@@ -417,7 +423,7 @@ def _field_pads(board: PlacedBoard, part, balls: list[Ball]) -> tuple:
             net = pad.net if _is_netted(pad.net) else ""
             out.append(Ball(pad.name, (lx, ly), (w, h), False, net,
                             str(board.net_class(net).get("name", "Default")),
-                            bool(pad.through)))
+                            bool(pad.through), drill=pad.drill_mm, kind=pad.kind))
     return tuple(out)
 
 
@@ -487,12 +493,20 @@ def _arrays_from_circuit(circuit, class_of: dict[str, str]) -> list[_Array]:
 def _site(ball: Ball, sx: float, sy: float, balls: list[Ball], cls: dict, classes: dict,
           floors: dict, in_pad: bool) -> dict:
     """The worst clearance and hole margin of a via of ``ball``'s class at
-    footprint point ``(sx, sy)`` against every land of another net."""
+    footprint point ``(sx, sy)`` against every land of another net, and its hole against
+    every pad's hole (#896: a drill beside a drill is refused whatever the nets)."""
     via, drill = cls["via_diameter"], cls["via_drill"]
     copper = via if in_pad else max(via, cls["track_width"])
     worst = None
     for o in balls:
-        if o is ball or (o.net and o.net == ball.net):
+        if o is ball:
+            continue
+        to_hole = math.hypot(sx - o.local_at[0], sy - o.local_at[1]) - o.drill / 2
+        if o.drill:
+            want, actual = floors["min_hole_to_hole"], to_hole - drill / 2
+            if worst is None or actual - want < worst[2] - worst[1]:
+                worst = ("min_hole_to_hole", want, actual, o.num)
+        if o.net and o.net == ball.net:
             continue
         gap = o.edge_gap(sx, sy)
         if gap > 2.0:
@@ -500,8 +514,10 @@ def _site(ball: Ball, sx: float, sy: float, balls: list[Ball], cls: dict, classe
         need = max(cls["clearance"], classes.get(o.cls, cls)["clearance"],
                    floors["min_clearance"])
         # SR-2986: the via-only rule spares a PTH pad (KiCad's B.Pad_Type == 'SMD')
-        hole = floors["min_hole_clearance"] if o.pth else floors["via_hole_clearance"]
-        rows = [("min_hole_clearance", hole, gap - drill / 2)]
+        rows = [("min_hole_clearance", floors["via_hole_clearance"], gap - drill / 2)]
+        if o.pth:
+            rule, hole = pad_hole_need(floors, o.kind, o.drill)
+            rows = [(rule, hole, gap - drill / 2), (rule, hole, to_hole - via / 2)]
         if not in_pad or via > min(ball.size) + _TOL:
             rows.append(("clearance", need, gap - copper / 2))
         for rule, want, actual in rows:
@@ -892,7 +908,8 @@ def via_site_checker(pcb_path, *, board: PlacedBoard | None = None):
     every area array of the board, and ``check(ref, net, x, y, via, drill)``
     judges a through via of that size at board point ``(x, y)`` against the
     lands of ``ref`` with the arithmetic of :func:`_site` (class clearances,
-    the via-only hole rule when the board has one, SR-2956/SR-2986). ``in_pad``
+    the via-only hole rule when the board has one, SR-2956/SR-2986, and the one for a
+    component hole beside a plated pad, #896). ``in_pad``
     is true when the via sits on the centre of a land of its own net; a via
     whose centre is inside a land of another net is a short and never fits.
     Via-to-via spacing is the caller's.
@@ -938,13 +955,15 @@ def _spec_report(circuit, classes: dict, board_entry: dict,
     arrays = _arrays_from_circuit(circuit, class_of)
     if not arrays:
         return None
+    from silkrein.core.authoring.component_hole_rule import TRACK_RULE, component_hole_minimum
     from silkrein.core.authoring.via_hole_rule import via_hole_clearance_mm
     floors, source = dict(_KICAD_RULES), "kicad_default"
     if circuit.board is not None:
         floors.update({k: float(v) for k, v in board_design_rules(circuit.board).items()
                        if k in floors})
         source = "build"
-    _with_via_hole(floors, via_hole_clearance_mm(circuit.board))
+    hole_room(floors["min_hole_clearance"], component_hole_minimum(TRACK_RULE, circuit.board),
+              via_hole_clearance_mm(circuit.board)).into(floors)
     cls = {n: {"name": n, "track_width": c["track"], "clearance": c["clearance"],
                "via_diameter": c["via"][0], "via_drill": c["via"][1]}
            for n, c in classes.items()}

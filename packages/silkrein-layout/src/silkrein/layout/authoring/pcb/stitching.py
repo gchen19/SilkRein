@@ -274,8 +274,8 @@ def _generate_stitch_vias(
     are excluded on the same radius test, so "no stitch inside a hole" holds for
     every drill on the board, not just the mechanical ones.
 
-    ``board`` (#705) is the ``BoardSpec``: on one with arcs or cutouts a via also
-    keeps the edge inset from the rounded edge and from every cutout.
+    ``board`` (#705, #825) is the ``BoardSpec``: on one that is not a plain rectangle a
+    via also keeps the edge inset from the outline as drawn and from every cutout.
 
     ``fiducials`` (#803) are the sites this board gets, declared and auto-placed: a via
     keeps out of each one's mask opening and the clear ring round it.

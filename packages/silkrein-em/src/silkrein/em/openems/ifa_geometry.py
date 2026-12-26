@@ -874,7 +874,11 @@ def emit_ifa_board(result: dict, out_path: Path | str, *,
                 + f' (uuid "{u("prop/" + name)}") '
                 f'(effects (font (size 1 1) (thickness 0.15))))')
 
-    via_y = round(lay["y_gnd_mm"] - dims["trace_width_mm"] / 2, 4)
+    # The via is never smaller than 0.6 mm, so its centre sits one via radius
+    # below the ground edge, not half a trace: under a narrower trace the ring
+    # reached into the keepout above the edge (KiCad DRC: items_not_allowed).
+    via_size = max(0.6, dims["trace_width_mm"])
+    via_y = round(lay["y_gnd_mm"] - via_size / 2, 4)
     bl, bw = lay["board_l_mm"], lay["board_w_mm"]
     ky = lay["y_gnd_mm"]
     keep = f"(xy 0 {ky}) (xy {bl} {ky}) (xy {bl} {bw}) (xy 0 {bw})"
@@ -1005,7 +1009,7 @@ def emit_ifa_board(result: dict, out_path: Path | str, *,
         gr_poly(lay["short_via"], "F.Cu", 2, "short-via-pad"),
         # The short's via down to the counterpoise.
         (f'\t(via (at {lay["x_short_mm"]} {via_y}) '
-         f'(size {max(0.6, dims["trace_width_mm"])}) (drill 0.3) '
+         f'(size {via_size}) (drill 0.3) '
          f'(layers "F.Cu" "B.Cu") (net 2) (uuid "{u("short-via")}"))'),
         # SR-2415: the L match's two 0402s at the feed port, when accepted.
         *(match["lines"] if match else []),

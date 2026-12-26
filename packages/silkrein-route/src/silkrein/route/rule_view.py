@@ -6,6 +6,8 @@ an empty ``{}`` project.
 """
 from __future__ import annotations
 
+from silkrein.core.ignored_checks import KICAD_IGNORES
+
 _RULES = {
     "max_error": 0.005, "min_clearance": 0.0, "min_connection": 0.0,
     "min_copper_edge_clearance": 0.5, "min_groove_width": 0.0, "min_hole_clearance": 0.25,
@@ -33,10 +35,7 @@ _WARNING = """
     nonmirrored_text_on_back_layer padstack silk_edge_clearance silk_over_copper
     silk_overlap text_height text_thickness track_dangling via_dangling
 """
-_IGNORE = """
-    footprint_filters_mismatch footprint_type_mismatch missing_courtyard
-    track_not_centered_on_via tuning_profile_track_geometries
-"""
+_IGNORE = " ".join(KICAD_IGNORES["drc"])
 _SEVERITIES = {k: level for level, names in
                (("error", _ERROR), ("warning", _WARNING), ("ignore", _IGNORE))
                for k in names.split()}
