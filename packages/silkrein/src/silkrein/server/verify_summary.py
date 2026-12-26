@@ -92,9 +92,15 @@ def control_pins(graph, enable_tree: dict) -> int:
 
 
 def supplied_parts(graph) -> dict[str, dict]:
-    """The parts with a supply pin on a rail of known voltage; comparing takes two."""
-    from silkrein.analysis.analysis.checks import _primary_power_rail_per_component
-    return _primary_power_rail_per_component(graph)
+    """The parts with a supply pin on a rail of known voltage, without the protection parts,
+    which ``check_voltage_mismatch`` leaves out; comparing takes two."""
+    from silkrein.analysis.analysis.checks import (
+        _primary_power_rail_per_component,
+        _protection_parts,
+    )
+    left_out = _protection_parts(graph)
+    return {ref: rail for ref, rail in _primary_power_rail_per_component(graph).items()
+            if ref not in left_out}
 
 
 # --- bring-up ------------------------------------------------------------------

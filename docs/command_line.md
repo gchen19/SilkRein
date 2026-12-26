@@ -64,6 +64,8 @@ schematic's nets are not the spec's or ERC finds errors in it. A tool that place
 gives code 1 when a check it ran beside its work failed (a placement that is not legal), and 3 when
 such a check could not run.
 
+An edit gives code 1 when DRC finds more errors after it than before, and code 3 comes also when the
+tool could not use something you gave it, such as a net name that is not on the board.
 A check that did not run gives code 3 wherever it is in the result, unless you switched it off.
 `--max_rows` shortens what is printed, not what is judged. A board built without some of its parts
 (`--no-strict_footprints`) gives code 3.

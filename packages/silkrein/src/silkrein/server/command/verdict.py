@@ -355,9 +355,17 @@ def _designed(r: dict) -> Verdict:
     return "INCOMPLETE", "; ".join(filter(None, ("NOT ASSESSED: nothing was simulated", why))), GAP
 
 
+def _drc_errors(report: dict) -> int:
+    total = (report.get("counts") or {}).get("violations")
+    if total is not None:
+        return total.get("by_severity", {}).get("error", 0)
+    return sum(v.get("severity") == "error" for v in report.get("violations") or [])
+
+
 def _changed_board(r: dict, *, parity_ran: bool = False) -> Verdict:
-    """An edit that ran DRC did what it was asked; the line says what DRC finds now. Only
-    ``sync_board_to_schematic`` runs it with the schematic beside the board."""
+    """An edit that ran DRC did what it was asked; the line says what DRC finds now, and more
+    errors than before it are a finding. An open connection is none: ``delete_tracks`` makes
+    them. Only ``sync_board_to_schematic`` runs it with the schematic beside the board."""
     after = _report_after(r)
     if not after and _off(r.get("drc_delta") or {}):
         return "DONE", "no DRC of the new board", CLEAN
@@ -365,7 +373,12 @@ def _changed_board(r: dict, *, parity_ran: bool = False) -> Verdict:
         given = r.get("drc_after")
         why = (given.get("error") if isinstance(given, dict) else None) or "it gave no report"
         return "INCOMPLETE", f"NOT ASSESSED: DRC of the new board ({why})", GAP
-    return "DONE", f"now {_drc_line(after, parity_ran=parity_ran)[0]}", CLEAN
+    why = f"now {_drc_line(after, parity_ran=parity_ran)[0]}"
+    before = r.get("drc_before")
+    new = _drc_errors(after) - _drc_errors(before) if isinstance(before, dict) else 0
+    if new > 0:
+        return "FINDINGS", f"{new} more DRC errors than before the edit; {why}", FINDINGS
+    return "DONE", why, CLEAN
 
 
 def _spaced(r: dict) -> Verdict:
@@ -551,6 +564,12 @@ def _whole(r: dict) -> tuple[dict, bool]:
     return (whole, True) if isinstance(whole, dict) else (r, False)
 
 
+#: The lists in which a tool names what the caller gave and it could not use, or a part or net
+#: it could not read.
+_NOT_USED = ("unmatched", "unmatched_rail_voltages", "datasheet_problems", "datasheet_skipped",
+             "table_problems", "file_problems", "unknown_nets", "unknown_refs",
+             "unknown_to_graph", "unknown_layers", "nets_unreadable", "intent_ignored",
+             "spec_refs_not_on_board", "missing_sheet_files", "must_cover_uncovered")
 #: What ``checked: false`` gives as its reason when the caller switched the check off.
 _SWITCHED_OFF = re.compile(r"\w+=(False|None)\b|=True was not passed|not asked for")
 
@@ -577,9 +596,12 @@ def _unrun(value: Any, name: str = "", depth: int = 4, *, crashed_only: bool = F
         return [(said, why)]
     if not crashed_only and value.get("checked") is True and value.get("agrees") is False:
         return [(said, "two ways of measuring it do not agree")]
+    unused = [] if crashed_only else [
+        (k.replace("_", " "), _names(value[k])) for k in _NOT_USED
+        if isinstance(value.get(k), list | tuple) and value[k]]
     if not depth:
-        return []
-    return [x for k, v in value.items() if k != "check_error"
+        return unused
+    return unused + [x for k, v in value.items() if k != "check_error"
             for x in _unrun(v, k, depth - 1, crashed_only=crashed_only)]
 
 
@@ -602,7 +624,8 @@ def judge(name: str, result: Any) -> Verdict:
         gaps.append(f"what --max_rows left out: {_names(result['omitted'])}")
     if not gaps:
         return word, why, code
-    why = "; ".join(filter(None, (why, f"NOT ASSESSED: {_names(gaps)}")))
+    more = [f"and {len(gaps) - 8} more"] if len(gaps) > 8 else []
+    why = "; ".join(filter(None, (why, "NOT ASSESSED: " + ", ".join(gaps[:8] + more))))
     return ("INCOMPLETE", why, GAP) if code == CLEAN else (word, why, code)
 
 

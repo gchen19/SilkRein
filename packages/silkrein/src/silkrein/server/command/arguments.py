@@ -31,9 +31,24 @@ def label(schema: dict) -> str:
     return " or ".join(sorted({names.get(k, k) for k in kinds}))
 
 
-def _structured(flag: str, raw: str, kinds: set[str]) -> Any:
+def _parts(raw: str, schema: dict) -> list[Any]:
+    """``a,b,c`` as a list. Where the tool declares no type for the items, numbers become
+    numbers; else the text goes to the schema as it is."""
+    parts = [part.strip() for part in raw.split(",") if part.strip()]
+    options = schema.get("anyOf") or [schema]
+    if any(o.get("type") == "array" and o.get("items") for o in options):
+        return parts
+    try:
+        numbers = [json.loads(part) for part in parts]
+    except ValueError:
+        return parts
+    return numbers if all(isinstance(n, int | float) for n in numbers) else parts
+
+
+def _structured(flag: str, raw: str, schema: dict) -> Any:
     """A JSON value, from the word itself or from ``@file``. A plain word for a list
     is a list of the comma-separated parts."""
+    kinds = types(schema)
     if raw.startswith("@"):
         path = Path(raw[1:])
         try:
@@ -50,7 +65,7 @@ def _structured(flag: str, raw: str, kinds: set[str]) -> Any:
         if plain and "string" in kinds:
             return raw
         if plain and "array" in kinds:
-            return [part.strip() for part in raw.split(",") if part.strip()]
+            return _parts(raw, schema)
         msg = f"--{flag} takes JSON, or @file.json: {exc}"
         raise UsageError(msg) from exc
     return [value] if plain and "array" in kinds and value is not None else value
@@ -60,7 +75,7 @@ def convert(flag: str, raw: str, schema: dict) -> Any:
     """One word as the type the schema wants."""
     kinds = types(schema)
     if kinds & {"array", "object", "any"}:
-        return _structured(flag, raw, kinds)
+        return _structured(flag, raw, schema)
     word = raw.strip().lower()
     if "null" in kinds and word in ("null", "none"):
         return None

@@ -156,6 +156,27 @@ def test_words_become_arguments(words, expected):
     assert arguments.parse(words, SCHEMA) == expected
 
 
+@pytest.mark.parametrize(("schema", "raw", "value"), [
+    ({"type": "array", "items": {}}, "0,0,10.5,10", [0, 0, 10.5, 10]),
+    ({"anyOf": [{"type": "array", "items": {}}, {"type": "null"}]}, "1,2", [1, 2]),
+    ({"type": "array", "items": {}}, "VBUS,5", ["VBUS", "5"]),
+    ({"type": "array", "items": {"type": "string"}}, "1,2", ["1", "2"]),
+])
+def test_a_comma_list_of_numbers(schema, raw, value):
+    from silkrein.server.command.arguments import convert
+    assert convert("region", raw, schema) == value
+
+
+def test_a_protection_part_is_not_a_compared_part(monkeypatch):
+    from silkrein.analysis.analysis import checks
+    from silkrein.server.verify_summary import supplied_parts
+
+    monkeypatch.setattr(checks, "_primary_power_rail_per_component",
+                        lambda _g: {"U1": {"rail": "+3V3"}, "D1": {"rail": "+5V"}})
+    monkeypatch.setattr(checks, "_protection_parts", lambda _g: {"D1": ("esd", "name")})
+    assert list(supplied_parts(None)) == ["U1"]
+
+
 def test_a_structured_argument_from_a_file(tmp_path):
     (tmp_path / "c.json").write_text('{"VCC": 1}')
     got = arguments.parse(["b", "--currents", f"@{tmp_path / 'c.json'}"], SCHEMA)
@@ -310,6 +331,18 @@ CLEAN_ROUTE = {"ok": True, "drc_after": {"violations": [], "unconnected_items": 
         "gerber": {"checked": True, "agrees": True}}}, ("CLEAN", 0)),
     ("build_project", {"ok": True, "isolation_topology": {
         "checked": False, "ok": True, "reason": "no isolation domains"}}, ("DONE", 0)),
+    ("check_voltage_mismatch_tool", {"violations": [], "parts_compared": 2, "rail_voltages": {
+        "applied": {}, "unmatched": ["VBTA"]}}, ("INCOMPLETE", 3)),
+    ("check_voltage_mismatch_tool", {"violations": [], "parts_compared": 2,
+                                     "datasheet_problems": ["not a directory"]},
+     ("INCOMPLETE", 3)),
+    ("check_voltage_mismatch_tool", {"violations": [], "parts_compared": 2, "rail_voltages": {
+        "applied": {"VBAT": 7.4}, "unmatched": []}}, ("CLEAN", 0)),
+    ("delete_tracks", {"ok": True, "unknown_nets": ["VBTA"]}, ("INCOMPLETE", 3)),
+    ("generate_rf_fence", {"ok": True, "drc_before": {"violations": []}, "drc_after": {
+        "violations": [{"severity": "error"}]}}, ("FINDINGS", 1)),
+    ("generate_rf_fence", {"ok": True, "drc_before": {"violations": [{"severity": "error"}]},
+                           "drc_after": {"violations": [{"severity": "error"}]}}, ("DONE", 0)),
     ("generate_part", {"ok": True, "compliance": {"status": "error"}}, ("INCOMPLETE", 3)),
     ("openems_antenna_in_product", {"ok": True, "enclosure": {"verdict": "too_close"}},
      ("FINDINGS", 1)),
