@@ -90,6 +90,23 @@ AI agents claim an issue before starting, so that two agents do not work on
 the same one; the protocol is in [`docs/agent_claims.md`](docs/agent_claims.md).
 Human contributors can simply comment on the issue that they are taking it.
 
+### Pull requests from outside the project
+
+These apply to anyone without write access to the repository:
+
+- **One open pull request at a time**, drafts included. GitHub refuses a second one
+  until the first is merged or closed.
+- **CI starts when a maintainer approves the run**, on every push. Run the checks below
+  yourself first; it is the quickest way to a review.
+- **It is merged only with green tests**, `pytest (default markers)` included, and after
+  a maintainer has read it.
+- **Some files need a maintainer**: workflows and scripts under `.github/`, git hooks,
+  `CLAUDE.md` and `.claude/`, dependency files (`pyproject.toml`, `uv.lock`), submodules
+  and symlinks. They run on, or give orders to, a maintainer's machine. A pull request
+  that changes one fails the `leak gate` job until a maintainer approves that exact
+  commit (`.github/outside_pr_gate.py`). `.github/tool_surface.json` is exempt. If your
+  change needs one of these files, say so on the issue first.
+
 ### Issue references: `SR-NNNN` and `#NNNN`
 
 `SR-1234` in code comments, tests, commit messages and `design/` docs names an
