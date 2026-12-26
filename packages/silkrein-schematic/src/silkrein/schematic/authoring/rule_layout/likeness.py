@@ -14,7 +14,7 @@ import itertools
 import math
 from collections import defaultdict
 
-from .channels import Channel, _signals, _taught
+from .channels import Channel, _signals, _taught, one_each
 from .grid import G
 
 MOST = 8  # channels of one group
@@ -74,7 +74,7 @@ def _grown(m, hubs, twins, taken):
                 continue
             at = {x: [h for h in hubs if own[h] & _signals(m, x)] for x in like}
             at = {x: hs for x, hs in at.items() if hs}
-            if sorted(h for hs in at.values() for h in hs) != sorted(hubs):
+            if not one_each(at, hubs):
                 continue
             for x, (h,) in at.items():
                 parts[h].append(x)
