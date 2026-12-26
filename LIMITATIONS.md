@@ -5505,6 +5505,25 @@ one ring minimum for vias and pads. A build on a JLC profile therefore adds a
 
 ---
 
+## Features off the board: what is checked, and what is not (#901)
+
+KiCad's DRC reports no error for a footprint outside `Edge.Cuts`. `features_on_board`
+(in the result of `build_pcb`, `build_project`, `insert_test_points` and `panelize`, and
+a check of the fab package) reads the board file and names each fiducial, mounting or
+tooling hole, test point and mouse bite that is off the laminate or crosses its edge.
+
+- **It finds them by how the footprint name starts** (`Fiducial`, `MountingHole`, `TestPoint`,
+  `MouseBites`). A hole or target under another name is not looked at.
+- **It warns.** `ok` of the build stays true; the fab package's check fails.
+- **An `Edge.Cuts` that is not one closed outline** (an open run, two boards in one file)
+  gives `checked: false`, not a pass.
+- **A shaped board with no room gets fewer than three fiducials**, with a warning. On a
+  strip where three would be in one line it gets two, at the ends.
+- **On a rectangle a fiducial with no free place near its corner is still placed over
+  what is there**, with the warning it always had: it is on the board, not clear.
+
+---
+
 ## Small holes in a footprint's own pads: a pad-only rule on JLC, a warning elsewhere (#548)
 
 KiCad has one `min_through_hole_diameter` for vias and pads. The JLC standard

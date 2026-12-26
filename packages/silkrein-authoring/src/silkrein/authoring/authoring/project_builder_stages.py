@@ -126,7 +126,10 @@ def _hoist_outline_fit(result: dict, pcb_result: dict) -> None:
     """SR-1899 — carry ``build_pcb``'s requested-outline verdict to the top of the
     project result: ``outline_fit`` / ``outline_ok``, and ``ok: False`` + a
     ``reason`` when pads were emitted off the board. (The warnings already ride
-    in ``pcb_result["warnings"]``.) No requested outline ⇒ nothing is added."""
+    in ``pcb_result["warnings"]``.) No requested outline ⇒ nothing is added. #901:
+    ``features_on_board`` too, on a board with fiducials or mounting holes."""
+    if "features_on_board" in pcb_result:
+        result["features_on_board"] = pcb_result["features_on_board"]
     fit = pcb_result.get("outline_fit")
     if fit is None:
         return

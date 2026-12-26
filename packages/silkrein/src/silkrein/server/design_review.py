@@ -298,6 +298,9 @@ def _fab_package(r: Review) -> dict:
         elif c["name"].startswith("pnp_"):
             row.update({k: c[k] for k in ("reason", "problem", "mismatched_count") if k in c})
             row["refs"] = [m if isinstance(m, str) else m["ref"] for m in c.get("mismatched", ())]
+        elif c["name"] == "features_on_board":
+            row.update({"reason": c["reason"]} if "reason" in c else {
+                "refs": [f["ref"] for f in c["off_board"]][:6], "count": len(c["off_board"])})
         rows.append(row)
     return _row(len(bad), rows, checks=len(got["checks"]))
 

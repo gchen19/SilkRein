@@ -282,6 +282,7 @@ def build_pcb(
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines) + "\n")
+    features = _features_report(out, board, fiducial_sites, warnings_out)
 
     result = _pcb_result(
         out=out, circuit=circuit, emit_project=emit_project, pour_skipped=pour_skipped,
@@ -294,12 +295,23 @@ def build_pcb(
         warnings_out=warnings_out, skipped_parts=skipped_parts, placement_report=placement_report,
         outline_fit=outline_fit
     )
+    result.update(features)
     if pin_pad_report:
         result["pin_pad_map"] = pin_pad_report    # SR-1922
     if wide_via_declined:
         result["wide_net_vias_declined"] = wide_via_declined    # SR-3419
     return result
 
+
+
+def _features_report(out, board, fiducial_sites, warnings_out: list) -> dict:
+    """#901: ``{"features_on_board": …}`` of the written board, for one with fiducials or
+    mounting holes. DRC reports none that is off the board."""
+    from .feature_outline import report_features
+    got: dict = {}
+    if fiducial_sites or (board is not None and board.mounting_holes):
+        report_features(got, out, warnings_out)
+    return got
 
 
 class _BoardPlan(NamedTuple):

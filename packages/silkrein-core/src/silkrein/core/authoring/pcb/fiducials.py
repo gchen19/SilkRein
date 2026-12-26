@@ -31,7 +31,7 @@ can present the board either face up.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 # Two DIFFERENT tolerances, and conflating them is a bug worth naming.
@@ -292,11 +292,13 @@ def place_local_fiducial(
     gap_mm: float,
     keepout_radius_mm: float,
     obstacles: list[tuple[float, float, float, float]] | None = None,
+    fits: Callable[[tuple[float, float]], bool] | None = None,
 ) -> tuple[float, float] | None:
     """A local fiducial just outside a fine-pitch part's courtyard.
 
     Tries the four diagonal corners in turn, ``gap_mm`` clear of the courtyard,
     and returns the first that is inside the board and clear of ``obstacles``.
+    ``fits`` is the board's own test, for an outline that is not its bounding box.
     ``None`` when every corner is blocked — the caller reports that rather than
     forcing a dot into copper.
     """
@@ -309,6 +311,8 @@ def place_local_fiducial(
                 and by0 + keepout_radius_mm <= cand[1] <= by1 - keepout_radius_mm):
             continue
         if _rect_blocks(cand, keepout_radius_mm, obstacles):
+            continue
+        if fits is not None and not fits(cand):
             continue
         return (round(cand[0], 4), round(cand[1], 4))
     return None

@@ -717,6 +717,9 @@ def _export_drc_record(pkg: FabPackage, cli: KiCadCli, pcb: Path, sch: Path,
         pkg.errors += [f"{m} (strict_drc=True)" for m in msgs]
     else:
         pkg.warnings += msgs
+    # #901: DRC says nothing about a fiducial, hole or test point off the board
+    from silkrein.layout.authoring.pcb.feature_outline import feature_warnings, features_on_board
+    pkg.warnings += feature_warnings(features_on_board(pcb))
 
 
 def export_fab_package(
