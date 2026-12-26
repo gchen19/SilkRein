@@ -42,7 +42,8 @@ from kicad_mcp.authoring.sch_gd.pcb_to_spec import extract_spec, extraction_stat
 _KRT = _REPO_ROOT / "references" / "KiCadRoutingTools"
 
 # name -> (relative source path under references/KiCadRoutingTools). These six
-# are the KRT bench corpus (drandyhaas/KiCadRoutingTools).
+# are the KRT bench corpus (fork gchen19/KiCadRoutingTools-silkroute, 
+# branch silkroute; upstream drandyhaas/KiCadRoutingTools).
 BOARDS: dict[str, str] = {
     "bq25622_planes": "bench/boards/bq25622_planes.kicad_pcb",
     "esp_prog": "bench/boards/esp_prog.kicad_pcb",
@@ -151,6 +152,7 @@ def _provenance(name: str, rel_src: str, spec: dict) -> dict:
         "source_path": f"references/KiCadRoutingTools/{rel_src}",
         "origin": {
             "corpus": "KiCadRoutingTools bench corpus",
+            "fork": "gchen19/KiCadRoutingTools-silkroute (branch silkroute)",
             "upstream": "drandyhaas/KiCadRoutingTools",
         },
         "parts": st["parts"],
