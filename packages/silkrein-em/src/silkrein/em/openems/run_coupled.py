@@ -18,6 +18,7 @@ from silkrein.analysis.analysis.pdn import _parse_pcb
 from .health import run_engine_logged, worst_engine_health
 from .mesh import add_edge, lambda_resolution_mm
 from .ports import set_microstrip_boundaries, set_stripline_boundaries
+from .rig_mask import declared, summary_of
 from .run_board import (
     _dielectric_gap,
     _new_fdtd,
@@ -120,6 +121,7 @@ def _extract_coupled_lines(pcb_path) -> dict:
         "eps_r": eps_r, "h_mm": h,
         "kind": kind, "signal_layer": signal_layer,
         "ref_sep_mm": ref_sep, "b_mm": b_mm, "z_strip_mm": z_strip,
+        "nets": (dp_name, dn_name),
         "stackup_source": _stackup_source(pcb_path),
         "sub_xmin": min(bxs), "sub_xmax": max(bxs),
         "sub_ymin": min(bys), "sub_ymax": max(bys),
@@ -149,6 +151,7 @@ class _CoupledRun:
         self.all_uf_inc = None
         self.all_uf_ref = None
         self.analytic_note = None
+        self.coat = None                   # the declared mask over the pair (#102)
         self.eps_r = None
         self.f = None
         self.fi = None
@@ -217,6 +220,10 @@ class _CoupledRun:
             [geom["sub_xmax"], geom["sub_ymax"], z_top], priority=0,
         )
         trace = CSX.AddMetal("trace")
+        coat_z = self.coat.paint(
+            CSX, np, h_mm=h, strips=[(x0, y - hw, x1, y + hw) for y in (yA, yB)],
+            board=(geom["sub_xmin"], geom["sub_ymin"], geom["sub_xmax"], geom["sub_ymax"]),
+        ) if self.coat else []
 
         # Mesh: x along the line; y fine across each trace, smooth between;
         # z through the dielectric (+ open air above, microstrip only).
@@ -237,7 +244,7 @@ class _CoupledRun:
             mesh.AddLine("z", np.linspace(0.0, z_strip, 4))
             mesh.AddLine("z", np.linspace(z_strip, ref_sep, 4))
         else:
-            mesh.AddLine("z", np.linspace(0.0, h, 5))
+            mesh.AddLine("z", [*np.linspace(0.0, h, 5), *coat_z])
             mesh.AddLine("z", h + max(10.0 * h, 2.0))
         mesh.SmoothMeshLines("z", res)
 
@@ -387,6 +394,8 @@ class _CoupledRun:
 
         eps_r = geom["eps_r"]
         kind = geom["kind"]
+        if kind == "microstrip":                    # a buried strip has no mask over it
+            self.coat = declared(pcb_path, geom["signal_layer"], geom["nets"])
         # Reference dimension: microstrip h (trace→plane), stripline b (plane→plane).
         ref_sep = geom["ref_sep_mm"]
         h = geom["h_mm"]
@@ -508,6 +517,9 @@ class _CoupledRun:
             analytic_note = ("Hammerstad-Jensen microstrip x the odd-mode ratio "
                              "of a quasi-static 2-D boundary-element pair "
                              "(analysis.line_models)")
+            if self.coat and self.coat.basis == "masked":
+                zdiff_analytic *= self.coat.pair_ratios(w, gap)[0]
+                analytic_note += ", times the odd mode's masked / bare ratio of that solve"
 
         # SR-2197: no down-sampling — the caller's `n_freq` is the grid it gets.
         stride = 1
@@ -546,11 +558,15 @@ class _CoupledRun:
             "analytic": {
                 "zdiff_ohm": round(zdiff_analytic, 3),
                 "note": analytic_note,
+                **(self.coat.says_basis() if self.coat else {}),
                 # Homogeneous dielectric ⇒ εeff IS εr, exactly. Only true for
                 # stripline; None for microstrip, whose εeff is a fitted formula.
                 "eps_eff_exact": round(eps_r, 3) if kind == "stripline" else None,
             },
             "line": line,
+            "solder_mask": {**summary_of(self.coat, self.pcb_path, geom["signal_layer"]), **(
+                {"coupling_over_bare": round(self.coat.coupling_ratio(w, gap), 4)}
+                if self.coat and self.coat.basis == "masked" else {})},
             "validation": {
                 "reciprocity_max_db": round(recip_max_db, 3),
                 "reciprocal_lt_1dB": bool(recip_max_db < 1.0),
@@ -631,6 +647,10 @@ def simulate_coupled_lines(
     waveguide supporting plane-pair cavity modes.  Check the passivity /
     reciprocity block before trusting a stripline result — the SR-477 arc measured
     small boards going non-passive by +35 dB with no other visible symptom.
+
+    A solder mask the stackup declares over the pair is drawn (#102), and
+    ``analytic.zdiff_ohm`` is then the figure under it (``basis: "masked"``).
+    ``solder_mask`` says what was drawn, or why nothing was.
 
     Port ordering convention (same as ``mixed_mode_transform``):
         port 1 = line A (DP) near end
