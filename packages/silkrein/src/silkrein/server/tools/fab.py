@@ -416,8 +416,8 @@ def export_fab_package(
     ``STACKUP_ORDER_NOTE.txt``: which to SELECT.
 
     **KiCad's DRC runs first** (``drc.json``); ``drc`` has counts and a
-    ``verdict``: ``pass``, ``fail``, ``unchecked``, ``incomplete`` (a check
-    set to ignore). All but pass WARN; ``strict_drc``: errors.
+    ``verdict``: ``pass``, ``unchecked`` (WARNs), ``fail`` or
+    ``incomplete`` (a check set to ignore): WARN, ``strict_drc``: errors.
 
     P&P drops what the BOM drops (DNP); ``dnp_reconcile``
     names disagreeing refs.
