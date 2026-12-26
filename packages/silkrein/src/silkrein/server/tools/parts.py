@@ -814,6 +814,10 @@ def price_bom_mouser(
     ``leftover_cost``, ``unit_price`` at the order, ``extended_price``,
     lifecycle, lead time, alternates), ``not_found``, ``not_checked`` (the call
     failed: ask again), ``out_of_stock``, ``unpriced``, ``calls``, ``errors``.
+
+    ``mpn`` is the maker's number as written, but for its case: ``1N4148W7F`` or
+    Mouser's own ``595-LM358P`` is in ``not_found`` even if Mouser has the part.
+    ``lookup_parts_mouser`` finds both and gives the ``mpn`` to use here.
     """
     from silkrein.parts.authoring.mouser_sourcing import price_bom_mouser as _price_bom
     from silkrein.parts.footprints.mouser import MouserBackend
