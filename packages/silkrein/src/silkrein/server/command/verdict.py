@@ -23,9 +23,11 @@ Verdict = tuple[str, str, int]
 _GOOD = {"pass", "passed", "clean", "ok", "no_findings", "agree", "clear", "clear pass",
          "match_meets_bar", "bypass_meets_bar"}
 _BAD = {"fail", "failed", "findings", "violation", "violations", "blocked", "over", "clear fail",
-        "infeasible", "match_short_of_bar", "tune_the_antenna"}
+        "infeasible", "match_short_of_bar", "tune_the_antenna", "mismatch", "refused"}
 _OPEN = {"incomplete", "not_assessed", "partly_assessed", "unchecked", "unknown", "undetermined",
-         "unverified", "skipped", "no_rated_parts"}
+         "unverified", "skipped", "no_rated_parts", "unconfirmed", "undecided",
+         "unreadable", "aborted", "no_samples", "under_integrated", "coverage_unknown",
+         "undersampled", "rising"}
 #: What a result calls the things it found wrong; the names in one row mean the same, and
 #: the first one present is counted.
 _WRONG = (("violations", "violation_count"), ("findings", "finding_count"),
@@ -50,7 +52,8 @@ _LOOKED_AT = ("checked", "assessed", "checked_count", "compared", "checked_nets"
 _NOT_THE_RESULT = {"before", "baseline", "bare", "bypass", "ideal", "input"}
 #: Beside ``traceability.verdicts.VERDICT_FIELDS``, the list the design trace reads: false is a
 #: finding, null is "could not be judged".
-_MORE_VERDICT_FIELDS = ("all_ok", "in_sync", "coexistence_ok", "link_closed", "beats_baseline")
+_MORE_VERDICT_FIELDS = ("all_ok", "in_sync", "coexistence_ok", "link_closed", "beats_baseline",
+                        "all_pass", "met")
 #: The tools whose ``ok`` is their verdict, not only a word that they ran.
 _OK_IS_VERDICT = {"check_design_records", "check_isolation_topology_tool", "check_mount_agreement",
                   "check_part_selections", "derive_boot_sequence_tool", "diff_gerbers_vs_pcb",
@@ -244,11 +247,15 @@ def _packed(r: dict) -> Verdict:
                     f"{drc.get('unconnected_count', 0)} unconnected")
     else:
         said.append(f"NOT ASSESSED: DRC ({drc.get('reason') or 'no DRC in the result'})")
+    skipped = drc.get("parity_skipped")
+    if skipped:
+        said.append(f"NOT ASSESSED: board against schematic ({skipped})")
     said.append(f"{count(r.get('warnings'))} warnings")
     why = "; ".join(said)
     if errors or r.get("ok") is False or drc.get("verdict") == "fail":
         return "FINDINGS", why, FINDINGS
-    return ("CLEAN", why, CLEAN) if drc.get("verdict") == "pass" else ("INCOMPLETE", why, GAP)
+    whole = drc.get("verdict") == "pass" and not skipped
+    return ("CLEAN", why, CLEAN) if whole else ("INCOMPLETE", why, GAP)
 
 
 def _adjusted(r: dict) -> Verdict:
@@ -257,6 +264,21 @@ def _adjusted(r: dict) -> Verdict:
         return "FAILED", str(r.get("reason") or "the router is not available"), REFUSED
     why = str(r.get("stopped_because") or "")
     return ("INCOMPLETE", why, GAP) if why == "drc_unchecked" else ("DONE", why, CLEAN)
+
+
+def _matched(r: dict) -> Verdict:
+    """``route_length_matched``: the length match is the point, DRC cannot see it."""
+    word, why, code = _routed(r)
+    report = r.get("match_report") or {}
+    if code == FINDINGS or report.get("all_matched") is False:
+        said = "" if code == FINDINGS else "a group is not length matched"
+        return "FINDINGS", "; ".join(filter(None, (said, why))), FINDINGS
+    left = report.get("not_checked") or [w for w in report.get("warnings") or ()
+                                         if "not independently verified" in str(w)]
+    if left or report.get("all_matched") is None:
+        what = _names(left) if isinstance(left, list | tuple | dict) and left else "no report"
+        return "INCOMPLETE", f"{why}; NOT ASSESSED: the length match ({what})", GAP
+    return word, why, code
 
 
 def _report_after(r: dict) -> dict | None:
@@ -343,6 +365,7 @@ _OWN: dict[str, Callable[[dict], Verdict]] = {
     "patch_route": _patched,
     "export_fab_package": _packed,
     "route_feedback": _adjusted,
+    "route_length_matched": _matched,
     "analyze_ibis_link_tool": _edges,
     "diagnose_routability": _probed,
     "build_project": _built,
@@ -425,8 +448,14 @@ def _beside(r: dict, depth: int = 2) -> tuple[list[str], list[str]]:
             if block.get("unexpected") or (name == "via_net_check" and "skipped" not in block):
                 gaps.append(f"{name.replace('_', ' ')} ({block.get('reason') or 'did not run'})")
             continue
-        bad += [f"{name.replace('_', ' ')}: {'not ok' if k == 'ok' else k + ': no'}"
+        said = name.replace("_", " ")
+        bad += [f"{said}: {'not ok' if k == 'ok' else k.replace('_', ' ') + ': no'}"
                 for k in ("ok", *VERDICT_FIELDS) if block.get(k) is False]
+        words = {str(block.get(k)).lower() for k in ("status", "verdict")}
+        bad += [f"{said}: {w}" for w in sorted(words & _BAD)]
+        gaps += [f"{said}: {w}" for w in sorted(words & (_OPEN - {"skipped"}))]
+        gaps += [f"{said}: {k.replace('_', ' ')} was not judged" for k in VERDICT_FIELDS
+                 if k in block and block[k] is None]
         if depth > 1:
             more = _beside(block, depth - 1)
             bad, gaps = bad + more[0], gaps + more[1]

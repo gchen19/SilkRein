@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import tempfile
+import traceback
 from importlib import import_module
 from typing import Any
 
@@ -246,6 +247,10 @@ def run(words: list[str]) -> int:
         print(f"REFUSED: {exc}", file=sys.stderr)
         return verdicts.REFUSED
     except BrokenPipeError:
+        return verdicts.REFUSED
+    except Exception as exc:  # Python's own exit code for it is 1, which means "found something"
+        traceback.print_exc()
+        print(f"FAILED: {type(exc).__name__}: {exc}", file=sys.stderr)
         return verdicts.REFUSED
     finally:
         sys.stdout.flush()

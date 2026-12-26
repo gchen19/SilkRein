@@ -180,6 +180,10 @@ def test_a_wrong_word_is_refused_by_name(words, said):
 
 # --- the verdict says no more than the result
 
+#: A route whose board KiCad's DRC likes; it cannot see a length.
+CLEAN_ROUTE = {"ok": True, "drc_after": {"violations": [], "unconnected_items": []}}
+
+
 @pytest.mark.parametrize(("name", "result", "expected"), [
     ("check_x", {"ok": True, "violations": []}, ("CLEAN", 0)),
     ("check_x", {"ok": True, "violations": [{"net": "A"}]}, ("FINDINGS", 1)),
@@ -265,6 +269,26 @@ def test_a_wrong_word_is_refused_by_name(words, said):
      ("INCOMPLETE", 3)),
     ("route_planes", {"ok": True, "drc_clean": True, "via_net_check": {
         "checked": False, "skipped": True}}, ("CLEAN", 0)),
+    ("route_length_matched", {**CLEAN_ROUTE, "match_report": {"all_matched": True}}, ("CLEAN", 0)),
+    ("route_length_matched", {**CLEAN_ROUTE, "match_report": {"all_matched": False}},
+     ("FINDINGS", 1)),
+    ("route_length_matched", {**CLEAN_ROUTE, "match_report": {
+        "all_matched": None, "not_checked": ["D1: open"]}}, ("INCOMPLETE", 3)),
+    ("route_length_matched", {**CLEAN_ROUTE, "match_report": {
+        "warnings": ["'auto' groups routed but not independently verified"]}}, ("INCOMPLETE", 3)),
+    ("route_length_matched", CLEAN_ROUTE, ("INCOMPLETE", 3)),
+    ("attach_3d_model", {"ok": True, "validation": {"status": "mismatch"}}, ("FINDINGS", 1)),
+    ("attach_3d_model", {"ok": True, "validation": {"status": "unchecked"}}, ("INCOMPLETE", 3)),
+    ("attach_3d_model", {"ok": True, "validation": {"status": "off"}}, ("DONE", 0)),
+    ("generate_part", {"ok": True, "verification": {"status": "unconfirmed"}}, ("INCOMPLETE", 3)),
+    ("generate_rf_fence", {"ok": True, "before": {"status": "fail"}, "after": {"status": "pass"}},
+     ("DONE", 0)),
+    ("generate_rf_fence", {"ok": True, "after": {"status": "fail"}}, ("FINDINGS", 1)),
+    ("openems_simulate", {"ok": True, "engine_health": {"verdict": "aborted"}},
+     ("INCOMPLETE", 3)),
+    ("openems_synthesize_antenna", {"ok": True, "met": False}, ("FINDINGS", 1)),
+    ("export_fab_package", {"ok": True, "errors": [], "drc": {
+        "checked": True, "verdict": "pass", "parity_skipped": "no sheet"}}, ("INCOMPLETE", 3)),
     ("check_strap_conflicts_tool", {"violations": [], "straps": []}, ("INCOMPLETE", 3)),
     ("report_bga_escape", {"ok": True, "counts": {"area_arrays": 0, "blocked_parts": 0}},
      ("INCOMPLETE", 3)),
@@ -487,6 +511,14 @@ def test_json_get_and_the_full_file(monkeypatch, capfd):
     path = Path(lines[-1].removeprefix("full result: "))
     assert len(json.loads(path.read_text())["rows"]) == 60
     path.unlink()
+
+
+def test_a_crash_is_not_the_exit_code_of_a_finding(monkeypatch, capfd):
+    """Python leaves with 1 on an uncaught exception, and 1 says that a check found something."""
+    _tool(monkeypatch, lambda: {"ok": True})
+    monkeypatch.setattr(verdict, "judge", lambda *_: 1 / 0)
+    assert entry.run(["probe"]) == 2
+    assert "FAILED: ZeroDivisionError" in capfd.readouterr().err
 
 
 def test_an_argument_pydantic_refuses_reads_as_one_line(capfd):
