@@ -11,7 +11,8 @@ separate job):
   ``<project>.kicad_dru`` — in the sidecar ``<project>.kicad_mcp.board.json``; beside a
   ``.kicad_dru`` it also keeps the text of the routing rules the build wrote into it
   (``dru_rules``), which is how the next build knows them from the user's
-  (:mod:`silkrein.core.authoring.dru_build_rules`);
+  (:mod:`silkrein.core.authoring.dru_build_rules`; it also notes there, while a build
+  runs, the rules a build that never finishes leaves behind);
 * the next build, BEFORE anything is written, compares the files on disk with that
   record. A file whose hash differs (or, with a record, a file the record does not
   list) was edited after the last build. With no record at all (a project built before
