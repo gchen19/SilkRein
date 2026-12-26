@@ -23,8 +23,10 @@ The table stays small (#165): counts and the worst rows, never a full report.
 ``tool`` names the tool with the full result. The verdict of each row is the
 called check's own — nothing here re-grades it — and ``verdict`` is ``findings``
 when any row has one, ``incomplete`` when none does but a row did not run or ran
-only in part, and ``pass`` only when every row ran clean or is waived. The waived
-rows are then in ``waived`` beside the verdict, with who and why.
+only in part, ``pass_with_waivers`` when every row ran clean or is waived and at
+least one row (``waived`` says who and why) or one item inside a row
+(``waived_items``: which, why, and where that was written) is waived, and ``pass``
+only when every row ran clean with nothing waived.
 
 The rows here read the project's files. Those that need a number from the designer
 (dissipation, load currents, a testbench, a skew budget) or the spec are in
@@ -40,12 +42,14 @@ from silkrein.server import verify_summary as vs
 from silkrein.server.design_review_table import (
     FAILED,
     FINDINGS,
+    ITEMS,
     NOT_ASSESSED,
     PARTLY,
     PASS,
     WAIVED,
     WORST_ROWS,
     Review,
+    overall,
     refusal,
     waive,
     with_gaps,
@@ -115,7 +119,7 @@ def _drc(r: Review) -> dict:
 def _bring_up(r: Review) -> dict:
     if not r.sch:
         return _na("no schematic found")
-    got = vs.bring_up(r.sch, r.describe)
+    got = vs.bring_up(r.sch, r.describe, rail_voltages=r.rail_voltages)
     if got["status"] == vs.NOT_ASSESSED and "reason" not in got:
         # every one of its checks had nothing to look at; say which, and why
         why = {k: c.get("reason") for k, c in got["checks"].items()}
@@ -160,7 +164,8 @@ def _legibility(r: Review) -> dict:
     out = _row(got["lethal"] + got["hard"], got.get("worst"),
                lethal=got["lethal"], hard=got["hard"])
     return with_gaps(out, (got.get("not_scored") or {}).items(),
-                     done=got["sheets_scored"], noun="sheets")
+                     done=got["sheets_scored"], noun="sheets",
+                     nothing="no sheet could be scored")
 
 
 # --- board checks ------------------------------------------------------------------
@@ -194,8 +199,10 @@ def _dft(r: Review) -> dict:
             + [{"rule": v.get("rule"), "net": v.get("net"), "ref": v.get("ref")}
                for v in errs])
     c = got.get("counts") or {}
-    return _row(len(dark) + len(errs), rows, test_method=got.get("test_method"),
-                nets=c.get("nets"), covered=c.get("covered"))
+    out = _row(len(dark) + len(errs), rows, test_method=got.get("test_method"),
+               nets=c.get("nets"), covered=c.get("covered"))
+    return with_gaps(out, (), done=c.get("nets") or 0, noun="nets",
+                     nothing="the board has no net to give a test point")
 
 
 def _marks(r: Review) -> dict:
@@ -318,7 +325,7 @@ CHECKS: dict[str, tuple[str, Callable[[Review], dict]]] = {
 
 def run(review: Review) -> dict:
     """The sign-off table for ``review``."""
-    if why := refusal(CHECKS, review.inputs, review.waivers):
+    if why := refusal(CHECKS, review.inputs, review.waivers, review.rail_voltages):
         return {"ok": False, "reason": why}
     checks: dict[str, dict] = {}
     unused: dict[str, str] = {}
@@ -331,13 +338,12 @@ def run(review: Review) -> dict:
         if not_used:
             unused[name] = not_used
         checks[name] = {**got, **vs._tool(tool)}
+    items = {n: c.pop(ITEMS) for n, c in checks.items() if ITEMS in c}
     by = {s: [n for n, c in checks.items() if c["status"] == s]
           for s in (FINDINGS, PASS, PARTLY, NOT_ASSESSED, FAILED, WAIVED)}
-    verdict = (FINDINGS if by[FINDINGS]
-               else "incomplete" if by[NOT_ASSESSED] or by[FAILED] or by[PARTLY]
-               else PASS)
-    out = {"ok": True, "verdict": verdict, "with_findings": by[FINDINGS],
-           "passed": by[PASS],
+    out = {"ok": True, "verdict": overall((c["status"] for c in checks.values()),
+                                          items_waived=bool(items)),
+           "with_findings": by[FINDINGS], "passed": by[PASS],
            "not_assessed": {n: checks[n].get("reason") for n in by[NOT_ASSESSED]}}
     if by[PARTLY]:
         out["partly_assessed"] = {n: checks[n].get("reason") for n in by[PARTLY]}
@@ -345,6 +351,8 @@ def run(review: Review) -> dict:
         out["failed"] = by[FAILED]
     if by[WAIVED]:
         out["waived"] = {n: checks[n].pop("waiver") for n in by[WAIVED]}
+    if items:
+        out[ITEMS] = items
     if unused:
         out["unused_waivers"] = unused
-    return {**out, "checks": checks}
+    return {**out, **review.voltage_report(), "checks": checks}

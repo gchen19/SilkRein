@@ -138,7 +138,7 @@ def reusable(res: dict | None) -> bool:
 
 def _stage_summary(res: dict) -> dict:
     keys = ("ok", "engine", "stage", "reason", "route_secs", "budget_s", "timed_out",
-            "partial", "unconnected_after", "vias", "track_mm", "drc_errors_by_type")
+            "partial", "unconnected_after", "drc_unrun", "vias", "track_mm", "drc_errors_by_type")
     return {k: res.get(k) for k in keys if k in res}
 
 
@@ -227,7 +227,8 @@ def route_hybrid(
         base: dict[str, Any] = {"engine": engine, "pcb_in": str(pcb), "budget": budget,
                                 "stages": {"first": _stage_summary(a)}}
         if not a.get("ok") or not a_out.exists():
-            return {**base, "ok": False, "stage": "first", "reason": a.get("reason")
+            return {**base, "ok": False, "stage": "first",
+                    "timed_out": bool(a.get("timed_out")), "reason": a.get("reason")
                     or f"{first} produced no board"}
         if a.get("drc_after") is None:       # a caller's fr_route run with verify=False
             a.update(grade_routed(pcb, a_out, cli, workdir=work))
@@ -258,9 +259,7 @@ def route_hybrid(
                         timeout_s=second_s, cli=cli,
                         allow_plane_layer_routing=allow_plane_layer_routing, base=base)
         if b is None:
-            return {**base, "ok": False, "stage": "second",
-                    "reason": base["stages"]["second"].get("reason")
-                    or f"{second} produced no board"}
+            return _second_failed(base, second, out_pcb)
         result = {**b, **base, "ok": True, "stage": f"{second}_finished_around_{first}",
                   "pcb_out": str(out_pcb), "route_secs": round(time.time() - t0, 1)}
         return _grade_final(result, pcb, out_pcb, cli, verify, work,
@@ -271,7 +270,7 @@ def _run_second(second: str, a_out: Path, out_pcb: Path, work: Path, *, residual
                 fr_route, krt_backend, krt_options, timeout_s: float, cli,
                 allow_plane_layer_routing: bool, base: dict) -> dict | None:
     """Stage B on stage A's (ripped) board, its copper locked; unlocks on the
-    way out. Returns stage B's raw result, or ``None`` when it wrote nothing."""
+    way out. Returns stage B's raw result, or ``None`` when it failed."""
     from .engines import _copy_sidecars, route_krt
     from .external_arm import route_external
     from .residual_route import lock_for_router, unlock_copper
@@ -298,11 +297,27 @@ def _run_second(second: str, a_out: Path, out_pcb: Path, work: Path, *, residual
     b.setdefault("route_secs", round(time.time() - t0, 1))
     base["stages"]["second"] = _stage_summary({**b, "engine": second})
     if not b.get("ok") or not out_pcb.exists():
+        if out_pcb.exists():        # refused, or KRT's copy of its input: not with our locks
+            unlock_copper(out_pcb, locks)
         return None
     released = unlock_copper(out_pcb, locks)
     base["first_copper_kept"] = {"locked": len(locks), "found_after": released,
                                  "all_kept": released == len(locks)}
     return b
+
+
+def _second_failed(base: dict, second: str, out_pcb: Path) -> dict:
+    """The pipeline's result when stage B failed. A refusal keeps its own stage."""
+    from .route_verdict import came_with_board, stopped_with_board
+    told = base["stages"]["second"]
+    refused = stopped_with_board(told, out_pcb)
+    graded = ("unconnected_after", "drc_errors_by_type", "drc_unrun")
+    came = came_with_board(told) and out_pcb.exists()
+    return {**base, "ok": False, "stage": told["stage"] if refused else "second",
+            "timed_out": bool(told.get("timed_out")),
+            "reason": told.get("reason") or f"{second} produced no board",
+            **({"pcb_out": str(out_pcb), **{k: told[k] for k in graded if k in told}}
+               if came else {})}
 
 
 def _first_is_final(a: dict, a_out: Path, pcb: Path, out_pcb: Path, base: dict, cli,

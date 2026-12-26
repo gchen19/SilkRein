@@ -13,7 +13,7 @@ from silkrein.schematic.authoring.rule_layout.grid import on_segment
 from silkrein.schematic.authoring.rule_layout.held import joined_to_a_bus
 from silkrein.schematic.authoring.rule_layout.held_ways import shaft
 
-from tests._circuits_366 import circuit, written
+from tests._circuits_366 import circuit, nobody_named, written
 from tests.test_sheet_layout_366 import _build, _move
 
 pytestmark = pytest.mark.skipif("74xx:74HC595" not in stock_index(),
@@ -37,7 +37,8 @@ SCL: U1.7 U2.6 R2.2 J1.4 J2.4
 RESET: U1.1 R3.2
 """)
 _ROWS = "Connector_Generic:Conn_02x0{}_Odd_Even | Connector_PinHeader_2.54mm:PinHeader_2x0{}"
-BUS_CHIP = written(f"""
+_LINES = [f"D{i}" for i in range(40)]
+BUS_CHIP = nobody_named(written(f"""
 J1 | J1 | {_ROWS.format(8, 8)}
 J2 | J2 | x16
 U1 | 74HC245 | 74xx:74HC245 | Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm
@@ -58,8 +59,8 @@ D27: J1.10 J2.12 U1.8
 D5: J1.11 J2.11 U1.9
 D8: J1.12 J2.14 U1.18
 D26: J1.14 U1.17
-""")
-BUS_HEADERS = written(f"""
+"""), _LINES, "J3")
+BUS_HEADERS = nobody_named(written(f"""
 J1 | J1 | x14
 J2 | J2 | {_ROWS.format(7, 7)}
 J3 | J3 | {_ROWS.format(7, 7)}
@@ -78,7 +79,7 @@ D7: J1.9 J2.9 J3.9
 D8: J1.10 J2.13 J3.12
 D9: J2.12 J3.11
 D10: J1.13 J2.14 J3.13
-""")
+"""), _LINES)
 NAMED_HEADER = written("""
 U1 | MCP3201 | Analog_ADC:MCP3201 | Package_SO:SOIC-8_3.9x4.9mm_P1.27mm
 J1 | J1 | x6

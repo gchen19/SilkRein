@@ -8,6 +8,7 @@ from collections import defaultdict
 from .crosses import crosses
 from .grid import boxes_overlap, drawn_width, on_segment, segment_in_box
 from .loops import idle_nets
+from .near_misses import beside_names, turned_back
 from .sheet import Drawing
 from .sources import source_boxes
 from .symbol_texts import symbol_texts
@@ -131,6 +132,8 @@ def metrics(d: Drawing) -> dict:
             if n1 != n2 and crossing(a, b, c, e):
                 m["crossing"].append((n1, n2))
     m["idle_wire"] = [(n,) for n in idle_nets(d)]
+    m["wire_turns_back"] = turned_back(d)
+    m["wire_beside_name"] = beside_names(d)
     texts = []
     for r in d.parts:
         for s, (x, y, j) in zip((r, d.parts[r].value), d.captions(r), strict=False):

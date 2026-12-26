@@ -7,7 +7,7 @@ Order: :func:`_project_rules` → :func:`_plan_sheets` → :func:`_emit_schemati
 The options value comes from :mod:`.project_builder_options`, the recipe plan from
 :mod:`.project_builder_recipes`.
 """
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -56,7 +56,8 @@ from silkrein.authoring.authoring.stackup_decision import (
     note_stackup_decision,
     project_text_variables,
 )
-from silkrein.core.authoring.dru_owned_rule import empty_rules_file
+from silkrein.core.authoring.component_hole_rule import note_component_holes
+from silkrein.core.authoring.dru_build_rules import rules_left, write_build_rules
 from silkrein.core.authoring.netlist_partition import (
     names_not_checked,
     net_name_warnings,
@@ -66,12 +67,12 @@ from silkrein.core.authoring.netlist_partition import (
 )
 from silkrein.core.authoring.pad_hole_rule import note_pad_holes
 from silkrein.core.authoring.pcb.cluster_spec import board_subsystems_restored
-from silkrein.core.authoring.via_hole_rule import merge_via_hole_rule, via_hole_clearance_mm
+from silkrein.core.authoring.via_hole_rule import via_hole_clearance_mm
 from silkrein.layout.authoring import pcb_writer
 from silkrein.layout.authoring.declared_net_rules import declared_net_warnings, needs_dru
 from silkrein.layout.authoring.net_settings import (
     _board_net_settings,
-    _emit_routing_dru,
+    _routing_dru_blocks,
     length_class_netclass_patch,
 )
 from silkrein.layout.authoring.netclass_fit import (
@@ -79,6 +80,7 @@ from silkrein.layout.authoring.netclass_fit import (
     netclass_fit_report,
     note_netclass_fit,
 )
+from silkrein.layout.authoring.pcb.auto_net_follow import followed_rules
 from silkrein.layout.authoring.pcb.bga_escape_build import hoist_bga_escape, note_bga_escape
 from silkrein.layout.authoring.pcb_writer import (
     CircuitSpec,
@@ -650,6 +652,7 @@ class _BoardResult:
     dru_path: object
     xtalk_report: dict
     net_names: dict | None = None
+    dru_rules: list[str] = field(default_factory=list)     # #798: ours, as the file has them
 
 
 def _stamp_recipes(opts: _BuildOptions, circuit, pcb_path: Path, recipes: _RecipePlan) -> None:
@@ -876,8 +879,8 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
     # SR-590: filled in place with the crosstalk spacing report + the
     # envelope verdict that sized (or refused to size) the clearances.
     _xtalk_report: dict = {}
-    dru_path = (
-        _emit_routing_dru(
+    _dru_blocks = (
+        _routing_dru_blocks(
             circuit, pcb_path, crosstalk=crosstalk_rules,
             crosstalk_k_target=crosstalk_k_target,
             crosstalk_model=crosstalk_model,
@@ -902,9 +905,11 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
             or bool(_iso_ruleset.rules)
             or needs_dru(circuit)                      # #702: a net's own length / pair
             # SR-2956: the fab's via-hole floor (JLC 0.20) is a DRU rule too.
-            or via_hole_clearance_mm(circuit.board) is not None) else None)
-    if dru_path is None:    # #776: the last build's rule must not outlive its fab profile
-        merge_via_hole_rule(pcb_path.with_suffix(".kicad_dru"), circuit.board)
+            or via_hole_clearance_mm(circuit.board) is not None) else [])
+    # #798: in place of the last build's rules, beside the user's
+    dru_path = write_build_rules(pcb_path, _dru_blocks, pcb_result)
+    # #832: before the stamps below, whose DRC filters read the file
+    dru_path = note_component_holes(pcb_path, circuit.board, pcb_result) or dru_path
     _stamp_recipes_reporting_skips(opts, circuit, pcb_path, recipes, pcb_result)
     _names = with_nodes_without_pad(
         _parity_sync(opts, circuit, rules.sch_path, pcb_path, pcb_result, spec_dict, identity),
@@ -913,10 +918,11 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
     note_stackup_decision(pcb_result, pcb_path, circuit)  # SR-3112: reads it too
     note_ground_pour(pcb_result, pcb_path, circuit, recipes.ground_pour)   # #163
     dru_path = _merge_own_npth_rules(pcb_path, pcb_result, dru_path)  # #100
-    dru_path = (note_pad_holes(pcb_path, circuit.board, pcb_result) or dru_path  # #548
-                or empty_rules_file(pcb_path))    # #776
+    dru_path = note_pad_holes(pcb_path, circuit.board, pcb_result) or dru_path  # #548
+    _followed = (pcb_result.get("schematic_sync") or {}).get("auto_names_followed") or []
+    _dru_blocks = rules_left(dru_path, followed_rules(_dru_blocks, _followed))
     return _BoardResult(pro_result=pro_result, pcb_result=pcb_result, dru_path=dru_path,
-                        xtalk_report=_xtalk_report, net_names=_names)
+                        xtalk_report=_xtalk_report, net_names=_names, dru_rules=_dru_blocks)
 
 
 def _merge_own_npth_rules(pcb_path, pcb_result: dict, dru_path):

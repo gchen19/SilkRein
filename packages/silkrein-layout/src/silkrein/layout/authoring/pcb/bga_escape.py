@@ -239,12 +239,12 @@ def _profile_rules(key: str, at: str) -> dict:
         return {"via": p.default_via_diameter_mm, "drill": p.default_via_drill_mm,
                 "track": p.default_track_width_mm, "clearance": p.default_clearance_mm,
                 "hole_clearance": profile_via_hole_clearance(p),
-                "hole_to_hole": p.min_hole_to_hole_mm}
+                "hole_to_hole": p.board_hole_to_hole_mm}
     drill = max(p.min_via_drill_mm, p.min_hole_mm)
     return {"via": max(p.min_via_diameter_mm, drill + 2 * p.min_annular_ring_mm), "drill": drill,
             "track": p.min_track_width_mm, "clearance": p.min_clearance_mm,
             "hole_clearance": hole_floor if hole_floor is not None else p.min_hole_clearance_mm,
-            "hole_to_hole": p.min_hole_to_hole_mm}
+            "hole_to_hole": p.board_hole_to_hole_mm}
 
 
 def _fit(method: str, pitch: float, pad: float, rs: dict) -> dict:

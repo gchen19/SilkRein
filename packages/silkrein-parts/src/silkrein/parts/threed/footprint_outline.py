@@ -16,7 +16,7 @@ from pathlib import Path
 from silkrein.core import sexpr
 from silkrein.core.arc_geometry import arc_circle
 
-_COURTYARD_LAYER = "F.CrtYd"
+_FRONT_COURTYARD = frozenset({"F.CrtYd"})
 _GRAPHIC_TAGS = frozenset(
     {"fp_line", "fp_rect", "fp_poly", "fp_circle", "fp_arc", "fp_curve"})
 
@@ -116,11 +116,13 @@ def _graphic_points(node: list) -> list[Point]:
     return [p for p in (_point(node, "start"), _point(node, "end")) if p is not None]
 
 
-def _courtyard(doc: list) -> Box2 | None:
+def drawn_courtyard(doc: list, layers: frozenset[str] = _FRONT_COURTYARD) -> Box2 | None:
+    """The box of the courtyard graphics on ``layers`` in a parsed footprint, of
+    a library file or of a board, whatever primitive draws it."""
     return _box([
         p for node in doc
         if isinstance(node, list) and sexpr.tag_of(node) in _GRAPHIC_TAGS
-        and str(sexpr.value_of(node, "layer")) == _COURTYARD_LAYER
+        and str(sexpr.value_of(node, "layer")) in layers
         for p in _graphic_points(node)])
 
 
@@ -168,16 +170,16 @@ def _load(path: Path) -> list:
 
 def courtyard_box(kicad_mod_path: Path | str) -> Box2 | None:
     """The box of every F.CrtYd graphic, whatever primitive draws it."""
-    return _courtyard(_load(Path(kicad_mod_path)))
+    return drawn_courtyard(_load(Path(kicad_mod_path)))
 
 
 def read_outline(kicad_mod_path: Path | str) -> FootprintOutline:
     path = Path(kicad_mod_path)
     doc = _load(path)
     return FootprintOutline(
-        courtyard=_courtyard(doc),
+        courtyard=drawn_courtyard(doc),
         package=_package_boxes(path, doc),
         through_board=_through_board(doc))
 
 
-__all__ = ["Box2", "FootprintOutline", "courtyard_box", "read_outline"]
+__all__ = ["Box2", "FootprintOutline", "courtyard_box", "drawn_courtyard", "read_outline"]

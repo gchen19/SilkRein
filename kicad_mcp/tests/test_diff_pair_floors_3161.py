@@ -98,7 +98,7 @@ def test_the_builtin_usb_target_on_a_held_stackup_widens_the_gap(tmp_path):
     ({"pair": PAIR, "zdiff": 90, "gap_mm": 0.05}, "below_gap_floor", "caller"),
 ], ids=["zdiff100_In1", "gap_0.05"])
 def test_the_height_solve_refuses_a_pair_below_a_floor(tmp_path, target, status, gap_source):
-    res, usb, rec = _build(tmp_path, _spec(target))
+    res, usb, rec = _build(tmp_path, _spec(target, solve="height"))
     assert (rec["feasible"], rec["status"], rec["floor_bounded"]) == (False, status, True)
     assert rec["gap_source"] == gap_source and "width_mm" not in rec
     assert (usb["diff_pair_width"], usb["track_width"], usb["diff_pair_gap"]) == (

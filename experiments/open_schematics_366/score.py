@@ -11,7 +11,8 @@ and how many groups of like channels there are and how many of them are drawn al
 ``OUT/<id>/rule.kicad_sch`` is the sheet, on its page as ``build_project`` writes it.
 ``--only dev007 dev082`` draws those alone.
 Run it on an idle machine: a drawing has a time limit, and a busy machine meets it early
-(``cut_short`` is then ``deadline``, and the sheet is the best found by that time).
+(``cut_short`` is then ``deadline``, and the sheet is the best found by that time). ``errors``: what
+a try ran into before the one that is drawn, which hides that the sheet could be better.
 """
 from __future__ import annotations
 
@@ -74,6 +75,7 @@ def score(out: Path, seconds: float, folder: Path) -> dict:
         written = {n for n, *_ in drawn.drawing.labels} | on_bus
         return {**said, "result": "drawn", "netlist_ok": same.get("ok"), "erc": dict(errors),
                 "cut_short": report.cut_short,
+                "errors": list(report.retries),
                 "missed": [m.id for m in report.missed],
                 "owner_faults": owner_faults(sheet, spec),
                 "undecided": [text for r in report.rules for text in r.undecided],

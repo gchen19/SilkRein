@@ -224,10 +224,14 @@ def _stay_findable(project: dr.Project, out: Path, src: Path, result: dict) -> N
             result["origin_record"] = str(rec)
 
 
-def routes(source: str = "pcb_path", target: str = "out_pcb") -> Callable:
-    """A tool that reads the board ``source`` and writes a board: ``route`` is the last."""
+def routes(source: str | Callable[[dict], Path | None] = "pcb_path",
+           target: str = "out_pcb") -> Callable:
+    """A tool that reads the board ``source`` and writes a board: ``route`` is the last.
+    ``source`` names the argument, or finds the board from the call's arguments."""
     def start(call: dict, tool: str) -> Finish | None:
-        src = Path(call[source])
+        src = source(call) if callable(source) else Path(call[source])
+        if src is None:
+            return None
         project = _open(dr.project_of(src)) if src.is_file() else None
         if project is None:
             return None
@@ -285,7 +289,7 @@ def _route_entry(project: dr.Project, out: Path, basis: dict[str, dict], result:
               "files": files}
     outcome = {"ok": bool(result.get("ok", True)), "drc_clean": result.get("drc_clean"),
                "errors": _errors(result), "unconnected": _unconnected(result)}
-    engine = result.get("engine_chosen") or call.get("engine")
+    engine = result.get("engine_chosen") or call.get("engine") or result.get("engine")
     return dr.entry(project, "route", path=out, written_by=tool,
                     outcome=outcome | ({"engine": engine} if engine else {}),
                     computed_from={"design": design} if files else {})
@@ -335,7 +339,7 @@ def _design_review(call: dict, tool: str) -> Finish | None:
         rows = [dr.entry(project, "design_review", path=None, written_by=tool, outcome={
             "verdict": result["verdict"], "with_findings": result["with_findings"],
             "not_assessed": sorted(result["not_assessed"]),
-            **{k: result[k] for k in ("partly_assessed", "waived") if k in result},
+            **{k: result[k] for k in ("partly_assessed", "waived", "waived_items") if k in result},
             "failed": result.get("failed", [])}, computed_from=basis)]
         if sch:
             rows += reports.entry(project, "erc", [sch], tool)

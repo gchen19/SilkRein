@@ -321,7 +321,10 @@ def build_portfolio(
     movable, locked = movable_refs(fps0, lock_min_pads=lock_min_pads, lock_refs=lock_refs)
     positions = {r: (f["x"], f["y"]) for r, f in fps0.items()}
     outline = _outline_from_text(text, positions)
-    baseline_kinds = _drc_kinds(cli, pcb, pcb)
+    try:
+        baseline_kinds = _drc_kinds(cli, pcb, pcb)
+    except NoReportError as exc:
+        return PortfolioResult(ok=False, reason=str(exc), input_pcb=str(pcb))
     base_mean = grade(pcb, spec, recipe)
 
     def _stage(idx: int, txt: str) -> Path:

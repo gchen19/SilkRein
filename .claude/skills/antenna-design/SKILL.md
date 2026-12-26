@@ -26,7 +26,11 @@ Read `kicad_mcp/docs/antenna_workflow.md` before the first call. The short form:
 3. Read `best.control.checks`, `best_pick`, `coverage`, `resonance.bw_10db_hz`
    against the brief's band, `mesh_bias`, `resolution`, `tap_law.r_ceiling_ohm`,
    `loss_model`; on the gate `rules_skipped`, `subject.found` and
-   `port_source` before `passed`. The synthesizer's result is the compact
+   `port_source` before `passed`. With `corners=True` a tolerance corner that
+   fails refuses the board: `reasons` names it and by how much, while `s11`
+   stays the nominal laminate's. Boards within the fab's tolerance would miss the
+   bar, so retune for margin; do not drop `corners` to get a PASS. A `not_run`
+   corner neither passes nor refuses. The synthesizer's result is the compact
    view; `full_record` (its first key) is the whole record on disk — read
    that file for sweeps, pattern cuts and the step ledgers, not the result.
 4. One openEMS solve at a time on the box, under

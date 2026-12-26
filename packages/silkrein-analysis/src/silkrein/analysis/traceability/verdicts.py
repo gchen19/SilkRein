@@ -26,8 +26,12 @@ RAN_ONLY_OK: dict[str, str] = {
     "autoroute": "drc_clean",
     "cooperative_route": "drc_clean",
     "route_with_intent": "drc_clean",
+    "explain_route": "clean",
+    "patch_route": "clean",
     "route_through_waypoints": "drc_clean",
-    "design_review": "verdict with pass_when",
+    # eq "pass" fails a review that relied on waivers: accepting one is said out loud
+    "design_review": ('verdict with pass_when ("pass"; a review that relied on waivers '
+                      'reads "pass_with_waivers")'),
     "check_pinmux": "verdict with pass_when",
     "check_antenna_proximity": "verdict with pass_when",
     "antenna_cross_check": "cross_check.agree",

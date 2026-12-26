@@ -107,7 +107,13 @@ def _region_of(v: dict, keepouts: list[tuple[str, list]]) -> dict:
                   min(region[2], crop[2]), min(region[3], crop[3])]
         parts.append("cropped to recipe.region_mm")
     return {"bbox_mm": [round(c, 3) for c in region], "margin_mm": round(margin, 3),
-            "from": parts, "passed": v.get("passed")}
+            "from": parts, "passed": _passed(v)}
+
+
+def _passed(v: dict) -> bool:
+    """The verdict, refused by a failed tolerance corner also where the record, made when
+    that was a warning, says it passed."""
+    return bool(v.get("passed")) and (v.get("corners") or {}).get("passed") is not False
 
 
 def antenna_regions(pcb: Path | str) -> dict[str, Any]:

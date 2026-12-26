@@ -81,7 +81,7 @@ Nothing existing moved or changed format. The records stay where their tools put
 | `requirements_trace` | `<project>.trace.json`, or where the trace is | intent | `trace_requirements`, `record_trace_check`, `synthesize_design` |
 | `schematic`, `schematic.<sheet>` | `<sheet>.kicad_sch` | intent | `build_project`, `synthesize_design`; `add_part`, `remove_part`, `connect_pins`, `rename_net`, `move_symbol`, `rotate_symbol`, `mirror_symbol`, `refine_region`; `route_diff_pairs` when it swaps a pair on the sheet |
 | `project_rules` | `<project>.kicad_pro` | intent | `build_project`, `synthesize_design`, `ensure_project_file`, `apply_layout_rules_tool`, `generate_antenna_keepout`, `build_pcb`, `place_board` |
-| `custom_rules` | `<project>.kicad_dru` | intent | as `project_rules`, except `apply_layout_rules_tool` |
+| `custom_rules` | `<project>.kicad_dru` | intent | as `project_rules`, except `apply_layout_rules_tool`; the entry goes when a build removes the file (#798) |
 | `fab_profile` | the catalog | intent | `build_project`, `synthesize_design` |
 | `lock`, `lock.<sheet>` | `<sheet>.kicad_mcp.lock.json` | intent | `build_project`, `synthesize_design` |
 | `part_selection.<slot>` (#597) | `<project>.part_selection.<slot>.json` | intent | `record_part_selection` |
@@ -99,7 +99,7 @@ is what writes a sheet most often; without its entry, an edit by hand would show
 through an ERC that somebody had recorded. So a sheet saved in KiCad is `modified` until a
 rebuild, an edit tool, or `record_design_change(records=["schematic"])`.
 
-**`route`** has one entry, for the last of `autoroute`, `route_with_intent`,
+**`route`** has one entry, for the last of `autoroute`, `route_with_intent`, `patch_route`,
 `cooperative_route`, `route_diff_pairs`, `route_length_matched`, `route_planes`,
 `repair_planes`, `stitch_planes`, `route_through_waypoints`, `route_feedback`, `fanout`,
 `delete_tracks` and `strip_tracks_and_vias`. Its hash is the board's, so a board edited
@@ -117,6 +117,11 @@ of a sheet makes it stale, a moved symbol too. A `zephyr` or `linux_dts` export 
 `path`, because firmware goes on to edit it; `outcome.files` lists what was written. An
 export that was only returned (no `out_dir`) is not recorded, and neither is
 `check_pinmux`. A Zephyr checkout read through `zephyr_base` is not hashed.
+
+**`design_review`** keeps the verdict and the waivers in `outcome`. A review that relied on a
+waiver, of a row (`waived`) or of a connector pin (`waived_items`), reads `pass_with_waivers` (#829); an entry written before that word existed reads `pass`
+with a `waived` list beside it. The checker compares hashes and grades no verdict, so its `ok`
+says nothing about either word.
 
 A routing step or `design_review` that overwrites a report file `verify` indexed indexes it
 again, with itself as the writer. `parity` is then `null` if the tool did not run that

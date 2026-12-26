@@ -656,6 +656,7 @@ class KiCadRoutingToolsBackend:
         rules_rewritten = guard_rules and _restore_project_rules(
             pcb_in, pcb_out, pro_before)
         stdout = proc.stdout or ""
+        _intent_krt.krt_read_back(ik, stdout)
         # SR-1109: the reconciliation-aware reader — KRT >= 0.17 ends a run
         # with open nets in a retry pass that prints a SECOND JSON_SUMMARY
         # scoped to just those nets, so a last-line read reports the subset

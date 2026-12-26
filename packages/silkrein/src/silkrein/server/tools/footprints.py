@@ -427,17 +427,20 @@ def fetch_footprint(
     manufacturer: str | None = None,
     timestamp: str | None = None,
     ul_bundle: str | None = None,
+    cern_part: str | None = None,
 ) -> dict:
     """Fetch a footprint by part number from a part database into a .pretty library.
 
-    When ``backend`` is omitted, tries the default order (kicad_builtin → lcsc →
-    digikey → ultralibrarian) and adopts the first footprint. Results land as
+    When ``backend`` is omitted, tries the default order (kicad_builtin → cern →
+    lcsc → digikey → ultralibrarian) and adopts the first footprint. Results land as
     owned outputs in ``pretty_dir``
     (a ``.pretty`` library) alongside a ``<part>.provenance.json`` sidecar
     recording source + part + timestamp.
 
     Backends: ``kicad_builtin`` (KiCad's installed libraries, offline; only
-    when the part number proves the package), ``lcsc`` (no key — EasyEDA
+    when the part number proves the package), ``cern`` (CERN's KiCad libraries,
+    no key, by order code; when it refuses a part drawn in several ways, pass one of
+    the entries it names as ``cern_part``), ``lcsc`` (no key — EasyEDA
     community CAD, exact part number only), ``digikey`` / ``ultralibrarian``
     (need DIGIKEY_CLIENT_ID/SECRET; UL bundles via DigiKey's distributor
     integration). ``ul_bundle`` is the path of an Ultra Librarian export (dir or
@@ -451,7 +454,7 @@ def fetch_footprint(
     result = _fetch_footprint(
         part_number, pretty_dir,
         backend=backend, manufacturer=manufacturer, timestamp=timestamp,
-        extra={"ul_bundle": ul_bundle} if ul_bundle else None,
+        extra={k: v for k, v in (("ul_bundle", ul_bundle), ("cern_part", cern_part)) if v},
     )
     return result.to_dict()
 

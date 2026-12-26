@@ -215,27 +215,26 @@ def cooperative_route(
 
 @mcp.tool()
 def router_backends() -> list[dict]:
-    """List the routing backends SilkRein can orchestrate, with availability +
-    capabilities.
+    """The routers: availability, capabilities, and the dials each one honours.
 
-    Each entry: ``{name, version, available, reason, capabilities}`` where
-    capabilities flags (``full_board``, ``per_net``, ``guide_corridor``,
-    ``diagnose``, ``respects_locked``, ``plane_stitch``, ``teardrops``,
-    ``native_format`` …) say what the backend can do. Use this to pick a
-    router by need — e.g. ``full_board`` → freerouting; ``per_net`` /
-    ``diagnose`` / ``plane_stitch`` (``route_planes`` / ``repair_planes`` /
-    ``stitch_planes``) → kicad-routing-tools.
+    Each entry: ``{name, engine, version, available, reason, capabilities,
+    dials}``. ``engine`` is the ``engine=`` value.
+
+    **``dials``** (#143): what an agent may change on that router. ``set`` is
+    the field of ``route_with_intent``'s intent, with ``values``, ``default``,
+    the router's own setting (``native``), the measured ``effect`` and the
+    ``explain_route`` causes it ``treats``. Changing the engine moves the
+    result far more than any price.
 
     **External routers (SR-3283)** carry ``router.external``: ``topola``
     (DSN/SES), ``gridless`` and ``trouting`` (``.kicad_pcb``), plus any in the
     JSON file named by ``$SILKREIN_ROUTERS``. Each is a valid
-    ``autoroute(engine=…)`` and ``best_arms`` value, found via its env var
-    (``TOPOLA_BIN``, ``GRIDLESS_BIN``, ``TROUTING`` + ``TROUTING_PYTHON``) or
-    default path; absent → ``available: false`` with where it looked. Graded
-    like KRT (DRC after refill). ``trouting`` is a default ``best`` arm (won
-    3/10 bench boards with 0 DRC errors; slowest arm, minutes on 30+ parts;
-    install: ``.github/provision_trouting.py``). GridLess adds clearance
-    errors on dense boards; Topola is not yet usable.
+    ``best_arms`` value, found via its env var or default path; absent →
+    ``available: false`` with where it looked. Graded like KRT.
+    ``trouting`` is a default ``best`` arm (won 3/10 bench boards with 0 DRC
+    errors; slowest arm, minutes on 30+ parts; install:
+    ``.github/provision_trouting.py``). GridLess adds clearance errors on dense
+    boards; Topola is not yet usable.
 
     **Two-stage engines (SR-3389):** ``trouting_then_krt`` (a default ``best``
     arm), ``trouting_then_fr``, ``fr_then_trouting``, ``krt_then_trouting``,
@@ -888,7 +887,7 @@ def autoroute(
     with that copper locked. Report: ``result["fanout"]``.
 
     **``confirm_pour``** (SR-2888, off): every engine lays a thin trace
-    (``confirm_width_mm``, default the board's min track width) through each
+    (``confirm_width_mm``, default board min track, if ≥ 0.075) through each
     pour-served net before grading. Report: ``result["pour_confirm"]``.
 
     **No project, no route:** with no ``<stem>.kicad_pro`` beside
@@ -1052,8 +1051,8 @@ def autoroute(
     verified before the route starts (a per-pair rule that collapsed into one
     global clearance, SR-702, refuses), and the ROUTED board is gated against
     those same rules afterwards: an isolation violation returns ``ok: False``
-    with ``stage: "isolation_gate"`` rather than a successful-looking route on
-    a non-compliant board. ``result["isolation"]`` carries both verdicts.
+    with ``stage: "isolation_gate"`` (``isolation_unchecked`` when KiCad
+    gave no answer). ``result["isolation"]`` carries both verdicts.
     ⚠ The 60601-1 distances behind those rules are vendor-app-note sourced,
     not hand-read from the paywalled IEC standard — see
     ``authoring/isolation_rules.py``.
@@ -1260,15 +1259,20 @@ def route_with_intent(
     route_nets: list[str] | None = None,
     best_arms: list[str] | None = None,
     allow_plane_layer_routing: bool = False,
+    placement_preflight: str = "auto",
 ) -> dict:
     """``autoroute`` under a typed routing intent (#142): net classes (width,
     clearance, via, layers, priority), diff pairs, length-match groups,
     corridor / keep-out polygons (hard, or soft with a cost), a net-order hint,
-    objective weights and protected nets. Schema: ``silkrein.route.intent``.
+    objective weights (via and corner price), protected nets, and ``dials``
+    (engine, best_arms, timeout_s, tries, allow_plane_layer_routing,
+    confirm_pour, pad_spokes, fanout, via_in_pad), which win over the arguments here.
+    Schema: ``silkrein.route.intent``; ``router_backends`` lists every dial.
 
     Returns ``autoroute``'s result for ``engine`` (DRC delta, ``drc_clean``)
     plus ``intent_applied`` (per target, read back), ``intent_ignored`` (every
-    field an arm cannot express, with the reason — never dropped silently) and
+    field an arm cannot express, with the reason — never dropped silently),
+    ``dials_used`` (each dial per router run: sent, and confirmed by the router) and
     ``intent_compiled`` (the KRT soft costs, order, via and turn cost each krt run gets).
     The input board is untouched; it is staged with the intent's net classes
     beside the routed board. An invalid intent returns ``error:
@@ -1280,7 +1284,8 @@ def route_with_intent(
         pcb_path, intent, route_fn=autoroute, engine=engine, out_pcb=out_pcb,
         best_arms=best_arms, default_out=default_routed_path, timeout_s=timeout_s,
         verify=verify, cooperative=cooperative, route_nets=route_nets,
-        allow_plane_layer_routing=allow_plane_layer_routing))
+        allow_plane_layer_routing=allow_plane_layer_routing,
+        placement_preflight=placement_preflight))
 
 
 @mcp.tool()

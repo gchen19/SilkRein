@@ -158,6 +158,10 @@ class Scene:
                 x[0] < y[2] - 0.1 and y[0] < x[2] - 0.1 and x[1] < y[3] - 0.1 and y[1] < x[3] - 0.1
             )
 
+        x0, y0, x1, y1 = bs[0]
+        off = (x0 - 0.3, y0 - 0.3, x1 + 0.3, y1 + 0.3)  # the tip of the symbol touches no part
+        if any(over(off, o) for o in self.bodies):
+            return False
         for bx in bs:
             if any(over(bx, o) for o in [*self.bodies, *self.texts]):
                 return False
@@ -168,7 +172,6 @@ class Scene:
                 for o in d.glyph_boxes(*h)
             ):
                 return False
-        x0, y0, x1, y1 = bs[0]
         for n, a, b in d.wires:
             if n != g[0] and _box_hit(a, b, (x0 - 0.9, y0 - 0.9, x1 + 0.9, y1 + 0.9)):
                 return False

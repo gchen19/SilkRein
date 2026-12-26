@@ -294,8 +294,9 @@ follow-up PR SR-27 `e36ca06`). Each piece **default-off byte-identical**.
 - **Board config + fab profiles:** `BoardSpec` drives copper-layer count, stackup
   (2/4/6-layer, ordinals pinned from a real pcbnew board), mounting holes, design
   rules, polygon outline; `jlcpcb`/`generic` fab profiles; `validate_against_fab`.
-  Controlled-impedance auto-stackup back-solves dielectric heights to hit each
-  net's Z0.
+  Controlled impedance solves each net's trace width on the published stackup to
+  hit its Z0 (the default since #831); `impedance_solve: "height"` back-solves
+  the dielectric heights at a fixed width instead, which was the only solve here.
   **Fab stackup catalog (SR-2553):** `jlcpcb_2/4/6layer` and the new
   `oshpark_2/4/6layer` profiles build the fab's PUBLISHED stackup
   (`analysis/data/fab_stackups.json`, source URL + retrieval date per entry;

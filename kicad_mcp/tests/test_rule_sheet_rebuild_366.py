@@ -22,7 +22,7 @@ from silkrein.schematic.authoring.lockfile import (
 from silkrein.schematic.authoring.sch import rule_bridge
 from silkrein.schematic.authoring.sch.caption_ink import text_overlaps
 
-from tests._circuits_366 import circuit
+from tests._circuits_366 import circuit, nobody_named
 from tests.test_rule_layout_symbols_366 import _erc
 from tests.test_sheet_layout_366 import (
     C0402,
@@ -284,10 +284,10 @@ def test_reuse_schematic_draws_a_changed_circuit_by_the_same_engine(tmp_path):
     assert redrawn["netlist_partition"]["ok"] is True
 
 
-# --- a sheet whose parts are joined by a bus of unlike names -----------------------------------
+# --- a sheet whose parts are joined by a bus ---------------------------------------------------
 
 
-@pytest.mark.parametrize(("ref", "dx", "dy"), [("J1", 5.08, 2.54), ("J2", -7.62, 15.24)])
+@pytest.mark.parametrize(("ref", "dx", "dy"), [("J1", 5.08, 2.54), ("J2", -7.62, -7.62)])
 def test_a_header_on_a_bus_that_was_moved_by_hand_stays_there(tmp_path, ref, dx, dy):
     """The rebuild put it back, or drew the sheet by the other engine and refused that one."""
     order = [6, 11, 0, 9, 4, 13, 2, 7, 12, 1, 10, 5, 3, 8]
@@ -302,9 +302,10 @@ def test_a_header_on_a_bus_that_was_moved_by_hand_stays_there(tmp_path, ref, dx,
                        for i, word in enumerate(("ANT", "BEE", "CUP", "DOG", "EEL", "FOX", "GNU",
                                                  "HEN", "IBIS", "JAY", "KEA", "LYNX", "MOLE",
                                                  "NEWT")))]}
+    spec = nobody_named(spec, [n["name"] for n in spec["nets"][2:]], "J3")
     _build(copy.deepcopy(spec), tmp_path)
     sch = tmp_path / "p.kicad_sch"
-    assert sch.read_text().count("(bus_entry") == 28
+    assert sch.read_text().count("(bus_entry") == 42
     to = _move(sch, ref, dx, dy)
     before = _places(tmp_path)
     r = _build(copy.deepcopy(spec), tmp_path)
@@ -314,5 +315,5 @@ def test_a_header_on_a_bus_that_was_moved_by_hand_stays_there(tmp_path, ref, dx,
     assert before[ref] == to
     assert _places(tmp_path) == before
     assert r["netlist_partition"]["ok"], r["netlist_partition"]
-    assert sch.read_text().count("(bus_entry") == 28
+    assert sch.read_text().count("(bus_entry") == 42
     assert not _erc(tmp_path, sch.read_text())

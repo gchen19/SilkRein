@@ -11,7 +11,7 @@ from pathlib import Path
 from silkrein.core import sexpr
 from silkrein.core.drc import stage_design_rules
 from silkrein.core.pad_copper import iter_file_pad_copper
-from silkrein.core.run_report import no_report_reason, read_report
+from silkrein.core.run_report import NO_REPORT, no_report_reason, read_report
 
 logger = logging.getLogger(__name__)
 
@@ -337,7 +337,7 @@ def _drc_filter_return_vias(pcb_path, vias, cli, *, via_size_mm, via_drill_mm,
         if rep is None:
             if declined is not None:
                 declined.extend(_declined_record(vv, "drc", via_size_mm,
-                                                 drc_types=["no_drc_report"]) for vv in vias)
+                                                 drc_types=[NO_REPORT]) for vv in vias)
             return []
         keep = list(vias)
         blamed: dict = {}

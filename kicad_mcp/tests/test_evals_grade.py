@@ -503,9 +503,12 @@ def test_footprint_positions_reads_reference_property(tmp_path: Path):
 
 
 def test_intent_skips_without_a_golden(tmp_path: Path):
-    """A scenario with no golden netlist must not acquire a failing layer."""
-    r = grade.grade_intent(tmp_path / "x.kicad_sch", {}, tmp_path)
+    """A scenario graded by pin roles must not acquire a failing layer here; one
+    that names neither compares nothing, which is no pass."""
+    r = grade.grade_intent(tmp_path / "x.kicad_sch", {"roles": "r.json"}, tmp_path)
     assert r["pass"] and "skipped" in r
+    r = grade.grade_intent(tmp_path / "x.kicad_sch", {"netlist_from": "emitted"}, tmp_path)
+    assert not r["pass"] and "nothing to compare" in r["error"]
 
 
 def test_intent_missing_golden_file_fails(tmp_path: Path):
@@ -2072,7 +2075,7 @@ def test_system_reports_every_count_even_when_nothing_is_gated():
 def test_system_gates_pass_on_a_clean_board():
     _skip_without_solar()
     got = grade.grade_system(SOLAR_CHARGER, {
-        "max_strap_conflicts": 0, "max_floating_pins": 0,
+        "max_floating_pins": 0,
         "max_voltage_mismatches": 0, "max_critical_power_cycles": 0,
         "boot_sequence_valid": True})
     assert got["pass"], got["checks"]
@@ -2091,16 +2094,11 @@ def test_system_require_straps_detected_blocks_the_vacuous_pass():
     symbols carry no pin names reports zero conflicts because it can see
     nothing — which must not read as a clean bill of health."""
     _skip_without_solar()
-    lenient = grade.grade_system(SOLAR_CHARGER, {"max_strap_conflicts": 0})
-    strict = grade.grade_system(SOLAR_CHARGER, {
-        "max_strap_conflicts": 0, "require_straps_detected": True})
-    assert lenient["pass"]
-    if lenient["counts"]["straps_detected"] == 0:
-        assert not strict["pass"]
-        assert next(c for c in strict["checks"]
-                    if c["check"] == "straps_detected")["pass"] is False
-    else:
-        assert strict["pass"]
+    for rubric in ({"max_strap_conflicts": 0}, {"require_straps_detected": True}):
+        got = grade.grade_system(SOLAR_CHARGER, rubric)
+        assert got["counts"]["straps_detected"] == got["counts"]["strap_conflicts"] == 0
+        assert not got["pass"]
+    assert got["coverage"]["strap_conflicts"]["status"] == "not_assessed"
 
 
 def test_system_unparseable_schematic_fails_loudly(tmp_path: Path):
@@ -2540,9 +2538,11 @@ def _fake_kicad_cli(monkeypatch) -> list[tuple]:
 def _graded_project(root: Path, *, with_pro: bool = True) -> tuple[Path, Path]:
     root.mkdir(parents=True, exist_ok=True)
     sch = root / "b.kicad_sch"
-    sch.write_text('(kicad_sch (version 20250114) (generator "eeschema"))\n')
+    sch.write_text('(kicad_sch (version 20250114) (generator "eeschema")\n'
+                   '  (symbol (at 0 0 0) (property "Reference" "R1")))\n')
     pcb = root / "b.kicad_pcb"
-    pcb.write_text('(kicad_pcb (version 20241229) (generator "pcbnew"))\n')
+    pcb.write_text('(kicad_pcb (version 20241229) (generator "pcbnew")\n'
+                   '  (footprint "R_0603" (at 0 0)))\n')
     if with_pro:
         (root / "b.kicad_pro").write_text("{}\n")
     return sch, pcb
@@ -2631,7 +2631,7 @@ def test_mount_agreement_clean_run_passes(tmp_path: Path, monkeypatch):
     out = grade.grade_mount_agreement(tmp_path / "b.kicad_sch", {})
     assert out["pass"] is True
     assert out["agree_count"] == 3
-    assert [c["name"] for c in out["checks"]] == ["no_mount_mismatch"]
+    assert [c["name"] for c in out["checks"]] == ["no_mount_mismatch", "parts_decided"]
 
 
 def test_mount_agreement_mount_mismatch_fails(tmp_path: Path, monkeypatch):
@@ -2674,8 +2674,9 @@ def test_mount_agreement_defaults_to_no_network_lookup(tmp_path: Path,
 
 
 def test_mount_agreement_unknowns_are_not_failures(tmp_path: Path, monkeypatch):
-    """Undecidable parts never fail the layer unless a cap is set."""
-    _stub_check(monkeypatch, agree=0, unknown=3, checked=0)
+    """Undecidable parts never fail the layer unless a cap is set, as long as
+    some part was decided."""
+    _stub_check(monkeypatch, agree=1, unknown=3, checked=1)
     out = grade.grade_mount_agreement(tmp_path / "b.kicad_sch", {})
     assert out["pass"] is True
     assert out["unknown_count"] == 3
@@ -4422,6 +4423,7 @@ def _stub_electrical(monkeypatch) -> list[dict]:
 
     def fake(sch, pcb, rubric, report_dir, rules_from=None):
         seen.append({"pcb": Path(pcb).name, "rules_from": rules_from})
+        _drc_report(Path(report_dir) / "drc.json", [])
         return {"pass": True}
 
     monkeypatch.setattr(grade, "grade_electrical", fake)

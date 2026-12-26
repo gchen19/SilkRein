@@ -155,8 +155,10 @@ def get_backend(name: str, **kwargs) -> AutorouterBackend:
 def list_backends() -> list[dict]:
     """Every registered backend with availability + capabilities — the menu
     the orchestrator (or an agent) picks from."""
+    from ..dials import ENGINE_OF_BACKEND, catalogue_for
     out: list[dict] = []
     for name in sorted(_REGISTRY):
+        engine = ENGINE_OF_BACKEND.get(name, name)
         try:
             b = _REGISTRY[name]()
             ok, reason = b.available()
@@ -166,6 +168,9 @@ def list_backends() -> list[dict]:
                 "available": ok,
                 "reason": reason,
                 "capabilities": b.capabilities().to_dict(),
+                # #143: the name engine= takes, and what an intent can change on this router
+                "engine": engine,
+                "dials": catalogue_for(engine),
                 # SR-3283: an external router says where it comes from
                 **({"router": b.describe()} if hasattr(b, "describe") else {}),
             })

@@ -107,7 +107,9 @@ def ensure_project_file(
     are untouched) or ``"kept_existing"`` (a rule of that name was there already).
     ``pad_hole_rule`` is the same for small holes in the footprints' own pads
     (``{min_mm, refs, dru, action}``); ``warnings``, when present, names the parts
-    whose pad holes the fab does not drill.
+    whose pad holes the fab does not drill or whose copper rings it calls too thin.
+    ``component_hole_rules`` is ``None``, or ``{dru, rules: {name: {min_mm, action}}}``
+    for a fab that asks more of a component hole than of a via.
     """
     pcb = Path(pcb)
     out = {"pcb": str(pcb), "project": None, "source": None, "written": []}
@@ -140,9 +142,18 @@ def ensure_project_file(
     pads, warnings = apply_pad_hole_rule(pcb, gen["board"])
     if pads is not None and pads["action"] == "created":
         written.append(pads["dru"])
+    # #832: a component hole's ring and distance to copper (component_hole_rule)
+    from silkrein.core.authoring.component_hole_rule import (
+        merge_component_hole_rules,
+        thin_ring_warnings,
+    )
+    component = merge_component_hole_rules(pcb.with_suffix(".kicad_dru"), gen["board"])
+    if component is not None and "created" in [r["action"] for r in component["rules"].values()]:
+        written.append(component["dru"])
+    warnings += thin_ring_warnings(pcb, gen["board"])
     if warnings:
         out["warnings"] = warnings
     return {**out, "ok": True, "project": str(project), "source": "fab_profile",
             "fab_profile": gen["profile"], "layers": gen["layers"],
             "written": written, "via_hole_rule": via, "own_npth_rules": own,
-            "pad_hole_rule": pads}
+            "pad_hole_rule": pads, "component_hole_rules": component}

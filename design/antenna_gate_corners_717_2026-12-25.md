@@ -49,8 +49,8 @@ corners. A board that fails on the nominal laminate costs one solve.
   no other copper covers them. The run warns about it (`omitted_copper`).
 - Nothing here was measured on a built board (#644).
 
-## 5. Decided: a failing corner warns
+## 5. What a failing corner does
 
-The owner decided on 2026-12-25 that a board which passes on the nominal laminate and fails
-at a tolerance corner stays a pass with a warning, repeated in the fab package. How many
-failing units an order can bear depends on the product.
+These runs were made while a failing corner was a warning. Since #830 it refuses the
+board. No verdict in the tables changes: board A passed at both corners, and board B was
+refused on the nominal laminate.

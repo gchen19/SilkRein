@@ -614,7 +614,9 @@ def analyze_length_match_tool(
     bus). When omitted, diff pairs are auto-derived from polarity-token names.
     A leg's length is its route from pad to pad, via barrels included, converted
     to delay via its own layer's εeff. An open, branched or poured net has no such
-    length: it goes to ``not_checked`` with the reason. A group passes when its
+    length: it goes to ``not_checked`` with the reason. Pads of one part tied at
+    an end by at most 4 mm (USB-C A6/B6) are one end: see ``merged_pads`` on the
+    leg and ``pad_tie_rule``. A group passes when its
     length spread ≤ ``tolerance_mm`` and time skew ≤ ``tolerance_ps`` (if given).
 
     On an outer layer whose stackup declares a solder mask (thickness and

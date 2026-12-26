@@ -83,7 +83,8 @@ class Solver:
         self.evals = 0
         self.wishes = []  # what the last steps of the search ask of the drawing besides its price
         self.fronts = False  # whether a wire that goes round its own header costs extra
-        # and while it does: so many crossings are free, and these (node, net) may have a name
+        self.backs = False  # and whether a header that faces away from its circuit does
+        # and while they do: so many crossings are free, and these (node, net) may have a name
         self.most, self.labs = 0, set()
 
     def _serve(self):

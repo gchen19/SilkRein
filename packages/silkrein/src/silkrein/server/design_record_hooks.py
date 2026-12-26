@@ -92,6 +92,10 @@ def _build_entries(project: dr.Project, spec: dict, spec_sha: str, result: dict,
                **_locks(files), **_sheets(project, files)}
     out += [dr.entry(project, name, path=path, written_by=tool)
             for name, path in written.items() if path and Path(path).is_file()]
+    if (before["custom_rules"]["indexed"]
+            and not project.conventional("custom_rules").exists()):
+        # the build took its last rule out, and the file with it
+        out.append(dr.entry(project, "custom_rules", path=None, written_by=tool))
     out.append(dr.entry(
         project, "build", path=(result.get("full_report") or {}).get("result"),
         written_by=tool,

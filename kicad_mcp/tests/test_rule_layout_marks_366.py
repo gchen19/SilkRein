@@ -19,6 +19,7 @@ from tests.test_rule_layout_texts_366 import _collisions, _placed
 pytestmark = pytest.mark.skipif("Device:R" not in stock_index(),
                                 reason="KiCad's symbol libraries are not installed")
 STEP = 1.27
+_HEADER = "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
 
 
 OPEN = [(n, f"P{n}", "passive", -10.16, y, 0) for n, y in ((8, 5.08), (9, 2.54), (10, 0),
@@ -75,6 +76,23 @@ def test_the_cross_of_a_short_pin_keeps_off_the_number_below_it():
     out = {n: (round(x - STEP, 4), y) for n, (x, y) in tip.items()}
     assert {out["9"], out["10"], out["11"]} <= crosses
     assert tip["8"] in crosses, "8 has a narrow number below it"
+
+
+@pytest.mark.parametrize("first", [9, 21])
+def test_no_wire_turns_where_a_cross_stands(first):
+    """Wires from the pins above and below the open ones turned right beside the chip. The crosses
+    had no room to step out and stood on the numbers."""
+    pins = [(i, f"P{i}", "passive", -10.16, 7.62 - 2.54 * (i - first), 0)
+            for i in range(first, first + 6)]
+    pins = [(p[0] + 10, *p[1:]) if p[0] in (20, 21) else p for p in pins]
+    nets = f"A: U1.{pins[0][0]} J2.1\nB: U1.{pins[1][0]} J2.2\nC: U1.{pins[-1][0]} J2.3"
+    spec = _chip(nets, pins)
+    spec["parts"].append({"ref": "J2", "value": "IN", "symbol": "Connector_Generic:Conn_01x03",
+                          "footprint": _HEADER})
+    d = draw(spec).drawing
+    assert not netcheck(d)
+    assert len({a[0] for n, a, b in d.wires if n in "ABC" and a[0] == b[0]}) > 0, "nothing turns"
+    assert "cross_on_number" not in metrics(d)["counts"]
 
 
 def test_a_cross_with_no_room_is_counted():

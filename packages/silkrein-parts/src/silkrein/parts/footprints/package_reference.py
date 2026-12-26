@@ -41,6 +41,7 @@ from silkrein.parts.footprints.diff import (
     diff_footprint,
     measure_package,
 )
+from silkrein.parts.footprints.flat_tabs import lies_flat, spelled_out, tab_hole_numbers
 from silkrein.parts.footprints.parse import Footprint, parse_kicad_mod
 from silkrein.parts.package_family import (
     family_classes,
@@ -63,6 +64,8 @@ _CHIP_BODY_TOL_MM = 0.12    # a chip-scale package is as large as its die
 # A DFN below the first size is another package 0.3 mm further on.
 _SMALL_BODY_MM, _SMALL_BODY_TOL_MM = 1.5, 0.2
 _ROW_TOL_MM = 0.5
+# EasyEDA rounds the lead span to 0.1 mm.
+_LEAD_SPAN_TOL_MM = 0.06
 _MAX_CANDIDATES = 8
 # Scores this close are one answer; see _score.
 _TIE = 1.5
@@ -129,7 +132,7 @@ def parse_package_name(name: str) -> PackageSpec | None:
     pins = int(m.group(2)) if m.group(2) else None
     if coded and pins and not states_count(family, pins):
         pins = None
-    # for a DIP the lead span is the distance between its rows
+    # for a DIP the lead span is mostly the distance between its rows; see _dip_rows
     span = _LCSC_SPAN if "dip" in family_classes(family) else _KICAD_ROW
     stated = ep or (not coded and m.group(5)) or _LCSC_BARE_EP.search(name)
     return PackageSpec(
@@ -140,6 +143,47 @@ def parse_package_name(name: str) -> PackageSpec | None:
         # a full name lists an exposed pad when there is one, "QFN-32" may not
         has_ep=True if stated else (False if detailed else None),
         ep_size_mm=ep)
+
+
+# IPC-7351, as CERN and Ultra Librarian write it, in 1/100 mm: QFN65P500X500X100-21N-S325
+# is family, pitch, two sizes, height, lands, and the exposed pad when there is one.
+_IPC_NAME = re.compile(
+    r"P?(SOIC|SOP|QFP|QFN|SON|DFN|SOT)(\d+)P(\d+)X(\d+)(?:X(\d+))?-(\d+)[A-Z]?"
+    r"(?:-(?:S(\d+)|R(\d+)X(\d+)))?(?:_\w+)?", re.IGNORECASE)
+#: What IPC calls just "SOT", by pitch and lead span in 1/100 mm, and its lead counts.
+_IPC_SOT = ((95, 230, 290, "SOT-23", (3, 5, 6)), (65, 260, 290, "SOT-23", (8,)),
+            (65, 200, 230, "SC-70", (3, 5, 6)))
+#: And its "SOP" at 0.65 mm and less, by lead span and greatest height: a wide TSSOP
+#: is 1.2 mm high and an SSOP over the same span 2.0 mm.
+_IPC_SOP = ((470, 510, 130, "MSOP"), (610, 670, 130, "TSSOP"), (760, 830, 130, "TSSOP"),
+            (760, 830, 250, "SSOP"))
+
+
+def parse_ipc_name(name: str) -> PackageSpec | None:
+    """An IPC-7351 footprint name as a spec; ``None`` when it is not one, or is one
+    of the many outlines IPC calls "SOT" that this does not tell apart."""
+    m = _IPC_NAME.fullmatch(name)
+    if m is None:
+        return None
+    family, pitch, first = m[1].upper(), int(m[2]), int(m[3])
+    lands = int(m[6])
+    if family == "SOT":
+        code = next((c for p, low, high, c, counts in _IPC_SOT
+                     if p == pitch and low <= first <= high and lands in counts), None)
+        return PackageSpec(code, lands) if code and not (m[7] or m[8]) else None
+    ep = (m[7], m[7]) if m[7] else (m[8], m[9]) if m[8] else None
+    leadless = family in ("QFN", "SON", "DFN") and m[5]
+    if family == "SON":
+        family = "DFN"
+    elif family == "SOP" and pitch <= 65:
+        family = next((n for low, high, top, n in _IPC_SOP
+                       if low <= first <= high and int(m[4]) <= top), family)
+    return PackageSpec(
+        family=family, pins=lands - 1 if ep else lands, pitch_mm=pitch / 100,
+        # of a part with leads the name gives the span over them, not the body
+        body_mm=(first / 100, int(m[4]) / 100) if leadless else None,
+        has_ep=True if ep else None,
+        ep_size_mm=(int(ep[0]) / 100, int(ep[1]) / 100) if ep else None)
 
 
 # --- packages whose number is a name ----------------------------------------------
@@ -254,7 +298,8 @@ class PackageQuery:
 
     ``pins`` counts the leads, without an exposed pad. ``body_mm`` may be one or
     two edges, in any order. ``row_mm`` is a DIP's row spacing; its footprints are not
-    chosen by the body. ``row_stated`` False: it was only measured on the pads. ``has_ep`` None
+    chosen by the body. ``row_stated`` False: it was only measured on the pads.
+    ``lead_span_mm`` is the wider span its name gives in that case. ``has_ep`` None
     means "not said". ``lands`` are the numbers the footprint has, tab and slug included:
     a PowerPAK SO-8 has eight leads on five lands."""
     family: str
@@ -266,6 +311,7 @@ class PackageQuery:
     ep_size_mm: tuple[float, float] | None = None
     row_stated: bool = True
     lands: int | None = None
+    lead_span_mm: float | None = None
 
 
 @dataclass(frozen=True)
@@ -351,7 +397,9 @@ _SPECIAL = ("ThermalVias", "Mask", "LongPads", "SmallPads", "Clearance",
 # 7, or whose body is off by a pitch, would match them.
 _NOT_THE_PACKAGE = re.compile(r"(?:SO|SOIC|SOP|SOJ|DIP)-\d+W?(?:-N?\d+(?=_|$)|_\d+P(?=-|$))"
                               r"|Socket|SideBrazed"
-                              r"|Stagger|-1EP_Horizontal|-RM10", re.IGNORECASE)
+                              r"|Stagger|-1EP_Horizontal|-RM10"
+                              # leads 1 and 2 close together, 3 far away: not KiCad's TO-247
+                              r"|TO-?247[A-Z]*(?: ?PLUS)?-HV", re.IGNORECASE)
 # Its "SO-8" is the outline and not the land pattern; see _JOINED.
 _POWERPAK = re.compile("PowerPAK", re.IGNORECASE)
 # These have a tab the datasheet may or may not count as a lead.
@@ -582,6 +630,19 @@ def find_package_reference(query: PackageQuery, *, roots: Sequence[Path] | None 
     return _joined(query, roots) or _named(query, roots) or _by_grammar(query, roots)
 
 
+def _dip_rows(name: str, spec: PackageSpec, drawn: DrawnPackage,
+              ) -> tuple[float | None, bool, float | None]:
+    """``(row spacing, stated, lead span)`` of a DIP. EasyEDA's ``LS`` is its row spacing
+    or, as often as someone measured the part, the width over its spread leads. Leads
+    spread outwards, so rows drawn closer than ``LS`` can be right and wider ones not."""
+    said, row = spec.row_mm, drawn.row_mm
+    if said is None or row is None:
+        return said or row, said is not None, None
+    if _KICAD_ROW.search(name) or said <= row + _LEAD_SPAN_TOL_MM:
+        return said, True, None
+    return row, False, said
+
+
 def query_from_footprint(fp: Footprint, name: str | None = None) -> PackageQuery | None:
     """The query for a footprint nobody described: what its name says, completed
     by what is drawn. None when the name does not tell the kind of package.
@@ -591,13 +652,15 @@ def query_from_footprint(fp: Footprint, name: str | None = None) -> PackageQuery
     a package with one."""
     name = name or fp.name
     drawn = measure_package(fp)
-    spec = parse_package_name(name)
-    text = _PART_PREFIX.sub("", plain(name).strip())
+    ipc = parse_ipc_name(name)
+    spec = ipc or parse_package_name(name)
+    text = ipc.family if ipc else spelled_out(_PART_PREFIX.sub("", plain(name).strip()))
     if _NOT_THE_PACKAGE.search(name) or _REVERSED.search(name):
         return None
     coded = _CHIP_NAME.match(text) or any(re.match(p, text) for p, _ in _NAMED)
     if coded:
-        return PackageQuery(text, spec.pins if spec and spec.pins else drawn.lands)
+        lands = drawn.lands - (len(tab_hole_numbers(fp)) if lies_flat(text) else 0)
+        return PackageQuery(text, spec.pins if spec and spec.pins else lands)
     joined = text.removeprefix("PG-")
     if any(drawn.lands in t and re.match(p, joined) for p, t in _JOINED):
         return PackageQuery(joined, spec.pins if spec and spec.pins else drawn.lands,
@@ -605,19 +668,20 @@ def query_from_footprint(fp: Footprint, name: str | None = None) -> PackageQuery
     if spec is None or not family_classes(spec.family) or _POWERPAK.search(name):
         return None
     dip = "dip" in family_classes(spec.family)
+    row, stated, span = _dip_rows(name, spec, drawn) if dip else (spec.row_mm, True, None)
     return PackageQuery(
         family=spec.family, pins=spec.pins or drawn.pins,
         pitch_mm=spec.pitch_mm or drawn.pitch_mm,
         body_mm=spec.body_mm or drawn.body_mm,
-        row_mm=spec.row_mm or (drawn.row_mm if dip else None),
+        row_mm=row,
         has_ep=drawn.ep_size_mm is not None if spec.has_ep is None else spec.has_ep,
         ep_size_mm=spec.ep_size_mm or drawn.ep_size_mm,
-        row_stated=not dip or spec.row_mm is not None, lands=drawn.lands)
+        row_stated=stated, lands=drawn.lands, lead_span_mm=span)
 
 
 __all__ = [
     "AMBIGUOUS", "FOUND", "INSUFFICIENT", "NONE", "TABBED", "UNAVAILABLE",
     "PackageCandidate", "PackageQuery", "PackageReferenceResult", "PackageSpec",
     "find_package_reference", "footprint_roots", "is_another_gull_wing",
-    "parse_package_name", "query_from_footprint",
+    "parse_ipc_name", "parse_package_name", "query_from_footprint",
 ]

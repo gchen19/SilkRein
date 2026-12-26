@@ -172,7 +172,9 @@ class Builder:
         )  # keep the glyph off a body that reaches its pin end
 
         named = self.m.half_ground(nets[0])
-        away = math.ceil(named - bx[0]) if named else 2
+        # a ground beside the upper lead keeps off a wide body that begins above its tip
+        beside = named or (1.2 if bx[1] < self.m.gnd_h - half else 0)
+        away = max(2, math.ceil(beside - bx[0]))
 
         def draw(d, X, Y):
             d.place(ref, mm(X - cx, Y - cy), rot)

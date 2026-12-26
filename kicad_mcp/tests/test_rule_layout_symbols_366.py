@@ -35,6 +35,8 @@ from silkrein.schematic.authoring.rule_layout.stacked import hide_repeated
 from silkrein.schematic.authoring.rule_layout.unnamed import footprint_pads
 from silkrein.schematic.authoring.sch_gd.verification.netlist import KICAD_CLI
 
+from tests._circuits_366 import nobody_named
+
 pytestmark = pytest.mark.skipif("Amplifier_Operational:TLV2371DBV" not in stock_index(),
                                 reason="KiCad's symbol libraries are not installed")
 needs_cli = pytest.mark.skipif(not KICAD_CLI, reason="kicad-cli is not installed")
@@ -399,8 +401,8 @@ def test_a_capacitor_between_two_supplies_is_joined_at_both_ends():
     assert sorted(n for n, *_ in d.powers) == ["+12V", "+5V"]
 
 
-def test_a_bus_reaches_both_sides_of_a_chip_in_package_order():
-    """Two address pins at one height, left and right: each keeps its own name on the bus."""
+def test_names_at_both_sides_of_a_chip_in_package_order():
+    """Two address pins at one height, left and right: each keeps its own name."""
     left = [(str(i + 1), f"A{i}", "input", -10.16, 5.08 - 2.54 * i, 0) for i in range(4)]
     right = [(str(8 - i), f"A{7 - i}", "input", 10.16, 5.08 - 2.54 * i, 180) for i in range(4)]
     spec = _spec([_part("U1", "my:RAM"), _part("J1", "Connector_Generic:Conn_01x08", "",
@@ -408,9 +410,9 @@ def test_a_bus_reaches_both_sides_of_a_chip_in_package_order():
                  {"my:RAM": _own("RAM", [*left, *right])},
                  **{f"A{i}": f"U1.{i + 1} J1.{i + 1}" for i in range(8)})
     result = draw(spec)
-    assert [len(names) for names, *_ in result.drawing.buses] == [8]
+    assert not result.drawing.buses
     assert "O7" not in {r.id for r in result.report.missed}
-    assert not result.report.joined_by_name
+    assert sorted(n for n, *_ in result.drawing.labels) == sorted([f"A{i}" for i in range(8)] * 2)
 
 
 def _rail(cap, more=(), **nets):
@@ -490,10 +492,11 @@ def test_the_next_group_keeps_clear_of_a_bus_that_runs_round_the_first():
                  {"my:RAM": _own("RAM", pins, half=7.62)},
                  **{f"A{i}": f"U1.{i + 1} U2.{i + 1}" for i in range(8)},
                  **{"+5V": "D1.2", "X": "D1.1 R1.1", "GND": "R1.2"})
-    d = draw(spec).drawing
+    d = draw(nobody_named(spec, [f"A{i}" for i in range(8)], "J1", "J2", "J3")).drawing
     assert d.buses
     right = max(x for _ms, pts, *_ in d.buses for x, _y in pts)
-    assert min(d.body(r)[0] for r in ("D1", "R1")) > right
+    low = max(y for _ms, pts, *_ in d.buses for _x, y in pts)
+    assert all(d.body(r)[0] > right or d.body(r)[1] > low for r in ("D1", "R1"))
     assert not metrics(d).get("glyph_on_bus")
 
 
@@ -783,19 +786,20 @@ def test_a_symbol_and_a_named_wire_that_reach_no_part_are_left_out():
 # --- the score --------------------------------------------------------------------
 
 @needs_cli
-@pytest.mark.parametrize(("named", "on_bus"), [(8, 8), (4, 0)])
-def test_the_names_on_a_bus_are_scored(tmp_path, named, on_bus):
-    """The six nets of ten that nobody named were on the bus. The owner wants wires there
-    (2026-12-24), so only named ones are on it, and there is one only when they are eight."""
-    words = ["ANT", "BEL", "CUP", "DOG", "EEL", "FOX", "GNU", "HEN"][:named]
+@pytest.mark.parametrize(("named", "by_name"), [(8, 8), (4, 0)])
+def test_the_names_of_a_bundle_are_scored(tmp_path, named, by_name):
+    """Eight of ten nets with names have them at their pins (#787), and nobody's names are on no
+    bus of two connectors (2026-12-24)."""
+    words = [f"D{i}" for i in range(named)]
     names = [*words, *(f"Net-(J1-Pin_{i})" for i in range(named + 1, 11))]
     ends = [{"name": n, "nodes": [["J1", str(i)], ["J2", str((i * 7) % 11 + 1)]]}
             for i, n in enumerate(names, 1)]
     parts = [{"ref": r, "value": r, "symbol": "Connector_Generic:Conn_01x11", "footprint": ""}
              for r in ("J1", "J2")]
     said = _scored(tmp_path, {"parts": parts, "nets": ends})
-    assert (said["buses"], said["bus_names"]) == (bool(on_bus), on_bus)
-    assert (said["made_up_names"], said["joined_by_name"]) == (0, [])
+    assert (said["buses"], said["bus_names"], said["made_up_names"]) == (0, 0, 0)
+    drawn = (tmp_path / "out" / "dev000" / "rule.kicad_sch").read_text()
+    assert [drawn.count(f'(label "{w}"') for w in words] == [2 if by_name else 1] * named
 
 
 @needs_cli

@@ -29,11 +29,18 @@ reads TOML with its standard library, and TOML has dates.
 | how far a spec's own `design_rules.min_*` may go down | published |
 | `.kicad_pro` / `.kicad_dru` rules, default net class, stackup | design default |
 | gap between the two pads of a passive | design default: KiCad's DRC grades it with that rule |
-| other panel figures, silkscreen, stencil, fiducials | design default |
+| distance of a panel's fiducials from its edge | published; without one, the middle of the rail |
+| other panel figures, silkscreen, stencil, a board's own fiducials | design default |
 | BGA escape table and its `floors` | design default, but for the via hole clearance |
 
-Two figures have rules of their own in KiCad's custom rule file, where a build writes
-the published value: a via hole's clearance and a hole in a footprint's pad.
+Some figures have rules of their own in KiCad's custom rule file, because KiCad's board
+setup has one number where the fab gives several: a via hole's clearance and a hole in a
+footprint's pad (the published value), and the copper ring round a component hole
+(`min_pth_annular_ring_mm`) and its distance to a track (`min_pth_hole_to_track_mm`), both
+the design default. Where a profile builds vias closer together than pad holes
+(`min_via_hole_to_hole_mm` with a `design_default`), `min_hole_to_hole_mm` is such a rule
+too. A hole of up to 0.30 mm in a pad counts
+as a via there, not as a component hole.
 
 A size between the two values is a warning (`… under DRC rule`): the fab makes it, and
 KiCad's DRC refuses it until the spec lowers its own `design_rules.min_*`.
@@ -83,7 +90,8 @@ every board built on the profile.
 ## Read by the antenna gate
 
 `openems_antenna_gate(stackup=<profile>)` grades a board on the profile's published
-stackup, and `corners=True` at the ends of its thickness tolerance. For two layers
+stackup, and `corners=True` at the ends of its thickness tolerance, where a miss refuses
+the board. For two layers
 JLCPCB prints no table, so the build is derived: `standard_thicknesses_mm` less the
 copper, with `board_thickness_tolerance_pct` from 1.0 mm up and
 `board_thickness_tolerance_under_1mm_mm` below. A ply in a stackup file may carry
@@ -95,7 +103,7 @@ copper, with `board_thickness_tolerance_pct` from 1.0 mm up and
   copper are recorded under `options` and nothing applies them.
 - **Price.** Most figures that cost more are under `options`.
 - These JLCPCB figures are recorded and read by no check: slot widths, castellated
-  holes, distance of a component hole to a track, ring of a component hole, copper to
+  holes, copper to
   board edge, gap between SMD pads, mask bridge, board size, plugged and filled via
   sizes, tolerances of outline, track width and impedance. Of the hole to hole distances, KiCad checks the design default.
 - HASL on a 6-layer HDI board: that profile has one list of finishes for 4 and 6 layers.

@@ -1,6 +1,6 @@
 """#699 — a ``design_review`` row that judged one thing of nine is not a pass, the rows
 that were always ``not_assessed`` take what they need, a row nobody can check takes a
-recorded waiver, and a clean, fully supplied project reaches ``pass``.
+recorded waiver, and a clean, fully supplied project reaches ``pass_with_waivers``.
 
 The last part builds a small board with KiCad, routes it by hand, exports its fab
 package and runs every row on it: nothing is stubbed.
@@ -74,7 +74,12 @@ def test_gap_reasons_are_capped_and_every_gap_is_counted():
     out = table.with_gaps(table.row(0), [(f"R{i}", f"why {i}") for i in range(10)], done=1)
     assert out["unassessed"] == 10 == sum(r["count"] for r in out["unassessed_reasons"])
     assert len(out["unassessed_reasons"]) == 7
-    assert table.with_gaps(table.row(0), [], done=0)["status"] == "pass"
+    empty = table.with_gaps(table.row(0), [], done=0, nothing="no fuse on the board")
+    assert (empty["status"], empty["reason"]) == ("not_assessed", "no fuse on the board")
+    assert "findings" not in empty
+    assert table.with_gaps(table.row(0), [], done=0)["reason"]
+    assert table.with_gaps(table.row(2), [], done=0)["status"] == "findings"
+    assert table.with_gaps(table.row(0), [], done=1)["status"] == "pass"
 
 
 def test_a_sheet_that_was_not_scored_is_not_a_legibility_pass(monkeypatch, tmp_path):
@@ -128,7 +133,7 @@ def test_a_waiver_covers_what_was_not_checked_and_is_recorded(monkeypatch):
     half = dr.run(dr.Review(None, None, waivers={"spice": by}))
     assert half["verdict"] == "incomplete"
     got = dr.run(dr.Review(None, None, waivers={"spice": by, "derating": by}))
-    assert got["verdict"] == "pass"
+    assert got["verdict"] == "pass_with_waivers"
     assert got["waived"] == {"spice": by, "derating": by}
     assert not {"spice", "derating"} & set(got["passed"])
     row = got["checks"]["spice"]
@@ -366,9 +371,11 @@ def test_a_clean_fully_supplied_project_passes(clean_project):
     """Everything the board has is checked for real; what it has nothing of is waived by
     name; without the waivers, or without the inputs, the same board does not pass."""
     got = _review(clean_project, inputs=_inputs(clean_project), waivers=_NOTHING_THERE)
-    assert got["verdict"] == "pass", {k: v for k, v in got.items() if k != "checks"}
+    assert got["verdict"] == "pass_with_waivers", {k: v for k, v in got.items() if k != "checks"}
     assert set(got["passed"]) == set(dr.CHECKS) - set(_NOTHING_THERE)
     assert got["waived"] == _NOTHING_THERE
+    assert [w["reason"] for w in got["waived_items"]["connector_protection"]] \
+        == ["bench supply only"]
     assert len(json.dumps(got)) < 8000
 
     no_waiver = _review(clean_project, inputs=_inputs(clean_project))

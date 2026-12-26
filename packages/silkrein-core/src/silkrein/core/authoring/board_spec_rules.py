@@ -67,7 +67,7 @@ def resolve_design_rules(board: BoardSpec) -> DesignRules:
         min_via_drill_mm=pick(dr.min_via_drill_mm, profile.min_via_drill_mm),
         min_annular_ring_mm=pick(dr.min_annular_ring_mm, profile.min_annular_ring_mm),
         min_hole_mm=pick(dr.min_hole_mm, profile.min_hole_mm),
-        min_hole_to_hole_mm=pick(dr.min_hole_to_hole_mm, profile.min_hole_to_hole_mm),
+        min_hole_to_hole_mm=pick(dr.min_hole_to_hole_mm, profile.board_hole_to_hole_mm),
         min_hole_clearance_mm=pick(dr.min_hole_clearance_mm, profile.min_hole_clearance_mm),
         default_track_width_mm=pick(dr.default_track_width_mm, profile.default_track_width_mm),
         default_clearance_mm=pick(dr.default_clearance_mm, profile.default_clearance_mm),

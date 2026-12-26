@@ -203,6 +203,13 @@ Library material is also copied outside a design:
   PCBWorld's GPLv3 routing engine and its non-commercial model checkpoints are
   not used.
 
+- CERN's KiCad libraries (https://gitlab.com/ohwr/cern-kicad-libs, (c) CERN,
+  CERN-OHL-P-2.0, https://ohwr.org/cern_ohl_p_v2.txt) are a source of parts for
+  `generate_part` and `fetch_footprint` (#827). Files are downloaded to the user's
+  machine when a part needs them, and the symbol and footprint made from them name the
+  library and the licence. None is in this repository; the tests write a small
+  library of their own.
+
 ## Datasheet facts
 
 Recipes, specs, READMEs and tables in this repository (for example

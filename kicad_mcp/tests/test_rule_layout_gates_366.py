@@ -29,6 +29,8 @@ from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 from silkrein.schematic.authoring.sch import rule_bridge
 from silkrein.schematic.authoring.sch_gd.verification.netlist import KICAD_CLI
 
+from tests._circuits_366 import nobody_named
+
 pytestmark = pytest.mark.skipif("Amplifier_Operational:LM358" not in stock_index(),
                                 reason="KiCad's symbol libraries are not installed")
 HARD = ("body_overlap", "wire_through_body", "wire_on_foreign_pin", "text_on_text", "unplaced")
@@ -264,6 +266,7 @@ def test_a_try_never_repeats_the_one_that_failed(monkeypatch):
     spec = {"parts": [_header("J1", 9), _header("J2", 9)],
             "nets": _nets(**{f"D{i}": f"J1.{i + 1} J2.{i + 1}" for i in range(8)},
                           GND="J1.9 J2.9")}
+    spec = nobody_named(spec, [f"D{i}" for i in range(8)], "J3")
     seen, real = [], layout._draw
 
     def tries(*args):

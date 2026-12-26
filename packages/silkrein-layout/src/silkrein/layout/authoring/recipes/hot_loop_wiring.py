@@ -226,7 +226,7 @@ def generate_hot_loop_escape_wiring(
                 # violation is intrinsic to the start) — drop it, FR routes it.
                 if esc_len[ref] < min_len_mm:
                     esc_len[ref] = 0.0
-    # Iteration budget exhausted: drop every wire that's still pinned so the
-    # result is guaranteed DRC-clean on the hot loop (FR routes those in full) —
-    # never return geometry that still shorts.
+    # Iteration budget exhausted, or a probe KiCad could not check: drop every wire
+    # that's still pinned so the result is guaranteed DRC-clean on the hot loop (FR
+    # routes those in full) — never return geometry that still shorts.
     return [], []
