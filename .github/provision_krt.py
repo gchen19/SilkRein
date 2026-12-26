@@ -190,11 +190,19 @@ def processes_using(path: Path) -> list[str]:
     return hits
 
 
+def refuse_if_in_use(sub: Path) -> None:
+    users = processes_using(sub)
+    if users:
+        raise Refused(f"{sub} is in use by running processes; not moving "
+                      "it from under them:\n  " + "\n  ".join(users))
+
+
 def ensure_submodule(repo_root: Path, sub: Path, pin: str) -> str:
     head = submodule_head(sub)
     if head == pin:
         return f"already at the pin {pin[:8]}"
     if head is not None:
+        refuse_if_in_use(sub)                # first: taking patches off is a change too
         # Our own patches are not somebody's work: take them off before the move.
         # Hand edits on top of them are, and krt_patches refuses those itself.
         krt_patches = load_krt_patches(repo_root)
@@ -208,10 +216,6 @@ def ensure_submodule(repo_root: Path, sub: Path, pin: str) -> str:
                 f"{sub} is checked out at {head[:8]} (pin {pin[:8]}) with "
                 f"uncommitted changes — co-development in progress? Commit or "
                 f"move them, or use KICAD_ROUTING_TOOLS_DIR for a branch:\n{dirty}")
-        users = processes_using(sub)
-        if users:
-            raise Refused(f"{sub} is in use by running processes; not moving "
-                          "it from under them:\n  " + "\n  ".join(users))
     url = _git("config", "--file", ".gitmodules", "--get",
                f"submodule.{SUBMODULE_REL}.url", cwd=repo_root)
     if head is not None:
@@ -222,6 +226,11 @@ def ensure_submodule(repo_root: Path, sub: Path, pin: str) -> str:
     _run(["git", "-c", f"submodule.{SUBMODULE_REL}.url={url}",
           "submodule", "update", "--init", "--", SUBMODULE_REL],
          cwd=repo_root, timeout=900)
+    # Without the address git would record nothing, and a later plain
+    # ``git submodule update`` would skip the submodule and say nothing.
+    active = f"submodule.{SUBMODULE_REL}.active"
+    if _git("config", "--get", active, cwd=repo_root) is None:
+        _git("config", active, "true", cwd=repo_root)
     now = submodule_head(sub)
     if now != pin:
         raise ProvisionError(f"after `git submodule update` {sub} is at {now}, "
@@ -248,6 +257,8 @@ def load_krt_patches(repo_root: Path):
 def ensure_patches(repo_root: Path, sub: Path) -> str:
     """The pin is the official KRT; SilkRein's engine changes go on top (#908)."""
     krt_patches = load_krt_patches(repo_root)
+    if krt_patches.status(sub)["state"] not in (krt_patches.APPLIED, krt_patches.NOT_NEEDED):
+        refuse_if_in_use(sub)
     try:
         return krt_patches.apply(sub)
     except krt_patches.PatchError as exc:
@@ -527,9 +538,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         pin = gitlink_sha(repo_root)
         _log(f"tree {repo_root}  pin {pin[:12]}  cache {root}")
-        step("submodule", ensure_submodule, repo_root, sub, pin)
-        step("exclude", exclude_artifacts, sub)
-        step("patches", ensure_patches, repo_root, sub)
+        with cache_lock(root):               # two runs on one tree take turns
+            step("submodule", ensure_submodule, repo_root, sub, pin)
+            step("exclude", exclude_artifacts, sub)
+            step("patches", ensure_patches, repo_root, sub)
         venv = step("deps venv", ensure_shared_venv, root, sub)
         step(".venv", link_venv, sub, venv)
         step("rust core", ensure_core, root, sub, sub / ".venv/bin/python")

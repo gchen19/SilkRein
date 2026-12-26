@@ -28,8 +28,10 @@ Each patch brings its own test, which lands in the KRT tree under `tests/`.
 `apply` changes nothing unless every patch fits. A file somebody edited on top of a patch is refused, never overwritten.
 A pinned KRT version without a folder here does not count as ready: moving the pin means writing its series.
 
-Before you check out a commit of SilkRein from before these patches (#908), run `unapply` on the submodule. The older
-setup script cannot tell our patches from somebody's work and refuses to move it.
+For a commit of SilkRein from before these patches (#908), whose KRT was our fork, use this version's setup script on
+that checkout: `.github/provision_krt.py --repo-root <older checkout>`. With a single checkout: `unapply` on the
+submodule, point its `origin` back at `https://github.com/gchen19/KiCadRoutingTools-silkroute.git`, then run the older
+script.
 
 ## Move to a new KRT version
 

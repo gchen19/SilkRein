@@ -1,6 +1,7 @@
 """SilkRein's KRT changes as patch files on the official KRT (#908)."""
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -132,6 +133,55 @@ def test_a_pin_without_a_series_is_not_ready(krt):
     (tree / "VERSION").write_text("9.9\n")
     assert not kp.pin_is_ready(kp.status(tree, root), root)
     assert kp.pin_is_ready(kp.status(tree, root / "none"), root / "none")
+
+
+@pytest.mark.parametrize("after", [0, 1])
+def test_a_killed_apply_is_finished_by_the_next(krt, after):
+    """Without its clean-up, as a kill leaves it: the stamp and ``after`` files written."""
+    tree, root = krt
+    real = kp._restore
+
+    def killed(where, files):
+        real(where, dict(list(files.items())[:after]))
+        os._exit(9)
+
+    pid = os.fork()
+    if pid == 0:
+        kp._restore = killed
+        kp.apply(tree, root)
+    os.waitpid(pid, 0)
+    assert kp.status(tree, root)["state"] == kp.STALE
+    kp.apply(tree, root)
+    assert kp.status(tree, root)["state"] == kp.APPLIED
+    kp.unapply(tree)
+    assert _git(tree, "status", "--porcelain") == ""
+
+
+def test_two_applies_at_once_leave_the_patched_tree(krt):
+    tree, root = krt
+    code = (f"from silkrein.route.autorouter import krt_patches as kp; from pathlib import Path;"
+            f"kp.apply(Path({str(tree)!r}), Path({str(root)!r}))")
+    for _ in range(3):
+        runs = [subprocess.Popen([sys.executable, "-c", code]) for _ in range(3)]
+        assert [r.wait() for r in runs] == [0, 0, 0]
+        assert kp.status(tree, root)["state"] == kp.APPLIED
+        assert (tree / "a.py").read_text() == _body("ONE", "THREE")
+        assert (tree / "new.py").exists()
+        kp.unapply(tree)
+
+
+def test_a_commit_that_took_our_patches_keeps_its_files(krt):
+    """A KRT release with our changes in it, checked out over a patched tree."""
+    tree, root = krt
+    kp.apply(tree, root)
+    (tree / "VERSION").write_text("2.0\n")
+    _git(tree, "add", "VERSION", "a.py", "new.py")
+    _git(tree, "commit", "-qm", "2.0")
+    (tree / kp.STAMP).touch()
+    kp.apply(tree, root)
+    assert _git(tree, "status", "--porcelain") == ""
+    assert (tree / "new.py").exists()
+    assert not (tree / kp.STAMP).exists()
 
 
 def test_patches_undone_by_git_can_be_applied_again(krt):

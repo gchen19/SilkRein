@@ -20,6 +20,7 @@ Standard library only, and importable by path: ``.github/provision_krt.py`` and 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -27,7 +28,13 @@ import re
 import shutil
 import subprocess
 import tempfile
+from collections.abc import Iterator
 from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:                          # Windows: two runs at once are not guarded
+    fcntl = None
 
 HERE = Path(__file__).resolve().parent
 STAMP = ".silkrein-patches.json"
@@ -107,6 +114,29 @@ def _read_stamp(tree: Path) -> dict | None:
     return got if isinstance(got, dict) and isinstance(got.get("files"), dict) else None
 
 
+@contextlib.contextmanager
+def _locked(tree: Path) -> Iterator[None]:
+    """One apply or unapply per tree at a time. The lock is on KRT's own VERSION file,
+    so it leaves nothing behind."""
+    path = tree / "VERSION"
+    if fcntl is None or not path.is_file():
+        yield
+        return
+    with path.open() as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        yield
+
+
+def _committed(tree: Path, names: list[str]) -> set[str]:
+    """Those of ``names`` that are in this checkout's own commit just as on disk."""
+    dirty = _uncommitted(tree, names) if names else []
+    if dirty is None:
+        return set()
+    p = subprocess.run(["git", "ls-files", "-z", "--", *names], cwd=tree,
+                       capture_output=True, text=True, timeout=60, check=False)
+    return set(p.stdout.split("\0")) & set(names) - set(dirty)
+
+
 def _hand_edited(tree: Path, stamp: dict) -> list[str]:
     """Files that are neither as the patches left them nor back as they were.
 
@@ -175,9 +205,9 @@ def _apply_series(where: Path, patches: list[Path], tree: Path) -> None:
             raise PatchError(message)
 
 
-def _try_series(tree: Path, patches: list[Path]) -> None:
-    """Apply the series to a copy of the files it names. A patch that does not fit
-    then stops the run before the real tree has been touched."""
+def _try_series(tree: Path, patches: list[Path]) -> dict[str, bytes | None]:
+    """The patched files, made on a copy. A patch that does not fit then stops the run
+    before the real tree has been touched."""
     with tempfile.TemporaryDirectory(prefix="krt_patches_") as td:
         copy = Path(td)
         for name in _touched(patches):
@@ -185,11 +215,18 @@ def _try_series(tree: Path, patches: list[Path]) -> None:
                 (copy / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(tree / name, copy / name)
         _apply_series(copy, patches, tree)
+        return {n: (copy / n).read_bytes() if (copy / n).is_file() else None
+                for n in _touched(patches)}
 
 
 def apply(tree: Path, root: Path = HERE) -> str:
     """Bring ``tree`` to the patched state; says what it did. All or nothing."""
     tree = Path(tree)
+    with _locked(tree):
+        return _apply(tree, root)
+
+
+def _apply(tree: Path, root: Path) -> str:
     st = status(tree, root)
     if st["version"] is None:
         message = f"{tree} is not a KiCadRoutingTools checkout (no VERSION file)"
@@ -202,7 +239,7 @@ def apply(tree: Path, root: Path = HERE) -> str:
         message = f"{tree}: {st['detail']}. Move that work elsewhere first"
         raise EditedError(message)
     if st["state"] == STALE:
-        unapply(tree)
+        _unapply(tree)
     patches = series(st["version"], root)
     if not patches:
         return f"older patches removed; none for KRT {st['version']}"
@@ -212,30 +249,35 @@ def apply(tree: Path, root: Path = HERE) -> str:
     mine = _uncommitted(tree, names)
     if mine:
         message = (f"{tree}: uncommitted changes in files the patches change too: "
-                   f"{', '.join(mine)}. Move that work elsewhere first")
+                   f"{', '.join(mine)}. Move that work elsewhere first. If none of it is "
+                   f"yours: `git -C {tree} checkout . && git -C {tree} clean -fd`")
         raise EditedError(message)
-    _try_series(tree, patches)
+    done = _try_series(tree, patches)
     kept = {n: (tree / n).read_bytes() if (tree / n).is_file() else None for n in names}
     try:
-        _apply_series(tree, patches, tree)
-        # The stamp keeps the originals, so the patches can still be taken off after
-        # this package has moved on to another series.
-        _write_stamp(tree, patches, names, kept)
+        # The stamp first, with what the files are GOING to be: a run killed half way
+        # reads as stale, not as somebody's edits, and the next one finishes it.
+        _write_stamp(tree, patches, done, kept)
+        _restore(tree, done)
     except BaseException:
         _restore(tree, kept)
+        (tree / STAMP).unlink(missing_ok=True)
         raise
     return f"applied {len(patches)} patches to KRT {st['version']}"
 
 
-def _write_stamp(tree: Path, patches: list[Path], names: list[str],
+def _write_stamp(tree: Path, patches: list[Path], done: dict[str, bytes | None],
                  kept: dict[str, bytes | None]) -> None:
+    """The stamp keeps the originals, so the patches can still be taken off after this
+    package has moved on to another series."""
     text = {n: None if b is None else b.decode("utf-8") for n, b in kept.items()}
     tmp = tree / (STAMP + ".tmp")
     tmp.write_text(json.dumps({
         "about": "SilkRein's patches are applied to this tree; see silkrein.route."
                  "autorouter.krt_patches",
         "digest": _digest(patches), "patches": [p.name for p in patches],
-        "files": _hashes(tree, names), "originals": text}))
+        "files": {n: None if b is None else hashlib.sha256(b).hexdigest()
+                  for n, b in done.items()}, "originals": text}))
     tmp.replace(tree / STAMP)
 
 
@@ -243,13 +285,24 @@ def _restore(tree: Path, originals: dict[str, bytes | None]) -> None:
     for name, data in originals.items():
         if data is None:
             (tree / name).unlink(missing_ok=True)
-        else:
-            (tree / name).write_bytes(data)
+            continue
+        path = tree / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".silkrein-tmp")    # never half a file
+        tmp.write_bytes(data)
+        if path.exists():
+            shutil.copymode(path, tmp)
+        tmp.replace(path)
 
 
 def unapply(tree: Path) -> str:
     """Put back every file the patches changed. Refuses a tree edited since."""
     tree = Path(tree)
+    with _locked(tree):
+        return _unapply(tree)
+
+
+def _unapply(tree: Path) -> str:
     stamp = _read_stamp(tree)
     if stamp is None:
         return "no patches applied"
@@ -258,10 +311,14 @@ def unapply(tree: Path) -> str:
         message = (f"{tree}: changed since the patches were applied, not touching it: "
                    + ", ".join(changed))
         raise EditedError(message)
-    # Only what still is as the patches left it: git has already put back the rest.
+    # Only what still is as the patches left it: git has already put back the rest. And
+    # not a file of the commit now checked out, such as a KRT that took our patch.
     now = _hashes(tree, sorted(stamp["files"]))
-    _restore(tree, {n: None if t is None else t.encode("utf-8")
-                    for n, t in stamp["originals"].items() if now[n] == stamp["files"][n]})
+    ours = [n for n in stamp["files"] if now[n] == stamp["files"][n]]
+    theirs = _committed(tree, ours)
+    _restore(tree, {n: None if stamp["originals"][n] is None
+                    else stamp["originals"][n].encode("utf-8")
+                    for n in ours if n not in theirs})
     (tree / STAMP).unlink()
     return f"took {len(stamp.get('patches') or [])} patches off"
 
