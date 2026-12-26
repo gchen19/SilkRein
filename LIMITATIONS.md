@@ -5339,6 +5339,12 @@ bare; fanout + KRT 5 / 3 against 3 / 2 bare (worse). Default off.
   board's `Default` class track / clearance / via. A ball in a wider class
   (Power, Ground) is escaped at Default sizes; the check judges the via as
   laid. Per-class escape geometry is not implemented (see also SR-2565).
+- **A second under-pad run needs consent and KRT's own `auto` choice (#908).**
+  KRT 0.25.0 can keep channel escapes under supply balls and leave their plane
+  drops to a later tap. The stage then also runs the under-pad engine and
+  stamps the result with more balls escaped (`parts[].under_pad_retry`). With a
+  named `escape_method`, or without via-in-pad consent, such a supply ball
+  stays open for the router.
 - **The consent switch governs the stage, not the routers.** With
   `allow_via_in_pad=False` nothing the stage stamps is on a ball, but
   Freerouting and KRT still lay through vias on balls afterwards (11 and 13 on
