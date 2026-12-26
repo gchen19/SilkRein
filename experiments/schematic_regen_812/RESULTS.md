@@ -239,5 +239,10 @@ result.
 ## Run it again
 
 From the repository root, with KiCad 10 installed. `corpus.py` fetches the projects named in
-`manifest.json`; `run.py` refuses a scorer whose hash differs from `scorer.lock.json`. Each script's
-docstring gives its arguments.
+`manifest.json`; `run.py` refuses a scorer whose hash differs from `scorer.lock.json`, and an output
+folder that already holds one of its builds. Each script's docstring gives its arguments.
+
+Two faults of the harness were corrected after these results: a build whose process died was left out
+of `results.json`, and a second run into the same folder could read back the first one's files. Neither
+affected the results here: all 26 builds have their record, and collecting them again with the
+corrected script gives the same `results.json`.

@@ -32,7 +32,7 @@
    "where": [
     "silkrein-schematic: authoring/sch_gd/open_lanes.py:573",
     "silkrein-schematic: authoring/sch_gd/layer1_geometry/power_glyph_refine.py:186",
-    "experiments/schematic_regen_812/run.py:27"
+    "experiments/schematic_regen_812/run.py:29"
    ]
   },
   {

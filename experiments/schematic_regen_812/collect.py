@@ -3,7 +3,8 @@
     python collect.py OUT RESULTS
 
 Writes ``RESULTS/results.json`` (no paths, no circuit) and prints the tables. A failure is what
-PROTOCOL.md section 6 says: a scorer row above its original's, or a build with no schematic.
+PROTOCOL.md section 6 says: a scorer row above its original's, or a build with no schematic. A build
+folder without ``build.json`` (a run cut off, or still going) stops the collection.
 """
 from __future__ import annotations
 
@@ -67,8 +68,10 @@ def main() -> None:
     parser.add_argument("out", type=Path)
     parser.add_argument("results", type=Path)
     a = parser.parse_args()
-    homes = [h for s in SLOTS for arm in ARMS for h in sorted((a.out / s).glob(f"{arm}_*"))
-             if (h / "build.json").is_file()]
+    homes = [h for s in SLOTS for arm in ARMS for h in sorted((a.out / s).glob(f"{arm}_*"))]
+    unfinished = [f"{h.parent.name}/{h.name}" for h in homes if not (h / "build.json").is_file()]
+    if unfinished:
+        raise SystemExit(f"no build.json in {', '.join(unfinished)}: the results would leave them out")
     rows = [row(h) for h in homes]
     a.results.mkdir(parents=True, exist_ok=True)
     (a.results / "results.json").write_text(json.dumps(rows, indent=1) + "\n")

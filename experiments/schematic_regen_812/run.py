@@ -6,8 +6,9 @@
 
 Each build is its own process with a wall limit. ``shipped`` is ``build_project`` with its defaults;
 ``relaxed`` and ``open`` run only when the rung before them left no schematic (PROTOCOL.md section 5).
-One JSON row per build goes to ``OUT/rows.jsonl``. Nothing runs unless ``scorer.py`` has the hash in
-``scorer.lock.json``.
+One JSON row per build goes to ``OUT/rows.jsonl``. ``all`` refuses an OUT that already holds one of its
+builds: an old bundle and its lock file would shape the new one. Nothing runs unless ``scorer.py`` has
+the hash in ``scorer.lock.json``.
 """
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ import subprocess
 import sys
 import time
 import traceback
+from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -68,7 +70,7 @@ def build_one(root: Path, out: Path, arm: str) -> None:
 
 def _build(root: Path, home: Path, arm: str) -> dict:
     """:func:`build_one` in a child process, stopped with its children at the wall limit."""
-    home.mkdir(parents=True, exist_ok=True)
+    home.mkdir(parents=True)     # never over an earlier build
     env = {**os.environ, "KICAD_API_SOCKET": "/nonexistent"}     # never a KiCad that is open
     start, load = time.monotonic(), os.getloadavg()[0]
     with (home / "log.txt").open("w") as log:
@@ -81,8 +83,10 @@ def _build(root: Path, home: Path, arm: str) -> dict:
             p.wait()
             (home / "build.json").write_text(json.dumps(
                 {"arm": arm, "stage": "wall limit", "error": f"stopped after {WALL_SECONDS} s"}))
-    said = (json.loads((home / "build.json").read_text()) if (home / "build.json").is_file()
-            else {"arm": arm, "stage": "died", "error": f"exit code {p.returncode}"})
+    if not (home / "build.json").is_file():
+        (home / "build.json").write_text(json.dumps(
+            {"arm": arm, "stage": "died", "error": f"exit code {p.returncode}"}))
+    said = json.loads((home / "build.json").read_text())
     return {**said, "wall_seconds": round(time.monotonic() - start, 1), "load_at_start": round(load, 1)}
 
 
@@ -123,6 +127,14 @@ def _roots(corpus: Path, only: list[str] | None) -> dict[str, Path]:
             if not only or p["slot"] in only}
 
 
+def check_unused(out: Path, slots: Iterable[str], repeats: int) -> None:
+    """Exit, before anything is built, when ``out`` holds a build that this run would make."""
+    old = [f"{s}/{arm}_{n}" for s in slots for arm in ARMS for n in range(1, repeats + 1)
+           if (out / s / f"{arm}_{n}").exists()]
+    if old:
+        raise SystemExit(f"{out} already holds {', '.join(old)}: give a new folder")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="do", required=True)
@@ -148,6 +160,7 @@ def main() -> None:
             print(json.dumps({"build": f"{home.parent.name}/{home.name}",
                               **_score(roots[home.parent.name], home)}), flush=True)
         return
+    check_unused(a.out, roots, a.repeats)
     todo = [(s, r, a.out.resolve(), n) for n in range(1, a.repeats + 1) for s, r in roots.items()]
     with ThreadPoolExecutor(a.jobs) as pool, (a.out / "rows.jsonl").open("a") as log:
         for rows in pool.map(lambda t: run_project(*t), todo):
