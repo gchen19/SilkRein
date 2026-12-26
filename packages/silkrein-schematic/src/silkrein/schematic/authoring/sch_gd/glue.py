@@ -331,6 +331,7 @@ from .occupancy import justify_for_label_outward as _justify_for_label_outward
 from .occupancy import power_symbol_bbox as _power_symbol_bbox
 from .occupancy import rotation_for_label_outward as _rotation_for_label_outward
 from .occupancy import rotation_for_outward as _rotation_for_outward
+from .pinned_sheet import hold as _hold_pinned_sheet
 from .pwr_flag_naming import name_flag_only_nets
 
 # Phase 2: serialized-artifact scoring helpers moved to sch_gd/scoring.py (the
@@ -537,8 +538,8 @@ def _run_once(
                      and k != "_declash_passthru"}
     # SR-1669: every keyword as one frozen value for the extracted stages — built AFTER the
     # three locals() captures above, which must see nothing but the parameters.
-    opts = _RunOptions(**_declash_passthru, _declash_seed=_declash_seed,
-                       _declash_round=_declash_round)
+    opts = _hold_pinned_sheet(spec, _RunOptions(      # #839: pins do not move
+        **_declash_passthru, _declash_seed=_declash_seed, _declash_round=_declash_round))
 
     # Canonicalize-at-entry (Phase 3 slice 3, E1d): the emit is a pure function
     # of spec CONTENT — parts/nets/node list order is the universal placement

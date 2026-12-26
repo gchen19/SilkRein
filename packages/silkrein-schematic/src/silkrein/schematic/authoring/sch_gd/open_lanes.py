@@ -613,7 +613,9 @@ def search(spec, circuit, combo: dict, stop=lambda: False) -> dict:
     already carries), or ``"0"`` when no shift passed — the record that lanes
     were tried."""
     from types import SimpleNamespace
-    if not ENABLED or stop():
+
+    from .pinned_sheet import all_pinned
+    if not ENABLED or stop() or all_pinned(spec):       # #839: every part stays on its pin
         return combo
     cur_res = shipped(spec, combo)
     if cur_res is None or not converted_nets((None, cur_res)):
