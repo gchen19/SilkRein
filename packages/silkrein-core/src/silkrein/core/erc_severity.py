@@ -23,6 +23,7 @@ tool and any authoring-side gate read the same list.
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from silkrein.core.ignored_checks import ignored_fields
@@ -75,7 +76,7 @@ def net_merge_violations(report: Any) -> list[dict]:
     return out
 
 
-def erc_completeness(report: Any) -> dict:
+def erc_completeness(report: Any, sch: Path | str | None = None) -> dict:
     """Summarize an ERC report under the promoted-severity rule.
 
     Returns::
@@ -84,12 +85,14 @@ def erc_completeness(report: Any) -> dict:
          "kicad_errors": n,      # what KiCad itself called an error
          "net_merges": n,        # promoted — see NET_MERGING_ERC_TYPES
          "net_merge_items": [...],
-         "clean": bool}          # errors == 0 and no check switched off
+         "clean": bool}          # errors == 0 and no check weakened
 
     ``clean`` is the value an authoring gate should read. A schematic with a
     merged net is NOT clean even when ``kicad_errors`` is 0, and neither is one
-    whose project set a check to ignore: ``project_ignored_checks`` and
-    ``reason`` are then in the result (``core.ignored_checks``).
+    whose project set a check to ignore, or an error to warning:
+    ``project_ignored_checks`` / ``project_lowered_checks`` and ``reason`` are then
+    in the result (``core.ignored_checks``). The second is read from the project
+    beside ``sch``, the graded sheet; without ``sch`` it is not looked for.
 
     Anything that is not a kicad-cli ERC report (``None`` from a run that failed,
     a dict with no ``sheets`` list) was not graded: ``clean`` is False, the counts
@@ -110,7 +113,7 @@ def erc_completeness(report: Any) -> dict:
     # A merge KiCad already called an error must not be counted twice.
     promoted = sum(1 for m in merges if m.get("kicad_severity") != "error")
     errors = kicad_errors + promoted
-    ignored = ignored_fields(report)
+    ignored = ignored_fields(report, sch)
     return {
         "errors": errors,
         "kicad_errors": kicad_errors,

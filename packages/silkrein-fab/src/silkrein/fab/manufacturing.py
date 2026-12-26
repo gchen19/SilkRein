@@ -835,7 +835,7 @@ def export_fab_package(
     (errors, unconnected items + their nets, parity) and a ``verdict``
     (``pass`` | ``fail`` | ``incomplete`` | ``unchecked``) as ``FabPackage.drc`` and
     the manifest's ``drc`` key. A board with unconnected items, DRC errors or a check
-    its project set to ignore (``project_ignored_checks``; ``incomplete``) gets a
+    its project turned off or down (``incomplete``; see ``fab_drc``) gets a
     **warning** naming them; ``strict_drc=True`` makes the same findings
     **errors** (``ok`` False) — the bundle is still written, as with every
     other failed stage.
@@ -1175,7 +1175,7 @@ _CATEGORY_DESCRIPTIONS: dict[str, str] = {
         "`kicad-cli pcb drc --schematic-parity --refill-zones`. "
         "manifest.json's `drc` key carries the counts and the verdict: "
         "`pass` means zero DRC errors and zero unconnected items, "
-        "`incomplete` the same with a check set to ignore in the project."
+        "`incomplete` the same with a check or rule set below KiCad's default severity."
     ),
     "meta": (
         "Bundle metadata: manifest.json carries a per-file SHA-256 so "
