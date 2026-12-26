@@ -89,7 +89,6 @@ OVER_BUDGET: dict[str, int] = {
     "find_antennas": 2287,
     "score_schematic": 2173,
     "check_mount_agreement": 2171,
-    "find_parts_mouser": 2159,
     "check_derating_tool": 2051,
     "openems_plan_region_mesh": 2009,
 }

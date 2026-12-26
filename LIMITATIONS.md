@@ -3623,10 +3623,13 @@ registry but kept OUT of `DEFAULT_BACKEND_ORDER`.
 ### Agent surface (all display-only)
 
 - **`find_parts_mouser`** — fuzzy keyword/MPN search (`search_parts`); server-side
-  `InStock` filter when `in_stock_only`.
+  `InStock` filter when `in_stock_only`. A number Mouser does not have still returns
+  unrelated products: when you search for a part number, read `exact_matches` and
+  `warnings` before taking a hit (#888). Free text has no exact match by nature.
 - **`lookup_parts_mouser`** — exact part-number lookup (`search_part_numbers`),
   batched ≤10 MPNs/call (Mouser allows a `|`-joined list), so a known set costs
-  `ceil(N/10)` calls.
+  `ceil(N/10)` calls. `not_found` names the numbers Mouser does not have,
+  `not_checked` those whose call failed (#887).
 - **`price_bom_mouser`** — live BOM sourcing rollup
   (`authoring/mouser_sourcing.py`): per line the pieces needed, bought and left
   over, their cost, stock, lead time and alternates; a total; not-found /
