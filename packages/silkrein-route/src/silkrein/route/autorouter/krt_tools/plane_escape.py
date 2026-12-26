@@ -41,7 +41,7 @@ GRID = 0.1                # routing grid and via positions (mm); the engine's ow
 SEARCH_MIN = 0.5          # look for a via spot from this far from the pad (mm) ...
 SEARCH_MAX = 3.5          # ... to this far
 MAX_CANDIDATES = 16       # spots to try a track to, nearest first
-NEIGHBOR_RADIUS = 3.0     # board items further away than this are not checked (mm)
+NEIGHBOR_RADIUS = 3.0     # copper further away than this is not checked (mm)
 # KRT's clearance functions forgive 5 % by default (0.01 mm at a 0.2 mm rule). That
 # is right for grading a finished board and wrong for placing copper, since KiCad
 # forgives nothing: a via 0.1948 mm from a pad passed here and failed in KiCad
@@ -102,6 +102,22 @@ def _stranded_plane_pads(pcb_data, net, zones) -> list:
         and not any(layer in zone_layers for layer in _own_copper_layers(pad))]
 
 
+def _pad_reach(pad) -> float:
+    """How far the pad's copper can lie from its centre."""
+    outline = [math.dist(p, (pad.global_x, pad.global_y))
+               for ring in (getattr(pad, "polygons", None) or []) for p in ring]
+    return max([math.hypot(pad.size_x, pad.size_y) / 2.0, *outline])
+
+
+def _in_foreign_shape(cand, all_segments) -> bool:
+    """Whether the via lies inside a filled copper drawing that is not its own net's.
+    The tracks KRT makes of a drawing are only its outline, which can be far away."""
+    rings = {id(ring): ring for seg in all_segments
+             if seg.net_id != cand.net_id
+             and (ring := getattr(seg, "graphic_ring", None)) is not None}
+    return any(point_in_polygon(cand.x, cand.y, ring) for ring in rings.values())
+
+
 def _via_clean(cand, clearance: float, h2h: float, routing_layers,
                other_pads, all_vias, all_segments) -> bool:
     """Whether the via ``cand`` breaks no clearance.
@@ -111,7 +127,8 @@ def _via_clean(cand, clearance: float, h2h: float, routing_layers,
     vx, vy = cand.x, cand.y
     strict = {"clearance_margin": PLACE_MARGIN}
     for pad in other_pads:
-        if abs(pad.global_x - vx) > NEIGHBOR_RADIUS or abs(pad.global_y - vy) > NEIGHBOR_RADIUS:
+        reach = NEIGHBOR_RADIUS + _pad_reach(pad)
+        if abs(pad.global_x - vx) > reach or abs(pad.global_y - vy) > reach:
             continue
         if pad.net_id != cand.net_id and krt.check_pad_via_overlap(
                 pad, cand, clearance, routing_layers, **strict)[0]:
@@ -127,7 +144,7 @@ def _via_clean(cand, clearance: float, h2h: float, routing_layers,
             return False
     # The box of the WHOLE track is compared: a long one can pass close by with
     # both ends far away.
-    return not any(
+    return not _in_foreign_shape(cand, all_segments) and not any(
         krt.check_via_segment_overlap(cand, seg, clearance, **strict)[0]
         for seg in all_segments
         if seg.net_id != cand.net_id
@@ -146,8 +163,10 @@ def _stub_clean(stub, clearance: float, routing_layers,
     y1 = max(stub.start_y, stub.end_y) + NEIGHBOR_RADIUS
     strict = {"clearance_margin": PLACE_MARGIN}
     for pad in other_pads:
+        reach = _pad_reach(pad)
         if (pad.net_id != stub.net_id
-                and x0 <= pad.global_x <= x1 and y0 <= pad.global_y <= y1
+                and x0 - reach <= pad.global_x <= x1 + reach
+                and y0 - reach <= pad.global_y <= y1 + reach
                 and krt.check_pad_segment_overlap(
                     pad, stub, clearance, routing_layers, **strict)[0]):
             return False

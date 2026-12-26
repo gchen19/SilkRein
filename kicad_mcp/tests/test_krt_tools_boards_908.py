@@ -206,6 +206,46 @@ def test_escape_keeps_the_whole_clearance(krt, tmp_path):
     assert got["far"][1] is True
 
 
+#: A GND pad on the front with GND poured on the back, and 10 x 10 mm of another
+#: net's copper in between: the centre and the outline are far from the pad.
+_SW_PAD = """
+  (footprint "t:sw" (layer "B.Cu") (at 100 100)
+    (property "Reference" "J1" (at 0 0 0) (layer "B.SilkS"))
+    (pad "1" smd rect (at 0 0) (size 10 10) (layers "B.Cu") (net 2 "SW")))"""
+_SW_DRAWING = """
+  (gr_poly (pts (xy 95 95) (xy 105 95) (xy 105 105) (xy 95 105))
+    (stroke (width 0) (type solid)) (fill yes) (layer "B.Cu") (net 2)
+    (uuid "00000000-0000-4000-8000-000000000001"))"""
+_LARGE_COPPER = """(kicad_pcb (version 20241229) (generator "test")
+  (general (thickness 1.6)) (paper "A4")
+  (layers (0 "F.Cu" signal) (2 "B.Cu" signal) (25 "Edge.Cuts" user))
+  (net 0 "") (net 1 "GND") (net 2 "SW")
+  (gr_rect (start 80 80) (end 120 120) (stroke (width 0.1) (type solid)) (fill no)
+    (layer "Edge.Cuts") (uuid "00000000-0000-4000-8000-000000000002"))%s
+  (footprint "t:gnd" (layer "F.Cu") (at 104 100)
+    (property "Reference" "U1" (at 0 0 0) (layer "F.SilkS"))
+    (pad "1" smd rect (at 12 0) (size 0.4 0.4) (layers "F.Cu") (net 1 "GND"))
+    (pad "2" smd rect (at 0 0) (size 0.4 0.4) (layers "F.Cu") (net 1 "GND")))
+  (zone (net 1) (net_name "GND") (layer "B.Cu")
+    (uuid "00000000-0000-4000-8000-000000000003") (hatch edge 0.5)
+    (connect_pads (clearance 0.2)) (min_thickness 0.2) (fill yes)
+    (polygon (pts (xy 81 81) (xy 119 81) (xy 119 119) (xy 81 119)))))
+"""
+
+
+@pytest.mark.parametrize("copper", [_SW_PAD, _SW_DRAWING], ids=["pad", "drawing"])
+def test_escape_lays_no_via_inside_large_foreign_copper(krt, tmp_path, copper):
+    """#937: only pads with a centre within 3 mm, and only a drawing's outline,
+    were looked at, so the via in U1.2 shorted GND to SW."""
+    src, out = tmp_path / "a.kicad_pcb", tmp_path / "b.kicad_pcb"
+    src.write_text(_LARGE_COPPER % copper)
+    # KRT counts a net from its first pad, so U1.2 is the one that needs a via.
+    assert "attempted_pads\": 1" in _tool(krt, "plane_escape.py", src, out)
+    vias = _new_vias(src, out)
+    assert vias                                 # it is laid beside the large copper
+    assert not [v for v in vias if 94.8 < v["at"][0] < 105.2 and 94.8 < v["at"][1] < 105.2]
+
+
 # --- prune_orphan_stubs ------------------------------------------------------
 
 def test_prune_removes_the_dead_end_and_nothing_else(krt, tmp_path):
