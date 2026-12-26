@@ -16,6 +16,14 @@ from .routability_locate import (
     locate_failure,
     parse_blocker_tokens,
 )
+from .routability_regrade import (
+    PUT_BACK_PREFIX,
+    REGRADE_PREFIX,
+    SHIPPED_RULES_PREFIX,
+    apply_closing_records,
+    closing_record,
+    mark_put_back,
+)
 
 # --- output parsing ---------------------------------------------------------
 
@@ -196,6 +204,9 @@ def _apply_reconcile_subset(base: dict, sub: dict) -> dict:
 # The scope KRT stamps on a batch_route sub-run inside its plane finalize
 # (route.py, since the fork fix for SR-2805).
 _NESTED_SCOPE = "nested"
+# The scope of every later summary of a run: a reconciliation lap's and, on an
+# upstream 0.25 without that fix, the plane finalize's sub-run's too.
+_SUBSET_SCOPE = "reconciliation-subset"
 
 
 def _is_nested_run(base: dict, sub: dict, in_finalize: bool) -> bool:
@@ -216,12 +227,17 @@ def _is_nested_run(base: dict, sub: dict, in_finalize: bool) -> bool:
 
     Since the fork fix for SR-2805 KRT stamps such a sub-run ``scope: "nested"``
     itself, and that stamp is enough. The banner path stays for older KRTs,
-    which stamp it ``run``."""
+    which stamp it ``run``.
+
+    #908: upstream 0.25 stamps it ``reconciliation-subset``. By KRT's own word
+    such a summary covers a part of the run, so it never replaces the tally:
+    when it is no retry of an open net (:func:`_is_reconcile_subset`) it is a
+    net the run ripped and routed again, folded per net like a nested one."""
     if not any(k in sub for k in _ROUTE_NET_KEYS):
         return False
-    if sub.get("scope") == _NESTED_SCOPE:
+    if sub.get("scope") in (_NESTED_SCOPE, _SUBSET_SCOPE):
         return True
-    if not in_finalize or sub.get("scope") == "reconciliation-subset":
+    if not in_finalize:
         return False
     theirs, ours = _summary_net_names(sub), _summary_net_names(base)
     return bool(theirs) and theirs < ours
@@ -280,19 +296,32 @@ def _with_section_recoveries(base: dict, sub: dict, skipped: list) -> dict:
     return out
 
 
-def _summary_entries(stdout: str, prefix: str) -> tuple[list[dict], list[str]]:
+def _summary_entries(stdout: str, prefix: str
+                     ) -> tuple[list[dict], list[str], dict[str, dict]]:
     """Every summary line of ``stdout`` with the context its fold needs.
 
     Per entry: ``summary``; ``bracketed`` (a reconciliation marker preceded
     it, KRT's note followed it, or it says ``scope: reconciliation-subset``);
     ``skipped`` (nets reported "Already fully connected" in its section); and
     ``in_finalize`` (printed after route.py's plane-finalize banner and before
-    the reconciliation marker — a nested sub-run's anchor). The second value
+    the reconciliation marker — a nested sub-run's anchor). A summary KRT says
+    it undid (``JSON_LAPS_PUT_BACK``) is left out. The second value
     is the nets skipped that way BEFORE the first summary — the
-    main pass's already-connected nets."""
+    main pass's already-connected nets. The third is the closing records that
+    follow the LAST summary, by prefix (:mod:`.routability_regrade`); one that
+    a summary follows belongs to an earlier run in the same log."""
     entries: list[dict] = []
+    printed: list[dict | None] = []        # every summary line, cut ones as None
+    closing: dict[str, dict] = {}
+    krt_run = prefix == "JSON_SUMMARY:"    # stitch_planes.py prints no records
     marker_seen, skipped, in_finalize = False, [], False
     for line in stdout.splitlines():
+        if krt_run and (undone := closing_record(line, PUT_BACK_PREFIX)):
+            mark_put_back(printed, undone)
+            continue
+        if krt_run:
+            closing.update({p: rec for p in (REGRADE_PREFIX, SHIPPED_RULES_PREFIX)
+                            if (rec := closing_record(line, p)) is not None})
         if _FINALIZE_BANNER_RE.match(line):
             in_finalize = True
             continue
@@ -309,15 +338,18 @@ def _summary_entries(stdout: str, prefix: str) -> tuple[list[dict], list[str]]:
             continue
         if line.startswith(prefix):
             summary = _parse_json_summary(line, prefix=prefix)
+            closing = {}
+            printed.append(None)
             if summary is not None:      # a torn line is skipped, not fatal
                 entries.append({
                     "summary": summary, "skipped": skipped,
                     "in_finalize": in_finalize,
                     "bracketed": (marker_seen or summary.get("scope")
-                                  == "reconciliation-subset")})
+                                  == _SUBSET_SCOPE)})
+                printed[-1] = entries[-1]
                 marker_seen, skipped = False, []
     pre = entries[0]["skipped"] if entries else []
-    return entries, pre
+    return [e for e in entries if not e.get("put_back")], pre, closing
 
 
 def _reconciled_summary(stdout: str,
@@ -347,10 +379,14 @@ def _reconciled_summary(stdout: str,
     Anything else *replaces* the tally — which is the plain last-line reading.
     Single-summary runs — every board that routes clean — are unchanged.
 
+    #908: KRT 0.25 then grades the board it ships and prints the result as
+    ``JSON_REGRADE``. That record is the run's tally when it follows the last
+    summary; the fold is what is left when there is none.
+
     ``prefix`` mirrors :func:`_parse_json_summary` for ``stitch_planes.py``'s
     ``STITCH_SUMMARY:``.
     """
-    entries, pre_skipped = _summary_entries(stdout, prefix)
+    entries, pre_skipped, closing = _summary_entries(stdout, prefix)
     if not entries:
         return None
     out: dict | None = None
@@ -367,7 +403,7 @@ def _reconciled_summary(stdout: str,
     # lists; the census in diagnose_routability counts them as covered.
     if pre_skipped and any(k in out for k in _ROUTE_NET_KEYS):
         out["already_connected"] = sorted(set(pre_skipped))
-    return out
+    return apply_closing_records(out, closing, [e["summary"] for e in entries])
 
 
 def _split_net_blocks(stdout: str) -> dict[str, str]:

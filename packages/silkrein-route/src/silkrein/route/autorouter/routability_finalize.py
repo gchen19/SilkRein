@@ -83,12 +83,18 @@ def _oracle_open_nets(oracle: dict | None) -> set[str] | None:
 
 def finalize_closed_nets(stdout: str, summary: dict) -> list[str]:
     """Nets ``summary`` holds open that KRT's plane finalize closed and its
-    oracle verified complete (see the module docstring)."""
+    oracle verified complete (see the module docstring).
+
+    #908: when the tally is KRT's re-grade of the shipped board, a net it still
+    holds open is open, whatever the finalize had closed before. The nets named
+    are then the ones the re-grade itself counts recovered."""
     repaired, oracle, retried = _finalize_evidence(stdout)
     oracle_open = _oracle_open_nets(oracle)
     if not repaired or oracle_open is None:
         return []
-    still_open = _summary_net_names(summary, failed_only=True)
+    regrade = summary.get("regrade")
+    still_open = (set(regrade.get("recovered") or []) if regrade is not None
+                  else _summary_net_names(summary, failed_only=True))
     return sorted((repaired & still_open) - oracle_open - (retried or set()))
 
 
@@ -99,6 +105,8 @@ def credit_finalize_closed(summary: dict, stdout: str) -> dict:
     closed = set(finalize_closed_nets(stdout, summary))
     if not closed:
         return summary
+    if "regrade" in summary:       # already counted routed; only name them
+        return {**summary, "finalize_closed": sorted(closed)}
     out = dict(summary)
     out["routed_single"] = list(summary.get("routed_single") or []) + sorted(
         closed - set(summary.get("routed_single") or []))
