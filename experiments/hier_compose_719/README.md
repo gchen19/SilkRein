@@ -223,11 +223,11 @@ The owner proposed a rule to test: **names in place of wires for more than two c
 |---|---|---|---|---|
 | `hdev010` | 13 | A2, 51 crossings | A2, 11 | A4 |
 | `hdev025` | 31 | A1, 306 | A1, 264 | A3 |
-| coldfire | 55 | A2, 509 | A0, 39 | A3 |
+| coldfire | 55 | 509 crossings | A0, 39 | A3 |
 | `hdev015` | 49 | A2, 0 | A2, 0 | A4 |
-| `hdev024` | 40 | A3, 0 | the same as wired | A4 |
+| `hdev024` | 40 | A3, 0 | not drawn: no net is on more than two sheets | A4 |
 
-**`net` is the worse reading**: the wires that are left still need the lanes, and the names need room beside them. `page` changes the root of 13 of the 20
+**`net` is the worse reading**: the wires that are left still need the lanes, and the names need room beside them. `page` changes the root of 14 of the 20
 divisions, all from wires to names, and no other sheet: every netlist right, ERC as before. By this rule no root of the 20 is wired, for the smallest has one net on
 three sheets and the next three nets. From how many connections on a root should have names is for the owner to say; until then the default
 stays `crossings`.
