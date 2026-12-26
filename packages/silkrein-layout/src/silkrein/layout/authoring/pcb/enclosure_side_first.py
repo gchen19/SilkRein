@@ -10,9 +10,9 @@ chose for that part was chosen for the front-side part. A companion seated
 
 The ruling on SR-3519: **decide the side first.** The height check needs an XY,
 which a first pass gives. When that pass flips a part whose pads the flip
-moves, the cascade runs again with the part on the back from the start
+moves, the cascade runs again with every part it flipped on the back from the start
 (``cfg.backside_relocate_refs``, packed by ``back_side_settle.pack_on_back``),
-so the board is the one a spec declaring that part on ``B.Cu`` gets: its
+so the board is the one a spec declaring them on ``B.Cu`` gets: their
 companions are seated, legalized and refined against the pads the file has.
 
 :class:`SideFirst` is the loop's state; ``place_board`` asks
@@ -20,7 +20,8 @@ companions are seated, legalized and refined against the pads the file has.
 
 **A second pass happens only when it has to.** No enclosure, no flip, or a
 flip that moves no pad (every chip passive is its own mirror image:
-:func:`mirrored_by_flip`) returns the first pass untouched — byte-identical.
+:func:`mirrored_by_flip`) and lands on no back-side part (#634) returns the
+first pass untouched — byte-identical.
 
 **Stability.** A re-run packs the board differently, and the enclosure's
 height *zones* are XY-dependent, so the second pass can disagree with the
@@ -33,12 +34,12 @@ part may now sit under one. Two rules make the result stable:
   packs under it again), and a part on the back that fits the bottom head
   room is a legal board. The set of decided parts only grows.
 * *iterate to a fixed point, bounded.* A pass that flips a further mirrored
-  part decides it too and runs again, up to :data:`MAX_RERUNS` re-runs. The
-  set grows by at least one part per re-run, so the bound is a cost cap, not
-  what makes it terminate. If the last allowed pass still flips a mirrored
-  part late, that board is returned as it is — the part is turned in place,
-  as before SR-3519 — and ``report["enclosure"]["side_first"]["settled"]`` is
-  ``False``.
+  part decides it, with whatever else it flipped, and runs again, up to
+  :data:`MAX_RERUNS` re-runs. The set grows by at least one part per re-run, so
+  the bound is a cost cap, not what makes it terminate. If the last allowed
+  pass still flips a mirrored part late, that board is returned as it is — the
+  part is turned in place, as before SR-3519 — and
+  ``report["enclosure"]["side_first"]["settled"]`` is ``False``.
 
 Both cases are real on the SR-3513 fixture with a 0.9 mm top zone
 (``tests/test_enclosure_side_first_3519.py``): a part the re-pack moves clear
@@ -104,10 +105,17 @@ class SideFirst:
         self._passes = 0
         self._parts = ({p.ref: p for p in circuit.parts} if enclosure is not None else {})
 
-    def _late(self, enclosure_report) -> list[str]:
-        """The mirrored parts this pass flipped after packing them front-side."""
-        return sorted(r for r in enclosure_report.get("flipped_to_bottom", ())
-                      if r in self._parts and mirrored_by_flip(self._parts[r]))
+    def _late(self, enclosure_report, placement) -> list[str]:
+        """The parts this pass flipped after packing them front-side, when one of
+        them cannot stay as it is: a mirrored one, or one now on top of another
+        part. Back-side parts may lie under front-side ones (#634), so the place a
+        part is turned over in is not always free; for that reason all of them are
+        decided together, or the next pass turns the rest over onto the first."""
+        hit = {r for v in placement.score.courtyard_overlaps for r in v.refs}
+        flipped = sorted(r for r in enclosure_report.get("flipped_to_bottom", ())
+                         if r in self._parts)
+        return flipped if any(
+            r in hit or mirrored_by_flip(self._parts[r]) for r in flipped) else []
 
     def settled(self, placement) -> bool:
         """Is ``placement`` (the pass that just ran) the board to return?
@@ -116,7 +124,7 @@ class SideFirst:
         report = placement.report.get("enclosure") if self._parts else None
         if not report:
             return True
-        late = self._late(report)
+        late = self._late(report, placement)
         if not late and not self.decided:
             return True                           # nothing to decide: untouched
         if late and len(self.decided) < MAX_RERUNS:

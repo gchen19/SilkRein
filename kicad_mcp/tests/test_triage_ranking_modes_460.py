@@ -14,6 +14,7 @@ different winner:
 from __future__ import annotations
 
 import json
+import math
 
 import pytest
 
@@ -88,8 +89,10 @@ def test_explicit_lexicographic_is_byte_identical_to_the_default():
 def test_weighted_equal_weights_picks_the_trade_off():
     res = triage_parts(SPEC, CANDIDATES, ranking="weighted")
     assert res["ok"]
-    # B and B2 tie on score and fall to MPN order; the marginal D is last
-    assert _mpns(res) == ["OPA-B", "OPA-B2", "OPA-C", "OPA-A", "OPA-D"]
+    # B and B2 tie on score and fall to MPN order; the marginal D is last. A before C
+    # (#713): C's 1.8 times less current at half the price do not make up for 5 times
+    # A's offset
+    assert _mpns(res) == ["OPA-B", "OPA-B2", "OPA-A", "OPA-C", "OPA-D"]
     assert res["best"]["mpn"] == "OPA-B"
     meta = res["ranking"]
     assert meta["mode"] == "weighted"
@@ -97,12 +100,12 @@ def test_weighted_equal_weights_picks_the_trade_off():
     assert list(meta["weights"]) == ["input_offset_voltage",
                                      "quiescent_current", "price", "stock",
                                      "lifecycle"]
-    # scores: offset margins .9/.7/.5 -> 1/.5/0; Iq margins .1/.9/.5 -> 0/1/.5;
-    # price -2/-.5/-1/-.4 -> 0/.9375/.625/1; stock + lifecycle all equal -> 1
-    assert _row(res, "OPA-B")["score"] == pytest.approx(0.8875)
-    assert _row(res, "OPA-B2")["score"] == pytest.approx(0.8875)
-    assert _row(res, "OPA-C")["score"] == pytest.approx(0.625)
-    assert _row(res, "OPA-A")["score"] == pytest.approx(0.6)
+    # the fifth root of each part's ratios to the best (100 uV, 100 uA, 0.40): stock and
+    # lifecycle are all equal -> 1
+    for mpn, ratios in {"OPA-B": (3, 1, 1.25), "OPA-B2": (3, 1, 1.25), "OPA-C": (5, 5, 2.5),
+                        "OPA-A": (1, 9, 5)}.items():
+        assert _row(res, mpn)["score"] == pytest.approx(
+            math.prod(ratios) ** (-1 / 5), rel=1e-3), mpn
 
 
 def test_weighted_rows_say_why():
@@ -111,13 +114,13 @@ def test_weighted_rows_say_why():
     off = b["attributes"]["input_offset_voltage"]
     assert off["value"] == "0.0003 V"
     assert off["margin"] == pytest.approx(0.7)   # (1 mV - 0.3 mV) / 1 mV
-    assert off["score"] == pytest.approx(0.5)
+    assert off["score"] == pytest.approx(1 / 3, abs=1e-4)      # 3 times the best offset
     assert off["missing"] is False
     assert b["missing"] == []
     # the tie is said to be a tie
-    assert b["why_over_next"] == "ties with OPA-B2 on score 0.887; MPN order"
+    assert b["why_over_next"] == "ties with OPA-B2 on score 0.768; MPN order"
     assert _row(res, "OPA-B2")["why_over_next"].startswith(
-        "score 0.887 vs 0.625 over OPA-C; largest gains: ")
+        "score 0.768 vs 0.467 over OPA-A; largest gains: quiescent_current x1.55")
     assert res["rationale"].startswith("OPA-B: meets; ties with OPA-B2")
 
 
@@ -125,7 +128,7 @@ def test_weighted_missing_attribute_is_not_best_or_zero_valued():
     res = triage_parts(SPEC, CANDIDATES, ranking="weighted")
     d = _row(res, "OPA-D")
     off = d["attributes"]["input_offset_voltage"]
-    assert off == {"value": "unknown", "margin": None, "score": 0.0,
+    assert off == {"value": "unknown", "margin": None, "score": 0.001,
                    "missing": True}
     assert d["missing"] == ["input_offset_voltage"]
     # stated in the result, per attribute
@@ -134,13 +137,13 @@ def test_weighted_missing_attribute_is_not_best_or_zero_valued():
     assert attr["direction"] == "lower"
     assert attr["requirement"] == "<= 1 mV"
     assert "never imputed" in attr["missing_policy"]
-    # min-max over the candidates that HAVE the value: D's absence did not
-    # stretch the scale (the worst present margin is OPA-C's 0.5)
+    # the ends are those of the candidates that HAVE the value (the worst present
+    # margin is OPA-C's 0.5)
     assert attr["scale"]["worst"] == pytest.approx(0.5)
     assert attr["scale"]["best"] == pytest.approx(0.9)
     # the marginal D, though cheapest, still ranks after every part that meets
     assert _mpns(res)[-1] == "OPA-D"
-    assert _row(res, "OPA-A")["why_over_next"] == (
+    assert _row(res, "OPA-C")["why_over_next"] == (
         "meets all constraints while OPA-D is marginal")
 
 
@@ -151,7 +154,8 @@ def test_weighted_caller_weights_change_the_winner():
     assert res["ranking"]["weights"] == {"input_offset_voltage": 3.0,
                                          "price": 1.0}
     assert res["ranking"]["weights_source"] == "caller"
-    assert _row(res, "OPA-A")["score"] == pytest.approx(0.75)
+    # the best offset, and 5 times the best price at a quarter of the weight
+    assert _row(res, "OPA-A")["score"] == pytest.approx(5 ** -0.25, rel=1e-3)
     # only the weighted attributes are scored
     assert set(_row(res, "OPA-A")["attributes"]) == {"input_offset_voltage",
                                                      "price"}
@@ -173,6 +177,11 @@ def test_pareto_front_and_dominated_rows():
     assert [r["pareto_layer"] for r in res["ranked"]] == [1, 1, 1, 2, 1]
     assert _row(res, "OPA-C")["dominated_by"] == ["OPA-B", "OPA-B2"]
     assert _row(res, "OPA-D")["missing"] == ["input_offset_voltage"]
+    # several parts that meet the spec share the front: no single best (#577).
+    # OPA-D is on it too, but marginal, so it is not one of the choices
+    assert res["best"] is None
+    assert res["rationale"].startswith(
+        "no single best: none of OPA-A, OPA-B, OPA-B2 beats another")
 
 
 def test_pareto_why_names_trade_offs_ties_and_dominance():
@@ -209,6 +218,54 @@ def test_pareto_layer_why_names_the_dominators():
     assert [r["pareto_layer"] for r in res["ranked"]] == [1, 2, 3]
     # X is dominated by B and dominates Y
     assert _row(res, "OPA-X")["why_over_next"].startswith("dominates OPA-Y")
+
+
+# M1 and M2 are marginal. Y meets the spec and only M1 dominates it; X meets it
+# and only M1 and M2 do, so X is a layer below Y although Y does not beat it
+_LAYERED = {"M1": ("0.31V", "1µA", "1A"), "M2": ("0.31V", "5µA", "900mA"),
+            "Y": ("0.2V", "2µA", "100mA"), "X": ("0.2V", "6µA", "800mA"),
+            "Z": ("0.2V", "7µA", "700mA")}
+
+
+def _ldos(*mpns, rename=None):
+    return [{"mpn": (rename or {}).get(m, m), "unit_price": 1.0, "currency": "USD",
+             "quantity_available": 100_000, "product_status": "Active",
+             "parameters": dict(zip(("Voltage Dropout (Max)", "Current - Quiescent (Iq)",
+                                     "Current - Output"), _LAYERED[m], strict=True))}
+            for m in mpns]
+
+
+def _pareto_ldos(cands, **spec):
+    return triage_parts(
+        {"part_class": "ldo", "priorities": ["quiescent_current", "output_current"],
+         "constraints": [{"field": "dropout_voltage", "op": "<=", "value": 0.3, "unit": "V"}],
+         **spec}, cands, ranking="pareto",
+        weights={"quiescent_current": 1, "output_current": 1})
+
+
+def test_marginal_parts_do_not_decide_between_parts_that_meet_the_spec():
+    res = _pareto_ldos(_ldos("M1", "M2", "Y", "X", "Z"))
+    assert [(r["candidate"]["mpn"], r["evaluation"]["status"], r["pareto_layer"])
+            for r in res["ranked"]] == [
+        ("Y", "meets", 2), ("X", "meets", 3), ("Z", "meets", 4),
+        ("M1", "marginal", 1), ("M2", "marginal", 2)]
+    # X beats Z, so Z is no choice; nothing that meets the spec beats Y or X
+    assert res["best"] is None
+    assert res["rationale"].startswith("no single best: none of Y, X beats another")
+    # the same choice as without the marginal parts, and the same at quantity
+    assert _pareto_ldos(_ldos("Y", "X", "Z"))["best"] is None
+    assert "best_at_quantity" not in res["price_basis"]
+    # one part that meets the spec is the best, whatever marginal parts beat it
+    assert _pareto_ldos(_ldos("M1", "M2", "X", "Z"))["best"]["mpn"] == "X"
+    # and marginal parts alone are judged among themselves
+    assert _pareto_ldos(_ldos("M1", "M2"))["best"]["mpn"] == "M1"
+
+
+def test_the_pareto_best_does_not_go_by_mpn():
+    """A marginal listing may share its MPN with one that meets the spec."""
+    res = _pareto_ldos(_ldos("M1", "M2", "Y", "X", rename={"M1": "Y"}))
+    assert _row(res, "X")["dominated_by"] == ["M2", "Y"]
+    assert res["best"] is None
 
 
 # -- validation ---------------------------------------------------------------

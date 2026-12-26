@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
+from .. import router_settings as _settings
 from .base import AutorouterResult
 
 if TYPE_CHECKING:
@@ -640,6 +641,7 @@ class FreeroutingJarBackend:
         # key -- a cap learned before the flag must not cap a run that has it.
         options = {**(options or {}), "fanout_fallback_to_board_vias":
                    bool((options or {}).get("fanout_fallback_to_board_vias"))}
+        options = _settings.freerouting_options(options, _jar_version_tuple(self.version))
         cap = PassCap(Path(dsn_path), self.version, _jar_version_tuple(self.version), options)
         res = self._route_jar(dsn_path, out_dir, cap.options(options), timeout_s)
         if (record := cap.settle(res.log or "")) is not None:
@@ -676,9 +678,11 @@ class FreeroutingJarBackend:
         # treats us as a known integration and skips the profile prompt.
         cmd = [str(self._java), "-jar", str(self._jar),
                *freerouting_cli_args(self.version, dsn_path, ses_path, cfg_dir,
-                                     {**options, "job_timeout_s": stop_s})]
+                                     {**options, "job_timeout_s": stop_s}),
+               *_settings.freerouting_snapshot_args(out_dir, _jar_version_tuple(self.version))]
 
         proc = self._run_jar(cmd, dsn_path, ses_path, cfg_dir, options, timeout_s, stop_s)
+        _settings.freerouting_read_back(out_dir)
         log = (proc.stdout or "") + (proc.stderr or "")
         timed = _timed_out_result(self.name, proc, log, ses_path, timeout_s, stop_s)
         if timed is not None:

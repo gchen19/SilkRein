@@ -8,8 +8,10 @@ import math
 from pathlib import Path
 from typing import Optional
 
+from silkrein.core.analysis.net_lookup import net_not_found, resolve_net, roll_up
 from silkrein.core.analysis.pdn_parse import (
     _parse_pcb,
+    copper_layers_on,
     zone_copper_polygons,
 )
 
@@ -65,10 +67,13 @@ def detect_stale_fills(pcb: dict, *, max_report: int = 8) -> list[dict]:
         for pt in (t.start, t.end):
             if _hit("track", t.net_id, pt, (t.layer,)):
                 break
-    for pad in pcb.get("pads", {}).values():
+    # A through-hole pad names ``*.Cu``, and a repeated number is a pad each time (#659):
+    # read as they stand, a pin through a fill with no hole for it went unseen.
+    copper = sorted({layer for _net, layer, _poly in fills})
+    for pad in pcb.get("all_pads") or pcb.get("pads", {}).values():
         if len(rows) >= max_report:
             break
-        _hit("pad", pad.net_id, pad.world_at, tuple(pad.layers))
+        _hit("pad", pad.net_id, pad.world_at, copper_layers_on(pad.layers, copper))
     # Vias too (SR-712 exporter half). A foreign-net via through a plane sits
     # in an anti-pad hole in any REAL fill; a fill that contains the via's
     # centre has no hole there and would short the via to the plane in any
@@ -81,6 +86,28 @@ def detect_stale_fills(pcb: dict, *, max_report: int = 8) -> list[dict]:
             break
         _hit("via", v.net_id, v.at, tuple(v.layers))
     return rows
+
+
+def _reference_ids(reference_nets, name_to_id: dict[str, int]
+                   ) -> tuple[set[int], list[dict]]:
+    """``(ids, not_checked rows)`` of the reference nets. Callers warn about a
+    name that is not on the board (#636): with it dropped in silence, continuity
+    reports breaks and crossings reports none, both without a cause."""
+    found = {name: resolve_net(name, name_to_id) for name in reference_nets}
+    missing = [{"net": name, "why": net_not_found(name, name_to_id, "reference net")}
+               for name, net in found.items() if net is None]
+    return {name_to_id[net] for net in found.values() if net is not None}, missing
+
+
+def _named_signals(signal_nets, name_to_id: dict[str, int]
+                   ) -> tuple[list[tuple[str, int]], list[dict]]:
+    """``([(name as asked, net id)], not_checked rows)`` of the signal nets."""
+    asked = [(sig, resolve_net(sig, name_to_id)) for sig in signal_nets]
+    unknown = [{"net": sig, "why": net_not_found(sig, name_to_id)}
+               for sig, net in asked if net is None]
+    if not asked:
+        unknown = [{"net": None, "why": "no signal net requested"}]
+    return [(sig, name_to_id[net]) for sig, net in asked if net is not None], unknown
 
 
 def analyze_reference_plane_continuity(
@@ -116,17 +143,23 @@ def analyze_reference_plane_continuity(
     Layer adjacency is the previous/next copper layer in the board's physical
     stack (the layer-table order). Returns ``{ok, reference_nets, nets:[{net,
     segments, sampled, referenced, coverage, gap_runs, continuous}], worst,
-    all_continuous, geometry_source, stale_fill, warnings}`` — a post-route
-    *grader* (no field solve; pair it
+    all_continuous, not_checked, geometry_source, stale_fill, warnings}`` — a
+    post-route *grader* (no field solve; pair it
     with the routed board, like ``analyze_length_match``). KiCad has no native
     plane-continuity DRC, so this is the realization for that SI rule; the
     routing fix is to keep the trace over the pour (+ a return-path stitch via at
-    layer changes — the B′.3 flavour). Unrouted nets report ``coverage=None``."""
+    layer changes — the B′.3 flavour). Unrouted nets report ``coverage=None``.
+
+    ``all_continuous`` is ``None`` when no sampled net has a gap but a requested
+    one was not sampled (not on the board, or unrouted), or none was requested;
+    ``not_checked`` lists each as ``{net, why}`` (#636)."""
     pcb = _parse_pcb(pcb_path)
     net_names = pcb["net_names"]
     copper = pcb["copper_layers"]
     name_to_id = {name: nid for nid, name in net_names.items()}
-    ref_ids = {name_to_id[n] for n in reference_nets if n in name_to_id}
+    signals, not_checked = _named_signals(signal_nets, name_to_id)
+    # A missing reference name can only lower the coverage, never raise it.
+    ref_ids, no_ref = _reference_ids(reference_nets, name_to_id)
     layer_idx = {ly: i for i, ly in enumerate(copper)}
 
     ref_by_layer: dict[str, list] = {}
@@ -180,17 +213,13 @@ def analyze_reference_plane_continuity(
         return False
 
     results: list[dict] = []
-    warnings: list[str] = []
-    for sig in signal_nets:
-        sid = name_to_id.get(sig)
-        if sid is None:
-            warnings.append(f"net {sig!r} not found")
-            continue
+    for sig, sid in signals:
         segs = [t for t in pcb["tracks"] if t.net_id == sid]
         if not segs:
             results.append({"net": sig, "segments": 0, "sampled": 0,
                             "referenced": 0, "coverage": None, "gap_runs": [],
                             "continuous": None, "note": "unrouted"})
+            not_checked.append({"net": sig, "why": f"net {sig!r} is unrouted"})
             continue
         sampled = referenced = 0
         gaps: list[dict] = []
@@ -224,6 +253,7 @@ def analyze_reference_plane_continuity(
             "gap_runs": gaps,
             "continuous": bool(cov is not None and cov >= 1.0)})
 
+    warnings = [n["why"] for n in (*no_ref, *not_checked)]
     if geometry_source == "outline":
         warnings.append(
             "reference pours have no filled_polygon geometry — coverage is "
@@ -247,7 +277,9 @@ def analyze_reference_plane_continuity(
         "worst": worst,
         "geometry_source": geometry_source,
         "stale_fill": bool(stale),
-        "all_continuous": all(r["continuous"] for r in routed) if routed else True,
+        "all_continuous": roll_up((r["continuous"] for r in routed),
+                                  complete=not not_checked),
+        "not_checked": not_checked,
         "warnings": warnings}
 
 
@@ -333,20 +365,58 @@ def _chain_detour_mm(tracks: list, f, at: tuple[float, float]) -> float | None:
     return round(best, 3) if best is not None else None
 
 
-def _resolve_signal_ids(pcb, net_names, signal_nets, ref_ids, warnings) -> set:
+def _resolve_signal_ids(pcb, net_names, signal_nets, ref_ids,
+                        not_checked: list[dict]) -> set:
     """Signal net ids to scan: every routed non-reference net when
     ``signal_nets`` is ``None``, else the named nets (bare names match
-    hierarchical ``/sheet/NAME`` suffixes; unknowns warn)."""
-    if signal_nets is None:
-        return {t.net_id for t in pcb["tracks"]} - ref_ids
-    sig_ids: set = set()
-    for want in signal_nets:
-        hits = [nid for nid, nm in net_names.items()
-                if nm == want or nm.rsplit("/", 1)[-1] == want]
+    hierarchical ``/sheet/NAME`` suffixes). A name with no net, of a reference
+    net or with no routed track goes into ``not_checked``, and so does having
+    none to scan."""
+    routed = {t.net_id for t in pcb["tracks"]}
+    by_name = {nm: nid for nid, nm in net_names.items()}
+    sig_ids: set = set(routed) if signal_nets is None else set()
+    for want in signal_nets or ():
+        hits = {nid for nid, nm in net_names.items()
+                if nm == want or nm.rsplit("/", 1)[-1] == want}
+        if not hits and (board_net := resolve_net(want, by_name)) is not None:
+            hits = {by_name[board_net]}
         if not hits:
-            warnings.append(f"net {want!r} not found")
-        sig_ids.update(hits)
-    return sig_ids - ref_ids
+            not_checked.append({"net": want, "why": net_not_found(want, by_name)})
+        elif hits <= ref_ids:
+            not_checked.append({"net": want, "why": f"net {want!r} is a reference "
+                                "net, which is not scanned against itself"})
+        elif not hits & routed:
+            not_checked.append({"net": want, "why": f"net {want!r} is unrouted"})
+        sig_ids |= hits
+    sig_ids -= ref_ids
+    if not sig_ids and not not_checked:
+        not_checked.append({"net": None, "why": "no routed signal net to scan"})
+    return sig_ids
+
+
+def _scan_scope(pcb, sig_ids: set, ref_pours: dict[str, list],
+                not_checked: list[dict]) -> tuple[set, list[str]]:
+    """``(net ids the scan can compare with a plane, warnings)``. Tracks on a
+    layer with no reference pour next to it are compared with nothing, so their
+    net goes into ``not_checked``, also when its other tracks are scanned (#636)."""
+    warnings = [n["why"] for n in not_checked]
+    if not ref_pours:
+        return set(), warnings
+    copper = pcb["copper_layers"]
+    beside = {ly for i, ly in enumerate(copper)
+              if ref_pours.keys() & {*copper[max(i - 1, 0):i], *copper[i + 1:i + 2]}}
+    used = {(t.net_id, t.layer) for t in pcb["tracks"] if t.net_id in sig_ids}
+    bare: dict[str, list[str]] = {}
+    for nid, ly in sorted(used):
+        if ly not in beside:
+            bare.setdefault(pcb["net_names"].get(nid, str(nid)), []).append(ly)
+    if bare:
+        why = "not scanned: no reference pour on a layer next to them"
+        not_checked += [{"net": n, "why": f"net {n!r}: its tracks on {', '.join(lys)} "
+                         f"were {why}"} for n, lys in bare.items()]
+        layers = sorted({ly for lys in bare.values() for ly in lys})
+        warnings.append(f"tracks of {len(bare)} net(s) on {', '.join(layers)} were {why}")
+    return {nid for nid, ly in used if ly in beside}, warnings
 
 
 def find_reference_plane_crossings(
@@ -373,9 +443,18 @@ def find_reference_plane_crossings(
     tracks. ``clearance_mm`` overrides the carve clearance used for
     ``slot_width_mm`` (default: the pour's own zone clearance, else 0.5).
 
-    Returns ``{ok, crossings, checked_nets, reference_nets, warnings, fix}``;
-    each crossing is ``{net, at, layer, ref_layer, offender_net,
-    slot_width_mm, detour_mm, est_delay_ps, severity}`` sorted worst-first.
+    ``no_crossings`` is the verdict (#636): ``False`` when any was found,
+    ``None`` when none was but part of the request was not scanned — a signal or
+    reference net not on the board, a signal net that is unrouted or itself a
+    reference net, no reference pour at all or none on a layer next to some of a
+    net's tracks — and ``True`` only for a clean full scan. ``not_checked`` lists
+    what was left out as ``{net, why}``; ``checked_nets`` counts the nets with a
+    track that was compared with a plane.
+
+    Returns ``{ok, crossings, no_crossings, not_checked, checked_nets,
+    reference_nets, warnings, fix}``; each crossing is ``{net, at, layer,
+    ref_layer, offender_net, slot_width_mm, detour_mm, est_delay_ps,
+    severity}`` sorted worst-first.
     ``detour_mm`` = crossing → nearest end of the offender's connected run
     (the severity driver — measured ~linear; width only enters as ~w^0.61);
     ``None`` = the run has no free end, the worst case. ``est_delay_ps`` is
@@ -386,23 +465,23 @@ def find_reference_plane_crossings(
     net_names = pcb["net_names"]
     copper = pcb["copper_layers"]
     name_to_id = {name: nid for nid, name in net_names.items()}
-    ref_ids = {name_to_id[n] for n in reference_nets if n in name_to_id}
-    warnings: list[str] = []
-    if not ref_ids:
-        warnings.append(f"no reference net of {tuple(reference_nets)} on the board")
+    ref_ids, not_checked = _reference_ids(reference_nets, name_to_id)
 
     ref_pours: dict[str, list] = {}          # layer -> [zone]
     for z in pcb["zones"]:
         if z.net_id in ref_ids:
             for ly in z.layers:
                 ref_pours.setdefault(ly, []).append(z)
-
+    if not ref_pours and not not_checked:
+        not_checked.append({"net": None, "why": "no copper pour on the reference "
+                            f"nets {tuple(reference_nets)}, so no plane to cross"})
     layer_idx = {ly: i for i, ly in enumerate(copper)}
     by_layer: dict[str, list] = {}
     for t in pcb["tracks"]:
         by_layer.setdefault(t.layer, []).append(t)
 
-    sig_ids = _resolve_signal_ids(pcb, net_names, signal_nets, ref_ids, warnings)
+    sig_ids = _resolve_signal_ids(pcb, net_names, signal_nets, ref_ids, not_checked)
+    sig_ids, warnings = _scan_scope(pcb, sig_ids, ref_pours, not_checked)
 
     crossings: list[dict] = []
     seen: set = set()
@@ -456,7 +535,10 @@ def find_reference_plane_crossings(
                                   -(c["est_delay_ps"] or 0.0)))
     return {
         "ok": True, "crossings": crossings,
-        "checked_nets": len(sig_ids), "reference_nets": list(reference_nets),
+        "no_crossings": roll_up((not crossings,), complete=not not_checked),
+        "not_checked": not_checked,
+        "checked_nets": len(sig_ids),
+        "reference_nets": list(reference_nets),
         "warnings": warnings,
         "fix": ("reroute the offender off the reference plane, or bridge the "
                 "slot with a GND stitch (a bridge recovers ~20 dB @10 GHz — "

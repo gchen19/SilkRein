@@ -133,6 +133,15 @@ def test_continuity_is_pour_coverage_not_bridge_aware():
 # --- A3: perimeter fence + layer-transition stitching ------------------------
 
 
+def test_a_fence_checked_without_one_of_its_nets_is_unverified():
+    """The missing net's layer transitions were not looked at (#636)."""
+    res = check_rf_structure_layout(VIA_FENCE, f_max_hz=3e9, nets=["NOPE"],
+                                    region=FENCE_REGION, rules=("stitching_fence",))
+    assert res["rules"]["stitching_fence"]["status"] == "unverified"
+    assert any("'NOPE'" in w for w in res["warnings"])
+    _counts_consistent(res)
+
+
 def test_fence_ring_passes_at_design_frequency():
     """make_via_fence's ring is λ/10 at 3 GHz (pitch/λ_g = 0.084) — the check
     must agree with the study fixture's own design point."""
@@ -209,9 +218,8 @@ def test_stub_notch_structure_grades_honestly():
     fence = res["rules"]["stitching_fence"]
     assert fence["status"] == "fail"
     assert fence["reference_via_count"] == 0
-    # `rules_unverified` joined the counts in SR-745. Only the antenna substrate
-    # rule can ever produce it, so it is 0 on any board with no antenna_ref —
-    # the numbers a pre-SR-745 caller reads are unchanged, the key is additive.
+    # `rules_unverified` joined the counts in SR-745. Every net given here was
+    # graded and no antenna_ref is named, so it is 0 (#636).
     assert res["counts"] == {"rules_pass": 2, "rules_fail": 1,
                              "rules_skipped": 0, "rules_unverified": 0,
                              "findings": 1}

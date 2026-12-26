@@ -46,16 +46,20 @@ From 1.0 on: breaking → major, addition → minor, fix → patch, for both.
    set of packages. Packages depend on each other with compatible ranges
    (`silkrein-core ~= 0.3.0`, which admits 0.3.x and not 0.4), so a core patch never
    breaks em, and a core minor does until em is updated.
-4. **`kicad-mcp` carries the release version** while it exists (until v1.0 it becomes a
-   re-export shim over the packages).
+4. **`kicad-mcp` carries the release version** while it exists. It is a re-export shim over the
+   packages, and is being retired from 0.2.0 (#638).
 5. **A verdict change** (a DRC result, an impedance figure, a routing outcome) is listed
    under **Behaviour changes** in that package's changelog, even when its API did not
    change.
-6. **Versions never go down.**
+6. **Versions never go down.** One step was allowed, once: the tree said 0.1.0 before
+   anything was published, and the first release is 0.0.2, after the 0.0.1 placeholders on
+   PyPI (#892).
 
 Bumps happen in a release PR, not in every feature PR: a release PR raises each changed
 package's version, raises the release by the highest bump, updates the `==` pins and
-`kicad-mcp`, re-locks (`uv lock`), and lists the tool-surface diff in the changelog.
+`kicad-mcp`, re-locks (`uv lock`), and lists the tool-surface diff in
+[`CHANGELOG.md`](../CHANGELOG.md). The steps, and how a tag becomes a PyPI release, are in
+[`docs/releasing.md`](../docs/releasing.md).
 
 ## What CI checks
 

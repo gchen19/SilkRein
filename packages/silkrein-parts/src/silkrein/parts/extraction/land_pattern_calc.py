@@ -4,26 +4,27 @@ When a datasheet prints no recommended land pattern, the extractor leaves
 ``pads`` empty and fills :class:`~.models.PackageDrawing` with the drawing's
 min / max dimensions. :func:`apply_package_drawing` calculates the lands per
 IPC-7351 (:mod:`silkrein.parts.footprints.ipc7351`) and writes them into the
-extraction's ``pads`` in the layout each family's dispatcher already reads, so
-the existing generators build the footprint unchanged (issue #463). The
-returned report records every input, the density level and each fillet the
+extraction's ``pads`` in KiCad's frame (pin 1 at the top left), from which the
+family's parametric generator draws the footprint (issue #463). The returned
+report records every input, the density level and each fillet the
 rounded lands achieve.
 
 Covered: chip two-terminal (0201-1210), dual-row gull-wing (SOIC / SOP /
 TSSOP / SSOP / MSOP), 3-pin SOT-23, quad gull-wing (LQFP / TQFP / PQFP), quad
-no-lead (QFN family) and dual-row no-lead (DFN, built on the dual-row
-generator, see :data:`DUAL_ROW_NO_LEAD`).
+no-lead (QFN family) and dual-row no-lead (DFN, SON).
 """
 from __future__ import annotations
 
 from typing import Any
 
+from silkrein.parts.extraction import families as fam_rules
 from silkrein.parts.extraction.models import (
     BodyDimensions,
     FootprintExtraction,
     Pad,
     Toleranced,
 )
+from silkrein.parts.extraction.pad_set import family_pin_count
 from silkrein.parts.footprints.ipc7351 import (
     DENSITY_NAMES,
     Dim,
@@ -32,9 +33,8 @@ from silkrein.parts.footprints.ipc7351 import (
     normalize_density,
 )
 
-#: Prefixes whose pads sit in two rows on ±X although the QFN dispatcher
-#: matches them; a calculated one is built with the dual-row generator.
-DUAL_ROW_NO_LEAD = frozenset({"DFN"})
+#: No SOT-23 lead pitch is larger; a drawing's 1.9 mm is e1, pin 1 to pin 2.
+SOT23_MAX_PITCH_MM = 1.3
 
 
 class LandPatternError(ValueError):
@@ -54,24 +54,22 @@ def _dim(t: Toleranced | None, what: str) -> Dim | None:
 
 def _layout_for(fam: str) -> tuple[str, str]:
     """(layout, default lead form) for a canonical family, or raise."""
-    from silkrein.parts.extraction import generate as g
-
-    prefix = g._family_prefix(fam)
-    if fam in g._TWOPAD_FAMILIES:
+    prefix = fam_rules.family_prefix(fam)
+    if fam in fam_rules.TWOPAD_FAMILIES:
         return "two_terminal", "chip"
-    if fam in g._SOT23_FAMILIES:
+    if fam in fam_rules.SOT23_FAMILIES:
         return "sot23", "gull_wing"
-    if prefix in g._SOIC_PREFIXES:
+    if prefix in fam_rules.SOIC_PREFIXES:
         return "dual_row", "gull_wing"
-    if prefix in DUAL_ROW_NO_LEAD:
+    if prefix in fam_rules.DUAL_NO_LEAD_PREFIXES:
         return "dual_row", "no_lead"
-    if prefix in g._LQFP_PREFIXES:
+    if prefix in fam_rules.LQFP_PREFIXES:
         return "quad", "gull_wing"
-    if prefix in g._QFN_PREFIXES:
+    if prefix in fam_rules.QFN_PREFIXES:
         return "quad", "no_lead"
     msg = (
         f"no calculated land pattern for {fam!r}: covered are chip, SOIC/SOP/"
-        f"TSSOP/SSOP/MSOP, SOT-23, LQFP/TQFP/PQFP, QFN and DFN"
+        f"TSSOP/SSOP/MSOP, SOT-23, LQFP/TQFP/PQFP, QFN and DFN/SON"
     )
     raise LandPatternError(msg)
 
@@ -117,10 +115,10 @@ def _pads(layout: str, pins: int, pitch: float | None, lx: LandPattern,
         msg = f"a calculated {layout} land pattern needs pitch_mm"
         raise LandPatternError(msg)
     if layout == "sot23":
-        # The SOT-23 dispatcher's canonical frame: pins 1, 2 on -Y, pin 3 on +Y.
-        return [_pad(1, -pitch, -hx, wd, ln, "roundrect"),
-                _pad(2, pitch, -hx, wd, ln, "roundrect"),
-                _pad(3, 0.0, hx, wd, ln, "roundrect")]
+        # pins 1 and 2 down the left column, two lead pitches apart, 3 on the right
+        return [_pad(1, -hx, -pitch, ln, wd, "roundrect"),
+                _pad(2, -hx, pitch, ln, wd, "roundrect"),
+                _pad(3, hx, 0.0, ln, wd, "roundrect")]
     if layout == "dual_row":
         n = pins // 2
         return (_row(1, n, pitch, x=-hx, reverse=False, size=(ln, wd), shape="roundrect")
@@ -134,6 +132,22 @@ def _pads(layout: str, pins: int, pitch: float | None, lx: LandPattern,
             + _row(3 * n + 1, n, pitch, y=-hy, reverse=True, size=(wdy, lny), shape="roundrect"))
 
 
+def _sot23_pitch(pitch: float | None, body: BodyDimensions | None, terminal: Dim,
+                 ) -> tuple[float | None, list[str]]:
+    """The 0.95 mm lead pitch, also when the drawing's e1 (1.9 mm) was read as it."""
+    notes = []
+    if pitch is not None and pitch > SOT23_MAX_PITCH_MM:
+        notes.append(f"pitch {pitch:g} mm is the distance between pins 1 and 2 of a SOT-23 (e1); "
+                     f"its lead pitch {pitch / 2:g} mm was used")
+        pitch /= 2
+    length = body.length if body else None
+    if pitch and length and 2 * pitch + terminal.nominal > length + 0.5:
+        msg = (f"pins 1 and 2 at {2 * pitch:g} mm do not fit a {length:g} mm long SOT-23 body; "
+               f"pitch_mm must be the lead pitch e")
+        raise LandPatternError(msg)
+    return pitch, notes
+
+
 def apply_package_drawing(
     extraction: FootprintExtraction, fam: str,
 ) -> tuple[FootprintExtraction, dict | None]:
@@ -144,17 +158,18 @@ def apply_package_drawing(
     drawing = extraction.package_drawing
     if drawing is None or extraction.pads or extraction.ball_grid is not None:
         return extraction, None
-    from silkrein.parts.extraction import generate as g
-
     layout, default_form = _layout_for(fam)
     lead_form = drawing.lead_form or default_form
     try:
         normalize_density(drawing.density)
         span_x = _dim(drawing.lead_span_mm, "lead_span_mm")
         span_y = _dim(drawing.lead_span_y_mm, "lead_span_y_mm") or span_x
-        pins = g._parse_pincount(fam, fallback=extraction.pin_count)
+        pins = family_pin_count(fam) or extraction.pin_count
         ep = extraction.exposed_pad.size_mm if extraction.exposed_pad else None
-        pitch = extraction.pitch_mm
+        pitch, notes = extraction.pitch_mm, []
+        if layout == "sot23":
+            pitch, notes = _sot23_pitch(
+                pitch, extraction.body_mm, _dim(drawing.terminal_width_mm, "terminal_width_mm"))
         lx = _axis(drawing, lead_form, span_x, pitch=pitch, ep=ep[0] if ep else None)
         ly = None
         if layout == "quad":
@@ -169,7 +184,7 @@ def apply_package_drawing(
     except ValueError as exc:
         raise LandPatternError(str(exc)) from exc
 
-    update: dict[str, Any] = {"pads": pads}
+    update: dict[str, Any] = {"pads": pads, "pitch_mm": pitch}
     if extraction.body_mm is None and lead_form in ("chip", "no_lead"):
         # The lead span IS the body for these; the dispatchers need a body.
         if lead_form == "chip":
@@ -192,7 +207,7 @@ def apply_package_drawing(
         "family": fam,
         "pin_count": pins,
         "axes": axes,
-        "warnings": sorted({w for a in (lx, ly) if a for w in a.warnings}),
+        "warnings": [*notes, *sorted({w for a in (lx, ly) if a for w in a.warnings})],
     }
     return extraction.model_copy(update=update), report
 

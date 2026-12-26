@@ -341,8 +341,8 @@ def test_tps62840_real_footprints_drc_clean_and_geometry_differs(tmp_path: Path)
 
     # Geometry diff: the real cap pad (1.025 x 1.40) isn't the generic 0805
     # pad (1.20 x 1.40) — prove the real land actually changed the copper.
-    # Pad sizes are emitted with %.4f formatting.
-    assert "(size 1.0250 1.4000)" in pcb       # real cap pad
+    # The fetched file is emitted verbatim (#576): its own numbers, not %.4f.
+    assert "(size 1.025 1.4)" in pcb       # real cap pad
     assert "(size 1.2000 1.4000)" not in pcb   # generic 0805 pad absent
 
     cli = KiCadCli()

@@ -62,6 +62,7 @@ from silkrein.core.lib_id_policy import model_path_refusal
 from silkrein.core.pad_copper import file_pad_box, is_custom_pad
 from silkrein.core.pad_rect import file_pad_rect, pad_rect_delta, pad_shape_offset, parse_at
 from silkrein.core.threed.model_scan import _fp_reference
+from silkrein.parts.threed.footprint_outline import drawn_courtyard
 
 # ---------------------------------------------------------------------------
 # STEP reading (unit-aware)
@@ -244,18 +245,24 @@ def _rot_matrix(rotate_deg: tuple[float, float, float]) -> list[list[float]]:
     return mul(mat_z(rz), mul(mat_y(ry), mat_x(rx)))
 
 
-def model_z_span_mm(bbox: Bbox3, ref: ModelRef) -> tuple[float, float]:
-    """Board-frame ``(zmin, zmax)`` of a model AABB under its model block:
-    ``v' = offset + R · (scale ⊙ v)`` applied to the 8 corners (exact for
-    90°-multiple rotations, conservative otherwise)."""
+def model_bbox_on_board(bbox: Bbox3, ref: ModelRef) -> Bbox3:
+    """The box of a model AABB under its model block, in the footprint's 3D
+    frame (+y up, board at z = 0): ``v' = offset + R · (scale ⊙ v)`` applied to
+    the 8 corners (exact for 90°-multiple rotations, conservative otherwise)."""
     r = _rot_matrix(ref.rotate_deg)
-    sx, sy, sz = ref.scale
-    oz = ref.offset_mm[2]
-    zs = []
-    for (x, y, z) in bbox.corners():
-        v = (x * sx, y * sy, z * sz)
-        zs.append(oz + r[2][0] * v[0] + r[2][1] * v[1] + r[2][2] * v[2])
-    return min(zs), max(zs)
+    placed = [
+        tuple(ref.offset_mm[i] + sum(r[i][k] * corner[k] * ref.scale[k] for k in range(3))
+              for i in range(3))
+        for corner in bbox.corners()]
+    (x0, x1), (y0, y1), (z0, z1) = (
+        (min(axis), max(axis)) for axis in zip(*placed, strict=True))
+    return Bbox3(x0, x1, y0, y1, z0, z1)
+
+
+def model_z_span_mm(bbox: Bbox3, ref: ModelRef) -> tuple[float, float]:
+    """Board-frame ``(zmin, zmax)`` of :func:`model_bbox_on_board`."""
+    placed = model_bbox_on_board(bbox, ref)
+    return placed.zmin, placed.zmax
 
 
 # --- model path resolution ---------------------------------------------------
@@ -344,32 +351,12 @@ def _parse_model(node: list) -> ModelRef:
     )
 
 
-_CRTYD_LAYERS = {"F.CrtYd", "B.CrtYd"}
-
-
-def _bbox_accumulate(xs: list[float], ys: list[float], node: list) -> None:
-    for tag in ("start", "end", "mid", "center"):
-        child = sexpr.first(node, tag)
-        if child is not None and len(child) >= 3:
-            xs.append(_num(child[1])); ys.append(_num(child[2]))
-    pts = sexpr.first(node, "pts")
-    if pts is not None:
-        for xy in pts:
-            if isinstance(xy, list) and sexpr.tag_of(xy) == "xy" and len(xy) >= 3:
-                xs.append(_num(xy[1])); ys.append(_num(xy[2]))
+_CRTYD_LAYERS = frozenset({"F.CrtYd", "B.CrtYd"})
 
 
 def _courtyard_bbox_local(fp_node: list) -> Optional[tuple[float, float, float, float]]:
-    xs: list[float] = []; ys: list[float] = []
-    for tag in ("fp_line", "fp_rect", "fp_poly", "fp_arc", "fp_circle"):
-        for g in sexpr.find_all(fp_node, tag):
-            layer = sexpr.value_of(g, "layer")
-            if str(layer) not in _CRTYD_LAYERS:
-                continue
-            _bbox_accumulate(xs, ys, g)
-    if not xs:
-        return None
-    return (min(xs), min(ys), max(xs), max(ys))
+    box = drawn_courtyard(fp_node, _CRTYD_LAYERS)
+    return None if box is None else (box.xmin, box.ymin, box.xmax, box.ymax)
 
 
 def _pad_bbox_local(fp_node: list) -> Optional[tuple[float, float, float, float]]:

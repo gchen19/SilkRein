@@ -8,12 +8,14 @@ to the original.
 Approach:
 - **Parts.** Walk top-level ``(symbol …)`` instances, skipping the
   ``lib_symbols`` definition block. Pull ``Reference`` / ``Value`` /
-  ``Footprint`` properties, ``lib_id``, ``at (x y rot)``, and the pin UUIDs.
+  ``Footprint`` properties, ``lib_id``, ``at (x y rot)``, ``mirror``, and the
+  pin UUIDs.
 - **Nets.** Parse ``(wire …)``, ``(label …)``, ``(hierarchical_label …)``,
   and power-symbol instances. Build a connectivity graph keyed by quantized
   (x, y) position: pins, wire endpoints, and labels all become nodes; wire
-  segments merge the two endpoints into the same component; labels
-  additionally merge same-name components across the sheet. The resulting
+  segments merge the two endpoints into the same component; a label joins the
+  wire it sits on, at an end or along it, and same-name labels merge their
+  components across the sheet. The resulting
   components are named by label text, power net, or auto-generated
   ``Net-(RefX-PadY)`` when unnamed.
 
@@ -26,6 +28,8 @@ Limitations the extractor deliberately leaves on the table:
   dropped from the net list, which matches how ERC interprets them.
 - **Bus wires and bus entries** are not parsed; the solar_charger sheets we
   care about use plain wires + labels only.
+- **A junction in the middle of a wire** does not join it. KiCad splits a wire
+  at a junction when it saves, so this needs a file something else wrote.
 """
 from __future__ import annotations
 
@@ -34,8 +38,11 @@ from typing import Any, Optional
 
 import sexpdata
 from silkrein.core import sexpr
+from silkrein.core.authoring.sch.support_pins import marked_texts
+from silkrein.core.schematic_upgrade import current_format_text
 from silkrein.parts.authoring.symbol_lib import lib_symbols_body_style
 
+from .sch import spec_net_names
 from .sch.emit import (
     parse_net_intent_property_name as _parse_net_intent_property_name,
 )
@@ -83,31 +90,41 @@ def _prop_value(sym_node: list, name: str) -> Optional[str]:
 
 
 def _canonical_footprint(footprint: str) -> str:
-    """Map an emitted ``Footprint`` property back to its spec catalog key.
+    """Map an emitted ``Footprint`` property back to what a spec calls it.
 
     Issue SR-316: the schematic emitter stamps the PCB-resolved land-pattern id
     (``FOOTPRINT_CATALOG[key]["namespace"]``, e.g.
     ``kicad_mcp:SOIC-8_3.9x5.08mm_P1.27mm``) onto each symbol so the BOM's
-    Footprint column is populated. On re-extract, reverse that mapping so the
-    spec round-trips to the catalog key (``"SOIC-8"``) ``parse_spec`` /
-    ``build_pcb`` expect. Unknown values — real KiCad lib ids from hand-drawn
-    schematics — pass through verbatim.
+    Footprint column is populated. On re-extract:
+
+    * the name of a SHIPPED family becomes its short key (``"SOIC-8"``,
+      ``"0402"``). ``kicad_mcp:`` is no library on disk, so the key is the only
+      form ``parse_spec`` / ``build_pcb`` can resolve;
+    * everything else is returned verbatim. A KiCad library id stays the full
+      id (``Package_DIP:DIP-8_W7.62mm``), also when the spec said ``"DIP-8"``:
+      the id resolves in any process and names one footprint, while an alias
+      is one of several spellings (``PinHeader_1x4`` / ``PinHeader_1x04``).
+
+    The answer depends on ``footprint`` alone (#668). It used to search the
+    live ``FOOTPRINT_CATALOG``, so it named whichever key an earlier call in
+    the process had registered. A footprint registered at runtime under a key
+    of its own (``11d:<mpn>``) therefore comes back as the name on the sheet,
+    as it always did in a fresh process.
     """
-    if not footprint:
-        return footprint
-    from silkrein.parts.authoring.pcb.footprint_catalog import FOOTPRINT_CATALOG
+    from silkrein.parts.authoring.pcb.footprint_catalog import (
+        _PASSIVE_FAMILIES,
+        STATIC_KEY_FOR_NAMESPACE,
+    )
     from silkrein.parts.authoring.pcb.footprint_registry import _PASSIVE_3D_LIB
-    if footprint in FOOTPRINT_CATALOG:
-        return footprint
-    for key, entry in FOOTPRINT_CATALOG.items():
-        if entry.get("namespace") == footprint:
-            return key
+    key = STATIC_KEY_FOR_NAMESPACE.get(footprint)
+    if key is not None:
+        return key
     # SR-417: chip passives emit class-correct names (kicad_mcp:C_0402,
     # kicad_mcp:L_0603, …) that all share the one size-keyed catalog entry —
     # strip the class letter back to the catalog key.
     if footprint.startswith("kicad_mcp:"):
         letter, sep, size = footprint[len("kicad_mcp:"):].partition("_")
-        if sep and letter in _PASSIVE_3D_LIB and size in FOOTPRINT_CATALOG:
+        if sep and letter in _PASSIVE_3D_LIB and size in _PASSIVE_FAMILIES:
             return size
     return footprint
 
@@ -125,6 +142,30 @@ def _rotate_2d(x: float, y: float, rotation_deg: float) -> tuple[float, float]:
     rad = math.radians(-rotation_deg)
     c, s = math.cos(rad), math.sin(rad)
     return (x * c - y * s, x * s + y * c)
+
+
+def _instance_mirror(sym_node: list) -> str | None:
+    """``"x"`` / ``"y"`` from a placed symbol's ``(mirror …)``, else ``None``."""
+    node = sexpr.first(sym_node, "mirror")
+    axis = str(node[1]) if node is not None and len(node) > 1 else ""
+    return axis if axis in ("x", "y") else None
+
+
+def _pin_offset(
+    pin: dict, rotation_deg: float, mirror: str | None,
+) -> tuple[float, float]:
+    """Sheet offset of a library pin from its symbol's ``(at …)``.
+
+    The library's Y is flipped, then KiCad rotates the symbol, then mirrors it in
+    SCREEN space — the order ``sch.geometry.pin_world_position`` uses. Mirroring
+    first gives the same answer at 0 / 180 degrees and the wrong one at 90 / 270
+    (#571, measured on kicad-cli 10)."""
+    rx, ry = _rotate_2d(pin["x_local"], -pin["y_local"], rotation_deg)
+    if mirror == "x":
+        return rx, -ry
+    if mirror == "y":
+        return -rx, ry
+    return rx, ry
 
 
 # --- lib_symbols → pin position table ---
@@ -234,6 +275,9 @@ def extract_parts(sch_tree: list) -> list[dict]:
             "at_mm": (x, y),
             "rotation_deg": rot,
         }
+        mirror = _instance_mirror(sym)
+        if mirror:
+            record["mirror"] = mirror
         if purpose:
             record["purpose"] = purpose
         if role:
@@ -328,6 +372,17 @@ def _shape_to_direction(shape: str) -> str:
     return _SHAPE_TO_DIRECTION.get(shape, "bidir")
 
 
+def _join_wires_under(xy: tuple[float, float], segments, union) -> None:
+    """Union the point ``xy`` with every wire it lies on, ends included."""
+    x, y = xy
+    for a, b in segments:
+        if (min(a[0], b[0]) - _QUANT <= x <= max(a[0], b[0]) + _QUANT
+                and min(a[1], b[1]) - _QUANT <= y <= max(a[1], b[1]) + _QUANT
+                and abs((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]))
+                <= _QUANT * max(abs(b[0] - a[0]), abs(b[1] - a[1]), _QUANT)):
+            union(_q(xy), _q(a))
+
+
 def _netclass_flags(sch_tree: list, segments, union) -> list[tuple[tuple[int, int], str]]:
     """``[(quantized position, class)]`` for every ``(netclass_flag …)`` (SR-1799).
 
@@ -346,12 +401,7 @@ def _netclass_flags(sch_tree: list, segments, union) -> list[tuple[tuple[int, in
         x, y, _r = _at_coords(flag)
         pos = _q((x, y))
         union(pos, pos)
-        for a, b in segments:
-            if (min(a[0], b[0]) - _QUANT <= x <= max(a[0], b[0]) + _QUANT
-                    and min(a[1], b[1]) - _QUANT <= y <= max(a[1], b[1]) + _QUANT
-                    and abs((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]))
-                    <= _QUANT * max(abs(b[0] - a[0]), abs(b[1] - a[1]), _QUANT)):
-                union(pos, _q(a))
+        _join_wires_under((x, y), segments, union)
         out.append((pos, cls))
     return out
 
@@ -391,7 +441,10 @@ def extract_nets(
     from three sources:
     1. ``(wire (pts (xy ...) (xy ...)))`` segments merge the two endpoints.
     2. Part pins at position P join that pin's ``(ref, pad)`` to position P.
-    3. Labels at position P tag the component of P with their text.
+    3. Labels at position P join any wire passing through P and tag the
+       component of P with their text. A pin does NOT join a wire it merely
+       touches between the ends, a power symbol's included: that is KiCad's
+       rule (#571, measured on kicad-cli 10).
 
     After union-find, each connected component maps to a net. Name priority:
     power-symbol value > regular label > hierarchical label > auto-generated
@@ -426,8 +479,7 @@ def extract_nets(
         px, py = p["at_mm"]
         rot = p["rotation_deg"]
         for pin in pins:
-            # sch renderer Y-flips library coord, then rotates.
-            rx, ry = _rotate_2d(pin["x_local"], -pin["y_local"], rot)
+            rx, ry = _pin_offset(pin, rot, p.get("mirror"))
             wx, wy = px + rx, py + ry
             pin_world[(p["ref"], pin["number"])] = (wx, wy)
             union((p["ref"], pin["number"]), _q((wx, wy)))
@@ -456,6 +508,7 @@ def extract_nets(
             name = str(literals[0])
             x, y, _r = _at_coords(lbl)
             label_at[_q((x, y))] = name
+            _join_wires_under((x, y), segments, union)
             style = _TAG_TO_STYLE[tag]
             existing = label_style.get(name)
             if existing is None or _STYLE_RANK[style] > _STYLE_RANK[existing]:
@@ -882,17 +935,19 @@ def extract_spec(sch_path: Path | str) -> dict:
     """
     sch_path = Path(sch_path)
     tree = sexpr.load(sch_path)
-    raw = sch_path.read_text()
     lib_block = sexpr.first(tree, "lib_symbols")
     # SR-1785: pins of the body style the instances draw, not every style's.
     lib_pins = (_parse_lib_symbol_pins(lib_symbols_body_style(lib_block))
                 if lib_block is not None else {})
     parts = extract_parts(tree)
     nets = extract_nets(tree, parts, lib_pins)
+    spec_net_names.restore(nets, sch_path, tree, parts)
 
     # 4c-1a + 4c-1b: round-trip document-layer primitives.
     rectangles = _extract_rectangles(tree)
     texts = _extract_top_level_texts(tree)
+    notes = marked_texts(t["text"] for t in texts)      # #743: the build writes them anew
+    texts = [t for t in texts if t["text"] not in notes]
     junctions = _extract_junctions(tree)
     part_subsys, title_text_indices = _infer_part_subsystems(parts, rectangles, texts)
     metadata = _extract_title_block(tree)
@@ -1024,7 +1079,7 @@ def extract_spec(sch_path: Path | str) -> dict:
             "junction_count": len(junctions),
             "net_purpose_count": len(net_purposes),
         },
-        "_lib_symbols": _extract_lib_symbol_blocks(raw),
+        "_lib_symbols": _extract_lib_symbol_blocks(current_format_text(sch_path)),
         "parts": [
             {
                 "ref": p["ref"],

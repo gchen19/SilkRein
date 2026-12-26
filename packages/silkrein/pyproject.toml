@@ -7,23 +7,67 @@ name = "silkrein"
 # The release version (SR-3084): the one number an MCP client pins. It bumps
 # whenever any package below bumps, by at least as much (packages/VERSIONING.md),
 # and it pins every package with `==`, so one release names one set of packages.
-version = "0.1.0"
+version = "0.0.2"
 description = "SilkRein — the MCP server for KiCad design, verification and fabrication."
 readme = "README.md"
 license = "Apache-2.0"
+# Links to the files at the repo root, so every wheel and sdist carries them.
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "George Chen" }]
+keywords = ["kicad", "pcb", "eda", "mcp", "electronics"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Manufacturing",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
+]
 requires-python = ">=3.11"
 dependencies = [
-    "silkrein-core == 0.1.0",
-    "silkrein-parts == 0.1.0",
-    "silkrein-analysis == 0.1.0",
-    "silkrein-route == 0.1.0",
-    "silkrein-schematic == 0.1.0",
-    "silkrein-layout == 0.1.0",
-    "silkrein-em == 0.1.0",
-    "silkrein-firmware == 0.1.0",
-    "silkrein-fab == 0.1.0",
-    "silkrein-authoring == 0.1.0",
+    "silkrein-core == 0.0.2",
+    "silkrein-parts == 0.0.2",
+    "silkrein-analysis == 0.0.2",
+    "silkrein-route == 0.0.2",
+    "silkrein-schematic == 0.0.2",
+    "silkrein-layout == 0.0.2",
+    "silkrein-em == 0.0.2",
+    "silkrein-firmware == 0.0.2",
+    "silkrein-fab == 0.0.2",
+    "silkrein-authoring == 0.0.2",
+    # Capped below 2.0 (SR-650): mcp 2.x removed FastMCP, which `mcp_app.py` is
+    # built on. Lifting the cap is a port to MCPServer, not a version bump.
+    "mcp>=1.0.0,<2",
+    # The event-loop thread offload (SR-244) imports it directly.
+    "anyio>=4.0",
 ]
+
+[project.optional-dependencies]
+# live-board IPC mutation and query
+ipc = ["silkrein-core[ipc]"]
+# datasheet -> footprint, symbol, circuit, layout recipe
+extract = ["silkrein-parts[extract]", "silkrein-layout[extract]", "silkrein-authoring[extract]"]
+# gerber and drill inspection
+gerber = ["silkrein-core[gerber]", "silkrein-fab[gerber]"]
+# the LCSC / EasyEDA part catalog
+lcsc = ["silkrein-parts[lcsc]"]
+# real STEP bodies (a large download)
+solids = ["silkrein-parts[solids]"]
+# plots, gerber PNGs, cropped renders
+plot = [
+    "silkrein-core[plot]",
+    "silkrein-analysis[plot]",
+    "silkrein-schematic[plot]",
+    "silkrein-fab[plot]",
+]
+
+[project.scripts]
+silkrein = "silkrein.server.server:main"
+
+[project.urls]
+Homepage = "https://github.com/gchen19/SilkRein"
+Documentation = "https://github.com/gchen19/SilkRein/blob/main/packages/silkrein/README.md"
+Changelog = "https://github.com/gchen19/SilkRein/blob/main/CHANGELOG.md"
+Issues = "https://github.com/gchen19/SilkRein/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]

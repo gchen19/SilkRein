@@ -112,6 +112,14 @@ _ABORT_RE = re.compile(r'Found file "ABORT", aborting simulation')
 # returned a plausible-looking pattern.
 _UNUSED_PRIM_RE = re.compile(
     r"Unused primitive \(type: (\w+)\) detected in property: (\S+?)!")
+#: The material of clearances that others cover but for a hair (#659): such a primitive
+#: with no cell is no loss, and is not listed.
+SLIVER_PREFIX = "covered_clearance_"
+#: Solder-mask detail as :mod:`.mask_coat` names it: the coat over a piece of copper, or
+#: an opening. One narrower than the mesh gets no cell; the copper under it is in the
+#: solve, so it is listed apart (#717). The coat over the laminate is not one: it covers
+#: the board, and a solve without it is a solve without the mask.
+MASK_DETAIL_RE = re.compile(r"mask_\w+_(?:copper_[ab]|opening)")
 
 # Issue SR-1613: openEMS's conducting-sheet extension is a SURFACE-impedance
 # model — it applies only to a 2-D primitive and, handed a 3-D one, silently
@@ -286,6 +294,16 @@ def engine_timing(text: str) -> dict:
             "engine_mcells_per_s": float(v.group(1)) if v else None}
 
 
+def _dropped(text: str) -> tuple[list[str], list[str]]:
+    """The primitives the engine found no cell for, and those that are only
+    solder-mask detail, each as ``"property (kind)"``."""
+    found = sorted({(prop, kind) for kind, prop in _UNUSED_PRIM_RE.findall(text)
+                    if not prop.startswith(SLIVER_PREFIX)})
+    rows = [(f"{prop} ({kind})", MASK_DETAIL_RE.fullmatch(prop) is not None)
+            for prop, kind in found]
+    return [r for r, mask in rows if not mask], [r for r, mask in rows if mask]
+
+
 def parse_engine_log(
     text: str,
     *,
@@ -338,22 +356,22 @@ def parse_engine_log(
     *clean*: issue SR-583's patch control lost its entire radiator to a
     femtometre of mesh drift and still returned a smooth pattern with a
     believable 15-17 dB front-to-back. It is reported, not gated (see the
-    comment on the field).
+    comment on the field). ``dropped_mask`` lists solder-mask detail apart from it
+    (:data:`MASK_DETAIL_RE`): mask missing there, not copper.
     """
     samples = [(int(m.group(1)), float(m.group(2)),
                 float(m.group(3) + m.group(4)))
                for m in _ENERGY_RE.finditer(text)]
     excite = _EXCITE_RE.search(text)
     excite_ts = int(excite.group(1)) if excite else None
-    dropped = sorted({f"{prop} ({kind})"
-                      for kind, prop in _UNUSED_PRIM_RE.findall(text)})
+    dropped, dropped_mask = _dropped(text)
     fallback = conductor_fallback(text)
     aborted = bool(_ABORT_RE.search(text))
     if not samples:
         return {"parsed": False, "n_samples": 0,
                 "verdict": "aborted" if aborted else "no_samples",
                 "aborted": aborted, "excite_timesteps": excite_ts,
-                "dropped_primitives": dropped,
+                "dropped_primitives": dropped, "dropped_mask": dropped_mask,
                 "conductor_fallback": fallback, "healthy": None}
     ts = [s[0] for s in samples]
     raw = [s[1] for s in samples]
@@ -428,6 +446,7 @@ def parse_engine_log(
         # is fatal — the antenna controls, where it means the radiator is
         # gone — gate on it themselves.
         "dropped_primitives": dropped,
+        "dropped_mask": dropped_mask,
         # SR-1613: declared lossy copper the engine graded as PEC. The fields
         # are physically sound PEC fields, so this does not DISCARD the run —
         # it FLAGS it (a clean run becomes `healthy: None`), and the caller

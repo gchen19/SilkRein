@@ -56,6 +56,8 @@ from ..occupancy import rotation_for_outward as _rotation_for_outward
 from . import flag_riders as _riders
 from . import glyph_face_pin_fallback as _face_pin
 from .glyph_contacts import pin_tips_by_net
+from .port_label import pin_text_zones_by_pad
+from .wire_label import _horizontalize_net_labels
 
 _EPS = 1e-6
 _ROTS = (0.0, 90.0, 180.0, 270.0)
@@ -85,6 +87,24 @@ def _label_crossing_cost(pool) -> float:
     return LABEL_TEXT_CROSSING_COST * len(plain_label_crossings(pool))
 
 
+def _level_again(level, build_pool, lie_down, diag) -> None:
+    """The names of ``level`` that the descent stood up pass R3's own test (#366): level again
+    (``lie_down``), or upright because level covers something, with the record that says so. That
+    test does not see wires, so a name that a foreign wire would cross stays upright too."""
+    for lab in level:
+        up = lab.rotation
+        if not round(up) % 180:
+            continue
+        crossed = _label_crossing_cost(build_pool())
+        lie_down(lab)
+        if lab.rotation != up and _label_crossing_cost(build_pool()) > crossed:
+            lab.rotation = up
+            if diag is not None:
+                diag.record(component="wire_hygiene", subject=lab.net, decision="kept_vertical",
+                            rule="net_label_horizontal",
+                            rationale=f"{lab.net} stays {int(up)}: level, a wire crosses it")
+
+
 @work_bound.stage("glyph_label_refine")
 def refine_power_glyphs(
     geometry: Geometry,
@@ -98,6 +118,7 @@ def refine_power_glyphs(
     avoid_inter_net_stack: bool = False,
     avoid_body_overlap: bool = False,
     diag: Optional[Diagnostics] = None,
+    ref_bboxes: dict | None = None,
 ) -> dict:
     """Greedy honest-cost descent over power-glyph position + label/power rotation.
 
@@ -248,6 +269,7 @@ def refine_power_glyphs(
     lethal0, hard0, soft0, _cos0 = lex0
     cur_lex, cur_cost, cur_obj = lex0, cost0, obj0
     n_accepted = 0
+    level = [lab for lab in geometry.labels if not round(lab.rotation) % 180]
     pin_tips = [xy for xy, _net in pin_tips_by_net(parts, catalog, None)]   # SR-3076
 
     def _better(o1: tuple, c1: float, o0: tuple, c0: float) -> bool:
@@ -359,6 +381,9 @@ def refine_power_glyphs(
         if not improved:
             break
 
+    zones = list(pin_text_zones_by_pad(parts, catalog).values())
+    _level_again(level, _build_pool, lambda lab: _horizontalize_net_labels(
+        geometry, ref_bboxes or {}, diag, zones, only=[lab]), diag)
     lexf, costf, objf, _idsf = _score()
     return {
         "n_accepted": n_accepted,

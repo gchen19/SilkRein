@@ -61,6 +61,7 @@ with at most ``gap_mm / 2`` of stub, which is what a deburring pass removes.
 from __future__ import annotations
 
 import copy as _copy
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -68,10 +69,18 @@ from typing import Any
 import sexpdata
 from silkrein.core import sexpr
 from silkrein.core.authoring.board_spec import FabProfile, get_fab_profile
+from silkrein.core.authoring.fab_capabilities import panel_limit
 from silkrein.core.authoring.fab_profile_name import board_copper_layers as _cu_layers
 from silkrein.core.pad_copper import file_pad_box, is_custom_pad
 from silkrein.core.pad_rect import file_pad_rect, pad_rect_delta, pad_shape_offset, parse_at
 from silkrein.fab.authoring import panel_coupons
+from silkrein.fab.authoring.panel_edges import (
+    SHAPED_OUTLINE_WARNING,
+    _coords,
+    _edge_bbox,
+    cutouts_of,
+)
+from silkrein.fab.authoring.panel_fiducials import fiducial_label_at, fiducial_offset
 from silkrein.fab.authoring.panel_project import copy_net_name, write_panel_project
 
 # --- vocabulary --------------------------------------------------------------
@@ -252,17 +261,16 @@ def _check_breaks(spec: PanelSpec, profile: FabProfile,
     if spec.tabs_per_edge < 1:
         msg = "panel.tabs_per_edge must be >= 1 for a routed panel"
         raise ValueError(msg)
-    if spec.tab_width_mm < profile.min_panel_tab_mm - _EPS:
-        msg = (f"panel.tab_width_mm {spec.tab_width_mm} < "
-               f"{profile.min_panel_tab_mm} mm minimum break tab for fab "
-               f"profile {profile.key!r}")
+    shortest = panel_limit(profile, "min_panel_tab_mm", spec.break_method)
+    if spec.tab_width_mm < shortest - _EPS:
+        msg = (f"panel.tab_width_mm {spec.tab_width_mm} < {shortest:g} mm minimum "
+               f"break tab for fab profile {profile.key!r}")
         raise ValueError(msg)
     if spec.break_method != "mouse_bites":
         return
     if spec.mouse_bite_hole_mm < profile.min_hole_mm - _EPS:
         msg = (f"panel.mouse_bite_hole_mm {spec.mouse_bite_hole_mm} < "
-               f"{profile.min_hole_mm} mm minimum drill for fab profile "
-               f"{profile.key!r}")
+               f"{profile.min_hole_mm} mm minimum drill for fab profile {profile.key!r}")
         raise ValueError(msg)
     if spec.mouse_bite_pitch_mm <= spec.mouse_bite_hole_mm + _EPS:
         msg = (f"panel.mouse_bite_pitch_mm {spec.mouse_bite_pitch_mm} must "
@@ -319,7 +327,7 @@ def parse_panel_spec(
         break_method=method,
         tabs_per_edge=int(raw.get("tabs_per_edge", 2)),
         tab_width_mm=_positive(raw, "tab_width_mm",
-                               max(5.0, profile.min_panel_tab_mm)),
+                               max(5.0, panel_limit(profile, "min_panel_tab_mm", method))),
         mouse_bite_hole_mm=_positive(raw, "mouse_bite_hole_mm",
                                      profile.mouse_bite_hole_mm),
         mouse_bite_pitch_mm=_positive(raw, "mouse_bite_pitch_mm",
@@ -410,6 +418,8 @@ class SourceBoard:
     items: list = field(default_factory=list)
     keep_once: list = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
+    # The board's own edge is not its bounding box; the panel cuts the box.
+    shaped_outline: bool = False
 
     @property
     def size_mm(self) -> tuple[float, float]:
@@ -429,41 +439,6 @@ class SourceBoard:
         return float(value) if isinstance(value, (int, float)) else None
 
 
-def _coords(node: list, tag: str) -> tuple[float, float | None]:
-    child = sexpr.first(node, tag)
-    if child is None or len(child) < 3:
-        return None
-    try:
-        return (float(child[1]), float(child[2]))
-    except (TypeError, ValueError):
-        return None
-
-
-def _edge_bbox(tree: list) -> tuple[float, float, float, float]:
-    """Bounding box of every ``Edge.Cuts`` graphic in a parsed board."""
-    xs: list[float] = []
-    ys: list[float] = []
-    for node in tree:
-        if not isinstance(node, list) or sexpr.value_of(node, "layer") != "Edge.Cuts":
-            continue
-        for tag in ("start", "end", "mid", "center"):
-            pt = _coords(node, tag)
-            if pt is not None:
-                xs.append(pt[0])
-                ys.append(pt[1])
-        for xy in sexpr.find_all(node, "xy"):
-            if len(xy) >= 3:
-                xs.append(float(xy[1]))
-                ys.append(float(xy[2]))
-    if not xs or not ys:
-        msg = ("source board has no Edge.Cuts outline — panelization needs the "
-               "board edge to know what to replicate. Emit the board with "
-               "build_pcb(emit_outline=True), or give it an explicit "
-               "board.size_mm / board.outline_polygon.")
-        raise ValueError(msg)
-    return (min(xs), min(ys), max(xs), max(ys))
-
-
 def read_source_board(pcb_path: Path | str) -> SourceBoard:
     """Parse a ``.kicad_pcb`` into the pieces :func:`panelize` replicates."""
     path = Path(pcb_path)
@@ -472,6 +447,7 @@ def read_source_board(pcb_path: Path | str) -> SourceBoard:
     items: list = []
     keep_once: list = []
     skipped: list[str] = []
+    edges: list = []
     for node in tree[1:]:
         if not isinstance(node, list):
             continue
@@ -485,10 +461,15 @@ def read_source_board(pcb_path: Path | str) -> SourceBoard:
         elif tag in _SINGLETON_TAGS:
             continue
         elif sexpr.value_of(node, "layer") != "Edge.Cuts":
-            items.append(node)  # the panel draws its own board edge
+            items.append(node)
+        else:
+            edges.append(node)  # the panel draws its own board edge …
+    cutouts, shaped = cutouts_of(edges)
+    items += cutouts  # … and every copy keeps its cutouts
     return SourceBoard(path=path, tree=tree, bbox=_edge_bbox(tree), nets=nets,
                        name_only_nets=_name_only_nets(path, tree, nets),
-                       items=items, keep_once=keep_once, skipped=skipped)
+                       items=items, keep_once=keep_once, skipped=skipped,
+                       shaped_outline=shaped)
 
 
 def _name_only_nets(path: Path, tree: list, declared: list[tuple[int, str]]
@@ -1158,7 +1139,7 @@ def _emit_mouse_bites(tab: Tab, holes: list[tuple[float, float]],
 
 
 def _emit_fiducial(ref: str, x: float, y: float, copper: float,
-                   mask: float, *, net_table: bool = True) -> str:
+                   mask: float, *, net_table: bool = True, label_at: str = "0 -1.5") -> str:
     seed = f"fiducial/{ref}"
     # A no-net pad is ``(net 0 "")`` where the panel has a net table and simply
     # carries no ``(net …)`` on a table-less (KiCad 10 dialect) one.
@@ -1169,7 +1150,7 @@ def _emit_fiducial(ref: str, x: float, y: float, copper: float,
             f"\t\t(at {x:.4f} {y:.4f})\n"
             f"\t\t(attr exclude_from_bom allow_missing_courtyard)\n"
             f'\t\t(property "Reference" "{sexpr.escape(ref)}"\n'
-            f"\t\t\t(at 0 -1.5 0)\n"
+            f"\t\t\t(at {label_at} 0)\n"
             f'\t\t\t(layer "F.SilkS")\n'
             f'\t\t\t(uuid "{_uuid(f"{seed}/ref")}")\n'
             f"\t\t\t(effects (font (size 1 1) (thickness 0.15)))\n"
@@ -1186,9 +1167,11 @@ def _emit_fiducial(ref: str, x: float, y: float, copper: float,
             f"\t)")
 
 
-def _rail_feature_points(layout: PanelLayout, inset: float, count: int
+def _rail_feature_points(layout: PanelLayout, inset: float, count: int, *,
+                         across: Callable[[float], float] = lambda rail: rail / 2,
                          ) -> list[tuple[float, float]]:
-    """Points centred in the rails, used for tooling holes and fiducials.
+    """Points in the rails, used for tooling holes and fiducials: ``inset`` along a
+    rail, and ``across(rail width)`` from the panel's edge, by default the middle.
 
     Walks whichever rails exist, alternating ends, so a two-rail panel spreads
     its features across both rather than crowding them onto one.
@@ -1197,13 +1180,13 @@ def _rail_feature_points(layout: PanelLayout, inset: float, count: int
     pw, ph = layout.panel_size_mm
     pts: list[tuple[float, float]] = []
     if rail_t > 0:
-        pts += [(inset, rail_t / 2), (pw - inset, rail_t / 2)]
+        pts += [(inset, across(rail_t)), (pw - inset, across(rail_t))]
     if rail_b > 0:
-        pts += [(pw - inset, ph - rail_b / 2), (inset, ph - rail_b / 2)]
+        pts += [(pw - inset, ph - across(rail_b)), (inset, ph - across(rail_b))]
     if rail_l > 0 and rail_t <= 0:
-        pts += [(rail_l / 2, inset), (rail_l / 2, ph - inset)]
+        pts += [(across(rail_l), inset), (across(rail_l), ph - inset)]
     if rail_r > 0 and rail_b <= 0:
-        pts += [(pw - rail_r / 2, ph - inset), (pw - rail_r / 2, inset)]
+        pts += [(pw - across(rail_r), ph - inset), (pw - across(rail_r), inset)]
     return [(round(x, 4), round(y, 4)) for x, y in pts[:count]]
 
 
@@ -1299,7 +1282,7 @@ def _emit_breaks(layout: PanelLayout, spec: PanelSpec) -> tuple[list[str], int]:
     return blocks, holes
 
 
-def _emit_rail_features(layout: PanelLayout, spec: PanelSpec, *,
+def _emit_rail_features(layout: PanelLayout, spec: PanelSpec, profile: FabProfile, *,
                         net_table: bool = True,
                         ) -> tuple[list[str], list[dict], list[dict], list[str]]:
     """Tooling holes + panel fiducials in the rails."""
@@ -1322,14 +1305,16 @@ def _emit_rail_features(layout: PanelLayout, spec: PanelSpec, *,
                             "diameter_mm": spec.tooling_hole_mm})
     if spec.fiducials:
         inset = spec.tooling_hole_inset_mm + max(spec.tooling_hole_mm, 0.0) + 2.0
-        pts = _rail_feature_points(layout, inset, 3)
+        pts = _rail_feature_points(layout, inset, 3,
+                                   across=fiducial_offset(profile, spec.fiducial_mask_mm))
         if not pts:
             warnings.append("panel fiducials requested but the panel has no rail")
-        for i, (x, y) in enumerate(pts):
+        middles = _rail_feature_points(layout, inset, 3)
+        for i, ((x, y), middle) in enumerate(zip(pts, middles, strict=True)):
             ref = f"FID{i + 1}"
             blocks.append(_emit_fiducial(ref, x, y, spec.fiducial_copper_mm,
-                                         spec.fiducial_mask_mm,
-                                         net_table=net_table))
+                                         spec.fiducial_mask_mm, net_table=net_table,
+                                         label_at=fiducial_label_at((x, y), middle)))
             fids.append({"ref": ref, "at_mm": [x, y],
                          "copper_mm": spec.fiducial_copper_mm,
                          "mask_mm": spec.fiducial_mask_mm})
@@ -1346,7 +1331,7 @@ def _panel_checks(layout: PanelLayout, spec: PanelSpec, profile: FabProfile,
             f"panel substrate falls into {components} disconnected pieces — the "
             f"break tabs do not hold every board to the panel. Increase "
             f"tabs_per_edge, or add rails.")
-    mx = profile.max_panel_size_mm
+    mx = panel_limit(profile, "max_panel_size_mm", spec.break_method)
     if mx is not None and not (
             (pw <= mx[0] + _EPS and ph <= mx[1] + _EPS)
             or (pw <= mx[1] + _EPS and ph <= mx[0] + _EPS)):
@@ -1443,7 +1428,7 @@ def panelize(
 
     net_lines, net_maps = _net_table(source, spec.board_count)
     rail_blocks, tooling, fids, warnings = _emit_rail_features(
-        layout, spec, net_table=bool(net_lines))
+        layout, spec, profile, net_table=bool(net_lines))
     coupon = None if spec.coupons is None else panel_coupons.place_on_rail(
         source.path, layout, spec.coupons, band, tooling=tooling, fids=fids,
         next_net_id=len(net_lines), net_table=bool(net_lines),
@@ -1480,6 +1465,8 @@ def panelize(
     warnings.extend(c["message"] for c in clashes)
     warnings.extend(_panel_checks(layout, spec, profile, _pad_rects(source),
                                   components))
+    if source.shaped_outline:
+        warnings.append(SHAPED_OUTLINE_WARNING)
     if source.skipped:
         warnings.append(
             f"source board carries {sorted(set(source.skipped))} blocks that "

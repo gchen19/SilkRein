@@ -302,7 +302,7 @@ class PartsHttpServer:
             self._thread = None
 
     def serve_forever(self) -> None:
-        """Blocking variant for ``python -m kicad_mcp.library_server`` CLI."""
+        """Blocking variant for ``python -m silkrein.parts.library_server`` CLI."""
         if self._httpd is None:
             self.start()
         assert self._thread is not None

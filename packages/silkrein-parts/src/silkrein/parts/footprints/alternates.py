@@ -10,9 +10,11 @@ Each candidate is compared with the original on three independent axes:
 * **footprint** — ``same`` | ``different`` | ``unknown``. A KiCad footprint id
   on both records (``footprint``) is compared exactly; otherwise the
   normalized package name (``package``, else the distributor's package
-  parameter) and, where both strings carry them, the body dims ``(3x3)``.
-  Package-name equality is evidence by name, not a land-pattern diff; the
-  ``basis`` says which was used.
+  parameter) and the body that any package text of the record states: ``(3x3)``,
+  ``5.30mm Width``, a thin SOT-23. A name sold with several bodies (``SOIC-8``,
+  ``DFN-8``) is ``unknown`` when a side states none, never ``same``
+  (:mod:`~silkrein.parts.footprints.package_match`). This is evidence by name
+  and size, not a land-pattern diff; the ``basis`` says which was used.
 * **pins** — ``match`` | ``differs`` | ``unknown``, compared pin number by pin
   number on a pin map (``pins``: a list of ``{number, name, function}`` — the
   :class:`~silkrein.parts.extraction.models.PinoutExtraction` pin shape — or a
@@ -30,7 +32,10 @@ Each candidate is compared with the original on three independent axes:
   the candidate; without one, every class field the original publishes becomes
   a requirement in the field's own direction (a rating must be at least the
   original's, a loss at most, a nominal value equal). That derived requirement
-  is conservative: a candidate the board would accept may fail it.
+  is conservative: a candidate the board would accept may fail it. With a
+  requirement, a regulator that needs another feedback network (fixed for
+  adjustable, or another reference voltage) also fails on the original's
+  footprint; with another footprint ``parameters.note`` says so.
 
 The class follows from the axes:
 
@@ -48,38 +53,47 @@ extracted pinout.
 """
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 
+from silkrein.core.pin_limits import normalize_mpn
+from silkrein.parts.footprints.package_match import compare_packages
 from silkrein.parts.footprints.pin_functions import pin_function
 from silkrein.parts.footprints.triage_attributes import (
     CLASS_ATTRIBUTE_MAPS,
+    Reading,
+    _raw_rows,
     extract_fields,
+    field_readings,
 )
-from silkrein.parts.footprints.triage_checks import evaluate_candidate
+from silkrein.parts.footprints.triage_bias import hold_to_bias
+from silkrein.parts.footprints.triage_checks import (
+    _interval_display,
+    evaluate_candidate,
+    reading_conditions,
+    settle_fields,
+)
+from silkrein.parts.footprints.triage_conditions import as_point, gaps, one_sided
+from silkrein.parts.footprints.triage_directions import (
+    AT_LEAST,
+    AT_MOST,
+    RAIL_FIELDS,
+    SETTABLE_FIELDS,
+)
 from silkrein.parts.footprints.triage_model import PartRequirement
 from silkrein.parts.footprints.triage_packages import normalize_package
+from silkrein.parts.footprints.triage_stability import hold_to_gain
+from silkrein.parts.footprints.triage_text import fold
 from silkrein.parts.footprints.triage_units import Quantity
 
 CLASSES = ("drop_in", "footprint_compatible", "functional", "no")
 
-# --- parameter directions -------------------------------------------------------
-
-#: A candidate's value must be >= the original's (ratings, capability).
-AT_LEAST = frozenset({
-    "output_current", "input_voltage_max", "voltage_rating", "power_rating",
-    "output_voltage_max", "gain_bandwidth_hz", "slew_rate_v_per_us",
-    "number_of_channels", "bits", "sample_rate_hz", "speed_hz", "flash_kb",
-    "ram_kb", "gpio", "tx_power_dbm", "data_rate_bps",
-})
-#: A candidate's value must be <= the original's (losses, error terms).
-AT_MOST = frozenset({
-    "dropout_voltage", "quiescent_current", "tolerance", "input_voltage_min",
-    "input_noise_density_nv_sqrthz", "input_offset_voltage",
-    "input_bias_current", "rx_sensitivity_dbm",
-})
 #: Relative band inside which two nominal values count as equal.
 NOMINAL_TOLERANCE = 0.005
+#: Fields whose range is what a board can set, not a rating. An output voltage is set by
+#: its feedback network and has a rule of its own (:func:`_compare_output`).
+_BOARD_SET = SETTABLE_FIELDS - {"output_voltage"}
 
 # --- pin-name folding ------------------------------------------------------------
 
@@ -231,7 +245,7 @@ def compare_pins(original: dict, candidate: dict) -> dict:
 
 # --- footprint ---------------------------------------------------------------------
 
-_DIMS_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:mm)?\s*[xX\u00d7]\s*(\d+(?:\.\d+)?)")
+_PACKAGE_PARAMETERS = ("Supplier Device Package", "Package / Case", "Package/Case", "Package")
 
 
 def _package_of(record: dict, part_class: str | None) -> tuple[Any, str]:
@@ -243,18 +257,19 @@ def _package_of(record: dict, part_class: str | None) -> tuple[Any, str]:
         if f.get("package_raw"):
             return f["package_raw"], _distributor(record)
     params = record.get("parameters") or {}
-    for key in ("Supplier Device Package", "Package / Case", "Package/Case"):
+    for key in _PACKAGE_PARAMETERS[:3]:
         if params.get(key):
             return params[key], _distributor(record)
     return None, "none"
 
 
-def _dims(raw: Any) -> tuple[float, float] | None:
-    m = _DIMS_RE.search(str(raw or ""))
-    if not m:
-        return None
-    a, b = float(m.group(1)), float(m.group(2))
-    return (min(a, b), max(a, b))
+def _package_texts(record: dict, preferred: Any) -> list[str]:
+    """Every package text of the record, ``preferred`` first: often only one of a
+    distributor's two package parameters states the body."""
+    texts = [str(preferred)]
+    for key in _PACKAGE_PARAMETERS:
+        texts += [raw for _, raw in _raw_rows(record, key)]
+    return list(dict.fromkeys(texts))
 
 
 def compare_footprint(original: dict, candidate: dict,
@@ -276,15 +291,8 @@ def compare_footprint(original: dict, candidate: dict,
                 + " and ".join(w for w, n in (("original", no),
                                               ("candidate", nc)) if not n),
                 **out}
-    if no != nc:
-        return {"status": "different", "basis": "package_name", **out}
-    do, dc = _dims(ro), _dims(rc)
-    if do and dc and any(abs(x - y) > 0.05 for x, y in zip(do, dc, strict=True)):
-        return {"status": "different", "basis": "package_dims",
-                "reason": f"body {do[0]:g}x{do[1]:g} vs {dc[0]:g}x{dc[1]:g} mm",
-                **out}
-    return {"status": "same",
-            "basis": "package_dims" if do and dc else "package_name", **out}
+    return {**compare_packages(_package_texts(original, ro),
+                               _package_texts(candidate, rc)), **out}
 
 
 # --- parameters ----------------------------------------------------------------------
@@ -303,7 +311,7 @@ def _disp(v: Any) -> Any:
         return v.display()
     if isinstance(v, tuple) and len(v) == 2 and all(
             isinstance(x, Quantity) for x in v):
-        return f"{v[0].display()} ~ {v[1].display()}"
+        return _interval_display(v)
     return v
 
 
@@ -335,14 +343,127 @@ def _compare_value(op: str, want: Any, got: Any) -> bool | None:
     elif isinstance(want, bool) or isinstance(got, bool):
         result = want == got if type(want) is type(got) else None
     elif isinstance(want, str) and isinstance(got, str):
-        result = want.strip().lower() == got.strip().lower()
+        result = fold(want) == fold(got)
     return result
+
+
+def _reference(span: tuple) -> Quantity:
+    """An adjustable part's reference: the end nearest zero, whatever the sign."""
+    return min(span, key=lambda q: abs(q.value))
+
+
+def _compare_output(want: Any, got: Any) -> bool | None:
+    """Would ``got`` give the original's output on the same board (#582)?
+
+    Two fixed parts: the same voltage. Two adjustable ones: the same reference,
+    since the board's divider multiplies it, and a range that goes as far. One
+    of each: no, the feedback network would have to change."""
+    spans = [isinstance(v, tuple) for v in (want, got)]
+    if not any(spans):
+        return _compare_quantity("==", want, got)
+    if not all(spans):
+        return False
+    same_reference = _compare_quantity("==", _reference(want), _reference(got))
+    if not same_reference:
+        return same_reference
+    need, reach = (max(abs(q.value) for q in span) for span in (want, got))
+    if math.isinf(need) or math.isinf(reach):
+        return None
+    return reach >= need * (1 - NOMINAL_TOLERANCE)
+
+
+def _same_setting(want: Reading, got: Reading) -> bool | None:
+    """Would the original's feedback network set ``got`` to the same voltage? Only
+    the kind and the reference count here: how high it goes, and what a fixed part
+    gives, is for the requirement's own constraints."""
+    spans = [isinstance(x.value, tuple) for x in (want, got)]
+    if not any(spans):
+        return True
+    if not all(spans):
+        return None if "assumed fixed" in (want.kind, got.kind) else False
+    return _compare_quantity("==", _reference(want.value), _reference(got.value))
+
+
+def _output_row(part_class: str, original: dict, candidate: dict) -> dict | None:
+    """The check that says a part of the other kind, or with another reference,
+    would give another voltage on this board, whatever the requirement asks. ``None``
+    when nothing differs."""
+    of, cf = (field_readings(part_class, x).get("output_voltage", [])
+              for x in (original, candidate))
+    pairs = [(_same_setting(w, g), w, g) for w in of for g in cf]
+    ok, want, got = min(pairs, key=lambda p: (False, None, True).index(p[0]),
+                        default=(True, None, None))
+    if ok:
+        return None
+    return {"field": "output_voltage", "op": "same setting as the original",
+            "required": f"{want.kind} {_disp(want.value)}",
+            "actual": f"{got.kind} {_disp(got.value)}",
+            "status": "unknown" if ok is None else "fails",
+            "note": "the board's feedback network would set another voltage"
+                    if ok is False else "whether both are adjustable is not published"}
+
+
+def _both_set(field: str, want: Any, got: Any) -> bool:
+    """Are both values ranges of what the board can set?"""
+    return field in _BOARD_SET and isinstance(want, tuple) and isinstance(got, tuple)
+
+
+def _compare_setting(want: tuple, got: tuple) -> bool | None:
+    """Can ``got`` be set to where the board runs, which is somewhere in ``want``? Yes
+    when it covers ``want``, no when the two share nothing, else that is not known."""
+    covers = _compare_interval(want, got)
+    apart = want[1].value < got[0].value or got[1].value < want[0].value
+    return None if covers is False and not apart else covers
+
+
+def _compare_field(field: str, op: str, want: Any, got: Any) -> bool | None:
+    if field == "output_voltage":
+        return _compare_output(want, got)
+    if _both_set(field, want, got):
+        return _compare_setting(want, got)
+    if field in RAIL_FIELDS and all(isinstance(q, Quantity) for q in (want, got)):
+        if want.value * got.value < 0:
+            return False                # a negative regulator for a positive one
+        # by distance from zero: -40 V reaches as far as -20 V does (#591)
+        want, got = (Quantity(abs(q.value), q.unit) for q in (want, got))
+    return _compare_value(op, want, got)
+
+
+def _worst_pair(part_class: str, field: str, wants: list[Reading],
+                gots: list[Reading]) -> tuple[bool | None, Reading, Reading]:
+    """The least favourable comparison over every vendor's value on both sides,
+    ``False`` before ``None`` before ``True`` (#581)."""
+    op = _direction(field)
+    pairs = [(_at_one_point(part_class, field, w, g,
+                            _compare_field(field, op, w.value, g.value)), w, g)
+             for w in wants for g in gots]
+    return min(pairs, key=lambda p: (False, None, True).index(p[0]))
+
+
+def _at_one_point(part_class: str, field: str, want: Reading, got: Reading,
+                  ok: bool | None) -> bool | None:
+    """``ok``, or ``None`` when the two values were measured at conditions that do not
+    let it be told: 0.05 V at 10 mA against 0.2 V at 300 mA (#590)."""
+    levels = [g.level for g in gaps(
+        field, reading_conditions(part_class, got),
+        as_point(reading_conditions(part_class, want))).values()]
+    # 0.3 V at 10 mA is worse than 0.2 V at 300 mA already: more current adds to it
+    undecided = 2 in levels or (0 in levels if ok is False else 3 in levels)
+    # 0.05 V at 10 mA passes no 0.2 V at a load that is not stated (#590)
+    if ok and one_sided(field, *(reading_conditions(part_class, x) for x in (want, got))):
+        undecided = True
+    return None if undecided else ok
+
+
+def _vendors(which: str, found: list[Reading]) -> list[str]:
+    return [f"vendors differ on the {which}: "
+            + ", ".join(f"{x.source} {x.raw}" for x in found)] if len(found) > 1 else []
 
 
 def _derived_parameters(part_class: str, original: dict, candidate: dict,
                         key_parameters: list | None) -> dict:
-    of = extract_fields(part_class, original)
-    cf = extract_fields(part_class, candidate)
+    of = field_readings(part_class, original)
+    cf = field_readings(part_class, candidate)
     keys = [s.field for s in CLASS_ATTRIBUTE_MAPS[part_class]["fields"]
             if s.field != "package"]
     if key_parameters:
@@ -352,16 +473,23 @@ def _derived_parameters(part_class: str, original: dict, candidate: dict,
         if k not in of:
             continue
         op = _direction(k)
-        row = {"field": k, "op": op, "required": _disp(of[k]),
-               "actual": _disp(cf.get(k))}
         if k not in cf:
-            row["status"] = "unknown"
-            row["note"] = "candidate does not publish this field"
-        else:
-            ok = _compare_value(op, of[k], cf[k])
-            row["status"] = ("unknown" if ok is None
-                             else "meets" if ok else "fails")
-        checks.append(row)
+            checks.append({"field": k, "op": op, "required": _disp(of[k][0].value),
+                           "actual": None, "status": "unknown",
+                           "note": "candidate does not publish this field"})
+            continue
+        ok, want, got = _worst_pair(part_class, k, of[k], cf[k])
+        notes = _vendors("original", of[k]) + _vendors("candidate", cf[k])
+        if want.qualifier or got.qualifier:
+            notes.append(f"original given at {want.qualifier or 'no stated condition'}, "
+                         f"candidate at {got.qualifier or 'no stated condition'}")
+        if ok is None and _both_set(k, want.value, got.value):
+            notes.append("the board sets it, and at which value is not known")
+        checks.append({"field": k, "op": op, "required": _disp(want.value),
+                       "actual": _disp(got.value),
+                       "status": ("unknown" if ok is None
+                                  else "meets" if ok else "fails"),
+                       **({"note": "; ".join(notes)} if notes else {})})
     statuses = {c["status"] for c in checks}
     status = ("fails" if "fails" in statuses else
               "unknown" if "unknown" in statuses or not checks else "meets")
@@ -371,23 +499,51 @@ def _derived_parameters(part_class: str, original: dict, candidate: dict,
                {"reason": "the original publishes no comparable field"})}
 
 
-def _requirement_parameters(req: PartRequirement, candidate: dict) -> dict:
+def _requirement_parameters(req: PartRequirement, original: dict,
+                            candidate: dict, footprint: str) -> dict:
+    """The requirement's checks. On the original's footprint a regulator that needs
+    another feedback network fails too; on another one the layout changes anyway,
+    so that is only a note, and with an unknown footprint it is undecided."""
     bare = PartRequirement(part_class=req.part_class,
-                           constraints=list(req.constraints))
-    ev = evaluate_candidate(bare, candidate)
-    return {"status": ev.status if ev.checks else "unknown",
-            "basis": "requirement", "checks": [c.to_dict() for c in ev.checks]}
+                           constraints=list(req.constraints),
+                           operating_point=req.operating_point)
+    fields, readings = settle_fields(bare, candidate)
+    ev = evaluate_candidate(bare, candidate, fields, readings)
+    hold_to_bias(bare, ev, candidate, fields, {})
+    hold_to_gain(bare, ev, fields, {})
+    status = ev.status if ev.checks else "unknown"
+    out = {"status": status, "basis": "requirement",
+           "checks": [c.to_dict() for c in ev.checks]}
+    row = _output_row(req.part_class, original, candidate)
+    if row is None:
+        return out
+    if footprint == "different":
+        out["note"] = (f"{row['note']} (original {row['required']}, candidate "
+                       f"{row['actual']}): change it with the layout")
+        return out
+    if footprint != "same":
+        row["status"] = "unknown"
+    if status != "fails":
+        out["status"] = row["status"]
+    out["checks"].append(row)
+    return out
 
 
 def compare_parameters(original: dict, candidate: dict, part_class: str | None,
                        requirement: PartRequirement | None = None,
-                       key_parameters: list | None = None) -> dict:
+                       key_parameters: list | None = None,
+                       footprint: str = "unknown") -> dict:
+    """The parameters axis. ``footprint`` is the footprint axis' status."""
     if requirement is not None and requirement.constraints:
-        return _requirement_parameters(requirement, candidate)
+        return _requirement_parameters(requirement, original, candidate, footprint)
     if part_class not in CLASS_ATTRIBUTE_MAPS:
         return {"status": "unknown", "basis": "none",
                 "reason": f"no attribute map for part_class {part_class!r}"}
-    return _derived_parameters(part_class, original, candidate, key_parameters)
+    out = _derived_parameters(part_class, original, candidate, key_parameters)
+    if requirement is not None and requirement.operating_point:
+        out["note"] = ("operating_point is not used without constraints: each value is held "
+                       "to the conditions the original's is given at")
+    return out
 
 
 # --- classification -------------------------------------------------------------------
@@ -441,16 +597,13 @@ def _reason(cls: str, fp: dict, pins: dict, params: dict,
         return "same footprint; pin(s) differ: " + ", ".join(
             d["pin"] for d in pins.get("differences", []))
     if cls == "functional":
-        return f"another package ({fp.get('candidate')}), parameters meet"
+        why = f": {fp['reason']}" if fp.get("reason") else ""
+        return f"another package ({fp.get('candidate')}{why}), parameters meet"
     unknown = [n for n, s in (("footprint", fp["status"]),
                               ("pin map", pins["status"]),
                               ("parameters", params["status"]))
                if s in ("unknown", "marginal")]
     return "undecided: " + ", ".join(unknown) + " unknown or marginal"
-
-
-def _key(mpn: Any) -> str:
-    return re.sub(r"[^A-Za-z0-9]", "", str(mpn or "")).upper()
 
 
 def compare_candidate(original: dict, candidate: dict,
@@ -468,7 +621,7 @@ def compare_candidate(original: dict, candidate: dict,
             else {"status": "not_compared",
                   "reason": "footprints differ; pins are not compared"})
     params = compare_parameters(original, candidate, part_class,
-                                requirement, key_parameters)
+                                requirement, key_parameters, fp["status"])
     cls, possible = classify(fp["status"], pins["status"], params["status"],
                              same_class)
     return {
@@ -528,11 +681,11 @@ def find_alternates(original: dict, candidates: list, *,
         known = ", ".join(sorted(CLASS_ATTRIBUTE_MAPS))
         return {"ok": False,
                 "error": f"unknown part_class {pc!r} (known: {known})"}
-    own = _key(original.get("mpn"))
+    own = normalize_mpn(original.get("mpn"))
     rows, skipped = [], []
     for c in candidates or []:
         cand = c if isinstance(c, dict) else c.to_dict()
-        if own and _key(cand.get("mpn")) == own:
+        if own and normalize_mpn(cand.get("mpn")) == own:
             skipped.append(cand.get("mpn"))
             continue
         rows.append(compare_candidate(original, cand, pc, req, key_parameters))

@@ -186,6 +186,31 @@ def test_issue_named_arguments_refused_through_the_seam(ws):
     assert sorted(p.name for p in outside.iterdir()) == before
 
 
+def test_antenna_sweep_files_are_confined_however_they_are_given(ws):
+    """#612: a sweep is a file name or ``{"path": …}``, neither spelled like a path."""
+    root, outside, _pcb, _inside = ws
+    s1p = outside / "ant.s1p"
+    s1p.write_text("# HZ S RI R 50\n2.4e9 0.5 0.1\n2.45e9 0.4 0.1\n2.5e9 0.3 0.1\n")
+    mine = root / "ant.s1p"
+    mine.write_text(s1p.read_text())
+    bands = [[2.4e9, 2.5e9]]
+    for name, args in [
+        ("tune_antenna_match", {"antenna": str(s1p), "bands_hz": bands}),
+        ("tune_antenna_match", {"antenna": {"path": str(s1p)}, "bands_hz": bands}),
+        ("tune_antenna_match", {"antenna": str(mine), "bands_hz": bands,
+                                "out_s1p": str(outside / "w.s1p")}),
+        ("antenna_to_touchstone", {"antenna": {"path": str(s1p)},
+                                   "out_s1p": str(root / "w.s1p")}),
+        ("frame_antenna_states", {"nport_npz": str(outside / "n.npz")}),
+    ]:
+        res = _call(name, args)
+        assert res.get("ok") is False and "escapes" in res.get("reason", ""), (name, args, res)
+    assert not (outside / "w.s1p").exists() and not (root / "w.s1p").exists()
+    res = _call("antenna_to_touchstone", {"antenna": {"path": str(mine)},
+                                          "out_s1p": str(root / "w.s1p")})
+    assert res["ok"] and (root / "w.s1p").exists(), res
+
+
 def test_file_url_and_executable_refused_through_the_seam(ws):
     root, _outside, pcb, _inside = ws
     res = _call("fetch_datasheet", {"part_number": "X", "manufacturer": "Y",
@@ -227,6 +252,9 @@ def root(monkeypatch, tmp_path):
 @pytest.mark.parametrize("tool,kw", [
     ("spice_simulate", {"models": [{"mpn": "X", "lib_path": "/etc/x.lib"}]}),
     ("spice_simulate", {"models": [{"mpn": "X", "url": "file:///etc/x.lib"}]}),
+    ("spice_compare_candidates", {"candidates": [{"model": {"lib_path": "/etc/x.lib"}}]}),
+    ("spice_compare_candidates", {"candidates": [{"model": {"url": "file:///etc/x.lib"}}]}),
+    ("spice_compare_candidates", {"out_dir": "/etc/runs"}),
     ("analyze_reflection_tool", {"driver_ibis": {"path": "/etc/x.ibs", "pin": "1"}}),
     ("analyze_reflection_tool", {"receiver_ibis": {"path": "../../x.ibs", "pin": "1"}}),
     ("check_pinmux", {"pin_data": {"U1": "/etc/x.xml"}}),

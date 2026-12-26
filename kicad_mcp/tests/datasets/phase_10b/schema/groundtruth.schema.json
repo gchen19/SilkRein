@@ -55,6 +55,7 @@
       "properties": {
         "size_mm":     {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
         "position_mm": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "mask_opening_mm": {"type": ["array", "null"], "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
         "thermal_via_recommended": {"type": ["boolean", "null"]}
       }
     },

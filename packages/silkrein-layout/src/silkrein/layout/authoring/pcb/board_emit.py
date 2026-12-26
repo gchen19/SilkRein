@@ -16,6 +16,7 @@ from silkrein.core.authoring.board_spec import (
     stackup_provenance,
 )
 from silkrein.core.authoring.board_spec_mask import resolve_mask
+from silkrein.core.authoring.custom_stackup import stackup_warnings
 from silkrein.core.authoring.pcb.spec_model import CircuitSpec
 from silkrein.parts.authoring.pcb.footprint_registry import (
     FOOTPRINT_REGISTRATION_HINT,
@@ -32,6 +33,7 @@ from silkrein.parts.authoring.symbol_text import symbol_snapshot
 from .board_features import (
     _emit_board_keepout_zones,
     _emit_fiducials,
+    _emit_hole_keepout_zones,
     _emit_layers,
     _emit_mounting_holes,
     _emit_setup_with_stackup,
@@ -44,9 +46,7 @@ from .outline import (
     _DEFAULT_OUTLINE_MARGIN_MM,
     _center_on_page,
     _compute_pad_bbox,
-    _emit_edge_cuts_explicit,
-    _emit_edge_cuts_poly,
-    _emit_edge_cuts_rect,
+    emit_board_edges,
 )
 from .sexpr_emit import (
     _LAYER_BLOCK,
@@ -62,6 +62,7 @@ from .silk_labels import (
     _emit_pin_silk_labels,
     _resolve_ref_silk_offsets,
     _silk_pin_label_selected,
+    pin_label_size_mm,
 )
 from .stitching import (
     _STITCH_VIA_DRILL_MM,
@@ -131,8 +132,13 @@ def build_pcb(
     strict_footprints: bool = True,
     emit_project: bool = True,
     no_connect_nets: dict | None = None,
+    symbol_catalog=None,
 ) -> dict:
     """Emit a ``.kicad_pcb`` file from ``spec``.
+
+    ``symbol_catalog`` (a ``SymbolCatalog``) is where the parts' symbols are read, to
+    net the pads of pins stacked on a wired pin (#693); ``None`` reads the stock
+    libraries and a dict spec's own ``_lib_symbols``.
 
     ``no_connect_nets`` (SR-2448) is ``{(ref, pad): "unconnected-(…)"}``, the names
     a later schematic parity sync will give the no-connect pads
@@ -221,7 +227,8 @@ def build_pcb(
         infer_decouples=infer_decouples, infer_connectors=infer_connectors,
         center_on_page=center_on_page, extra_constraints=extra_constraints,
         silk_label_pins=silk_label_pins, strict_footprints=strict_footprints,
-        emit_project=emit_project, no_connect_nets=no_connect_nets)
+        emit_project=emit_project, no_connect_nets=no_connect_nets,
+        symbol_catalog=symbol_catalog)
     (circuit, warnings_out, skipped_parts, pin_pad_report, place_board, placement_report,
      net_entries, per_part_pad_nets, board, outline_bbox, outline_polygon, eff_margin,
      board_edge_rect, outline_fit) = plan
@@ -235,7 +242,7 @@ def build_pcb(
     lines = _pcb_header_lines(
         thickness_str=thickness_str, layer_block=layer_block, setup_block=setup_block,
         net_entries=net_entries, outline_polygon=outline_polygon, outline_bbox=outline_bbox,
-        eff_margin=eff_margin
+        eff_margin=eff_margin, board=board
     )
 
     wide_via_declined: list = []
@@ -247,7 +254,7 @@ def build_pcb(
         pour_thermal=pour_thermal, pour_power_planes=pour_power_planes,
         pour_style=pour_style, stitch_pitch_mm=stitch_pitch_mm, wide_via_specs=wide_via_specs,
         stitch_style=stitch_style, stitch_priority_refs=stitch_priority_refs,
-        wide_via_declined=wide_via_declined,
+        wide_via_declined=wide_via_declined, fiducial_sites=fiducial_sites,
     )
     if wide_via_declined:
         warnings_out.append(_wide_via_declined_warning(wide_via_declined))
@@ -316,10 +323,17 @@ class _BoardPlan(NamedTuple):
     outline_fit: dict | None
 
 
+def _spec_symbols(spec):
+    """The catalog a board built straight from ``spec`` reads its symbols from."""
+    from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
+    return SymbolCatalog(
+        preloaded=spec.get("_lib_symbols") if isinstance(spec, dict) else None)
+
+
 def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, refine,
               placer, infer_decouples, infer_connectors, center_on_page, extra_constraints,
               silk_label_pins, strict_footprints, emit_project, no_connect_nets,
-              clearance=None) -> _BoardPlan:
+              symbol_catalog=None, clearance=None) -> _BoardPlan:
     """Parse, bind pins to pads, place, take the outline and judge the fit — every
     step of :func:`build_pcb` up to (not including) the first emitted line, moved
     verbatim (SR-3447). ``clearance`` (a :class:`~.clearance_rules.ClearanceRules`)
@@ -337,7 +351,8 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
     # the SOT-23 transistor pinout); a node that reaches no pad is warned, never
     # dropped silently. The schematic keeps its own copy of the circuit.
     from silkrein.parts.authoring.pcb.pin_pad_map import resolve_pin_pads
-    circuit, pin_pad_report = resolve_pin_pads(circuit, warnings_out)
+    circuit, pin_pad_report = resolve_pin_pads(
+        circuit, warnings_out, symbol_catalog or _spec_symbols(spec))
 
     # SR-1794: parts with no position all default to one point. Never ship that
     # stack silently — run the placer for them and say so. No stack (or
@@ -388,7 +403,8 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
             outline_fit_warnings,
             with_no_connect_nets,
         )
-        outline_fit = check_outline_fit(circuit.parts, outline_bbox, outline_polygon)
+        outline_fit = check_outline_fit(circuit.parts, outline_bbox, outline_polygon,
+                                        [c.polygon for c in board.cutouts])
         if placement_report is not None:
             # The legalizer keeps every movable part inside a requested outline,
             # so parts that do not fit come back stacked, not off the board.
@@ -407,7 +423,7 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
 _PLAN_KEYWORDS = ("outline_margin_mm", "emit_outline", "place_board", "refine", "placer",
                   "infer_decouples", "infer_connectors", "center_on_page",
                   "extra_constraints", "silk_label_pins", "strict_footprints",
-                  "emit_project", "no_connect_nets")
+                  "emit_project", "no_connect_nets", "symbol_catalog")
 
 
 @symbol_snapshot()
@@ -425,7 +441,8 @@ def plan_board(spec, out_path, *, clearance=None, **build_pcb_kwargs) -> _BoardP
                 "place_board": None, "refine": False, "placer": None,
                 "infer_decouples": None, "infer_connectors": None, "center_on_page": True,
                 "extra_constraints": None, "silk_label_pins": None,
-                "strict_footprints": True, "emit_project": True, "no_connect_nets": None}
+                "strict_footprints": True, "emit_project": True, "no_connect_nets": None,
+                "symbol_catalog": None}
     return _pcb_plan(spec, out_path, clearance=clearance, **{**defaults, **plan_kw})
 
 
@@ -456,8 +473,9 @@ def _emit_bare_project(out, pro_path, circuit, result: dict, warnings_out: list)
     _clamps: list = []     # SR-1895: classes raised to the fab floor
     _scaling: list = []    # SR-2565: template classes scaled to the fab
     _diff: list = []       # SR-2641: differential classes solved to a target
+    _overrides: list = []  # #685: pair classes a declared current replaced
     _ns = _board_net_settings(circuit, clamps_out=_clamps, scaling_out=_scaling,
-                              diff_pairs_out=_diff)
+                              diff_pairs_out=_diff, pair_overrides_out=_overrides)
     build_pro(
         pro_path,
         sheet_uuid=_BARE_BOARD_SHEET_UUID,
@@ -471,7 +489,7 @@ def _emit_bare_project(out, pro_path, circuit, result: dict, warnings_out: list)
         warnings_out.extend(netclass_clamp_warnings(_clamps))
     from ..netclass_fit import netclass_fit_report, note_netclass_fit
     _fit: dict = {"warnings": []}
-    note_netclass_fit(_fit, netclass_fit_report(circuit, _ns, _scaling, _diff))
+    note_netclass_fit(_fit, netclass_fit_report(circuit, _ns, _scaling, _diff, _overrides))
     warnings_out.extend(_fit.pop("warnings"))
     result.update(_fit)
 
@@ -582,6 +600,7 @@ def _pcb_result(
         # SR-2553: which stackup that is — the fab's published entry by name
         # (with its source), the spec's own list, or the generic table.
         result["stackup"] = stackup_provenance(board)
+        warnings_out.extend(stackup_warnings(result["stackup"]))     # #704
     if ci_report is not None:
         # Drop the StackupLayer objects (not JSON-friendly); keep the report.
         result["controlled_impedance"] = {
@@ -595,6 +614,9 @@ def _pcb_result(
     # present, so a warning-free build keeps the historical result shape.
     if warnings_out:
         result["warnings"] = warnings_out
+    if emit_project:
+        from silkrein.core.authoring.component_hole_rule import note_footprint_holes
+        note_footprint_holes(out, board, result)     # #548, #832
     # SR-791: parts left off the board because their footprint isn't registered.
     # Only when non-empty ⇒ a catalog-complete build keeps the historical shape.
     if skipped_parts:
@@ -650,14 +672,16 @@ def _pcb_footprint_lines(
     # board-level ``gr_text`` so the footprint blocks stay byte-identical; no
     # selected part ⇒ no blocks ⇒ byte-identical default output.
     silk_pin_label_count = 0
+    label_size = pin_label_size_mm(board)
     for part in circuit.parts:
         if not _silk_pin_label_selected(part, silk_label_pins):
             continue
-        blocks = _emit_pin_silk_labels(part, per_part_pad_nets[part.ref])
+        blocks = _emit_pin_silk_labels(part, per_part_pad_nets[part.ref], label_size)
         silk_pin_label_count += len(blocks)
         lines.extend(blocks)
     if board is not None and board.mounting_holes:
         lines.extend(_emit_mounting_holes(board.mounting_holes))
+        lines.extend(_emit_hole_keepout_zones(board.mounting_holes, board.layers))
     # SR-760: fiducials, after the mounting holes — both are synthetic
     # ``kicad_mcp:`` footprints that carry no net. No sites ⇒ no block ⇒ every
     # board that did not ask for fiducials stays byte-identical.
@@ -757,6 +781,7 @@ def _pcb_pours(
     wide_via_declined=None,
     pour_copper_clearance_mm=None,
     warnings_out=None,
+    fiducial_sites=None,
 ):
     """Phase 16 copper pours and via stitching (opt-in): the ground return plane, an inner power
     plane on four or more layers, recipe pour specs and the GND stitch-via grid, recording pours
@@ -815,7 +840,8 @@ def _pcb_pours(
                 via_size_mm=_STITCH_VIA_SIZE_MM, via_drill_mm=_STITCH_VIA_DRILL_MM,
                 keepouts=(board.keepouts if board is not None else None),
                 mounting_holes=(board.mounting_holes if board is not None else None),
-                emitted=lines, report_out=stitch_report,
+                emitted=lines, report_out=stitch_report, board=board,
+                fiducials=fiducial_sites,
                 **_stitch_style_kwargs(stitch_style, stitch_priority_refs, board)))
             dropped_layers = sorted({
                 s["layer"] for s in pour_skipped
@@ -841,6 +867,7 @@ def _pcb_header_lines(
     outline_polygon,
     outline_bbox,
     eff_margin,
+    board=None,
 ):
     """Start the .kicad_pcb text: the header, general and paper blocks, the layer and setup blocks,
     the net table and the Edge.Cuts outline.
@@ -859,13 +886,7 @@ def _pcb_header_lines(
     lines.append(setup_block)
     for net_id, net_name in net_entries:
         lines.append(f'\t(net {net_id} "{_escape(net_name)}")')
-    if outline_polygon is not None:
-        lines.append(_emit_edge_cuts_poly(outline_polygon))
-    elif outline_bbox is not None:
-        if eff_margin == 0.0:
-            lines.append(_emit_edge_cuts_explicit(outline_bbox))
-        else:
-            lines.append(_emit_edge_cuts_rect(outline_bbox, eff_margin))
+    lines.extend(emit_board_edges(board, outline_polygon, outline_bbox, eff_margin))
     return lines
 
 
@@ -878,8 +899,8 @@ def _pcb_fiducials_and_stackup(
     warnings_out,
 ) -> tuple:
     """SR-760 fiducial sites (declared, plus the auto-placed set when asked), then the layer table,
-    setup block and board thickness from the stackup, back-solving dielectric heights for
-    controlled impedance.
+    setup block and board thickness from the stackup, solving trace widths (or, on request,
+    dielectric heights) for controlled impedance.
 
     Extracted verbatim from ``build_pcb`` (SR-1812).
     """
@@ -894,8 +915,8 @@ def _pcb_fiducials_and_stackup(
         warnings_out.extend(_fid_warn)
 
     # Layer table / setup-with-stackup / board thickness from the config.
-    # When controlled_impedance is set, the stackup's dielectric heights are
-    # back-solved to hit each impedance_target; the report rides on the result.
+    # When controlled_impedance is set, each impedance_target's width (or, with
+    # impedance_solve "height", the dielectric) is solved; the report rides on the result.
     ci_report: Optional[dict] = None
     if board is not None:
         if board.controlled_impedance and board.impedance_targets:
@@ -1155,7 +1176,8 @@ def _pcb_place(
             _pb.size_mm is not None or _pb.outline_polygon is not None)
         # SR-1994: the outline the score was taken against, for the locked parts
         # it found off the board — only a requested one can be left.
-        _outline = (_placement.outline_bbox, _pb.outline_polygon) if _asked else None
+        _outline = (_placement.outline_bbox, _pb.outline_polygon,
+                    [c.polygon for c in _pb.cutouts]) if _asked else None
         # SR-2031: pads of two nets closer than the board's clearance rule are a
         # KiCad ``clearance`` error; judge them at the rules DRC will use.
         from . import clearance_rules as _clr

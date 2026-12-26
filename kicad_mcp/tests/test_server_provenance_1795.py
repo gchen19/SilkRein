@@ -79,9 +79,17 @@ def test_behind_count_is_read_from_git(tmp_path, monkeypatch):
         g("commit", "-q", "--allow-empty", "-m", f"c{i}")
     g("update-ref", "refs/remotes/origin/main", "HEAD")
     g("checkout", "-q", "-b", "old", "HEAD~3")
-    monkeypatch.setattr(sp, "PACKAGE_DIR", tmp_path)
+    package = tmp_path / "packages/silkrein/src/silkrein/server"
+    package.mkdir(parents=True)
+    monkeypatch.setattr(sp, "PACKAGE_DIR", package)
     p = sp._capture()
     assert (p["branch"], p["behind_main"], p["ahead_main"], p["detached"]) == ("old", 3, 0, False)
+    # A wheel in that repository's venv: the commits are the user's, not ours (#892).
+    installed = tmp_path / ".venv/lib/python3.12/site-packages/silkrein/server"
+    installed.mkdir(parents=True)
+    monkeypatch.setattr(sp, "PACKAGE_DIR", installed)
+    p = sp._capture()
+    assert (p["git_sha"], p["branch"], p["dirty"], p["behind_main"]) == (None,) * 4
 
 
 def test_the_mcp_boundary_stamps_results(staleness_on, monkeypatch):

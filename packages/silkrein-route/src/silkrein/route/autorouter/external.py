@@ -46,6 +46,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from .. import router_settings as _settings
 from .base import AutorouterResult, BackendCapabilities, register_backend
 
 #: env var naming a JSON file of extra :class:`RouterSpec` dicts.
@@ -307,15 +308,17 @@ class _ExternalBase:
 
     def _run(self, inp: Path, out: Path, workdir: Path, options: dict,
              timeout_s: float) -> tuple[dict, dict]:
+        options = _settings.external_options(self.name, options, self.spec.argv)
         values = self._values(inp, out, workdir, options, timeout_s)
         stats: dict[str, Any] = {}
         if self.spec.prepare:
             values.update(self.spec.prepare(inp, workdir, options))
             stats["prepared"] = {k: v for k, v in values.items()
                                  if k not in ("exe", "python", "workdir")}
-        argv = _fill(self.spec.argv, values)
+        argv = _settings.external_argv(self.name, self.exe, _fill(self.spec.argv, values), workdir)
         argv += [str(a) for a in options.get("extra_args") or []]
         run = run_router(argv, cwd=workdir, timeout_s=timeout_s, env=self.spec.env)
+        _settings.external_read_back(self.name, run["log"])
         stats.update(argv=argv, rc=run["rc"], timed_out=run["timed_out"],
                      router_secs=run["secs"])
         if any("{minutes}" in tok for tok in self.spec.argv):
@@ -397,9 +400,10 @@ class ExternalPcbBackend(_ExternalBase):
                 stats["nets_arg_ignored"] = list(nets)
             if locked_nets:
                 stats["locked_nets_arg_ignored"] = list(locked_nets)
+            prep = stats.get("prepared") or {}
             stats["plane_layers"] = _plane_report(
-                pcb_in, out, options, priced=bool((stats.get("prepared") or {}).get(
-                    "plane_layers")))
+                pcb_in, out, options, priced=bool(prep.get("plane_layers")),
+                unpriced=prep.get("plane_layers_not_named"))
             if not out.exists():
                 why = ("timed out" if run["timed_out"] else f"exit {run['rc']}") + \
                       " before writing a board"
@@ -416,15 +420,19 @@ class ExternalPcbBackend(_ExternalBase):
 
 
 def _plane_report(pcb_in: Path, out: Path, options: dict, *,
-                  priced: bool = False) -> dict | None:
+                  priced: bool = False, unpriced: list[str] | None = None) -> dict | None:
     """SR-1824 for a router SilkRein cannot hold off the planes: what it laid on
     the plane layers, reported (never prevented). ``priced``: the router was
     told the plane layers and charged for them (Trouting, SR-3323), which steers
-    it but does not forbid them; ``best`` vetoes what is left (SR-3323)."""
+    it but does not forbid them; ``best`` vetoes what is left (SR-3323).
+    ``unpriced``: the plane layers it could not be told (#611)."""
     why = ("the plane layers are priced (--plane-cost), not forbidden: the router "
            "may still use one where it has no other way" if priced else
            "an external .kicad_pcb router is not steered off plane layers; what it "
            "laid there is counted, not prevented")
+    if unpriced:
+        why += ("; not priced, because the router cannot be given their names: "
+                + ", ".join(unpriced))
     try:
         from .plane_layers import detect_plane_layers, plane_layer_report
         info = detect_plane_layers(pcb_in)
@@ -446,8 +454,11 @@ def make_backend(spec: RouterSpec) -> ExternalDsnBackend | ExternalPcbBackend:
 # --------------------------------------------------------------------------
 
 _VIA_TYPE = re.compile(r"(\(via\b[^\n]*?)\s*\(type\s+(?:fix|protect|route)\)")
-_USE_LAYER = re.compile(r"^\s*\(use_layer\b[^()]*\)\s*\n", re.MULTILINE)
-_ZERO_WIRE = re.compile(r"\(wire\s*\(path\s+\S+\s+0(?:\.0*)?\s[^()]*\)\s*\)")
+_USE_LAYER_SCOPE = r'\(use_layer\b(?:"[^"]*"|[^()"])*\)'
+#: A ``use_layer`` on a line of its own, else one that shares its line (a class
+#: the DSN augment or a routing intent wrote keeps its circuit on one line).
+_USE_LAYER = re.compile(rf"^\s*{_USE_LAYER_SCOPE}\s*\n|\s*{_USE_LAYER_SCOPE}", re.MULTILINE)
+_ZERO_WIRE = re.compile(r'\(wire\s*\(path\s+(?:"[^"]*"|\S+)\s+0(?:\.0*)?\s[^()]*\)\s*\)')
 
 
 def topola_dsn_text(text: str) -> str:
@@ -482,7 +493,8 @@ def topola_command(text: str, *, width: float | None = None,
     The selection is every pin of the DSN's network crossed with every signal
     layer; Topola skips the pairs a pad does not have. ``width`` /
     ``clearance`` default to the DSN's own structure rule (DSN units)."""
-    layers = re.findall(r'\(layer\s+"?([^\s")]+)"?\s*\(type\s+signal\)', text)
+    layers = [t.strip('"') for t in re.findall(
+        r'\(layer\s+("[^"]*"|[^\s")]+)\s*\(type\s+signal\)', text)]
     i = text.find("(network")
     pins = sorted({p.strip('"') for blk in re.findall(r"\(pins\s+([^)]*)\)", text[i:])
                    for p in blk.split()}) if i >= 0 else []
@@ -500,13 +512,15 @@ def topola_command(text: str, *, width: float | None = None,
 
 
 def _topola_prepare(dsn: Path, workdir: Path, options: dict) -> dict:
-    text = topola_dsn_text(dsn.read_text(errors="replace"))
+    original = dsn.read_text(errors="replace")
+    text = topola_dsn_text(original)
     fixed = workdir / f"{dsn.stem}.topola.dsn"
     fixed.write_text(text)
     cmd = workdir / f"{dsn.stem}.topola.cmd"
     cmd.write_text(json.dumps(topola_command(
         text, width=options.get("width"), clearance=options.get("clearance"))))
-    return {"input": str(fixed), "cmd": str(cmd)}
+    return {"input": str(fixed), "cmd": str(cmd),
+            "use_layer_dropped": len(_USE_LAYER.findall(original))}
 
 
 def _topola_finish(ses: Path, stats: dict) -> None:
@@ -534,12 +548,25 @@ def _trouting_prepare(pcb: Path, workdir: Path, options: dict) -> dict:
     0.5.1, upstream TommyHolt/trouting#5) names the layers
     :func:`.plane_layers.detect_plane_layers` finds instead: the SR-1824 rule
     Freerouting and KRT are held to. With ``allow_plane_layer_routing`` it names
-    none, so no layer is priced."""
-    layers: list[str] = []
-    if not options.get("allow_plane_layer_routing"):
-        from .plane_layers import detect_plane_layers
-        layers = list(detect_plane_layers(pcb).get("layers") or [])
-    return {"plane_layers": ",".join(layers)}
+    none, so no layer is priced.
+
+    Trouting knows a layer by the name pcbnew gives it, which is the user name
+    of a renamed layer; a name it does not know makes it exit before routing
+    (#611). A name the option cannot carry (it is a comma list, and the items
+    are stripped) is left out and listed in ``plane_layers_not_named``: that
+    layer goes unpriced, which ``best``'s plane veto still judges."""
+    if options.get("allow_plane_layer_routing"):
+        return {"plane_layers": ""}
+    from .plane_layers import detect_plane_layers, layer_user_names
+    layers = detect_plane_layers(pcb)["layers"]
+    user = layer_user_names(pcb.read_text(errors="replace")) if layers else {}
+    names = {layer: user.get(layer, layer) for layer in layers}
+    skipped = [layer for layer, n in names.items() if "," in n or n != n.strip()]
+    out: dict[str, Any] = {
+        "plane_layers": ",".join(n for layer, n in names.items() if layer not in skipped)}
+    if skipped:
+        out["plane_layers_not_named"] = skipped
+    return out
 
 
 # --------------------------------------------------------------------------
@@ -570,7 +597,7 @@ BUILTIN_SPECS: tuple[RouterSpec, ...] = (
     RouterSpec(
         name="trouting", kind="kicad_pcb",
         argv=("{python}", "{exe}", "{input}", "-o", "{output}", "--keep-tracks",
-              "--no-suggest", "--plane-cost", "1000", "--plane-layers", "{plane_layers}",
+              "--no-suggest", "--plane-cost", "1000", "--plane-layers={plane_layers}",
               "--jobs", "{jobs}",
               "--tries", "{tries}", "--max-minutes", "{minutes}"),
         prepare=_trouting_prepare,

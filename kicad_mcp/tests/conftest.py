@@ -56,6 +56,10 @@ import pytest
 # ``pip install -e kicad_mcp`` venv, which kills the run with INTERNALERROR.
 import kicad_mcp  # noqa: F401
 
+# #827: CERN's libraries are downloaded on first use. No test may do that by the way;
+# one that is about them names a clone of its own.
+os.environ["SILKREIN_CERN_LIB"] = "off"
+
 # SR-1795: the MCP wrapper stamps ``server_staleness`` on every result when this
 # checkout is far behind origin/main — true of many dev worktrees, and it would
 # add a key to results tests compare exactly. Off for the suite; the staleness
@@ -158,6 +162,21 @@ def shipped_footprints():
         yield
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _footprint_tables_guard(request):
+    """#621: a module that leaves the footprint tables changed fails here
+    (``tests/_catalog_guard.py``). Set up before the module's own fixtures, so it
+    checks after they are torn down."""
+    try:
+        from tests import _catalog_guard as guard
+    except ModuleNotFoundError:    # this conftest copied alone, as in _withheld_module
+        yield
+        return
+    before = guard.snapshot()
+    yield
+    guard.check(request.node.nodeid, before)
+
+
 @pytest.fixture(autouse=True)
 def _fresh_mouser_windows():
     """#255: the Mouser limiter counts per key for the life of the process, so
@@ -166,6 +185,16 @@ def _fresh_mouser_windows():
     rate = sys.modules.get("silkrein.parts.footprints.mouser_rate")
     if rate is not None:
         rate._WINDOWS.clear()
+
+
+@pytest.fixture(autouse=True)
+def _fab_figures_are_fresh(monkeypatch):
+    """#748: a fab's figures warn 180 days after they were read. Fix the day, or the
+    tests that expect no warnings would all start to fail on one."""
+    import datetime
+
+    from silkrein.core.authoring import fab_capabilities
+    monkeypatch.setattr(fab_capabilities, "today", lambda: datetime.date(2026, 12, 24))
 
 
 @pytest.fixture(scope="session", autouse=True)

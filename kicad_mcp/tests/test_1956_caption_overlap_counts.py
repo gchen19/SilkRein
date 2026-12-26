@@ -121,7 +121,7 @@ def _pass1(monkeypatch, frames, *, active):
     r = object.__new__(lr._RefinePass)
     it = iter(frames)
     r._hyg, r._capt = {"v": 0}, {"v": (0, 0)}
-    r._gol, r.cur_gol, r.n_gol_vetoes = {"v": (0, 0)}, (0, 0), 0
+    r._gol, r.cur_gol, r.n_gol_vetoes = {"v": (0, 0, 0)}, (0, 0, 0), 0
     r.max_scores, r.n_scores, r.budget_exhausted = None, 0, False
     r.diag = None
     r.geometry = r.parts = r.catalog = r.lib_id_of = None
@@ -235,8 +235,8 @@ def test_the_pass_records_the_caption_pair_on_a_real_build():
 
     from kicad_mcp.authoring.sch_gd.diagnostics import Diagnostics
     from kicad_mcp.authoring.sch_gd.glue import _run_once
-    spec = json.loads((Path(__file__).parent / "datasets" / "hand_authored_references"
-                       / "dual_ldo_power_tree" / "spec.json").read_text())
+    spec = json.loads((Path(__file__).parent / "datasets" / "strip_symbols_366"
+                       / "dual_ldo_power_tree.spec.json").read_text())
     diag = Diagnostics()
     _run_once(spec, cap_caption_decrowd=True, diag=diag)
     nudged = [r for r in diag.records

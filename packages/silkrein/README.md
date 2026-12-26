@@ -1,40 +1,80 @@
-# silkrein
+# SilkRein
 
-The MCP server, and the bundle: its version is the SilkRein release version.
+An [MCP](https://modelcontextprotocol.io) server that lets AI agents design, verify,
+source and manufacture real PCBs through KiCad 10.
 
-| | |
+An agent can go from a requirement, a circuit description or a datasheet to a schematic, a
+placed and routed board, a sourced BOM and a fabrication package. Each step returns
+structured results from KiCad's own checks (ERC and DRC) to reason about.
+
+**Status: alpha.** Tool names, arguments and results can change in any release. Some checks
+still pass on a faulty design
+([known limits](https://github.com/gchen19/SilkRein/blob/main/CHANGELOG.md)). Review a
+board yourself before you order it.
+
+## Install
+
+You need Python 3.11 or newer and [KiCad 10](https://www.kicad.org/download/).
+
+```bash
+pip install silkrein
+```
+
+Then register the `silkrein` command with your MCP client. For Claude Code:
+
+```bash
+claude mcp add silkrein -- silkrein
+```
+
+For a client with a JSON configuration, using [uv](https://docs.astral.sh/uv/) so that
+nothing has to be installed first:
+
+```json
+{
+  "mcpServers": {
+    "silkrein": { "command": "uvx", "args": ["silkrein"] }
+  }
+}
+```
+
+KiCad's command line program is found through `$KICAD_BIN`, `PATH` or its usual install
+location. The `server_info` tool reports the KiCad version it found.
+
+## Extras
+
+`pip install "silkrein[gerber,plot]"`, for example.
+
+| Extra | Adds |
 |---|---|
-| Import | `silkrein.server` |
-| Layer | L4 |
-| May import | every other package |
-| Imported by | nothing; it is the top |
+| `ipc` | reading and changing the board that is open in KiCad |
+| `gerber` | reading gerber and drill files back |
+| `plot` | plots, gerber images, cropped renders |
+| `extract` | footprints, symbols and circuits from a datasheet (needs an Anthropic API key) |
+| `lcsc` | the LCSC / EasyEDA part catalog |
+| `solids` | 3D models as real STEP bodies (a large download) |
 
-## Owns
+Some tools drive programs you install yourself: Freerouting (with Java 25) for
+autorouting, ngspice for simulation, openEMS for field solving, poppler for schematic
+images. A tool whose program is missing says so. Setup is described in the
+[main README](https://github.com/gchen19/SilkRein#external-tools).
 
-Paths are below `src/silkrein/server/`, the same as they were below
-`kicad_mcp/kicad_mcp/`.
+## More
 
-* The MCP app and server entry point (`mcp_app`, `server`).
-* Every MCP tool definition (`tools/`) and the tool-surface profiles (`tool_profiles`).
-* Provenance, the call log, the stdio guard, and the release manifest `server_info` reports (`server_provenance`, `call_log`, `stdio_guard`, `release_manifest`).
+- [Demos and the full tool overview](https://github.com/gchen19/SilkRein#readme)
+- [Known quirks and blind spots](https://github.com/gchen19/SilkRein/blob/main/LIMITATIONS.md)
+- [Supplier API keys](https://github.com/gchen19/SilkRein/blob/main/docs/supplier_keys.md)
+- [Report a problem](https://github.com/gchen19/SilkRein/issues)
 
-## Does not own
+SilkRein is Apache-2.0. Third-party material is listed in `THIRD_PARTY_NOTICES.md`, which
+comes with the package. SilkRein is not affiliated with the KiCad project.
 
-Logic behind a tool: a tool module parses arguments, calls a package, and shapes the result.
+## For contributors
 
-## Version
-
-**The release version.** It pins every other package with `==` and bumps whenever any of them bumps, by at least as much; a removed or renamed tool is a minor bump on its own. `kicad-mcp` carries the same version. Full rules: [`../VERSIONING.md`](../VERSIONING.md).
-
-## Status
-
-Moved by SR-3092 (step 8 of SR-3084). Every module listed above lives in
-`src/silkrein/server/`; its old `kicad_mcp` path is an alias of the moved module,
-importable until v1.0. `kicad_mcp.tools` stays a real package that re-exports the moved
-one, and a name set on it (a monkeypatch) is set on the moved package too. The
-`silkrein` console script, its old name `kicad-mcp` (both `kicad_mcp.server:main`) and `python -m kicad_mcp.server`
-still start the server; both run `silkrein.server.server`.
-
-The package map, the layer table and the rules for adding code are in
-[`../README.md`](../README.md); `PACKAGE_RULES` in `.github/layer_ratchet.py` is the
-authority on which module belongs here.
+This is the bundle: the MCP server (`silkrein.server`, layer L4) and the release version.
+It pins the other ten `silkrein-*` packages with `==`. It owns the server entry point, every
+tool definition (`tools/`), the tool profiles, provenance, the call log and the release
+manifest. A tool module parses arguments, calls a package and shapes the result; the logic
+belongs to the package. The map is in
+[`packages/README.md`](https://github.com/gchen19/SilkRein/blob/main/packages/README.md), the
+version rules in
+[`packages/VERSIONING.md`](https://github.com/gchen19/SilkRein/blob/main/packages/VERSIONING.md).

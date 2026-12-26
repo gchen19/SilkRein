@@ -367,7 +367,10 @@ def test_stm32_zephyr_skeleton_spells_nodes_only_when_the_net_name_does():
     # role), so SR-2585's line is now a TODO naming both
     assert "&spi1" not in dts and "spi1_sck_master_pa5" in todo["PA5"]["reason"]
     assert todo["PA5"]["gpio"] == "<&gpioa 5 FLAGS>"
-    assert "PC13" in todo                               # the LED: a plain GPIO
+    # #710: the LED on PC13 has a resistor and a rail, so it is written as one
+    assert "PC13" not in todo
+    (led,) = [g for g in sk["gpio"] if g["name"] == "PC13"]
+    assert led["use"].startswith("led ") and led["gpio"].startswith("<&gpioc 13 GPIO_ACTIVE_")
     assert "not checked" in dts and "-pinctrl.dtsi" in dts
 
 
@@ -426,14 +429,19 @@ _STM_PINS = [("30", "PA9", "bidirectional"), ("31", "PA10", "bidirectional"),
 _NRF_PINS = [(str(i), f"P0.{i:02d}", "bidirectional") for i in range(10)]
 
 
-def test_uart_direction_comes_from_the_far_end_not_the_net_name():
-    # the nets are named from the BRIDGE's side: "TX" is the bridge's TXD
-    nl = _netlist("STM32F103C8Tx", "MCU_ST_STM32F1", _STM_PINS, {
-        "USART1_TX": ["U1.31", "U2.21"],      # PA10 <- bridge TXD : MCU receives
-        "USART1_RX": ["U1.30", "U2.20"],      # PA9  -> bridge RXD : MCU transmits
-    }, extra={"U2": _BRIDGE})
-    sk = _skeleton(nl)
+def test_uart_direction_needs_the_far_end_and_the_net_name_to_agree():
+    # named from the MCU's side: TX ends on the bridge's RXD
+    sk = _skeleton(_netlist("STM32F103C8Tx", "MCU_ST_STM32F1", _STM_PINS, {
+        "USART1_TX": ["U1.30", "U2.20"], "USART1_RX": ["U1.31", "U2.21"],
+    }, extra={"U2": _BRIDGE}))
     assert "pinctrl-0 = <&usart1_tx_pa9 &usart1_rx_pa10>;" in sk["dts"]
+    # named from the BRIDGE's side, and no pin table to settle it: a TODO each
+    sk = _skeleton(_netlist("STM32F103C8Tx", "MCU_ST_STM32F1", _STM_PINS, {
+        "USART1_TX": ["U1.31", "U2.21"], "USART1_RX": ["U1.30", "U2.20"],
+    }, extra={"U2": _BRIDGE}))
+    assert sk["derived"] == [] and "&usart1" not in sk["dts"]
+    by_name = {t["name"]: t["reason"] for t in sk["todo"]}
+    assert "the net name says TX and the far end says RX (U2.21 is named TXD)" in by_name["PA10"]
 
 
 def test_uart_with_no_named_far_end_is_a_todo_never_a_guess():
@@ -490,15 +498,15 @@ def test_comment_text_cannot_close_the_comment():
 
 
 def test_zephyr_refuses_other_families_by_name(monkeypatch, tmp_path):
-    nl = _netlist("RP2040", "MCU_RaspberryPi", [("2", "GPIO0", "bidirectional")],
+    nl = _netlist("RP2350A", "MCU_RaspberryPi", [("2", "GPIO0", "bidirectional")],
                   {"LED": ["U1.2", "R1.1"]})
     sch = tmp_path / "pico.kicad_sch"
     sch.write_text("(kicad_sch)")
     monkeypatch.setattr(PM, "load_netlist", lambda _sch, cli=None: nl)
     with pytest.raises(PM.PinMapError) as e:
         PM.export_pin_map(sch, format="zephyr")
-    assert "U1 (RP2040, family rp2)" in str(e.value)
-    assert "Nordic nRF and STM32 parts only" in str(e.value)
+    assert "U1 (RP2350A, family rp2)" in str(e.value)
+    assert "Nordic nRF, STM32, RP2040, ESP32, ESP32-S3 and ESP32-C3" in str(e.value)
     js = PM.export_pin_map(sch, format="json")          # the table is still there
     assert js["mcus"][0]["family"] == "rp2" and len(js["mcus"][0]["pins"]) == 1
     with pytest.raises(ValueError, match="family 'rp2'"):
@@ -553,7 +561,9 @@ def test_the_registered_tool_returns_the_table_and_refuses_as_an_input_error():
 def test_a_fresh_build_project_gives_the_committed_pin_map(name, tmp_path):
     from kicad_mcp.authoring.project_builder import build_project
     spec = json.loads((DATA / f"{name}.spec.json").read_text())
-    res = build_project(spec, tmp_path, project_name=name)
+    # #877: the committed sheets were drawn by the search engine; a small sheet now goes to
+    # the rule layout by default (#771), whose net names are its own (#788).
+    res = build_project(spec, tmp_path, project_name=name, sheet_layout="search")
     assert res["ok"], res
     assert res["netlist_partition"]["ok"] and not res["netlist_partition"]["unverified_pins"]
     fresh = PM.export_pin_map(tmp_path / f"{name}.kicad_pro")

@@ -24,7 +24,6 @@ from silkrein.em.openems.antenna_gate import (
 from silkrein.em.openems.chip_matching import cascade_input_impedance
 from silkrein.em.openems.ifa_lumped_match import (
     ROBUST_Z_OHM,
-    emit_refusal,
     gate_match_view,
     grade_network_on_sweep,
     lumped_match_block,
@@ -205,15 +204,14 @@ def test_lumped_match_block_typical_sits_beside_the_ideal_pick():
     typ = lumped_match_block(_resonance(b), parts_model="typical_0402",
                              stack=REFERENCE_STACK, **kw)
     assert "real_part" not in ideal
-    # report-only: the pick, its figures and the emit decision do not move
-    assert typ["elements"] == ideal["elements"]
-    assert [e["label"] for e in typ["elements"]] == ["0.51pF", "3nH"]
-    assert typ["matched"] == ideal["matched"]
-    assert typ["matched"]["worst_db"] == b["recorded_tuner"]["matched"]["worst_db"]
-    assert emit_refusal(typ) == emit_refusal(ideal)
-    rp = typ["real_part"]
-    assert rp["ideal"]["passed"] is True and rp["typical"]["passed"] is False
-    assert rp["sensitive"] and "REAL-PART SENSITIVE" in typ["detail"]
+    assert [e["label"] for e in ideal["elements"]] == ["0.51pF", "3nH"]
+    assert ideal["matched"]["worst_db"] == b["recorded_tuner"]["matched"]["worst_db"]
+    # #150: with real parts the pick itself moves (test_openems_150_*); what ideal
+    # parts would have picked stays in the block, with the two grades #82 reported.
+    was = typ["real_part"]["ideal_pick"]
+    assert was["elements"] == ["0.51pF", "3nH"]
+    assert was["ideal"]["worst_db"] == ideal["matched"]["worst_db"]
+    assert was["ideal"]["passed"] is True and was["typical"]["passed"] is False
     assert "REAL-PART SENSITIVE" not in ideal["detail"]
 
 
@@ -224,8 +222,9 @@ def test_lumped_match_block_lte_mid_typical_holds():
     kw = {"f0_hz": b["f0_hz"], "band_hz": b["band_hz"], "bar_db": -6.0}
     typ = lumped_match_block(_resonance(b), parts_model="typical_0402",
                              stack=REFERENCE_STACK, **kw)
-    assert [e["label"] for e in typ["elements"]] == ["1.6nH", "1pF"]
     rp = typ["real_part"]
+    assert rp["ideal_pick"]["elements"] == ["1.6nH", "1pF"]
+    assert rp["ideal_pick"]["typical"]["passed"] is True
     assert rp["ideal"]["passed"] is True and rp["typical"]["passed"] is True
     assert not any("verdict flips" in t for t in rp["triggers"])
     assert not any("SRF" in t for t in rp["triggers"])

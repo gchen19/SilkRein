@@ -271,7 +271,8 @@ def test_the_spec_declares_its_own_mask_and_overrides_the_catalog():
 def test_every_catalog_fab_cites_where_its_mask_is_published():
     for name in CATALOG:
         m = load_catalog()[name].solder_mask
-        assert m["source_url"].startswith("https://") and m["retrieved"] == "2026-12-01"
+        assert m["source_url"].startswith("https://")
+        assert m["retrieved"] in ("2026-12-01", "2026-12-24")
         assert m["published_as"]
     jlc, osh = load_catalog()["JLC-2L-1.6"], load_catalog()["OSHPark-4L-FR408HR"]
     assert jlc.mask() == JLC
@@ -326,6 +327,7 @@ def test_an_inner_layer_solve_has_no_mask_to_speak_of():
 def test_the_height_solve_targets_the_masked_impedance():
     r = solve_impedance_stackup(parse_board_spec({
         "layers": 4, "fab_profile": "jlcpcb_4layer", "controlled_impedance": True,
+        "impedance_solve": "height",
         "impedance_targets": [{"net": "S", "z0": 50, "layer": "F.Cu", "width_mm": 0.2}]}))
     t = r["targets"][0]
     assert t["ok"] and t["solved_for"] == BASIS_MASKED
@@ -333,6 +335,7 @@ def test_the_height_solve_targets_the_masked_impedance():
     assert t["achieved_bare_ohm"] > 52.0
     bare = solve_impedance_stackup(parse_board_spec({
         "layers": 4, "controlled_impedance": True,
+        "impedance_solve": "height",
         "impedance_targets": [{"net": "S", "z0": 50, "layer": "F.Cu", "width_mm": 0.2}]}))
     assert bare["targets"][0]["solved_for"] == BASIS_BARE
     # under a mask the same width needs MORE dielectric for the same impedance
@@ -419,7 +422,7 @@ def test_the_order_note_and_its_table_say_which_figure_they_report(masked_board)
     note = render_order_note(rec, "m")
     assert "under the solder mask" in note and "bare copper" in note
     assert "solder mask: 0.01524 mm over the copper, 0.03048 mm over the laminate" in note
-    assert "retrieved 2026-12-01" in note
+    assert "retrieved 2026-12-24" in note
 
 
 def test_a_board_without_a_mask_gets_a_bare_copper_note(tmp_path):

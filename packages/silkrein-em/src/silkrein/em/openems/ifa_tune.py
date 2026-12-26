@@ -912,8 +912,10 @@ def tune_ifa(
     the arm and tap steps), a pass whose objective is not met and whose R is
     within ``r_tol_ohm`` — or whose tap can no longer move — steps the
     height by ``−X / slope`` while ``|X| > x_tol_ohm`` (10 Ω): the prior
-    slope scaled to f0 for the first step, the secant measured on this board
-    from the first two heights after that, each step capped at half the
+    slope scaled to f0 for the first step — at 2.4-2.5 GHz only, the band it
+    was measured in; elsewhere the search stops there and names the series
+    element (#515) — then the secant measured on this board from the first
+    two heights, each step capped at half the
     height and clamped to ``[height_min_mm, height_max_mm]`` (1 mm, 2× the
     start unless the brief's allowance is passed). The step is graded in
     flight like the tap's (a move the wrong way stops it); ``height_steps``
@@ -943,9 +945,9 @@ def tune_ifa(
     figures, ``gap_db_at_f0`` and ``matched_verified`` says whether it
     passed. The elements stay at the port's reference plane rather than in
     the field solution — SR-2251 measured an in-FDTD 3.1 nH element reading as
-    a wire on 0.30 mm cells. ``parts_model="typical_0402"`` (#82) adds
-    ``lumped_match.real_part``: the pick graded with real 0402 parts, beside
-    the ideal grade (report-only).
+    a wire on 0.30 mm cells. ``parts_model="typical_0402"`` (#150)
+    picks the pair through real 0402 parts, ranked on delivered power, and
+    grades it with them; ``lumped_match.real_part`` keeps both grades.
     """
     real_part = real_part_kw(parts_model, kw)     # #82: refused before any solve
     height = kw.get("height_mm", 5.0)

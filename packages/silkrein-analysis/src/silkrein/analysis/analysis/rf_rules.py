@@ -63,6 +63,7 @@ from silkrein.core.analysis.board_stackup import (
     resolve_board_stackup,
 )
 from silkrein.core.analysis.mask_material import mask_warning_keys, mask_warning_messages
+from silkrein.core.analysis.net_lookup import by_board_net, net_not_found, resolve_net
 
 _C0_MM_PER_S = 299792458.0e3
 
@@ -146,6 +147,17 @@ def _nearest_mm(px: float, py: float, vias) -> Optional[float]:
     return best
 
 
+def _rule_status(rows: list[dict]) -> str:
+    """A per-net rule's status: ``skipped`` when no net was graded, and
+    ``unverified`` when none failed but one of them was not graded (#636)."""
+    got = {r["status"] for r in rows}
+    if not got - {"skipped"}:
+        return "skipped"
+    if "fail" in got:
+        return "fail"
+    return "unverified" if "skipped" in got else "pass"
+
+
 def _rule_impedance(pcb, stackup, nets, targets, default_target_ohm,
                     tolerance_pct, overrides, warnings) -> dict:
     """A1 — per-feed-net Z0 vs target on the parsed stackup."""
@@ -153,12 +165,9 @@ def _rule_impedance(pcb, stackup, nets, targets, default_target_ohm,
     warnings.extend(mask_warning_messages(stackup))      # SR-3151
     name_to_id = {name: nid for nid, name in pcb["net_names"].items()}
     for net in nets:
-        nid = name_to_id.get(net)
-        if nid is None:
-            warnings.append(f"controlled_impedance_feed: net {net!r} not in pcb")
-            continue
-        geom = _net_geometry(pcb["tracks"], nid)
+        geom = _net_geometry(pcb["tracks"], name_to_id[net])
         if geom is None:
+            warnings.append(f"controlled_impedance_feed: net {net!r} is unrouted")
             rows.append({"net": net, "status": "skipped", "note": "unrouted"})
             continue
         geo = _resolve_geometry(stackup, geom["dominant_layer"], **overrides)
@@ -175,10 +184,11 @@ def _rule_impedance(pcb, stackup, nets, targets, default_target_ohm,
             reading = line_reading(geo, width)
             z0, line = reading["z0_ohm"], reading["line_ohm"]
         except ValueError as exc:      # OutsideModelRange (SR-3037): no figure
+            warnings.append(f"controlled_impedance_feed: net {net!r} not graded: {exc}")
             rows.append({"net": net, "status": "skipped",
                          "note": f"{width:g} mm {geo['kind']}: {exc}"})
             continue
-        target = (targets or {}).get(net, default_target_ohm)
+        target = targets.get(net, default_target_ohm)
         # SR-3120: graded on the line's impedance (masked where declared).
         dev_pct = (line - target) / target * 100.0
         rows.append({
@@ -200,11 +210,8 @@ def _rule_impedance(pcb, stackup, nets, targets, default_target_ohm,
             "deviation_pct": round(dev_pct, 1),
             "length_mm": round(geom["total_length_mm"], 3),
         })
-    graded = [r for r in rows if r["status"] != "skipped"]
-    status = ("skipped" if not graded
-              else "fail" if any(r["status"] == "fail" for r in graded)
-              else "pass")
-    return {"status": status, "cite": CITATIONS["controlled_impedance_feed"],
+    return {"status": _rule_status(rows),
+            "cite": CITATIONS["controlled_impedance_feed"],
             "tolerance_pct": tolerance_pct, **mask_warning_keys(stackup), "nets": rows}
 
 
@@ -218,11 +225,8 @@ def _rule_continuity(pcb_path, nets, reference_nets, sample_step_mm) -> dict:
         status = ("skipped" if r["coverage"] is None
                   else "pass" if r["continuous"] else "fail")
         rows.append({"status": status, **r})
-    graded = [r for r in rows if r["status"] != "skipped"]
-    status = ("skipped" if not graded
-              else "fail" if any(r["status"] == "fail" for r in graded)
-              else "pass")
-    return {"status": status, "cite": CITATIONS["reference_plane_continuity"],
+    return {"status": _rule_status(rows),
+            "cite": CITATIONS["reference_plane_continuity"],
             "reference_nets": list(res["reference_nets"]),
             "nets": rows, "warnings": res["warnings"]}
 
@@ -354,7 +358,10 @@ def check_rf_structure_layout(
     ``nets``, the region defaults to their routed copper's snug bbox. Rules
     that lack their inputs are ``skipped`` with a warning, never guessed:
     A1/A2 need ``nets``; A3 needs a region + a resolvable dielectric εr
-    (largest in the stackup, or ``dielectric_eps_r``).
+    (largest in the stackup, or ``dielectric_eps_r``). ``nets`` and ``targets``
+    find a net with or without its leading ``/``. A rule that found nothing wrong
+    but could not grade one of the ``nets``, or A1 one of the ``targets``, is
+    ``unverified``, not ``pass``, and a warning says which (#636).
 
     ``rules`` selects a subset of :data:`ALL_RULES`. Boards without a
     ``(stackup)`` block: pass ``dielectric_height_mm`` + ``dielectric_eps_r``
@@ -385,10 +392,15 @@ def check_rf_structure_layout(
     board_stack = resolve_board_stackup(pcb_path, allow_assumed=False)
     stackup = list(board_stack.layers)
     name_to_id = {name: nid for nid, name in pcb["net_names"].items()}
-    nets = list(nets or [])
-    sig_ids = {name_to_id[n] for n in nets if n in name_to_id}
+    asked = list(nets or [])
+    found = {n: resolve_net(n, name_to_id) for n in asked}
+    nets = list(dict.fromkeys(n for n in found.values() if n is not None))
+    lost = [net_not_found(n, name_to_id) for n, net in found.items() if net is None]
+    targets, no_target = by_board_net("targets", targets, name_to_id)
+    sig_ids = {name_to_id[n] for n in nets}
     ref_ids = {name_to_id[n] for n in reference_nets if n in name_to_id}
-    warnings: list[str] = []
+    warnings = lost + [n["why"] for n in no_target]
+    no_nets = "none of the nets given is on the board" if asked else "no nets given"
 
     eps_candidates = [l.eps_r for l in stackup
                       if l.kind == "dielectric" and l.eps_r]
@@ -420,19 +432,24 @@ def check_rf_structure_layout(
             results["controlled_impedance_feed"] = {
                 "status": "skipped",
                 "cite": CITATIONS["controlled_impedance_feed"],
-                "note": "no nets given"}
+                "note": no_nets}
     if "reference_plane_continuity" in rules:
         if nets:
             results["reference_plane_continuity"] = _rule_continuity(
                 pcb_path, nets, reference_nets, sample_step_mm)
+            warnings.extend(results["reference_plane_continuity"]["warnings"])
         else:
             results["reference_plane_continuity"] = {
                 "status": "skipped",
                 "cite": CITATIONS["reference_plane_continuity"],
-                "note": "no nets given"}
+                "note": no_nets}
     if "stitching_fence" in rules:
         results["stitching_fence"] = _rule_fence(
             pcb, region, sig_ids, ref_ids, lam, perimeter_step_mm, warnings)
+    for name, res in results.items():          # a net or a target was not used
+        if res["status"] == "pass" and (
+                lost or (no_target and name == "controlled_impedance_feed")):
+            res["status"] = "unverified"
 
     antenna_wanted = tuple(r for r in rules if r in ANTENNA_RULES)
     if antenna_wanted:
@@ -513,7 +530,7 @@ def check_rf_structure_layout(
         "eps_r_for_lambda": eps_for_lambda,
         "eps_r_source": eps_source,
         "lambda_g_mm": round(lam, 3) if lam else None,
-        "nets": nets,
+        "nets": asked,
         "region": [round(c, 3) for c in region] if region else None,
         "rules": results,
         "findings": findings,
@@ -521,8 +538,8 @@ def check_rf_structure_layout(
             "rules_pass": statuses.count("pass"),
             "rules_fail": statuses.count("fail"),
             "rules_skipped": statuses.count("skipped"),
-            # SR-745 -- only the antenna substrate rule can produce it, so this
-            # key is 0 on every board that does not name an antenna_ref.
+            # SR-745: the antenna substrate rule. #636: a rule with nothing
+            # failing but a net or target it was given and could not use.
             "rules_unverified": statuses.count("unverified"),
             "findings": len(findings),
         },

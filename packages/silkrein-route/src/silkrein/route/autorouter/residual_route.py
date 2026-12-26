@@ -42,25 +42,48 @@ def add_guide_corridor(
     The lines are inserted just before the final closing paren of the board
     file. Coordinates are mm.
     """
-    pts = [(float(x), float(y)) for x, y in points]
-    if len(pts) < 2:
-        raise ValueError("guide corridor needs >= 2 points")
-
+    lines = _guide_lines(points, layer, width)
     text = pcb_path.read_text()
     last = text.rstrip().rfind(")")
     if last < 0:
         raise ValueError(f"{pcb_path} has no closing paren")
+    pcb_path.write_text(text[:last] + "".join(lines) + text[last:])
+    return len(lines)
 
-    chunks = []
-    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
-        chunks.append(
-            f'  (gr_line (start {x1:.4f} {y1:.4f}) (end {x2:.4f} {y2:.4f})'
+
+def _guide_lines(points, layer: str, width: float) -> list[str]:
+    """The ``gr_line`` text :func:`add_guide_corridor` writes, one per segment."""
+    pts = [(float(x), float(y)) for x, y in points]
+    if len(pts) < 2:
+        raise ValueError("guide corridor needs >= 2 points")
+    return [f'  (gr_line (start {x1:.4f} {y1:.4f}) (end {x2:.4f} {y2:.4f})'
             f' (stroke (width {width}) (type solid)) (layer "{layer}"))\n'
-        )
-    block = "".join(chunks)
-    new_text = text[:last] + block + text[last:]
-    pcb_path.write_text(new_text)
-    return len(chunks)
+            for (x1, y1), (x2, y2) in zip(pts, pts[1:])]
+
+
+def erase_guide_corridor(
+    pcb_path: Path,
+    points: Sequence[tuple[float, float]],
+    layer: str = "User.1",
+    *,
+    width: float = 0.05,
+) -> int:
+    """Take out the lines one :func:`add_guide_corridor` call drew, and only those
+    (#632): what the board's author drew on ``layer`` stays, which
+    :func:`remove_guide_corridors` would strip too. Returns how many went.
+
+    Matched as text, so call it before anything re-saves the board through
+    KiCad; KRT copies graphics through as they are."""
+    text = pcb_path.read_text()
+    gone = 0
+    for line in _guide_lines(points, layer, width):
+        at = text.rfind(line)           # ours are the last ones in the file
+        if at >= 0:
+            text = text[:at] + text[at + len(line):]
+            gone += 1
+    if gone:
+        pcb_path.write_text(text)
+    return gone
 
 
 def remove_guide_corridors(pcb_path: Path, layer: str = "User.1") -> int:

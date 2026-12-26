@@ -1,6 +1,6 @@
 """Issue SR-256 — the datasheet-extraction model is a single, current source.
 
-All extraction passes must default to ``claude-opus-5-5`` (SR-3176) at an
+All extraction passes must default to ``claude-opus-5-6`` (#680) at an
 explicit effort and route through one shared constant so a future bump is one
 line. No network calls here — we only inspect module-level constants.
 """
@@ -11,17 +11,17 @@ import importlib
 import pytest
 
 
-def test_default_extraction_model_is_opus_5_5(monkeypatch):
+def test_default_extraction_model_is_opus_5_6(monkeypatch):
     # Ensure no ambient override leaks in from the environment.
     monkeypatch.delenv("KICAD_MCP_EXTRACTION_MODEL", raising=False)
     mod = importlib.reload(
         importlib.import_module("kicad_mcp.extraction.model_config")
     )
-    assert mod.DEFAULT_EXTRACTION_MODEL == "claude-opus-5-5"
+    assert mod.DEFAULT_EXTRACTION_MODEL == "claude-opus-5-6"
 
 
 def test_default_effort_is_high_and_env_overridable(monkeypatch):
-    """Opus 5.5 defaults to ``medium``; the passes send ``high`` explicitly."""
+    """Opus 5.6 defaults to ``medium``; the passes send ``high`` explicitly."""
     monkeypatch.delenv("KICAD_MCP_EXTRACTION_EFFORT", raising=False)
     mod = importlib.reload(
         importlib.import_module("kicad_mcp.extraction.model_config")
@@ -66,7 +66,7 @@ def test_all_extractors_share_the_constant(module_name):
     # Every pass exposes DEFAULT_MODEL and it must resolve to the shared source
     # rather than a hand-copied string — so a bump in one place propagates.
     assert mod.DEFAULT_MODEL == DEFAULT_EXTRACTION_MODEL
-    assert mod.DEFAULT_MODEL == "claude-opus-5-5"
+    assert mod.DEFAULT_MODEL == "claude-opus-5-6"
 
 
 def test_no_stale_opus_4_7_string_in_extraction_sources():
@@ -85,17 +85,20 @@ def test_no_stale_opus_4_7_string_in_extraction_sources():
 
 def test_no_pass_sends_a_literal_effort_or_a_rejected_parameter():
     """SR-3176: every pass takes its effort from the shared constant and sends
-    nothing Opus 5.5 rejects with a 400."""
+    nothing Opus 5.6 rejects with a 400."""
     from tests.util.product_tree import product_files
 
-    offenders = []
+    offenders, passes = [], []
     for py in product_files("extraction", recursive=False).values():
         text = py.read_text(encoding="utf-8")
-        if "messages.parse" not in text and "_call(" not in text:
+        if "messages.parse" not in text and " ask(" not in text:
             continue
+        passes.append(py.name)
         offenders.extend(
             f"{py.name}: {bad}"
             for bad in ('{"effort": "', "temperature=", "budget_tokens",
                         '"disabled"', "tool_choice=")
             if bad in text)
     assert not offenders, offenders
+    # model_reply and the seven passes: a renamed helper must not empty this check
+    assert len(passes) >= 8, passes

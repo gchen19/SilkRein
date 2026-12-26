@@ -97,14 +97,24 @@ def follow_in_sidecars(pcb_path: Path | str, followed: list[dict]) -> list[str]:
         side = Path(pcb_path).with_suffix(ext)
         if not followed or not side.exists():
             continue
-        old = body = side.read_text(encoding="utf-8")
-        for f in followed:
-            for was, now in _quoted_forms(f["spec_net"], f["board_net"], ext):
-                body = body.replace(was, now)
+        old = side.read_text(encoding="utf-8")
+        body = _follow_in(old, followed, ext)
         if body != old:
             side.write_text(body, encoding="utf-8")
             changed.append(side.name)
     return changed
+
+
+def _follow_in(body: str, followed: list[dict], ext: str) -> str:
+    for f in followed:
+        for was, now in _quoted_forms(f["spec_net"], f["board_net"], ext):
+            body = body.replace(was, now)
+    return body
+
+
+def followed_rules(blocks: list[str], followed: list[dict]) -> list[str]:
+    """``.kicad_dru`` rules as :func:`follow_in_sidecars` leaves them in the file."""
+    return [_follow_in(b, followed, ".kicad_dru") for b in blocks]
 
 
 def _quoted_forms(old: str, new: str, ext: str) -> list[tuple[str, str]]:
@@ -115,6 +125,8 @@ def _quoted_forms(old: str, new: str, ext: str) -> list[tuple[str, str]]:
     if ext == ".kicad_pro":
         forms += [(json.dumps(old, ensure_ascii=a), json.dumps(new, ensure_ascii=a))
                   for a in (True, False)]
+        # the net constraints are JSON inside a JSON string (#702)
+        forms.append(tuple(json.dumps(json.dumps(n))[1:-1] for n in (old, new)))
     return list(dict.fromkeys(forms))
 
 

@@ -1,0 +1,215 @@
+{
+ "part": "LM358P",
+ "order_code": "LM358P",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "DIP-8_L9.4-W6.4-P2.54-LS9.1-BL.kicad_mod",
+   "footprint": {
+    "pad_objects": 8,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8"
+    ],
+    "npth": [],
+    "truth_pad_count": 0,
+    "missing_numbers": [],
+    "extra_numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8"
+    ],
+    "note": "no land pattern printed"
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "LM358P",
+     "Footprint": "lcsc:DIP-8_L9.4-W6.4-P2.54-LS9.1-BL",
+     "Manufacturer": "TI(德州仪器)",
+     "MPN": "LM358P",
+     "LCSC Part": "C5213"
+    },
+    "pin_count": 8,
+    "truth_pin_count": 8,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "1",
+      "truth": "OUT1",
+      "cad": "1OUT"
+     },
+     {
+      "number": "2",
+      "truth": "IN1–",
+      "cad": "1IN-"
+     },
+     {
+      "number": "3",
+      "truth": "IN1+",
+      "cad": "1IN+"
+     },
+     {
+      "number": "4",
+      "truth": "V–",
+      "cad": "GND"
+     },
+     {
+      "number": "5",
+      "truth": "IN2+",
+      "cad": "2IN+"
+     },
+     {
+      "number": "6",
+      "truth": "IN2–",
+      "cad": "2IN-"
+     },
+     {
+      "number": "7",
+      "truth": "OUT2",
+      "cad": "2OUT"
+     },
+     {
+      "number": "8",
+      "truth": "V+",
+      "cad": "VCC"
+     }
+    ],
+    "type_diffs": [],
+    "type_unspecified": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8"
+    ]
+   }
+  },
+  "stock": {
+   "footprint_name": "DIP-8_W7.62mm.kicad_mod",
+   "footprint": {
+    "pad_objects": 8,
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8"
+    ],
+    "npth": [],
+    "truth_pad_count": 0,
+    "missing_numbers": [],
+    "extra_numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8"
+    ],
+    "note": "no land pattern printed"
+   },
+   "symbol": {
+    "symbol": "LM358",
+    "properties": {
+     "Value": "LM358",
+     "Footprint": ""
+    },
+    "pin_count": 8,
+    "truth_pin_count": 8,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "1",
+      "truth": "OUT1",
+      "cad": ""
+     },
+     {
+      "number": "2",
+      "truth": "IN1–",
+      "cad": "-"
+     },
+     {
+      "number": "3",
+      "truth": "IN1+",
+      "cad": "+"
+     },
+     {
+      "number": "4",
+      "truth": "V–",
+      "cad": "V-"
+     },
+     {
+      "number": "5",
+      "truth": "IN2+",
+      "cad": "+"
+     },
+     {
+      "number": "6",
+      "truth": "IN2–",
+      "cad": "-"
+     },
+     {
+      "number": "7",
+      "truth": "OUT2",
+      "cad": ""
+     }
+    ],
+    "type_diffs": [],
+    "type_unspecified": []
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C5213",
+ "verdicts": [
+  {
+   "source": "lcsc",
+   "item": "footprint",
+   "ok": true,
+   "finding": "No land pattern is printed, so only pitch (2.54 mm), row spacing (7.62 mm) and numbering order were checked against the outline; all agree.",
+   "proof": "land pattern: outline p.64"
+  },
+  {
+   "source": "lcsc",
+   "item": "symbol",
+   "ok": false,
+   "finding": "8 of 8 pins typed 'unspecified'.",
+   "proof": "p.3"
+  },
+  {
+   "source": "stock",
+   "item": "footprint",
+   "ok": true,
+   "finding": "No land pattern is printed; DIP-8_W7.62mm is KiCad's generic footprint for this outline.",
+   "proof": "land pattern: outline p.64"
+  },
+  {
+   "source": "stock",
+   "item": "symbol",
+   "ok": true,
+   "finding": "Pin numbers and functions agree; remaining differences are naming or KiCad stacked-pin conventions.",
+   "proof": "p.3"
+  }
+ ]
+}

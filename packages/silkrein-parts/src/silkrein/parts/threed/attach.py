@@ -5,12 +5,20 @@ outer ``(footprint …)`` S-expression. We append one ``(model …)`` block
 per attached STEP, supporting three path styles:
 
 - ``"kiprjmod"`` — ``${KIPRJMOD}/<rel>`` (relative to the project containing
-  the footprint). Default for per-slug bundles.
-- ``"kicad_3dmodel_dir"`` — ``${KICAD_3DMODEL_DIR}/<lib>/<file>.step``.
-  Default for shared-library installs.
+  the footprint). Default for per-slug bundles. ``<rel>`` needs the project
+  directory: the caller gives it, or :func:`infer_project_root` finds it.
+- ``"kicad_3dmodel_dir"`` — ``${KICAD10_3DMODEL_DIR}/<lib>/<file>.step``.
+  Default for shared-library installs. KiCad looks in its own model tree, so a
+  file that is not there gets a warning.
 - ``"absolute"`` — literal absolute path. Debug / ad-hoc only.
 
-Existing blocks pointing at the same target are replaced in-place
+A model outside the project cannot be named relative to it. One in KiCad's own
+model tree is then written with KiCad's variable; any other gets its absolute
+path. An absolute path opens on this machine only and discloses its directories
+to whoever gets the library, so every one written is named in ``warnings``.
+
+Existing blocks pointing at the same target, under any name of KiCad's model
+variable, are replaced in-place
 (idempotent regeneration); other blocks are preserved untouched so
 hand-attached supplementary models survive.
 """
@@ -23,6 +31,11 @@ from pathlib import Path
 from typing import Optional
 
 from silkrein.core import sexpr
+from silkrein.core.kicad_install import (
+    MODEL_DIR_VAR,
+    MODEL_DIR_VAR_RE,
+    detect_kicad_3dmodel_dir,
+)
 
 PATH_STYLE_KIPRJMOD = "kiprjmod"
 PATH_STYLE_KICAD_3D = "kicad_3dmodel_dir"
@@ -38,6 +51,32 @@ class AttachResult:
     replaced_existing: bool      # True if we overwrote a prior block at the same target
     warnings: tuple[str, ...] = ()
     error: Optional[str] = None
+    project_root: Path | None = None   # what ${KIPRJMOD} was taken to be
+    project_root_from: str | None = None   # "given" | "kicad_pro" | "guessed"
+
+
+# --- project directory ----------------------------------------------------
+
+
+def _holds_a_project(directory: Path) -> bool:
+    try:
+        return any(directory.glob("*.kicad_pro"))
+    except OSError:                       # a directory above that may not be read
+        return False
+
+
+def infer_project_root(kicad_mod_path: Path | str) -> tuple[Path, str]:
+    """``(directory, how)`` for the project a footprint file belongs to.
+
+    ``"kicad_pro"``: the nearest directory above it that holds a
+    ``.kicad_pro``. ``"guessed"``: there is none, so the directory holding the
+    ``.pretty`` library, or the footprint's own when it is in no library.
+    """
+    here = Path(kicad_mod_path).resolve().parent
+    for directory in (here, *here.parents):
+        if _holds_a_project(directory):
+            return directory, "kicad_pro"
+    return (here.parent if here.suffix == ".pretty" else here), "guessed"
 
 
 # --- main entry point -----------------------------------------------------
@@ -56,14 +95,13 @@ def attach_model(
 ) -> AttachResult:
     """Append (or replace) a ``(model …)`` block referencing ``model_path``.
 
-    ``library_subdir`` is the directory name shown after ``${KICAD_3DMODEL_DIR}/``
+    ``library_subdir`` is the directory name shown after ``${KICAD10_3DMODEL_DIR}/``
     when ``path_style="kicad_3dmodel_dir"`` — typically the ``.3dshapes`` dir
     that holds the STEP file. Ignored for other path styles.
 
-    ``project_root`` is the directory the footprint considers "project"
-    when computing a ``${KIPRJMOD}`` relative path. Defaults to the
-    footprint's parent directory — fine for per-slug layouts where the
-    ``.kicad_mod`` and the ``.step`` live in the same folder.
+    ``project_root`` is the directory ``${KIPRJMOD}`` stands for. Defaults to
+    :func:`infer_project_root`; the result says which was used and how it was
+    found.
     """
     if path_style not in _PATH_STYLES:
         return AttachResult(
@@ -82,11 +120,21 @@ def attach_model(
             error=f"footprint not found: {mod}",
         )
 
-    model_ref = _render_path(
+    if project_root is not None:
+        root, root_from = Path(project_root), "given"
+        if not root.is_dir():
+            return AttachResult(
+                ok=False, kicad_mod_path=mod, model_ref="", replaced_existing=False,
+                error=f"project directory not found: {root}",
+            )
+    else:
+        root, root_from = infer_project_root(mod)
+
+    model_ref, warnings = _render_path(
         model=model,
         style=path_style,
         library_subdir=library_subdir,
-        project_root=Path(project_root) if project_root else mod.parent,
+        project_root=root,
     )
 
     text = mod.read_text()
@@ -100,7 +148,12 @@ def attach_model(
         base_indent=base_indent,
     )
 
-    stripped, replaced = _strip_existing_block(text, model_ref)
+    stripped, replaced = text, False
+    # The same file may have been attached earlier by its absolute path, or
+    # under another name of KiCad's model variable.
+    for ref in (model_ref, str(model.resolve()), *_other_spellings(text, model_ref)):
+        stripped, also = _strip_existing_block(stripped, ref)
+        replaced = replaced or also
     updated = _insert_before_outer_close(stripped, new_block)
     mod.write_text(updated)
 
@@ -109,10 +162,32 @@ def attach_model(
         kicad_mod_path=mod,
         model_ref=model_ref,
         replaced_existing=replaced,
+        warnings=warnings,
+        project_root=root,
+        project_root_from=root_from,
     )
 
 
 # --- path rendering -------------------------------------------------------
+
+
+def _absolute_path_warning(ref: str, why: str) -> str:
+    return (f"wrote an absolute path of this machine into the footprint "
+            f"({why}): {ref} — it opens nowhere else and discloses this "
+            "machine's directories")
+
+
+def _outside_project(model: Path, project_root: Path) -> tuple[str, str]:
+    """``(reference, warning)`` for a model ``${KIPRJMOD}`` cannot name."""
+    where = f"the model is outside the project directory {project_root}"
+    stock = detect_kicad_3dmodel_dir()
+    if stock is not None and model.is_relative_to(stock.resolve()):
+        rel = model.relative_to(stock.resolve()).as_posix()
+        ref = f"${{{MODEL_DIR_VAR}}}/{rel}"
+        return ref, f"{where}, in KiCad's own model tree: wrote {ref}"
+    ref = str(model)
+    return ref, _absolute_path_warning(
+        ref, f"{where}; copy it into the project, or give the project directory")
 
 
 def _render_path(
@@ -121,22 +196,31 @@ def _render_path(
     style: str,
     library_subdir: Optional[str],
     project_root: Path,
-) -> str:
+) -> tuple[str, tuple[str, ...]]:
+    """``(reference, warnings)``."""
     if style == PATH_STYLE_ABSOLUTE:
-        return str(model.resolve())
+        ref = str(model.resolve())
+        return ref, (_absolute_path_warning(ref, "path_style is 'absolute'"),)
 
     if style == PATH_STYLE_KIPRJMOD:
         try:
             rel = model.resolve().relative_to(project_root.resolve())
         except ValueError:
-            # Model lives outside the project tree — fall back to absolute.
-            # Caller should usually copy/symlink first; we don't second-guess.
-            return str(model.resolve())
-        return f"${{KIPRJMOD}}/{rel.as_posix()}"
+            ref, warning = _outside_project(model.resolve(), project_root)
+            return ref, (warning,)
+        return f"${{KIPRJMOD}}/{rel.as_posix()}", ()
 
     # PATH_STYLE_KICAD_3D
     subdir = library_subdir or model.parent.name
-    return f"${{KICAD_3DMODEL_DIR}}/{subdir}/{model.name}"
+    ref = f"${{{MODEL_DIR_VAR}}}/{subdir}/{model.name}"
+    tree = detect_kicad_3dmodel_dir()
+    if tree is not None and (tree / subdir / model.name).is_file():
+        return ref, ()
+    warning = (f"KiCad looks for {ref} in its own model tree, and the file is "
+               f"not there: put {subdir}/{model.name} in that tree, or set "
+               f"{MODEL_DIR_VAR} to the directory that holds {subdir}, else the "
+               "part renders and exports with no model")
+    return ref, (warning,)
 
 
 # --- indent detection -----------------------------------------------------
@@ -147,7 +231,7 @@ def _detect_indent_style(text: str) -> tuple[str, str]:
 
     The ``.kicad_mod`` files we see in the wild use either:
     - **tab** indentation (UL bundles): outer items at one tab, nested at two
-    - **2-space** indentation (KicadModTree emitter): outer at 2 spaces
+    - **2-space** indentation (older generators): outer at 2 spaces
 
     Returns the per-level unit and the leading indent of top-level items
     inside ``(footprint …)``. Defaults to 2-space if we can't tell.
@@ -216,6 +300,17 @@ def _format_model_block(
 
 
 _MODEL_HEADER_RE = re.compile(r'^\s*\(model\s+"([^"]+)"', re.M)
+
+
+def _other_spellings(text: str, model_ref: str) -> list[str]:
+    """The references in ``text`` that name ``model_ref``'s file in KiCad's
+    model tree through another of that tree's variable names."""
+    wanted = MODEL_DIR_VAR_RE.match(model_ref)
+    if wanted is None:
+        return []
+    found = {m.group(1) for m in _MODEL_HEADER_RE.finditer(text)}
+    return [ref for ref in sorted(found - {model_ref})
+            if (m := MODEL_DIR_VAR_RE.match(ref)) and m.group(2) == wanted.group(2)]
 
 
 def _strip_existing_block(text: str, model_ref: str) -> tuple[str, bool]:
@@ -288,4 +383,5 @@ __all__ = [
     "PATH_STYLE_KICAD_3D",
     "PATH_STYLE_KIPRJMOD",
     "attach_model",
+    "infer_project_root",
 ]

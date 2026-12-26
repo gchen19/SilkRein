@@ -128,6 +128,7 @@ def _convert(geometry, net, tips) -> None:
         geometry.labels.append(LabelGlyph(
             at=tip, net=net.name, rotation=float(rotation_for_label_outward(ow)),
             justify=justify_for_label_outward(ow)))
+        have.append(tip)               # #455: stacked pins share one label
 
 
 class _Sheet:
@@ -198,7 +199,7 @@ def destrike_trunks(geometry, parts, catalog, circuit, spec,
         return []
     nets = _convertible(geometry, circuit, driven_power_nets)
     counts = {n: c for n, c in strikes_by_net(geometry).items() if n in nets}
-    if not counts:
+    if not counts or work_bound.cut("trunk_destrike"):      # #768: no time to read it
         return []
     sheet = _Sheet(geometry, parts, catalog, circuit, spec, driven_power_nets, net_intent)
     try:
@@ -218,7 +219,9 @@ def destrike_trunks(geometry, parts, catalog, circuit, spec,
         _convert(geometry, nets[name], tips)
         try:
             new = sheet.read()
-            ok = _no_worse(new, best) and sheet.partition() == base_part
+            # #768: a read the clock cut (its promotion took first choices) judges nothing
+            ok = (_no_worse(new, best) and sheet.partition() == base_part
+                  and not work_bound.cut("trunk_destrike"))
         except Exception:
             new, ok = None, False
         if diag is not None:

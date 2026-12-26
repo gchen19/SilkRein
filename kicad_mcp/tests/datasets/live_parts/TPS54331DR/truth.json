@@ -1,0 +1,569 @@
+{
+ "part": "TPS54331DR",
+ "order_code": "TPS54331DR",
+ "status": "active",
+ "status_page": 29,
+ "datasheet": {
+  "title": "TPS54331 3-A, 28-V Input, Step Down DC-DC Converter With Eco-mode",
+  "doc_number": "SLVS839H",
+  "revision": "H (October 2023)",
+  "pages": 41
+ },
+ "package": {
+  "code": "D",
+  "drawing_number": "D0008A (4214825/C 02/2019)",
+  "name": "SOIC, 8-pin, 1.75 mm max height",
+  "pin_count": 8,
+  "order_code_page": 29,
+  "outline_pages": [
+   38
+  ],
+  "land_pattern_pages": [
+   39
+  ],
+  "stencil_pages": [
+   40
+  ]
+ },
+ "outline": {
+  "units": "mm",
+  "outline_views_numbered": "top",
+  "dims": [
+   {
+    "symbol": "overall_width",
+    "meaning": "lead tip to lead tip",
+    "min": 5.8,
+    "nom": null,
+    "max": 6.19,
+    "page": 38,
+    "note": ".228-.244 in TYP; controlling dimensions are in inches"
+   },
+   {
+    "symbol": "body_length",
+    "meaning": "body length along pin rows",
+    "min": 4.81,
+    "nom": null,
+    "max": 5.0,
+    "page": 38,
+    "note": ".189-.197 in, NOTE 3 (excludes mold flash)"
+   },
+   {
+    "symbol": "body_width",
+    "meaning": "body width",
+    "min": 3.81,
+    "nom": null,
+    "max": 3.98,
+    "page": 38,
+    "note": ".150-.157 in, NOTE 4 (excludes interlead flash)"
+   },
+   {
+    "symbol": "pitch",
+    "meaning": "lead pitch (6X, basic)",
+    "min": null,
+    "nom": 1.27,
+    "max": null,
+    "page": 38,
+    "note": ".050 in"
+   },
+   {
+    "symbol": "row_span",
+    "meaning": "first to last lead in a row (2X, basic)",
+    "min": null,
+    "nom": 3.81,
+    "max": null,
+    "page": 38,
+    "note": ".150 in"
+   },
+   {
+    "symbol": "lead_width",
+    "meaning": "lead width (8X)",
+    "min": 0.31,
+    "nom": null,
+    "max": 0.51,
+    "page": 38,
+    "note": ".012-.020 in"
+   },
+   {
+    "symbol": "height",
+    "meaning": "max height above seating plane",
+    "min": null,
+    "nom": null,
+    "max": 1.75,
+    "page": 38,
+    "note": ".069 in MAX"
+   },
+   {
+    "symbol": "standoff",
+    "meaning": "standoff",
+    "min": 0.11,
+    "nom": null,
+    "max": 0.25,
+    "page": 38,
+    "note": ".004-.010 in"
+   },
+   {
+    "symbol": "lead_thickness",
+    "meaning": "lead thickness TYP",
+    "min": 0.13,
+    "nom": null,
+    "max": 0.25,
+    "page": 38,
+    "note": ".005-.010 in"
+   },
+   {
+    "symbol": "foot_length",
+    "meaning": "lead foot length",
+    "min": 0.41,
+    "nom": null,
+    "max": 1.27,
+    "page": 38,
+    "note": ".016-.050 in"
+   },
+   {
+    "symbol": "lead_reference_length",
+    "meaning": "lead tip to body edge, reference",
+    "min": null,
+    "nom": 1.04,
+    "max": null,
+    "page": 38,
+    "note": "(.041) in, reference"
+   },
+   {
+    "symbol": "gauge_plane",
+    "meaning": "gauge plane offset (basic)",
+    "min": null,
+    "nom": 0.25,
+    "max": null,
+    "page": 38,
+    "note": ".010 in"
+   },
+   {
+    "symbol": "coplanarity",
+    "meaning": "coplanarity",
+    "min": null,
+    "nom": null,
+    "max": 0.1,
+    "page": 38,
+    "note": ".004 in"
+   }
+  ]
+ },
+ "land_pattern": {
+  "printed": true,
+  "page": 39,
+  "drawing_view": "top",
+  "numbers_printed": true,
+  "pads": [
+   {
+    "number": "1",
+    "x": -2.7,
+    "y": -1.905,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "2",
+    "x": -2.7,
+    "y": -0.635,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "3",
+    "x": -2.7,
+    "y": 0.635,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "4",
+    "x": -2.7,
+    "y": 1.905,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "5",
+    "x": 2.7,
+    "y": 1.905,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "6",
+    "x": 2.7,
+    "y": 0.635,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "7",
+    "x": 2.7,
+    "y": -0.635,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "8",
+    "x": 2.7,
+    "y": -1.905,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   }
+  ],
+  "exposed_pad": null,
+  "thermal_vias": {
+   "count": 0,
+   "drill": null,
+   "positions": [],
+   "optional": null,
+   "note": "none; the D package has no exposed pad"
+  },
+  "paste": {
+   "stencil_thickness": 0.125,
+   "openings": [
+    {
+     "x": -2.7,
+     "y": -1.905,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -2.7,
+     "y": -0.635,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -2.7,
+     "y": 0.635,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -2.7,
+     "y": 1.905,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 2.7,
+     "y": 1.905,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 2.7,
+     "y": 0.635,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 2.7,
+     "y": -0.635,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 2.7,
+     "y": -1.905,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    }
+   ],
+   "coverage_pct": null,
+   "page": 40,
+   "note": "Printed openings are the same size as the lands (8X 1.55 x 0.6, R0.05, 5.4 column spacing); no coverage percentage printed"
+  },
+  "numbering_direction": "ccw",
+  "pin1_corner": "top-left",
+  "derivation": "Origin at the crossing of the two printed SYMM axes. x = +/-5.4/2 = +/-2.7. y = +/-1.27/2, +/-3*1.27/2 = +/-0.635, +/-1.905. Pad 8X 1.55 x 0.6, R0.05 TYP. Corner numbers 1, 4, 5, 8 are printed; the others are interpolated. View is not labelled; the numbering agrees with the outline and the 'Top View' pinout on page 3. Solder mask: 0.07 MAX all around (NSMD) or 0.07 MIN (SMD). Drawing scale 8X."
+ },
+ "keepouts": [],
+ "mounting_holes": [],
+ "height_max": {
+  "value": 1.75,
+  "page": 38
+ },
+ "pins": [
+  {
+   "number": "1",
+   "name": "BOOT",
+   "type": "passive",
+   "datasheet_type": "output",
+   "evidence": "I/O: O. 'A 0.1-uF bootstrap capacitor is required between the BOOT and PH pins.'",
+   "page": 3
+  },
+  {
+   "number": "2",
+   "name": "VIN",
+   "type": "power_in",
+   "evidence": "I/O: I. 'This pin is the 3.5-V to 28-V input supply voltage.'",
+   "page": 3
+  },
+  {
+   "number": "3",
+   "name": "EN",
+   "type": "input",
+   "evidence": "I/O: I. 'This pin is the enable pin. To disable, pull below 1.25 V. Float this pin to enable.'",
+   "page": 3
+  },
+  {
+   "number": "4",
+   "name": "SS",
+   "type": "passive",
+   "datasheet_type": "input",
+   "evidence": "I/O: I. 'This pin is slow-start pin. An external capacitor connected to this pin sets the output rise time.'",
+   "page": 3
+  },
+  {
+   "number": "5",
+   "name": "VSENSE",
+   "type": "input",
+   "evidence": "I/O: I. 'This pin is the inverting node of the transconductance (gm) error amplifier.'",
+   "page": 3
+  },
+  {
+   "number": "6",
+   "name": "COMP",
+   "type": "passive",
+   "datasheet_type": "output",
+   "evidence": "I/O: O. 'This pin is the error-amplifier output and the input to the PWM comparator.'",
+   "page": 3
+  },
+  {
+   "number": "7",
+   "name": "GND",
+   "type": "power_in",
+   "evidence": "I/O: -. 'Ground pin'",
+   "page": 3
+  },
+  {
+   "number": "8",
+   "name": "PH",
+   "type": "power_out",
+   "datasheet_type": "output",
+   "evidence": "I/O: O. 'The PH pin is the source of the internal high-side power MOSFET.'",
+   "page": 3
+  }
+ ],
+ "exposed_pad_connection": null,
+ "application": {
+  "figure": "Figure 8-1. Typical Application Schematic",
+  "page": 14,
+  "pin_sides": {
+   "left": [
+    "BOOT",
+    "VIN",
+    "EN",
+    "SS"
+   ],
+   "right": [
+    "PH",
+    "GND",
+    "COMP",
+    "VSENSE"
+   ],
+   "top": [],
+   "bottom": []
+  },
+  "external_parts": [
+   {
+    "ref": "C1",
+    "value": "4.7 uF",
+    "between": [
+     "VIN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C2",
+    "value": "4.7 uF",
+    "between": [
+     "VIN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C3",
+    "value": "0.01 uF",
+    "between": [
+     "VIN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "R1",
+    "value": "332 k",
+    "between": [
+     "VIN",
+     "EN"
+    ]
+   },
+   {
+    "ref": "R2",
+    "value": "68.1 k",
+    "between": [
+     "EN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C4",
+    "value": "0.1 uF",
+    "between": [
+     "BOOT",
+     "PH"
+    ]
+   },
+   {
+    "ref": "C5",
+    "value": "0.01 uF",
+    "between": [
+     "SS",
+     "GND"
+    ]
+   },
+   {
+    "ref": "D1",
+    "value": "B340A",
+    "between": [
+     "GND (anode)",
+     "PH (cathode)"
+    ]
+   },
+   {
+    "ref": "L1",
+    "value": "6.8 uH",
+    "between": [
+     "PH",
+     "VOUT"
+    ]
+   },
+   {
+    "ref": "C8",
+    "value": "47 uF",
+    "between": [
+     "VOUT",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C9",
+    "value": "47 uF",
+    "between": [
+     "VOUT",
+     "GND"
+    ]
+   },
+   {
+    "ref": "R4",
+    "value": "0 ohm",
+    "between": [
+     "VOUT",
+     "R5"
+    ]
+   },
+   {
+    "ref": "R5",
+    "value": "10.2 k",
+    "between": [
+     "R4",
+     "VSENSE"
+    ]
+   },
+   {
+    "ref": "R6",
+    "value": "3.24 k",
+    "between": [
+     "VSENSE",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C6",
+    "value": "1000 pF",
+    "between": [
+     "COMP",
+     "R3"
+    ]
+   },
+   {
+    "ref": "R3",
+    "value": "29.4 k",
+    "between": [
+     "C6",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C7",
+    "value": "47 pF",
+    "between": [
+     "COMP",
+     "GND"
+    ]
+   }
+  ]
+ },
+ "uncertain": [
+  {
+   "path": "pins[0].type",
+   "reason": "BOOT is a bootstrap pin; I/O column says O. passive by the rule in REPORT.md (#743)."
+  },
+  {
+   "path": "pins[3].type",
+   "reason": "SS is a capacitor programming pin; I/O column says I. passive by the rule in REPORT.md (#743)."
+  },
+  {
+   "path": "pins[5].type",
+   "reason": "COMP: I/O column says O, but the text also calls it the PWM comparator input. passive by the rule in REPORT.md (#743)."
+  },
+  {
+   "path": "pins[7].type",
+   "reason": "PH is the switch node; I/O column says O. power_out by the rule in REPORT.md (#794)."
+  },
+  {
+   "path": "application.pin_sides",
+   "reason": "Pin 5 is drawn as VSNS in Figure 8-1 and as VSENSE in the pin table; the pin-table name is used."
+  }
+ ],
+ "reconciliation": {
+  "method": "two independent transcriptions of the PDF, compared field by field; every difference settled on the page",
+  "settled": [
+   "No disagreement on pads, pins or exposed pad; only labels differed."
+  ]
+ }
+}

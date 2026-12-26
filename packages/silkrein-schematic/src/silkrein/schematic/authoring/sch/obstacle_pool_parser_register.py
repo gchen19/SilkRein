@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 from typing import Optional
 
+from silkrein.core.authoring.sch.support_pins import is_erc_marker
 from silkrein.core.sexpr import tag_of
 
 from .annotation_collisions import (
@@ -761,6 +762,15 @@ def _register_wire(node: list, pool: ObstaclePool, *, wire_idx: int) -> None:
 LABEL_BOTTOM_LIFT_MM = 0.87
 
 
+def _flag_shape(node: list) -> str:
+    """The ``(shape …)`` token of a global / hierarchical label node ("" without one)."""
+    shape = _find_atom(node, "shape")
+    if shape is None or len(shape) < 2:
+        return ""
+    tok = shape[1]
+    return tok.value() if hasattr(tok, "value") else str(tok)
+
+
 def _register_label(
     node: list, pool: ObstaclePool, *, label_idx: int, kind: Kind,
 ) -> None:
@@ -829,6 +839,7 @@ def _register_label(
         bbox_at_rotation=table,
         justify=justify,
         lift_mm=lift,
+        flag_shape=_flag_shape(node) if has_hex else "",
     )
     try:
         pool.add(ob)
@@ -841,7 +852,7 @@ def _register_free_text(node: list, pool: ObstaclePool, *, label_idx: int) -> No
         return
     text = node[1]
     at_node = _find_atom(node, "at")
-    if at_node is None:
+    if at_node is None or is_erc_marker(text):          # #743: KiCad draws a marker as nothing
         return
     x, y, rot = _xyr(at_node)
     # Extract font size from (effects (font (size W H))). Defaults to

@@ -23,14 +23,15 @@ from .board_spec_rules import (
     _base_stackup,
     resolve_design_rules,
 )
+from .fab_capabilities import fab_floor
 from .impedance_width import back_solves_heights, holds_stackup, solve_impedance_widths
 
 
 def resolve_stackup(board: BoardSpec) -> list[StackupLayer]:
     """The stackup the emitter writes: the base stackup, with dielectric heights
     back-solved to hit each ``impedance_target`` when ``controlled_impedance``
-    is set. With no targets (or CI off) this is the base stackup unchanged, so
-    the byte-identical canary holds; so is ``impedance_solve: "width"`` (SR-2555)."""
+    is set and ``impedance_solve`` is ``"height"``. Otherwise (no targets, CI off,
+    or the default width solve) this is the base stackup unchanged."""
     if back_solves_heights(board):
         return solve_impedance_stackup(board)["stackup"]
     return _base_stackup(board)
@@ -99,7 +100,7 @@ def solve_impedance_stackup(board: BoardSpec, *,
     The returned ``stackup`` is a fresh list — the shared profile defaults are
     never mutated.
 
-    ``board.impedance_solve: "width"`` (SR-2555) holds the stackup and solves the
+    ``board.impedance_solve: "width"``, the default, holds the stackup and solves the
     widths instead (:func:`.impedance_width.solve_impedance_widths`).
     """
     if holds_stackup(board):
@@ -266,11 +267,12 @@ def solve_impedance_stackup(board: BoardSpec, *,
     # a buildable thickness, use this one instead").
     final_thickness = sum(l.thickness_mm for l in stackup)
     profile = FAB_PROFILES.get(board.fab_profile or _DEFAULT_PROFILE_KEY)
-    if profile is not None and final_thickness < profile.min_board_thickness_mm - 1e-9:
+    thinnest = fab_floor(profile, "min_board_thickness_mm") if profile is not None else None
+    if thinnest is not None and final_thickness < thinnest - 1e-9:
         hint = _impedance_thickness_hint(board, profile)
         warnings.append(
             f"back-solved board thickness {final_thickness:.4f}mm is BELOW the "
-            f"{profile.key} laminate floor of {profile.min_board_thickness_mm}mm "
+            f"{profile.key} laminate floor of {thinnest}mm "
             f"— rigid FR4 is not made this thin, so this stackup cannot be "
             f"manufactured as specified" + (f"; {hint}" if hint else "")
         )
@@ -280,10 +282,8 @@ def solve_impedance_stackup(board: BoardSpec, *,
         "base_thickness_mm": round(base_thickness, 4),
         "thickness_mm": round(final_thickness, 4),
         "manufacturable_thickness": (
-            profile is None
-            or final_thickness >= profile.min_board_thickness_mm - 1e-9),
-        "min_board_thickness_mm": (
-            profile.min_board_thickness_mm if profile is not None else None),
+            thinnest is None or final_thickness >= thinnest - 1e-9),
+        "min_board_thickness_mm": thinnest,
         "targets": targets_report,
         "warnings": warnings,
     }
@@ -304,7 +304,8 @@ def _impedance_thickness_hint(board: BoardSpec, profile: FabProfile) -> str:
 
         stackup = _base_stackup(board)
         copper_total = sum(l.thickness_mm for l in stackup if l.kind == "copper")
-        headroom = profile.min_board_thickness_mm - copper_total
+        thinnest = fab_floor(profile, "min_board_thickness_mm")
+        headroom = thinnest - copper_total
         if headroom <= 0.0:
             return ""
         si = analysis_stack(board, stackup)
@@ -325,7 +326,7 @@ def _impedance_thickness_hint(board: BoardSpec, profile: FabProfile) -> str:
             asked = f" (not {float(width):g}mm)" if width is not None else ""
             parts.append(
                 f"{net!r} needs ~{achievable:.2f}mm of width{asked} to hit "
-                f"{float(z0_raw):g}Ω at {profile.min_board_thickness_mm}mm")
+                f"{float(z0_raw):g}Ω at {thinnest}mm")
         return "; ".join(parts)
     except Exception:  # noqa: BLE001 — a hint must never sink the real error
         return ""

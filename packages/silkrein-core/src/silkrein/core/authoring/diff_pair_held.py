@@ -1,6 +1,6 @@
 """SR-2555 — a differential target on a stackup that does not move: width AND gap.
 
-``board.impedance_solve: "width"`` holds the stackup as published
+``board.impedance_solve: "width"``, the default, holds the stackup as published
 (:mod:`.impedance_width`). A pair on it has two unknowns, so a declared
 differential ``impedance_targets`` entry is solved by one stated rule
 (:data:`GAP_RULE`):
@@ -29,7 +29,7 @@ mask where the stackup declares one. Cost: at most :data:`MAX_WIDTH_SOLVES`
 width solve per target (about 2 s each on a loaded box, SR-3148) plus at most
 :data:`MAX_EVALUATIONS` single evaluations of the pair model.
 
-Without ``impedance_solve: "width"``, and for a class's built-in default target
+With ``impedance_solve: "height"``, and for a class's built-in default target
 that no entry declares, :mod:`.diff_pair_impedance` solves as it did — until
 that solve lands below a floor (SR-3161): then the target comes here too
 (:func:`bounded_class_target`), starting from the class's template gap.
@@ -68,15 +68,12 @@ def pair_floors(board, design_rules=None) -> dict:
     floor clamp (:func:`.impedance_width.width_floor`)."""
     from .board_spec_fabs import get_fab_profile
     from .board_spec_rules import resolve_design_rules
+    from .fab_capabilities import sourced_floor
     from .impedance_width import width_floor
     dr = design_rules or resolve_design_rules(board)
     track, track_source = width_floor(board, dr)
     profile = get_fab_profile(board.fab_profile)
-    if dr.min_clearance_mm > profile.min_clearance_mm:
-        gap, gap_source = dr.min_clearance_mm, "board.design_rules.min_clearance_mm"
-    else:
-        gap, gap_source = (profile.min_clearance_mm,
-                           f"fab profile {profile.key} min_clearance_mm")
+    gap, gap_source = sourced_floor(profile, "min_clearance_mm", dr.min_clearance_mm)
     return {"track_mm": track, "track_source": track_source,
             "gap_mm": gap, "gap_source": gap_source}
 

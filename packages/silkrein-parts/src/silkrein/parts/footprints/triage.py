@@ -22,14 +22,68 @@ Three layers, all offline-testable:
          ],
          "package_ceiling": "SOT-23-5",
          "availability": {"min_stock": 1, "lifecycle": "active"},
-         "priorities": ["package", "dropout_voltage", "stock"]
+         "priorities": ["package", "dropout_voltage", "stock"],
+         "build": {"boards": 500, "qty_per_board": 2, "attrition_pct": 3},
+         "currency": {"base": "USD", "rates": {"EUR": 1.08}},
+         "operating_point": {
+           "input_voltage":  {"value": 5, "tolerance_pct": 10, "unit": "V"},
+           "output_voltage": {"value": 3.3, "unit": "V"},
+           "load_current":   {"min": 1, "max": 300, "unit": "mA"},
+           "ambient":        {"min": -20, "max": 60, "unit": "C"}},
+         "board": {
+           "area": {"value": 2500, "unit": "mm2"}, "layers": 4,
+           "outer_copper": {"value": 1, "unit": "oz"},
+           "inner_copper": {"value": 0.5, "unit": "oz"},
+           "vias": {"count": 9, "drill": {"value": 0.3, "unit": "mm"}}}
        }
+
+   A key that is not in this shape is an error at every level (#590).
+
+   ``build`` (optional, #579) judges price and stock at the pieces the run
+   needs; ``currency`` (optional) gives rates for a list priced in several.
+
+   ``operating_point`` (optional, #590) is where the project runs the part. Its
+   keys are ``supply`` (rail to rail) or ``input_voltage`` (a regulator's),
+   ``output_voltage``, ``load_current``, ``frequency``, ``input_common_mode``
+   (from the negative rail), ``gate_voltage`` (a MOSFET's, #591) and ``ambient``,
+   each one value with an optional ``tolerance_pct``, or a ``min`` and ``max`` that
+   must both be covered. Values given there are read before others; one given only
+   elsewhere is ``marginal`` (:mod:`.triage_conditions` has the rules). An
+   ``output_current >= 300 mA`` without a stated load still means that a dropout
+   ``@ 10mA`` is not enough.
+
+   An amplifier's ``closed_loop_gain`` (V/V, no unit; -1 for an inverting stage) is held to
+   its ``min_stable_gain``, which only a datasheet gives (:mod:`.triage_stability`). For an
+   ``mlcc`` the supply, the input or the output voltage is the one across it, and a class-II
+   part's ``capacitance`` is ``marginal`` until its record says what is left there
+   (:mod:`.triage_bias`, #713).
+
+   A supply range that is given at 25 °C alone holds where the part operates (#723).
+
+   A constraint on ``switch_current_limit`` may say ``"senses": "peak"`` or ``"valley"``, as
+   ``current_limit`` of ``compare_solutions`` does: a limit on the other current, or on one
+   that is not said, is then ``marginal`` (#727).
+
+   ``board`` (optional, #594) is what cools the part, for the three fields that are
+   computed and not looked up: ``power_loss``, ``junction_temperature`` and
+   ``junction_margin`` (:mod:`.triage_thermal`; :mod:`.triage_board` has the shape, and
+   that of the ``part_thermal`` argument with what only a part's datasheet says).
+
+   ``height_mm`` and ``area_mm2`` (#595) are fields of every class, in the unit their names
+   say, for a ``<=`` limit and for ranking (:mod:`.triage_size`). A limit has no marginal
+   band, and an unknown size is marginal and ranks last.
 
    Ops: ``==`` / ``<=`` / ``>=`` / ``range`` (value ``[lo, hi]``) / ``enum``
    (value ``[allowed, ...]``). ``unit`` normalizes the value (mV → V) so specs
    can be written in whatever unit is natural. ``priorities`` name canonical
    fields and/or the specials ``package`` / ``stock`` / ``price`` /
-   ``lifecycle``.
+   ``lifecycle``; a field where neither more nor less is better
+   (``output_voltage``) needs a constraint to be ranked on (#577). An operating
+   span (``supply_voltage_v``) takes only ``==`` / ``range``, and operating
+   limits have no marginal band unless ``tolerance`` is given (#578).
+   ``output_voltage == 1.8`` asks whether a regulator can produce 1.8 V: a part
+   fixed there and an adjustable part whose range covers it both meet it, and
+   each entry's ``output`` says which kind it is (#582).
 
 2. **Constraint engine** — evaluates a candidate's extracted fields against
    every constraint and records a per-constraint check. A candidate *fails*
@@ -42,12 +96,19 @@ Three layers, all offline-testable:
    name → canonical field + parser), not code per class. The attribute names
    mirror DigiKey Product Search V4 ``ParameterText`` strings as parsed by
    ``digikey._parse_part_listings`` (the ``opamp``/``adc`` names were captured
-   from live V4 payloads on 2026-07-11 — see ``tests/data/triage/``). Adding
-   a class is a data addition to ``CLASS_ATTRIBUTE_MAPS``.
+   from live V4 payloads on 2026-07-11, which are not in this repository). Adding a
+   class is a data addition to
+   ``CLASS_ATTRIBUTE_MAPS`` (:mod:`.triage_classes`, which says which names are
+   unverified), and each field gets its better direction in
+   :mod:`.triage_directions`. With datasheet tables, every quantity a table states
+   can be constrained and ranked on too (#591).
 
-Ranking orders survivors (meets before marginal) by the spec's priority list,
+Ranking orders survivors (meets before marginal; among the marginal, those whose
+values all pass but are not all given at the operating point first) by the spec's
+priority list, a value given at the operating point before one that is not,
 then always by stock desc → price asc → lifecycle → MPN for a deterministic
 total order, and emits a "why this one over the next" delta per ranked item.
+Without a ``build`` the price is that of ONE piece, and the result says so.
 
 ``triage_parts(spec, candidates=None)`` is the MCP-facing entry point:
 candidates may be supplied directly (``PartListing``-shaped dicts — fully
@@ -70,6 +131,7 @@ __all__ = [
     "normalize_package",
     "package_area",
     "package_fits",
+    "package_size",
     "Constraint",
     "AvailabilityFloor",
     "PartRequirement",
@@ -102,9 +164,13 @@ from silkrein.parts.footprints.triage_attributes import (
     _SI_MULT,
     CLASS_ATTRIBUTE_MAPS,
     AttributeSpec,
+    Reading,
     _parse_attribute,
     extract_fields,
+    field_readings,
+    least_favourable,
     parse_memory_kb,
+    stated_quantities,
 )
 from silkrein.parts.footprints.triage_checks import (
     _LIFECYCLE_FAIL,
@@ -119,7 +185,10 @@ from silkrein.parts.footprints.triage_checks import (
     _interval_display,
     _is_interval,
     _numeric_check,
+    describe_output,
     evaluate_candidate,
+    set_point,
+    settle_fields,
 )
 from silkrein.parts.footprints.triage_model import (
     VALID_OPS,
@@ -135,11 +204,15 @@ from silkrein.parts.footprints.triage_packages import (
     _PACKAGE_ALIASES,
     _PACKAGE_AREA,
     _PACKAGE_FAMILIES,
+    _PACKAGE_OUTLINE,
     _PIN_PREFIX_RE,
+    PackageSize,
     _clean_package_token,
     normalize_package,
     package_area,
     package_fits,
+    package_size,
+    packages_agree,
 )
 from silkrein.parts.footprints.triage_ranking import (
     _AXIS_VERB,

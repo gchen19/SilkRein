@@ -24,8 +24,10 @@ controlled-impedance design asks before fab:
 * The reference plane is assumed to be the **adjacent copper layer** in the
   stackup (the standard assumption). We don't verify that layer is actually a
   solid pour on the trace's footprint — a shaped/split plane breaks the model.
-* Differential spacing isn't extracted from the routed geometry (that needs
-  coupled-segment analysis); pass ``diff_spacing_mm`` to get a Zdiff number.
+* A pair's gap and coupled length are measured from the copper (#687,
+  :mod:`.impedance_pairs`) where the project records a differential target or
+  the caller passes ``diff_spacing_mm``. The Zdiff is the coupled part's; the
+  fan-outs are measured (``uncoupled_length_mm``), not modelled.
 """
 from __future__ import annotations
 
@@ -45,12 +47,12 @@ from silkrein.core.analysis.length_match import (  # noqa: F401
     _delay_keys,
     _delay_summary,
     _fallback_eps_eff,
-    _find_diff_pairs,
     _line_delay_ps,
     _net_geometry,
     _resolve_geometry,
     _skew_keys,
     analyze_length_match,
+    find_diff_pairs,
 )
 from silkrein.core.analysis.mask_material import mask_warning_keys
 from silkrein.core.analysis.mask_openings import (
@@ -58,6 +60,7 @@ from silkrein.core.analysis.mask_openings import (
     open_length_mm,
     section_keys,
 )
+from silkrein.core.analysis.net_lookup import by_board_net, roll_up
 
 # The closed-form models and the stackup reader live in :mod:`.tline` (SR-3087);
 # every name is re-exported so ``from .impedance import X`` keeps working.
@@ -147,6 +150,15 @@ from silkrein.core.analysis.tline import (  # noqa: F401
     stripline_z0,
 )
 
+from .impedance_pairs import (
+    PairTarget,
+    RecordedPairs,
+    coupling_entry,
+    grade_pair,
+    pair_findings,
+    recorded_pairs,
+    ungrade_legs,
+)
 from .pdn import _parse_pcb
 
 DEFAULT_TARGET_Z0_OHM = 50.0
@@ -357,13 +369,30 @@ def _pair_opening(entry: dict, rp: dict, rn: dict) -> dict:
     return out
 
 
-def _diff_pairs_report(nets_report: list[dict], names: list[str], stackup: list,
-                       diff_spacing_mm: float | None, **overrides) -> list[dict]:
-    """The ``diff_pairs`` entries: each polarity-named pair's legs, its skew on
-    the lines' own delays and, with ``diff_spacing_mm``, its Zdiff."""
+def _report_pairs(names: list[str], recorded: RecordedPairs
+                  ) -> list[tuple[tuple[str, str], PairTarget | None]]:
+    """The pairs to report: the recorded ones, then each polarity-named pair
+    that shares no net with them."""
+    legs = recorded.legs
+    return [(t.pair, t) for t in recorded.pairs] + [
+        (p, None) for p in find_diff_pairs(names) if not legs.keys() & set(p)]
+
+
+def _diff_pairs_report(nets_report: list[dict], name_to_id: dict[str, int], stackup: list,
+                       diff_spacing_mm: float | None, *, pcb: tuple, targets: dict,
+                       tolerance_pct: float, warnings: list[str], **overrides
+                       ) -> tuple[list[dict], list[bool], list[dict]]:
+    """``(the diff_pairs entries, the recorded pairs' verdicts, their
+    not_checked rows)``. An entry is a pair's legs, its skew on the lines' own
+    delays and, with a recorded target or ``diff_spacing_mm``, its measured
+    coupling and Zdiff; a recorded target adds the verdict (#687) and takes the
+    single-ended one off the legs ``targets`` does not name. ``pcb`` is the
+    board's ``(path, tracks)``; ``warnings`` is added to."""
+    path, tracks = pcb
+    recorded = recorded_pairs(path, list(name_to_id))
     report_by_net = {r["net"]: r for r in nets_report}
     diff_report: list[dict] = []
-    for pos, neg in _find_diff_pairs(names):
+    for (pos, neg), target in _report_pairs(list(name_to_id), recorded):
         rp, rn = report_by_net.get(pos), report_by_net.get(neg)
         if rp is None or rn is None:
             continue
@@ -376,16 +405,34 @@ def _diff_pairs_report(nets_report: list[dict], names: list[str], stackup: list,
             "length_skew_mm": round(abs(rp["length_mm"] - rn["length_mm"]), 3),
             **_skew_keys([rp, rn]),
         }
-        if diff_spacing_mm is not None:
-            geo = _resolve_geometry(stackup, rp["layer"], **overrides)
-            if geo is not None:
-                entry.update(_pair_reading(geo, rp["width_mm"], diff_spacing_mm))
-                entry.update(_pair_opening(entry, rp, rn))
+        geo = _resolve_geometry(stackup, rp["layer"], **overrides)
+        if geo is not None:
+            keys, notes = coupling_entry(
+                tracks, (name_to_id[pos], name_to_id[neg]), target, diff_spacing_mm,
+                lambda gap, geo=geo, width=rp["width_mm"]: _pair_reading(geo, width, gap))
+            entry.update(keys)
+            entry.update(_pair_opening(entry, rp, rn))
+            warnings += [f"pair {pos} / {neg}: {n}" for n in notes]
+            if target is not None and keys:
+                grade_pair(entry, target, tolerance_pct)
         diff_report.append(entry)
-    return diff_report
+    verdicts, not_checked, said = pair_findings(diff_report, recorded)
+    warnings += said
+    ungrade_legs([r for r in nets_report if r["net"] not in targets], recorded)
+    return diff_report, verdicts, not_checked
 
 
 # --- public analyses -------------------------------------------------------
+
+
+def _ungraded(asked: list[str], nets_report: list[dict], routed: set[str]) -> list[dict]:
+    """``not_checked`` rows for the board nets ``asked`` about by name that the
+    report holds no row for."""
+    got = {r["net"] for r in nets_report}
+    return [{"net": n, "why": f"net {n!r} " + (
+                "is routed but was not graded: a power net with no target, or no "
+                "stackup geometry for its layer" if n in routed else "is unrouted")}
+            for n in dict.fromkeys(asked) if n not in got]
 
 
 def analyze_impedance(
@@ -410,8 +457,16 @@ def analyze_impedance(
     skipped unless ``include_power`` or an explicit target is given.
 
     Differential pairs (detected by polarity-token naming) are reported as a
-    group with each leg's Z0 + the routed-length skew between them; a Zdiff is
-    added when ``diff_spacing_mm`` is supplied. A board with no stackup is
+    group with each leg's Z0 + the routed-length skew between them. A pair
+    whose class records a target (the ``.kicad_dru`` / ``.kicad_pro`` beside
+    the board, #687) is graded on it: its gap and coupled length are measured
+    from the copper (``measured_gap_mm``, ``coupled_fraction``,
+    ``uncoupled_length_mm``), its Zdiff is read at that gap, and a pair that is
+    not coupled has ``status: "not_coupled"``, no Zdiff and ``within_tolerance:
+    False``. Its legs then carry ``graded_as_pair`` and no single-ended
+    verdict, unless ``targets`` names them. ``diff_spacing_mm`` is the gap to
+    look for on a pair with no recorded target: the same measurement and the
+    same refusal, without a verdict. A board with no stackup is
     solved on the emitter's default stack (``stackup_source:
     "assumed_default"`` + a warning, SR-2554) unless the caller passes
     ``dielectric_height_mm`` + ``dielectric_eps_r`` (+ optional
@@ -437,8 +492,16 @@ def analyze_impedance(
     (SR-3037); it counts as NOT within tolerance and is named in
     ``outside_model_range``.
 
+    ``targets`` / ``coplanar_gaps`` keys find a net with or without its leading
+    ``/``. A key that finds none, a second key for one net with another value, a
+    gap that was not used (the line is not on an outer layer), a named net with
+    no graded row, and a signal net whose stackup geometry cannot be resolved
+    are listed in ``not_checked``
+    (``{net, why}``, #636); ``all_within_tolerance`` is then ``None`` unless a
+    graded net fails, and ``None`` when no net was graded.
+
     Returns ``{ok, nets: [...], diff_pairs: [...], all_within_tolerance,
-    worst, outside_model_range, warnings}``.
+    not_checked, worst, outside_model_range, warnings}``.
     """
     pcb = _parse_pcb(pcb_path)
     tracks = pcb["tracks"]
@@ -446,10 +509,13 @@ def analyze_impedance(
     name_to_id = {name: nid for nid, name in net_names.items()}
     stackup, stack_prov, warnings = _analysis_stackup(
         pcb_path, dielectric_height_mm, dielectric_eps_r)
-    targets = targets or {}
+    targets, not_checked = by_board_net("targets", targets, name_to_id)
+    gaps, unknown = by_board_net("coplanar_gaps", coplanar_gaps, name_to_id)
+    not_checked += unknown
 
     routed_ids = {t.net_id for t in tracks if t.width_mm > 0}
     nets_report: list[dict] = []
+    no_geometry: list[str] = []
     coverage = mask_coverage(pcb_path, tracks, stackup, net_names)
 
     for net_id in sorted(routed_ids):
@@ -473,9 +539,11 @@ def analyze_impedance(
                 f"{geom['dominant_layer']!r} — pass dielectric_height_mm + "
                 f"dielectric_eps_r to model it as microstrip"
             )
+            if has_target or not _POWER_NET_RE.match(name):
+                no_geometry.append(name)
             continue
         width = geom["dominant_width_mm"]
-        gap = (coplanar_gaps or {}).get(name)
+        gap = gaps.get(name)
         is_coplanar = bool(gap) and geo["kind"] == "microstrip"
         target = targets.get(name, default_target_ohm)
         refusal: OutsideModelRange | None = None
@@ -527,13 +595,21 @@ def analyze_impedance(
             "multi_layer": geom["layer_count"] > 1,
         })
 
-    diff_report = _diff_pairs_report(
-        nets_report, list(name_to_id), stackup, diff_spacing_mm,
+    diff_report, pair_verdicts, pairs_not_checked = _diff_pairs_report(
+        nets_report, name_to_id, stackup, diff_spacing_mm, pcb=(pcb_path, tracks),
+        targets=targets, tolerance_pct=tolerance_pct, warnings=warnings,
         height_mm=dielectric_height_mm, eps_r=dielectric_eps_r,
         thickness_mm=copper_thickness_mm)
 
     checked = [r for r in nets_report if r["net"] in targets
-               or not _POWER_NET_RE.match(r["net"])]
+               or not ("graded_as_pair" in r or _POWER_NET_RE.match(r["net"]))]
+    not_checked += [
+        {"net": r["net"], "why": f"coplanar_gaps: the gap of net {r['net']!r} was not "
+         f"used: its line on {r['layer']} was graded as a {r['kind']}"}
+        for r in nets_report if gaps.get(r["net"]) is not None and r["kind"] != "coplanar"
+    ] + _ungraded([*targets, *gaps, *no_geometry], nets_report,
+                  {net_names.get(i) for i in routed_ids}) + pairs_not_checked
+    warnings += [n["why"] for n in not_checked if n["net"] not in no_geometry]
     refused = [r["net"] for r in checked if r["z0_ohm"] is None]
     worst = max((r for r in checked if r["z0_ohm"] is not None),
                 key=lambda r: abs(r["deviation_pct"]), default=None)
@@ -553,7 +629,10 @@ def analyze_impedance(
         "tolerance_pct": tolerance_pct,
         "nets": nets_report,
         "diff_pairs": diff_report,
-        "all_within_tolerance": all(r["within_tolerance"] for r in checked),
+        "all_within_tolerance": roll_up([*(r["within_tolerance"] for r in checked),
+                                         *pair_verdicts],
+                                        complete=not not_checked),
+        "not_checked": not_checked,
         "worst": {
             "net": worst["net"], "z0_ohm": worst["z0_ohm"],
             **{k: worst[k] for k in ("z0_masked_ohm", "impedance_basis",

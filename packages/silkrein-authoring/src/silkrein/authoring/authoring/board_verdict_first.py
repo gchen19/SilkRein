@@ -60,7 +60,9 @@ def _with_placer_overrides(placer, overrides: dict | None):
 def board_pcb_kwargs(opts, recipes, no_connect) -> dict:
     """The keywords the board tail (``_emit_board``) passes to ``build_pcb`` — one
     place, so the pre-check below judges the board the tail will write."""
+    from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
     return {
+        "symbol_catalog": SymbolCatalog(opts.stock_library_root, opts.extra_lib_symbols),
         "no_connect_nets": no_connect, "place_board": opts.place_board,
         "refine": opts.refine_board,
         "placer": _with_placer_overrides(opts.placer, opts.placer_overrides),
@@ -92,7 +94,7 @@ def _tail_clearance(circuit, rules):
     """The clearance rules the board tail will judge the placement at: it writes the
     ``.kicad_pro`` first and ``clearance_rules.for_board`` reads it back. Same write,
     same read — into a scratch directory, so nothing in ``out`` changes."""
-    from silkrein.authoring.authoring.stackup_decision import stackup_text_variables
+    from silkrein.authoring.authoring.stackup_decision import project_text_variables
     from silkrein.core.authoring.project_writer import build_pro
     from silkrein.layout.authoring.pcb import clearance_rules
     with tempfile.TemporaryDirectory(prefix="bvf3447_") as tmp:
@@ -100,7 +102,7 @@ def _tail_clearance(circuit, rules):
         build_pro(pro, sheet_uuid="00000000-0000-0000-0000-000000003447",
                   project_name="verdict", net_settings=rules.board_net_settings,
                   design_rules=rules.design_rules,
-                  text_variables=stackup_text_variables(circuit.board))
+                  text_variables=project_text_variables(circuit))
         return clearance_rules.from_project(pro)
 
 

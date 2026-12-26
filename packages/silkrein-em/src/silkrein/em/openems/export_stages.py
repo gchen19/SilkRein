@@ -11,7 +11,9 @@ from __future__ import annotations
 import fnmatch
 import math
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from functools import partial
+from itertools import pairwise
 from typing import Any, Optional
 
 from silkrein.analysis.analysis.pdn import _parse_pcb, zone_copper_polygons
@@ -19,6 +21,7 @@ from silkrein.core.analysis.board_stackup import safe_resolve_board_stackup
 from silkrein.core.board_outline import board_outline_bbox
 from silkrein.core.pad_outline import copper_polygons
 
+from .clearance_cuts import Cut
 from .debye import (
     DIELECTRIC_MODELS,
     attach_debye_material,
@@ -38,7 +41,6 @@ from .export_geometry import (  # the pure helpers moved out in SR-1671; re-expo
     _disc_inside_polygon,
     _net_class_clearances,
     _netclass_clearance_mm,
-    _point_in_polygon,
     _rect_inside_polygon,
     _resolve_loss_tangent,
     _resolve_pour_geometry,
@@ -50,7 +52,12 @@ from .export_geometry import (  # the pure helpers moved out in SR-1671; re-expo
     _via_barrel_radius_mm,
     _via_radius_mm,
 )
+from .health import SLIVER_PREFIX
 from .mask_coat import board_masks
+from .omitted_copper import scan_and_warn
+from .polygon_clip import holds
+from .primitive_cover import Prim, disc
+from .tht_pads import ThtPlan
 
 # Grid unit: KiCad coordinates are mm.
 _UNIT_M = 1e-3
@@ -64,6 +71,8 @@ _PRIO_METAL = 10
 _PRIO_KEEPOUT = 15
 _PRIO_ANTIPAD = 20
 _PRIO_VIA = 30
+#: Chord error of a track arc (mm): well under any mesh cell.
+ARC_CHORD_ERR_MM = 0.01
 # Test-only regression knob (issue SR-301): False reconstructs the SR-288
 # iteration-3 model — track carves that STOP at segment endpoints, which
 # under-carve every bend wedge and rasterization-short the trace to the
@@ -107,6 +116,7 @@ class _CsxBuilder:
     edges_x: _SharedEdges = field(default_factory=_SharedEdges)
     edges_y: _SharedEdges = field(default_factory=_SharedEdges)
     diel_props: list = field(default_factory=list)      # (z_bot, z_top, prop)
+    diel_twins: dict = field(default_factory=dict)      # gap: its material again, or its maker
     net_metals: dict = field(default_factory=dict)      # net name → CSXCAD material name
     prop_by_net: dict = field(default_factory=dict)     # net_id → property handle
     n_carve_hints: int = 0        # fill mode: clearance edges forced, not drawn
@@ -119,6 +129,22 @@ class _CsxBuilder:
     via_prop_by_net: dict = field(default_factory=dict)  # net_id → PEC via metal
     # SR-3305: the declared solder mask's painter per outer copper layer.
     coats: dict = field(default_factory=dict)
+    # #659: the through-hole pads, settled before the first track is drawn.
+    tht: ThtPlan = field(default_factory=ThtPlan)
+    # #666: the clearances to draw once all copper is; see `clearance_cuts.draw_cuts`.
+    cuts: list = field(default_factory=list)
+
+    def prio_on(self, layer: str, xs, ys) -> int:
+        """``metal_prio``, or above every carve for copper that a through-hole pad's
+        clearance would cut (#659)."""
+        if self.metal_prio < _PRIO_VIA and self.tht.lifts(layer, xs, ys):
+            return _PRIO_VIA
+        return self.metal_prio
+
+    def cut(self, corners, z_bot: float, z_top: float, disc_=None) -> None:
+        """A clearance to take out of the pours: ``(xs, ys)`` corners, or ``(x, y, r)``."""
+        ring = disc(disc_[:2], disc_[2]) if disc_ else list(zip(*corners, strict=True))
+        self.cuts.append(Cut(Prim(_PRIO_ANTIPAD, z_bot, z_top, ring), disc_))
 
     def coat(self, layer: str, pts) -> None:
         """The solder-mask coat over one copper outline on ``layer`` (SR-3305)."""
@@ -155,6 +181,18 @@ class _CsxBuilder:
             if abs(gb - z_top) < 1e-6:
                 return prop
         return diel_props[0][2] if diel_props else None
+
+    def sliver_prop(self, z_bot: float, z_top: float):
+        """:meth:`adjacent_gap_prop`'s material under a name of its own, for a clearance that
+        others cover but for a hair: the engine finding no cell for it says nothing (#659)."""
+        prop = self.adjacent_gap_prop(z_bot, z_top)
+        for i, (_b, _t, p) in enumerate(self.diel_props):
+            if p is prop:
+                twin = self.diel_twins.get(i, prop)
+                if callable(twin):
+                    twin = self.diel_twins[i] = twin(f"{SLIVER_PREFIX}{i}")
+                return twin
+        return None
 
     def make_copper(self, mat_name: str, layer: Optional[str] = None):
         lossy_copper = self.lossy_copper
@@ -243,8 +281,7 @@ class _CsxBuilder:
             if (z.net_id == net_id or layer not in z.layers
                     or len(z.outline) < 3):
                 continue
-            if not any(_point_in_polygon(px, py, z.outline)
-                       for px, py in samples):
+            if not any(holds(z.outline, px, py) for px, py in samples):
                 continue
             clearance = getattr(z, "clearance_mm", 0.0)
             if not clearance or clearance <= 0:
@@ -308,13 +345,36 @@ class _ExportInputs:
     stackup_source: str = "board"
     #: SR-3305 — the solder mask each outer copper layer's stackup entry declares.
     masks: dict = field(default_factory=dict)
+    #: #636 — the copper no stage draws (:mod:`.omitted_copper`).
+    omitted: list = field(default_factory=list)
+
+
+def _straight_tracks(tracks: list) -> list:
+    """Every track arc as the chords of its real path. The parser keeps an arc's
+    two ends as a straight track, which is fair for a DC drop and wrong for a
+    field solve: a curved radiator would be its own chord."""
+    out = []
+    for t in tracks:
+        if getattr(t, "mid", None) is None:
+            out.append(t)
+            continue
+        out.extend(replace(t, start=a, end=b, mid=None)
+                   for a, b in pairwise(t.path(ARC_CHORD_ERR_MM)))
+    return out
+
+
+def _parsed_board(pcb_path) -> dict:
+    """The parsed board with every curved track as chords."""
+    pcb = _parse_pcb(pcb_path)
+    return {**pcb, "tracks": _straight_tracks(pcb["tracks"])}
 
 
 def _export_inputs(pcb_path, *, region_mm, margin_mm, pour_geometry,
-                   warnings: list) -> _ExportInputs:
+                   warnings: list, draw_pads: bool = True) -> _ExportInputs:
     """Stage 1 — parse, decide fill vs outline on the WHOLE board, crop to the region, read the
-    netclass clearances, build the z-stack and settle the substrate bbox."""
-    pcb = _parse_pcb(pcb_path)
+    netclass clearances, build the z-stack, settle the substrate bbox and list the copper the
+    drawing stages will leave out (#636; ``draw_pads`` says whether pads are asked for)."""
+    pcb = _parsed_board(pcb_path)
     # Decide fill vs outline on the WHOLE board, before the crop: staleness
     # is a property of the file, and a crop that happened to exclude the
     # foreign copper inside a stale fill would otherwise launder it.
@@ -408,7 +468,9 @@ def _export_inputs(pcb_path, *, region_mm, margin_mm, pour_geometry,
         net_fallback_clearance_mm=net_fallback_clearance_mm, layer_z=layer_z,
         dielectrics=dielectrics, total_h=total_h, bbox=(xmin, ymin, xmax, ymax),
         bbox_source=bbox_source, stackup_source=board_stack.source,
-        masks=board_masks(board_stack.layers))
+        masks=board_masks(board_stack.layers),
+        omitted=scan_and_warn(warnings, pcb_path, pcb, layers=layer_z, fill_mode=fill_mode,
+                              draw_pads=draw_pads, region_mm=region_mm))
 
 
 @dataclass(frozen=True)
@@ -470,8 +532,7 @@ def _add_substrate(b: _CsxBuilder, dielectrics, loss: _LossModel, bbox, *,
     # --- substrate: one dielectric box per gap (lossless or lossy kappa) ---
     # Keep the property handles: via anti-pads re-use the adjacent gap's
     # material to fill the clearance hole they carve through a plane.
-    n_sub = 0
-    for i, (eps_r, z_bot, z_top) in enumerate(dielectrics):
+    def material(eps_r: float, name: str):
         if use_debye or use_djordjevic:
             if use_debye:
                 params = debye_params_from_dk_df(eps_r, loss_tangent, f_eval_hz)
@@ -479,12 +540,16 @@ def _add_substrate(b: _CsxBuilder, dielectrics, loss: _LossModel, bbox, *,
                 params = djordjevic_sarkar_params(
                     eps_r, loss_tangent, df_band[0], df_band[1],
                     n_poles=n_poles)
-            sub = attach_debye_material(csx, f"substrate_{i}", params)
-        elif lossy_diel:
+            return attach_debye_material(csx, name, params)
+        if lossy_diel:
             kappa = 2.0 * math.pi * f_eval_hz * _EPS0 * eps_r * loss_tangent
-            sub = csx.AddMaterial(f"substrate_{i}", epsilon=eps_r, kappa=kappa)
-        else:
-            sub = csx.AddMaterial(f"substrate_{i}", epsilon=eps_r)
+            return csx.AddMaterial(name, epsilon=eps_r, kappa=kappa)
+        return csx.AddMaterial(name, epsilon=eps_r)
+
+    n_sub = 0
+    for i, (eps_r, z_bot, z_top) in enumerate(dielectrics):
+        sub = material(eps_r, f"substrate_{i}")
+        b.diel_twins[i] = partial(material, eps_r)
         sub.AddBox([xmin, ymin, z_bot], [xmax, ymax, z_top], priority=_PRIO_SUBSTRATE)
         diel_props.append((z_bot, z_top, sub))
         n_sub += 1
@@ -499,7 +564,6 @@ def _draw_tracks(b: _CsxBuilder, tracks):
     layer_z = b.layer_z
     fill_mode = b.fill_mode
     prop_for, _adjacent_gap_prop = b.prop_for, b.adjacent_gap_prop
-    metal_prio = b.metal_prio
     _track_carve_clearance = b.track_carve_clearance
     n_traces = 0
     n_track_carves = 0
@@ -515,7 +579,10 @@ def _draw_tracks(b: _CsxBuilder, tracks):
             continue
         z_bot, z_top = layer_z[t.layer]
         clearance, used_default = _track_carve_clearance(t)
-        prio = metal_prio
+        prio = b.prio_on(t.layer, *corners)
+        if clearance is None and b.tht.hides(t.layer, prio, *corners):
+            b.share(*corners)           # #659: it would own no cell under the land
+            continue
         if clearance is not None:
             # Extend the carve past both endpoints by the clearance: KiCad's
             # filler clears the trace's rounded END CAP, so the real gap
@@ -540,9 +607,10 @@ def _draw_tracks(b: _CsxBuilder, tracks):
                 # reconstruction is not drawn — but its edges are where the
                 # fill's boundary runs along the trace, and they are the
                 # mesh lines that keep that boundary on-grid.
-                if not fill_mode:
-                    diel.AddLinPoly(np.array(carve), "z", z_bot,
-                                    z_top - z_bot, priority=_PRIO_ANTIPAD)
+                if b.tht.hides(t.layer, _PRIO_ANTIPAD, *carve):
+                    pass                  # #659: under the land, it cuts nothing
+                elif not fill_mode:
+                    b.cut(carve, z_bot, z_top)
                     n_track_carves += 1
                     if used_default:
                         n_track_carve_default += 1
@@ -590,7 +658,7 @@ def _draw_custom_pad(b: _CsxBuilder, pad, layer: str) -> tuple[int, int]:
         return 0, 0
     clearance, _used_default = b.carve_clearance(
         [pt for poly in polys for pt in poly], layer, pad.net_id)
-    prio, carves = b.metal_prio, 0
+    prio, carves = max(b.prio_on(layer, *zip(*poly, strict=True)) for poly in polys), 0
     if clearance is not None:
         diel = b.adjacent_gap_prop(z_bot, z_top)
         for poly in polys:
@@ -605,15 +673,18 @@ def _draw_custom_pad(b: _CsxBuilder, pad, layer: str) -> tuple[int, int]:
                 if carve is None:
                     continue
                 carve = b.share(*carve)
+                if b.tht.hides(layer, _PRIO_ANTIPAD, *carve):
+                    continue
                 if not b.fill_mode:
-                    diel.AddLinPoly(np.array(carve), "z", z_bot, z_top - z_bot,
-                                    priority=_PRIO_ANTIPAD)
+                    b.cut(carve, z_bot, z_top)
                     carves += 1
                 else:
                     b.n_carve_hints += 1
         prio = _PRIO_VIA
     for poly in polys:
         corners = b.share([x for x, _ in poly], [y for _, y in poly])
+        if b.tht.hides(layer, prio, *corners):
+            continue
         p.AddLinPoly(np.array(corners), "z", *b.copper_extent(layer, z_bot, z_top),
                      priority=prio)
         b.coat(layer, corners)
@@ -621,18 +692,17 @@ def _draw_custom_pad(b: _CsxBuilder, pad, layer: str) -> tuple[int, int]:
     return 1, carves
 
 
-def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool, warnings: list):
+def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool):
     """Stage 4 — with ``draw_pads``, SMD pads as axis-aligned copper rectangles (issue SR-91
     B1) and a ``custom`` pad as its copper polygons (#311, :func:`_draw_custom_pad`),
-    else nothing; returns ``(pads_drawn, pads_skipped_rot, pad_carves)``."""
+    else nothing; returns ``(pads_drawn, pad_carves)``."""
     np = b.np
     layer_z = b.layer_z
     fill_mode = b.fill_mode
     prop_for, _adjacent_gap_prop = b.prop_for, b.adjacent_gap_prop
-    metal_prio, region_mm = b.metal_prio, b.region_mm
+    region_mm = b.region_mm
     _carve_clearance = b.carve_clearance
     n_pads_drawn = 0
-    n_pads_skipped_rot = 0
     n_pad_carves = 0
     if draw_pads:
         for pad in pcb["pads"].values():
@@ -656,7 +726,6 @@ def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool, warnings: list):
             if abs(rot - 90.0) < 1e-6:
                 w, h = h, w
             elif abs(rot) > 1e-6:
-                n_pads_skipped_rot += 1
                 continue
             cx, cy = pad.world_at
             layer = cu[0]
@@ -684,7 +753,11 @@ def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool, warnings: list):
                 continue
             clearance, _pad_used_default = _carve_clearance(
                 [(cx, cy)], layer, pad.net_id)
-            prio = metal_prio
+            prio = b.prio_on(layer, *corners)
+            if clearance is None and b.tht.hides(layer, prio, *corners):
+                b.share(*corners)
+                b.n_pads_covered += 1     # #659: as above, under a through-hole land
+                continue
             if clearance is not None:
                 cw, ch = hw + clearance, hh + clearance
                 carve = ([cx - cw, cx + cw, cx + cw, cx - cw],
@@ -692,9 +765,10 @@ def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool, warnings: list):
                 diel = _adjacent_gap_prop(z_bot, z_top)
                 if diel is not None:
                     carve = b.share(*carve)
-                    if not fill_mode:
-                        diel.AddLinPoly(np.array(carve), "z", z_bot,
-                                        z_top - z_bot, priority=_PRIO_ANTIPAD)
+                    if b.tht.hides(layer, _PRIO_ANTIPAD, *carve):
+                        pass              # #659: under the land, it cuts nothing
+                    elif not fill_mode:
+                        b.cut(carve, z_bot, z_top)
                         n_pad_carves += 1
                     else:
                         b.n_carve_hints += 1
@@ -705,11 +779,7 @@ def _draw_pads(b: _CsxBuilder, pcb: dict, draw_pads: bool, warnings: list):
             b.coat(layer, corners)
             b.smd_pads.append((layer, pad.net_id, corners))
             n_pads_drawn += 1
-        if n_pads_skipped_rot:
-            warnings.append(
-                f"{n_pads_skipped_rot} SMD pad(s) at non-90° angles skipped "
-                f"(v1 draws axis-aligned pad rectangles only)")
-    return n_pads_drawn, n_pads_skipped_rot, n_pad_carves
+    return n_pads_drawn, n_pad_carves
 
 
 def _draw_pours(b: _CsxBuilder):
@@ -753,6 +823,8 @@ def _draw_pours(b: _CsxBuilder):
                     fill_xs.update(xs)
                     fill_ys.update(ys)
                     pts = np.array([xs, ys])
+                if b.tht.hides(layer, _PRIO_METAL, *pts):
+                    continue              # #659: an island under a through-hole land
                 p.AddLinPoly(pts, "z", *b.copper_extent(layer, z_bot, z_top),
                              priority=_PRIO_METAL)
                 b.coat(layer, pts)
@@ -827,7 +899,7 @@ def _carve_keepouts(b: _CsxBuilder, keepouts, honor_copper_keepouts: bool, warni
             for layer in layers:
                 z_bot, z_top = layer_z[layer]
                 diel = _adjacent_gap_prop(z_bot, z_top)
-                if diel is None:
+                if diel is None or b.tht.hides(layer, _PRIO_KEEPOUT, *pts):
                     continue
                 diel.AddLinPoly(pts, "z", z_bot, z_top - z_bot,
                                 priority=_PRIO_KEEPOUT)
@@ -853,7 +925,6 @@ def _draw_graphics(b: _CsxBuilder, graphic_polys, warnings: list):
     np = b.np
     layer_z = b.layer_z
     _make_copper = b.make_copper
-    metal_prio = b.metal_prio
     # --- copper drawn as graphics (issue SR-651) -----------------------------
     # ``fp_poly`` / ``gr_poly`` / ``*_line`` on a copper layer. This is how a
     # library antenna footprint ships its radiator: KiCad's
@@ -891,8 +962,10 @@ def _draw_graphics(b: _CsxBuilder, graphic_polys, warnings: list):
         mat = _make_copper(f"metal_graphic_{gi}", layers[0])
         pts = np.array([xs, ys])
         for layer in layers:
-            mat.AddLinPoly(pts, "z", *b.copper_extent(layer, *layer_z[layer]),
-                           priority=metal_prio)
+            prio = b.prio_on(layer, xs, ys)
+            if b.tht.hides(layer, prio, xs, ys):
+                continue
+            mat.AddLinPoly(pts, "z", *b.copper_extent(layer, *layer_z[layer]), priority=prio)
             b.coat(layer, pts)
         n_graphics += 1
         graphic_census.append({
@@ -969,6 +1042,7 @@ def _draw_vias(b: _CsxBuilder, pcb: dict, fallback_clearance_mm: float):
     n_antipads = 0
     n_default_radius = 0
     n_default_clearance = 0
+    barrels: list[tuple] = []
     for v in pcb["vias"]:
         p = b.via_prop_for(v.net_id)   # PEC by policy when copper is lossy (SR-1613)
         if p is None:
@@ -984,6 +1058,7 @@ def _draw_vias(b: _CsxBuilder, pcb: dict, fallback_clearance_mm: float):
             n_default_radius += 1
         via_radii.append(round(r_pad, 4))
         barrel_radii.append(round(r_barrel, 4))
+        barrels.append((v.at[0], v.at[1], r_barrel))
 
         # Anti-pads first (priority order does the real work: substrate <
         # plane metal < anti-pad dielectric < via metal): carve the clearance
@@ -995,10 +1070,10 @@ def _draw_vias(b: _CsxBuilder, pcb: dict, fallback_clearance_mm: float):
             # Fill mode (SR-712): the fill has the real anti-pad hole (and the
             # real thermal relief on same-net pours, which the outline path
             # never modeled); the cylinder is only drawn on the outline path.
-            if not fill_mode:
-                diel.AddCylinder([v.at[0], v.at[1], ap["z_bot"]],
-                                 [v.at[0], v.at[1], ap["z_top"]],
-                                 ap["radius_mm"], priority=_PRIO_ANTIPAD)
+            if b.tht.hides_disc(ap["layer"], _PRIO_ANTIPAD, v.at, ap["radius_mm"]):
+                pass                      # #659: under the land, it cuts nothing
+            elif not fill_mode:
+                b.cut(None, ap["z_bot"], ap["z_top"], disc_=(*v.at, ap["radius_mm"]))
                 n_antipads += 1
                 if ap["default_clearance"]:
                     n_default_clearance += 1
@@ -1017,7 +1092,8 @@ def _draw_vias(b: _CsxBuilder, pcb: dict, fallback_clearance_mm: float):
             n_via_pads += _draw_via_pads(b, pcb, p, v, r_pad)
             _share_disc(b, v.at, r_pad)
         n_vias += 1
-    return {"vias": n_vias, "via_radii": via_radii, "barrel_radii": barrel_radii,
+    return {"vias": n_vias, "barrels": barrels, "via_radii": via_radii,
+            "barrel_radii": barrel_radii,
             "via_pads": n_via_pads, "antipads": n_antipads,
             "default_radius": n_default_radius, "default_clearance": n_default_clearance}
 

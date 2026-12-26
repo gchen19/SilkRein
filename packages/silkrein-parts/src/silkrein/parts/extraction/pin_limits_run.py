@@ -1,7 +1,7 @@
 """SR-3177 — extract per-pin voltage limits for a list of datasheets into a cache.
 
-    python -m kicad_mcp.extraction.pin_limits_run --dry-run --corpus kicad_mcp/tests/datasets
-    python -m kicad_mcp.extraction.pin_limits_run a.pdf b.pdf:TPS61235P \\
+    python -m silkrein.parts.extraction.pin_limits_run --dry-run --corpus kicad_mcp/tests/datasets
+    python -m silkrein.parts.extraction.pin_limits_run a.pdf b.pdf:TPS61235P \\
         --cache-dir ~/.cache/silkroute/pin_limits --max-usd 10 [--key-file F]
 
 A PDF is named ``path`` or ``path:MPN``; without an MPN the label comes from
@@ -16,7 +16,10 @@ tokens at :data:`TOKENS_PER_PAGE` a page, output at :data:`TYPICAL_OUTPUT`
 Message Batches price (half) — and calls nothing. A live run refuses to start
 when the typical estimate exceeds ``--max-usd``, and skips any part whose
 worst case would take the running spend past it. Each call's measured cost
-is appended to ``<cache-dir>/ledger.json``. The key is read from
+is appended to ``<cache-dir>/ledger.json``. A call that broke off before it told
+its usage may have been billed: its ``usd`` is null there, ``usd_at_most`` is its
+worst case, which counts against ``--max-usd``, and ``unknown_usd_at_most`` is the
+sum of these, which ``total_usd`` leaves out. The key is read from
 ``--key-file`` per process (never exported or printed) or, without it, the
 SDK's own credential lookup.
 """
@@ -31,6 +34,8 @@ import sys
 from pathlib import Path
 
 from silkrein.core import pin_limits as PL
+from silkrein.core.module_command import python_m
+from silkrein.parts.extraction import bench_cost
 from silkrein.parts.extraction import pin_limit_extractor as X
 from silkrein.parts.extraction.model_config import DEFAULT_EXTRACTION_MODEL
 
@@ -40,14 +45,6 @@ TOKENS_PER_PAGE = 2500
 PROMPT_TOKENS = 1200
 TYPICAL_OUTPUT = 6000
 DEFAULT_CACHE_DIR = Path("~/.cache/silkroute/pin_limits")
-# $/MTok: input, output, cache read, cache write
-PRICES = {
-    "claude-opus-5-5": (4.0, 20.0, 0.20, 5.0),
-    "claude-sonnet-5-5": (2.0, 10.0, 0.10, 2.5),
-    "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
-    "claude-fable-5-2": (8.0, 40.0, 0.20, 10.0),
-    "claude-opus-4-8": (5.0, 25.0, 0.50, 6.25),
-}
 _PKG_SUFFIX = re.compile(r"_[A-Za-z]*\d+[A-Za-z]*$|_(qfn|son|soic|sot|dip|bga|to)\w*$",
                          re.IGNORECASE)
 
@@ -77,9 +74,20 @@ def plan(specs: list[str], corpus: list[Path], cache_dir: Path) -> list[dict]:
             jobs[digest]["also"].append(str(pdf))
             continue
         label = mpn or label_for(pdf)
+        held = PL.find_cached(PL.cache_path(cache_dir, label), label)
         jobs[digest] = {"pdf": pdf, "mpn": label, "sha256": digest, "also": [],
-                        "cached": PL.cache_path(cache_dir, label).is_file()}
+                        "cached": held is not None}
     return list(jobs.values())
+
+
+def prices(model: str) -> tuple[float, float, float, float]:
+    """$/MTok: input, output, cache read, cache write. A model with no price on file is
+    an error: the default model's price would say a dearer one is cheap."""
+    known = bench_cost.PRICES_USD_PER_MTOK.get(model)
+    if known is None:
+        msg = f"no price on file for {model}"
+        raise ValueError(msg)
+    return known
 
 
 def estimate(job: dict, model: str, max_tokens: int) -> dict:
@@ -89,7 +97,7 @@ def estimate(job: dict, model: str, max_tokens: int) -> dict:
     pages = X.find_pin_limit_pages(job["pdf"])
     n = len(pages) if pages is not None else X.FALLBACK_FRONT_PAGES
     tin = n * TOKENS_PER_PAGE + PROMPT_TOKENS
-    p_in, p_out, _, _ = PRICES.get(model, PRICES[DEFAULT_EXTRACTION_MODEL])
+    p_in, p_out, _, _ = prices(model)
     return {"pages": n, "input_tokens": tin,
             "usd_typical": round((tin * p_in + TYPICAL_OUTPUT * p_out) / 1e6, 4),
             "usd_worst": round((tin * p_in + max_tokens * p_out) / 1e6, 4)}
@@ -97,7 +105,7 @@ def estimate(job: dict, model: str, max_tokens: int) -> dict:
 
 def measured_usd(res: dict, model: str) -> float:
     """What one extraction cost, from the usage it reported."""
-    p_in, p_out, p_cr, p_cw = PRICES.get(model, PRICES[DEFAULT_EXTRACTION_MODEL])
+    p_in, p_out, p_cr, p_cw = prices(model)
     return round((res.get("input_tokens", 0) * p_in + res.get("output_tokens", 0) * p_out
                   + res.get("cache_read_input_tokens", 0) * p_cr
                   + res.get("cache_creation_input_tokens", 0) * p_cw) / 1e6, 4)
@@ -137,7 +145,7 @@ def _run(jobs: list[tuple[dict, dict]], a: argparse.Namespace, cache_dir: Path) 
     for job, est in jobs:
         if job["cached"]:
             continue
-        if spent + est["usd_worst"] > a.max_usd:
+        if not spent + est["usd_worst"] <= a.max_usd:       # so that a NaN is refused
             print(f"  {job['mpn']}: SKIPPED, ${spent:.3f} + worst ${est['usd_worst']:.3f} "
                   f"would cross --max-usd {a.max_usd}")
             continue
@@ -150,20 +158,24 @@ def _run(jobs: list[tuple[dict, dict]], a: argparse.Namespace, cache_dir: Path) 
             return res
         table, err = X.datasheet_limits(job["pdf"], mpn=job["mpn"], cache_dir=cache_dir,
                                         extractor=recording)
-        usd = measured_usd(seen, a.model)
+        cost = {"usd": measured_usd(seen, a.model)}
+        total, usd, shown = "total_usd", cost["usd"], f"${cost['usd']:.3f}"
+        if seen.get("usage_unknown"):
+            total, usd = "unknown_usd_at_most", est["usd_worst"]
+            cost, shown = {"usd": None, "usd_at_most": usd}, f"cost unknown, at most ${usd:.3f}"
         spent += usd
-        ledger["total_usd"] = round(ledger["total_usd"] + usd, 4)
-        ledger["calls"].append({"mpn": job["mpn"], "pdf": job["pdf"].name, "usd": usd,
+        ledger[total] = round(ledger.get(total, 0.0) + usd, 4)
+        ledger["calls"].append({"mpn": job["mpn"], "pdf": job["pdf"].name, **cost,
                                 "model": a.model, "ok": table is not None, "error": err})
         ledger_p.write_text(json.dumps(ledger, indent=2) + "\n")
         failures += table is None
         print(f"  {job['mpn']}: {'ok, ' + str(len(table.pins)) + ' pins' if table else err} "
-              f"${usd:.3f}; run total ${spent:.3f}", flush=True)
+              f"{shown}; run total ${spent:.3f}", flush=True)
     return 1 if failures else 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m kicad_mcp.extraction.pin_limits_run",
+    ap = argparse.ArgumentParser(prog=python_m("silkrein.parts.extraction.pin_limits_run"),
                                  description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("pdfs", nargs="*", help="PDF or PDF:MPN")
     ap.add_argument("--corpus", type=Path, action="append", default=[],
@@ -180,6 +192,8 @@ def main(argv: list[str] | None = None) -> int:
     logging.getLogger("pypdf").setLevel(logging.ERROR)  # font warnings drown the plan
     if not a.pdfs and not a.corpus:
         ap.error("name at least one PDF or --corpus directory")
+    if a.model not in bench_cost.PRICES_USD_PER_MTOK:
+        ap.error(f"no price on file for {a.model}, so its cost cannot be told")
     cache_dir = a.cache_dir.expanduser()
     rows = [(j, estimate(j, a.model, a.max_tokens))
             for j in plan(a.pdfs, a.corpus, cache_dir)]
@@ -190,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.max_usd is None:
         ap.error("a live run needs --max-usd (try --dry-run first)")
-    if summary["usd_typical"] > a.max_usd:
+    if not summary["usd_typical"] <= a.max_usd:             # so that a NaN is refused
         print(f"REFUSED: the typical estimate ${summary['usd_typical']:.2f} exceeds "
               f"--max-usd {a.max_usd}", file=sys.stderr)
         return 2

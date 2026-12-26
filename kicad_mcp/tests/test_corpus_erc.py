@@ -28,6 +28,7 @@ from kicad_mcp.authoring.sch_gd.glue import run_on_spec
 from kicad_mcp.authoring.sch_gd.serialize import serialize_to_file
 from kicad_mcp.cli import KiCadCli
 from tests._lazy_cases import LazyCases
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 _FX = Path(__file__).parent / "datasets" / "hand_authored_references"
 _FIXTURES = [

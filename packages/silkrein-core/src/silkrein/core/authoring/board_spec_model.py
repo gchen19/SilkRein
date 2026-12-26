@@ -8,6 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional
 
+from .outline_shape import Cutout, OutlineEdge
+
 # --- spec dataclasses ------------------------------------------------------
 
 
@@ -45,12 +47,33 @@ class MountingHole:
     ``pad_diameter_mm`` set + ``plated=True`` makes it a plated through-hole
     with an annular pad (e.g. a grounded standoff). NPTH holes land in the
     drill file but carry no net.
+
+    ``keepout_diameter_mm`` is the circle round the hole that a screw head, a
+    washer or a standoff covers: no other part, track, via or pour may be in it, on
+    either side of the board. ``None`` (and a value equal to the hole) keeps
+    nothing off beyond the hole itself.
     """
     at_mm: tuple[float, float]
     diameter_mm: float
     ref: Optional[str] = None  # silk ref; None → auto "MH<i>"
     plated: bool = False
     pad_diameter_mm: Optional[float] = None
+    keepout_diameter_mm: float | None = None
+
+    @property
+    def copper_diameter_mm(self) -> float:
+        """The hole itself: its drill, or the annular pad of a plated one."""
+        return max(self.diameter_mm, (self.pad_diameter_mm or 0.0) if self.plated else 0.0)
+
+    @property
+    def has_keepout(self) -> bool:
+        """Does the keep-out reach past the hole itself?"""
+        return (self.keepout_diameter_mm or 0.0) > self.copper_diameter_mm
+
+    @property
+    def blocked_diameter_mm(self) -> float:
+        """What nothing else may enter: the hole itself, or its keep-out."""
+        return max(self.copper_diameter_mm, self.keepout_diameter_mm or 0.0)
 
 
 @dataclass
@@ -101,6 +124,13 @@ _MATERIALS: dict[str, dict] = {
     "RO4003C":     {"epsilon_r": 3.38, "loss_tangent": 0.0027, "f0_hz": 1.0e10},
     "RT5880":      {"epsilon_r": 2.20, "loss_tangent": 0.0009, "f0_hz": 1.0e10},
     "Isola370HR":  {"epsilon_r": 4.04, "loss_tangent": 0.021,  "f0_hz": 1.0e9},
+    #   * Polyimide — flex core (adhesiveless PI). εr 3.3: JLCPCB's figure for
+    #                 its PI core (jlcpcb.com/capabilities/flex-pcb-capabilities),
+    #                 between the 3.4 @ 1 MHz and 3.2 @ 10 GHz DuPont publishes
+    #                 for Pyralux AP; tan δ 0.003 is AP's 10 GHz figure (0.002
+    #                 at 1 MHz). Adhesive-based laminates are lossier: pass the
+    #                 fab's own pair when it gives one.
+    "Polyimide":   {"epsilon_r": 3.3,  "loss_tangent": 0.003,  "f0_hz": 1.0e10},
 }
 
 
@@ -181,8 +211,11 @@ class BoardSpec:
         existing bounding-box-around-parts behavior.
     ``outline_polygon`` — explicit list of ``(x, y)`` vertices for a
         non-rectangular Edge.Cuts outline; wins over ``size_mm`` when set.
-        Convex / rounded-rect shapes are the supported V1 case (the placer +
-        scorer gate on the polygon's bounding rect).
+        In a spec an item may also be an arc, and ``corner_radius_mm`` rounds
+        every corner (of ``size_mm`` too); this field then holds the shape as
+        straight sides and ``outline_edges`` the exact lines and arcs that are
+        drawn (:mod:`.outline_shape`). ``None`` there: straight sides as given.
+    ``cutouts`` — holes milled through the board: no part, copper or via there.
     ``origin_mm`` — top-left of the explicit rect.
     ``mounting_holes`` — mechanical holes.
     ``fiducials`` — optical registration targets for the pick-and-place line
@@ -202,9 +235,9 @@ class BoardSpec:
         ``layers`` (:mod:`.fab_profile_name`); ``fab_profile_requested`` keeps it.
     ``impedance_targets`` — per-net controlled-impedance intent. Each entry is
         ``{"net", "z0", "width_mm"?, "layer"?, "pad_width_mm"?,
-        "taper_len_mm"?}``. The stackup solver back-solves the dielectric
-        heights to hit each ``z0`` at ``width_mm``; SR-544 additionally carries
-        that width into the emitted net class (so Freerouting routes it) and
+        "taper_len_mm"?}``. ``impedance_solve`` says what is solved to hit
+        each ``z0``; SR-544 additionally carries
+        the width into the emitted net class (so Freerouting routes it) and
         into a ``.kicad_dru`` ``track_width`` constraint (so KiCad's DRC
         enforces it). Before SR-544 the width was consumed here and dropped —
         a declared 50 Ω net came back routed at the 0.25 mm default.
@@ -218,10 +251,12 @@ class BoardSpec:
         it is derived from the connected pad's own size where the footprint
         has known geometry.
 
-        ``impedance_solve: "width"`` (SR-2555) keeps the stackup as published and
-        solves each single-ended target's WIDTH instead, no narrower than the
-        fab's track floor; ``width_mm`` is then ignored and a target that
-        cannot be met is reported, not clamped (:mod:`.impedance_width`).
+        ``impedance_solve: "width"`` (SR-2555; the default since #831) keeps the
+        stackup as published and solves each single-ended target's WIDTH, no
+        narrower than the fab's track floor; ``width_mm`` is then not used (the
+        build says so) and a target that cannot be met is reported, not clamped
+        (:mod:`.impedance_width`). ``"height"`` holds ``width_mm`` and back-solves
+        the dielectric heights, which leaves a custom stackup (#704).
 
         A DIFFERENTIAL entry is ``{"netclass" | "pair": [P, N], "zdiff",
         "gap_mm"?, "width_mm"?, "solve"?: "width" | "gap", "layer"?}`` (SR-2641).
@@ -232,8 +267,10 @@ class BoardSpec:
         give and is otherwise refused. ``width_mm`` without ``gap_mm`` (or
         ``solve: "gap"``) holds the width and solves the gap, no tighter than
         the clearance floor. A refused target leaves the class its template
-        geometry and writes no rule. Without the knob the pair's width is
+        geometry and writes no rule. With ``"height"`` the pair's width is
         solved at the class gap on the back-solved stackup, as before.
+        ``max_uncoupled_mm`` / ``max_skew_mm`` in the entry replace the limits
+        the pair's DRC rules carry (:mod:`.diff_pair_coupling`, #687).
 
     ``ground_pour`` — (#163) ``None`` ⇒ ``build_project``'s default: a 2-layer
         board gets its ground net poured on ``B.Cu``, a board with more layers
@@ -258,6 +295,8 @@ class BoardSpec:
     layers: int = 2
     size_mm: Optional[tuple[float, float]] = None
     outline_polygon: Optional[list[tuple[float, float]]] = None
+    outline_edges: list[OutlineEdge] | None = None
+    cutouts: list[Cutout] = field(default_factory=list)
     origin_mm: tuple[float, float] = (0.0, 0.0)
     mounting_holes: list[MountingHole] = field(default_factory=list)
     fiducials: list[Fiducial] = field(default_factory=list)
@@ -314,8 +353,8 @@ class BoardSpec:
     # unless asked), ``False`` = no pour, ``True`` = ``generate_pours=True``.
     # An explicit ``generate_pours`` keyword wins over it.
     ground_pour: bool | None = None
-    # SR-2555: "height" (default) | "width" — see ``impedance_targets``.
-    impedance_solve: str = "height"
+    # SR-2555: "width" (default, #831) | "height" — see ``impedance_targets``.
+    impedance_solve: str = "width"
     # SR-3112: did the spec write ``layers``, and did ``recommend_stackup`` pick
     # ``fab_stackup`` (``"recommended"``)? Read by ``stackup_decision``; neither
     # changes a layer of the board.

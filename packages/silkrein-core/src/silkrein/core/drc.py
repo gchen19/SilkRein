@@ -542,7 +542,12 @@ def run_refill_zones(
     ``res.zone_fills`` compares every zone's fill before and after (SR-2698): KiCad's
     filler is not reproducible run to run, so read ``copper_changed`` and the
     ``changed`` rows, not a text diff of the saved board.
+
+    Zones that share an id are each given their own first, or KiCad never finishes
+    (:mod:`.zone_ids`): ``res.zone_ids`` and a warning say so, and a refill that fails
+    leaves the file as it was.
     """
+    from . import zone_ids
     cli = _resolve_cli(cli)
     with board_design_rules(
         pcb,
@@ -551,12 +556,19 @@ def run_refill_zones(
         what="zone refill",
     ) as rules:
         before = via_nets(pcb)
-        fills_before = _read_fills(pcb)
-        res = _refill_normalized(pcb, cli)
+        with zone_ids.distinct_ids(pcb) as ids:
+            fills_before = _read_fills(pcb)
+            res = _refill_normalized(pcb, cli)
+            ids["keep"] = getattr(res, "ok", True)
+        res.zone_ids = zone_ids.record(ids["new_ids"], board_changed=ids["keep"])
     res.design_rules = rules.to_dict()
     _declared_short_check(pcb, res, "error")
     res.zone_fills = _fill_delta(fills_before, pcb) if getattr(res, "ok", True) else None
     res.renetted_vias = renetted_vias(before, via_nets(pcb))
+    if res.zone_ids and res.zone_ids["board_changed"]:
+        msg = zone_ids.changed_warning(Path(pcb).name, res.zone_ids["renumbered"])
+        logger.warning(msg)
+        warnings.warn(msg, stacklevel=2)
     if res.renetted_vias:
         msg = (f"zone refill of {Path(pcb).name} CHANGED the net of "
                f"{len(res.renetted_vias)} via(s), e.g. {res.renetted_vias[0]} — the "

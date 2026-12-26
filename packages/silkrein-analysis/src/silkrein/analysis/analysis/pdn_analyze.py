@@ -64,8 +64,9 @@ def segment_currents(
 
     Requires an explicit ``source`` (no regulator-tree auto-resolution here).
     Returns ``{ok, net, total_current_a, segments: [{at_mm, layer, width_mm,
-    length_mm, current_a}], mesh, warnings}`` or a structured
-    ``{ok: False, error}``.
+    length_mm, current_a}], mesh, excluded_sinks, warnings}`` or a structured
+    ``{ok: False, error}``. ``excluded_sinks`` says which declared sinks the
+    solve left out, so their current is in no segment.
     """
     if isinstance(load, dict):
         load = PDNLoad.from_dict(load)
@@ -99,7 +100,7 @@ def segment_currents(
                 "error": f"source pad {load.source_ref}.{load.source_pad} "
                          f"not found or unrouted"}
 
-    current_by_node, warnings = sink_currents(rail, source_node, load, sink_pads)
+    current_by_node, excluded = sink_currents(rail, source_node, load, sink_pads)
     voltages = _node_voltages(rail.graph, source_node, current_by_node)
 
     segments: list[dict] = []
@@ -123,7 +124,8 @@ def segment_currents(
         "total_current_a": sum(s.current_a for s in load.sinks),
         "segments": segments,
         "mesh": mesh_report(rail),
-        "warnings": warnings + rail.warnings,
+        "excluded_sinks": excluded,
+        "warnings": excluded + rail.warnings,
     }
 
 
@@ -1014,7 +1016,8 @@ def analyze_all_power_rails(
 
     Rail nominal voltage is inferred from the net name via 12a's
     ``infer_rail_voltage`` (e.g. ``+3V3`` → 3.3 V, ``VBUS`` → 5.0 V) unless
-    overridden via the optional ``rail_voltages`` dict.
+    the spec declared the net's ``voltage_v`` (#702) or the optional
+    ``rail_voltages`` dict gives it, which wins.
 
     Returns::
 
@@ -1043,9 +1046,11 @@ def analyze_all_power_rails(
     reach, and ``discovery`` on the result records what was found.
     """
     from .annotate import infer_rail_voltage
+    from .declared_nets import board_rail_voltages
 
-    rail_voltages = rail_voltages or {}
     currents = currents or {}
+    rail_voltages = rail_voltages or {}
+    stated = board_rail_voltages(pcb_path, currents, rail_voltages)
     if not currents and discover is None:
         return {"ok": False, "pcb": str(pcb_path), "rails": [],
                 "all_within_budget": False, "worst": None,
@@ -1054,7 +1059,7 @@ def analyze_all_power_rails(
                           "net patterns + currents)")}
     per_rail: list[dict] = []
     for rail_name, sinks in currents.items():
-        voltage = rail_voltages.get(rail_name)
+        voltage = stated.get(rail_name)
         if voltage is None:
             voltage = infer_rail_voltage(rail_name) or 3.3
         per_rail.append(analyze_pdn(

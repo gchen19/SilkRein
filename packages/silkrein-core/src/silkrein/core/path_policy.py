@@ -82,6 +82,8 @@ def _r(kind: str, *at: str, tools: set | None = None) -> tuple:
 
 _SPICE_TOOLS = {"spice_simulate", "spice_sweep_parameter",
                 "spice_monte_carlo", "spice_worst_case"}
+_COMPARE = frozenset({"spice_compare_candidates"})
+_SWEEP_TOOLS = frozenset({"tune_antenna_match", "antenna_to_touchstone"})
 
 # --- the confined arguments ------------------------------------------------
 RULES: dict[str, tuple[Rule, ...]] = {
@@ -90,12 +92,15 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "project_path", "pcb_path", "sch_path", "project", "routed_pcb",
         "baseline_routed_pcb", "baseline_pcb_path", "constraints_path",
         "kicad_mod_path", "step_path",
+        "before_pcb",                 # explain_route: the board before the route (#143)
         "pcb", "pcb_in", "pcb_a", "pcb_b",                       # SR-2605
         "sch_a", "sch_b",                                        # SR-2581
         "spec_or_project",            # str = a project path; a dict passes through
         "rules_from",                 # board / .kicad_pro / dir to copy rules from
         "trace_path",                                             # SR-2591
         "reqif_path",                 # trace_requirements: ReqIF read (SR-2644)
+        "comparison_path",            # record_part_selection: a saved comparison read (#597)
+        "dxf_path",                   # import_board_outline: a DXF drawing read (#705)
         "plan_path", "placement_plan",   # a .placement.json plan read back (#370)
     )},
     # outputs — every one is a write surface
@@ -103,6 +108,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "out_dir", "out_path", "out_pcb", "out_png", "out_file",
         "pcb_out",                                                # SR-2605
         "constraints_out",            # plan_isolation_layout's sidecar
+        "out_s1p",                    # antenna match: Touchstone written (#612)
         "dest",                       # download_jlc_parts_snapshot's SQLite DB
         "sim_dir",                    # openEMS scratch — written AND read back
     )},
@@ -110,14 +116,18 @@ RULES: dict[str, tuple[Rule, ...]] = {
     **{n: _r(PATH) for n in (
         "library_dir", "pretty_dir", "ul_dir", "review_dir", "cache_dir",
         "schematic_dir", "directory", "gerber_dir", "zephyr_base",
+        "project_dir",                # attach_3d_model: what ${KIPRJMOD} stands for (#711)
         "doorstop_dir",               # trace_requirements: Doorstop tree read (SR-2674)
         "pin_limits_dir",             # pin-voltage check: per-MPN limit JSON read (SR-3177)
-        "electrical_characteristics_dir",  # triage_parts: per-MPN datasheet tables read (#462)
+        "electrical_characteristics_dir",  # per-MPN datasheet tables (#462, #592)
+        "curves_dir",  # per-MPN characteristic curves and check images (#593)
+        "records_dir",  # check_part_selections: selection records read (#597)
         "fab_dir",  # design_review: an exported fab package read (#468)
     )},
     # other files read
     **{n: _r(PATH) for n in (
         "pdf_path", "ibs_path", "manifest", "figure", "ul_bundle",
+        "nport_npz",                  # frame_antenna_states: a saved solve (#612)
     )},
     # SPICE: ``source`` is the .kicad_sch / .kicad_pro / .cir to simulate on the
     # spice tools only (triage_parts: a backend enum; synthesize_power_tree: a dict).
@@ -129,8 +139,17 @@ RULES: dict[str, tuple[Rule, ...]] = {
     "record_files": _r(PATH, "*"),          # record_design_change: {record: file} hashed (#471)
     "pin_data": _r(PATH, "*"),              # {ref: vendor pin file}
     "datasheets": _r(PATH, "*"),            # {ref: datasheet pdf}
+    "part_thermal": (Rule(PATH, ("*", "footprint")),         # triage_parts (#594):
+                     Rule(PATH, ("*", "datasheet_pdf"))),    # {mpn: {files read}}
+    "dissipation": _r(PATH, "*", "datasheet_pdf"),  # {ref: {theta_jc read from a pdf}}
+    "application_circuits": _r(PATH, "*"),  # compare_solutions: {name: saved circuit} (#595)
     "driver_ibis": _r(PATH, "path"),        # {"path": <.ibs>, "pin": …}
     "receiver_ibis": _r(PATH, "path"),
+    # a compared part's own library (#596)
+    "candidates": (Rule(PATH, ("*", "model", "lib_path"), _COMPARE),
+                   Rule(URL, ("*", "model", "url"), _COMPARE)),
+    # a sweep: "<file>.s1p" / a board, or {"path": <file>, "port": n} (#612)
+    "antenna": (Rule(PATH, (), _SWEEP_TOOLS), Rule(PATH, ("path",), _SWEEP_TOOLS)),
     "models": (Rule(PATH, ("*", "lib_path")),       # vendor .lib read
                Rule(URL, ("*", "url"))),            # fetched with urllib
     # library name OR a JSON path
@@ -145,6 +164,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "slug_or_part_number", "footprint_stem",
     )},
     "url": _r(URL),
+    "datasheet_url": _r(URL),
     "appimage_path": _r(BINARY),
 }
 
@@ -165,12 +185,17 @@ EXEMPT: dict[str, str] = {
     "lib_id": "symbol lib id 'Lib:Name', resolved through the library table",
     "model": "a VLM model id (extract_*) or an IBIS model name (describe_ibis_model)",
     "outer_cu_um": "copper thickness (number)",
+    "outer_mm": "coil outline [width, height] (numbers)",
+    "path_exponent": "propagation path-loss exponent (number)",
+    "path_loss_db": "propagation path loss (number)",
+    "path_model": "propagation model enum (free space, indoor, …)",
     "path_style": "enum for how the 3D model path is written",
     "profile": "derating profile name",
     "sch_gd_levers": "dict of layout-solver knobs",
     "schematic": "bool: emit the schematic",
     "use_library_recipes": "bool",
     "with_pdf_only": "bool filter",
+    "step_at_s": "the time of a step in a transient run (number)",
     "zip_bundle": "bool: also zip the fab package",
 }
 
@@ -178,6 +203,13 @@ EXEMPT: dict[str, str] = {
 TOOL_EXEMPT: dict[tuple[str, str], str] = {
     ("triage_parts", "source"): "supply backend enum ('digikey', …)",
     ("synthesize_power_tree", "source"): "dict describing the external input rail",
+    # #596: ``candidates`` holds a library's path on spice_compare_candidates only
+    **{(tool, "candidates"): "part listings or names, as dicts or text; no path among them"
+       for tool in ("compare_parts", "find_alternates", "select_isolation_barrier",
+                    "triage_parts")},
+    ("compare_solutions", "candidates"): (
+        "regulators with the parts around them, as dicts; a circuit in one is its data, and "
+        "the files are named in application_circuits"),
     # #381
     ("plan_placement", "build_project_options"): (
         "dict of build_project keywords; the tool confines the paths among them "
@@ -190,7 +222,7 @@ PATH_SHAPED = re.compile(
     r"path|file|dir|folder|root|dest|bundle|manifest|pdf|figure|png|svg"
     r"|^step|_step$|^pcb|^sch|^out|_out$|_in$|project|recipe|datasheet|artifact"
     r"|ibs|ibis|^source$|rules_from|zephyr|appimage|^lib|_lib|^models?$|url"
-    r"|^name$|^label$|part_number|slug|stem|^pin_data$")
+    r"|^name$|^label$|part_number|slug|stem|^pin_data$|npz|s\dp|^antenna$")
 
 
 def rules_for(tool: str | None, name: str) -> tuple[Rule, ...]:

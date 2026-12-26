@@ -67,7 +67,6 @@ OVER_BUDGET: dict[str, int] = {
     "check_rf_structure_layout_tool": 3548,
     "report_placement_channels": 3350,
     "route_diff_pairs": 3251,
-    "spice_simulate": 3269,
     "cooperative_route": 3213,
     "find_parts_all": 3251,
     "grade_layout_considerations": 3047,
@@ -90,7 +89,6 @@ OVER_BUDGET: dict[str, int] = {
     "find_antennas": 2287,
     "score_schematic": 2173,
     "check_mount_agreement": 2171,
-    "find_parts_mouser": 2159,
     "check_derating_tool": 2051,
     "openems_plan_region_mesh": 2009,
 }

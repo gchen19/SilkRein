@@ -1,0 +1,381 @@
+{
+ "dataset": "bshada/open-schematics",
+ "revision": "5c74c3648d22e73426bbeb4691397d9cc8053e34",
+ "seed": 719,
+ "band": [
+  16,
+  40
+ ],
+ "shards": [
+  0,
+  240
+ ],
+ "candidates": 994,
+ "refused": {
+  "not 16 to 40 parts": 16,
+  "two parts share a reference": 2,
+  "parts without a number": 1
+ },
+ "circuits": [
+  {
+   "id": "big001",
+   "parts": 37,
+   "licence": "CC-BY-SA-4.0",
+   "shard": "data/train-00155.parquet",
+   "row": 44,
+   "sha256": "09dce09d600d16df84139be79df86ca77af633a1bb2df97dcc2c0144c54fd6b4",
+   "file_version": 20211123
+  },
+  {
+   "id": "big002",
+   "parts": 29,
+   "licence": "GPL-3.0",
+   "shard": "data/train-00725.parquet",
+   "row": 195,
+   "sha256": "158ebad676383ecc3a3f9c52d8b4510736ab60916fe0753ed303a95f73af3c9b",
+   "file_version": 20211123
+  },
+  {
+   "id": "big003",
+   "parts": 31,
+   "licence": "MIT",
+   "shard": "data/train-00659.parquet",
+   "row": 104,
+   "sha256": "17d5644a917e40cf5f9ec9ea3e121e79fd206f59254e1486a6f4be5036ce126a",
+   "file_version": 20230121
+  },
+  {
+   "id": "big004",
+   "parts": 26,
+   "licence": "MIT",
+   "shard": "data/train-00332.parquet",
+   "row": 18,
+   "sha256": "1bf4e5a3797ab6160bdf6c33fb8b6adc622a5d153d200978c84190df1623e747",
+   "file_version": 20250114
+  },
+  {
+   "id": "big005",
+   "parts": 22,
+   "licence": "MIT",
+   "shard": "data/train-00756.parquet",
+   "row": 4,
+   "sha256": "236f29854d77800a78aa4246b89d14520f563f112215fadd314078a10daae224",
+   "file_version": 20211123
+  },
+  {
+   "id": "big006",
+   "parts": 30,
+   "licence": "MIT",
+   "shard": "data/train-00881.parquet",
+   "row": 145,
+   "sha256": "37fb21a8dd1207c5ad0540bc85627e0eaab583adac1900f21293674bacaa2ff5",
+   "file_version": 20250114
+  },
+  {
+   "id": "big007",
+   "parts": 34,
+   "licence": "MIT",
+   "shard": "data/train-00037.parquet",
+   "row": 26,
+   "sha256": "3f6162ad0dcf871d474e4a50b0ac2378d15d960b4dfe8b50f01ba2658dfb30e0",
+   "file_version": 20250114
+  },
+  {
+   "id": "big008",
+   "parts": 16,
+   "licence": "MIT",
+   "shard": "data/train-00507.parquet",
+   "row": 2,
+   "sha256": "41a2a31d523eee3aa51da776a102bc2c43d152b8bcddfd82e27085122b995c2b",
+   "file_version": 20230121
+  },
+  {
+   "id": "big009",
+   "parts": 25,
+   "licence": "CERN-OHL-P-2.0",
+   "shard": "data/train-00742.parquet",
+   "row": 101,
+   "sha256": "4237816b91c87379afc49a87d1fb71fb57514d26770be451ebda5185b1b006bf",
+   "file_version": 20250114
+  },
+  {
+   "id": "big010",
+   "parts": 18,
+   "licence": "GPL-3.0",
+   "shard": "data/train-00770.parquet",
+   "row": 173,
+   "sha256": "4316f1ad6ef74afb5e63de67ac92df9b752ab487dcad9c57bd9ccc60a6707719",
+   "file_version": 20250114
+  },
+  {
+   "id": "big011",
+   "parts": 33,
+   "licence": "CERN-OHL-S-2.0",
+   "shard": "data/train-00394.parquet",
+   "row": 30,
+   "sha256": "441aac0ac366003e7fc8773a0813398f1720cf3b5d25309116579ae67e0f9cb3",
+   "file_version": 20230121
+  },
+  {
+   "id": "big012",
+   "parts": 40,
+   "licence": "MIT",
+   "shard": "data/train-00301.parquet",
+   "row": 32,
+   "sha256": "44ce31772b80b415ae494dc11163608fd0f81c4dadbb5496b8fd05ade57edf67",
+   "file_version": 20250114
+  },
+  {
+   "id": "big013",
+   "parts": 40,
+   "licence": "CERN-OHL-S-2.0",
+   "shard": "data/train-00146.parquet",
+   "row": 42,
+   "sha256": "499a64a2b7b98150ba9783dda6ec9a9abd60152f9d1b0ba5ee84c16cdcbdaff1",
+   "file_version": 20231120
+  },
+  {
+   "id": "big014",
+   "parts": 37,
+   "licence": "GPL-3.0",
+   "shard": "data/train-00157.parquet",
+   "row": 28,
+   "sha256": "49bb93bee9135db4ca6b9d96d8ba5adb923c68a001b0469f53c66e06b5c67263",
+   "file_version": 20250114
+  },
+  {
+   "id": "big015",
+   "parts": 18,
+   "licence": "BSD-2-Clause",
+   "shard": "data/train-00670.parquet",
+   "row": 139,
+   "sha256": "604098733245172d81ababb563b765b9e1fb76b7bc4108f190a01b46a29d6fbc",
+   "file_version": 20230121
+  },
+  {
+   "id": "big016",
+   "parts": 19,
+   "licence": "MIT",
+   "shard": "data/train-00444.parquet",
+   "row": 7,
+   "sha256": "68495b59e39ae48ba14602190f729a30e7e70a8a6f919300864688f4ecd14a99",
+   "file_version": 20211123
+  },
+  {
+   "id": "big017",
+   "parts": 28,
+   "licence": "CERN-OHL-W-2.0",
+   "shard": "data/train-00288.parquet",
+   "row": 45,
+   "sha256": "788e203d75601df22e6f45c92d7ffeae5dc039849b7f13d47c33a9f0bd1d0617",
+   "file_version": 20250114
+  },
+  {
+   "id": "big018",
+   "parts": 19,
+   "licence": "CERN-OHL-P-2.0",
+   "shard": "data/train-00804.parquet",
+   "row": 24,
+   "sha256": "80efc3ad4e10f72d3060482751fc380e50897620834ca52f09d43f2648dc6525",
+   "file_version": 20211123
+  },
+  {
+   "id": "big019",
+   "parts": 19,
+   "licence": "GPL-3.0",
+   "shard": "data/train-00215.parquet",
+   "row": 31,
+   "sha256": "8525cc518ad4ff3e1a8ab486d68dddc91b5cc3a53945093e915f0422d8cdb7d8",
+   "file_version": 20211123
+  },
+  {
+   "id": "big020",
+   "parts": 34,
+   "licence": "CERN-OHL-P-2.0",
+   "shard": "data/train-00631.parquet",
+   "row": 189,
+   "sha256": "8ef34652abc8484de2764547b687025fe86d3e841c01feb92f0fcc6d27c5b3f3",
+   "file_version": 20231120
+  },
+  {
+   "id": "big021",
+   "parts": 23,
+   "licence": "CC-BY-4.0",
+   "shard": "data/train-00405.parquet",
+   "row": 33,
+   "sha256": "9881b5b06ed8e9cec3d3e3cd3e62cfa3a121b9db01822db28c75b3656fd7f0e1",
+   "file_version": 20231120
+  },
+  {
+   "id": "big022",
+   "parts": 25,
+   "licence": "MIT",
+   "shard": "data/train-00301.parquet",
+   "row": 43,
+   "sha256": "9f40b03465cea1d5e3dc4b267ebbb4348a8e4b8e9bb6e9377ca7484adda6c6cb",
+   "file_version": 20211123
+  },
+  {
+   "id": "big023",
+   "parts": 27,
+   "licence": "CC0-1.0",
+   "shard": "data/train-00752.parquet",
+   "row": 122,
+   "sha256": "aac27c4907f6fa5143eb0a93bf32eb9803beeac3da7bdec43e0f67084b934f5e",
+   "file_version": 20211123
+  },
+  {
+   "id": "big024",
+   "parts": 25,
+   "licence": "MIT",
+   "shard": "data/train-00721.parquet",
+   "row": 95,
+   "sha256": "ad9348b7613e30563f6c24c306d5a19bad6c025274c324e1cb9ba240ba755177",
+   "file_version": 20250114
+  },
+  {
+   "id": "big025",
+   "parts": 19,
+   "licence": "MIT",
+   "shard": "data/train-00041.parquet",
+   "row": 8,
+   "sha256": "b739aee6e3faaa6e65930461f4116c21f790623fc0d26cd1260dd63c96d08b7c",
+   "file_version": 20230121
+  },
+  {
+   "id": "big026",
+   "parts": 31,
+   "licence": "MIT",
+   "shard": "data/train-00422.parquet",
+   "row": 5,
+   "sha256": "b7f76da43ad3fa7aaaf441ef2bb20a62b446a2d88f5acf75868418b37b700301",
+   "file_version": 20250114
+  },
+  {
+   "id": "big027",
+   "parts": 20,
+   "licence": "GPL-3.0",
+   "shard": "data/train-00805.parquet",
+   "row": 71,
+   "sha256": "babd40582f505357e777cb2ed20b614303a50c642ee4455d1ec8494ccd091040",
+   "file_version": 20231120
+  },
+  {
+   "id": "big028",
+   "parts": 32,
+   "licence": "MIT",
+   "shard": "data/train-00249.parquet",
+   "row": 24,
+   "sha256": "bd10d7ed3152ef78ce3ba58f9bf254f1594dfc1d6d2e5f66f00519845d3ca317",
+   "file_version": 20210621
+  },
+  {
+   "id": "big029",
+   "parts": 23,
+   "licence": "MIT",
+   "shard": "data/train-00230.parquet",
+   "row": 46,
+   "sha256": "bea735524a2aac05cd9c8e9aed7ca083fa1e0ccaca1c328d390a7b8688557407",
+   "file_version": 20231120
+  },
+  {
+   "id": "big030",
+   "parts": 22,
+   "licence": "GPL-3.0",
+   "shard": "data/train-00034.parquet",
+   "row": 49,
+   "sha256": "c4e3dd06a1ae19706d7c5160b40510c640cd910072c17c98a298a2bbf652b4fd",
+   "file_version": 20211123
+  },
+  {
+   "id": "big031",
+   "parts": 20,
+   "licence": "GPL-3.0",
+   "shard": "data/train-00615.parquet",
+   "row": 3,
+   "sha256": "c5d48906e7a684e3768d9216dafdd3242307d73fcb9cda6ee5929599f2029571",
+   "file_version": 20231120
+  },
+  {
+   "id": "big032",
+   "parts": 19,
+   "licence": "MIT",
+   "shard": "data/train-00056.parquet",
+   "row": 42,
+   "sha256": "c7ec92d30a359c9a540fd1b8c56c1ed53350eb8befd6472a19ab5597ceb46376",
+   "file_version": 20211123
+  },
+  {
+   "id": "big033",
+   "parts": 33,
+   "licence": "Apache-2.0",
+   "shard": "data/train-00117.parquet",
+   "row": 33,
+   "sha256": "d3fc5518f7946eb10aff5652d16357eee83baec93866d07120cfdd76565da6d9",
+   "file_version": 20211123
+  },
+  {
+   "id": "big034",
+   "parts": 23,
+   "licence": "MIT",
+   "shard": "data/train-00724.parquet",
+   "row": 50,
+   "sha256": "d449f4d00bd7307fc457565cbf1a66acc94a5afb08e5bb4104cea01ac2494c99",
+   "file_version": 20231120
+  },
+  {
+   "id": "big035",
+   "parts": 20,
+   "licence": "MIT",
+   "shard": "data/train-00536.parquet",
+   "row": 6,
+   "sha256": "d45b4bdb051cd31e58fe48e847f08272d0cb959c2a04382d90d969b7949a6e0c",
+   "file_version": 20250114
+  },
+  {
+   "id": "big036",
+   "parts": 21,
+   "licence": "GPL-3.0",
+   "shard": "data/train-00754.parquet",
+   "row": 175,
+   "sha256": "e4df4caecca1b16feffd71e9afade377e192523059717ba4d08d9e12c84b6fcc",
+   "file_version": 20231120
+  },
+  {
+   "id": "big037",
+   "parts": 27,
+   "licence": "MIT",
+   "shard": "data/train-00238.parquet",
+   "row": 28,
+   "sha256": "ec88ac700c84603fd4f433d02a9e2a2c46177468d62a18e2be643cfb9193ca77",
+   "file_version": 20211123
+  },
+  {
+   "id": "big038",
+   "parts": 40,
+   "licence": "MIT",
+   "shard": "data/train-00444.parquet",
+   "row": 9,
+   "sha256": "f8893f643123ea28359b56be3b774fc7bfa0f3718900783a080165322e07fabf",
+   "file_version": 20231120
+  },
+  {
+   "id": "big039",
+   "parts": 26,
+   "licence": "MIT",
+   "shard": "data/train-00710.parquet",
+   "row": 135,
+   "sha256": "f95e1429c642b43533015db1410b25f33893d66b88d7aac6ae4eda907aabbb69",
+   "file_version": 20231120
+  },
+  {
+   "id": "big040",
+   "parts": 28,
+   "licence": "GPL-3.0",
+   "shard": "data/train-00416.parquet",
+   "row": 13,
+   "sha256": "f9acf9314672d731f73bc102d07bc4ed9776f37029da5132b033aa9e81ac1826",
+   "file_version": 20230121
+  }
+ ]
+}

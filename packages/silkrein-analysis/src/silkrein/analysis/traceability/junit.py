@@ -39,16 +39,15 @@ trace records when a check ran, not how long it took.
 """
 from __future__ import annotations
 
-import re
 import xml.etree.ElementTree as ET
 
 from silkrein.analysis.traceability.exports import _compact, _problem_text, _version_text
 from silkrein.analysis.traceability.report import _state
+from silkrein.analysis.traceability.xml_text import XML_ILLEGAL
 
 __all__ = ["ORPHAN_SUITE", "to_junit"]
 
 ORPHAN_SUITE = "(no requirement)"
-_BAD_XML = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 _ELEMENT = {"failed": ("failure", "failed"), "stale": ("failure", "stale"),
             "inconclusive": ("skipped", "inconclusive")}
 
@@ -176,11 +175,11 @@ def to_junit(trace: dict, evaluation: dict) -> str:
         if key != "skipped":         # junit-10.xsd: no ``skipped`` on <testsuites>
             root.set(key, str(value))
     root.set("time", "0")
-    for el in root.iter():           # XML 1.0 cannot carry most C0 controls
+    for el in root.iter():           # drop what XML 1.0 cannot carry
         for key, value in el.attrib.items():
-            el.set(key, _BAD_XML.sub("\ufffd", value))
+            el.set(key, XML_ILLEGAL.sub("\ufffd", value))
         if el.text:
-            el.text = _BAD_XML.sub("\ufffd", el.text)
+            el.text = XML_ILLEGAL.sub("\ufffd", el.text)
     ET.indent(root)
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(
         root, encoding="unicode") + "\n"

@@ -254,6 +254,36 @@ def extract_part_mirrors(sch_path: Path | str) -> dict[str, str | None]:
     return out
 
 
+def unit_name(ref: str, unit: int) -> str:
+    """The lock's key for one unit of a package that is drawn as several bodies, the search
+    engine's placement alias (``U1#u2``)."""
+    return f"{ref}#u{unit}"
+
+
+def extract_unit_poses(sch_path: Path | str) -> dict[str, tuple]:
+    """``{"U1#u2": ((x, y), rotation, mirror)}`` of every placed unit: what
+    :func:`extract_part_positions` cannot say, as all units of a package share a reference.
+    ``{}`` if unreadable."""
+    try:
+        root = sexpr.load(Path(sch_path))
+    except Exception:
+        return {}
+    out: dict[str, tuple] = {}
+    for sym in root:
+        at, unit = (sexpr.first(sym, t) if sexpr.tag_of(sym) == "symbol" else None
+                    for t in ("at", "unit"))
+        if at is None or unit is None:
+            continue
+        ref = next((str(p[2]) for p in sym if sexpr.tag_of(p) == "property"
+                    and p[1] == "Reference"), "#")
+        if ref.startswith("#"):
+            continue
+        mirror = sexpr.value_of(sym, "mirror")
+        x, y, rot = (float(v) for v in (*at[1:4], 0.0)[:3])
+        out[unit_name(ref, int(unit[1]))] = ((x, y), rot, mirror and str(mirror))
+    return out
+
+
 # --- SR-1231: netlist fingerprint in the lock ---------------------------------
 #
 # ``build_project(reuse_schematic=True)`` may skip the schematic emit (the

@@ -23,6 +23,7 @@ from . import work_bound
 from ._util import _GRID_MM, _XY, _BBox, _emitted_pads, _lib_id, _snap_grid
 from .ir import Geometry, LabelGlyph, WireSeg
 from .occupancy import rotation_for_label_outward as _rotation_for_label_outward
+from .trunk_pick import named_at
 
 # --- helpers ----------------------------------------------------------------
 
@@ -281,8 +282,8 @@ def _apply_terminal_fuse_gate(geometry, circuit, net_render, pin_xy,
         n_labels = 0
         for (r, pad) in net_nodes.get(target, ()):
             xy = pin_xy(r, pad)
-            if xy is None:
-                continue
+            if xy is None or named_at(geometry.labels, target, xy):
+                continue        # #455: one label per tip (stacked pins, a port label)
             geometry.labels.append(LabelGlyph(
                 at=xy, net=target,
                 rotation=float(_rotation_for_label_outward(

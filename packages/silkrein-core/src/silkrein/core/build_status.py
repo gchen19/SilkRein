@@ -3,9 +3,10 @@
 A build can run for many minutes and has no default time limit, so an agent must be able
 to tell a build that is working from one that is stuck or dead. :func:`recording` opens
 a :class:`Record` for one build; the code it runs reports through :func:`enter`,
-:func:`doing`, :func:`count`, :func:`best` and :func:`note`. The record is held in this
-process's registry and written, atomically, to ``<project>.kicad_mcp.build_status.json``
-beside the output, so another process can read it too. :func:`status` reads both.
+:func:`doing`, :func:`count`, :func:`best`, :func:`ship_check` and :func:`note`. The
+record is held in this process's registry and written, atomically, to
+``<project>.kicad_mcp.build_status.json`` beside the output, so another process can read it
+too. :func:`status` reads both.
 
 * **Only between builds.** The search calls in at the points it already visits between
   candidate builds, never inside one. ``last_update_seconds_ago`` is therefore up to one
@@ -38,8 +39,9 @@ from pathlib import Path
 
 from . import inflight
 
-__all__ = ["SUFFIX", "Record", "best", "count", "doing", "enter", "note", "recording",
-           "sheet", "stage_held", "status", "status_path"]
+__all__ = ["LOCK", "SUFFIX", "Record", "best", "count", "doing", "enter", "note", "now",
+           "open_record", "process_alive", "recording", "records", "sheet", "ship_check",
+           "stage_held", "status", "status_path"]
 
 SCHEMA = 1
 SUFFIX = ".kicad_mcp.build_status.json"
@@ -50,7 +52,7 @@ KEEP_FINISHED = 8
 BUNDLE_SUFFIXES = (".kicad_pro", ".kicad_pcb", ".kicad_dru", ".kicad_sch")
 
 _clock = time.time
-_LOCK = threading.RLock()
+_LOCK = LOCK = threading.RLock()
 _RECORDS: list[Record] = []            # this process's builds, oldest first
 _OPEN: ContextVar[Record | None] = ContextVar("build_status_record", default=None)
 
@@ -74,6 +76,7 @@ class Record:
             "started_at": now, "updated_at": now, "finished_at": None,
             "stage": "reading_spec", "stage_started_at": now, "doing": None,
             "stages_done": [], "counts": {}, "best_so_far": None, "notes": {},
+            "stop": None,                  # #619: set by ``build_stop``
             "process": _this_process(), "files_before": _stamps(self.path.parent)}
 
     def change(self, *, force: bool = False, **fields) -> None:
@@ -116,6 +119,21 @@ class Record:
 
 def _newest(path: Path) -> Record | None:
     return next((r for r in reversed(_RECORDS) if r.path == path), None)
+
+
+def now() -> float:
+    return _clock()
+
+
+def open_record() -> Record | None:
+    """The record of the build this code runs in."""
+    return _OPEN.get()
+
+
+def records() -> list[Record]:
+    """This process's builds, newest first."""
+    with _LOCK:
+        return list(reversed(_RECORDS))
 
 
 def _stamps(folder: Path) -> dict[str, int]:
@@ -196,16 +214,43 @@ def count(name: str, n: int, limit: int | None = None, unit: str = "") -> None:
             rec.change()
 
 
-def best(combo: dict, tiers, *, cost: float | None = None) -> None:
+def best(combo: dict, tiers, *, cost: float | None = None, displaced_by: str = "") -> None:
     """The best sheet reached so far: its lever combo, its defect counts by tier, and
     the area-weighted legibility cost the search ranks equals by. No ``tiers``: not
-    scored in the search's frame (the rescue ladder and the lane search judge in others)."""
+    scored in the search's frame (the rescue ladder and the lane search judge in others).
+
+    ``ship_checked`` is false until :func:`ship_check` says the sheet drawn for the pick
+    passed: the counts here are the search's, and that check can still refuse the pick.
+    ``displaced_by``: what refused the pick this one replaces, when a check did."""
     rec = _OPEN.get()
     if rec is not None:
         names = ("lethal", "hard", "soft", "cosmetic")
+        before = rec.data["best_so_far"]
+        same = bool(before) and before["levers"] == dict(combo)
+        replaced = before.get("replaced") if before and (same or not tiers) else None
+        if displaced_by and before and not same:
+            replaced = {"levers": before["levers"], "refused": displaced_by}
         rec.change(best_so_far={
             "levers": dict(combo), **dict(zip(names, tiers, strict=False)),
-            **({} if cost is None else {"legibility_cost": round(float(cost), 1)})})
+            **({} if cost is None else {"legibility_cost": round(float(cost), 1)}),
+            "ship_checked": False,
+            **({"replaced": replaced} if replaced else {})})
+
+
+def ship_check(combo: dict, *, refused: str = "") -> None:
+    """The verdict of the check on the sheet as it ships, for ``combo``: passed, or
+    ``refused`` and why. Reported by the check the build makes anyway. When it follows a
+    refusal of another pick, that one is named in ``replaced``."""
+    rec = _OPEN.get()
+    if rec is None:
+        return
+    before = rec.data["best_so_far"] or {}
+    row = before if before.get("levers") == dict(combo) else {"levers": dict(combo)}
+    row = {k: v for k, v in row.items() if k != "refused"}
+    if before.get("refused") and "levers" in before and before["levers"] != dict(combo):
+        row["replaced"] = {"levers": before["levers"], "refused": before["refused"]}
+    rec.change(force=True, best_so_far={
+        **row, "ship_checked": not refused, **({"refused": refused} if refused else {})})
 
 
 def sheet(name: str, number: int, of: int) -> None:
@@ -296,7 +341,7 @@ def _windows_process_start(pid: int) -> str | None:
         kernel.CloseHandle(wintypes.HANDLE(handle))
 
 
-def _alive(process: dict) -> bool | None:
+def process_alive(process: dict) -> bool | None:
     """Is the process that wrote a status still running? ``None``: cannot be told."""
     if process.get("machine") != _machine() or not process.get("started"):
         return None
@@ -339,7 +384,16 @@ def _view(data: dict, path: Path, *, alive: bool | None) -> dict:
             del out[key]
     if data.get("reason"):
         out["reason"] = data["reason"]
+    if data.get("stop"):
+        out["stop"] = _stop_view(data["stop"], now if state == "running" else end)
     return out
+
+
+def _stop_view(stop: dict, until: float) -> dict:
+    """#619: when the build was asked to stop, and what it did about it."""
+    asked = datetime.fromtimestamp(stop["requested_at"], timezone.utc)
+    return {**stop, "requested_at": asked.isoformat(timespec="milliseconds"),
+            "seconds_since_request": round(until - stop["requested_at"], 1)}
 
 
 def summary(view: dict) -> str:
@@ -353,6 +407,8 @@ def summary(view: dict) -> str:
         parts.append(str(view["doing"]))
     parts += [f"{c['count']} of at most {c['limit']} {c['unit']}"
               for name, c in view["counts"].items() if name == "lever_candidates"]
+    if view.get("stop"):
+        parts.append(f"asked to stop {view['stop']['seconds_since_request']:.0f} s ago")
     return "; ".join(parts)
 
 
@@ -366,7 +422,7 @@ def _of_process(rec: Record) -> dict:
 def _of_file(path: Path) -> dict | None:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        return _view(data, path, alive=_alive(data["process"]))
+        return _view(data, path, alive=process_alive(data["process"]))
     except (OSError, ValueError, KeyError, TypeError):
         return None
 

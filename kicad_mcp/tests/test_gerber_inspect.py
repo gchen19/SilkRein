@@ -161,7 +161,10 @@ def test_inspect_split_layout_finds_drill(rc_bundle):
     res = gi.inspect_gerbers(rc_bundle / "gerbers")
     assert res.ok, res.errors
     assert res.copper_layer_count == 2
-    assert res.drill_summary["files"] >= 1  # drill file located via sibling
+    # Both drill files located via the sibling; this board has no holes, and a file
+    # with no hits is still one that was read (#708).
+    assert {d["file"]: d["hits"] for d in res.drills} == {
+        "rc_filter-PTH.drl": 0, "rc_filter-NPTH.drl": 0}
 
 
 def test_inspect_bundle_root(rc_bundle):

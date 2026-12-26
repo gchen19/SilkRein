@@ -245,8 +245,10 @@ def test_analyze_thermal_on_solar_charger():
     temps = [p["t_junction_c"] for p in r["parts"]]
     assert temps == sorted(temps, reverse=True)
     assert r["all_within_budget"] is True
-    # Outline-derived coverage is an upper bound — the result must say so.
-    assert any("coverage saturated" in w for w in r["warnings"])
+    # Every pour is filled in the file, so the copper is read from the fills (#706): 78 %
+    # of F.Cu, where the outlines overlap to more than the board.
+    assert not any("outlines" in w for w in r["warnings"])
+    assert r["stack"]["copper_coverage"]["F.Cu"] == pytest.approx(0.784, abs=0.01)
 
 
 @pytest.mark.skipif(not SOLAR.exists(), reason="solar_charger board not present")

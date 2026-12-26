@@ -125,19 +125,20 @@ def test_validate_flags_under_min_trace():
     board = BoardSpec(layers=4, fab_profile="jlcpcb_4layer",
                       design_rules=parse_board_spec(
                           {"layers": 4, "fab_profile": "jlcpcb_4layer",
-                           "design_rules": {"default_track_width_mm": 0.1}},
+                           "design_rules": {"default_track_width_mm": 0.08}},
                           validate_fab=False).design_rules)
     report = validate_against_fab(board)
     assert not report["ok"]
-    assert any("0.1" in v["message"] and "0.127" in v["message"]
+    # #748: JLCPCB publishes 0.09 mm for a multilayer board (read 2026-12-24).
+    assert any("0.08" in v["message"] and "0.09" in v["message"]
                for v in report["violations"])
 
 
 def test_parse_spec_raises_on_under_min_trace():
-    with pytest.raises(ValueError, match="0.127"):
+    with pytest.raises(ValueError, match="0.09"):
         parse_spec(_with_board({
             "layers": 4, "fab_profile": "jlcpcb_4layer",
-            "design_rules": {"default_track_width_mm": 0.1},
+            "design_rules": {"default_track_width_mm": 0.08},
         }))
 
 
@@ -159,7 +160,9 @@ def test_list_fab_profiles_catalog():
                     "jlcpcb_multilayer", "generic_2layer",
                     "jlcpcb_hdi_6layer", "pcbway_hdi_multilayer",
                     # SR-2553: OSH Park had a quote backend and no profile
-                    "oshpark_2layer", "oshpark_4layer", "oshpark_6layer"}
+                    "oshpark_2layer", "oshpark_4layer", "oshpark_6layer",
+                    # #612: 25 um polyimide, for flex antennas
+                    "flex_2layer"}
 
 
 # --- outline + mounting holes ----------------------------------------------

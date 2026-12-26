@@ -114,6 +114,11 @@ def enclosure_to_board_outline(
     ``in_bounds`` flags a boss that falls outside the derived board — the pattern
     is surfaced, never silently dropped.
 
+    ``board`` is the ``board`` block of a spec for that board: ``size_mm`` and the
+    holes that are on it, in the BOARD frame (origin 0, 0; y DOWN, so each ``y`` is
+    mirrored from ``mounting_holes``), named after their boss, with the
+    ``keepout_diameter_mm`` of a boss that gives one.
+
     Raises ``ValueError`` when the cavity is too small to yield a positive-area
     board at the requested clearance + margin.
     """
@@ -135,6 +140,7 @@ def enclosure_to_board_outline(
         origin = ((ex - size_x) / 2.0, (ey - size_y) / 2.0)
 
     holes: list[dict] = []
+    board_holes: list[dict] = []
     for b in enc.boss_positions:
         lx = b.at_mm[0] - origin[0]
         ly = b.at_mm[1] - origin[1]
@@ -148,11 +154,21 @@ def enclosure_to_board_outline(
                                     else b.hole_diameter_mm),
             "in_bounds": in_bounds,
         })
+        if in_bounds:
+            board_holes.append({
+                "at_mm": [round(lx, 4), round(size_y - ly, 4)],
+                "diameter_mm": b.hole_diameter_mm,
+                **({"ref": b.name} if b.name else {}),
+                **({} if b.keepout_diameter_mm is None
+                   else {"keepout_diameter_mm": b.keepout_diameter_mm}),
+            })
 
     return {
         "size_mm": [round(size_x, 4), round(size_y, 4)],
         "origin_mm": [round(origin[0], 4), round(origin[1], 4)],
         "mounting_holes": holes,
+        "board": {"size_mm": [round(size_x, 4), round(size_y, 4)],
+                  **({"mounting_holes": board_holes} if board_holes else {})},
         "fit_margin_mm": fit_margin_mm,
         "board_xy_clearance_mm": enc.board_xy_clearance_mm,
     }

@@ -1,6 +1,6 @@
 # How SilkRein works — an architecture review
 
-*Snapshot of `main` at 2026-12-16 (release 0.1.0, 219 MCP tools, 11 packages,
+*Snapshot of `main` at 2026-12-16 (release 0.1.0, 258 MCP tools, 11 packages,
 ~1,040 Python modules, ~384k lines in `packages/`). This doc says how each package
 works and how they fit together. For what each package **owns**, see
 [`packages/README.md`](../packages/README.md) and each package's own README; for
@@ -19,7 +19,7 @@ start with `packages/`. A `path:function` reference names where the code is.
 ### The layers
 
 ```
-L4  silkrein            MCP server: 219 tools, structured errors, path policy, profiles
+L4  silkrein            MCP server: 258 tools, structured errors, path policy, profiles
       │
 L3  silkrein-authoring  build_project and its stages, design synthesis, review
       │
@@ -113,14 +113,15 @@ the EM loop (em).
 ### The legacy shell
 
 `kicad_mcp/kicad_mcp/` now holds only one-line aliases from every old module path
-to its moved module (kept until v1.0), real re-exporting packages for the old
+to its moved module (being retired, #638), real re-exporting packages for the old
 package paths (so a monkeypatch through either name reaches the same object, via
 `_mirror_package`), and `ci_solver_job` (run as a script by file path). Its
 `__init__` prepends `packages/*/src` to `sys.path`, which is how the
 `pip install -e kicad_mcp` route (CI's) finds the packages: that distribution
-does **not** declare the `silkrein-*` packages as dependencies. The
-`kicad-mcp` console script points at `kicad_mcp.server:main`, which runs
-`silkrein.server.server`.
+does **not** declare the `silkrein-*` packages as dependencies. The packages do
+not need it: each declares its own dependencies, and the `silkrein` bundle defines the
+`silkrein` command (`silkrein.server.server:main`). This distribution still defines
+`silkrein` and the old `kicad-mcp` through `kicad_mcp.server:main`, for that route.
 
 ---
 
@@ -253,7 +254,10 @@ surface. It decides nothing about a design.
   - `_parse`: `parse_board_spec`, 143 lines;
   - `_validate`: `validate_against_fab`, 180 lines;
   - `_rules`: `resolve_design_rules`, `stackup_provenance`;
-  - `_profiles` and `_fabs`: `FabProfile`, `get_fab_profile`, `list_fab_profiles`;
+  - `_profiles` and `_fabs`: `FabProfile`, `get_fab_profile`, `list_fab_profiles`. The
+    figures come from `fab_data/*.toml` (`fab_profile_data`, `fab_data_fields`), user
+    files from `$SILKREIN_FAB_PROFILES` (`fab_user_profiles`), and `fab_capabilities`
+    keeps published and design values apart (`docs/fab_profiles.md`);
   - `_stackup`: generated 2/4/6/N-layer stackups, `assign_planes`;
   - `_impedance`: `solve_impedance_stackup`, 212 lines, the largest function in core;
   - `_density`, `_mask`, `_stackup_check`.
@@ -333,7 +337,7 @@ surface. It decides nothing about a design.
    - `cli.py:448` points at "see :mod:`kicad_mcp.drc`";
    - `queries.py` points at `kicad_mcp.ipc`.
 
-   They are harmless until the v1.0 alias removal, at which point they become wrong.
+   They are harmless until the alias removal (#638), at which point they become wrong.
 7. **`_no_rules(strict=...)` is dead.** Its docstring says that since SR-2410 every path
    refuses, so `strict` changes nothing [V `drc.py:329`].
 8. **The README was stale** *(fixed alongside this review)*. `packages/silkrein-core/README.md` said the package is
@@ -383,6 +387,7 @@ length-match / plane routing through KRT.
   - `ar/diff_pair.route_diff_pairs`;
   - `ar/length_match.route_length_matched`;
   - `ar/planes.route_planes/repair_planes/stitch_planes`;
+  - `ar/teardrops.add_teardrops` (after any router, needs none);
   - `ar/routability.diagnose_routability`;
   - `ar/tools.list_unrouted_nets/delete_tracks/strip_tracks_and_vias`;
   - `ar/fanout_stage.fanout_board`;
@@ -510,8 +515,8 @@ lines) [V]
   `deadline_headroom_s`) becomes one of two adapters:
   - `ExternalDsnBackend` reuses `orchestrator.autoroute`;
   - `ExternalPcbBackend` runs the router in a scratch copy with the board's sidecars.
-- There are built-in specs for Topola, GridLess and Trouting (pinned commit, run through
-  `trouting_planes_shim.py`). User specs come from `$SILKREIN_ROUTERS` via
+- There are built-in specs for Topola, GridLess and Trouting (pinned commit, told the plane
+  layers with `--plane-layers`, by their user names where renamed). User specs come from `$SILKREIN_ROUTERS` via
   `load_user_specs`. Nothing is ever downloaded.
 - `external_arm.route_external` grades the result like the KRT arm.
 
@@ -573,7 +578,7 @@ Trouting. FR's share is also capped at `FR_FINISH_TIMEOUT_S` = 180 s.
      `.kicad_dru`, the isolation rules, the board keep-out corridors, and the
      post-route impedance audit.
    - The arm itself is the `_fr_route` closure handed to `route_with_engine`.
-   - Since [gchen19/SilkRoute-public#338](https://github.com/gchen19/SilkRoute-public/issues/338)
+   - Since [gchen19/SilkRein#338](https://github.com/gchen19/SilkRein/issues/338)
      `orchestrator.autoroute` reads any of the three sets its caller leaves `None`
      off the board's own project (`ar/board_constraints.reads_board_constraints`),
      so a non-MCP caller (authoring, layout recipes, `router_bench`, a backend's
@@ -623,13 +628,6 @@ Trouting. FR's share is also capped at `FR_FINISH_TIMEOUT_S` = 180 s.
      analysis' `impedance` and `pdn` models". The layer ratchet reports 0 crossings, and
      `length_match` now reads `core.analysis.length_match`.
    - The route package README also does not mention external routers, hybrids or `best_arms` (the top-level README now does).
-   - `LIMITATIONS.md:1315` and the server `autoroute` docstring still say "Java 21+".
-     The code requires Java 25 for jar 2.2+ (`freerouting.py:14,332`).
-   - `LIMITATIONS.md:1260` says the jar is reused from the KiCad plugin "rather than
-     shipping or downloading our own". The pinned, provisioned 2.5.0 jar is now first in
-     `_find_jar`.
-   - `LIMITATIONS.md` §External routers gives `DEFAULT_BEST_ARMS` without
-     `trouting_then_krt`. The code includes it.
 9. **Known router limits** (from `LIMITATIONS.md`, still open):
    - Trouting overruns `--max-minutes` and saves nothing when killed;
    - arcs are not locked by `lock_routed_copper`;
@@ -686,12 +684,12 @@ lives here because the parser needs the catalog.
 MCP server, mostly through `packages/silkrein/src/silkrein/server/mcp_app.py:133-170` plus lazy imports inside the tools:
 - `footprints/registry.py:fetch_footprint`, `registered_backends`, `get_backend` (`tools/footprints.py:343`).
 - `footprints/generators.py:{twopad,soic,qfn,dip,bga}`, `footprints/library.py:save_to_pretty`, `footprints/mount_agreement.py:check_mount_agreement`.
-- `extraction/generate_part_entry.py:generate_part` (`tools/parts.py:151,818`); `extraction:{describe_part,list_corpus_parts,render_part,inspect_checkpoint}` (`tools/parts.py:960-1018`, `tools/runtime.py:31`).
-- `footprints/supply.py:{resolve_supply,find_parts_all,annotate_lcsc_part_numbers,list_supply_backends}` (`mcp_app.py:161-167`, `tools/spice.py:11`, `tools/quoting.py:224`).
-- `footprints/triage_surface.py:triage_parts` (`tools/parts.py:514`). Mouser tools: `footprints/mouser.py:MouserBackend`, `authoring/mouser_sourcing.py:price_bom_mouser`.
-- `authoring/mpn_resolver.py:resolve_circuit_mpns` and `authoring/footprint_resolver.py:resolve_circuit_footprints` (`tools/parts.py:866,914`).
+- `extraction/generate_part_entry.py:generate_part` (`tools/parts.py:151,818`); `extraction:{describe_part,list_corpus_parts,render_part,inspect_checkpoint}` (`tools/parts.py:972-1030`, `tools/runtime.py:31`).
+- `footprints/supply.py:{resolve_supply,find_parts_all,annotate_lcsc_part_numbers,list_supply_backends}` (`mcp_app.py:161-167`, `tools/spice.py:11`, `tools/quoting.py:231`).
+- `footprints/triage_surface.py:triage_parts` (`tools/parts.py:522`). Mouser tools: `footprints/mouser.py:MouserBackend`, `authoring/mouser_sourcing.py:price_bom_mouser`.
+- `authoring/mpn_resolver.py:resolve_circuit_mpns` and `authoring/footprint_resolver.py:resolve_circuit_footprints` (`tools/parts.py:951,999`).
 - `connectors/build.py:generate_connector`, `datasheets/isolation_table.py:extract_isolation_ratings`, `footprints/isolation_parts.py:select_barrier_parts`, `footprints/{wireless_index,antenna_catalog,jlc_catalog}`.
-- `threed:{build_index,detect_kicad_3dmodel_dir,…}` (`tools/mech_3d.py`), `threed/heights.py:height_report`, `datasheets/thermal_table.py:extract_thermal_data` (`tools/analysis.py:285`), `library_server` (`tools/runtime.py:58`).
+- `threed:{build_index,detect_kicad_3dmodel_dir,…}` (`tools/mech_3d.py`), `threed/heights.py:height_report`, `datasheets/thermal_table.py:extract_thermal_data` (`tools/analysis.py:297`), `library_server` (`tools/runtime.py:58`).
 
 Other packages:
 - schematic: `authoring/pcb/footprint_registry.py` (38 files), `authoring/sch/symbol_catalog.py` (20), `authoring/pcb/spec_parse.py` (19), `authoring/symbol_lib.py` (9).
@@ -702,56 +700,80 @@ Other packages:
 
 **a. Footprint backend registry** (`footprints/backends.py`, 50 lines; `footprints/registry.py`, 465 lines)
 - `FootprintBackend` is a `runtime_checkable` Protocol with `name`, `available() -> (bool, why)` and `fetch(FootprintQuery, out_dir) -> FootprintArtifact`.
-- Backends are registered by zero-arg factory (`register_backend`, `registry.py:44`). The defaults are `lcsc`, `digikey`, `ultralibrarian`, `kicad_builtin` and `mouser` (`registry.py:98-111`).
-- `DEFAULT_BACKEND_ORDER = ("lcsc", "digikey", "ultralibrarian")` (`registry.py:121`). `kicad_builtin` and `mouser` are registered but are **not** in the default order. Mouser is metadata-only, and its `fetch` is a no-CAD stub (`mouser.py:802`).
+- Backends are registered by zero-arg factory (`register_backend`, `registry.py:44`). The defaults are `cern`, `lcsc`, `digikey`, `ultralibrarian`, `kicad_builtin` and `mouser` (`registry.py:98-111`).
+- `DEFAULT_BACKEND_ORDER = ("kicad_builtin", "cern", "lcsc", "digikey", "ultralibrarian")` (`registry.py`). `mouser` is registered but is **not** in the default order. Mouser is metadata-only, and its `fetch` is a no-CAD stub (`mouser.py:749`).
 - `fetch_footprint` (`registry.py:311-396`) works through the order. If `available()` is false it skips the backend, unless the caller passed `extra` (for example an offline UL bundle). Otherwise it calls `fetch` into a sibling scratch dir `.<pretty>.fetch_scratch`. On the first success it runs `adopt_artifact`, which copies the files into the `.pretty` and writes a provenance sidecar (`write_provenance`). It never raises on normal failures: it returns a `FetchResult` with an `attempts` list.
 - Per backend:
-  - `lcsc.py` wraps `easyeda2kicad`: it uses the LCSC id directly when the query is `C\d+`, otherwise it searches and ranks by manufacturer, then post-normalises the generated footprint's `attr`.
-  - `digikey.py` (1,100 lines) handles OAuth client-credentials and the media lookup.
+  - `cern.py` reads CERN's KiCad libraries (#827) through `cern_library.py`: a bare git repository in the cache that holds one pinned commit and fetches a file's blob on first use, or the clone `$SILKREIN_CERN_LIB` names. It matches the order code, refuses a part drawn in several ways, and repairs its copy (pin types, `${…}` placeholders, dead 3D links).
+  - `lcsc.py` runs `easyeda2kicad` (AGPL) as a separate process through `easyeda_process.py`, the one file that imports it (#600): it uses the LCSC id directly when the query is `C\d+`, otherwise it needs an exact part-number match (#576), then post-normalises the generated footprint's `attr`.
+  - `digikey.py` (1,140 lines) handles OAuth client-credentials and the media lookup.
   - `ultralibrarian.py` adopts a local `ul_bundle` offline, or else delegates to DigiKey.
   - `kicad_builtin.py` indexes the installed KiCad symbol libraries. The index is cached on a library mtime stamp. It matches the MPN, including wildcard symbol names, and adopts the symbol's default footprint.
 - `snapeda.py` is retired (SR-251): `ENABLED = False` and it is never registered.
 
-**b. `generate_part` cascade** (`extraction/generate_part_entry.py:generate_part`, 373 lines, split from `generate_part.py` by SR-1788)
+**b. `generate_part` cascade** (`extraction/generate_part_entry.py:generate_part`; method in [`design/footprint_symbol_methodology_570.md`](../design/footprint_symbol_methodology_570.md))
 
 The real order, as the code runs it:
-1. Checkpoint JSON in `<corpus>/extraction_checkpoints/`.
-2. **Tier 1.5: KiCad stock library** (`_try_kicad_builtin`). It finishes only when the stock symbol names a footprint; a symbol-only hit falls through.
-3. Local corpus PDF, then LLM extraction.
-4. Datasheet URL resolve + fetch, then extraction. A BGA can trigger a second pinout pass (`extract_pinout_table`).
-5. **Tier 3.5: Ultra Librarian local bundle** (`ul_bundle` / `ul_dir`).
-6. Tier 4: LCSC/EasyEDA.
-7. Tier 5: DigiKey/UL. It is **off by default** (`allow_digikey_fallback=False`). The docstring records 0/15 usable CAD from DigiKey: its "EDA Models" link is a gated UL portal page.
+1. An Ultra Librarian bundle the caller passed (`ul_bundle`).
+2. KiCad stock library (`_try_kicad_builtin`). It finishes only when the stock symbol names a footprint; a symbol-only hit falls through.
+3. A folder of downloaded UL bundles (`ul_dir`).
+4. Checkpoint JSON in `<corpus>/extraction_checkpoints/`.
+5. CERN's KiCad libraries, by order code.
+6. LCSC/EasyEDA, on an exact part number only.
+7. Local corpus PDF, then LLM extraction.
+8. Datasheet URL resolve + fetch, then extraction. Missing or unnamed pins trigger a second pinout pass (`extract_pinout_table`).
+9. DigiKey/UL. It is **off by default** (`allow_digikey_fallback=False`). The docstring records 0/15 usable CAD from DigiKey: its "EDA Models" link is a gated UL portal page.
 
 Each failed tier keeps its reason (`tier3_reason`, `tier4_reason`, …), and those reasons are folded into the final error. Helpers live in `generate_part_{build,sources,checks,format,result,threed}.py`, 2,514 lines in all. A successful build:
 - writes `.kicad_mod` and `.kicad_sym`, with symbol layout chosen by `banking=` / `multi_unit=` (`symbols/banking.py`, `multi_unit.py`);
 - attaches a 3D body (`generate_part_threed.py`);
+- is compared with an independent footprint (`generate_part_checks.verify_part`); a contradicted part is not registered;
 - registers the part with the library server catalog.
 
 **c. Parametric generators**
-- `footprints/generators.py` (1,490 lines) builds KicadModTree footprints: `twopad`, `sod`, `do214`, `soic`, `to92`, `sot23`, `to220`, `to252`, `lqfp`, `dip`, `qfn`, `bga`, `land_pattern`. It also carries four bespoke single-part footprints (`vqfn_hr10_rpa`, `wqfn_fcrlf33`, `qfn18_udcf`, `vqfn_rhl0020a`).
+- `footprints/generators.py` (1,490 lines) builds footprints in memory with `footprints/writer.py`, our own `.kicad_mod` writer (#600): `twopad`, `sod`, `do214`, `soic`, `to92`, `sot23`, `to220`, `to252`, `lqfp`, `dip`, `qfn`, `bga`, `land_pattern`. It also carries four bespoke single-part footprints (`vqfn_hr10_rpa`, `wqfn_fcrlf33`, `qfn18_udcf`, `vqfn_rhl0020a`).
 - `validate.py` and `diff.py` compare a footprint against an expected one.
 - `symbols/generators.py` is a hand-rolled `.kicad_sym` emitter (format 20251024). Layout comes from `symbols/layout.py`, role banking from `banking.py`, multi-unit from `multi_unit.py`, and `derived.py` builds derived symbols.
 - `connectors/generators.py` (771 lines) covers pin header, JST, screw terminal, FFC/FPC and USB-C 16P/24P. `connectors/build.py:generate_connector` emits mod + sym together.
 
 **d. Datasheets and LLM extraction**
 - `datasheets/resolvers.py:resolve` has per-vendor URL candidate functions. A manufacturer substring is matched against `MANUFACTURER_RESOLVERS` (`resolvers.py:453`): TI, ST, onsemi, NXP, Diodes, Xilinx/AMD, Microchip/Atmel, ADI/Linear, Infineon, Espressif, SiLabs and Nordic.
-- `datasheets/fetcher.py` downloads with these limits: 30 s timeout, 2 retries, 40 MB cap, and a PDF magic-byte check.
+- `datasheets/fetcher.py` downloads with these limits: 30 s timeout, 2 retries, 40 MB cap, and a PDF magic-byte check. It opens only `http(s)` URLs to a public address, on every redirect too (`url_problem`, #592).
+- `extraction/ec_table_tool.py` (#592) takes one part to the electrical-characteristics table `triage_parts` reads, behind the `extract_electrical_characteristics` and `save_electrical_characteristics` tools:
+  - `get_table` returns the table held, or fetches the datasheet (distributor link, then URL pattern; a file that does not open is skipped and never replaces a held one), warns when it does not print the part's name or has more than ten table pages, and returns its table pages' text, `electrical_characteristics.row_schema()` and a cost estimate. It runs the paid model pass only with `confirm_spend`, a `max_usd` at or above the worst case, and a credential.
+  - `save_filled_table` validates rows the calling agent filled in, looks each number up on its page, the structured conditions' too (`check_numbers`), names the rows that leave out the table header's supply or temperature, and writes the table unreviewed. A held table needs `overwrite=True`.
+  - `extraction/ec_bench.py` scores tables against ten hand-checked ones in `kicad_mcp/tests/datasets/ec_bench_592`.
+- `extraction/curves_tool.py` (#593) takes one part to its characteristic curves, behind the `extract_characteristic_curves` tool. No model is used:
+  - `extraction/curve_reader/` reads one page: `page.py` gets strokes, images and words from poppler (`pdftocairo -svg`, `pdftotext -bbox`), `axes.py` finds frames and fits tick labels to gridlines (linear or log; a poor fit is refused), `trace.py` joins strokes into curves, `labels.py` matches legend entries, leaders and nearby texts to them, `surroundings.py` finds captions and conditions, and `reader.py` returns the plots and each one that was refused.
+  - `extraction/characteristic_curves.py` is the stored format `kicad_mcp.curves/1`: its validator, its cache files, and `value_at`, which reads a value at an x without extrapolating.
+  - `curve_reader/check_image.py` draws the stored points over the printed plot, for a person to review. It is written to the cache only.
 - Extraction (`extraction/extractor.py`, `pinout_extractor.py`, `circuit_extractor.py`, `pin_function_extractor.py`, `pin_limit_extractor.py`):
   - it calls `anthropic.Anthropic().messages.parse()` with Pydantic schemas (`extraction/models.py`: `FootprintExtraction`, `PinoutExtraction`, `CircuitExtraction`, …);
   - it narrows the PDF first with `page_finder.py` and `pdf_slicer.py`;
-  - model and effort come from `model_config.py` (`claude-opus-5-5`, effort `high`, both overridable by env).
+  - model and effort come from `model_config.py` (`claude-opus-5-6`, effort `high`, both overridable by env).
 
-**e. Supply resolution** (`footprints/supply.py`, 1,101 lines; `supply_backends.py`; `supply_cassette.py`)
+**e. Supply resolution** (`footprints/supply.py`, 1,140 lines; `supply_backends.py`; `supply_cassette.py`)
 - `resolve_supply(query, sources=DEFAULT_SUPPLY_ORDER=("digikey","mouser","lcsc"))` normalises each distributor's listings into `SupplyOffer`. It ranks them with `_offer_sort_key` and returns `{ok, best, rationale, offers, sources}`.
 - Errors degrade to a per-source diagnostic. `for_persistence=True` drops Mouser, which is display-only under its ToS. `jlc_catalog=True` adds a `jlc_assembly` block (`jlc_catalog.py`: live endpoint, TTL cache and snapshot fallback).
-- `find_parts_all` merges candidates across backends and applies parametric filters.
+- `find_parts_all` merges candidates across backends and applies parametric filters. `supply_merge.py` takes each parameter from whichever vendor states it and lists the values that differ; triage judges the least favourable.
 - The registry is extensible in two ways: entry-point plugins (`plugins.py`, gated by `SILKREIN_LOAD_PLUGINS`), and `SILKREIN_CATALOG_FILE`, which registers `CatalogFileBackend`.
 - Cassettes: `KICAD_MCP_SUPPLY_CASSETTE=record:<dir>|replay:<dir>` decorates `search_parts` (DigiKey, Mouser), `resolve_lcsc_id` and the three `available()` gates. Replay never falls back to live: a missing entry raises `CassetteMiss`.
 
-**f. Triage** (`footprints/triage*.py`, 8 modules, 1,883 lines)
+**f. Triage** (`footprints/triage*.py`, 31 modules, 10,238 lines)
 
-A `PartRequirement` (part class + `Constraint`s with ops `== <= >= range enum`, unit-normalised) is evaluated against each candidate's fields. The fields come from the data-driven `CLASS_ATTRIBUTE_MAPS`, keyed on DigiKey V4 `ParameterText`. The result is meets / marginal / fails; a missing field counts as marginal. The survivors are ranked by priorities, then by stock, price, lifecycle and MPN, with an explanation for each place in the order. `triage_parts`'s default backends are DigiKey and Mouser (`triage_surface.py:66-76`).
+A `PartRequirement` (part class + `Constraint`s with ops `== <= >= range enum`, unit-normalised) is evaluated against each candidate's fields. The fields come from the data-driven `CLASS_ATTRIBUTE_MAPS` (`triage_classes.py`, 18 part classes), keyed on DigiKey V4 `ParameterText`; fields whose names were never compared with a live payload are marked unverified there. With `electrical_characteristics` tables, `triage_datasheet.py` adds every quantity a table states, over the distributor's value, and each can be constrained and ranked on. Each constraint gets its own check, also when two name one field. The result is meets / marginal / fails; a missing field counts as marginal. A regulator's `output_voltage` is what it can be set to: one value when fixed, a range when adjustable. With an `operating_point` in the spec, `triage_conditions.py` reads the conditions of each value (a datasheet row's `measured_at` or its text, a distributor's `@`) and its `RULES` table says whether it holds there; a value given elsewhere is marginal and ranks after one that is not; of two given elsewhere, `triage_evidence.py` puts the one that may flatter its part (25 °C, a loss with a part left out) after the other. The survivors are ranked by priorities, then by stock, price, lifecycle and MPN, with an explanation for each place in the order. `triage_directions.py` holds each field's better direction, the span fields, the fields compared without their sign and the limits with no marginal band; every field is in exactly one direction set. `triage_warnings.py` names values that were compared at different conditions, and parts whose own ranges do not cover the operating point. `triage_text.py` compares fields in words. `triage_bias.py` holds a class-II ceramic capacitor to the voltage across it, and `triage_stability.py` an op-amp's smallest stable gain to the project's noise gain. A `weighted` ranking scores each value by its ratio to the best one (`triage_scales.py`), so that no third part turns the order of two. With a `build` in the spec, `triage_purchase.py` restates each candidate's price and stock for that quantity before it is judged, from every vendor offer and DigiKey packaging; the listing itself is returned unchanged. Without one, price is that of one piece: the ranking is run again for 10, 100, 1,000 and 10,000 pieces, `price_basis.best_at_quantity` lists each quantity another part wins, and `warnings` names each such part once, at the smallest of them. With a `board` in the spec, or a constraint or priority on `power_loss`, `junction_temperature` or `junction_margin`, `triage_thermal.py` computes the three for each candidate: `triage_loss.py` has one loss model per class, `triage_junction.py` settles loss against temperature on the board, `triage_ties.py` groups the parts the model cannot tell apart, `triage_linear.py` tells a linear regulator among switching ones by its listing, `triage_board.py` and `triage_curves.py` read the board, the parts' pads and the efficiency curves. Where such a part has an operating point and nothing limits its junction, `triage_heat.py` adds one warning that names the part with the largest loss and what to give. The board solver is that of `rank_thermal_via_arrays`, passed in by `authoring/part_thermal.py` because `silkrein-parts` may not import `silkrein-analysis`. The BOM tools (`price_bom_mouser`, `estimate_pcba_cost`) price their orders through the same module. `triage_parts`'s default backends are DigiKey and Mouser (`triage_surface.py:_default_backend_for`).
+
+`footprints/compare/` (#597) puts triaged parts side by side, behind `compare_parts`:
+- `surface.py` takes out display-only data (`display_only.py`), triages what is left, and has `model.py` build the comparison, `kicad_mcp.part_comparison/1`. The HTML page, the CSV and the selection record are made from that model alone. With display-only data the tool's result also has `live_view`, made from everything.
+- `reasons.py` finds "what would change it" by giving one candidate one other value and calling triage's own `_order_survivors` again. `charts.py` groups digitised curves by quantity, unit kind and stated conditions; `plot_svg.py` draws them.
+- `page.py` escapes every text where it enters the page and allows its own style and script by hash (Content-Security-Policy). `table_csv.py` marks cells a spreadsheet would run as text.
+- `selection.py` writes `<project>.part_selection.<slot>.json` (`kicad_mcp.part_selection/1`) and compares a design's part numbers with it, behind `record_part_selection` and `check_part_selections`. `server/design_record_hooks.py` enters the record in the design-record index (#471), and `check_design_records` runs the comparison too.
+
+`footprints/solution/` (#595) puts regulators side by side with everything they need around them, behind `compare_solutions`:
+- `inputs.py` reads the spec and the candidates. `needs.py` holds the regulator to the operating point, and `stage.py` has the currents of a switching stage, each worst case searched over the whole input and output range. `derating.py` says what a ceramic capacitor keeps in the circuit.
+- `bill.py` fills the places around the regulator: from the caller's list, else a saved `extract-circuit` result (`circuit.py`), else sized, with `choose.py` picking the parts. A place is `part`, `wanted` or `unsure`.
+- `totals.py` adds up cost, area, height, count and stock, each with what is unknown of it. `verdict.py` holds them to the limits and puts the solutions in order. `report.py` makes `kicad_mcp.solution_comparison/1`, which #597's page and CSV show.
+- The courtyards come from `authoring/solution_area.py`, because `silkrein-parts` may not import `silkrein-layout`.
 
 **g. Footprint catalog, registry and `parse_spec`**
 - `authoring/pcb/footprint_catalog.py:FOOTPRINT_CATALOG` is a module-global dict of 119 static entries, each `{pads:[(num,(x,y),(w,h))], attr, namespace, …}`. Its pad layouts come from the module's own `_soic_pads`, `_qfn_pads`, `_sot23_pads`, ….
@@ -779,7 +801,7 @@ A stdlib `http.server` that implements KiCad's HTTP-library GET endpoints over a
 - `FootprintQuery` / `FootprintArtifact` / `FootprintBackend` (`backends.py`) and `FetchResult` (`registry.py:128`).
 - `GeneratePartResult` (`generate_part_result.py:191`).
 - The Pydantic extraction models (`extraction/models.py`).
-- `SupplyOffer` (`supply.py:68`), `SupplyQuery` and `SupplyCapabilities` (`supply_backends.py`).
+- `SupplyOffer` (`supply.py:76`), `SupplyQuery` and `SupplyCapabilities` (`supply_backends.py`).
 - `PartRequirement` and `Constraint` (`triage_model.py`). Note that `silkrein.core.constraints.Constraint` is a different class with the same name.
 - `FOOTPRINT_CATALOG` entry dicts, and `CircuitSpec` / `PartSpec` (from core).
 - `BodyGeometry` and `FootprintSpec` (threed).
@@ -792,9 +814,9 @@ A stdlib `http.server` that implements KiCad's HTTP-library GET endpoints over a
 #### Weak spots / candidate next fixes
 
 **Verified**
-1. **Two modules are at the size ratchet's edge.** `footprints/generators.py` has 1,490 lines; the threshold is 1,500. Once it crosses, it may gain only 20 lines per PR. The four bespoke single-part footprints at `generators.py:1313-1490` could move to their own module before then.
-2. **`generate_part` is near the 400-line function cap.** It is 373 lines, so a new tier added inline will soon trip the ratchet. A tier table (list of `(name, enabled, fn)`) would remove the repeated `tierN_reason` bookkeeping.
-3. **The two parts paths use DigiKey differently.** `fetch_footprint`'s default order includes `digikey` and `ultralibrarian` (which delegates to DigiKey online). `generate_part` turned DigiKey off by default after it measured 0/15 usable CAD (`generate_part_entry.py:80-92`). With credentials set, `fetch_footprint` still spends a DigiKey call on every LCSC miss. Separately, `kicad_builtin` (free, local, verified) is registered but is not in the default order.
+1. **`footprints/generators.py` is at the size ratchet's edge** (1,499 lines; the threshold is 1,500). Its four bespoke single-part footprints could move to their own module.
+2. ~~`generate_part` is near the 400-line function cap.~~ Split in #576: `_Cascade` keeps the bookkeeping.
+3. **The two parts paths use DigiKey differently.** `fetch_footprint`'s default order includes `digikey` and `ultralibrarian` (which delegates to DigiKey online). `generate_part` turned DigiKey off by default after it measured 0/15 usable CAD (`generate_part_entry.py:80-92`). With credentials set, `fetch_footprint` still spends a DigiKey call on every LCSC miss.
 4. **Pad generation is duplicated.** `footprint_catalog.py` has its own `_soic_pads` / `_qfn_pads` / `_sot23_pads`, independent of `footprints/generators.py:soic/qfn/sot23`. Two sources of truth for the same land shapes can drift.
 5. **`FOOTPRINT_CATALOG` is process-global and mutable** (`register_footprint` → `FOOTPRINT_CATALOG[key] = entry`, `footprint_registry.py:~286`). *Inference:* in a long-lived MCP server, an 11d entry registered by one project's build stays visible to later builds in the same process.
 6. **Helpers are copy-pasted.** `_safe_stem` exists in `registry.py:399`, `kicad_builtin.py:95`, `ultralibrarian.py:266`, `footprint_resolver.py:64`, `threed/resolve.py:510` and `snapeda.py:228`. The `threed` variant keeps `.`, so the copies are not identical, and the same MPN can produce different stems.
@@ -805,7 +827,7 @@ A stdlib `http.server` that implements KiCad's HTTP-library GET endpoints over a
    - All of these fall through to LCSC.
 8. **SnapEDA is a dead file kept on purpose** (`snapeda.py`, `ENABLED=False`, SR-251). `footprints/__init__.py:7` still says the backends are "Stubbed for now", which is stale.
 9. **Mesh→STEP is a stub.** `threed/bodies.py:60` raises `StepNotImplemented`. Real STEP needs the optional build123d extra, and BGA bodies fall back to a flat box (`generate.py` docstring).
-10. **The extraction quality bench is stale.** `model_config.py` says the Phase 10b extraction bench was last run on Opus 4.7 (3/6 PASS) and has **not** been re-run on `claude-opus-5-5`. PHASES.md:240-244 says the pin-limit paid extraction run and its hand-labelled bench are still pending.
+10. **The extraction quality bench is stale.** `model_config.py` says the Phase 10b extraction bench was last run on Opus 5.5 (5/6 PASS) and has **not** been re-run on `claude-opus-5-6`. PHASES.md:240-244 says the pin-limit paid extraction run and its hand-labelled bench are still pending.
 11. **`fetcher.USER_AGENT` points at an old personal repo URL** (`datasheets/fetcher.py:48`). It should carry the project's public identity.
 12. **Credential-gated paths.** These need keys: DigiKey (`DIGIKEY_CLIENT_ID` / `SECRET`), Mouser (`MOUSER_API_KEY`) and Anthropic, for extraction. Offline coverage exists for DigiKey, Mouser and LCSC through the cassettes and injectable `search_fn` / `fetch_fn` (`kicad_mcp/tests/test_supply_cassette.py`, `test_digikey_backend.py`, `test_mouser_backend.py`, `test_lcsc_backend.py`). The LLM extraction passes have only stubbed-client tests; `pin_function_extractor.py:213` notes that only the stubbed client ever passed one path.
 
@@ -860,7 +882,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 - `build_power_tree` identifies regulators by value regex and returns rails, regulators, sources and a `CausalityGraph`. `build_enable_tree` walks EN/RESET drivers, including 74-family gate inputs up to 3 hops.
 - `checks.py` holds the power-cycle SCC detector, floating control pins, voltage mismatch and strap conflicts.
 - `sequence.py` derives a boot order from the causality DAG and verifies it.
-- `pin_voltage.py` builds an abs-max overlay with this precedence: overrides, then curated table, then structural inference, then datasheet `pin_limits` files read from disk. The data comes from `parts`' extractor through files, not through imports.
+- `pin_voltage.py` builds an abs-max overlay with this precedence: overrides, then curated table, then structural inference, then datasheet `pin_limits` files read from disk. The data comes from `parts`' extractor through files, not through imports. `pin_voltage_coverage.py` counts what the check compared and why the other pins were not; `rail_voltages.py` applies voltages the caller gives over those read from net names.
 
 **b. PDN** (`pdn.py` is a re-export façade; the implementation sits in `pdn_{types,graph,solver,analyze,sinks,ampacity,reference_plane}.py`, split by SR-1666)
 - Board parsing and constants live in **core** (`core/analysis/pdn_parse.py:_parse_pcb`, `pdn_constants.py`).
@@ -886,17 +908,21 @@ Read-only checks and calculations over a design. It never mutates the design: at
 - `derating.py` checks voltage, DC bias on ceramics and similar per `PartRatings` (core).
 - `stencil.py` and `connector_protection.py` round out the reliability group.
 
-**f. SPICE** (`simulation.py`, 1,493 lines; `spice_models.py`, 965; `spice_tolerance.py`, 870; `spice_deck_guard.py`)
+**f. SPICE** (`simulation.py`, 1,498 lines; `spice_models.py`, 1,024; `spice_tolerance.py`, 930; `spice_deck_guard.py`)
 - `simulate()` first runs `materialize_netlist`, which calls `kicad-cli sch export netlist --format spice` for a `.kicad_sch` source. It then emits a `.control` block and calls `SpiceBackend.run`.
-- `SpiceBackend.run` calls `spice_deck_guard.check_deck` (`simulation.py:94`) and only then spawns `ngspice -b`. Results are parsed from wrdata, fourier output or `print all`.
+- `SpiceBackend.run` calls `spice_deck_guard.check_deck` (`simulation.py:99`) and only then spawns `ngspice -b`. Results are parsed from wrdata, fourier output or `print all`.
 - `check_deck` refuses `shell`, `source` and similar commands, code loading outside the code roots, and writes outside the write roots, recursively through `.include`s.
 - `spice_models` resolves vendor models in this order: lib_path, then URL, then a URL scraped from supply offers. The `resolve_supply` function is **passed in** from `tools/spice.py:11`, because analysis cannot import parts.
+- `spice_deck_edit` puts a new value or model name on one device line and gives each call its own run folder; `spice_deck_audit` fails a run in which ngspice ignored part of the deck (two definitions of one name, an unknown op-amp parameter).
 - `sweep_parameter` and `spice_tolerance` provide sweeps and Monte Carlo.
+- `simulate()` fails a run that ngspice gave up before its end (`spice_netlist_parts.gave_up`): ngspice says so on stderr only, returns 0 and writes the points it has.
+- `spice_compare/` (#596) is behind `spice_compare_candidates`, one bench for up to eight parts. `compare.py` is the entry; `request.py` reads numbers (never text) and `benches.py` the bench and the run times. A part's model is written from checked numbers by `switchers.py` (buck and boost, peak-current mode, pulse skipping or forced PWM), `linear.py` (LDO) or `opamp.py`, or `vendor.py` admits a vendor library that holds definitions only. `decks.py` writes one deck per part, run in its own folder. `waveform.py` and `figures.py` turn uneven time steps into figures with their windows, `rows.py` gives each figure a fidelity (vendor, from datasheet figures, generic) and the assumed numbers it hangs on, `ranking.py` orders within one fidelity only, and `overlay.py` draws the page.
+- `spice_compare/result.py` shortens what `spice_simulate` and `spice_sweep_parameter` return: figures of each probe, `.meas` results, and curves (`curves.py`) that keep the lowest and highest sample of each span. The library function `simulate()` still returns every point; `design_orchestrator`, `spice_tolerance`, the IBIS analysis and the eval grader read that.
 
-**g. Traceability** (`traceability/`, 12 modules)
+**g. Traceability** (`traceability/`, 13 modules)
 - One JSON trace file (schema `requirements_trace-1.2`) links requirement → check (tool + params) → evidence (verdict read from a named field, plus file SHA-256s).
 - It imports from ReqIF and Doorstop and exports CSV, HTML, JUnit, ReqIF and XLSX.
-- `synthesis_trace.record_synthesis` is called from `tools/synthesis.py:250`.
+- `synthesis_trace.record_synthesis` is called from `tools/synthesis.py:255`.
 
 #### Key data structures
 - `NetGraph`, `NetTags`, `PinTags`, `CausalityGraph` (`graph.py`) and `Regulator` (`power_tree.py:37`).
@@ -912,15 +938,14 @@ Read-only checks and calculations over a design. It never mutates the design: at
 #### Weak spots / candidate next fixes
 
 **Verified**
-1. **`simulation.py` is 7 lines under the 1,500 module ratchet** (1,493 lines). `analyze_reflection` / `reflection_coefficient` / `line_delay_ps` (`simulation.py:1336+`) are reflection SI rather than a SPICE bridge, and are a natural split. `_simulate_netlist` is 233 lines.
+1. **`simulation.py` is 2 lines under the 1,500 module ratchet** (1,498 lines). `analyze_reflection` / `reflection_coefficient` / `line_delay_ps` (`simulation.py:1335+`) are reflection SI rather than a SPICE bridge, and are a natural split. `_simulate_netlist` is 243 lines.
 2. **Several long functions are below the cap but are refactor candidates:** `pdn_ampacity.check_ampacity` (256 lines), `check_via_ampacity` (228), `thermal.analyze_thermal` (226), `pdn_analyze.analyze_pdn` (210), `checks.check_strap_conflicts` (203) and `rf_rules.check_rf_structure_layout` (201).
 3. **The PDN solver uses a dense O(N³) solve with a 2,500-node cap.** Large planes auto-coarsen with a warning. LIMITATIONS.md (Phase 7b, "Known limitations") says scipy-sparse would lift the cap. It also says zones are meshed from the *outline*, not `filled_polygon`, so a pad fed through a fill finger outside the outline does not snap.
 4. **Docstrings have drifted from the code.**
    - `pdn.py:16-21` still says zones are only "pass-through" and that sheet spreading is not solved; zone meshing is DONE (`pdn_graph._add_zones_to_graph`, LIMITATIONS "7b-planes").
-   - `simulation.py:23` says "No parameter sweeps", but `sweep_parameter` exists at `simulation.py:1182`.
    - `impedance.py:4` points at `.line_models`, which is now `silkrein.core.analysis.line_models`.
 5. **The private `_parse_pcb` is effectively the public board parser.** It should be promoted to a public name in core and imported from core directly; em currently takes it through analysis.
-6. **Enhanced-ERC blind spots are still open** (LIMITATIONS.md:2545-2552):
+6. **Enhanced-ERC blind spots are still open** (LIMITATIONS.md, "Enhanced ERC (Phase 13a) known blind spots"):
    - regulators are identified by a name pattern only;
    - chip-internal pull-ups are invisible, so NRST is flagged as floating;
    - pins that are power_in on USB-C controllers can act as outputs, and only a name-pattern override handles that;
@@ -939,11 +964,11 @@ Read-only checks and calculations over a design. It never mutates the design: at
 ### Ranked next fixes (both packages)
 1. Make `_parse_pcb` public in core and repoint the 17 external users (low risk, mechanical).
 2. Pre-emptively split `footprints/generators.py` (its bespoke footprints) and `simulation.py` (its reflection SI) before they cross 1,500 lines.
-3. Reconcile `DEFAULT_BACKEND_ORDER` with the `generate_part` evidence: drop DigiKey/UL from the default order and consider adding `kicad_builtin` first.
+3. Reconcile `DEFAULT_BACKEND_ORDER` with the `generate_part` evidence: drop DigiKey/UL from the default order (`kicad_builtin` is first since #576).
 4. Unify the SOIC/QFN/SOT pad math between `footprint_catalog.py` and `footprints/generators.py`, and dedupe `_safe_stem`.
 5. Scope or reset the global `FOOTPRINT_CATALOG` mutations per build.
 6. Add a scipy-sparse PDN solve and lift the 2,500-node cap.
-7. Re-run the extraction bench on Opus 5.5, and fix the stale docstrings (`pdn.py`, `simulation.py`, `impedance.py`, `footprints/__init__.py`).
+7. Re-run the extraction bench on Opus 5.6, and fix the stale docstrings (`pdn.py`, `simulation.py`, `impedance.py`, `footprints/__init__.py`).
 
 ---
 
@@ -998,7 +1023,17 @@ a docstring.
   `reuse_pose.stamp` re-stamps the lock.
 - `_emit_schematic_multi` (l.510) → `sch.hierarchy:build_multi_sheet_project`, which calls
   `build_sch` once per sub-sheet (`hierarchy.py` l.1019) and then `_build_root_sch` (l.1102).
-- `_renumber_package_pins` → `sch.package_pin_numbers` (SR-2282). `_project_rules` →
+- `_renumber_package_pins` → `sch.package_pin_numbers` (SR-2282).
+- `rule_sheet_stage.single_sheet` picks the engine of a single sheet (`sheet_layout.why_not` decides
+  from the spec, the options and the lock). The rule layout draws in a scratch directory
+  (`sch.rule_bridge:draw_sheet` → `rule_layout:draw`), the sheet goes through the pin renumber, the
+  captions and every check, and only then to `out_dir`; any miss falls back to
+  `_emit_schematic_single`. The lock's `sheet_layout` mark keeps who drew the sheet and what was
+  moved by hand. The board of a rule-drawn sheet follows its net names (#159).
+- `caption_stage.settle_captions` → `sch.caption_place:place_captions` (plots with kicad-cli, then
+  `caption_sheet` / `caption_ink` / `caption_candidates` / `caption_choose`) and
+  `sch.sheet_reuse:record_captions/placed_captions`.
+- `_project_rules` →
   `sch.pwr_flag_pin_map:build_pro_with_flag_straps` (SR-3262 `erc.pin_map`).
 - Post-emit scans in `authoring/emit_scans.py` call `sch.boundary_score:score_schematic`,
   `sch.obstacle_pool_parser:build_pool_from_sch`, `sch.wire_across_flag:crossed_nets`,
@@ -1132,7 +1167,7 @@ compensation_network, multi_channel_repeat, current_mirror, coupled_mirror).
   ("slice 6"). Rescue rungs come from `registry_rescue._LEGIBILITY_RESCUE_LADDER`.
 - Budgets:
   - `lever_budget.SearchBudget` (SR-3277) is wall-clock, so budgeted builds are **not**
-    reproducible (LIMITATIONS.md l.1813ff).
+    reproducible (LIMITATIONS.md, "Known 4b-1 limitations").
   - `work_bound` (SR-3114) caps units of work, not seconds.
   - `build_memo` (SR-1062) and the selector's combo memo dedupe builds.
 - `sheet_reuse.py` records that 82 % of `build_project` CPU time is lever selection, measured
@@ -1158,6 +1193,10 @@ compensation_network, multi_channel_repeat, current_mirror, coupled_mirror).
 - ERC strap handling (SR-3262): `sch/pwr_flag_pin_map.py:build_pro_with_flag_straps` writes the
   `.kicad_pro` `erc.pin_map` with the bidirectional/power_out pair cleared. Authoring calls it
   and reports `erc_flag_straps`.
+- Support pins (#743): `core/authoring/sch/support_pins.py` says why a pin is passive (bootstrap,
+  compensation, soft start, unknown), `analysis/analysis/support_pins.py` checks its wiring, and
+  `sch/support_pin_notes.py` writes the note after layout. Authoring calls them through
+  `support_pin_check.py` and reports `support_pins`; a sheet with no finding is not touched.
 
 #### Serialize
 
@@ -1198,7 +1237,8 @@ It reuses `sch/emit.py` element emitters. `gd_bridge._ser_to` turns on the ship-
     every `silkrein` package source digest and version, symbol libraries, env switches and
     `PYTHONHASHSEED`. Any source edit or a server restart without a fixed seed invalidates them.
 - `reuse_schematic=True` (authoring `_reuse_decision`) is a separate, whole-sheet reuse keyed on
-  `netlist_hash` plus `reuse_pose.verdict`.
+  `netlist_hash` plus `reuse_pose.verdict`. It keeps the sheet of either engine; one it cannot
+  keep goes to the engine `sheet_layout` picks (`rule_sheet_stage.single_sheet`).
 
 #### Hierarchy and partitioning
 
@@ -1212,9 +1252,9 @@ It reuses `sch/emit.py` element emitters. `gd_bridge._ser_to` turns on the ship-
 - Partitioning happens before that, in authoring `_plan_sheets`:
   - `sch/partition.py` is a part-count pack threshold with Louvain subsystem and rule-based role
     inference.
-  - `sch/cluster_sheet_planner.py` is a real-estate split. LIMITATIONS.md l.1790ff says it uses
-    **legacy `Cluster.pack` dims, not sch_gd's layout**: a density proxy kept because blind judges
-    preferred it. SR-2460 is open to size it on sch_gd's own overflow signal.
+  - `sch/cluster_sheet_planner.py` is a real-estate split. LIMITATIONS.md, "Known 4b-1
+    limitations", says it uses **legacy `Cluster.pack` dims, not sch_gd's layout**: a density
+    proxy kept because blind judges preferred it. SR-2460 is open to size it on sch_gd's own overflow signal.
 - Inside one sheet, Layer 3 `grouping.py` reuses `subsystem_inference` for blocks.
 
 #### Legacy engine status
@@ -1251,8 +1291,8 @@ it, some for private legacy names (`_place_parts`, `_drc_place_labels`, `_label_
 `_replace_body_crossing_wires_with_labels`). Because `silkrein.authoring.authoring/__init__.py`
 imports `build_sch` from it, these dead modules are still **loaded** at server import time.
 `design/architecture_schematic_pipeline.md` still documents the legacy `build_sch` flow with its
-`use_trace_solver`/`honor_spec_positions` flags, and LIMITATIONS.md l.1784 still says multi-unit
-is "legacy engine only".
+`use_trace_solver`/`honor_spec_positions` flags, and LIMITATIONS.md, "Known 4b-1
+limitations", still says multi-unit is "legacy engine only".
 
 #### Edit tools for existing sheets
 
@@ -1400,12 +1440,12 @@ the `sch_writer` shim and private-name test imports, and loaded at import. Stale
 - `sch_writer.py` docstring
 - `design/architecture_schematic_pipeline.md`
 - `hierarchy.py` header
-- LIMITATIONS.md l.1784 (multi-unit "legacy engine only") and l.1853ff ("on BOTH engines")
+- LIMITATIONS.md, "Known 4b-1 limitations" (multi-unit "legacy engine only", annotations "on BOTH engines")
 
 *Next fix*: migrate the 21 test importers to `sch.entry.build_sch`, delete the shim and the 17
 modules, and rewrite the architecture doc.
 
-**Sheet planner uses legacy dims (verified, LIMITATIONS.md l.1790).** It can emit 1-part pages.
+**Sheet planner uses legacy dims (verified, LIMITATIONS.md, "Known 4b-1 limitations").** It can emit 1-part pages.
 SR-2460 is open.
 
 **Known reds and goldens (verified in `.github/ci_deselect.py`).**
@@ -1474,7 +1514,7 @@ authoring and the server.
 **From `silkrein-authoring` (`build_project`):**
 - `L/authoring/pcb_writer.py:build_pcb` and `CircuitSpec` (re-exported), called from
   `packages/silkrein-authoring/.../project_builder_stages.py:64-79`.
-- `L/authoring/net_settings.py:_board_net_settings`, `_emit_routing_dru` and
+- `L/authoring/net_settings.py:_board_net_settings`, `_routing_dru_blocks` and
   `length_class_netclass_patch`. Two of these are private names imported across a package boundary.
 - `L/authoring/netclass_fit.py:netclass_fit_report`, `note_netclass_fit` and `hoist_netclass_reports`.
 - `L/authoring/pcb/bga_escape_build.py:hoist_bga_escape` and `note_bga_escape`.
@@ -1561,7 +1601,7 @@ Some of those modules now live in core or parts.
    5. `_pcb_result` builds the result. UUIDs are UUIDv5-seeded, so the output is deterministic.
    6. With `emit_project=True` a matching `.kicad_pro` is written (SR-1202). `build_project`
       passes `False` and writes its own `.kicad_pro`, using `net_settings._board_net_settings`
-      and `_emit_routing_dru`.
+      and `_routing_dru_blocks`.
 
 **Net classes.**
 - `_net_taxonomy.py` buckets signal nets.
@@ -1603,7 +1643,7 @@ The real entry is `placer_cascade.py:place_board` (l.1347). It runs these steps 
       and never trades up a tier.
    7. `resnap` re-seats the output and input caps and pull-ups on the settled converter.
    8. `guards` runs the pad-short guard, the half-bridge clearance nudge and enclosure heights.
-   9. `cascade_reseat` ([gchen19/SilkRoute-public#162](https://github.com/gchen19/SilkRoute-public/issues/162), opt-in) runs next.
+   9. `cascade_reseat` ([gchen19/SilkRein#162](https://github.com/gchen19/SilkRein/issues/162), opt-in) runs next.
    10. `cascade_guard` (SR-3528 keep-outs) runs last and has the final word.
 4. **Scoring.** `board_score.score_board` (252-line function) produces tiered `Violation` lists in
    this order: `constraint_violations` > `courtyard_overlaps` > `off_board_parts` >
@@ -1686,7 +1726,7 @@ Separate placement-adjacent pieces:
 - **Private names cross package boundaries (verified):**
   - The server imports `_ANCHOR_PAD_COUNT`, `_LIBRARY_DIR`, `_emit_keepout_zone`,
     `_as_kicad_stores`, `_NOT_MIRRORED`, `_parse_footprint_placements` and `_has_pad_short`.
-  - Authoring imports `_board_net_settings` and `_emit_routing_dru`.
+  - Authoring imports `_board_net_settings` and `_routing_dru_blocks`.
   - Layout imports `route.autorouter.engines._count_copper` and `routability._version_tuple`.
   - The layer ratchet counts packages, not underscore names, so none of this is gated.
 
@@ -1831,15 +1871,20 @@ It runs stages in this order:
 2. **DRC record** (`fab_drc.board_drc_record`, SR-2288). It runs `kicad-cli pcb drc` with
    schematic parity into `drc.json`. The verdict is `pass`, `fail` or `unchecked`. The default
    only warns; `strict_drc=True` turns findings into errors.
-3. **Gerbers.** `cli.export_gerbers(check_zones=refill_zones)` runs, then `_check_zone_refill`
-   reports which layers' stored fill changed (SR-2309).
-4. **Drill.** Excellon files plus the hit-count report and the PDF map.
+3. **Gerbers.** `cli.export_gerbers(check_zones=refill_zones)` plots the fab layers
+   (`core.gerber_layers`; `extra_gerber_layers` adds others), then `_check_zone_refill`
+   reports which layers' stored fill changed (SR-2309) and `fab_gerber_layers` warns about a
+   layer the board uses that got no file (#708).
+4. **Drill.** Separate PTH and NPTH Excellon files plus the hit-count report and a PDF map of each.
 5. **Pick-and-place with DNP reconcile** (`fab_dnp.reconcile`, SR-2607). The footprint's DNP flag
    is set from the symbol in a staged copy (`asm_pcb`), so P&P and BOM drop the same parts.
-   `check_pos` verifies this, and `cleanup` removes the copy after the panel export.
+   `check_pos` verifies this, and `cleanup` removes the copy after the panel export. The file is on
+   the page origin, like the gerbers and drill (#707); `pos_variants` adds a vendor's layout
+   (`fab_placement`).
 6. **BOMs.** `_export_bom_variant` per variant (`raw`, `jlcpcb`, `lcsc`) uses `kicad-cli` field and
    label flags (`_BOM_VARIANT_SPECS`). The optional `jlc_catalog` adds basic/extended, stock and MOQ
-   columns through `parts.footprints.jlc_catalog`.
+   columns through `parts.footprints.jlc_catalog`, and `fab_jlc_part_check` compares each code's
+   catalog part with the symbol (`bom_reports["jlcpcb"]["part_check"]`, #691).
 7. **PDFs and 3D.**
    - PCB and schematic PDFs.
    - `_export_3d` writes STEP or another format. `on_escaping_models` is `refuse` or `strip` (SR-2789).
@@ -1902,6 +1947,7 @@ It runs stages in this order:
 - `enclosure.check_enclosure_fit` (a 314-line function) does AABB math in the cavity frame against
   part heights from `parts.threed.heights`.
 - `enclosure_to_board_outline` derives the outline and mounting holes.
+- `core.authoring.outline_shape` holds arcs, corner radii and cutouts; `outline_dxf` reads them from a DXF.
 - `enclosure_3d.enclosure_to_solid_spec` emits explicit solids for CAD boolean checks.
 
 #### Key data structures
@@ -1997,7 +2043,7 @@ Checks run on 2026-12-16:
 
 - `python3 .github/size_ratchet.py --report` gave: 1 module ≥ 1500 lines (`em/openems/server.py`, 1579) and 0 functions ≥ 400 lines, across 1969 product files.
 - `python3 .github/layer_ratchet.py --report` gave: 0 crossing edges out of 5475 package-internal import edges.
-- `grep '^\s*@mcp.tool'` found 201 decorated tools. `openems.server.register` adds 18 more, for **219 registered tools**. That matches the 219 distinct tools in the 17 groups of `evals/tool_groups.json`.
+- `grep '^\s*@mcp.tool'` found 223 decorated tools. `openems.server.register` adds 35 more, for **258 registered tools**. That matches the 258 distinct tools in the 18 groups of `evals/tool_groups.json`.
 
 ---
 
@@ -2009,7 +2055,7 @@ This package turns a JSON circuit spec into a consistent KiCad bundle: `.kicad_p
 #### Entry points
 - `authoring/authoring/project_builder.py:build_project`: the library entry point.
 - `authoring/authoring/__init__.py`: a re-export surface only (148 lines). Its header says it used to be the 2228-line implementation.
-- `authoring/authoring/design_orchestrator.py:synthesize_design` (line 811) and `design_architect.py:decide_architecture` (line 1035).
+- `authoring/authoring/design_orchestrator.py:synthesize_design` (line 935) and `design_architect.py:decide_architecture` (line 1048).
 - `filter_synthesis.py:synthesize_filter`, `power_synthesis.py:synthesize_power_tree`, `distributed_elements.py:synthesize_distributed_element` (line 1143), `digital_path.py:size_digital_filter_path`.
 - `templates/__init__.py:synthesize_from_template` / `list_templates`.
 - `circuit_to_spec.py:circuit_to_spec` (line 410) and `sch_gd/pcb_to_spec.py`.
@@ -2043,7 +2089,8 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
    - `schematic=False` goes to `_board_only_build`.
    - Otherwise `outline_error_first` checks first whether the requested outline can hold the placement (SR-3447). It returns a board-only early refusal if not.
 7. **Schematic emission (calls into silkrein.schematic).**
-   - **Single sheet** (`_emit_schematic_single`, `stages.py:581`):
+   - **Single sheet** (`rule_sheet_stage.single_sheet`, #366): by the drafting rules, or by the search
+     engine (`_emit_schematic_single`, `stages.py:581`), which goes:
      - `_reuse_decision` hashes the netlist (`lockfile.netlist_hash_for`) and compares it with the lock (SR-1231/3272/3311).
      - The global-label promotion mode is resolved (`"one"` by default, SR-1797).
      - `build_sch(spec_dict, engine="sch_gd", preserve_edits, lever_budget_seconds, sch_gd_levers, global_nets/one_global_nets)` runs inside the `sheet_reuse.policy` context (SR-3275).
@@ -2052,17 +2099,19 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
      - `gate_authored_splits` re-emits an authored sheet whole and decides whether to keep the planner's split.
      - `_emit_schematic_multi` then calls `build_multi_sheet_project`.
    - **Both paths** run `_renumber_package_pins` (SR-2282), which rewrites the `lib_symbols` of letter-pin discrete parts so their pins carry the pad numbers.
+   - **Then `caption_stage.settle_captions`** (`place_captions=True`, the default) moves the visible Reference / Value texts of each sheet's parts, and nothing else, to a free place (`schematic/authoring/sch/caption_place.py`). A sheet reused from disk is skipped, a `"kept"` one already has its captions, and any failure leaves the sheet as laid out. The report is `result["captions"]`.
 8. **Board tail** (`_emit_board`, `stages.py:853`; the same code for single-sheet, multi-sheet and board-only builds):
    - `build_pro_with_flag_straps` writes the project file and the ERC `pin_map` for strap pins (SR-3262).
    - `_predict_identity` provides the no-connect pad names.
    - **`build_pcb(circuit, pcb_path, **board_pcb_kwargs(...))`** (layout package) emits the board. It also runs **placement**: `place_board`, `placer`/`placer_overrides`, `refine`, `infer_*`, and the recipe constraints.
-   - `_strip_orphan_gnd_vias` runs, and `_emit_routing_dru` writes the DRU when crosstalk, keepout, length-match, impedance, isolation or via-hole rules need one.
+   - `_strip_orphan_gnd_vias` runs, and `_routing_dru_blocks` gives the DRU's rules and `core/authoring/dru_build_rules.py` writes them beside the user's when crosstalk, keepout, length-match, impedance, isolation or via-hole rules need one.
    - `_stamp_recipes_reporting_skips` stamps the recipe copper in its measured order.
    - `_parity_sync` copies the schematic's footprint fields and net names onto the board and returns `net_names` (SR-1974).
    - `note_bga_escape` and `note_stackup_decision` run last.
 9. **Scans and grades** (`_scan_and_grade`, `stages.py:939`):
    - The emit-block LETHAL scans (`emit_scans.py`): wire-on-pin, net-merge, visual-short, wire-on-body and other. Each refuses only when its `strict_*` gate is on.
    - Wires across flags, and stacked symbols.
+   - A sheet a scan could not read is noted (`unread_sheets.py`), not counted as clean: `scans_unchecked` lists it, and a `strict_*` gate that is on refuses when the sheet is one this build wrote.
    - **`netlist_partition`:** `emit_scans._scan_netlist_partition` gets kicad-cli's netlist of the root sheet and compares it with the circuit (the logic is in `core/authoring/netlist_partition.py:check_netlist_partition`). It refuses on `merged` or `split` entries under `strict_net_merge`, and never on a schematic reused from disk. `with_net_names` folds in the `renamed` / `auto_names_followed` results.
    - The isolation report proves the spacing rules reached the `.kicad_dru` and `.kicad_pro`.
    - A `ValueError` from this stage is re-raised by `refusal_with_context`, which lists the files left on disk (SR-2570).
@@ -2070,7 +2119,8 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
 11. **Result assembly:**
     - `_single_sheet_result` (157 lines), `_multi_sheet_result` (176) or `_board_only_result`.
     - `_finished` then adds `erc_flag_straps` and `board_load`, KiCad's own load check of the written board (`core.board_load_check`, SR-3512).
-    - The result keys are `ok, engine, strict_defaults, isolation_ok, isolation, out_dir, sheet_uuid, files{pro,sch,pcb,lock,dru}, warnings, netlist_partition, lever_selection, schematic_reuse, placement, stitching, outline_fit, stackup, antenna, schematic_sync`, plus optional diagnostic blocks that appear only when they fire.
+    - `build_checks.BuildChecks.add` runs last, after every file is written: `schematic_erc` (KiCad's ERC of the delivered root sheet), `spec_check` (the read-only `spec_check.py` on the spec as given, without the motif forecast) and, when a selection measurement did not run, `selection_unmeasured`. Report-only.
+    - The result keys are `ok, engine, strict_defaults, isolation_ok, isolation, out_dir, sheet_uuid, files{pro,sch,pcb,lock,dru}, warnings, netlist_partition, lever_selection, schematic_reuse, captions, placement, stitching, outline_fit, stackup, antenna, schematic_sync, scans_unchecked, schematic_erc, spec_check`, plus optional diagnostic blocks that appear only when they fire.
 12. **MCP wrapper** (`server/tools/authoring.py:485`, 604 lines including a 435-line docstring):
     - It pre-validates with `parse_spec(strict=False)`, then the library parses again with `strict=True`.
     - It validates `sch_gd_levers` against `known_lever_names()` and builds a `PourStyle` from 8 flat `pour_*` arguments.
@@ -2081,11 +2131,11 @@ The signature takes `spec` and `out_dir` plus **71 keyword-only knobs**. The bod
 
 #### Design synthesis [verified from module headers and signatures]
 - **`decide_architecture`** checks the requirements (a Bode mask, gain, supply and so on). `derive_features` computes the transition ratio, order, Q and regime. It then walks an ordered, data-driven `DECISION_RULES` table and picks passive, active, rf, digital or infeasible, with an audit trail of every rule.
-- **`synthesize_design`** (signature at `design_orchestrator.py:811`; the module is 966 lines) runs this chain:
+- **`synthesize_design`** (signature at `design_orchestrator.py:935`; the module is 1098 lines) runs this chain:
 
-  `decide_architecture → (triage_parts) → synthesize_filter → size_digital_filter_path → synthesize_power_tree → build_project → kicad-cli ERC → ngspice AC of the built sheet → check_bode_mask`.
+  `decide_architecture → synthesize_filter → (triage_parts) → size_digital_filter_path → synthesize_power_tree → build_project → kicad-cli ERC → ngspice AC of the built sheet → check_bode_mask`.
 
-  If the mask fails, it retries at order+1, up to `max_attempts`. Every step is recorded in `pipeline` and `attempts`. `status` is one of 12 enumerated outcomes. With `out_dir=None` it stops at the spec.
+  If the mask fails, it retries at order+1, up to `max_attempts`. Every step is recorded in `pipeline` and `attempts`. `status` is one of 13 enumerated outcomes; a mask met with op-amps on the generic model is `verified_generic_model`, not `verified`, and `simulation_model` names the stand-in. With `out_dir=None` it stops at the spec.
 - **Filter synthesis** handles the butterworth, chebyshev and bessel families over passive_lc, sallen_key, mfb and rc topologies. The math is closed-form or numpy, values are snapped to the E-series, and an analytic check runs on the snapped values. The work is split across `filter_synth_{prototype,ladder,biquad,opamp,design,emit,verify}.py`.
 - **Power synthesis** (`power_synth_*.py`) works out rail merging, the current budget and an LDO-vs-switcher table. It then checks itself round trip by building the circuit and running `analysis/power_tree` plus `pin_voltage` on it.
 - **Templates:** `TEMPLATES` has only 3 entries, all NE555 (`ne555_astable`, `ne555_monostable`, `ne555_pwm`).
@@ -2113,13 +2163,13 @@ Imports by package, counting import lines in `src/` [verified]: layout 94, schem
    - `project_builder_stages.py` is 1472 lines, 28 under the module gate.
    - `distributed_elements.py` is 1498 lines.
    - `_single_sheet_result` and `_multi_sheet_result` build the result dict twice in parallel ("key for key as it always was"). Merging them into one builder would remove about 150 lines and a source of drift. SR-1715 was exactly such a drift: the antenna grade existed on only one of the two paths.
-   - The largest functions here are `power_synth_sequencing.synthesize_rail_sequencing` (300 lines), `digital_path.size_digital_filter_path` (235) and `design_orchestrator._analog_branch` (231).
+   - The largest functions here are `power_synth_sequencing.synthesize_rail_sequencing` (300 lines), `digital_path.size_digital_filter_path` (235) and `design_orchestrator._analog_branch` (233).
 3. **Double work [inference].**
    - The spec is parsed twice per MCP call (strict=False, then strict=True).
    - When an outline is requested, `outline_error_first` runs `board_outline_verdict` on a deep copy using the same `build_pcb` keywords, so placement probably runs twice on every build with an outline.
 4. **Templates are thin [verified].** There are 3 templates, all NE555, so the template library is close to a stub.
 5. **Inconsistent LLM defaults [verified].** `recipes/recipe_extractor.py:36` uses `DEFAULT_MODEL = "claude-opus-4-8"`, while the reviewer uses `claude-opus-5-5`.
-6. **Stale docstrings [verified].** 53 files across the four packages still name `kicad_mcp.*` paths in docstrings, for example `templates/__init__.py:17` shows `from kicad_mcp.authoring.templates import`. They will be wrong when the aliases go at v1.0.
+6. **Stale docstrings [verified].** 53 files across the four packages still name `kicad_mcp.*` paths in docstrings, for example `templates/__init__.py:17` shows `from kicad_mcp.authoring.templates import`. They will be wrong when the aliases go (#638).
 
 ---
 
@@ -2129,7 +2179,7 @@ Imports by package, counting import lines in `src/` [verified]: layout 94, schem
 This is the L4 bundle. It owns the FastMCP instance, the boundary plumbing every tool call passes through, the tool definitions (`tools/*.py`, plus openEMS's own registration), the tool profiles, the result summaries, provenance and the release manifest. Each tool body is meant to parse its arguments, call a lower package and shape the result.
 
 #### Entry points
-- `server/server.py:main`. The `silkrein` console script (and its old name `kicad-mcp`) resolves to it through the alias `kicad_mcp/kicad_mcp/server.py`, and so does `python -m kicad_mcp.server`.
+- `server/server.py:main`, the bundle's `silkrein` console script. In a `pip install -e kicad_mcp` venv, `silkrein`, its old name `kicad-mcp` and `python -m kicad_mcp.server` reach it through the alias `kicad_mcp/kicad_mcp/server.py`.
 - `server/mcp_app.py:mcp`, the single `FastMCP("silkrein")` instance.
 
 #### How it works [verified]
@@ -2150,8 +2200,8 @@ This is the L4 bundle. It owns the FastMCP instance, the boundary plumbing every
    - `_deliver` stamps `server_staleness` (`server_provenance`, SR-1795). For tools whose declared return type is not a dict, it raises `StructuredToolError` with the dict as JSON (SR-3342).
    - The decorator returns the **unwrapped** function, so direct Python callers and the tests get the raw behaviour, including exceptions.
    - `KICAD_MCP_OFFLOAD=0` switches to an inline sync path. Coroutine tools get an async variant.
-3. **Registration** is an import side effect. `server.py` imports every `tools/*` module and re-exports the tool functions by name. It then calls `silkrein.em.openems.server.register(mcp)`, which runs `mcp.tool()(fn)` over 18 functions. openEMS tools that run the engine are additionally serialised by `@one_solve_at_a_time`.
-4. **Tool profiles** (`tool_profiles.py`): `KICAD_MCP_TOOL_PROFILE=authoring,fab` selects a union of groups from `<repo>/evals/tool_groups.json`, which it locates through `Path(__file__).parents[5]`, or from `KICAD_MCP_TOOL_GROUPS`. There are 6 profiles over 17 groups. Tools are filtered at registration time, so a withheld tool never reaches FastMCP. The default `all` never reads the map. An unknown profile stops the server at import. `instructions.py` (#402) then renders the MCP `instructions` from the registered tools, the last step of `server.py`.
+3. **Registration** is an import side effect. `server.py` imports every `tools/*` module and re-exports the tool functions by name. It then calls `silkrein.em.openems.server.register(mcp)`, which runs `mcp.tool()(fn)` over 19 functions. openEMS tools that run the engine are additionally serialised by `@one_solve_at_a_time`.
+4. **Tool profiles** (`tool_profiles.py`): `KICAD_MCP_TOOL_PROFILE=authoring,fab` selects a union of groups from `<repo>/evals/tool_groups.json`, which it locates through `Path(__file__).parents[5]`, or from `KICAD_MCP_TOOL_GROUPS`. There are 6 profiles over 18 groups. Tools are filtered at registration time, so a withheld tool never reaches FastMCP. The default `all` never reads the map. An unknown profile stops the server at import. `instructions.py` (#402) then renders the MCP `instructions` from the registered tools, the last step of `server.py`.
 5. **Payload sizing** (`result_detail.py`): the `max_rows` knob. `0` returns the full result; `>0` cuts lists, adds `counts`, `omitted` and `truncated`, and writes `full_report` JSON beside the output. It has summarisers for verify, autoroute, power rails, stackup and build, plus two dedupes. Five tool modules use it. `verify_summary.py` (#402) adds the fixed-size `bring_up` and `legibility` blocks to `verify`: five analysis checks on one net graph, and the `score_schematic` eyeball counts over every sheet.
 6. **`server_info`** (`tools/core.py:31`) reports provenance (git SHA, branch, dirty, behind/ahead of main, `head_moved`), the kicad-cli version, staleness, `tool_profile` and `release_manifest.manifest()`. The manifest reads the versions from `packages/*/pyproject.toml` in a checkout, or from `importlib.metadata` when installed.
 7. **stdio guard** (`stdio_guard.run`): the transport is served from a private duplicate of fd 1, and fd 1 is pointed at fd 2. This is so the openEMS fd redirect, or a stray print, cannot swallow protocol frames (SR-2257).
@@ -2160,20 +2210,20 @@ This is the L4 bundle. It owns the FastMCP instance, the boundary plumbing every
    - `_mirror_package` makes a monkeypatch of a legacy package name also patch the moved package.
    - 897 of the 928 `.py` files under `kicad_mcp/kicad_mcp/` are one-line aliases (`# silkrein: alias of …`, then `sys.modules[__name__] = _impl`). The rest are re-exporting `__init__`s and `ci_solver_job.py`, which is kept on purpose.
 
-#### Tool count: 219 [verified]
+#### Tool count: 229 [verified]
 | module | tools | module | tools |
 |---|---|---|---|
-| tools/parts.py | 23 | tools/core.py | 6 |
-| tools/signal_integrity.py | 19 | tools/spice.py | 5 |
-| em/openems/server.py (register) | 18 | tools/quoting.py | 5 |
-| tools/fab.py | 18 | tools/query.py | 5 |
-| tools/analysis.py | 17 | tools/schematic_circuit.py | 4 |
-| tools/routing.py | 16 | tools/traceability.py | 3 |
-| tools/ipc.py | 15 | tools/runtime.py | 3 |
-| tools/placement.py | 14 | tools/reliability, recipes, firmware | 2 each |
-| tools/authoring.py | 12 | schematic_import, schematic_diff, connector_protection, board_sync | 1 each |
-| tools/footprints.py | 10 | tools/synthesis.py | 9 |
-| tools/mech_3d.py | 8 | **total** | **219** |
+| tools/parts.py | 24 | tools/mech_3d.py | 8 |
+| tools/signal_integrity.py | 19 | tools/core.py | 7 |
+| em/openems/server.py (register) | 19 | tools/query.py | 7 |
+| tools/fab.py | 18 | tools/spice.py | 6 |
+| tools/analysis.py | 17 | tools/quoting.py | 5 |
+| tools/routing.py | 17 | tools/schematic_circuit.py | 4 |
+| tools/ipc.py | 15 | tools/traceability.py | 3 |
+| tools/placement.py | 14 | tools/runtime.py | 3 |
+| tools/authoring.py | 11 | tools/reliability, recipes, firmware, placement_plan, electrical_characteristics | 2 each |
+| tools/footprints.py | 10 | schematic_import, schematic_diff, connector_protection, board_sync | 1 each |
+| tools/synthesis.py | 9 | **total** | **229** |
 
 #### Interfaces
 The server imports every package: layout 54 import lines, parts 49, analysis 29, authoring 27, core 24, route 24, fab 20, schematic 7, em 2, firmware 2. It also has 67 imports of its own `silkrein.server` modules. There are no layer crossings, because L4 may import anything.
@@ -2182,14 +2232,13 @@ The server imports every package: layout 54 import lines, parts 49, analysis 29,
 1. **Stale counts in the docs [verified].**
    - The `tool_profiles` docstring says "~190 tools".
    - The `mcp_app` and `server.py` headers say "139 tool bodies".
-   - PHASES.md:167 calls openEMS a "6-tool MCP sub-server"; it registers 18 tools.
-   - The `server.py` docstring says it re-exports "every tool function by name", but 27 tools are not re-exported. Examples: `server_info`, `ensure_project_file`, `recommend_stackup`, `fanout`, `rename_net`, `check_placement`.
-2. **Tool definitions live in two packages [verified].** 18 tools are defined in L2 `silkrein-em`, and its `openems/server.py` is the **only module in the repo over 1500 lines**, at 1579. The silkrein README says the server "owns every MCP tool definition". **Fix:** move the openEMS tool bodies into `server/tools/openems.py`. That clears the only size-ratchet offender and keeps em a pure library.
+   - PHASES.md:167 calls openEMS a "6-tool MCP sub-server"; it registers 19 tools.
+   - The `server.py` docstring says it re-exports "every tool function by name", but 28 tools outside openEMS are not re-exported. Examples: `server_info`, `ensure_project_file`, `recommend_stackup`, `fanout`, `rename_net`, `check_placement`.
+2. **Tool definitions live in two packages [verified].** 19 tools are defined in L2 `silkrein-em`, and its `openems/server.py` is the **only module in the repo over 1500 lines**, at 1579. The silkrein README says the server "owns every MCP tool definition". **Fix:** move the openEMS tool bodies into `server/tools/openems.py`. That clears the only size-ratchet offender and keeps em a pure library.
 3. **A wide import hub [verified].** `mcp_app.py` imports roughly 60 helpers from lower packages eagerly, under underscore names, and `server.py` re-exports them. Tool modules depend on `mcp_app` private names rather than on the packages directly, so any rename ripples through. Startup imports every package [inference: this matters for cold-start time; not measured].
 4. **Depends on a checkout [verified].** `tool_profiles.CHECKOUT_MAP` and `release_manifest.REPO` both use `parents[5]` to reach the repo root. Named profiles fail on a wheel install unless `KICAD_MCP_TOOL_GROUPS` is set. That blocks packaging as separate wheels.
 5. **Large tool modules [verified]:** `routing.py` 1249 lines, `parts.py` 1174, `placement.py` 1141, `authoring.py` 1105 (mostly the 435-line docstring), `signal_integrity.py` 1010.
-6. **Alias removal at v1.0 [verified].** 897 alias files and 53 docstrings still name `kicad_mcp.*`. The `kicad-mcp` console script also resolves through an alias. Removing them needs a plan: a deprecation warning on import, the console-script rename, and fixes to the docstring references.
-7. **LIMITATIONS.md:4950** "Project structure" still lists personal home-directory paths for solar_charger copies. That conflicts with the CLAUDE.md rule against machine-specific detail in the repo [verified].
+6. **Alias removal, tracked in #638 [verified].** 897 alias files and 53 docstrings still name `kicad_mcp.*`. The `kicad-mcp` console script also resolves through an alias. The bundle has its own `silkrein` script and the packages declare their dependencies, so they run without `kicad_mcp`; the tests, scripts and tool settings still have to move out before the folder can go.
 
 ---
 
@@ -2199,7 +2248,7 @@ The server imports every package: layout 54 import lines, parts 49, analysis 29,
 This package does full-wave FDTD with openEMS on real KiCad boards: N-port S-parameters, crosstalk calibration, return-path studies and the far field. On top of that it does antenna synthesis and gating (IFA, chip antennas) that produces fab-checkable verdicts. The heavy bindings (`CSXCAD`, `openEMS`) are imported lazily, and `OpenEMSBackend.available()` gates every tool.
 
 #### Entry points
-- `openems/server.py:register` and its 18 tool functions. These cover:
+- `openems/server.py:register` and its 19 tool functions. These cover:
   - `openems_status`, `export_summary`, `plan_region_mesh`, `check_connectivity`
   - `simulate_microstrip`, `simulate`, `simulate_net`, `rf_net_sparams`, `simulate_diff_pair`
   - `emit_coupled_pair` / `emit_coupled_stripline`, `measure_crosstalk`, `fit_crosstalk_model`
@@ -2233,7 +2282,7 @@ This package does full-wave FDTD with openEMS on real KiCad boards: N-port S-par
    - `ifa_tune.tune_ifa` iterates arm, tap and height on the measured resonance. The pieces are `ifa_search`, `ifa_laws`, `ifa_height`, `ifa_coverage`, `ifa_lumped_match` and `ifa_sim.simulate_ifa`.
    - `ifa_geometry.emit_ifa_board` writes the board.
 8. **Antenna gate** (`antenna_gate.py`):
-   - Static rules C1–C3 and D1, then an openEMS one-port sweep, then in-band |S11| against a declared bar, giving PASS or REFUSED.
+   - Static rules C1–C3 and D1, then an openEMS one-port sweep, then in-band |S11| against a declared bar, giving PASS or REFUSED. With `corners=True`, a miss at an end of the fab's tolerances is a warning (`gate_corners.py`).
    - The verdict and Zin sidecars are written beside the board with `pcb_sha256`, so `export_fab_package(antennas=…)` can check them.
    - `antenna_verdict` is the pure grader.
 9. **Chip antenna** (`chip_antenna_static.evaluate_chip_antenna`):
@@ -2283,19 +2332,22 @@ This package is the hardware-to-firmware handoff. It reads which MCU pin does wh
 2. **`check_pinmux`:** the pin-function source for each MCU is the first that exists, and `data_source` reports which:
    1. `pin_data` (ST open-pin-data XML, a Zephyr pinctrl dtsi, or `pin_functions/1` JSON).
    2. The symbol's `(alternate …)` lists.
-   3. A built-in RP2040 table, or the Nordic rules (`rp2040_functions.py`, `zephyr_nrf_periph.py`).
+   3. A built-in RP2040 or ESP32 / -S3 / -C3 table, or the Nordic rules (`rp2040_functions.py`, `esp32_matrix.py`, `zephyr_nrf_periph.py`).
    4. A datasheet PDF through the LLM extractor. Results stay `undetermined` until the cache JSON says `reviewed: true` (`extraction_trust.demote_unconfirmed`, SR-2617/2668).
 
    The required function is read from the net name by `zephyr.net_signal`, the same reader used for the table's function names. That covers own-function tokens (`TIM1_CH2`), `AIN`, and kind-only nets through `pinmux_kind` (`MOTOR_PWM`, `VBAT_SENSE`, `CAN_TX`). UART direction comes from the far-end pin name.
    - Per-pin status: `ok | violation | undetermined | not_named`.
    - Violation kinds: `function_unavailable | signal_conflict | bus_split | shared_instance`.
    - Overall verdict: `violations | incomplete | clean`.
-3. **The Zephyr pipeline** (nRF and STM32 only):
+3. **The Zephyr pipeline** (nRF, STM32, RP2040, ESP32, ESP32-S3, ESP32-C3):
    - `zephyr_derive.derive` intersects what the net asks for with what the pin can do, by calling `pinmux.check_mcu`, so the skeleton and `check_pinmux` cannot disagree. One candidate is derived; several become a TODO.
    - `zephyr_vendor` reads node names and SoC includes from `$ZEPHYR_BASE` when one is given.
+   - `sheet_facts` and `bus_devices` read GPIO levels, pull resistors, LEDs, switches and bus devices off the netlist, for this pipeline (`zephyr_lines`) and the Linux overlay (`pin_map_dts`) alike.
    - `zephyr_board` writes `<board>.dts`, `-pinctrl.dtsi`, `_defconfig`, `board.yml` and `Kconfig.<board>`.
    - `zephyr_required.apply` checks every `okay` node against its binding's `required` properties (`zephyr_dts_read`, `zephyr_bindings`). It records each as `soc`, `board`, `placeholder` (only with `placeholders=True`) or `todo`.
    - `zephyr_f1_remap` and `zephyr_f1_can` cover STM32F1 quirks.
+   - `pinmux_named` compares the unit or channel a net numbers with the pin's, and reads CAN and SPI direction from the far end; `zephyr_clusters` finds parts whose build target needs a CPU cluster.
+   - `zephyr_flat`, `zephyr_flat_dts` and `zephyr_flash` cover the RP2040 and ESP32 parts: coverage per part, macro names, board files, boot flash.
 
 #### Key data structures
 The `pin_map` dict (`mcus[*].pins[*]`), `PinFunctionTable` (from `silkrein.parts.firmware.pin_functions`), `PinMapError`, `ZEPHYR_FAMILIES`, and the per-MCU `data_source` block.
@@ -2304,8 +2356,8 @@ The `pin_map` dict (`mcus[*].pins[*]`), `PinFunctionTable` (from `silkrein.parts
 Imports core (`cli`, `pin_roles`) and parts (`pin_functions`). **It imports nothing from schematic**, even though the layer table allows firmware→schematic. The pin roles moved to core, so that edge is unused and could be dropped from `ALLOWED` [verified by grep]. Only the server imports firmware; authoring does not, contrary to the README's "Imported by authoring and the server" [verified].
 
 #### Weak spots / candidate fixes
-1. **Coverage gaps [verified, LIMITATIONS.md:3485–3775 and PHASES.md:913–946].**
-   - Zephyr support is nRF and STM32 only; RP2040, ESP32 and AVR get the table only.
+1. **Coverage gaps [verified, the "Firmware handoff" sections of LIMITATIONS.md and PHASES.md:913–946].**
+   - Zephyr support is nRF, STM32, RP2040, ESP32, ESP32-S3 and ESP32-C3; other parts get the table, the C header and the Linux overlay.
    - Only UART, I2C and SPI are derived on nRF.
    - Clocks, baud rates, AF numbers and electrical limits are not checked.
    - MCU recognition by part-number list refuses a custom MCU symbol outside the list.
@@ -2320,8 +2372,8 @@ Imports core (`cli`, `pin_roles`) and parts (`pin_functions`). **It imports noth
 2. **Bring the `build_project` knobs under control.** Nest the options, generate the MCP schema from `_BuildOptions`, add a parity test, and expose or deliberately drop the 31 library-only knobs.
 3. **Merge `_single_sheet_result` and `_multi_sheet_result`** before `project_builder_stages.py` crosses 1500 lines.
 4. **Split `ifa_tune.py`, `chip_antenna.py` and `distributed_elements.py`** (1498–1499 lines each) for real.
-5. **Prepare for v1.0 alias removal.** Rewrite the 53 `kicad_mcp.*` docstring references, plan the console-script rename, and remove the `parents[5]` checkout assumptions in `tool_profiles` and `release_manifest`.
-6. **Fix the stale docs:** tool counts (139 / ~190 / "6-tool"), the README edges for firmware, the `server.py` re-export claim, and the home-directory paths in LIMITATIONS.md.
+5. **Finish the alias removal (#638).** Rewrite the 53 `kicad_mcp.*` docstring references, decide whether the `kicad-mcp` command stays, and remove the `parents[5]` checkout assumptions in `tool_profiles` and `release_manifest`.
+6. **Fix the stale docs:** tool counts (139 / ~190 / "6-tool"), the README edges for firmware, and the `server.py` re-export claim.
 
 ---
 
@@ -2345,18 +2397,17 @@ already exists.
      start time when it ends.
    - Fix: decorate the tool, or refuse in `engine_run` when the active record
      belongs to another tool.
-2. **Agent-facing tool docs give the wrong Java version [V].** The `autoroute`
-   docstrings (`server/tools/routing.py`) and `LIMITATIONS.md:1315` say Java 21+.
-   The pinned Freerouting 2.5.0 needs Java 25. An agent that follows the tool
-   description will misdiagnose a failed route.
+2. **Agent-facing tool docs gave the wrong Java version [V, fixed].** The
+   `autoroute` docstrings (`server/tools/routing.py`) and LIMITATIONS.md now say
+   Java 25, which the pinned Freerouting 2.5.0 needs.
 3. **Routing constraints reached the router only through the MCP tools [V, fixed].**
    The impedance widths, `allow_nets` keep-out corridors and isolation rules were
    read in `server/tools/routing.py`, because two of the readers lived in
    analysis and route may import only core. `route_through_waypoints` and every
    library caller of `orchestrator.autoroute` (`route_pcb` backends, the
    routability oracle, scripts) routed without them. Fixed in
-   [gchen19/SilkRoute-public#335](https://github.com/gchen19/SilkRoute-public/issues/335)
-   and [gchen19/SilkRoute-public#338](https://github.com/gchen19/SilkRoute-public/issues/338):
+   [gchen19/SilkRein#335](https://github.com/gchen19/SilkRein/issues/335)
+   and [gchen19/SilkRein#338](https://github.com/gchen19/SilkRein/issues/338):
    the readers live in `core/board_route_rules.py`, and `orchestrator.autoroute`
    reads any set its caller leaves `None` (`route/autorouter/board_constraints.py`).
 4. **The IPC DRC delta compares whole violation JSON and never refills [I].**
@@ -2365,13 +2416,13 @@ already exists.
    report opens added and removed that did not change. The routers already use a
    canonicaliser; IPC does not.
 5. **Gates that pass wrong boards** (both have open issues):
-   - [gchen19/SilkRoute-public#67](https://github.com/gchen19/SilkRoute-public/issues/67)
+   - [gchen19/SilkRein#67](https://github.com/gchen19/SilkRein/issues/67)
      (priority:high): an eval passes a board with an open net.
    - The layout-ruler-guard has no crystal-distance or connector-to-edge ruler, and
      its decoupling ruler reads only the nearest capacitor (0 of 3 planted far-cap
      moves caught). The placer has stages for all three now; no gate watches them.
 6. **Emitters write values into KiCad files with no escaping**
-   ([gchen19/SilkRoute-public#106](https://github.com/gchen19/SilkRoute-public/issues/106),
+   ([gchen19/SilkRein#106](https://github.com/gchen19/SilkRein/issues/106),
    68 f-string sites). A quote in a part value corrupts the file.
 
 ### 7.2 Packaging: make the package split pay off
@@ -2396,10 +2447,9 @@ ship as separate wheels:
    39 private analysis imports and about 12 layout→fab ones (`panelize` uses
    `pcb_writer` internals). Fix: publish one board model in core, then add an
    underscore-import rule to `layer_ratchet.py`.
-9. **Prepare the v1.0 alias removal.** 897 of the 928 files in
+9. **Finish the alias removal (#638).** 897 of the 928 files in
    `kicad_mcp/kicad_mcp/` are one-line aliases. 41–53 files still name
-   `kicad_mcp.*` paths in docstrings, and the console script is
-   `kicad_mcp.server:main`.
+   `kicad_mcp.*` paths in docstrings.
 
 ### 7.3 Size and complexity: the next ratchet failures
 
@@ -2414,7 +2464,7 @@ ship as separate wheels:
       `_generate_switcher_keepout_zones` (395), `generate_part` (373).
     - Three files sitting at exactly 1,499 suggests the cap is being met by
       trimming, not by splitting. Split them along real seams before the next
-      feature lands in them. The cheapest start: move the 18 openEMS tool bodies
+      feature lands in them. The cheapest start: move the 19 openEMS tool bodies
       into `server/tools/openems.py`, which clears the only offender and keeps
       `em` a library. The ratchet does not measure classes (`_CascadePass` 819
       lines, `_RelAnchorPass` 574).
@@ -2432,7 +2482,7 @@ ship as separate wheels:
     reachable only through the `sch_writer` re-export shim that 21 test files use.
     The only other references are docstrings. Delete them, and update
     `design/architecture_schematic_pipeline.md`, the `sch_writer` and
-    `hierarchy.py` headers, and `LIMITATIONS.md` (~l.1784, ~l.1853).
+    `hierarchy.py` headers, and `LIMITATIONS.md` ("Known 4b-1 limitations").
 13. **Duplicated logic worth one owner each.**
     - The before/after DRC-plus-refill grading is implemented four times in route.
     - `krt_then_fr` has its own path beside the generic `hybrid.py`.
@@ -2453,12 +2503,12 @@ ship as separate wheels:
     (`layer0_invariants/legibility.py:68`): implement them or remove them;
   - score the frame that actually ships, so the three ship guards can collapse;
   - hierarchy:
-    [gchen19/SilkRoute-public#167](https://github.com/gchen19/SilkRoute-public/issues/167),
-    [gchen19/SilkRoute-public#153](https://github.com/gchen19/SilkRoute-public/issues/153);
+    [gchen19/SilkRein#167](https://github.com/gchen19/SilkRein/issues/167),
+    [gchen19/SilkRein#153](https://github.com/gchen19/SilkRein/issues/153);
   - the extractor matches KiCad on 0 of 16 hand-drawn projects:
-    [gchen19/SilkRoute-public#174](https://github.com/gchen19/SilkRoute-public/issues/174);
-  - op-amp motif misfires: [gchen19/SilkRoute-public#191](https://github.com/gchen19/SilkRoute-public/issues/191),
-    [gchen19/SilkRoute-public#198](https://github.com/gchen19/SilkRoute-public/issues/198), [gchen19/SilkRoute-public#199](https://github.com/gchen19/SilkRoute-public/issues/199).
+    [gchen19/SilkRein#174](https://github.com/gchen19/SilkRein/issues/174);
+  - op-amp motif misfires: [gchen19/SilkRein#191](https://github.com/gchen19/SilkRein/issues/191),
+    [gchen19/SilkRein#198](https://github.com/gchen19/SilkRein/issues/198), [gchen19/SilkRein#199](https://github.com/gchen19/SilkRein/issues/199).
   - Lever selection is 82 % of build CPU, and 529 of about 1,380 test files touch
     this package; that is the gate train's ~60 minutes.
 - **Route:**
@@ -2482,19 +2532,14 @@ ship as separate wheels:
   - re-run the datasheet-extraction bench on the current model;
   - mesh→STEP is still a stub.
 - **CI:** KiCad 10.0.8 turns 21 default-tier tests red
-  ([gchen19/SilkRoute-public#100](https://github.com/gchen19/SilkRoute-public/issues/100));
+  ([gchen19/SilkRein#100](https://github.com/gchen19/SilkRein/issues/100));
   CI stays pinned to 10.0.0 (`KICAD_DRIFT_DESELECT`) until that is resolved.
 
 ### 7.5 Docs debt (cheap, do alongside)
 
 - Tool counts in code headers: "139" (`mcp_app.py`, `server.py`), "~190"
-  (`tool_profiles`), and "6-tool" for openEMS in `PHASES.md`. The live count is 219.
+  (`tool_profiles`), and "6-tool" for openEMS in `PHASES.md`. The live count is 229.
 - The `server.py` re-export list misses 27 tools.
-- `LIMITATIONS.md`:
-  - its "Project structure" section names personal home-directory paths, against
-    the repo's own no-machine-detail rule;
-  - its Freerouting text predates the provisioned 2.5.0 jar;
-  - its default `best` arms omit `trouting_then_krt`.
 - `autorouter/krt_deps.py:28` names a personal checkout path in a comment.
 - The route package README does not mention external routers, hybrids or
   `best_arms`.

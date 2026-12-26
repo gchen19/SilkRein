@@ -9,7 +9,7 @@ finish the job (that is the scenario panel's question).
 Rules for a case, checked offline by ``kicad_mcp/tests/test_paid_evals_3143.py``:
 
 * the prompt never names a tool;
-* every accepted tool is in a group its profile serves;
+* every accepted tool is served by its profile (its groups and its single ``tools``);
 * ``accept`` lists every tool a careful engineer would call first, and no
   tool that only looks related. A case with one obvious tool and three
   plausible ones is a description problem worth seeing, so keep it narrow.
@@ -42,6 +42,15 @@ AMP = (
 )
 
 CASES: list[dict] = [
+    # --- review -----------------------------------------------------------
+    {"id": "rev_whole_board", "profile": "review",
+     "prompt": "Review the board in /work/amp before we send it to fabrication. What is "
+               "wrong with it?",
+     "accept": ["design_review"], "confusable": ["verify", "check_placement"]},
+    {"id": "rev_row_unlock", "profile": "review",
+     "prompt": "Before I order /work/amp/amp.kicad_pro: which checks can you run from the "
+               "files alone, and which ones need a number from me?",
+     "accept": ["design_review"], "confusable": ["verify", "check_derating_tool"]},
     # --- authoring --------------------------------------------------------
     {"id": "auth_build_bundle", "profile": "authoring",
      "prompt": "Here is my circuit spec: " + BLINKY + ". Turn it into a full "
@@ -205,6 +214,35 @@ CASES: list[dict] = [
     {"id": "rf_fence", "profile": "rf",
      "prompt": "Put a via fence along the RF feed on /work/rf/rf.kicad_pcb.",
      "accept": ["generate_rf_fence"], "confusable": ["stitch_planes"]},
+    # --- antenna ----------------------------------------------------------
+    {"id": "ant_quick_estimate", "profile": "antenna",
+     "prompt": "Roughly where does the antenna AE1 on /work/tag/tag.kicad_pcb resonate? "
+               "It should be at 2.44 GHz. A quick answer with its error is fine; I'll run "
+               "the long solve later.",
+     "accept": ["antenna_estimate"], "confusable": ["openems_antenna_gate"]},
+    {"id": "ant_match_from_vna", "profile": "antenna",
+     "prompt": "I measured my u.FL antenna on the VNA: /work/ble/ant.s1p. Pick the pi "
+               "network parts that match it to 50 ohm from 2.40 to 2.48 GHz.",
+     "accept": ["tune_antenna_match"],
+     "confusable": ["synthesize_matching_network", "find_match_network"]},
+    {"id": "ant_dipole_on_flex", "profile": "antenna",
+     "prompt": "Design a 2.45 GHz dipole on a polyimide flex that sticks to the inside of "
+               "a 1.5 mm ABS wall, and write it to /work/flex/ant.kicad_pcb.",
+     "accept": ["openems_synthesize_antenna"], "confusable": ["openems_synthesize_ifa"]},
+    {"id": "ant_in_housing", "profile": "antenna",
+     "prompt": "How far does the 2.44 GHz antenna AE1 on /work/tag/tag.kicad_pcb shift when "
+               "I put the board in a 2 mm ABS case with a battery under it, compared with "
+               "the bare board?",
+     "accept": ["openems_antenna_in_product"],
+     "confusable": ["antenna_estimate", "openems_antenna_gate"]},
+    {"id": "ant_metal_frame", "profile": "antenna",
+     "prompt": "My phone is 150 x 72 x 8 mm with a metal rim. Simulate the bottom edge of "
+               "the rim as an antenna, with two cuts and a switched tuner.",
+     "accept": ["openems_frame_antenna"], "confusable": ["frame_antenna_states"]},
+    {"id": "ant_coexistence", "profile": "antenna",
+     "prompt": "The board has BLE, a GPS L1 receiver, a 32 MHz crystal and a 2.2 MHz buck. "
+               "Which harmonics land in a receive band?",
+     "accept": ["check_rf_coexistence"], "confusable": ["openems_antenna_isolation"]},
     # --- analysis ---------------------------------------------------------
     {"id": "ana_thermal", "profile": "analysis",
      "prompt": "How hot will U1 get on /work/buck/buck.kicad_pcb dissipating 1.5 W?",
@@ -260,7 +298,7 @@ CASES: list[dict] = [
     {"id": "src_qfn", "profile": "sourcing",
      "prompt": "Make me a footprint for a 4x4 mm 24-pin QFN with 0.5 mm pitch and a "
                "2.6 mm exposed pad.",
-     "accept": ["generate_footprint_qfn"], "confusable": ["generate_part"]},
+     "accept": ["generate_footprint_qfn", "generate_footprint"], "confusable": ["generate_part"]},
     {"id": "src_full_part", "profile": "sourcing",
      "prompt": "Create a complete KiCad part, symbol and footprint, for the TPS62840 "
                "from its datasheet.",

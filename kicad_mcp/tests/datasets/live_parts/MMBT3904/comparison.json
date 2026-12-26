@@ -1,0 +1,196 @@
+{
+ "part": "MMBT3904",
+ "order_code": "MMBT3904LT1G",
+ "sources": {
+  "lcsc": {
+   "footprint_name": "SOT-23-3_L2.9-W1.6-P1.90-LS2.8-BR.kicad_mod",
+   "footprint": {
+    "pad_objects": 3,
+    "numbers": [
+     "1",
+     "2",
+     "3"
+    ],
+    "npth": [],
+    "truth_pad_count": 3,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.25,
+    "rotation_applied_deg": 90,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     -0.088
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.0,
+      "dy": 0.177,
+      "dw": 0.04,
+      "dh": 0.12
+     },
+     {
+      "number": "2",
+      "dx": 0.0,
+      "dy": 0.177,
+      "dw": 0.04,
+      "dh": 0.12
+     },
+     {
+      "number": "3",
+      "dx": 0.0,
+      "dy": -0.353,
+      "dw": 0.04,
+      "dh": 0.12
+     }
+    ],
+    "max_centre_error_mm": 0.353
+   },
+   "symbol": {
+    "symbol": "",
+    "properties": {
+     "Value": "MMBT3904LT1G",
+     "Footprint": "lcsc:SOT-23-3_L2.9-W1.6-P1.90-LS2.8-BR",
+     "Manufacturer": "onsemi(安森美)",
+     "MPN": "MMBT3904LT1G",
+     "LCSC Part": "C81464"
+    },
+    "pin_count": 3,
+    "truth_pin_count": 3,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "1",
+      "truth": "BASE",
+      "cad": "1"
+     },
+     {
+      "number": "2",
+      "truth": "EMITTER",
+      "cad": "2"
+     },
+     {
+      "number": "3",
+      "truth": "COLLECTOR",
+      "cad": "3"
+     }
+    ],
+    "type_diffs": [
+     {
+      "number": "2",
+      "name": "EMITTER",
+      "truth": "passive",
+      "cad": "input"
+     },
+     {
+      "number": "3",
+      "name": "COLLECTOR",
+      "truth": "passive",
+      "cad": "input"
+     }
+    ],
+    "type_unspecified": []
+   }
+  },
+  "stock": {
+   "footprint_name": "SOT-23.kicad_mod",
+   "footprint": {
+    "pad_objects": 3,
+    "numbers": [
+     "1",
+     "2",
+     "3"
+    ],
+    "npth": [],
+    "truth_pad_count": 3,
+    "missing_numbers": [],
+    "extra_numbers": [],
+    "rms_mm": 0.035,
+    "rotation_applied_deg": 270,
+    "mirrored": false,
+    "origin_offset_mm": [
+     0.0,
+     0.012
+    ],
+    "pads": [
+     {
+      "number": "1",
+      "dx": 0.0,
+      "dy": -0.025,
+      "dw": 0.04,
+      "dh": 0.525
+     },
+     {
+      "number": "2",
+      "dx": 0.0,
+      "dy": -0.025,
+      "dw": 0.04,
+      "dh": 0.525
+     },
+     {
+      "number": "3",
+      "dx": 0.0,
+      "dy": 0.05,
+      "dw": 0.04,
+      "dh": 0.525
+     }
+    ],
+    "max_centre_error_mm": 0.05
+   },
+   "symbol": {
+    "symbol": "MMBT3904",
+    "properties": {
+     "Value": "MMBT3904",
+     "Footprint": "Package_TO_SOT_SMD:SOT-23"
+    },
+    "pin_count": 3,
+    "truth_pin_count": 3,
+    "missing": [],
+    "extra": [],
+    "name_diffs": [
+     {
+      "number": "1",
+      "truth": "BASE",
+      "cad": "B"
+     },
+     {
+      "number": "2",
+      "truth": "EMITTER",
+      "cad": "E"
+     },
+     {
+      "number": "3",
+      "truth": "COLLECTOR",
+      "cad": "C"
+     }
+    ],
+    "type_diffs": [],
+    "type_unspecified": []
+   }
+  }
+ },
+ "kicad_library_version": "10.0.9",
+ "lcsc_id": "C81464",
+ "verdicts": [
+  {
+   "source": "lcsc",
+   "ok": false,
+   "finding": "Footprint: numbering correct, but drawn for a larger SOT-23 variant (body 1.6 mm, lead span 2.8 mm in its own name; onsemi CASE 318 is 1.30 and 2.40 nominal). Pad rows are 2.48 mm apart instead of 1.95 mm.",
+   "proof": "p.9"
+  },
+  {
+   "source": "lcsc",
+   "ok": false,
+   "finding": "Symbol: pins are named 1/2/3 instead of base/emitter/collector, and emitter and collector are typed input.",
+   "proof": "p.1 (STYLE 6)"
+  },
+  {
+   "source": "stock",
+   "ok": true,
+   "finding": "SOT-23 matches within 0.05 mm with pads 0.525 mm longer. Symbol MMBT3904: 1=B, 2=E, 3=C, types correct.",
+   "proof": "p.9, p.1"
+  }
+ ]
+}

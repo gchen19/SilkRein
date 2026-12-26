@@ -12,7 +12,7 @@ capacitor, a diode or a transistor is not a wire, and a second hop would
 start reading nets that have nothing to do with the pin.
 
 Nothing here decides anything. The reader of the result
-(:func:`zephyr._peer_uart_signal`) still needs a pin at the far end whose
+(:func:`uart_direction.read_direction`) still needs a pin at the far end whose
 NAME says TX or RX; a header pin called ``Pin_5`` gives no direction, walked
 or not.
 """
@@ -20,8 +20,11 @@ from __future__ import annotations
 
 import re
 
+from silkrein.firmware.firmware.uart_direction import is_connector
+
 __all__ = ["series_kind", "series_parts"]
 
+_NO_LIB = {"lib": None, "part": None}
 _REF_PREFIX = re.compile(r"[A-Za-z]+")
 
 
@@ -77,7 +80,7 @@ def series_parts(netlist: dict, refs: list[str]) -> dict:
     out = {}
     for ref, (comp, pins, kind) in wanted.items():
         a, b = pins[0]["num"], pins[1]["num"]
-        through = {}
+        through, connectors = {}, set()
         for here, other in ((a, b), (b, a)):
             net = net_of.get((ref, other))
             if net is None or net == net_of.get((ref, here)):
@@ -85,6 +88,9 @@ def series_parts(netlist: dict, refs: list[str]) -> dict:
             through[here] = {"other": other, "net": net, "pins": [
                 {"pin": f"{n['ref']}.{n['pin']}", "name": pin_name(n["ref"], n["pin"])}
                 for n in nets[net] if n["ref"] != ref]}
+            connectors |= {n["ref"] for n in nets[net] if is_connector(
+                n["ref"], "{lib}:{part}".format(**(comps.get(n["ref"]) or _NO_LIB)))}
         out[ref] = {"value": comp["value"], "lib_id": f"{comp['lib']}:{comp['part']}",
-                    "kind": kind, "through": through}
+                    "kind": kind, "through": through,
+                    **({"connectors": sorted(connectors)} if connectors else {})}
     return out

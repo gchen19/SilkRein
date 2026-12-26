@@ -48,6 +48,7 @@ needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-
     ("LED_A", "LED_B", None),
     ("LED_A", "LED_A", None),
     ("Net-(J8-Pad5)", "Net-(J8-Pin_5)", None),   # auto_net_follow's own, on every build
+    ("Net-(U2-GND)", "GND", "named_on_sheet"),   # nobody chose the name the board has (#366)
     ("", "/", None),
 ])
 def test_which_names_the_board_may_take(board, schematic, why):

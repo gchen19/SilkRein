@@ -38,6 +38,7 @@ import pytest
 from kicad_mcp.authoring.sch_gd.verification import golden as gh
 from kicad_mcp.authoring.sch_gd.verification.invariants import load_spec, shipped_lex
 from tests import _withheld_data
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 from tests.util.rebind import rebind_everywhere
 
 ALL_FIXTURES = gh.list_fixtures()
@@ -315,11 +316,9 @@ KNOWN_LETHAL_CARRIERS: dict[str, str] = {
     # floor used to score the RAW build; the shipped sheet (the golden:
     # ``selection.ship_build`` + every ship-only serialize rung) reads
     # (0, 1, 0, 1) -> (0, 0, 0, 1) on main 87bf13a9.
-    "dual_ldo_power_tree": (
-        "SR-1552: shipped lex (0, 2, 0, 7): HARD label_on_connector_strip 4.00 mm² "
-        "@(123.2,96.0) and 4.65 mm² @(184.2,104.8) — VDD_3V3 printed across both "
-        "Conn_01x03 strips (judge: hard x2)."
-    ),
+    # dual_ldo_power_tree: DELETED (#366) — its HARD was VDD_3V3 printed across the
+    # Conn_01x03 strip that stood for U1. The spec names KiCad's LDO symbols now:
+    # shipped lex (0, 1, 0, 9) -> (0, 0, 3, 1).
     "signal_chain_3block": (
         "SR-1552: shipped lex (0, 2, 0, 3): HARD label_on_connector_strip 4.65 mm² "
         "@(166.4,99.7) and @(201.9,117.5) — SIG_AMP printed across the Conn_01x04 and "
@@ -687,7 +686,11 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     "debug_header_updi3": (2, 3),
     "diff_pair_mirror": (0, 6),
     "dual_ic_star_ground": (0, 0),
-    "dual_ldo_power_tree": (0, 7),  # SR-1552: 2 cosmetic -> HARD strip
+    # #366: KiCad's LDO symbols for the two strips: 1 HARD and 6 cosmetic gone, 3 soft new —
+    # VDD_3V3 on the pin names VO and VI, which a strip does not print, and a wire at VI.
+    # (3, 1) was read on the combo recorded for the strips. The engine picks another one for
+    # these symbols (the golden follows now): one graze more, and the captions stand apart.
+    "dual_ldo_power_tree": (3, 2),
     "ferrite_bead_pi": (0, 2),  # SR-2368: (0, 3) -> (0, 2), scored on the shipped sheet
     "flasher_astable": (0, 4),  # SR-1742: -1 cosmetic, fields drawn beside their part
     # SR-1534-SR-1536: the VCC flag's bbox text zone over C1 re-tiered to a graze.
@@ -744,7 +747,8 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # left KNOWN_LETHAL_CARRIERS (shipped (0, 0, 3, 11)), so this floor now sees it.
     # SR-3437: (3, 11) -> (3, 10), the side comb wires ILIM, PG and SET.
     # SR-3292: (3, 10) -> (3, 6), the trunk pass labels ILIM (judged a tie, clean controls).
-    "lt3045": (3, 6),
+    # #443: (3, 6) -> (3, 5), the side comb's slots past U1's pin-name strip.
+    "lt3045": (3, 5),
     # SR-1429 on the MERGE: (1, 9), measured — one SOFT inter_net_label_overlap
     # (0.61 mm², the GND glyph touching a second 'VIN' label at 149.6,87.8) that
     # main's own ruler prices and its carrier xfail was masking. The row is
@@ -761,7 +765,8 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # (0, 5, 4, 7) -> (0, 2, 4, 9) once annotation_over_annotation priced HARD;
     # blind-judged for the new sheet (Opus, both orders).
     # #438: (4, 9) -> (3, 8): SW and VIN read outward past longer GND stubs.
-    "lt8640": (3, 8),
+    # #443: (3, 8) -> (3, 6), the fb_divider lane seat R3 past U1's pin-name strip.
+    "lt8640": (3, 6),
     # SR-2461: -1 cosmetic, INTVCC walked off BST's wire (was (3, 12), SR-2104)
     # SR-3292: trunk pass, blind-judged 9-0-1
     "lt8640s": (3, 7),  # #443: (3, 9) -> (3, 7), the strip caption repair
@@ -786,12 +791,18 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     "mcu_reset_supervisor": (3, 0),
     # SR-2840: soft 4 -> 0, read through the own-pin-tip reader lens (same sheet)
     "mcu_vcap": (0, 0),
-    "mosfet_gate_drive": (0, 3),
+    # #366: +2 cosmetic, a CORRECTED CIRCUIT, not an emitter change: D1 was reversed
+    # in the spec. DRAIN is now on the LED's left pin, so its label is drawn there
+    # (grazes the body's arrows and Rpd's wire) and D1's caption touches Rpd's wire.
+    # Then +1 cosmetic: Q1 is KiCad's 2N7002 and no longer a strip, so the sheet is drawn
+    # anew (new pick {power_avoid_wires}); the two +12V glyphs meet, 3.27 mm².
+    "mosfet_gate_drive": (0, 6),
     # SR-1742: -1 cosmetic, fields drawn beside their part; SR-2104: -1, zero-length
     # port-label stub no longer drawn
     "mosfet_high_side_switch": (0, 0),
     "mosfet_low_side_switch": (0, 0),
     # SR-2840: soft 4 -> 0, read through the own-pin-tip reader lens (same sheet)
+    "ne555_astable": (1, 4),   # #336: new fixture
     "opamp_buffer": (0, 0),  # SR-2382: (4, 1) -> (4, 0), supply flags turned sideways
     # SR-2382: (5, 5) -> (5, 4), supply flags turned sideways. SR-2426: (5, 4) -> (5, 3),
     # L3 no longer stacks a second V- label on the port label at the pin tip.
@@ -878,15 +889,20 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # SR-3441: (2, 19) -> (1, 14), the side comb's rich plan wires BOOT, AVIN, COMP,
     # FB, PMB_CLK, PMB_DATA and RT.
     # #443: (1, 14) -> (1, 13), the strip caption repair moved a caption off a graze.
-    "tps546c23": (1, 13),
+    # #443: (1, 13) -> (1, 9), the side comb planned again past the strip it draws.
+    "tps546c23": (1, 9),
     # #521: live again (left KNOWN_LETHAL_CARRIERS); the dormant row said (9, 23).
-    "tps546c25": (7, 18),
+    # #559: (7, 18) -> (7, 20) for HARD 1 -> 0. PMB_ADDR's text ran 0.51 mm into R3 (the
+    # old zone stopped short of it); it now reads up from its pin, which also takes it off
+    # C9's VOUT. The two cosmetics: its box edge on its own resistor (0.000 mm²) and R3's
+    # Reference grazing the T of that VOUT (0.13 mm²).
+    "tps546c25": (7, 20),
     # SR-2840: soft 9 -> 4, read through the own-pin-tip reader lens (same sheet)
     # SR-3138: (4, 10) -> (2, 12). The divider's lane arrangement: R4, C6 and C2 in
     # line on their own pin rows, the column past them. SOFT 4 -> 2; the two
     # cosmetics are captions beside the longer runs. PG no longer crosses R2's lead.
     # #443: (2, 12) -> (2, 11), the strip caption repair.
-    "tps56a37": (2, 11),  # SR-2461: (9, 11) -> (9, 10), VIN re-posed off the VOUT lead
+    "tps56a37": (1, 7),   # #78: (2, 11) -> (1, 7), BOOT - C5 - SW drawn
     "tps59124": (3, 52),
     # SR-1552: 2 cosmetic -> SOFT strip. SR-1429 on the merge with SR-1709 (2026-09-21):
     # (4, 11) -> (6, 10), a SELECTION move, re-recorded after the selector was
@@ -939,7 +955,8 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     "tps65263": (5, 16),
     # SR-3138: (3, 13) -> (3, 8). The SR-599 rescue adds fb_divider again (lane seats).
     # #438: (3, 8) -> (3, 7): an SW label reads outward past a longer GND stub.
-    "tps7h4012": (3, 7),  # SR-2845: pick moved to {connection_aware_orient, pin_anchor}; was (6, 15)
+    # #443: (3, 7) -> (3, 6), the fb_divider lane seats past U1's pin-name strip.
+    "tps7h4012": (3, 6),  # SR-2845: pick moved to {connection_aware_orient, pin_anchor}; was (6, 15)
     # SR-2840: soft 4 -> 0, read through the own-pin-tip reader lens (same sheet)
     "transimpedance_amp": (0, 2),  # SR-2382: (4, 4) -> (4, 2), supply flags turned sideways
     # SR-2326/SR-2352: (31, 14) -> (19, 15), C2 resolves to U2, not the jack, and

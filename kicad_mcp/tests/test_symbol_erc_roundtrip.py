@@ -14,7 +14,8 @@ Three golden fixtures (tests/datasets/symbol_banking/):
   - ``adc28_mixed.json``  — mid-size mixed analog/digital converter.
 
 Acceptance per fixture: ZERO ERC errors (``isolated_pin_label`` warnings
-on external interface pins are the only allowed warnings, per CLAUDE.md),
+on external interface pins, per CLAUDE.md, and the notes in ``_PIN_NOTES`` are
+the only allowed warnings),
 every footprint pad mapped by a symbol pin, and bank assignment stable
 across runs.
 
@@ -57,6 +58,17 @@ _FIXTURE_EXTRA_NETS: dict[str, list[tuple[str, list[str]]]] = {
     "adc28_mixed.json": [],
 }
 _ALLOWED_WARNING_TYPES = {"isolated_pin_label"}
+#: The notes a sheet must carry (#743), and no others: the fixtures leave these pins open,
+#: or do not say what they are for.
+_PIN_NOTES: dict[str, list[str]] = {
+    "mcu48_qfn.json": [],
+    "pmic20_nc_ep.json": [
+        "CHECK U1 pin 18 (BST): not connected",
+        "CHECK U1 pin 5 (SS): not connected",
+        "CHECK U1 pin 7 (COMP): not connected",
+    ],
+    "adc28_mixed.json": ["CHECK U1 pin 23 (PDWN): purpose not known, wiring not checked"],
+}
 
 
 def load_fixture(name: str) -> tuple[FootprintExtraction, dict]:
@@ -156,7 +168,9 @@ def test_symbol_builds_with_banks(roundtrip):
     total_banked = sum(res.banks["counts"].values())
     assert total_banked == len(roundtrip["ext"].pins), "every pin banked"
     if roundtrip["fixture"] == "pmic20_nc_ep.json":
-        assert len(res.banks["other_pins"]) == 6      # visible, counted
+        # Drawn by role since #574: SW, FB and VOUT are known, not "other".
+        assert res.banks["other_pins"] == []
+        assert res.banks["counts"]["fb"] >= 1
         assert res.banks["counts"]["nc"] == 4
     else:
         assert res.banks["other_pins"] == [] or \
@@ -171,17 +185,20 @@ def test_erc_zero_errors(roundtrip):
     cli = KiCadCli()
     r = cli.erc(Path(roundtrip["files"]["sch"]), td / "erc.json")
     report = r.report or {}
-    errors, bad_warnings = [], []
+    errors, bad_warnings, notes = [], [], []
     for sheet in report.get("sheets", []):
         for v in sheet.get("violations", []):
             if v.get("severity") == "error":
                 errors.append((v.get("type"), v.get("description")))
+            elif v.get("type") == "generic-warning":
+                notes.append(v.get("description"))
             elif v.get("type") not in _ALLOWED_WARNING_TYPES:
                 bad_warnings.append((v.get("type"), v.get("description")))
     assert errors == [], f"{roundtrip['fixture']}: ERC errors: {errors}"
     assert bad_warnings == [], (
         f"{roundtrip['fixture']}: unexpected ERC warnings: {bad_warnings}"
     )
+    assert sorted(notes) == _PIN_NOTES[roundtrip["fixture"]]
 
 
 def _u1_pcb_pads(pcb_text: str) -> set[str]:

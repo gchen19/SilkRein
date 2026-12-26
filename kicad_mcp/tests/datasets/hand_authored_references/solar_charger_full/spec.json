@@ -1,6 +1,6 @@
 {
-  "_comment": "The WHOLE solar_charger board, 115 parts \u2014 mcu_touch_display (47) and charger_and_usb_pd (68) merged. The sheets are ref-disjoint; the 18 net names they share are genuine cross-sheet globals (GND, +3V0, +5V, +VSYS, VBUS, and the BQ25622/TPS25810/TPS61235P control signals) and are merged by name, so this is the real board's connectivity, not a synthetic union. #801 LARGE fixture \u2014 the largest in the corpus and the only one at the scale CLAUDE.md calls the integration testbed.",
-  "_status": "LARGE (#801). Excluded from every routine tier by ``_tier: large`` \u2014 see verification/golden.list_fixtures. MEASURED single UNSELECTED emit (fixed-combo _run_once, 2026-08-02, loaded box): 133.9 s @ 47 parts, 479.3 s @ 68, 1897.1 s @ 115 \u2014 all three netlist-GREEN on both the in-process and kicad-cli tiers. Cost goes ~N^3.0 over this range, NOT the N^2.4 fitted below 68 parts, so a SELECTED 115-part pass is >=7 h rather than the ~5 h previously projected. These belong to the ``slow`` marker and nowhere else. Regenerate with kicad_mcp/scripts/gen_solar_charger_fixtures.py.",
+  "_comment": "The WHOLE solar_charger board, 115 parts \u2014 mcu_touch_display (47) and charger_and_usb_pd (68) merged. The sheets are ref-disjoint; the 20 net names they share are genuine cross-sheet globals (GND, +3V0, +5V, +VSYS, VBUS, and the BQ25622/TPS25810/TPS61235P control signals) and are merged by name, so this is the real board's connectivity (checked against kicad-cli's netlist by the generator, #571), not a synthetic union. SR-801 LARGE fixture \u2014 the largest in the corpus and the only one at the scale CLAUDE.md calls the integration testbed.",
+  "_status": "LARGE (SR-801). Excluded from every routine tier by ``_tier: large`` \u2014 see verification/golden.list_fixtures. MEASURED single UNSELECTED emit (fixed-combo _run_once, 2026-08-02, loaded box, on the nets before #571): 133.9 s @ 47 parts, 479.3 s @ 68, 1897.1 s @ 115 \u2014 all three netlist-GREEN on both the in-process and kicad-cli tiers. Cost goes ~N^3.0 over this range, NOT the N^2.4 fitted below 68 parts, so a SELECTED 115-part pass is >=7 h rather than the ~5 h previously projected. These belong to the ``slow`` marker and nowhere else. Regenerate with kicad_mcp/scripts/gen_solar_charger_fixtures.py.",
   "_tier": "large",
   "_lib_symbols": {
     "Connector:Conn_ARM_JTAG_SWD_10": "\t(symbol \"Connector:Conn_ARM_JTAG_SWD_10\"\n\t\t(pin_names\n\t\t\t(offset 1.016)\n\t\t)\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"J\"\n\t\t\t(at -2.54 16.51 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify right)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"Conn_ARM_JTAG_SWD_10\"\n\t\t\t(at -2.54 13.97 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(justify right bottom)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"http://infocenter.arm.com/help/topic/com.arm.doc.ddi0314h/DDI0314H_coresight_components_trm.pdf\"\n\t\t\t(at -8.89 -31.75 90)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"Cortex Debug Connector, standard ARM Cortex-M SWD and JTAG interface\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"Cortex Debug Connector ARM SWD JTAG\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_fp_filters\" \"PinHeader?2x05?P1.27mm*\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"Conn_ARM_JTAG_SWD_10_0_1\"\n\t\t\t(rectangle\n\t\t\t\t(start -10.16 12.7)\n\t\t\t\t(end 10.16 -12.7)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type background)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start -2.794 -12.7)\n\t\t\t\t(end -2.286 -11.684)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start -0.254 12.7)\n\t\t\t\t(end 0.254 11.684)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start -0.254 -12.7)\n\t\t\t\t(end 0.254 -11.684)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start 9.144 2.286)\n\t\t\t\t(end 10.16 2.794)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start 10.16 7.874)\n\t\t\t\t(end 9.144 7.366)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start 10.16 -0.254)\n\t\t\t\t(end 9.144 0.254)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(rectangle\n\t\t\t\t(start 10.16 -2.794)\n\t\t\t\t(end 9.144 -2.286)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"Conn_ARM_JTAG_SWD_10_1_1\"\n\t\t\t(rectangle\n\t\t\t\t(start 9.144 -5.334)\n\t\t\t\t(end 10.16 -4.826)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin no_connect line\n\t\t\t\t(at -10.16 0 0)\n\t\t\t\t(length 2.54)\n\t\t\t\t(hide yes)\n\t\t\t\t(name \"KEY\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"7\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at -2.54 -15.24 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GNDDetect\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"9\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 15.24 270)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"VTref\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 -15.24 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin passive line\n\t\t\t\t(at 0 -15.24 90)\n\t\t\t\t(length 2.54)\n\t\t\t\t(hide yes)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin open_collector line\n\t\t\t\t(at 12.7 7.62 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"~{RESET}\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"10\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin output line\n\t\t\t\t(at 12.7 2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SWCLK/TCK\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin bidirectional line\n\t\t\t\t(at 12.7 0 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SWDIO/TMS\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at 12.7 -2.54 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"SWO/TDO\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"6\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin output line\n\t\t\t\t(at 12.7 -5.08 180)\n\t\t\t\t(length 2.54)\n\t\t\t\t(name \"NC/TDI\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"8\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
@@ -357,7 +357,7 @@
     {
       "ref": "U5",
       "value": "TPS25810RVCR",
-      "footprint": "RVC0020A",
+      "footprint": "TPS25810RVCR:RVC0020A",
       "symbol": "TPS25810RVCR:TPS25810RVCR"
     },
     {
@@ -544,7 +544,10 @@
       "ref": "J2",
       "value": "USB_C_Receptacle_USB2.0_16P",
       "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
-      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P"
+      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
+      "pin_map": {
+        "S1": "SH"
+      }
     },
     {
       "ref": "C11",
@@ -598,7 +601,10 @@
       "ref": "J1",
       "value": "USB_C_Receptacle_USB2.0_16P",
       "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
-      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P"
+      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
+      "pin_map": {
+        "S1": "SH"
+      }
     },
     {
       "ref": "TP2",
@@ -1064,6 +1070,10 @@
         [
           "TP5",
           "1"
+        ],
+        [
+          "U3",
+          "18"
         ]
       ]
     },
@@ -1135,6 +1145,10 @@
         [
           "R8",
           "1"
+        ],
+        [
+          "U3",
+          "14"
         ]
       ]
     },
@@ -1152,6 +1166,10 @@
         [
           "U1",
           "30"
+        ],
+        [
+          "U3",
+          "13"
         ]
       ]
     },
@@ -1169,6 +1187,10 @@
         [
           "U1",
           "31"
+        ],
+        [
+          "U3",
+          "12"
         ]
       ]
     },
@@ -1182,6 +1204,10 @@
         [
           "R5",
           "1"
+        ],
+        [
+          "U3",
+          "11"
         ]
       ]
     },
@@ -1237,6 +1263,27 @@
         [
           "R7",
           "1"
+        ],
+        [
+          "U3",
+          "10"
+        ]
+      ]
+    },
+    {
+      "name": "BQ25622_SW",
+      "nodes": [
+        [
+          "C4",
+          "1"
+        ],
+        [
+          "L1",
+          "2"
+        ],
+        [
+          "U3",
+          "16"
         ]
       ]
     },
@@ -1642,6 +1689,10 @@
           "B12"
         ],
         [
+          "J2",
+          "S1"
+        ],
+        [
           "J3",
           "2"
         ],
@@ -1690,6 +1741,10 @@
           "5"
         ],
         [
+          "U3",
+          "15"
+        ],
+        [
           "U4",
           "3"
         ],
@@ -1720,7 +1775,7 @@
         ],
         [
           "U1",
-          "22"
+          "21"
         ]
       ]
     },
@@ -1733,7 +1788,7 @@
         ],
         [
           "U1",
-          "21"
+          "22"
         ]
       ]
     },
@@ -1741,8 +1796,20 @@
       "name": "MCU_RESET",
       "nodes": [
         [
+          "C40",
+          "1"
+        ],
+        [
           "R18",
           "2"
+        ],
+        [
+          "R32",
+          "2"
+        ],
+        [
+          "U1",
+          "7"
         ]
       ]
     },
@@ -1782,6 +1849,10 @@
         [
           "C3",
           "1"
+        ],
+        [
+          "U3",
+          "17"
         ]
       ]
     },
@@ -1893,19 +1964,6 @@
       ]
     },
     {
-      "name": "Net-(C33-Pad2)",
-      "nodes": [
-        [
-          "C33",
-          "2"
-        ],
-        [
-          "J6",
-          "23"
-        ]
-      ]
-    },
-    {
       "name": "Net-(C34-Pad2)",
       "nodes": [
         [
@@ -1919,19 +1977,6 @@
       ]
     },
     {
-      "name": "Net-(C4-Pad1)",
-      "nodes": [
-        [
-          "C4",
-          "1"
-        ],
-        [
-          "L1",
-          "2"
-        ]
-      ]
-    },
-    {
       "name": "Net-(C4-Pad2)",
       "nodes": [
         [
@@ -1941,23 +1986,6 @@
         [
           "U3",
           "1"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(C40-Pad1)",
-      "nodes": [
-        [
-          "C40",
-          "1"
-        ],
-        [
-          "R32",
-          "2"
-        ],
-        [
-          "U1",
-          "7"
         ]
       ]
     },
@@ -2079,32 +2107,15 @@
       ]
     },
     {
-      "name": "Net-(J2-PadA4)",
-      "nodes": [
-        [
-          "J2",
-          "A4"
-        ],
-        [
-          "J2",
-          "A9"
-        ],
-        [
-          "J2",
-          "B4"
-        ],
-        [
-          "J2",
-          "B9"
-        ]
-      ]
-    },
-    {
       "name": "Net-(J2-PadA5)",
       "nodes": [
         [
           "J2",
           "A5"
+        ],
+        [
+          "U5",
+          "11"
         ]
       ]
     },
@@ -2114,6 +2125,14 @@
         [
           "J2",
           "A6"
+        ],
+        [
+          "J2",
+          "B6"
+        ],
+        [
+          "U6",
+          "1"
         ]
       ]
     },
@@ -2123,15 +2142,14 @@
         [
           "J2",
           "A7"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(J2-PadA8)",
-      "nodes": [
+        ],
         [
           "J2",
-          "A8"
+          "B7"
+        ],
+        [
+          "U6",
+          "6"
         ]
       ]
     },
@@ -2141,42 +2159,10 @@
         [
           "J2",
           "B5"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(J2-PadB6)",
-      "nodes": [
+        ],
         [
-          "J2",
-          "B6"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(J2-PadB7)",
-      "nodes": [
-        [
-          "J2",
-          "B7"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(J2-PadB8)",
-      "nodes": [
-        [
-          "J2",
-          "B8"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(J2-PadS1)",
-      "nodes": [
-        [
-          "J2",
-          "S1"
+          "U5",
+          "13"
         ]
       ]
     },
@@ -2310,19 +2296,6 @@
         ],
         [
           "R37",
-          "2"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(L2-Pad2)",
-      "nodes": [
-        [
-          "L2",
-          "2"
-        ],
-        [
-          "U2",
           "2"
         ]
       ]
@@ -2462,123 +2435,6 @@
       ]
     },
     {
-      "name": "Net-(U3-Pad10)",
-      "nodes": [
-        [
-          "U3",
-          "10"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U3-Pad11)",
-      "nodes": [
-        [
-          "U3",
-          "11"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U3-Pad12)",
-      "nodes": [
-        [
-          "U3",
-          "12"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U3-Pad13)",
-      "nodes": [
-        [
-          "U3",
-          "13"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U3-Pad14)",
-      "nodes": [
-        [
-          "U3",
-          "14"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U3-Pad15)",
-      "nodes": [
-        [
-          "U3",
-          "15"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U3-Pad16)",
-      "nodes": [
-        [
-          "U3",
-          "16"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U3-Pad17)",
-      "nodes": [
-        [
-          "U3",
-          "17"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U3-Pad18)",
-      "nodes": [
-        [
-          "U3",
-          "18"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U5-Pad11)",
-      "nodes": [
-        [
-          "U5",
-          "11"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U5-Pad13)",
-      "nodes": [
-        [
-          "U5",
-          "13"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U6-Pad1)",
-      "nodes": [
-        [
-          "U6",
-          "1"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U6-Pad6)",
-      "nodes": [
-        [
-          "U6",
-          "6"
-        ]
-      ]
-    },
-    {
       "name": "PREVGH",
       "nodes": [
         [
@@ -2599,8 +2455,16 @@
       "name": "PREVGL",
       "nodes": [
         [
+          "C33",
+          "2"
+        ],
+        [
           "D1",
           "2"
+        ],
+        [
+          "J6",
+          "23"
         ]
       ]
     },
@@ -2797,6 +2661,19 @@
       ]
     },
     {
+      "name": "TPS61235P_SW",
+      "nodes": [
+        [
+          "L2",
+          "2"
+        ],
+        [
+          "U2",
+          "2"
+        ]
+      ]
+    },
+    {
       "name": "VBUS",
       "nodes": [
         [
@@ -2810,6 +2687,22 @@
         [
           "C24",
           "1"
+        ],
+        [
+          "J2",
+          "A4"
+        ],
+        [
+          "J2",
+          "A9"
+        ],
+        [
+          "J2",
+          "B4"
+        ],
+        [
+          "J2",
+          "B9"
         ],
         [
           "TP2",

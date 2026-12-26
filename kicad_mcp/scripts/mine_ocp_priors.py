@@ -494,6 +494,12 @@ def discover_boards(repo: str) -> dict[str, dict[str, str]]:
     return {b: f for b, f in boards.items() if "component_report" in f}
 
 
+def _is_ipc356_netlist(name: str) -> bool:
+    """Is this artwork member the IPC-D-356A netlist (``…ipc356a.net``)?"""
+    path = Path(name.lower())
+    return path.suffix == ".net" and path.stem.endswith("ipc356a")
+
+
 def mine(xls_python: str | None) -> dict:
     boards_out, seen = [], {}
     for repo in ("ocp-server-catalina-compute-tray", "ocp-server-rmc-tray"):
@@ -547,7 +553,7 @@ def mine(xls_python: str | None) -> dict:
                 "placement_bbox_mm": [round(v, 2) for v in place_bbox],
                 "stackup": parse_stackup(local["stackup"], xls_python) if "stackup" in local else None,
                 "ipc356_netlist_in_artwork": bool(
-                    "artwork" in local and any(n.lower().endswith("ipc356a.net")
+                    "artwork" in local and any(_is_ipc356_netlist(n)
                                                for n in zipfile.ZipFile(local["artwork"]).namelist())),
                 "stats": board_stats(comps, area, tp),
             })

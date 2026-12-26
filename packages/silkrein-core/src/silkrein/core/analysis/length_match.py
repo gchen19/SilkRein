@@ -18,6 +18,9 @@ from typing import Optional
 from .board_stackup import resolve_board_stackup
 from .mask_material import mask_warning_keys, mask_warning_messages
 from .mask_openings import BASIS_MIXED, mask_coverage, open_length_mm, section_keys
+from .net_lookup import by_board_net, net_not_found, resolve_net, roll_up
+from .net_route_path import net_route_path
+from .pad_ties import tie_keys, tie_notes, tie_rule
 from .pdn_parse import _parse_pcb
 from .tline import (
     BASIS_BARE,
@@ -191,7 +194,15 @@ def _fallback_eps_eff(geo: dict, width_mm: float) -> float:
     return geo["eps_r"]
 
 
-def _find_diff_pairs(net_names: list[str]) -> list[tuple[str, str]]:
+def _leg_eps_eff(geo: dict, width_mm: float, gap_mm: float | None) -> float:
+    """εeff of a leg: its impedance model's, or the fallback outside its range."""
+    try:
+        return _z0_for(geo, width_mm, gap_mm)[1]
+    except OutsideModelRange:
+        return _fallback_eps_eff(geo, width_mm)
+
+
+def find_diff_pairs(net_names: list[str]) -> list[tuple[str, str]]:
     """Pair nets by differential polarity-token naming (D+/D-, _P/_N, …)."""
     names = set(net_names)
     paired: set[str] = set()
@@ -206,6 +217,83 @@ def _find_diff_pairs(net_names: list[str]) -> list[tuple[str, str]]:
                 paired.add(name)
                 paired.add(partner)
     return pairs
+
+
+def _group_verdict(spread_mm: float, skew_ps: float, tolerance_mm: float | None,
+                   tolerance_ps: float | None, *, complete: bool) -> bool | None:
+    """A group's ``matched``: ``None`` with no tolerance to judge it by, or
+    when the legs measured match but the group is not ``complete`` (#636)."""
+    held = [value <= tol for value, tol in ((spread_mm, tolerance_mm),
+                                            (skew_ps, tolerance_ps)) if tol is not None]
+    return roll_up(held, complete=complete)
+
+
+def _path_geometry(pcb: dict, net_id: int, stackup) -> tuple[dict | None, str]:
+    """``(geometry, "")`` of one leg over its pad-to-pad route (#688): the keys of
+    :func:`_net_geometry` with ``total_length_mm`` the route's, via barrels
+    included; or ``(None, why it has no single route)``."""
+    path = net_route_path(pcb, net_id, stackup)
+    if isinstance(path, str):
+        return None, path
+    geom = _net_geometry(path.tracks, net_id)
+    return {**geom, "total_length_mm": path.length_mm, "path": path}, ""
+
+
+def _path_notes(net: str, path) -> list[str]:
+    """What a reader of the leg's length has to know about how it was taken."""
+    notes = []
+    if not path.pads:
+        notes.append(f"net {net!r} has no pad on the board: its length is taken between "
+                     f"the two ends of its track")
+    if path.pads_between:
+        notes.append(f"net {net!r} is measured from {path.pads[0]} to {path.pads[1]}, through "
+                     f"{', '.join(path.pads_between)}")
+    notes += tie_notes(net, path.ties)
+    if path.loose_mm > 1e-3:
+        notes.append(f"net {net!r}: {path.loose_mm:.3f} mm of its tracks is joined to "
+                     f"neither pad and is not in its length")
+    return notes
+
+
+def _no_tolerance(groups_report: list[dict], *tolerances: float | None) -> list[dict]:
+    """The ``not_checked`` entry of a report whose spreads nothing was held to."""
+    if not groups_report or any(t is not None for t in tolerances):
+        return []
+    return [{"group": None, "why": (
+        "no tolerance_mm or tolerance_ps given: the spread is reported, not judged")}]
+
+
+def _via_keys(path) -> dict:
+    """The via keys of a leg that uses one; ``length_mm`` includes the barrels."""
+    return {"via_count": path.via_count,
+            "via_length_mm": round(path.via_length_mm, 3)} if path.via_count else {}
+
+
+def _group_members(group_name: str, members: list[str], pcb: dict, stackup
+                   ) -> tuple[list[tuple[str, str, dict]], list[dict]]:
+    """``([(name as asked, board net, routed geometry)], [{group, net, why} of each
+    other member])`` of one group. A net named twice is measured once: it always
+    matches itself (#636)."""
+    name_to_id = {name: nid for nid, name in pcb["net_names"].items()}
+    found: list[tuple[str, str, dict]] = []
+    missing: list[dict] = []
+    asked: dict[str, str] = {}
+    for net in members:
+        board_net = resolve_net(net, name_to_id)
+        if board_net is None:
+            why = net_not_found(net, name_to_id)
+        elif board_net in asked:
+            why = f"{asked[board_net]!r} and {net!r} are one net"
+        else:
+            asked[board_net] = net
+            geom, reason = _path_geometry(pcb, name_to_id[board_net], stackup)
+            if geom is not None:
+                found.append((net, board_net, geom))
+                continue
+            why = (f"net {net!r} unrouted" if reason == "unrouted"
+                   else f"net {net!r} has no measured length: {reason}")
+        missing.append({"group": group_name, "net": net, "why": f"group {group_name!r}: {why}"})
+    return found, missing
 
 
 def analyze_length_match(
@@ -223,18 +311,30 @@ def analyze_length_match(
 
     ``groups`` maps a group name → list of net names (a diff pair, a parallel
     bus). When omitted, diff pairs are auto-derived from polarity-token names.
-    Each net's routed length is converted to delay via its own layer's εeff, so
+    A leg's ``length_mm`` is its route from pad to pad (:mod:`.net_route_path`,
+    #688), not the sum of the net's copper. Via barrels are in it, at the delay
+    of the leg's dominant layer; a leg that uses one also carries ``via_count``
+    and ``via_length_mm``. Pads of one part tied by a few mm of copper at an end of
+    the route (USB-C A6/B6) are one end (:mod:`.pad_ties`, #833): the leg lists them
+    in ``merged_pads`` and the report states the limit in ``pad_tie_rule``. The
+    length is converted to delay via its own layer's εeff, so
     the reported skew is electrical, not just geometric. A group passes when its
     length spread ≤ ``tolerance_mm`` (if given) and its time skew ≤
     ``tolerance_ps`` (if given); with neither, the spread is reported without a
-    verdict.
+    verdict and ``not_checked`` says so.
 
     ``coplanar_gaps`` (SR-3304) maps a net name to its coplanar slot in mm, as
     in ``analyze_impedance``: that leg's delay is the grounded-coplanar
     line's (under the mask, where the stackup declares one) instead of a
     microstrip's of the same width.
 
-    Returns ``{ok, groups: [...], all_matched, worst, warnings}``.
+    A net name finds its net with or without the leading ``/``. A member not on
+    the board, unrouted, named twice, open, branched or poured, and a group with
+    fewer than two measured nets, are listed in ``not_checked`` (``{group, why}``,
+    plus the ``net`` when it is one member, #636): such a group is never
+    ``matched: True``, and ``all_matched`` is ``None`` unless a group fails.
+
+    Returns ``{ok, groups: [...], all_matched, not_checked, worst, warnings}``.
     """
     pcb = _parse_pcb(pcb_path)
     tracks = pcb["tracks"]
@@ -245,24 +345,25 @@ def analyze_length_match(
 
     if groups is None:
         groups = {f"{p}/{n}": [p, n]
-                  for p, n in _find_diff_pairs(list(name_to_id))}
+                  for p, n in find_diff_pairs(list(name_to_id))}
     elif isinstance(groups, list):
         groups = {f"group{i}": g for i, g in enumerate(groups)}
 
     groups_report: list[dict] = []
+    not_checked: list[dict] = [] if groups else [
+        {"group": None, "why": "no group given and no differential pair recognised"}]
+    gaps, unknown = by_board_net("coplanar_gaps", coplanar_gaps, name_to_id)
+    not_checked += unknown
+    warnings += [n["why"] for n in unknown]
+    gaps_used: set[str] = set()
     coverage = mask_coverage(pcb_path, tracks, stackup, net_names)
 
     for group_name, members in groups.items():
         legs: list[dict] = []
-        for net in members:
-            nid = name_to_id.get(net)
-            if nid is None:
-                warnings.append(f"group {group_name!r}: net {net!r} not in pcb")
-                continue
-            geom = _net_geometry(tracks, nid)
-            if geom is None:
-                warnings.append(f"group {group_name!r}: net {net!r} unrouted")
-                continue
+        measured, missing = _group_members(group_name, members, pcb, stackup)
+        for net, board_net, geom in measured:
+            warnings += _path_notes(net, geom["path"])
+            nid = name_to_id[board_net]
             geo = _resolve_geometry(
                 stackup, geom["dominant_layer"], height_mm=dielectric_height_mm,
                 eps_r=dielectric_eps_r, thickness_mm=copper_thickness_mm,
@@ -270,11 +371,10 @@ def analyze_length_match(
             masked: dict = {}
             sect: dict = {}
             if geo is not None:
-                gap = (coplanar_gaps or {}).get(net) if geo["kind"] == "microstrip" else None
-                try:
-                    _, eps_eff = _z0_for(geo, geom["dominant_width_mm"], gap)
-                except OutsideModelRange:
-                    eps_eff = _fallback_eps_eff(geo, geom["dominant_width_mm"])
+                gap = gaps.get(board_net) if geo["kind"] == "microstrip" else None
+                if gap:
+                    gaps_used.add(board_net)
+                eps_eff = _leg_eps_eff(geo, geom["dominant_width_mm"], gap)
                 masked, sect = _leg_delay_keys(geo, geom, eps_eff, coverage, nid, gap)
             else:
                 eps_eff = dielectric_eps_r or 4.5  # fall back to FR4-ish
@@ -282,33 +382,39 @@ def analyze_length_match(
             legs.append({
                 "net": net,
                 "length_mm": round(geom["total_length_mm"], 3),
+                **_via_keys(geom["path"]),
+                **tie_keys(geom["path"].ties, propagation_delay_ps_per_mm(eps_eff)),
                 "delay_ps": round(delay, 2),
                 **{k: masked[k] for k in ("delay_basis", "delay_masked_ps",
                                           "delay_line_ps") if k in masked},
                 **sect,
             })
+        if len(legs) < 2 and not missing:
+            missing.append({"group": group_name,
+                            "why": f"group {group_name!r}: fewer than two nets to compare"})
+        not_checked += missing
+        warnings += [m["why"] for m in missing]
         if len(legs) < 2:
             continue
         lengths = [l["length_mm"] for l in legs]
         spread_mm = round(max(lengths) - min(lengths), 3)
         skew = _skew_keys(legs)       # on each line's own delay (SR-3147)
         skew_ps = skew.pop("skew_ps")
-        matched = True
-        if tolerance_mm is not None:
-            matched = matched and spread_mm <= tolerance_mm
-        if tolerance_ps is not None:
-            matched = matched and skew_ps <= tolerance_ps
         groups_report.append({
             "group": group_name,
             "legs": legs,
             "length_spread_mm": spread_mm,
             "skew_ps": skew_ps,
             **skew,
-            "matched": matched if (tolerance_mm is not None
-                                   or tolerance_ps is not None) else None,
+            "matched": _group_verdict(spread_mm, skew_ps, tolerance_mm,
+                                      tolerance_ps, complete=not missing),
         })
 
-    has_verdict = tolerance_mm is not None or tolerance_ps is not None
+    warnings += [f"coplanar_gaps: the gap of net {n!r} was not used: no group measured "
+                 f"it as an outer-layer line" for n in gaps if n not in gaps_used]
+    unjudged = _no_tolerance(groups_report, tolerance_mm, tolerance_ps)
+    not_checked += unjudged
+    warnings += [n["why"] for n in unjudged]
     worst = max(groups_report, key=lambda g: g["skew_ps"], default=None)
     return {
         "ok": True,
@@ -318,9 +424,11 @@ def analyze_length_match(
             leg["net"] for g in groups_report for leg in g["legs"]
             if "mask_coverage" in leg)))}),
         **stack_prov,
+        **tie_rule(groups_report),
         "groups": groups_report,
-        "all_matched": (all(g["matched"] for g in groups_report)
-                        if has_verdict and groups_report else None),
+        "all_matched": roll_up((g["matched"] for g in groups_report),
+                               complete=not not_checked),
+        "not_checked": not_checked,
         "worst": {
             "group": worst["group"], "length_spread_mm": worst["length_spread_mm"],
             "skew_ps": worst["skew_ps"],

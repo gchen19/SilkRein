@@ -24,6 +24,13 @@ Two things were therefore unfalsifiable:
 
 ## What was built
 
+> **2026-12-22 (#571): the net counts and the "real board's connectivity" claim below
+> were wrong.** The extractor did not read `(mirror …)` or join a label in the middle of
+> a wire, so 18 of the board's nets were split in `solar_charger_full` (12 in
+> `solar_charger_pd`, 4 in `solar_mcu_display`). The fixtures now have 90 / 47 / 63 nets,
+> share 20 names, and the generator checks them against kicad-cli's netlist. The emit
+> times below were measured on the old specs.
+
 Three fixtures, generated from solar_charger by
 `kicad_mcp/scripts/gen_solar_charger_fixtures.py`:
 

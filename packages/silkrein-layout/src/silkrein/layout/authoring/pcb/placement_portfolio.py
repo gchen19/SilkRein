@@ -49,6 +49,12 @@ from pathlib import Path
 from typing import Any
 
 from silkrein.core.cli import KiCadCli
+from silkrein.core.run_report import (
+    NoReportError,
+    no_report_reason,
+    read_report,
+    require_report,
+)
 from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend
 
 from .route_feedback import _outline_from_text, _set_footprint_at
@@ -201,8 +207,8 @@ def apply_moves(text: str, moves: dict[str, dict]) -> str:
 # --------------------------------------------------------------------------
 
 def _drc_kinds(cli: KiCadCli, pcb: Path, rules_from: Path) -> dict[str, int]:
-    rep = cli.drc(pcb, report_path=pcb.with_suffix(".legal.drc.json"),
-                  schematic_parity=False, rules_from=rules_from).report or {}
+    rep = require_report(cli.drc(pcb, report_path=pcb.with_suffix(".legal.drc.json"),
+                                 schematic_parity=False, rules_from=rules_from))
     kinds: dict[str, int] = {}
     for v in rep.get("violations", []):
         if v.get("severity") == "error":
@@ -212,8 +218,12 @@ def _drc_kinds(cli: KiCadCli, pcb: Path, rules_from: Path) -> dict[str, int]:
 
 def legality(cli: KiCadCli, pcb: Path, rules_from: Path,
              baseline: dict[str, int]) -> tuple[bool, dict]:
-    """Legal iff no legality-class ERROR exceeds the input's own count."""
-    kinds = _drc_kinds(cli, pcb, rules_from)
+    """Legal iff no legality-class ERROR exceeds the input's own count. A board
+    kicad-cli gave no DRC report for was not graded, so it is not legal."""
+    try:
+        kinds = _drc_kinds(cli, pcb, rules_from)
+    except NoReportError as exc:
+        return False, {"kinds": {}, "added": {"drc_did_not_run": 1}, "reason": str(exc)}
     added = {k: kinds.get(k, 0) - baseline.get(k, 0) for k in LEGALITY_KINDS
              if kinds.get(k, 0) > baseline.get(k, 0)}
     return (not added), {"kinds": kinds, "added": added}
@@ -236,8 +246,11 @@ def probe_route(krt: KiCadRoutingToolsBackend, cli: KiCadCli, pcb: Path, rules_f
                        options={"grid_step": 0.05, "max_ripup": 8}, timeout_s=timeout_s)
     if not br.ok:
         return {"ok": False, "reason": br.reason}
-    rep = cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
-                  schematic_parity=False, rules_from=rules_from).report or {}
+    res = cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
+                  schematic_parity=False, rules_from=rules_from)
+    rep = read_report(res)
+    if rep is None:
+        return {"ok": False, "reason": no_report_reason(res)}
     unc = len(rep.get("unconnected_items", []) or [])
     errs = sum(1 for v in rep.get("violations", []) if v.get("severity") == "error")
     txt = routed.read_text(errors="replace")
@@ -308,7 +321,10 @@ def build_portfolio(
     movable, locked = movable_refs(fps0, lock_min_pads=lock_min_pads, lock_refs=lock_refs)
     positions = {r: (f["x"], f["y"]) for r, f in fps0.items()}
     outline = _outline_from_text(text, positions)
-    baseline_kinds = _drc_kinds(cli, pcb, pcb)
+    try:
+        baseline_kinds = _drc_kinds(cli, pcb, pcb)
+    except NoReportError as exc:
+        return PortfolioResult(ok=False, reason=str(exc), input_pcb=str(pcb))
     base_mean = grade(pcb, spec, recipe)
 
     def _stage(idx: int, txt: str) -> Path:

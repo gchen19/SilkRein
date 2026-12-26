@@ -188,6 +188,10 @@ class Obstacle:
     # collision queries, so registering it changes no placement. ``None`` means
     # "no strokes known": the rule prices the bbox, as before.
     ink_shapes: tuple | None = None
+    # #559: a global / hierarchical label's ``(shape …)`` token ("" for every other
+    # kind): how far its outline reaches past its text. Read by
+    # ``label_text_ink.label_ink_zone`` only; the bbox keeps the widest shape's keepout.
+    flag_shape: str = ""
 
     def __post_init__(self) -> None:
         # Auto-assign priority from KIND_PRIORITY if the caller left it

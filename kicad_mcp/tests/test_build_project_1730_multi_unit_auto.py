@@ -36,13 +36,19 @@ def test_a_duplicate_ref_dict_spec_resolves_to_sch_gd():
 
 
 @pytest.mark.skipif(_KICAD_CLI is None, reason="kicad-cli not installed")
-def test_ecc83_per_unit_under_auto_builds_on_sch_gd_with_an_exact_netlist(tmp_path, monkeypatch):
-    """The re-measurement SR-1730 asked for, on the default engine: the canary pins its
-    levers (recorded cell); this is the literally bare ``build_project`` an agent makes."""
+@pytest.mark.parametrize(("sheet_layout", "engines"), [
+    ("search", {"sch_gd"}),
+    ("auto", {"rule", "sch_gd"}),  # the rule layout may draw it (#366), as exactly
+])
+def test_ecc83_per_unit_builds_with_an_exact_netlist(
+        tmp_path, monkeypatch, sheet_layout, engines):
+    """The re-measurement SR-1730 asked for: the canary pins its levers (recorded cell);
+    ``auto`` is the literally bare ``build_project`` an agent makes."""
     _stage("ecc83", monkeypatch)
     spec = _spec("ecc83", "per_unit")
-    r = pb.build_project(spec, tmp_path, project_name="ecc83", place_board=True)
-    assert r["ok"] and r["engine"] == "sch_gd"
+    r = pb.build_project(spec, tmp_path, project_name="ecc83", place_board=True,
+                         sheet_layout=sheet_layout)
+    assert r["ok"] and r["engine"] in engines
     total, matched, extra = _partitions(spec, Path(r["files"]["sch"]), tmp_path)
     assert (matched, extra) == (total, 0), (total, matched, extra)
     assert r["lethal_net_merge"].get("total", 0) == 0 if isinstance(r["lethal_net_merge"], dict) \

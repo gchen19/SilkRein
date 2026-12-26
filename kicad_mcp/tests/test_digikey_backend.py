@@ -679,7 +679,7 @@ def test_fetch_happy_path(tmp_path):
         zip_bytes=_make_ul_zip(with_step=True),
     )
     with p_token, p_search, p_media, p_zip:
-        art = backend.fetch(FootprintQuery(part_number="LM358"), tmp_path)
+        art = backend.fetch(FootprintQuery(part_number="LM358N"), tmp_path)
 
     assert art.ok is True, art.reason
     assert art.source == "digikey"
@@ -709,7 +709,7 @@ def test_fetch_returns_degraded_result_when_no_cad_link(tmp_path):
         zip_bytes=b"",
     )
     with p_token, p_search, p_media, p_zip:
-        art = backend.fetch(FootprintQuery(part_number="LM358"), tmp_path)
+        art = backend.fetch(FootprintQuery(part_number="LM358N"), tmp_path)
     assert art.ok is False
     assert "no Ultra Librarian CAD bundle" in (art.reason or "")
     assert "digikey.com/en/models/296-1395-5-ND" in (art.reason or "")
@@ -741,7 +741,7 @@ def test_fetch_returns_structured_failure_when_media_fails(tmp_path):
                }]}), \
          patch("kicad_mcp.footprints.digikey._http_get_json",
                side_effect=RuntimeError("media endpoint 500")):
-        art = backend.fetch(FootprintQuery(part_number="LM358"), tmp_path)
+        art = backend.fetch(FootprintQuery(part_number="LM358N"), tmp_path)
     assert art.ok is False
     assert "media endpoint 500" in (art.reason or "")
 
@@ -757,7 +757,7 @@ def test_fetch_partial_success_when_only_symbol_in_bundle(tmp_path):
         zip_bytes=_make_ul_zip(with_sym=True, with_mod=False),
     )
     with p_token, p_search, p_media, p_zip:
-        art = backend.fetch(FootprintQuery(part_number="LM358"), tmp_path)
+        art = backend.fetch(FootprintQuery(part_number="LM358N"), tmp_path)
     assert art.ok is False
     assert art.symbol_path is not None and art.symbol_path.is_file()
     assert "no .kicad_mod" in (art.reason or "")
@@ -808,7 +808,7 @@ def test_fetch_detects_landing_page_instead_of_bundle(tmp_path):
         zip_bytes=landing_html,
     )
     with p_token, p_search, p_media, p_zip:
-        art = backend.fetch(FootprintQuery(part_number="LM358"), tmp_path)
+        art = backend.fetch(FootprintQuery(part_number="LM358N"), tmp_path)
 
     assert art.ok is False
     reason = art.reason or ""
@@ -818,7 +818,7 @@ def test_fetch_detects_landing_page_instead_of_bundle(tmp_path):
     assert "Ultra Librarian" in reason
     assert "contained no KiCad files" not in reason  # the old misleading text
     # Surfaces a manual-download path.
-    assert "app.ultralibrarian.com" in reason
+    assert "https://app.ultralibrarian.com/details/GUID/TI/LM358DR?ref=digikey" in reason
     assert art.raw_metadata["downloaded_kind"] == "an HTML page"
     assert art.raw_metadata["models_url"].endswith("296-1395-5-ND")
     # No bogus files written.
@@ -851,6 +851,23 @@ def test_fetch_url_encodes_pn_with_slash(tmp_path):
 # --- integration with generate_part tier 5 --------------------------------
 
 
+def _part_files(root):
+    """A sound two-pad part on disk: a source whose files are missing is a miss
+    since #576."""
+    mod, sym = root / "fake.kicad_mod", root / "fake.kicad_sym"
+    mod.write_text(
+        '(footprint "fake" (attr smd)'
+        ' (pad "1" smd rect (at -1 0) (size 1 1) (layers "F.Cu" "F.Mask" "F.Paste"))'
+        ' (pad "2" smd rect (at 1 0) (size 1 1) (layers "F.Cu" "F.Mask" "F.Paste")))')
+    sym.write_text(
+        '(kicad_symbol_lib (version 20241209) (generator "t") (symbol "fake"'
+        ' (property "Reference" "U" (at 0 0 0)) (property "Value" "fake" (at 0 0 0))'
+        ' (property "Footprint" "" (at 0 0 0)) (symbol "fake_1_1"'
+        ' (pin passive line (at -5 0 0) (length 2.54) (name "A") (number "1"))'
+        ' (pin passive line (at 5 0 180) (length 2.54) (name "B") (number "2")))))')
+    return {"kicad_mod_path": mod, "symbol_path": sym}
+
+
 def test_generate_part_falls_through_to_digikey_when_lcsc_misses(tmp_path):
     """When LCSC tier-4 returns ok=False, tier-5 DigiKey takes over."""
     from kicad_mcp.extraction import generate_part
@@ -865,8 +882,7 @@ def test_generate_part_falls_through_to_digikey_when_lcsc_misses(tmp_path):
     fake_dk.available.return_value = (True, "ok")
     fake_dk.fetch.return_value = FootprintArtifact(
         ok=True, source="digikey",
-        kicad_mod_path=tmp_path / "fake.kicad_mod",
-        symbol_path=tmp_path / "fake.kicad_sym",
+        **_part_files(tmp_path),
         raw_metadata={
             "digikey_pn": "AD9361-ND",
             "matched_mpn": "AD9361BBCZ",
@@ -955,8 +971,7 @@ def test_generate_part_skips_digikey_when_lcsc_succeeds(tmp_path):
     fake_lcsc.available.return_value = (True, "ok")
     fake_lcsc.fetch.return_value = FootprintArtifact(
         ok=True, source="lcsc",
-        kicad_mod_path=tmp_path / "lcsc.kicad_mod",
-        symbol_path=tmp_path / "lcsc.kicad_sym",
+        **_part_files(tmp_path),
         raw_metadata={"lcsc_id": "C100"},
     )
 

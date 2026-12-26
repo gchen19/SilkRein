@@ -769,8 +769,11 @@ def m5_routability(pcb_path: "str | Path", bound, circuit, recipe, *,
         # filled-island counts, >1 = the pour couldn't form one island.
         from .hot_loop import pour_fragmentation
         frag = pour_fragmentation(routed, [p["net"] for p in pours])
-    rep = cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
-                  schematic_parity=False, rules_from=(routed, pcb)).report
+    res = cli.drc(routed, report_path=routed.with_suffix(".drc.json"),
+                  schematic_parity=False, rules_from=(routed, pcb))
+    from silkrein.core.run_report import no_report_reason, read_report
+    if (rep := read_report(res)) is None:
+        return None, {"ok": False, "stage": "drc", "reason": no_report_reason(res)}
     unc = rep.get("unconnected_items", []) or []
     errs = [v for v in rep.get("violations", []) if v.get("severity") == "error"]
     descs = [it.get("description", "") for u in unc for it in u.get("items", [])]

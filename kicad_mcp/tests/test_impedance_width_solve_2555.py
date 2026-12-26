@@ -338,13 +338,14 @@ def test_differential_entries_keep_their_own_solve_on_the_held_stackup():
     assert [x.net for x in impedance_width_rules_from_board(board, r)] == ["RF"]
 
 
-def test_default_is_the_height_solve_unchanged(tmp_path):
-    """Unset and ``"height"`` write the same files, and both still move the
-    prepreg; nothing of the width report reaches them."""
+def test_the_height_solve_is_there_on_request_and_unset_is_the_width_solve(tmp_path):
+    """#831: ``"height"`` still moves the prepreg and nothing of the width report
+    reaches it; unset and ``"width"`` write the same files."""
     tgt = [{"net": "RF_FEED", "z0": 50, "width_mm": 0.2}]
     a, b = tmp_path / "a", tmp_path / "b"
-    r = _build(a, tgt)
-    _build(b, tgt, impedance_solve="height")
+    r = _build(tmp_path / "h", tgt, impedance_solve="height")
+    _build(a, tgt)
+    _build(b, tgt, impedance_solve="width")
     assert "solve" not in r["controlled_impedance"]
     # 0.1124 mm for 50 ohm at 0.2 mm (SR-3037; IPC-2141A said 0.127 mm)
     assert r["controlled_impedance"]["targets"][0]["solved_height_mm"] > 0.11

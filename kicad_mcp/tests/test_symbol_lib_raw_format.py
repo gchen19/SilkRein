@@ -1,7 +1,7 @@
 """SR-267: symbol_lib reads RAW (pre-`sym upgrade`) vendor exports.
 
-The shared ``~/.local/share/kicad_mcp/symbols`` cache is provisioned by CI
-from the committed KiCad-6-era vendor exports (2-space indents, CRLF).
+The shared ``~/.local/share/kicad_mcp/symbols`` cache was provisioned by CI
+(until #667) from the committed KiCad-6-era vendor exports (2-space indents, CRLF).
 Provisioning is atomic since setup-env's flock+stage fix, but the READER is
 the durable guarantee: ``_extract_symbol_text`` must parse both the
 tab-indented KiCad-10 form and the raw form, so a leftover raw file (killed

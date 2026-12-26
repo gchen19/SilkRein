@@ -81,7 +81,7 @@ def _board(tmp_path: Path, *, gnd_routed: bool) -> Path:
     # tracks. With a GND plane under them Freerouting also drops vias to it,
     # which the scope removes and reports — true, and not this fixture (#398).
     res = build_project(_SPEC, tmp_path / "p", project_name="wp", place_board=True,
-                        generate_pours=False)
+                        generate_pours=False, sheet_layout="search")  # #366: the spec's net names
     pcb = Path(res["files"]["pcb"])
     text = pcb.read_text()
     out = [text[: text.index("(footprint ")]]

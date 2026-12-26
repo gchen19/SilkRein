@@ -65,9 +65,12 @@ Modeling assumptions, stated because they bound the result
    ``1/(h_total*A)`` exact and the spreading term approximate.
 2. **Isoflux, not isothermal, source.** Gives the *mean* pad temperature. An
    isothermal source would read ~8 % lower; for a metal pad the truth is between.
-3. **Homogenized copper.** Per-layer copper coverage is estimated from zone
-   outlines + track area, so a signal layer does not get credited as a plane.
-   Local copper geometry (a pour necked by a keepout) is invisible.
+3. **Copper by distance, not by shape (#706).** A part is credited with the copper
+   on its own nets, ring by ring around it (:mod:`.thermal_copper`): pads, tracks
+   and pours as filled. Within a ring the copper is spread evenly, so a pour cut
+   off on one side reads a little better than it is. Copper of other nets counts
+   for nothing, which reads warm. With about no copper near it a part is
+   ``not_assessed``: the model was only ever checked on boards with planes.
 4. **Natural convection, vertical plate.** Horizontal boards run cooler on the
    upward face and hotter on the downward one; the correlation does not resolve
    orientation.
@@ -80,16 +83,20 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from itertools import pairwise
 from pathlib import Path
 
 from silkrein.analysis.analysis import pdn as _pdn
 from silkrein.core import sexpr
 from silkrein.core.analysis.board_stackup import copper_thickness_map_m
+from silkrein.core.analysis.net_lookup import roll_up
 from silkrein.core.analysis.pdn_parse import pad_rect_of
 from silkrein.core.copper_geometry import trapezoid_corners
 from silkrein.core.pad_copper import PadCopper
 from silkrein.core.pad_outline import copper_polygons, union_area_perimeter
 from silkrein.core.pad_rect import PadRect
+
+from . import thermal_copper as _cu
 
 # --- physical constants / defaults ---------------------------------------
 
@@ -334,12 +341,14 @@ def _board_outline_area_mm2(pcb_path: Path | str) -> tuple[float, dict]:
     closed run of ``gr_line``s, else the bounding box of every Edge.Cuts item
     (``gr_rect`` boards land on the exact answer either way).
 
-    Returns ``(area_mm2, {method, bbox_mm})``."""
+    Returns ``(area_mm2, {method, bbox_mm, ring})``; ``ring`` is the outline the
+    area was taken from."""
     doc = sexpr.load(pcb_path)
     xs: list[float] = []
     ys: list[float] = []
     segs: list[tuple[tuple[float, float], tuple[float, float]]] = []
     rect_area = 0.0
+    rect_ring: list[tuple[float, float]] = []
 
     for tag in ("gr_line", "gr_rect", "gr_arc", "gr_poly", "gr_circle"):
         for node in sexpr.find_all(doc, tag):
@@ -356,8 +365,10 @@ def _board_outline_area_mm2(pcb_path: Path | str) -> tuple[float, dict]:
                     if len(xy) >= 3:
                         pts.append((_pdn._num(xy[1]), _pdn._num(xy[2])))
             if tag == "gr_rect" and len(pts) >= 2:
-                rect_area = max(rect_area, abs(pts[1][0] - pts[0][0])
-                                * abs(pts[1][1] - pts[0][1]))
+                (rx0, ry0), (rx1, ry1) = pts[0], pts[1]
+                if abs(rx1 - rx0) * abs(ry1 - ry0) > rect_area:
+                    rect_area = abs(rx1 - rx0) * abs(ry1 - ry0)
+                    rect_ring = [(rx0, ry0), (rx1, ry0), (rx1, ry1), (rx0, ry1)]
             if tag == "gr_line" and len(pts) >= 2:
                 segs.append((pts[0], pts[1]))
             for x, y in pts:
@@ -365,10 +376,11 @@ def _board_outline_area_mm2(pcb_path: Path | str) -> tuple[float, dict]:
                 ys.append(y)
 
     if not xs:
-        return 0.0, {"method": "none", "bbox_mm": None}
+        return 0.0, {"method": "none", "bbox_mm": None, "ring": None}
 
     bbox = (max(xs) - min(xs)) * (max(ys) - min(ys))
-    info = {"bbox_mm": [round(max(xs) - min(xs), 3), round(max(ys) - min(ys), 3)]}
+    ring = [(min(xs), min(ys)), (max(xs), min(ys)), (max(xs), max(ys)), (min(xs), max(ys))]
+    info = {"ring": ring, "bbox_mm": [round(max(xs) - min(xs), 3), round(max(ys) - min(ys), 3)]}
 
     # Walk the gr_line segments into a closed ring when possible.
     if len(segs) >= 3:
@@ -376,10 +388,10 @@ def _board_outline_area_mm2(pcb_path: Path | str) -> tuple[float, dict]:
         if ring is not None:
             area = _polygon_area_mm2(ring)
             if area > 0:
-                info["method"] = "outline_polygon"
+                info.update(method="outline_polygon", ring=ring)
                 return area, info
     if rect_area > 0:
-        info["method"] = "gr_rect"
+        info.update(method="gr_rect", ring=rect_ring)
         return rect_area, info
     info["method"] = "bounding_box"
     return bbox, info
@@ -426,17 +438,19 @@ def extract_stack(
 ) -> tuple[ThermalStack, float, dict]:
     """Build the :class:`ThermalStack` from a ``.kicad_pcb``.
 
-    Copper coverage per layer = (zone outline area + track area) / board area,
-    clipped to 1.0. Copper thickness per layer comes from the board's stackup
-    (SR-2554); ``outer_cu_um`` / ``inner_cu_um`` override the outer / inner
-    layers. Returns ``(stack, board_area_mm2, outline_info)``."""
+    Copper coverage per layer = the union of its pours (as filled), tracks and pads,
+    of every net, / board area, clipped to 1.0. Copper thickness per layer comes from
+    the board's stackup (SR-2554); ``outer_cu_um`` / ``inner_cu_um`` override the outer /
+    inner layers. Returns ``(stack, board_area_mm2, outline_info)``; ``outline_info["copper"]``
+    is the :class:`~.thermal_copper.CopperMap` it was measured on."""
     parsed = parsed or _pdn._parse_pcb(pcb_path)
     copper_layers = parsed["copper_layers"] or ["F.Cu", "B.Cu"]
 
+    drawn_area, outline_info = _board_outline_area_mm2(pcb_path)
     if board_area_mm2 is None:
-        board_area_mm2, outline_info = _board_outline_area_mm2(pcb_path)
+        board_area_mm2 = drawn_area
     else:
-        outline_info = {"method": "caller_supplied", "bbox_mm": None}
+        outline_info.update(method="caller_supplied", bbox_mm=None)
     if board_area_mm2 <= 0:
         raise ValueError(
             "could not determine board area — no Edge.Cuts outline found and "
@@ -449,19 +463,9 @@ def extract_stack(
     thickness = {ly: cu_map.get(ly, DEFAULT_OUTER_CU_UM * 1e-6)
                  for ly in copper_layers}
 
-    covered: dict[str, float] = {ly: 0.0 for ly in copper_layers}
-    for z in parsed["zones"]:
-        a = _polygon_area_mm2(z.outline)
-        for ly in z.layers:
-            if ly in covered:
-                covered[ly] += a
-    for tr in parsed["tracks"]:
-        if tr.layer not in covered:
-            continue
-        length = math.dist(tr.start, tr.end)
-        covered[tr.layer] += length * tr.width_mm
-
-    coverage = {ly: min(covered[ly] / board_area_mm2, 1.0) for ly in copper_layers}
+    copper = outline_info["copper"] = _cu.CopperMap(parsed, outline_info["ring"])
+    coverage = {ly: min(copper.area_mm2(ly) / board_area_mm2, 1.0)
+                for ly in copper_layers}
     stack = ThermalStack(
         copper_layers=copper_layers,
         copper_thickness_m=thickness,
@@ -589,6 +593,16 @@ def _radial_grid(source_radius_m: float, board_radius_m: float,
     return edges
 
 
+def _ring_sheet_k(layer: dict, n_rings: int, laminate_w_k: float) -> list[float]:
+    """In-plane sheet conductance (k·t, W/K) of one layer in each ring."""
+    cov = layer.get("coverage", 1.0)
+    rings = cov if isinstance(cov, (list, tuple)) else [cov] * n_rings
+    if len(rings) != n_rings:
+        msg = f"{len(rings)} ring coverages for {n_rings} rings"
+        raise ValueError(msg)
+    return [max(K_COPPER * layer["t_cu_m"] * c + laminate_w_k, 1e-12) for c in rings]
+
+
 def solve_radial_network(
     layers: list[dict],
     gaps_m: list[float],
@@ -602,10 +616,12 @@ def solve_radial_network(
     via_array: dict | None = None,
     n_inner: int = 24,
     n_outer: int = 120,
+    k_dielectric_inplane: float = 0.0,
 ) -> dict:
     """Steady axisymmetric conduction on a layered disc, solved as a network.
 
-    ``layers`` is top->bottom, each ``{name, t_cu_m, coverage}``; ``gaps_m`` are
+    ``layers`` is top->bottom, each ``{name, t_cu_m, coverage}``; ``coverage`` is one
+    share, or one per ring of :func:`_radial_grid` (#706). ``gaps_m`` are
     the ``len(layers)-1`` dielectric thicknesses between them. Power enters the
     top layer uniformly over ``source_radius_m``. The outer rim is adiabatic
     (a flux tube), the top and bottom faces convect with ``h_top`` / ``h_bottom``.
@@ -614,6 +630,10 @@ def solve_radial_network(
     span}`` — ``span`` is the ``(i, j)`` layer index pair the barrels connect
     (default: all layers). Barrel copper is spread over the array's own area, so
     it stiffens only the rings it actually covers.
+
+    ``k_dielectric_inplane`` lets the laminate spread heat too, each gap shared by the
+    two layers beside it. It is nothing beside a plane (0, the default, leaves it out)
+    and everything where a ring has no copper.
 
     Returns ``{theta_ja_k_w, t_source_mean_c, t_source_max_c, t_board_mean_c,
     n_nodes, r_source_to_ambient_k_w}``."""
@@ -645,12 +665,12 @@ def solve_radial_network(
 
     # Radial conduction inside each copper sheet.
     for i, ly in enumerate(layers):
-        sheet_k = K_COPPER * ly["t_cu_m"] * ly.get("coverage", 1.0)
-        if sheet_k <= 0:
-            sheet_k = 1e-12
+        sheet_k = _ring_sheet_k(ly, nr, k_dielectric_inplane * 0.5 * (
+            sum(gaps_m[max(i - 1, 0):i + 1])))
         for j in range(nr - 1):
             dr = r_c[j + 1] - r_c[j]
-            g = 2.0 * math.pi * edges[j + 1] * sheet_k / dr
+            k_edge = 2.0 * sheet_k[j] * sheet_k[j + 1] / (sheet_k[j] + sheet_k[j + 1])
+            g = 2.0 * math.pi * edges[j + 1] * k_edge / dr
             a, b = idx(i, j), idx(i, j + 1)
             A[a, a] += g; A[a, b] -= g
             A[b, b] += g; A[b, a] -= g
@@ -736,6 +756,7 @@ def _resolve_dissipation(dissipation) -> list[dict]:
         e.setdefault("pad", None)
         e.setdefault("datasheet_pdf", None)
         e.setdefault("package", None)
+        e.setdefault("part", None)
         e["power_w"] = float(e["power_w"])
         e["theta_jc_k_w"] = float(e["theta_jc_k_w"] or 0.0)
     return out
@@ -768,8 +789,8 @@ def _resolve_theta_jc(entry: dict, warnings: list[str],
         warnings.append(f"{entry['ref']}: {reason}")
         return {"source": str(pdf), "used": False, "reason": reason}
     try:
-        data = thermal_extractor(pdf, part=entry["ref"],
-                                    package_hint=entry.get("package"))
+        data = thermal_extractor(pdf, part=entry.get("part") or entry["ref"],
+                                 package_hint=entry.get("package"))
     except (FileNotFoundError, RuntimeError) as exc:
         warnings.append(f"{entry['ref']}: datasheet thermal extraction failed — {exc}")
         return {"source": str(pdf), "used": False, "reason": str(exc)}
@@ -844,7 +865,7 @@ def solve_convection(
     }
 
 
-def _layers_from_stack(stack: "ThermalStack") -> tuple[list[dict], list[float]]:
+def _layers_from_stack(stack: ThermalStack) -> tuple[list[dict], list[float]]:
     """Copper layers (top->bottom) + the dielectric gaps between them.
 
     The gap between adjacent copper layers is the leftover dielectric split
@@ -855,6 +876,104 @@ def _layers_from_stack(stack: "ThermalStack") -> tuple[list[dict], list[float]]:
     n_gaps = max(len(lys) - 1, 1)
     gap = stack.dielectric_m / n_gaps
     return layers, [gap] * (len(lys) - 1)
+
+
+#: Liquidus of SAC305, degC: past it the part comes off the board.
+SOLDER_MELTS_C = 217.0
+
+#: What a part whose copper says nothing has no value for.
+_TEMPERATURE_KEYS = ("theta_pad_to_ambient_k_w", "theta_ja_k_w", "t_junction_c",
+                     "t_rise_k", "t_pad_peak_c")
+
+
+def _on_back(pads: list) -> bool:
+    """Are these pads soldered on the bottom of the board?"""
+    return all("B.Cu" in p.layers and "F.Cu" not in p.layers for p in pads)
+
+
+def _pad_metal_mm2(pads: list) -> float:
+    """Copper area of one pad number's apertures, overlaps counted once. The holes of a
+    pad that also has a soldered land are its thermal vias, and a land on the far side
+    is not where the heat enters: neither adds to it."""
+    land = [p for p in pads if p.kind != "thru_hole"] or pads
+    side = "B.Cu" if _on_back(land) else "F.Cu"
+    near = [p for p in land if side in p.layers or "*.Cu" in p.layers] or land
+    polys = [q for p in near for q in (
+        copper_polygons(p.copper) if p.copper is not None else [pad_rect_of(p).corners()])]
+    if len(near) == 1 and near[0].copper is None:
+        return near[0].size_mm[0] * near[0].size_mm[1]
+    return union_area_perimeter(polys)[0]
+
+
+def _heat_source(ref: str, pads: list, warnings: list[str]) -> dict | None:
+    """Where the heat enters the copper (SR-636): ``{verdict, pad, pads, area_mm2,
+    centre, back}``, or ``None`` when no pad has a size.
+
+    An exposed pad takes it all; a package *without* one delivers it through the whole
+    lead frame, every pad in parallel. Picking the largest pad in that second case
+    understates the source area — by 16x on a WQFN-HR18 — and hands the part a badly
+    pessimistic theta-JA."""
+    from silkrein.analysis.analysis.thermal_geometry import (
+        _land_of,
+        classify_thermal_source,
+        pad_bbox_area_mm2,
+    )
+    by_number: dict[str, list] = {}
+    for p in pads:
+        if p.size_mm[0] > 0 and p.size_mm[1] > 0:
+            by_number.setdefault(p.number, []).append(p)
+    metal_of = {n: _pad_metal_mm2(aps) for n, aps in by_number.items()}
+    metal_of = {n: a for n, a in metal_of.items() if a > 0}
+    if not metal_of:
+        return None
+
+    def size(p) -> float:
+        return p.size_mm[0] * p.size_mm[1]
+
+    verdict = classify_thermal_source(metal_of)
+    area = verdict["source_area_mm2"]
+    if verdict["source"] == "exposed_pad":
+        source_pads = by_number[verdict["exposed_pad_number"]]
+        at = _land_of(source_pads) or source_pads
+    else:
+        # No exposed pad: the source is every lead, so vias under any of
+        # them are thermal vias. SR-669 — the leads ring the package, so the
+        # source is DISTRIBUTED over their bounding box, not concentrated
+        # into a disc of summed pad metal; the same rule runs on the
+        # footprint side, so a board result and a pre-layout estimate agree.
+        source_pads = at = [p for n in metal_of for p in by_number[n]]
+        # the envelope of the COPPER: a pad's drill offset moves it (SR-3531)
+        envelope = pad_bbox_area_mm2(
+            (p.number, p.size_mm[0], p.size_mm[1], r.cx, r.cy, p.layers)
+            for p, r in ((p, pad_rect_of(p)) for p in source_pads))
+        metal = area
+        area = max(envelope, metal)
+        warnings.append(
+            f"{ref}: no exposed pad — heat enters through the lead frame, "
+            f"distributed over the {area:.2f} mm2 envelope of all "
+            f"{verdict['n_pads']} pads ({metal:.2f} mm2 of it is metal), "
+            f"not the largest ({verdict['largest_pad_area_mm2']:.2f} mm2)")
+    boxes = [pad_rect_of(p).aabb() for p in at]
+    centre = ((min(b[0] for b in boxes) + max(b[2] for b in boxes)) / 2.0,
+              (min(b[1] for b in boxes) + max(b[3] for b in boxes)) / 2.0)
+    return {"verdict": verdict, "pad": max(source_pads, key=size), "pads": source_pads,
+            "area_mm2": area, "centre": centre,
+            "back": _on_back([p for p in source_pads if p.kind != "thru_hole"] or source_pads)}
+
+
+def _own_copper(copper, ref: str, centre, layers: list[dict], a_m: float, b_m: float,
+                stack: ThermalStack) -> tuple[list[dict], dict]:
+    """``layers`` with the coverage of the part's own copper in each ring, and
+    :func:`.thermal_copper.near_copper` of it with the names of the nets."""
+    edges = _radial_grid(a_m, b_m)
+    radii = [500.0 * (r0 + r1) for r0, r1 in pairwise(edges)]
+    nets = _cu.part_nets(copper.parsed, ref)
+    cov = copper.ring_coverage([ly["name"] for ly in layers], nets, ref, centre, radii)
+    near = _cu.near_copper(layers, cov, radii, a_m * 1e3,
+                           stack.k_dielectric_inplane * stack.dielectric_m, K_COPPER)
+    names = copper.parsed["net_names"]
+    return ([{**ly, "coverage": cov[ly["name"]]} for ly in layers],
+            {"nets": sorted(str(names.get(n, n)) for n in nets), **near})
 
 
 def analyze_thermal(
@@ -891,6 +1010,10 @@ def analyze_thermal(
 
         T_j = T_amb + (P_total - P_i)*R_conv + P_i*(theta_jc + theta_pad_i)
 
+    A part gets the copper on its own nets, ring by ring around it (#706,
+    :mod:`.thermal_copper`), described in its ``own_copper``. Where that is about none its
+    ``status`` is ``not_assessed``, its temperatures are ``None`` and ``reason`` says why.
+
     Returns ``{parts, stack, convection, board, warnings, model}``."""
     pcb_path = Path(pcb_path)
     parsed = _pdn._parse_pcb(pcb_path)
@@ -913,16 +1036,13 @@ def analyze_thermal(
         if prov is not None:
             provenance[e["ref"]] = prov
 
-    # Coverage comes from zone *outlines*, not filled polygons — clearances,
-    # anti-pads and thermal reliefs are not subtracted. A layer that saturates
-    # at 1.0 is therefore an upper bound on its real copper, so the spreading
-    # (and hence theta-JA) is optimistic on that layer.
-    saturated = [ly for ly, c in stack.copper_coverage.items() if c >= 1.0]
-    if saturated:
+    copper = outline["copper"]
+    if copper.outline_sourced:
         warnings.append(
-            f"copper coverage saturated at 100% on {', '.join(saturated)} — "
-            "zone outlines are used, not filled polygons, so spreading is "
-            "optimistic (theta-JA is a lower bound) on those layers")
+            f"no zone fill in the file on {', '.join(sorted(copper.outline_sourced))} — "
+            "pours there are read from their outlines, without clearances and thermal "
+            "reliefs, so spreading is optimistic (theta-JA is a lower bound); refill "
+            "the zones and save")
 
     conv = solve_convection(
         p_total, area_mm2, ambient_c=ambient_c, emissivity=emissivity,
@@ -936,15 +1056,19 @@ def analyze_thermal(
     b_m = math.sqrt(area_mm2 * 1e-6 / math.pi)
     r_conv = conv["r_conv_k_w"]
 
+    # Every aperture that is copper: a split pad or a tab is several under one
+    # number (#706), and a paste window or an unplated hole is none.
     pads_by_ref: dict[str, list] = {}
-    for (ref, _n), pad in parsed["pads"].items():
-        pads_by_ref.setdefault(ref, []).append(pad)
+    for p in parsed["all_pads"]:
+        pads_by_ref.setdefault(p.ref, [])
+        if p.layers and p.kind != "np_thru_hole":
+            pads_by_ref[p.ref].append(p)
 
     results = []
     for e in entries:
         ref = e["ref"]
-        pads = pads_by_ref.get(ref, [])
-        if not pads:
+        pads = pads_by_ref.get(ref)
+        if pads is None:
             warnings.append(f"{ref}: not found on the board — skipped")
             continue
         sel = pads
@@ -954,54 +1078,12 @@ def analyze_thermal(
                 sel = match
             else:
                 warnings.append(f"{ref}: pad {e['pad']} not found; using largest")
-        # Where does the heat actually enter the copper? (SR-636) An exposed pad
-        # takes it all; a package *without* one delivers it through the whole
-        # lead frame, every pad in parallel. Picking the largest pad in that
-        # second case understates the source area — by 16x on a WQFN-HR18 —
-        # and hands the part a badly pessimistic theta-JA.
-        from silkrein.analysis.analysis.thermal_geometry import classify_thermal_source
-        by_number: dict[str, float] = {}
-        rep: dict[str, object] = {}
-        for p in sel:
-            # a custom pad's size_mm is the box round its copper (#310), with
-            # a comb's notches in it: its metal is the copper's own area (#311)
-            a = (union_area_perimeter(copper_polygons(p.copper))[0]
-                 if getattr(p, "copper", None) is not None
-                 else p.size_mm[0] * p.size_mm[1])
-            if a <= 0:
-                continue
-            by_number[p.number] = by_number.get(p.number, 0.0) + a
-            if p.number not in rep or a > rep[p.number].size_mm[0] * rep[p.number].size_mm[1]:
-                rep[p.number] = p
-        if not by_number:
+        src = _heat_source(ref, sel, warnings)
+        if src is None:
             warnings.append(f"{ref}: no pad in the file has a size — skipped")
             continue
-
-        verdict = classify_thermal_source(by_number)
-        pad_area = verdict["source_area_mm2"]
-        if verdict["source"] == "exposed_pad":
-            pad = rep[verdict["exposed_pad_number"]]
-            source_pads = [pad]
-        else:
-            # No exposed pad: the source is every lead, so vias under any of
-            # them are thermal vias. SR-669 — the leads ring the package, so the
-            # source is DISTRIBUTED over their bounding box, not concentrated
-            # into a disc of summed pad metal; the same rule runs on the
-            # footprint side, so a board result and a pre-layout estimate agree.
-            from silkrein.analysis.analysis.thermal_geometry import pad_bbox_area_mm2
-            pad = max(rep.values(), key=lambda p: p.size_mm[0] * p.size_mm[1])
-            source_pads = list(rep.values())
-            # the envelope of the COPPER: a pad's drill offset moves it (SR-3531)
-            envelope = pad_bbox_area_mm2(
-                (p.number, p.size_mm[0], p.size_mm[1], r.cx, r.cy, p.layers)
-                for p, r in ((p, pad_rect_of(p)) for p in source_pads))
-            metal = pad_area
-            pad_area = max(envelope, metal)
-            warnings.append(
-                f"{ref}: no exposed pad — heat enters through the lead frame, "
-                f"distributed over the {pad_area:.2f} mm2 envelope of all "
-                f"{verdict['n_pads']} pads ({metal:.2f} mm2 of it is metal), "
-                f"not the largest ({verdict['largest_pad_area_mm2']:.2f} mm2)")
+        verdict, pad, source_pads = src["verdict"], src["pad"], src["pads"]
+        pad_area = src["area_mm2"]
 
         vias = []
         seen_via = set()
@@ -1023,11 +1105,18 @@ def analyze_thermal(
                   "plating_um": via_plating_um, "filled": vias_filled,
                   "span": (0, len(layers) - 1)}
 
+        own, near = _own_copper(copper, ref, src["centre"], layers, a_m, b_m, stack)
+        # The network heats its first layer: a part on the back sees the stack turned over
+        # (the gaps are all equal, so they need no turning).
+        faces = (conv["h_top_w_m2k"], conv["h_bottom_w_m2k"])
+        if src["back"]:
+            own, faces = own[::-1], faces[::-1]
         sol = solve_radial_network(
-            layers=layers, gaps_m=gaps, board_radius_m=b_m, source_radius_m=a_m,
-            power_w=max(e["power_w"], 1e-9), h_top=conv["h_top_w_m2k"],
-            h_bottom=conv["h_bottom_w_m2k"], ambient_c=ambient_c,
-            k_dielectric=stack.k_dielectric_through, via_array=va)
+            layers=own, gaps_m=gaps, board_radius_m=b_m, source_radius_m=a_m,
+            power_w=max(e["power_w"], 1e-9), h_top=faces[0],
+            h_bottom=faces[1], ambient_c=ambient_c,
+            k_dielectric=stack.k_dielectric_through, via_array=va,
+            k_dielectric_inplane=stack.k_dielectric_inplane)
 
         theta_pad = sol["theta_ja_k_w"]
         theta_ja = e["theta_jc_k_w"] + theta_pad
@@ -1037,8 +1126,10 @@ def analyze_thermal(
         bulk_offset = (p_total - e["power_w"]) * r_conv
         t_j = ambient_c + bulk_offset + e["power_w"] * theta_ja
 
+        why_not = _cu.not_assessed_reason(ref, near, near["nets"])
         entry = {
             "ref": ref,
+            "status": "not_assessed" if why_not else "assessed",
             "power_w": e["power_w"],
             "thermal_pad": pad.number,
             "heat_source": verdict["source"],
@@ -1053,19 +1144,29 @@ def analyze_thermal(
             "t_junction_c": round(t_j, 2),
             "t_rise_k": round(t_j - ambient_c, 2),
             "t_pad_peak_c": round(sol["t_source_max_c"] + bulk_offset, 2),
+            "own_copper": near,
         }
-        if max_junction_c is not None:
+        if why_not:
+            warnings.append(why_not)
+            entry |= dict.fromkeys(_TEMPERATURE_KEYS) | {"reason": why_not}
+        elif t_j > SOLDER_MELTS_C:
+            warnings.append(
+                f"{ref}: {t_j:.0f} C is above the melting point of solder "
+                f"({SOLDER_MELTS_C:g} C) — read it as far too hot, not as a temperature")
+        if max_junction_c is not None and why_not:
+            entry |= {"max_junction_c": max_junction_c, "margin_k": None,
+                      "within_budget": None}
+        elif max_junction_c is not None:
             entry["max_junction_c"] = max_junction_c
             entry["margin_k"] = round(max_junction_c - t_j, 2)
             entry["within_budget"] = bool(t_j <= max_junction_c)
         if ref in provenance:
             entry["theta_jc_source"] = provenance[ref]
         if e["theta_jc_k_w"] == 0.0:
-            entry["note"] = ("theta_jc not supplied — t_junction_c is the "
-                             "thermal-pad temperature, not the junction")
+            entry["note"] = PAD_TEMPERATURE_NOTE
         results.append(entry)
 
-    results.sort(key=lambda r: r["t_junction_c"], reverse=True)
+    results.sort(key=lambda r: (r["t_junction_c"] is None, -(r["t_junction_c"] or 0.0)))
     out = {
         "pcb_path": str(pcb_path),
         "parts": results,
@@ -1085,9 +1186,18 @@ def analyze_thermal(
         **stack.provenance,
     }
     if max_junction_c is not None:
-        out["all_within_budget"] = all(r.get("within_budget", True) for r in results)
+        # A part the loop above skipped was not checked (#636), nor one with no copper.
+        solved = {r["ref"] for r in results if r["status"] == "assessed"}
+        out["not_checked"] = [{"ref": e["ref"], "why": "not assessed, see warnings"}
+                              for e in entries if e["ref"] not in solved]
+        out["all_within_budget"] = roll_up(
+            (r["within_budget"] for r in results), complete=not out["not_checked"])
     return out
 
+
+#: Said wherever ``t_junction_c`` was computed without a junction-to-case value.
+PAD_TEMPERATURE_NOTE = ("theta_jc not supplied — t_junction_c is the "
+                        "thermal-pad temperature, not the junction")
 
 MODEL_NOTE = {
     "spreading": "axisymmetric radial finite-volume network over the real layer "
@@ -1130,7 +1240,9 @@ def rank_via_arrays(
     *layout-decision* time, before the vias exist. For a specific board, get the
     real stack from :func:`extract_stack` or just call :func:`analyze_thermal`.
 
-    Returns ``{candidates, best, knee_n_vias, baseline, convection, model}``."""
+    Returns ``{candidates, best, knee_n_vias, baseline, convection, model}``,
+    plus ``note`` when ``theta_jc_k_w`` is 0: ``t_junction_c`` is then the
+    pad temperature."""
     pad_area = pad_size_mm[0] * pad_size_mm[1]
     if pad_area <= 0:
         raise ValueError("pad_size_mm must be positive")
@@ -1215,4 +1327,5 @@ def rank_via_arrays(
         },
         "convection": conv,
         "model": MODEL_NOTE,
+        **({} if theta_jc_k_w else {"note": PAD_TEMPERATURE_NOTE}),
     }

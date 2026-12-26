@@ -57,6 +57,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Iterable, Optional
 
+from .plane_layers import _DSN_NAME
+
 # Specctra/DSN length-unit → micrometre conversion. KiCad exports ``um``; the
 # others are honoured only so a non-default export doesn't get mis-scaled.
 _UNIT_TO_UM = {
@@ -104,10 +106,11 @@ def _sanitize_class_name(net: str) -> str:
 
 
 def _copper_layers(dsn_text: str) -> list[str]:
-    """Copper-layer names from the ``(structure …)`` ``(layer NAME (type signal))``
-    entries — keep-out polygons get emitted on each. Empty ⇒ caller defaults."""
+    """Copper-layer tokens from the ``(structure …)`` ``(layer NAME (type signal))``
+    entries, verbatim (a name with a space keeps its quotes, #616) — keep-out
+    polygons get emitted on each. Empty ⇒ caller defaults."""
     layers: list[str] = []
-    for m in re.finditer(r"\(layer\s+([^\s()]+)", dsn_text):
+    for m in re.finditer(r"\(layer\s+" + _DSN_NAME, dsn_text):
         name = m.group(1)
         if name not in layers:
             layers.append(name)
@@ -397,6 +400,12 @@ def _quote_if_needed(tok: str) -> str:
     return '"' + tok.replace('"', r"\"") + '"'
 
 
+def _layer_token(layer: str, layer_names: dict[str, str] | None = None) -> str:
+    """The DSN's token for a canonical copper layer: its user name when the
+    designer renamed it (``layer_names``), quoted where it has to be (#616)."""
+    return _quote_if_needed((layer_names or {}).get(layer, layer))
+
+
 def _board_via_name(dsn_text: str) -> Optional[str]:
     """The board's default via padstack name from ``(via "…")`` in the structure
     scope, so an injected ``si_`` class can route with the same via. ``None`` ⇒
@@ -455,8 +464,9 @@ class FixedWire:
     """A pre-routed trace to drop into the DSN ``(wiring …)`` scope.
 
     ``points`` are board-mm vertices (scaled to the DSN unit + y-negated on
-    emit, matching the keep-out convention). ``layer`` is the DSN copper-layer
-    name (``"F.Cu"`` / ``"In2.Cu"`` / …). ``wire_type`` is Freerouting's
+    emit, matching the keep-out convention). ``layer`` is the canonical copper
+    layer (``"F.Cu"`` / ``"In2.Cu"`` / …); :func:`augment_dsn_text` writes a
+    renamed one as the DSN names it. ``wire_type`` is Freerouting's
     ``FixedState`` token — ``fix`` (immovable), ``protect`` (kept but the router
     may route around), or ``shove_fixed`` (the router may shove but not delete).
     Freerouting's ``io.specctra.parser.Wiring.calc_fixed`` reads this.
@@ -478,7 +488,8 @@ class FixedVia:
     wire_type: str = "fix"
 
 
-def _wiring_blocks(wires, vias, unit: str, default_via: Optional[str]) -> list[str]:
+def _wiring_blocks(wires, vias, unit: str, default_via: Optional[str],
+                   layer_names: dict[str, str] | None = None) -> list[str]:
     """``(wire (path …) … (type …))`` + ``(via …)`` blocks for the wiring scope.
 
     Coordinates + widths scale mm → ``unit``; y is negated (KiCad DSN convention).
@@ -500,8 +511,9 @@ def _wiring_blocks(wires, vias, unit: str, default_via: Optional[str]) -> list[s
             for x, y in pts
         )
         blocks.append(
-            f"(wire (path {g(w, 'layer')} {_fmt(_mm_to_unit(g(w, 'width_mm'), unit))} "
-            f"{coords}) (net {_quote_if_needed(g(w, 'net'))}) (type {wtype}))"
+            f"(wire (path {_layer_token(g(w, 'layer'), layer_names)} "
+            f"{_fmt(_mm_to_unit(g(w, 'width_mm'), unit))} {coords}) "
+            f"(net {_quote_if_needed(g(w, 'net'))}) (type {wtype}))"
         )
     for v in vias:
         ps = g(v, "padstack") or default_via
@@ -524,8 +536,9 @@ def _wiring_blocks(wires, vias, unit: str, default_via: Optional[str]) -> list[s
 
 def _keepout_blocks(areas, unit: str, layers: list[str]) -> list[str]:
     """``(keepout "name" (polygon <layer> 0 x1 y1 …))`` blocks, one per area per
-    copper layer. Coordinates are scaled to ``unit`` and y-negated (KiCad DSN
-    convention). ``polygon`` aperture width 0 = the polygon outline itself.
+    copper layer (``layers`` are DSN tokens, written verbatim). Coordinates are
+    scaled to ``unit`` and y-negated (KiCad DSN convention). ``polygon`` aperture
+    width 0 = the polygon outline itself.
 
     An area flagged ``via_only`` emits ``(via_keepout …)`` instead — bars only vias
     (not tracks or planes), so a stitch via can be kept out of a corridor without
@@ -591,7 +604,7 @@ _KEEPOUT_MATCH_TOL_MM = 0.005
 # the shape KiCad's ExportSpecctraDSN writes for a rule area (name is ``""``).
 _KEEPOUT_RE = re.compile(
     r'\(keepout\s+(?P<name>"[^"]*"|[^\s()]+)?\s*'
-    r"\(polygon\s+(?P<layer>[^\s()]+)\s+(?P<aper>[-\d.]+)\s+"
+    r'\(polygon\s+(?P<layer>"[^"]*"|[^\s()]+)\s+(?P<aper>[-\d.]+)\s+'
     r"(?P<coords>[-\d.\s]+?)\)\s*\)"
 )
 
@@ -747,7 +760,7 @@ def rewrite_board_keepouts(
             if not parts:
                 return m.group(0)     # corridors swallow it — keep the original
             layer, aper = m.group("layer"), m.group("aper")
-            applied.append({"name": d["name"], "layer": layer,
+            applied.append({"name": d["name"], "layer": layer.strip('"'),
                             "windows": [list(w) for w in d["windows"]],
                             "replaced_with": len(parts)})
             # One block per line, lined up with the polygon we're replacing —
@@ -802,6 +815,7 @@ def augment_dsn_text(
     impedance_widths: Optional[Iterable] = None,
     board_keepouts: Iterable | None = None,
     isolation_rules: Iterable | None = None,
+    layer_names: dict[str, str] | None = None,
 ) -> str:
     """Return ``dsn_text`` with SI constraints injected (default-off identity).
 
@@ -847,6 +861,10 @@ def augment_dsn_text(
         See :func:`_isolation_blocks`, and
         :func:`..autorouter.isolation_dsn.verify_isolation_dsn` for the
         read-back that proves the per-pair rule actually landed.
+    layer_names:
+        #616 — ``{canonical: user name}`` of the board's renamed copper layers
+        (:func:`.plane_layers.board_layer_names`). The DSN names a layer by its
+        user name, so a ``fixed_wires`` layer is translated through it.
 
     With everything omitted/empty the input is returned **unchanged
     (byte-identical)** — the Phase-16 default-off contract.
@@ -946,7 +964,7 @@ def augment_dsn_text(
         out = _inject_into_scope(out, "network", iso_class_blocks + iso_cc_blocks)
 
     if wires or vias:
-        wiring_blocks = _wiring_blocks(wires, vias, unit, _board_via_name(out))
+        wiring_blocks = _wiring_blocks(wires, vias, unit, _board_via_name(out), layer_names)
         out = _inject_into_scope(out, "wiring", wiring_blocks)
 
     return out

@@ -34,6 +34,7 @@ from kicad_mcp.authoring.sch_gd.ir import NetGraph
 from kicad_mcp.authoring.sch_gd.layer3_judgment.grouping import build_layout_plan
 from kicad_mcp.authoring.sch_gd.verification import golden as gh
 from kicad_mcp.authoring.sch_gd.verification.emit_cache import cached_run_once
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 # A cluster title exactly as ``sch.emit.emit_subsystem_box`` writes it (2 mm bold, left).
 _TITLE = re.compile(

@@ -1,6 +1,6 @@
 """Generic op-amp stand-ins, caller subckt overrides, and non-physical results.
 
-Three things :func:`simulation.simulate` does to every deck, kept here so the
+What :func:`simulation.simulate` does to every deck, kept here so the
 simulation module does not grow:
 
 * **Say what stands in for a part.** A part with no vendor model is simulated
@@ -12,7 +12,8 @@ simulation module does not grow:
   degrees above 27 C: at ``.temp 70`` the clamp carries ~1e236 A and the
   output reads half the supply. Every top-level instance of a generic op-amp
   is listed in ``model_fidelity.stand_ins`` with the parameters it actually
-  runs with, and a warning names it.
+  runs with, and a warning names it. A parameter it does not have (``SR=``,
+  ``GBW=``) fails the run (:mod:`spice_deck_audit`, #586).
 * **A zero-offset ideal model** (``models=["opamp_ideal"]``):
   ``silkrein_ideal_opamp`` (and ``_dual`` / ``_quad``) with the same pin
   order as KiCad's, ``VOFF=0``, gain 1e6, GBW 10 MHz, 0.01 ohm output, and a
@@ -25,7 +26,10 @@ simulation module does not grow:
   redefines a subckt the deck already defines (``.subckt kicad_builtin_opamp
   …``) is renamed, and the top-level instances that reference the name are
   pointed at it, so the override takes effect; ``model_fidelity.overrides``
-  says which instances it reached.
+  says which instances it reached. A pasted library that brings its own helper
+  is the same case: its models keep using that helper, not the deck's (#586).
+  Any other second definition that differs
+  from the first (from an included file, or a ``.model``) fails the run.
 * **Non-physical results fail the run.** A non-finite value, or a node above
   a megavolt / branch above a megaamp, is not a solution of a board circuit;
   the run returns ``ok: False`` with the offending values instead of data.
@@ -37,6 +41,11 @@ import re
 from pathlib import Path
 from typing import Any
 
+from silkrein.analysis.spice_deck_edit import (
+    model_slot,
+    rename_inner_models,
+    x_tokens,
+)
 from silkrein.core.component_values import parse_value
 
 #: The friendly ``models=[...]`` name of the ideal stand-in.
@@ -101,6 +110,11 @@ _INCLUDE_RE = re.compile(r"^\s*\.(?:include|inc|lib)\s+(\"[^\"]+\"|'[^']+'|\S+)"
                          re.IGNORECASE | re.MULTILINE)
 
 
+def is_stand_in(subckt: str) -> bool:
+    """Is ``subckt`` one of the generic op-amps, KiCad's or the ideal one?"""
+    return subckt.lower() in _FAMILY
+
+
 def library_text() -> str:
     """The ``.subckt`` text of the ideal stand-ins."""
     return _LIBRARY
@@ -113,18 +127,17 @@ def _top_level_x(body: str):
     """``(index, tokens, model_slot)`` of each top-level ``X`` line."""
     lines = body.split("\n")
     depth = 0
-    for i, line in enumerate(lines):
+    for i, line in enumerate(lines[1:], 1):     # line 0 is the title
         low = line.strip().lower()
         if low.startswith(".subckt"):
             depth += 1
         elif low.startswith(".ends"):
             depth = max(0, depth - 1)
         elif depth == 0 and low[:1] == "x":
-            tokens = line.split()
-            slots = [j for j, t in enumerate(tokens[1:], 1)
-                     if "=" not in t and t.lower() != "params:"]
-            if slots:
-                yield i, tokens, slots[-1]
+            tokens = x_tokens(line)
+            slot = model_slot(tokens)
+            if slot is not None:
+                yield i, tokens, slot
 
 
 def _rebind(body: str, mapping: dict[str, str]) -> tuple[str, dict[str, list[str]]]:
@@ -220,6 +233,18 @@ def _defined_subckts(body: str, extra_lines: list[str]) -> set[str]:
     return names
 
 
+def _top_level_subckts(text: str) -> set[str]:
+    """Names of the ``.subckt`` definitions in ``text``, lower case, without
+    those nested in another (they are local to it)."""
+    names, depth = set(), 0
+    for m in re.finditer(r"^\s*\.(subckt\s+(\S+)|ends\b)", text,
+                         re.IGNORECASE | re.MULTILINE):
+        if m.group(2) and not depth:
+            names.add(m.group(2).lower())
+        depth = max(0, depth + (1 if m.group(2) else -1))
+    return names
+
+
 def _rename_in_directive(text: str, name: str, new: str) -> str:
     esc = re.escape(name)
     text = re.sub(rf"^(\s*\.subckt\s+){esc}(?=\s)", rf"\g<1>{new}", text,
@@ -245,22 +270,22 @@ class StandIns:
             self.include_lines.append(f'.include "{lib}"')
         self.directives = list(directives)
         self.renames: dict[str, str] = {}
+        self.inner: dict[str, list[str]] = {}
         self.report: dict[str, Any] = {}
 
     def resolve_overrides(self, body: str, model_lines: list[str]) -> list[str]:
         """Rename each directive ``.subckt`` that redefines one the deck
-        already has; returns the directives to splice."""
-        defined = _defined_subckts(body, model_lines)
-        out = []
-        for directive in self.directives:
-            text = directive
-            for name in _SUBCKT_RE.findall(directive):
-                if name.lower() in defined:
-                    new = f"{name.lower()}{OVERRIDE_SUFFIX}"
-                    self.renames[name.lower()] = new
-                    text = _rename_in_directive(text, name, new)
-            out.append(text)
-        return out
+        already has, there and in the directives' other subckts that use it;
+        returns the directives to splice."""
+        text = "\n".join(d.rstrip("\n") for d in self.directives)
+        names = _top_level_subckts(text) & _defined_subckts(body, model_lines)
+        if not names:
+            return self.directives
+        self.renames = {n: f"{n}{OVERRIDE_SUFFIX}" for n in names}
+        for name, new in self.renames.items():
+            text = _rename_in_directive(text, name, new)
+        text, self.inner = rename_inner_models(text, self.renames)
+        return [text]
 
     def rewrite(self, body: str, model_fidelity: dict) -> str:
         """Rebind instances (ideal stand-in, then overrides) and record the
@@ -274,7 +299,8 @@ class StandIns:
             body, hit = _rebind(body, self.renames)
             model_fidelity["overrides"] = [
                 {"subckt": name, "defined_as": new,
-                 "instances": sorted(r[1:] for r in hit.get(name, []))}
+                 "instances": sorted(r[1:] for r in hit.get(name, [])),
+                 **({"used_inside_directives": True} if name in self.inner else {})}
                 for name, new in sorted(self.renames.items())]
         found = stand_ins(body)
         if found:
@@ -328,7 +354,14 @@ def finish(result: dict) -> dict:
     notes += [f"directive subckt {o['subckt']} overrides the deck's definition "
               "but no top-level instance uses it; instances inside other "
               "subckts keep the original"
-              for o in fid.get("overrides", []) if not o["instances"]]
+              for o in fid.get("overrides", [])
+              if not o["instances"] and not o.get("used_inside_directives")]
+    notes += [f"the directives define subckt {o['subckt']} for their own "
+              f"subckts, and {', '.join(o['instances'])} was pointed at it too "
+              "instead of the deck's definition; if that is not meant, rename it "
+              "in the directives"
+              for o in fid.get("overrides", [])
+              if o["instances"] and o.get("used_inside_directives")]
     if notes:
         result["warnings"] = list(result.get("warnings") or []) + notes
     if not result.get("ok"):
@@ -356,6 +389,7 @@ __all__ = [
     "REBIND",
     "StandIns",
     "finish",
+    "is_stand_in",
     "library_text",
     "stand_ins",
 ]

@@ -10,6 +10,7 @@ from typing import Optional
 
 from silkrein.core.board_load_check import with_board_load
 from silkrein.schematic import schematic_edit
+from silkrein.server import design_record_writers as records
 from silkrein.server.build_recording import recorded
 from silkrein.server.build_recording import report as _status_report
 from silkrein.server.design_record_hooks import indexes_build
@@ -28,6 +29,7 @@ from silkrein.server.tool_descriptions import as_sent
 
 
 @mcp.tool()
+@records.writes_rules("out_path")
 def build_pcb(
     spec: dict,
     out_path: str,
@@ -59,7 +61,7 @@ def build_pcb(
     No tracks or zones — footprints with pad nets; DRC on it reports the
     spec's unconnected nets, the signal for what to route next.
 
-    **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
+    **Where parts go.** ``at_mm`` and ``rotation_deg`` seed the place on a searched
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
     ``pcb_at_mm`` and ``pcb_rotation_deg`` place the footprint on the board. They never
     change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /
@@ -345,6 +347,7 @@ def describe_schematic_region(
 
 
 @mcp.tool()
+@records.keeps_schematic
 def refine_region(
     sch_path: str,
     x0: float,
@@ -423,6 +426,7 @@ def _with_symbol_edit_contract(fn):
 
 @mcp.tool()
 @_with_symbol_edit_contract
+@records.keeps_schematic
 def move_symbol(
     sch_path: str,
     ref: str,
@@ -457,6 +461,7 @@ def move_symbol(
 
 @mcp.tool()
 @_with_symbol_edit_contract
+@records.keeps_schematic
 def rotate_symbol(
     sch_path: str,
     ref: str,
@@ -481,6 +486,7 @@ def rotate_symbol(
 
 @mcp.tool()
 @_with_symbol_edit_contract
+@records.keeps_schematic
 def mirror_symbol(
     sch_path: str,
     ref: str,
@@ -585,14 +591,19 @@ def build_project(
     on_board_edited: str = "backup",
     # #498: no default limit; ``build_status`` says what a running build is doing.
     build_budget_seconds: float | None = None,
+    place_captions: bool = True,
+    sheet_layout: str = "auto",
 ) -> dict:
     """Emit a full KiCad project bundle (.kicad_pro + .kicad_sch + .kicad_pcb).
     ``max_rows > 0`` (#165): the summary result; all of it in ``full_report``.
-    A build can take many minutes; ``build_status`` says what a running one is doing. A
+    A build can take minutes: see ``build_status`` and ``stop_build``. A
     first build writes the board and project files before the sheet search. No time limit
     unless ``build_budget_seconds`` is set; ``lever_selection.stopped_early`` = not tried.
+    ``place_captions``: Reference / Value texts move to free places.
+    ``sheet_layout``: ``"auto"`` draws a sheet of up to 15 parts by drafting rules if the
+    spec has no ``sch_`` pose, else by search; ``"rule"`` / ``"search"`` force it.
 
-    **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
+    **Where parts go.** ``at_mm`` and ``rotation_deg`` seed the place on a searched
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
     ``pcb_at_mm`` and ``pcb_rotation_deg`` place the footprint on the board. They never
     change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /
@@ -622,15 +633,15 @@ def build_project(
     ``"pin_labels"`` overrides the text per pad. See ``build_pcb``.
 
     ``engine`` selects the schematic emitter: ``"auto"`` (default) and ``"sch_gd"`` are the
-    same pipeline; ``"legacy"`` raises. The result's ``engine`` key reports it; the
-    .pro/.pcb sides do not depend on it. Rebuilds of one spec are byte-stable. Still run
-    ``render_schematic`` and eyeball the result. ``schematic=False`` (SR-1728) builds the
-    BOARD ONLY — .kicad_pro + .kicad_pcb (+ .kicad_dru), byte-identical to a full
-    build's; no schematic / lock / engine (``engine`` is ``None``, schematic-side keys
-    absent). The footprint fields and ``unconnected-(…)`` pad nets a full build copies
-    from its schematic are predicted from the spec (SR-1969: ``schematic_sync.source ==
-    "spec"``); ``schematic_sync.not_derived`` + a warning name any part that could not be.
-    A sheet-only refusal (SR-968 multi-unit) becomes a ``warnings`` line (SR-1889).
+    same pipeline; ``"legacy"`` raises. The result's ``engine`` key reports it. Rebuilds of
+    one spec are byte-stable. Still run ``render_schematic`` and eyeball it.
+    ``schematic=False`` (SR-1728) builds the BOARD ONLY — .kicad_pro + .kicad_pcb (+
+    .kicad_dru) of a full build, spec's net names; no schematic / lock / engine (``engine``
+    is ``None``, schematic-side keys absent). The footprint fields and ``unconnected-(…)``
+    pad nets a full build copies from its schematic are predicted from the spec (SR-1969:
+    ``schematic_sync.source == "spec"``); ``schematic_sync.not_derived`` + a warning name
+    any part that could not be. A sheet-only refusal (SR-968 multi-unit) becomes a
+    ``warnings`` line (SR-1889).
 
     ``spec["draw"]`` (epic SR-1203, ``sch_gd`` only) — anchor-relative POSES: the
     spec says how a sub-circuit is drawn (``{"anchor": "U1.6", "chain":
@@ -664,12 +675,11 @@ def build_project(
     ``Connector_Generic:Conn_01xNN`` placeholder) is drawn as a FOUR-SIDE box — ground
     bottom, rails top, inputs left, outputs right, pin names = net names, unconnected pads
     hidden — instead of a one-column connector strip. The spec may carry
-    ``"synth_ic_symbols": true|false`` itself; this argument overrides it. Opt-in because
-    the labels/wires around the box still assume one-sided pins (SR-1638): on 41 posed
-    strip-IC fixtures netlists stayed exact but 8 gained a lethal defect. Pins keep their
-    pad numbers, so ``draw``/``place``/``to`` references still resolve; a pad a chain
-    ANCHORS on is kept on the left/right side (a chain needs a horizontal pin).
-    ``result["synth_ic_symbols"]`` lists the ICs that were redrawn.
+    ``"synth_ic_symbols": true|false`` itself; this overrides it. Opt-in: labels
+    round the box assume one-sided pins (SR-1638). Pins keep their pad numbers, so
+    ``draw``/``place``/``to`` references resolve; a pad a chain ANCHORS on stays on the
+    left/right side (a chain needs a horizontal pin).
+    ``result["synth_ic_symbols"]`` lists the redrawn ICs.
 
     ``single_sheet_global_labels`` (SR-1797, default ``"one"``, per sheet)
     makes each sheet name its nets as the PCB does: KiCad names a local
@@ -677,8 +687,8 @@ def build_project(
     ``VIN`` / ``SW``. ``"one"`` turns ONE label per net into a
     ``global_label``, reported in ``one_global_label`` (``sub_sheets[*]`` on a
     hierarchy). ``"all"`` / ``True`` promotes every label; ``False``
-    leaves the names disagreeing. ``"follow"`` (#159, opt-in) draws
-    no flag and renames the BOARD instead (``/sheet/NAME`` or ``Net-(D1-A)``),
+    leaves the names disagreeing. ``"follow"`` (#159; always so on
+    a sheet drawn by rule) renames the BOARD (``/sheet/NAME`` or ``Net-(D1-A)``),
     listed in ``netlist_partition.auto_names_followed``.
 
     ``bare_sheet_local_net_names`` (SR-545, default on) keeps net names
@@ -744,7 +754,7 @@ def build_project(
     render — a pinned lever is a hypothesis, not a guarantee.
 
     ``strict_footprints`` (SR-791 / SR-1440, default ``True``) governs BOTH sides.
-    ``True`` refuses a spec naming a footprint absent from the footprint
+    ``True`` refuses a spec naming a footprint absent from the
     catalog with ``UnregisteredFootprintError`` — naming every offending
     ``(ref, footprint)`` and how to register a land pattern — before anything
     is written, **schematic included**. ``False`` keeps the schematic exactly
@@ -768,7 +778,7 @@ def build_project(
     emitted ``.kicad_sch`` and visually verify the layout. ERC-clean does not
     imply legible — the rendered PNG is the only way to catch upside-down
     dividers, wires crossing symbol bodies, or overlapping labels. Iterate on
-    the spec or the placer until the rendered schematic passes sniff check.
+    the spec until the picture reads well.
     Pair the render with ``score_schematic(sch, spec, lens="eyeball")`` (SR-1439):
     that lens prices what the render shows (the default lens is the selector's
     frame and reads a different, non-comparable number); a pinned
@@ -830,24 +840,25 @@ def build_project(
     refusal's ``error`` is ``SchematicBuildError.as_dict()``.
     ``schematic_overrides``: authored poses not kept.
 
-    The result also includes ``lethal_visual_short`` — ``{overlay, crossing,
-    total, items}`` for the "visual short" family (a power glyph / stub / wire over
-    foreign-net geometry, or two different-net wires crossing without a junction —
-    geometry a human reads as a connection ERC never makes). FLAGGED by default;
-    pass ``strict_visual_short=True`` to REFUSE an emit that contains one.
+    ``scans_unchecked`` lists the sheets a scan could not read (``[]``: all read);
+    ``schematic_erc`` ``{checked, errors, warnings, by_type}`` is KiCad's ERC of the
+    delivered schematic; ``spec_check`` ``{checked, counts, findings}`` is ``check_spec``
+    on the spec. They never refuse, but a ``strict_*`` gate refuses an unread sheet.
 
-    The result also includes ``lethal_wire_on_body`` — ``{wire_through_body,
-    wire_on_body, cross, total, items}`` for the "wire rides a component body"
-    family (a wire drawn through / along a FOREIGN component body, or a different-net
-    wire×wire crossing — own-connected-body and same-net cases EXEMPT, net-exact).
-    FLAGGED by default; pass ``strict_wire_on_body=True`` to REFUSE an emit that
-    contains one.
+    ``lethal_visual_short`` — ``{overlay, crossing, total, items}``: a power glyph /
+    stub / wire over foreign-net geometry, or two different-net wires crossing without
+    a junction (a human reads a connection ERC never makes). FLAGGED by default;
+    ``strict_visual_short=True`` REFUSES.
 
-    ``lethal_other`` — ``{total, by_kind, items}`` (SR-2054) — is every other LETHAL
-    the scorer finds on the emitted sheets: a kind none of the four fields above
-    reports, e.g. ``power_glyph_on_label`` (a rail glyph drawn over a foreign net's
-    label) or ``label_over_label``. Report-only; a non-zero total is a defect on
-    the sheet even when the four fields are empty.
+    ``lethal_wire_on_body`` — ``{wire_through_body, wire_on_body, cross, total,
+    items}``: a wire through / along a FOREIGN component body, or a different-net
+    wire×wire crossing (own-connected-body and same-net cases EXEMPT, net-exact).
+    FLAGGED by default; ``strict_wire_on_body=True`` REFUSES.
+
+    ``lethal_other`` — ``{total, by_kind, items}`` (SR-2054) — is every LETHAL kind
+    the four fields above do not report, e.g. ``power_glyph_on_label`` (a rail glyph
+    over a foreign net's label) or ``label_over_label``. Report-only; non-zero is a
+    defect on the sheet.
 
     With ``engine="sch_gd"`` the result also includes ``layer2`` — a diagnostic
     report of which Layer-2 motif recognizers engaged vs. which refs fell back to
@@ -856,10 +867,8 @@ def build_project(
     "recognizers_tried": N, "recognizers_fired": N, "audit"}``
     (``audit`` flags wrong motif claims). Informational only.
 
-    **Board configuration (optional).** Add a ``"board"`` key to the
-    spec to control the PCB's copper-layer count, stackup, outline, mounting
-    holes, and design rules — otherwise the historical 2-layer / bbox-outline
-    board is emitted byte-identically. Shape::
+    **Board configuration.** The spec's ``"board"`` key; without it a 2-layer
+    board fitted round the parts. Shape::
 
         "board": {
             "layers": 4,                       # 2, 4 or 6
@@ -867,19 +876,22 @@ def build_project(
             "size_mm": [80, 60],               # explicit rect; omit for bbox-fit
             "outline_polygon": [[0,0],[80,0],[80,40],[40,60],[0,40]],  # or a poly
             "origin_mm": [0, 0],
-            "mounting_holes": [{"at_mm": [3, 3], "diameter_mm": 3.2}],
+            "corner_radius_mm": 3,
+            "cutouts": [{"rect_mm": [30, 20, 40, 30], "corner_radius_mm": 1}],
+            "mounting_holes": [{"at_mm": [5, 5], "diameter_mm": 3.2,
+                                "keepout_diameter_mm": 7}],
             "design_rules": {"default_track_width_mm": 0.25},  # else fab defaults
-            "controlled_impedance": True,      # back-solve dielectric heights
-            "impedance_targets": [{"net": "HS_CLK", "z0": 50, "width_mm": 0.2}]
+            "controlled_impedance": True,      # solve the trace widths
+            "impedance_targets": [{"net": "HS_CLK", "z0": 50}]
         }
 
-    A 4-/6-layer board emits a real ``In*.Cu`` stack + ``(stackup …)`` (usable by
-    ``analyze_impedance``) and writes the Default net class into the
-    ``.kicad_pro``. ``outline_polygon`` cuts a non-rectangular Edge.Cuts (convex
-    / rounded-rect; the placer gates on its bounding rect). ``controlled_impedance``
-    back-solves heights so ``impedance_targets`` nets hit Z0
-    (``"impedance_solve": "width"``: solves widths). Sub-minimum geometry vs the fab
-    profile fails at parse time; pre-flight a board with ``validate_against_fab``.
+    A 4-/6-layer board emits a real ``In*.Cu`` stack + ``(stackup …)`` and
+    writes the Default net class into the ``.kicad_pro``. An ``outline_polygon``
+    item may be an arc, ``{"mid": [x, y], "end": [x, y]}``; a cutout is a
+    ``rect_mm``, ``polygon`` or ``at_mm`` + ``diameter_mm``. ``controlled_impedance``
+    solves the widths that give ``impedance_targets`` nets their Z0
+    (``"impedance_solve": "height"``: solves heights). Geometry under the fab's minimum
+    is refused at parse; check with ``validate_against_fab``.
 
     **Board floorplan.** The placer (``place_board``, see "Where parts go") puts connectors
     on edges, decouplers at their IC pins, clusters subsystems and keeps courtyards apart.
@@ -1116,6 +1128,8 @@ def build_project(
                 synth_ic_symbols=synth_ic_symbols,   # SR-1637: None IS the library default
                 on_board_edited=on_board_edited,     # #251: "backup" IS the library default
                 build_budget_seconds=build_budget_seconds, board_first=True,   # #498
+                place_captions=place_captions,       # True IS the library default
+                sheet_layout=sheet_layout,           # #366: "auto" IS the library default
                 **_obj_kw,
             )
         except (EmitBlockRefusal, SchematicBuildError) as exc:   # SR-2570, #403: data
@@ -1140,15 +1154,19 @@ def build_status(out_dir: str = "", project_name: str = "") -> dict:
       ``counts`` and ``best_so_far`` are that sheet's.
     * ``counts``: ``{count, limit}`` of the search's work bounds. The limit is where the
       search gives up, not how many it needs: most end far below it.
-    * ``best_so_far``: the pick so far and its lethal / hard / soft / cosmetic defects. The
-      last check, on the sheet as shipped, can still go back to an earlier pick.
+    * ``best_so_far``: the pick so far and its lethal / hard / soft / cosmetic defects in
+      the search's own frame. Trust them only once ``ship_checked`` is true: the sheet as
+      drawn then passed. Until then a pick at 0 / 0 may still be refused (a short as
+      drawn). ``refused``: why it was. ``replaced``: the pick refused before this one.
     * ``files_on_disk``: each KiCad file and whether this build wrote it.
     * ``last_update_seconds_ago``: it reports between candidate builds, so a gap of one
       candidate (seconds to a few minutes on a large sheet) is normal.
     * ``client_cancelled``: the call was cancelled, but the build runs on to its end.
 
-    To wait or to stop: rising counts, or a new stage, mean it is working. A stopped
-    first build leaves the board and project files; a rebuild leaves the old bundle.
+    * ``stop``: a stop was requested (``stop_build``), when, and what it cut short.
+
+    Rising counts, or a new stage, mean it is working. ``stop_build`` ends the search and
+    writes the best sheet it has.
     """
     return _status_report(out_dir, project_name)
 

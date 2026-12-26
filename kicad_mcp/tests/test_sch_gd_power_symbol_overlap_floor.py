@@ -45,6 +45,7 @@ import pytest
 
 from kicad_mcp.authoring.sch_gd.verification import golden as gh
 from kicad_mcp.authoring.sch_gd.verification.invariants import load_spec
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 ALL_FIXTURES = gh.list_fixtures()
 

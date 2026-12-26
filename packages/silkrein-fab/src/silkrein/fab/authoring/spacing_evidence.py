@@ -86,6 +86,8 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from silkrein.core.run_report import no_report_reason, read_report, require_report
+
 # How far above the requirement the probe rule is set. 3x is enough headroom
 # to characterize a comfortably-compliant board while bounding how much of a
 # dense board's copper KiCad has to consider.
@@ -549,7 +551,10 @@ def _measure(cli, pcb: Path, pro: Path | None, dru_text: str,
     # both written next to the staged copy just above.
     res = cli.drc(staged, report_path=work_dir / "spacing_probe.drc.json",
                   schematic_parity=False, rules_from=staged)
-    report = res.report or {}
+    report = read_report(res)
+    if report is None:
+        problems.append(f"report-mode DRC: {no_report_reason(res)}")
+        return {}, problems
     by_rule: dict[str, list[dict]] = {}
     for violation in report.get("violations", []):
         if violation.get("type") not in ("clearance", "creepage"):
@@ -557,10 +562,6 @@ def _measure(cli, pcb: Path, pro: Path | None, dru_text: str,
         named = _VIOLATION_RULE.search(str(violation.get("description") or ""))
         if named:
             by_rule.setdefault(named.group("rule"), []).append(violation)
-    if not report and res.returncode not in (0, None):
-        problems.append(
-            f"report-mode DRC produced no JSON report (returncode "
-            f"{res.returncode}): {(res.stderr or res.stdout or '').strip()[:400]}")
     return by_rule, problems
 
 
@@ -626,7 +627,7 @@ def creepage_capability(cli, work_dir: Path) -> bool:
         res = cli.drc(pcb, report_path=work_dir / "capability.drc.json",
                       schematic_parity=False, allow_builtin_rules=True)
         return any(v.get("type") == "creepage"
-                   for v in (res.report or {}).get("violations", []))
+                   for v in require_report(res).get("violations", []))
     except Exception:
         # A failed probe means "unproven", not a crash: an unmeasurable
         # capability is reported as absent, which is the safe reading.

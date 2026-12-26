@@ -45,6 +45,7 @@ from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
+from silkrein.core.authoring.outline_shape import point_in_polygon
 from silkrein.core.unrun_check import check_error_warnings, mark
 
 from .courtyard_outline import polygon_pieces
@@ -265,9 +266,10 @@ def _footprints_in_keepout(board: PlacedBoard) -> list[dict]:
     return out
 
 
-def _native_outline_row(part: BoardPart, outline) -> dict | None:
+def _native_outline_row(part: BoardPart, outline, cutouts=()) -> dict | None:
     """The outline finding for a footprint the catalog does not know, on the
-    board's own pads and courtyard. Same row shape as ``check_outline_fit``."""
+    board's own pads and courtyard. Same row shape as ``check_outline_fit``. A pad
+    whose centre is over one of ``cutouts`` is off the board."""
     def over(rect) -> dict[str, float]:
         raw = {"left": outline[0] - rect[0], "top": outline[1] - rect[1],
                "right": rect[2] - outline[2], "bottom": rect[3] - outline[3]}
@@ -276,6 +278,9 @@ def _native_outline_row(part: BoardPart, outline) -> dict | None:
     off, crossing, sides = [], [], {}
     for pad in part.pads:
         reach = over(pad.rect)
+        if any(point_in_polygon(pad.at, c) for c in cutouts):
+            off.append(pad.num)
+            continue
         if not reach:
             continue
         inside = (outline[0] <= pad.at[0] <= outline[2] and outline[1] <= pad.at[1] <= outline[3])
@@ -329,11 +334,11 @@ def _outline(board: PlacedBoard, spec: dict | None) -> dict:
             native.append(part)
     rows: list[dict] = []
     if posed:
-        fit = check_outline_fit(posed, board.outline, board.outline_polygon)
+        fit = check_outline_fit(posed, board.outline, board.outline_polygon, board.cutouts)
         rows.extend({k: r[k] for k in ("ref", "finding", "pads_off_board",
                                        "pads_over_edge", "sides")} for r in fit["parts"])
     for part in native:
-        row = _native_outline_row(part, board.outline)
+        row = _native_outline_row(part, board.outline, board.cutouts)
         if row is not None:
             rows.append(row)
     rank = {"pad_off_board": 0, "pad_over_edge": 1, "courtyard_over_edge": 2}

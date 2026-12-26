@@ -103,7 +103,8 @@ def test_a_user_rule_of_our_name_is_left_alone(bare):
     r = ensure_project_file(bare, fab_profile="jlcpcb_2layer")
     assert r["via_hole_rule"] == {"clearance_mm": 0.3, "dru": str(dru),
                                   "action": "kept_existing"}
-    assert dru.read_text() == mine
+    text = dru.read_text()       # the component-hole rules (#832) go after it
+    assert text.startswith(mine) and text.count('"via_hole_clearance"') == 1
 
 
 def test_an_existing_project_still_writes_nothing(bare):

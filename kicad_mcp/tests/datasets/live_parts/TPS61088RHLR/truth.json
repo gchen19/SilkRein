@@ -1,0 +1,1116 @@
+{
+ "part": "TPS61088",
+ "order_code": "TPS61088RHLR",
+ "status": "active",
+ "status_page": 24,
+ "status_pdf": "datasheet_lcsc_copy.pdf",
+ "notes": [
+  "Pins, order code, status, application: datasheet_lcsc_copy.pdf (31 pages). Outline, land pattern, stencil: datasheet_q1.pdf (TPS61088-Q1, 35 pages), drawing RHL0020A 4219071/A. Every page carries a 'pdf' key.",
+  "datasheet_lcsc_copy.pdf does NOT contain RHL0020A but does contain OLDER RHL drawings of the same package: p28 mechanical 4205346-3/J 12/11, p29 thermal pad 4206363-3/N 07/14, p30 land pattern 4207830-3/H 07/14. They differ, see alternate_drawing."
+ ],
+ "alternate_drawing": {
+  "pdf": "datasheet_lcsc_copy.pdf",
+  "outline_page": 28,
+  "thermal_pad_page": 29,
+  "land_pattern_page": 30,
+  "numbers": [
+   "4205346-3/J 12/11",
+   "4206363-3/N 07/14",
+   "4207830-3/H 07/14"
+  ],
+  "orientation": "landscape: long axis horizontal, pin 1 on the left short side below centre (top view)",
+  "land_pattern": {
+   "overall_long": 5.3,
+   "overall_short": 4.3,
+   "signal_pad_length": 0.85,
+   "signal_pad_width": 0.28,
+   "pad_end_radius": 0.14,
+   "pitch": 0.5,
+   "short_side_pad_offset_from_centreline": 0.75,
+   "exposed_pad_body": [
+    3.05,
+    2.05
+   ],
+   "finger_width": 0.23,
+   "finger_offset_from_centreline": 0.275,
+   "finger_plus_neck_length": 1.125,
+   "finger_length_beyond_neck": 0.725,
+   "mask_margin": 0.07,
+   "vias": "6 x dia 0.2, 1.0 pitch both directions"
+  },
+  "stencil": {
+   "thickness": 0.125,
+   "overall_long": 5.25,
+   "overall_short": 4.25,
+   "signal": [
+    0.23,
+    0.8
+   ],
+   "center_openings": "4 x 1.32 x 0.82, gaps 0.3",
+   "finger_openings": "4 x 0.23 x 0.9",
+   "coverage_pct": 67
+  },
+  "outline": {
+   "body_long": [
+    4.35,
+    4.65
+   ],
+   "body_short": [
+    3.35,
+    3.65
+   ],
+   "height": [
+    0.8,
+    1.0
+   ],
+   "lead_length": [
+    0.3,
+    0.5
+   ],
+   "lead_width": [
+    0.18,
+    0.3
+   ],
+   "pin1_indicator_chamfer": 0.3
+  }
+ },
+ "datasheet": {
+  "title": "TPS61088 10A 全集成同步升压转换器",
+  "doc_number": "ZHCSDP8A",
+  "revision": "A (May 2015)",
+  "pages": 31,
+  "pdf": "datasheet_lcsc_copy.pdf",
+  "package_drawing_source": {
+   "pdf": "datasheet_q1.pdf",
+   "title": "TPS61088-Q1 10-A Fully-Integrated Synchronous Boost Converter",
+   "doc_number": "SLVSE52A",
+   "revision": "A (November 2018)",
+   "pages": 35
+  }
+ },
+ "package": {
+  "code": "RHL",
+  "drawing_number": "RHL0020A (4219071/A 05/2017)",
+  "name": "VQFN-20, 3.5 x 4.5 mm, 0.5 mm pitch, 1 mm max height",
+  "pin_count": 20,
+  "order_code_page": 24,
+  "order_code_pdf": "datasheet_lcsc_copy.pdf",
+  "outline_pages": [
+   32
+  ],
+  "land_pattern_pages": [
+   33
+  ],
+  "stencil_pages": [
+   34
+  ],
+  "pdf": "datasheet_q1.pdf"
+ },
+ "outline": {
+  "units": "mm",
+  "outline_views_numbered": "bottom",
+  "dims": [
+   {
+    "symbol": "",
+    "meaning": "body width (short side, X)",
+    "min": 3.4,
+    "nom": null,
+    "max": 3.6,
+    "page": 32,
+    "note": "",
+    "pdf": "datasheet_q1.pdf"
+   },
+   {
+    "symbol": "",
+    "meaning": "body length (long side, Y)",
+    "min": 4.4,
+    "nom": null,
+    "max": 4.6,
+    "page": 32,
+    "note": "",
+    "pdf": "datasheet_q1.pdf"
+   },
+   {
+    "symbol": "",
+    "meaning": "package height",
+    "min": null,
+    "nom": null,
+    "max": 1.0,
+    "page": 32,
+    "note": "printed '1 MAX'",
+    "pdf": "datasheet_q1.pdf"
+   },
+   {
+    "symbol": "",
+    "meaning": "lead length, 20X",
+    "min": 0.3,
+    "nom": null,
+    "max": 0.5,
+    "page": 32,
+    "note": "",
+    "pdf": "datasheet_q1.pdf"
+   },
+   {
+    "symbol": "",
+    "meaning": "lead width, 20X",
+    "min": 0.19,
+    "nom": null,
+    "max": 0.29,
+    "page": 32,
+    "note": "",
+    "pdf": "datasheet_q1.pdf"
+   },
+   {
+    "symbol": "",
+    "meaning": "lead pitch, 14X, basic",
+    "min": null,
+    "nom": 0.5,
+    "max": null,
+    "page": 32,
+    "note": "boxed (basic)",
+    "pdf": "datasheet_q1.pdf"
+   },
+   {
+    "symbol": "",
+    "meaning": "span pin 2 to pin 9 (and 12 to 19), 2X, basic",
+    "min": null,
+    "nom": 3.5,
+    "max": null,
+    "page": 32,
+    "note": "boxed (basic)",
+    "pdf": "datasheet_q1.pdf"
+   },
+   {
+    "symbol": "",
+    "meaning": "pin 1 to 20 and 10 to 11 spacing, 2X, basic",
+    "min": null,
+    "nom": 1.5,
+    "max": null,
+    "page": 32,
+    "note": "boxed (basic)",
+    "pdf": "datasheet_q1.pdf"
+   },
+   {
+    "symbol": "",
+    "meaning": "exposed pad width",
+    "min": 1.95,
+    "nom": 2.05,
+    "max": 2.15,
+    "page": 32,
+    "note": "2.05±0.1",
+    "pdf": "datasheet_q1.pdf"
+   },
+   {
+    "symbol": "",
+    "meaning": "exposed pad length",
+    "min": 2.95,
+    "nom": 3.05,
+    "max": 3.15,
+    "page": 32,
+    "note": "3.05±0.1, without fingers",
+    "pdf": "datasheet_q1.pdf"
+   },
+   {
+    "symbol": "",
+    "meaning": "exposed pad finger width, 4X",
+    "min": null,
+    "nom": 0.2,
+    "max": null,
+    "page": 32,
+    "note": "reference (parenthesis)",
+    "pdf": "datasheet_q1.pdf"
+   },
+   {
+    "symbol": "",
+    "meaning": "exposed pad finger centre spacing, 2X",
+    "min": null,
+    "nom": 0.55,
+    "max": null,
+    "page": 32,
+    "note": "reference",
+    "pdf": "datasheet_q1.pdf"
+   },
+   {
+    "symbol": "",
+    "meaning": "lead side-wall height, typ",
+    "min": null,
+    "nom": 0.2,
+    "max": null,
+    "page": 32,
+    "note": "reference '(0.2) TYP'",
+    "pdf": "datasheet_q1.pdf"
+   },
+   {
+    "symbol": "",
+    "meaning": "coplanarity",
+    "min": null,
+    "nom": null,
+    "max": 0.08,
+    "page": 32,
+    "note": "",
+    "pdf": "datasheet_q1.pdf"
+   }
+  ]
+ },
+ "land_pattern": {
+  "printed": true,
+  "page": 33,
+  "pdf": "datasheet_q1.pdf",
+  "drawing_view": "top",
+  "numbers_printed": true,
+  "pads": [
+   {
+    "number": "1",
+    "x": -0.75,
+    "y": -2.15,
+    "w": 0.24,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "2",
+    "x": -1.65,
+    "y": -1.75,
+    "w": 0.6,
+    "h": 0.24,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "3",
+    "x": -1.65,
+    "y": -1.25,
+    "w": 0.6,
+    "h": 0.24,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "4",
+    "x": -1.65,
+    "y": -0.75,
+    "w": 0.6,
+    "h": 0.24,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "5",
+    "x": -1.65,
+    "y": -0.25,
+    "w": 0.6,
+    "h": 0.24,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "6",
+    "x": -1.65,
+    "y": 0.25,
+    "w": 0.6,
+    "h": 0.24,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "7",
+    "x": -1.65,
+    "y": 0.75,
+    "w": 0.6,
+    "h": 0.24,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "8",
+    "x": -1.65,
+    "y": 1.25,
+    "w": 0.6,
+    "h": 0.24,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "9",
+    "x": -1.65,
+    "y": 1.75,
+    "w": 0.6,
+    "h": 0.24,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "10",
+    "x": -0.75,
+    "y": 2.15,
+    "w": 0.24,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "11",
+    "x": 0.75,
+    "y": 2.15,
+    "w": 0.24,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "12",
+    "x": 1.65,
+    "y": 1.75,
+    "w": 0.6,
+    "h": 0.24,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "13",
+    "x": 1.65,
+    "y": 1.25,
+    "w": 0.6,
+    "h": 0.24,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "14",
+    "x": 1.65,
+    "y": 0.75,
+    "w": 0.6,
+    "h": 0.24,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "15",
+    "x": 1.65,
+    "y": 0.25,
+    "w": 0.6,
+    "h": 0.24,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "16",
+    "x": 1.65,
+    "y": -0.25,
+    "w": 0.6,
+    "h": 0.24,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "17",
+    "x": 1.65,
+    "y": -0.75,
+    "w": 0.6,
+    "h": 0.24,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "18",
+    "x": 1.65,
+    "y": -1.25,
+    "w": 0.6,
+    "h": 0.24,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "19",
+    "x": 1.65,
+    "y": -1.75,
+    "w": 0.6,
+    "h": 0.24,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "20",
+    "x": 0.75,
+    "y": -2.15,
+    "w": 0.24,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "21",
+    "x": 0,
+    "y": 0,
+    "w": 2.05,
+    "h": 4.9,
+    "shape": "custom",
+    "corner_radius": 0.05,
+    "note": "w/h = bounding box including fingers. Outline of the EXPOSED METAL = solder mask opening, as printed (solid green line), closed polygon, sharp corners (drawn R0.05 typ), mm top view +Y down: [[-1.025, -1.525], [-0.375, -1.525], [-0.375, -2.45], [-0.175, -2.45], [-0.175, -1.925], [0.175, -1.925], [0.175, -2.45], [0.375, -2.45], [0.375, -1.525], [1.025, -1.525], [1.025, 1.525], [0.375, 1.525], [0.375, 2.45], [0.175, 2.45], [0.175, 1.925], [-0.175, 1.925], [-0.175, 2.45], [-0.375, 2.45], [-0.375, 1.525], [-1.025, 1.525]]. Body 2.05 x 3.05; two fingers 0.2 wide at x=+/-0.275 on the top edge and two on the bottom edge, joined by a 0.4-deep, 0.75-wide neck. Copper is larger: dashed 'METAL UNDER SOLDER MASK' extends beyond this outline, 0.07 MIN all around (solder mask defined detail)."
+   }
+  ],
+  "exposed_pad": {
+   "number": "21",
+   "copper_w": null,
+   "copper_h": null,
+   "mask_w": 2.05,
+   "mask_h": 3.05,
+   "note": "Solder mask defined. mask_w/mask_h = body without fingers; 4.90 tall including fingers. Copper under mask is dashed with no nominal size; the SMD detail says 0.07 MIN all around, i.e. body copper at least 2.19 x 3.19."
+  },
+  "thermal_vias": {
+   "count": 8,
+   "drill": 0.2,
+   "positions": [
+    [
+     0,
+     -1.275
+    ],
+    [
+     -0.775,
+     -0.525
+    ],
+    [
+     0,
+     -0.525
+    ],
+    [
+     0.775,
+     -0.525
+    ],
+    [
+     -0.775,
+     0.525
+    ],
+    [
+     0,
+     0.525
+    ],
+    [
+     0.775,
+     0.525
+    ],
+    [
+     0,
+     1.275
+    ]
+   ],
+   "optional": true,
+   "note": "Printed (Ø0.2) VIA TYP. y = 0.525 and 0.525+0.75. Note 6: 'Vias are optional depending on application'; recommended filled, plugged or tented under paste."
+  },
+  "paste": {
+   "stencil_thickness": 0.1,
+   "openings": [
+    {
+     "x": -0.56,
+     "y": -1.05,
+     "w": 0.92,
+     "h": 0.85,
+     "count": 1
+    },
+    {
+     "x": 0.56,
+     "y": -1.05,
+     "w": 0.92,
+     "h": 0.85,
+     "count": 1
+    },
+    {
+     "x": -0.56,
+     "y": 0,
+     "w": 0.92,
+     "h": 0.85,
+     "count": 1
+    },
+    {
+     "x": 0.56,
+     "y": 0,
+     "w": 0.92,
+     "h": 0.85,
+     "count": 1
+    },
+    {
+     "x": -0.56,
+     "y": 1.05,
+     "w": 0.92,
+     "h": 0.85,
+     "count": 1
+    },
+    {
+     "x": 0.56,
+     "y": 1.05,
+     "w": 0.92,
+     "h": 0.85,
+     "count": 1
+    },
+    {
+     "x": 0,
+     "y": -2.0625,
+     "w": 0.75,
+     "h": 0.775,
+     "count": 1,
+     "note": "U shape: 0.75 x 0.25 bar on the inner side (|y| 1.675..1.925) plus two 0.2-wide legs centred x=+/-0.275 out to |y|=2.45; w/h is the bounding box"
+    },
+    {
+     "x": 0,
+     "y": 2.0625,
+     "w": 0.75,
+     "h": 0.775,
+     "count": 1,
+     "note": "U shape: 0.75 x 0.25 bar on the inner side (|y| 1.675..1.925) plus two 0.2-wide legs centred x=+/-0.275 out to |y|=2.45; w/h is the bounding box"
+    },
+    {
+     "x": -0.75,
+     "y": -2.15,
+     "w": 0.24,
+     "h": 0.6,
+     "count": 1,
+     "note": "signal pad 1"
+    },
+    {
+     "x": -1.65,
+     "y": -1.75,
+     "w": 0.6,
+     "h": 0.24,
+     "count": 1,
+     "note": "signal pad 2"
+    },
+    {
+     "x": -1.65,
+     "y": -1.25,
+     "w": 0.6,
+     "h": 0.24,
+     "count": 1,
+     "note": "signal pad 3"
+    },
+    {
+     "x": -1.65,
+     "y": -0.75,
+     "w": 0.6,
+     "h": 0.24,
+     "count": 1,
+     "note": "signal pad 4"
+    },
+    {
+     "x": -1.65,
+     "y": -0.25,
+     "w": 0.6,
+     "h": 0.24,
+     "count": 1,
+     "note": "signal pad 5"
+    },
+    {
+     "x": -1.65,
+     "y": 0.25,
+     "w": 0.6,
+     "h": 0.24,
+     "count": 1,
+     "note": "signal pad 6"
+    },
+    {
+     "x": -1.65,
+     "y": 0.75,
+     "w": 0.6,
+     "h": 0.24,
+     "count": 1,
+     "note": "signal pad 7"
+    },
+    {
+     "x": -1.65,
+     "y": 1.25,
+     "w": 0.6,
+     "h": 0.24,
+     "count": 1,
+     "note": "signal pad 8"
+    },
+    {
+     "x": -1.65,
+     "y": 1.75,
+     "w": 0.6,
+     "h": 0.24,
+     "count": 1,
+     "note": "signal pad 9"
+    },
+    {
+     "x": -0.75,
+     "y": 2.15,
+     "w": 0.24,
+     "h": 0.6,
+     "count": 1,
+     "note": "signal pad 10"
+    },
+    {
+     "x": 0.75,
+     "y": 2.15,
+     "w": 0.24,
+     "h": 0.6,
+     "count": 1,
+     "note": "signal pad 11"
+    },
+    {
+     "x": 1.65,
+     "y": 1.75,
+     "w": 0.6,
+     "h": 0.24,
+     "count": 1,
+     "note": "signal pad 12"
+    },
+    {
+     "x": 1.65,
+     "y": 1.25,
+     "w": 0.6,
+     "h": 0.24,
+     "count": 1,
+     "note": "signal pad 13"
+    },
+    {
+     "x": 1.65,
+     "y": 0.75,
+     "w": 0.6,
+     "h": 0.24,
+     "count": 1,
+     "note": "signal pad 14"
+    },
+    {
+     "x": 1.65,
+     "y": 0.25,
+     "w": 0.6,
+     "h": 0.24,
+     "count": 1,
+     "note": "signal pad 15"
+    },
+    {
+     "x": 1.65,
+     "y": -0.25,
+     "w": 0.6,
+     "h": 0.24,
+     "count": 1,
+     "note": "signal pad 16"
+    },
+    {
+     "x": 1.65,
+     "y": -0.75,
+     "w": 0.6,
+     "h": 0.24,
+     "count": 1,
+     "note": "signal pad 17"
+    },
+    {
+     "x": 1.65,
+     "y": -1.25,
+     "w": 0.6,
+     "h": 0.24,
+     "count": 1,
+     "note": "signal pad 18"
+    },
+    {
+     "x": 1.65,
+     "y": -1.75,
+     "w": 0.6,
+     "h": 0.24,
+     "count": 1,
+     "note": "signal pad 19"
+    },
+    {
+     "x": 0.75,
+     "y": -2.15,
+     "w": 0.24,
+     "h": 0.6,
+     "count": 1,
+     "note": "signal pad 20"
+    }
+   ],
+   "coverage_pct": 75,
+   "page": 34,
+   "pdf": "datasheet_q1.pdf",
+   "note": "75% printed coverage by area is for the exposed pad: (6*0.92*0.85+2*0.3975)/7.2725 = 75.4%. The two U openings are custom shapes. Signal openings equal the pads."
+  },
+  "numbering_direction": "ccw",
+  "pin1_corner": "top-left: pin 1 is the left pad on the top (short) side, pin 2 the top pad on the left side",
+  "derivation": "Origin = the two SYMM lines. Left/right columns x = ±3.3/2 = ±1.65; y = ±0.25, ±0.75, ±1.25, ±1.75 (0.5 pitch, 8 per side). Top/bottom pads x = ±1.5/2 = ±0.75, y = ±4.3/2 = ±2.15. Pads 0.6 x 0.24. Exposed pad: body edges ±2.05/2, ±3.05/2=1.525; finger edges 0.55/2∓0.2/2 = 0.175 and 0.375; neck between fingers |y| = 1.525+0.4 = 1.925 (2X 0.4). Finger tip |y| is not dimensioned on p33; from the stencil page p34: 1.925-0.25+0.775 = 2.45, which equals the pad 1 outer edge 2.15+0.3, and p33 draws them level."
+ },
+ "keepouts": [],
+ "mounting_holes": [],
+ "height_max": {
+  "value": 1.0,
+  "page": 32,
+  "pdf": "datasheet_q1.pdf"
+ },
+ "pins": [
+  {
+   "number": "1",
+   "name": "VCC",
+   "type": "power_out",
+   "evidence": "I/O 'O': Output of the internal regulator. A ceramic capacitor of more than 1.0 µF is required",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "2",
+   "name": "EN",
+   "type": "input",
+   "evidence": "I/O 'I': Enable logic input",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "3",
+   "name": "FSW",
+   "type": "passive",
+   "datasheet_type": "input",
+   "evidence": "I/O 'I': The switching frequency is programmed by a resister between this pin and the SW pin",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "4",
+   "name": "SW",
+   "type": "input",
+   "evidence": "I/O 'I': The switching node pin of the converter. It is connected to the drain of the internal low-side power MOSFET and the source of the internal high-side power MOSFET",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "5",
+   "name": "SW",
+   "type": "input",
+   "evidence": "I/O 'I': The switching node pin of the converter. It is connected to the drain of the internal low-side power MOSFET and the source of the internal high-side power MOSFET",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "6",
+   "name": "SW",
+   "type": "input",
+   "evidence": "I/O 'I': The switching node pin of the converter. It is connected to the drain of the internal low-side power MOSFET and the source of the internal high-side power MOSFET",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "7",
+   "name": "SW",
+   "type": "input",
+   "evidence": "I/O 'I': The switching node pin of the converter. It is connected to the drain of the internal low-side power MOSFET and the source of the internal high-side power MOSFET",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "8",
+   "name": "BOOT",
+   "type": "passive",
+   "datasheet_type": "output",
+   "evidence": "I/O 'O': Power supply for high-side MOSFET gate driver",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "9",
+   "name": "VIN",
+   "type": "power_in",
+   "evidence": "I/O 'I': IC power supply input",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "10",
+   "name": "SS",
+   "type": "passive",
+   "datasheet_type": "output",
+   "evidence": "I/O 'O': Soft-start programming pin",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "11",
+   "name": "NC",
+   "type": "no_connect",
+   "evidence": "No connection inside the device. Connect these two pins to ground plane on the PCB for good thermal dissipation",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "12",
+   "name": "NC",
+   "type": "no_connect",
+   "evidence": "No connection inside the device. Connect these two pins to ground plane on the PCB for good thermal dissipation",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "13",
+   "name": "MODE",
+   "type": "input",
+   "evidence": "I/O 'I': Operation mode selection pin ... connected to ground = PWM; left floating = PFM",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "14",
+   "name": "VOUT",
+   "type": "power_out",
+   "evidence": "I/O 'O': Boost converter output",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "15",
+   "name": "VOUT",
+   "type": "power_out",
+   "evidence": "I/O 'O': Boost converter output",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "16",
+   "name": "VOUT",
+   "type": "power_out",
+   "evidence": "I/O 'O': Boost converter output",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "17",
+   "name": "FB",
+   "type": "input",
+   "evidence": "I/O 'I': Voltage feedback",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "18",
+   "name": "COMP",
+   "type": "passive",
+   "datasheet_type": "output",
+   "evidence": "I/O 'O': Output of the internal error amplifier",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "19",
+   "name": "ILIM",
+   "type": "passive",
+   "datasheet_type": "output",
+   "evidence": "I/O 'O': Adjustable switch peak current limit. An external resister should be connected between this pin and the AGND pin",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "20",
+   "name": "AGND",
+   "type": "power_in",
+   "evidence": "Signal ground of the IC",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  },
+  {
+   "number": "21",
+   "name": "PGND",
+   "type": "power_in",
+   "evidence": "Power ground of the IC. It is connected to the source of the low-side MOSFET (exposed pad; pin table gives it number 21)",
+   "page": 3,
+   "pdf": "datasheet_lcsc_copy.pdf"
+  }
+ ],
+ "exposed_pad_connection": {
+  "must_connect_to": "PGND",
+  "evidence": "PGND, 21: Power ground of the IC. It is connected to the source of the low-side MOSFET. (pinout figure labels the pad PGND; p20: thermal pad should be soldered to the large ground plate)",
+  "page": 3,
+  "pdf": "datasheet_lcsc_copy.pdf"
+ },
+ "application": {
+  "figure": "图 11 (Figure 11). TPS61088 3.3 V to 9-V/3-A Output Converter",
+  "page": 13,
+  "pdf": "datasheet_lcsc_copy.pdf",
+  "pin_sides": {
+   "left": [
+    "SW",
+    "FSW",
+    "VIN",
+    "VCC",
+    "EN",
+    "PGND",
+    "AGND"
+   ],
+   "right": [
+    "VOUT",
+    "FB",
+    "COMP",
+    "ILIM",
+    "SS",
+    "MODE"
+   ],
+   "top": [
+    "BOOT"
+   ],
+   "bottom": []
+  },
+  "external_parts": [
+   {
+    "ref": "L1",
+    "value": "1.2 µH",
+    "between": [
+     "VIN",
+     "SW"
+    ]
+   },
+   {
+    "ref": "C1",
+    "value": "10 µF",
+    "between": [
+     "VIN",
+     "PGND"
+    ]
+   },
+   {
+    "ref": "C2",
+    "value": "0.1 µF",
+    "between": [
+     "VIN",
+     "PGND"
+    ]
+   },
+   {
+    "ref": "C3",
+    "value": "2.2 µF",
+    "between": [
+     "VCC",
+     "AGND"
+    ]
+   },
+   {
+    "ref": "R3",
+    "value": "255 kΩ",
+    "between": [
+     "SW",
+     "FSW"
+    ]
+   },
+   {
+    "ref": "C6",
+    "value": "0.1 µF",
+    "between": [
+     "SW",
+     "BOOT"
+    ]
+   },
+   {
+    "ref": "C9",
+    "value": "1 µF",
+    "between": [
+     "VOUT",
+     "PGND"
+    ]
+   },
+   {
+    "ref": "C4",
+    "value": "3 x 22 µF",
+    "between": [
+     "VOUT",
+     "PGND"
+    ]
+   },
+   {
+    "ref": "R1",
+    "value": "360 kΩ",
+    "between": [
+     "VOUT",
+     "FB"
+    ]
+   },
+   {
+    "ref": "R2",
+    "value": "56 kΩ",
+    "between": [
+     "FB",
+     "AGND"
+    ]
+   },
+   {
+    "ref": "R5",
+    "value": null,
+    "between": [
+     "COMP",
+     "R5/C5 node"
+    ]
+   },
+   {
+    "ref": "C5",
+    "value": null,
+    "between": [
+     "R5/C5 node",
+     "AGND"
+    ]
+   },
+   {
+    "ref": "C8",
+    "value": null,
+    "between": [
+     "COMP",
+     "AGND"
+    ]
+   },
+   {
+    "ref": "R4",
+    "value": "100 kΩ",
+    "between": [
+     "ILIM",
+     "AGND"
+    ]
+   },
+   {
+    "ref": "C7",
+    "value": "47 nF",
+    "between": [
+     "SS",
+     "AGND"
+    ]
+   }
+  ],
+  "note": "PGND (open ground symbol) and AGND (filled triangle) are tied together at the IC. MODE is drawn open (PFM); EN is driven ON/OFF; NC pins are not drawn."
+ },
+ "uncertain": [
+  {
+   "path": "land_pattern.exposed_pad.copper_w / copper_h",
+   "reason": "Copper under the solder mask is drawn dashed with no size; only 0.07 MIN all around is printed."
+  },
+  {
+   "path": "land_pattern.pads (choice of drawing)",
+   "reason": "RHL0020A comes from the TPS61088-Q1 PDF. The older drawing in the TPS61088 PDF (p30) prints longer pads (0.85 x 0.28, overall 5.3 x 4.3), a wider finger (0.23) and 6 vias. No page in either PDF says which one governs TPS61088RHLR."
+  },
+  {
+   "path": "application.external_parts R5, C5, C8 value",
+   "reason": "No value printed in the figure; they are set by equations 18-20 (C8 may be left open below 10 pF)."
+  },
+  {
+   "path": "pins 4-7 type",
+   "reason": "SW is a switching power node, but the I/O column prints 'I', so 'input' is used: the rule in REPORT.md is for buck converters (#794). BOOT and SS (#743), FSW and ILIM (#805) are passive by that rule."
+  }
+ ],
+ "reconciliation": {
+  "method": "two independent transcriptions of the PDF, compared field by field; every difference settled on the page",
+  "settled": [
+   "No disagreement on pads, pins or exposed pad. R5/C5 share an unnamed node; both readers recorded the same circuit.",
+   "Land pattern is RHL0020A 4219071/A from the TPS61088-Q1 PDF. The part's own older PDF (ZHCSDP8A) prints 4207830-3/H on p.30 with 0.28 x 0.85 pads and 5.3 x 4.3 outer extents; both number counter-clockwise."
+  ]
+ }
+}

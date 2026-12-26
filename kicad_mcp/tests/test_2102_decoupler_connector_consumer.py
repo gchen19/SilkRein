@@ -103,10 +103,10 @@ def test_ic_drawn_with_a_connector_library_symbol_is_still_a_consumer():
 
 
 @pytest.mark.parametrize("fx,cap,want", [
-    # The SR-2102 shape in the large tier: C1 on +VDC with only the USB-C jack J1
-    # and a test point, no subsystem. Was J1.
-    ("solar_charger_pd", "C1", None),
-    ("solar_charger_full", "C1", None),
+    # C1 on +VDC bypasses the charger, U3.18, not the USB-C jack J1. Until #571 the
+    # fixtures had U3.18 on a net of its own, so this row read None.
+    ("solar_charger_pd", "C1", "U3"),
+    ("solar_charger_full", "C1", "U3"),
     # Subsystem-mates: a jack that is the only mate stays the pick.
     ("usb_front_end_micro", "C2", "J1"),
     # SR-2326: a jack yields to an IC-like subsystem-mate — C2 bypasses the ESD

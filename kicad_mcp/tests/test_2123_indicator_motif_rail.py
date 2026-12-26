@@ -22,6 +22,7 @@ from kicad_mcp.authoring.sch_gd.layer3_judgment.detectors import (
     _has_indicator_motif,
 )
 from kicad_mcp.authoring.sch_gd.verification import golden
+from tests._stat_led_parallel import bq25622_with_led_parallel_to_stat
 
 
 @pytest.mark.parametrize("fx", [
@@ -34,8 +35,15 @@ def test_signal_net_is_not_an_indicator_rail(fx):
 
 
 def test_real_status_indicator_still_detected():
-    """The motif the lever exists for: bq25622's STAT_DRV chain off +3V3."""
-    assert _has_indicator_motif(golden.load_spec("bq25622_charger")) is True
+    """The motif the lever exists for: bq25622's STAT_DRV chain off +3V3, as the
+    fixture first wired it (LED parallel to the pin; the spec was corrected in #366)."""
+    assert _has_indicator_motif(bq25622_with_led_parallel_to_stat()) is True
+
+
+def test_led_in_series_on_the_status_pin_is_not_this_motif():
+    """The corrected bq25622 circuit (#366): +3V3 - R3 - LED - STAT. R3 shares no net
+    with the IC, so the detector - and with it ``stat_fanout`` - does not fire."""
+    assert _has_indicator_motif(golden.load_spec("bq25622_charger")) is False
 
 
 def test_stat_fanout_leaves_the_tia_feedback_loop_drawn():

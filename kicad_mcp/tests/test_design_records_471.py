@@ -287,8 +287,9 @@ def _spec(r2: str = "10k") -> dict:
     fp = "Resistor_SMD:R_0402_1005Metric"
     return {"parts": [{"ref": "R1", "value": "10k", "footprint": fp, "symbol": "Device:R"},
                       {"ref": "R2", "value": r2, "footprint": fp, "symbol": "Device:R"}],
-            "nets": [{"name": "VCC", "pins": ["R1.1"]}, {"name": "MID", "pins": ["R1.2", "R2.1"]},
-                     {"name": "GND", "pins": ["R2.2"]}],
+            "nets": [{"name": "VCC", "nodes": [["R1", "1"]]},
+                     {"name": "MID", "nodes": [["R1", "2"], ["R2", "1"]]},
+                     {"name": "GND", "nodes": [["R2", "2"]]}],
             "board": {"layers": 2, "fab_profile": "jlcpcb", "size_mm": [30, 20]}}
 
 
@@ -315,7 +316,7 @@ def test_build_and_verify_index_what_they_wrote(built):
     assert problems == []
     assert {n: e["written_by"] for n, e in entries.items()} == {
         **dict.fromkeys(["spec", "fab_profile", "project_rules", "custom_rules", "lock",
-                         "build"], "build_project"), "erc": "verify", "drc": "verify"}
+                         "schematic", "build"], "build_project"), "erc": "verify", "drc": "verify"}
     assert entries["fab_profile"]["value"] == "jlcpcb_2layer"       # as the build resolved it
     assert entries["drc"]["outcome"]["errors"] == 0
     assert checked["design_records"]["updated"] == ["erc", "drc"]
@@ -355,12 +356,14 @@ def test_a_rebuild_records_the_spec_change_and_stales_the_checks(built):
 @needs_kicad
 def test_an_unannounced_edit_a_rebuild_overwrites_is_in_the_change(built):
     p, _result, _checked = built
-    dru = p.home / "demo.kicad_dru"
-    was = dr.read_index(p)[0]["custom_rules"]["sha256"]
-    dru.write_text(dru.read_text() + "\n# by hand\n")
+    pro = p.home / "demo.kicad_pro"          # a rebuild keeps what is added to the .kicad_dru
+    was = dr.read_index(p)[0]["project_rules"]["sha256"]
+    doc = json.loads(pro.read_text())
+    doc["board"]["design_settings"]["rules"]["min_clearance"] = 0.01
+    pro.write_text(json.dumps(doc))
     out = authoring.build_project(_spec(), str(p.home), "demo")["design_records"]
     (row,) = dr.read_changes(p)[0][out["change"]]["records"]
-    assert row["record"] == "custom_rules" and row["before"] == row["after"] == was
+    assert row["record"] == "project_rules" and row["before"] == row["after"] == was
     assert row["on_disk_before"] not in (None, was)
 
 

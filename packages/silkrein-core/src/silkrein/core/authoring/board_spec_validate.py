@@ -31,6 +31,7 @@ from .board_spec_rules import (
     resolve_design_rules,
 )
 from .diff_pair_held import fab_pair_warnings
+from .fab_capabilities import age_finding, fab_floor
 from .impedance_width import back_solves_heights, fab_warnings
 
 # --- validation ------------------------------------------------------------
@@ -71,7 +72,13 @@ def validate_against_fab(
     Returns ``{ok, profile, violations[], warnings[]}``. ``violations`` are
     hard ``error`` items (caller should refuse to build); ``warnings`` are
     advisory. When ``routed_pcb`` is given, also scans the routed board's
-    track widths + via drills and flags any below the floor.
+    track and arc widths, via diameters, drills and rings, and pad holes
+    (:func:`scan_routed_board`); ``not_checked`` then lists the floors it does
+    not grade (clearances) with the tool that does.
+
+    Sizes are held to what the fab PUBLISHES, not to the more careful values a
+    build emits; one between the two is a warning. ``fab_data`` says when the
+    published figures were read (:func:`.fab_capabilities.data_age`).
 
     ``stackup_check`` (SR-2553) — always present. The board's stackup is
     compared with the stackups the fab profile PUBLISHES
@@ -145,45 +152,22 @@ def validate_against_fab(
             ),
         })
 
-    # The geometry the board will actually route with must clear the floor.
-    checks = [
-        ("trace", dr.default_track_width_mm, profile.min_track_width_mm),
-        ("clearance", dr.default_clearance_mm, profile.min_clearance_mm),
-        ("via diameter", dr.default_via_diameter_mm, profile.min_via_diameter_mm),
-        ("via drill", dr.default_via_drill_mm, profile.min_via_drill_mm),
-    ]
-    for rule, requested, minimum in checks:
-        if requested is not None and requested < minimum - 1e-9:
-            violations.append(_violation(rule, requested, minimum, "error"))
+    # The board's geometry and its own min_* rules against what the fab publishes,
+    # and a warning where the project's DRC rules are stricter (#748).
+    from .fab_spec_checks import check_geometry, check_mounting_holes  # cycle
 
-    # Any explicit min_* override that promises tighter than the fab supports.
-    floor_checks = [
-        ("min trace", dr.min_track_width_mm, profile.min_track_width_mm),
-        ("min clearance", dr.min_clearance_mm, profile.min_clearance_mm),
-        ("min via diameter", dr.min_via_diameter_mm, profile.min_via_diameter_mm),
-        ("min via drill", dr.min_via_drill_mm, profile.min_via_drill_mm),
-        ("min hole", dr.min_hole_mm, profile.min_hole_mm),
-        ("min hole clearance", dr.min_hole_clearance_mm, hole_clearance_floor(profile)),
-    ]
-    for rule, requested, minimum in floor_checks:
-        if requested is not None and requested < minimum - 1e-9:
-            violations.append(_violation(rule, requested, minimum, "error"))
-
-    # Annular ring from the emitted via geometry.
-    if dr.default_via_diameter_mm is not None and dr.default_via_drill_mm is not None:
-        annular = (dr.default_via_diameter_mm - dr.default_via_drill_mm) / 2.0
-        if annular < profile.min_annular_ring_mm - 1e-9:
-            violations.append(_violation(
-                "annular ring", round(annular, 4), profile.min_annular_ring_mm, "error"))
+    g_violations, g_warnings = check_geometry(dr, profile)
+    violations.extend(g_violations)
+    warnings.extend(g_warnings)
 
     # SR-493 — the finished board must be thicker than the fab laminates. This
     # catches BOTH an explicit sub-floor ``target_thickness_mm`` and a
     # ``controlled_impedance`` back-solve that quietly deleted the board to hit
     # a Z0 target at an unachievable trace width.
     resolved_thickness = sum(l.thickness_mm for l in resolve_stackup(board))
-    if resolved_thickness < profile.min_board_thickness_mm - 1e-9:
-        v = _violation("board thickness", round(resolved_thickness, 4),
-                       profile.min_board_thickness_mm, "error")
+    thinnest = fab_floor(profile, "min_board_thickness_mm")
+    if resolved_thickness < thinnest - 1e-9:
+        v = _violation("board thickness", round(resolved_thickness, 4), thinnest, "error")
         if back_solves_heights(board):
             # Name the cause and the fix — the request is not obviously silly
             # (50 Ω microstrip needs 2.75 mm of width on a normal 1.6 mm
@@ -195,11 +179,7 @@ def validate_against_fab(
                 "hit the impedance targets" + (f"; {hint}" if hint else ""))
         violations.append(v)
 
-    # Mounting-hole drills.
-    for mh in board.mounting_holes:
-        if mh.diameter_mm < profile.min_hole_mm - 1e-9:
-            violations.append(_violation(
-                "mounting hole", mh.diameter_mm, profile.min_hole_mm, "error"))
+    violations.extend(check_mounting_holes(board, profile))
 
     if board.controlled_impedance and not profile.controlled_impedance:
         warnings.append({
@@ -223,46 +203,51 @@ def validate_against_fab(
     warnings.extend(fab_warnings(board))          # SR-2555: unmet width targets
     warnings.extend(fab_pair_warnings(board))     # SR-3161: unmet differential pairs
 
-    if routed_pcb is not None:
-        violations.extend(_scan_routed_board(routed_pcb, profile))
-        if check_fiducials:
-            for f in scan_fiducials(routed_pcb, profile):
-                (violations if f["severity"] == "error" else warnings).append(f)
+    not_checked = {} if routed_pcb is None else _grade_board_file(
+        routed_pcb, profile, check_fiducials, violations, warnings)
 
-    result = {
+    fab_data, age_warnings = age_finding(profile)
+    return {
         "ok": not violations,
         "profile": profile.key,
         "violations": violations,
-        "warnings": warnings,
+        "warnings": [*warnings, *age_warnings],
         "stackup_check": stackup_report,
+        "fab_data": fab_data,
+        **not_checked,
     }
 
-    return result
+
+def _grade_board_file(routed_pcb: Path | str, profile: FabProfile, check_fiducials: bool,
+                      violations: list[dict], warnings: list[dict]) -> dict:
+    """Add a written board's findings to the two lists; returns its result keys."""
+    scan = scan_routed_board(routed_pcb, profile)
+    violations.extend(scan["violations"])
+    warnings.extend(scan["warnings"])
+    if check_fiducials:
+        for f in scan_fiducials(routed_pcb, profile):
+            (violations if f["severity"] == "error" else warnings).append(f)
+    return {"not_checked": scan["not_checked"]}
+
+
+def scan_routed_board(routed_pcb: Path | str, profile: FabProfile) -> dict:
+    """``{violations, warnings, not_checked}`` of a routed ``.kicad_pcb``: its
+    tracks, arcs, vias and pad holes against the fab floors (#689)."""
+    from .. import sexpr  # lazy: heavy parse, only when checking a board
+    from .fab_profile_name import board_copper_layers
+    from .pad_hole_rule import scan_board_pad_holes
+    from .routed_copper_scan import scan_copper
+
+    scan = scan_copper(sexpr.load(routed_pcb), profile)
+    scan["violations"] += scan_board_pad_holes(
+        Path(routed_pcb).read_text(errors="replace"), profile,
+        board_copper_layers(routed_pcb))
+    return scan
 
 
 def _scan_routed_board(routed_pcb: Path | str, profile: FabProfile) -> list[dict]:
-    """Scan a routed ``.kicad_pcb`` for tracks/vias below the fab floor."""
-    from .. import sexpr  # lazy: heavy parse, only when checking a board
-
-    out: list[dict] = []
-    doc = sexpr.load(routed_pcb)
-    min_seen_w: Optional[float] = None
-    for seg in sexpr.find_all(doc, "segment"):
-        w = sexpr.value_of(seg, "width")
-        if w is None:
-            continue
-        w = float(w)
-        if min_seen_w is None or w < min_seen_w:
-            min_seen_w = w
-    if min_seen_w is not None and min_seen_w < profile.min_track_width_mm - 1e-9:
-        out.append(_violation("routed trace", round(min_seen_w, 4),
-                              profile.min_track_width_mm, "error"))
-    for via in sexpr.find_all(doc, "via"):
-        drill = sexpr.value_of(via, "drill")
-        if drill is not None and float(drill) < profile.min_via_drill_mm - 1e-9:
-            out.append(_violation("routed via drill", round(float(drill), 4),
-                                  profile.min_via_drill_mm, "error"))
-    return out
+    """The violations of :func:`scan_routed_board`."""
+    return scan_routed_board(routed_pcb, profile)["violations"]
 
 
 def _finding(rule: str, severity: str, message: str, **extra) -> dict:

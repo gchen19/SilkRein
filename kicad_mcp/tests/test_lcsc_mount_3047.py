@@ -23,6 +23,7 @@ from kicad_mcp.footprints import FootprintQuery, LCSCBackend
 from kicad_mcp.footprints.lcsc import _derive_attr
 from kicad_mcp.footprints.library import mount_from_pads
 from kicad_mcp.footprints.parse import parse_kicad_mod
+from tests.util.easyeda import in_process
 
 needs_cli = pytest.mark.skipif(
     shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
@@ -72,7 +73,7 @@ def _fetch(out_dir: Path, text: str, lcsc_id: str = "C1"):
         Path(path).write_text(text, encoding="utf-8")
 
     backend = LCSCBackend(use_cache=False)
-    backend._api = MagicMock()
+    backend._ask = in_process(MagicMock())
     with patch("easyeda2kicad.EasyedaSymbolImporter"), \
          patch("easyeda2kicad.EasyedaFootprintImporter"), \
          patch("easyeda2kicad.ExporterSymbolKicad"), \

@@ -9,9 +9,11 @@ from pathlib import Path
 from typing import Optional
 
 from silkrein.route.autorouter.routability import krt_pin_status, krt_pin_warning
+from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import (
     FreeroutingJarBackend,
     KiCadRoutingToolsBackend,
+    _add_teardrops,
     _autoroute,
     _cooperative_route,
     _delete_tracks,
@@ -80,13 +82,16 @@ def _record_origin(res, pcb_in):
     custom ``out_pcb``) gets an origin record naming ``pcb_in``'s schematic, so
     every tool that reads the routed board finds it. The default
     ``<stem>.routed.kicad_pcb`` needs none and gets none. ``res["origin_record"]``
-    names a record written."""
+    names a record written. Also says (``zone_ids``) that the routed board's zones
+    carry new ids, when its refill had to give them some."""
     out = (res.get("pcb_out") or res.get("out_pcb")) if isinstance(res, dict) else None
     if out and Path(out).is_file():
         from silkrein.core.schematic import record_origin_schematic
         rec = record_origin_schematic(out, pcb_in)
         if rec is not None:
             res["origin_record"] = str(rec)
+        from silkrein.core.zone_ids import note_output
+        note_output(res, pcb_in, out)
     return res
 
 
@@ -141,6 +146,7 @@ def list_unrouted_nets(pcb_path: str, sample_pads_per_net: int = 3) -> dict:
 
 
 @mcp.tool()
+@records.routes()
 def cooperative_route(
     pcb_path: str,
     out_pcb: Optional[str] = None,
@@ -209,27 +215,26 @@ def cooperative_route(
 
 @mcp.tool()
 def router_backends() -> list[dict]:
-    """List the routing backends SilkRein can orchestrate, with availability +
-    capabilities.
+    """The routers: availability, capabilities, and the dials each one honours.
 
-    Each entry: ``{name, version, available, reason, capabilities}`` where
-    capabilities flags (``full_board``, ``per_net``, ``guide_corridor``,
-    ``diagnose``, ``respects_locked``, ``plane_stitch``, ``teardrops``,
-    ``native_format`` …) say what the backend can do. Use this to pick a
-    router by need — e.g. ``full_board`` → freerouting; ``per_net`` /
-    ``diagnose`` / ``plane_stitch`` (``route_planes`` / ``repair_planes`` /
-    ``stitch_planes``) → kicad-routing-tools.
+    Each entry: ``{name, engine, version, available, reason, capabilities,
+    dials}``. ``engine`` is the ``engine=`` value.
+
+    **``dials``** (#143): what an agent may change on that router. ``set`` is
+    the field of ``route_with_intent``'s intent, with ``values``, ``default``,
+    the router's own setting (``native``), the measured ``effect`` and the
+    ``explain_route`` causes it ``treats``. Changing the engine moves the
+    result far more than any price.
 
     **External routers (SR-3283)** carry ``router.external``: ``topola``
     (DSN/SES), ``gridless`` and ``trouting`` (``.kicad_pcb``), plus any in the
     JSON file named by ``$SILKREIN_ROUTERS``. Each is a valid
-    ``autoroute(engine=…)`` and ``best_arms`` value, found via its env var
-    (``TOPOLA_BIN``, ``GRIDLESS_BIN``, ``TROUTING`` + ``TROUTING_PYTHON``) or
-    default path; absent → ``available: false`` with where it looked. Graded
-    like KRT (DRC after refill). ``trouting`` is a default ``best`` arm (won
-    3/10 bench boards with 0 DRC errors; slowest arm, minutes on 30+ parts;
-    install: ``.github/provision_trouting.py``). GridLess adds clearance
-    errors on dense boards; Topola is not yet usable.
+    ``best_arms`` value, found via its env var or default path; absent →
+    ``available: false`` with where it looked. Graded like KRT.
+    ``trouting`` is a default ``best`` arm (won 3/10 bench boards with 0 DRC
+    errors; slowest arm, minutes on 30+ parts; install:
+    ``.github/provision_trouting.py``). GridLess adds clearance errors on dense
+    boards; Topola is not yet usable.
 
     **Two-stage engines (SR-3389):** ``trouting_then_krt`` (a default ``best``
     arm), ``trouting_then_fr``, ``fr_then_trouting``, ``krt_then_trouting``,
@@ -382,6 +387,7 @@ def diagnose_routability(
 
 
 @mcp.tool()
+@records.routes()
 def route_diff_pairs(
     pcb_path: str,
     nets: Optional[list[str]] = None,
@@ -427,8 +433,8 @@ def route_diff_pairs(
     ``gap_mm`` is honoured exactly; note KiCad applies the board-minimum
     clearance BETWEEN P and N, so a tighter-than-clearance gap will show up in
     the ``drc_delta`` unless the project's rules allow it.
-    ``impedance_ohms`` derives per-layer track widths from the board stackup
-    instead of a fixed ``track_width_mm``; ``track_width_mm``/``clearance_mm``
+    ``impedance_ohms`` uses the width and gap the build solved for it, else
+    KRT's model (``impedance_model``); ``track_width_mm``/``clearance_mm``
     default to the board's own netclass rules (pairs prefer the netclass
     ``diff_pair_width``). ``intra_pair_match`` meanders the shorter of P/N to
     close intra-pair skew.
@@ -475,6 +481,7 @@ def route_diff_pairs(
 
 
 @mcp.tool()
+@records.routes()
 def route_length_matched(
     pcb_path: str,
     nets: Optional[list[str]] = None,
@@ -520,9 +527,9 @@ def route_length_matched(
     the groups when you want the verdict). ``meander_amplitude_mm`` bounds
     the trombone height.
 
-    ``impedance_ohms`` — target single-ended Z0; per-layer track widths are
-    derived from the board stackup (overrides ``track_width_mm``; verify the
-    result with ``analyze_impedance``). ``power_nets`` glob patterns +
+    ``impedance_ohms`` — target single-ended Z0: the width the build solved for
+    it, else KRT's own per layer; ``impedance_model`` says which and what each
+    layer reads. ``power_nets`` glob patterns +
     ``power_net_widths`` (one width per pattern, mm) route power wide with
     automatic pad-entry **neck-down**: taps that can't fit at width re-enter
     at the layer default for ``neckdown_length_mm`` (2.5) with a stepped
@@ -564,6 +571,7 @@ def route_length_matched(
 
 
 @mcp.tool()
+@records.routes()
 def route_planes(
     pcb_path: str,
     nets: list[str],
@@ -632,6 +640,7 @@ def route_planes(
 
 
 @mcp.tool()
+@records.routes()
 def repair_planes(
     pcb_path: str,
     out_pcb: Optional[str] = None,
@@ -681,6 +690,7 @@ def repair_planes(
 
 
 @mcp.tool()
+@records.routes()
 def stitch_planes(
     pcb_path: str,
     out_pcb: Optional[str] = None,
@@ -724,6 +734,36 @@ def stitch_planes(
 
 
 @mcp.tool()
+@records.routes()
+def add_teardrops(
+    pcb_path: str,
+    out_pcb: str | None = None,
+    vias: bool = True,
+    skip_nets: list[str] | None = None,
+) -> dict:
+    """Give a ROUTED board teardrops, whichever router drew it, with a DRC delta.
+
+    The last step after ``autoroute`` (which adds none itself). Needs no router:
+    it switches KiCad's own teardrop settings on for every pad on a net, and for
+    every via unless ``vias=False``, and KiCad draws the copper when it refills
+    the zones. Run it again after any re-route.
+
+    ``skip_nets`` are net names or patterns (``["RF_*", "USB_D?"]``) to leave as
+    they are: a teardrop widens the line at the pad, which an RF feed or a
+    controlled-impedance pair may not want.
+
+    The input board is not modified: the output lands at ``out_pcb`` (default
+    sibling ``<stem>.teardrops.kicad_pcb``) with both rule sidecars, its zones
+    refilled. ``teardrops.drawn`` counts what KiCad drew. ``drc_delta`` is
+    against the input refilled the same way. ``ok`` is false, with a ``reason``,
+    when none was drawn (no board is written then), when DRC gave no report, or
+    when the board has more unconnected items or errors than before.
+    """
+    return _add_teardrops(pcb_path, out_pcb=out_pcb, vias=vias, skip_nets=skip_nets)
+
+
+@mcp.tool()
+@records.routes("pcb_in", "pcb_out")
 def strip_tracks_and_vias(pcb_in: str, pcb_out: str) -> dict:
     """Rewrite a PCB with every track segment / arc / via removed.
 
@@ -735,6 +775,7 @@ def strip_tracks_and_vias(pcb_in: str, pcb_out: str) -> dict:
 
 
 @mcp.tool()
+@records.routes("pcb_in", "pcb_out")
 def delete_tracks(
     pcb_in: str,
     pcb_out: str | None = None,
@@ -802,6 +843,7 @@ def _route_derived(pcb_path: str, out_pcb: str | None, max_rows: int, pre, **kw)
 
 
 @mcp.tool()
+@records.routes()
 def autoroute(
     pcb_path: str,
     out_pcb: Optional[str] = None,
@@ -845,7 +887,7 @@ def autoroute(
     with that copper locked. Report: ``result["fanout"]``.
 
     **``confirm_pour``** (SR-2888, off): every engine lays a thin trace
-    (``confirm_width_mm``, default the board's min track width) through each
+    (``confirm_width_mm``, default board min track, if ≥ 0.075) through each
     pour-served net before grading. Report: ``result["pour_confirm"]``.
 
     **No project, no route:** with no ``<stem>.kicad_pro`` beside
@@ -936,8 +978,8 @@ def autoroute(
     unconnected items AND zero DRC errors on the refilled routed board, graded
     by ``kicad-cli pcb drc`` with the input board's project rules. It is on
     every result of every ``engine``: ``true`` / ``false`` when graded,
-    ``false`` when no board was produced, ``null`` when ``verify=False`` (not
-    graded — unknown is not clean). ``not_clean_reasons`` lists why it is not
+    ``false`` when no board was produced, ``null`` when not graded
+    (``verify=False``, or no DRC report). ``not_clean_reasons`` lists why it is not
     ``true`` (``"18 unconnected item(s)"``, ``"14 DRC error(s): clearance x9,
     …"``). Beside it: ``drc_errors_by_type`` (errors on the routed board),
     ``drc_errors_added_by_type`` (what THIS route added) and
@@ -1009,8 +1051,8 @@ def autoroute(
     verified before the route starts (a per-pair rule that collapsed into one
     global clearance, SR-702, refuses), and the ROUTED board is gated against
     those same rules afterwards: an isolation violation returns ``ok: False``
-    with ``stage: "isolation_gate"`` rather than a successful-looking route on
-    a non-compliant board. ``result["isolation"]`` carries both verdicts.
+    with ``stage: "isolation_gate"`` (``isolation_unchecked`` when KiCad
+    gave no answer). ``result["isolation"]`` carries both verdicts.
     ⚠ The 60601-1 distances behind those rules are vendor-app-note sourced,
     not hand-read from the paywalled IEC standard — see
     ``authoring/isolation_rules.py``.
@@ -1205,6 +1247,7 @@ def autoroute(
 
 
 @mcp.tool()
+@records.routes()
 def route_with_intent(
     pcb_path: str,
     intent: dict | str,
@@ -1216,16 +1259,21 @@ def route_with_intent(
     route_nets: list[str] | None = None,
     best_arms: list[str] | None = None,
     allow_plane_layer_routing: bool = False,
+    placement_preflight: str = "auto",
 ) -> dict:
     """``autoroute`` under a typed routing intent (#142): net classes (width,
     clearance, via, layers, priority), diff pairs, length-match groups,
     corridor / keep-out polygons (hard, or soft with a cost), a net-order hint,
-    objective weights and protected nets. Schema: ``silkrein.route.intent``.
+    objective weights (via and corner price), protected nets, and ``dials``
+    (engine, best_arms, timeout_s, tries, allow_plane_layer_routing,
+    confirm_pour, pad_spokes, fanout, via_in_pad), which win over the arguments here.
+    Schema: ``silkrein.route.intent``; ``router_backends`` lists every dial.
 
     Returns ``autoroute``'s result for ``engine`` (DRC delta, ``drc_clean``)
     plus ``intent_applied`` (per target, read back), ``intent_ignored`` (every
-    field an arm cannot express, with the reason — never dropped silently) and
-    ``intent_compiled`` (the KRT soft costs, order and via cost each krt run gets).
+    field an arm cannot express, with the reason — never dropped silently),
+    ``dials_used`` (each dial per router run: sent, and confirmed by the router) and
+    ``intent_compiled`` (the KRT soft costs, order, via and turn cost each krt run gets).
     The input board is untouched; it is staged with the intent's net classes
     beside the routed board. An invalid intent returns ``error:
     "invalid_intent"`` with structured ``errors`` and routes nothing."""
@@ -1236,10 +1284,12 @@ def route_with_intent(
         pcb_path, intent, route_fn=autoroute, engine=engine, out_pcb=out_pcb,
         best_arms=best_arms, default_out=default_routed_path, timeout_s=timeout_s,
         verify=verify, cooperative=cooperative, route_nets=route_nets,
-        allow_plane_layer_routing=allow_plane_layer_routing))
+        allow_plane_layer_routing=allow_plane_layer_routing,
+        placement_preflight=placement_preflight))
 
 
 @mcp.tool()
+@records.routes()
 def fanout(
     pcb_path: str,
     out_pcb: str | None = None,
@@ -1294,6 +1344,7 @@ def fanout(
 
 
 @mcp.tool()
+@records.routes()
 def route_through_waypoints(
     pcb_path: str,
     waypoints: list,

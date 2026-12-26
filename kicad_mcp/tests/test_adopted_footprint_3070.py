@@ -19,6 +19,7 @@ from kicad_mcp.cli import KiCadCli
 from kicad_mcp.extraction import generate_part
 from kicad_mcp.footprints import FootprintArtifact, LCSCBackend, fetch_footprint
 from kicad_mcp.footprints.mouser import MouserBackend
+from tests.util.easyeda import in_process
 
 from .test_generate_part_adopted_legacy_3066 import (
     PART,
@@ -58,8 +59,8 @@ def _fetch(backend: str, tmp_path: Path, monkeypatch, mod: str = LEGACY) -> dict
     elif backend == "lcsc":
         kw["part_number"] = "C3070"
         lcsc = LCSCBackend(use_cache=False)
-        lcsc._api = MagicMock()
-        lcsc._api.get_cad_data_of_component.return_value = {"title": "R"}
+        lcsc._ask = in_process(MagicMock(**{
+            "get_cad_data_of_component.return_value": {"title": "R"}}))
         with patch("kicad_mcp.footprints.lcsc.LCSCBackend", return_value=lcsc), \
              patch("easyeda2kicad.EasyedaSymbolImporter"), \
              patch("easyeda2kicad.EasyedaFootprintImporter"), \
@@ -113,7 +114,12 @@ def test_fetch_footprint_leaves_a_current_footprint_alone(
     assert Path(out["kicad_mod_path"]).read_text() == current
     three_d = [w for w in out["warnings"] if w.startswith("3d: ")]
     assert len(three_d) == (backend == "lcsc"), out["warnings"]
-    assert out["warnings"] == three_d
+    # The bundle holds two footprints (A and B) and its symbol names neither (#576).
+    pick = [w for w in out["warnings"] if w.startswith("the bundle holds several")]
+    assert len(pick) == (backend in ("digikey", "ultralibrarian")), out["warnings"]
+    # About the symbol, which is not the subject here.
+    about_symbol = [w for w in out["warnings"] if w.startswith("symbol: ")]
+    assert sorted(out["warnings"]) == sorted([*pick, *three_d, *about_symbol])
 
 
 def test_fetch_footprint_passes_the_bundle_warnings_on(tmp_path, monkeypatch):
@@ -305,7 +311,7 @@ def test_the_library_copy_of_a_callers_file_gets_the_model(tmp_path, monkeypatch
     assert res.ok
     assert _snapshot(bundle) == before
     copy = lib / "kicad_mcp_generated.pretty" / f"{PART}.kicad_mod"
-    assert "${KICAD_3DMODEL_DIR}/kicad_mcp_generated.3dshapes" in copy.read_text()
+    assert "${KICAD10_3DMODEL_DIR}/kicad_mcp_generated.3dshapes" in copy.read_text()
 
 
 @pytest.mark.parametrize("out", ["bundle", "elsewhere"])

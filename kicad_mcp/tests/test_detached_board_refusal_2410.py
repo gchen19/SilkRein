@@ -215,7 +215,6 @@ def test_a_generated_project_grades_under_the_fab_not_builtin(bare):
 #: A new one is a NEW decision to grade under rules nobody chose: add it here,
 #: with the reason, in the PR that adds it (SR-2410).
 BUILTIN_OPT_INS = {
-    "footprints/drc_runner.py": "synthetic footprint-compliance board built in-call; no project",
     "authoring/spacing_evidence.py": "synthetic two-pad probe board built in-call; no project",
 }
 
