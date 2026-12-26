@@ -13,7 +13,9 @@ list of ``{"outer", "holes"}`` polygons; edge cells ``ground_mm`` and
 ``edge_mm``), ``vias`` ``{at, r_mm, z_mm}``, ``dielectrics`` and
 ``bodies`` ``{shape, x_mm, y_mm, z_mm[, center_mm, diameter_mm], eps_r,
 tan_delta | metal}``, one ``port`` ``{origin_mm, u_mm, v_mm, axis, z0_ohm}``
-(the current runs along ``v_mm``), ``sweep`` ``{f_min_hz, f_max_hz, n, f0_hz}``,
+(the current runs along ``v_mm``), ``sweep`` ``{f_min_hz, f_max_hz, n, f0_hz}``
+(``points_hz`` in it replaces the ``n`` even points and must span the sweep; ``also_hz``,
+some of them, are read for the efficiency too, returned as ``farfield_also``),
 ``mesh`` ``{resolution, port_mm, max_tets}``, ``air_mm``, ``threads``.
 
 **What it is.** Copper and vias are perfect conductors; the loss is dielectric.
@@ -152,6 +154,39 @@ def _peak_gb():
     return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6, 2)
 
 
+def _points(np, sweep):
+    """The frequencies solved: the caller's own, or ``n`` evenly over the sweep."""
+    if sweep.get("points_hz"):
+        return np.array(sorted(sweep["points_hz"]), dtype=float)
+    return np.linspace(sweep["f_min_hz"], sweep["f_max_hz"], sweep["n"])
+
+
+def _halved(np, at):
+    """``at`` with a point midway in every step."""
+    return np.sort(np.concatenate([at, (at[:-1] + at[1:]) / 2]))
+
+
+def _swept(np, mw, at, f, threads):
+    """``(points, data, S11 on f or None, why)`` of the sweep ``mw`` is set to. When no fit
+    holds there is more than one resonance between its points: once more with twice as many."""
+    data = mw.run_sweep(nthreads=threads)
+    s, why = _fitted(np, data, f)
+    if s is None:
+        at = _halved(np, at)
+        mw.set_frequency([float(x) for x in at])
+        data = mw.run_sweep(nthreads=threads)
+        s, why = _fitted(np, data, f)
+    return at, data, s, why
+
+
+def _far(sweep, efficiency):
+    """What ``efficiency`` says at f0, and at the frequencies asked for beside it."""
+    out = {"farfield": efficiency(sweep["f0_hz"])}
+    if sweep.get("also_hz"):
+        out["farfield_also"] = [efficiency(f) for f in sweep["also_hz"]]
+    return out
+
+
 def solve(spec):
     """The model solved; see the module docstring for the result's keys."""
     os.environ.setdefault("EMERGE_STD_LOGLEVEL", "ERROR")
@@ -166,7 +201,8 @@ def solve(spec):
     mw, mesh, sweep, p = model.mw, spec["mesh"], spec["sweep"], spec["port"]
     copper, port, air = _build(em, model, spec)
     mw.set_resolution(mesh["resolution"])
-    mw.set_frequency_range(sweep["f_min_hz"], sweep["f_max_hz"], sweep["n"])
+    at = _points(np, sweep)
+    mw.set_frequency([float(x) for x in at])
     for face, edge_mm in copper:
         model.mesher.set_boundary_size(face, edge_mm * MM)
     model.mesher.set_face_size(port, mesh["port_mm"] * MM)
@@ -183,22 +219,15 @@ def solve(spec):
     outer = air.boundary()
     mw.bc.AbsorbingBoundary(outer, order=2)
     f = np.linspace(sweep["f_min_hz"], sweep["f_max_hz"], N_FIT)
-    data = mw.run_sweep(nthreads=spec["threads"])
-    s, why = _fitted(np, data, f)
-    points = sweep["n"]
-    if s is None:                     # more than one resonance in the sweep: halve the step
-        points = 2 * points - 1
-        mw.set_frequency_range(sweep["f_min_hz"], sweep["f_max_hz"], points)
-        data = mw.run_sweep(nthreads=spec["threads"])
-        s, why = _fitted(np, data, f)
+    at, data, s, why = _swept(np, mw, at, f, spec["threads"])
     if s is None:
         return {"ok": False, "refused": "no_fit", "tets": tets, "error":
-                f"no rational fit holds through {points} solved points ({why})"}
+                f"no rational fit holds through {at.size} solved points ({why})"}
     out = {"ok": True, "engine": f"EMerge {em.__version__}", "solver": "Pardiso",
            "freq_hz": f.tolist(), "s11_re": s.real.tolist(), "s11_im": s.imag.tolist(),
-           "tets": tets, "points": points, "t_mesh_s": round(t_mesh, 1)}
+           "tets": tets, "points": int(at.size), "t_mesh_s": round(t_mesh, 1)}
     if spec.get("efficiency", True):
-        out["farfield"] = _efficiency(data, outer, sweep["f0_hz"])
+        out |= _far(sweep, lambda f: _efficiency(data, outer, f))
     out["wall_s"] = round(time.perf_counter() - t0, 1)
     out["rss_gb"] = _peak_gb()
     return out

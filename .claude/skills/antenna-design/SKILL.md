@@ -15,8 +15,8 @@ Read `kicad_mcp/docs/antenna_workflow.md` before the first call. The short form:
    rig in a few minutes; it is advice and never changes the verdict.
 1. For an inverted-F: `openems_synthesize_ifa` makes a straight or meandered
    one at one band. Dipole, monopole and slot are `openems_synthesize_antenna`;
-   dual-band, patch and LTE low band are not synthesizable — go to
-   `find_antennas` or two antennas.
+   one antenna for 2.4 + 5 GHz is `synthesize_dual_band_antenna` (§2b);
+   patch and LTE low band are not synthesizable — go to `find_antennas`.
 2. `openems_status` → `openems_antenna_setup_check` →
    `openems_synthesize_ifa(…, loss_tangent=0.02, copper_conductivity_s_per_m=5.8e7,
    out_pcb=…, sim_dir=…)` → `render_pcb` and look →

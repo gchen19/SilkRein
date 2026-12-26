@@ -846,9 +846,15 @@ def _edge_cells(model: dict, fine_mm: float) -> list:
 
 
 def emerge_solve(model: dict, *, f0_hz: float, mesh: str = "fast",
-                 timeout_s: float = DEFAULT_TIMEOUT_S, threads: int | None = None) -> dict:
+                 timeout_s: float = DEFAULT_TIMEOUT_S, threads: int | None = None,
+                 points_hz: list | None = None, also_hz: list | None = None) -> dict:
     """``board_model``'s output solved by EMerge: the sweep as Z(f), efficiency
-    at f0, tetrahedra. ``ok: False`` on a missing package, a crash or a timeout."""
+    at f0, tetrahedra. ``ok: False`` on a missing package, a crash or a timeout.
+
+    ``points_hz`` are the frequencies solved in place of the even sweep round ``f0_hz``:
+    an antenna with two bands needs them in the bands (#924). Air and edge cells still
+    follow ``f0_hz``, so give the lower band's. ``also_hz``, some of those points, adds
+    the efficiency there as ``efficiency_also``."""
     status = emerge_status()
     if not status["available"]:
         return {"ok": False, "refused": "engine_unavailable", "error": status["why"]}
@@ -862,7 +868,10 @@ def emerge_solve(model: dict, *, f0_hz: float, mesh: str = "fast",
         "layers": _edge_cells(model, fine),
         "port": {k: p[k] for k in ("origin_mm", "u_mm", "v_mm", "axis", "z0_ohm")},
         "sweep": {"f_min_hz": SWEEP[0] * f0_hz, "f_max_hz": SWEEP[1] * f0_hz,
-                  "n": EMERGE_POINTS, "f0_hz": f0_hz},
+                  "n": EMERGE_POINTS, "f0_hz": f0_hz,
+                  **({"f_min_hz": min(points_hz), "f_max_hz": max(points_hz),
+                      "points_hz": list(points_hz), "also_hz": list(also_hz or ())}
+                     if points_hz else {})},
         "mesh": {"resolution": level["resolution"], "max_tets": _tet_limit(),
                  "port_mm": max(0.1, min(0.5, side))},
         "air_mm": EMERGE_AIR * lam, "threads": threads or min(4, os.cpu_count() or 1)}
@@ -876,6 +885,7 @@ def emerge_solve(model: dict, *, f0_hz: float, mesh: str = "fast",
     return {"ok": True, "freq_hz": r["freq_hz"], "re": z.real.tolist(), "im": z.imag.tolist(),
             "efficiency": {k: r["farfield"][k] for k in
                            ("radiation_efficiency", "total_efficiency")},
+            **({"efficiency_also": r["farfield_also"]} if r.get("farfield_also") else {}),
             "size": {"tets": r["tets"], "points": r["points"], "peak_memory_gb": r["rss_gb"]},
             "copper": "perfect conductor", "engine_version": r["engine"], "mesh": mesh,
             "left_out": thinned}
