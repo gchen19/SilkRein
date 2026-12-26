@@ -86,9 +86,23 @@ text are in `kicad_mcp/tests/data/ibis/public/PROVENANCE.txt`.
   `orphan_model.py` (from `check_orphan_stubs.py`), and `_copper_layers` in
   `prune_orphan_stubs.py` (from `check_connected.py`). Each file says so. The other
   scripts there are SilkRein's own and call the project's functions.
+- Adapted in: `packages/silkrein-layout/src/silkrein/layout/authoring/pcb/`
+  `quench_moves.py`, `quench_legality.py` and `route_feedback_quench.py` (#908);
+  see the list below
 - Derived test data: the held-out specs under
   `kicad_mcp/tests/datasets/held_out/` were extracted from boards in its
   benchmark corpus (each fixture's `provenance.json` names the source board).
+
+The router-in-the-loop placement repair is adapted from version 0.22:
+
+- `py_placer/place_route_loop.py` → `route_feedback_quench` (the rounds: which nets
+  count as failed or blocking, keep or revert, the cap that widens 1.5 times)
+- `py_placer/placement/quench.py` → `quench_moves` (the cost and its weights, the
+  candidate grid, the order of nudges, quarter turns and swaps)
+- `py_placer/placement/quench.py` and `legality.py` → `quench_legality` (a rule is
+  measured against the starting placement; a part as big as the board is a frame)
+
+The code is written anew on SilkRein's own board readers and legality rules.
 
 ```
 MIT License
