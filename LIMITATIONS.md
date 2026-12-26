@@ -849,11 +849,11 @@ is brittle, and what to revisit.
   in the catalog publishes a permittivity tolerance, so without the caller's
   figure the corners vary the thickness alone; copper etch and mask thickness
   are not varied, and the 2-layer JLCPCB core is derived, not published. A
-  failing corner refuses the board (#830); one that was not run, or whose run
-  gave no verdict, is a warning and leaves `passed` to the nominal laminate, so
-  read `corners.status` before calling a PASS a pass over the tolerance. Solved on
+  failing corner is a warning, not a refusal (#893), and so is one that was not run or
+  whose run gave no verdict: `passed` is the nominal laminate's, so read
+  `corners.passed` before calling a PASS a pass over the tolerance. Solved on
   two boards (`design/antenna_gate_corners_717_2026-12-25.md`): the thin corner took
-  one from -17.35 to -10.83 dB. Neither solved corner failed, so the refusal is tested
+  one from -17.35 to -10.83 dB. Neither solved corner failed, so that path is tested
   on made-up sweeps only, and no permittivity corner has been solved.
   The tolerance grades the nearest candidate of ANY kind (`nearest_feature`);
   the `resonance` reported beside it is the sweep's genuine |S11| dip (−6 dB
