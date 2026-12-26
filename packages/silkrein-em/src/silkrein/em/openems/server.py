@@ -1231,9 +1231,9 @@ def openems_synthesize_ifa(
     ``height_hint`` names it when X is the residual. An unmet objective
     also carries ``lumped_match`` (SR-2415), the L network at the feed;
     ``verify_match`` / ``emit_match`` solve/emit it. ``parts_model=
-    "typical_0402"`` (#82) adds ``lumped_match.real_part``: the pick graded
-    with real 0402 parts and pads beside ideal, ``REAL-PART SENSITIVE`` when
-    it matters (report-only: ``emit_match`` does not read it yet).
+    "typical_0402"`` (#150) picks it through real 0402 parts and pads, on the
+    power delivered, and ``emit_match`` reads that grade; ``lumped_match.
+    real_part`` holds both grades. Pass it above 3 GHz.
 
     ``antenna_depth_max_mm`` caps copper depth (SR-2626; see ``antenna_depth``).
 
@@ -1318,7 +1318,7 @@ def openems_synthesize_ifa(
         "x_tol_ohm": x_tol_ohm,
         # SR-2415: one verifying solve of the L match on the verdict mesh.
         "verify_match": verify_match,
-        "parts_model": parts_model,      # #82: real-part grading beside ideal
+        "parts_model": parts_model,      # #150: picks the match through real parts
         # SR-2626: the antenna region's depth, the brief's other board bound.
         "antenna_depth_max_mm": antenna_depth_max_mm,
         # SR-3305 / SR-3500: the declared mask, else the fab profile's published coat.
