@@ -94,13 +94,17 @@ def _flag(word: str, props: dict) -> tuple[str, str | None]:
 
 
 def _next_value(key: str, words: list[str], schema: dict) -> str:
-    """The word after ``--key``. A boolean may stand alone and then means true."""
+    """The word after ``--key``. A boolean may stand alone and then means true; one that can
+    also be a text or JSON takes the word after it."""
+    kinds = types(schema)
     follows = words[0] if words else None
-    if "boolean" in types(schema):
-        if follows is not None and follows.lower() in TRUE | FALSE:
+    alone = follows is None or (follows.startswith("--") and len(follows) > 2)
+    if "boolean" in kinds:
+        more = bool(kinds & {"string", "object", "array"})
+        if not alone and (more or follows.lower() in TRUE | FALSE):
             return words.pop(0)
         return "true"
-    if follows is None or (follows.startswith("--") and len(follows) > 2):
+    if alone:
         msg = f"--{key} needs a value ({label(schema)})"
         raise UsageError(msg)
     return words.pop(0)

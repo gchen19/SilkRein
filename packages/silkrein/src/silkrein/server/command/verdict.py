@@ -44,7 +44,10 @@ _LEFT_OUT = (("not_assessed",), ("not_checked", "unchecked"), ("undetermined",),
              ("unassessed", "unassessed_count"), ("rules_unverified",), ("rules_skipped",))
 #: How much a check looked at: none is no pass, whatever else it says.
 _LOOKED_AT = ("checked", "assessed", "checked_count", "compared", "checked_nets", "external_count",
-              "declared")
+              "declared", "straps", "control_pins", "dependencies", "parts_compared",
+              "area_arrays")
+#: A block that shows how things were, or could be, not how they are.
+_NOT_THE_RESULT = {"before", "baseline", "bare", "bypass", "ideal", "input"}
 #: Beside ``traceability.verdicts.VERDICT_FIELDS``, the list the design trace reads: false is a
 #: finding, null is "could not be judged".
 _MORE_VERDICT_FIELDS = ("all_ok", "in_sync", "coexistence_ok", "link_closed", "beats_baseline")
@@ -73,6 +76,10 @@ JUDGES_NOTHING = re.compile(
     r"|router_backends|schematic_to_spec|segment_currents_tool|server_info"
     r"|spice_backend_diagnostics|spice_compare_candidates|spice_simulate|spice_sweep_parameter"
     r"|stitch_planes|sync_board_to_schematic|trace_requirements)$")
+
+
+def _only_does(name: str) -> bool:
+    return bool(JUDGES_NOTHING.match(name)) and name not in _OK_IS_VERDICT
 
 
 def count(value: Any) -> int:
@@ -297,7 +304,14 @@ def _built(r: dict) -> Verdict:
     if nets.get("ok") is False:
         kinds = [f"{count(v)} {k}" for k, v in nets.items() if isinstance(v, list) and v]
         return "FINDINGS", f"the nets are not the spec's: {', '.join(kinds)}", FINDINGS
-    return _general("build_project", r)
+    erc = (r.get("schematic_erc") or {}).get("errors")
+    if erc:
+        return "FINDINGS", f"ERC finds {erc} errors in the schematic", FINDINGS
+    said = _general("build_project", r)
+    why = str(nets.get("reason") or "")
+    if said[2] == CLEAN and nets.get("checked") is False and not why.startswith("schematic=False"):
+        return "INCOMPLETE", f"NOT ASSESSED: the nets against the spec ({why})", GAP
+    return said
 
 
 def _designed(r: dict) -> Verdict:
@@ -341,6 +355,10 @@ def _present(r: dict, rows: tuple[tuple[str, ...], ...]) -> dict[str, Any]:
     keys = (next((k for k in row if isinstance(r.get(k), int | list | tuple | dict)), None)
             for row in rows)
     return {k: r[k] for k in keys if k}
+
+
+#: These read every block of their result themselves.
+_BLOCKS_READ = {"verify", "design_review", "export"}
 
 
 def _faults(value: Any) -> int:
@@ -395,8 +413,40 @@ def _inside(r: dict, depth: int = 2) -> list[tuple[str, _Read]]:
     return out
 
 
+def _beside(r: dict, depth: int = 2) -> tuple[list[str], list[str]]:
+    """What the checks a tool ran beside its work say, for a tool that routes, places or builds:
+    the ones that failed, and the ones that could not run. One switched off is neither."""
+    from silkrein.analysis.traceability.verdicts import VERDICT_FIELDS
+    bad, gaps = [], []
+    for name, block in r.items():
+        if not isinstance(block, dict) or name in _NOT_THE_RESULT:
+            continue
+        if block.get("checked") is False:
+            if block.get("unexpected") or (name == "via_net_check" and "skipped" not in block):
+                gaps.append(f"{name.replace('_', ' ')} ({block.get('reason') or 'did not run'})")
+            continue
+        bad += [f"{name.replace('_', ' ')}: {'not ok' if k == 'ok' else k + ': no'}"
+                for k in ("ok", *VERDICT_FIELDS) if block.get(k) is False]
+        if depth > 1:
+            more = _beside(block, depth - 1)
+            bad, gaps = bad + more[0], gaps + more[1]
+    return bad, gaps
+
+
+def _with_beside(verdict: Verdict, r: dict) -> Verdict:
+    """``verdict`` with what :func:`_beside` found; a refusal stays as it is."""
+    _word, why, code = verdict
+    bad, gaps = _beside(r)
+    if code == REFUSED or not (bad or gaps):
+        return verdict
+    why = "; ".join(filter(None, (*bad, why, *(f"NOT ASSESSED: {g}" for g in gaps))))
+    if bad or code == FINDINGS:
+        return "FINDINGS", why, FINDINGS
+    return "INCOMPLETE", why, GAP
+
+
 def _general(name: str, r: dict) -> Verdict:
-    does = bool(JUDGES_NOTHING.match(name))
+    does = _only_does(name)
     own = _Read(r, check=not does)
     bad, gaps, judged = own.bad, own.gaps, own.judges
     if not judged and not does:
@@ -404,6 +454,8 @@ def _general(name: str, r: dict) -> Verdict:
             bad = bad + [f"{block}: {why}" for why in read.bad]
             gaps = gaps + [f"{block}: {why}" for why in read.gaps]
             judged = True
+    if r.get("pad_short"):
+        bad = [*bad, "pads of two nets short"]
     if r.get("ok") is False and not bad:
         bad = ["the tool reports ok: false"]
     gaps = gaps + [f"{k}: the solve is not to be trusted" for k, v in r.items()
@@ -430,11 +482,16 @@ def judge(name: str, result: Any) -> Verdict:
     if refused:
         return refused
     if name in _OWN:
-        return _OWN[name](result)
-    if _ROUTES.match(name):
-        return _routed(result)
-    return (_changed_board(result, parity_ran=name == "sync_board_to_schematic")
-            if "drc_after" in result else _general(name, result))
+        said = _OWN[name](result)
+    elif _ROUTES.match(name):
+        said = _routed(result)
+    elif "drc_after" in result:
+        said = _changed_board(result, parity_ran=name == "sync_board_to_schematic")
+    else:
+        said = _general(name, result)
+        if not _only_does(name):
+            return said
+    return said if name in _BLOCKS_READ else _with_beside(said, result)
 
 
 _NOISE = {"$schema", "command", "stdout", "stderr", "returncode", "elapsed_s", "coordinate_units",

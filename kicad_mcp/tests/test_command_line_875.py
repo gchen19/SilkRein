@@ -249,11 +249,78 @@ def test_a_wrong_word_is_refused_by_name(words, said):
     ("build_project", {"ok": True, "netlist_partition": {"ok": False, "merged": [["A", "B"]]}},
      ("FINDINGS", 1)),
     ("build_project", {"ok": True, "netlist_partition": {"ok": True}}, ("DONE", 0)),
+    ("build_project", {"ok": True, "netlist_partition": {"checked": False, "reason": "no netlist"}},
+     ("INCOMPLETE", 3)),
+    ("build_project", {"ok": True, "netlist_partition": {"checked": False, "reason":
+                                                         "schematic=False — none"}}, ("DONE", 0)),
+    ("build_project", {"ok": True, "schematic_erc": {"checked": True, "errors": 2}},
+     ("FINDINGS", 1)),
+    ("build_project", {"ok": True, "placement": {"legal": False}}, ("FINDINGS", 1)),
+    ("build_pcb", {"ok": True, "board_load": {"checked": False, "unexpected": True}},
+     ("INCOMPLETE", 3)),
+    ("place_board", {"ok": True, "legality": {"legal": False}}, ("FINDINGS", 1)),
+    ("place_by_rules", {"ok": True, "pad_short": True}, ("FINDINGS", 1)),
+    ("place_by_rules", {"ok": True, "pad_short": False}, ("DONE", 0)),
+    ("route_planes", {"ok": True, "drc_clean": True, "via_net_check": {"checked": False}},
+     ("INCOMPLETE", 3)),
+    ("route_planes", {"ok": True, "drc_clean": True, "via_net_check": {
+        "checked": False, "skipped": True}}, ("CLEAN", 0)),
+    ("check_strap_conflicts_tool", {"violations": [], "straps": []}, ("INCOMPLETE", 3)),
+    ("report_bga_escape", {"ok": True, "counts": {"area_arrays": 0, "blocked_parts": 0}},
+     ("INCOMPLETE", 3)),
     ("some_new_tool", {"ok": True, "budget": [{"over": True}]}, ("UNJUDGED", 3)),
 ])
 def test_the_verdict(name, result, expected):
     word, _, code = verdict.judge(name, result)
     assert (word, code) == expected
+
+
+@pytest.mark.parametrize("name", [
+    "check_strap_conflicts_tool", "check_voltage_mismatch_tool", "check_power_cycles_tool",
+    "check_floating_pins", "derive_boot_sequence_tool", "analyze_enable_tree"])
+def test_a_check_that_recognised_nothing_is_not_clean(monkeypatch, name):
+    """They find pins and rails by name. On a board that names none, ``verify`` calls each
+    ``not_assessed``, and so does the tool on its own."""
+    from silkrein.server.command.verdict import judge
+    from silkrein.server.tools import analysis
+
+    board = {"components": [{"ref": "R1", "value": "10k"}, {"ref": "R2", "value": "10k"}],
+             "nets": [{"name": "A", "nodes": [{"ref": "R1", "pin": "1"},
+                                              {"ref": "R2", "pin": "1"}]}]}
+    monkeypatch.setattr(analysis, "describe_project", lambda _path: board)
+    assert judge(name, getattr(analysis, name)("b.kicad_sch"))[2] == 3
+
+
+def test_a_placement_with_two_locked_parts_on_one_spot_is_a_finding(tmp_path):
+    from silkrein.server.command.verdict import judge
+    from silkrein.server.tools.placement import place_board
+
+    parts = [{"ref": f"R{n}", "value": "10k", "symbol": "Device:R",
+              "footprint": "Resistor_SMD:R_0603_1608Metric"} for n in (1, 2)]
+    nets = [{"name": "A", "nodes": [["R1", "1"], ["R2", "2"]]},
+            {"name": "B", "nodes": [["R1", "2"], ["R2", "1"]]}]
+    (tmp_path / "b.constraints.json").write_text(json.dumps({"version": 1, "fixed": [
+        {"ref": ref, "x_mm": x, "y_mm": 50, "lock": True}
+        for ref, x in (("R1", 50), ("R2", 50.8))]}))
+    placed = place_board({"parts": parts, "nets": nets}, str(tmp_path / "b.kicad_pcb"))
+    assert placed["ok"] is True
+    word, why, code = judge("place_board", placed)
+    assert (word, code) == ("FINDINGS", 1), why
+
+
+@pytest.mark.parametrize(("words", "expected"), [
+    (["b", "--out_png", "drop.png"], "drop.png"),
+    (["b", "--out_png"], True),
+    (["b", "--out_png", "false"], False),
+    (["b", "--out_png", "--refill"], True),
+])
+def test_a_flag_that_is_a_switch_or_a_text_takes_the_word_after_it(words, expected):
+    schema = {"properties": {
+        "pcb_path": {"type": "string"}, "refill": {"type": "boolean"},
+        "out_png": {"anyOf": [{"type": "string"}, {"type": "boolean"}, {"type": "null"}]}},
+        "required": ["pcb_path"]}
+    got = arguments.parse(words, schema)
+    assert (got["pcb_path"], got["out_png"]) == ("b", expected)
 
 
 def _derating(voltage_v):
