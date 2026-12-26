@@ -29,9 +29,12 @@ def _prune_int(blob: str, pattern: str) -> int | None:
     m = re.search(pattern, blob)
     return int(m.group(1)) if m else None
 
-# "[4/11 (1 failed)] Routing BAT (id=7)" — one per attempted net.
+# "[4/11 (1 failed)] Routing BAT (id=7)" — one per attempted net. KRT 0.25 also
+# counts the nets waiting to be routed again: "[4/11 (1 failed) (2 ripped)] …"
+# (#908). A header this misses puts its net's text in the block before it.
 _NET_HEADER_RE = re.compile(
-    r"^\[\d+/\d+(?:\s*\(\d+\s*failed\))?\]\s*Routing\s+(\S+)", re.M)
+    r"^\[\d+/\d+(?:\s*\(\d+\s*failed\))?(?:\s*\(\d+\s*ripped\))?\]"
+    r"\s*Routing\s+(\S+)", re.MULTILINE)
 # "Blocking obstacles: SYS(1), VBUS(1)" — net tokens with a (count) suffix. KRT
 # >= 0.22 says which KIND of copper instead: "XIN(1 pad), GPIO17(2 track)". The
 # tokens are parsed by :func:`.routability_locate.parse_blocker_tokens`; the

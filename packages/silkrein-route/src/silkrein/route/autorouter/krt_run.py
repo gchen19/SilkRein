@@ -61,7 +61,10 @@ from pathlib import Path
 #: Lines KRT prints once the board file is fully written.
 WRITE_MARKERS = ("Successfully wrote ", "Output written to ")
 
-_MAIN_NET = re.compile(r"^\[(\d+)/(\d+)(?: \((\d+) failed\))?\] Routing (\S+)")
+# KRT 0.25 adds a count of nets waiting to be routed again: "[4/11 (1 failed)
+# (2 ripped)] Routing …" (#908). Without it the main pass reads as stuck.
+_MAIN_NET = re.compile(r"^\[(\d+)/(\d+)(?: \((\d+) failed\))?(?: \(\d+ ripped\))?\]"
+                       r" Routing (\S+)")
 _RESCUE_HEAD = re.compile(r"Per-net fine-parameter rescue .*?: (\d+) candidate net")
 _RESCUING = re.compile(r"^\s+Rescuing (\S+) \(")
 _RECONCILE = re.compile(r"Final reconciliation: retrying (\d+)")
