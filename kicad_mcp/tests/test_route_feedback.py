@@ -347,9 +347,10 @@ def test_fan_across_pins_congested_mcu_probes_at_the_boards_own_rules(tmp_path):
     # 0.15.11 route, and the extra `+3V3` in that residual is 0.15.11 behaviour
     # that SR-1050 had already removed. It read as a branch regression. Outside the
     # measured set, say so instead of asserting.
+    # #908 — measured on 0.25.0 as well: 0 placement-bound, as on 0.22.
     from tests.util.krt_calibration import krt_version_calibrated
     krt_ver = krt_version_calibrated(
-        {(0, 18), (0, 22)},
+        {(0, 18), (0, 22), (0, 25)},
         what="fan_across_pins_congested_mcu placement-bound residual")
     expected = set() if krt_ver >= (0, 22) else {"IO0", "IO1", "IO2", "IO3"}
     assert set(rf.placement_bound_before) == expected, \
@@ -384,15 +385,20 @@ def test_probe_rules_follow_economy_board_design_rules():
 
 
 def test_loop_engages_on_economy_rules_where_fine_probe_no_ops(tmp_path):
-    """The regression the fix closes. The economy MCU board is congestion-bound
+    """The regression the fix closes. A coarse-rule MCU board is congestion-bound
     at its own rules (IO0-3 placement-bound) but reads CLEAN at the old pinned
     0.15/0.2 — so the rule-blind loop saw a clean board and did nothing. With the
     probe now tracking the board's design rules, the loop diagnoses on the real
-    geometry: it probes at 0.25/0.3 and surfaces the IO nets the fine probe
+    geometry: it probes at 0.3/0.3 and surfaces the IO nets the fine probe
     missed. Control: the same emitted board at fixed-fine reads 0 placement-bound,
-    proving the rule-awareness — not the placement — is what surfaces them."""
+    proving the rule-awareness — not the placement — is what surfaces them.
+
+    The clearance is 0.3, not the fixture's 0.25 (#908): KRT 0.25.0 really routes
+    IO0-3 at 0.25 (KiCad's DRC of its board agrees), so nothing was boxed there to
+    see. At 0.3 all four are boxed on both 0.22.1 and 0.25.0."""
     require_krt()
     spec = json.loads(_ECONOMY_SPEC.read_text())
+    spec["board"]["design_rules"]["default_clearance_mm"] = 0.3
     res = build_project(spec, tmp_path / "p", project_name="mcu",
                         place_board=True, schematic=False,
                         layout_recipes=["mcu_decoupling_congestion"])
@@ -402,8 +408,8 @@ def test_loop_engages_on_economy_rules_where_fine_probe_no_ops(tmp_path):
 
     rf = refine_pcb_by_routability(pcb, circ, max_iters=1)
     assert rf.available
-    # the loop now probes at the board's economy rules, not the pinned fine ones
-    assert rf.probe_rules == {"grid_mm": 0.05, "clearance_mm": 0.25,
+    # the loop now probes at the board's own rules, not the pinned fine ones
+    assert rf.probe_rules == {"grid_mm": 0.05, "clearance_mm": 0.3,
                               "track_mm": 0.3}
     # and SEES the congestion the fine probe was blind to
     assert set(rf.placement_bound_before) >= {"IO0", "IO1", "IO2", "IO3"}, \
