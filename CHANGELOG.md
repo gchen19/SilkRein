@@ -14,7 +14,7 @@ yourself before you order it.
 
 ### What is in it
 
-- `silkrein`, an MCP server with 263 tools for KiCad 10: schematics and boards from a
+- `silkrein`, an MCP server with 264 tools for KiCad 10: schematics and boards from a
   circuit description, checks, placement and routing, part sourcing and generation,
   power, signal and antenna analysis, and fabrication output.
 - The ten packages it is built from, each usable as a library: `silkrein-core`,

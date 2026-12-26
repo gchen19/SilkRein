@@ -1161,6 +1161,14 @@ def crosstalk_calibration_report(
     }
 
 
+#: #102: beside a point solved under a declared mask.
+MASKED_CAVEAT = (
+    "this pair was solved under the board's solder mask; the three k models and every point "
+    "they were fitted to are bare copper. solder_mask.coupling_over_bare, where the "
+    "mask covers the pair, is what a 2-D solve says it does to k. Do not fit masked and bare "
+    "points together")
+
+
 # ---------------------------------------------------------------------------
 # Solver-side: one grid point end-to-end
 # ---------------------------------------------------------------------------
@@ -1232,6 +1240,7 @@ def run_calibration_point(
         k_width_aware = coupled_microstrip_coupling_width_aware(
             ref_sep, geom["gap_mm"], geom["width_mm"])
     k_fdtd = peaks["next_peak_lin"]
+    masked = bool((result.get("solder_mask") or {}).get("modelled"))
 
     def _rel(model) -> float | None:
         if model is None or k_fdtd <= 0:
@@ -1272,6 +1281,8 @@ def run_calibration_point(
         },
         "peaks": peaks,
         "validation": result["validation"],
+        # #102: the coat the pair was solved under. The three models are bare copper.
+        "solder_mask": result.get("solder_mask"),
         # #257: the run's energy trace, so a caller can grade the run before
         # reading k off it (`run_health.run_misses(point)`).
         "engine_health": result.get("engine_health"),
@@ -1289,7 +1300,7 @@ def run_calibration_point(
         # reciprocity, and the shortcut that did not was caught by exactly this.
         "line_referenced": _line_referenced(result, peak_f_min_hz),
         "sim_path": result["sim_path"],
-        "caveats": list(MODEL_CAVEATS),
+        "caveats": [*MODEL_CAVEATS, *([MASKED_CAVEAT] if masked else [])],
     }
 
 
