@@ -11,7 +11,8 @@ The capability flags for these three are *sniffed* from the resolved checkout
 rather than hardcoded True (unlike lanes 1-2), because an env-pointed
 ``KICAD_ROUTING_TOOLS_DIR`` can legitimately be older than the pinned submodule
 — measured on this box: the default ``~/.local/opt/KiCadRoutingTools`` speaks
-``--bus`` but has neither ``--ac-couple-match`` nor ``prune_orphan_stubs.py``.
+``--bus`` but not ``--ac-couple-match``. The prune is SilkRein's own tool (#908), so it
+is there whatever the checkout has.
 
 KRT 0.25 still takes ``--bus`` and does nothing with it (#908), so bus routing
 counts as served only where ``--bus-attraction-radius`` is there too.
@@ -36,9 +37,8 @@ _BUS_ROUTES = "add_argument('--bus')\nadd_argument('--bus-attraction-radius')\n"
 _BUS_RETIRED = "add_argument('--bus', help='taken and not used')\n"
 
 
-def _fake_krt(tmp_path: Path, *, bus: str = _BUS_ROUTES, ac_couple: bool = True,
-              prune: bool = True) -> Path:
-    """A checkout that passes ``available()``, with each lane-3/4/5 surface
+def _fake_krt(tmp_path: Path, *, bus: str = _BUS_ROUTES, ac_couple: bool = True) -> Path:
+    """A checkout that passes ``available()``, with each lane-3/4 surface
     independently present or absent so the sniffers can be exercised."""
     d = tmp_path / "krt"
     (d / "rust_router").mkdir(parents=True)
@@ -48,8 +48,6 @@ def _fake_krt(tmp_path: Path, *, bus: str = _BUS_ROUTES, ac_couple: bool = True,
         "# stub add_argument('--polarity-swap-nets')\n"
         + bus
         + ("add_argument('--ac-couple-match')\n" if ac_couple else ""))
-    if prune:
-        (d / "prune_orphan_stubs.py").write_text("# stub\n")
     (d / "rust_router/grid_router.so").write_text("")
     return d
 
@@ -81,11 +79,10 @@ def test_capabilities_sniff_each_lane_independently(tmp_path):
             full.orphan_stub_prune) == (True, True, True)
 
     old = KiCadRoutingToolsBackend(
-        krt_dir=_fake_krt(tmp_path / "old", bus="", ac_couple=False,
-                          prune=False),
+        krt_dir=_fake_krt(tmp_path / "old", bus="", ac_couple=False),
         python=sys.executable).capabilities()
     assert (old.bus_routing, old.ac_couple_match,
-            old.orphan_stub_prune) == (False, False, False)
+            old.orphan_stub_prune) == (False, False, True)     # ours (#908)
     # Lanes 1-2 are unconditional and must not regress with the new flags.
     assert old.teardrops is True and old.plane_stitch is True
 
@@ -268,13 +265,14 @@ def test_prune_missing_count_is_none_not_zero(tmp_path, monkeypatch):
     assert res.stats["nets_rejected"] == 0
 
 
-def test_prune_absent_script_refuses(tmp_path):
-    b = KiCadRoutingToolsBackend(
-        krt_dir=_fake_krt(tmp_path, prune=False), python=sys.executable)
-    res = b.prune_orphan_stubs(_board(tmp_path), tmp_path / "out.kicad_pcb")
+def test_prune_on_a_checkout_it_cannot_use_refuses(tmp_path):
+    """The tool is never missing (#908); a checkout without an engine for it is refused
+    in the tool's own words, and nothing is written."""
+    out = tmp_path / "out.kicad_pcb"
+    res = _backend(tmp_path).prune_orphan_stubs(_board(tmp_path), out)
     assert res.ok is False
-    assert "prune_orphan_stubs.py" in res.reason
-    assert "SR-1609" not in res.reason and "predates" not in res.reason
+    assert "prune_orphan_stubs.py: no kicad_parser.py in" in res.reason
+    assert not out.exists()
 
 
 # --- wrapper pass-through ---------------------------------------------------
@@ -335,10 +333,7 @@ def test_lanes_live_against_the_real_checkout():
     caps = b.capabilities()
     # Bus routing left KRT with 0.25 (#908); the flag alone must not read as it.
     assert caps.bus_routing is (_version_tuple(b.version) < (0, 25))
-    if not (caps.ac_couple_match and caps.orphan_stub_prune):
-        pytest.skip(
-            f"resolved KRT {b.dir} ({b.version}) does not serve lanes 4-5 "
-            f"(an unported upstream or pre-0.18 checkout; the pinned "
-            f"fork line carries them, SR-1609): ac={caps.ac_couple_match} "
-            f"prune={caps.orphan_stub_prune}")
+    assert caps.orphan_stub_prune                   # SilkRein's own tool (#908)
+    if not caps.ac_couple_match:
+        pytest.skip(f"resolved KRT {b.dir} ({b.version}) has no --ac-couple-match")
     assert b.script("prune_orphan_stubs.py") is not None

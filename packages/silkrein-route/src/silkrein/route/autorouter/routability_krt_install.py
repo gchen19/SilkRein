@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Optional
 
 from . import krt_patches
+from . import krt_tools as _krt_tools
 
 # --- KRT install discovery --------------------------------------------------
 
@@ -315,9 +316,14 @@ _SCRIPT_ALIASES = {
 def _resolve_script(krt_dir: Path | None, name: str) -> Path | None:
     """The path of KRT script ``name`` in ``krt_dir``, whichever layout the
     checkout has (flat, or ``py_router``/``py_tools``/``py_placer``), or its
-    upstream rename; ``None`` when the checkout has no such script."""
+    upstream rename; ``None`` when the checkout has no such script.
+
+    A tool SilkRein has itself (:mod:`.krt_tools`) is always SilkRein's: a fork
+    that still carries a copy would otherwise decide which version runs (#908)."""
     if krt_dir is None:
         return None
+    if (own := _krt_tools.tool_path(name)) is not None:
+        return own
     for cand in (name, *_SCRIPT_ALIASES.get(name, ())):
         for sub in _SCRIPT_DIRS:
             path = (krt_dir / sub / cand) if sub else (krt_dir / cand)

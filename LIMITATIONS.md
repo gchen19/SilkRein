@@ -5355,7 +5355,7 @@ bare; fanout + KRT 5 / 3 against 3 / 2 bare (worse). Default off.
   (`report_bga_escape` blind spots). KiCad DRC on the fanned board
   (`verify=True`) is the backstop.
 - **Through vias only**, and one fanout tool per part kind: area arrays go to
-  `bga_fanout.py`, `mode="perimeter"` to `qfp_dogbone_fanout.py`
+  `bga_fanout.py`, `mode="perimeter"` to SilkRein's own `qfp_dogbone_fanout.py`
   (`qfn_fanout.py` is not called). `mode="all"` runs the two independently on
   the same input board, so their copper is not checked against each other
   before DRC.

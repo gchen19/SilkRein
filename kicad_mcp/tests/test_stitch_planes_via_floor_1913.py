@@ -7,8 +7,8 @@ Board Setup asks for a 0.6 mm via / 0.3 mm drill / 0.15 mm ring, every via the
 stitch laid came back from KiCad's DRC as ``via_diameter`` +
 ``drill_out_of_range`` + ``annular_width`` (measured on KRT's ``sonde_u``:
 3 -> 13 DRC errors, 4 escape vias, 0 unconnected recovered — all four also
-``via_dangling``). The fork's ``stitch_planes.py`` / ``plane_escape.py`` now
-raise both vias to the board's ``rules.min_*`` (an explicit size is still
+``via_dangling``). ``stitch_planes.py`` / ``plane_escape.py`` (SilkRein's
+own since #908) raise both vias to the board's ``rules.min_*`` (an explicit size is still
 honoured as asked) and report ``via_geometry``; the backend forwards an
 explicit ``plane_via_size``/``plane_via_drill``.
 
@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -46,20 +47,16 @@ _RULES = {"min_via_diameter": 0.6, "min_through_hole_diameter": 0.3,
           "min_via_annular_width": 0.15}
 
 
-def _fake_krt(tmp_path: Path, *, speaks_plane_via: bool) -> Path:
+def _fake_krt(tmp_path: Path) -> Path:
     d = tmp_path / "krt"
     (d / "rust_router").mkdir(parents=True)
     (d / "route.py").write_text("# stub\n")
     (d / "rust_router/grid_router.so").write_text("")
-    (d / "stitch_planes.py").write_text(
-        "# stub\n" + ("add_argument('--plane-via-size')\n" if speaks_plane_via else ""))
     return d
 
 
-def _backend(tmp_path: Path, *, speaks_plane_via: bool = True):
-    return KiCadRoutingToolsBackend(
-        krt_dir=_fake_krt(tmp_path, speaks_plane_via=speaks_plane_via),
-        python=sys.executable)
+def _backend(tmp_path: Path):
+    return KiCadRoutingToolsBackend(krt_dir=_fake_krt(tmp_path), python=sys.executable)
 
 
 def _patch_run(monkeypatch, calls: list):
@@ -78,8 +75,7 @@ def _src(tmp_path: Path) -> Path:
 # --- the backend's command line ---------------------------------------------
 
 def test_no_plane_via_flag_unless_asked(tmp_path, monkeypatch):
-    """Omitted, the checkout derives the escape via from the board's rules —
-    the backend passes nothing, so an old checkout still runs."""
+    """Omitted, the tool derives the escape via from the board's rules."""
     calls: list = []
     _patch_run(monkeypatch, calls)
     res = _backend(tmp_path).stitch_planes(_src(tmp_path), tmp_path / "o.kicad_pcb")
@@ -99,16 +95,21 @@ def test_explicit_plane_via_is_forwarded(tmp_path, monkeypatch):
     assert cmd[cmd.index("--plane-via-drill") + 1] == "0.25"
 
 
-def test_explicit_plane_via_refused_by_a_checkout_without_the_flag(tmp_path, monkeypatch):
-    """An unknown flag is an argparse hard error, and dropping the request
-    silently would lay the 0.25/0.15 fab-floor via the caller asked to avoid."""
+def test_an_old_copy_in_the_checkout_cannot_drop_the_explicit_via(tmp_path, monkeypatch):
+    """A checkout from before SR-1913 has a stitch_planes.py without the flag. It is
+    not the one that runs (#908), so the request reaches a tool that takes it."""
+    backend = _backend(tmp_path)
+    (Path(backend.dir) / "stitch_planes.py").write_text("# no --plane-via-size here\n")
+    usage = subprocess.run([sys.executable, str(backend.script("stitch_planes.py")), "--help"],
+                           capture_output=True, text=True, check=True).stdout
+    assert "--plane-via-size" in usage
     calls: list = []
     _patch_run(monkeypatch, calls)
-    res = _backend(tmp_path, speaks_plane_via=False).stitch_planes(
-        _src(tmp_path), tmp_path / "o.kicad_pcb", options={"plane_via_drill": 0.3})
-    assert not res.ok
-    assert "--plane-via-size" in res.reason and "SR-1913" not in res.reason
-    assert calls == []
+    res = backend.stitch_planes(_src(tmp_path), tmp_path / "o.kicad_pcb",
+                                options={"plane_via_drill": 0.3})
+    assert res.ok, res.reason
+    (cmd,) = calls
+    assert cmd[cmd.index("--plane-via-drill") + 1] == "0.3"
 
 
 def test_via_geometry_reaches_the_result(tmp_path, monkeypatch):
@@ -117,7 +118,7 @@ def test_via_geometry_reaches_the_result(tmp_path, monkeypatch):
     assert res.stats["via_geometry"] == _GEOM
 
 
-# --- the live fork ----------------------------------------------------------
+# --- on the live KRT -------------------------------------------------------
 
 def _live_board(tmp_path: Path) -> tuple[KiCadRoutingToolsBackend, Path]:
     """KRT's own ``lvds_converter_dualclk_gnd`` (a /GND pour with one stranded
@@ -131,8 +132,6 @@ def _live_board(tmp_path: Path) -> tuple[KiCadRoutingToolsBackend, Path]:
     tmpl = files / "flat_hierarchy.kicad_pro"
     if not (board.is_file() and tmpl.is_file()):
         pytest.skip(f"KRT checkout {backend.dir} ships no kicad_files fixtures")
-    if not backend._script_speaks("stitch_planes.py", "--plane-via-size"):
-        pytest.skip(f"KRT checkout {backend.dir} predates SR-1913")
     pcb = tmp_path / "lvds.kicad_pcb"
     shutil.copy(board, pcb)
     pro = json.loads(tmpl.read_text())

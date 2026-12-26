@@ -704,8 +704,8 @@ def stitch_planes(
     timeout_s: float = 600.0,
 ) -> dict:
     """FINISH a routed board against its existing pours: via-stitch stranded
-    plane-net pads down to the fill, with a DRC delta (KRT
-    ``stitch_planes.py``, SR-411 lane 2).
+    plane-net pads down to the fill, with a DRC delta (on
+    KRT's engine, SR-411 lane 2).
 
     The plane-aware finish pass Freerouting does natively: reads the pours
     already on the board, and for each pour-net pad with no connection to it

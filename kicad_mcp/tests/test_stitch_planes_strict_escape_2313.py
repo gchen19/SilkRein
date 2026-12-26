@@ -5,8 +5,8 @@ when ``check_drc``'s primitives passed it — at their default 5 % GRADING slack
 0.01 mm on a 0.2 mm rule. KiCad's DRC has no slack, so on KRT's
 ``kit-dev-coldfire-xilinx_5213`` with board rules 0.6/0.3 via and 0.2
 clearance the stitch laid a 0.6 mm via at (197.5, 121.2) 0.1948 mm from U301
-pad 82: 196 vias, 1 KiCad ``clearance`` error. The fork (branch
-``silkroute-0.22.1-2313``) now places at zero tolerance (``PLACE_MARGIN``).
+pad 82: 196 vias, 1 KiCad ``clearance`` error. It
+now places at zero tolerance (``PLACE_MARGIN``).
 Measured: 1 -> 0 clearance errors, 196 -> 196 vias (that via moves to x=197.4),
 349 unconnected either way.
 
@@ -41,8 +41,6 @@ def _kit_dev(tmp_path: Path) -> Path:
     board, tmpl = files / f"{_BOARD}.kicad_pcb", files / "flat_hierarchy.kicad_pro"
     if not (board.is_file() and tmpl.is_file()):
         pytest.skip(f"KRT checkout {backend.dir} ships no kicad_files fixtures")
-    if not backend._script_speaks("stitch_planes.py", "--plane-via-size"):
-        pytest.skip(f"KRT checkout {backend.dir} predates SR-1913")
     pcb = tmp_path / f"{_BOARD}.kicad_pcb"
     shutil.copy(board, pcb)
     pro = json.loads(tmpl.read_text())

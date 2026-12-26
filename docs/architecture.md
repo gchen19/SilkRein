@@ -507,6 +507,10 @@ lines) [V]
   the `.kicad_pro` (SR-1108).
 - The `krt` arm is `engines.route_krt` → `route_pcb` (with a fallback pass) →
   `grade_routed`.
+- `krt_tools/` holds SilkRein's own scripts that run with KRT's Python: the plane
+  stitch, the orphan-stub prune and the dogbone fanout (#908). `krt_tools/krt_adapter.py`
+  is the only file there that imports KRT; run it as a script after a KRT update to see
+  what no longer fits.
 - `krt_then_fr` locks KRT's copper as DSN `(type fix)`. It refuses jars older than
   2.3.0.
 

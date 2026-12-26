@@ -26,17 +26,17 @@ generic ``stamp_fixed_wiring`` hardcodes 0.6/0.3 F.Cu/B.Cu vias, wrong for a
 Default-off: with no fine-pitch parts (or KRT unavailable) the fanout is a no-op
 and the route is byte-identical to FR-only.
 
-**Served by the pinned fork line (SR-1609).** ``qfp_dogbone_fanout.py`` is a
-SilkRein fork tool upstream never shipped; the pinned ``silkroute-<version>``
-carries it in ``py_tools/``. Against an unported upstream checkout
-:func:`fanout_prepass` returns ``ok=False`` with a reason and the route proceeds
-FR-only. The ``(type fix)`` survival claim above was verified
+**The fanout script is SilkRein's own (#908).** ``krt_tools/qfp_dogbone_fanout.py``
+runs with KRT's Python and reads the board with KRT's parser. Without a KRT
+checkout it can use, :func:`fanout_prepass` returns ``ok=False`` with a reason and
+the route proceeds FR-only. The ``(type fix)`` survival claim above was verified
 on ``freerouting-2.2.4`` and re-checked on the pinned 2.5.0 (SR-2117: bq25622, 8
 dogbones, ``ok`` on both jars).
 """
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -47,6 +47,7 @@ from typing import Optional
 from silkrein.core import sexpr
 from silkrein.core.drc import stage_design_rules
 
+from . import krt_tools as _krt_tools
 from .dsn_si import FixedVia, FixedWire
 from .routability import _find_krt_dir, _find_krt_python, _resolve_script
 
@@ -224,6 +225,13 @@ def _parse_vias(text: str, id2name: dict[int, str]) -> dict[str, dict]:
 # fanout generation
 # ---------------------------------------------------------------------------
 
+def _exit_reason(proc: subprocess.CompletedProcess) -> str:
+    """Why the fanout script gave no board. Its last line on stderr says it, for
+    example that this KRT checkout lacks something it needs."""
+    said = (proc.stderr.strip().splitlines() or [""])[-1][:300]
+    return f"fanout exited {proc.returncode}" + (f": {said}" if said else "")
+
+
 def generate_fanout(
     pcb: Path | str,
     *,
@@ -256,11 +264,8 @@ def generate_fanout(
     pcb = Path(pcb).resolve()
     kdir = Path(krt_dir) if krt_dir else _find_krt_dir()
     if (script := _resolve_script(kdir, "qfp_dogbone_fanout.py")) is None:
-        # An unported upstream checkout ships no dogbone fanout (SR-1609).
         return FanoutResult(ok=False, reason=(
-            f"KRT checkout {kdir} ships no qfp_dogbone_fanout.py (flat or "
-            "py_router/py_tools layout); the pinned fork line carries it in "
-            "py_tools/"))
+            "no KRT checkout found; the fanout script needs its board parser"))
     kpy = krt_python or _find_krt_python(kdir)
     if kpy is None:
         return FanoutResult(ok=False, reason="KRT venv python not found")
@@ -297,12 +302,13 @@ def generate_fanout(
             cmd.append("--retry")
         try:
             proc = subprocess.run(cmd, stdin=subprocess.DEVNULL,
-                                  capture_output=True, text=True, timeout=timeout_s)
+                                  capture_output=True, text=True, timeout=timeout_s,
+                                  env={**os.environ, **_krt_tools.tool_env(kdir)})
         except subprocess.TimeoutExpired as exc:
             return FanoutResult(ok=False, reason=f"fanout timed out after {timeout_s}s",
                                 stderr=str(exc))
         if proc.returncode != 0 or not out_pcb.exists():
-            return FanoutResult(ok=False, reason=f"fanout exited {proc.returncode}",
+            return FanoutResult(ok=False, reason=_exit_reason(proc),
                                 stderr=proc.stderr[-2000:])
 
         out_text = out_pcb.read_text()

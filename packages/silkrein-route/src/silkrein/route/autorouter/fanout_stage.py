@@ -12,7 +12,7 @@ What it does, per part:
   board pours rather than being excluded by name. An inner layer the board's
   layer table declares ``power`` is forbidden too, poured or not (SR-3033).
 * **perimeter fine-pitch** (``mode="perimeter"`` / ``"all"``) → the existing
-  ``qfp_dogbone_fanout.py`` pre-pass (:func:`fanout_prepass.generate_fanout`),
+  ``krt_tools/qfp_dogbone_fanout.py`` pre-pass (:func:`fanout_prepass.generate_fanout`),
   restricted to parts that are not area arrays.
 
 **The legality oracle is ``report_bga_escape`` (SR-2550), not the fanout tool.**

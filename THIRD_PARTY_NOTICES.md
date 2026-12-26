@@ -73,38 +73,46 @@ text are in `kicad_mcp/tests/data/ibis/public/PROVENANCE.txt`.
 ## KiCadRoutingTools
 
 - Project: https://github.com/drandyhaas/KiCadRoutingTools
-- License: MIT (Copyright (c) 2026 drandyhaas)
+- License: MIT (Copyright (c) 2026 drandyhaas); the text is below
 - Used as: an optional git submodule at `references/KiCadRoutingTools`, which
   points at the project itself. Its files are not part of this source tree; a
   recursive clone fetches them, and they keep their own `LICENSE`.
 - Used in: `packages/silkrein-route/src/silkrein/route/autorouter/krt_patches/`,
   patch files with SilkRein's changes to it. They quote the lines around each
   change, and `silkrein-route` ships them, under the licence below.
+- Adapted code, in `packages/silkrein-route/src/silkrein/route/autorouter/krt_tools/`
+  (#908): the geometry functions in `copper_geometry.py` (from `check_connected.py`,
+  `check_drc.py`, `net_queries.py`, `plane_pad_tap.py` and `geometry_utils.py`),
+  `orphan_model.py` (from `check_orphan_stubs.py`), and `_copper_layers` in
+  `prune_orphan_stubs.py` (from `check_connected.py`). Each file says so. The other
+  scripts there are SilkRein's own and call the project's functions.
 - Derived test data: the held-out specs under
   `kicad_mcp/tests/datasets/held_out/` were extracted from boards in its
   benchmark corpus (each fixture's `provenance.json` names the source board).
 
-> MIT License
->
-> Copyright (c) 2026 drandyhaas
->
-> Permission is hereby granted, free of charge, to any person obtaining a copy
-> of this software and associated documentation files (the "Software"), to deal
-> in the Software without restriction, including without limitation the rights
-> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-> copies of the Software, and to permit persons to whom the Software is
-> furnished to do so, subject to the following conditions:
->
-> The above copyright notice and this permission notice shall be included in all
-> copies or substantial portions of the Software.
->
-> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-> SOFTWARE.
+```
+MIT License
+
+Copyright (c) 2026 drandyhaas
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## Fabrication-Toolkit
 

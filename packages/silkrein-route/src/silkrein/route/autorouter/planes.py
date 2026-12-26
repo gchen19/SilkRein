@@ -1,6 +1,6 @@
 """Plane routing orchestration (SR-411 lane 2).
 
-Wraps the three KRT plane entry points in the repo's standard mutation
+Wraps three plane tools that run on KRT's engine in the repo's standard mutation
 contract — DRC before → mutate → DRC after → structured delta:
 
 * :func:`route_planes` — CREATE pour zones for named nets on named layers and
@@ -11,8 +11,9 @@ contract — DRC before → mutate → DRC after → structured delta:
   .py``: bridge regions that vias/foreign traces have electrically split, and
   tap plane-net pads with no connection to their pour).
 * :func:`stitch_planes` — FINISH a routed board against its existing pours
-  (``stitch_planes.py``: stitching vias + short taps from stranded plane-net
-  pads down to the fill; no new pours; pour-less boards are a clean no-op).
+  (SilkRein's own ``krt_tools/stitch_planes.py``: stitching vias + short taps from
+  stranded plane-net pads down to the fill; no new pours; pour-less boards are a
+  clean no-op).
 
 DRC notes mirror the other router wrappers: sidecar ``.kicad_pro`` /
 ``.kicad_dru`` are staged next to the mutated copy so DRC reads the board's
@@ -215,7 +216,7 @@ def stitch_planes(
     return a DRC delta.
 
     ``plane_via_size_mm``/``plane_via_drill_mm`` override the fine-pitch
-    escape via; omitted, KRT takes the fab fine-via floor raised to the
+    escape via; omitted, the tool takes the fab fine-via floor raised to the
     board's own min via diameter / drill / annular ring (SR-1913).
 
     Returns ``{ok, backend_result, pcb_out, pro_out?, dru_out?, stitch,
