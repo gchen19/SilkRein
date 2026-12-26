@@ -13,7 +13,10 @@ The verdict is KiCad's DRC, never a router's own summary.
 
 ``verdict`` is ``"pass"`` only when DRC ran and found zero error-severity
 violations, zero unconnected items and zero error-severity schematic-parity
-items. Parity *warnings* (``net_conflict``, ``footprint_symbol_mismatch``) are
+items, and no check was switched off. When it found none of those but the project set
+a check to ``ignore``, the verdict is ``"incomplete"`` and ``project_ignored_checks``
+names the checks (``core.ignored_checks``; the ones every emitted project ignores do
+not count). Parity *warnings* (``net_conflict``, ``footprint_symbol_mismatch``) are
 counted but do not fail the verdict: every routed fixture in the repo carries
 some, and they say nothing about whether the copper is complete.
 
@@ -30,6 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from silkrein.core.cli import KiCadCli
+from silkrein.core.ignored_checks import KEY, ignored_fields
 from silkrein.core.unrun_check import check_error_warnings, unrun
 
 DRC_COMMAND = "kicad-cli pcb drc --severity-all --schematic-parity --refill-zones"
@@ -74,10 +78,13 @@ def summarize_drc_report(report: dict) -> dict[str, Any]:
         "parity_by_type": dict(sorted(Counter(
             str(v.get("type", "?")) for v in parity).items())),
     }
-    rec["complete"] = rec["unconnected_count"] == 0
-    rec["verdict"] = ("pass" if rec["complete"] and not errors
-                      and not parity_errors else "fail")
-    return rec
+    ignored = ignored_fields(report)
+    failed = bool(errors or unconnected or parity_errors)
+    # None: nothing looked for open nets, so a count of 0 does not say there are none
+    rec["complete"] = (None if not unconnected
+                       and "unconnected_items" in ignored.get(KEY, ()) else not unconnected)
+    rec["verdict"] = "fail" if failed else "incomplete" if ignored else "pass"
+    return {**rec, **ignored}
 
 
 def findings(rec: dict) -> list[str]:
@@ -101,6 +108,8 @@ def findings(rec: dict) -> list[str]:
     if rec["parity_error_count"]:
         out.append(f"DRC: {rec['parity_error_count']} schematic-parity "
                    f"error(s) {rec['parity_by_type']} — see drc.json")
+    if rec.get(KEY):
+        out.append(f"DRC: {rec['reason']} — the counts say nothing about them")
     return out
 
 
