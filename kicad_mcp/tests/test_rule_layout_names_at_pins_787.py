@@ -17,6 +17,7 @@ from silkrein.schematic.authoring.rule_layout.counts import metrics
 from silkrein.schematic.authoring.rule_layout.loops import way_between
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.net_use import is_auto_name
+from silkrein.schematic.authoring.rule_layout.pulls import kept_wired
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.split_nets import real
 
@@ -274,3 +275,14 @@ def test_a_tangle_behind_a_clamp_is_named_on_the_far_side_only():
                 assert s.opt[f"R{i + 1}"]["left"] in m.nodes[f"R{i + 1}"].nets
             for r in ("J1", "D1"):
                 assert near not in s.opt.get(r, {}).get("lab", ())
+
+
+def test_a_supply_that_a_clamp_shares_with_its_connector_is_not_split():
+    """It has symbols. Only a signal is laid out as the piece at the connector and the rest."""
+    spec = written("J1 | USB | Connector:USB_C_Receptacle_USB2.0_16P | x\n"
+                   "D1 | USBLC6 | Power_Protection:USBLC6-2SC6 | x\n"
+                   "U1 | FT232RL | Interface_USB:FT232RL | x",
+                   "GND: J1.A1 D1.2 U1.7\nVBUS: J1.A4 D1.5 U1.20\n"
+                   "DP: J1.A6 D1.1 U1.15\nDM: J1.A7 D1.3 U1.16")
+    reading = Reading(spec)
+    assert set(kept_wired(Model(reading.source, reading), {"VBUS", "DP", "DM"})) == {"DP", "DM"}
