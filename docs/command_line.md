@@ -55,6 +55,13 @@ A router is judged by the DRC of the board it made: one run with `--no-verify` g
 `silkrein export_fab_package` gives code 1 when the board has DRC errors or open connections, although the package is written.
 `silkrein export` gives code 2 when a kind failed or nothing was written, and 3 when a kind was skipped.
 
+A tool whose result holds no pass or fail the command can read gives code 3, unless it is one of the
+tools that only do, describe or compute something (`JUDGES_NOTHING` in
+`packages/silkrein/src/silkrein/server/command/verdict.py`). A new tool starts with code 3. A check
+that had nothing to look at, such as one with no external connector on the board, gives code 3 too.
+`analyze_power_tree` is judged by its `rail_budget`, and `build_project` gives code 1 when the
+schematic's nets are not the spec's.
+
 The verdict is only as good as the tool's result: a check that misses a fault gives exit code 0.
 
 ## For an agent

@@ -1,8 +1,8 @@
 """One line and one exit code for a tool's result, and a result short enough to read (#875).
 
-The line says only what the result says. A result with no field that means pass or fail
-is ``DONE``; for a tool whose name says it checks something that is ``UNJUDGED``, with
-the exit code of a gap: a check whose answer this module cannot read is not a pass.
+The line says only what the result says. A result with no field this module can read as pass or
+fail is ``UNJUDGED``, with the exit code of a gap: an answer nobody read is not a pass. Only a
+tool named in ``JUDGES_NOTHING`` ends as ``DONE``, exit code 0, in that case.
 """
 from __future__ import annotations
 
@@ -20,23 +20,59 @@ EXIT_CODES = {
 
 Verdict = tuple[str, str, int]
 
-_GOOD = {"pass", "passed", "clean", "ok", "no_findings", "agree"}
-_BAD = {"fail", "failed", "findings", "violation", "violations", "blocked", "over"}
+_GOOD = {"pass", "passed", "clean", "ok", "no_findings", "agree", "clear", "clear pass",
+         "match_meets_bar", "bypass_meets_bar"}
+_BAD = {"fail", "failed", "findings", "violation", "violations", "blocked", "over", "clear fail",
+        "infeasible", "match_short_of_bar", "tune_the_antenna"}
 _OPEN = {"incomplete", "not_assessed", "partly_assessed", "unchecked", "unknown", "undetermined",
-         "unverified", "skipped"}
+         "unverified", "skipped", "no_rated_parts"}
 #: What a result calls the things it found wrong; the names in one row mean the same, and
 #: the first one present is counted.
 _WRONG = (("violations", "violation_count"), ("findings", "finding_count"),
           ("errors", "error_count"), ("mismatches", "mismatch_count"), ("conflicts",),
-          ("blockers",), ("unprotected",), ("crossings",), ("critical",))
+          ("blockers",), ("unprotected",), ("crossings",), ("critical",),
+          ("failed",))
+#: Names that are findings in a check, and may be plain facts in a tool that only describes.
+_WRONG_IN_A_CHECK = (("contention",), ("held_inactive",), ("floating",), ("problems",),
+                     ("drift",), ("stale",), ("blocked_parts",), ("flags",))
+#: A row of such a list that says the thing is in order, or was not judged, is no finding.
+_NO_FINDING = {"ok", "info", "pass", "unassessed", "unverifiable"}
 _LEFT_OUT = (("not_assessed",), ("not_checked", "unchecked"), ("undetermined",),
              ("not_compared",), ("uninspected",), ("unknown", "unknown_count"),
              ("unverified_refs", "unverifiable_count"), ("ratings_unchecked",),
-             ("undecided", "undecided_count"), ("waits_for_driver",))
+             ("undecided", "undecided_count"), ("waits_for_driver",),
+             ("unassessed", "unassessed_count"), ("rules_unverified",), ("rules_skipped",))
+#: How much a check looked at: none is no pass, whatever else it says.
+_LOOKED_AT = ("checked", "assessed", "checked_count", "compared", "checked_nets", "external_count",
+              "declared")
 #: Beside ``traceability.verdicts.VERDICT_FIELDS``, the list the design trace reads: false is a
 #: finding, null is "could not be judged".
-_MORE_VERDICT_FIELDS = ("all_ok", "in_sync", "coexistence_ok")
-_CHECKS = re.compile(r"^(check|verify|validate|audit|grade|enhanced_erc)_")
+_MORE_VERDICT_FIELDS = ("all_ok", "in_sync", "coexistence_ok", "link_closed", "beats_baseline")
+#: The tools whose ``ok`` is their verdict, not only a word that they ran.
+_OK_IS_VERDICT = {"check_design_records", "check_isolation_topology_tool", "check_mount_agreement",
+                  "check_part_selections", "derive_boot_sequence_tool", "diff_gerbers_vs_pcb",
+                  "openems_antenna_setup_check", "report_requirements_trace",
+                  "verify_boot_sequence_tool"}
+#: The tools that do, describe, compare or compute something and pass no verdict on the design.
+#: A tool that is not here and whose result cannot be read ends as ``UNJUDGED``, so a new one
+#: fails closed. Leave out every tool that finds faults, whatever its name.
+JUDGES_NOTHING = re.compile(
+    r"^(add|annotate|apply|attach|calculate|compare|connect|delete|derive|describe|design_nfc"
+    r"|download|enclosure_to|ensure|estimate|export|extract|fetch|find|generate|import|install"
+    r"|ipc|list|lookup|mirror|move|openems_(emit|export|fit|plan|simulate|synthesize)|place|plan"
+    r"|price|quote|record|register|remove|rename|render|resolve|rotate|save|search|select|size"
+    r"|start|stop|strip|suggest|synthesize)_"
+    r"|^(analyze_reflection_tool|antenna_to_touchstone|autorouter_diagnostics|board_summary"
+    r"|bom_variants_supported|build_pcb|build_project|build_status|component_heights"
+    r"|decide_architecture|diff_boards|diff_schematics|fanout|fmea_skeleton|frame_antenna_states"
+    r"|inspect_checkpoint|kicad_version|openems_antenna_in_product|openems_antenna_isolation"
+    r"|openems_measure_crosstalk|openems_rf_net_sparams|openems_simulate|openems_status"
+    r"|panelize_board"
+    r"|rank_thermal_via_arrays_tool|recommend_stackup|refine_region|repair_planes"
+    r"|report_board_craft|report_placement_channels|routability_diagnostics|route_rf_chain"
+    r"|router_backends|schematic_to_spec|segment_currents_tool|server_info"
+    r"|spice_backend_diagnostics|spice_compare_candidates|spice_simulate|spice_sweep_parameter"
+    r"|stitch_planes|sync_board_to_schematic|trace_requirements)$")
 
 
 def count(value: Any) -> int:
@@ -235,6 +271,46 @@ def _routed(r: dict) -> Verdict:
     return "CLEAN", why, CLEAN
 
 
+def _edges(r: dict) -> Verdict:
+    """``analyze_ibis_link_tool`` has one verdict per edge: ``ok`` or what is wrong with it."""
+    said = {name: str(row.get("verdict") or "no verdict")
+            for name, row in (r.get("edges") or {}).items()}
+    bad = [f"{name}: {why}" for name, why in said.items() if why != "ok"]
+    if bad or not said:
+        return ("FINDINGS", "; ".join(bad), FINDINGS) if bad else (
+            "INCOMPLETE", "no edge was judged", GAP)
+    return "CLEAN", f"{_names(list(said))}: ok", CLEAN
+
+
+def _probed(r: dict) -> Verdict:
+    """``diagnose_routability``: what the probe could not route is in ``summary``."""
+    left = (r.get("summary") or {}).get("nets_failed")
+    if left is None:
+        return "INCOMPLETE", "the probe gives no count of failed nets", GAP
+    return ("FINDINGS", f"{left} nets the probe could not route", FINDINGS) if left else (
+        "CLEAN", "the probe routed every net", CLEAN)
+
+
+def _built(r: dict) -> Verdict:
+    """``build_project`` can ship a schematic whose nets are not the spec's, as a report."""
+    nets = r.get("netlist_partition") or {}
+    if nets.get("ok") is False:
+        kinds = [f"{count(v)} {k}" for k, v in nets.items() if isinstance(v, list) and v]
+        return "FINDINGS", f"the nets are not the spec's: {', '.join(kinds)}", FINDINGS
+    return _general("build_project", r)
+
+
+def _designed(r: dict) -> Verdict:
+    """``synthesize_design``: ``ok`` says that a design came out; ``mask_check`` simulated it."""
+    word, why, code = _general("synthesize_design", r)
+    met = (r.get("mask_check") or {}).get("ok")
+    if code == FINDINGS or met is True:
+        return word, why, code
+    if met is False:
+        return "FINDINGS", "the simulated design misses its mask", FINDINGS
+    return "INCOMPLETE", "; ".join(filter(None, ("NOT ASSESSED: nothing was simulated", why))), GAP
+
+
 def _changed_board(r: dict, *, parity_ran: bool = False) -> Verdict:
     """An edit that ran DRC did what it was asked; the line says what DRC finds now. Only
     ``sync_board_to_schematic`` runs it with the schematic beside the board."""
@@ -253,6 +329,10 @@ _OWN: dict[str, Callable[[dict], Verdict]] = {
     "patch_route": _patched,
     "export_fab_package": _packed,
     "route_feedback": _adjusted,
+    "analyze_ibis_link_tool": _edges,
+    "diagnose_routability": _probed,
+    "build_project": _built,
+    "synthesize_design": _designed,
 }
 
 
@@ -263,37 +343,83 @@ def _present(r: dict, rows: tuple[tuple[str, ...], ...]) -> dict[str, Any]:
     return {k: r[k] for k in keys if k}
 
 
-def _general(name: str, r: dict) -> Verdict:
-    word = str(r.get("verdict") or r.get("status") or "").lower()
-    wrong = _present(r, _WRONG)
-    from silkrein.analysis.traceability.verdicts import VERDICT_FIELDS
-    fields = [k for k in (*VERDICT_FIELDS, *_MORE_VERDICT_FIELDS) if k in r]
-    flags = [k for k in fields if isinstance(r[k], bool)]
-    bad = [f"{count(v)} {k.replace('_count', 's')}" for k, v in wrong.items() if count(v)]
-    bad += [f"{k.replace('_', ' ')}: no" for k in flags if not r[k]]
-    if word in _BAD and not bad:
-        bad.append(f"the tool says {word}")
-    if r.get("ok") is False and not bad:
-        bad.append("the tool reports ok: false")
-    gaps = [f"{k.replace('_', ' ')}: {_names(v) if isinstance(v, list | tuple | dict) else v}"
+def _faults(value: Any) -> int:
+    """How many rows of a list of findings are findings; else :func:`count`."""
+    if not isinstance(value, list | tuple):
+        return count(value)
+    return sum(not (isinstance(v, dict) and v.get("severity") in _NO_FINDING) for v in value)
+
+
+class _Read:
+    """What one block of a result says: ``bad``, ``gaps``, and whether it judges at all."""
+
+    def __init__(self, r: dict, *, check: bool = True) -> None:
+        from silkrein.analysis.traceability.verdicts import VERDICT_FIELDS
+        if isinstance(r.get("counts"), dict):
+            r = {**r["counts"], **r}
+        word = next((r[k].lower() for k in ("verdict", "status", "decision")
+                     if isinstance(r.get(k), str)), "")
+        word = "undetermined" if word.startswith("too close to call") else word
+        wrong = _present(r, _WRONG + (_WRONG_IN_A_CHECK if check else ()))
+        fields = [k for k in (*VERDICT_FIELDS, *_MORE_VERDICT_FIELDS) if k in r]
+        self.word = word
+        self.bad = [f"{_faults(v)} {k.replace('_count', 's')}" for k, v in wrong.items()
+                    if _faults(v)]
+        self.bad += [f"{k.replace('_', ' ')}: no" for k in fields if r[k] is False]
+        if word in _BAD and not self.bad:
+            self.bad.append(f"the tool says {word}")
+        self.gaps = [
+            f"{k.replace('_', ' ')}: {_names(v) if isinstance(v, list | tuple | dict) else v}"
             for k, v in _present(r, _LEFT_OUT).items() if count(v)]
-    gaps += [f"{k.replace('_', ' ')}: not judged" for k in fields if r[k] is None]
-    if r.get("degraded"):
-        gaps.append("degraded: part of the check did not run")
-    if word in _OPEN and not gaps:
-        gaps.append(f"the tool says {word}")
+        self.gaps += [f"{k.replace('_', ' ')}: not judged" for k in fields if r[k] is None]
+        self.gaps += [f"{k.replace('_', ' ')}: none, so nothing was looked at" for k in _LOOKED_AT
+                      if check and k in r and r[k] is not None and r[k] is not True and not r[k]]
+        if r.get("degraded"):
+            self.gaps.append("degraded: part of the check did not run")
+        if word in _OPEN and not self.gaps:
+            self.gaps.append(f"the tool says {word}")
+        self.judges = bool(wrong or word in _GOOD | _BAD | _OPEN
+                           or any(isinstance(r[k], bool) for k in fields))
+
+
+def _inside(r: dict, depth: int = 2) -> list[tuple[str, _Read]]:
+    """The blocks of a result that judge something, for a result with no verdict of its own."""
+    out = []
+    for name, block in r.items():
+        if isinstance(block, dict):
+            read = _Read(block)
+            if read.judges:
+                out.append((name, read))
+            elif depth > 1:
+                out += _inside(block, depth - 1)
+    return out
+
+
+def _general(name: str, r: dict) -> Verdict:
+    does = bool(JUDGES_NOTHING.match(name))
+    own = _Read(r, check=not does)
+    bad, gaps, judged = own.bad, own.gaps, own.judges
+    if not judged and not does:
+        for block, read in _inside(r):
+            bad = bad + [f"{block}: {why}" for why in read.bad]
+            gaps = gaps + [f"{block}: {why}" for why in read.gaps]
+            judged = True
+    if r.get("ok") is False and not bad:
+        bad = ["the tool reports ok: false"]
+    gaps = gaps + [f"{k}: the solve is not to be trusted" for k, v in r.items()
+                   if isinstance(v, dict) and v.get("trusted") is False]
+    judged = judged or (name in _OK_IS_VERDICT and r.get("ok") is True)
     noted = [f"{count(r['warnings'])} warnings"] if count(r.get("warnings")) else []
     if bad:
         return "FINDINGS", "; ".join(bad + gaps + noted), FINDINGS
-    checks = bool(_CHECKS.match(name))
-    if gaps and (checks or wrong or fields or word):
+    if gaps:
         return "INCOMPLETE", "; ".join(gaps + noted), GAP
-    if word in _GOOD or wrong or flags:
+    if judged:
         return "CLEAN", "; ".join(["nothing wrong reported", *noted]), CLEAN
-    if checks:
-        said = f" ({word})" if word else ""
-        return "UNJUDGED", f"read the result{said}: it has no plain pass or fail", GAP
-    return "DONE", "; ".join(noted), CLEAN
+    if does:
+        return "DONE", "; ".join(noted), CLEAN
+    said = f" ({own.word})" if own.word else ""
+    return "UNJUDGED", f"read the result{said}: it has no plain pass or fail", GAP
 
 
 def judge(name: str, result: Any) -> Verdict:

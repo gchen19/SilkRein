@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -223,10 +224,71 @@ def test_a_wrong_word_is_refused_by_name(words, said):
     ("patch_route", {"ok": True, "open": 0, "new_errors": 1}, ("FINDINGS", 1)),
     ("patch_route", {"ok": True, "open": None, "new_errors": None}, ("INCOMPLETE", 3)),
     ("patch_route", {"ok": False, "open": None, "new_errors": None}, ("FAILED", 2)),
+    ("analyze_power_tree", {"rails": [], "rail_budget": {"status": "findings"}}, ("FINDINGS", 1)),
+    ("analyze_power_tree", {"rail_budget": {"status": "not_assessed"}}, ("INCOMPLETE", 3)),
+    ("analyze_power_tree", {"rail_budget": {"status": "no_findings"}}, ("CLEAN", 0)),
+    ("analyze_enable_tree", {"floating": [], "contention": [{"net": "EN"}]}, ("FINDINGS", 1)),
+    ("enhanced_erc_report", {"enable_tree": {"floating": [], "held_inactive": [{"ref": "U1"}]},
+                             "i2c_pullups": {"status": "no_findings"}}, ("FINDINGS", 1)),
+    ("check_connector_protection", {"ok": True, "unprotected": [], "external_count": 0},
+     ("INCOMPLETE", 3)),
+    ("check_isolation_topology_tool", {"ok": True, "checked": False}, ("INCOMPLETE", 3)),
+    ("diff_gerbers_vs_pcb", {"ok": True, "checks": []}, ("CLEAN", 0)),
+    ("diff_gerbers_vs_pcb", {"ok": False, "checks": []}, ("FINDINGS", 1)),
+    ("rf_link_budget", {"ok": True, "link_closed": True, "findings": [{"severity": "info"}]},
+     ("CLEAN", 0)),
+    ("openems_rf_net_sparams", {"ok": True, "health": {"trusted": False}}, ("INCOMPLETE", 3)),
+    ("tune_antenna_match", {"ok": True, "verdict": "match_short_of_bar"}, ("FINDINGS", 1)),
+    ("antenna_estimate", {"ok": True, "decision": "too close to call, run x"}, ("INCOMPLETE", 3)),
+    ("analyze_ibis_link_tool", {"ok": True, "edges": {"rising": {"verdict": "ring-back"}}},
+     ("FINDINGS", 1)),
+    ("analyze_ibis_link_tool", {"ok": True, "edges": {"rising": {"verdict": "ok"}}}, ("CLEAN", 0)),
+    ("diagnose_routability", {"ok": True, "summary": {"nets_failed": 2}}, ("FINDINGS", 1)),
+    ("synthesize_design", {"ok": True, "decision": "active"}, ("INCOMPLETE", 3)),
+    ("synthesize_design", {"ok": True, "mask_check": {"ok": False}}, ("FINDINGS", 1)),
+    ("build_project", {"ok": True, "netlist_partition": {"ok": False, "merged": [["A", "B"]]}},
+     ("FINDINGS", 1)),
+    ("build_project", {"ok": True, "netlist_partition": {"ok": True}}, ("DONE", 0)),
+    ("some_new_tool", {"ok": True, "budget": [{"over": True}]}, ("UNJUDGED", 3)),
 ])
 def test_the_verdict(name, result, expected):
     word, _, code = verdict.judge(name, result)
     assert (word, code) == expected
+
+
+def _derating(voltage_v):
+    parts = [{"ref": "C1", "value": "100nF", "symbol": "Device:C",
+              "footprint": "Capacitor_SMD:C_0603_1608Metric"}]
+    if voltage_v:
+        parts[0]["ratings"] = {"voltage_v": voltage_v}
+    nets = [{"name": "+3V3", "nodes": [["C1", "1"]]}, {"name": "GND", "nodes": [["C1", "2"]]}]
+    from silkrein.server.tools.analysis import check_derating_tool
+    return check_derating_tool({"parts": parts, "nets": nets})
+
+
+def test_derating_is_judged_by_its_severities_not_by_its_rows():
+    """``findings`` has a row for every part it assessed, the good ones too."""
+    from silkrein.server.command.verdict import judge
+
+    assert judge("check_derating_tool", _derating(None))[2] == 3
+    assert judge("check_derating_tool", _derating(2))[2] == 1
+    inside = _derating(50)
+    assert [f["severity"] for f in inside["findings"]] == ["ok"]
+    assert judge("check_derating_tool", inside)[2] != 1
+    whole = {**inside, "unassessed": [], "unassessed_count": 0}
+    assert judge("check_derating_tool", whole)[2] == 0
+
+
+def test_a_tool_that_finds_faults_never_ends_as_done():
+    """An unreadable result gives exit code 0 only for a tool listed as judging nothing."""
+    from silkrein.server.command.verdict import JUDGES_NOTHING
+
+    finds = re.compile(r"^(check|verify|validate|audit|grade|analyze|enhanced_erc|dft|triage"
+                       r"|inspect|report_(bga|req)|explain|diagnose|safety|copper_balance"
+                       r"|openems_(antenna_(gate|self|setup)|check|chip))")
+    listed = {n for n in registered() if JUDGES_NOTHING.match(n)}
+    assert {n for n in listed if finds.match(n)} == {
+        "analyze_reflection_tool", "inspect_checkpoint"}      # numbers; a saved file
 
 
 def test_a_parity_difference_is_a_finding_of_verify():
