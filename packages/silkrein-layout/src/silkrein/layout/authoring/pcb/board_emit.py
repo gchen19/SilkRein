@@ -9,6 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple, Optional
 
+from silkrein.core.authoring.board_record import write_text
 from silkrein.core.authoring.board_spec import (
     assign_planes,
     resolve_stackup,
@@ -281,7 +282,7 @@ def build_pcb(
 
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("\n".join(lines) + "\n")
+    write_text(out, "\n".join(lines) + "\n")
 
     result = _pcb_result(
         out=out, circuit=circuit, emit_project=emit_project, pour_skipped=pour_skipped,
