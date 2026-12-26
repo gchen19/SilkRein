@@ -1,5 +1,10 @@
 # Co-developing KiCadRoutingTools + SilkRoute (submodule, 2026-06-13)
 
+> **2026-12-26 (#908): superseded.** The fork is retired. The submodule is the official
+> KRT at a release tag, and our engine changes are patch files in silkrein-route
+> (`autorouter/krt_patches/README.md` has the steps). Everything below is history, except
+> the CI section, which still describes `.github/actions/setup-krt`.
+
 > **2026-09-06 (SR-1450):** the submodule now tracks fork branch **`silkroute-0.22`** =
 > upstream **v0.22.0 unmodified** (+ `FORK.md`). The old `silkroute` line (0.18.2 + 51
 > fork commits) is history; see `FORK.md` in the submodule for what it carried and why

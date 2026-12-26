@@ -487,14 +487,15 @@ Unlabelled priority is the normal case — don't label everything.
   with `text=True`. Defensive-decode before concatenating, or `TypeError`
   masks the real timeout reason.
 - **KiCadRoutingTools (the KRT diagnostic/cooperative router) is a git
-  submodule** at `references/KiCadRoutingTools` (fork
-  `gchen19/KiCadRoutingTools-silkroute`, branch `silkroute`, of
-  drandyhaas/KiCadRoutingTools). **Provision a checkout with one command:**
+  submodule** at `references/KiCadRoutingTools`: the official
+  drandyhaas/KiCadRoutingTools at a release tag, no longer a fork (#908).
+  **Provision a checkout with one command:**
   `kicad_mcp/.venv/bin/python .github/provision_krt.py` (SR-1619). It inits the
-  submodule at the gitlink, links a shared deps venv, and copies a cached
+  submodule at the gitlink, applies our patches, links a shared deps venv, and copies a cached
   `grid_router.so` from `~/.cache/silkroute/krt`, then verifies with a real
   route. That is ~10 s on a fresh worktree, or ~40 s when the rust core has to
-  be built. To co-develop KRT, point
-  `KICAD_ROUTING_TOOLS_DIR` at the submodule and use the two-step
-  commit-KRT-then-bump-pointer flow — see
-  `design/krt_submodule_codev_2026-06-13.md`.
+  be built. `git submodule update` alone gives KRT without the patches, and
+  `krt_pin_status` then says the pin does not match. Never edit the submodule
+  in place: a change to KRT's engine is a patch file in
+  `silkrein/route/autorouter/krt_patches/` (its README has the steps, also for a
+  new KRT version), and anything that can live in SilkRein lives there.

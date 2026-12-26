@@ -17,6 +17,9 @@ per tree and shares the rest:
    resolved KRT *is* the pinned submodule at the pinned sha. The artifacts
    the later steps leave in it go into its ``info/exclude`` (SR-2038), so a
    provisioned submodule stays clean and `git status` does not read it as work.
+   **Patches** — then SilkRein's engine changes go on top of the official KRT
+   (``krt_patches`` in silkrein-route, #908); a move of the pin takes them off
+   first. A file edited by hand on top of them is refused, not overwritten.
 2. **Deps venv** — one shared venv per ``(python cache_tag, requirements.txt
    hash)`` under the cache root, checked with the imports KRT's
    ``startup_checks`` actually makes (``import scipy`` is not a deps check,
@@ -52,6 +55,7 @@ import argparse
 import contextlib
 import fcntl
 import hashlib
+import importlib.util
 import json
 import os
 import platform
@@ -64,6 +68,8 @@ import time
 from pathlib import Path
 
 SUBMODULE_REL = "references/KiCadRoutingTools"
+KRT_PATCHES_REL = ("packages/silkrein-route/src/silkrein/route/autorouter/"
+                   "krt_patches/__init__.py")
 FIXTURE_PCB_REL = "kicad_mcp/examples/phase15_placement/buck_global.kicad_pcb"
 
 #: The imports KRT's ``py_router/startup_checks.check_python_dependencies``
@@ -88,6 +94,7 @@ PROVISIONED_ARTIFACTS = (
     "/.venv",
     "/.venv.broken-*",
     "/rust_router/grid_router.so",
+    "/.silkrein-patches.json",
 )
 
 EXIT_OK, EXIT_FAIL, EXIT_REFUSED = 0, 1, 2
@@ -188,6 +195,13 @@ def ensure_submodule(repo_root: Path, sub: Path, pin: str) -> str:
     if head == pin:
         return f"already at the pin {pin[:8]}"
     if head is not None:
+        # Our own patches are not somebody's work: take them off before the move.
+        # Hand edits on top of them are, and krt_patches refuses those itself.
+        krt_patches = load_krt_patches(repo_root)
+        try:
+            krt_patches.unapply(sub)
+        except krt_patches.PatchError as exc:
+            raise Refused(str(exc)) from exc
         dirty = _git("status", "--porcelain", "--untracked-files=no", cwd=sub)
         if dirty:
             raise Refused(
@@ -198,7 +212,15 @@ def ensure_submodule(repo_root: Path, sub: Path, pin: str) -> str:
         if users:
             raise Refused(f"{sub} is in use by running processes; not moving "
                           "it from under them:\n  " + "\n  ".join(users))
-    _run(["git", "submodule", "update", "--init", "--", SUBMODULE_REL],
+    url = _git("config", "--file", ".gitmodules", "--get",
+               f"submodule.{SUBMODULE_REL}.url", cwd=repo_root)
+    if head is not None:
+        _git("remote", "set-url", "origin", url, cwd=sub)
+    # The address for this call only. ``git submodule sync`` would write it to the
+    # config that every worktree shares, and one still at an older pin (a commit of
+    # our former fork, #908) could then no longer fetch it.
+    _run(["git", "-c", f"submodule.{SUBMODULE_REL}.url={url}",
+          "submodule", "update", "--init", "--", SUBMODULE_REL],
          cwd=repo_root, timeout=900)
     now = submodule_head(sub)
     if now != pin:
@@ -206,6 +228,32 @@ def ensure_submodule(repo_root: Path, sub: Path, pin: str) -> str:
                              f"not the pin {pin}")
     return (f"checked out {pin[:8]}" if head is None
             else f"moved {head[:8]} -> {pin[:8]}")
+
+
+def load_krt_patches(repo_root: Path):
+    """``krt_patches`` of the tree being provisioned, by path: the interpreter's
+    installed silkrein may belong to another checkout."""
+    path = repo_root / KRT_PATCHES_REL
+    if not path.exists():                    # a tree from before the patches
+        path = Path(__file__).resolve().parents[1] / KRT_PATCHES_REL
+    spec = importlib.util.spec_from_file_location("silkrein_krt_patches", path)
+    if spec is None or spec.loader is None or not path.exists():
+        message = f"{path} is missing; this tree cannot patch KRT"
+        raise ProvisionError(message)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def ensure_patches(repo_root: Path, sub: Path) -> str:
+    """The pin is the official KRT; SilkRein's engine changes go on top (#908)."""
+    krt_patches = load_krt_patches(repo_root)
+    try:
+        return krt_patches.apply(sub)
+    except krt_patches.PatchError as exc:
+        kind = Refused if krt_patches.status(sub)["state"] == krt_patches.EDITED \
+            else ProvisionError
+        raise kind(str(exc)) from exc
 
 
 def exclude_artifacts(sub: Path) -> str:
@@ -482,6 +530,7 @@ def main(argv: list[str] | None = None) -> int:
         _log(f"tree {repo_root}  pin {pin[:12]}  cache {root}")
         step("submodule", ensure_submodule, repo_root, sub, pin)
         step("exclude", exclude_artifacts, sub)
+        step("patches", ensure_patches, repo_root, sub)
         venv = step("deps venv", ensure_shared_venv, root, sub)
         step(".venv", link_venv, sub, venv)
         step("rust core", ensure_core, root, sub, sub / ".venv/bin/python")

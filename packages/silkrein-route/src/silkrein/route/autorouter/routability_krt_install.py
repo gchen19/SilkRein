@@ -10,6 +10,8 @@ import subprocess
 from pathlib import Path
 from typing import Optional
 
+from . import krt_patches
+
 # --- KRT install discovery --------------------------------------------------
 
 _DEFAULT_KRT_DIR = Path.home() / ".local/opt/KiCadRoutingTools"
@@ -30,8 +32,9 @@ def _has_rust_core(d: Path) -> bool:
 
 def _inrepo_krt() -> Optional[Path]:
     """The vendored submodule (CLAUDE.md: ``references/KiCadRoutingTools``), found
-    by walking up from this file. This is the co-developed fork (branch
-    ``silkrein``); prefer it over a possibly-stale ``~/.local/opt`` install."""
+    by walking up from this file. It is the official KRT at the commit this tree
+    pins, with SilkRein's patches (:mod:`krt_patches`) applied when it was
+    provisioned; prefer it over a possibly-stale ``~/.local/opt`` install."""
     for base in Path(__file__).resolve().parents:
         cand = base / "references" / "KiCadRoutingTools"
         if cand.exists():
@@ -100,6 +103,19 @@ def _krt_pin_shas(sub: Path) -> tuple[str | None, str | None]:
     except (OSError, ValueError):
         return (None, head)
     return (_git("rev-parse", f"HEAD:{rel}", cwd=Path(root)), head)
+
+
+def _note_patches(out: dict, sub: Path) -> None:
+    """At the pinned commit, the pin still is not what SilkRein was tested with until
+    its patches are on (#908): ``git submodule update`` alone gives plain KRT."""
+    st = krt_patches.status(sub)
+    out["patches"] = st["state"]
+    if st["state"] in (krt_patches.APPLIED, krt_patches.NOT_NEEDED):
+        out["matches"] = True
+        return
+    out["reason"] = (f"{sub} is KRT v{out['resolved_version']} without SilkRein's current "
+                     f"patches ({st['detail'] or 'none applied'})")
+    out["remedy"] = "kicad_mcp/.venv/bin/python .github/provision_krt.py"
 
 
 def krt_pin_status(resolved: Path | None = None) -> dict:
@@ -193,7 +209,7 @@ def krt_pin_status(resolved: Path | None = None) -> dict:
                 "git submodule update --init references/KiCadRoutingTools && "
                 "python references/KiCadRoutingTools/build_router.py")
             return out
-        out["matches"] = True
+        _note_patches(out, sub)
         return out
     if env:
         out["reason"] = (
@@ -228,6 +244,9 @@ def krt_pin_warning(resolved: Path | None = None) -> str | None:
             f"commit pins {st['pinned_sha'][:8]}. Routing verdicts differ "
             f"between KRT versions, so treat this run as "
             f"unpinned. Remedy: {st['remedy']}")
+    if st.get("patches"):
+        return (f"KRT PATCHES MISSING: {st['reason']}. Routing differs without them, so "
+                f"treat this run as unpinned. Remedy: {st['remedy']}")
     pv = st.get("pinned_version")
     pinned = st["pinned"] + (f" (v{pv})" if pv and pv != "unknown" else "")
     return (

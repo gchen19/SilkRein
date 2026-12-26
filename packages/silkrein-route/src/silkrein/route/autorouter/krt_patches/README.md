@@ -1,0 +1,42 @@
+# SilkRein's changes to KiCadRoutingTools
+
+SilkRein uses the official [KiCadRoutingTools](https://github.com/drandyhaas/KiCadRoutingTools) (KRT, MIT licence)
+at the version `references/KiCadRoutingTools` pins. The few changes its engine needs are the patch files here, one per
+topic, in a folder named for the KRT version they fit. Everything else of ours talks to KRT from outside and lives in
+SilkRein.
+
+| patch (0.25.0) | what goes wrong without it |
+|---|---|
+| `01` route.py is one module | `route.py` loads twice, and the guard against a plane finalize inside a plane finalize reads the wrong copy |
+| `02` nested scope | a repair step's one-net summary replaces the count of the whole run |
+| `03` stop file in every phase | a run at its time limit goes on and is killed without writing its board |
+| `04` rule minimum at necks | tracks near pads and narrowed pairs go below the net's own minimum width |
+| `05` ball-grid escape | pair legs and single-layer escapes graze the part's own balls and count as escaped |
+| `06` no layer sets on copper | a segment on `*.Cu` can be written, and KiCad cannot open that board |
+| `07` soft costs | `route_with_intent` has no way to make a region cost more |
+
+Each patch brings its own test, which lands in the KRT tree under `tests/`.
+
+## Use
+
+`.github/provision_krt.py` applies them, and so does CI. For a KRT checkout of your own:
+
+    python -m silkrein.route.autorouter.krt_patches status  <krt tree>
+    python -m silkrein.route.autorouter.krt_patches apply   <krt tree>
+    python -m silkrein.route.autorouter.krt_patches unapply <krt tree>
+
+`apply` changes nothing unless every patch fits. A file somebody edited on top of a patch is refused, never overwritten.
+A KRT version without a folder here runs unpatched.
+
+## Move to a new KRT version
+
+1. Clone KRT, check out the old version, `apply` the old patches one by one with a commit each (or use
+   `git am`-style commits you kept), then rebase those commits onto the new tag. Drop a commit when upstream has the fix:
+   its test then passes without it.
+2. Run the patches' tests and the KRT tests of the files they touch.
+3. `python -m silkrein.route.autorouter.krt_patches export <clone> <new tag> <this folder>/<new version>` writes the new
+   series, one file per commit.
+4. Move the pin of `references/KiCadRoutingTools` to the new tag, delete the old folder, and measure:
+   `design/router_bench/` has the record of each earlier move.
+
+Report a fault of KRT itself upstream, with steps that work on a plain KRT checkout.

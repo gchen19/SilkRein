@@ -7,5 +7,5 @@
 	url = https://github.com/Circuit-Digest/MLX90640-Thermal-Camera.git
 [submodule "references/KiCadRoutingTools"]
 	path = references/KiCadRoutingTools
-	url = https://github.com/gchen19/KiCadRoutingTools-silkroute.git
-	branch = silkroute
+	url = https://github.com/drandyhaas/KiCadRoutingTools.git
+	ignore = dirty

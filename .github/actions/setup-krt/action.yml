@@ -48,16 +48,19 @@ runs:
       # No `--depth`: the superproject pins a specific sha that is generally
       # not a branch tip, and a shallow fetch cannot check one out.
       #
-      # The fork is public (https://github.com/gchen19/KiCadRoutingTools-silkroute),
-      # so no credentials are needed.
+      # It is the official KRT, which is public: no credentials are needed.
+      # SilkRein's own engine changes go on top as patch files (#908).
       run: |
         set -euo pipefail
         if ! git submodule update --init references/KiCadRoutingTools; then
-          echo "::error::could not check out references/KiCadRoutingTools. Check that https://github.com/gchen19/KiCadRoutingTools-silkroute is reachable and carries the pinned sha. See design/krt_submodule_codev_2026-06-13.md."
+          echo "::error::could not check out references/KiCadRoutingTools. Check that https://github.com/drandyhaas/KiCadRoutingTools is reachable and carries the pinned sha."
           exit 1
         fi
         git submodule status references/KiCadRoutingTools
         echo "pinned VERSION: $(cat references/KiCadRoutingTools/VERSION)"
+        # A failure here is a failure: unpatched KRT routes differently.
+        python3 packages/silkrein-route/src/silkrein/route/autorouter/krt_patches/__init__.py \
+          apply references/KiCadRoutingTools
 
     - name: Ensure the Rust toolchain is on PATH (cargo fallback)
       shell: bash

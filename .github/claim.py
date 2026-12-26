@@ -985,14 +985,17 @@ SUBMODULE_PROVISIONING_ARTIFACTS = (
     ".venv",
     ".venv.broken-*",
     "rust_router/grid_router.so",
+    ".silkrein-patches.json",
 )
 
 
 def _porcelain_v2(path: str) -> list[str] | None:
     """``git status --porcelain=v2 -z`` entries (type 2's origPath folded into
     its own entry), or None when git could not answer."""
-    st = _git(["status", "--porcelain=v2", "-z", "--untracked-files=normal"],
-              path)
+    # .gitmodules says ``ignore = dirty`` for KRT, whose tree carries our patches
+    # (#908). Work somebody left in there must still be seen before a tree is reaped.
+    st = _git(["status", "--porcelain=v2", "-z", "--untracked-files=normal",
+               "--ignore-submodules=none"], path)
     if st.returncode != 0:
         return None
     tokens = st.stdout.split("\0")
@@ -1014,6 +1017,23 @@ def _is_provisioning_artifact(rel: str) -> bool:
                for pat in SUBMODULE_PROVISIONING_ARTIFACTS)
 
 
+def _patched_files(path: str) -> set[str]:
+    """Files of a submodule that are exactly as SilkRein's patches left them, by the
+    stamp ``krt_patches`` wrote (#908): provisioning, not work. A file edited on top
+    of a patch no longer has the stamped hash, so it still counts."""
+    try:
+        with open(os.path.join(path, ".silkrein-patches.json"), encoding="utf-8") as fh:
+            files = json.load(fh)["files"]
+        out = set()
+        for rel, digest in files.items():
+            with open(os.path.join(path, rel), "rb") as fh:
+                if hashlib.sha256(fh.read()).hexdigest() == digest:
+                    out.add(rel)
+    except (OSError, ValueError, KeyError, AttributeError, TypeError):
+        return set()
+    return out
+
+
 def _uncommitted_paths(path: str, *, in_submodule: bool = False) -> list[str] | None:
     """Every path under `path` that holds work git has not committed.
 
@@ -1024,10 +1044,11 @@ def _uncommitted_paths(path: str, *, in_submodule: bool = False) -> list[str] | 
     modified (porcelain v2 sub-state ``S..U``), so it used to count as a file.
     Its untracked list is now inspected — recursively, so a nested submodule
     gets the same treatment — and it counts only for what is NOT on the
-    allow-list. A submodule whose commit moved (``SC..``), whose tracked files
-    changed (``S.M.``) or whose change is staged in the superproject still
-    counts, whole. The allow-list applies only inside a submodule; the
-    superproject's own untracked files are never filtered.
+    allow-list. Changed tracked files inside it are listed the same way, except the
+    ones that are just as our KRT patches left them (:func:`_patched_files`, #908).
+    A submodule whose commit moved (``SC..``) or whose change is staged in the
+    superproject still counts, whole. The allow-list applies only inside a submodule;
+    the superproject's own untracked files are never filtered.
 
     None means git could not answer.
     """
@@ -1035,18 +1056,21 @@ def _uncommitted_paths(path: str, *, in_submodule: bool = False) -> list[str] | 
     if entries is None:
         return None
     dirt: list[str] = []
+    patched = _patched_files(path) if in_submodule else set()
     for e in entries:
         kind = e[:1]
         if kind == "?":
             rel = e[2:]
-            if in_submodule and _is_provisioning_artifact(rel):
+            if in_submodule and (rel in patched or _is_provisioning_artifact(rel)):
                 continue
             dirt.append(rel)
         elif kind == "1":
             parts = e.split(" ", 8)
             xy, sub, rel = parts[1], parts[2], parts[8]
-            if sub == "S..U" and xy == ".M":
-                # Only untracked content inside the submodule: look inside.
+            if rel in patched and xy == ".M":
+                continue
+            if sub in {"S..U", "S.M.", "S.MU"} and xy == ".M":
+                # Uncommitted content inside the submodule, its commit unmoved: look inside.
                 inner = _uncommitted_paths(os.path.join(path, rel),
                                            in_submodule=True)
                 if inner is None:        # could not tell -> count it, as before

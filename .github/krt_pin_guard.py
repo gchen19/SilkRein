@@ -20,12 +20,12 @@ Two rules, both about what the PR would land:
     alone does not claim one.
 
 The first rule is the one that would have stopped SR-1916. The second would not
-have: each fork line (``silkroute-0.22``, ``silkroute-0.22.1``) is an upstream
-tag plus fork commits, so v0.22.1 -> v0.22.0 reads as DIVERGED, not backward.
-Ancestry catches a stale pointer only within one line.
+have: until #908 the pin was a fork whose lines were an upstream tag plus fork
+commits, so v0.22.1 -> v0.22.0 read as DIVERGED. Pinned to the official KRT, an
+older tag is an ancestor and does read as backward.
 
 Direction needs the submodule's history, which the lint lane does not check out
-(the fork is private). So it is asked of the local submodule when its objects
+(it checks out no submodules). So it is asked of the local submodule when its objects
 are present and of GitHub's compare API otherwise; when neither can answer the
 guard says so and holds the PR to the first rule only.
 

@@ -1,0 +1,161 @@
+"""SilkRein's KRT changes as patch files on the official KRT (#908)."""
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+import pytest
+from silkrein.route.autorouter import krt_patches as kp
+from silkrein.route.autorouter import routability_krt_install as install
+
+
+def _git(cwd: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+        cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def _body(first: str, last: str) -> str:
+    """Long enough that a change to the last line is not in the first line's context."""
+    return "\n".join([first, *(f"line {i}" for i in range(9)), last, ""])
+
+
+@pytest.fixture
+def krt(tmp_path) -> tuple[Path, Path]:
+    """A tiny KRT repository at version 1.0 and a two-patch series for it. The second
+    patch changes a file the first one changed, and adds one."""
+    tree = tmp_path / "krt"
+    tree.mkdir()
+    _git(tree, "init", "-q", "-b", "main")
+    (tree / "VERSION").write_text("1.0\n")
+    (tree / "a.py").write_text(_body("one", "three"))
+    _git(tree, "add", ".")
+    _git(tree, "commit", "-qm", "base")
+    _git(tree, "tag", "v1.0")
+    work = tmp_path / "work"
+    _git(tmp_path, "clone", "-q", str(tree), str(work))
+    (work / "a.py").write_text(_body("ONE", "three"))
+    _git(work, "commit", "-qam", "First change\n\nWhy it is there.\n\nSigned-off-by: x <x@y>")
+    (work / "a.py").write_text(_body("ONE", "THREE"))
+    (work / "new.py").write_text("new\n")
+    _git(work, "add", ".")
+    _git(work, "commit", "-qm", "Second change")
+    root = tmp_path / "series"
+    kp.export(work, "v1.0", root / "1.0")
+    return tree, root
+
+
+def test_export_writes_one_named_patch_per_commit_without_trailers(krt):
+    _tree, root = krt
+    names = [p.name for p in kp.series("1.0", root)]
+    assert names == ["01-first-change.patch", "02-second-change.patch"]
+    text = (root / "1.0" / names[0]).read_text()
+    assert text.startswith("First change\n\nWhy it is there.\n\n---\n")
+    assert "Signed-off-by" not in text
+
+
+def test_apply_then_unapply_gives_the_original_tree_back(krt):
+    tree, root = krt
+    assert kp.status(tree, root)["state"] == kp.NOT_APPLIED
+    kp.apply(tree, root)
+    assert (tree / "a.py").read_text() == _body("ONE", "THREE")
+    assert (tree / "new.py").exists()
+    assert kp.status(tree, root)["state"] == kp.APPLIED
+    assert "already" in kp.apply(tree, root)
+    kp.unapply(tree)
+    assert _git(tree, "status", "--porcelain") == ""
+
+
+def test_a_patch_that_does_not_fit_changes_nothing(krt):
+    tree, root = krt
+    (tree / "a.py").write_text(_body("one", "something else"))   # only patch two fails
+    before = (tree / "a.py").read_text()
+    with pytest.raises(kp.PatchError, match="02-second-change"):
+        kp.apply(tree, root)
+    assert (tree / "a.py").read_text() == before
+    assert not (tree / kp.STAMP).exists()
+
+
+def test_a_hand_edit_on_top_is_refused_both_ways(krt):
+    tree, root = krt
+    kp.apply(tree, root)
+    (tree / "a.py").write_text(_body("ONE", "THREE") + "mine\n")
+    assert kp.status(tree, root)["state"] == kp.EDITED
+    for call in (lambda: kp.apply(tree, root), lambda: kp.unapply(tree)):
+        with pytest.raises(kp.PatchError, match=r"a\.py"):
+            call()
+    assert (tree / "a.py").read_text() == _body("ONE", "THREE") + "mine\n"
+
+
+def test_patches_undone_by_git_can_be_applied_again(krt):
+    """``git checkout .`` and ``git submodule update --force`` leave the stamp behind."""
+    tree, root = krt
+    kp.apply(tree, root)
+    _git(tree, "checkout", "--", ".")
+    assert kp.status(tree, root)["state"] == kp.STALE
+    kp.apply(tree, root)
+    assert kp.status(tree, root)["state"] == kp.APPLIED
+    assert (tree / "a.py").read_text() == _body("ONE", "THREE")
+
+
+def test_a_changed_series_replaces_the_old_one(krt):
+    tree, root = krt
+    kp.apply(tree, root)
+    kp.series("1.0", root)[1].unlink()
+    assert kp.status(tree, root)["state"] == kp.STALE
+    kp.apply(tree, root)
+    assert (tree / "a.py").read_text() == _body("ONE", "three")
+    assert not (tree / "new.py").exists()
+
+
+def test_a_tree_inside_another_repository_is_patched(krt, tmp_path):
+    """Run below a repository's root, ``git apply`` skips the files and exits 0."""
+    tree, root = krt
+    outer = tmp_path / "outer"
+    plain = outer / "krt"
+    plain.mkdir(parents=True)
+    _git(outer, "init", "-q")
+    for name in ("VERSION", "a.py"):
+        (plain / name).write_bytes((tree / name).read_bytes())
+    kp.apply(plain, root)
+    assert (plain / "a.py").read_text() == _body("ONE", "THREE")
+
+
+def test_a_version_without_a_series_needs_none(krt):
+    tree, root = krt
+    (tree / "VERSION").write_text("9.9\n")
+    assert kp.status(tree, root)["state"] == kp.NOT_NEEDED
+    kp.apply(tree, root)
+    assert (tree / "a.py").read_text() == _body("one", "three")
+
+
+def test_an_unpatched_pin_is_not_called_the_pin(krt, monkeypatch):
+    """``git submodule update`` alone gives the right commit and plain KRT."""
+    tree, root = krt
+    head = _git(tree, "rev-parse", "HEAD")
+    monkeypatch.delenv("KICAD_ROUTING_TOOLS_DIR", raising=False)
+    monkeypatch.setattr(install, "_inrepo_krt", lambda: tree)
+    monkeypatch.setattr(install, "_krt_pin_shas", lambda _sub: (head, head))
+    real = kp.status
+    monkeypatch.setattr(install.krt_patches, "status", lambda t, _root=None: real(t, root))
+    assert install.krt_pin_status(tree)["matches"] is False
+    warning = install.krt_pin_warning(tree)
+    assert "PATCHES MISSING" in warning
+    assert "provision_krt.py" in warning
+    kp.apply(tree, root)
+    assert install.krt_pin_status(tree)["matches"] is True
+    assert install.krt_pin_warning(tree) is None
+
+
+def test_the_shipped_series_fits_its_names():
+    """Every shipped patch says why it exists, and carries no local path."""
+    versions = [d for d in kp.HERE.iterdir() if d.is_dir() and d.name[0].isdigit()]
+    assert versions
+    for d in versions:
+        patches = kp.series(d.name)
+        assert [p.name[:2] for p in patches] == [f"{i:02d}" for i in range(1, len(patches) + 1)]
+        for p in patches:
+            head = p.read_text().split("\n---\n", 1)[0]
+            assert len(head.splitlines()) >= 3, f"{p.name}: no reason given"
+            assert "/home/" not in p.read_text()
+            assert "/tmp/" not in p.read_text()

@@ -1,0 +1,644 @@
+Soft costs: regions that cost more to cross
+
+--soft-costs takes corridors and soft keep-outs from a file; route_with_intent
+needs it. Was #220 and #355 in the fork.
+
+---
+diff --git a/py_router/global_plan.py b/py_router/global_plan.py
+index 501f6274d631eb7411ff0f77ffeb397f169ec971..0e4718e008b8882aad17b913f1e14d88484658c2 100644
+--- a/py_router/global_plan.py
++++ b/py_router/global_plan.py
+@@ -68,6 +68,7 @@ import numpy as np
+ 
+ import env_knobs
+ from bresenham_utils import walk_line
++from intent_costs import add_intent_source  # SilkRoute #220
+ 
+ 
+ def global_plan_knobs() -> dict:
+@@ -1252,6 +1253,9 @@ def add_plan_source(ghosts, config, net_id, routed_net_ids):
+     actual vacated corridor outranks the prediction, and sum mode would
+     double-charge). Returns the input unchanged when the plan is off/empty.
+     """
++    # SilkRoute #220: external --soft-costs regions ride the same fold, so
++    # every routing-context build site prices them (inert when none loaded).
++    ghosts = add_intent_source(ghosts, config, net_id)
+     plan = getattr(config, '_global_plan', None)
+     if plan is None or not plan.reservations:
+         return ghosts
+diff --git a/py_router/intent_costs.py b/py_router/intent_costs.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2e7b6d66653fd7895993e0fe555abedc776c77a9
+--- /dev/null
++++ b/py_router/intent_costs.py
+@@ -0,0 +1,223 @@
++"""External soft-cost regions (``--soft-costs <json>``, SilkRoute #220).
++
++A routing intent written outside KRT (SilkRoute's ``route_with_intent``) can
++ask for two kinds of soft region:
++
++* **corridor** -- cheap for its own nets (``owners``), a cost for every other
++  net. KRT's ghost composition only adds non-negative costs, so "cheap for the
++  owners" is said the one way it can be: every other net pays ``cost_mm``.
++* **keepout** -- a cost for the nets it names (``applies_to``), or for every
++  net when ``applies_to`` is null.
++
++They are folded into the same ``merge_track_proximity_costs`` ghost dict the
++global plan's corridor reservations use (``global_plan.add_plan_source``
++calls :func:`add_intent_source` first), so every routing-context build site
++gets them without its own hook. Keys are ``('intent', i)``.
++
++File format (JSON)::
++
++    {"regions": [{"name": "...", "kind": "corridor" | "keepout",
++                  "layers": ["F.Cu"] | ["*"],
++                  "polygon_mm": [[x, y], ...],
++                  "cost_mm": 1.0,
++                  "owners": ["NET", ...],
++                  "applies_to": ["NET", ...] | null}]}
++
++Units: ``cost_mm`` is a mm-equivalent per-cell cost, converted with
++``config.cell_cost`` like every other proximity knob. A cell is in a region
++when its centre (``gx * grid_step``, ``gy * grid_step``) is inside the polygon
++or on its boundary.
++
++The regions are process-global (:func:`load`): ``batch_route`` re-enters
++itself for reconcile and repair sub-runs, and those must price the same
++regions. Rasterized rows are cached per ``(grid_step, layers)``.
++"""
++from __future__ import annotations
++
++import json
++
++import numpy as np
++
++_REGIONS: list = []          # [{kind, layers, polygon, cost_mm, owners, applies_to}]
++_ROWS: dict = {}             # (grid_step, layers tuple) -> {i: ndarray (N, 4)}
++
++
++def clear():
++    _REGIONS.clear()
++    _ROWS.clear()
++
++
++def load(path, pcb_data, verbose=True):
++    """Read ``path`` and resolve its net names against ``pcb_data``'s nets.
++    Returns the number of regions loaded. Unknown nets are dropped from a
++    region's owner / payer list (and reported)."""
++    clear()
++    with open(path, encoding="utf-8") as f:
++        doc = json.load(f)
++    by_name = {}
++    for nid, net in pcb_data.nets.items():
++        if net.name:
++            by_name.setdefault(net.name, nid)
++    unknown = set()
++
++    def _ids(names):
++        out = set()
++        for n in names or ():
++            if n in by_name:
++                out.add(by_name[n])
++            else:
++                unknown.add(n)
++        return frozenset(out)
++
++    for r in doc.get("regions") or []:
++        kind = r.get("kind")
++        if kind not in ("corridor", "keepout"):
++            raise ValueError(f"--soft-costs: region {r.get('name')!r} has kind "
++                             f"{kind!r} (want corridor or keepout)")
++        poly = [(float(x), float(y)) for x, y in r["polygon_mm"]]
++        if len(poly) < 3:
++            raise ValueError(f"--soft-costs: region {r.get('name')!r} needs >= 3 points")
++        applies = r.get("applies_to")
++        _REGIONS.append({
++            "name": r.get("name", f"region{len(_REGIONS)}"),
++            "kind": kind,
++            "layers": tuple(r.get("layers") or ("*",)),
++            "polygon": poly,
++            "cost_mm": float(r.get("cost_mm", 1.0)),
++            "owners": _ids(r.get("owners")),
++            "applies_to": None if applies is None else _ids(applies),
++        })
++    if verbose:
++        print(f"Soft-cost regions: {len(_REGIONS)} loaded from {path}"
++              + (f" (unknown nets dropped: {sorted(unknown)})" if unknown else ""))
++        for i, reg in enumerate(_REGIONS):
++            who = (f"owners {len(reg['owners'])}" if reg["kind"] == "corridor"
++                   else ("all nets" if reg["applies_to"] is None
++                         else f"{len(reg['applies_to'])} net(s)"))
++            print(f"  [soft-cost {i}] {reg['kind']} {reg['name']!r} on "
++                  f"{','.join(reg['layers'])}, {reg['cost_mm']:g} mm-eq, {who}")
++    return len(_REGIONS)
++
++
++def _on_edge(x, y, poly, eps=1e-9):
++    n = len(poly)
++    for k in range(n):
++        x1, y1 = poly[k]
++        x2, y2 = poly[(k + 1) % n]
++        if (min(x1, x2) - eps <= x <= max(x1, x2) + eps
++                and min(y1, y2) - eps <= y <= max(y1, y2) + eps
++                and abs((x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)) <= eps * max(
++                    1.0, abs(x2 - x1) + abs(y2 - y1))):
++            return True
++    return False
++
++
++def _inside(x, y, poly):
++    """Closed polygon test: a point on the boundary is inside, so a region's
++    edge cells are priced and a centreline cannot run along its edge."""
++    if _on_edge(x, y, poly):
++        return True
++    hit = False
++    n = len(poly)
++    for k in range(n):
++        x1, y1 = poly[k]
++        x2, y2 = poly[(k + 1) % n]
++        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
++            hit = not hit
++    return hit
++
++
++def rasterize(region, grid_step, layers, cell_cost):
++    """``(layer_index, gx, gy, cost)`` rows for ``region``: int32, the dtype
++    the Rust ``set_layer_proximity_batch`` takes (an int64 array upcasts the
++    whole ``vstack`` in ``merge_track_proximity_costs`` and the call refuses it)."""
++    if "*" in region["layers"]:
++        lay_ids = list(range(len(layers)))
++    else:
++        lay_ids = [i for i, name in enumerate(layers) if name in region["layers"]]
++    if not lay_ids:
++        return np.empty((0, 4), dtype=np.int32)
++    xs = [p[0] for p in region["polygon"]]
++    ys = [p[1] for p in region["polygon"]]
++    gx0, gx1 = round(min(xs) / grid_step), round(max(xs) / grid_step)
++    gy0, gy1 = round(min(ys) / grid_step), round(max(ys) / grid_step)
++    cells = [(gx, gy) for gx in range(gx0, gx1 + 1) for gy in range(gy0, gy1 + 1)
++             if _inside(gx * grid_step, gy * grid_step, region["polygon"])]
++    cost = min(int(cell_cost(region["cost_mm"])), int(np.iinfo(np.int32).max))
++    if not cells or cost <= 0:
++        return np.empty((0, 4), dtype=np.int32)
++    out = np.empty((len(cells) * len(lay_ids), 4), dtype=np.int32)
++    k = 0
++    for lay in lay_ids:
++        for gx, gy in cells:
++            out[k] = (lay, gx, gy, cost)
++            k += 1
++    return out
++
++
++def _rows_for(config):
++    key = (round(float(config.grid_step), 9), tuple(config.layers))
++    rows = _ROWS.get(key)
++    if rows is None:
++        rows = {i: rasterize(r, config.grid_step, config.layers, config.cell_cost)
++                for i, r in enumerate(_REGIONS)}
++        _ROWS[key] = rows
++    return rows
++
++
++def add_intent_source(ghosts, config, net_id):
++    """Fold the loaded regions into a ghost dict for routing ``net_id``.
++
++    A corridor is skipped for its own nets only. It keeps charging every other
++    net after its owners are routed: unlike a global-plan reservation, which
++    predicts copper and is superseded by it, a declared corridor is an
++    instruction, and net order must not decide whether it holds (SilkRoute
++    #355: a net routed after the owner ran straight through). A keep-out is
++    skipped for a net it does not apply to. Returns the input unchanged when
++    no region is loaded; like ``add_plan_source``, an empty result is None."""
++    if not _REGIONS:
++        return ghosts
++    rows = _rows_for(config)
++    merged = dict(ghosts) if ghosts else {}
++    for i, reg in enumerate(_REGIONS):
++        arr = rows.get(i)
++        if arr is None or not len(arr):
++            continue
++        if not charges(reg, net_id):
++            continue
++        merged[("intent", i)] = arr
++    return merged or None
++
++
++def charges(region, net_id):
++    """Whether ``region`` charges ``net_id``, whatever has been routed."""
++    if region["kind"] == "corridor":
++        return net_id not in region["owners"]
++    return region["applies_to"] is None or net_id in region["applies_to"]
++
++
++def segment_charged(net_id, layer, x1, y1, x2, y2, step_mm=0.05):
++    """Whether the centreline of segment (x1, y1)-(x2, y2) on ``layer`` passes
++    through a loaded region that charges ``net_id``.
++
++    For the post-route passes that move copper without A*: octolinear
++    smoothing asks this so it cannot collapse a detour back through a region
++    the router went around (SilkRoute #220)."""
++    if not _REGIONS:
++        return False
++    L = ((x2 - x1) ** 2 + (y2 - y1) ** 2) ** 0.5
++    n = max(1, int(L / step_mm))
++    pts = [(x1 + (x2 - x1) * k / n, y1 + (y2 - y1) * k / n) for k in range(n + 1)]
++    for reg in _REGIONS:
++        if not charges(reg, net_id):
++            continue
++        if "*" not in reg["layers"] and layer not in reg["layers"]:
++            continue
++        xs = [p[0] for p in reg["polygon"]]
++        ys = [p[1] for p in reg["polygon"]]
++        bx0, bx1, by0, by1 = min(xs), max(xs), min(ys), max(ys)
++        if max(x1, x2) < bx0 or min(x1, x2) > bx1 or max(y1, y2) < by0 or min(y1, y2) > by1:
++            continue
++        if any(_inside(px, py, reg["polygon"]) for px, py in pts):
++            return True
++    return False
+diff --git a/py_router/pcb_modification.py b/py_router/pcb_modification.py
+index b0acdcfacb4a0207141359ad1484ab4e5f11b622..4370ed7047a1ef8e11d5942fd06b3507dce06986 100644
+--- a/py_router/pcb_modification.py
++++ b/py_router/pcb_modification.py
+@@ -7123,8 +7123,11 @@ def smooth_octolinear_chains(results, pcb_data: PCBData, scope_net_ids=None,
+     (the pour check refuses there as it would for real). Other soft costs are
+     deliberately not consulted (the router's corridors are a routing-time
+     concept); the keep-away is the exception because it is graded on the
+-    copper after routing (JSON_SUMMARY['keep_away']). Callers gate this to
+-    the final chain step -- see cleanup_pipeline.
++    copper after routing (JSON_SUMMARY['keep_away']), and so is an external
++    --soft-costs region (SilkRoute #220): no connector crosses one that
++    charges its net, so a detour the router made around a user's corridor or
++    keep-out survives. Callers gate this to the final chain step -- see
++    cleanup_pipeline.
+ 
+     Returns (changed_count, nets_changed, original_segments_to_remove,
+     added_segments, stats)."""
+@@ -7134,6 +7137,7 @@ def smooth_octolinear_chains(results, pcb_data: PCBData, scope_net_ids=None,
+     from check_drc import point_to_pad_distance
+     from connectivity import COINCIDENCE_TOL
+     from keep_away import band_meter
++    from intent_costs import segment_charged
+ 
+     clears, pair_base = track_clears_fn(pcb_data, config, clearance,
+                                         net_clearances, board_edge_clearance)
+@@ -7460,7 +7464,8 @@ def smooth_octolinear_chains(results, pcb_data: PCBData, scope_net_ids=None,
+                             key = (x1, y1, x2, y2)
+                             v = _cmemo.get(key)
+                             if v is None:
+-                                v = _cmemo[key] = clears(x1, y1, x2, y2, layer, net_id, w)
++                                v = _cmemo[key] = (clears(x1, y1, x2, y2, layer, net_id, w)
++                                                   and not segment_charged(net_id, layer, x1, y1, x2, y2))
+                             return v
+ 
+                         _bmemo = {}
+diff --git a/py_router/route.py b/py_router/route.py
+index 32942223872b921be373f33b0ef1637c5d64d9c4..6b2542632bf717f8cffb7d2ed0db0d1083b88c80 100644
+--- a/py_router/route.py
++++ b/py_router/route.py
+@@ -12472,6 +12472,11 @@ For differential pair routing, use route_diff.py:
+     # Router algorithm parameters
+     parser.add_argument("--grid-step", type=float, default=defaults.GRID_STEP,
+                         help=f"Grid resolution in mm (default: {defaults.GRID_STEP})")
++    parser.add_argument("--soft-costs", metavar="JSON", default=None,
++                        help="Soft-cost regions (corridors cheap for their own nets, "
++                             "soft keep-outs) folded into the routing cost like the "
++                             "global plan's reservations; format in py_router/intent_costs.py "
++                             "(SilkRoute #220)")
+     parser.add_argument("--via-cost", type=int, default=defaults.VIA_COST,
+                         help=f"Penalty for placing a via, in 0.1mm grid steps (default: {defaults.VIA_COST} = {defaults.VIA_COST * 0.1:g}mm of path; mm-equivalent at any --grid-step)")
+     parser.add_argument("--via-proximity-cost", type=int, default=defaults.VIA_PROXIMITY_COST,
+@@ -13231,6 +13236,10 @@ For differential pair routing, use route_diff.py:
+ 
+     print(f"Routing {len(net_names)} nets: {net_names[:5]}{'...' if len(net_names) > 5 else ''}")
+ 
++    if args.soft_costs:                      # SilkRoute #220
++        from intent_costs import load as _load_soft_costs
++        _load_soft_costs(args.soft_costs, pcb_data)
++
+     # Cross-class clearance map: resolve {net name -> clearance} to {net_id -> clearance} against
+     # this board's nets so the obstacle-map builders price each pre-placed obstacle at its own
+     # net-class clearance (KiCad's max(classA, classB)). None/absent -> empty map -> prior
+diff --git a/tests/gui_parity/test_manifest_plan_parity.py b/tests/gui_parity/test_manifest_plan_parity.py
+index 8fe8af330541c5d057616c8378384828365eef83..2be233c3d9cf98cb35e9c978a5a892d3f108149d 100644
+--- a/tests/gui_parity/test_manifest_plan_parity.py
++++ b/tests/gui_parity/test_manifest_plan_parity.py
+@@ -871,7 +871,11 @@ ROUTE_CLI_ONLY = {
+ # replay routed every net), the keepout / guide-corridor layer and spacing
+ # flags (controls that were never reset), and --no-fix-drc-settings (its
+ # checkbox was a preference no step reset); each left when its fix landed.
+-ROUTE_KNOWN_GAPS = {}
++ROUTE_KNOWN_GAPS = {
++    '--soft-costs': "fork flag (SilkRoute #220): a region FILE an outside "
++                    "tool writes beside its own run; the GUI has no control "
++                    "for it",
++}
+ 
+ # REACHED, but the control is not restored by swig_gui's
+ # reset_params_to_defaults, which the plan executor runs before EVERY step: a
+diff --git a/tests/test_220_soft_costs.py b/tests/test_220_soft_costs.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..6ea8034c11a2a5a88a3eef8c937db7496b2b5a34
+--- /dev/null
++++ b/tests/test_220_soft_costs.py
+@@ -0,0 +1,147 @@
++"""SilkRoute #220: --soft-costs regions fold into the routing ghost costs.
++
++A corridor charges every net but its owners; a soft keep-out charges the nets
++it names (all when ``applies_to`` is null). Both ride
++``global_plan.add_plan_source``, so every routing-context build site prices
++them; with nothing loaded the fold is the identity.
++
++Run: .venv/bin/python -m pytest tests/test_220_soft_costs.py
++(or plain ``python tests/test_220_soft_costs.py``: no pytest needed)
++"""
++import json
++import os
++import sys
++import tempfile
++from types import SimpleNamespace
++
++TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
++ROOT_DIR = os.path.dirname(TESTS_DIR)
++sys.path.insert(0, os.path.join(ROOT_DIR, 'py_router'))
++sys.path.insert(0, os.path.join(ROOT_DIR, 'rust_router'))
++
++import numpy as np
++
++import intent_costs
++from global_plan import add_plan_source
++from routing_config import GridRouteConfig
++
++NETS = {1: "A", 2: "B", 3: "C"}
++SQUARE = [[1.0, 1.0], [2.0, 1.0], [2.0, 2.0], [1.0, 2.0]]
++
++
++def _pcb():
++    return SimpleNamespace(nets={i: SimpleNamespace(name=n) for i, n in NETS.items()})
++
++
++def _load(regions):
++    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
++        json.dump({"regions": regions}, f)
++    try:
++        return intent_costs.load(f.name, _pcb(), verbose=False)
++    finally:
++        os.unlink(f.name)
++
++
++def _cfg(step=0.5):
++    return GridRouteConfig(grid_step=step, layers=['F.Cu', 'B.Cu'])
++
++
++def test_nothing_loaded_is_the_identity():
++    intent_costs.clear()
++    g = {7: np.zeros((1, 4), dtype=np.int64)}
++    assert intent_costs.add_intent_source(g, _cfg(), 1) is g
++    assert add_plan_source(None, _cfg(), 1, set()) is None
++
++
++def test_rasterize_cells_layer_and_cost():
++    cfg = _cfg(0.5)
++    _load([{"name": "c", "kind": "corridor", "layers": ["B.Cu"],
++            "polygon_mm": SQUARE, "cost_mm": 1.0, "owners": ["A"]}])
++    rows = intent_costs._rows_for(cfg)[0]
++    # 1.0..2.0 mm on a 0.5 grid: gx, gy in {2, 3, 4} -- boundary cells
++    # included (closed test), so a centreline cannot run along the edge.
++    cells = {(int(r[1]), int(r[2])) for r in rows}
++    assert cells == {(gx, gy) for gx in (2, 3, 4) for gy in (2, 3, 4)}
++    assert set(rows[:, 0]) == {1}                      # B.Cu is layer index 1
++    assert set(rows[:, 3]) == {cfg.cell_cost(1.0)}
++    assert rows.dtype == np.int32       # what the Rust batch call takes
++
++
++def test_corridor_spares_its_owners_and_charges_the_rest():
++    cfg = _cfg()
++    _load([{"name": "c", "kind": "corridor", "layers": ["*"],
++            "polygon_mm": SQUARE, "cost_mm": 2.0, "owners": ["A"]}])
++    assert intent_costs.add_intent_source(None, cfg, 1) is None          # owner
++    got = intent_costs.add_intent_source(None, cfg, 2)                   # B pays
++    assert list(got) == [("intent", 0)]
++    assert set(got[("intent", 0)][:, 0]) == {0, 1}                       # '*' = both layers
++
++
++def test_corridor_still_charges_after_its_owners_are_routed():
++    """SilkRoute #355: the corridor used to retire once its owners were routed,
++    so a net routed later went straight through it."""
++    cfg = _cfg()
++    _load([{"name": "c", "kind": "corridor", "layers": ["F.Cu"],
++            "polygon_mm": SQUARE, "cost_mm": 2.0, "owners": ["A"]}])
++    assert list(add_plan_source(None, cfg, 2, {1})) == [("intent", 0)]   # A routed, B pays
++    assert add_plan_source(None, cfg, 1, {1}) is None                    # A re-routed: free
++    intent_costs.clear()
++
++
++def test_keepout_charges_only_the_named_nets():
++    cfg = _cfg()
++    _load([{"name": "k", "kind": "keepout", "layers": ["F.Cu"],
++            "polygon_mm": SQUARE, "cost_mm": 1.0, "applies_to": ["C"]},
++           {"name": "all", "kind": "keepout", "layers": ["F.Cu"],
++            "polygon_mm": SQUARE, "cost_mm": 1.0, "applies_to": None}])
++    assert set(intent_costs.add_intent_source(None, cfg, 3)) == {("intent", 0), ("intent", 1)}
++    assert set(intent_costs.add_intent_source(None, cfg, 1)) == {("intent", 1)}
++
++
++def test_fold_keeps_the_incoming_ghosts_and_rides_add_plan_source():
++    cfg = _cfg()
++    _load([{"name": "c", "kind": "corridor", "layers": ["F.Cu"],
++            "polygon_mm": SQUARE, "cost_mm": 1.0, "owners": ["A"]}])
++    prior = {5: np.zeros((2, 4), dtype=np.int64)}
++    got = add_plan_source(prior, cfg, 2, set())        # no global plan on cfg
++    assert set(got) == {5, ("intent", 0)}
++    assert 5 in prior and len(prior) == 1               # input not mutated
++    intent_costs.clear()
++
++
++def test_unknown_nets_are_dropped_and_bad_kind_refused():
++    _load([{"name": "c", "kind": "corridor", "layers": ["F.Cu"],
++            "polygon_mm": SQUARE, "cost_mm": 1.0, "owners": ["A", "NOPE"]}])
++    assert intent_costs._REGIONS[0]["owners"] == frozenset({1})
++    try:
++        _load([{"name": "x", "kind": "wall", "polygon_mm": SQUARE}])
++    except ValueError as e:
++        assert "wall" in str(e)
++    else:
++        raise AssertionError("an unknown kind must be refused")
++    intent_costs.clear()
++
++
++def test_segment_charged_guards_smoothing():
++    """Post-route smoothing asks segment_charged: a corridor charges its
++    non-owners, a keep-out its named nets, on its own layers only."""
++    _load([{"name": "c", "kind": "corridor", "layers": ["F.Cu"],
++            "polygon_mm": SQUARE, "cost_mm": 1.0, "owners": ["A"]},
++           {"name": "k", "kind": "keepout", "layers": ["B.Cu"],
++            "polygon_mm": SQUARE, "cost_mm": 1.0, "applies_to": ["C"]}])
++    through = (0.0, 1.5, 3.0, 1.5)
++    past = (0.0, 3.0, 3.0, 3.0)
++    assert intent_costs.segment_charged(2, "F.Cu", *through)        # B crosses A's corridor
++    assert not intent_costs.segment_charged(1, "F.Cu", *through)    # the owner may
++    assert not intent_costs.segment_charged(2, "F.Cu", *past)       # misses the square
++    assert not intent_costs.segment_charged(2, "B.Cu", *through)    # keep-out is C's only
++    assert intent_costs.segment_charged(3, "B.Cu", *through)
++    intent_costs.clear()
++    assert not intent_costs.segment_charged(2, "F.Cu", *through)    # nothing loaded
++
++
++if __name__ == "__main__":
++    for name, fn in list(globals().items()):
++        if name.startswith("test_") and callable(fn):
++            fn()
++            print("ok", name)
+diff --git a/tests/test_220_soft_costs_route.py b/tests/test_220_soft_costs_route.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..066318b7882adb7c7b878b631e2ee1a74ffe6f3a
+--- /dev/null
++++ b/tests/test_220_soft_costs_route.py
+@@ -0,0 +1,148 @@
++#!/usr/bin/env python3
++"""SilkRoute #220: a --soft-costs region moves the copper route.py ships.
++
++One board, routed by the real CLI. /A and /B cross a 40 x 20 mm two-layer
++board side by side, each a straight line between its two SMD pads when
++nothing prices the ground between. A region over the middle of both lanes is
++then declared:
++
++  * a corridor owned by /A: /A still runs straight through it, /B goes round;
++  * the same corridor owned by /B: the two change places;
++  * a soft keep-out naming /B: /B goes round, /A does not;
++  * a soft keep-out naming nobody (every net): both go round;
++  * a corridor on B.Cu only: neither F.Cu track moves.
++
++"Goes round" is read on the written board, after the octolinear smoothing,
++which would otherwise straighten the detour back through the region. A
++region is soft: when it spans the whole board the net is still routed.
++
++Run: python3 tests/test_220_soft_costs_route.py
++"""
++import json
++import os
++import subprocess
++import sys
++import tempfile
++
++TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
++ROOT = os.path.dirname(TESTS_DIR)
++sys.path.insert(0, os.path.join(ROOT, 'py_router'))
++
++from kicad_parser import parse_kicad_pcb  # noqa: E402
++
++LANES = {'/A': 9.0, '/B': 11.0}
++REGION = [[15.0, 6.0], [25.0, 6.0], [25.0, 14.0], [15.0, 14.0]]
++WALL = [[15.0, -1.0], [25.0, -1.0], [25.0, 21.0], [15.0, 21.0]]
++
++
++def _board():
++    corners = [(0, 0), (40, 0), (40, 20), (0, 20)]
++    edge = ''.join(
++        f'  (gr_line (start {a[0]} {a[1]}) (end {b[0]} {b[1]}) (layer "Edge.Cuts") (width 0.1))\n'
++        for a, b in zip(corners, corners[1:] + corners[:1]))
++    pads = ''
++    for i, (net, y) in enumerate(LANES.items(), 1):
++        for ref, x in ((f'J{i}', 5), (f'K{i}', 35)):
++            pads += (f'  (footprint "T:P" (layer "F.Cu") (at {x} {y})\n'
++                     f'    (property "Reference" "{ref}" (at 0 -2) (layer "F.SilkS"))\n'
++                     f'    (pad "1" smd rect (at 0 0) (size 0.8 0.8) (layers "F.Cu") '
++                     f'(net {i} "{net}")))\n')
++    return ('(kicad_pcb (version 20240108) (generator "test")\n'
++            '  (general (thickness 1.6)) (paper "A4")\n'
++            '  (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (44 "Edge.Cuts" user))\n'
++            '  (net 0 "") (net 1 "/A") (net 2 "/B")\n' + edge + pads + ')\n')
++
++
++def route(regions, order=('/A', '/B')):
++    """{net: mm of its copper inside REGION} on the board route.py writes."""
++    with tempfile.TemporaryDirectory() as d:
++        src, out = os.path.join(d, 'in.kicad_pcb'), os.path.join(d, 'out.kicad_pcb')
++        with open(src, 'w', encoding='utf-8') as f:
++            f.write(_board())
++        cmd = [sys.executable, '-X', 'utf8', os.path.join(ROOT, 'py_router', 'route.py'),
++               src, out, '--nets', *order, '--ordering', 'original', '--layers', 'F.Cu', 'B.Cu',
++               '--track-width', '0.2', '--clearance', '0.2']
++        if regions is not None:
++            costs = os.path.join(d, 'costs.json')
++            with open(costs, 'w', encoding='utf-8') as f:
++                json.dump({'regions': regions}, f)
++            cmd += ['--soft-costs', costs]
++        r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8')
++        assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
++        pcb = parse_kicad_pcb(out)
++    inside = {}
++    for net in LANES:
++        segs = [s for s in pcb.segments if pcb.nets[s.net_id].name == net]
++        assert segs, f'{net} was not routed:\n{r.stdout[-3000:]}'
++        inside[net] = sum(_inside_mm(s) for s in segs)
++    return inside
++
++
++def _inside_mm(s, n=400):
++    """Length of a segment's centreline strictly inside REGION."""
++    length = ((s.end_x - s.start_x) ** 2 + (s.end_y - s.start_y) ** 2) ** 0.5
++    hit = 0
++    for k in range(n):
++        t = (k + 0.5) / n
++        x, y = s.start_x + t * (s.end_x - s.start_x), s.start_y + t * (s.end_y - s.start_y)
++        hit += 15.0 < x < 25.0 and 6.0 < y < 14.0
++    return length * hit / n
++
++
++def _region(kind, nets, layers=('F.Cu', 'B.Cu'), polygon=REGION):
++    key = 'owners' if kind == 'corridor' else 'applies_to'
++    return [{'name': 'r', 'kind': kind, 'layers': list(layers), 'polygon_mm': polygon,
++             'cost_mm': 1.0, key: nets}]
++
++
++THROUGH = 9.0       # mm of the region's 10 mm: a straight run through it
++
++
++def test_without_the_flag_both_nets_run_straight_through():
++    got = route(None)
++    assert got['/A'] > THROUGH and got['/B'] > THROUGH, got
++
++
++def test_a_corridor_moves_every_net_but_its_owner():
++    got = route(_region('corridor', ['/A']), order=('/B', '/A'))
++    assert got['/A'] > THROUGH and got['/B'] == 0.0, got
++    got = route(_region('corridor', ['/B']), order=('/A', '/B'))
++    assert got['/B'] > THROUGH and got['/A'] == 0.0, got
++
++
++def test_a_corridor_holds_after_its_owner_is_routed():
++    """SilkRoute #355: the corridor used to retire once its owner was routed,
++    so a net routed after the owner ran straight through it."""
++    got = route(_region('corridor', ['/A']), order=('/A', '/B'))
++    assert got['/A'] > THROUGH and got['/B'] == 0.0, got
++
++
++def test_a_keepout_moves_the_nets_it_names():
++    got = route(_region('keepout', ['/B']))
++    assert got['/A'] > THROUGH and got['/B'] == 0.0, got
++    got = route(_region('keepout', None))
++    assert got == {'/A': 0.0, '/B': 0.0}, got
++
++
++def test_a_region_prices_its_own_layers_only():
++    got = route(_region('corridor', ['/A'], layers=('B.Cu',)))
++    assert got['/A'] > THROUGH and got['/B'] > THROUGH, got
++
++
++def test_a_region_is_soft():
++    """No way round: the net pays and is routed all the same."""
++    got = route(_region('keepout', ['/B'], polygon=WALL))
++    assert got['/B'] > THROUGH, got
++
++
++if __name__ == '__main__':
++    failed = 0
++    for name, fn in sorted(globals().items()):
++        if name.startswith('test_') and callable(fn):
++            try:
++                fn()
++                print(f"  PASS: {name}")
++            except AssertionError as e:
++                failed += 1
++                print(f"  FAIL: {name}: {str(e)[:3000]}")
++    sys.exit(1 if failed else 0)

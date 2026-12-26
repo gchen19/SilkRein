@@ -1,0 +1,579 @@
+A width neck never goes below the net's rule minimum
+
+Necks near pads and the narrowed pair took a floor without the rule's layer, or
+without the board's own minimum. Was SR-2860, SR-2876 and SR-2898 in the fork.
+
+---
+diff --git a/py_router/diff_pair_loop.py b/py_router/diff_pair_loop.py
+index b5e8fd0aaa05ba34ca0b522f5b76dd2885a96cbd..4f929ee083f256debadee46943f9da67a79ad930 100644
+--- a/py_router/diff_pair_loop.py
++++ b/py_router/diff_pair_loop.py
+@@ -206,7 +206,8 @@ def _annotate_pair_lengths(result, pair, pcb_data, config):
+ def narrow_pair_rungs(config, pcb_data, pair) -> List[float]:
+     """#1742: the widths a pair that fits at no layer width is tried at, widest
+     first: one grid step apart below the widest layer width, down to the fab
+-    floor (the escalation ladder's floor, raised to the members' own rules).
++    floor (the escalation ladder's floor, raised to the members' own rules on
++    every layer the pair may take: a rung is one width for all of them).
+     Empty unless the run routes pairs at per-layer (impedance) widths above
+     that floor."""
+     if not getattr(config, 'layer_widths', None):
+@@ -216,8 +217,10 @@ def narrow_pair_rungs(config, pcb_data, pair) -> List[float]:
+     layers = [l for l in config.routable_layers()] or list(config.layers)
+     full = max(config.get_track_width(l) for l in layers)
+     fab = _fab_track_floor(pcb_data)
+-    floor = max(config.track_floor(pair.p_net_id, None, fab),
+-                config.track_floor(pair.n_net_id, None, fab))
++    # per layer: a (layer ...) rule binds no net asked for without one
++    # (SilkRoute #2876)
++    floor = max(config.track_floor(nid, l, fab)
++                for nid in (pair.p_net_id, pair.n_net_id) for l in layers)
+     if full <= floor + 1e-6:
+         return []
+     rungs = []
+diff --git a/py_router/diff_pair_routing.py b/py_router/diff_pair_routing.py
+index 725e48e975cf6a023097bcd1aa72a119c304c2c5..893925dad6eb439604c4458f20fe554704517108 100644
+--- a/py_router/diff_pair_routing.py
++++ b/py_router/diff_pair_routing.py
+@@ -1867,7 +1867,7 @@ def _neck_pair_partner_grazes(p_segs, n_segs, config, pcb_data,
+     design-rules ledger (site 'pair partner neck').
+     """
+     from area_clearance import track_minimum_at
+-    from single_ended_routing import _fab_track_floor, NECK_GRAZE_TOL
++    from single_ended_routing import _fab_track_floor, _neck_rule_min, NECK_GRAZE_TOL
+     from pcb_modification import _seg_seg_min_dist
+     from fab_tiers import note_narrowing
+     floor = _fab_track_floor(pcb_data)
+@@ -1920,10 +1920,10 @@ def _neck_pair_partner_grazes(p_segs, n_segs, config, pcb_data,
+                 # it down. The margin belongs to the neck TARGET only.
+                 if clr - (d - o.width / 2.0 - s.width / 2.0) <= NECK_GRAZE_TOL:
+                     continue
+-                # never below a custom rule's minimum, the net's or the rule
+-                # area's the piece is in: a neck that would be stays a graze,
+-                # and the caller fails the pair
+-                _fl = max(floor, (config.custom_track_min(s.net_id, s.layer)[0] or 0.0)
++                # never below a rule's minimum, the net's (SilkRoute #2876) or
++                # the rule area's the piece is in: a neck that would be stays a
++                # graze, and the caller fails the pair
++                _fl = max(floor, _neck_rule_min(config, s.net_id, s.layer)
+                           if hasattr(config, 'custom_track_min') else 0.0,
+                           track_minimum_at(config, s))
+                 new_w = max(_fl, 2.0 * (d - o.width / 2.0 - clr - 2e-4))
+diff --git a/py_router/pcb_modification.py b/py_router/pcb_modification.py
+index b18ffa417e1c52f7bdf3d8d9044721acf6b7f89c..762450db7238633ce1732b3a62ca313f96e9bdbb 100644
+--- a/py_router/pcb_modification.py
++++ b/py_router/pcb_modification.py
+@@ -4537,7 +4537,9 @@ def neck_wide_segments_grazing_pads(results, pcb_data, config) -> int:
+     via-in-pad terminal; the router exempts the terminal region, so the wide copper
+     overlaps the neighbouring foreign pad on a fine-pitch part (VSYS->U7.D1 shorting
+     GND pad U7.C1). Necking the offending segment to the layer default restores
+-    clearance without moving the centreline, so connectivity is preserved.
++    clearance without moving the centreline, so connectivity is preserved. The
++    default is raised to the net's own rule minimum on the layer
++    (SilkRoute #2860): necked below it, the graze became a track_width error.
+ 
+     Only segments that (a) violate at full width AND (b) clear at the default width
+     are necked -- a legitimately-clear wide trunk is left alone, and a violation
+@@ -4547,6 +4549,7 @@ def neck_wide_segments_grazing_pads(results, pcb_data, config) -> int:
+     from collections import defaultdict
+     from dataclasses import replace
+     from check_drc import check_pad_segment_overlap
++    from single_ended_routing import _floored_neck_width
+     pads_by_layer = defaultdict(list)
+     for fp in pcb_data.footprints.values():
+         for pad in fp.pads:
+@@ -4563,7 +4566,8 @@ def neck_wide_segments_grazing_pads(results, pcb_data, config) -> int:
+     necked = 0
+     for r in results:
+         for seg in r.get('new_segments', []):
+-            default_w = config.get_track_width(seg.layer)
++            default_w = _floored_neck_width(config, seg.net_id, seg.layer,
++                                            config.get_track_width(seg.layer))
+             if seg.width <= default_w + 1e-9:
+                 continue
+             own = _own(seg.net_id)
+@@ -5958,7 +5962,7 @@ def prune_grazing_segments(results, pcb_data: PCBData, scope_net_ids=None,
+                 # Removal would open a soft joint: neck to clear instead.
+                 from single_ended_routing import (_seg_foreign_pad_dist as _fpd,
+                                                   _seg_foreign_via_dist as _fvd,
+-                                                  _fab_track_floor)
++                                                  _fab_track_floor, _neck_rule_min)
+                 eff = _eff(s.net_id)  # #436 own-net floor; foreign class folded
+                 d = min(_fpd(pcb_data, s.net_id, s.start_x, s.start_y,
+                              s.end_x, s.end_y, s.layer,
+@@ -5979,8 +5983,8 @@ def prune_grazing_segments(results, pcb_data: PCBData, scope_net_ids=None,
+                 allowed = 2.0 * (d - eff - 1e-4)
+                 floor = _fab_track_floor(pcb_data)
+                 if config is not None and hasattr(config, 'custom_track_min'):
+-                    # never below a custom rule's minimum
+-                    floor = max(floor, config.custom_track_min(s.net_id, s.layer)[0] or 0.0)
++                    # never below the net's rule minimum (SilkRoute #2876)
++                    floor = max(floor, _neck_rule_min(config, s.net_id, s.layer))
+                 if (allowed >= floor - 1e-9 and allowed < s.width - 1e-9
+                         and id(s) in routed_seg_ids):
+                     # Necking mutates width in place, which only the writer's
+diff --git a/py_router/single_ended_routing.py b/py_router/single_ended_routing.py
+index 84230e79754f0aebff506fa821264615442f7676..2107efee7c5aea6dd94328f02743da6d34080f01 100644
+--- a/py_router/single_ended_routing.py
++++ b/py_router/single_ended_routing.py
+@@ -2175,16 +2175,16 @@ def _neck_terminal_grazes(segments, term_pts, pcb_data, net_id, config, floor=No
+     that merely violates clearance (which stays a visible DRC flag).
+ 
+     `floor` defaults to the board's fab track-width minimum (issue #176): necking
+-    to the grid step (0.05 mm) used to emit sub-fab-floor copper.
++    to the grid step (0.05 mm) used to emit sub-fab-floor copper. It is raised to
++    the net's own rule minimum on each segment's layer (SilkRoute #2876), which
++    no neck goes below, one to a narrower stub's width included.
+ 
+     ``area_neck`` (#1843) first necks ``segments`` to a rule area's track
+     width (`area_clearance.narrow_tracks`), which SPLITS tracks and rewrites
+     the list: pass False when ``segments`` is a subset of the route's list
+     (the pieces would land in the subset only), after necking the whole."""
+-    if floor is None:
+-        # #530: the fab floor raised to this net's own rule / board minimum.
+-        floor = config.track_floor(net_id, None, _fab_track_floor(pcb_data)) \
+-            if hasattr(config, 'track_floor') else _fab_track_floor(pcb_data)
++    ruled = floor is None and hasattr(config, 'track_floor')
++    fab_floor = _fab_track_floor(pcb_data) if floor is None else floor
+     necked = 0
+     hard = []
+     # #1843: the width passes before this one rebuild every width
+@@ -2209,9 +2209,13 @@ def _neck_terminal_grazes(segments, term_pts, pcb_data, net_id, config, floor=No
+             # wide already ends there, so a terminal no wider adds nothing at
+             # the junction, where the graze sits.
+             # In a rule area with a track_width minimum no neck goes below
+-            # that: `segments` has just been drawn at it there.
+-            s_floor = max(min(floor, _joined_track_width(pcb_data, net_id, s,
+-                                                         term_pts, segments)),
++            # that: `segments` has just been drawn at it there. Nor below the
++            # net's own rule minimum on this layer.
++            # #530: the fab floor raised to this net's own rule / board minimum.
++            s_floor = config.track_floor(net_id, s.layer, fab_floor) if ruled else fab_floor
++            s_floor = max(min(s_floor, _joined_track_width(pcb_data, net_id, s,
++                                                           term_pts, segments)),
++                          _neck_rule_min(config, net_id, s.layer) if ruled else 0.0,
+                           _area_track_minimum(config, s))
+             # Hard test BEFORE necking, on the RAW distance: a
+             # centreline within floor/2 of a foreign copper EDGE overlaps it
+@@ -5789,8 +5793,10 @@ def _launch_weld_test(pcb_data, net_id, config, coord, layer_names, forbid):
+     refuse it whatever they measured, and a pour under such an area offers
+     every cell of it.
+     """
+-    floor = config.track_floor(net_id, None, _fab_track_floor(pcb_data)) \
+-        if hasattr(config, 'track_floor') else _fab_track_floor(pcb_data)
++    # the floor of the neck this predicts, on each layer (SilkRoute #2876)
++    fab_floor = _fab_track_floor(pcb_data)
++    floors = [config.track_floor(net_id, l, fab_floor)
++              if hasattr(config, 'track_floor') else fab_floor for l in layer_names]
+     nc = getattr(config, 'net_clearances', None) or None
+     own = (config.obstacle_clearance(net_id)
+            if hasattr(config, 'obstacle_clearance') else config.clearance)
+@@ -5818,7 +5824,7 @@ def _launch_weld_test(pcb_data, net_id, config, coord, layer_names, forbid):
+                 _seg_foreign_seg_dist(pcb_data, net_id, gx, gy, fx, fy, layer,
+                                       net_clearances=nc, base_clearance=own_l,
+                                       exact=True, config=config))
+-        res = own_l - (d - floor / 2.0) <= NECK_GRAZE_TOL
++        res = own_l - (d - floors[li] / 2.0) <= NECK_GRAZE_TOL
+         if res and gate is not None:
+             res = not _track_refused(gate, net_id, config, layer, (gx, gy),
+                                      (fx, fy))
+diff --git a/tests/rule_floor_fixture.py b/tests/rule_floor_fixture.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..79f3b301b4927cf8b72c50d5b7de4290d97378d1
+--- /dev/null
++++ b/tests/rule_floor_fixture.py
+@@ -0,0 +1,85 @@
++"""Boards and design rules for the track-width floor tests (#2860, #2876, #2898).
++
++The rules are read by the real resolver (`design_rules.install_design_rules`)
++from a `.kicad_dru` / `.kicad_pro` written beside the board, never mocked: what
++is under test is which of the resolver's answers each neck asks for.
++"""
++import contextlib
++import io
++import json
++import os
++import sys
++import tempfile
++import unittest
++from types import SimpleNamespace
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++sys.path.insert(0, ROOT)
++sys.path.insert(0, os.path.join(ROOT, 'py_router'))
++
++import fab_tiers  # noqa: E402
++from design_rules import install_design_rules  # noqa: E402
++from kicad_parser import BoardInfo, Net, Pad, PCBData, Segment  # noqa: E402
++from routing_config import GridRouteConfig  # noqa: E402
++
++OWN, FOREIGN = 1, 2
++NAMES = {OWN: '/USB_D+', FOREIGN: '/USB_D-'}
++
++
++def seg(x0, y0, x1, y1, width, net=OWN, layer='F.Cu'):
++    return Segment(start_x=x0, start_y=y0, end_x=x1, end_y=y1,
++                   width=width, layer=layer, net_id=net)
++
++
++def pad(ref, x, y, net=FOREIGN, size=0.5):
++    return Pad(ref, '1', x, y, 0.0, 0.0, size, size, 'rect', ['F.Cu'], net,
++               NAMES[net], pad_type='smd')
++
++
++def board(pads=(), segments=(), copper=('F.Cu', 'B.Cu')):
++    by_net = {}
++    for p in pads:
++        by_net.setdefault(p.net_id, []).append(p)
++    return PCBData(
++        board_info=BoardInfo(layers=dict(enumerate(copper)), copper_layers=list(copper),
++                             board_bounds=(-20.0, -20.0, 20.0, 20.0)),
++        nets={i: Net(i, n) for i, n in NAMES.items()},
++        footprints={p.component_ref: SimpleNamespace(reference=p.component_ref, pads=[p])
++                    for p in pads},
++        vias=[], segments=list(segments), pads_by_net=by_net)
++
++
++def width_rule(minimum, net=None, layer=None):
++    """One .kicad_dru track_width rule, for a net and / or a layer."""
++    return ('(rule "w%g" %s%s(constraint track_width (min %gmm)))\n' % (
++        minimum, '(layer "%s") ' % layer if layer else '',
++        '(condition "A.NetName == \'%s\'") ' % NAMES[net] if net else '', minimum))
++
++
++def config(pcb, dru='', board_min=None, **sizes):
++    """A run's config on `pcb`, with the rules files' rules installed."""
++    cfg = GridRouteConfig(**{'track_width': 0.2, 'clearance': 0.15,
++                             'layers': list(pcb.board_info.copper_layers), **sizes})
++    with tempfile.TemporaryDirectory() as td:
++        path = os.path.join(td, 'b.kicad_pcb')
++        if dru:
++            with open(path[:-len('pcb')] + 'dru', 'w', encoding='utf-8') as f:
++                f.write('(version 1)\n' + dru)
++        with open(path[:-len('pcb')] + 'pro', 'w', encoding='utf-8') as f:
++            json.dump({'board': {'design_settings': {'rules': (
++                {'min_track_width': board_min} if board_min else {})}}}, f)
++        with contextlib.redirect_stdout(io.StringIO()):
++            install_design_rules(cfg, path, pcb)
++    assert cfg.rules is not None, 'the design rules did not resolve'
++    return cfg
++
++
++class EscalationBoard(unittest.TestCase):
++    """Under ``--escalation board``, where every minimum the board declares
++    holds (the CLI's own default is ``fab``, where a Board Setup minimum is
++    soft and only a .kicad_dru one holds)."""
++
++    def setUp(self):
++        prev = fab_tiers.get_escalation_policy()
++        self.addCleanup(lambda: fab_tiers.set_escalation_policy(*prev))
++        fab_tiers.set_escalation_policy('board')
+diff --git a/tests/test_2860_neck_respects_rule_floor.py b/tests/test_2860_neck_respects_rule_floor.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9b1b373ece4be3a1f31a89dd1af991663f2171ae
+--- /dev/null
++++ b/tests/test_2860_neck_respects_rule_floor.py
+@@ -0,0 +1,58 @@
++"""The width neck never narrows a track below its net's design-rule minimum
++(SilkRoute #2860).
++
++`neck_wide_segments_grazing_pads` narrowed a wide segment that grazes a foreign
++pad to the LAYER width (the run's signal width). On an impedance board the
++net's own `.kicad_dru` rule says `(constraint track_width (min 0.35mm))`, so
++the neck traded a clearance graze for a KiCad `track_width` error. The neck
++width is now the layer width raised to the net's rule minimum on the layer
++(`_floored_neck_width`, what the routing-time neck-down uses); where that does
++not clear, the graze stays for the DRC report, as before.
++"""
++import unittest
++
++from rule_floor_fixture import (EscalationBoard, FOREIGN, OWN, board, config, pad,
++                                seg, width_rule)
++
++import fab_tiers  # noqa: E402
++from pcb_modification import neck_wide_segments_grazing_pads  # noqa: E402
++
++
++class TestWidthNeckRuleFloor(EscalationBoard):
++    # A foreign pad whose edge is 0.3 mm from the track's centreline: 0.35 wide
++    # the gap is 0.125 < 0.15, at the layer's 0.2 it is 0.2.
++    def _neck(self, width=0.35, **rules):
++        s = seg(0.0, 0.0, 10.0, 0.0, width)
++        pcb = board([pad('U1', 5.0, 0.55)], [s])
++        n = neck_wide_segments_grazing_pads([{'new_segments': [s]}], pcb,
++                                            config(pcb, **rules))
++        return n, round(s.width, 4)
++
++    def test_no_rule_necks_to_the_layer_width(self):
++        self.assertEqual(self._neck(), (1, 0.2))
++
++    def test_rule_min_at_the_drawn_width_leaves_the_track_alone(self):
++        self.assertEqual(self._neck(dru=width_rule(0.35, OWN)), (0, 0.35))   # was 0.2
++
++    def test_rule_min_between_the_two_necks_to_the_min(self):
++        self.assertEqual(self._neck(0.4, dru=width_rule(0.26, OWN)), (1, 0.26))  # was 0.2
++
++    def test_rule_of_another_net_or_layer_does_not_bind(self):
++        self.assertEqual(self._neck(dru=width_rule(0.35, FOREIGN)), (1, 0.2))
++        self.assertEqual(self._neck(dru=width_rule(0.35, OWN, 'B.Cu')), (1, 0.2))
++
++    def test_layer_scoped_rule_binds_on_its_layer(self):
++        self.assertEqual(self._neck(dru=width_rule(0.35, OWN, 'F.Cu')), (0, 0.35))
++
++    def test_custom_rule_holds_under_fab_escalation(self):
++        fab_tiers.set_escalation_policy('fab')
++        self.assertEqual(self._neck(dru=width_rule(0.35, OWN)), (0, 0.35))
++
++    def test_board_setup_min_holds_under_board_escalation_only(self):
++        self.assertEqual(self._neck(0.4, board_min=0.26), (1, 0.26))
++        fab_tiers.set_escalation_policy('fab')
++        self.assertEqual(self._neck(0.4, board_min=0.26), (1, 0.2))
++
++
++if __name__ == '__main__':
++    unittest.main(warnings='ignore')
+diff --git a/tests/test_2876_neck_passes_respect_rule_floor.py b/tests/test_2876_neck_passes_respect_rule_floor.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..1a9d632f9df7075bc390667b9b745d63063b4ac0
+--- /dev/null
++++ b/tests/test_2876_neck_passes_respect_rule_floor.py
+@@ -0,0 +1,165 @@
++"""The other necks never narrow a track below the net's design-rule minimum
++either (SilkRoute #2876).
++
++Each asks the net's track_width minimum on the SEGMENT's layer:
++
++* the diff-pair partner neck (`_neck_pair_partner_grazes`) and the graze
++  prune's soft-joint neck (`prune_grazing_segments`) asked for a custom
++  (.kicad_dru) minimum only, so under ``--escalation board`` they went below
++  the Board Setup minimum that policy holds;
++* the terminal neck (`_neck_terminal_grazes`) and the pour-launch weld test
++  that predicts it asked with no layer: a `(layer ...)` rule was missed under
++  ``board``, and bound on every other layer under ``fab``. A terminal welded to
++  the net's own narrower stub (#1546) went below any rule, to the stub's width;
++* the widths a pair that does not fit is narrowed to (`narrow_pair_rungs`,
++  #1742) missed a `(layer ...)` rule the same way: a pair held at 0.3 mm on
++  F.Cu was drawn there at 0.2174;
++* the routing-time neck-down (`_neck_width_for_net`) holds it already.
++"""
++import contextlib
++import io
++import unittest
++from types import SimpleNamespace
++
++from rule_floor_fixture import (EscalationBoard, FOREIGN, OWN, board, config, pad,
++                                seg, width_rule)
++
++import fab_tiers  # noqa: E402
++import single_ended_routing as ser  # noqa: E402
++from diff_pair_loop import narrow_pair_rungs  # noqa: E402
++from diff_pair_routing import _neck_pair_partner_grazes  # noqa: E402
++from pcb_modification import prune_grazing_segments  # noqa: E402
++from routing_config import GridCoord  # noqa: E402
++
++RULE = 0.35
++
++
++class TestPairPartnerNeck(EscalationBoard):
++    def _neck(self, **rules):
++        # 0.4 wide members 0.45 apart: a 0.05 gap at a 0.15 clearance
++        p, n = seg(0, 0, 5, 0, 0.4), seg(0, 0.45, 5, 0.45, 0.4, FOREIGN)
++        pcb = board()
++        _n, hard = _neck_pair_partner_grazes([p], [n], config(pcb, **rules), pcb)
++        return p.width, n.width, len(hard)
++
++    def test_no_rule_necks_clear(self):
++        self.assertEqual(self._neck(), (0.1996, 0.4, 0))
++
++    def test_custom_min_floors_both_and_the_pair_is_refused(self):
++        dru = width_rule(RULE, OWN) + width_rule(RULE, FOREIGN)
++        self.assertEqual(self._neck(dru=dru), (RULE, RULE, 1))
++
++    def test_board_setup_min_floors_both(self):
++        self.assertEqual(self._neck(board_min=RULE), (RULE, RULE, 1))    # was 0.1996
++        fab_tiers.set_escalation_policy('fab')                           # soft there
++        self.assertEqual(self._neck(board_min=RULE), (0.1996, 0.4, 0))
++
++
++class TestTerminalNeck(EscalationBoard):
++    def _neck(self, stub=None, floor=None, **rules):
++        # a foreign pad's edge 0.25 from the centreline: clear at 0.1998
++        s = seg(0, 0, 1, 0, 0.4)
++        pcb = board([pad('U1', 0.5, 0.5)], [seg(-1, 0, 0, 0, stub)] if stub else [])
++        ser._neck_terminal_grazes([s], [(0.0, 0.0)], pcb, OWN, config(pcb, **rules),
++                                  floor=floor)
++        return s.width
++
++    def test_no_rule_necks_clear(self):
++        self.assertEqual(self._neck(), 0.1998)
++
++    def test_layer_scoped_rule_is_the_floor_on_its_layer(self):
++        self.assertEqual(self._neck(dru=width_rule(RULE, OWN, 'F.Cu')), RULE)  # was 0.1998
++
++    def test_rule_on_another_layer_does_not_bind(self):
++        for policy in ('board', 'fab'):                                  # fab: was 0.35
++            with self.subTest(policy):
++                fab_tiers.set_escalation_policy(policy)
++                self.assertEqual(self._neck(dru=width_rule(RULE, OWN, 'B.Cu')), 0.1998)
++
++    def test_a_narrower_stub_does_not_take_it_below_the_rule(self):
++        for rules in ({'dru': width_rule(RULE, OWN)}, {'board_min': RULE},
++                      {'dru': width_rule(RULE, OWN, 'F.Cu')}):
++            with self.subTest(**rules):
++                self.assertEqual(self._neck(stub=0.2, **rules), RULE)    # was 0.2
++
++    def test_a_stub_below_the_fab_floor_is_still_followed(self):
++        # #1546 as it was, where no rule binds: 0.12 is under the 0.127 fab floor
++        s = seg(0, 0, 1, 0, 0.4)
++        pcb = board([pad('U1', 0.5, 0.46)], [seg(-1, 0, 0, 0, 0.12)])
++        ser._neck_terminal_grazes([s], [(0.0, 0.0)], pcb, OWN, config(pcb))
++        self.assertEqual(s.width, 0.12)
++
++    def test_a_floor_the_caller_gives_is_kept(self):
++        self.assertEqual(self._neck(floor=0.1, dru=width_rule(RULE, OWN)), 0.1998)
++
++
++class TestLaunchWeldTest(EscalationBoard):
++    def _ok(self, **rules):
++        # the terminal piece at (0, 0) has room for 0.1998 beside the pad
++        pcb = board([pad('U1', 0.0, 0.5)])
++        cfg = config(pcb, **rules)
++        test = ser._launch_weld_test(pcb, OWN, cfg, GridCoord(cfg.grid_step),
++                                     cfg.layers, ())
++        return bool(test(0.0, 0.0, 0))
++
++    def test_no_weld_where_the_neck_may_not_clear(self):
++        self.assertTrue(self._ok())
++        self.assertFalse(self._ok(dru=width_rule(RULE, OWN)))
++        self.assertFalse(self._ok(dru=width_rule(RULE, OWN, 'F.Cu')))    # was True
++        self.assertTrue(self._ok(dru=width_rule(RULE, OWN, 'B.Cu')))
++
++
++class TestGrazePruneNeck(EscalationBoard):
++    def _neck(self, **rules):
++        # A 0.4 wide jog whose neighbours' end caps overlap, on a loop: its
++        # removal would leave a soft joint, so it is necked clear of the pad.
++        jog = seg(-0.05, 0, 0.05, 0, 0.4)
++        segs = [jog, seg(-3, 0, -0.05, 0, 0.2), seg(0.05, 0, 3, 0, 0.2),
++                seg(-3, 0, -3, -3, 0.2), seg(-3, -3, 3, -3, 0.2), seg(3, -3, 3, 0, 0.2)]
++        pcb = board([pad('A', -3, 0, OWN), pad('B', 3, 0, OWN), pad('U1', 0, 0.5)], segs)
++        with contextlib.redirect_stdout(io.StringIO()):
++            removed = prune_grazing_segments(
++                [{'new_segments': list(segs)}], pcb, {OWN}, clearance=0.15,
++                check_foreign_segments=True, config=config(pcb, **rules))[0]
++        return removed, jog.width
++
++    def test_no_rule_necks_clear(self):
++        self.assertEqual(self._neck(), (0, 0.1998))
++
++    def test_rule_min_is_the_floor(self):
++        self.assertGreaterEqual(self._neck(dru=width_rule(RULE, OWN))[1], RULE)
++        self.assertGreaterEqual(self._neck(board_min=RULE)[1], RULE)     # was 0.1998
++
++
++class TestNarrowedPairWidths(EscalationBoard):
++    def _narrowest(self, **rules):
++        pcb = board()
++        cfg = config(pcb, layer_widths={'F.Cu': 0.4, 'B.Cu': 0.4}, grid_step=0.05,
++                     **rules)
++        return min(narrow_pair_rungs(cfg, pcb, SimpleNamespace(p_net_id=OWN,
++                                                               n_net_id=FOREIGN)))
++
++    def test_no_rule_goes_to_the_fab_floor(self):
++        self.assertEqual(self._narrowest(), 0.127)
++
++    def test_rule_min_of_either_member_on_any_layer_is_the_floor(self):
++        for net in (OWN, FOREIGN):
++            for layer in (None, 'F.Cu', 'B.Cu'):                 # a layer: was 0.127
++                with self.subTest(net=net, layer=layer):
++                    self.assertEqual(self._narrowest(dru=width_rule(0.3, net, layer)), 0.3)
++        self.assertEqual(self._narrowest(board_min=0.3), 0.3)
++
++
++class TestNeckWidthForNet(EscalationBoard):
++    def test_neck_down_holds_the_rule(self):
++        for rules, want in (({}, 0.2), ({'dru': width_rule(0.266, OWN)}, 0.266),
++                            ({'dru': width_rule(0.266, OWN, 'F.Cu')}, 0.266),
++                            ({'dru': width_rule(0.1, OWN)}, 0.2),
++                            ({'board_min': 0.266}, 0.266)):
++            with self.subTest(**rules):
++                self.assertAlmostEqual(
++                    ser._neck_width_for_net(config(board(), **rules), OWN, 'F.Cu'), want)
++
++
++if __name__ == '__main__':
++    unittest.main(warnings='ignore')
+diff --git a/tests/test_2898_plane_neck_rule_floor.py b/tests/test_2898_plane_neck_rule_floor.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..1fb2edf9b9ddf58aac8b9035a865f73a2e38496a
+--- /dev/null
++++ b/tests/test_2898_plane_neck_rule_floor.py
+@@ -0,0 +1,68 @@
++"""A plane pad's tap necks to the fab minimum raised to the net's design-rule
++track_width minimum, no lower (SilkRoute #2898, #2909).
++
++`route_planes._neck_plane_segments` necks a tap to a flat 0.1 mm: below the
++2-layer fab floor (0.127 mm) and blind to the net's rules. It ships nothing:
++`create_plane` draws no taps, so it only ever sees an empty list, which the last
++test holds. The tap of a plane pad is laid by the route step and necked by
++`_neck_terminal_grazes`; the floor is tested there.
++"""
++import inspect
++import unittest
++
++from rule_floor_fixture import (EscalationBoard, FOREIGN, OWN, board, config, pad,
++                                seg, width_rule)
++
++import fab_tiers  # noqa: E402
++import route_planes  # noqa: E402
++import single_ended_routing as ser  # noqa: E402
++
++FOUR = ('F.Cu', 'In1.Cu', 'In2.Cu', 'B.Cu')
++
++
++class TestPlaneTapNeckFloor(EscalationBoard):
++    # The foreign pad's edge is 0.19 mm from the tap: at a 0.15 clearance the
++    # tap may be only 0.0798 wide, so every neck ends on its floor.
++    def _neck(self, copper=('F.Cu', 'B.Cu'), width=0.4, **rules):
++        s = seg(0, 0, 5, 0, width)
++        pcb = board([pad('U1', 2.5, 0.44)], copper=copper)
++        ser._neck_terminal_grazes([s], [(0.0, 0.0)], pcb, OWN,
++                                  config(pcb, track_width=0.4, **rules))
++        return s.width
++
++    def test_unruled_net_floors_at_the_fab_minimum(self):
++        self.assertEqual(self._neck(), 0.127)
++        self.assertEqual(self._neck(FOUR), 0.0889)
++
++    def test_rule_min_is_the_floor(self):
++        self.assertEqual(self._neck(dru=width_rule(0.25, OWN)), 0.25)
++        self.assertEqual(self._neck(board_min=0.25), 0.25)
++
++    def test_layer_scoped_rule_binds_on_its_layer_only(self):
++        self.assertEqual(self._neck(dru=width_rule(0.3, OWN, 'F.Cu')), 0.3)
++        self.assertEqual(self._neck(dru=width_rule(0.3, OWN, 'B.Cu')), 0.127)
++
++    def test_another_nets_rule_does_not_bind(self):
++        self.assertEqual(self._neck(dru=width_rule(0.3, FOREIGN)), 0.127)
++
++    def test_neck_never_widens_a_narrow_tap(self):
++        self.assertEqual(self._neck(width=0.2, dru=width_rule(0.25, OWN)), 0.2)
++
++    def test_fab_escalation_waives_the_board_setup_min_only(self):
++        fab_tiers.set_escalation_policy('fab')
++        self.assertEqual(self._neck(board_min=0.25), 0.127)
++        self.assertEqual(self._neck(dru=width_rule(0.25, OWN)), 0.25)
++
++
++class TestCreatePlaneDrawsNoTaps(unittest.TestCase):
++    def test_the_tap_list_is_only_extended_by_an_empty_one(self):
++        """If tap drawing comes back to create_plane this goes red: neck those
++        taps at the floor above before `_neck_plane_segments` ships them."""
++        src = inspect.getsource(route_planes.create_plane)
++        self.assertEqual(src.count('all_new_segments.extend('), 1)
++        self.assertEqual(src.count('all_new_segments.append('), 0)
++        self.assertEqual(src.count('new_segments.append('), 0)
++
++
++if __name__ == '__main__':
++    unittest.main(warnings='ignore')

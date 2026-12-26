@@ -1,0 +1,163 @@
+A sub-run inside the plane finalize is stamped 'nested'
+
+Its one-net summary read like a new run, and replaced the whole run's count.
+Was SR-2805 in the fork.
+
+---
+diff --git a/py_router/route.py b/py_router/route.py
+index 80529188d1c725eea2753e983e0b9528c2d35729..2b9f92fcfc6397829af89108a88829ea87ed4e17 100644
+--- a/py_router/route.py
++++ b/py_router/route.py
+@@ -398,6 +398,7 @@ def _empty_results_data() -> dict:
+ from route_summary import (SUMMARY_SINK as _SUMMARY_SINK,          # noqa: E402
+                            RECONCILE_RAISED as _RECONCILE_RAISED,
+                            FINAL_REGRADE as _FINAL_REGRADE,
++                           NESTED_SCOPE as _NESTED_SCOPE,
+                            stamp_design_rules)
+ 
+ # #562 finalize re-entry guard. batch_route's plane finalize calls
+@@ -8264,10 +8265,19 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+     #
+     # Derived from the sink rather than a new kwarg, because the sink's own
+     # contract already IS this distinction: "the first pass, then every nested
+-    # sub-run's". Every nested summary (a reconciliation lap, a plane-finalize
+-    # repair sub-run) is 'reconciliation-subset'; the MERGED document says
+-    # 'merged' (route_summary.merge_summaries).
+-    summary['scope'] = 'run' if not _SUMMARY_SINK else 'reconciliation-subset'
++    # sub-run's". A reconciliation lap is 'reconciliation-subset'; the MERGED
++    # document says 'merged' (route_summary.merge_summaries).
++    #
++    # A sub-run INSIDE the plane finalize (a casualty reconnect, a region join)
++    # is neither: no reconciliation has started, and the net it re-routes is
++    # usually one the first pass had ROUTED. Stamped 'reconciliation-subset', a
++    # reader folding the laps' recoveries into the run's tally counted that net
++    # twice, or took the one-net tally for a new run's (SilkRoute #2805).
++    if _plane_finalize_active():
++        summary['scope'] = _NESTED_SCOPE
++    else:
++        summary['scope'] = ('run' if not _SUMMARY_SINK
++                            else 'reconciliation-subset')
+     # #984: nets an ORACLE leg laid copper on -- after the run's cleanup, so
+     # nothing has bridged their soft joints (_late_soft_joint_bridge984).
+     _oracle_nets984 = set()
+diff --git a/py_router/route_summary.py b/py_router/route_summary.py
+index 5f8b8d58d87343e4923041bfd1377aac4fcfb13b..0ad0a965344a959b5287f0efc319a8347b7d543d 100644
+--- a/py_router/route_summary.py
++++ b/py_router/route_summary.py
+@@ -34,7 +34,7 @@ from typing import Dict, Iterable, List, Optional
+ 
+ __all__ = ['merge_summaries', 'merge_route_summaries', 'summary_min',
+            'write_summary_file', 'SUMMARY_RE', 'SUMMARY_MIN_RE', 'REGRADE_RE',
+-           'RECONCILE_ABORTED', 'EFFORT_KEYS', 'SUMMARY_SINK',
++           'RECONCILE_ABORTED', 'EFFORT_KEYS', 'NESTED_SCOPE', 'SUMMARY_SINK',
+            'RECONCILE_RAISED', 'FINAL_REGRADE', 'reset_run_state',
+            'named_nets', 'regrade_record', 'GATE_RE',
+            'apply_improvement_gate', 'SHIPPED_RULES_RE',
+@@ -87,6 +87,11 @@ def apply_improvement_gate(merged: Optional[Dict], gate: Optional[Dict]):
+             'attempt, not the shipped board')
+     return merged
+ 
++# The `scope` of a batch_route sub-run INSIDE the plane finalize (a casualty
++# reconnect, a region join): one or two nets, on a board no reconciliation lap
++# has seen yet -- neither the run nor a reconciliation subset (SilkRoute #2805).
++NESTED_SCOPE = 'nested'
++
+ # ONE summary sink per PROCESS (#1069). It used to live in route.py, which is
+ # `__main__` when run from the CLI -- and the plane finalize reaches its repair
+ # sub-runs through `repair_planes`' `from route import batch_route`, which
+diff --git a/tests/test_2805_nested_summary_scope.py b/tests/test_2805_nested_summary_scope.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..1f8989ab3c627d89f0f44e62a6a43a731d1ec5af
+--- /dev/null
++++ b/tests/test_2805_nested_summary_scope.py
+@@ -0,0 +1,90 @@
++"""A sub-run inside the plane finalize stamps its JSON_SUMMARY 'nested' (SilkRoute #2805).
++
++The plane finalize reconnects a net it ripped with an in-process batch_route
++call, which prints a JSON_SUMMARY for that one net. 0.22.1 stamped it `scope:
++"run"` on the CLI; since #1069 (one summary sink) it says
++'reconciliation-subset', which it is not either: it runs before any
++reconciliation, and the net is usually one the first pass had routed.
++
++Measured on SilkRoute's 32-net UFBGA-81 fixture: the first pass routed 15 nets,
++PD12 among them; the finalize ripped and reconnected PD12. A reader that folds
++the reconciliation subsets into the run's tally cannot place that summary (PD12
++was not open), and SilkRoute's took it for a new run: 1 net routed, where the
++re-grade says 18. The sub-run now says what it is.
++
++Run: .venv/bin/python -m pytest tests/test_2805_nested_summary_scope.py
++"""
++import contextlib
++import io
++import json
++import os
++import sys
++import unittest
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++sys.path.insert(0, ROOT)
++sys.path.insert(0, os.path.join(ROOT, 'py_router'))
++sys.path.insert(0, os.path.join(ROOT, 'rust_router'))
++
++import route  # noqa: E402
++import route_summary  # noqa: E402
++
++BOARD = os.path.join(ROOT, 'kicad_files', 'cap_chain.kicad_pcb')
++NETS = ['DPA_N', 'DPB_N']
++
++
++def _sub_run_scope():
++    """The scope a sub-run prints, called the way repair_planes calls it:
++    in memory, final_reconcile=False."""
++    buf = io.StringIO()
++    with contextlib.redirect_stdout(buf):
++        route.batch_route(BOARD, '', NETS, final_reconcile=False,
++                          return_results=True)
++    rows = [json.loads(ln[len('JSON_SUMMARY: '):])
++            for ln in buf.getvalue().splitlines()
++            if ln.startswith('JSON_SUMMARY: ')]
++    assert len(rows) == 1, buf.getvalue()[-2000:]
++    return rows[0]['scope']
++
++
++class TestSubRunScope(unittest.TestCase):
++    def setUp(self):
++        route_summary.reset_run_state()
++        self.addCleanup(route_summary.reset_run_state)
++
++    def test_first_pass_is_the_run(self):
++        self.assertEqual(_sub_run_scope(), 'run')
++
++    def test_a_lap_after_the_finalize_is_a_reconciliation_subset(self):
++        route_summary.sink_summary({'scope': 'run'})
++        self.assertEqual(_sub_run_scope(), 'reconciliation-subset')
++
++    def test_a_sub_run_inside_the_finalize_is_nested(self):
++        route_summary.sink_summary({'scope': 'run'})
++        route._finalize_depth(+1)
++        self.addCleanup(route._finalize_depth, -1)
++        self.assertEqual(_sub_run_scope(), 'nested')
++
++
++class TestMergeStillCountsTheRun(unittest.TestCase):
++    def test_a_nested_summary_is_merged_and_regraded_like_any_other(self):
++        run = {'scope': 'run', 'successful': 2, 'failed': 1, 'total_vias': 5,
++               'routed_single': ['A', 'B'], 'failed_single': ['C']}
++        nested = {'scope': 'nested', 'successful': 1, 'failed': 0,
++                  'total_vias': 1, 'routed_single': ['B'], 'failed_single': []}
++        lap = {'scope': 'reconciliation-subset', 'successful': 0, 'failed': 1,
++               'total_vias': 0, 'routed_single': [], 'failed_single': ['C']}
++        sums = [run, nested, lap]
++        grades = {n: {'pads': 2, 'broken': n == 'C', 'copper': True,
++                      'failed_pads': []} for n in 'ABC'}
++        rg = route_summary.regrade_record(sums, grades, ['A', 'B', 'C'],
++                                          board='file')
++        merged = route_summary.merge_summaries(sums, regrade=rg)
++        self.assertEqual(merged['scope'], 'merged')
++        self.assertEqual(merged['routed_single'], ['A', 'B'])
++        self.assertEqual((merged['successful'], merged['failed']), (2, 1))
++        self.assertEqual(merged['total_vias'], 6)
++
++
++if __name__ == '__main__':
++    unittest.main()

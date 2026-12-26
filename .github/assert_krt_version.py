@@ -4,8 +4,7 @@
 Two KiCadRoutingTools checkouts exist on the Linux box:
 
   * ``references/KiCadRoutingTools`` — the git submodule, pinned by the
-    superproject commit (currently v0.22.1, SR-1775; was v0.22.0, SR-1450). This is the co-developed fork and
-    the one the dev box actually resolves.
+    superproject commit: the official KRT, with SilkRein's patches on top (#908).
   * ``~/.local/opt/KiCadRoutingTools`` — the legacy standalone install
     (v0.15.11). ``kicad_mcp.autorouter.routability._find_krt_dir`` used to fall
     back to it whenever the submodule's rust core was unbuilt; since SR-1567
@@ -25,7 +24,7 @@ fails if the answer is anything other than the pinned submodule.
 Usage::
 
     python .github/assert_krt_version.py                  # repo root inferred
-    python .github/assert_krt_version.py --expect 0.22.1  # extra hard pin
+    python .github/assert_krt_version.py --expect 0.25.0  # extra hard pin
     python .github/assert_krt_version.py --repo-root /path/to/SilkRoute
 
 Exit codes: 0 = the resolved KRT is the pinned submodule; 1 = it is not (or
@@ -109,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
     if not sub.is_dir() or not vf.exists():
         _err(f"the pinned KRT submodule is not checked out at {sub}. "
              "Run `git submodule update --init references/KiCadRoutingTools` "
-             "(needs auth to the fork gchen19/KiCadRoutingTools-silkroute).")
+             "and then `kicad_mcp/.venv/bin/python .github/provision_krt.py`.")
         return 1
 
     try:
@@ -125,12 +124,15 @@ def main(argv: list[str] | None = None) -> int:
     # Resolve through the PRODUCT's discovery path, so this gate measures what
     # the tests will measure rather than a parallel re-implementation of it.
     try:
-        from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
+        from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend, krt_pin_status
     except ImportError:
         pkg = repo_root / "kicad_mcp"
         sys.path.insert(0, str(pkg))
         try:
-            from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
+            from kicad_mcp.autorouter.routability import (
+                KiCadRoutingToolsBackend,
+                krt_pin_status,
+            )
         except ImportError as e:
             _err(f"cannot import kicad_mcp.autorouter.routability ({e}). Run this "
                  "with the project venv, e.g. `kicad_mcp/.venv/bin/python`.")
@@ -165,6 +167,12 @@ def main(argv: list[str] | None = None) -> int:
             f"the resolved KRT is not usable: {why} A KRT-backed lane that cannot "
             "run KRT reads green by skipping, which is the failure mode SR-1074/SR-1088 "
             "were about.")
+
+    if resolved_dir == sub:
+        pin = krt_pin_status(sub)
+        print(f"SilkRein's patches        : {pin.get('patches', 'not checked')}")
+        if not pin["matches"]:
+            failures.append(f"{pin['reason']}. Remedy: {pin['remedy']}")
 
     if failures:
         for f in failures:
