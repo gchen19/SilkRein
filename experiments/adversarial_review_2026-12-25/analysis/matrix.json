@@ -1,0 +1,478 @@
+[
+ {
+  "defect": "0.15 mm neck in a 3 A track",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_ampacity (net_currents and loads)",
+  "verdict": "caught",
+  "note": "381.33 C, equals IPC-2221 by hand"
+ },
+ {
+  "defect": "0.15 mm neck in a 3 A track",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_pdn",
+  "verdict": "n/a",
+  "note": "drop 61.92 mV is right (hand 62.06) and inside 5 %"
+ },
+ {
+  "defect": "0.2 mm VOUT tracks at 2 A, DRC-clean",
+  "baseline": "buck_5v_2a",
+  "check": "check_ampacity",
+  "verdict": "caught",
+  "note": "94 C"
+ },
+ {
+  "defect": "0.2 mm VOUT tracks at 2 A, DRC-clean",
+  "baseline": "buck_5v_2a",
+  "check": "design_review (all rows)",
+  "verdict": "missed",
+  "note": "AN-01, AN-07"
+ },
+ {
+  "defect": "0.2 mm VOUT tracks at 2 A, source not given",
+  "baseline": "buck_5v_2a",
+  "check": "analyze_all_power_rails / pdn_drop row",
+  "verdict": "missed",
+  "note": "0.0 mV, AN-01"
+ },
+ {
+  "defect": "one 0.2 mm via carrying the rail",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_ampacity + check_via_ampacity",
+  "verdict": "caught",
+  "note": "249 C"
+ },
+ {
+  "defect": "0.15 mm track joining two pours",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_ampacity",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "0.15 mm feed track into a pour",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_ampacity (loads)",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "0.3 mm neck in a pour, pour-only net",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_ampacity",
+  "verdict": "not_assessed",
+  "note": ""
+ },
+ {
+  "defect": "0.3 mm neck in a pour, net also has a stub",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_ampacity",
+  "verdict": "missed",
+  "note": "AN-06"
+ },
+ {
+  "defect": "open rail (4 mm missing)",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_pdn",
+  "verdict": "caught",
+  "note": "reachable false"
+ },
+ {
+  "defect": "open rail (4 mm missing)",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_ampacity loads",
+  "verdict": "not_assessed",
+  "note": ""
+ },
+ {
+  "defect": "open rail (4 mm missing)",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_ampacity net_currents",
+  "verdict": "n/a",
+  "note": "true; the model needs no topology and says so"
+ },
+ {
+  "defect": "open VOUT",
+  "baseline": "buck_5v_2a",
+  "check": "design_review pdn_drop / drc",
+  "verdict": "caught",
+  "note": "pdn not assessed, DRC finding"
+ },
+ {
+  "defect": "thin GND return",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_pdn",
+  "verdict": "missed",
+  "note": "AN-15"
+ },
+ {
+  "defect": "neck made of an arc track",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_ampacity",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "neck made of an arc track",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_pdn",
+  "verdict": "n/a",
+  "note": "39.3 against 58.1 mOhm; arcs as chords is in LIMITATIONS"
+ },
+ {
+  "defect": "plane split, 2 mm gap",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_reference_plane_continuity",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "plane split, 2 mm gap",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_reference_plane_crossings / review row",
+  "verdict": "missed",
+  "note": "AN-11"
+ },
+ {
+  "defect": "plane split, 0.3 mm gap",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_reference_plane_continuity (default step)",
+  "verdict": "missed",
+  "note": "AN-10"
+ },
+ {
+  "defect": "plane split, 0.45 mm gap",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_reference_plane_continuity (default step)",
+  "verdict": "missed",
+  "note": "AN-10"
+ },
+ {
+  "defect": "plane split, 0.3 mm gap",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_rf_structure_layout continuity rule",
+  "verdict": "missed",
+  "note": "AN-10"
+ },
+ {
+  "defect": "half the plane is VCC",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_reference_plane_continuity",
+  "verdict": "caught",
+  "note": "coverage 0.475"
+ },
+ {
+  "defect": "half the plane is VCC",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_reference_plane_crossings / review row",
+  "verdict": "missed",
+  "note": "AN-11"
+ },
+ {
+  "defect": "VCC pour carved into GND",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_reference_plane_continuity",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "VCC pour carved into GND",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_reference_plane_crossings / review row",
+  "verdict": "missed",
+  "note": "AN-11"
+ },
+ {
+  "defect": "VCC track cutting the plane",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_reference_plane_crossings",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "same-net slot from a rule area",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_reference_plane_continuity",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "arc leaving the plane",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_reference_plane_continuity",
+  "verdict": "missed",
+  "note": "AN-10"
+ },
+ {
+  "defect": "carved pour, never filled",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_reference_plane_continuity",
+  "verdict": "n/a",
+  "note": "true with an UPPER BOUND warning"
+ },
+ {
+  "defect": "no plane at all",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_impedance / review impedance row / rf feed rule",
+  "verdict": "missed",
+  "note": "AN-09"
+ },
+ {
+  "defect": "no plane at all",
+  "baseline": "synthetic 60x40 mm",
+  "check": "rf continuity rule",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "48 % of the net at 86 ohm",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_impedance",
+  "verdict": "missed",
+  "note": "AN-08"
+ },
+ {
+  "defect": "48 % of the net at 86 ohm",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_rf_structure_layout feed rule",
+  "verdict": "missed",
+  "note": "AN-08"
+ },
+ {
+  "defect": "pair with one leg detoured 10 mm",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_length_match",
+  "verdict": "caught",
+  "note": "spread 10.0 mm, 59 ps"
+ },
+ {
+  "defect": "pair with two semicircles in one leg",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_length_match",
+  "verdict": "caught",
+  "note": "61.416 mm, exact"
+ },
+ {
+  "defect": "length group with an open member",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_length_match",
+  "verdict": "not_assessed",
+  "note": "names the pads"
+ },
+ {
+  "defect": "length group with a misspelt net / one net / same net twice",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_length_match",
+  "verdict": "not_assessed",
+  "note": ""
+ },
+ {
+  "defect": "stackup eps_r 44, copper 35 mm, height 0 or negative",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_impedance",
+  "verdict": "not_assessed",
+  "note": "or a named refusal"
+ },
+ {
+  "defect": "part on no copper",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_thermal",
+  "verdict": "not_assessed",
+  "note": ""
+ },
+ {
+  "defect": "ambient 150 C over a 125 C limit",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_thermal",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "dissipation for a ref not on the board",
+  "baseline": "synthetic 60x40 mm",
+  "check": "analyze_thermal",
+  "verdict": "not_assessed",
+  "note": ""
+ },
+ {
+  "defect": "9 W given as power_mw",
+  "baseline": "buck_5v_2a",
+  "check": "analyze_thermal / review thermal row",
+  "verdict": "missed",
+  "note": "AN-03"
+ },
+ {
+  "defect": "theta_jc misspelt or missing",
+  "baseline": "buck_5v_2a",
+  "check": "analyze_thermal",
+  "verdict": "missed",
+  "note": "AN-04"
+ },
+ {
+  "defect": "theta_jc misspelt or missing",
+  "baseline": "buck_5v_2a",
+  "check": "design_review thermal row",
+  "verdict": "not_assessed",
+  "note": ""
+ },
+ {
+  "defect": "load current negative",
+  "baseline": "buck_5v_2a",
+  "check": "analyze_all_power_rails / review pdn_drop",
+  "verdict": "missed",
+  "note": "AN-02"
+ },
+ {
+  "defect": "load current negative, zero transient",
+  "baseline": "buck_5v_2a",
+  "check": "analyze_ac_pdn",
+  "verdict": "missed",
+  "note": "AN-02"
+ },
+ {
+  "defect": "copper thickness in the wrong unit",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_ampacity / analyze_pdn",
+  "verdict": "missed",
+  "note": "AN-05"
+ },
+ {
+  "defect": "net name misspelt",
+  "baseline": "synthetic 60x40 mm",
+  "check": "ampacity, pdn, impedance, continuity, crossings, length",
+  "verdict": "not_assessed",
+  "note": "all name it, most with did-you-mean"
+ },
+ {
+  "defect": "untagged resistor bridging two domains",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_isolation_topology",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "two resistors in series bridging two domains",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_isolation_topology",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "domain name misspelt, or case differs",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_isolation_topology / derive_isolation_rules",
+  "verdict": "caught",
+  "note": "refused"
+ },
+ {
+  "defect": "barrier of a lower insulation class",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_isolation_topology",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "barrier sides declared on the wrong pins",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_isolation_topology",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "barrier with 1 mm creepage where 8 mm is needed",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_isolation_topology",
+  "verdict": "missed",
+  "note": "AN-14"
+ },
+ {
+  "defect": "250 V peak barrier against 250 V rms",
+  "baseline": "synthetic 60x40 mm",
+  "check": "check_isolation_topology",
+  "verdict": "missed",
+  "note": "warning only, ok true"
+ },
+ {
+  "defect": "pollution degree 3, altitude 5000 m",
+  "baseline": "synthetic 60x40 mm",
+  "check": "derive_isolation_rules",
+  "verdict": "caught",
+  "note": "refused with the reason"
+ },
+ {
+  "defect": "probe that does not exist",
+  "baseline": "divider / RC deck",
+  "check": "spice_worst_case, spice_monte_carlo, review spice row",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "probe that does not exist",
+  "baseline": "divider deck",
+  "check": "spice_simulate op",
+  "verdict": "missed",
+  "note": "ok true, AN-19"
+ },
+ {
+  "defect": "tolerance ref misspelt, negative, NaN",
+  "baseline": "divider deck",
+  "check": "spice_worst_case / spice_monte_carlo",
+  "verdict": "caught",
+  "note": "refused"
+ },
+ {
+  "defect": "zener and source not varied",
+  "baseline": "zener deck",
+  "check": "spice_worst_case",
+  "verdict": "not_assessed",
+  "note": "pass null, held_in_path names them"
+ },
+ {
+  "defect": "cut-off outside the sweep, time past the run",
+  "baseline": "RC deck",
+  "check": "spice_worst_case",
+  "verdict": "caught",
+  "note": "refused"
+ },
+ {
+  "defect": "sweep with an unknown ref, value 'abc', negative R",
+  "baseline": "divider deck",
+  "check": "spice_sweep_parameter",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "gain 10 asked of a Sallen-Key",
+  "baseline": "request",
+  "check": "synthesize_filter",
+  "verdict": "missed",
+  "note": "AN-12"
+ },
+ {
+  "defect": "op-amp with 1 kHz GBW",
+  "baseline": "request",
+  "check": "synthesize_filter",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "return loss that E-series parts cannot give",
+  "baseline": "request",
+  "check": "synthesize_matching_network",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "15 wrong units, signs and keys",
+  "baseline": "request",
+  "check": "rf_link_budget",
+  "verdict": "caught",
+  "note": "all refused with range and unit; the model to copy"
+ },
+ {
+  "defect": "FIT override negative / ref not in the design",
+  "baseline": "spec",
+  "check": "estimate_reliability, fmea_skeleton",
+  "verdict": "caught",
+  "note": ""
+ }
+]

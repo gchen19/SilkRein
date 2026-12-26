@@ -18,7 +18,8 @@ package's `silkrein-*` dependencies must stay inside it.
 
 * **A package version** versions that package's Python API: the names its `api` module
   exports. Everything else in it can change in any release.
-* **The release version** (`silkrein`) versions what an MCP client sees: the tool surface
+* **The release version** (`silkrein`) versions what an MCP client or a user of the
+  [`silkrein` command](../docs/command_line.md) sees: the tool surface
   (tool names, arguments, result shapes) and the exact set of packages behind it. A user of
   the MCP server only ever needs this number. `server_info` reports it, with every package's
   version beside it (`release`).
@@ -33,6 +34,7 @@ While a version is 0.x:
 | Addition or fix in the package | patch | patch, at least |
 | Tool removed or renamed, or a required argument changed | — | minor |
 | Tool added, or an optional argument added | — | patch |
+| `silkrein` command: `serve`, `tools`, `help`, `--json`, `--get` or an exit code removed or given another meaning (#875) | — | minor |
 
 From 1.0 on: breaking → major, addition → minor, fix → patch, for both.
 

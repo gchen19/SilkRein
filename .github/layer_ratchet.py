@@ -241,7 +241,7 @@ PACKAGE_RULES: dict[str, str] = {
     # spec's net classes, so it sits with the emitters, not in core (SR-3087)
     "project_file": "authoring",
     # -- L4 the MCP server (the bundle) ----------------------------------------
-    "mcp_app": "server", "server": "server", "tools": "server",
+    "command": "server", "mcp_app": "server", "server": "server", "tools": "server",
     "tool_profiles": "server", "server_provenance": "server",
     "call_log": "server", "stdio_guard": "server", "release_manifest": "server",
 }

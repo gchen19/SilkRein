@@ -1,0 +1,370 @@
+[
+ {
+  "id": "SCH-01",
+  "title": "check_spec / build_project: a supply or ground pin the spec forgot is drawn as a deliberate no-connect, and check_spec, ERC, verify and design_review all pass",
+  "severity": "high",
+  "kind": "false_negative",
+  "tools": [
+   "check_spec",
+   "build_project",
+   "verify",
+   "design_review"
+  ],
+  "what_happens": "A BME280 whose VDD (pin 8) is in no net, or whose two GND pins are in no net, gives check_spec ok: true with no finding, a build with no warning about it, ERC 0 errors ('clean': true) and design_review 'erc' and even 'decoupling' passed. The emitter puts a no_connect marker on every pin the spec does not mention, so KiCad's own pin_not_connected error, which would have caught it, never fires. On a schematic with VDD, VDDA and VSS of an STM32 all marked no-connect, every bring_up row is still no_findings.",
+  "repro": "repro/forgotten_pin.py REPO WORK\n## vdd_pin_forgotten build: ok | verify: erc {'errors': 0, ..., 'clean': True} {} | review: with_findings ['drc','legibility'] passed ['erc','test_access','orientation_marks','placement','decoupling']\n## all_gnd_forgotten build: ok | the same\nrepro/probe3.py: 'both AVDD/VDD of MCU no-connect' -> bring_up all no_findings",
+  "expected": "A power_in pin in no net is an error in check_spec unless the spec says it is meant (KiCad types the pin, so no name guess is needed).",
+  "cause": "LIMITATIONS.md:2352 describes the marker on every unlisted pin and says the slip-through on purpose; check_spec has rules for nodes on no_connect pins (packages/silkrein-authoring/src/silkrein/authoring/authoring/spec_check.py:153) but none for unlisted power pins",
+  "proposed_fix": "In check_spec add structure.supply_pin_unwired (error): each unlisted pin typed power_in (or named VDD/VCC/GND/VSS/EP), not hidden-stacked on a wired pin, not in a declared no_connect list. Emit no no_connect marker on such a pin, so ERC says it too. In verify's bring_up add the same row for a schematic: a power_in pin on an unconnected-(...) net.",
+  "better_error": "U1 (BME280): supply pin 8 (VDD) is in no net, so the part has no power. Add [\"U1\",\"8\"] to its rail, or list it under parts[].no_connect with a reason.",
+  "done_when": [
+   "check_spec on the two mutated specs gives ok: false naming the pin",
+   "a stacked hidden GND pin gives no finding",
+   "verify on a schematic with a no-connect on a power_in pin has a finding"
+  ],
+  "nearest_known": "none (#693 is the reverse case)",
+  "confidence": "high: built and graded with kicad-cli 10.0.9"
+ },
+ {
+  "id": "SCH-02",
+  "title": "build_project: a rail nothing feeds gets a PWR_FLAG, so ERC cannot report it and no result names the flagged nets",
+  "severity": "high",
+  "kind": "false_negative",
+  "tools": [
+   "build_project",
+   "check_spec",
+   "verify"
+  ],
+  "what_happens": "A 24LC02 supplied from '+3.3V' while the source is on '+3V3' (two spellings, two nets) builds with no warning, ERC 0 errors. The emitter adds a PWR_FLAG to any net with a power_in pin and no power_out pin, which silences power_pin_not_driven. The rail is only the EEPROM's VCC and its capacitor. Nothing in the full build result mentions '+3.3V'. On a hand-drawn sheet of the same defect ERC does report power_pin_not_driven.",
+  "repro": "repro/self_enable.py REPO WORK (last case)\n## EEPROM VCC on '+3.3V', source on '+3V3': check_spec ok True [] | build warnings [two placement notes] | '+3.3V' named in result under [] | ERC 0 bring_up not_assessed []\n   PWR_FLAG symbols on the sheet: 3\nrepro/forgotten_pin.py net_typo_two_nodes: same on a BME280 (design_review's decoupling row does fire there)",
+  "expected": "A flagged net that reaches no connector, battery or declared external source is reported; two rails with the same voltage under two spellings are reported.",
+  "cause": "packages/silkrein-core/src/silkrein/core/authoring/pcb/spec_model.py:490-502 (the pwr_flag heuristic)",
+  "proposed_fix": "Return pwr_flags: [{net, why, external_pin}] in the build result. In check_spec add netplan.rail_without_source (error when no connector / battery / inductor / regulator output is on the net and driven_external is not set) and netplan.rail_spelled_twice (warning: +3V3 / +3.3V / 3V3, or names equal except for case).",
+  "better_error": "Net '+3.3V' feeds U1.8 but nothing on it is a source (its other pins: C1.1). '+3V3' has the same voltage: did you mean that net? If it comes from off the board set \"driven_external\": true.",
+  "done_when": [
+   "both repro specs give a check_spec error naming the net",
+   "every PWR_FLAG the build adds is listed in the result",
+   "a USB VBUS or a connector-fed rail gives no finding"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "SCH-03",
+  "title": "bring-up checks: a buck's output rail is taken for an external supply, so a circular enable is never found and a wrong boot order verifies ok",
+  "severity": "high",
+  "kind": "false_negative",
+  "tools": [
+   "check_power_cycles_tool",
+   "derive_boot_sequence_tool",
+   "verify_boot_sequence_tool",
+   "analyze_power_tree",
+   "verify"
+  ],
+  "what_happens": "For a buck with only a switch pin (TPS562200; also the LMR33630 of the buck_5v_2a fixture) the rail behind the inductor is listed in 'sources' and 'becomes available' in step 1 from 'external', before the regulator. (1) EN tied or pulled up to the buck's own output: cycles [], boot ok true, no finding; the same circuit with an LDO is found. (2) An MCU GPIO enables the buck that powers the MCU: cycles [], boot ok true. (3) verify_boot_sequence_tool accepts +3V3 and its load before +12V and the buck: ok true. rail_budget in the same analyze_power_tree result does know the rail is behind the inductor (output_rail '+3V3', topology_basis 'inductor on its switching pin').",
+  "repro": "repro/self_enable.py, repro/enable_cycle.py [--ldo], repro/last.py\n## buck EN tied to its own output: cycles=[] boot ok=True [['+12V','+3V3'],['U1','U2'],['SW']]   (LDO: cycles=[['+3V3','U2']] boot ok=False)\n## verify_boot_sequence wrong: +3V3 and its load before the buck ok = True []\nbuck_5v_2a fixture: sources ['VIN','VOUT'], VOUT source_component None",
+  "expected": "The rail behind the regulator's own inductor has that regulator as its source in the power tree, and both cases above are cycles.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/power_tree.py:93-97 fills rail_source and the derive edges only from nets on power_out pins; regulator_outputs.py:38 (_own_inductor_feeds) and rail_budget_loads._reg already follow the inductor",
+  "proposed_fix": "Give build_power_tree the inductor walk the budget uses (one shared helper), set source_component and add the derive edge regulator -> rail; keep the SW node out of the rails.",
+  "better_error": "",
+  "done_when": [
+   "the three circuits above give a cycle / ok: false",
+   "buck_5v_2a: VOUT has source U1 and comes after U1",
+   "solar_charger's tree is unchanged"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "SCH-04",
+  "title": "check_power_cycles: a regulator's own input rail counts as a way out of an enable loop, so 'critical' stays empty for a loop that can never start",
+  "severity": "high",
+  "kind": "false_negative",
+  "tools": [
+   "check_power_cycles_tool",
+   "verify"
+  ],
+  "what_happens": "MCU enables the LDO that powers it, no pull-up, no button: the loop ['+3V3','U1','U3'] is found but filed under info with the entry +12V -> U1 (kind power), critical is [], and verify's power_cycles row is no_findings. Any regulator has an input rail, so any loop through a regulator has such an entry. The input is necessary, not sufficient: EN still waits for the MCU. derive_boot_sequence on the same board says ok: false, so verify contradicts itself.",
+  "repro": "repro/enable_cycle.py REPO WORK --ldo\nenable net BUCK_EN, rail +3V3: critical=0 cycles=[['+3V3','U1','U3']] boot ok=False verify={'power_cycles':'no_findings','boot_sequence':'findings'}\nsr check_power_cycles_tool -> info[0].entries = [{'from':'+12V','to':'U1','kind':'power'}]",
+  "expected": "critical holds the loop; an entry counts only if it can satisfy the edge that closes the loop (an enable from a pull-up, button or other supply domain).",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/checks.py:471 and :497 (_valid_external_entries takes every incoming edge whatever its kind)",
+  "proposed_fix": "For each member with an enable edge from inside the loop, need an enable-kind (or HW pull) entry from outside; a power-kind entry to that member does not count.",
+  "better_error": "U1 cannot start: its EN (net BUCK_EN) is driven only by U3, which U1 powers through +3V3. Add a pull-up from the input rail, or drive EN from an always-on part.",
+  "done_when": [
+   "the LDO loop is in critical and verify's row has a finding",
+   "a pull-up from +12V to EN moves it to info",
+   "the synthetic injection test keeps passing"
+  ],
+  "nearest_known": "none (LIMITATIONS.md:3269 claims it works end to end)",
+  "confidence": "high"
+ },
+ {
+  "id": "SCH-05",
+  "title": "net kind by name: '3V3_EN', 'VCP_TX', 'VSYNC' are read as power rails and VSS as a positive rail, which hides floating enables and voltage crossings with 'no_findings'",
+  "severity": "high",
+  "kind": "false_negative",
+  "tools": [
+   "check_floating_pins",
+   "check_voltage_mismatch_tool",
+   "analyze_enable_tree",
+   "derive_boot_sequence_tool",
+   "verify"
+  ],
+  "what_happens": "classify_net matches a prefix with an optional suffix, so every net that starts with V, or with a voltage, is 'power': VCP_TX (the ST-Link name), VSYNC, VALVE_CTRL, VBUS_DET, 3V3_EN, 5V_EN, VDD_EN. Measured: a floating buck EN on a net named 3V3_EN / 5V_EN / VOUT_EN / VCORE_EN is not reported (BUCK_EN, EN and N7 are): the pin counts as 'tied to a rail'. A 5 V UART into a 3.3 V MCU is caught on USART1_RX and N1 but not on VCP_RX or V24_RX. An MCU-driven enable called 3V3_EN is an external rail in the boot order. A ground named VSS or 0V is a power rail, so EN pulled down to VSS reads as hardware-enabled. verify says no_findings in each case, not not_assessed.",
+  "repro": "repro/name_dependence.py REPO WORK (table in matrix.json, rows with [..])\n{'defect':'5 V UART into 3.3 V MCU','names':'UART nets VCP_RX / VCP_TX','caught':false,'verify':{'status':'no_findings'}}\n{'defect':'buck EN not driven','names':'net 3V3_EN','caught':false,'verify':{'status':'no_findings'}}\n{'defect':'buck EN held off by R to ground','names':'ground VSS','caught':false,'verify':{'status':'no_findings'}}",
+  "expected": "A net is a rail because of its pins (power_out, power_in, regulator output, connector supply), the name only breaks ties; a net with a signal suffix (_EN, _PG, _TX, _RX, _DET, _SENSE) is never a rail; VSS / VSSA / 0V / GND1 / GNDPWR are ground.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/annotate.py:21 (_GROUND_NAMES has no VSS, 0V) and :25-37 (unanchored regex whose suffix group is optional), used by enable_tree.py:186",
+  "proposed_fix": "Anchor the regex; classify signal suffixes before power (classify_signal_subtype already knows 3V3_EN is 'enable'); take ground from nets that hold pins named GND/VSS typed power_in; one shared ground set (derating, connector_protection, checks and annotate each keep their own).",
+  "better_error": "",
+  "done_when": [
+   "the 30-row name table has no row that is uncaught with verify 'no_findings'",
+   "solar_charger's net kinds are unchanged"
+  ],
+  "nearest_known": "#709 item 3 (closed) fixed VDD_EN for the firmware strap only",
+  "confidence": "high"
+ },
+ {
+  "id": "SCH-06",
+  "title": "check_voltage_mismatch: a part whose rail has no readable voltage drops out in silence, and the result has no list of what was not compared",
+  "severity": "high",
+  "kind": "false_pass",
+  "tools": [
+   "check_voltage_mismatch_tool",
+   "verify",
+   "design_review"
+  ],
+  "what_happens": "The same 5 V to 3.3 V crossing is caught with the rail named +3V3 or VCC_3V3 and missed when it is +3.3VA (a stock KiCad power symbol), +3V3A, VDD33, VCC3V3, P3V3, VDD or N3. The tool returns violation_count 0, warnings 0, undecided 0 and no other hint; verify's row says no_findings because two other parts have a known rail. check_pin_voltage_tolerance_tool lists such pins since #698; this tool does not.",
+  "repro": "repro/name_dependence.py: 7 of 8 rail spellings missed, each {'tool_says': {}, 'verify': {'status':'no_findings'}}\n(+3.3VA, +3V3A, VDD33, VCC3V3, P3V3, VDD, N3)",
+  "expected": "compared / not_assessed as in the pin-voltage check; the verify row is partly_assessed when a net has an endpoint with no known supply voltage.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/checks.py _primary_power_rail_per_component skips a rail with no voltage; packages/silkrein/src/silkrein/server/verify_summary.py _voltage only needs 2 parts with a known rail; annotate.py:54-63 does not parse 3V3A, 3.3VA, VDD33, VCC3V3, P3V3",
+  "proposed_fix": "Add not_assessed: [{ref, rail, nets}] with 'needs': rail_voltages.<rail>; parse the seven spellings; a fixed regulator's output (AP2112K-3.3) can also give its rail a voltage without any name.",
+  "better_error": "7 signal nets not compared: the voltage of rail 'VDD33' (U1, U3) is not known. Pass rail_voltages={\"VDD33\": 3.3}.",
+  "done_when": [
+   "each spelling is either caught or listed in not_assessed",
+   "verify's row is not no_findings when a crossing net has an unknown side"
+  ],
+  "nearest_known": "#698 (closed; fixed for the pin-voltage tool only), LIMITATIONS 'Variable rails'",
+  "confidence": "high"
+ },
+ {
+  "id": "SCH-07",
+  "title": "check_strap_conflicts: the strap's level is never judged: BOOT0 floating or pulled high, ESP32 GPIO0 tied to ground, GPIO12 pulled up all read 'no_findings'",
+  "severity": "high",
+  "kind": "false_negative",
+  "tools": [
+   "check_strap_conflicts_tool",
+   "verify"
+  ],
+  "what_happens": "The check looks for loads on a strap, not for its level. STM32F030 BOOT0 with no pull at all, or pulled to +3V3 (boots the ROM loader), ESP32 GPIO0 tied or pulled to GND (download mode for ever), GPIO12/MTDI tied or pulled to +3V3 (1.8 V flash supply, module does not boot): violation_count 0, verify strap_conflicts no_findings. The straps list shows a member resistor but not where it goes, so an agent cannot see it either. Floating BOOT0 is only seen by KiCad ERC. A pull resistor marked DNP is still listed as a member.",
+  "repro": "repro/last.py and circuits.py boot0_floating / boot0_pulled_high\n## IO0 tied to GND violations 0 straps [...('IO0_25','GND','hard-strapped to a r')] | bring_up no_findings\n## IO12/MTDI pulled UP violations 0 | bring_up no_findings\nboot0_floating: straps [{'pinfunction':'BOOT0_1','net':'BOOT0','members':[]}] violations []",
+  "expected": "Each strap has level (high / low / floating / internal pull) and the boot mode it selects where the family is known; a level that stops a normal boot is a finding, an unknown one is undecided.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/checks.py:617 (only four load rules) and :693 (a hard strap is 'only in the inventory' whichever rail it is)",
+  "proposed_fix": "Reuse held_pins (net pull direction and DNP) for strap pins; add a small table of normal-boot levels: STM32 BOOT0 low, ESP32 GPIO0 high, GPIO12 low, ESP32-S3/C3 equivalents, RP2040 QSPI_SS high.",
+  "better_error": "U1 IO0 (GPIO0) is tied to GND: the ESP32 enters download mode at every reset. Pull it up to +3V3 and let a button pull it low.",
+  "done_when": [
+   "the four ESP32 and two STM32 cases are findings",
+   "GPIO0 pull-up with a button to ground stays clean",
+   "straps[] says level and what sets it"
+  ],
+  "nearest_known": "#697 (closed; EN and reset only)",
+  "confidence": "high; ESP32 levels are from Espressif's checklist as cited in the code, not re-read here"
+ },
+ {
+  "id": "SCH-08",
+  "title": "analyze_power_tree: a buck with an internal VCC regulator (LMR33630) is budgeted on VCC; a stated 10 A on VOUT is ignored and ends in 'no_findings'",
+  "severity": "high",
+  "kind": "false_pass",
+  "tools": [
+   "analyze_power_tree"
+  ],
+  "what_happens": "On the buck_5v_2a fixture rail_budget takes VCC (the chip's internal 5 V LDO pin) as U1's output_rail. With loads {VOUT: 10} and a stated 3 A rating nothing is reported and 'needs' asks for 'loads: VCC'. Give it that (5 mA) and status is no_findings with 10 A still stated on a 3 A buck. The unused load is not mentioned.",
+  "repro": "repro/last.py on evals/fixtures/planted_defects/buck_5v_2a\n## LMR33630 (3 A) loads {'VOUT': 10.0} status not_assessed output_rail VCC findings [] needs ['loads: VCC ...']\n## LMR33630 (3 A) loads {'VOUT': 10.0, 'VCC': 0.005} status no_findings output_rail VCC findings []",
+  "expected": "The rail behind the inductor is the output; VCC is an internal supply. A stated load on a rail no regulator is judged for is reported.",
+  "cause": "packages/silkrein-authoring/src/silkrein/authoring/authoring/rail_budget_loads.py _reg: 'if not out' follows the inductor only when no other power_out pin exists",
+  "proposed_fix": "When the part has its own inductor, add the rail behind it always and drop VCC / VREG / INTVCC / BOOT-class power_out pins that carry only capacitors; list loads that reached no regulator in unused_loads.",
+  "better_error": "loads: 10 A on VOUT was used by no regulator check (no regulator is known to feed VOUT).",
+  "done_when": [
+   "the fixture gives an error: 10 A over 3 A on VOUT",
+   "a load that no row used is listed"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "SCH-09",
+  "title": "analyze_power_tree: the output voltage is read from the rail's name; a feedback divider that sets another voltage is never compared",
+  "severity": "high",
+  "kind": "false_negative",
+  "tools": [
+   "analyze_power_tree",
+   "check_spec",
+   "design_review",
+   "verify"
+  ],
+  "what_happens": "TPS562200 with 33.2k / 10k makes 3.3 V. With 52.3k / 10k (about 4.8 V), with the two resistors exchanged, with the top resistor on +12V, without the bottom resistor, or with FB unconnected, no check changes at all; rail_budget still prints output_v 3.3 and a dissipation computed with it. Nothing says the divider was not judged.",
+  "repro": "repro/self_enable.py\n## divider 33.2k/10k: output_v=3.3 status=no_findings\n## divider 52.3k/10k: output_v=3.3 status=no_findings findings=[] divider mentioned=False\ncircuits.py: fb_divider_makes_5V, fb_divider_swapped, fb_top_to_12V, fb_bottom_missing: no row added in any of 15 checks",
+  "expected": "output_v has a source ('rail name' or 'divider'); a divider on an FB pin is solved when the reference is known, else not_assessed with needs regulators.U1.v_ref; topology faults (no bottom resistor, top not on this regulator's output, FB open) need no reference and are findings.",
+  "cause": "no code reads an FB divider for its voltage (derating.py checks only its tolerance); support_pins.py covers BOOT / COMP / SS",
+  "proposed_fix": "Add a feedback row to rail_budget: find FB/VFB/ADJ pin, the resistors to the own output and to ground; compare Vref*(1+Rt/Rb) with the rail's voltage, 5 % allowance; Vref from regulators.<ref>.v_ref or the saved electrical characteristics.",
+  "better_error": "U1 feedback: 52.3k / 10k with a 0.765 V reference gives 4.77 V, but the rail is named +3V3.",
+  "done_when": [
+   "the four divider mutations give a finding, or not_assessed naming v_ref for the two that need it",
+   "output_v names its source"
+  ],
+  "nearest_known": "none (#701's list has loop stability, not the divider)",
+  "confidence": "high that nothing sees it; the 0.765 V reference is from memory of the datasheet"
+ },
+ {
+  "id": "SCH-10",
+  "title": "check_connector_protection: a clamp whose ground pin is open or on +3V3 still counts as protection (ok: true)",
+  "severity": "high",
+  "kind": "false_pass",
+  "tools": [
+   "check_connector_protection"
+  ],
+  "what_happens": "USBLC6-2SC6 on USB: with pin 2 (GND) not connected, on a net that reaches only a test point, or on +3V3, the result is ok: true, errors 0, unprotected []. The array cannot shunt a strike to ground.",
+  "repro": "repro/probe2.py\n## clamp_gnd_open {'ok': true, 'error_count': 0, 'warning_count': 0, 'unprotected': []}\n## clamp_gnd_on_3v3 the same\n## clamp_gnd_only_to_testpoint the same",
+  "expected": "A clamp counts only when its ground / return pin is on a ground net.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/connector_protection.py:310-311: shunts[ref] is any(pin on ground OR on a rail), so VBUS alone satisfies it",
+  "proposed_fix": "Require a ground pin on ground when the part has a pin named GND/VSS (or, without names, one pin on a ground net); report protection_parts[].return: 'open' and an error naming the pin.",
+  "better_error": "D2 (USBLC6-2SC6) is on USB_DP but its GND pin 2 is not on a ground net: it protects nothing.",
+  "done_when": [
+   "the three cases are errors",
+   "a two-pin bidirectional TVS between line and ground still passes"
+  ],
+  "nearest_known": "#252 (closed; voltage only)",
+  "confidence": "high"
+ },
+ {
+  "id": "SCH-11",
+  "title": "check_floating_pins: a pull-up marked do-not-populate still holds the enable, so an open EN reads clean",
+  "severity": "high",
+  "kind": "false_negative",
+  "tools": [
+   "check_floating_pins",
+   "analyze_enable_tree",
+   "check_strap_conflicts_tool",
+   "verify"
+  ],
+  "what_happens": "R3, the only pull on the buck's EN, has dnp yes: violation_count 0, bring_up without a finding. The I2C and ESD checks ignore DNP parts correctly on the same sheet type.",
+  "repro": "repro/probe3.py\n## EN pull-up DNP {'violation_count': 0, 'violations': [], 'suppressed': []} bring_up findings: []\n## i2c pull-ups fitted=DNP -> 'no pull-up. An open-drain line with none never goes high'",
+  "expected": "A part that is not fitted pulls nothing.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/enable_tree.py:137 (_find_pull_rails has no DNP test; held_pins.py:113 has one, so held returns None and the 'elif pulls' branch files the pin as hw_enabled); annotate.py:250 and checks.py:617 also lack it",
+  "proposed_fix": "Filter DNP parts once, when the NetGraph is built for these checks, and list them in the result; or call _is_dnp in the three places.",
+  "better_error": "U1.5 (EN) floats: its only pull-up R3 is marked do-not-populate.",
+  "done_when": [
+   "the repro is a floating finding that names R3",
+   "BOOT0 pull DNP is not a member"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "SCH-12",
+  "title": "check_pinmux: verdict 'clean' and a design_review 'pass' when no net name could be read (0 pins checked)",
+  "severity": "medium",
+  "kind": "false_pass",
+  "tools": [
+   "check_pinmux",
+   "design_review"
+  ],
+  "what_happens": "With nets N1, N2, ... every MCU pin is not_named, summary has violations 0, undetermined 0, verdict 'clean', and design_review lists pinmux under passed. The TX/RX swap that is a violation with real names is 'clean' here. The summary does not count not_named or ok pins.",
+  "repro": "run_all.py WORK REPO --neutral uart_swapped\npinmux verdict clean {'mcus_checked': 1, ..., 'violations': 0} pins all 'not_named'; design_review passed ['erc','pinmux']",
+  "expected": "verdict 'not_assessed' when no pin is ok; counts of ok and not_named in the summary.",
+  "cause": "packages/silkrein-firmware/src/silkrein/firmware/firmware/pinmux.py:797",
+  "proposed_fix": "Count statuses; 'clean' needs ok > 0; add checked / not_named to summary and make the review row partly_assessed with the count.",
+  "better_error": "0 of 7 signal pins checked: no net name says which peripheral it carries. Name the nets (USART1_TX, I2C1_SCL, ...).",
+  "done_when": [
+   "the neutral board is not_assessed in both tools"
+  ],
+  "nearest_known": "#807 item 2 (open) says no populated board reaches this today; this one does",
+  "confidence": "high"
+ },
+ {
+  "id": "SCH-13",
+  "title": "no check compares a bus pin's name with the net it is on: SDA on the SCL net, D+ on D-, pass everywhere",
+  "severity": "medium",
+  "kind": "false_negative",
+  "tools": [
+   "check_pinmux",
+   "enhanced_erc_report",
+   "check_spec",
+   "design_review"
+  ],
+  "what_happens": "SDA and SCL exchanged at the BME280, or UD+ and UD- exchanged at the CH340C, changes no row in 15 checks. check_pinmux judges only the MCU's side, and enhanced_erc's i2c_pullups finds the lines by net or pin name but does not notice that they disagree.",
+  "repro": "run_all.py WORK REPO i2c_swapped_at_sensor usb_dp_dm_swapped node; summarize.py: nothing added over the baseline",
+  "expected": "A pin that names a bus role (SDA/SDI, SCL/SCK on an I2C part, D+/DP/UD+, D-/DM/UD-, CANH/CANL, A/B of RS-485) on a net or beside pins that name the other role of the same bus is a finding.",
+  "cause": "not present",
+  "proposed_fix": "A net-level rule in enhanced_erc_report: collect role tokens of all pins (and of the name) on a net; both roles of one pair on one net is a finding. It needs no net names, so it also works with N1 / N2.",
+  "better_error": "Net I2C1_SCL joins U1.17 (I2C1_SCL) to U3.3 (SDI = SDA) while U3.4 (SCK) is on I2C1_SDA: SDA and SCL are exchanged at U3.",
+  "done_when": [
+   "both swaps are findings, with real and with neutral names",
+   "a TX/RX crossover stays clean"
+  ],
+  "nearest_known": "#709 (closed; TX/RX in firmware export)",
+  "confidence": "high"
+ },
+ {
+  "id": "SCH-14",
+  "title": "check_spec: ok: true for specs build_project refuses (unknown pin, unknown symbol, footprint with too few pads)",
+  "severity": "medium",
+  "kind": "false_pass",
+  "tools": [
+   "check_spec"
+  ],
+  "what_happens": "The tool promises 'using the build's own decisions'. A node on R1 pin 7, symbol Sensor:BME999, and a BME280 on SOT-23 all give ok: true with no warning; build_project then stops with node_without_pad or SymbolNotFound. Also silent: resistor values 'banana', '10uF', '-4.7k', both ends of a resistor on one net, and nets that differ only in case (SDA / Sda).",
+  "repro": "repro/spec_abuse.py REPO; repro/forgotten_pin.py REPO WORK unknown_pin symbol_unknown footprint_wrong_pins\n## unknown_pin: check_spec ok=True ... build: REFUSED node_without_pad\n## symbol_unknown: check_spec ok=True ... build: REFUSED SymbolNotFound",
+  "expected": "ok: false for what the build refuses.",
+  "cause": "spec_check.py check_spec does not call pad_binding_gate.nodes_without_pad nor resolve every symbol",
+  "proposed_fix": "Call nodes_without_pad and the symbol resolver; add parts.value_unreadable / value_wrong_unit (parse_value plus the unit letter against R / C / L), structure.part_shorted (all pins on one net), netplan.names_differ_by_case.",
+  "better_error": "U1: KiCad has no symbol 'Sensor:BME999' in library Sensor. Close: BME280, BME680.",
+  "done_when": [
+   "the three refused specs give ok: false with the build's message",
+   "the value and same-net cases give warnings"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "SCH-15",
+  "title": "check_pin_voltage_tolerance_tool: overrides that match nothing are ignored in silence, and the U1.16 spelling fails with 'not enough values to unpack'",
+  "severity": "medium",
+  "kind": "bad_error",
+  "tools": [
+   "check_pin_voltage_tolerance_tool"
+  ],
+  "what_happens": "{'U99,1': {'v_max': 2}} and {'U1,16': {'vmax': 2}} return violation_count 0 with no word about the unused override; the right spelling of the second gives 1 violation. {'U1.16': ...}, the form check_connector_protection's waivers use, gives a Python unpack error. rail_voltages on the same tool already reports unmatched names.",
+  "repro": "repro/last.py\n## override {'U1.16': {'v_max': 2.0}} {'ok': False, 'reason': 'not enough values to unpack (expected 2, got 1)'}\n## override {'U99,1': ...} {'violation_count': 0}\n## override {'U1,16': {'vmax': 2.0}} {'violation_count': 0}",
+  "expected": "Both spellings accepted; an unknown pin or key is refused or listed.",
+  "cause": "packages/silkrein/src/silkrein/server/tools/analysis.py:287-289; pin_voltage.py:534-538 (unknown ref is skipped; an unknown key is merged)",
+  "proposed_fix": "Parse 'U1.16' and 'U1,16'; refuse unknown keys; add overrides.unmatched beside rail_voltages.unmatched.",
+  "better_error": "overrides['U1.16']: write the pin as \"U1,16\". overrides['U1,16']: unknown key 'vmax'; accepted: v_max, v_min, v_nom, kind.",
+  "done_when": [
+   "each of the three is refused or listed"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "SCH-16",
+  "title": "LED and diode checks: no series resistor, a 330M or 3.3 ohm resistor, and a reversed flyback diode pass; the LED and polarity rules run only on a spec, not on a schematic",
+  "severity": "medium",
+  "kind": "false_negative",
+  "tools": [
+   "check_spec",
+   "design_review",
+   "verify"
+  ],
+  "what_happens": "An LED straight on an MCU pin, R6 = 3.3 or 330M, and a flyback diode the wrong way round across a relay coil (a short when the FET turns on) give no finding anywhere. A reversed LED, a reversed electrolytic and a MOSFET with drain and source exchanged ARE caught by check_spec, but design_review and verify on the same .kicad_sch show nothing and do not say that these rules were not run.",
+  "repro": "run_all.py WORK REPO led_no_resistor led_resistor_10x_low led_resistor_typed_330M flyback_diode_reversed led_reversed node supply; summarize.py",
+  "expected": "The rules run on both forms; LED current is estimated from rail, a stated forward-voltage range and the resistor.",
+  "cause": "packages/silkrein-authoring/src/silkrein/authoring/authoring/spec_check_values.py:120 (polarity_suspects: LEDs only, called only from check_spec)",
+  "proposed_fix": "Run the parts.* rules on the netlist in design_review as a 'part_wiring' row; add led_current (none, > 30 mA, < 0.05 mA) and diode_across_rail (anode on the higher of two known rails, or anode on the coil's supply side).",
+  "better_error": "D1 has no series resistor between U1.10 and GND.",
+  "done_when": [
+   "the five mutations are findings on the spec and on the schematic",
+   "the clean boards add none"
+  ],
+  "nearest_known": "#701 (open) lists neither",
+  "confidence": "high for the misses; thresholds are a proposal"
+ }
+]

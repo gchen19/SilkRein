@@ -10,6 +10,7 @@ from typing import Optional
 from silkrein.analysis.analysis.held_pins import BUCKETS
 from silkrein.analysis.analysis.rail_voltages import rail_voltage_report
 from silkrein.server import design_record_writers as records
+from silkrein.server import verify_summary
 from silkrein.server.mcp_app import (
     NetGraph,
     annotate,
@@ -103,6 +104,7 @@ def analyze_enable_tree(project_path: str) -> dict:
         "contention": et["contention"],
         "floating": et["floating"],
         **{k: et[k] for k in BUCKETS},
+        "control_pins": verify_summary.control_pins(g, et),
         "mermaid": render_enable_tree(et),
     }
 
@@ -113,13 +115,15 @@ def check_power_cycles_tool(project_path: str) -> dict:
 
     Returns cycles (every non-trivial SCC), with each tagged as ``critical``
     (no external entry point — nothing can start up) or ``info`` (cycle has
-    an entry via pull-up, button, or always-on rail).
+    an entry via pull-up, button, or always-on rail). ``dependencies`` counts
+    what was looked at: 0 is no pass.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)
     pt = build_power_tree(g)
     build_enable_tree(g, causality=pt["causality"])
-    return check_power_cycles(g, pt["causality"])
+    return {**check_power_cycles(g, pt["causality"]),
+            "dependencies": verify_summary.dependencies(pt["causality"])}
 
 
 @mcp.tool()
@@ -133,12 +137,14 @@ def check_floating_pins(project_path: str) -> dict:
 
     Known-good cases (e.g. STM32 NRST with internal pull-up) are suppressed
     by default but reported separately so agents can see the full picture.
+    ``control_pins`` counts the pins recognised: 0 is no pass.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)
     pt = build_power_tree(g)
     et = build_enable_tree(g, causality=pt["causality"])
-    return check_floating_control_pins(g, enable_tree_result=et)
+    return {**check_floating_control_pins(g, enable_tree_result=et),
+            "control_pins": verify_summary.control_pins(g, et)}
 
 
 @mcp.tool()
@@ -172,6 +178,7 @@ def derive_boot_sequence_tool(project_path: str) -> dict:
     pt = build_power_tree(g)
     build_enable_tree(g, causality=pt["causality"])
     seq = derive_boot_sequence(g, pt["causality"])
+    seq["dependencies"] = verify_summary.dependencies(pt["causality"])
     seq["mermaid"] = render_sequence_mermaid(seq)
     return seq
 
@@ -230,11 +237,15 @@ def check_voltage_mismatch_tool(
 
     ``rail_voltages`` (``{"VBAT": 7.4}``) replaces the voltage read from a net's
     name; ``rail_voltages.unmatched`` in the result lists names of no net.
+
+    ``parts_compared`` counts the parts on a rail of known voltage: 0 is no pass.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g, rail_voltages)
     build_power_tree(g)
+    supplied = len(verify_summary.supplied_parts(g))
     return {**check_voltage_mismatch(g, pin_limits_dir=pin_limits_dir),
+            "parts_compared": supplied if supplied > 1 else 0,
             **rail_voltage_report(g.nets, rail_voltages)}
 
 

@@ -361,10 +361,14 @@ _install_instructions(mcp)
 
 
 def main() -> None:
+    import sys
+    if sys.argv[1:] not in ([], ["serve"]):
+        # #856: a console script made before #875 still starts here. Words after the
+        # name are a command, never a reason to serve in silence and exit 0.
+        from silkrein.server.command import main as command
+        return command()
     # SR-1795: say which code this server is running before serving anything —
     # stderr, so the stdio protocol on stdout is untouched.
-    import sys
-
     from silkrein.server import server_provenance
     p = server_provenance.provenance()
     if p["git_sha"]:
