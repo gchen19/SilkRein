@@ -8,7 +8,12 @@ from silkrein.parts.authoring import mouser_sourcing
 from silkrein.parts.footprints.mouser import MouserBackend
 from silkrein.parts.footprints.mouser_rate import MouserRateLimitError
 from silkrein.parts.footprints.supply import find_parts_all, resolve_supply
-from silkrein.server.tools.parts import find_parts_mouser, lookup_parts_mouser, price_bom_mouser
+from silkrein.server.tools.parts import (
+    find_parts_mouser,
+    generate_part_from_mouser,
+    lookup_parts_mouser,
+    price_bom_mouser,
+)
 
 POST = "silkrein.parts.footprints.mouser._http_post_json"
 BROKEN = [{}, [], None, {"SearchResults": None}, {"SearchResults": {}}, {"Errors": [{"Id": 0}]}]
@@ -113,7 +118,30 @@ def test_a_failed_search_function_checked_nothing():
     assert (report.not_found, report.not_checked) == ([], ["X", "x", "Y"])
 
 
+# --- the datasheet bridge -----------------------------------------------------------------------
+
+@pytest.mark.parametrize("call", [{"side_effect": OSError("down")}, {"return_value": {}}])
+def test_a_failed_call_does_not_say_the_part_is_missing(call):
+    with patch(POST, **call):
+        out = generate_part_from_mouser("LM358P")
+    assert out["ok"] is False
+    assert out["error"]
+    assert "no Mouser part found" not in out["reason"]
+
+
+def test_the_daily_limit_is_named():
+    with patch.object(MouserBackend, "_acquire", side_effect=MouserRateLimitError("daily limit")):
+        out = generate_part_from_mouser("LM358P")
+    assert (out["ok"], out["rate_limited"], out["error"]) == (False, True, "daily limit")
+
+
 # --- #923: what the match ignores ---------------------------------------------------------------
+
+def test_an_order_is_for_the_number_as_written():
+    with patch(POST, return_value=_reply("MAX3232ESE+")):
+        assert price_bom_mouser(_bom("MAX3232ESE"))["not_found"] == ["MAX3232ESE"]
+        assert price_bom_mouser(_bom("max3232ese+"))["not_found"] == []
+
 
 def test_the_lead_free_mark_is_ignored_and_the_tools_say_so():
     with patch(POST, return_value=_reply("MAX3232ESE+")):

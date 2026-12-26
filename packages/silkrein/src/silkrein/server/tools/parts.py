@@ -877,10 +877,11 @@ def generate_part_from_mouser(
         return {"ok": False, "error": reason, "reason": reason}
 
     listings, meta = backend.search_part_numbers([mpn], exact=True)
-    if meta.get("error"):
-        return {"ok": False, "error": meta["error"],
+    error = meta.get("error") or "; ".join(meta.get("errors") or [])
+    if error:
+        return {"ok": False, "error": error,
                 "rate_limited": bool(meta.get("rate_limited")),
-                "reason": f"Mouser lookup for {mpn!r} failed: {meta['error']}"}
+                "reason": f"Mouser lookup for {mpn!r} failed: {error}"}
     # Prefer an exact MPN match; fall back to the first returned listing.
     match = next(
         (l for l in listings if (l.mpn or "").strip().lower() == mpn.strip().lower()),
