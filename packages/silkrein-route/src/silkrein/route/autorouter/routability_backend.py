@@ -551,8 +551,8 @@ class KiCadRoutingToolsBackend:
         # caller opts in — KRT's FORBIDDEN layer cost (-1).
         plane_info, plane_flags, plane_why = self._plane_layer_flags(pcb_in, options)
         cmd += plane_flags
-        # SR-1455: KiCad's copper-to-hole rule, which KRT does not model for via
-        # drills — a per-net clearance at (hole_clearance − ring floor + grid).
+        # SR-1455: KiCad's copper-to-hole rule, which KRT does not model between a via
+        # drill and a track — a per-net clearance at (hole_clearance − ring floor + grid).
         guard: dict | None = None
         if (options.get("hole_clearance_guard", False)
                 and self._script_speaks("route.py", "--net-clearances")):

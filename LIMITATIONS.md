@@ -5395,9 +5395,11 @@ what it is.
   or grader site resolves `hole_clearance` per item pair, so the rule neither
   tightens nor loosens a route. In 0.25.0 `py_router/hole_rule_routing.py` holds
   the copper it lays off holes at the rule's value (#908: read in its source, not
-  measured here). On both, the board-wide `min_hole_clearance` of the
-  `.kicad_pro` is held at NPTH walls only, and a plated hole without a rule at
-  copper clearance (SR-1455). The hole guard
+  measured here). The board-wide `min_hole_clearance` of the `.kicad_pro` is
+  another matter: 0.22 holds it at NPTH walls only, and a plated hole without a
+  rule at copper clearance (SR-1455). 0.25.0 also holds a new via's hole that far
+  from other nets' pads, but not from their tracks (measured, #908), so a net 0.22
+  closed with a `hole_clearance` error can now stay open. The hole guard
   (`routability_board_rules.board_hole_rules`) still reads only the
   `.kicad_pro` 0.25, which is the conservative side.
 - **`report_bga_escape` reads the `hole_clearance` rules of the `.kicad_dru`, and no

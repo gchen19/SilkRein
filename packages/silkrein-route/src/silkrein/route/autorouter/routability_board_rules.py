@@ -213,9 +213,10 @@ def board_hole_rules(pcb_path: Path | str) -> dict:
     """What KiCad's ``hole_clearance`` check will demand of a router (SR-1455).
 
     KiCad measures copper → **hole edge** (Board Setup "hole clearance",
-    ``rules.min_hole_clearance``, default 0.25 mm). KRT (0.22; 0.25.0 by its
-    source, #908) holds that board-wide value at NPTH holes and models copper → **copper**
-    only at plated ones, so a via whose annular ring is thinner than
+    ``rules.min_hole_clearance``, default 0.25 mm). KRT 0.22
+    holds that board-wide value at NPTH holes and models copper → **copper**
+    only at plated ones (0.25.0 also holds a new via's hole off other nets' pads, but
+    not off their tracks: measured, #908), so a via whose annular ring is thinner than
     ``hole_clearance − clearance`` can sit at exactly the class clearance from a
     pad or track and still fail KiCad by ``hole_clearance − annular − clearance``
     (measured: 0.235 / 0.245 mm actuals against 0.25 on tps61235, 16 grazes on
@@ -281,7 +282,8 @@ def hole_clearance_guard(pcb_in: Path | str, workdir: Path, *, grid_step: float,
     """SR-1455: the copper standoff that makes KRT's copper-only model honour
     KiCad's copper-to-hole rule, as a per-net clearance file.
 
-    KRT applies ``min_hole_clearance`` to NPTH walls only (0.25.0 too, #908), and its
+    KRT 0.22 applies ``min_hole_clearance`` to NPTH walls only (0.25.0 also between a
+    via and other nets' pads, so the guard is left to do the tracks, #908), and its
     via-in-pad clamp lays 0.45/0.3 vias (0.075 ring) below the board's own
     ring floor — so at exact class clearance a via drill sits
     ``hole_clearance − ring − clearance`` inside KiCad's rule. Every knob was
