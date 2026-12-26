@@ -23,6 +23,7 @@ from .emit_geom import (
     _copper_layer_names,
     _effective_pose,
 )
+from .fiducial_search import place_globals, site_test
 from .sexpr_emit import (
     _LAYER_BLOCK,
     _deterministic_uuid,
@@ -471,7 +472,6 @@ def _fiducial_obstacles(circuit: CircuitSpec, board) -> list[tuple[float, float,
             x, y = mh.at_mm
             out.append((x - r, y - r, x + r, y + r))
         out.extend(tuple(ko.rect_mm) for ko in board.keepouts)  # type: ignore[misc]
-        out.extend(off_board_boxes(board))
     return out
 
 
@@ -512,12 +512,9 @@ def _resolve_fiducials(
     # Globals — only when the author pinned none. Mixing auto-placed globals
     # into a hand-authored pattern would silently change its asymmetry.
     if not any(f.kind == "global" for f in declared):
-        placed, warn = _fid.auto_place_global_fiducials(
-            edge_rect,
-            edge_margin_mm=profile.fiducial_edge_clearance_mm,
-            keepout_radius_mm=keepout_r,
-            obstacles=obstacles,
-        )
+        placed, warn = place_globals(
+            board, edge_rect, obstacles,
+            edge_margin_mm=profile.fiducial_edge_clearance_mm, keepout_radius_mm=keepout_r)
         warnings_out.extend(warn)
         for i, s in enumerate(placed):
             sites.append(Fiducial(
@@ -529,6 +526,8 @@ def _resolve_fiducials(
 
     # Locals — one beside each fine-pitch part that has none nearby.
     existing_pts = [f.at_mm for f in sites]
+    obstacles += off_board_boxes(board)
+    on_board = site_test(board, edge_rect, keepout_r, keepout_r)
     local_idx = 0
     for part in circuit.parts:
         if part.footprint not in FOOTPRINT_CATALOG:
@@ -549,7 +548,7 @@ def _resolve_fiducials(
         pt = _fid.place_local_fiducial(
             court, edge_rect=edge_rect,
             gap_mm=profile.fiducial_copper_clearance_mm + 1.0,
-            keepout_radius_mm=keepout_r, obstacles=obstacles)
+            keepout_radius_mm=keepout_r, obstacles=obstacles, fits=on_board)
         if pt is None:
             warnings_out.append(
                 f"fine-pitch part {part.ref} has no clear spot for a local "

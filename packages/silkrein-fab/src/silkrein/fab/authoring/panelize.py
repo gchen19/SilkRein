@@ -82,6 +82,7 @@ from silkrein.fab.authoring.panel_edges import (
 )
 from silkrein.fab.authoring.panel_fiducials import fiducial_label_at, fiducial_offset
 from silkrein.fab.authoring.panel_project import copy_net_name, write_panel_project
+from silkrein.layout.authoring.pcb.feature_outline import report_features
 
 # --- vocabulary --------------------------------------------------------------
 
@@ -1476,6 +1477,7 @@ def panelize(
                         nets=1 + sum(len(nm) - 1 for _, nm in net_maps),
                         refdes=refdes, clashes=clashes,
                         warnings=warnings)
+    report_features(res, out, warnings)     # #901
     if coupon is not None:
         res["coupons"] = panel_coupons.finish(out, source.path, coupon,
                                               spec.coupons, band, spec.board_count)
