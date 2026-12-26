@@ -21,6 +21,7 @@ from silkrein.server import design_record_hooks as hooks
 from silkrein.server import design_record_writers as writers
 from silkrein.server import design_review as dr
 from silkrein.server import review_entry
+from silkrein.server.command.verdict import judge
 from silkrein.server.tools import core, fab
 
 from tests.test_ignored_checks_838 import LPF, _Cli, _drc, _ignored, _stage, needs_kicad
@@ -193,6 +194,21 @@ def test_the_design_record_of_a_drc_run_names_what_was_lowered(tmp_path):
     pcb = _project(tmp_path, drc={"clearance": "warning"})
     out = writers._outcome("drc", _drc(), pcb, parity=True)
     assert (out["errors"], out["clean"], out[ic.LOWERED]) == (0, False, ["clearance"])
+
+
+@pytest.mark.parametrize("weakened", [{ic.KEY: ["clearance"]}, {ic.LOWERED: ["clearance"]},
+                                      {ic.RULES: {"quiet": "ignore"}}])
+@pytest.mark.parametrize("where", ["erc_completeness", "drc"])
+def test_the_verify_command_does_not_print_clean(where, weakened):
+    judged = {"status": "no_findings", "checks": {}}
+    result = {"erc_completeness": {"errors": 0, "clean": True}, "bring_up": judged,
+              "legibility": judged, "drc": {"ok": True, "report": {
+                  "violations": [], "unconnected_items": [], "schematic_parity": []}}}
+    assert judge("verify", result)[0] == "CLEAN"
+    result[where] |= {**weakened, "clean": False, "reason": "why it is no pass"}
+    word, why, code = judge("verify", result)
+    assert (word, code) == ("INCOMPLETE", 3)
+    assert "why it is no pass" in why
 
 
 # --- through kicad-cli --------------------------------------------------------------------

@@ -83,7 +83,8 @@ _WARNING_CONSTRAINTS = {
 KEY = "project_ignored_checks"
 LOWERED = "project_lowered_checks"
 RULES = "project_weakening_rules"
-FIELDS = (KEY, LOWERED, RULES, "reason")
+WEAKENED = (KEY, LOWERED, RULES)
+FIELDS = (*WEAKENED, "reason")
 #: checks named in the one-line reason; the list itself is never cut
 _NAMED = 3
 _TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[()]|[^\s()"]+')
