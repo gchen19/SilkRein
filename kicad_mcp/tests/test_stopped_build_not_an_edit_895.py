@@ -187,7 +187,8 @@ def test_every_write_of_a_build_is_noted(tmp_path, monkeypatch):
     for mod, attr in (*_STAGES.values(), (project_builder_stages, "_strip_orphan_gnd_vias"),
                       (project_builder_stages, "write_build_rules"),
                       (project_builder_stages, "_parity_sync"),
-                      (project_builder_stages, "note_pad_holes")):
+                      (project_builder_stages, "note_pad_holes"),
+                      (project_builder_stages, "note_open_keepouts")):   # #897
         checked(mod, attr)
     res = pb.build_project(
         max38641_build.spec(), tmp_path, project_name="p", schematic=False, place_board=True,

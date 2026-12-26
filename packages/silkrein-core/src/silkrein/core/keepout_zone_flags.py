@@ -31,6 +31,7 @@ import tempfile
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
+from .authoring.board_record import write_bytes
 from .board_route_rules import _DRU_BOARD_KEEPOUT_RE, _DRU_EXCLUDED_NET_RE, _dru_unquote
 from .npth_layers import _block_end
 from .sexpr import unescape
@@ -120,8 +121,8 @@ def _rewrite(pcb: Path, flags_for: Callable[[str, str], Iterable[str]], value: s
         text = fh.read()
     new, changed = _set_flags(text, flags_for, value)
     if changed:
-        with pcb.open("w", encoding="utf-8", newline="") as fh:
-            fh.write(new)
+        # through the build's record: a build stopped after this is not a hand edit
+        write_bytes(pcb, new.encode("utf-8"))
     return changed
 
 
