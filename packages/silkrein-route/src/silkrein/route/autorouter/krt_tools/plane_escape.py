@@ -47,6 +47,7 @@ NEIGHBOR_RADIUS = 3.0     # copper further away than this is not checked (mm)
 # forgives nothing: a via 0.1948 mm from a pad passed here and failed in KiCad
 # (SR-2313).
 PLACE_MARGIN = 0.0
+HOLE_TO_HOLE = 0.25       # between two holes, when the board asks for no more (mm)
 
 #: What an escape uses of KRT, for a caller that wants to check before it starts.
 KRT_NAMES = (
@@ -415,8 +416,20 @@ def escape_planes_to_file(in_path: str, out_path: str, *, track_width: float,
     return summary
 
 
+def hole_spacing(args) -> float:
+    """The hole-to-hole distance to keep: the caller's, or the usual 0.25 mm raised
+    to the board's own minimum."""
+    if args.hole_to_hole_clearance is not None:
+        return args.hole_to_hole_clearance
+    return max(HOLE_TO_HOLE, board_rules(args.input).get("min_hole_to_hole", 0.0))
+
+
 def add_plane_via_args(ap) -> None:
-    """``--plane-via-size`` / ``--plane-via-drill``: the fine-pitch escape via."""
+    """The fine-pitch escape via (``--plane-via-size`` / ``--plane-via-drill``) and
+    ``--hole-to-hole-clearance``."""
+    ap.add_argument("--hole-to-hole-clearance", type=float, default=None,
+                    help="Least distance between two holes (mm). Default 0.25, "
+                         "raised to the board's own minimum")
     ap.add_argument("--plane-via-size", type=float, default=None,
                     help="Fine-pitch escape via diameter (mm). Default: the fab "
                          "fine-via floor raised to the board's min via diameter "
@@ -439,7 +452,6 @@ def main() -> int:
                     help="Accepted and not used: this is the stitch via")
     ap.add_argument("--via-drill", type=float, default=0.25,
                     help="Accepted and not used: this is the stitch via")
-    ap.add_argument("--hole-to-hole-clearance", type=float, default=0.25)
     add_plane_via_args(ap)
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
@@ -449,7 +461,7 @@ def main() -> int:
     summary = escape_planes_to_file(
         args.input, args.output, track_width=args.track_width,
         clearance=args.clearance,
-        hole_to_hole_clearance=args.hole_to_hole_clearance,
+        hole_to_hole_clearance=hole_spacing(args),
         plane_via_size=args.plane_via_size, plane_via_drill=args.plane_via_drill,
         verbose=args.verbose)
     summary["total_time"] = round(time.time() - t0, 1)

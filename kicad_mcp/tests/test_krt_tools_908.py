@@ -22,11 +22,13 @@ from silkrein.route.autorouter import routability_krt_install as install
 
 from kicad_mcp.autorouter import fanout_prepass, krt_deps
 from kicad_mcp.autorouter import routability as r
+from tests.util.product_tree import product_files
 
 pytestmark = pytest.mark.usefixtures("fake_krt_interpreter_deps_ok")
 
 FOLDER = Path(krt_tools.__file__).resolve().parent
-SCRIPTS = sorted(p for p in FOLDER.glob("*.py") if p.name != "__init__.py")
+SCRIPTS = sorted(p for p in product_files("autorouter/krt_tools").values()
+                 if p.name != "__init__.py")
 
 
 def _tree(tmp_path: Path, *, own_copies: str | None = None) -> Path:

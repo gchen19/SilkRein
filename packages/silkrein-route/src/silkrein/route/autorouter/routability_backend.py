@@ -1269,7 +1269,7 @@ class KiCadRoutingToolsBackend:
         ``plane_via_drill`` (the fine-pitch escape via; default: the fab
         fine-via floor raised to the board's min via diameter, min drill and
         min annular ring, SR-1913),
-        ``hole_to_hole_clearance`` (0.25), ``grid_step`` (0.1).
+        ``hole_to_hole_clearance`` (0.25, or the board's own), ``grid_step`` (0.1).
 
         Routing-only (no DRC); refill zones before any caller-run DRC.
         """

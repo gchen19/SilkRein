@@ -109,7 +109,6 @@ def main() -> int:
     ap.add_argument("--via-drill", type=float, default=None,
                     help="Stitch via drill (mm). Default 0.25, raised to the "
                          "board's min through-hole")
-    ap.add_argument("--hole-to-hole-clearance", type=float, default=0.25)
     ap.add_argument("--grid-step", type=float, default=0.1)
     plane_escape.add_plane_via_args(ap)
     ap.add_argument("-v", "--verbose", action="store_true")
@@ -122,7 +121,7 @@ def main() -> int:
     summary = stitch_planes_to_file(
         args.input, args.output, track_width=args.track_width,
         clearance=args.clearance, via_size=via_size, via_drill=via_drill,
-        hole_to_hole_clearance=args.hole_to_hole_clearance, grid_step=args.grid_step,
+        hole_to_hole_clearance=plane_escape.hole_spacing(args), grid_step=args.grid_step,
         verbose=args.verbose, plane_via_size=args.plane_via_size,
         plane_via_drill=args.plane_via_drill)
     summary["total_time"] = round(time.time() - t0, 1)

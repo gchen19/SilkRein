@@ -18,6 +18,7 @@ that a change to one of the files selects these tests (``.github/ci_affected.py`
 from __future__ import annotations
 
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -244,6 +245,27 @@ def test_escape_lays_no_via_inside_large_foreign_copper(krt, tmp_path, copper):
     vias = _new_vias(src, out)
     assert vias                                 # it is laid beside the large copper
     assert not [v for v in vias if 94.8 < v["at"][0] < 105.2 and 94.8 < v["at"][1] < 105.2]
+
+
+@pytest.mark.parametrize(("rule", "flags", "gap"), [
+    (None, [], 0.25), (0.5, [], 0.5), (0.1, [], 0.25),
+    (0.5, ["--hole-to-hole-clearance", "0.3"], 0.3)])
+def test_the_escape_vias_keep_the_boards_hole_spacing(krt, tmp_path, rule, flags, gap):
+    """#937: 0.25 mm was used whatever the board asked for. Two pads 0.3 mm apart:
+    their two drills fit side by side at 0.25 and not at 0.5."""
+    src, out = tmp_path / "a.kicad_pcb", tmp_path / "b.kicad_pcb"
+    pad = '(pad "%d" smd rect (at %s 0) (size 0.3 1.2) (layers "F.Cu") (net 1 "GND"))'
+    pads = "\n".join(pad % at for at in ((1, 12), (2, -8), (3, -7.55)))
+    text = _LARGE_COPPER % ""
+    i = text.index('    (pad "1" smd rect (at 12 0)')
+    src.write_text(text[:i] + pads + ")\n" + text[text.index("  (zone (net 1)"):])
+    if rule is not None:
+        src.with_suffix(".kicad_pro").write_text(json.dumps(
+            {"board": {"design_settings": {"rules": {"min_hole_to_hole": rule}}}}))
+    _tool(krt, "plane_escape.py", src, out, *flags)
+    a, b = _new_vias(src, out)
+    apart = math.dist(a["at"], b["at"]) - (a["drill"] + b["drill"]) / 2
+    assert gap - 1e-6 <= apart < gap + 0.2, (a, b)
 
 
 # --- prune_orphan_stubs ------------------------------------------------------
