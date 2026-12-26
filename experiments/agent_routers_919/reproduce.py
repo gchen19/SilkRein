@@ -160,7 +160,7 @@ def main() -> int:
                    None if mm is None else round(mm)]
             was = PAGE[board].get(setup)
             print(f"{board:24}{setup:23} now {cell(now):38} then {cell(was)}"
-                  + (f"   {r['reason']}" if now[0] is None else ""), flush=True)
+                  + (f"   {r.get('error') or r.get('reason') or 'see the log in ' + str(a.out / 'rows')}" if now[0] is None else ""), flush=True)
     return 0
 
 

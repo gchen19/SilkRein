@@ -92,6 +92,11 @@ was written for; `bga100_a` and `bga100_b` come from two different Claude models
 liked (5 to 23 times, 1 to 2.5 h). The `rp2040` router is from an earlier round with a longer brief and was cut off
 after 69 minutes.
 
+**An earlier build.** `agent_routers.jsonl` also has ten rows named `rp2040 (earlier build)`, the program that agent had
+compiled 12 minutes before its last change to the source. That build is not in the repository, so the table leaves it
+out. It did about as well: clean in 4 of 5 runs on `rp2040_min` with 79 to 98 vias, clean on the RS-485 and 100-ball
+boards, 1 open on the 216-ball board.
+
 **Runs.** 890 s, one core, a single thread. Ready-made setups had 600 to 2400 s and could use all four cores.
 
 **Checks.** A separate agent read the code and found no stored routes and nothing copied from the ready-made routers.
