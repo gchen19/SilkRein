@@ -33,7 +33,8 @@ rules used are returned (:meth:`SiteRules.as_dict`) so the caller sees them.
 
 **Two rules it does know** (#885), the pad-only ones a build writes
 (:mod:`silkrein.core.authoring.component_hole_rule`), at any value but with exactly
-the build's name, constraint and condition. ``pad_hole_to_hole`` is between two pad
+the build's name, constraint and condition. The reader is the one every via placer uses
+(:mod:`silkrein.core.authoring.hole_room`). ``pad_hole_to_hole`` is between two pad
 holes, so no via is held to it. ``pad_hole_to_track`` is held beside a component pad
 only, and there both ways round: the pad's hole to the via's copper and the via's
 hole to the pad's copper. A rule of either name that was edited is a rule like any other.
@@ -61,12 +62,7 @@ from silkrein.core.analysis.pdn_parse import (
     _rotate,
     zone_copper_polygons,
 )
-from silkrein.core.authoring.component_hole_rule import (
-    PITCH_RULE,
-    TRACK_RULE,
-    VIA_LIKE_HOLE_MM,
-)
-from silkrein.core.authoring.dru_owned_rule import without
+from silkrein.core.authoring.hole_room import dru_minima, takes_a_lead
 from silkrein.core.copper_geometry import read_board_copper
 from silkrein.core.copper_raster import arc_points
 from silkrein.core.pad_copper import iter_file_pad_copper
@@ -80,11 +76,6 @@ _DEFAULT_CLEARANCE_MM = 0.2
 _DEFAULT_HOLE_TO_HOLE_MM = 0.25
 _DEFAULT_HOLE_CLEARANCE_MM = 0.25
 _DEFAULT_EDGE_CLEARANCE_MM = 0.5
-
-_DRU_RE = re.compile(
-    r"\(constraint\s+(clearance|hole_to_hole|hole_clearance|edge_clearance)\s+"
-    r"\(min\s+([\d.]+)\s*(mm|mil|um)?\s*\)")
-_UNIT_MM = {None: 1.0, "mm": 1.0, "mil": 0.0254, "um": 0.001}
 
 
 @dataclass(frozen=True)
@@ -136,28 +127,6 @@ def _pro_rules(pro: Path) -> tuple[dict, dict] | None:
     return rules, data.get("net_settings") or {}
 
 
-def _largest_minima(text: str) -> dict[str, float]:
-    """The largest minimum of each constraint kind anywhere in ``text``."""
-    out: dict[str, float] = {}
-    for kind, val, unit in _DRU_RE.findall(text):
-        mm = float(val) * _UNIT_MM[unit or None]
-        out[kind] = max(out.get(kind, 0.0), mm)
-    return out
-
-
-def _dru_minima(dru: Path) -> tuple[dict[str, float], float]:
-    """What ``dru`` asks of a new via: the largest minimum of each constraint kind over
-    every rule but the build's two pad-only ones, and the largest ``pad_hole_to_track``."""
-    try:
-        text = dru.read_text(errors="replace")
-    except OSError:
-        return {}, 0.0
-    beside_pad = "".join(m.group(0) for m in TRACK_RULE.find(text))
-    spans = [m.span() for rule in (PITCH_RULE, TRACK_RULE) for m in rule.find(text)]
-    return (_largest_minima(without(text, spans)),
-            _largest_minima(beside_pad).get(TRACK_RULE.constraint, 0.0))
-
-
 def _assignments(ns: dict) -> dict[str, list[str]]:
     raw = ns.get("netclass_assignments") or {}
     if not isinstance(raw, dict):
@@ -171,7 +140,7 @@ def read_site_rules(pcb_path: Path | str) -> SiteRules:
     ``.kicad_dru`` beside ``pcb_path``; KiCad's defaults where there are none."""
     pcb = Path(pcb_path)
     got = _pro_rules(pcb.with_suffix(".kicad_pro"))
-    dru, pad_track = _dru_minima(pcb.with_suffix(".kicad_dru"))
+    dru, pad_track = dru_minima(pcb.with_suffix(".kicad_dru"))
     if got is None:
         rules, ns, source = {}, {}, "default"
     else:
@@ -334,10 +303,8 @@ def _drill_sizes(pad) -> list[float]:
 
 
 def _takes_a_lead(pad) -> bool:
-    """Whether ``pad_hole_to_track`` covers ``pad``: plated, on a hole larger than a via
-    drawn as a pad. KiCad reads the hole's X; the larger axis covers a slot either way."""
-    return (str(pad[2]) == "thru_hole"
-            and max(_drill_sizes(pad), default=0.0) > VIA_LIKE_HOLE_MM + 1e-6)
+    """Whether ``pad_hole_to_track`` covers the file's ``pad`` node."""
+    return takes_a_lead(str(pad[2]), max(_drill_sizes(pad), default=0.0))
 
 
 class SiteChecker:
