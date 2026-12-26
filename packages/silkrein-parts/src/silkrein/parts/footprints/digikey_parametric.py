@@ -118,19 +118,23 @@ def parse_filter_options(raw: dict) -> list[dict]:
     return out
 
 
+def last_category(product: Any) -> tuple[str, str]:
+    """``(id, name)`` of the last category of a product, ``("", "")`` where it has none. It
+    names its top category, which holds the one below it."""
+    node = product.get("Category") if isinstance(product, dict) else None
+    last = "", ""
+    while isinstance(node, dict):
+        if _first(node, _CATEGORY_ID_KEYS) is not None:
+            last = str(_first(node, _CATEGORY_ID_KEYS)), str(node.get("Name") or "")
+        node = next(iter(node.get("ChildCategories") or []), None)
+    return last
+
+
 def hit_categories(raw: dict) -> list[dict]:
     """``[{"id", "name", "hits"}, ...]``: the last category of each product of a response,
-    commonest first. A product names its top category, which holds the one below it."""
-    counts: Counter[tuple[str, str]] = Counter()
-    for product in (raw.get("Products") or []) if isinstance(raw, dict) else []:
-        node = product.get("Category") if isinstance(product, dict) else None
-        last = None
-        while isinstance(node, dict):
-            if _first(node, _CATEGORY_ID_KEYS) is not None:
-                last = str(_first(node, _CATEGORY_ID_KEYS)), str(node.get("Name") or "")
-            node = next(iter(node.get("ChildCategories") or []), None)
-        if last:
-            counts[last] += 1
+    commonest first."""
+    products = (raw.get("Products") or []) if isinstance(raw, dict) else []
+    counts = Counter(last for p in products if (last := last_category(p))[0])
     return [{"id": cid, "name": name, "hits": n} for (cid, name), n in counts.most_common()]
 
 
@@ -146,6 +150,9 @@ def _norm(s: str) -> str:
 _UNSEEN: tuple[dict[str, str], ...] = ({}, {
     "Voltage - Output (Min/Fixed)": "0.1V", "Voltage - Output (Max)": "1000V",
     "Output Type": "Adjustable"})
+#: The same for a negative rail, whose "-1.2V" is the end nearest to zero.
+_UNSEEN_NEGATIVE = {"Voltage - Output (Min/Fixed)": "-0.1V", "Voltage - Output (Max)": "-1000V",
+                    "Output Type": "Adjustable"}
 
 
 def _attributes(part_class: str, constraints: list) -> dict[str, tuple[str, ...]]:
@@ -168,8 +175,12 @@ def _kept_values(req: Any, field: str, param: dict) -> list[str]:
         checks = triage.evaluate_candidate(req, {"mpn": "?", "parameters": seen}).checks
         return any(c.field == field and c.status == "fails" for c in checks)
 
+    def beside(text: str) -> tuple[dict[str, str], ...]:
+        return (*_UNSEEN, _UNSEEN_NEGATIVE) if text.lstrip().startswith(("-", "\N{MINUS SIGN}")) \
+            else _UNSEEN
+
     return [v["id"] for v in param["values"]
-            if not all(fails({**beside, param["name"]: v["text"]}) for beside in _UNSEEN)]
+            if not all(fails({**b, param["name"]: v["text"]}) for b in beside(v["text"]))]
 
 
 def build_parameter_filter_requests(
@@ -256,7 +267,8 @@ class FilteredSearch:
 
     listings: list                  # of the filtered call, or of the first one without it
     meta: dict                      # that call's
-    refused: list = field(default_factory=list)     # the first call's that the filter removed
+    refused: list = field(default_factory=list)     # the first call's that are not in listings
+    elsewhere: list = field(default_factory=list)   # of those, the ones of another category
     filtered: str = "client"        # "server" | "partial" | "client"
     pushed: list[str] = field(default_factory=list)
     residual: list[str] = field(default_factory=list)
@@ -316,6 +328,9 @@ def filtered_search(backend: Any, keywords: str, *, part_class: str, constraints
         return out
     kept = {normalize_mpn(_mpn(li)) for li in found}
     out.refused = [li for li in listings if normalize_mpn(_mpn(li)) not in kept]
+    if out.category:
+        [asked, *_] = meta["categories"]
+        out.elsewhere = [li for li in out.refused if li.category_id != asked["id"]]
     out.listings, out.meta, out.request = found, found_meta, request
     out.filtered = "partial" if out.residual else "server"
     return out
@@ -326,4 +341,5 @@ def _mpn(listing: Any) -> str:
 
 
 __all__ = ["FilteredSearch", "build_filter_request", "build_parameter_filter_requests",
-           "filtered_search", "hit_categories", "parse_filter_options"]
+           "filtered_search", "hit_categories", "last_category",
+           "parse_filter_options"]

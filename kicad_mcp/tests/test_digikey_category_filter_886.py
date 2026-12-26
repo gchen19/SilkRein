@@ -149,21 +149,46 @@ def test_a_refused_call_keeps_the_keyword_hits(shop, refuse):
     assert "category" not in res["source"] and res["source"]["judged"] > 20
 
 
-def test_find_parts_all_filters_in_the_same_way(shop):
-    def ask(shop):
-        supply_backends.register_supply_backend(
-            "digikey", lambda _factories: _DigiKeySearchBackend(shop.backend))
-        try:
-            return find_parts_all("ldo", sources=["digikey"], part_class="ldo", filters=ASKED,
-                                  limit=20)
-        finally:
-            _register_default_supply_backends()
+def test_a_refused_category_call_does_not_end_the_sort(shop):
+    """That call has no sort, so DigiKey did not refuse one."""
+    shop = shop(refuse="CategoryFilter")
+    res = _triage(shop)
+    assert "price" in res["source"]["sorted_by"] and shop.sent[-1]["SortOptions"]
 
-    res = ask(shop())
+
+def test_without_constraints_the_warning_advises_one(shop):
+    """DigiKey would be sent it."""
+    res = triage_parts({**SPEC, "constraints": []}, None,
+                       backend_factory=lambda: shop().backend, limit=10)
+    [said] = _said(res, "best is the best of")
+    assert "Constrain more" in said and "No filter was in force" not in said
+
+
+def _find_all(shop):
+    supply_backends.register_supply_backend(
+        "digikey", lambda _factories: _DigiKeySearchBackend(shop.backend))
+    try:
+        return find_parts_all("ldo", sources=["digikey"], part_class="ldo", filters=ASKED,
+                              limit=20)
+    finally:
+        _register_default_supply_backends()
+
+
+def test_find_parts_all_keeps_a_fitting_hit_of_another_category(shop):
+    boards = [_ldo("BOARD", "0.2V @ 1A", "1A", 0.01, BOARDS),
+              _ldo("POORBOARD", "1.2V @ 500mA", "1A", 0.01, BOARDS)]
+    res = _find_all(shop(parts=[*boards, *PARTS]))
+    assert {c["mpn"] for c in res["candidates"]} == {"BOARD", *(f"FIT{i}" for i in range(5))}
+    assert res["filters"]["dropped"] == 1, "the poor board is judged, and counted"
+    assert "category_id" not in res["candidates"][0]
+
+
+def test_find_parts_all_filters_in_the_same_way(shop):
+    res = _find_all(shop())
     src = res["sources"]["digikey"]
     assert src["filtered"] == "server" and src["category"]["name"] == "Linear"
     assert {c["mpn"] for c in res["candidates"]} == {f"FIT{i}" for i in range(5)}
-    src = ask(shop(refuse="CategoryFilter"))["sources"]["digikey"]
+    src = _find_all(shop(refuse="CategoryFilter"))["sources"]["digikey"]
     assert src["filtered"] == "client" and "refused" in src["problem"]
 
 
@@ -221,22 +246,29 @@ def test_two_limits_on_one_field_are_one_filter():
     assert sent == {62: ["1A"]} and pushed == ["output_current"]
 
 
-def test_no_part_that_a_triage_keeps_is_filtered_out():
+@pytest.mark.parametrize("rail", [3.3, -5])
+def test_no_part_that_a_triage_keeps_is_filtered_out(rail):
     """Every combination of the values, fixed and adjustable, against what is sent."""
-    volts = ["0.8V", "1.8V", "3.3V", "5V"]
+    def high(low):
+        return "-37V" if low.startswith("-") else "5V"
+
+    volts = ["0.8V", "1.8V", "3.3V", "5V", "-1.2V", "-5V", "-12V"]
     drops = ["-", "0.2V @ 1A", "0.6V @ 1A", "0.6V @ 500mA", "0.6V @ 1A, 3.3V", "0.6V @ 100mA"]
     amps = ["-", "150mA", "480mA", "1A"]
     options = {"Voltage - Output (Min/Fixed)": (60, volts), DROPOUT: (61, drops),
                CURRENT: (62, amps)}
-    asked = [*ASKED, {"field": "output_voltage", "op": "==", "value": 3.3, "unit": "V"}]
-    for point in (None, {"output_voltage": {"value": 3.3, "unit": "V"}}):
+    asked = [*ASKED, {"field": "output_voltage", "op": "==", "value": rail, "unit": "V"}]
+    for point in (None, {"output_voltage": {"value": rail, "unit": "V"}}):
         sent, pushed, _ = _values_sent("ldo", options, asked, point)
         assert len(pushed) == 3
+        # "-5V" may be the low end of a part that also gives 3.3 V, so it is asked for too
+        assert set(volts) - set(sent[60]) == (
+            {"5V"} if rail > 0 else {"0.8V", "1.8V", "3.3V", "5V"})
         req = PartRequirement.from_dict({"part_class": "ldo", "constraints": asked,
                                          **({"operating_point": point} if point else {})})
         lost = [(v, d, a, kind) for v in volts for d in drops for a in amps
                 for kind in ({"Output Type": "Fixed"},
-                             {"Output Type": "Adjustable", "Voltage - Output (Max)": "5V"})
+                             {"Output Type": "Adjustable", "Voltage - Output (Max)": high(v)})
                 if not (v in sent[60] and d in sent[61] and a in sent[62])
                 and evaluate_candidate(req, {"mpn": "?", "parameters": {
                     "Voltage - Output (Min/Fixed)": v, DROPOUT: d, CURRENT: a,

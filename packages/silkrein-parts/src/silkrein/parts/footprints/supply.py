@@ -696,7 +696,8 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
     candidates, a partial push-down is always finished client-side (no silent
     drop); the push-down is a server-side *narrowing*, not the authority. The
     first call's listings that the filter removed are returned too, marked
-    ``filtered_out``: they count only where another vendor lists the same part.
+    ``filtered_out``: they count only where another vendor lists the same part. The
+    filter sees one category, so hits of another one are returned as they are.
     """
 
     def __init__(self, underlying: Any):
@@ -737,9 +738,12 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
             out["rate_limited"] = True
         # What DigiKey filtered out still goes to the merge, as evidence only: a part
         # it gives a failing value for must not come back as another vendor's listing
-        # without that value (#581).
-        return _cands(found.listings) + [
-            {**c, "filtered_out": True} for c in _cands(found.refused)], out
+        # without that value (#581). It judged no hit of another category: the client
+        # pass does (#886).
+        removed = [li for li in found.refused if li not in found.elsewhere]
+        out["returned"] += len(found.elsewhere)
+        return _cands([*found.listings, *found.elsewhere]) + [
+            {**c, "filtered_out": True} for c in _cands(removed)], out
 
 
 class _LCSCSearchBackend:

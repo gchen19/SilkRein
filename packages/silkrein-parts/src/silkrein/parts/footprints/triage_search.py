@@ -52,7 +52,7 @@ def search_listings(backend: Any, req: PartRequirement, keywords: str, *, source
     if found.meta.get("error"):
         return [], {"error": found.meta["error"]}
 
-    if found.problem:           # it may be the sort that was refused
+    if found.problem and found.pushed:      # that call had the sort: it may be what was refused
         sort = None
     total, calls, problem = found.meta.get("total"), found.calls, found.problem
     listings = [*found.listings, *found.refused]
@@ -98,7 +98,8 @@ def search_listings(backend: Any, req: PartRequirement, keywords: str, *, source
 def _advice(meta: dict) -> str:
     """What brings up more of what matches. One more constraint does so only where the
     distributor filters: without that it judges the same listings (#886)."""
-    if "filtered" in meta:
+    unconstrained = meta.get("source") == "digikey" and "parametric_pushdown" not in meta
+    if "filtered" in meta or unconstrained:
         return "Constrain more, or raise limit (50 at most)"
     judged_here = ", ".join((meta.get("parametric_pushdown") or {}).get("residual") or [])
     return ("No filter was in force at the distributor"

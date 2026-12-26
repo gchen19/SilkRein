@@ -212,6 +212,7 @@ class PartListing:
     #: ``quantity_available``, ``minimum_order_quantity``. The fields above quote
     #: the first row. Empty for a part with one packaging: they are that one's.
     packagings: list[dict] = None  # type: ignore[assignment]
+    category_id: str = ""    # of the last category; ``category`` names the top one
     retrieved_at: str = ""   # when a live response gave it (UTC); a replay has its own
 
     def __post_init__(self) -> None:
@@ -324,6 +325,8 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
     Parameters / Classifications / pricing on sparse parts; each defaults
     cleanly rather than raising.
     """
+    from silkrein.parts.footprints.digikey_parametric import last_category
+
     if not isinstance(raw, dict):
         return []
     out: list[PartListing] = []
@@ -393,6 +396,7 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
             datasheet_url=str(p.get("DatasheetUrl") or ""),
             photo_url=str(p.get("PhotoUrl") or ""),
             product_url=str(p.get("ProductUrl") or ""),
+            category_id=last_category(p)[0],
             category=str(cat_name or ""),
             series=str(series_name or ""),
             rohs_status=str(rohs or ""),
