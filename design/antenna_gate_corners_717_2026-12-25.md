@@ -51,6 +51,6 @@ corners. A board that fails on the nominal laminate costs one solve.
 
 ## 5. What a failing corner does
 
-These runs were made while a failing corner was a warning. Since #830 it refuses the
-board. No verdict in the tables changes: board A passed at both corners, and board B was
-refused on the nominal laminate.
+Decided by the owner (#893): a failing corner is a warning, and `passed` stays the nominal
+laminate's. #830 had made it a refusal for a day. No verdict in the tables depends on it:
+board A passed at both corners, and board B was refused on the nominal laminate.
