@@ -105,7 +105,15 @@ def test_the_snapshot_is_what_this_server_serves(ts):
     assert ts.compare(stored["tools"], ts.live()) == []
 
 
-def test_a_product_change_always_runs_the_replay():
-    text = (GITHUB / "ci_pr_scope.py").read_text(encoding="utf-8")
-    assert 'REPLAY = "tests/test_tool_replay_903.py"' in text
-    assert (Path(__file__).parent / "test_tool_replay_903.py").is_file()
+def test_a_default_beside_a_named_type_and_its_required_fields_are_kept(ts):
+    def one(default, needs):
+        return ts.surface({"t": {
+            "$defs": {"Mode": {"enum": ["a", "b"], "type": "string"},
+                      "Pad": {"type": "object", "required": needs,
+                              "properties": {"x": {"type": "number"}, "y": {"type": "number"}}}},
+            "properties": {"mode": {"$ref": "#/$defs/Mode", "default": default},
+                           "pad": {"$ref": "#/$defs/Pad", "default": None}}}})
+    changes = ts.compare(one("a", ["x"]), one("b", ["x", "y"]))
+    said = [(c.kind, c.text.split(":")[0]) for c in changes]
+    assert said == [("breaking", "t.pad"), ("default", "t.mode")]
+    assert not one("a", ["x"])["t"]["pad"].get("required")

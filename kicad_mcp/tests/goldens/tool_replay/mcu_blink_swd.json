@@ -53,6 +53,12 @@
    ".violations": "list"
   },
   "verdicts": {
+   ".mcus[].checked": {
+    "true": 1
+   },
+   ".mcus[].pins[].status": {
+    "not_named": 3
+   },
    ".ok": true,
    ".summary.undetermined#": 0,
    ".summary.violations#": 0,
@@ -187,6 +193,9 @@
    ".netlist_check.nets.exact": true,
    ".netlist_check.parts.exact": true,
    ".ok": true,
+   ".spec.parts[].sheet": {
+    "null": 11
+   },
    ".warnings#": 1
   }
  },
@@ -279,6 +288,12 @@
    ".auto_split.skipped_reason": null,
    ".counts.findings#": 2,
    ".findings#": 2,
+   ".findings[].severity": {
+    "info": 2
+   },
+   ".findings[].sheet": {
+    "null": 1
+   },
    ".hierarchical": false,
    ".ok": true,
    ".sheet_plan_error": null
@@ -334,7 +349,10 @@
   "verdicts": {
    ".rail_budget.findings#": 0,
    ".rail_budget.not_assessed#": 0,
-   ".rail_budget.status": "not_assessed"
+   ".rail_budget.status": "not_assessed",
+   ".rails[].source_component": {
+    "null": 1
+   }
   }
  },
  "check_floating_pins": {
@@ -399,6 +417,12 @@
   },
   "verdicts": {
    ".not_assessed#": 19,
+   ".not_assessed[].driving_v": {
+    "null": 19
+   },
+   ".skipped_by_class[].driving_v": {
+    "null": 1
+   },
    ".violations#": 0,
    ".warnings#": 0
   }
@@ -565,7 +589,20 @@
    ".summary.pins": "number",
    ".summary.sheets": "number"
   },
-  "verdicts": {}
+  "verdicts": {
+   ".components[].datasheet": {
+    "null": 11
+   },
+   ".components[].description": {
+    "null": 11
+   },
+   ".nets[].nodes[].pinfunction": {
+    "null": 14
+   },
+   ".sheets[].title": {
+    "null": 1
+   }
+  }
  },
  "enhanced_erc_report": {
   "outcome": "ok",
@@ -622,6 +659,9 @@
    ".i2c_pullups.findings#": 0,
    ".i2c_pullups.not_assessed#": 0,
    ".i2c_pullups.status": "not_assessed",
+   ".power_tree.rails[].source_component": {
+    "null": 1
+   },
    ".support_pins.violations#": 0
   }
  },
@@ -752,6 +792,16 @@
    ".all_within_tolerance": false,
    ".has_stackup": true,
    ".mask_openings.checked": true,
+   ".nets[].multi_layer": {
+    "true": 3,
+    "false": 3
+   },
+   ".nets[].status": {
+    "ok": 6
+   },
+   ".nets[].within_tolerance": {
+    "false": 6
+   },
    ".not_checked#": 0,
    ".ok": true,
    ".warnings#": 0,
@@ -794,6 +844,9 @@
    ".all_matched": null,
    ".mask_openings.checked": true,
    ".not_checked#": 1,
+   ".not_checked[].group": {
+    "null": 1
+   },
    ".ok": true,
    ".warnings#": 0,
    ".worst": null
@@ -829,6 +882,9 @@
    ".warnings[]": "string"
   },
   "verdicts": {
+   ".crossings[].severity": {
+    "high": 10
+   },
    ".no_crossings": false,
    ".not_checked#": 4,
    ".ok": true,
@@ -878,6 +934,9 @@
    ".all_within_budget": null,
    ".board_thermal_conductivity_w_mk": null,
    ".not_checked#": 1,
+   ".not_checked[].net": {
+    "null": 1
+   },
    ".ok": true,
    ".traces_within_budget": null,
    ".vias.all_within_budget": null,
@@ -996,6 +1055,9 @@
    ".all_within_budget": null,
    ".board_thermal_conductivity_w_mk": null,
    ".not_checked#": 1,
+   ".not_checked[].net": {
+    "null": 1
+   },
    ".ok": true,
    ".warnings#": 1,
    ".worst": null
@@ -1272,10 +1334,54 @@
    ".vias.rows[].under[].ref": "string"
   },
   "verdicts": {
+   ".decoupling.rows[].pin_name": {
+    "null": 2
+   },
+   ".decoupling.rows[].pin_type": {
+    "null": 2
+   },
+   ".decoupling.rows[].same_side": {
+    "true": 2
+   },
+   ".escape.parts[].area_array": {
+    "false": 1
+   },
+   ".escape.parts[].rows[].escaped": {
+    "true": 8,
+    "false": 12
+   },
+   ".escape.parts[].rows[].exits[].to_via_mm": {
+    "null": 7
+   },
+   ".escape.parts[].rows[].how": {
+    "null": 12
+   },
+   ".escape.parts[].rows[].single_pad_net": {
+    "false": 8,
+    "true": 12
+   },
+   ".escape.parts[].rows[].via_at": {
+    "null": 16
+   },
    ".ok": true,
    ".params.include_outer_pours": false,
    ".params.plane_layers": null,
-   ".routed": true
+   ".plane_signal.planes[].declared": {
+    "false": 1
+   },
+   ".plane_signal.planes[].inner": {
+    "false": 1
+   },
+   ".routed": true,
+   ".track_angles.corners[].covered_by": {
+    "null": 2
+   },
+   ".vias.per_footprint[].vias[].pad": {
+    "null": 2
+   },
+   ".vias.rows[].under[].pad": {
+    "null": 2
+   }
   }
  },
  "report_placement_channels": {
@@ -1354,7 +1460,19 @@
    ".via_room.via[]": "number"
   },
   "verdicts": {
-   ".ok": true
+   ".ok": true,
+   ".power_pins[].enclosed": {
+    "false": 2
+   },
+   ".power_pins[].via_room": {
+    "true": 2
+   },
+   ".sides[].gaps[].fits": {
+    "true": 3
+   },
+   ".sides[].gaps[].open": {
+    "true": 2
+   }
   }
  },
  "component_heights": {
@@ -1362,11 +1480,10 @@
   "fields": {
    ".": "object",
    ".by_source": "object",
-   ".by_source.step": "number",
+   ".by_source.heuristic": "number",
    ".max_height_bottom_mm": "null",
    ".max_height_top_mm": "number",
    ".measured_refs": "list",
-   ".measured_refs[]": "string",
    ".part_count": "number",
    ".parts": "list",
    ".parts[]": "object",
@@ -1377,8 +1494,9 @@
    ".parts[].height_mm": "number",
    ".parts[].height_source": "string",
    ".parts[].height_unknown": "bool",
-   ".parts[].model_path": "string",
+   ".parts[].model_path": "null",
    ".parts[].notes": "list",
+   ".parts[].notes[]": "string",
    ".parts[].ref": "string",
    ".parts[].side": "string",
    ".parts[].xy_bbox_mm": "list",
@@ -1387,7 +1505,13 @@
    ".unknown_refs": "list"
   },
   "verdicts": {
-   ".max_height_bottom_mm": null
+   ".max_height_bottom_mm": null,
+   ".parts[].height_unknown": {
+    "false": 11
+   },
+   ".parts[].model_path": {
+    "null": 11
+   }
   }
  },
  "copper_balance_report": {
@@ -1537,6 +1661,9 @@
    ".fills.layers.F.Cu.current": true,
    ".fills.refilled": true,
    ".ok": true,
+   ".symmetric_pairs[].flagged": {
+    "true": 1
+   },
    ".warnings#": 2
   }
  },
@@ -1607,6 +1734,13 @@
    ".counts.violations#": 0,
    ".counts.warnings#": 0,
    ".fab_profile": null,
+   ".nets[].covered": {
+    "true": 8
+   },
+   ".nets[].must_cover": {
+    "true": 4,
+    "false": 4
+   },
    ".ok": true,
    ".test_profile.can_probe_component_pad": true,
    ".test_profile.can_probe_via": true,
@@ -1697,6 +1831,13 @@
    ".coverage_before.counts.violations#": 0,
    ".coverage_before.counts.warnings#": 0,
    ".coverage_before.fab_profile": null,
+   ".coverage_before.nets[].covered": {
+    "true": 8
+   },
+   ".coverage_before.nets[].must_cover": {
+    "true": 4,
+    "false": 4
+   },
    ".coverage_before.ok": true,
    ".coverage_before.test_profile.can_probe_component_pad": true,
    ".coverage_before.test_profile.can_probe_via": true,
@@ -2261,6 +2402,9 @@
    ".checks.netlist_partition.status": "not_assessed",
    ".checks.orientation_marks.findings#": 1,
    ".checks.orientation_marks.status": "findings",
+   ".checks.orientation_marks.worst[].status": {
+    "obscured": 1
+   },
    ".checks.pdn_drop.status": "not_assessed",
    ".checks.pin_voltage.findings#": 0,
    ".checks.pin_voltage.status": "partly_assessed",
@@ -2272,6 +2416,9 @@
    ".checks.placement.warnings#": 0,
    ".checks.reference_plane_crossings.findings#": 10,
    ".checks.reference_plane_crossings.status": "findings",
+   ".checks.reference_plane_crossings.worst[].severity": {
+    "high": 3
+   },
    ".checks.spice.status": "not_assessed",
    ".checks.test_access.findings#": 0,
    ".checks.test_access.status": "pass",

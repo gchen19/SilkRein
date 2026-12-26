@@ -59,6 +59,8 @@ TREE_GLOB = re.compile(r"""glob\(\s*["'][^"']*\*\.py["']""")
 
 # Replays recorded MCP tool calls on real boards: any product module can change one.
 REPLAY = "tests/test_tool_replay_903.py"
+REPLAY_GOLDENS = TESTS + "goldens/tool_replay/"
+REPLAY_BOARDS = "evals/fixtures/planted_defects/"
 
 # Directory names too common to say which tests read a file inside them.
 COMMON_DIRS = {"data", "datasets", "docs", "design", "evals", "examples",
@@ -67,7 +69,7 @@ COMMON_DIRS = {"data", "datasets", "docs", "design", "evals", "examples",
 
 def _handled_by_selector(path: str) -> bool:
     """Files ``ci_affected`` has a rule of its own for."""
-    if path.startswith((ci_affected.FIXTURES, ci_affected.GOLDENS)):
+    if path.startswith((ci_affected.FIXTURES, ci_affected.GOLDENS, REPLAY_GOLDENS)):
         return True
     if ci_affected._legacy_path(path).startswith(ci_affected.RECIPES):
         return True
@@ -136,6 +138,12 @@ def reads_the_tree(text: str) -> bool:
     return any(n in text for n in TREE_NEEDLES) or TREE_GLOB.search(text) is not None
 
 
+def replay(files: list[str]) -> set[str]:
+    """The replay, when the product, a recording or a board it runs on changed."""
+    ours = any(PRODUCT.match(f) or f.startswith((REPLAY_GOLDENS, REPLAY_BOARDS)) for f in files)
+    return {REPLAY} if ours else set()
+
+
 def affected(base: str, head: str) -> str:
     """``ci_affected.py``'s answer, from a process of its own."""
     r = subprocess.run([sys.executable, str(HERE / "ci_affected.py"), base, head],
@@ -171,8 +179,7 @@ def scope(base: str, head: str) -> list[str] | None:
     costly = expensive_files()
     tree = {t for t, text in texts.items()
             if _is_test_file(t) and t not in costly and reads_the_tree(text)}
-    replay = {REPLAY} if any(map(PRODUCT.match, files)) else set()
-    chosen = set(selected.split()) | data | tree | replay
+    chosen = set(selected.split()) | data | tree | replay(files)
     print(f"scope: {len(chosen)} of {sum(map(_is_test_file, texts))} test files "
           f"({len(selected.split())} by ci_affected.py, {len(data)} by data file, "
           f"{len(tree)} that read the tree)", file=sys.stderr)

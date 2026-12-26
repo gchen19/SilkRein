@@ -7,14 +7,16 @@ committed board. :func:`digest` reduces a result to
 * ``fields``: every path in the JSON with the types found there. A list's items share
   the path ``[]``, and a key that is data (a net, a refdes) is ``*``;
 * ``verdicts``: the values that decide something: each true/false/null, each status
-  word, and how many findings, errors, violations or warnings there are.
+  word, and how many findings, errors, violations or warnings there are. Inside a list,
+  how many items hold each value: ``.findings[].severity: {"error": 2}``.
 
 Figures and prose are left out on purpose: a millivolt or a reworded message is no
 break, and the tests of each check hold its figures.
 
-:func:`problems` compares two digests. New fields are allowed. A field, a type or a call
-that is gone, and a verdict that moved, are not. After a change that is meant, from
-``kicad_mcp/``::
+:func:`problems` compares two digests. New fields and new list items are allowed. A field,
+a type or a call that is gone, and a verdict that moved, are not. The server sees no 3D
+models and no ``gerbonara``, installed or not, so every machine records the same. After a
+change that is meant, from ``kicad_mcp/``::
 
     .venv/bin/python -m tests.util.tool_replay          # rewrites goldens/tool_replay/
 
@@ -150,12 +152,16 @@ def _walk(value, path: str, exact: str | None, fields: dict[str, set], verdicts:
     """``exact`` is the path with its real keys, or None inside a list."""
     fields.setdefault(path or ".", set()).add(_type(value))
     key = path.rsplit(".", 1)[-1]
-    if exact is not None:
-        if value is None or isinstance(value, bool) or (
-                key in _STATUS and isinstance(value, str) and _WORD.fullmatch(value)):
+    if value is None or isinstance(value, bool) or (
+            key in _STATUS and isinstance(value, str) and _WORD.fullmatch(value)):
+        if exact is not None:
             verdicts[exact] = value
-        elif key in _COUNTED and isinstance(value, list | int):
-            verdicts[exact + "#"] = value if isinstance(value, int) else len(value)
+        else:
+            word = value if isinstance(value, str) else json.dumps(value)
+            tally = verdicts.setdefault(path, {})
+            tally[word] = tally.get(word, 0) + 1
+    elif exact is not None and key in _COUNTED and isinstance(value, list | int):
+        verdicts[exact + "#"] = value if isinstance(value, int) else len(value)
     if isinstance(value, dict):
         for k, v in value.items():
             name = k if _KEY.fullmatch(k) else "*"
@@ -173,6 +179,13 @@ def digest(result, is_error: bool = False) -> dict:
     return {"outcome": "error" if is_error else "refused" if refused else "ok",
             "fields": {p: "|".join(sorted(t)) for p, t in sorted(fields.items())},
             "verdicts": dict(sorted(verdicts.items()))}
+
+
+def _moved(old, new) -> bool:
+    """A tally moved when fewer items hold a value; more of them is a longer list."""
+    if isinstance(old, dict) and isinstance(new, dict):
+        return any(new.get(word, 0) < n for word, n in old.items())
+    return new != old
 
 
 def _parent(path: str) -> str:
@@ -198,7 +211,7 @@ def problems(want: dict[str, dict], got: dict[str, dict]) -> list[str]:
                 out.append(f"{call}{path}: was {'/'.join(sorted(lost))}, is {new['fields'][path]}")
         out += [f"{call}{path}: was {value!r}, is {new['verdicts'].get(path, 'absent')!r}"
                 for path, value in old["verdicts"].items()
-                if new["verdicts"].get(path, "absent") != value]
+                if _moved(value, new["verdicts"].get(path, "absent"))]
     return out + [f"{call}: not recorded yet" for call in got.keys() - want.keys()]
 
 
@@ -217,10 +230,17 @@ def _fill(value, names: dict):
 
 
 def _environment(home: Path) -> dict[str, str]:
-    """The caller's, without its SilkRein settings, supplier keys or caches."""
+    """The caller's, without its SilkRein settings, supplier keys or caches, and without
+    what only some machines have: KiCad's 3D models and the ``gerber`` extra."""
     env = {k: v for k, v in os.environ.items()
-           if not k.startswith(("KICAD_MCP_", "SILKREIN_", "MOUSER_", "DIGIKEY_"))}
-    return env | {"PYTHONPATH": str(PKG_DIR), "KICAD_MCP_STALENESS": "0",
+           if not k.startswith(("KICAD_MCP_", "SILKREIN_", "MOUSER_", "DIGIKEY_"))
+           and "3DMOD" not in k}
+    absent, models = home / "absent", home / "no_models"
+    absent.mkdir(exist_ok=True)
+    models.mkdir(exist_ok=True)
+    (absent / "gerbonara.py").write_text('raise ImportError("hidden by the replay")\n')
+    return env | {"PYTHONPATH": os.pathsep.join((str(absent), str(PKG_DIR))),
+                  "KICAD_3DMODEL_DIR": str(models), "KICAD_MCP_STALENESS": "0",
                   "SILKREIN_CERN_LIB": "off", "SILKREIN_CREDENTIALS_DIR": str(home / "none"),
                   "SILKREIN_MOUSER_RATE_STATE": "off"}
 

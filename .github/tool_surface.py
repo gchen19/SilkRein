@@ -67,7 +67,9 @@ def _plain(schema, defs: dict):
         name = schema["$ref"].rsplit("/", 1)[-1]
         # A type that contains itself keeps its name at the second level.
         inner = {k: v for k, v in defs.items() if k != name}
-        return _plain(defs[name], inner) if name in defs else {"ref": name}
+        beside = {k: v for k, v in schema.items() if k != "$ref"}     # a default, say
+        return ((_plain(defs[name], inner) if name in defs else {"ref": name})
+                | _plain(beside, defs))
     out = {}
     for key, value in schema.items():
         if key == "properties":
@@ -84,9 +86,13 @@ def surface(schemas: dict[str, dict]) -> Surface:
     out: Surface = {}
     for tool, schema in sorted(schemas.items()):
         required = set(schema.get("required", ()))
-        out[tool] = {
-            arg: {**_plain(s, schema.get("$defs", {})), **({"required": True} if arg in required else {})}
-            for arg, s in sorted(schema.get("properties", {}).items())}
+        out[tool] = {}
+        for arg, s in sorted(schema.get("properties", {}).items()):
+            plain = _plain(s, schema.get("$defs", {}))
+            # An object's own list of required fields; ``required`` is the argument's flag.
+            if "required" in plain:
+                plain["required_fields"] = plain.pop("required")
+            out[tool][arg] = plain | ({"required": True} if arg in required else {})
     return out
 
 

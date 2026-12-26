@@ -33,7 +33,8 @@ def test_only_the_refusals_are_recorded_as_refused(board):
 
 RESULT = {"ok": True, "status": "clean", "margin_mv": 1.5, "note": None,
           "nets": {"VCC_3V3": {"within_budget": True}},
-          "findings": [{"ref": "R1", "code": 3}], "message": "All good."}
+          "findings": [{"ref": "R1", "code": 3, "severity": "error"}],
+          "rails": [{"ok": True}, {"ok": True}], "message": "All good."}
 
 
 def _after(change) -> list[str]:
@@ -52,6 +53,10 @@ def _after(change) -> list[str]:
     (lambda r: r["nets"]["VCC_3V3"].update(within_budget=False),
      "call.nets.VCC_3V3.within_budget: was True, is False"),
     (lambda r: r.update(ok=False), "call: was ok, is refused"),
+    (lambda r: r["findings"][0].update(severity="warning"),
+     "call.findings[].severity: was {'error': 1}, is {'warning': 1}"),
+    (lambda r: r["rails"][1].update(ok=False),
+     "call.rails[].ok: was {'true': 2}, is {'true': 1, 'false': 1}"),
 ])
 def test_what_a_caller_would_notice_is_a_problem(change, said):
     assert said in _after(change)
@@ -62,6 +67,7 @@ def test_what_a_caller_would_notice_is_a_problem(change, said):
     lambda r: r.update(message="Reworded."),
     lambda r: r.update(unlock={"call": "verify"}),
     lambda r: r["findings"][0].update(why="new"),
+    lambda r: r["rails"].append({"ok": True}),
 ])
 def test_a_figure_a_message_and_a_new_field_are_not(change):
     assert _after(change) == []
