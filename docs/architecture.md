@@ -1543,7 +1543,8 @@ authoring and the server.
     → `recipes/datasheet_*`
   - `grade_layout_considerations` → `recipes/considerations_report.grade_considerations`
   - `place_by_rules` → authoring's `place_best`
-  - `route_feedback` → `pcb/route_feedback` and `route_feedback_quench`
+  - `route_feedback` → `pcb/route_feedback` and `route_feedback_quench` (the loop; its parts are
+    `quench_board`, `quench_moves` and `quench_legality`)
   - `describe_placement_context`, `check_placement`, `report_placement_channels`,
     `report_board_craft` and `report_bga_escape`
 - `fab.py` defines these tools:

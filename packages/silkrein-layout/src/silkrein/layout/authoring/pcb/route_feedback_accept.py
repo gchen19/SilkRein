@@ -1,13 +1,12 @@
 """The accept gate for router-in-the-loop placement repair (SR-1452).
 
-Upstream KiCadRoutingTools' ``place_route_loop.py`` accepts a round on its own
-key — ``(failures, router iterations)`` — which knows nothing about a
-datasheet recipe. Measured 2026-09-06 on bq25622: that key closed the last net
-(SDA) by moving L1 8 mm, and our rule grade fell 1.000 → 0.968 (``path_short``
-SYS↔VBUS 14.7 → 20.5 mm). The loop offers ``--accept-cmd CMD``: after each
-round's route it runs ``CMD <placed> <routed> <route.json>`` and reads one line
-``SCORE=<float>`` (lower is better); a non-zero exit, or no SCORE line,
-**rejects** the round. This module is that command.
+A router-in-the-loop repair that keeps a round on ``(failures, router iterations)``
+alone knows nothing about a datasheet recipe. Measured 2026-09-06 on bq25622: that key
+closed the last net (SDA) by moving L1 8 mm, and our rule grade fell 1.000 → 0.968
+(``path_short`` SYS↔VBUS 14.7 → 20.5 mm). :mod:`route_feedback_quench` asks this gate
+after each round's route (:func:`judge`); as a command it grades one round by hand:
+``CMD <placed> <routed> <route.json>`` prints one line ``SCORE=<float>`` (lower is
+better), and a non-zero exit, or no SCORE line, **rejects** the round.
 
 Verdict, in order (a REJECT is an exit code, a ranking is the SCORE):
 
@@ -24,8 +23,7 @@ Verdict, in order (a REJECT is an exit code, a ranking is the SCORE):
    the tie-break — the M5 key with the grade as a hard constraint rather than
    a weighted term (no measured exchange rate exists between them).
 
-Runs as ``python -m silkrein.layout.authoring.pcb.route_feedback_accept …`` so the
-loop can call it with the same interpreter that imports this package.
+Runs as ``python -m silkrein.layout.authoring.pcb.route_feedback_accept …``.
 """
 from __future__ import annotations
 
@@ -104,9 +102,28 @@ def verdict(placed: Path, routed: Path, route_json: Path | None, *, spec: dict, 
                    why=(f"placement_mean {mean:.4f} < baseline {baseline_mean:.4f} "
                         f"- tolerance {grade_tolerance}"))
         return out
-    score = c["floor"] + 1e-9 * route_iterations(route_json)
-    out.update(accept=True, exit_code=0, score=score, why="ok")
+    out.update(accept=True, exit_code=0, score=score(c["floor"], route_iterations(route_json)),
+               why="ok")
     return out
+
+
+def score(floor: int, iterations: int | None) -> float:
+    """What ranks two placements the gate passes; lower is better."""
+    return floor + 1e-9 * (iterations or 0)
+
+
+def refusal(why: str) -> dict:
+    """The verdict on a round that gave nothing to grade."""
+    return {"accept": False, "exit_code": REJECT_ERROR, "score": None, "why": why,
+            "floor": None, "mean": None}
+
+
+def judge(placed: Path, routed: Path, route_json: Path | None, **kw) -> dict:
+    """:func:`verdict`, with a round that cannot be graded refused, not raised."""
+    try:
+        return verdict(placed, routed, route_json, **kw)
+    except Exception as exc:                          # the loop must see a REJECT, not a traceback
+        return refusal(f"{type(exc).__name__}: {exc}")
 
 
 def main(argv=None) -> int:
@@ -129,12 +146,11 @@ def main(argv=None) -> int:
         recipe: Any = a.recipe
         if a.recipe.endswith(".json") and Path(a.recipe).exists():
             recipe = json.loads(Path(a.recipe).read_text())
-        v = verdict(a.placed, a.routed, a.route_json, spec=spec, recipe=recipe,
-                    rules_from=a.rules_from, baseline_floor=a.baseline_floor,
-                    baseline_mean=a.baseline_mean, grade_tolerance=a.grade_tolerance)
-    except Exception as exc:                          # the loop must see a REJECT, not a traceback
-        v = {"accept": False, "exit_code": REJECT_ERROR, "score": None,
-             "why": f"{type(exc).__name__}: {exc}", "floor": None, "mean": None}
+        v = judge(a.placed, a.routed, a.route_json, spec=spec, recipe=recipe,
+                  rules_from=a.rules_from, baseline_floor=a.baseline_floor,
+                  baseline_mean=a.baseline_mean, grade_tolerance=a.grade_tolerance)
+    except (OSError, ValueError) as exc:              # an unreadable spec or recipe
+        v = refusal(f"{type(exc).__name__}: {exc}")
     v["placed"] = str(a.placed)
     v["routed"] = str(a.routed)
     if a.log:

@@ -1,7 +1,7 @@
-"""SR-1452 — the accept gate and the lock derivation for router-in-the-loop
-placement repair. Hermetic: DRC and the grader are faked; what is under test
-is the ORDER of the gate (floor before grade), the tolerance, the exit codes
-the upstream loop reads, and which parts get locked.
+"""SR-1452, #908 — the accept gate, the lock derivation and the rounds of the
+router-in-the-loop placement repair. Hermetic: the router, DRC and the grader are
+faked; what is under test is the ORDER of the gate (floor before grade), the
+tolerance, the exit codes, which parts get locked, and which rounds are kept.
 """
 from __future__ import annotations
 
@@ -9,10 +9,12 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
-import pytest
+from silkrein.core import sexpr
+from silkrein.layout.authoring.pcb import quench_board as qb
 
 from kicad_mcp.authoring.pcb import route_feedback_accept as acc
 from kicad_mcp.authoring.pcb import route_feedback_quench as q
+from tests._quench_boards import board, part
 
 
 def _fp(ref: str, x: float, y: float, pads: int, rot: float | None = None) -> str:
@@ -35,25 +37,6 @@ def _board(tmp_path: Path, with_copper: bool = False) -> Path:
     return pcb
 
 
-def test_a_krt_without_the_loop_says_so_and_runs_nothing(tmp_path, monkeypatch):
-    """#908: KRT 0.25 has no place_route_loop.py. The tool must answer
-    ``available`` False, name the KRT it looked at and say what is missing, and
-    must not start a route or write a board."""
-    from silkrein.server.tools import placement
-    monkeypatch.setattr(q, "_run_loop", lambda *a, **k: pytest.fail("the loop ran"))
-    monkeypatch.setattr(q, "_baseline", lambda *a, **k: pytest.fail("a baseline was routed"))
-    krt = SimpleNamespace(dir=Path("krt"), version="0.25.0", available=lambda: (True, None),
-                          script=lambda _name: None)
-    monkeypatch.setattr(q, "KiCadRoutingToolsBackend", lambda: krt)
-    pcb = _board(tmp_path)
-    got = placement.route_feedback(str(pcb), {}, strategy="quench", recipe="bq25622")
-    assert got["ok"] is False and got["available"] is False
-    assert "krt (KRT 0.25.0) has no py_placer/place_route_loop.py" in got["reason"]
-    assert "removed it after 0.23.1" in got["reason"] and "'nudge'" in got["reason"]
-    assert "0.22.0" not in got["reason"]            # it named a pin that is not this one
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["b.kicad_pcb"]
-
-
 def test_lock_set_locks_ics_by_pad_count_and_named_refs(tmp_path):
     pcb = _board(tmp_path)
     assert q.pad_counts(pcb) == {"U1": 24, "L1": 2, "C4": 2}
@@ -66,7 +49,8 @@ def test_footprint_poses_and_copper_detection(tmp_path):
     pcb = _board(tmp_path)
     poses = q.footprint_poses(pcb)
     assert poses["L1"] == (152.1625, 102.0875, 270.0) and poses["C4"] == (153.9, 106.0, 0.0)
-    assert not q._has_copper(pcb) and q._has_copper(_board(tmp_path / "c", with_copper=True))
+    with_copper = _board(tmp_path / "c", with_copper=True)
+    assert [len(qb._tracks(sexpr.load(p), {}, {})) for p in (pcb, with_copper)] == [0, 1]
 
 
 def _gate(monkeypatch, *, floor, mean, iterations=1000):
@@ -147,80 +131,184 @@ def test_cli_turns_a_crash_into_a_reject_not_a_traceback(tmp_path, capsys):
     assert rc == acc.REJECT_ERROR and "SCORE=" not in capsys.readouterr().out
 
 
-def test_read_summary_names_a_board_the_router_already_closes(tmp_path):
-    res = q.QuenchRepairResult(ok=False)
-    log = ('Round 0: routing initial placement...\n'
-           'JSON_SUMMARY: {"failed_nets_before": [], "failed_nets_after": [], '
-           '"failures_before": 0, "iterations_before": 61122}\n')
-    vlog = tmp_path / "v.jsonl"
-    vlog.write_text(json.dumps({"accept": True, "floor": 3, "mean": 1.0,
-                                "census": {"unconnected": 0}}) + "\n")
-    q._read_summary(res, log, vlog, rc=0)
-    assert res.stopped_because == "nothing_to_repair" and res.rounds_run == 1
-    res2 = q.QuenchRepairResult(ok=False)
-    log2 = 'JSON_SUMMARY: {"failed_nets_before": ["SDA"], "failed_nets_after": ["SDA"]}\n'
-    q._read_summary(res2, log2, vlog, rc=0)
-    assert res2.stopped_because == "converged"          # the accepted round's DRC, not KRT's list
+# --- the rounds (#908: the loop is SilkRein's own; these claims were made on the log and
+# the sidecar files of KRT's script before) -----------------------------------------------
+
+def _summary(*failed, iterations=1000, blockers=()):
+    return {"failed_single": list(failed), "total_iterations": iterations,
+            "blockers": [{"net": n, "blocked_by": [{"net": b} for b in blockers]} for n in failed]}
 
 
-def _round(rounds: Path, n: int, *, gate: bool, kept: bool | None, floor: int = 2) -> dict:
-    """One accept-cmd verdict on ``loop_round{n}``, plus KRT's own sidecar for it
-    (``kept=None`` writes none)."""
-    placed = rounds / f"loop_round{n}.kicad_pcb"
-    if kept is not None:
-        (rounds / f"loop_round{n}.json").write_text(json.dumps({"round": n, "accepted": kept}))
-    return {"accept": gate, "floor": floor, "mean": 0.98 if gate else None,
-            "census": {"unconnected": 1}, "placed": str(placed)}
+class _Router:
+    """Routes nothing: hands out one scripted answer per call, the last one again after
+    that, and keeps what it was asked to route."""
+    version = "0.0"
+
+    def __init__(self, *answers):
+        self.answers, self.boards, self.options = list(answers), [], []
+
+    def available(self):
+        return True, None
+
+    def route_pcb(self, placed, routed, *, options, timeout_s):
+        self.boards.append(Path(placed).read_text())
+        self.options.append((options, timeout_s))
+        got = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+        Path(routed).write_text(self.boards[-1])
+        if isinstance(got, Exception):
+            raise got
+        if isinstance(got, str):
+            return SimpleNamespace(ok=False, reason=got, stats={}, log="the log")
+        return SimpleNamespace(ok=True, reason=None, stats={"summary": got}, log="the log")
 
 
-def test_read_summary_counts_the_rounds_krt_kept_not_the_gate_passes(tmp_path):
-    """SR-2162, the measured bq25622 log: the gate passes round 0 (the incumbent's
-    own score) and round 1, but KRT reverts round 1 for not beating that score;
-    rounds 2-3 fail the gate. KRT kept nothing, so nothing was accepted."""
-    rounds = tmp_path / "rounds"
-    rounds.mkdir()
-    vlog = tmp_path / "v.jsonl"
-    vlog.write_text("".join(json.dumps(v) + "\n" for v in (
-        _round(rounds, 0, gate=True, kept=True),
-        _round(rounds, 1, gate=True, kept=False),
-        _round(rounds, 2, gate=False, kept=False, floor=4),
-        _round(rounds, 3, gate=False, kept=False, floor=4))))
-    log = ('JSON_SUMMARY: {"failed_nets_before": ["SCL"], "failed_nets_after": ["SCL"], '
-           '"rounds_accepted": 0}\n')
-    res = q.QuenchRepairResult(ok=False)
-    q._read_summary(res, log, vlog, rc=0)
+def _repair(tmp_path, monkeypatch, router, floors, *, means=(1.0,), unconnected=None, **kw):
+    """The loop on a board whose nets A and B cross because R1 is the wrong way round, and
+    whose R1 has a way to go, so that each wider cap gives a new placement.
+    ``floors``: what DRC finds on each routed board, in order (an exception: it fails)."""
+    pcb = board(tmp_path, part("U1", 10, 5, ("A", "B")), part("R1", 10, 18, ("B", "A")),
+                part("U2", 16, 5, ("C", "D")), part("R2", 16, 14, ("C", "D"), name="lib:C"))
+    todo = list(floors)
+
+    def census(_routed, _rules_from, cli=None):
+        floor = todo.pop(0) if len(todo) > 1 else todo[0]
+        if isinstance(floor, Exception):
+            raise floor
+        return {"unconnected": floor if unconnected is None else unconnected, "drc_errors": 0,
+                "drc_kinds": {}, "floor": floor}
+
+    monkeypatch.setattr(acc, "census", census)
+    grades = list(means)
+    monkeypatch.setattr(acc, "grade", lambda *_a: grades.pop(0) if len(grades) > 1 else grades[0])
+    before = pcb.read_bytes()
+    out = tmp_path / "out.kicad_pcb"
+    res = q.repair_placement_quench(pcb, {}, "x", out_pcb=out, krt_backend=router, cli=object(),
+                                    lock_refs=kw.pop("lock_refs", ["U1", "U2"]), **kw)
+    assert pcb.read_bytes() == before                   # the board handed in never changes
+    return res, before, out
+
+
+def test_a_board_the_router_already_closes_is_left_alone(tmp_path, monkeypatch):
+    router = _Router(_summary(iterations=61122))
+    res, before, out = _repair(tmp_path, monkeypatch, router, [3], unconnected=0)
+    assert res.ok and res.stopped_because == "nothing_to_repair" and res.rounds_run == 1
+    assert len(router.boards) == 1 and out.read_bytes() == before and not res.moved
+    assert res.iterations_before == res.iterations_after == 61122
+
+
+def test_a_round_that_closes_the_board_is_kept_and_ends_the_loop(tmp_path, monkeypatch):
+    # KiCad's DRC says connected while the router still lists a net: DRC is the verdict
+    router = _Router(_summary("A"), _summary("A", iterations=10))
+    res, before, out = _repair(tmp_path, monkeypatch, router, [1, 0], rounds=1)
+    assert res.ok and res.stopped_because == "converged" and res.rounds_run == 2
+    assert [v["kept"] for v in res.verdicts] == [False, True]
+    assert set(res.moved) == {"R1"} and out.read_bytes() != before
+    assert q.footprint_poses(out)["R1"] == res.moved["R1"]["to"]
+    assert res.baseline["floor"] == 1 and res.final["floor"] == 0
+    assert res.failed_before == ["A"] and res.iterations_after == 10
+
+
+def test_only_a_round_that_beats_the_best_is_kept_not_every_gate_pass(tmp_path, monkeypatch):
+    """SR-2162, the measured bq25622 log: the gate passes round 0 (the input's own score)
+    and round 1, but round 1 does not beat that score; rounds 2-3 fail the gate. Nothing
+    was kept, so nothing was accepted and the input comes back."""
+    router = _Router(_summary("A"))
+    res, before, out = _repair(tmp_path, monkeypatch, router, [2, 2, 4], rounds=3)
     assert [v["round"] for v in res.verdicts] == [0, 1, 2, 3]
-    assert [v["kept"] for v in res.verdicts] == [False, False, False, False]
-    assert res.stopped_because == "no_round_accepted"
-    # a round KRT kept is accepted, and the final floor is that round's
-    vlog.write_text("".join(json.dumps(v) + "\n" for v in (
-        _round(rounds, 0, gate=True, kept=True),
-        _round(rounds, 1, gate=True, kept=True, floor=1))))
-    res2 = q.QuenchRepairResult(ok=False)
-    q._read_summary(res2, log, vlog, rc=0)
-    assert [v["kept"] for v in res2.verdicts] == [False, True]
+    assert [v["accept"] for v in res.verdicts] == [True, True, False, False]
+    assert not any(v["kept"] for v in res.verdicts)
+    assert res.stopped_because == "no_round_accepted" and res.final["floor"] == 2
+    assert res.ok and not res.moved and out.read_bytes() == before
+    # a round that beats the score is kept, and the final floor is that round's
+    router = _Router(_summary("A"))
+    res2, _before, _out = _repair(tmp_path, monkeypatch, router, [2, 1, 1], rounds=2)
+    assert [v["kept"] for v in res2.verdicts] == [False, True, False]
     assert res2.stopped_because == "rounds_exhausted"
-    assert q._kept(res2.verdicts)[-1]["floor"] == 1
+    assert q._kept(res2.verdicts)[-1]["floor"] == res2.final["floor"] == 1
 
 
-def test_read_summary_falls_back_to_the_gate_without_a_krt_sidecar(tmp_path):
-    rounds = tmp_path / "rounds"
-    rounds.mkdir()
-    vlog = tmp_path / "v.jsonl"
-    vlog.write_text("".join(json.dumps(v) + "\n" for v in (
-        _round(rounds, 0, gate=True, kept=None),
-        _round(rounds, 1, gate=True, kept=None))))
-    res = q.QuenchRepairResult(ok=False)
-    q._read_summary(res, 'JSON_SUMMARY: {"failed_nets_before": ["SDA"]}\n', vlog, rc=0)
-    assert [v["kept"] for v in res.verdicts] == [False, True]   # round 0 is never a kept round
-    assert res.stopped_because == "rounds_exhausted"
+def test_a_refused_round_is_undone_and_the_cap_widens_until_the_placement_is_new(
+        tmp_path, monkeypatch):
+    router = _Router(_summary("A"))
+    res, _before, _out = _repair(tmp_path, monkeypatch, router, [1, 1, 5, 0, 1], rounds=4,
+                                 max_displacement_mm=1.0)
+    caps = [v.get("cap_mm") for v in res.verdicts]
+    assert [v["kept"] for v in res.verdicts] == [False, False, False, True, False]
+    assert caps[1] < caps[2] < caps[3]
+    assert len(set(router.boards)) == len(router.boards)     # no placement is routed twice
+    # each try starts from the best board so far, so it stays within its own cap of it
+    start = q.footprint_poses(tmp_path / "b.kicad_pcb")["R1"]
+    for v in res.verdicts[1:4]:
+        x, y, _rot = q.footprint_poses(Path(v["placed"]))["R1"]
+        assert abs(x - start[0]) <= v["cap_mm"] and abs(y - start[1]) <= v["cap_mm"]
 
 
-def test_a_loop_error_names_the_error_line_not_just_the_echoed_command(tmp_path):
-    res = q.QuenchRepairResult(ok=False)
-    log = ("usage: place_route_loop.py [-h] --route-args ROUTE_ARGS\n"
-           "place_route_loop.py: error: unrecognized arguments: --accept-cmd "
-           + "x" * 900 + "\n")
-    q._read_summary(res, log, tmp_path / "none.jsonl", rc=2)
-    assert res.stopped_because == "loop_error"
-    assert res.reason.startswith("place_route_loop.py: error: unrecognized arguments")
+def test_a_grade_that_drops_refuses_the_round(tmp_path, monkeypatch):
+    res, before, out = _repair(tmp_path, monkeypatch, _Router(_summary("A")), [1, 0], rounds=1,
+                               means=[1.0, 0.9, 1.0])
+    assert res.verdicts[1]["exit_code"] == acc.REJECT_GRADE and not res.moved
+    assert out.read_bytes() == before and res.final == {
+        "placement_mean": 1.0, "floor": 1, "moved_refs": []}
+
+
+def test_a_round_that_cannot_be_routed_or_graded_is_a_refused_round(tmp_path, monkeypatch):
+    router = _Router(_summary("A"), ValueError("no such file"), "KRT exit 2", _summary("A"))
+    res, before, out = _repair(tmp_path, monkeypatch, router, [1, RuntimeError("no report")],
+                               rounds=3)
+    assert [v["exit_code"] for v in res.verdicts[1:]] == [acc.REJECT_ERROR] * 3
+    assert ["no such file" in res.verdicts[1]["why"], "KRT exit 2" in res.verdicts[2]["why"],
+            "no report" in res.verdicts[3]["why"]] == [True] * 3
+    assert res.stopped_because == "no_round_accepted" and out.read_bytes() == before
+
+
+def test_an_input_the_router_cannot_route_is_a_loop_error_that_names_the_reason(
+        tmp_path, monkeypatch):
+    router = _Router("route.py: error: bad argument")
+    res, _before, out = _repair(tmp_path, monkeypatch, router, [1])
+    assert not res.ok and res.stopped_because == "loop_error" and not out.exists()
+    assert res.reason == "route.py: error: bad argument" and res.log_tail == "the log"
+
+
+def test_the_time_budget_keeps_the_best_round_so_far(tmp_path, monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(q.time, "monotonic", lambda: now[0])
+    router = _Router(_summary("A"))
+    plain = router.route_pcb
+
+    def slow(*a, **k):
+        now[0] += 100.0
+        return plain(*a, **k)
+    router.route_pcb = slow
+    res, _before, _out = _repair(tmp_path, monkeypatch, router, [2, 1], rounds=5, time_budget_s=150)
+    assert res.stopped_because == "time_budget" and res.ok
+    assert res.rounds_run == 2 and res.final["floor"] == 1 and set(res.moved) == {"R1"}
+    assert [t for _o, t in router.options] == [150, 50]      # a round gets what is left
+
+
+def test_the_loop_ends_when_no_wider_cap_gives_a_new_placement(tmp_path, monkeypatch):
+    # a cap of the board's size from the start: the second search finds the same place again
+    router = _Router(_summary("A"))
+    res, before, out = _repair(tmp_path, monkeypatch, router, [1], rounds=5,
+                               max_displacement_mm=20.0)
+    assert len(router.boards) == 2 and res.rounds_run == 2
+    assert res.stopped_because == "no_round_accepted" and out.read_bytes() == before
+
+
+def test_a_locked_part_stays_and_every_round_routes_with_the_same_options(tmp_path, monkeypatch):
+    router = _Router(_summary("A"))
+    res, before, out = _repair(tmp_path, monkeypatch, router, [1], lock_refs=["U1", "R1"])
+    assert res.locked_refs == ["R1", "U1"] and out.read_bytes() == before
+    assert len(router.boards) == 1                             # nothing may move: nothing to route
+    res, _before, _out = _repair(tmp_path, monkeypatch, router, [1], rounds=2)
+    # with the edge distance KiCad grades, which KRT does not find in this project (#504)
+    assert all(o == {**q.ROUTE_OPTIONS, "board_edge_clearance": 0.5} for o, _t in router.options)
+
+
+def test_the_loop_gives_the_same_answer_twice(tmp_path, monkeypatch):
+    runs = []
+    for name in ("a", "b"):
+        (tmp_path / name).mkdir()
+        router = _Router(_summary("A", blockers=("C",)))
+        res, _before, out = _repair(tmp_path / name, monkeypatch, router, [2, 1, 1, 0], rounds=3)
+        runs.append((res.moved, [v["kept"] for v in res.verdicts], out.read_bytes(), router.boards))
+    assert runs[0] == runs[1] and "R2" in runs[0][0]           # a part on a blocker net moves too
