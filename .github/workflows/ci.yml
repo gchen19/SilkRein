@@ -93,7 +93,7 @@ jobs:
           fi
           python3 -I .github/leak_gate.py "${args[@]}"
 
-      - name: Outside PR gate (files that need a maintainer, #958)
+      - name: Outside PR gate, files that need a maintainer (#958)
         # In this job because it is a required check on main.
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
