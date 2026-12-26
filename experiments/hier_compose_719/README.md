@@ -252,7 +252,7 @@ The last two are faults of the engine, worked around in `compose.py` (`_mend_eng
 A ground with a name like `GND_L` was drawn as a supply too, which is mended.
 
 **After the repair all 20 are whole and right.** The six at full effort take 13 to 168 s. This second pass is a development result again; the rate to quote for new
-circuits is 16 of 20. What is left:
+circuits is 16 of 20. The 20 divisions the owner had accepted were drawn again as well: all 117 sheets came out byte for byte the same. What is left:
 
 - 6 ERC errors on four projects, all `pin_to_pin`. Five are a supply flag on a net that an ordinary output pin feeds. The sixth joins two power outputs of one chip, as the circuit does.
 - 8 pairs of texts that lie on each other, in five of the 14 projects divided by the rule.
