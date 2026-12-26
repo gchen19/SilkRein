@@ -1,0 +1,5 @@
+#!/bin/bash
+# route <input.kicad_pcb> <output.kicad_pcb> <seconds>   (builds the program on first use; that time is taken off)
+d="$(cd "$(dirname "$0")" && pwd)"; SECONDS=0
+if [ ! -x "$d/router.bin" ] || [ -n "$(find "$d/src" -newer "$d/router.bin" -type f)" ]; then g++ -std=c++20 -O3 -o "$d/router.bin" "$d/src/main.cpp" >&2 || exit 1; fi
+exec "$d/router.bin" "$1" "$2" "$(awk -v a="$3" -v b=$SECONDS 'BEGIN{print a-b}')"
