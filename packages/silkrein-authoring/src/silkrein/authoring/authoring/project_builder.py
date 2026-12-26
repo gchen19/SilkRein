@@ -62,6 +62,7 @@ from silkrein.authoring.authoring.sheet_layout import several_sheets, with_sheet
 from silkrein.authoring.authoring.support_pin_check import note_support_pins, with_support_pins
 from silkrein.authoring.authoring.unread_sheets import noting_unread
 from silkrein.core import build_status
+from silkrein.core.authoring.board_record import board_writes
 from silkrein.core.authoring.spec_keys import ignored_key_warnings
 from silkrein.core.board_load_check import with_board_load
 from silkrein.layout.authoring.pcb_writer import CircuitSpec
@@ -382,11 +383,12 @@ def _emit_kept_board(kept, opts, circuit, rules, *args, **kwargs):
     of the board files, and the backups of the hand-edited ones ``kept`` named — run
     here, before the scans, so a refused build records the bundle it left on disk too."""
     build_status.enter("board")
-    board = _emit_board(opts, circuit, rules, *args, **kwargs)
-    build_status.enter("checks")
-    settle_and_record(list(kept), board.pcb_result, rules.pcb_path, rules.pro_path,
-                      board.dru_path, names=opts.engine == "rule",          # #366
-                      dru_rules=board.dru_rules)
+    with board_writes(rules.pcb_path, kept):    # a build that stops in here is known by it
+        board = _emit_board(opts, circuit, rules, *args, **kwargs)
+        build_status.enter("checks")
+        settle_and_record(list(kept), board.pcb_result, rules.pcb_path, rules.pro_path,
+                          board.dru_path, names=opts.engine == "rule",          # #366
+                          dru_rules=board.dru_rules)
     return board
 
 

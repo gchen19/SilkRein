@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from silkrein.core.authoring.board_record import write_text
 from silkrein.layout.authoring.recipes.schema import GROUND_ROLE_ALIASES
 
 
@@ -140,7 +141,7 @@ def strip_orphan_gnd_vias(pcb_path) -> int:
 
     new_text = via_block.sub(_drop, text)
     if removed:
-        Path(pcb_path).write_text(new_text)
+        write_text(pcb_path, new_text)
     return removed
 
 

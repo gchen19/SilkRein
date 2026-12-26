@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from silkrein.core.analysis.pdn_parse import _loads_board_text, _net_ref_tokens, _quote_net
+from silkrein.core.authoring.board_record import write_text
 
 logger = logging.getLogger(__name__)
 
@@ -233,7 +234,7 @@ def stamp_fixed_wiring_file(pcb_path: "str | Path", wires, vias, *,
         if sink is not None:
             sink.extend({"pcb": str(p), **e} for e in missed)
     if out != original:
-        p.write_text(out)
+        write_text(p, out)
         return True
     return False
 
@@ -318,6 +319,6 @@ def stamp_zone_pours_file(pcb_path: "str | Path", pours) -> bool:
     original = p.read_text()
     out = stamp_zone_pours(original, pours)
     if out != original:
-        p.write_text(out)
+        write_text(p, out)
         return True
     return False

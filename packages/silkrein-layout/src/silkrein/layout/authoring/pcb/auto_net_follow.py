@@ -34,6 +34,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from silkrein.core.authoring.board_record import write_text
 from silkrein.core.authoring.dru_build_rules import note_rewritten
 
 _AUTO_NAME = re.compile(r"^Net-\(.+\)$")
@@ -104,7 +105,7 @@ def follow_in_sidecars(pcb_path: Path | str, followed: list[dict]) -> list[str]:
         if body != old:
             if ext == ".kicad_dru":        # a build that stops here must know both forms
                 note_rewritten(pcb_path, lambda b: _follow_in(b, followed, ".kicad_dru"))
-            side.write_text(body, encoding="utf-8")
+            write_text(side, body, encoding="utf-8")
             changed.append(side.name)
     return changed
 
