@@ -43,6 +43,7 @@ def pr(gate, tmp_path, monkeypatch):
         (tmp_path / ".github").mkdir()
         (tmp_path / ".github" / "ci.py").write_text("old\n")
         (tmp_path / "code.py").write_text("old\n")
+        (tmp_path / "link").symlink_to("code.py")
         git("add", "-A")
         git("commit", "-qm", "base")
         edit(tmp_path)
@@ -88,6 +89,33 @@ def test_a_symlink_is_guarded_wherever_it_is(pr):
     assert pr(lambda r: (r / "notes.txt").symlink_to("/etc/hosts")) == 1
 
 
+def _replace_link(root: Path) -> None:
+    (root / "link").unlink()
+    (root / "link").write_text("a regular file now\n")
+
+
+@pytest.mark.parametrize("edit", [_replace_link, lambda r: (r / "link").unlink()])
+def test_a_symlink_replaced_or_removed_is_guarded(pr, capsys, edit):
+    assert pr(edit) == 1
+    assert "'link'  (symlink)" in capsys.readouterr().out
+
+
+def test_a_submodule_replaced_by_files_is_guarded(gate, tmp_path, monkeypatch):
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                              cwd=tmp_path, check=True, capture_output=True, text=True).stdout
+    git("init", "-q", "-b", "main")
+    git("commit", "-q", "--allow-empty", "-m", "seed")
+    git("update-index", "--add", "--cacheinfo", f"160000,{git('rev-parse', 'HEAD').strip()},dep")
+    git("commit", "-qm", "base")
+    git("rm", "-q", "--cached", "dep")
+    (tmp_path / "dep").write_text("a regular file now\n")
+    git("add", "dep")
+    git("commit", "-qm", "change")
+    monkeypatch.chdir(tmp_path)
+    assert gate.changed("HEAD^1") == [("dep", "160000")]
+
+
 def test_an_approval_of_this_commit_opens_it(pr):
     assert pr(_ci, reviews=[_review()]) == 0
 
@@ -129,6 +157,7 @@ def test_a_later_comment_does_not_undo_an_approval(gate):
     "kicad_mcp/CLAUDE.md", ".Claude/skills/x/SKILL.md", "sub/.claude/settings.json",
     "uv.lock", "packages/silkrein-core/pyproject.toml", ".mcp.json", ".gitmodules",
     "CONTRIBUTING.md", "docs/agent_claims.md", "kicad_mcp/docs/antenna_workflow.md",
+    "packages/VERSIONING.md", "design/krt_submodule_codev_2026-06-13.md",
 ])
 def test_guarded_paths(gate, path):
     assert gate.why_guarded(path, "100644")
