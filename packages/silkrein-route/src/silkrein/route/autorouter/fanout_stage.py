@@ -626,6 +626,7 @@ def _fan_area_arrays(pcb: Path, report: dict, check, arrays: dict, board, *, ref
         shutil.copy(pcb, work)
         stage_design_rules(work, rules_from=pcb, exts=(".kicad_pro",))
         shut_areas(work, rules_from=pcb)               # only the escape copper comes back
+        text = work.read_text()                        # every part's board starts from it shut
         for part in (p for p in report["parts"] if p["ref"] in refs):
             ref, arr = part["ref"], arrays[part["ref"]]
             base = {"ref": ref, "footprint": part["footprint"], "kind": "area_array",
