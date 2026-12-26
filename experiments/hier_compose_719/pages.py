@@ -6,9 +6,9 @@ without wires, for a project whose wired root is a tangle. ``compose.py`` calls 
 """
 from __future__ import annotations
 
-import collections
 import itertools
 import re
+import textwrap
 from pathlib import Path
 
 LETTER = 1.15           # width of one letter of a net name, mm, measured generously
@@ -139,83 +139,54 @@ def named_root(path: Path, infos: list, *, root_uuid: str, project: str, pack) -
     return paper
 
 
-def _mixed_plan(ordered: list, named: set) -> tuple:
-    """The engine's plan of a wired root for the nets that are not ``named``; a named net has its pins at
-    the left edge of the boxes, below the wired ones, and ``[(net, pin, end of its stub)]``."""
-    from silkrein.schematic.authoring.sch import root_wires as rw
-    from silkrein.schematic.authoring.sch.root_layout import choose_paper, plan_root_layout
-    ncols = rw.hier_columns(len(ordered))
-    grid = [{**s, "col": i % ncols, "row": i // ncols} for i, s in enumerate(ordered)]
-    everything = rw._topology(grid, ncols)
-    topo = {n: t for n, t in everything.items() if n not in named}
-    orders = rw._initial_orders(grid, topo, ncols)
-    for row, nets in orders["slots"].items():
-        orders["slots"][row] = sorted((n for n in nets if n in topo), key=_natural) + sorted(
-            (n for n in nets if n in named), key=_natural)
-    room = {True: max((rw.flag_length(n) for n in topo), default=0.0),
-            False: max((grid_up(len(n) * LETTER + STUB) for n in named), default=0.0)}
-    layout = plan_root_layout(
-        ordered, lane_count=max((len(v) for v in orders["lanes"].values()), default=0), columns=ncols,
-        band_lanes=len(orders["band"]), gutter_extra=max(room.values()) + 2 * STUB,
-        row_heights={r: rw.row_height(len(nets)) for r, nets in orders["slots"].items()})
-    left = room[False] if named else 0.0                # the names of the first column need a margin
-    for b in layout["boxes"]:
-        b["at"] = (b["at"][0] + left, b["at"][1])
-        b["caption_at"] = [(x + left, y) for x, y in b["caption_at"]]
-    for side in ("col_left", "col_right"):
-        layout[side] = [x + left for x in layout[side]]
-    layout["paper"] = choose_paper(max(b["at"][0] + b["box_w"] for b in layout["boxes"]),
-                                   max(b["at"][1] + b["box_h"] + 12.7 for b in layout["boxes"]))
-    orders, plan = rw._swap_orders(layout, topo, orders)
-    plan |= {"layout": layout, "pins": {}, "reordered": False}
-    stubs = []
-    for b in layout["boxes"]:
-        plan["pins"][b["name"]] = mine = {}
-        for net, _shape in b["pins"]:
-            side = "left" if net in named else topo[net]["ends"][b["name"]][0]
-            at = rw.pin_point(b, side, orders["slots"][b["row"]].index(net))
-            mine[net] = (side, at)
-            if net in named:
-                stubs.append((b["name"], net, at, (round(at[0] - STUB, 4), at[1])))
-    plan["flags"] = rw.place_flags(plan)
-    for net in named:
-        plan["wires"][net], plan["junctions"][net] = [], []
-    return plan, stubs
+
+def _said(sub: dict, width: float) -> list:
+    """What stands below the box of a sheet: the titles of its blocks, broken to the width of the box."""
+    said = [f"- {b}" for b in sub["blocks"] if b] or [f"{sub['part_count']} parts"]
+    return [line for t in said for line in textwrap.wrap(t, max(12, int(width / LETTER)), subsequent_indent="   ")]
 
 
-def grid_up(v: float) -> float:
-    return round(v / 2.54 + 0.499) * 2.54
+def _paper(boxes: list, rl) -> str:
+    """The smallest paper that holds the boxes and what stands below them. Only the title block in the
+    corner is kept free, not the whole strip beside it: a long list on the left may stand there."""
+    ends = [(b["at"][0] + max(b["box_w"], *(LETTER * len(t) for t in b["caption"])), b["caption_at"][-1][1] + 2.54)
+            for b in boxes]
+    for name, w, h in rl.PAPER_SIZES_MM:
+        if all(x <= w - rl.ROOT_MARGIN and y <= h - 15 and (x < w - 125 or y < h - 48) for x, y in ends):
+            return name
+    return rl.PAPER_SIZES_MM[-1][0]
 
 
-def many_sheets(infos: list, most: int = 2) -> set:
-    """The nets that stand on more than ``most`` sheets."""
-    on = collections.Counter(n for i in infos for n, _shape in i["pins"])
-    return {n for n, k in on.items() if k > most}
-
-
-def mixed_root(path: Path, infos: list, *, root_uuid: str, project: str) -> dict:
-    """Write the root by the owner's rule (2026-12-26): a net with more than two connections, here on more
-    than two sheets, is joined by its name; one that runs from a sheet to one other is a wire."""
+def wired_root(path: Path, infos: list, *, root_uuid: str, project: str) -> dict:
+    """The engine's wired root, with the titles of the blocks below each box in place of its list of parts
+    and nets (the owner, 2026-12-26: the drawing says the nets already)."""
     from silkrein.schematic.authoring.sch import hierarchy as h
-    from silkrein.schematic.authoring.sch.emit import emit_global_label, emit_wire_segment
-    from silkrein.schematic.authoring.sch.uuids import deterministic_uuid
-    named, kept = many_sheets(infos), {}
+    from silkrein.schematic.authoring.sch import root_layout as rl
+    boxes = []
 
-    def plan(ordered, *, flags=False):
-        kept["plan"], kept["stubs"] = _mixed_plan(ordered, named)
-        return kept["plan"]
-    engine, h.plan_root_wires = h.plan_root_wires, plan
+    def titled(plan):
+        def with_titles(*args, **more):
+            got = plan(*args, **more)
+            layout = got.get("layout", got)
+            boxes[:] = layout["boxes"]
+            for b in boxes:
+                (x, y), high = b["at"], b["box_h"]
+                b["caption"] = _said(b, b["box_w"])
+                b["caption_at"] = [(x, round(y + high + 5.08 + 2.54 * k, 4)) for k in range(len(b["caption"]))]
+            layout["paper"] = _paper(boxes, rl)
+            return got
+        return with_titles
+    before = h.plan_root_wires, h.plan_root_layout, rl.ROW_GAP
+    lines = max(len(_said(i, rl.box_size_for(i)[0])) for i in infos)
+    h.plan_root_wires, h.plan_root_layout = titled(before[0]), titled(before[1])
+    rl.ROW_GAP = max(rl.ROW_GAP, 10.16 + 2.54 * lines)
     try:
         got = h._build_root_sch(path, root_uuid=root_uuid, project_name=project, sub_sheets=infos)
     finally:
-        h.plan_root_wires = engine
-    lines = []
-    for sheet, net, at, end in kept.get("stubs", ()):
-        key = f"{project}/{sheet}/{net}"
-        lines += [emit_wire_segment(at, end, deterministic_uuid(f"rootstub/{key}")),
-                  emit_global_label(net, end, deterministic_uuid(f"rootname/{key}"),
-                                    rotation_deg=180, justify="right")]
+        h.plan_root_wires, h.plan_root_layout, rl.ROW_GAP = before
     text = path.read_text()
-    path.write_text(text.replace("\t(sheet_instances", "\n".join([*lines, "\t(sheet_instances"]), 1))
-    return {"paper": got.get("paper"), "joined_by": "both", "named": sorted(named),
-            "wire_crossings": kept["plan"]["crossings"] if kept else []}
+    for b in boxes:                                     # the engine writes the file name on the edge of the box
+        text = re.sub(rf'("Sheetfile" "{re.escape(b["filename"])}"\s*\(at \S+) \S+',
+                      rf"\1 {b['at'][1] + b['box_h'] + 1.27:.4f}", text)
+    path.write_text(text)
+    return got
