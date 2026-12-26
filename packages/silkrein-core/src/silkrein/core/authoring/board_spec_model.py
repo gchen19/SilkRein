@@ -235,9 +235,9 @@ class BoardSpec:
         ``layers`` (:mod:`.fab_profile_name`); ``fab_profile_requested`` keeps it.
     ``impedance_targets`` — per-net controlled-impedance intent. Each entry is
         ``{"net", "z0", "width_mm"?, "layer"?, "pad_width_mm"?,
-        "taper_len_mm"?}``. The stackup solver back-solves the dielectric
-        heights to hit each ``z0`` at ``width_mm``; SR-544 additionally carries
-        that width into the emitted net class (so Freerouting routes it) and
+        "taper_len_mm"?}``. ``impedance_solve`` says what is solved to hit
+        each ``z0``; SR-544 additionally carries
+        the width into the emitted net class (so Freerouting routes it) and
         into a ``.kicad_dru`` ``track_width`` constraint (so KiCad's DRC
         enforces it). Before SR-544 the width was consumed here and dropped —
         a declared 50 Ω net came back routed at the 0.25 mm default.
@@ -251,10 +251,12 @@ class BoardSpec:
         it is derived from the connected pad's own size where the footprint
         has known geometry.
 
-        ``impedance_solve: "width"`` (SR-2555) keeps the stackup as published and
-        solves each single-ended target's WIDTH instead, no narrower than the
-        fab's track floor; ``width_mm`` is then ignored and a target that
-        cannot be met is reported, not clamped (:mod:`.impedance_width`).
+        ``impedance_solve: "width"`` (SR-2555; the default since #831) keeps the
+        stackup as published and solves each single-ended target's WIDTH, no
+        narrower than the fab's track floor; ``width_mm`` is then not used (the
+        build says so) and a target that cannot be met is reported, not clamped
+        (:mod:`.impedance_width`). ``"height"`` holds ``width_mm`` and back-solves
+        the dielectric heights, which leaves a custom stackup (#704).
 
         A DIFFERENTIAL entry is ``{"netclass" | "pair": [P, N], "zdiff",
         "gap_mm"?, "width_mm"?, "solve"?: "width" | "gap", "layer"?}`` (SR-2641).
@@ -265,7 +267,7 @@ class BoardSpec:
         give and is otherwise refused. ``width_mm`` without ``gap_mm`` (or
         ``solve: "gap"``) holds the width and solves the gap, no tighter than
         the clearance floor. A refused target leaves the class its template
-        geometry and writes no rule. Without the knob the pair's width is
+        geometry and writes no rule. With ``"height"`` the pair's width is
         solved at the class gap on the back-solved stackup, as before.
         ``max_uncoupled_mm`` / ``max_skew_mm`` in the entry replace the limits
         the pair's DRC rules carry (:mod:`.diff_pair_coupling`, #687).
@@ -351,8 +353,8 @@ class BoardSpec:
     # unless asked), ``False`` = no pour, ``True`` = ``generate_pours=True``.
     # An explicit ``generate_pours`` keyword wins over it.
     ground_pour: bool | None = None
-    # SR-2555: "height" (default) | "width" — see ``impedance_targets``.
-    impedance_solve: str = "height"
+    # SR-2555: "width" (default, #831) | "height" — see ``impedance_targets``.
+    impedance_solve: str = "width"
     # SR-3112: did the spec write ``layers``, and did ``recommend_stackup`` pick
     # ``fab_stackup`` (``"recommended"``)? Read by ``stackup_decision``; neither
     # changes a layer of the board.

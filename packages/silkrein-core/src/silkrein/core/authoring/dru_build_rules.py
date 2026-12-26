@@ -1,13 +1,14 @@
 """The rules a build writes into its ``.kicad_dru``, kept apart from the user's.
 
-A build writes keep-out, impedance, pair, length, crosstalk, isolation, via-hole, peg
-and pad-hole rules. Rebuilt in the same directory from a spec that calls for fewer, the
-file must lose those of the last build and nothing else. Which rules are the build's:
+A build writes keep-out, impedance, pair, length, crosstalk, isolation, via-hole, peg,
+pad-hole and component-hole rules. Rebuilt in the same directory from a spec that calls
+for fewer, the file must lose those of the last build and nothing else. Which rules are
+the build's:
 
 * the routing rules (everything but the last two): their text, word for word, is in the
   build's own record, ``<project>.kicad_mcp.board.json`` under ``dru_rules``. A rule in
   the file with the exact text the build is about to write is taken for its own too;
-* the via-hole, peg and pad-hole rules are recognised by their fixed form
+* the via-hole, peg, pad-hole and component-hole rules are recognised by their fixed form
   (:mod:`.dru_owned_rule`, :mod:`.own_npth_rule`).
 
 Every other rule is the user's, a build's rule somebody edited included. It stays as it
@@ -26,6 +27,7 @@ import json
 import re
 from pathlib import Path
 
+from .component_hole_rule import _FIGURES as _HOLE_RULES
 from .dru_owned_rule import HEADER, _read, _write, rule_spans, without
 from .own_npth_rule import own_npth_blocks
 from .pad_hole_rule import _RULE as _PAD_RULE
@@ -34,7 +36,8 @@ from .via_hole_rule import _RULE as _VIA_RULE
 #: The names a build gives its rules, one alternative per family.
 BUILD_NAME = re.compile(
     r"iso_(?:clearance|creepage)_|xtalk_|zdiff\d|z\d|pair_(?:gap|uncoupled|skew)_|max_length_"
-    r"|dp_|bus_|ko_|via_hole_clearance$|own_npth_hole_clearance_|pad_hole_size$")
+    r"|dp_|bus_|ko_|via_hole_clearance$|own_npth_hole_clearance_|pad_hole_size$"
+    r"|pad_annular_ring$|pad_hole_to_track$|pad_hole_to_hole$")
 _NAME = re.compile(r'\(rule\s+(?:"((?:[^"\\]|\\.)*)"|([^\s()"]+))')
 _COMMENT = re.compile(r"(?m)^[ \t]*#.*$")
 
@@ -67,7 +70,8 @@ def _all_named_by_a_build(text: str) -> bool:
 def _own_spans(text: str, blocks: list[str]) -> tuple[list, list]:
     """``(the routing and via-hole rules, the peg and pad-hole rules)`` of the build."""
     return ([*rule_spans(text, blocks), *(m.span() for m in _VIA_RULE.find(text))],
-            [*rule_spans(text, own_npth_blocks(text)), *(m.span() for m in _PAD_RULE.find(text))])
+            [*rule_spans(text, own_npth_blocks(text)), *(m.span() for m in _PAD_RULE.find(text)),
+             *(m.span() for rule in _HOLE_RULES for m in rule.find(text))])
 
 
 def _notes(dru: Path, kept: list[str], unproved: list[str]) -> list[str]:

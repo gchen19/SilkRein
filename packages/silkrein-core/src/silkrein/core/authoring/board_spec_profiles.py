@@ -49,15 +49,16 @@ class FabProfile:
     # The ladder may shrink silk text toward these but NEVER below: text height
     # (KiCad font size), stroke (font thickness), and the silk-to-silk clearance
     # its candidate-acceptance test enforces. 0.8 mm height / 0.15 mm stroke is
-    # the widely-accepted legible silkscreen floor (JLCPCB lists 0.15 mm min
-    # character width; 1 mm height is their *recommendation*, 0.8 mm the DFM
-    # legibility floor) — re-verify against the capabilities page like the
-    # copper floors above.
+    # the default for a fab with no figure of its own. JLCPCB's is 1.0 mm (#832):
+    # it calls shorter characters unidentifiable.
     # SR-1255: drill-to-drill floor (edge to edge). KiCad's built-in default is
     # 0.25 mm; JLCPCB lists 0.5 mm via-to-via / hole-to-hole. A stamped via
     # field that ignores it drills holes 0.118 mm apart and DRC, without the
     # rule in the project file, only warns.
     min_hole_to_hole_mm: float = 0.25
+    # #832: the drill-to-drill rule of a via, where the profile builds vias closer
+    # than the holes of component pads. ``None`` = the figure above is for every hole.
+    via_hole_to_hole_rule_mm: float | None = None
     # SR-1455: copper-to-HOLE-edge clearance (KiCad Board Setup "hole clearance",
     # ``rules.min_hole_clearance``). KiCad enforces 0.25 mm whether or not the
     # project writes the key; KRT ≤ 0.22 only honours it when the project
@@ -84,6 +85,13 @@ class FabProfile:
     # separate figure recorded. Read by the scan of a written board only
     # (authoring/routed_copper_scan.py); what a build emits does not follow it.
     min_via_annular_ring_floor_mm: float | None = None
+    # #832: the smallest copper ring round a COMPONENT hole, where the fab asks more
+    # for it than for a via. ``None`` = no separate figure recorded. A build writes it
+    # as a pad-only ``annular_width`` rule (authoring/component_hole_rule.py).
+    min_pth_annular_ring_mm: float | None = None
+    # #832: a component hole's edge to a track, likewise, as a pad-only
+    # ``hole_clearance`` rule; ``min_hole_clearance_mm`` stays the rule for the rest.
+    min_pth_hole_to_track_mm: float | None = None
     min_silk_text_height_mm: float = 0.8
     min_silk_stroke_mm: float = 0.15
     min_silk_clearance_mm: float = 0.15
@@ -127,7 +135,7 @@ class FabProfile:
     #       copper on every side or the camera loses contrast.
     #   ``fiducial_edge_clearance_mm`` — dot centre to board edge. Below ~3 mm
     #       the conveyor's edge rails and the router's break-out tolerance eat
-    #       the target.
+    #       the target. A panel's fiducials sit at the published distance too.
     #   ``fiducial_copper_clearance_mm`` — clear copper/silk annulus OUTSIDE
     #       the mask opening; other copper inside it destroys the contrast the
     #       whole feature exists to provide.
@@ -242,6 +250,12 @@ class FabProfile:
     # table, and ``validate_against_fab`` warns about it; the generic profile
     # names no fab, so there is no published table for it to have missed.
     names_a_fab: bool = True
+    @property
+    def board_hole_to_hole_mm(self) -> float:
+        """KiCad's one board-wide ``min_hole_to_hole``. A larger distance between pad
+        holes is then a pad-only rule (authoring/component_hole_rule.py)."""
+        return self.via_hole_to_hole_rule_mm or self.min_hole_to_hole_mm
+
     # Every figure with its published value, design default, page and date
     # (:mod:`.fab_capabilities`). The attributes above are what a build emits,
     # but for the ``_floor`` ones and ``min_via_drill_mm``, which are published.

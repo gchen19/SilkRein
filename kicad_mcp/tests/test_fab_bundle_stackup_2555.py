@@ -286,12 +286,13 @@ def test_manifest_note_readme_and_zip_all_carry_it(jlc4_bundle):
 
 def test_tool_lists_impedance_classes_and_says_a_solved_laminate_is_unlisted(
         tmp_path):
-    """``controlled_impedance`` back-solves the dielectric heights, so the
+    """``impedance_solve: "height"`` back-solves the dielectric heights, so the
     board is no longer the published entry it started from: the bundle lists
     the class (target, layer, width) and says the stackup is undetermined."""
     _cli()
     _call("build_project", {
         "spec": _spec(4, fab_profile="jlcpcb_4layer", controlled_impedance=True,
+                      impedance_solve="height",
                       impedance_targets=[{"net": "RF", "z0": 50,
                                           "width_mm": 0.2}]),
         "out_dir": str(tmp_path / "proj"), "project_name": "ci",

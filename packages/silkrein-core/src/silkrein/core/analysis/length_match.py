@@ -20,6 +20,7 @@ from .mask_material import mask_warning_keys, mask_warning_messages
 from .mask_openings import BASIS_MIXED, mask_coverage, open_length_mm, section_keys
 from .net_lookup import by_board_net, net_not_found, resolve_net, roll_up
 from .net_route_path import net_route_path
+from .pad_ties import tie_keys, tie_notes, tie_rule
 from .pdn_parse import _parse_pcb
 from .tline import (
     BASIS_BARE,
@@ -247,6 +248,7 @@ def _path_notes(net: str, path) -> list[str]:
     if path.pads_between:
         notes.append(f"net {net!r} is measured from {path.pads[0]} to {path.pads[1]}, through "
                      f"{', '.join(path.pads_between)}")
+    notes += tie_notes(net, path.ties)
     if path.loose_mm > 1e-3:
         notes.append(f"net {net!r}: {path.loose_mm:.3f} mm of its tracks is joined to "
                      f"neither pad and is not in its length")
@@ -312,7 +314,10 @@ def analyze_length_match(
     A leg's ``length_mm`` is its route from pad to pad (:mod:`.net_route_path`,
     #688), not the sum of the net's copper. Via barrels are in it, at the delay
     of the leg's dominant layer; a leg that uses one also carries ``via_count``
-    and ``via_length_mm``. It is converted to delay via its own layer's εeff, so
+    and ``via_length_mm``. Pads of one part tied by a few mm of copper at an end of
+    the route (USB-C A6/B6) are one end (:mod:`.pad_ties`, #833): the leg lists them
+    in ``merged_pads`` and the report states the limit in ``pad_tie_rule``. The
+    length is converted to delay via its own layer's εeff, so
     the reported skew is electrical, not just geometric. A group passes when its
     length spread ≤ ``tolerance_mm`` (if given) and its time skew ≤
     ``tolerance_ps`` (if given); with neither, the spread is reported without a
@@ -378,6 +383,7 @@ def analyze_length_match(
                 "net": net,
                 "length_mm": round(geom["total_length_mm"], 3),
                 **_via_keys(geom["path"]),
+                **tie_keys(geom["path"].ties, propagation_delay_ps_per_mm(eps_eff)),
                 "delay_ps": round(delay, 2),
                 **{k: masked[k] for k in ("delay_basis", "delay_masked_ps",
                                           "delay_line_ps") if k in masked},
@@ -418,6 +424,7 @@ def analyze_length_match(
             leg["net"] for g in groups_report for leg in g["legs"]
             if "mask_coverage" in leg)))}),
         **stack_prov,
+        **tie_rule(groups_report),
         "groups": groups_report,
         "all_matched": roll_up((g["matched"] for g in groups_report),
                                complete=not not_checked),

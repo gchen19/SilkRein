@@ -445,6 +445,7 @@ def fab_notes(stats: dict, stackup: dict, profile: Any | None) -> dict:
         out["fab_profile"] = {"key": profile.key, "name": profile.display_name,
                               "floors": floors,
                               "min_annular_ring_mm": profile.min_annular_ring_mm,
+                              "min_pth_annular_ring_mm": profile.min_pth_annular_ring_mm,
                               "copper_weight_oz": profile.copper_weight_oz}
         out["below_fab_floor"] = [
             f"{k.removesuffix('_mm').replace('_', ' ')} {mins[k]:g} mm is under "
@@ -569,11 +570,13 @@ def _note_lines(notes: dict, w_txt: str, h_txt: str) -> list[str]:
     prof = notes["fab_profile"]
     if prof:
         fl = prof["floors"]
+        pth = prof.get("min_pth_annular_ring_mm")
+        pth = f" ({mm(pth)} round a component hole)" if pth else ""
         lines.append(
             f"4. Fabricator: {prof['name']} — floors: track "
             f"{mm(fl['track_width_mm'])}, clearance {mm(fl['clearance_mm'])}, "
             f"drill {mm(fl['drill_mm'])}, annular ring "
-            f"{mm(prof['min_annular_ring_mm'])}; {prof['copper_weight_oz']:g} oz copper.")
+            f"{mm(prof['min_annular_ring_mm'])}{pth}; {prof['copper_weight_oz']:g} oz copper.")
         lines += [f"   UNDER THE FLOOR: {s}." for s in notes["below_fab_floor"]]
     else:
         lines.append("4. No fabricator profile named for this drawing.")

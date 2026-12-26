@@ -498,8 +498,9 @@ A multi-unit part takes a pose per unit: list the ref once per unit, each entry 
 its `unit` and its own `sch_at_mm`, for example `{"ref": "U1", "unit": 2, ...,
 "sch_at_mm": [101.6, 114.3]}`. `schematic_pins` names that pin `U1#u2`.
 
-When the sheet does not keep a legacy `at_mm` / `rotation_deg`, `warnings` names the
-parts and the `sch_*` keys to write instead; `schematic_overrides` has the details.
+When the sheet does not keep a legacy `at_mm` / `rotation_deg`, `warnings` has one
+line with the number of parts and the `sch_*` key to write instead; `schematic_overrides`
+lists each part with its asked and drawn pose.
 
 > Symbol/footprint names must be library-qualified where KiCad expects it
 > (`Device:R`, not `R`) or pin resolution silently breaks. Power nets need

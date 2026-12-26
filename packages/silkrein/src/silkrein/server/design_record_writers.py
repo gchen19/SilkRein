@@ -339,7 +339,7 @@ def _design_review(call: dict, tool: str) -> Finish | None:
         rows = [dr.entry(project, "design_review", path=None, written_by=tool, outcome={
             "verdict": result["verdict"], "with_findings": result["with_findings"],
             "not_assessed": sorted(result["not_assessed"]),
-            **{k: result[k] for k in ("partly_assessed", "waived") if k in result},
+            **{k: result[k] for k in ("partly_assessed", "waived", "waived_items") if k in result},
             "failed": result.get("failed", [])}, computed_from=basis)]
         if sch:
             rows += reports.entry(project, "erc", [sch], tool)

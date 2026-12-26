@@ -224,10 +224,20 @@ a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
      mask stays the one the board declares.
    - **`corners=True`** solves the ends of the published thickness tolerance too: two more
      full solves, four with `epsilon_r_tolerance` in the `stackup` dict (no fab in the
-     catalog publishes one, so it is yours to state). `passed` stays the nominal verdict;
-     a corner that fails is in `corners`, in `warnings`, and again in the fab package.
-     With `rules_only=True` the corner boards are written and none is solved: every one
-     reads `not_run`. Corners are skipped when the nominal laminate is refused.
+     catalog publishes one, so it is yours to state).
+     **A corner that fails refuses the board (#830):** `passed` is false, `refused_on` is
+     `antenna`, `reasons` names the corner, its figure, the limit and by how much it
+     misses, and `export_fab_package` reports the refusal as an error like any other.
+     `s11`, `coverage` and `resonance` stay the nominal laminate's, so a refused board
+     can show a good `s11`: read `reasons` and `corners.cases`. It means that boards
+     inside the fab's own tolerance miss the bar, so the design needs more margin: retune for a
+     wider or better centred band, or order a build with a tighter tolerance. Do not
+     re-run without `corners` to get a PASS; there is no waiver.
+     A corner without a verdict neither passes nor refuses: with `rules_only=True` the
+     corner boards are written and every one reads `not_run`; corners are skipped when
+     the nominal laminate is refused; a solve that failed or cannot be trusted is a
+     warning. `corners.passed` is true only when every corner was solved and held.
+     No corner has been solved with openEMS yet: the refusal is tested on made-up sweeps.
    - **Copper the solve leaves out (#636)** — pads not at 0/90°, an SMD pad
      whose number its part uses again, Bezier curves, text, anything with no net — is
      named in `warnings`. Plated through-hole pads are in the solve since #659. In the
@@ -467,7 +477,8 @@ re-gated with `rules_only=True` first.
   whether a lumped PASS counts is the scenario's `lumped_match_allowed`
   (default true). `s11.in_band_max_db` against the bar, `nearest_feature`
   against `resonance_tol_pct`, `resonance` (the |S11| dip when there is a
-  genuine one; its `detuning_pct` is what a retune corrects, #359), `refused_on` (`rig` vs `antenna`), `engine_health`,
+  genuine one; its `detuning_pct` is what a retune corrects, #359), `refused_on` (`rig` vs `antenna`;
+  a failed tolerance corner is `antenna`, #830), `engine_health`,
   `timestep_budget`, and `mesh_cell` (SR-2274) — the cell the verdict was read
   on, `lambda_over_cell`, the rule's cell, every re-mesh the budget clamp
   spent (`attempts`) and the `cell_at_rule` control.

@@ -26,6 +26,7 @@ from kicad_mcp.authoring.board_spec import (
 def _board_raw(**over):
     raw = {"layers": 2, "size_mm": [20.0, 20.0], "origin_mm": [0.0, 0.0],
            "fab_profile": "jlcpcb_2layer", "controlled_impedance": True,
+           "impedance_solve": "height",      # the default before #831: what this file is about
            "impedance_targets": [{"net": "RF", "z0": 50, "width_mm": 0.4}]}
     raw.update(over)
     return raw
@@ -132,6 +133,7 @@ def test_build_project_surfaces_the_controlled_impedance_report(tmp_path: Path):
         # report is present rather than asserting on a raise.
         "board": {"layers": 4, "size_mm": [20.0, 20.0], "origin_mm": [0.0, 0.0],
                   "fab_profile": "jlcpcb_4layer", "controlled_impedance": True,
+                  "impedance_solve": "height",
                   "impedance_targets": [{"net": "RF", "z0": 50,
                                          "width_mm": 0.33}]},
     }
