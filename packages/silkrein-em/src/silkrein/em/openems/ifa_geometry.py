@@ -912,6 +912,8 @@ def emit_ifa_board(result: dict, out_path: Path | str, *,
 
     def r(v: float) -> float:
         return round(float(v), 6)
+    from .ifa_side_arm import side_arm_copper
+    side = side_arm_copper(lay, fp_poly, gr_poly, u)      # #924: nothing without one
     footprint = [
         f'\t(footprint "{sexpr.escape(fp_id)}"',
         '\t\t(layer "F.Cu")',
@@ -923,7 +925,7 @@ def emit_ifa_board(result: dict, out_path: Path | str, *,
         # just above the ground edge) and `net_tie_pad_groups` tells DRC the
         # netless copper between them is the antenna, not a short — without
         # it KiCad reports `shorting_items` on every emitted board.
-        '\t\t(net_tie_pad_groups "1,2")',
+        f'\t\t(net_tie_pad_groups "{side["pads"]}")',
         prop("Reference", ANTENNA_REF, layer="F.SilkS", hide=False,
              at=f"{lay['x_short_mm']} {round(bw + 1.2, 4)} 0"),
         prop("Value", "IFA" + (f" {f0_hz / 1e6:.0f} MHz" if f0_hz else ""),
@@ -936,7 +938,7 @@ def emit_ifa_board(result: dict, out_path: Path | str, *,
         # SR-2442: the board carries the port it was solved at, so the gate
         # needs no port from a caller who lost the synthesizer's result.
         *[prop(name, value) for name, value in port_properties(port)],
-        prop("Antenna_Ref_Source",
+        prop("Antenna_Ref_Source", result.get("source") or
              "kicad_mcp openems_synthesize_ifa: tuned on this stackup, "
              "which is therefore its reference substrate"),
         *[fp_poly(rect, "F.Cu", f"arm{i}" if i else "arm")
@@ -959,6 +961,7 @@ def emit_ifa_board(result: dict, out_path: Path | str, *,
         (f'\t\t(pad "2" smd rect (at {r(x_short_c)} {r(ky + w / 2)}) '
          f'(size {w} {w}) (layers "F.Cu") (net 2 "GND") '
          f'(uuid "{u("pad-short")}"))'),
+        *side["footprint"],
         # The keepout this board recommends, where a library footprint
         # ships it (SWRA117D does), so `antenna_keepout_matches_footprint`
         # has something to compare the drawn area against.
@@ -1011,6 +1014,7 @@ def emit_ifa_board(result: dict, out_path: Path | str, *,
         (f'\t(via (at {lay["x_short_mm"]} {via_y}) '
          f'(size {via_size}) (drill 0.3) '
          f'(layers "F.Cu" "B.Cu") (net 2) (uuid "{u("short-via")}"))'),
+        *side["board"],
         # SR-2415: the L match's two 0402s at the feed port, when accepted.
         *(match["lines"] if match else []),
         f'\t(zone (net 2) (net_name "GND") (layer "B.Cu") (uuid "{u("gnd")}")',

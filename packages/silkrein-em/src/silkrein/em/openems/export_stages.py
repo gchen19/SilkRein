@@ -1043,6 +1043,7 @@ def _draw_vias(b: _CsxBuilder, pcb: dict, fallback_clearance_mm: float):
     n_default_radius = 0
     n_default_clearance = 0
     barrels: list[tuple] = []
+    rows: list[tuple] = []               # the same with the pad radius
     for v in pcb["vias"]:
         p = b.via_prop_for(v.net_id)   # PEC by policy when copper is lossy (SR-1613)
         if p is None:
@@ -1059,6 +1060,7 @@ def _draw_vias(b: _CsxBuilder, pcb: dict, fallback_clearance_mm: float):
         via_radii.append(round(r_pad, 4))
         barrel_radii.append(round(r_barrel, 4))
         barrels.append((v.at[0], v.at[1], r_barrel))
+        rows.append((*barrels[-1], r_pad))
 
         # Anti-pads first (priority order does the real work: substrate <
         # plane metal < anti-pad dielectric < via metal): carve the clearance
@@ -1092,7 +1094,7 @@ def _draw_vias(b: _CsxBuilder, pcb: dict, fallback_clearance_mm: float):
             n_via_pads += _draw_via_pads(b, pcb, p, v, r_pad)
             _share_disc(b, v.at, r_pad)
         n_vias += 1
-    return {"vias": n_vias, "barrels": barrels, "via_radii": via_radii,
+    return {"vias": n_vias, "barrels": barrels, "rows": rows, "via_radii": via_radii,
             "barrel_radii": barrel_radii,
             "via_pads": n_via_pads, "antipads": n_antipads,
             "default_radius": n_default_radius, "default_clearance": n_default_clearance}

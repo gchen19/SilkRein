@@ -8,7 +8,9 @@ Stage 7b of the build. A spec says which of its parts are antennas::
 An entry with ``mpn`` is a catalog chip antenna and gets the chip rules: the
 vendor's clearance rectangle, mounting location, ground plane, matching slots.
 One with ``f0_hz`` alone is a printed antenna and gets the keep-out and
-substrate rules. The two are not interchangeable: a chip has no drawn radiator,
+substrate rules. An antenna for two bands is one entry: ``also_bands`` holds the
+others, as ``openems_antenna_gate`` takes them (#924).
+The two are not interchangeable: a chip has no drawn radiator,
 so the printed rules cannot see that its clearance is short.
 
 A key nobody knows is refused by name. ``rf: {"antenas": ...}`` used to build
@@ -23,7 +25,7 @@ from dataclasses import dataclass
 __all__ = ["rf_spec_problems"]
 
 _RF_KEYS = ("antennas",)
-_ENTRY_KEYS = ("ref", "mpn", "f0_hz", "band_hz")
+_ENTRY_KEYS = ("ref", "mpn", "f0_hz", "band_hz", "also_bands")
 #: Outside this a frequency was not given in Hz (2.45, 2450).
 _F_MIN_HZ, _F_MAX_HZ = 1e6, 1e11
 #: What a chip entry carries into the build result; the rest of
@@ -52,7 +54,10 @@ def _entry_problem(a) -> str | None:
         return ("needs 'mpn' (a catalog chip antenna) or 'f0_hz' (a printed one)")
     if a.get("mpn") is not None and not (isinstance(a["mpn"], str) and a["mpn"].strip()):
         return f"mpn must be a part number, got {a['mpn']!r}"
-    return _frequency_problem(a.get("f0_hz"), a.get("band_hz"))
+    from silkrein.em.openems.gate_bands import problem
+
+    return (_frequency_problem(a.get("f0_hz"), a.get("band_hz"))
+            or problem(a.get("also_bands"), a.get("band_hz")))
 
 
 def _is_hz(v) -> bool:
@@ -92,7 +97,8 @@ def rf_spec_problems(spec) -> list[str]:
     refs = [a.get("ref") for a in antennas or [] if isinstance(a, dict)]
     twice = sorted({r for r in refs if isinstance(r, str) and refs.count(r) > 1})
     if twice:
-        out.append(f"rf.antennas names {twice} more than once")
+        out.append(f"rf.antennas names {twice} more than once (an antenna for two bands is "
+                   "one entry with also_bands)")
     return out
 
 
@@ -112,7 +118,10 @@ def _chip_rules_block(pcb_path, a: dict) -> dict:
     block["warnings"] = [w for w in report["warnings"]
                          if w.startswith(("static rule", "land mismatch"))]
     bands = [f"{b.f_low_mhz:g}-{b.f_high_mhz:g} MHz" for b in entry.bands]
-    for key, want in (("f0_hz", [a.get("f0_hz")]), ("band_hz", a.get("band_hz") or [None])):
+    asked = [("f0_hz", [a.get("f0_hz")]), ("band_hz", a.get("band_hz") or [None]),
+             *((f"also_bands[{i}]", b["band_hz"])
+               for i, b in enumerate(a.get("also_bands") or []))]
+    for key, want in asked:
         mhz = [v / 1e6 for v in want if v is not None]
         # The whole band inside ONE of the part's: 2.4 to 5.8 GHz is not covered
         # by a dual-band part.
@@ -135,7 +144,7 @@ def _antenna_rules_block(antenna_gate: Callable, pcb_path, a) -> dict:
             return _chip_rules_block(pcb_path, a)
         return antenna_gate(pcb_path, antenna_ref=a["ref"],
                             f0_hz=float(a["f0_hz"]), band_hz=a.get("band_hz"),
-                            rules_only=True)
+                            also_bands=a.get("also_bands"), rules_only=True)
     except (KeyError, TypeError, ValueError, OSError) as exc:
         return {"ok": False, "error": str(exc)}
 

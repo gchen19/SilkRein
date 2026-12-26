@@ -17,6 +17,7 @@ the server with `KICAD_MCP_TOOL_PROFILE=antenna` for these and the board tools.
 |---|---|---|
 | **a u.FL or cabled antenna** (or any antenna you can measure) | `find_match_network` (does the board have pi slots) → measure a `.s1p` at the antenna-side pad, slots bypassed → `tune_antenna_match(antenna="ant.s1p", bands_hz=…, pcb_path=…, antenna_ref=…)` → `apply_antenna_match(pcb_path, best["values"], antenna_ref=…)` → `ensure_project_file` on the new board → fit, measure again, re-tune with `installed="board"` | the VNA measurement, in the real housing |
 | **a trace antenna** | `antenna_estimate` on a draft → `openems_synthesize_ifa` → `openems_antenna_gate` (§2). Monopole, slot: `openems_synthesize_antenna` | the first article on a VNA |
+| **one trace antenna for 2.4 and 5 GHz** | `synthesize_dual_band_antenna(out_pcb, board_mm=[30, 50])` → `render_pcb` and look → the `next` call it returns: `openems_antenna_gate` on both bands (§2b) | the first article on a VNA, in its housing |
 | **a flex antenna** | `openems_synthesize_antenna(structure="dipole", substrate="flex", environment=[the wall it sticks to])` → `export_fab_package` with the `flex_2layer` profile | bend, adhesive and cable routing; order long and trim |
 | **an NFC coil** | `design_nfc_coil` | the final capacitor on the bench |
 | **a phone-style metal frame** | `openems_frame_antenna(preview=True)` → solve once → `frame_antenna_states` for more tuner states, free | everything after concept: it is a simplified phone |
@@ -48,9 +49,10 @@ Rules that hold for all of them:
 
 | you need | the tool can | the tool cannot | use instead |
 |---|---|---|---|
-| a trace antenna at one band, 700 MHz – 6 GHz, on a 2-layer board | `openems_synthesize_ifa`: a straight **inverted-F** arm, or a **meandered** one (`meander_limbs` + `meander_amplitude_mm`), tuned against the solver, matched by the feed tap (`tune_tap=True`) | patch, wideband (a dipole, monopole or slot is `openems_synthesize_antenna`, §0), **dual-band** (one `f0_hz`; brief F emitted a 2.4 GHz IFA and swept it to 6.5 GHz — nothing at 5 GHz) | two antennas, or a dual-band chip (`find_antennas(frequency_mhz=5500)` lists pulse-w3006 and molex-146153-0050) |
-| LTE low band (698–960 MHz) on a product-sized board | — | a quarter wave at 700 MHz needs ~80 mm of edge and the fold that fits 50 × 100 mm reads R ≈ 4 Ω at resonance (SR-2200, deferred) | a chip (`find_antennas`), knowing **nothing in the catalog reaches 698 MHz** (SR-2190: lowest is 791 MHz) |
-| 1.7–2.2 GHz cellular mid-band | an IFA **behind the synthesizer's L match** (`emit_match=True`, SR-2415): brief C round 6 (SR-2683) passed the gate at **100 % of 460 MHz at −6 dB**, worst −7.35 dB, behind 1.8 nH series + 1.1 pF shunt — 2.0 mm trace, `tune_height=True` with `height_max_mm=14` (arm 11 → 12.38 mm). n = 1: round 5's draw stopped at 10 mm and 96.37 % (refused) | the whole band **bare** at one bar (that board's bare port: 89.1 %, worst −4.62 dB; the review's bare IFA: 262 of 460 MHz) | no catalog chip either (SR-2190) |
+| a trace antenna at one band, 700 MHz – 6 GHz, on a 2-layer board | `openems_synthesize_ifa`: a straight **inverted-F** arm, or a **meandered** one (`meander_limbs` + `meander_amplitude_mm`), tuned against the solver, matched by the feed tap (`tune_tap=True`) | patch, wideband (a dipole, monopole or slot is `openems_synthesize_antenna`, §0), a second band: a plain IFA reads about -1 dB at 5 GHz | the row below for 2.4 + 5 GHz |
+| one trace antenna for 2.4 + 5 GHz Wi-Fi, on a rigid 2-layer board | `synthesize_dual_band_antenna` (#924, §2b): an inverted-F with a grounded side-arm beside its feed, both bands tuned together | -10 dB across 5.15-5.85 GHz (its bar there is -6 dB), Wi-Fi 6E, a folded arm | two antennas, or a dual-band chip (`find_antennas(frequency_mhz=5500)` lists pulse-w3006 and molex-146153-0050) |
+| LTE low band (698–960 MHz) on a product-sized board | — | a quarter wave at 700 MHz needs ~80 mm of edge and the fold that fits 50 × 100 mm reads R ≈ 4 Ω at resonance (SR-2200, deferred) | a chip: `find_antennas(frequency_mhz=700)` lists what the catalog has |
+| 1.7–2.2 GHz cellular mid-band | an IFA **behind the synthesizer's L match** (`emit_match=True`, SR-2415): brief C round 6 (SR-2683) passed the gate at **100 % of 460 MHz at −6 dB**, worst −7.35 dB, behind 1.8 nH series + 1.1 pF shunt — 2.0 mm trace, `tune_height=True` with `height_max_mm=14` (arm 11 → 12.38 mm). n = 1: round 5's draw stopped at 10 mm and 96.37 % (refused) | the whole band **bare** at one bar (that board's bare port: 89.1 %, worst −4.62 dB; the review's bare IFA: 262 of 460 MHz) | a chip: `find_antennas(frequency_mhz=1940)` |
 | a chip / ceramic antenna on your board | `find_antennas` (identification), `openems_emit_chip_antenna_board` (a board with the part in its EVB arrangement: keepout, feed and the catalog's own tee matching values, #352; a part whose catalog network is not a tee is refused with `matching=True`), `openems_chip_antenna_check` (static rules + a **comparative** solve against the vendor EVB, SR-2223; the catalog's EVB matching network is applied as ideal lumped elements at the port, `matching="catalog"`, SR-2251 — the result's `matching` block says what, `matching.tuned` the L-section that WOULD match this board's element) | absolute numbers for a ceramic; the return-loss claim is graded behind the vendor's EVB values, which the vendor says differ on a client's board | the vendor's EVB + a VNA sweep for the final matching values |
 | a module with its antenna | `find_wireless_module`, `suggest_dev_kit` | RF on the module | the module's own placement rules |
 
@@ -212,6 +214,18 @@ a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
    - **The band must fit the sweep (#636).** The window is 0.55–1.45 × f0, and
      a band that reaches past it is refused before the solve: put `f0_hz` near
      the middle of the band, or widen `f_min_hz` / `f_max_hz`.
+   - **Two bands, one solve (#924):** `f0_hz=2.44e9, band_hz=[2.4e9, 2.4835e9],
+     also_bands=[{"band_hz": [5.15e9, 5.85e9], "s11_max_db": -10}]`. `passed` is true only
+     when every band passes; `bands` has a row for each, and a reason names its band. Do
+     not run the gate once per band: the record holds the last run only. In a further band
+     a resonance anywhere inside it is on target; the main one keeps the ±5 % rule, so
+     make the narrower band the main one. The sweep, air and cell follow from the bands.
+     Bands whose outer edges are more than 3 to 1 apart are refused before the
+     solve. The default loss model holds the board's tan δ midway between the bands only: a
+     caveat gives the factor in each (1.5x at 2.44 GHz, 0.67x at 5.5 GHz), the fab check
+     repeats it as a warning on a PASS, and
+     `dielectric_model="djordjevic"` holds it level for a longer solve. Against a solve
+     of 5 GHz alone, on one board: the same resonance, and 0.5 dB less margin.
    - **Grade the laminate that will be built (#717).** The gate reads the board file's
      `(stackup)`, which is what the antenna was drawn for. A fab's thickness counts the
      copper: 0.8 mm of εr 4.4 in the file is ordered as "0.8 mm" and built, by JLCPCB's
@@ -271,12 +285,33 @@ a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
 6. **`export_fab_package(project, out_dir, antennas=[{"ref": "AE1", "f0_hz": …}])`**
    — fab refuses a `REFUSED` verdict and warns on a missing or stale one; the
    verdict is keyed by the board's SHA-256, so re-gate after any edit. Give the
-   entry its `band_hz` too: a PASS on a narrower band is then stale (#636). So is
+   entry its `band_hz` too: a PASS on a narrower band is then stale (#636), and its
+   `also_bands` in the gate's form: a PASS without one, or at an easier bar, is stale. So is
    one graded with `matching=None` or a match of your own that is not the board's.
 
 Static-rule failures are fixed with `generate_antenna_keepout(pcb_path,
 antenna_ref, …)` (draws the `copperpour not_allowed` area the rules want) and
 re-gated with `rules_only=True` first.
+
+## 2b. One antenna for 2.4 and 5 GHz (#924)
+
+`synthesize_dual_band_antenna(out_pcb, board_mm=[30, 50], substrate={"base": "fr4",
+"thickness_mm": 1.0})` draws an inverted-F for 2.4 GHz and a short L-shaped strip beside
+its feed, joined to ground at its foot, for 5 GHz. It moves one length at a time to learn
+what each does, then all together, and solves every shape with EMerge on the file it
+writes: 3 to 5 min a solve, 12 at most, 1 to 8 on the boards tried.
+
+- Read `bands` (worst |S11|, margin, efficiency), then `if_shifted`: the same bands with
+  the antenna 2 % low and 2 % high. A housing alone can do that.
+- `met` is the quick solver's opinion. `next` holds the gate call that grades both bands
+  from one openEMS solve; only that clears the board.
+- The long arm fits from about 22 mm of board width at 8 mm of depth, and 30 mm is the
+  narrowest board solved so far. The long arm's height follows `antenna_depth_mm`, up to
+  10.5 mm of it, and is not tuned: when both bands miss, a deeper strip is what helps.
+- A declared solder mask is written to the board and not in the quick solve; the gate has it.
+- The gate passed both boards tried, still at 2 % off either way: 30 x 50 mm of 1.0 mm FR4
+  at -14.9 and -8.5 dB, 40 x 70 mm of 1.6 mm at -18.0 and -8.1 dB. It agreed with EMerge to
+  1.3 % in frequency: `design/dual_band_antenna_924.md`. None has been built.
 
 ## 3. Reading the result
 
@@ -554,8 +589,8 @@ re-gated with `rules_only=True` first.
   or widen the counterpoise, then re-tune.
 - Chip antennas: the catalog is identification only (SR-1100); the surrogate
   solve is comparative, calibrated on resonance only (2450AT18 −0.9 %), and the
-  return-loss bar is not met by the un-tuned surrogate (SR-2223, lane B3 is
-  SR-2226). No catalog part at 1.7–2.2 GHz or below 791 MHz (SR-2190).
+  return-loss bar is not met by the un-tuned surrogate (0.85 dB against the
+  vendor's 9.5 dB; SR-2223, lane B3 is SR-2226): do not read a chip's |S11|.
 - Full lists: `LIMITATIONS.md` sections "openEMS antenna tuner vs gate",
   "Chip antenna on the user's board", and the SR-583 / SR-767 bullets.
 

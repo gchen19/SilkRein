@@ -71,6 +71,7 @@
         "plan_rf_frontend",
         "rf_link_budget",
         "route_rf_chain",
+        "synthesize_dual_band_antenna",
         "tune_antenna_match"
       ]
     },

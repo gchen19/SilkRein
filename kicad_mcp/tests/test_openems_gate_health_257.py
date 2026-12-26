@@ -277,6 +277,8 @@ HEALTH_CALLS = frozenset({"run_health_misses", "assert_run_healthy"})
 EXEMPT = {
     "test_antenna_estimate.py::test_emerge_finds_a_strip_dipole_where_theory_has_it":
         "solved by EMerge, a frequency-domain FEM engine: there is no FDTD run to grade",
+    "test_dual_band_antenna_924.py::test_the_start_shape_solved_for_real":
+        "solved by EMerge too",
     "test_openems_diagnose.py::test_solar_shipped_model_passes_gate":
         "setup-only (PEC dump of the operator, no timestepping): no run, no "
         "energy trace, no spectrum",
@@ -297,6 +299,8 @@ EXEMPT = {
         "setup-only (engine_call setup_only=True), no timestepping",
     "test_openems_tht_pads_659.py::test_the_engine_has_nothing_to_drop":
         "setup-only (engine_call setup_only=True), no timestepping",
+    "test_openems_via_width_945.py::test_the_engine_drops_no_pad_beside_a_wider_barrel":
+        "setup-only (_unused of test_openems_tht_pads_659), no timestepping",
     "test_openems_1613_conductor_fallback.py::test_live_coarse_solve_has_zero_fallback_and_the_control_does_not":
         "a mechanism test of the engine LOG (the conducting-sheet fallback "
         "census) on a deliberately 300-step run: it reads no figure off the "
