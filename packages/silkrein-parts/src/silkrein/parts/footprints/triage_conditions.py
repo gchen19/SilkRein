@@ -107,7 +107,10 @@ RULES = (
     Rule("supply", ("supply", "input_voltage"), ("vs", "vin"),
          _ERRORS | _SUPPLIED_LOSS | {"output_current", "switch_current_limit",
                                      "propagation_delay"},
-         _ERRORS | _SUPPLIED_LOSS | {"propagation_delay"}),
+         _ERRORS | _SUPPLIED_LOSS | {"propagation_delay"},
+         # An amplifier draws no less at a higher supply (#927). Not so for a regulator,
+         # which can draw more near dropout, nor for a converter at no load.
+         more_covers=frozenset({"quiescent_current_per_channel"})),
     # A fixed part has one output voltage, so its listing need not repeat it; for an
     # adjustable one Asked.open says that a value must.
     Rule("output voltage", ("output_voltage",), ("vout",),

@@ -79,6 +79,7 @@ from silkrein.parts.footprints.triage_vocabulary import (
 from silkrein.parts.footprints.triage_warnings import (
     condition_warnings,
     no_point_warnings,
+    set_aside_warnings,
     supply_warnings,
     unstated_warnings,
 )
@@ -248,6 +249,16 @@ def _best_for_builds(req: PartRequirement, candidates: list[dict], ec_tables: li
         _, at[qty], *_ = order(
             [e for e in entries if e["evaluation"].status != "fails"], ask)
     return at, None
+
+
+_BUYING = ("unit_price", "price_breaks", "quantity_available", "minimum_order_quantity",
+           "vendor_offers", "packagings")
+
+
+def _nothing_to_buy(candidates: list[dict]) -> bool:
+    """Is no price, stock or minimum order known of any candidate? Then a quantity decides
+    nothing. A build would still ask for stock, and find it unknown for every part (#928)."""
+    return all(c.get(k) in (None, "", [], {}) for c in candidates for k in _BUYING)
 
 
 def _one_off_price(currency: str, best: list[str], at: dict[int, list[str]],
@@ -542,6 +553,10 @@ def triage_parts(
     price_extras: dict = {}
     if not price_usable:
         price_extras = {"warnings": [problem]}
+    elif _nothing_to_buy(candidates):
+        price_extras = {} if req.build is not None or not entries else {"price_basis": {
+            "basis": "none", "note": "no candidate has a price, a stock figure or a minimum "
+                                     "order, so nothing was ranked on them"}}
     elif req.build is None and entries:
         price_extras = _one_off_price(currency, winners, *_best_for_builds(
             ask, candidates, ec_tables, thermal, _order, asked))
@@ -553,7 +568,9 @@ def triage_parts(
                 *no_point_warnings(req, listed, asked), *unstated_warnings(req, listed),
                 *fit_warnings(req, listed),
                 *gain_warnings(req, listed), *bias_warnings(req, listed),
-                *condition_warnings(req, listed, asked), *ec_merged,
+                *condition_warnings(req, listed, asked),
+                *set_aside_warnings(req, survivors, winners, list(dict.fromkeys(
+                    [*priorities, *(weights or {})])), ranking), *ec_merged,
                 *table_notes(candidates, ec_tables), *thermal_warnings,
                 *heat_warnings(req, thermal, ec_tables, survivors, asked), *curve_problems,
                 *_default_order_warning(req, ranking, priorities, survivors)]
