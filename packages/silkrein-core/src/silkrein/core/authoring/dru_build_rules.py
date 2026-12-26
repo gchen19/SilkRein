@@ -7,7 +7,10 @@ the build's:
 
 * the routing rules (everything but the last two): their text, word for word, is in the
   build's own record, ``<project>.kicad_mcp.board.json`` under ``dru_rules``. A rule in
-  the file with the exact text the build is about to write is taken for its own too;
+  the file with the exact text the build is about to write is taken for its own too.
+  That list is of the finished file. A build that stops before its end leaves the rules
+  it put in the file under ``dru_rules_pending``, noted before each write
+  (:func:`_note_pending`); the record of the next finished build has no such key;
 * the via-hole, peg, pad-hole and component-hole rules are recognised by their fixed form
   (:mod:`.dru_owned_rule`, :mod:`.own_npth_rule`).
 
@@ -25,6 +28,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 from .component_hole_rule import _FIGURES as _HOLE_RULES
@@ -38,6 +42,8 @@ BUILD_NAME = re.compile(
     r"iso_(?:clearance|creepage)_|xtalk_|zdiff\d|z\d|pair_(?:gap|uncoupled|skew)_|max_length_"
     r"|dp_|bus_|ko_|via_hole_clearance$|own_npth_hole_clearance_|pad_hole_size$"
     r"|pad_annular_ring$|pad_hole_to_track$|pad_hole_to_hole$")
+#: The record's key for the rules of a build that has not finished.
+_PENDING = "dru_rules_pending"
 _NAME = re.compile(r'\(rule\s+(?:"((?:[^"\\]|\\.)*)"|([^\s()"]+))')
 _COMMENT = re.compile(r"(?m)^[ \t]*#.*$")
 
@@ -47,12 +53,38 @@ def rule_names(text: str) -> list[str]:
     return [a or b for a, b in _NAME.findall(_COMMENT.sub("", text))]
 
 
+def _record_path(pcb: Path) -> Path:
+    return pcb.with_name(f"{pcb.stem}.kicad_mcp.board.json")
+
+
 def _record(pcb: Path) -> dict:
     try:
-        data = json.loads(pcb.with_name(f"{pcb.stem}.kicad_mcp.board.json").read_text())
+        data = json.loads(_record_path(pcb).read_text())
     except (OSError, ValueError):
         return {}
     return data if isinstance(data, dict) else {}
+
+
+def _note_pending(pcb: Path, blocks: list[str]) -> None:
+    """Add ``blocks`` to the rules a build in progress has put, or is about to put, in the
+    ``.kicad_dru``. The rest of the record stays the last finished build's, a missing
+    ``dru_rules`` included. The file is replaced whole: a stop here costs nothing of it."""
+    record = _record(pcb)
+    had = record.get(_PENDING) or []
+    now = list(dict.fromkeys([*had, *blocks]))
+    if now == had:
+        return
+    path = _record_path(pcb)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps({**record, _PENDING: now}, indent=2, sort_keys=True) + "\n")
+    tmp.replace(path)
+
+
+def note_rewritten(pcb: Path | str, rewrite: Callable[[str], str]) -> None:
+    """Call before a build rewrites its own rules in the ``.kicad_dru`` (the new name of a
+    net): the rules in progress are then known in both forms."""
+    pcb = Path(pcb)
+    _note_pending(pcb, [rewrite(b) for b in _record(pcb).get(_PENDING) or ()])
 
 
 def _untouched(record: dict, dru: Path) -> bool:
@@ -97,14 +129,16 @@ def write_build_rules(pcb: Path | str, blocks: list[str],
     A file with nothing of the user's in it is written as in a new directory, or removed
     when ``blocks`` is empty. Returns the file when this build wrote it, else ``None``;
     messages go into ``result["warnings"]``."""
-    dru = Path(pcb).with_suffix(".kicad_dru")
-    text, record = _read(dru), _record(Path(pcb))
+    pcb = Path(pcb)
+    dru = pcb.with_suffix(".kicad_dru")
+    text, record = _read(dru), _record(pcb)
     fresh = HEADER + "".join(b + "\n" for b in blocks)
     known = record.get("dru_rules")
     if text is None:
         rest = None
     else:
-        routing, fitted = _own_spans(text, [*(known or ()), *blocks])
+        routing, fitted = _own_spans(text, [
+            *(known or ()), *(record.get(_PENDING) or ()), *blocks])
         rest = without(text, routing + fitted)
         unedited = _untouched(record, dru)
         nothing_left = rest.strip() in ("", HEADER.strip()) and (routing or fitted or unedited)
@@ -112,6 +146,7 @@ def write_build_rules(pcb: Path | str, blocks: list[str],
             rest = None
     if rest is None:
         if blocks:
+            _note_pending(pcb, blocks)
             _write(dru, fresh)
             return dru
         dru.unlink(missing_ok=True)
@@ -133,6 +168,7 @@ def write_build_rules(pcb: Path | str, blocks: list[str],
     if todo and not head.endswith("\n"):
         head += "\n"
     new = head + "".join(b + "\n" for b in todo) + tail
+    _note_pending(pcb, todo)           # an unchanged file too: its nets may be renamed yet
     if new != text:
         _write(dru, new)
     return dru if new != text or todo else None
