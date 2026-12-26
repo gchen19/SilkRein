@@ -67,6 +67,15 @@ def _checkable(spec, chosen, runs):
     return base
 
 
+def _fallback_picks(built, steps):
+    """The other picks the guard's fallback may probe: the closures ``built`` and the
+    first fold's ``steps`` (#428). None once a deadline cut the search short (#669): each
+    probe is a rescue ladder, and that time is the last repair's."""
+    if build_deadline.why() == build_deadline.DEADLINE:
+        return [], []
+    return built, steps
+
+
 def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None,
           accepted=None, top=False):
     """The rank-ordered lever fold from one seed build → its final chosen.
@@ -555,11 +564,11 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
     # and {} only when none is.
     if legibility_guard and chosen[0] and _ship_guard.guard_fires(
             spec, chosen[0], metered=budget is not None or _swept_out()):
+        pool, steps = _fallback_picks(built, fold_steps)
         chosen = _ship_guard.guarded_fallback(
-            spec, chosen, [] if build_deadline.why() == build_deadline.DEADLINE else built,
-            next((t for t in runs if not t[0]), chosen),
+            spec, chosen, pool, next((t for t in runs if not t[0]), chosen),
             family=lambda t: _family(ctx, t),
-            metered=budget is not None or _swept_out(), steps=fold_steps)
+            metered=budget is not None or _swept_out(), steps=steps)
 
     _best(chosen, "a check of the sheet as drawn for shipping preferred another pick")
     combo = chosen[0]

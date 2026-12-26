@@ -11,8 +11,7 @@ so that step was never probed.
 from __future__ import annotations
 
 import pytest
-
-from kicad_mcp.authoring.sch_gd import ship_guard
+from silkrein.schematic.authoring.sch_gd import build_deadline, registry_select, ship_guard
 
 
 def _t(combo, serial=(0, 0, 0, 0), area=0.0):
@@ -109,3 +108,21 @@ def test_the_refused_pick_and_an_already_probed_closure_are_not_probed_again(stu
     pick, base, a = _t({"p": True}), _t({}), _t({"a": True})
     assert _fallback(pick, [base, a], base, steps=[a, pick]) is base
     assert probed == ["a"]
+
+
+@pytest.mark.parametrize(("why", "probes"), [
+    (None, ["a", "s"]),                         # a complete search
+    (build_deadline.REQUESTED, ["a", "s"]),     # a stop on request keeps its checks
+    (build_deadline.DEADLINE, []),              # #669: no time is left for other picks
+])
+def test_a_search_cut_by_its_deadline_probes_neither_the_pool_nor_the_steps(stub, why, probes):
+    lex, fires, probed = stub
+    lex["{}"] = lex["a"] = lex["s"] = (0, 0, 0, 0)
+    fires.update({"a", "s"})
+    pick, base, a, s = _t({"p": True}), _t({}), _t({"a": True}), _t({"s": True})
+    with build_deadline.deadline(1000.0):
+        if why:
+            build_deadline.ended("lever_search", why)
+        pool, steps = registry_select._fallback_picks([base, a], [s])
+        assert _fallback(pick, pool, base, steps=steps) is base
+    assert probed == probes
