@@ -79,7 +79,14 @@ def test_supply_balls_without_a_drop_get_the_under_pad_result(board, tool, tmp_p
         assert rows[pad]["net"] == "GND" and rows[pad]["method"] == "via_in_pad", rows[pad]
     assert part["escape_method"] == "underpad" and r["copper"]["vias"] == 3
     assert part["under_pad_retry"] == {"plane_drops_failed": 2, "escaped_before": 1,
-                                       "escaped": 3, "kept": True}
+                                       "escaped": 3, "given_up": [], "kept": True}
+
+
+def test_a_ball_the_kept_retry_gives_up_is_named(board, tool, tmp_path):
+    tool(auto=(["E4"], 2, ""), underpad=(["G1", "H1"], 0, ""))
+    _r, part = _fan(board, tmp_path)
+    assert part["under_pad_retry"]["kept"] is True
+    assert part["under_pad_retry"]["given_up"] == ["E4"]
 
 
 def test_a_retry_that_escapes_no_more_balls_changes_nothing(board, tool, tmp_path):

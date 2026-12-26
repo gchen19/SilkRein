@@ -28,7 +28,7 @@ plane drops; since 0.25.0 it can keep the channel result with escape tracks
 under supply balls, and leaves those drops to a later plane tap. The stage has
 no later tap, so with via-in-pad consent it also runs the under-pad engine and
 stamps the result the oracle escapes more balls of. The part's entry says so in
-``under_pad_retry``.
+``under_pad_retry``, with the balls only the other result escaped (``given_up``).
 
 An escape track is also judged against every other part's pad on its layer
 (SR-2925: a decoupler under the array on the other side).
@@ -596,6 +596,10 @@ class _KrtFan:
         if not other["ok"]:
             retry["reason"] = other["reason"]
         best = second if other["ok"] and other["escaped"] > entry["escaped"] else first
+        if best is second:       # more balls in all, but it can give one up
+            now = {r["pad"] for r in other["rows"] if r["escaped"]}
+            retry["given_up"] = [r["pad"] for r in entry["rows"]
+                                 if r["escaped"] and r["pad"] not in now]
         best[0]["under_pad_retry"] = dict(retry, kept=best is second)
         return best
 
