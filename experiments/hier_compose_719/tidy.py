@@ -243,7 +243,7 @@ def _cut(d, net, run, ports):
         return False                    # a ring: the rest still joins both ends
     pins = {q.at for q in _pins(d) if q.net == net}
     own = {at for n, at, *_ in d.powers if n == net}
-    if not all(s & pins for s in sides):
+    if not all(s & pins for s in sides) or _parts_a_row(d, net, *sides):
         return False
     before = list(d.wires), list(d.powers)
     d.powers = [g for g in d.powers if g[0] != net or g[1] not in run[1:-1]]
@@ -253,6 +253,14 @@ def _cut(d, net, run, ports):
         return True
     d.wires, d.powers = before
     return False
+
+
+def _parts_a_row(d, net, *sides) -> bool:
+    """Would the cut leave two pins that stand side by side on a part with a symbol each? One pin with a
+    symbol of its own beside ten that share one looks as if it were another supply (the owner, 2026-12-26)."""
+    a, b = ([(r, q) for r in d.parts for q in d.pins(r) if q.net == net and q.at in side] for side in sides)
+    return any(r == s and p.out == q.out and abs(p.at[0] - q.at[0]) + abs(p.at[1] - q.at[1]) < 2.6
+               for r, p in a for s, q in b)
 
 
 def _dangling(d, net):

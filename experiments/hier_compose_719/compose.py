@@ -464,9 +464,12 @@ def page_text(job: dict, rows: list, title: str) -> tuple[str, str]:
 
 
 def compose(spec: dict, out: Path, *, max_parts=None, seconds=60.0, jobs=4, variant="B",
-            blocks=True, reuse=True, evals=None, page="A3", wired=3, _again=None) -> dict:
+            blocks=True, reuse=True, evals=None, page="A3", wired=3, top="crossings", _again=None) -> dict:
     """``page``: the largest paper of a function; what does not fit goes on further sheets.
     ``wired``: the root is wired up to this many crossings, above it the pins are joined by name.
+    ``top``: two readings of "names for more than two connections" in place of that. ``"page"``: all by
+    name when more than two nets run between the sheets, or one of them to more than two sheets.
+    ``"net"``: only the nets on more than two sheets by name, the others wired.
     ``_again``: for the call to itself after a function got further sheets."""
     from silkrein.core.authoring.netlist_partition import check_netlist_partition
     from silkrein.core.authoring.project_writer import build_pro
@@ -592,7 +595,7 @@ def compose(spec: dict, out: Path, *, max_parts=None, seconds=60.0, jobs=4, vari
             (p["sheet"], p.get("subsystem") or "other"), p["sheet"])} for p in spec["parts"]]}
         kept = {p["sheet"]: function.get(p["sheet"], p["sheet"]) for p in moved["parts"]}
         return compose(moved, out, max_parts=max_parts, seconds=seconds, jobs=jobs, variant=variant,
-                       reuse=reuse, evals=evals, page=page, wired=wired,
+                       reuse=reuse, evals=evals, page=page, wired=wired, top=top,
                        _again={**again, "function": kept | more["function"], "round": again["round"] + 1})
     said["further_sheets"] = {s: f for s, f in function.items() if s != f}
     drawn, papers = set(), {}
@@ -613,10 +616,15 @@ def compose(spec: dict, out: Path, *, max_parts=None, seconds=60.0, jobs=4, vari
     build_pro(out / f"{name}.kicad_pro", sheet_uuid=root_uuid, project_name=name,
               sub_sheets=[(i["instance_uuid"], i["name"]) for i in infos if i["name"] in drawn])
     said["root"] = {"paper": got.get("paper"), "joined_by": "wires", "wire_crossings": got.get("wire_crossings") or []}
-    if (tangle := len(said["root"]["wire_crossings"])) > wired:
+    between = {n for i in infos if i["name"] in drawn for n, _shape in i["pins"]}
+    tangle = len(said["root"]["wire_crossings"])
+    if (len(between) > 2 or sheets_of.many_sheets(infos)) if top == "page" else tangle > wired:
         said["root"] = {"joined_by": "names", "wire_crossings": [], "crossings_if_wired": tangle,
                         "paper": sheets_of.named_root(root, [i for i in infos if i["name"] in drawn],
                                                       root_uuid=root_uuid, project=name, pack=pack)}
+    if top == "net":
+        said["root"] = sheets_of.mixed_root(root, [i for i in infos if i["name"] in drawn],
+                                            root_uuid=root_uuid, project=name)
     nets = [(n["name"], [tuple(x) for x in n["nodes"]]) for n in spec["nets"]]
     same = check_netlist_partition(root, nets)
     said["netlist"] = {k: same.get(k) for k in ("checked", "ok", "merged", "split",
@@ -648,6 +656,8 @@ if __name__ == "__main__":
     a.add_argument("--evals", type=int, default=None)
     a.add_argument("--page", choices=[p[0] for p in PAPERS], default="A3")
     a.add_argument("--wired", type=int, default=3, help="crossings up to which the root is wired")
+    a.add_argument("--top", choices=["crossings", "page", "net"], default="crossings",
+                   help="when names join the sheets: crossings (over --wired), page or net (more than two connections)")
     a.add_argument("--no-blocks", action="store_true")
     a.add_argument("--no-reuse", action="store_true")
     o = a.parse_args()
@@ -666,4 +676,4 @@ if __name__ == "__main__":
                              for p in the_spec["parts"]]
     print(json.dumps(compose(the_spec, o.out, max_parts=o.max_parts, seconds=o.seconds,
                              jobs=o.jobs, variant=o.variant, blocks=not o.no_blocks,
-                             reuse=not o.no_reuse, evals=o.evals, page=o.page, wired=o.wired), indent=1))
+                             reuse=not o.no_reuse, evals=o.evals, page=o.page, wired=o.wired, top=o.top), indent=1))

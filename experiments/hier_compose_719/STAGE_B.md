@@ -53,4 +53,7 @@ layout more to do. Both causes were repaired without a model: see "After the own
 cleaner than before. Eight points were left on five sheets: a part away from the pin it is for (3), a part that looks the wrong way (3), a wire
 unlike its neighbours (1), and a divider that does not say who reads it (1). They are mended as "The second round" in the README says.
 
+**The look at the result (2026-12-26).** The owner called all six redrawn sheets good, one "wonderful", and accepted the seven pages with further
+sheets and top pages. That closes the repairs on these circuits. Nothing here says how the rules do on circuits they were not written for.
+
 **What it cannot show.** One answer for each project, one judge, and circuits that are public.

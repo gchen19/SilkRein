@@ -174,7 +174,7 @@ One fault was found on the way: KiCad draws the bar of an active-low name exactl
 (2026-12-25) that these names are **staggered**: from the top row down, a stub grows until its name is past the end of the wire above. 17 names on `hdev024` were moved
 so, in both divisions. Three stay hidden and are counted (`bars still hidden`): a gate or a crossing wire beside them leaves no room.
 
-All eight points are mended, by the author's look; the owner has not seen it yet. The seven sheets that needed nothing more stay as they were: five are the same to
+All eight points are mended, and **the owner accepted all six redrawn sheets** (2026-12-26), the staggered names included. The seven sheets that needed nothing more stay as they were: five are the same to
 the pixel, on one (`hdev024`, peripherals) two names are staggered, and the blocks of one (`7seg_led`) stand closer, on A4 in place of A3, by the packing of the section below. All 20 divisions were drawn
 again: every netlist right, ERC as before, no pass given up. A project at full effort takes 15 to 51 s (before: 12 to 49 s). On the 20
 divisions the passes drew 22 wires again, hung 7 parts at a pin, turned 5 parts, wired 2 protection parts, moved 3 names along their wire and staggered 17. Numbers: `second_round` in
@@ -211,6 +211,29 @@ Numbers: `pages_results.json`. coldfire at full effort takes 84 s.
 **Known limits:** only one of these projects needs further sheets on A3, so how well the division reads is seen on two functions. A name on
 the root does not say where the net goes. When a project is drawn again into the same folder and has fewer sheets now, the old files stay;
 the result names them (`left_over`).
+
+### The owner's look, and names or wires (2026-12-26)
+
+The owner accepted all seven pages: the root by names is "likely the preferred approach". One fault was mended: pin 1 of the coldfire
+processor had a supply symbol of its own beside ten pins that share one. `tidy.py` had cut it off; it no longer parts pins that stand side by side.
+
+The owner proposed a rule to test: **names in place of wires for more than two connections**. It can be read in two ways (`--top`):
+
+| Root of | connections | wired | `net`: only nets on more than two sheets by name | `page`: all by name |
+|---|---|---|---|---|
+| `hdev010` | 13 | A2, 51 crossings | A2, 11 | A4 |
+| `hdev025` | 31 | A1, 306 | A1, 264 | A3 |
+| coldfire | 55 | A2, 509 | A0, 39 | A3 |
+| `hdev015` | 49 | A2, 0 | A2, 0 | A4 |
+| `hdev024` | 40 | A3, 0 | the same as wired | A4 |
+
+**`net` is the worse reading**: the wires that are left still need the lanes, and the names need room beside them. `page` changes the root of 13 of the 20
+divisions, all from wires to names, and no other sheet: every netlist right, ERC as before. By this rule no root of the 20 is wired, for the smallest has one net on
+three sheets and the next three nets. From how many connections on a root should have names is for the owner to say; until then the default
+stays `crossings`.
+
+**Pull-ups at the processor**, which the owner named as another way: with the six resistors in the block of the processor the engine draws long
+wires in steps around them. That is worse than the block of pull-ups, so the plan stays. It would need a rule that fans such rows out.
 
 ## The outside baseline: `schematizer` 0.3.0
 
