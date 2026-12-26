@@ -28,13 +28,14 @@ _OPEN = {"incomplete", "not_assessed", "partly_assessed", "unchecked", "unknown"
 #: the first one present is counted.
 _WRONG = (("violations", "violation_count"), ("findings", "finding_count"),
           ("errors", "error_count"), ("mismatches", "mismatch_count"), ("conflicts",),
-          ("blockers",), ("unprotected",), ("crossings",))
+          ("blockers",), ("unprotected",), ("crossings",), ("critical",))
 _LEFT_OUT = (("not_assessed",), ("not_checked", "unchecked"), ("undetermined",),
              ("not_compared",), ("uninspected",), ("unknown", "unknown_count"),
              ("unverified_refs", "unverifiable_count"), ("ratings_unchecked",),
              ("undecided", "undecided_count"), ("waits_for_driver",))
-_BAD_WHEN_FALSE = ("legal", "passed", "clean", "fits", "all_within_tolerance",
-                   "all_within_budget", "all_matched", "all_continuous", "all_ok", "in_sync")
+#: Beside ``traceability.verdicts.VERDICT_FIELDS``, the list the design trace reads: false is a
+#: finding, null is "could not be judged".
+_MORE_VERDICT_FIELDS = ("all_ok", "in_sync", "coexistence_ok")
 _CHECKS = re.compile(r"^(check|verify|validate|audit|grade|enhanced_erc)_")
 
 
@@ -49,7 +50,8 @@ def count(value: Any) -> int:
     return len(value) if isinstance(value, list | tuple | str) else 0
 
 
-_ROUTES = re.compile(r"^(autoroute|route_|cooperative_route)")
+#: The tools that route nets. ``route_feedback`` moves parts and ``route_rf_chain`` draws one line.
+_ROUTES = re.compile(r"^(autoroute|route_(?!feedback|rf_chain)|cooperative_route)")
 _LABELS = ("net", "ref", "name", "check", "what")
 
 
@@ -71,8 +73,9 @@ def _refused(r: dict) -> Verdict | None:
     return ("REFUSED" if r.get("error_type") == "input" else "FAILED"), why, REFUSED
 
 
-def _drc_line(report: dict) -> tuple[str, bool]:
-    """A KiCad DRC report in one line, and whether it holds anything to fix."""
+def _drc_line(report: dict, *, parity_ran: bool) -> tuple[str, bool]:
+    """A KiCad DRC report in one line, and whether it holds anything to fix. KiCad writes an
+    empty parity list also when it compared nothing, so the caller says if it did."""
     counts = report.get("counts") or {}
 
     def of(key: str) -> tuple[int, int]:
@@ -85,7 +88,8 @@ def _drc_line(report: dict) -> tuple[str, bool]:
     (total, errors), (unrouted, _), (parity, _) = map(
         of, ("violations", "unconnected_items", "schematic_parity"))
     line = (f"DRC {errors} errors, {total - errors} warnings, {unrouted} unconnected, "
-            f"{parity} differences from the schematic")
+            + (f"{parity} differences from the schematic" if parity_ran
+               else "not compared with the schematic"))
     return line, bool(errors or unrouted or parity)
 
 
@@ -109,7 +113,9 @@ def _verify(r: dict) -> Verdict:
         said.append(f"ERC {erc['errors']} errors")
         bad = erc["errors"] > 0
     if drc.get("report"):
-        line, wrong = _drc_line(drc["report"])
+        line, wrong = _drc_line(drc["report"], parity_ran=not drc.get("parity_skipped"))
+        if drc.get("parity_skipped"):
+            gaps.append(f"schematic against board ({drc['parity_skipped']})")
         said.append(line)
         bad |= wrong
     else:
@@ -185,18 +191,57 @@ def _patched(r: dict) -> Verdict:
     return ("FINDINGS", why, FINDINGS) if left or new else ("CLEAN", why, CLEAN)
 
 
-def _changed_board(name: str, r: dict) -> Verdict:
-    """A tool that changed a board and ran DRC on it. A router is judged by that DRC; any
-    other edit did what it was asked, and the line says what DRC finds now."""
-    routes = bool(_ROUTES.match(name))
+def _packed(r: dict) -> Verdict:
+    """``export_fab_package``: an unfinished board leaves ``ok`` true and ``errors`` empty; its
+    DRC verdict is in ``drc``."""
+    drc, errors = r.get("drc") or {}, r.get("errors") or []
+    said = [f"{len(errors)} errors"] if errors else []
+    if drc.get("checked"):
+        said.append(f"DRC {drc.get('error_count', 0)} errors, "
+                    f"{drc.get('unconnected_count', 0)} unconnected")
+    else:
+        said.append(f"NOT ASSESSED: DRC ({drc.get('reason') or 'no DRC in the result'})")
+    said.append(f"{count(r.get('warnings'))} warnings")
+    why = "; ".join(said)
+    if errors or r.get("ok") is False or drc.get("verdict") == "fail":
+        return "FINDINGS", why, FINDINGS
+    return ("CLEAN", why, CLEAN) if drc.get("verdict") == "pass" else ("INCOMPLETE", why, GAP)
+
+
+def _adjusted(r: dict) -> Verdict:
+    """``route_feedback`` moves parts; it says why it stopped, not that a board is good."""
+    if r.get("available") is False:
+        return "FAILED", str(r.get("reason") or "the router is not available"), REFUSED
+    why = str(r.get("stopped_because") or "")
+    return ("INCOMPLETE", why, GAP) if why == "drc_unchecked" else ("DONE", why, CLEAN)
+
+
+def _report_after(r: dict) -> dict | None:
     after = r.get("drc_after")
-    if not isinstance(after, dict) or not ({"counts", "violations"} & set(after)):
-        return ("INCOMPLETE", "no DRC of the new board", GAP) if routes else (
-            "DONE", "no DRC of the new board", CLEAN)
-    line, wrong = _drc_line(after)
-    if not routes:
-        return "DONE", f"now {line}", CLEAN
-    return ("FINDINGS", line, FINDINGS) if wrong or r.get("ok") is False else ("CLEAN", line, CLEAN)
+    return after if isinstance(after, dict) and {"counts", "violations"} & set(after) else None
+
+
+def _routed(r: dict) -> Verdict:
+    """A router is judged by the DRC of the board it made: the report when the result carries it,
+    else ``drc_clean`` and its reasons. With neither, nobody looked."""
+    clean, after = r.get("drc_clean"), _report_after(r)
+    reasons = "; ".join(map(str, r.get("not_clean_reasons") or []))
+    line, wrong = _drc_line(after, parity_ran=False) if after else ("", False)
+    why = "; ".join(filter(None, (line, reasons)))
+    if wrong or clean is False or r.get("ok") is False:
+        return "FINDINGS", why or "the board is not clean", FINDINGS
+    if clean is None and ("drc_clean" in r or not after):
+        return "INCOMPLETE", why or "no DRC of the new board", GAP
+    return "CLEAN", why, CLEAN
+
+
+def _changed_board(r: dict, *, parity_ran: bool = False) -> Verdict:
+    """An edit that ran DRC did what it was asked; the line says what DRC finds now. Only
+    ``sync_board_to_schematic`` runs it with the schematic beside the board."""
+    after = _report_after(r)
+    if not after:
+        return "DONE", "no DRC of the new board", CLEAN
+    return "DONE", f"now {_drc_line(after, parity_ran=parity_ran)[0]}", CLEAN
 
 
 _OWN: dict[str, Callable[[dict], Verdict]] = {
@@ -206,6 +251,8 @@ _OWN: dict[str, Callable[[dict], Verdict]] = {
     "list_unrouted_nets": _unrouted,
     "export": _export,
     "patch_route": _patched,
+    "export_fab_package": _packed,
+    "route_feedback": _adjusted,
 }
 
 
@@ -219,7 +266,9 @@ def _present(r: dict, rows: tuple[tuple[str, ...], ...]) -> dict[str, Any]:
 def _general(name: str, r: dict) -> Verdict:
     word = str(r.get("verdict") or r.get("status") or "").lower()
     wrong = _present(r, _WRONG)
-    flags = [k for k in _BAD_WHEN_FALSE if isinstance(r.get(k), bool)]
+    from silkrein.analysis.traceability.verdicts import VERDICT_FIELDS
+    fields = [k for k in (*VERDICT_FIELDS, *_MORE_VERDICT_FIELDS) if k in r]
+    flags = [k for k in fields if isinstance(r[k], bool)]
     bad = [f"{count(v)} {k.replace('_count', 's')}" for k, v in wrong.items() if count(v)]
     bad += [f"{k.replace('_', ' ')}: no" for k in flags if not r[k]]
     if word in _BAD and not bad:
@@ -228,6 +277,7 @@ def _general(name: str, r: dict) -> Verdict:
         bad.append("the tool reports ok: false")
     gaps = [f"{k.replace('_', ' ')}: {_names(v) if isinstance(v, list | tuple | dict) else v}"
             for k, v in _present(r, _LEFT_OUT).items() if count(v)]
+    gaps += [f"{k.replace('_', ' ')}: not judged" for k in fields if r[k] is None]
     if r.get("degraded"):
         gaps.append("degraded: part of the check did not run")
     if word in _OPEN and not gaps:
@@ -236,7 +286,7 @@ def _general(name: str, r: dict) -> Verdict:
     if bad:
         return "FINDINGS", "; ".join(bad + gaps + noted), FINDINGS
     checks = bool(_CHECKS.match(name))
-    if gaps and (checks or wrong or flags or word):
+    if gaps and (checks or wrong or fields or word):
         return "INCOMPLETE", "; ".join(gaps + noted), GAP
     if word in _GOOD or wrong or flags:
         return "CLEAN", "; ".join(["nothing wrong reported", *noted]), CLEAN
@@ -255,7 +305,10 @@ def judge(name: str, result: Any) -> Verdict:
         return refused
     if name in _OWN:
         return _OWN[name](result)
-    return (_changed_board if "drc_after" in result else _general)(name, result)
+    if _ROUTES.match(name):
+        return _routed(result)
+    return (_changed_board(result, parity_ran=name == "sync_board_to_schematic")
+            if "drc_after" in result else _general(name, result))
 
 
 _NOISE = {"$schema", "command", "stdout", "stderr", "returncode", "elapsed_s", "coordinate_units",

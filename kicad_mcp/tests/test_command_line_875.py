@@ -207,6 +207,17 @@ def test_a_wrong_word_is_refused_by_name(words, said):
     ("export", {"gerbers": {"ok": True}, "step": {"ok": False}}, ("FAILED", 2)),
     ("export", {"gerbers": {"ok": True}, "bom": {"skipped": "no source"}}, ("INCOMPLETE", 3)),
     ("export", {"gerbrs": {"skipped": "no source for gerbrs"}}, ("FAILED", 2)),
+    ("check_x", {"ok": True, "all_matched": None, "groups": []}, ("INCOMPLETE", 3)),
+    ("spice_worst_case", {"ok": True, "pass": False}, ("FINDINGS", 1)),
+    ("check_power_cycles_tool", {"cycle_count": 1, "critical": [{"size": 2}]}, ("FINDINGS", 1)),
+    ("export_fab_package", {"ok": True, "errors": [], "drc": {"checked": True, "verdict": "pass"}},
+     ("CLEAN", 0)),
+    ("export_fab_package", {"ok": True, "errors": [], "drc": {"checked": False, "reason": "x",
+     "verdict": "unchecked"}}, ("INCOMPLETE", 3)),
+    ("export_fab_package", {"ok": True, "errors": []}, ("INCOMPLETE", 3)),
+    ("route_feedback", {"available": False, "reason": "no router"}, ("FAILED", 2)),
+    ("route_feedback", {"available": True, "stopped_because": "converged"}, ("DONE", 0)),
+    ("route_rf_chain", {"ok": True, "tracks": 3}, ("DONE", 0)),
     ("patch_route", {"ok": True, "open": 0, "new_errors": 0}, ("CLEAN", 0)),
     ("patch_route", {"ok": True, "open": 5, "new_errors": 0}, ("FINDINGS", 1)),
     ("patch_route", {"ok": True, "open": 0, "new_errors": 1}, ("FINDINGS", 1)),
@@ -227,6 +238,56 @@ def test_a_parity_difference_is_a_finding_of_verify():
     word, why, code = verdict.judge("verify", result)
     assert (word, code) == ("FINDINGS", 1)
     assert "2 differences from the schematic" in why
+
+
+@pytest.mark.parametrize("name", [
+    "autoroute", "cooperative_route", "route_with_intent", "route_through_waypoints"])
+@pytest.mark.parametrize(("grade", "expected"), [
+    ({}, 3),                                                          # verify=False
+    ({"drc_unrun": "KiCad gave no report"}, 3),
+    ({"drc_errors_by_type": {}, "unconnected_after": 18}, 1),
+    ({"drc_errors_by_type": {"clearance": 1}, "unconnected_after": 0}, 1),
+    ({"drc_errors_by_type": {}, "unconnected_after": 0}, 0),
+])
+def test_a_router_is_judged_by_its_grade(name, grade, expected):
+    """The routers that leave the DRC reports out carry ``drc_clean`` only."""
+    from silkrein.route.autorouter.route_verdict import stamp_clean_verdict
+    word, why, code = verdict.judge(name, stamp_clean_verdict({"ok": True, **grade}))
+    assert code == expected, (word, why)
+
+
+def test_a_router_nobody_graded_is_not_clean():
+    """``route_diff_pairs --no-verify`` returns no field about DRC at all."""
+    assert verdict.judge("route_diff_pairs", {"ok": True, "pcb_out": "b"})[2] == 3
+
+
+def test_a_board_that_drc_likes_and_the_isolation_check_refused_is_a_finding():
+    after = {"counts": {}, "violations": []}
+    got = verdict.judge("autoroute", {"ok": True, "drc_after": after, "drc_clean": False,
+                                      "not_clean_reasons": ["isolation gap 2 mm"]})
+    assert got[2] == 1
+    assert "isolation gap 2 mm" in got[1]
+
+
+def test_no_difference_is_claimed_where_nothing_was_compared():
+    after = {"schematic_parity": [], "violations": [], "unconnected_items": []}
+    assert "not compared with the schematic" in verdict.judge("autoroute", {"drc_after": after})[1]
+    _, why, code = verdict.judge("verify", {
+        "erc_completeness": {"errors": 0}, "bring_up": PASSED, "legibility": PASSED,
+        "drc": {"report": after, "parity_skipped": "a KiCad 5 schematic"}})
+    assert (code, "a KiCad 5 schematic" in why, "0 differences" in why) == (3, True, False)
+
+
+@needs_kicad
+def test_the_fab_package_of_an_unfinished_board_is_a_finding(tmp_path):
+    project = tmp_path / "p"
+    shutil.copytree(PLANTED / "buck_5v_2a/project", project)
+    board = project / "buck_5v.kicad_pcb"
+    text = board.read_text()
+    start = text.index("\t(segment")
+    board.write_text(text[:start] + text[text.index("\n\t)\n", start) + 4:])
+    out = silkrein("export_fab_package", project / "buck_5v.kicad_pro", tmp_path / "fab")
+    assert out.returncode == 1, out.stdout + out.stderr
 
 
 PASSED = {"status": "no_findings"}

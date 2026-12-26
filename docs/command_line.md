@@ -51,6 +51,8 @@ say) is named on the line and does not change the code; one that crashed or left
 a sheet that was not scored, give code 3. A DRC warning is counted on the line and does
 not change it either; an unconnected item and a difference from the schematic do.
 
+A router is judged by the DRC of the board it made: one run with `--no-verify` gives code 3.
+`silkrein export_fab_package` gives code 1 when the board has DRC errors or open connections, although the package is written.
 `silkrein export` gives code 2 when a kind failed or nothing was written, and 3 when a kind was skipped.
 
 The verdict is only as good as the tool's result: a check that misses a fault gives exit code 0.
