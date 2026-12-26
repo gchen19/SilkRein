@@ -5382,13 +5382,16 @@ what it is.
   therefore neither tightens nor loosens a KRT route. The hole guard
   (`routability_board_rules.board_hole_rules`) still reads only the
   `.kicad_pro` 0.25, which is the conservative side.
-- **`report_bga_escape` reads only this rule from the `.kicad_dru`**, as
-  `board.rules.via_hole_clearance`. Since SR-2986 the back-side decap placer's
+- **`report_bga_escape` reads the `hole_clearance` rules of the `.kicad_dru`, and no
+  other kind** (`authoring/hole_room.py`): this one as `board.rules.via_hole_clearance`,
+  `pad_hole_to_track` as `component_pad_hole_clearance` (#896), and any rule it does not
+  know at its value for every pair. Since SR-2986 the back-side decap placer's
   reserved via sites (`spec_via_sites`), the fanout's site check
   (`via_site_checker`) and the fanout's own stub and via checks
   (`fanout_caps`, `fanout_stage`) read it too: a via's hole is held at 0.20
   against an SMD pad, a track or another via's copper, and every pad-owned
-  (PTH / NPTH) hole stays at the board-wide 0.25, as KiCad's condition does.
+  (PTH / NPTH) hole stays at the board-wide 0.25, or a component hole's 0.28, as KiCad's
+  conditions do.
   At 0.20 the ref-order placer found poses on the UFBGA-81 fixture whose
   ground pad hung past the box the fanout's cap step searches (C5, C8), so it
   now takes only poses the fanout sees; a cap with none is `unfit` and goes
@@ -5455,6 +5458,13 @@ one ring minimum for vias and pads. A build on a JLC profile therefore adds a
   the board's 0.25 mm. Routers do not read it; the ring plus the clearance normally
   leaves more. A class at the 0.127 mm minimum beside a 0.15 mm ring leaves 0.277 mm,
   which DRC then reports.
+- **Which via placers read it (#896)**: the BGA fanout, the vias of the caps under an
+  array, return-path vias and RF fences, all through `authoring/hole_room.py`. The recipe
+  stamps ask KiCad's DRC. Not `route_rf_chain`'s ground vias, targeted stitching, the
+  perimeter (QFN / QFP) fanout or the recipe stamps on a machine without `kicad-cli`:
+  beside a plated pad those keep the copper clearance or 0.25 mm, so a via of theirs can
+  fail DRC there. The default via at the 0.15 mm clearance from a pad with a 0.15 mm ring
+  meets the 0.28 mm, but leaves 0.45 mm between the two holes where the board asks 0.50.
 - **Holes of up to 0.30 mm are taken for vias**, and keep the via ring rule. The
   stock `_ThermalVias` footprints need this: their 0.5 mm pads on 0.2 mm holes at the
   rim of the ground pad miss 0.18.

@@ -44,6 +44,7 @@ import itertools
 import math
 
 import numpy as np
+from silkrein.core.authoring.hole_room import pad_hole_need
 
 MAX_ORDERS = 120
 RINGS = (1, 2, 3)               # rip radii, in pitches (SR-3039)
@@ -130,10 +131,11 @@ class _Field:
         d = _seg_dist(self.g.wx, self.g.wy, s["start"], s["end"]) - s["width"] / 2.0
         self._min(self.cu, s["net"], d)
 
-    def add_pad(self, p) -> None:
+    def add_pad(self, p, hole_extra: float = 0.0) -> None:
+        """``hole_extra``: what the pad's own hole needs beyond a via's."""
         self._min(self.cu, p.net or f"<nonet {p.name}>", _pad_dist(self.g.wx, self.g.wy, p))
         if p.drill_mm:
-            d = np.hypot(self.g.wx - p.at[0], self.g.wy - p.at[1]) - p.drill_mm / 2.0
+            d = np.hypot(self.g.wx - p.at[0], self.g.wy - p.at[1]) - p.drill_mm / 2.0 - hole_extra
             self._min(self.hole, p.net or f"<nonet {p.name}>", d)
 
     def copy(self) -> _Field:
@@ -260,7 +262,7 @@ class Planner:
                     f.add_seg(s)
             for p in board.pads:
                 if ("*.Cu" in p.layers or ly in p.layers) and self._near(p.at):
-                    f.add_pad(p)
+                    f.add_pad(p, pad_hole_need(floors, p.kind, p.drill_mm)[1] - self.hole_need)
             self.base[ly] = f
 
     def _near(self, at) -> bool:
