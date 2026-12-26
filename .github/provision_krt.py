@@ -59,6 +59,7 @@ import importlib.util
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -81,7 +82,12 @@ FIXTURE_PCB_REL = "kicad_mcp/examples/phase15_placement/buck_global.kicad_pcb"
 #: Pillow line passed the three-import probe and was never repaired.
 DEPS_PROBE = ("from numpy import asarray; from scipy.optimize import linear_sum_assignment; "
               "from shapely.geometry import Polygon; from PIL import Image")
-FALLBACK_REQUIREMENTS = "numpy>=1.21.0\nscipy>=1.7.0\nshapely>=1.8.0\nPillow\n"
+#: For a pin without a requirements.txt: the floors KRT 0.25.0 lists (#908).
+FALLBACK_REQUIREMENTS = "numpy>=1.22.0\nscipy>=1.7.0\nshapely>=2.0\nPillow>=9.2.0\n"
+#: Listed by KRT 0.25 for its bus step (``awx/``) alone, which SilkRein never
+#: starts; its routing commands do not import it (#908). Left out, because it is
+#: a large download that nothing here would use.
+NOT_FOR_ROUTING = ("ortools",)
 
 #: What this script leaves inside the submodule's working tree (SR-2038), as
 #: ``info/exclude`` patterns anchored at the submodule root: the ``.venv``
@@ -306,9 +312,17 @@ def deps_ok(python: Path) -> bool:
     return proc.returncode == 0
 
 
+def routing_requirements(text: str) -> str:
+    """``text`` without the :data:`NOT_FOR_ROUTING` packages. A file that names
+    none comes back unchanged, so its shared venv keeps its name."""
+    kept = [ln for ln in text.splitlines(keepends=True)
+            if re.split(r"[^\w.-]", ln.strip(), maxsplit=1)[0].lower() not in NOT_FOR_ROUTING]
+    return "".join(kept)
+
+
 def venv_key(sub: Path) -> tuple[str, str]:
     req = sub / "requirements.txt"
-    text = req.read_text() if req.exists() else FALLBACK_REQUIREMENTS
+    text = routing_requirements(req.read_text() if req.exists() else FALLBACK_REQUIREMENTS)
     digest = hashlib.sha256(text.encode()).hexdigest()[:12]
     return f"venv-{sys.implementation.cache_tag}-{digest}", text
 

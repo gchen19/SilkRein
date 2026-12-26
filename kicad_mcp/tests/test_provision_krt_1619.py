@@ -109,6 +109,32 @@ def test_venv_key_moves_with_requirements(pk, tmp_path):
     assert text == "numpy\nscipy\n"
 
 
+def test_ortools_stays_out_of_the_shared_venv(pk, tmp_path):
+    """#908: KRT 0.25 lists ortools for its bus step, which SilkRein never starts.
+    Only that line goes: a file without it keeps its text, so the venv of an
+    older pin keeps its name and is not built again."""
+    sub = _krt_repo(tmp_path / "sub")
+    req = sub / "requirements.txt"
+    routing = "# ortools is for the bus step\nnumpy>=1.22.0\nscipy>=1.7.0\nshapely>=2.0\n"
+    req.write_text(routing)
+    without, text = pk.venv_key(sub)
+    assert text == routing
+    for line in ("ortools>=9.15\n", "ORTools\n", "ortools==9.15.6755  # pinned\n", "ortools[x]\n"):
+        req.write_text(routing + line)
+        assert pk.venv_key(sub) == (without, routing), line
+    req.write_text(routing + "ortools-stubs\n")
+    assert pk.venv_key(sub)[1].endswith("ortools-stubs\n")
+
+
+def test_the_fallback_floors_are_the_ones_krt_025_enforces(pk, tmp_path):
+    """#908: KRT 0.25.0 refuses to start under numpy < 1.22 or shapely < 2.0, so a
+    venv built from the fallback must not be allowed to settle below them."""
+    sub = _krt_repo(tmp_path / "sub")
+    (sub / "requirements.txt").unlink()
+    _, text = pk.venv_key(sub)
+    assert text.split() == ["numpy>=1.22.0", "scipy>=1.7.0", "shapely>=2.0", "Pillow>=9.2.0"]
+
+
 def test_link_venv_replaces_a_stale_link_and_sets_aside_a_broken_venv(
         pk, tmp_path, monkeypatch):
     sub = tmp_path / "sub"
