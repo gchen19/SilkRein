@@ -6,33 +6,29 @@ Was SR-2896 in the fork.
 
 ---
 diff --git a/py_router/route.py b/py_router/route.py
-index 72663c68e3a0e96183b7653f518ef8a51591bf1f..80529188d1c725eea2753e983e0b9528c2d35729 100644
+index 72663c68e3a0e96183b7653f518ef8a51591bf1f..f72010ae5b3fd8235c4d96ddaf62078bd9f1186f 100644
 --- a/py_router/route.py
 +++ b/py_router/route.py
-@@ -13,6 +13,17 @@ verifies the version; see CLAUDE.md).
- """
- from __future__ import annotations
+@@ -12158,6 +12158,13 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+     return successful, failed, total_time
  
-+# Run as a script, this file is `__main__`, and the first mid-route
-+# `from route import ...` (repair_planes, route_planes, pull_straight) would
-+# load a SECOND copy of it, with its own globals and its own `batch_route.<attr>`
-+# channels: the split behind #1069's two sinks. Alias the name to the running
-+# module before any import, so the CLI has ONE module object, as the GUI always
-+# has (SilkRoute #2896). What it asks in return is already the GUI's rule:
-+# nothing in this file's top-level import chain may `from route import`.
-+if __name__ == "__main__":
-+    import sys as _sys
-+    _sys.modules.setdefault("route", _sys.modules["__main__"])
-+
- #: #937 registry: which door(s) show this tool, and whether it changes
- #: the board. Read by krt_registry.py -- by AST, never imported.
- KRT_TOOL = {'scope': ['routing', 'combined'], 'kind': 'actor'}
+ if __name__ == "__main__":
++    # The first mid-route `from route import ...` (repair_planes, route_planes,
++    # pull_straight) would load a SECOND copy of this file, with its own globals
++    # and its own `batch_route.<attr>` channels: the split behind #1069's two
++    # sinks. Name the running module `route`, so the CLI has ONE module object,
++    # as the GUI always has (SilkRoute #2896). As for the GUI, nothing in this
++    # file's top-level import chain may `from route import`.
++    sys.modules.setdefault("route", sys.modules["__main__"])
+     import argparse
+     # Windows consoles default to cp1252, which can't encode the non-ASCII glyphs
+     # some log lines use (arrows in bus order, Ohm in impedance, the fab-floor
 diff --git a/tests/test_2896_script_route_is_main.py b/tests/test_2896_script_route_is_main.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..80bb71d83825e2e84b0bd839e47266ba12f889aa
+index 0000000000000000000000000000000000000000..8feb8a5f5fbe6295d9f4dba8a9ca53164182afed
 --- /dev/null
 +++ b/tests/test_2896_script_route_is_main.py
-@@ -0,0 +1,114 @@
+@@ -0,0 +1,115 @@
 +"""Run as a script, route.py is ONE module: `import route` returns `__main__` (SilkRoute #2896).
 +
 +Run as a script, route.py is `__main__`. Mid-routing it is then imported
@@ -54,6 +50,7 @@ index 0000000000000000000000000000000000000000..80bb71d83825e2e84b0bd839e47266ba
 +
 +Run: .venv/bin/python -m pytest tests/test_2896_script_route_is_main.py
 +"""
++import ast
 +import json
 +import os
 +import subprocess
@@ -134,15 +131,15 @@ index 0000000000000000000000000000000000000000..80bb71d83825e2e84b0bd839e47266ba
 +            self.assertTrue(rec['same_batch_route'], rec)
 +            self.assertEqual(rec['fresh_route_loads'], 0, rec)
 +
-+    def test_alias_is_script_only_and_before_any_import(self):
-+        # Imported (the GUI), route.py must not touch sys.modules['route'];
-+        # the alias must precede every import so a module route.py imports
-+        # that itself imports `route` already sees __main__.
++    def test_alias_is_script_only_and_first(self):
++        # Imported (the GUI), route.py must not touch sys.modules['route'], so
++        # the alias is the first statement of the script block.
 +        with open(os.path.join(ROOT_DIR, 'py_router', 'route.py')) as fh:
-+            src = fh.read()
-+        head = src.split('\nimport env_knobs', 1)[0]
-+        self.assertIn('if __name__ == "__main__":', head)
-+        self.assertIn('setdefault("route"', head)
++            tree = ast.parse(fh.read())
++        main = [n for n in tree.body if isinstance(n, ast.If)
++                and ast.unparse(n.test) == "__name__ == '__main__'"]
++        self.assertEqual(len(main), 1)
++        self.assertIn("setdefault('route'", ast.unparse(main[0].body[0]))
 +
 +
 +if __name__ == '__main__':

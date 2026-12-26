@@ -292,10 +292,10 @@ index 72a2fc1489acb4e53a9bfbf4a8d2abb5717d4302..91d6ced4a0cf994062b30c8cd5db4216
  
                          _bmemo = {}
 diff --git a/py_router/route.py b/py_router/route.py
-index 2687f2fecb2b7a6718d6e1137c278b90bdeb8547..0fe766324e8a6fa36c5087185cb18b512f43ff05 100644
+index 782667376de6d8ec975b6dac81f9571740a95e57..46d75382b271a338dd2073defe121e28c7c2f538 100644
 --- a/py_router/route.py
 +++ b/py_router/route.py
-@@ -12474,6 +12474,11 @@ For differential pair routing, use route_diff.py:
+@@ -12470,6 +12470,11 @@ For differential pair routing, use route_diff.py:
      # Router algorithm parameters
      parser.add_argument("--grid-step", type=float, default=defaults.GRID_STEP,
                          help=f"Grid resolution in mm (default: {defaults.GRID_STEP})")
@@ -307,7 +307,7 @@ index 2687f2fecb2b7a6718d6e1137c278b90bdeb8547..0fe766324e8a6fa36c5087185cb18b51
      parser.add_argument("--via-cost", type=int, default=defaults.VIA_COST,
                          help=f"Penalty for placing a via, in 0.1mm grid steps (default: {defaults.VIA_COST} = {defaults.VIA_COST * 0.1:g}mm of path; mm-equivalent at any --grid-step)")
      parser.add_argument("--via-proximity-cost", type=int, default=defaults.VIA_PROXIMITY_COST,
-@@ -13233,6 +13238,10 @@ For differential pair routing, use route_diff.py:
+@@ -13229,6 +13234,10 @@ For differential pair routing, use route_diff.py:
  
      print(f"Routing {len(net_names)} nets: {net_names[:5]}{'...' if len(net_names) > 5 else ''}")
  

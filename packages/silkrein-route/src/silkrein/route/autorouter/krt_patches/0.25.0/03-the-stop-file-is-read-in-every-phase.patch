@@ -227,10 +227,10 @@ index 1370f750c6519ad45063a8329b2c86d1ef5429b0..0cd7e9895075971c436bfb7b525af1be
                          for edge_key, entry in failed_edge_blocking.items():
                              all_blocked_cells.extend(entry[0])
 diff --git a/py_router/route.py b/py_router/route.py
-index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90bdeb8547 100644
+index d860cc03a076ea919349a8119bc4303fd0b01280..782667376de6d8ec975b6dac81f9571740a95e57 100644
 --- a/py_router/route.py
 +++ b/py_router/route.py
-@@ -395,6 +395,8 @@ def _empty_results_data() -> dict:
+@@ -384,6 +384,8 @@ def _empty_results_data() -> dict:
  # happened to scrape. The lists LIVE in route_summary (#1069): this file is
  # `__main__` on the CLI while repair_planes imports it as `route`, and a sink
  # defined here was two sinks. Aliases only; mutate in place, never rebind.
@@ -239,7 +239,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
  from route_summary import (SUMMARY_SINK as _SUMMARY_SINK,          # noqa: E402
                             RECONCILE_RAISED as _RECONCILE_RAISED,
                             FINAL_REGRADE as _FINAL_REGRADE,
-@@ -413,6 +415,7 @@ _PLANE_FINALIZE_DEPTH = 0
+@@ -402,6 +404,7 @@ _PLANE_FINALIZE_DEPTH = 0
  def _finalize_depth(delta: int) -> None:
      global _PLANE_FINALIZE_DEPTH
      _PLANE_FINALIZE_DEPTH = max(0, _PLANE_FINALIZE_DEPTH + delta)
@@ -247,7 +247,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
  
  
  def _plane_finalize_active() -> bool:
-@@ -6016,11 +6019,17 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6005,11 +6008,17 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      if _ckpt_stop:
          print("Checkpoint stop: skipping reroute/length-match/Phase 3/rescue/"
                "cleanup/reconciliation; writing the board as-is")
@@ -266,7 +266,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
          failed_so_far=failed
      )
      successful += rq_successful
-@@ -6067,6 +6076,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6056,6 +6065,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
          if progress_callback:
              progress_callback(current, num_multipoint_nets, f"Multi-point: {net_name}")
  
@@ -274,7 +274,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
      if not _ckpt_stop:
        run_phase3_tap_routing(
          state=state,
-@@ -6084,8 +6094,9 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6073,8 +6083,9 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
          track_proximity_cache=track_proximity_cache,
          layer_map=layer_map,
          progress_callback=phase3_progress_callback,
@@ -285,7 +285,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
  
      # Issue #134: nets whose stale copper would have shorted another net on
      # restore were left ripped instead of re-added (collision-safe restore).
-@@ -6118,7 +6129,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6107,7 +6118,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
              print(f"Issue #134 recovery: re-routing {len(recover)} net(s) left ripped "
                    f"to avoid a short: {', '.join(recover)}")
              run_reroute_loop(state, route_index_start=route_index,
@@ -294,7 +294,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
                               progress_callback=progress_callback)
          # Last resort (parity with the plane tools' piece-level settle,
          # 72ca5f9): a refused net whose clean reroute ALSO failed ships at
-@@ -6227,10 +6238,11 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6216,10 +6227,11 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      # restored copper colliding with newly routed copper); honest 'unrecovered'
      # when nothing safe can be re-instated. Engine-side, so the GUI inherits.
      from diff_pair_custody import run_casualty_reconcile
@@ -308,7 +308,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
  
      # Issues #331/#371: last-chance scoped fine-parameter rescue for nets the
      # whole pipeline (main loop, rip-up ladder, reroute loop, Phase 3, #134
-@@ -6245,7 +6257,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6234,7 +6246,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      # in them; every other net after the rescue. Inert when the plan kept no route.
      from net_rescue import plan_gives_way
      plan_gave_way_summary = None if (_ckpt_stop or quick) else plan_gives_way(
@@ -317,7 +317,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
      # #1618: a net the whole pipeline left failed or open on a call whose
      # routed nets do not all share one clearance requirement gets one
      # whole-net retry with foreign copper priced at ITS OWN requirement (its
-@@ -6259,19 +6271,19 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6248,19 +6260,19 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      own_requirement_summary = None if (_ckpt_stop or quick) else \
          own_requirement_retry(
              state, single_ended_nets, net_clearances=net_clearances,
@@ -340,7 +340,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
                         after_rescue=True)
          _lm_mark1801('the plan giving way after the rescue')
  
-@@ -6284,6 +6296,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6273,6 +6285,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      # ends trimmed) like all other copper. Replaces the removed mid-retry
      # via rung (see single_ended_routing). KICAD_TERMINAL_ESCALATION=0
      # disables. Engine-side, so the GUI inherits it.
@@ -348,7 +348,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
      from net_rescue import terminal_geometry_escalation
      # Candidacy scope: the run's own nets PLUS its pre-existing RIP VICTIMS.
      # A victim outside single_ended_nets whose reroute/restore landed
-@@ -6297,7 +6310,8 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6286,7 +6299,8 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      terminal_escalation_summary = None if (_ckpt_stop or quick) else \
          terminal_geometry_escalation(
              state, _esc_scope, net_clearances=net_clearances,
@@ -358,7 +358,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
      _lm_mark1801('the terminal escalation')
      if length_match_groups and not _ckpt_stop and _lm_phase1801:
          from routing_common import regrade_late_group_members
-@@ -8998,6 +9012,14 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -8987,6 +9001,14 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                    f"KICAD_FINALIZE_ONLY=1 + --skip-routing)")
          except Exception as _e9c:
              print(f"  (pre-finalize checkpoint failed: {_e9c})")
@@ -373,7 +373,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
      # Where the copper the end-of-run pour prune may not take comes from:
      # the shipped board's copper, by value, as the plane finalize begins, as
      # it ends, after the reconciliation and before the end-of-run passes
-@@ -9258,7 +9280,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -9247,7 +9269,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                          # traveled priced-up layers for free).
                          layer_costs=list(config.layer_costs or []) or None,
                          pcb_data=pcb_data, return_results=True,
@@ -382,7 +382,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
                      # The engine edits pcb_data's copper in place after its
                      # last sub-run too; nothing cached against the old copper
                      # may answer for the reconcile laps that follow.
-@@ -9346,10 +9368,12 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -9335,10 +9357,12 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                          # the exact defect that commit set out to close.
                          layer_costs=list(config.layer_costs or []) or None,
                          pcb_data=_live9,
@@ -397,7 +397,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
                      _t9 = _time9.time()
                      from pcb_modification import clean_plane_copper
                      _cs, _cr = clean_plane_copper(
-@@ -9377,7 +9401,11 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -9366,7 +9390,11 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
              # (staging from it measured GUI DRC 431 vs CLI 0).
              _orc_file9 = None
              _orc_tmp9 = []
@@ -410,7 +410,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
                  _orc_file9 = output_file
              elif _zpairs_all and _gui9 and stage_board_fn is not None:
                  # The shared staging: the live board, this run's change-set
-@@ -9389,7 +9417,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -9378,7 +9406,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                  _orc_file9, _stg_tmps9 = _stage_change_set666(
                      'Plane finalize (GUI)')
                  _orc_tmp9.extend(_stg_tmps9)
@@ -419,7 +419,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
                  # FALLBACK only (no stage_board_fn, or staging failed): post
                  # the net list + engine-resolved params and let the applier
                  # run the staged-save oracle after the copper lands (the
-@@ -9549,7 +9577,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -9538,7 +9566,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                      track_via_clearance=defaults.PLANE_TRACK_VIA_CLEARANCE,
                      hole_to_hole_clearance=config.hole_to_hole_clearance,
                      progress_callback=_opc9,
@@ -428,7 +428,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
                      project_from=input_file,
                      net_clearances_by_name=_ncbn9,
                      net_widths_by_name=_wbn9,
-@@ -9565,7 +9593,10 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -9554,7 +9582,10 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                  # copper in the oracle's keys: the GUI merges it below the
                  # way it merges the oracle's.
                  _cut9 = None
@@ -440,7 +440,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
                      from pour_cut_exchange import (movable_copper as _mc9,
                                                     repair_cut_pieces as _rcp9)
                      _mov9 = _mc9(pcb_data, results)
-@@ -9840,8 +9871,9 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -9829,8 +9860,9 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      # finalize without live reuse (KICAD_PLANE_FINALIZE_LIVE=0) repaired a
      # board it parsed itself and hands its moves back. Before the
      # reconciliation, so it sees the moved caps (the CLI's lap re-parses the
@@ -452,7 +452,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
          try:
              import repair_planes as _rpm666
              _hb666 = list(getattr(_rpm666.repair_planes,
-@@ -10259,6 +10291,10 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -10248,6 +10280,10 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
              def _next_lap1763(_lrok, _lrfail, _lap):
                  """The lap loop's continue decision. Returns the names the
                  next lap routes, or None to stop."""
@@ -463,7 +463,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
                  _granted = bool(_lrfail) and _harvest_lap_authority572()
                  if _rung1763['active']:
                      # The rung's own follow-on: one more half-grid lap when
-@@ -10445,7 +10481,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -10434,7 +10470,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                  # Pair-unit lap (pair_exchange.py): the laps left one leg of
                  # a pair open against its partner -- route the pair as a
                  # unit on a cleared row, kept only when it closes cleanly.
@@ -472,7 +472,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
                      _rk['grid_step'] = _rung1763['grid']
                      _pok = _pair_unit_lap(output_file, _rk,
                                            _filter_rip_hints103)
-@@ -10521,7 +10557,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -10510,7 +10546,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                  {_n: _k for _n, _k in _cust9.items() if _n in _reaudit9[0]},
                  pcb_data, output_file,
                  results_data if return_results else None, _reaudit9, config,
@@ -481,7 +481,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
                  stage=lambda: _stage_change_set666('Pour re-audit (GUI)'),
                  drop=_drop_staged666,
                  merge=lambda _o, _rd: _merge_staged_oracle_copper(
-@@ -10593,6 +10629,8 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -10582,6 +10618,8 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
          _fin_sigs['before_reaudit'] = _lap.signature
      else:
          _fin_snapshot('before_reaudit')
@@ -490,7 +490,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
  
      # #589 post-reconciliation oracle RE-AUDIT (KICAD_FINALIZE_REAUDIT=1,
      # experiment): the finalize's oracle leg audits BEFORE the final
-@@ -10643,7 +10681,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -10632,7 +10670,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                  _orc678(_file678, _nets678, _reaudit9[1],
                          track_via_clearance=defaults.PLANE_TRACK_VIA_CLEARANCE,
                          hole_to_hole_clearance=config.hole_to_hole_clearance,
@@ -499,7 +499,7 @@ index 2b9f92fcfc6397829af89108a88829ea87ed4e17..2687f2fecb2b7a6718d6e1137c278b90
                          project_from=input_file,
                          net_clearances_by_name=_reaudit9[2],
                          net_widths_by_name=_reaudit9[3])
-@@ -11350,7 +11388,10 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -11339,7 +11377,10 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
              _owed, _deferring = None, False
      _pour_base = dict((_owed or {}).get('pour_before') or {})
  
