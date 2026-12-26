@@ -135,6 +135,15 @@ jobs:
           $PY .github/version_ratchet.py --vs-base "$BASE"
           $PY .github/docstring_ratchet.py
 
+      - name: The MCP tools match their snapshot, and a breaking change has a reason (#903)
+        run: |
+          set -euo pipefail
+          args=()
+          if [ -n "$BASE_REF" ]; then args+=(--vs-base "origin/$BASE_REF"); fi
+          kicad_mcp/.venv/bin/python .github/tool_surface.py "${args[@]}"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}

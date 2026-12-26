@@ -25,7 +25,7 @@ dependencies = [
     # importing `kicad_mcp.server` at collection time. The whole server is
     # built on FastMCP (`mcp_app.py`), so 2.x is not a drop-in; lifting this
     # cap means porting to MCPServer deliberately, not by transitive resolve.
-    "mcp>=1.0.0,<2",
+    "mcp>=1.22.0,<2",
     # Imported directly for the event-loop thread offload (issue SR-244); also a
     # transitive dep of `mcp`. Pinned here so it can't silently drop out.
     "anyio>=4.0",

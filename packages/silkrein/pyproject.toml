@@ -36,7 +36,8 @@ dependencies = [
     "silkrein-authoring == 0.0.2",
     # Capped below 2.0 (SR-650): mcp 2.x removed FastMCP, which `mcp_app.py` is
     # built on. Lifting the cap is a port to MCPServer, not a version bump.
-    "mcp>=1.0.0,<2",
+    # 1.22 is the oldest that starts (#903); .github/install_matrix.py tests it.
+    "mcp>=1.22.0,<2",
     # The event-loop thread offload (SR-244) imports it directly.
     "anyio>=4.0",
 ]

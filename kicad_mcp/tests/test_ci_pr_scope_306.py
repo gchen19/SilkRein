@@ -58,6 +58,22 @@ def test_these_changes_do_not(scope, path):
     assert scope.full_reason([path]) is None
 
 
+@pytest.mark.parametrize(("path", "runs"), [
+    ("packages/silkrein-fab/src/silkrein/fab/fab_bundle.py", True),
+    ("evals/fixtures/planted_defects/buck_5v_2a/project/buck_5v.kicad_pcb", True),
+    ("kicad_mcp/tests/goldens/tool_replay/buck_5v_2a.json", True),
+    ("README.md", False),
+])
+def test_what_can_change_a_recorded_tool_call_runs_the_replay(scope, monkeypatch, path, runs):
+    """#903: and a re-recorded golden runs it without the whole suite."""
+    monkeypatch.setattr(scope.ci_affected, "changed_files", lambda *_: [path])
+    monkeypatch.setattr(scope, "affected", lambda *_: "")
+    chosen = scope.scope("base", "head")
+    assert chosen is not None
+    assert (scope.REPLAY in chosen) is runs
+    assert (scope.TESTS_DIR.parent / scope.REPLAY).is_file()
+
+
 def test_tree_wide_checks_are_recognised(scope):
     for name in ("test_no_issue_refs_in_runtime_strings_3578", "test_docstring_ratchet_ledger",
                  "test_product_tree_3087", "test_kicad_string_unescape_3585"):
