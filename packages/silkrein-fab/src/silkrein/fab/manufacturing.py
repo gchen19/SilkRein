@@ -12,9 +12,10 @@ Output layout::
 
     out_dir/
     ├── manifest.json
-    ├── gerbers/ *.gbr + *.gm1
-    ├── drill/ *.drl
+    ├── gerbers/               one file per fab layer + *-job.gbrjob (#708)
+    ├── drill/                 *-PTH.drl + *-NPTH.drl, a PDF map of each, *-drill.rpt
     ├── pick_and_place.csv
+    ├── pick_and_place.<v>.csv (jlcpcb, if in pos_variants)
     ├── bom.csv
     ├── bom.jlcpcb.csv         (if "jlcpcb" in bom_variants)
     ├── bom.lcsc.csv           (if "lcsc" in bom_variants)
@@ -35,7 +36,6 @@ import datetime as _dt
 import json
 import re
 import shutil
-import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Optional
@@ -46,11 +46,12 @@ from silkrein.core.fab_artifact import sha256_file as _sha256
 from silkrein.core.legacy_schematic import is_legacy_schematic
 from silkrein.core.schematic import origin_schematic, schematic_not_found
 from silkrein.core.unrun_check import TOOL_FAILURES, check_error_warnings, mark, unrun
+from silkrein.fab import fab_run_files
 
 # --- BOM variant specs ------------------------------------------------------
 
-# Fields + labels passed to ``kicad-cli sch export bom`` per variant. Chosen
-# to match each vendor's documented SMT-assembly upload format.
+# Fields + labels passed to ``kicad-cli sch export bom`` per variant. What each
+# vendor layout was checked against: :mod:`silkrein.fab.fab_bom_formats`.
 
 _BOM_VARIANT_SPECS: dict[str, dict] = {
     "raw": {
@@ -65,9 +66,12 @@ _BOM_VARIANT_SPECS: dict[str, dict] = {
         # JLCPCB SMT assembly expects: Comment, Designator, Footprint, LCSC Part #.
         # Our group-by merges identical parts so Designators collapse into a
         # comma-separated list (what JLCPCB ingests).
+        # LCSC is in the group: a line carries ONE part number, so two parts of
+        # one value with different codes, or one without, are separate lines (#470).
         "fields": "Reference,Value,Footprint,LCSC",
         "labels": "Designator,Comment,Footprint,LCSC Part #",
-        "group_by": "Value,Footprint",
+        "group_by": "Value,Footprint,LCSC",
+        "required": ("Designator", "Comment", "Footprint", "LCSC Part #"),
         "exclude_dnp": True,
         "filename": "bom.jlcpcb.csv",
     },
@@ -75,7 +79,8 @@ _BOM_VARIANT_SPECS: dict[str, dict] = {
         # LCSC's order-upload template is richer — include manufacturer fields.
         "fields": "Reference,Value,Footprint,Manufacturer,MPN,LCSC,QUANTITY",
         "labels": "Reference,Value,Footprint,Manufacturer,Mfr Part Number,LCSC Part #,Quantity",
-        "group_by": "Value,Footprint",
+        "group_by": "Value,Footprint,Manufacturer,MPN,LCSC",
+        "required": ("Reference", "Mfr Part Number", "LCSC Part #", "Quantity"),
         "exclude_dnp": True,
         "filename": "bom.lcsc.csv",
     },
@@ -115,7 +120,7 @@ class FabPackage:
     # no antenna — same convention as ``safety_spacing``.
     antenna_gate: dict | None = None
     # SR-2288 — KiCad DRC of the exported board: error / unconnected / parity
-    # counts and a pass/fail/unchecked ``verdict``. See :mod:`kicad_mcp.fab_drc`.
+    # counts and a pass/fail/incomplete/unchecked ``verdict``. See :mod:`kicad_mcp.fab_drc`.
     drc: dict | None = None
     # What the plot-time zone refill changed versus the fill stored in the board
     # (SR-2309) — :func:`kicad_mcp.zone_refill.refill_delta`, or the reason it was
@@ -140,10 +145,20 @@ class FabPackage:
     # SR-2789 — 3D export with on_escaping_models="strip": the (model …) nodes
     # left out of board.<fmt>. ``None`` = not asked (refuse) or no 3D export.
     stripped_models: list | None = None
-    # #470 — per-variant report of the digikey / mouser / pcbway / generic
-    # BOMs (:mod:`silkrein.fab.fab_bom_vendor`): rows, columns, the lines
-    # with an empty required column, whether the format was checked.
+    # #470 — per-variant report of every vendor and generic BOM
+    # (:mod:`silkrein.fab.fab_bom_vendor`): rows, the lines with an empty
+    # required column, what the format was checked against and what not.
     bom_reports: dict | None = None
+    # #690 — what was already in ``out_dir`` and is not from this export
+    # (:mod:`silkrein.fab.fab_run_files`). ``None`` when there is nothing.
+    unlisted_files: list[str] | None = None
+    # #707 — per vendor placement file: the rotation offsets applied and the
+    # footprints without one (:mod:`silkrein.fab.fab_placement`).
+    pos_reports: dict | None = None
+    # #708 — fab layers plotted, layers the board uses that got no gerber, and
+    # drawings on layers not plotted (:mod:`silkrein.fab.fab_gerber_layers`).
+    # ``None`` when no gerbers were written.
+    gerber_layers: dict | None = None
 
     @property
     def ok(self) -> bool:
@@ -183,6 +198,12 @@ class FabPackage:
                if self.stripped_models is not None else {}),
             **({"bom_reports": self.bom_reports}
                if self.bom_reports is not None else {}),
+            **({"unlisted_files": self.unlisted_files}
+               if self.unlisted_files else {}),
+            **({"pos_reports": self.pos_reports}
+               if self.pos_reports is not None else {}),
+            **({"gerber_layers": self.gerber_layers}
+               if self.gerber_layers is not None else {}),
         }
 
 
@@ -315,10 +336,9 @@ def _record(pkg: FabPackage, path: Path, category: str) -> None:
     ))
 
 
-def _record_dir(pkg: FabPackage, dir_path: Path, category: str) -> None:
-    for child in sorted(dir_path.iterdir()):
-        if child.is_file():
-            _record(pkg, child, category)
+def _record_all(pkg: FabPackage, paths: Iterable[Path], category: str) -> None:
+    for path in paths:
+        _record(pkg, path, category)
 
 
 # --- per-stage helpers ------------------------------------------------------
@@ -335,7 +355,7 @@ def _expect_ok(res: CliResult, pkg: FabPackage, label: str) -> bool:
 
 def _export_panel(
     pkg: FabPackage, cli: KiCadCli, pcb: Path, out: Path,
-    panel: dict, project_name: str,
+    panel: dict, project_name: str, extra_layers: Iterable[str] = (),
 ) -> None:
     """Panelize ``pcb`` and stage the PANEL's gerbers/drill/P&P (issue SR-759).
 
@@ -347,6 +367,7 @@ def _export_panel(
     rest of the bundle: the single-board artifacts are still worth having.
     """
     from silkrein.core.board_load_check import with_board_load
+    from silkrein.fab import fab_gerber_layers
     from silkrein.fab.authoring.panelize import panelize
 
     panel_dir = out / "panel"
@@ -365,18 +386,22 @@ def _export_panel(
     pkg.warnings.extend(f"panel: {w}" for w in pkg.panel.get("warnings", ()))
     _record(pkg, panel_pcb, "panel")
 
-    gerber_dir = panel_dir / "gerbers"
-    gerber_dir.mkdir(exist_ok=True)
-    if _expect_ok(cli.export_gerbers(panel_pcb, gerber_dir), pkg,
-                  "export_gerbers[panel]"):
-        _record_dir(pkg, gerber_dir, "panel_gerbers")
+    # The V-score lines and their label are on Cmts.User: the fab scores by them.
+    lines = pkg.panel.get("vscore_lines_mm") or {}
+    layers = [*extra_layers, *(["Cmts.User"] if lines.get("x") or lines.get("y") else [])]
+    res, files = fab_run_files.export_dir(
+        panel_dir / "gerbers",
+        lambda d: cli.export_gerbers(panel_pcb, d, extra_layers=layers),
+        inspect=lambda d: fab_gerber_layers.add_to_package(
+            pkg, panel_pcb, d, layers, panel=True))
+    if _expect_ok(res, pkg, "export_gerbers[panel]"):
+        _record_all(pkg, files, "panel_gerbers")
 
-    drill_dir = panel_dir / "drill"
-    drill_dir.mkdir(exist_ok=True)
-    res = cli.export_drill(panel_pcb, drill_dir, generate_map=True,
-                           generate_report=True)
+    res, files = fab_run_files.export_dir(
+        panel_dir / "drill", lambda d: cli.export_drill(
+            panel_pcb, d, generate_map=True, generate_report=True))
     if _expect_ok(res, pkg, "export_drill[panel]"):
-        _record_dir(pkg, drill_dir, "panel_drill")
+        _record_all(pkg, files, "panel_drill")
 
     pos_file = panel_dir / "pick_and_place.csv"
     if _expect_ok(cli.export_pos(panel_pcb, pos_file), pkg,
@@ -385,15 +410,28 @@ def _export_panel(
 
 
 def _export_vendor_boms(pkg: FabPackage, cli: KiCadCli, sch: Path, out: Path,
-                        variants: list[str], bom_columns) -> None:
-    """The #470 variants (:mod:`silkrein.fab.fab_bom_vendor`) into ``pkg``."""
-    from silkrein.fab import fab_bom_vendor
+                        variants: list[str], bom_columns, pcb: Path) -> None:
+    """The #470 variants (:mod:`silkrein.fab.fab_bom_vendor`) into ``pkg``, and
+    a report on every vendor BOM, the ``jlcpcb`` / ``lcsc`` ones included."""
+    from silkrein.fab import fab_bom_vendor, fab_jlc_part_check
 
-    res = fab_bom_vendor.export_variants(cli, sch, out, variants, bom_columns)
+    reports: dict = {}
+    exported = {f.path for f in pkg.file_by_category("bom")}
+    for variant in dict.fromkeys(variants):
+        spec = _BOM_VARIANT_SPECS.get(variant, {})
+        if "required" in spec and spec["filename"] in exported:
+            rep = fab_bom_vendor.report_written(out / spec["filename"], variant, spec["required"],
+                                                spec["labels"].split(",")[0])
+            reports[variant] = rep
+            if rep["unfilled"]:
+                pkg.warnings.append(fab_bom_vendor.unfilled_warning(variant, rep))
+    res = fab_bom_vendor.export_variants(cli, sch, out, variants, bom_columns, pcb)
     pkg.warnings += res["warnings"]
     pkg.errors += res["errors"]
-    if res["reports"]:
-        pkg.bom_reports = res["reports"]
+    reports.update(res["reports"])
+    if reports:
+        pkg.bom_reports = reports
+        fab_jlc_part_check.add_to_package(pkg, cli, sch)
     for path in res["files"]:
         _record(pkg, path, "bom")
 
@@ -669,8 +707,9 @@ def _export_drc_record(pkg: FabPackage, cli: KiCadCli, pcb: Path, sch: Path,
     from silkrein.fab.fab_drc import board_drc_record, findings
 
     report = out / "drc.json"
-    pkg.drc = board_drc_record(cli, pcb, sch, report)
-    if report.is_file():
+    pkg.drc, written = fab_run_files.export_file(
+        report, lambda path: board_drc_record(cli, pcb, sch, path))
+    if written:
         _record(pkg, report, "drc")
         pkg.drc["report"] = "drc.json"
     msgs = findings(pkg.drc)
@@ -689,6 +728,7 @@ def export_fab_package(
     three_d_format: str = "step",
     bom_variants: Iterable[str] = ("raw",),
     bom_columns: dict | list | None = None,
+    pos_variants: Iterable[str] = (),
     zip_bundle: bool = False,
     jlc_catalog: bool = False,
     jlc_lookup: Optional[Callable[[str], dict]] = None,
@@ -698,6 +738,7 @@ def export_fab_package(
     antenna_checker: Callable[[Path, list], dict] | None = None,
     strict_drc: bool = False,
     refill_zones: bool = True,
+    extra_gerber_layers: Iterable[str] = (),
     interchange: Iterable[str] = (),
     drawings: Iterable[str] = (),
     fab_profile: str | None = None,
@@ -725,8 +766,15 @@ def export_fab_package(
     ``"mouser"`` / ``"pcbway"`` (#470) add distributor and assembler layouts,
     and ``"generic"`` writes ``bom.generic.csv`` from ``bom_columns``
     (``{header: field}``, see :func:`silkrein.fab.fab_bom_vendor.parse_columns`).
-    Their lines with an empty required column (no distributor number for an
-    MPN) are listed in ``FabPackage.bom_reports`` and warned about.
+    A vendor BOM's lines with an empty required column (no distributor number
+    for an MPN) are listed in ``FabPackage.bom_reports`` and warned about; the
+    report also says how far that vendor's format was checked.
+
+    ``pos_variants=["jlcpcb"]`` (#707) adds ``pick_and_place.jlcpcb.csv`` (and
+    the panel's) in JLCPCB's columns. ``FabPackage.pos_reports`` has the rotation
+    offsets applied and names every footprint without a sourced one, which is
+    written at KiCad's angle and warned about. Gerbers, drill and placement are
+    all on the page origin, whatever drill/place origin the board sets.
 
     The vendor variants' ``Manufacturer`` / ``Mfr Part Number`` / ``LCSC
     Part #`` columns are read from the schematic symbols' ``Manufacturer`` /
@@ -734,7 +782,10 @@ def export_fab_package(
     from a *sourced* circuit (issue SR-316). The intended flow is
     ``resolve_circuit_mpns`` (picks an MPN + manufacturer per part) →
     ``annotate_lcsc_part_numbers`` (stamps the LCSC C-code) → ``build_project``
-    (writes those onto the symbols) → ``export_fab_package``. Building from a
+    (writes those onto the symbols) → ``export_fab_package``. With
+    ``keep_digikey_numbers=True`` the first step also gives the ``DigiKey``
+    property; a Mouser number is never stored
+    (:mod:`silkrein.parts.authoring.distributor_pn`). Building from a
     generic, un-sourced circuit still succeeds; those columns just ship blank.
 
     ``jlc_catalog=True`` (opt-in: needs network or an on-disk snapshot)
@@ -782,8 +833,9 @@ def export_fab_package(
     drc --schematic-parity --refill-zones``, zones refilled in memory, the board
     file never saved — writes the report to ``drc.json`` and records the counts
     (errors, unconnected items + their nets, parity) and a ``verdict``
-    (``pass`` | ``fail`` | ``unchecked``) as ``FabPackage.drc`` and the
-    manifest's ``drc`` key. A board with unconnected items or DRC errors gets a
+    (``pass`` | ``fail`` | ``incomplete`` | ``unchecked``) as ``FabPackage.drc`` and
+    the manifest's ``drc`` key. A board with unconnected items, DRC errors or a check
+    its project set to ignore (``project_ignored_checks``; ``incomplete``) gets a
     **warning** naming them; ``strict_drc=True`` makes the same findings
     **errors** (``ok`` False) — the bundle is still written, as with every
     other failed stage.
@@ -796,6 +848,14 @@ def export_fab_package(
     was changed by the refill, ``warnings`` says on which layers and by how
     much. ``refill_zones=False`` ships the stored fill as released — the right
     call for a board designed and filled elsewhere.
+
+    **Gerber layers and drill files (#708).** One gerber per copper, mask, paste,
+    silkscreen and outline layer. ``extra_gerber_layers`` adds others by KiCad
+    name (``["F.Fab", "Dwgs.User"]``; ``["all"]``: every layer the board
+    declares), for the panel too, whose V-score lines (``Cmts.User``) are always
+    plotted. ``FabPackage.gerber_layers`` and a warning name each layer the
+    board uses that got no gerber, and each layer with board drawings that was
+    not plotted. Plated and non-plated holes are in separate drill files.
 
     ``interchange`` (SR-2588, default none) adds CAM interchange files to the
     bundle: ``"ipcd356"`` (``board.d356``, the bare-board electrical-test
@@ -826,6 +886,10 @@ def export_fab_package(
     person placing the order. A board on a stackup the fab does not build
     unasked gets a warning naming the one to select. ``fab_profile`` narrows
     the comparison to that profile's stackups (:mod:`kicad_mcp.fab_stackup`).
+
+    **A folder that is not empty (#690).** Only files this run wrote are
+    recorded and zipped. Anything else found in ``out_dir`` is left where it is
+    and named in ``unlisted_files`` and a warning.
 
     Returns a :class:`FabPackage` whose ``files`` list is the manifest
     (relative path + size + SHA-256 + category). Any step that fails
@@ -862,7 +926,7 @@ def export_fab_package(
             "inspect_gerbers / diff_gerbers_vs_pcb will run in degraded "
             "header-only mode (no aperture/copper-area deep-parse) and "
             "render_gerbers is unavailable. Install with "
-            "`pip install -e './kicad_mcp[gerber]'` for full gerber verification."
+            "`pip install gerbonara` for full gerber verification."
         )
 
     # --- sourcing-backend availability (issue SR-323) -------------------------
@@ -877,25 +941,30 @@ def export_fab_package(
     _export_drc_record(pkg, cli, pcb, sch, out, strict=strict_drc)
 
     # --- gerbers ------------------------------------------------------------
-    gerber_dir = out / "gerbers"
-    gerber_dir.mkdir(exist_ok=True)
-    res = cli.export_gerbers(pcb, gerber_dir, check_zones=refill_zones)
+    extra_layers = list(extra_gerber_layers)
+
+    def _inspect_gerbers(d: Path) -> None:
+        from silkrein.fab import fab_gerber_layers
+        _check_zone_refill(pkg, cli, pcb, d, refill_zones)
+        fab_gerber_layers.add_to_package(pkg, pcb, d, extra_layers)
+
+    res, files = fab_run_files.export_dir(
+        out / "gerbers", lambda d: cli.export_gerbers(
+            pcb, d, check_zones=refill_zones, extra_layers=extra_layers),
+        inspect=_inspect_gerbers)
     if _expect_ok(res, pkg, "export_gerbers"):
-        _record_dir(pkg, gerber_dir, "gerbers")
-        _check_zone_refill(pkg, cli, pcb, gerber_dir, refill_zones)
+        _record_all(pkg, files, "gerbers")
 
     # --- drill --------------------------------------------------------------
     # Request the hit-count report + PDF map alongside the Excellon files so
     # the `drill/` directory is self-describing for fab review — the report
     # is the standard "how many 0.3 mm PTH vias do you have" artifact every
     # CM asks for.
-    drill_dir = out / "drill"
-    drill_dir.mkdir(exist_ok=True)
-    res = cli.export_drill(
-        pcb, drill_dir, generate_map=True, generate_report=True,
-    )
+    res, files = fab_run_files.export_dir(
+        out / "drill", lambda d: cli.export_drill(
+            pcb, d, generate_map=True, generate_report=True))
     if _expect_ok(res, pkg, "export_drill"):
-        _record_dir(pkg, drill_dir, "drill")
+        _record_all(pkg, files, "drill")
 
     # --- pick-and-place: DNP / BOM flags follow the schematic (SR-2607) -------
     # ``asm_pcb`` is the board, or a staged copy whose footprint flags were
@@ -933,7 +1002,7 @@ def export_fab_package(
                 if variant == "jlcpcb" and jlc_catalog:
                     _apply_jlc_bom_enrichment(pkg, spec_file, jlc_lookup)
                 _record(pkg, spec_file, "bom")
-    _export_vendor_boms(pkg, cli, sch, out, requested_variants, bom_columns)
+    _export_vendor_boms(pkg, cli, sch, out, requested_variants, bom_columns, pcb)
 
     # --- PDF fab drawings ---------------------------------------------------
     pcb_pdf = out / "pcb.pdf"
@@ -963,7 +1032,10 @@ def export_fab_package(
 
     # --- panel (issue SR-759) -------------------------------------------------
     if panel is not None:
-        _export_panel(pkg, cli, asm_pcb, out, panel, project_name)
+        _export_panel(pkg, cli, asm_pcb, out, panel, project_name, extra_layers)
+    if pos_variants:
+        from silkrein.fab.fab_placement import add_to_package as add_placement
+        add_placement(pkg, asm_pcb, out, pos_variants)
     fab_dnp.cleanup(asm_pcb, pcb)
 
     # --- safety-spacing evidence (issue SR-752) -------------------------------
@@ -980,6 +1052,10 @@ def export_fab_package(
     if note is not None:
         _record(pkg, note, "stackup")
 
+    # --- files in out_dir that this run did not write (#690) ------------------
+    zip_path = out / f"{project_name}.zip" if zip_bundle else None
+    fab_run_files.note_unlisted(pkg, zip_path)
+
     # --- manifest -----------------------------------------------------------
     manifest = _build_manifest(pkg, cli, project_name, sch, pcb)
     pkg.manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
@@ -993,16 +1069,8 @@ def export_fab_package(
     _record(pkg, readme_path, "meta")
 
     # --- optional zip -------------------------------------------------------
-    if zip_bundle:
-        zip_path = out / f"{project_name}.zip"
-        if zip_path.exists():
-            zip_path.unlink()
-        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-            for root in (out,):
-                for p in sorted(root.rglob("*")):
-                    if p.is_file() and p != zip_path:
-                        zf.write(p, p.relative_to(out).as_posix())
-        pkg.zip_path = zip_path
+    if zip_path is not None:
+        pkg.zip_path = fab_run_files.write_zip(pkg, zip_path)
 
     return pkg
 
@@ -1012,16 +1080,22 @@ def export_fab_package(
 # file is for. Order matches the typical fab submission checklist.
 _CATEGORY_DESCRIPTIONS: dict[str, str] = {
     "gerbers": (
-        "Copper / soldermask / silkscreen / fab / edge-cut layers in Gerber "
-        "RS-274X format. Every layer the board carries, one file per layer."
+        "Copper / soldermask / paste / silkscreen / Edge.Cuts layers in Gerber "
+        "RS-274X format, one file per layer, plus any layer the export was asked "
+        "to add. manifest.json's `gerber_layers` lists them, and names a layer "
+        "the board uses that has no file here."
     ),
     "drill": (
-        "Excellon-format drill files for plated and non-plated holes, plus "
-        "a human-readable drill map if emitted."
+        "Excellon drill files: `-PTH.drl` has the plated holes, `-NPTH.drl` the "
+        "non-plated ones (written even when the board has none). Send both. The "
+        "PDF maps and the hit-count report (`.rpt`) are for people."
     ),
     "pos": (
         "Pick-and-place CSV with X/Y/rotation/layer per component. "
-        "mm units, drill-file origin. Parts the schematic marks DNP or "
+        "mm units, page origin like the gerbers and drill files. "
+        "pick_and_place.<vendor>.csv is the same parts in that vendor's "
+        "columns; manifest.json's `pos_reports` names the footprints whose "
+        "rotation has no sourced offset. Parts the schematic marks DNP or "
         "excludes from the BOM are excluded — the same parts the vendor BOMs "
         "leave out; manifest.json's `dnp_reconcile` names any "
         "the board's own footprint flags disagreed on."
@@ -1068,11 +1142,13 @@ _CATEGORY_DESCRIPTIONS: dict[str, str] = {
     "panel_gerbers": (
         "Gerbers of the PANEL, not the single board. One board image per "
         "copy plus the rails; the Edge.Cuts layer carries the routed streets "
-        "and the tabs that interrupt them."
+        "and the tabs that interrupt them; V-score lines are in the "
+        "User_Comments file."
     ),
     "panel_drill": (
-        "Excellon drill for the panel: the board's own holes replicated per "
-        "copy, plus the mouse-bite perforations and the rail tooling holes."
+        "Excellon drill for the panel, `-PTH.drl` and `-NPTH.drl`: the board's "
+        "own holes replicated per copy, plus the mouse-bite perforations and the "
+        "rail tooling holes."
     ),
     "panel_pos": (
         "Pick-and-place for the PANEL — one row per component per copy, with "
@@ -1098,7 +1174,8 @@ _CATEGORY_DESCRIPTIONS: dict[str, str] = {
         "KiCad's DRC report of the exported board, from "
         "`kicad-cli pcb drc --schematic-parity --refill-zones`. "
         "manifest.json's `drc` key carries the counts and the verdict: "
-        "`pass` means zero DRC errors and zero unconnected items."
+        "`pass` means zero DRC errors and zero unconnected items, "
+        "`incomplete` the same with a check set to ignore in the project."
     ),
     "meta": (
         "Bundle metadata: manifest.json carries a per-file SHA-256 so "
@@ -1234,6 +1311,9 @@ def _build_manifest(
            if pkg.dnp_reconcile is not None else {}),
         # SR-2555 — the fab stackup by name, or that it could not be determined.
         **({"stackup": pkg.stackup} if pkg.stackup is not None else {}),
+        # #708 — which layers have a gerber, and which the board uses without one.
+        **({"gerber_layers": pkg.gerber_layers}
+           if pkg.gerber_layers is not None else {}),
         # SR-2588 — file checks of the opt-in interchange exports.
         **({"interchange": pkg.interchange}
            if pkg.interchange is not None else {}),
@@ -1245,4 +1325,10 @@ def _build_manifest(
         # #470 — digikey / mouser / pcbway / generic BOM reports.
         **({"bom_reports": pkg.bom_reports}
            if pkg.bom_reports is not None else {}),
+        # #690 — found in the folder, not written by this export.
+        **({"unlisted_files": pkg.unlisted_files}
+           if pkg.unlisted_files else {}),
+        # #707 — vendor placement files: offsets applied, footprints without one.
+        **({"pos_reports": pkg.pos_reports}
+           if pkg.pos_reports is not None else {}),
     }

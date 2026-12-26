@@ -23,6 +23,13 @@ checker-dual in this package: the input board is never modified, the output is
 a sibling file, the graded rules are re-run **before and after**, and
 ``after.status == "pass"`` is the gate — not the fact that a zone was written.
 
+A **ceramic chip** antenna has neither a drawn radiator nor a ``Dwgs.User``
+outline: its keep-out is the vendor's clearance rectangle, which only the
+catalog knows. ``mpn`` sizes the area from it
+(:func:`~silkrein.em.openems.chip_antenna_static.chip_antenna_keepout_rect`),
+and with no other reference an area already drawn over the antenna is never
+made smaller — the pad box used to replace a correct 4 x 6.5 mm clearance.
+
 Two things here are not in the fence's shape, and both are load-bearing:
 
 * **The rectangle is the union of the vendor hint and the radiator**, not the
@@ -40,7 +47,9 @@ Two things here are not in the fence's shape, and both are load-bearing:
 """
 from __future__ import annotations
 
+import math
 import re
+from collections.abc import Callable
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -53,7 +62,9 @@ from silkrein.authoring.project_file import ensure_project_file
 from silkrein.core import sexpr
 from silkrein.core.analysis.pdn_parse import pad_rect_of
 from silkrein.core.drc import DRC_COULD_NOT_RUN
+from silkrein.core.run_report import read_report
 from silkrein.core.unrun_check import check_error_warnings, unrun
+from silkrein.core.zone_ids import changed_warning
 from silkrein.layout.authoring.pcb.zones import _emit_keepout_zone
 
 #: Default rule-area name. Matches the name the asset-tag experiment script
@@ -96,8 +107,10 @@ def _antenna_boxes(pcb_path: Path, pcb: dict, antenna_ref: str) -> dict:
     doc = sexpr.load(pcb_path)
     copper = pcb["copper_layers"]
     radiator = None
+    drawn = False
     for g in _parse_graphic_polys(doc, copper):
         if g.owner == antenna_ref:
+            drawn = True
             radiator = _merge(radiator, _bbox(g.outline))
     for (ref, _pad), pad in pcb["pads"].items():
         if ref != antenna_ref:
@@ -108,10 +121,12 @@ def _antenna_boxes(pcb_path: Path, pcb: dict, antenna_ref: str) -> dict:
     for g in _parse_graphic_polys(doc, copper, layers=("Dwgs.User",)):
         if g.owner == antenna_ref:
             hint = _merge(hint, _bbox(g.outline))
-    return {"radiator": radiator, "hint": hint}
+    return {"radiator": radiator, "hint": hint, "drawn": drawn}
 
 
-def _strip_keepout_zones(text: str, rect: tuple) -> tuple[str, list[dict]]:
+def _strip_keepout_zones(text: str, rect: tuple,
+                         removable: Callable[[dict], bool] = lambda _area: True,
+                         ) -> tuple[str, list[dict]]:
     """Remove every ``(zone …)`` that bars ``copperpour`` and overlaps ``rect``.
 
     Matched on the block's own **geometry**, not on its ``(name …)``: a rule
@@ -135,7 +150,7 @@ def _strip_keepout_zones(text: str, rect: tuple) -> tuple[str, list[dict]]:
             return out, removed
         block = out[start:end]
         area = _keepout_area_of(block)
-        if area is None or not _overlaps(area["bbox"], rect):
+        if area is None or not _overlaps(area["bbox"], rect) or not removable(area):
             at = start + 5
             continue
         head = out.rfind("\n", 0, start)
@@ -208,6 +223,7 @@ def generate_antenna_keepout(
     antenna_ref: str,
     out_pcb: Path | str | None = None,
     rect_mm: tuple | None = None,
+    mpn: str | None = None,
     margin_mm: float = 0.0,
     name: str = DEFAULT_KEEPOUT_NAME,
     layers: list[str] | None = None,
@@ -253,11 +269,19 @@ def generate_antenna_keepout(
     The rectangle, in order of precedence:
 
     1. an explicit ``rect_mm`` ``(x0, y0, x1, y1)``;
-    2. the union of the footprint's ``Dwgs.User`` recommendation and the
+    2. with ``mpn`` (a catalog chip antenna, ``find_antennas``): the vendor's
+       clearance rectangle placed on the chip, slid and stretched to the board
+       edge it sits at, or the area already drawn when that is at least as
+       large. ``chip_clearance_before`` / ``_after`` grade both boards against
+       the catalog, and only areas wholly inside the new one are replaced. A
+       pads-only footprint whose Value or MPN is in the catalog needs no
+       ``mpn``; one that is not, with nothing drawn over it, is refused — the
+       pad box is not a clearance;
+    3. the union of the footprint's ``Dwgs.User`` recommendation and the
        radiator's own bbox — the default, and what makes both rules pass;
-    3. the radiator bbox alone when the footprint ships no recommendation,
-       with a warning. That is a gap in the footprint, not a clean bill: C2
-       reports ``skipped``, which is not a pass.
+    4. the radiator bbox (or the area already drawn over it, if larger) when
+       the footprint ships no recommendation, with a warning. That is a gap in
+       the footprint, not a clean bill: C2 reports ``skipped``, not a pass.
 
     ``margin_mm`` expands it. Leave it at zero unless you mean it — for an
     inverted-F the ground plane is the **counterpoise**, not background, so
@@ -281,9 +305,9 @@ def generate_antenna_keepout(
     pcb_path = Path(pcb_path).resolve()
     flags = {"tracks": tracks or "not_allowed", "vias": vias, "pads": pads,
              "copperpour": copperpour, "footprints": footprints}
-    refusal = _refuse(pcb_path, flags, margin_mm)
+    refusal = _refuse(pcb_path, flags, margin_mm, rect_mm)
     if refusal:
-        return {"ok": False, "reason": refusal}
+        return {"ok": False, "reason": refusal, "error": refusal}
 
     warnings: list[str] = []
     pcb = _parse_pcb(pcb_path)
@@ -293,53 +317,30 @@ def generate_antenna_keepout(
     use_layers = list(layers) if layers else copper
     unknown = [ly for ly in use_layers if ly not in copper]
     if unknown:
-        return {"ok": False, "reason": (
-            f"layers {unknown} are not copper layers on this board "
-            f"({copper})")}
+        reason = f"layers {unknown} are not copper layers on this board ({copper})"
+        return {"ok": False, "reason": reason, "error": reason}
     if set(use_layers) != set(copper):
         warnings.append(
             f"keep-out drawn on {use_layers} only — antenna_keepout_declared "
             f"requires every copper layer ({copper}), so it will still fail. "
             f"A pour on an uncovered layer sits directly under the radiator")
 
-    rect, source, rect_warnings, reason = _resolve_rect(
-        geo, antenna_ref, rect_mm, margin_mm, overreach_tol_mm)
+    chip, chip_warnings, reason = _chip_part(pcb_path, antenna_ref, mpn, geo, rect_mm)
     if reason:
-        return {"ok": False, "reason": reason}
+        return {"ok": False, "reason": reason, "error": reason}
+    warnings.extend(chip_warnings)
+    rect, source, rect_warnings, reason = _resolve_rect(
+        geo, antenna_ref, rect_mm, margin_mm, overreach_tol_mm,
+        chip=chip, drawn=_drawn_over(pcb, geo["radiator"]))
+    if reason:
+        return {"ok": False, "reason": reason, "error": reason}
     warnings.extend(rect_warnings)
 
-    # --- nets excused from the DRU rule ----------------------------------
-    if allow_nets is not None:
-        allow = [str(n) for n in allow_nets]
-    else:
-        found = {pcb["net_names"].get(pad.net_id)
-                 for (ref, _n), pad in pcb["pads"].items()
-                 if ref == antenna_ref and pad.net_id is not None}
-        found -= set(reference_nets)
-        found.discard(None)
-        allow = sorted(found)
-
-    # --- replace stale copper-barring areas over the same ground ---------
-    text = pcb_path.read_text()
-    removed: list[dict] = []
-    if replace_existing:
-        text, removed = _strip_keepout_zones(text, rect)
-        if removed:
-            warnings.append(
-                f"replaced {len(removed)} overlapping copperpour rule "
-                f"area(s): {[r['name'] or '<unnamed>' for r in removed]}. "
-                f"antenna_keepout_matches_footprint merges the bbox of every "
-                f"such area on the board, so leaving one in place would keep "
-                f"the rule failing however right the new area is")
-    else:
-        kept = [k for k in pcb.get("keepouts", [])
-                if k.blocks_copperpour and _bbox(k.outline)
-                and _overlaps(_bbox(k.outline), rect)]
-        if kept:
-            warnings.append(
-                f"{len(kept)} existing copperpour rule area(s) overlap the new "
-                f"one and replace_existing is off — their bboxes still merge "
-                f"into what antenna_keepout_matches_footprint grades")
+    allow = ([str(n) for n in allow_nets] if allow_nets is not None
+             else _signal_nets(pcb, antenna_ref, reference_nets))
+    text, removed = _clear_old_areas(
+        pcb_path.read_text(), pcb, rect, replace=replace_existing, warnings=warnings,
+        removable=_replaceable(rect, use_layers, copper) if chip else lambda _area: True)
 
     zone, zone_flags = _keepout_zone(
         name, rect, use_layers, flags, open_tracks_for=(
@@ -375,6 +376,8 @@ def generate_antenna_keepout(
         },
         "warnings": warnings,
     }
+    if chip:
+        result["mpn"] = chip["entry"].mpn
     if write_dru:
         dru, dru_warnings = _write_dru(
             pcb_path, out, name, removed,
@@ -393,11 +396,50 @@ def generate_antenna_keepout(
                      "overreach_tol_mm": overreach_tol_mm}
         result["rules_before"] = antenna_keepout_report(pcb_path, **report_kw)
         result["rules_after"] = antenna_keepout_report(out, **report_kw)
+        if chip:
+            warnings.extend(_grade_chip(result, chip, pcb_path, out, antenna_ref))
     if drc:
         result.update(_drc_delta(
             pcb_path, out, refilled=result["zone_refill"]["refilled"]))
 
     return result
+
+
+def _signal_nets(pcb: dict, antenna_ref: str, reference_nets: tuple) -> list[str]:
+    """The antenna's own signal nets: the ones excused from the DRU rule."""
+    found = {pcb["net_names"].get(pad.net_id)
+             for (ref, _n), pad in pcb["pads"].items()
+             if ref == antenna_ref and pad.net_id is not None}
+    return sorted(found - set(reference_nets) - {None})
+
+
+def _clear_old_areas(text: str, pcb: dict, rect: tuple, *, replace: bool,
+                     removable, warnings: list[str]) -> tuple[str, list[dict]]:
+    """Take out the copper-barring areas over the same ground, or say they stay."""
+    kept = [k for k in pcb.get("keepouts", [])
+            if k.blocks_copperpour and _bbox(k.outline)
+            and _overlaps(_bbox(k.outline), rect)]
+    if replace:
+        text, removed = _strip_keepout_zones(text, rect, removable)
+        if len(kept) > len(removed):
+            warnings.append(
+                f"{len(kept) - len(removed)} rule area(s) that overlap the new one and "
+                f"reach past it (or cover other layers) stay: remove them by hand if they "
+                f"were this antenna's")
+        if removed:
+            warnings.append(
+                f"replaced {len(removed)} overlapping copperpour rule "
+                f"area(s): {[r['name'] or '<unnamed>' for r in removed]}. "
+                f"antenna_keepout_matches_footprint merges the bbox of every "
+                f"such area on the board, so leaving one in place would keep "
+                f"the rule failing however right the new area is")
+        return text, removed
+    if kept:
+        warnings.append(
+            f"{len(kept)} existing copperpour rule area(s) overlap the new "
+            f"one and replace_existing is off — their bboxes still merge "
+            f"into what antenna_keepout_matches_footprint grades")
+    return text, []
 
 
 def _keepout_zone(name: str, rect: tuple, layers: list[str], flags: dict, *,
@@ -443,7 +485,11 @@ def _entering_feeds(pcb: dict, rect: tuple, layers: list[str], allow: list[str])
     return sorted(out)
 
 
-def _refuse(pcb_path: Path, flags: dict, margin_mm: float) -> str | None:
+def _bad_number(v) -> bool:
+    return isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+
+
+def _refuse(pcb_path: Path, flags: dict, margin_mm: float, rect_mm=None) -> str | None:
     """The reason this call cannot proceed, or None. Argument shape only —
     anything about the board's own geometry is the rectangle's problem."""
     if not pcb_path.exists():
@@ -452,13 +498,140 @@ def _refuse(pcb_path: Path, flags: dict, margin_mm: float) -> str | None:
         if val not in ("allowed", "not_allowed"):
             return (f"keepout flag {key}={val!r} must be 'allowed' or "
                     "'not_allowed'")
-    if margin_mm < 0:
-        return "margin_mm must be >= 0"
+    if _bad_number(margin_mm) or margin_mm < 0:
+        return f"margin_mm must be a number of mm >= 0, got {margin_mm!r}"
+    if rect_mm is not None and (not isinstance(rect_mm, (list, tuple)) or len(rect_mm) != 4
+                                or any(_bad_number(v) for v in rect_mm)):
+        return f"rect_mm must be four finite numbers [x0, y0, x1, y1] in mm, got {rect_mm!r}"
     return None
 
 
+def _chip_part(pcb_path: Path, antenna_ref: str, mpn: str | None, geo: dict,
+               rect_mm) -> tuple[dict | None, list[str], str | None]:
+    """``(chip, warnings, reason)``: the catalog part ``antenna_ref`` is.
+
+    ``mpn`` names it. Without one, only a footprint that is nothing but pads
+    with no recommended outline is looked up, by its own Value / MPN fields:
+    that is a chip antenna, and its clearance is in no file on this board."""
+    from silkrein.em.openems.chip_antenna import resolve_entry
+    from silkrein.em.openems.chip_antenna_static import (
+        _footprint_node,
+        _property,
+        chip_board_facts,
+        chip_land_mismatch,
+    )
+
+    if geo["radiator"] is None or (mpn is None and (
+            geo["drawn"] or geo["hint"] is not None or rect_mm is not None)):
+        return None, [], None
+    warnings: list[str] = []
+    entry = None
+    if mpn is not None:
+        try:
+            entry = resolve_entry(mpn)
+        except ValueError as exc:
+            return None, [], str(exc)
+        if entry.antenna_type != "chip":
+            return None, [], (f"{entry.mpn} is a cabled {entry.antenna_type} antenna: it is not "
+                              f"mounted on the board and has no keep-out there")
+    else:
+        fp = _footprint_node(sexpr.load(pcb_path), antenna_ref)
+        for key in ("MPN", "Value", "Manufacturer Part Number"):
+            val = (_property(fp, key) or "").strip()
+            try:
+                entry = resolve_entry(val) if val else None
+            except ValueError:
+                continue
+            if entry is not None:
+                warnings.append(f"{antenna_ref}'s {key} names catalog part {entry.mpn}: its "
+                                f"clearance is used (pass mpn to choose another)")
+                break
+    if entry is None:
+        return None, [], None
+    facts = chip_board_facts(pcb_path, antenna_ref, entry)
+    if facts["chip"] is None and rect_mm is None:
+        why = "; ".join(facts["warnings"]) or "its pads give no body axis"
+        return None, [], f"{antenna_ref}: cannot place {entry.mpn}'s clearance ({why})"
+    if (note := chip_land_mismatch(facts["pads_bbox"], entry, antenna_ref)):
+        warnings.append(note)
+    return {"entry": entry, "facts": facts}, warnings, None
+
+
+def _drawn_over(pcb: dict, radiator: tuple | None) -> tuple | None:
+    """The merged box of the pour-barring areas that cover the antenna's centre."""
+    if radiator is None:
+        return None
+    cx, cy = (radiator[0] + radiator[2]) / 2.0, (radiator[1] + radiator[3]) / 2.0
+    out = None
+    for k in pcb.get("keepouts", []):
+        box = _bbox(k.outline) if k.blocks_copperpour else None
+        if box and box[0] <= cx <= box[2] and box[1] <= cy <= box[3]:
+            out = _merge(out, box)
+    return out
+
+
+def _contains(outer: tuple, inner: tuple, tol: float = 1e-3) -> bool:
+    return (outer[0] <= inner[0] + tol and outer[1] <= inner[1] + tol
+            and outer[2] >= inner[2] - tol and outer[3] >= inner[3] - tol)
+
+
+def _replaceable(rect: tuple, layers: list[str], copper: list[str]) -> Callable[[dict], bool]:
+    """Which old areas the new one makes redundant: those it covers, on every
+    layer they had. Dropping any other would un-clear board nobody asked about."""
+    def covered(area: dict) -> bool:
+        had = set(copper) if "*.Cu" in area["layers"] else set(area["layers"]) & set(copper)
+        return had <= set(layers) and _contains(rect, area["bbox"])
+    return covered
+
+
+def _chip_rect(chip: dict, geo: dict, drawn: tuple | None) -> tuple[tuple, str, list[str]]:
+    """``(rect, source, warnings)`` for a catalog chip; ``ValueError`` when the
+    catalog rectangle is unknown or does not fit the board."""
+    from silkrein.em.openems.chip_antenna_static import (
+        _rule_clearance,
+        chip_antenna_keepout_rect,
+    )
+
+    facts, entry = chip["facts"], chip["entry"]
+    if drawn is not None and entry.ground_clearance is None:
+        return (_merge(drawn, geo["radiator"]), "existing_area",
+                [(f"the catalog records no clearance rectangle for {entry.mpn}: the area "
+                  f"already drawn is kept, unchecked")])
+    if drawn is not None and _rule_clearance(
+            {**facts, "clearance": list(drawn),
+             "clearance_layers": facts["copper_layers"]}, entry)["status"] == "pass":
+        return (_merge(drawn, geo["radiator"]), "existing_area_meets_catalog",
+                [(f"the area already drawn is at least {entry.mpn}'s catalog clearance: "
+                  f"kept at its own size, as one rectangle")])
+    pose = facts["chip"]
+    want = tuple(chip_antenna_keepout_rect(
+        entry, tuple(pose["centre"]), 0.0 if pose["axis"] == "x" else 90.0,
+        facts["board_bbox"]))
+    notes = ([] if facts["board_bbox"] else
+             [("no Edge.Cuts outline: the clearance is centred on the chip, not fitted "
+               "to a board edge")])
+    return _merge(_merge(want, geo["radiator"]), drawn), "catalog_clearance", notes
+
+
+def _grade_chip(result: dict, chip: dict, pcb_in: Path, out: Path,
+                antenna_ref: str) -> list[str]:
+    """Grade both boards' clearance against the catalog; warn if the output fails."""
+    from silkrein.em.openems.chip_antenna_static import _rule_clearance, chip_board_facts
+
+    entry = chip["entry"]
+    for key, path in (("chip_clearance_before", pcb_in), ("chip_clearance_after", out)):
+        facts = (chip["facts"] if path == pcb_in
+                 else chip_board_facts(path, antenna_ref, entry))
+        result[key] = _rule_clearance(facts, entry)
+    after = result["chip_clearance_after"]
+    if after["status"] != "fail":
+        return []
+    return [f"the new area FAILS {entry.mpn}'s catalog clearance: {after['note']}"]
+
+
 def _resolve_rect(geo: dict, antenna_ref: str, rect_mm, margin_mm: float,
-                  overreach_tol_mm: float):
+                  overreach_tol_mm: float, *, chip: dict | None = None,
+                  drawn: tuple | None = None):
     """``(rect, source, warnings, reason)`` for the area to draw.
 
     The precedence — explicit, then hint ∪ radiator, then radiator alone — is
@@ -476,9 +649,27 @@ def _resolve_rect(geo: dict, antenna_ref: str, rect_mm, margin_mm: float,
             f"{antenna_ref!r} — check the reference designator, or pass "
             f"rect_mm explicitly. A library antenna's radiator is an fp_poly "
             f"carrying no net, so it cannot be found by net name")
+    elif chip is not None:
+        try:
+            rect, source, notes = _chip_rect(chip, geo, drawn)
+        except ValueError as exc:
+            return None, None, warnings, str(exc)
+        warnings.extend(notes)
     elif geo["hint"] is not None:
         rect = _merge(geo["hint"], geo["radiator"])
         source = "footprint_hint_union_radiator"
+    elif drawn is not None and not _contains(geo["radiator"], drawn):
+        rect = _merge(drawn, geo["radiator"])
+        source = "existing_area"
+        warnings.append(
+            f"footprint of {antenna_ref} ships no Dwgs.User outline, so nothing here "
+            f"says the area already drawn is wrong: it is kept at its size, grown to "
+            f"cover the radiator. For a chip antenna pass mpn to size it from the catalog")
+    elif not geo["drawn"]:
+        return None, None, warnings, (
+            f"{antenna_ref} is pads only, with no Dwgs.User outline: a chip antenna. Its "
+            f"pad box is not a clearance. Pass mpn (find_antennas lists the catalog), "
+            f"or rect_mm read off the vendor's drawing")
     else:
         rect = geo["radiator"]
         source = "radiator_bbox"
@@ -495,7 +686,7 @@ def _resolve_rect(geo: dict, antenna_ref: str, rect_mm, margin_mm: float,
     if rect[2] - rect[0] <= 0 or rect[3] - rect[1] <= 0:
         return None, None, warnings, f"degenerate rectangle {rect}"
 
-    if geo["hint"] is not None:
+    if geo["hint"] is not None and chip is None:
         hx0, hy0, hx1, hy1 = geo["hint"]
         over = max(hx0 - rect[0], hy0 - rect[1],
                    rect[2] - hx1, rect[3] - hy1, 0.0)
@@ -562,7 +753,9 @@ def _refill_output(pcb_in: Path, out: Path) -> dict:
     except Exception as exc:  # no kicad-cli, detached board, …
         return unrun(exc, expected=DRC_COULD_NOT_RUN, key="refilled",
                      what="antenna keep-out refill")
-    return {"refilled": True, "zone_fills": getattr(res, "zone_fills", None)}
+    ids = getattr(res, "zone_ids", None)
+    return {"refilled": True, "zone_fills": getattr(res, "zone_fills", None),
+            **({"zone_ids": ids} if ids else {})}
 
 
 def _carry_project_then_refill(result: dict, pcb_in: Path, out: Path,
@@ -594,7 +787,9 @@ def _apply_refill(result: dict, pcb_in: Path, out: Path, dropped: list[dict],
     """Refill the saved board unless told not to; record it; return warnings."""
     result["zone_refill"] = (_refill_output(pcb_in, out) if refill else
                              {"refilled": False, "reason": "refill=False"})
+    ids = result["zone_refill"].get("zone_ids")
     return [*_fill_warnings(dropped, result["zone_refill"]),
+            *([changed_warning(out.name, ids["renumbered"])] if ids else []),
             *check_error_warnings(result["zone_refill"], "zone refill of the saved board")]
 
 
@@ -651,9 +846,9 @@ def _drc_delta(pcb_in: Path, out: Path, *, refilled: bool = False) -> dict:
         after = cli.drc(staged, report_path=work / "after.drc.json",
                         schematic_parity=False, rules_from=staged)
     return {
-        "drc_delta": _simple_drc_delta(before.report or {}, after.report or {}),
-        "drc_before": before.report,
-        "drc_after": after.report,
+        "drc_delta": _simple_drc_delta(read_report(before), read_report(after)),
+        "drc_before": read_report(before),
+        "drc_after": read_report(after),
         # Which board ``drc_after`` graded: the file on disk, or a refilled
         # copy of it that was thrown away (only when the refill was skipped).
         "drc_after_graded": graded,

@@ -10,6 +10,7 @@ from typing import Optional
 from ..pcb_writer import PartSpec
 from . import footprint_geom as geom
 from .placer_legalize import _legalize
+from .two_sides import side_map
 
 # --- Phase 15 slice 4 P2: self-tuning global-placement clearance -----------
 
@@ -23,10 +24,13 @@ def _count_courtyard_overlaps(parts, positions, rotations) -> int:
         p, at=positions[p.ref], rot_deg=rotations.get(p.ref, p.rotation_deg))
         for p in parts}
     plist = list(parts)
+    sides = side_map(plist)
     n = 0
     for i in range(len(plist)):
         ra = rects[plist[i].ref]
         for j in range(i + 1, len(plist)):
+            if sides is not None and sides.apart(plist[i].ref, plist[j].ref):
+                continue
             if geom.aabb_overlap_area(ra, rects[plist[j].ref]) > OVERLAP_EPS_MM2:
                 n += 1
     return n
@@ -47,10 +51,13 @@ def _total_courtyard_overlap_area(parts, positions, rotations) -> float:
         p, at=positions[p.ref], rot_deg=rotations.get(p.ref, p.rotation_deg))
         for p in parts}
     plist = list(parts)
+    sides = side_map(plist)
     total = 0.0
     for i in range(len(plist)):
         ra = rects[plist[i].ref]
         for j in range(i + 1, len(plist)):
+            if sides is not None and sides.apart(plist[i].ref, plist[j].ref):
+                continue
             total += geom.aabb_overlap_area(ra, rects[plist[j].ref])
     return total
 

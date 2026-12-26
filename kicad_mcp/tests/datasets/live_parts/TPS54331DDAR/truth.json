@@ -1,0 +1,643 @@
+{
+ "part": "TPS54331",
+ "order_code": "TPS54331DDAR",
+ "status": "active",
+ "status_page": 29,
+ "datasheet": {
+  "title": "TPS54331 3-A, 28-V Input, Step Down DC-DC Converter With Eco-mode",
+  "doc_number": "SLVS839H",
+  "revision": "H (October 2023)",
+  "pages": 41
+ },
+ "package": {
+  "code": "DDA",
+  "drawing_number": "4202561/F 12/11 (outline); 4206322-5/L 05/12 (thermal pad); 4208951-5/D 04/12 (land pattern)",
+  "name": "DDA (R-PDSO-G8) PowerPAD plastic small outline (SO PowerPAD / HSOIC), 8 pins",
+  "pin_count": 8,
+  "order_code_page": 29,
+  "outline_pages": [
+   35,
+   36
+  ],
+  "land_pattern_pages": [
+   37
+  ],
+  "stencil_pages": [
+   37
+  ],
+  "note": "Pages 38-40 are the D0008A (plain SOIC, D package) drawings and do not apply. Page 34 is a generic DDA 8 view."
+ },
+ "outline": {
+  "units": "mm",
+  "outline_views_numbered": "top",
+  "dims": [
+   {
+    "symbol": "",
+    "meaning": "body length (X)",
+    "min": 4.8,
+    "nom": null,
+    "max": 5.0,
+    "page": 35,
+    "note": "excludes mold flash up to 0.15"
+   },
+   {
+    "symbol": "",
+    "meaning": "body width (Y)",
+    "min": 3.8,
+    "nom": null,
+    "max": 4.0,
+    "page": 35,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "overall width lead tip to lead tip",
+    "min": 5.8,
+    "nom": null,
+    "max": 6.2,
+    "page": 35,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "lead pitch, basic",
+    "min": null,
+    "nom": 1.27,
+    "max": null,
+    "page": 35,
+    "note": "boxed (basic)"
+   },
+   {
+    "symbol": "",
+    "meaning": "lead width",
+    "min": 0.31,
+    "nom": null,
+    "max": 0.51,
+    "page": 35,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "lead thickness",
+    "min": null,
+    "nom": 0.2,
+    "max": null,
+    "page": 35,
+    "note": "0,20 NOM"
+   },
+   {
+    "symbol": "",
+    "meaning": "foot length",
+    "min": 0.4,
+    "nom": null,
+    "max": 1.27,
+    "page": 35,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "package height",
+    "min": null,
+    "nom": null,
+    "max": 1.7,
+    "page": 35,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "standoff",
+    "min": 0.0,
+    "nom": null,
+    "max": 0.15,
+    "page": 35,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "gage plane height, basic",
+    "min": null,
+    "nom": 0.25,
+    "max": null,
+    "page": 35,
+    "note": "boxed"
+   },
+   {
+    "symbol": "",
+    "meaning": "foot angle, degrees",
+    "min": 0,
+    "nom": null,
+    "max": 8,
+    "page": 35,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "coplanarity",
+    "min": null,
+    "nom": null,
+    "max": 0.1,
+    "page": 35,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "exposed thermal pad length (X)",
+    "min": 2.49,
+    "nom": null,
+    "max": 3.0,
+    "page": 36,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "exposed thermal pad width (Y)",
+    "min": 1.67,
+    "nom": null,
+    "max": 2.13,
+    "page": 36,
+    "note": ""
+   }
+  ]
+ },
+ "land_pattern": {
+  "printed": true,
+  "page": 37,
+  "drawing_view": "top",
+  "numbers_printed": false,
+  "pads": [
+   {
+    "number": "1",
+    "x": -1.905,
+    "y": 2.875,
+    "w": 0.5,
+    "h": 2.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "2",
+    "x": -0.635,
+    "y": 2.875,
+    "w": 0.5,
+    "h": 2.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "3",
+    "x": 0.635,
+    "y": 2.875,
+    "w": 0.5,
+    "h": 2.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "4",
+    "x": 1.905,
+    "y": 2.875,
+    "w": 0.5,
+    "h": 2.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "5",
+    "x": 1.905,
+    "y": -2.875,
+    "w": 0.5,
+    "h": 2.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "6",
+    "x": 0.635,
+    "y": -2.875,
+    "w": 0.5,
+    "h": 2.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "7",
+    "x": -0.635,
+    "y": -2.875,
+    "w": 0.5,
+    "h": 2.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "8",
+    "x": -1.905,
+    "y": -2.875,
+    "w": 0.5,
+    "h": 2.2,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "9",
+    "x": 0,
+    "y": 0,
+    "w": 4.89,
+    "h": 2.94,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": "copper; solder mask defined, mask opening 3.0 x 2.13 centred"
+   }
+  ],
+  "exposed_pad": {
+   "number": "9",
+   "copper_w": 4.89,
+   "copper_h": 2.94,
+   "mask_w": 3.0,
+   "mask_h": 2.13,
+   "note": "Solder mask defined pad: hatched area is 'solder mask over copper'. Signal pads are non solder mask defined, mask opening 0.07 all around."
+  },
+  "thermal_vias": {
+   "count": 6,
+   "drill": 0.3,
+   "positions": [
+    [
+     -1.5,
+     -0.75
+    ],
+    [
+     0,
+     -0.75
+    ],
+    [
+     1.5,
+     -0.75
+    ],
+    [
+     -1.5,
+     0.75
+    ],
+    [
+     0,
+     0.75
+    ],
+    [
+     1.5,
+     0.75
+    ]
+   ],
+   "optional": null,
+   "note": "6xØ0,3; spacing 4x1,5 horizontal, 3x1,5 vertical, drawn symmetric about the pad centre. 'Via pattern and copper pad size may vary depending on layout constraints'. The outer vias sit on the mask-opening edge."
+  },
+  "paste": {
+   "stencil_thickness": 0.127,
+   "openings": [
+    {
+     "x": 0,
+     "y": 0,
+     "w": 3.0,
+     "h": 2.13,
+     "count": 1,
+     "note": "pad 9"
+    },
+    {
+     "x": -1.905,
+     "y": 2.875,
+     "w": 0.45,
+     "h": 2.15,
+     "count": 1,
+     "note": "pad 1"
+    },
+    {
+     "x": -0.635,
+     "y": 2.875,
+     "w": 0.45,
+     "h": 2.15,
+     "count": 1,
+     "note": "pad 2"
+    },
+    {
+     "x": 0.635,
+     "y": 2.875,
+     "w": 0.45,
+     "h": 2.15,
+     "count": 1,
+     "note": "pad 3"
+    },
+    {
+     "x": 1.905,
+     "y": 2.875,
+     "w": 0.45,
+     "h": 2.15,
+     "count": 1,
+     "note": "pad 4"
+    },
+    {
+     "x": 1.905,
+     "y": -2.875,
+     "w": 0.45,
+     "h": 2.15,
+     "count": 1,
+     "note": "pad 5"
+    },
+    {
+     "x": 0.635,
+     "y": -2.875,
+     "w": 0.45,
+     "h": 2.15,
+     "count": 1,
+     "note": "pad 6"
+    },
+    {
+     "x": -0.635,
+     "y": -2.875,
+     "w": 0.45,
+     "h": 2.15,
+     "count": 1,
+     "note": "pad 7"
+    },
+    {
+     "x": -1.905,
+     "y": -2.875,
+     "w": 0.45,
+     "h": 2.15,
+     "count": 1,
+     "note": "pad 8"
+    }
+   ],
+   "coverage_pct": null,
+   "page": 37,
+   "note": "Centre opening by stencil thickness, X x Y: 0.1 mm 3.2x2.4; 0.127 mm 3.00x2.13; 0.152 mm 2.8x2.0; 0.178 mm 2.6x1.9. No coverage percentage printed."
+  },
+  "numbering_direction": "ccw",
+  "pin1_corner": "bottom-left",
+  "derivation": "x = ±1.27/2, ±3*1.27/2. y = ±5.75/2 (5,75 is row centre to row centre). Pads 0.5 x 2.2 from the detail circle. Origin = pattern symmetry axes. The land pattern is unnumbered; numbers are from the outline (p35) and the thermal pad drawing (p36, labelled Top View), both in this orientation: 1-4 left to right on the bottom, 5-8 right to left on top. The pinout figure on p3 shows the same part rotated, pin 1 top-left."
+ },
+ "keepouts": [],
+ "mounting_holes": [],
+ "height_max": {
+  "value": 1.7,
+  "page": 35
+ },
+ "pins": [
+  {
+   "number": "1",
+   "name": "BOOT",
+   "type": "passive",
+   "datasheet_type": "output",
+   "evidence": "I/O 'O': A 0.1-μF bootstrap capacitor is required between the BOOT and PH pins",
+   "page": 3
+  },
+  {
+   "number": "2",
+   "name": "VIN",
+   "type": "power_in",
+   "evidence": "I/O 'I': This pin is the 3.5-V to 28-V input supply voltage",
+   "page": 3
+  },
+  {
+   "number": "3",
+   "name": "EN",
+   "type": "input",
+   "evidence": "I/O 'I': This pin is the enable pin",
+   "page": 3
+  },
+  {
+   "number": "4",
+   "name": "SS",
+   "type": "passive",
+   "datasheet_type": "input",
+   "evidence": "I/O 'I': This pin is slow-start pin",
+   "page": 3
+  },
+  {
+   "number": "5",
+   "name": "VSENSE",
+   "type": "input",
+   "evidence": "I/O 'I': inverting node of the transconductance (gm) error amplifier",
+   "page": 3
+  },
+  {
+   "number": "6",
+   "name": "COMP",
+   "type": "passive",
+   "datasheet_type": "output",
+   "evidence": "I/O 'O': error-amplifier output and the input to the PWM comparator",
+   "page": 3
+  },
+  {
+   "number": "7",
+   "name": "GND",
+   "type": "power_in",
+   "evidence": "Ground pin",
+   "page": 3
+  },
+  {
+   "number": "8",
+   "name": "PH",
+   "type": "power_out",
+   "datasheet_type": "output",
+   "evidence": "I/O 'O': The PH pin is the source of the internal high-side power MOSFET",
+   "page": 3
+  },
+  {
+   "number": "9",
+   "name": "PowerPAD",
+   "type": "power_in",
+   "evidence": "For proper operation, the GND pin must be connected to the exposed pad",
+   "page": 3
+  }
+ ],
+ "exposed_pad_connection": {
+  "must_connect_to": "GND",
+  "evidence": "The PowerPAD is only available on the DDA package. For proper operation, the GND pin must be connected to the exposed pad.",
+  "page": 3
+ },
+ "application": {
+  "figure": "Figure 8-1. Typical Application Schematic",
+  "page": 14,
+  "pin_sides": {
+   "left": [
+    "BOOT",
+    "VIN",
+    "EN",
+    "SS"
+   ],
+   "right": [
+    "PH",
+    "GND",
+    "COMP",
+    "VSENSE"
+   ],
+   "top": [],
+   "bottom": []
+  },
+  "external_parts": [
+   {
+    "ref": "C1",
+    "value": "4.7 µF",
+    "between": [
+     "VIN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C2",
+    "value": "4.7 µF",
+    "between": [
+     "VIN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C3",
+    "value": "0.01 µF",
+    "between": [
+     "VIN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "R1",
+    "value": "332 kΩ",
+    "between": [
+     "VIN",
+     "EN"
+    ]
+   },
+   {
+    "ref": "R2",
+    "value": "68.1 kΩ",
+    "between": [
+     "EN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C4",
+    "value": "0.1 µF",
+    "between": [
+     "BOOT",
+     "PH"
+    ]
+   },
+   {
+    "ref": "C5",
+    "value": "0.01 µF",
+    "between": [
+     "SS",
+     "GND"
+    ]
+   },
+   {
+    "ref": "D1",
+    "value": "B340A",
+    "between": [
+     "PH",
+     "GND"
+    ],
+    "note": "cathode on PH, anode on GND"
+   },
+   {
+    "ref": "L1",
+    "value": "6.8 µH",
+    "between": [
+     "PH",
+     "VOUT"
+    ]
+   },
+   {
+    "ref": "C8",
+    "value": "47 µF",
+    "between": [
+     "VOUT",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C9",
+    "value": "47 µF",
+    "between": [
+     "VOUT",
+     "GND"
+    ]
+   },
+   {
+    "ref": "R4",
+    "value": "0 Ω",
+    "between": [
+     "VOUT",
+     "R4/R5 node"
+    ]
+   },
+   {
+    "ref": "R5",
+    "value": "10.2 kΩ",
+    "between": [
+     "R4/R5 node",
+     "VSENSE"
+    ]
+   },
+   {
+    "ref": "R6",
+    "value": "3.24 kΩ",
+    "between": [
+     "VSENSE",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C6",
+    "value": "1000 pF",
+    "between": [
+     "COMP",
+     "C6/R3 node"
+    ]
+   },
+   {
+    "ref": "R3",
+    "value": "29.4 kΩ",
+    "between": [
+     "C6/R3 node",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C7",
+    "value": "47 pF",
+    "between": [
+     "COMP",
+     "GND"
+    ]
+   }
+  ],
+  "note": "The figure draws the D-package TPS54331D, so pin 9 is absent. It prints pin 5 as VSNS; the pin table says VSENSE."
+ },
+ "uncertain": [
+  {
+   "path": "land_pattern.pads[*].number",
+   "reason": "Land pattern is unnumbered; numbering taken from the top views on p35/p36 in the same orientation. The pattern has 180° symmetry."
+  },
+  {
+   "path": "land_pattern.thermal_vias.optional",
+   "reason": "Not stated as optional; only 'via pattern and copper pad size may vary depending on layout constraints'."
+  },
+  {
+   "path": "pins 1, 4, 8 type",
+   "reason": "The column says O for BOOT and PH and I for SS. BOOT and SS are passive (#743) and PH, a switching power node, is power_out (#794) by the rule in REPORT.md."
+  }
+ ],
+ "reconciliation": {
+  "method": "two independent transcriptions of the PDF, compared field by field; every difference settled on the page",
+  "settled": [
+   "No disagreement on pads, pins or exposed pad; unnamed circuit nodes were only labelled differently."
+  ]
+ }
+}

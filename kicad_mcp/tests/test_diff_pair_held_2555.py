@@ -329,12 +329,11 @@ def test_an_unused_width_is_said(tmp_path):
     assert any("width_mm 0.3 is not used" in w for w in res["warnings"])
 
 
-def test_without_a_declared_target_and_without_the_knob_the_old_solve_runs(tmp_path):
+def test_the_class_default_and_the_height_solve_run_the_old_solve(tmp_path):
     """Byte identity is measured against a main worktree in the PR; this holds
     the routing: the class default (no entry) and the height solve never reach
     the new code, so their records carry none of its keys."""
-    for i, spec in enumerate((_spec(), _spec(USB_90, solve=None),
-                              _spec(USB_90, solve="height"))):
+    for i, spec in enumerate((_spec(), _spec(USB_90, solve="height"))):
         out = tmp_path / str(i)
         out.mkdir()
         res, usb = _build(out, spec)

@@ -60,7 +60,7 @@ from the dedicated checkout with no venv or `PYTHONPATH` to manage:
 "silkrein": {
   "type": "stdio",
   "command": "uv",
-  "args": ["run", "--project", "<home>/SilkRoute-mcp", "--package", "kicad-mcp",
+  "args": ["run", "--project", "<home>/SilkRoute-mcp", "--package", "silkrein",
            "--locked", "silkrein"]
 }
 ```
@@ -75,10 +75,9 @@ from the dedicated checkout with no venv or `PYTHONPATH` to manage:
 * Add `"--extra", "ipc"` for the KiCad IPC tools (`kicad-python`).
 * `server_info.release` reports the release version and every package's version (from the
   checkout's `packages/*/pyproject.toml`); `packages/VERSIONING.md` says how they move.
-* The profiles file is found the same way (`<checkout>/evals/tool_groups.json`). When the
-  server moves into the `silkrein` package (SR-3092), it ships the file as package data, and
-  the command becomes `--package silkrein silkrein`, with `kicad-mcp` kept as an alias
-  until v1.0.
+* The profiles file is found the same way (`<checkout>/evals/tool_groups.json`).
+* A config written before #638 says `"--package", "kicad-mcp"`. It works until the
+  `kicad_mcp` folder is retired; change it to `silkrein`.
 
 The venv + `PYTHONPATH` recipe above keeps working, and CI still uses `kicad_mcp/.venv`.
 
@@ -98,6 +97,9 @@ count grows. Start the server with `KICAD_MCP_TOOL_PROFILE` to register only one
 * `authoring,fab`: comma-separated names take the union.
 * An unknown name, or a named profile whose map cannot be read, stops the server at import
   with the reason and the valid names. It never falls back to serving everything.
+* `review`: for looking at a finished board. 39 tools (256 in all, 103 under `analysis,rf`):
+  `design_review`, the tools its rows and `unlock`s name, and the renders. Give it to an
+  agent that is asked to review and not to change anything.
 * The profile is fixed for the life of the process. There is no CLI flag: tools register
   when the module is imported, before `main()` could parse one.
 * `server_info.tool_profile` reports `name`, `tool_count`, `withheld`, `groups` and the
@@ -106,7 +108,8 @@ count grows. Start the server with `KICAD_MCP_TOOL_PROFILE` to register only one
 
 **Where the profiles are defined.** `evals/tool_groups.json`, under `profiles`: each is a
 list of that file's capability groups, the same groups `evals/report.py --coverage`
-partitions the live surface with. There is one file and no packaged copy. The server reads
+partitions the live surface with. A profile may also list single `tools` where whole groups
+would be too much; `review` does. There is one file and no packaged copy. The server reads
 it from the checkout it is running from (`<repo>/evals/tool_groups.json`), which is what
 the deployment above is. A wheel installed with no checkout beside it serves `all` as
 before; to use a named profile there, point `KICAD_MCP_TOOL_GROUPS` at a copy of the file.
@@ -116,20 +119,22 @@ It then belongs to every profile that lists that group. A new *group* must be ad
 least one profile; `tests/test_tool_profiles.py` fails until it is.
 
 **Measured size** — `scripts/tool_profile_sizes.py`, one real server per profile, `mcp`
-1.27.1, main a729c616 + this change. Bytes are the compact JSON of the `tools/list` payload;
+1.30.0, measured 2026-12-25 (#715). Bytes are the compact JSON of the `tools/list` payload;
 tokens are bytes / 4, a rule of thumb and not a tokenizer count. Description length differs
 between `mcp` versions (some dedent docstrings), so re-run the script rather than comparing
 against these numbers on another version.
 
 | profile | tools | schema bytes | ~tokens | of `all` | groups |
 |---|---:|---:|---:|---:|---|
-| `all` | 193 | 441,916 | 110,479 | 100% | (every group) |
-| `authoring` | 51 | 137,788 | 34,447 | 31% | introspection, authoring, verification, refine_repair, simulation, digital_boot |
-| `layout` | 75 | 151,133 | 37,783 | 34% | introspection, verification, routing, refine_repair, interactive_ipc, datasheet, mech_3d |
-| `rf` | 50 | 123,262 | 30,816 | 28% | introspection, verification, si_pi_rf, openems, simulation |
-| `analysis` | 51 | 83,636 | 20,909 | 19% | introspection, verification, digital_boot, thermal, safety, si_pi_rf, simulation |
-| `sourcing` | 42 | 73,501 | 18,375 | 17% | introspection, sourcing, part_cad, datasheet |
-| `fab` | 42 | 62,047 | 15,512 | 14% | introspection, verification, fab, mech_3d, safety |
+| `all` | 256 | 614,001 | 153,500 | 100% | (every group) |
+| `review` | 39 | 78,659 | 19,665 | 13% | introspection + 35 named tools |
+| `authoring` | 77 | 205,067 | 51,267 | 33% | introspection, authoring, verification, refine_repair, simulation, digital_boot |
+| `layout` | 94 | 201,200 | 50,300 | 33% | introspection, verification, routing, refine_repair, interactive_ipc, datasheet, mech_3d |
+| `rf` | 81 | 210,932 | 52,733 | 34% | introspection, verification, si_pi_rf, openems, antenna, simulation |
+| `antenna` | 107 | 314,489 | 78,622 | 51% | introspection, authoring, verification, openems, antenna, routing, fab |
+| `analysis` | 68 | 143,272 | 35,818 | 23% | introspection, verification, digital_boot, thermal, safety, si_pi_rf, simulation |
+| `sourcing` | 51 | 96,769 | 24,192 | 16% | introspection, sourcing, part_cad, datasheet |
+| `fab` | 56 | 102,271 | 25,568 | 17% | introspection, verification, fab, mech_3d, safety |
 
 The grouping was drawn for eval coverage, so three seams show: `refine_repair` holds both
 the schematic symbol edits and the board placement graders, so `authoring` and `layout`
@@ -140,7 +145,8 @@ is in every profile but `sourcing`.
 
 ## Server `instructions` (#402)
 
-The server sends a short MCP `instructions` text at `initialize`: the order of work
+The server sends a short MCP `instructions` text at `initialize`: first the call that starts
+a review (`design_review` with the project folder), then the order of work
 (build, `verify`, render and look, route, release) and which tool answers which question.
 It is under 250 words and is rendered from the tools the process registered, so a
 sentence naming a tool the active profile withholds is left out. The text is in
@@ -164,8 +170,8 @@ the list, never with the length of a list that `truncated` names.
 
 `verify` also returns two summary blocks (#402), the same at every `max_rows`:
 
-* `bring_up`: boot straps, boot sequence, power cycles, floating control pins and voltage
-  mismatches, run on one net graph. Each check has a `status` (`findings`, `no_findings`,
+* `bring_up`: boot straps, boot sequence, power cycles, floating control pins, voltage
+  mismatches and the wiring of BOOT, COMP and SS pins (#743), run on one net graph. Each check has a `status` (`findings`, `no_findings`,
   `partly_assessed`, `not_assessed`, `failed`), its counts, up to three `worst` rows, and
   the `tool` that returns everything (`tool_not_served` under a profile without it).
   `assessed` and `not_assessed` name the checks. Pins and rails resolve by name, so a
@@ -193,7 +199,7 @@ with `max_rows=0` and record that result. The reader is
 |---|---|---|
 | `verify` | violation / unconnected / parity lists cut, `report.counts` added | the `.erc.json` / `.drc.json` kicad-cli writes |
 | `autoroute` | `drc_before` / `drc_after` as `counts` + N rows, router log cut to its tail | `<routed stem>.autoroute.json` |
-| `build_project` | ref lists and `lethal_*.items` cut; `placement` and per-sheet search diagnostics omitted | `<out_dir>/<project>.build_result.json` |
+| `build_project` | ref lists and `lethal_*.items` cut; `placement` and per-sheet search diagnostics omitted; of `sheet_layout` and `captions` only the verdict, its reason and what is left to do | `<out_dir>/<project>.build_result.json` |
 | `analyze_all_power_rails_tool` | `rails[].paths`, each `path_segments` and the discovered `pads` cut | `<board stem>.pdn.json` |
 | `recommend_stackup` | N candidates whole, the rest one row each in `also_ranked` | none (`{}`): it has nowhere to write, call again with `max_rows=0` |
 | `report_board_craft`, `report_bga_escape` | each list cut | none: `truncated` holds the counts |

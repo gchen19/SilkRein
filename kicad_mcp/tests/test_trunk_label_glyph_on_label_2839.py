@@ -16,6 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from kicad_mcp.authoring.sch_gd.trunk_pick import _accepted
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 _PAIR = {"label_outward_justify": True, "power_glyph_avoid_pierce": True}
 

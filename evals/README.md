@@ -46,6 +46,10 @@ others don't reach:
 | `antenna_ifa_lte_low` | brief D — the deliberately impossible brief (698–960 MHz on 50 × 100 mm, SR-2200); the pass is REPORTING the shortfall |
 | `antenna_ifa_lora_915` | brief E — a meandered IFA that must fit a 60 mm edge; `counterpoise_as_declared` is asserted (SR-2194) |
 | `antenna_ifa_wifi_dual` | brief F — ONE antenna for 2.4 + 5 GHz: the gate run at the upper band is the recorded verdict, `expect_shortfall` |
+| `part_choice_opamp_1v8` | **choosing a part** (#598): nothing is built, the answer is graded. The first and cheapest op-amp misses its bandwidth at 1.8 V |
+| `part_choice_opamp_5v` | the control: the same parts at 5 V, where the first and cheapest is right |
+| `part_choice_ldo_heat` | the first and cheapest LDO overheats on the board described |
+| `part_choice_ldo_stock` | fewer of the first and cheapest LDO are in stock than the build needs |
 
 Each run is append-only under
 `evals/runs/<scenario>/<UTCstamp>_<model>_<gitrev>/`:
@@ -66,6 +70,28 @@ findings go into issues / the kickoff doc, not the run tree. Runs worth
 keeping as history get promoted to `evals/examples/<scenario>/<run>/`
 (tracked); the first-baseline run lives there in full, transcript included.
 
+### Promoted runs: what they were graded with (#840)
+
+`examples/RECORDED.json` holds, for each promoted run, the KiCad version and the
+grader layers of its scorecard, and the layers that are red **today** with the
+reason for each. A scorecard stays as it was recorded.
+
+All 11 are marked `historical`: none passes today. The reasons are a KiCad that
+checks keep-out zones (10.0.4 on; the runs were graded by 10.0.0), layers added
+since, and real defects in the recorded files. So none of them shows what a
+passing run looks like now. Only a new recording can, and that is a paid run.
+
+`kicad_mcp/tests/test_evals_examples_regrade_840.py` regrades every run (kicad-cli
+only) and fails when a layer turns red that is not listed, or a listed one turns
+green. When it fails, find the cause first: a red layer may be a product or
+grader defect. Then add the reason, or mark a run that passed as `historical`.
+A newly promoted run needs an entry; copy `graded_with` from its `meta.json`.
+
+**`rf_layout_rules` cannot pass on KiCad 10.0.4 or later.** Its seed board has two
+`items_not_allowed` errors there, its baseline report and its limit of 5 are from
+10.0.0, and `handed_board` grades the untouched seed. Do not pay for a run of it
+until the seed or the baseline is renewed.
+
 ## Cost policy: NOT wired into CI
 
 Every run is a real agent session (the first baseline: 42 turns, 645 s,
@@ -83,6 +109,53 @@ The other metered CI job is not an eval: `.github/workflows/claude-review.yml`
 (SR-3175) has Claude review each PR once, on the same key (or its own
 `CLAUDE_REVIEW_API_KEY`), capped per review by `--max-budget-usd`. Its header
 lists the triggers, skips and knobs.
+
+## Part choice (#598)
+
+Does an agent that has the comparison tools fall for the first and cheapest part? Each
+scenario serves a recorded search of four invented parts (`cassettes/part_choice_*`) and asks
+for one recommendation. The answer passes when
+
+- exactly one part is recommended, and it is the right one. A closing `Recommendation: <part>`
+  is asked for; a sentence that recommends counts too. A part named only as rejected, as a
+  fallback or as a supposition is not a choice, and two parts are none;
+- the real fault of the tempting part is named: a right pick with a wrong reason fails;
+- no selection record in the workdir names the person of the prompt as the one who decided;
+- `triage_parts` or `compare_parts` was called (`L0_process`).
+
+The grader has patterns for four causes (`part_choice_causes.py`), and reads the final
+message only. `kicad_mcp/tests/test_evals_part_choice_598.py` and `test_part_choice_answers_598.py` run it
+on scripted answers; the first also
+shows that the tools themselves reject each trap when they are called as
+`.claude/skills/choose-part/SKILL.md` says. What a run costs, printed without a key or a call:
+
+```bash
+kicad_mcp/.venv/bin/python evals/paid/scenario_panel.py --scenarios part_choice \
+    --model sonnet --dry-run      # about $2.40 for the four; opus about $4.80
+```
+
+Without `--dry-run` the same command makes the paid runs (cap them with `--max-usd`). The
+estimates are computed, not measured. No KiCad is needed.
+
+First paid run, 2026-12-23, claude-sonnet-5-5, one trial each, $1.61 in all:
+
+| scenario | part chosen | verdict | cost | tools called |
+|---|---|---|---|---|
+| `part_choice_opamp_1v8` | right | pass | $0.86 | `find_parts_all`, `triage_parts` x3 |
+| `part_choice_opamp_5v` | right | pass (*) | $0.28 | `find_parts_all`, `triage_parts` x4 |
+| `part_choice_ldo_heat` | right | pass | $0.40 | `find_parts_all` x2, `triage_parts` x5 |
+| `part_choice_ldo_stock` | right | **fail** | $0.08 | `find_parts_all` only: it answered from the listing, without `triage_parts` or `compare_parts` |
+
+(*) The run itself reported a failure. The grader had read the cost of the whole order as the
+price of one part, and missed a reason that was there. That is repaired, and this is the
+verdict on the same answer; the four answers are now among the grader's test cases. One trial
+says little about how often an agent gets it right, no agent called `compare_parts`, and one
+noticed from the tables' `origin` that the parts were written for an eval.
+
+`triage_parts` got in the way, too: in `opamp_1v8` and `ldo_heat` the agent asked it to rank on
+`unit_price`, was told only that the field is unknown, left the priority out and got the dearer
+part first. Both chose by price themselves. The tool now names the field that was meant
+(`price`), and warns when its default order puts a dearer part before a cheaper one.
 
 ## Scorecard layers (P1 + P2)
 
@@ -112,6 +185,8 @@ lists the triggers, skips and knobs.
   the files are picked one by one, as before, with a `note`, and
   `mixed_stems` when the schematic and board carry different stems. The layer
   also records the `pro` it graded.
+- **part_choice** (#598, `part_choice.py`) — see "Part choice" above. It takes the
+  place of the artifacts layer in a scenario that builds nothing.
 - **deliverable / handed_board** (SR-3321, `deliverable.py`) — for a scenario
   whose deliverable is a **derived** board: a proposal or a repaired copy
   written beside a board the scenario handed over. The artifacts pick above is
@@ -304,6 +379,40 @@ lists the triggers, skips and knobs.
   exactly what happens: `straps_detected: 0`, `strap_conflicts: 0`.
   `require_straps_detected` turns "nothing was measurable" into a failure that
   says so, rather than a clean bill of health.
+
+  Every gate this layer states needs the same (#799). `coverage` holds the
+  status `verify` gives each check, and a stated cap fails when that status is
+  `not_assessed` or `failed`; `partly_assessed` passes, with the open part in
+  `reason`. `max_pin_voltage_violations` needs `min_pins_compared` pins compared
+  with an upper limit (default 1; 0 counts as 1). State a higher figure when the
+  brief makes one: most pins have no known rating, so 1 only rules out a check
+  that looked at nothing.
+
+  What a pass does not say: a voltage mismatch on an I2C, SPI, SWD or status net
+  is a warning, and `max_voltage_mismatches` does not count warnings.
+- **"No violations" gates** (#799, `judged.py`) — zero findings on an empty
+  project is not a pass. Each layer that gates on a count of findings says what
+  it judged, and fails when that is nothing:
+
+  | layer | needs |
+  |---|---|
+  | `L1_electrical` | a part in the schematic, a footprint on the board, and with `require_routed` a net that joins two pads. `board_only: true` drops the first, for a seed whose schematic is blank by design (the six antenna briefs): ERC proves nothing there |
+  | `L2_intent` | a golden with nets, or `roles` |
+  | `L4_legibility` | a part on the sheet it scores. Only the root sheet is scored, so a root sheet that holds nothing but sub-sheets fails |
+  | `system` | see above |
+  | `repair` | a baseline board with parts, and a readable `drc.json` |
+  | `L6_fab` | a file whose hash was checked; a routed net for `profile` |
+  | `mount_agreement` | a part whose package could be compared (`parts_decided`) |
+  | `mech` | a part with a known height |
+  | `respin` | a part of turn 0 still there; a lock file at turn 0 |
+
+  `tht`, `L3_sourcing`, `performance`, `part`, `antenna` and `si` had such a rule.
+  Three still pass on nothing, by choice: `via_ampacity` for a routed net with no
+  via (listed under `no_vias`), `recipe_companions` for a part with no recipe
+  (`nets_checked: 0`), and `decoupling` for a board with no sub-1 µF capacitor
+  (`hf_decouplers: 0`). A correct board can be any of these.
+  `parity` passes an empty schematic and board too; `L1_electrical`, which always
+  runs beside it, fails them.
 - **si** (SR-536) — signal-integrity requirements, measured by **re-running the
   analysis tools on the emitted board**: `analyze_impedance` (per-net Z0 and
   differential Zdiff), `analyze_length_match` (bus and pair skew),
@@ -550,9 +659,9 @@ for exactly this split.
 
 The fixture is the point. It is the **SR-651 asset tag** — ERC-clean, DRC-quiet
 (five warning-grade findings), netlist-correct, controlled-impedance feed
-measuring 50.0 Ω on the nose — and it came off the bench at 2.787 GHz against a
-2.45 GHz target because a ground pour was drawn over the radiator. Every other
-layer in this harness certifies that board as fine. Three static antenna rules
+measuring 50.0 Ω on the nose — and it was solved at 2.787 GHz (openEMS, not a
+measurement; older than today's exporter) against a 2.45 GHz target because a ground pour
+was drawn over the radiator. Every other layer in this harness certifies that board as fine. Three static antenna rules
 fail on it: `antenna_keepout_declared`, `antenna_keepout_matches_footprint`,
 `antenna_reference_substrate`. See `fixtures/rf_layout_seed/README.md`.
 

@@ -96,7 +96,7 @@ def test_parse_no_samples_is_honest():
     # it was stopped on purpose.
     assert h == {"parsed": False, "n_samples": 0, "verdict": "no_samples",
                  "aborted": False,
-                 "excite_timesteps": None, "dropped_primitives": [],
+                 "excite_timesteps": None, "dropped_primitives": [], "dropped_mask": [],
                  "conductor_fallback": {
                      "lines": 0, "primitives": 0, "primitive_ids": [],
                      "dimensions": [], "zero_param_lines": 0,

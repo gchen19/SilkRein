@@ -84,7 +84,7 @@ def describe_circuit(spec: dict) -> dict:
       "rotation_deg"?, "pcb_at_mm"?: [x, y], "pcb_rotation_deg"?, "layer"?}, ...],
       "nets": [{"name", "nodes": [[ref, pad], ...]}, ...]}``
 
-    **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
+    **Where parts go.** ``at_mm`` and ``rotation_deg`` seed the place on a searched
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
     ``pcb_at_mm`` and ``pcb_rotation_deg`` place the footprint on the board. They never
     change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /
@@ -121,15 +121,19 @@ def check_spec(spec: dict) -> dict:
 
     * ``findings`` — ``{rule, severity (error|warning|info), refs, nets, sheet,
       message}``; every message says what to change. Rules: ``structure.*`` (parse
-      refusal, pad on two nets, multi-unit part across sheets, empty / one-node nets,
-      parts in no net), ``sheets.*`` (mixed sheet / no-sheet parts — drawn flat,
-      1-2 part sheets, sheets over the 25-part page, a subsystem cut across sheets,
+      refusal, misspelled or unknown keys, pad on two nets, multi-unit part across
+      sheets, empty / one-node nets, parts in no net), ``sheets.*``
+      (mixed sheet / no-sheet parts — drawn flat, 1-2 part sheets, sheets over the
+      25-part page, a subsystem cut across sheets,
       partitioner / auto-split pages), ``netplan.*`` (per-sheet direction naming an
       unknown sheet, ``local`` net spanning sheets, direction vs driver,
       hierarchical net with no direction, power-like name with no power symbol),
+      ``parts.*`` (an LED wired backwards, a strip whose pads disagree with KiCad's own
+      symbol of the part, an IC drawn as a strip with no pin names),
       ``poses.*`` (no ``at_mm``, stacked parts, overlapping bodies, ``rotation_deg``
       without ``pcb_rotation_deg`` when ``pcb_at_mm`` is used), ``motif.*``.
     * ``sheets`` — per sheet: parts, nets, cross-sheet nets, subsystems.
+    * ``sheet_layout`` — ``drawn_by`` ``rule`` or ``search``. The next two hold for ``search``.
     * ``net_plan`` — per net: ``kind`` (power | global | hierarchical | local),
       ``sheets``, per-sheet port ``direction`` and its source, ``label`` for local
       nets (``one_global_label`` | ``plain``).
@@ -137,7 +141,8 @@ def check_spec(spec: dict) -> dict:
       (``matches``), ``unclaimed_refs``, recognizers that could not be forecast
       (``not_forecast``, with why), and ``lever_gated`` matches (opt-in levers).
 
-    ``ok`` is false when any finding is an error. Fix errors before ``build_project``.
+    ``ok`` is false when any finding is an error. Fix errors before ``build_project``,
+    which runs this check too, without the forecast (``spec_check`` in its result).
     """
     from silkrein.authoring.authoring.spec_check import check_spec as _check_spec
     return _check_spec(spec)

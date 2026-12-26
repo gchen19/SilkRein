@@ -11,9 +11,11 @@ import re
 from silkrein.core.authoring.pcb.spec_model import CircuitSpec
 from silkrein.parts.authoring.pcb.footprint_catalog import FOOTPRINT_CATALOG
 
+from .board_shape import edge_keep
 from .emit_geom import _effective_pose
 from .pad_apertures import lead_apertures
 from .sexpr_emit import _deterministic_uuid
+from .stitch_exclusions import board_feature_discs, hole_room_mm
 from .zones import (
     _emit_keepout_zone,
     _inset_rect,
@@ -172,7 +174,7 @@ def _check_stitch_style(style: str, report: dict) -> None:
 def _targeted_stitch_vias(circuit, net, gid, pour_outlines, report, *, rect,
                           pitch_mm, via_size_mm, via_drill_mm, keepout_mm,
                           via_pitch_mm, grid_clear, drilled, keepouts,
-                          priority_refs) -> list[str]:
+                          priority_refs, on_board) -> list[str]:
     """The ``"targeted"`` branch of :func:`_generate_stitch_vias` (SR-1902): pick
     the points (:func:`.stitch_placement.targeted_stitch_points`), fill
     ``report`` and emit the vias. A pad via sits inside its own part's
@@ -185,7 +187,8 @@ def _targeted_stitch_vias(circuit, net, gid, pour_outlines, report, *, rect,
                 for ko in (keepouts or ()) if ko.vias == "not_allowed"]
 
     def _barred(px: float, py: float) -> bool:
-        return (any((px - hx) ** 2 + (py - hy) ** 2 < r * r for (hx, hy, r) in drilled)
+        return (not on_board(px, py)
+                or any((px - hx) ** 2 + (py - hy) ** 2 < r * r for (hx, hy, r) in drilled)
                 or any(bx0 <= px <= bx1 and by0 <= py <= by1
                        for (bx0, by0, bx1, by1) in ko_rects))
 
@@ -219,6 +222,8 @@ def _generate_stitch_vias(
     style: str = "grid",
     priority_refs: list | None = None,
     via_pitch_mm: float | None = None,
+    board=None,
+    fiducials: list | None = None,
 ) -> list[str]:
     """A ground stitch-via grid (Phase 16 B′.3, plane-to-plane flavour).
 
@@ -268,6 +273,12 @@ def _generate_stitch_vias(
     plus ``hole_to_hole``. Drilled features on the *parts* (through-hole pads)
     are excluded on the same radius test, so "no stitch inside a hole" holds for
     every drill on the board, not just the mechanical ones.
+
+    ``board`` (#705, #825) is the ``BoardSpec``: on one that is not a plain rectangle a
+    via also keeps the edge inset from the outline as drawn and from every cutout.
+
+    ``fiducials`` (#803) are the sites this board gets, declared and auto-placed: a via
+    keeps out of each one's mask opening and the clear ring round it.
     """
     from .footprint_geom import (  # lazy: avoids import cycle
         courtyard_rect_world,
@@ -309,13 +320,13 @@ def _generate_stitch_vias(
             drill = meta.get("drill_mm")
             centre = centres.get(num)
             if drill and centre:
-                drilled.append((centre[0], centre[1], drill / 2.0 + via_reach))
-    for mh in (mounting_holes or ()):
-        # A plated hole's annular pad is copper the via must also clear.
-        span = max(float(mh.diameter_mm),
-                   float(mh.pad_diameter_mm or 0.0) if mh.plated else 0.0)
-        drilled.append((float(mh.at_mm[0]), float(mh.at_mm[1]),
-                        span / 2.0 + via_reach))
+                drilled.append((centre[0], centre[1], (drill + via_size_mm) / 2.0
+                                + hole_room_mm(board, keepout_mm)))
+    # A plated hole's annular pad is copper the via must also clear, and its
+    # keep-out bars vias. A fiducial is no drill, but the test is the same: a disc no
+    # via centre may be in, in either style.
+    drilled += board_feature_discs(mounting_holes, fiducials, board,
+                                   via_r=via_size_mm / 2.0, clearance_mm=keepout_mm)
     # SR-496: a declared keep-out that bars vias must also bar STITCHING vias —
     # otherwise the generator drops a grid straight through the antenna it was
     # told to keep clear, and DRC reports items_not_allowed against the rule
@@ -327,8 +338,10 @@ def _generate_stitch_vias(
         blocked.append((kx0 - via_reach, ky0 - via_reach,
                         kx1 + via_reach, ky1 + via_reach))
 
+    on_board = edge_keep(board, clearance_mm + via_size_mm / 2.0)
+
     def _clear(px: float, py: float) -> bool:
-        if any(bx0 <= px <= bx1 and by0 <= py <= by1
+        if not on_board(px, py) or any(bx0 <= px <= bx1 and by0 <= py <= by1
                for (bx0, by0, bx1, by1) in blocked):
             return False
         return not any((px - hx) ** 2 + (py - hy) ** 2 < r * r
@@ -340,7 +353,7 @@ def _generate_stitch_vias(
             rect=(x0, y0, x1, y1), pitch_mm=pitch_mm, via_size_mm=via_size_mm,
             via_drill_mm=via_drill_mm, keepout_mm=keepout_mm,
             via_pitch_mm=via_pitch_mm, grid_clear=_clear, drilled=drilled,
-            keepouts=keepouts, priority_refs=priority_refs)
+            keepouts=keepouts, priority_refs=priority_refs, on_board=on_board)
 
     vias: list[str] = []
     candidates = 0

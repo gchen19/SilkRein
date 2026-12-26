@@ -54,7 +54,8 @@ from silkrein.layout.authoring.pcb_writer import (
 )
 
 # Shrink step between rungs (mm of text height). Two steps typically exist
-# between the emitted 1.0 mm default and the 0.8 mm profile floor.
+# between the emitted 1.0 mm default and the 0.8 mm floor of most profiles; none on
+# JLCPCB, whose floor is 1.0 mm (#832), so a text there is moved or omitted.
 _SHRINK_STEP_MM = 0.1
 # A repositioned text must sit fully inside the Edge.Cuts bbox by this inset.
 _EDGE_INSET_MM = 0.2

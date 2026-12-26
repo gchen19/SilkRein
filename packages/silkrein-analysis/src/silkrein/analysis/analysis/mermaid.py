@@ -58,6 +58,23 @@ def render_power_tree(power_tree: dict) -> str:
     return "\n".join(lines)
 
 
+def _judged_pins(enable_tree: dict) -> list[str]:
+    """Held-inactive pins (red), and those that wait for a driver or whose active
+    level is undecided (dotted, with the question)."""
+    lines = [f'  {_sanitize("C_" + row["target"])}["{row["target"]} '
+             f'({row["target_pin"]} held {row["held_level"]}: inactive!)"]:::held'
+             for row in enable_tree.get("held_inactive", ())]
+    if lines:
+        lines.append("  classDef held fill:#fdd,stroke:#c00,stroke-width:2px")
+    for key, says in (("waits_for_driver", "inactive until driven"),
+                      ("undecided", "active level undecided")):
+        for row in enable_tree.get(key, ()):
+            sources = [p["pulled_to"] for p in row["pulls"]] or [row["net"]]
+            lines += [f'  {_sanitize("NET_" + s)}(("{s}")) -.->|{says}| '
+                      f'{_sanitize("C_" + row["target"])}["{row["target"]}"]' for s in sources]
+    return lines
+
+
 def render_enable_tree(enable_tree: dict) -> str:
     """Render the enable-tree as a mermaid ``flowchart LR`` diagram.
 
@@ -108,6 +125,8 @@ def render_enable_tree(enable_tree: dict) -> str:
         lines.append(
             f'  {rail}(("{r["rail"]}")) -.->|always-on| {target}["{r["target"]}"]'
         )
+
+    lines += _judged_pins(enable_tree)
 
     # Floating pins — render as red node for the target
     for f in enable_tree["floating"]:

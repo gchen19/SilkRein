@@ -31,7 +31,9 @@ from pathlib import Path
 from typing import Any, Optional
 
 from silkrein.core.cli import KiCadCli
+from silkrein.core.run_report import no_report_reason, read_report
 
+from . import krt_impedance
 from ._verify import drc_before_after, ship_routed
 from .routability import KiCadRoutingToolsBackend
 
@@ -73,6 +75,16 @@ def _erc_violation_count(report) -> int:
         return sum(len(s.get("violations", []) or [])
                    for s in report["sheets"] if isinstance(s, dict))
     return len(report.get("violations", []) or [])
+
+
+def _erc_count_delta(before, after) -> dict:
+    """``{before_count, after_count, net}`` of two ERC runs, or ``{"checked": False,
+    "reason"}`` when either gave no report: no report is not zero violations."""
+    why = no_report_reason(before, "ERC") or no_report_reason(after, "ERC")
+    if why:
+        return {"checked": False, "reason": why}
+    b, a = (_erc_violation_count(read_report(r)) for r in (before, after))
+    return {"before_count": b, "after_count": a, "net": a - b}
 
 
 def route_diff_pairs(
@@ -129,6 +141,11 @@ def route_diff_pairs(
     ``coupled_pass_layers``), and a warning names any signal track that did
     land on a plane layer.
 
+    **Impedance (#704).** With ``impedance_ohms``, nets whose class the build solved
+    for that target are routed at the build's width and gap; otherwise KRT solves a
+    width with its own model. ``result["impedance_model"]`` says which, and what this
+    repo reads for each layer (:mod:`krt_impedance`).
+
     ``ac_couple_match`` (SR-411 lane 4) length-matches AC-coupled pairs split by
     series DC-blocking caps **end-to-end** across the cap, instead of per-side;
     ``bus`` / ``bus_min_nets`` (SR-411 lane 3) let KRT detect bus groups and pull
@@ -168,6 +185,9 @@ def route_diff_pairs(
         "bus_min_nets": bus_min_nets,
         "schematic_dir": schematic_dir,
     }
+    geometry, why_not = krt_impedance.build_geometry(     # #704
+        pcb, impedance_ohms, nets, differential=True, width_mm=track_width_mm, gap_mm=gap_mm)
+    krt_impedance.apply_build_geometry(options, geometry)
 
     with tempfile.TemporaryDirectory(prefix="kicad_mcp_diffpair_") as td:
         workdir = Path(td)
@@ -252,6 +272,8 @@ def route_diff_pairs(
                                   "skipped": "followup_single_ended=False"}
 
         _stamp_plane_layers(result, pcb, routed, bool(allow_plane_layer_routing))
+        krt_impedance.stamp_impedance(result, routed, impedance_ohms, nets, geometry=geometry,
+                                      why_not=why_not, stats=br.stats, differential=True)
 
         if verify:
             result.update(drc_before_after(pcb, routed, cli, workdir))
@@ -261,14 +283,9 @@ def route_diff_pairs(
             if erc_root is not None:
                 erc_after = cli.erc(
                     erc_root, report_path=workdir / "after.erc.json")
-                b = _erc_violation_count(erc_before.report
-                                         if erc_before else None)
-                a = _erc_violation_count(erc_after.report)
-                result["erc_delta"] = {
-                    "sch": str(erc_root),
-                    "before_count": b, "after_count": a, "net": a - b,
-                }
-                result["erc_after"] = erc_after.report
+                result["erc_delta"] = {"sch": str(erc_root),
+                                       **_erc_count_delta(erc_before, erc_after)}
+                result["erc_after"] = read_report(erc_after)
             else:
                 result["erc_delta"] = None
                 result.setdefault("warnings", []).append(erc_warning)

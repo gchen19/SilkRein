@@ -7,7 +7,7 @@ Order: :func:`_project_rules` → :func:`_plan_sheets` → :func:`_emit_schemati
 The options value comes from :mod:`.project_builder_options`, the recipe plan from
 :mod:`.project_builder_recipes`.
 """
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -54,20 +54,25 @@ from silkrein.authoring.authoring.recipe_stamps import (
 )
 from silkrein.authoring.authoring.stackup_decision import (
     note_stackup_decision,
-    stackup_text_variables,
+    project_text_variables,
 )
+from silkrein.core.authoring.component_hole_rule import note_component_holes
+from silkrein.core.authoring.dru_build_rules import rules_left, write_build_rules
 from silkrein.core.authoring.netlist_partition import (
     names_not_checked,
     net_name_warnings,
     partition_warnings,
     with_net_names,
+    with_nodes_without_pad,
 )
+from silkrein.core.authoring.pad_hole_rule import note_pad_holes
 from silkrein.core.authoring.pcb.cluster_spec import board_subsystems_restored
 from silkrein.core.authoring.via_hole_rule import via_hole_clearance_mm
 from silkrein.layout.authoring import pcb_writer
+from silkrein.layout.authoring.declared_net_rules import declared_net_warnings, needs_dru
 from silkrein.layout.authoring.net_settings import (
     _board_net_settings,
-    _emit_routing_dru,
+    _routing_dru_blocks,
     length_class_netclass_patch,
 )
 from silkrein.layout.authoring.netclass_fit import (
@@ -75,6 +80,7 @@ from silkrein.layout.authoring.netclass_fit import (
     netclass_fit_report,
     note_netclass_fit,
 )
+from silkrein.layout.authoring.pcb.auto_net_follow import followed_rules
 from silkrein.layout.authoring.pcb.bga_escape_build import hoist_bga_escape, note_bga_escape
 from silkrein.layout.authoring.pcb_writer import (
     CircuitSpec,
@@ -103,6 +109,10 @@ from silkrein.authoring.authoring.project_builder_options import (
     _multi_sheet_multi_unit_gate,
 )
 from silkrein.authoring.authoring.project_builder_recipes import _RecipePlan
+from silkrein.authoring.authoring.rf_antennas_block import (
+    _AntennaGrade,
+    _grade_antennas,  # noqa: F401 — stage 7b, re-exported with its siblings
+)
 from silkrein.authoring.authoring.sch_pins_note import note_schematic_pins
 from silkrein.authoring.authoring.sheet_split_policy import apply_sheet_policies
 from silkrein.authoring.authoring.spec_pose_note import (
@@ -188,56 +198,6 @@ def _isolation_report(topology, ruleset, superseded, *, dru_path, pro_path,
     return report
 
 
-def _antenna_rules_block(antenna_gate, pcb_path, a: dict) -> dict:
-    """SR-767 — the static antenna rules for one declared antenna, never raising
-    into the build: a malformed declaration is reported, not fatal."""
-    try:
-        return antenna_gate(pcb_path, antenna_ref=a["ref"],
-                            f0_hz=float(a["f0_hz"]), band_hz=a.get("band_hz"),
-                            rules_only=True)
-    except (KeyError, ValueError, OSError) as exc:
-        return {"ok": False, "error": str(exc)}
-
-
-@dataclass(frozen=True)
-class _AntennaGrade:
-    """What :func:`_grade_antennas` made (SR-1715): the result's ``antenna`` block and the
-    warnings its ``warnings`` list gets."""
-    block: dict
-    warnings: list
-
-
-def _grade_antennas(spec, pcb_path) -> "_AntennaGrade | None":
-    """Stage 7b — SR-767: a spec that declares PCB antennas (``rf.antennas``) gets the static
-    antenna rules (SR-583 C1-C3 keepout, SR-745 D1 substrate) graded on the emitted board, the
-    same way SR-749's isolation verdict rides in the completeness delta. The openEMS verdict is
-    a standalone tool (``openems_antenna_gate``) — minutes of solver, recorded beside the
-    board and checked again by ``export_fab_package(antennas=…)``. ``None`` for a spec that
-    declares none (or a CircuitSpec input), so every other result shape is unchanged.
-
-    SR-1715: until now this ran inside the MULTI-sheet result builder only, so a flat spec
-    declaring antennas — the common case for a small RF board — built with no antenna
-    verdict while the same parts split across two sheets got one. It is one stage now,
-    after the board exists, and both result builders carry what it made."""
-    rf_antennas = (spec.get("rf") or {}).get("antennas") if isinstance(spec, dict) else None
-    if not rf_antennas:
-        return None
-    from silkrein.em.openems.antenna_gate import antenna_gate
-    blocks = {a.get("ref", "?"): _antenna_rules_block(antenna_gate, pcb_path, a)
-              for a in rf_antennas}
-    block = {
-        "antennas": blocks,
-        "rules_ok": all(not b.get("reasons") and b.get("ok", False)
-                        for b in blocks.values()),
-        "note": ("static rules only — run openems_antenna_gate for "
-                 "the openEMS PASS/REFUSED verdict; "
-                 "export_fab_package(antennas=…) checks for it"),
-    }
-    warnings = [f"antenna {ref}: {r}" for ref, b in blocks.items()
-                for r in (b.get("reasons") or [])]
-    return _AntennaGrade(block=block, warnings=warnings)
-
-
 def _reused_sch_result(sch_path: Path, circuit, project_name: str) -> dict:
     """SR-1231: the ``build_sch``-shaped result for a schematic left untouched on
     disk. The sheet uuid is read from the file (not re-derived), the lock is the
@@ -292,15 +252,17 @@ def _project_rules(opts: _BuildOptions, out_dir, circuit, iso_ruleset,
     pro_path = out / f"{project_name}.kicad_pro"
 
     # Phase 14a: a BoardSpec drives the Default net class (track/clearance/via)
-    # in the emitted .kicad_pro. ``None`` when no board config ⇒ no
-    # ``net_settings`` key ⇒ byte-identical .kicad_pro for every pre-14a spec.
+    # in the emitted .kicad_pro. ``None`` when no board config and no declared net
+    # current (#685) ⇒ no ``net_settings`` key ⇒ byte-identical .kicad_pro.
     _netclass_clamps: list = []      # SR-1895: what the fab-floor clamp raised
     _netclass_scaling: list = []     # SR-2565: what followed the fab's Default
     _diff_pairs: list = []           # SR-2641: differential classes solved to a target
+    _pair_overrides: list = []       # #685: pair classes a declared current replaced
     board_net_settings = _board_net_settings(
         circuit, width_overrides=recipe_width_overrides,
         signal_taxonomy=signal_taxonomy, clamps_out=_netclass_clamps,
-        scaling_out=_netclass_scaling, diff_pairs_out=_diff_pairs)
+        scaling_out=_netclass_scaling, diff_pairs_out=_diff_pairs,
+        pair_overrides_out=_pair_overrides)
     # SR-750: realize isolation-domain membership as NET CLASSES so the
     # ``.kicad_dru`` ``A.NetClass``/``B.NetClass`` conditions have something
     # stable to bind to. This is the half that makes the derived spacing
@@ -314,7 +276,8 @@ def _project_rules(opts: _BuildOptions, out_dir, circuit, iso_ruleset,
     # SR-1799: the schematic's netclass flags name these classes; ERC needs them declared.
     board_net_settings = length_class_netclass_patch(board_net_settings, circuit)
     _netclass_fit = netclass_fit_report(circuit, board_net_settings, _netclass_scaling,
-                                        _diff_pairs)
+                                        _diff_pairs, _pair_overrides)
+    _netclass_fit["current_warnings"] += declared_net_warnings(circuit, board_net_settings)  # #702
     # The partition / sheet-planning passes below rebuild the CircuitSpec from
     # scratch and don't carry the board field; hold onto it for re-attachment
     # so build_pcb still sees the requested layers / stackup / outline.
@@ -528,7 +491,7 @@ def _emit_schematic_multi(opts: _BuildOptions, circuit, spec_dict_for_gd, out: P
     bare_sheet_local_net_names = opts.bare_sheet_local_net_names
     lever_budget_seconds = opts.lever_budget_seconds
     sch_gd_levers = opts.sch_gd_levers
-    with sheet_reuse.policy(sheet_reuse.policy_for(opts.reuse_schematic)):       # SR-3275
+    with sheet_reuse.policy_of(opts):                                            # SR-3275
         multi_result = build_multi_sheet_project(
             circuit, out,
             project_name=project_name,
@@ -558,10 +521,11 @@ def _emit_schematic_multi(opts: _BuildOptions, circuit, spec_dict_for_gd, out: P
     return multi_result
 
 
-def _reuse_decision(opts: _BuildOptions, spec, circuit, sch_path: Path) -> tuple[str, dict | None]:
+def _reuse_decision(opts: _BuildOptions, spec, circuit, sch_path: Path, *,
+                    pinned=None) -> tuple[str, dict | None]:
     """Stage 5b-i — SR-1231: fingerprint the netlist and decide whether the schematic already
     on disk was built from it. Returns ``(netlist_hash, reuse)``; ``reuse`` is ``None`` unless
-    ``reuse_schematic`` was asked for."""
+    ``reuse_schematic`` was asked for. ``pinned``: see :func:`.reuse_pose.verdict`."""
     reuse_schematic = opts.reuse_schematic
     from silkrein.schematic.authoring.lockfile import lock_path_for as _lock_path_for
     from silkrein.schematic.authoring.lockfile import netlist_hash_for as _netlist_hash_for
@@ -584,16 +548,18 @@ def _reuse_decision(opts: _BuildOptions, spec, circuit, sch_path: Path) -> tuple
             _reuse = {"schematic_reused": False,
                       "reason": "netlist changed since the schematic was emitted"}
         else:
-            _reuse = reuse_pose.verdict(_lp, spec, circuit)   # SR-3311: and the poses match
+            _reuse = reuse_pose.verdict(_lp, spec, circuit, pinned=pinned,       # SR-3311
+                                        asked=opts.sheet_layout)
     return _net_hash, _reuse
 
 
 def _emit_schematic_single(opts: _BuildOptions, circuit, spec, spec_dict_for_gd,
-                           sch_path: Path) -> tuple[dict, dict | None]:
+                           sch_path: Path, decided=None) -> tuple[dict, dict | None]:
     """Stage 5b — the single sheet: the SR-1231 reuse decision, the SR-1277 bare-name promotion,
     then ``build_sch`` (sch_gd, the one engine since SR-1732) or the schematic left on disk, and the
     netlist-hash stamp on the lock. Returns ``(sch_result, reuse)``; ``reuse`` is ``None``
-    unless ``reuse_schematic`` was asked for."""
+    unless ``reuse_schematic`` was asked for. ``decided``: the reuse decision, when the caller
+    took it already."""
     bare_sheet_local_net_names = opts.bare_sheet_local_net_names
     single_sheet_global_labels = opts.single_sheet_global_labels
     stock_library_root = opts.stock_library_root
@@ -602,7 +568,7 @@ def _emit_schematic_single(opts: _BuildOptions, circuit, spec, spec_dict_for_gd,
     lever_budget_seconds = opts.lever_budget_seconds
     sch_gd_levers = opts.sch_gd_levers
     project_name = opts.project_name
-    _net_hash, _reuse = _reuse_decision(opts, spec, circuit, sch_path)
+    _net_hash, _reuse = decided or _reuse_decision(opts, spec, circuit, sch_path)
     # SR-1277 / SR-1797: bare net names on the SINGLE sheet. SR-545 promotes sheet-local nets
     # to ``global_label`` so KiCad names them bare and the schematic agrees with the PCB,
     # but it was gated on ``len(sheet_names) > 1``; a single-sheet build shipped a project
@@ -633,7 +599,7 @@ def _emit_schematic_single(opts: _BuildOptions, circuit, spec, spec_dict_for_gd,
         # ORIGINAL dict spec (run_on_spec re-places from it; the partition / sheet-
         # planning passes above are single-sheet no-ops here). The .pro / .pcb sides
         # below are unchanged. stock_library_root must be None (preloaded-only).
-        with sheet_reuse.policy(sheet_reuse.policy_for(opts.reuse_schematic)):   # SR-3275
+        with sheet_reuse.policy_of(opts):                                        # SR-3275
             sch_result = build_sch(
                 spec_dict_for_gd, sch_path,
                 engine="sch_gd",
@@ -686,6 +652,7 @@ class _BoardResult:
     dru_path: object
     xtalk_report: dict
     net_names: dict | None = None
+    dru_rules: list[str] = field(default_factory=list)     # #798: ours, as the file has them
 
 
 def _stamp_recipes(opts: _BuildOptions, circuit, pcb_path: Path, recipes: _RecipePlan) -> None:
@@ -736,7 +703,7 @@ def _stamp_recipes(opts: _BuildOptions, circuit, pcb_path: Path, recipes: _Recip
             pcb_path, recipe_stub_bounds, circuit)
     if recipe_wide_escape_bounds:
         recipe_report["wide_net_escapes_stamped"] = _stamp_recipe_wide_net_escapes(
-            pcb_path, recipe_wide_escape_bounds, circuit)
+            pcb_path, recipe_wide_escape_bounds, circuit, recipe_report)
     # Redirect #2 lever B: external-FET gate-net inner escape (after the other
     # strategic stamps so its DRC filter respects them; no-op off a half-bridge).
     _ge = _stamp_recipe_gate_escapes(pcb_path, circuit, enable=gate_escape,
@@ -885,7 +852,7 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
         circuit, pro_path, stock_library_root=opts.stock_library_root,
         extra_lib_symbols=opts.extra_lib_symbols, sheet_uuid=sheet_uuid,
         project_name=project_name, sub_sheets=sub_sheets, net_settings=board_net_settings,
-        design_rules=_hdi_design_rules, text_variables=stackup_text_variables(circuit.board))
+        design_rules=_hdi_design_rules, text_variables=project_text_variables(circuit))
     # SR-2448: the sync below names every no-connect pad ``unconnected-(…)`` AFTER the
     # placement verdict is taken; give the verdict those names now, so a no-connect pad
     # touching another pad is the short KiCad will report on this board.
@@ -912,8 +879,8 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
     # SR-590: filled in place with the crosstalk spacing report + the
     # envelope verdict that sized (or refused to size) the clearances.
     _xtalk_report: dict = {}
-    dru_path = (
-        _emit_routing_dru(
+    _dru_blocks = (
+        _routing_dru_blocks(
             circuit, pcb_path, crosstalk=crosstalk_rules,
             crosstalk_k_target=crosstalk_k_target,
             crosstalk_model=crosstalk_model,
@@ -936,17 +903,26 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
             # Gating it on ``board`` would silently drop the isolation gate
             # for every board-less spec — the SR-544 shape this epic fights.
             or bool(_iso_ruleset.rules)
+            or needs_dru(circuit)                      # #702: a net's own length / pair
             # SR-2956: the fab's via-hole floor (JLC 0.20) is a DRU rule too.
-            or via_hole_clearance_mm(circuit.board) is not None) else None)
+            or via_hole_clearance_mm(circuit.board) is not None) else [])
+    # #798: in place of the last build's rules, beside the user's
+    dru_path = write_build_rules(pcb_path, _dru_blocks, pcb_result)
+    # #832: before the stamps below, whose DRC filters read the file
+    dru_path = note_component_holes(pcb_path, circuit.board, pcb_result) or dru_path
     _stamp_recipes_reporting_skips(opts, circuit, pcb_path, recipes, pcb_result)
-    _names = _parity_sync(opts, circuit, rules.sch_path, pcb_path, pcb_result, spec_dict,
-                          identity)
+    _names = with_nodes_without_pad(
+        _parity_sync(opts, circuit, rules.sch_path, pcb_path, pcb_result, spec_dict, identity),
+        (pcb_result.get("pin_pad_map") or {}).get("unresolved"))      # #693
     note_bga_escape(pcb_result, pcb_path, circuit)        # SR-2550: reads the final board
     note_stackup_decision(pcb_result, pcb_path, circuit)  # SR-3112: reads it too
     note_ground_pour(pcb_result, pcb_path, circuit, recipes.ground_pour)   # #163
     dru_path = _merge_own_npth_rules(pcb_path, pcb_result, dru_path)  # #100
+    dru_path = note_pad_holes(pcb_path, circuit.board, pcb_result) or dru_path  # #548
+    _followed = (pcb_result.get("schematic_sync") or {}).get("auto_names_followed") or []
+    _dru_blocks = rules_left(dru_path, followed_rules(_dru_blocks, _followed))
     return _BoardResult(pro_result=pro_result, pcb_result=pcb_result, dru_path=dru_path,
-                        xtalk_report=_xtalk_report, net_names=_names)
+                        xtalk_report=_xtalk_report, net_names=_names, dru_rules=_dru_blocks)
 
 
 def _merge_own_npth_rules(pcb_path, pcb_result: dict, dru_path):

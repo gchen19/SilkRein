@@ -267,7 +267,11 @@ LEDGER = {
     # HARD added, {} / {bootstrap_cap}: adp5052 0/2, lmr33630 2/2, lt8640 1/2,
     # lt8640s 1/1, tps546c23 0/2, tps546c25 3/3, tps56a37 0/1, tps59124 0/1,
     # tps65263 0/1.
-    "adp5052":   (((0, 0), (0, 7)), ((0, 13), (0, 17))),
+    # #662: #559's reporters moved adp5052 and tps59124 in the eyeball lens; the
+    # emitted sheets are the same, UUIDs aside. HARD added, {} / {bootstrap_cap}:
+    # adp5052 1 `lead_through_label` / 3 `label_inside_body` (three grazes, now that
+    # label text has the width KiCad draws); tps59124 2/3 `lead_through_label`.
+    "adp5052":   (((0, 0), (0, 7)), ((0, 14), (0, 20))),
     "lmr33630":  (((0, 4), (0, 0)), ((0, 8),  (1, 10))),
     "lt8640":    (((0, 2), (0, 1)), ((0, 12), (1, 12))),
     "lt8640s":   (((0, 0), (0, 3)), ((0, 10), (0, 11))),
@@ -282,7 +286,7 @@ LEDGER = {
     # more `label_struck_by_own_wire`, its `split_wire_crossing` and
     # `wire_detour` gone.
     "tps56a37":  (((3, 2), (0, 1)), ((0, 5),  (1, 6))),
-    "tps59124":  (((0, 0), (0, 2)), ((0, 20), (0, 27))),
+    "tps59124":  (((0, 0), (0, 2)), ((0, 22), (0, 30))),
     "tps61088":  (((0, 1), (0, 4)), ((0, 11), (0, 15))),
     "tps65263":  (((0, 1), (1, 1)), ((0, 26), (0, 26))),
 }

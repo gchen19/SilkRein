@@ -90,20 +90,23 @@ from silkrein.analysis.analysis.pin_voltage import (
     check_pin_voltage_tolerance,
 )
 from silkrein.analysis.analysis.power_tree import build_power_tree, identify_regulators
+from silkrein.analysis.analysis.rail_voltages import rail_voltage_report
 from silkrein.analysis.analysis.rf_rules import check_rf_structure_layout, lambda_g_mm
 from silkrein.analysis.analysis.sequence import (
     derive_boot_sequence,
     render_sequence_mermaid,
     verify_boot_sequence,
 )
+from silkrein.analysis.analysis.support_pins import check_support_pins
 
 __all__ = [
     "NetGraph", "CausalityGraph", "NetTags", "PinTags",
     "annotate", "classify_net", "classify_pin_function", "infer_rail_voltage",
+    "rail_voltage_report",
     "identify_regulators", "build_power_tree",
     "build_enable_tree",
     "check_floating_control_pins", "check_power_cycles", "check_strap_conflicts",
-    "check_voltage_mismatch",
+    "check_support_pins", "check_voltage_mismatch",
     "PinVoltageEntry", "build_pin_voltage_overlay", "check_pin_voltage_tolerance",
     "derive_boot_sequence", "verify_boot_sequence", "render_sequence_mermaid",
     "render_power_tree", "render_enable_tree",

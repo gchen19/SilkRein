@@ -1,6 +1,6 @@
 """#468 — is an exported fab package complete for the board it came from?
 
-Three questions a fab or an assembler would otherwise answer for you, late:
+Four questions a fab or an assembler would otherwise answer for you, late:
 
 * **layers** — every fab layer the board USES (copper, mask, paste, silkscreen,
   outline) has a gerber. "Uses" is read from the items on it — pads (with
@@ -12,6 +12,8 @@ Three questions a fab or an assembler would otherwise answer for you, late:
   layer set, outline size, drill hits per kind and size, each hole's position.
 * **pnp_vs_bom** — the pick-and-place file and the BOM name the same parts, and
   no part the BOM marks DNP is placed.
+* **pnp_vs_board** — every placement row's X, Y, side and rotation are its
+  footprint's, on the origin the gerbers are on (:mod:`.fab_placement`, #707).
 
 Nothing here writes a file or re-derives a verdict the called checks own.
 """
@@ -108,12 +110,14 @@ def _gerber_layers(fab_dir: Path) -> set[str]:
     return {li["name"] for li in insp.layers}
 
 
-def layer_check(pcb: str | Path, fab_dir: str | Path) -> dict:
-    """``{name: "layers", ok, missing: [{layer, used_by, declared}], gerber_layers}``."""
+def layer_check(pcb: str | Path, fab_dir: str | Path, *, have: set[str] | None = None) -> dict:
+    """``{name: "layers", ok, missing: [{layer, used_by, declared}], gerber_layers}``.
+    ``have``: the layers with a gerber, when the caller has read them already."""
     from silkrein.core import sexpr
     used = board_layers_used(pcb)
     _, declared = _declared(sexpr.load(Path(pcb)))
-    have = _gerber_layers(Path(fab_dir))
+    if have is None:
+        have = _gerber_layers(Path(fab_dir))
     missing = [{"layer": lay, "used_by": used[lay], "declared": lay in declared}
                for lay in sorted(used) if lay not in have]
     return {"name": "layers", "ok": not missing, "missing": missing,
@@ -209,6 +213,7 @@ def check_fab_package(pcb: str | Path, fab_dir: str | Path) -> dict:
     """Every completeness check of the package in ``fab_dir`` (an
     ``export_fab_package`` out_dir, or a flat gerber + drill folder) against
     ``pcb``. ``{ok, checks: [{name, ok, ...}], errors}``."""
+    from silkrein.fab.fab_placement import placement_checks
     from silkrein.fab.gerber_inspect import diff_gerbers_vs_pcb
     d = Path(fab_dir)
     if not d.is_dir():
@@ -219,5 +224,6 @@ def check_fab_package(pcb: str | Path, fab_dir: str | Path) -> dict:
                 **({} if c["ok"] else {"detail": c.get("detail")})}
                for c in diff["checks"]]
     checks.append(pnp_bom_check(d))
+    checks += placement_checks(pcb, _find(d, _POS_NAMES, "*pos*.csv"), diff["checks"])
     return {"ok": not diff["errors"] and all(c["ok"] for c in checks),
             "checks": checks, "errors": diff["errors"], "degraded": diff["degraded"]}

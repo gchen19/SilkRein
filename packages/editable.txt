@@ -1,0 +1,16 @@
+# Every SilkRein package, editable, with plain pip and without kicad_mcp/ (#638):
+#
+#   pip install -r packages/editable.txt      # run from the repo root
+#
+# pip needs them in one command: they depend on each other, at versions PyPI may not have yet.
+-e ./packages/silkrein
+-e ./packages/silkrein-analysis
+-e ./packages/silkrein-authoring
+-e ./packages/silkrein-core
+-e ./packages/silkrein-em
+-e ./packages/silkrein-fab
+-e ./packages/silkrein-firmware
+-e ./packages/silkrein-layout
+-e ./packages/silkrein-parts
+-e ./packages/silkrein-route
+-e ./packages/silkrein-schematic

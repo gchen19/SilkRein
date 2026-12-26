@@ -8,9 +8,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
+from silkrein.core.ignored_checks import unclean_fields
 from silkrein.core.legacy_schematic import legacy_erc, legacy_sibling
 from silkrein.fab import fab_drawings, fab_interchange
 from silkrein.server import design_record_hooks, verify_summary
+from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import (
     _cli,
     _erc_completeness,
@@ -59,6 +61,7 @@ def server_info() -> dict:
 
 
 @mcp.tool()
+@records.writes_rules("pcb_path")
 def ensure_project_file(pcb_path: str, rules_from: str | None = None,
                         fab_profile: str | None = None) -> dict:
     """Write the ``<stem>.kicad_pro`` (+ ``.kicad_dru``) a board with no project
@@ -81,30 +84,30 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
 
     ``project_path``: the .kicad_pro, .kicad_sch or .kicad_pcb.
 
-    ``bring_up`` (#402): boot straps, boot sequence, power cycles, floating control
+    ``bring_up``: boot straps, boot sequence, power cycles, floating control
     pins, voltage mismatches; each with a ``status``, counts, up to 3 ``worst`` rows
     and the ``tool`` with the full result. ``not_assessed`` = nothing recognised to
     check (pins resolve by NAME), not a pass. ``legibility``: LETHAL / HARD counts
     and kinds over every sheet, as ``score_schematic`` with ``lens="eyeball"``.
     Neither changes the ERC / DRC verdict.
 
-    ``max_rows`` (#165, default 5): each violation / unconnected list is cut to
+    ``max_rows`` (default 5): each violation / unconnected list is cut to
     that many rows; ``report.counts`` has the totals (by type, severity, net),
     ``truncated`` / ``omitted`` name what was cut, ``full_report`` the kicad-cli
     JSON files with every row. ``max_rows=0``: both reports complete. Count
     with ``counts``, never ``len()`` of a cut list.
 
-    ``erc_completeness`` (SR-543): KiCad calls ``multiple_net_names`` a *warning*,
-    but it means a declared net was discarded, a short. ``errors`` = KiCad's
-    own errors PLUS every net-merging violation; ``clean`` is false when any exist.
-    Gate on that, not on "zero ERC errors".
+    ``erc_completeness``: KiCad calls ``multiple_net_names`` a *warning*, but a
+    declared net was discarded, a short. ``errors`` = KiCad's own PLUS every
+    net-merging violation; ``clean``: none exist. Gate on that.
+    ``project_ignored_checks``, there and in ``drc``: checks the project set to
+    ignore, so not run: never a pass (``clean`` false).
 
-    A KiCad 5 project (``.pro`` / legacy ``.sch``, or a board with one beside it) is
-    graded too, but kicad-cli 10 links none of its symbols, so its ERC sees only
-    wires (SR-2296): ``erc_completeness.legacy_schematic`` says which violations are
-    import artifacts, and ``trustworthy: false`` that the ERC proves nothing.
-    DRC skips ``--schematic-parity`` there
-    (``drc.parity_skipped``).
+    A KiCad 5 project (``.pro`` / legacy ``.sch``, or a board beside one): kicad-cli
+    10 links none of its symbols, so ERC sees only wires.
+    ``erc_completeness.legacy_schematic``: which violations are import artifacts;
+    ``trustworthy: false``: the ERC proves nothing. DRC skips
+    ``--schematic-parity`` there (``drc.parity_skipped``).
 
     A board with no ``.kicad_pro`` is not graded: ``drc`` is ``{ok: false,
     error: "detached_board", reason}``. Make one with ``ensure_project_file``, or
@@ -135,6 +138,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     # rules_from=pcb (SR-1202): grade the board where it lives — under whatever
     # .kicad_pro/.kicad_dru sit beside it; with none, refuse (SR-2410).
     from silkrein.core.drc import DetachedBoardError, detached_board_result
+    from silkrein.core.run_report import read_report
     try:
         drc = (_cli.drc(pcb, rules_from=pcb, allow_builtin_rules=allow_builtin_rules)
                if pcb else None)
@@ -142,8 +146,9 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         drc = None
         drc_out = detached_board_result(pcb, exc)
     else:
-        drc_out = drc.to_dict() if drc else {"skipped": "no PCB found"}
-    completeness = (_erc_completeness(erc.report) if erc
+        drc_out = ({**drc.to_dict(), **unclean_fields(read_report(drc))} if drc
+                   else {"skipped": "no PCB found"})
+    completeness = (_erc_completeness(read_report(erc)) if erc
                     else {"skipped": "no schematic found"})
     if legacy_diag is not None:
         completeness["legacy_schematic"] = legacy_diag
@@ -163,39 +168,64 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
 
 
 @mcp.tool()
+@records.keeps_design_review
 def design_review(project_path: str, fab_profile: str | None = None,
                   fab_dir: str | None = None, spec: dict | None = None,
-                  impedance_targets: dict | None = None) -> dict:
-    """Is this design ready to send out, and what has nobody checked? (#468)
+                  impedance_targets: dict | None = None,
+                  inputs: dict | None = None, waivers: dict | None = None,
+                  rail_voltages: dict | None = None) -> dict:
+    """Review a KiCad board before fabrication: CALL THIS FIRST. One call runs
+    every check the project's files allow, changes no design file, and says for
+    each check it could not run which call and input would unlock it.
 
-    One table over every review check, each row ``pass`` / ``findings`` /
-    ``partly_assessed`` / ``not_assessed`` / ``failed`` with counts, up to 3 ``worst`` rows and the
-    ``tool`` that has the full result: ERC, DRC, the bring-up checks and the
-    legibility of ``verify``; fab-profile floors (needs ``fab_profile``); test
-    access (``dft_coverage``); orientation marks; reference-plane crossings,
-    length match and impedance (a routed board; impedance needs a declared
-    stackup and ``impedance_targets``, net -> ohm); derating (needs the
-    circuit ``spec`` with part ratings); thermal, PDN drop and SPICE (need
-    inputs this tool does not take, so always ``not_assessed``); and the fab
-    package (needs ``fab_dir``, an ``export_fab_package`` out_dir): every
-    layer the board uses has a gerber, drill hits match the holes, the
-    pick-and-place and BOM agree on parts and DNP.
+    ``project_path``: the project folder, or its .kicad_pro / .kicad_sch /
+    .kicad_pcb. No other argument is needed to start.
 
-    ``not_assessed`` and ``partly_assessed`` are never a pass: ``reason``
-    says what the check needs or what did not run. ``verdict``: ``findings``
-    when any row has one, else ``incomplete`` when a row did not run in full,
-    else ``pass``. Each row's verdict is its check's own.
-    ``project_path``: the .kicad_pro, .kicad_sch or .kicad_pcb.
+    ``checks``: a row per check, ``pass`` / ``findings`` (count, up to 3
+    ``worst``) / ``partly_assessed`` / ``not_assessed`` / ``failed`` /
+    ``waived``; ``tool`` has the full result. A finding is that tool's
+    heuristic: confirm it on the design before you report it.
+
+    ``not_assessed`` and ``partly_assessed`` are never a pass. Their ``unlock``
+    is the next step: ``call`` with the project path and ``args``, already
+    filled with this board's nets and parts, each ``<...>`` a figure from
+    ``source`` or from the user (do not guess one), or the missing ``file``.
+    ``other_checks``: the same for checks with no row.
+
+    Optional: ``fab_profile``, ``fab_dir`` (an ``export_fab_package`` out_dir;
+    ``from_records`` names those read from the project's records), ``spec``
+    (circuit spec with part ratings and isolation domains),
+    ``impedance_targets`` (net -> ohm), ``rail_voltages`` ({"VBAT": 8.4} or
+    [min, max], for every row: a name like VBAT is read as 3.7 V without it;
+    ``unmatched`` lists names of no net), and ``inputs`` = {row: {arguments of
+    the row's tool}} for thermal, pdn_drop, spice {benches: [{source,
+    analysis, probes, limits: [{probe, figure | measured, at_least,
+    at_most}]}]}, length_match, pin_voltage, connector_protection, derating.
+    ``waivers`` = {row: {by, reason}}: a named person accepts what a row did
+    not check. Only on the user's word. Findings, ERC and DRC take none.
+
+    ``verdict``: ``findings`` if a row has one; ``incomplete`` if a row is
+    not passed or waived; ``pass_with_waivers`` if a row or pin is
+    waived (say which); else ``pass``.
     """
     from silkrein.server import design_review as dr
+    from silkrein.server import review_entry
     if not Path(project_path).exists():
         return {"ok": False, "reason": f"path does not exist: {project_path}"}
+    project_path = review_entry.project_file(project_path)
+    given = {"fab_profile": fab_profile, "fab_dir": fab_dir}
+    recorded = {k: v for k, v in review_entry.recorded_inputs(project_path).items()
+                if not given[k]}
+    fab_profile = fab_profile or recorded.get("fab_profile")
+    fab_dir = fab_dir or recorded.get("fab_dir")
     sch, pcb = _resolve_sch_pcb(project_path)
-    return dr.run(dr.Review(
+    review = dr.Review(
         sch=sch, pcb=pcb, fab_profile=fab_profile,
         fab_dir=Path(fab_dir) if fab_dir else None, spec=spec,
         impedance_targets=impedance_targets, cli=_cli,
-        describe=lambda path: describe_project(path, cli=_cli)))
+        inputs=inputs or {}, waivers=waivers or {}, rail_voltages=rail_voltages or {},
+        describe=lambda path: describe_project(path, cli=_cli))
+    return review_entry.with_unlocks(dr.run(review), review, recorded)
 
 
 @mcp.tool()
@@ -209,7 +239,9 @@ def export(
     """Generate manufacturing + review artifacts.
 
     ``kinds`` (default all): gerbers, drill, step, pcb_pdf, bom, netlist,
-    sch_pdf. ``step`` takes ``on_escaping_models`` as ``export_pcb_3d`` does.
+    sch_pdf. ``gerbers`` is the fab layers only and ``drill`` separate PTH and
+    NPTH files; ``export_fab_package`` can add layers.
+    ``step`` takes ``on_escaping_models`` as ``export_pcb_3d`` does.
 
     Opt-in kinds, never part of the default (SR-2588): ``ipcd356`` (IPC-D-356
     bare-board electrical-test netlist, ``<stem>.d356``), ``ipc2581``

@@ -1,0 +1,378 @@
+{
+ "part": "MCP73831T-2ACI-OT",
+ "order_code": "MCP73831T-2ACI/OT",
+ "status": "unknown",
+ "status_page": null,
+ "datasheet": {
+  "title": "MCP73831/2 Miniature Single-Cell, Fully Integrated Li-Ion, Li-Polymer Charge Management Controllers",
+  "doc_number": "DS20001984H",
+  "revision": "Revision H (June 2020)",
+  "pages": 29
+ },
+ "package": {
+  "code": "OT",
+  "drawing_number": "C04-091-OT Rev F (outline, sheets 1-2); C04-2091-OT Rev F (land pattern)",
+  "name": "5-Lead Plastic Small Outline Transistor (OT) [SOT23]",
+  "pin_count": 5,
+  "order_code_page": 26,
+  "order_code_note": "also in the marking table on PDF p.19 (code KDNN)",
+  "outline_pages": [
+   22,
+   23
+  ],
+  "land_pattern_pages": [
+   24
+  ],
+  "stencil_pages": []
+ },
+ "outline": {
+  "units": "mm",
+  "outline_views_numbered": "top",
+  "dims": [
+   {
+    "symbol": "N",
+    "meaning": "number of pins",
+    "min": null,
+    "nom": 5,
+    "max": null,
+    "page": 23,
+    "note": ""
+   },
+   {
+    "symbol": "e",
+    "meaning": "pitch",
+    "min": null,
+    "nom": 0.95,
+    "max": null,
+    "page": 23,
+    "note": "BSC"
+   },
+   {
+    "symbol": "e1",
+    "meaning": "outside lead pitch",
+    "min": null,
+    "nom": 1.9,
+    "max": null,
+    "page": 23,
+    "note": "BSC"
+   },
+   {
+    "symbol": "A",
+    "meaning": "overall height",
+    "min": 0.9,
+    "nom": null,
+    "max": 1.45,
+    "page": 23,
+    "note": ""
+   },
+   {
+    "symbol": "A2",
+    "meaning": "molded package thickness",
+    "min": 0.89,
+    "nom": null,
+    "max": 1.3,
+    "page": 23,
+    "note": ""
+   },
+   {
+    "symbol": "A1",
+    "meaning": "standoff",
+    "min": null,
+    "nom": null,
+    "max": 0.15,
+    "page": 23,
+    "note": ""
+   },
+   {
+    "symbol": "E",
+    "meaning": "overall width, lead tip to lead tip",
+    "min": null,
+    "nom": 2.8,
+    "max": null,
+    "page": 23,
+    "note": "BSC"
+   },
+   {
+    "symbol": "E1",
+    "meaning": "molded package width",
+    "min": null,
+    "nom": 1.6,
+    "max": null,
+    "page": 23,
+    "note": "BSC; excludes mold flash"
+   },
+   {
+    "symbol": "D",
+    "meaning": "overall length",
+    "min": null,
+    "nom": 2.9,
+    "max": null,
+    "page": 23,
+    "note": "BSC; excludes mold flash"
+   },
+   {
+    "symbol": "L",
+    "meaning": "foot length",
+    "min": 0.3,
+    "nom": null,
+    "max": 0.6,
+    "page": 23,
+    "note": ""
+   },
+   {
+    "symbol": "L1",
+    "meaning": "footprint",
+    "min": null,
+    "nom": 0.6,
+    "max": null,
+    "page": 23,
+    "note": "REF"
+   },
+   {
+    "symbol": "φ",
+    "meaning": "foot angle, degrees",
+    "min": 0,
+    "nom": null,
+    "max": 10,
+    "page": 23,
+    "note": "drawn as theta in VIEW A-A"
+   },
+   {
+    "symbol": "c",
+    "meaning": "lead thickness",
+    "min": 0.08,
+    "nom": null,
+    "max": 0.26,
+    "page": 23,
+    "note": ""
+   },
+   {
+    "symbol": "b",
+    "meaning": "lead width",
+    "min": 0.2,
+    "nom": null,
+    "max": 0.51,
+    "page": 23,
+    "note": ""
+   }
+  ]
+ },
+ "land_pattern": {
+  "printed": true,
+  "page": 24,
+  "drawing_view": "top",
+  "numbers_printed": true,
+  "numbers_note": "Only 1, 2 and 5 are printed; 3 and 4 taken from the outline TOP VIEW (p.22: 1, 2, N) and the pin diagram on p.1. View is not labelled, but 1/2/5 and the pin 1 dot match the outline TOP VIEW.",
+  "pads": [
+   {
+    "number": "1",
+    "x": -0.95,
+    "y": 1.4,
+    "w": 0.6,
+    "h": 1.1,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "2",
+    "x": 0,
+    "y": 1.4,
+    "w": 0.6,
+    "h": 1.1,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "3",
+    "x": 0.95,
+    "y": 1.4,
+    "w": 0.6,
+    "h": 1.1,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": "number not printed on land pattern"
+   },
+   {
+    "number": "4",
+    "x": 0.95,
+    "y": -1.4,
+    "w": 0.6,
+    "h": 1.1,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": "number not printed on land pattern"
+   },
+   {
+    "number": "5",
+    "x": -0.95,
+    "y": -1.4,
+    "w": 0.6,
+    "h": 1.1,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   }
+  ],
+  "exposed_pad": {
+   "number": null,
+   "copper_w": null,
+   "copper_h": null,
+   "mask_w": null,
+   "mask_h": null,
+   "note": "no exposed pad on this package"
+  },
+  "thermal_vias": {
+   "count": 0,
+   "drill": null,
+   "positions": [],
+   "optional": null,
+   "note": "no thermal vias drawn"
+  },
+  "paste": {
+   "stencil_thickness": null,
+   "openings": [],
+   "coverage_pct": null,
+   "page": null,
+   "note": "no stencil drawing printed for this package"
+  },
+  "numbering_direction": "ccw",
+  "pin1_corner": "bottom-left",
+  "dims": [
+   {
+    "symbol": "E",
+    "meaning": "contact pitch",
+    "min": null,
+    "nom": 0.95,
+    "max": null,
+    "page": 24,
+    "note": "BSC"
+   },
+   {
+    "symbol": "C",
+    "meaning": "contact pad spacing",
+    "min": null,
+    "nom": 2.8,
+    "max": null,
+    "page": 24,
+    "note": ""
+   },
+   {
+    "symbol": "X",
+    "meaning": "contact pad width (X5)",
+    "min": null,
+    "nom": null,
+    "max": 0.6,
+    "page": 24,
+    "note": ""
+   },
+   {
+    "symbol": "Y",
+    "meaning": "contact pad length (X5)",
+    "min": null,
+    "nom": null,
+    "max": 1.1,
+    "page": 24,
+    "note": ""
+   },
+   {
+    "symbol": "G",
+    "meaning": "distance between pads",
+    "min": 1.7,
+    "nom": null,
+    "max": null,
+    "page": 24,
+    "note": ""
+   },
+   {
+    "symbol": "GX",
+    "meaning": "distance between pads",
+    "min": 0.35,
+    "nom": null,
+    "max": null,
+    "page": 24,
+    "note": ""
+   },
+   {
+    "symbol": "Z",
+    "meaning": "overall width",
+    "min": null,
+    "nom": null,
+    "max": 3.9,
+    "page": 24,
+    "note": ""
+   }
+  ],
+  "derivation": "Centred on the pattern symmetry axes. x = 0, ±E (0.95); y = ±C/2 = ±1.40. Checks: Z = 2.80+1.10 = 3.90; G = 2.80-1.10 = 1.70; GX = 0.95-0.60 = 0.35. X, Y, Z are printed in the MAX column, G and GX in the MIN column, C in NOM."
+ },
+ "height_max": {
+  "value": 1.45,
+  "page": 23
+ },
+ "pins": [
+  {
+   "number": "1",
+   "name": "STAT",
+   "type": "tri_state",
+   "evidence": "3.3: STAT is a tri-state logic output on the MCP73831 and an open-drain output on the MCP73832",
+   "page": 11
+  },
+  {
+   "number": "2",
+   "name": "VSS",
+   "type": "power_in",
+   "evidence": "Table 3-1: Battery Management 0V Reference; 3.4: Connect to negative terminal of battery and input supply",
+   "page": 11
+  },
+  {
+   "number": "3",
+   "name": "VBAT",
+   "type": "power_out",
+   "evidence": "Table 3-1: Battery Charge Control Output; 3.2: Connect to positive terminal of battery. Drain terminal of internal P-channel MOSFET pass transistor",
+   "page": 11
+  },
+  {
+   "number": "4",
+   "name": "VDD",
+   "type": "power_in",
+   "evidence": "Table 3-1: Battery Management Input Supply",
+   "page": 11
+  },
+  {
+   "number": "5",
+   "name": "PROG",
+   "type": "input",
+   "evidence": "Table 3-1: Current Regulation Set and Charge Control Enable; 3.5: can be disabled by allowing the PROG input to float",
+   "page": 11
+  }
+ ],
+ "uncertain": [
+  {
+   "path": "status",
+   "reason": "The datasheet prints no lifecycle status for any order code."
+  },
+  {
+   "path": "pins[PROG].type",
+   "reason": "Judgement call: resistor-programming pin; the datasheet calls it \"PROG input\" / \"current regulation set input pin\", no I/O column exists. Could be modelled as passive."
+  },
+  {
+   "path": "pins[VBAT].type",
+   "reason": "Judgement call: named \"Battery Charge Control Output\" and delivers the charge current, so power_out; the battery also sits on this net."
+  },
+  {
+   "path": "application",
+   "reason": "Left null: schema limits it to DC/DC parts and this is a linear charger. Typical application circuits exist on PDF p.1 and as Figure 6-1 on p.17 (SOT-23-5: left VDD 4, STAT 1; right VBAT 3, PROG 5, VSS 2)."
+  }
+ ],
+ "keepouts": [],
+ "mounting_holes": [],
+ "exposed_pad_connection": null,
+ "application": null,
+ "reconciliation": {
+  "method": "two independent transcriptions of the PDF, compared field by field; every difference settled on the page",
+  "settled": [
+   "No disagreement on pads, pins or exposed pad; only labels differed."
+  ]
+ }
+}

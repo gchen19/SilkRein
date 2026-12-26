@@ -2,7 +2,7 @@ SilkRein / kicad_mcp
 Copyright 2026 George Chen
 
 This product includes software developed as part of the SilkRein project
-(https://github.com/gchen19/SilkRoute-public).
+(https://github.com/gchen19/SilkRein).
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not
 use these files except in compliance with the License. You may obtain a copy
@@ -24,10 +24,19 @@ full list with per-file attribution. In summary:
 * KiCadRoutingTools (MIT, Copyright (c) 2026 drandyhaas): an optional routing
   engine, checked out as a git submodule from a fork and not included in this
   source tree. Some test fixtures are derived from its benchmark boards.
+* Fabrication-Toolkit (Apache-2.0): some of the placement rotation offsets in
+  its transformations.csv, in the JLCPCB placement export.
 * KiCad demo projects and KiCad's standard symbol libraries: test fixtures
   derived from them, under the terms stated in THIRD_PARTY_NOTICES.md.
 
-KiCad, Freerouting, ngspice, openEMS and the Java runtime are separate
-programs. This software invokes them as external processes; they are installed
-or downloaded separately, under their own licenses, and are not distributed
-with it.
+KiCad, Freerouting, ngspice, easyeda2kicad (AGPL-3.0, optional) and the Java
+runtime are separate programs. This software invokes them as external processes;
+they are installed or downloaded separately, under their own licenses, and are
+not distributed with it.
+
+This software also imports libraries that are installed separately, are not
+distributed with it and are under copyleft licenses: the openEMS and CSXCAD
+Python bindings (GPL-3.0-or-later and LGPL-3.0-or-later, optional) and Open
+CASCADE (LGPL-2.1 with an exception, optional). A distribution that includes
+them has to meet those licenses as well; see "Copyleft libraries" in
+THIRD_PARTY_NOTICES.md.

@@ -5,9 +5,10 @@ decides the architecture and derives the sub-requirements as pure data; this
 module actually **runs the pipeline**:
 
     decide_architecture (SR-98)                 the decision + typed handoff
-      → triage_parts (SR-89)                    (part_selection="triage") real
-                                              MPNs for the derived part reqs
       → synthesize_filter (SR-96)               topology + component values
+      → triage_parts (SR-89)                    (part_selection="triage") real
+                                              MPNs for the op-amp profile,
+                                              each held to opamp_check (#584)
       → size_digital_filter_path (SR-99)        (digital verdicts) fs/bits/AA
       → synthesize_power_tree (SR-100)          (single-supply active) bias rail
       → build_project (Phase 4)               .kicad_pro/.kicad_sch/.kicad_pcb
@@ -52,12 +53,24 @@ from typing import Optional
 
 from silkrein.authoring.authoring.design_architect import THRESHOLDS, decide_architecture
 from silkrein.authoring.authoring.digital_path import size_digital_filter_path
+from silkrein.authoring.authoring.filter_synth_opamp_select import (
+    opamp_rails,
+    select_opamp,
+    triage_across_currencies,
+)
 from silkrein.authoring.authoring.filter_synthesis import check_bode_mask, synthesize_filter
+from silkrein.authoring.authoring.simulated_model import (
+    VERIFIED,
+    VERIFIED_GENERIC,
+    identity,
+    passed_status,
+)
+from silkrein.parts.authoring.distributor_pn import quoted_number, stamp
 
 __all__ = ["synthesize_design"]
 
 # Statuses that mean the orchestration reached its requested depth.
-_OK_STATUSES = ("verified", "spec_emitted", "digital_chain_sized")
+_OK_STATUSES = (VERIFIED, VERIFIED_GENERIC, "spec_emitted", "digital_chain_sized")
 
 # KiCad's bundled generic op-amp (Simulation_SPICE.sp, ``kicad_builtin_opamp``):
 # a single-pole model with POLE=20 Hz and GAIN=20k → GBW = 400 kHz. The AC
@@ -102,15 +115,12 @@ def _plan_rails(reqs: dict, pipeline: list, warnings: list) -> Optional[dict]:
         _step(pipeline, "rail_plan", "design_orchestrator", True,
               "assumed ±15 V rails (supplies_v unstated)")
     else:
-        pos = [v for v in supplies if v > 0]
-        neg = [v for v in supplies if v < 0]
-        if pos and neg:
-            vcc, vee = max(pos), min(neg)
+        vcc, vee, _ = opamp_rails(supplies)
+        if vcc and vee:
             _step(pipeline, "rail_plan", "design_orchestrator", True,
                   f"split supply available: VCC={vcc:g} V, VEE={vee:g} V — "
                   "no rail synthesis needed")
-        elif pos:
-            vcc, vee = max(pos), 0.0
+        elif vcc:
             power.update(_single_supply_bias(vcc, pipeline, warnings))
             warnings.append(
                 f"single positive supply ({vcc:g} V): the emitted filter "
@@ -169,45 +179,41 @@ def _single_supply_bias(vcc: float, pipeline: list, warnings: list) -> dict:
 _PART_SELECTION_MODES = ("generic", "triage")
 
 
-def _triage_requirement(requirement: dict, candidates: Optional[list],
-                        pipeline: list, warnings: list, *, scope: str) -> dict:
-    """Run one SR-89-interchange part requirement through ``triage_parts``.
+def _no_pick_reason(tri: dict) -> str:
+    """Why ``triage_parts`` left nothing to pick."""
+    if not tri.get("ok"):
+        return str(tri.get("error") or "triage failed")
+    return tri.get("rationale") or "no candidate meets or comes close to the spec"
 
-    ``scope`` is ``"spec"`` (the winner flows into the emitted circuit_spec —
-    the op-amp requirement today) or ``"informational"`` (the requirement's
-    part is not itself an emitted spec part — the SR-100 power tree's regulator
-    stages; the verdict is recorded for review only). Every failure mode —
-    invalid interchange shape, distributor offline, zero survivors — degrades
-    to a recorded fallback, never an exception: the generic part stays and
-    the audit says why.
-    """
-    from silkrein.parts.footprints.triage import extract_fields, triage_parts
 
-    part_class = str(requirement.get("part_class", "?"))
-    label = f"part_selection[{part_class}]"
+def _fall_back(sel: dict, why: str, pipeline: list, warnings: list) -> dict:
+    """Record that the generic part stays, and why."""
+    sel["why"] = f"fell back to generic — {why}"
+    _step(pipeline, f"part_selection[{sel['part_class']}]", "triage_parts",
+          False, sel["why"])
+    if sel["scope"] == "spec":
+        warnings.append(f"part_selection ({sel['part_class']}): {sel['why']}")
+    return sel
+
+
+def _selection(part_class: str, scope: str, tri: dict, warnings: list) -> dict:
+    """Start the record of one triage. Its warnings are kept in the record; for a
+    part of the emitted spec they are the pipeline's too."""
     sel: dict = {"part_class": part_class, "scope": scope, "selected": False}
-    try:
-        tri = triage_parts(requirement, candidates)
-    except Exception as exc:  # honest surface — triage never kills the build
-        tri = {"ok": False,
-               "error": f"triage_parts raised {type(exc).__name__}: {exc}"}
-    if tri.get("source"):
-        sel["source"] = tri["source"]
-    if tri.get("counts"):
-        sel["counts"] = tri["counts"]
-    best = tri.get("best") if tri.get("ok") else None
-    if best is None:
-        why = (str(tri.get("error") or "triage failed")
-               if not tri.get("ok")
-               else tri.get("rationale")
-               or "no candidate meets or comes close to the spec")
-        sel["why"] = f"fell back to generic — {why}"
-        _step(pipeline, label, "triage_parts", False, sel["why"])
-        if scope == "spec":
-            warnings.append(f"part_selection ({part_class}): {sel['why']}")
-        return sel
-    counts = tri["counts"]
-    fields = extract_fields(part_class, best)
+    sel.update({k: tri[k] for k in ("source", "counts", "warnings") if tri.get(k)})
+    if scope == "spec":
+        warnings.extend(f"part_selection ({part_class}): {w}"
+                        for w in tri.get("warnings") or [])
+    return sel
+
+
+def _record_pick(sel: dict, best: dict, status: str, rationale: str | None,
+                 pipeline: list) -> dict:
+    """Fill ``sel`` from the chosen listing and log the verdict."""
+    from silkrein.parts.footprints.triage import extract_fields
+
+    counts = sel["counts"]
+    fields = extract_fields(sel["part_class"], best)
     sel.update(
         selected=True,
         mpn=best.get("mpn"),
@@ -219,46 +225,192 @@ def _triage_requirement(requirement: dict, candidates: Optional[list],
         stock=best.get("quantity_available"),
         lifecycle=best.get("product_status"),
         datasheet_url=best.get("datasheet_url"),
-        verdict=tri["ranked"][0]["evaluation"]["status"],
-        rationale=tri.get("rationale"),
+        distributor_number=quoted_number(best, best.get("mpn")),
+        **({"display_only": True} if best.get("display_only") else {}),
+        verdict=status,
+        rationale=rationale,
     )
-    _step(pipeline, label, "triage_parts", True,
+    _step(pipeline, f"part_selection[{sel['part_class']}]", "triage_parts", True,
           f"{sel['mpn']} ({sel['verdict']}; {counts['meets']} meet / "
           f"{counts['marginal']} marginal / {counts['fails']} fail of "
           f"{counts['candidates']} candidate(s)) — {sel['rationale']}")
     return sel
 
 
-def _select_parts(handoff: dict, power: Optional[dict],
-                  part_candidates: Optional[dict],
-                  pipeline: list, warnings: list) -> dict:
+def _triage_requirement(requirement: dict, candidates: list | None,
+                        pipeline: list, warnings: list) -> dict:
+    """Run one power-tree part requirement through ``triage_parts``.
+
+    The verdict is ``"informational"``: the SR-100 regulator stages are not
+    emitted spec parts, so it is recorded for review only. Every failure mode —
+    invalid interchange shape, distributor offline, zero survivors — degrades
+    to a recorded fallback, never an exception.
+    """
+    from silkrein.authoring.authoring.part_thermal import BOARD_SOLVER
+    from silkrein.parts.footprints.triage import triage_parts
+
+    part_class = str(requirement.get("part_class", "?"))
+    try:
+        tri = triage_across_currencies(
+            requirement, lambda req: triage_parts(req, candidates, board_solver=BOARD_SOLVER))
+    except Exception as exc:  # honest surface — triage never kills the build
+        tri = {"ok": False,
+               "error": f"triage_parts raised {type(exc).__name__}: {exc}"}
+    sel = _selection(part_class, "informational", tri, warnings)
+    best = tri.get("best") if tri.get("ok") else None
+    if best is None:
+        return _fall_back(sel, _no_pick_reason(tri), pipeline, warnings)
+    return _record_pick(sel, best, tri["ranked"][0]["evaluation"]["status"],
+                        tri.get("rationale"), pipeline)
+
+
+def _opamp_request(request: dict, filt: dict, decision: dict,
+                   rail_map: dict | None, warnings: list) -> dict | None:
+    """``request`` with the rails, signal and design targets its op-amp must
+    meet, so ``opamp_profile`` is the one requirement (#584). None when the
+    filter has no op-amp stage.
+
+    An unstated ``signal.v_peak`` is ``synthesize_filter``'s own 1 V default, or
+    less where that would bring the output within 0.1 V of a rail.
+    """
+    if "opamp_profile" not in filt or not rail_map:
+        return None
+    reqs = decision["requirements"]
+    vcc, vee = rail_map["VCC"], rail_map["VEE"]
+    bias = opamp_rails([vcc, vee])[2]
+    signal = {"bias_v": bias, **{k: v for k, v in reqs["signal"].items()
+                                 if k in ("v_peak", "f_max_hz")}}
+    if "v_peak" not in signal:
+        need = filt["opamp_requirements"]
+        gain = need["output_swing_v_peak"] / need["assumes_signal"]["v_peak"]
+        full = max(min(vcc - bias, bias - vee) - 0.1, 0.01) / gain
+        signal["v_peak"] = min(1.0, full)
+        warnings.append(
+            "signal.v_peak unstated — the op-amp requirement assumes a "
+            f"{signal['v_peak']:.3g} V peak input; state it to size the part")
+    design = {"snr_db": decision["features"]["snr_db"],
+              "power_budget_w": reqs["constraints"].get("power_budget_w"),
+              "load_ohm": reqs.get("load_impedance_ohm")}
+    return {**{k: v for k, v in request.items() if k != "opamp"},
+            "supply": {"vcc": vcc, "vee": vee}, "signal": signal,
+            "design": {k: v for k, v in design.items() if v is not None}}
+
+
+def _select_opamp(request: dict, candidates: list | None,
+                  pipeline: list, warnings: list) -> tuple[dict, list | None]:
+    """Pick the filter's op-amp and hold it to ``opamp_check`` (#584).
+
+    Returns the selection record and the candidates judged, so that a retry at
+    the next order re-ranks the same list instead of searching again.
+    """
+    try:
+        out = select_opamp(request, candidates)
+    except Exception as exc:  # honest surface — selection never kills the build
+        out = {"triage": {"ok": False,
+                          "error": f"op-amp selection raised {type(exc).__name__}: {exc}"},
+               "pick": None, "refused": [], "profile": {"unmet": []}}
+    tri, pick, refused = out["triage"], out["pick"], out["refused"]
+    sel = _selection("opamp", "spec", tri, warnings)
+    pool = ([e["candidate"] for part in ("meets", "marginal", "fails") for e in tri[part]]
+            if tri.get("ok") else candidates)
+    if refused:
+        sel["refused"] = refused
+    names = "; ".join(f"{r['mpn']}: {r['why']}" for r in refused)
+    if pick is None:
+        why = "; ".join(out["profile"]["unmet"]) or (
+            f"no candidate that meets the requirement can be used ({names})"
+            if refused else _no_pick_reason(tri))
+        return _fall_back(sel, why, pipeline, warnings), pool
+    row = pick["row"]
+    ranked = tri["ranked"][row["triage_rank"] - 1]
+    rationale = (tri.get("rationale") if row["triage_rank"] == 1
+                 else f"{row['mpn']}: {row['triage_status']}; {ranked['why_over_next']}")
+    if refused:
+        rationale = f"{rationale}; ranked higher but refused: {names}"
+    _record_pick(sel, pick["candidate"], row["triage_status"], rationale, pipeline)
+    sel["opamp_check"] = {k: v for k, v in pick["check"].items() if k != "response"}
+    sel["advisory"] = row["advisory"]
+    if pick["unverified"]:
+        sel["unverified"] = pick["unverified"]
+        warnings.extend(f"{sel['mpn']}: not verified — {u}" for u in pick["unverified"])
+    return sel, pool
+
+
+def _select_parts(opamp_request: dict | None, power: dict | None,
+                  part_candidates: dict | None,
+                  pipeline: list, warnings: list) -> tuple[dict, list | None]:
     """Triage every derived SR-89 requirement on the analog branch.
 
-    The architect's ``part_requirements`` (op-amp spec, scope ``spec``) plus,
-    where the single-supply power executor ran, the SR-100 tree's regulator
-    requirements (scope ``informational`` — those stages are not emitted
-    spec parts; today they also fail triage's interchange validation because
-    SR-100 emits its own class/field names, and that fallback is recorded
-    honestly rather than shimmed here). Candidates come per part_class from
+    ``opamp_request`` is the filter whose op-amp is needed (scope ``spec``;
+    None when it has no op-amp stage). Where the single-supply power executor
+    ran, the SR-100 tree's regulator requirements follow (scope
+    ``informational`` — those stages are not emitted
+    spec parts). They go through triage as they are (#594); without a board in
+    them no part's junction temperature is known, so none meets one in full.
+    Candidates come per part_class from
     ``part_candidates``; a class with no supplied list goes through
-    ``triage_parts``'s own guarded live pull.
+    ``triage_parts``'s own guarded live pull. Returns the record and the op-amp
+    candidates judged (:func:`_select_opamp`).
     """
     cand_map = part_candidates or {}
-    spec_reqs = list(handoff.get("part_requirements") or [])
     info_reqs = list(((power or {}).get("design") or {})
                      .get("requirements") or [])
-    if not spec_reqs and not info_reqs:
+    if opamp_request is None and not info_reqs:
         _step(pipeline, "part_selection", "triage_parts", True,
               "no derived part requirements — the network's parts stay "
               "generic passives (their R/L/C values ARE the design; stocked-"
               "part selection for passives is a named residual)")
     selections: list = []
-    for req, scope in ([(r, "spec") for r in spec_reqs]
-                       + [(r, "informational") for r in info_reqs]):
-        selections.append(_triage_requirement(
-            req, cand_map.get(str(req.get("part_class", ""))),
-            pipeline, warnings, scope=scope))
-    return {"mode": "triage", "selections": selections}
+    pool = None
+    if opamp_request is not None:
+        sel, pool = _select_opamp(opamp_request, cand_map.get("opamp"),
+                                  pipeline, warnings)
+        selections.append(sel)
+    selections += [
+        _triage_requirement(req, cand_map.get(str(req.get("part_class", ""))),
+                            pipeline, warnings)
+        for req in info_reqs]
+    return {"mode": "triage", "selections": selections}, pool
+
+
+def _keep_search(sel: dict, before: list, warnings: list) -> None:
+    """A retry judges what the first attempt's search read, so it says what that was."""
+    from silkrein.parts.footprints.triage_search import coverage_warnings
+
+    source = next((s["source"] for s in before
+                   if s["part_class"] == "opamp" and "source" in s), None)
+    if source is None:
+        return
+    sel["source"] = source
+    if missed := coverage_warnings(source):
+        sel["warnings"] = [*missed, *sel.get("warnings", [])]
+        warnings.extend(f"part_selection (opamp): {w}" for w in missed)
+
+
+def _select_for_attempt(result: dict, opamp_request: dict | None, pool: list | None,
+                        part_candidates: dict | None, pipeline: list,
+                        warnings: list) -> tuple[dict | None, list | None]:
+    """The op-amp selection for this attempt's stages, or None without one.
+
+    The first attempt triages everything; a retry at a higher order has other
+    stages, so it judges the same op-amp candidates against them again. After an
+    order-1 attempt (no op-amp) there is no pool and no op-amp record yet.
+    """
+    if "part_selection" not in result:
+        result["part_selection"], pool = _select_parts(
+            opamp_request, result.get("power"), part_candidates, pipeline, warnings)
+        sels = result["part_selection"]["selections"]
+        return (sels[0] if opamp_request is not None else None), pool
+    if opamp_request is None:
+        return None, pool
+    if pool is None:
+        pool = (part_candidates or {}).get("opamp")
+    sel, pool = _select_opamp(opamp_request, pool, pipeline, warnings)
+    record = result["part_selection"]
+    _keep_search(sel, record["selections"], warnings)
+    record["selections"] = [sel, *(s for s in record["selections"]
+                                   if s["part_class"] != "opamp")]
+    return sel, pool
 
 
 def _apply_selection_to_spec(spec: dict, sel: dict, pipeline: list,
@@ -314,6 +466,7 @@ def _apply_selection_to_spec(spec: dict, sel: dict, pipeline: list,
         if sel.get("package"):
             props["Package"] = sel["package"]
         part["properties"] = props
+        stamp(part, None)       # the old pick's; the new one's is in part_selection only
         if fp_key and pins_used.get(part["ref"], set()) <= pads:
             part["footprint"] = fp_key
             if sym:
@@ -322,21 +475,17 @@ def _apply_selection_to_spec(spec: dict, sel: dict, pipeline: list,
         else:
             kept += 1
     if kept:
-        note = (
+        warnings.append(
             f"{sel['mpn']} comes in "
             f"{sel.get('package') or sel.get('package_raw') or 'an unmapped package'}"
             " — that package cannot host the generic 8-pin op-amp pin map "
             f"(3=in+ 2=in- 8=vcc 4=vee 1=out), so {kept} op-amp part(s) keep "
             f"the generic {generic_fp} footprint; per-package pin remapping "
             "is a named residual")
-        if note not in warnings:
-            warnings.append(note)
-    sim_note = (
+    warnings.append(
         f"the AC verification still instantiates the generic "
         f"kicad_builtin_opamp model — {sel['mpn']} is recorded on the "
         "part(s); its vendor SPICE model is not simulated")
-    if sim_note not in warnings:
-        warnings.append(sim_note)
     _step(pipeline, "spec_merge[opamp]", "design_orchestrator", True,
           f"{len(targets)} op-amp part(s) -> {sel['mpn']}"
           + (f" (footprint {fp_key})" if swapped and fp_key
@@ -413,9 +562,13 @@ def _sweep_bounds(mask: dict) -> tuple:
 
 def _erc_summary(erc_result) -> dict:
     """Compact severity/type counts from a kicad-cli ERC report."""
+    from silkrein.core.run_report import no_report_reason, read_report
     counts: dict = {}
     errors = warnings_n = 0
-    report = erc_result.report or {}
+    report = read_report(erc_result)
+    if report is None:
+        return {"ok": False, "error_count": None, "warning_count": None, "violations": {},
+                "reason": no_report_reason(erc_result, "ERC"), "report_path": None}
     for sheet in report.get("sheets", []):
         for v in sheet.get("violations", []):
             sev = v.get("severity", "?")
@@ -466,7 +619,8 @@ def _realize_attempt(spec: dict, mask: dict, out_dir, name: str,
     erc = _erc_summary(KiCadCli().erc(sch))
     out["erc"] = erc
     _step(pipeline, "erc", "kicad-cli sch erc", erc["ok"],
-          f"{erc['error_count']} error(s), {erc['warning_count']} warning(s)")
+          erc.get("reason")
+          or f"{erc['error_count']} error(s), {erc['warning_count']} warning(s)")
     if not erc["ok"]:
         out["verdict"] = "erc_failed"
         return out
@@ -493,7 +647,8 @@ def _realize_attempt(spec: dict, mask: dict, out_dir, name: str,
     out["spice_ac"] = {"ok": bool(sim.get("ok")), "sweep_hz": [lo, hi],
                        "points_per_decade": points_per_decade,
                        "stimulus_net": in_net,
-                       "errors": sim.get("errors")}
+                       "errors": sim.get("errors"),
+                       "stand_ins": (sim.get("model_fidelity") or {}).get("stand_ins", [])}
     _step(pipeline, "spice_ac", "spice_simulate", bool(sim.get("ok")),
           f"AC {lo:g}..{hi:g} Hz on the built schematic (VIN at {in_net}, "
           f"probe OUT{', kicad_builtin_opamp' if has_opamp else ''})")
@@ -613,25 +768,7 @@ def _analog_branch(result: dict, decision: dict, out_dir, pipeline: list,
             return result
         result["power"] = power
 
-    opamp_sel = None
-    if part_selection == "triage":
-        part_sel = _select_parts(handoff, power, part_candidates,
-                                 pipeline, warnings)
-        result["part_selection"] = part_sel
-        fell_back = [s for s in part_sel["selections"]
-                     if s["scope"] == "spec" and not s["selected"]]
-        if require_real_parts and fell_back:
-            classes = ", ".join(s["part_class"] for s in fell_back)
-            result.update(
-                ok=False, status="part_selection_failed",
-                why=("require_real_parts=True and no real part could be "
-                     f"selected for: {classes} — "
-                     + "; ".join(s["why"] for s in fell_back)))
-            return result
-        opamp_sel = next((s for s in part_sel["selections"]
-                          if s["scope"] == "spec" and s["selected"]
-                          and s["part_class"] == "opamp"), None)
-
+    kept = len(warnings)        # what follows describes one attempt's design
     total_gain = float(request.get("gain", 1.0))
     _distribute_gain(request, total_gain, pipeline, warnings)
 
@@ -657,6 +794,7 @@ def _analog_branch(result: dict, decision: dict, out_dir, pipeline: list,
               "instantiates")
 
     attempts: list = []
+    opamp_pool: list | None = None
     order_ceiling = int(THRESHOLDS["analog_order_ceiling"])
     status = None
     for n in range(1, max_attempts + 1):
@@ -668,6 +806,8 @@ def _analog_branch(result: dict, decision: dict, out_dir, pipeline: list,
             result.update(ok=False, status="executor_infeasible",
                           why=str(exc), attempts=attempts)
             return result
+        if attempts:            # a retry's design replaces the last one's
+            del warnings[kept:]
         order = int(filt["request"]["order"])
         stage_gains = [st.get("gain") for st in filt.get("stages", [])
                        if st.get("gain") is not None]
@@ -694,7 +834,23 @@ def _analog_branch(result: dict, decision: dict, out_dir, pipeline: list,
               f"circuit_spec ({len(filt['circuit_spec']['parts'])} parts, "
               f"analytic meets_spec={filt['meets_spec']})")
         attempt = {"attempt": n, "order": order, "synthesis": synthesis}
-        if opamp_sel is not None:
+        opamp_request = _opamp_request(request, filt, decision, rail_map, warnings)
+        if opamp_request is not None:
+            profile = synthesize_filter(opamp_request)["opamp_profile"]
+            result["part_requirements"] = [profile["requirement"]]
+            if part_selection != "triage":      # triage says why it picked nothing
+                warnings.extend(profile["unmet"])
+        opamp_sel = None
+        if part_selection == "triage":
+            opamp_sel, opamp_pool = _select_for_attempt(
+                result, opamp_request, opamp_pool, part_candidates, pipeline, warnings)
+            if require_real_parts and opamp_sel and not opamp_sel["selected"]:
+                result.update(
+                    ok=False, status="part_selection_failed", attempts=attempts,
+                    why=("require_real_parts=True and no real part could be "
+                         f"selected for: opamp — {opamp_sel['why']}"))
+                return result
+        if opamp_sel is not None and opamp_sel["selected"]:
             # Merge the triage winner into THIS attempt's spec before it is
             # built — the emitted schematic/BOM carries the real MPN.
             _apply_selection_to_spec(filt["circuit_spec"], opamp_sel,
@@ -732,8 +888,11 @@ def _analog_branch(result: dict, decision: dict, out_dir, pipeline: list,
                     "check the gain handoff / stage distribution")
         attempts.append(attempt)
         v = realized["verdict"]
+        if realized.get("mask_check") is not None:
+            result["simulation_model"] = identity(
+                filt["circuit_spec"], realized.get("spice_ac"))
         if v == "mask_pass":
-            status = "verified"
+            status = passed_status(result["simulation_model"])
             result["files"] = realized["build"]["files"]
             result["erc"] = realized["erc"]
             result["mask_check"] = realized["mask_check"]
@@ -835,18 +994,28 @@ def synthesize_design(
 
     ``part_selection`` (SR-89 wired in — the residual named in PR SR-224):
 
-    * ``"generic"`` (default) — byte-identical existing behavior; parts stay
-      generic (op-amp ``value="OPAMP"`` on the built-in sim model).
-    * ``"triage"`` — every derived SR-89 part requirement (the architect's
-      op-amp spec; the SR-100 power tree's regulator requirements where the
-      single-supply branch ran) goes through
-      :func:`..footprints.triage.triage_parts`. Candidates come per
+    * ``"generic"`` (default) — no triage; parts stay generic (op-amp
+      ``value="OPAMP"`` on the built-in sim model). ``part_requirements`` is
+      the filter's ``opamp_profile`` requirement in both modes (#584).
+    * ``"triage"`` — every derived SR-89 part requirement (the synthesized
+      filter's ``opamp_profile``; the SR-100 power tree's regulator requirements
+      where the single-supply branch ran) goes through
+      :func:`..footprints.triage.triage_parts`. An op-amp is selected only if
+      its own numbers pass the filter's ``opamp_check``: a better-ranked part
+      that does not is named under ``refused`` with what it failed, and a
+      requirement the listing gives no figure for (supply limit, slew, input
+      range) under ``unverified`` (#584). An unstated ``signal.v_peak`` is
+      taken as 1 V, less where the rails do not allow it, with a warning.
+      Candidates come per
       part_class from ``part_candidates`` (``{"opamp": [<PartListing
-      dicts>], ...}`` — fully offline); a class with no supplied list uses
+      dicts>], ...}`` — fully offline; priced in several currencies, they are
+      ranked without price, with a warning); a class with no supplied list uses
       triage's own guarded live distributor pull (missing creds degrade to
       a recorded fallback, never an exception). The op-amp winner's MPN
       lands in the emitted spec parts (``value`` + ``MPN``/``Manufacturer``/
-      ``Package`` properties); its footprint follows the package through
+      ``Package`` properties). DigiKey's own number for it is reported as
+      ``distributor_number`` and not written to the spec, for the reason in
+      ``parts.authoring.distributor_pn``. The footprint follows the package through
       ``map_ic_footprint`` only when the mapped footprint still hosts the
       generic 8-pin op-amp pin map (recorded loudly when kept generic).
       Every verdict — winner, why-this-one rationale, meets/marginal/fails
@@ -862,7 +1031,7 @@ def synthesize_design(
     Returns (top level; branch keys as applicable)::
 
         {
-          "ok": bool, "status": "verified"|"spec_emitted"|
+          "ok": bool, "status": "verified"|"verified_generic_model"|"spec_emitted"|
               "digital_chain_sized"|"mask_failed"|"erc_failed"|"sim_failed"|
               "build_failed"|"infeasible"|"executor_infeasible"|
               "rf_handoff_only"|"rail_plan_failed"|"part_selection_failed",
@@ -878,7 +1047,13 @@ def synthesize_design(
                                          # selections with mpn/rationale/
                                          # counts or the fallback why)
           "files", "erc", "mask_check", "digital", "warnings", "residual",
+          "simulation_model",            # with a mask_check: what the op-amps
+                                         # were simulated as, and for which parts
         }
+
+    ``"verified"`` is a circuit of R / L / C only. A design with op-amps that
+    meets the mask is ``"verified_generic_model"``, picked MPN or not: the
+    simulation runs KiCad's generic op-amp, never the part's own model.
 
     Raises ``ValueError`` on contradictory intake (same contract as
     ``decide_architecture``) and on a contradictory knob combination

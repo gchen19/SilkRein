@@ -22,6 +22,10 @@ Being on a non-``main`` branch is NOT by itself a warning: development worktrees
 and CI legitimately run on feature branches that contain ``main``. Behind-count
 is the signal that matters. ``KICAD_MCP_STALENESS=0`` turns the per-call stamp
 off; :func:`provenance` still reports.
+
+A copy installed from a wheel has no checkout. ``git`` run in its folder would answer
+for whatever repository the venv happens to sit in, usually the user's own project, so
+nothing is asked there and every git field is ``None`` (#892).
 """
 from __future__ import annotations
 
@@ -32,13 +36,17 @@ import time
 from pathlib import Path
 
 PACKAGE_DIR = Path(__file__).resolve().parent
+#: where this package sits in a SilkRein checkout, relative to the repo root
+_CHECKOUT_LAYOUT = ("packages", "silkrein", "src", "silkrein", "server")
 _DEFAULT_STALE_COMMITS = 20
 _HEAD_TTL_S = 30.0
 
 
 def _git(*args: str, timeout: float = 5.0) -> str | None:
     """``git -C <package dir> args`` → stripped stdout, or ``None`` on any failure
-    (no git, not a checkout, a missing ref). Never raises."""
+    (no git, not a SilkRein checkout, a missing ref). Never raises."""
+    if PACKAGE_DIR.parts[-len(_CHECKOUT_LAYOUT):] != _CHECKOUT_LAYOUT:
+        return None
     try:
         out = subprocess.run(["git", "-C", str(PACKAGE_DIR), *args],
                              stdin=subprocess.DEVNULL,

@@ -53,7 +53,7 @@ def test_args_pin_soft_costs_order_and_via_cost(tmp_path):
     with ik.intent_krt_active(_compiled()) as log:
         a = ik.krt_route_args(out, None, lambda f: True)
     assert a["flags"] == ["--soft-costs", str(out.with_suffix(".intent_soft_costs.json")),
-                          "--via-cost", "150",
+                          "--via-cost", "225",
                           "--ordering", "original"]
     assert a["nets"] == ["CLK", "SDA", "*"]          # ordered names first, then the rest
     assert a["env"] == {ik.DIRECT_FIRST_ENV: "0"}
@@ -125,7 +125,7 @@ def test_backend_command_line_carries_the_intent(tmp_path, krt_cmd):
         krt.route_pcb(pcb, out, options={"krt_env": {"KICAD_X": "1"}})
     ((cmd, env),) = runs
     assert _flag_values(cmd, "--soft-costs") == [str(out.with_suffix(".intent_soft_costs.json"))]
-    assert _flag_values(cmd, "--via-cost") == ["150"]
+    assert _flag_values(cmd, "--via-cost") == ["225"]
     assert _flag_values(cmd, "--ordering") == ["original"]
     assert _flag_values(cmd, "--nets") == ["CLK", "SDA", "*"]
     assert cmd.count("--nets") == 1

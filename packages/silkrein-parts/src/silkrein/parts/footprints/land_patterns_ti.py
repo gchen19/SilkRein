@@ -10,8 +10,8 @@ source of every number.
 """
 from __future__ import annotations
 
-from KicadModTree import Footprint, Pad
 from silkrein.parts.footprints.generators import PadSite, land_pattern
+from silkrein.parts.footprints.writer import Footprint, Pad
 
 #: Solder-mask-defined pads 1, 2 and 9 of RWL0009A: TI draws the metal
 #: 0.07 mm larger than the mask opening all around ("0.07 MIN ALL AROUND").
@@ -77,8 +77,8 @@ def vqfn_hr9_rwl0009a(*, name: str = "RWL0009A") -> Footprint:
         ),
         tags="VQFN-HR HotRod 9 TI RWL0009A TPS61235P",
     )
-    for node in fp.getAllChilds():
-        if isinstance(node, Pad) and str(node.number) in RWL0009A_SMD_PADS:
+    for node in fp.of(Pad):
+        if node.number in RWL0009A_SMD_PADS:
             node.solder_mask_margin = -RWL0009A_MASK_INSET_MM
             node.solder_paste_margin = -RWL0009A_MASK_INSET_MM
     return fp

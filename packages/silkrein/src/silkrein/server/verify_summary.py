@@ -1,8 +1,8 @@
 """The two summary blocks ``verify`` adds to ERC and DRC (#402).
 
-``bring_up`` runs the five board-start checks an agent otherwise has to know
+``bring_up`` runs the six board-start checks an agent otherwise has to know
 by name (boot straps, boot sequence, power cycles, floating control pins,
-voltage mismatches) on ONE net graph. ``legibility`` counts what
+voltage mismatches, BOOT / COMP / SS wiring) on ONE net graph. ``legibility`` counts what
 ``score_schematic(lens="eyeball")`` calls LETHAL or HARD, on every sheet of the
 project. Both give counts, a few worst rows and the name of the tool that
 returns everything; neither re-derives a verdict of its own.
@@ -79,7 +79,7 @@ def _pick(row: dict, *keys: str) -> dict:
 class _Board:
     """The annotated net graph, with the power and enable trees built once."""
 
-    def __init__(self, described: dict):
+    def __init__(self, described: dict, rail_voltages: dict | None = None):
         from silkrein.analysis.analysis import (
             NetGraph,
             annotate,
@@ -87,7 +87,7 @@ class _Board:
             build_power_tree,
         )
         self.graph = NetGraph.from_describe(described)
-        annotate(self.graph)
+        annotate(self.graph, rail_voltages)
         self.power = build_power_tree(self.graph)
         self.causality = self.power["causality"]
         self.enable = build_enable_tree(self.graph, causality=self.causality)
@@ -115,15 +115,31 @@ def _straps(b: _Board) -> dict:
                     parts=sorted({s["ref"] for s in rep["straps"]})[:_ROW_NAMES])
 
 
+def _with_open_pins(out: dict, rep: dict) -> dict:
+    """``out``, no longer clean when ``rep`` lists control pins nobody could judge."""
+    from silkrein.analysis.analysis.held_pins import open_question
+    if said := open_question(rep["undecided"], rep["waits_for_driver"]):
+        out["reason"] = said
+        if rep["undecided"]:
+            out["undecided"] = len(rep["undecided"])
+            out["undecided_pins"] = [f"{r['ref']}.{r['pin']} {r['pin_name']}"
+                                     for r in rep["undecided"]][:_ROW_NAMES]
+        if out["status"] == NO_FINDINGS:
+            out["status"] = PARTLY
+    return out
+
+
 def _boot_sequence(b: _Board) -> dict:
     from silkrein.analysis.analysis import derive_boot_sequence
-    if not b.has_dependency():
-        return _not_assessed(_NO_DEPENDENCY)
     rep = derive_boot_sequence(b.graph, b.causality)
-    rows = [{"members": c["members"][:_ROW_NAMES], "size": c["size"]}
-            for c in sorted(rep["cycles"], key=lambda c: -c["size"])]
-    return _verdict(len(rep["cycles"]), rows, derivable=bool(rep["ok"]),
-                    steps=len(rep["steps"]))
+    if not b.has_dependency() and not rep["blocked_by"]:
+        return _not_assessed(_NO_DEPENDENCY)
+    rows = [_pick(p, "ref", "pin", "pin_name", "held_level", "held_by")
+            for p in rep["blocked_by"]]
+    rows += [{"members": c["members"][:_ROW_NAMES], "size": c["size"]}
+             for c in sorted(rep["cycles"], key=lambda c: -c["size"])]
+    return _with_open_pins(_verdict(len(rows), rows, derivable=bool(rep["ok"]),
+                                    steps=len(rep["steps"])), rep)
 
 
 def _power_cycles(b: _Board) -> dict:
@@ -139,15 +155,30 @@ def _power_cycles(b: _Board) -> dict:
 
 def _floating(b: _Board) -> dict:
     from silkrein.analysis.analysis import check_floating_control_pins
-    pins = sum(t.function in ("enable", "reset") and b.graph.net_of(*key) is not None
-               for key, t in b.graph.pin_tags.items())
+    from silkrein.analysis.analysis.held_pins import BUCKETS
+    pins = {key for key, t in b.graph.pin_tags.items()
+            if t.function in ("enable", "reset") and b.graph.net_of(*key) is not None}
+    pins |= {(r["target"], r["target_pin"]) for k in BUCKETS for r in b.enable[k]}
     if not pins:
         return _not_assessed("no enable or reset pin recognised by pin name")
     rep = check_floating_control_pins(b.graph, enable_tree_result=b.enable)
-    rows = [_pick(v, "severity", "ref", "pin", "function", "net")
+    rows = [_pick(v, "severity", "kind", "ref", "pin", "function", "net", "held_by")
             for v in sorted(rep["violations"], key=lambda v: v["severity"] != "error")]
-    return _verdict(rep["violation_count"], rows, control_pins=pins,
-                    suppressed=rep["suppressed_count"])
+    return _with_open_pins(_verdict(rep["violation_count"], rows, control_pins=len(pins),
+                                    suppressed=rep["suppressed_count"]), rep)
+
+
+def _undecided_reason(unsure: list[dict]) -> str:
+    pulled = sum("pull_up_rails" in u for u in unsure)
+    supplies = len(unsure) - pulled
+    parts = []
+    if supplies:
+        parts.append(f"{supplies} net(s) meet a part with several supplies, one of "
+                     "which matches: check which supply drives that pin")
+    if pulled:
+        parts.append(f"{pulled} net(s) have a pull-up to a rail that does not match a "
+                     "part's supply: check that pin's rating and input threshold")
+    return "; ".join(parts)
 
 
 def _voltage(b: _Board) -> dict:
@@ -168,11 +199,20 @@ def _voltage(b: _Board) -> dict:
                    voltages=sorted({r["voltage_v"] for r in rails.values()}))
     if unsure:
         out["undecided"] = len(unsure)
-        out["reason"] = (f"{len(unsure)} net(s) meet a part with several supplies, one of "
-                         "which matches: check which supply drives that pin")
+        out["reason"] = _undecided_reason(unsure)
         if not real:
             out["status"] = PARTLY
     return out
+
+
+def _support_pins(b: _Board) -> dict:
+    from silkrein.analysis.analysis import check_support_pins
+    rep = check_support_pins(b.graph)
+    if not rep["support_pins"]:
+        return _not_assessed("no bootstrap, compensation or soft-start pin recognised by name")
+    rows = [_pick(v, "ref", "pin", "name", "kind", "reason") for v in rep["violations"]]
+    return _verdict(rep["violation_count"], rows, pins=len(rep["support_pins"]),
+                    suppressed=rep["suppressed_count"])
 
 
 #: check -> (the tool with the full result, the summary of it)
@@ -182,14 +222,16 @@ CHECKS: dict[str, tuple[str, Callable[[_Board], dict]]] = {
     "power_cycles": ("check_power_cycles_tool", _power_cycles),
     "floating_control_pins": ("check_floating_pins", _floating),
     "voltage_mismatches": ("check_voltage_mismatch_tool", _voltage),
+    "support_pins": ("enhanced_erc_report", _support_pins),
 }
 
 
 def bring_up(sch: Path | None, describe: Callable[[Path], dict], *,
-             legacy: bool = False) -> dict:
+             legacy: bool = False, rail_voltages: dict | None = None) -> dict:
     """The ``bring_up`` block of ``verify`` for root schematic ``sch``.
 
-    ``describe`` is ``describe_project``; it is called once. ``assessed`` and
+    ``describe`` is ``describe_project``; it is called once. ``rail_voltages`` is
+    ``annotate``'s. ``assessed`` and
     ``not_assessed`` name the checks, ``with_findings`` the ones to look at."""
     if sch is None:
         return _not_assessed(_LEGACY if legacy else _NO_SCHEMATIC)
@@ -197,14 +239,14 @@ def bring_up(sch: Path | None, describe: Callable[[Path], dict], *,
         described = describe(sch)
         if not described["components"]:
             return _not_assessed("the netlist of this schematic has no parts")
-        board = _Board(described)
+        board = _Board(described, rail_voltages)
     except Exception as exc:  # the block reports it; ERC and DRC stand
         return {"status": FAILED, "error": _error(exc)}
     checks: dict[str, dict] = {}
     for name, (tool, run) in CHECKS.items():
         try:
             got = run(board)
-        except Exception as exc:  # one check must not hide the other four
+        except Exception as exc:  # one check must not hide the others
             got = {"status": FAILED, "error": _error(exc)}
         checks[name] = {**got, **_tool(tool)}
     by_status = {s: [n for n, c in checks.items() if c["status"] == s]

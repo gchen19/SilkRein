@@ -19,6 +19,7 @@ from silkrein.authoring.authoring.declared_clusters import refuse_unknown_motifs
 from silkrein.authoring.authoring.emit_scans import (
     resolve_strict_defaults,
 )
+from silkrein.authoring.authoring.sheet_layout import check_sheet_layout
 from silkrein.layout.authoring import pcb_writer
 from silkrein.layout.authoring.pcb_writer import (
     CircuitSpec,
@@ -274,7 +275,10 @@ class _BuildOptions:
     the lock is missing (only ``preserve_edits=False`` builds so far) or carries
     no hash (built before SR-1231), the netlist changed, a part's ``at_mm`` /
     ``rotation_deg`` changed (a redraw: ``schematic_reused["changed"]`` names
-    the parts, SR-3311; a lock stamped before SR-3311 is redrawn once), or the spec
+    the parts, SR-3311; a lock stamped before SR-3311 is redrawn once; on a sheet the rule
+    layout drew they move the board alone and the sheet is kept, #366), the rule layout drew
+    the sheet and the spec now has ``sch_at_mm`` / ``sch_rotation_deg`` or the caller names the
+    search engine (``sheet_layout="search"``, ``engine="sch_gd"``), or the spec
     is multi-sheet. Reported as ``schematic_reused`` / ``reason``. The hash is
     re-stamped on the lock on disk by every build that writes the schematic,
     whether or not that build wrote the lock (SR-3272).
@@ -488,7 +492,10 @@ class _BuildOptions:
     the wide power traces (VOUT/SW) it otherwise leaves at 0 segments on a
     fine-pitch package. Unlike ``pin_escape_stubs`` (full-perimeter, measured
     negative), this is the proven targeted-dogleg shape generalized from the SW
-    escape. Reported as ``layout_recipes.wide_net_escapes_stamped``. Off by
+    escape. Reported as ``layout_recipes.wide_net_escapes_stamped``. A net with
+    no run clear of the other nets' pads and the no-track rule areas gets no
+    escape and is named in ``layout_recipes.wide_net_escapes_refused`` with what
+    blocks it (#617): the router or a pour has to carry it. Off by
     default (byte-identical); only acts with ``layout_recipes`` + ``wide_nets``
     and needs ``kicad-cli``.
 
@@ -659,10 +666,23 @@ class _BuildOptions:
     # the board and project files are written first, and the schematic search stops
     # between candidate builds at 60 % of it. ``None`` = no budget, nothing changes.
     build_budget_seconds: float | None = None
+    # The last step on every sheet the build draws: move the visible Reference / Value
+    # texts of its parts, and nothing else, to a tidy free place measured on KiCad's own
+    # plot (``sch/caption_place``). Reported under ``captions``; a sheet the pass cannot
+    # do keeps its bytes. ``False`` ships the sheet as it was laid out. A schematic kept
+    # by ``reuse_schematic=True`` is the user's file and is never touched.
+    place_captions: bool = True
     # #498: write the board and project files before the schematic search when the
     # project has no board on disk yet, so a build that is killed leaves something.
     # The MCP tool passes True. A rebuild keeps the last good bundle until the end.
     board_first: bool = False
+    # #366: which engine draws a single sheet (:mod:`.sheet_layout`). "auto": the rule layout
+    # for up to 15 parts when nothing the user fixed would be lost, else the search engine.
+    # "rule": the rule layout on a sheet of any size and over legacy ``at_mm`` seeds.
+    # "search": always the search engine, as does ``engine="sch_gd"`` under "auto". A
+    # rule-drawn sheet that misses one check is dropped for the search engine's;
+    # ``result["sheet_layout"]`` says who drew it and why.
+    sheet_layout: str = "auto"
 
 
 _OPTION_NAMES = frozenset(f.name for f in fields(_BuildOptions))
@@ -687,6 +707,9 @@ def _resolve_engine(opts: _BuildOptions,
     engine = opts.engine
     from silkrein.schematic.authoring.sch.entry import check_engine
     check_engine(engine, "build_project")                  # SR-1732: "legacy" is gone
+    check_sheet_layout(opts.sheet_layout)                                        # #366
+    if engine == "sch_gd" and opts.sheet_layout == "auto":     # the caller named the engine
+        opts = replace(opts, sheet_layout="search")
     # SR-1728: a board-only build writes no schematic, so there is nothing to reuse.
     if not opts.schematic and opts.reuse_schematic is True:
         msg = ("build_project: reuse_schematic=True with schematic=False — a board-only "
@@ -823,6 +846,10 @@ def _sheet_only_gate_warnings(opts: _BuildOptions, circuit) -> list[str]:
     from silkrein.authoring.authoring.net_name_gate import schematic_net_name_warning
     names = schematic_net_name_warning(circuit)         # SR-3554
     warnings = [f"{_SHEET_ONLY_PREFIX}{names}"] if names else []
+    from silkrein.authoring.authoring.no_connect_gate import no_connect_pin_warning
+    nc_pins = no_connect_pin_warning(opts, circuit)     # #620
+    if nc_pins:
+        warnings.append(f"{_SHEET_ONLY_PREFIX}{nc_pins}")
     try:
         check_multi_unit_emission(circuit, opts.extra_lib_symbols, opts.engine)
     except MultiUnitEmissionError as exc:
@@ -869,6 +896,10 @@ def _parse_and_gate(opts: _BuildOptions, spec) -> tuple[_BuildOptions, CircuitSp
         check_schematic_net_names(circuit)
         from silkrein.authoring.authoring.multi_unit_gate import check_multi_unit_emission
         check_multi_unit_emission(circuit, extra_lib_symbols, opts.engine)
+        from silkrein.authoring.authoring.no_connect_gate import check_no_connect_pins
+        check_no_connect_pins(opts, circuit, extra_lib_symbols)     # #620
+        from silkrein.authoring.authoring.pad_binding_gate import check_nodes_have_pads
+        check_nodes_have_pads(opts, circuit, extra_lib_symbols)     # #693
 
     # SR-749 / SR-750 — electrical-safety isolation. Runs on EVERY build (it is
     # inert on a spec with no domain tags) and BEFORE any file is written, so

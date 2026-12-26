@@ -76,6 +76,9 @@ from typing import Optional
 
 from .backend import OpenEMSBackend
 from .chip_board_tool import openems_emit_chip_antenna_board
+from .frame_antenna_tool import openems_frame_antenna
+from .planar_antenna_tool import openems_synthesize_antenna
+from .product_tool import openems_antenna_in_product, openems_antenna_isolation
 from .solve_lock import one_solve_at_a_time
 from .solve_lock import snapshot as _solve_snapshot
 
@@ -169,10 +172,11 @@ def openems_simulate_microstrip(
     the engine, and extracts the line's characteristic impedance, effective
     permittivity, propagation delay, and S11/S21 — **plus** the closed-form
     ``analyze_impedance`` prediction and a within-5% agreement verdict, so a pass
-    validates the field solver and the analytical tool against each other.
+    validates the two against each other. A declared solder mask is in both
+    (``solder_mask``; ``analytic.basis`` says when the closed form is bare).
 
-    **Loss (Phase 7c D1; opt-in, default lossless):** set
-    ``copper_conductivity_s_per_m`` (IACS copper 5.8e7) for a finite-σ
+    **Loss (default lossless):** set
+    ``copper_conductivity_s_per_m`` (copper 5.8e7) for a finite-σ
     ConductingSheet trace and/or ``loss_tangent`` (FR4 ~0.02) for a lossy
     dielectric; the result gains a ``loss_model`` block with the closed-form α·L
     prediction. ``dielectric_model`` picks the tan δ → material map: the default
@@ -187,8 +191,7 @@ def openems_simulate_microstrip(
     a single pole cannot do that. ``n_poles`` is floored, not clamped: fewer
     poles than the band resolves is **refused** with the minimum named, because
     convergence is non-monotonic and an under-resolved stack over-predicts loss
-    (``n_poles=2`` reads tan δ 1.7× high — worse than one pole, and in the
-    opposite direction, issue SR-1110). Floor 5 / measured optimum 6-8 for the
+    (``n_poles=2`` reads tan δ 1.7× high). Floor 5 / measured optimum 6-8 for the
     default 1-decade band. See ``kicad_mcp.openems.debye``.
 
     Scope: a single straight, x-propagating microstrip. Multi-port / bent-net /
@@ -196,7 +199,7 @@ def openems_simulate_microstrip(
     ``openems_simulate_diff_pair``. FDTD is slow (~5–10 s); check
     ``openems_status().available`` first.
 
-    Returns ``{ok, z0_ohm, eps_eff, delay_ps, s11_db_max, geometry, analytic,
+    Returns ``{ok, z0_ohm, eps_eff, delay_ps, s11_db_max, geometry, solder_mask, analytic,
     agreement, loss_model, freq_hz, s11_db, s21_db, sim_path}`` or
     ``{ok: False, error}``.
     """
@@ -682,11 +685,13 @@ def openems_simulate_diff_pair(
     (or ``/DP``/``/DN``) over a ground plane. Adds an MSL port at each of the four
     trace ends, drives each in turn to assemble the full single-ended 4×4
     S-matrix, then applies the Bockelman/Eisenstadt transform to yield the
-    differential (Sdd), common (Scc), and mode-conversion (Sdc/Scd) blocks.
+    differential (Sdd), common (Scc), and mode-conversion (Sdc/Scd) blocks. A
+    declared solder mask is in the solve (``solder_mask``); ``analytic.basis``
+    says whether the closed form has it, ``basis_reason`` why not.
 
     Runs the engine four times (one per port) — slow; confirm
-    ``openems_status().available`` first. Returns ``{ok, geometry, analytic:
-    {zdiff_ohm}, s4_db, sdd_db, scc_db, sdc_db, scd_db, sdd21_db, validation:
+    ``openems_status().available`` first. Returns ``{ok, geometry, solder_mask,
+    analytic: {zdiff_ohm}, s4_db, sdd_db, scc_db, sdc_db, scd_db, sdd21_db, validation:
     {reciprocity_max_db, passive, mode_conversion_*_db, ...}, freq_hz}`` or
     ``{ok: False, error}``. Validated on the coupled fixture: reciprocal to
     <0.1 dB, mode conversion < −40 dB (symmetry), matched differential through.
@@ -1217,9 +1222,9 @@ def openems_synthesize_ifa(
     tap moves the frequency too. ``tune_height`` (SR-2272, needs ``tune_tap``)
     adds the **X** axis: the arm height is stepped by ``−X/slope`` while the
     series reactance AT THE DIP exceeds ``x_tol_ohm`` (10 Ω), once R is
-    within tolerance or the tap cannot move (SR-2192 measured −11 Ω/mm at
-    2.44 GHz on 1.6 mm FR4). The prior slope gives way to the secant
-    measured on this board from the second height on; each step is capped
+    within tolerance or the tap cannot move. The first step uses a slope
+    measured at 2.4–2.5 GHz (−11 Ω/mm); outside that no X-driven step is
+    taken (#515). The board's own secant follows; each step is capped
     at half the height and clamped to ``height_max_mm`` (default 2× the
     start; pass the packaging's keepout). ``height_steps`` /
     ``height_law`` record it, every ``history`` row names the ``knob`` that
@@ -1228,9 +1233,9 @@ def openems_synthesize_ifa(
     ``height_hint`` names it when X is the residual. An unmet objective
     also carries ``lumped_match`` (SR-2415), the L network at the feed;
     ``verify_match`` / ``emit_match`` solve/emit it. ``parts_model=
-    "typical_0402"`` (#82) adds ``lumped_match.real_part``: the pick graded
-    with real 0402 parts and pads beside ideal, ``REAL-PART SENSITIVE`` when
-    it matters (report-only: ``emit_match`` does not read it yet).
+    "typical_0402"`` (#150) picks it through real 0402 parts and pads, on the
+    power delivered, and ``emit_match`` reads that grade; ``lumped_match.
+    real_part`` holds both grades. Pass it above 3 GHz.
 
     ``antenna_depth_max_mm`` caps copper depth (SR-2626; see ``antenna_depth``).
 
@@ -1315,7 +1320,7 @@ def openems_synthesize_ifa(
         "x_tol_ohm": x_tol_ohm,
         # SR-2415: one verifying solve of the L match on the verdict mesh.
         "verify_match": verify_match,
-        "parts_model": parts_model,      # #82: real-part grading beside ideal
+        "parts_model": parts_model,      # #150: picks the match through real parts
         # SR-2626: the antenna region's depth, the brief's other board bound.
         "antenna_depth_max_mm": antenna_depth_max_mm,
         # SR-3305 / SR-3500: the declared mask, else the fab profile's published coat.
@@ -1413,6 +1418,9 @@ def openems_antenna_gate(
     matching: str | None = "board",
     parts_model: str = "ideal",
     sim_dir: str | None = None,
+    bodies: list | None = None,
+    stackup: str | dict = "board",
+    corners: bool = False,
 ) -> dict:
     """Issue SR-767 — the end-to-end antenna **verdict**: PASS or REFUSED.
 
@@ -1426,13 +1434,17 @@ def openems_antenna_gate(
     ``export_fab_package(antennas=…)`` can warn on a missing/stale verdict and
     **refuse** a REFUSED one.
 
-    ⚠ **A client abort** (idle-timeout cancel) returns an error at once
-   ; the solve runs on in the background and still writes the
-    verdict sidecar. Read ``engine_health`` and ``caveats`` — an
-    unhealthy run is a refusal. ``resolution_mm`` defaults to the cell rule
-    ``max(0.30 mm, λ0/420)`` (SR-2274: 0.30 at 2.4 GHz and up, 0.78 at
-    915 MHz), re-meshed coarser to fit ``max_cells``; ``mesh_cell`` reports the cell, λ0/cell and a
-    ``cell_at_rule`` control. An explicit cell is used as given.
+    ⚠ **A client abort** (idle-timeout cancel) returns an error at once; the
+    solve runs on in the background and still writes the verdict sidecar. Read
+    ``engine_health`` and ``caveats`` — an unhealthy run is a refusal.
+    ``resolution_mm`` defaults to the cell rule
+    ``max(0.30 mm, λ0/420)``, re-meshed coarser to fit ``max_cells``;
+    ``mesh_cell`` reports it. An explicit cell is kept.
+    ``stackup`` is the laminate graded: ``"board"``, the file's (often not what
+    a fab builds), or a fab's published one: a ``list_fab_profiles`` key, or
+    ``{"fab_profile", "finished_thickness_mm", "epsilon_r_tolerance", "entry"}``.
+    ``corners=True`` adds a full solve at each end of its tolerances
+    (``rules_only``: only files); a miss there is a warning.
     ⚠ **A lossless verdict is not the conservative one.** Loss walks R
     *toward* the port: an under-matched antenna (the sub-GHz case) is
     graded **harder** than reality and an over-matched one **easier** — and
@@ -1441,7 +1453,7 @@ def openems_antenna_gate(
     SR-1182); pass a number to override or ``0`` for a deliberate lossless
     run; a board declaring nothing is lossless either way. ``caveats`` says
     which case a verdict is in, and a stored verdict measured on a different
-    laminate or conductor model reports **stale** rather than passing.
+    laminate or conductor model reports **stale**.
 
     * ``antenna_ref`` — the antenna FOOTPRINT's designator (the radiator
       carries no net, SR-651). ``subject.found`` says whether it owns copper
@@ -1449,21 +1461,18 @@ def openems_antenna_gate(
       with rules skipped is the |S11| half only.
       ``openems_synthesize_ifa`` emits the radiator as footprint ``AE1``.
     * ``port`` — ``{"at": [x, y], "width_mm": w, "axis": "x"|"y"}`` on the
-      feed line where a reference plane still exists (the SR-651 placement
-      note). **Omit it for a synthesized board** (SR-2442: it carries its
-      port; ``port_source`` says so, ``port_offset_mm`` flags a caller's
-      port over a feed width off). ``rules_only=True`` skips the solve and
-      reports the static rules.
+      feed line where a reference plane still exists. **Omit it for a
+      synthesized board**: it carries its port. ``rules_only=True`` skips the
+      solve and reports the static rules.
     * ``band_hz`` — ``[lo, hi]``; defaults to ±2 % of ``f0_hz`` — declare the
       real band (BLE: 2.400–2.4835 GHz). ``s11_max_db`` / ``resonance_tol_pct``
       are the spec's thresholds, not this tool's opinion. ``coverage``
       (SR-2192) reports the band as a brief reads it: ``covered_spans_hz`` /
       ``uncovered_spans_hz`` at the bar, ``covered_frac``, ``worst_db`` at
       ``worst_f_hz``, ``edges_at_bar_hz``.
-    * The recipe knobs are the SR-651 defaults; the three air margins default to
-      ``max(30 mm, λ0/4)`` at ``f0_hz`` (86 mm at 868 MHz — SR-744) unless given.
-      ``dielectric_model`` is ``"constant_kappa"`` (SR-1183): all models
-      coincide at f0.
+    * The three air margins default to ``max(30 mm, λ0/4)`` at ``f0_hz``.
+    * ``bodies`` (#612) puts the board in its housing, as in
+      ``openems_antenna_in_product``; never recorded as the board's verdict.
     * ``copper_conductivity_s_per_m`` defaults to ``5.8e7`` (SR-1345, a
       skin-effect sheet); ``None`` is a deliberate PEC run.
 
@@ -1473,7 +1482,7 @@ def openems_antenna_gate(
       parts + pads in ``lumped_match.real_part`` (report-only).
 
     Returns ``{ok, passed, reasons, s11, coverage, resonance, rules,
-    mesh_cell, engine_health, loss_model, caveats, match, port_source,
+    stackup, corners, engine_health, loss_model, caveats, match, port_source,
     verdict_path, …}`` or ``{ok: False, error}``.
     """
     from .antenna_gate import antenna_gate
@@ -1491,7 +1500,7 @@ def openems_antenna_gate(
             loss_tangent=loss_tangent, dielectric_model=dielectric_model,
             copper_conductivity_s_per_m=copper_conductivity_s_per_m,
             write_verdict=write_verdict, sim_dir=sim_dir, matching=matching,
-            parts_model=parts_model)
+            parts_model=parts_model, bodies=bodies, stackup=stackup, corners=corners)
     except (ValueError, RuntimeError, OSError) as exc:
         return {"ok": False, "error": str(exc)}
 
@@ -1586,11 +1595,16 @@ _TOOLS = (
     openems_antenna_gate,
     openems_emit_chip_antenna_board,
     openems_chip_antenna_check,
+    one_solve_at_a_time(openems_antenna_in_product),
+    one_solve_at_a_time(openems_antenna_isolation),
+    one_solve_at_a_time(openems_synthesize_antenna),
+    one_solve_at_a_time(openems_frame_antenna),
 )
 
 
-def register(mcp) -> list[str]:
+def register(mcp, wrap=lambda fn: fn) -> list[str]:
     """Attach the openEMS tools to a ``FastMCP`` instance; return their names.
+    ``wrap`` is applied to each body first (the main server indexes the gate's verdict).
 
     Programmatic equivalent of ``@mcp.tool()`` on each (``mcp.tool()(fn)`` is
     exactly what the decorator does). Importing this module is safe without the
@@ -1599,5 +1613,5 @@ def register(mcp) -> list[str]:
     breaks startup on a host without the engine.
     """
     for fn in _TOOLS:
-        mcp.tool()(fn)
+        mcp.tool()(wrap(fn))
     return [fn.__name__ for fn in _TOOLS]

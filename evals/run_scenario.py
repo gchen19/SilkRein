@@ -558,6 +558,21 @@ def _session_id(events: list[dict]) -> str | None:
 BUDGET_SUBTYPE = "error_max_budget_usd"
 
 
+def graded_with(run_dir: Path, scorecard: dict) -> dict:
+    """The KiCad version(s) in the run's ERC / DRC reports, and the layers graded.
+
+    ``kicad`` is empty when no layer ran kicad-cli (a run that shipped no project).
+    """
+    versions = set()
+    for name in ("erc.json", "drc.json"):
+        for report in (run_dir / "reports").rglob(name):
+            try:
+                versions.add(json.loads(report.read_text())["kicad_version"])
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+    return {"kicad": sorted(versions), "layers": sorted(scorecard.get("layers") or {})}
+
+
 def _usd_left(max_budget_usd: float | None, turn_meta: list[dict]) -> float | None:
     """Dollars the next turn may spend, or None when the run has no cap (SR-3265).
 
@@ -1127,6 +1142,9 @@ def run(scenario_path: Path, model: str, runs_dir: Path,
         "dialogue_topics": sorted(k for k in (dialogue or {})
                                   if k != "fallback") or None,
         "harness": scorecard.get("harness", {}),
+        # What the verdict below was made with: a later KiCad or a later layer
+        # can turn the same files red.
+        "graded_with": graded_with(run_dir, scorecard),
         "pass": scorecard["pass"],
     }
     (run_dir / "meta.json").write_text(json.dumps(meta, indent=2))

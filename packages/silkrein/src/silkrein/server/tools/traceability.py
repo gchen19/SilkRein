@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import _cli, _confine, _workspace_root, mcp
 
 
@@ -16,13 +17,8 @@ def _registered() -> set[str]:
 
 
 def _tool_version() -> dict:
-    from importlib import metadata
-
-    from silkrein.server import server_provenance
-    try:
-        version = metadata.version("kicad-mcp")
-    except metadata.PackageNotFoundError:
-        version = "unknown"
+    from silkrein.server import release_manifest, server_provenance
+    version = release_manifest.manifest()["release"] or "unknown"
     prov = server_provenance.provenance()
     try:
         kicad = _cli.version()
@@ -45,6 +41,7 @@ def _settle_reimported_retirements(delta: dict, still_retired: set[str]) -> None
 
 
 @mcp.tool()
+@records.keeps_trace
 def trace_requirements(
     trace_path: str,
     requirements: list[dict] | None = None,
@@ -148,6 +145,7 @@ def trace_requirements(
 
 
 @mcp.tool()
+@records.keeps_trace
 def record_trace_check(
     trace_path: str,
     tool: str,
@@ -163,35 +161,36 @@ def record_trace_check(
     design_files: list[str] | None = None,
 ) -> dict:
     """SR-2591 — record a check you ALREADY RAN as evidence against requirements
-    in a trace. Runs nothing. ``tool`` is the MCP tool's name, ``parameters``
-    the arguments you called it with, ``result`` the dict it returned — pass
-    it whole, not a summary.
+    in a trace. ``tool`` is the MCP tool's name, ``parameters`` its arguments,
+    ``result`` the dict it returned, whole.
 
     **You cannot assert a verdict.** The verdict is ``result`` at
     ``verdict_field`` — a dotted path (``drc.unconnected_count``; a number
     indexes a list; a final ``len()`` counts: ``unprotected.len()``). A path
-    that is not in the result is an error naming the keys that are. A boolean
-    decides by itself. Anything else needs ``pass_when`` — ``{"op": "eq" |
-    "ne" | "lt" | "le" | "gt" | "ge" | "in" | "truthy" | "falsy", "value":
-    …}`` — which is stored beside the value; without it the outcome is
-    ``inconclusive``, not pass. ``key_fields`` are more paths into the same
-    result, stored as the key numbers. ``len()`` of a list the result's
-    ``truncated`` names is the count before the cut, or is refused (#208).
+    not in the result is an error naming the keys. A boolean decides by
+    itself. Anything else needs ``pass_when`` — ``{"op": "eq" | "ne" | "lt" |
+    "le" | "gt" | "ge" | "in" | "truthy" | "falsy", "value": …}`` — stored
+    beside the value; without it the outcome is ``inconclusive``, not pass.
+    ``key_fields`` are more paths into the same result. ``len()`` of a list
+    the result's ``truncated`` names is the count before the cut, or is
+    refused (#208).
+
+    ``ok`` often means only "it ran": for ``triage_parts`` read
+    ``selection_ok``, for ``autoroute`` ``drc_clean``. A pass read off such an
+    ``ok``, an ``ok`` beside a false ``within_target`` / ``passed`` / …, or a
+    result with an ``error`` is refused (#589).
 
     **Evidence is files with SHA-256.** With ``save_result`` (default) the
     result is written to ``<trace>.evidence/<check id>_<tool>.json``.
-    ``artifacts`` adds files the tool produced (a report, a PDF, a netlist);
-    pass an ``export_fab_package`` ``manifest.json`` and every file it lists
-    is re-verified by the report too.
+    ``artifacts`` adds files the tool produced; every file an
+    ``export_fab_package`` ``manifest.json`` lists is re-verified too.
 
     **The design is hashed** (SR-2644): ``design_files`` (sch / pcb / pro /
-    dir), else paths in ``parameters``, else the trace's project; editing it
-    later stales the check (``design_changed``). Sub-sheets, ``.kicad_dru``
-    and the ``.kicad_pro``'s rules count too, its view state does not.
+    dir), else paths in ``parameters``, else the trace's project; a later edit
+    (sub-sheets and rules too) stales the check (``design_changed``).
 
-    ``requirement_ids`` may be empty: the check is then reported as tied to no
-    requirement. Running the same tool with the same parameters again
-    supersedes the earlier record for that requirement; both stay in the file.
+    ``requirement_ids`` may be empty. The same tool with the same parameters
+    supersedes its earlier record; both stay.
 
     Returns ``{ok, check_id, outcome, verdict, key_numbers, artifacts,
     design_files, requirement_ids, tool_registered, warnings}``. ``ok`` = the
@@ -224,13 +223,17 @@ def record_trace_check(
             f"{verdict_field} = {ev['verdict']['value']!r} decides nothing by itself: "
             "pass pass_when to state the criterion (the requirement stays unverified)")
     warnings += tr.model.cut_count_warnings(result, [verdict_field, *(key_fields or ())])
+    if result.get("ok") is False and ev["verdict"]["outcome"] == "pass":
+        warnings.append(f"{tool}'s own ok is false; the pass rests on {verdict_field} alone")
     if not check["requirement_ids"]:
         warnings.append("tied to no requirement; the report will list it")
     if design is None:
         warnings.append("no design file named (parameters, design_files, trace project): "
                         "a later design edit cannot stale this check")
     if not ev["artifacts"]:
-        warnings.append("no file retained (save_result=False, no artifacts): only the "
+        why = ("Mouser's API terms forbid storing the result"
+               if save_result and tr.display_only.holds(result) else "save_result=False")
+        warnings.append(f"no file retained ({why}, no artifacts): only the "
                         "result hash is kept and it cannot be re-checked later")
     return {"ok": True, "trace_path": str(path), "check_id": check["id"],
             "outcome": ev["verdict"]["outcome"], "verdict": ev["verdict"],
@@ -260,14 +263,14 @@ def report_requirements_trace(
       ``missing``, the same for any file a recorded fab ``manifest.json``
       lists (``listed_in``), ``requirement_changed`` (revised after the
       check), ``design_changed`` (design edited since; see ``design_changed``).
-    * ``inconclusive`` — non-boolean verdict, no criterion.
-    * ``requirements`` — every requirement with ``status`` (``verified`` |
-      ``failed`` | ``stale`` | ``inconclusive`` | ``unverified`` |
-      ``retired``), ``basis`` and its current ``checks``. A requirement takes
-      the WORST of its current checks; one with no check of its own but with
-      children takes the worst of its children (``basis: "children"``).
-    * ``design_rules_not_recorded`` — older records that a rule or sub-sheet
-      edit does not stale; record them again.
+    * ``inconclusive`` — non-boolean verdict, no criterion; or an ``ok`` that
+      says only that the tool ran.
+    * ``requirements`` — each with ``status`` (``verified`` | ``failed`` |
+      ``stale`` | ``inconclusive`` | ``unverified`` | ``retired``), ``basis``
+      and current ``checks``. It takes the WORST of its checks, or with none
+      the worst of its children (``basis: "children"``).
+    * ``design_rules_not_recorded`` — older records a rule edit does not
+      stale; record them again.
     * ``evidence_not_retained``, ``unknown_tools``, ``check_states``.
 
     ``ok`` only when every active requirement is ``verified``.
@@ -276,10 +279,9 @@ def report_requirements_trace(
     check matrix), ``html`` (the same as one page), ``reqif`` (ReqIF 1.2 for
     DOORS / Polarion / Jama: requirements and checks as spec objects,
     ``verifies`` relations, ``parent`` as hierarchy) and ``reqifz`` (zip).
-    Only if named in ``formats`` (SR-2674): ``junit`` (``.junit.xml``: suite
-    per requirement, case per check; failed / stale = failure, inconclusive /
-    uncovered = skipped) and ``xlsx`` (the CSV matrix). The JSON trace is the
-    source of truth.
+    Only if named in ``formats`` (SR-2674): ``junit`` (failed / stale =
+    failure, inconclusive / uncovered = skipped) and ``xlsx`` (the CSV
+    matrix). The JSON is the source of truth.
     """
     from silkrein.analysis import traceability as tr
     path = Path(trace_path)

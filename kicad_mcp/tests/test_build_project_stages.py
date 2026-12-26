@@ -233,7 +233,7 @@ def test_project_rules_makes_the_out_dir_and_names_the_three_files(tmp_path):
 
 def test_project_rules_carries_the_fab_floors_when_the_spec_declares_a_board(tmp_path):
     from kicad_mcp.authoring.project_builder_stages import _project_rules
-    spec = {**SPEC, "board": {"layers": 2, "width_mm": 20, "height_mm": 20}}
+    spec = {**SPEC, "board": {"layers": 2, "size_mm": [20, 20]}}
     o = _BuildOptions()
     _, circuit, _, iso = _parse_and_gate(o, spec)
     rules = _project_rules(o, tmp_path, circuit, iso, None)
@@ -283,7 +283,7 @@ def test_plan_sheets_partitions_two_subsystems_only_when_no_part_names_a_sheet()
 
 def test_plan_sheets_reattaches_the_board_config_the_rebuild_dropped():
     from kicad_mcp.authoring.project_builder_stages import _plan_sheets
-    spec = {**_flat_two_subsystems(), "board": {"layers": 2, "width_mm": 30, "height_mm": 30}}
+    spec = {**_flat_two_subsystems(), "board": {"layers": 2, "size_mm": [30, 30]}}
     o = _BuildOptions()
     _, circuit, _, _ = _parse_and_gate(o, spec)
     out, _, _ = _plan_sheets(o, circuit, circuit.board)
@@ -406,12 +406,19 @@ def test_single_sheet_result_carries_every_key_the_old_dict_had(tmp_path):
     # between two builds; what the search did and picked does not.
     skip = ("out_dir", "files", "sheet_uuid", "lever_selection")
     same = {k: v for k, v in full.items() if k not in skip}
+    # the caption pass is a stage of its own (``caption_stage``), not one run by hand here
+    assert same.pop("captions")["applied"] is True
+    # #366: so is the choice of the engine (``rule_sheet_stage``); a budget is the search's
+    assert same.pop("sheet_layout") == {"asked": "auto", "drawn_by": "search",
+                                        "reason": "lever_budget_seconds is set"}
     # SR-3512: the pipeline's last step asks KiCad to load the board; no stage adds that.
     assert "board_load" not in r
     r = pb._finished(board, r)
     assert r["board_load"] == {"checked": True, "ok": True, "tool": "kicad-cli pcb export pos"}
     assert "schematic_overrides" not in r                # #403: added after _finished
     r = pb.with_schematic_overrides(SPEC, r)
+    # #366: what the build checked, added when nothing is left to write.
+    r = pb.BuildChecks(SPEC, None).add(pb.with_unread_sheets(r, []), {})
     assert same == {k: v for k, v in r.items() if k not in skip}
     stable = ("ran", "reason", "parts", "combo", "budget_seconds", "candidates_run",
               "candidates_run_combos", "stop_reason")

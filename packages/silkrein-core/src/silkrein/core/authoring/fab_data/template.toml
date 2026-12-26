@@ -1,0 +1,140 @@
+# A manufacturer file, with every kind of entry. Copy it to
+# $SILKREIN_FAB_PROFILES/<your fab>.toml and fill it in from the fab's own page.
+# "Example Boards" does not exist, and neither do its numbers.
+# docs/fab_profiles.md explains each part. This file is not loaded as a profile, but
+# a test checks that it is valid.
+
+format_version = 1
+
+[manufacturer]
+key = "exampleboards"          # lower-case letters and digits; profile keys start with it
+name = "Example Boards"
+url = "https://example.com"
+# stackups_file = "exampleboards_stackups.json"   # the fab's published stackups, optional
+
+# --- where the numbers were read, and when ------------------------------------
+[sources.capabilities]
+url = "https://example.com/pcb/capabilities"
+title = "PCB capabilities"
+read = 2026-12-24               # the day YOU read the page; a date, without quotes
+
+# --- groups of figures, shared by several profiles -----------------------------
+# A figure has
+#   published       what the fab says it can make. Fab checks use it.
+#   design_default  what a new board is built to, only where that is more careful.
+#   unit            the figure's unit, which is fixed: "mm", "oz" or "%". Convert mil.
+#   source          a [sources] key. Without a page: basis = "why there is none".
+#   quote           the page's own words; check_fab_pages.py looks for them later.
+#   applies_to      layer count, copper weight, service or price the value is for.
+#   options         other published values of the same figure.
+#   note            anything a reader needs to know.
+[capabilities.standard.min_track_width_mm]
+published = 0.10
+design_default = 0.15
+unit = "mm"
+source = "capabilities"
+quote = "Minimum trace width 0.10 mm (1 oz)"
+applies_to = "1 oz copper"
+options = [{ value = 0.18, applies_to = "2 oz copper" }]
+
+[capabilities.standard.min_clearance_mm]
+published = 0.10
+design_default = 0.15
+unit = "mm"
+source = "capabilities"
+
+[capabilities.standard.min_via_diameter_mm]
+published = 0.40
+unit = "mm"
+source = "capabilities"
+
+# The design default is also the project's smallest hole of any kind.
+[capabilities.standard.min_via_drill_mm]
+published = 0.20
+design_default = 0.30
+unit = "mm"
+source = "capabilities"
+
+[capabilities.standard.min_annular_ring_mm]
+published = 0.10
+design_default = 0.13
+unit = "mm"
+source = "capabilities"
+
+[capabilities.standard.copper_weight_oz]
+published = 1.0
+unit = "oz"
+source = "capabilities"
+
+# What a net with no rule of its own is drawn with. This is your choice, not a figure
+# of the fab's, so it has a design_default only. It may not be under the minimums above.
+[capabilities.standard.default_track_width_mm]
+design_default = 0.20
+unit = "mm"
+
+[capabilities.standard.default_clearance_mm]
+design_default = 0.15
+unit = "mm"
+
+[capabilities.standard.default_via_diameter_mm]
+design_default = 0.60
+unit = "mm"
+
+[capabilities.standard.default_via_drill_mm]
+design_default = 0.30
+unit = "mm"
+
+# Everything above is required. The rest is optional, for example:
+[capabilities.standard.supported_finishes]
+published = ["ENIG", "HAL lead-free"]      # KiCad's names
+source = "capabilities"
+
+[capabilities.standard.min_copper_edge_clearance_mm]
+published = 0.25
+unit = "mm"
+source = "capabilities"
+
+[capabilities.standard.test_methods]
+published = ["flying_probe"]
+basis = "Told by their support, not on the page."
+
+# --- profiles: what board.fab_profile names --------------------------------------
+[profiles.exampleboards_2layer]
+display_name = "Example Boards 2-layer (FR4, 1 oz)"
+supported_layers = [2]
+controlled_impedance = false
+uses = ["standard"]             # later groups win over earlier ones
+
+# The default stackup of a layer count, top to bottom. Leave it out to get the
+# repository's generic FR4 table.
+[[profiles.exampleboards_2layer.default_stackups.2]]
+name = "F.Cu"
+kind = "copper"
+thickness_mm = 0.035
+
+[[profiles.exampleboards_2layer.default_stackups.2]]
+name = "dielectric 1"
+kind = "dielectric"
+thickness_mm = 1.5
+material = "FR4"
+epsilon_r = 4.4
+loss_tangent = 0.02
+
+[[profiles.exampleboards_2layer.default_stackups.2]]
+name = "B.Cu"
+kind = "copper"
+thickness_mm = 0.035
+
+[profiles.exampleboards_4layer]
+display_name = "Example Boards 4-layer (FR4, 1 oz)"
+supported_layers = [4]
+controlled_impedance = true
+uses = ["standard"]
+
+# A figure of this profile only; it wins over the groups.
+[profiles.exampleboards_4layer.capabilities.min_track_width_mm]
+published = 0.09
+design_default = 0.15
+unit = "mm"
+source = "capabilities"
+applies_to = "1 oz copper, 4 layers"

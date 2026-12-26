@@ -7,10 +7,14 @@ cascades, LLM context classification) are Phase 12 upgrades.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from typing import Optional
 
+from .declared_nets import CALLER, SPEC, apply_declared, spec_voltages
 from .graph import NetGraph, NetTags, PinTags
+from .rail_voltages import match_rail_voltages
 from .regulator_lib import in_regulator_library
+from .regulator_outputs import output_evidence
 
 # --- net name classification ---
 
@@ -148,7 +152,7 @@ _PIN_FUNCTION_PATTERNS: list[tuple[str, re.Pattern]] = [
     # Order matters: more specific before more general.
     ("ground",      re.compile(r"^(GND|VSS|AGND|DGND|PGND|VSSA|EGND|GND_?\w*)$")),
     ("power_in",    re.compile(r"^(V(CC|DD|IN|BAT|BUS|SYS|DDA|DDIO|A|DDQ)|AVDD|DVDD|AVCC|V\d+V\d*|BAT(T)?)(_.*)?$")),
-    ("power_out",   re.compile(r"^(V(OUT|SYS)|SW|LX|SYS|CHG|OUT\d*|VOUT\d*)$")),
+    ("power_out",   re.compile(r"^(V(OUT|SYS)|SW|LX|SYS|OUT\d*|VOUT\d*)$")),
     ("reset",       re.compile(r"^(N?RST|!?RESET|POR|!RST)$")),
     ("enable",      re.compile(r"^(!?EN|CE|ON|CHG_EN|SHDN|!SHDN|PS|EN_?N?)$")),
     ("power_good",  re.compile(r"^(PG|POWER_GOOD|PGOOD|READY|FAULT_?N?)$")),
@@ -191,8 +195,8 @@ def classify_pin_function(pin_function: Optional[str], pin_type: Optional[str] =
     for fn, pat in _PIN_FUNCTION_PATTERNS:
         if not pat.match(name):
             continue
-        # Skip regex matches that contradict pintype (e.g. "CHG" name with
-        # pintype=input is not a power output — it's a signaling pin).
+        # Skip regex matches that contradict pintype (e.g. a "VOUT" name with
+        # pintype=input is a sense pin until the netlist says otherwise).
         if fn == "power_out" and pt in ("input",):
             continue
         if fn == "power_in" and pt in ("output", "open_collector", "open_emitter"):
@@ -205,10 +209,6 @@ def classify_pin_function(pin_function: Optional[str], pin_type: Optional[str] =
             return "digital_io"
     return None
 
-
-# Regulator output pin names — conservative set to avoid tagging SW/LX
-# switching nodes (which connect to inductors, not to rails).
-_REG_OUTPUT_NAME_RE = re.compile(r"^(V?OUT\d*|VOUT|VO|SYS|CHG)$")
 
 # Same regulator value pattern as power_tree.py's REGULATOR_VALUE_PATTERNS,
 # duplicated here to avoid a circular import.
@@ -228,9 +228,8 @@ def _reclassify_regulator_outputs(graph: NetGraph) -> None:
     classifier then misses the regulator's outputs entirely.
 
     For components whose value matches a known regulator pattern, override
-    ``power_in`` with ``power_out`` when the pin name is a canonical output
-    (VOUT/OUT/SYS/CHG — conservative; deliberately excludes SW/LX which are
-    switching nodes, not rail outputs).
+    ``power_in`` with ``power_out`` when :func:`output_evidence` finds the pin
+    on the part's output rail. A pin typed ``input`` needs more than its name.
     """
     for ref, comp in graph.components.items():
         value = comp.get("value") or ""
@@ -240,11 +239,11 @@ def _reclassify_regulator_outputs(graph: NetGraph) -> None:
             for node in nodes:
                 if node["ref"] != ref:
                     continue
-                name = _normalize_pin_name(node.get("pinfunction"))
-                if _REG_OUTPUT_NAME_RE.match(name):
+                evidence = output_evidence(graph, ref, node, net_name)
+                if evidence is not None:
                     graph.pin_tags[(ref, str(node["pin"]))] = PinTags(
                         function="power_out",
-                        sources={"function": "regulator_name_override"},
+                        sources={"function": f"regulator_output:{evidence}"},
                     )
 
 
@@ -336,7 +335,10 @@ def _identify_diff_pairs(graph: NetGraph) -> None:
     which requires structural (connector-pin) matching. See LIMITATIONS.md.
     """
     all_names = set(graph.nets.keys())
-    already_paired: set[str] = set()
+    # #702: a pair the spec declared is not re-paired by name, from either end.
+    declared = {n for n, t in graph.net_tags.items() if t.sources.get("diff_partner") == SPEC}
+    all_names -= declared
+    already_paired: set[str] = set(declared)
 
     for name in list(graph.nets.keys()):
         if name in already_paired:
@@ -549,23 +551,47 @@ def _infer_power_pins_from_net_membership(graph: NetGraph) -> None:
 
 # --- top-level: annotate a NetGraph in place ---
 
-def annotate(graph: NetGraph) -> None:
-    """Populate ``graph.net_tags`` and ``graph.pin_tags`` using rule-based inference."""
+def _kind_of(net_name: str, given: Mapping[str, float]) -> str:
+    """The net's kind: ``power`` when the caller gave it a voltage, else by name."""
+    kind = classify_net(net_name)
+    if net_name not in given:
+        return kind
+    if kind == "ground":
+        msg = f"rail_voltages names {net_name!r}, which is a ground net"
+        raise ValueError(msg)
+    return "power"
+
+
+def annotate(graph: NetGraph, rail_voltages: Mapping[str, float] | None = None) -> None:
+    """Populate ``graph.net_tags`` and ``graph.pin_tags`` using rule-based inference.
+
+    ``rail_voltages`` (``{net: volts}``) replaces the voltage read from a net's name;
+    a net named there is a power rail whatever its name says. Names that match no
+    net are ignored here: :func:`.rail_voltages.rail_voltage_report` lists them.
+    Raises ``ValueError`` for a ground net. A ``voltage_v`` the spec declared does the
+    same for its net where the caller says nothing, except that a ground stays one; the
+    spec's other declarations go on the tags too (:mod:`.declared_nets`, #702).
+    """
+    asked, _unmatched = match_rail_voltages(graph.nets, rail_voltages)
+    given = {**{net: v for net, v in spec_voltages(graph).items()
+                if classify_net(net) != "ground"}, **asked}
     for net_name in graph.nets:
-        kind = classify_net(net_name)
+        kind = _kind_of(net_name, given)
         subclass = classify_signal_subtype(net_name) if kind == "signal" else None
-        voltage = infer_rail_voltage(net_name) if kind == "power" else None
+        voltage = given.get(net_name, infer_rail_voltage(net_name) if kind == "power" else None)
         sources_map: dict[str, str] = {"kind": "rule"}
         if subclass:
             sources_map["signal_class"] = "rule"
         if voltage is not None:
-            sources_map["voltage_nominal_v"] = "rule"
+            sources_map["voltage_nominal_v"] = (
+                CALLER if net_name in asked else SPEC if net_name in given else "rule")
         graph.net_tags[net_name] = NetTags(
             kind=kind,
             voltage_nominal_v=voltage,
             signal_class=subclass,
             sources=sources_map,
         )
+    apply_declared(graph)
 
     for net_name, nodes in graph.nets.items():
         for node in nodes:

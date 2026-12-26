@@ -11,7 +11,8 @@ an auto-name no spec net holds). Nothing is renamed; the lookup goes through the
 A ``single_sheet_global_labels="follow"`` build (#159) lists the nets it left under
 the sheet's name (``/power/LED_A``, ``Net-(D1-A)``) in the same place; the read-back
 finds the sheet-path form, and an authored net left under an auto-name only through
-that list (:func:`_may_stand_for`).
+that list (:func:`_may_stand_for`), or through the build record beside the board when the
+rule layout drew the sheet (:func:`recorded_names`, #366).
 
 :func:`absent_net_names` is for a caller-supplied net list read with no spec at all
 (``autoroute(route_nets=…)``, ``dft_coverage(must_cover_nets=…)``): a literal name the
@@ -19,6 +20,7 @@ board does not carry matches nothing, and the tool says so by name.
 """
 from __future__ import annotations
 
+import json
 import re
 from collections import Counter
 from pathlib import Path
@@ -60,17 +62,37 @@ def _may_stand_for(spec_name: str, board_name: str) -> bool:
             or is_sheet_form(board_name, spec_name))
 
 
+def recorded_names(pcb) -> dict[str, str]:
+    """``net_names`` of the build record beside the board, ``{spec net: board net}``: what a
+    board of the rule layout (#366) cannot tell from its own text. A copy in the same folder
+    whose name starts with the board's (``p.diff_routed.kicad_pcb``) finds the record too.
+    Empty for a board text, and without a record."""
+    if isinstance(pcb, str) and pcb.lstrip().startswith("(kicad_pcb"):
+        return {}
+    stem = Path(pcb).name.removesuffix(".kicad_pcb")
+    while stem:
+        try:
+            names = json.loads(Path(pcb).with_name(f"{stem}.kicad_mcp.board.json").read_text())[
+                "net_names"]
+        except (OSError, ValueError, KeyError, TypeError):
+            stem = stem.rpartition(".")[0]
+            continue
+        return names if isinstance(names, dict) else {}
+    return {}
+
+
 def followed_names(circuit, pcb, followed: list[dict] | None = None) -> dict[str, str]:
     """``{spec net: board net}`` for each spec net the board carries under another
     name (SR-2943). ``followed`` is ``netlist_partition.auto_names_followed`` from the
     build result, used as given when the caller has it; without it the map is read off
-    ``pcb`` (a path or the board text). Empty when every spec net is on the board under
-    its own name."""
+    ``pcb`` (a path or the board text; only a path has a build record). Empty when every
+    spec net is on the board under its own name."""
     if followed is not None:
         return {f["spec_net"]: f["board_net"] for f in followed}
     from .schematic_parity_sync import read_board_pad_nets
     pads = read_board_pad_nets(_pcb_text(pcb))
     on_board = {n for names in pads.values() for n in names if n}
+    recorded = recorded_names(pcb)
     nets = _spec_nets(circuit)
     spec_names = {name for name, _ in nets}
     moves = {}
@@ -80,7 +102,8 @@ def followed_names(circuit, pcb, followed: list[dict] | None = None) -> dict[str
         seen = {n for node in nodes for n in pads.get(node, ()) if n}
         if len(seen) == 1:
             (board,) = seen
-            if board not in spec_names and _may_stand_for(name, board):
+            if board not in spec_names and (
+                    recorded.get(name) == board or _may_stand_for(name, board)):
                 moves[name] = board
     taken = Counter(moves.values())
     return {s: b for s, b in moves.items() if taken[b] == 1}

@@ -37,16 +37,20 @@ plane the cascade assumes, and the pads behind it are isolated from the
 measured structure by the series gap.
 
 Caveat carried in every block: ideal elements (no ESR, no SRF, no pad
-parasitics; a follow-up swaps in vendor S2P), a network with its own
-resonance (the matched ``f_res`` is tracked at the antenna's, SR-2251).
+parasitics) unless ``parts_model="typical_0402"``, which picks the pair through
+real parts and grades it with them (#150, :mod:`.ifa_match_search`); a network
+has its own resonance (the matched ``f_res`` is tracked at the antenna's, SR-2251).
 """
 from __future__ import annotations
 
+import itertools
 import math
 
 import numpy as np
 from silkrein.core import sexpr
+from silkrein.core.analysis.pdn_parse import _net_tables
 
+from . import ifa_match_search as real_search
 from .chip_matching import cascade_input_impedance
 from .ifa_coverage import band_coverage
 
@@ -54,6 +58,7 @@ __all__ = [
     "BUILDABLE_0402",
     "MATCH_PROPERTY",
     "apply_lumped_match",
+    "board_match_findings",
     "gate_match_view",
     "grade_network_on_sweep",
     "l_match_candidates",
@@ -120,12 +125,21 @@ ROBUST_Z_DIRECTIONS = 12
 #: flags only C r9: worst point -5.94 dB at a -6 bar, against -10.00 at -10 for
 #: B r4 (no slack: n = 6, one refusal). It warns and never refuses, because the
 #: bare antenna covered less of the band on every one of them.
+
+#: #636: how far a part's Value may sit from the emitter's own record of it and
+#: still be the same part. :func:`label_of` writes three digits, which moves a
+#: value by 0.5 % at most; the nearest two stock parts are 1 % apart.
+VALUE_TOL_FRAC = 0.006
 _PAD = 0.6          # 0402 pad, square
 _PITCH = 1.0        # pad-centre pitch
 _CAVEAT = ("ideal lumped elements (no ESR, no SRF, no pad parasitics) at the "
            "one-port reference plane — the feed port — cascaded on the retained "
            "swept impedance; a network has its own resonance, so the matched "
            "f_res is the feature nearest the antenna's own")
+_CAVEAT_REAL = ("{model} parts (ESR, SRF, a pad C at every node, the shunt part's via) at the "
+                "one-port reference plane — the feed port — cascaded on the retained swept "
+                "impedance; the antenna-side pads may already be in the FDTD copper, so "
+                "they are an upper bound")
 
 
 # ---------------------------------------------------------------------------
@@ -161,14 +175,18 @@ def label_of(kind: str, value_si: float) -> str:
 
 def grade_network_on_sweep(f_hz, z_ohm, elements: list, *, f0_hz: float,
                            band_hz: tuple | list | None, bar_db: float,
-                           z0: float = 50.0) -> dict:
+                           z0: float = 50.0, rig=None) -> dict:
     """Cascade ``elements`` (source → antenna) onto the swept ``z_ohm`` and
     read the figures a brief asks for: |S11| at f0, the band's coverage at the
     bar, the window at the bar around f0, the matched ``Z(f0)``. Pure
-    arithmetic; ``elements=[]`` grades the bare port."""
+    arithmetic; ``elements=[]`` grades the bare port. ``rig``
+    (:func:`.ifa_match_search.parts_rig`, #150) cascades real parts instead of
+    ideal ones and adds ``delivered``, the power that reaches the antenna."""
     f = np.asarray(f_hz, dtype=float)
     z = np.asarray(z_ohm, dtype=complex)
-    zm = cascade_input_impedance(f, z, elements) if elements else z
+    run = real_search.cascade_parts(f, z, elements, rig) if rig else None
+    zm = (z if not elements else run["z_in_ohm"] if run
+          else cascade_input_impedance(f, z, elements))
     s = _s11_db(zm, z0)
     k0 = int(np.argmin(np.abs(f - f0_hz)))
     cov = band_coverage(f, s, bar_db=bar_db,
@@ -194,6 +212,8 @@ def grade_network_on_sweep(f_hz, z_ohm, elements: list, *, f0_hz: float,
         "coverage": cov,
         "s11_db": s,
         "z_in_ohm": zm,
+        **({"delivered": real_search.delivered_figures(
+            f, run, f0_hz=f0_hz, band_hz=band_hz, bar_db=bar_db)} if run else {}),
     }
 
 
@@ -202,7 +222,13 @@ def _summary(g: dict) -> dict:
                               "worst_db", "worst_f_hz", "margin_db",
                               "min_db", "f_min_hz",
                               "window_hz", "window_width_hz",
-                              "uncovered_spans_hz")}
+                              "uncovered_spans_hz", "delivered") if k in g}
+
+
+def _served_frac(g: dict) -> float | None:
+    """The share of the band a network serves: of power delivered at the bar
+    with real parts (#150: |S11| alone credits a lossy one), else at the bar."""
+    return (g.get("delivered") or g)["covered_frac"]
 
 
 def _buildable(elements: list) -> bool:
@@ -221,11 +247,12 @@ def _rank_key(c: dict) -> tuple:
 
 def l_match_candidates(f_hz, z_ohm, *, f0_hz: float, band_hz=None,
                        bar_db: float = -10.0, z0: float = 50.0,
-                       e_series: str = _E_SERIES) -> dict:
+                       e_series: str = _E_SERIES, rig=None) -> dict:
     """Every exact L network for ``Z(f0)`` → ``z0`` from the SR-95 synthesizer,
     each cascaded over the real sweep and graded. Returns ``{ok, candidates,
     z_at_f0_ohm, error}`` with ``candidates`` ranked buildable first, then
-    most band covered, then shallowest worst point."""
+    most band covered, then shallowest worst point. With ``rig`` (#150) each is
+    the best real-part network near one of those, ranked on delivered power."""
     from silkrein.analysis.authoring.matching_network import synthesize_matching_network
     f = np.asarray(f_hz, dtype=float)
     z = np.asarray(z_ohm, dtype=complex)
@@ -277,6 +304,12 @@ def l_match_candidates(f_hz, z_ohm, *, f0_hz: float, band_hz=None,
             },
         })
     cands.sort(key=_rank_key)
+    if rig and cands:
+        ask = {"f0_hz": f0_hz, "band_hz": band_hz, "bar_db": bar_db}
+        out["ideal_pick"] = cands[0]
+        cands = real_search.neighbourhood_picks(
+            f, z, cands, rig=rig, ask=ask, buildable=_buildable,
+            grade=lambda els: _summary(grade_network_on_sweep(f, z, els, z0=z0, rig=rig, **ask)))
     out.update({"ok": bool(cands), "candidates": cands})
     if not cands:
         out["error"] = "the synthesizer returned no realizable L section"
@@ -286,7 +319,7 @@ def l_match_candidates(f_hz, z_ohm, *, f0_hz: float, band_hz=None,
 def match_robustness(f_hz, z_ohm, elements: list, *, f0_hz: float, band_hz,
                      bar_db: float, z0: float = 50.0,
                      shift_pct: float = ROBUST_SHIFT_PCT,
-                     keep_frac: float = ROBUST_KEEP_FRAC) -> dict | None:
+                     keep_frac: float = ROBUST_KEEP_FRAC, rig=None) -> dict | None:
     """SR-2625: the picked network graded on the sweep shifted by −shift…+shift %
     in frequency (``Z(f) → Z(f / (1 + d))``), the scale on which the gate's
     antenna differs from the tuner's. ``fragile`` when the worst coverage in
@@ -301,7 +334,7 @@ def match_robustness(f_hz, z_ohm, elements: list, *, f0_hz: float, band_hz,
         fs = f / (1.0 + d)
         zs = np.interp(fs, f, z.real) + 1j * np.interp(fs, f, z.imag)
         g = grade_network_on_sweep(f, zs, elements, f0_hz=f0_hz, band_hz=band_hz,
-                                   bar_db=bar_db, z0=z0)
+                                   bar_db=bar_db, z0=z0, rig=rig)
         rows.append({"shift_pct": round(float(d * 100), 2),
                      "covered_frac": g["covered_frac"], "worst_db": g["worst_db"]})
     nominal = next(r["covered_frac"] for r in rows if r["shift_pct"] == 0.0) or 0.0
@@ -311,12 +344,12 @@ def match_robustness(f_hz, z_ohm, elements: list, *, f0_hz: float, band_hz,
             "covered_frac_min": round(floor, 4), "nominal_covered_frac": nominal,
             "fragile": bool(fragile),
             **gain_under_z_error(f, z, elements, f0_hz=f0_hz, band_hz=band_hz,
-                                 bar_db=bar_db, z0=z0)}
+                                 bar_db=bar_db, z0=z0, rig=rig)}
 
 
 def gain_under_z_error(f, z, elements: list, *, f0_hz: float, band_hz, bar_db: float,
                        z0: float = 50.0, radius_ohm: float = ROBUST_Z_OHM,
-                       n_dir: int = ROBUST_Z_DIRECTIONS) -> dict:
+                       n_dir: int = ROBUST_Z_DIRECTIONS, rig=None) -> dict:
     """SR-2763: the coverage the match buys over bare (matched − bare
     ``covered_frac``) with ``radius_ohm·e^{jθ}`` added to the whole sweep, at
     ``n_dir`` angles; ``gain_holds`` is the worst of them staying positive.
@@ -324,13 +357,14 @@ def gain_under_z_error(f, z, elements: list, *, f0_hz: float, band_hz, bar_db: f
     the sweep as solved and at every ring point; ``bare_meets_bar``: the bare
     port covers it on the sweep as solved.
     ``worst_db_min`` / ``margin_db_min`` (#114) are the shallowest matched
-    worst point of the same ring and what it leaves inside the bar."""
+    worst point of the same ring and what it leaves inside the bar. With ``rig``
+    the gain is counted on delivered power (:func:`_served_frac`)."""
     def graded(zz):
         b = grade_network_on_sweep(f, zz, [], f0_hz=f0_hz, band_hz=band_hz,
                                    bar_db=bar_db, z0=z0)
         m = grade_network_on_sweep(f, zz, elements, f0_hz=f0_hz, band_hz=band_hz,
-                                   bar_db=bar_db, z0=z0)
-        return ((m["covered_frac"] or 0.0) - (b["covered_frac"] or 0.0), m, b)
+                                   bar_db=bar_db, z0=z0, rig=rig)
+        return ((_served_frac(m) or 0.0) - (b["covered_frac"] or 0.0), m, b)
     nominal, m0, b0 = graded(z)
     ring = [graded(z + radius_ohm * np.exp(2j * np.pi * k / n_dir))
             for k in range(n_dir)]
@@ -398,10 +432,11 @@ def _residual(resonance: dict | None, bare: dict, *, x_tol_ohm: float) -> str:
 
 
 def _tuner_real_part(f, z, elements: list, *, f0_hz: float, band_hz, bar_db: float,
-                     z0: float, stack: tuple) -> dict:
-    """#82: the pick graded through ``typical_0402`` beside the ideal grade, on
-    the tuner's sweep. "Passes" here is the objective: the band covered at the
-    bar, or the bar met at f0 without a band."""
+                     z0: float, stack: tuple, model: str, ideal_pick: dict) -> dict:
+    """#82: the pick graded with real parts beside the ideal grade, on the
+    tuner's sweep. "Passes" here is the objective: the band covered at the bar,
+    or the bar met at f0 without a band. ``ideal_pick`` (#150) is what the ideal
+    ranking would have taken, with the same two grades."""
     from .ifa_real_part import real_part_report
 
     def judge(zin):
@@ -410,16 +445,61 @@ def _tuner_real_part(f, z, elements: list, *, f0_hz: float, band_hz, bar_db: flo
         ok = (g["coverage"].get("covered") if band_hz is not None
               else g["s11_at_f0_db"] <= bar_db)
         return {**g, "passed": bool(ok)}
-    return real_part_report(f, z, elements, f0_hz=f0_hz, band_hz=band_hz, stack=stack,
-                            judge=judge, ideal=judge(cascade_input_impedance(f, z, elements)),
-                            z_tol_ohm=ROBUST_Z_OHM)
+
+    def report(els):
+        return real_part_report(f, z, els, f0_hz=f0_hz, band_hz=band_hz, stack=stack,
+                                judge=judge, ideal=judge(cascade_input_impedance(f, z, els)),
+                                z_tol_ohm=None, model=model, mode=_PICKED_MODE)
+    was = report(ideal_pick["elements"])
+    return {**report(elements), "ideal_pick": {
+        "elements": [e["label"] for e in ideal_pick["elements"]],
+        **{k: was[k] for k in ("ideal", "typical", "loss_db_max_in_band")}}}
+
+
+#: What reads the typical grade on a tune (#150), against the gate's report-only.
+_PICKED_MODE = ("the pick, `matched`, `robustness` and emit_match read the typical grade "
+                "of a tune; the gate's `passed` grades ideal parts")
 
 
 def _sensitive_note(rp: dict | None) -> str:
     if not (rp or {}).get("sensitive"):
         return ""
-    return (f". REAL-PART SENSITIVE ({rp['parts_model']}, report-only): "
-            + "; ".join(rp["triggers"]))
+    return f". REAL-PART SENSITIVE ({rp['parts_model']}): " + "; ".join(rp["triggers"])
+
+
+def _parts_note(pick: dict) -> str:
+    """What the parts cost and how to order them (#150)."""
+    out = ""
+    if d := pick.get("delivered"):
+        at = (f"{d['worst_db']:+.2f} dB of the source's power reaches the antenna at the worst "
+              f"point of the band" if d["worst_db"] is not None else
+              f"{d['at_f0_db']:+.2f} dB of the source's power reaches the antenna at f0")
+        out = f". With real parts {at}; the two parts keep {d['loss_db_max_in_band']:.2f} dB"
+    return out + "".join(f". ORDERING: {n}" for e in pick["elements"]
+                         if (n := real_search.stock_note(e["kind"], float(e["value_si"]))))
+
+
+def _loses_coverage(matched: dict, bare: dict, *, band_hz) -> bool:
+    """SR-2775: the match serves less of the band than the bare antenna, however
+    deep f0 goes. With real parts (#150) it is judged on the power delivered,
+    and one that adds none is no better: without a band, at f0."""
+    if band_hz is None:
+        d = matched.get("delivered")
+        lost = 10.0 * math.log10(max(1.0 - 10.0 ** (bare["s11_at_f0_db"] / 10.0), 1e-6))
+        return bool(d and d["at_f0_db"] <= lost)
+    m, b = _served_frac(matched), bare["covered_frac"]
+    return m is not None and b is not None and (m < b or bool(
+        "delivered" in matched and m == b and m < 1.0))
+
+
+def _loses_text(matched: dict, bare: dict) -> str:
+    if bare["covered_frac"] is None:
+        return (f"delivers {matched['delivered']['at_f0_db']:+.2f} dB at f0 with real parts, no "
+                f"more than the bare antenna")
+    how = " with real parts, counting the power that reaches the antenna," \
+        if "delivered" in matched else ""
+    return (f"covers{how} no more of the band than the bare antenna "
+            f"({_served_frac(matched) * 100:.1f} % vs {bare['covered_frac'] * 100:.1f} %)")
 
 
 def lumped_match_block(resonance: dict | None, *, f0_hz: float,
@@ -429,8 +509,9 @@ def lumped_match_block(resonance: dict | None, *, f0_hz: float,
     """The ``lumped_match`` block for one solve's resonance: the bare figures,
     the picked network's figures, every candidate, and the caveat. Arithmetic
     only. ``available: False`` when the solve kept no sweep.
-    ``parts_model="typical_0402"`` (#82) adds ``real_part``: the pick graded
-    with real 0402 parts and ``stack`` = ``(eps_r, h_mm)`` pads, beside ideal."""
+    ``parts_model="typical_0402"`` picks, grades and tests the match with real
+    0402 parts on ``stack`` = ``(eps_r, h_mm)`` pads (#150), and ``real_part``
+    (#82) holds both grades and the network ideal parts would have picked."""
     sw = sweep_of(resonance)
     if sw is None:
         return {"available": False, "applied": False,
@@ -439,7 +520,9 @@ def lumped_match_block(resonance: dict | None, *, f0_hz: float,
     f, z = sw
     bare = _summary(grade_network_on_sweep(f, z, [], f0_hz=f0_hz, band_hz=band_hz,
                                            bar_db=bar_db, z0=z0))
-    cands = l_match_candidates(f, z, f0_hz=f0_hz, band_hz=band_hz, bar_db=bar_db, z0=z0)
+    fitted = real_search.parts_rig(parts_model, stack, z0)
+    cands = l_match_candidates(f, z, f0_hz=f0_hz, band_hz=band_hz, bar_db=bar_db, z0=z0,
+                               rig=fitted)
     block: dict = {
         "available": True,
         "applied": False,
@@ -451,8 +534,9 @@ def lumped_match_block(resonance: dict | None, *, f0_hz: float,
         "residual": _residual(resonance, bare, x_tol_ohm=x_tol_ohm),
         "bare": bare,
         "candidates": cands["candidates"],
-        "caveat": _CAVEAT,
+        "caveat": _CAVEAT_REAL.format(model=parts_model) if fitted else _CAVEAT,
         "verified": None,
+        **real_search.rig_record(fitted),
     }
     if not cands["ok"]:
         block.update({"ok": False, "error": cands.get("error"), "elements": None,
@@ -471,11 +555,12 @@ def lumped_match_block(resonance: dict | None, *, f0_hz: float,
         "network": pick["network"],
     })
     block["robustness"] = match_robustness(f, z, pick["elements"], f0_hz=f0_hz,
-                                           band_hz=band_hz, bar_db=bar_db, z0=z0)
-    if parts_model != "ideal":
+                                           band_hz=band_hz, bar_db=bar_db, z0=z0, rig=fitted)
+    if fitted:
         block["real_part"] = _tuner_real_part(f, z, pick["elements"], f0_hz=f0_hz,
                                               band_hz=band_hz, bar_db=bar_db, z0=z0,
-                                              stack=stack)
+                                              stack=stack, model=parts_model,
+                                              ideal_pick=cands["ideal_pick"])
     parts = " + ".join(f"{e['label']} {e['role']}" for e in pick["elements"])
     where = ("across the antenna" if pick["orientation"] == "shunt_at_antenna"
              else "across the source")
@@ -506,25 +591,24 @@ def lumped_match_block(resonance: dict | None, *, f0_hz: float,
             f"still covers the whole band (worst point {rb['worst_db_min']:+.2f} dB); "
             f"the bare port could cover it inside that error too, but not as "
             f"solved, so emit_match keeps the match")
-    if _gain_refused(rb) and m["covered_frac"] >= b["covered_frac"]:
+    block["loses_coverage"] = _loses_coverage(m, b, band_hz=band_hz)
+    if _gain_refused(rb) and not block["loses_coverage"]:
         block["detail"] += (
             f". UNRELIABLE GAIN: with a ±{rb['z_error_ohm']:g} Ω error in Z — "
             f"the scale the gate's impedance differs from the tuner's — the match "
             f"buys {rb['gain_min'] * 100:+.1f} points over bare at worst, so the "
             f"predicted gain is not one the board can be trusted to keep; "
             f"emit_match leaves it off")
-    # SR-2775: on a band objective, a match whose own prediction covers LESS of
-    # the band than the bare antenna is a regression, however deep f0 goes.
-    block["loses_coverage"] = bool(
-        band_hz is not None and m["covered_frac"] is not None
-        and b["covered_frac"] is not None and m["covered_frac"] < b["covered_frac"])
-    if block["loses_coverage"]:
+    if block["loses_coverage"] and fitted:
+        block["detail"] += f". NO GAIN: it {_loses_text(m, b)}; emit_match leaves it off"
+    elif block["loses_coverage"]:
         block["detail"] += (
             f". LOSES COVERAGE: {m['covered_frac'] * 100:.1f} % of the band "
             f"behind the match against {b['covered_frac'] * 100:.1f} % bare — it tunes "
             f"f0 and narrows the window; emit_match leaves it off")
     block["thin_margin"] = _thin_margin(m, rb)
-    block["detail"] += _thin_note(block) + _sensitive_note(block.get("real_part"))
+    block["detail"] += (_parts_note(pick) + _thin_note(block)
+                        + _sensitive_note(block.get("real_part")))
     return block
 
 
@@ -533,7 +617,9 @@ def emit_refusal(lm: dict | None) -> str | None:
     no usable block, a FRAGILE match (SR-2625), one that loses band coverage
     against the bare antenna (SR-2775), or one whose gain over bare does not
     survive the tuner↔gate impedance error (SR-2763) — unless it meets the bar
-    throughout that error and the bare port misses it as solved (#513)."""
+    throughout that error and the bare port misses it as solved (#513). With real
+    parts (#150) all of it is read on the real-part grade; REAL-PART SENSITIVE by
+    itself refuses nothing (:func:`.ifa_match_search.real_part_caution`)."""
     if not (lm or {}).get("ok"):
         return ("emit_match=True but the tune carries no usable lumped_match "
                 "(objective met, no sweep, or no L section) — the board is bare")
@@ -544,6 +630,9 @@ def emit_refusal(lm: dict | None) -> str | None:
                 "(lumped_match.robustness) — the board is bare")
     if lm.get("loses_coverage"):
         m, b = lm["matched"], lm["bare"]
+        if "delivered" in m:
+            return (f"emit_match=True but the lumped_match {_loses_text(m, b)} — the board "
+                    f"is bare")
         return (f"emit_match=True but the lumped_match covers less of the band "
                 f"than the bare antenna ({m['covered_frac'] * 100:.1f} % vs "
                 f"{b['covered_frac'] * 100:.1f} %) — the board is bare")
@@ -556,8 +645,13 @@ def emit_refusal(lm: dict | None) -> str | None:
 
 
 def emit_caution(lm: dict | None) -> str | None:
-    """#114: the warning that goes out WITH an emitted match whose predicted
-    margin the tuner↔gate impedance error uses up, or ``None``."""
+    """The warning that goes out WITH an emitted match, or ``None``: a margin the
+    tuner↔gate impedance error uses up (#114), part models that disagree (#150)."""
+    said = [t for t in (_thin_caution(lm), real_search.real_part_caution(lm or {})) if t]
+    return "; ".join(said) or None
+
+
+def _thin_caution(lm: dict | None) -> str | None:
     if not (lm or {}).get("thin_margin"):
         return None
     rb = lm["robustness"]
@@ -616,7 +710,7 @@ def apply_lumped_match(result: dict, *, f0_hz: float, band_hz=None,
         better = ((m["covered_frac"] or 0) > (b["covered_frac"] or 0)
                   if b["covered_frac"] is not None
                   else m["s11_at_f0_db"] < b["s11_at_f0_db"])
-        if better:
+        if better and not block["loses_coverage"]:
             result["stop_reason"] = (
                 f"LUMPED MATCH: {block['detail']} — then: "
                 f"{result.get('stop_reason')}")
@@ -728,8 +822,9 @@ def verify_lumped_match(result: dict, *, f0_hz: float, band_hz=None,
         return
     res = run["resonance"]
     f, z = sw
+    parts = real_search.rig_from_record(block)      # #150: the parts it was picked with
     g = grade_network_on_sweep(f, z, block["elements"], f0_hz=f0_hz, band_hz=band_hz,
-                               bar_db=bar_db, z0=z0)
+                               bar_db=bar_db, z0=z0, rig=parts)
     bare = _summary(grade_network_on_sweep(f, z, [], f0_hz=f0_hz, band_hz=band_hz,
                                            bar_db=bar_db, z0=z0))
     v = antenna_verdict(f, np.real(g["z_in_ohm"]), np.imag(g["z_in_ohm"]), f0_hz=f0_hz,
@@ -738,6 +833,7 @@ def verify_lumped_match(result: dict, *, f0_hz: float, band_hz=None,
     a = block["matched"]
     verified.update({
         "ok": True,
+        "parts_model": parts.model if parts else "ideal",
         "solve": {"iter": info.get("iter"), "sim_path": run.get("sim_path"),
                   "cells": (run.get("setup") or {}).get("cells"),
                   "f_res_hz": res["f_res_hz"], "detuning_pct": res["detuning_pct"],
@@ -814,6 +910,7 @@ def match_footprints(lay: dict, elements: list, *, antenna_ref: str,
         kind = el["kind"]
         counters[kind] += 1
         ref = f"{kind}{counters[kind]}"
+        order_note = real_search.stock_note(kind, float(el["value_si"]))
         value = el.get("label") or label_of(kind, el["value_si"])
         lines.extend([
             f'\t(footprint "{_FOOTPRINT[kind]}"',
@@ -839,12 +936,15 @@ def match_footprints(lay: dict, elements: list, *, antenna_ref: str,
         parts.append({"ref": ref, "value": value, "footprint": _FOOTPRINT[kind],
                       "role": el["role"], "kind": kind, "value_si": el["value_si"],
                       "order": order, "at": [_r6(cx), _r6(cy)], "rotation": rot,
-                      "nets": list(pad_nets)})
+                      "nets": list(pad_nets),
+                      # #150: what the BOM line must say about ordering this value.
+                      **({"stock_note": order_note} if order_note else {})})
         return ref
 
     series = [(i, e) for i, e in enumerate(elements) if e["role"] == "series"]
     shunts = [(i, e) for i, e in enumerate(elements) if e["role"] == "shunt"]
-    shunt_at_antenna = bool(elements) and elements[0]["role"] == "series"
+    # A shunt alone sits on the strip: with no series part nothing joins RF_IN to it.
+    shunt_at_antenna = bool(elements) and (not series or elements[0]["role"] == "series")
     # The series element across the port plane: axis along y. KiCad rotates a
     # footprint's local frame by −rot (y down), so rot 270 puts pad 1 (local
     # −x) at −y, the source side, and pad 2 at +y on the strip. Pad 2 spans
@@ -884,34 +984,103 @@ def match_footprints(lay: dict, elements: list, *, antenna_ref: str,
 def match_network_from_board(pcb_path, antenna_ref: str) -> dict | None:
     """The match network a board carries for ``antenna_ref`` — footprints
     whose ``Antenna_Match_Of`` property names it — as ``{elements, parts,
-    source}`` in source → antenna order, or ``None`` when it carries none."""
-    from silkrein.core import sexpr
+    source}`` in source → antenna order, or ``None`` when it carries none or
+    one that cannot be graded (:func:`board_match_findings` says which)."""
+    return board_match_findings(pcb_path, antenna_ref)["network"]
 
+
+def board_match_findings(pcb_path, antenna_ref: str) -> dict:
+    """``{network, warnings, problems, untagged}`` of the match ``pcb_path`` carries (#636).
+
+    A part's Value and its do-not-populate attribute are what gets ordered, so
+    they win over the emitter's record (``Antenna_Match_Value_SI`` / ``_Kind``),
+    which stands in only for a Value that is a part number. Where the parts sit is
+    read off the nets on their pads, and must be what the record says; where the board
+    does not show the antenna's net, the tags alone are graded. ``warnings`` say so, and
+    where the values differ. With ``problems`` the match cannot be graded: ``network`` is
+    ``None``, and that is not a board without one. ``untagged`` is :func:`_untagged`."""
     from .chip_antenna_static import _property
-    doc = sexpr.load(pcb_path)
-    found = []
-    for fp in sexpr.find_all(doc, "footprint"):
-        if _property(fp, MATCH_PROPERTY) != antenna_ref:
-            continue
-        role = (_property(fp, "Antenna_Match_Role") or "").lower()
-        kind = (_property(fp, "Antenna_Match_Kind") or "").upper()
+    from .match_board import feed_parts
+    from .match_tuner import DNP
+    found: list[tuple] = []
+    warnings: list[str] = []
+    problems: list[str] = []
+    start, rows = feed_parts(sexpr.load(pcb_path), antenna_ref)
+    tagged = [r for r in rows if r["match_of"] == antenna_ref]
+    for row in tagged:
+        fp = row["fp"]
         try:
-            value = float(_property(fp, "Antenna_Match_Value_SI") or "nan")
-            order = int(_property(fp, "Antenna_Match_Order") or len(found))
-        except ValueError:
+            element, note = _board_element(fp)
+            order = int(_property(fp, "Antenna_Match_Order") or (-1 if start else len(found)))
+            if start and row["part"] != DNP:
+                _check_place(row, (_property(fp, "Antenna_Match_Role") or "").lower(), antenna_ref)
+        except ValueError as exc:
+            problems.append(f"{row['ref']}: {exc}")
             continue
-        if role not in ("series", "shunt") or kind not in ("L", "C") or not value > 0:
-            continue
-        found.append((order, {
-            "role": role, "kind": kind, "value_si": value,
-            "label": _property(fp, "Value") or label_of(kind, value),
-            "ref": _property(fp, "Reference"),
-            "source": _property(fp, "Antenna_Match_Source"),
-        }))
-    if not found:
+        warnings += [note] if note else []
+        if row["part"] != DNP:
+            found.append((order, row, element))
+    if tagged and not start:
+        warnings.append(f"no pad of {antenna_ref} is on a signal net: where its match parts "
+                        f"({_some([r['ref'] for r in tagged])}) sit is not checked")
+    untagged = _untagged([r for r in rows if r["match_of"] != antenna_ref and r["part"] != DNP],
+                         antenna_ref)
+    warnings += untagged["warnings"]
+    if any(order < 0 for order, *_ in found):       # tagged by hand: the nets say it
+        found.sort(key=lambda t: -t[1]["place"])
+    else:
+        found.sort(key=lambda t: t[0])
+    if start and not problems and (out := _out_of_order(found)):
+        problems.append(out)
+    return {"network": None if problems else _network([e for *_, e in found if e]),
+            "warnings": warnings, "problems": problems, "untagged": untagged}
+
+
+def _untagged(rows: list[dict], antenna_ref: str) -> dict:
+    """``{warnings, elements}`` of the fitted parts on the feed no tag names: one warning
+    with all of them, and the network their L / C / R parts would make, source to antenna."""
+    from .match_tuner import DNP, JUMPER
+    said = _some([f"{r['ref']} ({r['value']}) on {r['net']!r}" for r in rows])
+    els = [(r["role"], r["part"] or DNP) for r in sorted(rows, key=lambda r: -(r["place"] or 0))
+           if r["lcr"]]
+    return {"warnings": [(f"on the feed and not read as the board's match, for want of the "
+                          f"properties {MATCH_PROPERTY} ({antenna_ref}) and Antenna_Match_Role "
+                          f"(series or shunt): {said}")] if rows else [],
+            "elements": [{"role": role, "kind": part.kind, "value_si": part.value_si}
+                         for role, part in els if (role, part) != ("series", JUMPER)]}
+
+
+def _some(names: list[str], shown: int = 6) -> str:
+    more = f" and {len(names) - shown} more" if len(names) > shown else ""
+    return ", ".join(names[:shown]) + more
+
+
+def _check_place(row: dict, role: str, antenna_ref: str) -> None:
+    """#636: a tagged part's recorded role must be what the nets on its pads make it."""
+    nets = " and ".join(repr(n) if n else "no net" for n in row["nets"]) or "no pads"
+    if row["net"] is None:
+        msg = (f"tagged as a match part of {antenna_ref} and not on its feed: it is between "
+               f"{nets}")
+        raise ValueError(msg)
+    if row["role"] != role:
+        msg = (f"tagged as {role} in the match of {antenna_ref}, and its pads ({nets}) make it "
+               f"{row['role'] or 'neither series nor shunt'}")
+        raise ValueError(msg)
+
+
+def _out_of_order(found: list[tuple]) -> str | None:
+    """Why the parts, in their recorded order (source to antenna), are not a chain on the
+    board's nets: a shunt moved to the other side, or two series parts side by side."""
+    for (_, a, _), (_, b, _) in itertools.pairwise(found):
+        if b["place"] > a["place"] or (b["place"] == a["place"] and a["role"] == "series"):
+            return (f"{a['ref']} and {b['ref']} are not one after the other, from the source to "
+                    "the antenna, on the board's nets as the match records them")
+    return None
+
+
+def _network(els: list[dict]) -> dict | None:
+    if not els:
         return None
-    found.sort(key=lambda t: t[0])
-    els = [e for _, e in found]
     return {"source": "board", "order": "source_to_antenna",
             "topology": ("l" if len(els) == 2 else
                          (els[0]["role"] if len(els) == 1 else "ladder")),
@@ -921,32 +1090,83 @@ def match_network_from_board(pcb_path, antenna_ref: str) -> dict | None:
             "ideal": True}
 
 
+def _recorded_value(fp) -> tuple[str, float] | None:
+    """``(kind, SI value)`` as the emitter wrote them, or ``None``."""
+    from .chip_antenna_static import _property
+    kind = (_property(fp, "Antenna_Match_Kind") or "").upper()
+    try:
+        value = float(_property(fp, "Antenna_Match_Value_SI") or "nan")
+    except ValueError:
+        return None
+    return (kind, value) if kind in ("L", "C") and 0 < value < math.inf else None
+
+
+def _board_element(fp) -> tuple[dict | None, str | None]:
+    """``(element, warning)`` of one tagged part; no element for one that is open or
+    a jumper. ``ValueError`` when the match cannot be graded with it."""
+    from .chip_antenna_static import _property
+    from .match_board import is_dnp
+    from .match_tuner import DNP, read_value
+    ref, text = _property(fp, "Reference"), (_property(fp, "Value") or "").strip()
+    role = (_property(fp, "Antenna_Match_Role") or "").lower()
+    if role not in ("series", "shunt"):
+        msg = f"Antenna_Match_Role {role!r} is not 'series' or 'shunt'"
+        raise ValueError(msg)
+    record = _recorded_value(fp)
+    part = DNP if is_dnp(fp) else read_value(
+        text, hint=record[0] if record else str(ref)[:1].upper())
+    if part is not None and not part.counts:
+        return None, _left_out(ref, role, part.kind, recorded=record is not None,
+                               said="DNP" if is_dnp(fp) else text)
+    if part is None and record is None:
+        msg = f"neither its Value {text!r} nor Antenna_Match_Value_SI gives an L or a C"
+        raise ValueError(msg)
+    used, note = record, None
+    if part is None:
+        note = (f"{ref}: its Value {text!r} is not an inductance or a capacitance; graded as "
+                f"{label_of(*record)}, the board's Antenna_Match_Value_SI")
+    elif record is None or part.kind != record[0] or (
+            abs(part.value_si - record[1]) > VALUE_TOL_FRAC * record[1]):
+        used = (part.kind, part.value_si)
+        note = (f"{ref}: its Value is {text!r} and its Antenna_Match_Value_SI says "
+                f"{label_of(*record) if record else 'nothing readable'}; graded with the Value")
+    return {"role": role, "kind": used[0], "value_si": used[1],
+            "label": label_of(*used) if part is None else text, "ref": ref}, note
+
+
+def _left_out(ref: str | None, role: str, kind: str, *, recorded: bool,
+              said: str) -> str | None:
+    """What to say of a part that is not fitted or a 0R. ``apply_antenna_match``
+    blanks the record of one it wrote on purpose: nothing to say."""
+    if role == "series" and kind == "DNP":
+        msg = f"in series with the antenna and not fitted ({said}): the feed is open"
+        raise ValueError(msg)
+    if role == "shunt" and kind == "0R":
+        msg = "a 0R from the feed to ground: the feed is shorted"
+        raise ValueError(msg)
+    if not recorded:
+        return None
+    return (f"{ref} is not fitted ({said}): left out of the graded match" if kind == "DNP" else
+            f"{ref} is a 0R: a through in the graded match")
+
+
 def behind_plane_nets(pcb_path, antenna_ref: str) -> list:
     """Nets that only the match parts touch — on the emitted board, ``RF_IN``
     (SR-2624). The gate's port sits at the network's reference plane and the
     parts are cascaded on its sweep, not solved, so copper on these nets is
     behind the measured one-port: modelled as a floating stub at most."""
-    from silkrein.core import sexpr
-
     from .chip_antenna_static import _property
-
-    def pad_nets(fp) -> set:
-        out = set()
-        for pad in sexpr.find_all(fp, "pad"):
-            net = sexpr.first(pad, "net")
-            if net is not None and len(net) > 2:
-                out.add(str(net[2]).strip('"'))
-        return out
-
+    from .match_board import is_ground_name, pad_nets
     doc = sexpr.load(pcb_path)
+    names = _net_tables(doc)[0]
     match_nets: set = set()
     antenna_nets: set = set()
     for fp in sexpr.find_all(doc, "footprint"):
         if _property(fp, MATCH_PROPERTY) == antenna_ref:
-            match_nets |= pad_nets(fp)
+            match_nets.update(pad_nets(fp, names))
         elif _property(fp, "Reference") == antenna_ref:
-            antenna_nets |= pad_nets(fp)
-    return sorted(match_nets - antenna_nets - {"GND"})
+            antenna_nets.update(pad_nets(fp, names))
+    return sorted(n for n in match_nets - antenna_nets if n and not is_ground_name(n))
 
 
 def gate_match_view(pcb_path, antenna_ref: str, matching, zf: dict, *, f0_hz: float,

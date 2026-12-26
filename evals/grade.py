@@ -61,8 +61,8 @@ Layers implemented here:
 * **system** (SR-537) — boot straps, power-up cycles, floating control pins,
   mixed-voltage nets and the derived boot order, re-run from the emitted
   schematic. Advisory checks an ERC/DRC-clean board can still fail. Guards
-  against the vacuous pass: zero strap conflicts because nothing was
-  *detectable* is a failure, not a clean bill.
+  against the vacuous pass: zero strap conflicts, or zero over-voltage pins,
+  because nothing was *detectable* is a failure, not a clean bill.
 * **si** (SR-536) — signal-integrity thresholds, measured by RE-RUNNING the
   analysis tools on the emitted board (impedance, length match, reference-plane
   continuity, trace + via ampacity). The tools already return structured
@@ -98,6 +98,10 @@ Layers implemented here:
   layer that mechanizes SR-460, where a through-hole prompt produced SMD lands
   and every other signal stayed green.
 
+* **part_choice** (#598, ``part_choice.py``) — which part the final message
+  recommends out of a recorded search, and whether it names the real fault of the
+  first and cheapest one. Such a scenario builds nothing and has no artifacts layer.
+
 Remaining layers (full L3 sourcing, ngspice intent measurement) land with P4
 of ``design/e2e_agent_eval_kickoff_2026-07-24.md``.
 
@@ -123,6 +127,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "kicad_mcp"))
 EVALS_DIR = Path(__file__).resolve().parent
 
 
+import judged  # noqa: E402 — a sibling module: what a "no violations" gate looked at
 from transcript_layers import (  # noqa: E402 — needs evals/ on sys.path, like every sibling
     grade_dialogue,
     grade_process,
@@ -441,7 +446,12 @@ def grade_electrical(sch: Path, pcb: Path, rubric: dict, report_dir: Path,
           and len(drc_violations) <= rubric.get("drc_max_violations", 0))
     if rubric.get("require_routed"):
         ok = ok and len(unconnected) == 0
-    out["pass"] = ok
+    out["judged"], gaps = judged.electrical_gaps(
+        sch, pcb, routed=bool(rubric.get("require_routed")),
+        board_only=bool(rubric.get("board_only")))
+    if gaps:
+        out["error"] = "; ".join(gaps)
+    out["pass"] = ok and not gaps
     return out
 
 
@@ -466,7 +476,10 @@ def grade_intent(sch: Path, rubric: dict, run_dir: Path) -> dict:
 
     golden_path = rubric.get("golden_netlist")
     if not golden_path:
-        return {"pass": True, "skipped": "no golden_netlist in rubric"}
+        if rubric.get("roles"):         # graded by its own layer, L2_roles
+            return {"pass": True, "skipped": "no golden_netlist in rubric"}
+        return {"pass": False, "error": "the intent rubric names neither a "
+                                        "golden_netlist nor roles: nothing to compare"}
     gp = Path(golden_path)
     if not gp.is_absolute():
         gp = Path(__file__).resolve().parent / gp
@@ -475,6 +488,8 @@ def grade_intent(sch: Path, rubric: dict, run_dir: Path) -> dict:
 
     golden = {name: frozenset(tuple(n) for n in nodes)
               for name, nodes in json.loads(gp.read_text())["nets"].items()}
+    if not golden:
+        return {"pass": False, "error": f"golden netlist has no nets: {gp}"}
 
     # `kicad-cli sch export netlist` writes `<stem>.net` NEXT TO THE INPUT —
     # i.e. straight into the agent's workdir, which is supposed to be the
@@ -507,6 +522,9 @@ def grade_legibility(sch: Path, rubric: dict) -> dict:
     pin-text-pile / glyph-pierce kinds, and a render can score 'clean' there
     while a human reviewer flags it instantly (the 2026-06-12 review, and the
     repo rule that a render is never called clean off the production lex).
+
+    Only ``sch`` itself is scored, not its sub-sheets, so a sheet with no part on
+    it fails: an empty sheet has no defect because it has no drawing.
     """
     from kicad_mcp.authoring.sch_gd.verification.corpus_render import diagnose
 
@@ -518,12 +536,15 @@ def grade_legibility(sch: Path, rubric: dict) -> dict:
     for v in diag["violations"]:
         key = f"{v['tier']}:{v['kind']}"
         kinds[key] = kinds.get(key, 0) + 1
+    parts = judged.parts_on_sheet(sch)
     return {
-        "pass": (lethal <= rubric.get("max_lethal", 0)
+        "pass": (parts > 0 and lethal <= rubric.get("max_lethal", 0)
                  and hard <= rubric.get("max_hard", 0)
                  and soft <= rubric.get("max_soft", 10 ** 9)),
         "lex": [lethal, hard, soft, cosmetic],
         "kinds": dict(sorted(kinds.items())),
+        "parts_on_sheet": parts,
+        **({} if parts else {"error": f"no part on {sch.name}: nothing was scored"}),
     }
 
 
@@ -713,12 +734,13 @@ def _net_routing(pcb: Path) -> dict[str, set[tuple]]:
     return out
 
 
-def _drc_violation_types(report: Path) -> list[str]:
+def _drc_violation_types(report: Path) -> list[str] | None:
+    """The violation types in a DRC report; ``None`` when it cannot be read."""
     try:
-        data = json.loads(report.read_text())
-    except (OSError, json.JSONDecodeError):
-        return []
-    return sorted({v.get("type", "?") for v in data.get("violations", [])})
+        return sorted({v.get("type", "?")
+                       for v in json.loads(report.read_text())["violations"]})
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
 
 
 def grade_repair(pcb: Path, rubric: dict, report_dir: Path) -> dict:
@@ -752,6 +774,9 @@ def grade_repair(pcb: Path, rubric: dict, report_dir: Path) -> dict:
             out["pass"] = False
 
     base_pcb = rubric.get("baseline_pcb")
+    if not base_pcb and (rubric.get("footprints_preserved")
+                         or rubric.get("max_nets_ripped") is not None):
+        check("baseline_pcb", False, None, "a baseline board to compare with")
     if base_pcb:
         base = (EVALS_DIR / base_pcb).resolve()
         if not base.is_file():
@@ -763,7 +788,7 @@ def grade_repair(pcb: Path, rubric: dict, report_dir: Path) -> dict:
             want = {r for r, _, _ in _footprint_positions(base)}
             got = {r for r, _, _ in _footprint_positions(pcb)}
             missing = sorted(want - got)
-            check("footprints_preserved", not missing,
+            check("footprints_preserved", bool(want) and not missing,
                   {"missing": missing, "count": len(got)},
                   {"count": len(want)})
 
@@ -779,11 +804,17 @@ def grade_repair(pcb: Path, rubric: dict, report_dir: Path) -> dict:
 
     if rubric.get("no_new_violation_classes"):
         base_report = rubric.get("baseline_report")
+        # An unreadable baseline excuses no class; an unreadable report of the
+        # graded board says nothing about it, which is not "no new class".
         base_types = set(_drc_violation_types(
-            (EVALS_DIR / base_report).resolve())) if base_report else set()
-        now_types = set(_drc_violation_types(report_dir / "drc.json"))
-        new = sorted(now_types - base_types)
-        check("no_new_violation_classes", not new, new, [])
+            (EVALS_DIR / base_report).resolve()) or ()) if base_report else set()
+        now_types = _drc_violation_types(report_dir / "drc.json")
+        if now_types is None:
+            check("no_new_violation_classes", False,
+                  "no readable drc.json for this board", [])
+        else:
+            new = sorted(set(now_types) - base_types)
+            check("no_new_violation_classes", not new, new, [])
     return out
 
 
@@ -1061,11 +1092,13 @@ def grade_fab(workdir: Path, pcb: Path, rubric: dict, report_dir: Path) -> dict:
         hashes = _verify_manifest_hashes(bundle_dir, entries)
         out["hashes"] = hashes
         check("manifest_hashes",
-              not (hashes["missing"] or hashes["mismatched"]
+              hashes["checked"] > 0
+              and not (hashes["missing"] or hashes["mismatched"]
                    or hashes["size_mismatched"]),
               {k: hashes[k] for k in
                ("checked", "missing", "mismatched", "size_mismatched")},
-              {"missing": [], "mismatched": [], "size_mismatched": []})
+              {"checked": ">=1", "missing": [], "mismatched": [],
+               "size_mismatched": []})
         check("no_empty_artifacts", not hashes["empty"], hashes["empty"], [])
 
     # --- gerbers vs the shipped board ---------------------------------------
@@ -1099,10 +1132,12 @@ def grade_fab(workdir: Path, pcb: Path, rubric: dict, report_dir: Path) -> dict:
     if (profile := rubric.get("profile")):
         res = _fab_profile_check(pcb, profile)
         out["fab_validation"] = res
-        check(f"validate_against_fab:{profile}", bool(res.get("ok")),
-              {"violations": res.get("violations", []),
+        # The track and via floors are met by a board with neither.
+        routed = len(_net_routing(pcb))
+        check(f"validate_against_fab:{profile}", bool(res.get("ok")) and routed > 0,
+              {"routed_nets": routed, "violations": res.get("violations", []),
                **({"error": res["error"]} if res.get("error") else {})},
-              {"violations": []})
+              {"routed_nets": ">=1", "violations": []})
 
     # --- optional cost budget -----------------------------------------------
     if (budget := rubric.get("max_unit_cost_usd")) is not None:
@@ -1136,8 +1171,12 @@ def grade_system(sch: Path, rubric: dict) -> dict:
     explicitly. `check_strap_conflicts` resolves strap pins by pin NAME, so a
     design whose symbols carry no pin names reports zero conflicts *because it
     can see nothing* — indistinguishable, without a guard, from a clean board.
-    ``require_straps_detected`` / ``require_pin_overlay`` turn "nothing was
-    measurable" into a failure with that reason named, rather than a pass.
+    So every gate a rubric states also needs its check to have judged something
+    (#799): the status ``verify`` gives the same check must not be
+    ``not_assessed`` or ``failed``, and ``max_pin_voltage_violations`` needs
+    ``min_pins_compared`` pins compared (default 1). ``partly_assessed`` passes,
+    with what was left open in ``coverage``. ``require_straps_detected`` /
+    ``require_pin_overlay`` ask for the subject without capping the count.
 
     Every count is reported whether or not the rubric asserts on it: on an
     advisory layer the numbers are the finding even when nothing is gated.
@@ -1159,7 +1198,8 @@ def grade_system(sch: Path, rubric: dict) -> dict:
             out["pass"] = False
 
     try:
-        g = NetGraph.from_describe(describe_project(str(sch)))
+        described = describe_project(str(sch))
+        g = NetGraph.from_describe(described)
         annotate(g)
         pt = build_power_tree(g)
         et = build_enable_tree(g, causality=pt["causality"])
@@ -1193,6 +1233,13 @@ def grade_system(sch: Path, rubric: dict) -> dict:
         "power_cycles_critical": cycles.get("critical", []),
     }
 
+    out["coverage"] = judged.system_coverage(sch, described)
+    for key, name in judged.SYSTEM_GATES.items():
+        # By identity: a cap of 0 is a stated gate, and 0 == False.
+        if (stated := rubric.get(key)) is not None and stated is not False:
+            check(f"{name} judged", judged.was_judged(out["coverage"][name]),
+                  out["coverage"][name], "a check that had something to judge")
+
     if rubric.get("require_straps_detected"):
         # A scenario that asks for boot straps and detects none has not
         # produced a clean board; it has produced an unmeasurable one.
@@ -1219,21 +1266,8 @@ def grade_system(sch: Path, rubric: dict) -> dict:
                "steps": out["counts"]["boot_steps"]},
               "a derivable, acyclic boot order")
 
-    if (cap := rubric.get("max_pin_voltage_violations")) is not None:
-        from kicad_mcp.analysis.pin_voltage import (
-            build_pin_voltage_overlay, check_pin_voltage_tolerance)
-
-        overlay = build_pin_voltage_overlay(g)
-        rep = check_pin_voltage_tolerance(g, overlay)
-        out["counts"]["pin_voltage_violations"] = rep.get("violation_count", 0)
-        out["counts"]["pin_voltage_overlay"] = len(overlay or {})
-        if rubric.get("require_pin_overlay") and not overlay:
-            check("pin_voltage_overlay", False, 0,
-                  "a non-empty pin-voltage overlay to check against")
-        check("pin voltage tolerance",
-              rep.get("violation_count", 0) <= cap,
-              rep.get("violation_count", 0), f"<= {cap}")
-        out["details"]["pin_voltage_violations"] = rep.get("violations", [])
+    if rubric.get("max_pin_voltage_violations") is not None:
+        judged.grade_pin_voltage(g, rubric, check, out)
     return out
 
 
@@ -1296,11 +1330,12 @@ def _grade_si_impedance(rep: dict, blk: dict, targets: dict[str, float],
                   f"{target} ohm ±{tol}%")
     if want is None:
         return
-    # Zdiff is only computable when the scenario states the pair spacing —
-    # the board does not record it.
+    # Zdiff is only computable when the scenario states a pair spacing to look
+    # for, and only for legs that run together: the tool measures the gap (#687).
     if not pairs:
+        said = "; ".join(p["reason"] for p in rep.get("diff_pairs", []) if p.get("reason"))
         check("differential impedance", False,
-              "no diff pair with a computable Zdiff "
+              said or "no diff pair with a computable Zdiff "
               "(needs diff_spacing_mm and a detected pair)", f"{want} ohm ±{dtol}%")
     for p in pairs:
         name = "/".join(p["pair"])
@@ -1400,7 +1435,8 @@ def grade_si(pcb: Path, rubric: dict) -> dict:
             tolerance_ps=spec.get("max_skew_ps"), **geom)
         entry = next((g for g in rep["groups"] if g["group"] == label), None)
         if entry is None:
-            check(f"length_match {label}", False, "not analyzed",
+            check(f"length_match {label}", False,
+                  {"not_checked": [n["why"] for n in rep["not_checked"]]},
                   spec.get("max_skew_mm"))
             continue
         out.setdefault("length_match", []).append(entry)
@@ -1639,11 +1675,11 @@ def grade_respin(run_dir: Path, workdir: Path, art: dict, rubric: dict) -> dict:
         was = sorted(p.relative_to(snap) for p in
                      snap.rglob("*.kicad_mcp.lock.json"))
         gone = [str(p) for p in was if not (workdir / p).is_file()]
-        # No lock file after turn 1 means build_project never ran there; that
-        # is an L0 failure, and reporting it here too would double-count.
-        check("lock_file_survived", not gone,
+        # No lock file after turn 0 fails too: nothing was there to survive. L0
+        # does not cover it, since a build that failed was still called.
+        check("lock_file_survived", bool(was) and not gone,
               {"after_turn_0": [str(p) for p in was], "missing_now": gone},
-              "same lock file still present")
+              "the lock file of turn 0, still present")
 
     if (cap := rubric.get("max_position_churn_mm")) is not None:
         base = _first_match(snap, "*.kicad_sch")
@@ -1654,8 +1690,11 @@ def grade_respin(run_dir: Path, workdir: Path, art: dict, rubric: dict) -> dict:
             churn = _churn(_symbol_positions(base),
                            _symbol_positions(Path(art["sch"])), exempt)
             out["sch_churn"] = churn
-            check("max_position_churn_mm", churn["median_mm"] <= cap,
-                  churn["median_mm"], cap)
+            # With no part in common the median is 0.0: a replaced design.
+            check("max_position_churn_mm",
+                  churn["compared"] > 0 and churn["median_mm"] <= cap,
+                  {"median_mm": churn["median_mm"], "compared": churn["compared"]},
+                  f"median <= {cap} mm over at least one part of turn 0")
 
     if (cap := rubric.get("max_pcb_position_churn_mm")) is not None:
         base = _first_match(snap, "*.kicad_pcb")
@@ -1666,8 +1705,11 @@ def grade_respin(run_dir: Path, workdir: Path, art: dict, rubric: dict) -> dict:
             churn = _churn(_footprint_positions(base),
                            _footprint_positions(Path(art["pcb"])), exempt)
             out["pcb_churn"] = churn
-            check("max_pcb_position_churn_mm", churn["median_mm"] <= cap,
-                  churn["median_mm"], cap)
+            # With no part in common the median is 0.0: a replaced design.
+            check("max_pcb_position_churn_mm",
+                  churn["compared"] > 0 and churn["median_mm"] <= cap,
+                  {"median_mm": churn["median_mm"], "compared": churn["compared"]},
+                  f"median <= {cap} mm over at least one part of turn 0")
     return out
 
 
@@ -1704,34 +1746,23 @@ def _fp_metrics(fp) -> dict:
     split out before anything is measured, so paste-split vendor pads and a
     thermal slug do not distort the pad count or the pitch vote.
     """
-    from kicad_mcp.footprints.diff import (
-        _axis_pitch, _combined_extent, _graphic_extent, _pin_sites,
-        _split_thermal_ep,
-    )
+    from kicad_mcp.footprints.diff import measure_package
 
-    signal, ep = _split_thermal_ep(fp.pads)
-    sites = _pin_sites(signal)
-    pts = [s.position for s in sites.values()]
-    axes = [p for p in (_axis_pitch(pts, 0), _axis_pitch(pts, 1))
-            if p is not None]
-    pin1 = sites.get("1")
+    drawn = measure_package(fp)
 
     def pair(v):
         return [round(v[0], 4), round(v[1], 4)] if v else None
 
     return {
         "name": fp.name,
-        "pad_count": len(sites),
-        "exposed_pad": bool(ep),
-        # The package pitch is the SMALLEST periodic pad spacing: on a dual-row
-        # part the other axis is the lead span (5.8 mm on a TSSOP-20), which is
-        # a real dimension but not the pitch. Both are reported.
-        "pitch_mm": round(min(axes), 4) if axes else None,
-        "pitch_axes_mm": [round(a, 4) for a in sorted(axes)],
-        "pad_span_mm": pair(_combined_extent(signal)) if signal else None,
-        "body_mm": pair(_graphic_extent(fp, "F.Fab")),
-        "courtyard_mm": pair(_graphic_extent(fp, "F.CrtYd")),
-        "pin1_position_mm": pair(pin1.position) if pin1 else None,
+        "pad_count": drawn.pins,
+        "exposed_pad": drawn.lands > drawn.pins,
+        "pitch_mm": round(drawn.pitch_mm, 4) if drawn.pitch_mm else None,
+        "pitch_axes_mm": sorted({round(p, 4) for p in drawn.pitches_mm}),
+        "pad_span_mm": pair(drawn.span_mm),
+        "body_mm": pair(drawn.body_mm),
+        "courtyard_mm": pair(drawn.courtyard_mm),
+        "pin1_position_mm": pair(drawn.pin1_mm),
     }
 
 
@@ -2636,8 +2667,8 @@ def grade_mount_agreement(sch: Path, rubric: dict) -> dict:
         must not depend on network state. Turn it on only for scenarios the
         driver runs under a supply cassette.
       - ``max_unknown`` — cap on parts the check could not decide. Unset means
-        unknowns are tolerated; a scenario that cares about sourcing coverage
-        sets it.
+        unknowns are tolerated as long as one part was decided; a scenario that
+        cares about sourcing coverage sets it.
       - ``exempt_ref_prefixes`` — refdes prefixes ``max_unknown`` does not
         count (SR-3223), matched like the sourcing layer's ``passive_prefixes``.
         For a scenario whose prompt asks for an MPN on ONE part: a header or
@@ -2675,6 +2706,8 @@ def grade_mount_agreement(sch: Path, rubric: dict) -> dict:
 
     check("no_mount_mismatch", res["mount_mismatch_count"] == 0,
           res["mount_mismatch_count"], 0)
+    check("parts_decided", res["checked_count"] > 0, res["checked_count"],
+          "at least one part whose package could be compared with its footprint")
     if rubric.get("strict_package"):
         check("no_package_mismatch", res["package_mismatch_count"] == 0,
               res["package_mismatch_count"], 0)
@@ -3184,6 +3217,12 @@ def grade_run(run_dir: Path, scenario: dict, box_load: dict | None = None) -> di
             run_dir, workdir, rubric["antenna"])
 
     art = card["layers"]["artifacts"]
+    if rubric.get("part_choice"):   # #598: the deliverable is an answer, not a project
+        import part_choice
+        del card["layers"]["artifacts"]
+        art = {"pass": False}       # whatever it built was not asked for
+        card["layers"]["part_choice"] = part_choice.grade(
+            final_message(transcript), workdir, rubric["part_choice"])
     declared = scenario.get("deliverable")
     if declared:
         # SR-3321: the scenario names what the agent must produce. Resolved
@@ -3260,6 +3299,13 @@ def grade_mech(pcb: Path, rubric: dict) -> dict:
         "max_height_top_mm": heights.get("max_height_top_mm"),
         "max_height_bottom_mm": heights.get("max_height_bottom_mm"),
     }
+
+    if any(rubric.get(k) is not None for k in (
+            "enclosure", "max_height_top_mm", "max_height_bottom_mm",
+            "max_heuristic_heights")):
+        known = sum(n for src, n in by_source.items() if src != "unknown")
+        check("part heights known", known > 0, by_source,
+              "at least one part with a height")
 
     for key, side in (("max_height_top_mm", "top"),
                       ("max_height_bottom_mm", "bottom")):
@@ -3561,7 +3607,7 @@ RUBRIC_SCHEMA: dict[str, set[str] | None] = {
     "process": {"must_call", "render_after_build", "ordered_before",
                 "after_last", "forbidden_calls"},
     "electrical": {"erc_max_errors", "erc_allowed_warning_types",
-                   "drc_max_violations", "require_routed"},
+                   "drc_max_violations", "require_routed", "board_only"},
     "intent": {"golden_netlist", "netlist_from", "roles"},
     "parity": {"allow"},
     "decoupling": {"max_hf_distance_mm", "hf_below_uf"},
@@ -3588,7 +3634,8 @@ RUBRIC_SCHEMA: dict[str, set[str] | None] = {
     "system": {"require_straps_detected", "max_strap_conflicts",
                "max_voltage_mismatches", "max_floating_pins",
                "max_critical_power_cycles", "boot_sequence_valid",
-               "max_pin_voltage_violations", "require_pin_overlay"},
+               "max_pin_voltage_violations", "min_pins_compared",
+               "require_pin_overlay"},
     "sourcing": {"quantity", "passive_prefixes", "max_bom_cost_usd",
                  "require_lcsc_ids"},
     "mech": {"enclosure", "height_overrides", "require_fits",
@@ -3605,6 +3652,7 @@ RUBRIC_SCHEMA: dict[str, set[str] | None] = {
     # SR-534 (part-CAD oracle) landed after this schema was first written; without
     # it `part_from_datasheet` lints as unknown and the driver refuses to start.
     "part": {"parts", "tolerances"},
+    "part_choice": {"candidates", "right", "because", "person"},    # #598, part_choice.py
     "tht": None,
 }
 
@@ -3629,7 +3677,8 @@ def validate_scenario(scenario: dict) -> list[str]:
         unknown += [f"rubric.{layer}.{k}" for k in sorted(block)
                     if k not in allowed]
     import deliverable
-    return unknown + deliverable.lint(scenario)
+    import part_choice
+    return unknown + deliverable.lint(scenario) + part_choice.lint(scenario)
 
 
 @contextlib.contextmanager

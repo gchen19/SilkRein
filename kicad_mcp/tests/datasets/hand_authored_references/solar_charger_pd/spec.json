@@ -1,6 +1,6 @@
 {
-  "_comment": "solar_charger's charger_and_usb_pd sheet (68 parts) \u2014 BQ25622 charger + TPS25810 USB-PD source + TPS61235P boost, extracted verbatim via sch_extractor.extract_spec. #801 LARGE fixture (see solar_mcu_display). Netlist-verified under sch_gd in #796.",
-  "_status": "LARGE (#801). Excluded from every routine tier by ``_tier: large`` \u2014 see verification/golden.list_fixtures. MEASURED single UNSELECTED emit (fixed-combo _run_once, 2026-08-02, loaded box): 133.9 s @ 47 parts, 479.3 s @ 68, 1897.1 s @ 115 \u2014 all three netlist-GREEN on both the in-process and kicad-cli tiers. Cost goes ~N^3.0 over this range, NOT the N^2.4 fitted below 68 parts, so a SELECTED 115-part pass is >=7 h rather than the ~5 h previously projected. These belong to the ``slow`` marker and nowhere else. Regenerate with kicad_mcp/scripts/gen_solar_charger_fixtures.py.",
+  "_comment": "solar_charger's charger_and_usb_pd sheet (68 parts) \u2014 BQ25622 charger + TPS25810 USB-PD source + TPS61235P boost, extracted verbatim via sch_extractor.extract_spec. SR-801 LARGE fixture (see solar_mcu_display). Netlist-verified under sch_gd in SR-796.",
+  "_status": "LARGE (SR-801). Excluded from every routine tier by ``_tier: large`` \u2014 see verification/golden.list_fixtures. MEASURED single UNSELECTED emit (fixed-combo _run_once, 2026-08-02, loaded box, on the nets before #571): 133.9 s @ 47 parts, 479.3 s @ 68, 1897.1 s @ 115 \u2014 all three netlist-GREEN on both the in-process and kicad-cli tiers. Cost goes ~N^3.0 over this range, NOT the N^2.4 fitted below 68 parts, so a SELECTED 115-part pass is >=7 h rather than the ~5 h previously projected. These belong to the ``slow`` marker and nowhere else. Regenerate with kicad_mcp/scripts/gen_solar_charger_fixtures.py.",
   "_tier": "large",
   "_lib_symbols": {
     "74xGxx:SN74LVC1G00DBV": "\t(symbol \"74xGxx:SN74LVC1G00DBV\"\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(property \"Reference\" \"U\"\n\t\t\t(at -5.08 7.62 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Value\" \"SN74LVC1G00DBV\"\n\t\t\t(at 7.62 -7.62 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(property \"Footprint\" \"Package_TO_SOT_SMD:SOT-23-5\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Datasheet\" \"http://www.ti.com/lit/ds/symlink/sn74lvc1g00.pdf\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"Description\" \"Single NAND Gate, Low-Voltage CMOS, SOT-23\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_keywords\" \"Single Gate NAND LVC CMOS\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(property \"ki_fp_filters\" \"SOT?23*\"\n\t\t\t(at 0 0 0)\n\t\t\t(effects\n\t\t\t\t(font\n\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t)\n\t\t\t\t(hide yes)\n\t\t\t)\n\t\t)\n\t\t(symbol \"SN74LVC1G00DBV_0_1\"\n\t\t\t(arc\n\t\t\t\t(start 0 5.08)\n\t\t\t\t(mid 5.0579 0)\n\t\t\t\t(end 0 -5.08)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type background)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(polyline\n\t\t\t\t(pts\n\t\t\t\t\t(xy 0 -5.08) (xy -7.62 -5.08) (xy -7.62 5.08) (xy 0 5.08)\n\t\t\t\t)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n\t\t\t\t\t(type default)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type background)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(symbol \"SN74LVC1G00DBV_1_1\"\n\t\t\t(pin input line\n\t\t\t\t(at -15.24 2.54 0)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"1\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin input line\n\t\t\t\t(at -15.24 -2.54 0)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"2\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 10.16 270)\n\t\t\t\t(length 5.08)\n\t\t\t\t(name \"VCC\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"5\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin power_in line\n\t\t\t\t(at 0 -10.16 90)\n\t\t\t\t(length 5.08)\n\t\t\t\t(name \"GND\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"3\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t\t(pin output inverted\n\t\t\t\t(at 12.7 0 180)\n\t\t\t\t(length 7.62)\n\t\t\t\t(name \"~\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t\t(number \"4\"\n\t\t\t\t\t(effects\n\t\t\t\t\t\t(font\n\t\t\t\t\t\t\t(size 1.27 1.27)\n\t\t\t\t\t\t)\n\t\t\t\t\t)\n\t\t\t\t)\n\t\t\t)\n\t\t)\n\t\t(embedded_fonts no)\n\t)",
@@ -46,7 +46,7 @@
     {
       "ref": "U5",
       "value": "TPS25810RVCR",
-      "footprint": "RVC0020A",
+      "footprint": "TPS25810RVCR:RVC0020A",
       "symbol": "TPS25810RVCR:TPS25810RVCR"
     },
     {
@@ -233,7 +233,10 @@
       "ref": "J2",
       "value": "USB_C_Receptacle_USB2.0_16P",
       "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
-      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P"
+      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
+      "pin_map": {
+        "S1": "SH"
+      }
     },
     {
       "ref": "C11",
@@ -287,7 +290,10 @@
       "ref": "J1",
       "value": "USB_C_Receptacle_USB2.0_16P",
       "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
-      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P"
+      "symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
+      "pin_map": {
+        "S1": "SH"
+      }
     },
     {
       "ref": "TP2",
@@ -640,6 +646,10 @@
         [
           "TP5",
           "1"
+        ],
+        [
+          "U3",
+          "18"
         ]
       ]
     },
@@ -816,6 +826,10 @@
           "B12"
         ],
         [
+          "J2",
+          "S1"
+        ],
+        [
           "J3",
           "2"
         ],
@@ -864,6 +878,10 @@
           "5"
         ],
         [
+          "U3",
+          "15"
+        ],
+        [
           "U4",
           "3"
         ],
@@ -891,6 +909,28 @@
         [
           "R8",
           "1"
+        ],
+        [
+          "U3",
+          "14"
+        ]
+      ]
+    },
+    {
+      "name": "BQ25622_I2C_SCL",
+      "nodes": [
+        [
+          "U3",
+          "13"
+        ]
+      ]
+    },
+    {
+      "name": "BQ25622_I2C_SDA",
+      "nodes": [
+        [
+          "U3",
+          "12"
         ]
       ]
     },
@@ -900,6 +940,10 @@
         [
           "R5",
           "1"
+        ],
+        [
+          "U3",
+          "11"
         ]
       ]
     },
@@ -943,6 +987,27 @@
         [
           "R7",
           "1"
+        ],
+        [
+          "U3",
+          "10"
+        ]
+      ]
+    },
+    {
+      "name": "BQ25622_SW",
+      "nodes": [
+        [
+          "C4",
+          "1"
+        ],
+        [
+          "L1",
+          "2"
+        ],
+        [
+          "U3",
+          "16"
         ]
       ]
     },
@@ -956,6 +1021,10 @@
         [
           "C3",
           "1"
+        ],
+        [
+          "U3",
+          "17"
         ]
       ]
     },
@@ -973,19 +1042,6 @@
         [
           "U4",
           "6"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(C4-Pad1)",
-      "nodes": [
-        [
-          "C4",
-          "1"
-        ],
-        [
-          "L1",
-          "2"
         ]
       ]
     },
@@ -1107,32 +1163,15 @@
       ]
     },
     {
-      "name": "Net-(J2-PadA4)",
-      "nodes": [
-        [
-          "J2",
-          "A4"
-        ],
-        [
-          "J2",
-          "A9"
-        ],
-        [
-          "J2",
-          "B4"
-        ],
-        [
-          "J2",
-          "B9"
-        ]
-      ]
-    },
-    {
       "name": "Net-(J2-PadA5)",
       "nodes": [
         [
           "J2",
           "A5"
+        ],
+        [
+          "U5",
+          "11"
         ]
       ]
     },
@@ -1142,6 +1181,14 @@
         [
           "J2",
           "A6"
+        ],
+        [
+          "J2",
+          "B6"
+        ],
+        [
+          "U6",
+          "1"
         ]
       ]
     },
@@ -1151,15 +1198,14 @@
         [
           "J2",
           "A7"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(J2-PadA8)",
-      "nodes": [
+        ],
         [
           "J2",
-          "A8"
+          "B7"
+        ],
+        [
+          "U6",
+          "6"
         ]
       ]
     },
@@ -1169,42 +1215,10 @@
         [
           "J2",
           "B5"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(J2-PadB6)",
-      "nodes": [
+        ],
         [
-          "J2",
-          "B6"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(J2-PadB7)",
-      "nodes": [
-        [
-          "J2",
-          "B7"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(J2-PadB8)",
-      "nodes": [
-        [
-          "J2",
-          "B8"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(J2-PadS1)",
-      "nodes": [
-        [
-          "J2",
-          "S1"
+          "U5",
+          "13"
         ]
       ]
     },
@@ -1226,19 +1240,6 @@
         [
           "U3",
           "6"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(L2-Pad2)",
-      "nodes": [
-        [
-          "L2",
-          "2"
-        ],
-        [
-          "U2",
-          "2"
         ]
       ]
     },
@@ -1330,123 +1331,6 @@
         [
           "U8",
           "4"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U3-Pad10)",
-      "nodes": [
-        [
-          "U3",
-          "10"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U3-Pad11)",
-      "nodes": [
-        [
-          "U3",
-          "11"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U3-Pad12)",
-      "nodes": [
-        [
-          "U3",
-          "12"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U3-Pad13)",
-      "nodes": [
-        [
-          "U3",
-          "13"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U3-Pad14)",
-      "nodes": [
-        [
-          "U3",
-          "14"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U3-Pad15)",
-      "nodes": [
-        [
-          "U3",
-          "15"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U3-Pad16)",
-      "nodes": [
-        [
-          "U3",
-          "16"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U3-Pad17)",
-      "nodes": [
-        [
-          "U3",
-          "17"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U3-Pad18)",
-      "nodes": [
-        [
-          "U3",
-          "18"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U5-Pad11)",
-      "nodes": [
-        [
-          "U5",
-          "11"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U5-Pad13)",
-      "nodes": [
-        [
-          "U5",
-          "13"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U6-Pad1)",
-      "nodes": [
-        [
-          "U6",
-          "1"
-        ]
-      ]
-    },
-    {
-      "name": "Net-(U6-Pad6)",
-      "nodes": [
-        [
-          "U6",
-          "6"
         ]
       ]
     },
@@ -1555,6 +1439,19 @@
       ]
     },
     {
+      "name": "TPS61235P_SW",
+      "nodes": [
+        [
+          "L2",
+          "2"
+        ],
+        [
+          "U2",
+          "2"
+        ]
+      ]
+    },
+    {
       "name": "VBUS",
       "nodes": [
         [
@@ -1564,6 +1461,22 @@
         [
           "C24",
           "1"
+        ],
+        [
+          "J2",
+          "A4"
+        ],
+        [
+          "J2",
+          "A9"
+        ],
+        [
+          "J2",
+          "B4"
+        ],
+        [
+          "J2",
+          "B9"
         ],
         [
           "TP2",

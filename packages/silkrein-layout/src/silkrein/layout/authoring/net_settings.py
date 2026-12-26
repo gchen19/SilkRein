@@ -1,10 +1,10 @@
-"""Board-level net settings and the routing ``.kicad_dru`` emission.
+"""Board-level net settings and the routing ``.kicad_dru`` rules.
 
 Split out of ``authoring/__init__.py`` in SR-604 — moved verbatim.
 """
-from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
+from .declared_net_rules import apply_net_classes, declared_dru_rules, split_pair_classes
 from .pcb_writer import (
     CircuitSpec,
 )
@@ -74,9 +74,11 @@ def _pad_neck_resolver(circuit):
 
 def _netclass_floors(board, dr):
     """The floors every emitted net class is clamped to (SR-1895): the stricter
-    of the fab profile's minimum and the board's resolved rule, per field — a
-    board override may tighten a floor, and a looser one is
-    ``validate_against_fab``'s to refuse, not a licence to emit below the fab.
+    of what the fab PUBLISHES and the board's resolved rule, per field — a
+    board override may tighten a floor, or loosen it down to the published
+    figure (#748); under that is ``validate_against_fab``'s to refuse, not a
+    licence to emit below the fab. Without an override the resolved rule is the
+    profile's design default, which is never under the published figure.
     The via drill is also held to the through-hole floor, which is the rule
     KiCad's DRC actually checks a via's drill against. Through-via floors are
     the profile's MECHANICAL ones even on a microvia-capable process: a class
@@ -85,14 +87,15 @@ def _netclass_floors(board, dr):
     manufacturable."""
     from silkrein.analysis.analysis.layout_rules_classes import NetClassFloors
     from silkrein.core.authoring.board_spec import get_fab_profile
+    from silkrein.core.authoring.fab_capabilities import rule_floor
     profile = get_fab_profile(board.fab_profile)
     return NetClassFloors(
-        track_width=max(dr.min_track_width_mm, profile.min_track_width_mm),
-        clearance=max(dr.min_clearance_mm, profile.min_clearance_mm),
-        via_diameter=max(dr.min_via_diameter_mm, profile.min_via_diameter_mm),
-        via_drill=max(dr.min_via_drill_mm, profile.min_via_drill_mm,
-                      dr.min_hole_mm, profile.min_hole_mm),
-        annular_ring=max(dr.min_annular_ring_mm, profile.min_annular_ring_mm),
+        track_width=rule_floor(profile, "min_track_width_mm", dr.min_track_width_mm),
+        clearance=rule_floor(profile, "min_clearance_mm", dr.min_clearance_mm),
+        via_diameter=rule_floor(profile, "min_via_diameter_mm", dr.min_via_diameter_mm),
+        via_drill=rule_floor(profile, "min_via_drill_mm",
+                             max(dr.min_via_drill_mm, dr.min_hole_mm)),
+        annular_ring=rule_floor(profile, "min_annular_ring_mm", dr.min_annular_ring_mm),
         microvia_diameter=profile.min_microvia_diameter_mm,
         microvia_drill=profile.min_microvia_drill_mm,
         source=f"fab profile {profile.key}",
@@ -154,6 +157,7 @@ def _board_net_settings(
     circuit: CircuitSpec, *, width_overrides: Optional[dict] = None,
     signal_taxonomy: bool = False, clamps_out: list | None = None,
     scaling_out: list | None = None, diff_pairs_out: list | None = None,
+    pair_overrides_out: list | None = None,
 ) -> Optional[dict]:
     """Build the ``.kicad_pro`` ``net_settings`` block from a BoardSpec.
 
@@ -167,8 +171,10 @@ def _board_net_settings(
     The ``Default`` class stays first and carries the fab-resolved geometry; the
     derived classes are appended with their own standard geometry (wider tracks
     for power/ground, controlled-impedance gaps for diff pairs). Returns
-    ``None`` when the spec has no board config, so the emitted project omits
-    ``net_settings`` entirely and stays byte-identical for every board-less spec.
+    ``None`` when the spec has no board config and declares no net current, so the
+    emitted project omits ``net_settings`` entirely. A board-less spec that does
+    declare a ``current_a`` gets the default board's net settings (#685);
+    ``pair_overrides_out`` collects the pair classes a current replaced.
 
     BUG B — net-class TAXONOMY. The power classifier above buckets nets by their
     current-bearing character (Ground / Power / HighCurrent / ampacity-driven
@@ -205,7 +211,8 @@ def _board_net_settings(
     ``impedance_targets``) gets the width that hits it on the board's stackup
     (:mod:`.diff_pair_impedance`); ``diff_pairs_out`` collects one record each.
     """
-    board = getattr(circuit, "board", None)
+    from .declared_current import held_pair_targets, net_settings_board
+    board = net_settings_board(circuit)
     if board is None:
         return None
     from silkrein.analysis.authoring.circuit_to_netgraph import derive_circuit_layout_rules
@@ -221,7 +228,9 @@ def _board_net_settings(
     # current-less specs stay byte-identical).
     patch = derive_circuit_layout_rules(
         circuit, fab_floor_mm=dr.default_track_width_mm,
-        copper_thickness_m=_outer_copper_m(board))
+        copper_thickness_m=_outer_copper_m(board), held_pairs=held_pair_targets(board))
+    if pair_overrides_out is not None:
+        pair_overrides_out.extend(patch.pair_overrides)
     default_cls = next(c for c in patch.classes if c.name == "Default")
     default_cls.clearance = dr.default_clearance_mm
     default_cls.track_width = dr.default_track_width_mm
@@ -313,9 +322,16 @@ def _board_net_settings(
 
     # SR-2641: a differential class with a target gets the width that hits it on
     # this stackup, kept through the floor clamp like an impedance class.
-    _solve_diff_classes(board, classes, patterns, _impedance_classes, diff_pairs_out)
+    # #702: a pair the spec declares gets its own class first; the class a net names
+    # is applied last, to final geometry.
+    split_pair_classes(circuit, classes, patterns)
+    records: list[dict] = []
+    _solve_diff_classes(board, classes, patterns, _impedance_classes, records)
     _fit_classes_to_fab(board, dr, classes, _impedance_classes,
                         clamps_out=clamps_out, scaling_out=scaling_out)
+    apply_net_classes(circuit, classes, patterns, _impedance_classes, records)
+    if diff_pairs_out is not None:
+        diff_pairs_out.extend(records)
 
     return {
         "meta": {"version": 4},
@@ -443,21 +459,21 @@ def _crosstalk_envelope_gate(report, stack, layer_name, k_target, *,
     return fallback
 
 
-def _emit_routing_dru(circuit, pcb_path, *, crosstalk: bool,
-                      crosstalk_k_target: float, keepout_areas,
-                      length_match: bool = False, bus_groups=None,
-                      signal_layer: str = "F.Cu", board_keepout_areas=None,
-                      crosstalk_model: str = "ipc",
-                      crosstalk_extrapolate: bool = False,
-                      crosstalk_report_out: "dict | None" = None,
-                      isolation_rules=None):
-    """Phase 16 Thread C: write ``<board>.kicad_dru`` with SI routing rules —
+def _routing_dru_blocks(circuit, pcb_path, *, crosstalk: bool,
+                        crosstalk_k_target: float, keepout_areas,
+                        length_match: bool = False, bus_groups=None,
+                        signal_layer: str = "F.Cu", board_keepout_areas=None,
+                        crosstalk_model: str = "ipc",
+                        crosstalk_extrapolate: bool = False,
+                        crosstalk_report_out: "dict | None" = None,
+                        isolation_rules=None) -> list[str]:
+    """Phase 16 Thread C: the SI routing rules of ``<board>.kicad_dru`` —
     aggressor↔victim crosstalk clearances (slice 1, spacing from the emitted
     stackup), geometric switcher keep-out ``insideArea`` rules (from the
     build_pcb-emitted rule areas), and diff-pair / bus length-skew constraints.
     plus (SR-544/SR-546) per-net controlled-impedance track-width constraints.
     All share one project ``.kicad_dru`` (KiCad ``pcb drc`` loads + enforces it).
-    Returns the path, or ``None`` when no rule applies.
+    Returns the ``(rule …)`` blocks in file order; :mod:`.dru_build_rules` writes them.
 
     ``crosstalk_model`` (SR-702) picks which measured coupling model sizes the
     clearance — ``"ipc"`` (default, unchanged output), ``"calibrated"`` or
@@ -506,7 +522,6 @@ def _emit_routing_dru(circuit, pcb_path, *, crosstalk: bool,
         impedance_width_rules_from_board,
         keepout_dru_rules,
         length_match_dru_rules,
-        render_kicad_dru,
     )
     blocks: list[str] = []
     # SR-750: the safety-spacing rules lead the file. See the docstring.
@@ -559,6 +574,10 @@ def _emit_routing_dru(circuit, pcb_path, *, crosstalk: bool,
                 # ride along — those are new information by definition.
                 model=(report["model"] if report["model"] != "ipc" else None),
                 warnings=report["warnings"]))
+    # #687: before the length-match rules, so an asked-for pair skew (the last
+    # matching rule wins in KiCad) replaces the default one written here.
+    diff_target_blocks, pair_skew_blocks = diff_pair_dru_blocks(circuit)
+    blocks += declared_dru_rules(circuit, pair_skew_blocks)     # #702: + the nets' own rules
     if length_match and graph is not None:
         blocks += length_match_dru_rules(
             derive_length_match_rules(graph, bus_groups=bus_groups))
@@ -584,33 +603,31 @@ def _emit_routing_dru(circuit, pcb_path, *, crosstalk: bool,
             impedance_width_rules_from_board(
                 _board, _ci, pad_neck_for=_pad_neck_resolver(circuit)))
         # SR-2641: each solved differential class's target, by name, and its width
-        blocks += diff_pair_dru_blocks(circuit)
+        blocks += diff_target_blocks
     # SR-2956: the fab's via-hole floor, for via holes only (see via_hole_rule)
     from silkrein.core.authoring.via_hole_rule import via_hole_clearance_dru_rules
     blocks += via_hole_clearance_dru_rules(_board)
-    if not blocks:
-        return None
-    dru = Path(pcb_path).with_suffix(".kicad_dru")
-    dru.write_text(render_kicad_dru(blocks))
-    return dru
+    return blocks
 
 
-def diff_pair_dru_blocks(circuit) -> list[str]:
-    """The ``zdiff`` rules for ``circuit``'s board, from the same net settings
-    the ``.kicad_pro`` was written from; the neck is the narrowest pad any net
-    of the class lands on (SR-546). ``[]`` off a controlled-impedance board.
+def diff_pair_dru_blocks(circuit) -> tuple[list[str], list[str]]:
+    """``(the zdiff, gap-band and uncoupled-length rules, the skew rules)`` for
+    ``circuit``'s board, from the same net settings the ``.kicad_pro`` was
+    written from; the neck is the narrowest pad any net of the class lands on
+    (SR-546). Two ``[]`` off a controlled-impedance board.
 
     Lives here, beside the net settings it reads, so the pair math in
     :mod:`.diff_pair_impedance` does not import this module (SR-3087)."""
     board = getattr(circuit, "board", None)
     if board is None or not getattr(board, "controlled_impedance", False):
-        return []
+        return [], []
+    from silkrein.core.authoring.diff_pair_coupling import pair_band_rules, pair_skew_rules
     from silkrein.core.authoring.diff_pair_impedance import diff_pair_dru_rules
     records: list[dict] = []
     ns = _board_net_settings(circuit, diff_pairs_out=records) or {}
     solved = [r for r in records if "width_mm" in r]
     if not solved:
-        return []
+        return [], []
     neck_of = _pad_neck_resolver(circuit)
     nets_of: dict[str, list[str]] = {}
     for p in ns.get("netclass_patterns") or ():
@@ -620,4 +637,5 @@ def diff_pair_dru_blocks(circuit) -> list[str]:
         necks = [n for n in (neck_of(net) for net in nets_of.get(name, ())) if n]
         return min(necks) if necks else None
 
-    return diff_pair_dru_rules(solved, neck_for_class)
+    return (diff_pair_dru_rules(solved, neck_for_class) + pair_band_rules(solved),
+            pair_skew_rules(solved))

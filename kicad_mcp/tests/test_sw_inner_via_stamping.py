@@ -42,9 +42,16 @@ from kicad_mcp.authoring.recipes import (  # noqa: E402
     bind_recipe, library_recipe, score_datasheet_intent,
 )
 from kicad_mcp.authoring.recipes.grader import _parse_vias_by_net  # noqa: E402
+from tests.conftest import seeded_footprints
 
 GOLDEN_BQ = {"C1": "N", "C2": "N", "C3": "NW", "C6": "W", "C4": "E",
              "C5": "E", "L1": "E", "C7": "S", "C8": "under"}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("WQFN-HR18__RYK_TEX"):
+        yield
 
 
 def _require_cli():

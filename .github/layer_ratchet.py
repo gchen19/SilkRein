@@ -109,6 +109,7 @@ PACKAGE_RULES: dict[str, str] = {
     "schematic": "core", "legacy_schematic": "core", "npth_layers": "core",
     "render_dir": "core", "scratch_dir": "core", "lib_id_policy": "core",
     "erc_severity": "core", "ci_solver_job": "core", "kicad_install": "core",
+    "module_command": "core",
     # the BGA escape-plan interface and the net-class floor rule: the router reads
     # both, layout implements / analysis re-exports them (SR-3089)
     "escape_plan": "core", "netclass_floors": "core",

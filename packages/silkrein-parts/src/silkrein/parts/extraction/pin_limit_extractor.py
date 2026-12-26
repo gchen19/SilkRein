@@ -2,11 +2,10 @@
 and Recommended Operating Conditions).
 
 A fourth LLM pass beside :mod:`.extractor`, :mod:`.pinout_extractor` and
-:mod:`.pin_function_extractor`, with the same client contract
-(``client.messages.parse`` with a pydantic ``output_format``, streamed when
-the client can stream) and the same never-raise result shape. It sends only
-the pages that hold the two tables plus the pin-configuration page the model
-needs to expand a row like "EN, PG, SDA, SCL" or "All other pins" into pins.
+:mod:`.pin_function_extractor`, with the same never-raise result shape. It
+sends one streamed request (:mod:`.billed_request`), with only the pages that
+hold the two tables plus the pin-configuration page the model needs to expand
+a row like "EN, PG, SDA, SCL" or "All other pins" into pins.
 
 The result is written as ``kicad_mcp.pin_limits/1`` JSON
 (:mod:`kicad_mcp.pin_limits`) keyed by MPN, so a part is billed once and the
@@ -15,19 +14,20 @@ with ``--dry-run`` (an estimate; nothing is called) and ``--max-usd``.
 """
 from __future__ import annotations
 
-import base64
 import re
-import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 from silkrein.core import pin_limits as PL
+from silkrein.parts.extraction.billed_request import ask, output_format, unsent
+from silkrein.parts.extraction.extractor import document_message
 from silkrein.parts.extraction.model_config import (
     DEFAULT_EXTRACTION_EFFORT,
     DEFAULT_EXTRACTION_MODEL,
 )
+from silkrein.parts.extraction.pdf_text import CONTENTS_LINE
 
 __all__ = ["PinLimitExtraction", "datasheet_limits", "extract_pin_limits",
            "find_pin_limit_pages"]
@@ -87,7 +87,6 @@ _REC = re.compile(r"recommended\s*operating\s*(?:conditions?|ratings?)|operating
 # a revision-history page names the tables it changed; it holds none of them
 _REVISION = re.compile(r"revision\s*history|document\s*revision|changes\s*from\s*revision",
                        re.IGNORECASE)
-_LEADER = re.compile(r"\.{6,}|(?:\. ){6,}")
 _TOC = re.compile(r"table\s*of\s*contents", re.IGNORECASE)
 
 
@@ -97,7 +96,7 @@ def _is_limits_page(text: str) -> bool:
     if not (_ABS.search(text) or _REC.search(text)):
         return False
     return not (_TOC.search(text) or _REVISION.search(text)
-                or len(_LEADER.findall(text)) >= 5)
+                or len(CONTENTS_LINE.findall(text)) >= 5)
 
 
 def find_pin_limit_pages(pdf_path: Path | str) -> list[int] | None:
@@ -177,16 +176,6 @@ class PinLimitExtraction(BaseModel):
         default=None, description="Ambiguities, expansions, unreadable cells.")
 
 
-def _call(client: Any, **kw: Any) -> Any:
-    """One structured-output request, streamed when the client can stream
-    (a 32k ``max_tokens`` request is refused unstreamed; SR-2617)."""
-    stream = getattr(getattr(client, "messages", None), "stream", None)
-    if stream is None:
-        return client.messages.parse(**kw)
-    with stream(**kw) as s:
-        return s.get_final_message()
-
-
 def _prompt(part_number_hint: str | None, package_hint: str | None) -> str:
     prompt = ("Extract the pin-voltage rows of the Absolute Maximum Ratings and "
               "Recommended Operating Conditions tables from this datasheet.")
@@ -200,17 +189,14 @@ def _prompt(part_number_hint: str | None, package_hint: str | None) -> str:
 def request_params(pdf_bytes: bytes, *, model: str, max_tokens: int,
                    part_number_hint: str | None = None,
                    package_hint: str | None = None) -> dict:
-    """The keyword arguments of one request, without ``output_format``."""
+    """The keyword arguments of one request."""
     return {
         "model": model, "max_tokens": max_tokens,
-        "thinking": {"type": "adaptive"}, "output_config": {"effort": DEFAULT_EXTRACTION_EFFORT},
+        "thinking": {"type": "adaptive"}, "output_config": {
+            "effort": DEFAULT_EXTRACTION_EFFORT, "format": output_format(PinLimitExtraction)},
         "system": [{"type": "text", "text": SYSTEM_PROMPT,
                     "cache_control": {"type": "ephemeral"}}],
-        "messages": [{"role": "user", "content": [
-            {"type": "document", "source": {
-                "type": "base64", "media_type": "application/pdf",
-                "data": base64.standard_b64encode(pdf_bytes).decode("ascii")}},
-            {"type": "text", "text": _prompt(part_number_hint, package_hint)}]}],
+        "messages": document_message(pdf_bytes, _prompt(part_number_hint, package_hint)),
     }
 
 
@@ -221,7 +207,8 @@ def extract_pin_limits(pdf_path: Path | str, *, client: Any = None,
                        package_hint: str | None = None) -> dict:
     """Run the extraction. Returns ``{ok, extraction | error, usage…}`` and
     never raises on an ordinary failure (no PDF, no SDK or key, refusal,
-    truncation, a response that does not parse, API error). ``client`` is an
+    truncation, a response that does not parse, API error). ``usage_unknown`` marks a
+    call that failed after it was sent: it may have been billed. ``client`` is an
     ``anthropic.Anthropic``; built lazily when omitted."""
     pdf_path = Path(pdf_path)
     if not pdf_path.is_file():
@@ -234,30 +221,15 @@ def extract_pin_limits(pdf_path: Path | str, *, client: Any = None,
         if client is None:
             import anthropic
             client = anthropic.Anthropic()
+        request = request_params(pdf_bytes, model=model, max_tokens=max_tokens,
+                                 part_number_hint=part_number_hint,
+                                 package_hint=package_hint)
     except Exception as e:
-        return {"ok": False, "error": f"{type(e).__name__}: {e}"}
-    started = time.monotonic()
-    try:
-        response = _call(client, **request_params(
-            pdf_bytes, model=model, max_tokens=max_tokens,
-            part_number_hint=part_number_hint, package_hint=package_hint),
-            output_format=PinLimitExtraction)
-    except Exception as e:
-        return {"ok": False, "error": f"{type(e).__name__}: {getattr(e, 'message', e)}",
-                "wall_seconds": round(time.monotonic() - started, 2), "model": model}
-    usage = getattr(response, "usage", None)
-    out = {"ok": False, "model": model,
-           "wall_seconds": round(time.monotonic() - started, 2),
-           "input_tokens": getattr(usage, "input_tokens", 0) or 0,
-           "output_tokens": getattr(usage, "output_tokens", 0) or 0,
-           "cache_read_input_tokens": getattr(usage, "cache_read_input_tokens", 0) or 0,
-           "cache_creation_input_tokens": getattr(usage, "cache_creation_input_tokens", 0) or 0,
-           "sliced_pages": [p + 1 for p in pages] if pages is not None else None}
-    stop = getattr(response, "stop_reason", None)
-    parsed = getattr(response, "parsed_output", None)
-    if stop == "refusal" or not isinstance(parsed, PinLimitExtraction):
-        return {**out, "error": ("no usable structured output: the model refused, was "
-                                 f"cut off or answered off-schema (stop_reason {stop or '?'})")}
+        return unsent(e)
+    out, parsed = ask(client, request, PinLimitExtraction)
+    out["sliced_pages"] = [p + 1 for p in pages] if pages is not None else None
+    if parsed is None:
+        return out
     if not any(r.pins and (r.min or r.max) for r in parsed.rows):
         return {**out, "error": ("the extraction gives no voltage limit for any pin; "
                                  "these pages hold no limit table the model could read")}
@@ -281,9 +253,10 @@ def datasheet_limits(pdf_path: Path | str, *, mpn: str, cache_dir: Path | str | 
     there. ``extractor`` replaces :func:`extract_pin_limits` (tests, the CLI's
     usage recorder). Page numbers in the table are the original PDF's."""
     cached = PL.cache_path(cache_dir, mpn) if cache_dir is not None else None
-    if cached is not None and cached.is_file():
+    held = PL.find_cached(cached, mpn) if cached is not None else None
+    if held is not None:
         try:
-            return PL.load_limits_json(cached), None
+            return PL.load_limits_json(held), None
         except PL.PinLimitError as e:
             return None, f"cached table unusable: {e}"
     res = (extractor or extract_pin_limits)(Path(pdf_path), part_number_hint=mpn,

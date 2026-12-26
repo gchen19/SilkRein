@@ -275,6 +275,8 @@ HEALTH_CALLS = frozenset({"run_health_misses", "assert_run_healthy"})
 
 #: ``file::test`` → why this ``openems``-marked test grades no spectrum.
 EXEMPT = {
+    "test_antenna_estimate.py::test_emerge_finds_a_strip_dipole_where_theory_has_it":
+        "solved by EMerge, a frequency-domain FEM engine: there is no FDTD run to grade",
     "test_openems_diagnose.py::test_solar_shipped_model_passes_gate":
         "setup-only (PEC dump of the operator, no timestepping): no run, no "
         "energy trace, no spectrum",
@@ -286,6 +288,14 @@ EXEMPT = {
         "setup-only (engine_call setup_only=True): reads the engine's "
         "unused-primitive lines, no timestepping",
     "test_openems_3029_via_pad.py::test_a_mesh_that_loses_a_barrel_is_still_reported_and_refused":
+        "setup-only (engine_call setup_only=True), no timestepping",
+    "test_openems_clearance_cuts_666.py::test_the_engine_finds_nothing_lost":
+        "setup-only (_unused of test_openems_tht_pads_659), no timestepping",
+    "test_openems_region_cut_681.py::test_the_engine_keeps_a_cut_track_off_the_pour":
+        "setup-only (engine_call setup_only=True), no timestepping",
+    "test_openems_tht_pads_659.py::test_the_engine_keeps_every_land_and_barrel":
+        "setup-only (engine_call setup_only=True), no timestepping",
+    "test_openems_tht_pads_659.py::test_the_engine_has_nothing_to_drop":
         "setup-only (engine_call setup_only=True), no timestepping",
     "test_openems_1613_conductor_fallback.py::test_live_coarse_solve_has_zero_fallback_and_the_control_does_not":
         "a mechanism test of the engine LOG (the conducting-sheet fallback "

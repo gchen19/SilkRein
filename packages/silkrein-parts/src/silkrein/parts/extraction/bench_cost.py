@@ -1,6 +1,6 @@
 """Cost estimate and spend gate for the Phase 10b extraction bench (SR-3176).
 
-``python -m kicad_mcp.extraction bench --dry-run`` prints what a run would
+``python -m silkrein.parts.extraction bench --dry-run`` prints what a run would
 cost and calls nothing; ``--max-usd`` refuses to start a run whose estimate
 is above it. No model client is built here.
 
@@ -31,19 +31,30 @@ from typing import Any
 
 __all__ = [
     "PRICES_USD_PER_MTOK", "PartEstimate", "auth_problem", "estimate_bench",
-    "format_estimate", "load_recorded_tokens", "preflight",
+    "format_estimate", "load_recorded_tokens", "preflight", "usage_usd", "usd",
 ]
 
-# Standard (non-batch) $/MTok, (input, output). A model missing here has no
-# estimate, and --max-usd then refuses to start rather than guess.
-PRICES_USD_PER_MTOK: dict[str, tuple[float, float]] = {
-    "claude-opus-5-5": (4.0, 20.0),
-    "claude-opus-5": (5.0, 25.0),
-    "claude-opus-4-8": (5.0, 25.0),
-    "claude-sonnet-5-5": (2.0, 10.0),
-    "claude-haiku-5-5": (0.10, 0.50),
-    "claude-fable-5-2": (8.0, 40.0),
+# Standard (non-batch) $/MTok: input, output, cache read, cache write. A model
+# missing here has no estimate, and --max-usd then refuses to start rather than guess.
+PRICES_USD_PER_MTOK: dict[str, tuple[float, float, float, float]] = {
+    "claude-opus-5-6": (4.0, 20.0, 0.20, 5.0),
+    "claude-opus-5-5": (4.0, 20.0, 0.20, 5.0),
+    "claude-opus-5": (5.0, 25.0, 0.50, 6.25),
+    "claude-opus-4-8": (5.0, 25.0, 0.50, 6.25),
+    "claude-sonnet-5-5": (2.0, 10.0, 0.10, 2.5),
+    "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
+    "claude-fable-5-2": (8.0, 40.0, 0.20, 10.0),
 }
+
+
+def usage_usd(model: str, *, input_tokens: int, output_tokens: int,
+              cache_read_tokens: int, cache_creation_tokens: int) -> float:
+    """What the reported tokens cost at list price. A model without a price is
+    counted at the dearest one here: too high shows, a zero would not."""
+    price = PRICES_USD_PER_MTOK.get(model) or max(PRICES_USD_PER_MTOK.values())
+    tokens = (input_tokens, output_tokens, cache_read_tokens, cache_creation_tokens)
+    return sum(n * usd for n, usd in zip(tokens, price, strict=True)) / 1e6
+
 
 # Calibrated on the 6 parts of the last recorded run: 2,000-2,250 prompt
 # tokens per sliced page once the ~4,800-token system prompt is taken out.
@@ -52,6 +63,13 @@ SYSTEM_PROMPT_TOKENS = 5000
 FALLBACK_OUTPUT_TOKENS = 3000
 OUTPUT_HEADROOM = 1.5
 CHECK_OVERHEAD_TOKENS = 1500
+
+
+def usd(model: str, tokens_in: float, tokens_out: float) -> float | None:
+    """What a call costs with every prompt token at the fresh-input price, or
+    ``None`` for a model with no price here."""
+    price = PRICES_USD_PER_MTOK.get(model)
+    return None if price is None else (tokens_in * price[0] + tokens_out * price[1]) / 1e6
 
 
 @dataclass
@@ -89,12 +107,13 @@ def load_recorded_tokens(*dirs: Path | str | None) -> dict[str, tuple[int, int]]
     return {}
 
 
-def _sliced_page_count(pdf_path: Path) -> int:
-    """Pages the extractor would send (its default front + back slice)."""
+def _sliced_page_count(pdf_path: Path, part_number: str) -> int:
+    """Pages the extractor would send for this part."""
     from silkrein.parts.extraction.extractor import load_datasheet_bytes
     try:
         from pypdf import PdfReader
-        return len(PdfReader(io.BytesIO(load_datasheet_bytes(pdf_path))).pages)
+        sent = load_datasheet_bytes(pdf_path, part_number=part_number)
+        return len(PdfReader(io.BytesIO(sent)).pages)
     except Exception:
         return 17  # the slicer's default front 5 + back 12
 
@@ -103,7 +122,7 @@ def _part_tokens(part: Any, recorded: dict[str, tuple[int, int]]) -> tuple[str, 
     if part.slug in recorded:
         prompt, output = recorded[part.slug]
         return "recorded", prompt, output
-    pages = _sliced_page_count(Path(part.datasheet_path))
+    pages = _sliced_page_count(Path(part.datasheet_path), part.part_number)
     return "pages", SYSTEM_PROMPT_TOKENS + pages * TOKENS_PER_PAGE, FALLBACK_OUTPUT_TOKENS
 
 
@@ -129,7 +148,7 @@ def estimate_bench(
         if price is not None:
             tokens_in = est.prompt_tokens + est.check_prompt_tokens
             tokens_out = est.output_tokens + est.check_output_tokens
-            est.usd = (tokens_in * price[0] + tokens_out * price[1]) / 1e6
+            est.usd = usd(model, tokens_in, tokens_out)
         estimates.append(est)
     total = (sum(e.usd or 0.0 for e in estimates)
              if price is not None else None)
@@ -168,7 +187,7 @@ def auth_problem() -> str | None:
     try:
         import anthropic
     except ImportError:
-        return "the anthropic SDK is not installed (pip install -e './kicad_mcp[extract]')"
+        return "the anthropic SDK is not installed (pip install anthropic pypdf)"
     try:
         client = anthropic.Anthropic()
     except Exception as e:  # a broken explicit profile raises here
@@ -207,7 +226,7 @@ def _spend_gate(est: dict, max_usd: float | None) -> int | None:
         print(f"Refusing: --max-usd {max_usd} given but {est['model']} has no "
               "price on file, so the run cannot be checked against it.")
         return 3
-    if est["usd"] > max_usd:
+    if not est["usd"] <= max_usd:           # so that a NaN is refused
         print(f"Refusing: estimate ${est['usd']:.2f} is above --max-usd "
               f"${max_usd:.2f}.")
         return 3

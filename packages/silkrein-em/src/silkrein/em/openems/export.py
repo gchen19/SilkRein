@@ -94,6 +94,7 @@ from silkrein.analysis.analysis.pdn import (
     zone_copper_polygons,
 )
 
+from .clearance_cuts import draw_cuts
 from .debye import (
     DIELECTRIC_MODELS,
     attach_debye_material,
@@ -112,7 +113,6 @@ from .export_geometry import (  # the pure helpers moved out in SR-1671; re-expo
     _VIA_PLATING_MM,
     _build_z_stack,
     _clip_pcb_to_region,
-    _clip_polygon_to_rect,
     _clip_segment_to_rect,
     _copper_sheet_planes,
     _crop_stitch_points,
@@ -120,7 +120,6 @@ from .export_geometry import (  # the pure helpers moved out in SR-1671; re-expo
     _net_class_clearances,
     _netclass_clearance_mm,
     _point_in_polygon,
-    _polygon_area_mm2,
     _resolve_loss_tangent,
     _resolve_pour_geometry,
     _sanitize,
@@ -152,7 +151,9 @@ from .export_stages import (  # the stages (SR-1671); the constants are re-expor
     _export_warnings,
     _resolve_loss,
 )
-from .mask_coat import add_board_coats
+from .mask_coat import add_board_coats, draw_coats
+from .omitted_copper import census as omitted_census
+from .tht_pads import draw_tht_pads, plan_tht_pads
 
 #: How the export draws copper (SR-1613 / SR-1822) — recorded in
 #: ``summary["loss_model"]["copper_geometry"]`` and named in the gate caveat.
@@ -182,6 +183,17 @@ class ExportedModel:
     copper_sheet_z_mm: dict[str, float] = field(default_factory=dict)
     # SR-3305: the z mesh lines the solder-mask coat needs (one per coated side).
     mask_z_mm: list[float] = field(default_factory=list)
+    # Bodies around the board (:mod:`.bodies`): what the air box must clear and
+    # the lines the mesher adds for them. Empty = the board in free space.
+    body_extent_mm: dict = field(default_factory=dict)
+    body_lines_mm: dict = field(default_factory=dict)
+    body_metal_faces_mm: dict = field(default_factory=dict)
+    #: ``(x, y, radius)`` of every via barrel drawn, for the mesher's check that
+    #: a line crosses each (:func:`~.mesh.pin_vias`).
+    via_barrels_mm: list = field(default_factory=list)
+    #: Where a through-hole pad's barrel stands (#659): no port can stand there too
+    #: (:func:`.tht_pads.port_in_pad`).
+    tht_sites: list = field(default_factory=list)
 
 
 def export_to_csxcad(
@@ -234,10 +246,15 @@ def export_to_csxcad(
     pad-centred port sheet only at a staircased corner (measured: total
     reflection at the driven port). **Opt-in** so every validated fixture's
     geometry stays byte-identical; ``simulate_net(anchor="pads"|"both")``
-    enables it automatically. v1 bounds: SMD (single-copper-layer) pads only,
-    rectangle approximation for every pad shape, axis-aligned only — pads at
-    non-90° angles are skipped with a warning; pads inside a same-layer
-    foreign pour get the same anti-copper clearance carve as tracks.
+    enables it automatically. v1 bounds: rectangle approximation for every SMD pad
+    shape, axis-aligned only; pads inside a same-layer foreign pour get the same
+    anti-copper clearance carve as tracks. A plated through-hole pad is drawn with its
+    land on every layer and its barrel (#659, :mod:`.tht_pads`).
+
+    Copper that is left out — pads at non-90° angles, an SMD pad whose
+    number its part uses again, copper with no net, Bezier curves, text — is
+    named in ``warnings`` by kind and listed in ``summary["omitted_copper"]`` (#636,
+    :mod:`.omitted_copper`).
 
     ``region_mm`` = ``(xmin, ymin, xmax, ymax)`` optionally **crops** the board
     to a rectangular region before drawing (issue SR-91 — real boards routinely
@@ -304,7 +321,8 @@ def export_to_csxcad(
 
     warnings: list[str] = []
     inputs = _export_inputs(pcb_path, region_mm=region_mm, margin_mm=margin_mm,
-                            pour_geometry=pour_geometry, warnings=warnings)
+                            pour_geometry=pour_geometry, warnings=warnings,
+                            draw_pads=draw_pads)
     pcb, layer_z = inputs.pcb, inputs.layer_z
     loss = _resolve_loss(
         copper_conductivity_s_per_m=copper_conductivity_s_per_m, loss_tangent=loss_tangent,
@@ -336,8 +354,9 @@ def export_to_csxcad(
         inputs.bbox, pcb_path, warnings)
     if inputs.masks and not solder_mask:
         mask_summary["reason"] = "solder_mask=None: the declared mask was left out"
+    b.tht = plan_tht_pads(b, pcb, draw_pads)
     n_traces, n_track_carves, n_track_carve_default = _draw_tracks(b, pcb["tracks"])
-    n_pads_drawn, _pads_skipped_rot, n_pad_carves = _draw_pads(b, pcb, draw_pads, warnings)
+    n_pads_drawn, n_pad_carves = _draw_pads(b, pcb, draw_pads)
     n_pours, n_fill_islands, n_fill_vertices, pour_census_zones = _draw_pours(b)
     keepouts = [k for k in pcb.get("keepouts", []) if k.blocks_copperpour]
     n_keepout_carves, keepout_census = _carve_keepouts(b, keepouts, honor_copper_keepouts, warnings)
@@ -346,6 +365,9 @@ def export_to_csxcad(
     n_stitch_vias, stitch_census = (
         _draw_crop_stitching(b, pcb, stitch_crop_nets, stitch_pitch_mm, warnings)
         if stitch_crop_nets and region_mm is not None else (0, {}))
+    draw_cuts(b)
+    tht = draw_tht_pads(b)                                  # #659: last, see there
+    draw_coats(b.coats, mask_summary)                       # #717: no metal among them
 
     _export_warnings(
         warnings, n_track_carves=n_track_carves, n_track_carve_default=n_track_carve_default,
@@ -378,6 +400,8 @@ def export_to_csxcad(
         summary["loss_model"]["copper_geometry"] = SLAB_GEOMETRY
     summary["stackup_source"] = inputs.stackup_source      # SR-2554
     summary["solder_mask"] = mask_summary                  # SR-3305
+    summary["omitted_copper"] = omitted_census(inputs.omitted)      # #636
+    summary["tht_pads"] = {**tht, "barrels": len(tht["barrels"])}   # #659
     xmin, ymin, xmax, ymax = inputs.bbox
     return ExportedModel(
         csx=csx,
@@ -393,4 +417,6 @@ def export_to_csxcad(
         warnings=warnings,
         copper_sheet_z_mm=dict(b.sheet_z),
         mask_z_mm=mask_z,
+        via_barrels_mm=via["barrels"] + tht["barrels"],
+        tht_sites=b.tht.sites,
     )

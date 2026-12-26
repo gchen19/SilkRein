@@ -55,9 +55,11 @@ from collections import Counter, defaultdict
 from collections.abc import Callable
 from pathlib import Path
 
+from silkrein.core.authoring.hole_room import pad_hole_need
 from silkrein.core.drc import stage_design_rules
+from silkrein.core.run_report import timed_out
 
-from .fanout_caps import _on_layer, _pad_gap, connect_backside_caps
+from .fanout_caps import _on_layer, _pad_gap, connect_backside_caps, pad_hole_misfit
 from .fanout_prepass import (
     FanoutCopper,
     _net_id_to_name,
@@ -70,6 +72,8 @@ from .fanout_prepass import (
 from .routability import _find_krt_dir, _find_krt_python, _resolve_script
 
 MODES = ("bga", "perimeter", "all")
+#: ``routed_board`` of a fanout whose copper is on the routed board.
+FANNED = "fanned copy"
 OPTION_KEYS = ("parts", "allow_via_in_pad", "fab_profile", "escape_method", "timeout_s")
 ESCAPE_METHODS = ("auto", "channel", "underpad", "dogbone")
 _TOL = 1e-3
@@ -171,14 +175,21 @@ def _in_field(arr: dict, pitch: float, at) -> bool:
 
 
 def _judge_vias(ref: str, vias: list[dict], check, arr: dict, pitch: float, *,
-                consent: bool, permitted, fab_profile, kept_before: list[dict]) -> None:
-    """Set ``v["verdict"]`` on every via: ``None`` = stamp it, else the refusal."""
+                consent: bool, permitted, fab_profile, kept_before: list[dict],
+                pads=()) -> None:
+    """Set ``v["verdict"]`` on every via: ``None`` = stamp it, else the refusal.
+    ``pads`` are the board's: a via anywhere is held to their holes (#896), one in the
+    ball field to the rest of the site arithmetic too."""
     floors = check.floors
     for v in vias:
         v["in_field"] = _in_field(arr, pitch, v["at"])
         v["in_pad"], v["verdict"] = False, None
+        bad = pad_hole_misfit(pads, floors, v["net"], v["at"], v["size"], v["drill"])
+        if bad is not None:
+            margin = bad.pop("margin_mm")
+            v["verdict"] = {"reason": "does_not_fit", "binding": bad, "margin_mm": margin}
         if not v["in_field"]:
-            continue                       # beyond the field: KiCad's DRC is the only judge
+            continue                       # beyond the field: KiCad's DRC judges the rest
         got = check(ref, v["net"], v["at"][0], v["at"][1], v["size"], v["drill"])
         v["in_pad"], v["on_pad"] = bool(got["in_pad"]), got.get("pad")
         if not got["fits"]:
@@ -260,6 +271,13 @@ def _judge_segments(ref: str, segs: list[dict], vias: list[dict], check, arr: di
             need = clearance(s["net"], str(board.net_class(pad.net).get("name", "Default")))
             if gap < need - 1e-6 and (worst is None or gap - need < worst[0]):
                 worst = (gap - need, {"rule": "clearance", "need_mm": round(need, 4),
+                                      "actual_mm": round(gap, 4), "against": pad.name})
+            if not pad.drill_mm:
+                continue
+            rule, need = pad_hole_need(floors, pad.kind, pad.drill_mm)
+            gap = min(math.dist(p, pad.at) for p in pts) - pad.drill_mm / 2.0 - half
+            if gap < need - 1e-6 and (worst is None or gap - need < worst[0]):
+                worst = (gap - need, {"rule": rule, "need_mm": round(need, 4),
                                       "actual_mm": round(gap, 4), "against": pad.name})
         for v in foreign:
             if v["net"] == s["net"]:
@@ -374,7 +392,8 @@ def _judge_part(entry: dict, part: dict, arr: dict, out_text: str, in_text: str,
     vias = [v for u, v in _parse_vias(out_text, names).items()
             if u not in seen_v and v["net"]]
     _judge_vias(ref, vias, check, arr, part["pitch_mm"], consent=consent,
-                permitted=permitted, fab_profile=fab_profile, kept_before=kept_vias)
+                permitted=permitted, fab_profile=fab_profile, kept_before=kept_vias,
+                pads=board.pads)
     _judge_segments(ref, segs, vias, check, arr, board)
     comps = _components(segs, vias)
     keep_s: list[dict] = []
@@ -712,7 +731,7 @@ def fanout_board(
             g = grade_routed(pcb, graded, cli or KiCadCli(), workdir=Path(td))
         result.update({k: g.get(k) for k in (
             "drc_delta", "drc_errors_by_type", "drc_errors_added_by_type",
-            "unconnected_after") if k in g})
+            "unconnected_after", "drc_unrun") if k in g})
     return result
 
 
@@ -768,20 +787,26 @@ def route_fanned(
         fanned = Path(td) / "fanned" / pcb.name
         fo = fanout_board(pcb, fanned, mode=mode, verify=verify, planner=planner, **opts)
         summary = public(fo)
-        if not fo["ok"] or not fo["_copper"]:
+        summary["pcb_out"] = None            # the fanned copy is a temp file, gone on return
+        # a copy KiCad had no time to check is routed all the same: the routed board is graded
+        lost = fo.get("drc_unrun")
+        unread = bool(lost) and not timed_out(lost)
+        if not fo["ok"] or not fo["_copper"] or unread:
+            bare, why = not fo.get("_copper"), fo.get("reason") or lost
             result = route(str(pcb), str(target))
             if isinstance(result, dict):
-                summary["routed_board"] = "input (the fanout stamped nothing)"
+                summary["routed_board"] = (
+                    f"input (the fanout {'stamped nothing' if bare else 'was not used'})")
                 result["fanout"] = summary
                 result.setdefault("warnings", [])
                 result["warnings"] = [
                     *(result["warnings"] or []),
-                    "fanout stamped no copper"
-                    + (f" ({fo['reason']})" if fo.get("reason") else "")
+                    f"fanout {'stamped no copper' if bare else 'was not used'}"
+                    + (f" ({why})" if why else "")
                     + "; the board was routed as it is",
-                    *(summary.get("warnings") or [])]
+                    # those of a copy that was thrown away are not about this board
+                    *((summary.get("warnings") or []) if bare else [])]
             return result
-        summary["pcb_out"] = None            # the fanned copy is a temp file, gone on return
         result = route(str(fanned), str(target))
         if not isinstance(result, dict):
             return result
@@ -796,7 +821,7 @@ def route_fanned(
             if verify and result.get("ok"):
                 from silkrein.core.cli import KiCadCli
                 result.update(grade_routed(pcb, out, KiCadCli(), workdir=Path(td)))
-        summary["routed_board"] = "fanned copy"
+        summary["routed_board"] = FANNED
         result["fanout"] = summary
         result["warnings"] = list(result.get("warnings") or []) + list(summary["warnings"])
     return stamp_clean_verdict(result)

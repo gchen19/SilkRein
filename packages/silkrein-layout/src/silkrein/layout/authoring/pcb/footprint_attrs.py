@@ -94,6 +94,20 @@ def board_flags(text: str) -> dict[str, dict[str, bool]]:
     return out
 
 
+def mount_types(text: str) -> dict[str, str]:
+    """``{ref: "smt" | "tht"}`` from each footprint's own ``(attr …)``; a
+    footprint that declares neither ``smd`` nor ``through_hole`` is left out."""
+    out: dict[str, str] = {}
+    for ref, start, end in _footprint_spans(text):
+        m = _own_attr(text, start, end)
+        tokens = m.group(1).split() if m else []
+        if "smd" in tokens:
+            out[ref] = "smt"
+        elif "through_hole" in tokens:
+            out[ref] = "tht"
+    return out
+
+
 def wanted(board: dict, schematic: dict) -> dict[str, dict[str, bool]]:
     """``{ref: {flag: bool}}`` — what each footprint's flags should be after
     it is brought to its symbol: ``dnp`` and ``exclude_from_bom`` copied,

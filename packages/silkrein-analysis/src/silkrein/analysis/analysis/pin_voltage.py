@@ -12,7 +12,8 @@ describing each pin's voltage tolerance. Population tiers (in order of priority)
   3. **structural inference** — for every other pin, voltage tolerance is
      inferred from the rail it connects to: a ``power_in`` pin on ``+5V`` →
      v_nom=5.0, v_max=5.5 (10% headroom); a signal-kind pin's tolerance follows
-     its component's primary-power-rail voltage.
+     its component's primary-power-rail voltage. A window made from the pin's own
+     rail says so in ``own_rail_bounds``: the check does not compare against it.
 
 Phase 12c full (SR-3177): datasheet-derived population. When the caller passes
   ``pin_limits`` / ``pin_limits_dir`` (``kicad_mcp.pin_limits/1`` tables, made
@@ -34,6 +35,7 @@ from silkrein.analysis.analysis.annotate import classify_pin_function as _classi
 from silkrein.analysis.analysis.annotate import infer_rail_voltage
 from silkrein.analysis.analysis.graph import NetGraph
 from silkrein.analysis.analysis.graph import PinTags as _PinTags
+from silkrein.analysis.analysis.pin_voltage_coverage import Coverage
 
 # ---------------------------------------------------------------------------
 # Public types
@@ -50,7 +52,12 @@ class PinVoltageEntry(TypedDict, total=False):
       source  — 'override' | 'curated_table' | 'structural' | 'datasheet'.
 
     A ``'datasheet'`` entry (SR-3177) also carries ``v_abs_min``, ``v_rec_min``,
-    ``v_rec_max`` and ``datasheet`` (mpn, match, pin, pages, reviewed).
+    ``v_rec_max`` and ``datasheet`` (mpn, match, pin, pages, reviewed). ``match`` is
+    ``'exact'``, ``'prefix'`` or ``'unconfirmed'`` (#695).
+
+    ``own_rail_bounds`` names the bounds (``v_min``, ``v_max``) that were made from
+    the voltage of the pin's own net (#698). They cannot judge that net, so the
+    tolerance check does not use them.
     """
     v_nom: Optional[float]
     v_min: Optional[float]
@@ -61,6 +68,7 @@ class PinVoltageEntry(TypedDict, total=False):
     v_rec_min: float | None
     v_rec_max: float | None
     datasheet: dict
+    own_rail_bounds: list[str]
 
 
 # ---------------------------------------------------------------------------
@@ -135,14 +143,11 @@ _RAIL_UNDERSHOOT = 0.15
 # Datasheet population (SR-3177)
 # ---------------------------------------------------------------------------
 
-_MPN_PROPERTIES = ("MPN", "mpn", "Manufacturer_Part_Number", "Manufacturer Part Number",
-                   "MFR_PN", "MPN1", "Part Number", "PartNumber")
-
-
 def _part_names(comp: dict) -> list[str]:
     """What a component may be cached under: its MPN fields, then its value."""
+    from silkrein.core.pin_limits import MPN_PROPERTIES
     props = comp.get("properties") or {}
-    names = [comp.get("mpn"), *(props.get(k) for k in _MPN_PROPERTIES), comp.get("value")]
+    names = [comp.get("mpn"), *(props.get(k) for k in MPN_PROPERTIES), comp.get("value")]
     return [str(n) for n in names if n and str(n).strip() not in ("", "~")]
 
 
@@ -160,6 +165,14 @@ def _limit_tables(pin_limits, pin_limits_dir) -> tuple[dict, list[str]]:
             continue
         tables[PL.normalize_mpn(t.mpn)] = t
     return tables, problems
+
+
+def table_notes(graph: NetGraph, tables: dict) -> list[str]:
+    """The parts whose table is not confirmed to be theirs, and the tables that matched
+    no part."""
+    from silkrein.core.pin_limits import match_notes
+    return match_notes({ref: _part_names(comp or {}) for ref, comp in graph.components.items()},
+                       tables.values())
 
 
 def _limit_for_pin(table, pin_name: str, pin: str) -> dict | None:
@@ -224,11 +237,27 @@ def _datasheet_entry(graph: NetGraph, ref: str, names: dict[str, str],
     entry["v_max"] = v_max
     if v_min is not None:
         entry["v_min"] = v_min
+    _bounds_given(entry, {"v_max"} if v_min is None else {"v_min", "v_max"})
     entry["v_abs_min"] = v_abs_min
     entry["v_rec_min"] = v_rec_min
     entry["v_rec_max"] = _bound(rec_w, "max", resolve)
     entry["source"] = "datasheet"
     return entry, ""
+
+
+def _clears_a_finding(graph: NetGraph, ref: str, pin: str, base: PinVoltageEntry,
+                      entry: PinVoltageEntry) -> bool:
+    """Would ``entry`` pass a voltage that ``base`` flags? A table that may be another
+    part's (#695) can add a finding, and must not take one away."""
+    net = graph.net_of(ref, pin)
+    volts = _driving_voltage_on_net(graph, net) if net else None
+
+    def flagged(e: PinVoltageEntry) -> bool:
+        low, high = e.get("v_min"), e.get("v_max")
+        return (high is not None and volts > high + 1e-9) or (
+            e.get("kind") == "power_in" and low is not None and volts < low - 1e-9)
+
+    return volts is not None and flagged(base) and not flagged(entry)
 
 
 def _datasheet_populate(
@@ -250,16 +279,22 @@ def _datasheet_populate(
     structural. ``v_min`` is the recommended minimum for a ``power_in`` pin
     and the abs-max minimum otherwise.
 
+    A table whose number begins the part's with a remainder that is no known order
+    code may be another part's (#695). It is used where it clears no finding, its
+    entries say ``match: 'unconfirmed'``, and ``notes`` names it.
+
     Pure: reads local files only, no network. Returns a report
-    ``{applied, skipped, parts, problems}`` (the overlay builder ignores it).
+    ``{applied, skipped, parts, problems, notes}``; ``notes`` also names the tables
+    that matched no part.
     """
-    report: dict = {"applied": [], "skipped": [], "parts": {}, "problems": []}
+    report: dict = {"applied": [], "skipped": [], "parts": {}, "problems": [], "notes": []}
     if pin_limits is None and pin_limits_dir is None:
         return report
-    from silkrein.core.pin_limits import match_table
+    from silkrein.core.pin_limits import match_table, near_table
     tables, report["problems"] = _limit_tables(pin_limits, pin_limits_dir)
     if not tables:
         return report
+    report["notes"] = table_notes(graph, tables)
     names_by_ref: dict[str, dict[str, str]] = {}
     for nodes in graph.nets.values():
         for node in nodes:
@@ -268,7 +303,10 @@ def _datasheet_populate(
     for (ref, pin), base in list(entries.items()):
         if base.get("source") != "structural" or ref not in graph.components:
             continue
-        hit = match_table(_part_names(graph.components[ref]), tables)
+        part = _part_names(graph.components[ref])
+        hit = match_table(part, tables)
+        if hit is None and (near := near_table(part, tables)):
+            hit = near.table, "unconfirmed"
         if hit is None:
             continue
         table, how = hit
@@ -279,6 +317,9 @@ def _datasheet_populate(
             report["skipped"].append({"ref": ref, "pin": pin, "reason": "pin not in table"})
             continue
         entry, why = _datasheet_entry(graph, ref, names, base, limit)
+        if entry is not None and how == "unconfirmed" and _clears_a_finding(
+                graph, ref, pin, base, entry):
+            entry, why = None, "the table is not confirmed for this part, and clears a finding"
         if entry is None:
             report["skipped"].append({"ref": ref, "pin": pin, "reason": why})
             continue
@@ -293,11 +334,18 @@ def _datasheet_populate(
 # Internal helpers
 # ---------------------------------------------------------------------------
 
+def _bounds_given(entry: PinVoltageEntry, bounds) -> None:
+    """``bounds`` of ``entry`` now come from a rating: they are no longer its own rail's."""
+    left = [b for b in entry.pop("own_rail_bounds", []) if b not in bounds]
+    if left:
+        entry["own_rail_bounds"] = left
+
+
 def _primary_rail_voltage(graph: NetGraph, ref: str) -> Optional[float]:
     """Return the nominal voltage of the component's primary power rail.
 
     Mirrors the logic in checks._primary_power_rail_per_component but returns
-    the voltage directly.
+    the voltage directly. A negative rail (one the caller gave) is no logic level.
     """
     for (r, pin), tags in graph.pin_tags.items():
         if r != ref:
@@ -308,7 +356,9 @@ def _primary_rail_voltage(graph: NetGraph, ref: str) -> Optional[float]:
         if net is None:
             continue
         ntags = graph.net_tags.get(net)
-        if ntags is not None and ntags.voltage_nominal_v is not None:
+        if ntags is None or ntags.voltage_nominal_v is None:
+            continue
+        if ntags.voltage_nominal_v >= 0:
             return ntags.voltage_nominal_v
     return None
 
@@ -374,6 +424,7 @@ def build_pin_voltage_overlay(
     *,
     pin_limits=None,
     pin_limits_dir=None,
+    report: dict | None = None,
 ) -> dict[tuple[str, str], PinVoltageEntry]:
     """Build the per-component pin-voltage overlay for all non-passive pins.
 
@@ -390,6 +441,9 @@ def build_pin_voltage_overlay(
         Optional datasheet pin limits (SR-3177) — tables or a cache directory of
         ``kicad_mcp.pin_limits/1`` files; see :func:`_datasheet_populate`.
         They replace structural entries only.
+    report:
+        A dict to fill with what became of the tables: what
+        :func:`_datasheet_populate` returns.
 
     Returns
     -------
@@ -450,18 +504,11 @@ def build_pin_voltage_overlay(
 
             # --- tier 3: structural inference ---
             # Determine the connected net's voltage for this pin.
-            net = graph.net_of(ref, pin)
-            net_voltage: Optional[float] = None
-            if net:
-                ntags = graph.net_tags.get(net)
-                if ntags is not None:
-                    # Prefer the net's nominal voltage (if it's a power rail),
-                    # else fall back to the component's primary supply rail.
-                    net_voltage = ntags.voltage_nominal_v or primary_v
-                else:
-                    net_voltage = primary_v
-            else:
-                net_voltage = primary_v
+            # Prefer the net's nominal voltage (if it's a power rail),
+            # else fall back to the component's primary supply rail.
+            ntags = graph.net_tags.get(graph.net_of(ref, pin) or "")
+            own_rail_v = None if ntags is None else ntags.voltage_nominal_v
+            net_voltage: Optional[float] = own_rail_v or primary_v
 
             # Map function to kind string.
             kind_map = {
@@ -478,7 +525,9 @@ def build_pin_voltage_overlay(
             }
             kind = kind_map.get(fn, "signal")
 
-            entries[(ref, pin)] = _structural_entry(kind, net_voltage)
+            entries[(ref, pin)] = entry = _structural_entry(kind, net_voltage)
+            if own_rail_v:
+                entry["own_rail_bounds"] = ["v_min", "v_max"]
 
     # --- tier 1: caller overrides (highest priority) ---
     if overrides:
@@ -490,10 +539,13 @@ def build_pin_voltage_overlay(
                 v_nom=None, v_min=None, v_max=None, kind="other", source="override",
             ))
             merged: PinVoltageEntry = {**base, **spec, "source": "override"}
+            _bounds_given(merged, spec)
             entries[key] = merged
 
     # SR-3177: datasheet-derived limits replace structural guesses only.
-    _datasheet_populate(graph, entries, pin_limits, pin_limits_dir)
+    found = _datasheet_populate(graph, entries, pin_limits, pin_limits_dir)
+    if report is not None:
+        report.update(found)
 
     return entries
 
@@ -519,7 +571,11 @@ def check_pin_voltage_tolerance(
       - If driving voltage > pin's ``v_max`` → flag.
       - If pin has ``v_min`` and driving voltage < ``v_min`` (and pin is
         ``power_in``) → flag (under-voltage warning).
-      - Skip pins where the overlay has no ``v_max`` (unknown tolerance).
+      - Skip pins where the overlay has no ``v_max`` (unknown tolerance), and
+        bounds made from the voltage of the pin's own net (``own_rail_bounds``):
+        rail + 10 % holds at any rail voltage, so it judges nothing (#698).
+      - Ground, power-output and unclassed (``other``) pins are not checked;
+        each one is named in ``skipped_by_class``.
       - Bidirectional buses (I²C/SPI/SWD) and gaps ≤ ``small_gap_threshold_v``
         are downgraded to warnings (consistent with ``check_voltage_mismatch``).
 
@@ -527,62 +583,60 @@ def check_pin_voltage_tolerance(
     -------
     dict with:
       ``violation_count``, ``warning_count``,
-      ``violations`` (list of records), ``warnings`` (list of records).
+      ``violations`` (list of records), ``warnings`` (list of records),
+      ``skipped_by_class_count``, ``skipped_by_class`` (``ref``, ``pin``,
+      ``net``, ``kind``, ``v_max``, ``driving_v`` of each pin left out because
+      of its class),
+      ``compared`` (pins whose upper limit was compared), ``not_compared``,
+      ``not_compared_by_reason`` (``{reason: {count, meaning}}``),
+      ``self_referential`` (those of them whose only limit came from their own
+      rail), ``not_assessed`` (``ref``, ``pin``, ``net``, ``kind``,
+      ``driving_v``, ``reason`` of each pin of a checked class not compared) and
+      ``undecided_outputs`` (pins that are outputs by name only; one above a
+      datasheet limit is also a warning, whichever way it works).
 
-    Each record contains: ``ref``, ``pin``, ``net``, ``kind``,
+    Each violation or warning contains: ``ref``, ``pin``, ``net``, ``kind``,
     ``v_max_allowed``, ``driving_v``, ``excess_v``, ``severity``,
     ``reason``, ``suggested_fix``, ``overlay_source``.
     """
     violations: list[dict] = []
     warnings: list[dict] = []
+    skipped: list[dict] = []
+    coverage = Coverage(graph)
 
     for (ref, pin), entry in overlay.items():
+        own = entry.get("own_rail_bounds", ())
         v_max = entry.get("v_max")
-        v_min = entry.get("v_min")
+        v_min = None if "v_min" in own else entry.get("v_min")
         kind = entry.get("kind", "other")
         source = entry.get("source", "structural")
 
         if kind in ("ground", "power_out", "other"):
             # Ground and power-output pins are driven by the component itself —
-            # checking an external-driver limit against them is meaningless here.
+            # checking an external-driver limit against them is meaningless here. Say which
+            # pins those are: a wrong class would otherwise read as a pass.
+            skipped.append(_class_skip(graph, ref, pin, entry))
+            if coverage.skipped_class(skipped[-1], entry):
+                record = _over_voltage_record(skipped[-1], source)
+                record["severity"] = "warning"
+                warnings.append(record)
             continue
 
         net = graph.net_of(ref, pin)
-        if net is None:
-            continue
-
-        driving_v = _driving_voltage_on_net(graph, net)
+        driving_v = None if net is None else _driving_voltage_on_net(graph, net)
+        upper_known = coverage.pin(ref, pin, entry, driving_v)
         if driving_v is None:
             continue  # unresolved rail — can't make a finding
 
         # --- over-voltage check ---
-        if v_max is not None and driving_v > v_max + 1e-9:
-            excess = round(driving_v - v_max, 3)
-
+        if upper_known and driving_v > v_max + 1e-9:
             # Check whether this is a bidirectional/bus signal.
             ntags = graph.net_tags.get(net)
             is_bidi = ntags and ntags.signal_class in ("i2c", "spi", "swd", "status")
-            small_gap = excess <= small_gap_threshold_v
-
-            record = {
-                "ref": ref,
-                "pin": pin,
-                "net": net,
-                "kind": kind,
-                "v_max_allowed": v_max,
-                "driving_v": driving_v,
-                "excess_v": excess,
-                "overlay_source": source,
-                "reason": (
-                    f"pin {ref}.{pin} ({kind}) on net '{net}' has v_max={v_max}V "
-                    f"but net is driven at {driving_v}V (+{excess}V)"
-                ),
-                "suggested_fix": (
-                    "Verify the driving rail's voltage is correct for this pin. "
-                    "If intentional, add a series resistor or level shifter, "
-                    "or update the overlay with an explicit override."
-                ),
-            }
+            record = _over_voltage_record(
+                {"ref": ref, "pin": pin, "net": net, "kind": kind, "v_max": v_max,
+                 "driving_v": driving_v}, source)
+            small_gap = record["excess_v"] <= small_gap_threshold_v
 
             if small_gap or (bidirectional_as_warning and is_bidi):
                 record["severity"] = "warning"
@@ -621,6 +675,40 @@ def check_pin_voltage_tolerance(
         "warning_count": len(warnings),
         "violations": violations,
         "warnings": warnings,
+        "skipped_by_class_count": len(skipped),
+        "skipped_by_class": skipped,
+        **coverage.result(overlay),
+    }
+
+
+def _over_voltage_record(at: dict, source: str) -> dict:
+    """The finding for a pin above its limit; ``at`` has the keys of :func:`_class_skip`."""
+    excess = round(at["driving_v"] - at["v_max"], 3)
+    return {
+        "ref": at["ref"], "pin": at["pin"], "net": at["net"], "kind": at["kind"],
+        "v_max_allowed": at["v_max"],
+        "driving_v": at["driving_v"],
+        "excess_v": excess,
+        "overlay_source": source,
+        "reason": (
+            f"pin {at['ref']}.{at['pin']} ({at['kind']}) on net '{at['net']}' has "
+            f"v_max={at['v_max']}V but net is driven at {at['driving_v']}V (+{excess}V)"
+        ),
+        "suggested_fix": (
+            "Verify the driving rail's voltage is correct for this pin. "
+            "If intentional, add a series resistor or level shifter, "
+            "or update the overlay with an explicit override."
+        ),
+    }
+
+
+def _class_skip(graph: NetGraph, ref: str, pin: str, entry: PinVoltageEntry) -> dict:
+    """The record of a pin the tolerance check left out because of its class."""
+    net = graph.net_of(ref, pin)
+    return {
+        "ref": ref, "pin": pin, "net": net, "kind": entry.get("kind", "other"),
+        "v_max": entry.get("v_max"),
+        "driving_v": None if net is None else _driving_voltage_on_net(graph, net),
     }
 
 

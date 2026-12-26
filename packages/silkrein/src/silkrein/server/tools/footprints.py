@@ -7,13 +7,24 @@ from __future__ import annotations
 
 from typing import Optional
 
-from silkrein.parts.footprints import save_current_format
+from silkrein.parts.footprints.checked_land import (
+    CHIP,
+    GULL_WING,
+    THROUGH_HOLE,
+    NoLead,
+    Rows,
+    body_pose_warnings,
+    no_lead,
+    no_lead_sides,
+    refuse_bad_dimensions,
+    refused,
+    save_checked,
+)
 from silkrein.server.mcp_app import (
     _bga,
     _check_mount_agreement,
     _dip,
     _fetch_footprint,
-    _qfn,
     _registered_backends,
     _soic,
     _twopad,
@@ -33,14 +44,36 @@ def generate_footprint_twopad(
     description: str = "",
     tags: str = "",
 ) -> dict:
-    """Two-terminal SMT passive (0402/0603/0805/1206/etc.) from dimensions."""
-    fp = _twopad(
-        name=name, body_length_mm=body_length_mm, body_width_mm=body_width_mm,
-        pad_length_mm=pad_length_mm, pad_width_mm=pad_width_mm,
-        pad_pitch_mm=pad_pitch_mm, description=description, tags=tags,
-    )
-    out, warnings = save_current_format(fp, out_dir)
-    return {"ok": True, "path": str(out), "pad_count": 2, "warnings": warnings}
+    """Two-terminal SMT passive (0402/0603/0805/1206/etc.) from dimensions.
+
+    Pads 1 (left) and 2 (right) lie on the X axis, ``pad_pitch_mm`` apart centre
+    to centre. ``body_length_mm`` and ``pad_length_mm`` run along X, from pad to
+    pad; ``body_width_mm`` and ``pad_width_mm`` run along Y.
+
+    Returns ``ok: false`` with ``error`` and writes nothing when a dimension is
+    not positive or the pads overlap or touch; else ``warnings``, one of them for
+    a body that does not reach the pads or sticks out past them.
+    """
+    try:
+        refuse_bad_dimensions(
+            body_length_mm=body_length_mm, body_width_mm=body_width_mm,
+            pad_length_mm=pad_length_mm, pad_width_mm=pad_width_mm, pad_pitch_mm=pad_pitch_mm)
+        fp = _twopad(
+            name=name, body_length_mm=body_length_mm, body_width_mm=body_width_mm,
+            pad_length_mm=pad_length_mm, pad_width_mm=pad_width_mm,
+            pad_pitch_mm=pad_pitch_mm, description=description, tags=tags,
+        )
+        saved = save_checked(fp, out_dir, body=(body_length_mm, body_width_mm))
+    except (ValueError, OSError) as exc:
+        return refused(exc)
+    if saved.errors:
+        return saved.refusal()
+    pose = body_pose_warnings(Rows(
+        span=pad_pitch_mm, pad_across=pad_length_mm, row_extent=pad_width_mm,
+        body_across=body_length_mm, body_along=body_width_mm,
+        across="body_length_mm, X", along="body_width_mm, Y"), CHIP)
+    return {"ok": True, "path": str(saved.path), "pad_count": 2,
+            "warnings": saved.warnings + pose}
 
 
 @mcp.tool()
@@ -57,15 +90,44 @@ def generate_footprint_soic(
     description: str = "",
     tags: str = "",
 ) -> dict:
-    """Dual-row SMT package (SOIC/SOP/MSOP/SSOP/TSSOP) from dimensions."""
-    fp = _soic(
-        name=name, pincount=pincount, pitch_mm=pitch_mm,
-        pad_length_mm=pad_length_mm, pad_width_mm=pad_width_mm,
-        pad_span_mm=pad_span_mm, body_length_mm=body_length_mm,
-        body_width_mm=body_width_mm, description=description, tags=tags,
-    )
-    out, warnings = save_current_format(fp, out_dir)
-    return {"ok": True, "path": str(out), "pad_count": pincount, "warnings": warnings}
+    """Dual-row SMT package (SOIC/SOP/MSOP/SSOP/TSSOP) from dimensions.
+
+    Pin 1 is upper left; pins run down the left row and up the right one. For a
+    no-lead DFN / SON use ``generate_footprint_qfn`` with ``sides=2``.
+
+      - ``pad_span_mm`` (X): centre to centre between the two rows.
+      - ``pad_length_mm`` (X) / ``pad_width_mm`` (Y): one pad.
+      - ``body_length_mm`` (X) is ACROSS the rows and ``body_width_mm`` (Y) ALONG
+        them. This is NOT the datasheet's length and width, and is the opposite
+        of ``generate_footprint_dip``: for an SOIC-8 of 4.9 x 3.9 mm pass
+        ``body_length_mm=3.9, body_width_mm=4.9``.
+
+    Returns ``ok: false`` with ``error`` and writes nothing when a dimension is
+    not positive, ``pincount`` is odd, or pads overlap or touch; else
+    ``warnings``, one of them for a body that does not sit between the rows.
+    """
+    try:
+        refuse_bad_dimensions(
+            pitch_mm=pitch_mm, pad_length_mm=pad_length_mm, pad_width_mm=pad_width_mm,
+            pad_span_mm=pad_span_mm, body_length_mm=body_length_mm, body_width_mm=body_width_mm)
+        fp = _soic(
+            name=name, pincount=pincount, pitch_mm=pitch_mm,
+            pad_length_mm=pad_length_mm, pad_width_mm=pad_width_mm,
+            pad_span_mm=pad_span_mm, body_length_mm=body_length_mm,
+            body_width_mm=body_width_mm, description=description, tags=tags,
+        )
+        saved = save_checked(fp, out_dir, body=(body_length_mm, body_width_mm))
+    except (ValueError, OSError) as exc:
+        return refused(exc)
+    if saved.errors:
+        return saved.refusal()
+    pose = body_pose_warnings(Rows(
+        span=pad_span_mm, pad_across=pad_length_mm,
+        row_extent=(pincount // 2 - 1) * pitch_mm + pad_width_mm,
+        body_across=body_length_mm, body_along=body_width_mm,
+        across="body_length_mm, X", along="body_width_mm, Y"), GULL_WING)
+    return {"ok": True, "path": str(saved.path), "pad_count": pincount,
+            "warnings": saved.warnings + pose}
 
 
 @mcp.tool()
@@ -81,19 +143,57 @@ def generate_footprint_qfn(
     ep_size_mm: float | None = None,
     description: str = "",
     tags: str = "",
+    sides: int | None = None,
+    body_size_y_mm: float | None = None,
+    ep_size_y_mm: float | None = None,
+    thermal_vias: bool = False,
 ) -> dict:
-    """Quad flat no-lead (QFN/DFN) from dimensions. Optional exposed thermal pad."""
-    fp = _qfn(
-        name=name, pincount=pincount, pitch_mm=pitch_mm,
-        pad_length_mm=pad_length_mm, pad_width_mm=pad_width_mm,
-        pad_span_mm=pad_span_mm, body_size_mm=body_size_mm,
-        ep_size_mm=ep_size_mm, description=description, tags=tags,
-    )
-    out, warnings = save_current_format(fp, out_dir)
+    """No-lead package from dimensions: QFN (four sides) or DFN / SON (two).
+
+    ``sides`` decides, never the pin count: 4 puts pads on all four sides, 2 on
+    the left and right only. PASS ``sides=2`` FOR A DFN OR SON. When omitted, the
+    package named in ``name``, then ``description``, decides (``DFN-8``,
+    ``WSON-6``: 2; ``QFN-16``: 4); with no such name it is 4, with a warning (and
+    so has a QFN of 8 pads or fewer, as some have two rows). The result says which
+    in ``sides``.
+
+    Pin 1 is upper left, numbering counter-clockwise; the exposed pad is
+    ``pincount + 1``. X runs from the left row to the right one, Y down a row.
+
+      - ``pad_span_mm``: centre to centre between opposite rows.
+      - ``pad_length_mm`` is across the body edge, ``pad_width_mm`` along it.
+      - ``body_size_mm`` / ``ep_size_mm``: X size of body and exposed pad, and Y
+        too unless ``body_size_y_mm`` (two-sided only) / ``ep_size_y_mm`` is given.
+      - ``thermal_vias``: plated holes in the exposed pad; a warning says when
+        they do not fit and were left out.
+
+    Not covered: a quad with unequal sides or a rectangular body. Returns
+    ``ok: false`` with ``error`` and writes nothing when a dimension is not
+    positive, the pads do not divide over the sides, or pads overlap or touch,
+    the exposed pad included; else ``warnings``, one of them for a body that does
+    not sit between the rows.
+    """
+    try:
+        refuse_bad_dimensions(
+            pitch_mm=pitch_mm, pad_length_mm=pad_length_mm, pad_width_mm=pad_width_mm,
+            pad_span_mm=pad_span_mm, body_size_mm=body_size_mm, body_size_y_mm=body_size_y_mm,
+            ep_size_mm=ep_size_mm, ep_size_y_mm=ep_size_y_mm)
+        sides, notes = no_lead_sides(sides, pincount, name, description)
+        body = (body_size_mm, body_size_mm if body_size_y_mm is None else body_size_y_mm)
+        fp, pose = no_lead(NoLead(
+            pincount=pincount, pitch=pitch_mm, pad_length=pad_length_mm,
+            pad_width=pad_width_mm, pad_span=pad_span_mm, body_x=body[0], body_y=body[1],
+            ep_x=ep_size_mm, ep_y=ep_size_y_mm, thermal_vias=thermal_vias,
+        ), sides, name=name, description=description, tags=tags)
+        saved = save_checked(fp, out_dir, body=body)
+    except (ValueError, OSError) as exc:
+        return refused(exc)
+    if saved.errors:
+        return saved.refusal()
     return {
-        "ok": True, "path": str(out),
-        "pad_count": pincount + (1 if ep_size_mm else 0),
-        "warnings": warnings,
+        "ok": True, "path": str(saved.path),
+        "pad_count": pincount + (1 if ep_size_mm else 0), "sides": sides,
+        "warnings": notes + saved.warnings + pose,
     }
 
 
@@ -126,9 +226,11 @@ def generate_footprint_bga(
         grid + 1 mm, a guess: pass the datasheet's body.
 
     Not covered: staggered grids, different X / Y pitch, mixed land sizes.
-    Returns ``ok: false`` with ``error`` on bad input; else ``resolved`` and
-    ``warnings``.
+    Returns ``ok: false`` with ``error`` and writes nothing on bad input or on
+    pads that touch; else ``resolved`` and ``warnings``.
     """
+    length = body_length_mm if body_length_mm is not None else (cols - 1) * pitch_mm + 1.0
+    width = body_width_mm if body_width_mm is not None else (rows - 1) * pitch_mm + 1.0
     try:
         fp = _bga(
             name=name, rows=rows, cols=cols, pitch_mm=pitch_mm,
@@ -137,13 +239,14 @@ def generate_footprint_bga(
             depopulated_balls=depopulated_balls,
             description=description, tags=tags,
         )
-    except ValueError as exc:
-        return {"ok": False, "error": str(exc), "path": None, "pad_count": 0}
-    out, warnings = save_current_format(fp, out_dir)
+        saved = save_checked(fp, out_dir, body=(length, width))
+    except (ValueError, OSError) as exc:
+        return refused(exc)
+    if saved.errors:
+        return saved.refusal()
+    warnings = saved.warnings
     depopulated = {d.strip().upper() for d in depopulated_balls or []}
     pad = pad_diameter_mm if pad_diameter_mm is not None else 0.75 * ball_diameter_mm
-    length = body_length_mm if body_length_mm is not None else (cols - 1) * pitch_mm + 1.0
-    width = body_width_mm if body_width_mm is not None else (rows - 1) * pitch_mm + 1.0
     if ball_diameter_mm >= pitch_mm:
         warnings.append(f"ball diameter {ball_diameter_mm} mm >= pitch {pitch_mm} mm: "
                         f"adjacent balls would touch")
@@ -153,7 +256,8 @@ def generate_footprint_bga(
         warnings.append(f"body {length:g} x {width:g} mm does not cover the pads; "
                         f"check the length (X) / width (Y) order")
     return {
-        "ok": True, "path": str(out), "pad_count": rows * cols - len(depopulated),
+        "ok": True, "path": str(saved.path),
+        "pad_count": rows * cols - len(depopulated),
         "resolved": {
             "pad_diameter_mm": round(pad, 4), "pad_gap_mm": round(pitch_mm - pad, 4),
             "body_length_mm": length, "body_width_mm": width,
@@ -179,10 +283,9 @@ def generate_footprint_dip(
 ) -> dict:
     """Through-hole dual in-line package (DIP/PDIP/CDIP/SDIP) from dimensions.
 
-    The only **through-hole** parametric generator on the MCP surface — the
-    others (``generate_footprint_twopad`` / ``_soic`` / ``_qfn`` / ``_bga``)
-    are all SMT. Emits two rows of round ``thru_hole`` pads (pin 1 rectangular, KiCad
-    library convention), a F.Fab body outline and an IPC-7351 courtyard.
+    The only **through-hole** parametric generator. Emits two rows of round
+    ``thru_hole`` pads (pin 1 rectangular, KiCad library convention), a F.Fab body
+    outline and an IPC-7351 courtyard.
 
     Reach for this only when the KiCad catalog lacks the land you need. The
     stock ``Package_DIP`` library already covers industry-standard 0.1" DIPs
@@ -206,11 +309,12 @@ def generate_footprint_dip(
         body exactly (10.16 x 6.35); pass datasheet values for anything else.
 
     Does NOT do: 3D model attachment (see ``attach_3d_model``), symbol
-    generation (see ``generate_part``), socket/wave-solder clearance tuning, or
-    SIP/ZIP single-row parts (use ``generate_connector`` for pin headers).
+    generation (see ``generate_part``), or SIP/ZIP single-row parts (use
+    ``generate_connector`` for pin headers).
 
-    Returns the resolved geometry alongside the path so the caller can verify
-    what was actually built without re-parsing the ``.kicad_mod``.
+    Returns the ``resolved`` geometry and ``warnings`` (one for a body that does
+    not sit between the rows), or ``ok: false`` with ``error`` and no file when a
+    dimension is not positive or pads overlap or touch.
     """
     resolved_length = (
         body_length_mm if body_length_mm is not None
@@ -221,6 +325,9 @@ def generate_footprint_dip(
         else row_spacing_mm - 1.27
     )
     try:
+        refuse_bad_dimensions(
+            pitch_mm=pitch_mm, row_spacing_mm=row_spacing_mm, pad_diameter_mm=pad_diameter_mm,
+            drill_diameter_mm=drill_diameter_mm)
         fp = _dip(
             name=name, pincount=pincount, pitch_mm=pitch_mm,
             row_spacing_mm=row_spacing_mm,
@@ -229,16 +336,24 @@ def generate_footprint_dip(
             body_length_mm=resolved_length, body_width_mm=resolved_width,
             description=description, tags=tags,
         )
-    except ValueError as exc:
-        return {"ok": False, "error": str(exc), "path": None, "pad_count": 0}
-    out, warnings = save_current_format(fp, out_dir)
+        refuse_bad_dimensions(body_length_mm=resolved_length, body_width_mm=resolved_width)
+        saved = save_checked(fp, out_dir, body=(resolved_width, resolved_length))
+    except (ValueError, OSError) as exc:
+        return refused(exc)
+    if saved.errors:
+        return saved.refusal()
+    pose = body_pose_warnings(Rows(
+        span=row_spacing_mm, pad_across=pad_diameter_mm,
+        row_extent=(pincount // 2 - 1) * pitch_mm + pad_diameter_mm,
+        body_across=resolved_width, body_along=resolved_length,
+        across="body_width_mm, X", along="body_length_mm, Y"), THROUGH_HOLE)
     return {
         "ok": True,
-        "path": str(out),
+        "path": str(saved.path),
         "pad_count": pincount,
         "pad_type": "thru_hole",
         "mount": "tht",
-        "warnings": warnings,
+        "warnings": saved.warnings + pose,
         "resolved": {
             "pincount": pincount,
             "pitch_mm": pitch_mm,
@@ -269,12 +384,12 @@ def check_mount_agreement(
 
     **Catches:** mount-class disagreement (``tht`` vs ``smd``) between the
     MPN's package and the footprint actually assigned — always checked,
-    reported as ``severity: "error"``. Under ``strict_package=True`` it also
-    reports package-family/size drift (``SOIC-8`` vs ``DIP-8``, ``0402`` vs
-    ``0805``) as ``severity: "warning"``; that is off by default because KiCad
-    library naming is not fully normalized and the false-positive rate is real.
+    reported as ``severity: "error"``, as is a pin-count mismatch. Under
+    ``strict_package=True`` it also reports package-family/size drift
+    (``SOIC-8`` vs ``DIP-8``, ``0402`` vs ``0805``) as ``severity: "warning"``;
+    that is off by default because KiCad library naming is not normalized.
 
-    **Does NOT catch:** pin-count or pinout mismatch, pad-size adequacy,
+    **Does NOT catch:** pinout mismatch, pad-size adequacy,
     thermal-pad presence, height/keep-out violations, or a wrong-but-same-mount
     part. It also cannot judge a part with no MPN and no package — those land
     in ``unknown``, never in ``mismatches``. A clean result means "nothing
@@ -311,18 +426,25 @@ def fetch_footprint(
     backend: str | None = None,
     manufacturer: str | None = None,
     timestamp: str | None = None,
+    ul_bundle: str | None = None,
+    cern_part: str | None = None,
 ) -> dict:
-    """Fetch a footprint by part number from an external backend into a .pretty library.
+    """Fetch a footprint by part number from a part database into a .pretty library.
 
-    Dispatches to a registered FootprintBackend (Phase 10d). When ``backend``
-    is omitted, tries the default order (lcsc → digikey → ultralibrarian) and
-    adopts the first success. Results land as owned outputs in ``pretty_dir``
+    When ``backend`` is omitted, tries the default order (kicad_builtin → cern →
+    lcsc → digikey → ultralibrarian) and adopts the first footprint. Results land as
+    owned outputs in ``pretty_dir``
     (a ``.pretty`` library) alongside a ``<part>.provenance.json`` sidecar
     recording source + part + timestamp.
 
-    Backends: ``lcsc`` (no key — EasyEDA), ``digikey`` / ``ultralibrarian``
+    Backends: ``kicad_builtin`` (KiCad's installed libraries, offline; only
+    when the part number proves the package), ``cern`` (CERN's KiCad libraries,
+    no key, by order code; when it refuses a part drawn in several ways, pass one of
+    the entries it names as ``cern_part``), ``lcsc`` (no key — EasyEDA
+    community CAD, exact part number only), ``digikey`` / ``ultralibrarian``
     (need DIGIKEY_CLIENT_ID/SECRET; UL bundles via DigiKey's distributor
-    integration, or pass a pre-downloaded bundle path). (``snapeda`` is
+    integration). ``ul_bundle`` is the path of an Ultra Librarian export (dir or
+    .zip) for this part: it is asked first and needs no key or network. (``snapeda`` is
     retired — an unverified stub, no longer registered; see SR-251.)
 
     ``timestamp`` is recorded verbatim in provenance; omit for a reproducible
@@ -332,6 +454,7 @@ def fetch_footprint(
     result = _fetch_footprint(
         part_number, pretty_dir,
         backend=backend, manufacturer=manufacturer, timestamp=timestamp,
+        extra={k: v for k, v in (("ul_bundle", ul_bundle), ("cern_part", cern_part)) if v},
     )
     return result.to_dict()
 

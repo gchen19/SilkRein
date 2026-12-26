@@ -31,6 +31,14 @@ condition this module does not run, so every ``clearance`` / ``hole_clearance``
 EVERY pair. That can refuse a site KiCad would accept, never the reverse. The
 rules used are returned (:meth:`SiteRules.as_dict`) so the caller sees them.
 
+**Two rules it does know** (#885), the pad-only ones a build writes
+(:mod:`silkrein.core.authoring.component_hole_rule`), at any value but with exactly
+the build's name, constraint and condition. The reader is the one every via placer uses
+(:mod:`silkrein.core.authoring.hole_room`). ``pad_hole_to_hole`` is between two pad
+holes, so no via is held to it. ``pad_hole_to_track`` is held beside a component pad
+only, and there both ways round: the pad's hole to the via's copper and the via's
+hole to the pad's copper. A rule of either name that was edited is a rule like any other.
+
 Every check keeps a small margin (:data:`MARGIN_MM`) above the floor: DRC works
 in integer nanometres and the emitted coordinates are rounded to 0.1 µm.
 """
@@ -54,6 +62,7 @@ from silkrein.core.analysis.pdn_parse import (
     _rotate,
     zone_copper_polygons,
 )
+from silkrein.core.authoring.hole_room import dru_minima, takes_a_lead
 from silkrein.core.copper_geometry import read_board_copper
 from silkrein.core.copper_raster import arc_points
 from silkrein.core.pad_copper import iter_file_pad_copper
@@ -68,11 +77,6 @@ _DEFAULT_HOLE_TO_HOLE_MM = 0.25
 _DEFAULT_HOLE_CLEARANCE_MM = 0.25
 _DEFAULT_EDGE_CLEARANCE_MM = 0.5
 
-_DRU_RE = re.compile(
-    r"\(constraint\s+(clearance|hole_to_hole|hole_clearance|edge_clearance)\s+"
-    r"\(min\s+([\d.]+)\s*(mm|mil|um)?\s*\)")
-_UNIT_MM = {None: 1.0, "mm": 1.0, "mil": 0.0254, "um": 0.001}
-
 
 @dataclass(frozen=True)
 class SiteRules:
@@ -86,6 +90,12 @@ class SiteRules:
     patterns: tuple = ()                                        # (pattern, class)
     assignments: dict = field(default_factory=dict)             # net → [class]
     source: str = "default"
+    #: the build's ``pad_hole_to_track``, 0.0 where the file has none (#885)
+    pad_hole_to_track_mm: float = 0.0
+
+    def hole_clearance(self, component_pad: bool) -> float:
+        """Hole to foreign copper, between a via and a component pad or anything else."""
+        return max(self.hole_clearance_mm, self.pad_hole_to_track_mm if component_pad else 0.0)
 
     def net_clearance(self, net: str | None) -> float:
         """The netclass clearance of ``net`` (max over every class it is in)."""
@@ -104,6 +114,7 @@ class SiteRules:
                 "min_clearance_mm": self.clearance_mm,
                 "hole_to_hole_mm": self.hole_to_hole_mm,
                 "hole_clearance_mm": self.hole_clearance_mm,
+                "component_pad_hole_clearance_mm": self.hole_clearance(True),
                 "edge_clearance_mm": self.edge_clearance_mm}
 
 
@@ -114,19 +125,6 @@ def _pro_rules(pro: Path) -> tuple[dict, dict] | None:
         return None
     rules = ((data.get("board") or {}).get("design_settings") or {}).get("rules") or {}
     return rules, data.get("net_settings") or {}
-
-
-def _dru_minima(dru: Path) -> dict[str, float]:
-    """The largest minimum of each constraint kind anywhere in ``dru``."""
-    try:
-        text = dru.read_text(errors="replace")
-    except OSError:
-        return {}
-    out: dict[str, float] = {}
-    for kind, val, unit in _DRU_RE.findall(text):
-        mm = float(val) * _UNIT_MM[unit or None]
-        out[kind] = max(out.get(kind, 0.0), mm)
-    return out
 
 
 def _assignments(ns: dict) -> dict[str, list[str]]:
@@ -142,13 +140,13 @@ def read_site_rules(pcb_path: Path | str) -> SiteRules:
     ``.kicad_dru`` beside ``pcb_path``; KiCad's defaults where there are none."""
     pcb = Path(pcb_path)
     got = _pro_rules(pcb.with_suffix(".kicad_pro"))
-    dru = _dru_minima(pcb.with_suffix(".kicad_dru"))
+    dru, pad_track = dru_minima(pcb.with_suffix(".kicad_dru"))
     if got is None:
         rules, ns, source = {}, {}, "default"
     else:
         rules, ns = got
         source = "project"
-    if dru:
+    if dru or pad_track:
         source += "+dru"
 
     def floor(key: str, default: float, dru_kind: str) -> float:
@@ -171,7 +169,7 @@ def read_site_rules(pcb_path: Path | str) -> SiteRules:
                                 "edge_clearance"),
         default_class_clearance_mm=classes.get("Default", _DEFAULT_CLEARANCE_MM),
         class_clearance_mm=classes, patterns=patterns, assignments=_assignments(ns),
-        source=source)
+        source=source, pad_hole_to_track_mm=pad_track)
 
 
 # --- candidate order ---------------------------------------------------------
@@ -285,6 +283,7 @@ class _Hole:
     r: float          # drill radius (the larger half-axis of an oval)
     net: str | None
     what: str
+    component: bool = False    # a component pad's (see :func:`_takes_a_lead`)
 
 
 @dataclass
@@ -295,6 +294,17 @@ class _Cu:
     what: str
     dist: object
     bbox: tuple
+    component: bool = False
+
+
+def _drill_sizes(pad) -> list[float]:
+    """The hole's own sizes: one for a round hole, two for a slot, none without a hole."""
+    return [float(v) for v in (sexpr.first(pad, "drill") or [])[1:] if isinstance(v, (int, float))]
+
+
+def _takes_a_lead(pad) -> bool:
+    """Whether ``pad_hole_to_track`` covers the file's ``pad`` node."""
+    return takes_a_lead(str(pad[2]), max(_drill_sizes(pad), default=0.0))
 
 
 class SiteChecker:
@@ -336,7 +346,7 @@ class SiteChecker:
         r = self.rules
         #: no foreign item farther than this from a site can matter to it
         self._reach = self.r_cu + MARGIN_MM + max(
-            r.clearance_mm, r.hole_clearance_mm, r.default_class_clearance_mm,
+            r.clearance_mm, r.hole_clearance(True), r.default_class_clearance_mm,
             *r.class_clearance_mm.values(), 0.0)
 
     # -- reading ---------------------------------------------------------
@@ -391,16 +401,15 @@ class SiteChecker:
             bbox = (cu.rect.cx - hx, cu.rect.cy - hy, cu.rect.cx + hx, cu.rect.cy + hy)
             if cu.primitives or cu.outline:
                 bbox = (-math.inf, -math.inf, math.inf, math.inf)
+            component = _takes_a_lead(pad)
             if layers:
-                self.copper.append(_Cu(net, layers, what, cu.distance, bbox))
-            drill = sexpr.first(pad, "drill")
-            if drill is not None:
-                nums = [float(v) for v in drill[1:] if isinstance(v, (int, float))]
-                if nums and max(nums) > 0:
-                    fx, fy, frot = parse_at(fp)
-                    px, py, _ = parse_at(pad)
-                    wx, wy = _rotate(px, py, -frot)
-                    self.holes.append(_Hole(fx + wx, fy + wy, max(nums) / 2.0, net, what))
+                self.copper.append(_Cu(net, layers, what, cu.distance, bbox, component))
+            nums = _drill_sizes(pad)
+            if nums and max(nums) > 0:
+                fx, fy, frot = parse_at(fp)
+                px, py, _ = parse_at(pad)
+                wx, wy = _rotate(px, py, -frot)
+                self.holes.append(_Hole(fx + wx, fy + wy, max(nums) / 2.0, net, what, component))
 
     def _read_foreign_zone(self, zone, net: str | None) -> None:
         """Another net's pour is an obstacle where it is copper: its stored
@@ -479,7 +488,7 @@ class SiteChecker:
             if dist - rh - h.r < rules.hole_to_hole_mm + m:
                 return f"hole_to_hole: {h.what}"
             if h.net != self.reference_net and (
-                    dist - rc - h.r < rules.hole_clearance_mm + m):
+                    dist - rc - h.r < rules.hole_clearance(h.component) + m):
                 return f"hole_clearance: {h.what}"
         for px, py in placed:
             if math.hypot(x - px, y - py) - 2 * rh < rules.hole_to_hole_mm + m:
@@ -497,7 +506,7 @@ class SiteChecker:
             d = c.dist(x, y)
             if d - rc < rules.pair_clearance(self.reference_net, c.net) + m:
                 return f"clearance: {c.what}"
-            if d - rh < rules.hole_clearance_mm + m:
+            if d - rh < rules.hole_clearance(c.component) + m:
                 return f"hole_clearance: {c.what}"
         return None
 

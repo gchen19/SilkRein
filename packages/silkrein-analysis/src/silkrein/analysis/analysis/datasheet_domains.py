@@ -21,6 +21,7 @@ from silkrein.analysis.analysis.pin_voltage import (
     _limit_tables,
     _part_names,
     _supply_voltage,
+    table_notes,
 )
 from silkrein.core.pin_limits import (
     NO_SUPPLY,
@@ -84,10 +85,11 @@ def datasheet_domains(graph: NetGraph, pin_limits=None, pin_limits_dir=None, *, 
     """``({(ref, pin): PinDomain}, report)`` for every pin a table decides, on
     the parts not in ``exclude``. Both are empty when no table is asked for.
 
-    ``report`` is ``{datasheet_pins, datasheet_skipped, datasheet_problems}``:
-    the pins decided and by which table, those whose named supply has no rail
-    of known voltage (they keep the domain read from names), and the files
-    that could not be used."""
+    ``report`` is ``{datasheet_pins, datasheet_skipped, datasheet_problems,
+    datasheet_warnings}``: the pins decided and by which table, those whose named
+    supply has no rail of known voltage (they keep the domain read from names), the
+    files that could not be used, and the tables that decided nothing because no part
+    is known to be theirs (#695)."""
     if pin_limits is None and pin_limits_dir is None:
         return {}, {}
     tables, problems = _limit_tables(pin_limits, pin_limits_dir)
@@ -118,7 +120,8 @@ def datasheet_domains(graph: NetGraph, pin_limits=None, pin_limits_dir=None, *, 
             used.append({"ref": ref, "pin": pin, "io_supply": supply, "mpn": table.mpn,
                          "match": how, "reviewed": table.reviewed})
     return out, {"datasheet_pins": used, "datasheet_skipped": skipped,
-                 "datasheet_problems": problems}
+                 "datasheet_problems": problems,
+                 "datasheet_warnings": table_notes(graph, tables)}
 
 
 def unsupplied_candidates(v_max: float | None, others: list[dict[float, str]],

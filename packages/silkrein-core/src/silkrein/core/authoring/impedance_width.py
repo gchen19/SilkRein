@@ -1,7 +1,7 @@
 """SR-2555 — solve single-ended trace WIDTH on a stackup that does not move.
 
-``board.impedance_solve: "width"`` (default ``"height"``). The default
-back-solves dielectric heights at a fixed width
+``board.impedance_solve: "width"``, the default (#831). ``"height"``, the default
+before, back-solves dielectric heights at a fixed width
 (:func:`.board_spec_impedance.solve_impedance_stackup`), which hits the target
 on a laminate no fab lists. Here the stackup is held as published — the fab's
 default entry, the one ``board.fab_stackup`` names, or the spec's own list —
@@ -20,12 +20,16 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from .fab_capabilities import fab_floor, sourced_floor
+
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from .board_spec_model import BoardSpec, DesignRules
 
 SOLVE_MODES = ("height", "width")
+#: What a spec that states no ``impedance_solve`` gets (#831).
+DEFAULT_SOLVE_MODE = "width"
 
 #: The layer an impedance ``.kicad_dru`` rule with no ``(layer …)`` clause was
 #: solved for — every rule written before SR-3162, and every F.Cu target since.
@@ -50,8 +54,8 @@ def dru_layer_clause(layer: str | None) -> str:
 
 
 def holds_stackup(board) -> bool:
-    """True when ``board`` asked for widths on a fixed stackup."""
-    return getattr(board, "impedance_solve", "height") == "width"
+    """True when ``board``'s widths are solved on a fixed stackup (the default)."""
+    return getattr(board, "impedance_solve", DEFAULT_SOLVE_MODE) == "width"
 
 
 def back_solves_heights(board) -> bool:
@@ -61,11 +65,11 @@ def back_solves_heights(board) -> bool:
 
 
 def parse_impedance_solve(raw: dict) -> str:
-    """``board.impedance_solve`` from a spec dict. ``"width"`` without
+    """``board.impedance_solve`` from a spec dict. A stated ``"width"`` without
     ``controlled_impedance`` is refused: nothing would be solved."""
     mode = raw.get("impedance_solve")
     if mode is None:
-        return "height"
+        return DEFAULT_SOLVE_MODE
     if mode not in SOLVE_MODES:
         msg = f"board.impedance_solve must be one of {list(SOLVE_MODES)}, got {mode!r}"
         raise ValueError(msg)
@@ -80,9 +84,7 @@ def width_floor(board: BoardSpec, dr: DesignRules) -> tuple[float, str]:
     track and the board's own rule, as :func:`.net_settings._netclass_floors`."""
     from .board_spec_fabs import get_fab_profile
     profile = get_fab_profile(board.fab_profile)
-    if dr.min_track_width_mm > profile.min_track_width_mm:
-        return dr.min_track_width_mm, "board.design_rules.min_track_width_mm"
-    return profile.min_track_width_mm, f"fab profile {profile.key} min_track_width_mm"
+    return sourced_floor(profile, "min_track_width_mm", dr.min_track_width_mm)
 
 
 def _no(record: dict, status: str, reason: str, **extra) -> dict:
@@ -178,7 +180,8 @@ def solve_target(stack, record: dict, floor_mm: float, floor_source: str) -> dic
         reason = (f"{z0:g} ohm on {layer} needs a {width:g} mm trace, below the "
                   f"{floor_mm:g} mm floor ({floor_source})")
         if at_floor is not None:
-            reason += f"; the floor width is {at_floor:g} ohm, the highest this layer reaches"
+            reason += (f"; the nearest that can be made is the floor width, {floor_mm:g} mm, "
+                       f"which is {at_floor:g} ohm, the highest this layer reaches")
         if bad:
             reason += f" ({'; '.join(bad)}, so the needed width is an estimate)"
         return _no(record, "below_width_floor", reason, required_width_mm=width,
@@ -194,6 +197,24 @@ def solve_target(stack, record: dict, floor_mm: float, floor_source: str) -> dic
             "error_pct": round(100.0 * (achieved / z0 - 1.0), 3),
             "analysis_z0_ohm": _analysis_z0(stack, layer, width),
             "model": _model_block(geo, width)}
+
+
+def _ways_out(board: BoardSpec, rec: dict) -> dict:
+    """``rec``, and for a width under the floor what would meet the target: the
+    board's own track rule where the fab makes a finer one, a stackup with more
+    dielectric under the layer, or the height solve."""
+    if rec["status"] != "below_width_floor":
+        return rec
+    from .board_spec_fabs import get_fab_profile
+    profile = get_fab_profile(board.fab_profile)
+    fab_min, need, ways = fab_floor(profile, "min_track_width_mm"), rec["required_width_mm"], []
+    if fab_min <= need + 1e-9:
+        ways.append(f"board.design_rules.min_track_width_mm: {need:g} ({profile.key}'s fab "
+                    f"makes {fab_min:g} mm; the floor is this board's own rule)")
+    ways += ["a board.fab_stackup with more dielectric under this layer",
+             "impedance_solve: 'height' with a width_mm (a custom stackup)"]
+    return {**rec, "fab_min_track_width_mm": fab_min,
+            "reason": f"{rec['reason']}. What would meet it: {'; or '.join(ways)}"}
 
 
 def _held_stackup(board: BoardSpec) -> dict:
@@ -231,8 +252,10 @@ def _warnings_for(rec: dict, tolerance_pct: float) -> list[str]:
     if asked is not None and abs(float(asked) - rec["width_mm"]) > 5e-4:
         out.append(
             f"impedance target {net!r}: width_mm {float(asked):g} is not used "
-            f"(impedance_solve 'width'); {rec['width_mm']:g} mm gives "
-            f"{rec['achieved_z0_ohm']:g} ohm on {rec['layer']}")
+            f"(impedance_solve 'width', the default, keeps the stackup and solves the "
+            f"width); {rec['width_mm']:g} mm gives {rec['achieved_z0_ohm']:g} ohm on "
+            f"{rec['layer']}. impedance_solve: 'height' keeps {float(asked):g} mm and "
+            f"changes the dielectric heights, which is a custom stackup")
     read = rec["analysis_z0_ohm"]
     if read is None or abs(read / rec["z0_ohm"] - 1.0) * 100.0 > tolerance_pct:
         out.append(
@@ -277,7 +300,7 @@ def solve_impedance_widths(board: BoardSpec, *,
                 "the net already has a target, and a net class holds one width")))
         else:
             seen.add(rec["net"])
-            targets.append(solve_target(stack, rec, floor, source))
+            targets.append(_ways_out(board, solve_target(stack, rec, floor, source)))
 
     held = _held_stackup(board)
     warnings = [w for rec in targets for w in _warnings_for(rec, _CI_TOLERANCE_PCT)]
@@ -287,7 +310,7 @@ def solve_impedance_widths(board: BoardSpec, *,
             f"{held['fab_profile']} publishes (source: {held['source']}); name one "
             f"with board.fab_stackup")
     total = sum(ly.thickness_mm for ly in stackup)
-    profile = get_fab_profile(board.fab_profile)
+    thinnest = fab_floor(get_fab_profile(board.fab_profile), "min_board_thickness_mm")
     return {
         "solve": "width",
         "feasible": all(t["feasible"] for t in targets),
@@ -295,8 +318,8 @@ def solve_impedance_widths(board: BoardSpec, *,
         "stackup": stackup,
         "base_thickness_mm": round(total, 4),
         "thickness_mm": round(total, 4),
-        "manufacturable_thickness": total >= profile.min_board_thickness_mm - 1e-9,
-        "min_board_thickness_mm": profile.min_board_thickness_mm,
+        "manufacturable_thickness": total >= thinnest - 1e-9,
+        "min_board_thickness_mm": thinnest,
         "targets": targets,
         "warnings": warnings,
     }

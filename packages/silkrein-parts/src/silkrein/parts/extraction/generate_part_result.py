@@ -9,6 +9,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from silkrein.parts.extraction.bench_cost import usage_usd
+from silkrein.parts.extraction.model_config import DEFAULT_EXTRACTION_MODEL
+
 # Part-number prefix → manufacturer string for the datasheet resolver.
 # Order matters: longer / more-specific prefixes are checked first inside
 # :func:`infer_manufacturer`.  These don't have to be exhaustive — wrong
@@ -160,28 +163,16 @@ def _slugify_part_number(part_number: str) -> str:
 # --- token cost estimation -------------------------------------------------
 
 
-# Opus 4.7 list prices (USD per million tokens) as of 2026-05.  Updated
-# alongside Anthropic pricing changes.  Used only for the estimated-cost
-# field in the result — the authoritative dollar number comes from the
-# customer's bill, not from us.
-_OPUS_47_INPUT_USD_PER_MTOK = 15.0
-_OPUS_47_OUTPUT_USD_PER_MTOK = 75.0
-_OPUS_47_CACHE_READ_USD_PER_MTOK = 1.5     # 10% of input
-_OPUS_47_CACHE_CREATE_USD_PER_MTOK = 18.75  # 1.25× input
-
-
 def _estimate_cost_usd(
     *, input_tokens: int, output_tokens: int,
     cache_read_tokens: int, cache_creation_tokens: int,
+    model: str = DEFAULT_EXTRACTION_MODEL,
 ) -> float:
-    """Rough USD estimate at Opus 4.7 list pricing. Not authoritative —
-    the agent should treat this as "order of magnitude" not "billing line"."""
-    return (
-        input_tokens * _OPUS_47_INPUT_USD_PER_MTOK
-        + output_tokens * _OPUS_47_OUTPUT_USD_PER_MTOK
-        + cache_read_tokens * _OPUS_47_CACHE_READ_USD_PER_MTOK
-        + cache_creation_tokens * _OPUS_47_CACHE_CREATE_USD_PER_MTOK
-    ) / 1_000_000
+    """What the passes cost at the list price of ``model``, by the bench's price
+    table. An estimate: the bill is the authority."""
+    return usage_usd(
+        model, input_tokens=input_tokens, output_tokens=output_tokens,
+        cache_read_tokens=cache_read_tokens, cache_creation_tokens=cache_creation_tokens)
 
 
 # --- result type -----------------------------------------------------------
@@ -227,6 +218,9 @@ class GeneratePartResult:
     # BankingReport.to_dict() payload — ordered ``banks`` with per-bank side
     # assignments, ``port_groups``, ``other_pins`` (rule misses), ``counts``.
     banks: Optional[dict] = None
+    # number -> the datasheet's name, for the pins drawn under another one: an
+    # op-amp's IN1- is drawn as "-" (SymbolBuildResult.pin_renames).
+    pin_renames: dict[str, str] = field(default_factory=dict)
     # Structured manufacturability/fidelity verdict for the emitted footprint
     # (issue SR-86). Aggregates the graphics-aware validator (pad overlaps,
     # missing courtyard, silk-over-pad, missing copper) and kicad-cli DRC
@@ -240,6 +234,13 @@ class GeneratePartResult:
     # were calculated from its package drawing per IPC-7351 — density level,
     # every input, each fillet achieved (``land_pattern_calc`` report).
     land_pattern: dict | None = None
+    # #575: was this part confirmed against anything? One answer for a caller who
+    # would otherwise have to combine ok, fidelity and compliance:
+    #   {"status": "confirmed" | "unconfirmed" | "contradicted",
+    #    "reasons": [str], "reference": {...} | None}
+    # ``contradicted`` also sets ok=False; ``unconfirmed`` does not, it says a
+    # person has to compare the part with the datasheet.
+    verification: dict | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -268,6 +269,8 @@ class GeneratePartResult:
             "error": self.error,
             "fidelity": self.fidelity,
             "banks": self.banks,
+            "pin_renames": dict(self.pin_renames),
             "compliance": self.compliance,
             "land_pattern": self.land_pattern,
+            "verification": self.verification,
         }

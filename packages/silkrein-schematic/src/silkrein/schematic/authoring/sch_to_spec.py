@@ -27,6 +27,7 @@ from pathlib import Path
 from silkrein.core import sexpr
 from silkrein.core.authoring.netlist_partition import export_netlist
 from silkrein.core.legacy_schematic import is_legacy_schematic
+from silkrein.core.schematic_upgrade import current_format_text
 
 from .sch.sheets_block import sheets_block_from_netlist
 from .sch_extractor import (
@@ -200,7 +201,7 @@ def _file_symbols(sch: Path, blocks: dict[str, str], conflicts: set[str],
     another of the same ``lib_id`` on the sheet) gets the id ``<lib>:<lib_name>``
     and its block is renamed to match, so two variants stay two symbols.
     """
-    embedded = _extract_lib_symbol_blocks(sch.read_text()) if lib_symbols else {}
+    embedded = _extract_lib_symbol_blocks(current_format_text(sch)) if lib_symbols else {}
     out: dict[str, tuple[str, int]] = {}
     for sym in sexpr.load(sch)[1:]:
         if not isinstance(sym, list) or sexpr.tag_of(sym) != "symbol":
@@ -212,7 +213,8 @@ def _file_symbols(sch: Path, blocks: dict[str, str], conflicts: set[str],
         variant = _lit(sym, "lib_name")
         if variant and variant in embedded:
             lib = lib_id.split(":", 1)[0] if ":" in lib_id else ""
-            sid = f"{lib}:{variant}" if lib else variant
+            # A KiCad 5.99 sheet writes the library into the lib_name too.
+            sid = variant if ":" in variant or not lib else f"{lib}:{variant}"
             block = embedded[variant].replace(f'(symbol "{variant}"', f'(symbol "{sid}"', 1)
         if block is not None and blocks.setdefault(sid, block) != block:
             conflicts.add(sid)
@@ -228,6 +230,20 @@ def _spec_net_name(raw: str, taken: set[str]) -> str:
         name = raw[1:]
     taken.add(name)
     return name
+
+
+def root_sheet_warnings(parts: list[dict]) -> list[str]:
+    """#767 — a read that leaves root-sheet parts on ``sheet: None`` beside named
+    sheets rebuilds flat: ``build_project`` takes its hierarchy path only when every
+    part names a sheet. One warning for that shape, else ``[]``."""
+    named = {p["sheet"] for p in parts if p.get("sheet") is not None}
+    root = sum(1 for p in parts if p.get("sheet") is None)
+    if not named or not root:
+        return []
+    return [(f"{root} part(s) are drawn on the root sheet and carry `sheet: null` beside "
+             f"{len(named)} named sheet(s): build_project draws such a spec as ONE flat "
+             "sheet and warns `sheets flattened`. Give those parts a sheet name to "
+             "rebuild the hierarchy")]
 
 
 def spec_from_netlist(root_sch: Path | str, nl: ET.Element, *,
@@ -397,6 +413,7 @@ def sch_to_spec(sch_path: Path | str, *, nets_from: str = "kicad", hierarchy: bo
         if pose_keys == "sch":
             _to_sch_pose_keys(spec)
 
+    warnings += root_sheet_warnings(spec.get("parts") or [])
     if nl is None:
         report = {"checked": False, "reason": oracle_reason}
         if nets_from == "drawing":

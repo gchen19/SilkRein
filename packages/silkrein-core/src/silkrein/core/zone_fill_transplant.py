@@ -452,8 +452,9 @@ def refill_and_drc(cli, board: Path | str, *, baseline: Path | str | None,
     """The after-DRC of a board some router or repair wrote, refilled first when
     ``refill`` (kicad-cli DRC is zone-blind on an unfilled pour, SR-1450) and with
     ``baseline``'s fill kept wherever the refill only jittered it. Returns the DRC
-    result and the keys the caller reports: ``refill_renetted_vias`` (SR-1753) and
-    ``zone_fill_transplant``, each only when there is something to say."""
+    result and the keys the caller reports: ``refill_renetted_vias`` (SR-1753),
+    ``refill_zone_ids`` (#661), ``zone_fill_transplant`` and ``refill_failed``, each only
+    when there is something to say."""
     board = Path(board)
 
     def drc():
@@ -468,8 +469,14 @@ def refill_and_drc(cli, board: Path | str, *, baseline: Path | str | None,
     renet = getattr(res, "renetted_vias", None)
     if renet:
         extra["refill_renetted_vias"] = renet
+    ids = getattr(res, "zone_ids", None)
+    if ids:
+        extra["refill_zone_ids"] = ids
     if tr is not None:
         extra["zone_fill_transplant"] = tr
+    if not getattr(res, "ok", True):          # the DRC saw the pours as they were
+        said = str(getattr(res, "stderr", "") or "").strip()[-200:]
+        extra["refill_failed"] = said or f"kicad-cli ended with {getattr(res, 'returncode', '?')}"
     return after, extra
 
 

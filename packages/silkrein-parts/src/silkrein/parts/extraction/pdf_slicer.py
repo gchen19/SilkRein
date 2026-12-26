@@ -20,12 +20,37 @@ from __future__ import annotations
 
 import io
 from pathlib import Path
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
-from pypdf import PdfReader, PdfWriter
+if TYPE_CHECKING:       # the ``extract`` extra; the server starts without it
+    from collections.abc import Iterable
+
+    from pypdf import PdfReader
 
 DEFAULT_FRONT_PAGES = 5
 DEFAULT_BACK_PAGES = 12
+
+
+def naive_page_indices(total_pages: int, front_pages: int = DEFAULT_FRONT_PAGES,
+                       back_pages: int = DEFAULT_BACK_PAGES) -> list[int]:
+    """0-indexed pages of the front + back slice; every page of a short document."""
+    if total_pages <= front_pages + back_pages:
+        return list(range(total_pages))
+    return [*range(front_pages), *range(total_pages - back_pages, total_pages)]
+
+
+def _pages_as_pdf(reader: PdfReader, indices: Iterable[int]) -> bytes:
+    """The given pages as a PDF of their own, without their links.
+
+    pypdf re-targets links on write and raises on some (ESP32-S3-WROOM-1, #680),
+    and a link to a page that was left out leads nowhere."""
+    from pypdf import PdfWriter
+    writer = PdfWriter()
+    for idx in indices:
+        writer.add_page(reader.pages[idx], excluded_keys=["/Annots"])
+    buf = io.BytesIO()
+    writer.write(buf)
+    return buf.getvalue()
 
 
 def slice_datasheet(
@@ -46,6 +71,7 @@ def slice_datasheet(
     inspection / caching. The returned ``bytes`` are always the in-memory
     sliced PDF — the disk write is a side effect.
     """
+    from pypdf import PdfReader
     pdf_path = Path(pdf_path)
     try:
         reader = PdfReader(str(pdf_path))
@@ -57,22 +83,9 @@ def slice_datasheet(
         # to do with them.
         return pdf_path.read_bytes()
 
-    # Decide which page indices to keep (0-indexed).
-    if total_pages <= front_pages + back_pages:
-        # Document is already small — keep everything.
-        keep_indices = list(range(total_pages))
-    else:
-        front = list(range(front_pages))
-        back = list(range(total_pages - back_pages, total_pages))
-        keep_indices = front + back
+    keep_indices = naive_page_indices(total_pages, front_pages, back_pages)
 
-    writer = PdfWriter()
-    for idx in keep_indices:
-        writer.add_page(reader.pages[idx])
-
-    buf = io.BytesIO()
-    writer.write(buf)
-    sliced_bytes = buf.getvalue()
+    sliced_bytes = _pages_as_pdf(reader, keep_indices)
 
     if out_path is not None:
         Path(out_path).write_bytes(sliced_bytes)
@@ -94,6 +107,7 @@ def slice_to_pages(
     unchanged (the extractor / Claude can still try to make sense of
     the whole document rather than ship zero pages).
     """
+    from pypdf import PdfReader
     pdf_path = Path(pdf_path)
     try:
         reader = PdfReader(str(pdf_path))
@@ -105,13 +119,7 @@ def slice_to_pages(
     if not valid:
         return pdf_path.read_bytes()
 
-    writer = PdfWriter()
-    for idx in valid:
-        writer.add_page(reader.pages[idx])
-
-    buf = io.BytesIO()
-    writer.write(buf)
-    sliced_bytes = buf.getvalue()
+    sliced_bytes = _pages_as_pdf(reader, valid)
 
     if out_path is not None:
         Path(out_path).write_bytes(sliced_bytes)
@@ -157,6 +165,7 @@ def slice_summary(pdf_path: Path | str, *,
                   front_pages: int = DEFAULT_FRONT_PAGES,
                   back_pages: int = DEFAULT_BACK_PAGES) -> dict:
     """Inspection helper: report what would be sliced without actually doing it."""
+    from pypdf import PdfReader
     pdf_path = Path(pdf_path)
     reader = PdfReader(str(pdf_path))
     total = len(reader.pages)

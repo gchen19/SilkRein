@@ -51,17 +51,17 @@ _GERBER_DATA_ERRORS: tuple[type[BaseException], ...] = (ValueError, OSError)
 
 _GERBONARA_HINT = (
     "gerber inspection needs the 'gerber' extra — install with "
-    "`pip install -e './kicad_mcp[gerber]'` in the checkout (provides gerbonara)."
+    "`pip install gerbonara`."
 )
 _RENDER_HINT = (
     "render_gerbers needs the 'gerber' extra (gerbonara) — rendering has no "
     "degraded fallback (inspect_gerbers / diff_gerbers_vs_pcb do). Install "
-    "with `pip install -e './kicad_mcp[gerber]'` in the checkout; PNG output also needs "
-    "matplotlib (`pip install -e './kicad_mcp[dev]'`)."
+    "with `pip install gerbonara`; PNG output also needs matplotlib "
+    "(`pip install matplotlib`)."
 )
 _MATPLOTLIB_HINT = (
     "gerber rendering needs matplotlib — install with "
-    "`pip install -e './kicad_mcp[dev]'` (or `pip install matplotlib`)."
+    "`pip install matplotlib`."
 )
 
 # What the degraded (no-gerbonara) path cannot provide. Surfaced verbatim in
@@ -615,7 +615,7 @@ def _inspect_gerbers_degraded(d: Path) -> GerberInspection:
     for the layer-set / outline / drill-count checks, explicitly ``degraded``."""
     warnings = [
         "gerbonara not installed — degraded header-only inspection "
-        "(install the 'gerber' extra: `pip install -e './kicad_mcp[gerber]'`). "
+        "(install the 'gerber' extra: `pip install gerbonara`). "
         "Skipped: " + "; ".join(_DEGRADED_SKIPPED)
     ]
     errors: list[str] = []
@@ -837,7 +837,7 @@ def inspect_gerbers(directory: str | Path) -> GerberInspection:
     drills: list[dict] = []
     merged_hist: dict[str, int] = {}
     total_hits = 0
-    for exc_file in stack.drill_layers:
+    for exc_file in _drill_files(stack):
         try:
             hit_count = exc_file.hit_count()  # Counter keyed by ExcellonTool
         except Exception as e:
@@ -905,12 +905,21 @@ def _uninspected_layers(stack, layers: list[dict]) -> list[dict]:
             for name, use in names if name not in walked]
 
 
+def _drill_files(stack) -> list:
+    """Every drill file of the stack. gerbonara's ``drill_layers`` tests its plated
+    and non-plated file for truth, which leaves out one with no hits: KiCad writes
+    ``-NPTH.drl`` for every board, holes or not (#708)."""
+    files = list(stack.drill_layers)
+    own = (getattr(stack, "drill_pth", None), getattr(stack, "drill_npth", None))
+    return files + [f for f in own if f is not None and not any(f is g for g in files)]
+
+
 def _uninspected_drills(stack, drills: list[dict]) -> list[dict]:
     """The drill files whose ``hit_count()`` failed (SR-3397) — absent from ``drills``,
     so ``drill_summary.total_hits`` is short by whatever they hold."""
     counted = [dr["file"] for dr in drills]
     out = []
-    for exc_file in stack.drill_layers:
+    for exc_file in _drill_files(stack):
         path = str(getattr(exc_file, "original_path", "") or "") or None
         name = Path(path).name if path else None
         if name in counted:
@@ -1188,7 +1197,7 @@ def render_gerbers(
                     _add_gerber_patches(ax, gfile, _LAYER_COLORS["copper"], alpha=0.55)
             if stack.outline is not None:
                 _add_gerber_patches(ax, stack.outline, _LAYER_COLORS["outline"])
-            for exc_file in stack.drill_layers:
+            for exc_file in _drill_files(stack):
                 _add_drill_patches(ax, exc_file, _DRILL_COLOR)
             composite = _save(fig, f"{stem}_composite.png")
         except Exception as exc:
@@ -1339,7 +1348,7 @@ def diff_gerbers_vs_pcb(
         warnings.append(
             "gerbonara not installed — diff ran in degraded (header-only) "
             "mode; skipped: " + "; ".join(_DEGRADED_SKIPPED) + ". Install the "
-            "'gerber' extra (`pip install -e './kicad_mcp[gerber]'`) for the full "
+            "'gerber' extra (`pip install gerbonara`) for the full "
             "deep-parse."
         )
     if insp.errors:

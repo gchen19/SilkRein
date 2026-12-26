@@ -1,7 +1,7 @@
 """Footprint authoring: deterministic parametric generators + external backends.
 
 Two surfaces:
-  - ``generators``: exact-dimension inputs → KicadModTree Footprint for common
+  - ``generators``: exact-dimension inputs → ``writer.Footprint`` for common
     package families (SOIC/SOP, QFN, two-terminal passives). Zero guessing.
   - ``backends``: protocol for "give me a part number, get a footprint" — the
     external-tool slot (SnapEDA, Ultra Librarian, etc.). Stubbed for now.
@@ -15,6 +15,7 @@ from silkrein.parts.footprints.availability import (
     sourcing_availability,
 )
 from silkrein.parts.footprints.backends import FootprintArtifact, FootprintBackend, FootprintQuery
+from silkrein.parts.footprints.cern import CernBackend
 from silkrein.parts.footprints.diff import (
     DEFAULT_TOLERANCES,
     DimensionCheck,
@@ -89,6 +90,7 @@ from silkrein.parts.footprints.validate import (
 )
 
 __all__ = [
+    "CernBackend",
     "DEFAULT_BACKEND_ORDER",
     "DEFAULT_TOLERANCES",
     "DigiKeyBackend",

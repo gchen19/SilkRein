@@ -1,0 +1,1662 @@
+{
+ "part": "TPS546D24ARVFR",
+ "order_code": "TPS546D24ARVFR",
+ "status": "active",
+ "status_page": 172,
+ "datasheet": {
+  "title": "TPS546D24A 2.95-V to 16-V, 40-A, Up to 4x Stackable, PMBus Buck Converter",
+  "doc_number": "SLUSDN0A",
+  "revision": "A (November 2020)",
+  "pages": 179
+ },
+ "package": {
+  "code": "RVF",
+  "drawing_number": "RVF0040A (4222989/B 10/2017)",
+  "name": "LQFN-CLIP, 40-pin, 5 x 7 mm, 1.52 mm max height",
+  "pin_count": 40,
+  "order_code_page": 172,
+  "outline_pages": [
+   176
+  ],
+  "land_pattern_pages": [
+   177
+  ],
+  "stencil_pages": [
+   178
+  ]
+ },
+ "outline": {
+  "units": "mm",
+  "outline_views_numbered": "bottom (pin 1 at the lower left of the bottom view; the top view only shows the PIN 1 INDEX AREA, top-left)",
+  "dims": [
+   {
+    "symbol": "body_width",
+    "meaning": "body X",
+    "min": 4.9,
+    "nom": null,
+    "max": 5.1,
+    "page": 176,
+    "note": ""
+   },
+   {
+    "symbol": "body_length",
+    "meaning": "body Y",
+    "min": 6.9,
+    "nom": null,
+    "max": 7.1,
+    "page": 176,
+    "note": ""
+   },
+   {
+    "symbol": "height",
+    "meaning": "height",
+    "min": 1.32,
+    "nom": null,
+    "max": 1.52,
+    "page": 176,
+    "note": ""
+   },
+   {
+    "symbol": "standoff",
+    "meaning": "standoff",
+    "min": 0.0,
+    "nom": null,
+    "max": 0.05,
+    "page": 176,
+    "note": ""
+   },
+   {
+    "symbol": "pitch",
+    "meaning": "terminal pitch (36X, basic)",
+    "min": null,
+    "nom": 0.5,
+    "max": null,
+    "page": 176,
+    "note": ""
+   },
+   {
+    "symbol": "row_span_x",
+    "meaning": "first to last terminal, 8-pin sides (2X, basic)",
+    "min": null,
+    "nom": 3.5,
+    "max": null,
+    "page": 176,
+    "note": ""
+   },
+   {
+    "symbol": "row_span_y",
+    "meaning": "first to last terminal, 12-pin sides (2X, basic)",
+    "min": null,
+    "nom": 5.5,
+    "max": null,
+    "page": 176,
+    "note": ""
+   },
+   {
+    "symbol": "lead_width",
+    "meaning": "terminal width (40X)",
+    "min": 0.2,
+    "nom": null,
+    "max": 0.3,
+    "page": 176,
+    "note": ""
+   },
+   {
+    "symbol": "lead_length",
+    "meaning": "terminal length (40X)",
+    "min": 0.3,
+    "nom": null,
+    "max": 0.5,
+    "page": 176,
+    "note": ""
+   },
+   {
+    "symbol": "exposed_pad_width",
+    "meaning": "thermal pad X",
+    "min": 3.2,
+    "nom": 3.3,
+    "max": 3.4,
+    "page": 176,
+    "note": "printed 3.3 +/-0.1"
+   },
+   {
+    "symbol": "exposed_pad_length",
+    "meaning": "thermal pad Y",
+    "min": 5.2,
+    "nom": 5.3,
+    "max": 5.4,
+    "page": 176,
+    "note": "printed 5.3 +/-0.1; chamfered pin 1 corner marked PIN 1 ID (OPTIONAL)"
+   },
+   {
+    "symbol": "terminal_thickness",
+    "meaning": "side view terminal thickness TYP, reference",
+    "min": null,
+    "nom": 0.2,
+    "max": null,
+    "page": 176,
+    "note": "(0.2) TYP"
+   },
+   {
+    "symbol": "coplanarity",
+    "meaning": "coplanarity",
+    "min": null,
+    "nom": null,
+    "max": 0.08,
+    "page": 176,
+    "note": ""
+   }
+  ]
+ },
+ "land_pattern": {
+  "printed": true,
+  "page": 177,
+  "drawing_view": "top",
+  "numbers_printed": true,
+  "pads": [
+   {
+    "number": "1",
+    "x": -2.4,
+    "y": -2.75,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "2",
+    "x": -2.4,
+    "y": -2.25,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "3",
+    "x": -2.4,
+    "y": -1.75,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "4",
+    "x": -2.4,
+    "y": -1.25,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "5",
+    "x": -2.4,
+    "y": -0.75,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "6",
+    "x": -2.4,
+    "y": -0.25,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "7",
+    "x": -2.4,
+    "y": 0.25,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "8",
+    "x": -2.4,
+    "y": 0.75,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "9",
+    "x": -2.4,
+    "y": 1.25,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "10",
+    "x": -2.4,
+    "y": 1.75,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "11",
+    "x": -2.4,
+    "y": 2.25,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "12",
+    "x": -2.4,
+    "y": 2.75,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "13",
+    "x": -1.75,
+    "y": 3.4,
+    "w": 0.25,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "14",
+    "x": -1.25,
+    "y": 3.4,
+    "w": 0.25,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "15",
+    "x": -0.75,
+    "y": 3.4,
+    "w": 0.25,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "16",
+    "x": -0.25,
+    "y": 3.4,
+    "w": 0.25,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "17",
+    "x": 0.25,
+    "y": 3.4,
+    "w": 0.25,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "18",
+    "x": 0.75,
+    "y": 3.4,
+    "w": 0.25,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "19",
+    "x": 1.25,
+    "y": 3.4,
+    "w": 0.25,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "20",
+    "x": 1.75,
+    "y": 3.4,
+    "w": 0.25,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "21",
+    "x": 2.4,
+    "y": 2.75,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "22",
+    "x": 2.4,
+    "y": 2.25,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "23",
+    "x": 2.4,
+    "y": 1.75,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "24",
+    "x": 2.4,
+    "y": 1.25,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "25",
+    "x": 2.4,
+    "y": 0.75,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "26",
+    "x": 2.4,
+    "y": 0.25,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "27",
+    "x": 2.4,
+    "y": -0.25,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "28",
+    "x": 2.4,
+    "y": -0.75,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "29",
+    "x": 2.4,
+    "y": -1.25,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "30",
+    "x": 2.4,
+    "y": -1.75,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "31",
+    "x": 2.4,
+    "y": -2.25,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "32",
+    "x": 2.4,
+    "y": -2.75,
+    "w": 0.6,
+    "h": 0.25,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "33",
+    "x": 1.75,
+    "y": -3.4,
+    "w": 0.25,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "34",
+    "x": 1.25,
+    "y": -3.4,
+    "w": 0.25,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "35",
+    "x": 0.75,
+    "y": -3.4,
+    "w": 0.25,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "36",
+    "x": 0.25,
+    "y": -3.4,
+    "w": 0.25,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "37",
+    "x": -0.25,
+    "y": -3.4,
+    "w": 0.25,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "38",
+    "x": -0.75,
+    "y": -3.4,
+    "w": 0.25,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "39",
+    "x": -1.25,
+    "y": -3.4,
+    "w": 0.25,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "40",
+    "x": -1.75,
+    "y": -3.4,
+    "w": 0.25,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "41",
+    "x": 0,
+    "y": 0,
+    "w": 3.3,
+    "h": 5.3,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": "exposed thermal pad copper; no chamfer drawn on the land"
+   }
+  ],
+  "exposed_pad": {
+   "number": "41",
+   "copper_w": 3.3,
+   "copper_h": 5.3,
+   "mask_w": null,
+   "mask_h": null,
+   "note": "No separate mask opening is dimensioned for the thermal pad; the general detail prints NSMD (preferred) 0.07 MAX or SMD 0.07 MIN all around"
+  },
+  "thermal_vias": {
+   "count": 11,
+   "drill": 0.2,
+   "positions": [
+    [
+     0,
+     -2.4
+    ],
+    [
+     -1.4,
+     -1.28
+    ],
+    [
+     0,
+     -1.28
+    ],
+    [
+     1.4,
+     -1.28
+    ],
+    [
+     -1.4,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     1.4,
+     0
+    ],
+    [
+     -1.4,
+     1.28
+    ],
+    [
+     0,
+     1.28
+    ],
+    [
+     1.4,
+     1.28
+    ],
+    [
+     0,
+     2.4
+    ]
+   ],
+   "optional": null,
+   "note": "Dia 0.2 TYP. 3 x 3 grid at x = 0, +/-1.4 and y = 0, +/-1.28, plus (0, +/-2.40). The drawing does not say whether the vias are optional"
+  },
+  "paste": {
+   "stencil_thickness": 0.125,
+   "openings": [
+    {
+     "x": -2.4,
+     "y": -2.75,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": -2.4,
+     "y": -2.25,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": -2.4,
+     "y": -1.75,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": -2.4,
+     "y": -1.25,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": -2.4,
+     "y": -0.75,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": -2.4,
+     "y": -0.25,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": -2.4,
+     "y": 0.25,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": -2.4,
+     "y": 0.75,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": -2.4,
+     "y": 1.25,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": -2.4,
+     "y": 1.75,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": -2.4,
+     "y": 2.25,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": -2.4,
+     "y": 2.75,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": -1.75,
+     "y": 3.4,
+     "w": 0.25,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -1.25,
+     "y": 3.4,
+     "w": 0.25,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -0.75,
+     "y": 3.4,
+     "w": 0.25,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -0.25,
+     "y": 3.4,
+     "w": 0.25,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 0.25,
+     "y": 3.4,
+     "w": 0.25,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 0.75,
+     "y": 3.4,
+     "w": 0.25,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 1.25,
+     "y": 3.4,
+     "w": 0.25,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 1.75,
+     "y": 3.4,
+     "w": 0.25,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 2.4,
+     "y": 2.75,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": 2.4,
+     "y": 2.25,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": 2.4,
+     "y": 1.75,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": 2.4,
+     "y": 1.25,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": 2.4,
+     "y": 0.75,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": 2.4,
+     "y": 0.25,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": 2.4,
+     "y": -0.25,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": 2.4,
+     "y": -0.75,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": 2.4,
+     "y": -1.25,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": 2.4,
+     "y": -1.75,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": 2.4,
+     "y": -2.25,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": 2.4,
+     "y": -2.75,
+     "w": 0.6,
+     "h": 0.25,
+     "count": 1
+    },
+    {
+     "x": 1.75,
+     "y": -3.4,
+     "w": 0.25,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 1.25,
+     "y": -3.4,
+     "w": 0.25,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 0.75,
+     "y": -3.4,
+     "w": 0.25,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 0.25,
+     "y": -3.4,
+     "w": 0.25,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -0.25,
+     "y": -3.4,
+     "w": 0.25,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -0.75,
+     "y": -3.4,
+     "w": 0.25,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -1.25,
+     "y": -3.4,
+     "w": 0.25,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -1.75,
+     "y": -3.4,
+     "w": 0.25,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -0.815,
+     "y": -1.92,
+     "w": 1.43,
+     "h": 1.08,
+     "count": 1
+    },
+    {
+     "x": 0.815,
+     "y": -1.92,
+     "w": 1.43,
+     "h": 1.08,
+     "count": 1
+    },
+    {
+     "x": -0.815,
+     "y": -0.64,
+     "w": 1.43,
+     "h": 1.08,
+     "count": 1
+    },
+    {
+     "x": 0.815,
+     "y": -0.64,
+     "w": 1.43,
+     "h": 1.08,
+     "count": 1
+    },
+    {
+     "x": -0.815,
+     "y": 0.64,
+     "w": 1.43,
+     "h": 1.08,
+     "count": 1
+    },
+    {
+     "x": 0.815,
+     "y": 0.64,
+     "w": 1.43,
+     "h": 1.08,
+     "count": 1
+    },
+    {
+     "x": -0.815,
+     "y": 1.92,
+     "w": 1.43,
+     "h": 1.08,
+     "count": 1
+    },
+    {
+     "x": 0.815,
+     "y": 1.92,
+     "w": 1.43,
+     "h": 1.08,
+     "count": 1
+    }
+   ],
+   "coverage_pct": 71,
+   "page": 178,
+   "note": "First 40 openings equal the lands (0.6 x 0.25); last 8 are the exposed pad windows, 8X 1.43 x 1.08. 71% is the exposed pad figure; computed 8*1.43*1.08/(3.3*5.3) = 70.6%"
+  },
+  "numbering_direction": "ccw",
+  "pin1_corner": "top-left",
+  "derivation": "Origin at the crossing of the two printed SYMM axes. Side columns x = +/-4.8/2 = +/-2.4, y = -2.75 + 0.5*i (i = 0..11). Top and bottom rows y = +/-6.8/2 = +/-3.4, x = -1.75 + 0.5*i (i = 0..7). Pads 40X 0.6 x 0.25, long side toward the body centre. Via y: 1.28 and 1.28 + 1.12 = 2.40. Paste windows x = +/-0.815, y = +/-0.64 and +/-(0.64 + 1.28) = +/-1.92. Numbers 1, 12, 13, 20, 21, 32, 33, 40, 41 are printed. View is not labelled; numbering agrees with the Top View pinout on page 3 and mirrors the bottom view of the outline."
+ },
+ "keepouts": [],
+ "mounting_holes": [],
+ "height_max": {
+  "value": 1.52,
+  "page": 176
+ },
+ "pins": [
+  {
+   "number": "1",
+   "name": "PGD/RST_B",
+   "type": "bidirectional",
+   "evidence": "I/O: I/O. 'Open-drain power good or (21h) VOUT_COMMAND RESET#. ... The default pin function is an open-drain power-good indicator.'",
+   "page": 3
+  },
+  {
+   "number": "2",
+   "name": "PMB_DATA",
+   "type": "bidirectional",
+   "evidence": "I/O: I/O. 'PMBus DATA pin.'",
+   "page": 3
+  },
+  {
+   "number": "3",
+   "name": "PMB_CLK",
+   "type": "input",
+   "evidence": "I/O: I. 'PMBus CLK pin.'",
+   "page": 3
+  },
+  {
+   "number": "4",
+   "name": "BP1V5",
+   "type": "power_out",
+   "evidence": "I/O: O. 'Output of the 1.5-V internal regulator. ... not designed to power external circuit.'",
+   "page": 3
+  },
+  {
+   "number": "5",
+   "name": "DRTN",
+   "type": "power_in",
+   "evidence": "I/O: -. 'Digital bypass return for bypass capacitor for BP1V5. Internally connected to AGND. Do not connect to PGND or AGND.'",
+   "page": 3
+  },
+  {
+   "number": "6",
+   "name": "SMB_ALRT",
+   "type": "open_collector",
+   "evidence": "I/O: O. 'SMBus alert pin.' Electrical table: 'Output high level open drain leakage current into PMB_DATA, SMB_ALRT' (page 11)",
+   "page": 3
+  },
+  {
+   "number": "7",
+   "name": "BOOT",
+   "type": "passive",
+   "datasheet_type": "input",
+   "evidence": "I/O: I. 'Bootstrap pin for the internal flying high side driver.'",
+   "page": 4
+  },
+  {
+   "number": "8",
+   "name": "SW",
+   "type": "power_out",
+   "datasheet_type": "bidirectional",
+   "evidence": "I/O: I/O. 'Switched power output of the device.'",
+   "page": 4
+  },
+  {
+   "number": "9",
+   "name": "SW",
+   "type": "power_out",
+   "datasheet_type": "bidirectional",
+   "evidence": "I/O: I/O. 'Switched power output of the device.'",
+   "page": 4
+  },
+  {
+   "number": "10",
+   "name": "SW",
+   "type": "power_out",
+   "datasheet_type": "bidirectional",
+   "evidence": "I/O: I/O. 'Switched power output of the device.'",
+   "page": 4
+  },
+  {
+   "number": "11",
+   "name": "SW",
+   "type": "power_out",
+   "datasheet_type": "bidirectional",
+   "evidence": "I/O: I/O. 'Switched power output of the device.'",
+   "page": 4
+  },
+  {
+   "number": "12",
+   "name": "SW",
+   "type": "power_out",
+   "datasheet_type": "bidirectional",
+   "evidence": "I/O: I/O. 'Switched power output of the device.'",
+   "page": 4
+  },
+  {
+   "number": "13",
+   "name": "PGND",
+   "type": "power_in",
+   "evidence": "I/O: -. 'Power stage ground return. These pins are internally connected to the thermal pad.'",
+   "page": 4
+  },
+  {
+   "number": "14",
+   "name": "PGND",
+   "type": "power_in",
+   "evidence": "I/O: -. 'Power stage ground return. These pins are internally connected to the thermal pad.'",
+   "page": 4
+  },
+  {
+   "number": "15",
+   "name": "PGND",
+   "type": "power_in",
+   "evidence": "I/O: -. 'Power stage ground return. These pins are internally connected to the thermal pad.'",
+   "page": 4
+  },
+  {
+   "number": "16",
+   "name": "PGND",
+   "type": "power_in",
+   "evidence": "I/O: -. 'Power stage ground return. These pins are internally connected to the thermal pad.'",
+   "page": 4
+  },
+  {
+   "number": "17",
+   "name": "PGND",
+   "type": "power_in",
+   "evidence": "I/O: -. 'Power stage ground return. These pins are internally connected to the thermal pad.'",
+   "page": 4
+  },
+  {
+   "number": "18",
+   "name": "PGND",
+   "type": "power_in",
+   "evidence": "I/O: -. 'Power stage ground return. These pins are internally connected to the thermal pad.'",
+   "page": 4
+  },
+  {
+   "number": "19",
+   "name": "PGND",
+   "type": "power_in",
+   "evidence": "I/O: -. 'Power stage ground return. These pins are internally connected to the thermal pad.'",
+   "page": 4
+  },
+  {
+   "number": "20",
+   "name": "PGND",
+   "type": "power_in",
+   "evidence": "I/O: -. 'Power stage ground return. These pins are internally connected to the thermal pad.'",
+   "page": 4
+  },
+  {
+   "number": "21",
+   "name": "PVIN",
+   "type": "power_in",
+   "evidence": "I/O: I. 'Input power to the power stage.'",
+   "page": 4
+  },
+  {
+   "number": "22",
+   "name": "PVIN",
+   "type": "power_in",
+   "evidence": "I/O: I. 'Input power to the power stage.'",
+   "page": 4
+  },
+  {
+   "number": "23",
+   "name": "PVIN",
+   "type": "power_in",
+   "evidence": "I/O: I. 'Input power to the power stage.'",
+   "page": 4
+  },
+  {
+   "number": "24",
+   "name": "PVIN",
+   "type": "power_in",
+   "evidence": "I/O: I. 'Input power to the power stage.'",
+   "page": 4
+  },
+  {
+   "number": "25",
+   "name": "PVIN",
+   "type": "power_in",
+   "evidence": "I/O: I. 'Input power to the power stage.'",
+   "page": 4
+  },
+  {
+   "number": "26",
+   "name": "AVIN",
+   "type": "power_in",
+   "evidence": "I/O: I. 'Input power to the controller.'",
+   "page": 4
+  },
+  {
+   "number": "27",
+   "name": "EN/UVLO",
+   "type": "input",
+   "evidence": "I/O: I. 'Enable switching as the PMBus CONTROL pin.'",
+   "page": 4
+  },
+  {
+   "number": "28",
+   "name": "VDD5",
+   "type": "power_out",
+   "evidence": "I/O: O. 'Output of the 5-V internal regulator.'",
+   "page": 4
+  },
+  {
+   "number": "29",
+   "name": "MSEL2",
+   "type": "input",
+   "evidence": "I/O: I. 'Connect this pin to a resistor divider between BP1V5 and AGND for different options of soft-start time, overcurrent fault limit, and multiphase information.'",
+   "page": 4
+  },
+  {
+   "number": "30",
+   "name": "VSEL",
+   "type": "input",
+   "evidence": "I/O: I. 'Connect this pin to a resistor divider between BP1V5 and AGND ...'",
+   "page": 4
+  },
+  {
+   "number": "31",
+   "name": "ADRSEL",
+   "type": "input",
+   "evidence": "I/O: I. 'Connect this pin to a resistor divider between BP1V5 and AGND ...'",
+   "page": 4
+  },
+  {
+   "number": "32",
+   "name": "MSEL1",
+   "type": "input",
+   "evidence": "I/O: I. 'Connect this pin to a resistor divider between BP1V5 and AGND ...'",
+   "page": 4
+  },
+  {
+   "number": "33",
+   "name": "VOSNS",
+   "type": "input",
+   "evidence": "I/O: I. 'The positive input of the remote sense amplifier.'",
+   "page": 4
+  },
+  {
+   "number": "34",
+   "name": "GOSNS/SLAVE",
+   "type": "input",
+   "evidence": "I/O: I. 'The negative input of the remote sense amplifier for loop master device or should be pulled up high to indicate loop slave.'",
+   "page": 4
+  },
+  {
+   "number": "35",
+   "name": "VSHARE",
+   "type": "bidirectional",
+   "evidence": "I/O: I/O. 'Voltage sharing signal for multi-phase operation.'",
+   "page": 5
+  },
+  {
+   "number": "36",
+   "name": "NC",
+   "type": "no_connect",
+   "evidence": "I/O: -. 'Not internally connected. Connect to PGND at the thermal pad.'",
+   "page": 5
+  },
+  {
+   "number": "37",
+   "name": "AGND",
+   "type": "power_in",
+   "evidence": "I/O: -. 'Analog ground return for controller. Connect the AGND pin directly to the thermal pad on the PCB board.'",
+   "page": 5
+  },
+  {
+   "number": "38",
+   "name": "SYNC",
+   "type": "bidirectional",
+   "evidence": "I/O: I/O. 'For frequency synchronization, can be programmed as SYNC IN or SYNC OUT pin'",
+   "page": 5
+  },
+  {
+   "number": "39",
+   "name": "BCX_CLK",
+   "type": "bidirectional",
+   "evidence": "I/O: I/O. 'Clock for back-channel communications between stacked devices'",
+   "page": 5
+  },
+  {
+   "number": "40",
+   "name": "BCX_DAT",
+   "type": "bidirectional",
+   "evidence": "I/O: I/O. 'Data for back-channel communications between stacked devices'",
+   "page": 5
+  },
+  {
+   "number": "41",
+   "name": "Thermal pad",
+   "type": "power_in",
+   "evidence": "I/O: -, no number in the table. 'Package thermal pad, internally connected to PGND.' Drawings and Figure 8-1 number it 41.",
+   "page": 5
+  }
+ ],
+ "exposed_pad_connection": {
+  "must_connect_to": "PGND",
+  "evidence": "'Package thermal pad, internally connected to PGND. The thermal pad must have adequate solder coverage for proper operation.'",
+  "page": 5
+ },
+ "application": {
+  "figure": "Figure 8-1. TPS546D24A Stand Alone Application",
+  "page": 149,
+  "pin_sides": {
+   "left": [
+    "PVIN",
+    "AVIN",
+    "EN/UVLO",
+    "VDD5",
+    "BP1V5",
+    "MSEL2",
+    "VSEL",
+    "ADRSEL",
+    "MSEL1",
+    "PMB_DATA",
+    "PMB_CLK",
+    "SMB_ALRT"
+   ],
+   "right": [
+    "BOOT",
+    "SW",
+    "PGND",
+    "Thermal pad",
+    "VOSNS",
+    "GOSNS/SLAVE",
+    "VSHARE",
+    "NC",
+    "SYNC",
+    "BCX_CLK",
+    "BCX_DAT",
+    "PGD/RST_B",
+    "DRTN",
+    "AGND"
+   ],
+   "top": [],
+   "bottom": []
+  },
+  "external_parts": [
+   {
+    "ref": "C2",
+    "value": "100 uF",
+    "between": [
+     "PVIN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C3",
+    "value": "100 uF",
+    "between": [
+     "PVIN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C4",
+    "value": "22 uF",
+    "between": [
+     "PVIN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C5",
+    "value": "22 uF",
+    "between": [
+     "PVIN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C6",
+    "value": "22 uF",
+    "between": [
+     "PVIN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C7",
+    "value": "22 uF",
+    "between": [
+     "PVIN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C8",
+    "value": "6800 pF",
+    "between": [
+     "PVIN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C9",
+    "value": "6800 pF",
+    "between": [
+     "PVIN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C10",
+    "value": "6800 pF",
+    "between": [
+     "PVIN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "R2",
+    "value": "10",
+    "between": [
+     "PVIN",
+     "AVIN"
+    ]
+   },
+   {
+    "ref": "C1",
+    "value": "1 uF",
+    "between": [
+     "AVIN",
+     "AGND"
+    ]
+   },
+   {
+    "ref": "C19",
+    "value": "4.7 uF",
+    "between": [
+     "VDD5",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C21",
+    "value": "2.2 uF",
+    "between": [
+     "BP1V5",
+     "DRTN"
+    ]
+   },
+   {
+    "ref": "R6",
+    "value": "9.09 k",
+    "between": [
+     "BP1V5",
+     "MSEL2"
+    ]
+   },
+   {
+    "ref": "R10",
+    "value": "4.64 k",
+    "between": [
+     "MSEL2",
+     "AGND"
+    ]
+   },
+   {
+    "ref": "R7",
+    "value": "78.7 k (DNP)",
+    "between": [
+     "BP1V5",
+     "VSEL"
+    ]
+   },
+   {
+    "ref": "R11",
+    "value": "31.6 k",
+    "between": [
+     "VSEL",
+     "AGND"
+    ]
+   },
+   {
+    "ref": "R8",
+    "value": "TBD (DNP)",
+    "between": [
+     "BP1V5",
+     "ADRSEL"
+    ]
+   },
+   {
+    "ref": "R12",
+    "value": "TBD (DNP)",
+    "between": [
+     "ADRSEL",
+     "AGND"
+    ]
+   },
+   {
+    "ref": "R9",
+    "value": "44.2 k",
+    "between": [
+     "BP1V5",
+     "MSEL1"
+    ]
+   },
+   {
+    "ref": "R13",
+    "value": "17.8 k",
+    "between": [
+     "MSEL1",
+     "AGND"
+    ]
+   },
+   {
+    "ref": "R1",
+    "value": "0",
+    "between": [
+     "BOOT",
+     "C11"
+    ]
+   },
+   {
+    "ref": "C11",
+    "value": "0.1 uF",
+    "between": [
+     "R1",
+     "SW"
+    ]
+   },
+   {
+    "ref": "L1",
+    "value": "300 nH",
+    "between": [
+     "SW",
+     "VOUT"
+    ]
+   },
+   {
+    "ref": "C12",
+    "value": "1000 pF",
+    "between": [
+     "SW",
+     "R3"
+    ]
+   },
+   {
+    "ref": "R3",
+    "value": "1.0",
+    "between": [
+     "C12",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C18",
+    "value": "47 uF",
+    "between": [
+     "VOUT",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C13",
+    "value": "47 uF",
+    "between": [
+     "VOUT",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C14",
+    "value": "47 uF",
+    "between": [
+     "VOUT",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C15",
+    "value": "47 uF",
+    "between": [
+     "VOUT",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C16",
+    "value": "470 uF",
+    "between": [
+     "VOUT",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C17",
+    "value": "470 uF",
+    "between": [
+     "VOUT",
+     "GND"
+    ]
+   },
+   {
+    "ref": "R4",
+    "value": "49.9",
+    "between": [
+     "VOSNS",
+     "VOUT"
+    ]
+   },
+   {
+    "ref": "R5",
+    "value": "49.9",
+    "between": [
+     "GOSNS/SLAVE",
+     "GND"
+    ]
+   },
+   {
+    "ref": "C20",
+    "value": "100 pF",
+    "between": [
+     "VOSNS",
+     "GOSNS/SLAVE"
+    ]
+   },
+   {
+    "ref": "NT1",
+    "value": "Net-Tie",
+    "between": [
+     "AGND",
+     "GND"
+    ]
+   },
+   {
+    "ref": "R14",
+    "value": "10.0 k",
+    "between": [
+     "VDD5",
+     "PGD/RST_B"
+    ]
+   }
+  ]
+ },
+ "uncertain": [
+  {
+   "path": "pins[0].type",
+   "reason": "PGD/RST_B: column says I/O; by default it is an open-drain output. Judgement call (open_collector is also defensible)."
+  },
+  {
+   "path": "pins[4].type",
+   "reason": "DRTN is an internally grounded return with no I/O entry; typed power_in as a ground. It must not be tied to PGND or AGND. Judgement call."
+  },
+  {
+   "path": "pins[5].type",
+   "reason": "SMB_ALRT: column says O; open_collector comes from the open-drain wording in the electrical table."
+  },
+  {
+   "path": "pins[6].type",
+   "reason": "BOOT is a bootstrap pin; column says I. passive by the rule in REPORT.md (#743)."
+  },
+  {
+   "path": "pins[7..11].type",
+   "reason": "SW is the switch node; column says I/O although the text says 'Switched power output'. power_out by the rule in REPORT.md (#794)."
+  },
+  {
+   "path": "pins[28..31].type",
+   "reason": "MSEL2, VSEL, ADRSEL and MSEL1 are resistor programming pins; column says I. Judgement call."
+  },
+  {
+   "path": "land_pattern.exposed_pad.mask_w",
+   "reason": "Not printed; same for mask_h."
+  },
+  {
+   "path": "land_pattern.thermal_vias.optional",
+   "reason": "Not stated on the drawing."
+  },
+  {
+   "path": "application.pin_sides",
+   "reason": "Figure 8-1 labels pin 41 PAD and pin 1 PGD/RST (overbar on RST); pin-table names are used here. In the figure NC, BCX_CLK and BCX_DAT are tied to GND, and VSHARE is open."
+  }
+ ],
+ "reconciliation": {
+  "method": "two independent transcriptions of the PDF, compared field by field; every difference settled on the page",
+  "settled": [
+   "No disagreement on pads, pins or exposed pad; only labels differed."
+  ]
+ }
+}

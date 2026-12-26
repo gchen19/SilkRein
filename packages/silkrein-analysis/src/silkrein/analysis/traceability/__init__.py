@@ -2,18 +2,18 @@
 
 ``requirement -> check -> evidence`` with stable ids, in one JSON file whose
 shape is ``schema/requirements_trace-1.2.schema.json``. See :mod:`.model` for
-the file and the two rules it enforces, :mod:`.report` for coverage,
-:mod:`.exports` / :mod:`.reqif` for the CSV, HTML and ReqIF renderings, and
-:mod:`.suggest` for the requirement-kind table and the mapping from the
-``synthesize_design`` intake. SR-2674 adds :mod:`.junit` (JUnit XML of the
-evidence), :mod:`.xlsx` (the matrix as a workbook) and
-:mod:`.doorstop_import` (a Doorstop tree as requirement input).
+the file and the two rules it enforces, :mod:`.verdicts` for the passes it
+refuses, :mod:`.report` for coverage, :mod:`.exports` / :mod:`.reqif` for the
+CSV, HTML and ReqIF renderings, and :mod:`.suggest` for the requirement-kind
+table and the mapping from the ``synthesize_design`` intake. SR-2674 adds
+:mod:`.junit` (JUnit XML of the evidence), :mod:`.xlsx` (the matrix as a
+workbook) and :mod:`.doorstop_import` (a Doorstop tree as requirement input).
 """
 from __future__ import annotations
 
 from pathlib import Path
 
-from silkrein.analysis.traceability import design_inputs, model
+from silkrein.analysis.traceability import design_inputs, display_only, model
 from silkrein.analysis.traceability.doorstop_import import import_doorstop
 from silkrein.analysis.traceability.exports import to_csv, to_html
 from silkrein.analysis.traceability.junit import to_junit
@@ -55,6 +55,7 @@ __all__ = [
     "SCHEMA_VERSION",
     "TraceError",
     "design_inputs",
+    "display_only",
     "evaluate",
     "import_doorstop",
     "import_reqif",

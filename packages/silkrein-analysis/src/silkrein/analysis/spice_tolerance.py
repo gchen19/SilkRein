@@ -26,6 +26,11 @@ which of the three it came from) and ``defaulted`` — the refs that ran on a
 default. A pass rate computed on assumed tolerances is an assumption, and the
 result says so in ``warnings``.
 
+**What did not vary** is in ``not_varied``, per device with the reason. When
+one of those can move the measured node (``held_in_path``), a worst case that
+meets its limits returns ``pass: None``, not ``True``, and a Monte Carlo is
+marked ``partial`` (:mod:`spice_not_varied`).
+
 **The blind spot of the corner method** is stated in every ``worst_case``
 result (``method_note``): it evaluates only vertices of the tolerance box and
 takes each component's direction from a one-at-a-time probe around nominal.
@@ -48,9 +53,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NoReturn
 
-from silkrein.analysis import simulation
+from silkrein.analysis import simulation, spice_not_varied
 from silkrein.analysis import spice_error_terms as error_terms_mod
-from silkrein.core.component_values import parse_value
+from silkrein.core.component_values import DEVICE_LINE, parse_value
 from silkrein.core.component_values import report_warnings as component_values_warnings
 
 #: Stated defaults, ± percent, used when neither ``tolerances`` nor
@@ -100,15 +105,16 @@ def _fmt(value: float) -> str:
 def _netlist_passives(netlist: str) -> tuple[dict[str, str], dict[str, str]]:
     """``({ref: value_token}, {ref: why_skipped})`` for top-level R/L/C lines.
 
+    The first line is the title, whatever it says.
     Lines inside a ``.subckt`` are not candidates (a model's internals are not
     BOM parts). A ref that appears on more than one device line anywhere is
-    skipped: the mutator rewrites the FIRST match, which may not be the one
-    the caller means."""
+    skipped: the mutator rewrites one of them, which may not be the one the
+    caller means."""
     found: dict[str, str] = {}
     skipped: dict[str, str] = {}
     seen: dict[str, int] = {}
     depth = 0
-    for raw in netlist.splitlines():
+    for raw in netlist.splitlines()[1:]:
         line = raw.strip()
         if not line or line.startswith(("*", "+")):
             continue
@@ -121,7 +127,7 @@ def _netlist_passives(netlist: str) -> tuple[dict[str, str], dict[str, str]]:
             continue
         if line.startswith("."):
             continue
-        m = simulation._COMPONENT_LINE.match(line)
+        m = DEVICE_LINE.match(line)
         if not m:
             continue
         ref = m.group("ref").upper()
@@ -214,7 +220,8 @@ def resolve_tolerances(
     if unknown:
         _refuse(
             f"tolerances names {unknown}, which are not R/L/C device lines in "
-            f"the netlist (found: {sorted(found)})")
+            f"the netlist (found: {sorted(found)}); the error of a source or an IC "
+            f"goes in error_terms, and 0 declares any device exact")
 
     varied: dict[str, dict] = {}
     for ref in sorted(found):
@@ -362,9 +369,8 @@ class _Runner:
     def __init__(self, source, *, analysis, measure, sources, probes, models,
                  directives, out_dir, backend, timeout_s):
         src = Path(source)
-        self.work = Path(out_dir) if out_dir else src.parent / ".spice_tolerance"
-        self.work.mkdir(parents=True, exist_ok=True)
-        self.netlist, self.values = simulation.materialize_netlist(src, self.work)
+        self.work, self.netlist, self.values, directives = simulation._open_run(
+            src, out_dir, ".spice_tolerance", directives, point="run")
         self.analysis = (analysis if isinstance(analysis, simulation.SpiceAnalysis)
                          else simulation.SpiceAnalysis(
                              kind=analysis["kind"],
@@ -456,9 +462,12 @@ def _setup(source, *, analysis, measure, parts, tolerances, components,
     parser against the simulator. Returns ``(runner, base_result)``; a
     ``None`` runner means ``base_result`` is the final (failed) answer."""
     limits = _validate_limits(limits)
+    terms_declared = error_terms_mod.load_error_terms(error_terms)
     runner = _Runner(source, analysis=analysis, measure=measure, sources=sources,
                      probes=probes, models=models, directives=directives,
                      out_dir=out_dir, backend=backend, timeout_s=timeout_s)
+    tolerances, exact = spice_not_varied.split_exact(
+        tolerances, set().union(*_netlist_passives(runner.netlist)))
     tol = resolve_tolerances(runner.netlist, parts=parts, tolerances=tolerances,
                              components=components,
                              default_tolerance_pct=default_tolerance_pct)
@@ -488,7 +497,15 @@ def _setup(source, *, analysis, measure, parts, tolerances, components,
         "warnings": warnings,
         "artifacts": {"work_dir": str(runner.work)},
     }
+
+    def list_held(deck: Path | str, exact: set[str]) -> None:
+        base.update(spice_not_varied.describe(
+            deck, probe=runner.measure["probe"], analysis=base["analysis"],
+            variables=runner.variables, held=tol["held"], terms=terms_declared,
+            injected_terms=terms["injected"], sources=runner.kw["sources"], exact=exact))
+
     if not runner.variables:
+        list_held(runner.netlist, set())
         base.update(ok=False, errors=[(
             "no component to vary: the netlist has no R/L/C device line with "
             "a plain numeric value and a non-zero tolerance, and no non-zero "
@@ -496,6 +513,8 @@ def _setup(source, *, analysis, measure, parts, tolerances, components,
         return None, base
     nominal, err, arts = runner.run(None, "nominal")
     base["artifacts"]["nominal"] = arts
+    list_held(Path(arts["cir"]) if arts.get("cir") else runner.netlist,
+              exact if err is None else set())
     if err is not None:
         base.update(ok=False, errors=[f"nominal run failed: {err}"])
         return None, base
@@ -740,9 +759,9 @@ def monte_carlo(
         values.append(value)
 
     out["simulations"] = runner.runs
-    return _mc_report(out, values, devs, failures, runs=runs,
-                      histogram_bins=int(histogram_bins),
-                      return_samples=return_samples)
+    return spice_not_varied.qualify_monte_carlo(_mc_report(
+        out, values, devs, failures, runs=runs, histogram_bins=int(histogram_bins),
+        return_samples=return_samples))
 
 
 # --- worst case ----------------------------------------------------------------
@@ -915,8 +934,8 @@ def worst_case(
     if errors:
         out.update(ok=False, errors=errors[:10])
         return out
-    return _wc_report(out, points, signed=method == "signed",
-                      values_at=runner.device_values)
+    return spice_not_varied.qualify_worst_case(_wc_report(
+        out, points, signed=method == "signed", values_at=runner.device_values))
 
 
 __all__ = [

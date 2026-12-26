@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 
 from silkrein.analysis.analysis.annotate import annotate
 from silkrein.analysis.analysis.graph import NetGraph
+from silkrein.core.authoring.net_constraints import net_constraints
 
 from ..analysis.layout_rules import LayoutRulesPatch, derive_layout_rules
 
@@ -57,7 +58,8 @@ def circuit_to_netgraph(circuit: "CircuitSpec") -> NetGraph:
             })
             pin_to_net[(ref, str(pad))] = name
         nets[name] = node_list
-    return NetGraph(components=components, nets=nets, pin_to_net=pin_to_net)
+    return NetGraph(components=components, nets=nets, pin_to_net=pin_to_net,
+                    net_constraints=net_constraints(circuit))
 
 
 def derive_circuit_layout_rules(
@@ -69,6 +71,7 @@ def derive_circuit_layout_rules(
     allowed_temp_rise_c: float = 10.0,
     ampacity_model: str = "ipc2221",
     fab_floor_mm: float = 0.0,
+    held_pairs: frozenset[str] = frozenset(),
 ) -> LayoutRulesPatch:
     """Classify an authored circuit's nets and derive per-net-class rules.
 
@@ -95,4 +98,4 @@ def derive_circuit_layout_rules(
     return derive_layout_rules(
         graph, currents=currents, copper_thickness_m=copper_thickness_m,
         external=external, allowed_temp_rise_c=allowed_temp_rise_c,
-        ampacity_model=ampacity_model, fab_floor_mm=fab_floor_mm)
+        ampacity_model=ampacity_model, fab_floor_mm=fab_floor_mm, held_pairs=held_pairs)

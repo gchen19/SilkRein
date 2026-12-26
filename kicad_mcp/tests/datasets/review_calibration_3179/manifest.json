@@ -8,7 +8,7 @@
     "ldo_3v3_board": "06af66a10763fa21b4923cb69b0c6013dc3121d13f6a443c70fc59a4d72d6163",
     "led_single_source": "92d1b0f3c9d96d10d6cfffbf721ae998c37ccd05a32790319c49b119ace58574",
     "lmr33630": "b63019437a73d0045e47934ad43da324ae13ffd4640a682f15a1c44f30aad3df",
-    "regulator_with_fb_and_indicator": "e0d67fae9a132655fdc40cefbd0a87893acad7a4c3d5113fa39a15277e2a15f2",
+    "regulator_with_fb_and_indicator": "deb7d85b796bedca97a340a8e9fdb2402f5662ee2464d8fefa22a527f289f2b0",
     "tlv70033": "11edff539d8e35a369c5929ea407afc03313f08d68c9db529c9819345937d8c6"
   },
   "calibration_version": "v1",
@@ -53,7 +53,7 @@
       "expected_categories": [],
       "expected_subjects": [],
       "kind": "control",
-      "spec_sha256": "fb6a62910e0db23c35d1d59115c03eb0bb2244070da114ed3a72e593d10cb0db",
+      "spec_sha256": "bbbbf8d81fd9e24a95f9948077830bb41aa27a833af421b78125f8d17882e6a1",
       "structural_hit": false
     },
     {
@@ -74,7 +74,7 @@
         "U1"
       ],
       "kind": "defect",
-      "spec_sha256": "f689b2744090012bcda1f8e60b047c45757d872e592d3c9cb8f302547ecfc152",
+      "spec_sha256": "36f01b765eb1db977bdb744c21986f4ce00c8c7d1beb918191639a433d91d46c",
       "structural_hit": false
     },
     {

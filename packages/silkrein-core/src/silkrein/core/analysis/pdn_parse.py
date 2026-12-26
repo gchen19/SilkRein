@@ -22,6 +22,7 @@ from ..pad_rect import (
 from .pdn_constants import (
     _DEFAULT_BOARD_THICKNESS_MM,
 )
+from .pdn_graphics import GRAPHIC_KINDS, outline_points, shape_outlines
 
 # --- .kicad_pcb parsing helpers -------------------------------------------
 
@@ -100,6 +101,27 @@ class _Pad:
                                    # 2 solid, 3 thermal on through-hole only
     thermal_gap_mm: float | None = None           # override of the zone's
     thermal_bridge_width_mm: float | None = None  # override of the zone's
+    # #659: ``(remove_unused_layers yes)`` — no land on a layer where nothing of its net
+    # meets the pad; ``(keep_end_layers yes)`` spares the outer two.
+    drops_unused_lands: bool = False
+    keeps_end_lands: bool = False
+    # #659: a roundrect's ``(chamfer_ratio …)`` and the corners ``(chamfer …)`` names.
+    chamfer: tuple[float, tuple[str, ...]] = (0.0, ())
+    # #659: a pad stack's lands off the front layer: ``(layer, {field: value})`` with the
+    # fields of this class that differ there; ``Inner`` stands for every inner layer.
+    stack: tuple[tuple[str, dict], ...] = ()
+    # #833: which footprint of the file the pad is on (its index). Two footprints may
+    # share a reference; -1 = not read.
+    part: int = -1
+
+
+def copper_layers_on(names, modelled) -> tuple[str, ...]:
+    """The layers of ``modelled`` a file's layer names stand for (#659): ``*.Cu`` is
+    every copper layer, ``F&B.Cu`` the two outer ones."""
+    out: list[str] = []
+    for name in (str(n).strip('"') for n in names):
+        out += {"*.Cu": list(modelled), "F&B.Cu": ["F.Cu", "B.Cu"]}.get(name, [name])
+    return tuple(ly for ly in modelled if ly in out)
 
 
 def pad_rect_of(pad) -> PadRect:
@@ -162,6 +184,10 @@ class _Zone:
     connect_mode: str = "thermal"
     thermal_gap_mm: float = 0.5
     thermal_bridge_width_mm: float = 0.5
+    # #659: where zones overlap, the one of higher ``(priority N)`` is filled.
+    priority: int = 0
+    # #688: ``(attr (teardrop …))`` — a fillet at a pad or via, not a pour.
+    teardrop: bool = False
 
 
 @dataclass
@@ -555,7 +581,8 @@ def _parse_graphic_polys(doc: list, copper_layers: list[str],
                          *, layers: tuple[str, ...] | None = None,
                          ) -> list[_GraphicPoly]:
     """Copper-layer graphics: ``fp_poly`` / ``fp_line`` in footprints and
-    board-level ``gr_poly`` / ``gr_line`` (issue SR-651).
+    board-level ``gr_poly`` / ``gr_line`` (issue SR-651), and the arcs, circles
+    and rectangles beside them as chords (:mod:`.pdn_graphics`).
 
     ``layers`` overrides the copper-only filter with an explicit layer list —
     used by the SR-583 slice C antenna rules to read a footprint's **own
@@ -598,18 +625,6 @@ def _parse_graphic_polys(doc: list, copper_layers: list[str],
                 got.append(ly)
         return got
 
-    def _pts_of(node: list) -> list[tuple[float, float]]:
-        pts = sexpr.first(node, "pts")
-        if pts is not None:
-            return [(_num(p[1]), _num(p[2])) for p in pts[1:]
-                    if isinstance(p, list) and sexpr.tag_of(p) == "xy"
-                    and len(p) >= 3]
-        start, end = sexpr.first(node, "start"), sexpr.first(node, "end")
-        if start is not None and end is not None:
-            return [(_num(start[1]), _num(start[2])),
-                    (_num(end[1]), _num(end[2]))]
-        return []
-
     def _width_of(node: list) -> float:
         stroke = sexpr.first(node, "stroke")
         if stroke is not None:
@@ -625,25 +640,27 @@ def _parse_graphic_polys(doc: list, copper_layers: list[str],
             if not isinstance(node, list) or sexpr.tag_of(node) not in tags:
                 continue
             layers = _layers_of(node)
-            local = _pts_of(node)
-            if not layers or len(local) < 2:
+            if not layers:
                 continue
-            world: list[tuple[float, float]] = []
-            for px, py in local:
-                wx, wy = _rotate(px, py, -frot)
-                world.append((fx + wx, fy + wy))
-            out.append(_GraphicPoly(
-                layers=layers, outline=world,
-                source=str(sexpr.tag_of(node)), owner=owner,
-                width_mm=_width_of(node),
-            ))
+            for local in shape_outlines(node):
+                if len(local) < 2:
+                    continue
+                world: list[tuple[float, float]] = []
+                for px, py in local:
+                    wx, wy = _rotate(px, py, -frot)
+                    world.append((fx + wx, fy + wy))
+                out.append(_GraphicPoly(
+                    layers=layers, outline=world,
+                    source=str(sexpr.tag_of(node)), owner=owner,
+                    width_mm=_width_of(node),
+                ))
 
     for fp in sexpr.find_all(doc, "footprint"):
         fx, fy, frot = _parse_at(fp)
-        _collect(fp, ("fp_poly", "fp_line"), owner=_footprint_ref(fp),
+        _collect(fp, tuple(f"fp_{k}" for k in GRAPHIC_KINDS), owner=_footprint_ref(fp),
                  fx=fx, fy=fy, frot=frot)
 
-    _collect(doc, ("gr_poly", "gr_line"), owner=None,
+    _collect(doc, tuple(f"gr_{k}" for k in GRAPHIC_KINDS), owner=None,
              fx=0.0, fy=0.0, frot=0.0)
     return out
 
@@ -700,11 +717,7 @@ def _parse_zones(
         pts = sexpr.first(polygon, "pts")
         if pts is None:
             continue
-        outline = [
-            (_num(p[1]), _num(p[2]))
-            for p in pts[1:]
-            if isinstance(p, list) and sexpr.tag_of(p) == "xy" and len(p) >= 3
-        ]
+        outline = outline_points(pts)
         if len(outline) < 3:
             continue
         # Zone clearance lives inside (connect_pads (clearance X)) — that's
@@ -730,15 +743,12 @@ def _parse_zones(
             fpts = sexpr.first(fp, "pts")
             if fpts is None:
                 continue
-            poly = [
-                (_num(p[1]), _num(p[2]))
-                for p in fpts[1:]
-                if isinstance(p, list) and sexpr.tag_of(p) == "xy" and len(p) >= 3
-            ]
+            poly = outline_points(fpts)
             if len(poly) >= 3:
                 fills.setdefault(layer, []).append(poly)
         zones.append(_Zone(net_id=net_id, layers=expanded, outline=outline,
                            clearance_mm=clearance_mm, fills=fills,
+                           teardrop=bool(sexpr.find_all(sexpr.first(z, "attr"), "teardrop")),
                            **_zone_thermal(z, connect_pads)))
     return zones
 
@@ -755,6 +765,7 @@ def _zone_thermal(zone: list, connect_pads: list | None) -> dict:
         word = str(sexpr._sym(connect_pads[1]) or "")
         if word in _CONNECT_MODES:
             out["connect_mode"] = _CONNECT_MODES[word]
+    out["priority"] = int(_num(sexpr.value_of(zone, "priority", 0)))
     fill = sexpr.first(zone, "fill")
     if fill is not None:
         for key in ("thermal_gap", "thermal_bridge_width"):
@@ -816,7 +827,7 @@ def _parse_pad_apertures(doc: list) -> dict[tuple[str, str], list[_Pad]]:
 
 def _iter_pads(doc: list, name_to_id: dict[str, int] | None):
     """Every pad of every footprint as a world-frame :class:`_Pad`."""
-    for fp in sexpr.find_all(doc, "footprint"):
+    for part, fp in enumerate(sexpr.find_all(doc, "footprint")):
         fx, fy, frot = _parse_at(fp)
         ref = _footprint_ref(fp)
         if ref is None:
@@ -861,7 +872,8 @@ def _iter_pads(doc: list, name_to_id: dict[str, int] | None):
                 net_id=net_id, size_mm=size, rot_deg=prot,
                 shape_offset_mm=offset,
                 rect_delta_mm=pad_rect_delta(pad),
-                kind=pad_type or "", copper=copper,
+                kind=pad_type or "", copper=copper, part=part,
+                stack=_pad_stack((fx, fy, frot), pad, world, prot),
                 **_pad_connection(fp, pad),
             )
 
@@ -869,10 +881,8 @@ def _iter_pads(doc: list, name_to_id: dict[str, int] | None):
 def _pad_connection(fp: list, pad: list) -> dict:
     """The :class:`_Pad` fields about shape, hole and pour connection (#271).
     A footprint's own ``(zone_connect N)`` covers the pads that state none."""
-    out: dict = {"shape": (str(sexpr._sym(pad[3]) or pad[3]) if len(pad) > 3 else "")}
-    ratio = sexpr.value_of(pad, "roundrect_rratio")
-    if ratio is not None:
-        out["corner_ratio"] = _num(ratio)
+    out: dict = {"shape": (str(sexpr._sym(pad[3]) or pad[3]) if len(pad) > 3 else ""),
+                 **_pad_corners(pad)}
     drill = sexpr.first(pad, "drill")
     dims = [_num(v) for v in (drill or [])[1:] if isinstance(v, (int, float))]
     if dims:
@@ -881,11 +891,55 @@ def _pad_connection(fp: list, pad: list) -> dict:
                     and sexpr.tag_of(c) == "zone_connect" and len(c) > 1), None)
     if connect is not None:
         out["zone_connect"] = int(_num(connect[1]))
+    for key, name in (("remove_unused_layers", "drops_unused_lands"),
+                      ("keep_end_layers", "keeps_end_lands")):
+        node = sexpr.first(pad, key)          # KiCad 7 wrote the bare token
+        if node is not None:
+            out[name] = len(node) == 1 or str(sexpr._sym(node[1]) or node[1]) == "yes"
     for key in ("thermal_gap", "thermal_bridge_width"):
         val = sexpr.value_of(pad, key)
         if val is not None:
             out[f"{key}_mm"] = _num(val)
     return out
+
+
+def _pad_corners(node: list) -> dict:
+    """The corner fields of a pad, or of one layer of its stack."""
+    out: dict = {}
+    ratio = sexpr.value_of(node, "roundrect_rratio")
+    if ratio is not None:
+        out["corner_ratio"] = _num(ratio)
+    cut, names = sexpr.value_of(node, "chamfer_ratio"), sexpr.first(node, "chamfer")
+    if cut is not None and names is not None:
+        out["chamfer"] = (_num(cut), tuple(str(sexpr._sym(n) or n) for n in names[1:]))
+    return out
+
+
+def _pad_stack(fp_at, pad: list, world, prot) -> tuple:
+    """``(padstack … (layer NAME (shape …) (size w h) …))`` as :attr:`_Pad.stack`."""
+    rows = []
+    for node in sexpr.first(pad, "padstack") or ():
+        if not isinstance(node, list) or sexpr.tag_of(node) != "layer" or len(node) < 2:
+            continue
+        shape, size, off, delta = (sexpr.first(node, k)
+                                   for k in ("shape", "size", "offset", "rect_delta"))
+        own = _pad_corners(node)
+        if delta is not None and len(delta) > 2:
+            own["rect_delta_mm"] = (_num(delta[1]), _num(delta[2]))
+        if shape is not None:
+            own["shape"] = str(sexpr._sym(shape[1]) or shape[1])
+        if size is not None and len(size) > 2:
+            own["size_mm"] = (_num(size[1]), _num(size[2]))
+        own["shape_offset_mm"] = (_num(off[1]), _num(off[2])) if off is not None else (0.0, 0.0)
+        if own.get("shape") == "custom" and "size_mm" in own:
+            # the layer's anchor and primitives, read as those of a pad at the same place
+            # (a pad has its offset in the drill node, and so the reader looks for it there)
+            alone = [*pad[:3], "custom", sexpr.first(pad, "at") or ["at", 0, 0], *node[2:],
+                     [*sexpr.loads("(drill 0)"), *([off] if off is not None else [])]]
+            own["size_mm"], own["shape_offset_mm"], own["copper"] = _custom_pad_box(
+                fp_at, alone, world, prot, own["size_mm"], own["shape_offset_mm"])
+        rows.append((str(node[1]).strip('"'), own))
+    return tuple(rows)
 
 
 def _custom_pad_box(fp_at, pad, world, prot, size, offset):

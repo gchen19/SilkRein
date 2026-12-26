@@ -1,0 +1,1201 @@
+{
+ "part": "ESP32-S3-WROOM-1",
+ "order_code": "ESP32-S3-WROOM-1",
+ "status": "unknown",
+ "status_page": null,
+ "status_note": "ESP32-S3-WROOM-1 is the series name. Orderable part numbers add a memory suffix: -N4, -N8, -N16, -H4, -N4R2, -N8R2, -N16R2, -N4R8, -N8R8, -N16R8, -N16R16VA (Table 1-1, p.3). No per-part lifecycle status is printed. All variants share one drawing. p.49: datasheet v1.0 and higher is 'publicly released for products in mass production'; an NRND/EOL watermark is added only when all variants are affected, and p.1 shows none.",
+ "datasheet": {
+  "title": "ESP32-S3-WROOM-1 ESP32-S3-WROOM-1U Datasheet",
+  "doc_number": "",
+  "revision": "v1.8 (2026-03-02)",
+  "pages": 53
+ },
+ "package": {
+  "code": "",
+  "drawing_number": "none printed; Figure 10-1 (dimensions), Figure 11-1 (land pattern)",
+  "name": "castellated module with PCB antenna, 18 x 25.5 x 3.1 mm",
+  "pin_count": 41,
+  "order_code_page": 3,
+  "outline_pages": [
+   42
+  ],
+  "land_pattern_pages": [
+   45
+  ],
+  "stencil_pages": [],
+  "note": "40 edge pads plus EPAD (pin 41). Figure 11-2 on p.46 is the -1U variant and is not used."
+ },
+ "outline": {
+  "units": "mm",
+  "outline_views_numbered": "none in Figure 10-1 (top, side and bottom views carry no pin numbers); the numbered top view is Figure 3-1, p.10",
+  "dims": [
+   {
+    "symbol": "",
+    "meaning": "module width",
+    "min": 17.8,
+    "nom": 18.0,
+    "max": 18.2,
+    "page": 42,
+    "note": "18±0.2"
+   },
+   {
+    "symbol": "",
+    "meaning": "module length",
+    "min": 25.3,
+    "nom": 25.5,
+    "max": 25.7,
+    "page": 42,
+    "note": "25.5±0.2"
+   },
+   {
+    "symbol": "",
+    "meaning": "overall height including shield",
+    "min": 2.95,
+    "nom": 3.1,
+    "max": 3.25,
+    "page": 42,
+    "note": "3.1±0.15"
+   },
+   {
+    "symbol": "",
+    "meaning": "module PCB thickness",
+    "min": null,
+    "nom": 0.8,
+    "max": null,
+    "page": 42,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "antenna area length from the top edge",
+    "min": null,
+    "nom": 6.0,
+    "max": null,
+    "page": 42,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "castellation pitch",
+    "min": null,
+    "nom": 1.27,
+    "max": null,
+    "page": 42,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "pin 1 to pin 14 centres",
+    "min": null,
+    "nom": 16.51,
+    "max": null,
+    "page": 42,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "pin 14 centre to bottom edge",
+    "min": null,
+    "nom": 1.5,
+    "max": null,
+    "page": 42,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "pin 15 to pin 26 centres",
+    "min": null,
+    "nom": 13.97,
+    "max": null,
+    "page": 42,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "bottom row end pin centre to side edge",
+    "min": null,
+    "nom": 2.015,
+    "max": null,
+    "page": 42,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "terminal width (40x)",
+    "min": null,
+    "nom": 0.9,
+    "max": null,
+    "page": 42,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "terminal length on bottom side (40x)",
+    "min": null,
+    "nom": 0.85,
+    "max": null,
+    "page": 42,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "terminal length on top side (40x)",
+    "min": null,
+    "nom": 0.45,
+    "max": null,
+    "page": 42,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "castellation hole diameter (40x)",
+    "min": null,
+    "nom": 0.55,
+    "max": null,
+    "page": 42,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "shield width",
+    "min": null,
+    "nom": 15.8,
+    "max": null,
+    "page": 42,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "shield length",
+    "min": null,
+    "nom": 17.6,
+    "max": null,
+    "page": 42,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "shield edge to module bottom edge",
+    "min": null,
+    "nom": 1.05,
+    "max": null,
+    "page": 42,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "shield edge to module side edge",
+    "min": null,
+    "nom": 1.0,
+    "max": null,
+    "page": 42,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "small circle on shield, diameter",
+    "min": null,
+    "nom": 0.5,
+    "max": null,
+    "page": 42,
+    "note": "circle at the lower-left of the shield; purpose is not stated"
+   },
+   {
+    "symbol": "",
+    "meaning": "exposed pad segment (3 x 3)",
+    "min": null,
+    "nom": 0.9,
+    "max": null,
+    "page": 42,
+    "note": "square"
+   },
+   {
+    "symbol": "",
+    "meaning": "exposed pad segment gap",
+    "min": null,
+    "nom": 0.5,
+    "max": null,
+    "page": 42,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "exposed pad array overall",
+    "min": null,
+    "nom": 3.7,
+    "max": null,
+    "page": 42,
+    "note": "both ways"
+   },
+   {
+    "symbol": "",
+    "meaning": "exposed pad centre to module left edge, top view",
+    "min": null,
+    "nom": 7.5,
+    "max": null,
+    "page": 42,
+    "note": "bottom view shows 7.5 from its right edge"
+   },
+   {
+    "symbol": "",
+    "meaning": "exposed pad centre to module bottom edge",
+    "min": null,
+    "nom": 10.29,
+    "max": null,
+    "page": 42,
+    "note": ""
+   }
+  ]
+ },
+ "land_pattern": {
+  "printed": true,
+  "page": 45,
+  "drawing_view": "top",
+  "numbers_printed": true,
+  "pads": [
+   {
+    "number": "1",
+    "x": -8.75,
+    "y": -5.26,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "2",
+    "x": -8.75,
+    "y": -3.99,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "3",
+    "x": -8.75,
+    "y": -2.72,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "4",
+    "x": -8.75,
+    "y": -1.45,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "5",
+    "x": -8.75,
+    "y": -0.18,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "6",
+    "x": -8.75,
+    "y": 1.09,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "7",
+    "x": -8.75,
+    "y": 2.36,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "8",
+    "x": -8.75,
+    "y": 3.63,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "9",
+    "x": -8.75,
+    "y": 4.9,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "10",
+    "x": -8.75,
+    "y": 6.17,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "11",
+    "x": -8.75,
+    "y": 7.44,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "12",
+    "x": -8.75,
+    "y": 8.71,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "13",
+    "x": -8.75,
+    "y": 9.98,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "14",
+    "x": -8.75,
+    "y": 11.25,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "15",
+    "x": -6.985,
+    "y": 12.5,
+    "w": 0.9,
+    "h": 1.5,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "16",
+    "x": -5.715,
+    "y": 12.5,
+    "w": 0.9,
+    "h": 1.5,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "17",
+    "x": -4.445,
+    "y": 12.5,
+    "w": 0.9,
+    "h": 1.5,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "18",
+    "x": -3.175,
+    "y": 12.5,
+    "w": 0.9,
+    "h": 1.5,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "19",
+    "x": -1.905,
+    "y": 12.5,
+    "w": 0.9,
+    "h": 1.5,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "20",
+    "x": -0.635,
+    "y": 12.5,
+    "w": 0.9,
+    "h": 1.5,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "21",
+    "x": 0.635,
+    "y": 12.5,
+    "w": 0.9,
+    "h": 1.5,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "22",
+    "x": 1.905,
+    "y": 12.5,
+    "w": 0.9,
+    "h": 1.5,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "23",
+    "x": 3.175,
+    "y": 12.5,
+    "w": 0.9,
+    "h": 1.5,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "24",
+    "x": 4.445,
+    "y": 12.5,
+    "w": 0.9,
+    "h": 1.5,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "25",
+    "x": 5.715,
+    "y": 12.5,
+    "w": 0.9,
+    "h": 1.5,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "26",
+    "x": 6.985,
+    "y": 12.5,
+    "w": 0.9,
+    "h": 1.5,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "27",
+    "x": 8.75,
+    "y": 11.25,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "28",
+    "x": 8.75,
+    "y": 9.98,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "29",
+    "x": 8.75,
+    "y": 8.71,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "30",
+    "x": 8.75,
+    "y": 7.44,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "31",
+    "x": 8.75,
+    "y": 6.17,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "32",
+    "x": 8.75,
+    "y": 4.9,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "33",
+    "x": 8.75,
+    "y": 3.63,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "34",
+    "x": 8.75,
+    "y": 2.36,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "35",
+    "x": 8.75,
+    "y": 1.09,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "36",
+    "x": 8.75,
+    "y": -0.18,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "37",
+    "x": 8.75,
+    "y": -1.45,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "38",
+    "x": 8.75,
+    "y": -2.72,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "39",
+    "x": 8.75,
+    "y": -3.99,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "40",
+    "x": 8.75,
+    "y": -5.26,
+    "w": 1.5,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "41",
+    "x": -2.9,
+    "y": 1.06,
+    "w": 0.9,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": "exposed pad segment, row 1 col 1; one pin number for all nine"
+   },
+   {
+    "number": "41",
+    "x": -1.5,
+    "y": 1.06,
+    "w": 0.9,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": "exposed pad segment, row 1 col 2; one pin number for all nine"
+   },
+   {
+    "number": "41",
+    "x": -0.1,
+    "y": 1.06,
+    "w": 0.9,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": "exposed pad segment, row 1 col 3; one pin number for all nine"
+   },
+   {
+    "number": "41",
+    "x": -2.9,
+    "y": 2.46,
+    "w": 0.9,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": "exposed pad segment, row 2 col 1; one pin number for all nine"
+   },
+   {
+    "number": "41",
+    "x": -1.5,
+    "y": 2.46,
+    "w": 0.9,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": "exposed pad segment, row 2 col 2; one pin number for all nine"
+   },
+   {
+    "number": "41",
+    "x": -0.1,
+    "y": 2.46,
+    "w": 0.9,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": "exposed pad segment, row 2 col 3; one pin number for all nine"
+   },
+   {
+    "number": "41",
+    "x": -2.9,
+    "y": 3.86,
+    "w": 0.9,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": "exposed pad segment, row 3 col 1; one pin number for all nine"
+   },
+   {
+    "number": "41",
+    "x": -1.5,
+    "y": 3.86,
+    "w": 0.9,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": "exposed pad segment, row 3 col 2; one pin number for all nine"
+   },
+   {
+    "number": "41",
+    "x": -0.1,
+    "y": 3.86,
+    "w": 0.9,
+    "h": 0.9,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": "exposed pad segment, row 3 col 3; one pin number for all nine"
+   }
+  ],
+  "exposed_pad": {
+   "number": "41",
+   "copper_w": 3.7,
+   "copper_h": 3.7,
+   "mask_w": null,
+   "mask_h": null,
+   "centre": [
+    -1.5,
+    2.46
+   ],
+   "note": "Not one solid pad: 3 x 3 grid of 0.9 x 0.9 copper squares with 0.5 gaps (1.4 pitch), 3.7 x 3.7 overall, off centre. No mask opening printed."
+  },
+  "thermal_vias": {
+   "count": 12,
+   "drill": null,
+   "positions": [
+    [
+     -2.2,
+     1.06
+    ],
+    [
+     -0.8,
+     1.06
+    ],
+    [
+     -2.9,
+     1.76
+    ],
+    [
+     -1.5,
+     1.76
+    ],
+    [
+     -0.1,
+     1.76
+    ],
+    [
+     -2.2,
+     2.46
+    ],
+    [
+     -0.8,
+     2.46
+    ],
+    [
+     -2.9,
+     3.16
+    ],
+    [
+     -1.5,
+     3.16
+    ],
+    [
+     -0.1,
+     3.16
+    ],
+    [
+     -2.2,
+     3.86
+    ],
+    [
+     -0.8,
+     3.86
+    ]
+   ],
+   "optional": null,
+   "note": "'Via for thermal pad': 12 circles drawn in the gaps between the nine squares, not inside them. Neither diameter nor positions are dimensioned; positions are the gap midpoints as drawn. The circles scale to roughly 0.25-0.3 mm, which is not a printed value."
+  },
+  "paste": {
+   "stencil_thickness": null,
+   "openings": [],
+   "coverage_pct": null,
+   "page": null,
+   "note": "No stencil drawing. p.41: 'If you choose to solder it, please apply the correct amount of soldering paste. Too much soldering paste may increase the gap between the module and the baseboard.'"
+  },
+  "numbering_direction": "ccw",
+  "pin1_corner": "upper-left (top of the left column, below the antenna area)",
+  "derivation": "Origin = centre of the 18 x 25.5 module body, antenna at the top (-Y). Body edges x = ±9, y = ±12.75. Figure 11-1 prints numbers 1, 15, 26, 40; the rest follow Figure 3-1 (top view). Left column x = -17.5/2 = -8.75, y = -12.75+7.49 = -5.26 to 12.75-1.5 = 11.25 (span 16.51 = 13*1.27). Bottom row x = -9+2.015 = -6.985 to +6.985, y = 12.75+0.5-1.5/2 = 12.5. Right column x = +8.75, pin 27 at the bottom, pin 40 at the top. Side pads 1.5 x 0.9 extend 0.5 beyond the body. Exposed pad centre x = -9+7.5 = -1.5, y = 12.75-10.29 = 2.46, pitch 0.9+0.5 = 1.4. All printed dimensions reproduced."
+ },
+ "keepouts": [
+  {
+   "type": "antenna area",
+   "x": 0,
+   "y": -9.75,
+   "w": 18.0,
+   "h": 6.0,
+   "page": 45,
+   "note": "Figure 11-1 labels the top 18 x 6 mm of the module 'Antenna Area'. y centre = -12.75+6/2."
+  },
+  {
+   "type": "antenna keepout",
+   "x": 0,
+   "y": -9.75,
+   "w": 18.0,
+   "h": 6.0,
+   "page": 10,
+   "note": "Figure 3-1 labels the same top section 'Keepout Zone'. The figure is approximate and undimensioned; the 6 mm comes from p.42 and p.45."
+  },
+  {
+   "type": "statement",
+   "page": 10,
+   "note": "'The pin diagram is applicable to ESP32-S3-WROOM-1 and ESP32-S3-WROOM-1U, but the latter has no antenna keepout zone. To learn more about the keepout zone for module's antenna on the base board, please refer to ESP32-S3 Hardware Design Guidelines > Section General Principles of PCB Layout for Modules.'"
+  },
+  {
+   "type": "statement",
+   "page": 46,
+   "note": "'If module-on-board design is adopted, attention should be paid while positioning the module on the base board. The interference of the base board on the module's antenna performance should be minimized. For details about module placement for PCB design, please refer to ESP32-S3 Hardware Design Guidelines > Section General Principles of PCB Layout for Modules.'"
+  }
+ ],
+ "mounting_holes": [],
+ "height_max": {
+  "value": 3.25,
+  "page": 42
+ },
+ "pins": [
+  {
+   "number": "1",
+   "name": "GND",
+   "type": "power_in",
+   "evidence": "P (power supply); function \"GND\"",
+   "page": 11
+  },
+  {
+   "number": "2",
+   "name": "3V3",
+   "type": "power_in",
+   "evidence": "P; \"Power supply\"",
+   "page": 11
+  },
+  {
+   "number": "3",
+   "name": "EN",
+   "type": "input",
+   "evidence": "I; \"High: on, enables the chip. Low: off, the chip powers off. Note: Do not leave the EN pin floating.\"",
+   "page": 11
+  },
+  {
+   "number": "4",
+   "name": "IO4",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "5",
+   "name": "IO5",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "6",
+   "name": "IO6",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "7",
+   "name": "IO7",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "8",
+   "name": "IO15",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "9",
+   "name": "IO16",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "10",
+   "name": "IO17",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "11",
+   "name": "IO18",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "12",
+   "name": "IO8",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "13",
+   "name": "IO19",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "14",
+   "name": "IO20",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "15",
+   "name": "IO3",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "16",
+   "name": "IO46",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "17",
+   "name": "IO9",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "18",
+   "name": "IO10",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "19",
+   "name": "IO11",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "20",
+   "name": "IO12",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "21",
+   "name": "IO13",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "22",
+   "name": "IO14",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "23",
+   "name": "IO21",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "24",
+   "name": "IO47",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11,
+   "note": "1.8 V working voltage on modules with ESP32-S3R16V, p.12 note c"
+  },
+  {
+   "number": "25",
+   "name": "IO48",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11,
+   "note": "1.8 V working voltage on modules with ESP32-S3R16V, p.12 note c"
+  },
+  {
+   "number": "26",
+   "name": "IO45",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "27",
+   "name": "IO0",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "28",
+   "name": "IO35",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11,
+   "note": "Not available on modules with Octal SPI PSRAM (connected to the PSRAM), p.12 note b"
+  },
+  {
+   "number": "29",
+   "name": "IO36",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11,
+   "note": "Not available on modules with Octal SPI PSRAM (connected to the PSRAM), p.12 note b"
+  },
+  {
+   "number": "30",
+   "name": "IO37",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11,
+   "note": "Not available on modules with Octal SPI PSRAM (connected to the PSRAM), p.12 note b"
+  },
+  {
+   "number": "31",
+   "name": "IO38",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 11
+  },
+  {
+   "number": "32",
+   "name": "IO39",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 12
+  },
+  {
+   "number": "33",
+   "name": "IO40",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 12
+  },
+  {
+   "number": "34",
+   "name": "IO41",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 12
+  },
+  {
+   "number": "35",
+   "name": "IO42",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 12
+  },
+  {
+   "number": "36",
+   "name": "RXD0",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 12
+  },
+  {
+   "number": "37",
+   "name": "TXD0",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 12
+  },
+  {
+   "number": "38",
+   "name": "IO2",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 12
+  },
+  {
+   "number": "39",
+   "name": "IO1",
+   "type": "bidirectional",
+   "evidence": "I/O/T (I: input; O: output; T: high impedance)",
+   "page": 12
+  },
+  {
+   "number": "40",
+   "name": "GND",
+   "type": "power_in",
+   "evidence": "P (power supply); function \"GND\"",
+   "page": 12
+  },
+  {
+   "number": "41",
+   "name": "EPAD",
+   "type": "power_in",
+   "evidence": "P (power supply); function \"GND\"",
+   "page": 12
+  }
+ ],
+ "exposed_pad_connection": {
+  "must_connect_to": "GND (soldering is optional)",
+  "evidence": "Table 3-1: EPAD, 41, P, GND (p.12). \"Soldering the EPAD to the ground of the base board is not a must, however, it can optimize thermal performance.\" (p.41)",
+  "page": 41
+ },
+ "application": null,
+ "uncertain": [
+  {
+   "path": "order_code, status",
+   "reason": "series name, not a full part number, and no lifecycle status printed"
+  },
+  {
+   "path": "keepouts",
+   "reason": "No clearance beyond the module outline, no copper-layer list and no board-edge distance is printed; the datasheet defers to the Hardware Design Guidelines, which was not opened"
+  },
+  {
+   "path": "land_pattern.thermal_vias.drill",
+   "reason": "via diameter not printed"
+  },
+  {
+   "path": "land_pattern.thermal_vias.positions",
+   "reason": "positions read from the drawing (gap midpoints), not dimensioned"
+  },
+  {
+   "path": "land_pattern.exposed_pad.mask_w, mask_h",
+   "reason": "no solder mask data printed"
+  },
+  {
+   "path": "land_pattern.drawing_view",
+   "reason": "Figure 11-1 has no view label; top view inferred because its numbering and exposed pad offset match Figure 3-1 (Top View)"
+  },
+  {
+   "path": "pins[40].name",
+   "reason": "Table 3-1 prints EPAD; Figure 3-1 prints GND for the same pad"
+  },
+  {
+   "path": "pins[*].type",
+   "reason": "I/O/T mapped to bidirectional; tri_state is the other reading"
+  }
+ ],
+ "reconciliation": {
+  "method": "two independent transcriptions of the PDF, compared field by field; every difference settled on the page",
+  "settled": [
+   "Status left unknown: this is the series name; ordering codes add the memory suffix. LCSC CAD is the N16R8."
+  ]
+ }
+}

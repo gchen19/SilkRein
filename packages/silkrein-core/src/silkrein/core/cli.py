@@ -11,9 +11,12 @@ import os
 import shutil
 import subprocess
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
+
+from .run_report import clear_report
 
 DEFAULT_MAC_PATH = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
 
@@ -257,6 +260,11 @@ class CliResult:
     #: ``report`` (and its file): ``{"collapsed", "by_list", "by_type"}``; each kept
     #: entry carries ``silkrein_duplicates``. ``None`` = no report.
     duplicate_violations: dict | None = None
+    #: A run that refills zones, on a board whose zones shared an id (#661):
+    #: ``{"renumbered", "shared_ids", "board_changed"}``. KiCad waits forever on such
+    #: zones, so kicad-cli read the board with an id on each. ``board_changed``: the
+    #: new ids are in the caller's file (a refill that saves it). ``None`` = none shared.
+    zone_ids: dict | None = None
 
     @property
     def ok(self) -> bool:
@@ -292,6 +300,8 @@ class CliResult:
             out["chain_shorts"] = self.chain_shorts
         if self.duplicate_violations is not None:
             out["duplicate_violations"] = self.duplicate_violations
+        if self.zone_ids is not None:
+            out["zone_ids"] = self.zone_ids
         return out
 
 
@@ -300,8 +310,9 @@ def _load_drc_report(res: CliResult, report_path: Path) -> None:
 
     kicad-cli writes some violations twice, byte-identical; they are collapsed
     here, the file rewritten to match, and the count kept on
-    ``res.duplicate_violations`` so an error count weighs each collision once."""
-    if not report_path.exists():
+    ``res.duplicate_violations`` so an error count weighs each collision once. A run
+    that failed has no report: a file at ``report_path`` is then not its verdict."""
+    if not res.ok or not report_path.exists():
         return
     from .drc_duplicates import collapse_duplicates
     res.report = json.loads(report_path.read_text())
@@ -311,38 +322,55 @@ def _load_drc_report(res: CliResult, report_path: Path) -> None:
         report_path.write_text(json.dumps(res.report, indent=2))
 
 
+def _child_env(tmp_dir: Path | None = None) -> dict[str, str] | None:
+    """:func:`_subprocess_env`, with the child's temporary directory moved to
+    ``tmp_dir`` when one is given (wxWidgets reads all three names)."""
+    env = _subprocess_env()
+    if tmp_dir is None:
+        return env
+    return {**(os.environ if env is None else env),
+            **dict.fromkeys(("TMPDIR", "TMP", "TEMP"), str(tmp_dir))}
+
+
 def _subprocess_env() -> Optional[dict[str, str]]:
     """Environment for kicad-cli children: define ``KICAD10_3DMODEL_DIR``
-    when unset (SR-318).
+    and the unversioned ``KICAD_3DMODEL_DIR`` when unset (SR-318).
 
     Emitted footprints reference bundled 3D shapes through the
     ``${KICAD10_3DMODEL_DIR}`` path variable; kicad-cli usually resolves it
     from its own install, but a headless/CI shell (or a relocated install)
     may not have it configured — then STEP/GLB exports silently drop every
     component body. Point it at the detected 3dmodels root so the
-    substitution always resolves. Returns ``None`` (inherit parent env
-    unchanged) when the caller already set the variable or no models
-    directory exists — never fatal when KiCad isn't installed.
+    substitution always resolves. KiCad never defines the unversioned name,
+    which footprints attached by an earlier release carry, so it gets the same
+    directory. A variable the caller set is never changed. Returns ``None``
+    (inherit parent env unchanged) when both are set or no models directory
+    exists — never fatal when KiCad isn't installed.
     """
-    if os.environ.get("KICAD10_3DMODEL_DIR"):
+    from .kicad_install import (
+        MODEL_DIR_VAR,
+        UNVERSIONED_MODEL_DIR_VAR,
+        detect_kicad_3dmodel_dir,
+    )
+    unset = [v for v in (MODEL_DIR_VAR, UNVERSIONED_MODEL_DIR_VAR) if not os.environ.get(v)]
+    if not unset:
         return None
-    try:
-        from .kicad_install import detect_kicad_3dmodel_dir
-        root = detect_kicad_3dmodel_dir()
-    except Exception:
-        return None
+    root = os.environ.get(MODEL_DIR_VAR)
+    if not root:
+        try:
+            root = detect_kicad_3dmodel_dir()
+        except Exception:
+            return None
     if root is None:
         return None
-    env = dict(os.environ)
-    env["KICAD10_3DMODEL_DIR"] = str(root)
-    return env
+    return {**os.environ, **dict.fromkeys(unset, str(root))}
 
 
 class KiCadCli:
     def __init__(self, binary: Optional[str] = None):
         self.binary = binary or find_kicad_cli()
 
-    def _run(self, *args: str) -> CliResult:
+    def _run(self, *args: str, tmp_dir: Path | None = None) -> CliResult:
         cmd = [self.binary, *args]
         # stdin=DEVNULL: kicad-cli never reads stdin, and inheriting the
         # parent's stdin is actively harmful on Windows. When the parent has no
@@ -370,7 +398,7 @@ class KiCadCli:
                 proc = subprocess.run(
                     cmd, capture_output=True, text=True,
                     stdin=subprocess.DEVNULL, timeout=timeout_s,
-                    env=_subprocess_env(),
+                    env=_child_env(tmp_dir),
                 )
                 break
             except subprocess.TimeoutExpired as exc:
@@ -423,14 +451,17 @@ class KiCadCli:
             report_path = sch.with_suffix(".erc.json")
         report_path = Path(report_path)
         report_path.parent.mkdir(parents=True, exist_ok=True)
+        clear_report(report_path)
         res = self._run(
             "sch", "erc", str(sch),
             "-o", str(report_path),
             "--format", "json",
             f"--severity-{severity}",
         )
-        if report_path.exists():
-            res.report = json.loads(report_path.read_text())
+        if res.ok and report_path.exists():
+            from .erc_sheets import file_findings_by_sheet  # lazy: it needs sexpdata
+
+            res.report = file_findings_by_sheet(json.loads(report_path.read_text()), sch)
             res.artifacts.append(report_path)
         return res
 
@@ -482,6 +513,7 @@ class KiCadCli:
             report_path = pcb.with_suffix(".drc.json")
         report_path = Path(report_path)
         report_path.parent.mkdir(parents=True, exist_ok=True)
+        clear_report(report_path)
         args = [
             "pcb", "drc", str(pcb),
             "-o", str(report_path),
@@ -494,8 +526,44 @@ class KiCadCli:
         if refill_zones:
             # In-memory refill only — never ``--save-board`` here (SR-2288).
             args.append("--refill-zones")
+            from .zone_ids import shared_zone_ids
+            if shared_zone_ids(pcb):
+                return self._drc_distinct_zones(pcb, args, report_path)
         res = self._run(*args)
         _load_drc_report(res, report_path)
+        return res
+
+    def _drc_distinct_zones(self, pcb: Path, args: list[str], report_path: Path) -> CliResult:
+        """The refilling DRC ``args`` of a board whose zones share an id (#661), run on
+        a copy with an id on each; the report names the board's own ids. The copy has no
+        schematic, so parity, which no fill changes, comes from a second run on the
+        board itself without the refill."""
+        import tempfile
+
+        from . import zone_ids
+        with tempfile.TemporaryDirectory(prefix="zone_ids_") as tmp:
+            copy, new_ids = zone_ids.renumbered_copy(pcb, tmp)
+            res = self._run(*[str(copy) if a == str(pcb) else a for a in args
+                              if a != "--schematic-parity"])
+            _load_drc_report(res, report_path)
+            res.zone_ids = zone_ids.record(new_ids, board_changed=False)
+            if res.report is None:
+                return res
+            res.report = zone_ids.restore_report_ids(res.report, new_ids)
+            if "--schematic-parity" in args:
+                side = Path(tmp) / "parity.json"
+                parity = self._run(*[str(side) if a == str(report_path) else a for a in args
+                                     if a != "--refill-zones"])
+                _load_drc_report(parity, side)
+                if parity.report is None:
+                    # The caller asked for parity: without it this is not that DRC.
+                    parity.zone_ids = res.zone_ids
+                    report_path.unlink(missing_ok=True)
+                    return parity
+                res.report["schematic_parity"] = parity.report.get("schematic_parity", [])
+                res.stdout += parity.stdout
+                res.stderr += parity.stderr
+        report_path.write_text(json.dumps(res.report, indent=2))
         return res
 
     def refill_zones(
@@ -531,6 +599,7 @@ class KiCadCli:
         only headless refill kicad-cli exposes). Returns the DRC ``CliResult``."""
         pcb = Path(pcb)
         report_path = pcb.with_suffix(".refill.drc.json")
+        report_path.unlink(missing_ok=True)      # as in _drc_raw
         res = self._run(
             "pcb", "drc", str(pcb), "-o", str(report_path), "--format", "json",
             "--refill-zones", "--save-board", "--severity-error",
@@ -562,7 +631,13 @@ class KiCadCli:
 
     def export_gerbers(
         self, pcb: Path | str, out_dir: Path | str, *, check_zones: bool = True,
+        extra_layers: Iterable[str] = (),
     ) -> CliResult:
+        """Plot the fab layers (copper, mask, paste, silkscreen, outline) plus any
+        ``extra_layers`` by KiCad name; ``("all",)`` plots every declared layer
+        (:mod:`.gerber_layers`, #708)."""
+        from .gerber_layers import layer_args
+        layers = layer_args(extra_layers)
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         # --check-zones refills pours at plot time so generated copper pours
@@ -572,10 +647,11 @@ class KiCadCli:
         # released (SR-2309; kicad_mcp.zone_refill measures the difference).
         if check_zones:
             from .npth_layers import legacy_npth_pads
+            from .zone_ids import shared_zone_ids
             uuids = legacy_npth_pads(pcb)
-            if uuids:
-                return self._export_gerbers_npth(pcb, out_dir, uuids)
-        args = ["pcb", "export", "gerbers", str(pcb), "-o", str(out_dir) + "/"]
+            if uuids or shared_zone_ids(pcb):
+                return self._export_gerbers_copy(pcb, out_dir, uuids, layers)
+        args = ["pcb", "export", "gerbers", str(pcb), "-o", str(out_dir) + "/", *layers]
         if check_zones:
             args.append("--check-zones")
         res = self._run(*args)
@@ -583,19 +659,24 @@ class KiCadCli:
             res.artifacts = sorted(p for p in out_dir.iterdir() if p.is_file())
         return res
 
-    def _export_gerbers_npth(self, pcb: Path | str, out_dir: Path, uuids: list[str]) -> CliResult:
+    def _export_gerbers_copy(self, pcb: Path | str, out_dir: Path, uuids: list[str],
+                             layers: list[str]) -> CliResult:
         """Plot-time refill of a board with ``F&B.Cu`` NPTH pads (SR-2727): plot a copy
         with them written ``*.Cu``, or kicad-cli 10.0.0 refills the inner pours
-        straight across the holes. Same file names (same stem); the board is not
-        touched."""
+        straight across the holes. Zones that share an id get their own on that copy
+        too, or the refill never ends (#661). Same file names (same stem); the board is
+        not touched."""
         import tempfile
 
+        from . import zone_ids
         from .npth_layers import normalized_copy
         with tempfile.TemporaryDirectory(prefix="npth_gerbers_2727_") as tmp:
             copy = normalized_copy(pcb, tmp)
+            new_ids = zone_ids.renumber(copy)
             res = self._run("pcb", "export", "gerbers", str(copy), "-o", str(out_dir) + "/",
-                            "--check-zones")
-        res.legacy_npth = {"pads": uuids, "normalized": True}
+                            *layers, "--check-zones")
+        res.legacy_npth = {"pads": uuids, "normalized": True} if uuids else None
+        res.zone_ids = zone_ids.record(new_ids, board_changed=False)
         if res.ok:
             res.artifacts = sorted(p for p in out_dir.iterdir() if p.is_file())
         return res
@@ -608,8 +689,12 @@ class KiCadCli:
         generate_map: bool = False,
         generate_report: bool = False,
         map_format: str = "pdf",
+        separate_plating: bool = True,
     ) -> CliResult:
-        """Export Excellon drill files.
+        """Export Excellon drill files: ``<stem>-PTH.drl`` with the plated holes and
+        ``<stem>-NPTH.drl`` with the others (KiCad writes both, a hole-free one
+        too). ``separate_plating=False`` writes one ``<stem>.drl``, where only a
+        comment per tool says which holes are not plated (#708).
 
         ``generate_map`` adds a drill-hit map (default PDF) — useful for
         reviewers who want to eyeball hole locations without loading the
@@ -622,6 +707,8 @@ class KiCadCli:
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         args = ["pcb", "export", "drill", str(pcb), "-o", str(out_dir) + "/"]
+        if separate_plating:
+            args.append("--excellon-separate-th")
         if generate_map:
             args += ["--generate-map", "--map-format", map_format]
         if generate_report:
@@ -692,15 +779,17 @@ class KiCadCli:
         fmt: str = "csv",
         side: str = "both",
         units: str = "mm",
-        use_drill_origin: bool = True,
+        use_drill_origin: bool = False,
         smd_only: bool = False,
         exclude_dnp: bool = True,
     ) -> CliResult:
         """Export a pick-and-place file for SMT assembly.
 
         Defaults match the "send this to a contract manufacturer" shape:
-        csv format, mm units, drill-file origin (CAM origin, what the EMS
-        expects), both sides, DNP parts excluded. Set ``smd_only=True`` to
+        csv format, mm units, both sides, DNP parts excluded, and the page
+        origin, which is what ``export_gerbers`` and ``export_drill`` write:
+        ``use_drill_origin=True`` puts the file off from both by the board's
+        drill/place origin. Set ``smd_only=True`` to
         drop through-hole parts entirely.
         """
         out_file = Path(out_file)
@@ -751,12 +840,14 @@ class KiCadCli:
     ) -> CliResult:
         """``kicad-cli pcb export odb`` — an ODB++ job. ``compression`` is
         ``"zip"`` (default), ``"tgz"`` or ``"none"``; with ``"none"`` the
-        output path is a directory tree, not a file."""
+        output path is a directory tree, not a file. Runs may overlap, and a
+        damaged job is a failed result: see :mod:`silkrein.core.odb_job`."""
         if compression not in ("zip", "tgz", "none"):
             msg = f"ODB++ compression must be zip, tgz or none, got {compression!r}"
             raise ValueError(msg)
-        return self._export_one_file(
-            "odb", pcb, out_file, "--compression", compression, "--units", units)
+        from . import odb_job
+
+        return odb_job.export(self, pcb, out_file, compression=compression, units=units)
 
     def _export_one_file(self, kind: str, pcb: Path | str,
                          out_file: Path | str, *extra: str) -> CliResult:

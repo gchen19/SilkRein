@@ -12,6 +12,11 @@ from silkrein.core.authoring.isolation import (
     parse_barrier_rating,
     parse_isolation,
 )
+from silkrein.core.authoring.net_constraints import (
+    board_with_net_targets,
+    check_net_constraints,
+    parse_net_constraints,
+)
 from silkrein.core.authoring.pcb.spec_model import (
     CRITICALITY_ENUM,
     DENSITY_ENUM,
@@ -31,7 +36,9 @@ from silkrein.core.authoring.pcb.spec_model import (
 )
 from silkrein.core.authoring.ratings import parse_part_ratings
 from silkrein.core.authoring.sch.pose import parse_sch_pose
+from silkrein.core.authoring.spec_keys import check_spec_keys
 from silkrein.core.lib_id_policy import LibIdRefused
+from silkrein.parts.authoring import distributor_pn
 from silkrein.parts.authoring import library_footprint as _library_footprint
 from silkrein.parts.authoring.pcb.cluster_parse import parse_clusters
 from silkrein.parts.authoring.pcb.footprint_catalog import FOOTPRINT_CATALOG
@@ -111,7 +118,10 @@ def _promote_sourcing_props(part: dict, props: dict) -> dict:
     An explicit ``properties[<Target>]`` always wins — a hand-set field (or one
     the design orchestrator already stamped) is never overwritten. ``LCSC``
     needs no promotion: ``annotate_lcsc_part_numbers`` writes it straight into
-    ``properties`` already. Returns a NEW dict; ``props`` is not mutated.
+    ``properties`` already. ``distributor_pns`` (#470) becomes the ``DigiKey``
+    property, only while the final ``MPN`` is the one the number was quoted for
+    (:func:`silkrein.parts.authoring.distributor_pn.promote`). Returns a NEW
+    dict; ``props`` is not mutated.
     """
     merged = dict(props)
     for src, target in _SOURCING_PROP_MAP.items():
@@ -123,7 +133,7 @@ def _promote_sourcing_props(part: dict, props: dict) -> dict:
         val = str(val).strip()
         if val:
             merged[target] = val
-    return merged
+    return distributor_pn.promote(part, merged)
 
 
 def _parse_pin_labels(raw, idx: int) -> dict[str, str]:
@@ -192,6 +202,9 @@ def parse_spec(obj: dict, *, strict: bool = True,
     ``.pretty`` dirs) that our minimal catalog doesn't cover. PCB emission
     still requires a known footprint; only sch emission tolerates arbitrary
     footprint strings.
+
+    Both modes refuse a misspelled key and a net with no nodes, and warn about any
+    other key nothing reads (:mod:`silkrein.core.authoring.spec_keys`).
     """
     if not isinstance(obj, dict):
         raise ValueError(f"spec must be a dict, got {type(obj).__name__}")
@@ -211,6 +224,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
     nets_raw = obj.get("nets", [])
     if not isinstance(parts_raw, list) or not isinstance(nets_raw, list):
         raise ValueError("'parts' and 'nets' must both be lists")
+    check_spec_keys(obj)                                               # #684
 
     parts: list[PartSpec] = []
     # SR-229 multi-unit instances: a ref MAY appear on several entries when every
@@ -262,6 +276,8 @@ def parse_spec(obj: dict, *, strict: bool = True,
             f"REVIEW_STRICTNESS_ENUM (accepted: {sorted(REVIEW_STRICTNESS_ENUM)})"
         )
 
+    check_net_constraints(nets)                                        # #702
+
     # Phase 14a: board-level config. Absent ⇒ None (byte-identical emission).
     # ``parse_board_spec`` validates structure AND hard fab violations, so a
     # sub-minimum trace fails here rather than at fab time.
@@ -269,7 +285,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
     board = None
     if board_raw is not None:
         from silkrein.core.authoring.board_spec import parse_board_spec
-        board = parse_board_spec(board_raw)
+        board = parse_board_spec(board_with_net_targets(board_raw, nets))   # #702
 
     # SR-337: board-level placement intent. Absent ⇒ None (byte-identical). Every
     # ref named in ``edge_connectors`` / ``keep_together`` must be a real part —
@@ -513,6 +529,7 @@ def _parse_net_entry(
         current_a=current_a,
         pwr_flag=pwr_flag_final,
         isolation_domain=net_iso_val,
+        **parse_net_constraints(n, i),                                 # #702
     ))
 
 

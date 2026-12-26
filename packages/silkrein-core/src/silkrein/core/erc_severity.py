@@ -25,6 +25,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from silkrein.core.ignored_checks import ignored_fields
+
 
 #: ERC violation types that mean two distinct declared nets became one.
 #: Kept narrow on purpose — everything here must be a *merge*, not merely
@@ -82,27 +84,38 @@ def erc_completeness(report: Any) -> dict:
          "kicad_errors": n,      # what KiCad itself called an error
          "net_merges": n,        # promoted — see NET_MERGING_ERC_TYPES
          "net_merge_items": [...],
-         "clean": bool}          # errors == 0
+         "clean": bool}          # errors == 0 and no check switched off
 
     ``clean`` is the value an authoring gate should read. A schematic with a
-    merged net is NOT clean even when ``kicad_errors`` is 0.
+    merged net is NOT clean even when ``kicad_errors`` is 0, and neither is one
+    whose project set a check to ignore: ``project_ignored_checks`` and
+    ``reason`` are then in the result (``core.ignored_checks``).
+
+    Anything that is not a kicad-cli ERC report (``None`` from a run that failed,
+    a dict with no ``sheets`` list) was not graded: ``clean`` is False, the counts
+    are ``None`` and ``checked: False`` with a ``reason`` says so.
     """
+    if not isinstance(report, dict) or not isinstance(report.get("sheets"), list):
+        return {"errors": None, "kicad_errors": None, "net_merges": None,
+                "net_merge_items": [], "clean": False, "checked": False,
+                "reason": "kicad-cli gave no ERC report, so the schematic was not graded"}
     merges = net_merge_violations(report)
     kicad_errors = 0
-    if isinstance(report, dict):
-        for sheet in report.get("sheets") or ():
-            if not isinstance(sheet, dict):
-                continue
-            for v in sheet.get("violations") or ():
-                if isinstance(v, dict) and v.get("severity") == "error":
-                    kicad_errors += 1
+    for sheet in report["sheets"]:
+        if not isinstance(sheet, dict):
+            continue
+        for v in sheet.get("violations") or ():
+            if isinstance(v, dict) and v.get("severity") == "error":
+                kicad_errors += 1
     # A merge KiCad already called an error must not be counted twice.
     promoted = sum(1 for m in merges if m.get("kicad_severity") != "error")
     errors = kicad_errors + promoted
+    ignored = ignored_fields(report)
     return {
         "errors": errors,
         "kicad_errors": kicad_errors,
         "net_merges": len(merges),
         "net_merge_items": merges,
-        "clean": errors == 0,
+        "clean": errors == 0 and not ignored,
+        **ignored,
     }

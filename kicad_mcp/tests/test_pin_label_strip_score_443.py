@@ -75,8 +75,10 @@ def test_a_geometry_pool_uuid_resolves_to_its_symbol():
 
 
 def test_score_schematic_prices_it_only_when_asked(tmp_path):
-    p = _golden_sheet("lt3045", tmp_path)
-    spec = golden.load_spec("lt3045")
+    # tps546c23 still carries intrusions; lt3045, the sheet this read first, has
+    # none since its comb stands past U1's strip (#443)
+    p = _golden_sheet("tps546c23", tmp_path)
+    spec = golden.load_spec("tps546c23")
     off = score_schematic(p, spec=spec)
     on = score_schematic(p, spec=spec, detect_pin_label_strip=True)
     assert _of_kind(off) == []
@@ -99,8 +101,8 @@ def test_the_production_lens_reports_it_and_the_eyeball_frames_do_not(tmp_path):
         EYEBALL_SCORE_KWARGS,
         score_schematic_report,
     )
-    p = _golden_sheet("lt3045", tmp_path)
-    spec = golden.load_spec("lt3045")
+    p = _golden_sheet("tps546c23", tmp_path)     # a carrier (lt3045 is clean since #443)
+    spec = golden.load_spec("tps546c23")
 
     def kinds(rep):
         return [v["kind"] for t in rep["violations"].values() for v in t]

@@ -10,6 +10,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from silkrein.parts.extraction import bench_cost, pin_limits_run
+from silkrein.parts.extraction.model_config import DEFAULT_EXTRACTION_MODEL
 
 from kicad_mcp.extraction import generate_part_build as gp_build
 from kicad_mcp.extraction import generate_part_sources as gp_sources
@@ -32,12 +34,32 @@ def test_slugify_part_number(raw, slug):
 
 
 def test_estimate_cost_usd_is_list_price_per_million_tokens():
-    # 1 M of each at $15 / $75 / $1.50 / $18.75 per MTok.
-    assert _estimate_cost_usd(input_tokens=1_000_000, output_tokens=1_000_000,
-                              cache_read_tokens=1_000_000,
-                              cache_creation_tokens=1_000_000) == pytest.approx(110.25)
-    assert _estimate_cost_usd(input_tokens=0, output_tokens=2_000,
-                              cache_read_tokens=0, cache_creation_tokens=0) == pytest.approx(0.15)
+    # 1 M of each at the default model's $4 / $20 / $0.20 / $5 per MTok.
+    million = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_tokens",
+                             "cache_creation_tokens"), 1_000_000)
+    assert _estimate_cost_usd(**million, model="claude-opus-5-5") == pytest.approx(29.2)
+    assert _estimate_cost_usd(**million, model="claude-opus-5-6") == pytest.approx(29.2)
+    assert _estimate_cost_usd(input_tokens=0, output_tokens=2_000, cache_read_tokens=0,
+                              cache_creation_tokens=0,
+                              model="claude-opus-5-5") == pytest.approx(0.04)
+
+
+def test_every_cost_estimate_uses_one_price_table():
+    """generate_part kept the prices of an older model and told 3.75 times the cost."""
+    prices = bench_cost.PRICES_USD_PER_MTOK
+    assert DEFAULT_EXTRACTION_MODEL in prices
+    tokens = {"input_tokens": 50_000, "output_tokens": 32_000}
+    none = {"cache_read_tokens": 0, "cache_creation_tokens": 0}
+    dollars_in, dollars_out, *_ = prices[DEFAULT_EXTRACTION_MODEL]
+    assert _estimate_cost_usd(**tokens, **none) == pytest.approx(
+        0.05 * dollars_in + 0.032 * dollars_out)
+    assert not hasattr(pin_limits_run, "PRICES")
+    for model in prices:
+        assert pin_limits_run.measured_usd(tokens, model) == pytest.approx(
+            _estimate_cost_usd(**tokens, **none, model=model), abs=1e-4)
+    # a model without a price is never reported as free
+    assert _estimate_cost_usd(**tokens, **none, model="claude-next") >= max(
+        _estimate_cost_usd(**tokens, **none, model=m) for m in prices)
 
 
 @pytest.mark.parametrize("raw, norm", [

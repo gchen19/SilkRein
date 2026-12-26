@@ -18,7 +18,7 @@ PNG, then score the emitted file with the production boundary scorer and write:
 
 Usage (from the repo's kicad_mcp/ dir, venv python):
 
-    python -m kicad_mcp.authoring.sch_gd.verification.corpus_render [label]
+    python -m silkrein.schematic.authoring.sch_gd.verification.corpus_render [label]
 
 ``label`` defaults to a YYYYMMDD-HHMMSS timestamp (CLAUDE.md: date-stamp every
 render folder; same-label re-runs overwrite history). Output goes under
@@ -74,6 +74,7 @@ def diagnose(sch_path: Path, spec, *, ink_overlaps: bool = True) -> dict:
                     "detect_wire_along_own_pin": False,
                     # SR-3383: follows ``wire_through_lead.IN_SHIP_FRAMES``.
                     "detect_wire_through_lead": None,
+                    "detect_lead_through_label": False,
                     "detect_split_wire_crossings": False})
     sc = score_schematic(sch_path, spec=spec,
                          detect_net_merge_pins=True,
@@ -123,6 +124,8 @@ def diagnose(sch_path: Path, spec, *, ink_overlaps: bool = True) -> dict:
                             # SR-3383 reporter: a foreign wire across a small
                             # part's lead.
                             "detect_wire_through_lead": True,
+                            # #559 reporter: a two-pin part's lead through a label.
+                            "detect_lead_through_label": True,
                             # SR-3140 reporter: a crossing with one wire split
                             # AT the crossing point.
                             "detect_split_wire_crossings": True, **pinned})

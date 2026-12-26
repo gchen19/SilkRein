@@ -67,7 +67,7 @@ def resolve_design_rules(board: BoardSpec) -> DesignRules:
         min_via_drill_mm=pick(dr.min_via_drill_mm, profile.min_via_drill_mm),
         min_annular_ring_mm=pick(dr.min_annular_ring_mm, profile.min_annular_ring_mm),
         min_hole_mm=pick(dr.min_hole_mm, profile.min_hole_mm),
-        min_hole_to_hole_mm=pick(dr.min_hole_to_hole_mm, profile.min_hole_to_hole_mm),
+        min_hole_to_hole_mm=pick(dr.min_hole_to_hole_mm, profile.board_hole_to_hole_mm),
         min_hole_clearance_mm=pick(dr.min_hole_clearance_mm, profile.min_hole_clearance_mm),
         default_track_width_mm=pick(dr.default_track_width_mm, profile.default_track_width_mm),
         default_clearance_mm=pick(dr.default_clearance_mm, profile.default_clearance_mm),
@@ -216,12 +216,16 @@ def stackup_provenance(board: BoardSpec) -> dict:
 
     ``order_note`` is present when the entry is NOT what the fab builds for an
     order that names no stackup: the board's numbers hold only if that entry
-    is selected at order time.
+    is selected at order time. On an entry a knob modified it says instead that
+    the stackup is custom and must not be ordered by the entry's name (#704).
 
     ``modified_by`` names the spec knobs that then changed the layers
     (``copper_weight_oz``, ``target_thickness_mm``, ``controlled_impedance``);
     a catalog entry modified by one is no longer the stackup the fab
     published, and ``catalog_match`` says how far it moved.
+    ``custom_stackup`` (on a profile that names a fab) lists the layers that
+    moved, and ``asymmetry`` the mirrored layers that differ
+    (:mod:`.custom_stackup`); each is present only when there is something to say.
     ``catalog_match`` compares the stackup that is actually emitted with the
     profile's offered entries (see
     :func:`fab_stackup_catalog.compare_with_catalog`); ``None`` when the
@@ -244,6 +248,12 @@ def stackup_provenance(board: BoardSpec) -> dict:
     (:func:`fab_stackup_select.select_catalog_entry`).
     """
     from .board_spec_impedance import resolve_stackup  # cycle: impedance -> rules
+    from .custom_stackup import (
+        custom_order_note,
+        custom_stackup,
+        heights_moved,
+        stackup_asymmetry,
+    )
     from .fab_stackup_catalog import compare_with_catalog, get_stackup
     from .fab_stackup_select import select_catalog_entry
     from .impedance_width import back_solves_heights
@@ -292,12 +302,22 @@ def stackup_provenance(board: BoardSpec) -> dict:
             modified.append("copper_weight_oz")
         if board.target_thickness_mm is not None:
             modified.append("target_thickness_mm")
-    if back_solves_heights(board):
+    emitted = resolve_stackup(board)
+    if back_solves_heights(board) and heights_moved(_base_stackup(board), emitted):
         modified.append("controlled_impedance")
     out["modified_by"] = modified
     if entry_name is not None and modified:   # moved off the published table
         out["published_stackup"] = False
     out["catalog_match"] = (
-        compare_with_catalog(resolve_stackup(board), offered)
+        compare_with_catalog(emitted, offered)
         if profile.offered_stackups else None)
+    if modified and profile.names_a_fab:
+        custom = custom_stackup(base or _base_stackup(board), emitted, entry_name,
+                                out["source"], modified)
+        out["custom_stackup"] = custom
+        if entry_name is not None:
+            out["order_note"] = custom_order_note(custom, profile.key)
+    lopsided = stackup_asymmetry(emitted)
+    if lopsided:
+        out["asymmetry"] = lopsided
     return out

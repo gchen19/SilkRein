@@ -23,6 +23,7 @@ from kicad_mcp.authoring.sch_gd.glue import _run_once
 from kicad_mcp.authoring.sch_gd.layer1_geometry import orient
 from kicad_mcp.authoring.sch_gd.layer2_templates import fb_lane, pose_corridor
 from kicad_mcp.authoring.sch_gd.verification.invariants import load_spec
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 #: tps56a37's recorded combo.
 _TPS56A37 = {"decap_anchor": True, "fb_divider": True, "pin_anchor": True}

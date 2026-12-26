@@ -29,6 +29,7 @@ from silkrein.core.analysis.length_match import analyze_length_match
 from silkrein.core.analysis.pdn_parse import _parse_pcb
 from silkrein.core.cli import KiCadCli
 
+from . import krt_impedance
 from ._verify import drc_before_after, ship_routed
 from .routability import KiCadRoutingToolsBackend
 
@@ -78,6 +79,20 @@ def _retry_amplitude(first_amp: float, worst: Optional[dict]) -> float:
                      min(first_amp / 2.0, derived)), 4)
 
 
+def _retry_holds(retry: dict, first: dict) -> bool:
+    """Whether a retry's report shows a better board than the first miss: every
+    group matched, or nothing measured failed and nothing was left unmeasured
+    that the first board had (a member neither run routed keeps ``all_matched``
+    at ``None``, #636)."""
+    if retry.get("all_matched") is not None:
+        return bool(retry["all_matched"])
+    # by net where there is one: why it was not measured names a place on the board
+    missed, missed_first = ({(n.get("group"), n.get("net") or n["why"])
+                             for n in rep.get("not_checked") or ()}
+                            for rep in (retry, first))
+    return bool(retry.get("groups")) and missed <= missed_first
+
+
 def route_length_matched(
     pcb: Path | str,
     *,
@@ -119,10 +134,14 @@ def route_length_matched(
     and no closed form picks the amplitude). When the independent
     measurement says a group missed, the wrapper walks a short retry ladder
     — half the amplitude, then the miss-derived sub-bump amplitude when
-    strictly tighter — adopting only a retry that *verifies* matched
+    strictly tighter — adopting only a retry in which nothing measured fails
     (strict best-of, mirroring ``orchestrator.autoroute``'s
     ``margin_fallback``). ``meander_amplitude_used`` /
     ``amplitude_fallback_used`` record what happened.
+
+    ``impedance_ohms`` routes nets the build solved for that target at the build's
+    width; ``impedance_model`` on the result says so, or gives KRT's own width per
+    layer beside what this repo reads for it (:mod:`krt_impedance`, #704).
 
     Returns ``{ok, backend_result, pcb_out, match_report?, drc_delta?, ...}``.
     The input board is never modified; the routed board lands at ``out_pcb``
@@ -160,6 +179,9 @@ def route_length_matched(
         "add_teardrops": add_teardrops,
         "board_edge_clearance": board_edge_clearance_mm,
     }
+    geometry, why_not = krt_impedance.build_geometry(     # #704
+        pcb, impedance_ohms, nets, differential=False, width_mm=track_width_mm)
+    krt_impedance.apply_build_geometry(options, geometry)
 
     explicit = [g for g in groups if [p.lower() for p in g] != ["auto"]]
     # Expand patterns against the board's net table BEFORE verification so
@@ -210,7 +232,7 @@ def route_length_matched(
         # winner for bump-quantization overshoots), then the miss-derived
         # sub-bump amplitude when it is strictly tighter (the case halving
         # provably cannot close — see _retry_amplitude). Adopt only a retry
-        # that measures matched; stop at the first hit.
+        # that holds (_retry_holds); stop at the first hit.
         if (amplitude_fallback and report is not None
                 and report.get("all_matched") is False):
             first_worst = report.get("worst") or {}
@@ -221,7 +243,7 @@ def route_length_matched(
             for i, amp in enumerate(ladder, start=2):
                 br_i, routed_i, report_i = _attempt(amp, f"a{i}")
                 if (br_i.ok and report_i is not None
-                        and report_i.get("all_matched")):
+                        and _retry_holds(report_i, report)):
                     br, routed, report = br_i, routed_i, report_i
                     result["backend_result"] = br_i.to_dict()
                     result["meander_amplitude_used"] = amp
@@ -229,6 +251,8 @@ def route_length_matched(
                     result["amplitude_fallback_first_worst"] = first_worst
                     break
 
+        krt_impedance.stamp_impedance(result, routed, impedance_ohms, nets, geometry=geometry,
+                                      why_not=why_not, stats=br.stats, differential=False)
         if report is not None:
             result["match_report"] = report
         if len(explicit) != len(groups):

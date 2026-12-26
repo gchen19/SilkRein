@@ -54,8 +54,22 @@ steps run every time, in order**:
    schematic stage reads — `at_mm` and `rotation_deg` included — so only an
    identical spec, a `board`-block change or a `pcb_at_mm` / `pcb_rotation_deg`
    change is reused.
+   **Which engine draws the sheet (#366).** `sheet_layout="auto"`, the default, draws a
+   single sheet of up to 15 parts by the owner's drafting rules
+   (`experiments/rule_layout/OWNER_RULES.md`) when the spec, the options and the lock fix
+   no pose on it; every other sheet, and any rule-drawn one that misses a check, is
+   sch_gd's. `"search"` always takes sch_gd, `"rule"` also draws over legacy `at_mm` and
+   on larger sheets. Read `result["sheet_layout"]`: who drew it and why, symbols it
+   replaced, rules it missed, and `cut_short` when the clock or a stop ended its search.
+   Give a part KiCad's own symbol, not a header strip: the
+   spec check names the one that fits (`parts.chip_as_connector`).
+   Last, each sheet's visible Reference / Value texts, and nothing else, are moved
+   to a free place (`place_captions=True`, the default; `result["captions"]`).
+   `lever_selection` was scored before that. A caption moved by hand is redrawn by
+   the next build, as before.
    `<name>.kicad_mcp.records/` (#471) is the design-record index: one entry per
-   record (spec, constraints, rules, fab profile, lock, last build / ERC / DRC) and
+   record (spec, constraints, trace, schematic, rules, fab profile, lock, last build / ERC /
+   DRC / route / review / fab package) and
    one append-only file per change. Never edit it by hand: `check_design_records`
    reports drift and stale results, `record_design_change` says why a record
    changed. Format, and how to wire another tool: `design/design_record_index_471.md`.
@@ -63,7 +77,8 @@ steps run every time, in order**:
    16–19 min. Ask with the MCP tool **`build_status(out_dir)`** (stage, counts, best
    so far, files on disk, `dead` when its process is gone; it reads
    `<name>.kicad_mcp.build_status.json`, also from another process) and wait or
-   stop on what it says. Through the MCP a first build writes `.kicad_pro` +
+   stop on what it says: **`stop_build(out_dir)`** (#619) makes the build write the
+   best sheet it has (`stopped_on_request` in its result; refused before a first pick). Through the MCP a first build writes `.kicad_pro` +
    `.kicad_pcb` before the sheet search; a rebuild keeps the old bundle until its
    own is ready. `build_budget_seconds` sets a limit for a caller who wants one.
    What the search left untried, and why: `lever_selection.stopped_early`.
@@ -85,6 +100,10 @@ steps run every time, in order**:
    (open — e.g. one a lock re-pose left after selection) entry refuses the
    build under `strict_net_merge`; `False` ships both as a report. Read
    `checked` on every `ok` result.
+   Since #693 so does a spec node whose pin has no pad on its footprint
+   (`node_without_pad`, before the search; `nodes_without_pad` in the report):
+   give the part a `pin_map`. Pins stacked on a wired pin (a module's hidden GND
+   pins) get its net on the board, as in KiCad's netlist.
    Since SR-1974 the same report also compares the schematic's net NAMES
    with the names on the board's pads: a `renamed` entry (what
    `--schematic-parity` calls `net_conflict`) makes `netlist_partition.ok`
@@ -157,6 +176,12 @@ From there:
    locked copper. Only `trouting_then_krt` is a default arm (tps65263 0u/0e;
    it reuses the `trouting` arm's board, so keep it after `trouting`); the
    rest are opt-in (`design/router_bench/2026-12-08-3389-hybrid-pipelines.md`).
+   **A route that is not clean (#143):** route with `route_with_intent` (an empty intent is
+   fine), then `explain_route(pcb)` gives each open net and new error a cause and, where one
+   can be worked out, a `patch`; `patch_route(pcb, patch)` routes the original board again,
+   at most `max_rounds` times, graded under the original rules. The dials are one table,
+   `silkrein.route.dials`: add a router setting there, never as a loose option. Rounds:
+   `<stem>.kicad_mcp.rounds.json`; benchmark: `design/router_bench/2026-12-24-143-patch-loop.md`.
 2. `export_fab_package(project, out_dir, bom_variants=["jlcpcb"], ...)` —
    one-call bundle: gerbers + drill + pick-and-place + BOM (raw + vendor
    variants) + PCB/schematic PDFs + STEP + `manifest.json` with per-file
@@ -251,6 +276,17 @@ state instead of dumping whole-board listings.
   Don't edit product files while it runs (the scaffold/determinism tests
   spawn fresh interpreters off the live tree), and don't wrap it in
   `timeout`.
+- **A schematic PR also runs the two lever ledgers (#762).** No train tier and
+  no PR check runs their `slow` rows, so a stale row first shows as a red
+  nightly. Before merging a change to schematic layout (`sch_gd`) or to its
+  defect checks (the scorer, `corpus_render`), run from `kicad_mcp/`:
+  `.venv/bin/python -m pytest -m "(slow or not slow) and not sch_gd_heavy" -n 8 --dist=load tests/test_sch_gd_fb_divider.py tests/test_sch_gd_bootstrap_cap.py`
+  (23 min measured at `-n 8` on a 24-core machine with other work on it). A row
+  that is red on the merge base too is not yours. For any other red row, compare
+  both builds per defect kind with the merge base, and re-record it in the same PR
+  only once the move is explained, with the kinds named beside the row. A count
+  that rises on an unchanged sheet is the checker; a sheet that got worse is a
+  finding, not a re-record.
 - **Oversized code may not grow — `.github/size_ratchet.py` gates it in CI
   (SR-1665, epic SR-1663).** A product function of ≥ 400 lines may not gain a line; a
   product module of ≥ 1,500 may gain at most 20 per PR. `glue.py` grew 4,659 →
@@ -422,6 +458,13 @@ Unlabelled priority is the normal case — don't label everything.
   copies it, `fab_profile=<key>` generates one. `allow_builtin_rules=True` is the
   explicit escape; a new one in product code must be ledgered in
   `tests/test_detached_board_refusal_2410.py::BUILTIN_OPT_INS`.
+- **A manufacturer's figures are data: `authoring/fab_data/*.toml` in `silkrein-core`
+  (#748).** Each has `published` (what the fab says, with page and date) and, where a
+  build is more careful, `design_default`. A fab check reads `fab_floor(profile, name)`;
+  what a build emits reads the `FabProfile` attribute. Re-reading a page changes
+  `published` and `read`, never a `design_default`: that moves every emitted board.
+  `kicad_mcp/scripts/check_fab_pages.py` compares the files with the pages.
+  `$SILKREIN_FAB_PROFILES` adds a directory of files. Format: `docs/fab_profiles.md`.
 - `Box2.merge` mutates in place and returns `None`. Trap for idiomatic code.
 - `Pad` has no parent-footprint pointer; build an index per query call.
 - **Pad rotation is handled by the OUTER footprint `(at fx fy frot)`** — pad

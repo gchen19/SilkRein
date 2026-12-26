@@ -567,11 +567,26 @@ FOOTPRINT_CATALOG: dict[str, dict] = _stamp_static_bodies({
 # --dist=loadfile`` the live catalog a given test observes depends on what ran
 # before it in the same worker.
 #
+# A KiCad library footprint among them is a cache, not a caller's state (#621):
+# its entry is a function of the ``.kicad_mod`` alone, and ``parse_spec`` reads a
+# changed file again, so a parsed spec gets the same entry whoever cached it
+# first. Only a reader handed a library id nobody has parsed can tell: it finds
+# the footprint or does not (``placement_suite._courtyard_area_and_rect`` answers
+# 0 without it). An entry a caller registers under its own key is state: a test
+# restores it, and ``tests/conftest.py`` fails a module that does not.
+#
 # Any assertion about "every family we support" means THIS set, not whatever a
 # neighbouring test happened to register. Iterate the live catalog only when you
 # genuinely want runtime-registered entries too — they are resolved from an
 # external library and carry their own symbol, so blanket invariants like
 # "must have a default symbol" legitimately do not apply to them.
 STATIC_FOOTPRINT_FAMILIES: frozenset[str] = frozenset(FOOTPRINT_CATALOG)
+
+#: ``{emitted footprint name: key}`` of those families, frozen with them. A
+#: reader that turns a drawn footprint name back into a key looks here, not in
+#: the live catalog, so its answer cannot depend on what was registered since
+#: (#668).
+STATIC_KEY_FOR_NAMESPACE: dict[str, str] = {
+    entry["namespace"]: key for key, entry in FOOTPRINT_CATALOG.items()}
 
 

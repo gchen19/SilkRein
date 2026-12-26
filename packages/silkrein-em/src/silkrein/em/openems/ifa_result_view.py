@@ -69,7 +69,7 @@ _DROP_FROM_LOSS_MODEL = ("tan_delta_profile", "conductor_caveat", "copper_sheets
 #: without them a compact solve cannot be re-graded for a risen tail.
 _KEEP_IN_ENGINE_HEALTH = ("parsed", "verdict", "healthy", "aborted",
                           "reached_end_criteria", "excitation_covered",
-                          "dropped_primitives", "timesteps_used_frac",
+                          "dropped_primitives", "dropped_mask", "timesteps_used_frac",
                           "engine_s", "engine_cells", "tail_slope_db",
                           "ended_at_peak", "last_timestep")
 #: The per-solve figures an agent compares across the ledger; the rest of
@@ -336,7 +336,9 @@ def port_from_board(pcb_path: Path | str, antenna_ref: str) -> dict | None:
 
     Returns ``{"port": {at, width_mm, axis[, z0]}, "source": "board"}`` from
     the ``Antenna_Port_*`` footprint properties (boards emitted since
-    SR-2442), else ``{…, "source": "sidecar", "sidecar": path}`` from the
+    SR-2442), or ``{at, gap_mm, width_mm, direction}`` from
+    ``Antenna_GapPort_*`` (a feed across a gap, no ground under it, #612), else
+    ``{…, "source": "sidecar", "sidecar": path}`` from the
     ``.ifa_result.json`` beside the board when its SHA-256 still matches,
     else a dict with ``port: None`` and a ``note`` when a stale sidecar was
     found, else ``None``.
@@ -351,6 +353,11 @@ def port_from_board(pcb_path: Path | str, antenna_ref: str) -> dict | None:
     port = _parse_port_props(props)
     if port is not None:
         return {"port": port, "source": "board"}
+    if "Antenna_GapPort_At_mm" in props:       # a dipole, monopole or slot: across a gap
+        from .planar_antenna import gap_port_from_board
+        gap = gap_port_from_board(pcb, antenna_ref)
+        if gap is not None:
+            return {"port": gap, "source": "board"}
     return _port_from_sidecar(pcb, antenna_ref)
 
 

@@ -5,7 +5,8 @@ clearance 0.2mm", and on the same table "PTH to Track 0.28mm" (0.35
 recommended) — https://jlcpcb.com/capabilities/pcb-capabilities, re-read
 2026-11-25. KiCad has ONE board-wide ``min_hole_clearance`` (0.25 mm, which the
 build declares), and it covers plated-pad holes as well as vias, so writing
-0.20 there would pass a PTH 0.20 from a track. The 0.20 is therefore emitted
+0.20 there would pass a PTH 0.20 from a track (the 0.28 is a pad-only rule of its own,
+:mod:`.component_hole_rule`). The 0.20 is therefore emitted
 as a custom rule that only a via's hole gets:
 
     (rule "via_hole_clearance"
@@ -34,16 +35,23 @@ router or grader site resolves ``hole_clearance`` per item: it applies the
 board's ``min_hole_clearance`` to NPTH walls only and keeps vias at copper
 clearance. Both therefore route as if the rule were absent, which can only
 leave more room than KiCad asks for. See LIMITATIONS.md.
+
+A rebuild in the same directory on a profile that does not publish the distance
+takes the rule out again (#776): left there, it lets a via hole 0.20 mm from
+copper pass on a fab that never offered it.
 """
 from __future__ import annotations
 
 import re
 from pathlib import Path
 
+from .dru_owned_rule import OwnedRule
+
 #: The rule's name in the ``.kicad_dru`` — also how a reader finds it again.
 VIA_HOLE_RULE_NAME = "via_hole_clearance"
 #: The hole of a via, against anything that is not a pad with a hole of its own.
 VIA_HOLE_CONDITION = "A.Type == 'Via' && (B.Type != 'Pad' || B.Pad_Type == 'SMD')"
+_RULE = OwnedRule(VIA_HOLE_RULE_NAME, "hole_clearance", VIA_HOLE_CONDITION)
 
 _RULE_RE = re.compile(
     r'\(rule\s+"?' + VIA_HOLE_RULE_NAME + r'"?\s.*?\(constraint\s+hole_clearance\s+'
@@ -77,11 +85,7 @@ def via_hole_clearance_mm(board) -> float | None:
 def via_hole_clearance_dru_rules(board) -> list[str]:
     """The ``(rule …)`` block for :func:`via_hole_clearance_mm`, or ``[]``."""
     value = via_hole_clearance_mm(board)
-    if value is None:
-        return []
-    return [(f'(rule "{VIA_HOLE_RULE_NAME}"\n'
-             f'\t(constraint hole_clearance (min {value:g}mm))\n'
-             f'\t(condition "{VIA_HOLE_CONDITION}"))')]
+    return [] if value is None else [_RULE.block(value)]
 
 
 def read_via_hole_clearance(pcb_or_dru) -> float | None:
@@ -97,30 +101,20 @@ def read_via_hole_clearance(pcb_or_dru) -> float | None:
     return float(m.group(1)) if m else None
 
 
-_NAMED_RE = re.compile(r'\(rule\s+"?' + VIA_HOLE_RULE_NAME + r'"?[\s)]')
-
-
 def merge_via_hole_rule(dru: Path, board) -> dict | None:
-    """SR-2987: put this board's via-only rule into ``dru`` without disturbing
-    anything already there. ``None`` when the board carries no rule; else
-    ``{clearance_mm, dru, action}`` where ``action`` is ``"created"`` (no file
-    was there), ``"appended"`` (the user's file had no rule of this name; their
-    rules are kept byte for byte, ours goes after them) or ``"kept_existing"``
-    (a rule of this name was already there and is left as it stands —
-    ``clearance_mm`` is then what that rule says, or ``None`` if unreadable)."""
-    blocks = via_hole_clearance_dru_rules(board)
-    if not blocks:
+    """SR-2987: make ``dru`` hold this board's via-only rule and disturb nothing
+    else in it. ``None`` when the board carries no rule: one an earlier build left
+    there is taken out (#776). Else ``{clearance_mm, dru, action}`` where ``action``
+    is ``"created"`` (no file was there), ``"appended"`` (the user's file had no
+    rule of this name; their rules are kept byte for byte, ours goes after them),
+    ``"rewritten"`` (ours was there at another distance) or ``"kept_existing"``
+    (ours was there already, or the user has a rule of this name, which is left as
+    it stands: ``clearance_mm`` is then what that rule says, or ``None`` if
+    unreadable)."""
+    dru, value = Path(dru), via_hole_clearance_mm(board)
+    action = _RULE.merge(dru, value)
+    if value is None:
         return None
-    dru = Path(dru)
-    out = {"clearance_mm": via_hole_clearance_mm(board), "dru": str(dru)}
-    if not dru.exists():
-        dru.write_text("(version 1)\n" + "\n".join(blocks) + "\n")
-        return {**out, "action": "created"}
-    text = dru.read_text(errors="replace")
-    if _NAMED_RE.search(text):
-        return {**out, "clearance_mm": read_via_hole_clearance(dru),
-                "action": "kept_existing"}
-    head = "" if text.strip() else "(version 1)\n"
-    sep = "" if not text or text.endswith("\n") else "\n"
-    dru.write_text(text + sep + head + "\n".join(blocks) + "\n")
-    return {**out, "action": "appended"}
+    if action == "kept_existing":
+        value = read_via_hole_clearance(dru)
+    return {"clearance_mm": value, "dru": str(dru), "action": action}

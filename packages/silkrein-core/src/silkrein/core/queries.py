@@ -18,6 +18,7 @@ from typing import Any, Optional
 
 from . import ipc, region_geometry
 from .cli import KiCadCli
+from .run_report import snapshot_error
 
 
 # --- small helpers shared across queries ---
@@ -488,13 +489,15 @@ def board_summary(run_drc: bool = True) -> dict:
         with tempfile.TemporaryDirectory(prefix="kicad_mcp_summary_") as td:
             workdir = Path(td)
             report = ipc._snapshot_and_drc(board, cli, workdir, "summary")
-        violations = report.get("violations", []) if isinstance(report, dict) else []
-        unconn = report.get("unconnected_items", []) if isinstance(report, dict) else []
+        # A board KiCad gave no report on has unknown counts, not 0 (#143).
+        lost = snapshot_error(report)
         result["drc_summary"] = {
-            "violation_count": len(violations),
-            "unconnected_net_count": len(unconn),
+            "checked": lost is None,
+            "violation_count": None if lost else len(report.get("violations", [])),
+            "unconnected_net_count": None if lost else len(report.get("unconnected_items", [])),
             # graded against a fresh fill, not the one stored in the board (#248)
             "refilled": bool(report.get("zones_refilled")),
+            **({"reason": lost} if lost else {}),
         }
 
     return result

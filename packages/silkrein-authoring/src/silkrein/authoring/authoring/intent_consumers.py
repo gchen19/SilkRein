@@ -77,6 +77,8 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'BoardSpec.mask_over_laminate_mm': ['stackup'],
     'BoardSpec.mask_thickness_mm': ['pcb', 'stackup'],
     'BoardSpec.mounting_holes': ['pcb', 'quote', 'stackup'],
+    'BoardSpec.cutouts': ['pcb', 'place'],
+    'BoardSpec.outline_edges': ['pcb'],
     'BoardSpec.origin_mm': ['pcb', 'place', 'stackup'],
     'BoardSpec.outline_polygon': ['other', 'pcb', 'place', 'quote', 'stackup'],
     'BoardSpec.size_mm': [
@@ -116,7 +118,16 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'NetSpec.direction_by_sheet': ['other', 'sch'],
     'NetSpec.driver': ['analysis', 'other', 'place', 'sch'],
     'NetSpec.isolation_domain': ['other', 'pcb'],
+    # #688: the schematic flag and a name-only net class; length_class_note warns that
+    # a "matched" net gets no skew rule from it.
     'NetSpec.length_class': ['other', 'pcb'],
+    # #702: net class + .kicad_dru, the project's text_variables record, the net graph's tags.
+    # impedance_ohm becomes a board.impedance_targets entry at parse.
+    'NetSpec.diff_pair_with': ['analysis', 'pcb', 'proj'],
+    'NetSpec.impedance_ohm': ['analysis', 'pcb', 'proj', 'stackup'],
+    'NetSpec.max_length_mm': ['analysis', 'pcb', 'proj'],
+    'NetSpec.net_class': ['analysis', 'pcb', 'proj'],
+    'NetSpec.voltage_v': ['analysis', 'pcb', 'proj'],
     'NetSpec.name': [
         'analysis', 'em', 'extract', 'mcp', 'other', 'pcb', 'place', 'proj', 'quote',
         'recipe', 'route', 'sch', 'stackup'

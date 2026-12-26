@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
+from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import (
     _build_pcb,
     _build_project,
@@ -374,6 +375,7 @@ def grade_route_layout(
 
 
 @mcp.tool()
+@records.writes_rules("out_path")
 def place_board(
     spec: dict,
     out_path: str,
@@ -506,13 +508,14 @@ def place_board(
     )
     _rules = _clr.for_board(res["path"], placed)
     _poly = placed.board.outline_polygon if placed.board is not None else None
+    _holes = [c.polygon for c in placed.board.cutouts] if placed.board is not None else []
     out["legality"] = outline_verdict_for_placement(
         res, result.score, placed.parts, placed.nets, _poly,
-        result.report.get("locked_anchors") or (), clearance=_rules)
+        result.report.get("locked_anchors") or (), clearance=_rules, cutouts=_holes)
     _fit = res.get("outline_fit")
     label_placement_notes(
         out["board_score"], result.score, placed.parts, placed.nets,
-        None if _fit is None else (tuple(_fit["outline_mm"]), _poly), _rules)
+        None if _fit is None else (tuple(_fit["outline_mm"]), _poly, _holes), _rules)
     # SR-3528: a part left in a rule area that bars footprints is not legal.
     from silkrein.layout.authoring.pcb.placer_keepouts import placement_keepout_verdict
     _in_area = placement_keepout_verdict(out["legality"], placed)
@@ -724,6 +727,7 @@ def _place_by_nuisance(spec: dict, recipe, bound, *, out_dir: str, project_name:
 
 
 @mcp.tool()
+@records.routes()
 def route_feedback(
     pcb_path: str,
     spec: dict,
@@ -800,15 +804,16 @@ def route_feedback(
     caps wall clock. ``stopped_because`` is the verdict to read first:
 
     * ``converged`` — zero placement-bound nets left.
-    * ``local_optimum`` — no single move improves the probe. An honest no-op:
-      the residual is congestion, not boxing. Re-place or re-route, don't retry.
+    * ``local_optimum`` — no single move improves the probe: congestion,
+      not boxing. Re-place or re-route, don't retry.
+    * ``drc_unchecked`` — one did, but KiCad gave no report. Retry.
     * ``round_cap`` / ``iter_cap`` / ``time_cap`` — a bound bit. The search was
-      **truncated**; the result may still be improvable. Raise the bound and
-      re-run rather than concluding the board is stuck.
+      **truncated**: raise the bound and re-run before concluding the board
+      is stuck.
 
     ``drc_guard`` (default on) runs ``kicad-cli pcb drc`` on each would-commit
-    candidate and rejects a move that adds an actionable (non-cosmetic)
-    violation; ``drc_rejected`` counts those. ``route_nets`` defaults to
+    candidate and rejects any with a new non-cosmetic error
+    (``drc_rejected``) or no check (``drc_unchecked``). ``route_nets`` defaults to
     ``["*", "!GND", "!PGND"]`` — poured grounds are not routed as tracks.
 
     Returns the structured before/after delta: ``{available, accepted, rounds,

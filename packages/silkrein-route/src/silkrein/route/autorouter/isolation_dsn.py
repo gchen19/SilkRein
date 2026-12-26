@@ -446,11 +446,13 @@ def check_routed_isolation(pcb_path, *, cli=None, report_path=None,
     are reported in full, not dropped.
 
     Returns ``{ok, checked, violations, barrier_internal, rule_names, counts}``.
-    ``ok`` is False when any non-exempt violation names an isolation rule. A
+    ``ok`` is False when any non-exempt violation names an isolation rule, and
+    with ``checked: False`` + ``reason`` when kicad-cli gave no report. A
     board with no ``iso_*`` rules returns ``checked: False, ok: True`` —
     nothing was asserted.
     """
     from silkrein.core.cli import KiCadCli
+    from silkrein.core.run_report import no_report_reason, read_report
 
     pcb = Path(pcb_path)
     names = rule_names if rule_names is not None else isolation_rule_names(pcb)
@@ -464,7 +466,11 @@ def check_routed_isolation(pcb_path, *, cli=None, report_path=None,
     # where it lives — the declaration that nothing was staged away.
     res = cli.drc(pcb, report_path=report_path, schematic_parity=False,
                   rules_from=pcb)
-    report = res.report or {}
+    report = read_report(res)
+    if report is None:
+        return {"ok": False, "checked": False, "violations": [], "barrier_internal": [],
+                "rule_names": names, "counts": {"violations": 0},
+                "reason": "the isolation rules were not checked: " + no_report_reason(res)}
     hits: list[dict] = []
     exempt: list[dict] = []
     for v in report.get("violations", []) or []:
@@ -540,6 +546,7 @@ def probe_creepage_enforced(cli=None, workdir=None) -> bool:
     import tempfile
 
     from silkrein.core.cli import KiCadCli
+    from silkrein.core.run_report import read_report
     cli = cli or KiCadCli()
     # SR-867: a caller-supplied ``workdir`` is theirs (pass one to keep the probe
     # board + DRC report for inspection); the fallback is ours and goes away
@@ -585,8 +592,9 @@ def probe_creepage_enforced(cli=None, workdir=None) -> bool:
     try:
         res = cli.drc(pcb, report_path=d / "probe.drc.json",
                       schematic_parity=False, rules_from=pcb)
-        return any(v.get("type") == "creepage"
-                   for v in (res.report or {}).get("violations", []) or [])
+        report = read_report(res)
+        return report is not None and any(v.get("type") == "creepage"
+                                          for v in report.get("violations") or [])
     finally:
         if own_tmp:
             shutil.rmtree(d, ignore_errors=True)

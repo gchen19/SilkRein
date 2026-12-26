@@ -1,12 +1,14 @@
 """#141 — the PCBWorld D3 real-board corpus for ``router_bench``.
 
-No network and no KiCad: the committed manifest is checked for shape, the
+No network and no KiCad: the fetch runs against a local repository, the committed
+manifest is checked for shape, the
 subsets for size and determinism, and the clean-pass table for what it counts.
 The conversion itself is exercised by ``router_bench_corpus.py prepare``.
 """
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -105,6 +107,93 @@ def test_convert_refuses_a_moved_upstream_file(tmp_path, monkeypatch):
         corpus.convert(entry, root=tmp_path, kicad_python="unused")
 
 
+def test_a_cached_board_without_its_project_is_converted_again(tmp_path, monkeypatch):
+    pcbs = tmp_path / "PCBench" / "PCBs" / "b"
+    pcbs.mkdir(parents=True)
+    (pcbs / "processed.kicad_pcb").write_text("(kicad_pcb)")
+    monkeypatch.setattr(corpus, "ensure_pcbench", lambda root=None: tmp_path / "PCBench" / "PCBs")
+    calls = []
+
+    def fake_kicad(cmd, **kw):
+        calls.append(cmd)
+        Path(cmd[-1]).write_text("(kicad_pcb)")
+        Path(cmd[-1]).with_suffix(".kicad_pro").write_text("{}")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(corpus.subprocess, "run", fake_kicad)
+    entry = {"id": "0001_b", "pcbench": "b",
+             "sha256": corpus.sha256(pcbs / "processed.kicad_pcb")}
+    pcb = corpus.convert(entry, root=tmp_path, kicad_python="unused")
+    pro = pcb.with_suffix(".kicad_pro")
+    assert pro.exists() and len(calls) == 1
+    corpus.convert(entry, root=tmp_path, kicad_python="unused")
+    assert len(calls) == 1                       # a complete board is not converted twice
+    pro.unlink()
+    assert corpus.convert(entry, root=tmp_path, kicad_python="unused") == pcb
+    assert pro.exists() and len(calls) == 2
+
+
+@pytest.fixture
+def upstream(tmp_path, monkeypatch):
+    """A local stand-in for PCBench whose ``main`` tip is the pinned commit."""
+    src = tmp_path / "upstream"
+    board = src / "PCBs" / "b" / "processed.kicad_pcb"
+    board.parent.mkdir(parents=True)
+    board.write_text("(kicad_pcb)")
+    (src / "README.md").write_text("r")
+
+    def git(*a):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *a],
+                              cwd=src, check=True, capture_output=True, text=True).stdout.strip()
+
+    git("init", "-q", "-b", "main")
+    git("add", ".")
+    git("commit", "-q", "-m", "boards")
+    git("config", "uploadpack.allowFilter", "true")
+    git("config", "uploadpack.allowAnySHA1InWant", "true")
+    monkeypatch.setattr(corpus, "PCBENCH_URL", src.as_uri())
+    monkeypatch.setattr(corpus, "PCBENCH_COMMIT", git("rev-parse", "HEAD"))
+    return git
+
+
+def test_a_fresh_clone_already_at_the_pin_still_gets_its_files(tmp_path, upstream):
+    """#657: the clone's HEAD is the pinned commit, so nothing was checked out and
+    a clean machine converted 0 of 119 boards."""
+    pcbs = corpus.ensure_pcbench(tmp_path / "cache")
+    assert (pcbs / "b" / "processed.kicad_pcb").read_text() == "(kicad_pcb)"
+
+
+@pytest.mark.parametrize("index_lost", [False, True])
+def test_a_checkout_that_was_cut_off_is_completed(tmp_path, upstream, index_lost):
+    pcbs = corpus.ensure_pcbench(tmp_path / "cache")
+    (pcbs / "b" / "processed.kicad_pcb").unlink()
+    if index_lost:
+        (pcbs.parent / ".git" / "index").unlink()
+    assert corpus.ensure_pcbench(tmp_path / "cache") == pcbs
+    assert (pcbs / "b" / "processed.kicad_pcb").exists()
+
+
+@pytest.mark.parametrize("cut_off", [False, True])
+def test_a_pin_behind_the_tip_is_checked_out(tmp_path, upstream, cut_off):
+    (tmp_path / "upstream" / "PCBs" / "b" / "processed.kicad_pcb").write_text("(kicad_pcb moved)")
+    upstream("commit", "-q", "-a", "-m", "moved")
+    if cut_off:             # HEAD is still the tip, no index, a stray file on disk
+        repo = tmp_path / "cache" / "PCBench"
+        upstream("clone", "-q", "--no-checkout", corpus.PCBENCH_URL, str(repo))
+        (repo / "PCBs" / "b").mkdir(parents=True)
+        (repo / "PCBs" / "b" / "processed.kicad_pcb").write_text("(kic")
+    pcbs = corpus.ensure_pcbench(tmp_path / "cache")
+    assert (pcbs / "b" / "processed.kicad_pcb").read_text() == "(kicad_pcb)"
+
+
+def test_a_lock_left_by_a_killed_git_is_named(tmp_path, upstream):
+    pcbs = corpus.ensure_pcbench(tmp_path / "cache")
+    (pcbs / "b" / "processed.kicad_pcb").unlink()
+    (pcbs.parent / ".git" / "index.lock").touch()
+    with pytest.raises(RuntimeError, match=r"index\.lock"):
+        corpus.ensure_pcbench(tmp_path / "cache")
+
+
 def _rows(tmp_path: Path) -> Path:
     base = {"unconnected": 9, "drc_errors": 2, "drc_kinds": {"solder_mask_bridge": 2}}
     rows = [{"event": "start"}]
@@ -195,3 +284,16 @@ def test_regrade_rescores_from_saved_reports(tmp_path):
     assert built["baseline"]["drc_errors"] == 0
     assert (fr["drc_errors"], fr["net_new_errors"], fr["mask_bridge_pad_only"]) == (1, 1, 2)
     assert krt["regrade_missing"] is True
+
+
+def test_a_bench_copy_carries_the_project_and_the_custom_rules(tmp_path):
+    src, dst = tmp_path / "src.kicad_pcb", tmp_path / "dst.kicad_pcb"
+    src.write_text("(kicad_pcb)")
+    src.with_suffix(".kicad_pro").write_text("{}")
+    src.with_suffix(".kicad_dru").write_text("(version 1)")
+    router_bench._copy_pair(src, dst)
+    assert dst.with_suffix(".kicad_pro").read_text() == "{}"
+    assert dst.with_suffix(".kicad_dru").read_text() == "(version 1)"
+    src.with_suffix(".kicad_dru").unlink()      # a rebuild that emits no rules
+    router_bench._copy_pair(src, dst)
+    assert not dst.with_suffix(".kicad_dru").exists()

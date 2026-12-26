@@ -93,6 +93,7 @@ from silkrein.parts.footprints.antenna_catalog import ChipAntenna, load_catalog
 
 from .antenna_gate import DEFAULT_COPPER_CONDUCTIVITY_S_PER_M, antenna_verdict, recipe_for
 from .chip_calibration_record import measured_record, solve_summary
+from .chip_matching import meets_bar
 from .chip_surrogate_coupling import apply_coupling_geometry, coupling_layout, coupling_record
 from .chip_surrogate_q import (
     BLOCK_TAN_D,
@@ -344,6 +345,8 @@ def _evb_inputs(e: ChipAntenna) -> tuple:
         msg = f"{e.mpn}: the catalog records no ground_clearance_mm — no EVB geometry"
         raise ValueError(msg)
     bm = (e.evb or {}).get("board_mm") or {}
+    if not isinstance(bm, dict):                     # some entries write [length, width]
+        bm = {"length": max(bm), "width": min(bm)}
     if not bm.get("length") or not bm.get("width"):
         msg = f"{e.mpn}: the catalog records no evb.board_mm — no EVB geometry"
         raise ValueError(msg)
@@ -1092,7 +1095,7 @@ def _grade_port(e: ChipAntenna, lay: dict, sweep: tuple, raw_resonance: dict, *,
         "bw_10db_hz": raw_resonance["bw_10db_hz"],
         "z_at_f0_ohm": raw_resonance.get("z_at_f0_ohm"),
         "in_band": {"max_db": ib, "bar_db": bar_db,
-                    "meets_bar": (ib is not None and ib <= bar_db),
+                    "meets_bar": meets_bar(raw_verdict, bar_db),
                     "bandwidth_at_bar_hz": raw_verdict["s11"]["bandwidth_at_bar_hz"]},
         "s11": raw_verdict["s11"],
     }
@@ -1173,7 +1176,7 @@ def _solve_result(e: ChipAntenna, geometry: dict, lay: dict, params: dict, *,
         "s11": verdict["s11"],
         "in_band": {"lo_hz": band[0], "hi_hz": band[1],
                     "max_db": in_band_max, "bar_db": bar_db,
-                    "meets_bar": (in_band_max is not None and in_band_max <= bar_db),
+                    "meets_bar": meets_bar(verdict, bar_db),
                     "bandwidth_at_bar_hz": verdict["s11"]["bandwidth_at_bar_hz"]},
         "verdict_reasons": verdict["reasons"],
         "candidates": verdict["candidates"],

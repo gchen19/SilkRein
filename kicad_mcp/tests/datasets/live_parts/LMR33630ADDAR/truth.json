@@ -1,0 +1,604 @@
+{
+ "part": "LMR33630ADDAR",
+ "order_code": "LMR33630ADDAR",
+ "status": "active",
+ "status_page": 41,
+ "datasheet": {
+  "title": "LMR33630 SIMPLE SWITCHER 3.8-V to 36-V, 3-A Synchronous Step-down Voltage Converter",
+  "doc_number": "SNVSAN3F",
+  "revision": "F (November 2020)",
+  "pages": 60
+ },
+ "package": {
+  "code": "DDA",
+  "drawing_number": "DDA0008B (4214849/B 09/2025)",
+  "name": "PowerPAD SOIC (HSOIC / SO PowerPAD), 8-pin, 1.7 mm max height",
+  "pin_count": 8,
+  "order_code_page": 41,
+  "outline_pages": [
+   57
+  ],
+  "land_pattern_pages": [
+   58
+  ],
+  "stencil_pages": [
+   59
+  ]
+ },
+ "outline": {
+  "units": "mm",
+  "outline_views_numbered": "top and bottom (upper view is the top view, 1 top-left; lower view with the exposed pad is the bottom view, 1 bottom-left)",
+  "dims": [
+   {
+    "symbol": "overall_width",
+    "meaning": "lead tip to lead tip",
+    "min": 5.8,
+    "nom": null,
+    "max": 6.2,
+    "page": 57,
+    "note": "TYP"
+   },
+   {
+    "symbol": "body_length",
+    "meaning": "body length along pin rows",
+    "min": 4.8,
+    "nom": null,
+    "max": 5.0,
+    "page": 57,
+    "note": "NOTE 3"
+   },
+   {
+    "symbol": "body_width",
+    "meaning": "body width",
+    "min": 3.8,
+    "nom": null,
+    "max": 4.0,
+    "page": 57,
+    "note": "NOTE 4"
+   },
+   {
+    "symbol": "pitch",
+    "meaning": "lead pitch (6X, basic)",
+    "min": null,
+    "nom": 1.27,
+    "max": null,
+    "page": 57,
+    "note": ""
+   },
+   {
+    "symbol": "row_span",
+    "meaning": "first to last lead in a row (2X, basic)",
+    "min": null,
+    "nom": 3.81,
+    "max": null,
+    "page": 57,
+    "note": ""
+   },
+   {
+    "symbol": "lead_width",
+    "meaning": "lead width (8X)",
+    "min": 0.31,
+    "nom": null,
+    "max": 0.51,
+    "page": 57,
+    "note": ""
+   },
+   {
+    "symbol": "height",
+    "meaning": "max height",
+    "min": null,
+    "nom": null,
+    "max": 1.7,
+    "page": 57,
+    "note": ""
+   },
+   {
+    "symbol": "standoff",
+    "meaning": "standoff",
+    "min": 0.0,
+    "nom": null,
+    "max": 0.15,
+    "page": 57,
+    "note": ""
+   },
+   {
+    "symbol": "lead_thickness",
+    "meaning": "lead thickness TYP",
+    "min": 0.1,
+    "nom": null,
+    "max": 0.25,
+    "page": 57,
+    "note": ""
+   },
+   {
+    "symbol": "foot_length",
+    "meaning": "lead foot length",
+    "min": 0.4,
+    "nom": null,
+    "max": 1.27,
+    "page": 57,
+    "note": ""
+   },
+   {
+    "symbol": "gauge_plane",
+    "meaning": "gage plane offset (basic)",
+    "min": null,
+    "nom": 0.25,
+    "max": null,
+    "page": 57,
+    "note": ""
+   },
+   {
+    "symbol": "coplanarity",
+    "meaning": "coplanarity",
+    "min": null,
+    "nom": null,
+    "max": 0.1,
+    "page": 57,
+    "note": ""
+   },
+   {
+    "symbol": "exposed_pad_width",
+    "meaning": "exposed thermal pad, across the body (X)",
+    "min": 2.11,
+    "nom": null,
+    "max": 2.71,
+    "page": 57,
+    "note": ""
+   },
+   {
+    "symbol": "exposed_pad_length",
+    "meaning": "exposed thermal pad, along pin rows (Y)",
+    "min": 2.8,
+    "nom": null,
+    "max": 3.4,
+    "page": 57,
+    "note": ""
+   }
+  ]
+ },
+ "land_pattern": {
+  "printed": true,
+  "page": 58,
+  "drawing_view": "top",
+  "numbers_printed": true,
+  "pads": [
+   {
+    "number": "1",
+    "x": -2.7,
+    "y": -1.905,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "2",
+    "x": -2.7,
+    "y": -0.635,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "3",
+    "x": -2.7,
+    "y": 0.635,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "4",
+    "x": -2.7,
+    "y": 1.905,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "5",
+    "x": 2.7,
+    "y": 1.905,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "6",
+    "x": 2.7,
+    "y": 0.635,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "7",
+    "x": 2.7,
+    "y": -0.635,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "8",
+    "x": 2.7,
+    "y": -1.905,
+    "w": 1.55,
+    "h": 0.6,
+    "shape": "roundrect",
+    "corner_radius": 0.05,
+    "note": ""
+   },
+   {
+    "number": "9",
+    "x": 0,
+    "y": 0,
+    "w": 2.95,
+    "h": 4.9,
+    "shape": "roundrect",
+    "corner_radius": null,
+    "note": "exposed pad copper, solder-mask defined; mask opening 2.71 x 3.4 (NOTE 9: size of metal pad may vary due to creepage requirement)"
+   }
+  ],
+  "exposed_pad": {
+   "number": "9",
+   "copper_w": 2.95,
+   "copper_h": 4.9,
+   "mask_w": 2.71,
+   "mask_h": 3.4,
+   "note": "Solder-mask-defined pad; metal outside the mask opening is covered by solder mask"
+  },
+  "thermal_vias": {
+   "count": 8,
+   "drill": 0.2,
+   "positions": [
+    [
+     -0.65,
+     -1.95
+    ],
+    [
+     0.65,
+     -1.95
+    ],
+    [
+     -0.65,
+     -0.65
+    ],
+    [
+     0.65,
+     -0.65
+    ],
+    [
+     -0.65,
+     0.65
+    ],
+    [
+     0.65,
+     0.65
+    ],
+    [
+     -0.65,
+     1.95
+    ],
+    [
+     0.65,
+     1.95
+    ]
+   ],
+   "optional": true,
+   "note": "Dia 0.2 TYP, 1.3 TYP grid, 2 columns x 4 rows; the 4 vias at y=+/-1.95 lie under solder mask. NOTE 10: vias are optional depending on application; vias under paste should be filled, plugged or tented"
+  },
+  "paste": {
+   "stencil_thickness": 0.125,
+   "openings": [
+    {
+     "x": -2.7,
+     "y": -1.905,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -2.7,
+     "y": -0.635,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -2.7,
+     "y": 0.635,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": -2.7,
+     "y": 1.905,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 2.7,
+     "y": 1.905,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 2.7,
+     "y": 0.635,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 2.7,
+     "y": -0.635,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 2.7,
+     "y": -1.905,
+     "w": 1.55,
+     "h": 0.6,
+     "count": 1
+    },
+    {
+     "x": 0,
+     "y": 0,
+     "w": 2.71,
+     "h": 3.4,
+     "count": 1
+    }
+   ],
+   "coverage_pct": 100,
+   "page": 59,
+   "note": "Coverage applies to the exposed pad ('100% printed solder coverage by area'). Pad 9 opening by stencil thickness: 0.1 = 3.03 x 3.80; 0.125 = 2.71 x 3.40 (shown); 0.150 = 2.47 x 3.10; 0.175 = 2.29 x 2.87"
+  },
+  "numbering_direction": "ccw",
+  "pin1_corner": "top-left",
+  "derivation": "Origin at the crossing of the two printed SYMM axes. x = +/-5.4/2 = +/-2.7; y = +/-0.635, +/-1.905 from 1.27 pitch. Pad 8X 1.55 x 0.6, R0.05 TYP. Vias x = +/-1.3/2; y = +/-1.3/2 and +/-(0.65+1.3) = +/-1.95. Numbers 1, 4, 5, 8, 9 are printed; the others are interpolated. View is not labelled; the numbering agrees with the outline top view and the 'Top View' pinout on page 5. Solder mask pads 1-8: 0.07 MAX (NSMD) or 0.07 MIN (SMD) all around.",
+  "alternate": {
+   "drawing_number": "DDA0008J (4221637/B 03/2016)",
+   "outline_pages": [
+    54
+   ],
+   "land_pattern_pages": [
+    55
+   ],
+   "stencil_pages": [
+    56
+   ],
+   "summary": "Same leads and lands (8X 1.55 x 0.6, 1.27 pitch, 5.4 column spacing, square corners), same copper 2.95 x 4.9 and same 8 vias of 0.2 on a 1.3 grid. Different: mask and paste opening 2.6 x 3.1; package exposed pad 2.0-2.6 x 2.5-3.1; exposed pad is not numbered. Pad opening by stencil: 0.1 = 2.91 x 3.47; 0.125 = 2.6 x 3.1; 0.150 = 2.37 x 2.83; 0.175 = 2.20 x 2.62",
+   "mask_w": 2.6,
+   "mask_h": 3.1
+  }
+ },
+ "keepouts": [],
+ "mounting_holes": [],
+ "height_max": {
+  "value": 1.7,
+  "page": 57
+ },
+ "pins": [
+  {
+   "number": "1",
+   "name": "PGND",
+   "type": "power_in",
+   "evidence": "Type G. 'Power ground terminal. Connect to system ground and AGND.'",
+   "page": 5
+  },
+  {
+   "number": "2",
+   "name": "VIN",
+   "type": "power_in",
+   "evidence": "Type P. 'Input supply to regulator.'",
+   "page": 5
+  },
+  {
+   "number": "3",
+   "name": "EN",
+   "type": "input",
+   "evidence": "Type A. 'Enable input to regulator. High = ON, low = OFF. ... Do not float.'",
+   "page": 5
+  },
+  {
+   "number": "4",
+   "name": "PG",
+   "type": "open_collector",
+   "evidence": "Type A. 'Open drain power-good flag output.'",
+   "page": 5
+  },
+  {
+   "number": "5",
+   "name": "FB",
+   "type": "input",
+   "evidence": "Type A. 'Feedback input to regulator.'",
+   "page": 5
+  },
+  {
+   "number": "6",
+   "name": "VCC",
+   "type": "power_out",
+   "evidence": "Type P. 'Internal 5-V LDO output. ... Do not connect to external loads.'",
+   "page": 5
+  },
+  {
+   "number": "7",
+   "name": "BOOT",
+   "type": "passive",
+   "datasheet_type": "power_in",
+   "evidence": "Type P. 'Boot-strap supply voltage for internal high-side driver.'",
+   "page": 5
+  },
+  {
+   "number": "8",
+   "name": "SW",
+   "type": "power_out",
+   "evidence": "Type P. 'Regulator switch node. Connect to power inductor.'",
+   "page": 5
+  },
+  {
+   "number": "9",
+   "name": "AGND",
+   "type": "power_in",
+   "evidence": "Type G, listed as THERMAL PAD. 'the pad on the bottom of the device serves as both the AGND connection and a thermal connection'",
+   "page": 5
+  }
+ ],
+ "exposed_pad_connection": {
+  "must_connect_to": "AGND / system ground plane (with PGND)",
+  "evidence": "'This pad must be soldered to a ground plane to achieve good electrical and thermal performance.'",
+  "page": 5
+ },
+ "application": {
+  "figure": "Figure 9-1. Example Application Circuit (400 kHz)",
+  "page": 20,
+  "pin_sides": {
+   "left": [
+    "VIN",
+    "EN",
+    "PG",
+    "VCC"
+   ],
+   "right": [
+    "SW",
+    "BOOT",
+    "FB"
+   ],
+   "top": [],
+   "bottom": [
+    "PGND",
+    "AGND"
+   ]
+  },
+  "external_parts": [
+   {
+    "ref": "CIN",
+    "value": "10 uF",
+    "between": [
+     "VIN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "CHF",
+    "value": "220 nF",
+    "between": [
+     "VIN",
+     "GND"
+    ]
+   },
+   {
+    "ref": "(unlabelled resistor)",
+    "value": "100 k",
+    "between": [
+     "PG",
+     "VCC"
+    ]
+   },
+   {
+    "ref": "CVCC",
+    "value": "1 uF",
+    "between": [
+     "VCC",
+     "GND"
+    ]
+   },
+   {
+    "ref": "CBOOT",
+    "value": "0.1 uF",
+    "between": [
+     "BOOT",
+     "SW"
+    ]
+   },
+   {
+    "ref": "L",
+    "value": "8 uH",
+    "between": [
+     "SW",
+     "VOUT"
+    ]
+   },
+   {
+    "ref": "COUT",
+    "value": "4x 22 uF",
+    "between": [
+     "VOUT",
+     "GND"
+    ]
+   },
+   {
+    "ref": "RFBT",
+    "value": "100 k",
+    "between": [
+     "VOUT",
+     "FB"
+    ]
+   },
+   {
+    "ref": "RFBB",
+    "value": "24.9 k",
+    "between": [
+     "FB",
+     "GND"
+    ]
+   },
+   {
+    "ref": "CFF",
+    "value": "open",
+    "between": [
+     "VOUT",
+     "FB"
+    ]
+   }
+  ]
+ },
+ "uncertain": [
+  {
+   "path": "package.drawing_number",
+   "reason": "Two DDA drawings are printed (DDA0008J and DDA0008B) and nothing in the PDF says which applies to LMR33630ADDAR. The newer, DDA0008B, is used; DDA0008J is in land_pattern.alternate."
+  },
+  {
+   "path": "pins[6].type",
+   "reason": "BOOT is a bootstrap pin; table type is only P (power). passive by the rule in REPORT.md (#743)."
+  },
+  {
+   "path": "pins[7].type",
+   "reason": "SW is the switch node; table type is only P (power). power_out by the rule in REPORT.md (#794)."
+  },
+  {
+   "path": "pins[8].number",
+   "reason": "Pin table calls it THERMAL PAD without a number; 9 is printed on the DDA0008B outline, land pattern and stencil."
+  },
+  {
+   "path": "application.external_parts[9].value",
+   "reason": "No value is printed beside CFF in Figure 9-1; Table 9-2 on the same page lists it as 'open'. EN is wired directly to VIN."
+  }
+ ],
+ "reconciliation": {
+  "method": "two independent transcriptions of the PDF, compared field by field; every difference settled on the page",
+  "settled": [
+   "Two DDA drawings are printed and neither is tied to the order code; the newer DDA0008B is used, the older is under land_pattern.alternate."
+  ]
+ }
+}

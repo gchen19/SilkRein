@@ -20,6 +20,9 @@ from pathlib import Path
 import pytest
 from silkrein.authoring.authoring import spec_check_motifs
 from silkrein.authoring.authoring.spec_check import RULES, check_spec
+from silkrein.schematic.authoring.part_identity import RULES as SYMBOL_RULES
+
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 HERE = Path(__file__).parent
 REPO = HERE.parent.parent
@@ -136,11 +139,27 @@ def _decap_only() -> dict:
                      {"name": "GND", "nodes": [["C1", "2"]]}]}
 
 
+def _mcu_net(pin: str) -> dict:
+    """R1-R2 with SIG on a STM32G031K8Tx pin: 21 is typed ``no_connect``, 23 is not."""
+    return _with(_flat(), lambda s: s["parts"].append(
+        {"ref": "U1", "value": "STM32G031K8", "symbol": "MCU_ST_STM32G0:STM32G031K8Tx",
+         "footprint": "Package_QFP:LQFP-32_7x7mm_P0.8mm"})
+        or _net(s, "SIG")["nodes"].append(["U1", pin]))
+
+
 SEEDED = {
     "structure.parse_error": (
-        _with(_flat(), lambda s: s["nets"].append({"name": "N1", "nodes": []})), _flat()),
+        _with(_flat(), lambda s: s["nets"].append({"name": "N1", "nodes": [["R1", "9"]]})),
+        _flat()),
+    "structure.misspelled_key": (
+        _with(_flat(), lambda s: _part(s, "R1").update(DNP=True)),
+        _with(_flat(), lambda s: _part(s, "R1").update(dnp=True))),
+    "structure.unknown_key": (
+        _with(_flat(), lambda s: _part(s, "R1").update(tolerance="1%")),
+        _with(_flat(), lambda s: _part(s, "R1").update(properties={"Tolerance": "1%"}))),
     "structure.pad_on_two_nets": (
         _with(_flat(), lambda s: _net(s, "N2")["nodes"].append(["R1", "2"])), _flat()),
+    "structure.no_connect_pin": (_mcu_net("21"), _mcu_net("23")),
     "structure.multi_unit_sheet_conflict": (
         _with(_chain(), lambda s: s["parts"].extend([
             {"ref": "U1", "value": "LM358", "symbol": "Amplifier_Operational:LM358",
@@ -225,7 +244,10 @@ SEEDED = {
 #: The two rules a hand-written spec cannot seed: ``sheets.auto_split`` needs a sheet
 #: the real-estate planner splits (seeded from a corpus spec below) and
 #: ``motif.not_forecast`` a placement-dependent recognizer (seeded with a fake one).
-SEEDED_ELSEWHERE = {"sheets.auto_split", "motif.not_forecast"}
+#: The polarity and pinout rules are seeded in ``test_build_checks_spec_rules``, the
+#: symbol rules in ``test_part_identity_366``.
+SEEDED_ELSEWHERE = {"sheets.auto_split", "motif.not_forecast",
+                    "parts.polarity_suspect", "parts.pinout_mismatch", *SYMBOL_RULES}
 
 
 def test_every_rule_has_a_seeded_defect():
@@ -315,6 +337,32 @@ def test_net_plan_reports_each_kind():
     assert plan["SIG"]["direction"] == {"a": "output", "b": "input"}
     assert plan["N1"]["kind"] == "local" and plan["N1"]["label"] == "one_global_label"
     assert check_spec(_chain())["net_plan"]["SIG"]["kind"] == "global"
+
+
+@pytest.mark.parametrize(("change", "engine", "why"), [
+    ({}, "rule", ""),
+    ({"draw": {"rows": 1}}, "search", "'draw' block"),
+    ({"pose": True}, "search", "places C1 on the sheet"),
+])
+def test_says_which_engine_draws_the_sheet(change, engine, why, tmp_path):
+    from kicad_mcp.authoring import build_project
+
+    spec = json.loads((REFS / "rc_lowpass" / "spec.json").read_text(encoding="utf-8"))
+    if change.pop("pose", None):
+        next(p for p in spec["parts"] if p["ref"] == "C1")["sch_at_mm"] = [120.65, 101.6]
+    said = check_spec({**spec, **change})["sheet_layout"]
+    assert said["drawn_by"] == engine
+    assert why in said["why"]
+    if not change:
+        built = build_project(spec, tmp_path, project_name="p")["sheet_layout"]
+        assert built["drawn_by"] == engine
+
+
+def test_a_large_sheet_is_the_search_engines():
+    spec = json.loads((REFS / "tps65263" / "spec.json").read_text(encoding="utf-8"))
+    said = check_spec(spec)["sheet_layout"]
+    assert said["drawn_by"] == "search"
+    assert "parts" in said["why"]
 
 
 def test_writes_no_file(tmp_path, monkeypatch):
@@ -418,7 +466,8 @@ def test_forecast_vs_build(path, tmp_path):
 
     spec = json.loads(path.read_text(encoding="utf-8"))
     check = check_spec(spec)
-    res = build_project(spec, tmp_path, project_name="p")
+    # the plan is the search engine's; the rule layout names nets its own way
+    res = build_project(spec, tmp_path, project_name="p", sheet_layout="search")
     sheets = {("<root>" if f.stem == "p" else f.stem): _emitted(f)
               for f in tmp_path.glob("*.kicad_sch")}
     bad = plan_vs_sheets(check["net_plan"], sheets)

@@ -37,14 +37,20 @@ from silkrein.firmware.firmware.zephyr_dts_read import DtNode, read_tree
 
 __all__ = ["apply"]
 
+#: #465 — a property the binding calls optional and the driver's C code does
+#: not: with the driver enabled the build stops on it.
+_DRIVER_NEEDS = {"raspberrypi,pico-uart": ("current-speed",),
+                 "espressif,esp32-uart": ("current-speed",),
+                 "raspberrypi,pico-i2c": ("clock-frequency",),
+                 "espressif,esp32-i2c": ("clock-frequency",)}
 _OPENER = "^(\t*)(?:&{0}|{0}:\\s*[^\\s{{]+) \\{{$"
 _ADC_MACROS = re.compile(r"\bADC_ACQ_TIME_DEFAULT\b")
 
 
 def _include_dirs(tree) -> list[Path]:
     b = tree.base
-    dirs = [b / "dts" / "arm", b / "dts" / "common", b / "dts" / "vendor", b / "dts",
-            b / "include"]
+    dirs = [*(b / "dts" / d for d in ("arm", "xtensa", "riscv", "common", "vendor")),
+            b / "dts", b / "include"]
     if tree.hal_stm32 is not None:
         dirs.append(tree.hal_stm32 / "dts")
     return dirs
@@ -93,6 +99,9 @@ def _placeholder(prop: str, spec: dict, compat: str, family: str,
                         ("front-end gain is firmware's; with the reference it sets "
                          "the input range")),
         "zephyr,reference": ('"ADC_REF_INTERNAL"', "the reference is firmware's"),
+        **({"clock-frequency": ("<I2C_BITRATE_STANDARD>",
+                                "100 kHz, which every I2C device takes")}
+           if "clock-frequency" in _DRIVER_NEEDS.get(compat, ()) else {}),
         "zephyr,acquisition-time": ("<ADC_ACQ_TIME_DEFAULT>",
                                     "sample time depends on the source impedance"),
     }
@@ -130,6 +139,12 @@ def _check(label: str, node: DtNode, child: str | None, req, tree) -> dict:
             row["set"][p] = "board" if child else "soc"     # the caller re-reads ours
         else:
             row["missing"].append({"property": p, "spec": specs.get(p) or {}})
+    wants = [] if child else [p for p in _DRIVER_NEEDS.get(req["compatible"], ())
+                              if p not in names]
+    if wants:
+        row["driver_needs"] = wants
+        row["missing"] += [{"property": p, "spec": specs.get(p) or {}} for p in wants
+                           if p not in node.props]
     return row
 
 
@@ -206,7 +221,8 @@ def _write(dts: str, rows: list[dict], labels: dict) -> str:
             needs_hsi = True
         if row["todo"]:
             lines += _comment(
-                f"REQUIRED by {Path(row['binding']).name}, not set: "
+                f"REQUIRED by {Path(row['binding']).name}"
+                f"{' or its driver' if 'driver_needs' in row else ''}, not set: "
                 f"{', '.join(row['todo'])} — not in the schematic; west build stops "
                 f"here until firmware sets "
                 f"{'it' if len(row['todo']) == 1 else 'them'} (export_pin_map "
@@ -248,7 +264,9 @@ def apply(files: dict[str, str], board: str, family: str, tree,
             + ("; placeholders=True needs zephyr_base for the same reason"
                if placeholders else ""))}
     root = f"boards/{board}"
-    dts_key, pin_key = f"{root}/{board}.dts", f"{root}/{board}-pinctrl.dtsi"
+    # an ESP32's is <board>_procpu.dts: one per core
+    dts_key = next(k for k in files if k.endswith(".dts"))
+    pin_key = f"{root}/{board}-pinctrl.dtsi"
     overlay = {"<board>.dts": files[dts_key]}
     texts = [files[dts_key]]
     if pin_key in files:

@@ -1,0 +1,240 @@
+{
+ "part": "MMBT3904",
+ "order_code": "MMBT3904LT1G",
+ "status": "active",
+ "status_page": 1,
+ "datasheet": {
+  "title": "General Purpose Transistor NPN Silicon MMBT3904L, SMMBT3904L",
+  "doc_number": "MMBT3904LT1/D",
+  "revision": "Rev. 15 (September, 2026)",
+  "pages": 11
+ },
+ "package": {
+  "code": "CASE 318, STYLE 6",
+  "drawing_number": "98ASB42226B (CASE 318 ISSUE AV)",
+  "name": "SOT-23-3 (TO-236-3) 2.90x1.30x1.00 1.90P",
+  "pin_count": 3,
+  "order_code_page": 7,
+  "outline_pages": [
+   9
+  ],
+  "land_pattern_pages": [
+   9
+  ],
+  "stencil_pages": [],
+  "styles_page": 10
+ },
+ "outline": {
+  "units": "mm",
+  "outline_views_numbered": "top",
+  "dims": [
+   {
+    "symbol": "A",
+    "meaning": "overall height",
+    "min": 0.89,
+    "nom": 1.0,
+    "max": 1.11,
+    "page": 9,
+    "note": ""
+   },
+   {
+    "symbol": "A1",
+    "meaning": "standoff",
+    "min": 0.01,
+    "nom": 0.06,
+    "max": 0.1,
+    "page": 9,
+    "note": ""
+   },
+   {
+    "symbol": "b",
+    "meaning": "lead width, 3x",
+    "min": 0.37,
+    "nom": 0.44,
+    "max": 0.5,
+    "page": 9,
+    "note": ""
+   },
+   {
+    "symbol": "c",
+    "meaning": "lead thickness",
+    "min": 0.08,
+    "nom": 0.14,
+    "max": 0.2,
+    "page": 9,
+    "note": ""
+   },
+   {
+    "symbol": "D",
+    "meaning": "body length",
+    "min": 2.8,
+    "nom": 2.9,
+    "max": 3.04,
+    "page": 9,
+    "note": ""
+   },
+   {
+    "symbol": "E",
+    "meaning": "body width",
+    "min": 1.2,
+    "nom": 1.3,
+    "max": 1.4,
+    "page": 9,
+    "note": ""
+   },
+   {
+    "symbol": "e",
+    "meaning": "pin 1 to pin 2 spacing",
+    "min": 1.78,
+    "nom": 1.9,
+    "max": 2.04,
+    "page": 9,
+    "note": ""
+   },
+   {
+    "symbol": "L",
+    "meaning": "foot length",
+    "min": 0.3,
+    "nom": 0.43,
+    "max": 0.55,
+    "page": 9,
+    "note": ""
+   },
+   {
+    "symbol": "L1",
+    "meaning": "lead length from body",
+    "min": 0.35,
+    "nom": 0.54,
+    "max": 0.69,
+    "page": 9,
+    "note": ""
+   },
+   {
+    "symbol": "HE",
+    "meaning": "overall width lead tip to lead tip",
+    "min": 2.1,
+    "nom": 2.4,
+    "max": 2.64,
+    "page": 9,
+    "note": ""
+   },
+   {
+    "symbol": "T",
+    "meaning": "foot angle, degrees",
+    "min": 0,
+    "nom": null,
+    "max": 10,
+    "page": 9,
+    "note": ""
+   },
+   {
+    "symbol": "",
+    "meaning": "gauge plane height, basic",
+    "min": null,
+    "nom": 0.25,
+    "max": null,
+    "page": 9,
+    "note": "boxed in Detail A"
+   }
+  ]
+ },
+ "land_pattern": {
+  "printed": true,
+  "page": 9,
+  "drawing_view": "top",
+  "numbers_printed": false,
+  "pads": [
+   {
+    "number": "1",
+    "x": -0.95,
+    "y": 0.975,
+    "w": 0.56,
+    "h": 0.95,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "2",
+    "x": 0.95,
+    "y": 0.975,
+    "w": 0.56,
+    "h": 0.95,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   },
+   {
+    "number": "3",
+    "x": 0,
+    "y": -0.975,
+    "w": 0.56,
+    "h": 0.95,
+    "shape": "rect",
+    "corner_radius": null,
+    "note": ""
+   }
+  ],
+  "exposed_pad": null,
+  "thermal_vias": {
+   "count": 0,
+   "drill": null,
+   "positions": [],
+   "optional": null,
+   "note": "No vias shown on the footprint drawing."
+  },
+  "paste": {
+   "stencil_thickness": null,
+   "openings": [],
+   "coverage_pct": null,
+   "page": null,
+   "note": "No stencil drawing."
+  },
+  "numbering_direction": "ccw",
+  "pin1_corner": "bottom-left",
+  "derivation": "x: 0.95 pitch from the centreline. y: 2.90 is outer pad edge to outer pad edge, so pad centres at ±(2.90/2 - 0.95/2) = ±0.975. Origin = vertical centreline and the horizontal centreline midway between outer edges. The footprint prints no pad numbers and no view label; numbers come from the TOP VIEW on the same page, drawn in the same orientation (single lead 3 on top, 1 bottom-left, 2 bottom-right)."
+ },
+ "keepouts": [],
+ "mounting_holes": [],
+ "height_max": {
+  "value": 1.11,
+  "page": 9
+ },
+ "pins": [
+  {
+   "number": "1",
+   "name": "BASE",
+   "type": "input",
+   "evidence": "STYLE 6: PIN 1. BASE; page 1 symbol: 1 BASE",
+   "page": 10
+  },
+  {
+   "number": "2",
+   "name": "EMITTER",
+   "type": "passive",
+   "evidence": "STYLE 6: 2. EMITTER; page 1 symbol: 2 EMITTER",
+   "page": 10
+  },
+  {
+   "number": "3",
+   "name": "COLLECTOR",
+   "type": "passive",
+   "evidence": "STYLE 6: 3. COLLECTOR; page 1 symbol: 3 COLLECTOR",
+   "page": 10
+  }
+ ],
+ "exposed_pad_connection": null,
+ "application": null,
+ "uncertain": [
+  {
+   "path": "land_pattern.pads[*].number",
+   "reason": "Footprint is unnumbered and has no view label; numbering is taken from the TOP VIEW in the same orientation."
+  }
+ ],
+ "reconciliation": {
+  "method": "two independent transcriptions of the PDF, compared field by field; every difference settled on the page",
+  "settled": [
+   "No disagreement."
+  ]
+ }
+}

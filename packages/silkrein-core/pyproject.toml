@@ -6,13 +6,42 @@ build-backend = "setuptools.build_meta"
 name = "silkrein-core"
 # Own version (SR-3084): bump it in a release PR, and bump the bundle with it —
 # packages/VERSIONING.md has the rule, .github/version_ratchet.py checks it.
-version = "0.1.0"
+version = "0.0.2"
 description = "SilkRein L0 — KiCad file I/O, kicad-cli, DRC, the circuit spec model and board parsing."
 readme = "README.md"
 license = "Apache-2.0"
+# Links to the files at the repo root, so every wheel and sdist carries them.
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "George Chen" }]
+keywords = ["kicad", "pcb", "eda", "mcp", "electronics"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Manufacturing",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
+]
 requires-python = ">=3.11"
 dependencies = [
+    "numpy>=1.24",
+    "sexpdata>=1.0.0",
+    # The line models hold every dense solve to one BLAS thread (SR-3148).
+    "threadpoolctl>=3.1",
 ]
+
+[project.optional-dependencies]
+# the live-board tools (imports as `kipy`)
+ipc = ["kicad-python>=0.9.3"]
+# reading gerbers back
+gerber = ["gerbonara>=1.0"]
+# cropping a render
+plot = ["Pillow>=10.0"]
+
+[project.urls]
+Homepage = "https://github.com/gchen19/SilkRein"
+Documentation = "https://github.com/gchen19/SilkRein/blob/main/packages/silkrein-core/README.md"
+Changelog = "https://github.com/gchen19/SilkRein/blob/main/CHANGELOG.md"
+Issues = "https://github.com/gchen19/SilkRein/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -20,5 +49,6 @@ namespaces = true
 
 # Data read at runtime has to be in the wheel, not just the checkout: the fab
 # stackup catalog (SR-2553) moved here with fab_stackup_catalog (SR-3087).
+# The manufacturers' capability files are read by authoring/fab_profile_data.
 [tool.setuptools.package-data]
-"silkrein.core" = ["analysis/data/*.json"]
+"silkrein.core" = ["analysis/data/*.json", "authoring/fab_data/*.toml"]

@@ -17,6 +17,7 @@ from silkrein.analysis.analysis.ibis_reflection import (
     describe_ibis as _describe_ibis,
 )
 from silkrein.analysis.analysis.pdn_plot import attach_ac_png, attach_dc_png
+from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import (
     RF_ALL_RULES,
     NetGraph,
@@ -443,7 +444,8 @@ def check_ampacity_tool(
     Returns a per-net report with the hottest trace entry + a per-net ``vias``
     verdict, and ``all_within_budget`` over traces AND vias: ``true`` only when
     every trace and via was checked and is within budget, ``false`` when any
-    failed, ``null`` when none failed but some via could not be checked.
+    failed, ``null`` when none failed but something asked for could not be
+    checked (``not_checked``).
     ``traces_within_budget`` is the trace-only roll-up.
     """
     return check_ampacity(
@@ -484,9 +486,10 @@ def check_via_ampacity_tool(
     density (A/mm²), DC I²R barrel power, and an IPC-2221-style barrel temperature
     rise (a conservative geometry-only screen — ignores plane heat-sinking — not a
     thermal sign-off). ``within_budget`` = ΔT ≤ ``allowed_temp_rise_c``. Vias
-    without drill geometry are flagged + excluded from the verdict. ``temp_c``
+    without drill geometry are flagged as unchecked. ``temp_c``
     scales copper resistivity (affects the barrel I²R). Returns a per-net report
-    with the hottest via + an ``all_within_budget`` roll-up. The nodal solve
+    with the hottest via + an ``all_within_budget`` roll-up (``null``: see
+    ``not_checked``). The nodal solve
     reads each layer's copper off the board stackup unless
     ``copper_thickness_m`` is given (``stackup_source`` on the result).
     """
@@ -553,30 +556,31 @@ def analyze_impedance_tool(
     computes Z0 + effective permittivity + propagation delay — no field solver.
     ``targets`` overrides the per-net target impedance (Ω); otherwise
     ``default_target_ohm`` applies. Power / ground nets are skipped unless
-    ``include_power`` or an explicit target is set. Differential pairs (detected
-    by D+/D-, _P/_N, TX_P/TX_N … naming) report each leg's Z0 + the routed
-    length skew; pass ``diff_spacing_mm`` to also get a differential Z0.
+    ``include_power`` or an explicit target is set.
+
+    A differential pair whose class records a target (the project's
+    ``.kicad_dru``) is graded on it at the gap measured from the copper
+    (``measured_gap_mm``, ``coupled_fraction``); legs that do not run together
+    fail with ``status: "not_coupled"``. Without a recorded target, pass
+    ``diff_spacing_mm``, the gap to look for, to get a differential Z0.
 
     A board with no stackup is solved on the emitter's default stack
-    (``stackup_source: "assumed_default"`` + a warning) unless you pass
-    ``dielectric_height_mm`` + ``dielectric_eps_r`` (+ optional
-    ``copper_thickness_mm``) to model every net as microstrip over that layer.
+    (``stackup_source: "assumed_default"``) unless you pass
+    ``dielectric_height_mm`` + ``dielectric_eps_r`` (+
+    ``copper_thickness_mm``) to model every net as microstrip.
 
-    ``z0_ohm`` is bare copper. Where the stackup declares a solder mask (a
-    thickness and an ``epsilon_r`` on F.Mask / B.Mask) an outer-layer net also
-    carries ``z0_masked_ohm``, and ``impedance_basis: "masked"`` says the
-    verdict is taken on it; otherwise ``"bare_copper"``. The delay follows the
-    same rule (``delay_basis``): ``eps_eff`` / ``delay_ps`` are bare copper,
-    ``eps_eff_masked`` / ``delay_masked_ps`` the line's, and ``skew_ps`` is
-    taken on the line's. A net under a solder-mask opening (``mask_openings``)
-    is two sections: ``mask_open_length_mm`` reads ``z0_ohm``, the covered
-    length ``z0_masked_ohm``; ``impedance_basis`` names the longer one,
-    ``other_section`` the shorter, ``delay_line_ps`` sums both.
+    ``z0_ohm`` is bare copper. Under a declared solder mask an outer-layer net
+    also carries ``z0_masked_ohm``, and ``impedance_basis: "masked"`` says the
+    verdict is taken on it. The delay follows the same rule
+    (``delay_basis``, ``delay_masked_ps``; ``skew_ps`` is the line's). A net
+    under a mask opening (``mask_openings``) is two sections:
+    ``impedance_basis`` names the longer, ``other_section`` the shorter.
 
     ``coplanar_gaps`` (net → slot mm): grounded-coplanar nets, read from a
     2-D solve (bare and masked); refused outside its range.
 
-    Returns ``{ok, nets, diff_pairs, all_within_tolerance, worst, warnings}``;
+    Returns ``{ok, nets, diff_pairs, all_within_tolerance (null: see
+    not_checked), not_checked, worst, warnings}``;
     out-of-tolerance nets carry a ``suggested_width_mm`` for the target.
     """
     return analyze_impedance(
@@ -608,10 +612,12 @@ def analyze_length_match_tool(
 
     ``groups`` maps a group name → list of net names (a diff pair, a parallel
     bus). When omitted, diff pairs are auto-derived from polarity-token names.
-    Each net's routed length is converted to delay via its own layer's effective
-    permittivity, so the reported skew is electrical (ps), not just geometric
-    (mm). A group passes when its length spread ≤ ``tolerance_mm`` (if given) and
-    time skew ≤ ``tolerance_ps`` (if given).
+    A leg's length is its route from pad to pad, via barrels included, converted
+    to delay via its own layer's εeff. An open, branched or poured net has no such
+    length: it goes to ``not_checked`` with the reason. Pads of one part tied at
+    an end by at most 4 mm (USB-C A6/B6) are one end: see ``merged_pads`` on the
+    leg and ``pad_tie_rule``. A group passes when its
+    length spread ≤ ``tolerance_mm`` and time skew ≤ ``tolerance_ps`` (if given).
 
     On an outer layer whose stackup declares a solder mask (thickness and
     ``epsilon_r`` on F.Mask / B.Mask) a leg also carries ``delay_masked_ps``
@@ -622,7 +628,8 @@ def analyze_length_match_tool(
     ``coplanar_gaps`` (net → slot mm) gives a leg the grounded-coplanar
     line's delay, as in ``analyze_impedance_tool``.
 
-    Returns ``{ok, groups, all_matched, worst, warnings}``.
+    Returns ``{ok, groups, all_matched (null: see not_checked), not_checked,
+    worst, warnings}``.
     """
     return analyze_length_match(
         pcb_path, groups,
@@ -660,8 +667,8 @@ def analyze_reference_plane_continuity_tool(
     changes.
 
     Returns ``{ok, reference_nets, nets:[{net, segments, sampled, referenced,
-    coverage, gap_runs, continuous}], worst, all_continuous, warnings}``.
-    Unrouted nets report ``coverage=None``.
+    coverage, gap_runs, continuous}], worst, all_continuous (null: see
+    not_checked), not_checked, warnings}``. Unrouted nets report ``coverage=None``.
     """
     return analyze_reference_plane_continuity(
         pcb_path, signal_nets,
@@ -702,8 +709,9 @@ def analyze_reference_plane_crossings_tool(
     ``est_delay_ps`` is single-geometry ranking guidance, not a prediction.
 
     Returns ``{ok, crossings:[{net, at, layer, ref_layer, offender_net,
-    slot_width_mm, detour_mm, est_delay_ps, severity}], checked_nets,
-    reference_nets, warnings, fix}`` sorted worst-first.
+    slot_width_mm, detour_mm, est_delay_ps, severity}], no_crossings (null:
+    see not_checked), not_checked, checked_nets, reference_nets, warnings,
+    fix}`` sorted worst-first.
     """
     return find_reference_plane_crossings(
         pcb_path, signal_nets,
@@ -789,7 +797,7 @@ def check_rf_structure_layout_tool(
     Returns ``{ok, f_max_hz, stackup_source, lambda_g_mm, rules: {name: {status, cite,
     …full rows…}}, findings, counts, warnings}`` — per-rule status plus the
     flat failure list with locations (gap runs, transition sites). ``counts``
-    carries ``rules_unverified`` alongside pass/fail/skipped (SR-745); the four
+    has ``rules_unverified`` too (also: a net was not graded); the four
     buckets sum to the rules that ran.
     """
     return check_rf_structure_layout(
@@ -865,11 +873,13 @@ def generate_rf_fence(
 
 
 @mcp.tool()
+@records.keeps_antenna_rules
 def generate_antenna_keepout(
     pcb_path: str,
     antenna_ref: str,
     out_pcb: str | None = None,
     rect_mm: list | None = None,
+    mpn: str | None = None,
     margin_mm: float = 0.0,
     name: str = "ANTENNA_KEEPOUT",
     layers: list | None = None,
@@ -887,10 +897,12 @@ def generate_antenna_keepout(
     and ``antenna_keepout_matches_footprint`` rules (SR-1106).
 
     ``antenna_ref`` is the antenna footprint's designator — **not** a net. A
-    library antenna's radiator is one ``fp_poly`` from feed pad to shorting
-    pad and carries no net, so it cannot be selected by net name (SR-651).
+    library antenna's radiator carries no net (SR-651).
 
-    The rectangle defaults to the union of the footprint's own ``Dwgs.User``
+    A chip antenna (``mpn``, else the footprint's Value / MPN) gets its vendor's
+    clearance; an area already covering it is kept.
+
+    Else the rectangle is the union of the footprint's own ``Dwgs.User``
     recommendation and the radiator's bbox: the vendor outline is what C2
     grades, and the radiator bbox (which includes the feed and shorting pads,
     slightly outside that outline) is what C1 samples, so the union is what
@@ -912,8 +924,7 @@ def generate_antenna_keepout(
     drc`` enforces.
 
     Pour fill inside the new area is dropped (``stale_fills_dropped``) and
-    ``refill`` (default) refills the saved board (``zone_refill``), so DRC
-    agrees either way (SR-3224).
+    ``refill`` (default) refills the saved board (``zone_refill``).
 
     Returns ``{ok, pcb_in, pcb_out, rect_mm, rect_source, layers,
     removed_areas, stale_fills_dropped, zone_refill, dru_path, pro_out, geometry,
@@ -927,7 +938,7 @@ def generate_antenna_keepout(
     """
     return _generate_antenna_keepout(
         pcb_path, antenna_ref=antenna_ref, out_pcb=out_pcb,
-        rect_mm=tuple(rect_mm) if rect_mm else None, margin_mm=margin_mm,
+        rect_mm=tuple(rect_mm) if rect_mm else None, mpn=mpn, margin_mm=margin_mm,
         name=name, layers=layers, replace_existing=replace_existing,
         allow_nets=allow_nets, reference_nets=tuple(reference_nets),
         write_dru=write_dru, overreach_tol_mm=overreach_tol_mm, verify=verify,
@@ -1024,6 +1035,7 @@ def derive_layout_rules_tool(project_path: str) -> dict:
 
 
 @mcp.tool()
+@records.writes_rules("project_path")
 def apply_layout_rules_tool(project_path: str, dry_run: bool = False) -> dict:
     """Phase 12d — derive the layout-rules patch and write it into the ``.kicad_pro``.
 

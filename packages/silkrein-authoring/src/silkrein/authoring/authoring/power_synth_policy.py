@@ -44,6 +44,7 @@ POST_LDO_INPUT_MARGIN_V = 1.0
 # between JEDEC boards and real ones. All overridable via ``policy`` if a
 # future caller needs it — for now they are module policy.
 T_JUNCTION_MAX_C = 125.0
+# Air around the board when the caller gives no ``ambient_c``.
 T_AMBIENT_C = 50.0
 THERMAL_DERATING = 0.70
 
@@ -58,7 +59,10 @@ PACKAGE_THERMAL_TABLE: list[tuple[str, float]] = [
 ]
 
 # Documented typical efficiencies used to chain stage input currents and to
-# report switcher losses for thermal sizing. Conservative mid-load numbers.
+# report switcher losses for thermal sizing. Mid-load numbers: one constant per
+# topology, so the loss can be understated by half (TI's TPS62840 curve reads
+# 82 % at 3.6 V to 1.8 V, 700 mA: 0.28 W of loss, where 0.90 gives 0.14 W).
+# That is why a switcher's loss is reported as not checked (#587).
 SWITCHER_EFFICIENCY: dict[str, float] = {
     "buck": 0.90,
     "boost": 0.85,
@@ -95,6 +99,12 @@ _RAIL_ROLES = frozenset({"digital", "analog", "core", "io", "reference", "bias"}
 _DEFAULT_AVAILABILITY = {"min_stock": 100, "lifecycle": "active"}
 
 
-def package_usable_w(theta_ja: float) -> float:
+def package_usable_w(theta_ja: float, ambient_c: float = T_AMBIENT_C) -> float:
     """Derated continuous dissipation for a package: derate·(Tj_max−Ta)/θJA."""
-    return THERMAL_DERATING * (T_JUNCTION_MAX_C - T_AMBIENT_C) / theta_ja
+    return THERMAL_DERATING * (T_JUNCTION_MAX_C - ambient_c) / theta_ja
+
+
+def junction_c(p_w: float, theta_ja: float, ambient_c: float = T_AMBIENT_C) -> float:
+    """Estimated junction temperature with θJA raised by the same derating, so
+    a loss at :func:`package_usable_w` reads exactly ``T_JUNCTION_MAX_C``."""
+    return ambient_c + p_w * theta_ja / THERMAL_DERATING

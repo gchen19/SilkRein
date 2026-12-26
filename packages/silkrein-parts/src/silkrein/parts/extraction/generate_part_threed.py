@@ -7,6 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
+from silkrein.core.module_command import python_m
 from silkrein.parts.extraction.generate_part_result import (
     GeneratePartResult,
 )
@@ -43,7 +44,7 @@ def _attach_3d_to_result(
     When ``library_dir`` is set, the chosen STEP is ALSO copied into
     ``<library_dir>/<namespace>.3dshapes/`` and the shared-library copy of
     the .kicad_mod gets its ``(model …)`` block rewritten to use the
-    ``${KICAD_3DMODEL_DIR}/…`` path style. The per-slug ``.kicad_mod``
+    ``${KICAD10_3DMODEL_DIR}/…`` path style. The per-slug ``.kicad_mod``
     keeps its ``${KIPRJMOD}/…`` reference.
 
     ``bundle_meta`` is a local-bundle artifact's ``raw_metadata``. When the
@@ -112,8 +113,8 @@ def _attach_3d_to_result(
     )
     if not index:
         result.warnings.append(
-            "3d: no index — set KICAD_3DMODEL_DIR or run "
-            "`python -m kicad_mcp.threed install` to enable model lookup"
+            "3d: no index — set KICAD10_3DMODEL_DIR or run "
+            f"`{python_m('silkrein.parts.threed')} install` to enable model lookup"
         )
         return
 
@@ -206,6 +207,7 @@ def _attach_and_validate(
         return
     result.kicad_3d_path = step_path
     result.kicad_3d_source = source_label
+    result.warnings.extend(f"3d: {w}" for w in ar.warnings)
 
     vr = validate_aabb(step_path, mod_path)
     for w in vr.warnings:
@@ -222,7 +224,7 @@ def _mirror_to_library_3dshapes(
     bundle_meta: dict | None = None,
 ) -> None:
     """Copy the chosen STEP into ``<library_dir>/<namespace>.3dshapes/`` and
-    rewrite the library-side .kicad_mod to use ``${KICAD_3DMODEL_DIR}/…``."""
+    rewrite the library-side .kicad_mod to use ``${KICAD10_3DMODEL_DIR}/…``."""
     import shutil
 
     from silkrein.parts.footprints.adopted import is_bundle_original
@@ -242,8 +244,9 @@ def _mirror_to_library_3dshapes(
     if result.kicad_mod_path is not None:
         shared_mod = shared_pretty / Path(result.kicad_mod_path).name
         if shared_mod.is_file() and not is_bundle_original(shared_mod, bundle_meta):
-            attach_model(
+            ar = attach_model(
                 shared_mod, shared_dest,
                 path_style=PATH_STYLE_KICAD_3D,
                 library_subdir=f"{footprint_lib_namespace}.3dshapes",
             )
+            result.warnings.extend(f"3d: library copy: {w}" for w in ar.warnings)

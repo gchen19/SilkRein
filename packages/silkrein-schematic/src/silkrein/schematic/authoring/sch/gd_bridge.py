@@ -39,6 +39,7 @@ from .lock_wire_square import (
     wire_ends,
 )
 from .sheets_block import sheet_metadata, sheet_paper
+from .unit_pins import changed_units, unit_spec_poses
 
 
 def _gd_lock_pins(
@@ -443,6 +444,7 @@ def _lock_pins_minus_respec(
     now = spec_pose_keys(circuit.parts)
     changed = sorted(r for r in pinned
                      if prior[r].spec_pose is not None and prior[r].spec_pose != now.get(r))
+    changed += changed_units(prior, circuit)                 # #716: a pinned unit's pose
     if not changed:
         return pinned, None
     hand = {r for r, (at, rot) in pinned.items()
@@ -460,7 +462,7 @@ def _lock_pins_minus_respec(
 def _lock_of(placed, circuit) -> Lock:
     """The lock of an emitted placement: each part's pose, and the spec pose it
     was solved from (SR-3278)."""
-    spec_poses = spec_pose_keys(circuit.parts)
+    spec_poses = {**spec_pose_keys(circuit.parts), **unit_spec_poses(circuit)}
     return Lock(parts={
         ref: LockEntry(
             at_mm=placed[ref].at_mm,
@@ -506,9 +508,12 @@ def _promote_one_global(res, out, one_global_nets, circuit):
     ``None`` when the build asked for none."""
     if not one_global_nets:
         return None
+    from ..sch_gd import build_deadline
     from .one_global_label import promote_one_label_per_net
-    return _charged(res, promote_one_label_per_net, out, one_global_nets, circuit=circuit,
-                    parts=res.parts, catalog=res.catalog)
+    # #768: on the written file, so it ends at a build deadline (``written``)
+    return build_deadline.written(_charged, res, promote_one_label_per_net, out,
+                                  one_global_nets, circuit=circuit, parts=res.parts,
+                                  catalog=res.catalog)
 
 
 def _label_kind_passes(res, out, one_global_nets, hierarchical_nets, circuit) -> dict:
@@ -526,6 +531,24 @@ def _label_kind_passes(res, out, one_global_nets, hierarchical_nets, circuit) ->
     reports["flag_body_clear"] = _charged(res, clear_flags_off_bodies, out, circuit=circuit,
                                           parts=res.parts, catalog=res.catalog)
     return {k: v for k, v in reports.items() if v is not None}
+
+
+def _last_file_passes(out: Path, circuit, sheet_uuid: str, *, sub_sheet: bool) -> list[dict]:
+    """The passes over the written file that come after the label kinds; the netclass
+    flags placed.
+
+    SR-1799: ``length_class`` as KiCad's own carrier, a ``(netclass_flag …)`` on the
+    net's copper, AFTER the promotion (it widens labels into hex glyphs the flag must
+    clear); a spec without a class leaves the file untouched. #547: then a sub-sheet's
+    item UUIDs are made its own — last, since every pass before finds items by seed."""
+    from .netclass_flags import add_netclass_flags
+    flags = add_netclass_flags(out, [
+        (n.name, n.length_class, n.nodes) for n in circuit.nets
+        if getattr(n, "length_class", None)])
+    if sub_sheet:
+        from .sheet_item_uuids import scope_item_uuids
+        scope_item_uuids(out, sheet_uuid)
+    return flags
 
 
 @contextmanager
@@ -670,16 +693,17 @@ def _build_sch_via_sch_gd(
         r = _reuse.run(spec_for_gd, _budget_kw, lever_kw)
         lock_yielded, pins_now, mirrors_now = _pins.with_lock(        # #405: + the pins
             r, held_frame, *_lock_pins_minus_draw(spec_for_gd, r, pinned, pinned_mirrors))
+        wired = _pins.repose_circuit(r, circuit)      # #716: a pinned unit's nets by alias
         # Order matters: re-pose the preserved parts BEFORE backfilling cross-sheet
         # labels, so the backfill anchors on each net's FINAL pin tip. The reverse
         # order also works (the re-pose drags a label sitting on a pad tip along with
         # it), but only by relying on that drag — this way the backfill is computed
         # from the placement that will actually be emitted.
         ends, on_wire, stacked = (wire_ends(r), labels_on_copper(r),
-                                  stacked_pins(r, circuit, pins_now or ()))
+                                  stacked_pins(r, wired, pins_now or ()))
         preserved_refs = _pins.split_moved(
-            r, moved := _gd_apply_lock_pins(r, circuit, pins_now, mirrors_now))
-        lock_nudged = _nudge_square_and_repair(r, circuit, moved, ends, on_wire, stacked)
+            r, moved := _gd_apply_lock_pins(r, wired, pins_now, mirrors_now))
+        lock_nudged = _nudge_square_and_repair(r, wired, moved, ends, on_wire, stacked)
         _gd_backfill_cross_sheet_labels(
             r, circuit, hierarchical_nets or {}, global_nets or {})
         return r
@@ -781,14 +805,8 @@ def _build_sch_via_sch_gd(
     # file by the scorer — after the solve, so the layout is the unpromoted one.
     # #154: then one PORT per hierarchical net on the sheet; its other labels go plain.
     _label_reports = _label_kind_passes(res, out, one_global_nets, hierarchical_nets, circuit)
-    # SR-1799: ``length_class`` as KiCad's own carrier, a ``(netclass_flag …)`` on
-    # the net's copper. A post-pass over the written file, AFTER the promotion
-    # above (it widens labels into hex glyphs the flag must clear); a spec without
-    # a class leaves the file untouched.
-    from .netclass_flags import add_netclass_flags
-    _netclass_flags = add_netclass_flags(out, [
-        (n.name, n.length_class, n.nodes) for n in circuit.nets
-        if getattr(n, "length_class", None)])
+    _netclass_flags = _last_file_passes(out, circuit, sheet_uuid,
+                                        sub_sheet=instance_path is not None)
 
     # Refresh the lock from the emitted placement so a subsequent regen has a
     # baseline (positions round-trip). Written AFTER the pin reassertion, so a

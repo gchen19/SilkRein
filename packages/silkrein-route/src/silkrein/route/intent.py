@@ -30,6 +30,8 @@ import re
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from .dials import RunDials, parse_dials
+
 SCHEMA_VERSION = 1
 
 # A KiCad copper layer name, or "*" for every copper layer.
@@ -110,11 +112,12 @@ class RegionIntent:
 @dataclass(frozen=True)
 class ObjectiveWeights:
     """Relative weights of the routing objective's terms (1.0 = the router's
-    own default balance)."""
+    own default balance). ``bends`` left out says nothing about bends: the router
+    keeps its own price of a corner whatever the other two are (#655)."""
 
     vias: float = 1.0
     length: float = 1.0
-    bends: float = 1.0
+    bends: float | None = None
 
 
 @dataclass(frozen=True)
@@ -131,6 +134,7 @@ class RoutingIntent:
     net_order: tuple[str, ...] = ()
     objective: ObjectiveWeights | None = None
     protected_nets: tuple[str, ...] = ()
+    dials: RunDials | None = None
 
     def to_dict(self) -> dict:
         """The JSON form (tuples become lists)."""
@@ -144,7 +148,8 @@ class RoutingIntent:
         """True when nothing would be compiled."""
         return not (self.net_classes or self.diff_pairs or self.length_match
                     or self.corridors or self.keepouts or self.net_order
-                    or self.objective is not None or self.protected_nets)
+                    or self.objective is not None or self.protected_nets
+                    or self.dials is not None)
 
 
 def ignored(field_path: str, target: str, reason: str) -> dict:
@@ -156,7 +161,7 @@ def ignored(field_path: str, target: str, reason: str) -> dict:
 # --- validation ---------------------------------------------------------------
 
 _TOP_KEYS = {"version", "net_classes", "diff_pairs", "length_match", "corridors",
-             "keepouts", "net_order", "objective", "protected_nets"}
+             "keepouts", "net_order", "objective", "protected_nets", "dials"}
 _CLASS_KEYS = {"name", "nets", "patterns", "track_width_mm", "clearance_mm",
                "via_diameter_mm", "via_drill_mm", "preferred_layers",
                "restrict_layers", "priority"}
@@ -368,7 +373,7 @@ def _objective(errs: _Errors, obj: Any) -> ObjectiveWeights | None:
     if not errs.keys(obj, _OBJECTIVE_KEYS, "objective"):
         return None
     vals = {k: errs.number(obj, k, "objective", allow_zero=True) for k in _OBJECTIVE_KEYS}
-    return ObjectiveWeights(**{k: (1.0 if v is None else v) for k, v in vals.items()})
+    return ObjectiveWeights(**{k: v for k, v in vals.items() if v is not None})
 
 
 def _list(errs: _Errors, data: dict, key: str) -> list:
@@ -435,6 +440,7 @@ def validate_intent(data: Any) -> tuple[RoutingIntent | None, list[dict]]:
     order = errs.strings(data, "net_order", "")
     protected = errs.strings(data, "protected_nets", "")
     objective = _objective(errs, data.get("objective"))
+    dials = parse_dials(errs, data.get("dials"))
     if errs.items:
         return None, errs.items
     intent = RoutingIntent(
@@ -444,7 +450,7 @@ def validate_intent(data: Any) -> tuple[RoutingIntent | None, list[dict]]:
         length_match=tuple(g for g in groups if g is not None),
         corridors=tuple(r for r in corridors if r is not None),
         keepouts=tuple(r for r in keepouts if r is not None),
-        net_order=order, objective=objective, protected_nets=protected)
+        net_order=order, objective=objective, protected_nets=protected, dials=dials)
     _cross_checks(errs, intent)
     if errs.items:
         return None, errs.items

@@ -30,7 +30,11 @@ def decide(board) -> dict:
     from silkrein.core.authoring.board_spec_rules import stackup_provenance
     from silkrein.core.authoring.impedance_width import back_solves_heights
     prov = stackup_provenance(board)
-    entry = prov["entry"] if prov.get("published_stackup") else None
+    solves = back_solves_heights(board)
+    moved = "controlled_impedance" in (prov.get("modified_by") or ())
+    # a board whose targets are all pairs keeps its published layers (#704), and
+    # keeps the record it always wrote: "caller", with no entry name
+    entry = prov["entry"] if prov.get("published_stackup") and not solves else None
     if getattr(board, "stackup_source", None) == "recommended":
         source, basis = "recommended", (
             f"board.stackup_source says recommend_stackup chose board.fab_stackup "
@@ -39,11 +43,12 @@ def decide(board) -> dict:
         source, basis = "caller", "board.stackup lists the layers"
     elif board.fab_stackup is not None:
         source, basis = "caller", f"board.fab_stackup names {board.fab_stackup}"
-    elif prov.get("catalog_selection") is not None or prov.get("modified_by"):
+    elif prov.get("catalog_selection") is not None or prov.get("modified_by") or solves:
         knobs = [k for k in ("target_thickness_mm", "copper_weight_oz",
                              "inner_copper_weight_oz") if getattr(board, k) is not None]
-        if back_solves_heights(board):
-            knobs.append("controlled_impedance (heights back-solved)")
+        if solves:
+            knobs.append("controlled_impedance (heights back-solved)" if moved else
+                         "controlled_impedance (layers unchanged)")
         source, basis = "caller", f"the spec sets {', '.join(knobs)}"
     else:
         profile = get_fab_profile(board.fab_profile)
@@ -68,6 +73,13 @@ def stackup_text_variables(board) -> dict | None:
     if got["entry"]:
         out[NAME_VAR] = got["entry"]
     return out
+
+
+def project_text_variables(circuit) -> dict:
+    """Every record the project file carries: the stackup decision and what the nets
+    declare (#702). ``{}`` for a spec that makes neither."""
+    from silkrein.core.authoring.net_constraints import constraint_text_variables
+    return {**(stackup_text_variables(circuit.board) or {}), **constraint_text_variables(circuit)}
 
 
 def board_impedance_table(pcb_path: Path | str) -> list[dict]:

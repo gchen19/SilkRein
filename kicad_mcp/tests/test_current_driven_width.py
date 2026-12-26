@@ -137,18 +137,19 @@ def test_power_rail_without_current_is_flagged():
                for n in ("+3V3", "GND"))
 
 
-# --- diff pairs keep controlled-impedance geometry -------------------------
+# --- a pair class guessed from the name yields to a current it cannot carry ---
 
-def test_diff_pair_current_is_ignored():
+def test_usb_pair_keeps_its_class_at_a_data_current():
     spec = _spec(
-        [{"name": "USB_D+", "nodes": [["J1", "1"], ["U1", "1"]], "current_a": 2.0},
-         {"name": "USB_D-", "nodes": [["J1", "2"], ["U1", "2"]], "current_a": 2.0}],
+        [{"name": "USB_D+", "nodes": [["J1", "1"], ["U1", "1"]], "current_a": 0.02},
+         {"name": "USB_D-", "nodes": [["J1", "2"], ["U1", "2"]], "current_a": 0.02}],
     )
     patch = derive_circuit_layout_rules(spec)
     for pat in ("USB_D+", "USB_D-"):
         a = next(a for a in patch.assignments if a.pattern == pat)
-        assert a.netclass.startswith("DiffPair")  # not a Current_ class
+        assert a.netclass == "DiffPair_USB"  # not a Current_ class
     assert patch.summary["current_driven"] == 0
+    assert patch.pair_overrides == []
 
 
 # --- width tiers are shared -------------------------------------------------

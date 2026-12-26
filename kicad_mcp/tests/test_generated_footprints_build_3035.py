@@ -2,7 +2,7 @@
 when it is surface-mount, has its row in ``pcb export pos --smd-only``.
 
 Both halves were wrong. The ``generate_footprint_*`` / ``generate_connector``
-tools saved KicadModTree's legacy ``(module …)`` form, which ``build_pcb``
+tools saved a legacy ``(module …)`` form, which ``build_pcb``
 refuses; and the generators stated no ``(attr …)``, which ``kicad-cli fp
 upgrade`` turns into ``through_hole`` — so ``generate_part`` output, already
 upgraded, built a board whose SMD parts had no CPL row.
@@ -16,10 +16,11 @@ import csv
 import json
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
-from KicadModTree import Footprint, Pad
+from silkrein.parts.footprints.writer import Footprint, Pad
 
 from kicad_mcp.cli import KiCadCli
 from kicad_mcp.connectors import generators as C
@@ -210,7 +211,7 @@ def test_mount_type_is_read_off_the_pads(pads, mount):
 
 def test_an_attribute_the_generator_set_is_kept():
     fp = _fp(("1", _S))
-    fp.setAttribute("virtual")
+    fp.attribute = "virtual"
     assert library.with_mount_attr(fp).attribute == "virtual"
 
 
@@ -219,11 +220,14 @@ def test_an_attribute_the_generator_set_is_kept():
 
 @needs_cli
 @pytest.mark.parametrize("name", sorted(GENERATORS))
-def test_upgrade_moves_no_pad(name, tmp_path):
-    legacy = library.save_to_pretty(GENERATORS[name][0](), tmp_path / "a.pretty", "p")
-    before = parse_kicad_mod(legacy).pads
-    assert library.upgrade_saved_footprint(legacy) is None
-    after = parse_kicad_mod(legacy).pads
+def test_kicad_saves_every_pad_as_it_was_written(name, tmp_path):
+    mod = library.save_to_pretty(GENERATORS[name][0](), tmp_path / "a.pretty", "p")
+    before = parse_kicad_mod(mod).pads
+    done = subprocess.run(["kicad-cli", "fp", "upgrade", "--force", str(mod.parent)],
+                          capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert '(generator "pcbnew")' in mod.read_text(encoding="utf-8")
+    after = parse_kicad_mod(mod).pads
 
     def key(p):
         return (p.number, p.pad_type, p.shape, p.position_mm, p.size_mm,
@@ -247,7 +251,7 @@ def test_upgrade_leaves_the_rest_of_the_library_alone(tmp_path):
 
 
 @pytest.mark.parametrize("case", ["twopad", "soic", "qfn_ep", "dip", "jst"])
-def test_missing_kicad_cli_warns_and_still_saves(case, tmp_path, monkeypatch):
+def test_a_generator_needs_no_kicad_cli(case, tmp_path, monkeypatch):
     import kicad_mcp.cli as cli_mod
 
     class _NoCli:
@@ -257,9 +261,7 @@ def test_missing_kicad_cli_warns_and_still_saves(case, tmp_path, monkeypatch):
 
     monkeypatch.setattr(cli_mod, "KiCadCli", _NoCli)
     mod, out = _generate(case, tmp_path)
-    notes = [w for w in out["warnings"] if "legacy '(module …)'" in w]
-    assert len(notes) == 1, out
-    assert "kicad-cli not found" in notes[0]
-    assert "fp upgrade" in notes[0]
+    assert not [w for w in out["warnings"] if "kicad-cli" in w], out
+    assert mod.read_text(encoding="utf-8").startswith("(footprint ")
     assert re.search(r"\(attr (smd|through_hole)\)", mod.read_text(encoding="utf-8"))
     json.dumps(out)

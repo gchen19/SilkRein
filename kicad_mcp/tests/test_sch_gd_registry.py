@@ -33,6 +33,7 @@ from kicad_mcp.authoring.sch_gd.verification.invariants import (
     load_spec,
     order_independence,
 )
+from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 from tests._warm_selection import warm
 
 ALL_FIXTURES = golden.list_fixtures()

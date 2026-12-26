@@ -17,6 +17,7 @@ from .ir import LabelGlyph
 from .layer0_invariants import legibility_score
 from .layer0_invariants.legibility import whitespace_penalty
 from .occupancy import rotation_for_label_outward as _rotation_for_label_outward
+from .trunk_pick import named_at as _named_at
 
 #: SR-3516 A/B switch. ``True``: the de-rake conversion adds no pin label where the
 #: net's name already stands on that pin. ``port_labels`` runs before the
@@ -24,14 +25,6 @@ from .occupancy import rotation_for_label_outward as _rotation_for_label_outward
 #: the conversion then drew the same name a second time on top of it
 #: (tps61088 BOOT at C4, tps546c25 PHASE at C12). ``False``: the behaviour before.
 ONE_NAME_PER_PIN = True
-
-
-def _named_at(labels, net: str, xy) -> bool:
-    """True when a label of ``net`` is already written at ``xy`` (the serializer's
-    ``%.4f``)."""
-    key = (f"{xy[0]:.4f}", f"{xy[1]:.4f}")
-    return any(lab.net == net and (f"{lab.at[0]:.4f}", f"{lab.at[1]:.4f}") == key
-               for lab in labels)
 
 
 def _stage_legibility_score(
@@ -519,7 +512,7 @@ def _stage_glyph_label_refine(
             weights=legibility_weights, avoid_own_pierce=_refine_avoid_pierce,
             avoid_inter_net_stack=power_glyph_destack,
             avoid_body_overlap=power_glyph_avoid_body_overlap,
-            diag=diag)
+            diag=diag, ref_bboxes=ref_bboxes)
         if _emit_guard and _base_o is not None:
             try:
                 _new_o, _new_lex, _new_vis, _new_raw = _emit_obj_lex()

@@ -17,11 +17,13 @@ from __future__ import annotations
 
 import math
 import re
+import shutil
 from itertools import pairwise
 from pathlib import Path
 
 import pytest
 
+from kicad_mcp.authoring.symbol_lib import extract_symbol_block
 from kicad_mcp.footprints.parse import parse_kicad_mod
 from tests import _tps61235_assets as assets
 from tests import _withheld_data
@@ -43,6 +45,19 @@ def test_committed_files_are_what_the_generator_writes(tmp_path):
     strip = lambda t: re.sub(r'\(uuid "[^"]+"\)', "", t)  # noqa: E731
     assert strip(fp.read_text()) == strip(assets.FOOTPRINT_FILE.read_text())
     assert sym.read_text() == assets.SYMBOL_FILE.read_text()
+
+
+def test_kicad_saves_the_symbol_as_it_is_committed(tmp_path):
+    """A machine may hold a copy saved by ``kicad-cli sym upgrade``; a sheet drawn
+    with that copy and one drawn with the committed file must be the same (#621)."""
+    from kicad_mcp.cli import KiCadCli
+
+    saved = Path(shutil.copy(assets.SYMBOL_FILE, tmp_path))
+    KiCadCli()._run("sym", "upgrade", "--force", str(saved))
+    assert 'generator "kicad_symbol_editor"' in saved.read_text(), "KiCad did not rewrite it"
+    lib_id = "TPS61235PRWLR:TPS61235PRWLR"
+    assert (extract_symbol_block(lib_id, stock_library_root=tmp_path)
+            == extract_symbol_block(lib_id, stock_library_root=assets.DATASET))
 
 
 def _pad(number: str, index: int = 0):

@@ -150,6 +150,14 @@ TEMPLATE_PAD = 1.27
 EVICT_LANES = 30
 #: Set to a list to collect what the search tried. ``None`` collects nothing.
 TRACE: list | None = None
+#: #443 A/B switch: every slot of a side also clears the pin-name strip the side
+#: will have (:func:`_strip_box`) — from the pin tips out to the farthest name
+#: the plan leaves at a tip, across every row from the first such pin to the
+#: last — not only the band in front of each named pin's own row. ``False`` is
+#: the pre-#443 plan.
+STRIP_AWARE = True
+#: The tag of the strip's static box: a row's own wire runs through it.
+_STRIP = "strip"
 
 _NATURAL = {"rail": "up", "gnd": "down"}
 #: SR-3441: a part on the pin's axis keeps a caption slot on both neighbouring
@@ -237,7 +245,7 @@ def _blocked(bx, own, y, placed, rows, names) -> float:
     at every depth beyond, which is past :data:`MAX_DEPTH`."""
     need = 0.0
     for b in placed:
-        if own and b[4] != y:
+        if own and b[4] != y and b[4] != _STRIP:
             if _hit(own[0], b):
                 return MAX_DEPTH
             if len(own) > 1 and _hit(own[1], b):
@@ -399,6 +407,10 @@ class _Sheet:
                            or () if e.get("template") == "decoupler"
                            for r in e.get("owns_refs", ()) or ()}
         self.ground, self.power = is_ground_net, is_power_net
+        self._reach: dict | None = None
+        self._pool_built: tuple | None = None
+        #: #443: name reaches a re-plan holds the strip to (:func:`_strip_box`).
+        self.floors: dict | None = None
 
     def template_boxes(self, hub: str) -> dict:
         """``{ref: box}`` — where the motif-placed parts stood at template
@@ -439,6 +451,45 @@ class _Sheet:
                 pass
             out[ref] = (min(xs), min(ys), max(xs), max(ys))
         return out
+
+    def _pool(self):
+        """The obstacle pool of the sheet this build SHIPS — serialized as the
+        goldens record it (``golden._serialize``, every ship-frame rung) and
+        parsed — built once (#443); ``None`` when it cannot be built. Not a pool
+        built from the geometry: that draws captions along the part and at their
+        default offsets, and read mcu_decoupling_congestion's clean comb as in
+        the strip."""
+        if self._pool_built is None:
+            import copy
+
+            from silkrein.core import sexpr
+
+            from ..sch.obstacle_pool_parser_build import build_pool_from_sch
+            from .verification.golden import _serialize
+            try:
+                text = _serialize(copy.deepcopy(self.res))
+                self._pool_built = (build_pool_from_sch(tree=sexpr.loads(text)),)
+            except (KeyError, LookupError, TypeError, ValueError, AttributeError):
+                self._pool_built = (None,)
+        return self._pool_built[0]
+
+    def name_reach(self) -> dict:
+        """``{"REF.PAD": mm}`` — how far each IC pin's name reaches out of its
+        tip on this sheet (``sch.pin_label_strip.pin_name_reach``); ``{}`` when
+        the sheet cannot be read. Read once (#443)."""
+        if self._reach is None:
+            from ..sch.pin_label_strip import pin_name_reach
+            pool = self._pool()
+            self._reach = {} if pool is None else pin_name_reach(pool)
+        return self._reach
+
+    def strip_hits(self, hub: str, refs) -> bool:
+        """#443 — does this sheet draw a body or caption of one of ``refs`` in a
+        pin-name strip of ``hub`` (``sch.pin_label_strip.strip_intrusions``)?"""
+        from ..sch.pin_label_strip import strip_intrusions
+        pool = self._pool()
+        return pool is not None and any(
+            h["ic"] == hub and h["of"] in refs for h in strip_intrusions(pool))
 
     def rail(self, net: str) -> bool:
         return self.power(net) or self.ground(net)
@@ -556,6 +607,32 @@ def _side_items(sheet: _Sheet, hub: str, rows: list, taken: set) -> tuple:
     return items, static, mine
 
 
+def _strip_box(sheet: _Sheet, rows: list, items: list) -> tuple | None:
+    """#443 — the pin-name strip this side will have once the plan is drawn,
+    as a static box ``(u0, y0, u1, y1, _STRIP)``, or ``None``.
+
+    Predicted (``sch.pin_label_strip.predicted_strip``), not read off the
+    sheet: the plan itself takes names off the rows it combs. A row keeps its
+    name at the tip when the plan gives it no part, or only a decoupler that
+    keeps its own glyph there; it is a glyph on a rail or on a net the build
+    draws with power glyphs, a label otherwise. When the side is planned
+    again past the strip its first trial drew (:func:`_past_drawn_strip`),
+    the reaches read off that trial are floors (``_Sheet.floors``). The sheet
+    the plan reads is not a floor: the comb moves its names (an L-stub glyph
+    of mcu_decoupling_congestion's that the comb redraws stood every slot a
+    pitch deeper)."""
+    from ..sch.pin_label_strip import predicted_strip
+    wired = {it["y"] for it in items if not it["own_glyph"]}
+    render = getattr(sheet.res, "net_render", None) or {}
+    hub = items[0]["hub"] if items else ""
+    seen = sheet.floors or {}
+    named = [(y, net, sheet.rail(net) or render.get(net) == "power",
+              seen.get(f"{hub}.{pad}", 0.0))
+             for y, _x, pad, net in rows if y not in wired]
+    strip = predicted_strip(named)
+    return None if strip is None else (0.0, strip[1], strip[0], strip[2], _STRIP)
+
+
 def plan_side(sheet: _Sheet, hub: str, side: int, rows: list, taken: set,
               rich: bool = False) -> dict | None:
     """The plan of one hub side, or ``None`` when it places nothing:
@@ -574,6 +651,9 @@ def plan_side(sheet: _Sheet, hub: str, side: int, rows: list, taken: set,
     skipped: list = []
     if not items:
         return None
+    strip = _strip_box(sheet, rows, items) if STRIP_AWARE else None
+    if strip is not None:
+        static.append(strip)
 
     def stays(ref):
         """The box of a part that stays where it is, captions and glyphs allowed for."""
@@ -865,6 +945,60 @@ def _repair(ctx, plan: dict, trial: dict, res, why: str, done: set) -> dict | No
     return None
 
 
+def _past_drawn_strip(ctx, sheet: _Sheet, plan: dict, rows: list, taken: set,
+                      combo: dict) -> dict:
+    """#443 — ``plan`` made again against the strip its own trial draws, or
+    ``plan`` itself.
+
+    The plan reads the sheet before the comb, where the rows it leaves alone
+    carry their names as that sheet drew them. Once the comb is drawn the power
+    pass may hang a ground glyph of such a row on an L-shaped stub out past the
+    first slots (tps546c23: 7.8 mm planned, 11.5 mm drawn), and the parts the
+    plan stood there are then in the strip. So the trial is built once; when one
+    of the plan's parts is drawn in the hub's strip there
+    (``_Sheet.strip_hits``), each pin's name reach is read off it and off the
+    sheet the plan read (``_Sheet.name_reach``; lt3045's U1.8 ground glyph
+    reaches 8.92 mm on the latter), and the side is planned again with the
+    larger as floors. A trial whose parts clear the strip keeps its plan (re-planned
+    regardless, mcu_decoupling_congestion's clean comb went deeper and gained a
+    SOFT). The new plan is taken only when it
+    places every part the first one placed; it is the one that is judged, and
+    the one the combo records, so a rebuild draws it."""
+    from . import open_lanes
+    res = open_lanes.shipped(ctx.spec, _trial_combo(sheet, combo, plan))
+    if res is None:
+        return plan
+    trial = _Sheet(res, ctx.circuit)
+    if not trial.strip_hits(plan["hub"], plan_refs(plan)):
+        return plan                     # its parts already clear the drawn strip
+    drawn, seen = trial.name_reach(), sheet.name_reach()
+    sheet.floors = {k: max(drawn.get(k, 0.0), seen.get(k, 0.0)) for k in {*drawn, *seen}}
+    try:
+        again = plan_side(sheet, plan["hub"], plan["side"], rows, taken,
+                          rich=plan.get("rich", False))
+    finally:
+        sheet.floors = None
+    if again is None or len(again["items"]) < len(plan["items"]) or (
+            chains(again), again.get("hidden")) == (chains(plan), plan.get("hidden")):
+        return plan
+    return again
+
+
+def _offered(ctx, sheet: _Sheet, hub: str, side: int, rows: list, taken: set,
+             combo: dict) -> list:
+    """The plans a side is offered, in turn (:func:`_plans`), each preceded by
+    its re-plan past the strip its own trial draws (#443,
+    :func:`_past_drawn_strip`) when that differs. The plan as first made stays
+    on offer behind it: a deeper re-plan the keep rule refuses must not cost the
+    side its comb (i2c_bidir_ports kept no comb at all when it did)."""
+    out: list = []
+    for plan in _plans(sheet, hub, side, rows, taken):
+        again = (_past_drawn_strip(ctx, sheet, plan, rows, taken, combo)
+                 if STRIP_AWARE else plan)
+        out += [again, plan] if again is not plan else [plan]
+    return out
+
+
 def search(ctx, combo: dict, base_area: float, stop=lambda: False) -> dict:
     """``combo`` with a comb for each hub side that carries a net still on
     labels and whose plan passes; ``combo`` itself when none is kept, the
@@ -890,7 +1024,7 @@ def search(ctx, combo: dict, base_area: float, stop=lambda: False) -> dict:
             if at_limit("side_comb", spent, MAX_TRIALS, "combs tried") or stop():
                 break
             tried.add((hub, side))
-            for plan in _plans(sheet, hub, side, rows, taken):
+            for plan in _offered(ctx, sheet, hub, side, rows, taken, cur_combo):
                 trials, done = [_trial_combo(sheet, cur_combo, plan)], set()
                 while trials and kept is None and spent < MAX_TRIALS:
                     trial = trials.pop()

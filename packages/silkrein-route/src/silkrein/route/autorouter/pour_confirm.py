@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Any
 
 from silkrein.core.analysis.pdn_parse import _loads_board_text, _net_ref_tokens, _net_tables
+from silkrein.core.run_report import read_report
 
 from .plane_layers import _zone_net
 from .route_verdict import is_routing_error
@@ -47,6 +48,8 @@ from .tools import _block_net_name, _top_level_strippable_tag
 #: The env KRT runs the confirming route under: no per-net rescue, so a trace
 #: that only fits below the board's rules is a failure, not a confirmation.
 CONFIRM_ENV = {"KICAD_NET_RESCUE": "0"}
+#: The narrowest track any fab profile here makes (mm). A board minimum under it is a mistake.
+LEAST_REAL_TRACK_MM = 0.075
 _NET_IN_DESC = re.compile(r"\[([^\]]*)\]")
 _SIDECARS = (".kicad_pro", ".kicad_dru")
 
@@ -197,8 +200,10 @@ def stripped_drc(board: Path, cli) -> dict:
     """``{"open": {net: n}, "errors": {type: n}}`` from kicad-cli DRC of
     ``board`` as it stands (no refill — call it on a fill-stripped board)."""
     rep = board.with_suffix(".drc.json")
-    cli.drc(board, report_path=rep, schematic_parity=False, rules_from=board)
-    report = json.loads(rep.read_text()) if rep.is_file() else {}
+    report = read_report(cli.drc(board, report_path=rep, schematic_parity=False,
+                                 rules_from=board))
+    if report is None:
+        return {"open": {}, "errors": [], "ran": False}
     open_: Counter = Counter()
     for item in report.get("unconnected_items") or []:
         descs = [it.get("description", "") for it in item.get("items") or []]
@@ -208,7 +213,7 @@ def stripped_drc(board: Path, cli) -> dict:
     errors = [(v.get("type"), tuple(sorted(it.get("description", "")
                                            for it in v.get("items") or [])))
               for v in report.get("violations") or [] if is_routing_error(v)]
-    return {"open": dict(open_), "errors": errors, "ran": bool(report)}
+    return {"open": dict(open_), "errors": errors, "ran": True}
 
 
 def added_errors(before: list, after: list) -> list[tuple[str, tuple]]:
@@ -240,6 +245,22 @@ def board_min_track_width(pcb: Path) -> float | None:
     return float(w) if isinstance(w, (int, float)) and w > 0 else None
 
 
+def confirm_trace_width(pcb: Path) -> float | None:
+    """The default width of a confirming trace (mm): the board's own minimum, unless no fab
+    makes a track that narrow. A minimum of 0.0079 mm (0.2 mm turned into inches) made KRT
+    lay 530 mm of 0.076 mm track on a board whose classes say 0.25 and 0.5 mm, and KiCad
+    had nothing to say (#143). The narrowest net class width stands in for it."""
+    least = board_min_track_width(pcb)
+    if least is None or least >= LEAST_REAL_TRACK_MM:
+        return least
+    try:
+        rows = json.loads(pcb.with_suffix(".kicad_pro").read_text())["net_settings"]["classes"]
+        widths = [float(c.get("track_width") or 0) for c in rows]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        widths = []
+    return min((w for w in widths if w >= LEAST_REAL_TRACK_MM), default=None)
+
+
 # --- the confirmation ---------------------------------------------------------
 
 
@@ -259,7 +280,7 @@ def confirm_pour_nets(
     ``nets`` — the candidates (default: every net that owns a zone); only those
     that are open with the fills stripped get a trace. ``rules_from`` — the
     board whose ``.kicad_pro`` / ``.kicad_dru`` grade the run (default ``pcb``).
-    ``width_mm`` — the trace width (default: the board's ``min_track_width``).
+    ``width_mm`` — the trace width (default: :func:`confirm_trace_width`).
     ``out_pcb`` — when given, a copy of ``pcb`` carrying the confirming copper
     of every confirmed net (``pcb`` itself is never edited; ``out_pcb`` may be
     ``pcb``'s own path to keep the trace in place).
@@ -275,7 +296,7 @@ def confirm_pour_nets(
     rules = Path(rules_from) if rules_from else pcb
     text = pcb.read_text()
     cand = sorted(set(nets) & zone_nets(text) if nets is not None else zone_nets(text))
-    width = width_mm or board_min_track_width(rules)
+    width = width_mm or confirm_trace_width(rules)
     res: dict[str, Any] = {"checked": False, "nets": {}, "confirmed": [], "unconfirmed": [],
                            "track_complete": [], "width_mm": width, "out_pcb": None}
     if not cand:
@@ -316,6 +337,12 @@ def _confirm_in(td: Path, pcb: Path, rules: Path, text: str, cand: list[str],
         return res
     after_text = routed["board"].read_text()
     after = stripped_drc(routed["board"], cli)
+    if not after["ran"]:
+        res["reason"] = "kicad-cli DRC produced no report on the board with the traces"
+        for n in need:
+            res["nets"][n].update(status="unconfirmed", reason=res["reason"])
+        res["unconfirmed"] = need
+        return res
     added = added_errors(before["errors"], after["errors"])
     keep: list[tuple[str, str]] = []
     for n in need:
@@ -387,5 +414,6 @@ def _write_out(res: dict, pcb: Path, text: str, keep: list[tuple[str, str]],
     return res
 
 
-__all__ = ["CONFIRM_ENV", "board_min_track_width", "confirm_pour_nets", "new_copper",
-           "stamp_copper", "strip_fills", "stripped_drc", "zone_nets"]
+__all__ = ["CONFIRM_ENV", "board_min_track_width", "confirm_pour_nets",
+           "confirm_trace_width", "new_copper", "stamp_copper",
+           "strip_fills", "stripped_drc", "zone_nets"]

@@ -28,6 +28,7 @@ from silkrein.layout.authoring.pcb import board_net_names as bnn
 from silkrein.layout.authoring.pcb.board_schematic_sync import _apply_whole_net_moves
 
 from kicad_mcp.authoring.pcb_writer import parse_spec
+from tests.conftest import seeded_footprints
 
 needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
 
@@ -36,6 +37,12 @@ needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-
 SW = ("Net-(U1-Pad2)", "Net-(U1-SW)")
 VOUT = ("Net-(U1-Pad9)", "Net-(U1-VOUT)")
 CC = ("Net-(R1-Pad1)", "Net-(R1-Pin_1)")
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _catalog_teardown():
+    with seeded_footprints("RWL0009A"):
+        yield
 
 
 def _renamed(spec: dict, pairs, plain=("SW", "VOUT", "CC")) -> dict:
@@ -168,7 +175,8 @@ def _island_board(tmp_path_factory):
     tpi._register()
     out = tmp_path_factory.mktemp("island")
     res = build_project(tpi._SPEC, out / "p", project_name="tps61235",
-                        place_board=True, layout_recipes=["tps61235"])
+                        place_board=True, layout_recipes=["tps61235"],
+                        sheet_layout="search")    # #366: a board with the spec's names
     return tpi._SPEC, Path(res["files"]["pcb"])
 
 
@@ -325,7 +333,8 @@ def test_the_map_matches_what_the_build_followed(tmp_path, monkeypatch):
     from .test_auto_named_net_unflagged_2943 import _flasher, _no_place_for
     spec = _flasher({"B1": "Net-(Q1-Pad2)"})
     _no_place_for(monkeypatch, "Net-(Q1-Pad2)")
-    res = build_project(spec, str(tmp_path), project_name="f", place_board=True)
+    res = build_project(spec, str(tmp_path), project_name="f", place_board=True,
+                        sheet_layout="search")    # #366: the flag pass is the search engine's
     followed = res["netlist_partition"]["auto_names_followed"]
     assert followed, "the fixture must follow a net"
     want = {f["spec_net"]: f["board_net"] for f in followed}

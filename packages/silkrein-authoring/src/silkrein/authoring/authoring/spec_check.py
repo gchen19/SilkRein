@@ -1,14 +1,17 @@
 """#366 — a read-only check of a circuit spec before the schematic is generated.
 
-``check_spec(spec)`` reads a spec as a design and says what the build will make of
-it, in seconds, with no KiCad process and no file written: the structure of the
-netlist, the sheets the planner will draw, how each net will be drawn (power symbol,
-global label, hierarchical port or sheet-local), the poses, and which Layer-2 motifs
-would anchor. Every fact it reports is computed by the function the build uses to
-decide it — ``_plan_sheets`` for the sheets, ``_cross_sheet_nets`` /
-``sheet_port_shape`` / ``sheet_local_nets_to_promote`` / ``power_symbol_for`` for the
-net plan, the recognizers' own ``detect`` for the motifs — so the check and the build
-cannot disagree about a decision either of them makes.
+``check_spec(spec)`` reads a spec as a design and says what the build will make of it,
+in seconds, with no KiCad process and no file written: the structure of the netlist, the
+sheets the planner will draw, how each net will be drawn (power symbol, global label,
+hierarchical port or sheet-local), the poses, the keys nothing reads, the LEDs and
+pinouts that look wrong as wired, the symbols that do not express their part, and which
+Layer-2 motifs would anchor. Every fact about the drawing is computed by the function the
+build uses to decide it — ``_plan_sheets`` for the sheets, ``_cross_sheet_nets`` /
+``sheet_port_shape`` /
+``sheet_local_nets_to_promote`` / ``power_symbol_for`` for the net plan, the
+recognizers' own ``detect`` for the motifs — so the check and the build cannot disagree
+about a decision either of them makes. The net plan and the motifs are those of the search
+engine; ``sheet_layout`` says whether the rule layout draws the sheet, which names nets its own way.
 
 Each finding is ``{rule, severity, refs, nets, sheet, message}``; ``severity`` is
 ``error`` (the build refuses the spec, or the drawing will be wrong), ``warning``
@@ -31,16 +34,25 @@ import time
 import warnings
 from collections import Counter
 
+from silkrein.authoring.authoring.sheet_layout import spec_reason
 from silkrein.authoring.authoring.spec_check_motifs import forecast_motifs
+from silkrein.authoring.authoring.spec_check_pinout import pinout_mismatches
+from silkrein.authoring.authoring.spec_check_values import polarity_suspects
+from silkrein.core.authoring.spec_keys import SpecKeyError, spec_key_findings
+from silkrein.schematic.authoring.part_identity import RULES as SYMBOL_RULES
+from silkrein.schematic.authoring.part_identity import identify_parts
 
 ROOT = "<root>"
 
 #: Every rule this checker reports, with its severity.
 RULES: dict[str, str] = {
     "structure.parse_error": "error",
+    "structure.misspelled_key": "error",
+    "structure.unknown_key": "warning",
     "structure.pad_on_two_nets": "error",
+    "structure.no_connect_pin": "error",
     "structure.multi_unit_sheet_conflict": "error",
-    "structure.empty_net": "warning",
+    "structure.empty_net": "error",
     "structure.single_node_net": "warning",
     "structure.part_in_no_net": "warning",
     "sheets.mixed_sheet_assignment": "warning",
@@ -54,6 +66,9 @@ RULES: dict[str, str] = {
     "netplan.direction_conflicts_driver": "warning",
     "netplan.hier_no_direction": "warning",
     "netplan.power_name_no_symbol": "warning",
+    "parts.polarity_suspect": "warning",
+    "parts.pinout_mismatch": "warning",
+    **SYMBOL_RULES,
     "poses.stacked": "warning",
     "poses.body_overlap": "warning",
     "poses.rotation_not_board": "warning",
@@ -62,6 +77,13 @@ RULES: dict[str, str] = {
     "motif.not_forecast": "info",
     "motif.unclaimed": "info",
 }
+
+
+#: The rules about the drawing alone, which say nothing of a build that draws no sheet.
+SHEET_ONLY_RULES = frozenset(
+    {r for r in RULES if r.startswith(("sheets.", "netplan.", "motif."))}
+    | {"structure.multi_unit_sheet_conflict", "poses.body_overlap", "poses.symbol_unresolved",
+       *SYMBOL_RULES})
 
 
 def _finding(rule: str, message: str, *, refs=(), nets=(), sheet=None) -> dict:
@@ -74,6 +96,16 @@ def _sheet_key(sheet) -> str:
 
 
 # --- structure ---------------------------------------------------------------
+
+def _key_findings(spec) -> list[dict]:
+    """#684: what ``parse_spec`` refuses or ignores by key, one finding per key."""
+    out = []
+    for f in spec_key_findings(spec):
+        rule = ("structure.empty_net" if f["empty_net"] else
+                "structure.misspelled_key" if f["refused"] else "structure.unknown_key")
+        out.append(_finding(rule, f["message"], refs=f["refs"], nets=f["nets"]))
+    return out
+
 
 def _is_interface(part) -> bool:
     """A connector / test point: a one-node net on it is an external interface."""
@@ -97,11 +129,6 @@ def _structure(circuit) -> list[dict]:
                  refs=[ref], nets=names)
         for (ref, pad), names in sorted(pad_nets.items()) if len(names) > 1)
     for net in circuit.nets:
-        if not net.nodes:
-            out.append(_finding("structure.empty_net",
-                                f"net {net.name!r} has no nodes; add its pins or delete it.",
-                                nets=[net.name]))
-            continue
         nodes = list(dict.fromkeys(net.nodes))
         if len(nodes) == 1 and not net.pwr_flag:
             ref, pad = nodes[0]
@@ -121,6 +148,17 @@ def _structure(circuit) -> list[dict]:
             f"{len(lonely)} part(s) appear in no net: {', '.join(lonely)}. Wire them, or "
             "delete them if they are not part of the circuit.", refs=lonely))
     return out
+
+
+def _no_connect_pins(circuit, lib_symbols: dict) -> list[dict]:
+    from silkrein.authoring.authoring.no_connect_gate import (
+        HINT,
+        describe_row,
+        no_connect_pin_rows,
+    )
+    return [_finding("structure.no_connect_pin", f"{describe_row(row)} To fix it, {HINT}.",
+                     refs=[row["ref"]], nets=[row["net"]])
+            for row in no_connect_pin_rows(circuit, lib_symbols)]
 
 
 def _multi_unit_conflicts(circuit) -> list[dict]:
@@ -483,41 +521,66 @@ def _motif_findings(forecast: dict) -> list[dict]:
 # --- entry point --------------------------------------------------------------
 
 def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
-               forecast: bool = True) -> dict:
+               forecast: bool = True, schematic: bool = True) -> dict:
     """Check ``spec`` without building it. Read-only: no KiCad process, no file written.
 
-    Returns ``{ok, counts, findings, sheets, hierarchical, auto_split, net_plan,
-    motif_forecast, seconds}``. ``ok`` is ``False`` when any finding is an ``error``.
+    Returns ``{ok, counts, findings, sheets, hierarchical, auto_split, sheet_layout,
+    net_plan, motif_forecast, seconds}``. ``ok`` is ``False`` when any finding is an ``error``.
     ``forecast=False`` skips the motif forecast (the slowest part on a large spec).
+    ``schematic=False`` is for a board-only build: no :data:`SHEET_ONLY_RULES` finding.
     """
     t0 = time.perf_counter()
-    findings: list[dict] = []
+    findings = _key_findings(spec)
     try:
         circuit, spec, lib_symbols = _parse(spec, extra_lib_symbols)
+    except SpecKeyError:                     # every problem in it is a finding already
+        return _result(findings, t0)
     except (ValueError, TypeError, KeyError) as exc:
         findings.append(_finding("structure.parse_error",
                                  f"parse_spec refuses the spec: {exc}"))
         return _result(findings, t0)
-    findings += _structure(circuit) + _multi_unit_conflicts(circuit)
+    findings += (_structure(circuit) + _no_connect_pins(circuit, lib_symbols)
+                 + _multi_unit_conflicts(circuit))
     planned, hierarchical, info, plan_error = _plan(circuit)
     findings += _sheet_findings(circuit, planned, hierarchical, info)
     net_plan, net_findings = _net_plan(planned, hierarchical, lib_symbols)
     findings += net_findings + _poses(spec, circuit, lib_symbols)
+    findings += [_finding(**row) for row in (*polarity_suspects(circuit, lib_symbols),
+                                             *_symbol_rows(circuit, spec))]
     motifs = None
     if forecast:
         part_sheet = {p.ref: p.sheet for p in planned.parts} if hierarchical else None
         motifs = forecast_motifs(spec, part_sheet)
         findings += _motif_findings(motifs)
+    if not schematic:
+        findings = [f for f in findings if f["rule"] not in SHEET_ONLY_RULES]
     return _result(findings, t0, extra={
         "hierarchical": hierarchical,
         "sheet_plan_error": plan_error,
         "auto_split": {k: info.get(k) for k in ("applied", "skipped_reason", "pages")},
         "sheets": _sheet_summary(planned, net_plan),
+        "sheet_layout": _drawn_by(spec, hierarchical),
         "net_plan": net_plan,
         "motif_forecast": motifs,
         "parts": len({p.ref for p in circuit.parts}),
         "nets": len(circuit.nets),
     })
+
+
+def _drawn_by(spec: dict, hierarchical: bool) -> dict:
+    """The engine that a build with default options takes, as :mod:`.sheet_layout` decides it. A
+    drawing by rule that fails a check still goes to the search engine."""
+    why = "the design has several sheets" if hierarchical else spec_reason(spec)
+    return {"drawn_by": "search" if why else "rule", "why": why}
+
+
+def _symbol_rows(circuit, spec: dict) -> list[dict]:
+    """The parts whose pads or symbol are wrong for what they are, one row per part: a strip
+    whose pads disagree with the stock pinout is not also told that it is a strip."""
+    crossed = pinout_mismatches(circuit)
+    told = {ref for row in crossed for ref in row["refs"]}
+    return crossed + [v.row() for v in identify_parts(spec).violations
+                      if told.isdisjoint(v.refs)]
 
 
 def _parse(spec: dict, extra_lib_symbols: dict | None):

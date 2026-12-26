@@ -305,13 +305,14 @@ def test_krt_round_trip_and_fields():
     assert (c1.kind, c1.owners, c1.cost_mm, c1.applies_to) == ("corridor", ("SW",), 0.5, None)
     assert (k2.kind, k2.owners, k2.applies_to, k2.cost_mm) == ("keepout", (), ("GND",), 1.0)
     assert compiled.net_order == ["SW", "VDD", "VBUS", "3V3"]   # hint, then priority classes
-    assert compiled.via_cost == 100                              # 50 x vias / length
-    assert _fields(ign) == {"keepouts[0]", "objective.bends",
+    assert compiled.via_cost == 150                              # 75 x vias / length
+    assert compiled.turn_cost == 1500                            # 1000 x bends / length
+    assert _fields(ign) == {"keepouts[0]",
                             "net_classes[0].preferred_layers", "length_match[0]",
                             "protected_nets"}
     assert set(compiled.applied) == {"corridors[0]", "keepouts[1]", "net_order",
                                      "net_classes[0].priority", "objective.vias",
-                                     "objective.length"}
+                                     "objective.length", "objective.bends"}
 
 
 def test_krt_rasterize_and_fold():
@@ -415,8 +416,9 @@ def test_route_with_intent_freerouting(tmp_path):
     ign = res["intent_ignored"]
     assert all(e["arm"] == "freerouting" for e in ign)
     # what NEITHER the .kicad_pro nor the DSN carries is listed …
-    assert {"corridors[0]", "length_match[0]", "net_order", "objective",
+    assert {"corridors[0]", "length_match[0]", "net_order", "objective.bends",
             "keepouts[1]"} <= _fields(ign)
+    assert "objective" not in _fields(ign)          # #143: the via price reaches its command line
     # … and what the DSN applies is not, though the .kicad_pro cannot say it
     assert not {"keepouts[0]", "protected_nets"} & _fields(ign)
     assert "net_classes[0].preferred_layers" not in _fields(ign)    # use_layer landed

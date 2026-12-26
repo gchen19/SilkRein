@@ -7,8 +7,8 @@ and its version is the release version.
 
 Every package's code has moved here (epic SR-3084); the MCP server runs from
 `silkrein.server`. `kicad_mcp/kicad_mcp/` keeps an alias at each old module path, and
-a re-exporting package at each old package path, until v1.0, so `kicad_mcp.<path>`
-still imports the moved code. One module is held there on purpose (`ci_solver_job`,
+a re-exporting package at each old package path, so `kicad_mcp.<path>` still imports
+the moved code. That folder is being retired, starting in 0.2.0 (#638); nothing here needs it. One module is held there on purpose (`ci_solver_job`,
 run as a script by file path); `silkrein-core`'s README says why.
 
 ## The layers
@@ -62,7 +62,7 @@ Each package versions on its own; the bundle moves with all of them. In short:
   it at least a patch. A removed or renamed tool is a release minor on its own.
 * **The bundle pins every package with `==`**, so one release names one set of
   packages. Packages depend on each other with compatible ranges
-  (`silkrein-core ~= 0.1.0`).
+  (`silkrein-core ~= 0.0.2`).
 * **`kicad-mcp` carries the release version** while it exists.
 * Bumps happen in a release PR, not in feature PRs.
 
@@ -74,7 +74,7 @@ The full rules, with the bump table and what CI checks, are in
 * Moved code lives at `packages/silkrein-<name>/src/silkrein/<name>/` and keeps its
   old path below the package: `kicad_mcp/authoring/ratings.py` became
   `silkrein/core/authoring/ratings.py`.
-* The old `kicad_mcp` name stays importable until v1.0. The legacy file becomes a
+* The old `kicad_mcp` name stays importable until that folder is retired (#638). The legacy file becomes a
   one-line alias that hands back the moved module, so both names are the same module
   object and a monkeypatch through either patches both.
 * Nothing is left to move: `kicad_mcp/kicad_mcp/` holds only the aliases and `ci_solver_job`.
@@ -90,6 +90,10 @@ The full rules, with the bump table and what CI checks, are in
   from a higher one, pass it in or put an interface in the lower package.
 * **Moved code may not import `kicad_mcp`.** That is why modules move bottom-up: a
   module moves once everything it imports has moved below it.
+* **Declare what you import.** A third-party import at module level goes in that package's
+  `dependencies`; one inside a function that has a fallback goes in an extra, which the
+  bundle repeats. `kicad_mcp/tests/test_packages_stand_alone_638.py` checks both, and
+  `.github/check_standalone_install.py` starts the server from the built wheels alone.
 * **Data read at runtime goes in the wheel.** Declare it under
   `[tool.setuptools.package-data]` in the package's `pyproject.toml`, as core does for
   the fab stackup catalog.

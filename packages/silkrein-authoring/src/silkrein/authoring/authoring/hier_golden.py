@@ -27,7 +27,9 @@ from silkrein.schematic.authoring.sch_gd.verification.golden import (
 def emit_hier(fixture: str) -> dict[str, str]:
     """``{sheet: canonical text}`` of the SHIPPED hierarchical build of ``fixture``:
     ``build_project`` with its defaults and ``engine="sch_gd"`` into a scratch dir,
-    every emitted sub-sheet (the planner's pages included) plus ``HIER_ROOT``.
+    every emitted sub-sheet (the planner's pages included) plus ``HIER_ROOT``. One
+    default is off: ``place_captions``, which moves texts after the emit by KiCad's own
+    plot of the page. The goldens hold the emit; the pass has tests of its own.
 
     ``build_project`` rather than ``build_multi_sheet_project`` so the golden sees
     the sheet planner (``_plan_sheets``: the subsystem partitioner and the
@@ -39,7 +41,8 @@ def emit_hier(fixture: str) -> dict[str, str]:
     )
     spec = load_hier_spec(fixture)
     with tempfile.TemporaryDirectory(prefix=f"hier_golden_{fixture}_") as td:
-        res = build_project(spec, td, project_name=fixture, engine="sch_gd")
+        res = build_project(spec, td, project_name=fixture, engine="sch_gd",
+                            place_captions=False)
         subs = res.get("sub_sheets") or []
         if not res.get("ok") or not subs:
             msg = (f"{fixture}: build_project did not ship a hierarchy "

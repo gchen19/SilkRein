@@ -26,6 +26,7 @@ from kicad_mcp.authoring.board_spec import (
 def _board_raw(**over):
     raw = {"layers": 2, "size_mm": [20.0, 20.0], "origin_mm": [0.0, 0.0],
            "fab_profile": "jlcpcb_2layer", "controlled_impedance": True,
+           "impedance_solve": "height",      # the default before #831: what this file is about
            "impedance_targets": [{"net": "RF", "z0": 50, "width_mm": 0.4}]}
     raw.update(over)
     return raw
@@ -36,8 +37,9 @@ def _board_raw(**over):
 def test_every_profile_has_a_board_thickness_floor():
     for key, profile in FAB_PROFILES.items():
         assert profile.min_board_thickness_mm > 0.0, key
-        # No rigid FR4 process laminates below 0.4 mm.
-        assert profile.min_board_thickness_mm >= 0.4, key
+        # No rigid FR4 process laminates below 0.4 mm; a polyimide film is its own floor.
+        if not key.startswith("flex"):
+            assert profile.min_board_thickness_mm >= 0.4, key
 
 
 # --- the reported failure now refuses at parse time -------------------------
@@ -131,6 +133,7 @@ def test_build_project_surfaces_the_controlled_impedance_report(tmp_path: Path):
         # report is present rather than asserting on a raise.
         "board": {"layers": 4, "size_mm": [20.0, 20.0], "origin_mm": [0.0, 0.0],
                   "fab_profile": "jlcpcb_4layer", "controlled_impedance": True,
+                  "impedance_solve": "height",
                   "impedance_targets": [{"net": "RF", "z0": 50,
                                          "width_mm": 0.33}]},
     }

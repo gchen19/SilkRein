@@ -22,14 +22,14 @@ import pytest
 from kicad_mcp.authoring.templates import (
     TEMPLATES, TemplateError, list_templates, synthesize_from_template)
 
-ALL_TEMPLATES = sorted(TEMPLATES)
+ALL_TEMPLATES = sorted(n for n in TEMPLATES if n.startswith("ne555_"))
 
 
 # --- synthesis unit tests ----------------------------------------------------
 class TestRegistry:
     def test_list_templates(self):
         names = {t["name"] for t in list_templates()}
-        assert names == {"ne555_astable", "ne555_monostable", "ne555_pwm"}
+        assert names == {"ne555_astable", "ne555_monostable", "ne555_pwm", "ble_soc_antenna"}
         assert all(t["summary"] for t in list_templates())
 
     def test_unknown_template(self):
@@ -49,7 +49,7 @@ class TestRegistry:
         assert r["spec"]["parts"] and r["spec"]["nets"]
         assert isinstance(r["achieved"], dict) and r["achieved"]
         assert isinstance(r["notes"], list) and r["notes"]
-        assert r["available"] == ALL_TEMPLATES
+        assert r["available"] == sorted(TEMPLATES)
 
     @pytest.mark.parametrize("name", ALL_TEMPLATES)
     def test_unknown_param_rejected(self, name):

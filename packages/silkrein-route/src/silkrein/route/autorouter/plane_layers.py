@@ -35,6 +35,7 @@ Everything here is a pure read of the board text; nothing routes.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -89,6 +90,34 @@ def copper_layer_table(text: str) -> list[tuple[str, str]]:
         return []
     return [(name, typ) for name, typ in re.findall(
         r'\(\s*\d+\s+"([^"]+\.Cu)"\s+(\w+)', table[0])]
+
+
+def layer_user_names(text: str) -> dict[str, str]:
+    """``{canonical: user name}`` for the copper layers the designer renamed.
+
+    KiCad writes one as ``(4 "In1.Cu" power "GND")``. Everything in the board
+    file refers to the canonical name, but pcbnew's ``GetLayerName`` — so any
+    tool that reads the board through pcbnew — answers with the user name."""
+    m = re.search(r"\n\s*\(layers\s*\n", text)
+    table = _blocks(text[m.start():], "layers") if m else []
+    if not table:
+        return {}
+    control = {"n": "\n", "r": "\r", "t": "\t"}
+    return {name: re.sub(r"\\(.)", lambda e: control.get(e[1], e[1]), user)
+            for name, user in re.findall(
+                r'\(\s*\d+\s+"([^"]+\.Cu)"\s+\w+\s+"((?:[^"\\]|\\.)+)"', table[0])}
+
+
+def board_layer_names(pcb: Path | str) -> dict[str, str]:
+    """:func:`layer_user_names` of a board file; ``{}`` when it cannot be read.
+
+    pcbnew's DSN export names every layer by its user name, so code that
+    compares a canonical name with DSN text, or writes one into it, goes
+    through this map (#616)."""
+    try:
+        return layer_user_names(Path(pcb).read_text(errors="replace"))
+    except OSError:
+        return {}
 
 
 def _edge_cuts_bbox(text: str) -> tuple[float, float, float, float] | None:
@@ -218,6 +247,20 @@ def _dsn_layers(dsn_text: str) -> list[str]:
     return re.findall(r"\(layer\s+" + _DSN_NAME + r"\s*\(type\s", dsn_text)
 
 
+def _limit_miss(missing: list[str], classes: dict[str, list[str]],
+                loose: list[str]) -> str | None:
+    """Why the DSN does not hold signals off every plane layer, or ``None``."""
+    if missing:
+        return ("the DSN has no layer for " + ", ".join(missing)
+                + ", so no net class could be kept off it")
+    if not classes:
+        return "the DSN has no net class to carry a use_layer"
+    if loose:
+        return ("net class(es) " + ", ".join(loose) + " already carried a use_layer "
+                "that names a plane layer, and it was kept")
+    return None
+
+
 def _with_use_layer(block: str, tokens: list[str]) -> str:
     """``block`` (one ``(class …)`` scope) with ``(use_layer tokens)`` in its
     circuit scope — a circuit scope is added when the class has none."""
@@ -228,7 +271,33 @@ def _with_use_layer(block: str, tokens: list[str]) -> str:
     return block[:-1].rstrip() + "\n      (circuit\n        " + line + "\n      )\n    )"
 
 
-def restrict_dsn_plane_layers(dsn_path: Path | str, layers: list[str]) -> dict:
+def _by_own_planes(nets: list[str], own_of: Callable[[str], frozenset],
+                   ) -> list[tuple[frozenset, list[str]]]:
+    """A class's nets grouped by the planes that are theirs, the signals first.
+    A class of one plane's nets is one group, so it needs no copy."""
+    groups: dict[frozenset, list[str]] = {}
+    for net in nets:
+        groups.setdefault(own_of(net), []).append(net)
+    groups.setdefault(frozenset(), [])            # the class itself keeps the signals
+    if not groups[frozenset()] and len(groups) == 2:
+        groups.pop(frozenset())
+    return sorted(groups.items(), key=lambda kv: sorted(kv[0]))
+
+
+def _retype_power_layers(text: str, tokens: list[str]) -> tuple[str, list[str]]:
+    """``(type power)`` → ``(type signal)`` on the layers ``tokens``; returns the
+    text and the tokens that were retyped."""
+    retyped: list[str] = []
+    for lay in tokens:
+        pat = re.compile(r"(\(layer\s+" + re.escape(lay) + r"\s*\(type\s+)power(\s*\))")
+        text, n = pat.subn(r"\1signal\2", text, count=1)
+        if n:
+            retyped.append(lay)
+    return text, retyped
+
+
+def restrict_dsn_plane_layers(dsn_path: Path | str, layers: list[str], *,
+                              names: dict[str, str] | None = None) -> dict:
     """Keep Freerouting's tracks off ``layers`` (the board's plane layers),
     except a plane's own net on its own layer, by giving every net class of
     the DSN a ``(circuit (use_layer …))`` without them.
@@ -263,72 +332,84 @@ def restrict_dsn_plane_layers(dsn_path: Path | str, layers: list[str]) -> dict:
     augment), or those classes are left unrestricted. The plane nets are read
     off the DSN's own ``(plane <net> (polygon <layer> …))`` scopes.
 
+    ``layers`` are canonical names (:func:`detect_plane_layers`), but the DSN
+    knows a renamed layer only by its user name: pass the board's
+    :func:`board_layer_names` as ``names``, or such a layer is not found and no
+    limit is written (#616). The report speaks canonical names either way, and
+    so does the name of a class copy, so a renamed board gets the DSN of the
+    unrenamed one but for the layer tokens.
+
     No layers ⇒ the file is not touched (byte-identical). Returns ``{changed,
-    layers, plane_nets, classes, split, retyped}``: ``classes`` maps each class
-    to the layers its nets may use, ``split`` lists the classes a plane net
-    was moved out of."""
+    layers, plane_nets, classes, split, retyped, restricted,
+    unrestricted_reason}``: ``classes`` maps each class to the layers its nets
+    may use, ``split`` lists the classes a plane net was moved out of.
+    ``restricted`` is true only when the file now keeps every class off every
+    one of ``layers`` (but a plane's own net); otherwise the reason says why."""
     if not layers:
         return {"changed": False, "layers": [], "plane_nets": {}, "classes": {},
-                "split": [], "retyped": []}
+                "split": [], "retyped": [], "restricted": False,
+                "unrestricted_reason": None}
+    canonical = {user: name for name, user in (names or {}).items()}
+
+    def _canon(token: str) -> str:
+        return canonical.get(token.strip('"'), token.strip('"'))
+
     p = Path(dsn_path)
     original = text = p.read_text()
     all_layers = _dsn_layers(text)
-    planes = [lay for lay in all_layers if lay.strip('"') in set(layers)]
-    plane_nets = {lay.strip('"'): dsn_plane_nets(text, lay.strip('"')) for lay in planes}
+    planes = [lay for lay in all_layers if _canon(lay) in set(layers)]
+    plane_nets = {_canon(lay): dsn_plane_nets(text, lay.strip('"')) for lay in planes}
 
     def _own(net: str) -> frozenset:
-        return frozenset(lay for lay in planes if net.strip('"') in plane_nets[lay.strip('"')])
+        return frozenset(lay for lay, nets in plane_nets.items() if net.strip('"') in nets)
 
     def _allowed(own: frozenset) -> list[str]:
-        return [lay for lay in all_layers if lay not in planes or lay in own]
+        return [lay for lay in all_layers if lay not in planes or _canon(lay) in own]
 
     classes: dict[str, list[str]] = {}
+    loose: list[str] = []
     split: list[str] = []
     out: list[str] = []
     pos = 0
     for block in _blocks(text, "class"):
         at = text.index(block, pos)
         head = re.match(r"\(class\s+" + _DSN_NAME + r"((?:\s+" + _DSN_NAME + r")*)\s*", block)
-        if head is None or "(use_layer" in block:
+        if head is None:
             continue
         name, body = head.group(1), block[head.end():]
         nets = re.findall(_DSN_NAME, head.group(2))
-        groups: dict[frozenset, list[str]] = {}
-        for net in nets:
-            groups.setdefault(_own(net), []).append(net)
-        groups.setdefault(frozenset(), [])        # the class itself keeps the signals
-        if not groups[frozenset()] and len(groups) == 2:
-            groups.pop(frozenset())               # a class of one plane's nets: no copy
+        if (had := re.search(r"\(use_layer((?:\s+" + _DSN_NAME + r")*)\s*\)", block)):
+            kept = classes[name.strip('"')] = [_canon(t) for t in
+                                               re.findall(_DSN_NAME, had.group(1))]
+            if any(lay in plane_nets and lay not in _own(net) for net in nets for lay in kept):
+                loose.append(name.strip('"'))
+            continue
         made: list[str] = []
-        for i, (own, members) in enumerate(sorted(
-                groups.items(), key=lambda kv: sorted(kv[0]))):
+        for i, (own, members) in enumerate(_by_own_planes(nets, _own)):
             cname = name
             if i:                                  # a plane net leaving a shared class
                 tag = PLANE_CLASS_SUFFIX + "".join(
-                    "_" + lay.strip('"').replace(".Cu", "") for lay in sorted(own))
+                    "_" + lay.replace(".Cu", "") for lay in sorted(own))
                 cname = name[:-1] + tag + '"' if name.endswith('"') else name + tag
                 split.append(name.strip('"'))
             allowed = _allowed(own)
             scope = "(class " + " ".join([cname, *members]) + "\n      " + body
             if len(allowed) < len(all_layers):
                 scope = _with_use_layer(scope, allowed)
-            classes[cname.strip('"')] = [lay.strip('"') for lay in allowed]
+            classes[cname.strip('"')] = [_canon(lay) for lay in allowed]
             made.append(scope)
         out += [text[pos:at], "\n    ".join(made)]
         pos = at + len(block)
     text = "".join(out) + text[pos:]
 
-    retyped: list[str] = []
-    for lay in planes:
-        pat = re.compile(r"(\(layer\s+" + re.escape(lay) + r"\s*\(type\s+)power(\s*\))")
-        text, n = pat.subn(r"\1signal\2", text, count=1)
-        if n:
-            retyped.append(lay.strip('"'))
+    text, retyped = _retype_power_layers(text, planes)
     if text != original:
         p.write_text(text)
-    return {"changed": text != original, "layers": [lay.strip('"') for lay in planes],
+    why = _limit_miss([lay for lay in layers if lay not in plane_nets], classes, loose)
+    return {"changed": text != original, "layers": list(plane_nets),
             "plane_nets": plane_nets, "classes": classes,
-            "split": sorted(set(split)), "retyped": retyped}
+            "split": sorted(set(split)), "retyped": [_canon(t) for t in retyped],
+            "restricted": why is None, "unrestricted_reason": why}
 
 
 def krt_layer_flags(info: dict) -> list[str]:
@@ -374,6 +455,30 @@ def segments_by_layer(pcb: Path | str) -> dict[str, int]:
     """Track ``segment`` + ``arc`` counts per copper layer, off the board text."""
     return {layer: sum(per.values())
             for layer, per in sorted(_track_nets_by_layer(pcb).items())}
+
+
+def dsn_limit_verdict(limit: dict | None, stats: dict | None) -> dict:
+    """``restricted`` / ``unrestricted_reason`` for :func:`plane_layer_report` on
+    the DSN path: what :func:`restrict_dsn_plane_layers` returned for the DSN
+    that was routed, unless the backend's own hook took the ``use_layer``
+    limits out again before its router read the file (Topola, #616)."""
+    limit = limit or {}
+    if ((stats or {}).get("prepared") or {}).get("use_layer_dropped"):
+        return {"restricted": False, "unrestricted_reason":
+                "the router's DSN reader takes no use_layer, so the limit was removed"}
+    return {"restricted": bool(limit.get("restricted")),
+            "unrestricted_reason": limit.get("unrestricted_reason")}
+
+
+def stages_verdict(*blocks: dict | None) -> dict:
+    """``restricted`` / ``unrestricted_reason`` for a board that several routing
+    stages laid copper on, from each stage's own ``plane_layers`` block: every
+    one of them must have been kept off the planes (#616)."""
+    for block in blocks:
+        if block and block.get("layers") and not block.get("restricted", True):
+            return {"restricted": False,
+                    "unrestricted_reason": block.get("unrestricted_reason")}
+    return {"restricted": True}
 
 
 def plane_layer_report(info: dict, pcb_in: Path | str, pcb_out: Path | str | None, *,

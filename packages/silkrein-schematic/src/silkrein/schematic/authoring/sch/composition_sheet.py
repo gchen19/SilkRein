@@ -49,7 +49,9 @@ def is_ground_name(name: str) -> bool:
 
 
 def _key(p: Point) -> tuple[int, int]:
-    return (round(p[0] / SNAP_MM), round(p[1] / SNAP_MM))
+    # a turned pin comes out as 193.67499999999998: without its tail first, it and the end of its
+    # wire at 193.675 would be rounded to two places
+    return (round(round(p[0], 6) / SNAP_MM), round(round(p[1], 6) / SNAP_MM))
 
 
 def gap(a: BBox, b: BBox) -> float:

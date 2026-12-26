@@ -21,9 +21,13 @@ from silkrein.authoring.authoring.board_verdict_first import (
     board_only_refusal,
     outline_error_first,
 )
+from silkrein.authoring.authoring.build_checks import BuildChecks, with_unread_sheets
+from silkrein.authoring.authoring.caption_stage import settle_captions, with_captions
 from silkrein.authoring.authoring.drawn_edits_report import reports_drawn_edits
+from silkrein.authoring.authoring.flattened_sheets import flattened_sheet_warnings
 from silkrein.authoring.authoring.ground_pour_default import resolve as resolve_ground_pour
 from silkrein.authoring.authoring.ground_pour_default import with_default_pour_spec
+from silkrein.authoring.authoring.length_class_note import length_class_warnings
 from silkrein.authoring.authoring.project_builder_options import (
     _OPTION_NAMES,
     _BuildOptions,
@@ -38,7 +42,6 @@ from silkrein.authoring.authoring.project_builder_stages import (
     _board_only_sheet_uuid,
     _emit_board,
     _emit_schematic_multi,
-    _emit_schematic_single,
     _grade_antennas,
     _grade_board_only,
     _multi_sheet_result,
@@ -52,12 +55,19 @@ from silkrein.authoring.authoring.project_builder_stages import (
     refusal_with_context,
     sheets_work_bound,
 )
+from silkrein.authoring.authoring.rule_sheet_stage import board_options, single_sheet
 from silkrein.authoring.authoring.sch_pins_note import pins_refusal
 from silkrein.authoring.authoring.schematic_overrides import with_schematic_overrides
+from silkrein.authoring.authoring.sheet_layout import several_sheets, with_sheet_layout
+from silkrein.authoring.authoring.support_pin_check import note_support_pins, with_support_pins
+from silkrein.authoring.authoring.unread_sheets import noting_unread
 from silkrein.core import build_status
+from silkrein.core.authoring.spec_keys import ignored_key_warnings
 from silkrein.core.board_load_check import with_board_load
 from silkrein.layout.authoring.pcb_writer import CircuitSpec
+from silkrein.parts.authoring.distributor_pn import number_warnings
 from silkrein.parts.authoring.symbol_text import symbol_snapshot
+from silkrein.schematic.authoring.sch_gd.run_stats import unmeasured
 
 if TYPE_CHECKING:
     # SR-601: both are named in build_project's string annotations below.
@@ -178,8 +188,12 @@ def build_project(
     on_board_edited: str = "backup",
     # #498: a wall-clock budget; None (the default) is no budget. See ``build_budget``.
     build_budget_seconds: float | None = None,
+    # Move the finished sheet's Reference / Value texts to a tidy free place.
+    place_captions: bool = True,
     # #498: a FIRST build writes the board and project files before the schematic search.
     board_first: bool = False,
+    # #366: "auto" | "rule" | "search", the engine of a single sheet. See ``sheet_layout``.
+    sheet_layout: str = "auto",
 ) -> dict:
     """Emit ``{out_dir}/{project_name}.kicad_pro`` + ``.kicad_sch`` + ``.kicad_pcb``
     (``schematic=False``: the project file and the board only, SR-1728).
@@ -196,7 +210,10 @@ def build_project(
     """
     opts = _BuildOptions(**{k: v for k, v in locals().items() if k in _OPTION_NAMES})
     scope = _build_budget.BudgetScope(_build_budget.check(opts.build_budget_seconds))
-    return _build_budget.stamp(scope, _build(opts, spec, out_dir, scope))
+    checks = BuildChecks(spec, opts.extra_lib_symbols)        # #366: the spec as given
+    with unmeasured() as skipped:
+        result = _build(opts, spec, out_dir, scope)
+    return _build_budget.stamp(scope, checks.add(result, skipped))
 
 
 def _build(opts: _BuildOptions, spec, out_dir, scope: "_build_budget.BudgetScope") -> dict:
@@ -216,7 +233,11 @@ def _build(opts: _BuildOptions, spec, out_dir, scope: "_build_budget.BudgetScope
     opts, strict_defaults, lever_budget_warnings, spec_dict_for_gd = _resolve_engine(opts, spec)
     lever_budget_warnings = multi_unit_warnings + lever_budget_warnings
     opts, circuit, iso_topology, iso_ruleset = _parse_and_gate(opts, spec)
-    lever_budget_warnings = lever_budget_warnings + _sheet_only_gate_warnings(opts, circuit)
+    lever_budget_warnings = (lever_budget_warnings + _sheet_only_gate_warnings(opts, circuit)
+                             + number_warnings(spec, circuit.parts)    # #470
+                             + ignored_key_warnings(spec)              # #684
+                             + length_class_warnings(circuit, length_match=opts.length_match,
+                                                     bus_groups=opts.bus_groups))   # #688
     opts, pour_decision = resolve_ground_pour(opts, circuit, iso_topology)   # #163
     opts, recipes = _compile_layout_recipes(opts, circuit)
     recipes = with_default_pour_spec(opts, recipes, pour_decision)
@@ -225,7 +246,8 @@ def _build(opts: _BuildOptions, spec, out_dir, scope: "_build_budget.BudgetScope
     kept = guard_edited_board(opts.on_board_edited, rules.pcb_path, rules.pro_path)
     split_mode = check_auto_split(opts.auto_split)
     # SR-2460: the author's own partition, read before the planner rewrites it.
-    authored = authored_sheet_of(_unify_multi_unit_atoms(circuit)[0].parts)
+    authored_parts = _unify_multi_unit_atoms(circuit)[0].parts
+    authored = authored_sheet_of(authored_parts)
     circuit, hierarchical, auto_split_info = _plan_sheets(opts, circuit, rules.board_cfg)
 
     if not opts.schematic:
@@ -243,14 +265,19 @@ def _build(opts: _BuildOptions, spec, out_dir, scope: "_build_budget.BudgetScope
     _build_budget.write_board_first(
         scope, _board_only_build, opts, spec, circuit, rules, recipes, iso_topology,
         iso_ruleset, auto_split_info, lever_budget_warnings, spec_dict_for_gd, kept)
+    if opts.place_captions:
+        scope.captions = _build_budget.caption_seconds(scope.seconds, len(circuit.parts))
+    # #767: named sheets beside parts with none are drawn as ONE flat sheet; say so.
+    lever_budget_warnings = lever_budget_warnings + flattened_sheet_warnings(
+        authored_parts, hierarchical)
     build_status.enter("schematic")
     with _build_budget.search_deadline(scope), _build_budget.naming_files_left(scope, rules):
-        return _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
+        return _emit_all(scope, opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
                          auto_split_info, lever_budget_warnings, spec_dict_for_gd, kept,
                          hierarchical, authored, split_mode, strict_defaults)
 
 
-def _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
+def _emit_all(scope, opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
               auto_split_info, lever_budget_warnings, spec_dict_for_gd, kept,
               hierarchical, authored, split_mode, strict_defaults) -> dict:
     """The schematic (one sheet or a hierarchy), the ONE board tail, the scans and the
@@ -265,59 +292,64 @@ def _emit_all(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
         multi_result = _emit_schematic_multi(opts, circuit, spec_dict_for_gd, rules.out)
         sheet_uuid = multi_result["root_uuid"]
         sub_sheets = [(sub["instance_uuid"], sub["name"]) for sub in multi_result["sub_sheets"]]
-        pkg_pins, partition_circ = _renumber_package_pins(        # SR-2282
-            [multi_result["root_path"], *(s["path"] for s in multi_result["sub_sheets"])],
-            circuit)
+        sheets = [multi_result["root_path"], *(s["path"] for s in multi_result["sub_sheets"])]
+        pkg_pins, partition_circ = _renumber_package_pins(sheets, circuit)        # SR-2282
+        captions = settle_captions(opts, sheets, scope.caption_seconds_left)
+        support = note_support_pins(opts, sheets, circuit)     # #743, clear of the captions
         board = _emit_kept_board(kept, opts, circuit, rules, recipes, iso_ruleset, sheet_uuid,
                                  sub_sheets)
         try:
-            lethal, iso_report = _scan_and_grade(
-                opts, rules.out, iso_topology, iso_ruleset, rules.iso_superseded,
-                board.dru_path, board.pro_result["path"],
-                circuit=partition_circ, root_sch=multi_result["root_path"],
-                net_names=board.net_names)
+            with noting_unread(sheets) as unread:
+                lethal, iso_report = _scan_and_grade(
+                    opts, rules.out, iso_topology, iso_ruleset, rules.iso_superseded,
+                    board.dru_path, board.pro_result["path"],
+                    circuit=partition_circ, root_sch=multi_result["root_path"],
+                    net_names=board.net_names)
         except ValueError as exc:               # SR-2570: name what the build left
             raise refusal_with_context(
                 pins_refusal(exc, circuit), sheets_work_bound(multi_result),
                 _files_left(board, sch=multi_result["root_path"], sub_sheets=[
                     s["path"] for s in multi_result["sub_sheets"]])) from exc.__cause__
         antenna = _grade_antennas(spec, board.pcb_result["path"])
-        return with_schematic_overrides(spec_dict_for_gd, _finished(     # #403
-            board, _with_package_pins(pkg_pins, _multi_sheet_result(
+        return with_sheet_layout(with_schematic_overrides(spec_dict_for_gd, _finished(  # #403
+            board, _with_scan_notes(unread, pkg_pins, with_captions(
+                captions, with_support_pins(support, _multi_sheet_result(
             opts, circuit=circuit, out=rules.out, sheet_uuid=sheet_uuid,
             strict_defaults=strict_defaults, iso_report=iso_report, multi_result=multi_result,
             board=board, lethal=lethal, recipe_report=recipes.report,
             auto_split_info=auto_split_info, lever_budget_warnings=lever_budget_warnings,
-            objective_warnings=recipes.objective_warnings, antenna=antenna))))
+            objective_warnings=recipes.objective_warnings, antenna=antenna)))))),
+            several_sheets(opts, len(sub_sheets)))
 
-    sch_result, reuse = _emit_schematic_single(
-        opts, circuit, spec, spec_dict_for_gd, rules.sch_path)
+    sheet = single_sheet(opts, circuit, spec, spec_dict_for_gd, rules.sch_path, scope)
+    opts, sch_result, reuse = sheet.opts, sheet.sch_result, sheet.reuse       # #366
     sheet_uuid = sch_result["sheet_uuid"]
     reused = bool(reuse and reuse["schematic_reused"])
-    pkg_pins, partition_circ = _renumber_package_pins(        # SR-2282
-        [sch_result["path"]], circuit, reused=reused)
-    if pkg_pins:     # build_sch's own partition read the sheet before the renumber
-        sch_result = {**sch_result, "netlist_partition": None}
+    support = note_support_pins(opts, [sch_result["path"]], circuit, reused=reused)     # #743
     board = _emit_kept_board(kept, opts, circuit, rules, recipes, iso_ruleset, sheet_uuid, None)
     try:
-        lethal, iso_report = _scan_and_grade(
-            opts, rules.out, iso_topology, iso_ruleset, rules.iso_superseded,
-            board.dru_path, board.pro_result["path"],
-            circuit=partition_circ, root_sch=sch_result["path"], sch_result=sch_result,
-            schematic_reused=reused, net_names=board.net_names)
+        with noting_unread([sch_result["path"]]) as unread:
+            lethal, iso_report = _scan_and_grade(
+                opts, rules.out, iso_topology, iso_ruleset, rules.iso_superseded,
+                board.dru_path, board.pro_result["path"],
+                circuit=sheet.partition_circuit, root_sch=sch_result["path"],
+                sch_result=sch_result,
+                schematic_reused=reused, net_names=board.net_names)
     except ValueError as exc:                   # SR-2570: name what the build left
         raise refusal_with_context(
             pins_refusal(exc, circuit), sch_result.get("work_bound"),
             _files_left(board, sch=sch_result["path"],
                         lock=sch_result["lock_path"])) from exc.__cause__
     antenna = _grade_antennas(spec, board.pcb_result["path"])   # SR-1715: on both paths now
-    return with_schematic_overrides(spec_dict_for_gd, _finished(     # #403
-        board, _with_package_pins(pkg_pins, _single_sheet_result(
+    result = with_support_pins(support, _single_sheet_result(
         opts, circuit=circuit, out=rules.out, sheet_uuid=sheet_uuid,
         strict_defaults=strict_defaults, iso_report=iso_report, sch_result=sch_result,
         reuse=reuse, board=board, lethal=lethal, recipe_report=recipes.report,
         auto_split_info=auto_split_info, lever_budget_warnings=lever_budget_warnings,
-        objective_warnings=recipes.objective_warnings, antenna=antenna))))
+        objective_warnings=recipes.objective_warnings, antenna=antenna))
+    result = _with_scan_notes(unread, sheet.pkg_pins, with_captions(sheet.captions, result))
+    return with_sheet_layout(with_schematic_overrides(               # #403
+        spec_dict_for_gd, _finished(board, result)), sheet.block)
 
 
 def _board_only_build(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
@@ -330,6 +362,7 @@ def _board_only_build(opts, spec, circuit, rules, recipes, iso_topology, iso_rul
     not written, so the project file lists only the root. SR-3447: also the build an
     outline that cannot fit gets, before any schematic is drawn."""
     sheet_uuid = _board_only_sheet_uuid(opts)
+    opts = board_options(opts, rules.sch_path)                                # #366
     board = _emit_kept_board(kept, opts, circuit, rules, recipes, iso_ruleset, sheet_uuid, None,
                              spec_dict=spec_dict_for_gd)
     iso_report = _grade_board_only(
@@ -352,7 +385,8 @@ def _emit_kept_board(kept, opts, circuit, rules, *args, **kwargs):
     board = _emit_board(opts, circuit, rules, *args, **kwargs)
     build_status.enter("checks")
     settle_and_record(list(kept), board.pcb_result, rules.pcb_path, rules.pro_path,
-                      board.dru_path)
+                      board.dru_path, names=opts.engine == "rule",          # #366
+                      dru_rules=board.dru_rules)
     return board
 
 
@@ -374,6 +408,12 @@ def _with_flag_straps(board, result: dict) -> dict:
     if straps:
         result["erc_flag_straps"] = straps
     return result
+
+
+def _with_scan_notes(unread: list, report: dict | None, result: dict) -> dict:
+    """The sheets the scans could not read (``scans_unchecked``), and SR-2282's
+    :func:`_with_package_pins` ``report``."""
+    return _with_package_pins(report, with_unread_sheets(result, unread))
 
 
 def _with_package_pins(report: dict | None, result: dict) -> dict:

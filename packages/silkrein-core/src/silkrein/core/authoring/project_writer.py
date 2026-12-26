@@ -76,7 +76,9 @@ _BARE_BOARD_SHEET_UUID = "00000000-0000-0000-0000-000000000001"
 # (no silkscreen text outline, no registered footprint library) rather than
 # real electrical concerns. Downgrading them to "ignore" makes the DRC JSON
 # actionable — anything left is a real issue the agent should look at.
-_IGNORED_DRC_RULES: dict[str, str] = {
+# ``core.ignored_checks`` reads this table and the ERC one below: a check in
+# neither that a project ignores is reported as not run (#838).
+IGNORED_DRC_RULES: dict[str, str] = {
     # Our footprints are inline in .kicad_pcb with full geometry. There's no
     # library to diff against, so this warning would always fire. Cosmetic.
     "lib_footprint_issues": "ignore",
@@ -86,11 +88,11 @@ _IGNORED_DRC_RULES: dict[str, str] = {
     "silk_over_copper": "ignore",
 }
 
-# ERC severities we override to "ignore". Mirrors ``_IGNORED_DRC_RULES`` —
+# ERC severities we override to "ignore". Mirrors ``IGNORED_DRC_RULES`` —
 # entries here fire because of how the emitter ships symbol data, not
 # because of a real electrical issue. See the module docstring for the
 # Phase 4d-trace-tighten-8 investigation rationale.
-_IGNORED_ERC_RULES: dict[str, str] = {
+IGNORED_ERC_RULES: dict[str, str] = {
     # Fires when the project's sym-lib-table doesn't list the library
     # nickname embedded in a part's ``lib_id`` (e.g. ``BQ25622RYKR`` from
     # ``lib_id "BQ25622RYKR:BQ25622RYKR"``). Our schematics inline the
@@ -132,7 +134,7 @@ def build_pro(
     the fields we've empirically confirmed KiCad 10 requires for ERC / DRC —
     everything else defaults are filled in by KiCad on first open. Also
     overrides a couple of cosmetic DRC rule severities (see
-    ``_IGNORED_DRC_RULES``) so the DRC JSON an agent sees contains only
+    ``IGNORED_DRC_RULES``) so the DRC JSON an agent sees contains only
     actionable issues, not per-footprint library-lookup chatter.
 
     ``sub_sheets``: optional ``[(sheet_instance_uuid, display_name)]`` for
@@ -159,14 +161,14 @@ def build_pro(
         "sheets": sheets_list,
         "board": {
             "design_settings": {
-                "rule_severities": dict(_IGNORED_DRC_RULES),
+                "rule_severities": dict(IGNORED_DRC_RULES),
             },
         },
         "boards": [],
         # Phase 4d-trace-tighten-8: parallel ERC suppression of
         # ``lib_symbol_issues`` (see module docstring).
         "erc": {
-            "rule_severities": dict(_IGNORED_ERC_RULES),
+            "rule_severities": dict(IGNORED_ERC_RULES),
         },
         "libraries": {"pinned_footprint_libs": [], "pinned_symbol_libs": []},
         "schematic": {"legacy_lib_dir": "", "legacy_lib_list": []},

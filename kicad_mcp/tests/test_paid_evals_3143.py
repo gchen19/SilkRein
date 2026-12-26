@@ -51,8 +51,9 @@ GROUPS = json.loads((REPO / "evals" / "tool_groups.json").read_text())
 # --- the corpus -------------------------------------------------------------
 
 def _profile_tools(profile: str) -> set[str]:
-    groups = GROUPS["profiles"][profile]["groups"]
-    return {t for g in groups for t in GROUPS["groups"][g]["tools"]}
+    body = GROUPS["profiles"][profile]
+    return {t for g in body["groups"] for t in GROUPS["groups"][g]["tools"]} \
+        | set(body.get("tools", ()))
 
 
 def _all_grouped() -> set[str]:
@@ -278,7 +279,7 @@ def test_wide_panel_3209():
         assert not s.startswith("antenna_"), s
         assert s != "part_from_datasheet"
     every = {p.stem for p in (REPO / "evals" / "scenarios").glob("*.json")}
-    left_out = every - set(sp.WIDE)
+    left_out = every - set(sp.WIDE) - set(sp.PART_CHOICE)      # #598: a panel of its own
     assert all(s.startswith("antenna_") or s == "part_from_datasheet" for s in left_out)
 
 
