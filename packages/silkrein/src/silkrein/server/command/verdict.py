@@ -118,7 +118,8 @@ def _names(value: Any, limit: int = 6) -> str:
 
 
 #: An ``ok: false`` with a reason that is a judgement, not a refusal: the work was done.
-_GRADED = ("drc_clean=false & pcb_out>0", "drc_after.violations=0", "drc_after.violations>0",
+_GRADED = ("drc_clean=false & pcb_out>0", "stage=isolation_unchecked & pcb_out>0",
+           "drc_after.violations=0", "drc_after.violations>0",
            "outline_fit.ok=false", "blocked_by>0", "error=via_net_changed", "reason~^NO candidate")
 
 
@@ -253,7 +254,20 @@ def _patched(r: dict) -> Verdict:
     if left is None or new is None:
         return "INCOMPLETE", str(r.get("drc_unrun") or "the new board was not graded"), GAP
     why = f"{left} open connections, {new} new DRC errors"
-    return ("FINDINGS", why, FINDINGS) if left or new else ("CLEAN", why, CLEAN)
+    if left or new:
+        return "FINDINGS", why, FINDINGS
+    # ``clean`` also says what the isolation check found. ``drc_clean`` alone does not count:
+    # it stays false for an error that the board had before it was routed.
+    if r.get("clean") is False or r.get("stage"):
+        why = "; ".join([why, *map(str, r.get("not_clean_reasons") or [r.get("reason")])])
+        return ("INCOMPLETE", why, GAP) if _no_isolation_verdict(r) else (
+            "FINDINGS", why, FINDINGS)
+    return "CLEAN", why, CLEAN
+
+
+def _no_isolation_verdict(r: dict) -> bool:
+    """The routed board is there, and KiCad could not check its isolation spacing."""
+    return r.get("stage") == "isolation_unchecked" and r.get("drc_clean") is None
 
 
 def _packed(r: dict) -> Verdict:
@@ -313,6 +327,8 @@ def _routed(r: dict) -> Verdict:
         str(r.get("reason") or "") if r.get("ok") is False else "")
     line, wrong = _drc_line(after, parity_ran=False) if after else ("", False)
     why = "; ".join(filter(None, (line, reasons)))
+    if not wrong and _no_isolation_verdict(r):
+        return "INCOMPLETE", f"NOT ASSESSED: {why}", GAP
     if wrong or clean is False or r.get("ok") is False:
         return "FINDINGS", why or "the board is not clean", FINDINGS
     if clean is None and ("drc_clean" in r or not after):

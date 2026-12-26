@@ -68,7 +68,11 @@ def _structured(flag: str, raw: str, schema: dict) -> Any:
             return _parts(raw, schema)
         msg = f"--{flag} takes JSON, or @file.json: {exc}"
         raise UsageError(msg) from exc
-    return [value] if plain and "array" in kinds and value is not None else value
+    if not plain or value is None:
+        return value
+    if "string" in kinds and not kinds & {"integer", "number"}:
+        return raw                          # a part number of digits only is text
+    return _parts(raw, schema) if "array" in kinds else value
 
 
 def convert(flag: str, raw: str, schema: dict) -> Any:

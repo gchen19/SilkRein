@@ -18,6 +18,8 @@ ROUTE = {"ok": T, "drc_clean": T}
 PACK = {"ok": T, "errors": [], "drc": {"checked": T, "verdict": "pass"}}
 NO_GATE = {"ok": F, "antennas": [{"status": "missing"}]}
 MODEL = {"target_ohm": 90, "source": "krt"}
+PATCHED = {"ok": T, "clean": F, "open": 0, "new_errors": 0, "reason": "x"}
+STOPPED = {"ok": F, "pcb_out": "b.kicad_pcb", "reason": "x", "not_clean_reasons": ["x"]}
 OFF = "impedance: the 90 ohm target is not met as analyze_impedance reads it"
 
 CASES = [
@@ -88,6 +90,20 @@ CASES = [
     ("fanout", {"ok": T, "parts": [{"ref": "U1", "ok": F}]}, 1),
     ("fanout", {"ok": T, "parts": [{"ref": "U1", "ok": T}], "drc_errors_added_by_type": {}}, 0),
     ("fanout", {"ok": T, "parts": [], "drc_unrun": "not graded: no report"}, 3),
+    ("patch_route", {**PATCHED, "stage": "isolation_gate", "drc_clean": F}, 1),
+    ("patch_route", {**PATCHED, "stage": "isolation_unchecked", "drc_clean": N}, 3),
+    ("patch_route", {**PATCHED, "stage": "isolation_unchecked", "open": 2}, 1),
+    ("patch_route", {**PATCHED, "clean": T, "drc_clean": F}, 0),  # an error it had before
+    ("autoroute", {**STOPPED, "stage": "isolation_gate", "drc_clean": F}, 1),
+    ("autoroute", {**STOPPED, "stage": "isolation_unchecked", "drc_clean": N}, 3),
+    ("autoroute", {**STOPPED, "stage": "isolation_unchecked", "drc_clean": N,
+                   "drc_after": CLEAN_DRC}, 3),
+    ("autoroute", {**STOPPED, "stage": "isolation_unchecked", "drc_clean": F}, 1),
+    ("explain_route", {"ok": T, "clean": F, "open": 0, "new_errors": 0,
+                       "notes": ["the route was refused: x"]}, 1),
+    ("explain_route", {"ok": T, "clean": T, "open": 0, "new_errors": 0}, 0),
+    ("cooperative_route", {"ok": T, "drc_clean": T, "classification": {"diagnosis": {"ok": F}}}, 0),
+    ("cooperative_route", {**STOPPED, "stage": "fr_route_failed", "drc_clean": F}, 2),
     # --- something was not checked, or an input was not used
     ("generate_antenna_keepout", {**EDIT, "zone_refill": {
         "refilled": F, "reason": "kicad-cli refill exited 3: x"}}, 3),
@@ -274,7 +290,8 @@ def test_a_rule_names_a_tool_and_keys_that_exist():
     assert [t for t in RULES if catalogue.module_of(t) is None] == []
     source = "\n".join(p.read_text(encoding="utf-8") for p in product_files().values()
                        if "server/command" not in p.as_posix())
-    words = set(re.findall(r"\w+", source))
+    words = set(re.findall(r"""["'](\w+)["']|\b(\w+)(?::[^=\n]+)?=""", source))
+    words = {w for pair in words for w in pair}
     gone = {(tool, key) for tool, path in _paths()
             for key in path.replace("[]", "").split(".") if key and key not in words}
     assert gone == set()

@@ -9,8 +9,8 @@ more terms joined with `` & ``; a term is a path in the result, an operator and 
 * ``a[]`` is every item of a list or every value of a dict. A path the result does not have
   never matches.
 
-The key names are the tools' own: ``test_command_line_875.py`` fails when one of them is no
-longer written anywhere in the packages.
+The key names are the tools' own: ``test_command_line_tool_rules_875.py`` fails when one of them
+is no longer written anywhere in the packages.
 """
 from __future__ import annotations
 
@@ -144,6 +144,8 @@ RULES: dict[str, Rule] = {
     # routing
     "autoroute": _ROUTE,
     "route_with_intent": _ROUTE,
+    "cooperative_route": Rule(wrong=_ROUTE.wrong, open=_ROUTE.open, ignore=("classification",),
+                              stop=("stage=fr_route_failed|fr_bulk_failed",)),
     "route_diff_pairs": Rule(
         wrong=("diff_pairs.failed>0", "warnings~^impedance: .* target is not met"),
         open=("impedance_model.source=none", "erc_delta=null & warnings~ERC")),

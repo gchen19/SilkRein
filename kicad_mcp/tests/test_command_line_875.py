@@ -161,6 +161,11 @@ def test_words_become_arguments(words, expected):
     ({"anyOf": [{"type": "array", "items": {}}, {"type": "null"}]}, "1,2", [1, 2]),
     ({"type": "array", "items": {}}, "VBUS,5", ["VBUS", "5"]),
     ({"type": "array", "items": {"type": "string"}}, "1,2", ["1", "2"]),
+    ({"type": "array", "items": {"type": "string"}}, "61300311121", ["61300311121"]),
+    ({"type": "array", "items": {}}, "5", [5]),
+    ({"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "null", None),
+    ({"anyOf": [{"type": "string"}, {"type": "object"}]}, "0603", "0603"),
+    ({"anyOf": [{"type": "string"}, {"type": "object"}]}, "1206", "1206"),
 ])
 def test_a_comma_list_of_numbers(schema, raw, value):
     from silkrein.server.command.arguments import convert
