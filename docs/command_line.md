@@ -60,9 +60,14 @@ tools that only do, describe or compute something (`JUDGES_NOTHING` in
 `packages/silkrein/src/silkrein/server/command/verdict.py`). A new tool starts with code 3. A check
 that had nothing to look at, such as one with no external connector on the board, gives code 3 too.
 `analyze_power_tree` is judged by its `rail_budget`, and `build_project` gives code 1 when the
-schematic's nets are not the spec's or ERC finds errors in it. A tool that places, builds or routes
+schematic's nets are not the spec's, ERC finds errors in it, or the drawing has a visual short or a
+wire over a part. A tool that places, builds or routes
 gives code 1 when a check it ran beside its work failed (a placement that is not legal), and 3 when
 such a check could not run.
+
+Where a tool says in its own way that something is wrong, left out or not finished, one line in
+`packages/silkrein/src/silkrein/server/command/tool_rules.py` says how to read it. With
+`engine="best"` only the board that was kept is judged, not the ones that lost.
 
 An edit gives code 1 when DRC finds more errors after it than before, and code 3 comes also when the
 tool could not use something you gave it, such as a net name that is not on the board.

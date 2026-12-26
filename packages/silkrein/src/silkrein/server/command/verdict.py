@@ -12,6 +12,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from silkrein.server.command import tool_rules
+
 CLEAN, FINDINGS, REFUSED, GAP = 0, 1, 2, 3
 EXIT_CODES = {
     CLEAN: "ran, and reports nothing wrong",
@@ -103,7 +105,7 @@ def count(value: Any) -> int:
 
 
 #: The tools that route nets. ``route_feedback`` moves parts and ``route_rf_chain`` draws one line.
-_ROUTES = re.compile(r"^(autoroute|route_(?!feedback|rf_chain)|cooperative_route)")
+_ROUTES = re.compile(r"^(autoroute$|route_(?!feedback|rf_chain)|cooperative_route)")
 _LABELS = ("net", "ref", "name", "check", "what")
 
 
@@ -115,8 +117,17 @@ def _names(value: Any, limit: int = 6) -> str:
     return ", ".join(items[:limit]) + more
 
 
+#: An ``ok: false`` with a reason that is a judgement, not a refusal: the work was done.
+_GRADED = ("drc_clean=false & pcb_out>0", "drc_after.violations=0", "drc_after.violations>0",
+           "outline_fit.ok=false", "blocked_by>0", "error=via_net_changed", "reason~^NO candidate")
+
+
 def _refused(r: dict) -> Verdict | None:
-    if r.get("ok") is not False or not (r.get("error") or r.get("reason")):
+    if r.get("ok") is not False:
+        return None
+    if r.get("returncode") and not (r.get("error") or r.get("reason") or r.get("report")):
+        return "FAILED", str(r.get("stderr") or f"exit code {r['returncode']}").strip(), REFUSED
+    if not (r.get("error") or r.get("reason")) or tool_rules.said(_GRADED, r):
         return None
     why = str(r.get("reason") or r["error"])
     near = r.get("did_you_mean")
@@ -298,7 +309,8 @@ def _routed(r: dict) -> Verdict:
     """A router is judged by the DRC of the board it made: the report when the result carries it,
     else ``drc_clean`` and its reasons. With neither, nobody looked."""
     clean, after = r.get("drc_clean"), _report_after(r)
-    reasons = "; ".join(map(str, r.get("not_clean_reasons") or []))
+    reasons = "; ".join(map(str, r.get("not_clean_reasons") or [])) or (
+        str(r.get("reason") or "") if r.get("ok") is False else "")
     line, wrong = _drc_line(after, parity_ran=False) if after else ("", False)
     why = "; ".join(filter(None, (line, reasons)))
     if wrong or clean is False or r.get("ok") is False:
@@ -376,6 +388,8 @@ def _changed_board(r: dict, *, parity_ran: bool = False) -> Verdict:
     why = f"now {_drc_line(after, parity_ran=parity_ran)[0]}"
     before = r.get("drc_before")
     new = _drc_errors(after) - _drc_errors(before) if isinstance(before, dict) else 0
+    if r.get("ok") is False:
+        return "FINDINGS", f"{r.get('reason') or 'the tool reports ok: false'}; {why}", FINDINGS
     if new > 0:
         return "FINDINGS", f"{new} more DRC errors than before the edit; {why}", FINDINGS
     return "DONE", why, CLEAN
@@ -436,7 +450,9 @@ def _faults(value: Any) -> int:
     """How many rows of a list of findings are findings; else :func:`count`."""
     if not isinstance(value, list | tuple):
         return count(value)
-    return sum(not (isinstance(v, dict) and v.get("severity") in _NO_FINDING) for v in value)
+    return sum(not (isinstance(v, dict) and (
+        v.get("severity") in _NO_FINDING or v.get("tier") in ("soft", "cosmetic")))
+        for v in value)
 
 
 class _Read:
@@ -459,7 +475,7 @@ class _Read:
             self.bad.append(f"the tool says {word}")
         self.gaps = [
             f"{k.replace('_', ' ')}: {_names(v) if isinstance(v, list | tuple | dict) else v}"
-            for k, v in _present(r, _LEFT_OUT).items() if count(v)]
+            for row in _LEFT_OUT for k, v in self._open(r, row)]
         self.gaps += [f"{k.replace('_', ' ')}: not judged" for k in fields if r[k] is None]
         self.gaps += [f"{k.replace('_', ' ')}: none, so nothing was looked at" for k in _LOOKED_AT
                       if check and k in r and r[k] is not None and r[k] is not True and not r[k]]
@@ -469,6 +485,19 @@ class _Read:
             self.gaps.append(f"the tool says {word}")
         self.judges = bool(wrong or word in _GOOD | _BAD | _OPEN
                            or any(isinstance(r[k], bool) for k in fields))
+
+
+    @staticmethod
+    def _open(r: dict, row: tuple[str, ...]) -> list[tuple[str, Any]]:
+        """The first of the synonyms in ``row`` that holds something. A pin whose driver is
+        confirmed does not wait."""
+        for k in row:
+            v = r.get(k)
+            if isinstance(v, list | tuple):
+                v = [x for x in v if not (isinstance(x, dict) and x.get("confirmed") is True)]
+            if isinstance(v, int | list | tuple | dict) and count(v):
+                return [(k, v)]
+        return []
 
 
 def _inside(r: dict, depth: int = 2) -> list[tuple[str, _Read]]:
@@ -484,13 +513,18 @@ def _inside(r: dict, depth: int = 2) -> list[tuple[str, _Read]]:
     return out
 
 
+def _earlier(name: str) -> bool:
+    """How things were before the work, or the boards a router lost with."""
+    return name in ("before", "engines") or name.endswith("_before")
+
+
 def _beside(r: dict, depth: int = 2) -> tuple[list[str], list[str]]:
     """What the checks a tool ran beside its work say, for a tool that routes, places or builds:
     the ones that failed, and the ones that came to no answer."""
     from silkrein.analysis.traceability.verdicts import VERDICT_FIELDS
     bad, gaps = [], []
     for name, block in r.items():
-        if not isinstance(block, dict) or name in _NOT_THE_RESULT:
+        if not isinstance(block, dict) or _earlier(name) or name in _NOT_THE_RESULT:
             continue
         if block.get("checked") is False:       # :func:`_unrun` reads these
             continue
@@ -532,7 +566,7 @@ def _general(name: str, r: dict) -> Verdict:
     if r.get("pad_short"):
         bad = [*bad, "pads of two nets short"]
     if r.get("ok") is False and not bad:
-        bad = ["the tool reports ok: false"]
+        bad = [str(r.get("reason") or "the tool reports ok: false")]
     gaps = gaps + [f"{k}: the solve is not to be trusted" for k, v in r.items()
                    if isinstance(v, dict) and v.get("trusted") is False]
     judged = judged or (name in _OK_IS_VERDICT and r.get("ok") is True)
@@ -580,29 +614,65 @@ def _off(block: dict) -> bool:
     return bool(block.get("skipped") or block.get("ok") is True or _SWITCHED_OFF.search(why))
 
 
+def _no_answer(name: str, block: dict, *, crashed_only: bool) -> str | None:
+    """Why one block of a result holds no answer, or None."""
+    why = str(block.get("reason") or block.get("why") or block.get("error") or "did not run")
+    if block.get("check_error"):
+        return why
+    if crashed_only:
+        return None
+    idle = name.endswith("_check") and block.get("ran") is False
+    if (block.get("checked") is False or idle) and not _off(block):
+        return why
+    if block.get("checked") is True and block.get("agrees") is False:
+        return "two ways of measuring it do not agree"
+    if block.get("healthy") is False:
+        return "the run is not usable"
+    return None
+
+
 def _unrun(value: Any, name: str = "", depth: int = 4, *, crashed_only: bool = False
            ) -> list[tuple[str, str]]:
     """Every check anywhere in a result that did not run, with the reason: ``checked: false``
-    unless it was switched off, a defect of its own (``core.unrun_check``), or two ways of
-    measuring one thing that do not agree."""
+    unless it was switched off, a defect of its own (``core.unrun_check``), an error in place of
+    an answer, or two ways of measuring one thing that do not agree. How things were before,
+    and the boards a router lost with, are not read."""
     if isinstance(value, list | tuple):
         return [x for v in value for x in _unrun(v, name, depth, crashed_only=crashed_only)]
     if not isinstance(value, dict):
         return []
     said = str(value.get("name") or name or "the check").replace("_", " ")
-    why = str(value.get("reason") or value.get("why") or value.get("error") or "did not run")
-    if value.get("check_error") or (
-            not crashed_only and value.get("checked") is False and not _off(value)):
+    why = _no_answer(name, value, crashed_only=crashed_only)
+    if why is not None:
         return [(said, why)]
-    if not crashed_only and value.get("checked") is True and value.get("agrees") is False:
-        return [(said, "two ways of measuring it do not agree")]
-    unused = [] if crashed_only else [
-        (k.replace("_", " "), _names(value[k])) for k in _NOT_USED
-        if isinstance(value.get(k), list | tuple) and value[k]]
+    if crashed_only:
+        out = []
+    else:
+        out = [(k.replace("_", " "), _names(value[k])) for k in _NOT_USED
+               if isinstance(value.get(k), list | tuple) and value[k]]
+        out += [(k.replace("_", " "), v) for k, v in value.items()
+                if isinstance(v, str) and v and (k.endswith("_error") or k == "drc_unrun")]
+        out += [(k.replace("_", " "), v["error"]) for k, v in value.items()
+                if isinstance(v, dict) and isinstance(v.get("error"), str) and v["error"]
+                and not _earlier(k) and k != "check_error"]
+        if value.get("fell_back") is True:
+            out.append((said, "a simpler model was used than the one asked for"))
     if not depth:
-        return unused
-    return unused + [x for k, v in value.items() if k != "check_error"
-            for x in _unrun(v, k, depth - 1, crashed_only=crashed_only)]
+        return out
+    return out + [x for k, v in value.items()
+                  if k != "check_error" and not _earlier(k)
+                  for x in _unrun(v, k, depth - 1, crashed_only=crashed_only)]
+
+
+def _erc_grew(r: dict) -> list[str]:
+    """An edit that ran ERC before and after it, and has more errors now."""
+    delta = r.get("erc_delta")
+    if not isinstance(delta, dict):
+        return []
+    for old, new in (("errors_before", "errors_after"), ("before_count", "after_count")):
+        if (delta.get(new) or 0) > (delta.get(old) or 0):
+            return [f"ERC finds {delta[new]}, {delta.get(old) or 0} before the edit"]
+    return []
 
 
 def judge(name: str, result: Any) -> Verdict:
@@ -613,20 +683,54 @@ def judge(name: str, result: Any) -> Verdict:
     if refused:
         return refused
     whole, complete = _whole(result)
-    word, why, code = _judge(name, whole)
+    rule = tool_rules.RULES.get(name, tool_rules.NOTHING)
+    stopped = tool_rules.said(rule.stop, whole) or (
+        _no_source(whole) if name in ("find_parts_all", "resolve_supply") else [])
+    if stopped:
+        return "FAILED", _why_stopped(whole) or "; ".join(stopped), REFUSED
+    word, why, code = _judge(name, tool_rules.without_ignored(rule, whole))
     if code == REFUSED:
         return word, why, code
-    gaps = [f"{check} ({reason})" for check, reason in dict.fromkeys(
+    wrong = tool_rules.said(rule.wrong, whole) + _erc_grew(whole)
+    if word == "UNJUDGED" and (wrong or tool_rules.said(rule.good, whole)):
+        word, why, code = "CLEAN", "", CLEAN
+    if code == FINDINGS and not wrong and tool_rules.said(rule.void, whole):
+        word, code, why = "INCOMPLETE", GAP, f"NOT ASSESSED: {why}"
+    gaps = tool_rules.said(rule.open, whole)
+    gaps += [f"{check} ({reason})" for check, reason in dict.fromkeys(
         _unrun(whole, crashed_only=name in _BLOCKS_READ)) if check not in why]
     # ``delete_tracks`` says it in a warning only, when kicad-cli is missing
     gaps += [str(w) for w in whole.get("warnings") or () if str(w).startswith("verify skipped")]
     if not complete:
         gaps.append(f"what --max_rows left out: {_names(result['omitted'])}")
-    if not gaps:
-        return word, why, code
+    return _with(word, why, code, wrong, gaps)
+
+
+def _with(word: str, why: str, code: int, wrong: list[str], gaps: list[str]) -> Verdict:
+    """A verdict with what else was found wrong and what else was not assessed."""
     more = [f"and {len(gaps) - 8} more"] if len(gaps) > 8 else []
-    why = "; ".join(filter(None, (why, "NOT ASSESSED: " + ", ".join(gaps[:8] + more))))
-    return ("INCOMPLETE", why, GAP) if code == CLEAN else (word, why, code)
+    left = "NOT ASSESSED: " + ", ".join(gaps[:8] + more) if gaps else ""
+    why = "; ".join(filter(None, (*wrong, why, left)))
+    if wrong:
+        return "FINDINGS", why, FINDINGS
+    return ("INCOMPLETE", why, GAP) if gaps and code == CLEAN else (word, why, code)
+
+
+def _no_source(r: dict) -> list[str]:
+    """A parts search in which no catalogue answered."""
+    rows = r.get("sources")
+    if not isinstance(rows, dict) or not rows:
+        return []
+    if any(not (isinstance(v, dict) and (v.get("error") or v.get("skipped")))
+           for v in rows.values()):
+        return []
+    return ["no source answered: " + ", ".join(
+        f"{k} ({v.get('error') or v.get('skipped')})" for k, v in rows.items())]
+
+
+def _why_stopped(r: dict) -> str:
+    said = r.get("why") or r.get("errors") or r.get("stderr")
+    return "; ".join(map(str, said[:3])) if isinstance(said, list) else str(said or "")
 
 
 def _judge(name: str, result: dict) -> Verdict:
