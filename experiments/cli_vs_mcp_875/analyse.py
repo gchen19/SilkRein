@@ -77,3 +77,21 @@ for a in ARMS:
     print(f"  {a}: {sum(r['design_changed'] for r in x)} / {sum(r['reports_lost'] for r in x)}; "
           f"{sum(r['ended'] != 'success' for r in x)} of {len(x)}")
 print(f"\ntotal {sum(r['cost'] for r in ROWS):.2f} USD")
+
+# Looked at after the runs, not planned: a run that never called SilkRein cannot be changed by its replies.
+used = defaultdict(list)
+for r in ROWS:
+    used[r["model"], r["task"]].append(r["tool_calls"] > 0)
+EVERY = [r for r in ROWS if all(used[r["model"], r["task"]])]
+report("cells where all six runs called SilkRein", EVERY, rng)
+for model in sorted({r["model"] for r in EVERY}):
+    report(f"  of these, model {model}", [r for r in EVERY if r["model"] == model], rng)
+report("the other cells", [r for r in ROWS if not all(used[r["model"], r["task"]])], rng)
+report("cells where no run did", [r for r in ROWS if not any(used[r["model"], r["task"]])], rng)
+print("\nmodel, arm: runs that called SilkRein | per such run: calls, characters returned | opened a full-result file")
+for model in sorted({r["model"] for r in ROWS}):
+    for a in ARMS:
+        x = [r for r in ROWS if (r["model"], r["arm"]) == (model, a)]
+        y = [r for r in x if r["tool_calls"]]
+        print(f"  {model:6} {a:6} {len(y)} of {len(x)} | {mean([r['tool_calls'] for r in y]):5.1f} "
+              f"{mean([r['tool_chars'] for r in y]):8.0f} | {sum(r['full_opened'] > 0 for r in y)}")

@@ -65,3 +65,44 @@ read-only runs that changed a design file / lost a report; runs not ended normal
   cli: 0 / 4; 0 of 72
 
 total 15.73 USD
+
+cells where all six runs called SilkRein: 78 runs
+  score    mcp    0.940  cli    0.953  diff   0.013  [-0.017, 0.043]  p 0.6993  (none = 0)
+  wall_s   mcp   59.451  cli   63.372  ratio  1.156  [1.080, 1.242]  p 0.0037  (none = 1)
+  model_s  mcp   48.200  cli   40.551  ratio  0.883  [0.819, 0.952]  p 0.0260  (none = 1)
+  cost     mcp    0.173  cli    0.115  ratio  0.727  [0.680, 0.777]  p 0.0002  (none = 1)
+  turns    mcp   13.256  cli   10.821  ratio  0.819  [0.757, 0.889]  p 0.0005  (none = 1)
+
+  of these, model mid: 48 runs
+  score    mcp    1.000  cli    0.979  diff  -0.021  [-0.021, -0.021]  p 0.1110  (none = 0)
+  wall_s   mcp   63.296  cli   64.108  ratio  1.084  [1.009, 1.166]  p 0.1402  (none = 1)
+  model_s  mcp   49.142  cli   37.708  ratio  0.792  [0.742, 0.848]  p 0.0005  (none = 1)
+  cost     mcp    0.271  cli    0.180  ratio  0.691  [0.649, 0.736]  p 0.0002  (none = 1)
+  turns    mcp   14.500  cli   10.208  ratio  0.743  [0.684, 0.810]  p 0.0002  (none = 1)
+
+  of these, model small: 30 runs
+  score    mcp    0.844  cli    0.911  diff   0.067  [-0.011, 0.144]  p 0.2214  (none = 0)
+  wall_s   mcp   53.300  cli   62.193  ratio  1.282  [1.110, 1.479]  p 0.0132  (none = 1)
+  model_s  mcp   46.693  cli   45.100  ratio  1.053  [0.898, 1.240]  p 0.6276  (none = 1)
+  cost     mcp    0.016  cli    0.013  ratio  0.789  [0.688, 0.902]  p 0.0065  (none = 1)
+  turns    mcp   11.267  cli   11.800  ratio  0.959  [0.816, 1.130]  p 0.6843  (none = 1)
+
+the other cells: 66 runs
+  score    mcp    1.000  cli    0.985  diff  -0.015  [-0.045, 0.000]  p 1.0000  (none = 0)
+  wall_s   mcp   75.639  cli   66.115  ratio  1.008  [0.881, 1.158]  p 0.9458  (none = 1)
+  model_s  mcp   64.882  cli   46.373  ratio  0.818  [0.720, 0.936]  p 0.0267  (none = 1)
+  cost     mcp    0.072  cli    0.064  ratio  0.809  [0.713, 0.921]  p 0.0147  (none = 1)
+  turns    mcp   12.333  cli   12.939  ratio  1.120  [1.005, 1.244]  p 0.0920  (none = 1)
+
+cells where no run did: 6 runs
+  score    mcp    1.000  cli    1.000  diff   0.000  [0.000, 0.000]  p 1.0000  (none = 0)
+  wall_s   mcp   93.800  cli   86.200  ratio  0.919  [0.812, 1.039]  p 0.3034  (none = 1)
+  model_s  mcp   90.800  cli   86.233  ratio  0.950  [0.837, 1.078]  p 0.4929  (none = 1)
+  cost     mcp    0.021  cli    0.019  ratio  0.944  [0.812, 1.118]  p 0.5906  (none = 1)
+  turns    mcp   15.000  cli   14.333  ratio  0.979  [0.754, 1.302]  p 1.0000  (none = 1)
+
+model, arm: runs that called SilkRein | per such run: calls, characters returned | opened a full-result file
+  mid    mcp    27 of 36 |   4.7    20375 | 0
+  mid    cli    35 of 36 |   3.9    17817 | 10
+  small  mcp    16 of 36 |   3.9    24891 | 0
+  small  cli    33 of 36 |   6.2    17900 | 14

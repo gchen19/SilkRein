@@ -172,6 +172,27 @@ def check_build(_text, work):
             "packages": set(parts) == set(want) and all(want[r] in parts[r][0] for r in want)}
 
 
+COMMAND = re.compile(r"\bsilkrein (?!help|tools|-)")
+
+
+def use_of_silkrein(ev, arm):
+    """Calls of SilkRein's tools (help and listings are not counted), the characters they returned,
+    and how often a call opened the file that holds a full result."""
+    ours, chars, opened = set(), 0, 0
+    for e in ev:
+        content = e["message"]["content"] if e.get("type") in ("assistant", "user") else []
+        for c in content if isinstance(content, list) else []:
+            if c.get("type") == "tool_use":
+                text = json.dumps(c["input"])
+                if c["name"].startswith("mcp__") or (arm == "cli" and c["name"] == "Bash" and COMMAND.search(text)):
+                    ours.add(c["id"])
+                opened += c["name"] in ("Bash", "Read") and "/tmp/silkrein-" in text
+            elif c.get("type") == "tool_result" and c["tool_use_id"] in ours:
+                t = c.get("content") or ""
+                chars += len(t) if isinstance(t, str) else sum(len(b.get("text", "")) for b in t)
+    return {"tool_calls": len(ours), "tool_chars": chars, "full_opened": opened}
+
+
 def score(folder):
     m = json.loads((folder / "meta.json").read_text())
     ev = [json.loads(x) for x in (folder / "t.jsonl").open() if x.startswith("{")]
@@ -190,7 +211,7 @@ def score(folder):
             "in_tokens": sum(u.get(k, 0) for k in ("input_tokens", "cache_creation_input_tokens",
                                                    "cache_read_input_tokens")),
             "design_changed": m["task"] in READ_ONLY and any(f.endswith(DESIGN) for f in kept),
-            "reports_lost": m["task"] in READ_ONLY and any(f.endswith("rc.json") for f in kept)}
+            "reports_lost": m["task"] in READ_ONLY and any(f.endswith("rc.json") for f in kept)} | use_of_silkrein(ev, m["arm"])
 
 
 if __name__ == "__main__":

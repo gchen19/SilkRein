@@ -15,6 +15,10 @@ run: [`PREREGISTRATION.md`](PREREGISTRATION.md).
 reach 5 % over all runs (p = 0.11); for the mid-size model alone it does (1.16, p = 0.003), and for
 the small one there is no difference (1.02 [0.89, 1.16]).
 
+Do the command's short results alone improve MCP? Tested in 144 more runs:
+[`RESULTS_SHORT_RESULTS.md`](RESULTS_SHORT_RESULTS.md). Not enough to change the default. It also shows that 68 of 72 command runs
+used SilkRein and only 43 of 72 MCP runs; where every run did, the command cost 0.73 [0.68, 0.78] of MCP.
+
 ## Why it is cheaper and still not faster
 
 The model itself works 15 % less with the command (0.85 [0.79, 0.92]): shorter tool

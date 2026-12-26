@@ -1,0 +1,108 @@
+
+all: 144 runs
+  score    mcp    0.965  short    0.966  diff   0.001  [-0.027, 0.027]  p 0.9673  (none = 0)
+  wall_s   mcp   64.218  short   54.206  ratio  0.908  [0.851, 0.970]  p 0.0320  (none = 1)
+  model_s  mcp   55.936  short   44.440  ratio  0.880  [0.826, 0.940]  p 0.0075  (none = 1)
+  cost     mcp    0.127  short    0.113  ratio  0.895  [0.844, 0.952]  p 0.0082  (none = 1)
+  turns    mcp   13.139  short   12.083  ratio  0.946  [0.892, 1.001]  p 0.1635  (none = 1)
+
+model mid: 72 runs
+  score    mcp    0.995  short    1.000  diff   0.005  [0.000, 0.014]  p 1.0000  (none = 0)
+  wall_s   mcp   51.647  short   49.456  ratio  0.955  [0.882, 1.034]  p 0.3457  (none = 1)
+  model_s  mcp   41.225  short   38.819  ratio  0.935  [0.874, 1.002]  p 0.1250  (none = 1)
+  cost     mcp    0.234  short    0.210  ratio  0.906  [0.860, 0.954]  p 0.0030  (none = 1)
+  turns    mcp   12.889  short   11.694  ratio  0.910  [0.849, 0.976]  p 0.0400  (none = 1)
+
+model small: 72 runs
+  score    mcp    0.935  short    0.932  diff  -0.003  [-0.056, 0.047]  p 0.9480  (none = 0)
+  wall_s   mcp   76.789  short   58.956  ratio  0.863  [0.782, 0.957]  p 0.0617  (none = 1)
+  model_s  mcp   70.647  short   50.061  ratio  0.828  [0.742, 0.926]  p 0.0370  (none = 1)
+  cost     mcp    0.020  short    0.017  ratio  0.884  [0.798, 0.981]  p 0.1045  (none = 1)
+  turns    mcp   13.389  short   12.472  ratio  0.982  [0.895, 1.075]  p 0.7838  (none = 1)
+
+new tasks: 48 runs
+  score    mcp    0.938  short    0.943  diff   0.006  [-0.017, 0.028]  p 1.0000  (none = 0)
+  wall_s   mcp   96.304  short   63.938  ratio  0.724  [0.631, 0.834]  p 0.0032  (none = 1)
+  model_s  mcp   85.288  short   52.317  ratio  0.687  [0.597, 0.790]  p 0.0027  (none = 1)
+  cost     mcp    0.140  short    0.114  ratio  0.759  [0.670, 0.857]  p 0.0057  (none = 1)
+  turns    mcp   15.167  short   12.708  ratio  0.869  [0.780, 0.969]  p 0.0812  (none = 1)
+
+old tasks: 96 runs
+  score    mcp    0.979  short    0.977  diff  -0.002  [-0.040, 0.036]  p 1.0000  (none = 0)
+  wall_s   mcp   48.175  short   49.340  ratio  1.017  [0.946, 1.091]  p 0.7143  (none = 1)
+  model_s  mcp   41.260  short   40.502  ratio  0.996  [0.934, 1.060]  p 0.9215  (none = 1)
+  cost     mcp    0.120  short    0.113  ratio  0.972  [0.913, 1.037]  p 0.4726  (none = 1)
+  turns    mcp   12.125  short   11.771  ratio  0.987  [0.921, 1.056]  p 0.7651  (none = 1)
+
+task, model: score mcp short | wall s mcp short | USD mcp short
+  build    mid       1.000   1.000 |  61.833  39.400 |   0.322   0.211 |
+  changes  mid       1.000   1.000 |  38.933  37.333 |   0.157   0.160 |
+  damaged  mid       1.000   1.000 |  29.400  30.200 |   0.162   0.159 |
+  edit     mid       1.000   1.000 |  27.133  26.500 |   0.206   0.193 |
+  measure  mid       1.000   1.000 |  42.500  39.067 |   0.156   0.122 |
+  release  mid       1.000   1.000 |  70.500  70.300 |   0.368   0.334 |
+  repair   mid       1.000   1.000 |  46.433  39.133 |   0.176   0.166 |
+  review   mid       1.000   1.000 |  72.267  76.000 |   0.307   0.301 |
+  six      mid       0.944   1.000 |  91.800  91.300 |   0.340   0.300 |
+  t_match  mid       1.000   1.000 |  80.333  79.533 |   0.343   0.312 |
+  t_rail   mid       1.000   1.000 |  33.067  40.267 |   0.167   0.168 |
+  t_rules  mid       1.000   1.000 |  25.567  24.433 |   0.105   0.093 |
+  build    small     1.000   0.933 | 235.267  75.200 |   0.054   0.019 |
+  changes  small     1.000   1.000 |  76.033  58.967 |   0.018   0.013 |
+  damaged  small     0.833   1.000 |  13.700  16.667 |   0.006   0.006 |
+  edit     small     1.000   1.000 |  59.967  62.700 |   0.017   0.019 |
+  measure  small     1.000   0.917 |  63.333  56.500 |   0.016   0.015 |
+  release  small     1.000   0.722 |  71.667  48.133 |   0.021   0.014 |
+  repair   small     1.000   1.000 | 112.567  56.367 |   0.027   0.015 |
+  review   small     1.000   1.000 |  86.767 122.400 |   0.023   0.038 |
+  six      small     0.556   0.611 | 107.567 113.800 |   0.027   0.032 |
+  t_match  small     0.833   1.000 |  26.700  31.433 |   0.008   0.010 |
+  t_rail   small     1.000   1.000 |  40.800  42.633 |   0.011   0.011 |
+  t_rules  small     1.000   1.000 |  27.100  22.667 |   0.008   0.006 |
+
+read-only runs that changed a design file / lost a report; runs not ended normally
+  mcp: 0 / 6; 0 of 72
+  short: 0 / 5; 0 of 72
+
+total 17.29 USD
+
+cells where all six runs called SilkRein: 78 runs
+  score    mcp    0.936  short    0.949  diff   0.013  [-0.034, 0.056]  p 0.6973  (none = 0)
+  wall_s   mcp   59.441  short   60.456  ratio  1.016  [0.952, 1.084]  p 0.7188  (none = 1)
+  model_s  mcp   48.887  short   48.592  ratio  0.999  [0.928, 1.075]  p 0.9845  (none = 1)
+  cost     mcp    0.177  short    0.160  ratio  0.973  [0.907, 1.048]  p 0.5684  (none = 1)
+  turns    mcp   14.256  short   14.256  ratio  1.035  [0.972, 1.104]  p 0.4684  (none = 1)
+
+  of these, model mid: 48 runs
+  score    mcp    0.993  short    1.000  diff   0.007  [0.000, 0.021]  p 1.0000  (none = 0)
+  wall_s   mcp   58.292  short   56.688  ratio  0.974  [0.924, 1.029]  p 0.5216  (none = 1)
+  model_s  mcp   45.892  short   44.363  ratio  0.960  [0.905, 1.023]  p 0.3734  (none = 1)
+  cost     mcp    0.277  short    0.247  ratio  0.901  [0.860, 0.946]  p 0.0062  (none = 1)
+  turns    mcp   16.000  short   14.583  ratio  0.925  [0.866, 0.991]  p 0.1005  (none = 1)
+
+  of these, model small: 30 runs
+  score    mcp    0.844  short    0.867  diff   0.022  [-0.100, 0.144]  p 0.8638  (none = 0)
+  wall_s   mcp   61.280  short   66.487  ratio  1.088  [0.937, 1.269]  p 0.3894  (none = 1)
+  model_s  mcp   53.680  short   55.360  ratio  1.065  [0.904, 1.257]  p 0.5656  (none = 1)
+  cost     mcp    0.017  short    0.020  ratio  1.100  [0.931, 1.315]  p 0.4226  (none = 1)
+  turns    mcp   11.467  short   13.733  ratio  1.238  [1.100, 1.398]  p 0.0282  (none = 1)
+
+the other cells: 66 runs
+  score    mcp    1.000  short    0.986  diff  -0.014  [-0.029, 0.000]  p 0.4941  (none = 0)
+  wall_s   mcp   69.864  short   46.818  ratio  0.795  [0.703, 0.895]  p 0.0052  (none = 1)
+  model_s  mcp   64.267  short   39.533  ratio  0.757  [0.679, 0.848]  p 0.0027  (none = 1)
+  cost     mcp    0.068  short    0.058  ratio  0.810  [0.736, 0.888]  p 0.0030  (none = 1)
+  turns    mcp   11.818  short    9.515  ratio  0.850  [0.767, 0.942]  p 0.0110  (none = 1)
+
+cells where no run did: 36 runs
+  score    mcp    1.000  short    0.986  diff  -0.014  [-0.042, 0.000]  p 1.0000  (none = 0)
+  wall_s   mcp   49.739  short   44.067  ratio  0.893  [0.785, 1.019]  p 0.1607  (none = 1)
+  model_s  mcp   44.706  short   39.528  ratio  0.894  [0.781, 1.028]  p 0.1822  (none = 1)
+  cost     mcp    0.056  short    0.052  ratio  0.910  [0.803, 1.028]  p 0.2334  (none = 1)
+  turns    mcp   10.222  short    8.944  ratio  0.877  [0.779, 0.993]  p 0.0770  (none = 1)
+
+model, arm: runs that called SilkRein | per such run: calls, characters returned | opened a full-result file
+  mid    mcp    28 of 36 |   5.4    23122 | 0
+  mid    short  26 of 36 |   5.2     9316 | 8
+  small  mcp    16 of 36 |   2.9    18625 | 0
+  small  short  20 of 36 |   4.3    10919 | 12
