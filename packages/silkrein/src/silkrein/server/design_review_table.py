@@ -192,11 +192,11 @@ def with_gaps(out: dict, gaps: Iterable[tuple[str, str]], *, done: int,
     return out
 
 
-def with_ignored(out: dict, report: dict) -> dict:
-    """An ERC or DRC row with the checks this project set to ignore. They did not run, so a
-    row that found nothing is ``partly_assessed``. A severity is not a waiver: it has no
+def with_ignored(out: dict, report: dict, design: Path) -> dict:
+    """The ERC or DRC row of ``design`` with the checks its project turned off or down. A
+    row that found no error is then ``partly_assessed``. A severity is not a waiver: it has no
     name and no reason, so the row never says ``waived``."""
-    if not (ignored := ignored_fields(report)):
+    if not (ignored := ignored_fields(report, design)):
         return out
     return {**out, **ignored, "status": PARTLY if out["status"] == PASS else out["status"]}
 

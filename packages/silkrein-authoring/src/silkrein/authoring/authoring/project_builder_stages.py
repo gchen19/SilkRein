@@ -34,6 +34,7 @@ from silkrein.authoring.authoring.emit_scans import (
     stacked_symbol_warnings,
 )
 from silkrein.authoring.authoring.ground_pour_default import note_ground_pour
+from silkrein.authoring.authoring.keepout_open_stage import note_open_keepouts
 from silkrein.authoring.authoring.recipe_stamps import (
     _mark_hdi_report,
     _maybe_route_feedback,
@@ -126,7 +127,10 @@ def _hoist_outline_fit(result: dict, pcb_result: dict) -> None:
     """SR-1899 — carry ``build_pcb``'s requested-outline verdict to the top of the
     project result: ``outline_fit`` / ``outline_ok``, and ``ok: False`` + a
     ``reason`` when pads were emitted off the board. (The warnings already ride
-    in ``pcb_result["warnings"]``.) No requested outline ⇒ nothing is added."""
+    in ``pcb_result["warnings"]``.) No requested outline ⇒ nothing is added. #901:
+    ``features_on_board`` too, on a board with fiducials or mounting holes."""
+    if "features_on_board" in pcb_result:
+        result["features_on_board"] = pcb_result["features_on_board"]
     fit = pcb_result.get("outline_fit")
     if fit is None:
         return
@@ -921,6 +925,7 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
     dru_path = note_pad_holes(pcb_path, circuit.board, pcb_result) or dru_path  # #548
     _followed = (pcb_result.get("schematic_sync") or {}).get("auto_names_followed") or []
     _dru_blocks = rules_left(dru_path, followed_rules(_dru_blocks, _followed))
+    note_open_keepouts(pcb_path, pcb_result)              # after all that lays copper
     return _BoardResult(pro_result=pro_result, pcb_result=pcb_result, dru_path=dru_path,
                         xtalk_report=_xtalk_report, net_names=_names, dru_rules=_dru_blocks)
 

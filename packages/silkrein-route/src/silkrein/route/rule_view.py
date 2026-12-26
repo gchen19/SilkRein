@@ -6,7 +6,7 @@ an empty ``{}`` project.
 """
 from __future__ import annotations
 
-from silkrein.core.ignored_checks import KICAD_IGNORES
+from silkrein.core.ignored_checks import KICAD_ERRORS, KICAD_IGNORES
 
 _RULES = {
     "max_error": 0.005, "min_clearance": 0.0, "min_connection": 0.0,
@@ -17,16 +17,6 @@ _RULES = {
     "min_via_annular_width": 0.1, "min_via_diameter": 0.5, "solder_mask_to_copper_clearance":
     0.0, "use_height_for_length_calcs": True,
 }
-_ERROR = """
-    annular_width clearance copper_edge_clearance courtyards_overlap creepage
-    diff_pair_gap_out_of_range diff_pair_uncoupled_length_too_long drill_out_of_range
-    footprint hole_clearance invalid_outline item_on_disabled_layer items_not_allowed
-    length_out_of_range malformed_courtyard microvia_drill_out_of_range
-    npth_inside_courtyard pth_inside_courtyard shorting_items skew_out_of_range
-    solder_mask_bridge starved_thermal text_on_edge_cuts through_hole_pad_without_hole
-    too_many_vias track_angle track_on_post_machined_layer track_segment_length
-    track_width tracks_crossing unconnected_items unresolved_variable zones_intersect
-"""
 _WARNING = """
     connection_width copper_sliver duplicate_footprints extra_footprint
     footprint_symbol_field_mismatch footprint_symbol_mismatch hole_to_hole
@@ -35,10 +25,10 @@ _WARNING = """
     nonmirrored_text_on_back_layer padstack silk_edge_clearance silk_over_copper
     silk_overlap text_height text_thickness track_dangling via_dangling
 """
-_IGNORE = " ".join(KICAD_IGNORES["drc"])
 _SEVERITIES = {k: level for level, names in
-               (("error", _ERROR), ("warning", _WARNING), ("ignore", _IGNORE))
-               for k in names.split()}
+               (("error", KICAD_ERRORS["drc"]), ("warning", _WARNING.split()),
+                ("ignore", KICAD_IGNORES["drc"]))
+               for k in names}
 #: What KiCad gives a net whose classes, Default too, leave a field out.
 KICAD_CLASS = {"clearance": 0.2, "track_width": 0.2, "via_diameter": 0.6, "via_drill": 0.3}
 _CLASS = {**KICAD_CLASS, "microvia_diameter": 0.3, "microvia_drill": 0.1, "diff_pair_width": 0.2,

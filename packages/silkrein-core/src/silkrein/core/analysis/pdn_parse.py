@@ -495,7 +495,7 @@ def _parse_pcb(pcb_path: Path | str) -> dict:
     pads = {(p.ref, p.number): p for p in all_pads}
     zones = _parse_zones(doc, name_to_id, copper_layers)
     graphic_polys = _parse_graphic_polys(doc, copper_layers)
-    keepouts = _parse_keepouts(doc, copper_layers)
+    keepouts = keepouts_with_rules(_parse_keepouts(doc, copper_layers), pcb_path)
 
     # Overall board thickness — the via barrel length for a through via. Read
     # from (general (thickness …)); fall back to the common 1.6 mm 4-layer stack.
@@ -575,6 +575,19 @@ def _parse_keepouts(doc: list, copper_layers: list[str]) -> list[_KeepoutArea]:
             blocks_vias=_barred(ko, "vias"),
         ))
     return out
+
+
+def keepouts_with_rules(areas: list[_KeepoutArea], pcb_path: Path | str) -> list[_KeepoutArea]:
+    """``areas`` of ``pcb_path``, those that let some nets in (``allow_nets``) marked as
+    barring what the ``.kicad_dru`` bars to every other net: the zone's own flags are
+    open there (:mod:`silkrein.core.keepout_zone_flags`)."""
+    from ..keepout_zone_flags import bars_by_rule
+    barred = bars_by_rule(pcb_path) if areas else {}
+    for area in areas:
+        flags = barred.get(area.name, ())
+        area.blocks_tracks |= "tracks" in flags
+        area.blocks_vias |= "vias" in flags
+    return areas
 
 
 def _parse_graphic_polys(doc: list, copper_layers: list[str],

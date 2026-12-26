@@ -143,6 +143,16 @@ def test_an_order_is_for_the_number_as_written():
         assert price_bom_mouser(_bom("max3232ese+"))["not_found"] == []
 
 
+def test_a_bom_takes_the_makers_number_and_the_tool_says_so():
+    reply = _reply("LM358P")
+    reply["SearchResults"]["Parts"][0]["MouserPartNumber"] = "595-LM358P"
+    with patch(POST, return_value=reply):
+        assert lookup_parts_mouser(["595-LM358P"])["not_found"] == []
+        assert price_bom_mouser(_bom("595-LM358P"))["not_found"] == ["595-LM358P"]
+    for part in ("MAX3232ESE+", "595-LM358P", "lookup_parts_mouser"):   # #947
+        assert part in price_bom_mouser.__doc__
+
+
 def test_the_lead_free_mark_is_ignored_and_the_tools_say_so():
     with patch(POST, return_value=_reply("MAX3232ESE+")):
         assert find_parts_mouser("MAX3232ESE")["exact_matches"] == 1

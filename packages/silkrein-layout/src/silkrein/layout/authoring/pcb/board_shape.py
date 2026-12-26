@@ -3,7 +3,8 @@
 * :func:`edge_keep` and :func:`off_board_boxes`: for the generators that put copper
   on a board of their own accord (stitching vias, fiducials);
 * :func:`read_shape`: the outline and the cutouts off a board file's ``Edge.Cuts``
-  graphics, for the checks that read the file.
+  graphics, for the checks that read the file (:func:`closed_outline`: with the polygon
+  of a rectangle too, and ``None`` for what is not one outline).
 """
 from __future__ import annotations
 
@@ -74,6 +75,11 @@ def _shaped_outline(board) -> tuple[list[Pt], list[OutlineEdge]] | None:
     return polygon, edges or straight_edges(polygon)
 
 
+def is_shaped(board) -> bool:
+    """Does the board declare an outline that is not an upright rectangle?"""
+    return _shaped_outline(board) is not None
+
+
 def off_board_boxes(board) -> list[Rect]:
     """Boxes over the cutouts and the corners a rounded outline leaves out; ``[]`` for a
     board with neither, an ``outline_polygon`` of straight sides included."""
@@ -95,6 +101,13 @@ def read_shape(nodes: list) -> tuple[list[Pt] | None, list[list[Pt]]]:
         return None, []
     outer = loops[0][0]
     return (None if _upright(outer) else outer), [polygon for polygon, _nodes in loops[1:]]
+
+
+def closed_outline(nodes: list) -> tuple[list[Pt], list[list[Pt]]] | None:
+    """``(polygon, cutouts)`` as :func:`read_shape`, with a rectangle's polygon too;
+    ``None`` when the graphics are not one closed outline with holes in it."""
+    loops = _read_loops(nodes)
+    return (loops[0][0], [polygon for polygon, _nodes in loops[1:]]) if loops else None
 
 
 def cutout_nodes(nodes: list) -> list:

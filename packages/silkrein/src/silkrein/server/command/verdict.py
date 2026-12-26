@@ -12,6 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from silkrein.core.ignored_checks import WEAKENED
 from silkrein.server.command import tool_rules
 
 CLEAN, FINDINGS, REFUSED, GAP = 0, 1, 2, 3
@@ -184,6 +185,9 @@ def _verify(r: dict) -> Verdict:
         bad |= wrong
     else:
         gaps.append(f"DRC ({drc.get('reason') or (drc.get('stderr') or 'no board').strip()})")
+    gaps += [f"part of {name} ({block.get('reason')})"
+             for name, block in (("ERC", erc), ("DRC", drc))
+             if any(key in block for key in WEAKENED)]
     gaps += [f"{name.replace('_', ' ')} ({row.get('reason') or 'did not run'})"
              for name, row in drc.items() if isinstance(row, dict) and row.get("checked") is False]
     idle: list[str] = []

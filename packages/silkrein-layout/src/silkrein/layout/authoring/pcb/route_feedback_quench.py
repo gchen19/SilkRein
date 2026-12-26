@@ -67,6 +67,7 @@ from typing import Any
 
 from silkrein.core.cli import KiCadCli
 from silkrein.core.escape_plan import BoardUnreadable
+from silkrein.core.keepout_zone_flags import shut_copy
 from silkrein.core.run_report import NoReportError
 from silkrein.route.autorouter.krt_edge import krt_edge_options
 from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend
@@ -197,7 +198,7 @@ def repair_placement_quench(
     res.baseline = job.baseline
     try:
         res.locked_refs = lock_set(pcb, lock_min_pads=lock_min_pads, extra=lock_refs)
-        board = read_repair_board(job.staged)
+        board = _read_for_search(job.staged)
         res.locked_refs = sorted({*res.locked_refs, *board.pinned})
         best = _run_loop(job, res, start, board)
     except BoardUnreadable as exc:
@@ -308,6 +309,15 @@ def _route(job: _Job, placed: Path, routed: Path) -> _Routed:
             " (out of time)" if stats.get("timed_out") else "")
     routed.with_name(routed.stem + ".json").write_text(json.dumps(out.summary, default=str))
     return out
+
+
+def _read_for_search(pcb: Path) -> RepairBoard:
+    """``pcb`` for the search, with the areas shut that only some nets may enter (#897): the
+    rule that bars the others is not on the zone, and the search would park parts there for
+    KiCad to turn down. The files of the loop keep them open, as KiCad grades them;
+    ``route_pcb`` shuts them for the router itself."""
+    with shut_copy(pcb) as shut:
+        return read_repair_board(shut)
 
 
 def _open_nets(census: dict | None) -> tuple[str, ...]:
@@ -422,7 +432,7 @@ def _rounds(job: _Job, res: QuenchRepairResult, start: _Routed, board: RepairBoa
         if v["kept"]:
             res.log_tail = got.log[-1500:]
             best, best_score, cap = got, v["score"], job.cap_mm
-            board, refused = read_repair_board(placed), []
+            board, refused = _read_for_search(placed), []
         else:
             refused.append(poses)
             cap *= _WIDEN

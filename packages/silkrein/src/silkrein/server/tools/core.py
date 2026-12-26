@@ -100,8 +100,8 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     ``erc_completeness``: KiCad calls ``multiple_net_names`` a *warning*, but a
     declared net was discarded, a short. ``errors`` = KiCad's own PLUS every
     net-merging violation; ``clean``: none exist. Gate on that.
-    ``project_ignored_checks``, there and in ``drc``: checks the project set to
-    ignore, so not run: never a pass (``clean`` false).
+    ``project_*``, there and in ``drc``: checks or rules the project set
+    to ignore or warning: never a pass (``clean`` false).
 
     A KiCad 5 project (``.pro`` / legacy ``.sch``, or a board beside one): kicad-cli
     10 links none of its symbols, so ERC sees only wires.
@@ -146,9 +146,9 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         drc = None
         drc_out = detached_board_result(pcb, exc)
     else:
-        drc_out = ({**drc.to_dict(), **unclean_fields(read_report(drc))} if drc
+        drc_out = ({**drc.to_dict(), **unclean_fields(read_report(drc), pcb)} if drc
                    else {"skipped": "no PCB found"})
-    completeness = (_erc_completeness(read_report(erc)) if erc
+    completeness = (_erc_completeness(read_report(erc), sch) if erc
                     else {"skipped": "no schematic found"})
     if legacy_diag is not None:
         completeness["legacy_schematic"] = legacy_diag

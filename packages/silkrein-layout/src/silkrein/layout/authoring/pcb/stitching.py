@@ -14,6 +14,7 @@ from silkrein.parts.authoring.pcb.footprint_catalog import FOOTPRINT_CATALOG
 from .board_shape import edge_keep
 from .emit_geom import _effective_pose
 from .pad_apertures import lead_apertures
+from .pad_hole_room import HoleRoomLedger
 from .sexpr_emit import _deterministic_uuid
 from .stitch_exclusions import board_feature_discs, hole_room_mm
 from .zones import (
@@ -174,7 +175,7 @@ def _check_stitch_style(style: str, report: dict) -> None:
 def _targeted_stitch_vias(circuit, net, gid, pour_outlines, report, *, rect,
                           pitch_mm, via_size_mm, via_drill_mm, keepout_mm,
                           via_pitch_mm, grid_clear, drilled, keepouts,
-                          priority_refs, on_board) -> list[str]:
+                          priority_refs, on_board, room) -> list[str]:
     """The ``"targeted"`` branch of :func:`_generate_stitch_vias` (SR-1902): pick
     the points (:func:`.stitch_placement.targeted_stitch_points`), fill
     ``report`` and emit the vias. A pad via sits inside its own part's
@@ -198,9 +199,10 @@ def _targeted_stitch_vias(circuit, net, gid, pour_outlines, report, *, rect,
         via_pitch_mm=via_pitch_mm or via_size_mm + keepout_mm,
         grid_clear=grid_clear, barred=_barred,
         joins=lambda px, py: _joins_two_pours(pour_outlines, px, py),
-        priority_refs=priority_refs)
+        priority_refs=priority_refs, has_room=room.takes)
     report.update(_stitch_report(net, pour_outlines,
                                  placed.pop("candidates"), len(points)), **placed)
+    room.report(report)
     return [_emit_via(gid, px, py, size_mm=via_size_mm, drill_mm=via_drill_mm)
             for px, py in points]
 
@@ -250,7 +252,9 @@ def _generate_stitch_vias(
     dangled. ``None`` keeps the unfiltered grid (a direct caller with no pours
     to consult). ``report_out``, when given, is filled with what was done:
     ``net``, ``pour_layers``, ``candidates``, ``vias``,
-    ``skipped_not_joining_two_pours`` and, when anything was dropped, ``reason``.
+    ``skipped_not_joining_two_pours`` and, when anything was dropped, ``reason``;
+    ``refused_for_hole_room`` (#904) lists the points given up beside a pad's hole or
+    a mounting hole, each with the rule, its distance and the one there.
 
     Drops a regular grid of GND through-vias at ``pitch_mm`` across the board,
     skipping any point whose via pad (``via_size_mm`` + ``keepout_mm``) would
@@ -347,17 +351,31 @@ def _generate_stitch_vias(
         return not any((px - hx) ** 2 + (py - hy) ** 2 < r * r
                        for (hx, hy, r) in drilled)
 
+    room = HoleRoomLedger(circuit, board, net=gnd_nets[0], size_mm=via_size_mm,
+                          drill_mm=via_drill_mm, mounting_holes=mounting_holes)
     if style == "targeted":
         return _targeted_stitch_vias(
             circuit, gnd_nets[0], gid, pour_outlines, report,
             rect=(x0, y0, x1, y1), pitch_mm=pitch_mm, via_size_mm=via_size_mm,
             via_drill_mm=via_drill_mm, keepout_mm=keepout_mm,
             via_pitch_mm=via_pitch_mm, grid_clear=_clear, drilled=drilled,
-            keepouts=keepouts, priority_refs=priority_refs, on_board=on_board)
+            keepouts=keepouts, priority_refs=priority_refs, on_board=on_board, room=room)
 
-    vias: list[str] = []
+    points, candidates = _grid_points((x0, y0, x1, y1), pitch_mm, _clear, pour_outlines, room)
+    report.update(_stitch_report(gnd_nets[0], pour_outlines, candidates, len(points)))
+    room.report(report)
+    return [_emit_via(gid, px, py, size_mm=via_size_mm, drill_mm=via_drill_mm)
+            for px, py in points]
+
+
+def _grid_points(rect, pitch_mm: float, clear, pour_outlines, room: HoleRoomLedger
+                 ) -> tuple[list[tuple[float, float]], int]:
+    """``(points, candidates)`` of the ``"grid"`` style, centred in ``rect`` so it is
+    deterministic and symmetric. A point refused beside a hole is no candidate: it is in
+    ``room``'s own list."""
+    x0, y0, x1, y1 = rect
+    points: list[tuple[float, float]] = []
     candidates = 0
-    # Centre the grid in the inset rect so it's deterministic + symmetric.
     nx = max(1, int((x1 - x0) / pitch_mm) + 1)
     ny = max(1, int((y1 - y0) / pitch_mm) + 1)
     ox = x0 + ((x1 - x0) - (nx - 1) * pitch_mm) / 2.0
@@ -365,14 +383,16 @@ def _generate_stitch_vias(
     for i in range(nx):
         for j in range(ny):
             px, py = ox + i * pitch_mm, oy + j * pitch_mm
-            if not _clear(px, py):
+            if not clear(px, py):
+                continue
+            joins = _joins_two_pours(pour_outlines, px, py)
+            if joins and not room.takes(px, py):
                 continue
             candidates += 1
-            if _joins_two_pours(pour_outlines, px, py):
-                vias.append(_emit_via(gid, px, py, size_mm=via_size_mm,
-                                      drill_mm=via_drill_mm))
-    report.update(_stitch_report(gnd_nets[0], pour_outlines, candidates, len(vias)))
-    return vias
+            if joins:
+                points.append((px, py))
+    return points, candidates
+
 
 
 def _circuit_pad_boxes(circuit: CircuitSpec) -> list[tuple]:
@@ -442,6 +462,7 @@ def _emit_wide_net_vias(
     via_drill_mm: float = _STITCH_VIA_DRILL_MM,
     clearance_mm: float = 0.2,
     declined: list | None = None,
+    board=None,
 ) -> list[str]:
     """Phase 17 F2 — emit the bridging vias for each ``inner_layer`` wide net,
     in the same one-call ``build_pcb`` pass that pours the F.Cu + inner islands.
@@ -462,7 +483,8 @@ def _emit_wide_net_vias(
     against every other net's pad (ring + ``clearance_mm``); the first ``min_vias``
     that clear are emitted, in pad order, and one that does not is never shrunk —
     it is left out and recorded in ``declined`` (net, position, the pads in the
-    way and the copper gap to each).
+    way and the copper gap to each). One too near a pad's hole for the rules of
+    ``board`` (#904) is left out too, with the rule under ``hole_room``.
     """
     from ..recipes.hot_loop import _via_array_positions  # lazy: avoids import cycle
     vias: list[str] = []
@@ -474,17 +496,22 @@ def _emit_wide_net_vias(
             continue
         pts = _net_pad_world_positions(circuit, net)
         want, placed = int(spec.get("min_vias") or 2), 0
+        room = HoleRoomLedger(circuit, board, net=net, size_mm=via_size_mm,
+                              drill_mm=via_drill_mm,
+                              mounting_holes=board.mounting_holes if board else None)
         for (x, y) in _via_array_positions(pts, max(want, len(pts))):
             if placed >= want:
                 break
             conflicts = _wide_via_conflicts(boxes, net, x, y, via_size_mm=via_size_mm,
                                             clearance_mm=clearance_mm)
-            if conflicts:
+            bad = None if conflicts else room.misfit(x, y)
+            if conflicts or bad:
+                why = ({"reason": "pad_clearance", "clearance_mm": clearance_mm,
+                        "conflicts": conflicts} if conflicts
+                       else {"reason": "hole_room", "hole_room": bad})
                 if declined is not None:
-                    declined.append({
-                        "net": net, "at_mm": [round(x, 4), round(y, 4)],
-                        "via_size_mm": via_size_mm, "reason": "pad_clearance",
-                        "clearance_mm": clearance_mm, "conflicts": conflicts})
+                    declined.append({"net": net, "at_mm": [round(x, 4), round(y, 4)],
+                                     "via_size_mm": via_size_mm, **why})
                 continue
             placed += 1
             vias.append(_emit_via(nid, x, y, size_mm=via_size_mm,

@@ -299,7 +299,7 @@ def generate_antenna_keepout(
     net reaches into the area (and ``write_dru`` is on). KiCad 10.0.4 on holds
     the zone's own ``tracks not_allowed`` against every net, feed included, so
     then the zone allows tracks and the DRU rule alone bars the others (#100);
-    a warning says so. A router that reads only the zone loses that hint. Pass
+    a warning says so. ``autoroute`` still gives its routers the area shut. Pass
     ``tracks="not_allowed"`` to keep it regardless.
     """
     pcb_path = Path(pcb_path).resolve()
@@ -455,8 +455,8 @@ def _keepout_zone(name: str, rect: tuple, layers: list[str], flags: dict, *,
             f"tracks of {open_tracks_for} enter the area, so the zone allows tracks "
             f"and the .kicad_dru rule bars every other net's: KiCad 10.0.4 on holds "
             f"a keep-out zone's own 'tracks not_allowed' against the antenna feed "
-            f"too. A router that reads only the zone (Freerouting) no longer "
-            f"sees it as a track keep-out; DRC still does")
+            f"too. autoroute still gives its routers the area shut; a router started "
+            f"from KiCad reads only the zone and is not kept out. DRC still reports it")
     zone = _emit_keepout_zone(
         name,
         [(rect[0], rect[1]), (rect[2], rect[1]),

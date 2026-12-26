@@ -26,11 +26,11 @@ a warning names the rules that look like an earlier build's.
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 from collections.abc import Callable
 from pathlib import Path
 
+from .board_record import read_record, write_record
 from .component_hole_rule import _FIGURES as _HOLE_RULES
 from .dru_owned_rule import HEADER, _read, _write, rule_spans, without
 from .own_npth_rule import own_npth_blocks
@@ -53,38 +53,22 @@ def rule_names(text: str) -> list[str]:
     return [a or b for a, b in _NAME.findall(_COMMENT.sub("", text))]
 
 
-def _record_path(pcb: Path) -> Path:
-    return pcb.with_name(f"{pcb.stem}.kicad_mcp.board.json")
-
-
-def _record(pcb: Path) -> dict:
-    try:
-        data = json.loads(_record_path(pcb).read_text())
-    except (OSError, ValueError):
-        return {}
-    return data if isinstance(data, dict) else {}
-
-
 def _note_pending(pcb: Path, blocks: list[str]) -> None:
     """Add ``blocks`` to the rules a build in progress has put, or is about to put, in the
     ``.kicad_dru``. The rest of the record stays the last finished build's, a missing
     ``dru_rules`` included. The file is replaced whole: a stop here costs nothing of it."""
-    record = _record(pcb)
+    record = read_record(pcb)
     had = record.get(_PENDING) or []
     now = list(dict.fromkeys([*had, *blocks]))
-    if now == had:
-        return
-    path = _record_path(pcb)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps({**record, _PENDING: now}, indent=2, sort_keys=True) + "\n")
-    tmp.replace(path)
+    if now != had:
+        write_record(pcb, {**record, _PENDING: now})
 
 
 def note_rewritten(pcb: Path | str, rewrite: Callable[[str], str]) -> None:
     """Call before a build rewrites its own rules in the ``.kicad_dru`` (the new name of a
     net): the rules in progress are then known in both forms."""
     pcb = Path(pcb)
-    _note_pending(pcb, [rewrite(b) for b in _record(pcb).get(_PENDING) or ()])
+    _note_pending(pcb, [rewrite(b) for b in read_record(pcb).get(_PENDING) or ()])
 
 
 def _untouched(record: dict, dru: Path) -> bool:
@@ -131,7 +115,7 @@ def write_build_rules(pcb: Path | str, blocks: list[str],
     messages go into ``result["warnings"]``."""
     pcb = Path(pcb)
     dru = pcb.with_suffix(".kicad_dru")
-    text, record = _read(dru), _record(pcb)
+    text, record = _read(dru), read_record(pcb)
     fresh = HEADER + "".join(b + "\n" for b in blocks)
     known = record.get("dru_rules")
     if text is None:
@@ -178,3 +162,37 @@ def rules_left(dru: Path | str | None, blocks: list[str]) -> list[str]:
     """Those of ``blocks`` that are in the finished ``dru``: what the build records."""
     text = _read(Path(dru)) if dru else None
     return [b for b in dict.fromkeys(blocks) if text and rule_spans(text, [b])]
+
+
+def users_rules(pcb: Path | str) -> str:
+    """The text of the ``.kicad_dru`` beside ``pcb`` without the rules a build wrote; empty
+    when there is no file. A routed copy has its board's rules but not its record, so the
+    record of the board it was routed from counts too."""
+    from silkrein.core.schematic import schematic_candidates
+
+    dru = Path(pcb).with_suffix(".kicad_dru")
+    text = _read(dru)
+    if text is None:
+        return ""
+    records = [read_record(origin) for origin in schematic_candidates(pcb)]
+    if ("dru_rules" not in records[0] and _untouched(records[0], dru)
+            and _all_named_by_a_build(text)):
+        return ""                       # a build from before the record had the rules
+    blocks = [b for r in records for key in ("dru_rules", _PENDING) for b in r.get(key) or ()]
+    routing, fitted = _own_spans(text, blocks)
+    return without(text, routing + fitted)
+
+
+def carry_build_rules(source_pcb: Path | str, copy_pcb: Path | str) -> None:
+    """Give ``copy_pcb`` (a panel or a coupon, which takes a copy of ``source_pcb``'s
+    ``.kicad_dru``) the record of which of those rules a build wrote, so a reader of the
+    copy does not take the build's rules for the user's (:func:`users_rules`)."""
+    records = [read_record(origin) for origin in _origins(source_pcb)]
+    blocks = [b for r in records for key in ("dru_rules", _PENDING) for b in r.get(key) or ()]
+    if blocks:
+        write_record(copy_pcb, {**read_record(copy_pcb), "dru_rules": list(dict.fromkeys(blocks))})
+
+
+def _origins(pcb: Path | str) -> list[Path]:
+    from silkrein.core.schematic import schematic_candidates
+    return schematic_candidates(pcb)

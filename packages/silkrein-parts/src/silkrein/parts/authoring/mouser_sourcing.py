@@ -294,8 +294,9 @@ def price_bom_mouser(
     the order's leftover. Lines whose stock can't cover the order are flagged
     ``out_of_stock``; MPNs Mouser doesn't return are listed in ``not_found``,
     those whose call failed in ``not_checked``, those with no price in ``unpriced``.
-    An order is for the number as written, but for its case: ``MAX3232ESE`` is not
-    priced as ``MAX3232ESE+``, which a lookup would find.
+    An order is for the maker's number as written, but for its case: ``MAX3232ESE``
+    is not priced as ``MAX3232ESE+``, nor Mouser's own ``595-LM358P`` as ``LM358P``.
+    ``search_part_numbers`` finds both.
 
     ``currency`` (``{"base": "USD", "rates": {"JPY": <USD per JPY>}}``, as in a
     ``triage_parts`` spec) converts every price to the base; an ill-formed one

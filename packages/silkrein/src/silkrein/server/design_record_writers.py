@@ -30,6 +30,7 @@ from silkrein.server.design_record_hooks import (
     KEY,
     _build_entries,
     _drc_outcome,
+    _erc_outcome,
     _not_recorded,
     cleared,
     sheet_record,
@@ -163,19 +164,18 @@ class _Reports:
             return []
         doc = json.loads(report.read_text(encoding="utf-8"))
         return [dr.entry(project, record, path=report, written_by=tool,
-                         outcome=_outcome(record, doc, parity=parity),
+                         outcome=_outcome(record, doc, graded[0], parity=parity),
                          computed_from={"design": design})]
 
 
-def _outcome(record: str, doc: dict, *, parity: bool) -> dict:
+def _outcome(record: str, doc: dict, design: Path, *, parity: bool) -> dict:
     if record == "erc":
         from silkrein.core.erc_severity import erc_completeness
-        got = erc_completeness(doc)
-        return {"errors": got.get("errors"), "clean": got.get("clean")}
+        return _erc_outcome(erc_completeness(doc, design))
 
     class _Drc:
         report = doc
-    out = _drc_outcome(_Drc)
+    out = _drc_outcome(_Drc, design)
     return out if parity else {**out, "parity": None}      # not run: no count, not zero
 
 

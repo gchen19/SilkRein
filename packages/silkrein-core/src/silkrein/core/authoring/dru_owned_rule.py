@@ -16,6 +16,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from .board_record import write_bytes
+
 HEADER = "(version 1)\n"
 
 
@@ -28,7 +30,7 @@ def _read(path: Path) -> str | None:
 
 
 def _write(path: Path, text: str) -> None:
-    path.write_bytes(text.encode("utf-8", "surrogateescape"))
+    write_bytes(path, text.encode("utf-8", "surrogateescape"))
 
 
 def rule_spans(text: str, blocks: list[str]) -> list[tuple[int, int]]:

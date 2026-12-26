@@ -39,6 +39,7 @@ from silkrein.core.analysis.pdn_parse import (
     _parse_at,
 )
 from silkrein.core.arc_geometry import arc_circle
+from silkrein.core.authoring.pad_holes import PadHole, drill_sizes
 from silkrein.core.copper_geometry import _pts as _outline_pts
 
 # BoardUnreadable (the board gave the placement tools nothing to check) is
@@ -98,6 +99,18 @@ class BoardPad:
     mask_sides: tuple[str, ...] = ()
     # The pad as the file has it, for a reader that needs its shape and not a box.
     node: list | None = field(default=None, repr=False, compare=False)
+    #: the hole as drilled, world mm; ``drill_mm`` is a slot's larger axis (#904)
+    hole: PadHole | None = None
+
+    def __post_init__(self) -> None:
+        if self.hole is None and self.drill_mm > 0.0:
+            self.hole = PadHole.round(self.at, self.drill_mm)
+
+    def copper_gap(self, x: float, y: float) -> float:
+        """Distance from ``(x, y)`` to the copper's edge; <= 0 inside it."""
+        r = self.core
+        return math.hypot(max(r[0] - x, 0.0, x - r[2]),
+                          max(r[1] - y, 0.0, y - r[3])) - self.radius
 
     @property
     def copper_local_at(self) -> tuple[float, float]:
@@ -443,6 +456,7 @@ def _read_pad(pad, part: BoardPart, net_names, name_to_id) -> BoardPad | None:
         at=(cx, cy), rect=(sx - ww / 2, sy - wh / 2, sx + ww / 2, sy + wh / 2),
         shape_offset_local=local_off, slot_local=slot,
         local_at=(px, py), local_size=(lw, lh), layers=layers, drill_mm=drill_mm,
+        hole=PadHole.drilled((cx, cy), drill_sizes(pad), prot),
         kind=str(sexpr._sym(pad[2]) or pad[2]),
         pintype=str(sexpr.value_of(pad, "pintype", "") or ""),
         pinfunction=str(sexpr.value_of(pad, "pinfunction", "") or ""),

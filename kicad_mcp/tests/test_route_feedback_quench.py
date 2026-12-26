@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+from silkrein.analysis.analysis.layout_rules import board_keepout_dru_rules
 from silkrein.core import sexpr
 from silkrein.layout.authoring.pcb import quench_board as qb
 
@@ -649,6 +650,34 @@ def test_a_moved_part_leaves_no_old_fill_behind(tmp_path, monkeypatch):
     assert before.decode() == after["kept"]                    # nothing moved: the file as it was
     assert "filled_polygon" not in after["moved"] and after["moved"].count("(polygon") == 2
     assert qb.without_fills(before.decode())[1] == 2
+
+
+def test_an_area_open_to_some_nets_is_shut_for_the_search_alone(tmp_path, monkeypatch):
+    """#897: such a zone stands open and a rule bars the other nets. The router's own call
+    shuts it; the search has to see it shut, and the boards of the loop stay as KiCad grades
+    them."""
+    area = ('\t(zone (net 0) (net_name "") (layers "F.Cu") (uuid "z") (name "ANT")\n'
+            '\t\t(keepout (tracks allowed) (vias allowed) (pads allowed) '
+            '(copperpour not_allowed) (footprints allowed))\n'
+            '\t\t(polygon (pts (xy 1 1) (xy 3 1) (xy 3 3)))\n\t)\n')
+    rules = board_keepout_dru_rules([{"name": "ANT", "allow_nets": ["RF"], "tracks": "not_allowed",
+                                      "vias": "not_allowed", "pads": "not_allowed"}])
+    searched, read = [], q.read_repair_board
+
+    def spy(pcb):
+        got = read(pcb)
+        searched.append(got.placed.keepouts[0].bars)
+        return got
+    monkeypatch.setattr(q, "read_repair_board", spy)
+
+    def relaid(text):
+        (tmp_path / "b.kicad_dru").write_text("(version 1)\n" + "\n".join(rules) + "\n")
+        return text.rstrip()[:-1] + area + ")\n"
+    router = _Router(_summary("A"))
+    res, _before, out = _repair(tmp_path, monkeypatch, router, [2, 1], rounds=1, relaid=relaid)
+    assert res.moved and len(searched) == 2
+    assert all({"tracks", "vias", "pads"} <= set(flags) for flags in searched)
+    assert all("(tracks allowed)" in text for text in (*router.boards, out.read_text()))
 
 
 # --- a board KiCad did not lay out ---------------------------------------------------------

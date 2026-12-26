@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Optional
 
 from silkrein.core.cli import KiCadCli
+from silkrein.core.keepout_zone_flags import shut_during
 from silkrein.core.run_report import read_report
 
 from . import deadline as _dl
@@ -717,7 +718,8 @@ def krt_finish_residual(
                 "finished": False, "pcb_out": str(routed),
                 "final_residual": residual, "needs_placement": [], **res}
 
-    plan, early = _finish_plan(dl, routed, residual, krt, route_nets, krt_options, res)
+    with shut_during(routed, rules_from=src):     # probe the areas the finish will be given
+        plan, early = _finish_plan(dl, routed, residual, krt, route_nets, krt_options, res)
     if early is not None:
         return early
 

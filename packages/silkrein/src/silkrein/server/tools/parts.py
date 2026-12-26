@@ -791,6 +791,10 @@ def price_bom_mouser(
     order per MPN: the cheapest listing whose stock covers the build, minimum
     order included. Lookups are batched ≤10/call.
 
+    ``mpn`` is the maker's order code as written, but for its case. ``MAX3232ESE``
+    when Mouser has ``MAX3232ESE+``, or Mouser's own ``595-LM358P``, comes back in
+    ``not_found``: ``lookup_parts_mouser`` finds both and gives the ``mpn`` to use.
+
     **ToS NOTICE** (§4): the report carries live Mouser price/stock and is
     DISPLAY-ONLY — do NOT write it into a saved spec, a file, or the fab
     package; re-query when you need fresh numbers. (This is the compliant way to

@@ -13,12 +13,14 @@ The verdict is KiCad's DRC, never a router's own summary.
 
 ``verdict`` is ``"pass"`` only when DRC ran and found zero error-severity
 violations, zero unconnected items and zero error-severity schematic-parity
-items, and no check was switched off. When it found none of those but the project set
-a check to ``ignore``, the verdict is ``"incomplete"`` and ``project_ignored_checks``
-names the checks (``core.ignored_checks``; the ones every emitted project ignores do
-not count). Parity *warnings* (``net_conflict``, ``footprint_symbol_mismatch``) are
-counted but do not fail the verdict: every routed fixture in the repo carries
-some, and they say nothing about whether the copper is complete.
+items, and no check was weakened. When it found none of those but the project set a
+check to ``ignore``, lowered one from error to warning, or has a custom rule that does
+either, the verdict is ``"incomplete"`` and ``project_ignored_checks``,
+``project_lowered_checks`` or ``project_weakening_rules`` names it
+(``core.ignored_checks``; what every emitted project carries does not count).
+Parity *warnings* (``net_conflict``, ``footprint_symbol_mismatch``) are counted but do
+not fail the verdict: every routed fixture in the repo carries some, and they say
+nothing about whether the copper is complete.
 
 Default policy is to WARN (the bundle ships, ``ok`` unchanged); ``strict=True``
 turns the same findings into errors, so ``ok`` is ``False`` — the same
@@ -57,8 +59,9 @@ def _unconnected_nets(groups: list[dict]) -> list[str]:
     return sorted(nets)
 
 
-def summarize_drc_report(report: dict) -> dict[str, Any]:
-    """Counts + verdict from a ``kicad-cli pcb drc --format json`` report. Pure."""
+def summarize_drc_report(report: dict, pcb: Path | None = None) -> dict[str, Any]:
+    """Counts + verdict from a ``kicad-cli pcb drc --format json`` report of ``pcb``, whose
+    project and custom rules say what was weakened; without it only the report does."""
     violations = report.get("violations") or []
     unconnected = report.get("unconnected_items") or []
     parity = report.get("schematic_parity") or []
@@ -78,7 +81,7 @@ def summarize_drc_report(report: dict) -> dict[str, Any]:
         "parity_by_type": dict(sorted(Counter(
             str(v.get("type", "?")) for v in parity).items())),
     }
-    ignored = ignored_fields(report)
+    ignored = ignored_fields(report, pcb)
     failed = bool(errors or unconnected or parity_errors)
     # None: nothing looked for open nets, so a count of 0 does not say there are none
     rec["complete"] = (None if not unconnected
@@ -108,8 +111,8 @@ def findings(rec: dict) -> list[str]:
     if rec["parity_error_count"]:
         out.append(f"DRC: {rec['parity_error_count']} schematic-parity "
                    f"error(s) {rec['parity_by_type']} — see drc.json")
-    if rec.get(KEY):
-        out.append(f"DRC: {rec['reason']} — the counts say nothing about them")
+    if rec.get("reason"):
+        out.append(f"DRC: {rec['reason']} — the error count leaves out what they would find")
     return out
 
 
@@ -154,4 +157,4 @@ def board_drc_record(cli: KiCadCli, pcb: Path, sch: Path | None,
     if parity and skipped:   # #194 / SR-2296: parity was dropped
         base = {**base, "command": DRC_COMMAND.replace(" --schematic-parity", ""),
                 "parity_checked": False, "parity_skipped": skipped}
-    return {**base, **summarize_drc_report(report)}
+    return {**base, **summarize_drc_report(report, pcb)}

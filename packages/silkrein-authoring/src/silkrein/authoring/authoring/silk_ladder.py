@@ -44,6 +44,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional, Union
 
+from silkrein.core.authoring.board_record import write_text
 from silkrein.core.authoring.board_spec import FabProfile, get_fab_profile
 from silkrein.layout.authoring.pcb_writer import (
     _REF_CANDIDATE_OFFSETS,
@@ -548,7 +549,7 @@ def resolve_silk_overlaps(
             text = board.text
             for s, e, rep_str in sorted(edits, key=lambda x: x[0], reverse=True):
                 text = text[:s] + rep_str + text[e:]
-            pcb_path.write_text(text)
+            write_text(pcb_path, text)
             viols = _silk_violations(pcb_path, kicad_cli, tmp, str(iterations))
 
         # Final accounting off the file as shipped.

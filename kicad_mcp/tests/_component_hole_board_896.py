@@ -39,8 +39,8 @@ class _Nets:
 
 
 def _pad(num: str, kind: str, x: float, y: float, size: tuple, layers: str, net: str,
-         drill: float = 0.0) -> str:
-    hole = f"(drill {drill:g}) " if drill else ""
+         drill: float | str = 0.0) -> str:
+    hole = f"(drill {drill}) " if drill else ""
     return (f'\t\t(pad "{num}" {kind} (at {x:g} {y:g}) (size {size[0]:g} {size[1]:g}) {hole}'
             f'(layers {layers}) {net} (uuid "{_uuid()}"))')
 
@@ -85,7 +85,7 @@ def _far_ends(net) -> list[str]:
 
 
 def pin_board(path: Path, profile: str, *, cap: bool = False, gap: float = GAP,
-              pin_drill: float = 1.2) -> Path:
+              pin_drill: float | str = 1.2) -> Path:
     net = _Nets()
     layers = COPPER[LAYERS[profile]]
     half = SITE - DRILL / 2 - gap

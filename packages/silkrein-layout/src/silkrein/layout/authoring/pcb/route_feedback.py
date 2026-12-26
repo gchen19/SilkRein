@@ -30,11 +30,12 @@ from __future__ import annotations
 import re
 import tempfile
 import time as _time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Optional
 
 from silkrein.core.drc import carry_project
+from silkrein.core.keepout_zone_flags import shut_during
 from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend, diagnose_routability
 
 from ..pcb_writer import CircuitSpec, PartSpec
@@ -64,6 +65,8 @@ class _ProbeRules:
     grid_mm: float = _PROBE_GRID_MM
     clearance_mm: float = _PROBE_CLEARANCE_MM
     track_mm: float = _PROBE_TRACK_MM
+    #: the board the probed text came from: its rules say which keep-outs KRT gets shut
+    rules_from: Path | None = None
 
 
 def _resolve_probe_rules(circuit: CircuitSpec) -> _ProbeRules:
@@ -372,10 +375,11 @@ def _probe_text(text: str, work_dir: Path, tag: str, route_nets,
                 backend, rules: "_ProbeRules") -> tuple[_Probe, Path]:
     pcb = work_dir / f"{tag}.kicad_pcb"
     pcb.write_text(text)
-    diag = diagnose_routability(
-        pcb, route_nets=route_nets, grid_step=rules.grid_mm,
-        clearance=rules.clearance_mm, track_width=rules.track_mm,
-        backend=backend)
+    with shut_during(pcb, rules.rules_from):
+        diag = diagnose_routability(
+            pcb, route_nets=route_nets, grid_step=rules.grid_mm,
+            clearance=rules.clearance_mm, track_width=rules.track_mm,
+            backend=backend)
     # ``ok`` is the key that says a census EXISTS; ``available`` only says a KRT
     # checkout is installed (SR-1584 — the same distinction SR-1578 fixed in the
     # placement-fidelity grader, and the one
@@ -483,7 +487,7 @@ def refine_pcb_by_routability(
     by_ref = {p.ref: p for p in circuit.parts}
     board_names = followed_names(circuit, pcb)
     outline = _outline_from_text(text, positions)
-    probe_rules = _resolve_probe_rules(circuit)
+    probe_rules = replace(_resolve_probe_rules(circuit), rules_from=pcb)
     probe_rules_d = {
         "grid_mm": probe_rules.grid_mm,
         "clearance_mm": probe_rules.clearance_mm,
