@@ -131,7 +131,8 @@ scoring rule.** (10) Nine of the ten are power flags. The pipeline puts all nine
 anchor: seven through `flags.py:69` and `pwr_flag_unstack.py:298`, and two probably through
 `glue_stages_hygiene.py:996` (read, not traced). The tenth, F062, is a label beside the empty corner of a
 round transistor symbol. On 47 hand-finished reference sheets, 90 of 101 flags stand alone. Moving
-seven of the pipeline's nine removed their seven failures at no cost.
+seven of the pipeline's nine removed their seven failures at no cost. The flag placement was found by the
+refuter; no second agent has checked that half.
 
 **9. Leftover sheet names turn H's ground into 48 labels. Confirmed as one of two joint causes; a
 pipeline defect.** (3) The sheet is drawn flat, but the spec still names sheets, so ground counts as
@@ -186,12 +187,34 @@ F069 is in the same position, between 6A and `label_uncross`.
 - **8C. "Labels made after routing cannot be reserved for."** They can: a guess of one label at each pin
   of the net removes all three failures.
 
+## Issues, and a second look on newer code
+
+| cause | issue |
+|---|---|
+| 1 footprint check | #909 |
+| 2 M2 too slow | #910 |
+| 3 unnumbered pins | #911 |
+| 4 shield pin S1 or SH | #912 |
+| 4b wire across pins | #913 |
+| 5 one global label per net | #159, already open; measurements added there |
+| 6A horizontal pass | #914 |
+| 7 power flags on another mark | #915 |
+| 9 leftover sheet names | #916 |
+| 10 label on a small resistor | #917 |
+
+Before these were filed, S, M1, L and H were built once more on `main` at `bad76ec1`, 135 commits later.
+Every outcome and every count was the same; the sheets of M1 and H were byte-identical. S was laid out a
+little differently, with the same two overlaps. M2 was not built again. This is not part of the benchmark
+result.
+
 ## Seen on the way, not tested as causes
 
-- The build's tool text says a footprint refusal names every bad part. It names only the first.
+- The build's tool text says a footprint refusal names every bad part. It names at most the first, and for
+  a name that does not resolve no part at all.
 - `KICAD_FOOTPRINT_DIR` takes one directory. Two are ignored without a message.
 - Seven of H's net names contain a slash. KiCad's parity check still reports them as different on the
-  schematic and the board (`LED Driver/PWM1` against `LED Driver{slash}PWM1`).
+  schematic and the board (`LED Driver/PWM1` against `LED Driver{slash}PWM1`): 14 of H's 56 name
+  conflicts. The other 42 are ground, renamed by cause 9.
 - With U8's pins numbered and the footprint check off, L does build, in 544 s: same circuit as an
   original numbered the same way, 0 new errors, 33 new warnings, overlaps 14 -> 34, crossings 0 -> 1.
 
