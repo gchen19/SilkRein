@@ -156,9 +156,23 @@ def _behind(case: Case, entry: dict) -> str:
               for d, a in lost if d > 1][:3]
         return sentence(f"Scores {row['score']:.3g} against {top['score']:.3g} for {name}"
                         + (f"; behind on {listed(on)}" if on else ""))
-    return sentence(f"{listed(row['dominated_by'])} "
-                    f"{'is' if len(row['dominated_by']) == 1 else 'are each'} at least as good "
-                    f"on every attribute and better on one")
+    return _dominated(case, row)
+
+
+def _dominated(case: Case, row: dict) -> str:
+    """Pareto: which parts are no worse, and on what. An attribute that counts as missing was
+    not compared, and a value that was set aside is no better or worse than theirs (#927).
+    What no part states is left out."""
+    who = (f"{listed(row['dominated_by'])} "
+           f"{'is' if len(row['dominated_by']) == 1 else 'are each'} at least as good on every "
+           f"attribute")
+    left = {a: x for a, x in row["attributes"].items() if x["missing"]
+            and not all(r["attributes"][a]["missing"] for r in case.rows.values())}
+    if not left:
+        return sentence(f"{who} and better on one")
+    out = [f"{low(a)} ({x['value']}, {x['note']})" if "note" in x else f"{low(a)} (unknown)"
+           for a, x in left.items()]
+    return sentence(f"{who} that was compared. Not compared: its {listed(out)}")
 
 
 def _verb(why: str) -> str:

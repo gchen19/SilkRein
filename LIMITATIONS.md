@@ -4098,6 +4098,16 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   before 5 µV at 25 °C. A condition that is only another one (an offset at 5 V for your 3.3 V)
   moves no value back; the reason then says that the conditions differ. `weighted` and
   `pareto` count the flattered value as missing beside one that is not.
+- **A figure given at another condition still ranks after one given at yours (#590, #927).** That
+  can put a worse part first. Where nothing says that the other condition flatters the figure,
+  `warnings` names the part, both numbers and the field; look the figure up at your operating point.
+  A `pareto` reason lists what was not compared. An op-amp's supply current at a higher supply
+  counts as an upper bound for a lower one, and one at a lower supply as flattered. That is an
+  assumption about amplifiers, not read from the part's curves, and it is not made for a regulator
+  (more current near dropout) or a converter (less at a higher input).
+- **Without any price, stock or minimum order nothing is said of quantities (#928).**
+  `price_basis.basis` is then `none`. If one candidate has such a figure, the check runs for all, and
+  the parts without one count as unknown.
 - **A linear regulator is held to the room it has (#814).** A listed dropout larger than the
   lowest input less the output makes it `marginal`, also where the dropout is given for more
   load than yours: it is less at yours, but by how much is not estimated. Where the dropout is

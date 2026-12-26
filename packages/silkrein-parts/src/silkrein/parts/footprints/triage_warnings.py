@@ -10,8 +10,15 @@ from silkrein.parts.footprints.triage_conditions import (
     span_text,
 )
 from silkrein.parts.footprints.triage_directions import RAIL_FIELDS
+from silkrein.parts.footprints.triage_evidence import evidence
 from silkrein.parts.footprints.triage_fit import conditions, is_typical
 from silkrein.parts.footprints.triage_model import PartRequirement
+from silkrein.parts.footprints.triage_ranking import (
+    _fmt_axis,
+    _priority_component,
+    _rank_key,
+    _unknown_axis,
+)
 from silkrein.parts.footprints.triage_units import Quantity, _same
 
 
@@ -107,6 +114,43 @@ def condition_warnings(req: PartRequirement, entries: list[dict],
         if below and len(below) < sum(field in e["fields"] for e in entries):
             out.append(f"{field} is negative for {', '.join(below)} and positive for the "
                        f"others: the ranking mixes regulators for negative and positive rails")
+    return out
+
+
+def _set_aside(req: PartRequirement, best: dict, other: dict, axis: str) -> bool:
+    """Does ``other`` have the better figure on ``axis``, one that ranks back only because it
+    is given at another condition, which nobody can say flatters it?"""
+    if evidence(axis, best) or evidence(axis, other) != 1 or _unknown_axis(axis, req, best) \
+            or _unknown_axis(axis, req, other):
+        return False
+    ours, theirs = (_priority_component(axis, req, e["candidate"], e["fields"])
+                    for e in (best, other))
+    return theirs < ours
+
+
+def set_aside_warnings(req: PartRequirement, survivors: list[dict], winners: list[str],
+                       axes: list[str], ranking: str) -> list[str]:
+    """Name each part that has a better figure than a best one and comes after it because
+    that figure is not given at the operating point (#927). Where the priorities decide in
+    turn, only the one that decided counts."""
+    top = [e for e in survivors if str(e["candidate"].get("mpn") or "") in winners]
+    out = []
+    for other in survivors:
+        if other in top:
+            continue
+        for best in top:
+            if best["evaluation"].tier != other["evaluation"].tier:
+                continue
+            looked = axes
+            if ranking == "lexicographic":
+                keys = zip(axes, _rank_key(best, axes, req)[1:], _rank_key(other, axes, req)[1:],
+                           strict=False)
+                looked = [a for a, x, y in keys if x != y][:1]
+            out += [f"{a}: {other['candidate'].get('mpn') or '?'} has the better figure, "
+                    f"{_fmt_axis(a, other)} against {_fmt_axis(a, best)}, and comes after "
+                    f"{best['candidate'].get('mpn') or '?'} because it is not given at the "
+                    f"operating point: look it up there before you decide"
+                    for a in looked if _set_aside(req, best, other, a)]
     return out
 
 
