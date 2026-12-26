@@ -60,6 +60,7 @@ from silkrein.core.analysis.pdn_parse import (
     _parse_keepouts,
     _parse_zones,
     _rotate,
+    keepouts_with_rules,
     zone_copper_polygons,
 )
 from silkrein.core.authoring.hole_room import dru_minima, takes_a_lead
@@ -338,7 +339,8 @@ class SiteChecker:
                     self.pours.setdefault(ly, []).append(z.outline)
             elif unfilled_pours_block or z.fills:
                 self._read_foreign_zone(z, id_to_name.get(z.net_id) or None)
-        self.keepouts = [k for k in _parse_keepouts(doc, self.order) if k.blocks_vias]
+        self.keepouts = [k for k in keepouts_with_rules(_parse_keepouts(doc, self.order), pcb_path)
+                         if k.blocks_vias]
         board = read_board_copper(pcb_path)
         self.outline = board.outline_loops if board.outline_closed else []
         self.outline_edges = [(lp[i], lp[(i + 1) % len(lp)])

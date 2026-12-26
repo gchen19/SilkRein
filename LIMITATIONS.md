@@ -1867,6 +1867,18 @@ is brittle, and what to revisit.
   `dsn_si.rewrite_board_keepouts` re-emits the region minus a corridor per
   invited net. Enforcement is unchanged — the `.kicad_dru` `insideArea` rule
   still bars every other net from the whole region.
+- **A keep-out with `allow_nets` has an open zone on disk** (#897, measured on
+  KiCad 10.0.9). KiCad 10.0.4 and later hold a zone's own `not_allowed` flags
+  against every net, and no rule lifts them off a track (a `(severity ignore)`
+  rule excuses a via only). So a build sets the track / via / pad flags its
+  `.kicad_dru` rule covers to `allowed`; the rule alone bars the other nets.
+  Three things follow. The board needs its `.kicad_dru` beside it: without it
+  nothing bars the other nets. `autoroute`, KRT and the external routers are given
+  the zone shut (`core/keepout_zone_flags.py`), so only Freerouting, through its
+  corridor, can take the allowed net in, and that corridor is open to any net
+  (DRC reports one that uses it). A router started from KiCad itself sees no track
+  keep-out. An area named `A` or `B` stays shut: `insideArea('A')` means the item
+  under test in KiCad's rule language, so its rule never fires.
 - **Freerouting 2.2.4 cannot re-route a board that already carries routing**
   (SR-1724 / SR-307, measured 2026-09-27 on `solar_charger`). While inserting a new
   connection, `BasicBoard.normalize_traces` → `PolylineTrace.combine` →

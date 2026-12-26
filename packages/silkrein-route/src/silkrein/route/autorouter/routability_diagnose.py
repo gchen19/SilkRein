@@ -12,6 +12,8 @@ import time
 from pathlib import Path
 from typing import Optional
 
+from silkrein.core.keepout_zone_flags import shut_copy
+
 from . import krt_pth_layers
 from .routability_backend import (
     KiCadRoutingToolsBackend,
@@ -370,7 +372,8 @@ def _probe_once(pcb: Path, backend: KiCadRoutingToolsBackend, *, route_nets,
                 confirm=(None, None)) -> dict:
     """One KRT run. ``{"summary", "failed", "plane", "elapsed_s"}`` or
     ``{"error": {...}}`` with the keys the caller reports."""
-    with tempfile.TemporaryDirectory(prefix="kicad_mcp_routability_") as td:
+    with (tempfile.TemporaryDirectory(prefix="kicad_mcp_routability_") as td,
+          shut_copy(pcb) as pcb):            # as the routers are given it
         # SR-1756: probe a copy that shows KRT the inner-layer copper of every
         # F&B.Cu through-hole pad; the caller's board is never edited.
         probe_in = Path(pcb)

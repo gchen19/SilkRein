@@ -46,6 +46,7 @@ from typing import Optional
 
 from silkrein.core import sexpr
 from silkrein.core.drc import stage_design_rules
+from silkrein.core.keepout_zone_flags import reopen_areas, shut_areas, shut_copy
 
 from .dsn_si import FixedVia, FixedWire
 from .routability import _find_krt_dir, _find_krt_python, _resolve_script
@@ -280,10 +281,11 @@ def generate_fanout(
     seg_before = set(_parse_segments(in_text, id2name))
     via_before = set(_parse_vias(in_text, id2name))
 
-    with tempfile.TemporaryDirectory(prefix="kicad_mcp_fanout_") as td:
+    with (tempfile.TemporaryDirectory(prefix="kicad_mcp_fanout_") as td,
+          shut_copy(pcb) as shut_pcb):
         out_pcb = Path(td) / f"{pcb.stem}.fanout.kicad_pcb"
         cmd = [
-            kpy, str(script), str(pcb), str(out_pcb),
+            kpy, str(script), str(shut_pcb), str(out_pcb),
             "--inner-layer", inner_layer, "--surface", surface,
             "--via-size", str(via_size), "--via-drill", str(via_drill),
             "--stub-width", str(stub_width), "--clearance", str(clearance),
@@ -462,6 +464,7 @@ def fanout_then_krt(
         # .kicad_dru would change what the routed board is graded against.
         stage_design_rules(staged, rules_from=pcb, exts=(".kicad_pro",))
         stage_design_rules(out_pcb, rules_from=pcb, exts=(".kicad_pro",))
+        shut = shut_areas(staged, rules_from=pcb)      # no .kicad_dru beside KRT's board
         if fo.ok and fo.copper:
             stamp_fanout_file(staged, fo.copper)
         # route_pcb otherwise forces a 0.05 mm grid + 8 rip-ups, ~4x slower —
@@ -471,5 +474,6 @@ def fanout_then_krt(
         backend = KiCadRoutingToolsBackend(krt_dir=krt_dir, python=krt_python)
         br = backend.route_pcb(staged, out_pcb, nets=nets, options=opts,
                                timeout_s=timeout_s)
+        reopen_areas(out_pcb, shut)
     return {"ok": br.ok, "pcb_out": str(out_pcb), "fanout": fo.to_dict(),
             "backend_result": br.to_dict()}
