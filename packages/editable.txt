@@ -2,7 +2,7 @@
 #
 #   pip install -r packages/editable.txt      # run from the repo root
 #
-# pip needs them in one command: they depend on each other and are not on PyPI.
+# pip needs them in one command: they depend on each other, at versions PyPI may not have yet.
 -e ./packages/silkrein
 -e ./packages/silkrein-analysis
 -e ./packages/silkrein-authoring

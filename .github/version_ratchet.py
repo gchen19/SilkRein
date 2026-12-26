@@ -13,8 +13,9 @@ script checks the parts of it that the files can show:
     else of the ``silkrein-*`` kind;
   * ``kicad-mcp`` (``kicad_mcp/pyproject.toml``) carries the release version;
   * against the merge base (packages new on this branch are skipped): no version
-    went down, and when any package's version changed, the release bumped by at
-    least the same significance (breaking > addition > fix).
+    went down (but for :data:`FIRST_RELEASE`), and when any package's version
+    changed, the release bumped by at least the same significance (breaking >
+    addition > fix).
 
 The files are read with a small regex parser, not ``tomllib``, so the script
 runs on every Python the CI venv might have.
@@ -45,6 +46,11 @@ _PROJECT = re.compile(r"^\[project\]\s*$(.*?)(?=^\[|\Z)", re.MULTILINE | re.DOTA
 _DEPS = re.compile(r"^dependencies\s*=\s*\[(.*?)\]", re.MULTILINE | re.DOTALL)
 _VERSION = re.compile(r"^(\d+)\.(\d+)\.(\d+)")
 _REQ = re.compile(r"^\s*(silkrein(?:-[a-z0-9]+)?)\s*(==|~=)\s*([0-9][0-9.]*)\s*$")
+
+#: The one step down that is allowed (#892): the tree said 0.1.0 before anything was
+#: published, and the first real release follows the 0.0.1 placeholders on PyPI. It
+#: holds only when every package makes it at once.
+FIRST_RELEASE = ("0.1.0", "0.0.2")
 
 FIX, ADDITION, BREAKING = 1, 2, 3
 _LEVEL_NAME = {FIX: "fix", ADDITION: "addition", BREAKING: "breaking"}
@@ -220,8 +226,18 @@ def check_tree(projects: dict[str, Project], legacy: Project | None) -> list[str
     return out
 
 
+def is_first_release(base: dict[str, Project], head: dict[str, Project]) -> bool:
+    """Whether this branch is the :data:`FIRST_RELEASE` step, for every package."""
+    before, after = FIRST_RELEASE
+    return (bool(base) and base.keys() == head.keys()
+            and {p.version for p in base.values()} == {before}
+            and {p.version for p in head.values()} == {after})
+
+
 def check_bumps(base: dict[str, Project], head: dict[str, Project]) -> list[str]:
     """Rules between the merge base and this branch."""
+    if is_first_release(base, head):
+        return []
     out: list[str] = []
     need, why = 0, []
     for name, h in sorted(head.items()):

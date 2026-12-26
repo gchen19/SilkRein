@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kicad-mcp"
-version = "0.1.0"
+version = "0.0.2"
 description = "CLI + MCP automation surface for KiCad: verify, describe, mutate."
 readme = "README.md"
 authors = [{ name = "George Chen", email = "4622700+gchen19@users.noreply.github.com" }]
@@ -14,6 +14,9 @@ authors = [{ name = "George Chen", email = "4622700+gchen19@users.noreply.github
 # project dir; `license-files` cannot reference paths outside it, so the SPDX
 # expression alone carries the metadata here. See ../LICENSE for the text.
 license = "Apache-2.0"
+# `kicad-mcp` on PyPI is somebody else's project. PyPI refuses any upload that
+# carries a "Private ::" classifier, so this folder cannot be published there (#892).
+classifiers = ["Private :: Do Not Upload"]
 requires-python = ">=3.11"
 dependencies = [
     # Capped below 2.0 (issue SR-650). mcp 2.x REMOVED FastMCP — its
