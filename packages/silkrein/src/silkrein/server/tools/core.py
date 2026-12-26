@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
+from silkrein.core.ignored_checks import ignored_fields
 from silkrein.core.legacy_schematic import legacy_erc, legacy_sibling
 from silkrein.fab import fab_drawings, fab_interchange
 from silkrein.server import design_record_hooks, verify_summary
@@ -83,30 +84,30 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
 
     ``project_path``: the .kicad_pro, .kicad_sch or .kicad_pcb.
 
-    ``bring_up`` (#402): boot straps, boot sequence, power cycles, floating control
+    ``bring_up``: boot straps, boot sequence, power cycles, floating control
     pins, voltage mismatches; each with a ``status``, counts, up to 3 ``worst`` rows
     and the ``tool`` with the full result. ``not_assessed`` = nothing recognised to
     check (pins resolve by NAME), not a pass. ``legibility``: LETHAL / HARD counts
     and kinds over every sheet, as ``score_schematic`` with ``lens="eyeball"``.
     Neither changes the ERC / DRC verdict.
 
-    ``max_rows`` (#165, default 5): each violation / unconnected list is cut to
+    ``max_rows`` (default 5): each violation / unconnected list is cut to
     that many rows; ``report.counts`` has the totals (by type, severity, net),
     ``truncated`` / ``omitted`` name what was cut, ``full_report`` the kicad-cli
     JSON files with every row. ``max_rows=0``: both reports complete. Count
     with ``counts``, never ``len()`` of a cut list.
 
-    ``erc_completeness`` (SR-543): KiCad calls ``multiple_net_names`` a *warning*,
-    but it means a declared net was discarded, a short. ``errors`` = KiCad's
-    own errors PLUS every net-merging violation; ``clean`` is false when any exist.
-    Gate on that, not on "zero ERC errors".
+    ``erc_completeness``: KiCad calls ``multiple_net_names`` a *warning*, but a
+    declared net was discarded, a short. ``errors`` = KiCad's own PLUS every
+    net-merging violation; ``clean``: none exist. Gate on that.
+    ``project_ignored_checks``, there and in ``drc``: checks the project set to
+    ignore, so not run: never a pass (``clean`` false).
 
-    A KiCad 5 project (``.pro`` / legacy ``.sch``, or a board with one beside it) is
-    graded too, but kicad-cli 10 links none of its symbols, so its ERC sees only
-    wires (SR-2296): ``erc_completeness.legacy_schematic`` says which violations are
-    import artifacts, and ``trustworthy: false`` that the ERC proves nothing.
-    DRC skips ``--schematic-parity`` there
-    (``drc.parity_skipped``).
+    A KiCad 5 project (``.pro`` / legacy ``.sch``, or a board beside one): kicad-cli
+    10 links none of its symbols, so ERC sees only wires.
+    ``erc_completeness.legacy_schematic``: which violations are import artifacts;
+    ``trustworthy: false``: the ERC proves nothing. DRC skips
+    ``--schematic-parity`` there (``drc.parity_skipped``).
 
     A board with no ``.kicad_pro`` is not graded: ``drc`` is ``{ok: false,
     error: "detached_board", reason}``. Make one with ``ensure_project_file``, or
@@ -145,7 +146,8 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         drc = None
         drc_out = detached_board_result(pcb, exc)
     else:
-        drc_out = drc.to_dict() if drc else {"skipped": "no PCB found"}
+        drc_out = ({**drc.to_dict(), **ignored_fields(read_report(drc))} if drc
+                   else {"skipped": "no PCB found"})
     completeness = (_erc_completeness(read_report(erc)) if erc
                     else {"skipped": "no schematic found"})
     if legacy_diag is not None:

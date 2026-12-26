@@ -26,6 +26,7 @@ from collections.abc import Callable
 from functools import cached_property
 from pathlib import Path
 
+from silkrein.core import ignored_checks
 from silkrein.server import design_review as dr
 from silkrein.server import tool_profiles
 from silkrein.server import verify_summary as vs
@@ -319,6 +320,10 @@ def _unlock(name: str, row: dict, facts: _Facts) -> dict:
     """What row ``name`` waits for: a file, else a call, else its own reason."""
     if missing := _missing_file(name, facts.review):
         return {"file": missing}
+    if ignored_checks.KEY in row:
+        return {"input": "set each of project_ignored_checks back to error or warning in "
+                         "KiCad (Schematic or Board Setup > Violation Severity), then "
+                         "review again"}
     if name in UNLOCK:
         try:
             return UNLOCK[name](facts)

@@ -120,7 +120,7 @@ class FabPackage:
     # no antenna — same convention as ``safety_spacing``.
     antenna_gate: dict | None = None
     # SR-2288 — KiCad DRC of the exported board: error / unconnected / parity
-    # counts and a pass/fail/unchecked ``verdict``. See :mod:`kicad_mcp.fab_drc`.
+    # counts and a pass/fail/incomplete/unchecked ``verdict``. See :mod:`kicad_mcp.fab_drc`.
     drc: dict | None = None
     # What the plot-time zone refill changed versus the fill stored in the board
     # (SR-2309) — :func:`kicad_mcp.zone_refill.refill_delta`, or the reason it was
@@ -833,8 +833,9 @@ def export_fab_package(
     drc --schematic-parity --refill-zones``, zones refilled in memory, the board
     file never saved — writes the report to ``drc.json`` and records the counts
     (errors, unconnected items + their nets, parity) and a ``verdict``
-    (``pass`` | ``fail`` | ``unchecked``) as ``FabPackage.drc`` and the
-    manifest's ``drc`` key. A board with unconnected items or DRC errors gets a
+    (``pass`` | ``fail`` | ``incomplete`` | ``unchecked``) as ``FabPackage.drc`` and
+    the manifest's ``drc`` key. A board with unconnected items, DRC errors or a check
+    its project set to ignore (``project_ignored_checks``; ``incomplete``) gets a
     **warning** naming them; ``strict_drc=True`` makes the same findings
     **errors** (``ok`` False) — the bundle is still written, as with every
     other failed stage.
@@ -1173,7 +1174,8 @@ _CATEGORY_DESCRIPTIONS: dict[str, str] = {
         "KiCad's DRC report of the exported board, from "
         "`kicad-cli pcb drc --schematic-parity --refill-zones`. "
         "manifest.json's `drc` key carries the counts and the verdict: "
-        "`pass` means zero DRC errors and zero unconnected items."
+        "`pass` means zero DRC errors and zero unconnected items, "
+        "`incomplete` the same with a check set to ignore in the project."
     ),
     "meta": (
         "Bundle metadata: manifest.json carries a per-file SHA-256 so "

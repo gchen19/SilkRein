@@ -25,6 +25,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from silkrein.core.ignored_checks import ignored_fields
+
 
 #: ERC violation types that mean two distinct declared nets became one.
 #: Kept narrow on purpose — everything here must be a *merge*, not merely
@@ -82,10 +84,12 @@ def erc_completeness(report: Any) -> dict:
          "kicad_errors": n,      # what KiCad itself called an error
          "net_merges": n,        # promoted — see NET_MERGING_ERC_TYPES
          "net_merge_items": [...],
-         "clean": bool}          # errors == 0
+         "clean": bool}          # errors == 0 and no check switched off
 
     ``clean`` is the value an authoring gate should read. A schematic with a
-    merged net is NOT clean even when ``kicad_errors`` is 0.
+    merged net is NOT clean even when ``kicad_errors`` is 0, and neither is one
+    whose project set a check to ignore: ``project_ignored_checks`` and
+    ``reason`` are then in the result (``core.ignored_checks``).
 
     Anything that is not a kicad-cli ERC report (``None`` from a run that failed,
     a dict with no ``sheets`` list) was not graded: ``clean`` is False, the counts
@@ -106,10 +110,12 @@ def erc_completeness(report: Any) -> dict:
     # A merge KiCad already called an error must not be counted twice.
     promoted = sum(1 for m in merges if m.get("kicad_severity") != "error")
     errors = kicad_errors + promoted
+    ignored = ignored_fields(report)
     return {
         "errors": errors,
         "kicad_errors": kicad_errors,
         "net_merges": len(merges),
         "net_merge_items": merges,
-        "clean": errors == 0,
+        "clean": errors == 0 and not ignored,
+        **ignored,
     }

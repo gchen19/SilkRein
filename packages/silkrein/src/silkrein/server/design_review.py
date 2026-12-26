@@ -14,7 +14,8 @@ Each row is ``{status, findings?, reason?, worst?, tool}``:
   **Never a pass**: a row that did not run is listed, not left out;
 * ``partly_assessed`` — it found nothing, but some of what it looks at could not
   be judged; ``reason`` counts that, and ``unassessed_reasons`` (or
-  ``not_assessed``, for sub-checks) lists it. Never a pass either;
+  ``not_assessed``, for sub-checks) lists it. ERC and DRC are this when the project
+  set a check to ignore: ``project_ignored_checks`` names each. Never a pass either;
 * ``waived`` — one of the two above, and a named person accepted that
   (``design_review_table``); the top-level ``waived`` says who and why;
 * ``failed`` — it raised; ``error`` says what. One check never hides another.
@@ -53,6 +54,7 @@ from silkrein.server.design_review_table import (
     refusal,
     waive,
     with_gaps,
+    with_ignored,
 )
 from silkrein.server.design_review_table import na as _na
 from silkrein.server.design_review_table import row as _row
@@ -92,7 +94,8 @@ def _erc(r: Review) -> dict:
     errors = [v for s in report.get("sheets") or () for v in s.get("violations") or ()
               if v.get("severity") == "error"]
     merges = [m for m in comp["net_merge_items"] if m.get("kicad_severity") != "error"]
-    return _row(comp["errors"], _by_type(errors + merges), net_merges=comp["net_merges"])
+    return with_ignored(_row(comp["errors"], _by_type(errors + merges),
+                             net_merges=comp["net_merges"]), report)
 
 
 def _drc(r: Review) -> dict:
@@ -112,8 +115,9 @@ def _drc(r: Review) -> dict:
     rows = _by_type(errors + parity)
     if unconnected:
         rows.insert(0, {"type": "unconnected_items", "count": unconnected})
-    return _row(len(errors) + len(parity) + unconnected, rows, errors=len(errors),
-                unconnected=unconnected, parity=len(parity))
+    return with_ignored(_row(len(errors) + len(parity) + unconnected, rows,
+                             errors=len(errors), unconnected=unconnected,
+                             parity=len(parity)), rep)
 
 
 def _bring_up(r: Review) -> dict:
