@@ -316,14 +316,22 @@ def _missing_file(name: str, r: dr.Review) -> str | None:
     return "a routed board" if name in _ROUTED and not r.routed() else None
 
 
+_SETUP = "KiCad (Schematic or Board Setup > Violation Severity)"
+#: What undoes each list of ``core.ignored_checks``.
+_RESTORE = {
+    ignored_checks.KEY: f"set each of {ignored_checks.KEY} back to error or warning in {_SETUP}",
+    ignored_checks.LOWERED: f"set each of {ignored_checks.LOWERED} back to error in {_SETUP}",
+    ignored_checks.RULES: f"take the (severity ...) clause off each of {ignored_checks.RULES} "
+                          "in the .kicad_dru",
+}
+
+
 def _unlock(name: str, row: dict, facts: _Facts) -> dict:
     """What row ``name`` waits for: a file, else a call, else its own reason."""
     if missing := _missing_file(name, facts.review):
         return {"file": missing}
-    if ignored_checks.KEY in row:
-        return {"input": "set each of project_ignored_checks back to error or warning in "
-                         "KiCad (Schematic or Board Setup > Violation Severity), then "
-                         "review again"}
+    if weakened := [k for k in _RESTORE if k in row]:
+        return {"input": "; ".join(_RESTORE[k] for k in weakened) + "; then review again"}
     if name in UNLOCK:
         try:
             return UNLOCK[name](facts)

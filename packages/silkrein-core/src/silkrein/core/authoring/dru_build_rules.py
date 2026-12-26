@@ -178,3 +178,22 @@ def rules_left(dru: Path | str | None, blocks: list[str]) -> list[str]:
     """Those of ``blocks`` that are in the finished ``dru``: what the build records."""
     text = _read(Path(dru)) if dru else None
     return [b for b in dict.fromkeys(blocks) if text and rule_spans(text, [b])]
+
+
+def users_rules(pcb: Path | str) -> str:
+    """The text of the ``.kicad_dru`` beside ``pcb`` without the rules a build wrote; empty
+    when there is no file. A routed copy has its board's rules but not its record, so the
+    record of the board it was routed from counts too."""
+    from silkrein.core.schematic import schematic_candidates
+
+    dru = Path(pcb).with_suffix(".kicad_dru")
+    text = _read(dru)
+    if text is None:
+        return ""
+    records = [_record(origin) for origin in schematic_candidates(pcb)]
+    if ("dru_rules" not in records[0] and _untouched(records[0], dru)
+            and _all_named_by_a_build(text)):
+        return ""                       # a build from before the record had the rules
+    blocks = [b for r in records for key in ("dru_rules", _PENDING) for b in r.get(key) or ()]
+    routing, fitted = _own_spans(text, blocks)
+    return without(text, routing + fitted)

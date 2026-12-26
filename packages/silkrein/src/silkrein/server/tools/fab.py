@@ -417,7 +417,7 @@ def export_fab_package(
 
     **KiCad's DRC runs first** (``drc.json``); ``drc`` has counts and a
     ``verdict``: ``pass``, ``unchecked`` (WARNs), ``fail`` or
-    ``incomplete`` (a check set to ignore): WARN, ``strict_drc``: errors.
+    ``incomplete`` (a check turned down): WARN, ``strict_drc``: errors.
 
     P&P drops what the BOM drops (DNP); ``dnp_reconcile``
     names disagreeing refs.

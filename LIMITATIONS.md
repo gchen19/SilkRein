@@ -3462,14 +3462,21 @@ linking requirement → check → evidence. What it cannot do:
   `waived_items`; the connector row itself can still read `pass`. A pin waiver has a reason and a
   source but no name: neither of its two forms asks who gave it. KiCad's own ERC and DRC
   exclusions are not honoured: an excluded error is still a finding of the `erc` or `drc` row.
-- **A weakened ERC or DRC check is only noticed when the project's severities say "ignore"
-  (#838).** `design_review`, `verify` and the fab package's DRC record name such a check in
-  `project_ignored_checks` and do not call the result a pass, except for the checks this tool
-  sets to ignore itself (`project_writer`) and those KiCad 10.0.9 leaves off by default
-  (`core/ignored_checks.py`), `missing_courtyard` among them. ERC and DRC take no waiver, so a
-  review of a project that ignores a check on purpose stays `incomplete`. Two other ways to
-  silence a check still read as a pass: an error lowered to "warning" (only errors are
-  findings), and a `.kicad_dru` rule with `(severity ignore)`.
+- **What counts as a weakened ERC or DRC check, and what is not noticed (#838, #900).**
+  `design_review`, `verify` and the fab package's DRC record do not call a result a pass when
+  the project turned a check off or down, and name what it did: `project_ignored_checks` (set
+  to "ignore"), `project_lowered_checks` (an error in KiCad 10.0.9, a "warning" in the project)
+  and `project_weakening_rules` (a `.kicad_dru` rule with `(severity ignore)`, or with
+  `(severity warning)` where a violation would be an error). A check is named whether or not it
+  found something. Not named: what this tool sets itself (`project_writer`), the rules a build
+  wrote, and what KiCad leaves off by default (`core/ignored_checks.py`), `missing_courtyard`
+  among them. A build's rules are known from its `<name>.kicad_mcp.board.json`: a board copied
+  away without that file has its `pair_gap_*` rule (a warning on purpose) named as the
+  project's. A project last saved by an older KiCad may hold that version's lower default, such
+  as `pth_inside_courtyard`, and is named for it. ERC and DRC take no waiver, so a review of a
+  project that weakens a check on purpose stays `incomplete`. Still read as a pass: a pin
+  conflict lowered in the ERC pin matrix (`erc.pin_map`), and a limit made looser, in the board
+  rules or by a custom rule, instead of a severity.
 - **An `ok` that only means "it ran" is no verdict (#589).** `triage_parts`
   says `ok: true` when every candidate fails; read `selection_ok`, which is
   true when the best part meets every constraint (a marginal one does not).
