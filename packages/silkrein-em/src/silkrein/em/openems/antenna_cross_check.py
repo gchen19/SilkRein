@@ -9,7 +9,9 @@ its match parts, against the one the gate recorded beside the board.
 
 **It is advice.** It reads the gate's two sidecars and writes neither: a verdict's
 ``passed`` cannot move, whatever ``agree`` says. ``agree`` has three values. ``True``:
-every figure is within :data:`TOLERANCE` and :data:`GAMMA_RMS`. ``False``: the resonance
+every figure is within :data:`TOLERANCE` and :data:`GAMMA_RMS`; ``not_compared`` names those
+it says nothing on: a dip or a band edge that a sweep does not have, or an edge too flat
+to place. ``False``: the resonance
 or the complex reflection is not, and nothing known explains it, so look at the rig before
 the board. ``None``: the comparison says nothing, and ``why`` says for what reason, a board
 of a kind the two solvers were never compared on being the usual one.
@@ -117,10 +119,15 @@ def compare_sweeps(gate: tuple, second: tuple, *, f0_hz: float, band_hz: list,
     moved = [_pct(b, a) for a, b, ok in zip(*edges, sharp, strict=True) if ok] if all(edges) else []
     at = [complex(np.interp(f0_hz, f, z.real), np.interp(f0_hz, f, z.imag)) for z in (z_g, z_s)]
     gap = at[1] - at[0]
+    delta_f = _pct(dip_s, dip_g) if dip_g and dip_s else None
+    delta_band = max(moved, key=abs, default=None)
+    skipped = (["delta_band_pct"] if delta_band is None else
+               [f"{end} band edge" for end, ok in zip(("lower", "upper"), sharp, strict=True)
+                if not ok])
     return {
         "compared_hz": [float(lo), float(hi)],
         "f_s11_min_hz": dip_s, "gate_f_s11_min_hz": dip_g,
-        "delta_f_pct": _pct(dip_s, dip_g) if dip_g and dip_s else None,
+        "delta_f_pct": delta_f,
         "s11_rms_db": round(float(np.sqrt(np.mean((s_s - s_g) ** 2))), 2),
         "gamma_rms": round(float(np.sqrt(np.mean(
             np.abs(_gamma(z_s, z0) - _gamma(z_g, z0)) ** 2))), 3),
@@ -128,7 +135,8 @@ def compare_sweeps(gate: tuple, second: tuple, *, f0_hz: float, band_hz: list,
         "band_edges_sharp": sharp,
         "bar_met_by_gate_only": missed[1] and any(sharp),
         "bar_met_by_second_only": missed[0] and any(sharp_s),
-        "delta_band_pct": max(moved, key=abs, default=None),
+        "delta_band_pct": delta_band,
+        "not_compared": [*(["delta_f_pct"] if delta_f is None else []), *skipped],
         "z_at_f0": [round(at[1].real, 1), round(at[1].imag, 1)],
         "delta_z_at_f0": [round(gap.real, 1), round(gap.imag, 1)],
     }
@@ -256,14 +264,15 @@ def antenna_cross_check(pcb_path: str, antenna_ref: str = "AE1",
     and compares the bare antenna (no match parts). It is advice: it never changes the
     recorded verdict and does not clear a board for fab.
 
-    Read ``cross_check.agree``: true = within ``tolerance``; false = the two solvers see
-    different antennas, so check the gate's rig (port, air, boundary, dropped copper)
-    before the board; null = the comparison says nothing, and ``why`` says for what reason
-    (a routed board, a flex film, a slot, loop or patch: no measured comparison of such a
-    board exists; a difference the board's solder mask explains, which EMerge's model does
-    not have; a level or band edge that a few ohms moved; or a gate run that is itself
-    void, see ``gate_rig_reasons``). ``agree`` is not ``gate_passed``, and ``ok`` only says
-    that it ran. A MUR boundary at the gate's own air margin is not seen (LIMITATIONS.md).
+    Read ``cross_check.agree``: true = every figure compared is within ``tolerance``
+    (``not_compared`` names the others); false = the two solvers see different antennas, so
+    check the gate's rig (port, air, boundary, dropped copper) before the board; null = the
+    comparison says nothing, and ``why`` says for what reason (a routed board, a flex film,
+    a slot, loop or patch: no measured comparison of such a board exists; a difference the
+    board's solder mask explains, which EMerge's model does not have; a level or band edge
+    that a few ohms moved; or a gate run that is itself void, see ``gate_rig_reasons``).
+    ``agree`` is not ``gate_passed``, and ``ok`` only says that it ran. A MUR boundary at
+    the gate's own air margin is not seen (LIMITATIONS.md).
 
     ``cross_check``: ``delta_f_pct`` (|S11| minimum), ``delta_band_pct`` (edges at the bar),
     ``s11_rms_db`` and ``gamma_rms`` (the reflection, in dB and complex), ``z_at_f0``,
