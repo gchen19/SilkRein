@@ -27,7 +27,7 @@ Default-off: with no fine-pitch parts (or KRT unavailable) the fanout is a no-op
 and the route is byte-identical to FR-only.
 
 **Served by the pinned fork line (SR-1609).** ``qfp_dogbone_fanout.py`` is a
-SilkRein fork tool upstream never shipped; the pinned ``silkroute-0.22.1``
+SilkRein fork tool upstream never shipped; the pinned ``silkroute-<version>``
 carries it in ``py_tools/``. Against an unported upstream checkout
 :func:`fanout_prepass` returns ``ok=False`` with a reason and the route proceeds
 FR-only. The ``(type fix)`` survival claim above was verified

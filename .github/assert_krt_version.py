@@ -24,7 +24,7 @@ fails if the answer is anything other than the pinned submodule.
 Usage::
 
     python .github/assert_krt_version.py                  # repo root inferred
-    python .github/assert_krt_version.py --expect 0.25.0  # extra hard pin
+    python .github/assert_krt_version.py --expect X.Y.Z   # extra hard pin
     python .github/assert_krt_version.py --repo-root /path/to/SilkRoute
 
 Exit codes: 0 = the resolved KRT is the pinned submodule; 1 = it is not (or
