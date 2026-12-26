@@ -9,7 +9,7 @@
       "tools": [
         "describe_schematic", "score_schematic", "refine_region", "move_symbol",
         "check_placement", "board_summary", "describe_net",
-        "autoroute", "explain_route", "patch_route", "list_unrouted_nets", "route_planes",
+        "autoroute", "route_with_intent", "explain_route", "patch_route", "list_unrouted_nets", "route_planes",
         "search_kicad_library", "resolve_circuit_footprints", "fetch_datasheet",
         "list_supply_backends", "find_parts_all", "triage_parts", "compare_solutions",
         "compare_parts", "record_part_selection",

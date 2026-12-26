@@ -164,6 +164,13 @@ def test_design_has_every_tool_the_instructions_name():
     assert named - tool_profiles.tools_of(("design",), MAP)[1] == set()
 
 
+@pytest.mark.parametrize("profile", MAP["profiles"])
+def test_a_profile_that_patches_a_route_can_make_the_record_it_needs(profile):
+    """``patch_route`` refuses a board without the record of ``route_with_intent``."""
+    served = tool_profiles.tools_of((profile,), MAP)[1]
+    assert "patch_route" not in served or "route_with_intent" in served
+
+
 # --- pictures without poppler ----------------------------------------------------
 def _pdf(path: Path, pages: int) -> Path:
     """Blank A5 pages; page 2 has a black square of 72 pt in its lower left corner."""
