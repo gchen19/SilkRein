@@ -16,6 +16,8 @@ shards had failed (the table is on #306):
   there is nothing to select.
 * **Tests that read the whole tree always run** (``TREE_NEEDLES``): ratchets and
   source scans, which any file can break.
+* **A product change runs the tool replay** (``REPLAY``). It calls the server over
+  stdio, so no import leads from a check to the test that would see it change (#903).
 * **Data files** select the test files that name them (``_data_files``).
 * **The test setup itself is ``FULL``** (``SETUP``): dependencies, submodules,
   and the scripts and actions that run the shards.
@@ -54,6 +56,9 @@ EMITTER = re.compile(r"(.*/)?authoring/(sch_gd/|sch/|project_builder)")
 # A test file with one of these reads the source tree, not a module of it.
 TREE_NEEDLES = ("ls-files", "product_tree", "_ratchet.py")
 TREE_GLOB = re.compile(r"""glob\(\s*["'][^"']*\*\.py["']""")
+
+# Replays recorded MCP tool calls on real boards: any product module can change one.
+REPLAY = "tests/test_tool_replay_903.py"
 
 # Directory names too common to say which tests read a file inside them.
 COMMON_DIRS = {"data", "datasets", "docs", "design", "evals", "examples",
@@ -166,7 +171,8 @@ def scope(base: str, head: str) -> list[str] | None:
     costly = expensive_files()
     tree = {t for t, text in texts.items()
             if _is_test_file(t) and t not in costly and reads_the_tree(text)}
-    chosen = set(selected.split()) | data | tree
+    replay = {REPLAY} if any(map(PRODUCT.match, files)) else set()
+    chosen = set(selected.split()) | data | tree | replay
     print(f"scope: {len(chosen)} of {sum(map(_is_test_file, texts))} test files "
           f"({len(selected.split())} by ci_affected.py, {len(data)} by data file, "
           f"{len(tree)} that read the tree)", file=sys.stderr)

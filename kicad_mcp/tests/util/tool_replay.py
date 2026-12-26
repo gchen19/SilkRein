@@ -1,0 +1,277 @@
+"""Replay a fixed list of MCP tool calls and keep what a caller relies on (#903).
+
+:data:`CALLS` are run in order by one real server over stdio, on a fresh copy of a
+committed board. :func:`digest` reduces a result to
+
+* ``outcome``: ``ok``, ``refused`` (the result says ``ok: false``) or ``error``;
+* ``fields``: every path in the JSON with the types found there. A list's items share
+  the path ``[]``, and a key that is data (a net, a refdes) is ``*``;
+* ``verdicts``: the values that decide something: each true/false/null, each status
+  word, and how many findings, errors, violations or warnings there are.
+
+Figures and prose are left out on purpose: a millivolt or a reworded message is no
+break, and the tests of each check hold its figures.
+
+:func:`problems` compares two digests. New fields are allowed. A field, a type or a call
+that is gone, and a verdict that moved, are not. After a change that is meant, from
+``kicad_mcp/``::
+
+    .venv/bin/python -m tests.util.tool_replay          # rewrites goldens/tool_replay/
+
+and read the diff: it is what a user of the tools will notice.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+PKG_DIR = Path(__file__).resolve().parents[2]
+SEEDS = PKG_DIR.parent / "evals" / "fixtures" / "planted_defects"
+GOLDENS = PKG_DIR / "tests" / "goldens" / "tool_replay"
+CALL_TIMEOUT_S = 240
+
+# Filled in per board: the files, and the spec read back from the schematic.
+PCB, SCH, PRO, SPEC = "$pcb", "$sch", "$pro", "$spec"
+
+#: A small spec on KiCad's own footprints, for the checks that read them.
+_DIVIDER = {
+    "parts": [
+        {"ref": "J1", "value": "5V_IN", "footprint":
+         "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+         "symbol": "Connector_Generic:Conn_01x02"},
+        {"ref": "R1", "value": "10k", "footprint": "Resistor_SMD:R_0603_1608Metric",
+         "symbol": "Device:R", "ratings": {"power_w": 0.1}},
+        {"ref": "R2", "value": "10k", "footprint": "Resistor_SMD:R_0603_1608Metric",
+         "symbol": "Device:R", "ratings": {"power_w": 0.1}},
+        {"ref": "C1", "value": "100nF", "footprint": "Capacitor_SMD:C_0603_1608Metric",
+         "symbol": "Device:C", "ratings": {"voltage_v": 16}}],
+    "nets": [
+        {"name": "+5V", "voltage_v": 5.0, "nodes": [["J1", "1"], ["R1", "1"], ["C1", "1"]]},
+        {"name": "MID", "voltage_v": 2.5, "nodes": [["R1", "2"], ["R2", "1"]]},
+        {"name": "GND", "nodes": [["J1", "2"], ["R2", "2"], ["C1", "2"]]}]}
+
+_ISOLATION = {
+    "requirement": {"working_voltage_v": 350, "working_voltage_basis": "vpk",
+                    "min_creepage_mm": 8},
+    "candidates": [{"mpn": "RATED", "type": "digital_isolator", "creepage_mm": 8.0,
+                    "clearance_mm": 8.0, "working_voltage_v": 1414,
+                    "working_voltage_basis": "vpk"},
+                   {"mpn": "UNRATED"}]}
+_BUCK_RAIL = {"net": "VOUT", "source": {"ref": "L1", "pad": "2"}, "rail_voltage_v": 5.0,
+              "max_drop_pct": 2.0, "sinks": [{"ref": "J2", "pad": "1", "current_a": 2.0}]}
+_LOWPASS = {"kind": "lowpass", "family": "butterworth", "topology": "passive_lc",
+            "cutoff_hz": 1e6, "order": 3, "impedance_ohm": 50}
+
+#: What every board is asked. The order matters: ``verify`` and ``design_review`` write
+#: reports beside the board, so they come last.
+COMMON: list[tuple[str, str, dict]] = [
+    ("schematic_to_spec", "schematic_to_spec", {"sch_path": SCH}),
+    ("check_spec", "check_spec", {"spec": SPEC}),
+    *[(t.removesuffix("_tool"), t, {"project_path": PRO}) for t in (
+        "analyze_enable_tree", "analyze_power_tree", "check_floating_pins",
+        "check_pin_voltage_tolerance_tool", "check_power_cycles_tool",
+        "check_strap_conflicts_tool", "check_voltage_mismatch_tool",
+        "derive_boot_sequence_tool", "derive_layout_rules_tool", "describe_schematic",
+        "enhanced_erc_report")],
+    ("score_schematic", "score_schematic", {"sch_path": SCH}),
+    *[(t.removesuffix("_tool"), t, {"pcb_path": PCB}) for t in (
+        "analyze_impedance_tool", "analyze_length_match_tool",
+        "analyze_reference_plane_crossings_tool",
+        "check_ampacity_tool", "check_placement", "check_via_ampacity_tool",
+        "report_board_craft", "report_placement_channels")],
+    *[(t, t, {"pcb": PCB}) for t in (
+        "component_heights", "copper_balance_report", "dft_coverage", "plan_test_points",
+        "safety_spacing_report")],
+    # An argument that does not exist, and a file that does not.
+    ("refuses_unknown_argument", "check_placement", {"pcb_path": PCB, "no_such_argument": 1}),
+    ("refuses_missing_board", "check_ampacity_tool", {"pcb_path": PCB + ".missing"}),
+    ("verify", "verify", {"project_path": PRO}),
+    ("design_review", "design_review", {"project_path": PRO}),
+]
+
+CALLS: dict[str, list[tuple[str, str, dict]]] = {
+    # A 12 V to 5 V, 2 A switcher, so also the calls that need a current.
+    "buck_5v_2a": [
+        ("check_ampacity_2a", "check_ampacity_tool",
+         {"pcb_path": PCB, "net_currents": {"VOUT": 2.0, "VIN": 1.0}}),
+        ("check_via_ampacity_gnd", "check_via_ampacity_tool",
+         {"pcb_path": PCB, "net_currents": {"GND": 2.0}}),
+        ("segment_currents_vout", "segment_currents_tool", {"pcb_path": PCB, "load": _BUCK_RAIL}),
+        ("analyze_pdn_vout", "analyze_pdn_tool", {"pcb_path": PCB, "load": _BUCK_RAIL}),
+        ("analyze_all_power_rails", "analyze_all_power_rails_tool",
+         {"pcb_path": PCB, "currents": {"VOUT": _BUCK_RAIL["sinks"]}}),
+        ("audit_assembly_marks", "audit_assembly_marks", {"pcb": PCB}),
+        ("check_derating", "check_derating_tool", {"spec": _DIVIDER}),
+        ("describe_circuit", "describe_circuit", {"spec": _DIVIDER}),
+        ("select_isolation_barrier", "select_isolation_barrier", _ISOLATION),
+        ("synthesize_filter", "synthesize_filter", {"request": _LOWPASS}),
+        ("calculate_land_pattern", "calculate_land_pattern",
+         {"package": "soic", "lead_span_mm": [5.8, 6.2], "terminal_width_mm": [0.31, 0.51],
+          "terminal_length_mm": [0.4, 1.27], "pitch_mm": 1.27, "pincount": 8,
+          "body_mm": [3.8, 4.0]}),
+        ("list_fab_profiles", "list_fab_profiles", {}),
+        ("list_design_templates", "list_design_templates", {}),
+        ("bom_variants_supported", "bom_variants_supported", {}),
+        *COMMON],
+    # A microcontroller with boot, reset and debug pins.
+    "mcu_blink_swd": [
+        ("check_pinmux", "check_pinmux", {"project_path": PRO}),
+        ("suggest_pin_swaps", "suggest_pin_swaps", {"project_path": PRO}),
+        *COMMON],
+}
+
+# --- the digest -----------------------------------------------------------------
+
+_KEY = re.compile(r"[a-z][a-z0-9_]*")
+_WORD = re.compile(r"[a-z][a-z_ -]{0,30}")
+_STATUS = {"status", "verdict", "result", "outcome", "severity", "state"}
+_COUNTED = {"findings", "errors", "violations", "warnings", "mismatches", "conflicts",
+            "blockers", "not_assessed", "not_checked", "undetermined", "unverified"}
+
+
+def _type(value) -> str:
+    if value is None:
+        return "null"
+    return {bool: "bool", int: "number", float: "number", str: "string", list: "list",
+            dict: "object"}[type(value)]
+
+
+def _walk(value, path: str, exact: str | None, fields: dict[str, set], verdicts: dict) -> None:
+    """``exact`` is the path with its real keys, or None inside a list."""
+    fields.setdefault(path or ".", set()).add(_type(value))
+    key = path.rsplit(".", 1)[-1]
+    if exact is not None:
+        if value is None or isinstance(value, bool) or (
+                key in _STATUS and isinstance(value, str) and _WORD.fullmatch(value)):
+            verdicts[exact] = value
+        elif key in _COUNTED and isinstance(value, list | int):
+            verdicts[exact + "#"] = value if isinstance(value, int) else len(value)
+    if isinstance(value, dict):
+        for k, v in value.items():
+            name = k if _KEY.fullmatch(k) else "*"
+            _walk(v, f"{path}.{name}", None if exact is None else f"{exact}.{k}", fields, verdicts)
+    elif isinstance(value, list):
+        for v in value:
+            _walk(v, f"{path}[]", None, fields, verdicts)
+
+
+def digest(result, is_error: bool = False) -> dict:
+    fields: dict[str, set] = {}
+    verdicts: dict = {}
+    _walk(result, "", "", fields, verdicts)
+    refused = isinstance(result, dict) and result.get("ok") is False
+    return {"outcome": "error" if is_error else "refused" if refused else "ok",
+            "fields": {p: "|".join(sorted(t)) for p, t in sorted(fields.items())},
+            "verdicts": dict(sorted(verdicts.items()))}
+
+
+def _parent(path: str) -> str:
+    return (path[:-2] if path.endswith("[]") else path.rpartition(".")[0]) or "."
+
+
+def problems(want: dict[str, dict], got: dict[str, dict]) -> list[str]:
+    """What a caller of the recorded calls would notice, one line each."""
+    out = []
+    for call, old in want.items():
+        new = got.get(call)
+        if new is None:
+            out.append(f"{call}: not called any more")
+            continue
+        if new["outcome"] != old["outcome"]:
+            out.append(f"{call}: was {old['outcome']}, is {new['outcome']}")
+        for path, types in old["fields"].items():
+            if path not in new["fields"]:
+                # Named once, not again for everything that was inside it.
+                if _parent(path) in new["fields"]:
+                    out.append(f"{call}{path}: field gone")
+            elif lost := set(types.split("|")) - {"null"} - set(new["fields"][path].split("|")):
+                out.append(f"{call}{path}: was {'/'.join(sorted(lost))}, is {new['fields'][path]}")
+        out += [f"{call}{path}: was {value!r}, is {new['verdicts'].get(path, 'absent')!r}"
+                for path, value in old["verdicts"].items()
+                if new["verdicts"].get(path, "absent") != value]
+    return out + [f"{call}: not recorded yet" for call in got.keys() - want.keys()]
+
+
+# --- the replay -----------------------------------------------------------------
+
+def _fill(value, names: dict):
+    if isinstance(value, dict):
+        return {k: _fill(v, names) for k, v in value.items()}
+    if isinstance(value, str):
+        for name, real in names.items():
+            if value == name:
+                return real
+            if isinstance(real, str) and value.startswith(name):
+                return real + value[len(name):]
+    return value
+
+
+def _environment(home: Path) -> dict[str, str]:
+    """The caller's, without its SilkRein settings, supplier keys or caches."""
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("KICAD_MCP_", "SILKREIN_", "MOUSER_", "DIGIKEY_"))}
+    return env | {"PYTHONPATH": str(PKG_DIR), "KICAD_MCP_STALENESS": "0",
+                  "SILKREIN_CERN_LIB": "off", "SILKREIN_CREDENTIALS_DIR": str(home / "none"),
+                  "SILKREIN_MOUSER_RATE_STATE": "off"}
+
+
+async def _replay(board: str, tmp: Path) -> dict[str, dict]:
+    project = tmp / board
+    shutil.copytree(SEEDS / board / "project", project)
+    names: dict = {name: str(next(project.glob(f"*{ext}"))) for name, ext in (
+        (PCB, ".kicad_pcb"), (SCH, ".kicad_sch"), (PRO, ".kicad_pro"))}
+    server = StdioServerParameters(command=sys.executable, args=["-m", "kicad_mcp.server"],
+                                   env=_environment(tmp), cwd=str(tmp))
+    out = {}
+    with (tmp / f"{board}.stderr").open("w") as log:
+        async with stdio_client(server, errlog=log) as (r, w), ClientSession(r, w) as session:
+            await session.initialize()
+            for call, tool, args in CALLS[board]:
+                got = await asyncio.wait_for(
+                    session.call_tool(tool, _fill(args, names)), CALL_TIMEOUT_S)
+                texts = [c.text for c in got.content if c.type == "text"]
+                try:
+                    # A list comes back as one text block per item.
+                    parsed = [json.loads(t) for t in texts]
+                    result = parsed[0] if len(parsed) == 1 else parsed
+                except ValueError:
+                    result = " ".join(texts)
+                out[call] = digest(result, bool(got.isError))
+                if tool == "schematic_to_spec":
+                    names[SPEC] = result["spec"]
+    return out
+
+
+def replay(board: str, tmp: Path) -> dict[str, dict]:
+    """``{call: digest}`` for one board, from a server of its own."""
+    return asyncio.run(_replay(board, tmp))
+
+
+def golden(board: str) -> Path:
+    return GOLDENS / f"{board}.json"
+
+
+def main() -> None:
+    GOLDENS.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="tool_replay_") as td, ThreadPoolExecutor() as pool:
+        for board, got in zip(CALLS, pool.map(lambda b: replay(b, Path(td)), CALLS), strict=True):
+            path = golden(board)
+            if path.is_file():
+                for line in problems(json.loads(path.read_text(encoding="utf-8")), got):
+                    print(f"  {board}: {line}")
+            path.write_text(json.dumps(got, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+            print(f"wrote {path.relative_to(PKG_DIR)}: {len(got)} calls")
+
+
+if __name__ == "__main__":
+    main()

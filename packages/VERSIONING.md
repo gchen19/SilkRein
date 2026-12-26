@@ -68,5 +68,22 @@ package's version, raises the release by the highest bump, updates the `==` pins
   doesn't admit that package's current version;
 * `kicad-mcp`'s version differs from the release version.
 
-The tool-surface half of rule 2 (a removed tool means a minor) is checked by hand in the
-release PR for now; the tool list is the `server_info` / `evals/report.py --coverage` diff.
+The tool-surface half of rule 2 is `.github/tool_surface.py` (#903). `tool_surface.json` is
+the snapshot: every tool with its arguments, types and defaults. The script fails when:
+
+* the snapshot is not what the server serves (`--update` rewrites it);
+* a pull request makes a breaking change, or changes a default, without a reason
+  (`--update --reason "why"`). A renamed argument is breaking: the old name is refused;
+* the release version has moved from the last `v*` tag by less than the changes since then
+  need. `--diff <tag>` lists them, with their reasons, for the changelog.
+
+Two more checks cover what a schema does not say:
+
+* **Results:** `kicad_mcp/tests/test_tool_replay_903.py` calls the tools on two committed
+  boards and compares with what was recorded. A field, a type or a call that is gone fails,
+  and so does a verdict that moved. A new field passes. After a change that is meant, run
+  `.venv/bin/python -m tests.util.tool_replay` from `kicad_mcp/` and read the diff. A moved
+  verdict belongs under **Behaviour changes** (rule 5).
+* **Installs:** `.github/install_matrix.py` installs the wheels on every supported Python, and
+  once with the oldest dependency versions the packages declare. `install-matrix.yml` runs it
+  every night, and a publish workflow can call it.

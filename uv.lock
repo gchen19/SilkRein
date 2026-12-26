@@ -1718,7 +1718,7 @@ requires-dist = [
     { name = "jsonschema", specifier = ">=4.20.0" },
     { name = "kicad-python", marker = "extra == 'ipc'", specifier = ">=0.9.3" },
     { name = "matplotlib", marker = "extra == 'dev'", specifier = ">=3.7" },
-    { name = "mcp", specifier = ">=1.0.0,<2" },
+    { name = "mcp", specifier = ">=1.22.0,<2" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.11" },
     { name = "networkx", specifier = ">=3.0" },
     { name = "numpy", specifier = ">=1.24" },
@@ -4181,7 +4181,7 @@ solids = [
 [package.metadata]
 requires-dist = [
     { name = "anyio", specifier = ">=4.0" },
-    { name = "mcp", specifier = ">=1.0.0,<2" },
+    { name = "mcp", specifier = ">=1.22.0,<2" },
     { name = "silkrein-analysis", editable = "packages/silkrein-analysis" },
     { name = "silkrein-analysis", extras = ["plot"], marker = "extra == 'plot'", editable = "packages/silkrein-analysis" },
     { name = "silkrein-authoring", editable = "packages/silkrein-authoring" },
