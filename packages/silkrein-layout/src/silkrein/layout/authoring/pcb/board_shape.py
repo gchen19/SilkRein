@@ -1,4 +1,4 @@
-"""Where a board with arcs, rounded corners or cutouts has laminate (#705).
+"""Where a board that is not a plain rectangle has laminate (#705, #825).
 
 * :func:`edge_keep` and :func:`off_board_boxes`: for the generators that put copper
   on a board of their own accord (stitching vias, fiducials);
@@ -12,17 +12,24 @@ from collections.abc import Callable
 
 from silkrein.core import sexpr
 from silkrein.core.authoring.outline_shape import (
+    OutlineEdge,
     Pt,
     arc_points,
+    circle_edges,
     circle_polygon,
+    distance_to_edges,
     distance_to_polygon,
     point_in_polygon,
+    straight_edges,
 )
 
 from .board_walls import off_board
 from .courtyard_outline import _area2, _chain, _clean, _closed_shape, _near, _open_path, _xy
 
 Rect = tuple[float, float, float, float]
+
+#: A point exactly on the inset line may compute a rounding short of it.
+_SLOP_MM = 1e-6
 
 
 def on_laminate(pt: Pt, polygon, cutouts, room_mm: float = 0.0) -> bool:
@@ -38,17 +45,38 @@ def on_laminate(pt: Pt, polygon, cutouts, room_mm: float = 0.0) -> bool:
 def edge_keep(board, room_mm: float) -> Callable[[float, float], bool]:
     """``keep(x, y)``: is a via whose copper needs ``room_mm`` clear of every edge?
 
-    Always true on a board with no arc and no cutout, whose caller has kept the vias
-    inside its box. An ``outline_polygon`` of straight sides is one of those: a stitch
-    grid still covers its whole bounding box."""
-    cutouts = [c.polygon for c in getattr(board, "cutouts", None) or ()]
-    polygon = board.outline_polygon if getattr(board, "outline_edges", None) else None
-    return lambda x, y: on_laminate((x, y), polygon, cutouts, room_mm)
+    Measured to the outline and the cutouts as they are drawn, arcs as arcs. Always true
+    on a rectangle with no cutout, whose caller has kept the vias inside its box."""
+    holes = [(c.polygon, c.edges or circle_edges(*c.circle))
+             for c in getattr(board, "cutouts", None) or ()]
+    outline = _shaped_outline(board)
+
+    def keep(x: float, y: float) -> bool:
+        pt = (x, y)
+        if outline and not (point_in_polygon(pt, outline[0]) and _clear(pt, outline[1])):
+            return False
+        return all(not point_in_polygon(pt, polygon) and _clear(pt, edges)
+                   for polygon, edges in holes)
+
+    def _clear(pt: Pt, edges: list[OutlineEdge]) -> bool:
+        return distance_to_edges(pt, edges) >= room_mm - _SLOP_MM
+
+    return keep
+
+
+def _shaped_outline(board) -> tuple[list[Pt], list[OutlineEdge]] | None:
+    """The outline as ``(polygon, edges)``; ``None`` when it is an upright rectangle, or
+    the board declares none."""
+    polygon = getattr(board, "outline_polygon", None)
+    edges = getattr(board, "outline_edges", None)
+    if not polygon or not (edges or off_board(polygon)):
+        return None
+    return polygon, edges or straight_edges(polygon)
 
 
 def off_board_boxes(board) -> list[Rect]:
     """Boxes over the cutouts and the corners a rounded outline leaves out; ``[]`` for a
-    board with neither, as :func:`edge_keep`."""
+    board with neither, an ``outline_polygon`` of straight sides included."""
     shapes = [c.polygon for c in getattr(board, "cutouts", None) or ()]
     if getattr(board, "outline_edges", None):
         shapes += off_board(board.outline_polygon)
