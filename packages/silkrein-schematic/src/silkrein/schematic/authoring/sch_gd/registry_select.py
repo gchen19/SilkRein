@@ -67,7 +67,17 @@ def _checkable(spec, chosen, runs):
     return base
 
 
-def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None, top=False):
+def _fallback_picks(built, steps):
+    """The other picks the guard's fallback may probe: the closures ``built`` and the
+    first fold's ``steps`` (#428). None once a deadline cut the search short (#669): each
+    probe is a rescue ladder, and that time is the last repair's."""
+    if build_deadline.why() == build_deadline.DEADLINE:
+        return [], []
+    return built, steps
+
+
+def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None,
+          accepted=None, top=False):
     """The rank-ordered lever fold from one seed build → its final chosen.
 
     ``budget`` (SR-708 slice 3) truncates the walk. ``ordered`` is always
@@ -79,7 +89,11 @@ def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None, top=Fa
     ``seen`` (SR-2035), when given, collects EVERY candidate the walk built —
     accepted or declined — so the absolute-floor rescue can weigh the ones a
     lever's guard turned away (see ``_cleanest_fold_candidate``). ``top``: this fold's
-    pick is the selection's own, not a rescue seed's."""
+    pick is the selection's own, not a rescue seed's.
+
+    ``accepted``, when given, collects each closure the walk ACCEPTED, in order:
+    the steps the fold took, which the guard's fallback may walk back (see
+    ``ship_guard.guarded_fallback``)."""
     chosen = seed
     ledger = _fold_reoffer.Declined()        # SR-3365
 
@@ -104,6 +118,8 @@ def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None, top=Fa
             if cand is not None and lever.accept(ctx, cand, chosen):
                 chosen, took = cand, True
                 ledger.accepted()
+                if accepted is not None:
+                    accepted.append(cand)
                 if top:
                     _best(chosen)
         if not took:
@@ -344,8 +360,9 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
 
     ordered = sorted(levers if explicit else LEVERS, key=lambda lv: lv.rank)
     fold_seen: list = []                     # SR-2035 — every fold candidate built
+    fold_steps: list = []                    # the steps the first fold took
     chosen = _fold(ctx, spec, circuit, key, cheap_best, ordered, budget,
-                   seen=fold_seen, top=True)
+                   seen=fold_seen, accepted=fold_steps, top=True)
     _best(chosen)
 
     # SR-1692: every closure this selection BUILT, in build order — the alternative
@@ -547,11 +564,11 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
     # and {} only when none is.
     if legibility_guard and chosen[0] and _ship_guard.guard_fires(
             spec, chosen[0], metered=budget is not None or _swept_out()):
+        pool, steps = _fallback_picks(built, fold_steps)
         chosen = _ship_guard.guarded_fallback(
-            spec, chosen, [] if build_deadline.why() == build_deadline.DEADLINE else built,
-            next((t for t in runs if not t[0]), chosen),
+            spec, chosen, pool, next((t for t in runs if not t[0]), chosen),
             family=lambda t: _family(ctx, t),
-            metered=budget is not None or _swept_out())
+            metered=budget is not None or _swept_out(), steps=steps)
 
     _best(chosen, "a check of the sheet as drawn for shipping preferred another pick")
     combo = chosen[0]
