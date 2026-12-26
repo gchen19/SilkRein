@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from test_stopped_build_not_an_edit_895 import _baks, _build, _said, _spec, _stop  # noqa: E402
+from test_stopped_build_not_an_edit_895 import _baks, _build, _said, _spec, _stop
 
 
 def _opened(out: Path) -> bool:

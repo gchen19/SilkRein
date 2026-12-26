@@ -174,7 +174,7 @@ def users_rules(pcb: Path | str) -> str:
     text = _read(dru)
     if text is None:
         return ""
-    records = [_record(origin) for origin in schematic_candidates(pcb)]
+    records = [read_record(origin) for origin in schematic_candidates(pcb)]
     if ("dru_rules" not in records[0] and _untouched(records[0], dru)
             and _all_named_by_a_build(text)):
         return ""                       # a build from before the record had the rules
