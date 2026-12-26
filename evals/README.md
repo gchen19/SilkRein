@@ -70,6 +70,28 @@ findings go into issues / the kickoff doc, not the run tree. Runs worth
 keeping as history get promoted to `evals/examples/<scenario>/<run>/`
 (tracked); the first-baseline run lives there in full, transcript included.
 
+### Promoted runs: what they were graded with (#840)
+
+`examples/RECORDED.json` holds, for each promoted run, the KiCad version and the
+grader layers of its scorecard, and the layers that are red **today** with the
+reason for each. A scorecard stays as it was recorded.
+
+All 11 are marked `historical`: none passes today. The reasons are a KiCad that
+checks keep-out zones (10.0.4 on; the runs were graded by 10.0.0), layers added
+since, and real defects in the recorded files. So none of them shows what a
+passing run looks like now. Only a new recording can, and that is a paid run.
+
+`kicad_mcp/tests/test_evals_examples_regrade_840.py` regrades every run (kicad-cli
+only) and fails when a layer turns red that is not listed, or a listed one turns
+green. When it fails, find the cause first: a red layer may be a product or
+grader defect. Then add the reason, or mark a run that passed as `historical`.
+A newly promoted run needs an entry; copy `graded_with` from its `meta.json`.
+
+**`rf_layout_rules` cannot pass on KiCad 10.0.4 or later.** Its seed board has two
+`items_not_allowed` errors there, its baseline report and its limit of 5 are from
+10.0.0, and `handed_board` grades the untouched seed. Do not pay for a run of it
+until the seed or the baseline is renewed.
+
 ## Cost policy: NOT wired into CI
 
 Every run is a real agent session (the first baseline: 42 turns, 645 s,
