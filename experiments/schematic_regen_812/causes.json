@@ -1,0 +1,1521 @@
+{
+ "causes": [
+  {
+   "id": "1",
+   "claim": "The footprint check refuses the whole bundle, schematic included",
+   "round": 1,
+   "verdict": "confirmed",
+   "fault": "design choice",
+   "failures": [
+    "F001",
+    "F004",
+    "F017",
+    "F020",
+    "F023"
+   ],
+   "where": [
+    "silkrein-parts: authoring/pcb/spec_parse.py:778",
+    "silkrein-parts: authoring/pcb/spec_parse.py:783",
+    "silkrein-parts: authoring/library_footprint.py:321"
+   ]
+  },
+  {
+   "id": "2",
+   "claim": "M2: 16 fruitless part-shift trials, each two whole-sheet builds, and about 30 CPU s of power-symbol search per build; no time budget",
+   "round": 1,
+   "verdict": "confirmed; the two costs named are joint causes",
+   "fault": "mixed",
+   "failures": [
+    "F018",
+    "F019"
+   ],
+   "where": [
+    "silkrein-schematic: authoring/sch_gd/open_lanes.py:573",
+    "silkrein-schematic: authoring/sch_gd/layer1_geometry/power_glyph_refine.py:186",
+    "experiments/schematic_regen_812/run.py:27"
+   ]
+  },
+  {
+   "id": "3",
+   "claim": "L: four unnumbered pins on one symbol, and a reader that drops the pin names KiCad supplies",
+   "round": 1,
+   "verdict": "confirmed",
+   "fault": "mixed",
+   "failures": [
+    "F021",
+    "F022"
+   ],
+   "where": [
+    "silkrein-schematic: authoring/sch_to_spec.py:102",
+    "silkrein-parts: authoring/pcb/spec_parse.py:605",
+    "silkrein-parts: authoring/pcb/spec_parse.py:613"
+   ]
+  },
+  {
+   "id": "4",
+   "claim": "H: shield pin S1 in the symbol, pad SH in the installed footprint",
+   "round": 1,
+   "verdict": "confirmed, not sufficient (see 4b)",
+   "fault": "design choice",
+   "failures": [
+    "F024"
+   ],
+   "where": [
+    "silkrein-authoring: authoring/pad_binding_gate.py:53",
+    "silkrein-parts: authoring/pcb/pin_pad_map.py:73"
+   ]
+  },
+  {
+   "id": "4b",
+   "claim": "H: the late own-body repair draws a wire across pins, and its acceptance score does not count that",
+   "round": 2,
+   "verdict": "confirmed",
+   "fault": "pipeline",
+   "failures": [
+    "F024"
+   ],
+   "where": [
+    "silkrein-schematic: authoring/sch_gd/layer1_geometry/member_body_repair.py:240-248",
+    "silkrein-schematic: authoring/sch_gd/layer1_geometry/maze_router.py:327",
+    "silkrein-schematic: authoring/sch_gd/glue_stages_hygiene.py:401"
+   ]
+  },
+  {
+   "id": "5",
+   "claim": "One label per net is made global, the others stay local",
+   "round": 1,
+   "verdict": "confirmed",
+   "fault": "design choice",
+   "failures": [
+    "F005",
+    "F006",
+    "F007",
+    "F008",
+    "F009",
+    "F010",
+    "F011",
+    "F012",
+    "F025",
+    "F026",
+    "F027",
+    "F028",
+    "F029",
+    "F030",
+    "F031",
+    "F032",
+    "F033",
+    "F034",
+    "F035",
+    "F036",
+    "F037",
+    "F038",
+    "F039",
+    "F040",
+    "F041",
+    "F042",
+    "F043",
+    "F044",
+    "F045",
+    "F046",
+    "F047",
+    "F048",
+    "F049",
+    "F050",
+    "F051",
+    "F052",
+    "F053",
+    "F054",
+    "F055",
+    "F056",
+    "F057",
+    "F058"
+   ],
+   "where": [
+    "silkrein-schematic: authoring/sch/one_global_label.py:808",
+    "silkrein-schematic: authoring/sch/gd_bridge.py:506",
+    "silkrein-core: authoring/project_writer.py:112"
+   ]
+  },
+  {
+   "id": "6",
+   "claim": "The side a label reads to is chosen without a check of both sides",
+   "round": 1,
+   "verdict": "refuted",
+   "fault": "pipeline",
+   "failures": [],
+   "where": []
+  },
+  {
+   "id": "6A",
+   "claim": "The horizontal pass compares two rotations with the same outline, so it cannot choose a side",
+   "round": 2,
+   "verdict": "confirmed",
+   "fault": "pipeline",
+   "failures": [
+    "F079",
+    "F081"
+   ],
+   "where": [
+    "silkrein-schematic: authoring/sch_gd/layer1_geometry/wire_label.py:230",
+    "silkrein-schematic: authoring/sch_gd/layer1_geometry/wire_label.py:303"
+   ]
+  },
+  {
+   "id": "6B",
+   "claim": "The last label flip is scored without counting labels crossed by foreign wires",
+   "round": 2,
+   "verdict": "not settled",
+   "fault": "pipeline",
+   "failures": [
+    "F070",
+    "F083",
+    "F084",
+    "F085"
+   ],
+   "where": [
+    "silkrein-schematic: authoring/sch_gd/struck_label_flip.py:158",
+    "silkrein-schematic: authoring/sch_gd/label_uncross.py:324"
+   ]
+  },
+  {
+   "id": "7",
+   "claim": "Boxes overlap but the ink meets at most where the marks connect; power flags are put on another mark's anchor (all but F062)",
+   "round": 1,
+   "verdict": "confirmed",
+   "fault": "mixed",
+   "failures": [
+    "F002",
+    "F003",
+    "F014",
+    "F015",
+    "F016",
+    "F062",
+    "F064",
+    "F065",
+    "F067",
+    "F068"
+   ],
+   "where": [
+    "experiments/schematic_regen_812/scorer.py:1231",
+    "silkrein-schematic: authoring/rule_layout/flags.py:69",
+    "silkrein-schematic: authoring/sch_gd/pwr_flag_unstack.py:298",
+    "silkrein-schematic: authoring/sch_gd/glue_stages_hygiene.py:996"
+   ]
+  },
+  {
+   "id": "8",
+   "claim": "Gaps in the hop router's obstacle list (label text, the net's own connector) are the whole cause of ten failures",
+   "round": 1,
+   "verdict": "refuted",
+   "fault": "pipeline",
+   "failures": [],
+   "where": []
+  },
+  {
+   "id": "8A",
+   "claim": "No wire-drawing step on a flat sheet knows where label text is",
+   "round": 2,
+   "verdict": "not settled",
+   "fault": "pipeline",
+   "failures": [
+    "F071",
+    "F074",
+    "F075",
+    "F076",
+    "F078",
+    "F082",
+    "F086",
+    "F087"
+   ],
+   "where": [
+    "silkrein-schematic: authoring/sch_gd/glue_stages_wire.py:491",
+    "silkrein-schematic: authoring/sch_gd/glue_stages_hygiene.py:62-63"
+   ]
+  },
+  {
+   "id": "8B",
+   "claim": "The hop router leaves out the bodies of a net's own parts",
+   "round": 2,
+   "verdict": "refuted as worded; holds for one item",
+   "fault": "pipeline",
+   "failures": [
+    "F061"
+   ],
+   "where": [
+    "silkrein-schematic: authoring/sch_gd/glue_stages_wire.py:491",
+    "silkrein-schematic: authoring/sch_gd/layer1_geometry/member_body_repair.py:46"
+   ]
+  },
+  {
+   "id": "8C",
+   "claim": "Labels made after routing cannot be reserved for",
+   "round": 2,
+   "verdict": "refuted",
+   "fault": "pipeline",
+   "failures": [],
+   "where": []
+  },
+  {
+   "id": "9",
+   "claim": "H: leftover sheet names turn ground into 48 labels; the power-symbol placer does not see labels",
+   "round": 1,
+   "verdict": "confirmed as one of two joint causes",
+   "fault": "pipeline",
+   "failures": [
+    "F066",
+    "F072",
+    "F073"
+   ],
+   "where": [
+    "silkrein-schematic: authoring/sch_gd/layer1_geometry/wire_label.py:123",
+    "silkrein-schematic: authoring/sch_gd/glue_stages_wire.py:199-202",
+    "silkrein-schematic: authoring/sch_gd/layer1_geometry/glyph_off_label.py:495"
+   ]
+  },
+  {
+   "id": "10",
+   "claim": "M1: an overlap under 0.5 mm2 counts as cosmetic, so two passes that would repair it never start",
+   "round": 2,
+   "verdict": "confirmed",
+   "fault": "design choice",
+   "failures": [
+    "F013"
+   ],
+   "where": [
+    "silkrein-schematic: authoring/sch/boundary_score_model.py:422"
+   ]
+  }
+ ],
+ "failures_shared_between_causes": {
+  "F069": "6A plus wires in that pass's cost, or label_uncross; not settled",
+  "F024": "both 4 and 4b must go"
+ },
+ "failures_no_surviving_cause": [
+  "F059",
+  "F060",
+  "F063",
+  "F077",
+  "F080"
+ ],
+ "failures": [
+  {
+   "id": "F001",
+   "slot": "S",
+   "arm": "shipped",
+   "what": "no schematic",
+   "stage": "build_project",
+   "says": "UnregisteredFootprintError: parts[0] (C1) footprint '' not in catalog and could not be resolved as a KiCad library id or a TH catalog family. To use a real KiCa"
+  },
+  {
+   "id": "F002",
+   "slot": "S",
+   "arm": "relaxed",
+   "what": "drawing:body_body",
+   "a": "body #PWR_p0 (+3.3V)",
+   "b": "body #PWR_f0 (+3.3V)",
+   "at": [
+    96.139,
+    68.072
+   ],
+   "shared": [
+    0.914,
+    1.168
+   ]
+  },
+  {
+   "id": "F003",
+   "slot": "S",
+   "arm": "relaxed",
+   "what": "drawing:body_body",
+   "a": "body #PWR_p3 (GND)",
+   "b": "body #PWR_f1 (GND)",
+   "at": [
+    95.885,
+    144.018
+   ],
+   "shared": [
+    1.422,
+    1.168
+   ]
+  },
+  {
+   "id": "F004",
+   "slot": "M1",
+   "arm": "shipped",
+   "what": "no schematic",
+   "stage": "build_project",
+   "says": "FootprintResolutionError: could not resolve library footprint 'PCM_Espressif:ESP32-C3-WROOM-02'. Tried:\n  /Applications/KiCad/KiCad.app/Contents/SharedSupport/f"
+  },
+  {
+   "id": "F005",
+   "slot": "M1",
+   "arm": "relaxed",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'DHT11'",
+    "Label 'DHT11'"
+   ],
+   "at": [
+    100.33,
+    80.01
+   ]
+  },
+  {
+   "id": "F006",
+   "slot": "M1",
+   "arm": "relaxed",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'DS18B20-DQ'",
+    "Label 'DS18B20-DQ'"
+   ],
+   "at": [
+    114.3,
+    120.65
+   ]
+  },
+  {
+   "id": "F007",
+   "slot": "M1",
+   "arm": "relaxed",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'ESP32_EN'",
+    "Label 'ESP32_EN'"
+   ],
+   "at": [
+    152.4,
+    104.14
+   ]
+  },
+  {
+   "id": "F008",
+   "slot": "M1",
+   "arm": "relaxed",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'USB_SERIAL_TXO'",
+    "Label 'USB_SERIAL_TXO'"
+   ],
+   "at": [
+    215.9,
+    111.76
+   ]
+  },
+  {
+   "id": "F009",
+   "slot": "M1",
+   "arm": "relaxed",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'USB_SERIAL_RXI'",
+    "Label 'USB_SERIAL_RXI'"
+   ],
+   "at": [
+    215.9,
+    114.3
+   ]
+  },
+  {
+   "id": "F010",
+   "slot": "M1",
+   "arm": "relaxed",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'WS2812_DI'",
+    "Label 'WS2812_DI'"
+   ],
+   "at": [
+    215.9,
+    142.24
+   ]
+  },
+  {
+   "id": "F011",
+   "slot": "M1",
+   "arm": "relaxed",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'ESP32_BOOT'",
+    "Label 'ESP32_BOOT'"
+   ],
+   "at": [
+    215.9,
+    144.78
+   ]
+  },
+  {
+   "id": "F012",
+   "slot": "M1",
+   "arm": "relaxed",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'WS2812_DO'",
+    "Label 'WS2812_DO'"
+   ],
+   "at": [
+    215.9,
+    147.32
+   ]
+  },
+  {
+   "id": "F013",
+   "slot": "M1",
+   "arm": "relaxed",
+   "what": "drawing:text_body",
+   "a": "global_label 'DHT11'",
+   "b": "body R5",
+   "at": [
+    100.724,
+    79.007
+   ],
+   "shared": [
+    0.94,
+    0.686
+   ]
+  },
+  {
+   "id": "F014",
+   "slot": "M1",
+   "arm": "relaxed",
+   "what": "drawing:body_body",
+   "a": "body #PWR_0_+3V3 (+3V3)",
+   "b": "body #PWR_flag_+3V3 (+3V3)",
+   "at": [
+    188.341,
+    103.632
+   ],
+   "shared": [
+    0.914,
+    1.168
+   ]
+  },
+  {
+   "id": "F015",
+   "slot": "M1",
+   "arm": "relaxed",
+   "what": "drawing:body_body",
+   "a": "body #PWR_9_+5V (+5V)",
+   "b": "body #PWR_flag_+5V (+5V)",
+   "at": [
+    212.598,
+    73.279
+   ],
+   "shared": [
+    1.168,
+    0.914
+   ]
+  },
+  {
+   "id": "F016",
+   "slot": "M1",
+   "arm": "relaxed",
+   "what": "drawing:body_body",
+   "a": "body #PWR_17_GND (GND)",
+   "b": "body #PWR_flag_GND (GND)",
+   "at": [
+    188.595,
+    152.908
+   ],
+   "shared": [
+    1.422,
+    1.168
+   ]
+  },
+  {
+   "id": "F017",
+   "slot": "M2",
+   "arm": "shipped",
+   "what": "no schematic",
+   "stage": "build_project",
+   "says": "UnregisteredFootprintError: parts[5] (J5) footprint '' not in catalog and could not be resolved as a KiCad library id or a TH catalog family. To use a real KiCa"
+  },
+  {
+   "id": "F018",
+   "slot": "M2",
+   "arm": "relaxed",
+   "what": "no schematic",
+   "stage": "wall limit",
+   "says": "stopped after 1800 s"
+  },
+  {
+   "id": "F019",
+   "slot": "M2",
+   "arm": "open",
+   "what": "no schematic",
+   "stage": "wall limit",
+   "says": "stopped after 1800 s"
+  },
+  {
+   "id": "F020",
+   "slot": "L",
+   "arm": "shipped",
+   "what": "no schematic",
+   "stage": "build_project",
+   "says": "UnregisteredFootprintError: parts[0] (D1) footprint '' not in catalog and could not be resolved as a KiCad library id or a TH catalog family. To use a real KiCa"
+  },
+  {
+   "id": "F021",
+   "slot": "L",
+   "arm": "relaxed",
+   "what": "no schematic",
+   "stage": "build_project",
+   "says": "ValueError: nets[13].nodes[6]: pad U8. is declared on two different nets — '+3.3V' and 'SCL'. One physical pad carries exactly one net; wiring both would short "
+  },
+  {
+   "id": "F022",
+   "slot": "L",
+   "arm": "open",
+   "what": "no schematic",
+   "stage": "build_project",
+   "says": "ValueError: nets[13].nodes[6]: pad U8. is declared on two different nets — '+3.3V' and 'SCL'. One physical pad carries exactly one net; wiring both would short "
+  },
+  {
+   "id": "F023",
+   "slot": "H",
+   "arm": "shipped",
+   "what": "no schematic",
+   "stage": "build_project",
+   "says": "FootprintResolutionError: could not resolve library footprint 'paeber:CUI_TBP01R1-508-02BE'. Tried:\n  /Applications/KiCad/KiCad.app/Contents/SharedSupport/footp"
+  },
+  {
+   "id": "F024",
+   "slot": "H",
+   "arm": "relaxed",
+   "what": "no schematic",
+   "stage": "build_project",
+   "says": "SchematicBuildError: build_project: J1: footprint Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12 has no pad for symbol pin(s) S1 (GND) — pads are A1,A12,A4,A"
+  },
+  {
+   "id": "F025",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'Net-(R66-Pad2)'",
+    "Label 'Net-(R66-Pad2)'"
+   ],
+   "at": [
+    323.85,
+    185.42
+   ]
+  },
+  {
+   "id": "F026",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'BTN_1'",
+    "Label 'BTN_1'"
+   ],
+   "at": [
+    344.17,
+    219.71
+   ]
+  },
+  {
+   "id": "F027",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'RTS'",
+    "Label 'RTS'"
+   ],
+   "at": [
+    389.89,
+    143.51
+   ]
+  },
+  {
+   "id": "F028",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'DTR'",
+    "Label 'DTR'"
+   ],
+   "at": [
+    389.89,
+    146.05
+   ]
+  },
+  {
+   "id": "F029",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'Net-(Q14-D)'",
+    "Label 'Net-(Q14-D)'"
+   ],
+   "at": [
+    373.38,
+    227.33
+   ]
+  },
+  {
+   "id": "F030",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'Net-(U20-EN)'",
+    "Label 'Net-(U20-EN)'"
+   ],
+   "at": [
+    427.99,
+    105.41
+   ]
+  },
+  {
+   "id": "F031",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'GPIO14'",
+    "Label 'GPIO14'"
+   ],
+   "at": [
+    393.7,
+    200.66
+   ]
+  },
+  {
+   "id": "F032",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'Net-(U20-BST)'",
+    "Label 'Net-(U20-BST)'"
+   ],
+   "at": [
+    449.58,
+    100.33
+   ]
+  },
+  {
+   "id": "F033",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'Power/SW_5V'",
+    "Label 'Power/SW_5V'"
+   ],
+   "at": [
+    439.42,
+    138.43
+   ]
+  },
+  {
+   "id": "F034",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'Power/FB_5V'",
+    "Label 'Power/FB_5V'"
+   ],
+   "at": [
+    449.58,
+    110.49
+   ]
+  },
+  {
+   "id": "F035",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'I2C_SDA'",
+    "Label 'I2C_SDA'"
+   ],
+   "at": [
+    415.29,
+    210.82
+   ]
+  },
+  {
+   "id": "F036",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'CHIP_PU'",
+    "Label 'CHIP_PU'"
+   ],
+   "at": [
+    363.22,
+    314.96
+   ]
+  },
+  {
+   "id": "F037",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'VBUS'",
+    "Label 'VBUS'"
+   ],
+   "at": [
+    414.02,
+    255.27
+   ]
+  },
+  {
+   "id": "F038",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'GPIO0'",
+    "Label 'GPIO0'"
+   ],
+   "at": [
+    369.57,
+    316.23
+   ]
+  },
+  {
+   "id": "F039",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'Power/V_REG'",
+    "Label 'Power/V_REG'"
+   ],
+   "at": [
+    485.14,
+    151.13
+   ]
+  },
+  {
+   "id": "F040",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'BTN_2'",
+    "Label 'BTN_2'"
+   ],
+   "at": [
+    370.84,
+    347.98
+   ]
+  },
+  {
+   "id": "F041",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'AIN_TTL'",
+    "Label 'AIN_TTL'"
+   ],
+   "at": [
+    370.84,
+    350.52
+   ]
+  },
+  {
+   "id": "F042",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'GPIO13'",
+    "Label 'GPIO13'"
+   ],
+   "at": [
+    370.84,
+    353.06
+   ]
+  },
+  {
+   "id": "F043",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'I2C_SCL'",
+    "Label 'I2C_SCL'"
+   ],
+   "at": [
+    472.44,
+    222.25
+   ]
+  },
+  {
+   "id": "F044",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'VIN_LIN'",
+    "Label 'VIN_LIN'"
+   ],
+   "at": [
+    490.22,
+    191.77
+   ]
+  },
+  {
+   "id": "F045",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'LED Driver/PWM3'",
+    "Label 'LED Driver/PWM3'"
+   ],
+   "at": [
+    350.52,
+    417.83
+   ]
+  },
+  {
+   "id": "F046",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'LED Driver/PWM2'",
+    "Label 'LED Driver/PWM2'"
+   ],
+   "at": [
+    350.52,
+    420.37
+   ]
+  },
+  {
+   "id": "F047",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'CH4'",
+    "Label 'CH4'"
+   ],
+   "at": [
+    350.52,
+    436.88
+   ]
+  },
+  {
+   "id": "F048",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'LED Driver/PWM1'",
+    "Label 'LED Driver/PWM1'"
+   ],
+   "at": [
+    387.35,
+    424.18
+   ]
+  },
+  {
+   "id": "F049",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'CH2'",
+    "Label 'CH2'"
+   ],
+   "at": [
+    361.95,
+    453.39
+   ]
+  },
+  {
+   "id": "F050",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'USB_DP'",
+    "Label 'USB_DP'"
+   ],
+   "at": [
+    488.95,
+    313.69
+   ]
+  },
+  {
+   "id": "F051",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'USB_DN'",
+    "Label 'USB_DN'"
+   ],
+   "at": [
+    488.95,
+    316.23
+   ]
+  },
+  {
+   "id": "F052",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'RXD'",
+    "Label 'RXD'"
+   ],
+   "at": [
+    488.95,
+    323.85
+   ]
+  },
+  {
+   "id": "F053",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'TXD'",
+    "Label 'TXD'"
+   ],
+   "at": [
+    488.95,
+    326.39
+   ]
+  },
+  {
+   "id": "F054",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'LED_DIN'",
+    "Label 'LED_DIN'"
+   ],
+   "at": [
+    488.95,
+    354.33
+   ]
+  },
+  {
+   "id": "F055",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'CH1'",
+    "Label 'CH1'"
+   ],
+   "at": [
+    392.43,
+    463.55
+   ]
+  },
+  {
+   "id": "F056",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'CH3'",
+    "Label 'CH3'"
+   ],
+   "at": [
+    377.19,
+    477.52
+   ]
+  },
+  {
+   "id": "F057",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'Net-(Q54-G)'",
+    "Label 'Net-(Q54-G)'"
+   ],
+   "at": [
+    377.19,
+    485.14
+   ]
+  },
+  {
+   "id": "F058",
+   "slot": "H",
+   "arm": "open",
+   "what": "erc:same_local_global_label",
+   "severity": "warning",
+   "items": [
+    "Global Label 'Net-(Q50-G)'",
+    "Label 'Net-(Q50-G)'"
+   ],
+   "at": [
+    387.35,
+    494.03
+   ]
+  },
+  {
+   "id": "F059",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:text_body",
+   "a": "label 'I2C_SCL'",
+   "b": "body J6",
+   "at": [
+    436.88,
+    190.156
+   ],
+   "shared": [
+    2.794,
+    1.543
+   ]
+  },
+  {
+   "id": "F060",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:text_body",
+   "a": "label 'LED Driver/PWM1'",
+   "b": "body J90",
+   "at": [
+    355.6,
+    422.626
+   ],
+   "shared": [
+    2.794,
+    1.785
+   ]
+  },
+  {
+   "id": "F061",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:wire_body",
+   "a": "wire (350.52, 415.29)-(373.38, 415.29)",
+   "b": "body J90",
+   "at": [
+    355.6,
+    415.29
+   ],
+   "shared": null
+  },
+  {
+   "id": "F062",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:text_body",
+   "a": "label 'GND'",
+   "b": "body Q52",
+   "at": [
+    403.455,
+    452.313
+   ],
+   "shared": [
+    1.422,
+    0.376
+   ]
+  },
+  {
+   "id": "F063",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:text_body",
+   "a": "label 'Net-(R66-Pad2)'",
+   "b": "body U65",
+   "at": [
+    381.0,
+    176.276
+   ],
+   "shared": [
+    10.414,
+    2.088
+   ]
+  },
+  {
+   "id": "F064",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:body_body",
+   "a": "body #PWR_17_+5V (+5V)",
+   "b": "body #PWR_flag_+5V (+5V)",
+   "at": [
+    411.861,
+    154.432
+   ],
+   "shared": [
+    0.914,
+    1.168
+   ]
+  },
+  {
+   "id": "F065",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:body_body",
+   "a": "body #PWR_23_VCC (VCC)",
+   "b": "body #PWR_flag_VCC (VCC)",
+   "at": [
+    422.021,
+    93.472
+   ],
+   "shared": [
+    0.914,
+    1.168
+   ]
+  },
+  {
+   "id": "F066",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:text_body",
+   "a": "label 'GND'",
+   "b": "body #PWR_27_VCC (VCC)",
+   "at": [
+    490.814,
+    209.284
+   ],
+   "shared": [
+    1.341,
+    1.145
+   ]
+  },
+  {
+   "id": "F067",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:text_body",
+   "a": "label 'GND'",
+   "b": "body #PWR_34_GND (GND)",
+   "at": [
+    489.629,
+    372.86
+   ],
+   "shared": [
+    0.826,
+    1.192
+   ]
+  },
+  {
+   "id": "F068",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:text_body",
+   "a": "label 'VIN_LIN'",
+   "b": "body #PWR_35_VIN_LIN (VIN_LIN)",
+   "at": [
+    504.751,
+    211.57
+   ],
+   "shared": [
+    0.766,
+    1.192
+   ]
+  },
+  {
+   "id": "F069",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:wire_text",
+   "a": "wire (472.44, 229.87)-(472.44, 245.11)",
+   "b": "label 'BTN_2'",
+   "at": [
+    472.44,
+    237.146
+   ],
+   "shared": null
+  },
+  {
+   "id": "F070",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:wire_text",
+   "a": "wire (401.32, 210.82)-(401.32, 251.46)",
+   "b": "label 'BTN_2'",
+   "at": [
+    401.32,
+    228.256
+   ],
+   "shared": null
+  },
+  {
+   "id": "F071",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:wire_text",
+   "a": "wire (346.71, 156.21)-(346.71, 203.2)",
+   "b": "label 'CHIP_PU'",
+   "at": [
+    346.71,
+    188.886
+   ],
+   "shared": null
+  },
+  {
+   "id": "F072",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:wire_text",
+   "a": "wire (490.22, 207.01)-(490.22, 209.55)",
+   "b": "label 'GND'",
+   "at": [
+    490.22,
+    209.117
+   ],
+   "shared": null
+  },
+  {
+   "id": "F073",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:wire_text",
+   "a": "wire (487.68, 207.01)-(490.22, 207.01)",
+   "b": "label 'GND'",
+   "at": [
+    487.708,
+    207.01
+   ],
+   "shared": null
+  },
+  {
+   "id": "F074",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:wire_text",
+   "a": "wire (355.6, 203.2)-(355.6, 220.98)",
+   "b": "label 'GND'",
+   "at": [
+    355.6,
+    219.305
+   ],
+   "shared": null
+  },
+  {
+   "id": "F075",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:wire_text",
+   "a": "wire (430.53, 209.55)-(430.53, 260.35)",
+   "b": "label 'GPIO0'",
+   "at": [
+    430.53,
+    218.035
+   ],
+   "shared": null
+  },
+  {
+   "id": "F076",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:wire_text",
+   "a": "wire (340.36, 412.75)-(340.36, 440.69)",
+   "b": "global_label 'LED Driver/PWM2'",
+   "at": [
+    340.36,
+    420.37
+   ],
+   "shared": null
+  },
+  {
+   "id": "F077",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:wire_text",
+   "a": "wire (388.62, 176.53)-(391.16, 176.53)",
+   "b": "label 'Net-(R66-Pad2)'",
+   "at": [
+    389.037,
+    176.53
+   ],
+   "shared": null
+  },
+  {
+   "id": "F078",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:wire_text",
+   "a": "wire (308.61, 176.53)-(308.61, 208.28)",
+   "b": "global_label 'Net-(R66-Pad2)'",
+   "at": [
+    308.61,
+    185.42
+   ],
+   "shared": null
+  },
+  {
+   "id": "F079",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:text_text",
+   "a": "label 'Power/FB_5V'",
+   "b": "label 'Power/SW_5V'",
+   "at": [
+    473.426,
+    140.219
+   ],
+   "shared": [
+    1.785,
+    0.85
+   ]
+  },
+  {
+   "id": "F080",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:text_text",
+   "a": "label 'Power/FB_5V'",
+   "b": "label 'Power/SW_5V'",
+   "at": [
+    473.426,
+    128.607
+   ],
+   "shared": [
+    1.785,
+    0.543
+   ]
+  },
+  {
+   "id": "F081",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:wire_text",
+   "a": "wire (449.58, 179.07)-(454.66, 179.07)",
+   "b": "label 'Power/V_REG'",
+   "at": [
+    451.836,
+    179.07
+   ],
+   "shared": null
+  },
+  {
+   "id": "F082",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:wire_text",
+   "a": "wire (365.76, 166.37)-(365.76, 179.07)",
+   "b": "label 'RTS'",
+   "at": [
+    365.76,
+    176.125
+   ],
+   "shared": null
+  },
+  {
+   "id": "F083",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:text_text",
+   "a": "label 'Net-(Q50-G)'",
+   "b": "label 'LED Driver/PWM3'",
+   "at": [
+    368.016,
+    429.006
+   ],
+   "shared": [
+    1.785,
+    2.088
+   ]
+  },
+  {
+   "id": "F084",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:wire_text",
+   "a": "wire (373.38, 415.29)-(373.38, 443.23)",
+   "b": "label 'Net-(Q50-G)'",
+   "at": [
+    373.38,
+    429.006
+   ],
+   "shared": null
+  },
+  {
+   "id": "F085",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:wire_text",
+   "a": "wire (361.95, 476.25)-(400.05, 476.25)",
+   "b": "label 'Net-(Q50-G)'",
+   "at": [
+    392.176,
+    476.25
+   ],
+   "shared": null
+  },
+  {
+   "id": "F086",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:wire_text",
+   "a": "wire (340.36, 412.75)-(340.36, 440.69)",
+   "b": "global_label 'LED Driver/PWM3'",
+   "at": [
+    340.36,
+    417.83
+   ],
+   "shared": null
+  },
+  {
+   "id": "F087",
+   "slot": "H",
+   "arm": "open",
+   "what": "drawing:wire_text",
+   "a": "wire (365.76, 179.07)-(398.78, 179.07)",
+   "b": "label 'Net-(Q14-D)'",
+   "at": [
+    369.316,
+    179.07
+   ],
+   "shared": null
+  }
+ ]
+}
