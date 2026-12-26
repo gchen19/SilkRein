@@ -186,7 +186,8 @@ def _verify(r: dict) -> Verdict:
     else:
         gaps.append(f"DRC ({drc.get('reason') or (drc.get('stderr') or 'no board').strip()})")
     gaps += [f"part of {name} ({block.get('reason')})"
-             for name, block in (("ERC", erc), ("DRC", drc)) if any(key in block for key in WEAKENED)]
+             for name, block in (("ERC", erc), ("DRC", drc))
+             if any(key in block for key in WEAKENED)]
     gaps += [f"{name.replace('_', ' ')} ({row.get('reason') or 'did not run'})"
              for name, row in drc.items() if isinstance(row, dict) and row.get("checked") is False]
     idle: list[str] = []
