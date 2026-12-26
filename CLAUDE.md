@@ -330,6 +330,11 @@ state instead of dumping whole-board listings.
   PRs. The repo is a uv workspace (root `pyproject.toml`, `uv.lock`): after
   changing any dependency run `uv lock` and commit the lock; CI's lint job
   fails a stale one (`uv lock --check`, with a pinned uv).
+- **A tool's arguments, defaults and results are held (#903).** After changing a tool's
+  signature run `.github/tool_surface.py --update` and commit `tool_surface.json`; a
+  breaking change or a changed default also needs `--reason "why"`. After a result
+  field or verdict changes on purpose, re-record with `python -m tests.util.tool_replay`
+  from `kicad_mcp/` and read the diff. What each check covers: `packages/VERSIONING.md`.
 - **Antenna work follows the `antenna-design` skill** —
   `kicad_mcp/docs/antenna_workflow.md` is the map (what the tools can
   synthesize, the synthesize → render → gate → fab loop with measured

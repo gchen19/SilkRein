@@ -1,0 +1,49 @@
+name: Install matrix
+
+# The built packages on every supported Python, and on the oldest dependency versions
+# they declare: install, start, and serve exactly the tools in tool_surface.json (#903).
+# A new release of a dependency can break an install with no commit here, hence nightly.
+# One job: the rows run side by side in it.
+#
+# A publish workflow can call it before it uploads:
+#   jobs:
+#     installs:
+#       uses: ./.github/workflows/install-matrix.yml
+
+on:
+  schedule:
+    - cron: "11 6 * * *"
+  pull_request:
+    paths:
+      - .github/install_matrix.py
+      - .github/workflows/install-matrix.yml
+      - packages/*/pyproject.toml
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: install-matrix-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  installs:
+    name: install matrix
+    if: github.event_name != 'schedule' || !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.11.32"
+          enable-cache: false
+      - name: Install, start and compare
+        run: python .github/install_matrix.py

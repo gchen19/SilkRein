@@ -50,11 +50,13 @@ from silkrein.parts.extraction.models import FootprintExtraction
 from silkrein.parts.extraction.pad_frame import normalize_extraction_dict
 from silkrein.parts.extraction.pdf_text import PdfText
 from silkrein.parts.extraction.wire import (
+    WireExposedPad,
     WireGeometry,
     WireLandPatternCheck,
     citations,
     drawing_dimensions,
     geometry_fields,
+    mask_opening,
 )
 
 __all__ = [
@@ -98,7 +100,8 @@ Do not rotate the figure to make X the long axis.
 - position_mm is the pad CENTRE; size_mm is [extent along X, extent along Y] \
 in that same frame.
 - The reply writes a pad as x, y (its position_mm) and w, h (its size_mm), and \
-an exposed pad's mask_opening_mm as mask_opening ([] for null).
+an exposed pad's mask_opening_mm as mask_opening. [] says that all its copper is \
+open, and removes an opening the extraction has; repeat one you confirmed.
 - In a dual-row package (DIP, SOIC, SOP, TSSOP, DFN) the rows sit at -X and \
 +X however the datasheet draws them, pin 1 is the top pin of the left row, and \
 pins count down the left row and back up the right row. In a quad package pin 1 is the top \
@@ -293,6 +296,25 @@ def _merge(original: FootprintExtraction,
     return FootprintExtraction.model_validate(merged)
 
 
+def _checked_opening(before: list[float] | None, reply: WireExposedPad,
+                     notes: list[str]) -> list[float] | None:
+    """The exposed pad's solder mask opening after a check that read ``before``.
+
+    Every reply has the field, so an empty or full-copper opening is an answer:
+    there is none (#789). Only one that cannot be read leaves ``before`` in place,
+    where the checked copper still holds it, and ``notes`` says which.
+    """
+    unusable: list[str] = []
+    opening = mask_opening(reply, unusable)
+    if not unusable or not before:
+        return opening
+    fits = all(o <= c + _SAME_MM for o, c in zip(before, (reply.w, reply.h), strict=True))
+    outcome = "was kept" if fits else "does not fit it either, and all the copper was left open"
+    notes.append(
+        f"the opening of {before[0]:g} x {before[1]:g} mm of the first reading {outcome}")
+    return before if fits else None
+
+
 def _corrected(original: FootprintExtraction, geometry: WireGeometry
                ) -> tuple[FootprintExtraction, list[str]]:
     """The original with every dimension and land the reply gives."""
@@ -305,9 +327,8 @@ def _corrected(original: FootprintExtraction, geometry: WireGeometry
         # a reply that is only about sizes must not lose the pad's number and net
         first = out["exposed_pad"] or {}
         ep = {k: first.get(k) if v is None else v for k, v in ep.model_dump().items()}
-        opening = ep["mask_opening_mm"]
-        if opening and any(o > c for o, c in zip(opening, ep["size_mm"], strict=True)):
-            ep["mask_opening_mm"] = None        # carried over from a larger copper
+        ep["mask_opening_mm"] = _checked_opening(
+            first.get("mask_opening_mm"), geometry.exposed_pad[0], notes)
     out["exposed_pad"] = ep
     grid = fields["ball_grid"]
     if grid is not None:

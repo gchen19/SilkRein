@@ -1,0 +1,317 @@
+[
+ {
+  "id": "BF-01",
+  "title": "design_review / export_fab_package: a board that is not its schematic reads as a DRC pass (schematic parity is a KiCad warning, and only errors count)",
+  "severity": "high",
+  "kind": "false_pass",
+  "tools": [
+   "design_review",
+   "export_fab_package"
+  ],
+  "what_happens": "KiCad 10 gives net_conflict, missing_footprint, extra_footprint, duplicate_footprints and footprint_symbol_mismatch the default severity `warning`. design_review counts parity items only when severity == 'error' and prints `parity: 0`; export_fab_package's verdict does the same, stays `pass` with strict_drc=True, and adds no warning. Reproduced for: two signals crossed on the whole board, an LED reversed, a part missing, a part added, a wrong value, a wrong footprint, a duplicate reference. A board beside a different design's schematic (57 parity items) and a board with no parts at all (11) also pass. Seen on mcu_blink_swd (all) and buck_5v_2a (two nets crossed, part missing). `verify` does list the items.",
+  "repro": "python3 -W ignore repro.py $SR $REPO $OUT parity\nnone | design_review drc {'status': 'pass', 'errors': 0, 'unconnected': 0, 'parity': 0} | verify parity {} | export strict ok True pass parity_count 0 warned False\nswap_two_nets | design_review drc {'status': 'pass', 'errors': 0, 'unconnected': 0, 'parity': 0} | verify parity {'net_conflict:warning': 4} | export strict ok True pass parity_count 4 warned False\npolarity | design_review drc {'status': 'pass', 'errors': 0, 'unconnected': 0, 'parity': 0} | verify parity {'net_conflict:warning': 2} | export strict ok True pass parity_count 2 warned False\npart_missing | design_review drc {'status': 'pass', 'errors': 0, 'unconnected': 0, 'parity': 0} | verify parity {'missing_footprint:warning': 1} | export strict ok True pass parity_count 1 warned False\npart_extra | design_review drc {'status': 'pass', 'errors': 0, 'unconnected': 0, 'parity': 0} | verify parity {'extra_footprint:warning': 1} | export strict ok True pass parity_count 1 warned False\nvalue_changed | design_review drc {'status': 'pass', 'errors': 0, 'unconnected': 0, 'parity': 0} | verify parity {'footprint_symbol_mismatch:warning': 1} | export strict ok True pass parity_count 1 warned False\nfootprint_swapped | design_review drc {'status': 'pass', 'errors': 0, 'unconnected': 0, 'parity': 0} | verify parity {'footprint_symbol_mismatch:warning': 1} | export strict ok True pass parity_count 1 warned False\ndup_ref | design_review drc {'status': 'pass', 'errors': 0, 'unconnected': 0, 'parity': 0} | verify parity {'duplicate_footprints:warning': 1, 'missing_footprint:warning': 1, 'footprint_symbol_mismatch:warning': 2, 'net_conflict:warning': 2} | export strict ok True pass parity_count 6 warned False",
+  "expected": "design_review's drc row is `findings` with the parity count and the pins; the fab verdict is `fail`; strict_drc refuses.",
+  "cause": "packages/silkrein/src/silkrein/server/design_review.py:107 and packages/silkrein-fab/src/silkrein/fab/fab_drc.py:62,78 (severity == \"error\" filter); fab_drc.py:83 findings() never mentions parity warnings. The code comment above design_review.py:107 says \"the board is not its schematic\".",
+  "proposed_fix": "One shared function in silkrein-core that grades schematic_parity by TYPE, not severity: net_conflict, missing_footprint, extra_footprint, duplicate_footprints and footprint_symbol_mismatch are findings; footprint_symbol_field_mismatch stays a warning with a count. Use it in design_review, fab_drc and verify's summary. Alternatively also have project_writer emit these as `error` in rule_severities; that alone does not help boards from outside. Keep the known benign cases out of it (auto-named nets, a net name holding a slash: LIMITATIONS.md).",
+  "better_error": "drc: the board does not match its schematic: 4 pads carry another net (U1.19 board SWCLK, schematic SWDIO; ...). Run sync_board_to_schematic for the list, then re-route or correct the schematic.",
+  "done_when": [
+   "each of the 7 planted mutations gives a drc finding in design_review",
+   "export_fab_package returns verdict fail for each and ok:false with strict_drc",
+   "the four planted_defects baselines still pass",
+   "a parity count that is not graded is still printed as a count, never as 0"
+  ],
+  "nearest_known": "none (#838 is about severities set to ignore)",
+  "confidence": "high"
+ },
+ {
+  "id": "BF-02",
+  "title": "fab package checks never look at copper or mask: an empty, truncated, swapped or out-of-date gerber passes diff_gerbers_vs_pcb and design_review",
+  "severity": "high",
+  "kind": "false_negative",
+  "tools": [
+   "diff_gerbers_vs_pcb",
+   "design_review",
+   "inspect_gerbers"
+  ],
+  "what_happens": "diff_gerbers_vs_pcb compares the copper layer NAMES, the outline size and the drill hits. Nothing compares what is on a copper, mask, paste or silkscreen layer. With F.Cu holding no object at all, cut in half (no M02 end), exchanged with B.Cu, or with an empty or swapped mask, it answers ok:true and design_review's fab_package row reads `pass`. The same holds for a package exported before the board was re-routed or had two nets exchanged. The result does not say that the content was not compared. (A manifest= argument catches a file changed after export, but not a board changed after export, and design_review does not check the manifest.)",
+  "repro": "python3 -W ignore repro.py $SR $REPO $OUT package\nunchanged | design_review fab_package pass | diff_gerbers_vs_pcb ok True | inspect_gerbers warnings []\nboard_track_moved | design_review fab_package pass | diff_gerbers_vs_pcb ok True | inspect_gerbers warnings []\nboard_two_nets_swapped | design_review fab_package pass | diff_gerbers_vs_pcb ok True | inspect_gerbers warnings []\nfcu_empty | design_review fab_package pass | diff_gerbers_vs_pcb ok True | inspect_gerbers warnings []\nfcu_truncated | design_review fab_package pass | diff_gerbers_vs_pcb ok True | inspect_gerbers warnings []\nfcu_bcu_swapped | design_review fab_package pass | diff_gerbers_vs_pcb ok True | inspect_gerbers warnings []\nfmask_empty | design_review fab_package pass | diff_gerbers_vs_pcb ok True | inspect_gerbers warnings []\nmasks_swapped | design_review fab_package pass | diff_gerbers_vs_pcb ok True | inspect_gerbers warnings []\nfmask_deleted | design_review fab_package findings | diff_gerbers_vs_pcb ok True | inspect_gerbers warnings []\ndrill_deleted | design_review fab_package findings | diff_gerbers_vs_pcb ok False | inspect_gerbers warnings []",
+  "expected": "ok:false naming the layer and how far it differs; or at least a `not_compared` list and `partly_assessed` in design_review.",
+  "cause": "packages/silkrein-fab/src/silkrein/fab/gerber_inspect.py:1308 (its five checks; none reads layer objects) and packages/silkrein-fab/src/silkrein/fab/fab_completeness.py:212",
+  "proposed_fix": "Plot the board again to a temporary folder with the same options as the export (refill choice and layer list are in manifest.json) and compare each layer: objects after dropping the date / comment lines, or the union area of copper as copper_balance already does. kicad-cli needs about a second. Cheap floor without a plot: fail a used layer whose gerber draws nothing, and a file with no M02. Also run the manifest hash check from design_review when manifest.json is present, and record the board's SHA-256 in the manifest so a changed board is named at once.",
+  "better_error": "F.Cu: the gerber is not this board's: 0 mm2 of copper in the file, 214 mm2 on the board. Export the package again from the current board.",
+  "done_when": [
+   "the 7 planted cases fail in both tools and name the layer",
+   "an unchanged package passes, with refill_zones True and False",
+   "the result lists what was not compared"
+  ],
+  "nearest_known": "#282 / #253 (closed: drill count and positions only)",
+  "confidence": "high"
+ },
+ {
+  "id": "BF-03",
+  "title": "verify / design_review / export_fab_package: a .kicad_dru that KiCad cannot parse is dropped whole, and the board passes DRC without its custom rules",
+  "severity": "high",
+  "kind": "false_pass",
+  "tools": [
+   "verify",
+   "design_review",
+   "export_fab_package"
+  ],
+  "what_happens": "One misspelt constraint or one missing bracket makes KiCad ignore the entire rules file. kicad-cli prints nothing about it and returns 0. A 3 mm rule that gives 136 errors when written correctly gives 0 when misspelt, and the result still names the file under design_rules.dru as if it had been applied. A build's own rules in the same file (via hole clearance, isolation, length match) go with it. A rule whose condition names a net that is not on the board matches nothing and is also silent.",
+  "repro": "python3 -W ignore repro.py $SR $REPO $OUT dru\ngood | design_review drc {'status': 'findings', 'errors': 136, 'unconnected': 0, 'parity': 0} | verify violations 136 rules file reported True | export strict fail\ntypo_constraint | design_review drc {'status': 'pass', 'errors': 0, 'unconnected': 0, 'parity': 0} | verify violations 0 rules file reported True | export strict pass\nmissing_paren | design_review drc {'status': 'pass', 'errors': 0, 'unconnected': 0, 'parity': 0} | verify violations 0 rules file reported True | export strict pass\nnet_not_on_board | design_review drc {'status': 'pass', 'errors': 0, 'unconnected': 0, 'parity': 0} | verify violations 0 rules file reported True | export strict pass\n(tested way to detect it: a canary rule `(rule \"silkrein_canary\" (constraint track_width (min 1000mm)))` put first in a staged copy fires for `good` and `net_not_on_board`, and not for the two broken files)",
+  "expected": "DRC refused or marked untrustworthy: rules file not applied.",
+  "cause": "KiCad's behaviour; packages/silkrein-core/src/silkrein/core/drc.py:132 reports the path of the rules file without ever checking that it loads",
+  "proposed_fix": "In run_drc, when a .kicad_dru exists, check that it loads: parse it with our own s-expression reader and check constraint names against KiCad 10's list, or put a canary rule first in a staged copy: `(rule \"silkrein_canary\" (constraint track_width (min 1000mm)))` fires on every track when the file loads and not at all when KiCad drops it (tested). Refuse with error `rules_file_not_loaded`. Separately warn for each A.NetName / A.NetClass literal in a condition that matches nothing on the board.",
+  "better_error": "mcu_blink.kicad_dru was NOT applied: KiCad rejects it at line 5 (unknown constraint 'clearence'; did you mean 'clearance'?). No custom rule was checked, so this DRC result proves nothing about them.",
+  "done_when": [
+   "a misspelt constraint and a missing bracket both give a refusal that names the line",
+   "design_review drc is not `pass` and the fab verdict is not `pass` for them",
+   "a condition naming an unknown net gives a warning"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "BF-04",
+  "title": "export_fab_package(refill_zones=False): DRC runs on a refilled board while the gerbers ship the stored fill, so a missing ground plane gets verdict pass",
+  "severity": "high",
+  "kind": "false_pass",
+  "tools": [
+   "export_fab_package"
+  ],
+  "what_happens": "With refill_zones=False the gerbers carry the fill stored in the file, but the bundle's DRC always refills in memory. On a board whose zone has no stored fill, the B.Cu gerber has no pour at all and six GND connections are open, yet the package says verdict pass, 0 unconnected, no warning, also with strict_drc=True. The README in the bundle prints PASS. `verify` on the same file reports 6 unconnected.",
+  "repro": "python3 -W ignore repro.py $SR $REPO $OUT stored_fill\nnone | export ok True pass unconnected 0 | B.Cu regions in gerber 1 | verify unconnected 0\nzone_unfilled | export ok True pass unconnected 0 | B.Cu regions in gerber 0 | verify unconnected 6",
+  "expected": "The DRC grades the copper that is plotted: verdict fail, 6 unconnected.",
+  "cause": "packages/silkrein-fab/src/silkrein/fab/fab_drc.py:116 (refill_zones=True is hard-coded; export_fab_package does not pass its own refill_zones on)",
+  "proposed_fix": "Pass refill_zones through board_drc_record to run_drc, and make `command` say which was run. Also warn when a zone has no stored fill and refill_zones=False.",
+  "better_error": "DRC of the stored fill: 6 unconnected items on GND. Zone GND on B.Cu has no stored fill and refill_zones=False plots it as empty. Export with refill_zones=True, or fill the zones and save first.",
+  "done_when": [
+   "the case above gives verdict fail and strict_drc refuses",
+   "refill_zones=True is unchanged",
+   "the recorded command matches the run"
+  ],
+  "nearest_known": "#248 (closed, same mistake in the IPC tools)",
+  "confidence": "high"
+ },
+ {
+  "id": "BF-05",
+  "title": "validate_against_fab: stencil_review, check_fiducials and check_test_coverage are silently dropped when no spec with a board block is given",
+  "severity": "high",
+  "kind": "false_pass",
+  "tools": [
+   "validate_against_fab"
+  ],
+  "what_happens": "The documented way to grade a board file on its own (routed_pcb + fab_profile) ignores the three opt-in reviews and test_method. The answer is ok:true with no `stencil` or `test_coverage` key and no warning. The same call with a minimal board block returns two violations. Even test_method='nonsense' is accepted on the file-only path.",
+  "repro": "python3 -W ignore repro.py $SR $REPO $OUT fab_flags\nno_spec | ok True keys [] violations [] warnings 0\nno_board_block | ok True keys [] violations [] warnings 0\nwith_board | ok False keys ['stencil'] violations ['fiducials', 'test_method'] warnings 0",
+  "expected": "The reviews run (they read only the board file), or the call is refused.",
+  "cause": "packages/silkrein/src/silkrein/server/tools/fab.py:334,337 (returns _validate_board_file(routed_pcb, fab_profile) without the flags) and :98",
+  "proposed_fix": "Pass the flags to _validate_board_file and apply _apply_assembly_reviews and the fiducial check there. Until then list them in not_checked and set ok to false.",
+  "better_error": "stencil_review was asked for but not run: ... (only if it cannot be run)",
+  "done_when": [
+   "the three calls in the repro give the same findings for the same board",
+   "an unknown test_method is refused on every path",
+   "a requested review that did not run is never next to ok:true"
+  ],
+  "nearest_known": "#254 (closed; same tool, nothing checked)",
+  "confidence": "high"
+ },
+ {
+  "id": "BF-06",
+  "title": "design_review fab_package: BOM and pick-and-place are compared with each other only, so a part missing from both, a changed value or a wrong quantity passes",
+  "severity": "high",
+  "kind": "false_negative",
+  "tools": [
+   "design_review"
+  ],
+  "what_happens": "pnp_vs_bom compares the two files in the package, and pnp_vs_board looks up only the rows that are in the file. Nothing asks whether every part on the board has a row, and no value, quantity or vendor BOM is read. All of these read `pass`: R1 deleted from the BOMs and the placement files; an SMD part added to the board after the export; R1 changed from 270 to 2.7k in schematic and board after the export; a quantity of 1 for two references; R1 deleted from bom.jlcpcb.csv only (the file that is uploaded).",
+  "repro": "python3 -W ignore repro.py $SR $REPO $OUT package\nunchanged | design_review fab_package pass | diff_gerbers_vs_pcb ok True | inspect_gerbers warnings []\nboard_value_changed | design_review fab_package pass | diff_gerbers_vs_pcb ok True | inspect_gerbers warnings []\nboard_smd_part_added | design_review fab_package pass | diff_gerbers_vs_pcb ok True | inspect_gerbers warnings []\nr1_not_in_bom_or_pnp | design_review fab_package pass | diff_gerbers_vs_pcb ok True | inspect_gerbers warnings []\nr1_not_in_jlc_bom | design_review fab_package pass | diff_gerbers_vs_pcb ok True | inspect_gerbers warnings []\nbom_qty_wrong | design_review fab_package pass | diff_gerbers_vs_pcb ok True | inspect_gerbers warnings []",
+  "expected": "A finding for each: board parts with no placement row, BOM values that are not the schematic's, vendor BOM and raw BOM disagree.",
+  "cause": "packages/silkrein-fab/src/silkrein/fab/fab_completeness.py:176 (package files only) and packages/silkrein-fab/src/silkrein/fab/fab_placement.py:131 (iterates the file's rows, not the board's footprints)",
+  "proposed_fix": "Export the raw BOM of the current schematic to a temporary file and compare reference, value, footprint, DNP and count; check each vendor BOM's references against it; in placement_checks add `on_board_not_in_file` for footprints without DNP / exclude_from_pos_files.",
+  "better_error": "the package is older than the design: R1 is 2.7k in the schematic and 270 in bom.csv; C99 is on the board and in no placement file. Export the package again.",
+  "done_when": [
+   "the 5 planted cases are findings that name the reference",
+   "DNP and excluded parts give none",
+   "an unchanged package passes"
+  ],
+  "nearest_known": "#468 (closed; asked only that the two files agree)",
+  "confidence": "high"
+ },
+ {
+  "id": "BF-07",
+  "title": "audit_assembly_marks: a pin 1 or cathode mark at the wrong end of the part passes",
+  "severity": "high",
+  "kind": "false_negative",
+  "tools": [
+   "audit_assembly_marks",
+   "design_review"
+  ],
+  "what_happens": "The check only asks whether the silkscreen is changed by a 180 degree turn. A TSSOP-20 whose pin 1 mark is drawn at the opposite corner, and an LED whose cathode bar is drawn at the anode, both count as marked. On the MCU board the planted defect even clears the only finding, so design_review's orientation_marks row changes from `findings` to `pass`. That mark makes an assembler fit the part backwards.",
+  "repro": "python3 -W ignore repro.py $SR $REPO $OUT marks\nU1 as built | findings [('U1', 'obscured')] | design_review findings\nU1 silk mark turned to the wrong end | findings [] | design_review pass\nD1 as built | findings [('U1', 'obscured')] | design_review findings\nD1 silk mark turned to the wrong end | findings [('U1', 'obscured')] | design_review findings",
+  "expected": "A finding such as `mark_at_wrong_end`, or a statement that the position of the mark is not checked.",
+  "cause": "packages/silkrein-layout/src/silkrein/layout/authoring/pcb/orientation_silk.py:187-203 (asymmetry only; pad 1 / K position is never compared)",
+  "proposed_fix": "Compare the centroid of the asymmetric points with the position of pad 1 (IC, connector) or the cathode / minus pad (diode, LED; by pin name when known, else pad 1 of KiCad's diode footprints), in footprint coordinates. Report `mark_at_wrong_end` when the mark is clearly nearer the opposite end, `mark_position_unclear` when it is neither. Try it on the stock KiCad libraries first to set the margin. For polarised capacitors the mark may be at + or -, so report the side rather than judge it.",
+  "better_error": "U1: the orientation mark is at pin 11's corner, 7.9 mm from pin 1. As drawn, the part will be fitted turned by 180 degrees. Fix the footprint's silkscreen.",
+  "done_when": [
+   "both planted cases are findings",
+   "no new finding on the four baselines or on stock KiCad SOIC / TSSOP / QFN / SOT / diode footprints",
+   "the docstring says what is and is not checked"
+  ],
+  "nearest_known": "none",
+  "confidence": "high that it is missed; the pad rule needs calibration"
+ },
+ {
+  "id": "BF-08",
+  "title": "check_enclosure_fit: a misspelt key, a negative standoff, NaN or an unknown reference gives fits: true, all_verified: true",
+  "severity": "medium",
+  "kind": "false_pass",
+  "tools": [
+   "check_enclosure_fit"
+  ],
+  "what_happens": "A board that does not fit a 5 mm cavity (11 errors) `fits` when the standoff is -10 mm or NaN, or when the cavity height is NaN. `top_clearance` instead of `top_clearance_mm` drops the limit (11 errors become 0). A height_overrides entry for a reference that is not on the board is ignored (1 error becomes 0). No warnings in any case. A board with no parts also returns all_verified: true.",
+  "repro": "python3 -W ignore repro.py $SR $REPO $OUT enclosure\n5 mm cavity | fits False all_verified False errors 11 warnings [] \nstandoff -10 | fits True all_verified True errors 0 warnings [] \nstandoff NaN | fits True all_verified True errors 0 warnings [] \ncavity Z NaN | fits True all_verified True errors 0 warnings [] \n16 mm, top_clearance_mm 20 | fits False all_verified False errors 11 warnings [] \n16 mm, top_clearance 20 (typo) | fits True all_verified True errors 0 warnings [] \n16 mm, U1 is 30 mm tall | fits False all_verified False errors 1 warnings [] \n16 mm, override for U9 (typo) | fits True all_verified True errors 0 warnings []",
+  "expected": "Refused with the field name, as wrong `wall` and `zones` keys already are.",
+  "cause": "packages/silkrein-core/src/silkrein/core/enclosure_spec.py:112 (`v <= 0` is false for NaN), :199 (no sign or finite check, unknown keys not refused); packages/silkrein-fab/src/silkrein/fab/enclosure.py:315 (override references not checked)",
+  "proposed_fix": "Refuse unknown keys at the top level and in zones / keepouts / port_windows with a close-match hint; require finite numbers, standoff >= 0 and clearances >= 0; refuse height_overrides references that are not on the board; all_verified false when part_count is 0.",
+  "better_error": "enclosure: unknown key 'top_clearance'; did you mean 'top_clearance_mm'?",
+  "done_when": [
+   "each of the 6 inputs is refused by name",
+   "valid specs in the tests are unchanged"
+  ],
+  "nearest_known": "#684 (closed; the same gap for circuit specs)",
+  "confidence": "high"
+ },
+ {
+  "id": "BF-09",
+  "title": "design_review: a drc row with no schematic to compare says parity: 0 and pass",
+  "severity": "medium",
+  "kind": "false_pass",
+  "tools": [
+   "design_review"
+  ],
+  "what_happens": "With the .kicad_sch missing, KiCad cannot check parity. The LED on this board is reversed, and the drc row reads pass with `parity: 0`; nothing in the row says that parity did not run. verify and the fab DRC already carry parity_skipped / parity_checked.",
+  "repro": "python3 -W ignore repro.py $SR $REPO $OUT no_schematic\ndesign_review drc {'status': 'pass', 'findings': 0, 'errors': 0, 'unconnected': 0, 'parity': 0, 'tool': 'verify'}",
+  "expected": "partly_assessed, reason: no schematic, so the board was not compared with one.",
+  "cause": "packages/silkrein/src/silkrein/server/design_review.py:88-113 (res.parity_skipped is not read, and the missing schematic is not considered)",
+  "proposed_fix": "When there is no schematic or parity_skipped is set, return parity: null and status partly_assessed with the reason. Fix together with BF-01.",
+  "better_error": "drc: no error in the copper rules; the board was NOT compared with a schematic (none found beside it). Put mcu_blink.kicad_sch there and run again.",
+  "done_when": [
+   "the planted case is partly_assessed",
+   "parity is null, never 0, when it did not run"
+  ],
+  "nearest_known": "#194 / SR-2296 (closed; done for verify and the fab DRC only)",
+  "confidence": "high"
+ },
+ {
+  "id": "BF-10",
+  "title": "no check reports component pads with no solder mask opening, and a missing paste opening is only seen by an opt-in review",
+  "severity": "medium",
+  "kind": "false_negative",
+  "tools": [
+   "design_review",
+   "check_placement",
+   "validate_against_fab",
+   "export_fab_package"
+  ],
+  "what_happens": "All 20 pads of the MCU without F.Mask are covered by solder mask and cannot be soldered. DRC, design_review (with a fab profile and with the fab package), check_placement, validate_against_fab(stencil_review=True) and export_fab_package(strict_drc=True) report nothing. The same with F.Paste removed: only stencil_review with a spec finds it (paste_layer_missing), and design_review has no row for it and does not list that it was not checked.",
+  "repro": "python3 -W ignore repro.py $SR $REPO $OUT mask\nnone | design_review findings ['orientation_marks', 'reference_plane_crossings'] | fab_package pass | placement True | stencil [] | export True []\nmask_missing | design_review findings ['orientation_marks', 'reference_plane_crossings'] | fab_package pass | placement True | stencil [] | export True []\npaste_missing | design_review findings ['orientation_marks', 'reference_plane_crossings'] | fab_package pass | placement True | stencil [('paste_layer_missing', 'U1')] | export True []",
+  "expected": "An error for a netted SMD or through-hole component pad with copper and no mask layer; a design_review row for paste.",
+  "cause": "no such check exists; KiCad 10.0.9 DRC does not report it. packages/silkrein-analysis/src/silkrein/analysis/analysis/stencil.py:665 has the paste check, not wired into design_review",
+  "proposed_fix": "Add `pad_without_mask_opening` beside the paste check in stencil.py (error on an outer-layer pad with a pin number and no matching *.Mask, unless another pad or mask graphic opens it) and give design_review a `solder_openings` row that runs both.",
+  "better_error": "U1: 20 of 20 pads on F.Cu have no F.Mask opening. Solder mask will cover them and the part cannot be soldered. Add F.Mask to the pads' layers.",
+  "done_when": [
+   "mask_missing and paste_missing are findings in design_review",
+   "test points, net ties and thermal sub-pads on the baselines and solar_charger give no false finding"
+  ],
+  "nearest_known": "#105, #468 (closed; the paste layer as a whole)",
+  "confidence": "high; edge connectors and net ties need the exemption"
+ },
+ {
+  "id": "BF-11",
+  "title": "panelize_board: unknown keys in `panel` are ignored and fractional rows / cols are cut down, with no warning",
+  "severity": "medium",
+  "kind": "false_pass",
+  "tools": [
+   "panelize_board",
+   "export_fab_package"
+  ],
+  "what_happens": "{rail_width_mm: 8, breaks: 'v_score'} gives a panel with 3 mm rails and mouse bites, ok:true, warnings []. rows 1.9 x cols 2.9 gives 1 x 2. rail_mm NaN fails with `IndexError: list index out of range`. export_fab_package(panel=...) takes the same path into the ordered panel.",
+  "repro": "python3 -W ignore repro.py $SR $REPO $OUT panel\n{'rows': 2, 'cols': 2, 'rail_mm': 8, 'break_method': 'v_score'} | ok True {'rows': 2, 'cols': 2, 'rail_mm': 8.0, 'break_method': 'v_score'} warnings [] \n{'rows': 2, 'cols': 2, 'rail_width_mm': 8, 'breaks': 'v_score'} | ok True {'rows': 2, 'cols': 2, 'rail_mm': 3.0, 'break_method': 'mouse_bites'} warnings [] \n{'rows': 1.9, 'cols': 2.9} | ok True {'rows': 1, 'cols': 2, 'rail_mm': 3.0, 'break_method': 'mouse_bites'} warnings [] \n{'rows': 2, 'cols': 2, 'rail_mm': nan} | ok False {'rows': None, 'cols': None, 'rail_mm': None, 'break_method': None} warnings None list index out of range",
+  "expected": "Refused by key name; rows and cols must be whole numbers; NaN refused by field.",
+  "cause": "packages/silkrein-fab/src/silkrein/fab/authoring/panelize.py:304 (int()), :190 (_positive lets NaN through), parse_panel_spec has no unknown-key check",
+  "proposed_fix": "Refuse unknown keys with a close match, require integral rows / cols, require finite numbers in _positive.",
+  "better_error": "panel: unknown key 'rail_width_mm'; did you mean 'rail_mm'? Known keys: rows, cols, rail_mm, ...",
+  "done_when": [
+   "the three calls are refused with the field name",
+   "existing panel tests pass"
+  ],
+  "nearest_known": "#684 (closed; the same gap for circuit specs)",
+  "confidence": "high"
+ },
+ {
+  "id": "BF-12",
+  "title": "design_review: the result never names the board it graded, and a second .kicad_pcb in the folder is not mentioned",
+  "severity": "medium",
+  "kind": "false_pass",
+  "tools": [
+   "design_review"
+  ],
+  "what_happens": "With mcu_blink.kicad_pcb and mcu_blink.routed.kicad_pcb (the name autoroute writes) in one folder and one .kicad_pro, a folder path grades the first. The routed one has an open net. The answer is `drc: pass`, and no field holds the file name, so an agent cannot see which board the pass is for. Two .kicad_pro files are refused by name; two boards are not.",
+  "repro": "python3 -W ignore repro.py $SR $REPO $OUT two_boards\nfolder | drc {'status': 'pass', 'errors': 0, 'unconnected': 0, 'parity': 0} | any file name in the result: False\nfile | drc {'status': 'not_assessed', 'errors': None, 'unconnected': None, 'parity': None} | any file name in the result: False",
+  "expected": "`reviewed: {sch, pcb}` in every result, and other boards in the folder listed.",
+  "cause": "packages/silkrein/src/silkrein/server/review_entry.py:38 (project_file stops at the one .kicad_pro) and packages/silkrein/src/silkrein/server/design_review.py run() (no file names in the output)",
+  "proposed_fix": "Add `reviewed` with the schematic and board file names and their SHA-256 (short), and `other_boards` when the folder has more. The hash also lets a later step see that the board has changed since the review.",
+  "better_error": "reviewed mcu_blink.kicad_pcb; NOT reviewed: mcu_blink.routed.kicad_pcb (newer). Pass its path to review it.",
+  "done_when": [
+   "the result names both files",
+   "a second board is listed"
+  ],
+  "nearest_known": "#161 / #194 (closed; finding the schematic of a routed board)",
+  "confidence": "high"
+ },
+ {
+  "id": "BF-13",
+  "title": "dft_coverage, validate_against_fab, export_fab_package: a board with no parts, nets or tracks passes",
+  "severity": "medium",
+  "kind": "false_pass",
+  "tools": [
+   "dft_coverage",
+   "validate_against_fab",
+   "export_fab_package",
+   "design_review"
+  ],
+  "what_happens": "All footprints, tracks and zones removed: design_review reads pass for drc, fab_profile and test_access (its placement row fails correctly), dft_coverage is ok:true over 0 nets, and export_fab_package(strict_drc=True) ships a bundle with verdict pass and no warning.",
+  "repro": "python3 -W ignore repro.py $SR $REPO $OUT empty_board\ndesign_review {'drc': 'pass', 'fab_profile': 'pass', 'test_access': 'pass', 'placement': 'failed'} | export strict True pass [] | enclosure True True | dft ok True 0",
+  "expected": "not_assessed / ok:false with \"0 nets, nothing to check\", as check_placement and report_board_craft already do.",
+  "cause": "each tool returns ok when its list of findings is empty; packages/silkrein/src/silkrein/server/design_review.py _dft does not look at counts.nets",
+  "proposed_fix": "Treat zero judged items as not_assessed in design_review's rows (test_access, fab_profile) and as ok:false + error nothing_checked in the two tools; a fab export of a board with no footprint should warn. BF-01 catches the export case when a schematic is present.",
+  "better_error": "dft_coverage: mcu_blink.kicad_pcb has 0 nets with pads: nothing was checked.",
+  "done_when": [
+   "the empty board gives no `pass` row",
+   "the export warns"
+  ],
+  "nearest_known": "#254, #258 (closed; same pattern, other tools)",
+  "confidence": "high; how likely it is in use is debatable"
+ },
+ {
+  "id": "BF-14",
+  "title": "component_heights, diff_boards: an empty or truncated .kicad_pcb gives `AssertionError` with an empty reason",
+  "severity": "low",
+  "kind": "bad_error",
+  "tools": [
+   "component_heights",
+   "diff_boards"
+  ],
+  "what_happens": "A zero-byte board returns {\"ok\": false, \"error_type\": \"internal\", \"error\": \"AssertionError\", \"reason\": \"\"}; a truncated one \"Not enough closing brackets...\" as an internal error, with no file name. diff_boards does not say which of its two files is bad. An agent reads `internal` as a tool bug.",
+  "repro": "cp $REPO/evals/fixtures/planted_defects/mcu_blink_swd/project/mcu_blink.kicad_pcb a.kicad_pcb; : > zero.kicad_pcb\nsr component_heights pcb=zero.kicad_pcb\n  {ok: false, error_type: internal, error: AssertionError, reason: \"\"}\nsr diff_boards pcb_a=zero.kicad_pcb pcb_b=zero.kicad_pcb\n  the same\nhead -c 60000 a.kicad_pcb > cut.kicad_pcb; sr diff_boards pcb_a=a.kicad_pcb pcb_b=cut.kicad_pcb\n  {error_type: internal, error: ExpectClosingBracket, reason: Not enough closing brackets. ...}",
+  "expected": "error_type input, the file named, what to do.",
+  "cause": "silkrein.core.sexpr.load raises the parser's own exceptions; not traced further",
+  "proposed_fix": "Wrap the load in sexpr.load: raise one BoardUnreadable(ValueError) with the path, size and the parser's message.",
+  "better_error": "zero.kicad_pcb is empty (0 bytes): it is not a KiCad board. Restore it from the last build or the .bak file.",
+  "done_when": [
+   "both tools name the file and use error_type input"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ }
+]

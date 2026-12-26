@@ -164,6 +164,7 @@ $PY .github/size_ratchet.py    --vs-base origin/main
 $PY .github/layer_ratchet.py   --vs-base origin/main
 $PY .github/version_ratchet.py --vs-base origin/main
 $PY .github/docstring_ratchet.py
+$PY .github/tool_surface.py    --vs-base origin/main
 ```
 
 - **lint**: a much broader ruff rule set than the hard gate (`RUFF_SELECT` in
@@ -183,6 +184,10 @@ $PY .github/docstring_ratchet.py
 - **docstring**: an MCP tool's docstring is the description the agent reads,
   and clients truncate it at 2,048 characters. A tool under that budget may
   not exceed it, and one in the script's over-budget ledger may not grow.
+- **tool surface**: a tool's arguments, types and defaults match
+  `.github/tool_surface.json` (`tool_surface.py --update` rewrites it). A breaking
+  change or a changed default needs `--reason "why"`. Results are held by
+  `tests/test_tool_replay_903.py`; `packages/VERSIONING.md` says how to re-record it.
 
 ### Extra evidence for some changes
 
