@@ -264,7 +264,8 @@ a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
      with the sweep the gate just recorded. Worth it before ordering, and whenever a
      verdict surprises you. `cross_check.agree`: `false` means look at the rig (port,
      air, dropped copper) before the board; `null` means it cannot say (or only a few ohms apart), and `why` has the
-     reason. It never changes the verdict, and agreement is not a measurement: both solve
+     reason. `not_compared` names the figures `true` says nothing on (no dip inside the
+     sweep, no steep band edge). It never changes the verdict, and agreement is not a measurement: both solve
      the laminate and the copper the file declares.
 6. **`export_fab_package(project, out_dir, antennas=[{"ref": "AE1", "f0_hz": …}])`**
    — fab refuses a `REFUSED` verdict and warns on a missing or stale one; the

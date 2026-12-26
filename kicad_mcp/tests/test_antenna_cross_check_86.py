@@ -64,6 +64,8 @@ EDGE_PAST_LIMIT = "lte_low_r7"
 def test_emerge_agrees_with_the_sweeps_on_record(board):
     r = _judge(_on_record(board), _sweep(SWEEPS["emerge"][board]), board)
     assert r["agree"] is True, r["why"]
+    # a true answer names the figures it says nothing on
+    assert r["not_compared"] == [k for k in ("delta_f_pct", "delta_band_pct") if r[k] is None]
     assert r["s11_rms_db"] <= cc.TOLERANCE["s11_rms_db"] == 2.5
     for key in ("delta_f_pct", "delta_band_pct"):
         assert r[key] is None or abs(r[key]) <= 2.0 == cc.TOLERANCE[key]
@@ -109,6 +111,7 @@ def test_a_span_the_sweep_cuts_off_is_not_a_missed_bar(wide):
     assert edges[wide] is None and edges[1 - wide]
     assert not r["bar_met_by_gate_only"] and not r["bar_met_by_second_only"]
     assert not [w for w in r["why"] if w in (cc.BAR_MISSED, cc.BAR_MET)], r["why"]
+    assert r["not_compared"] == ["delta_band_pct"]
 
 
 @pytest.mark.parametrize("side", [0, 1])

@@ -172,10 +172,11 @@ def openems_simulate_microstrip(
     the engine, and extracts the line's characteristic impedance, effective
     permittivity, propagation delay, and S11/S21 — **plus** the closed-form
     ``analyze_impedance`` prediction and a within-5% agreement verdict, so a pass
-    validates the field solver and the analytical tool against each other.
+    validates the two against each other. A declared solder mask is in both
+    (``solder_mask``; ``analytic.basis`` says when the closed form is bare).
 
-    **Loss (Phase 7c D1; opt-in, default lossless):** set
-    ``copper_conductivity_s_per_m`` (IACS copper 5.8e7) for a finite-σ
+    **Loss (opt-in, default lossless):** set
+    ``copper_conductivity_s_per_m`` (copper 5.8e7) for a finite-σ
     ConductingSheet trace and/or ``loss_tangent`` (FR4 ~0.02) for a lossy
     dielectric; the result gains a ``loss_model`` block with the closed-form α·L
     prediction. ``dielectric_model`` picks the tan δ → material map: the default
@@ -190,8 +191,7 @@ def openems_simulate_microstrip(
     a single pole cannot do that. ``n_poles`` is floored, not clamped: fewer
     poles than the band resolves is **refused** with the minimum named, because
     convergence is non-monotonic and an under-resolved stack over-predicts loss
-    (``n_poles=2`` reads tan δ 1.7× high — worse than one pole, and in the
-    opposite direction, issue SR-1110). Floor 5 / measured optimum 6-8 for the
+    (``n_poles=2`` reads tan δ 1.7× high). Floor 5 / measured optimum 6-8 for the
     default 1-decade band. See ``kicad_mcp.openems.debye``.
 
     Scope: a single straight, x-propagating microstrip. Multi-port / bent-net /
@@ -199,7 +199,7 @@ def openems_simulate_microstrip(
     ``openems_simulate_diff_pair``. FDTD is slow (~5–10 s); check
     ``openems_status().available`` first.
 
-    Returns ``{ok, z0_ohm, eps_eff, delay_ps, s11_db_max, geometry, analytic,
+    Returns ``{ok, z0_ohm, eps_eff, delay_ps, s11_db_max, geometry, solder_mask, analytic,
     agreement, loss_model, freq_hz, s11_db, s21_db, sim_path}`` or
     ``{ok: False, error}``.
     """
@@ -685,11 +685,13 @@ def openems_simulate_diff_pair(
     (or ``/DP``/``/DN``) over a ground plane. Adds an MSL port at each of the four
     trace ends, drives each in turn to assemble the full single-ended 4×4
     S-matrix, then applies the Bockelman/Eisenstadt transform to yield the
-    differential (Sdd), common (Scc), and mode-conversion (Sdc/Scd) blocks.
+    differential (Sdd), common (Scc), and mode-conversion (Sdc/Scd) blocks. A
+    declared solder mask is in the solve (``solder_mask``); ``analytic.basis``
+    says whether the closed form has it, ``basis_reason`` why not.
 
     Runs the engine four times (one per port) — slow; confirm
-    ``openems_status().available`` first. Returns ``{ok, geometry, analytic:
-    {zdiff_ohm}, s4_db, sdd_db, scc_db, sdc_db, scd_db, sdd21_db, validation:
+    ``openems_status().available`` first. Returns ``{ok, geometry, solder_mask,
+    analytic: {zdiff_ohm}, s4_db, sdd_db, scc_db, sdc_db, scd_db, sdd21_db, validation:
     {reciprocity_max_db, passive, mode_conversion_*_db, ...}, freq_hz}`` or
     ``{ok: False, error}``. Validated on the coupled fixture: reciprocal to
     <0.1 dB, mode conversion < −40 dB (symmetry), matched differential through.
