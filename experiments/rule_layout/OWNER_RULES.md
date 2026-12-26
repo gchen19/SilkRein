@@ -56,6 +56,11 @@ a transistor's pins are never guessed from their numbers.
 A connector faces its circuit when at least half of the pins it is wired to stand in front of it. A resistor in the line
 is not the circuit: the chip behind it is. Last of all, the search tries each connector that misses this on both sides of
 its circuit, for a price of up to eight crossings.
+Which way a header faces is read from its symbol: KiCad draws the pins of `Conn_01x04` and its `Socket` on the left and
+those of `Conn_01x04_Pin` on the right (#918). For a connector that carries nothing but power the search pays when it
+faces the wrong way, and when it stands over or under a part it feeds instead of beside it.
+The price of a connector with its back to the circuit is added last. So the search also keeps the arrangement that was the
+best with that price all along, and goes on from it at the end.
 
 ## Pin order of plain chip symbols (2026-12-23)
 

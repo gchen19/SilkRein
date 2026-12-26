@@ -12,7 +12,7 @@ import numpy as np
 from .channels import unlike
 from .elements import CLR, RAIL_H
 from .facing import back_price, turned_back
-from .flow import power_flow
+from .flow import backwards, power_flow
 from .grid import text_width
 from .net_use import is_auto_name
 from .oscillator_figure import twisted
@@ -52,6 +52,8 @@ COST = {
     "twist": 24.0,
     "serve": 14.0,
     "edge": 14.0,
+    "level": 40.0,  # a power connector over or under a part it feeds or is fed by, not beside it
+    "backwards": 64.0,  # a power connector that faces away from what it feeds or is fed by (O14)
 }
 
 
@@ -679,7 +681,17 @@ def _supply_ends(m, s):
         beyond = [n for n, at in s.at.items() if (at - s.at[r]) * way > 0]
         drawn = [n for n in beyond if n in m.nodes and m.nodes[n].kind != "T"]
         out += sum(COST["edge"] if n in m.dev and n not in m.conn else 3 for n in drawn)
+        out += COST["level"] * sum(at == s.at[r] and n not in m.conn and _fed_by(m, r, n)
+                                   for n, at in s.at.items())  # fmt: skip
+        out += COST["backwards"] * backwards(m, r, s.opt[r].get("mir"))
     return out
+
+
+def _fed_by(m, r, n):
+    """Is part ``n`` on a net of connector ``r`` other than ground?"""
+    refs = set(getattr(m.nodes[n], "refs", None) or [n]) if n in m.nodes else set()
+    return any(m.c(k) != "G" and any(q in refs for q, _p in m.nodes_of[k])
+               for _p, k, *_ in m.dev_pins(r)[0] if k)  # fmt: skip
 
 
 def _catch_diodes(m, s):

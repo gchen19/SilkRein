@@ -156,13 +156,35 @@ def _connector_flow(m, r, strings):
     legs = {n for refs, nets in strings if refs[0] in m.bridge for n in nets}
     if len(legs & {n for _p, n, *_ in pins}) > 2:
         score += 2  # the header that feeds and reads a bridge stands before it
-    if power_flow(m, r):
-        score = 1 if CONNECTOR.faces[power_flow(m, r)] == "right" else -1
     drawn = [n for _p, n, *_ in pins if n and (m.c(n) == "S" or n in m.lane)]
     drawn = [n for n in drawn if m.c(n) != "G"]
-    m.mirror[r] = "y" if score > 0 or not drawn else None
+    way = _power_way(m, r)
+    score = way or score
+    m.mirror[r] = _turned_to(m, r, way or (1 if score > 0 or not drawn else -1))
     for n in drawn:
         (m.drv if score > 0 else m.use)[n].add(r)
+
+
+def _turned_to(m, r, way):
+    """The mirror state in which the pins of a connector leave to the right (1) or the left (-1):
+    one symbol has them on its left, the next on its right."""
+    return next((k for k in (None, "y") if face(m, r, k) == way), None)
+
+
+def face(m, r, mirror):
+    """The side the pins of a one-sided part leave on: right (1), left (-1), or neither (0)."""
+    ways = {o[0] for *_pin, o in m.dev_pins(r, mirror)[0]}
+    return ways.pop() if len(ways) == 1 else 0
+
+
+def _power_way(m, r):
+    """Which way a connector faces that carries nothing but power (O14); 0 for any other."""
+    return {"right": 1, "left": -1, None: 0}[CONNECTOR.faces.get(power_flow(m, r))]
+
+
+def backwards(m, r, mirror):
+    """Does a connector that carries nothing but power face the wrong way (O14)?"""
+    return face(m, r, mirror) * _power_way(m, r) < 0
 
 
 def power_flow(m, r):
