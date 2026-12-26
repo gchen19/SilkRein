@@ -69,6 +69,24 @@ def test_a_broken_connection_says_nothing_about_its_numbers():
     assert (out["not_found"], out["not_checked"]) == ([], ["LM358P"])
 
 
+@pytest.mark.parametrize("reply", [
+    {}, [], None, {"SearchResults": None}, {"SearchResults": {}}, {"Errors": [{"Id": 0}]},
+    {"Errors": [{"Id": 0}], "SearchResults": {"NumberOfResult": 0, "Parts": []}}])
+def test_a_reply_without_a_list_of_parts_says_nothing_about_its_numbers(reply):
+    with patch(POST, return_value=reply):
+        out = lookup_parts_mouser(["LM358P"])
+    assert (out["not_found"], out["not_checked"]) == ([], ["LM358P"])
+    assert out["errors"]
+
+
+@pytest.mark.parametrize("parts", [[], None])
+def test_a_reply_that_there_are_none_is_an_answer(parts):
+    reply = {"Errors": [], "SearchResults": {"NumberOfResult": 0, "Parts": parts}}
+    with patch(POST, return_value=reply):
+        out = lookup_parts_mouser(["NOSUCH12345"])
+    assert (out["not_found"], out["not_checked"], out["errors"]) == (["NOSUCH12345"], [], [])
+
+
 def test_the_batches_after_the_daily_limit_were_not_checked():
     asked = [f"MPN{i:03d}" for i in range(25)]
     slots = iter([None, MouserRateLimitError("daily limit")])

@@ -647,7 +647,8 @@ def find_parts_mouser(
     committing to ``generate_part``.
 
     The search is loose: a number Mouser does not have returns unrelated products.
-    Read ``exact_matches`` before taking a hit; at 0 every hit is another part.
+    When ``keywords`` is one, read ``exact_matches`` before taking a hit: at 0
+    every hit is another part.
 
     Mouser serves no CAD: use ``generate_part`` for the footprint.
 

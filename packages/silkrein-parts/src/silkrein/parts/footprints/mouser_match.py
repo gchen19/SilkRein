@@ -48,6 +48,18 @@ def exact_matches(asked: str, listings: Iterable[MouserPartListing]) -> int:
     return sum(number in _numbers(li) for li in listings)
 
 
+def answered(raw: object) -> bool:
+    """Whether a reply says which parts there are, if only that there are none. An
+    empty or cut-off one, or one with a nameless error, says nothing about a number."""
+    results = raw.get("SearchResults") if isinstance(raw, dict) else None
+    if not isinstance(results, dict):
+        return False
+    parts = results.get("Parts")
+    if parts and isinstance(parts, list):
+        return True
+    return not raw.get("Errors") and (parts == [] or results.get("NumberOfResult") == 0)
+
+
 def missing(asked: Iterable[str], listings: Iterable[MouserPartListing], *,
             exact: bool = True) -> list[str]:
     """The numbers of ``asked`` no listing has, each once. Without ``exact`` a
@@ -76,4 +88,4 @@ def keyword_match(words: str, listings: list[MouserPartListing], *,
         f"none of the {len(listings)} listings{where} has the number {words.strip()!r}; {what}"]}
 
 
-__all__ = ["exact_matches", "keyword_match", "looks_like_part_number", "missing"]
+__all__ = ["answered", "exact_matches", "keyword_match", "looks_like_part_number", "missing"]

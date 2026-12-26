@@ -70,7 +70,7 @@ from urllib.request import Request, urlopen
 
 from silkrein.core.credentials import credential, missing_reason
 from silkrein.parts.footprints.backends import FootprintArtifact, FootprintQuery
-from silkrein.parts.footprints.mouser_match import missing
+from silkrein.parts.footprints.mouser_match import answered, missing
 from silkrein.parts.footprints.mouser_rate import (
     MAX_CALLS_PER_DAY,
     MAX_CALLS_PER_MINUTE,
@@ -718,6 +718,8 @@ class MouserBackend:
                 not_checked += chunk
                 continue
             chunk_errors = _response_errors(raw)
+            if not chunk_errors and not answered(raw):
+                chunk_errors = ["Mouser's reply has no list of parts"]
             if chunk_errors:
                 errors.append(self._redact("; ".join(chunk_errors)))
                 not_checked += chunk
