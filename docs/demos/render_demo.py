@@ -1289,9 +1289,215 @@ def chip_antenna() -> Movie:
     return m
 
 
+# ---------------------------------------------------------------- demo 8 --
+#: From the first page of each datasheet; the saved tables do not say it.
+AMPS_PER_PACKAGE = {"LM358B": 2, "OPA2350": 2, "OPA333": 1, "TLV9001": 1, "TLV9062": 2}
+
+
+def table_panel(head, rows, widths, *, note=(), size: int = 18, row_h: int = 56):
+    """A table of ``rows`` of (text, colour) cells, the first column in bold; ``note`` lines
+    of (text, colour) below it."""
+    def draw(d, box, _base):
+        xs = [box[0] + 8 + sum(widths[:i]) for i in range(len(widths))]
+        y = box[1] + 6
+        for x, h in zip(xs, head, strict=True):
+            for i, ln in enumerate(h.split("\n")):
+                d.text((x, y + i * 18), ln, font=F("r", 14), fill=MUTED)
+        y += 44
+        for row in rows:
+            d.line((box[0] + 8, y - 6, box[2] - 8, y - 6), fill=RULE, width=1)
+            for i, (x, (text, col)) in enumerate(zip(xs, row, strict=True)):
+                for k, ln in enumerate(text.split("\n")):
+                    font = F("r", 14) if k else F("s" if i == 0 else "r", size)
+                    d.text((x, y + k * 23), ln, font=font, fill=col or (MUTED if k else INK))
+            y += row_h
+        d.line((box[0] + 8, y - 6, box[2] - 8, y - 6), fill=RULE, width=1)
+        y += 6
+        for text, col in note:
+            for ln in textwrap.wrap(text, 72):
+                d.text((box[0] + 8, y), ln, font=F("r", 17), fill=col or INK)
+                y += 22
+            y += 6
+    return draw
+
+
+def part_choice() -> Movie:
+    m = Movie("part_choice", "live MCP calls  ·  real parts, no supplier data")
+    c = m.by_n
+    n_sup, n_tie, n_low, n_1v8 = sorted(c)
+    tie, low, late = (c[n]["result"] for n in (n_tie, n_low, n_1v8))
+    page = {n: c[n]["files"]["files.json"] for n in (n_tie, n_low, n_1v8)}
+    current, noise = c[n_tie]["args"]["spec"]["priorities"]
+    offset, band = (x["field"] for x in c[n_tie]["args"]["spec"]["constraints"])
+    # The story: a tie, a priority that decides, and a supply that leaves it open. A
+    # re-recording that says otherwise needs new captions.
+    assert tie["verdict"]["state"] == "several" and low["verdict"]["state"] == "meets"
+    assert late["verdict"]["state"] == "marginal" and late["selection_ok"] is False
+    parts = lambda n: [x["mpn"] for x in page[n]["candidates"]]
+    status = lambda res: {x["mpn"]: x["status"] for x in res["candidates"]}
+
+    def cell(n, part, field):
+        row = next(r for r in page[n]["rows"] if r["field"] == field)
+        return row["cells"][parts(n).index(part)]
+
+    def at(part, field, key, unit):
+        """A condition of a value, such as the ``f = 10 kHz`` of a noise figure."""
+        got = re.search(rf"\b{key} = ([\d.]+ {unit})", cell(n_tie, part, field).get("at", ""))
+        return got.group(1) if got else None
+
+    word = {"meets": ("✓ meets", GOOD), "fails": ("✗ fails", BAD), "marginal": ("? not shown", MARK)}
+    ok_low, ok_tie = status(low), status(tie)
+    winners = tie["verdict"]["best"]
+    best = low["verdict"]["best"][0]
+    open_1v8 = [p for p in parts(n_1v8) if status(late)[p] == "marginal"]
+    out_1v8 = next(p for p in parts(n_1v8) if ok_low[p] == "meets" and status(late)[p] == "fails")
+    assert set(winners) == {p for p, s in ok_tie.items() if s == "meets"}
+    assert best in open_1v8
+
+    def judged(n, field, p):
+        x = cell(n, p, field)
+        return (x["text"], BAD if x.get("status") == "fails" else None)
+
+    def short(call):
+        a, r, t = call["args"], call["result"], call["tool"]
+        if t == "list_supply_backends":
+            keys = [b["name"] for b in r["backends"] if b["available"]]
+            return ("no supplier keys given, on purpose", f'{len(r["backends"])} backends, reachable: '
+                    + ", ".join(keys), True)
+        s, v = a["spec"], r["verdict"]
+        volts = s["operating_point"]["supply"]["value"]
+        told = {"several": f'no single best: {len(v["best"])} parts tie', "meets": f'{v["best"][0]} first, meets all',
+                "marginal": "no part shown to meet the brief"}[v["state"]]
+        by = " + ".join({current: "current", noise: "noise"}[p] for p in s["priorities"])
+        return (f'{len(a["candidates"])} parts at {volts:g} V, by {by}', told, v["state"] != "marginal")
+
+    sold = lambda b: b["capabilities"]
+    licence = {"digikey": "terms: do not pass on", "mouser": "terms: do not store", "lcsc": "part numbers only"}
+    m.hold(m.card([("Choosing a real op-amp", F("b", 42), INK),
+                   ("What the datasheets settle, and what they leave open", F("r", 25), MUTED)],
+                  sub="Every call and number below is from a real run; playback is slowed down."), 3.0)
+    m.hold(m.prompt("Pick an op-amp for a sensor amplifier: 5 V supply, room temperature, offset at most 2 mV, "
+                    "bandwidth at least 0.5 MHz. I care about supply current and noise. Compare the "
+                    + ", ".join(sorted(ok_tie)[:-1]) + f" and {max(ok_tie)} from their datasheets.",
+                    "Next: the MCP tool calls the agent made, and what SilkRein returned."), 6.5)
+    m.hold(m.frame(n_sup, short, table_panel(
+        ("supplier", "keyword\nsearch", "price and stock\nin this demo", "why"),
+        [[({"digikey": "DigiKey", "lcsc": "LCSC", "mouser": "Mouser"}[b["name"]], None),
+          ("yes" if sold(b)["keyword_search"] else "no", None), ("not shown", MARK),
+          (licence[b["name"]], None)] for b in c[n_sup]["result"]["backends"]], (130, 110, 170, 220),
+        note=[("With your own keys, the tools fetch live prices and stock from DigiKey and Mouser.", None),
+              ("This recording is public, and their licence terms do not let us publish that data. So price and "
+               "stock read “unknown” here.", MARK)]),
+        "list_supply_backends: where parts can be looked up",
+        "SilkRein can search suppliers, but a public demo may not show their data. No keys were given to "
+        "this session, and the parts are compared on datasheet values alone."), 8.0)
+
+    def noise_text(p):
+        x = cell(n_tie, p, noise)
+        f = at(p, noise, "f", "kHz")
+        return (x["text"] + (f"\nat {f}" if f else ""), None)
+
+    def tie_rows():
+        for p in parts(n_tie):
+            x = cell(n_tie, p, current)
+            yield [(f"{p}\n{AMPS_PER_PACKAGE[p]} per package", None), judged(n_tie, offset, p),
+                   judged(n_tie, band, p), (x["text"], None), noise_text(p), word[ok_tie[p]]]
+
+    head = ("part", "offset\n≤ 2 mV", "bandwidth\n≥ 0.5 MHz", "current per\namplifier", "noise", "verdict")
+    wide = (128, 88, 98, 104, 104, 110)
+    quiet = min(winners, key=lambda p: cell(n_tie, p, noise)["number"])
+    assert best == min(winners, key=lambda p: cell(n_tie, p, current)["number"])
+    price = [r for r in page[n_tie]["rows"] if r["group"] == "Buying"]
+    assert all(x["state"] == "unknown" for r in price for x in r["cells"]), "supplier data in the recording"
+    m.hold(m.frame(n_tie, short, table_panel(
+        head, list(tie_rows()), wide, size=17,
+        note=[("Offset is the guaranteed maximum; bandwidth, current and noise are typical.", MUTED),
+              ("Price, stock, lifecycle: unknown (supplier licence terms).", MARK)]),
+        "compare_parts: no single best part",
+        f"{len(winners)} of {len(ok_tie)} parts meet the brief, and none beats the others on everything. The {best} "
+        f"draws the least; the {quiet} has the lowest noise figure, but at another frequency."), 9.0, poster=True)
+    [warned] = [w for w in tie["warnings"] if w.startswith(noise)]
+    assert "different conditions" in warned
+    [far] = [p for p in winners if at(p, noise, "f", "kHz") != at(best, noise, "f", "kHz")]
+    assert far == quiet
+    m.hold(m.frame(n_tie, short, lines_panel([
+        ("! noise is compared at different frequencies:", MARK),
+        *((f"  {p:<9}{cell(n_tie, p, noise)['text']:>11} at {at(p, noise, 'f', 'kHz')}", None) for p in winners),
+        ("", None),
+        ("! no person has checked these datasheet values;", MARK), ("  a model read them from the PDFs", None),
+        ("", None),
+        ("! price, stock, lifecycle: unknown", MARK), ("  supplier terms: not ours to publish", None)], size=18),
+        "compare_parts: what the result warns about",
+        f"The same result says where it is weak. The {far}'s noise is given at {at(far, noise, 'f', 'kHz')}, the "
+        f"others' at {at(best, noise, 'f', 'kHz')}, so those numbers do not compare directly."), 8.0)
+
+    ranked = [p for p in parts(n_low) if ok_low[p] == "meets"]
+    m.hold(m.frame(n_low, short, table_panel(
+        ("rank", "part", "current per amplifier,\ntypical", "given at a supply of"),
+        [[(str(i), None), (p, GOOD if p == best else None), (cell(n_low, p, current)["text"], None),
+          (re.search(r"VS = ([\d.]+ V(?: to [\d.]+ V)?)", cell(n_low, p, current)["at"]).group(1), None)]
+         for i, p in enumerate(ranked, 1)], (70, 150, 210, 190),
+        note=[("The tool assumes that an op-amp draws no less at a higher supply, so it takes a figure at 5.5 V as "
+               "an upper bound for 5 V.", None),
+              ("Still open: price and stock, and the noise that you trade for the lower current.", MARK)]),
+        "compare_parts: supply current decides",
+        f"The person decides: supply current matters most, noise does not. Now there is a first choice, the {best} "
+        f"at {cell(n_low, best, current)['text']}. Someone who needs low noise would choose another part.",
+        verdict=("MEETS THE BRIEF", True)), 7.5)
+
+    def late_cell(p, field):
+        x = cell(n_1v8, p, field)
+        s = x.get("status")
+        if x["state"] == "unknown":
+            return ("no figure\nin our table", MARK)
+        given = re.search(r"VS = ([\d.]+)(?: V to ([\d.]+))? V", x.get("at", ""))
+        where = " to ".join(v for v in given.groups() if v) + " V" if given else ""
+        return (x["text"] + (f"\nat {where}" if s == "marginal" and given else ""),
+                {"fails": BAD, "marginal": MARK}.get(s))
+
+    supply = "supply_voltage_v"
+    shown = [*open_1v8, out_1v8]
+    m.hold(m.frame(n_1v8, short, table_panel(
+        ("part", "offset\n≤ 2 mV", "bandwidth\n≥ 0.5 MHz", "supply range\n= 1.8 V", "verdict"),
+        [[(p, None), late_cell(p, offset), late_cell(p, band), late_cell(p, supply), word[status(late)[p]]]
+         for p in shown], (110, 126, 126, 150, 120),
+        note=[(f"The {' and '.join(p for p in parts(n_1v8) if p not in shown)} fail as before.", MUTED),
+              ("To settle it: offset and bandwidth at 1.8 V, from the datasheet's curves, the maker or a "
+               "measurement.", None)]),
+        "compare_parts: the same parts at 1.8 V",
+        f"What if it runs from 1.8 V? The {out_1v8} is out: it needs 2.7 V. The others are not shown to work: their "
+        "offset and bandwidth are given at 5 V, and the tool does not carry them over.",
+        cap_color=BAD, verdict=("NOT SHOWN", False)), 9.0)
+
+    base = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(base)
+    m.header(d, base)
+    d.text((W // 2, 92), "What this comparison settles, and what it doesn't", font=F("b", 34), fill=INK, anchor="ma")
+    lines = [("Settled, if the datasheet values are right", GOOD),
+             ("which parts miss a limit, and by which figure on which page", INK),
+             (f"that the {best} draws the least of those that meet the 5 V brief", INK),
+             ("", INK),
+             ("Not settled", BAD),
+             ("which part is best: that depends on what matters to you", INK),
+             ("the 1.8 V design: the figures are for 5 V", INK),
+             ("the values themselves: a model read the tables, and no person has checked them", INK),
+             ("price and stock: supplier licence terms do not let us publish them;", INK),
+             ("with your own keys the tools fetch them", INK)]
+    y = 158
+    for text, col in lines:
+        d.text((W // 2, y), text, font=F("s" if col != INK else "r", 22 if col != INK else 20), fill=col,
+               anchor="ma")
+        y += 34
+    d.text((W // 2, 548), REPO_URL, font=F("s", 24), fill=BRAND, anchor="ma")
+    d.text((W // 2, 598), "Reproduce: docs/demos/record_part_choice.py  ·  transcript: "
+           "docs/demos/part_choice/transcript.jsonl", font=F("r", 17), fill=MUTED, anchor="ma")
+    m.hold(base, 8.0)
+    return m
+
+
 DEMOS = {"blinker": blinker, "filter": filter_demo, "pdn_ac": pdn_ac, "pdn_dc": pdn_dc,
          "antenna": antenna, "return_path": return_path,
-         "chip_antenna": chip_antenna}
+         "chip_antenna": chip_antenna, "part_choice": part_choice}
 
 if __name__ == "__main__":
     which = sys.argv[1] if len(sys.argv) > 1 else "all"
