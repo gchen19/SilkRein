@@ -17,9 +17,8 @@ from .routability_locate import (
     parse_blocker_tokens,
 )
 from .routability_regrade import (
+    CLOSING_PREFIXES,
     PUT_BACK_PREFIX,
-    REGRADE_PREFIX,
-    SHIPPED_RULES_PREFIX,
     apply_closing_records,
     closing_record,
     mark_put_back,
@@ -264,6 +263,8 @@ def _apply_nested_run(base: dict, sub: dict) -> dict:
         [m for m in (base.get("failed_multipoint") or [])
          if m.get("net_name") not in touched]
         + list(sub.get("failed_multipoint") or []))
+    if sub.get("rescue"):        # a net it connected only below the rules (#908)
+        out["rescue"] = _merge_rescue(base.get("rescue"), sub["rescue"])
     return out
 
 
@@ -320,7 +321,7 @@ def _summary_entries(stdout: str, prefix: str
             mark_put_back(printed, undone)
             continue
         if krt_run:
-            closing.update({p: rec for p in (REGRADE_PREFIX, SHIPPED_RULES_PREFIX)
+            closing.update({p: rec for p in CLOSING_PREFIXES
                             if (rec := closing_record(line, p)) is not None})
         if _FINALIZE_BANNER_RE.match(line):
             in_finalize = True

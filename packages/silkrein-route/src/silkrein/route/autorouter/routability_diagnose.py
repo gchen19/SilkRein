@@ -35,6 +35,10 @@ from .routability_summary import (
     _sub_rule_rescued,
 )
 
+#: A probe's time limit. It was 180 s; KRT 0.25 needs 160-260 s on a busy machine
+#: for the UFBGA-81 test board, and a probe that is cut off explains nothing (#908).
+PROBE_TIMEOUT_S = 360.0
+
 # --- the diagnostic entry point ---------------------------------------------
 
 
@@ -46,7 +50,7 @@ def diagnose_routability(
     clearance: Optional[float] = None,
     track_width: Optional[float] = None,
     max_ripup: int = 8,
-    timeout_s: float = 180.0,
+    timeout_s: float = PROBE_TIMEOUT_S,
     backend: Optional[KiCadRoutingToolsBackend] = None,
     keep_log: Optional[Path | str] = None,
     allow_plane_layer_routing: bool = True,

@@ -44,6 +44,7 @@ from .routability_krt_install import (
     _krt_version,
     _resolve_script,
 )
+from .routability_regrade import shipped_stats
 from .routability_summary import (
     _decode,
     _prune_int,
@@ -621,7 +622,7 @@ class KiCadRoutingToolsBackend:
         stats = {
             "routed_single": list((summary or {}).get("routed_single", []) or []),
             "failed_single": list((summary or {}).get("failed_single", []) or []),
-            "summary": summary,
+            "summary": summary, **shipped_stats(summary),
             "probe_geometry": {"clearance": clearance, "track_width": track_width},
         }
         if options.get("impedance") is not None:

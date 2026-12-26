@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 from silkrein.route.autorouter.routability import krt_pin_status, krt_pin_warning
+from silkrein.route.autorouter.routability_diagnose import PROBE_TIMEOUT_S
 from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import (
     FreeroutingJarBackend,
@@ -291,7 +292,7 @@ def diagnose_routability(
     clearance: Optional[float] = None,
     track_width: Optional[float] = None,
     max_ripup: int = 8,
-    timeout_s: float = 180.0,
+    timeout_s: float = PROBE_TIMEOUT_S,
     check_stability: bool = False,
     confirm_pour: str | None = None,
     confirm_width_mm: float | None = None,

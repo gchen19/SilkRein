@@ -1,7 +1,7 @@
 """KRT's closing records: what the board it SHIPS looks like (#908).
 
 Every ``JSON_SUMMARY`` a ``route.py`` run prints grades one pass, at the moment
-that pass ended. KRT 0.25 prints three more records after the last of them:
+that pass ended. KRT 0.25 prints four more records after the last of them:
 
 * ``JSON_LAPS_PUT_BACK: {"summaries": N}`` — the board went back to an earlier
   one, so the last N summaries describe copper that does not ship;
@@ -9,7 +9,10 @@ that pass ended. KRT 0.25 prints three more records after the last of them:
   shipped board. KRT calls this the run's tally;
 * ``JSON_SHIPPED_RULES: {...}`` — the clearance floor and the design-rule
   ledger at the end of the run. A late pass can go below what an earlier
-  summary said.
+  summary said;
+* ``JSON_IMPROVEMENT_GATE: {"verdict": ...}`` — on a board that already had copper,
+  whether the result was better. On ``reject`` KRT put the input board back, and
+  every tally describes the attempt, not the board that ships.
 
 :func:`.routability_summary._reconciled_summary` folds the summaries as before
 and then lets these records have the last word. A KRT that prints none of them
@@ -23,6 +26,9 @@ import json
 PUT_BACK_PREFIX = "JSON_LAPS_PUT_BACK:"
 REGRADE_PREFIX = "JSON_REGRADE:"
 SHIPPED_RULES_PREFIX = "JSON_SHIPPED_RULES:"
+GATE_PREFIX = "JSON_IMPROVEMENT_GATE:"
+#: The records of which the last one after the last summary counts.
+CLOSING_PREFIXES = (REGRADE_PREFIX, SHIPPED_RULES_PREFIX, GATE_PREFIX)
 
 #: The keys of the re-grade that replace the tally's own.
 _STATE_KEYS = ("routed_single", "failed_single", "open_single", "failed_multipoint",
@@ -70,7 +76,17 @@ def apply_closing_records(tally: dict, closing: dict[str, dict],
         tally = _apply_shipped_rules(tally, rules)
     if (regrade := closing.get(REGRADE_PREFIX)) is not None:
         tally = _apply_regrade(tally, regrade, summaries)
+    if (closing.get(GATE_PREFIX) or {}).get("verdict") == "reject":
+        # KRT's own keys and meaning (its ``apply_improvement_gate``).
+        tally = {**tally, "shipped": "input board", "shipped_note": (
+            "KRT's improvement gate rejected this run and put the input board back; "
+            "the net lists and counts describe the rejected attempt")}
     return tally
+
+
+def shipped_stats(summary: dict | None) -> dict:
+    """``shipped`` / ``shipped_note`` for a result's stats; empty for a kept board."""
+    return {k: v for k, v in (summary or {}).items() if k in ("shipped", "shipped_note")}
 
 
 def _apply_shipped_rules(tally: dict, record: dict) -> dict:

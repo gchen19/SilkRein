@@ -39,7 +39,7 @@ def score_placement_routability(
     grid_step: Optional[float] = 0.05,
     clearance: Optional[float] = None,
     track_width: Optional[float] = None,
-    timeout_s: float = 180.0,
+    timeout_s: float = 360.0,
     backend=None,
 ) -> dict:
     """Score a placed board's routability via the KRT diagnostic.

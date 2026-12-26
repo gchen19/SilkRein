@@ -316,3 +316,27 @@ def installed_merge():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod.merge_route_summaries
+
+
+def _gate(verdict: str) -> str:
+    return "JSON_IMPROVEMENT_GATE: " + json.dumps({"lost": ["A"], "verdict": verdict})
+
+
+def test_a_rejected_run_says_the_input_board_ships():
+    """KRT put the input board back; the tally is the attempt's, and says so."""
+    out = r._reconciled_summary("\n".join([MAIN, _gate("reject")]))
+    assert out["routed_single"] == ["A", "B", "C"]
+    assert out["shipped"] == "input board"
+    assert "rejected" in out["shipped_note"]
+    # an accepted run, and a gate line of an earlier run in the same log, say nothing
+    assert "shipped" not in r._reconciled_summary("\n".join([MAIN, _gate("accept")]))
+    assert "shipped" not in r._reconciled_summary("\n".join([MAIN, _gate("reject"), MAIN]))
+
+
+def test_a_rescue_inside_the_finalize_is_kept():
+    """A net the finalize's sub-run connected only below the board's rules."""
+    sub = _line(scope="nested", successful=1, failed=0, routed_single=["A"],
+                failed_single=[], failed_multipoint=[], rescue={"recovered": ["A"]})
+    out = r._reconciled_summary("\n".join([MAIN, BANNER, sub]))
+    assert out["rescue"]["recovered"] == ["A"]
+    assert "A" in r._sub_rule_rescued(out)
