@@ -6,8 +6,10 @@ tool named in ``JUDGES_NOTHING`` ends as ``DONE``, exit code 0, in that case.
 """
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 CLEAN, FINDINGS, REFUSED, GAP = 0, 1, 2, 3
@@ -43,7 +45,8 @@ _LEFT_OUT = (("not_assessed",), ("not_checked", "unchecked"), ("undetermined",),
              ("not_compared",), ("uninspected",), ("unknown", "unknown_count"),
              ("unverified_refs", "unverifiable_count"), ("ratings_unchecked",),
              ("undecided", "undecided_count"), ("waits_for_driver",),
-             ("unassessed", "unassessed_count"), ("rules_unverified",), ("rules_skipped",))
+             ("unassessed", "unassessed_count"), ("rules_unverified",), ("rules_skipped",),
+             ("skipped_parts",))
 #: How much a check looked at: none is no pass, whatever else it says.
 _LOOKED_AT = ("checked", "assessed", "checked_count", "compared", "checked_nets", "external_count",
               "declared", "straps", "control_pins", "dependencies", "parts_compared",
@@ -166,6 +169,8 @@ def _verify(r: dict) -> Verdict:
         bad |= wrong
     else:
         gaps.append(f"DRC ({drc.get('reason') or (drc.get('stderr') or 'no board').strip()})")
+    gaps += [f"{name.replace('_', ' ')} ({row.get('reason') or 'did not run'})"
+             for name, row in drc.items() if isinstance(row, dict) and row.get("checked") is False]
     idle: list[str] = []
     for name in ("bring_up", "legibility"):
         block = r.get(name) or {}
@@ -503,6 +508,33 @@ def _general(name: str, r: dict) -> Verdict:
     return "UNJUDGED", f"read the result{said}: it has no plain pass or fail", GAP
 
 
+def _whole(r: dict) -> tuple[dict, bool]:
+    """The complete result behind a summary (``--max_rows``), which leaves out blocks that hold
+    a verdict, and whether this is it."""
+    full = r.get("full_report")
+    if not r.get("omitted") or not isinstance(full, dict):
+        return r, True
+    if "result" not in full:
+        return r, "not_written" not in full
+    try:
+        whole = json.loads(Path(full["result"]).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return r, False
+    return (whole, True) if isinstance(whole, dict) else (r, False)
+
+
+def _crashed(r: dict, depth: int = 3) -> list[str]:
+    """The checks in a result that stopped on a defect of their own (``core.unrun_check``)."""
+    out = []
+    for name, block in r.items():
+        if isinstance(block, dict) and name != "check_error":
+            if block.get("check_error"):
+                out.append(f"{name.replace('_', ' ')} ({block.get('reason') or 'it crashed'})")
+            elif depth > 1:
+                out += _crashed(block, depth - 1)
+    return out
+
+
 def judge(name: str, result: Any) -> Verdict:
     """``(word, why, exit code)`` for what the tool ``name`` returned."""
     if not isinstance(result, dict):
@@ -510,6 +542,17 @@ def judge(name: str, result: Any) -> Verdict:
     refused = _refused(result)
     if refused:
         return refused
+    whole, complete = _whole(result)
+    word, why, code = _judge(name, whole)
+    gaps = _crashed(whole) if code == CLEAN else []
+    if not complete and code == CLEAN:
+        gaps.append(f"what --max_rows left out: {_names(result['omitted'])}")
+    if not gaps:
+        return word, why, code
+    return "INCOMPLETE", "; ".join(filter(None, (why, f"NOT ASSESSED: {', '.join(gaps)}"))), GAP
+
+
+def _judge(name: str, result: dict) -> Verdict:
     if name in _OWN:
         said = _OWN[name](result)
     elif _ROUTES.match(name):

@@ -289,6 +289,11 @@ CLEAN_ROUTE = {"ok": True, "drc_after": {"violations": [], "unconnected_items": 
     ("openems_synthesize_antenna", {"ok": True, "met": False}, ("FINDINGS", 1)),
     ("export_fab_package", {"ok": True, "errors": [], "drc": {
         "checked": True, "verdict": "pass", "parity_skipped": "no sheet"}}, ("INCOMPLETE", 3)),
+    ("build_pcb", {"ok": True, "skipped_parts": ["U1"]}, ("INCOMPLETE", 3)),
+    ("build_project", {"ok": True, "omitted": ["placement"],
+                       "full_report": {"not_written": "read-only"}}, ("INCOMPLETE", 3)),
+    ("export_pin_map", {"ok": True, "check": {
+        "checked": False, "check_error": {"type": "KeyError"}}}, ("INCOMPLETE", 3)),
     ("check_strap_conflicts_tool", {"violations": [], "straps": []}, ("INCOMPLETE", 3)),
     ("report_bga_escape", {"ok": True, "counts": {"area_arrays": 0, "blocked_parts": 0}},
      ("INCOMPLETE", 3)),
@@ -313,6 +318,32 @@ def test_a_check_that_recognised_nothing_is_not_clean(monkeypatch, name):
                                               {"ref": "R2", "pin": "1"}]}]}
     monkeypatch.setattr(analysis, "describe_project", lambda _path: board)
     assert judge(name, getattr(analysis, name)("b.kicad_sch"))[2] == 3
+
+
+def test_a_summary_is_judged_by_the_complete_result(tmp_path):
+    """``--max_rows`` leaves the ``placement`` block out of the result, not out of the verdict."""
+    from silkrein.server.command.verdict import judge
+    from silkrein.server.result_detail import summarize_build
+
+    built = {"ok": True, "files": {"pro": str(tmp_path / "b.kicad_pro")},
+             "placement": {"legal": False}}
+    short = summarize_build(built, 5)
+    assert "placement" not in short
+    assert judge("build_project", short) == judge("build_project", built)
+    assert judge("build_project", short)[2] == 1
+
+
+@pytest.mark.parametrize("name", ["graphic_shorts", "track_shorts", "chain_shorts", "legacy_npth"])
+def test_verify_names_a_short_check_that_did_not_run(name):
+    from silkrein.server.command.verdict import judge
+
+    result = {"erc_completeness": {"errors": 0}, "bring_up": PASSED, "legibility": PASSED,
+              "drc": {"report": {"violations": []}, name: {"checked": True}}}
+    assert judge("verify", result)[2] == 0
+    result["drc"][name] = {"checked": False, "reason": "OSError: x"}
+    word, why, code = judge("verify", result)
+    assert (word, code) == ("INCOMPLETE", 3)
+    assert name.replace("_", " ") in why
 
 
 def test_a_placement_with_two_locked_parts_on_one_spot_is_a_finding(tmp_path):

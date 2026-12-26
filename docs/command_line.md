@@ -64,6 +64,9 @@ schematic's nets are not the spec's or ERC finds errors in it. A tool that place
 gives code 1 when a check it ran beside its work failed (a placement that is not legal), and 3 when
 such a check could not run.
 
+`--max_rows` shortens what is printed, not what is judged. A board built without some of its parts
+(`--no-strict_footprints`) gives code 3.
+
 An option that is a switch or a text, such as `--out_png` of `analyze_pdn_tool`, takes the word after
 it: put the switch last, or write `--out_png=true`.
 
