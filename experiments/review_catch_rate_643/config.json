@@ -1,0 +1,15 @@
+{
+ "model": "claude-opus-5-6",
+ "effort": "high",
+ "max_turns": 150,
+ "max_usd_per_session": 3.50,
+ "timeout_s": 3600,
+ "parallel": 4,
+ "claude_binary": "~/.local/share/claude/versions/2.1.357",
+ "claude_version": "2.1.357",
+ "silkrein_commit": "35ce34b5b1b02ad8e644f623073392afd22b2237",
+ "silkrein_profile": "analysis,rf",
+ "kicad_happy_commit": "84dd153ff6bb4f9489d8d2d1876bdc94b338bda1",
+ "kicad_happy_version": "3.0.3",
+ "kicad_cli": "10.0.9"
+}
