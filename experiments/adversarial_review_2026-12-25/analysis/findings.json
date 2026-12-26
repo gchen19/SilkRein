@@ -1,0 +1,432 @@
+[
+ {
+  "id": "AN-01",
+  "title": "pdn: a rail whose only connector is the load is graded from that connector to itself, 0.0 mV, within budget",
+  "severity": "high",
+  "kind": "false_pass",
+  "tools": [
+   "analyze_pdn_tool",
+   "analyze_all_power_rails_tool",
+   "design_review (pdn_drop)"
+  ],
+  "what_happens": "With no source given, the ladder takes the regulator's power_out pin, else the first J* pad on the rail. On a buck the output rail sits behind the inductor, so no regulator pin is on it and the output connector is taken as the SOURCE. The caller names that same pad as the sink; the drop is 0.0 mV whatever the copper is. On buck_5v_2a with every VOUT track cut to 0.2 mm the real path L1.2 -> J2.1 is 89 mOhm / 179 mV at 2 A; the tool says 0.0 mV, all_within_budget true, no warning, and the design_review row reads pass with rails: 2. The unmutated fixture does the same, so the row can never fail for this rail.",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR self_source\nsource given as L1.2: {'ref': 'J2', 'pad': '1', 'voltage_drop_mv': 178.77748488868951, 'within_budget': True}\nsource auto-resolved: {'ref': 'J2', 'pad': '1', 'auto_resolved': True} {'net': 'VOUT', 'ref': 'J2', 'pad': '1', 'voltage_drop_mv': 0.0, 'within_budget': True} True []\ndesign_review pdn_drop: pass rails 2\nampacity of the same board: {'net': 'VOUT', 'layer': 'F.Cu', 'width_mm': 0.2, 'temp_rise_c': 94.46, 'within_budget': False, 'min_width_mm': 0.781} | row in design_review checks: False | in other_checks: True",
+  "expected": "The rail reached through the regulator's inductor starts at the inductor's rail pad (or: not judged). A sink that is the source pad is never a graded path.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/pdn_analyze.py:163-206 (_auto_resolve_source: regulator pin on the rail, else first J* pad) and :394-412 (no check that the resolved source is one of load.sinks); packages/silkrein/src/silkrein/server/design_review_rows.py pdn_drop takes all_within_budget as it is",
+  "proposed_fix": "1) Resolve a switching rail through its inductor: regulator SW pin -> L -> rail pad. 2) Never pick a pad that is a sink of the load. 3) A sink equal to the source is an unjudged sink: all_within_budget null + not_checked. 4) pdn_drop row reports such a rail as a gap.",
+  "better_error": "rail 'VOUT': no source given, and the only connector on it (J2.1) is the load you named, so nothing was measured. Pass source: {ref: 'L1', pad: '2'} (the inductor's output pad).",
+  "done_when": [
+   "buck_5v_2a with VOUT at 0.2 mm reports about 179 mV at 2 A for {VOUT: J2.1} with no source given, or null with not_checked",
+   "a sink equal to its source never gives all_within_budget true",
+   "design_review pdn_drop is not pass on that input"
+  ],
+  "nearest_known": "#161 (closed, another way to a wrong guessed source)",
+  "confidence": "high"
+ },
+ {
+  "id": "AN-02",
+  "title": "pdn / ampacity / ac_pdn: a negative, zero, NaN or missing load current reads as within budget, and design_review's pdn_drop turns from findings to pass",
+  "severity": "high",
+  "kind": "false_pass",
+  "tools": [
+   "analyze_pdn_tool",
+   "analyze_all_power_rails_tool",
+   "design_review (pdn_drop)",
+   "check_ampacity_tool (loads)",
+   "analyze_ac_pdn_tool"
+  ],
+  "what_happens": "A sink of -20 A gives a drop of -302 mV, and -302 <= 50 mV budget, so the rail passes; +20 A fails. An empty sinks list, or 0 A, is all_within_budget true with no warning (LIMITATIONS says discovery refuses an empty sink list because it is vacuously true; the load= and currents= paths still accept it). check_ampacity takes the magnitude of net_currents (#636) but loads= with NaN solves to 0.0 A per track and passes a 0.15 mm neck. analyze_ac_pdn with i_transient_a 0 or -1 makes Z_target infinite: within_target true, margin Infinity. analyze_ac_pdn also accepts v_ripple_v 50 (margin 15) and a frequency range of 1 to 10 Hz (margin 25) without a word.",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR current_sign\nrails VIN +20 A: {'net': 'VIN', 'ref': 'U1', 'pad': '2', 'voltage_drop_mv': 301.7921298636498, 'within_budget': False} False\n   design_review pdn_drop: findings\nrails VIN -20 A: None True\n   design_review pdn_drop: pass\nanalyze_pdn, no sinks -> True []\nanalyze_pdn, 0 A -> True []\nampacity loads NaN A -> True {'net': '+5V', 'layer': 'F.Cu', 'width_mm': 3.0, 'current_a': 0.0, 'temp_rise_c': 0.0, 'within_budget': True, 'min_width_mm': None}",
+  "expected": "A current must be a finite number above 0; anything else is refused (a rail that sources current can say so by name). No sinks: null + not_checked.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/pdn_analyze.py:848 (within_budget = v_drop <= budget_drop_v, signed), :924-926 (all() over an empty list), packages/silkrein-analysis/src/silkrein/analysis/analysis/pdn_types.py (float(current_a) with no check), packages/silkrein-analysis/src/silkrein/analysis/analysis/ac_pdn.py:403 (z_flat = inf when i_transient_a <= 0). NaN -> 0.0 A in segment_currents: not traced to the line",
+  "proposed_fix": "One validator for physical inputs shared by these tools, as rf_link_budget already has (it refused all 15 abuses tried, each with the range and the unit). Compare abs(v_drop).",
+  "better_error": "sinks[0].current_a = -20.0 is not a load current: give the current the pad draws, in amps, above 0.",
+  "done_when": [
+   "each input above is refused by name through the MCP boundary",
+   "an empty sinks list gives all_within_budget null with a not_checked row",
+   "design_review pdn_drop is failed or not_assessed, never pass, for them"
+  ],
+  "nearest_known": "incomplete fix of #636 (its item 7 fixed the sign only for net_currents)",
+  "confidence": "high"
+ },
+ {
+  "id": "AN-03",
+  "title": "analyze_thermal: a dissipation given under an unknown key (power_mw, power) is 0 W, and the part passes at ambient; design_review agrees",
+  "severity": "high",
+  "kind": "false_pass",
+  "tools": [
+   "analyze_thermal_tool",
+   "design_review (thermal)"
+  ],
+  "what_happens": "{'U1': {'power_mw': 9000, 'theta_jc_k_w': 10}} gives 25.0 C, all_within_budget true, no warning, and the design_review thermal row is pass; the same 9 W given as power_w is 440 C. Unknown keys in the per-part dict are dropped and power_w defaults to 0.0. 'theta_jc' for 'theta_jc_k_w' is dropped too: 124 C pass where the right key gives 147 C fail. A negative theta_jc_k_w is used as it is (3 W reads 60 C, pass, in the review too).",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR thermal_keys\n{'power_w': 9, 'theta_jc_k_w': 10} -> 440.33 C False ['U1: 440 C is above the melting point of solder (217 C) — read it as far too hot, not as a temperature'] | review: findings\n{'power_mw': 9000, 'theta_jc_k_w': 10} -> 25.0 C True [] | review: pass\n{'power_w': 2.3, 'theta_jc_k_w': 10} -> 146.95 C False [] | review: findings\n{'power_w': 2.3, 'theta_jc': 10} -> 123.95 C True [] | review: not_assessed\n{'power_w': 2.3} -> 123.95 C True [] | review: not_assessed\n{'power_w': 3, 'theta_jc_k_w': -30} -> 60.26 C True [] | review: pass",
+  "expected": "Unknown keys and a missing or non-positive power refused; theta_jc_k_w >= 0.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/thermal.py:744-763 (_resolve_dissipation: setdefault('power_w', 0.0), no key check)",
+  "proposed_fix": "Check keys against the documented set with a did-you-mean (SpecKeyError and undeclared_args do this elsewhere); power_w required, finite, > 0; theta_jc_k_w finite, >= 0.",
+  "better_error": "dissipation['U1']: unknown key 'power_mw' - did you mean 'power_w' (watts)? Accepted: power_w, theta_jc_k_w, pad, datasheet_pdf, package, part.",
+  "done_when": [
+   "power_mw, power, theta_jc are refused by name",
+   "a dict entry without power_w is refused",
+   "negative theta_jc_k_w is refused",
+   "design_review thermal is not pass for any of them"
+  ],
+  "nearest_known": "#684 (closed; unknown keys in the circuit spec, not in tool arguments)",
+  "confidence": "high"
+ },
+ {
+  "id": "AN-04",
+  "title": "analyze_thermal: all_within_budget is true against max_junction_c when only the pad temperature is known; design_review refuses the same verdict",
+  "severity": "medium",
+  "kind": "false_pass",
+  "tools": [
+   "analyze_thermal_tool"
+  ],
+  "what_happens": "Without theta_jc_k_w the figure is the thermal-pad temperature. The tool still compares it with max_junction_c and returns within_budget true and all_within_budget true, warnings []. Only a note inside the part says it is not a junction. 2.3 W on the buck: 124 C against 125 C 'within budget'; with the part's 10 K/W it is 147 C. design_review treats this case as not_assessed, so the two surfaces disagree.",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR thermal_keys\n{'power_w': 9, 'theta_jc_k_w': 10} -> 440.33 C False ['U1: 440 C is above the melting point of solder (217 C) — read it as far too hot, not as a temperature'] | review: findings\n{'power_mw': 9000, 'theta_jc_k_w': 10} -> 25.0 C True [] | review: pass\n{'power_w': 2.3, 'theta_jc_k_w': 10} -> 146.95 C False [] | review: findings\n{'power_w': 2.3, 'theta_jc': 10} -> 123.95 C True [] | review: not_assessed\n{'power_w': 2.3} -> 123.95 C True [] | review: not_assessed\n{'power_w': 3, 'theta_jc_k_w': -30} -> 60.26 C True [] | review: pass",
+  "expected": "Pad temperature over the limit: false. Under the limit with no theta_jc: null, with a not_checked row, as design_review does.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/thermal.py:1158-1162 (within_budget = t_j <= max_junction_c) and :1165-1166 (note only)",
+  "proposed_fix": "Move design_review_rows' pad_only rule into analyze_thermal.",
+  "better_error": "U1: 124 C is the pad, not the junction; the limit of 125 C cannot be judged. Pass theta_jc_k_w (datasheet, junction-to-case bottom) or datasheet_pdf.",
+  "done_when": [
+   "analyze_thermal returns all_within_budget null for 2.3 W with no theta_jc",
+   "design_review's row is unchanged"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "AN-05",
+  "title": "ampacity / pdn: copper_thickness_m takes 0.035, 35, 0 or a negative value and reports a 0.0 C rise, within budget",
+  "severity": "high",
+  "kind": "false_pass",
+  "tools": [
+   "check_ampacity_tool",
+   "analyze_pdn_tool",
+   "analyze_all_power_rails_tool",
+   "design_review (pdn_drop)"
+  ],
+  "what_happens": "The parameter is in metres; its neighbours are in mm (analyze_impedance: copper_thickness_mm) and um (analyze_thermal: outer_cu_um, via_plating_um). 0.035 (meaning mm) is 35 mm of copper: a 0.15 mm neck at 3 A drops from +381 C to 0.0 C and passes, and the PDN drop is 1000 times too small. 0 and negative thickness also pass, because a cross-section <= 0 is given a 0.0 C rise. No warning.",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR copper_units\ntruth: 0.15 mm x 35 um at 3 A, IPC-2221 outer: +381 C\n  copper_thickness_m = None -> False 381.33 C []\n  copper_thickness_m = 0.035 -> True 0.0 C []\n  copper_thickness_m = 35 -> True 0.0 C []\n  copper_thickness_m = 0 -> True 0.0 C []\n  copper_thickness_m = -3.5e-05 -> True 0.0 C []\n  analyze_pdn at 0.035: {'ref': 'U1', 'pad': '1', 'voltage_drop_mv': 0.06192, 'within_budget': True} True (truth 61.9 mV)",
+  "expected": "Values outside a copper foil's range (about 5 um to 500 um) refused with the unit; an undefined cross-section is an error, not 0.0 C.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/pdn_ampacity.py:81-82 and :139-140 (area <= 0 -> 0.0 C); packages/silkrein-core/src/silkrein/core/analysis/board_stackup.py:227-233 (float(value), no range)",
+  "proposed_fix": "Range-check in copper_thickness_map_m (one place, all callers) and return inf / raise for area <= 0. Better still, accept copper_thickness_um on every tool and keep the _m form as an alias.",
+  "better_error": "copper_thickness_m = 0.035 is 35 mm of copper: the unit is metres. 1 oz is 3.5e-05.",
+  "done_when": [
+   "0.035, 35, 0 and -3.5e-05 are refused by all four tools",
+   "no path returns temp_rise_c 0.0 for a non-zero current",
+   "the same check covers via_plating_um and outer_cu_um / inner_cu_um"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "AN-06",
+  "title": "check_ampacity: a net carried by a pour passes when it also has one short track; the pour neck is never named",
+  "severity": "high",
+  "kind": "false_pass",
+  "tools": [
+   "check_ampacity_tool"
+  ],
+  "what_happens": "A pour-only net is correctly null + not_checked. Add a 1 mm stub of 2 mm track on the pad and the same net is all_within_budget true with not_checked [] and no mention of the pour, under net_currents and under loads. The 0.3 mm x 4 mm neck in the pour carries 3 A: +122 C by the tool's own IPC-2221 fit. Most real power nets are pour plus a few tracks. The tool text says pours are excluded; the verdict does not.",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR pour_neck\ntruth: 3 A through a 0.3 mm pour neck, IPC-2221 outer: +122 C\npour only net_currents -> None not_checked 2 warnings [\"net '+5V' has no track segments (pour-only or unrouted) — am\", \"net '+5V' has no vias and no track segments (pour-only or un\"]\npour only loads -> None not_checked 2 warnings [\"net '+5V': no solved track segments\", \"net '+5V' has no vias and no track segments (pour-only or un\"]\npour + a 1 mm stub of 2 mm track net_currents -> True not_checked 0 warnings [\"net '+5V' has no vias — via ampacity is a barrel metric; ski\"]\npour + a 1 mm stub of 2 mm track loads -> True not_checked 0 warnings [\"net '+5V' has no vias — via ampacity is a barrel metric; ski\"]",
+  "expected": "A net with a pour whose current was not graded is null with a not_checked row, or the neck is graded: the loads solve already has the mesh current.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/pdn_ampacity.py:434-441 (only 'no tracks at all' is recorded) and :395-420 (loads path, same)",
+  "proposed_fix": "Record not_checked {net, why: 'the pour on F.Cu carries part of the current and is not graded'} whenever the net has filled copper. Then, under loads, grade the mesh: current through the narrowest cut.",
+  "better_error": "net '+5V': its tracks are within budget, but it also runs in a pour on F.Cu that this check does not grade. Look for necks there, or widen the pour.",
+  "done_when": [
+   "pour + stub gives null, not true",
+   "tracks-only nets are unchanged",
+   "a pour neck of known width is found under loads, or is listed as out of scope in not_checked"
+  ],
+  "nearest_known": "none (#636 fixed the pour-only case)",
+  "confidence": "high"
+ },
+ {
+  "id": "AN-07",
+  "title": "design_review: no ampacity row, so a 94 C track on a rail whose current it was given reads pass",
+  "severity": "medium",
+  "kind": "false_negative",
+  "tools": [
+   "design_review"
+  ],
+  "what_happens": "Given inputs.pdn_drop.currents, the review knows the current of each rail and still does not run check_ampacity. buck_5v_2a with VOUT at 0.2 mm and 2 A: DRC pass, pdn_drop pass; check_ampacity on the same board says +94 C, min width 0.781 mm. Ampacity is only listed in other_checks, which has no status and does not enter verdict, so (read from the code, not run) a review can reach pass with it never run. The same holds for return_path (plane continuity).",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR self_source\nsource given as L1.2: {'ref': 'J2', 'pad': '1', 'voltage_drop_mv': 178.77748488868951, 'within_budget': True}\nsource auto-resolved: {'ref': 'J2', 'pad': '1', 'auto_resolved': True} {'net': 'VOUT', 'ref': 'J2', 'pad': '1', 'voltage_drop_mv': 0.0, 'within_budget': True} True []\ndesign_review pdn_drop: pass rails 2\nampacity of the same board: {'net': 'VOUT', 'layer': 'F.Cu', 'width_mm': 0.2, 'temp_rise_c': 94.46, 'within_budget': False, 'min_width_mm': 0.781} | row in design_review checks: False | in other_checks: True",
+  "expected": "An ampacity row fed from the pdn_drop currents; not_assessed when there are none.",
+  "cause": "packages/silkrein/src/silkrein/server/design_review.py (CHECKS has no ampacity; other_checks is a plain list) and :336 (verdict counts rows only)",
+  "proposed_fix": "Add the row (loads model where source and sinks are known, else net_currents). Make other_checks entries not_assessed rows, or name them beside a pass verdict.",
+  "better_error": "",
+  "done_when": [
+   "the mutated buck gives an ampacity finding when pdn_drop currents are given",
+   "a review with no currents lists ampacity as not_assessed, so its verdict cannot be pass without a waiver"
+  ],
+  "nearest_known": "#699 (closed; rows and verdict)",
+  "confidence": "high"
+ },
+ {
+  "id": "AN-08",
+  "title": "analyze_impedance: only the widest-share width is graded; a net with 24 of its 50 mm at 86 ohm passes a 50 ohm target",
+  "severity": "high",
+  "kind": "false_negative",
+  "tools": [
+   "analyze_impedance_tool",
+   "design_review (impedance)",
+   "check_rf_structure_layout_tool (controlled_impedance_feed)"
+  ],
+  "what_happens": "A net 26 mm at 0.375 mm (48.3 ohm) and 24 mm at 0.1 mm (86.2 ohm by the same tool) reports one row: width 0.375, length_mm 50.0, 48.3 ohm, within tolerance, warnings []. Nothing in the result says other widths exist. With a third width the tool grades the largest single share, whatever it is. The tool text says 'dominant width'; the result does not.",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR impedance\nz_ok         {} -> 0.375 mm 48.3 ohm pass not_checked [] warnings [] source board\nz_neck       {} -> 0.375 mm 48.3 ohm pass not_checked [] warnings [] source board\nz_neck_only  {} -> 0.1 mm 86.24 ohm fail not_checked [] warnings [] source board\nz_noplane    {} -> 0.375 mm 48.3 ohm pass not_checked [] warnings [] source board\nz_ok         {'dielectric_height_mm': 1.5, 'dielectric_eps_r': 4.4} -> 0.375 mm 48.3 ohm pass not_checked [] warnings [] source board\ndesign_review impedance row, no plane on the board: pass",
+  "expected": "Every (layer, width) section longer than a materiality length graded, or at least listed; a section out of tolerance over a length that matters is a failure.",
+  "cause": "packages/silkrein-core/src/silkrein/core/analysis/length_match.py:61-62 (dominant_layer / dominant_width_mm) used by packages/silkrein-analysis/src/silkrein/analysis/analysis/impedance.py:528-575",
+  "proposed_fix": "Return sections: [{layer, width_mm, length_mm, z0_ohm, within_tolerance}] and grade all of them, with a floor (for example 2 mm or 10 % of the net) for pad escapes, stated in the result. As a first step add graded_fraction and make the verdict null under 0.9.",
+  "better_error": "net 'SIG': 26.0 of 50.0 mm graded (0.375 mm, 48.3 ohm, ok); 24.0 mm at 0.1 mm is 86.2 ohm, out of tolerance at [31, 20]..[55, 20].",
+  "done_when": [
+   "the z_neck board fails and names the section",
+   "a short escape neck stays a pass and is listed",
+   "the design_review row and the rf rule give the same answer"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "AN-09",
+  "title": "analyze_impedance: a microstrip with no reference plane under it passes 50 ohm; the copper is assumed, not looked for",
+  "severity": "high",
+  "kind": "false_pass",
+  "tools": [
+   "analyze_impedance_tool",
+   "design_review (impedance)",
+   "check_rf_structure_layout_tool (controlled_impedance_feed)"
+  ],
+  "what_happens": "Delete the GND pour: 2-layer board, one track on F.Cu, no copper on B.Cu. Result unchanged: 48.3 ohm, all_within_tolerance true, not_checked [], warnings []; the design_review impedance row is pass. The height to the next copper LAYER of the stackup is used, whether or not that layer has copper under the track. Same for a track that runs over a VCC half of the plane.",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR impedance\nz_ok         {} -> 0.375 mm 48.3 ohm pass not_checked [] warnings [] source board\nz_neck       {} -> 0.375 mm 48.3 ohm pass not_checked [] warnings [] source board\nz_neck_only  {} -> 0.1 mm 86.24 ohm fail not_checked [] warnings [] source board\nz_noplane    {} -> 0.375 mm 48.3 ohm pass not_checked [] warnings [] source board\nz_ok         {'dielectric_height_mm': 1.5, 'dielectric_eps_r': 4.4} -> 0.375 mm 48.3 ohm pass not_checked [] warnings [] source board\ndesign_review impedance row, no plane on the board: pass",
+  "expected": "A net with no pour on the layer the model takes as its reference is not graded; partial coverage is stated.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/impedance.py:531-535 (_resolve_geometry reads the stackup only; zones of the parsed board are never read)",
+  "proposed_fix": "Run the sampling of assess_reference_plane_continuity for each graded net on its reference layer; coverage 0 -> not_checked, below 1 -> a reference_coverage field and a warning.",
+  "better_error": "net 'SIG': no copper on B.Cu under it, so 48.3 ohm (which assumes a plane 0.2 mm below) does not hold. Add a reference pour or pass coplanar_gaps.",
+  "done_when": [
+   "z_noplane gives null + not_checked",
+   "a net over a full pour is unchanged",
+   "design_review's impedance row is not pass on z_noplane"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "AN-10",
+  "title": "reference planes: continuity samples every 0.5 mm, so a plane cut in two by a 0.3 mm or 0.45 mm gap reads continuous",
+  "severity": "high",
+  "kind": "false_negative",
+  "tools": [
+   "analyze_reference_plane_continuity_tool",
+   "check_rf_structure_layout_tool (reference_plane_continuity)"
+  ],
+  "what_happens": "Samples are points; a gap narrower than sample_step_mm falls between them. Pour-to-pour gaps are normally 0.2 to 0.5 mm, the size the default step can miss. Two GND pours 0.3 mm (and 0.45 mm) apart across a 50 mm track: coverage 1.0, all_continuous true, no warning; at step 0.05 the same board is false. A large step passes any board (2 samples). An arc track is sampled on its chord: an arc that leaves the plane by 6 mm is coverage 1.0. analyze_reference_plane_crossings also says no_crossings true on these boards (AN-11), so every plane check passes a split plane.",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR plane_step\nplane cut in two by a 0.3 mm gap, step default 0.5: True 1.0 []\nplane cut in two by a 0.3 mm gap, step 0.05: False 0.994 []\n   rf rule reference_plane_continuity: pass\nplane cut in two by a 0.45 mm gap, step default 0.5: True 1.0 []\nplane cut in two by a 0.45 mm gap, step 0.05: False 0.991 []\n   rf rule reference_plane_continuity: pass\nstep 1e6: True samples 2\narc bulging 6 mm past the plane edge: True 1.0 []",
+  "expected": "The gap found whatever its width: intersect the track's centre line (arcs as arcs) with the fill.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/pdn_reference_plane.py:229-232 (point samples on the start-end line; an arc is sampled on its chord)",
+  "proposed_fix": "Exact segment / polygon intersection: collect the crossings with every fill edge, then test the midpoint of each interval. No step needed; keep the parameter as an upper bound and refuse <= 0. Flatten arcs first, as length_match does.",
+  "better_error": "",
+  "done_when": [
+   "both split boards are not continuous at the default step and give the gap's two ends",
+   "the arc board is not continuous",
+   "solar_charger run time stays within 2x"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "AN-11",
+  "title": "analyze_reference_plane_crossings: no_crossings is true for a signal over a split between pours, a VCC half-plane or a VCC island; design_review's row reads pass",
+  "severity": "high",
+  "kind": "false_negative",
+  "tools": [
+   "analyze_reference_plane_crossings_tool",
+   "design_review (reference_plane_crossings)"
+  ],
+  "what_happens": "The tool says it detects 'signal nets crossing a slot/split in their reference plane'. It looks only for a foreign TRACK on the reference layer. A 2 mm gap between two GND pours, a plane that is GND on one half and VCC on the other, and a VCC pour carved out of the GND pour are all no_crossings true, not_checked [], warnings []; analyze_reference_plane_continuity finds all three on the same boards. design_review runs only this one, so its row is pass, and traceability offers the verdict as evidence for 'plane-split crossings'.",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR plane_split\n2 mm gap between two GND pours: no_crossings True warnings [] | continuity False 0.9604 | review row pass\nhalf the plane is VCC: no_crossings True warnings [] | continuity False 0.4752 | review row pass\nVCC pour carved into GND: no_crossings True warnings [] | continuity False 0.7921 | review row pass\nVCC track cut through GND (control): no_crossings False warnings ['tracks of 1 net(s) on B.Cu were not scanned: no reference pour on a layer next to them'] | continuity False 0.9901 | review row findings",
+  "expected": "Splits between pours reported as crossings, or no_crossings null naming what was not scanned; the design_review row covers them.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/pdn_reference_plane.py:422-440 (only tracks are offenders); packages/silkrein/src/silkrein/server/design_review.py:213-229; packages/silkrein-analysis/src/silkrein/analysis/traceability/suggest.py:28",
+  "proposed_fix": "Merge the two checks in the review row: run continuity over the nets with a reference pour. In the tool, add the fill gaps along each signal as crossings with offender 'gap' or the foreign pour's net.",
+  "better_error": "",
+  "done_when": [
+   "the three boards give a finding in both the tool and the design_review row",
+   "buck_5v_2a stays pass"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "AN-12",
+  "title": "synthesize_filter: gain is ignored for sallen_key, rc and passive_lc and unknown request keys are dropped, with meets_spec true",
+  "severity": "high",
+  "kind": "wrong_number",
+  "tools": [
+   "synthesize_filter"
+  ],
+  "what_happens": "gain: 10 with topology sallen_key returns a unity-gain stage: ngspice reads 0.0 dB where 20 dB was asked, meets_spec true, no warning. gain is a listed request key and the text does not say it is MFB only. For a fourth-order MFB the gain is applied per stage: 10 gives 40 dB, also meets_spec true. The verification never compares the passband gain. Misspelt keys ('gian', 'stopband_attn_db') are ignored in silence; synthesize_matching_network refuses them by name.",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR filter_gain\n{'topology': 'sallen_key', 'order': 2, 'gain': 10} -> meets_spec True | DC gain simulated -0.0 dB | warnings ['designed and verified with an IDEAL op-amp model -']\n{'topology': 'mfb', 'order': 2, 'gain': 10} -> meets_spec True | DC gain simulated 20.0 dB | warnings ['designed and verified with an IDEAL op-amp model -']\n{'topology': 'mfb', 'order': 4, 'gain': 10} -> meets_spec True | DC gain simulated 39.99 dB | warnings ['designed and verified with an IDEAL op-amp model -']\n{'topology': 'sallen_key', 'order': 2, 'gian': 10} -> meets_spec True | DC gain simulated -0.0 dB | warnings ['designed and verified with an IDEAL op-amp model -']\n{'topology': 'passive_lc', 'impedance_ohm': 50, 'stopband_hz': 2000, 'stopband_attn_db': 80, 'order': 2} -> meets_spec True | DC gain simulated -6.02 dB | warnings []",
+  "expected": "The asked passband gain built and verified, or refused for the topology.",
+  "cause": "packages/silkrein-authoring/src/silkrein/authoring/authoring/filter_synth_design.py:205 (gain read) and :221-240 (used by _mfb_* only, once per stage); no key check in the request parser",
+  "proposed_fix": "Refuse gain != 1 for sallen_key / rc / passive_lc (or build the K > 1 Sallen-Key stage), split the gain over the MFB stages, add a passband_gain check to verification, and refuse unknown keys as synthesize_matching_network does.",
+  "better_error": "gain = 10 is not available with topology 'sallen_key' (unity gain). Use topology 'mfb', or add a gain stage.",
+  "done_when": [
+   "no request returns meets_spec true with a simulated passband gain more than 0.5 dB from the one asked",
+   "'gian' and 'stopband_attn_db' are refused with a suggestion"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "AN-13",
+  "title": "pdn: a rail whose voltage is not known is graded at 3.3 V without saying so, and a misspelt rail_voltages key is ignored",
+  "severity": "medium",
+  "kind": "false_pass",
+  "tools": [
+   "analyze_pdn_tool",
+   "analyze_all_power_rails_tool"
+  ],
+  "what_happens": "15.09 mOhm at 5 A drops 75 mV. At the rail's 1.0 V the 5 % budget is 50 mV: fail. With rail_voltages left out, or misspelt ('VINN'), it is graded against 3.3 V (165 mV): pass, warnings []. design_review catches the first case (_voltage_is_a_guess) but the tools do not.",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR rail_voltage\nrail_voltages={'VIN': 1.0} -> graded at 1.0 V budget 50.0 mV drop 75.4 -> False []\nnone given -> graded at 3.3 V budget 165.0 mV drop 75.4 -> True []\nmisspelt {'VINN': 1.0} -> graded at 3.3 V budget 165.0 mV drop 75.4 -> True []",
+  "expected": "Unknown voltage: the drop reported and the verdict null. An unmatched rail_voltages key: not_checked.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/pdn_analyze.py:1064 (infer_rail_voltage(...) or 3.3), packages/silkrein-analysis/src/silkrein/analysis/analysis/pdn_types.py:33,50",
+  "proposed_fix": "Carry rail_voltage_source: stated | name | assumed, return null when assumed, and run rail_voltages through by_board_net as targets are.",
+  "better_error": "rail 'VIN': its voltage is not in its name; pass rail_voltages={'VIN': <V>}. The drop is 75.4 mV; no budget to judge it by.",
+  "done_when": [
+   "the last two cases are null",
+   "design_review's own rule is replaced by the tool's"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "AN-14",
+  "title": "check_isolation_topology: a barrier part that states 1 mm creepage passes a pair that needs 8 mm",
+  "severity": "high",
+  "kind": "false_negative",
+  "tools": [
+   "check_isolation_topology_tool",
+   "design_review (isolation_topology)"
+  ],
+  "what_happens": "isolation_rating.creepage_mm / clearance_mm are parsed and never compared. For MAINS / SELV at 2xMOPP, 250 Vrms, derive_isolation_rules gives 8 mm creepage and 5 mm clearance; a part whose rating says creepage_mm 1.0, clearance_mm 1.0 is ok true with no violation. A 250 V peak rating against 250 V rms (354 V peak) is ok true with a warning only, although the figures decide it. The board DRC may still catch the pads, but this is the pre-layout gate, and a certified package distance is not what DRC measures.",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR isolation\nrequired: [('clearance', '5mm'), ('creepage', '8mm')]\n{'creepage_mm': 8.0} -> ok True []\n{'creepage_mm': 1.0, 'clearance_mm': 1.0} -> ok True []\n{'working_voltage_basis': 'peak'} -> ok True [('barrier_voltage_basis_mismatch', 'warning')]",
+  "expected": "barrier_under_rated when the part's own creepage or clearance is under the derived one; both voltages on one basis before comparing.",
+  "cause": "packages/silkrein-core/src/silkrein/core/authoring/isolation.py _evaluate_crossings:615-631 (covers = insulation and voltage only)",
+  "proposed_fix": "Take the derived distances of the pair (derive_isolation_rules) and compare; not stated -> a warning naming the field. Convert rms <-> peak by sqrt(2) for the comparison, an error when it does not cover.",
+  "better_error": "barrier 'U1' states creepage 1.0 mm; 'MAINS'/'SELV' needs 8 mm (2xMOPP, 250 Vrms, iec60601-1).",
+  "done_when": [
+   "creepage_mm 1.0 is an error, 8.0 passes, missing is a warning",
+   "250 V peak against 250 V rms is an error"
+  ],
+  "nearest_known": "none",
+  "confidence": "high (the description names insulation class and voltage only, so the creepage half is a gap, not a broken promise)"
+ },
+ {
+  "id": "AN-15",
+  "title": "analyze_pdn: the drop in the ground return is not included and not mentioned; 530 mV of loss on 5 V reads 37 mV, within budget",
+  "severity": "medium",
+  "kind": "false_negative",
+  "tools": [
+   "analyze_pdn_tool",
+   "analyze_all_power_rails_tool",
+   "design_review (pdn_drop)"
+  ],
+  "what_happens": "A 2 mm rail with its GND return on one 0.15 mm x 50 mm track at 3 A: the load loses 37 mV in the rail and 493 mV in the return. The tool judges the rail alone and returns all_within_budget true, warnings []. One net per call is by design, but neither the tool text, the result nor LIMITATIONS says the budget excludes the return.",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR return_drop\nGND return 0.15 mm x 50 mm at 3 A drops 493 mV of 5 V (budget 250 mV)\nanalyze_pdn: {'ref': 'U1', 'pad': '1', 'voltage_drop_mv': 36.85714285714286, 'within_budget': True} True []",
+  "expected": "The result says the return is not included; better, it is solved too.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/pdn_analyze.py (one net per solve; no field for the return)",
+  "proposed_fix": "Short term: not_included: ['ground return'] in every report and in the review row. Then return_net: solve it with the same sinks reversed at their ground pads and add it to the budget.",
+  "better_error": "",
+  "done_when": [
+   "every report names the return as not included, or includes it",
+   "the ret board fails 5 % once return_net is given"
+  ],
+  "nearest_known": "none",
+  "confidence": "high that it is silent; whether it should fail by default is the owner's call"
+ },
+ {
+  "id": "AN-16",
+  "title": "MCP results: a numpy bool is sent as the string \"True\" / \"False\", so within_budget \"False\" is truthy (check_ampacity loads)",
+  "severity": "medium",
+  "kind": "wrong_number",
+  "tools": [
+   "check_ampacity_tool"
+  ],
+  "what_happens": "When a track lies on its own pour the solved current is a numpy scalar and dt <= allowed is a numpy.bool. FastMCP serialises it with fallback=str: worst.within_budget and hot_segments[].within_budget arrive as \"False\". An agent or script that tests `if worst['within_budget']` reads a 222 C track as fine. The top-level all_within_budget is a real bool.",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR bool_string\nnets[0].worst.within_budget = \"False\" at 222.53 C",
+  "expected": "JSON booleans.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/pdn_ampacity.py:369 (within = dt <= allowed_temp_rise_c); the boundary turns any unknown type into str (mcp func_metadata to_json fallback=str, and mcp_app.py:288 default=str)",
+  "proposed_fix": "bool() at :369 and :463, float() in track_current; and at the boundary convert numpy scalars with .item() and fail a test on anything else that falls back to str.",
+  "better_error": "",
+  "done_when": [
+   "the npb board gives false, not \"False\"",
+   "a boundary test sends numpy bool / float / int and gets JSON types"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "AN-17",
+  "title": "analyze_impedance: dielectric_height_mm / dielectric_eps_r / copper_thickness_mm are ignored in silence when the board declares a stackup",
+  "severity": "low",
+  "kind": "bad_error",
+  "tools": [
+   "analyze_impedance_tool",
+   "analyze_length_match_tool"
+  ],
+  "what_happens": "dielectric_height_mm 1.5 (117 ohm by the same tool on a board with no stackup) on a board that declares 0.2 mm returns 48.3 ohm, stackup_source 'board', warnings []. Negative and 200 mm values give the same. An agent asking 'what if the core were 1.5 mm' gets the old answer. Giving one of the two arguments is ignored as well. A target of -50 passes too (compared by magnitude).",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR impedance\nz_ok         {} -> 0.375 mm 48.3 ohm pass not_checked [] warnings [] source board\nz_neck       {} -> 0.375 mm 48.3 ohm pass not_checked [] warnings [] source board\nz_neck_only  {} -> 0.1 mm 86.24 ohm fail not_checked [] warnings [] source board\nz_noplane    {} -> 0.375 mm 48.3 ohm pass not_checked [] warnings [] source board\nz_ok         {'dielectric_height_mm': 1.5, 'dielectric_eps_r': 4.4} -> 0.375 mm 48.3 ohm pass not_checked [] warnings [] source board\ndesign_review impedance row, no plane on the board: pass",
+  "expected": "Override, or a refusal.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/impedance.py:510-535 (_resolve_geometry prefers the stackup)",
+  "proposed_fix": "Explicit arguments win (stackup_source: 'argument'), or are refused with the declared values; validate > 0.",
+  "better_error": "dielectric_height_mm = 1.5 was not used: the board's stackup gives 0.2 mm on F.Cu. Edit the stackup, or pass override_stackup=true.",
+  "done_when": [
+   "the call above returns another Z0 or an error",
+   "non-positive targets and heights are refused"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "AN-18",
+  "title": "analyze_reference_plane_continuity: sample_step_mm 0 or negative never returns",
+  "severity": "medium",
+  "kind": "crash",
+  "tools": [
+   "analyze_reference_plane_continuity_tool",
+   "check_rf_structure_layout_tool"
+  ],
+  "what_happens": "0 is clamped to 1e-6 mm: 50 million point-in-polygon samples per 50 mm of track. The call was stopped after 90 s with no answer, twice; the server is busy meanwhile. sample_step_mm NaN answers 'cannot convert float NaN to integer', which does not name the argument.",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR step_zero\nstep 0.0001 500001 samples 0.9 s; step 0 (or negative) becomes 1e-6: 50 million samples, not run\nstep 2e-05 2500001 samples 4.5 s; step 0 (or negative) becomes 1e-6: 50 million samples, not run",
+  "expected": "Refused.",
+  "cause": "packages/silkrein-analysis/src/silkrein/analysis/analysis/pdn_reference_plane.py:230 (max(sample_step_mm, 1e-6))",
+  "proposed_fix": "Refuse sample_step_mm <= 0 or not finite; with AN-10 the step goes away.",
+  "better_error": "sample_step_mm = 0 must be above 0 (default 0.5).",
+  "done_when": [
+   "0, -1 and NaN are refused in under a second"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "AN-19",
+  "title": "design_review: a spice limit on an operating point never finds a net written in capitals, and the unlock call it prints is one of those",
+  "severity": "low",
+  "kind": "bad_error",
+  "tools": [
+   "design_review (spice)",
+   "spice_simulate"
+  ],
+  "what_happens": "For kind op, ngspice's data keys are lower case ('out'), so a limit on 'OUT' (KiCad's spelling, and what unlock suggests) is 'no value for OUT' and the row stays not_assessed for ever; 'out' works. It fails safe. spice_simulate op with probes ['OUTT'] returns ok true, no warning, and data without the probe; tran and ac refuse the same probe, but with 'no wrdata output - likely no probes requested', which names neither the probe nor the nets.",
+  "repro": "python repro/repro.py REPO_ROOT OUT_DIR spice_case\nlimit on OUT -> not_assessed 1 of 1 limits not assessed: 1 x no value for OUT \nlimit on out -> findings None\nop, probe OUTT: ok True warnings None data {'in': 5.0, 'out': 2.5, 'v1#branch': -0.00025}",
+  "expected": "Case-insensitive lookup, as spice_worst_case does; an unknown probe named, with the nets that exist.",
+  "cause": "packages/silkrein/src/silkrein/server/design_review_rows.py _figure (data.get(lim['probe']))",
+  "proposed_fix": "Use the measure lookup of spice_worst_case in both places.",
+  "better_error": "probe 'OUTT' is not a node of the deck; nodes: IN, OUT.",
+  "done_when": [
+   "OUT and out give the same row",
+   "op, ac and tran all refuse OUTT by name"
+  ],
+  "nearest_known": "none",
+  "confidence": "high"
+ }
+]

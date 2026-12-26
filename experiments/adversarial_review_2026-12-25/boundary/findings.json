@@ -1,0 +1,273 @@
+[
+ {
+  "id": "B-01",
+  "severity": "high",
+  "kind": "false_pass",
+  "tools": [
+   "silkrein (console script)"
+  ],
+  "title": "silkrein: every command line argument is ignored; `silkrein verify board.kicad_pcb` starts the MCP server and exits 0",
+  "what_happens": "`silkrein --help`, `silkrein --version` and `silkrein verify no_such.kicad_pcb` all start the stdio server, print nothing and exit 0 when stdin closes. A CI step written as `silkrein verify board.kicad_pcb` is green for ever. On a terminal it hangs with no word of what it waits for.",
+  "expected": "--help and --version answer; an unknown argument is an error with exit 2; with no argument the server starts, as MCP clients need.",
+  "cause": "packages/silkrein/src/silkrein/server/server.py main() never reads sys.argv; the entry point is `silkrein = \"silkrein.server.server:main\"`.",
+  "proposed_fix": "argparse in a small module of its own: no argument or `serve` starts the server, --help, --version, anything else is refused. When stdin is a terminal, say on stderr that this is an MCP server.",
+  "better_error": "silkrein: 'verify' is not a command. `silkrein` starts the MCP server (stdio); it has no command line interface yet.",
+  "done_when": [
+   "the three calls behave as above",
+   "an MCP client that starts `silkrein` with no argument sees no change"
+  ],
+  "repro": "boundary/repro.py REPO OUT b01_argv",
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "B-02",
+  "severity": "high",
+  "kind": "false_pass",
+  "tools": [
+   "validate_against_fab",
+   "diff_boards",
+   "dft_coverage",
+   "audit_assembly_marks",
+   "component_heights",
+   "analyze_impedance_tool",
+   "strip_tracks_and_vias",
+   "score_schematic"
+  ],
+  "title": "a schematic given as a board (or a board as a schematic) reads as a clean result",
+  "what_happens": "validate_against_fab on a .kicad_sch: ok true, 0 violations. diff_boards on two different schematics: ok true, no difference. dft_coverage with must_cover_nets VOUT: ok true over 0 nets. audit_assembly_marks: ok true, 0 checked. analyze_impedance_tool: ok true. strip_tracks_and_vias writes the schematic's text to a .kicad_pcb with ok true. score_schematic on a .kicad_pcb: ok true with a perfect score (lex 0 0 0 0). check_placement, report_board_craft, report_placement_channels, report_bga_escape and check_antenna_proximity refuse the same file correctly.",
+  "expected": "every tool that reads a board or a schematic refuses a file whose first token is not kicad_pcb / kicad_sch.",
+  "cause": "each tool reads the s-expression and walks it for the items it knows; a tree with none of them is an empty board. Only the five tools above look at the root token.",
+  "proposed_fix": "one loader in silkrein-core, load_board(path) / load_schematic(path), that checks the root token, the size and the parse; every tool goes through it. A test calls all file tools with the wrong kind, an empty file, a garbage file and a truncated file.",
+  "better_error": "ne555_pwm.kicad_sch is a KiCad schematic, not a board. Pass the .kicad_pcb: ne555_pwm.kicad_pcb is beside it.",
+  "done_when": [
+   "every file tool refuses the wrong kind with error_type input and the file's name",
+   "the fuzz table is a test, so a new tool is covered without anyone adding it"
+  ],
+  "repro": "boundary/repro.py REPO OUT b02_wrong_kind",
+  "nearest_known": "#682 (tracking)",
+  "confidence": "high"
+ },
+ {
+  "id": "B-03",
+  "severity": "medium",
+  "kind": "bad_error",
+  "tools": [
+   "104 tools that read a KiCad file"
+  ],
+  "title": "an empty, garbage or truncated file is reported as an internal error with an empty reason",
+  "what_happens": "104 tools were called with a missing, an empty, a garbage and a truncated file (416 calls). A missing file is reported well by all. For the other three, 49 tools answer error_type internal: AssertionError with an empty reason (31 tools), 'Not enough closing brackets' (28), 'netlist export failed (rc=3)' (16). None names the file or says it is damaged. verify with an empty string says \"PosixPath('.') has an empty name\"; verify with a project folder says 'Unrecognized KiCad file type', though design_review takes a folder. record_design_change and ensure_project_file answer ok true on a damaged project.",
+  "expected": "error_type input, the file's name, and what is wrong with it.",
+  "cause": "silkrein.core.sexpr load passes on the parser's own exceptions; the boundary turns every unknown exception into error_type internal.",
+  "proposed_fix": "the loader of B-02 raises one BoardUnreadable / SchematicUnreadable (path, size, what is wrong); verify accepts a folder through the same project_file() as design_review.",
+  "better_error": "mcu_blink.kicad_pcb is cut off after 61,240 bytes: 14 brackets are still open. It looks like an interrupted copy; restore it from git or the newest .bak.",
+  "done_when": [
+   "the 312 damaged-file calls give no internal error",
+   "design_review of a wholly unreadable project does not say ok true"
+  ],
+  "repro": "boundary/fuzz.py REPO OUT  (the table); boundary/repro.py REPO OUT b03_damaged",
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "B-04",
+  "severity": "medium",
+  "kind": "misleading_field",
+  "tools": [
+   "verify",
+   "enhanced_erc_report",
+   "export"
+  ],
+  "title": "`ok` means 'the tool ran' in some results and 'the design is fine' in others; verify has no verdict",
+  "what_happens": "verify on a board with 7 ERC errors, 3 open nets and 4 parity items has erc.ok true and drc.ok true, and no top-level ok or verdict. validate_against_fab and check_isolation_topology use ok for the design's result. enhanced_erc_report and export have no ok. A script or an agent that reads `ok` is right with one tool and wrong with the next.",
+  "expected": "one meaning. `ok` = the call did its work; `verdict` = clean | findings | not_assessed | incomplete, beside `judged` and `not_judged` counts.",
+  "cause": "each tool builds its own result dict.",
+  "proposed_fix": "a common envelope put on at the boundary (mcp_app.py), filled by the tools group by group; keep today's fields for one release.",
+  "better_error": "",
+  "done_when": [
+   "every checking tool has verdict and judged",
+   "no result has verdict clean with judged 0 (a test over the registry)",
+   "the server instructions explain it in one line"
+  ],
+  "repro": "boundary/repro.py REPO OUT b04_ok",
+  "nearest_known": "#682, #807",
+  "confidence": "high; the names are a proposal"
+ },
+ {
+  "id": "B-05",
+  "severity": "medium",
+  "kind": "protocol",
+  "tools": [
+   "the MCP boundary"
+  ],
+  "title": "MCP protocol: a refused call is sent as a success, schema errors are raw pydantic text, and no tool says whether it writes",
+  "what_happens": "A result with ok false goes out with isError false. A wrong type or a missing argument comes back as pydantic text with a link to errors.pydantic.dev, not as SilkRein's own refusal. An unknown tool ('verfy') or argument gives no near match. serverInfo.version is the MCP SDK's version, not SilkRein's. None of the 261 tools has annotations, so a client cannot tell verify (reads) from strip_tracks_and_vias (writes). 3 of 261 have an output schema.",
+  "expected": "isError true for a refusal; one refusal shape; near matches; the server's own version; readOnlyHint / destructiveHint on every tool.",
+  "cause": "packages/silkrein/src/silkrein/server/mcp_app.py",
+  "proposed_fix": "all in mcp_app.py: set isError from ok false + error_type; catch ValidationError and rewrite it; difflib for names; pass version; a table tool -> reads | writes files | changes the live board, checked by a test for completeness.",
+  "better_error": "verify has no argument 'projct_path'; did you mean 'project_path'? Nothing was run.",
+  "done_when": [
+   "wire.py shows isError true on the refusals and annotations on every tool"
+  ],
+  "repro": "boundary/wire.py REPO FOLDER_WITH_garb.kicad_pcb",
+  "nearest_known": "#656 (closed: undeclared arguments refused)",
+  "confidence": "high"
+ },
+ {
+  "id": "B-06",
+  "severity": "medium",
+  "kind": "cost",
+  "tools": [
+   "the whole tool list"
+  ],
+  "title": "tool list and results cost more than they need: 163k tokens of schemas, tracker labels first, indented JSON, five names for one path argument",
+  "what_happens": "All 261 schemas are 652 kB, about 163k tokens; build_project alone is 34 kB with 57 parameters; the review profile is 39 tools, about 20k tokens. 37 descriptions are longer than the 2,048 characters some clients keep. 48 descriptions open with a tracker or phase label ('SR-2633 -', 'Phase 7b -'), the first words a tool search sees. Results are indented JSON: 13.7 kB against 7.9 kB compact for one verify. The board's path is pcb_path in 61 tools, pcb in 16, project_path in 26, sch_path in 13, and routed_pcb, pcb_in, project and spec_or_project in a few.",
+  "expected": "compact JSON; a description that starts with what the tool answers; one name per kind of path, old names kept as aliases.",
+  "cause": "each tool was written on its own; no test looks at the list as a whole.",
+  "proposed_fix": "1) compact separators at the boundary. 2) a docstring check: the first sentence is under 120 characters, starts with a verb, holds no SR-, # or Phase. 3) aliases for path arguments at the boundary. 4) build_project: a short tool for the common case, the rest under `options`.",
+  "better_error": "",
+  "done_when": [
+   "the size table in the review is measured again and is smaller",
+   "the docstring check is in CI"
+  ],
+  "repro": "see the review document, 'What the tool list costs'",
+  "nearest_known": "#165 and #715 (open)",
+  "confidence": "high; bytes / 4 is used for tokens"
+ },
+ {
+  "id": "B-07",
+  "severity": "high",
+  "kind": "missing",
+  "tools": [
+   "describe_net",
+   "board_summary",
+   "find_footprints",
+   "describe_region"
+  ],
+  "title": "no tool answers a question about a board file: the four board queries need a running KiCad window",
+  "what_happens": "The server instructions say 'What is on the board: board_summary, describe_net'. Both, and find_footprints and describe_region, take no path and need KiCad open with its IPC server. Without it they answer ImportError. In the agent experiment the agents then wrote their own parser of the .kicad_pcb file to learn a net's length, width or via count.",
+  "expected": "the same questions answered from a .kicad_pcb file.",
+  "cause": "the four tools were built on the IPC client only.",
+  "proposed_fix": "give them an optional pcb_path: with it, read the file with the parser the analysis tools use; without it, the live board. describe_net adds what agents computed by hand: track length by layer, width range, via count, pads, zones, open islands. Say in the result which source was read.",
+  "better_error": "describe_net without pcb_path reads the board open in KiCad, and KiCad is not running here. Pass pcb_path to read a file.",
+  "done_when": [
+   "the four tools answer from a file with no kipy installed",
+   "the measure task of the agent experiment needs no script of the agent's own"
+  ],
+  "repro": "boundary/repro.py REPO OUT b07_live_only",
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "B-08",
+  "severity": "medium",
+  "kind": "side_effect",
+  "tools": [
+   "design_review",
+   "verify"
+  ],
+  "title": "review tools write into the project folder and overwrite reports that are already there",
+  "what_happens": "design_review says it changes no design file, and writes <name>.erc.json and <name>.drc.json into the project folder. If files of that name are already there, they are replaced without a word. In the agent experiment, 60 runs were told to change nothing in the design. Afterwards the project folder was different in 23: in 15 an existing report had been overwritten by a tool, in 6 a new one was left behind, and in 2 the agent, cleaning up after the tool, deleted reports that had been in the project from the start. No schematic or board file was changed. Other agents spent steps copying the project first.",
+  "expected": "a read-only call leaves the folder as it was.",
+  "cause": "packages/silkrein-core/src/silkrein/core/cli.py:434, 496, 584 put the report beside the input by default.",
+  "proposed_fix": "write to a report folder outside the project (a cache folder, or out_dir when given) and return its path; keep the present place behind an argument for the tools that read the report back (design records); never replace a report the tool did not write.",
+  "better_error": "",
+  "done_when": [
+   "design_review and verify leave the folder's file list unchanged (a test compares it)",
+   "check_design_records still finds the last ERC and DRC result"
+  ],
+  "repro": "boundary/repro.py REPO OUT b08_writes",
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "B-09",
+  "severity": "high",
+  "kind": "false_negative",
+  "tools": [
+   "analyze_length_match_tool",
+   "design_review",
+   "analyze_impedance_tool"
+  ],
+  "title": "differential pairs are missed by name: USB_DP / USB_DN, CANH / CANL, ETH_TXP / ETH_TXN and ten more spellings",
+  "what_happens": "find_diff_pairs knows six token pairs, and DP only with DM. 13 of 20 common spellings are not paired: USB_DP/USB_DN (used in this repo's own usb_uart fixture), DP/DN, ETH_TXP/TXN, TX0+/TX0-, HDMI_D0+/HDMI_D0-, CANH/CANL, CAN_H/CAN_L, LVDS_CLKP/N, RS485_A/B, PCIE_TX_DP/DN, USB_DP_CONN/USB_DN_CONN, CLK_POS/NEG and /USB_DP with /USB_DN. analyze_length_match_tool then has no group, and design_review says 'no differential pair recognised by name'. kicad_pairs in core/authoring/diff_pair_coupling.py already accepts any P / N suffix, so two parts of the product disagree about the same board.",
+  "expected": "one recogniser for the whole product.",
+  "cause": "packages/silkrein-core/src/silkrein/core/analysis/length_match.py:36-40 and :204; more copies in annotate._POLARITY_SUBS and banking.diff_pair_key.",
+  "proposed_fix": "one function in silkrein-core with a table of spellings in the tests; pairs named in the project's net classes or the spec come first; the review row lists nets that look like half a pair.",
+  "better_error": "no differential pair recognised. Nets that look like one half: CANH, CANL. Pass groups=[...] or name the pair in the spec.",
+  "done_when": [
+   "the table of 20 spellings passes in all callers",
+   "names that must not pair (MOSI / MISO, EN_P / EN_N of two parts, A / B of a bus) are in the same table",
+   "the other two copies are gone"
+  ],
+  "repro": "boundary/repro.py REPO OUT b09_pairs",
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "B-10",
+  "severity": "medium",
+  "kind": "refuses_valid_work",
+  "tools": [
+   "rename_net"
+  ],
+  "title": "rename_net refuses a net that carries both a global and a local label, which is how build_project draws one",
+  "what_happens": "On the ne555_pwm example, net TIMING has one global label and three local labels of the same name. rename_net rewrites the global label only (renamed_items lists one of four), sees that the net fell apart, and refuses: 'the pin partition changed (1 net(s) gone, 2 new)'. The gate works; the rename does not. In the agent experiment all 8 runs that tried it were refused, and edited the file by hand.",
+  "expected": "every label that names the net is renamed, as the tool's description says ('every item naming the net is rewritten on every sheet': local labels, global labels ...).",
+  "cause": "not traced; the collection of items that name the net stops at the first kind.",
+  "proposed_fix": "collect the items from the net, not from the name's kind: all labels, global labels and hierarchical labels whose wires belong to the netlist net. Keep the gate.",
+  "better_error": "refused: 3 local labels 'TIMING' on ne555_pwm.kicad_sch belong to the same net and were not renamed.",
+  "done_when": [
+   "the rename on the ne555_pwm example is written, with the same pin partition",
+   "a local label of the same name on another net stays as it is"
+  ],
+  "repro": "boundary/repro.py REPO OUT b10_rename\nrenamed 1 item: global_label; error: refused: the pin partition changed (1 net(s) gone, 2 new)",
+  "nearest_known": "none",
+  "confidence": "high"
+ },
+ {
+  "id": "B-11",
+  "severity": "medium",
+  "kind": "wrong_output",
+  "tools": [
+   "export_fab_package"
+  ],
+  "title": "JLCPCB placement file: 'Mid X' and 'Mid Y' of a through-hole part hold pin 1, not the middle, with no warning",
+  "what_happens": "pick_and_place.jlcpcb.csv takes KiCad's footprint origin. For KiCad's through-hole footprints that is pin 1. On the 555 example C1 (5 mm pitch) is 2.5 mm from its middle, a diode 3.8 mm, the DIP-8 3.8 mm in both axes. The columns say 'Mid'. The export warns about unverified rotations and says nothing about positions. In the agent experiment all 9 release runs noticed and corrected the file by hand, and their corrections for the same part disagreed by 1.3 mm.",
+  "expected": "the middle of the part in a column named Mid, or a warning that names the parts whose origin is not their middle.",
+  "cause": "the vendor file copies the position of KiCad's position export.",
+  "proposed_fix": "for each footprint compute the middle (courtyard or pad box, one rule, written down), rotate it with the part, and write that; list in pos_reports each part whose origin differs by more than 0.1 mm. Compare with the vendor's preview for a few parts before trusting it.",
+  "better_error": "6 parts have their KiCad origin at pin 1; Mid X / Mid Y were moved to the middle of the pads: C1 +2.50, 0.00 mm; ...",
+  "done_when": [
+   "C1, D1 and U1 of the example are at their middle",
+   "SMD parts whose origin is the middle do not move",
+   "a rotated and a back-side part are in the test"
+  ],
+  "repro": "boundary/repro.py REPO OUT b11_mid\nC1,160.5000,-104.4400: the position of pin 1; pin 2 is 5 mm further",
+  "nearest_known": "#707 (closed: origin of the coordinates, vendor layout)",
+  "confidence": "high for the coordinates; what the assembler does with them was not checked"
+ },
+ {
+  "id": "B-12",
+  "severity": "low",
+  "kind": "bad_error",
+  "tools": [
+   "verify",
+   "describe_schematic",
+   "render_gerbers"
+  ],
+  "title": "some tools take a project folder and some refuse it, one with an empty message; render_gerbers writes into the tool's own source tree by default",
+  "what_happens": "design_review accepts a project folder. verify answers 'Unrecognized KiCad file type', describe_schematic 'Expected .kicad_pro or .kicad_sch path, got ' and then nothing. In the agent experiment 15 of 69 runs hit this, in every arm. render_gerbers without out_dir writes its pictures under renders/ of the SilkRein checkout, not near the caller's files.",
+  "expected": "a folder is accepted wherever a project is; outputs land beside the input's package or in a temporary folder, and the path is returned.",
+  "cause": "only design_review goes through review_entry.project_file(); category_render_dir() is the default of render_gerbers.",
+  "proposed_fix": "use project_file() in every tool that takes a project or a schematic.",
+  "better_error": "describe_schematic: the project folder has no .kicad_pro. Schematics found: a.kicad_sch, b.kicad_sch. Pass one.",
+  "done_when": [
+   "every tool with a project_path takes the folder",
+   "render_gerbers does not write into the package"
+  ],
+  "repro": "boundary/repro.py REPO OUT b12_folder\nExpected .kicad_pro or .kicad_sch path, got ",
+  "nearest_known": "none",
+  "confidence": "high"
+ }
+]

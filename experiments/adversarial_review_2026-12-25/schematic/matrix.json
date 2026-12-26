@@ -1,0 +1,821 @@
+[
+ {
+  "defect": "UART TX/RX swapped",
+  "baseline": "circuits.py node",
+  "check": "check_pinmux",
+  "verdict": "caught",
+  "note": "only through the net names; with neutral names verdict is 'clean'"
+ },
+ {
+  "defect": "SDA/SCL swapped at the MCU",
+  "baseline": "circuits.py node",
+  "check": "check_pinmux",
+  "verdict": "caught",
+  "note": "only through the net names"
+ },
+ {
+  "defect": "SDA/SCL swapped at the sensor",
+  "baseline": "circuits.py node",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": "pin SDI sits on net I2C1_SCL"
+ },
+ {
+  "defect": "USB D+/D- swapped at the bridge",
+  "baseline": "circuits.py node",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": "pin UD+ on USB_DM"
+ },
+ {
+  "defect": "no I2C pull-ups",
+  "baseline": "circuits.py node",
+  "check": "enhanced_erc_report",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "one I2C pull-up missing",
+  "baseline": "circuits.py node",
+  "check": "enhanced_erc_report",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "I2C pull-ups to 5 V",
+  "baseline": "circuits.py node",
+  "check": "check_voltage_mismatch_tool / check_pin_voltage_tolerance_tool",
+  "verdict": "caught",
+  "note": "warnings; verify's bring_up shows no finding"
+ },
+ {
+  "defect": "I2C pull-ups to ground",
+  "baseline": "circuits.py node",
+  "check": "enhanced_erc_report",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "I2C pull-ups marked DNP",
+  "baseline": "circuits.py node",
+  "check": "enhanced_erc_report",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "BOOT0 pull marked DNP",
+  "baseline": "circuits.py node",
+  "check": "check_strap_conflicts_tool",
+  "verdict": "missed",
+  "note": "DNP part listed as a member"
+ },
+ {
+  "defect": "ESD array marked DNP",
+  "baseline": "circuits.py node",
+  "check": "check_connector_protection",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "5 V CH340 drives 3.3 V MCU",
+  "baseline": "circuits.py node",
+  "check": "check_voltage_mismatch_tool",
+  "verdict": "caught",
+  "note": "see the name table for the spellings that hide it"
+ },
+ {
+  "defect": "5 V CH340 drives 3.3 V MCU through 330R",
+  "baseline": "circuits.py node",
+  "check": "check_voltage_mismatch_tool",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "MCU VDD on 5 V",
+  "baseline": "circuits.py node",
+  "check": "check_pin_voltage_tolerance_tool",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "MCU decoupling missing",
+  "baseline": "circuits.py node",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "not_assessed",
+  "note": "design_review says its decoupling row needs a PCB; schematic-time check is open #701"
+ },
+ {
+  "defect": "sensor decoupling missing",
+  "baseline": "circuits.py node",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "not_assessed",
+  "note": "same"
+ },
+ {
+  "defect": "LED reversed",
+  "baseline": "circuits.py node",
+  "check": "check_spec",
+  "verdict": "caught",
+  "note": "design_review / verify on the schematic: missed"
+ },
+ {
+  "defect": "LED without series resistor",
+  "baseline": "circuits.py node",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "LED resistor 3.3 ohm",
+  "baseline": "circuits.py node",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "LED resistor 330M (typo)",
+  "baseline": "circuits.py node",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "crystal load caps missing",
+  "baseline": "circuits.py node",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": "known open: #701"
+ },
+ {
+  "defect": "crystal load caps 220 pF",
+  "baseline": "circuits.py node",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": "known open: #701"
+ },
+ {
+  "defect": "crystal load caps 20 uF",
+  "baseline": "circuits.py node",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": "known open: #701"
+ },
+ {
+  "defect": "BOOT0 floating",
+  "baseline": "circuits.py node",
+  "check": "check_strap_conflicts_tool",
+  "verdict": "missed",
+  "note": "KiCad ERC pin_not_driven does catch it"
+ },
+ {
+  "defect": "BOOT0 pulled high",
+  "baseline": "circuits.py node",
+  "check": "check_strap_conflicts_tool",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "NRST tied to GND",
+  "baseline": "circuits.py node",
+  "check": "check_floating_pins",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "NRST pulled down",
+  "baseline": "circuits.py node",
+  "check": "check_floating_pins",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "two TX outputs on one net",
+  "baseline": "circuits.py node",
+  "check": "check_pinmux",
+  "verdict": "caught",
+  "note": "by name only; ERC sees bidirectional MCU pins"
+ },
+ {
+  "defect": "sensor VDDIO pin not connected",
+  "baseline": "circuits.py node",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "all MCU supply and ground pins not connected",
+  "baseline": "circuits.py node",
+  "check": "verify",
+  "verdict": "missed",
+  "note": "ERC and bring_up unchanged"
+ },
+ {
+  "defect": "rail typo +3V3_ splits the rail",
+  "baseline": "circuits.py node",
+  "check": "KiCad ERC",
+  "verdict": "caught",
+  "note": "on a hand-drawn sheet; an emitted one hides it (F2)"
+ },
+ {
+  "defect": "net typo splits SDA",
+  "baseline": "circuits.py node",
+  "check": "check_spec / ERC",
+  "verdict": "caught",
+  "note": "single_node_net; isolated_pin_label"
+ },
+ {
+  "defect": "LDO EN tied to GND",
+  "baseline": "circuits.py node",
+  "check": "check_floating_pins",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "LDO EN floating",
+  "baseline": "circuits.py node",
+  "check": "check_floating_pins",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "LDO EN fed from its own output",
+  "baseline": "circuits.py node",
+  "check": "derive_boot_sequence_tool",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "LDO EN fed from its own output",
+  "baseline": "circuits.py node",
+  "check": "check_power_cycles_tool",
+  "verdict": "missed",
+  "note": "listed under info, critical 0"
+ },
+ {
+  "defect": "USB-C CC pull-downs 56k",
+  "baseline": "circuits.py node",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": "device never seen by a C-to-C source; no check claims this"
+ },
+ {
+  "defect": "CC1 and CC2 tied together",
+  "baseline": "circuits.py node",
+  "check": "check_spec / ERC",
+  "verdict": "caught",
+  "note": "only by the left-over resistor net"
+ },
+ {
+  "defect": "sensor on AGND never tied to GND",
+  "baseline": "circuits.py node",
+  "check": "KiCad ERC",
+  "verdict": "caught",
+  "note": "power_pin_not_driven; hidden on an emitted sheet"
+ },
+ {
+  "defect": "two BME280 at one I2C address",
+  "baseline": "circuits.py node",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": "ERC pin_to_pin is baseline noise"
+ },
+ {
+  "defect": "clamp ground pin open",
+  "baseline": "circuits.py node",
+  "check": "check_connector_protection",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "clamp ground pin on +3V3",
+  "baseline": "circuits.py node",
+  "check": "check_connector_protection",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "clamp VBUS pin open",
+  "baseline": "circuits.py node",
+  "check": "check_connector_protection",
+  "verdict": "caught",
+  "note": "warning"
+ },
+ {
+  "defect": "feedback divider makes 5 V on +3V3",
+  "baseline": "circuits.py supply",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "feedback divider resistors exchanged",
+  "baseline": "circuits.py supply",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "feedback top resistor on +12V",
+  "baseline": "circuits.py supply",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "feedback bottom resistor missing",
+  "baseline": "circuits.py supply",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "FB pin no-connect",
+  "baseline": "circuits.py supply",
+  "check": "check_support_pins (enhanced_erc_report)",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "buck EN pulled to ground",
+  "baseline": "circuits.py supply",
+  "check": "check_floating_pins",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "buck EN floating",
+  "baseline": "circuits.py supply",
+  "check": "check_floating_pins",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "buck EN marked no-connect",
+  "baseline": "circuits.py supply",
+  "check": "check_floating_pins",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "EN pull-up marked DNP",
+  "baseline": "circuits.py supply",
+  "check": "check_floating_pins",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "buck EN fed from its own output",
+  "baseline": "circuits.py supply",
+  "check": "check_power_cycles_tool / derive_boot_sequence_tool / verify",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "MCU enables the buck that powers it",
+  "baseline": "circuits.py supply",
+  "check": "check_power_cycles_tool / derive_boot_sequence_tool / verify",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "MCU enables the LDO that powers it",
+  "baseline": "circuits.py supply",
+  "check": "derive_boot_sequence_tool",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "MCU enables the LDO that powers it",
+  "baseline": "circuits.py supply",
+  "check": "check_power_cycles_tool",
+  "verdict": "missed",
+  "note": "in info, critical 0"
+ },
+ {
+  "defect": "boot order puts +3V3 before its buck",
+  "baseline": "circuits.py supply",
+  "check": "verify_boot_sequence_tool",
+  "verdict": "missed",
+  "note": "ok: true"
+ },
+ {
+  "defect": "op-amp inputs swapped",
+  "baseline": "circuits.py supply",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": "no check claims this"
+ },
+ {
+  "defect": "5.5 V op-amp on +12V",
+  "baseline": "circuits.py supply",
+  "check": "check_pin_voltage_tolerance_tool",
+  "verdict": "not_assessed",
+  "note": "listed as no rating known"
+ },
+ {
+  "defect": "MOSFET D/S swapped",
+  "baseline": "circuits.py supply",
+  "check": "check_spec",
+  "verdict": "caught",
+  "note": "parts.symbol_wrong_pins"
+ },
+ {
+  "defect": "electrolytic reversed",
+  "baseline": "circuits.py supply",
+  "check": "check_spec",
+  "verdict": "caught",
+  "note": "parts.symbol_wrong_polarity"
+ },
+ {
+  "defect": "flyback diode reversed",
+  "baseline": "circuits.py supply",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": "coil supply shorted when the FET turns on"
+ },
+ {
+  "defect": "flyback diode missing",
+  "baseline": "circuits.py supply",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": "no check claims this"
+ },
+ {
+  "defect": "3.3 V load moved onto +12V",
+  "baseline": "circuits.py supply",
+  "check": "check_pin_voltage_tolerance_tool",
+  "verdict": "not_assessed",
+  "note": "the pin is listed as having no rating"
+ },
+ {
+  "defect": "inductor 22 mH for 2.2 uH",
+  "baseline": "circuits.py supply",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "missed",
+  "note": "no check claims this"
+ },
+ {
+  "defect": "bootstrap capacitor missing",
+  "baseline": "circuits.py supply",
+  "check": "enhanced_erc_report support_pins",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "supply connector polarity exchanged",
+  "baseline": "circuits.py supply",
+  "check": "all 15 checks run (verify, voltage_mismatch, pin_voltage, floating_pins, straps, power_cycles, power_tree, enable_tree, enhanced_erc, boot_sequence, pinmux, connector_protection, design_review, check_spec, derating)",
+  "verdict": "n/a",
+  "note": "not knowable from a schematic; excluded"
+ },
+ {
+  "defect": "10 A load on a 3 A buck",
+  "baseline": "buck_5v_2a fixture",
+  "check": "analyze_power_tree",
+  "verdict": "not_assessed",
+  "note": "but it asks for the wrong rail's load; answering turns it into no_findings (F6)"
+ },
+ {
+  "defect": "VDD pin left out of the spec",
+  "baseline": "spec_abuse.py sensor",
+  "check": "check_spec / build_project / verify / design_review",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "all GND pins left out",
+  "baseline": "spec_abuse.py sensor",
+  "check": "check_spec / build_project / verify / design_review",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "+3.3V vs +3V3 rail spelling",
+  "baseline": "spec_abuse.py sensor",
+  "check": "check_spec / build_project / verify",
+  "verdict": "missed",
+  "note": "design_review's decoupling row fires"
+ },
+ {
+  "defect": "duplicate ref",
+  "baseline": "spec_abuse.py sensor",
+  "check": "check_spec",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "pin on two nets",
+  "baseline": "spec_abuse.py sensor",
+  "check": "check_spec",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "unknown ref in a net",
+  "baseline": "spec_abuse.py sensor",
+  "check": "check_spec",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "unknown pin in a net",
+  "baseline": "spec_abuse.py sensor",
+  "check": "check_spec",
+  "verdict": "missed",
+  "note": "build_project refuses it (caught there)"
+ },
+ {
+  "defect": "unknown symbol",
+  "baseline": "spec_abuse.py sensor",
+  "check": "check_spec",
+  "verdict": "missed",
+  "note": "build_project raises"
+ },
+ {
+  "defect": "footprint with too few pads",
+  "baseline": "spec_abuse.py sensor",
+  "check": "check_spec",
+  "verdict": "missed",
+  "note": "build_project refuses"
+ },
+ {
+  "defect": "net split by letter case (SDA / Sda)",
+  "baseline": "spec_abuse.py sensor",
+  "check": "check_spec",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "both ends of a resistor on one net",
+  "baseline": "spec_abuse.py sensor",
+  "check": "check_spec",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "resistor value 'banana' / '10uF' / '-4.7k'",
+  "baseline": "spec_abuse.py sensor",
+  "check": "check_spec",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "capacitor rated below the rail",
+  "baseline": "spec_abuse.py sensor",
+  "check": "check_derating_tool",
+  "verdict": "caught",
+  "note": ""
+ },
+ {
+  "defect": "resistor over its power rating (1R)",
+  "baseline": "spec_abuse.py sensor",
+  "check": "check_derating_tool",
+  "verdict": "not_assessed",
+  "note": "far net has no voltage"
+ },
+ {
+  "defect": "rating with a unit string / bad key / <= 0",
+  "baseline": "spec_abuse.py sensor",
+  "check": "check_derating_tool",
+  "verdict": "caught",
+  "note": "refused with a clear message"
+ },
+ {
+  "defect": "ESP32 GPIO0 tied to GND",
+  "baseline": "last.py ESP32",
+  "check": "check_strap_conflicts_tool",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "ESP32 GPIO0 pulled down",
+  "baseline": "last.py ESP32",
+  "check": "check_strap_conflicts_tool",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "ESP32 GPIO12 pulled up",
+  "baseline": "last.py ESP32",
+  "check": "check_strap_conflicts_tool",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "ESP32 GPIO12 tied to +3V3",
+  "baseline": "last.py ESP32",
+  "check": "check_strap_conflicts_tool",
+  "verdict": "missed",
+  "note": ""
+ },
+ {
+  "defect": "5 V UART into 3.3 V MCU [UART nets USART1_RX / USART1_TX]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "caught",
+  "note": "verify row: findings"
+ },
+ {
+  "defect": "5 V UART into 3.3 V MCU [UART nets VCP_RX / VCP_TX]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "missed",
+  "note": "verify row: no_findings"
+ },
+ {
+  "defect": "5 V UART into 3.3 V MCU [UART nets V24_RX / V24_TX]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "missed",
+  "note": "verify row: no_findings"
+ },
+ {
+  "defect": "5 V UART into 3.3 V MCU [UART nets N1 / N2]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "caught",
+  "note": "verify row: findings"
+ },
+ {
+  "defect": "5 V UART into 3.3 V MCU [rail +3V3 named VCC_3V3]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "caught",
+  "note": "verify row: findings"
+ },
+ {
+  "defect": "5 V UART into 3.3 V MCU [rail +3V3 named +3.3VA]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "missed",
+  "note": "verify row: no_findings"
+ },
+ {
+  "defect": "5 V UART into 3.3 V MCU [rail +3V3 named +3V3A]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "missed",
+  "note": "verify row: no_findings"
+ },
+ {
+  "defect": "5 V UART into 3.3 V MCU [rail +3V3 named VDD33]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "missed",
+  "note": "verify row: no_findings"
+ },
+ {
+  "defect": "5 V UART into 3.3 V MCU [rail +3V3 named VCC3V3]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "missed",
+  "note": "verify row: no_findings"
+ },
+ {
+  "defect": "5 V UART into 3.3 V MCU [rail +3V3 named P3V3]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "missed",
+  "note": "verify row: no_findings"
+ },
+ {
+  "defect": "5 V UART into 3.3 V MCU [rail +3V3 named VDD]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "missed",
+  "note": "verify row: no_findings"
+ },
+ {
+  "defect": "5 V UART into 3.3 V MCU [rail +3V3 named N3]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "missed",
+  "note": "verify row: no_findings"
+ },
+ {
+  "defect": "buck EN not driven [net BUCK_EN]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "caught",
+  "note": "verify row: findings"
+ },
+ {
+  "defect": "buck EN not driven [net 3V3_EN]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "missed",
+  "note": "verify row: no_findings"
+ },
+ {
+  "defect": "buck EN not driven [net 5V_EN]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "missed",
+  "note": "verify row: no_findings"
+ },
+ {
+  "defect": "buck EN not driven [net VOUT_EN]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "missed",
+  "note": "verify row: no_findings"
+ },
+ {
+  "defect": "buck EN not driven [net VCORE_EN]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "missed",
+  "note": "verify row: no_findings"
+ },
+ {
+  "defect": "buck EN not driven [net EN]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "caught",
+  "note": "verify row: findings"
+ },
+ {
+  "defect": "buck EN not driven [net N7]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "caught",
+  "note": "verify row: findings"
+ },
+ {
+  "defect": "buck EN held off by R to ground [ground GND]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "caught",
+  "note": "verify row: findings"
+ },
+ {
+  "defect": "buck EN held off by R to ground [ground VSS]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "missed",
+  "note": "verify row: no_findings"
+ },
+ {
+  "defect": "buck EN held off by R to ground [ground 0V]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "missed",
+  "note": "verify row: no_findings"
+ },
+ {
+  "defect": "buck EN held off by R to ground [ground GND1]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "caught",
+  "note": "verify row: findings"
+ },
+ {
+  "defect": "buck EN held off by R to ground [ground GNDPWR]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "caught",
+  "note": "verify row: findings"
+ },
+ {
+  "defect": "buck EN held off by R to ground [ground N2]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "caught",
+  "note": "verify row: findings"
+ },
+ {
+  "defect": "no I2C pull-ups [nets I2C1_SDA / I2C1_SCL]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "caught",
+  "note": "verify row: no row"
+ },
+ {
+  "defect": "no I2C pull-ups [nets SENS_DATA / SENS_CLK]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "not_assessed",
+  "note": "verify row: no row"
+ },
+ {
+  "defect": "no I2C pull-ups [nets N1 / N2]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "not_assessed",
+  "note": "verify row: no row"
+ },
+ {
+  "defect": "STM32 BOOT0 not driven [net BOOT0]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "missed",
+  "note": "verify row: no_findings"
+ },
+ {
+  "defect": "STM32 BOOT0 not driven [net N1]",
+  "baseline": "name_dependence.py",
+  "check": "the tool and verify's row",
+  "verdict": "missed",
+  "note": "verify row: no_findings"
+ }
+]

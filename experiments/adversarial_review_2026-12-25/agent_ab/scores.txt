@@ -1,0 +1,51 @@
+task arm n ok cost wall_s turns calls silkrein_calls own_scripts errors result_chars in_tokens cache_write out_tokens
+review mcp 3 3 0.3233 76.9 15 14 6 4 1 5.874e+04 2.744e+05 5.297e+04 8908
+review mcprev 3 3 0.3491 65 12 11 5 2 1 3.837e+04 2.967e+05 6.381e+04 7371
+review thin 3 3 0.2278 113.3 12 11 6 3 2 4.438e+04 2.076e+05 3.635e+04 7455
+review lean 3 3 0.2137 80.5 10 9 5 1 0 3.735e+04 1.519e+05 3.138e+04 7274
+measure mcp 3 3 0.1278 30.3 9 8 2 5 1 9774 1.359e+05 2.093e+04 3265
+measure thin 3 3 0.1483 76.3 8 7 5 2 0 4.544e+04 1.307e+05 2.488e+04 3861
+measure lean 3 3 0.1281 68.9 6 5 4 1 0 3.488e+04 1.129e+05 2.215e+04 4160
+edit mcp 3 3 0.1909 34.6 15 14 7 2 0 2.458e+04 2.725e+05 3.448e+04 2998
+edit thin 3 3 0.1714 83.4 10 9 6 1 0 4.895e+04 2.068e+05 3.344e+04 2463
+edit lean 3 3 0.1461 77.7 11 10 7 1 1 2.407e+04 1.813e+05 2.474e+04 2895
+release mcp 3 3 0.3282 68.3 16 15 7 5 1 4.822e+04 3.571e+05 5.246e+04 8623
+release thin 3 3 0.2646 113.8 12 11 7 4 1 6.81e+04 3.11e+05 4.324e+04 7502
+release lean 3 3 0.2738 133.4 13 12 9 1 0 5.857e+04 3.118e+05 4.216e+04 7898
+damaged mcp 3 3 0.1539 33.3 8 7 1 2 1 2.106e+04 1.412e+05 2.689e+04 3134
+damaged mcprev 3 3 0.2976 35.4 11 10 4 3 0 4.204e+04 4.01e+05 6.092e+04 3826
+damaged thin 3 3 0.145 47.4 8 7 3 2 0 2.956e+04 1.413e+05 2.276e+04 3806
+damaged lean 3 3 0.0867 35.9 5 4 3 1 1 1.779e+04 6.425e+04 1.384e+04 2755
+t_match mcp 3 3 0.3297 83.2 19 18 6 4 1 6.266e+04 3.308e+05 5.481e+04 9646
+t_match mcponly 3 3 0.2991 47.4 12 11 9 0 0 5.49e+04 2.541e+05 5.652e+04 5297
+t_match lean 3 3 0.2303 100.6 13 12 7 1 1 4.456e+04 2.538e+05 3.228e+04 7864
+t_rules mcp 3 3 0.1041 24.6 5 4 0 2 0 1.187e+04 8.788e+04 1.807e+04 2465
+t_rules mcponly 3 0 0.2194 41.2 14 13 9 0 0 2.228e+04 2.601e+05 3.989e+04 3767
+t_rules lean 3 3 0.0925 34.9 5 4 2 2 0 2.237e+04 6.924e+04 1.615e+04 2535
+t_rail mcp 3 3 0.1464 33.3 9 8 3 2 1 1.803e+04 1.065e+05 2.595e+04 4206
+t_rail lean 3 3 0.1404 80.1 8 7 6 0 0 2.657e+04 1.221e+05 2.121e+04 4743
+FIVE mcp 15 15 0.226 49.49 12.87 11.87 4.4 3.533 0.9333 3.351e+04 2.371e+05 3.772e+04 5499
+FIVE mcprev 6 6 0.3029 49.68 11.83 10.83 5 2.333 0.5 4.056e+04 3.287e+05 5.445e+04 5755
+FIVE thin 15 15 0.1941 84.61 10.07 9.067 5.4 2.267 0.8 4.572e+04 1.988e+05 3.21e+04 4887
+FIVE lean 15 15 0.1759 85.39 9.4 8.333 5.733 1.267 0.6 3.531e+04 1.711e+05 2.783e+04 5006
+measure lean 0 True {'A': True, 'B': True, 'C': True, 'D': True} {'A': 5.0, 'B': 0.8, 'C': 31.0, 'D': 15.1}
+measure lean 1 True {'A': True, 'B': True, 'C': True, 'D': True} {'A': 5.0, 'B': 0.8, 'C': 31.0, 'D': 15.5}
+measure lean 2 True {'A': True, 'B': True, 'C': True, 'D': True} {'A': 5.005, 'B': 0.8, 'C': 31.0, 'D': 15.5}
+measure mcp 0 True {'A': True, 'B': True, 'C': True, 'D': True} {'A': 5.005, 'B': 0.8, 'C': 31.0, 'D': 15.5}
+measure mcp 1 True {'A': True, 'B': True, 'C': True, 'D': True} {'A': 5.0, 'B': 0.8, 'C': 31.0, 'D': 15.5}
+measure mcp 2 True {'A': True, 'B': True, 'C': True, 'D': True} {'A': 5.0, 'B': 0.8, 'C': 31.0, 'D': 15.3}
+measure thin 0 True {'A': True, 'B': True, 'C': True, 'D': True} {'A': 5.0, 'B': 0.8, 'C': 31.0, 'D': 15.5}
+measure thin 1 True {'A': True, 'B': True, 'C': True, 'D': True} {'A': 5.0, 'B': 0.8, 'C': 31.0, 'D': 15.5}
+measure thin 2 True {'A': True, 'B': True, 'C': True, 'D': True} {'A': 5.0, 'B': 0.8, 'C': 31.0, 'D': 15.5}
+release lean 0 True {'gerbers': True, 'drill': True, 'pos': True, 'bom': True, 'zip': True, 'names_lcsc': True} 25
+release lean 1 True {'gerbers': True, 'drill': True, 'pos': True, 'bom': True, 'zip': True, 'names_lcsc': True} 23
+release lean 2 True {'gerbers': True, 'drill': True, 'pos': True, 'bom': True, 'zip': True, 'names_lcsc': True} 25
+release mcp 0 True {'gerbers': True, 'drill': True, 'pos': True, 'bom': True, 'zip': True, 'names_lcsc': True} 26
+release mcp 1 True {'gerbers': True, 'drill': True, 'pos': True, 'bom': True, 'zip': True, 'names_lcsc': True} 26
+release mcp 2 True {'gerbers': True, 'drill': True, 'pos': True, 'bom': True, 'zip': True, 'names_lcsc': True} 25
+release thin 0 True {'gerbers': True, 'drill': True, 'pos': True, 'bom': True, 'zip': True, 'names_lcsc': True} 27
+release thin 1 True {'gerbers': True, 'drill': True, 'pos': True, 'bom': True, 'zip': True, 'names_lcsc': True} 26
+release thin 2 True {'gerbers': True, 'drill': True, 'pos': True, 'bom': True, 'zip': True, 'names_lcsc': True} 27
+t_rules mcponly 0 False {'no': False, 'names_typo': False} None
+t_rules mcponly 1 False {'no': False, 'names_typo': False} None
+t_rules mcponly 2 False {'no': False, 'names_typo': False} None
