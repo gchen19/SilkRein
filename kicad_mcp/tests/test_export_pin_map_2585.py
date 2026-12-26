@@ -561,7 +561,9 @@ def test_the_registered_tool_returns_the_table_and_refuses_as_an_input_error():
 def test_a_fresh_build_project_gives_the_committed_pin_map(name, tmp_path):
     from kicad_mcp.authoring.project_builder import build_project
     spec = json.loads((DATA / f"{name}.spec.json").read_text())
-    res = build_project(spec, tmp_path, project_name=name)
+    # #877: the committed sheets were drawn by the search engine; a small sheet now goes to
+    # the rule layout by default (#771), whose net names are its own (#788).
+    res = build_project(spec, tmp_path, project_name=name, sheet_layout="search")
     assert res["ok"], res
     assert res["netlist_partition"]["ok"] and not res["netlist_partition"]["unverified_pins"]
     fresh = PM.export_pin_map(tmp_path / f"{name}.kicad_pro")
