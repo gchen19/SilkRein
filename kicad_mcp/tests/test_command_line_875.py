@@ -294,6 +294,25 @@ CLEAN_ROUTE = {"ok": True, "drc_after": {"violations": [], "unconnected_items": 
                        "full_report": {"not_written": "read-only"}}, ("INCOMPLETE", 3)),
     ("export_pin_map", {"ok": True, "check": {
         "checked": False, "check_error": {"type": "KeyError"}}}, ("INCOMPLETE", 3)),
+    ("delete_tracks", {"ok": True, "drc_after": {"error": "no report"}}, ("INCOMPLETE", 3)),
+    ("delete_tracks", {"ok": True, "check_error": {"type": "KeyError"}}, ("INCOMPLETE", 3)),
+    ("ipc_delete_via", {"ok": True, "drc_after": None, "drc_delta": {
+        "checked": False, "skipped": True, "reason": "run_drc=False"}}, ("DONE", 0)),
+    ("generate_impedance_coupons", {"ok": True, "all_within_tolerance": True, "drc": {
+        "checked": False, "reason": "no report"}}, ("INCOMPLETE", 3)),
+    ("generate_impedance_coupons", {"ok": True, "all_within_tolerance": True, "drc": {
+        "checked": False, "reason": "run_drc=False"}}, ("CLEAN", 0)),
+    ("copper_balance_report", {"ok": True, "flags": [], "cross_check": {
+        "gerber": {"checked": True, "agrees": False}}}, ("INCOMPLETE", 3)),
+    ("copper_balance_report", {"ok": True, "flags": [], "cross_check": {
+        "gerber": {"checked": False, "reason": "gerber plot failed"}}}, ("INCOMPLETE", 3)),
+    ("copper_balance_report", {"ok": True, "flags": [], "cross_check": {
+        "gerber": {"checked": True, "agrees": True}}}, ("CLEAN", 0)),
+    ("build_project", {"ok": True, "isolation_topology": {
+        "checked": False, "ok": True, "reason": "no isolation domains"}}, ("DONE", 0)),
+    ("generate_part", {"ok": True, "compliance": {"status": "error"}}, ("INCOMPLETE", 3)),
+    ("openems_antenna_in_product", {"ok": True, "enclosure": {"verdict": "too_close"}},
+     ("FINDINGS", 1)),
     ("check_strap_conflicts_tool", {"violations": [], "straps": []}, ("INCOMPLETE", 3)),
     ("report_bga_escape", {"ok": True, "counts": {"area_arrays": 0, "blocked_parts": 0}},
      ("INCOMPLETE", 3)),
@@ -318,6 +337,47 @@ def test_a_check_that_recognised_nothing_is_not_clean(monkeypatch, name):
                                               {"ref": "R2", "pin": "1"}]}]}
     monkeypatch.setattr(analysis, "describe_project", lambda _path: board)
     assert judge(name, getattr(analysis, name)("b.kicad_sch"))[2] == 3
+
+
+def test_an_edit_whose_drc_could_not_start(monkeypatch, tmp_path):
+    from silkrein.route.autorouter import tools
+    from silkrein.server.command.verdict import judge
+
+    def missing():
+        raise FileNotFoundError("kicad-cli")
+
+    monkeypatch.setattr(tools, "KiCadCli", missing)
+    result = {"ok": True}
+    tools._verify_delete(tmp_path / "a.kicad_pcb", tmp_path / "b.kicad_pcb", result)
+    assert judge("delete_tracks", result)[::2] == ("INCOMPLETE", 3)
+
+
+def test_an_edit_whose_drc_gave_no_report():
+    """The keys ``delete_tracks`` and ``generate_antenna_keepout`` return without a report."""
+    from silkrein.route.autorouter.route_verdict import simple_drc_delta
+    from silkrein.server.command.verdict import judge
+
+    result = {"ok": True, "drc_before": None, "drc_after": None,
+              "drc_delta": simple_drc_delta(None, None)}
+    assert judge("delete_tracks", result)[::2] == ("INCOMPLETE", 3)
+
+
+@pytest.mark.parametrize(("insulation", "enforced", "required", "expected"), [
+    ("reinforced", False, None, 3), ("functional", False, None, 0),
+    ("reinforced", True, None, 3),      # a rule for one of the two distances only
+    ("reinforced", True, 8.0, 0),       # further apart than the probe reaches
+])
+def test_an_isolation_pair_without_a_rule_is_not_clean(insulation, enforced, required, expected):
+    from silkrein.fab.authoring.spacing_evidence import Measurement, PairEvidence, SpacingEvidence
+    from silkrein.server.command.verdict import judge
+
+    row = Measurement("creepage", required, None, None, "unmeasured", None)
+    pair = PairEvidence("MAINS", "SELV", enforced=enforced, inputs={"insulation": insulation},
+                        measurements=[row] if enforced else [])
+    evidence = SpacingEvidence("b.kicad_pcb", "0", "10", 2.0, True, pairs=[pair])
+    _word, why, code = judge("safety_spacing_report", {"declared": True, **evidence.as_dict()})
+    assert code == expected
+    assert ("MAINS to SELV" in why) is (expected == 3)
 
 
 def test_a_summary_is_judged_by_the_complete_result(tmp_path):

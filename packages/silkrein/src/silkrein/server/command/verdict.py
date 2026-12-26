@@ -25,11 +25,14 @@ Verdict = tuple[str, str, int]
 _GOOD = {"pass", "passed", "clean", "ok", "no_findings", "agree", "clear", "clear pass",
          "match_meets_bar", "bypass_meets_bar"}
 _BAD = {"fail", "failed", "findings", "violation", "violations", "blocked", "over", "clear fail",
-        "infeasible", "match_short_of_bar", "tune_the_antenna", "mismatch", "refused"}
+        "infeasible", "match_short_of_bar", "tune_the_antenna", "mismatch", "refused",
+        "mount_mismatch", "package_mismatch", "too_close", "unprotected", "not_met", "stale",
+        "violated"}
 _OPEN = {"incomplete", "not_assessed", "partly_assessed", "unchecked", "unknown", "undetermined",
          "unverified", "skipped", "no_rated_parts", "unconfirmed", "undecided",
          "unreadable", "aborted", "no_samples", "under_integrated", "coverage_unknown",
-         "undersampled", "rising"}
+         "undersampled", "rising",
+         "error", "unmeasured", "not_enforced", "not_compared", "outside_model_range"}
 #: What a result calls the things it found wrong; the names in one row mean the same, and
 #: the first one present is counted.
 _WRONG = (("violations", "violation_count"), ("findings", "finding_count"),
@@ -46,7 +49,7 @@ _LEFT_OUT = (("not_assessed",), ("not_checked", "unchecked"), ("undetermined",),
              ("unverified_refs", "unverifiable_count"), ("ratings_unchecked",),
              ("undecided", "undecided_count"), ("waits_for_driver",),
              ("unassessed", "unassessed_count"), ("rules_unverified",), ("rules_skipped",),
-             ("skipped_parts",))
+             ("skipped_parts",), ("scans_unchecked",))
 #: How much a check looked at: none is no pass, whatever else it says.
 _LOOKED_AT = ("checked", "assessed", "checked_count", "compared", "checked_nets", "external_count",
               "declared", "straps", "control_pins", "dependencies", "parts_compared",
@@ -356,9 +359,35 @@ def _changed_board(r: dict, *, parity_ran: bool = False) -> Verdict:
     """An edit that ran DRC did what it was asked; the line says what DRC finds now. Only
     ``sync_board_to_schematic`` runs it with the schematic beside the board."""
     after = _report_after(r)
-    if not after:
+    if not after and _off(r.get("drc_delta") or {}):
         return "DONE", "no DRC of the new board", CLEAN
+    if not after:
+        given = r.get("drc_after")
+        why = (given.get("error") if isinstance(given, dict) else None) or "it gave no report"
+        return "INCOMPLETE", f"NOT ASSESSED: DRC of the new board ({why})", GAP
     return "DONE", f"now {_drc_line(after, parity_ran=parity_ran)[0]}", CLEAN
+
+
+def _spaced(r: dict) -> Verdict:
+    """``safety_spacing_report``: a pair no rule on the board covers was not measured, and is not
+    in ``errors``. One further apart than the probe reaches is compliant; ``functional``
+    insulation needs no rule."""
+    word, why, code = _general("safety_spacing_report", r)
+    open_ = []
+    for pair in r.get("pairs") or []:
+        said = " to ".join(map(str, pair.get("domains") or ["?"]))
+        if pair.get("enforced") is False:
+            if (pair.get("inputs") or {}).get("insulation") != "functional":
+                open_.append(f"{said} (no rule on the board)")
+            continue
+        rows = pair.get("measurements") or []
+        bare = [str(m.get("constraint")) for m in rows if m.get("required_mm") is None]
+        if bare or not rows:
+            open_.append(f"{said} (no {' or '.join(bare) or 'spacing'} rule on the board)")
+    if not open_:
+        return word, why, code
+    why = f"{why}; NOT ASSESSED: {_names(open_)}"
+    return ("INCOMPLETE", why, GAP) if code == CLEAN else (word, why, code)
 
 
 _OWN: dict[str, Callable[[dict], Verdict]] = {
@@ -375,6 +404,7 @@ _OWN: dict[str, Callable[[dict], Verdict]] = {
     "diagnose_routability": _probed,
     "build_project": _built,
     "synthesize_design": _designed,
+    "safety_spacing_report": _spaced,
 }
 
 
@@ -443,15 +473,13 @@ def _inside(r: dict, depth: int = 2) -> list[tuple[str, _Read]]:
 
 def _beside(r: dict, depth: int = 2) -> tuple[list[str], list[str]]:
     """What the checks a tool ran beside its work say, for a tool that routes, places or builds:
-    the ones that failed, and the ones that could not run. One switched off is neither."""
+    the ones that failed, and the ones that came to no answer."""
     from silkrein.analysis.traceability.verdicts import VERDICT_FIELDS
     bad, gaps = [], []
     for name, block in r.items():
         if not isinstance(block, dict) or name in _NOT_THE_RESULT:
             continue
-        if block.get("checked") is False:
-            if block.get("unexpected") or (name == "via_net_check" and "skipped" not in block):
-                gaps.append(f"{name.replace('_', ' ')} ({block.get('reason') or 'did not run'})")
+        if block.get("checked") is False:       # :func:`_unrun` reads these
             continue
         said = name.replace("_", " ")
         bad += [f"{said}: {'not ok' if k == 'ok' else k.replace('_', ' ') + ': no'}"
@@ -523,16 +551,36 @@ def _whole(r: dict) -> tuple[dict, bool]:
     return (whole, True) if isinstance(whole, dict) else (r, False)
 
 
-def _crashed(r: dict, depth: int = 3) -> list[str]:
-    """The checks in a result that stopped on a defect of their own (``core.unrun_check``)."""
-    out = []
-    for name, block in r.items():
-        if isinstance(block, dict) and name != "check_error":
-            if block.get("check_error"):
-                out.append(f"{name.replace('_', ' ')} ({block.get('reason') or 'it crashed'})")
-            elif depth > 1:
-                out += _crashed(block, depth - 1)
-    return out
+#: What ``checked: false`` gives as its reason when the caller switched the check off.
+_SWITCHED_OFF = re.compile(r"\w+=(False|None)\b|=True was not passed|not asked for")
+
+
+def _off(block: dict) -> bool:
+    """A check that is off, or had nothing to look at (``ok`` beside ``checked: false``)."""
+    why = str(block.get("reason") or block.get("why") or "")
+    return bool(block.get("skipped") or block.get("ok") is True or _SWITCHED_OFF.search(why))
+
+
+def _unrun(value: Any, name: str = "", depth: int = 4, *, crashed_only: bool = False
+           ) -> list[tuple[str, str]]:
+    """Every check anywhere in a result that did not run, with the reason: ``checked: false``
+    unless it was switched off, a defect of its own (``core.unrun_check``), or two ways of
+    measuring one thing that do not agree."""
+    if isinstance(value, list | tuple):
+        return [x for v in value for x in _unrun(v, name, depth, crashed_only=crashed_only)]
+    if not isinstance(value, dict):
+        return []
+    said = str(value.get("name") or name or "the check").replace("_", " ")
+    why = str(value.get("reason") or value.get("why") or value.get("error") or "did not run")
+    if value.get("check_error") or (
+            not crashed_only and value.get("checked") is False and not _off(value)):
+        return [(said, why)]
+    if not crashed_only and value.get("checked") is True and value.get("agrees") is False:
+        return [(said, "two ways of measuring it do not agree")]
+    if not depth:
+        return []
+    return [x for k, v in value.items() if k != "check_error"
+            for x in _unrun(v, k, depth - 1, crashed_only=crashed_only)]
 
 
 def judge(name: str, result: Any) -> Verdict:
@@ -544,12 +592,18 @@ def judge(name: str, result: Any) -> Verdict:
         return refused
     whole, complete = _whole(result)
     word, why, code = _judge(name, whole)
-    gaps = _crashed(whole) if code == CLEAN else []
-    if not complete and code == CLEAN:
+    if code == REFUSED:
+        return word, why, code
+    gaps = [f"{check} ({reason})" for check, reason in dict.fromkeys(
+        _unrun(whole, crashed_only=name in _BLOCKS_READ)) if check not in why]
+    # ``delete_tracks`` says it in a warning only, when kicad-cli is missing
+    gaps += [str(w) for w in whole.get("warnings") or () if str(w).startswith("verify skipped")]
+    if not complete:
         gaps.append(f"what --max_rows left out: {_names(result['omitted'])}")
     if not gaps:
         return word, why, code
-    return "INCOMPLETE", "; ".join(filter(None, (why, f"NOT ASSESSED: {', '.join(gaps)}"))), GAP
+    why = "; ".join(filter(None, (why, f"NOT ASSESSED: {_names(gaps)}")))
+    return ("INCOMPLETE", why, GAP) if code == CLEAN else (word, why, code)
 
 
 def _judge(name: str, result: dict) -> Verdict:
