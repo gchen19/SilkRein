@@ -33,9 +33,9 @@ every step about structured verification deltas instead of raw file diffs.
 
 ### See it work
 
-Seven toy problems, each recorded live against the MCP server over stdio. Every
+Eight toy problems, each recorded live against the MCP server over stdio. Every
 tool call, argument and number on screen is what the server returned on
-KiCad 10.0.9 (10.0.0 for the two openEMS solver demos; the chip-antenna demo makes no KiCad call); playback is sped up. Each links to its MP4, and the call-by-call
+KiCad 10.0.9 (10.0.0 for the two openEMS solver demos; the chip-antenna and op-amp demos make no KiCad call); playback is sped up. Each links to its MP4, and the call-by-call
 transcripts and recording scripts are in [`docs/demos/`](docs/demos/).
 
 **A 9 V LED blinker, from one prompt to a fab package.** A 555 astable is sized
@@ -144,6 +144,22 @@ bar yet. ([MP4](docs/demos/chip_antenna/chip_antenna.mp4) ·
 
 <p align="center">
   <a href="docs/demos/chip_antenna/chip_antenna.mp4"><img src="docs/demos/chip_antenna/chip_antenna.gif" alt="An agent driving SilkRein: a catalog chip antenna is laid out with a trimmed keepout and refused by the vendor-rule check, then laid out with the catalog keepout and passed" width="800"></a>
+</p>
+
+**Choosing a real op-amp, open questions included.** Five TI op-amps are held to a brief:
+5 V, offset at most 2 mV, bandwidth at least 0.5 MHz. `compare_parts` finds that three meet it
+and says that there is **no single best part**: the TLV9001 draws 60 µA per amplifier, the OPA2350
+5.2 mA but with the lowest noise figure, and the result warns that the noise figures are given at
+different frequencies. Once the person says that supply current matters most, the TLV9001 comes first.
+At 1.8 V the OPA2350 is out, and no other part is **shown** to work, because the datasheet tables
+give the offset and the bandwidth at 5 V. Two limits of this recording: price and stock read
+"unknown", since the suppliers' licence terms do not let us publish their data (with your own
+keys the tools fetch it), and no person has checked the values, which a model read from the
+datasheets. ([MP4](docs/demos/part_choice/part_choice.mp4) ·
+[transcript](docs/demos/part_choice/transcript.jsonl))
+
+<p align="center">
+  <a href="docs/demos/part_choice/part_choice.mp4"><img src="docs/demos/part_choice/part_choice.gif" alt="An agent driving SilkRein: five real op-amps are compared from their datasheets; three tie at 5 V, supply current decides for the TLV9001, and at 1.8 V no part is shown to meet the brief; price and stock are unknown for licence reasons" width="800"></a>
 </p>
 
 ---
