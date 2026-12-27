@@ -30,11 +30,13 @@ _KICAD = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli
 
 
 def _build(spec, out, **kw) -> dict:
+    """The default build without its two passes over the finished file, which it runs on
+    every sheet, pinned or not: the captions and the one global label per net."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return build_project(copy.deepcopy(spec), out_dir=out, project_name="t",
                              preserve_edits=False, sheet_layout="search",
-                             place_captions=False, **kw)
+                             place_captions=False, single_sheet_global_labels=False, **kw)
 
 
 def _pinned(name: str, out, free: set) -> dict:
@@ -83,7 +85,8 @@ def _drawing(text: str, ref: str) -> dict:
 def _ships_what_it_scored(name: str, free: set, tmp_path) -> None:
     spec = _pinned(name, tmp_path / "seed", free)
     res = _build(spec, tmp_path / "search")
-    assert res["lever_selection"]["ran"] and res["netlist_partition"]["ok"]
+    assert res["lever_selection"]["ran"]
+    assert not res["netlist_partition"]["merged"] and not res["netlist_partition"]["split"]
     rows = res["schematic_pins"]["parts"]
     assert len(rows) == len(spec["parts"]) - len(free)
     assert [r["ref"] for r in rows
@@ -92,11 +95,7 @@ def _ships_what_it_scored(name: str, free: set, tmp_path) -> None:
     view, combo = schematic_view(spec), res["lever_selection"]["combo"]
     scored = shipped_text(view, _run_once(view, **combo), combo)
     shipped = (tmp_path / "search" / "t.kicad_sch").read_text()
-    ship, score = _drawing(shipped, rows[0]["ref"]), _drawing(scored, rows[0]["ref"])
-    # ``build_project`` names each net that is all wire, on every sheet, pinned or not
-    unnamed = {net for net, _at in ship["labels"]} - {net for net, _at in score["labels"]}
-    ship["labels"] = [row for row in ship["labels"] if row[0] not in unnamed]
-    assert ship == score
+    assert _drawing(shipped, rows[0]["ref"]) == _drawing(scored, rows[0]["ref"])
     sheet = score_schematic(tmp_path / "search" / "t.kicad_sch",
                             spec=parse_spec(spec, strict=False))
     assert len(sheet.lethal) == 0
