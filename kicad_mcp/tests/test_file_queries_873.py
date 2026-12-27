@@ -105,6 +105,20 @@ def test_a_file_answers_what_kicad_answers(board):
     assert [d for q in live for d in _differences(live[q], file[q], q)] == []
 
 
+def test_a_zones_layers_and_net_are_kicads():
+    """Layers off the copper, wildcards, a layer the board has not, KiCad's order; and a
+    zone with no copper layer, whose net KiCad drops."""
+    live = json.loads((FIXTURES / "odd_zones.kicad.json").read_text())
+    file = asked.ask(FIXTURES / "odd_zones.kicad_pcb")
+    everywhere = "region (-500, -500, 2000, 2000)"
+    assert len(live[everywhere]["zones"]) == 11
+    assert _by_id(live[everywhere]["zones"]) == _by_id(file[everywhere]["zones"])
+    assert live["net SIG"]["zones"] == file["net SIG"]["zones"] != []
+    # KiCad leaves a net's unfilled zones out; the one with no copper is on no net.
+    assert {z["name"] for z in file["net GND"]["zones"]} == {
+        "z1", "z2", "z3", "z4", "z5", "z6", "z9 layers off"}
+
+
 def test_the_layer_table_is_kicads(monkeypatch):
     monkeypatch.undo()
     layers = pytest.importorskip("kipy.board_types").BoardLayer
@@ -319,6 +333,12 @@ def test_a_tuning_pattern_writes_its_ends_in_another_way(tmp_path):
     pattern = '(generated (uuid "g") (type tuning_pattern) (end (xy 5 1)) (origin (xy 1 1)))'
     pcb = _board(tmp_path, TRACK, pattern)
     assert queries.describe_net("SIG", pcb_path=pcb)["metrics"]["track_length_mm"] == 4
+
+
+@pytest.mark.parametrize("ask", QUESTIONS.values(), ids=QUESTIONS)
+def test_a_pad_needs_two_sizes(tmp_path, ask):
+    got = ask(pcb_path=_board(tmp_path, _part("R1", "1 1", _pad(size="4"))))
+    assert not got["ok"] and "the pad p has a (size …) of one number" in got["reason"]
 
 
 def test_a_via_without_a_drill_has_no_drill_size(tmp_path):

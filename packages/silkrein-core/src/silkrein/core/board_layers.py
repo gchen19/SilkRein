@@ -7,6 +7,8 @@ this table against ``kipy``'s own ``BoardLayer``.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 #: What the API calls "no layer": every dielectric of a stackup has it.
 UNDEFINED_ID = 1
 
@@ -28,6 +30,21 @@ def api_name(name: str) -> str:
 LAYER_IDS = {api_name(name): i for i, name in enumerate(_NAMES, start=3)}
 
 
+#: The order the API lists a zone's layers in, which is that of KiCad's own layer numbers:
+#: copper has the even ones (front, back, then the inner layers), the rest the odd ones.
+_ORDER = {api_name(name): 2 * i for i, name in enumerate(
+    ("F.Cu", "B.Cu", *(f"In{i}.Cu" for i in range(1, 31))))}
+_ORDER |= {api_name(name): 2 * i + 1 for i, name in enumerate((
+    "F.Mask", "B.Mask", "F.SilkS", "B.SilkS", "F.Adhes", "B.Adhes", "F.Paste", "B.Paste",
+    "Dwgs.User", "Cmts.User", "Eco1.User", "Eco2.User", "Edge.Cuts", "Margin",
+    "B.CrtYd", "F.CrtYd", "B.Fab", "F.Fab", *(f"User.{i}" for i in range(1, 46))))}
+
+
+def in_kicads_order(api_names: Iterable[str]) -> list[str]:
+    """The names once each, as the API lists them."""
+    return sorted(set(api_names), key=lambda name: (_ORDER.get(name, len(_NAMES) * 2), name))
+
+
 def resolve_layer(name: str) -> int:
     """The API id of ``"F.Cu"`` or ``"BL_F_Cu"``; ``ValueError`` for no layer of KiCad's."""
     found = LAYER_IDS.get(api_name(name))
@@ -37,4 +54,4 @@ def resolve_layer(name: str) -> int:
     return found
 
 
-__all__ = ["LAYER_IDS", "UNDEFINED_ID", "api_name", "resolve_layer"]
+__all__ = ["LAYER_IDS", "UNDEFINED_ID", "api_name", "in_kicads_order", "resolve_layer"]

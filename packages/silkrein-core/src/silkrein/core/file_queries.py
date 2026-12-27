@@ -30,7 +30,7 @@ from . import query_answers as answers
 from . import region_geometry, sexpr
 from .analysis.pdn_parse import _declared_nets, _net_name_of
 from .arc_geometry import arc_circle
-from .board_layers import LAYER_IDS, UNDEFINED_ID, api_name
+from .board_layers import LAYER_IDS, UNDEFINED_ID, api_name, in_kicads_order
 from .cli import KiCadCli
 from .copper_geometry import _expand_copper, _layers_of, _pts
 from .drc import DRC_COULD_NOT_RUN, DesignRulesError
@@ -71,7 +71,8 @@ def _signed(angle: float) -> float:
 
 #: How many numbers a node of this tag starts with. The parsers this module shares read a
 #: missing or misspelt one as 0, which here would be an answer.
-_NUMBERS = {"at": 2, "xy": 2, "start": 2, "mid": 2, "end": 2, "center": 2, "width": 1, "size": 1}
+_NUMBERS = {"at": 2, "xy": 2, "start": 2, "mid": 2, "end": 2, "center": 2, "width": 1, "size": 1,
+            "offset": 2, "rect_delta": 2, "roundrect_rratio": 1}
 #: What KiCad always writes in a node of this tag, for the same reason. ``arc`` has no width
 #: here: a zone's outline holds arcs too.
 _PARTS = {"footprint": ("layer", "at"), "pad": ("at", "size"), "via": ("at", "size"),
@@ -89,10 +90,13 @@ def _check_numbers(root: list) -> None:
     todo = [root]
     while todo:
         node = todo.pop()
-        if sexpr.tag_of(node) == "generated":    # a tuning pattern: ``(end (xy …))``, not read
+        if sexpr.tag_of(node) in ("generated", "model"):     # not read, and written another way
             continue
         for part in _PARTS.get(sexpr.tag_of(node), ()):
             _wanted(node, part)
+        if sexpr.tag_of(node) == "pad" and len(_wanted(node, "size")) < 3:
+            msg = f"the pad {_id(node)} has a (size …) of one number, and needs two"
+            raise ValueError(msg)
         need = _NUMBERS.get(sexpr.tag_of(node), 0)
         if need and (len(node) <= need
                      or not all(isinstance(v, (int, float)) for v in node[1:need + 1])):
@@ -151,8 +155,22 @@ class _BoardFile:
         # An id the board declares nowhere still tells two nets apart.
         return f"<id {raw}>" if not name and isinstance(raw, int) and raw else name
 
-    def layers(self, node: list) -> list[str]:
-        return [api_name(n) for n in _expand_copper(_layers_of(node), self.copper)]
+    def on_copper(self, node: list) -> bool:
+        return bool(_expand_copper(_layers_of(node), self.copper))
+
+    def zone_layers(self, zone: list) -> list[str]:
+        """Copper or not, those this board has, ``*.Cu`` and ``F&B.Cu`` written out."""
+        named: set[str] = set()
+        for name in _layers_of(zone):
+            if name.startswith("*."):
+                named.update(n for n in self.names if n.endswith(name[1:]))
+            else:
+                named.update(("F" + name[3:], "B" + name[3:]) if name.startswith("F&B.") else [name])
+        return in_kicads_order(api_name(n) for n in named if n in self.names)
+
+    def zone_net(self, zone: list) -> str:
+        """KiCad keeps no net on a zone that has no copper layer."""
+        return self.net_of(zone) if self.on_copper(zone) else ""
 
     def nets(self) -> set[str]:
         """Every net by name, ``""`` (no net) among them as in KiCad."""
@@ -271,14 +289,14 @@ def describe_net(board: _BoardFile, net_name: str) -> dict:
                              "pad_number": str(pad[1]),
                              "position_mm": [_mm(at.cx), _mm(at.cy)]})
     drawings = Counter(_DRAWING_TYPES[sexpr.tag_of(n)] for n in board.items(*_DRAWING_TYPES)
-                       if board.layers(n) and board.net_of(n) == net_name)
+                       if board.on_copper(n) and board.net_of(n) == net_name)
     return answers.net_answer(
         FILE, net_name, pads=pads,
         tracks=[t for t in board.tracks() if t["net"] == net_name],
         vias=[v for v in board.vias() if v["net"] == net_name],
-        zones=[{"id": _id(z), "layers": board.layers(z),
+        zones=[{"id": _id(z), "layers": board.zone_layers(z),
                 "name": str(sexpr.value_of(z, "name", ""))}
-               for z in board.items("zone") if board.net_of(z) == net_name],
+               for z in board.items("zone") if board.zone_net(z) == net_name],
         other=dict(drawings))
 
 
@@ -290,10 +308,11 @@ def _region_zone(board: _BoardFile, zone: list, rect: region_geometry.Rect) -> d
         if sexpr.tag_of(node) == "filled_polygon":
             fills.setdefault(api_name(_layers_of(node)[0]), []).append([_pts(node, _CHORD_MM)])
     rule_area = sexpr.first(zone, "keepout") is not None
+    fills = {layer: fills[layer] for layer in in_kicads_order(fills)}
     return answers.zone_in_region({
         "id": _id(zone), "name": str(sexpr.value_of(zone, "name", "")),
-        "net": None if rule_area else board.net_of(zone),
-        "layers": board.layers(zone), "rule_area": rule_area}, outline, fills, rect)
+        "net": None if rule_area else board.zone_net(zone),
+        "layers": board.zone_layers(zone), "rule_area": rule_area}, outline, fills, rect)
 
 
 @_reads_board
