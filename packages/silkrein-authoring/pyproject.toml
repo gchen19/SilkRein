@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "silkrein-authoring"
 # Own version (SR-3084): bump it in a release PR, and bump the bundle with it —
 # packages/VERSIONING.md has the rule, .github/version_ratchet.py checks it.
-version = "0.0.2"
+version = "0.0.3"
 description = "SilkRein L3 — build_project and its stages, design synthesis, review."
 readme = "README.md"
 license = "Apache-2.0"
@@ -23,15 +23,15 @@ classifiers = [
 ]
 requires-python = ">=3.11"
 dependencies = [
-    "silkrein-core ~= 0.0.2",
-    "silkrein-parts ~= 0.0.2",
-    "silkrein-analysis ~= 0.0.2",
-    "silkrein-route ~= 0.0.2",
-    "silkrein-schematic ~= 0.0.2",
-    "silkrein-layout ~= 0.0.2",
-    "silkrein-em ~= 0.0.2",
+    "silkrein-core ~= 0.0.3",
+    "silkrein-parts ~= 0.0.3",
+    "silkrein-analysis ~= 0.0.3",
+    "silkrein-route ~= 0.0.3",
+    "silkrein-schematic ~= 0.0.3",
+    "silkrein-layout ~= 0.0.3",
+    "silkrein-em ~= 0.0.3",
     "silkrein-firmware ~= 0.0.2",
-    "silkrein-fab ~= 0.0.2",
+    "silkrein-fab ~= 0.0.3",
     "numpy>=1.24",
     "pydantic>=2.0",
 ]

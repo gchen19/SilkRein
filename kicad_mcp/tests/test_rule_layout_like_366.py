@@ -7,13 +7,17 @@ from __future__ import annotations
 import functools
 import json
 import re
+from pathlib import Path
 
 import pytest
+from silkrein.core.authoring.netlist_partition import check_netlist_partition
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import draw, search, sheet_text
+from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.likeness import drawn_alike
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.reading import Reading
+from silkrein.schematic.authoring.sch_gd.verification.netlist import KICAD_CLI
 
 from tests._circuits_366 import written
 from tests._owner_circuits_366 import _HEAD, _MCU, _TVS, owner_circuit
@@ -72,6 +76,79 @@ def test_a_part_with_another_role_is_no_channel():
     ground["nodes"].remove(["C2", "2"])
     next(n for n in spec["nets"] if n["name"] == "+3V3")["nodes"].append(["C2", "2"])
     assert _groups(spec) == []
+
+
+# --- a part between two channels (#926) ---------------------------------------------
+
+def _resistors(count, value):
+    return "\n".join(f"R{i} | {value}" for i in range(1, count + 1))
+
+
+def _pairs():
+    """Three pairs of signals from a header to a controller, a resistor in each line and one
+    across each pair."""
+    return written("J1 | in | x8\nU1 | ATtiny85 | MCU_Microchip_ATtiny:ATtiny85-20P\n"
+                   + _resistors(9, "330"), """
+GND: J1.2 U1.4
++5V: J1.1 U1.8
+C0: J1.3 R1.2
+B0: J1.4 R3.2
+A0: U1.5 R1.1 R2.1
+D0: U1.6 R2.2 R3.1
+C1: J1.5 R4.2
+B1: J1.6 R6.2
+A1: U1.2 R4.1 R5.1
+D1: U1.3 R5.2 R6.1
+C2: J1.7 R7.2
+B2: J1.8 R9.2
+A2: U1.7 R7.1 R8.1
+D2: U1.1 R8.2 R9.1
+""")
+
+
+def _collectors():
+    """Five resistors in a row from one collector to the other, and five between two pins of the
+    header: the middle ones, R3 and R8, look alike, and only R3 is between the transistors."""
+    npn = "BC847 | Transistor_BJT:BC847 | Package_TO_SOT_SMD:SOT-23"
+    return written(f"J1 | io | x6\nQ1 | {npn}\nQ2 | {npn}\n" + _resistors(10, "1k"), """
+GND: J1.2 Q1.2 Q2.2
+B1: J1.3 Q1.1
+B2: J1.4 Q2.1
+O1: Q1.3 R1.1
+N1: R1.2 R2.1
+N2: R2.2 R3.1
+N3: R3.2 R4.1
+N4: R4.2 R5.1
+O2: R5.2 Q2.3
+P1: J1.5 R6.1
+P2: R6.2 R7.1
+P3: R7.2 R8.1
+P4: R8.2 R9.1
+P5: R9.2 R10.1
+P6: J1.6 R10.2
+""")
+
+
+def test_a_part_between_two_channels_belongs_to_neither():
+    assert _groups(_pairs()) == [[("R1",), ("R3",), ("R7",), ("R4",), ("R6",), ("R9",)],
+                                 [("R2",), ("R5",), ("R8",)]]
+    ((one, other),) = _model(_collectors()).channels
+    assert [one.nodes, other.nodes] == [("Q1", "R1", "R2"), ("Q2", "R5", "R4")]
+
+
+@pytest.mark.skipif(not Path(KICAD_CLI).exists(), reason="kicad-cli is not installed")
+@pytest.mark.parametrize("circuit", [_pairs, _collectors])
+def test_a_sheet_with_a_part_between_two_channels_is_drawn(circuit, tmp_path):
+    spec = circuit()
+    result = draw(spec)
+    assert not result.report.declined
+    assert netcheck(result.drawing) == set()
+    sheet = tmp_path / "s.kicad_sch"
+    sheet.write_text(sheet_text(result.drawing))
+    partition = check_netlist_partition(
+        sheet, [(n["name"], [tuple(q) for q in n["nodes"]]) for n in spec["nets"]])
+    assert partition["checked"]
+    assert partition["ok"], partition
 
 
 # --- how they are drawn -------------------------------------------------------------

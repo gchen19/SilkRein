@@ -12,7 +12,9 @@ asks it for its tools over stdio, as an MCP client does. It fails when:
 * the install needs something no package declares (the server does not start);
 * ``kicad_mcp`` is importable there, so the check would prove nothing;
 * the tools differ from ``evals/tool_groups.json``, the map CI already holds the
-  live tool surface to.
+  live tool surface to;
+* a second start, with a tool profile, does not serve that profile's tools: the package
+  has to bring the map itself (#950).
 
 Every other lane installs ``kicad_mcp``, whose own dependency list hides a missing
 declaration. Needs ``uv`` and the network (or uv's cache). About 15 s.
@@ -41,7 +43,13 @@ async def main():
             hello = await s.initialize()
             tools = await s.list_tools()
             info = await s.call_tool("server_info", {})
+    part = StdioServerParameters(command=sys.argv[1], env={"KICAD_MCP_TOOL_PROFILE": "design"})
+    async with stdio_client(part) as (r, w):
+        async with ClientSession(r, w) as s:
+            await s.initialize()
+            design = await s.list_tools()
     print(json.dumps({
+        "design": sorted(t.name for t in design.tools),
         "name": hello.serverInfo.name,
         "tools": sorted(t.name for t in tools.tools),
         "info_failed": bool(info.isError),
@@ -63,6 +71,12 @@ def run(*cmd: str | Path, cwd: Path, env: dict | None = None) -> str:
 def expected_tools() -> set[str]:
     groups = json.loads((REPO / "evals" / "tool_groups.json").read_text())["groups"]
     return {t for g in groups.values() for t in g["tools"]}
+
+
+def design_tools() -> set[str]:
+    data = json.loads((REPO / "evals" / "tool_groups.json").read_text())
+    profile = data["profiles"]["design"]
+    return {t for g in profile["groups"] for t in data["groups"][g]["tools"]} | set(profile["tools"])
 
 
 def build_wheels(wheels: Path) -> list[Path]:
@@ -103,6 +117,9 @@ def main(given: list[str]) -> int:
     if want != have:
         problems.append(f"tools missing: {sorted(want - have)}; not in the map: "
                         f"{sorted(have - want)}")
+    if set(got["design"]) != design_tools():
+        problems.append(f"the profile 'design' serves {len(got['design'])} tools, "
+                        f"not its {len(design_tools())}")
     for p in problems:
         print(f"check_standalone_install: {p}", file=sys.stderr)
     if not problems:

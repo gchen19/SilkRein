@@ -169,7 +169,7 @@ def test_default_render_still_asks_for_the_sheet(monkeypatch, tmp_path: Path):
             return CliResult(returncode=1, stdout="", stderr="stub")
 
     monkeypatch.setattr(rendering, "KiCadCli", _Cli)
-    monkeypatch.setattr(rendering, "_require_pdftoppm", lambda: "/bin/true")
+    monkeypatch.setattr(rendering, "_require_pdftoppm", lambda: ["/bin/true"])
     sch = tmp_path / "s.kicad_sch"
     sch.write_text("(kicad_sch)")
 

@@ -22,6 +22,7 @@ Artwork for **SilkRein**, the MCP server in this repo.
 | `svg/silkrein-board-*.svg` | The same S with a layer change through interlaced vias in place of the plait |
 | `silkrein-social-preview.png` | The banner in the main README, 1280 x 640. Also sized for GitHub's social preview |
 | `social_preview.py` | Draws that banner. Needs the Inter font installed |
+| `../mcpb/icon.png` | The desktop extension's icon: `rsvg-convert -w 512 -h 512 svg/silkrein-logo-light.svg` |
 | `v6/` | The detailed version, built as a real KiCad board. Suited to a README header or website |
 | `archive/` | Earlier flat revisions: 1 (dots), 2 (cream ribbon) and 3 (parallel traces with vias) |
 
