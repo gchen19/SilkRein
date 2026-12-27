@@ -251,6 +251,23 @@ def _derating(_f: _Facts) -> dict:
                   spec="<circuit spec with ratings on its parts>")
 
 
+def _rail_currents(f: _Facts) -> dict:
+    return _again(
+        "design notes, or the sum of the loads' datasheet currents" + f.rails_left_out,
+        inputs={"pdn_drop": {"discover": {"rails": [
+            {"net_pattern": n, "total_current_a": "<A>"} for n in f.rails]}}})
+
+
+def _ampacity(f: _Facts) -> dict:
+    """The currents of the drop row; with those given, what is left is a look."""
+    if f.review.inputs.get("pdn_drop"):
+        return {"input": "a current for each rail without one (inputs.pdn_drop); for a rail in "
+                         "a pour, a look at its narrowest places (check_ampacity_tool with "
+                         "loads names one as pour.nets[].worst_neck), then a waiver"}
+    # one set of currents unlocks both rows; spelled out once, the table is kept small
+    return _again("as the pdn_drop row", inputs={"pdn_drop": "<same>"})
+
+
 #: row -> the call that would unlock it
 UNLOCK: dict[str, Callable[[_Facts], dict]] = {
     "drc": _drc,
@@ -271,10 +288,8 @@ UNLOCK: dict[str, Callable[[_Facts], dict]] = {
         inputs={"thermal": {"ambient_c": "<highest ambient, C>", "max_junction_c": "<C>",
                             "dissipation": {ref: {"power_w": "<W>", "theta_jc_k_w": "<K/W>"}
                                             for ref in f.regulators}}}),
-    "pdn_drop": lambda f: _again(
-        "design notes, or the sum of the loads' datasheet currents" + f.rails_left_out,
-        inputs={"pdn_drop": {"discover": {"rails": [
-            {"net_pattern": n, "total_current_a": "<A>"} for n in f.rails]}}}),
+    "pdn_drop": _rail_currents,
+    "ampacity": _ampacity,
     "spice": lambda _f: _again(
         "values from the schematic, limits from the design notes",
         inputs={"spice": {"benches": [{
@@ -304,8 +319,9 @@ _FROM_SCHEMATIC = frozenset({"erc", "bring_up", "legibility", "pinmux", "pin_vol
                              "connector_protection", "netlist_partition"})
 _FROM_BOARD = frozenset({"drc", "fab_profile", "test_access", "orientation_marks", "impedance",
                          "reference_plane_crossings", "length_match", "thermal", "pdn_drop",
-                         "fab_package", "placement", "decoupling", "isolation_spacing"})
-_ROUTED = frozenset({"reference_plane_crossings", "length_match", "impedance", "pdn_drop"})
+                         "ampacity", "fab_package", "placement", "decoupling", "isolation_spacing"})
+_ROUTED = frozenset({"reference_plane_crossings", "length_match", "impedance", "pdn_drop",
+                     "ampacity"})
 
 
 def _missing_file(name: str, r: dr.Review) -> str | None:
@@ -346,7 +362,6 @@ def _other_checks(f: _Facts) -> dict[str, dict]:
         return {}
     figures = "design notes, datasheets"
     return {
-        "ampacity": _call("check_ampacity_tool", {"net_currents": {f.rails[0]: "<A>"}}, figures),
         "ac_pdn": _call("analyze_ac_pdn_tool", {
             "rail": f.rails[0], "v_ripple_v": "<V>", "i_transient_a": "<A>"}, figures),
         "return_path": _call("analyze_reference_plane_continuity_tool", {

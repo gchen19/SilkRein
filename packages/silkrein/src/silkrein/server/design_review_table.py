@@ -50,6 +50,9 @@ ROW_INPUTS: dict[str, tuple[str, frozenset]] = {
         "currents", "discover", "rail_voltages", "max_drop_pct", "copper_thickness_m",
         "via_resistance_ohm", "include_zones", "zone_resolution_mm", "coupled",
         "check_convergence"})),
+    "ampacity": ("check_ampacity_tool", frozenset({
+        "allowed_temp_rise_c", "copper_thickness_m", "inner_copper_thickness_m",
+        "via_plating_um"})),
     "spice": ("spice_simulate", frozenset({"benches"})),
     "pin_voltage": ("check_pin_voltage_tolerance_tool",
                     frozenset({"overrides", "pin_limits_dir"})),
@@ -74,6 +77,8 @@ class Review:
     waivers: dict = field(default_factory=dict)
     #: ``{net: volts or [min, max]}``, a fact of the board: every row reads this one
     rail_voltages: dict = field(default_factory=dict)
+    #: the solved supply rails, once a row has asked for them (``power_rails``)
+    rails: dict | None = field(default=None, repr=False)
     _routed: bool | None = field(default=None, repr=False)
     _graph: object = field(default=None, repr=False)
     _circuit: object = field(default=None, repr=False)

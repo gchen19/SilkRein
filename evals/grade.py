@@ -1470,7 +1470,9 @@ def grade_si(pcb: Path, rubric: dict) -> dict:
     # `check_ampacity` folds the vias in since SR-3225 (the agent-facing tool
     # must not pass a net whose via fails); the rubric scores vias on their
     # own `via_ampacity` block, with its own nets, so the trace row stays
-    # trace-only here and a via is never graded twice.
+    # trace-only here and a via is never graded twice. Nor does it take the
+    # tool's null for a net that also runs in a pour (#860): the rubric asks
+    # about the traces, so it reads the trace verdict.
     for key, fn, label, extra in (
             ("ampacity", check_ampacity, "ampacity", {"include_vias": False}),
             ("via_ampacity", check_via_ampacity, "via ampacity", {})):
@@ -1502,7 +1504,8 @@ def grade_si(pcb: Path, rubric: dict) -> dict:
                 check(f"{label} {net}", False, "not analyzed",
                       f"carries {amps} A")
                 continue
-            check(f"{label} {net}", bool(e.get("all_within_budget")),
+            check(f"{label} {net}",
+                  bool(e.get("traces_within_budget", e.get("all_within_budget"))),
                   {"current_a": amps, "worst": e.get("worst")},
                   f"within +{blk.get('allowed_temp_rise_c', 10.0)}C rise")
 

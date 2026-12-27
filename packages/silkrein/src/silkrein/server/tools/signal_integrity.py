@@ -329,6 +329,12 @@ def analyze_pdn_tool(
     never). ``thermal_relief`` gives a terminal's spokes. Copper per layer is
     the board stackup's unless ``copper_thickness_m`` (``stackup_source``).
 
+    ``not_included``: ``["ground return"]``, the drop on the way back, unless
+    ``load`` (or ``discover``) names a ``return_net`` (``"GND"``). It is then
+    solved too and the budget is judged on the sum: ``return_drop_mv`` and
+    ``loop_drop_mv`` per sink, ``return_path``. ``return_pad`` on a sink or on
+    ``source`` names its pad there (default: the part's largest).
+
     With ``coupled`` (opt-in), all sinks draw their real current in one
     simultaneous nodal solve, so each sink's reported drop includes the IR
     induced by other sinks sharing the same copper (each sink also gains
@@ -384,6 +390,8 @@ def analyze_all_power_rails_tool(
     Returns ``{ok, pcb, rails: [per-rail report], all_within_budget,
     worst: {net, ref, pad, voltage_drop_mv}}``. Copper per layer comes from the
     board stackup unless ``copper_thickness_m`` is given (``stackup_source``).
+    ``not_included`` names the ground return: no rail's budget counts it here
+    (``analyze_pdn_tool`` with ``return_net`` does).
 
     ``max_rows`` (#165, default 0 = complete): ``> 0`` cuts ``rails[].paths``,
     each ``path_segments`` and the discovered ``pads`` to that many rows, names
@@ -426,7 +434,7 @@ def check_ampacity_tool(
     A net in both uses ``loads``. Each segment's temperature rise comes from its
     width + copper weight + layer (outer F.Cu/B.Cu cool better than inner);
     over-budget entries report the minimum width to meet
-    ``allowed_temp_rise_c``; pours are excluded. Copper weight per layer is read
+    ``allowed_temp_rise_c``. Copper weight per layer is read
     off the board's stackup (``stackup_source`` is ``"board"``, or
     ``"assumed_default"`` for a board with none: the emitter's default stack);
     ``copper_thickness_m`` / ``inner_copper_thickness_m`` override outer / inner
@@ -440,6 +448,10 @@ def check_ampacity_tool(
     or current can't be determined is listed in ``vias.unchecked_vias`` and is
     never counted as a pass. ``include_vias=False`` checks traces only (then
     ``vias.checked`` is false).
+
+    Pours are never passed: a net that also runs in one is at best ``null``,
+    with a ``not_checked`` row naming its layers. ``loads`` also looks for the
+    pour's necks; one over the budget fails the net (``pour.hot_necks``).
 
     Returns a per-net report with the hottest trace entry + a per-net ``vias``
     verdict, and ``all_within_budget`` over traces AND vias: ``true`` only when

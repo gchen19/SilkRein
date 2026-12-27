@@ -23,7 +23,6 @@ from silkrein.server.design_review_table import (
 from silkrein.server.verify_summary import _error
 
 _NO_PCB, _NO_SCH = "no PCB found", "no schematic found"
-_PAD_ONLY = "no theta_jc_k_w: the temperature is the thermal pad's, not the junction's"
 _NO_LIMIT = ("no datasheet limit for the pin (inputs.pin_voltage.pin_limits_dir or "
              "overrides)")
 _UNDECLARED = ("taken as internal without being declared so "
@@ -86,18 +85,14 @@ def thermal(r: Review) -> dict:
     listed = {ref for ref, _why in gaps}     # analyze_thermal names them there too
     gaps += [(p["ref"], p.get("reason") or "not assessed") for p in unknown
              if p["ref"] not in listed]
-    # without theta_jc the figure is the pad's: over the limit is a finding, under it
-    # says nothing about the junction
-    pad_only = [p for p in parts if p["within_budget"] and p["theta_jc_k_w"] == 0.0]
-    gaps += [(p["ref"], _PAD_ONLY) for p in pad_only]
     out = row(len(hot), [{k: p[k] for k in ("ref", "t_junction_c", "margin_k")} for p in hot],
               parts=len(parts), ambient_c=given.get("ambient_c", 25.0),
               max_junction_c=given["max_junction_c"], **hottest)
-    return with_gaps(out, gaps, done=len(parts) - len(pad_only), noun="parts",
-                     nothing="no part with a dissipation was modelled")
+    return with_gaps(out, gaps, done=sum(p["within_budget"] is not None for p in parts),
+                     noun="parts", nothing="no part with a dissipation was modelled")
 
 
-def _rails_without_a_load(r: Review, given: set[str]) -> list[str]:
+def rails_without_a_load(r: Review, given: set[str]) -> list[str]:
     """Power rails of the schematic that feed something and were given no current."""
     if not r.sch:
         return []
@@ -119,8 +114,24 @@ def _voltage_is_a_guess(r: Review, net: str, given: dict) -> bool:
                     for s in specs))
 
 
-def pdn_drop(r: Review) -> dict:
+def _drop_inputs(r: Review) -> dict:
+    given = r.args("pdn_drop")
+    if r.rail_voltages:     # at its lowest a rail allows the least drop; the row's own wins
+        given["rail_voltages"] = {**r.voltages_on(r.board_nets(), lowest=True),
+                                  **(given.get("rail_voltages") or {})}
+    return given
+
+
+def power_rails(r: Review) -> dict:
+    """``analyze_all_power_rails`` on the review's currents, solved once for the two rows
+    that read it (``pdn_drop`` and ``ampacity``)."""
     from silkrein.server.tools.signal_integrity import analyze_all_power_rails_tool
+    if r.rails is None:
+        r.rails = analyze_all_power_rails_tool(str(r.pcb), **_drop_inputs(r))
+    return r.rails
+
+
+def pdn_drop(r: Review) -> dict:
     if not r.pcb:
         return na(_NO_PCB)
     if not r.routed():
@@ -128,10 +139,8 @@ def pdn_drop(r: Review) -> dict:
     given = r.args("pdn_drop")
     if not given.get("currents") and not given.get("discover"):
         return na("needs each rail's load current (inputs.pdn_drop.currents)")
-    if r.rail_voltages:     # at its lowest a rail allows the least drop; the row's own wins
-        given["rail_voltages"] = {**r.voltages_on(r.board_nets(), lowest=True),
-                                  **(given.get("rail_voltages") or {})}
-    got = analyze_all_power_rails_tool(str(r.pcb), **given)
+    given = _drop_inputs(r)
+    got = power_rails(r)
     if not got["ok"]:
         return crashed(got.get("error"))
     gaps, judged = [], []
@@ -145,7 +154,7 @@ def pdn_drop(r: Review) -> dict:
             judged.append(rail)
     bad = [x for x in judged if not x["all_within_budget"]]
     named = {str(x.get("net")).lstrip("/") for x in got["rails"]}
-    gaps += [(n, "no load current given for the rail") for n in _rails_without_a_load(r, named)]
+    gaps += [(n, "no load current given for the rail") for n in rails_without_a_load(r, named)]
     moving = [x["net"] for x in judged if x["all_within_budget"]
               and ((x.get("mesh") or {}).get("convergence") or {}).get("converged") is False]
     gaps += [(n, "the answer still moves with the mesh") for n in moving]
@@ -155,7 +164,7 @@ def pdn_drop(r: Review) -> dict:
              "unreached_sinks": sum(not p.get("reachable") for p in x["paths"])}
             for x in sorted(bad, key=lambda x: -((x["worst"] or {}).get("voltage_drop_mv")
                                                  or math.inf))]
-    out = row(len(bad), rows, rails=len(judged),
+    out = row(len(bad), rows, rails=len(judged), not_included=got.get("not_included", []),
               **({"worst_drop": got["worst"]} if got["worst"] else {}))
     return with_gaps(out, gaps, done=len(judged) - len(moving), noun="rails",
                      nothing="no rail was analysed")

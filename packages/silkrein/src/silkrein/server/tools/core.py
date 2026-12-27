@@ -179,7 +179,7 @@ def design_review(project_path: str, fab_profile: str | None = None,
     each check it could not run which call and input would unlock it.
 
     ``project_path``: the project folder, or its .kicad_pro / .kicad_sch /
-    .kicad_pcb. No other argument is needed to start.
+    .kicad_pcb. Nothing else is needed to start.
 
     ``checks``: a row per check, ``pass`` / ``findings`` (count, up to 3
     ``worst``) / ``partly_assessed`` / ``not_assessed`` / ``failed`` /
@@ -200,7 +200,7 @@ def design_review(project_path: str, fab_profile: str | None = None,
     ``unmatched`` lists names of no net), and ``inputs`` = {row: {arguments of
     the row's tool}} for thermal, pdn_drop, spice {benches: [{source,
     analysis, probes, limits: [{probe, figure | measured, at_least,
-    at_most}]}]}, length_match, pin_voltage, connector_protection, derating.
+    at_most}]}]}, length_match, pin_voltage, connector_protection, derating, ampacity.
     ``waivers`` = {row: {by, reason}}: a named person accepts what a row did
     not check. Only on the user's word. Findings, ERC and DRC take none.
 

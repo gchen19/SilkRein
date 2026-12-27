@@ -1157,9 +1157,7 @@ def analyze_thermal(
             entry |= {"max_junction_c": max_junction_c, "margin_k": None,
                       "within_budget": None}
         elif max_junction_c is not None:
-            entry["max_junction_c"] = max_junction_c
-            entry["margin_k"] = round(max_junction_c - t_j, 2)
-            entry["within_budget"] = bool(t_j <= max_junction_c)
+            entry |= _against_limit(ref, t_j, max_junction_c, e["theta_jc_k_w"], warnings)
         if ref in provenance:
             entry["theta_jc_source"] = provenance[ref]
         if e["theta_jc_k_w"] == 0.0:
@@ -1190,6 +1188,8 @@ def analyze_thermal(
         solved = {r["ref"] for r in results if r["status"] == "assessed"}
         out["not_checked"] = [{"ref": e["ref"], "why": "not assessed, see warnings"}
                               for e in entries if e["ref"] not in solved]
+        out["not_checked"] += [{"ref": r["ref"], "why": PAD_ONLY} for r in results
+                               if r["status"] == "assessed" and r["within_budget"] is None]
         out["all_within_budget"] = roll_up(
             (r["within_budget"] for r in results), complete=not out["not_checked"])
     return out
@@ -1198,6 +1198,23 @@ def analyze_thermal(
 #: Said wherever ``t_junction_c`` was computed without a junction-to-case value.
 PAD_TEMPERATURE_NOTE = ("theta_jc not supplied — t_junction_c is the "
                         "thermal-pad temperature, not the junction")
+
+#: Why a pad temperature under the junction limit is no verdict (#860).
+PAD_ONLY = "no theta_jc_k_w: the temperature is the thermal pad's, not the junction's"
+
+
+def _against_limit(ref: str, t_c: float, limit_c: float, theta_jc_k_w: float,
+                   warnings: list[str]) -> dict:
+    """The verdict fields of one part. Without theta_jc ``t_c`` is the pad's, and the
+    junction is hotter: over the limit it fails, under it nothing can be said."""
+    if theta_jc_k_w == 0.0 and t_c <= limit_c:
+        warnings.append(
+            f"{ref}: {t_c:.0f} C is the pad, not the junction; the limit of {limit_c:g} C cannot "
+            "be judged. Pass theta_jc_k_w (datasheet, junction-to-case bottom) or datasheet_pdf")
+        return {"max_junction_c": limit_c, "margin_k": None, "within_budget": None}
+    return {"max_junction_c": limit_c, "margin_k": round(limit_c - t_c, 2),
+            "within_budget": bool(t_c <= limit_c)}
+
 
 MODEL_NOTE = {
     "spreading": "axisymmetric radial finite-volume network over the real layer "
