@@ -365,6 +365,28 @@ def test_the_verdict(name, result, expected):
     assert (word, code) == expected
 
 
+@pytest.mark.parametrize(("near", "said"), [
+    ({"vdsmax": "vds_max"}, "Closest: vds_max."),                     # triage_parts
+    ({"vdsmax": "vds_max", "idmax": "id_max"}, "Closest: vds_max, id_max."),
+    ({"timeout_sec": ["timeout_s", "timeout"]}, "Closest: timeout_s, timeout."),
+])
+def test_a_did_you_mean_hint_is_names(near, said):
+    result = {"ok": False, "error": "constraints name unknown fields", "did_you_mean": near}
+    word, why, code = verdict.judge("triage_parts", result)
+    assert (word, code) == ("FAILED", 2)
+    assert why.endswith(said)
+
+
+def test_the_hint_of_triage_parts_itself():
+    from silkrein.parts.footprints.triage_model import Constraint, PartRequirement
+    from silkrein.parts.footprints.triage_vocabulary import unknown_constraint_error
+
+    req = PartRequirement(part_class="opamp", constraints=[
+        Constraint(field="supply_current", op="<=", value=100)])
+    assert "Closest: quiescent_current." in verdict.judge(
+        "triage_parts", unknown_constraint_error(req, False))[1]
+
+
 @pytest.mark.parametrize("name", [
     "check_strap_conflicts_tool", "check_voltage_mismatch_tool", "check_power_cycles_tool",
     "check_floating_pins", "derive_boot_sequence_tool", "analyze_enable_tree"])

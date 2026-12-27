@@ -134,7 +134,9 @@ def _refused(r: dict) -> Verdict | None:
     why = str(r.get("reason") or r["error"])
     near = r.get("did_you_mean")
     if near:
-        why += f" Closest: {', '.join(n for names in near.values() for n in names)}."
+        # ``triage_parts`` gives one name for each field, an undeclared argument a list
+        names = [n for v in near.values() for n in ([v] if isinstance(v, str) else v)]
+        why += f" Closest: {', '.join(dict.fromkeys(names))}."
     return ("REFUSED" if r.get("error_type") == "input" else "FAILED"), why, REFUSED
 
 
