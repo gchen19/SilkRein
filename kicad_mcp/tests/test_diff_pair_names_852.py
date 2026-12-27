@@ -36,7 +36,8 @@ PAIRS = [
     ("USB_DP", "USB_DN"), ("DP", "DN"), ("ETH_TXP", "ETH_TXN"), ("TX0+", "TX0-"),
     ("HDMI_D0+", "HDMI_D0-"), ("CANH", "CANL"), ("CAN_H", "CAN_L"),
     ("LVDS_CLKP", "LVDS_CLKN"), ("RS485_A", "RS485_B"), ("PCIE_TX_DP", "PCIE_TX_DN"),
-    ("USB_DP_CONN", "USB_DN_CONN"), ("CLK_POS", "CLK_NEG"), ("/USB_DP", "/USB_DN"),
+    ("USB_DP_CONN", "USB_DN_CONN"), ("CLK_POS", "CLK_NEG"), ("Clk_Pos", "Clk_Neg"),
+    ("/USB_DP", "/USB_DN"), ("/Backplane/D+", "/Backplane/D-"),
     # paired before
     ("USB2_DP", "USB2_DM"), ("USB2_DP_R", "USB2_DM_R"), ("USB2_DP_CONN", "USB2_DM_CONN"),
     ("USB_D+", "USB_D-"), ("LVDS_TX_P", "LVDS_TX_N"), ("LVDS_RX_P", "LVDS_RX_N"),
@@ -163,7 +164,14 @@ def test_the_reason_names_what_was_passed_over():
     ("Net-(USB1-UD+)", "Net-(USB1-UD-)", True),
     ("USB_DP1_TX_P", "USB_DP1_TX_N", False), ("USB_DEBUG_CANH", "USB_DEBUG_CANL", False),
     ("ETH_TRD+", "ETH_TRD-", False), ("LVDS_TX_P", "LVDS_TX_N", False),
-    ("CANH", "CANL", False)])
+    ("CANH", "CANL", False),
+    # a sheet whose name holds LANE (as in Plane) is not that interface; a lane name with a
+    # prefix, or a clock or Ethernet name holding CLK / ETH, still is (#984)
+    ("/Backplane/D+", "/Backplane/D-", True), ("Clk_Pos", "Clk_Neg", False),
+    ("REFCLK_D+", "REFCLK_D-", False), ("REFCLK_DP", "REFCLK_DM", False),
+    ("SYSCLK_D+", "SYSCLK_D-", False), ("GETH_D+", "GETH_D-", False),
+    ("SERDESLANE0_D+", "SERDESLANE0_D-", False), ("PHY0LANE1_D+", "PHY0LANE1_D-", False),
+    ("QSFPLANE0_D+", "QSFPLANE0_D-", False), ("EDPLANE0_D+", "EDPLANE0_D-", False)])
 def test_a_pcie_pair_does_not_get_the_usb_impedance(pos, neg, usb):
     """``PCIE_TX_DP`` has a ``DP`` in it; now that it pairs, it must not get USB's 90 ohm."""
     assert _looks_like_usb(pos, neg) is usb
