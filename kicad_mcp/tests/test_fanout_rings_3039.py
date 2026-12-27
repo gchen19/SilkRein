@@ -29,9 +29,10 @@ from kicad_mcp.authoring import project_builder as pb
 from kicad_mcp.autorouter import fanout_repair, fanout_stage
 from kicad_mcp.autorouter.plane_layers import segments_by_layer
 
+from .conftest import requires_krt
 from .test_bga_fixtures_2549 import _spec, _stock_libraries
 from .test_fanout_block_order_3013 import _drc_errors
-from .test_fanout_stage_2551 import _krt_ready
+from .test_fanout_stage_2551 import _has_cli
 
 FX = "bga216_stm32f429_sdram"
 PITCH = 1.0
@@ -119,7 +120,8 @@ def test_neighbours_by_ring():
 
 @pytest.mark.skipif(not _stock_libraries(),
                     reason="KiCad stock symbol / footprint libraries not installed")
-@pytest.mark.skipif(not _krt_ready(), reason="pinned KRT checkout or kicad-cli not available")
+@pytest.mark.skipif(not _has_cli(), reason="kicad-cli not on PATH")
+@requires_krt
 def test_bga216_on_two_signal_layers_escapes_all_100_balls_drc_clean(tmp_path):
     out = tmp_path / "build"
     res = pb.build_project(_spec(FX), out, project_name=FX, schematic=False,

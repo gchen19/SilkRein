@@ -19,6 +19,7 @@ from silkrein.route.autorouter.residual_route import add_guide_corridor, erase_g
 from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend
 from silkrein.route.intent import validate_intent
 
+from .conftest import requires_krt
 from .test_krt_timeout_budget_2186 import _FakeKrt, _route_krt
 
 GUIDE = [(10.0, 10.0), (15.0, 4.0), (20.0, 10.0)]
@@ -34,11 +35,9 @@ def _via_cost(vias: float, length: float) -> int | None:
 
 @pytest.mark.parametrize(("name", "ours"), [("VIA_COST", ik.KRT_DEFAULT_VIA_COST),
                                             ("TURN_COST", ik.KRT_DEFAULT_TURN_COST)])
+@requires_krt
 def test_the_baseline_is_the_pinned_krts_own_default(name, ours):
-    krt_dir = KiCadRoutingToolsBackend().dir
-    defaults = krt_dir / "py_router" / "routing_defaults.py" if krt_dir else None
-    if defaults is None or not defaults.is_file():
-        pytest.skip("no KRT checkout to compare with")
+    defaults = KiCadRoutingToolsBackend().dir / "py_router" / "routing_defaults.py"
     m = re.search(rf"^{name}\s*=\s*(\d+)", defaults.read_text(), re.MULTILINE)
     assert m, f"KRT moved {name}: find its new home and point this test at it"
     assert int(m.group(1)) == ours
@@ -225,11 +224,7 @@ def test_a_guide_that_cannot_be_served_is_refused_by_name(
     assert krt.capabilities().guide_corridor is speaks
 
 
-def _krt_ready() -> bool:
-    return bool(KiCadRoutingToolsBackend().available()[0])
-
-
-@pytest.mark.skipif(not _krt_ready(), reason="KRT is not provisioned")
+@requires_krt
 def test_a_real_krt_route_follows_the_guide(tmp_path):
     """Straight, the track stays at y = 10; the guide's peak is at y = 4."""
     pcb = _board(tmp_path / "in.kicad_pcb")

@@ -16,9 +16,9 @@ level up. So this file gates the gate:
     ``KICAD_ROUTING_TOOLS_DIR`` at an empty directory — which is the only way
     to exercise the red path on a box where KRT *is* installed;
   * the decorator form (the drop-in for a bare ``skipif``) does the same;
-  * every module SR-1112 names actually adopted the shared helper, and none of
-    them kept a private bare-skip copy — the structural half, because the
+  * no test file keeps a private skip on KRT — the structural half, because the
     behavioural tests above would still pass if a module quietly regrew one;
+  * a KRT test that no CI lane collects fails wherever it runs (#1008);
   * and one end-to-end subprocess: a real ``pytest`` run of a real KRT-backed
     module, KRT forced absent, ``KICAD_MCP_KRT_REQUIRED=1`` → **failures, not
     skips**.
@@ -35,13 +35,16 @@ from __future__ import annotations
 
 import ast
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
+from tests import conftest
 from tests.conftest import (
+    KRT_LANE_MARKS,
     KRT_REQUIRED_ENV,
     OPENEMS_REQUIRED_ENV,
     OPENEMS_SOLVER_REQUIRED_ENV,
@@ -52,23 +55,13 @@ from tests.conftest import (
     require_openems_bindings,
     require_openems_solver_run,
     require_toolchain,
+    requires_krt,
     requires_openems_bindings,
     toolchain_gate,
     toolchain_required,
 )
 
 TESTS = Path(__file__).resolve().parent
-
-#: The modules SR-1112 lifted onto the shared gate: the five that bare-skipped
-#: plus ``test_pcb_toys``, which owned the only honest copy.
-KRT_MODULES = [
-    "test_diagnose_routability.py",
-    "test_placement_routability_oracle.py",
-    "test_router_backends.py",
-    "test_route_feedback.py",
-    "test_side_fidelity.py",
-    "test_pcb_toys.py",
-]
 
 _ENV = "KICAD_MCP_TOOLCHAIN_GATE_SELFTEST_REQUIRED"
 
@@ -144,6 +137,7 @@ def test_required_is_not_satisfied_by_a_falsy_spelling(monkeypatch):
 # --- KRT, against a genuinely absent checkout --------------------------------
 
 
+@pytest.mark.krt          # it calls the gate, so it needs the gate's mark
 def test_require_krt_skips_when_krt_is_really_absent(monkeypatch, tmp_path):
     monkeypatch.delenv(KRT_REQUIRED_ENV, raising=False)
     _absent_krt(monkeypatch, tmp_path)
@@ -153,6 +147,7 @@ def test_require_krt_skips_when_krt_is_really_absent(monkeypatch, tmp_path):
     assert KRT_REQUIRED_ENV in str(exc.value)
 
 
+@pytest.mark.krt          # it calls the gate, so it needs the gate's mark
 def test_require_krt_FAILS_when_absent_but_declared_required(monkeypatch, tmp_path):
     _absent_krt(monkeypatch, tmp_path)
     monkeypatch.setenv(KRT_REQUIRED_ENV, "1")
@@ -275,48 +270,93 @@ def test_1087_wiring_module_adopted_the_shared_gate():
 # --- the structural half: nobody kept a private copy -------------------------
 
 
-@pytest.mark.parametrize("name", KRT_MODULES)
-def test_every_krt_module_imports_the_shared_gate(name):
-    src = (TESTS / name).read_text()
-    assert "from tests.conftest import require_krt" in src, (
-        f"{name}: KRT gating must come from the shared conftest helper (SR-1112)")
+#: A skip whose words name KRT, or whose condition asks for it.
+_KRT_WORDS = re.compile(r"\bKRT\b|KiCadRoutingTools|krt_ready|krt_state")
 
 
-@pytest.mark.parametrize("name", KRT_MODULES)
-def test_no_module_redefines_a_private_krt_gate(name):
-    """A local ``_require_krt`` / ``_krt_or_skip`` is how this bug happened.
+def _krt_skips(source: str) -> list[str]:
+    """The skips in ``source`` that go round the shared KRT gate.
 
-    Six near-copies drifted apart (three different skip wordings, one honouring
-    the env var, five not). Parsing rather than grepping so a renamed copy that
-    still bare-skips is caught by the ``pytest.skip`` scan below.
+    ``skipif`` can only ever skip, so none may be about KRT. A ``pytest.skip`` may say
+    that the KRT found is the wrong version, but only in a function that has called
+    ``require_krt()``: the gate decides whether KRT may be missing at all.
     """
-    tree = ast.parse((TESTS / name).read_text())
-    defs = {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
-    assert not ({"_require_krt", "_krt_or_skip"} & defs), (
-        f"{name}: private KRT gate is back — use require_krt() from conftest")
+    tree = ast.parse(source)
+    gated = {id(c) for fn in ast.walk(tree) if isinstance(fn, ast.FunctionDef)
+             if "require_krt()" in ast.unparse(fn) for c in ast.walk(fn)}
+    return [f"line {node.lineno}: {ast.unparse(node)}" for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and node.func.attr in ("skip", "skipif") and _KRT_WORDS.search(ast.unparse(node))
+            and (node.func.attr == "skipif" or id(node) not in gated)]
 
 
-@pytest.mark.parametrize("name", KRT_MODULES)
-def test_no_module_bare_skips_on_krt(name):
-    """No ``pytest.skip`` anywhere in these modules mentions KRT.
+def test_no_test_skips_on_krt_outside_the_shared_gate():
+    """Every test file, found and not listed: #1008 found private KRT skips in 20 files
+    that a hand-kept list of six did not name."""
+    files = sorted(TESTS.rglob("*.py"))
+    assert len(files) > 1000
+    bad = {f.name: skips for f in files if f.name not in ("conftest.py", Path(__file__).name)
+           if "skip" in (text := f.read_text(encoding="utf-8")) and _KRT_WORDS.search(text)
+           if (skips := _krt_skips(text))}
+    assert not bad, f"use requires_krt or require_krt() from tests/conftest.py: {bad}"
 
-    The behavioural tests above cannot see a module that stops calling the
-    shared helper; this can.
-    """
-    tree = ast.parse((TESTS / name).read_text())
-    offenders = []
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        fn = node.func
-        if not (isinstance(fn, ast.Attribute) and fn.attr == "skip"):
-            continue
-        text = ast.unparse(node)
-        if "KRT" in text or "KiCadRoutingTools" in text:
-            offenders.append(f"line {node.lineno}: {text}")
-    assert not offenders, (
-        f"{name}: bare KRT skip(s) that ignore {KRT_REQUIRED_ENV}:\n  "
-        + "\n  ".join(offenders))
+
+@pytest.mark.parametrize(("source", "caught"), [
+    ("@pytest.mark.skipif(not _krt_ready(), reason='x')\ndef test_a(): pass", True),
+    ("def test_a():\n    if not ok: pytest.skip(f'KRT not available: {why}')", True),
+    ("def test_a():\n    require_krt()\n    pytest.skip('KRT 0.22 has no such line')", False),
+    ("def test_a():\n    pytest.skip('kicad-cli not on PATH')", False),
+])
+def test_the_scan_for_private_krt_gates(source, caught):
+    assert bool(_krt_skips(source)) is caught
+
+
+# --- a KRT test that no lane collects (#1008) --------------------------------
+
+
+class _Item:
+    nodeid = "tests/test_x.py::test_x"
+
+    def __init__(self, *marks: str) -> None:
+        self.marks = [pytest.Mark(m, (), {}, _ispytest=True) for m in marks]
+
+    def iter_markers(self):
+        return iter(self.marks)
+
+
+@pytest.mark.parametrize("present", [True, False])
+@pytest.mark.parametrize("marks", [(), ("slow",)])
+def test_a_krt_test_without_a_lane_mark_fails_with_or_without_krt(monkeypatch, marks, present):
+    monkeypatch.setattr(conftest, "krt_state", lambda: (present, "why"))
+    monkeypatch.setitem(conftest._RUNNING, "item", _Item(*marks))
+    with pytest.raises(pytest.fail.Exception, match="has no lane mark"):
+        require_krt()
+
+
+@pytest.mark.parametrize("mark", sorted(KRT_LANE_MARKS))
+def test_a_lane_mark_lets_the_gate_decide(monkeypatch, mark):
+    monkeypatch.setattr(conftest, "krt_state", lambda: (True, "found"))
+    monkeypatch.setitem(conftest._RUNNING, "item", _Item(mark))
+    require_krt()
+
+
+def test_the_decorator_carries_the_mark_and_the_gate(monkeypatch):
+    monkeypatch.setattr(conftest, "krt_state", lambda: (False, "none"))
+    monkeypatch.setenv(KRT_REQUIRED_ENV, "1")
+
+    @requires_krt
+    def a_test():
+        return 7
+    assert [m.name for m in a_test.pytestmark] == ["krt"]
+    monkeypatch.setitem(conftest._RUNNING, "item", _Item("krt"))
+    with pytest.raises(pytest.fail.Exception, match=KRT_REQUIRED_ENV):
+        a_test()
+    monkeypatch.setattr(conftest, "krt_state", lambda: (True, "found"))
+    assert a_test() == 7
+
+
+def test_the_gate_knows_which_test_is_running(request):
+    assert conftest._RUNNING["item"] is request.node
 
 
 # --- end to end: a real pytest run, KRT forced absent, lane says REQUIRED ----

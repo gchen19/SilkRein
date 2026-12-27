@@ -267,6 +267,12 @@ state instead of dumping whole-board listings.
   each). Run them explicitly when you touch the autorouter or before a full
   regression: `pytest -m freerouting` for just those, `pytest -m ""` for the
   whole suite.
+- **A test that needs KRT carries a lane mark (#1008).** Use `@requires_krt`, or
+  `@pytest.mark.krt` + `require_krt()`, from `tests/conftest.py`: no other lane has KRT,
+  so an unmarked one runs nowhere, and the gate fails it. A tool under `@records.routes`
+  needs a test that calls it with the real router
+  (`tests/test_routing_contract_1008.py`). A PR that touches routing runs these in
+  `ci.yml`'s `routing-pr` job; the full set is nightly.
 - **sch_gd work gates on the canonical train:** run
   `kicad_mcp/scripts/sch_gd_gate_train.sh` (from `kicad_mcp/`) before
   committing any schematic-writer change. Three tiers: full (`main` group

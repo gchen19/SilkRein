@@ -119,6 +119,7 @@ def _backend():
     return KiCadRoutingToolsBackend()
 
 
+@pytest.mark.krt
 def test_the_pinned_krt_polls_the_stop_inside_the_cascade():
     b = _backend()
     src = (Path(b.dir) / "py_router" / "phase3_routing.py").read_text()
@@ -129,6 +130,7 @@ def test_the_pinned_krt_polls_the_stop_inside_the_cascade():
     assert src.count("_cascade_stop(state)") >= 7
 
 
+@pytest.mark.krt
 @pytest.mark.parametrize(("stop_at", "how_it_ended"), [
     # either no further rung runs, or this rung's retry worked and is dropped
     ("rip", r"rip-up cascade: (no rung N=\d+|dropping the N=\d+ retry)"),

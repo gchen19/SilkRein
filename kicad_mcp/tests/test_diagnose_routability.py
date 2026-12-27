@@ -23,6 +23,8 @@ import json
 import shutil
 from pathlib import Path
 
+import pytest
+
 from kicad_mcp.autorouter import routability as r
 from kicad_mcp.autorouter.routability import diagnose_routability
 from tests.conftest import require_krt
@@ -357,6 +359,7 @@ def test_diagnose_returns_unavailable_when_not_installed(tmp_path, monkeypatch):
 # --- live integration -------------------------------------------------------
 
 
+@pytest.mark.krt
 def test_diagnose_routability_live(tmp_path):
     """Real probe on a committed placed board: returns ok with a coherent
     summary and never mutates the input. Skips without KRT, FAILS under
@@ -393,6 +396,7 @@ def test_diagnose_routability_live(tmp_path):
     assert "probe_geometry" in out
 
 
+@pytest.mark.krt
 def test_diagnose_rules_source_kicad_pro(tmp_path):
     """When a sibling .kicad_pro carries Default-netclass rules, the probe
     auto-reads them and reports ``rules_source == 'kicad_pro'`` with the
@@ -412,6 +416,7 @@ def test_diagnose_rules_source_kicad_pro(tmp_path):
     assert out["probe_geometry"] == {"clearance": 0.18, "track_width": 0.25}
 
 
+@pytest.mark.krt
 def test_diagnose_rules_source_explicit_wins(tmp_path):
     """Explicit clearance/track_width override the auto-read .kicad_pro."""
     require_krt()

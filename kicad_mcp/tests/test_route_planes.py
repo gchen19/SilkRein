@@ -28,6 +28,7 @@ from kicad_mcp.autorouter import routability as r
 from kicad_mcp.autorouter import planes as pl
 from kicad_mcp.autorouter.base import AutorouterResult
 from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
+from tests.conftest import require_krt
 
 #: SR-1615 — these fake checkouts run under the test interpreter; see the fixture.
 pytestmark = pytest.mark.usefixtures("fake_krt_interpreter_deps_ok")
@@ -580,10 +581,8 @@ def test_wrapper_explicit_out_pcb(tmp_path):
 # --- live integration (real KRT; skips when absent) -------------------------
 
 def _live_backend(*scripts: str) -> KiCadRoutingToolsBackend:
+    require_krt()
     backend = KiCadRoutingToolsBackend()
-    ok, reason = backend.available()
-    if not ok:
-        pytest.skip(f"KRT not available: {reason}")
     for s in scripts:
         # SR-1567 item 3: ask the backend (flat OR py_router/py_tools layout,
         # SR-1450), not ``dir / s`` — the flat lookup skipped these at the pinned
@@ -594,6 +593,7 @@ def _live_backend(*scripts: str) -> KiCadRoutingToolsBackend:
     return backend
 
 
+@pytest.mark.krt
 def test_stitch_planes_live_pourless_noop(tmp_path):
     # A board with no pours must no-op clean — the property that makes the
     # stitch pass safe to run unconditionally after a route. This also
@@ -620,6 +620,7 @@ def test_stitch_planes_live_pourless_noop(tmp_path):
     assert not out["stitch"]["pours"]  # no pours → clean no-op
 
 
+@pytest.mark.krt
 def test_route_planes_live_gnd_pour(tmp_path):
     # Pour GND on B.Cu of a tiny two-resistor board and verify the zone
     # materializes in the output — a real end-to-end route_planes.py run.

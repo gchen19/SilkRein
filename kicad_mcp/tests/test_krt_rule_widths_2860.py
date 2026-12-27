@@ -24,6 +24,7 @@ from collections import Counter
 import pytest
 
 from kicad_mcp.autorouter.routability_board_rules import _stage_project_file
+from tests.conftest import require_krt
 
 
 def test_stage_project_file_stages_the_dru(tmp_path):
@@ -58,16 +59,14 @@ def _spec() -> dict:
                       {"net": "RF_FEED", "z0": 50, "width_mm": 0.35, "layer": "F.Cu"}]}}
 
 
+@pytest.mark.krt
 def test_krt_routes_impedance_nets_at_their_rule_width(tmp_path):
     if shutil.which("kicad-cli") is None:
         pytest.skip("kicad-cli not on PATH")
     from kicad_mcp.authoring import build_project
     from kicad_mcp.autorouter.engines import route_krt
-    from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
     from kicad_mcp.cli import KiCadCli
-    ok, why = KiCadRoutingToolsBackend().available()
-    if not ok:
-        pytest.skip(why)
+    require_krt()
     assert build_project(_spec(), str(tmp_path), project_name="b", schematic=False)["ok"]
     pcb, routed = tmp_path / "b.kicad_pcb", tmp_path / "krt.kicad_pcb"
     assert pcb.with_suffix(".kicad_dru").is_file()

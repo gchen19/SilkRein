@@ -43,10 +43,9 @@ from ._hole_room_boards_904 import (
     with_vias,
     write_board,
 )
-from .test_fanout_stage_2551 import _krt_ready
+from .conftest import requires_krt
 
 needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
-needs_krt = pytest.mark.skipif(not _krt_ready(), reason="KRT checkout not provisioned")
 PROFILES = (*JLC, "generic_2layer")
 
 
@@ -355,7 +354,7 @@ def _row_part() -> tuple:
 
 
 @needs_cli
-@needs_krt
+@requires_krt
 @pytest.mark.parametrize("ring", [0.15, 0.30])
 @pytest.mark.parametrize("profile", PROFILES)
 def test_the_perimeter_fanout_leaves_no_error_beside_a_pin(tmp_path, profile, ring):
