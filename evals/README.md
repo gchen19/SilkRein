@@ -87,10 +87,12 @@ green. When it fails, find the cause first: a red layer may be a product or
 grader defect. Then add the reason, or mark a run that passed as `historical`.
 A newly promoted run needs an entry; copy `graded_with` from its `meta.json`.
 
-**`rf_layout_rules` cannot pass on KiCad 10.0.4 or later.** Its seed board has two
-`items_not_allowed` errors there, its baseline report and its limit of 5 are from
-10.0.0, and `handed_board` grades the untouched seed. Do not pay for a run of it
-until the seed or the baseline is renewed.
+**The `rf_layout_rules` seed was renewed on 2026-12-27 (#898).** Until then its
+untouched board had two `items_not_allowed` errors on KiCad 10.0.4 or later, so no run
+could pass there. The keep-out is now written as today's build writes it, and the
+untouched seed passes `handed_board` and `L1_electrical` on 10.0.9 with the limit of 5
+unchanged. The promoted run was made on the old seed and stays red. See
+`fixtures/rf_layout_seed/README.md`.
 
 ## Cost policy: NOT wired into CI
 
