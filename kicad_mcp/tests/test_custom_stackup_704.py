@@ -256,22 +256,23 @@ def test_live_the_copper_is_the_builds_width(krt, board, tmp_path, route, nets, 
     assert not [w for w in out.get("warnings") or () if w.startswith("impedance:")]
 
 
-@pytest.mark.parametrize(("route", "nets", "ohms"), [
-    (route_diff_pairs, ["USB_D*"], 100), (route_length_matched, ["RF"], 60)])
+@pytest.mark.parametrize(("route", "nets", "ohms", "width"), [
+    (route_diff_pairs, ["USB_D*"], 100, 0.138), (route_length_matched, ["RF"], 60, 0.155)])
 def test_live_krts_own_width_is_recorded_beside_our_reading(
-        krt, board, tmp_path, route, nets, ohms):
-    """Measured: the pair is held at the Default class's 0.2 mm (82 ohm for 100 asked),
-    the single line is 0.1328 mm, 60.0 ohm to KRT and 53.7 under the mask."""
+        krt, board, tmp_path, route, nets, ohms, width):
+    """The build's rules hold these nets at the widths it solved for 90 and 50 ohm. KRT
+    0.25.2 keeps to them, not to the width it solves for the target asked here (#992), so
+    the record reads what is on the board. Up to 0.25.0 the pair was at the Default
+    class's 0.2 mm and the single line at 0.1328 mm."""
     out = route(board, out_pcb=tmp_path / "r.kicad_pcb", nets=nets, impedance_ohms=ohms,
                 verify=False, backend=krt, timeout_s=180.0)
     assert out["ok"], out.get("reason")
     rec = out["impedance_model"]
     assert rec["source"] == "krt" and rec["build_geometry"]["used"] is False
     [row] = [r for r in rec["layers"] if r["routed_mm"] > 0]
-    if row["clamped"]:
-        assert row["krt_ohm"] is None
-    else:
-        assert row["krt_ohm"] == pytest.approx(ohms, abs=1.0)
-    assert row["reads_ohm"] < ohms                    # no mask term: KRT lays it too wide
+    assert row["width_mm"] == width and row["krt_ohm"] is None
+    assert [r["width_mm"] for r in rec["layers"]
+            if r["layer"] == row["layer"] and r is not row] == [row["solved_mm"]]
+    assert row["reads_ohm"] < ohms                    # wider than the target asks
     warned = [w for w in out.get("warnings") or () if w.startswith("impedance:")]
     assert bool(warned) is (abs(row["error_pct"]) > ki.TOLERANCE_PCT)
