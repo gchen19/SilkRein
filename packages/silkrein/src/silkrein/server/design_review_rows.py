@@ -174,7 +174,8 @@ def length_match(r: Review) -> dict:
     gaps = [(n["group"], n["why"]) for n in got["not_checked"] if n.get("group")]
     if not groups:
         return na(short("; ".join(why for _g, why in gaps)) if gaps
-                  else "no differential pair recognised by name")
+                  else next((n["why"] for n in got["not_checked"] if not n.get("group")),
+                            "no differential pair recognised by name"))
     if not limits:
         return {**na(f"{len(groups)} pair(s) found but no skew budget to judge them by "
                      "(inputs.length_match.tolerance_ps)"),

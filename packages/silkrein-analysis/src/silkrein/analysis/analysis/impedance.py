@@ -42,7 +42,6 @@ from silkrein.core.analysis.board_stackup import STACKUP_SOURCE_BOARD
 # with analyze_impedance live in core since SR-3299, so the router can verify
 # its own matching without importing a sibling package.
 from silkrein.core.analysis.length_match import (  # noqa: F401
-    _POLARITY_SUBS,
     _analysis_stackup,
     _delay_keys,
     _delay_summary,
