@@ -149,7 +149,8 @@ class JlcSeries:
             hits += rows
             stated = _maybe_int(info.get("total"))
             if rows and stated is None:
-                error = "JLCPCB's catalogue did not say how many rows there are: some may be missing"
+                error = ("JLCPCB's catalogue did not say how many rows there are: "
+                         "some may be missing")
                 break
             total = stated or 0
             if not rows or len(hits) >= total:
