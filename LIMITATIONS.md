@@ -851,7 +851,8 @@ is brittle, and what to revisit.
   are not varied, and the 2-layer JLCPCB core is derived, not published. A
   failing corner is a warning, not a refusal (#893), and so is one that was not run or
   whose run gave no verdict: `passed` is the nominal laminate's, so read
-  `corners.passed` before calling a PASS a pass over the tolerance. Solved on
+  `corners.passed` before calling a PASS a pass over the tolerance. A spec with
+  `board.enforce_antenna_corners` turns both into a refusal (#968). Solved on
   two boards (`design/antenna_gate_corners_717_2026-12-25.md`): the thin corner took
   one from -17.35 to -10.83 dB. Neither solved corner failed, so that path is tested
   on made-up sweeps only, and no permittivity corner has been solved.

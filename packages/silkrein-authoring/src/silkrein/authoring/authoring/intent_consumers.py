@@ -54,6 +54,8 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'BoardSpec.copper_weight_oz': ['quote', 'stackup'],
     'BoardSpec.density': ['other', 'pcb', 'place', 'stackup'],
     'BoardSpec.design_rules': ['other', 'pcb', 'stackup'],
+    # #968: written to the project's text_variables; the antenna gate and the fab export read it.
+    'BoardSpec.enforce_antenna_corners': ['em', 'other', 'proj'],
     'BoardSpec.fab_profile': ['mcp', 'other', 'pcb', 'quote', 'stackup'],
     # #499: a record of the spec's spelling, reported by build_project's note.
     'BoardSpec.fab_profile_requested': ['other'],

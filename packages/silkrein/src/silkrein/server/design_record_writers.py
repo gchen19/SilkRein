@@ -552,6 +552,7 @@ def _antenna_verdict(call: dict, tool: str) -> Finish | None:
             "antenna_ref": call["antenna_ref"], "passed": result.get("passed"),
             # false: one failed, which `passed` does not say; null: not all have a verdict
             **({"corners_passed": at["passed"]} if (at := result.get("corners")) else {}),
+            **({"corners_required": True} if result.get("corners_required") else {}),
             **({"bands": [{k: b[k] for k in ("band_hz", "passed")} for b in rows]}
                if (rows := result.get("bands")) else {})},
             computed_from={"design": design})]
