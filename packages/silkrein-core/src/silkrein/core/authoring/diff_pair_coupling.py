@@ -64,11 +64,11 @@ def kicad_pairs(a: str, b: str) -> bool:
 def class_pairs(nets: list[str], *, differential: bool = True
                 ) -> tuple[list[tuple[str, str]], list[str]]:
     """``([(positive, negative) …], nets left over)`` of one net class: by the
-    repo's polarity tokens, then by KiCad's own naming, then — in a class KNOWN to
-    be ``differential`` — two nets left over are that pair, whatever they are
+    product's recogniser (:mod:`..analysis.diff_pairs`), then by KiCad's own naming, then
+    — in a class KNOWN to be ``differential`` — two nets left over are that pair, whatever they are
     called. KiCad saves a ``diff_pair_gap`` on every class, so that field alone
     does not make one: ``Power`` with ``+3V3`` and ``+5V`` is no pair."""
-    from ..analysis.length_match import find_diff_pairs
+    from ..analysis.diff_pairs import find_diff_pairs
     names = sorted({str(n) for n in nets})
     pairs = find_diff_pairs(names)
     left = [n for n in names if not any(n in p for p in pairs)]
