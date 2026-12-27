@@ -281,26 +281,35 @@ def _current_replaces_pair(net_name: str, pair_cls: NetClassDefinition,
 
 # --- USB detection heuristic ----------------------------------------------
 
-#: What stands before the polarity in a USB data line: ``D``, or behind ``USB`` also ``USB_D_P``
-#: and ``USB_DATA0+``. Not the ``TD`` of an Ethernet ``TDP`` (#852).
+#: What stands before the polarity in a USB data line: ``D``, or behind ``USB`` also ``USB_D_P``,
+#: ``USB_DATA0+`` and ``USB_D_CONN_P``. Not the ``TD`` of an Ethernet ``TDP`` (#852).
 _USB_LINE = re.compile(rf"{USB_DATA}$")
-_USB_NAMED_LINE = re.compile(rf"{USB_DATA}(?:ATA)?\d*_?$")
+_USB_NAMED_LINE = re.compile(rf"{USB_DATA}(?:(?:ATA)?\d*_?|_(?!TX|RX|CLK)[A-Z0-9]+_)$")
+#: The line is the whole name of the net or of KiCad's pin: ``DP``, ``Net-(U6-DP1)``.
+_USB_ALONE = re.compile(rf"(?:^|\(.*-){USB_DATA}$")
 #: ``PCIE_TX_DP`` and ``ETH_D+`` have a data line's name in them and are not USB (#852).
 _OTHER_INTERFACE = re.compile(
-    r"PCIE|PE[TR][PN]?\d|SATA|HDMI|TMDS|LVDS|MIPI|[CD]SI|CAM\d*_|ETH|MDI|TRD|SGMII|XAUI|[TR]X_D",
-    re.IGNORECASE)
+    r"PCIE|PE[TR][PN]?\d|SATA|HDMI|TMDS|LVDS|MIPI|[CD]SI|CAM\d*_|ETH|MDI|TRD|SGMII|XAUI|[TR]X\d*_D|"
+    r"CLK|LANE|RS-?4(?:85|22)", re.IGNORECASE)
 
 
 def _looks_like_usb(name_a: str, name_b: str) -> bool:
-    """True if the diff-pair name pair hints at USB (as opposed to LVDS etc.)."""
+    """True if the diff-pair name pair hints at USB (as opposed to LVDS etc.).
+
+    ``D+`` / ``D-`` and ``DP`` / ``DM`` are USB's own spellings. ``DP`` / ``DN`` is anybody's:
+    without the word USB it is taken for USB only where nothing stands in front of it."""
     both = f"{name_a}|{name_b}".upper()
     leaves = [name.upper().rpartition("/")[2] for name in (name_a, name_b)]
     # The names have to differ in the polarity of a data line: ``DP1.TX0+`` is a DisplayPort
     # lane, and so is ``USB_DP1_TX_P``.
     differ = enumerate(zip(*leaves, strict=False))
-    before = leaves[0][:next((i for i, (a, b) in differ if a != b), 0)]
+    at = next((i for i, (a, b) in differ if a != b), 0)
+    before, legs = leaves[0][:at], {leaf[at:at + 1] for leaf in leaves}
     if any("USB" in leaf for leaf in leaves):
         return bool(_USB_NAMED_LINE.search(before))
     # A sheet called USB does not make every pair on it USB.
-    other = _OTHER_INTERFACE.search("|".join(leaves) if "USB" in both else both)
-    return not other and bool(_USB_LINE.search(before))
+    on_usb_sheet = "USB" in both
+    if _OTHER_INTERFACE.search("|".join(leaves) if on_usb_sheet else both):
+        return False
+    line = _USB_ALONE if legs == {"P", "N"} and not on_usb_sheet else _USB_LINE
+    return bool(line.search(before))

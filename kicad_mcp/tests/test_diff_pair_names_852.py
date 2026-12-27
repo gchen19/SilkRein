@@ -51,7 +51,7 @@ PAIRS = [
     ("Net-(U1-UD+)", "Net-(U1-UD-)"), ("DD+", "DD-"), ("USBD+", "USBD-"), ("HSD+", "HSD-"),
     ("1D+", "1D-"), ("HHSDPA", "HHSDMA"), ("DPU", "DMU"),
     ("Net-(U1-PGA0_DP{slash}ADC0_DP0)", "Net-(U1-PGA0_DM{slash}ADC0_DM0)"),
-    ("TDP", "TDN"), ("SFP_RDP", "SFP_RDN"),
+    ("TDP", "TDN"), ("SFP_RDP", "SFP_RDN"), ("USB_DPR", "USB_DMR"), ("RS485_DP", "RS485_DN"),
 ]
 NOT_PAIRS = [
     ("MOSI", "MISO"), ("EN_P", "EN_N"), ("U1_EN_P", "U1_EN_N"), ("BUS_A", "BUS_B"),
@@ -148,6 +148,13 @@ def test_the_reason_names_what_was_passed_over():
     ("TDP", "TDN", False), ("RD+", "RD-", False), ("SFP_TDP", "SFP_TDN", False),
     ("TXDP", "TXDN", False), ("TX_DP", "TX_DN", False),
     ("CAM1_DP0", "CAM1_DN0", False),
+    # DP / DN is anybody's spelling; DP / DM and D+ / D- are USB's
+    ("RS485_DP", "RS485_DN", False), ("REFCLK_DP", "REFCLK_DN", False),
+    ("LANE0_DP", "LANE0_DN", False), ("TX0_DP", "TX0_DN", False), ("SENSOR_DP", "SENSOR_DN", False),
+    ("Net-(U6-DP1)", "Net-(U6-DN1)", True), ("/USB_C/HUB_DP", "/USB_C/HUB_DN", True),
+    ("MCU_DP", "MCU_DM", True), ("MCU_D+", "MCU_D-", True), ("RS485_D+", "RS485_D-", False),
+    ("USB_DPR", "USB_DMR", True), ("USB_D_CONN_P", "USB_D_CONN_N", True),
+    ("USB_D_R_P", "USB_D_R_N", True), ("USB_D_TX_P", "USB_D_TX_N", False),
     ("HHSDPA", "HHSDMA", True), ("DPU", "DMU", True),
     ("USB_UD+", "USB_UD-", True), ("USB_UDP", "USB_UDM", True),
     ("Net-(USB1-UD+)", "Net-(USB1-UD-)", True),

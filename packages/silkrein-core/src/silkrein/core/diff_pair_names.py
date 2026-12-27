@@ -40,6 +40,7 @@ _MARKERS = tuple((re.compile(pattern, re.IGNORECASE), negative) for pattern, neg
     (rf"{USB_DATA}(?P<m>\+)", "-"),                             # USB_D+, D+1, not LED+
     (rf"D(?P<m>P){_AFTER}", "M"),                               # USB_DP / USB_DM
     (rf"(?:[HFL]SD(?=P[A-D]{_AFTER})|{_WORD}D(?=PU{_AFTER}))(?P<m>P)", "M"),    # HHSDPA, DPU
+    (r"USB\d?_?D(?P<m>P)(?=[A-Z])", "M"),                       # USB_DPR / USB_DMR
     (rf"(?:{_WORD}|USB)D(?P<m>P){_AFTER}", "N"),                # USB_DP / USB_DN, not VDDP / VDDN
     (rf"_(?P<m>P){_AFTER}", "N"),                               # RX_P, TX_P_C, D0_P
     (rf"{_SIGNAL}(?P<m>P){_AFTER}", "N"),                       # TXP, LVDS_CLKP, D0P
