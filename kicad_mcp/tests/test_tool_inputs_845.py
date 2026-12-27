@@ -463,6 +463,8 @@ def test_the_default_step_still_samples(line):
 
 @pytest.fixture
 def divider(tmp_path) -> str:
+    if not shutil.which("ngspice"):
+        pytest.skip("needs ngspice")
     out = tmp_path / "div.cir"
     out.write_text("* d\nV1 IN 0 DC 5\nR1 IN OUT 10k\nR2 OUT 0 10k\n.end\n")
     return str(out)
