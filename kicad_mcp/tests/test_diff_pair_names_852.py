@@ -139,6 +139,7 @@ def test_the_reason_names_what_was_passed_over():
     # the D of an Ethernet or SFP pair's TD and RD, 100 ohm
     ("TDP", "TDN", False), ("RD+", "RD-", False), ("SFP_TDP", "SFP_TDN", False),
     ("TXDP", "TXDN", False), ("TX_DP", "TX_DN", False),
+    ("CAM1_DP0", "CAM1_DN0", False),
     ("HHSDPA", "HHSDMA", True), ("DPU", "DMU", True),
     ("USB_UD+", "USB_UD-", True), ("USB_UDP", "USB_UDM", True),
     ("Net-(USB1-UD+)", "Net-(USB1-UD-)", True),

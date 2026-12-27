@@ -287,7 +287,7 @@ _USB_LINE = re.compile(rf"{USB_DATA}$")
 _USB_NAMED_LINE = re.compile(rf"{USB_DATA}(?:ATA)?\d*_?$")
 #: ``PCIE_TX_DP`` and ``ETH_D+`` have a data line's name in them and are not USB (#852).
 _OTHER_INTERFACE = re.compile(
-    r"PCIE|PE[TR][PN]?\d|SATA|HDMI|TMDS|LVDS|MIPI|[CD]SI|ETH|MDI|TRD|SGMII|XAUI|[TR]X_D",
+    r"PCIE|PE[TR][PN]?\d|SATA|HDMI|TMDS|LVDS|MIPI|[CD]SI|CAM\d*_|ETH|MDI|TRD|SGMII|XAUI|[TR]X_D",
     re.IGNORECASE)
 
 
