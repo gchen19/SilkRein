@@ -35,7 +35,7 @@ every step about structured verification deltas instead of raw file diffs.
 
 Eight toy problems, each recorded live against the MCP server over stdio. Every
 tool call, argument and number on screen is what the server returned on
-KiCad 10.0.9 (10.0.0 for the two openEMS solver demos; the chip-antenna and op-amp demos make no KiCad call); playback is sped up. Each links to its MP4, and the call-by-call
+KiCad 10.0.9 (10.0.0 for the two openEMS solver demos; the chip-antenna and op-amp demos make no KiCad call); playback is sped up, and slowed down for the op-amp demo. Each links to its MP4, and the call-by-call
 transcripts and recording scripts are in [`docs/demos/`](docs/demos/).
 
 **A 9 V LED blinker, from one prompt to a fab package.** A 555 astable is sized

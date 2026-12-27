@@ -1329,6 +1329,8 @@ def part_choice() -> Movie:
     page = {n: c[n]["files"]["files.json"] for n in (n_tie, n_low, n_1v8)}
     current, noise = c[n_tie]["args"]["spec"]["priorities"]
     offset, band = (x["field"] for x in c[n_tie]["args"]["spec"]["constraints"])
+    assert not any(b["available"] for b in c[n_sup]["result"]["backends"]
+                   if b["name"] in ("digikey", "mouser")), "recorded with a supplier key"
     # The story: a tie, a priority that decides, and a supply that leaves it open. A
     # re-recording that says otherwise needs new captions.
     assert tie["verdict"]["state"] == "several" and low["verdict"]["state"] == "meets"

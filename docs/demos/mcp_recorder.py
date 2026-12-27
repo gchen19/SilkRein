@@ -51,8 +51,11 @@ class Recorder:
         # env: the client drops all but a few variables, so a FREEROUTING_JAR set here never
         # reached the server and another Freerouting routed the board. PYTHONPATH: in a
         # worktree the venv can point at another checkout, whose code was then recorded.
+        # Supplier keys stored on this machine stay out too: a transcript is published, and
+        # the suppliers' terms do not let their data go with it. The folder does not exist.
         router = {k: v for k, v in os.environ.items() if k.startswith("FREEROUTING_")}
-        tree = {"PYTHONPATH": str(Path(__file__).resolve().parents[2] / "kicad_mcp")}
+        tree = {"PYTHONPATH": str(Path(__file__).resolve().parents[2] / "kicad_mcp"),
+                "SILKREIN_CREDENTIALS_DIR": str(self.work / "no_credentials")}
         params = StdioServerParameters(command=self.python, args=["-m", "kicad_mcp.server"],
                                        cwd=str(self.work), env=get_default_environment() | router | tree)
         r, w = await self._stack.enter_async_context(stdio_client(params))
