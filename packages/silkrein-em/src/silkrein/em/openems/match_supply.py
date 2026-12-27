@@ -254,8 +254,7 @@ def own_part(spec: object, *, need_hz: tuple[float, float], suppliers: list,
         data = mpd.measured(spec["s2p"], kind=kind, value_si=value, need_hz=need_hz)
         if "q" in spec or "srf_hz" in spec:
             notes.append(f"{Path(spec['s2p']).name} describes the part; q and srf_hz are not used")
-        if value is None:
-            value = float(f"{data.value_si:.3g}")
+        value = data.value_si
     elif value is None:
         msg = (f"what {mpn} is could not be read ({'; '.join(notes) or 'no supplier asked'}): "
                "give its value, and its s2p if you have the maker's file")
@@ -269,7 +268,8 @@ def own_part(spec: object, *, need_hz: tuple[float, float], suppliers: list,
     data = replace(data, value_si=value, mpn=mpn,
                    tolerance=tuple(tolerance) if tolerance else None,
                    row=_supply_row(listed.known, listed.row) if listed.row else None)
-    return mt.make_part(kind, value)._replace(data=data), spec.get("slot"), notes
+    shown = mt.make_part(kind, value if stated or source else float(f"{value:.3g}")).label
+    return mt.Part(kind, value, shown, data=data), spec.get("slot"), notes
 
 
 def _modelled(kind: str, value: float, listed: _Listed, given: Mapping) -> mpd.PartData:

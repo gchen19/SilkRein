@@ -381,12 +381,13 @@ def compare_antenna_match(
     Returns ``ideal`` (with ``same_values_built``: those values in typical parts),
     ``buyable`` ``{ok, options, series, problems}``, each option ``chosen_for``
     recommended | most power | lowest part cost | fewest parts | most boards pass, with
-    ``parts``, ``cost``, ``notes``,
-    ``tolerance.yield_at_bar`` and ``versus_ideal``; ``own``; ``comparison`` (one row a
-    choice: SHOW IT) and ``tradeoffs``. A part's ``basis`` is ``measured``,
-    ``datasheet`` or ``typical`` (its family's model, not that part). Pass a choice's
-    ``assignments`` to ``apply_antenna_match``. ``display_only`` results hold Mouser
-    data: do not save them. ``{ok: False, error}`` on bad input."""
+    ``parts``, ``cost``, ``notes``, ``tolerance.yield_at_bar`` and ``versus_ideal``;
+    ``own``; ``comparison`` (one row a choice: SHOW IT) and ``tradeoffs``; ``verdict``
+    is of the set ``verdict_of`` names, ``typical parts`` where nothing that can be
+    ordered was graded. A part's ``basis`` is ``measured``, ``datasheet`` or
+    ``typical`` (its family's model, not that part). Pass a choice's ``assignments``
+    to ``apply_antenna_match``. ``display_only`` results hold Mouser data: do not save
+    them. ``{ok: False, error}`` on bad input."""
     t0 = time.monotonic()
     warnings: list[str] = []
     try:
@@ -428,9 +429,9 @@ def compare_antenna_match(
     for _name, row in rows:
         row["versus_ideal"] = _against(row, ideal)
     market = _add_offers([row for _name, row in rows], asked, warnings)
-    lead = rows[0][1]
+    lead_name, lead = rows[0]
     if not lead["meets_bar"]:
-        lead = min((row for _name, row in rows), key=lambda r: r["s11_worst_db"])
+        lead_name, lead = min(rows, key=lambda r: r[1]["s11_worst_db"])
     limits = mto._limits(case.pb)
     bypass_parts = tuple(mt.JUMPER if mt.slot_role(s) == "series" else mt.DNP
                          for s in lead["values"])
@@ -440,7 +441,7 @@ def compare_antenna_match(
     warnings += notes
     refs = ({s: r["ref"] for s, r in case.board["slots"].items()}
             if case.board and case.board["topology"] else None)
-    return {"ok": True, "verdict": verdict, "ideal": ideal, "buyable": buy,
+    return {"ok": True, "verdict": verdict, "verdict_of": lead_name, "ideal": ideal, "buyable": buy,
             **({"own": own} if own else {}),
             **({"typical": rows[0][1]} if not buy["options"] and not (own and own["ok"])
                else {}),

@@ -107,11 +107,13 @@ def test_ideal_buyable_and_own_side_by_side(shop):
 
 def test_each_reason_is_true_of_its_option(shop):
     shop(catalogue())
+    seen: set = set()
     for ant, bands in ((ANT, BLE),
                        (as_sweep(rlc(14.0, 6.0, 2.75e9)), [[2.3e9, 2.7e9]])):
         options = compare(ant, bands)["buyable"]["options"]
         lead = options[0]
         by = {why: o for o in options for why in o["chosen_for"]}
+        seen |= set(by)
 
         def order(o):
             return (o["cost"]["parts_usd_per_board"]
@@ -128,15 +130,17 @@ def test_each_reason_is_true_of_its_option(shop):
                 o["tolerance"]["yield_at_bar"] for o in options)
         if lead["meets_bar"]:
             assert all(o["meets_bar"] for o in options if o["chosen_for"] != ["most power"])
+    assert seen >= {"recommended", "lowest part cost", "most power"}, seen
 
 
 def test_the_verdict_is_of_the_best_network_shown(shop):
     shop(catalogue())
     out = compare(as_sweep(rlc(14.0, 9.0, 2.8e9)), [[2.3e9, 2.6e9]])
     best = min(r["s11_worst_db"] for r in out["comparison"][1:])
-    if best > -10:
-        assert out["verdict"] != "match_meets_bar"
-        assert any(f"{best:g}" in w or "TUNE" in w for w in out["warnings"])
+    assert best > -10 and out["verdict"] != "match_meets_bar"
+    assert any(f"{best:g}" in w or "TUNE" in w for w in out["warnings"])
+    (of,) = [r for r in out["comparison"] if r["set"] == out["verdict_of"]]
+    assert of["s11_worst_db"] == best
     good = compare(as_sweep(np.full(201, 48.0 + 1j)))
     assert good["verdict"] == "bypass_meets_bar"
     assert good["buyable"]["options"][0]["cost"]["parts_usd_per_board"] == 0
@@ -169,6 +173,8 @@ def test_a_shop_that_does_not_answer_leaves_the_rest_standing(shop):
     assert alone["typical"]["values"] and len(alone["comparison"]) == 2
     assert any("not in suppliers" in w for w in alone["warnings"])
     assert any("values only" in w for w in alone["warnings"])
+    assert alone["verdict_of"] == "typical parts (values only)"
+    assert out["verdict_of"] == "your parts"
     assert alone["typical"]["values"] == tune_antenna_match(
         ANT, BLE, topology="pi", stack=STACK)["best"]["values"]
 
@@ -336,6 +342,17 @@ def test_a_part_keeps_one_circuit_through_its_tolerance():
         data = mpd.typical("L", value, family)
         z = np.array([data.curve(f, v)[0] for v in np.linspace(0.88, 1.12, 49) * value])
         assert (np.diff(z.imag) > 0).all() and np.ptp(z.real) < 0.7 * z.real.max()
+
+
+def test_a_file_without_a_value_is_graded_as_it_was_measured(tmp_path):
+    f = np.linspace(50e6, 6e9, 1200)
+    z = 0.4 + 2j * np.pi * f * 3.3178e-9
+    path = s2p(tmp_path / "p.s2p", z, f)
+    part, _slot, _notes = ms.own_part({"s2p": str(path)}, need_hz=(2.4e9, 2.5e9), suppliers=[])
+    at = np.linspace(2.4e9, 2.5e9, 11)
+    got = part.data.curve(at, part.value_si)
+    assert part.label == "3.32nH"
+    assert np.abs(got / np.interp(at, f, z) - 1.0).max() < 1e-4
 
 
 def test_a_file_cannot_make_power(shop, tmp_path):
