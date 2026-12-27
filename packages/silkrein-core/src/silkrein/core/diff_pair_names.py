@@ -69,7 +69,11 @@ def _leaf(name: str) -> int:
 
 
 def _turned(name: str, at: re.Match[str], new: str) -> str:
-    new = new.lower() if at["m"].islower() else new
+    said = at["m"]
+    if said.islower():
+        new = new.lower()
+    elif said.istitle():
+        new = new.capitalize()
     return name[:at.start("m")] + new + name[at.end("m"):]
 
 

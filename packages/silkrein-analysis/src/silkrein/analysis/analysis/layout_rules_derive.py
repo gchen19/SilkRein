@@ -290,10 +290,14 @@ _USB_NAMED_LINE = re.compile(
 _USB_LEG = re.compile(rf"{USB_DATA}_?([-+PMN])", re.IGNORECASE)
 #: The line is the whole name of the net or of KiCad's pin: ``DP``, ``Net-(U6-DP1)``.
 _USB_ALONE = re.compile(rf"(?:^|\(.*-){USB_DATA}$")
-#: ``PCIE_TX_DP`` and ``ETH_D+`` have a data line's name in them and are not USB (#852).
-_OTHER_INTERFACE = re.compile(
-    r"PCIE|PE[TR][PN]?\d|SATA|HDMI|TMDS|LVDS|MIPI|[CD]SI|CAM\d*_|ETH|MDI|TRD|SGMII|XAUI|[TR]X\d*_D|"
-    r"CLK|LANE|RS-?4(?:85|22)", re.IGNORECASE)
+#: Tokens that say another interface. In a net's own name one may sit inside a word:
+#: ``REFCLK_D+``, ``GETH_D+``, ``SERDESLANE0_D+``, ``QSFPLANE0_D+`` are not USB (#984).
+_INTERFACE_TOKENS = (r"PCIE|PE[TR][PN]?\d|SATA|HDMI|TMDS|LVDS|MIPI|[CD]SI|CAM\d*_|ETH|MDI|TRD|"
+                     r"SGMII|XAUI|[TR]X\d*_D|CLK")
+_OTHER_INTERFACE = re.compile(rf"{_INTERFACE_TOKENS}|LANE|RS-?4(?:85|22)", re.IGNORECASE)
+#: In the sheet path ``LANE`` must not be the tail of ``Plane`` / ``Backplane`` (#984).
+_OTHER_INTERFACE_SHEET = re.compile(
+    rf"{_INTERFACE_TOKENS}|(?<!P)LANE|RS-?4(?:85|22)", re.IGNORECASE)
 
 
 def _pairs_of_line(graph: NetGraph, net_name: str) -> list[tuple[str, str]]:
@@ -334,7 +338,10 @@ def _looks_like_usb(name_a: str, name_b: str) -> bool:
             not find_diff_pairs([name_a, name_b]) and _opposite_usb_legs(*leaves))
     # A sheet called USB does not make every pair on it USB.
     on_usb_sheet = "USB" in both
-    if _OTHER_INTERFACE.search("|".join(leaves) if on_usb_sheet else both):
+    if _OTHER_INTERFACE.search("|".join(leaves)):
+        return False
+    if not on_usb_sheet and _OTHER_INTERFACE_SHEET.search(
+            "|".join(name.upper().rpartition("/")[0] for name in (name_a, name_b))):
         return False
     if not find_diff_pairs([name_a, name_b]):
         return _opposite_usb_legs(*leaves)
