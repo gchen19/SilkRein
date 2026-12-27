@@ -461,7 +461,10 @@ def _stackup_summary(board) -> list[dict]:
                 entry["enabled"] = int(lid) in enabled_set
             except Exception:
                 pass
-        for k in ("thickness", "material_name", "user_name"):
+        v = getattr(L, "thickness", None)
+        if v not in (None, ""):
+            entry["thickness_nm"] = v
+        for k in ("material_name", "user_name"):
             v = getattr(L, k, None)
             if v not in (None, ""):
                 entry[k] = v

@@ -100,10 +100,43 @@ def test_unknown_on_net_is_refused(tmp_path):
 def test_board_summary_shapes_match_live_mode():
     got = queries.board_summary(run_drc=False, pcb_path=str(BOARD))
     assert isinstance(got["copper_layers"], list)
-    assert all({"id", "name"} <= set(c) for c in got["copper_layers"])
+    assert all("name" in c and "id" not in c for c in got["copper_layers"])
     assert isinstance(got["stackup"], list)
     assert all("type_name" in row for row in got["stackup"])
     assert {"x_mm", "y_mm", "w_mm", "h_mm"} <= set(got["outline_mm"])
+
+
+def test_stackup_thickness_matches_live_nm_key_and_material_name(tmp_path):
+    """File mode reports thickness_nm and material_name, like live mode."""
+    pcb = _write_pcb(
+        tmp_path / "su.kicad_pcb",
+        '  (setup (stackup\n'
+        '    (layer "F.Cu" (type "copper") (thickness 0.035))\n'
+        '    (layer "dielectric 1" (type "core") (thickness 1.53) '
+        '(material "FR4") (epsilon_r 4.5))\n'
+        '    (layer "B.Cu" (type "copper") (thickness 0.035))))\n')
+    rows = queries.board_summary(run_drc=False, pcb_path=str(pcb))["stackup"]
+    assert [r["thickness_nm"] for r in rows] == [35000, 1530000, 35000]
+    assert rows[1]["material_name"] == "FR4" and rows[1]["epsilon_r"] == 4.5
+    assert all("thickness" not in r and "material" not in r for r in rows)
+
+
+def test_live_stackup_summary_uses_the_same_thickness_nm_key():
+    """Live mode's own key agrees with its docstring and with file mode."""
+    class L:
+        type = 2
+        layer = None
+        thickness = 1530000
+        material_name = "FR4"
+        user_name = ""
+    class Board:
+        def get_enabled_layers(self):
+            return []
+        def get_stackup(self):
+            return type("S", (), {"layers": [L()]})()
+    rows = queries._stackup_summary(Board())
+    assert rows == [{"type": 2, "type_name": "dielectric",
+                     "thickness_nm": 1530000, "material_name": "FR4"}]
 
 
 def test_drc_refilled_is_true_on_a_real_run():

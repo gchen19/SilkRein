@@ -78,10 +78,14 @@ def _stackup_entry(node: list) -> dict:
                            "type_name": typ}
     if name:
         out["layer_name"] = name
-    for key in ("thickness", "material", "epsilon_r", "loss_tangent"):
+    val = sexpr.value_of(node, "thickness")
+    if val is not None:
+        # Live board_summary reports KiCad internal units (nm) under thickness_nm.
+        out["thickness_nm"] = round(float(val) * 1e6)
+    for key in ("material", "epsilon_r", "loss_tangent"):
         val = sexpr.value_of(node, key)
         if val is not None:
-            out[key] = val
+            out["material_name" if key == "material" else key] = val
     return out
 
 
@@ -148,7 +152,9 @@ class FileBoard:
             for item in L[1:]:
                 if (isinstance(item, list) and len(item) >= 2
                         and str(item[1]).endswith(".Cu") and isinstance(item[0], int)):
-                    self.copper_layers.append({"id": item[0], "name": str(item[1])})
+                    # File layer indices (F.Cu=0, B.Cu=2) are not KiCad API
+                    # layer IDs (3, 34); omit id rather than report a wrong one.
+                    self.copper_layers.append({"name": str(item[1])})
         setup = sexpr.first(self.root, "setup")
         stack = sexpr.first(setup, "stackup") if setup else None
         if stack:

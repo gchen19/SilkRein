@@ -48,7 +48,7 @@ def describe_net(net_name: str, pcb_path: str | None = None) -> dict:
     Pads are resolved back to their parent footprint references. ``tracks``
     lists segments and arcs (``kind``; an arc has ``mid_mm``); any other item
     type is counted by name in ``other``. ``metrics`` adds track length by layer,
-    width range, via count, pad count, zone count and open copper islands.
+    width range, via count, pad count and zone count.
     Pass ``pcb_path`` to read a file; without it the board open in KiCad is read.
     """
     return queries.describe_net(net_name, pcb_path=pcb_path)
