@@ -155,6 +155,8 @@ def test_the_reason_names_what_was_passed_over():
     ("MCU_DP", "MCU_DM", True), ("MCU_D+", "MCU_D-", True), ("RS485_D+", "RS485_D-", False),
     ("USB_DPR", "USB_DMR", True), ("USB_D_CONN_P", "USB_D_CONN_N", True),
     ("USB_D_R_P", "USB_D_R_N", True), ("USB_D_TX_P", "USB_D_TX_N", False),
+    ("USB_D1_CONN_P", "USB_D1_CONN_N", True), ("USB_D_ESD_CONN_P", "USB_D_ESD_CONN_N", True),
+    ("USB_D1_CONN+", "USB_D1_CONN-", True), ("USB_D1_SSTX_P", "USB_D1_SSTX_N", False),
     ("HHSDPA", "HHSDMA", True), ("DPU", "DMU", True),
     ("USB_UD+", "USB_UD-", True), ("USB_UDP", "USB_UDM", True),
     ("Net-(USB1-UD+)", "Net-(USB1-UD-)", True),
