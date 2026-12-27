@@ -1287,6 +1287,7 @@
   },
   "openems_antenna_gate": {
    "air_margin_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
+   "also_bands": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
    "antenna_ref": {"required": true, "type": "string"},
    "band_hz": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
    "bodies": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
@@ -2234,6 +2235,17 @@
   },
   "synthesize_distributed_element": {
    "request": {"additionalProperties": true, "required": true, "type": "object"}
+  },
+  "synthesize_dual_band_antenna": {
+   "antenna_depth_mm": {"default": 8.0, "type": "number"},
+   "board_mm": {"items": {}, "required": true, "type": "array"},
+   "high_band_hz": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
+   "high_max_db": {"default": -6.0, "type": "number"},
+   "low_band_hz": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
+   "low_max_db": {"default": -10.0, "type": "number"},
+   "max_solves": {"default": 12, "type": "integer"},
+   "out_pcb": {"required": true, "type": "string"},
+   "substrate": {"anyOf": [{"type": "string"}, {"additionalProperties": true, "type": "object"}], "default": "fr4"}
   },
   "synthesize_filter": {
    "request": {"additionalProperties": true, "required": true, "type": "object"}

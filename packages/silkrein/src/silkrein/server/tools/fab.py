@@ -433,7 +433,7 @@ def export_fab_package(
       ``"fab"`` (dimensions, drill table, stackup, ``fab_profile``'s floors).
     - ``panel`` (``{"rows": 2, "cols": 2, "rail_mm": 5}``): adds the
       PANEL's gerbers / drill / P&P in ``panel/``.
-    - ``antennas`` (``[{"ref", "f0_hz"}]``): ``openems_antenna_gate``
+    - ``antennas`` (``[{"ref", "f0_hz", "band_hz", "also_bands"}]``): ``openems_antenna_gate``
       verdicts; stale WARN, REFUSED errors.
     - ``isolation``: domains get ``safety_spacing.json`` / ``.md``
       (required vs DRC-measured).

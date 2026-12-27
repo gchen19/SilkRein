@@ -283,6 +283,41 @@ def pin_vias(mesh, barrels: list, *, pin: bool) -> dict:
     return {"off_mesh": left, "pinned": len(off) - left}
 
 
+#: How much larger than it is a barrel is drawn for the solve: enough that the mesh lines on
+#: its faces are inside it wherever its axis line is (#945).
+BARREL_GROWTH = 1.1
+#: Pad over barrel radius below which a via keeps its size: a larger barrel would leave its
+#: pad no cell of its own, and the engine drops what owns none.
+_PAD_OVER_BARREL = 1.25
+
+
+def widen_vias(csx, mesh, vias: list) -> list:
+    """Draw each board via that is one mesh line wide so that the lines on its faces count
+    too, and return ``[x, y]`` of those one line wide all the same. A row is ``(x, y, barrel
+    radius, pad radius)``.
+
+    The mesher puts lines on a barrel's faces, and the engine keeps the z-edges INSIDE the
+    cylinder: the one on its axis alone, which has the inductance of a wire a quarter as
+    thick. A 5 GHz strip grounded by two vias read 7 to 8 % low that way (#945). The mesh is
+    left as it is, and so is a barrel wide enough to hold several lines, or a through-hole
+    pad's: larger, those reach the clearance hole of a plane they pass."""
+    x, y = (np.asarray(mesh.GetLines(a), dtype=float) for a in "xy")
+
+    def thin(vx: float, vy: float, r: float) -> bool:
+        inside = (x[:, None] - vx) ** 2 + (y[None, :] - vy) ** 2 < (r * (1 - 1e-6)) ** 2
+        return np.count_nonzero(inside) == 1
+
+    narrow = [v for v in vias if thin(*v[:3])]
+    grow = {tuple(round(c, 6) for c in v[:3]) for v in narrow if v[3] >= _PAD_OVER_BARREL * v[2]}
+    for p in csx.GetAllPrimitives() if grow else ():
+        if type(p).__name__ == "CSPrimCylinder" and tuple(
+                round(float(c), 6) for c in (*p.GetStart()[:2], p.GetRadius())) in grow:
+            p.SetRadius(p.GetRadius() * BARREL_GROWTH)
+    return [[round(float(c), 4) for c in v[:2]] for v in narrow
+            if tuple(round(c, 6) for c in v[:3]) not in grow
+            or thin(*v[:2], v[2] * BARREL_GROWTH)]
+
+
 def _reland_drawn_edges(mesh, model, extra_lines: dict, keep_lines: dict) -> dict:
     """:func:`reland_lines` on every axis of :func:`build_general_mesh`'s mesh:
     in-plane onto the board's metal edges and the forced lines, z onto the

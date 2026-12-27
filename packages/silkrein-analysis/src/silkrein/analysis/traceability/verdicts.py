@@ -37,6 +37,7 @@ RAN_ONLY_OK: dict[str, str] = {
     "antenna_cross_check": "cross_check.agree",
     "openems_frame_antenna": "all_bands_covered",   # ok of a preview: nothing solved
     "frame_antenna_states": "all_bands_covered",
+    "synthesize_dual_band_antenna": "met",      # a quick solve on both bands
     "synthesize_design": "mask_check.ok",       # ok without a build: nothing simulated
     **dict.fromkeys(("find_parts", "find_parts_all", "find_parts_mouser",
                      "lookup_parts_mouser", "find_wireless_module", "find_antennas"),
