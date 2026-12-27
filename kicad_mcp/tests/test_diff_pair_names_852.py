@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from silkrein.analysis.analysis.graph import NetGraph
 from silkrein.analysis.analysis.impedance import find_diff_pairs as impedance_pairs
-from silkrein.analysis.analysis.layout_rules_derive import _looks_like_usb
+from silkrein.analysis.analysis.layout_rules_derive import _looks_like_usb, derive_layout_rules
 from silkrein.core.analysis import length_match
 from silkrein.core.authoring.diff_pair_coupling import class_pairs
 from silkrein.core.diff_pair_names import (
@@ -164,3 +164,25 @@ def test_the_reason_names_what_was_passed_over():
 def test_a_pcie_pair_does_not_get_the_usb_impedance(pos, neg, usb):
     """``PCIE_TX_DP`` has a ``DP`` in it; now that it pairs, it must not get USB's 90 ohm."""
     assert _looks_like_usb(pos, neg) is usb
+
+
+@pytest.mark.parametrize(("a", "b", "far", "classes"), [
+    ("USB_DP", "USB_DM", ("Net-(U1-PA12{slash}USB_DP)", "Net-(U1-PA11{slash}USB_DM)"),
+     ("DiffPair_USB", "DiffPair_USB")),
+    ("ETH_TXP", "ETH_TXN", ("Net-(U1-PA12{slash}ETH_TXP)", "Net-(U1-PA11{slash}ETH_TXN)"),
+     ("DiffPair", "DiffPair")),
+    # an LPC11U24's pull-up switch and an amplifier's output: the resistor is no series one
+    ("USB_DP", "USB_DM", ("USB_CONN", "OA"), ("DiffPair", "DiffPair"))])
+def test_a_line_keeps_its_class_behind_a_series_resistor(a, b, far, classes):
+    """The MCU's side is named after two different pins, so it is no pair by name."""
+    nets = {a: ("J1", "R1"), far[0]: ("R1", "U1"), b: ("J1", "R2"), far[1]: ("R2", "U1")}
+    graph = NetGraph.from_describe({
+        "components": [{"ref": ref} for ref in ("J1", "R1", "R2", "U1")],
+        "nets": [{"code": str(i), "name": net, "nodes": [
+            {"ref": ref, "pin": str(i), "pintype": "passive"} for ref in refs]}
+            for i, (net, refs) in enumerate(nets.items(), 1)]})
+    assert find_diff_pairs(far) == []
+    annotate.annotate(graph)
+    given = {x.pattern: x.netclass for x in derive_layout_rules(graph).assignments}
+    near = "DiffPair_USB" if a == "USB_DP" else "DiffPair"
+    assert (given[a], given[b], *(given[n] for n in far)) == (near, near, *classes)

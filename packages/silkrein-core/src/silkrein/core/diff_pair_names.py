@@ -134,7 +134,7 @@ def no_pair_reason(net_names: Iterable[str], why: str = "no differential pair re
         said.append(f"Nets that look like one half: {_some(legs)}")
     if unsure:
         said.append(f"Not taken for a pair: {_some(unsure)}")
-    return ". ".join([*said, "Pass groups=[...] or name the pair in the spec"])
+    return ". ".join([*said, "Pass groups=[...]"])
 
 
 def _some(items: list[str], most: int = 6) -> str:

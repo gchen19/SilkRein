@@ -197,7 +197,7 @@ def derive_layout_rules(
                 counts["power"] += 1
         elif tags.signal_class == "diff_pair":
             partner = tags.diff_partner or ""
-            if _looks_like_usb(net_name, partner):
+            if any(_looks_like_usb(*pair) for pair in _pairs_of_line(graph, net_name)):
                 cls = DIFF_PAIR_USB_CLASS
                 why = f"USB diff pair (partner: {partner}) — 90Ω controlled impedance"
                 counts["diff_pair_usb"] += 1
@@ -285,12 +285,27 @@ def _current_replaces_pair(net_name: str, pair_cls: NetClassDefinition,
 #: ``USB_DATA0+`` and ``USB_D_CONN_P``. Not the ``TD`` of an Ethernet ``TDP`` (#852).
 _USB_LINE = re.compile(rf"{USB_DATA}$")
 _USB_NAMED_LINE = re.compile(rf"{USB_DATA}(?:(?:ATA)?\d*_?|_(?!TX|RX|CLK)[A-Z0-9]+_)$")
+_USB_LEG = re.compile(rf"{USB_DATA}_?[-+PMN]", re.IGNORECASE)
 #: The line is the whole name of the net or of KiCad's pin: ``DP``, ``Net-(U6-DP1)``.
 _USB_ALONE = re.compile(rf"(?:^|\(.*-){USB_DATA}$")
 #: ``PCIE_TX_DP`` and ``ETH_D+`` have a data line's name in them and are not USB (#852).
 _OTHER_INTERFACE = re.compile(
     r"PCIE|PE[TR][PN]?\d|SATA|HDMI|TMDS|LVDS|MIPI|[CD]SI|CAM\d*_|ETH|MDI|TRD|SGMII|XAUI|[TR]X\d*_D|"
     r"CLK|LANE|RS-?4(?:85|22)", re.IGNORECASE)
+
+
+def _pairs_of_line(graph: NetGraph, net_name: str) -> list[tuple[str, str]]:
+    """The net and its partner. A net that has its class from the other side of a series
+    resistor has no partner of its own: the pairs on that side, if its name says that it is
+    the data line (``PA12/USB_DP``) and not a pull-up's switch or an amplifier's feedback."""
+    tags = graph.net_tags[net_name]
+    if tags.diff_partner:
+        return [(net_name, tags.diff_partner)]
+    group = tags.logical_signal_group
+    if not _USB_LEG.search(net_name):
+        return []
+    return [(name, t.diff_partner) for name, t in sorted(graph.net_tags.items())
+            if group and t.logical_signal_group == group and t.diff_partner]
 
 
 def _looks_like_usb(name_a: str, name_b: str) -> bool:
