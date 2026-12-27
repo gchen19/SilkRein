@@ -171,8 +171,9 @@ _ASKED = [{"field": "gain_bandwidth_hz", "op": ">=", "value": 1, "unit": "MHz"},
           {"field": "slew_rate_v_per_us", "op": ">=", "value": 1, "unit": "V/us"}]
 
 #: THE request shape: what goes to DigiKey for ``_ASKED`` once ``_OPTIONS`` were read. It
-#: follows the published v4 schema and was never confirmed by a live call. When one shows
-#: that a name is wrong, correct it here and in the code that this then fails on.
+#: follows the published v4 schema, and a live LDO search took a request of this shape
+#: (#886). When one shows that a name is wrong, correct it here and in the code that this
+#: then fails on.
 SEARCH_URL = "https://api.digikey.com/products/v4/search/keyword"
 FILTER_REQUEST = {
     "ParameterFilterRequest": {

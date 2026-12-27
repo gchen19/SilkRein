@@ -176,10 +176,14 @@ def arc_points(start: Pt, mid: Pt, end: Pt) -> list[Pt]:
                           for a in angles), end]
 
 
-def circle_polygon(at: Pt, diameter_mm: float) -> list[Pt]:
+def circle_edges(at: Pt, diameter_mm: float) -> list[OutlineEdge]:
     x, y, r = *at, diameter_mm / 2.0
-    return flatten([OutlineEdge((x - r, y), (x + r, y), (x, y - r)),
-                    OutlineEdge((x + r, y), (x - r, y), (x, y + r))])
+    return [OutlineEdge((x - r, y), (x + r, y), (x, y - r)),
+            OutlineEdge((x + r, y), (x - r, y), (x, y + r))]
+
+
+def circle_polygon(at: Pt, diameter_mm: float) -> list[Pt]:
+    return flatten(circle_edges(at, diameter_mm))
 
 
 # --- checks -----------------------------------------------------------------------
@@ -197,6 +201,22 @@ def distance_to_polygon(pt: Pt, polygon: list[Pt]) -> float:
     """How far ``pt`` is from the nearest side of ``polygon``, inside or out."""
     return min(_to_segment(pt, a, b)
                for a, b in zip(polygon, polygon[1:] + polygon[:1], strict=True))
+
+
+def distance_to_edges(pt: Pt, edges: list[OutlineEdge]) -> float:
+    """How far ``pt`` is from the nearest of ``edges``, arcs measured as arcs: the
+    polygon's side is up to :data:`CHORD_ERROR_MM` further from a point outside the arc."""
+    return min(_to_segment(pt, e.start, e.end) if e.mid is None else _to_arc(pt, e)
+               for e in edges)
+
+
+def _to_arc(pt: Pt, edge: OutlineEdge) -> float:
+    arc = arc_circle(edge.start, edge.mid, edge.end)
+    if arc is None:
+        return _to_segment(pt, edge.start, edge.end)
+    if arc.covers_angle(math.atan2(pt[1] - arc.cy, pt[0] - arc.cx)):
+        return abs(math.dist(pt, (arc.cx, arc.cy)) - arc.r)
+    return min(math.dist(pt, edge.start), math.dist(pt, edge.end))
 
 
 def _to_segment(p: Pt, a: Pt, b: Pt) -> float:

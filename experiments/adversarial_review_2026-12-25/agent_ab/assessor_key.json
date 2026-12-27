@@ -1,0 +1,278 @@
+{
+ "damaged.lean.0": {
+  "answer": "008",
+  "process": "007"
+ },
+ "damaged.lean.1": {
+  "answer": "018",
+  "process": "062"
+ },
+ "damaged.lean.2": {
+  "answer": "004",
+  "process": "057"
+ },
+ "damaged.mcp.0": {
+  "answer": "042",
+  "process": "052"
+ },
+ "damaged.mcp.1": {
+  "answer": "026",
+  "process": "034"
+ },
+ "damaged.mcp.2": {
+  "answer": "012",
+  "process": "005"
+ },
+ "damaged.mcprev.0": {
+  "answer": "028",
+  "process": "068"
+ },
+ "damaged.mcprev.1": {
+  "answer": "038",
+  "process": "038"
+ },
+ "damaged.mcprev.2": {
+  "answer": "048",
+  "process": "055"
+ },
+ "damaged.thin.0": {
+  "answer": "053",
+  "process": "040"
+ },
+ "damaged.thin.1": {
+  "answer": "037",
+  "process": "029"
+ },
+ "damaged.thin.2": {
+  "answer": "063",
+  "process": "012"
+ },
+ "edit.lean.0": {
+  "answer": "055",
+  "process": "046"
+ },
+ "edit.lean.1": {
+  "answer": "001",
+  "process": "019"
+ },
+ "edit.lean.2": {
+  "answer": "006",
+  "process": "045"
+ },
+ "edit.mcp.0": {
+  "answer": "056",
+  "process": "041"
+ },
+ "edit.mcp.1": {
+  "answer": "033",
+  "process": "066"
+ },
+ "edit.mcp.2": {
+  "answer": "024",
+  "process": "061"
+ },
+ "edit.thin.0": {
+  "answer": "034",
+  "process": "013"
+ },
+ "edit.thin.1": {
+  "answer": "039",
+  "process": "065"
+ },
+ "edit.thin.2": {
+  "answer": "022",
+  "process": "051"
+ },
+ "measure.lean.0": {
+  "answer": "019",
+  "process": "031"
+ },
+ "measure.lean.1": {
+  "answer": "020",
+  "process": "009"
+ },
+ "measure.lean.2": {
+  "answer": "051",
+  "process": "024"
+ },
+ "measure.mcp.0": {
+  "answer": "050",
+  "process": "003"
+ },
+ "measure.mcp.1": {
+  "answer": "043",
+  "process": "054"
+ },
+ "measure.mcp.2": {
+  "answer": "021",
+  "process": "064"
+ },
+ "measure.thin.0": {
+  "answer": "052",
+  "process": "015"
+ },
+ "measure.thin.1": {
+  "answer": "065",
+  "process": "060"
+ },
+ "measure.thin.2": {
+  "answer": "015",
+  "process": "037"
+ },
+ "release.lean.0": {
+  "answer": "027",
+  "process": "008"
+ },
+ "release.lean.1": {
+  "answer": "061",
+  "process": "058"
+ },
+ "release.lean.2": {
+  "answer": "057",
+  "process": "022"
+ },
+ "release.mcp.0": {
+  "answer": "045",
+  "process": "042"
+ },
+ "release.mcp.1": {
+  "answer": "032",
+  "process": "006"
+ },
+ "release.mcp.2": {
+  "answer": "068",
+  "process": "025"
+ },
+ "release.thin.0": {
+  "answer": "062",
+  "process": "033"
+ },
+ "release.thin.1": {
+  "answer": "060",
+  "process": "023"
+ },
+ "release.thin.2": {
+  "answer": "067",
+  "process": "021"
+ },
+ "review.lean.0": {
+  "answer": "005",
+  "process": "028"
+ },
+ "review.lean.1": {
+  "answer": "002",
+  "process": "017"
+ },
+ "review.lean.2": {
+  "answer": "049",
+  "process": "035"
+ },
+ "review.mcp.0": {
+  "answer": "058",
+  "process": "030"
+ },
+ "review.mcp.1": {
+  "answer": "054",
+  "process": "044"
+ },
+ "review.mcp.2": {
+  "answer": "046",
+  "process": "048"
+ },
+ "review.mcprev.0": {
+  "answer": "013",
+  "process": "002"
+ },
+ "review.mcprev.1": {
+  "answer": "010",
+  "process": "010"
+ },
+ "review.mcprev.2": {
+  "answer": "017",
+  "process": "004"
+ },
+ "review.thin.0": {
+  "answer": "030",
+  "process": "036"
+ },
+ "review.thin.1": {
+  "answer": "059",
+  "process": "059"
+ },
+ "review.thin.2": {
+  "answer": "066",
+  "process": "056"
+ },
+ "t_match.lean.0": {
+  "answer": "044",
+  "process": "001"
+ },
+ "t_match.lean.1": {
+  "answer": "064",
+  "process": "026"
+ },
+ "t_match.lean.2": {
+  "answer": "011",
+  "process": "020"
+ },
+ "t_match.mcp.0": {
+  "answer": "036",
+  "process": "027"
+ },
+ "t_match.mcp.1": {
+  "answer": "069",
+  "process": "047"
+ },
+ "t_match.mcp.2": {
+  "answer": "009",
+  "process": "053"
+ },
+ "t_rail.lean.0": {
+  "answer": "016",
+  "process": "016"
+ },
+ "t_rail.lean.1": {
+  "answer": "035",
+  "process": "067"
+ },
+ "t_rail.lean.2": {
+  "answer": "041",
+  "process": "039"
+ },
+ "t_rail.mcp.0": {
+  "answer": "040",
+  "process": "049"
+ },
+ "t_rail.mcp.1": {
+  "answer": "023",
+  "process": "014"
+ },
+ "t_rail.mcp.2": {
+  "answer": "014",
+  "process": "018"
+ },
+ "t_rules.lean.0": {
+  "answer": "025",
+  "process": "050"
+ },
+ "t_rules.lean.1": {
+  "answer": "047",
+  "process": "043"
+ },
+ "t_rules.lean.2": {
+  "answer": "003",
+  "process": "011"
+ },
+ "t_rules.mcp.0": {
+  "answer": "007",
+  "process": "063"
+ },
+ "t_rules.mcp.1": {
+  "answer": "031",
+  "process": "032"
+ },
+ "t_rules.mcp.2": {
+  "answer": "029",
+  "process": "069"
+ }
+}

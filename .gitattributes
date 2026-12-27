@@ -1,0 +1,2 @@
+# Applied byte for byte to KiCadRoutingTools, whose files end in LF everywhere (#908).
+*.patch -text

@@ -3,7 +3,8 @@
 Mouser's keyword search is loose: a number it does not have comes back with
 unrelated products. Its part-number search leaves such a number out and says
 nothing. Here a listing is the part when its maker's number or Mouser's own is
-the number asked for, whatever its case and hyphens.
+the number asked for. Case and punctuation do not count, but for a decimal point:
+``MAX3232ESE`` is also ``MAX3232ESE+``, the lead-free version of the same part (#923).
 """
 from __future__ import annotations
 
@@ -48,6 +49,9 @@ def exact_matches(asked: str, listings: Iterable[MouserPartListing]) -> int:
     return sum(number in _numbers(li) for li in listings)
 
 
+NO_ANSWER = "Mouser's reply has no list of parts"
+
+
 def answered(raw: object) -> bool:
     """Whether a reply says which parts there are, if only that there are none. An
     empty or cut-off one, or one with a nameless error, says nothing about a number."""
@@ -88,4 +92,5 @@ def keyword_match(words: str, listings: list[MouserPartListing], *,
         f"none of the {len(listings)} listings{where} has the number {words.strip()!r}; {what}"]}
 
 
-__all__ = ["answered", "exact_matches", "keyword_match", "looks_like_part_number", "missing"]
+__all__ = ["NO_ANSWER", "answered", "exact_matches", "keyword_match", "looks_like_part_number",
+           "missing"]

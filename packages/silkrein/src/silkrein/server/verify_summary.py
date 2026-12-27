@@ -74,6 +74,35 @@ def _pick(row: dict, *keys: str) -> dict:
     return {k: row[k] for k in keys if row.get(k) not in (None, "")}
 
 
+# --- what the bring-up checks find to look at ----------------------------------
+
+def dependencies(causality) -> int:
+    """How many parts make a rail or drive an enable / reset pin. With none, every part
+    simply waits for its supply: nothing to order, and no path a cycle could take."""
+    return sum(d.get("kind") in ("derive", "enable")
+               for _u, _v, d in causality.graph.edges(data=True))
+
+
+def control_pins(graph, enable_tree: dict) -> int:
+    """How many enable / reset pins were recognised, by name or by what holds them."""
+    from silkrein.analysis.analysis.held_pins import BUCKETS
+    pins = {key for key, t in graph.pin_tags.items()
+            if t.function in ("enable", "reset") and graph.net_of(*key) is not None}
+    return len(pins | {(r["target"], r["target_pin"]) for k in BUCKETS for r in enable_tree[k]})
+
+
+def supplied_parts(graph) -> dict[str, dict]:
+    """The parts with a supply pin on a rail of known voltage, without the protection parts,
+    which ``check_voltage_mismatch`` leaves out; comparing takes two."""
+    from silkrein.analysis.analysis.checks import (
+        _primary_power_rail_per_component,
+        _protection_parts,
+    )
+    left_out = _protection_parts(graph)
+    return {ref: rail for ref, rail in _primary_power_rail_per_component(graph).items()
+            if ref not in left_out}
+
+
 # --- bring-up ------------------------------------------------------------------
 
 class _Board:
@@ -93,11 +122,7 @@ class _Board:
         self.enable = build_enable_tree(self.graph, causality=self.causality)
 
     def has_dependency(self) -> bool:
-        """True when some part makes a rail or drives an enable / reset pin. With
-        neither, every part simply waits for its supply: nothing to order, and no
-        path a cycle could take."""
-        return any(d.get("kind") in ("derive", "enable")
-                   for _u, _v, d in self.causality.graph.edges(data=True))
+        return dependencies(self.causality) > 0
 
 
 _NO_DEPENDENCY = "no regulator and no driven enable or reset pin recognised"
@@ -155,16 +180,13 @@ def _power_cycles(b: _Board) -> dict:
 
 def _floating(b: _Board) -> dict:
     from silkrein.analysis.analysis import check_floating_control_pins
-    from silkrein.analysis.analysis.held_pins import BUCKETS
-    pins = {key for key, t in b.graph.pin_tags.items()
-            if t.function in ("enable", "reset") and b.graph.net_of(*key) is not None}
-    pins |= {(r["target"], r["target_pin"]) for k in BUCKETS for r in b.enable[k]}
+    pins = control_pins(b.graph, b.enable)
     if not pins:
         return _not_assessed("no enable or reset pin recognised by pin name")
     rep = check_floating_control_pins(b.graph, enable_tree_result=b.enable)
     rows = [_pick(v, "severity", "kind", "ref", "pin", "function", "net", "held_by")
             for v in sorted(rep["violations"], key=lambda v: v["severity"] != "error")]
-    return _with_open_pins(_verdict(rep["violation_count"], rows, control_pins=len(pins),
+    return _with_open_pins(_verdict(rep["violation_count"], rows, control_pins=pins,
                                     suppressed=rep["suppressed_count"]), rep)
 
 
@@ -183,8 +205,7 @@ def _undecided_reason(unsure: list[dict]) -> str:
 
 def _voltage(b: _Board) -> dict:
     from silkrein.analysis.analysis import check_voltage_mismatch
-    from silkrein.analysis.analysis.checks import _primary_power_rail_per_component
-    rails = _primary_power_rail_per_component(b.graph)
+    rails = supplied_parts(b.graph)
     if len(rails) < 2:
         return _not_assessed(f"{len(rails)} part(s) with a supply pin on a rail of known "
                              "voltage; two are needed to compare")

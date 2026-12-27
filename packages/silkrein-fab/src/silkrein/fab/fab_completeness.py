@@ -1,6 +1,6 @@
 """#468 — is an exported fab package complete for the board it came from?
 
-Four questions a fab or an assembler would otherwise answer for you, late:
+Five questions a fab or an assembler would otherwise answer for you, late:
 
 * **layers** — every fab layer the board USES (copper, mask, paste, silkscreen,
   outline) has a gerber. "Uses" is read from the items on it — pads (with
@@ -14,6 +14,8 @@ Four questions a fab or an assembler would otherwise answer for you, late:
   no part the BOM marks DNP is placed.
 * **pnp_vs_board** — every placement row's X, Y, side and rotation are its
   footprint's, on the origin the gerbers are on (:mod:`.fab_placement`, #707).
+* **features_on_board** — every fiducial, mounting hole, test point and mouse bite is
+  inside the board outline, which KiCad's DRC does not check (#901).
 
 Nothing here writes a file or re-derives a verdict the called checks own.
 """
@@ -215,6 +217,7 @@ def check_fab_package(pcb: str | Path, fab_dir: str | Path) -> dict:
     ``pcb``. ``{ok, checks: [{name, ok, ...}], errors}``."""
     from silkrein.fab.fab_placement import placement_checks
     from silkrein.fab.gerber_inspect import diff_gerbers_vs_pcb
+    from silkrein.layout.authoring.pcb.feature_outline import features_on_board
     d = Path(fab_dir)
     if not d.is_dir():
         return {"ok": False, "checks": [], "errors": [f"no such directory: {d}"]}
@@ -225,5 +228,6 @@ def check_fab_package(pcb: str | Path, fab_dir: str | Path) -> dict:
                for c in diff["checks"]]
     checks.append(pnp_bom_check(d))
     checks += placement_checks(pcb, _find(d, _POS_NAMES, "*pos*.csv"), diff["checks"])
+    checks.append({"name": "features_on_board", **features_on_board(pcb)})
     return {"ok": not diff["errors"] and all(c["ok"] for c in checks),
             "checks": checks, "errors": diff["errors"], "degraded": diff["degraded"]}

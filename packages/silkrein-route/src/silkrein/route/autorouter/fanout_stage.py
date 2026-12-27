@@ -12,7 +12,7 @@ What it does, per part:
   board pours rather than being excluded by name. An inner layer the board's
   layer table declares ``power`` is forbidden too, poured or not (SR-3033).
 * **perimeter fine-pitch** (``mode="perimeter"`` / ``"all"``) → the existing
-  ``qfp_dogbone_fanout.py`` pre-pass (:func:`fanout_prepass.generate_fanout`),
+  ``krt_tools/qfp_dogbone_fanout.py`` pre-pass (:func:`fanout_prepass.generate_fanout`),
   restricted to parts that are not area arrays.
 
 **The legality oracle is ``report_bga_escape`` (SR-2550), not the fanout tool.**
@@ -21,6 +21,15 @@ arithmetic (:func:`bga_escape.via_site_checker`) at the size it would be
 stamped at, and the vias kept are checked against each other for hole-to-hole
 and copper spacing. A via that does not fit is not stamped, the escape copper
 hanging off it goes with it, and the ball's row names the binding rule.
+
+**A supply ball KRT gave no plane drop** (#908). With ``escape_method="auto"``
+KRT picks the engine that drops the fewest signal balls, before it lays the
+plane drops; since 0.25.0 it can keep the channel result with escape tracks
+under supply balls, and leaves those drops to a later plane tap. The stage has
+no later tap, so with via-in-pad consent it also runs the under-pad engine and
+stamps the result the oracle escapes more balls of. The part's entry says so in
+``under_pad_retry``, with the balls only the other result escaped (``given_up``).
+
 An escape track is also judged against every other part's pad on its layer
 (SR-2925: a decoupler under the array on the other side).
 
@@ -51,14 +60,19 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 from collections import Counter, defaultdict
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
+from silkrein.core.authoring.hole_room import pad_hole_need
 from silkrein.core.drc import stage_design_rules
+from silkrein.core.keepout_zone_flags import shut_areas
 from silkrein.core.run_report import timed_out
 
-from .fanout_caps import _on_layer, _pad_gap, connect_backside_caps
+from .fanout_caps import _on_layer, _pad_gap, connect_backside_caps, pad_hole_misfit
+from .fanout_hole_room import refused_warning
 from .fanout_prepass import (
     FanoutCopper,
     _net_id_to_name,
@@ -174,14 +188,21 @@ def _in_field(arr: dict, pitch: float, at) -> bool:
 
 
 def _judge_vias(ref: str, vias: list[dict], check, arr: dict, pitch: float, *,
-                consent: bool, permitted, fab_profile, kept_before: list[dict]) -> None:
-    """Set ``v["verdict"]`` on every via: ``None`` = stamp it, else the refusal."""
+                consent: bool, permitted, fab_profile, kept_before: list[dict],
+                pads=()) -> None:
+    """Set ``v["verdict"]`` on every via: ``None`` = stamp it, else the refusal.
+    ``pads`` are the board's: a via anywhere is held to their holes (#896), one in the
+    ball field to the rest of the site arithmetic too."""
     floors = check.floors
     for v in vias:
         v["in_field"] = _in_field(arr, pitch, v["at"])
         v["in_pad"], v["verdict"] = False, None
+        bad = pad_hole_misfit(pads, floors, v["net"], v["at"], v["size"], v["drill"])
+        if bad is not None:
+            margin = bad.pop("margin_mm")
+            v["verdict"] = {"reason": "does_not_fit", "binding": bad, "margin_mm": margin}
         if not v["in_field"]:
-            continue                       # beyond the field: KiCad's DRC is the only judge
+            continue                       # beyond the field: KiCad's DRC judges the rest
         got = check(ref, v["net"], v["at"][0], v["at"][1], v["size"], v["drill"])
         v["in_pad"], v["on_pad"] = bool(got["in_pad"]), got.get("pad")
         if not got["fits"]:
@@ -263,6 +284,13 @@ def _judge_segments(ref: str, segs: list[dict], vias: list[dict], check, arr: di
             need = clearance(s["net"], str(board.net_class(pad.net).get("name", "Default")))
             if gap < need - 1e-6 and (worst is None or gap - need < worst[0]):
                 worst = (gap - need, {"rule": "clearance", "need_mm": round(need, 4),
+                                      "actual_mm": round(gap, 4), "against": pad.name})
+            if not pad.hole:
+                continue
+            rule, need = pad_hole_need(floors, pad.kind, pad.drill_mm)
+            gap = pad.hole.track_gap(s["start"], s["end"]) - half
+            if gap < need - 1e-6 and (worst is None or gap - need < worst[0]):
+                worst = (gap - need, {"rule": rule, "need_mm": round(need, 4),
                                       "actual_mm": round(gap, 4), "against": pad.name})
         for v in foreign:
             if v["net"] == s["net"]:
@@ -377,7 +405,8 @@ def _judge_part(entry: dict, part: dict, arr: dict, out_text: str, in_text: str,
     vias = [v for u, v in _parse_vias(out_text, names).items()
             if u not in seen_v and v["net"]]
     _judge_vias(ref, vias, check, arr, part["pitch_mm"], consent=consent,
-                permitted=permitted, fab_profile=fab_profile, kept_before=kept_vias)
+                permitted=permitted, fab_profile=fab_profile, kept_before=kept_vias,
+                pads=board.pads)
     _judge_segments(ref, segs, vias, check, arr, board)
     comps = _components(segs, vias)
     keep_s: list[dict] = []
@@ -489,6 +518,94 @@ def _repair_part(entry: dict, part: dict, arr: dict, kept: tuple, in_text: str,
     return j
 
 
+@dataclass
+class _KrtFan:
+    """What every ``bga_fanout`` run of one stage call shares."""
+
+    kpy: str
+    script: Path
+    rules: dict
+    copper_layers: list[str]
+    plane_layers: list[str]
+    plan: dict
+    id2name: dict
+    check: object
+    board: object
+    consent: bool
+    fab_profile: object
+
+    def run(self, base: dict, part: dict, arr: dict, work: Path, method: str,
+            timeout_s: float, kept_vias: list[dict]) -> tuple[dict, tuple, list[str]]:
+        """Run KRT on ``work`` with ``method``, judge and repair its copper:
+        ``(entry, (segments, vias) to stamp, warnings)``. ``base`` holds the
+        entry's fields known before the run; a run that failed has
+        ``ok: False`` and no copper."""
+        ref, entry = part["ref"], dict(base, escape_method=method)
+        permitted = part["nominal"][next(iter(part["nominal"]))]["via_in_pad"]["permitted"]
+        in_pad_ok = self.consent and permitted is not False
+        warnings: list[str] = []
+        with tempfile.TemporaryDirectory(prefix="step_", dir=work.parent) as td:
+            out = Path(td) / work.name
+            cmd = _krt_cmd(self.kpy, self.script, work, out, ref, self.rules,
+                           self.copper_layers, self.plane_layers, self.plan, method, in_pad_ok)
+            try:
+                proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True,
+                                      text=True, timeout=timeout_s, check=False)
+            except subprocess.TimeoutExpired:
+                entry.update(ok=False, reason=f"bga_fanout timed out after {timeout_s:g} s",
+                             rows=[])
+                return entry, ([], []), warnings
+            if proc.returncode != 0 or not out.exists():
+                entry.update(ok=False, reason=f"bga_fanout exited {proc.returncode}",
+                             stderr=proc.stderr[-1500:], rows=[])
+                return entry, ([], []), warnings
+            out_text = out.read_text()
+        in_text = work.read_text()
+        kept = _judge_part(entry, part, arr, out_text, in_text, self.id2name, self.check,
+                           self.board, consent=self.consent, permitted=permitted,
+                           fab_profile=self.fab_profile, kept_vias=kept_vias,
+                           warnings=warnings)
+        if in_pad_ok:
+            kept = _repair_part(entry, part, arr, kept, in_text, self.id2name, self.check,
+                                self.board, self.rules, self.copper_layers, self.plane_layers,
+                                permitted=permitted, fab_profile=self.fab_profile,
+                                kept_vias=kept_vias)
+        entry["krt"] = _krt_summary(proc.stdout)
+        return entry, kept, warnings
+
+    def fan(self, base: dict, part: dict, arr: dict, work: Path, method: str,
+            timeout_s: float, kept_vias: list[dict]) -> tuple[dict, tuple, list[str]]:
+        """:meth:`run`, and once more with the under-pad engine when KRT's own
+        choice left supply balls without a drop (module docstring). Both runs
+        together get ``timeout_s``."""
+        t0 = time.monotonic()
+        first = self.run(base, part, arr, work, method, timeout_s, kept_vias)
+        entry = first[0]
+        failed = ((entry.get("krt") or {}).get("plane_drop") or {}).get("failed") or 0
+        if (method != "auto" or not failed or not entry["ok"]
+                or not entry["via_in_pad"]["consented"]
+                or entry["via_in_pad"]["permitted"] is False
+                or entry["escaped"] == entry["balls_to_escape"]):
+            return first
+        left = timeout_s - (time.monotonic() - t0)
+        retry = {"plane_drops_failed": failed, "escaped_before": entry["escaped"]}
+        if left <= 0:
+            entry["under_pad_retry"] = dict(retry, kept=False, reason="no time left")
+            return first
+        second = self.run(base, part, arr, work, "underpad", left, kept_vias)
+        other = second[0]
+        retry["escaped"] = other.get("escaped")
+        if not other["ok"]:
+            retry["reason"] = other["reason"]
+        best = second if other["ok"] and other["escaped"] > entry["escaped"] else first
+        if best is second:       # more balls in all, but it can give one up
+            now = {r["pad"] for r in other["rows"] if r["escaped"]}
+            retry["given_up"] = [r["pad"] for r in entry["rows"]
+                                 if r["escaped"] and r["pad"] not in now]
+        best[0]["under_pad_retry"] = dict(retry, kept=best is second)
+        return best
+
+
 def _fan_area_arrays(pcb: Path, report: dict, check, arrays: dict, board, *, refs,
                      consent: bool, fab_profile, method: str, timeout_s: float,
                      warnings: list[str]) -> tuple[list[dict], list[dict], list[dict]]:
@@ -508,44 +625,28 @@ def _fan_area_arrays(pcb: Path, report: dict, check, arrays: dict, board, *, ref
         work = Path(td) / pcb.name
         shutil.copy(pcb, work)
         stage_design_rules(work, rules_from=pcb, exts=(".kicad_pro",))
-        for n, part in enumerate(p for p in report["parts"] if p["ref"] in refs):
+        shut_areas(work, rules_from=pcb)               # only the escape copper comes back
+        text = work.read_text()                        # every part's board starts from it shut
+        for part in (p for p in report["parts"] if p["ref"] in refs):
             ref, arr = part["ref"], arrays[part["ref"]]
-            permitted = part["nominal"][next(iter(part["nominal"]))]["via_in_pad"]["permitted"]
-            in_pad_ok = consent and permitted is not False
-            entry = {"ref": ref, "footprint": part["footprint"], "kind": "area_array",
-                     "tool": "krt bga_fanout", "escape_method": method,
-                     "pitch_mm": part["pitch_mm"], "pad_mm": part["pad_mm"],
-                     "planned_by_method": part["by_method"], "plane_net_layers": plan,
-                     "no_escape_layers": plane_layers, "rules": rules}
-            entries.append(entry)
+            base = {"ref": ref, "footprint": part["footprint"], "kind": "area_array",
+                    "tool": "krt bga_fanout", "escape_method": method,
+                    "pitch_mm": part["pitch_mm"], "pad_mm": part["pad_mm"],
+                    "planned_by_method": part["by_method"], "plane_net_layers": plan,
+                    "no_escape_layers": plane_layers, "rules": rules}
             if script is None or kpy is None:
-                entry.update(ok=False, reason=f"KRT checkout {kdir} has no bga_fanout.py or "
-                             "no venv python (run .github/provision_krt.py)", rows=[])
+                entries.append(dict(
+                    base, ok=False, rows=[],
+                    reason=f"KRT checkout {kdir} has no bga_fanout.py or "
+                    "no venv python (run .github/provision_krt.py)"))
                 continue
-            out = Path(td) / f"step{n}" / pcb.name
-            out.parent.mkdir()
-            cmd = _krt_cmd(kpy, script, work, out, ref, rules, copper_layers, plane_layers,
-                           plan, method, in_pad_ok)
-            try:
-                proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True,
-                                      text=True, timeout=timeout_s, check=False)
-            except subprocess.TimeoutExpired:
-                entry.update(ok=False, reason=f"bga_fanout timed out after {timeout_s:g} s",
-                             rows=[])
+            krt = _KrtFan(kpy, script, rules, copper_layers, plane_layers, plan, id2name,
+                          check, board, consent, fab_profile)
+            entry, kept, warned = krt.fan(base, part, arr, work, method, timeout_s, keep_v)
+            entries.append(entry)
+            warnings += warned
+            if not entry["ok"]:
                 continue
-            if proc.returncode != 0 or not out.exists():
-                entry.update(ok=False, reason=f"bga_fanout exited {proc.returncode}",
-                             stderr=proc.stderr[-1500:], rows=[])
-                continue
-            kept = _judge_part(entry, part, arr, out.read_text(), work.read_text(), id2name,
-                               check, board, consent=consent, permitted=permitted,
-                               fab_profile=fab_profile, kept_vias=keep_v, warnings=warnings)
-            if in_pad_ok:
-                kept = _repair_part(entry, part, arr, kept, work.read_text(), id2name, check,
-                                    board, rules, copper_layers, plane_layers,
-                                    permitted=permitted, fab_profile=fab_profile,
-                                    kept_vias=keep_v)
-            entry["krt"] = _krt_summary(proc.stdout)
             keep_s += kept[0]
             keep_v += kept[1]
             # the next part fans a board that carries only what was kept
@@ -676,6 +777,7 @@ def fanout_board(
     if mode in ("perimeter", "all"):
         entry, p_segs, p_vias = _fan_perimeter(pcb, board, array_refs, parts, timeout_s)
         entries.append(entry)
+        warnings += refused_warning(entry.get("refused_for_hole_room"))
         segs += p_segs
         vias += p_vias
     copper = FanoutCopper(segments=segs, vias=vias)

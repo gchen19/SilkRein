@@ -17,6 +17,9 @@ per tree and shares the rest:
    resolved KRT *is* the pinned submodule at the pinned sha. The artifacts
    the later steps leave in it go into its ``info/exclude`` (SR-2038), so a
    provisioned submodule stays clean and `git status` does not read it as work.
+   **Patches** — then SilkRein's engine changes go on top of the official KRT
+   (``krt_patches`` in silkrein-route, #908); a move of the pin takes them off
+   first. A file edited by hand on top of them is refused, not overwritten.
 2. **Deps venv** — one shared venv per ``(python cache_tag, requirements.txt
    hash)`` under the cache root, checked with the imports KRT's
    ``startup_checks`` actually makes (``import scipy`` is not a deps check,
@@ -52,9 +55,11 @@ import argparse
 import contextlib
 import fcntl
 import hashlib
+import importlib.util
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -64,6 +69,8 @@ import time
 from pathlib import Path
 
 SUBMODULE_REL = "references/KiCadRoutingTools"
+KRT_PATCHES_REL = ("packages/silkrein-route/src/silkrein/route/autorouter/"
+                   "krt_patches/__init__.py")
 FIXTURE_PCB_REL = "kicad_mcp/examples/phase15_placement/buck_global.kicad_pcb"
 
 #: The imports KRT's ``py_router/startup_checks.check_python_dependencies``
@@ -75,7 +82,12 @@ FIXTURE_PCB_REL = "kicad_mcp/examples/phase15_placement/buck_global.kicad_pcb"
 #: Pillow line passed the three-import probe and was never repaired.
 DEPS_PROBE = ("from numpy import asarray; from scipy.optimize import linear_sum_assignment; "
               "from shapely.geometry import Polygon; from PIL import Image")
-FALLBACK_REQUIREMENTS = "numpy>=1.21.0\nscipy>=1.7.0\nshapely>=1.8.0\nPillow\n"
+#: For a pin without a requirements.txt: the floors KRT 0.25.0 lists (#908).
+FALLBACK_REQUIREMENTS = "numpy>=1.22.0\nscipy>=1.7.0\nshapely>=2.0\nPillow>=9.2.0\n"
+#: Listed by KRT 0.25 for its bus step (``awx/``) alone, which SilkRein never
+#: starts; its routing commands do not import it (#908). Left out, because it is
+#: a large download that nothing here would use.
+NOT_FOR_ROUTING = ("ortools",)
 
 #: What this script leaves inside the submodule's working tree (SR-2038), as
 #: ``info/exclude`` patterns anchored at the submodule root: the ``.venv``
@@ -88,6 +100,7 @@ PROVISIONED_ARTIFACTS = (
     "/.venv",
     "/.venv.broken-*",
     "/rust_router/grid_router.so",
+    "/.silkrein-patches.json",
 )
 
 EXIT_OK, EXIT_FAIL, EXIT_REFUSED = 0, 1, 2
@@ -183,29 +196,80 @@ def processes_using(path: Path) -> list[str]:
     return hits
 
 
+def refuse_if_in_use(sub: Path) -> None:
+    users = processes_using(sub)
+    if users:
+        raise Refused(f"{sub} is in use by running processes; not moving "
+                      "it from under them:\n  " + "\n  ".join(users))
+
+
 def ensure_submodule(repo_root: Path, sub: Path, pin: str) -> str:
     head = submodule_head(sub)
     if head == pin:
         return f"already at the pin {pin[:8]}"
     if head is not None:
+        refuse_if_in_use(sub)                # first: taking patches off is a change too
+        # Our own patches are not somebody's work: take them off before the move.
+        # Hand edits on top of them are, and krt_patches refuses those itself.
+        krt_patches = load_krt_patches(repo_root)
+        try:
+            krt_patches.unapply(sub)
+        except krt_patches.PatchError as exc:
+            raise Refused(str(exc)) from exc
         dirty = _git("status", "--porcelain", "--untracked-files=no", cwd=sub)
         if dirty:
             raise Refused(
                 f"{sub} is checked out at {head[:8]} (pin {pin[:8]}) with "
                 f"uncommitted changes — co-development in progress? Commit or "
                 f"move them, or use KICAD_ROUTING_TOOLS_DIR for a branch:\n{dirty}")
-        users = processes_using(sub)
-        if users:
-            raise Refused(f"{sub} is in use by running processes; not moving "
-                          "it from under them:\n  " + "\n  ".join(users))
-    _run(["git", "submodule", "update", "--init", "--", SUBMODULE_REL],
+    url = _git("config", "--file", ".gitmodules", "--get",
+               f"submodule.{SUBMODULE_REL}.url", cwd=repo_root)
+    if head is not None:
+        _git("remote", "set-url", "origin", url, cwd=sub)
+    # The address for this call only. ``git submodule sync`` would write it to the
+    # config that every worktree shares, and one still at an older pin (a commit of
+    # our former fork, #908) could then no longer fetch it.
+    _run(["git", "-c", f"submodule.{SUBMODULE_REL}.url={url}",
+          "submodule", "update", "--init", "--", SUBMODULE_REL],
          cwd=repo_root, timeout=900)
+    # Without the address git would record nothing, and a later plain
+    # ``git submodule update`` would skip the submodule and say nothing.
+    active = f"submodule.{SUBMODULE_REL}.active"
+    if _git("config", "--get", active, cwd=repo_root) is None:
+        _git("config", active, "true", cwd=repo_root)
     now = submodule_head(sub)
     if now != pin:
         raise ProvisionError(f"after `git submodule update` {sub} is at {now}, "
                              f"not the pin {pin}")
     return (f"checked out {pin[:8]}" if head is None
             else f"moved {head[:8]} -> {pin[:8]}")
+
+
+def load_krt_patches(repo_root: Path):
+    """``krt_patches`` of the tree being provisioned, by path: the interpreter's
+    installed silkrein may belong to another checkout."""
+    path = repo_root / KRT_PATCHES_REL
+    if not path.exists():                    # a tree from before the patches
+        path = Path(__file__).resolve().parents[1] / KRT_PATCHES_REL
+    spec = importlib.util.spec_from_file_location("silkrein_krt_patches", path)
+    if spec is None or spec.loader is None or not path.exists():
+        message = f"{path} is missing; this tree cannot patch KRT"
+        raise ProvisionError(message)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def ensure_patches(repo_root: Path, sub: Path) -> str:
+    """The pin is the official KRT; SilkRein's engine changes go on top (#908)."""
+    krt_patches = load_krt_patches(repo_root)
+    if krt_patches.status(sub)["state"] not in (krt_patches.APPLIED, krt_patches.NOT_NEEDED):
+        refuse_if_in_use(sub)
+    try:
+        return krt_patches.apply(sub)
+    except krt_patches.PatchError as exc:
+        kind = Refused if isinstance(exc, krt_patches.EditedError) else ProvisionError
+        raise kind(str(exc)) from exc
 
 
 def exclude_artifacts(sub: Path) -> str:
@@ -248,9 +312,17 @@ def deps_ok(python: Path) -> bool:
     return proc.returncode == 0
 
 
+def routing_requirements(text: str) -> str:
+    """``text`` without the :data:`NOT_FOR_ROUTING` packages. A file that names
+    none comes back unchanged, so its shared venv keeps its name."""
+    kept = [ln for ln in text.splitlines(keepends=True)
+            if re.split(r"[^\w.-]", ln.strip(), maxsplit=1)[0].lower() not in NOT_FOR_ROUTING]
+    return "".join(kept)
+
+
 def venv_key(sub: Path) -> tuple[str, str]:
     req = sub / "requirements.txt"
-    text = req.read_text() if req.exists() else FALLBACK_REQUIREMENTS
+    text = routing_requirements(req.read_text() if req.exists() else FALLBACK_REQUIREMENTS)
     digest = hashlib.sha256(text.encode()).hexdigest()[:12]
     return f"venv-{sys.implementation.cache_tag}-{digest}", text
 
@@ -480,8 +552,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         pin = gitlink_sha(repo_root)
         _log(f"tree {repo_root}  pin {pin[:12]}  cache {root}")
-        step("submodule", ensure_submodule, repo_root, sub, pin)
-        step("exclude", exclude_artifacts, sub)
+        with cache_lock(root):               # two runs on one tree take turns
+            step("submodule", ensure_submodule, repo_root, sub, pin)
+            step("exclude", exclude_artifacts, sub)
+            step("patches", ensure_patches, repo_root, sub)
         venv = step("deps venv", ensure_shared_venv, root, sub)
         step(".venv", link_venv, sub, venv)
         step("rust core", ensure_core, root, sub, sub / ".venv/bin/python")

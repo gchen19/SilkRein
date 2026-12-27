@@ -17,6 +17,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from silkrein.core.ignored_checks import ignored_fields
 from silkrein.server import verify_summary as vs
 
 PASS, FINDINGS, NOT_ASSESSED, FAILED = "pass", "findings", "not_assessed", "failed"
@@ -189,6 +190,15 @@ def with_gaps(out: dict, gaps: Iterable[tuple[str, str]], *, done: int,
         if not done:
             out.pop("findings", None)       # no zero that could read as a pass
     return out
+
+
+def with_ignored(out: dict, report: dict, design: Path) -> dict:
+    """The ERC or DRC row of ``design`` with the checks its project turned off or down. A
+    row that found no error is then ``partly_assessed``. A severity is not a waiver: it has no
+    name and no reason, so the row never says ``waived``."""
+    if not (ignored := ignored_fields(report, design)):
+        return out
+    return {**out, **ignored, "status": PARTLY if out["status"] == PASS else out["status"]}
 
 
 # --- what the caller hands in ------------------------------------------------------

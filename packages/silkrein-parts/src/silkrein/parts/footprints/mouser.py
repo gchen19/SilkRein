@@ -70,7 +70,7 @@ from urllib.request import Request, urlopen
 
 from silkrein.core.credentials import credential, missing_reason
 from silkrein.parts.footprints.backends import FootprintArtifact, FootprintQuery
-from silkrein.parts.footprints.mouser_match import answered, missing
+from silkrein.parts.footprints.mouser_match import NO_ANSWER, answered, missing
 from silkrein.parts.footprints.mouser_rate import (
     MAX_CALLS_PER_DAY,
     MAX_CALLS_PER_MINUTE,
@@ -430,6 +430,11 @@ def _response_errors(raw: dict) -> list[str]:
     return msgs
 
 
+def _search_errors(raw: dict) -> list[str]:
+    """What is wrong with the reply to a search, a missing list of parts included."""
+    return _response_errors(raw) or ([] if answered(raw) else [NO_ANSWER])
+
+
 # --- manufacturer ranking (ported from digikey, Mouser spellings) ----------
 #
 # Mouser also offers a server-side manufacturer filter, but it keys on a
@@ -639,7 +644,7 @@ class MouserBackend:
             # Redact: urllib errors can embed the apiKey-bearing URL (ToS §2).
             return ([], {"error": self._redact(str(exc))})
 
-        errors = _response_errors(raw)
+        errors = _search_errors(raw)
         if errors:
             return ([], {"error": self._redact("; ".join(errors))})
 
@@ -717,9 +722,7 @@ class MouserBackend:
                 errors.append(self._redact(str(exc)))
                 not_checked += chunk
                 continue
-            chunk_errors = _response_errors(raw)
-            if not chunk_errors and not answered(raw):
-                chunk_errors = ["Mouser's reply has no list of parts"]
+            chunk_errors = _search_errors(raw)
             if chunk_errors:
                 errors.append(self._redact("; ".join(chunk_errors)))
                 not_checked += chunk

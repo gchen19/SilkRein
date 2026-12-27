@@ -472,10 +472,10 @@ def test_route_length_matched_live(tmp_path):
     ok, reason = backend.available()
     if not ok:
         pytest.skip(f"KRT not available: {reason}")
-    # SR-1567 item 3: re-recorded at the pinned 0.22.0 — the only version this
-    # fixture + width was measured on.
+    # SR-1567 item 3: re-recorded at the pinned 0.22.0; #908: measured on 0.25.0.
+    # Those are the only versions this fixture + width was measured on.
     from tests.util.krt_calibration import krt_version_calibrated
-    krt_version_calibrated({(0, 22)}, what="length-matched DQ0/DQ1 meander")
+    krt_version_calibrated({(0, 22), (0, 25)}, what="length-matched DQ0/DQ1 meander")
     from kicad_mcp.authoring.pcb_writer import build_pcb
 
     # Two nets of deliberately different pad spans → the matcher must meander

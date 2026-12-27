@@ -9,9 +9,15 @@ pytest.importorskip("pypdf")
 from silkrein.parts.extraction.explicit_land import turn_extraction
 from silkrein.parts.extraction.extractor import SYSTEM_PROMPT
 from silkrein.parts.extraction.generate import build_footprint_from_extraction
-from silkrein.parts.extraction.land_pattern_check import CHECK_SYSTEM_PROMPT, _corrected
+from silkrein.parts.extraction.land_pattern_check import CHECK_SYSTEM_PROMPT, _apply
 from silkrein.parts.extraction.pad_frame import normalize_extraction
-from silkrein.parts.extraction.wire import WireExposedPad, WireGeometry, geometry_fields
+from silkrein.parts.extraction.wire import (
+    WireExposedPad,
+    WireGeometry,
+    WireLandPatternCheck,
+    WirePad,
+    geometry_fields,
+)
 from silkrein.parts.footprints import qfn, run_drc, save_to_pretty, soic
 from silkrein.parts.footprints.parse import parse_kicad_mod
 from silkrein.parts.footprints.validate import validate_footprint
@@ -71,17 +77,45 @@ def test_both_prompts_say_that_the_size_is_the_copper():
         assert "solder mask defined" in prompt
 
 
+def _check(opening, size=(2.95, 4.9), first=(2.71, 3.4)):
+    """The result of a check pass that answers ``opening`` for the LMR33630's pad."""
+    original = truth_extraction("LMR33630ADDAR")
+    original.exposed_pad.mask_opening_mm = list(first) if first else None
+    reply = _ep(opening).model_copy(update={"w": size[0], "h": size[1]})
+    lands = [WirePad(number=p.number, x=p.position_mm[0], y=p.position_mm[1], w=p.size_mm[0],
+                     h=p.size_mm[1], shape=p.shape, drill=[]) for p in original.pads]
+    return _apply(original, WireLandPatternCheck(corrected=WireGeometry(
+        dimensions=[], pads=lands, exposed_pad=[reply], ball_grid=[]), changes=[], notes=""), {})
+
+
 @pytest.mark.parametrize(("size", "opening", "kept"), [
-    ((2.95, 4.9), [2.6, 3.3], [2.6, 3.3]),      # the check corrects it
-    ((2.95, 4.9), [], [2.71, 3.4]),             # the check says nothing of it
-    ((2.4, 3.1), [], None),                     # it does not fit the corrected copper
+    ((2.95, 4.9), [2.6, 3.3], [2.6, 3.3]),      # corrected
+    ((2.95, 4.9), [], None),                    # there is none (#789)
+    ((2.95, 4.9), [2.95, 4.9], None),           # the same, given as a size
+    ((2.4, 3.1), [], None),
 ])
 def test_the_opening_after_a_check(size, opening, kept):
-    reply = _ep(opening).model_copy(update={"w": size[0], "h": size[1]})
-    e, _ = _corrected(truth_extraction("LMR33630ADDAR"), WireGeometry(
-        dimensions=[], pads=[], exposed_pad=[reply], ball_grid=[]))
-    assert tuple(e.exposed_pad.size_mm) == size
-    assert e.exposed_pad.mask_opening_mm == kept
+    r = _check(opening, size)
+    assert r.ok
+    ep = r.extraction.exposed_pad
+    assert (tuple(ep.size_mm), ep.mask_opening_mm) == (size, kept)
+    (change,) = [c for c in r.changed_fields if "mask_opening" in c["field"]]
+    assert (change["before"], change["after"]) == ([2.71, 3.4], kept)
+    assert r.review_reasons == []
+
+
+@pytest.mark.parametrize(("size", "first", "kept", "says"), [
+    ((2.95, 4.9), (2.71, 3.4), [2.71, 3.4], "2.71 x 3.4 mm of the first reading was kept"),
+    ((2.4, 3.1), (2.71, 3.4), None, "2.71 x 3.4 mm of the first reading does not fit it either"),
+    ((2.95, 4.9), None, None, None),            # nothing to keep
+])
+def test_an_unusable_opening_from_a_check_says_what_became_of_the_first(size, first, kept, says):
+    r = _check([3.4, 2.71], size, first)
+    assert r.extraction.exposed_pad.mask_opening_mm == kept
+    dropped, *more = r.review_reasons
+    assert "3.4 x 2.71 mm" in dropped
+    assert len(more) == (says is not None)
+    assert all(says in m for m in more)
 
 
 # --- the passes that turn the pad -----------------------------------------------------

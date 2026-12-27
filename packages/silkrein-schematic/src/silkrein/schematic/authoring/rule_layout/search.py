@@ -13,6 +13,7 @@ import itertools
 import random
 import time
 from collections.abc import Callable
+from copy import copy
 
 from .at_pin import pin_groups
 from .channels import repeated
@@ -229,6 +230,7 @@ class _Search:
         self.known = {}  # state -> cost: a climb asks for the same neighbours again and again
         self.top = None
         self.held = None  # the best arrangement, while a climb tries out a wish
+        self.front = None  # the best with the price of the headers that turn their back
 
     def run(self):
         """The best arrangement of the whole search, or of what was done of it when it ended."""
@@ -256,6 +258,7 @@ class _Search:
     def _run(self):
         self._descend(self.max_evals)
         self.top = (self.best, self.lay, self.opt)
+        self._note_front()
         if not self.again:
             self._known_figures()
         self._kicks()
@@ -264,6 +267,7 @@ class _Search:
             self._partner_orders()
         self._face()
         self._about()
+        self._from_front()
         return self.top[0]
 
     def _known_figures(self):
@@ -314,6 +318,7 @@ class _Search:
         self.lay, self.opt = lay, opt
         self.best = self.sv.solve(lay, opt)
         self._descend(self.sv.evals + self.max_evals // 2 if limit is None else limit)
+        self._note_front()
         if self.best.cost < self.top[0].cost - margin:
             self.top = (self.best, self.lay, self.opt)
 
@@ -468,6 +473,24 @@ class _Search:
             best, lay, opt = self.top
             if faces_away(sv, best, opt, h):
                 self._turn_to([ways_to_turn(sv, lay, opt, h)], spare, end, tried)
+
+    def _note_front(self):
+        """Keep the end of this climb if it is the best so far with the price of its headers that
+        turn their back, which the climbs themselves do not know."""
+        sv = self.sv
+        if not sv.fronts:
+            s = copy(self.best)
+            sv.most = _bearable(s.cross)
+            s.cost += turned_back(sv, s, self.opt) + back_price(sv, s, self.opt)
+            if self.front is None or s.cost < self.front[0].cost - EPS:
+                self.front = (s, self.lay, self.opt)
+
+    def _from_front(self):
+        """Headers cost extra now: climb from the arrangement that was best with that price too."""
+        sv, (_best, lay, opt) = self.sv, self.front
+        if sv.fronts and opt is not self.top[2]:
+            sv.backs, self.known = True, {}
+            self._from(lay, opt, sv.evals + max(self.max_evals, sv.evals) // 10, EPS)
 
     def _turn_to(self, choices, spare, end, tried):
         """Climb from each of these ways to stand, the cheapest first."""

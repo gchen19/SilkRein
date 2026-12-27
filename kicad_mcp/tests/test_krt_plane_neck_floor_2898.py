@@ -6,16 +6,16 @@ net's rule ``track_width`` min.
 ``.kicad_dru`` ``(constraint track_width (min ...))``. It now floors at
 ``_fab_track_floor`` raised through the SR-530 ``config.track_floor`` (the rules
 ``create_plane`` already installs via ``install_layer_clearances``), on the
-segment's own layer as SR-2876 does. Fixed on the fork branch
-``silkroute-0.22.1-2898``.
+segment's own layer as SR-2876 does. Fixed by our KRT
+patch 04 (``krt_patches``).
 
 SR-2909: since SR-562 ``create_plane`` draws no taps, so that plane-step neck was
-dead and is gone (branch ``silkroute-0.22.1-2909``). The fork test now pins the
+dead and is gone. The patch's test now pins the
 same floor cases on the route step's ``_neck_terminal_grazes``, which necks the
 plane-pad taps the pour-launch / in-run plane finalize lay, and checks that the
 plane finalize no longer carries the dead neck.
 
-This runs the fork's own regression test against the INSTALLED KRT, so it goes
+This runs the patch's own regression test against the INSTALLED KRT, so it goes
 red if the submodule is repinned to a KRT without the fix.
 """
 from __future__ import annotations

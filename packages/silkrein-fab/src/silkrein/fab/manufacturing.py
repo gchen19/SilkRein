@@ -120,7 +120,7 @@ class FabPackage:
     # no antenna — same convention as ``safety_spacing``.
     antenna_gate: dict | None = None
     # SR-2288 — KiCad DRC of the exported board: error / unconnected / parity
-    # counts and a pass/fail/unchecked ``verdict``. See :mod:`kicad_mcp.fab_drc`.
+    # counts and a pass/fail/incomplete/unchecked ``verdict``. See :mod:`kicad_mcp.fab_drc`.
     drc: dict | None = None
     # What the plot-time zone refill changed versus the fill stored in the board
     # (SR-2309) — :func:`kicad_mcp.zone_refill.refill_delta`, or the reason it was
@@ -717,6 +717,9 @@ def _export_drc_record(pkg: FabPackage, cli: KiCadCli, pcb: Path, sch: Path,
         pkg.errors += [f"{m} (strict_drc=True)" for m in msgs]
     else:
         pkg.warnings += msgs
+    # #901: DRC says nothing about a fiducial, hole or test point off the board
+    from silkrein.layout.authoring.pcb.feature_outline import feature_warnings, features_on_board
+    pkg.warnings += feature_warnings(features_on_board(pcb))
 
 
 def export_fab_package(
@@ -823,7 +826,8 @@ def export_fab_package(
     itself is produced from the bundle alone whenever the board declares
     isolation domains; a board that declares none produces no report at all.
 
-    ``antennas`` (issue SR-767) is the spec's ``rf.antennas`` list, and
+    ``antennas`` (issue SR-767) is the spec's ``rf.antennas`` list
+    (``ref``, ``f0_hz``, ``band_hz``, ``also_bands``), and
     ``antenna_checker`` the check that reads their recorded openEMS verdicts
     (``silkrein.em``'s ``check_antenna_verdicts``; the ``export_fab_package``
     tool passes it). Fab does not import the EM package (SR-3092), so declared
@@ -833,8 +837,9 @@ def export_fab_package(
     drc --schematic-parity --refill-zones``, zones refilled in memory, the board
     file never saved — writes the report to ``drc.json`` and records the counts
     (errors, unconnected items + their nets, parity) and a ``verdict``
-    (``pass`` | ``fail`` | ``unchecked``) as ``FabPackage.drc`` and the
-    manifest's ``drc`` key. A board with unconnected items or DRC errors gets a
+    (``pass`` | ``fail`` | ``incomplete`` | ``unchecked``) as ``FabPackage.drc`` and
+    the manifest's ``drc`` key. A board with unconnected items, DRC errors or a check
+    its project turned off or down (``incomplete``; see ``fab_drc``) gets a
     **warning** naming them; ``strict_drc=True`` makes the same findings
     **errors** (``ok`` False) — the bundle is still written, as with every
     other failed stage.
@@ -1173,7 +1178,8 @@ _CATEGORY_DESCRIPTIONS: dict[str, str] = {
         "KiCad's DRC report of the exported board, from "
         "`kicad-cli pcb drc --schematic-parity --refill-zones`. "
         "manifest.json's `drc` key carries the counts and the verdict: "
-        "`pass` means zero DRC errors and zero unconnected items."
+        "`pass` means zero DRC errors and zero unconnected items, "
+        "`incomplete` the same with a check or rule set below KiCad's default severity."
     ),
     "meta": (
         "Bundle metadata: manifest.json carries a per-file SHA-256 so "

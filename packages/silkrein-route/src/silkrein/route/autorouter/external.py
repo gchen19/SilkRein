@@ -46,6 +46,8 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from silkrein.core.keepout_zone_flags import reopen_areas, shut_areas
+
 from .. import router_settings as _settings
 from .base import AutorouterResult, BackendCapabilities, register_backend
 
@@ -393,7 +395,9 @@ class ExternalPcbBackend(_ExternalBase):
                 if side.exists():
                     shutil.copy(side, inp.with_suffix(ext))
             out = work / f"{pcb_in.stem}.{self.name}.kicad_pcb"
+            shut = shut_areas(inp)           # this router reads the zone, not the rule
             run, stats = self._run(inp, out, work, options, timeout_s)
+            reopen_areas(out, shut)
             if self.spec.finish and out.exists():
                 self.spec.finish(out, stats)
             if nets:

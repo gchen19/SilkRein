@@ -113,6 +113,47 @@ def test_hollow_numpy_is_not_available(venv, tmp_path):
     assert ok is False and "cannot import numpy the way" in why, why
 
 
+#: The lines of KRT's requirements.txt that name a floor: 0.22.1's and 0.25.0's.
+_REQ_022 = "numpy>=1.21.0\nscipy>=1.7.0\n\nshapely>=1.8.0\nPillow>=9.2.0\n"
+_REQ_025 = ("# numpy >= 9 is only named in this comment\nnumpy>=1.22.0\nscipy>=1.7.0\n"
+            "shapely>=2.0\nPillow>=9.2.0\nortools>=9.15\n")
+
+
+@pytest.mark.parametrize(("requirements", "numpy", "shapely", "too_old"), [
+    (_REQ_025, "1.21.6", "2.0.4", ["numpy 1.21.6 (needs 1.22.0)"]),
+    (_REQ_025, "1.26.4", "1.8.5.post1", ["shapely 1.8.5.post1 (needs 2.0)"]),
+    (_REQ_025, "1.9.0", "1.8.0", ["numpy 1.9.0 (needs 1.22.0)", "shapely 1.8.0 (needs 2.0)"]),
+    (_REQ_025, "1.22.0", "2.0", []),
+    (_REQ_025, "2.4.0rc1", "2.1.2", []),
+    (_REQ_025, "unknown", "2.1.2", []),
+    (_REQ_022, "1.21.6", "1.8.5", []),
+    ("numpy<3,>=1.22  # both bounds\n", "1.21.6", "1.7", ["numpy 1.21.6 (needs 1.22)"]),
+    (None, "1.0", "1.0", []),
+])
+def test_packages_below_the_checkouts_floors_are_not_available(
+        venv, tmp_path, requirements, numpy, shapely, too_old):
+    """#908: KRT 0.25 refuses to start under numpy < 1.22 or shapely < 2.0, while
+    ``available()`` only asked whether they import. The floors are the resolved
+    checkout's own, so the same venv may serve one KRT and not another."""
+    py, site = venv
+    _populate(site)
+    for name, version in (("numpy", numpy), ("shapely", shapely)):
+        with (site / name / "__init__.py").open("a") as fh:
+            fh.write(f"__version__ = {version!r}\n")
+    krt = _checkout(tmp_path, py)
+    if requirements is not None:
+        (krt.dir / "requirements.txt").write_text(requirements)
+    ok, why = krt.available()
+    assert ok is (not too_old), why
+    for named in too_old:
+        assert named in why
+    assert ("--upgrade" in why) is bool(too_old)
+    # a warm answer for this interpreter must not stand in for another checkout
+    other = _checkout(tmp_path / "other", py)
+    (other.dir / "requirements.txt").write_text("numpy>=99\n")
+    assert other.available()[0] is (numpy == "unknown")
+
+
 def test_probe_result_is_cached_per_interpreter(venv, monkeypatch):
     py, site = venv
     _populate(site)

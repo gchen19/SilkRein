@@ -37,6 +37,10 @@ nothing has to be installed first:
 }
 ```
 
+The same command runs any tool from a shell, without an MCP client: `silkrein tools` lists
+them and `silkrein verify board.kicad_pro` checks a project
+([how to use it](https://github.com/gchen19/SilkRein/blob/main/docs/command_line.md)).
+
 KiCad's command line program is found through `$KICAD_BIN`, `PATH` or its usual install
 location. The `server_info` tool reports the KiCad version it found.
 

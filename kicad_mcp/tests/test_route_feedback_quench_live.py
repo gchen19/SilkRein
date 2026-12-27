@@ -98,3 +98,34 @@ def test_an_opened_dial_may_trade_grade_for_a_net_but_never_past_the_dial(tmp_pa
     else:
         assert r.stopped_because == "no_round_accepted"
         assert not r.moved, f"no round was kept, yet parts moved: {sorted(r.moved)}"
+
+
+@pytest.mark.timeout(3600)
+def test_a_crowded_board_never_comes_back_worse(tmp_path):
+    """#908 — the loop on a board that needs no third-party symbol file: an MCU with
+    twelve decouplers on 15 x 15 mm, where the router leaves nets open at first."""
+    require_krt()
+    from kicad_mcp.authoring import build_project
+    from kicad_mcp.authoring.pcb.route_feedback_quench import (
+        footprint_poses,
+        repair_placement_quench,
+    )
+    name = "mcu_decoupling_congestion"
+    spec = json.loads((HERE / "datasets/hand_authored_references" / name / "spec.json").read_text())
+    spec["board"] = {**(spec.get("board") or {}), "layers": 2, "size_mm": [15, 15]}
+    res = build_project(spec, tmp_path / "build", project_name="crowded", place_board=True,
+                        schematic=False, layout_recipes=[name])
+    pcb = Path(res["files"]["pcb"])
+    before = pcb.read_bytes()
+    r = repair_placement_quench(pcb, spec, name, out_pcb=tmp_path / "out.kicad_pcb", rounds=2,
+                                work_dir=tmp_path / "w")
+    assert r.ok, r.reason
+    assert pcb.read_bytes() == before
+    assert r.failed_before, "the router closed this board at once: it no longer tests the loop"
+    assert r.rounds_run > 1 and "U1" not in r.moved
+    kept = [v for v in r.verdicts if v["kept"]]
+    assert r.final["floor"] <= r.baseline["floor"]
+    if kept:
+        assert r.moved and kept[-1]["score"] < r.verdicts[0]["score"]
+    else:
+        assert footprint_poses(Path(r.out_pcb)) == footprint_poses(pcb)

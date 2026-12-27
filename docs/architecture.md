@@ -120,8 +120,9 @@ package paths (so a monkeypatch through either name reaches the same object, via
 `pip install -e kicad_mcp` route (CI's) finds the packages: that distribution
 does **not** declare the `silkrein-*` packages as dependencies. The packages do
 not need it: each declares its own dependencies, and the `silkrein` bundle defines the
-`silkrein` command (`silkrein.server.server:main`). This distribution still defines
-`silkrein` and the old `kicad-mcp` through `kicad_mcp.server:main`, for that route.
+`silkrein` command (`silkrein.server.command:main`: the MCP server with no argument, one
+tool with a tool's name, [`command_line.md`](command_line.md)). This distribution still defines
+`silkrein` and the old `kicad-mcp` through `kicad_mcp.command:main`, for that route.
 
 ---
 
@@ -303,7 +304,7 @@ surface. It decides nothing about a design.
    - `sexpr.py` imports `sexpdata` at module level, and `numpy` is imported by
      `copper_raster`, `drc_anchor_canon`, `zone_fill_transplant`, `line_models` and
      others. Route likewise declares only `silkrein-core`, yet imports `numpy`
-     (`ar/fanout_repair.py:46`).
+     (`ar/fanout_repair.py:50`).
    - Every third-party dependency lives only in `kicad_mcp/pyproject.toml`. No
      `silkrein-*` package declares one [V, all 11 checked].
    - [I] A standalone `pip install silkrein-core` cannot `import silkrein.core.sexpr`.
@@ -507,6 +508,10 @@ lines) [V]
   the `.kicad_pro` (SR-1108).
 - The `krt` arm is `engines.route_krt` → `route_pcb` (with a fallback pass) →
   `grade_routed`.
+- `krt_tools/` holds SilkRein's own scripts that run with KRT's Python: the plane
+  stitch, the orphan-stub prune and the dogbone fanout (#908). `krt_tools/krt_adapter.py`
+  is the only file there that imports KRT; run it as a script after a KRT update to see
+  what no longer fits.
 - `krt_then_fr` locks KRT's copper as DSN `(type fix)`. It refuses jars older than
   2.3.0.
 
@@ -1538,7 +1543,14 @@ authoring and the server.
     → `recipes/datasheet_*`
   - `grade_layout_considerations` → `recipes/considerations_report.grade_considerations`
   - `place_by_rules` → authoring's `place_best`
-  - `route_feedback` → `pcb/route_feedback` and `route_feedback_quench`
+  - `route_feedback` → `pcb/route_feedback` and `route_feedback_quench` (the loop; its parts are
+    `quench_board` and `quench_copper`, which read the board, `quench_moves`, the search, and
+    `quench_legality` with `quench_clearance`, `quench_shapes` (the real outlines) and
+    `quench_kernels`, the rules, which are SilkRein's reading of KiCad's. KiCad has the last
+    word: `route_feedback_quench` has DRC grade each new placement before it is routed, puts
+    back the parts a new error names, and `route_feedback_accept` refuses a routed round
+    whose placement makes an error, of any kind and between any parts, that the best board so
+    far does not have)
   - `describe_placement_context`, `check_placement`, `report_placement_channels`,
     `report_board_craft` and `report_bga_escape`
 - `fab.py` defines these tools:
@@ -1794,10 +1806,10 @@ Separate placement-adjacent pieces:
     - zone fills not rewritten
     - `.kicad_pro`/`.kicad_dru` not edited after a net rename
     - DNP and exclude-from-BOM attributes not synced (4 `footprint_symbol_mismatch` on solar_charger)
-11. **Parsing is duplicated.** Board files are read three ways: `core.analysis.pdn_parse`
-    (14 modules), per-module regexes over `(footprint` (6 modules: `footprint_attrs`,
+11. **Parsing is duplicated.** Board files are read four ways: `core.analysis.pdn_parse`
+    (14 modules), per-module regexes over `(footprint` (5 modules: `footprint_attrs`,
     `board_schematic_sync`, `schematic_parity_sync`, `placement_portfolio`,
-    `route_feedback_quench`, `recipes/hot_loop_stubs`), and `grader._parse_footprint_placements`.
+    `recipes/hot_loop_stubs`), by its brackets (`quench_board`, which writes poses back), and `grader._parse_footprint_placements`.
     There is no shared typed board reader in layout.
 12. **Stale README** *(fixed alongside this review)*. `packages/silkrein-layout/README.md` "Status" said `place_best`,
     `place_nuisance`, `recipe_extractor` and `toys` "stay in `kicad_mcp` until step 8". They are
@@ -1869,8 +1881,9 @@ It runs stages in this order:
    3. It warns when gerbonara is absent, which means degraded verification (SR-317), and when no
       sourcing backend is configured (SR-323).
 2. **DRC record** (`fab_drc.board_drc_record`, SR-2288). It runs `kicad-cli pcb drc` with
-   schematic parity into `drc.json`. The verdict is `pass`, `fail` or `unchecked`. The default
-   only warns; `strict_drc=True` turns findings into errors.
+   schematic parity into `drc.json`. The verdict is `pass`, `fail`, `incomplete`
+   (nothing found, but the project set a check to ignore) or `unchecked`. The default only
+   warns; `strict_drc=True` turns findings into errors.
 3. **Gerbers.** `cli.export_gerbers(check_zones=refill_zones)` plots the fab layers
    (`core.gerber_layers`; `extra_gerber_layers` adds others), then `_check_zone_refill`
    reports which layers' stored fill changed (SR-2309) and `fab_gerber_layers` warns about a

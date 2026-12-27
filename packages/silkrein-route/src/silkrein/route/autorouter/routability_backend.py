@@ -14,10 +14,12 @@ from typing import Optional
 from silkrein.core import drc_canon_shim as _drc_canon_shim
 
 from .. import intent_krt as _intent_krt
+from . import krt_bus as _krt_bus
 from . import krt_deps as _krt_deps
 from . import krt_impedance as _krt_impedance
 from . import krt_pth_layers
 from . import krt_run as _krt_run
+from . import krt_tools as _krt_tools
 from .base import AutorouterResult, BackendCapabilities
 from .routability_board_rules import (
     _DIFF_PAIR_GAP_MARGIN_MM,
@@ -42,6 +44,7 @@ from .routability_krt_install import (
     _krt_version,
     _resolve_script,
 )
+from .routability_regrade import shipped_stats
 from .routability_summary import (
     _decode,
     _prune_int,
@@ -106,28 +109,33 @@ class KiCadRoutingToolsBackend:
 
     def script(self, name: str) -> Path | None:
         """Path of KRT script ``name`` in this checkout — flat or ``py_router``
-        layout, upstream rename included (SR-1450) — or ``None``."""
+        layout, upstream rename included (SR-1450) — or ``None``. SilkRein's own
+        tools (:mod:`.krt_tools`) are the same files whatever the checkout has."""
         return _resolve_script(self.dir, name)
 
-    def _run_krt(self, cmd: list, timeout_s: float, pcb_out: Path):
+    def _tool_env(self) -> dict[str, str]:
+        """This process's environment, plus the name of the checkout for SilkRein's
+        own tools (#908), which live outside it."""
+        return {**os.environ, **_krt_tools.tool_env(self.dir)}
+
+    def _run_krt(self, cmd: list, timeout_s: float, pcb_out: Path,
+                 rules_from: Path | None = None):
         """Run a KRT script that routes ``pcb_out`` IN PLACE (a copy of the
         caller's board), with every ``F&B.Cu`` through-hole pad shown to KRT as
         the all-layer copper KiCad flashes it as, and put back afterwards (SR-1756,
         :mod:`.krt_pth_layers`). The count lands in ``self.pth_layers_normalized``
-        for the caller's stats. Never used on a script that reads ``pcb_in``."""
-        changed = krt_pth_layers.normalize(pcb_out) if Path(pcb_out).exists() else []
-        self.pth_layers_normalized = len(changed)
-        try:
+        for the caller's stats. Never used on a script that reads ``pcb_in``.
+        A keep-out only some nets may enter is shut for KRT meanwhile, by the rules
+        beside ``rules_from``, the caller's board (:mod:`~silkrein.core.keepout_zone_flags`)."""
+        with krt_pth_layers.as_krt_reads_it(pcb_out, rules_from) as self.pth_layers_normalized:
             # SR-2692: KRT's oracle reads kicad-cli's DRC through a wrapper that
             # gives every open canonical anchors, so its copper is repeatable.
-            env = {**os.environ, **_drc_canon_shim.shim_env()}
+            env = {**self._tool_env(), **_drc_canon_shim.shim_env()}
             return subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                   timeout=timeout_s, cwd=str(self.dir), env=env)
-        finally:
-            if changed and Path(pcb_out).exists():
-                krt_pth_layers.restore(pcb_out, changed)
 
     def _run_krt_streamed(self, cmd: list, timeout_s: float, pcb_out: Path,
+                          rules_from: Path | None = None,
                           env_extra: dict | None = None,
                           **stop_kw) -> _krt_run.KrtRun:
         """:meth:`_run_krt` for ``route.py`` (SR-2186): stdout streamed and read
@@ -136,39 +144,23 @@ class KiCadRoutingToolsBackend:
         nothing. ``env_extra`` sets KRT's own env knobs for this run only;
         ``stop_kw`` (``stop_after_s`` / ``stop_on_main_pass``) asks KRT to stop
         and write (SR-2566).
-        Same PTH normalize/restore as :meth:`_run_krt`."""
-        changed = krt_pth_layers.normalize(pcb_out) if Path(pcb_out).exists() else []
-        self.pth_layers_normalized = len(changed)
-        try:
+        Same PTH normalize/restore and shut keep-outs as :meth:`_run_krt`."""
+        with krt_pth_layers.as_krt_reads_it(pcb_out, rules_from) as self.pth_layers_normalized:
             env_extra = {**_drc_canon_shim.shim_env(), **(env_extra or {})}   # SR-2692
             return _krt_run.run_streamed(cmd, timeout_s=timeout_s, pcb_out=pcb_out,
                                          cwd=str(self.dir), env_extra=env_extra,
                                          **stop_kw)
-        finally:
-            if changed and Path(pcb_out).exists():
-                krt_pth_layers.restore(pcb_out, changed)
 
     def _post_route_stitch(self, pcb_out: Path, timeout_s: float) -> dict:
-        """SR-1609: ``route_pcb(options={"stitch_planes": True})`` on a checkout
-        whose route.py lacks the flag. Runs :meth:`stitch_planes` on the routed
-        board in place; a failed stitch keeps the routed board and says why."""
+        """SR-1609: ``route_pcb(options={"stitch_planes": True})``. Runs
+        :meth:`stitch_planes` on the routed board in place; a failed stitch keeps
+        the routed board and says why."""
         tmp = pcb_out.with_name(pcb_out.stem + ".stitched.kicad_pcb")
         res = self.stitch_planes(pcb_out, tmp, timeout_s=timeout_s)
         if res.ok and tmp.exists():
             shutil.move(str(tmp), str(pcb_out))
         return {"ok": bool(res.ok), "reason": res.reason,
                 **{k: v for k, v in (res.stats or {}).items() if k != "summary"}}
-
-    def _absent_script_reason(self, script: str, what: str) -> str:
-        """SR-1609 — why a fork-only KRT script is missing. Upstream never shipped
-        ``stitch_planes.py`` / ``prune_orphan_stubs.py`` / ``qfp_dogbone_fanout.py``;
-        the pinned fork line (``silkroute-0.22.1``) carries them in ``py_tools/``.
-        A checkout without them is an unported upstream one, or a pre-0.18 one."""
-        return (f"{self.dir}/{script} missing — {what} is not served by this KRT "
-                f"checkout ({self.version}): it is a SilkRein fork tool that the "
-                f"pinned submodule carries in py_tools/. Provision the "
-                f"pinned submodule (.github/provision_krt.py) rather than an "
-                f"upstream checkout.")
 
     def _script_speaks(self, script: str, token: str) -> bool:
         """Whether the resolved checkout's ``script`` source mentions
@@ -260,34 +252,6 @@ class KiCadRoutingToolsBackend:
             return info, [], (f"KRT {self.version} has no --layer-costs, so plane layers "
                               "cannot be forbidden (needs the pinned submodule)")
         return info, _pl.krt_layer_flags(info), None
-
-    def _bus_flags(self, options: dict) -> list[str]:
-        """SR-411 lane 3 — KRT's bus-group auto-detection + attraction knobs.
-
-        Emits nothing unless ``bus`` is truthy, so a baseline invocation stays
-        byte-identical when the feature is off (same contract as lane 1's
-        ``--add-teardrops``). The four knobs ride along only with ``--bus``:
-        KRT gives them argparse defaults, so emitting them bare would drift the
-        command string for no behavioural gain.
-        """
-        if not options.get("bus"):
-            return []
-        cmd = ["--bus"]
-        for key, flag in (("bus_detection_radius", "--bus-detection-radius"),
-                          ("bus_attraction_radius", "--bus-attraction-radius"),
-                          ("bus_attraction_bonus", "--bus-attraction-bonus"),
-                          ("bus_min_nets", "--bus-min-nets")):
-            if options.get(key) is not None:
-                cmd += [flag, str(options[key])]
-        return cmd
-
-    def _bus_refusal(self, options: dict) -> str | None:
-        """Why ``options["bus"]`` cannot be served, or ``None``."""
-        if not options.get("bus") or self._script_speaks("route.py", "--bus"):
-            return None
-        return (f"{self.dir}/route.py has no --bus flag — this KRT "
-                f"checkout ({self.version}) predates bus routing; "
-                "update the submodule or drop options['bus'].")
 
     def _guide_refusal(self, options: dict) -> str | None:
         """Why ``options["guide_corridor"]`` cannot be served, or ``None`` (#632)."""
@@ -402,18 +366,19 @@ class KiCadRoutingToolsBackend:
         # plane_stitch: route_planes / repair_planes / stitch_planes wrap
         # KRT's plane entry points (SR-411 lane 2).
         # bus_routing / ac_couple_match / orphan_stub_prune: SR-411 lanes 3-5.
-        # These three are sniffed, not assumed — unlike the lanes above they
+        # The first two are sniffed, not assumed — unlike the lanes above they
         # can be absent from an older env-pointed KICAD_ROUTING_TOOLS_DIR, and
-        # a capability the checkout cannot serve must not advertise True.
+        # a capability the checkout cannot serve must not advertise True. The
+        # prune is SilkRein's own tool (#908).
         return BackendCapabilities(
             native_format="kicad_pcb", full_board=True, per_net=True,
             guide_corridor=self._script_speaks("route.py", "--guide-corridor"),
             diff_pair=True, plane_stitch=True,
             diagnose=True, respects_locked=True, teardrops=True,
-            bus_routing=self._script_speaks("route.py", "--bus"),
+            bus_routing=_krt_bus.serves_bus(self, "route.py"),
             ac_couple_match=self._script_speaks(
                 "route_diff.py", "--ac-couple-match"),
-            orphan_stub_prune=self.script("prune_orphan_stubs.py") is not None)
+            orphan_stub_prune=True)
 
     def route_pcb(
         self,
@@ -502,26 +467,14 @@ class KiCadRoutingToolsBackend:
                 ok=False, backend=self.name,
                 reason=f"power_nets ({len(power_nets)}) and power_net_widths "
                        f"({len(power_widths)}) must pair one-to-one")
-        # SR-411 lane 3: refuse bus routing on a checkout that predates it, with a
+        # SR-411 lane 3: refuse bus routing on a checkout that cannot do it, with a
         # named reason. Without this the opt-in flag reaches argparse as an
         # `unrecognized arguments` hard error surfaced in ``reason`` — the
         # version-guard gap the lane-1 review flagged.
         # #632: and a guide corridor, likewise.
-        if (why := self._bus_refusal(options) or self._guide_refusal(options)) is not None:
+        if (why := _krt_bus.bus_refusal(self, options, "route.py")
+                or self._guide_refusal(options)) is not None:
             return AutorouterResult(ok=False, backend=self.name, reason=why)
-        # SR-1609: upstream 0.22's route.py has no --stitch-planes (the flag was
-        # fork-only, and passing it is an argparse hard error). The pinned fork
-        # line carries the standalone stitch_planes.py, so the option is served
-        # as a post-route pass instead; a checkout with neither refuses by name.
-        post_stitch = bool(options.get("stitch_planes")
-                           and not self._script_speaks("route.py", "--stitch-planes"))
-        if post_stitch and self.script("stitch_planes.py") is None:
-            return AutorouterResult(
-                ok=False, backend=self.name,
-                reason=f"{self.dir}/route.py has no --stitch-planes flag and the "
-                       f"checkout ({self.version}) ships no stitch_planes.py — plane "
-                       "stitching is not served here; provision the pinned "
-                       "submodule or drop options['stitch_planes'].")
         pcb_out.parent.mkdir(parents=True, exist_ok=True)
         # Edits (locks, corridor) + the route all happen on a copy at pcb_out,
         # routed in place; pcb_in is never touched.
@@ -585,17 +538,15 @@ class KiCadRoutingToolsBackend:
                     str(options["board_edge_clearance"])]
         if options.get("add_teardrops"):
             cmd += ["--add-teardrops"]
-        if options.get("stitch_planes") and not post_stitch:
-            cmd += ["--stitch-planes"]
-        cmd += self._bus_flags(options) + guide_flags
+        cmd += _krt_bus.bus_flags(options) + guide_flags
         cmd += self._project_writeback_flags("route.py", options)
         cmd += self._escalation_flags(options)
         # SR-1824: signal tracks stay off the board's plane layers unless the
         # caller opts in — KRT's FORBIDDEN layer cost (-1).
         plane_info, plane_flags, plane_why = self._plane_layer_flags(pcb_in, options)
         cmd += plane_flags
-        # SR-1455: KiCad's copper-to-hole rule, which KRT does not model for via
-        # drills — a per-net clearance at (hole_clearance − ring floor + grid).
+        # SR-1455: KiCad's copper-to-hole rule, which KRT does not model between a via
+        # drill and a track — a per-net clearance at (hole_clearance − ring floor + grid).
         guard: dict | None = None
         if (options.get("hole_clearance_guard", False)
                 and self._script_speaks("route.py", "--net-clearances")):
@@ -633,7 +584,8 @@ class KiCadRoutingToolsBackend:
             stop_kw["stop_on_main_pass"] = True
         if options.get("extend_budget"):     # SR-2731: more time for a quick main pass
             stop_kw["extend_budget"] = dict(options["extend_budget"])
-        run = self._run_krt_streamed(cmd, timeout_s, pcb_out, env_extra=krt_env, **stop_kw)
+        run = self._run_krt_streamed(cmd, timeout_s, pcb_out, rules_from=pcb_in,
+                                     env_extra=krt_env, **stop_kw)
         guide_stats = self._erase_guide(pcb_out, options)     # #632: whatever came of the run
         if run.timed_out and not run.restored_checkpoint:
             if guard_rules:
@@ -665,7 +617,7 @@ class KiCadRoutingToolsBackend:
         stats = {
             "routed_single": list((summary or {}).get("routed_single", []) or []),
             "failed_single": list((summary or {}).get("failed_single", []) or []),
-            "summary": summary,
+            "summary": summary, **shipped_stats(summary),
             "probe_geometry": {"clearance": clearance, "track_width": track_width},
         }
         if options.get("impedance") is not None:
@@ -727,7 +679,7 @@ class KiCadRoutingToolsBackend:
         if ok and router_locks:          # SR-2106: the input's lock state ships
             from .residual_route import unlock_copper
             stats["router_locks_released"] = unlock_copper(pcb_out, router_locks)
-        if ok and post_stitch:                   # SR-1609: stitch after the route
+        if ok and options.get("stitch_planes"):  # SR-1609: stitch after the route
             stats["stitch_planes"] = self._post_route_stitch(pcb_out, timeout_s)
         if ok and options.get("refill", True) and _has_zones(pcb_out):
             stats["refilled"], renet = _refill_zones_checked(  # SR-2718: keep pcb_in's
@@ -806,13 +758,14 @@ class KiCadRoutingToolsBackend:
                            "to route with polarity swaps that could not be "
                            "applied to the schematic")
         # SR-411 lanes 3/4 — same named-refusal guard as route_pcb's --bus.
-        for opt, flag in (("bus", "--bus"), ("ac_couple_match", "--ac-couple-match")):
-            if options.get(opt) and not self._script_speaks("route_diff.py", flag):
-                return AutorouterResult(
-                    ok=False, backend=self.name,
-                    reason=f"{self.dir}/route_diff.py has no {flag} flag — this "
-                           f"KRT checkout ({self.version}) predates it; update "
-                           f"the submodule or drop options['{opt}'].")
+        refusal = _krt_bus.bus_refusal(self, options, "route_diff.py")
+        if options.get("ac_couple_match") and not self._script_speaks(
+                "route_diff.py", "--ac-couple-match"):
+            refusal = (f"{self.dir}/route_diff.py has no --ac-couple-match flag — this "
+                       f"KRT checkout ({self.version}) predates it; update the "
+                       "submodule or drop options['ac_couple_match'].")
+        if refusal:
+            return AutorouterResult(ok=False, backend=self.name, reason=refusal)
         pcb_out.parent.mkdir(parents=True, exist_ok=True)
         # Same contract as route_pcb: route a copy at pcb_out in place
         # (--overwrite); pcb_in is never touched.
@@ -892,7 +845,7 @@ class KiCadRoutingToolsBackend:
         # byte-identical with it off (route_diff.py's own note at the gather).
         if options.get("ac_couple_match"):
             cmd += ["--ac-couple-match"]
-        cmd += self._bus_flags(options)
+        cmd += _krt_bus.bus_flags(options)
         cmd += self._project_writeback_flags("route_diff.py", options)
         if sch_dir is not None:
             cmd += ["--schematic-dir", str(sch_dir)]
@@ -906,7 +859,7 @@ class KiCadRoutingToolsBackend:
         guard_rules = not options.get("relax_drc_settings")
         pro_before = _snapshot_project_rules(pcb_out) if guard_rules else None
         try:
-            proc = self._run_krt(cmd, timeout_s, pcb_out)
+            proc = self._run_krt(cmd, timeout_s, pcb_out, rules_from=pcb_in)
         except subprocess.TimeoutExpired as e:
             if guard_rules:
                 _restore_project_rules(pcb_in, pcb_out, pro_before)
@@ -1093,7 +1046,7 @@ class KiCadRoutingToolsBackend:
         guard_rules = not options.get("relax_drc_settings")
         pro_before = _snapshot_project_rules(pcb_out) if guard_rules else None
         try:
-            proc = self._run_krt(cmd, timeout_s, pcb_out)
+            proc = self._run_krt(cmd, timeout_s, pcb_out, rules_from=pcb_in)
         except subprocess.TimeoutExpired as e:
             if guard_rules:
                 _restore_project_rules(pcb_in, pcb_out, pro_before)
@@ -1237,7 +1190,7 @@ class KiCadRoutingToolsBackend:
         guard_rules = not options.get("relax_drc_settings")
         pro_before = _snapshot_project_rules(pcb_out) if guard_rules else None
         try:
-            proc = self._run_krt(cmd, timeout_s, pcb_out)
+            proc = self._run_krt(cmd, timeout_s, pcb_out, rules_from=pcb_in)
         except subprocess.TimeoutExpired as e:
             if guard_rules:
                 _restore_project_rules(pcb_in, pcb_out, pro_before)
@@ -1295,7 +1248,8 @@ class KiCadRoutingToolsBackend:
         timeout_s: float = 600.0,
     ) -> AutorouterResult:
         """Via-stitch each pour net's stranded pads to its EXISTING copper
-        pours via KRT's ``stitch_planes.py`` (SR-411 lane 2) — the plane-aware
+        pours via SilkRein's own ``krt_tools/stitch_planes.py``, which runs on
+        KRT's engine (SR-411 lane 2, #908) — the plane-aware
         post-route finish Freerouting does natively. Reads the pours already
         on the board, drops stitching vias + short taps from unconnected
         plane-net pads down to the fill, and escalates to a fine-pitch escape
@@ -1303,27 +1257,20 @@ class KiCadRoutingToolsBackend:
         a board without pours is a clean no-op.
 
         ``options``: ``clearance``/``track_width`` — else auto-read from the
-        board's Default netclass (KRT's own CLI defaults, 0.15/0.15, are NOT
+        board's Default netclass (the tool's own defaults, 0.15/0.15, are NOT
         board-derived — the auto-read keeps this consistent with the other
-        backend methods); ``via_size``/``via_drill`` (KRT default 0.45/0.25;
-        ≥ SR-1913 raises an omitted one to the board's ``rules.min_*`` via
-        floors), ``plane_via_size``/
-        ``plane_via_drill`` (the fine-pitch escape via; KRT ≥ SR-1913 default:
-        the fab fine-via floor raised to the board's min via diameter, min
-        drill and min annular ring — before SR-1913 it was the bare 0.25/0.15
-        floor, which a board with larger minimums failed DRC on),
-        ``hole_to_hole_clearance`` (0.25), ``grid_step`` (0.1).
+        backend methods); ``via_size``/``via_drill`` (default 0.45/0.25,
+        raised to the board's ``rules.min_*`` via floors), ``plane_via_size``/
+        ``plane_via_drill`` (the fine-pitch escape via; default: the fab
+        fine-via floor raised to the board's min via diameter, min drill and
+        min annular ring, SR-1913),
+        ``hole_to_hole_clearance`` (0.25, or the board's own), ``grid_step`` (0.1).
 
         Routing-only (no DRC); refill zones before any caller-run DRC.
         """
         avail, reason = self.available()
         if not avail:
             return AutorouterResult(ok=False, backend=self.name, reason=reason)
-        if self.script("stitch_planes.py") is None:
-            return AutorouterResult(
-                ok=False, backend=self.name,
-                reason=self._absent_script_reason("stitch_planes.py",
-                                                  "plane stitching"))
         options = options or {}
         pcb_in, pcb_out = Path(pcb_in), Path(pcb_out)
         pcb_out.parent.mkdir(parents=True, exist_ok=True)
@@ -1350,20 +1297,15 @@ class KiCadRoutingToolsBackend:
                           ("via_drill", "--via-drill"),
                           ("hole_to_hole_clearance",
                            "--hole-to-hole-clearance"),
-                          ("grid_step", "--grid-step")):
+                          ("grid_step", "--grid-step"),
+                          # omitted, the tool derives these from the board (SR-1913)
+                          ("plane_via_size", "--plane-via-size"),
+                          ("plane_via_drill", "--plane-via-drill")):
             if options.get(key) is not None:
                 cmd += [flag, str(options[key])]
-        plane_via_flags = self._stitch_plane_via_flags(options)
-        if plane_via_flags is None:
-            return AutorouterResult(
-                ok=False, backend=self.name,
-                reason=(f"options plane_via_size/plane_via_drill need a KRT "
-                        f"stitch_planes.py that takes --plane-via-size; this "
-                        f"checkout ({self.version}) does not"))
-        cmd += plane_via_flags
 
         try:
-            proc = self._run_krt(cmd, timeout_s, pcb_out)
+            proc = self._run_krt(cmd, timeout_s, pcb_out, rules_from=pcb_in)
         except subprocess.TimeoutExpired as e:
             return AutorouterResult(
                 ok=False, backend=self.name, pcb_out=pcb_out,
@@ -1384,11 +1326,9 @@ class KiCadRoutingToolsBackend:
             "summary": summary,
             "probe_geometry": {"clearance": clearance,
                                "track_width": track_width},
-            # SR-1913: the vias KRT actually laid — the stitch via (0.45/0.25
+            # SR-1913: the vias actually laid — the stitch via (0.45/0.25
             # raised to the board's min via) and the fine-pitch escape
             # via (fab floor raised to the board's min via / drill / ring).
-            # None from a checkout older than SR-1913, whose escape via is the
-            # bare fab floor (0.25/0.15 mm) whatever the board declares.
             "via_geometry": (summary or {}).get("via_geometry"),
         }
         ok = proc.returncode == 0 and pcb_out.exists()
@@ -1397,24 +1337,6 @@ class KiCadRoutingToolsBackend:
             stats=stats,
             reason=None if ok else ((proc.stderr or stdout)[-300:]
                                     or "KRT plane stitch failed"))
-
-    def _stitch_plane_via_flags(self, options: dict) -> list[str] | None:
-        """``--plane-via-size``/``--plane-via-drill`` for an explicit
-        ``options["plane_via_size"/"plane_via_drill"]`` (SR-1913). Omitted, a
-        SR-1913 checkout derives the escape via from the board's own rules, so
-        nothing is passed. ``None`` when the caller asked for one and the
-        checkout cannot take it (argparse would hard-fail on the flag)."""
-        asked = [(k, f) for k, f in (("plane_via_size", "--plane-via-size"),
-                                     ("plane_via_drill", "--plane-via-drill"))
-                 if options.get(k) is not None]
-        if not asked:
-            return []
-        if not self._script_speaks("stitch_planes.py", "--plane-via-size"):
-            return None
-        out: list[str] = []
-        for key, flag in asked:
-            out += [flag, str(options[key])]
-        return out
 
     def prune_orphan_stubs(
         self,
@@ -1425,11 +1347,11 @@ class KiCadRoutingToolsBackend:
         dry_run: bool = False,
         timeout_s: float = 300.0,
     ) -> AutorouterResult:
-        """Remove dangling stub segments from ``pcb_in`` → ``pcb_out`` via KRT's
-        ``prune_orphan_stubs.py`` (SR-411 lane 5).
+        """Remove dangling stub segments from ``pcb_in`` → ``pcb_out`` via
+        SilkRein's own ``krt_tools/prune_orphan_stubs.py`` (SR-411 lane 5, #908).
 
         A stub is a routed segment left connected at one end only — the residue
-        a rip-up/reroute leaves behind. KRT's prune is **reachability-gated**:
+        a rip-up/reroute leaves behind. The prune is **reachability-gated**:
         it computes what each net can still reach after the removal and rejects
         the whole net if the prune would change connectivity, so a rejected net
         is a refusal to break the board, not a failure.
@@ -1448,18 +1370,12 @@ class KiCadRoutingToolsBackend:
         avail, reason = self.available()
         if not avail:
             return AutorouterResult(ok=False, backend=self.name, reason=reason)
-        script = self.script("prune_orphan_stubs.py")
-        if script is None:
-            return AutorouterResult(
-                ok=False, backend=self.name,
-                reason=self._absent_script_reason("prune_orphan_stubs.py",
-                                                  "orphan-stub pruning"))
         pcb_in, pcb_out = Path(pcb_in), Path(pcb_out)
 
         # The script writes in place with --overwrite, or to an explicit output
         # path. We always pass an explicit output and never --overwrite, so
         # pcb_in is untouched — same contract as every other method here.
-        cmd = [self.python, str(script), str(pcb_in)]
+        cmd = [self.python, str(self.script("prune_orphan_stubs.py")), str(pcb_in)]
         if not dry_run:
             pcb_out.parent.mkdir(parents=True, exist_ok=True)
             cmd += [str(pcb_out)]
@@ -1471,7 +1387,7 @@ class KiCadRoutingToolsBackend:
         try:
             proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                   timeout=timeout_s, cwd=str(self.dir),
-                                  check=False)
+                                  env=self._tool_env(), check=False)
         except subprocess.TimeoutExpired as e:
             return AutorouterResult(
                 ok=False, backend=self.name,

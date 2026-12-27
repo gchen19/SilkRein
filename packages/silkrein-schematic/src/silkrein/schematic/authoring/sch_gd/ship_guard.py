@@ -34,7 +34,7 @@ and moving their lens is a different issue.
 """
 from __future__ import annotations
 
-from . import search_stops
+from . import build_deadline, search_stops
 
 #: The lex tiers the guard compares — ``(lethal, hard)``. A HARD-tier floor, not
 #: a whole-lex re-ranker: the soft/cosmetic tiers are what the production lex
@@ -200,6 +200,16 @@ def shipped_prod_lex(spec, combo, res=None):
     return val
 
 
+def no_time_to_compare(spec, *combos) -> bool:
+    """Has a deadline no room left to build the sheets ``combos`` ship (#960)? Those already
+    read cost nothing. False when no deadline is open."""
+    if not build_deadline.timed():
+        return False
+    unread = {k for k in (_key(spec, c) for c in combos)
+              if k[0] is None or k not in SHIPPED_LEX_CACHE}
+    return build_deadline.no_room_to_ship(unread)
+
+
 def shipped_lethal_holds(spec, cand_combo, chosen_combo) -> bool:
     """SR-2841 — the per-step twin of the whole-pick floors: does the sheet
     ``cand_combo`` SHIPS carry no more LETHALs than the one ``chosen_combo``
@@ -222,7 +232,10 @@ def shipped_lethal_holds(spec, cand_combo, chosen_combo) -> bool:
     sheet that ships is LETHAL-free and better than ``{}``'s in every lens.
 
     A veto, so an unmeasurable side HOLDS (returns True): a harness error must
-    not turn into a pick change (the SR-770 floor's ``is not False`` posture)."""
+    not turn into a pick change (the SR-770 floor's ``is not False`` posture). No time to
+    measure (#960) is not that: the candidate is declined, as by any check past a deadline."""
+    if no_time_to_compare(spec, cand_combo, chosen_combo):
+        return False
     c = shipped_diag_lex(spec, cand_combo)
     h = shipped_diag_lex(spec, chosen_combo)
     return c is None or h is None or c[0] <= h[0]
@@ -341,7 +354,8 @@ def rescued_base_lex(spec, *, metered=False):
         return SHIPPED_LEX_CACHE[key]
     base_combo, base_res = post_rescue(spec, {}, metered=metered)
     val = shipped_diag_lex(spec, base_combo, base_res)
-    if key[1] is not None:
+    # #941: a ladder cut short in here is the metered question, not this one
+    if key[1] is not None and (metered or not build_deadline.cut_short()):
         SHIPPED_LEX_CACHE[key] = val
         SHIPPED_LEX_CACHE[("rescued_base_combo", *key[1:])] = dict(base_combo)
     return val
@@ -373,14 +387,20 @@ def guard_fires(spec, combo, *, metered=False) -> bool:
         PICK_INK_LEX[_key(spec, combo)] = shipped_ink_lex(spec, shipped_combo, res)
         PICK_PROD_LEX[_key(spec, combo)] = shipped_prod_lex(spec, shipped_combo, res)
     slot = guard_handoff_key(spec, combo)
-    if not fired and records is not None and slot is not None:
-        _RESCUE_COMBO_CACHE[slot] = (dict(shipped_combo), list(records))
+    # #941: a ladder a build deadline cut inside the guard is not a complete answer
+    if (not fired and records is not None and slot is not None
+            and not build_deadline.cut_short()):
+        build_deadline.keep(_RESCUE_COMBO_CACHE, slot, (dict(shipped_combo), list(records)))
     return fired
 
 
 #: Built closures :func:`guarded_fallback` may judge after the guard fires. Each
 #: probe pays a SR-102 rescue ladder plus a shipped diagnose pass.
 MAX_FALLBACK_PROBES = 4
+
+#: Steps of the first fold :func:`guarded_fallback` may walk back to once every
+#: built end closure has failed. Each one costs what a fallback probe costs.
+MAX_STEP_PROBES = 2
 
 
 def fallback_probe_builds(spec) -> int:
@@ -424,7 +444,25 @@ def probe_rescue(spec, combo, *, metered=False):
     return out, res
 
 
-def guarded_fallback(spec, chosen, pool, base, *, family, metered=False):
+def _fallback_walk(cands, steps, chosen):
+    """The closures the fallback probes, in order: the end closures up to the probe
+    limit, then the fold's own accepted ``steps`` from its end (#428)."""
+    tried = {tuple(sorted(t[0].items())) for t in cands[:MAX_FALLBACK_PROBES]}
+    back = []
+    for t in reversed(list(steps)):
+        k = tuple(sorted(t[0].items()))
+        if t[0] and k not in tried and t[0] != chosen[0]:
+            tried.add(k)
+            back.append(t)
+    for i, t in enumerate(cands):
+        if search_stops.at_limit("ship_guard", i, MAX_FALLBACK_PROBES, "fallback picks checked"):
+            break
+        yield t
+    yield from back[:MAX_STEP_PROBES]
+
+
+def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
+                     steps=()):
     """The build to select once :func:`guard_fires` has refused ``chosen``.
 
     SR-2034. The guard used to hand the selection to ``{}`` alone, while the
@@ -464,7 +502,18 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False):
     sheet at (0, 1, 3, 9).
 
     And each probe's rescue ladder is capped at :func:`fallback_probe_builds`;
-    a probe that outgrows it is skipped as unmeasured (:func:`probe_rescue`)."""
+    a probe that outgrows it is skipped as unmeasured (:func:`probe_rescue`).
+
+    ``steps``: the closures the selection's first fold accepted, in order. When
+    no built end closure passes, the fold's own steps are probed walking back
+    from its end, at most :data:`MAX_STEP_PROBES` of them, under the same
+    tests, before the answer is ``base``. The pool above holds END closures
+    only, ordered by candidate-frame family, so a step the fold passed through
+    is never in it. On tps546c25 the fold goes ``{port_labels}`` then
+    ``{port_labels, pullup_column}``; the family rescue moves to
+    ``{decap_anchor}``, the guard refuses that, all four probes fail, and the
+    selection used to land on ``{}``, whose rescued sheet reads (0, 0, 8, 38)
+    while ``{port_labels}`` ships (0, 0, 7, 30) and passes the guard."""
     base_lex = rescued_base_lex(spec, metered=metered)
     if base_lex is None:
         return base
@@ -476,9 +525,7 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False):
         seen.add(k)
         cands.append(t)
     cands.sort(key=lambda t: (family(t), tuple(t[3]), t[2], tuple(sorted(t[0]))))
-    for i, t in enumerate(cands):
-        if search_stops.at_limit("ship_guard", i, MAX_FALLBACK_PROBES, "fallback picks checked"):
-            break
+    for t in _fallback_walk(cands, steps, chosen):
         probed = probe_rescue(spec, t[0], metered=metered)
         if probed is None:
             search_stops.note("ship_guard", "probe_over_its_build_allowance",

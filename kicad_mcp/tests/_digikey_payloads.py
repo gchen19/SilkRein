@@ -31,6 +31,15 @@ class ClassPayload:
         return (self.params, self.fields), *self.others
 
 
+def category_path(*nodes: tuple[int, str]) -> dict:
+    """A product's ``Category``: the top one, each holding the one below it."""
+    path: dict = {}
+    for i, (cid, name) in reversed(list(enumerate(nodes))):
+        path = {"CategoryId": cid, "ParentId": nodes[i - 1][0] if i else 0, "Name": name,
+                "ChildCategories": [path] if path else []}
+    return path
+
+
 def product(mpn: str, params: dict[str, str], *, stock: int = 1200, moq: int = 1,
             status: str = "Active", price: float = 1.0) -> dict:
     """One entry of ``Products``."""
@@ -57,7 +66,7 @@ def product(mpn: str, params: dict[str, str], *, stock: int = 1200, moq: int = 1
             {"ParameterId": 9000 + i, "ParameterText": name, "ParameterType": "String",
              "ValueId": f"syn{i}", "ValueText": value}
             for i, (name, value) in enumerate(params.items())],
-        "Category": {"CategoryId": 900, "ParentId": 0, "Name": "Synthetic category"},
+        "Category": category_path((900, "Synthetic category")),
         "ManufacturerLeadWeeks": "13",
         "Series": {"Id": 0, "Name": "SYN"},
         "Classifications": {"RohsStatus": "ROHS3 Compliant", "ReachStatus": "REACH Unaffected"},
