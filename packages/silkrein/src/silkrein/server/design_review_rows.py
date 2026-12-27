@@ -435,3 +435,22 @@ def netlist_partition(r: Review) -> dict:
     out = row(len(rows), rows, nets=got["spec_nets"])
     return with_gaps(out, gaps, done=max(pins - len(gaps), 0), noun="spec pins",
                      nothing="the spec has no net with a pin to compare")
+
+
+# --- can the pads be soldered ------------------------------------------------------
+
+def solder_openings(r: Review) -> dict:
+    """The errors of the stencil review: pads under the solder mask, pads with no paste.
+    Its warnings are about how well the paste prints; they stay in the tool's own report."""
+    from silkrein.analysis.analysis.stencil import review_stencil_paste
+    from silkrein.core.authoring.board_spec import get_fab_profile
+    if not r.pcb:
+        return na(_NO_PCB)
+    got = review_stencil_paste(r.pcb, profile=get_fab_profile(r.fab_profile))
+    if got["nets_unreadable"]:
+        return na(short(got["nets_unreadable"]))
+    bad = [f for f in got["findings"] if f["severity"] == "error"]
+    out = row(len(bad), [{"ref": f["ref"], "check": f["kind"], "pads": len(f["pads"])}
+                         for f in bad])
+    parts = got["footprints"] - len(got["skipped_unplaced"])
+    return with_gaps(out, (), done=parts, nothing="no placed part on the board")

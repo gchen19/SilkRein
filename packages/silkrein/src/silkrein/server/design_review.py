@@ -259,8 +259,12 @@ def _marks(r: Review) -> dict:
     if not got["checked_count"]:
         return _na("no polarized or keyed part recognised")
     rows = [{"ref": f.get("ref"), "status": f.get("status")} for f in got["findings"]]
-    return _row(got["finding_count"], rows, checked=got["checked_count"],
-                by_status=got.get("by_status"))
+    gaps = {**got["mark_position_unclear"], **got["mark_position_not_judged"]}
+    out = _row(got["finding_count"], rows, checked=got["checked_count"],
+               by_status=got.get("by_status"))
+    if rows:
+        return {**out, "unassessed": len(gaps)}     # the tool lists them with the reasons
+    return with_gaps(out, gaps.items(), done=got["checked_count"] - len(gaps), noun="marks")
 
 
 def _crossings(r: Review) -> dict:
@@ -397,6 +401,7 @@ CHECKS: dict[str, tuple[str, Callable[[Review], dict]]] = {
     "fab_profile": ("validate_against_fab", _fab_profile),
     "test_access": ("dft_coverage", _dft),
     "orientation_marks": ("audit_assembly_marks", _marks),
+    "solder_openings": ("validate_against_fab", rows_.solder_openings),
     "reference_plane_crossings": ("analyze_reference_plane_crossings_tool", _crossings),
     "length_match": ("analyze_length_match_tool", rows_.length_match),
     "impedance": ("analyze_impedance_tool", _impedance),
