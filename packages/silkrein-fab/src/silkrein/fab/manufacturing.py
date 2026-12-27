@@ -40,6 +40,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Optional
 
+from silkrein.core.authoring.antenna_corners import required_by_project
 from silkrein.core.cli import CliResult, KiCadCli
 from silkrein.core.fab_artifact import FabArtifact
 from silkrein.core.fab_artifact import sha256_file as _sha256
@@ -656,7 +657,9 @@ def _export_antenna_evidence(
 ) -> None:
     """Issue SR-767 — does every declared antenna carry a CURRENT openEMS PASS?
 
-    Silent for a board that declares no antenna (every ordinary board). For a
+    Silent for a board that declares no antenna (every ordinary board), unless its project
+    requires the antenna's tolerance corners (#968): then the recorded verdicts are checked
+    without being told, and one that is not there is an error. For a
     board that does, the verdict recorded beside the board by
     :func:`~kicad_mcp.openems.antenna_gate.antenna_gate` is checked against
     the board's hash: a missing, stale or rules-only verdict is a **warning**
@@ -670,11 +673,12 @@ def _export_antenna_evidence(
     antennas with no checker are an **error**, not a skip: a bundle that
     cannot say whether its antennas passed must not read as clean.
     """
-    if not antennas:
+    if not antennas and not required_by_project(pcb):
         return
+    antennas = antennas or []
     if checker is None:
         pkg.errors.append(
-            f"antenna_gate: {len(antennas)} antenna(s) declared but no "
+            f"antenna_gate: {len(antennas) or 'the recorded'} antenna(s) declared but no "
             f"antenna_checker was passed to export_fab_package, so their "
             f"openEMS verdicts were not checked")
         return

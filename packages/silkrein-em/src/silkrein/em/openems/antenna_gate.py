@@ -48,6 +48,7 @@ from typing import Any
 
 import numpy as np
 from silkrein.analysis.analysis.antenna_rules import antenna_keepout_report
+from silkrein.core.authoring.antenna_corners import required_by_project
 from silkrein.core.authoring.mask_default import board_bare_warnings
 
 from . import gate_bands, gate_corners, gate_stackup, gate_vias
@@ -818,6 +819,7 @@ def antenna_gate(
     stackup: Any = gate_stackup.BOARD,
     corners: bool = False,
     also_bands: list | None = None,
+    enforce_corners: bool = False,
     **recipe,
 ) -> dict:
     """Run the whole loop on one antenna and return the verdict.
@@ -846,6 +848,7 @@ def antenna_gate(
     profile's published one (:func:`.gate_stackup.fab_laminate`), solved on a copy of
     the board. ``corners=True`` grades that at the fab's tolerances too
     (:mod:`.gate_corners`); one that fails is a warning, ``passed`` the nominal verdict (#893).
+    ``enforce_corners`` (#968), or the project's own: it refuses, and so does one not run.
 
     ``also_bands`` (#924) grades more bands on the same solve (:mod:`.gate_bands`).
     """
@@ -854,6 +857,7 @@ def antenna_gate(
     ask = {"f0_hz": f0_hz, "band_hz": band, "s11_max_db": s11_max_db,
            "resonance_tol_pct": resonance_tol_pct}
     more = gate_bands.asks(also_bands, ask)
+    required = enforce_corners or required_by_project(pcb_path)
     laminate = gate_stackup.fab_laminate(pcb_path, stackup)
     at_corners = gate_corners.models(pcb_path, laminate) if corners else None
     # `solved` is the file the rules and the solver read the laminate from
@@ -873,6 +877,7 @@ def antenna_gate(
         # #717: which laminate this is a verdict on, and at which corners of it.
         "stackup": stack,
         "corners": at_corners,
+        **({gate_corners.REQUIRED: True} if required else {}),
         # #82: refused here, before any solve, when it names no model.
         "parts_model": check_parts_model(parts_model),
         "thresholds": {"s11_max_db": s11_max_db,
@@ -950,6 +955,7 @@ def antenna_gate(
         report["warnings"].append(mesh_cell["control"]["note"])
     if not sim.get("ok"):
         gate_corners.summarised(at_corners, "the nominal laminate was not solved")
+        report["warnings"] += gate_corners.notes(report) if required else []
         return {**report, "ok": False, "stage": "solve", "passed": None,
                 "reasons": reasons, "error": sim.get("error"),
                 "recipe": knobs, "mesh_cell": mesh_cell}
@@ -1021,23 +1027,24 @@ def _corners_and_record(report: dict, rig: GateRun, corners: dict | None, zf: di
     """Solve the corners of a laminate that passed, and write the sidecars. A corner takes
     as long as the nominal did, so the verdict so far is written before the first and
     after each."""
-    reasons = report["reasons"]
+    reasons, required = report["reasons"], gate_corners.REQUIRED in report
 
-    def record() -> None:
+    def record(verdict: dict) -> None:
         if write:
-            _record_verdict(report, rig.pcb_path, rig.antenna_ref, zf,
+            _record_verdict(verdict, rig.pcb_path, rig.antenna_ref, zf,
                             float(rig.port.get("z0", 50.0)), void_reasons(reasons))
 
     def so_far() -> None:
         if not report["bodies"]:
-            record()
+            record(gate_corners.held(report, required))
 
     if corners and not reasons:
         so_far()
     gate_corners.solve(corners, rig.corner, done=so_far,
                        skip="the nominal laminate did not pass" if reasons else None)
+    report.update(gate_corners.held(report, required))
     report["warnings"] += [*gate_corners.notes(report), *gate_vias.notes(report, rig.pcb_path)]
-    record()
+    record(report)
 
 
 def _record_verdict(report: dict, pcb_path, antenna_ref: str, zf: dict, z0: float,
@@ -1263,15 +1270,17 @@ def _match_row(row: dict, v: dict) -> None:
         return
     bare = v.get("bare") or {}
     row["bare_passed"] = bare.get("passed")
+    nominal = v.get(gate_corners.REQUIRED)      # no corner grades the bare port: no pass
     row["passed_on"] = ("lumped" if v.get("passed")
-                        else ("bare" if bare.get("passed") else None))
+                        else ("bare" if bare.get("passed") and not nominal else None))
     row["lumped_match"] = {"elements": lm.get("elements"), "parts": lm.get("parts"),
                            "source": lm.get("source")}
     parts = ", ".join(f"{e.get('label')} {e.get('role')}" for e in lm.get("elements") or [])
     whose = "the caller's match" if lm.get("source") == "caller" else "the board's L match"
     row["detail"] = (f"{row.get('detail')} — graded behind {whose} "
                      f"({parts}); bare port "
-                     f"{'passed' if bare.get('passed') else 'refused'}")
+                     f"{'passed' if bare.get('passed') else 'refused'}"
+                     f"{' on the nominal laminate' if nominal else ''}")
 
 
 def _recorded_health_misses(v: dict) -> list[str]:
@@ -1390,23 +1399,25 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
     #924: an entry may carry ``also_bands``, as the gate takes it; a PASS that did not
     grade one, or at an easier bar, is ``stale``. An antenna listed once for each of its
     bands is answered band by band.
+
+    #968: a project that requires the tolerance corners has a recorded PASS without them
+    ``refused``, and one with no current verdict in ``errors``; with no ``antennas``, the
+    recorded ones are checked. A chip (``mpn``) this gate never graded is exempt.
     """
     pcb_path = Path(pcb_path)
     sha = pcb_sha256(pcb_path) if pcb_path.exists() else None
     declared_tan_d = _declared_tan_delta(pcb_path)
     path = verdict_path_for(pcb_path)
-    recorded: dict = {}
-    if path.exists():
-        try:
-            recorded = json.loads(path.read_text()).get("antennas", {}) or {}
-        except (OSError, ValueError, AttributeError):
-            recorded = {}
+    recorded = gate_corners.recorded_verdicts(path)
+    required = required_by_project(pcb_path)
+    antennas = antennas or (gate_corners.as_declared(recorded) if required else [])
     rows = []
     for a in antennas:
         ref = a.get("ref")
         f0 = a.get("f0_hz")
-        row: dict = {"ref": ref, "f0_hz": f0}
-        v = gate_bands.answer_for(recorded.get(ref), a, antennas)
+        must = required and (ref in recorded or not a.get("mpn"))
+        row: dict = {"ref": ref, "f0_hz": f0, **({gate_corners.REQUIRED: True} if must else {})}
+        v = gate_corners.held(gate_bands.answer_for(recorded.get(ref), a, antennas), must)
         if not v:
             row["status"] = "missing"
             row["detail"] = ("no recorded verdict — run openems_antenna_gate "
@@ -1471,8 +1482,10 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
         "antennas": rows,
         "warnings": list(dict.fromkeys(
             [f"antenna {r['ref']}: {r['status']} — {r['detail']}" for r in rows
-             if r["status"] in ("missing", "stale", "rules_only")]
+             if r["status"] in ("missing", "stale", "rules_only")
+             and not r.get(gate_corners.REQUIRED)]
             + [f"antenna {r['ref']}: {w}" for r in rows for w in r.get("warnings", [])])),
         "errors": [f"antenna {r['ref']}: REFUSED — {r['detail']}"
-                   for r in rows if r["status"] == "refused"],
+                   for r in rows if r["status"] == "refused"]
+                  + gate_corners.unanswered(rows, required),
     }

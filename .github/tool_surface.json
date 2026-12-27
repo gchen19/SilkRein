@@ -1298,6 +1298,7 @@
    "corners": {"default": false, "type": "boolean"},
    "dielectric_model": {"default": "constant_kappa", "type": "string"},
    "end_criteria": {"default": 1e-05, "type": "number"},
+   "enforce_corners": {"default": false, "type": "boolean"},
    "f0_hz": {"required": true, "type": "number"},
    "f_max_hz": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
    "f_min_hz": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},

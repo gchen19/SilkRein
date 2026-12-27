@@ -477,6 +477,7 @@ def _emit_bare_project(out, pro_path, circuit, result: dict, warnings_out: list)
     records on ``result``: SR-1895 floor clamps, SR-2565 fab scaling and pad
     conflicts, SR-2641 solved differential classes. Extracted from
     :func:`_pcb_result` (SR-2565)."""
+    from silkrein.core.authoring import antenna_corners
     from silkrein.core.authoring.project_writer import build_pro
 
     from ..net_settings import _board_net_settings
@@ -491,6 +492,7 @@ def _emit_bare_project(out, pro_path, circuit, result: dict, warnings_out: list)
         sheet_uuid=_BARE_BOARD_SHEET_UUID,
         project_name=out.stem,
         net_settings=_ns,
+        text_variables=antenna_corners.text_variables(circuit.board),
     )
     result["project_path"] = str(pro_path)
     if _clamps:

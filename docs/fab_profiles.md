@@ -91,7 +91,7 @@ every board built on the profile.
 
 `openems_antenna_gate(stackup=<profile>)` grades a board on the profile's published
 stackup, and `corners=True` at the ends of its thickness tolerance, where a miss is
-a warning. For two layers
+a warning, or a refusal when the spec sets `board.enforce_antenna_corners`. For two layers
 JLCPCB prints no table, so the build is derived: `standard_thicknesses_mm` less the
 copper, with `board_thickness_tolerance_pct` from 1.0 mm up and
 `board_thickness_tolerance_under_1mm_mm` below. A ply in a stackup file may carry
