@@ -249,6 +249,8 @@ def check_voltage_mismatch_tool(
     name; ``rail_voltages.unmatched`` in the result lists names of no net.
 
     ``parts_compared`` counts the parts on a rail of known voltage: 0 is no pass.
+    ``not_assessed`` lists each part whose supply voltage is not known, with the
+    nets not compared for it; give ``rail_voltages`` for the ``rail`` it names.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g, rail_voltages)

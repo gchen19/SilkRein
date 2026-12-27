@@ -12,7 +12,7 @@ from __future__ import annotations
 import itertools
 import re
 
-from silkrein.core.analysis.length_match import find_diff_pairs
+from silkrein.core.legacy_emit import legacy_emit_diff_pairs
 
 from ..part_identity.rails import is_ground_name
 from .grid import G, drawn_width, on_segment
@@ -49,7 +49,7 @@ def board_nets(m):
     loops = {n for a, b, _dev in m.fb.values() for n in (a, b)}  # an amplifier's own inputs
     legs = names - loops
     found = {n for n in legs if _twin(n) in legs}
-    found |= {n for pair in find_diff_pairs(sorted(legs)) for n in pair}
+    found |= {n for pair in legacy_emit_diff_pairs(sorted(legs)) for n in pair}
     found |= {n for n in names if is_ground_name(n)}
     found |= names & named_in_board_block(m.source)
     return found | {n for n in names if nets[n].get("length_class")}

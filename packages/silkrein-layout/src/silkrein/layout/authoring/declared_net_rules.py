@@ -19,7 +19,7 @@ import re
 from silkrein.core.authoring.diff_pair_coupling import (
     MAX_SKEW_MM,
     _quoted,
-    class_pairs,
+    legacy_emit_class_pairs,
     pair_skew_rules,
 )
 from silkrein.core.authoring.net_constraints import (
@@ -73,7 +73,7 @@ def split_pair_classes(circuit, classes: list[dict], patterns: list[dict]) -> No
         if source or not str(cname).startswith(_PAIR_PREFIX):
             continue
         ohms = pair_impedance(nets, pair)
-        named = bool(class_pairs(list(pair), differential=False)[0])
+        named = bool(legacy_emit_class_pairs(list(pair), differential=False)[0])
         if ohms is None and (named or (controlled and cname in DEFAULT_DIFF_TARGETS)):
             continue
         own = f"{_PAIR_PREFIX}_{_token(pair[0])}_{_token(pair[1])}"
@@ -168,13 +168,13 @@ def needs_dru(circuit) -> bool:
 
 def declared_net_warnings(circuit, net_settings: dict | None) -> list[str]:
     """What the build did not do with a declaration, one line each."""
-    from silkrein.analysis.analysis.annotate import classify_net
+    from silkrein.core.legacy_emit import legacy_emit_classify_net
     nets = getattr(circuit, "nets", ()) or ()
     class_of = _class_of((net_settings or {}).get("netclass_patterns") or [])
     out = list(constraint_warnings(circuit))
     out += [(f"net {n.name!r} declares {n.voltage_v:g} V but is named as a ground: it stays a "
              f"ground and the voltage is not used") for n in nets
-            if n.voltage_v is not None and classify_net(n.name) == "ground"]
+            if n.voltage_v is not None and legacy_emit_classify_net(n.name) == "ground"]
     out += [(f"net {n.name!r} names net class {n.net_class!r} but is in "
              f"{class_of.get(n.name, 'Default')!r}: that class carries the width solved for its "
              f"impedance, or a rule that outranks a name; give nets of one class one impedance")

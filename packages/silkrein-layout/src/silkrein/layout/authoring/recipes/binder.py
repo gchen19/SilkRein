@@ -36,7 +36,7 @@ import re
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
-from silkrein.analysis.analysis.annotate import annotate
+from silkrein.analysis.analysis.annotate import legacy_emit_annotate
 from silkrein.analysis.analysis.graph import NetGraph
 from silkrein.analysis.authoring.circuit_to_netgraph import circuit_to_netgraph
 from silkrein.parts.authoring.pcb.back_side import back_entry
@@ -535,7 +535,7 @@ def bind_recipe(circuit: Any, recipe: LayoutRecipe) -> list[BoundRecipe]:
     """
     circuit = _as_circuit(circuit)
     graph = circuit_to_netgraph(circuit)
-    annotate(graph)
+    legacy_emit_annotate(graph)
     _note_sides(graph, circuit)
 
     bounds: list[BoundRecipe] = []

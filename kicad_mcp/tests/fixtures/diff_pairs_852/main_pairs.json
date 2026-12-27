@@ -1,0 +1,596 @@
+{
+ "design/motif_gap_review/howland_current_pump/howland_current_pump.kicad_sch": [
+  [
+   "VIN_P",
+   "VIN_N"
+  ]
+ ],
+ "experiments/arm_e_1814/runs/test/cm5_minima_3_pcie_m2_sheet/build/cm5_minima_3_pcie_m2_sheet.kicad_sch": [
+  [
+   "PCIE_PI.RX_P",
+   "PCIE_PI.RX_N"
+  ],
+  [
+   "PCIE_PI.TX_P",
+   "PCIE_PI.TX_N"
+  ]
+ ],
+ "experiments/arm_e_1814/runs/test/cm5_minima_3_root_sheet/cm5_minima_3_root_sheet.spec.json": [
+  [
+   "USB_C.D_P",
+   "USB_C.D_N"
+  ]
+ ],
+ "experiments/arm_e_1814/runs/test/cm5_minima_3_usb_sheet/build/cm5_minima_3_usb_sheet.kicad_sch": [
+  [
+   "USB2P.D_P",
+   "USB2P.D_N"
+  ]
+ ],
+ "experiments/arm_e_1814/runs/test/jetson_agx_thor_baseboard_usb_hub_blk0/baseline_build/jetson_agx_thor_baseboard_usb_hub_blk0.kicad_sch": [
+  [
+   "USBSS_RX_P",
+   "USBSS_RX_N"
+  ],
+  [
+   "USBSS_TX_P",
+   "USBSS_TX_N"
+  ]
+ ],
+ "experiments/arm_e_1814/runs/test/one_air_max_root_blk0/build/one_air_max_root_blk0.kicad_sch": [
+  [
+   "USB_D+",
+   "USB_D-"
+  ]
+ ],
+ "experiments/arm_e_1814/runs/test/royalblue54l_feather_debugger_sheet/build/royalblue54l_feather_debugger_sheet.kicad_sch": [
+  [
+   "D+",
+   "D-"
+  ]
+ ],
+ "experiments/authoring_ab_1792/judging/osc4_3000/r3/specs/cc2500.spec.json": [
+  [
+   "BAL_P",
+   "BAL_N"
+  ],
+  [
+   "RF_P",
+   "RF_N"
+  ]
+ ],
+ "experiments/authoring_ab_1792/judging/osc4_3000/r3/specs/dp83848.spec.json": [
+  [
+   "RDP",
+   "RDM"
+  ],
+  [
+   "TDP",
+   "TDM"
+  ]
+ ],
+ "experiments/authoring_ab_1792/judging/osc4_3000/r3/specs/ft4232h.spec.json": [
+  [
+   "USB_DP",
+   "USB_DM"
+  ]
+ ],
+ "experiments/authoring_ab_1792/judging/osc4_3000/r3/specs/lpc11u24.spec.json": [
+  [
+   "DP",
+   "DM"
+  ],
+  [
+   "USB_DP",
+   "USB_DM"
+  ]
+ ],
+ "experiments/authoring_ab_1792/judging/osc4_3000/r3/specs/pcm2902.spec.json": [
+  [
+   "USB_DP",
+   "USB_DM"
+  ],
+  [
+   "USB_DP_C",
+   "USB_DM_C"
+  ]
+ ],
+ "experiments/authoring_ab_1792/judging/osc4_3000/r4/specs/esp32c3.spec.json": [
+  [
+   "USB_DP",
+   "USB_DM"
+  ],
+  [
+   "XTAL_P",
+   "XTAL_N"
+  ]
+ ],
+ "experiments/authoring_ab_1792/judging/osc4_3000/r4/specs/tusb2036.spec.json": [
+  [
+   "DP0",
+   "DM0"
+  ],
+  [
+   "DP1",
+   "DM1"
+  ],
+  [
+   "DP2",
+   "DM2"
+  ],
+  [
+   "DP3",
+   "DM3"
+  ],
+  [
+   "USB_DP",
+   "USB_DM"
+  ]
+ ],
+ "experiments/authoring_ab_1792/runs/rp2040_min/A/rp2040_min.kicad_pcb": [
+  [
+   "/USB_CONN_DP",
+   "/USB_CONN_DM"
+  ],
+  [
+   "/USB_DP",
+   "/USB_DM"
+  ]
+ ],
+ "experiments/authoring_ab_1792/runs/rp2040_min/A/rp2040_min.kicad_sch": [
+  [
+   "USB_CONN_DP",
+   "USB_CONN_DM"
+  ],
+  [
+   "USB_DP",
+   "USB_DM"
+  ]
+ ],
+ "experiments/authoring_ab_1792/runs/rp2040_min/B/rp2040_min.kicad_sch": [
+  [
+   "USB_CONN_DP",
+   "USB_CONN_DM"
+  ]
+ ],
+ "experiments/build_latency_3260/builds_index.json": [
+  [
+   "USB_D+",
+   "USB_D-"
+  ],
+  [
+   "USB_DP",
+   "USB_DM"
+  ]
+ ],
+ "experiments/hier_corpus_157/corpus/cm5_minima/spec.json": [
+  [
+   "CM5/HDMI1_CK_P",
+   "CM5/HDMI1_CK_N"
+  ],
+  [
+   "CM5/HDMI1_D0_P",
+   "CM5/HDMI1_D0_N"
+  ],
+  [
+   "CM5/HDMI1_D1_P",
+   "CM5/HDMI1_D1_N"
+  ],
+  [
+   "CM5/HDMI1_D2_P",
+   "CM5/HDMI1_D2_N"
+  ],
+  [
+   "CM5/PCIE_PI.RX_P",
+   "CM5/PCIE_PI.RX_N"
+  ],
+  [
+   "CM5/PCIE_PI.TX_P",
+   "CM5/PCIE_PI.TX_N"
+  ],
+  [
+   "CM5/USB2P.D_P",
+   "CM5/USB2P.D_N"
+  ],
+  [
+   "CM5/USB3-0-RX_P",
+   "CM5/USB3-0-RX_N"
+  ],
+  [
+   "CM5/USB3-0-TX_P",
+   "CM5/USB3-0-TX_N"
+  ],
+  [
+   "CM5/USB3-1-D_P",
+   "CM5/USB3-1-D_N"
+  ],
+  [
+   "CM5/USB3-1-RX_P",
+   "CM5/USB3-1-RX_N"
+  ],
+  [
+   "CM5/USB3-1-TX_P",
+   "CM5/USB3-1-TX_N"
+  ],
+  [
+   "USB_C.D_P",
+   "USB_C.D_N"
+  ]
+ ],
+ "experiments/hier_corpus_157/corpus/jetson_agx_thor_baseboard/spec.json": [
+  [
+   "Expansion connector/PER0_C2_P",
+   "Expansion connector/PER0_C2_N"
+  ],
+  [
+   "Expansion connector/PET0_C2_P",
+   "Expansion connector/PET0_C2_N"
+  ],
+  [
+   "Expansion connector/PET0_C3_P",
+   "Expansion connector/PET0_C3_N"
+  ],
+  [
+   "Expansion connector/PET1_C3_P",
+   "Expansion connector/PET1_C3_N"
+  ],
+  [
+   "M.2/USB3.D+",
+   "M.2/USB3.D-"
+  ],
+  [
+   "M.2/WIFI_BT_USB_D_P",
+   "M.2/WIFI_BT_USB_D_N"
+  ],
+  [
+   "Net-(U21-USB2DN_DP3)",
+   "Net-(U21-USB2DN_DM3)"
+  ],
+  [
+   "Net-(U21-USB2DN_DP4)",
+   "Net-(U21-USB2DN_DM4)"
+  ],
+  [
+   "Net-(U21-USB3DN_RXDP3)",
+   "Net-(U21-USB3DN_RXDM3)"
+  ],
+  [
+   "Recovery USB/USB0.D+",
+   "Recovery USB/USB0.D-"
+  ],
+  [
+   "Recovery USB/USBC2_CONN_TX1_P",
+   "Recovery USB/USBC2_CONN_TX1_N"
+  ],
+  [
+   "Recovery USB/USBC2_CONN_TX2_P",
+   "Recovery USB/USBC2_CONN_TX2_N"
+  ],
+  [
+   "Recovery USB/USBC2_RX1_P",
+   "Recovery USB/USBC2_RX1_N"
+  ],
+  [
+   "Recovery USB/USBC2_RX2_P",
+   "Recovery USB/USBC2_RX2_N"
+  ],
+  [
+   "Recovery USB/USBC2_TX1_P",
+   "Recovery USB/USBC2_TX1_N"
+  ],
+  [
+   "Recovery USB/USBC2_TX2_P",
+   "Recovery USB/USBC2_TX2_N"
+  ],
+  [
+   "Recovery USB/USBSS_RX_P",
+   "Recovery USB/USBSS_RX_N"
+  ],
+  [
+   "Recovery USB/USBSS_TX_P",
+   "Recovery USB/USBSS_TX_N"
+  ],
+  [
+   "SFP/SFI_CONN_RX_P",
+   "SFP/SFI_CONN_RX_N"
+  ],
+  [
+   "SFP/SFI_CONN_TX_P",
+   "SFP/SFI_CONN_TX_N"
+  ],
+  [
+   "SoM_IO2/USB1.D+",
+   "SoM_IO2/USB1.D-"
+  ],
+  [
+   "SoM_IO2/USB2.D+",
+   "SoM_IO2/USB2.D-"
+  ],
+  [
+   "USB DP Alt mode/USBC1_CONN_TX1_P",
+   "USB DP Alt mode/USBC1_CONN_TX1_N"
+  ],
+  [
+   "USB DP Alt mode/USBC1_CONN_TX2_P",
+   "USB DP Alt mode/USBC1_CONN_TX2_N"
+  ],
+  [
+   "USB DP Alt mode/USBC1_RX1_P",
+   "USB DP Alt mode/USBC1_RX1_N"
+  ],
+  [
+   "USB DP Alt mode/USBC1_RX2_P",
+   "USB DP Alt mode/USBC1_RX2_N"
+  ],
+  [
+   "USB DP Alt mode/USBC1_SBU_P",
+   "USB DP Alt mode/USBC1_SBU_N"
+  ],
+  [
+   "USB DP Alt mode/USBC1_TX1_P",
+   "USB DP Alt mode/USBC1_TX1_N"
+  ],
+  [
+   "USB DP Alt mode/USBC1_TX2_P",
+   "USB DP Alt mode/USBC1_TX2_N"
+  ],
+  [
+   "USB DP Alt mode/USBSS1_RX_C_P",
+   "USB DP Alt mode/USBSS1_RX_C_N"
+  ],
+  [
+   "USB DP Alt mode/USBSS1_TX_C_P",
+   "USB DP Alt mode/USBSS1_TX_C_N"
+  ],
+  [
+   "USB Debug, PD/USBC0_D_P",
+   "USB Debug, PD/USBC0_D_N"
+  ],
+  [
+   "USB Debug, PD/USB_FTDI_P",
+   "USB Debug, PD/USB_FTDI_N"
+  ],
+  [
+   "USB Hub/USBC3_CONN_TX1_P",
+   "USB Hub/USBC3_CONN_TX1_N"
+  ],
+  [
+   "USB Hub/USBC3_CONN_TX2_P",
+   "USB Hub/USBC3_CONN_TX2_N"
+  ],
+  [
+   "USB Hub/USBC3_D+",
+   "USB Hub/USBC3_D-"
+  ],
+  [
+   "USB Hub/USBC4_CONN_TX1_P",
+   "USB Hub/USBC4_CONN_TX1_N"
+  ],
+  [
+   "USB Hub/USBC4_CONN_TX2_P",
+   "USB Hub/USBC4_CONN_TX2_N"
+  ],
+  [
+   "USB Hub/USBC4_D+",
+   "USB Hub/USBC4_D-"
+  ],
+  [
+   "USB Hub/USBSS_RX_P",
+   "USB Hub/USBSS_RX_N"
+  ],
+  [
+   "USB Hub/USBSS_TX_P",
+   "USB Hub/USBSS_TX_N"
+  ]
+ ],
+ "experiments/hier_corpus_157/corpus/royalblue54l_feather/spec.json": [
+  [
+   "Debugger/D+",
+   "Debugger/D-"
+  ]
+ ],
+ "experiments/hier_corpus_157/corpus/vme_wren/spec.json": [
+  [
+   "DDR4-PS.CK_P",
+   "DDR4-PS.CK_N"
+  ],
+  [
+   "DDR4-PS.DQS_P0",
+   "DDR4-PS.DQS_N0"
+  ],
+  [
+   "DDR4-PS.DQS_P1",
+   "DDR4-PS.DQS_N1"
+  ],
+  [
+   "DDR4-PS.DQS_P2",
+   "DDR4-PS.DQS_N2"
+  ],
+  [
+   "DDR4-PS.DQS_P3",
+   "DDR4-PS.DQS_N3"
+  ],
+  [
+   "PCIE.PER_P",
+   "PCIE.PER_N"
+  ],
+  [
+   "PCIE.PET_P",
+   "PCIE.PET_N"
+  ],
+  [
+   "PCIE.REFCLK_P",
+   "PCIE.REFCLK_N"
+  ],
+  [
+   "SFP0.RX_P",
+   "SFP0.RX_N"
+  ],
+  [
+   "SFP0.TX_P",
+   "SFP0.TX_N"
+  ],
+  [
+   "SFP0/SFP_RD_C_P",
+   "SFP0/SFP_RD_C_N"
+  ],
+  [
+   "SFP0/SFP_TD_C_P",
+   "SFP0/SFP_TD_C_N"
+  ],
+  [
+   "SFP1.RX_P",
+   "SFP1.RX_N"
+  ],
+  [
+   "SFP1.TX_P",
+   "SFP1.TX_N"
+  ],
+  [
+   "SFP1/SFP_RD_C_P",
+   "SFP1/SFP_RD_C_N"
+  ],
+  [
+   "SFP1/SFP_TD_C_P",
+   "SFP1/SFP_TD_C_N"
+  ],
+  [
+   "WR_CLK.AUX_P",
+   "WR_CLK.AUX_N"
+  ],
+  [
+   "WR_CLK.HELPER_P",
+   "WR_CLK.HELPER_N"
+  ],
+  [
+   "WR_CLK.MAIN_P",
+   "WR_CLK.MAIN_N"
+  ],
+  [
+   "WR_CLK.SFP_P",
+   "WR_CLK.SFP_N"
+  ],
+  [
+   "clocks/FPGA-PL_CLKSYS_P",
+   "clocks/FPGA-PL_CLKSYS_N"
+  ],
+  [
+   "clocks/TRAFO1_P",
+   "clocks/TRAFO1_N"
+  ],
+  [
+   "clocks/WR_CLK_SFP_AC_P",
+   "clocks/WR_CLK_SFP_AC_N"
+  ],
+  [
+   "fpga/GTH_BCLK_B1_P",
+   "fpga/GTH_BCLK_B1_N"
+  ],
+  [
+   "fpga/GTH_BCLK_B2_P",
+   "fpga/GTH_BCLK_B2_N"
+  ],
+  [
+   "fpga/fpga-mgts/BCLK_B1_DBG_P",
+   "fpga/fpga-mgts/BCLK_B1_DBG_N"
+  ],
+  [
+   "fpga/fpga-mgts/BCLK_B2_DBG_P",
+   "fpga/fpga-mgts/BCLK_B2_DBG_N"
+  ],
+  [
+   "fpga/fpga-mgts/IC121_O1_P",
+   "fpga/fpga-mgts/IC121_O1_N"
+  ],
+  [
+   "fpga/fpga-mgts/IC122_O1_P",
+   "fpga/fpga-mgts/IC122_O1_N"
+  ],
+  [
+   "fpga/fpga-mgts/SansDAC_BCLK_B1_P",
+   "fpga/fpga-mgts/SansDAC_BCLK_B1_N"
+  ],
+  [
+   "fpga/fpga-mgts/SansDAC_BCLK_B2_P",
+   "fpga/fpga-mgts/SansDAC_BCLK_B2_N"
+  ],
+  [
+   "user_interface/USB_D_P",
+   "user_interface/USB_D_N"
+  ],
+  [
+   "vme_interface/LVDS_BUNCHCLK1_P",
+   "vme_interface/LVDS_BUNCHCLK1_N"
+  ],
+  [
+   "vme_interface/LVDS_BUNCHCLK2_P",
+   "vme_interface/LVDS_BUNCHCLK2_N"
+  ],
+  [
+   "vme_interface/LVDS_TURNCLK1_P",
+   "vme_interface/LVDS_TURNCLK1_N"
+  ],
+  [
+   "vme_interface/LVDS_TURNCLK2_P",
+   "vme_interface/LVDS_TURNCLK2_N"
+  ],
+  [
+   "vme_interface/RS485_DATA0_P",
+   "vme_interface/RS485_DATA0_N"
+  ],
+  [
+   "vme_interface/RS485_DATA1_P",
+   "vme_interface/RS485_DATA1_N"
+  ],
+  [
+   "vme_interface/TTC_DATA0_P",
+   "vme_interface/TTC_DATA0_N"
+  ],
+  [
+   "vme_interface/TTC_DATA1_P",
+   "vme_interface/TTC_DATA1_N"
+  ]
+ ],
+ "experiments/sealed_large_1777/fixtures/jetson_agx_thor_baseboard_usb_hub_blk6/spec.json": [
+  [
+   "USBC3_CONN_TX1_P",
+   "USBC3_CONN_TX1_N"
+  ],
+  [
+   "USBC3_CONN_TX2_P",
+   "USBC3_CONN_TX2_N"
+  ],
+  [
+   "USBC3_D+",
+   "USBC3_D-"
+  ]
+ ],
+ "kicad_mcp/tests/datasets/hand_authored_references/opamp_difference/good_placement.kicad_sch": [
+  [
+   "IN_P",
+   "IN_N"
+  ]
+ ],
+ "kicad_mcp/tests/datasets/hand_authored_references/usb_front_end_c/spec.json": [
+  [
+   "USB_DP",
+   "USB_DM"
+  ],
+  [
+   "USB_DP_CONN",
+   "USB_DM_CONN"
+  ]
+ ],
+ "kicad_mcp/tests/datasets/phase_11/extraction_checkpoints/lm2662_soic8.circuit.json": [
+  [
+   "N_CAP_P",
+   "N_CAP_N"
+  ]
+ ],
+ "solar_charger/solar_charger.kicad_pcb": [
+  [
+   "Net-(U6-DP1)",
+   "Net-(U6-DM1)"
+  ]
+ ]
+}

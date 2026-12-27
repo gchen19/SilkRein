@@ -38,12 +38,12 @@ from typing import Optional
 
 from silkrein.core.analysis import coplanar_mask
 from silkrein.core.analysis.board_stackup import STACKUP_SOURCE_BOARD
+from silkrein.core.analysis.diff_pairs import board_diff_pairs
 
 # The length-match measurement and the routed-geometry helpers it shares
 # with analyze_impedance live in core since SR-3299, so the router can verify
 # its own matching without importing a sibling package.
 from silkrein.core.analysis.length_match import (  # noqa: F401
-    _POLARITY_SUBS,
     _analysis_stackup,
     _delay_keys,
     _delay_summary,
@@ -383,13 +383,13 @@ def _pair_opening(entry: dict, rp: dict, rn: dict) -> dict:
     return out
 
 
-def _report_pairs(names: list[str], recorded: RecordedPairs
+def _report_pairs(path, names: list[str], recorded: RecordedPairs
                   ) -> list[tuple[tuple[str, str], PairTarget | None]]:
-    """The pairs to report: the recorded ones, then each polarity-named pair
-    that shares no net with them."""
+    """The pairs to report: the recorded ones, then each pair the spec declared or the
+    names show that shares no net with them."""
     legs = recorded.legs
     return [(t.pair, t) for t in recorded.pairs] + [
-        (p, None) for p in find_diff_pairs(names) if not legs.keys() & set(p)]
+        (p, None) for p in board_diff_pairs(path, names) if not legs.keys() & set(p)]
 
 
 def _diff_pairs_report(nets_report: list[dict], name_to_id: dict[str, int], stackup: list,
@@ -406,7 +406,7 @@ def _diff_pairs_report(nets_report: list[dict], name_to_id: dict[str, int], stac
     recorded = recorded_pairs(path, list(name_to_id))
     report_by_net = {r["net"]: r for r in nets_report}
     diff_report: list[dict] = []
-    for (pos, neg), target in _report_pairs(list(name_to_id), recorded):
+    for (pos, neg), target in _report_pairs(path, list(name_to_id), recorded):
         rp, rn = report_by_net.get(pos), report_by_net.get(neg)
         if rp is None or rn is None:
             continue

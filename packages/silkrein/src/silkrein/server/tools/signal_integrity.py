@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
+from silkrein.analysis.analysis.annotate import legacy_emit_annotate
 from silkrein.analysis.analysis.ibis_eye import analyze_eye as _analyze_eye
 from silkrein.analysis.analysis.ibis_link import analyze_ibis_link as _analyze_ibis_link
 from silkrein.analysis.analysis.ibis_reflection import (
@@ -30,7 +31,6 @@ from silkrein.server.mcp_app import (
     analyze_length_match,
     analyze_pdn,
     analyze_reference_plane_continuity,
-    annotate,
     apply_layout_rules_to_pro,
     build_power_tree,
     check_ampacity,
@@ -1046,7 +1046,7 @@ def derive_layout_rules_tool(project_path: str) -> dict:
     patch into the ``.kicad_pro``.
     """
     g = NetGraph.from_describe(describe_project(project_path))
-    annotate(g)
+    legacy_emit_annotate(g)     # what apply_layout_rules_tool writes
     build_power_tree(g)  # ensures regulator-output overrides run
     patch = derive_layout_rules(g)
     return {
@@ -1069,7 +1069,7 @@ def apply_layout_rules_tool(project_path: str, dry_run: bool = False) -> dict:
     if pro.suffix != ".kicad_pro":
         pro = pro.with_suffix(".kicad_pro")
     g = NetGraph.from_describe(describe_project(project_path))
-    annotate(g)
+    legacy_emit_annotate(g)
     build_power_tree(g)
     patch = derive_layout_rules(g)
     result = apply_layout_rules_to_pro(pro, patch, dry_run=dry_run)

@@ -17,6 +17,7 @@ from typing import Optional
 
 from ..inputs import COPPER_UM, InputError, number
 from .board_stackup import resolve_board_stackup
+from .diff_pairs import board_diff_pairs, find_diff_pairs, half_pairs  # noqa: F401
 from .mask_material import mask_warning_keys, mask_warning_messages
 from .mask_openings import BASIS_MIXED, mask_coverage, open_length_mm, section_keys
 from .net_lookup import by_board_net, net_not_found, resolve_net, roll_up
@@ -33,13 +34,6 @@ from .tline import (
     microstrip_eps_eff,
     propagation_delay_ps_per_mm,
 )
-
-# Differential polarity tokens, most-specific first (mirrors
-# annotate._POLARITY_SUBS so pair detection matches 12a's).
-_POLARITY_SUBS: list[tuple[str, str]] = [
-    ("D+", "D-"), ("DP", "DM"), ("_DP", "_DM"),
-    ("_P", "_N"), ("TX_P", "TX_N"), ("RX_P", "RX_N"),
-]
 
 
 def _net_geometry(tracks, net_id: int) -> Optional[dict]:
@@ -257,21 +251,25 @@ def _leg_eps_eff(geo: dict, width_mm: float, gap_mm: float | None) -> float:
         return _fallback_eps_eff(geo, width_mm)
 
 
-def find_diff_pairs(net_names: list[str]) -> list[tuple[str, str]]:
-    """Pair nets by differential polarity-token naming (D+/D-, _P/_N, …)."""
-    names = set(net_names)
-    paired: set[str] = set()
-    pairs: list[tuple[str, str]] = []
-    for pos, neg in _POLARITY_SUBS:
-        for name in sorted(names):
-            if name in paired or pos not in name:
-                continue
-            partner = name.replace(pos, neg)
-            if partner != name and partner in names and partner not in paired:
-                pairs.append((name, partner))
-                paired.add(name)
-                paired.add(partner)
-    return pairs
+def _groups_of(pcb_path, net_names: list[str], groups: dict | list | None
+               ) -> tuple[dict, dict, list[dict]]:
+    """``(groups, result keys, not_checked)`` of a call. One that names no group (#852)
+    takes the board's pairs, and lists the nets that look like one half of a pair and are
+    in none."""
+    why = "no group given and no differential pair recognised"
+    if groups is not None:
+        if isinstance(groups, list):
+            groups = {f"group{i}": g for i, g in enumerate(groups)}
+        return groups, {}, [] if groups else [{"group": None, "why": why}]
+    pairs = board_diff_pairs(pcb_path, net_names)
+    taken = {n for p in pairs for n in p}
+    halves = half_pairs(n for n in net_names if n and n not in taken)
+    groups = {f"{p}/{n}": [p, n] for p, n in pairs}
+    if halves:
+        why += (f". Nets that look like one half: {', '.join(halves)}. "
+                f"Pass groups, or name the pair in the spec (diff_pair_with)")
+    return (groups, {"half_pairs": halves} if halves else {},
+            [] if groups else [{"group": None, "why": why}])
 
 
 def _group_verdict(spread_mm: float, skew_ps: float, tolerance_mm: float | None,
@@ -365,7 +363,9 @@ def analyze_length_match(
     """Length / propagation-delay matching across net groups.
 
     ``groups`` maps a group name → list of net names (a diff pair, a parallel
-    bus). When omitted, diff pairs are auto-derived from polarity-token names.
+    bus). When omitted, the board's differential pairs are taken: those the spec or a
+    net class names, then those recognised by name (:mod:`.diff_pairs`); a net that
+    looks like half a pair and is in none is listed in ``half_pairs``.
     A leg's ``length_mm`` is its route from pad to pad (:mod:`.net_route_path`,
     #688), not the sum of the net's copper. Via barrels are in it, at the delay
     of the leg's dominant layer; a leg that uses one also carries ``via_count``
@@ -398,15 +398,9 @@ def analyze_length_match(
     stackup, stack_prov, warnings = _analysis_stackup(
         pcb_path, dielectric_height_mm, dielectric_eps_r, copper_thickness_mm)
 
-    if groups is None:
-        groups = {f"{p}/{n}": [p, n]
-                  for p, n in find_diff_pairs(list(name_to_id))}
-    elif isinstance(groups, list):
-        groups = {f"group{i}": g for i, g in enumerate(groups)}
+    groups, halves, not_checked = _groups_of(pcb_path, list(name_to_id), groups)
 
     groups_report: list[dict] = []
-    not_checked: list[dict] = [] if groups else [
-        {"group": None, "why": "no group given and no differential pair recognised"}]
     gaps, unknown = by_board_net("coplanar_gaps", coplanar_gaps, name_to_id)
     not_checked += unknown
     warnings += [n["why"] for n in unknown]
@@ -484,6 +478,7 @@ def analyze_length_match(
         "all_matched": roll_up((g["matched"] for g in groups_report),
                                complete=not not_checked),
         "not_checked": not_checked,
+        **halves,
         "worst": {
             "group": worst["group"], "length_spread_mm": worst["length_spread_mm"],
             "skew_ps": worst["skew_ps"],

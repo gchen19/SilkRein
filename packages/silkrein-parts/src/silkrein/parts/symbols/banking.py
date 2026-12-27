@@ -36,6 +36,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from silkrein.core.authoring.sch.pin_roles import _normalize_segments
+from silkrein.core.legacy_emit import legacy_emit_pin_pair_key
 from silkrein.parts.symbols.layout import (
     PinElectricalType,
     PinSpec,
@@ -294,8 +295,8 @@ def classify_banks(pins: list[PinSpec]) -> list[BankedPin]:
 # routed diff-pair is obvious on the schematic. The underscore-less bare
 # ``P``/``N`` suffix is deliberately NOT treated as a polarity marker — it would
 # false-pair "VIN"/"VIP" or split "EN".
-
-_DIFF_PAIR_RE = re.compile(r"(?P<base>.+?)(?P<pol>\+|-|_P|_N)", re.IGNORECASE)
+# The rule is a frozen one (``legacy_emit``): the checks know more spellings (#852),
+# and taking them here moves the pins of symbols that are already drawn.
 
 
 def diff_pair_key(name: str) -> Optional[tuple[str, int]]:
@@ -306,15 +307,7 @@ def diff_pair_key(name: str) -> Optional[tuple[str, int]]:
     upper-cased name with the polarity marker stripped; a pair is two pins
     sharing a ``base`` with opposite ranks.
     """
-    n = _normalize_segments(name)[0]
-    m = _DIFF_PAIR_RE.fullmatch(n)
-    if not m:
-        return None
-    base = m.group("base").upper()
-    if not base:
-        return None
-    pol = m.group("pol").upper()
-    return (base, 0 if pol in ("+", "_P") else 1)
+    return legacy_emit_pin_pair_key(_normalize_segments(name)[0])
 
 
 def _pair_adjacent(bank: list[BankedPin]) -> list[BankedPin]:

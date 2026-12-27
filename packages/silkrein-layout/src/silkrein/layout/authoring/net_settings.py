@@ -530,10 +530,10 @@ def _routing_dru_blocks(circuit, pcb_path, *, crosstalk: bool,
         blocks += isolation_dru_rules(isolation_rules)
     graph = None
     if crosstalk or length_match:
-        from silkrein.analysis.analysis.annotate import annotate
+        from silkrein.analysis.analysis.annotate import legacy_emit_annotate
         from silkrein.analysis.authoring.circuit_to_netgraph import circuit_to_netgraph
         graph = circuit_to_netgraph(circuit)
-        annotate(graph)
+        legacy_emit_annotate(graph)
     if crosstalk and graph is not None:
         from silkrein.analysis.analysis.impedance import crosstalk_spacing_report, parse_stackup
         stack = parse_stackup(pcb_path)
