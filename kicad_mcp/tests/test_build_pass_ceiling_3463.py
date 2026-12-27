@@ -100,7 +100,9 @@ last = int(sys.argv[3])
 out = sys.argv[2]
 for b in case["builds"][: last + 1]:
     calls[0] = 0
-    res = authoring.build_project(b["spec"], out, **b["kwargs"])
+    # #877: the ceilings count sch_gd passes, so the sheet goes to the search engine; a
+    # small sheet now goes to the rule layout by default (#771) and counts none.
+    res = authoring.build_project(b["spec"], out, **{"sheet_layout": "search", **b["kwargs"]})
     sch = sorted(p for p in os.listdir(out) if p.endswith(".kicad_sch"))
     print("RESULT " + json.dumps({
         "n": b["n"], "ok": res.get("ok"), "passes": calls[0], "rebound": rebound,
