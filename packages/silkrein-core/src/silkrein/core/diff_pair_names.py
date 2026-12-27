@@ -30,11 +30,14 @@ _SIGNAL = (rf"(?:(?:{_WORD}(?:TXD|RXD|TD|RD|TRD|MDI|BI_?D[A-D]|HSI|HSO|PE[TR]|TX
            r"DATA|DAT|LANE|LVDS|TMDS|CML|HCSL|LVPECL|D))|TX|RX|CLK)_?(?:\d+|\[\d+\])?")
 _CAN = r"(?<![A-Za-z])(?:FD|HS|LS)?CAN(?:FD)?\d*_?"
 _RS485 = r"RS-?4(?:85|22)(?:_[A-Z0-9]+)??_?"
+#: The D of a USB data line: a word of its own, or behind what USB parts write in front of it
+#: (``UD+`` of a CH340, ``DD+``, ``HSD+``, ``USBD+``). Not the end of ``LED+`` or ``VREFSD+``.
+_DATA = r"(?:(?<![A-Za-z])(?:U|D|OTG|[HFL]S)?|USB)D"
 
 #: ``(pattern of the positive marker, its negative)``, the surest first. The marker is the
 #: group ``m``.
 _MARKERS = tuple((re.compile(pattern, re.IGNORECASE), negative) for pattern, negative in (
-    (rf"(?:{_WORD}|USB\d?|OTG|HS|FS|LS)D(?P<m>\+)", "-"),       # USB_D+, D+1, not LED+
+    (rf"{_DATA}(?P<m>\+)", "-"),                                # USB_D+, D+1, not LED+
     (rf"D(?P<m>P){_AFTER}", "M"),                               # USB_DP / USB_DM
     (rf"(?:{_WORD}|USB)D(?P<m>P){_AFTER}", "N"),                # USB_DP / USB_DN, not VDDP / VDDN
     (rf"_(?P<m>P){_AFTER}", "N"),                               # RX_P, TX_P_C, D0_P

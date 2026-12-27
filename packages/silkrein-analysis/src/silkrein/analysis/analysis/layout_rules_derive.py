@@ -281,6 +281,9 @@ def _current_replaces_pair(net_name: str, pair_cls: NetClassDefinition,
 # --- USB detection heuristic ----------------------------------------------
 
 _USB_POLARITY_TOKENS = ("D+", "D-", "DP", "DM")
+#: What stands before the polarity in a data line of a net that says USB: ``USB_D_P``,
+#: ``USB_DATA0+``. Not ``USB_DP1_TX_P``, a DisplayPort lane, nor ``USB_DEBUG_CANH``.
+_USB_DATA = re.compile(r"(?:(?<![A-Z])|USB|[HFL]S)D(?:ATA)?\d*_?$")
 #: ``PCIE_TX_DP`` and ``ETH_TRD+`` have such a token in them and are not USB (#852).
 _OTHER_INTERFACE = re.compile(
     r"PCIE|PE[TR][PN]?\d|SATA|HDMI|TMDS|LVDS|MIPI|[CD]SI|ETH|MDI|TRD|SGMII|XAUI", re.IGNORECASE)
@@ -290,13 +293,12 @@ def _looks_like_usb(name_a: str, name_b: str) -> bool:
     """True if the diff-pair name pair hints at USB (as opposed to LVDS etc.)."""
     both = f"{name_a}|{name_b}".upper()
     leaves = [name.upper().rpartition("/")[2] for name in (name_a, name_b)]
-    if not any("USB" in leaf for leaf in leaves):
-        # A sheet called USB does not make every pair on it USB.
-        if _OTHER_INTERFACE.search("|".join(leaves) if "USB" in both else both):
-            return False
-    elif any(tok in leaf for leaf in leaves for tok in ("USB_D", "USBD")):
-        return True
     # The token has to be where the names differ: ``DP1.TX0+`` is a DisplayPort lane.
     differ = enumerate(zip(*leaves, strict=False))
     at = next((i for i, (a, b) in differ if a != b), 0)
+    if any("USB" in leaf for leaf in leaves):
+        return bool(_USB_DATA.search(leaves[0][:at]))
+    # A sheet called USB does not make every pair on it USB.
+    if _OTHER_INTERFACE.search("|".join(leaves) if "USB" in both else both):
+        return False
     return not {leaf[max(at - 1, 0):at + 1] for leaf in leaves}.isdisjoint(_USB_POLARITY_TOKENS)

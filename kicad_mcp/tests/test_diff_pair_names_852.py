@@ -47,11 +47,14 @@ PAIRS = [
     ("MIPI_D0P", "MIPI_D0N"), ("MIPI_D1P", "MIPI_D1N"), ("FDCAN1_H", "FDCAN1_L"),
     ("/io/CANH", "/io/CANL"), ("RXp", "RXn"), ("usb_dp", "usb_dm"),
     ("RS485_1_A", "RS485_1_B"), ("MDI[0]+", "MDI[0]-"),
+    # what USB parts call their data lines, a CH340's under KiCad's own net name
+    ("Net-(U1-UD+)", "Net-(U1-UD-)"), ("DD+", "DD-"), ("USBD+", "USBD-"), ("HSD+", "HSD-"),
+    ("1D+", "1D-"),
 ]
 NOT_PAIRS = [
     ("MOSI", "MISO"), ("EN_P", "EN_N"), ("U1_EN_P", "U1_EN_N"), ("BUS_A", "BUS_B"),
     ("LVDS_TX_P", "LVDS_RX_N"), ("USB_DP", "USB_DN_CONN"), ("/a/USB_DP", "/b/USB_DN"),
-    ("LED+", "LED-"), ("LOAD+", "LOAD-"), ("VDD+", "VDD-"),
+    ("LED+", "LED-"), ("LOAD+", "LOAD-"), ("VDD+", "VDD-"), ("VREFSD+", "VREFSD-"),
     ("BAT+", "BAT-"), ("C1+", "C1-"), ("+12", "-12"), ("VPOS", "VNEG"), ("VDDP", "VDDN"),
     ("GATE_H", "GATE_L"), ("SCAN_H", "SCAN_L"), ("VIP", "VIN"),
     ("IO1_P2", "IO1_N2"),
@@ -129,7 +132,9 @@ def test_the_reason_names_what_was_passed_over():
     ("DP1.TX0+", "DP1.TX0-", False), ("DPHY0.D0_P", "DPHY0.D0_N", False),
     ("USB_D_P", "USB_D_N", True), ("/USB_C/DP", "/USB_C/DN", True),
     ("/USB_DEBUG/CANH", "/USB_DEBUG/CANL", False), ("/USB_C/DP1.TX0+", "/USB_C/DP1.TX0-", False),
-    ("/PCIE/TX_DP", "/PCIE/TX_DN", False),
+    ("/PCIE/TX_DP", "/PCIE/TX_DN", False), ("Net-(U1-UD+)", "Net-(U1-UD-)", True),
+    ("USBDP", "USBDM", True), ("USB_DATA0+", "USB_DATA0-", True), ("USB2_HSD+", "USB2_HSD-", True),
+    ("USB_DP1_TX_P", "USB_DP1_TX_N", False), ("USB_DEBUG_CANH", "USB_DEBUG_CANL", False),
     ("ETH_TRD+", "ETH_TRD-", False), ("LVDS_TX_P", "LVDS_TX_N", False),
     ("CANH", "CANL", False)])
 def test_a_pcie_pair_does_not_get_the_usb_impedance(pos, neg, usb):
