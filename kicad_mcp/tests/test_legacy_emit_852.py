@@ -19,6 +19,7 @@ from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 from silkrein.parts.symbols.banking import diff_pair_key
 
 import kicad_mcp  # noqa: F401
+from tests.util.product_tree import product_files
 
 HERE = Path(__file__).parent
 PACKAGES = HERE.parents[1] / "packages"
@@ -104,5 +105,6 @@ def test_an_emitter_does_not_read_names_by_the_rules_of_the_checks(package):
         r"[^#]*?\b(?:find_diff_pairs|(?<!legacy_emit_)class_pairs)\b)", re.MULTILINE)
     root = PACKAGES / f"silkrein-{package}" / "src" / "silkrein"
     found = {p.relative_to(root).as_posix(): m.group().strip()
-             for p in sorted(root.rglob("*.py")) if (m := live.search(p.read_text()))}
+             for p in sorted(product_files().values())
+             if root in p.parents and (m := live.search(p.read_text()))}
     assert {k: v for k, v in found.items() if k not in _JUDGES} == {}

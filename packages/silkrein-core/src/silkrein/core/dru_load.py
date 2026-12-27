@@ -34,13 +34,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .analysis.net_lookup import suggest_nets
+from .sexpr import unescape
 from .unrun_check import TOOL_FAILURES, unrun
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from .cli import KiCadCli
 
 _CANARY = "silkrein_rules_file_canary"
-_CANARY_RULE = f'\n(rule "{_CANARY}" (constraint track_width (min 1000mm)))\n'
+_CANARY_RULE = '\n(rule "silkrein_rules_file_canary" (constraint track_width (min 1000mm)))\n'
 _HEADER = "(version 1)\n"
 
 #: What kicad-cli 10.0.9 accepts, each word tried on it. Only for the message.
@@ -358,7 +359,7 @@ def unmatched_names(pcb: Path | str, dru: Path) -> list[dict]:
     text = dru.read_text(encoding="utf-8", errors="replace")
     if "'" not in text:
         return []
-    nets = {(a or b).replace('\\"', '"') for a, b in _NET.findall(
+    nets = {unescape(a or b) for a, b in _NET.findall(
         pcb.read_text(encoding="utf-8", errors="replace"))} - {""}
     known = {"NetName": nets, "NetClass": _classes_in_use(pcb, nets)}
     out: dict[tuple, dict] = {}
