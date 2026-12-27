@@ -334,6 +334,9 @@ def enhanced_erc_report(
     ``support_pins``: bootstrap, compensation and soft-start pins, which ERC
     does not judge because they are passive, and pins of unknown purpose.
 
+    ``enable_tree.control_pins`` and ``cycles.dependencies`` count what those two
+    looked at: 0 is no pass.
+
     Each regulator against its load is in ``analyze_power_tree``.
     """
     from silkrein.analysis.analysis.i2c_pullups import check_i2c_pullups
@@ -351,9 +354,10 @@ def enhanced_erc_report(
             "active_edges": et["active_edges"], "hw_enabled": et["hw_enabled"],
             "rail_tied": et["rail_tied"], "contention": et["contention"],
             "floating": et["floating"], **{k: et[k] for k in BUCKETS},
+            "control_pins": verify_summary.control_pins(g, et),
             "mermaid": render_enable_tree(et),
         },
-        "cycles": cycles,
+        "cycles": {**cycles, "dependencies": verify_summary.dependencies(pt["causality"])},
         "support_pins": check_support_pins(g),
         **rail_voltage_report(g.nets, rail_voltages),
         "i2c_pullups": check_i2c_pullups(

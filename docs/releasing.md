@@ -23,6 +23,10 @@ A version on PyPI is permanent: it can be yanked, but never replaced or used aga
    python .github/check_standalone_install.py dist/*.whl
    ```
 
+   It refuses a package that changed since the last release without a new version: PyPI has
+   that version already, so the release would leave the change out. The tag's own run checks
+   the same. A changed licence file at the repo root counts, because every package ships it.
+
 3. Merge, wait for CI on `main`, then tag that commit:
 
    ```bash
