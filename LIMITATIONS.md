@@ -916,7 +916,17 @@ is brittle, and what to revisit.
   its ends; tables and dimensions on copper are neither drawn nor counted.
   **A PASS is for the whole band (#636).** A sweep that stops short of `band_hz` is
   refused, before the solve when the window (0.55–1.45 × f0 by default) cannot hold
-  it. The match a board carries is read from each part's Value and its DNP
+  it. With `also_bands` (#924) one wider window holds every band. On one 2.4 + 5 GHz
+  board it put the 5 GHz resonance where a solve of that band alone did (5.408 GHz) and
+  read its worst |S11| 0.5 dB higher (-7.19 against -7.74 dB), as the loss model would.
+  **A via is drawn 10 % wide of its size (#945)** where one mesh line crosses it, so that
+  the lines on its faces count: as a single line it had the inductance of a wire a quarter
+  as thick, and a grounded 5 GHz strip read 4 to 8 % low (a single-band inverted-F moved
+  0.13 %: `design/dual_band_antenna_924.md`). ⚠ A via whose pad is under 1.25 x
+  its barrel, and any through-hole pad's barrel, keeps the single line at this cell; such a
+  via is named in the gate's `warnings` and at the fab check (a pad's barrel is not).
+  A verdict recorded before stays current there, with a warning that says so.
+  The match a board carries is read from each part's Value and its DNP
   attribute, not from the emitter's hidden properties; a part number falls back to them
   with a warning. A Value that cannot be read, or a part whose pads' nets do not put it
   where its tags say, refuses with `refused_on: "rig"`, and the bare sweep stays usable
@@ -2528,6 +2538,15 @@ We adopted the direct-emit path. Much cleaner surface.
   ships two sheets with a LETHAL wire-on-pin that the full destrike happened to remove
   (at 459 s). The refusal then carries `build_budget`, and a larger budget is the way
   out. A `stop_build` request does not end these passes yet.
+- **A build under `build_budget_seconds` is served no finished answer of an earlier build
+  in the same process (#941).** The lever pick, the rescue's and the lane search's are
+  memoised per spec; a budgeted build used to read them, so a second build in one server
+  shipped the full search's pick where a fresh process ships what its budget reaches, and
+  reported it as the best found so far. It now searches again. The memos of single builds
+  still serve it, so it is faster than a first build and can get further before its
+  deadline (a hierarchy of two small sheets: 10 s, was 6-7 s with the memo, 15-16 s cold).
+  An unchanged sheet rebuilt into the same directory is still reused, budget or not, and
+  `schematic_reuse` says so. `lever_budget_seconds` still reads a finished rescue.
 - **`lever_budget_seconds` is measured seconds, so a budgeted schematic is not
   reproducible (SR-3277).** The budget used to be converted once into a number of
   candidates from a part-count model, which kept a budgeted build a pure

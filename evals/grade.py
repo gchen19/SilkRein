@@ -2998,6 +2998,7 @@ def grade_antenna(run_dir: Path, workdir: Path, rubric: dict) -> dict:
         check_antenna_verdicts,
         verdict_path_for,
     )
+    from silkrein.em.openems.gate_bands import answer_for
 
     out: dict = {"pass": True, "checks": []}
 
@@ -3022,6 +3023,8 @@ def grade_antenna(run_dir: Path, workdir: Path, rubric: dict) -> dict:
         declared = (doc.get("antennas") or {}).get(ref) or {}
     except (OSError, ValueError, AttributeError):
         declared = {}
+    # A verdict on several bands holds the brief's as one of them (#924).
+    declared = answer_for(declared, {"band_hz": [lo, hi]})
     band = declared.get("band_hz") or []
     out["declared_band_hz"] = band
     # 0.1 %: the gate's default band is ±2 % of f0, and a PASS graded on that
