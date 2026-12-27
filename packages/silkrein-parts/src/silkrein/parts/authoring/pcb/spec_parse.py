@@ -585,8 +585,8 @@ def _two_nets_reason(ref: str, pad: str) -> str:
     if pad:
         return ("One physical pad carries exactly one net; wiring both would short them. "
                 "Pick one.")
-    return (f"These pins of {ref} have no number, so nothing says which one is on which net "
-            "(#911). Give the pins of its symbol numbers and name them here.")
+    return (f"These pins of {ref} have no number, so nothing says which one is on which net. "
+            "Give the pins of its symbol numbers and name them here.")
 
 
 def _parse_net_nodes(
