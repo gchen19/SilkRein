@@ -509,6 +509,8 @@ Unlabelled priority is the normal case — don't label everything.
   route. That is ~10 s on a fresh worktree, or ~40 s when the rust core has to
   be built. `git submodule update` alone gives KRT without the patches, and
   `krt_pin_status` then says the pin does not match. Never edit the submodule
-  in place: a change to KRT's engine is a patch file in
-  `silkrein/route/autorouter/krt_patches/` (its README has the steps, also for a
-  new KRT version), and anything that can live in SilkRein lives there.
+  in place: a change to KRT's engine is a patch file, and
+  `packages/silkrein-route/src/silkrein/route/autorouter/krt_patches/README.md`
+  has the steps, also for a new KRT version. Anything that can live in SilkRein
+  lives there. How CI sets KRT up is in the CI section of
+  `design/krt_submodule_codev_2026-06-13.md`; the rest of that file is history.

@@ -158,6 +158,8 @@ def test_a_later_comment_does_not_undo_an_approval(gate):
     "uv.lock", "packages/silkrein-core/pyproject.toml", ".mcp.json", ".gitmodules",
     "CONTRIBUTING.md", "docs/agent_claims.md", "kicad_mcp/docs/antenna_workflow.md",
     "packages/VERSIONING.md", "design/krt_submodule_codev_2026-06-13.md",
+    "packages/silkrein-route/src/silkrein/route/autorouter/krt_patches/README.md",
+    "packages/silkrein-route/src/silkrein/route/autorouter/krt_patches/0.25.0/01-a.patch",
 ])
 def test_guarded_paths(gate, path):
     assert gate.why_guarded(path, "100644")
