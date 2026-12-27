@@ -31,6 +31,7 @@ reads TOML with its standard library, and TOML has dates.
 | gap between the two pads of a passive | design default: KiCad's DRC grades it with that rule |
 | distance of a panel's fiducials from its edge | published; without one, the middle of the rail |
 | other panel figures, silkscreen, stencil, a board's own fiducials | design default |
+| `validate_against_fab`, board file: stroke of silkscreen text | published |
 | BGA escape table and its `floors` | design default, but for the via hole clearance |
 
 Some figures have rules of their own in KiCad's custom rule file, because KiCad's board
@@ -41,6 +42,14 @@ the design default. Where a profile builds vias closer together than pad holes
 (`min_via_hole_to_hole_mm` with a `design_default`), `min_hole_to_hole_mm` is such a rule
 too. A hole of up to 0.30 mm in a pad counts
 as a via there, not as a component hole.
+
+Silkscreen text is drawn with a stroke of `min_silk_stroke_mm` or more where the file
+states it; a profile without the figure keeps its boards as they were. This covers
+designators, pin labels, a panel's own text and the text inside a library footprint.
+KiCad plots no stroke wider than a quarter of the text height, so a height the build
+chooses is made tall enough, and a footprint's own text that is too small is hidden, with a
+warning that names it. `validate_against_fab` warns about thinner text on a written board.
+Lines and shapes on the silkscreen are not held to the figure.
 
 A size between the two values is a warning (`… under DRC rule`): the fab makes it, and
 KiCad's DRC refuses it until the spec lowers its own `design_rules.min_*`.
@@ -91,7 +100,7 @@ every board built on the profile.
 
 `openems_antenna_gate(stackup=<profile>)` grades a board on the profile's published
 stackup, and `corners=True` at the ends of its thickness tolerance, where a miss is
-a warning. For two layers
+a warning, or a refusal when the spec sets `board.enforce_antenna_corners`. For two layers
 JLCPCB prints no table, so the build is derived: `standard_thicknesses_mm` less the
 copper, with `board_thickness_tolerance_pct` from 1.0 mm up and
 `board_thickness_tolerance_under_1mm_mm` below. A ply in a stackup file may carry

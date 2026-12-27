@@ -18,7 +18,8 @@ Each row is ``{status, findings?, reason?, worst?, tool}``:
   set a check to ignore, lowered one from error to warning, or has a custom rule that does
   either (``core.ignored_checks`` has the three lists); DRC is it too when the board was
   compared with no schematic (``parity`` is then null, never 0). Never a pass either;
-* ``waived`` — one of the two above, and a named person accepted that
+* ``waived`` — one of the two above, and a named person accepted that; for ERC and DRC,
+  accepted each weakened check by its name, on record until it is weakened another way
   (``design_review_table``); the top-level ``waived`` says who and why;
 * ``failed`` — it raised; ``error`` says what. One check never hides another.
 
@@ -39,6 +40,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from silkrein.core.check_waivers import WaiverRefusedError
 from silkrein.core.kicad_files import nothing_placed
 from silkrein.core.run_report import require_report
 from silkrein.server import design_review_rows as rows_
@@ -49,11 +51,14 @@ from silkrein.server.design_review_table import (
     FINDINGS,
     ITEMS,
     NOT_ASSESSED,
+    NOT_WAIVABLE,
     PARTLY,
     PASS,
     WAIVED,
     WORST_ROWS,
     Review,
+    check_waivers,
+    not_checked,
     overall,
     refusal,
     waive,
@@ -103,7 +108,8 @@ def _erc(r: Review) -> dict:
               if v.get("severity") == "error"]
     merges = [m for m in comp["net_merge_items"] if m.get("kicad_severity") != "error"]
     return with_ignored(_row(comp["errors"], _by_type(errors + merges),
-                             net_merges=comp["net_merges"]), report, r.sch)
+                             net_merges=comp["net_merges"]), report, r.sch,
+                        check_waivers(r.waivers, "erc"))
 
 
 def _parity_gap(r: Review, res, cannot: str | None) -> str | None:
@@ -147,7 +153,8 @@ def _drc(r: Review) -> dict:
     ungraded = {} if gap else {"parity_warnings": len(parity) - len(graded)}
     out = with_ignored(_row(len(errors) + len(graded) + unconnected, rows,
                             errors=len(errors), unconnected=unconnected,
-                            parity=None if gap else len(parity), **ungraded), rep, r.pcb)
+                            parity=None if gap else len(parity), **ungraded), rep, r.pcb,
+                       check_waivers(r.waivers, "drc"))
     return _not_compared(out, gap) if gap else out
 
 
@@ -155,7 +162,8 @@ def _not_compared(out: dict, gap: str) -> dict:
     """The DRC row ``out`` of a board that was compared with no schematic: never a pass."""
     why = "; ".join(filter(None, (
         out.get("reason"), f"the board was not compared with a schematic: {gap}")))
-    return {**out, "status": PARTLY if out["status"] == PASS else out["status"], "reason": why}
+    held = PARTLY if out["status"] in (PASS, WAIVED) else out["status"]
+    return {**out, "status": held, "reason": why}
 
 
 def _bring_up(r: Review) -> dict:
@@ -204,7 +212,8 @@ def _legibility(r: Review) -> dict:
         return {"status": got["status"], **{k: got[k] for k in ("reason", "error")
                                              if k in got}}
     out = _row(got["lethal"] + got["hard"], got.get("worst"),
-               lethal=got["lethal"], hard=got["hard"])
+               lethal=got["lethal"], hard=got["hard"],
+               **{k: got[k] for k in ("plain_crossings",) if k in got})
     return with_gaps(out, (got.get("not_scored") or {}).items(),
                      done=got["sheets_scored"], noun="sheets",
                      nothing="no sheet could be scored")
@@ -426,11 +435,17 @@ def run(review: Review) -> dict:
     checks: dict[str, dict] = {}
     unused: dict[str, str] = {}
     for name, (tool, check) in CHECKS.items():
+        given = check_waivers(review.waivers, name)
         try:
             got = check(review)
+        except WaiverRefusedError as exc:
+            return {"ok": False, "reason": str(exc)}
         except Exception as exc:  # one check must not hide the others
             got = {"status": FAILED, "error": vs._error(exc)}
-        got, not_used = waive(got, (review.waivers or {}).get(name))
+        if why := not_checked(name, got, given):
+            return {"ok": False, "reason": why}
+        got, not_used = waive(got, None if name in NOT_WAIVABLE
+                              else (review.waivers or {}).get(name))
         if not_used:
             unused[name] = not_used
         checks[name] = {**got, **vs._tool(tool)}

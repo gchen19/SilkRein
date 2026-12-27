@@ -19,6 +19,9 @@ check to ``ignore``, lowered one from error to warning, or has a custom rule tha
 either, the verdict is ``"incomplete"`` and ``project_ignored_checks``,
 ``project_lowered_checks`` or ``project_weakening_rules`` names it
 (``core.ignored_checks``; what every emitted project carries does not count).
+A weakened check a named person accepted in ``design_review`` is in ``waived_checks``
+instead, and the verdict is ``"pass_with_waivers"`` when nothing else is open: a warning
+that says who and why, also under ``strict``.
 Parity *warnings* (``net_conflict``, ``footprint_symbol_mismatch``) are counted but do
 not fail the verdict: every routed fixture in the repo carries some, and they say
 nothing about whether the copper is complete.
@@ -36,7 +39,7 @@ from pathlib import Path
 from typing import Any
 
 from silkrein.core.cli import KiCadCli
-from silkrein.core.ignored_checks import KEY, ignored_fields
+from silkrein.core.ignored_checks import KEY, WAIVED, drc_failed, graded, ignored_fields
 from silkrein.core.unrun_check import check_error_warnings, unrun
 
 DRC_COMMAND = "kicad-cli pcb drc --severity-all --schematic-parity --refill-zones"
@@ -83,16 +86,28 @@ def summarize_drc_report(report: dict, pcb: Path | None = None) -> dict[str, Any
             str(v.get("type", "?")) for v in parity).items())),
     }
     ignored = ignored_fields(report, pcb)
-    failed = bool(errors or unconnected or parity_errors)
     # None: nothing looked for open nets, so a count of 0 does not say there are none
     rec["complete"] = (None if not unconnected
-                       and "unconnected_items" in ignored.get(KEY, ()) else not unconnected)
-    rec["verdict"] = "fail" if failed else "incomplete" if ignored else "pass"
+                       and "unconnected_items" in _switched_off(ignored) else not unconnected)
+    rec["verdict"] = graded(ignored, failed=drc_failed(report))
     return {**rec, **ignored}
 
 
+def _switched_off(ignored: dict) -> set[str]:
+    """Every check that did not run. One somebody accepted did not run either."""
+    return {*ignored.get(KEY, ()), *(w["check"] for w in ignored.get(WAIVED, ())
+                                     if w["severity"] == "ignore")}
+
+
+def waiver_notes(rec: dict) -> list[str]:
+    """What a reader of the bundle is told of each accepted check. Never an error."""
+    return [f"DRC: {w['check']} ({w['severity']}) was not held to KiCad's severity; accepted "
+            f"by {w['by']}: {w['reason']}" for w in rec.get(WAIVED, ())]
+
+
 def findings(rec: dict) -> list[str]:
-    """One message per reason the verdict is not ``pass``."""
+    """One message per reason the verdict is not a pass (:func:`waiver_notes` has the
+    accepted checks, which are no such reason)."""
     if not rec.get("checked"):
         msg = (f"DRC: the board could not be checked ({rec.get('reason')}) — "
                "this bundle carries no completeness verdict")

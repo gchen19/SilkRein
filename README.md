@@ -362,7 +362,8 @@ board, push the kipy commit, re-snapshot, diff. Result is
 
 `find_footprints`, `describe_net`, `describe_region`, `board_summary`, and
 `diff_boards` are cheap and agent-friendly — use them to reason about existing
-state instead of dumping whole-board listings.
+state instead of dumping whole-board listings. The first four read the
+`.kicad_pcb` you give as `pcb_path`, or without one the board open in KiCad.
 
 ---
 

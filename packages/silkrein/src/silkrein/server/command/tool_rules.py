@@ -279,11 +279,12 @@ RULES: dict[str, Rule] = {
     "spice_sweep_parameter": Rule(stop=("points=0 & failures>0",), open=("failures>0",)),
     "spice_compare_candidates": Rule(open=("complete=false",)),
     # openEMS
-    # ``passed`` is the nominal laminate's; a tolerance corner that failed is a warning (#893)
+    # ``passed`` is the nominal laminate's; a tolerance corner that failed is a warning (#893),
+    # or, where the project requires them, a refusal, and one not run is no verdict (#968)
     "openems_antenna_gate": Rule(
         ignore=("corners",), note=("corners.passed=false & warnings~^tolerance corner",),
         wrong=("stage=rules & rule_findings>0",),
-        open=("corners.passed=null",), void=("refused_on=rig",)),
+        open=("corners.passed=null",), void=("refused_on=rig|corners",)),
     # its word is ``agree``: the gate's own verdict is only quoted, ``not_compared`` is a remark
     "antenna_cross_check": Rule(
         ignore=("gate_passed", "gate_rig_reasons", "cross_check", "left_out"),

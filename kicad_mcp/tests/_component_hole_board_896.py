@@ -15,7 +15,8 @@ from silkrein.authoring.project_file import ensure_project_file
 from silkrein.core.drc import run_drc
 
 COPPER = {2: ["F.Cu", "B.Cu"], 4: ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu"]}
-LAYERS = {"jlcpcb_2layer": 2, "jlcpcb_4layer": 4, "generic_2layer": 2}
+LAYERS = {"jlcpcb_2layer": 2, "jlcpcb_4layer": 4, "generic_2layer": 2,
+          "jlcpcb_hdi_6layer": 4}
 _IDS = {"F.Cu": 0, "B.Cu": 2, "In1.Cu": 4, "In2.Cu": 6}
 VIA, DRILL, PITCH, LAND = 0.45, 0.30, 0.8, 0.36
 AT = 15.0                       # the array's centre, both axes

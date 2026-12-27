@@ -43,7 +43,8 @@ def _violation_record(tier_name: str, v) -> dict:
     }
 
 
-def diagnose(sch_path: Path, spec, *, ink_overlaps: bool = True) -> dict:
+def diagnose(sch_path: Path, spec, *, ink_overlaps: bool = True,
+             plain_crossing_soft: bool = False) -> dict:
     """Score one emitted .kicad_sch with the production boundary scorer and
     return the JSON-ready diagnostics dict (lex + full violation list).
 
@@ -53,7 +54,10 @@ def diagnose(sch_path: Path, spec, *, ink_overlaps: bool = True) -> dict:
     production lex (selection/floor) doesn't consult those kinds yet
     (2026-06-12 review: 'clean' renders hid exactly these classes). The
     diag lex is therefore a SUPERSET of the production lex — compare
-    same-flag runs, not diag-vs-production."""
+    same-flag runs, not diag-vs-production.
+
+    ``plain_crossing_soft`` (#966) is for a reader of a finished sheet that the rule
+    layout drew (``sch/plain_crossing.py``); the search engine never passes it."""
     from silkrein.schematic.authoring.sch.boundary_score import score_schematic
 
     # SR-1534-SR-1536: ``ink_overlaps=False`` is the EMIT pipeline's frame (the
@@ -76,6 +80,8 @@ def diagnose(sch_path: Path, spec, *, ink_overlaps: bool = True) -> dict:
                     "detect_wire_through_lead": None,
                     "detect_lead_through_label": False,
                     "detect_split_wire_crossings": False})
+    if plain_crossing_soft:
+        pinned["plain_crossing_soft"] = True
     sc = score_schematic(sch_path, spec=spec,
                          detect_net_merge_pins=True,
                          detect_overlay_short=True,

@@ -142,8 +142,8 @@ against these numbers on another version.
 The grouping was drawn for eval coverage, so three seams show: `refine_repair` holds both
 the schematic symbol edits and the board placement graders, so `authoring` and `layout`
 both take it; `interactive_ipc` holds the read-only board queries (`board_summary`,
-`describe_net`, `describe_region`, `find_footprints`) along with the live-editor
-mutations, so only `layout` has them; and `verification` (`verify`, the renders, `export`)
+`describe_net`, `describe_region`, `find_footprints`; with `pcb_path` they read a file and
+need no KiCad) along with the live-editor mutations, so only `layout` has them; and `verification` (`verify`, the renders, `export`)
 is in every profile but `sourcing`.
 
 ## Server `instructions` (#402)

@@ -27,6 +27,8 @@ from kicad_mcp.authoring import project_builder as pb
 from kicad_mcp.cli import KiCadCli
 
 RIGID = ("jlcpcb_2layer", "jlcpcb_4layer", "jlcpcb_6layer", "jlcpcb_multilayer")
+#: every rigid board with component holes; the HDI one took the figures with #970
+HOLES = (*RIGID, "jlcpcb_hdi_6layer")
 OTHERS = [k for k in FAB_PROFILES if not k.startswith("jlcpcb_") and k != "flex_2layer"]
 _HEADER_127 = "Connector_PinHeader_1.27mm:PinHeader_1x04_P1.27mm_Vertical"
 _HEADER_254 = "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
@@ -76,7 +78,7 @@ def _errors(pcb: Path, kind: str, severities=("error",)) -> list[str]:
 
 def test_the_ring_round_a_component_hole_is_the_published_one():
     want = {"jlcpcb_2layer": 0.18, "jlcpcb_4layer": 0.15, "jlcpcb_6layer": 0.15,
-            "jlcpcb_multilayer": 0.15, "flex_2layer": 0.18}
+            "jlcpcb_multilayer": 0.15, "jlcpcb_hdi_6layer": 0.15, "flex_2layer": 0.18}
     got = {k: component_hole_minimum(RING_RULE, _board(k)) for k in FAB_PROFILES}
     assert {k: v for k, v in got.items() if v is not None} == want
     for key, value in want.items():
@@ -154,8 +156,8 @@ def test_kicad_holds_a_component_hole_to_it_and_not_a_thermal_via(tmp_path):
 
 def test_a_component_hole_keeps_the_published_distance_to_a_track():
     got = {k: component_hole_minimum(TRACK_RULE, _board(k)) for k in FAB_PROFILES}
-    assert {k: v for k, v in got.items() if v is not None} == dict.fromkeys(RIGID, 0.28)
-    assert all(published(get_fab_profile(k), "min_pth_hole_to_track_mm") == 0.28 for k in RIGID)
+    assert {k: v for k, v in got.items() if v is not None} == dict.fromkeys(HOLES, 0.28)
+    assert all(published(get_fab_profile(k), "min_pth_hole_to_track_mm") == 0.28 for k in HOLES)
     # every other hole keeps the board's rule, which the router reads
     assert board_design_rules(_board("jlcpcb_2layer"))["min_hole_clearance"] == 0.25
     own = _board("jlcpcb_2layer", min_hole_clearance_mm=0.25)
@@ -199,7 +201,7 @@ def test_a_generated_project_file_has_the_rule_too(tmp_path):
 
 def test_silk_text_is_not_drawn_under_the_published_height(tmp_path):
     from silkrein.layout.authoring.pcb.silk_labels import pin_label_size_mm
-    for key in (*RIGID, "flex_2layer"):
+    for key in (*HOLES, "flex_2layer"):
         assert get_fab_profile(key).min_silk_text_height_mm == 1.0
         assert pin_label_size_mm(_board(key)) == 1.0
     for key in OTHERS:

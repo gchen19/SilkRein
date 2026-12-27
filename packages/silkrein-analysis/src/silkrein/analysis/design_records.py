@@ -39,11 +39,12 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from silkrein.analysis.traceability import design_inputs, model
+from silkrein.core.check_waivers import RECORDS_SUFFIX, records_home
 from silkrein.core.constraints import CONSTRAINTS_SUFFIX
 
 ENTRY_SCHEMA = "kicad_mcp.design_record/1"
 CHANGE_SCHEMA = "kicad_mcp.design_change/1"
-DIR_SUFFIX = ".kicad_mcp.records"
+DIR_SUFFIX = RECORDS_SUFFIX
 
 INTENT = "intent"
 RESULT = "result"
@@ -146,14 +147,7 @@ class Project:
 def project_of(path: Path | str) -> Project:
     """The project ``path`` (``.kicad_pro`` / ``.kicad_sch`` / ``.kicad_pcb``) belongs to.
     A routed copy with no index of its own belongs to the project it was routed from."""
-    from silkrein.core.schematic import origin_schematic
-    p = Path(path)
-    own = Project(p.parent, p.stem)
-    if own.index.is_dir() or p.suffix not in (".kicad_pro", ".kicad_pcb"):
-        return own
-    sch = origin_schematic(p)
-    origin = Project(Path(sch).parent, Path(sch).stem) if sch else own
-    return origin if origin.index.is_dir() else own
+    return Project(*records_home(path))
 
 
 # --- hashes -------------------------------------------------------------------

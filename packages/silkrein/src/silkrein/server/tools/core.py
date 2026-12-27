@@ -80,14 +80,14 @@ def ensure_project_file(pcb_path: str, rules_from: str | None = None,
 def verify(project_path: str, allow_builtin_rules: bool = False,
            max_rows: int = VERIFY_DEFAULT_ROWS) -> dict:
     """Run ERC on the schematic and DRC on the PCB, and summarise the bring-up
-    checks and the sheet's legibility.
+    checks and legibility.
 
     ``project_path``: the project folder, or its .kicad_pro, .kicad_sch or .kicad_pcb.
 
     ``bring_up``: boot straps, boot sequence, power cycles, floating control
     pins, voltage mismatches; each with ``status``, counts, ``worst`` rows
     and the ``tool`` with the full result. ``not_assessed`` = nothing recognised
-    to check (pins resolve by NAME), not a pass. ``legibility``: LETHAL / HARD
+    to check (pins go by NAME), not a pass. ``legibility``: LETHAL / HARD
     counts and kinds over all sheets, as ``score_schematic``, ``lens="eyeball"``.
     Neither changes the ERC / DRC verdict.
 
@@ -97,24 +97,25 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     ``full_report`` the kicad-cli JSON files with every row.
 
     ``erc_completeness``: KiCad calls ``multiple_net_names`` a *warning*, but a
-    declared net was discarded, a short. ``errors`` = KiCad's own PLUS every
+    declared net was lost, a short. ``errors`` = KiCad's own PLUS every
     net-merging violation; ``clean``: none exist. Gate on that.
-    ``project_*``, there and in ``drc``: checks or rules the project set
-    to ignore or warning: never a pass (``clean`` false).
+    ``project_*``, there and in ``drc``: checks the project turned down: no
+    pass (``clean`` false). ``waived_checks``: accepted in ``design_review``;
+    ``verdict``: ``pass_with_waivers``.
 
     A KiCad 5 project (``.pro`` / ``.sch``, or a board beside one): kicad-cli
     links no symbol, so ERC sees only wires.
-    ``erc_completeness.legacy_schematic``: which violations are import artifacts;
-    ``trustworthy: false``: the ERC proves nothing. DRC skips
+    ``erc_completeness.legacy_schematic``: which violations are artifacts;
+    ``trustworthy: false``: ERC proves nothing. DRC skips
     schematic parity there (``drc.parity_skipped``).
 
     A board with no ``.kicad_pro`` is not graded: ``drc`` is ``{ok: false,
     error: "detached_board", reason}``. Make one with ``ensure_project_file``, or
-    ``allow_builtin_rules=True`` grades under KiCad's built-in rules.
+    ``allow_builtin_rules=True`` (KiCad's built-in rules).
     A ``.kicad_dru`` KiCad would silently drop is refused too (``error:
     "rules_file_not_loaded"``; ``reason`` has the line).
-    ``drc.design_rules.dru_warnings``: rules naming a net or class not on the board.
-    ``design_records``: the project's index, if it has one.
+    ``drc.design_rules.dru_warnings``: rules naming a net or class the board lacks.
+    ``design_records``: its index, if any.
     """
     # Distinguish "the path doesn't exist" from "the project has no schematic":
     # a nonexistent .kicad_pro otherwise resolves to (None, None) and reports a
@@ -177,26 +178,26 @@ def design_review(project_path: str, fab_profile: str | None = None,
                   inputs: dict | None = None, waivers: dict | None = None,
                   rail_voltages: dict | None = None) -> dict:
     """Review a KiCad board before fabrication: CALL THIS FIRST. One call runs
-    every check the project's files allow, changes no design file, and says for
-    each check it could not run which call and input would unlock it.
+    every check the project's files allow, changes no design file, and says
+    for each it could not run which call and input unlock it.
 
     ``project_path``: the project folder, or its .kicad_pro / .kicad_sch /
-    .kicad_pcb. Nothing else is needed to start.
+    .kicad_pcb. Nothing else is needed.
 
     ``checks``: a row per check, ``pass`` / ``findings`` (count, up to 3
     ``worst``) / ``partly_assessed`` / ``not_assessed`` / ``failed`` /
     ``waived``; ``tool`` has the full result. A finding is that tool's
-    heuristic: confirm it on the design before you report it.
+    heuristic: confirm it on the design.
 
     ``not_assessed`` and ``partly_assessed`` are never a pass. Their ``unlock``
-    is the next step: ``call`` with the project path and ``args``, already
-    filled with this board's nets and parts, each ``<...>`` a figure from
-    ``source`` or from the user (do not guess one), or the missing ``file``.
-    ``other_checks``: the same for checks with no row.
+    is the next step: ``call`` with the project path and ``args``, filled
+    with this board's nets and parts, each ``<...>`` a figure from ``source``
+    or the user (do not guess one), or the missing ``file``.
+    ``other_checks``: same, for checks with no row.
 
     Optional: ``fab_profile``, ``fab_dir`` (an ``export_fab_package`` out_dir;
-    ``from_records`` names those read from the project's records), ``spec``
-    (circuit spec with part ratings and isolation domains),
+    ``from_records`` names those read from its records), ``spec``
+    (spec with part ratings and isolation domains),
     ``impedance_targets`` (net -> ohm), ``rail_voltages`` ({"VBAT": 8.4} or
     [min, max], for every row: a name like VBAT is read as 3.7 V without it;
     ``unmatched`` lists names of no net), and ``inputs`` = {row: {arguments of
@@ -204,11 +205,12 @@ def design_review(project_path: str, fab_profile: str | None = None,
     analysis, probes, limits: [{probe, figure | measured, at_least,
     at_most}]}]}, length_match, pin_voltage, connector_protection, derating, ampacity.
     ``waivers`` = {row: {by, reason}}: a named person accepts what a row did
-    not check. Only on the user's word. Findings, ERC and DRC take none.
+    not check. Only on the user's word, never a finding. ``erc``, ``drc``:
+    [{check, by, reason}], one check the project turned down (recorded).
 
-    ``verdict``: ``findings`` if a row has one; ``incomplete`` if a row is
-    not passed or waived; ``pass_with_waivers`` if a row or pin is
-    waived (say which); else ``pass``.
+    ``verdict``: ``findings`` if a row has one; ``incomplete`` if one neither
+    passed nor is waived; ``pass_with_waivers`` if anything is waived (say
+    what); else ``pass``.
     """
     from silkrein.server import design_review as dr
     from silkrein.server import review_entry

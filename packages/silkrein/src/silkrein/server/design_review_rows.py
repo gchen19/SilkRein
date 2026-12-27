@@ -12,6 +12,7 @@ import math
 
 from silkrein.server.design_review_table import (
     ITEMS,
+    WORST_ROWS,
     Review,
     crashed,
     items_by_reason,
@@ -352,9 +353,11 @@ def connector_protection(r: Review) -> dict:
               external=got["external_count"], waived_pins=got["waived_count"])
     if got["waived"]:
         out[ITEMS] = items_by_reason(
-            (f"{w['ref']}.{w['pin']}", w["reason"],
+            (f"{w['ref']}.{w['pin']}", w["by"], w["reason"],
              "inputs.connector_protection.waivers" if w["source"] == "argument"
              else f"{WAIVER_PROPERTY} property of {w['ref']}") for w in got["waived"])
+    if got["malformed_waivers"]:
+        out["refused_waivers"] = got["malformed_waivers"][:WORST_ROWS]
     return with_gaps(out, gaps, done=got["external_count"], noun="connectors or clamps",
                      nothing="no external connector recognised or declared")
 

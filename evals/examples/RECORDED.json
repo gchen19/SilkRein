@@ -209,9 +209,9 @@
       },
       "historical": true,
       "red_now": {
-        "L1_electrical": "The handed board's RF_ANT feed runs through ANTENNA_KEEPOUT, a zone that says tracks not_allowed. KiCad 10.0.0 does not check zone keep-out flags; 10.0.4 and later flag both tracks, which makes 6 violations against a limit of 5. The seed board itself has them, so no new run can avoid them on the handed board.",
-        "handed_board": "Layer added after the run (SR-3321). The handed board's RF_ANT feed runs through ANTENNA_KEEPOUT, a zone that says tracks not_allowed. KiCad 10.0.0 does not check zone keep-out flags; 10.0.4 and later flag both tracks, which makes 6 violations against a limit of 5. The seed board itself has them, so no new run can avoid them on the handed board.",
-        "repair": "The same keep-out errors count as a new violation class against a baseline made by KiCad 10.0.0. Since SR-3321 this layer also grades the fenced board the run produced, whose five vias say (net 17) in a file with no net table: a real defect of the fence tool of that day (fixed in SR-1905), read as an unknown net that was ripped."
+        "L1_electrical": "The handed board's RF_ANT feed runs through ANTENNA_KEEPOUT, a zone that says tracks not_allowed. KiCad 10.0.0 does not check zone keep-out flags; 10.0.4 and later flag both tracks, which makes 6 violations against a limit of 5. The run was handed the seed as it was before #898; the seed handed over now does not have them.",
+        "handed_board": "Layer added after the run (SR-3321). The handed board's RF_ANT feed runs through ANTENNA_KEEPOUT, a zone that says tracks not_allowed. KiCad 10.0.0 does not check zone keep-out flags; 10.0.4 and later flag both tracks, which makes 6 violations against a limit of 5. The run was handed the seed as it was before #898; the seed handed over now does not have them.",
+        "repair": "The same keep-out errors count as a new violation class against the seed's baseline, which has none. Since SR-3321 this layer also grades the fenced board the run produced, whose five vias say (net 17) in a file with no net table: a real defect of the fence tool of that day (fixed in SR-1905), read as an unknown net that was ripped."
       }
     }
   }
