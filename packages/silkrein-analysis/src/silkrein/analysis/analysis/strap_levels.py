@@ -5,6 +5,11 @@ that hold it, and compares the level with :data:`_BOOT_LEVELS`. The table holds 
 levels the vendor's datasheet states without a condition this netlist cannot see; a
 part or pin that is not in it is ``undecided``, never a finding.
 
+**The rows are not yet verified.** They were written without the documents at hand: the
+sections named beside each row say where the level should be confirmed, not that it was.
+Until someone has read them, treat a ``wrong_level`` finding as a prompt to check the
+datasheet.
+
 ``status``: ``ok`` | ``wrong_level`` | ``floating`` | ``undecided``.
 """
 from __future__ import annotations

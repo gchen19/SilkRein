@@ -250,7 +250,11 @@ class Feedback:
         if v_ref is None:
             return _unknown("the reference voltage is not known, so nor is the voltage the "
                             "feedback sets", [f"regulators.{self.reg.ref}.v_ref"], **seen)
-        return self._against_rail(self.set_voltage(v_ref), window, seen, no_bottom=no_bottom)
+        gives = self.set_voltage(v_ref)
+        if gives is None:       # the pin sits on the output (floating part) or on ground
+            return self._error("the feedback pin is tied to the output or to ground, so the "
+                               "reference has nothing to regulate against", **seen)
+        return self._against_rail(gives, window, seen, no_bottom=no_bottom)
 
     def _against_rail(self, gives: Span, window: list[float] | None, seen: dict, *,
                       no_bottom: bool) -> dict:
