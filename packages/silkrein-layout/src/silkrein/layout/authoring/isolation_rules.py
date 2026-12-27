@@ -633,6 +633,29 @@ class IsolationRuleSet:
         }
 
 
+def _pair_spacing(pair, standard: str) -> SpacingRequirement | None:
+    return required_spacing(
+        insulation=pair.insulation,
+        working_voltage_v=pair.working_voltage_v,
+        pollution_degree=pair.pollution_degree,
+        material_group=pair.material_group,
+        altitude_m=pair.altitude_m,
+        working_voltage_basis=getattr(pair, "working_voltage_basis", None),
+        standard=standard)
+
+
+def check_isolation(spec, *, standard: str = DEFAULT_STANDARD) -> dict:
+    """:func:`~silkrein.core.authoring.isolation.check_isolation_topology` with each
+    barrier part's own creepage and clearance held to ``standard``'s (#864).
+
+    A certified package distance is not what a board DRC measures, so this is the
+    only gate that compares it."""
+    from silkrein.core.authoring.isolation import check_isolation_topology
+
+    return check_isolation_topology(
+        spec, spacing_for=lambda pair: _pair_spacing(pair, standard))
+
+
 def derive_isolation_rules(spec, *, standard: str = DEFAULT_STANDARD,
                            topology: dict | None = None) -> IsolationRuleSet:
     """SR-750 — the domain-pair table → required spacing → net classes + rules.
@@ -682,15 +705,7 @@ def derive_isolation_rules(spec, *, standard: str = DEFAULT_STANDARD,
                 f"isolation pair {da}/{db}: no rule emitted — {missing} "
                 f"own no nets")
             continue
-        requirement = required_spacing(
-            insulation=pair.insulation,
-            working_voltage_v=pair.working_voltage_v,
-            pollution_degree=pair.pollution_degree,
-            material_group=pair.material_group,
-            altitude_m=pair.altitude_m,
-            working_voltage_basis=getattr(
-                pair, "working_voltage_basis", None),
-            standard=standard)
+        requirement = _pair_spacing(pair, standard)
         if requirement is None:
             out.skipped.append({
                 "domains": [da, db], "reason": "functional_insulation",

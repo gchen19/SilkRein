@@ -158,6 +158,8 @@ CASES = [
     ("analyze_thermal_tool", {"parts": [{"ref": "U1", "status": "not_assessed"}],
                               "convection": {"converged": T}}, 3),
     ("design_review", {"ok": T, "verdict": "pass", "rail_voltages": {"unmatched": ["VBTA"]}}, 3),
+    ("dft_coverage", {"ok": F, "checked": F, "error": "nothing_checked",
+                      "reason": "b.kicad_pcb has 0 nets"}, 3),
     ("validate_against_fab", {"ok": T, "violations": [], "warnings": [
         {"rule": "stencil review", "message": "no routed_pcb was given"}]}, 3),
     ("dft_coverage", {"ok": T, "violations": [], "warnings": [

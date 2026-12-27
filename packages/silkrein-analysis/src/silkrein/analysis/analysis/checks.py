@@ -1,48 +1,55 @@
 """Structural checks on the annotated netlist + causality graph.
 
-Implements algorithms C (floating control pins), D (voltage mismatch), and
-E (SCC chicken-and-egg). All checks return structured violation records with
+Implements algorithms C (floating control pins), D (voltage mismatch) and F
+(boot straps); E (loops) is in :mod:`power_cycles`. All checks return structured violation records with
 ``severity`` / ``reason`` / ``suggested_fix`` fields for agent consumption.
 """
 from __future__ import annotations
 
 from typing import Any, Optional
 
-import networkx as nx
 from silkrein.analysis.analysis.connector_protection import (
     _is_connector,
     _protection,
 )
+from silkrein.analysis.analysis.control_level import INTERNAL_PULLS
 from silkrein.analysis.analysis.datasheet_domains import (
     PinDomain,
     datasheet_domains,
     unsupplied_candidates,
 )
 from silkrein.analysis.analysis.enable_tree import build_enable_tree
-from silkrein.analysis.analysis.graph import CausalityGraph, NetGraph
+from silkrein.analysis.analysis.graph import NetGraph, _is_dnp
 from silkrein.analysis.analysis.held_pins import add_findings
 from silkrein.analysis.analysis.pulled_nets import assess_pulled
+from silkrein.analysis.analysis.strap_levels import (
+    _STRAP_RAIL_RE,
+    _strap_part_class,
+    level_findings,
+    strap_level,
+)
 from silkrein.analysis.analysis.supply_domains import (
     io_domains,
     pin_candidates,
     tightest_assignment,
 )
+from silkrein.analysis.analysis.uncompared_parts import not_assessed
 
 # --- algorithm C: floating control-pin check ---
 
-# (component_value_pattern, pin_function): these pins have a component-internal
-# pull that we can't see from the netlist alone. Suppresses false-positive
-# "floating" violations on well-known cases.
-_DEFAULT_INTERNAL_PULLS: set[tuple[str, str]] = {
-    # STM32 MCUs have an internal pull-up on NRST (see ST reference manual).
-    ("STM32", "reset"),
-    # NXP LPC series also internally pull NRST high.
-    ("LPC",   "reset"),
-    # Atmel / Microchip AVR + SAM NRST.
-    ("SAM",   "reset"),
-    ("ATMEGA", "reset"),
-    ("ATTINY", "reset"),
-}
+
+def _floating_reason(graph: NetGraph, floating: dict) -> str:
+    ref, pin, func = floating["target"], floating["target_pin"], floating["function"]
+    absent = floating.get("not_fitted")
+    if not absent:
+        return (f"{func.upper()} pin has no active driver, no pull-resistor to a rail, "
+                "and no direct rail connection")
+    node = next((n for n in graph.nodes_on(floating["net"])
+                 if n["ref"] == ref and str(n["pin"]) == pin), {})
+    name = _strip_pad_suffix(node.get("pinfunction") or func.upper(), pin)
+    what = "part" if len(absent) == 1 else "parts"
+    return (f"{ref}.{pin} ({name}) floats: the only {what} that would hold or drive it, "
+            f"{', '.join(absent)}, {'is' if len(absent) == 1 else 'are'} marked do-not-populate")
 
 
 def check_floating_control_pins(
@@ -65,7 +72,7 @@ def check_floating_control_pins(
     if enable_tree_result is None:
         enable_tree_result = build_enable_tree(graph)
 
-    internal_pulls = _DEFAULT_INTERNAL_PULLS | (extra_internal_pulls or set())
+    internal_pulls = INTERNAL_PULLS | (extra_internal_pulls or set())
 
     violations: list[dict] = []
     suppressed: list[dict] = []
@@ -90,6 +97,8 @@ def check_floating_control_pins(
             "net": floating["net"],
             "component_value": comp.get("value", ""),
         }
+        if floating.get("not_fitted"):
+            record["not_fitted"] = floating["not_fitted"]
 
         if matched_rule is not None:
             suppressed.append({
@@ -111,7 +120,7 @@ def check_floating_control_pins(
         violations.append({
             **record,
             "severity": severity,
-            "reason": f"{func.upper()} pin has no active driver, no pull-resistor to a rail, and no direct rail connection",
+            "reason": _floating_reason(graph, floating),
             "suggested_fix": suggested,
         })
 
@@ -165,6 +174,9 @@ def check_voltage_mismatch(graph: NetGraph, *, pin_limits=None,
     The result then also holds ``datasheet_pins`` (the pins decided),
     ``datasheet_skipped``, ``datasheet_problems`` and ``datasheet_warnings`` (tables
     not confirmed for a part, or matching none: neither decides a pin).
+
+    ``not_assessed`` (#853) lists each part none of whose supply rails has a known
+    voltage, with the nets it shares with another powered part: they were not compared.
 
     Known limitations (see LIMITATIONS.md):
       - Without a table, a part's I/O domain is read from its supply-pin NAMES. A part with
@@ -307,6 +319,7 @@ def check_voltage_mismatch(graph: NetGraph, *, pin_limits=None,
         "warnings": warnings,
         "undecided": undecided,
         "protection_parts_excluded": excluded,
+        "not_assessed": not_assessed(graph, domain_of, left_out=protection, decided=by_table),
         **table_report,
     }
 
@@ -453,74 +466,13 @@ def _primary_power_rail_per_component(graph: NetGraph) -> dict[str, dict]:
     return result
 
 
-# --- algorithm E: chicken-and-egg / power-cycle detector ---
-
-def check_power_cycles(graph: NetGraph, causality: CausalityGraph) -> dict:
-    """Detect chicken-and-egg / circular power-up dependencies.
-
-    Returns a dict with:
-      - ``cycles``:    every non-trivial SCC, as a list of component/rail names.
-      - ``critical``:  cycles with no valid external entry point.
-      - ``info``:      cycles that do have an external entry.
-    """
-    sccs = [set(c) for c in nx.strongly_connected_components(causality.graph) if len(c) > 1]
-    critical: list[dict] = []
-    info: list[dict] = []
-
-    for scc in sccs:
-        entries = _valid_external_entries(causality, scc)
-        scc_list = sorted(scc)
-        record = {
-            "cycle": scc_list,
-            "size": len(scc),
-            "member_kinds": _classify_scc_members(graph, scc),
-            "entries": entries,
-        }
-        if entries:
-            info.append(record)
-        else:
-            record["severity"] = "critical"
-            record["reason"] = (
-                "Power/enable cycle has no external entry point — no member "
-                "of this set can come up without another already being powered."
-            )
-            critical.append(record)
-
-    return {
-        "cycle_count": len(sccs),
-        "critical": critical,
-        "info": info,
-        "cycles": [sorted(c) for c in sccs],
-    }
-
-
-def _valid_external_entries(causality: CausalityGraph, scc: set[str]) -> list[dict]:
-    """Edges from nodes outside ``scc`` into nodes inside it."""
-    entries = []
-    for u, v, data in causality.graph.edges(data=True):
-        if v in scc and u not in scc:
-            entries.append({
-                "from": u, "to": v, "kind": data.get("kind", ""),
-                "note": data.get("note", ""),
-            })
-    return entries
-
-
-def _classify_scc_members(graph: NetGraph, scc: set[str]) -> dict[str, list[str]]:
-    """Split SCC members into components vs rails for reporting."""
-    components = [m for m in scc if m in graph.components]
-    rails = [m for m in scc if m in graph.nets]
-    other = [m for m in scc if m not in graph.components and m not in graph.nets]
-    return {"components": sorted(components), "rails": sorted(rails), "other": sorted(other)}
-
-
 # --- algorithm F: MCU boot-strap conflict lint (SR-384/SR-387/SR-390 stretch) ------
 
 # The SR-385 pin-role table deliberately claims only UNAMBIGUOUS strap names
 # (BOOT0, RCON, BOOTSEL, ...). Vendor-specific straps that ride generic GPIO
 # names (the ESP32's GPIO0/2/5/12/15) would FP on every other chip, so they
 # are gated on the component's value/description instead — the same
-# value-pattern convention as ``_DEFAULT_INTERNAL_PULLS`` above. Espressif:
+# value-pattern convention as ``INTERNAL_PULLS``. Espressif:
 # https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/schematic-checklist.html
 import re as _re
 
@@ -533,10 +485,18 @@ import re as _re
 # https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html
 _ESP32S3_STRAPS = _re.compile(r"(?:GPIO|IO)(?:0|3|45|46)")
 
+# ESP32-C3 straps are GPIO2/8/9 (ESP32-C3 Series Datasheet, "Strapping Pins"); its
+# GPIO0/5/12/15 are ordinary pins.
+_ESP32C3_STRAPS = _re.compile(r"(?:GPIO|IO)(?:2|8|9)")
+
 _PART_STRAP_PINFUNCS: tuple[tuple[str, "_re.Pattern"], ...] = (
     ("ESP32", _re.compile(r"(?:GPIO|IO)(?:0|2|5|12|15)|MTDI|MTDO")),
     ("ESP32-S3", _ESP32S3_STRAPS),
     ("ESP32S3", _ESP32S3_STRAPS),
+    ("ESP32-C3", _ESP32C3_STRAPS),
+    ("ESP32C3", _ESP32C3_STRAPS),
+    # The bootrom reads BOOTSEL on the flash chip select (RP2040 Datasheet, "Bootrom").
+    ("RP2040", _re.compile(r"QSPI_SS(?:_N)?")),
 )
 
 
@@ -560,58 +520,10 @@ def _strip_pad_suffix(pinfunction: str, pin: str) -> str:
         return pinfunction[: -len(suffix)]
     return pinfunction
 
-#: Net names that count as a rail/ground tie (hard strap or pull target).
-#: Mirrors ``impedance._POWER_NET_RE`` — kept local so sibling-private churn
-#: there can't silently change lint semantics.
-_STRAP_RAIL_RE = _re.compile(
-    r"^(GND|GNDA|AGND|DGND|PGND|VCC|VDD|VSS|VBUS|VBAT|VBATT|VIN|VOUT|VREF|"
-    r"[+\-]?\d+V\d*|[+\-]\d*V\d*)", _re.IGNORECASE,
-)
-
-# Symbol-set classification (netlist ``lib_id`` — parse_kicad_netlist_xml
-# extracts libsource; NetGraph.from_circuit passes the spec symbol). The sets
-# mirror sch_gd/layer2_templates/por_rc.py's measured allow-lists; duplicated
-# rather than imported so analysis/ stays independent of the authoring stack.
-_STRAP_R_PARTS = frozenset({"R", "R_Small", "R_US"})
-_STRAP_C_PARTS = frozenset({"C", "C_Small", "C_Polarized"})
-_STRAP_L_PARTS = frozenset({
-    "L", "L_Small", "L_Ferrite", "FerriteBead", "Ferrite_Bead",
-    "FerriteBead_Small", "Ferrite_Bead_Small",
-})
-
 #: Above this, a cap on a strap slows the rise past the boot-latch window
 #: (Espressif: "do not put high-value capacitors on GPIO0"). 470 nF clears the
 #: common 100 nF strap/POR filter while catching the 1 uF+ bricks.
 STRAP_HEAVY_CAP_FARADS = 470e-9
-
-
-def _strap_part_class(comp: dict, connected_pins: int) -> str:
-    """'R'/'C'/'L'/'LED'/'SW'/'SELECT' (jumper/connector)/'IC'/'OTHER'."""
-    lib_id = comp.get("lib_id") or ""
-    lib, _, part = lib_id.partition(":")
-    pu = part.upper()
-    if part in _STRAP_R_PARTS:
-        return "R"
-    if part in _STRAP_C_PARTS:
-        return "C"
-    if part in _STRAP_L_PARTS:
-        return "L"
-    if pu.startswith("LED"):
-        return "LED"
-    if lib == "Switch" or pu.startswith("SW"):
-        return "SW"
-    if lib.startswith(("Connector", "Jumper")) or _re.search(
-            r"JUMPER|CONN|HDR|PORT|\bJP", pu):
-        return "SELECT"
-    if not lib_id:
-        # No symbol info (older netlist export): fall back to refdes prefix.
-        ref = comp.get("ref") or ""
-        for prefix, klass in (("LED", "LED"), ("SW", "SW"), ("JP", "SELECT"),
-                              ("R", "R"), ("C", "C"), ("L", "L"),
-                              ("J", "SELECT"), ("D", "LED")):
-            if ref.startswith(prefix):
-                return klass
-    return "IC" if connected_pins >= 3 else "OTHER"
 
 
 def check_strap_conflicts(
@@ -623,7 +535,7 @@ def check_strap_conflicts(
     """Flag boot-strap hazards a symbol library cannot see (SR-384 rule 5).
 
     Strap pins resolve through the SR-385 ``boot_strap`` pin-name role (plus the
-    value-gated vendor table above). Per strap net, four warnings:
+    value-gated vendor table above). Per strap net, four warnings about loads:
 
     * ``strap_led_load`` — an LED (direct or through its series R) loads the
       strap: the classic ESP32 GPIO2 boot failure.
@@ -639,9 +551,14 @@ def check_strap_conflicts(
     Mode-select hardware (jumpers, headers, connectors) and series filter
     passives are reported in ``suppressed`` — deliberate strapping, not a
     conflict (measured on kit's JP101/MCU_PORT201: 4 select-hardware entries,
-    zero warnings). A strap net that IS a rail/GND is a hard strap and only
-    appears in the ``straps`` inventory. All warnings are severity
-    ``warning``: a strap conflict boots wrong, it doesn't smoke.
+    zero warnings).
+
+    And two about the level (#866), where ``strap_levels`` knows which one a normal
+    boot needs: ``strap_wrong_level`` (severity ``error``: the part never runs its
+    firmware) and ``strap_floating``. Every entry of ``straps`` says the ``level``,
+    what sets it (``set_by``) and a ``status``; one that nobody could judge is
+    ``undecided`` and counted, not passed. Parts marked do-not-populate load and
+    pull nothing: they are under ``not_fitted``.
     """
     from silkrein.analysis.analysis.ac_pdn import parse_capacitance
     from silkrein.core.authoring.sch.pin_roles import normalize_pin_segments, pin_name_roles
@@ -684,12 +601,15 @@ def check_strap_conflicts(
             pf = node.get("pinfunction") if node else None
             if not _is_strap_pin(comp, pf, pin):
                 continue
-            anchor_roles = pin_name_roles(_strip_pad_suffix(pf, pin))
+            pin_name = _strip_pad_suffix(pf, pin)
+            anchor_roles = pin_name_roles(pin_name)
             base = {"ref": aref, "pin": pin, "pinfunction": pf,
                     "net": net_name}
 
-            if _STRAP_RAIL_RE.match(net_name):
-                straps.append({**base, "members": [],
+            level = strap_level(graph, aref, pin, pin_name)
+            if level["tied"] or _STRAP_RAIL_RE.match(net_name):
+                violations.extend(level_findings(base, pin_name, level))
+                straps.append({**base, **level, "members": [],
                                "note": "hard-strapped to a rail/ground net"})
                 continue
 
@@ -703,6 +623,8 @@ def check_strap_conflicts(
                 if mref == aref and mpin == pin:
                     continue
                 mcomp = graph.components.get(mref, {})
+                if _is_dnp(mcomp):
+                    continue            # listed under ``not_fitted``
                 klass = _strap_part_class(mcomp, n_pins.get(mref, 0))
                 members.append({"ref": mref, "pin": mpin, "class": klass})
                 far = _other_net(mref, net_name)
@@ -795,7 +717,9 @@ def check_strap_conflicts(
                         })
 
             for swref in sw_members:
-                if not has_pull:
+                # The RP2040's chip select has its own pull-up: a bare button is the
+                # usual BOOTSEL circuit.
+                if not has_pull and "qspi" not in anchor_roles:
                     findings.append({
                         **base, "member": swref, "severity": "warning",
                         "kind": "strap_floating_button",
@@ -806,14 +730,17 @@ def check_strap_conflicts(
                                           "default level (ST AN2586)."),
                     })
 
+            if not any(f["kind"] == "strap_floating_button" for f in findings):
+                findings += level_findings(base, pin_name, level)
             violations.extend(findings)
             suppressed.extend(local_suppressed)
-            straps.append({**base, "members": members})
+            straps.append({**base, **level, "members": members})
 
     return {
         "violation_count": len(violations),
         "suppressed_count": len(suppressed),
         "violations": violations,
         "suppressed": suppressed,
+        "undecided_count": sum(s["status"] == "undecided" for s in straps),
         "straps": straps,
     }

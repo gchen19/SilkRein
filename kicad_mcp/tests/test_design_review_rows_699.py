@@ -17,6 +17,7 @@ from silkrein.core.path_policy import guard_kwargs
 from silkrein.server import design_review as dr
 from silkrein.server import design_review_rows as rows
 from silkrein.server import design_review_table as table
+from silkrein.server import review_entry
 from silkrein.server.tools import core, fab, signal_integrity
 from silkrein.server.tools import spice as spice_tools
 
@@ -223,7 +224,10 @@ def test_a_rail_judged_at_an_assumed_voltage_is_not_a_pass(monkeypatch, tmp_path
     rail = {"ok": True, "net": "VSYS_X", "all_within_budget": True, "worst": None,
             "budget_drop_mv": 165.0, "paths": []}
     loads = {"VSYS_X": [{"ref": "U1", "pad": "1", "current_a": 1}]}
-    got = _pdn(monkeypatch, tmp_path, [rail], currents=loads)
+    # the tool itself gives such a rail no verdict (#845); the row takes its word
+    guessed = {**rail, "all_within_budget": None, "budget_drop_mv": None,
+               "rail_voltage_source": "unknown"}
+    got = _pdn(monkeypatch, tmp_path, [guessed], currents=loads)
     assert got["status"] == "not_assessed"
     assert "give rail_voltages" in got["reason"]
     assert _pdn(monkeypatch, tmp_path, [rail], currents=loads,
@@ -384,7 +388,7 @@ def test_a_clean_fully_supplied_project_passes(clean_project):
     no_input = _review(clean_project, waivers=_NOTHING_THERE)
     assert no_input["verdict"] == "incomplete"
     assert set(no_input["not_assessed"]) == {
-        "thermal", "pdn_drop", "spice", "connector_protection"}
+        "thermal", "pdn_drop", "ampacity", "spice", "connector_protection"}
 
 
 @needs_kicad
@@ -411,3 +415,28 @@ def test_a_schematic_that_shorts_two_spec_nets_is_a_finding(clean_project):
     row = rows.netlist_partition(dr.Review(clean_project / "p.kicad_sch", None, spec=spec))
     assert row["status"] == "findings"
     assert row["worst"][0]["short"] == ["+5V", "VB"]
+
+
+# --- what keeps the table small -----------------------------------------------------------
+
+def test_a_row_with_findings_counts_its_gaps_and_lists_why_once():
+    gaps = [(f"U{i}", "no limit") for i in range(5)]
+    found = table.with_gaps(table.row(1, [{"ref": "R1"}]), gaps, done=2, noun="pins")
+    assert (found["status"], found["reason"]) == ("findings", "5 of 7 pins not assessed")
+    assert found["unassessed_reasons"] == [
+        {"reason": "no limit", "count": 5, "of": ["U0", "U1", "U2"]}]
+    # the top of the table repeats this one, without the list beside it
+    clean = table.with_gaps(table.row(0), gaps, done=2, noun="pins")
+    assert clean["reason"] == "5 of 7 pins not assessed: 5 x no limit"
+
+
+def test_an_unlock_names_the_rails_and_parts_it_does_not_write_out():
+    facts = review_entry._Facts(dr.Review(sch=None, pcb=None))
+    facts.__dict__.update(_supplies=["+1V", "+2V", "+3V"], regulators=["U1", "U2", "U3", "U4"])
+    rails = review_entry.UNLOCK["pdn_drop"](facts)
+    assert [r["net_pattern"] for r in rails["args"]["inputs"]["pdn_drop"]["discover"]["rails"]] \
+        == ["+1V", "+2V"]
+    assert rails["source"].endswith("also: +3V")
+    heat = review_entry.UNLOCK["thermal"](facts)
+    assert list(heat["args"]["inputs"]["thermal"]["dissipation"]) == ["U1", "U2", "U3"]
+    assert heat["source"].endswith("also: U4")

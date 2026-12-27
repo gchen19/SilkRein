@@ -89,7 +89,7 @@ def test_fixture_with_its_esd_array_is_clean(base_spec):
     assert pins["A1"]["class"] == "ground" and pins["A1"]["status"] == "not_required"
     assert rep["protection_parts"] == [{
         "ref": "U2", "value": "USBLC6-2SC6", "kind": "esd_array",
-        "recognised_by": "library", "shunts": True, "dnp": False,
+        "recognised_by": "library", "shunts": True, "return": "ground", "dnp": False,
         "nets": ["GND", "USB_DM_CONN", "USB_DP_CONN", "VBUS"]}]
 
 
@@ -311,7 +311,7 @@ def _clamp_variant(base_spec, part: dict, gnd: bool = True) -> dict:
 
 @pytest.mark.parametrize("part, by", [
     ({"value": "X", "role": "protection"}, "role"),
-    ({"value": "X", "symbol": "Power_Protection:SP0503BAHT"}, "library"),
+    ({"value": "X", "symbol": "Power_Protection:SP0504BAHT"}, "library"),
     ({"value": "PRTR5V0U2X"}, "value"),
 ])
 def test_protection_recognised_by(base_spec, part, by):

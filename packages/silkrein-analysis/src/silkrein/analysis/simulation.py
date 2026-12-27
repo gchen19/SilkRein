@@ -40,6 +40,7 @@ from silkrein.analysis import (
     spice_deck_guard,
     spice_netlist_parts,
     spice_opamp_standin,
+    spice_probes,
 )
 from silkrein.core import component_values
 from silkrein.core.schematic import origin_schematic
@@ -1054,10 +1055,8 @@ def _simulate_netlist(
 
     if analysis.kind == "op":
         data = _parse_print_all(op_print_path) if op_print_path.exists() else {}
-        return {
-            "ok": True, "kind": "op", "data": data,
-            "model_fidelity": model_fidelity, "artifacts": artifacts,
-        }
+        return {"kind": "op", **spice_probes.op_result(probes, body, data),
+                "model_fidelity": model_fidelity, "artifacts": artifacts}
 
     if analysis.kind == "noise":
         # Integrated (RMS) totals land in the print side-file; the
@@ -1082,7 +1081,7 @@ def _simulate_netlist(
     if not data_path.exists():
         return {
             "ok": False, "kind": analysis.kind,
-            "errors": ["no wrdata output — likely no probes requested"],
+            "errors": spice_probes.no_data(probes, body, run["stderr"]),
             "model_fidelity": model_fidelity,
             "artifacts": artifacts,
         }

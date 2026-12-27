@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Optional
 
 from silkrein.analysis.analysis.held_pins import BUCKETS
+from silkrein.analysis.analysis.pin_overrides import override_report, parse_overrides
 from silkrein.analysis.analysis.rail_voltages import rail_voltage_report
 from silkrein.server import design_record_writers as records
 from silkrein.server import verify_summary
@@ -43,7 +44,8 @@ def analyze_power_tree(
     ambient_c: float = 50.0,
 ) -> dict:
     """Extract the power distribution tree from the schematic and check each
-    regulator against its load: rated output current, dropout, dissipation.
+    regulator against its load (rated output current, dropout, dissipation) and
+    its feedback divider against the rail's voltage.
 
     Returns ``rails``, ``regulators``, external ``sources``, a mermaid
     ``flowchart TD``, and ``rail_budget``: ``{status, regulators, findings,
@@ -53,14 +55,15 @@ def analyze_power_tree(
 
     * ``loads`` in amps: ``{"U1": 0.05}``, ``{"U1": {"+3V3": 0.05, "+1V8":
       0.01}}`` for a part on several rails, ``{"+3V3": 0.2}`` for a rail's
-      total. A part left out is unknown, not zero: the sum can then prove an
-      overload but not a pass. A regulator's input current follows from its
-      own load.
+      total. A load that no regulator row used is in ``unused_loads``. A part
+      left out is unknown, not zero: the sum can then prove an overload but
+      not a pass. A regulator's input current follows from its own load.
     * ``rail_voltages``: ``{"+VSYS": 3.8}``, or ``{"+BATT": [3.0, 4.2]}`` where
       the minimum matters (dropout) or the maximum (heat).
     * ``regulators``: ``{"U4": {"i_out_max_a": 0.5, "dropout_v": 0.3,
       "theta_ja_c_per_w": 60}}``; also ``efficiency`` (0-1),
-      ``on_resistance_ohm``, ``quiescent_a``, ``t_junction_max_c``,
+      ``on_resistance_ohm``, ``quiescent_a``, ``t_junction_max_c``, ``v_ref``
+      (the voltage its feedback pin is held at),
       ``topology`` (linear | switcher | load_switch), ``input_rail``.
     * ``electrical_characteristics_dir``: tables saved by
       ``save_electrical_characteristics``, for what ``regulators`` leaves out.
@@ -114,9 +117,11 @@ def check_power_cycles_tool(project_path: str) -> dict:
     """Detect chicken-and-egg / circular power-up dependencies.
 
     Returns cycles (every non-trivial SCC), with each tagged as ``critical``
-    (no external entry point — nothing can start up) or ``info`` (cycle has
-    an entry via pull-up, button, or always-on rail). ``dependencies`` counts
-    what was looked at: 0 is no pass.
+    (a member can never start; ``reason`` names the pin that waits for its own
+    part) or ``info`` (an enable is released from outside: a pull-up, a button,
+    an always-on part). A regulator's input rail is no such entry. ``info`` with
+    ``confirmed: false`` rests on something the schematic does not settle.
+    ``dependencies`` counts what was looked at: 0 is no pass.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)
@@ -155,7 +160,12 @@ def check_strap_conflicts_tool(project_path: str) -> dict:
     buttons with no pull, and peripheral ICs loading a strap (GPIO12/MTDI
     brick class). Mode-select jumpers/headers and the RP2040 shared
     QSPI_SS/BOOTSEL node are reported separately as suppressed — deliberate
-    strapping, not conflicts. Strap pins resolve by pin NAME (the SR-385
+    strapping, not conflicts.
+
+    A strap at the level that stops a normal boot (``strap_wrong_level``) or at
+    none (``strap_floating``) is a finding for STM32 BOOT0, ESP32 / S3 / C3 and
+    RP2040. ``straps`` gives each pin's ``level``, ``set_by`` and ``status``;
+    ``undecided`` ones are counted, not passed. Strap pins resolve by pin NAME (the SR-385
     boot_strap role, plus value-gated vendor tables), so boards whose symbols
     carry no pin names produce no findings.
     """
@@ -239,6 +249,8 @@ def check_voltage_mismatch_tool(
     name; ``rail_voltages.unmatched`` in the result lists names of no net.
 
     ``parts_compared`` counts the parts on a rail of known voltage: 0 is no pass.
+    ``not_assessed`` lists each part whose supply voltage is not known, with the
+    nets not compared for it; give ``rail_voltages`` for the ``rail`` it names.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g, rail_voltages)
@@ -268,7 +280,8 @@ def check_pin_voltage_tolerance_tool(
     Under-voltage on power_in pins are always warnings.
 
     ``overrides`` is an optional ``{"U1,1": {"v_max": 4.5, "kind": "power_in"}}``
-    dict (keys are "ref,pin" strings) that takes precedence over all inference.
+    dict (keys are "ref,pin" or "ref.pin") that takes precedence over all inference;
+    ``overrides.unmatched`` lists those of no pin.
 
     ``rail_voltages`` (``{"VBAT": 7.4, "+VSYS": 8.4}``) replaces the voltage read
     from a net's name; ``rail_voltages.unmatched`` lists names of no net.
@@ -287,23 +300,16 @@ def check_pin_voltage_tolerance_tool(
     ``pin_limits_dir``; the last names each table that matched no part, or only a
     part whose suffix is unknown, for which it can add a finding but not clear one).
     """
+    parsed_overrides = parse_overrides(overrides)
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g, rail_voltages)
     build_power_tree(g)
-
-    # Convert string-keyed overrides ("U1,3") to tuple-keyed.
-    parsed_overrides: dict | None = None
-    if overrides:
-        parsed_overrides = {}
-        for key, val in overrides.items():
-            ref, pin = key.split(",", 1)
-            parsed_overrides[(ref.strip(), pin.strip())] = val
-
     overlay = build_pin_voltage_overlay(g, overrides=parsed_overrides,
                                         pin_limits_dir=pin_limits_dir, report=(tables := {}))
     result = check_pin_voltage_tolerance(g, overlay)
     result["overlay_size"] = len(overlay)
     result.update(rail_voltage_report(g.nets, rail_voltages))
+    result.update(override_report(g, parsed_overrides))
     if pin_limits_dir:
         result["datasheet_pins"] = sum(e.get("source") == "datasheet" for e in overlay.values())
         result["datasheet_problems"] = tables["problems"]
@@ -334,6 +340,9 @@ def enhanced_erc_report(
     ``support_pins``: bootstrap, compensation and soft-start pins, which ERC
     does not judge because they are passive, and pins of unknown purpose.
 
+    ``enable_tree.control_pins`` and ``cycles.dependencies`` count what those two
+    looked at: 0 is no pass.
+
     Each regulator against its load is in ``analyze_power_tree``.
     """
     from silkrein.analysis.analysis.i2c_pullups import check_i2c_pullups
@@ -351,9 +360,10 @@ def enhanced_erc_report(
             "active_edges": et["active_edges"], "hw_enabled": et["hw_enabled"],
             "rail_tied": et["rail_tied"], "contention": et["contention"],
             "floating": et["floating"], **{k: et[k] for k in BUCKETS},
+            "control_pins": verify_summary.control_pins(g, et),
             "mermaid": render_enable_tree(et),
         },
-        "cycles": cycles,
+        "cycles": {**cycles, "dependencies": verify_summary.dependencies(pt["causality"])},
         "support_pins": check_support_pins(g),
         **rail_voltage_report(g.nets, rail_voltages),
         "i2c_pullups": check_i2c_pullups(
@@ -405,7 +415,8 @@ def analyze_thermal_tool(
     Returns per-part ``theta_ja_k_w`` / ``t_junction_c`` / ``n_thermal_vias``
     hottest-first, ``stack``, ``convection`` and ``warnings``; with
     ``max_junction_c`` also ``margin_k`` / ``within_budget`` and
-    ``all_within_budget`` (null when a part was not assessed).
+    ``all_within_budget`` (null when a part was not assessed, or only its pad
+    temperature is known and that is under the limit: ``not_checked``).
 
     Model is **ranking-grade** (±25 % band; validated against an analytic
     flux-tube solution and driftpin's ``thermal_composite_wall``). Compare
@@ -535,8 +546,10 @@ def check_isolation_topology_tool(spec: dict) -> dict:
     ``isolation_domain`` tags, an ``isolation.pairs`` insulation table, and
     ``isolation_rating`` on barrier parts), checks that no galvanic path
     connects two domains except through a declared barrier part, and that
-    each crossing barrier's rated insulation (MOOP/MOPP + working voltage)
-    covers the pair's declared requirement.
+    each crossing barrier's rated insulation (MOOP/MOPP + working voltage,
+    r.m.s. and peak on one basis) and its stated ``creepage_mm`` /
+    ``clearance_mm`` cover what the pair needs. A distance the rating does not
+    state is a warning.
 
     This is the fatal-error tier of the safety-spacing family (SR-747): an
     accidental domain bridge cannot be fixed by any amount of creepage or
@@ -549,11 +562,11 @@ def check_isolation_topology_tool(spec: dict) -> dict:
     barrier pad). A spec with no isolation declarations returns
     ``checked=False, ok=True``.
     """
-    from silkrein.core.authoring.isolation import check_isolation_topology
+    from silkrein.layout.authoring.isolation_rules import check_isolation
     from silkrein.layout.authoring.pcb_writer import parse_spec
 
     circuit = parse_spec(spec, strict=False)
-    return check_isolation_topology(circuit)
+    return check_isolation(circuit)
 
 
 @mcp.tool()

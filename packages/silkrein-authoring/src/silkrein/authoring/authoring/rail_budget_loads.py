@@ -20,9 +20,11 @@ from silkrein.analysis.analysis.connector_protection import (
     _passive_kind,
     _protection,
 )
+from silkrein.analysis.analysis.declared_nets import CALLER, SPEC
 from silkrein.analysis.analysis.graph import NetGraph
 from silkrein.analysis.analysis.power_tree import identify_regulators
 from silkrein.analysis.analysis.regulator_lib import in_regulator_library
+from silkrein.analysis.analysis.regulator_outputs import own_inductor_pads
 
 #: A series resistor up to this is a shunt or a link, and the rail goes on behind it.
 SHUNT_MAX_OHM = 1.0
@@ -31,6 +33,10 @@ LINEAR, SWITCHER, LOAD_SWITCH, UNKNOWN = "linear", "switcher", "load_switch", "u
 TOPOLOGIES = (LINEAR, SWITCHER, LOAD_SWITCH)
 
 _SWITCH_PIN_RE = re.compile(r"^(SW|LX|PH|VSW|LBUCK|LBOOST)(_?\d+)?$", re.IGNORECASE)
+#: Supplies that a converter makes for itself: gate drive, control, bootstrap
+_INTERNAL_RE = re.compile(
+    r"^(P?VCC|VDD|INT_?V(CC|DD)|DRV_?VCC|VDRV|VREG\d?|REGN|BP\d?|VL|V?BST|BOOT|CB)$",
+    re.IGNORECASE)
 _KIND_TOPOLOGY = {"ldo": LINEAR, "buck": SWITCHER, "boost": SWITCHER,
                   "load_switch": LOAD_SWITCH}
 _LIBRARY_TOPOLOGY = {"Regulator_Linear": LINEAR, "Regulator_Switching": SWITCHER}
@@ -45,6 +51,7 @@ class Rail:
     name: str
     nets: set[str]
     volts: float | None
+    source: str | None = None   # of volts: rail name | spec | stated | divider
 
 
 @dataclass
@@ -58,6 +65,7 @@ class Reg:
     inputs: list[str]
     outputs: list[str]
     input: str | None = None
+    internal: list[str] = field(default_factory=list)   # rails it makes for itself alone
     charger: bool = False       # its battery current is no load on any rail here
 
 
@@ -151,23 +159,33 @@ class Rails:
 
         said = {volts[n] for n in nets if n in volts} or {
             v for n in nets if (v := nominal(n)) is not None}
-        return Rail(min(nets, key=rank), nets, said.pop() if len(said) == 1 else None)
+        if len(said) != 1:
+            return Rail(min(nets, key=rank), nets, None)
+        return Rail(min(nets, key=rank), nets, said.pop(), self._source(nets, volts))
+
+    def _source(self, nets: set[str], volts: dict[str, float]) -> str:
+        """Who says the voltage of these nets."""
+        if any(n in volts for n in nets):
+            return "stated"
+        said = {self.graph.net_tags[n].sources.get("voltage_nominal_v")
+                for n in nets if self.graph.net_tags.get(n)}
+        return "stated" if CALLER in said else "spec" if SPEC in said else "rail name"
 
     def is_power(self, rail: str) -> bool:
         return any(self.graph.net_kind(n) == "power" for n in self.rails[rail].nets)
 
     # -- regulators ----------------------------------------------------------
-    def _switch_nets(self, ref: str) -> set[str]:
+    def switch_nets(self, ref: str) -> set[str]:
         return {net for pin, net in self.pins.get(ref, ())
-                if _SWITCH_PIN_RE.match(self._pin_name(ref, pin))}
+                if _SWITCH_PIN_RE.match(self.pin_name(ref, pin))}
 
-    def _pin_name(self, ref: str, pin: str) -> str:
+    def pin_name(self, ref: str, pin: str) -> str:
         name = self._node[ref, pin].get("pinfunction") or ""
         return name.removesuffix(f"_{pin}")
 
     def _has_own_inductor(self, ref: str) -> bool:
         return any(_passive_kind(self.graph.components.get(n["ref"], {})) == "L"
-                   for net in self._switch_nets(ref) for n in self.graph.nodes_on(net))
+                   for net in self.switch_nets(ref) for n in self.graph.nodes_on(net))
 
     def _topology(self, found, stated: str | None) -> tuple[str, str]:
         if stated:
@@ -184,12 +202,19 @@ class Rails:
     def _reg(self, found, setting: dict) -> Reg | None:
         """``found`` between its rails, or ``None`` when it makes none: an op-amp whose
         number looks like a regulator's (LM358) drives a signal, not a rail."""
-        switching = self._switch_nets(found.ref)
+        switching = self.switch_nets(found.ref)
         out = {self.rail_of[p["net_name"]] for p in found.power_out_pins
                if p["net_name"] not in switching}
         into = {self.rail_of[p["net_name"]] for p in found.power_in_pins
                 if p["net_name"] not in switching
                 and self.graph.net_kind(p["net_name"]) != "ground"}
+        internal: set[str] = set()
+        if found.kind_guess != "boost" and (
+                made := {self.rail_of[net] for _l, _p, net in own_inductor_pads(
+                    self.graph, found.ref)}):
+            into -= made    # a converter may take its own supply from the rail it makes
+            internal = {r for r in out - made if self._is_internal(found.ref, r)}
+            out = (out | made) - internal
         if not out:     # a buck without an output pin: its rail is behind the inductor
             out = {self.rail_of[n] for n in switching} - into
         known = in_regulator_library(self.graph.components[found.ref])
@@ -198,13 +223,23 @@ class Rails:
             return None
         topology, basis = self._topology(found, setting.get("topology"))
         reg = Reg(found.ref, found.value, topology, basis, sorted(into), sorted(out),
-                  charger=found.kind_guess == "charger")
+                  internal=sorted(internal), charger=found.kind_guess == "charger")
         stated = setting.get("input_rail")
         if stated is not None:
             reg.input = self.rail_of[stated]
         elif len(into) == 1:
             reg.input = reg.inputs[0]
         return reg
+
+    def _is_internal(self, ref: str, rail: str) -> bool:
+        """Is this a supply that ``ref`` makes for itself: such a pin's name, and nothing
+        on the net that could take a load current?"""
+        nodes = [n for net in self.rails[rail].nets for n in self.graph.nodes_on(net)]
+        own = [n for n in nodes if n["ref"] == ref]
+        others = {n["ref"] for n in nodes} - {ref}
+        return any(_INTERNAL_RE.match(self.pin_name(ref, str(n["pin"]))) for n in own) and all(
+            _is_dnp(comp) or _is_test_point(comp) or _passive_kind(comp) in ("C", "R")
+            for comp in (self.graph.components.get(r, {}) for r in others))
 
     def feeding(self, rail: str) -> list[Reg]:
         return [r for r in self.regs.values() if rail in r.outputs]

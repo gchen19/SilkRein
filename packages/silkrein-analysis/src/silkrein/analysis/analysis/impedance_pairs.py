@@ -19,6 +19,8 @@ from silkrein.core.authoring.diff_pair_coupling import (
     recorded_diff_classes,
 )
 
+from .line_sections import MISSING_PLANE
+
 STATUS_NOT_COUPLED = "not_coupled"
 
 #: Below this share of coupled length the Zdiff describes the smaller part of the
@@ -136,6 +138,39 @@ def grade_pair(entry: dict, target: PairTarget, tolerance_pct: float) -> None:
                  within_tolerance=within)
 
 
+def hold_pair(entry: dict, target: PairTarget, tolerance_pct: float,
+              legs: tuple[dict, dict], read) -> None:
+    """Take back a verdict the Zdiff cannot carry (#861): ``None`` with a
+    ``reason`` where a leg has no reference plane, or where it runs at another
+    layer or width, for longer than the pair's fan-out, that ``read(layer, width,
+    gap)`` puts out of tolerance. A pair that is not coupled stays failed."""
+    if entry.get("within_tolerance") is None or entry.get("z0_diff_ohm") is None:
+        return
+    for leg in legs:
+        if leg.get("status") == MISSING_PLANE:
+            entry.update(within_tolerance=None, status=MISSING_PLANE,
+                         reason=f"{leg['net']}: {leg['reason']}")
+            return
+    if not entry["within_tolerance"]:
+        return
+    for leg in legs:
+        for s in leg.get("sections", ()):
+            if (not s["graded"] or s["length_mm"] <= entry["uncoupled_length_mm"]
+                    or (s["layer"], s["width_mm"]) == (legs[0]["layer"], legs[0]["width_mm"])):
+                continue
+            got = read(s["layer"], s["width_mm"], entry["measured_gap_mm"]) or {}
+            z = got.get("z0_diff_ohm")
+            if got.get("impedance_basis") == BASIS_MASKED:
+                z = got.get("z0_diff_masked_ohm", z)
+            if z is None or abs(z / target.target_ohm - 1.0) * 100.0 > tolerance_pct:
+                figure = "has no figure" if z is None else f"reads {z:.1f} ohm"
+                entry.update(within_tolerance=None, reason=(
+                    f"{s['length_mm']:g} mm of {leg['net']} is {s['width_mm']:g} mm wide on "
+                    f"{s['layer']} ({s['start']}..{s['end']}), which {figure} at the "
+                    f"{entry['measured_gap_mm']:g} mm gap: the Zdiff does not describe it"))
+                return
+
+
 def ungrade_legs(rows: list[dict], recorded: RecordedPairs) -> None:
     """Take the single-ended verdict off each net graded as half of a pair: its
     target is the pair's, not ``default_target_ohm``."""
@@ -147,6 +182,11 @@ def ungrade_legs(rows: list[dict], recorded: RecordedPairs) -> None:
                    suggested_width_mm=None, graded_as_pair=list(legs[row["net"]]))
         if "other_section" in row:
             row["other_section"].update(deviation_pct=None, within_tolerance=None)
+        if row["status"] == "ok":        # a section's single-ended verdict
+            row.pop("reason", None)
+        for s in row.get("sections", ()):
+            s.update(deviation_pct=None, within_tolerance=None)
+            s.pop("suggested_width_mm", None)
 
 
 def pair_findings(report: list[dict], recorded: RecordedPairs

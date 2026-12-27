@@ -1,0 +1,102 @@
+"""#847 — what the DRC row of ``design_review`` compared, and which files a review is about.
+
+kicad-cli compares a board only with ``<board>.kicad_sch``. With none, or one it cannot read,
+it writes an empty parity list and exit code 0, and the row said ``parity: 0`` and ``pass``.
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+import shutil
+from pathlib import Path
+
+import pytest
+from silkrein.server.tools import core
+
+REPO = Path(__file__).resolve().parents[2]
+BLINK = REPO / "evals" / "fixtures" / "planted_defects" / "mcu_blink_swd" / "project"
+pytestmark = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="needs kicad-cli")
+
+
+@pytest.fixture
+def blink(tmp_path) -> Path:
+    """The board of a copy of the clean ``mcu_blink`` project."""
+    shutil.copytree(BLINK, tmp_path / "p")
+    return tmp_path / "p" / "mcu_blink.kicad_pcb"
+
+
+def _cross_two_nets(pcb: Path) -> None:
+    """SWDIO and SWCLK exchanged over the whole board: DRC sees nothing but parity."""
+    other = {"SWDIO": "SWCLK", "SWCLK": "SWDIO"}
+    text, n = re.subn(r'\(net "(SWDIO|SWCLK)"\)', lambda m: f'(net "{other[m[1]]}")',
+                      pcb.read_text())
+    assert n
+    pcb.write_text(text)
+
+
+def test_the_clean_board_is_compared_and_passes(blink):
+    got = core.design_review(str(blink.parent))
+    row = got["checks"]["drc"]
+    assert (row["status"], row["parity"], row["parity_warnings"]) == ("pass", 0, 0)
+    assert got["reviewed"] == {
+        kind: {"file": f"mcu_blink.kicad_{kind}",
+               "sha256": hashlib.sha256(
+                   blink.with_suffix(f".kicad_{kind}").read_bytes()).hexdigest()[:12]}
+        for kind in ("sch", "pcb")}
+    assert "other_boards" not in got
+
+
+def test_parity_items_that_are_not_graded_are_counted_never_zero(blink):
+    _cross_two_nets(blink)
+    row = core.design_review(str(blink))["checks"]["drc"]
+    assert row["parity"] == row["parity_warnings"] > 0
+
+
+def test_with_no_schematic_the_row_is_partly_assessed_and_parity_is_null(blink):
+    _cross_two_nets(blink)
+    blink.with_suffix(".kicad_sch").unlink()
+    got = core.design_review(str(blink.parent))
+    row = got["checks"]["drc"]
+    assert row["status"] == "partly_assessed" and row["parity"] is None
+    assert "parity_warnings" not in row
+    assert "not compared with a schematic" in row["reason"]
+    assert "mcu_blink.kicad_sch" in row["reason"]
+    assert row["unlock"] == {"file": "the project's .kicad_sch"}
+    assert got["reviewed"]["sch"] is None
+
+
+def test_a_schematic_kicad_cannot_read_is_no_comparison(blink):
+    blink.with_suffix(".kicad_sch").write_text("not a schematic")
+    row = core.design_review(str(blink))["checks"]["drc"]
+    assert row["status"] == "partly_assessed" and row["parity"] is None
+    assert "annotated schematic" in row["unlock"]["input"]
+
+
+def test_an_error_stays_a_finding_when_nothing_was_compared(blink):
+    blink.with_suffix(".kicad_sch").unlink()
+    text = blink.read_text()
+    blink.write_text(re.sub(r"(?ms)^\t\(segment\n.*?^\t\)\n", "", text))
+    row = core.design_review(str(blink))["checks"]["drc"]
+    assert row["status"] == "findings" and row["unconnected"] > 0
+    assert row["parity"] is None and "not compared" in row["reason"]
+
+
+def test_a_routed_board_is_compared_with_the_sheet_it_came_from(blink):
+    routed = blink.with_name("mcu_blink.routed.kicad_pcb")
+    shutil.copy(blink, routed)
+    shutil.copy(blink.with_suffix(".kicad_pro"), routed.with_suffix(".kicad_pro"))
+    _cross_two_nets(routed)
+    before = {p.name for p in blink.parent.glob("*.kicad_sch")}
+    got = core.design_review(str(routed))
+    assert got["checks"]["drc"]["parity"] > 0
+    assert {p.name for p in blink.parent.glob("*.kicad_sch")} == before
+    assert got["reviewed"]["sch"]["file"] == "mcu_blink.kicad_sch"
+    assert got["reviewed"]["pcb"]["file"] == routed.name
+    assert got["other_boards"] == [blink.name]
+
+
+def test_a_second_board_in_the_folder_is_named(blink):
+    shutil.copy(blink, blink.with_name("mcu_blink.routed.kicad_pcb"))
+    got = core.design_review(str(blink.parent))
+    assert got["reviewed"]["pcb"]["file"] == blink.name
+    assert got["other_boards"] == ["mcu_blink.routed.kicad_pcb"]

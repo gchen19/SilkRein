@@ -11,6 +11,10 @@ what the single function returned before the split.
 The core function, ``kicad_mcp.authoring.board_spec.validate_against_fab``,
 no longer takes ``stencil_review``, ``check_test_coverage`` or ``test_method``;
 passing one raises ``TypeError`` rather than skipping the review.
+
+:func:`validate_pcb_against_fab` does the same for a board file with no spec. A review
+that was asked for and had no board to read is listed in ``not_checked`` and makes
+``ok`` false (#850).
 """
 from __future__ import annotations
 
@@ -19,6 +23,10 @@ from pathlib import Path
 from silkrein.core.authoring.board_spec_fabs import get_fab_profile
 from silkrein.core.authoring.board_spec_model import BoardSpec, DesignRules
 from silkrein.core.authoring.board_spec_profiles import FabProfile
+from silkrein.core.authoring.board_spec_stackup_check import (
+    validate_pcb_against_fab as _validate_pcb_core,
+)
+from silkrein.core.authoring.board_spec_validate import scan_fiducials
 from silkrein.core.authoring.board_spec_validate import validate_against_fab as _validate_core
 
 
@@ -73,7 +81,52 @@ def validate_against_fab(
         get_fab_profile(board.fab_profile),
         stencil_review=stencil_review,
         check_test_coverage=check_test_coverage, test_method=test_method)
+    if routed_pcb is None:
+        _reviews_not_run(result, check_fiducials=check_fiducials,
+                         stencil_review=stencil_review,
+                         check_test_coverage=check_test_coverage)
     return result
+
+
+def validate_pcb_against_fab(
+    pcb: Path | str,
+    fab_profile: str,
+    *,
+    check_fiducials: bool = False,
+    stencil_review: bool = False,
+    check_test_coverage: bool = False,
+    test_method: str | None = None,
+) -> dict:
+    """Check a board file with no spec, assembly reviews included (#850).
+
+    :func:`kicad_mcp.authoring.board_spec_stackup_check.validate_pcb_against_fab`
+    plus the three opt-in reviews of :func:`validate_against_fab`, which read only
+    the board file. With no flag set the result is the core function's own.
+    """
+    result = _validate_pcb_core(pcb, fab_profile)
+    profile = get_fab_profile(result["profile"])
+    if check_fiducials:
+        for f in scan_fiducials(pcb, profile):
+            result["violations" if f["severity"] == "error" else "warnings"].append(f)
+        result["ok"] = not result["violations"]
+    _apply_assembly_reviews(
+        result, result["violations"], result["warnings"], pcb, profile,
+        stencil_review=stencil_review,
+        check_test_coverage=check_test_coverage, test_method=test_method)
+    return result
+
+
+def _reviews_not_run(result: dict, **asked: bool) -> None:
+    """With no board file, name each review asked for as not checked: not a pass."""
+    names = [name for name, wanted in asked.items() if wanted]
+    if not names:
+        return
+    result["not_checked"] = [
+        *result.get("not_checked", ()),
+        *({"rule": name, "tool": "validate_against_fab",
+           "why": f"{name} was asked for but not run: no routed_pcb was given"}
+          for name in names)]
+    result["ok"] = False
 
 
 def _stencil_items(routed_pcb: Path | str, profile: FabProfile

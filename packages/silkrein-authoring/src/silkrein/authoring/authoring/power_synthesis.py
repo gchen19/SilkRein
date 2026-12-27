@@ -37,8 +37,8 @@ and ``matching_network``, which take the same plain-dict requests): a
 describes what a candidate part *needs* before any board exists.
 
 Naming contract with the extractor: every generated rail name must be
-legible to ``analysis.annotate`` — ``classify_net(name) == "power"`` and,
-for positive rails, ``infer_rail_voltage(name)`` must equal the derived
+legible to ``core.legacy_emit`` — ``legacy_emit_classify_net(name) == "power"`` and,
+for positive rails, ``legacy_emit_rail_voltage(name)`` must equal the derived
 target (asserted at synthesis time). Negative rails are named ``VEE*``
 (power-classified but voltage-opaque to name inference, which cannot express
 negative rails); the verifier enriches their ``voltage_nominal_v`` from the
@@ -79,7 +79,6 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from silkrein.analysis.analysis.annotate import annotate, classify_net, infer_rail_voltage
 from silkrein.analysis.analysis.graph import CausalityGraph, NetGraph
 from silkrein.analysis.analysis.pin_voltage import (
     build_pin_voltage_overlay,

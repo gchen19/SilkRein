@@ -7,104 +7,19 @@ cascades, LLM context classification) are Phase 12 upgrades.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
-from typing import Optional
+from collections.abc import Callable, Mapping
+from typing import NamedTuple, Optional
 
 from silkrein.core.diff_pair_names import find_diff_pairs
+from silkrein.core.legacy_emit import legacy_emit_classify_net, legacy_emit_rail_voltage
 
 from .declared_nets import CALLER, SPEC, apply_declared, spec_voltages
-from .graph import NetGraph, NetTags, PinTags
+from .graph import NetGraph, NetTags, PinTags, _is_dnp
+from .net_kinds import net_kind
+from .rail_names import classify_net, infer_rail_voltage
 from .rail_voltages import match_rail_voltages
 from .regulator_lib import in_regulator_library
 from .regulator_outputs import output_evidence
-
-# --- net name classification ---
-
-_GROUND_NAMES = {"GND", "AGND", "DGND", "PGND", "EGND", "CGND", "GNDREF", "GNDA", "GNDD"}
-
-# Matches common power-rail name conventions. Permissive by design — tighten
-# later with name-to-rail-membership checks against regulator outputs.
-_POWER_NAME_RE = re.compile(
-    r"""^\+?(
-        V(CC|DD|IN|OUT|BAT|BUS|SYS|DDIO|DDA|DDQ|ANA|REF|PP|CORE|IO|AA|AVDD|DVDD)?
-        | A?VCC | A?VDD | DVDD | AVREF
-        | BAT[^A-Z]? | BATT
-        | \d+(?:\.\d+)?V\d*     # e.g. 3V3, 1V8, 5V, 12V, 3.3V, 12.0V
-    )
-    """,
-    re.IGNORECASE | re.VERBOSE,
-)
-
-
-def classify_net(name: str) -> str:
-    """Return the ``kind`` tag for a net: power | ground | signal | unnamed."""
-    if not name or name.startswith("<unnamed"):
-        return "unnamed"
-    # Strip any hierarchical sheet prefix like "/MCU_Touch_Display/..."
-    bare = name.upper().rsplit("/", 1)[-1]
-    if bare in _GROUND_NAMES:
-        return "ground"
-    if _POWER_NAME_RE.match(bare):
-        return "power"
-    return "signal"
-
-
-# --- voltage inference for power rails ---
-
-# "V-as-decimal-point" notation: +3V3 → 3.3, +5V → 5.0, +1V8 → 1.8,
-# +3V0_Display → 3.0. The trailing (_\w+)? captures an optional rail suffix.
-_RAIL_VOLTAGE_DIGITS_RE = re.compile(r"^\+?(\d+)V(\d*)(_\w+)?$", re.IGNORECASE)
-# Decimal-dot notation: +3.3V → 3.3, 3.3V → 3.3, 12.0V → 12.0.
-_RAIL_VOLTAGE_DECIMAL_RE = re.compile(r"^\+?(\d+)\.(\d+)V(_\w+)?$", re.IGNORECASE)
-# Named rail carrying an embedded voltage suffix: VDD_3V3 → 3.3, IOVDD_1V8 → 1.8,
-# VDDIO_1V8 → 1.8, VCC_5V → 5.0, AVDD_3V3_MCU → 3.3. The alpha prefix must end in
-# an underscore *before* the voltage digits, so tolerance markers like
-# ``GPIO5V_TOL`` (no underscore between "GPIO" and "5V") stay unparsed.
-_RAIL_VOLTAGE_PREFIXED_RE = re.compile(
-    r"^\+?[A-Z][A-Z0-9]*_(\d+)V(\d*)(_[A-Z0-9]+)?$", re.IGNORECASE
-)
-
-
-def _volts_from_digits(whole: str, frac: Optional[str]) -> float:
-    """Combine an integer part and a ``V``-delimited fractional part into volts."""
-    return float(f"{int(whole)}.{frac or '0'}")
-
-
-def infer_rail_voltage(name: str) -> Optional[float]:
-    """Parse a rail name into a nominal voltage.
-
-    Handles the three common KiCad rail-name conventions:
-      * V-as-decimal-point — ``+3V3``, ``+5V``, ``+1V8``, ``+3V0_Display``
-      * decimal-dot        — ``+3.3V``, ``3.3V``, ``12.0V``
-      * embedded suffix    — ``VDD_3V3``, ``IOVDD_1V8``, ``VCC_5V``
-
-    Returns None for rails whose voltage can't be inferred from the name
-    (e.g. ``+VSYS``, ``+VDC`` — varies with battery/input, requires annotation;
-    or tolerance markers like ``GPIO5V_TOL`` that aren't rails at all).
-    """
-    if not name:
-        return None
-    bare = name.rsplit("/", 1)[-1]
-    bare_upper = bare.upper()
-
-    # Special cases first.
-    if bare_upper == "VBUS":
-        return 5.0
-    if bare_upper in ("+BATT", "VBAT", "+BAT", "BATT"):
-        return 3.7  # Li-ion nominal; real voltage varies 3.0–4.2V
-
-    # Decimal-dot before V-decimal-point so "3.3V" isn't mis-read by the latter.
-    m = _RAIL_VOLTAGE_DECIMAL_RE.match(bare)
-    if m:
-        return _volts_from_digits(m.group(1), m.group(2))
-    m = _RAIL_VOLTAGE_DIGITS_RE.match(bare)
-    if m:
-        return _volts_from_digits(m.group(1), m.group(2))
-    m = _RAIL_VOLTAGE_PREFIXED_RE.match(bare)
-    if m:
-        return _volts_from_digits(m.group(1), m.group(2))
-    return None
-
 
 # --- signal sub-classification ---
 
@@ -271,8 +186,8 @@ def _detect_pulls_and_effective_voltage(graph: NetGraph) -> None:
 
         for node in nodes:
             ref = node["ref"]
-            if not ref.startswith("R"):
-                continue
+            if not ref.startswith("R") or _is_dnp(graph.components.get(ref, {})):
+                continue            # an unfitted resistor pulls nothing (#865)
             # Find the *other* pin of the resistor.
             other_pins = [p for p, n in graph.pins_of(ref) if n != net_name]
             for other in other_pins:
@@ -503,15 +418,30 @@ def _infer_power_pins_from_net_membership(graph: NetGraph) -> None:
 
 # --- top-level: annotate a NetGraph in place ---
 
-def _kind_of(net_name: str, given: Mapping[str, float]) -> str:
-    """The net's kind: ``power`` when the caller gave it a voltage, else by name."""
-    kind = classify_net(net_name)
+class _Rules(NamedTuple):
+    """How a graph's nets are read: the name's kind, a net's kind and where that came
+    from, the voltage a name states."""
+    classify: Callable[[str], str]
+    kind: Callable[[NetGraph, str], tuple[str, str]]
+    volts: Callable[[str], float | None]
+
+
+_CURRENT = _Rules(classify_net, net_kind, infer_rail_voltage)
+_LEGACY_EMIT = _Rules(
+    legacy_emit_classify_net, lambda _graph, name: (legacy_emit_classify_net(name), "rule"),
+    legacy_emit_rail_voltage)
+
+
+def _kind_of(graph: NetGraph, net_name: str, given: Mapping[str, float],
+             rules: _Rules) -> tuple[str, str]:
+    """``(kind, where it came from)``: ``power`` when the caller gave the net a voltage,
+    else by its pins and its name (:func:`.net_kinds.net_kind`)."""
     if net_name not in given:
-        return kind
-    if kind == "ground":
+        return rules.kind(graph, net_name)
+    if rules.classify(net_name) == "ground":
         msg = f"rail_voltages names {net_name!r}, which is a ground net"
         raise ValueError(msg)
-    return "power"
+    return "power", "rule"
 
 
 def annotate(graph: NetGraph, rail_voltages: Mapping[str, float] | None = None) -> None:
@@ -523,15 +453,29 @@ def annotate(graph: NetGraph, rail_voltages: Mapping[str, float] | None = None) 
     Raises ``ValueError`` for a ground net. A ``voltage_v`` the spec declared does the
     same for its net where the caller says nothing, except that a ground stays one; the
     spec's other declarations go on the tags too (:mod:`.declared_nets`, #702).
+
+    For a graph whose tags end up in an emitted file: :func:`legacy_emit_annotate`.
     """
+    _annotate(graph, rail_voltages, _CURRENT)
+
+
+def legacy_emit_annotate(graph: NetGraph) -> None:
+    """:func:`annotate` by the frozen name rules of :mod:`silkrein.core.legacy_emit`, for
+    everything that WRITES a design: net classes, DRC rules, pours, stitching, the synthesised
+    power supply (#853). A check calls :func:`annotate`."""
+    _annotate(graph, None, _LEGACY_EMIT)
+
+
+def _annotate(graph: NetGraph, rail_voltages: Mapping[str, float] | None,
+              rules: _Rules) -> None:
     asked, _unmatched = match_rail_voltages(graph.nets, rail_voltages)
     given = {**{net: v for net, v in spec_voltages(graph).items()
-                if classify_net(net) != "ground"}, **asked}
+                if rules.classify(net) != "ground"}, **asked}
     for net_name in graph.nets:
-        kind = _kind_of(net_name, given)
+        kind, basis = _kind_of(graph, net_name, given, rules)
         subclass = classify_signal_subtype(net_name) if kind == "signal" else None
-        voltage = given.get(net_name, infer_rail_voltage(net_name) if kind == "power" else None)
-        sources_map: dict[str, str] = {"kind": "rule"}
+        voltage = given.get(net_name, rules.volts(net_name) if kind == "power" else None)
+        sources_map: dict[str, str] = {"kind": basis}
         if subclass:
             sources_map["signal_class"] = "rule"
         if voltage is not None:

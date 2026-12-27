@@ -76,6 +76,7 @@ from silkrein.core.enclosure_spec import (  # noqa: F401
     _span_overlap,
     parse_enclosure_spec,
 )
+from silkrein.core.inputs import as_number, names_missing, number
 from silkrein.parts.threed.heights import PartHeight, part_heights
 
 _DEFAULT_BOARD_THICKNESS_MM = 1.6
@@ -243,7 +244,8 @@ def check_enclosure_fit(
     (additionally: no unverifiable parts), the resolved Z stack, and a
     ``findings`` list where every entry carries the violating numbers
     (limit, actual, signed margin). ``height_overrides`` maps refs to
-    known heights (mm), taking precedence over every derived source."""
+    known heights (mm), taking precedence over every derived source; one for a
+    ref that is not on the board is refused (#845)."""
     enc = (enclosure if isinstance(enclosure, EnclosureSpec)
            else parse_enclosure_spec(enclosure))
     pcb = Path(pcb_path)
@@ -312,7 +314,12 @@ def check_enclosure_fit(
 
     # ---- per-part checks ----------------------------------------------------
     parts = part_heights(pcb)
-    overrides = height_overrides or {}
+    overrides = {ref: number(as_number(h), f"height_overrides[{ref!r}]", 0, unit="mm")
+                 for ref, h in (height_overrides or {}).items()}
+    names_missing(overrides, {p.ref for p in parts}, "height_overrides", "on the board")
+    if not parts:
+        warnings.append("no part with a height was read off the board: nothing but its "
+                        "outline and thickness was checked")
     top_space = ez - board_top                 # air above the board top surface
     bottom_space = board_bottom                # air below the board bottom surface
 
@@ -321,7 +328,7 @@ def check_enclosure_fit(
         h = p.height_mm
         source = p.height_source
         if p.ref in overrides:
-            h = float(overrides[p.ref])
+            h = overrides[p.ref]
             source = "override"
         if h is None:
             unverified.append(p.ref)
@@ -478,8 +485,7 @@ def check_enclosure_fit(
 
         z_numbers = {}
         if w.z_mm is not None:
-            hv = (float(overrides[w.ref]) if w.ref in overrides
-                  else p.height_mm)
+            hv = overrides.get(w.ref, p.height_mm)
             if hv is None:
                 findings.append(_finding(
                     "port_window", "unverifiable",
@@ -517,7 +523,7 @@ def check_enclosure_fit(
     unverifiable = [f for f in findings if f["severity"] == "unverifiable"]
     return {
         "fits": not errors,
-        "all_verified": not errors and not unverifiable,
+        "all_verified": bool(parts) and not errors and not unverifiable,
         "enclosure": enc.name,
         "pcb": str(pcb),
         "board": {

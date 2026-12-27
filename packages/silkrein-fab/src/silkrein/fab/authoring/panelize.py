@@ -62,7 +62,7 @@ from __future__ import annotations
 
 import copy as _copy
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
@@ -71,6 +71,7 @@ from silkrein.core import sexpr
 from silkrein.core.authoring.board_spec import FabProfile, get_fab_profile
 from silkrein.core.authoring.fab_capabilities import panel_limit
 from silkrein.core.authoring.fab_profile_name import board_copper_layers as _cu_layers
+from silkrein.core.inputs import as_number, number, refuse_unknown, whole
 from silkrein.core.pad_copper import file_pad_box, is_custom_pad
 from silkrein.core.pad_rect import file_pad_rect, pad_rect_delta, pad_shape_offset, parse_at
 from silkrein.fab.authoring import panel_coupons
@@ -194,7 +195,7 @@ def _positive(raw: dict, key: str, default: float) -> float:
     v = raw.get(key)
     if v is None:
         return float(default)
-    v = float(v)
+    v = number(as_number(v), f"panel.{key}", unit="mm")
     if v < 0:
         msg = f"panel.{key} must be >= 0, got {v}"
         raise ValueError(msg)
@@ -304,10 +305,8 @@ def parse_panel_spec(
         msg = f"'panel' must be a dict, got {type(raw).__name__}"
         raise TypeError(msg)
 
-    rows, cols = int(raw.get("rows", 1)), int(raw.get("cols", 1))
-    if rows < 1 or cols < 1:
-        msg = f"panel.rows/cols must be >= 1, got {rows}x{cols}"
-        raise ValueError(msg)
+    refuse_unknown(raw, [f.name for f in fields(PanelSpec)], "panel")
+    rows, cols = (whole(as_number(raw.get(k, 1)), f"panel.{k}", 1) for k in ("rows", "cols"))
     method = str(raw.get("break_method", "mouse_bites"))
     if method not in BREAK_METHODS:
         msg = f"panel.break_method {method!r} not in {list(BREAK_METHODS)}"
@@ -326,7 +325,7 @@ def parse_panel_spec(
         rail_sides=sides,
         gap_mm=_positive(raw, "gap_mm", default_gap),
         break_method=method,
-        tabs_per_edge=int(raw.get("tabs_per_edge", 2)),
+        tabs_per_edge=whole(as_number(raw.get("tabs_per_edge", 2)), "panel.tabs_per_edge", 0),
         tab_width_mm=_positive(raw, "tab_width_mm",
                                max(5.0, panel_limit(profile, "min_panel_tab_mm", method))),
         mouse_bite_hole_mm=_positive(raw, "mouse_bite_hole_mm",

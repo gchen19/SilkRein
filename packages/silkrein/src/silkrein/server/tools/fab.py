@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 from silkrein.core.analysis.pdn_parse import NetsNotReadable
+from silkrein.core.kicad_files import nothing_placed
 from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import (
     _dft_coverage,
@@ -38,8 +39,19 @@ def _nets_not_readable(exc: Exception, pcb: str) -> dict:
             "reason": str(exc)}
 
 
-def _validate_board_file(pcb: str | None, fab_profile: str | None) -> dict:
-    """``validate_against_fab`` with no spec (SR-2553): the board file alone."""
+#: what a board has that ``nothing_placed`` finds bare
+_BARE = "no footprint, track, via or zone"
+
+
+def _nothing_checked(got: dict, pcb: str, what: str) -> dict:
+    """``got``, a clean result over zero judged items, as the refusal it is (#844)."""
+    return {**got, "ok": False, "checked": False, "error": "nothing_checked",
+            "reason": f"{Path(pcb).name} has {what}: nothing was checked"}
+
+
+def _validate_board_file(pcb: str | None, fab_profile: str | None, reviews: dict) -> dict:
+    """``validate_against_fab`` with no spec (SR-2553): the board file alone, with the
+    opt-in ``reviews`` (its flags and ``test_method``), which read only that file (#850)."""
     if not pcb or not fab_profile:
         return {"ok": False, "error": "missing_argument",
                 "reason": ("validate_against_fab needs either spec, or "
@@ -48,10 +60,13 @@ def _validate_board_file(pcb: str | None, fab_profile: str | None) -> dict:
     if not Path(pcb).is_file():
         return {"ok": False, "error": "pcb_not_found", "pcb": str(pcb)}
     try:
-        res = _validate_pcb_against_fab(Path(pcb), fab_profile)
+        res = _validate_pcb_against_fab(Path(pcb), fab_profile, **reviews)
     except ValueError as exc:      # unknown fab_profile
         return {"ok": False, "error": "bad_fab_profile", "reason": str(exc)}
-    return {**res, "profile_source": "argument"}
+    res = {**res, "profile_source": "argument"}
+    if res["ok"] and nothing_placed(pcb):
+        return _nothing_checked(res, pcb, _BARE)
+    return res
 
 
 def _spec_board_profile(board_raw: dict, fab_profile: str | None
@@ -91,11 +106,21 @@ def _same_profile(a: str, b: str, board_raw: dict) -> bool:
         return a == b
 
 
-def _no_board_block(routed_pcb: str | None, fab_profile: str | None) -> dict:
+def _bad_test_method(test_method: str | None) -> dict | None:
+    """The refusal of an unknown ``test_method``, the same on every path (#850)."""
+    from silkrein.core.authoring.board_spec_profiles import get_test_profile
+    try:
+        get_test_profile(test_method)
+    except ValueError as exc:
+        return {"ok": False, "error": "bad_test_method", "reason": str(exc)}
+    return None
+
+
+def _no_board_block(routed_pcb: str | None, fab_profile: str | None, reviews: dict) -> dict:
     """A spec with no ``board`` block (#254): grade the board file alone when
     one was given, else say nothing was checked — never a bare pass."""
     if routed_pcb:
-        res = _validate_board_file(routed_pcb, fab_profile)
+        res = _validate_board_file(routed_pcb, fab_profile, reviews)
         return {**res, "note": "spec has no 'board' config; validated "
                                "routed_pcb on its own"}
     return {"ok": False, "checked": False, "error": "nothing_checked",
@@ -239,12 +264,15 @@ def dft_coverage(
     violations[], warnings[], nets[]}`` — counts AND full lists.
     """
     try:
-        return _dft_coverage(
+        got = _dft_coverage(
             pcb, test_method=test_method, fab_profile=fab_profile,
             must_cover_nets=must_cover_nets, ignore_nets=ignore_nets,
             accessible_sides=accessible_sides)
     except NetsNotReadable as exc:
         return _nets_not_readable(exc, pcb)
+    if got["ok"] and not got["counts"]["nets"]:
+        return _nothing_checked(got, pcb, "0 nets to give a test point")
+    return got
 
 
 @mcp.tool()
@@ -324,17 +352,22 @@ def validate_against_fab(spec: dict | None = None,
     inter-pad gap vs the clearance floor; a 01005 under a standard profile
     fails with a pointer to the HDI profiles (SR-371).
 
-    Opt-in reviews, all needing ``routed_pcb``, off by default (older boards
+    Opt-in reviews, all needing ``routed_pcb`` (without it: ``not_checked`` and
+    ``ok`` false), run with or without a spec, off by default (older boards
     fail them wholesale): ``check_fiducials`` (SR-760) — global and local
     fiducials, mask, contrast annulus; ``stencil_review`` (SR-763) — paste
     layers, IPC-7525B apertures, window panes, tombstoning (``stencil``);
     ``check_test_coverage`` (SR-761) — ``dft_coverage`` (``test_coverage``).
     """
+    if (refused := _bad_test_method(test_method)) is not None:
+        return refused
+    reviews = {"check_fiducials": check_fiducials, "stencil_review": stencil_review,
+               "check_test_coverage": check_test_coverage, "test_method": test_method}
     if spec is None:
-        return _validate_board_file(routed_pcb, fab_profile)
+        return _validate_board_file(routed_pcb, fab_profile, reviews)
     board_raw = spec.get("board")
     if board_raw is None:
-        return _no_board_block(routed_pcb, fab_profile)
+        return _no_board_block(routed_pcb, fab_profile, reviews)
     board_raw, source, conflict = _spec_board_profile(board_raw, fab_profile)
     # validate_fab=False so structural parsing succeeds and we *report* the
     # fab violations rather than raising on them.
@@ -353,12 +386,14 @@ def validate_against_fab(spec: dict | None = None,
     })
     res = _validate_against_fab(
         board, routed_pcb=Path(routed_pcb) if routed_pcb else None,
-        passive_packages=passives, check_fiducials=check_fiducials,
-        stencil_review=stencil_review,
-        check_test_coverage=check_test_coverage, test_method=test_method)
+        passive_packages=passives, **reviews)
     res["profile_source"] = source
     if conflict:
         res["warnings"].append(conflict)
+    if routed_pcb and nothing_placed(routed_pcb):
+        res["warnings"].append({
+            "rule": "board_file_bare", "severity": "warning",
+            "message": f"{Path(routed_pcb).name} has {_BARE}: only the spec was checked"})
     if not routed_pcb:      # a written board's own pads are scanned instead
         from silkrein.parts.authoring.spec_pad_holes import spec_pad_hole_warnings
         res["warnings"] += spec_pad_hole_warnings(spec.get("parts"), board)
@@ -725,10 +760,9 @@ def inspect_gerbers(directory: str) -> dict:
 def render_gerbers(directory: str, label: Optional[str] = None, dpi: int = 150) -> dict:
     """Rasterize per-layer + composite PNGs of an exported gerber folder.
 
-    Renders straight from the gerbers (no ``.kicad_pcb`` needed) under the
-    ``render-outputs`` convention — ``renders/gerber/<YYYY-MM-DD>/<label>/`` with
-    an ``INDEX.md`` embedding every image — so an exported fab bundle can be
-    eyeballed on its own, mirroring ``review_board.py`` for fab output.
+    Renders straight from the gerbers (no ``.kicad_pcb`` needed) into
+    ``renders/gerber/<YYYY-MM-DD>/<label>/`` beside the package ``directory`` is
+    in (``out_dir`` in the result), with an ``INDEX.md`` embedding every image.
     ``label`` defaults to the folder name. Needs the ``gerber`` extra (gerbonara)
     and matplotlib (the ``dev`` extra) — rendering has no degraded fallback
     (use ``inspect_gerbers`` / ``diff_gerbers_vs_pcb`` in a default install).
@@ -748,10 +782,14 @@ def diff_gerbers_vs_pcb(
     equal the board's holes per plating kind and size (a board with holes and
     no drill file fails), does every hole have its own drill hit at its position
     (``drill_positions``: unmatched holes and hits are listed, and a wrong drill
-    origin or a mirrored file is named) — plus, if ``manifest`` (a
+    origin or a mirrored file is named), does each copper, mask, paste and
+    silkscreen layer DRAW what the board does (``layer_content``: the board is
+    plotted again with kicad-cli and compared; ``differs`` names each layer that is
+    empty, cut short, swapped or out of date) — plus, if ``manifest`` (a
     ``manifest.json`` path) is given, a SHA-256 cross-check that every recorded
     gerber/drill file still hashes to its manifest entry. Returns
-    ``{ok, checks:[{name, ok, detail}], ...}``.
+    ``{ok, checks:[{name, ok, detail}], not_compared, ...}``; ``not_compared`` lists
+    what was not looked at.
 
     Works without the ``gerber`` extra: all these checks run from a degraded
     header-only parse (``degraded: true`` in the result, with a warning that
@@ -777,10 +815,15 @@ def audit_assembly_marks(pcb: str, spec: dict | None = None) -> dict:
 
     Returns ``{ok, checked_count, checked[], finding_count, by_status,
     findings[], skipped_unpolarized[]}`` — counts AND full lists. Each finding
-    is one of three classes, kept apart because they have different owners:
+    is one of four classes, kept apart because they have different owners:
 
     * ``no_mark_in_footprint`` — the footprint carries no orientation feature.
       **Fix the footprint**, not the placement.
+    * ``mark_at_wrong_end`` — the mark is at the end away from pin 1 or the
+      cathode, so the part is fitted backwards. Fix the footprint. Parts whose
+      mark's place could not be judged are in ``mark_position_unclear`` and
+      ``mark_position_not_judged``, with why: not a pass.
+      ``capacitor_marks`` says which pad a polarised capacitor's mark is at.
     * ``obscured`` — a neighbour's courtyard covers the mark, so it can't be
       read once the board is populated. Fix the placement.
     * ``silk_over_pad`` — the mark crosses a mask opening, so the fab clips it

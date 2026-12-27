@@ -51,12 +51,20 @@ from silkrein.analysis.analysis.antenna_rules import (
 from silkrein.analysis.analysis.impedance import (
     _net_geometry,
     _resolve_geometry,
+    _section_reading,
     layer_geometry,
     line_reading,
     reading_fields,
     solve_width_for_z0,
 )
+from silkrein.analysis.analysis.line_sections import (
+    GRADING_FLOOR,
+    grade_line,
+    reference_of,
+)
 from silkrein.analysis.analysis.pdn import _parse_pcb, analyze_reference_plane_continuity
+from silkrein.analysis.analysis.pdn_inputs import check_perimeter_step, check_sample_step
+from silkrein.analysis.analysis.plane_cover import PourCopper
 from silkrein.core.analysis.board_stackup import (
     STACKUP_SOURCE_BOARD,
     STACKUP_SOURCE_NONE,
@@ -64,6 +72,7 @@ from silkrein.core.analysis.board_stackup import (
 )
 from silkrein.core.analysis.mask_material import mask_warning_keys, mask_warning_messages
 from silkrein.core.analysis.net_lookup import by_board_net, net_not_found, resolve_net
+from silkrein.core.inputs import number
 
 _C0_MM_PER_S = 299792458.0e3
 
@@ -164,6 +173,7 @@ def _rule_impedance(pcb, stackup, nets, targets, default_target_ohm,
     rows: list[dict] = []
     warnings.extend(mask_warning_messages(stackup))      # SR-3151
     name_to_id = {name: nid for nid, name in pcb["net_names"].items()}
+    pours = PourCopper(pcb)
     for net in nets:
         geom = _net_geometry(pcb["tracks"], name_to_id[net])
         if geom is None:
@@ -191,9 +201,25 @@ def _rule_impedance(pcb, stackup, nets, targets, default_target_ohm,
         target = targets.get(net, default_target_ohm)
         # SR-3120: graded on the line's impedance (masked where declared).
         dev_pct = (line - target) / target * 100.0
+        # #861: the whole net, as analyze_impedance grades it.
+        mine = [t for t in pcb["tracks"] if t.net_id == name_to_id[net]]
+        ref = reference_of(pcb, pours, stackup, mine, name_to_id[net])
+        grade = grade_line(
+            mine, (geom["dominant_layer"], width), abs(dev_pct) <= tolerance_pct,
+            lambda layer, w, target=target: _section_reading(
+                _resolve_geometry(stackup, layer, **overrides), w, None, False,
+                target, tolerance_pct), ref)
+        status = {True: "pass", False: "fail", None: "skipped"}[grade.within]
+        note = grade.reason if status == "fail" else grade.reason or ref.notes()
+        if note and status != "fail":
+            warnings.append(f"controlled_impedance_feed: net {net!r}"
+                            f"{' not graded' if status == 'skipped' else ''}: {note}")
         rows.append({
             "net": net,
-            "status": "pass" if abs(dev_pct) <= tolerance_pct else "fail",
+            "status": status,
+            **({"note": note} if note else {}),
+            **({"sections": grade.sections} if grade.sections else {}),
+            **ref.keys(),
             "kind": geo["kind"],
             "stackup_source": (
                 STACKUP_SOURCE_BOARD
@@ -212,7 +238,8 @@ def _rule_impedance(pcb, stackup, nets, targets, default_target_ohm,
         })
     return {"status": _rule_status(rows),
             "cite": CITATIONS["controlled_impedance_feed"],
-            "tolerance_pct": tolerance_pct, **mask_warning_keys(stackup), "nets": rows}
+            "tolerance_pct": tolerance_pct, "grading_floor": GRADING_FLOOR,
+            **mask_warning_keys(stackup), "nets": rows}
 
 
 def _rule_continuity(pcb_path, nets, reference_nets, sample_step_mm) -> dict:
@@ -358,7 +385,9 @@ def check_rf_structure_layout(
     ``nets``, the region defaults to their routed copper's snug bbox. Rules
     that lack their inputs are ``skipped`` with a warning, never guessed:
     A1/A2 need ``nets``; A3 needs a region + a resolvable dielectric εr
-    (largest in the stackup, or ``dielectric_eps_r``). ``nets`` and ``targets``
+    (largest in the stackup, or ``dielectric_eps_r``). A1 grades every (layer,
+    width) of a net and needs a pour on the layer its model takes as the plane, as
+    ``analyze_impedance`` does (#861): a net without one is ``skipped``. ``nets`` and ``targets``
     find a net with or without its leading ``/``. A rule that found nothing wrong
     but could not grade one of the ``nets``, or A1 one of the ``targets``, is
     ``unverified``, not ``pass``, and a warning says which (#636).
@@ -375,8 +404,9 @@ def check_rf_structure_layout(
     ``findings`` is the flat list of failures (rule, net/where, message) and
     every rule result carries its full per-item rows, not just counts.
     """
-    if f_max_hz <= 0:
-        raise ValueError("f_max_hz must be > 0")
+    number(f_max_hz, "f_max_hz", above=0, unit="Hz")
+    check_sample_step(sample_step_mm)
+    check_perimeter_step(perimeter_step_mm)
     if rules is None:
         # Antenna rules join the default set only when there is an antenna to
         # point them at, so an ordinary RF structure's report is unchanged.
@@ -480,6 +510,7 @@ def check_rf_structure_layout(
                 findings.append({
                     "rule": "controlled_impedance_feed", "net": r["net"],
                     "message": (
+                        f"net {r['net']!r}: {r['note']}" if r.get("note") else
                         f"net {r['net']!r}: Z0 {r['z0_ohm']} ohm is "
                         f"{r['deviation_pct']:+.1f}% off the "
                         f"{r['target_ohm']} ohm target on {r['layer']} "

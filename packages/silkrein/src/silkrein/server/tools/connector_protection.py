@@ -21,11 +21,10 @@ def check_connector_protection(
     ``project_path`` (``.kicad_pro`` / ``.kicad_sch``) or ``spec``.
 
     **External is declared or inferred (``basis``).** Declared:
-    ``external=["J3"]`` / ``internal=[...]``, or an ``Interface`` property on the
-    part. Inferred only for USB, RJ45, HDMI, barrel / audio jack, D-sub, card
-    slot, terminal block. **Everything else (generic header, debug, FPC, coax)
-    is listed in ``internal``, unchecked — read it.** Zero external connectors
-    is not a pass.
+    ``external=["J3"]`` / ``internal=[...]``, or an ``Interface`` property on it.
+    Inferred only for USB, RJ45, HDMI, barrel / audio jack, D-sub, card
+    slot, terminal block. **All else (generic header, debug, FPC, coax) is in
+    ``internal``, unchecked: read it.** Zero external connectors is not a pass.
 
     Per pin (``connectors[].pins[]``): ``signal`` wants a TVS / ESD array /
     clamp; missing is an **error** when the net reaches a semiconductor
@@ -34,23 +33,25 @@ def check_connector_protection(
     counts up to ``max_series_hops`` (0-4) series parts away: resistor <= 1 kΩ,
     inductor, ferrite, fuse, common-mode choke (``hops``, ``via``).
 
-    ``protection_parts``: what was recognised and by what (role ``protection``,
-    library, symbol, part number, description).
+    ``protection_parts``: what was recognised, how, its ``return``.
+
+    **A clamp counts only when it returns to ground**: its GND / VSS pin (or, if
+    the symbol names none, any pin) on a ground net, not VBUS. A GND pin that is
+    open, on a test point only or on a rail is an **error** in ``clamp_returns``.
 
     **Clamp rating** (``clamp_ratings``, a row per clamp and net): working
     voltage (``ratings.voltage_v`` in the spec, a ``VRWM`` property, or a part
     number that states it) against the line's. ``below_line`` is an **error**
     (warning if the line is only known from the IC's supply);
-    ``far_above_line`` (> 2 x line + 1 V) a **warning**; ``unchecked`` = a
-    voltage is unknown, counted in ``ratings_unchecked``, not a pass.
+    ``far_above_line`` (> 2 x line + 1 V) a **warning**; ``unchecked``: a
+    voltage is unknown, not a pass.
 
     **Waivers** need a reason: ``waivers={"J1.A5": "why", "J1.*": "why",
     "net:USB_CC1": "why"}``, or an ``ESD_Waiver`` property on the connector,
-    ``"A5,B5=why; SBU1=why"``. One that silenced nothing is in
-    ``unused_waivers``.
+    ``"A5,B5=why; SBU1=why"``; ``unused_waivers`` silenced nothing.
 
     Returns ``{ok, error_count, warning_count, ratings_unchecked, unprotected,
-    clamp_ratings, waived, no_victim, connectors, internal, ...}``.
+    waived, no_victim, ...}`` and the lists above.
     """
     from silkrein.analysis.analysis.connector_protection import (
         check_connector_protection as _check,

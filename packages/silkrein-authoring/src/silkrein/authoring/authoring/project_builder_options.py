@@ -36,7 +36,7 @@ def _isolation_gate(circuit, strict_isolation: bool,
                     standard: str = "iec60601-1"):
     """SR-749 + SR-750 — the electrical-safety half of the authoring gate.
 
-    Runs :func:`~.isolation.check_isolation_topology` on every build and, for
+    Runs :func:`~.isolation_rules.check_isolation` on every build and, for
     a spec that declares isolation domains, derives the SR-750 spacing rule set
     from the same net→domain assignment the checker used.
 
@@ -56,10 +56,13 @@ def _isolation_gate(circuit, strict_isolation: bool,
     ``{"checked": False, "ok": True, …}`` and an empty rule set — nothing
     downstream changes, and the emit stays byte-identical.
     """
-    from silkrein.core.authoring.isolation import check_isolation_topology
-    from silkrein.layout.authoring.isolation_rules import IsolationRuleSet, derive_isolation_rules
+    from silkrein.layout.authoring.isolation_rules import (
+        IsolationRuleSet,
+        check_isolation,
+        derive_isolation_rules,
+    )
 
-    topology = check_isolation_topology(circuit)
+    topology = check_isolation(circuit, standard=standard)
     if not topology.get("checked"):
         return topology, IsolationRuleSet(standard="")
     errors = [v for v in topology.get("violations", [])
@@ -67,9 +70,9 @@ def _isolation_gate(circuit, strict_isolation: bool,
     if errors and strict_isolation:
         detail = "\n  ".join(f"{v['type']}: {v['detail']}" for v in errors)
         msg = (f"build_project: {len(errors)} isolation-topology "
-               f"violation(s) — refusing to emit (strict_isolation=True). A "
-               f"galvanic path across an isolation domain boundary is not a "
-               f"spacing problem; no creepage or clearance rule can fix it.\n"
+               f"violation(s) — refusing to emit (strict_isolation=True). No "
+               f"board rule can fix a galvanic path across an isolation domain "
+               f"boundary, or a barrier part rated for less than its pair.\n"
                f"  {detail}")
         raise ValueError(msg)
     # Derivation can itself refuse — an input outside the standard's sourced

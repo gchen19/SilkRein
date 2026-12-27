@@ -7,8 +7,8 @@ P&P + BOM + ``manifest.json``); this module reads one back:
   Excellon drill) into a structured summary an agent can reason about: copper
   layer count, board-outline bbox, per-layer aperture list + object counts +
   approximate copper area, and a drill hit/size histogram.
-* :func:`render_gerbers` — rasterize per-layer + composite PNGs under the
-  ``render-outputs`` convention (``renders/gerber/<date>/<label>/``), mirroring
+* :func:`render_gerbers` — rasterize per-layer + composite PNGs into
+  ``renders/gerber/<date>/<label>/`` beside the fab package, mirroring
   ``scripts/review_board.py`` for fab output.
 * :func:`diff_gerbers_vs_pcb` — sanity-diff the exported copper against the
   routed ``.kicad_pcb`` (layer set, board outline, drill count) plus an optional
@@ -40,6 +40,8 @@ from typing import Optional
 
 from silkrein.core.gerber_text import drop_undefined_attribute_deletes
 from silkrein.core.unrun_check import mark
+
+from .gerber_render_root import _render_root
 
 #: What gerbonara raises for data it cannot make sense of (SR-3371). Anything
 #: else from walking a loaded layer is a defect in the inspection.
@@ -214,6 +216,13 @@ def _layer_map_notes(stack) -> list[str]:
     if skipped:
         note += "; not board layers, skipped: " + ", ".join(skipped)
     return [note]
+
+
+def _cut_short_notes(d: Path) -> list[str]:
+    """A warning per gerber with no end-of-file command: part of it is missing (#858)."""
+    return [f"{p.name}: the file is cut short: it has no M02 at its end"
+            for p in _gather_fab_files(d) if not _is_excellon(p)
+            and not _re.search(r"M0[02]\*\s*$", p.read_text(errors="replace")[-200:])]
 
 
 def _sanitized_copies(files: list[Path], tmp: Path) -> dict[Path, Path]:
@@ -631,6 +640,7 @@ def _inspect_gerbers_degraded(d: Path) -> GerberInspection:
             errors=errors, degraded=True,
         )
 
+    warnings += _cut_short_notes(d)
     layers: list[dict] = []
     drills: list[dict] = []
     merged_hist: dict[str, int] = {}
@@ -799,7 +809,7 @@ def inspect_gerbers(directory: str | Path) -> GerberInspection:
             drill_summary={},
             errors=[f"could not open layer stack: {exc!r}"],
         )
-    warnings.extend(_layer_map_notes(stack))
+    warnings.extend(_layer_map_notes(stack) + _cut_short_notes(d))
 
     layers: list[dict] = []
     copper_count = 0
@@ -1118,8 +1128,9 @@ def render_gerbers(
 ) -> GerberRender:
     """Rasterize per-layer + composite PNGs of an exported gerber folder.
 
-    Writes to ``renders/gerber/<YYYY-MM-DD>/<label>/`` (the ``render-outputs``
-    convention) with an ``INDEX.md`` embedding every image. ``label`` defaults to
+    Writes to ``<root>/renders/gerber/<YYYY-MM-DD>/<label>/`` with an ``INDEX.md``
+    embedding every image; ``root`` defaults to the folder the fab package lies in
+    (:func:`_render_root`). ``label`` defaults to
     the folder name. Mirrors ``scripts/review_board.py`` but renders straight
     from gerbers (no ``.kicad_pcb`` needed), so an exported bundle can be
     eyeballed on its own.
@@ -1145,7 +1156,7 @@ def render_gerbers(
 
     stack = _open_stack(d)
     warnings.extend(_layer_map_notes(stack))
-    out_dir = category_render_dir("gerber", label, root=root)
+    out_dir = category_render_dir("gerber", label, root=root or _render_root(d))
     stem = label
 
     def _save(fig, name) -> str:
@@ -1288,6 +1299,8 @@ class GerberDiff:
     warnings: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     degraded: bool = False
+    #: ``[{what, why}]``: what no check here looked at (#858)
+    not_compared: list[dict] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -1300,6 +1313,7 @@ class GerberDiff:
             "gerber_dir": self.gerber_dir,
             "pcb": self.pcb,
             "checks": self.checks,
+            "not_compared": self.not_compared,
             "warnings": self.warnings,
             "errors": self.errors,
         }
@@ -1322,7 +1336,9 @@ def diff_gerbers_vs_pcb(
     PTH pads vs plated hits, NPTH pads vs non-plated hits, a slot once; a board
     with holes and no drill file fails, #253), does each board hole have its own
     hit at its position, size and layer pair (``drill_positions``; a wrong origin
-    or a mirror is named, #282) — plus, if ``manifest`` is given, a
+    or a mirror is named, #282), does each layer DRAW what the board does
+    (``layer_content``: the board is plotted again and compared,
+    :mod:`.gerber_content`, #858) — plus, if ``manifest`` is given, a
     ``manifest.json`` SHA-256 cross-check (every recorded gerber/drill file still
     hashes to its manifest entry; a manifest listing none fails). Each check is
     ``{name, ok, detail}``; ``ok`` is the AND of all.
@@ -1411,13 +1427,28 @@ def diff_gerbers_vs_pcb(
                               size_tolerance_mm(drill_files)))
     checks.append(drill_position_check(
         pcb, drill_files, pcb_bbox, insp.board_outline if has_outline else None))
+    content, not_compared = _content_check(d, pcb, manifest, checks[-1]["detail"])
+    checks.append(content)
 
     # 5. Manifest SHA-256 cross-check
     if manifest is not None:
         checks.append(_manifest_check(Path(manifest), warnings))
 
     return GerberDiff(str(d), str(pcb), checks, warnings, errors,
-                      degraded=insp.degraded)
+                      degraded=insp.degraded, not_compared=not_compared)
+
+
+def _content_check(d: Path, pcb: Path, manifest, drill_detail: dict) -> tuple[dict, list[dict]]:
+    """:func:`.gerber_content.content_check` on the origin the gerbers were found on."""
+    from silkrein.core import sexpr
+    from silkrein.fab.drill_positions import drill_origin
+    from silkrein.fab.gerber_content import content_check
+
+    shift = (0.0, 0.0)
+    if drill_detail.get("gerber_origin") == "drill/place origin":
+        x, y = drill_origin(sexpr.load(pcb))
+        shift = (x, -y)
+    return content_check(d, pcb, manifest=Path(manifest) if manifest else None, shift_mm=shift)
 
 
 def _pcb_hole_count(pcb: Path) -> int:

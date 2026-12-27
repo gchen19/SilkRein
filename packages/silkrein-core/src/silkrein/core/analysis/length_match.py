@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Optional
 
 from ..diff_pair_names import find_diff_pairs, no_pair_reason
+from ..inputs import COPPER_UM, InputError, number
 from .board_stackup import resolve_board_stackup
 from .mask_material import mask_warning_keys, mask_warning_messages
 from .mask_openings import BASIS_MIXED, mask_coverage, open_length_mm, section_keys
@@ -60,7 +61,8 @@ def _net_geometry(tracks, net_id: int) -> Optional[dict]:
     }
 
 
-def _analysis_stackup(pcb_path, height_mm, eps_r) -> tuple[list, dict, list[str]]:
+def _analysis_stackup(pcb_path, height_mm, eps_r, thickness_mm=None,
+                      ) -> tuple[list, dict, list[str]]:
     """``(stackup, provenance, warnings)`` the impedance solves run on (SR-2554).
 
     A board stackup wins. A board without one used to be unresolvable unless
@@ -68,9 +70,12 @@ def _analysis_stackup(pcb_path, height_mm, eps_r) -> tuple[list, dict, list[str]
     through :func:`~kicad_mcp.analysis.board_stackup.resolve_board_stackup`,
     marked ``stackup_source: "assumed_default"`` with a warning. An explicit
     ``height_mm`` + ``eps_r`` still overrides that assumption
-    (``stackup_source: "argument"``) — never a declared stackup.
+    (``stackup_source: "argument"``) — never a declared stackup: one that differs from
+    it is refused, not dropped (:func:`_refuse_overruled`).
     """
+    check_geometry(height_mm, eps_r, thickness_mm)
     stack = resolve_board_stackup(pcb_path)
+    _refuse_overruled(stack, height_mm, eps_r, thickness_mm)
     if not stack.assumed:
         # SR-3151: a mask material that lost its second thickness is said here,
         # for every reader that solves on this stack
@@ -78,6 +83,56 @@ def _analysis_stackup(pcb_path, height_mm, eps_r) -> tuple[list, dict, list[str]
     if height_mm is not None and eps_r is not None:
         return [], {"stackup_source": "argument"}, []
     return list(stack.layers), stack.provenance(), [stack.note]
+
+
+def check_net_figures(what: str, given: dict | None, unit: str) -> None:
+    """``{net: figure}`` with every figure above 0."""
+    for net, value in (given or {}).items():
+        number(value, f"{what}[{net!r}]", above=0, unit=unit)
+
+
+def check_geometry(height_mm, eps_r, thickness_mm) -> None:
+    """The caller's substrate, before the board is read (#845)."""
+    for what, value, lo, hi, unit in (
+            ("dielectric_height_mm", height_mm, 0.005, 10, "mm"),
+            ("dielectric_eps_r", eps_r, 1, 100, ""),
+            ("copper_thickness_mm", thickness_mm, COPPER_UM[0] / 1e3, COPPER_UM[1] / 1e3, "mm")):
+        if value is not None:
+            number(value, what, lo, hi, unit=unit)
+
+
+def _check_limits(tolerance_mm, tolerance_ps, coplanar_gaps) -> None:
+    for what, tolerance in (("tolerance_mm", tolerance_mm), ("tolerance_ps", tolerance_ps)):
+        if tolerance is not None:
+            number(tolerance, what, 0, unit=what[-2:])
+    check_net_figures("coplanar_gaps", coplanar_gaps, "mm")
+
+
+def _refuse_overruled(stack, height_mm, eps_r, thickness_mm) -> None:
+    """A substrate argument the solve would ignore is refused with what the board says
+    (#845): a declared stackup wins, so "what if the core were 1.5 mm" got the old answer.
+    One that repeats the board's own figure is fine."""
+    given = {"dielectric_height_mm": height_mm, "dielectric_eps_r": eps_r,
+             "copper_thickness_mm": thickness_mm}
+    given = {k: v for k, v in given.items() if v is not None}
+    if stack.assumed:
+        if given and (height_mm is None or eps_r is None):
+            msg = (f"{', '.join(given)} alone was not used: the board declares no stackup, so "
+                   "give both dielectric_height_mm and dielectric_eps_r")
+            raise InputError(msg)
+        return
+    layers = {n: g for n in stack.copper_layers if (g := layer_geometry(stack.layers, n))}
+    if len(layers) < len(stack.copper_layers) and None not in (height_mm, eps_r):
+        return                      # a layer the stackup leaves out is solved on these
+    for what, value in given.items():
+        key = what.removeprefix("dielectric_")
+        own = {n: g[key] for n, g in layers.items() if g.get(key) is not None}
+        if not any(abs(v - value) <= 0.01 * v for v in own.values()):
+            unit = " mm" if what.endswith("_mm") else ""
+            says = ", ".join(f"{v:g}{unit} on {n}" for n, v in own.items()) or "none"
+            msg = (f"{what} = {value:g} was not used: the board's own stackup gives {says}. "
+                   "Edit the stackup, or leave the argument out")
+            raise InputError(msg)
 
 
 def _resolve_geometry(stackup, dom_layer, *, height_mm, eps_r, thickness_mm):
@@ -313,12 +368,12 @@ def analyze_length_match(
 
     Returns ``{ok, groups: [...], all_matched, not_checked, worst, warnings}``.
     """
+    _check_limits(tolerance_mm, tolerance_ps, coplanar_gaps)
     pcb = _parse_pcb(pcb_path)
-    tracks = pcb["tracks"]
-    net_names = pcb["net_names"]
+    tracks, net_names = pcb["tracks"], pcb["net_names"]
     name_to_id = {name: nid for nid, name in net_names.items()}
     stackup, stack_prov, warnings = _analysis_stackup(
-        pcb_path, dielectric_height_mm, dielectric_eps_r)
+        pcb_path, dielectric_height_mm, dielectric_eps_r, copper_thickness_mm)
 
     if groups is None:
         groups = {f"{p}/{n}": [p, n]

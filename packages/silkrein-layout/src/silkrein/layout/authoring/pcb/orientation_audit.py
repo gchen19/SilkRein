@@ -18,6 +18,7 @@ from pathlib import Path
 from silkrein.core.pad_copper import file_pad_box, is_custom_pad
 from silkrein.core.pad_rect import file_pad_rect, pad_rect_delta, pad_shape_offset
 
+from . import orientation_position as _where
 from . import orientation_silk as _os
 from .orientation_silk import OrientationAudit, PartMarkReport, Segment
 
@@ -170,12 +171,17 @@ def _read_parts(sexpr, doc) -> list[dict]:
 
         pads_world: list[tuple[float, float, float, float]] = []
         pad_names: set[str] = set()
+        pads_local: list[_where.LocalPad] = []
         for pad in fp:
             if not isinstance(pad, list) or sexpr.tag_of(pad) != "pad":
                 continue
             if len(pad) >= 2:
                 pad_names.add(str(pad[1]).strip('"'))
             px, py, prot = _node_at(sexpr, pad)
+            pads_local.append(_where.LocalPad(
+                number=str(pad[1]).strip('"') if len(pad) >= 2 else "", x=px, y=py,
+                smd=len(pad) >= 3 and (sexpr._sym(pad[2]) or str(pad[2])) == "smd",
+                function=str(sexpr.value_of(pad, "pinfunction", "") or "")))
             if is_custom_pad(pad):
                 # #310: a custom pad's (size …) is its anchor; the box of its copper
                 pads_world.append(file_pad_box((fx, fy, frot), pad).aabb())
@@ -212,10 +218,38 @@ def _read_parts(sexpr, doc) -> list[dict]:
             "silk_segs": silk_segs,
             "silk_pts": silk_pts,
             "pads_world": pads_world,
+            "pads_local": pads_local,
+            "courtyard_local": (_os._bbox(court_pts) if court_pts else None),
             "pad_names": pad_names,
             "courtyard": courtyard,
         })
     return parts
+
+
+def _grade_position(audit: OrientationAudit, p: dict, part_type: str | None) -> bool:
+    """Compare the mark's place with pad 1 or the cathode (#859). ``True`` when it is at
+    the wrong end, which is a finding; everything else short of ``ok`` is only listed."""
+    ref = p["ref"]
+    got = _where.mark_position(
+        p["silk_segs"], p["pads_local"], ref=ref, part_type=part_type,
+        footprint=p["footprint"], courtyard=p["courtyard_local"])
+    if got.verdict == _where.UNCLEAR:
+        audit.position_unclear[ref] = got.why
+    elif got.verdict == _where.NOT_JUDGED:
+        audit.position_not_judged[ref] = got.why
+    elif got.verdict == _where.ONE_WAY:
+        audit.fits_one_way.append(ref)
+    elif got.verdict == _where.REPORTED:
+        audit.capacitor_marks[ref] = got.why
+    if got.verdict != _where.WRONG_END:
+        return False
+    audit.findings.append(PartMarkReport(
+        ref=ref, footprint=p["footprint"], status="mark_at_wrong_end",
+        detail=(f"the orientation mark is nearest pad {got.near_pad}, "
+                f"{got.distance_mm} mm from {got.wanted}. As drawn, the part will be "
+                "fitted turned by 180 degrees. Fix the FOOTPRINT's silkscreen"),
+        mark_bbox_mm=_os.mark_bbox_world(p["silk_pts"], at=p["at"], rot_deg=p["rot"])))
+    return True
 
 
 def audit_orientation_marks(
@@ -274,6 +308,8 @@ def audit_orientation_marks(
                 detail=("the footprint's silkscreen is unchanged by a 180° "
                         "rotation, so it cannot indicate which way round the "
                         "part goes — fix the FOOTPRINT, not the placement")))
+            continue
+        if _grade_position(audit, p, part_types.get(ref)):
             continue
 
         marks = _os.rotate_segments(p["silk_segs"], at=p["at"], rot_deg=p["rot"])

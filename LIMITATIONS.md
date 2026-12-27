@@ -73,8 +73,10 @@ is brittle, and what to revisit.
     regulator board's output), wrong answer if you wanted a per-consumer
     breakdown. It costs one extra zero-current solve to rank the pads.
   * Zero load pads, zero matched nets, and a load with no current stated are
-    all **errors**, never empty-sink reports — an empty sink list makes
-    `all_within_budget` vacuously true.
+    all **errors**, never empty-sink reports. An explicit empty sink list
+    (`load=`, `currents=`) has nothing to judge: `all_within_budget` is `null`
+    and `not_checked` says why, as for a rail whose voltage neither the caller,
+    the spec nor its name gives (#845).
 - ~~**No copper pour / zone handling.**~~ **DONE (7b-planes).** Pours are
   parsed (`_parse_zones`) and meshed into the conductor graph as a square
   resistor grid (each edge = sheet resistance `ρ/t`); pads/tracks/vias on the
@@ -128,6 +130,16 @@ is brittle, and what to revisit.
   would lower it and is not modelled.
   A track **arc** is read as its chord (shorter than the arc, and placed on the
   pour by where the chord runs).
+  **One net per solve: the ground return is not in the drop (#860).** Every report
+  says so in `not_included`. `load["return_net"]` on `analyze_pdn` solves the return
+  with the same currents and judges the budget on the loop. It takes each part's
+  largest pad on that net (an upper bound for a part with several) and leaves out
+  what other rails send through the same ground. `analyze_all_power_rails` and the
+  `design_review` row cannot solve it yet.
+- **`check_ampacity` never passes a pour (#860).** Under `loads` it grades the
+  hardest-worked straight cut across each pour island (between two mesh lines,
+  along x and y) and fails one over the budget. A neck between two mesh lines or at
+  an angle to them reads wider than it is, so no hot cut is `null`, not `true`.
   `analyze_ac_pdn`'s plane capacitance reads the same fills, and since #273
   only where the rail's copper faces return copper: each rail-pour layer is
   paired with the return pours above and below it, `A` is the overlap of the
@@ -143,7 +155,7 @@ is brittle, and what to revisit.
   their height no longer moves with `points_per_decade` (it was good to about
   ±15 % on a sharp peak), and every reported peak is a point of the returned
   curve. With no `return_net` / `return_nets` every ground-named net (the power
-  tree's `classify_net`: GND, AGND, PGND …, not VSS) counts, **as one node**:
+  tree's `classify_net`: GND, AGND, PGND, VSS, 0V …) counts, **as one node**:
   the impedance between split grounds is not modelled. `vrm_model: "default"`
   marks the generic 2 mΩ + 2 nH regulator; no part data carries an output
   impedance, so pass `vrm=`. Mounting loops come only from `cap_geometry`; the
@@ -1208,6 +1220,13 @@ is brittle, and what to revisit.
   from the copper whatever the nets are called, and fails a pair that is not
   coupled. Its Zdiff is the coupled part's at the median gap; the fan-outs are
   measured, not modelled. The limits are rules of thumb, not a standard's.
+- **An impedance verdict needs a poured plane, and covers every width (#861).**
+  `analyze_impedance` and the RF feed rule grade each (layer, width) with a run over
+  2 mm; shorter runs (4 mm of them in all) pass as pad escapes. A net with no pour on
+  the layer(s) its model takes as the plane reads `within_tolerance: None`. Any other
+  net's pour counts as that plane; ground drawn as tracks, pads or graphics does not,
+  and an inner trace needs a pour on both sides. A `coplanar_gaps` net needs the
+  plane below it too: the model is the grounded line's.
 - **`autoroute` does not couple pairs (#687).** Every engine routes the legs as
   ordinary nets; `uncoupled_pairs` + a warning name them. Run `route_diff_pairs`
   first with the class's `gap_mm` / `track_width_mm` (its own defaults read the
@@ -1216,9 +1235,14 @@ is brittle, and what to revisit.
 - **Reference-plane continuity is a post-route check, not a DRC rule (Phase 16 C).**
   KiCad has no native "trace over a continuous plane" constraint, so
   `pdn.analyze_reference_plane_continuity(pcb, signal_nets, reference_nets=("GND",))`
-  is a grader: it samples each signal trace and flags points with no reference
-  pour on a physically adjacent layer (off the pour edge / across a split / on a
-  layer with no adjacent plane). Run it on the *routed* board (like
+  is a grader: it cuts each signal trace exactly at the edges of the reference
+  pours on the physically adjacent layers (#862; it sampled every 0.5 mm before, so
+  a 0.3 mm split read as whole) and lists each gap over 0.01 mm: off the pour edge,
+  across a split, on a layer with no adjacent plane, and the clearance hole of a
+  via. `find_reference_plane_crossings`, the design review's row, reports splits
+  between pours and other nets' pours beside foreign tracks, and leaves the
+  clearance holes out. ⚠ A row of via holes that merge into one slot is reported
+  only where it parts the plane. Run it on the *routed* board (like
   `analyze_length_match`); it doesn't gate the router.
   ~~Coverage is an upper bound (outline, not fill)~~ → **fixed for filled boards
   (issue SR-712, `design/openems_712_filled_polygon_2026-08-01.md`)**: coverage is
@@ -2235,6 +2259,7 @@ finishes around A's copper, locked. Measured on the 11-board bench in
 - **`diff_boards` does not compare everything, and says so (#250).** Footprints, pad nets, tracks, arcs, vias, zones (settings, outline, fill), the outline and other `gr_*` drawings are compared. `not_compared` lists what is not: footprint silkscreen / courtyard / fab drawings and 3D models, pad mask / paste / thermal overrides, pad shapes of a part that changed side, via padstacks and tenting, locks. A differing top-level item outside the sections is only named in `other_changed` (`setup` covers the stackup); a KiCad re-save writes its defaults out, so it names `setup` with nothing edited.
 - **`diff_boards` pairs footprints by uuid, then by reference.** A footprint deleted and re-added under another reference has a new uuid, so it is `removed` + `added`, not `renamed`.
 - **`diff_gerbers_vs_pcb` reads Excellon drill files only (#282).** Holes are paired with drill hits by position, size, plating and layer pair; gerber-format (X2) drill files are not read, so such a bundle fails as having no drill file. With gerbonara installed, an Excellon file with trailing zeros suppressed is refused by gerbonara (decimal, the KiCad default, is fine).
+- **What the layers draw is compared with a second kicad-cli plot (#858).** The panel's own gerbers, extra layers (`F.Fab`), the job file and the PDFs are not compared; `not_compared` says so. A silkscreen that prints a date or uses an outline font is `not_compared` when it differs, because another day or computer draws it differently. A package plotted by another KiCad version is compared by drawn area, which needs gerbonara. The plot uses the project beside the board: with zones refilled at plot time, changed rules read as changed copper.
 - **`autoroute` does not route a placement with a pad short, a clearance violation between pads of two nets, a drilled pad in another part's courtyard or a pad off the board (#380).** `placement_preflight="auto"` is the default: such a board comes back `ok: false`, `error: "illegal_placement"`, `stage: "placement_preflight"` with the findings, before any router is built (~0.2 s). Limits: (1) **a courtyard overlap or a part in a keep-out is reported and routed** — reference boards tuck courtyards on purpose; `"refuse"` stops on those too; (2) **the check is geometric only** — KiCad's DRC is not run, so a rule only the DRC knows is not seen here; (3) **only the `autoroute` tool has it** — the library `autoroute()` and the other routing tools (`cooperative_route`, `route_with_intent`, …) do not check; (4) **a board routed with a stack or a short on purpose needs `placement_preflight="warn"`** (or `"off"`); (5) an unreadable board is `checked: false` and is never refused here.
 - **A placement plan is `build_pcb`'s plan, and its verdict is the placer's (#370).** `plan_placement` alone does not see what `build_project` adds on top — layout-recipe anchors, recipe keep-outs, placer overrides — and on a recipe build every part of its plan is elsewhere than the board (7 of 7 on `max38641`); pass `build_project_options` (`plan_project_placement`, #381) and the plan is the board. A board built from a plan with `placement_plan=` has the planned poses and copper, but the reference-silk de-overlap pass runs only with the placer, so a `Reference` text can sit at its default offset (3 texts on that recipe board, none on the four guard boards). Its `collisions` are the pairs KiCad DRC would report (26 of 26 against `check_placement` on 48 agent boards), but `check_placement` on the emitted board is still the legality authority: the plan knows catalog and library footprints the way the placer does, not the board file's drawn graphics. Only a DECLARED `decouples` cap past 3 mm warns; an undeclared bypass cap is measured to the nearest IC pin on its rail and listed in `measured`, because at 3 mm that measure flagged every board of the corpus. `edge_connector` and `keep_together` check declared intent only and no corpus spec declares either. `autoroute`'s preflight is geometric (no KiCad DRC) and by default only reports: hand-laid reference boards overlap courtyards on purpose.
 
@@ -3342,14 +3367,22 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 ### What works
 
 - Rule-based net classification is ~95% accurate on solar_charger by name pattern alone (matched all 7 rails + GND).
+- **A net is a rail by its pins first and its name second (#853, `net_kinds`, `rail_names`).** Supply pins of two parts, or one and a `power_out` pin, make a rail of a net called `N3`; ground-named supply pins of two parts make a ground of `N2`; a name that only starts with `V` is a signal when an output drives it. A signal word behind a rail's name (`3V3_EN`, `VBUS_DET`, `VCP_TX`) is never a rail, except that `VDD_TX` / `AVDD_CLK` name the supply of a block. `3V3_SW` and `3V3_INT` stay rails: the name is used both for a switched / internal rail and for a switching node / an interrupt. A graph built from a spec has no pin types and goes by the names. `VDD12` states no voltage (1.2 V or 12 V).
 - Pin-function classification uses pintype as authoritative (corrects KiCad symbol name/pintype mismatches).
 - Three-pass annotation: name → pintype → regulator-output override (catches widespread symbol-library quirks where regulators' output pins are mistagged as `pintype=power_in`).
 - SCC-based chicken-and-egg detection works end-to-end; synthetic injection test confirms.
+  Since #865 a regulator's own input rail is no way out of a loop: an enable has to be
+  released from outside it. A loop that only a part of unclear role could start is `info`
+  with `confirmed: false`. The rail behind a buck's own inductor is the buck's; the output of
+  a boost behind an external diode, and a charger's battery net, still read as external.
+- Strap levels (#866) are judged only for the parts in `strap_levels._BOOT_LEVELS`; any other
+  strap is `undecided`. Option bytes and eFuses that override a strap are not on a schematic.
 - Mermaid emitters produce human-readable diagrams directly from the annotated graph.
 
 ### Phase 12a — Pull-up detection + diff-pair matching caveats
 
 - **Pull-up detection is rule-based (first-match).** For each signal net, scans connected resistors for the first one whose "other pin" lies on a known power rail. Real designs with multiple pull-ups (or sense resistors masquerading as pulls) can confuse this. Works correctly on solar_charger's 14 pulled signals.
+- **What a build writes still reads rail names by the rules from before #853 (`silkrein.core.legacy_emit`, frozen until the owner decides).** Power and Ground net classes, pours, stitching, placement and the synthesised power supply take `3V3_EN` for a power net, and `VSS`, `0V` and `PGND1` for no ground. So `verify` can call a net a ground that the build put in no `Ground` class. Differential pairs are one rule for both (#852).
 - **A differential pair is recognised by name, in one place (#852).** `silkrein.core.diff_pair_names` serves the annotator, length match, impedance, the net-class rules, the design review and the symbol banks. The partner of a net is its name with the polarity marker turned over and every other character the same. `+` / `-`, `POS` / `NEG`, `H` / `L` and `A` / `B` count only behind a signal's name (`TX0+`, `CLK_POS`, `CANH`, `RS485_A`): `BAT+` / `BAT-`, a charge pump's `C1+` / `C1-`, `GATE_H` / `GATE_L` and `BUS_A` / `BUS_B` are not paired, and neither is a differential analog input called `IN+` / `IN-`. When a board has no pair, the length match and the review name the nets that look like one half and the `+` / `-` names they passed over. A pair the names do not show goes in the spec, which comes first in the annotator (#702), or in `groups=[...]`; the length match does not read pairs out of a project's net classes. `DP` / `DN` is taken for USB (90 ohm) where it is the whole name, or the net or its sheet says USB; `D+` / `D-` and `DP` / `DM` also behind another word, unless that names another interface.
 - **Connector-pad structural pairs not matched.** Diff-pair detection is name-substitution-based. Pairs like `Net-(J1-D+-PadA6)` / `Net-(J1-D--PadA7)` can't be matched because the pad numbers differ between the two names. Proper fix is structural connector-pin matching: look at J1's USB-C pinout and match D+ and D- pins by symbol convention. Deferred to a future 12a upgrade.
 - **~~Series passives are not walked~~ — ADDRESSED (Phase 12a close-out; see "Passive-traversal is heuristic" below).** `annotate._build_logical_signal_groups` unions signal nets through series R/L/FB, and the voltage-mismatch check consumes the groups. Original note: A signal passing through a series resistor or ferrite bead is topologically one logical signal; we don't traverse. This means a 3.3V output going through a series termination resistor to a 1.8V-referenced input won't be flagged by the voltage-mismatch check (yet).
@@ -3357,6 +3390,7 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 ### Voltage-mismatch check (algorithm D) known caveats
 
 - **A part's I/O domain is read from its supply-pin names (#411).** `check_voltage_mismatch` keeps every supply of a part: its single supply, else the pin named as an I/O supply (`IOVDD`, `VDDIO`, `VIO`, `VDRIVE`), else what is left once analog / core / backup / USB / regulator-input supplies are set aside. A `VCCA` + `VCCB` translator is read per side (`A<n>` / `B<n>` pins). A part still left with several voltages keeps them all: a net that fits one of them and is more than 1 V from another is listed in `undecided`, not in `violations` (solar_charger: three nets on the TPS25810, 3.0 V AUX against 5 V IN). So a real mismatch on one bank of a multi-bank part is `undecided` at worst, never silent, but never a violation either. Charger ICs running off `+BATT` are still in the 3.7 V domain, though their I²C/status pins swing at whatever external pull-ups set; severity is "warning" when the gap is ≤1 V or the net is a bidirectional bus. A `kicad_mcp.pin_limits/1` table passed as `pin_limits` / `pin_limits_dir` settles a pin (#464): `io_supply` names the supply its level follows, or `"none"` for a fixed-threshold input, open-drain output or analog pin, which is then compared only with its rated maximum (recommended, else abs-max). Blind spots: `io_supply` is written by hand (the extractor reads limits, and a `VIN + 0.3 V` limit is not a logic domain, so existing extracted tables decide nothing here); a `"none"` input is not checked for a driver too LOW for its threshold; `verify`'s summary passes no tables.
+- **A part whose supply voltage is not known is listed, not passed (#853).** `not_assessed` names each part with no supply rail of known voltage and the nets it shares with another powered part; `verify`'s row is then at most `partly_assessed`. A part with ONE known supply is still compared by it, also when its I/O supply is the unknown one.
 - **A pull-up decides a net's level only when no pin on it is push-pull (#686).** Until #686 one resistor from a net to any rail (a divider's top resistor included) made the check skip the net, so a push-pull 5 V output into a 1.8 V input read as clean. Now `pulled_nets.assess_pulled` reads each pin's symbol type. With a push-pull pin (`output`, `tri_state`, `open_emitter`) the endpoints are compared as on any net; if that finds nothing but the pull-up rail is more than 1 V above an input's supply, the net is `undecided`. Without one, the pull-up level is compared with each pin's domain: above an input or bidirectional pin's supply is a finding (a warning up to 1 V, and on I²C / SPI / SWD / status nets); above an open-drain output's supply, or more than 1 V below the supply of a pin that may drive high or has a supply-relative threshold, is `undecided`. A resistor to ground, or pull-ups to several rails, are solved as a resistor network; where a value cannot be read the finding is `undecided`. Blind spots: the pin types come from the symbol, so an open-drain pin typed `output` (other than a status flag by name, or SDA / SCL) is compared as push-pull, and a push-pull pin typed `open_collector` or `passive` is not seen as a driver; an external driver behind a connector is not seen; a pull-up below the supply is not reported for an enable pin, a regulator / charger / load switch (recognised by value pattern or library), or an input behind a divider; a net that also holds a `power_in` / `power_out` pin is taken as a filtered supply and skipped, as before; a pull-up to a rail of unknown voltage (`+VSYS`) is ignored. `check_pin_voltage_tolerance` still takes a pulled net's swing from the pull-up rail alone.
 - **"0 violations" from the pin-voltage check covers only the pins in `compared` (#698).** A supply pin with no datasheet table, curated entry or override has no rating: its window is its own rail + 10 %, which holds at any voltage. Such pins count in `self_referential`, are listed in `not_assessed`, and are never a finding: 24 V on a 74HC04's `VCC` is "not assessed", not wrong. `not_compared_by_reason` counts the rest (no known voltage on the net, outputs, passives, connectors). On solar_charger 31 of 399 pins are compared. An `EN` tied to the part's own supply is self-referential too, although the part's other rail might say more. A push-pull output into a lower-voltage input has no known net voltage here; `check_voltage_mismatch` covers it.
 - **Rail voltages are read from net names unless the caller gives them (#698).** `VBUS` is taken as 5 V and `VBAT` as 3.7 V whatever the board does. `rail_voltages` on `check_pin_voltage_tolerance_tool`, `check_voltage_mismatch_tool`, `analyze_power_tree` and `enhanced_erc_report` replaces that; a name that matches no net is in `rail_voltages.unmatched`. `design_review` takes it once, for every row (#807): bring-up, pin voltages, clamp ratings and derating at the maximum of a `[min, max]` pair, the voltage drop at the minimum. `check_derating_tool` and `check_connector_protection` called on their own do not take it: the first reads `voltage_v` from its spec.
@@ -3392,6 +3426,15 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 - **A charger's charging current is not modelled**: its dissipation is never
   judged and its input current has to be stated. A part with several outputs gets
   no output-current or dissipation verdict.
+- **The feedback divider (#867) needs the reference voltage** from
+  `regulators.<ref>.v_ref` or a `feedback_voltage` row of the saved datasheet table;
+  without it only a broken divider (open pin, no leg to ground or to the output, a leg on
+  another rail) is a finding. Allowed: 5 % of the rail's voltage. The pin is found by name
+  (FB, VFB, ADJ, VSENSE); an output set by a SET or RSEL resistor, a strap or I2C is not
+  judged. A divider with an active part on it is `not_assessed`.
+- **A buck is budgeted on the rail behind its inductor (#867).** Its own VCC / VREG pin
+  is in `internal_supplies` when only capacitors and resistors are on it. A stated load
+  no row used is in `unused_loads`, which does not change `status`.
 - **Without `theta_ja_c_per_w` the package's typical value from the power
   synthesis table is used** (SOT-23-5, SOT-89, SOT-223, TO-252, TO-263, by
   footprint name) and the source says so; any other package is `not_assessed`.

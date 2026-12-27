@@ -571,7 +571,8 @@ def test_default_off_leaves_validate_against_fab_shape_unchanged(
 def test_check_test_coverage_without_a_board_warns_rather_than_raises() -> None:
     board = parse_board_spec({"layers": 2, "size_mm": [40, 30]})
     r = validate_against_fab(board, check_test_coverage=True)
-    assert r["ok"]
+    assert not r["ok"]                  # #850: asked for and not run is no pass
+    assert [n["rule"] for n in r["not_checked"]] == ["check_test_coverage"]
     assert "test_coverage" not in r
     assert [w["rule"] for w in r["warnings"]] == ["test_coverage"]
 

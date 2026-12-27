@@ -43,6 +43,7 @@ import math
 from typing import Optional
 
 import numpy as np
+from silkrein.core.inputs import refuse_unknown
 
 from .filter_synth_values import format_value, snap_e_series
 
@@ -57,20 +58,12 @@ _COMPONENT_KEYS = frozenset({
     "c_v_rating_v", "l_i_rating_a"})
 
 
-def _refuse_unknown(given: dict, known: frozenset, what: str) -> None:
-    """A misspelt key read as its default is a wrong network with no warning."""
-    unknown = sorted(str(k) for k in given if k not in known)
-    if unknown:
-        msg = f"unknown {what} key(s): {', '.join(unknown)}; known: {', '.join(sorted(known))}"
-        raise ValueError(msg)
-
-
 def _check_request_keys(req: dict) -> None:
-    _refuse_unknown(req, _REQUEST_KEYS, "request")
+    refuse_unknown(req, _REQUEST_KEYS, "request")
     for name, known in (("source", frozenset("rx")), ("load", frozenset("rx")),
                         ("e_series", frozenset("cl")), ("components", _COMPONENT_KEYS)):
         if isinstance(req.get(name), dict):
-            _refuse_unknown(req[name], known, name)
+            refuse_unknown(req[name], known, name)
 
 
 def _parse_z(raw, name: str) -> complex:

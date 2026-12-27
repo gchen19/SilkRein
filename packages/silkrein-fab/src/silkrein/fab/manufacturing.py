@@ -43,6 +43,7 @@ from typing import Callable, Iterable, Optional
 from silkrein.core.cli import CliResult, KiCadCli
 from silkrein.core.fab_artifact import FabArtifact
 from silkrein.core.fab_artifact import sha256_file as _sha256
+from silkrein.core.kicad_files import has_footprint
 from silkrein.core.legacy_schematic import is_legacy_schematic
 from silkrein.core.schematic import origin_schematic, schematic_not_found
 from silkrein.core.unrun_check import TOOL_FAILURES, check_error_warnings, mark, unrun
@@ -232,6 +233,16 @@ def _check_zone_refill(pkg: FabPackage, cli: KiCadCli, pcb: Path,
     if not refill_zones:
         pkg.zone_refill = {"refill_zones": False, "checked": False,
                            "reason": "refill_zones=False: the stored fill was plotted as-is"}
+        from silkrein.core.zone_fill_diff import unfilled_zones
+        empty = unfilled_zones(pcb)
+        if empty:
+            pkg.zone_refill["unfilled_zones"] = empty
+            shown = ", ".join(f"{z['net'] or '(no net)'} on {'/'.join(z['layers'])}"
+                              for z in empty[:6])
+            more = f" (+{len(empty) - 6} more)" if len(empty) > 6 else ""
+            pkg.warnings.append(
+                f"zones with no stored fill: {shown}{more}. refill_zones=False plots them as "
+                "empty. Export with refill_zones=True, or fill the zones and save first")
         return
     from silkrein.core import zone_refill
     from silkrein.fab import gerber_inspect
@@ -698,25 +709,31 @@ def _export_antenna_evidence(
 
 
 def _export_drc_record(pkg: FabPackage, cli: KiCadCli, pcb: Path, sch: Path,
-                       out: Path, *, strict: bool) -> None:
+                       out: Path, *, strict: bool, refill_zones: bool = True) -> None:
     """SR-2288 — KiCad DRC of the board being exported, into the bundle.
 
     Unconnected items / DRC errors / parity errors WARN by default and are
     ERRORS under ``strict``. A DRC that could not run always warns: a missing
-    verdict is not a failed one."""
+    verdict is not a failed one. But for a rules file KiCad drops (#848): a typo in
+    the design, not a missing tool, so ``strict`` refuses it."""
     from silkrein.fab.fab_drc import board_drc_record, findings
 
     report = out / "drc.json"
     pkg.drc, written = fab_run_files.export_file(
-        report, lambda path: board_drc_record(cli, pcb, sch, path))
+        report, lambda path: board_drc_record(
+            cli, pcb, sch, path, refill_zones=refill_zones))
     if written:
         _record(pkg, report, "drc")
         pkg.drc["report"] = "drc.json"
     msgs = findings(pkg.drc)
-    if strict and pkg.drc.get("checked"):
+    if strict and (pkg.drc.get("checked") or pkg.drc.get("error") == "rules_file_not_loaded"):
         pkg.errors += [f"{m} (strict_drc=True)" for m in msgs]
     else:
         pkg.warnings += msgs
+    if not has_footprint(pcb):      # #844: DRC of an empty board is a pass
+        pkg.warnings.append(f"{pcb.name} has no footprint: nothing on this board was checked, "
+                            "and nothing will be assembled")
+    pkg.warnings += pkg.drc.get("rules_warnings", [])
     # #901: DRC says nothing about a fiducial, hole or test point off the board
     from silkrein.layout.authoring.pcb.feature_outline import feature_warnings, features_on_board
     pkg.warnings += feature_warnings(features_on_board(pcb))
@@ -834,8 +851,9 @@ def export_fab_package(
     antennas with no checker are an error in ``FabPackage.errors``.
 
     Every export first runs KiCad's DRC on the board (SR-2288) — ``kicad-cli pcb
-    drc --schematic-parity --refill-zones``, zones refilled in memory, the board
-    file never saved — writes the report to ``drc.json`` and records the counts
+    drc --schematic-parity --refill-zones``, zones refilled in memory (not
+    with ``refill_zones=False``), the board file never saved — writes
+    the report to ``drc.json`` and records the counts
     (errors, unconnected items + their nets, parity) and a ``verdict``
     (``pass`` | ``fail`` | ``incomplete`` | ``unchecked``) as ``FabPackage.drc`` and
     the manifest's ``drc`` key. A board with unconnected items, DRC errors or a check
@@ -851,7 +869,8 @@ def export_fab_package(
     ``FabPackage.zone_refill`` and the manifest, and when a board's stored fill
     was changed by the refill, ``warnings`` says on which layers and by how
     much. ``refill_zones=False`` ships the stored fill as released — the right
-    call for a board designed and filled elsewhere.
+    call for a board designed and filled elsewhere. The DRC then grades the stored
+    fill too, and a warning names each zone that has none (#849).
 
     **Gerber layers and drill files (#708).** One gerber per copper, mask, paste,
     silkscreen and outline layer. ``extra_gerber_layers`` adds others by KiCad
@@ -942,7 +961,7 @@ def export_fab_package(
     pkg.warnings += _sourcing_backend_warnings()
 
     # --- DRC / completeness record (issue SR-2288) ----------------------------
-    _export_drc_record(pkg, cli, pcb, sch, out, strict=strict_drc)
+    _export_drc_record(pkg, cli, pcb, sch, out, strict=strict_drc, refill_zones=refill_zones)
 
     # --- gerbers ------------------------------------------------------------
     extra_layers = list(extra_gerber_layers)
@@ -1291,6 +1310,7 @@ def _build_manifest(
         "source": {
             "sch": str(Path(sch).resolve()),
             "pcb": str(Path(pcb).resolve()),
+            "pcb_sha256": _sha256(Path(pcb)),   # #858: is the package this board's?
         },
         "files": [f.to_dict() for f in pkg.files],
         "warnings": list(pkg.warnings),
