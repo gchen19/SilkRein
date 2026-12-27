@@ -25,6 +25,8 @@ from .pdn_build import (
     track_current,
 )
 from .pdn_graph import _drop_floating_islands, _track_mm
+from .pdn_pour import pour_necks
+from .pdn_return import add_return
 from .pdn_solver import (
     _effective_resistances,
     _nodal_analysis,
@@ -64,7 +66,7 @@ def segment_currents(
 
     Requires an explicit ``source`` (no regulator-tree auto-resolution here).
     Returns ``{ok, net, total_current_a, segments: [{at_mm, layer, width_mm,
-    length_mm, current_a}], mesh, excluded_sinks, warnings}`` or a structured
+    length_mm, current_a}], pour_necks, mesh, excluded_sinks, warnings}`` or a structured
     ``{ok: False, error}``. ``excluded_sinks`` says which declared sinks the
     solve left out, so their current is in no segment.
     """
@@ -123,6 +125,8 @@ def segment_currents(
         "net": load.net,
         "total_current_a": sum(s.current_a for s in load.sinks),
         "segments": segments,
+        # the most loaded straight cut across each pour island (#860)
+        "pour_necks": pour_necks(rail, voltages),
         "mesh": mesh_report(rail),
         "excluded_sinks": excluded,
         "warnings": excluded + rail.warnings,
@@ -322,6 +326,15 @@ def analyze_pdn(
     per-sink resistances/drops reflect the converged temperature. Higher total
     current ⇒ higher converged temperature.
 
+    **The return (#860).** One net is solved, so the drop in the ground return is
+    not in the figure: ``not_included`` says so. ``load["return_net"]`` (or the same
+    key of ``discover``) solves it too, each sink's current going back from its own
+    pad on that net to the source's (``return_pad`` on a sink or on ``source``
+    names the pad; else the part's largest). Each sink then has ``return_drop_mv``
+    and ``loop_drop_mv``, the budget is judged on the loop, and ``return_path`` has
+    the return's own report. Current other rails send through the same ground is
+    not in it.
+
     ``discover`` (opt-in, SR-653) replaces the explicit ``load`` with rail-sink
     **auto-discovery**: give it a net pattern and a current and it finds the
     rail's load pads itself. Use it when the caller does not know the board —
@@ -457,12 +470,17 @@ def analyze_pdn(
         if relief:
             entry["thermal_relief"] = relief
 
-    return _pdn_report(
+    report = _pdn_report(
         paths_report=paths_report, load=load, auto_resolved=auto_resolved,
         budget_drop_v=budget_drop_v, copper_thickness_m=copper_thickness_m,
         via_resistance_ohm=via_resistance_ohm, total_current=total_current, rail=rail,
         source_pad=source_pad, coupled=coupled, warnings=warnings
     )
+    return add_return(report, load, pcb, lambda back: analyze_pdn(
+        pcb_path, back, copper_thickness_m=copper_thickness_m,
+        via_resistance_ohm=via_resistance_ohm, include_zones=include_zones,
+        zone_resolution_mm=zone_resolution_mm, coupled=coupled,
+        check_convergence=check_convergence, temp_c=temp_c))
 
 
 def _pdn_discover(
@@ -496,6 +514,7 @@ def _pdn_discover(
     from .pdn_sinks import discover_rail_sinks
     spec = dict(discover)
     pattern = spec.pop("net_pattern", None)
+    return_net = spec.pop("return_net", None)
     if not pattern:
         return {"ok": False, "error": (
             "discover= needs a 'net_pattern' — the rail to find sinks on")}
@@ -515,7 +534,7 @@ def _pdn_discover(
         return {"ok": False, "discovery": found, "error": found["error"]}
     rail = found["rails"][0]
     result = analyze_pdn(
-        pcb_path, rail["load"],
+        pcb_path, {**rail["load"], "return_net": return_net} if return_net else rail["load"],
         copper_thickness_m=copper_thickness_m,
         via_resistance_ohm=via_resistance_ohm,
         include_zones=include_zones,
@@ -1027,7 +1046,11 @@ def analyze_all_power_rails(
         "rails": [<analyze_pdn result>, ...],
         "all_within_budget": bool,
         "worst": {"net", "ref", "pad", "voltage_drop_mv"} | None,
+        "not_included": ["ground return"],
       }
+
+    ``not_included`` (#860): each rail is judged on its own copper, not on the drop
+    of its current on the way back. ``analyze_pdn`` solves that for one rail.
 
     Failing rails appear with ``ok: False`` in the list; the top-level
     ``ok`` stays True as long as the batch call itself ran — individual
@@ -1118,6 +1141,7 @@ def analyze_all_power_rails(
         "rails": per_rail,
         "all_within_budget": all_ok,
         "worst": worst_overall,
+        "not_included": sorted({x for r in per_rail for x in r.get("not_included", ())}),
     }
     if discovery:
         out["discovery"] = discovery

@@ -459,11 +459,12 @@ def test_design_review_crossings_without_a_reference_net_are_not_a_pass(tmp_path
 
 
 def test_thermal_of_a_part_not_on_the_board_is_not_within_budget():
-    for powers in ({"U99": 1.0}, {"U1": 0.05, "U99": 1.0}):
+    known = {"power_w": 0.05, "theta_jc_k_w": 10}    # without it U1 is not judged (#860)
+    for powers in ({"U99": 1.0}, {"U1": known, "U99": 1.0}):
         res = analyze_thermal(BUCK, powers, max_junction_c=1000.0)
         assert res["all_within_budget"] is None
         assert [n["ref"] for n in res["not_checked"]] == ["U99"]
-    assert analyze_thermal(BUCK, {"U1": 0.05},
+    assert analyze_thermal(BUCK, {"U1": known},
                            max_junction_c=1000.0)["all_within_budget"] is True
 
 

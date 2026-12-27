@@ -41,6 +41,7 @@ from collections.abc import Callable
 from silkrein.core.run_report import require_report
 from silkrein.server import design_review_rows as rows_
 from silkrein.server import verify_summary as vs
+from silkrein.server.design_review_ampacity import ampacity
 from silkrein.server.design_review_table import (
     FAILED,
     FINDINGS,
@@ -321,6 +322,7 @@ CHECKS: dict[str, tuple[str, Callable[[Review], dict]]] = {
     "derating": ("check_derating_tool", rows_.derating),
     "thermal": ("analyze_thermal_tool", rows_.thermal),
     "pdn_drop": ("analyze_all_power_rails_tool", rows_.pdn_drop),
+    "ampacity": ("check_ampacity_tool", ampacity),
     "spice": ("spice_simulate", rows_.spice),
     "pin_voltage": ("check_pin_voltage_tolerance_tool", rows_.pin_voltage),
     "connector_protection": ("check_connector_protection", rows_.connector_protection),

@@ -11,10 +11,12 @@ from dataclasses import dataclass
 
 @dataclass
 class PDNSink:
-    """Current sink on the net: `{ref}.{pad}` pulling ``current_a`` amps."""
+    """Current sink on the net: `{ref}.{pad}` pulling ``current_a`` amps, returned
+    through ``return_pad`` when the load names a return net."""
     ref: str
     pad: str
     current_a: float
+    return_pad: str = ""
 
 
 @dataclass
@@ -25,6 +27,9 @@ class PDNLoad:
     auto-resolves the source from Phase 12a's regulator tree: the regulator
     output pin that produces this rail, or (for external rails) the first
     connector-ref (``J*``) pad on the rail.
+
+    ``return_net`` (#860) is the net the current goes back on: its drop then counts
+    against the budget too.
     """
     net: str
     sinks: list[PDNSink]
@@ -32,6 +37,8 @@ class PDNLoad:
     source_pad: str = ""
     rail_voltage_v: float = 3.3
     max_drop_pct: float = 5.0
+    return_net: str = ""
+    source_return_pad: str = ""
 
     @classmethod
     def from_dict(cls, obj: dict) -> "PDNLoad":
@@ -44,9 +51,12 @@ class PDNLoad:
                 PDNSink(
                     ref=s["ref"], pad=str(s["pad"]),
                     current_a=float(s["current_a"]),
+                    return_pad=str(s.get("return_pad") or ""),
                 )
                 for s in obj.get("sinks", [])
             ],
             rail_voltage_v=float(obj.get("rail_voltage_v", 3.3)),
             max_drop_pct=float(obj.get("max_drop_pct", 5.0)),
+            return_net=str(obj.get("return_net") or ""),
+            source_return_pad=str(source.get("return_pad") or ""),
         )

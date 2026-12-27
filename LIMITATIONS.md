@@ -128,6 +128,16 @@ is brittle, and what to revisit.
   would lower it and is not modelled.
   A track **arc** is read as its chord (shorter than the arc, and placed on the
   pour by where the chord runs).
+  **One net per solve: the ground return is not in the drop (#860).** Every report
+  says so in `not_included`. `load["return_net"]` on `analyze_pdn` solves the return
+  with the same currents and judges the budget on the loop. It takes each part's
+  largest pad on that net (an upper bound for a part with several) and leaves out
+  what other rails send through the same ground. `analyze_all_power_rails` and the
+  `design_review` row cannot solve it yet.
+- **`check_ampacity` never passes a pour (#860).** Under `loads` it grades the
+  hardest-worked straight cut across each pour island (between two mesh lines,
+  along x and y) and fails one over the budget. A neck between two mesh lines or at
+  an angle to them reads wider than it is, so no hot cut is `null`, not `true`.
   `analyze_ac_pdn`'s plane capacitance reads the same fills, and since #273
   only where the rail's copper faces return copper: each rail-pour layer is
   paired with the return pours above and below it, `A` is the overlap of the

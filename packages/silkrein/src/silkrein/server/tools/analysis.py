@@ -405,7 +405,8 @@ def analyze_thermal_tool(
     Returns per-part ``theta_ja_k_w`` / ``t_junction_c`` / ``n_thermal_vias``
     hottest-first, ``stack``, ``convection`` and ``warnings``; with
     ``max_junction_c`` also ``margin_k`` / ``within_budget`` and
-    ``all_within_budget`` (null when a part was not assessed).
+    ``all_within_budget`` (null when a part was not assessed, or only its pad
+    temperature is known and that is under the limit: ``not_checked``).
 
     Model is **ranking-grade** (±25 % band; validated against an analytic
     flux-tube solution and driftpin's ``thermal_composite_wall``). Compare
