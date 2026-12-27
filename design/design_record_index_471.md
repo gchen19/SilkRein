@@ -120,7 +120,11 @@ export that was only returned (no `out_dir`) is not recorded, and neither is
 
 **`design_review`** keeps the verdict and the waivers in `outcome`. A review that relied on a
 waiver, of a row (`waived`) or of a connector pin (`waived_items`), reads `pass_with_waivers` (#829); an entry written before that word existed reads `pass`
-with a `waived` list beside it. The checker compares hashes and grades no verdict, so its `ok`
+with a `waived` list beside it. `outcome.waived_checks` (`{"erc" | "drc": [{check, severity, by,
+reason}]}`, with `rule_hash` for a custom rule) is the one field here that tools read back (#967):
+the weakened checks a named person accepted, which `verify`, `export_fab_package` and every later
+review honour (`core/check_waivers.py`). A review keeps those already there; giving it one starts
+the index of a project that has none. The `erc`, `drc` and `fab_package` entries repeat the ones their run relied on. The checker compares hashes and grades no verdict, so its `ok`
 says nothing about either word.
 
 A routing step or `design_review` that overwrites a report file `verify` indexed indexes it

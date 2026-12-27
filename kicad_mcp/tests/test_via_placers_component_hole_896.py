@@ -32,6 +32,7 @@ from .test_fanout_stage_2551 import _fake_krt, _krt_ready, _no_repair, _seg, _vi
 
 needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
 JLC = ("jlcpcb_2layer", "jlcpcb_4layer")
+HDI = "jlcpcb_hdi_6layer"
 #: the cell centre beside the pin, and the ball it serves
 BESIDE = (AT + PIN[0] + SITE, AT)
 #: a pin whose ring is so thin that its hole, not its copper, is the nearer to a via's copper
@@ -66,6 +67,7 @@ def _rule(name: str, mm: float, condition: str = "") -> str:
 
 @pytest.mark.parametrize("profile, room", [
     ("jlcpcb_2layer", (0.25, 0.28, 0.2)), ("jlcpcb_4layer", (0.25, 0.28, 0.2)),
+    (HDI, (0.25, 0.28, 0.2)),
     ("generic_2layer", (0.25, 0.25, 0.25))])
 def test_the_reader_finds_what_the_build_wrote(tmp_path, profile, room):
     pcb = pin_board(tmp_path / "b.kicad_pcb", profile)
@@ -102,7 +104,7 @@ def test_which_pads_the_component_rule_covers(kind, drill, rule, need):
 # --- the site check against KiCad --------------------------------------------------------
 
 @needs_cli
-@pytest.mark.parametrize("profile", [*JLC, "generic_2layer"])
+@pytest.mark.parametrize("profile", [*JLC, HDI, "generic_2layer"])
 @pytest.mark.parametrize("shape, fits_generic", [
     ({"gap": GAP}, True), ({"gap": 0.24}, False), ({"gap": 0.285}, True),
     (THIN, True), ({"gap": 0.30, "pin_drill": 2.27}, False)])
@@ -125,6 +127,8 @@ def test_the_site_check_is_kicads(tmp_path, profile, shape, fits_generic):
 @pytest.mark.parametrize("profile, size, ring, net, rule", [
     ("jlcpcb_4layer", 0.9, 0.075, "GND", "pad_hole_to_track"),   # its hole to the via's copper
     ("generic_2layer", 0.9, 0.075, "GND", None),
+    (HDI, 0.9, 0.075, "GND", "pad_hole_to_track"),
+    (HDI, 0.6, 0.15, "GND", None),               # 0.45 mm between the holes: two pads' rule
     ("jlcpcb_4layer", 0.6, 0.15, "GND", "min_hole_to_hole"),     # the build's own default via
     ("jlcpcb_4layer", 0.6, 0.15, "PIN", "min_hole_to_hole"),     # on the pin's own net too
     ("generic_2layer", 0.6, 0.15, "GND", None)])
@@ -159,7 +163,7 @@ def _fan(pcb: Path, out: Path, profile: str) -> dict:
 
 
 @needs_cli
-@pytest.mark.parametrize("profile", JLC)
+@pytest.mark.parametrize("profile", [*JLC, HDI])
 def test_an_escape_via_beside_the_pin_is_refused_with_its_reason(tmp_path, monkeypatch, profile):
     pcb = pin_board(tmp_path / "b.kicad_pcb", profile)
     ball = (AT - 0.4, AT - 0.4)                      # D4, on GND
@@ -219,7 +223,7 @@ def _connect(pcb: Path, floors: dict | None = None):
 
 
 @needs_cli
-@pytest.mark.parametrize("profile", JLC)
+@pytest.mark.parametrize("profile", [*JLC, HDI])
 @pytest.mark.parametrize("shape", [{}, THIN])
 def test_a_caps_own_via_goes_to_a_site_kicad_accepts(tmp_path, profile, shape):
     pcb = pin_board(tmp_path / "b.kicad_pcb", profile, cap=True, **shape)

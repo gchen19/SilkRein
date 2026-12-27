@@ -310,6 +310,8 @@ def score_schematic(
     # in-memory refine passes so emission stays byte-identical).
     crossing_needs_junction: bool = False,  # SR-1699 OPT-IN reader rule (see
     # crossing_junction.py); OFF keeps the selection/emission frames' promotion.
+    plain_crossing_soft: bool = False,  # #966 OPT-IN reader rule for a sheet the rule
+    # layout drew (plain_crossing.py); no call of the search engine may turn it on.
     detect_outside_sheet: bool = False,  # OPT-IN (SR-279): price content past
     # the artifact's own (paper ...) page rect. Default OFF ⇒ every existing
     # consumer's lex is byte-identical; diagnose (the eyeball-truth superset)
@@ -533,4 +535,7 @@ def score_schematic(
     if crossing_needs_junction:
         from .crossing_junction import demote_junction_free_crossings
         demote_junction_free_crossings(score, pool)
+    if plain_crossing_soft:
+        from .plain_crossing import soften_plain_crossings
+        soften_plain_crossings(score, pool)
     return score

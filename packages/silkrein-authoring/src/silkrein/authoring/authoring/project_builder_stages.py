@@ -96,6 +96,7 @@ from silkrein.schematic.authoring.sch.hierarchy import (
 from silkrein.schematic.authoring.sch.partition import (
     partition_subsystems_to_sheets,
 )
+from silkrein.schematic.authoring.sch.plain_crossing import set_plain_aside
 from silkrein.schematic.authoring.sch.pwr_flag_pin_map import build_pro_with_flag_straps
 from silkrein.schematic.authoring.sch_writer import build_sch
 
@@ -975,6 +976,8 @@ def _scan_and_grade(opts: _BuildOptions, out: Path, iso_topology, iso_ruleset, i
     lethal_net_merge = _scan_net_merge(out, strict_net_merge)
     lethal_visual_short = _scan_visual_shorts(out, strict_visual_short)
     lethal_wire_on_body = _scan_lethal_wire_on_body(out, strict_wire_on_body)
+    # #966: after the strict gates, which count every crossing as before
+    set_plain_aside(out, (lethal_visual_short, "crossing"), (lethal_wire_on_body, "cross"))
     lethal_other = _scan_lethal_other(out)                     # SR-2054
     wires_across_flags = _scan_wires_across_flags(out)         # SR-2434
     stacked = _scan_stacked_symbols(out)                       # SR-2563

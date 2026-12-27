@@ -525,12 +525,16 @@ def grade_legibility(sch: Path, rubric: dict) -> dict:
 
     Only ``sch`` itself is scored, not its sub-sheets, so a sheet with no part on
     it fails: an empty sheet has no defect because it has no drawing.
+
+    On a sheet the rule layout drew (the lock beside it says so) a plain crossing of
+    two wires counts as soft, by the owner's decision (#966).
     """
     from kicad_mcp.authoring.sch_gd.verification.corpus_render import diagnose
+    from silkrein.schematic.authoring.sch.plain_crossing import drawn_by_rule
 
     # spec=None: the agent's schematic has no CircuitSpec to check critical
     # attachments against, so that one detector family stays quiet here.
-    diag = diagnose(sch, None)
+    diag = diagnose(sch, None, plain_crossing_soft=drawn_by_rule(sch))
     lethal, hard, soft, cosmetic = diag["lex"]
     kinds: dict[str, int] = {}
     for v in diag["violations"]:
@@ -2848,14 +2852,18 @@ def _lumped_match_status(out: dict, rubric: dict, declared: dict, rec: dict,
     if match != "lumped":
         return status
     bare_passed = (declared.get("bare") or {}).get("passed")
+    # Where the tolerance corners are required, the bare port, which was not graded at them,
+    # passes nothing (#968).
+    bare_counts = bare_passed and not (
+        rec.get("corners_required") or declared.get("corners_required"))
     out["passed_on"] = ("lumped" if status == "passed"
-                        else ("bare" if bare_passed else None))
+                        else ("bare" if bare_counts else None))
     out["bare_passed"] = bare_passed
     lm = declared.get("lumped_match") or {}
     out["lumped_match"] = {k: lm.get(k) for k in ("elements", "parts", "source")}
     if allowed or status not in ("passed", "refused"):
         return status
-    return "passed" if bare_passed else "refused"
+    return "passed" if bare_counts else "refused"
 
 
 #: ``kicad_mcp.openems.ifa_coverage.BAND_CHECK_NAME`` (SR-2649), spelled here so

@@ -19,6 +19,7 @@ from silkrein.core.unrun_check import TOOL_FAILURES, mark
 from .authoring.sch.boundary_score import score_schematic as _score_schematic
 from .authoring.sch.obstacle_pool import Obstacle
 from .authoring.sch.obstacle_pool_parser import build_pool_from_sch
+from .authoring.sch.plain_crossing import drawn_by_rule
 
 _BBox = tuple[float, float, float, float]
 
@@ -216,6 +217,7 @@ def score_schematic_report(
     resolve_item_names: bool = True,
     lens: str = "production",
     composition: bool | None = None,
+    by_rule: bool | None = None,
 ) -> dict:
     """Score an emitted ``.kicad_sch`` and return the tiered boundary report.
 
@@ -226,6 +228,12 @@ def score_schematic_report(
     the eyeball lens"; the production report never carries the key unless
     asked. They are counts with refs and mm locations, in NO tier: ``summary``,
     ``lex`` and ``violations`` are the same with and without them.
+
+    ``by_rule`` (#966): whether the rule layout drew the sheet; ``None`` reads it from
+    the lock beside the sheet, and a caller that scores a copy without its lock says it.
+    On such a sheet a plain crossing of two wires is SOFT and not LETHAL, in both
+    lenses (``authoring.sch.plain_crossing``). The search and ``refine_region`` score
+    without this, so their lex can hold a LETHAL that this report has as SOFT.
 
     ``lens`` (SR-1439) picks the scorer frame: ``"production"`` (default — the
     selection / floor frame, byte-for-byte the pre-SR-1439 report) or
@@ -261,7 +269,9 @@ def score_schematic_report(
         kw = _lens_kwargs(lens, detect_net_merge=detect_net_merge,
                           detect_annotation_stack=detect_annotation_stack)
         pool = build_pool_from_sch(p, drop_hidden_pin_names=True)
-        score = _score_schematic(p, spec=spec, **kw)
+        if by_rule is None:
+            by_rule = drawn_by_rule(p)
+        score = _score_schematic(p, spec=spec, plain_crossing_soft=by_rule, **kw)
     except Exception as e:  # noqa: BLE001 — surface any parse/score failure to the agent
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
 
@@ -356,7 +366,7 @@ def describe_schematic_region(
 
     if include_violations:
         try:
-            score = _score_schematic(p, spec=spec, **kw)
+            score = _score_schematic(p, spec=spec, plain_crossing_soft=drawn_by_rule(p), **kw)
         except Exception as e:  # noqa: BLE001
             out["violations_error"] = f"{type(e).__name__}: {e}"
             mark(out, e, expected=TOOL_FAILURES, what="describe_schematic_region violations")

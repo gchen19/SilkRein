@@ -136,7 +136,7 @@ def test_the_return_path_sites_measure_the_slot_too(tmp_path):
 
 # --- the distances ----------------------------------------------------------------------
 
-@pytest.mark.parametrize("profile", [*PROFILES, "oshpark_4layer"])
+@pytest.mark.parametrize("profile", [*PROFILES, "oshpark_4layer", "jlcpcb_hdi_6layer"])
 def test_the_spec_and_the_files_give_one_set_of_distances(tmp_path, profile):
     pcb = write_board(tmp_path / "b.kicad_pcb", profile, {"J1": _pin(10)})
     spec = parse_spec(_spec(profile, "R_0805"))
