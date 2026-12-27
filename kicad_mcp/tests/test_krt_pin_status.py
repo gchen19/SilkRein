@@ -15,7 +15,7 @@ routing outcomes, so a verdict read off the wrong one is a DIFFERENT verdict,
 not merely a weaker one.
 
 These tests pin the reporting, not a repair: the fix is the operator's
-(`git submodule update --init` + `build_router.py`, or
+(`.github/provision_krt.py`, or
 `KICAD_ROUTING_TOOLS_DIR`), and silently redirecting to an unbuilt checkout
 would only trade a wrong answer for a crash.
 """
@@ -38,6 +38,15 @@ def _fake_krt(root: Path, name: str, version: str, *, built: bool) -> Path:
     return d
 
 
+def _provisioned(monkeypatch) -> None:
+    """The fake submodule carries SilkRein's patches (#908), as a provisioned one does;
+    ``test_krt_patches_908.py`` covers the one that does not."""
+    from silkrein.route.autorouter import krt_patches
+    monkeypatch.setattr(krt_patches, "status",
+                        lambda _tree: {"state": krt_patches.APPLIED, "version": "0.18.2",
+                                       "detail": ""})
+
+
 # --- the mismatch is detected ----------------------------------------------
 
 def test_an_unbuilt_submodule_is_resolved_not_substituted(tmp_path, monkeypatch):
@@ -46,6 +55,7 @@ def test_an_unbuilt_submodule_is_resolved_not_substituted(tmp_path, monkeypatch)
     it now stays on the pin, and `available()` is what refuses (see
     ``test_krt_no_silent_fallback_1567.py``). Nothing was substituted, so the
     pin status has nothing to report."""
+    _provisioned(monkeypatch)
     sub = _fake_krt(tmp_path, "submodule", "0.18.2", built=False)
     inst = _fake_krt(tmp_path, "installed", "0.15.11", built=True)
     monkeypatch.delenv("KICAD_ROUTING_TOOLS_DIR", raising=False)
@@ -96,6 +106,7 @@ def test_an_env_override_is_reported_as_an_override(tmp_path, monkeypatch):
 def test_a_built_submodule_matches_the_pin(tmp_path, monkeypatch):
     """The control. Without it every test above would pass for a function that
     simply always says 'mismatch'."""
+    _provisioned(monkeypatch)
     sub = _fake_krt(tmp_path, "submodule", "0.18.2", built=True)
     inst = _fake_krt(tmp_path, "installed", "0.15.11", built=True)
     monkeypatch.delenv("KICAD_ROUTING_TOOLS_DIR", raising=False)
@@ -120,7 +131,7 @@ def test_a_plain_install_with_no_submodule_is_not_a_mismatch(tmp_path,
     assert R.krt_pin_warning() is None
 
 
-def test_no_checkout_at_all_reports_the_init_remedy(tmp_path, monkeypatch):
+def test_no_checkout_at_all_reports_the_provision_remedy(tmp_path, monkeypatch):
     """Nothing resolved. `available()` already refuses the run; this only has
     to avoid claiming a match it cannot have checked."""
     monkeypatch.delenv("KICAD_ROUTING_TOOLS_DIR", raising=False)
@@ -130,7 +141,7 @@ def test_no_checkout_at_all_reports_the_init_remedy(tmp_path, monkeypatch):
     st = R.krt_pin_status()
     assert st["matches"] is False
     assert st["resolved"] is None
-    assert "submodule update --init" in st["remedy"]
+    assert "provision_krt.py" in st["remedy"]
 
 
 # --- the tool surfaces carry it ---------------------------------------------

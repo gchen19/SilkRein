@@ -150,8 +150,9 @@ def route_diff_pairs(
     series DC-blocking caps **end-to-end** across the cap, instead of per-side;
     ``bus`` / ``bus_min_nets`` (SR-411 lane 3) let KRT detect bus groups and pull
     their members along a shared corridor. Both are opt-in and both require a
-    KRT that speaks them — an older checkout is refused by name rather than
-    crashing in argparse.
+    KRT that speaks them — any other checkout is refused by name rather than
+    crashing in argparse. KRT 0.25 dropped its bus mode, so there ``bus`` is
+    refused (#908).
     """
     backend = backend or KiCadRoutingToolsBackend()
     ok, reason = backend.available()

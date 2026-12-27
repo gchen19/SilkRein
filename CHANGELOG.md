@@ -4,7 +4,7 @@ What changed in each SilkRein release. The number is the version of the `silkrei
 bundle, which names one exact set of packages; how versions move is in
 [`packages/VERSIONING.md`](packages/VERSIONING.md).
 
-## [0.0.3] - 2026-12-26
+## [0.0.3] - 2026-12-27
 
 Fixes two installs that could not start, and adds two ways to install.
 
@@ -23,6 +23,9 @@ that a board is right.
 - **Every tool that works on files is a shell command:** `silkrein verify board.kicad_pro`,
   with exit codes for scripts and CI. `silkrein` alone still starts the server
   ([#875](https://github.com/gchen19/SilkRein/issues/875)).
+- **`synthesize_dual_band_antenna`:** from a board size and laminate to a tuned 2.4 / 5 GHz
+  antenna. `openems_antenna_gate` grades several bands on one solve with `also_bands`
+  ([#924](https://github.com/gchen19/SilkRein/issues/924)).
 
 ### Fixed
 
@@ -43,6 +46,13 @@ that a board is right.
   ([#897](https://github.com/gchen19/SilkRein/issues/897)).
 - Fiducials land inside the real board outline, and a feature that is off the board is
   reported ([#901](https://github.com/gchen19/SilkRein/issues/901)).
+- A triage's constraints reach DigiKey as filters
+  ([#886](https://github.com/gchen19/SilkRein/issues/886)).
+- A build with a time budget keeps the time for its last repair
+  ([#960](https://github.com/gchen19/SilkRein/issues/960)), and no longer depends on what was
+  built before it ([#941](https://github.com/gchen19/SilkRein/issues/941)).
+- A header faces its circuit whichever connector symbol it has
+  ([#918](https://github.com/gchen19/SilkRein/issues/918)).
 - More of the tools that place vias keep them clear of component holes
   ([#904](https://github.com/gchen19/SilkRein/issues/904)).
 
@@ -55,13 +65,20 @@ that a board is right.
 - With a keep-out's `allow_nets`, the zone in the board file is open and the rules file beside
   it bars the other nets. `autoroute` obeys that; a router started from KiCad reads only the
   zone.
+- The antenna gate gives a via its real width. Readings on existing boards move: slightly on
+  one band, by several percent for a 5 GHz strip grounded by vias
+  ([#945](https://github.com/gchen19/SilkRein/issues/945)).
+- The optional KiCadRoutingTools router is the official 0.25.0 with patches from this
+  repository, so its routes differ from 0.0.2's. `diagnose_routability` waits 360 s by
+  default, not 180 ([#908](https://github.com/gchen19/SilkRein/issues/908)).
 - Ground stitching stays inside the real board outline, cutouts and arcs included.
 - A few schematics come out in an earlier, cleaner arrangement
   ([#428](https://github.com/gchen19/SilkRein/issues/428)).
 
 ### Packages
 
-All at 0.0.3, except `silkrein-firmware`, which did not change and stays at 0.0.2. The tools and their arguments are those of 0.0.2.
+All at 0.0.3, except `silkrein-firmware`, which did not change and stays at 0.0.2.
+There are 265 tools. None was removed or renamed.
 
 ### Known limits
 

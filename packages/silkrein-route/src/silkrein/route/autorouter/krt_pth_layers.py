@@ -8,12 +8,13 @@ an In2.Cu track 0.6 mm off it): ``clearance ... actual 0.0750 mm`` -- the gap to
 the full pad on In2.Cu -- identically for both tokens, and nothing for either
 once ``remove_unused_layers yes``.
 
-KRT 0.22 (and upstream main) expands ``F&B.Cu`` to front+back only, so such a
-pad is invisible to it on the inner layers and it routes foreign copper straight
-through it: solar_charger J7 (a 1.00 mm header, both pads ``F&B.Cu``) took a
-+3V0 track on In2.Cu, 5 ``shorting_items``. The fix belongs in KRT's parser, but
-the pinned fork line carries no engine patches (``FORK.md``), so the backend
-does it here instead, on the copy KRT routes:
+KRT 0.22 expands ``F&B.Cu`` to front+back only, so such a pad is invisible to it
+on the inner layers and it routes foreign copper straight through it:
+solar_charger J7 (a 1.00 mm header, both pads ``F&B.Cu``) took a +3V0 track on
+In2.Cu, 5 ``shorting_items``. KRT 0.25.0 fixed this in its parser: on a 4-layer toy
+it puts such a pad on all four layers, where 0.22.1 does not (#908). So there the
+rewrite changes nothing KRT sees; it stays for older checkouts. The backend does
+it on the copy KRT routes:
 
 * :func:`normalize` rewrites the token to ``*.Cu`` on exactly those pads -- a
   change KiCad itself reads identically -- and returns what it changed;

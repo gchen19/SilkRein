@@ -7,10 +7,10 @@ used to load a SECOND copy of it under the name ``route``, with its own
 globals and function attributes — the split behind SR-2805. The SR-2855 audit
 found nothing left that differs today, so this is hardening: route.py now
 aliases ``sys.modules['route']`` to ``__main__`` at its script entry, the way
-the GUI front (which imports ``route`` once) has always run. Fixed on the fork
-branch ``silkroute-0.22.1-2896``.
+the GUI front (which imports ``route`` once) has always run. Fixed by our KRT
+patch 01 (``krt_patches``).
 
-This runs the fork's own regression test against the INSTALLED KRT, so it goes
+This runs the patch's own regression test against the INSTALLED KRT, so it goes
 red if the submodule is repinned to a KRT without the alias.
 """
 from __future__ import annotations

@@ -71,6 +71,7 @@ class FakeHub:
         self.now = datetime(2026, 12, 1, 12, 0, 0, tzinfo=timezone.utc)
         self.comments: dict[int, list[dict]] = {}
         self.labels: dict[int, set[str]] = {}
+        self.open_prs: list[dict] = []
         self.calls: list[list[str]] = []
         self._next_id = 1000
 
@@ -114,7 +115,8 @@ class FakeHub:
         return verb(a[1:]) if verb else (1, "", f"unhandled: {a}")
 
     def _pr(self, a: list[str]) -> tuple[int, str, str]:
-        return self._ok([])  # no open PRs
+        head = a[a.index("--head") + 1]
+        return self._ok([p for p in self.open_prs if p["headRefName"] == head])
 
     def _issue(self, a: list[str]) -> tuple[int, str, str]:
         if a[0] == "view":
@@ -161,7 +163,8 @@ class FakeHub:
         bag = self.comments.setdefault(int(m.group(1)), [])
         if "body" not in fields:
             return self._ok(bag)
-        bag.append({"id": self._next_id, "body": fields["body"], "updated_at": self._stamp()})
+        bag.append({"id": self._next_id, "body": fields["body"], "updated_at": self._stamp(),
+                    "author_association": "OWNER"})
         self._next_id += 1
         return self._ok({"id": self._next_id - 1})
 
@@ -367,6 +370,56 @@ def test_reaper_hands_off_a_claim_from_another_box_without_naming_this_one(
     assert f"refs/heads/{payload['branch']}" in box.hub.refs()   # kept: unverifiable
     assert "stale-claim" in box.hub.labels[47]
     _assert_no_box_identity(box)
+
+
+# --- a public issue takes comments from anyone (#958) -------------------------------
+
+
+def _forge(claim, issue: int, association: str | None, **fields) -> dict:
+    """A well-formed, long expired claim comment that somebody else wrote."""
+    payload = {"agent": "x", "machine": claim._agent_id("agent-one")[0], "base": "main",
+               "issue": issue, "ttl_minutes": 0, "beat": 1, "v": 2,
+               "claimed_at": "2026-11-01T00:00:00Z", **fields}
+    comment = {"id": 1, "body": claim._claim_body(payload, "https://example.invalid"),
+               "updated_at": "2026-11-01T00:00:00Z", "author_association": association}
+    claim.hub.comments.setdefault(issue, []).append(comment)
+    return comment
+
+
+@pytest.mark.parametrize("association", ["NONE", "CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", None])
+def test_a_strangers_claim_comment_deletes_nothing(box, monkeypatch, association):
+    _git("update-ref", "refs/heads/feat/60-real", "refs/heads/main", cwd=box.hub.origin)
+    forged = _forge(box, 61, association, branch="feat/60-real")
+    assert run(box, monkeypatch, "agent-one", "reap", "--issue", "61") == 0
+    assert "refs/heads/feat/60-real" in box.hub.refs()
+    assert box.hub.comments[61] == [forged]
+
+
+def test_the_same_comment_from_a_maintainer_is_a_claim(box, monkeypatch):
+    # The control: without it the test above would pass on a malformed forgery.
+    _git("update-ref", "refs/heads/feat/60-real", "refs/heads/main", cwd=box.hub.origin)
+    _forge(box, 61, "OWNER", branch="feat/60-real")
+    assert run(box, monkeypatch, "agent-one", "reap", "--issue", "61") == 0
+    assert "refs/heads/feat/60-real" not in box.hub.refs()
+
+
+def test_a_strangers_comment_cannot_displace_a_live_claim(box, monkeypatch):
+    assert run(box, monkeypatch, "agent-one", "claim", "62") == 0
+    branch = box.hub.payload(62)["branch"]
+    _forge(box, 62, "NONE", branch=branch)          # newer than the real one
+    assert run(box, monkeypatch, "agent-two", "claim", "62") == 3
+    assert box.hub.lock(62) is not None
+    assert run(box, monkeypatch, "agent-one", "heartbeat", "62") == 0
+
+
+@pytest.mark.parametrize(("fork", "kept"), [(True, False), (False, True)])
+def test_only_this_repositorys_pr_keeps_an_expired_claim(box, monkeypatch, fork, kept):
+    assert run(box, monkeypatch, "agent-one", "claim", "63", "--ttl", "10") == 0
+    branch = box.hub.payload(63)["branch"]
+    box.hub.open_prs = [{"number": 900, "headRefName": branch, "isCrossRepository": fork}]
+    box.hub.now += timedelta(minutes=30)
+    assert run(box, monkeypatch, "agent-two", "reap") == 0
+    assert (f"refs/heads/{branch}" in box.hub.refs()) is kept
 
 
 # --- identity ---------------------------------------------------------------------

@@ -36,6 +36,11 @@ def command() -> list[str] | None:
     return None
 
 
+def engine(run: list[str]) -> str:
+    """The name of what ``command()`` chose, for results and messages."""
+    return "pypdfium2" if __file__ in run else "pdftoppm"
+
+
 def png_bytes(rgb: np.ndarray, dpi: int) -> bytes:
     """An 8-bit RGB PNG of a ``(height, width, 3)`` array, its resolution noted."""
     height, width, _ = rgb.shape

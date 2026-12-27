@@ -216,7 +216,9 @@ def test_the_stand_in_imports_nothing_from_the_folder_it_is_started_in(tmp_path,
 def test_poppler_comes_first_and_pdfium_second(monkeypatch):
     monkeypatch.setattr(pdf_png.shutil, "which", lambda name: f"/opt/{name}")
     assert pdf_png.command() == ["/opt/pdftoppm"]
+    assert pdf_png.engine(pdf_png.command()) == "pdftoppm"
     monkeypatch.setattr(pdf_png.shutil, "which", lambda name: None)
     assert pdf_png.command() == [sys.executable, "-P", pdf_png.__file__]
+    assert pdf_png.engine(pdf_png.command()) == "pypdfium2"
     monkeypatch.setattr(pdf_png.importlib.util, "find_spec", lambda name: None)
     assert pdf_png.command() is None

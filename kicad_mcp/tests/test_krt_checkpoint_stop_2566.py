@@ -28,11 +28,11 @@ from kicad_mcp.autorouter.base import AutorouterResult
 from kicad_mcp.autorouter.krt_run import describe_progress, krt_progress, run_streamed
 from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
 
-# KRT's own words: the SE-loop stop (0.22.1) and the late-phase stop (fork SR-2566).
+# KRT's own words: the SE-loop stop (0.22.1) and the late-phase stop (our KRT patch, SR-2566).
 _SE_STOP = ("CHECKPOINT STOP (KICAD_STOP_FILE): /t/s exists; writing partial board\n")
 _LATE_STOP = ("CHECKPOINT STOP (KICAD_STOP_FILE): /t/s exists before the multi-point "
               "taps (Phase 3); skipping the remaining passes and writing the board as-is\n")
-# ...and from inside the plane finalize (fork silkroute-0.22.1-2566b): its
+# ...and from inside the plane finalize (the same patch): its
 # nested sub-runs' SE loop names the finalize instead of printing the bare form,
 # which read as a main-pass stop. On bga216 the stop landed in the finalize's
 # GND pad repair, which polled nothing, so the run was killed (nightly 11-27).
@@ -81,7 +81,7 @@ def test_the_stop_is_a_grace_before_the_deadline():
 # --------------------------------------------------------------------------
 
 #: Main pass done, then a long multi-point phase that checks the stop file
-#: between nets; on the stop it writes the board and exits 0 — like the fork.
+#: between nets; on the stop it writes the board and exits 0 — like the patched KRT.
 _HONOURS_STOP = """\
     import os, sys, time
     out, stop = sys.argv[1], os.environ.get("KICAD_STOP_FILE")

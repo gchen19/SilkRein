@@ -866,14 +866,14 @@ def test_the_export_draws_it_and_lists_the_barrel(tmp_path):
     assert bare.via_barrels_mm == [] and bare.summary["tht_pads"]["pads"] == 0
 
 
-def _unused(tmp_path, pcb, port, **kw):
+def _unused(tmp_path, pcb, port, min_gap_mm=None, **kw):
     """The primitives the gate reads as lost; the engine's operator only, no timesteps."""
     from silkrein.em.openems.health import _redirect_fds_to, engine_call, parse_engine_log
     from silkrein.em.openems.run_ports import _prepare_sim
     prep = _prepare_sim(
         pcb, [port], signal_layer="F.Cu", ref_layer="B.Cu", driven_port=0, f_max_hz=4e9,
         lambda_frac=50, air_margin_mm=8.0, boundary="MUR", end_criteria=1e-4,
-        nr_timesteps=100, mesh_override=None, mesh_keep=None, min_gap_mm=None,
+        nr_timesteps=100, mesh_override=None, mesh_keep=None, min_gap_mm=min_gap_mm,
         max_cells=12_000_000, region_mm=None, draw_pads=True, stitch_crop_nets=None,
         honor_copper_keepouts=True, pin_via_lines=True, **kw)
     assert prep["ok"], prep

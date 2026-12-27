@@ -212,6 +212,7 @@ class PartListing:
     #: ``quantity_available``, ``minimum_order_quantity``. The fields above quote
     #: the first row. Empty for a part with one packaging: they are that one's.
     packagings: list[dict] = None  # type: ignore[assignment]
+    category_id: str = ""    # of the last category; ``category`` names the top one
     retrieved_at: str = ""   # when a live response gave it (UTC); a replay has its own
 
     def __post_init__(self) -> None:
@@ -324,6 +325,8 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
     Parameters / Classifications / pricing on sparse parts; each defaults
     cleanly rather than raising.
     """
+    from silkrein.parts.footprints.digikey_parametric import last_category
+
     if not isinstance(raw, dict):
         return []
     out: list[PartListing] = []
@@ -393,6 +396,7 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
             datasheet_url=str(p.get("DatasheetUrl") or ""),
             photo_url=str(p.get("PhotoUrl") or ""),
             product_url=str(p.get("ProductUrl") or ""),
+            category_id=last_category(p)[0],
             category=str(cat_name or ""),
             series=str(series_name or ""),
             rohs_status=str(rohs or ""),
@@ -921,7 +925,8 @@ class DigiKeyBackend:
         ``SortOptions`` (``{"Field": "Price", "SortOrder": "Ascending"}``).
 
         ``meta`` carries diagnostics: ``total`` (DigiKey's ProductsCount),
-        ``returned`` (len after limit), ``exact_matches``, and — when the
+        ``returned`` (len after limit), ``exact_matches``, ``categories`` (the
+        last category of the hits, commonest first), and — when the
         response carries a parametric ``FilterOptions`` block — ``filter_options``
         (the normalized parameter/value buckets a parametric push-down resolves
         its ParameterId/ValueId from). On failure an ``error`` string. Never
@@ -963,10 +968,16 @@ class DigiKeyBackend:
         # Surface the parametric filter buckets (SR-368) so the parametric adapter
         # can resolve ParameterId/ValueId without a second discovery contract.
         # Only when present — keeps meta unchanged for non-parametric responses.
-        from silkrein.parts.footprints.digikey_parametric import parse_filter_options
+        from silkrein.parts.footprints.digikey_parametric import (
+            hit_categories,
+            parse_filter_options,
+        )
+
         fo = parse_filter_options(raw)
         if fo:
             meta["filter_options"] = fo
+        if categories := hit_categories(raw):
+            meta["categories"] = categories
         return (listings, meta)
 
     def _fetch_media_links(self, digikey_pn: str) -> list[_MediaLink]:

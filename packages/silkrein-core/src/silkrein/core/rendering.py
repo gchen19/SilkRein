@@ -115,12 +115,12 @@ def render_schematic(
             return {
                 "ok": False,
                 "reason": (
-                    f"pdftoppm timed out after {_RENDER_TIMEOUT_S:g}s: "
+                    f"{pdf_png.engine(pdftoppm)} timed out after {_RENDER_TIMEOUT_S:g}s: "
                     f"{_decode_stream(exc.stderr)}"
                 ),
             }
         if pp.returncode != 0:
-            return {"ok": False, "reason": f"pdftoppm failed: {pp.stderr}"}
+            return {"ok": False, "reason": f"{pdf_png.engine(pdftoppm)} failed: {pp.stderr}"}
         # pdftoppm suffixes are zero-padded once the page count hits double
         # digits, so a lexicographic sort would put -10 before -2: sort by the
         # numeric page suffix.
@@ -129,7 +129,7 @@ def render_schematic(
             key=lambda p: int(p.stem.rsplit("-", 1)[1]),
         )
         if not png_candidates:
-            return {"ok": False, "reason": "no PNG produced by pdftoppm"}
+            return {"ok": False, "reason": f"no PNG produced by {pdf_png.engine(pdftoppm)}"}
 
         out.parent.mkdir(parents=True, exist_ok=True)
         pages: list[str] = []
@@ -165,6 +165,7 @@ def render_schematic(
         "width_px": w,
         "height_px": h,
         "dpi": dpi,
+        "pdf_engine": pdf_png.engine(pdftoppm),
     }
 
 
@@ -517,12 +518,12 @@ class _PcbPlotter:
             return {
                 "ok": False,
                 "reason": (
-                    f"pdftoppm timed out after {_RENDER_TIMEOUT_S:g}s: "
+                    f"{pdf_png.engine(self.pdftoppm)} timed out after {_RENDER_TIMEOUT_S:g}s: "
                     f"{_decode_stream(exc.stderr)}"
                 ),
             }
         if pp.returncode != 0:
-            return {"ok": False, "reason": f"pdftoppm failed: {pp.stderr}"}
+            return {"ok": False, "reason": f"{pdf_png.engine(self.pdftoppm)} failed: {pp.stderr}"}
         pages = sorted(self.workdir.glob(f"page{self._n}-*.png"))
         if not pages:
             return {"ok": False, "reason": "no PNG produced"}

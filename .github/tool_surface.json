@@ -1,6 +1,8 @@
 {
  "note": "Every MCP tool with its arguments, types and defaults. Written by .github/tool_surface.py --update; do not edit by hand.",
- "reasons": {},
+ "reasons": {
+  "diagnose_routability.timeout_s: default 180.0 -> 360.0": "KRT 0.25.0 needs 160-260 s on a busy machine for the UFBGA-81 test board, and a probe cut off at 180 s explains nothing (#908)"
+ },
  "tools": {
   "add_copper_thieving": {
    "avoid_net_classes": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
@@ -672,7 +674,7 @@
    "max_ripup": {"default": 8, "type": "integer"},
    "pcb_path": {"required": true, "type": "string"},
    "route_nets": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
-   "timeout_s": {"default": 180.0, "type": "number"},
+   "timeout_s": {"default": 360.0, "type": "number"},
    "track_width": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null}
   },
   "diff_boards": {
@@ -1287,6 +1289,7 @@
   },
   "openems_antenna_gate": {
    "air_margin_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
+   "also_bands": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
    "antenna_ref": {"required": true, "type": "string"},
    "band_hz": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
    "bodies": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
@@ -2234,6 +2237,17 @@
   },
   "synthesize_distributed_element": {
    "request": {"additionalProperties": true, "required": true, "type": "object"}
+  },
+  "synthesize_dual_band_antenna": {
+   "antenna_depth_mm": {"default": 8.0, "type": "number"},
+   "board_mm": {"items": {}, "required": true, "type": "array"},
+   "high_band_hz": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
+   "high_max_db": {"default": -6.0, "type": "number"},
+   "low_band_hz": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
+   "low_max_db": {"default": -10.0, "type": "number"},
+   "max_solves": {"default": 12, "type": "integer"},
+   "out_pcb": {"required": true, "type": "string"},
+   "substrate": {"anyOf": [{"type": "string"}, {"additionalProperties": true, "type": "object"}], "default": "fr4"}
   },
   "synthesize_filter": {
    "request": {"additionalProperties": true, "required": true, "type": "object"}

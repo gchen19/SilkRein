@@ -290,7 +290,8 @@ def _emit_all(scope, opts, spec, circuit, rules, recipes, iso_topology, iso_rule
         circuit, auto_split_info = gate_authored_splits(
             circuit, auto_split_info, authored, mode=split_mode, records=rules.out,
             emit_whole=lambda c, d: _emit_schematic_multi(opts, c, spec_dict_for_gd, d))
-        multi_result = _emit_schematic_multi(opts, circuit, spec_dict_for_gd, rules.out)
+        with board_writes(rules.pcb_path, kept):     # it writes the .kicad_pro too, for ERC
+            multi_result = _emit_schematic_multi(opts, circuit, spec_dict_for_gd, rules.out)
         sheet_uuid = multi_result["root_uuid"]
         sub_sheets = [(sub["instance_uuid"], sub["name"]) for sub in multi_result["sub_sheets"]]
         sheets = [multi_result["root_path"], *(s["path"] for s in multi_result["sub_sheets"])]

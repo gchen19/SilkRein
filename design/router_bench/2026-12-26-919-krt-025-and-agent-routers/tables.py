@@ -70,7 +70,8 @@ for name in ROUTERS:
         elif clean:
             vias = sorted(g["vias"] for g in clean)
             mm = statistics.median(g["track_mm"] for g in clean)
-            cells.append(f"clean {len(clean)} of {len(q)}, {vias[0]}-{vias[-1]} v, {mm:.0f} mm")
+            span = f"{vias[0]}" if vias[0] == vias[-1] else f"{vias[0]}-{vias[-1]}"
+            cells.append(f"clean {len(clean)} of {len(q)}, {span} v, {mm:.0f} mm")
         else:
             cells.append(f"{min(g['open_connections'] for g in grades)} open")
     row(f"`{name}`", *cells)

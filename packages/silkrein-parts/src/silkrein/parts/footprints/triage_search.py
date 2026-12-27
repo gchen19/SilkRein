@@ -44,14 +44,15 @@ def search_listings(backend: Any, req: PartRequirement, keywords: str, *, source
     sort, sorted_by = _SORTS.get(source, {}).get(first_priority or "", (None, None))
     if source == "digikey" and req.constraints:
         found = filtered_search(backend, keywords, part_class=req.part_class,
-                                constraints=req.constraints, limit=limit, sort=sort)
+                                constraints=req.constraints,
+                                operating_point=req.operating_point, limit=limit, sort=sort)
     else:
         listings, meta = backend.search_parts(keywords, limit=limit)
         found = FilteredSearch(listings, meta, keyword_total=meta.get("total"))
     if found.meta.get("error"):
         return [], {"error": found.meta["error"]}
 
-    if found.problem:           # it may be the sort that was refused
+    if found.problem and found.pushed:      # that call had the sort: it may be what was refused
         sort = None
     total, calls, problem = found.meta.get("total"), found.calls, found.problem
     listings = [*found.listings, *found.refused]
@@ -85,12 +86,27 @@ def search_listings(backend: Any, req: PartRequirement, keywords: str, *, source
         "calls": calls, "max_calls": MAX_SEARCH_CALLS,
         **({"keyword_total": found.keyword_total, "filtered": found.filtered}
            if found.request else {}),
-        **({"parametric_pushdown": {"pushed": found.pushed if found.request else [],
-                                    "residual": [c.field for c in req.constraints]
-                                    if not found.request else found.residual}}
+        **({"category": found.category} if found.request and found.category else {}),
+        **({"let_through": found.let_through} if found.let_through else {}),
+        **({"parametric_pushdown": {
+            "pushed": found.pushed if found.request else [],
+            "residual": found.residual if found.request
+            else list(dict.fromkeys(c.field for c in req.constraints))}}
            if source == "digikey" and req.constraints else {}),
         **({"sorted_by": sorted_by} if is_sorted else {}),
         **({"problem": problem} if problem else {})}
+
+
+def _advice(meta: dict) -> str:
+    """What brings up more of what matches. One more constraint does so only where the
+    distributor filters: without that it judges the same listings (#886)."""
+    unconstrained = meta.get("source") == "digikey" and "parametric_pushdown" not in meta
+    if "filtered" in meta or unconstrained:
+        return "Constrain more, or raise limit (50 at most)"
+    judged_here = ", ".join((meta.get("parametric_pushdown") or {}).get("residual") or [])
+    return ("No filter was in force at the distributor"
+            + (f", so {judged_here} only judged the listings that were read" if judged_here else "")
+            + ". Raise limit (50 at most), or pass candidates from a narrower search")
 
 
 def coverage_warnings(meta: dict) -> list[str]:
@@ -103,10 +119,22 @@ def coverage_warnings(meta: dict) -> list[str]:
             else "in the distributor's order, not the ranking's"
         out.append(f"best is the best of {read} of {total} listings that {what}, read {order}, "
                    f"in {meta['calls']} of at most {meta['max_calls']} search calls: a better "
-                   f"part may be among the rest. Constrain more, or raise limit (50 at most)")
-    if "filtered" in meta and total and total >= (meta.get("keyword_total") or total + 1):
-        out.append("the pushed-down filters left as many listings as the keywords alone: the "
+                   f"part may be among the rest. {_advice(meta)}")
+    inside = meta.get("category") or {}
+    before = inside.get("total") or meta.get("keyword_total")
+    if "filtered" in meta and total and total >= (before or total + 1):
+        out.append("the pushed-down filters left as many listings as the "
+                   f"{'category' if inside.get('total') else 'keywords'} alone: the "
                    "distributor may have ignored them")
+    if inside and inside["first_hits"] < inside["of"]:
+        out.append(f"the filtered search looked in one category only, {inside['name']!r}, which "
+                   f"had {inside['first_hits']} of the first {inside['of']} hits: of the other "
+                   f"categories, only those first hits were judged")
+    if let_through := meta.get("let_through"):
+        said = ", ".join(f"{field} ({n})" for field, n in let_through["fields"].items())
+        out.append(f"the distributor's filter let parts through that fail what it was asked to "
+                   f"filter on, of the first {let_through['of']}: {said}. They were judged "
+                   f"and do not pass, but took the place of parts that may")
     if "problem" in meta:
         out.append(f"a search call failed, and what the others read was judged: "
                    f"{meta['problem']}")

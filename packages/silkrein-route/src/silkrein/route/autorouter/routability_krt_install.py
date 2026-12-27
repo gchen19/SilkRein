@@ -10,6 +10,9 @@ import subprocess
 from pathlib import Path
 from typing import Optional
 
+from . import krt_patches
+from . import krt_tools as _krt_tools
+
 # --- KRT install discovery --------------------------------------------------
 
 _DEFAULT_KRT_DIR = Path.home() / ".local/opt/KiCadRoutingTools"
@@ -30,8 +33,9 @@ def _has_rust_core(d: Path) -> bool:
 
 def _inrepo_krt() -> Optional[Path]:
     """The vendored submodule (CLAUDE.md: ``references/KiCadRoutingTools``), found
-    by walking up from this file. This is the co-developed fork (branch
-    ``silkrein``); prefer it over a possibly-stale ``~/.local/opt`` install."""
+    by walking up from this file. It is the official KRT at the commit this tree
+    pins, with SilkRein's patches (:mod:`krt_patches`) applied when it was
+    provisioned; prefer it over a possibly-stale ``~/.local/opt`` install."""
     for base in Path(__file__).resolve().parents:
         cand = base / "references" / "KiCadRoutingTools"
         if cand.exists():
@@ -102,6 +106,25 @@ def _krt_pin_shas(sub: Path) -> tuple[str | None, str | None]:
     return (_git("rev-parse", f"HEAD:{rel}", cwd=Path(root)), head)
 
 
+#: The one command that brings the pin back. Not ``git submodule update``: a clone made
+#: before #908 still has our former fork's address, which does not hold the new pin.
+_PROVISION = "kicad_mcp/.venv/bin/python .github/provision_krt.py"
+
+
+def _note_patches(out: dict, sub: Path) -> None:
+    """At the pinned commit, the pin still is not what SilkRein was tested with until
+    its patches are on (#908): ``git submodule update`` alone gives plain KRT."""
+    st = krt_patches.status(sub)
+    out["patches"] = st["state"]
+    # (no version: the folder is empty, which ``available()`` refuses by name)
+    if st["version"] is None or krt_patches.pin_is_ready(st):
+        out["matches"] = True
+        return
+    out["reason"] = (f"{sub} is KRT v{out['resolved_version']} without SilkRein's current "
+                     f"patches ({st['detail'] or st['state'].replace('_', ' ')})")
+    out["remedy"] = _PROVISION
+
+
 def krt_pin_status(resolved: Path | None = None) -> dict:
     """Is the KRT we resolved the PINNED submodule, or a silent fallback?
 
@@ -168,13 +191,20 @@ def krt_pin_status(resolved: Path | None = None) -> dict:
     }
     if resolved is None:
         out["reason"] = "no KiCadRoutingTools checkout resolved at all"
-        out["remedy"] = ("git submodule update --init references/KiCadRoutingTools "
-                         "&& python references/KiCadRoutingTools/build_router.py")
+        out["remedy"] = _PROVISION
         return out
     if sub is None:
         # No submodule in this tree (a plain install). Nothing is being
-        # substituted, so there is no pin to violate.
-        out["matches"] = True
+        # substituted, so there is no pin to violate. A version we have patches
+        # for should carry them, though.
+        st = krt_patches.status(resolved)
+        out["patches"] = st["state"]
+        out["matches"] = st["state"] in (krt_patches.APPLIED, krt_patches.NOT_NEEDED)
+        if not out["matches"]:
+            out["reason"] = (f"{resolved} is KRT v{out['resolved_version']} without "
+                             "SilkRein's patches")
+            out["remedy"] = ("python -m silkrein.route.autorouter.krt_patches apply "
+                             f"{resolved}")
         return out
     try:
         same = resolved.resolve() == sub.resolve()
@@ -189,11 +219,9 @@ def krt_pin_status(resolved: Path | None = None) -> dict:
                 f"{head_sha[:8]} (v{out['resolved_version']}), while this commit "
                 f"pins {pin_sha[:8]}. `git pull` moves the gitlink and leaves the "
                 "submodule behind — routing verdicts differ between KRT versions.")
-            out["remedy"] = (
-                "git submodule update --init references/KiCadRoutingTools && "
-                "python references/KiCadRoutingTools/build_router.py")
+            out["remedy"] = _PROVISION
             return out
-        out["matches"] = True
+        _note_patches(out, sub)
         return out
     if env:
         out["reason"] = (
@@ -228,6 +256,9 @@ def krt_pin_warning(resolved: Path | None = None) -> str | None:
             f"commit pins {st['pinned_sha'][:8]}. Routing verdicts differ "
             f"between KRT versions, so treat this run as "
             f"unpinned. Remedy: {st['remedy']}")
+    if st.get("patches"):        # set only once it is known WHICH KRT this is
+        return (f"KRT PATCHES MISSING: {st['reason']}. Routing differs without them, so "
+                f"treat this run as unpinned. Remedy: {st['remedy']}")
     pv = st.get("pinned_version")
     pinned = st["pinned"] + (f" (v{pv})" if pv and pv != "unknown" else "")
     return (
@@ -285,9 +316,14 @@ _SCRIPT_ALIASES = {
 def _resolve_script(krt_dir: Path | None, name: str) -> Path | None:
     """The path of KRT script ``name`` in ``krt_dir``, whichever layout the
     checkout has (flat, or ``py_router``/``py_tools``/``py_placer``), or its
-    upstream rename; ``None`` when the checkout has no such script."""
+    upstream rename; ``None`` when the checkout has no such script.
+
+    A tool SilkRein has itself (:mod:`.krt_tools`) is always SilkRein's: a fork
+    that still carries a copy would otherwise decide which version runs (#908)."""
     if krt_dir is None:
         return None
+    if (own := _krt_tools.tool_path(name)) is not None:
+        return own
     for cand in (name, *_SCRIPT_ALIASES.get(name, ())):
         for sub in _SCRIPT_DIRS:
             path = (krt_dir / sub / cand) if sub else (krt_dir / cand)

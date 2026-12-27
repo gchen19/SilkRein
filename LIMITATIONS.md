@@ -916,7 +916,17 @@ is brittle, and what to revisit.
   its ends; tables and dimensions on copper are neither drawn nor counted.
   **A PASS is for the whole band (#636).** A sweep that stops short of `band_hz` is
   refused, before the solve when the window (0.55–1.45 × f0 by default) cannot hold
-  it. The match a board carries is read from each part's Value and its DNP
+  it. With `also_bands` (#924) one wider window holds every band. On one 2.4 + 5 GHz
+  board it put the 5 GHz resonance where a solve of that band alone did (5.408 GHz) and
+  read its worst |S11| 0.5 dB higher (-7.19 against -7.74 dB), as the loss model would.
+  **A via is drawn 10 % wide of its size (#945)** where one mesh line crosses it, so that
+  the lines on its faces count: as a single line it had the inductance of a wire a quarter
+  as thick, and a grounded 5 GHz strip read 4 to 8 % low (a single-band inverted-F moved
+  0.13 %: `design/dual_band_antenna_924.md`). ⚠ A via whose pad is under 1.25 x
+  its barrel, and any through-hole pad's barrel, keeps the single line at this cell; such a
+  via is named in the gate's `warnings` and at the fab check (a pad's barrel is not).
+  A verdict recorded before stays current there, with a warning that says so.
+  The match a board carries is read from each part's Value and its DNP
   attribute, not from the emitter's hidden properties; a part number falls back to them
   with a warning. A Value that cannot be read, or a part whose pads' nets do not put it
   where its tags say, refuses with `refused_on: "rig"`, and the bare sweep stays usable
@@ -2528,6 +2538,15 @@ We adopted the direct-emit path. Much cleaner surface.
   ships two sheets with a LETHAL wire-on-pin that the full destrike happened to remove
   (at 459 s). The refusal then carries `build_budget`, and a larger budget is the way
   out. A `stop_build` request does not end these passes yet.
+- **A build under `build_budget_seconds` is served no finished answer of an earlier build
+  in the same process (#941).** The lever pick, the rescue's and the lane search's are
+  memoised per spec; a budgeted build used to read them, so a second build in one server
+  shipped the full search's pick where a fresh process ships what its budget reaches, and
+  reported it as the best found so far. It now searches again. The memos of single builds
+  still serve it, so it is faster than a first build and can get further before its
+  deadline (a hierarchy of two small sheets: 10 s, was 6-7 s with the memo, 15-16 s cold).
+  An unchanged sheet rebuilt into the same directory is still reused, budget or not, and
+  `schematic_reuse` says so. `lever_budget_seconds` still reads a finished rescue.
 - **`lever_budget_seconds` is measured seconds, so a budgeted schematic is not
   reproducible (SR-3277).** The budget used to be converted once into a number of
   candidates from a part-count model, which kept a budgeted build a pure
@@ -2877,7 +2896,7 @@ Known limitations:
 - **Net-name regex for power is pattern-matched, not intent-based.** A net literally named `VCC_ALT_SENSE` won't match (only exact `VCC` does). Tunable via the `POWER_SYMBOLS` dict but there's no smart detection (like "any name starting with `+` followed by a voltage"). Good enough for most design conventions.
 - **Drawn wires land at the pin TIP.** If a footprint pin moves (e.g. after symbol-library update), wire endpoints don't follow — next regen fixes it, but manually-edited schematics may have stale wire endpoints. Phase 4b-4's edit-preservation will handle.
 - **Schematic-PCB placement still uncorrelated (still true, by design)** — see the matching 4b-1 entry. Original note: sch and pcb are both emitted from the same spec but their (x, y) coords are computed independently. A part moved in one doesn't move in the other. Merge happens in 4b-3 or later.
-- **Rendered pictures depend a little on the PDF engine.** `render_schematic` / `render_pcb` pipe through `kicad-cli export pdf`, then convert with `pdftoppm` (poppler) where it is installed and with `pypdfium2` where it is not (#950). The two draw edges differently, so compare pictures pixel by pixel only when one engine made both. SVG alternative exists (`kicad-cli sch export svg`) but we use PDF since `sips` / `pdftoppm` are ubiquitous.
+- **Rendered pictures depend a little on the PDF engine.** `render_schematic` / `render_pcb` pipe through `kicad-cli export pdf`, then convert with `pdftoppm` (poppler) where it is installed and with `pypdfium2` where it is not (#950). The two draw edges differently, so compare pictures pixel by pixel only when one engine made both; `pdf_engine` in the `render_schematic` result names it. SVG alternative exists (`kicad-cli sch export svg`) but we use PDF since `sips` / `pdftoppm` are ubiquitous.
 - **`_require_ipc` test helper now also checks board-is-open.** IPC-running-but-no-board-loaded (common state when the user closes a project) previously caused 26 test failures; it now skips cleanly with a specific reason.
 - **The eyeball report's `composition` block is report-only, and its detectors are heuristics (#158).** `score_schematic(lens="eyeball")` attaches five counts — `caption_far_from_part`, `decoupler_detached`, `pullup_detached`, `flow_reversed`, `label_where_wire_fits` (`sch/composition_report.py`) — that are in no tier and never move `lex`; nothing selects, refines, floors or rescues on them. They read drawn wire, so a part joined to its net by a label or rail glyph is "detached" however correct the netlist. What they do not know: a decoupler or connector is taken from the spec (`decouples`, `role`) or, without one, guessed from `C*` / `U*` / `J*` reference prefixes and net names; a pull is any two-pin `R*` between a power-glyph net and a labelled net (an LED's series resistor on a label counts); a regulator is a part of at most 8 pins with a `power_in` and a `power_out` pin, so a PMIC, a module or a regulator whose symbol types its output `passive` is not seen and `flow_reversed` examines very little (2 items over the 101 goldens); a net of four or more pins is never read by `label_where_wire_fits`; plain, global and hierarchical labels of one text are treated as one net. **Human drawings trip them too:** over 114 sheets of KiCad's demo projects (inferred) 24 % of decouplers and 22 % of pulls are detached — a decoupler bank on rail glyphs is a convention — against 55 % and 60 % on the emit goldens, and 0 of 28 and 0 of 12 on the 18 `hand_wired` references. So the counts separate the emitter from a careful hand drawing, but none is a defect list. The 18 `hand_wired` sheets are the only human reference in the repository: the 43 `good_placement.kicad_sch` beside them are generated output (the scaffold project's sheet next to a hand-placed board) and the census counts them as such — 66 % of their decouplers and 48 % of their pulls are detached, like the goldens. `scripts/composition_census.py` reproduces the numbers and labels each group's population. The detectors stay report-only until a blind-judge round and a human ballot back a tier for one of them; neither has been run (`experiments/authoring_ab_1792/RESULTS_SALIENCE_3584.md` is what happened when a ruler was trusted first).
 
@@ -3942,21 +3961,34 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   never a silent drop — the server pass is a *narrowing*. Mouser stays
   keyword-only (`parametric == False`); LCSC is resolve-only. The
   `FilterOptions` response schema is parsed defensively (parser tolerant of
-  several key spellings) because it is captured from DigiKey docs, not a live
-  round-trip in CI — validate against a live query before trusting the exact
-  ParameterId/ValueId wiring. `CatalogFileBackend` (SR-332) remains the
+  several key spellings), and no live round-trip runs in CI. `CatalogFileBackend` (SR-332) remains the
   reference non-distributor `parametric=True` source.
   Since #696 the request has the shape of DigiKey's published OpenAPI document (one
   `ParameterFilterRequest` with one `CategoryFilter`); before, it was a field that document
   does not have. A request names one category, so the constraints of another are left
   to the client pass.
+  Since #886 the filter is built inside a category: DigiKey lists parameters only for a
+  search inside one, so an extra call asks for those of the category that most of the first
+  hits are in. The filtered search then sees that category alone; `source.category` names it,
+  and a warning says when some of the first hits were in others. A value is left out only
+  where the whole requirement, operating point included, rules it out: a dropout given at 1 A
+  does not for a 0.5 A project. DigiKey
+  matches a `UnitOfMeasure` parameter by its number: asked for the unread `0.1 µF/m` it gave
+  every 0.1 µF part. Such a value is judged by the quantity it starts with, so a part listed
+  so is left out where that fails. `let_through` and a warning name a limit that filtered
+  parts fail on a value that was not asked for. Checked live for LDOs, op-amps, bucks and
+  MLCCs, two limits each: of the first 50 filtered parts none failed one, and every first
+  keyword hit of the category that the filter left out did. Other classes are not checked
+  live.
 - **`triage_parts`' own search reads at most 4 pages (#696).** With no `candidates` it
   makes up to `MAX_SEARCH_CALLS` (4) API calls of `limit` listings each (50 at most):
-  by relevance, then with the constraints pushed down and, where the first priority is
+  by relevance, one of a single listing for DigiKey's parameters (#886), then with the
+  constraints pushed down and, where the first priority is
   `price` or `stock`, sorted on it (DigiKey), then the next pages. Mouser takes neither a
   filter nor a sort and is only paged. On any other first priority the pages come in the
   distributor's order. `source` has `total`, `returned`, `calls` and `sorted_by`, and a
-  warning says "best of N of M" when more listings match than were read. The result lists the
+  warning says "best of N of M" when more listings match than were read, and that no filter
+  was in force where none was (#886). The result lists the
   `limit` best parts; `counts` has all that were judged. DigiKey's filter, sort and
   paging, and Mouser's paging, are tested against fakes only: a refused filter or
   sort falls back to relevance order and is named in a warning. DigiKey may list parts
@@ -5361,6 +5393,12 @@ bare; fanout + KRT 5 / 3 against 3 / 2 bare (worse). Default off.
   board's `Default` class track / clearance / via. A ball in a wider class
   (Power, Ground) is escaped at Default sizes; the check judges the via as
   laid. Per-class escape geometry is not implemented (see also SR-2565).
+- **A second under-pad run needs consent and KRT's own `auto` choice (#908).**
+  KRT 0.25.0 can keep channel escapes under supply balls and leave their plane
+  drops to a later tap. The stage then also runs the under-pad engine and
+  stamps the result with more balls escaped (`parts[].under_pad_retry`). With a
+  named `escape_method`, or without via-in-pad consent, such a supply ball
+  stays open for the router.
 - **The consent switch governs the stage, not the routers.** With
   `allow_via_in_pad=False` nothing the stage stamps is on a ball, but
   Freerouting and KRT still lay through vias on balls afterwards (11 and 13 on
@@ -5371,7 +5409,7 @@ bare; fanout + KRT 5 / 3 against 3 / 2 bare (worse). Default off.
   (`report_bga_escape` blind spots). KiCad DRC on the fanned board
   (`verify=True`) is the backstop.
 - **Through vias only**, and one fanout tool per part kind: area arrays go to
-  `bga_fanout.py`, `mode="perimeter"` to `qfp_dogbone_fanout.py`
+  `bga_fanout.py`, `mode="perimeter"` to SilkRein's own `qfp_dogbone_fanout.py`
   (`qfn_fanout.py` is not called). `mode="all"` runs the two independently on
   the same input board, so their copper is not checked against each other
   before DRC.
@@ -5406,11 +5444,16 @@ what it is.
   `hole_clearance_um=250` by default. FR therefore keeps via holes 0.25 from
   foreign copper. That can leave a 0.20-legal dogbone unrouted, but it never
   lays one that DRC fails.
-- **KRT (0.22) parses it and does not apply it.** `py_router/design_rules.py`
-  accepts the rule and its condition, but no router or grader site resolves
-  `hole_clearance` per item pair. KRT holds the board's `min_hole_clearance` at
-  NPTH walls only, and holds vias at copper clearance (SR-1455). The rule
-  therefore neither tightens nor loosens a KRT route. The hole guard
+- **KRT 0.22 parses it and does not apply it; 0.25 routes to it.** In 0.22
+  `py_router/design_rules.py` accepts the rule and its condition, but no router
+  or grader site resolves `hole_clearance` per item pair, so the rule neither
+  tightens nor loosens a route. In 0.25.0 `py_router/hole_rule_routing.py` holds
+  the copper it lays off holes at the rule's value (#908: read in its source, not
+  measured here). The board-wide `min_hole_clearance` of the `.kicad_pro` is
+  another matter: 0.22 holds it at NPTH walls only, and a plated hole without a
+  rule at copper clearance (SR-1455). 0.25.0 also holds a new via's hole that far
+  from other nets' pads, but not from their tracks (measured, #908), so a net 0.22
+  closed with a `hole_clearance` error can now stay open. The hole guard
   (`routability_board_rules.board_hole_rules`) still reads only the
   `.kicad_pro` 0.25, which is the conservative side.
 - **`report_bga_escape` reads the `hole_clearance` rules of the `.kicad_dru`, and no

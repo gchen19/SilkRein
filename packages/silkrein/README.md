@@ -48,7 +48,7 @@ The same command runs any tool from a shell, without an MCP client: `silkrein to
 them and `silkrein verify board.kicad_pro` checks a project
 ([how to use it](https://github.com/gchen19/SilkRein/blob/main/docs/command_line.md)).
 
-The server offers 264 tools. A client that loads all of them into every conversation is
+The server offers 265 tools. A client that loads all of them into every conversation is
 better served by a part: set `KICAD_MCP_TOOL_PROFILE` to `design` (one board from
 description to fab files), `review`, `authoring`, `layout`, `sourcing`, `fab`, `analysis`,
 `rf` or `antenna`, or to several with commas.

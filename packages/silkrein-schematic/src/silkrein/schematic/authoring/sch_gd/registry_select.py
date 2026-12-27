@@ -137,12 +137,14 @@ def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None,
 RESCUE_WEIGHS_FOLD_CANDIDATES = True
 
 
-def _swept_out() -> bool:
+def _swept_out(clocked: str | None = None) -> bool:
     """SR-3114: has the running selection refused a candidate for its work bound?
-    #498: or has an open build deadline stopped it, or #619 the caller?"""
+    #498: or has an open build deadline stopped it, or #619 the caller? ``clocked`` (#960)
+    names a stage whose builds no other check stands before: the clock is read for it."""
     sweep = work_bound.sweep()
     return (bool(sweep is not None and sweep.hit)
-            or build_deadline.interrupted("lever_search"))
+            or (build_deadline.stop(clocked) if clocked is not None
+                else build_deadline.interrupted("lever_search")))
 
 
 def _cleanest_fold_candidate(ctx, spec, chosen, pool):
@@ -221,6 +223,18 @@ def _legibility_not_worse(spec, alt_combo, chosen_combo) -> bool:
 # escape hatch are deleted with the cascade — the registry IS the selector.
 # (spec_key, max_candidates) -> the work_bound.Sweep of the selection that answered it
 _SWEEP_REPORTS: dict = {}
+#: the same, of the last selection under a build deadline (#941): its spend is no other's
+_TIMED_SWEEP_REPORTS: dict = {}
+
+
+def _file_sweep(slot: tuple, sweep) -> None:
+    """Keep ``sweep`` for :func:`sweep_report`. One that built nothing was answered by the
+    memo, whose own report stands, unless a deadline ended it before its first build."""
+    cut = build_deadline.timed() and build_deadline.cut_short()
+    if build_deadline.timed() and (sweep.candidates or cut):
+        _TIMED_SWEEP_REPORTS[slot] = sweep
+    if sweep.candidates and not cut:
+        _SWEEP_REPORTS[slot] = sweep
 
 
 def _work_bounded(select):
@@ -238,8 +252,8 @@ def _work_bounded(select):
                                   count=sweep.failed, unit="candidate builds")
         sweep.stops = list(stops.values())
         key = _spec_key(spec)
-        if sweep.candidates and key is not None and levers is None:
-            _SWEEP_REPORTS[(key, max_candidates if budget is None else budget.key)] = sweep
+        if key is not None and levers is None:
+            _file_sweep((key, max_candidates if budget is None else budget.key), sweep)
         return combo
     return bounded
 
@@ -247,7 +261,8 @@ def _work_bounded(select):
 def sweep_report(spec, max_candidates=None) -> work_bound.Sweep | None:
     """The spend of the selection that answered ``spec`` (under that budget: its
     ``max_candidates``, or a seconds budget's ``key``)."""
-    return _SWEEP_REPORTS.get((_spec_key(spec), max_candidates))
+    reports = _TIMED_SWEEP_REPORTS if build_deadline.timed() else _SWEEP_REPORTS
+    return reports.get((_spec_key(spec), max_candidates))
 
 
 @_work_bounded
@@ -315,8 +330,10 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
     # The memo caches the DEFAULT (guarded, SR-126) pick; the opt-out bypasses it.
     use_memo = (not explicit and legibility_guard
                 and not budgeted and stats is None)
-    if use_memo and key is not None and key in _REGISTRY_COMBO_CACHE:
-        return _REGISTRY_COMBO_CACHE[key]
+    known = (build_deadline.recall(_REGISTRY_COMBO_CACHE, key)          # #941
+             if use_memo and key is not None else None)
+    if known is not None:
+        return known
 
     circuit = parse_spec(spec, strict=False)
     ctx = _Ctx(spec, circuit, {p.ref: p for p in circuit.parts})
@@ -353,7 +370,7 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
         # later unbudgeted caller on the same spec.
         if (key is not None and not (budget is not None and budget.exhausted)
                 and not build_deadline.cut_short()):          # #498
-            _REGISTRY_COMBO_CACHE[key] = {}
+            build_deadline.keep(_REGISTRY_COMBO_CACHE, key, {})
         return _finish({})
     cheap_best = _pick_best_lever_run(runs)
     _best(cheap_best)
@@ -474,7 +491,7 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
     chosen = _open_lanes.rescue(
         ctx, chosen, built=built,
         build=lambda combo: _budgeted_build(spec, circuit, combo, key, budget),
-        stop=lambda: (budget is not None and budget.exhausted) or _swept_out())
+        stop=lambda: (budget is not None and budget.exhausted) or _swept_out("open_lanes"))
 
     # --- wires win over port names (SR-3378) ----------------------------------
     # Only now, after the repairs that cost no name: a closure the rescue built
@@ -573,5 +590,5 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
     _best(chosen, "a check of the sheet as drawn for shipping preferred another pick")
     combo = chosen[0]
     if use_memo and key is not None and not build_deadline.cut_short():   # #498
-        _REGISTRY_COMBO_CACHE[key] = combo
+        build_deadline.keep(_REGISTRY_COMBO_CACHE, key, combo)
     return _finish(combo)
