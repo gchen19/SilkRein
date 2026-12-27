@@ -114,9 +114,11 @@ def check_power_cycles_tool(project_path: str) -> dict:
     """Detect chicken-and-egg / circular power-up dependencies.
 
     Returns cycles (every non-trivial SCC), with each tagged as ``critical``
-    (no external entry point — nothing can start up) or ``info`` (cycle has
-    an entry via pull-up, button, or always-on rail). ``dependencies`` counts
-    what was looked at: 0 is no pass.
+    (a member can never start; ``reason`` names the pin that waits for its own
+    part) or ``info`` (an enable is released from outside: a pull-up, a button,
+    an always-on part). A regulator's input rail is no such entry. ``info`` with
+    ``confirmed: false`` rests on something the schematic does not settle.
+    ``dependencies`` counts what was looked at: 0 is no pass.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)
@@ -155,7 +157,12 @@ def check_strap_conflicts_tool(project_path: str) -> dict:
     buttons with no pull, and peripheral ICs loading a strap (GPIO12/MTDI
     brick class). Mode-select jumpers/headers and the RP2040 shared
     QSPI_SS/BOOTSEL node are reported separately as suppressed — deliberate
-    strapping, not conflicts. Strap pins resolve by pin NAME (the SR-385
+    strapping, not conflicts.
+
+    A strap at the level that stops a normal boot (``strap_wrong_level``) or at
+    none (``strap_floating``) is a finding for STM32 BOOT0, ESP32 / S3 / C3 and
+    RP2040. ``straps`` gives each pin's ``level``, ``set_by`` and ``status``;
+    ``undecided`` ones are counted, not passed. Strap pins resolve by pin NAME (the SR-385
     boot_strap role, plus value-gated vendor tables), so boards whose symbols
     carry no pin names produce no findings.
     """

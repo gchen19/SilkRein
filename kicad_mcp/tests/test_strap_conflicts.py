@@ -129,8 +129,8 @@ def test_floating_button_warns_only_without_pull():
         [{"ref": "SW1", "value": "", "lib_id": "Switch:SW_Push"},
          _dev("R1", "R", "10k")],
         [("SW1", "1", None), ("R1", "1", None)],
-        {"GND2": [("SW1", "2", None)], "+3V3B": [("R1", "2", None)]})
-    assert pulled["violations"] == []      # boot_strap v2 form, legitimate
+        {"+3V3B": [("SW1", "2", None)], "GND2": [("R1", "2", None)]})
+    assert pulled["violations"] == []      # boots from flash until the button is held
 
 
 def test_ic_load_warns_and_qspi_dual_role_suppresses():
@@ -264,7 +264,7 @@ def test_dont_fire_without_pin_names():
     )
     r = check_strap_conflicts(g)
     assert r == {"violation_count": 0, "suppressed_count": 0,
-                 "violations": [], "suppressed": [], "straps": []}
+                 "violations": [], "suppressed": [], "undecided_count": 0, "straps": []}
 
 
 def test_hard_strap_to_rail_is_inventory_only():

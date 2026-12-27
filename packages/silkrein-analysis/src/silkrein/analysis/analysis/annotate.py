@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from typing import Optional
 
 from .declared_nets import CALLER, SPEC, apply_declared, spec_voltages
-from .graph import NetGraph, NetTags, PinTags
+from .graph import NetGraph, NetTags, PinTags, _is_dnp
 from .rail_voltages import match_rail_voltages
 from .regulator_lib import in_regulator_library
 from .regulator_outputs import output_evidence
@@ -269,8 +269,8 @@ def _detect_pulls_and_effective_voltage(graph: NetGraph) -> None:
 
         for node in nodes:
             ref = node["ref"]
-            if not ref.startswith("R"):
-                continue
+            if not ref.startswith("R") or _is_dnp(graph.components.get(ref, {})):
+                continue            # an unfitted resistor pulls nothing (#865)
             # Find the *other* pin of the resistor.
             other_pins = [p for p, n in graph.pins_of(ref) if n != net_name]
             for other in other_pins:

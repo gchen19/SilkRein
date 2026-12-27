@@ -57,7 +57,7 @@ from collections.abc import Iterable
 
 from silkrein.analysis.analysis import clamp_rating
 from silkrein.analysis.analysis.annotate import annotate
-from silkrein.analysis.analysis.graph import NetGraph
+from silkrein.analysis.analysis.graph import NetGraph, _is_dnp
 
 SERIES_RESISTOR_MAX_OHM = 1000.0
 DEFAULT_MAX_SERIES_HOPS = 2
@@ -188,12 +188,6 @@ def _prop(comp: dict, key: str) -> str | None:
         if str(k).lower() == key.lower() and v is not None:
             return str(v)
     return None
-
-
-def _is_dnp(comp: dict) -> bool:
-    props = comp.get("properties") or {}
-    return ("dnp" in {str(k).lower() for k in props}
-            or str(comp.get("value") or "").strip().upper() == "DNP")
 
 
 def _passive_kind(comp: dict) -> str | None:

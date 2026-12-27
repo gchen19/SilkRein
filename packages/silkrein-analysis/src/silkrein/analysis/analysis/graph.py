@@ -13,6 +13,13 @@ import networkx as nx
 from silkrein.core.authoring.net_constraints import for_graph_nets, net_constraints
 
 
+def _is_dnp(comp: dict) -> bool:
+    """Marked do-not-populate: on the schematic, not on the board."""
+    props = comp.get("properties") or {}
+    return ("dnp" in {str(k).lower() for k in props}
+            or str(comp.get("value") or "").strip().upper() == "DNP")
+
+
 @dataclass
 class NetTags:
     kind: Optional[str] = None                # power | ground | signal | control | nc | unnamed
@@ -144,9 +151,12 @@ class CausalityGraph:
     graph: nx.DiGraph = field(default_factory=nx.DiGraph)
     # Enable / reset pins no output drives, by verdict (see ``held_pins``).
     control_pins: dict[str, list[dict]] = field(default_factory=dict)
+    # Enable / reset pins and what can release each (see ``power_cycles.record_gate``).
+    gates: list[dict] = field(default_factory=list)
 
     def add_power_edge(self, rail: str, consumer: str) -> None:
-        self.graph.add_edge(rail, consumer, kind="power")
+        # ``power`` outlives a later pull from the same rail, which takes over ``kind``.
+        self.graph.add_edge(rail, consumer, kind="power", power=True)
 
     def add_derive_edge(self, regulator: str, rail: str) -> None:
         self.graph.add_edge(regulator, rail, kind="derive")
