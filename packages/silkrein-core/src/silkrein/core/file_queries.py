@@ -32,7 +32,7 @@ from .analysis.pdn_parse import _declared_nets, _net_name_of
 from .arc_geometry import arc_circle
 from .board_layers import LAYER_IDS, UNDEFINED_ID, api_name
 from .cli import KiCadCli
-from .copper_geometry import _expand_copper, _layers_of, _pts, _xy
+from .copper_geometry import _expand_copper, _layers_of, _pts
 from .drc import DRC_COULD_NOT_RUN, DesignRulesError
 from .footprint_box import footprint_box, shape_points
 from .kicad_files import KiCadFileError, load_board
@@ -69,8 +69,36 @@ def _signed(angle: float) -> float:
     return turned - 360.0 if turned > 180.0 else turned
 
 
+#: How many numbers a node of this tag starts with. The parsers this module shares read a
+#: missing or misspelt one as 0, which here would be an answer.
+_NUMBERS = {"at": 2, "xy": 2, "start": 2, "mid": 2, "end": 2, "center": 2, "width": 1, "size": 1}
+
+
+def _check_numbers(root: list) -> None:
+    """Raise ``ValueError`` on a position or a size in ``root`` that is not in numbers."""
+    todo = [root]
+    while todo:
+        node = todo.pop()
+        if sexpr.tag_of(node) == "generated":    # a tuning pattern: ``(end (xy …))``, not read
+            continue
+        need = _NUMBERS.get(sexpr.tag_of(node), 0)
+        if need and (len(node) <= need
+                     or not all(isinstance(v, (int, float)) for v in node[1:need + 1])):
+            msg = f"({' '.join(str(sexpr._sym(v) or v) for v in node[:4])}) is not in numbers"
+            raise ValueError(msg)
+        todo.extend(c for c in node if isinstance(c, list))
+
+
+def _wanted(node: list, tag: str) -> list:
+    found = sexpr.first(node, tag)
+    if found is None:
+        msg = f"the {sexpr.tag_of(node)} {_id(node)} has no ({tag} …)"
+        raise ValueError(msg)
+    return found
+
+
 def _point(node: list, tag: str) -> list[float]:
-    x, y = _xy(sexpr.first(node, tag)) or (0.0, 0.0)
+    _tag, x, y, *_rest = _wanted(node, tag)
     return [_mm(x), _mm(y)]
 
 
@@ -90,6 +118,7 @@ class _BoardFile:
             msg = (f"{path.name} was saved by a KiCad older than 6.0 (format {version}): "
                    "open it in a current KiCad, save it, and pass the saved file")
             raise ValueError(msg)
+        _check_numbers(self.root)
         self.names: dict[str, str] = {}          # F.SilkS -> the name the user sees
         self.copper: list[str] = []
         for row in (sexpr.first(self.root, "layers") or [])[1:]:
@@ -128,8 +157,8 @@ class _BoardFile:
                 "id": _id(node), "net": self.net_of(node),
                 "layer": layer, "layer_id": LAYER_IDS.get(layer),
                 "start_mm": _point(node, "start"), "end_mm": _point(node, "end"),
-                "width_nm": _nm(sexpr.value_of(node, "width", 0)),
-                "width_mm": _mm(sexpr.value_of(node, "width", 0)),
+                "width_nm": _nm(_wanted(node, "width")[1]),
+                "width_mm": _mm(_wanted(node, "width")[1]),
                 "kind": "segment",
             }
             if sexpr.tag_of(node) == "arc":
@@ -142,11 +171,12 @@ class _BoardFile:
     def vias(self) -> Iterator[dict]:
         for node in self.items("via"):
             span = _layers_of(node) or ["F.Cu", "B.Cu"]
+            drill = sexpr.value_of(node, "drill")     # KiCad leaves out one it has no size for
             yield {
                 "id": _id(node), "net": self.net_of(node),
                 "position_mm": _point(node, "at"),
-                "diameter_nm": _nm(sexpr.value_of(node, "size", 0)),
-                "drill_diameter_nm": _nm(sexpr.value_of(node, "drill", 0)),
+                "diameter_nm": _nm(_wanted(node, "size")[1]),
+                "drill_diameter_nm": None if drill is None else _nm(drill),
                 "layer_from": api_name(span[0]), "layer_to": api_name(span[-1]),
             }
 

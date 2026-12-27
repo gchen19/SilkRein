@@ -277,6 +277,47 @@ def test_a_position_that_is_no_number_is_refused(tmp_path, ask):
     assert not got["ok"] and "b.kicad_pcb cannot be read" in got["reason"]
 
 
+TRACK = '(segment (start 1 1) (end 5 1) (width 0.2) (layer "F.Cu") (net 1) (uuid "t"))'
+VIA = '(via (at 5 1) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu") (net 1) (uuid "v"))'
+EDGE = '(gr_line (start 0 0) (end 9 0) (layer "Edge.Cuts") (uuid "e"))'
+POUR = _zone(_square(0, 9), _square(0, 9))
+
+
+@pytest.mark.parametrize("ask", QUESTIONS.values(), ids=QUESTIONS)
+@pytest.mark.parametrize(("item", "old", "new"), [
+    (TRACK, "(start 1 1)", "(start one 1)"), (TRACK, "(end 5 1)", "(end 5)"),
+    (TRACK, "(width 0.2)", "(width wide)"), (VIA, "(at 5 1)", '(at 5 "1")'),
+    (VIA, "(size 0.6)", "(size)"), (EDGE, "(end 9 0)", "(end 9 x)"),
+    (POUR, "(xy 9 0)", "(xy 9 O)"),
+])
+def test_a_number_that_is_none_is_refused_not_read_as_zero(tmp_path, ask, item, old, new):
+    assert old in item
+    assert ask(pcb_path=_board(tmp_path, _part("R1", "1 1", _pad()), item))["ok"]
+    bad = _board(tmp_path, _part("R1", "1 1", _pad()), item.replace(old, new, 1))
+    got = ask(pcb_path=bad)
+    assert not got["ok"] and "is not in numbers" in got["reason"], got
+
+
+@pytest.mark.parametrize("ask", [QUESTIONS["describe_net"], QUESTIONS["describe_region"]])
+@pytest.mark.parametrize(("item", "gone"), [
+    (TRACK, "(start 1 1)"), (TRACK, "(width 0.2)"), (VIA, "(at 5 1)"), (VIA, "(size 0.6)")])
+def test_a_missing_position_or_size_is_refused(tmp_path, ask, item, gone):
+    got = ask(pcb_path=_board(tmp_path, item.replace(gone, "")))
+    assert not got["ok"] and f"has no {gone.split()[0]} " in got["reason"], got
+
+
+def test_a_tuning_pattern_writes_its_ends_in_another_way(tmp_path):
+    pattern = '(generated (uuid "g") (type tuning_pattern) (end (xy 5 1)) (origin (xy 1 1)))'
+    pcb = _board(tmp_path, TRACK, pattern)
+    assert queries.describe_net("SIG", pcb_path=pcb)["metrics"]["track_length_mm"] == 4
+
+
+def test_a_via_without_a_drill_has_no_drill_size(tmp_path):
+    pcb = _board(tmp_path, VIA.replace("(drill 0.3)", ""))
+    (via,) = queries.describe_net("SIG", pcb_path=pcb)["vias"]
+    assert (via["diameter_nm"], via["drill_diameter_nm"]) == (600_000, None)
+
+
 @pytest.mark.parametrize(("name", "ask"), QUESTIONS.items(), ids=QUESTIONS)
 def test_without_kicad_the_refusal_names_the_file_way(name, ask):
     got = ask()
