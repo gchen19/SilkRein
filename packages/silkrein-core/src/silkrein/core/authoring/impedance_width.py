@@ -282,10 +282,12 @@ def solve_impedance_widths(board: BoardSpec, *,
     from .board_spec_impedance import _CI_TOLERANCE_PCT
     from .board_spec_mask import analysis_stack
     from .board_spec_rules import _base_stackup, resolve_design_rules
+    from .wide_track import wide_target_warnings
 
     stackup = [replace(layer) for layer in _base_stackup(board)]
     stack = analysis_stack(board, stackup)
-    floor, source = width_floor(board, design_rules or resolve_design_rules(board))
+    rules = design_rules or resolve_design_rules(board)
+    floor, source = width_floor(board, rules)
     targets: list[dict] = []
     seen: set[str] = set()
     for rec in _records(board):
@@ -304,6 +306,7 @@ def solve_impedance_widths(board: BoardSpec, *,
 
     held = _held_stackup(board)
     warnings = [w for rec in targets for w in _warnings_for(rec, _CI_TOLERANCE_PCT)]
+    warnings += wide_target_warnings(targets, rules.default_track_width_mm, board.layers)
     if targets and not held["published"]:
         warnings.append(
             f"impedance widths were solved on a stackup that is not one "
