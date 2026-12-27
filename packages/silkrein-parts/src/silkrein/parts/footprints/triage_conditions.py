@@ -19,9 +19,10 @@ when its condition includes the whole of the project's range. With a
 within its tolerance, will do. Few pairs have a harder direction that can be relied
 on (``more_covers``, ``less_covers``): a dropout or an output swing at more current
 than the project draws, a MOSFET's on-resistance at less gate drive and its gate
-charge at more are upper limits for the project's own. Everything else must be given
-where it is used; a bandwidth or a current at a lower supply says nothing of a higher
-one, nor the reverse.
+charge at more, and what an op-amp or a comparator draws per channel at a higher supply
+(#927), are upper limits for the project's own. Everything else must be given where it is
+used; a bandwidth at a lower supply says nothing of a higher one, nor the reverse, and
+neither does a regulator's supply current.
 """
 from __future__ import annotations
 
@@ -107,7 +108,10 @@ RULES = (
     Rule("supply", ("supply", "input_voltage"), ("vs", "vin"),
          _ERRORS | _SUPPLIED_LOSS | {"output_current", "switch_current_limit",
                                      "propagation_delay"},
-         _ERRORS | _SUPPLIED_LOSS | {"propagation_delay"}),
+         _ERRORS | _SUPPLIED_LOSS | {"propagation_delay"},
+         # An amplifier draws no less at a higher supply (#927). Not so for a regulator,
+         # which can draw more near dropout, nor for a converter at no load.
+         more_covers=frozenset({"quiescent_current_per_channel"})),
     # A fixed part has one output voltage, so its listing need not repeat it; for an
     # adjustable one Asked.open says that a value must.
     Rule("output voltage", ("output_voltage",), ("vout",),

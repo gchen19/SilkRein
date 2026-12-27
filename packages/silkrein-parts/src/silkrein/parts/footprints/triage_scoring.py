@@ -368,8 +368,9 @@ def _compared(a: dict, b: dict, attrs: list[str]) -> tuple[list[str], list[str],
     better, worse, unknown = [], [], []
     for name, x, y in zip(attrs, a["axes"], b["axes"], strict=True):
         if (x["basis"] is None) != (y["basis"] is None):
-            who = _mpn((a if x["basis"] is None else b)["entry"]) or "?"
-            unknown.append(f"{name} unknown for {who}")
+            row, cell = (a, x) if x["basis"] is None else (b, y)
+            unknown.append(f"{name} {cell.get('note', 'unknown')} for "
+                           f"{_mpn(row['entry']) or '?'}")
         elif x["basis"] is None:
             continue
         elif x["basis"] > y["basis"]:
