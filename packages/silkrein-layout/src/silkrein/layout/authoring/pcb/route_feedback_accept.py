@@ -129,10 +129,10 @@ def _who(error: dict) -> str:
 
 
 def placement_errors(violations: list[dict], board: Path, *, routed: bool = True) -> Errors:
-    """The errors among DRC's ``violations`` that the placement alone makes, counted by kind and by who is in
-    them: a part, or anything a part carries, is in it, and nothing that the router laid. No
-    kind is left out. One that a move cannot change (a ring too thin, a courtyard that does not
-    close) is there as often before a move as after it.
+    """The errors among DRC's ``violations`` that the placement alone makes, counted by kind and
+    by who is in them: a part, or anything a part carries, is in it, and nothing that the router
+    laid. No kind is left out. One that a move cannot change (a ring too thin, a courtyard that
+    does not close) is there as often before a move as after it.
 
     ``board`` is the board before the route: copper whose uuid it holds was there already.
     ``routed=False``: they are of ``board`` itself, where the router has laid nothing. On
