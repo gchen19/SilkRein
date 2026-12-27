@@ -72,15 +72,27 @@ def _signed(angle: float) -> float:
 #: How many numbers a node of this tag starts with. The parsers this module shares read a
 #: missing or misspelt one as 0, which here would be an answer.
 _NUMBERS = {"at": 2, "xy": 2, "start": 2, "mid": 2, "end": 2, "center": 2, "width": 1, "size": 1}
+#: What KiCad always writes in a node of this tag, for the same reason. ``arc`` has no width
+#: here: a zone's outline holds arcs too.
+_PARTS = {"footprint": ("layer", "at"), "pad": ("at", "size"), "via": ("at", "size"),
+          "segment": ("start", "end", "width"), "arc": ("start", "mid", "end"),
+          "polygon": ("pts",), "filled_polygon": ("pts",),
+          **{f"{owner}_{shape}": parts for owner in ("gr", "fp") for shape, parts in (
+              ("line", ("start", "end")), ("rect", ("start", "end")),
+              ("arc", ("start", "mid", "end")), ("circle", ("center", "end")),
+              ("poly", ("pts",)), ("curve", ("pts",)))}}
 
 
 def _check_numbers(root: list) -> None:
-    """Raise ``ValueError`` on a position or a size in ``root`` that is not in numbers."""
+    """Raise ``ValueError`` on a position or a size in ``root`` that is missing or not in
+    numbers."""
     todo = [root]
     while todo:
         node = todo.pop()
         if sexpr.tag_of(node) == "generated":    # a tuning pattern: ``(end (xy …))``, not read
             continue
+        for part in _PARTS.get(sexpr.tag_of(node), ()):
+            _wanted(node, part)
         need = _NUMBERS.get(sexpr.tag_of(node), 0)
         if need and (len(node) <= need
                      or not all(isinstance(v, (int, float)) for v in node[1:need + 1])):

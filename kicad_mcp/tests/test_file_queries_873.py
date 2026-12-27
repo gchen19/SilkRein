@@ -298,11 +298,20 @@ def test_a_number_that_is_none_is_refused_not_read_as_zero(tmp_path, ask, item, 
     assert not got["ok"] and "is not in numbers" in got["reason"], got
 
 
-@pytest.mark.parametrize("ask", [QUESTIONS["describe_net"], QUESTIONS["describe_region"]])
+ARC = '(arc (start 0 0) (mid 1 1) (end 2 0) (width 0.3) (layer "F.Cu") (net 1) (uuid "c"))'
+HOLE = '(gr_circle (center 5 5) (end 6 5) (layer "Edge.Cuts") (uuid "h"))'
+PART = _part("R1", "1 1", _pad())
+
+
+@pytest.mark.parametrize("ask", QUESTIONS.values(), ids=QUESTIONS)
 @pytest.mark.parametrize(("item", "gone"), [
-    (TRACK, "(start 1 1)"), (TRACK, "(width 0.2)"), (VIA, "(at 5 1)"), (VIA, "(size 0.6)")])
+    (TRACK, "(start 1 1)"), (TRACK, "(width 0.2)"), (ARC, "(mid 1 1)"),
+    (VIA, "(at 5 1)"), (VIA, "(size 0.6)"),
+    (PART, "(at 1 1)"), (PART, '(layer "F.Cu")'), (PART, "(at 0 0)"), (PART, "(size 4 1)"),
+    (EDGE, "(end 9 0)"), (HOLE, "(center 5 5)")])
 def test_a_missing_position_or_size_is_refused(tmp_path, ask, item, gone):
-    got = ask(pcb_path=_board(tmp_path, item.replace(gone, "")))
+    assert gone in item
+    got = ask(pcb_path=_board(tmp_path, item.replace(gone, "", 1)))
     assert not got["ok"] and f"has no {gone.split()[0]} " in got["reason"], got
 
 
