@@ -143,7 +143,8 @@ def test_a_sub_one_volt_rail_is_not_ground(net, ground):
     assert bool(_GROUND_RE.match(net)) is ground
 
 
-@pytest.mark.parametrize("pintype", ["output", "bidirectional", "tri_state"])
+@pytest.mark.parametrize("pintype", ["output", "bidirectional", "tri_state",
+                                     "open_collector", "open_emitter"])
 def test_an_internal_pull_does_not_beat_a_part_that_drives_the_net(pintype):
     """#986: GPIO0 on another chip's output is whatever that output says at reset."""
     rep = _check("ESP32", "IO0", f"U2.4 Y {pintype}")

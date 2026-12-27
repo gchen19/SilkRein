@@ -166,8 +166,11 @@ def _rail_level(graph: NetGraph, net: str, ref: str) -> str | None:
     return HIGH if supply or _STRAP_RAIL_RE.match(bare) else None
 
 
-#: pin types that set a net's level against a weak pull
-_DRIVES = frozenset({"output", "bidirectional", "tri_state", "power_out"})
+#: pin types that set a net's level against a weak pull. An open-collector output can
+#: only pull one way, but that way may be the one the internal pull works against. A
+#: ``power_out`` pin seldom gets here: ``_rail_level`` reads its net as a supply first.
+_DRIVES = frozenset({"output", "bidirectional", "tri_state", "open_collector",
+                     "open_emitter", "power_out"})
 
 
 class _Holds:
