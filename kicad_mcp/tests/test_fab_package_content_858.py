@@ -426,3 +426,19 @@ def test_the_command_line_reads_the_list_of_the_check_not_the_standing_one(gap, 
     res = {"ok": True, "checks": [check], "not_compared": [*gap, gc.STANDING],
            "warnings": [], "errors": []}
     assert judge("diff_gerbers_vs_pcb", res)[0] == word
+
+
+def test_a_cut_short_silkscreen_fails_even_when_its_text_varies(tmp_path, monkeypatch):
+    """A date or a named font excuses a silkscreen that DIFFERS, never one with no end."""
+    from silkrein.fab import gerber_content as gc
+    path, plotted = tmp_path / "b-F_Silkscreen.gto", tmp_path / "plot" / "b-F_Silkscreen.gto"
+    plotted.parent.mkdir()
+    for f in (path, plotted):
+        f.write_text("stub")
+    monkeypatch.setattr(gc, "gerber_files", lambda d: ([("F.SilkS", plotted)], []))
+    monkeypatch.setattr(gc, "compare_layer", lambda *a: {
+        "problem": gc.CUT_SHORT, "objects": {"file": 4, "board": 9}})
+    got = gc._compare_all([("F.SilkS", path)], plotted.parent, (0, 0),
+                          '(gr_text "${CURRENT_DATE}")')
+    assert [d["problem"] for d in got["differs"]] == [gc.CUT_SHORT]
+    assert got["gaps"] == []

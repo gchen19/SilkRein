@@ -370,7 +370,7 @@ def _compare_all(files, plot_dir: Path, shift, text: str) -> dict:
             continue
         row = compare_layer(layer, path, plotted[layer], shift)
         varies = _VARIES.search(text) if layer.endswith(".SilkS") else None
-        if row.get("objects", {}).get("file") and varies:
+        if row.get("objects", {}).get("file") and varies and row.get("problem") != CUT_SHORT:
             row = {"not_judged": f"the plot differs, and the board's text has {varies[0]}, "
                                  "which another day or computer draws differently"}
         if "not_judged" in row:
