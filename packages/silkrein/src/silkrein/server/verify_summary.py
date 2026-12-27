@@ -327,6 +327,7 @@ def legibility(sch: Path | None, *, legacy: bool = False) -> dict:
     kinds: dict[str, Counter] = {"lethal": Counter(), "hard": Counter()}
     rows: list[dict] = []
     scored: dict[str, dict] = {}
+    plain = 0
     start = time.monotonic()
     for sheet in sheets:
         path = sch.parent / sheet
@@ -344,6 +345,7 @@ def legibility(sch: Path | None, *, legacy: bool = False) -> dict:
             skipped[sheet] = str(rep.get("error", "not scored"))[:300]
             continue
         scored[sheet] = {t: rep["summary"][t] for t in kinds}
+        plain += sum(v["kind"] == "inter_net_wire_crossing" for v in rep["violations"]["soft"])
         for tier, count in kinds.items():
             found = rep["violations"][tier]
             count.update(v["kind"] for v in found)
@@ -355,6 +357,8 @@ def legibility(sch: Path | None, *, legacy: bool = False) -> dict:
     out = {"status": status, **totals,
            "kinds": {t: dict(c.most_common()) for t, c in kinds.items() if c},
            "lens": LENS, "sheets_scored": len(scored)}
+    if plain:       # #966: on a sheet drawn by the drafting rules; no finding
+        out["plain_crossings"] = plain
     if rows:
         out["worst"] = sorted(rows, key=lambda r: r["tier"] != "lethal")[:WORST_ROWS]
         if len(sheets) > 1:

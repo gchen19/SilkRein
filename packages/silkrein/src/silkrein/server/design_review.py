@@ -167,7 +167,8 @@ def _legibility(r: Review) -> dict:
         return {"status": got["status"], **{k: got[k] for k in ("reason", "error")
                                              if k in got}}
     out = _row(got["lethal"] + got["hard"], got.get("worst"),
-               lethal=got["lethal"], hard=got["hard"])
+               lethal=got["lethal"], hard=got["hard"],
+               **{k: got[k] for k in ("plain_crossings",) if k in got})
     return with_gaps(out, (got.get("not_scored") or {}).items(),
                      done=got["sheets_scored"], noun="sheets",
                      nothing="no sheet could be scored")

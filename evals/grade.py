@@ -525,12 +525,16 @@ def grade_legibility(sch: Path, rubric: dict) -> dict:
 
     Only ``sch`` itself is scored, not its sub-sheets, so a sheet with no part on
     it fails: an empty sheet has no defect because it has no drawing.
+
+    On a sheet the rule layout drew (the lock beside it says so) a plain crossing of
+    two wires counts as soft, by the owner's decision (#966).
     """
     from kicad_mcp.authoring.sch_gd.verification.corpus_render import diagnose
+    from silkrein.schematic.authoring.sch.plain_crossing import drawn_by_rule
 
     # spec=None: the agent's schematic has no CircuitSpec to check critical
     # attachments against, so that one detector family stays quiet here.
-    diag = diagnose(sch, None)
+    diag = diagnose(sch, None, plain_crossing_soft=drawn_by_rule(sch))
     lethal, hard, soft, cosmetic = diag["lex"]
     kinds: dict[str, int] = {}
     for v in diag["violations"]:
