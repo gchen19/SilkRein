@@ -137,12 +137,14 @@ def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None,
 RESCUE_WEIGHS_FOLD_CANDIDATES = True
 
 
-def _swept_out() -> bool:
+def _swept_out(clocked: str | None = None) -> bool:
     """SR-3114: has the running selection refused a candidate for its work bound?
-    #498: or has an open build deadline stopped it, or #619 the caller?"""
+    #498: or has an open build deadline stopped it, or #619 the caller? ``clocked`` (#960)
+    names a stage whose builds no other check stands before: the clock is read for it."""
     sweep = work_bound.sweep()
     return (bool(sweep is not None and sweep.hit)
-            or build_deadline.interrupted("lever_search"))
+            or (build_deadline.stop(clocked) if clocked is not None
+                else build_deadline.interrupted("lever_search")))
 
 
 def _cleanest_fold_candidate(ctx, spec, chosen, pool):
@@ -489,7 +491,7 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
     chosen = _open_lanes.rescue(
         ctx, chosen, built=built,
         build=lambda combo: _budgeted_build(spec, circuit, combo, key, budget),
-        stop=lambda: (budget is not None and budget.exhausted) or _swept_out())
+        stop=lambda: (budget is not None and budget.exhausted) or _swept_out("open_lanes"))
 
     # --- wires win over port names (SR-3378) ----------------------------------
     # Only now, after the repairs that cost no name: a closure the rescue built

@@ -200,6 +200,16 @@ def shipped_prod_lex(spec, combo, res=None):
     return val
 
 
+def no_time_to_compare(spec, *combos) -> bool:
+    """Has a deadline no room left to build the sheets ``combos`` ship (#960)? Those already
+    read cost nothing. False when no deadline is open."""
+    if not build_deadline.timed():
+        return False
+    unread = {k for k in (_key(spec, c) for c in combos)
+              if k[0] is None or k not in SHIPPED_LEX_CACHE}
+    return build_deadline.no_room_to_ship(unread)
+
+
 def shipped_lethal_holds(spec, cand_combo, chosen_combo) -> bool:
     """SR-2841 — the per-step twin of the whole-pick floors: does the sheet
     ``cand_combo`` SHIPS carry no more LETHALs than the one ``chosen_combo``
@@ -222,7 +232,10 @@ def shipped_lethal_holds(spec, cand_combo, chosen_combo) -> bool:
     sheet that ships is LETHAL-free and better than ``{}``'s in every lens.
 
     A veto, so an unmeasurable side HOLDS (returns True): a harness error must
-    not turn into a pick change (the SR-770 floor's ``is not False`` posture)."""
+    not turn into a pick change (the SR-770 floor's ``is not False`` posture). No time to
+    measure (#960) is not that: the candidate is declined, as by any check past a deadline."""
+    if no_time_to_compare(spec, cand_combo, chosen_combo):
+        return False
     c = shipped_diag_lex(spec, cand_combo)
     h = shipped_diag_lex(spec, chosen_combo)
     return c is None or h is None or c[0] <= h[0]
