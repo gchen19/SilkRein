@@ -1,0 +1,13 @@
+{
+ "nets": 109,
+ "not_signal": {
+  "+3V0": "power",
+  "+3V0_Display": "power",
+  "+5V": "power",
+  "+BATT": "power",
+  "+VDC": "power",
+  "+VSYS": "power",
+  "GND": "ground",
+  "VBUS": "power"
+ }
+}

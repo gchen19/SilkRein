@@ -27,6 +27,7 @@ from silkrein.analysis.analysis.supply_domains import (
     pin_candidates,
     tightest_assignment,
 )
+from silkrein.analysis.analysis.uncompared_parts import not_assessed
 
 # --- algorithm C: floating control-pin check ---
 
@@ -165,6 +166,9 @@ def check_voltage_mismatch(graph: NetGraph, *, pin_limits=None,
     The result then also holds ``datasheet_pins`` (the pins decided),
     ``datasheet_skipped``, ``datasheet_problems`` and ``datasheet_warnings`` (tables
     not confirmed for a part, or matching none: neither decides a pin).
+
+    ``not_assessed`` (#853) lists each part none of whose supply rails has a known
+    voltage, with the nets it shares with another powered part: they were not compared.
 
     Known limitations (see LIMITATIONS.md):
       - Without a table, a part's I/O domain is read from its supply-pin NAMES. A part with
@@ -307,6 +311,7 @@ def check_voltage_mismatch(graph: NetGraph, *, pin_limits=None,
         "warnings": warnings,
         "undecided": undecided,
         "protection_parts_excluded": excluded,
+        "not_assessed": not_assessed(graph, domain_of, left_out=protection, decided=by_table),
         **table_report,
     }
 

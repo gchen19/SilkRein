@@ -205,11 +205,14 @@ def _undecided_reason(unsure: list[dict]) -> str:
 
 def _voltage(b: _Board) -> dict:
     from silkrein.analysis.analysis import check_voltage_mismatch
+    from silkrein.analysis.analysis.uncompared_parts import reason as uncompared
     rails = supplied_parts(b.graph)
+    rep = check_voltage_mismatch(b.graph)
+    unknown = rep["not_assessed"]
     if len(rails) < 2:
         return _not_assessed(f"{len(rails)} part(s) with a supply pin on a rail of known "
-                             "voltage; two are needed to compare")
-    rep = check_voltage_mismatch(b.graph)
+                             "voltage; two are needed to compare"
+                             + (f". {uncompared(unknown)}" if unknown else ""))
     unsure, real = rep["undecided"], rep["violations"]
     rows = [{**_pick(v, "net", "gap_v"),
              "domains": {f"{d['voltage_v']:g}V": sorted({e["ref"] for e in d["endpoints"]})
@@ -221,8 +224,11 @@ def _voltage(b: _Board) -> dict:
     if unsure:
         out["undecided"] = len(unsure)
         out["reason"] = _undecided_reason(unsure)
-        if not real:
-            out["status"] = PARTLY
+    if unknown:
+        out["not_compared_parts"] = [r["ref"] for r in unknown][:_ROW_NAMES]
+        out["reason"] = "; ".join(filter(None, (out.get("reason"), uncompared(unknown))))
+    if (unsure or unknown) and not real:
+        out["status"] = PARTLY
     return out
 
 
