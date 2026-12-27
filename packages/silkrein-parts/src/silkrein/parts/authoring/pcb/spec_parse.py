@@ -580,6 +580,15 @@ def _parse_net_endpoints(
     return driver_str, consumers_list
 
 
+def _two_nets_reason(ref: str, pad: str) -> str:
+    """What is wrong when ``(ref, pad)`` is on two nets, and what to do about it."""
+    if pad:
+        return ("One physical pad carries exactly one net; wiring both would short them. "
+                "Pick one.")
+    return (f"These pins of {ref} have no number, so nothing says which one is on which net "
+            "(#911). Give the pins of its symbol numbers and name them here.")
+
+
 def _parse_net_nodes(
     *,
     n,
@@ -606,9 +615,8 @@ def _parse_net_nodes(
         if owner != n["name"] and not allow_pad_conflicts:
             msg = (
                 f"nets[{i}].nodes[{j}]: pad {ref}.{pad} is declared on "
-                f"two different nets — {owner!r} and {n['name']!r}. One "
-                f"physical pad carries exactly one net; wiring both "
-                f"would short them. Pick one."
+                f"two different nets — {owner!r} and {n['name']!r}. "
+                f"{_two_nets_reason(ref, pad)}"
             )
             raise ValueError(msg)
         nodes.append((ref, pad))

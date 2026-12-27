@@ -22,6 +22,7 @@ result carries it, so a wrong spec is never returned as a plain success.
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from collections.abc import Iterable
 from pathlib import Path
 
 from silkrein.core import sexpr
@@ -105,6 +106,46 @@ def kicad_nets(nl: ET.Element) -> dict[str, frozenset]:
     return nets
 
 
+def pins_on_two_nets(nets: Iterable[tuple[str, Iterable[tuple[str, str, str]]]]) -> list[dict]:
+    """The pins a spec cannot tell apart, of ``(net name, [(ref, pin number, pin name)])``.
+
+    A spec names a pin by (reference, number). Where a symbol gives several pins one number,
+    or none, and they sit on different nets, that key is on all of those nets and which pin
+    is on which is gone (#911): exchanging two of them gives the same spec. One row per such
+    key: ``{ref, pin, on: [{net, pin_name}]}``, the pin names being all that still tells
+    them apart."""
+    where: dict[tuple[str, str], set[tuple[str, str]]] = {}
+    for net, nodes in nets:
+        for ref, pin, name in nodes:
+            where.setdefault((ref, pin), set()).add((net, name))
+    return [{"ref": ref, "pin": pin,
+             "on": [{"net": n, "pin_name": name} for n, name in sorted(on)]}
+            for (ref, pin), on in sorted(where.items()) if len({n for n, _ in on}) > 1]
+
+
+def _netlist_pins(nl: ET.Element) -> list[tuple[str, list[tuple[str, str, str]]]]:
+    """:func:`pins_on_two_nets`' input from KiCad's netlist; power symbols dropped. KiCad
+    writes a ``pinfunction`` as ``<name>_<number>``, so ``SCL_`` for a pin with no number."""
+    return [(net.get("name") or f"<code {net.get('code')}>",
+             [(str(n.get("ref")), str(n.get("pin")),
+               (n.get("pinfunction") or "").removesuffix(f"_{n.get('pin')}"))
+              for n in net.findall("node") if not str(n.get("ref")).startswith("#")])
+            for net in nl.findall(".//nets/net")]
+
+
+def pin_number_warnings(ambiguous: list[dict]) -> list[str]:
+    """One warning per key of :func:`pins_on_two_nets`: the part, its nets, and the cure."""
+    out = []
+    for row in ambiguous:
+        on = ", ".join(f"{o['pin_name'] or '(no name)'} on {o['net']}" for o in row["on"])
+        what = (f"pins numbered {row['pin']!r}" if row["pin"] else "pins with no number")
+        out.append(f"{row['ref']}: its symbol has several {what}, on different nets ({on}). A "
+                   "spec names a pin by its number, so this one does NOT say which pin is on "
+                   "which net. Give each pin of the symbol its own number in KiCad and read "
+                   "the schematic again")
+    return out
+
+
 def _fmt(pins) -> list[str]:
     return [f"{r}.{p}" for r, p in sorted(pins)[:SAMPLE]]
 
@@ -119,9 +160,13 @@ def netlist_check(spec: dict, nl: ET.Element) -> dict:
     * ``spec_shorts`` — a spec net holding pins of two or more KiCad nets;
     * ``spec_opens`` — a KiCad net whose pins sit on two or more spec nets;
     * ``pins_missing`` — pins of a KiCad net the spec puts on no net;
-    * ``pins_unknown`` — spec pins KiCad's netlist does not have.
+    * ``pins_unknown`` — spec pins KiCad's netlist does not have;
+    * ``ambiguous_pins`` — (reference, number) keys on two or more KiCad nets, all of them
+      listed in ``ambiguous`` (:func:`pins_on_two_nets`). Both sides of the comparison have
+      then lost which pin is meant, so equal partitions prove nothing (#911).
 
-    ``exact`` is true only when the parts agree and the partitions are equal.
+    ``exact`` is true only when the parts agree, the partitions are equal and no pin is
+    ambiguous.
     """
     k_refs = {str(c.get("ref")) for c in nl.findall(".//components/comp")
               if not str(c.get("ref")).startswith("#")}
@@ -162,8 +207,10 @@ def netlist_check(spec: dict, nl: ET.Element) -> dict:
     known = {pin for pins in k_all.values() for pin in pins}
     unknown = {p for pins in snets.values() for p in pins} - known
     parts_exact = s_refs == k_refs and not dup
+    ambiguous = pins_on_two_nets(_netlist_pins(nl))
+    nets_exact = kset == sset and not ambiguous
     return {
-        "exact": parts_exact and kset == sset,
+        "exact": parts_exact and nets_exact,
         "parts": {
             "exact": parts_exact, "kicad": len(k_refs), "spec": len(s_refs),
             "missing_in_spec": len(k_refs - s_refs),
@@ -173,13 +220,14 @@ def netlist_check(spec: dict, nl: ET.Element) -> dict:
             "duplicate_refs": len(dup), "duplicate_sample": sorted(dup)[:SAMPLE],
         },
         "nets": {
-            "exact": kset == sset, "kicad": len(kset), "spec": len(sset),
+            "exact": nets_exact, "kicad": len(kset), "spec": len(sset),
             "identical": len(kset & sset),
             "spec_shorts": len(shorts), "shorts_sample": shorts[:SAMPLE],
             "spec_opens": len(opens), "opens_sample": opens[:SAMPLE],
             "pins_missing": len(missing), "pins_missing_sample": _fmt(missing),
             "pins_unknown": len(unknown), "pins_unknown_sample": _fmt(unknown),
             "pins_on_two_spec_nets": twice,
+            "ambiguous_pins": len(ambiguous), "ambiguous": ambiguous,
         },
     }
 
@@ -416,13 +464,16 @@ def sch_to_spec(sch_path: Path | str, *, nets_from: str = "kicad", hierarchy: bo
     warnings += root_sheet_warnings(spec.get("parts") or [])
     if nl is None:
         report = {"checked": False, "reason": oracle_reason}
+        warnings += pin_number_warnings(pins_on_two_nets(
+            (n["name"], [(str(r), str(p), "") for r, p in n["nodes"]]) for n in spec["nets"]))
         if nets_from == "drawing":
             warnings.append("the nets were read from the drawing and NOT compared with "
                             f"KiCad's netlist ({oracle_reason})")
     else:
         report = {"checked": True, **netlist_check(spec, nl)}
-        if not report["exact"]:
-            n = report["nets"]
+        n = report["nets"]
+        warnings += pin_number_warnings(n["ambiguous"])
+        if not (report["parts"]["exact"] and n["identical"] == n["kicad"] == n["spec"]):
             warnings.append(
                 f"the spec does not match KiCad's netlist: {n['spec_shorts']} spec net(s) "
                 f"join separate KiCad nets, {n['spec_opens']} KiCad net(s) are split, "
