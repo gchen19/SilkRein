@@ -294,55 +294,45 @@ def analyze_pdn_tool(
     out_png: str | bool | None = None,
     check_convergence: bool | None = None,
 ) -> dict:
-    """Phase 7b — DC voltage-drop analysis for one power net.
+    """DC voltage-drop analysis for one power net.
 
     ``load`` is ``{"net", "source": {"ref", "pad"}, "sinks": [{"ref", "pad",
     "current_a"}, ...], "rail_voltage_v", "max_drop_pct"}``. ``source`` is
-    optional — when omitted, the analyzer auto-resolves from Phase 12a's
-    regulator tree (regulator output pin producing the rail, the rail's pad of
-    a converter's inductor, or first connector / battery pad on external rails
-    that is no sink). A sink that is the source pad itself is not judged:
+    optional: by default the regulator output that makes the rail, the rail's
+    pad of a converter's inductor, or on an external rail the first connector /
+    battery pad that is no sink. A sink that is the source pad is not judged:
     ``within_budget`` / ``all_within_budget`` null, named in ``not_checked``.
 
-    ``discover`` (SR-653) is the alternative to naming sinks: pass
-    ``{"net_pattern": "(?i)^/?\\+?3v3$", "total_current_a": 0.5}`` and the
-    rail's load pads are found, with the stated total split across them.
+    ``discover``, instead of ``load``, finds the rail's load pads and splits the
+    stated total: ``{"net_pattern": "(?i)^/?\\+?3v3$", "total_current_a": 0.5}``.
     Keys: ``net_pattern`` (a net's exact name wins, else regex ``re.search``;
     ``pattern_mode: "regex"`` forces regex), ``total_current_a`` **or**
-    ``per_load_current_a``, optional
-    ``current_hints`` (``{refdes-or-value regex: amps}``), ``strategy``
-    (``"consumers"``, the default — every pad whose schematic pin is
-    ``power_in``, so bypass caps / inductors / sense resistors / test points /
-    the regulator output are excluded; or
-    ``"worst_case_pad"`` — inject the whole current at the single
-    highest-resistance pad on the rail, a worst-case probe that cannot be
-    vacuous on a routed rail), ``distribution`` (``"per_component"`` default,
+    ``per_load_current_a``, optional ``current_hints``
+    (``{refdes-or-value regex: amps}``), ``strategy``
+    (``"consumers"``, the default: every pad whose schematic pin is
+    ``power_in``; or ``"worst_case_pad"``: the whole current at the rail's
+    highest-resistance pad), ``distribution`` (``"per_component"`` default,
     or ``"per_pad"``), ``include_refs`` / ``exclude_refs``, ``rail_voltage_v``,
-    ``max_drop_pct``. The result gains a ``discovery`` block listing every pad
-    on the rail with its role and the reason. A pattern matching no net, a rail
-    with no load pad, or a load with no current is a **loud error**. Exactly
-    one of ``load`` / ``discover``.
+    ``max_drop_pct``. ``discovery`` lists every pad on the rail with its role and
+    the reason. No matching net, no load pad or no current is an **error**.
 
-    Returns per-sink resistance/V_drop/power, a worst-case summary, and an
-    ``all_within_budget`` flag. With ``include_zones`` (default) the filled
-    pours are meshed at ``zone_resolution_mm``, halved until the answer settles
-    within 5 %: ``mesh.convergence`` says how far it still
-    moved (``check_convergence``: ``True`` refines past 25k nodes, ``False``
-    never). ``thermal_relief`` gives a terminal's spokes. Copper per layer is
+    Returns per-sink resistance / drop / power, the worst, ``all_within_budget``.
+    With ``include_zones`` the filled pours are meshed at ``zone_resolution_mm``,
+    halved until the answer settles within 5 %: ``mesh.convergence`` says how far
+    it still moved (``check_convergence``: ``True`` refines past 25k nodes, ``False``
+    never). ``thermal_relief``: a terminal's spokes. Copper per layer is
     the board stackup's unless ``copper_thickness_m`` (``stackup_source``).
 
     ``not_included``: ``["ground return"]``, the drop on the way back, unless
     ``load`` (or ``discover``) names a ``return_net`` (``"GND"``). It is then
-    solved too and the budget is judged on the sum: ``return_drop_mv`` and
+    solved too and the budget judged on the sum: ``return_drop_mv`` and
     ``loop_drop_mv`` per sink, ``return_path``. ``return_pad`` on a sink or on
     ``source`` names its pad there (default: the part's largest).
 
-    With ``coupled`` (opt-in), all sinks draw their real current in one
-    simultaneous nodal solve, so each sink's reported drop includes the IR
-    induced by other sinks sharing the same copper (each sink also gains
-    ``self_voltage_drop_mv`` + ``coupling_mv``).
+    ``coupled``: all sinks draw at once, so a sink's drop includes what the
+    others cause in shared copper (``self_voltage_drop_mv`` + ``coupling_mv``).
 
-    ``out_png`` (#241): ``True`` (renders/pcb/…) or a path draws the drop
+    ``out_png``: ``True`` (renders/pcb/…) or a path draws the drop
     heatmap; ``png`` on the result.
     """
     solve = {"copper_thickness_m": copper_thickness_m, "via_resistance_ohm": via_resistance_ohm,
@@ -367,19 +357,17 @@ def analyze_all_power_rails_tool(
     max_rows: int = 0,
     check_convergence: bool | None = None,
 ) -> dict:
-    """Phase 7b — batch analyze_pdn across every rail in ``currents``.
+    """DC voltage drop (``analyze_pdn_tool``) of every rail in ``currents``.
 
     ``currents`` maps rail name to a list of ``{ref, pad, current_a}`` sink
-    dicts. The source pad for each rail is auto-resolved from Phase 12a's
-    regulator tree. Rail voltage is inferred from the net name (e.g.
-    ``+3V3`` → 3.3 V, ``VBUS`` → 5.0 V) unless overridden via
-    ``rail_voltages``; one nothing states has a drop and a null verdict
+    dicts. Each rail's source pad is resolved from the regulator tree. Rail
+    voltage is inferred from the net name (e.g. ``+3V3`` → 3.3 V, ``VBUS`` →
+    5.0 V) unless overridden via ``rail_voltages``; one nothing states has a drop and a null verdict
     (``not_checked``). ``coupled`` runs each rail's sinks through a single
     simultaneous nodal solve; ``check_convergence`` and each rail's ``mesh``
     block are ``analyze_pdn_tool``'s.
 
-    ``discover`` (SR-653) adds auto-discovered rails for callers who know a net
-    pattern and a current but not the board's refdes/pad names — either one
+    ``discover`` finds the rails and pads from a net pattern and a current: one
     spec (``{"net_pattern": …, "total_current_a": …}``) or
     ``{"rails": [spec, …]}`` with shared defaults. Keys are those of
     ``analyze_pdn_tool``'s ``discover``; unlike ``currents``, one spec can
@@ -387,8 +375,7 @@ def analyze_all_power_rails_tool(
     Discovery failures land as ``ok: False`` rail entries so
     ``all_within_budget`` goes False instead of a rail silently disappearing.
     ``currents`` wins on any net both reach. What was found (pads, sinks, load
-    components) is in ``discovery[].rails[]``, one entry per ``net`` (#165: no
-    longer repeated under each ``rails[]`` entry).
+    components) is in ``discovery[].rails[]``, one entry per ``net``.
 
     Returns ``{ok, pcb, rails: [per-rail report], all_within_budget (null when a
     sink was not judged: ``not_checked``), worst: {net, ref, pad,
@@ -397,7 +384,7 @@ def analyze_all_power_rails_tool(
     ``not_included`` names the ground return: no rail's budget counts it here
     (``analyze_pdn_tool`` with ``return_net`` does).
 
-    ``max_rows`` (#165, default 0 = complete): ``> 0`` cuts ``rails[].paths``,
+    ``max_rows`` (default 0 = complete): ``> 0`` cuts ``rails[].paths``,
     each ``path_segments`` and the discovered ``pads`` to that many rows, names
     what was cut in ``truncated`` / ``omitted``, and writes the complete result
     to ``<board stem>.pdn.json`` (``full_report``). ``worst`` is never cut.
@@ -426,20 +413,17 @@ def check_ampacity_tool(
     include_vias: bool = True,
     via_plating_um: float = 25.0,
 ) -> dict:
-    """Phase 7b — IPC-2221 current-carrying-capacity (ampacity) check of a
-    net's TRACES AND VIAS.
+    """IPC-2221 current-carrying-capacity (ampacity) check of a net's
+    TRACES AND VIAS.
 
     Two current models, mixable: ``net_currents`` (``{net: current_a}``)
-    conservatively pushes the full net current through every segment (grouped by
-    layer+width with counts) and every via; ``loads`` (``{net: {source,
-    sinks}}``, the ``analyze_pdn`` shape) uses a coupled nodal solve for the real
-    per-segment and per-via current, so a shared trunk is checked at the summed
-    current and a leaf at its own (reported as a per-net ``hot_segments`` list).
-    A net in both uses ``loads``. Each segment's temperature rise comes from its
-    width + copper weight + layer (outer F.Cu/B.Cu cool better than inner);
-    over-budget entries report the minimum width to meet
-    ``allowed_temp_rise_c``. Copper weight per layer is read
-    off the board's stackup (``stackup_source`` is ``"board"``, or
+    conservatively puts the full current in every segment (grouped by
+    layer+width) and every via; ``loads`` (``{net: {source, sinks}}``, the
+    ``analyze_pdn`` shape) solves the real current of each, so a shared trunk is
+    checked at the summed current and a leaf at its own (per-net
+    ``hot_segments``). A net in both uses ``loads``. Over-budget entries report
+    the minimum width to meet ``allowed_temp_rise_c``. Copper weight per layer is
+    read off the board's stackup (``stackup_source`` is ``"board"``, or
     ``"assumed_default"`` for a board with none: the emitter's default stack);
     ``copper_thickness_m`` / ``inner_copper_thickness_m`` override outer / inner
     layers.

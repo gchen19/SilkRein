@@ -85,17 +85,16 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     ``project_path``: the project folder, or its .kicad_pro, .kicad_sch or .kicad_pcb.
 
     ``bring_up``: boot straps, boot sequence, power cycles, floating control
-    pins, voltage mismatches; each with a ``status``, counts, up to 3 ``worst`` rows
-    and the ``tool`` with the full result. ``not_assessed`` = nothing recognised to
-    check (pins resolve by NAME), not a pass. ``legibility``: LETHAL / HARD counts
-    and kinds over every sheet, as ``score_schematic`` with ``lens="eyeball"``.
+    pins, voltage mismatches; each with ``status``, counts, ``worst`` rows
+    and the ``tool`` with the full result. ``not_assessed`` = nothing recognised
+    to check (pins resolve by NAME), not a pass. ``legibility``: LETHAL / HARD
+    counts and kinds over all sheets, as ``score_schematic``, ``lens="eyeball"``.
     Neither changes the ERC / DRC verdict.
 
-    ``max_rows`` (default 5): each violation / unconnected list is cut to
-    that many rows; ``report.counts`` has the totals (by type, severity, net),
-    ``truncated`` / ``omitted`` name what was cut, ``full_report`` the kicad-cli
-    JSON files with every row. ``max_rows=0``: both reports complete. Count
-    with ``counts``, never ``len()`` of a cut list.
+    ``max_rows`` (default 5): rows kept of each violation / unconnected list
+    (``max_rows=0``: all). Count with ``report.counts`` (by type, severity, net),
+    never ``len()`` of a cut list. ``truncated`` / ``omitted`` name what was cut,
+    ``full_report`` the kicad-cli JSON files with every row.
 
     ``erc_completeness``: KiCad calls ``multiple_net_names`` a *warning*, but a
     declared net was discarded, a short. ``errors`` = KiCad's own PLUS every
@@ -103,18 +102,18 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     ``project_*``, there and in ``drc``: checks or rules the project set
     to ignore or warning: never a pass (``clean`` false).
 
-    A KiCad 5 project (``.pro`` / legacy ``.sch``, or a board beside one): kicad-cli
-    10 links none of its symbols, so ERC sees only wires.
+    A KiCad 5 project (``.pro`` / ``.sch``, or a board beside one): kicad-cli
+    links no symbol, so ERC sees only wires.
     ``erc_completeness.legacy_schematic``: which violations are import artifacts;
     ``trustworthy: false``: the ERC proves nothing. DRC skips
-    ``--schematic-parity`` there (``drc.parity_skipped``).
+    schematic parity there (``drc.parity_skipped``).
 
     A board with no ``.kicad_pro`` is not graded: ``drc`` is ``{ok: false,
     error: "detached_board", reason}``. Make one with ``ensure_project_file``, or
-    pass ``allow_builtin_rules=True`` to grade under KiCad's built-in rules.
-    A ``.kicad_dru`` KiCad does not load is refused too (``error:
-    "rules_file_not_loaded"``; ``reason`` has the line): KiCad drops the whole file in
-    silence. ``drc.design_rules.dru_warnings``: rules naming a net or class not on the board.
+    ``allow_builtin_rules=True`` grades under KiCad's built-in rules.
+    A ``.kicad_dru`` KiCad would silently drop is refused too (``error:
+    "rules_file_not_loaded"``; ``reason`` has the line).
+    ``drc.design_rules.dru_warnings``: rules naming a net or class not on the board.
     ``design_records``: the project's index, if it has one.
     """
     # Distinguish "the path doesn't exist" from "the project has no schematic":
