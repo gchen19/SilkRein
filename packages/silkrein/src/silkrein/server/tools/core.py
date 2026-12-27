@@ -82,7 +82,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     """Run ERC on the schematic and DRC on the PCB, and summarise the bring-up
     checks and the sheet's legibility.
 
-    ``project_path``: the .kicad_pro, .kicad_sch or .kicad_pcb.
+    ``project_path``: the project folder, or its .kicad_pro, .kicad_sch or .kicad_pcb.
 
     ``bring_up``: boot straps, boot sequence, power cycles, floating control
     pins, voltage mismatches; each with a ``status``, counts, up to 3 ``worst`` rows
@@ -260,6 +260,8 @@ def export(
     ``fab_profile`` (a ``list_fab_profiles`` key) that fab's floors.
     """
     kinds = kinds or ["gerbers", "drill", "step", "pcb_pdf", "bom", "netlist", "sch_pdf"]
+    if not Path(project_path).exists():
+        return {"ok": False, "reason": f"path does not exist: {project_path}"}
     sch, pcb = _resolve_sch_pcb(project_path)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)

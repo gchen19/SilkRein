@@ -55,7 +55,7 @@ from .workspace import ENV_VAR, confine, workspace_root
 
 __all__ = [
     "BINARY", "ENV_VAR", "FRAGMENT", "NAME_ARG_NAMES", "NAME_OR_PATH", "PATH",
-    "PATH_ARG_NAMES", "URL", "Rule", "classify", "confine", "guard_kwargs",
+    "PATH_ARG_NAMES", "URL", "Rule", "classify", "confine", "each_text", "guard_kwargs",
     "rules_for", "workspace_root",
 ]
 
@@ -308,6 +308,11 @@ def _walk_each(val: Any, rest: tuple, fn: Callable[[str], str]) -> Any:
     if isinstance(val, dict):
         return {k: _walk(v, rest, fn) for k, v in val.items()}
     return val
+
+
+def each_text(val: Any, at: tuple, fn: Callable[[str], str]) -> Any:
+    """``val`` with ``fn`` applied to every non-empty string a rule's ``at`` selects."""
+    return _walk(val, at, fn)
 
 
 def guard_kwargs(kwargs: dict, tool: str | None = None) -> None:

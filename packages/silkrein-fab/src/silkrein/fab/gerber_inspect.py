@@ -7,8 +7,8 @@ P&P + BOM + ``manifest.json``); this module reads one back:
   Excellon drill) into a structured summary an agent can reason about: copper
   layer count, board-outline bbox, per-layer aperture list + object counts +
   approximate copper area, and a drill hit/size histogram.
-* :func:`render_gerbers` — rasterize per-layer + composite PNGs under the
-  ``render-outputs`` convention (``renders/gerber/<date>/<label>/``), mirroring
+* :func:`render_gerbers` — rasterize per-layer + composite PNGs into
+  ``renders/gerber/<date>/<label>/`` beside the fab package, mirroring
   ``scripts/review_board.py`` for fab output.
 * :func:`diff_gerbers_vs_pcb` — sanity-diff the exported copper against the
   routed ``.kicad_pcb`` (layer set, board outline, drill count) plus an optional
@@ -1109,6 +1109,20 @@ class GerberRender:
         }
 
 
+def _render_root(d: Path) -> Path:
+    """The folder whose ``renders/`` takes the pictures of the gerbers in ``d``: the one
+    the fab package lies in, so that nothing is added to the package itself, nor to the
+    installed tool (#844). Under a workspace root, the nearest one that is inside it."""
+    from silkrein.core.workspace import workspace_root
+
+    d = d.resolve()
+    in_package = d.name == "gerbers" and ((d.parent / "drill").is_dir()
+                                          or (d.parent / "manifest.json").is_file())
+    limit = workspace_root()
+    return next((root for root in ((d.parent.parent, d.parent) if in_package else (d.parent,))
+                 if limit is None or root.is_relative_to(limit)), d)
+
+
 def render_gerbers(
     directory: str | Path,
     label: Optional[str] = None,
@@ -1118,8 +1132,9 @@ def render_gerbers(
 ) -> GerberRender:
     """Rasterize per-layer + composite PNGs of an exported gerber folder.
 
-    Writes to ``renders/gerber/<YYYY-MM-DD>/<label>/`` (the ``render-outputs``
-    convention) with an ``INDEX.md`` embedding every image. ``label`` defaults to
+    Writes to ``<root>/renders/gerber/<YYYY-MM-DD>/<label>/`` with an ``INDEX.md``
+    embedding every image; ``root`` defaults to the folder the fab package lies in
+    (:func:`_render_root`). ``label`` defaults to
     the folder name. Mirrors ``scripts/review_board.py`` but renders straight
     from gerbers (no ``.kicad_pcb`` needed), so an exported bundle can be
     eyeballed on its own.
@@ -1145,7 +1160,7 @@ def render_gerbers(
 
     stack = _open_stack(d)
     warnings.extend(_layer_map_notes(stack))
-    out_dir = category_render_dir("gerber", label, root=root)
+    out_dir = category_render_dir("gerber", label, root=root or _render_root(d))
     stem = label
 
     def _save(fig, name) -> str:

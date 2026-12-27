@@ -29,8 +29,10 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from silkrein.core import inflight as _inflight
 from silkrein.core.cli import KiCadCliNotFoundError, LazyKiCadCli
+from silkrein.core.kicad_files import KiCadFileError
 from silkrein.server import call_log as _call_log
 from silkrein.server import engine_names as _engine_names
+from silkrein.server import kicad_inputs as _kicad_inputs
 from silkrein.server import server_provenance as _provenance
 from silkrein.server import undeclared_args as _undeclared
 
@@ -82,6 +84,10 @@ def _tool_error_result(exc: Exception) -> dict:
         out = detached_board_result(None, exc)
         out["reason"] = _sanitize_message(out["reason"])
         return {**out, "error_type": "input"}
+    if isinstance(exc, KiCadFileError):
+        # #844: a file of the wrong kind, or one that cannot be read
+        return {"ok": False, "error_type": "input", "reason": _sanitize_message(str(exc)),
+                **{k: _sanitize_message(v) for k, v in exc.fields().items()}}
     if isinstance(exc, KiCadCliNotFoundError):
         # SR-3332 — not a bad argument: the machine has no kicad-cli. Say so by
         # name, so the caller stops retrying with other paths.
@@ -331,6 +337,8 @@ def _offloaded_wrapper(mcp_obj: FastMCP, fn, name: str,
     heartbeat (SR-2191), and the audit log (SR-527). ``tool_name`` is the name it
     is registered under, when that is not the body's ``__name__``."""
     tool_name = tool_name or name
+    body = _kicad_inputs.checked(fn, name)      # #844: in the worker thread
+
     @functools.wraps(fn)
     async def wrapped(*args, **kwargs):
         log = _call_log.ACTIVE
@@ -340,7 +348,7 @@ def _offloaded_wrapper(mcp_obj: FastMCP, fn, name: str,
             try:
                 _guard_path_kwargs(kwargs, name)
                 result = await _offload_with_heartbeat(
-                    mcp_obj, fn, args, kwargs, token)
+                    mcp_obj, body, args, kwargs, token)
                 # SR-2202: a cancel that landed between the thread finishing
                 # and this task resuming is pending on the task; yield once
                 # so it raises HERE, not inside the SDK's ``respond()``.
@@ -406,6 +414,9 @@ def _install_structured_errors(mcp_obj: FastMCP) -> None:
     ``server_staleness`` warning when this server's code is far behind
     ``origin/main`` or its checkout moved since start; a no-op otherwise.
 
+    #844: an argument that names a KiCad file of the wrong kind, or one that is empty
+    or cut off, is refused before the body reads it (:mod:`.kicad_inputs`).
+
     #656: a call with an argument the tool does not declare is refused by name
     before any of this runs (:mod:`.undeclared_args`).
     """
@@ -426,6 +437,7 @@ def _install_structured_errors(mcp_obj: FastMCP) -> None:
                     raised = None
                     try:
                         _guard_path_kwargs(kwargs, name)
+                        _kicad_inputs.check(kwargs, name)
                         result = await fn(*args, **kwargs)
                     except Exception as exc:  # noqa: BLE001 — structured surface
                         raised = exc
@@ -445,6 +457,7 @@ def _install_structured_errors(mcp_obj: FastMCP) -> None:
                     raised = None
                     try:
                         _guard_path_kwargs(kwargs, name)
+                        _kicad_inputs.check(kwargs, name)
                         result = fn(*args, **kwargs)
                     except Exception as exc:  # noqa: BLE001 — structured surface
                         raised = exc

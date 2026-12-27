@@ -38,6 +38,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from silkrein.core.kicad_files import nothing_placed
 from silkrein.core.run_report import require_report
 from silkrein.server import design_review_rows as rows_
 from silkrein.server import verify_summary as vs
@@ -78,6 +79,10 @@ def _no_pcb(r: Review) -> dict | None:
     return None if r.pcb else _na("no PCB found")
 
 
+#: the ``error`` of a tool that found nothing to judge; its row did not run
+_NOTHING = "nothing_checked"
+
+
 def _need_routed(r: Review) -> dict | None:
     if not r.pcb:
         return _na("no PCB found")
@@ -116,6 +121,8 @@ def _drc(r: Review) -> dict:
     rows = _by_type(errors + parity)
     if unconnected:
         rows.insert(0, {"type": "unconnected_items", "count": unconnected})
+    if not rows and nothing_placed(r.pcb):
+        return _na("the board has no footprint, track, via or zone")
     return with_ignored(_row(len(errors) + len(parity) + unconnected, rows,
                              errors=len(errors), unconnected=unconnected,
                              parity=len(parity)), rep, r.pcb)
@@ -182,6 +189,8 @@ def _fab_profile(r: Review) -> dict:
     if not r.pcb:
         return _na("no PCB found")
     got = validate_against_fab(routed_pcb=str(r.pcb), fab_profile=r.fab_profile)
+    if got.get("error") == _NOTHING:
+        return _na(got["reason"])
     if got.get("error"):
         return {"status": FAILED, "error": _short(got.get("reason") or got["error"])}
     rows = [{"rule": v.get("rule"), "message": _short(v.get("message"))}
@@ -195,6 +204,8 @@ def _dft(r: Review) -> dict:
     if (miss := _no_pcb(r)) is not None:
         return miss
     got = dft_coverage(str(r.pcb), fab_profile=r.fab_profile)
+    if got.get("error") == _NOTHING:
+        return _na("the board has no net to give a test point")
     if got.get("error"):
         return {"status": FAILED, "error": _short(got.get("reason") or got["error"])}
     dark = got.get("must_cover_uncovered") or []

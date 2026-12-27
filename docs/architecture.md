@@ -1925,7 +1925,7 @@ It runs stages in this order:
 - `diff_gerbers_vs_pcb` checks the copper-layer set, outline against Edge.Cuts, the drill
   count per plating and size, each hole's position (`F/drill_positions.py`) and the manifest SHA
   cross-check.
-- `render_gerbers` writes PNGs under `renders/gerber/<date>/<label>/` and has no fallback.
+- `render_gerbers` writes PNGs under `renders/gerber/<date>/<label>/` beside the fab package and has no fallback.
 
 **C. Copper.**
 - `copper_balance.copper_balance_report` (SR-2594) rasterizes each layer's copper on a grid

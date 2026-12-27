@@ -132,6 +132,8 @@ def _refused(r: dict) -> Verdict | None:
     if not (r.get("error") or r.get("reason")) or tool_rules.said(_GRADED, r):
         return None
     why = str(r.get("reason") or r["error"])
+    if r.get("error") == "nothing_checked":     # #844: it ran, and there was nothing to judge
+        return "INCOMPLETE", why, GAP
     near = r.get("did_you_mean")
     if near:
         why += f" Closest: {', '.join(n for names in near.values() for n in names)}."
