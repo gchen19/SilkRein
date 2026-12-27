@@ -3391,6 +3391,15 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 - **A charger's charging current is not modelled**: its dissipation is never
   judged and its input current has to be stated. A part with several outputs gets
   no output-current or dissipation verdict.
+- **The feedback divider (#867) needs the reference voltage** from
+  `regulators.<ref>.v_ref` or a `feedback_voltage` row of the saved datasheet table;
+  without it only a broken divider (open pin, no leg to ground or to the output, a leg on
+  another rail) is a finding. Allowed: 5 % of the rail's voltage. The pin is found by name
+  (FB, VFB, ADJ, VSENSE); an output set by a SET or RSEL resistor, a strap or I2C is not
+  judged. A divider with an active part on it is `not_assessed`.
+- **A buck is budgeted on the rail behind its inductor (#867).** Its own VCC / VREG pin
+  is in `internal_supplies` when only capacitors and resistors are on it. A stated load
+  no row used is in `unused_loads`, which does not change `status`.
 - **Without `theta_ja_c_per_w` the package's typical value from the power
   synthesis table is used** (SOT-23-5, SOT-89, SOT-223, TO-252, TO-263, by
   footprint name) and the source says so; any other package is `not_assessed`.

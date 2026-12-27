@@ -43,7 +43,8 @@ def analyze_power_tree(
     ambient_c: float = 50.0,
 ) -> dict:
     """Extract the power distribution tree from the schematic and check each
-    regulator against its load: rated output current, dropout, dissipation.
+    regulator against its load (rated output current, dropout, dissipation) and
+    its feedback divider against the rail's voltage.
 
     Returns ``rails``, ``regulators``, external ``sources``, a mermaid
     ``flowchart TD``, and ``rail_budget``: ``{status, regulators, findings,
@@ -53,14 +54,15 @@ def analyze_power_tree(
 
     * ``loads`` in amps: ``{"U1": 0.05}``, ``{"U1": {"+3V3": 0.05, "+1V8":
       0.01}}`` for a part on several rails, ``{"+3V3": 0.2}`` for a rail's
-      total. A part left out is unknown, not zero: the sum can then prove an
-      overload but not a pass. A regulator's input current follows from its
-      own load.
+      total. A load that no regulator row used is in ``unused_loads``. A part
+      left out is unknown, not zero: the sum can then prove an overload but
+      not a pass. A regulator's input current follows from its own load.
     * ``rail_voltages``: ``{"+VSYS": 3.8}``, or ``{"+BATT": [3.0, 4.2]}`` where
       the minimum matters (dropout) or the maximum (heat).
     * ``regulators``: ``{"U4": {"i_out_max_a": 0.5, "dropout_v": 0.3,
       "theta_ja_c_per_w": 60}}``; also ``efficiency`` (0-1),
-      ``on_resistance_ohm``, ``quiescent_a``, ``t_junction_max_c``,
+      ``on_resistance_ohm``, ``quiescent_a``, ``t_junction_max_c``, ``v_ref``
+      (the voltage its feedback pin is held at),
       ``topology`` (linear | switcher | load_switch), ``input_rail``.
     * ``electrical_characteristics_dir``: tables saved by
       ``save_electrical_characteristics``, for what ``regulators`` leaves out.

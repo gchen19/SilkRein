@@ -30,6 +30,11 @@ voltage at the load (the definition of dropout voltage in any LDO datasheet).
 ``T_j`` over the maximum (125 C unless stated) is an error; over it only with
 ``theta_JA`` raised by the synthesis' 0.70 derating (``junction_c``), a warning.
 
+**Feedback**, a regulator with a feedback pin: the voltage its divider sets with the
+reference voltage, within 5 % of the rail's (:mod:`.rail_budget_feedback`, #867).
+``output_v_source`` says where ``output_v`` is from: the ``rail name``, the ``spec``,
+``stated``, or the ``divider`` for a rail nobody gives a voltage.
+
 What is never assumed
     A current nobody stated is **not zero**. The part is named and the sum becomes a
     lower bound: it can prove an overload, never a pass. The same holds for a limit, a
@@ -63,6 +68,7 @@ from silkrein.authoring.authoring.power_synth_policy import (
     junction_c,
 )
 from silkrein.authoring.authoring.power_synth_stages import _max_drop, _pre_window
+from silkrein.authoring.authoring.rail_budget_feedback import Feedback, take_divider_voltages
 from silkrein.authoring.authoring.rail_budget_limits import (
     Limits,
     Span,
@@ -81,7 +87,7 @@ from silkrein.parts.extraction.electrical_characteristics import load_ec_dir
 
 FINDINGS, NO_FINDINGS, PARTLY, NOT_ASSESSED, NOT_APPLICABLE = (
     "findings", "no_findings", "partly_assessed", "not_assessed", "not_applicable")
-_CHECKS = ("output_current", "dropout", "dissipation")
+_CHECKS = ("output_current", "dropout", "dissipation", "feedback")
 
 
 @dataclass
@@ -135,6 +141,8 @@ class _Budget:
         self.part_loads: dict[tuple[str, str], float] = {}
         self._loads: dict[str, Load] = {}
         self._open: list[str] = []
+        self._asked: set[str] = set()                       # rails whose load a row used
+        self.stated: list[tuple[str, str, float]] = []      # (loads key, rail, amps)
         self._read_loads(loads)
 
     # -- stated loads --------------------------------------------------------
@@ -153,14 +161,18 @@ class _Budget:
                         raise ValueError(msg)
                     self.part_loads[at] = self.part_loads.get(at, 0.0) + number(
                         f"{where}[{net!r}]", amps, zero=True)
+                    self.stated.append((key, at[1], float(amps)))
             elif key in parts:
-                self.part_loads[key, self._only_rail(key, where)] = number(where, value, zero=True)
+                rail = self._only_rail(key, where)
+                self.part_loads[key, rail] = number(where, value, zero=True)
+                self.stated.append((key, rail, float(value)))
             elif key in rail_of:
                 rail = rail_of[key]
                 if rail in self.totals:
                     msg = f"{where}: the total of {rail} is already given under another net"
                     raise ValueError(msg)
                 self.totals[rail] = number(where, value, zero=True)
+                self.stated.append((key, rail, float(value)))
             else:
                 msg = f"{where}: no part or net of that name"
                 raise ValueError(msg)
@@ -183,12 +195,23 @@ class _Budget:
             raise ValueError(msg)
         return on[0]
 
+    def unused_loads(self) -> list[dict]:
+        """The stated currents that no row above used: they are on a rail that no
+        regulator found here feeds, and on none that such a rail feeds."""
+        return [{"load": key, "rail": rail, "amps": amps,
+                 "reason": f"{amps:g} A on {rail} was used by no regulator check "
+                           f"(no regulator is known to feed {rail})"}
+                for key, rail, amps in self.stated if amps and rail not in self._asked]
+
     # -- voltages ------------------------------------------------------------
+    def stated_window(self, rail: str) -> list[float] | None:
+        stated = [w for n, w in self.volts.window.items() if self.rails.rail_of[n] == rail]
+        return [min(w[0] for w in stated), max(w[1] for w in stated)] if stated else None
+
     def window(self, rail: str) -> list[float] | None:
         """The rail's lowest and highest voltage, where somebody vouches for them."""
-        stated = [w for n, w in self.volts.window.items() if self.rails.rail_of[n] == rail]
-        if stated:
-            return [min(w[0] for w in stated), max(w[1] for w in stated)]
+        if stated := self.stated_window(rail):
+            return stated
         nominal, makers = self.rails.rails[rail].volts, self.rails.feeding(rail)
         if nominal is not None and makers and all(
                 m.topology in (LINEAR, SWITCHER) for m in makers):
@@ -198,6 +221,7 @@ class _Budget:
     # -- loads ---------------------------------------------------------------
     def load(self, rail: str) -> Load:
         """The current the rail delivers."""
+        self._asked.add(rail)
         if rail in self._loads:
             return self._loads[rail]
         if rail in self._open:
@@ -485,12 +509,16 @@ class _Budget:
             "ref": reg.ref, "value": reg.value, "topology": reg.topology,
             "topology_basis": reg.topology_basis, "input_rail": reg.input,
             "output_rail": rail, "output_v": self.rails.rails[rail].volts,
+            "output_v_source": self.rails.rails[rail].source,
+            **({"internal_supplies": reg.internal} if reg.internal else {}),
             "loads": {k: _amps(v) for k, v in load.parts.items()},
             "loads_at_most": {k: _amps(v) for k, v in load.bounded.items()},
             "not_counted": load.not_counted, "assumptions": load.assumed,
             "output_current": self.check_current(reg, rail, load),
             "dropout": self.check_dropout(reg, rail, load),
-            "dissipation": self.check_dissipation(reg, rail, load)}
+            "dissipation": self.check_dissipation(reg, rail, load),
+            "feedback": Feedback(self.rails, reg, rail).check(
+                self.limits[reg.ref].reference(), self.stated_window(rail))}
 
 
 def _collect(rows: list[dict]) -> tuple[list[dict], list[dict], int]:
@@ -530,7 +558,8 @@ def check_rail_budget(
     part on several rails, or ``{"+3V3": 0.2}`` for a rail's total. ``rail_voltages``:
     ``{"+VSYS": 3.8}`` or ``{"+BATT": [3.0, 4.2]}``. ``regulators``: ``{"U4": {...}}`` with
     any of ``i_out_max_a``, ``dropout_v``, ``on_resistance_ohm``, ``efficiency`` (0-1),
-    ``quiescent_a``, ``theta_ja_c_per_w``, ``t_junction_max_c``, ``topology`` (``linear``,
+    ``quiescent_a``, ``theta_ja_c_per_w``, ``t_junction_max_c``, ``v_ref`` (the voltage
+    its feedback pin is held at), ``topology`` (``linear``,
     ``switcher``, ``load_switch``) and ``input_rail``; what is left out is read from the
     part's table in ``electrical_characteristics_dir``. The formulas, their source and what
     is never assumed are in the module's docstring.
@@ -538,7 +567,8 @@ def check_rail_budget(
     ``status`` is ``findings``, ``partly_assessed``, ``not_assessed`` or ``no_findings``
     (every check of every regulator ran and passed). A ``rail_voltages`` name that is no
     net is listed in ``unmatched_rail_voltages`` and otherwise ignored, as the other checks
-    do. Raises ``ValueError`` on any other input that names nothing on the sheet, and on one
+    do; a load on a rail that no regulator here feeds is listed in ``unused_loads``.
+    Raises ``ValueError`` on any other input that names nothing on the sheet, and on one
     that is no usable number.
     """
     if isinstance(ambient_c, bool) or not isinstance(ambient_c, (int, float)) \
@@ -556,6 +586,7 @@ def check_rail_budget(
                         if electrical_characteristics_dir else ([], []))
     limits = {ref: Limits(graph.components[ref], settings.get(ref, {}), tables)
               for ref in rails.regs}
+    take_divider_voltages(rails, {ref: lim.reference() for ref, lim in limits.items()})
     budget = _Budget(rails, loads or {}, volts, limits, float(ambient_c))
     rows = [budget.row(reg, rail) for reg in rails.regs.values() for rail in reg.outputs]
     findings, not_assessed, passed = _collect(rows)
@@ -564,6 +595,8 @@ def check_rail_budget(
            "not_a_rail_source": rails.skipped, "table_problems": problems}
     if volts.unmatched:
         out["unmatched_rail_voltages"] = volts.unmatched
+    if unused := budget.unused_loads():
+        out["unused_loads"] = unused
     if not rows:
         out["reason"] = "no regulator recognised by part number or symbol library"
     return out
