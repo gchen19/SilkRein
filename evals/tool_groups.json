@@ -322,6 +322,8 @@
         "repair_planes",
         "routability_diagnostics",
         "route_diff_pairs",
+        "route_guide",
+        "route_in_corridor",
         "route_length_matched",
         "route_planes",
         "route_through_waypoints",
