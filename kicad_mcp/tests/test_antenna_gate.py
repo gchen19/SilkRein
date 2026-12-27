@@ -539,7 +539,8 @@ def _sweep_result(z_of, f0, *, health_verdict="decayed", healthy=True,
                                           "im": list(z.imag)},
             "engine_health": {"parsed": True, "verdict": health_verdict,
                               "healthy": healthy},
-            "timestep_budget": budget, "mesh": {"estimated_cells": 1},
+            "timestep_budget": budget,
+            "mesh": {"estimated_cells": 1, "vias": {"one_line_wide": []}},
             "warnings": [], "sim_path": "/x"}
 
 

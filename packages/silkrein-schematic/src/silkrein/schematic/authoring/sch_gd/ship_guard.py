@@ -34,7 +34,7 @@ and moving their lens is a different issue.
 """
 from __future__ import annotations
 
-from . import search_stops
+from . import build_deadline, search_stops
 
 #: The lex tiers the guard compares — ``(lethal, hard)``. A HARD-tier floor, not
 #: a whole-lex re-ranker: the soft/cosmetic tiers are what the production lex
@@ -341,7 +341,8 @@ def rescued_base_lex(spec, *, metered=False):
         return SHIPPED_LEX_CACHE[key]
     base_combo, base_res = post_rescue(spec, {}, metered=metered)
     val = shipped_diag_lex(spec, base_combo, base_res)
-    if key[1] is not None:
+    # #941: a ladder cut short in here is the metered question, not this one
+    if key[1] is not None and (metered or not build_deadline.cut_short()):
         SHIPPED_LEX_CACHE[key] = val
         SHIPPED_LEX_CACHE[("rescued_base_combo", *key[1:])] = dict(base_combo)
     return val
@@ -373,8 +374,10 @@ def guard_fires(spec, combo, *, metered=False) -> bool:
         PICK_INK_LEX[_key(spec, combo)] = shipped_ink_lex(spec, shipped_combo, res)
         PICK_PROD_LEX[_key(spec, combo)] = shipped_prod_lex(spec, shipped_combo, res)
     slot = guard_handoff_key(spec, combo)
-    if not fired and records is not None and slot is not None:
-        _RESCUE_COMBO_CACHE[slot] = (dict(shipped_combo), list(records))
+    # #941: a ladder a build deadline cut inside the guard is not a complete answer
+    if (not fired and records is not None and slot is not None
+            and not build_deadline.cut_short()):
+        build_deadline.keep(_RESCUE_COMBO_CACHE, slot, (dict(shipped_combo), list(records)))
     return fired
 
 

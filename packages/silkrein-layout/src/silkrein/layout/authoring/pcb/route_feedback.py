@@ -34,6 +34,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Optional
 
+from silkrein.core.authoring.board_record import write_text
 from silkrein.core.drc import carry_project
 from silkrein.core.keepout_zone_flags import shut_during
 from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend, diagnose_routability
@@ -604,7 +605,7 @@ def refine_pcb_by_routability(
         if accepted:
             out_path = Path(out_pcb) if out_pcb else \
                 pcb.with_suffix(".route_refined.kicad_pcb")
-            out_path.write_text(text)
+            write_text(out_path, text)          # noted: the build passes its own board
             carry_project(out_path, pcb)        # SR-3263: not a detached board
 
         return RouteFeedbackResult(

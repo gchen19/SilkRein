@@ -826,7 +826,8 @@ def export_fab_package(
     itself is produced from the bundle alone whenever the board declares
     isolation domains; a board that declares none produces no report at all.
 
-    ``antennas`` (issue SR-767) is the spec's ``rf.antennas`` list, and
+    ``antennas`` (issue SR-767) is the spec's ``rf.antennas`` list
+    (``ref``, ``f0_hz``, ``band_hz``, ``also_bands``), and
     ``antenna_checker`` the check that reads their recorded openEMS verdicts
     (``silkrein.em``'s ``check_antenna_verdicts``; the ``export_fab_package``
     tool passes it). Fab does not import the EM package (SR-3092), so declared

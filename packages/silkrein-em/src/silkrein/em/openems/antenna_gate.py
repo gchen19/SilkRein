@@ -50,12 +50,13 @@ import numpy as np
 from silkrein.analysis.analysis.antenna_rules import antenna_keepout_report
 from silkrein.core.authoring.mask_default import board_bare_warnings
 
-from . import gate_corners, gate_stackup
+from . import gate_bands, gate_corners, gate_stackup, gate_vias
 from .farfield import (
     REAL_DIP_DB,
     _im_z_crossings,
     _resonance_candidates,
 )
+from .gate_bands import band_text as _band_text
 from .gate_run import GateRun, refused_on
 from .ifa_coverage import SWEEP_GAP_MARK, band_coverage, sweep_gap
 from .ifa_real_part import check_parts_model
@@ -395,6 +396,7 @@ def antenna_verdict(
     z_ref_ohm: float = 50.0,
     s11_max_db: float = DEFAULT_S11_MAX_DB,
     resonance_tol_pct: float = DEFAULT_RESONANCE_TOL_PCT,
+    feature_band_hz: list | None = None,
 ) -> dict:
     """Grade a one-port sweep — pure arithmetic, no solver.
 
@@ -405,6 +407,7 @@ def antenna_verdict(
     one, and its ``detuning_pct`` is what a retune corrects; the tolerance
     grades ``nearest_feature``, the feature of any kind closest to f0 (#359),
     so a wide match whose dip is further off than the tolerance still passes.
+    A feature inside ``feature_band_hz`` is on target whatever the tolerance (#924).
     """
     f = np.asarray(freq_hz, dtype=float)
     z = np.asarray(re_z_ohm, dtype=float) + 1j * np.asarray(im_z_ohm,
@@ -460,7 +463,10 @@ def antenna_verdict(
     candidates.sort(key=lambda c: c["f_hz"])
     resonance, nearest = _pick_resonance(candidates, f0_hz)
     if nearest:
-        if 100.0 * abs(nearest["f_hz"] - f0_hz) / f0_hz > resonance_tol_pct:
+        on_target = feature_band_hz and any(
+            feature_band_hz[0] <= c["f_hz"] <= feature_band_hz[1] for c in candidates)
+        if (100.0 * abs(nearest["f_hz"] - f0_hz) / f0_hz > resonance_tol_pct
+                and not on_target):
             other = ("" if nearest["f_hz"] == resonance["f_hz"] else
                      f"; the nearest feature of any kind {_feature_text(nearest)}")
             reasons.append(
@@ -811,6 +817,7 @@ def antenna_gate(
     parts_model: str = "ideal",
     stackup: Any = gate_stackup.BOARD,
     corners: bool = False,
+    also_bands: list | None = None,
     **recipe,
 ) -> dict:
     """Run the whole loop on one antenna and return the verdict.
@@ -839,9 +846,14 @@ def antenna_gate(
     profile's published one (:func:`.gate_stackup.fab_laminate`), solved on a copy of
     the board. ``corners=True`` grades that at the fab's tolerances too
     (:mod:`.gate_corners`); one that fails is a warning, ``passed`` the nominal verdict (#893).
+
+    ``also_bands`` (#924) grades more bands on the same solve (:mod:`.gate_bands`).
     """
     pcb_path = Path(pcb_path)
     band = list(band_hz) if band_hz else default_band_hz(f0_hz)
+    ask = {"f0_hz": f0_hz, "band_hz": band, "s11_max_db": s11_max_db,
+           "resonance_tol_pct": resonance_tol_pct}
+    more = gate_bands.asks(also_bands, ask)
     laminate = gate_stackup.fab_laminate(pcb_path, stackup)
     at_corners = gate_corners.models(pcb_path, laminate) if corners else None
     # `solved` is the file the rules and the solver read the laminate from
@@ -878,6 +890,7 @@ def antenna_gate(
         # SR-3500: a board that declares no mask (KiCad's default thickness with
         # no epsilon_r included) is graded on bare copper, and says so.
         "warnings": [*rules.get("warnings", []), *board_bare_warnings(pcb_path)],
+        **gate_bands.pending(ask, more),
     }
     reasons = _rule_reasons(rules)
     # SR-2442: the port the board was solved at — the synthesizer writes it on
@@ -914,13 +927,13 @@ def antenna_gate(
         return {**report, "ok": False, "stage": "rules", "passed": None,
                 "reasons": reasons, "error": no_port}
 
-    knobs = recipe_for(f0_hz, **recipe)
+    knobs = gate_bands.knobs_for(f0_hz, more, recipe)
     explicit_cell = recipe.get("resolution_mm") is not None
     report["mesh_floor"] = mesh_floor_check(
         knobs["min_gap_mm"], geometry.get("radiator_min_feature_mm"))
     if report["mesh_floor"]["warning"]:
         report["warnings"].append(report["mesh_floor"]["warning"])
-    if short := _set_window(knobs, band, f0_hz, f_min_hz, f_max_hz):
+    if short := gate_bands.set_window(knobs, ask, more, recipe, f_min_hz, f_max_hz):
         return {**report, "ok": False, "stage": "rules", "passed": None,
                 "reasons": reasons, "error": short}
     board_match = _board_match(pcb_path, antenna_ref, matching)
@@ -931,8 +944,7 @@ def antenna_gate(
         signal_layer=signal_layer, ref_layer=ref_layer, explicit_cell=explicit_cell,
         matching=matching, parts_model=parts_model, problems=board_match["problems"],
         radiator_bbox=geometry.get("radiator_bbox"), knobs=knobs, sim_dir=sim_dir,
-        ask={"f0_hz": f0_hz, "band_hz": band, "s11_max_db": s11_max_db,
-             "resonance_tol_pct": resonance_tol_pct})
+        ask=ask, more=more)
     sim, mesh_cell = rig.solve(solved, knobs, sim_dir)
     if not mesh_cell["control"]["passed"]:
         report["warnings"].append(mesh_cell["control"]["note"])
@@ -962,6 +974,7 @@ def antenna_gate(
         "resonance": verdict["resonance"],
         "nearest_feature": verdict["nearest_feature"],
         "candidates": verdict["candidates"],
+        **({"bands": graded["bands"]} if more else {}),
         # SR-2415: which figure this verdict IS. `bare` is the raw port's
         # grade on a matched board, so a reader can tell the two apart.
         "match": "lumped" if lumped else "none",
@@ -988,6 +1001,7 @@ def antenna_gate(
         "caveats": [
             _surroundings_caveat(sim.get("bodies")),
             _loss_caveat(loss_model, *([laminate.entry.name] if laminate else [])),
+            *gate_bands.loss_caveat(loss_model, ask, more, knobs),
             _conductor_caveat(loss_model),
             *_geometry_caveat(loss_model),
             (f"mesh {knobs['resolution_mm']} mm (λ0/{mesh_cell['lambda_over_cell']:g}"
@@ -1022,7 +1036,7 @@ def _corners_and_record(report: dict, rig: GateRun, corners: dict | None, zf: di
         so_far()
     gate_corners.solve(corners, rig.corner, done=so_far,
                        skip="the nominal laminate did not pass" if reasons else None)
-    report["warnings"] += gate_corners.notes(report)
+    report["warnings"] += [*gate_corners.notes(report), *gate_vias.notes(report, rig.pcb_path)]
     record()
 
 
@@ -1279,10 +1293,6 @@ def _recorded_health_misses(v: dict) -> list[str]:
     return misses
 
 
-def _band_text(band) -> str:
-    return f"{min(band) / 1e9:.5g}-{max(band) / 1e9:.5g} GHz"
-
-
 def _same_match(was: list, now: list) -> bool:
     from .ifa_lumped_match import VALUE_TOL_FRAC
     return len(was) == len(now) and all(
@@ -1352,9 +1362,10 @@ def _recorded_notes(v: dict, pcb_path: Path) -> list[str]:
     easy = v.get("passed") and bar is not None and bar > DEFAULT_S11_MAX_DB + 1e-9
     match = (v["match_warnings"] if "match_warnings" in v
              else _board_match(pcb_path, v.get("antenna_ref"), None)["warnings"])
-    return [*gate_corners.notes(v),
+    return [*gate_corners.notes(v), *gate_vias.notes(v, pcb_path),
             *([(f"passed at a bar of {bar:g} dB, easier than the gate's default "
                 f"{DEFAULT_S11_MAX_DB:g} dB")] if easy else []),
+            *gate_bands.easy_bars(v, DEFAULT_S11_MAX_DB), *gate_bands.loss_notes(v),
             *recorded_warnings(v.get("omitted_copper")), *match]
 
 
@@ -1372,8 +1383,13 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
     the spec declares (or that is no band), when its sweep did not span its band, or
     when the match it graded, or none, is not what the board carries. A current
     record's ``warnings`` (an easy bar, copper the solve left out, the match's own,
-    a tolerance corner that failed) do not change ``ok``. A record that such a corner
-    refused, as the gate did for a day, stays ``refused`` until the gate is run again.
+    a tolerance corner that failed, vias solved as thin wires) do not change ``ok``. A
+    record that such a corner refused, as the gate did for a day, stays ``refused`` until
+    the gate is run again.
+
+    #924: an entry may carry ``also_bands``, as the gate takes it; a PASS that did not
+    grade one, or at an easier bar, is ``stale``. An antenna listed once for each of its
+    bands is answered band by band.
     """
     pcb_path = Path(pcb_path)
     sha = pcb_sha256(pcb_path) if pcb_path.exists() else None
@@ -1390,7 +1406,7 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
         ref = a.get("ref")
         f0 = a.get("f0_hz")
         row: dict = {"ref": ref, "f0_hz": f0}
-        v = recorded.get(ref)
+        v = gate_bands.answer_for(recorded.get(ref), a, antennas)
         if not v:
             row["status"] = "missing"
             row["detail"] = ("no recorded verdict — run openems_antenna_gate "
@@ -1427,7 +1443,7 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
                              "rule: " + "; ".join(_recorded_health_misses(v))
                              + " — re-run the gate")
         elif v.get("passed") and (outdated := _recorded_pass_stale(
-                v, a.get("band_hz"), pcb_path)):
+                v, a.get("band_hz"), pcb_path) or gate_bands.pass_stale(v, a)):
             row["status"] = "stale"
             row["detail"] = outdated
         elif v.get("passed"):
@@ -1435,14 +1451,16 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
             bar = (v.get("thresholds") or {}).get("s11_max_db")
             row["detail"] = (f"in-band |S11| max {v.get('s11', {}).get('in_band_max_db')} dB"
                              f"{'' if bar is None else f' (bar {bar:g} dB)'}, "
-                             f"resonance {((v.get('resonance') or {}).get('detuning_pct'))} %")
+                             f"resonance {((v.get('resonance') or {}).get('detuning_pct'))} %"
+                             f"{gate_bands.passed_detail(v)}")
         else:
             row["status"] = "refused"
             row["detail"] = "; ".join(v.get("reasons") or ["refused"])
         if v:
             row["recorded"] = {k: v.get(k) for k in
                                ("passed", "s11", "resonance", "rules",
-                                "recorded_at", "verdict_path", "match")}
+                                "recorded_at", "verdict_path", "match")
+                               + (("bands",) if v.get("bands") else ())}
             _match_row(row, v)
         if row["status"] in ("passed", "refused") and (notes := _recorded_notes(v, pcb_path)):
             row["warnings"] = notes
@@ -1451,11 +1469,10 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
         "ok": bool(rows) and all(r["status"] == "passed" for r in rows),
         "verdict_path": str(path),
         "antennas": rows,
-        "warnings": [f"antenna {r['ref']}: {r['status']} — {r['detail']}"
-                     for r in rows if r["status"] in
-                     ("missing", "stale", "rules_only")]
-                    + [f"antenna {r['ref']}: {w}" for r in rows
-                       for w in r.get("warnings", [])],
+        "warnings": list(dict.fromkeys(
+            [f"antenna {r['ref']}: {r['status']} — {r['detail']}" for r in rows
+             if r["status"] in ("missing", "stale", "rules_only")]
+            + [f"antenna {r['ref']}: {w}" for r in rows for w in r.get("warnings", [])])),
         "errors": [f"antenna {r['ref']}: REFUSED — {r['detail']}"
                    for r in rows if r["status"] == "refused"],
     }
