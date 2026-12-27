@@ -43,6 +43,7 @@ from typing import Callable, Iterable, Optional
 from silkrein.core.cli import CliResult, KiCadCli
 from silkrein.core.fab_artifact import FabArtifact
 from silkrein.core.fab_artifact import sha256_file as _sha256
+from silkrein.core.kicad_files import has_footprint
 from silkrein.core.legacy_schematic import is_legacy_schematic
 from silkrein.core.schematic import origin_schematic, schematic_not_found
 from silkrein.core.unrun_check import TOOL_FAILURES, check_error_warnings, mark, unrun
@@ -717,6 +718,9 @@ def _export_drc_record(pkg: FabPackage, cli: KiCadCli, pcb: Path, sch: Path,
         pkg.errors += [f"{m} (strict_drc=True)" for m in msgs]
     else:
         pkg.warnings += msgs
+    if not has_footprint(pcb):      # #844: DRC of an empty board is a pass
+        pkg.warnings.append(f"{pcb.name} has no footprint: nothing on this board was checked, "
+                            "and nothing will be assembled")
     # #901: DRC says nothing about a fiducial, hole or test point off the board
     from silkrein.layout.authoring.pcb.feature_outline import feature_warnings, features_on_board
     pkg.warnings += feature_warnings(features_on_board(pcb))

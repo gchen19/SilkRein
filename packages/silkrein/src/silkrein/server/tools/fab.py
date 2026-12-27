@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 from silkrein.core.analysis.pdn_parse import NetsNotReadable
+from silkrein.core.kicad_files import nothing_placed
 from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import (
     _dft_coverage,
@@ -38,6 +39,16 @@ def _nets_not_readable(exc: Exception, pcb: str) -> dict:
             "reason": str(exc)}
 
 
+#: what a board has that ``nothing_placed`` finds bare
+_BARE = "no footprint, track, via or zone"
+
+
+def _nothing_checked(got: dict, pcb: str, what: str) -> dict:
+    """``got``, a clean result over zero judged items, as the refusal it is (#844)."""
+    return {**got, "ok": False, "checked": False, "error": "nothing_checked",
+            "reason": f"{Path(pcb).name} has {what}: nothing was checked"}
+
+
 def _validate_board_file(pcb: str | None, fab_profile: str | None) -> dict:
     """``validate_against_fab`` with no spec (SR-2553): the board file alone."""
     if not pcb or not fab_profile:
@@ -51,7 +62,10 @@ def _validate_board_file(pcb: str | None, fab_profile: str | None) -> dict:
         res = _validate_pcb_against_fab(Path(pcb), fab_profile)
     except ValueError as exc:      # unknown fab_profile
         return {"ok": False, "error": "bad_fab_profile", "reason": str(exc)}
-    return {**res, "profile_source": "argument"}
+    res = {**res, "profile_source": "argument"}
+    if res["ok"] and nothing_placed(pcb):
+        return _nothing_checked(res, pcb, _BARE)
+    return res
 
 
 def _spec_board_profile(board_raw: dict, fab_profile: str | None
@@ -239,12 +253,15 @@ def dft_coverage(
     violations[], warnings[], nets[]}`` — counts AND full lists.
     """
     try:
-        return _dft_coverage(
+        got = _dft_coverage(
             pcb, test_method=test_method, fab_profile=fab_profile,
             must_cover_nets=must_cover_nets, ignore_nets=ignore_nets,
             accessible_sides=accessible_sides)
     except NetsNotReadable as exc:
         return _nets_not_readable(exc, pcb)
+    if got["ok"] and not got["counts"]["nets"]:
+        return _nothing_checked(got, pcb, "0 nets to give a test point")
+    return got
 
 
 @mcp.tool()
@@ -359,6 +376,10 @@ def validate_against_fab(spec: dict | None = None,
     res["profile_source"] = source
     if conflict:
         res["warnings"].append(conflict)
+    if routed_pcb and nothing_placed(routed_pcb):
+        res["warnings"].append({
+            "rule": "board_file_bare", "severity": "warning",
+            "message": f"{Path(routed_pcb).name} has {_BARE}: only the spec was checked"})
     if not routed_pcb:      # a written board's own pads are scanned instead
         from silkrein.parts.authoring.spec_pad_holes import spec_pad_hole_warnings
         res["warnings"] += spec_pad_hole_warnings(spec.get("parts"), board)
@@ -725,10 +746,9 @@ def inspect_gerbers(directory: str) -> dict:
 def render_gerbers(directory: str, label: Optional[str] = None, dpi: int = 150) -> dict:
     """Rasterize per-layer + composite PNGs of an exported gerber folder.
 
-    Renders straight from the gerbers (no ``.kicad_pcb`` needed) under the
-    ``render-outputs`` convention — ``renders/gerber/<YYYY-MM-DD>/<label>/`` with
-    an ``INDEX.md`` embedding every image — so an exported fab bundle can be
-    eyeballed on its own, mirroring ``review_board.py`` for fab output.
+    Renders straight from the gerbers (no ``.kicad_pcb`` needed) into
+    ``renders/gerber/<YYYY-MM-DD>/<label>/`` beside the package ``directory`` is
+    in (``out_dir`` in the result), with an ``INDEX.md`` embedding every image.
     ``label`` defaults to the folder name. Needs the ``gerber`` extra (gerbonara)
     and matplotlib (the ``dev`` extra) — rendering has no degraded fallback
     (use ``inspect_gerbers`` / ``diff_gerbers_vs_pcb`` in a default install).

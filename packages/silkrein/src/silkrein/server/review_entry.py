@@ -27,9 +27,9 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Callable
 from functools import cached_property
-from pathlib import Path
 
 from silkrein.core import ignored_checks
+from silkrein.core.kicad_files import project_file  # noqa: F401 - design_review takes it from here
 from silkrein.server import design_review as dr
 from silkrein.server import tool_profiles
 from silkrein.server import verify_summary as vs
@@ -38,28 +38,9 @@ from silkrein.server import verify_summary as vs
 _HASH = 12
 #: nets, pairs or parts named in one ``unlock``
 _NAMES = 4
-_PROJECT_TYPES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
 
 
 # --- the project ------------------------------------------------------------------
-
-def project_file(path: str) -> str:
-    """``path``, or the one KiCad project in it when it is a folder. A folder with none
-    or several is refused by name: the wrong board reviewed looks like a good review."""
-    folder = Path(path)
-    if not folder.is_dir():
-        return path
-    for suffix in _PROJECT_TYPES:
-        found = sorted(folder.glob(f"*{suffix}"))
-        if len(found) == 1:
-            return str(found[0])
-        if found:
-            msg = (f"{len(found)} {suffix} files in this folder; pass one of: "
-                   + ", ".join(p.name for p in found[:12]))
-            raise ValueError(msg)
-    msg = "no .kicad_pro, .kicad_sch or .kicad_pcb in this folder"
-    raise ValueError(msg)
-
 
 def recorded_inputs(path: str) -> dict[str, str]:
     """``fab_profile`` and ``fab_dir`` as this project's design records name them. Only

@@ -124,7 +124,10 @@ def test_verify_exit_codes(tmp_path, exit_code, word):
     elif exit_code == 2:
         board = board.rename(project / "buck_5v.txt")
     elif exit_code == 3:
+        # the sheet is still good; the cut board given by name is refused (#844)
         board.write_text(board.read_text()[:2000])
+        assert silkrein("verify", board).returncode == 2
+        board = board.with_suffix(".kicad_pro")
     out = silkrein("verify", board)
     first = out.stdout.splitlines()[0]
     assert (out.returncode, first.split(":")[0]) == (exit_code, word), out.stdout + out.stderr

@@ -18,6 +18,7 @@ from typing import Optional
 
 from .authoring.sch.support_pins import FIELD, read_roles
 from .cli import KiCadCli
+from .kicad_files import SCHEMATIC, check_file
 
 #: The stem suffix ``autoroute`` gives a board it writes beside its input
 #: (``default_routed_path``: ``<stem>.routed.kicad_pcb``).
@@ -177,6 +178,7 @@ def describe_project(
     if not root_sch.exists():
         raise FileNotFoundError(
             f"Root schematic not found: {root_sch} — {schematic_not_found(project)}")
+    check_file(root_sch, SCHEMATIC)     # #844: kicad-cli says only "Failed to load schematic"
 
     with tempfile.TemporaryDirectory() as td:
         netlist_path = Path(td) / "netlist.xml"
