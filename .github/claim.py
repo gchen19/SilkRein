@@ -213,6 +213,11 @@ from datetime import datetime, timezone
 
 CLAIM_MARKER = "<!-- silkroute-claim -->"
 FENCE_LANG = "silkroute-claim"
+# Whose comment can be a claim (#958). Anyone may comment on a public issue, and a
+# claim record steers this script: which branch the reaper deletes, whose lock it
+# drops, what it posts under the maintainer's name. The API's own
+# `author_association` says who has write access; the text cannot.
+TRUSTED_ASSOCIATIONS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
 LABEL_HELD = "in-progress"
 LABEL_STALE = "stale-claim"
 # A claim expires when it goes un-heartbeaten for this long. Raised from 90
@@ -1260,10 +1265,13 @@ def _ahead_by(branch: str, base: str = "main") -> int:
 
 def _open_pr(branch: str) -> int | None:
     prs = _gh_json(
-        ["pr", "list", "--head", branch, "--state", "open", "--json", "number"],
+        ["pr", "list", "--head", branch, "--state", "open",
+         "--json", "number,isCrossRepository"],
         check=False, default=[],
-    )
-    return prs[0]["number"] if prs else None
+    ) or []
+    # `--head` matches the bare branch name, so a fork's branch of the same name
+    # matches too (#958). That PR is not this claim's work.
+    return next((p["number"] for p in prs if not p.get("isCrossRepository")), None)
 
 
 def _issue(issue: int) -> dict:
@@ -1287,6 +1295,8 @@ def _find_claim_comment(issue: int) -> tuple[int, dict, datetime] | None:
     for c in reversed(comments):  # newest wins if an old one was left behind
         body = c.get("body") or ""
         if CLAIM_MARKER not in body:
+            continue
+        if c.get("author_association") not in TRUSTED_ASSOCIATIONS:
             continue
         m = re.search(rf"```{FENCE_LANG}\s*\n(.*?)\n```", body, re.S)
         if not m:

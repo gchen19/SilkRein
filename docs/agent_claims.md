@@ -48,6 +48,10 @@ A claim is two records, both public:
   anyone can read it.
 - a **claim comment** on the issue, whose last-edited time is the heartbeat.
 
+Anyone can comment on a public issue, so a claim comment counts only when its
+author has write access (the API's `author_association`); any other is ignored.
+Likewise a fork's PR whose branch has the same name is not the claim's PR.
+
 Both carry: the issue, the branch, the agent name, how the name was resolved
 (`explicit`, `env:SILKROUTE_AGENT_ID`, `session:claude_code_session_id`, …), a
 **box id**, the TTL and timestamps.
