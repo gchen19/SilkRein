@@ -23,6 +23,8 @@ Two layers:
     references to the archived private repositories, a named runner
     directory, and ``#N`` above the newest issue or PR on this tracker (a
     number from another tracker would autolink to the wrong issue here).
+    A line that a KiCadRoutingTools patch quotes is exempt from that last
+    rule alone (:func:`_quoted_from_krt`).
 
 * **Exact rules**, one regex per line from the ``LEAK_GATE_DENY`` environment
   variable (an Actions secret) or the file named by ``LEAK_GATE_DENY_FILE``:
@@ -78,6 +80,8 @@ PRIVATE_REPOS = ("gchen19/" + "SilkRoute", "gchen19/" + "KiCadRoutingTools")
 #: Files where ``SR-123`` is usually a colour, not an issue.
 NON_PROSE_SUFFIXES = (".css", ".scss", ".svg", ".html", ".htm", ".kicad_sch", ".kicad_pcb",
                       ".kicad_sym", ".kicad_mod", ".kicad_pro", ".kicad_prl")
+#: Our patches to KiCadRoutingTools, which quote its source.
+KRT_PATCH = re.compile(r"/krt_patches/[^/]+/[^/]+\.patch$")
 #: The one text every rule ignores: a commit attribution trailer.
 TRAILER = re.compile(r"^Claude-Session: https://claude\.ai/code/session_[A-Za-z0-9]+[ \t]*$",
                      re.MULTILINE)
@@ -123,9 +127,23 @@ def _user_at_host(m: re.Match[str], _path: str) -> bool:
     return user not in SERVICE_USERS and host not in PLACEHOLDER_HOSTS
 
 
+def _quoted_from_krt(m: re.Match[str], path: str) -> bool:
+    """Is the match in a line that one of our KiCadRoutingTools patches only quotes, as
+    context or as a line it takes out? That text is KRT's, issue numbers and all, and the
+    patch does not apply unless it stands there word for word (#908). What a patch adds,
+    and the message above its diff, are ours."""
+    if not KRT_PATCH.search(path):
+        return False
+    line = m.string[m.string.rfind("\n", 0, m.start()) + 1:m.start()]
+    in_message = ("diff --git " not in m.string[:m.start()]
+                  and "\ndiff --git " in m.string[m.end():])
+    return line.startswith((" ", "-")) and not in_message
+
+
 def _issue_rule(max_issue: int) -> Rule:
     def above_max(m: re.Match[str], path: str) -> bool:
-        return not path.lower().endswith(NON_PROSE_SUFFIXES) and int(m.group("n")) > max_issue
+        return (not path.lower().endswith(NON_PROSE_SUFFIXES)
+                and int(m.group("n")) > max_issue and not _quoted_from_krt(m, path))
 
     return Rule("foreign_issue_ref",
                 re.compile(r"(?:^|(?<=[\s(\[,;]))#(?P<n>\d{1,6})(?![\w])", re.MULTILINE),
