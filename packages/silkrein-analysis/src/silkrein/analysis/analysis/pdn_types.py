@@ -23,8 +23,9 @@ class PDNLoad:
 
     ``source_ref`` / ``source_pad`` are optional. When empty, the analyzer
     auto-resolves the source from Phase 12a's regulator tree: the regulator
-    output pin that produces this rail, or (for external rails) the first
-    connector-ref (``J*``) pad on the rail.
+    output pin that produces this rail, the rail's pad of a converter's
+    inductor, or (for external rails) the first connector-ref (``J*``) pad on
+    the rail that is no sink.
     """
     net: str
     sinks: list[PDNSink]

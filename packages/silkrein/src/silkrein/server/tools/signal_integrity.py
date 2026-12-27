@@ -299,8 +299,10 @@ def analyze_pdn_tool(
     ``load`` is ``{"net", "source": {"ref", "pad"}, "sinks": [{"ref", "pad",
     "current_a"}, ...], "rail_voltage_v", "max_drop_pct"}``. ``source`` is
     optional — when omitted, the analyzer auto-resolves from Phase 12a's
-    regulator tree (regulator output pin producing the rail, or first
-    connector / battery pad on external rails).
+    regulator tree (regulator output pin producing the rail, the rail's pad of
+    a converter's inductor, or first connector / battery pad on external rails
+    that is no sink). A sink that is the source pad itself is not judged:
+    ``within_budget`` / ``all_within_budget`` null, named in ``not_checked``.
 
     ``discover`` (SR-653) is the alternative to naming sinks: pass
     ``{"net_pattern": "(?i)^/?\\+?3v3$", "total_current_a": 0.5}`` and the
@@ -381,8 +383,9 @@ def analyze_all_power_rails_tool(
     components) is in ``discovery[].rails[]``, one entry per ``net`` (#165: no
     longer repeated under each ``rails[]`` entry).
 
-    Returns ``{ok, pcb, rails: [per-rail report], all_within_budget,
-    worst: {net, ref, pad, voltage_drop_mv}}``. Copper per layer comes from the
+    Returns ``{ok, pcb, rails: [per-rail report], all_within_budget (null when a
+    sink was not judged: ``not_checked``), worst: {net, ref, pad,
+    voltage_drop_mv}}``. Copper per layer comes from the
     board stackup unless ``copper_thickness_m`` is given (``stackup_source``).
 
     ``max_rows`` (#165, default 0 = complete): ``> 0`` cuts ``rails[].paths``,

@@ -139,6 +139,9 @@ def pdn_drop(r: Review) -> dict:
         net = rail.get("net")
         if not rail.get("ok"):
             gaps.append((str(net), str(rail.get("error")).split(" (available")[0]))
+        elif rail["all_within_budget"] is None:     # no copper was measured for a sink
+            why = [n["why"] for n in rail.get("not_checked", ())]
+            gaps.append((net, "; ".join(why) or "the rail was not judged"))
         elif _voltage_is_a_guess(r, net, given):
             gaps.append((net, "the rail's voltage is not in its name; give rail_voltages"))
         else:
