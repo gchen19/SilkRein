@@ -195,7 +195,10 @@ RULES: dict[str, Rule] = {
                                        "not_checked[].why~no routed_pcb was given")),
     "dft_coverage": Rule(open=("warnings[].rule=must_cover_net_absent",)),
     "inspect_gerbers": Rule(stop=("ok=false & layers=0 & errors>0",)),
-    "diff_gerbers_vs_pcb": Rule(stop=("ok=false & checks=0 & errors>0",)),
+    # its not_compared always names the PDFs; a check's own is what it could not judge
+    "diff_gerbers_vs_pcb": Rule(stop=("ok=false & checks=0 & errors>0",),
+                                ignore=("not_compared",),
+                                open=("checks[].detail.not_compared>0",)),
     "render_gerbers": Rule(stop=("ok=false & errors>0",)),
     "audit_assembly_marks": Rule(stop=("findings[].status=unreadable",)),
     "export_board_layers_pdf": Rule(stop=("ok=false & stderr>0", "ok=false")),

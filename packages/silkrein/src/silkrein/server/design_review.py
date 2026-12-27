@@ -282,10 +282,12 @@ def _fab_package(r: Review) -> dict:
         return _na("no fab package given (fab_dir; export_fab_package writes one)")
     if (miss := _no_pcb(r)) is not None:
         return miss
-    got = check_fab_package(r.pcb, r.fab_dir)
+    got = check_fab_package(r.pcb, r.fab_dir, r.sch)
     if got["errors"]:
         return {"status": FAILED, "error": _short("; ".join(got["errors"]))}
-    bad = [c for c in got["checks"] if not c["ok"]]
+    # what was found goes before what could not be checked
+    bad = sorted((c for c in got["checks"] if not c["ok"]),
+                 key=lambda c: c.get("checked") is False)
     rows = []
     for c in bad:
         row = {"check": c["name"]}
@@ -296,6 +298,14 @@ def _fab_package(r: Review) -> dict:
             row.update({k: v for k, v in c.items()
                         if k in ("reason", "placed_dnp", "placed_not_in_bom",
                                  "in_bom_not_placed") or k.endswith("_count")})
+        elif c["name"] in ("placement_complete", "bom_vs_schematic"):
+            row.update({k: c[k] for k in ("reason", "findings_count") if k in c})
+            row["parts"] = [" ".join(filter(None, (f.get("file"), f"{f['ref']}: {f['problem']}")))
+                            for f in c.get("findings", ())]
+        elif c["name"] == "manifest_sha256":
+            row["files"] = [*c["detail"].get("mismatched", ()), *c["detail"].get("missing", ())][:6]
+        elif c["name"] == "layer_content":
+            row.update(_layer_rows(c["detail"]))
         elif c["name"].startswith("pnp_"):
             row.update({k: c[k] for k in ("reason", "problem", "mismatched_count") if k in c})
             row["refs"] = [m if isinstance(m, str) else m["ref"] for m in c.get("mismatched", ())]
@@ -303,7 +313,25 @@ def _fab_package(r: Review) -> dict:
             row.update({"reason": c["reason"]} if "reason" in c else {
                 "refs": [f["ref"] for f in c["off_board"]][:6], "count": len(c["off_board"])})
         rows.append(row)
-    return _row(len(bad), rows, checks=len(got["checks"]))
+    out = _row(len(bad), rows, checks=len(got["checks"]), not_compared=got["not_compared"])
+    left = next((c["detail"].get("not_compared") for c in got["checks"]
+                 if c["name"] == "layer_content"), None)
+    if left and not bad:
+        out.update(status=PARTLY, reason=_short(
+            "; ".join(f"{g['what']} not compared: {g['why']}" for g in left)))
+    return out
+
+
+def _layer_rows(detail: dict) -> dict:
+    """``layer_content`` in a few words: each layer that is not the board's, or why
+    nobody could tell."""
+    out = {"layers": [f"{d['layer']}: {d['problem']}" for d in detail.get("differs", ())]}
+    if detail.get("checked") is False:
+        out["reason"] = detail.get("reason") or "; ".join(
+            f"{g['what']}: {g['why']}" for g in detail.get("not_compared", ()))
+    if detail.get("board_changed_since_export"):
+        out["board_changed_since_export"] = True
+    return out
 
 
 #: row -> (the tool with the full result, the check)

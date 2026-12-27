@@ -762,10 +762,14 @@ def diff_gerbers_vs_pcb(
     equal the board's holes per plating kind and size (a board with holes and
     no drill file fails), does every hole have its own drill hit at its position
     (``drill_positions``: unmatched holes and hits are listed, and a wrong drill
-    origin or a mirrored file is named) — plus, if ``manifest`` (a
+    origin or a mirrored file is named), does each copper, mask, paste and
+    silkscreen layer DRAW what the board does (``layer_content``: the board is
+    plotted again with kicad-cli and compared; ``differs`` names each layer that is
+    empty, cut short, swapped or out of date) — plus, if ``manifest`` (a
     ``manifest.json`` path) is given, a SHA-256 cross-check that every recorded
     gerber/drill file still hashes to its manifest entry. Returns
-    ``{ok, checks:[{name, ok, detail}], ...}``.
+    ``{ok, checks:[{name, ok, detail}], not_compared, ...}``; ``not_compared`` lists
+    what was not looked at.
 
     Works without the ``gerber`` extra: all these checks run from a degraded
     header-only parse (``degraded: true`` in the result, with a warning that
