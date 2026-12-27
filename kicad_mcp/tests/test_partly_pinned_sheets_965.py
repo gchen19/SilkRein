@@ -102,7 +102,7 @@ def _ships_what_it_scored(name: str, free: set, tmp_path) -> None:
 
 
 @_KICAD
-@pytest.mark.parametrize("free", ["C1", "D1"])
+@pytest.mark.parametrize("free", ["C1", pytest.param("D1", marks=pytest.mark.slow)])
 def test_the_regulator_ships_what_was_scored(tmp_path, free):
     """Shipped 6 and 9 LETHAL, through ``lane_arbiter``."""
     _ships_what_it_scored("regulator_with_fb_and_indicator", {free}, tmp_path)
@@ -113,6 +113,13 @@ def test_the_regulator_ships_what_was_scored(tmp_path, free):
 def test_lmr33630_with_nine_of_ten_pinned(tmp_path):
     """Shipped 13 LETHAL, through ``pin_pose``."""
     _ships_what_it_scored("lmr33630", {"C2"}, tmp_path)
+
+
+@_KICAD
+@pytest.mark.slow
+def test_max38641_with_six_of_seven_pinned(tmp_path):
+    """Shipped 6 LETHAL, with one pinned part moved and put back."""
+    _ships_what_it_scored("max38641", {"L1"}, tmp_path)
 
 
 # -- the movers, one by one ------------------------------------------------------------
