@@ -275,6 +275,8 @@ CLEAN_ROUTE = {"ok": True, "drc_after": {"violations": [], "unconnected_items": 
      ("CLEAN", 0)),
     ("openems_rf_net_sparams", {"ok": True, "health": {"trusted": False}}, ("INCOMPLETE", 3)),
     ("tune_antenna_match", {"ok": True, "verdict": "match_short_of_bar"}, ("FINDINGS", 1)),
+    ("compare_antenna_match", {"ok": True, "verdict": "match_short_of_bar"}, ("FINDINGS", 1)),
+    ("compare_antenna_match", {"ok": True, "verdict": "match_meets_bar"}, ("CLEAN", 0)),
     ("antenna_estimate", {"ok": True, "decision": "too close to call, run x"}, ("INCOMPLETE", 3)),
     ("analyze_ibis_link_tool", {"ok": True, "edges": {"rising": {"verdict": "ring-back"}}},
      ("FINDINGS", 1)),

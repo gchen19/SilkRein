@@ -1416,7 +1416,7 @@ def openems_antenna_gate(
     f_max_hz: float | None = None,
     write_verdict: bool = True,
     matching: str | None = "board",
-    parts_model: str = "ideal",
+    parts_model: str = "typical_0402",
     sim_dir: str | None = None,
     bodies: list | None = None,
     stackup: str | dict = "board",
@@ -1480,8 +1480,8 @@ def openems_antenna_gate(
 
     * ``matching="board"`` (SR-2415) grades a board carrying its L match
       behind it: ``match: "lumped"``, ``bare`` keeps the raw figures.
-      ``parts_model="typical_0402"`` (#82) re-grades it with real 0402
-      parts + pads in ``lumped_match.real_part`` (report-only).
+      ``passed`` grades ideal parts; ``lumped_match.real_part`` real 0402
+      ones + pads (``parts_model="ideal"``: none).
 
     Returns ``{ok, passed, reasons, s11, coverage, resonance, rules,
     stackup, corners, engine_health, loss_model, caveats, match, port_source,

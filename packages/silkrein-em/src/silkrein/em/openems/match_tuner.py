@@ -39,6 +39,7 @@ from silkrein.analysis.authoring.filter_synth_values import e_series_values
 from silkrein.core.analysis.line_models import microstrip_eps_eff_hj, microstrip_z0_hj
 
 from .ifa_real_part import PAD_SIDE_MM, SRF_MARGIN, part_srf_hz, part_z
+from .match_part_data import PartData
 
 __all__ = [
     "DNP",
@@ -50,6 +51,7 @@ __all__ = [
     "band_grid",
     "bode_fano_s11_db",
     "catalog_parts",
+    "clear_of_resonance",
     "evaluate",
     "low_srf",
     "make_part",
@@ -79,10 +81,12 @@ _TOL_STEPS = 21
 
 
 class Part(NamedTuple):
-    """What a slot holds: ``kind`` L / C / 0R / DNP."""
+    """What a slot holds: ``kind`` L / C / 0R / DNP. With ``data`` it is one named
+    part with its own curve, and the rig's model says nothing about it."""
     kind: str
     value_si: float
     label: str
+    data: PartData | None = None
 
     @property
     def counts(self) -> bool:
@@ -230,8 +234,17 @@ def _stock_values() -> tuple[list[float], list[float]]:
 
 def low_srf(parts: list | tuple, f_hz: float, rig: Rig) -> list:
     """The parts whose self-resonance is under ``f_hz``."""
-    srf = [part_srf_hz(p._asdict(), rig.model) if p.counts else None for p in parts]
+    srf = [None if not p.counts else p.data.srf_hz if p.data
+           else part_srf_hz(p._asdict(), rig.model) for p in parts]
     return [p for p, f in zip(parts, srf, strict=True) if f is not None and f < f_hz]
+
+
+def clear_of_resonance(parts: list, f_tops_hz, rig: Rig) -> list:
+    """The parts whose self-resonance clears ``SRF_MARGIN`` × the top of the lowest
+    band and, bare, the top of the highest."""
+    tops = np.atleast_1d(f_tops_hz)
+    out = {id(p) for p in low_srf(parts, max(SRF_MARGIN * tops.min(), tops.max()), rig)}
+    return [p for p in parts if id(p) not in out]
 
 
 def catalog_parts(f_tops_hz: float | list, rig: Rig,
@@ -247,8 +260,7 @@ def catalog_parts(f_tops_hz: float | list, rig: Rig,
     parts = [make_part("C", float(f"{v:.6g}") * 1e-12) for v in sorted(set(c_pf))]
     parts += [make_part("L", float(f"{v:.6g}") * 1e-9) for v in sorted(set(l_nh))]
     if kit is None:
-        out = low_srf(parts, max(SRF_MARGIN * tops.min(), tops.max()), rig)
-        return [p for p in parts if p not in out], []
+        return clear_of_resonance(parts, tops, rig), []
     low = low_srf(parts, SRF_MARGIN * tops.max(), rig)
     more = f" and {len(low) - 8} more" if len(low) > 8 else ""
     note = (f"kit parts with a self-resonance under {SRF_MARGIN:g} x the top frequency, "
@@ -271,6 +283,8 @@ def _impedance(p: Part, f, rig: Rig) -> np.ndarray:
         ideal = rig.model == "ideal"
         return (np.zeros_like(w, dtype=complex) if ideal
                 else JUMPER_R_OHM + 1j * w * JUMPER_L_NH * 1e-9)
+    if p.data is not None:
+        return p.data.curve(f, p.value_si)
     z = part_z(p._asdict(), f, rig.model)
     if p.kind == "L" and rig.inductor_q:
         z = np.abs(z.imag) / rig.inductor_q + 1j * z.imag
@@ -440,9 +454,10 @@ def _kind_ranges(opts: list) -> list[slice]:
 
 
 def search(f, z_ant, layouts: list | tuple, parts: list, rig: Rig, *,
-           keep_per_arrangement: int = 12) -> tuple[list[dict], int]:
-    """Every combination of ``parts`` (and bypass) in each layout. Returns
-    ``(networks, number evaluated)``: the best ``keep_per_arrangement`` of each
+           keep_per_arrangement: int = 12,
+           held: dict[str, Part] | None = None) -> tuple[list[dict], int]:
+    """Every combination of ``parts`` (and bypass) in each layout; a slot in ``held``
+    takes that part only. Returns ``(networks, number evaluated)``: the best ``keep_per_arrangement`` of each
     arrangement of L, C and bypass, each ``{slots, parts, n_parts,
     delivered_worst_db}``, best delivered power first."""
     f = np.asarray(f, dtype=float)
@@ -451,7 +466,7 @@ def search(f, z_ant, layouts: list | tuple, parts: list, rig: Rig, *,
     out: list[dict] = []
     total = 0
     for slots in layouts:
-        options = [_states(s, parts) for s in slots]
+        options = [[held[s]] if held and s in held else _states(s, parts) for s in slots]
         coarse = _worst_everywhere(slots, options, f[ci], z_ant[ci], rig)
         total += coarse.size
         for block in itertools.product(*[_kind_ranges(o) for o in options]):
@@ -468,8 +483,8 @@ def search(f, z_ant, layouts: list | tuple, parts: list, rig: Rig, *,
 
 def tolerance_run(f, z_ant, slots: tuple, parts: tuple, rig: Rig, tolerance: dict, *,
                   bar_db: float, n: int, seed: int) -> dict:
-    """``n`` boards with each part drawn uniformly inside its tolerance (the
-    larger of the percentage and the absolute one): the fraction whose |S11|
+    """``n`` boards with each part drawn uniformly inside its own tolerance, else the
+    one given (the larger of the percentage and the absolute one): the fraction whose |S11|
     holds ``bar_db`` over every band, and the 5th percentile and the minimum of
     the worst delivered power."""
     rng = np.random.default_rng(seed)
@@ -478,8 +493,9 @@ def tolerance_run(f, z_ant, slots: tuple, parts: tuple, rig: Rig, tolerance: dic
         if not p.counts:
             imm.append(_immittance(slot, p, f, rig))
             continue
-        pct, absolute = ((tolerance["c_pct"], tolerance["c_pf"] * 1e-12) if p.kind == "C"
-                         else (tolerance["l_pct"], tolerance["l_nh"] * 1e-9))
+        pct, absolute = ((p.data.tolerance if p.data else None) or
+                         ((tolerance["c_pct"], tolerance["c_pf"] * 1e-12) if p.kind == "C"
+                          else (tolerance["l_pct"], tolerance["l_nh"] * 1e-9)))
         spread = min(max(p.value_si * pct / 100.0, absolute), 0.95 * p.value_si)
         table = np.stack([_immittance(slot, p._replace(value_si=p.value_si + d), f, rig)
                           for d in np.linspace(-spread, spread, _TOL_STEPS)])

@@ -114,6 +114,7 @@ from silkrein.server.tools.antenna import (
     apply_antenna_match,
     check_antenna_proximity,
     check_rf_coexistence,
+    compare_antenna_match,
     find_match_network,
     plan_rf_frontend,
     rf_link_budget,

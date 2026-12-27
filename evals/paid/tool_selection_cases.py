@@ -238,6 +238,11 @@ CASES: list[dict] = [
                "network parts that match it to 50 ohm from 2.40 to 2.48 GHz.",
      "accept": ["tune_antenna_match"],
      "confusable": ["synthesize_matching_network", "find_match_network"]},
+    {"id": "ant_match_buyable_parts", "profile": "antenna",
+     "prompt": "For the antenna measured in /work/ble/ant.s1p at 2.40 to 2.48 GHz, which "
+               "matching parts can I order today, what do they cost, and how much worse are "
+               "they than ideal? I also have some LQG15HS3N0S02D here.",
+     "accept": ["compare_antenna_match"], "confusable": ["tune_antenna_match"]},
     {"id": "ant_dipole_on_flex", "profile": "antenna",
      "prompt": "Design a 2.45 GHz dipole on a polyimide flex that sticks to the inside of "
                "a 1.5 mm ABS wall, and write it to /work/flex/ant.kicad_pcb.",

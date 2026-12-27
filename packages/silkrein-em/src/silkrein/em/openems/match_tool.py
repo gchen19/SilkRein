@@ -14,6 +14,7 @@ import math
 import re
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 from silkrein.analysis.authoring.touchstone import (
@@ -646,6 +647,48 @@ def _save_s1p(out: str, f, z, z0: float, comments: list[str]) -> str:
                                 comments=[_S1P_MARK, *comments]))
 
 
+class MatchingCase(NamedTuple):
+    """An antenna, the slots in front of it and what they sit on, checked."""
+    pb: _Problem
+    layouts: tuple
+    topology: str
+    board: dict | None
+    stack: dict
+    antenna: dict
+
+
+def matching_case(antenna: object, bands_hz: object, *, topology: str | None,
+                  pcb_path: str | None, antenna_ref: str | None, port_extension: dict | None,
+                  installed: object, stack: dict | None, bar_db: object, z0_ohm: object,
+                  warnings: list, parts_model: str = "typical_0402",
+                  inductor_q: float | None = None) -> MatchingCase:
+    """What the arguments of a matching tool say; ``ValueError``, ``TypeError`` or
+    ``OSError`` for what they get wrong. Appends to ``warnings``."""
+    bands = _bands(bands_hz)
+    z0 = _number(z0_ohm, "z0_ohm")
+    bar = _bar(bar_db)
+    f, z, source, notes = _load_antenna(antenna, antenna_ref)
+    warnings += notes
+    pcb_path = _board_path(antenna, pcb_path, antenna_ref)
+    board = (_board_of(pcb_path, antenna_ref) if topology is None or installed == "board"
+             else None)
+    name, layouts = _layouts(topology, board)
+    used_stack = _stack_of(stack, pcb_path, board, warnings)
+    rig = _rig(parts_model, inductor_q, z0, used_stack)
+    z, moved = _extension(f, z, port_extension, z0)
+    z, removed = _deembedded(f, z, installed, board, layouts, rig)
+    if f.size == 1:
+        _check_point(f, z, bands, warnings)
+    else:
+        _check_sampling(f, z, bands, warnings)
+    centres = np.atleast_1d(_interp(f, z, [math.sqrt(lo * hi) for lo, hi in bands])
+                            if f.size > 1 else z)
+    return MatchingCase(
+        _Problem(f, z, bands, rig, bar), layouts, name, board, used_stack,
+        {"source": source, "port_extension": moved, "installed_removed": removed,
+         "z_at_band_centres_ohm": [[_r(v.real), _r(v.imag)] for v in centres]})
+
+
 # ---------------------------------------------------------------------------
 # the tools
 # ---------------------------------------------------------------------------
@@ -700,46 +743,29 @@ def tune_antenna_match(
     t0 = time.monotonic()
     warnings: list[str] = []
     try:
-        bands = _bands(bands_hz)
-        z0 = _number(z0_ohm, "z0_ohm")
-        bar_db = _bar(bar_db)
         penalty = _number(part_penalty_db, "part_penalty_db", strict=False)
         tol = _tolerance(tolerance)
-        f, z, source, notes = _load_antenna(antenna, antenna_ref)
-        warnings += notes
-        pcb_path = _board_path(antenna, pcb_path, antenna_ref)
-        board = (_board_of(pcb_path, antenna_ref) if topology is None or installed == "board"
-                 else None)
-        name, layouts = _layouts(topology, board)
-        used_stack = _stack_of(stack, pcb_path, board, warnings)
-        rig = _rig(parts_model, inductor_q, z0, used_stack)
-        z, moved = _extension(f, z, port_extension, z0)
-        z, removed = _deembedded(f, z, installed, board, layouts, rig)
-        if f.size == 1:
-            _check_point(f, z, bands, warnings)
-        else:
-            _check_sampling(f, z, bands, warnings)
-        pb = _Problem(f, z, bands, rig, bar_db)
-        tops = [f[0]] if pb.point else [hi for _lo, hi in bands]
+        case = matching_case(
+            antenna, bands_hz, topology=topology, pcb_path=pcb_path, antenna_ref=antenna_ref,
+            port_extension=port_extension, installed=installed, stack=stack, bar_db=bar_db,
+            z0_ohm=z0_ohm, parts_model=parts_model, inductor_q=inductor_q, warnings=warnings)
+        pb, rig, board = case.pb, case.pb.rig, case.board
+        tops = [pb.f[0]] if pb.point else [hi for _lo, hi in pb.bands]
         parts, notes = mt.catalog_parts(tops, rig, _kit(kit))
         warnings += notes
         if topology is None:
             warnings += [*(board["warnings"] if board else []), *_off_size(board),
                          *_maybe_fitted(antenna, installed, board)]
-        out = _tune(pb, layouts, parts, penalty, tol, int(seed), warnings)
+        out = _tune(pb, case.layouts, parts, penalty, tol, int(seed), warnings)
         if out_s1p is not None:
-            out["predicted_s1p"] = _write_prediction(out_s1p, pb, out["best"]["values"], source)
+            out["predicted_s1p"] = _write_prediction(out_s1p, pb, out["best"]["values"],
+                                                     case.antenna["source"])
     except (ValueError, OSError, TypeError) as exc:
         return {"ok": False, "error": str(exc)}
     if board is not None and tuple(out["best"]["values"]) == tuple(board["slots"]):
         out["best"]["refs"] = {s: row["ref"] for s, row in board["slots"].items()}
-    return {"ok": True, **out, "topology": name, "antenna": {
-                "source": source, "port_extension": moved, "installed_removed": removed,
-                "z_at_band_centres_ohm": [
-                    [_r(v.real), _r(v.imag)] for v in np.atleast_1d(
-                        _interp(f, z, [math.sqrt(lo * hi) for lo, hi in bands])
-                        if f.size > 1 else z)]},
-            "parts_model": {"model": parts_model, "inductor_q": inductor_q, "stack": used_stack,
+    return {"ok": True, **out, "topology": case.topology, "antenna": case.antenna,
+            "parts_model": {"model": parts_model, "inductor_q": inductor_q, "stack": case.stack,
                             "pad_pf": rig.pad_pf, "via_nh": rig.via_nh, "tolerance": tol,
                             "values_tried": len(parts)},
             "not_included": "the antenna's radiation efficiency, the radio's own output "
@@ -832,8 +858,28 @@ def find_match_network(pcb_path: str, antenna_ref: str | None = None, net: str |
         return {"ok": False, "error": str(exc)}
 
 
-def _targets(pcb: str, assignments: dict, antenna_ref: str | None, net: str | None) -> dict:
-    """``ref → (part, text)`` from slot names or reference designators."""
+_ORDER_KEYS = {"mpn": "MPN", "lcsc": "LCSC"}
+
+
+def _assignment(key: str, given: object) -> tuple[object, dict]:
+    """``(value text, {board field: order number})`` of one assignment."""
+    if not isinstance(given, dict):
+        return given, {}
+    d = _known(given, ("value", *_ORDER_KEYS), f"the assignment of {key}")
+    if "value" not in d:
+        msg = f"the assignment of {key} has no value"
+        raise ValueError(msg)
+    orders = {field: d[k] for k, field in _ORDER_KEYS.items() if d.get(k) is not None}
+    if not all(isinstance(v, str) and v.strip() and v.isprintable() for v in orders.values()):
+        msg = f"the assignment of {key}: mpn and lcsc are texts"
+        raise TypeError(msg)
+    return d["value"], {f: v.strip() for f, v in orders.items()}
+
+
+def _targets(pcb: str, assignments: dict, antenna_ref: str | None,
+             net: str | None) -> tuple[dict, dict]:
+    """``ref → (part, text)`` and ``ref → {field: order number}`` from slot names or
+    reference designators."""
     if not isinstance(assignments, dict) or not assignments:
         msg = "assignments is {slot or reference: value}, e.g. tune_antenna_match's best.values"
         raise ValueError(msg)
@@ -853,8 +899,10 @@ def _targets(pcb: str, assignments: dict, antenna_ref: str | None, net: str | No
         msg = f"slot names ({', '.join(by_slot)}) need antenna_ref or net to find the parts"
         raise ValueError(msg)
     out: dict = {}
+    orders: dict = {}
     roles = roles_of(pcb, {slots.get(k, k) for k in assignments})
-    for key, text in assignments.items():
+    for key, given in assignments.items():
+        text, order = _assignment(key, given)
         ref = slots.get(key, key)
         if ref in out:
             msg = f"{ref} is assigned twice"
@@ -862,8 +910,12 @@ def _targets(pcb: str, assignments: dict, antenna_ref: str | None, net: str | No
         part = mt.parse_part(text)
         if ref in roles:
             _check_states({roles[ref]: part}, ref)
+        if order and not part.counts:
+            msg = f"{key} is {part.label}: it takes no order number"
+            raise ValueError(msg)
         out[ref] = (part, part.label if part.kind == "DNP" else str(text).strip())
-    return out
+        orders[ref] = order
+    return out, orders
 
 
 def _output_path(src: Path, out_pcb: str | None, in_place: bool, overwrite: bool) -> Path:
@@ -893,8 +945,9 @@ def apply_antenna_match(pcb_path: str, assignments: dict, out_pcb: str | None = 
     ``assignments`` is ``{slot: value}`` as ``tune_antenna_match`` returns in
     ``best.values`` (with ``antenna_ref`` or ``net`` to find the parts), or
     ``{reference: value}``. A value is ``"2.7nH"``, ``"1.2pF"``, ``"0R"`` or
-    ``"DNP"``. An empty series slot and a 0R to ground are refused: one
-    disconnects the antenna and the other shorts it.
+    ``"DNP"``, or ``{value, mpn, lcsc}`` (an ``assignments`` of
+    ``compare_antenna_match``) to write the order numbers too. An empty series slot
+    and a 0R to ground are refused: one disconnects the antenna, the other shorts it.
 
     Only the ``Value`` text and the do-not-populate attribute of those
     footprints change (and, on a match this server emitted, the value fields the
@@ -909,14 +962,16 @@ def apply_antenna_match(pcb_path: str, assignments: dict, out_pcb: str | None = 
     try:
         src = Path(pcb_path)
         out = _output_path(src, out_pcb, in_place, overwrite)
-        targets = _targets(pcb_path, assignments, antenna_ref, net)
-        text, changes = write_values(src.read_bytes().decode("utf-8"), targets)
+        targets, orders = _targets(pcb_path, assignments, antenna_ref, net)
+        text, changes = write_values(src.read_bytes().decode("utf-8"), targets, orders)
         out.write_bytes(text.encode("utf-8"))
     except (ValueError, OSError, TypeError) as exc:
         return {"ok": False, "error": str(exc)}
     refs = ", ".join(c["ref"] for c in changes)
     unsynced = (f"the schematic still has the old values for {refs}: set them there too, or "
                 "Update PCB from Schematic puts them back")
+    if any(orders.values()):
+        unsynced += ". The BOM is made from the schematic: set the MPN and LCSC fields there too"
     warnings = [unsynced]
     stale = [c["ref"] for c in changes if c["stale_order_fields"]]
     if stale:

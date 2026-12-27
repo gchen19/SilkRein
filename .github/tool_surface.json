@@ -1,7 +1,8 @@
 {
  "note": "Every MCP tool with its arguments, types and defaults. Written by .github/tool_surface.py --update; do not edit by hand.",
  "reasons": {
-  "diagnose_routability.timeout_s: default 180.0 -> 360.0": "KRT 0.25.0 needs 160-260 s on a busy machine for the UFBGA-81 test board, and a probe cut off at 180 s explains nothing (#908)"
+  "diagnose_routability.timeout_s: default 180.0 -> 360.0": "KRT 0.25.0 needs 160-260 s on a busy machine for the UFBGA-81 test board, and a probe cut off at 180 s explains nothing (#908)",
+  "openems_antenna_gate.parts_model: default \"ideal\" -> \"typical_0402\"": "openems_antenna_gate shows the typical 0402 grade beside the ideal one without being asked; passed is unchanged"
  },
  "tools": {
   "add_copper_thieving": {
@@ -511,6 +512,23 @@
    "pin_limits_dir": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "project_path": {"required": true, "type": "string"},
    "rail_voltages": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null}
+  },
+  "compare_antenna_match": {
+   "antenna": {"anyOf": [{"type": "string"}, {"additionalProperties": true, "type": "object"}], "required": true},
+   "antenna_ref": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "bands_hz": {"items": {}, "required": true, "type": "array"},
+   "bar_db": {"default": -10.0, "type": "number"},
+   "boards": {"default": 100, "type": "integer"},
+   "installed": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "string"}, {"type": "null"}], "default": null},
+   "own_parts": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
+   "part_penalty_db": {"default": 0.15, "type": "number"},
+   "pcb_path": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "port_extension": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
+   "seed": {"default": 1, "type": "integer"},
+   "stack": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
+   "suppliers": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
+   "topology": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "z0_ohm": {"default": 50.0, "type": "number"}
   },
   "compare_fab_quotes": {
    "backends": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
@@ -1307,7 +1325,7 @@
    "min_gap_mm": {"default": 0.1, "type": "number"},
    "n_freq": {"default": 701, "type": "integer"},
    "nr_timesteps": {"default": 90000, "type": "integer"},
-   "parts_model": {"default": "ideal", "type": "string"},
+   "parts_model": {"default": "typical_0402", "type": "string"},
    "pcb_path": {"required": true, "type": "string"},
    "port": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "ref_layer": {"default": "B.Cu", "type": "string"},
