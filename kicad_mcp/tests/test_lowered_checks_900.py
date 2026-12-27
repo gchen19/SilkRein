@@ -168,6 +168,7 @@ def test_the_reason_says_each_of_the_three_in_one_line(tmp_path):
 
 def test_the_row_says_how_to_undo_each(tmp_path):
     pcb = _project(tmp_path, drc={"clearance": "warning"}, rules=_rule("ignore"))
+    pcb.write_text('(kicad_pcb (footprint "R"))')       # an empty board is not assessed
     review = dr.Review(sch=None, pcb=pcb, cli=_Cli(_drc("creepage")))
     facts = review_entry._Facts(review)
     row = dr._drc(review)

@@ -37,8 +37,15 @@ from silkrein.server import verify_summary as vs
 
 #: hex digits of a file's SHA-256 in ``reviewed``
 _HASH = 12
-#: nets, pairs or parts named in one ``unlock``
+#: pairs named in one ``unlock``
 _NAMES = 4
+#: rails, and parts, written out in one ``unlock``; the ``source`` names the others
+_RAILS, _PARTS = 2, 3
+
+
+def _also(more: list[str]) -> str:
+    """The names a list in an ``unlock`` was cut by, for the end of its ``source``."""
+    return f"; also: {', '.join(more)}" if more else ""
 
 
 # --- the project ------------------------------------------------------------------
@@ -120,9 +127,10 @@ def _pinmux(r: dr.Review) -> dict:
                   [{k: v.get(k) for k in ("ref", "pin", "net", "kind")}
                    for v in got["violations"]], mcus=count["mcus_checked"])
     if got["verdict"] == "incomplete":
-        out.update(status=dr.PARTLY, reason=(
-            f"{count['undetermined']} pin(s) undetermined and {count['mcus_unchecked']} "
-            "MCU(s) without pin-function data"))
+        left = ((count["undetermined"], "pin(s) undetermined"),
+                (count["mcus_unchecked"], "MCU(s) without pin-function data"))
+        out.update(status=dr.PARTLY,
+                   reason=" and ".join(f"{n} {what}" for n, what in left if n))
     return out
 
 
@@ -162,13 +170,11 @@ class _Facts:
 
     @property
     def rails(self) -> list[str]:
-        return self._supplies[:_NAMES] or ["<supply net>"]
+        return self._supplies[:_RAILS] or ["<supply net>"]
 
     @property
     def rails_left_out(self) -> str:
-        """What a list of ``rails`` does not show, for the end of a ``source``."""
-        more = self._supplies[_NAMES:]
-        return f"; also: {', '.join(more)}" if more else ""
+        return _also(self._supplies[_RAILS:])
 
     @cached_property
     def pairs(self) -> list[tuple[str, str]]:
@@ -184,7 +190,7 @@ class _Facts:
             found = [r["ref"] for r in build_power_tree(graph)["regulators"]]
         except Exception:
             found = []
-        return found[:_NAMES] or ["<part>"]
+        return found or ["<part>"]
 
     @cached_property
     def fab_profiles(self) -> str:
@@ -234,8 +240,8 @@ def _impedance(f: _Facts) -> dict:
 
 def _derating(_f: _Facts) -> dict:
     return _again("schematic_to_spec writes the spec; add ratings from datasheets, "
-                  "e.g. {\"voltage_v\": 6.3, \"dielectric\": \"X5R\"}",
-                  spec="<circuit spec with ratings on its parts>")
+                  "e.g. voltage_v 6.3, dielectric X5R",
+                  spec="<spec with part ratings>")
 
 
 def _rail_currents(f: _Facts) -> dict:
@@ -260,7 +266,7 @@ UNLOCK: dict[str, Callable[[_Facts], dict]] = {
     "drc": _drc,
     "bring_up": lambda _f: _call("verify", {},
                                 "bring_up.checks gives each sub-check's reason"),
-    "fab_profile": lambda f: _again("the fab you will order from",
+    "fab_profile": lambda f: _again("the fab you will order from; list_fab_profiles has them all",
                                     fab_profile=f.fab_profiles),
     "orientation_marks": lambda _f: _call("audit_assembly_marks", {
         "spec": "<circuit spec>"}, "schematic_to_spec writes the spec"),
@@ -271,10 +277,11 @@ UNLOCK: dict[str, Callable[[_Facts], dict]] = {
     "impedance": _impedance,
     "derating": _derating,
     "thermal": lambda f: _again(
-        "power from load current and efficiency; theta_jc_k_w from the datasheet",
+        "power from load current and efficiency; theta_jc_k_w from the datasheet"
+        + _also(f.regulators[_PARTS:]),
         inputs={"thermal": {"ambient_c": "<highest ambient, C>", "max_junction_c": "<C>",
                             "dissipation": {ref: {"power_w": "<W>", "theta_jc_k_w": "<K/W>"}
-                                            for ref in f.regulators}}}),
+                                            for ref in f.regulators[:_PARTS]}}}),
     "pdn_drop": _rail_currents,
     "ampacity": _ampacity,
     "spice": lambda _f: _again(
@@ -288,7 +295,7 @@ UNLOCK: dict[str, Callable[[_Facts], dict]] = {
         "which connectors leave the enclosure",
         inputs={"connector_protection": {"external": ["<ref>"], "internal": ["<ref>"]}}),
     "isolation_topology": lambda _f: _again(
-        "the safety concept", spec="<circuit spec with isolation domains on its nets>"),
+        "the safety concept", spec="<spec with isolation domains on its nets>"),
     "netlist_partition": lambda _f: _again(
         "the spec this project was built from", spec="<circuit spec>"),
     "fab_package": lambda _f: _again(
@@ -299,7 +306,7 @@ UNLOCK: dict[str, Callable[[_Facts], dict]] = {
         "the smallest IC that needs a capacitor"),
     "pinmux": lambda _f: _call("check_pinmux", {
         "pin_data": {"<MCU ref>": "<pin-function file>"}},
-        "the vendor's pin data; read the tool's rows for a pin it left undetermined"),
+        "the vendor's pin data; the tool's rows name a pin left undetermined"),
 }
 
 _FROM_SCHEMATIC = frozenset({"erc", "bring_up", "legibility", "pinmux", "pin_voltage",

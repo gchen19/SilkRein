@@ -23,9 +23,9 @@ from silkrein.server.design_review_table import (
 from silkrein.server.verify_summary import _error
 
 _NO_PCB, _NO_SCH = "no PCB found", "no schematic found"
-_NO_LIMIT = ("no datasheet limit for the pin (inputs.pin_voltage.pin_limits_dir or "
+_NO_LIMIT = ("no datasheet limit (inputs.pin_voltage.pin_limits_dir or "
              "overrides)")
-_UNDECLARED = ("taken as internal without being declared so "
+_UNDECLARED = ("taken as internal, not declared so "
                "(inputs.connector_protection.external / internal)")
 #: a part's own ratings are the derating row's subject, a connector's limits are set
 #: by what drives it
@@ -70,7 +70,7 @@ def thermal(r: Review) -> dict:
         return na(_NO_PCB)
     given = r.args("thermal")
     if not given.get("dissipation"):
-        return na("needs each hot part's dissipation in watts (inputs.thermal.dissipation)")
+        return na("needs each hot part's dissipation (inputs.thermal.dissipation)")
     got = analyze_thermal_tool(str(r.pcb), **given)
     parts = got["parts"]
     hottest = {"hottest": {k: parts[0][k] for k in ("ref", "t_junction_c")}} if parts else {}
@@ -189,7 +189,7 @@ def length_match(r: Review) -> dict:
                   else _no_pair(got.get("half_pairs")))
     halves = {"half_pairs": got["half_pairs"]} if got.get("half_pairs") else {}
     if not limits:
-        return {**na(f"{len(groups)} pair(s) found but no skew budget to judge them by "
+        return {**na(f"{len(groups)} pair(s), but no skew budget "
                      "(inputs.length_match.tolerance_ps)"),
                 "pairs": len(groups), "worst_skew_ps": (got["worst"] or {}).get("skew_ps"),
                 **halves}
@@ -263,7 +263,7 @@ def _simulate(bench: dict) -> dict:
 def spice(r: Review) -> dict:
     benches = r.args("spice").get("benches") or []
     if not benches:
-        return na("needs a SPICE testbench with the limits it must meet (inputs.spice.benches)")
+        return na("needs a SPICE testbench with limits (inputs.spice.benches)")
     if error := next(filter(None, map(_bench_error, benches)), None):
         return crashed(error)
     rows, gaps, broken, done, fidelity = [], [], [], 0, set()
@@ -298,7 +298,7 @@ def spice(r: Review) -> dict:
 #: The check's reasons, in the few words a table row has room for.
 _NOT_JUDGED = {
     "limit_from_own_rail": _NO_LIMIT, "no_limit": _NO_LIMIT,
-    "no_known_voltage": "the voltage of the pin's net is not known (rail_voltages)",
+    "no_known_voltage": "the net's voltage is not known (rail_voltages)",
     "undecided_output": "an output by name only (undecided_outputs)",
 }
 
@@ -374,8 +374,7 @@ def connector_protection(r: Review) -> dict:
 
 # --- isolation ------------------------------------------------------------------------
 
-_NO_DOMAINS = ("declares no isolation domains, so nothing was checked; a board that needs "
-               "none takes a waiver saying so")
+_NO_DOMAINS = "declares no isolation domains; if it needs none, waive this row"
 
 
 def isolation_topology(r: Review) -> dict:
@@ -427,7 +426,7 @@ def netlist_partition(r: Review) -> dict:
     and the board against the schematic, are the ``drc`` row's parity errors."""
     from silkrein.core.authoring.netlist_partition import check_netlist_partition
     if not r.spec:
-        return na("needs the circuit spec to compare the schematic with (spec)")
+        return na("needs the circuit spec to compare with (spec)")
     if not r.sch:
         return na(_NO_SCH)
     got = check_netlist_partition(r.sch, [(n.name, n.nodes) for n in r.circuit().nets])

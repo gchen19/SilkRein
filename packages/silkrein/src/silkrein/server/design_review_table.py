@@ -32,6 +32,8 @@ WORST_ROWS = vs.WORST_ROWS
 _TEXT = 160
 #: distinct reasons listed in one row, and names listed under one; the rest are a count
 _REASONS = _NAMES = 6
+#: names listed under one reason of a gap, as many as a row has ``worst`` rows
+_OF = WORST_ROWS
 
 #: No board goes out without these two, whoever says so.
 NOT_WAIVABLE = frozenset({"erc", "drc"})
@@ -182,14 +184,16 @@ def with_gaps(out: dict, gaps: Iterable[tuple[str, str]], *, done: int,
     out["unassessed"] = n
     out["unassessed_reasons"] = [
         {"reason": r, "count": len(names),
-         **({"of": named} if (named := list(dict.fromkeys(filter(None, names)))[:_NAMES])
+         **({"of": named} if (named := list(dict.fromkeys(filter(None, names)))[:_OF])
             else {})} for r, names in top]
     if len(why) > len(top):
         out["unassessed_reasons"].append(
             {"reason": f"{len(why) - len(top)} other reasons",
              "count": n - sum(len(names) for _r, names in top)})
-    out["reason"] = f"{n} of {n + done} {noun} not assessed: " + "; ".join(
-        f"{len(names)} x {r}" for r, names in top[:2]) + ("; …" if len(why) > 2 else "")
+    out["reason"] = f"{n} of {n + done} {noun} not assessed"
+    if out["status"] != FINDINGS:       # the top of the table repeats it without the list
+        out["reason"] += ": " + "; ".join(
+            f"{len(names)} x {r}" for r, names in top[:2]) + ("; …" if len(why) > 2 else "")
     if out["status"] == PASS:
         out["status"] = PARTLY if done else NOT_ASSESSED
         if not done:
@@ -203,7 +207,10 @@ def with_ignored(out: dict, report: dict, design: Path) -> dict:
     name and no reason, so the row never says ``waived``."""
     if not (ignored := ignored_fields(report, design)):
         return out
-    return {**out, **ignored, "status": PARTLY if out["status"] == PASS else out["status"]}
+    if out["status"] == PASS:
+        return {**out, **ignored, "status": PARTLY}
+    # the lists are in the row, and the top of the table repeats no reason of a finding
+    return {**out, **ignored, "reason": "the project turned checks off or down (project_*)"}
 
 
 # --- what the caller hands in ------------------------------------------------------

@@ -215,7 +215,7 @@ def _legibility(r: Review) -> dict:
 def _fab_profile(r: Review) -> dict:
     from silkrein.server.tools.fab import validate_against_fab
     if not r.fab_profile:
-        return _na("no fab profile given (fab_profile; list_fab_profiles names them)")
+        return _na("no fab profile given (fab_profile)")
     if not r.pcb:
         return _na("no PCB found")
     got = validate_against_fab(routed_pcb=str(r.pcb), fab_profile=r.fab_profile)
@@ -305,7 +305,7 @@ def _impedance(r: Review) -> dict:
     if safe_resolve_board_stackup(r.pcb).assumed:
         return _na("no stackup declared in the board")
     if not r.impedance_targets:
-        return _na("no impedance targets given (impedance_targets: net -> ohm)")
+        return _na("no impedance targets given (impedance_targets)")
     got = analyze_impedance(r.pcb, targets=r.impedance_targets)
     graded = {n["net"]: n for n in got.get("nets") or ()}
     found = {t: resolve_net(t, graded) for t in r.impedance_targets}
@@ -337,7 +337,7 @@ def _impedance(r: Review) -> dict:
 def _fab_package(r: Review) -> dict:
     from silkrein.fab.fab_completeness import check_fab_package
     if not r.fab_dir:
-        return _na("no fab package given (fab_dir; export_fab_package writes one)")
+        return _na("no fab package given (fab_dir)")
     if (miss := _no_pcb(r)) is not None:
         return miss
     got = check_fab_package(r.pcb, r.fab_dir, r.sch)
