@@ -3,6 +3,7 @@
     python -m pytest test_harness.py
 
 No KiCad and no pipeline: a small script stands in for the child process that builds.
+The published builds are read from test_data/builds.json, which reduce_builds.py makes.
 """
 from __future__ import annotations
 
@@ -14,7 +15,10 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import collect
+import reduce_builds
 import run
+
+HERE = Path(__file__).resolve().parent
 
 DIES = "import os, signal\nos.kill(os.getpid(), signal.SIGKILL)\n"
 REFUSES = ("import json, pathlib, sys\n(pathlib.Path(sys.argv[3]) / 'build.json').write_text("
@@ -77,3 +81,34 @@ def test_a_build_folder_without_a_record_stops_the_collection(tmp_path, monkeypa
     with pytest.raises(SystemExit, match="S/shipped_1"):
         _collect(tmp_path / "out", tmp_path / "results", monkeypatch)
     assert not (tmp_path / "results").exists()
+
+
+@pytest.fixture
+def published(tmp_path) -> Path:
+    """The published builds, reduced to numbers (reduce_builds.py), laid out as run.py leaves them."""
+    out = tmp_path / "published"
+    for build, files in json.loads((HERE / "test_data" / "builds.json").read_text()).items():
+        (out / build).mkdir(parents=True)
+        for name, said in files.items():
+            (out / build / name).write_text(json.dumps(said))
+    return out
+
+
+def test_the_published_builds_still_give_the_published_results(published, tmp_path, monkeypatch):
+    assert len(_collect(published, tmp_path / "results", monkeypatch)) == 26
+    assert (tmp_path / "results" / "results.json").read_bytes() == (HERE / "results.json").read_bytes()
+
+
+def test_the_test_data_holds_only_what_may_be_published(published):
+    text = (HERE / "test_data" / "builds.json").read_text()
+    assert reduce_builds.reduce_builds(published) == json.loads(text)
+    assert not [word for word in ("/Users/", "/home/", "/private/", "traceback") if word in text]
+
+
+def test_a_value_that_would_carry_a_circuit_is_refused(published):
+    score = published / "S" / "relaxed_1" / "score.json"
+    said = json.loads(score.read_text())
+    said["netlist"]["parts_missing"] = ["R1"]
+    score.write_text(json.dumps(said))
+    with pytest.raises(SystemExit, match="parts_missing"):
+        reduce_builds.reduce_builds(published)
