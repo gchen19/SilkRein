@@ -223,7 +223,10 @@ def test_a_rail_judged_at_an_assumed_voltage_is_not_a_pass(monkeypatch, tmp_path
     rail = {"ok": True, "net": "VSYS_X", "all_within_budget": True, "worst": None,
             "budget_drop_mv": 165.0, "paths": []}
     loads = {"VSYS_X": [{"ref": "U1", "pad": "1", "current_a": 1}]}
-    got = _pdn(monkeypatch, tmp_path, [rail], currents=loads)
+    # the tool itself gives such a rail no verdict (#845); the row takes its word
+    guessed = {**rail, "all_within_budget": None, "budget_drop_mv": None,
+               "rail_voltage_source": "unknown"}
+    got = _pdn(monkeypatch, tmp_path, [guessed], currents=loads)
     assert got["status"] == "not_assessed"
     assert "give rail_voltages" in got["reason"]
     assert _pdn(monkeypatch, tmp_path, [rail], currents=loads,

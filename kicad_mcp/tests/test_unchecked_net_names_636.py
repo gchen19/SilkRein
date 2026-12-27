@@ -130,10 +130,15 @@ def test_a_load_with_a_wrong_sink_pad_is_not_a_pass(check):
     assert "J99.1" in _why(res)
 
 
-def test_a_negative_sink_heats_the_vias_of_the_fallback():
-    """An unusable source pad gives every via the full current: its magnitude."""
-    loads = {"GND": _load(source=("X9", "1"), current_a=-200.0)["VOUT"]}
-    res = check_via_ampacity(BUCK, loads=loads)
+def test_an_unusable_source_heats_the_vias_of_the_fallback():
+    """An unusable source pad gives every via the full current. A negative one was taken
+    as its magnitude here and as no load elsewhere: it is refused everywhere (#845)."""
+    def loads(amps):
+        return {"GND": _load(source=("X9", "1"), current_a=amps)["VOUT"]}
+    refused = check_via_ampacity(BUCK, loads=loads(-200.0))
+    assert refused["ok"] is False
+    assert "loads['GND'].sinks[0].current_a = -200.0 must be above 0 A" in refused["error"]
+    res = check_via_ampacity(BUCK, loads=loads(200.0))
     assert res["nets"][0]["current_model"] == "conservative_fallback"
     assert res["all_within_budget"] is False
 

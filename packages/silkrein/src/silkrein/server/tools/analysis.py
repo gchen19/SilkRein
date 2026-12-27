@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Optional
 
 from silkrein.analysis.analysis.held_pins import BUCKETS
+from silkrein.analysis.analysis.pin_overrides import override_report, parse_overrides
 from silkrein.analysis.analysis.rail_voltages import rail_voltage_report
 from silkrein.server import design_record_writers as records
 from silkrein.server import verify_summary
@@ -268,7 +269,8 @@ def check_pin_voltage_tolerance_tool(
     Under-voltage on power_in pins are always warnings.
 
     ``overrides`` is an optional ``{"U1,1": {"v_max": 4.5, "kind": "power_in"}}``
-    dict (keys are "ref,pin" strings) that takes precedence over all inference.
+    dict (keys are "ref,pin" or "ref.pin") that takes precedence over all inference;
+    ``overrides.unmatched`` lists those of no pin.
 
     ``rail_voltages`` (``{"VBAT": 7.4, "+VSYS": 8.4}``) replaces the voltage read
     from a net's name; ``rail_voltages.unmatched`` lists names of no net.
@@ -287,23 +289,16 @@ def check_pin_voltage_tolerance_tool(
     ``pin_limits_dir``; the last names each table that matched no part, or only a
     part whose suffix is unknown, for which it can add a finding but not clear one).
     """
+    parsed_overrides = parse_overrides(overrides)
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g, rail_voltages)
     build_power_tree(g)
-
-    # Convert string-keyed overrides ("U1,3") to tuple-keyed.
-    parsed_overrides: dict | None = None
-    if overrides:
-        parsed_overrides = {}
-        for key, val in overrides.items():
-            ref, pin = key.split(",", 1)
-            parsed_overrides[(ref.strip(), pin.strip())] = val
-
     overlay = build_pin_voltage_overlay(g, overrides=parsed_overrides,
                                         pin_limits_dir=pin_limits_dir, report=(tables := {}))
     result = check_pin_voltage_tolerance(g, overlay)
     result["overlay_size"] = len(overlay)
     result.update(rail_voltage_report(g.nets, rail_voltages))
+    result.update(override_report(g, parsed_overrides))
     if pin_limits_dir:
         result["datasheet_pins"] = sum(e.get("source") == "datasheet" for e in overlay.values())
         result["datasheet_problems"] = tables["problems"]

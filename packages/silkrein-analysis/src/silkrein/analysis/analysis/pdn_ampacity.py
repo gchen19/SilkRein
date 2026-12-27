@@ -4,6 +4,7 @@ Split out of :mod:`pdn` (SR-1666); re-exported there.
 """
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Optional
 
@@ -38,6 +39,7 @@ from silkrein.core.analysis.pdn_parse import (
     _parse_pcb,
     _Via,
 )
+from silkrein.core.inputs import InputError
 
 from .pdn_analyze import (
     segment_currents,
@@ -50,6 +52,12 @@ from .pdn_build import (
 from .pdn_graph import (
     _via_barrel_area_m2,
     _via_barrel_resistance_ohm,
+)
+from .pdn_inputs import (
+    check_heating,
+    check_loads,
+    check_net_currents,
+    check_solver,
 )
 from .pdn_mesh import (
     _qkey,
@@ -78,8 +86,10 @@ def _ipc2221_temp_rise(
     width_mils = width_mm / _MM_PER_MIL
     thickness_mils = thickness_m / (_MM_PER_MIL * 1e-3)
     area_mils2 = width_mils * thickness_mils
-    if area_mils2 <= 0 or current_a <= 0:
+    if current_a <= 0:
         return 0.0
+    if area_mils2 <= 0:
+        return math.inf         # no copper is not cool copper (#845)
     k = _IPC2221_K_EXTERNAL if external else _IPC2221_K_INTERNAL
     # I = k · ΔT^0.44 · A^0.725  →  ΔT = (I / (k · A^0.725))^(1/0.44)
     return (current_a / (k * area_mils2 ** _IPC2221_AREA_EXP)) ** (1.0 / _IPC2221_DT_EXP)
@@ -94,6 +104,8 @@ def _ipc2221_min_width_mm(
         return 0.0
     k = _IPC2221_K_EXTERNAL if external else _IPC2221_K_INTERNAL
     thickness_mils = thickness_m / (_MM_PER_MIL * 1e-3)
+    if thickness_mils <= 0:
+        return math.inf
     # A = (I / (k · ΔT^0.44))^(1/0.725)
     area_mils2 = (current_a / (k * dt_budget_c ** _IPC2221_DT_EXP)) ** (1.0 / _IPC2221_AREA_EXP)
     width_mils = area_mils2 / thickness_mils
@@ -136,12 +148,14 @@ def _ipc2152_temp_rise(
     width_mils = width_mm / _MM_PER_MIL
     thickness_mils = thickness_m / (_MM_PER_MIL * 1e-3)
     area_mils2 = width_mils * thickness_mils
-    if area_mils2 <= 0 or current_a <= 0:
+    if current_a <= 0:
         return 0.0
+    if area_mils2 <= 0:
+        return math.inf         # no copper is not cool copper (#845)
     f_loc = _IPC2152_F_EXTERNAL if external else _IPC2152_F_INTERNAL
     denom = _IPC2152_K * area_mils2 ** _IPC2152_AREA_EXP * f_loc * kboard_factor
     if denom <= 0:
-        return 0.0
+        return math.inf
     return (current_a / denom) ** (1.0 / _IPC2152_DT_EXP)
 
 
@@ -157,7 +171,7 @@ def _ipc2152_min_width_mm(
     thickness_mils = thickness_m / (_MM_PER_MIL * 1e-3)
     base = _IPC2152_K * dt_budget_c ** _IPC2152_DT_EXP * f_loc * kboard_factor
     if base <= 0 or thickness_mils <= 0:
-        return 0.0
+        return math.inf
     # A = (I / base)^(1/c)
     area_mils2 = (current_a / base) ** (1.0 / _IPC2152_AREA_EXP)
     width_mils = area_mils2 / thickness_mils
@@ -251,12 +265,6 @@ def _record_skip(name: str | None, why: str, not_checked: list[dict],
     warnings.append(why)
 
 
-def _magnitudes(net_currents: dict[str, float] | None) -> dict[str, float]:
-    """``net_currents`` without signs: a conductor heats the same either way,
-    and a negative current would read as no heating at all (#636)."""
-    return {net: abs(current) for net, current in (net_currents or {}).items()}
-
-
 def _short_load(name: str, load_spec: dict, excluded: list[str]) -> list[dict]:
     """``not_checked`` rows for a ``loads`` entry whose solve carried less than
     the current it declares: a sink the solve left out, or no sink at all."""
@@ -338,8 +346,8 @@ def check_ampacity(
     not use, a net with no track segments (its current is in a pour, or
     nowhere), or no net requested at all.
     """
-    net_currents = _magnitudes(net_currents)
-    loads = loads or {}
+    net_currents, loads = check_net_currents(net_currents), check_loads(loads)
+    check_heating(via_plating_um, allowed_temp_rise_c, board_thermal_conductivity_w_mk)
     cu_by_layer, cu_prov = copper_thickness_map_m(
         pcb_path, outer_m=copper_thickness_m, inner_m=inner_copper_thickness_m,
         inner_follows_outer=True)
@@ -641,8 +649,10 @@ def _via_barrel_temp_rise(
     "this 0.2 mm drill via is hot at 5 A vs. a 0.5 mm one," not a thermal sign-off.
     Pairs with the DC barrel-resistance I²R in :func:`_via_barrel_resistance_ohm`.
     """
-    if current_a <= 0 or barrel_area_m2 <= 0:
+    if current_a <= 0:
         return 0.0
+    if barrel_area_m2 <= 0:
+        return math.inf         # no copper is not cool copper (#845)
     # Convert the barrel copper area (m²) to mils² for the fit.
     area_mils2 = barrel_area_m2 / (_MM_PER_MIL * 1e-3) ** 2
     if model == "ipc2152":
@@ -650,7 +660,7 @@ def _via_barrel_temp_rise(
         denom = (_IPC2152_K * area_mils2 ** _IPC2152_AREA_EXP * f_loc
                  * kboard_factor)
         if denom <= 0:
-            return 0.0
+            return math.inf
         return (current_a / denom) ** (1.0 / _IPC2152_DT_EXP)
     k = _IPC2221_K_EXTERNAL if external else _IPC2221_K_INTERNAL
     return (current_a / (k * area_mils2 ** _IPC2221_AREA_EXP)) ** (1.0 / _IPC2221_DT_EXP)
@@ -769,8 +779,9 @@ def check_via_ampacity(
     a bare exception.
     """
     try:
-        net_currents = _magnitudes(net_currents)
-        loads = loads or {}
+        net_currents, loads = check_net_currents(net_currents), check_loads(loads)
+        check_heating(via_plating_um, allowed_temp_rise_c, board_thermal_conductivity_w_mk)
+        check_solver(via_resistance_ohm, zone_resolution_mm)
         if ampacity_model not in ("ipc2221", "ipc2152"):
             return {"ok": False, "error": f"unknown ampacity_model {ampacity_model!r} "
                     f"(expected 'ipc2221' or 'ipc2152')"}
@@ -784,6 +795,8 @@ def check_via_ampacity(
         copper_layers = pcb["copper_layers"]
         n_total_gaps = max(1, len(copper_layers) - 1)
         rho = copper_rho_at(temp_c)
+    except InputError as exc:
+        return {"ok": False, "error": str(exc)}
     except Exception as exc:  # parse / IO failure → structured error
         return {"ok": False, "error": f"failed to parse {pcb_path!r}: {exc}"}
 

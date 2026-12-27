@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import sexpr
+from ..inputs import copper_thickness_m
 
 STACKUP_SOURCE_BOARD = "board"
 STACKUP_SOURCE_ASSUMED = "assumed_default"
@@ -219,8 +220,12 @@ def copper_thickness_map_m(
     the inner layers too (``check_ampacity``'s historical rule). Returns
     ``(by_layer, provenance)``; provenance carries ``stackup_source``,
     ``copper_source`` (``"stackup"`` | ``"argument"`` | ``"mixed"``) and the
-    per-layer ``copper_thickness_um`` actually used.
+    per-layer ``copper_thickness_um`` actually used. A thickness no board has
+    (0.035, meant in mm) is refused here, for every caller (#845).
     """
+    outer_m = None if outer_m is None else copper_thickness_m(outer_m)
+    inner_m = (None if inner_m is None
+               else copper_thickness_m(inner_m, "inner_copper_thickness_m"))
     stack = safe_resolve_board_stackup(pcb_path)
     by_layer = stack.copper_thickness_m_by_layer()
     overridden = 0
@@ -229,7 +234,7 @@ def copper_thickness_map_m(
         if value is None and inner_follows_outer and name not in _OUTER_COPPER:
             value = outer_m
         if value is not None:
-            by_layer[name] = float(value)
+            by_layer[name] = value
             overridden += 1
     if overridden == 0:
         copper_source = "stackup"
@@ -281,6 +286,7 @@ def reads_board_copper(fn):
             by_layer, prov = copper_thickness_map_m(bound.arguments["pcb_path"])
             bound.arguments["copper_thickness_m"] = by_layer
         elif not isinstance(given, Mapping):
+            bound.arguments["copper_thickness_m"] = copper_thickness_m(given)
             prov = {"copper_source": "argument"}
         result = fn(*bound.args, **bound.kwargs)
         if isinstance(result, dict):

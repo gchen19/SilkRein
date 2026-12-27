@@ -106,19 +106,6 @@ def _rails_without_a_load(r: Review, given: set[str]) -> list[str]:
                   if rail["consumer_count"] and rail["name"].lstrip("/") not in given)
 
 
-def _voltage_is_a_guess(r: Review, net: str, given: dict) -> bool:
-    """True where the tool had to assume 3.3 V: neither the caller nor the spec gave the
-    rail's voltage, and its name does not say it."""
-    from silkrein.analysis.analysis.annotate import infer_rail_voltage
-    from silkrein.analysis.analysis.declared_nets import board_rail_voltages
-    found = given.get("discover") or {}
-    specs = found.get("rails", [found]) if net not in (given.get("currents") or {}) else []
-    return (board_rail_voltages(r.pcb, [net], given.get("rail_voltages")).get(net) is None
-            and infer_rail_voltage(net) is None
-            and all((s or {}).get("rail_voltage_v", found.get("rail_voltage_v")) is None
-                    for s in specs))
-
-
 def pdn_drop(r: Review) -> dict:
     from silkrein.server.tools.signal_integrity import analyze_all_power_rails_tool
     if not r.pcb:
@@ -134,15 +121,21 @@ def pdn_drop(r: Review) -> dict:
     got = analyze_all_power_rails_tool(str(r.pcb), **given)
     if not got["ok"]:
         return crashed(got.get("error"))
-    gaps, judged = [], []
+    judged = []
+    # a rail_voltages name that is no net; a rail's own rows are read with the rail
+    own = [n for rail in got["rails"] for n in rail.get("not_checked") or ()]
+    gaps = [(str(n["net"]), str(n["why"])) for n in got.get("not_checked") or ()
+            if n not in own]
     for rail in got["rails"]:
         net = rail.get("net")
         if not rail.get("ok"):
             gaps.append((str(net), str(rail.get("error")).split(" (available")[0]))
-        elif _voltage_is_a_guess(r, net, given):
+        elif rail["all_within_budget"] is not None:
+            judged.append(rail)
+        elif rail.get("rail_voltage_source") == "unknown":
             gaps.append((net, "the rail's voltage is not in its name; give rail_voltages"))
         else:
-            judged.append(rail)
+            gaps += [(net, str(n["why"])) for n in rail["not_checked"]]
     bad = [x for x in judged if not x["all_within_budget"]]
     named = {str(x.get("net")).lstrip("/") for x in got["rails"]}
     gaps += [(n, "no load current given for the rail") for n in _rails_without_a_load(r, named)]
@@ -211,13 +204,15 @@ def _bench_error(bench: dict) -> str | None:
 
 def _figure(got: dict, lim: dict):
     """The number a limit is about: a ``.meas`` result, a node of an operating point, or
-    ``figure`` of a probe (``last``, ``max``, ``after_step.overshoot_v``, …)."""
+    ``figure`` of a probe (``last``, ``max``, ``after_step.overshoot_v``, …). ngspice writes
+    names in lower case, so a probe is found in any case (#845)."""
+    from silkrein.analysis import spice_probes
     if "measured" in lim:
         value = (got.get("measured") or {}).get(lim["measured"])
     elif got.get("kind") == "op":
-        value = (got.get("data") or {}).get(lim["probe"])
+        value = spice_probes.find(got.get("data") or {}, lim["probe"])
     else:
-        value = (got.get("metrics") or {}).get(lim["probe"])
+        value = spice_probes.find(got.get("metrics") or {}, lim["probe"])
         for key in str(lim.get("figure", "")).split("."):
             value = value.get(key) if isinstance(value, dict) else None
         if isinstance(value, dict):
@@ -299,19 +294,19 @@ def _coverage_gaps(got: dict) -> list[tuple[str, str]]:
 
 def pin_voltage(r: Review) -> dict:
     from silkrein.analysis.analysis import build_pin_voltage_overlay, check_pin_voltage_tolerance
+    from silkrein.analysis.analysis.pin_overrides import override_report, parse_overrides
     if not r.sch:
         return na(_NO_SCH)
     given = r.args("pin_voltage")
-    overrides = {tuple(p.strip() for p in key.split(",", 1)): spec
-                 for key, spec in (given.get("overrides") or {}).items()}
-    if bad := [k for k in overrides if len(k) != 2]:
-        return crashed(f"overrides keys are 'ref,pin', got {bad[0][0]!r}")
+    overrides = parse_overrides(given.get("overrides"))
     graph, _power = r.graph()
     tables: dict = {}
     overlay = build_pin_voltage_overlay(graph, overrides=overrides or None, report=tables,
                                         pin_limits_dir=given.get("pin_limits_dir"))
     got = check_pin_voltage_tolerance(graph, overlay)
     done, gaps = got.get("compared", 0), _coverage_gaps(got)
+    gaps += [(key, "the override names no pin of the schematic") for key in
+             override_report(graph, overrides).get("overrides", {}).get("unmatched", ())]
     gaps += [("pin limit table", str(p)) for p in tables.get("problems") or ()]
     rows = [{k: v[k] for k in ("ref", "pin", "net", "driving_v", "v_max_allowed")}
             for v in sorted(got["violations"], key=lambda v: -v["excess_v"])]

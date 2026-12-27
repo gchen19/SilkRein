@@ -18,6 +18,7 @@ from silkrein.core.analysis.pdn_parse import (
 from .pdn_graph import (
     _point_in_poly,
 )
+from .pdn_inputs import check_sample_step
 
 
 def detect_stale_fills(pcb: dict, *, max_report: int = 8) -> list[dict]:
@@ -153,6 +154,7 @@ def analyze_reference_plane_continuity(
     ``all_continuous`` is ``None`` when no sampled net has a gap but a requested
     one was not sampled (not on the board, or unrouted), or none was requested;
     ``not_checked`` lists each as ``{net, why}`` (#636)."""
+    check_sample_step(sample_step_mm)
     pcb = _parse_pcb(pcb_path)
     net_names = pcb["net_names"]
     copper = pcb["copper_layers"]
@@ -227,7 +229,7 @@ def analyze_reference_plane_continuity(
         for t in segs:
             (x0, y0), (x1, y1) = t.start, t.end
             length = math.hypot(x1 - x0, y1 - y0)
-            n = max(1, int(length / max(sample_step_mm, 1e-6)))
+            n = max(1, int(length / sample_step_mm))
             for k in range(n + 1):
                 f = k / n
                 px, py = x0 + (x1 - x0) * f, y0 + (y1 - y0) * f

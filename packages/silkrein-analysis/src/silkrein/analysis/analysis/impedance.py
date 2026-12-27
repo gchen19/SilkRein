@@ -52,6 +52,7 @@ from silkrein.core.analysis.length_match import (  # noqa: F401
     _resolve_geometry,
     _skew_keys,
     analyze_length_match,
+    check_net_figures,
     find_diff_pairs,
 )
 from silkrein.core.analysis.mask_material import mask_warning_keys
@@ -149,6 +150,7 @@ from silkrein.core.analysis.tline import (  # noqa: F401
     stackup_from_doc,
     stripline_z0,
 )
+from silkrein.core.inputs import number
 
 from .impedance_pairs import (
     PairTarget,
@@ -435,6 +437,17 @@ def _ungraded(asked: list[str], nets_report: list[dict], routed: set[str]) -> li
             for n in dict.fromkeys(asked) if n not in got]
 
 
+def _check_inputs(targets, default_target_ohm, tolerance_pct, diff_spacing_mm,
+                  coplanar_gaps) -> None:
+    """The caller's targets and gaps. A target of -50 was graded by its magnitude (#845)."""
+    check_net_figures("targets", targets, "ohm")
+    check_net_figures("coplanar_gaps", coplanar_gaps, "mm")
+    number(default_target_ohm, "default_target_ohm", above=0, unit="ohm")
+    number(tolerance_pct, "tolerance_pct", 0, unit="%")
+    if diff_spacing_mm is not None:
+        number(diff_spacing_mm, "diff_spacing_mm", above=0, unit="mm")
+
+
 def analyze_impedance(
     pcb_path: Path | str,
     *,
@@ -503,12 +516,12 @@ def analyze_impedance(
     Returns ``{ok, nets: [...], diff_pairs: [...], all_within_tolerance,
     not_checked, worst, outside_model_range, warnings}``.
     """
+    _check_inputs(targets, default_target_ohm, tolerance_pct, diff_spacing_mm, coplanar_gaps)
     pcb = _parse_pcb(pcb_path)
-    tracks = pcb["tracks"]
-    net_names = pcb["net_names"]
+    tracks, net_names = pcb["tracks"], pcb["net_names"]
     name_to_id = {name: nid for nid, name in net_names.items()}
     stackup, stack_prov, warnings = _analysis_stackup(
-        pcb_path, dielectric_height_mm, dielectric_eps_r)
+        pcb_path, dielectric_height_mm, dielectric_eps_r, copper_thickness_mm)
     targets, not_checked = by_board_net("targets", targets, name_to_id)
     gaps, unknown = by_board_net("coplanar_gaps", coplanar_gaps, name_to_id)
     not_checked += unknown

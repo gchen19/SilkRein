@@ -53,7 +53,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NoReturn
 
-from silkrein.analysis import simulation, spice_not_varied
+from silkrein.analysis import simulation, spice_not_varied, spice_probes
 from silkrein.analysis import spice_error_terms as error_terms_mod
 from silkrein.core.component_values import DEVICE_LINE, parse_value
 from silkrein.core.component_values import report_warnings as component_values_warnings
@@ -285,12 +285,8 @@ def _validate_measure(measure: dict, kind: str) -> dict:
 
 
 def _lookup(mapping: dict, name: str):
-    if name in mapping:
-        return mapping[name]
-    low = name.lower()
-    for k, v in mapping.items():
-        if str(k).lower() == low:
-            return v
+    if (value := spice_probes.find(mapping, name)) is not None:
+        return value
     _refuse(f"probe {name!r} not in the result "
             f"(have: {sorted(map(str, mapping))})", KeyError)
 

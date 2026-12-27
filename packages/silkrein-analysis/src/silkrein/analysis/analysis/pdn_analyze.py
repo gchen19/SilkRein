@@ -4,11 +4,13 @@ Split out of :mod:`pdn` (SR-1666); re-exported there.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Optional
 
 import networkx as nx
 from silkrein.core.analysis.board_stackup import reads_board_copper
+from silkrein.core.analysis.net_lookup import roll_up
 from silkrein.core.analysis.pdn_constants import (
     _DEFAULT_ZONE_RESOLUTION_MM,
     _PAD_SNAP_TOL_MM,
@@ -17,7 +19,9 @@ from silkrein.core.analysis.pdn_constants import (
 from silkrein.core.analysis.pdn_parse import (
     _parse_pcb,
 )
+from silkrein.core.inputs import a_dict
 
+from . import pdn_inputs as inputs
 from .pdn_build import (
     RailGraph,
     build_refined_rail,
@@ -32,6 +36,7 @@ from .pdn_solver import (
 )
 from .pdn_types import (
     PDNLoad,
+    drop_pct,
 )
 
 
@@ -68,6 +73,7 @@ def segment_currents(
     ``{ok: False, error}``. ``excluded_sinks`` says which declared sinks the
     solve left out, so their current is in no segment.
     """
+    inputs.check_solver(via_resistance_ohm, zone_resolution_mm)
     if isinstance(load, dict):
         load = PDNLoad.from_dict(load)
     pcb = _parse_pcb(pcb_path)
@@ -354,6 +360,7 @@ def analyze_pdn(
         return {"ok": False, "error": (
             "analyze_pdn needs either load= (explicit {net, source, sinks}) or "
             "discover= (auto-discovery from a net pattern + a current)")}
+    inputs.check_solver(via_resistance_ohm, zone_resolution_mm)
     if isinstance(load, dict):
         load = PDNLoad.from_dict(load)
 
@@ -411,6 +418,11 @@ def analyze_pdn(
         load.source_ref, load.source_pad = resolved
         auto_resolved = True
 
+    voltage_source = inputs.STATED
+    if load.rail_voltage_v is None:
+        volts, voltage_source = inputs.rail_voltage(pcb_path, load.net, board_nets=name_to_id)
+        load = replace(load, rail_voltage_v=volts)
+
     # Resolve source + sinks to graph nodes.
     pads = pcb["pads"]
     source_pad = pads.get((load.source_ref, load.source_pad))
@@ -461,7 +473,8 @@ def analyze_pdn(
         paths_report=paths_report, load=load, auto_resolved=auto_resolved,
         budget_drop_v=budget_drop_v, copper_thickness_m=copper_thickness_m,
         via_resistance_ohm=via_resistance_ohm, total_current=total_current, rail=rail,
-        source_pad=source_pad, coupled=coupled, warnings=warnings
+        source_pad=source_pad, coupled=coupled, warnings=warnings,
+        voltage_source=voltage_source
     )
 
 
@@ -494,6 +507,7 @@ def _pdn_discover(
             "pass either load= (explicit sinks) or discover= "
             "(auto-discovery), not both")}
     from .pdn_sinks import discover_rail_sinks
+    inputs.check_discover(discover)
     spec = dict(discover)
     pattern = spec.pop("net_pattern", None)
     if not pattern:
@@ -528,6 +542,8 @@ def _pdn_discover(
         check_convergence=check_convergence,
     )
     result["discovery"] = found
+    if result.get("rail_voltage_source"):
+        result["rail_voltage_source"] = rail["rail_voltage_source"]
     result.setdefault("warnings", []).extend(rail.get("warnings", []))
     return result
 
@@ -664,7 +680,8 @@ def _pdn_sink_setup(
     graph, has_zone = rail.graph, rail.has_zone
     paths_report: list[dict] = []
     total_current = 0.0
-    budget_drop_v = load.rail_voltage_v * (load.max_drop_pct / 100.0)
+    budget_drop_v = (None if load.rail_voltage_v is None
+                     else load.rail_voltage_v * (load.max_drop_pct / 100.0))
 
     # Resolve every sink to a graph node up front so a single effective-
     # resistance solve covers all of them when a pour is in play.
@@ -845,7 +862,7 @@ def _pdn_sink_report(
     self_v_drop = sink.current_a * res_ohm
     v_drop = coupled_drop if coupled_drop is not None else self_v_drop
     power_mw = (sink.current_a ** 2) * res_ohm * 1000.0
-    within_budget = v_drop <= budget_drop_v
+    within_budget = None if budget_drop_v is None else abs(v_drop) <= budget_drop_v
     breakdown = _explain_path(graph, path_nodes) if path_nodes else {
         "segments": [], "via_count": 0, "length_mm": 0.0,
         "plane_edges": 0,
@@ -856,7 +873,8 @@ def _pdn_sink_report(
         "reachable": True,
         "resistance_mohm": res_ohm * 1000.0,
         "voltage_drop_mv": v_drop * 1000.0,
-        "voltage_drop_pct": (v_drop / load.rail_voltage_v) * 100.0,
+        "voltage_drop_pct": (None if budget_drop_v is None
+                             else (v_drop / load.rail_voltage_v) * 100.0),
         "power_dissipated_mw": power_mw,
         "within_budget": within_budget,
         "path_segments": breakdown["segments"],
@@ -888,6 +906,7 @@ def _pdn_report(
     source_pad,
     coupled,
     warnings,
+    voltage_source,
 ):
     """Assemble the report: the worst reachable sink, totals, the budget verdict, the mesh and
     auto-source notes and the warnings.
@@ -900,6 +919,14 @@ def _pdn_report(
     relief = rail.relief(source_pad)
     if reachable:
         worst = max(reachable, key=lambda p: p["voltage_drop_mv"])
+    # Nothing drawn, or no budget: a drop with no verdict, never a pass (#845).
+    not_checked = [{"net": load.net, "why": why} for why in (
+        *([] if load.sinks else [inputs.no_sink(load.net)]),
+        *([inputs.unknown_voltage(load.net)] if budget_drop_v is None else []))]
+    warnings.extend(n["why"] for n in not_checked)
+    verdicts = [p["within_budget"] for p in reachable]
+    if len(reachable) != len(load.sinks):
+        verdicts.append(False)
     return {
         "ok": True,
         "net": load.net,
@@ -909,8 +936,9 @@ def _pdn_report(
             **({"thermal_relief": relief} if relief else {}),
         },
         "rail_voltage_v": load.rail_voltage_v,
+        "rail_voltage_source": voltage_source,
         "budget_drop_v": budget_drop_v,
-        "budget_drop_mv": budget_drop_v * 1000.0,
+        "budget_drop_mv": None if budget_drop_v is None else budget_drop_v * 1000.0,
         "copper_thickness_m": copper_thickness_m,
         "via_resistance_ohm": via_resistance_ohm,
         "total_current_a": total_current,
@@ -923,8 +951,8 @@ def _pdn_report(
             "voltage_drop_mv": worst["voltage_drop_mv"],
             "within_budget": worst["within_budget"],
         } if worst else None,
-        "all_within_budget": all(p.get("within_budget", False) for p in reachable)
-                             and len(reachable) == len(load.sinks),
+        "all_within_budget": roll_up(verdicts, complete=not not_checked),
+        "not_checked": not_checked,
         "warnings": warnings,
     }
 
@@ -941,9 +969,11 @@ def _discover_specs(
     base = dict(discover)
     specs = base.pop("rails", None)
     specs = [dict(base, **s) for s in specs] if specs else [base]
-    for spec in specs:
+    for i, spec in enumerate(specs):
         spec.setdefault("rail_voltages", rail_voltages)
         spec.setdefault("max_drop_pct", max_drop_pct)
+        inputs.check_discover(spec, f"discover.rails[{i}]" if discover.get("rails")
+                              else "discover")
     return specs
 
 
@@ -987,6 +1017,8 @@ def _discovered_rails(
             continue
         result = analyze_pdn(pcb_path, rail["load"], **solver)
         result["discovery"] = rail
+        if result.get("rail_voltage_source"):
+            result["rail_voltage_source"] = rail["rail_voltage_source"]
         result.setdefault("warnings", []).extend(rail.get("warnings", []))
         out.append(result)
     return found, out
@@ -1017,7 +1049,10 @@ def analyze_all_power_rails(
     Rail nominal voltage is inferred from the net name via 12a's
     ``infer_rail_voltage`` (e.g. ``+3V3`` → 3.3 V, ``VBUS`` → 5.0 V) unless
     the spec declared the net's ``voltage_v`` (#702) or the optional
-    ``rail_voltages`` dict gives it, which wins.
+    ``rail_voltages`` dict gives it, which wins. ``rail_voltage_source`` on each
+    rail says which (``stated`` | ``name`` | ``unknown``). A rail nothing gives a
+    voltage has a drop and no verdict (``None``, #845); it is in ``not_checked``,
+    as is a ``rail_voltages`` name that is no net and a rail with no sink.
 
     Returns::
 
@@ -1045,23 +1080,25 @@ def analyze_all_power_rails(
     a rail silently vanishing from the batch. ``currents`` wins on any net both
     reach, and ``discovery`` on the result records what was found.
     """
-    from .annotate import infer_rail_voltage
-    from .declared_nets import board_rail_voltages
-
-    currents = currents or {}
-    rail_voltages = rail_voltages or {}
-    stated = board_rail_voltages(pcb_path, currents, rail_voltages)
+    currents = a_dict(currents or {}, "currents", "{'VOUT': [{'ref': …, 'pad': …, "
+                      "'current_a': 0.5}]}")
+    given = inputs.check_rail_voltages(rail_voltages)
+    drop_pct(max_drop_pct)
+    for rail_name, sinks in currents.items():
+        PDNLoad.from_dict({"net": rail_name, "sinks": sinks}, f"currents[{rail_name!r}]")
     if not currents and discover is None:
         return {"ok": False, "pcb": str(pcb_path), "rails": [],
                 "all_within_budget": False, "worst": None,
                 "error": ("analyze_all_power_rails needs either currents= "
                           "({net: [sinks]}) or discover= (auto-discovery from "
                           "net patterns + currents)")}
+    board_nets = [n for n in _parse_pcb(pcb_path)["net_names"].values() if n]
+    rail_voltages, not_checked = inputs.voltages_by_net(given, board_nets)
+    warnings = [n["why"] for n in not_checked]
     per_rail: list[dict] = []
     for rail_name, sinks in currents.items():
-        voltage = stated.get(rail_name)
-        if voltage is None:
-            voltage = infer_rail_voltage(rail_name) or 3.3
+        voltage, voltage_source = inputs.rail_voltage(
+            pcb_path, rail_name, rail_voltages, board_nets)
         per_rail.append(analyze_pdn(
             pcb_path,
             {
@@ -1077,6 +1114,8 @@ def analyze_all_power_rails(
             coupled=coupled,
             check_convergence=check_convergence,
         ))
+        if per_rail[-1].get("rail_voltage_source"):
+            per_rail[-1]["rail_voltage_source"] = voltage_source
 
     discovery: list[dict] = []
     if discover is not None:
@@ -1107,17 +1146,18 @@ def analyze_all_power_rails(
             worst_drop = drop
             worst_overall = {"net": result["net"], **w}
 
-    all_ok = all(
-        r.get("all_within_budget", False)
-        for r in per_rail if r.get("ok")
-    ) and all(r.get("ok", False) for r in per_rail)
+    not_checked += [n for r in per_rail for n in r.get("not_checked", ())]
+    all_ok = roll_up((r.get("all_within_budget", False) if r.get("ok") else False
+                      for r in per_rail), complete=not not_checked)
 
     out = {
         "ok": True,
         "pcb": str(pcb_path),
         "rails": per_rail,
         "all_within_budget": all_ok,
+        "not_checked": not_checked,
         "worst": worst_overall,
+        "warnings": warnings,
     }
     if discovery:
         out["discovery"] = discovery

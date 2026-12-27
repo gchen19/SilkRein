@@ -1395,6 +1395,11 @@ def grade_si(pcb: Path, rubric: dict) -> dict:
             if k in ("dielectric_height_mm", "dielectric_eps_r",
                      "copper_thickness_mm")}
 
+    if geom:        # a declared stackup wins; the tools refuse one that differs (#845)
+        from silkrein.core.analysis.board_stackup import resolve_board_stackup
+        if not resolve_board_stackup(pcb).assumed:
+            geom = {}
+
     def resolve(spec: dict, label: str) -> list[str]:
         hits = _resolve_nets(spec["pattern"], names)
         if not hits:

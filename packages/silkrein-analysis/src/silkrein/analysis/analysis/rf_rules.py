@@ -57,6 +57,7 @@ from silkrein.analysis.analysis.impedance import (
     solve_width_for_z0,
 )
 from silkrein.analysis.analysis.pdn import _parse_pcb, analyze_reference_plane_continuity
+from silkrein.analysis.analysis.pdn_inputs import check_sample_step
 from silkrein.core.analysis.board_stackup import (
     STACKUP_SOURCE_BOARD,
     STACKUP_SOURCE_NONE,
@@ -64,6 +65,7 @@ from silkrein.core.analysis.board_stackup import (
 )
 from silkrein.core.analysis.mask_material import mask_warning_keys, mask_warning_messages
 from silkrein.core.analysis.net_lookup import by_board_net, net_not_found, resolve_net
+from silkrein.core.inputs import number
 
 _C0_MM_PER_S = 299792458.0e3
 
@@ -375,8 +377,9 @@ def check_rf_structure_layout(
     ``findings`` is the flat list of failures (rule, net/where, message) and
     every rule result carries its full per-item rows, not just counts.
     """
-    if f_max_hz <= 0:
-        raise ValueError("f_max_hz must be > 0")
+    number(f_max_hz, "f_max_hz", above=0, unit="Hz")
+    check_sample_step(sample_step_mm)
+    check_sample_step(perimeter_step_mm, "perimeter_step_mm")
     if rules is None:
         # Antenna rules join the default set only when there is an antenna to
         # point them at, so an ordinary RF structure's report is unchanged.

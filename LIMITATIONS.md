@@ -73,8 +73,10 @@ is brittle, and what to revisit.
     regulator board's output), wrong answer if you wanted a per-consumer
     breakdown. It costs one extra zero-current solve to rank the pads.
   * Zero load pads, zero matched nets, and a load with no current stated are
-    all **errors**, never empty-sink reports — an empty sink list makes
-    `all_within_budget` vacuously true.
+    all **errors**, never empty-sink reports. An explicit empty sink list
+    (`load=`, `currents=`) has nothing to judge: `all_within_budget` is `null`
+    and `not_checked` says why, as for a rail whose voltage neither the caller,
+    the spec nor its name gives (#845).
 - ~~**No copper pour / zone handling.**~~ **DONE (7b-planes).** Pours are
   parsed (`_parse_zones`) and meshed into the conductor graph as a square
   resistor grid (each edge = sheet resistance `ρ/t`); pads/tracks/vias on the

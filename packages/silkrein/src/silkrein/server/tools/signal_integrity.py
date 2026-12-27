@@ -365,7 +365,8 @@ def analyze_all_power_rails_tool(
     dicts. The source pad for each rail is auto-resolved from Phase 12a's
     regulator tree. Rail voltage is inferred from the net name (e.g.
     ``+3V3`` → 3.3 V, ``VBUS`` → 5.0 V) unless overridden via
-    ``rail_voltages``. ``coupled`` runs each rail's sinks through a single
+    ``rail_voltages``; one nothing states has a drop and a null verdict
+    (``not_checked``). ``coupled`` runs each rail's sinks through a single
     simultaneous nodal solve; ``check_convergence`` and each rail's ``mesh``
     block are ``analyze_pdn_tool``'s.
 

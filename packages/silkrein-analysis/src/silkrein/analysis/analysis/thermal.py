@@ -92,11 +92,13 @@ from silkrein.core.analysis.board_stackup import copper_thickness_map_m
 from silkrein.core.analysis.net_lookup import roll_up
 from silkrein.core.analysis.pdn_parse import pad_rect_of
 from silkrein.core.copper_geometry import trapezoid_corners
+from silkrein.core.inputs import number
 from silkrein.core.pad_copper import PadCopper
 from silkrein.core.pad_outline import copper_polygons, union_area_perimeter
 from silkrein.core.pad_rect import PadRect
 
 from . import thermal_copper as _cu
+from .thermal_inputs import check_surroundings, resolve_dissipation
 
 # --- physical constants / defaults ---------------------------------------
 
@@ -742,24 +744,11 @@ def solve_radial_network(
 # --- the network ----------------------------------------------------------
 
 def _resolve_dissipation(dissipation) -> list[dict]:
-    """Normalize ``{ref: watts}`` or ``[{ref, power_w, ...}]`` to a list of dicts."""
-    out: list[dict] = []
-    if isinstance(dissipation, dict):
-        for ref, val in dissipation.items():
-            out.append({"ref": ref, **val} if isinstance(val, dict)
-                       else {"ref": ref, "power_w": float(val)})
-    else:
-        out = [dict(e) for e in dissipation]
-    for e in out:
-        e.setdefault("power_w", 0.0)
-        e.setdefault("theta_jc_k_w", 0.0)
-        e.setdefault("pad", None)
-        e.setdefault("datasheet_pdf", None)
-        e.setdefault("package", None)
-        e.setdefault("part", None)
-        e["power_w"] = float(e["power_w"])
-        e["theta_jc_k_w"] = float(e["theta_jc_k_w"] or 0.0)
-    return out
+    """Normalize ``{ref: watts}`` or ``[{ref, power_w, ...}]`` to a list of dicts.
+
+    A key the model does not know was dropped and its part sat at ambient, so it is
+    refused, as is a part with no power above 0 (:mod:`.thermal_inputs`, #845)."""
+    return resolve_dissipation(dissipation)
 
 
 def _resolve_theta_jc(entry: dict, warnings: list[str],
@@ -1015,13 +1004,18 @@ def analyze_thermal(
     ``status`` is ``not_assessed``, its temperatures are ``None`` and ``reason`` says why.
 
     Returns ``{parts, stack, convection, board, warnings, model}``."""
+    check_surroundings(ambient_c=ambient_c, h_conv=h_conv, emissivity=emissivity,
+                       top_face_blocked_frac=top_face_blocked_frac,
+                       board_area_mm2=board_area_mm2, via_plating_um=via_plating_um,
+                       outer_cu_um=outer_cu_um, inner_cu_um=inner_cu_um,
+                       max_junction_c=max_junction_c)
+    entries = _resolve_dissipation(dissipation)
     pcb_path = Path(pcb_path)
     parsed = _pdn._parse_pcb(pcb_path)
     stack, area_mm2, outline = extract_stack(
         pcb_path, parsed=parsed, outer_cu_um=outer_cu_um,
         inner_cu_um=inner_cu_um, board_area_mm2=board_area_mm2)
 
-    entries = _resolve_dissipation(dissipation)
     p_total = sum(e["power_w"] for e in entries)
     warnings: list[str] = []
     if stack.provenance.get("stackup_note"):
@@ -1243,6 +1237,13 @@ def rank_via_arrays(
     Returns ``{candidates, best, knee_n_vias, baseline, convection, model}``,
     plus ``note`` when ``theta_jc_k_w`` is 0: ``t_junction_c`` is then the
     pad temperature."""
+    check_surroundings(ambient_c=ambient_c, h_conv=h_conv, emissivity=emissivity,
+                       top_face_blocked_frac=top_face_blocked_frac,
+                       board_area_mm2=board_area_mm2, via_plating_um=plating_um,
+                       outer_cu_um=outer_cu_um,
+                       inner_cu_um=inner_cu_um if copper_layers > 2 else None)
+    number(power_w, "power_w", above=0, unit="W")
+    number(theta_jc_k_w, "theta_jc_k_w", 0, unit="K/W")
     pad_area = pad_size_mm[0] * pad_size_mm[1]
     if pad_area <= 0:
         raise ValueError("pad_size_mm must be positive")
