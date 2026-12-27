@@ -14,6 +14,7 @@ removed. No real numpy/scipy/shapely is needed.
 """
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -57,6 +58,9 @@ def _populate(site: Path, *, hollow: frozenset[str] = frozenset()) -> None:
     for rel, body in _PACKAGES.items():
         f = site / rel
         f.parent.mkdir(parents=True, exist_ok=True)
+        # bytecode is matched by size and whole second: a test in the same second with a
+        # version as long as the last one's would be answered with that one
+        shutil.rmtree(f.parent / "__pycache__", ignore_errors=True)
         top = rel.split("/")[0]
         if top in hollow:
             # the husk: directories (and a compiled-looking module) with no
