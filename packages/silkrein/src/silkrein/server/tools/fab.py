@@ -777,10 +777,15 @@ def audit_assembly_marks(pcb: str, spec: dict | None = None) -> dict:
 
     Returns ``{ok, checked_count, checked[], finding_count, by_status,
     findings[], skipped_unpolarized[]}`` — counts AND full lists. Each finding
-    is one of three classes, kept apart because they have different owners:
+    is one of four classes, kept apart because they have different owners:
 
     * ``no_mark_in_footprint`` — the footprint carries no orientation feature.
       **Fix the footprint**, not the placement.
+    * ``mark_at_wrong_end`` — the mark is at the end away from pin 1 or the
+      cathode, so the part is fitted backwards. Fix the footprint. Parts whose
+      mark's place could not be judged are in ``mark_position_unclear`` and
+      ``mark_position_not_judged``, with why: not a pass.
+      ``capacitor_marks`` says which pad a polarised capacitor's mark is at.
     * ``obscured`` — a neighbour's courtyard covers the mark, so it can't be
       read once the board is populated. Fix the placement.
     * ``silk_over_pad`` — the mark crosses a mask opening, so the fab clips it

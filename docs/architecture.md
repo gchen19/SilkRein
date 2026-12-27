@@ -1704,7 +1704,8 @@ Separate placement-adjacent pieces:
 - `dft.py` (1,016 lines) handles `dft_coverage`, `plan_test_points` and `insert_test_points`.
 - `assembly_review.validate_against_fab` wraps the core validator and adds stencil and test
   coverage (SR-3087).
-- `orientation_audit` and `orientation_silk` check polarity marks.
+- `orientation_audit` and `orientation_silk` check polarity marks; `orientation_position` checks
+  that the mark is at pin 1 or the cathode.
 
 **E. Schematic↔board sync.**
 - `schematic_parity_sync.py` (SR-1797) is the build's own tail. It copies symbol fields onto the
