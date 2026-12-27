@@ -294,6 +294,10 @@ from silkrein.server.tools.routing import (
     stitch_planes,
     strip_tracks_and_vias,
 )
+from silkrein.server.tools.routing_guide import (
+    route_guide,
+    route_in_corridor,
+)
 from silkrein.server.tools.runtime import (
     inspect_checkpoint,
     start_library_server,
