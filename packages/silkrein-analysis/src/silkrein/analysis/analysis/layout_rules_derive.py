@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from silkrein.analysis.analysis.graph import NetGraph
-from silkrein.core.diff_pair_names import USB_DATA
+from silkrein.core.diff_pair_names import USB_DATA, find_diff_pairs
 
 from .layout_rules_classes import (
     DIFF_PAIR_CLASS,
@@ -285,7 +285,7 @@ def _current_replaces_pair(net_name: str, pair_cls: NetClassDefinition,
 #: ``USB_DATA0+`` and ``USB_D_CONN_P``. Not the ``TD`` of an Ethernet ``TDP`` (#852).
 _USB_LINE = re.compile(rf"{USB_DATA}$")
 _USB_NAMED_LINE = re.compile(rf"{USB_DATA}(?:(?:ATA)?\d*_?|_(?!TX|RX|CLK)[A-Z0-9]+_)$")
-_USB_LEG = re.compile(rf"{USB_DATA}_?[-+PMN]", re.IGNORECASE)
+_USB_LEG = re.compile(rf"{USB_DATA}_?([-+PMN])", re.IGNORECASE)
 #: The line is the whole name of the net or of KiCad's pin: ``DP``, ``Net-(U6-DP1)``.
 _USB_ALONE = re.compile(rf"(?:^|\(.*-){USB_DATA}$")
 #: ``PCIE_TX_DP`` and ``ETH_D+`` have a data line's name in them and are not USB (#852).
@@ -308,6 +308,13 @@ def _pairs_of_line(graph: NetGraph, net_name: str) -> list[tuple[str, str]]:
             if group and t.logical_signal_group == group and t.diff_partner]
 
 
+def _opposite_usb_legs(name_a: str, name_b: str) -> bool:
+    """For two nets that a connector or the spec pairs and their names do not:
+    ``Net-(U1-PA12/USB_DP)`` and ``Net-(U1-PA11/USB_DM)``."""
+    a, b = _USB_LEG.search(name_a), _USB_LEG.search(name_b)
+    return bool(a and b) and {a[1].upper(), b[1].upper()} in ({"+", "-"}, {"P", "M"}, {"P", "N"})
+
+
 def _looks_like_usb(name_a: str, name_b: str) -> bool:
     """True if the diff-pair name pair hints at USB (as opposed to LVDS etc.).
 
@@ -321,10 +328,13 @@ def _looks_like_usb(name_a: str, name_b: str) -> bool:
     at = next((i for i, (a, b) in differ if a != b), 0)
     before, legs = leaves[0][:at], {leaf[at:at + 1] for leaf in leaves}
     if any("USB" in leaf for leaf in leaves):
-        return bool(_USB_NAMED_LINE.search(before))
+        return bool(_USB_NAMED_LINE.search(before)) or (
+            not find_diff_pairs([name_a, name_b]) and _opposite_usb_legs(*leaves))
     # A sheet called USB does not make every pair on it USB.
     on_usb_sheet = "USB" in both
     if _OTHER_INTERFACE.search("|".join(leaves) if on_usb_sheet else both):
         return False
+    if not find_diff_pairs([name_a, name_b]):
+        return _opposite_usb_legs(*leaves)
     line = _USB_ALONE if legs == {"P", "N"} and not on_usb_sheet else _USB_LINE
     return bool(line.search(before))

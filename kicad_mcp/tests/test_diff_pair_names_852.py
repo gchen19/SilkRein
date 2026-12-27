@@ -186,3 +186,21 @@ def test_a_line_keeps_its_class_behind_a_series_resistor(a, b, far, classes):
     given = {x.pattern: x.netclass for x in derive_layout_rules(graph).assignments}
     near = "DiffPair_USB" if a == "USB_DP" else "DiffPair"
     assert (given[a], given[b], *(given[n] for n in far)) == (near, near, *classes)
+
+
+@pytest.mark.parametrize(("far", "cls"), [
+    (("Net-(U1-PA12{slash}USB_DP)", "Net-(U1-PA11{slash}USB_DM)"), "DiffPair_USB"),
+    (("Net-(U1-PA10{slash}D+)", "Net-(U1-PA9{slash}D-)"), "DiffPair_USB"),
+    (("Net-(U1-PA12{slash}ETH_DP)", "Net-(U1-PA11{slash}ETH_DM)"), "DiffPair"),
+    (("Net-(U1-PA12)", "Net-(U1-PA11)"), "DiffPair")])
+def test_a_pair_the_connector_shows_is_usb_by_its_own_names(far, cls):
+    """Wired straight to the receptacle: J1's pins make the pair, the names do not."""
+    graph = NetGraph.from_describe({
+        "components": [{"ref": "J1"}, {"ref": "U1"}],
+        "nets": [{"code": str(i), "name": net, "nodes": [
+            {"ref": "J1", "pin": str(i), "pinfunction": pin, "pintype": "passive"},
+            {"ref": "U1", "pin": str(i), "pinfunction": pin, "pintype": "passive"}]}
+            for i, (net, pin) in enumerate(zip(far, ("D+", "D-"), strict=True), 1)]})
+    annotate.annotate(graph)
+    given = {x.pattern: x.netclass for x in derive_layout_rules(graph).assignments}
+    assert [given[n] for n in far] == [cls, cls]
