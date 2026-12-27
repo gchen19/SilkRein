@@ -214,7 +214,8 @@ def test_a_track_with_no_plane_beside_it_was_not_scanned(tmp_path):
     res = find_reference_plane_crossings(pcb)
     assert res["no_crossings"] is None and res["checked_nets"] == 3
     assert [n["net"] for n in res["not_checked"]] == ["A", "B"] and "B.Cu" in _why(res)
-    (warning,) = res["warnings"]                     # one line, not one per net
+    # one line, not one per net (the other says the board was never filled)
+    (warning,) = [w for w in res["warnings"] if "not scanned" in w]
     assert "2 net(s) on B.Cu" in warning
     row = dr._crossings(dr.Review(sch=None, pcb=pcb))
     assert row["status"] == "partly_assessed" and "B.Cu" in row["reason"]
@@ -314,7 +315,7 @@ def test_two_targets_for_one_net_are_not_both_met():
 def test_a_coplanar_gap_that_was_not_used_is_said(tmp_path):
     """On an inner layer the gap was dropped and the stripline graded instead."""
     pcb = _board(tmp_path / "b.kicad_pcb", [("A", "In1.Cu", 5, 20), ("B", "In1.Cu", 8, 20)],
-                 [("GND", "In2.Cu")])
+                 [("GND", "F.Cu"), ("GND", "In2.Cu")])
     res = analyze_impedance(pcb, coplanar_gaps={"A": 0.15}, tolerance_pct=500)
     assert res["all_within_tolerance"] is None
     assert [n["net"] for n in res["not_checked"]] == ["A"] and "stripline" in _why(res)

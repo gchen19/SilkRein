@@ -1715,7 +1715,7 @@ def _si_board(path: Path, nets: dict[str, list[tuple]], *, layers: int = 2,
 def test_si_impedance_passes_a_net_at_target(tmp_path: Path):
     pcb = _si_board(tmp_path / "b.kicad_pcb",
                     {"USB_DP": [(0, 0, 30, 0)], "USB_DM": [(0, 1, 30, 1)]},
-                    width_mm=0.36)
+                    width_mm=0.36, layers=4, zone_net="GND")
     got = grade.grade_si(pcb, {
         "geometry": {"dielectric_height_mm": 0.2, "dielectric_eps_r": 4.3},
         "impedance": {"nets": [{"pattern": "^USB_D[PM]$", "target_ohm": 45.0}],
@@ -1828,7 +1828,7 @@ def test_si_patterns_tolerate_the_agents_naming(tmp_path: Path):
     matches it, because grading naming is not grading SI."""
     pcb = _si_board(tmp_path / "b.kicad_pcb",
                     {"USB_D+": [(0, 0, 30, 0)], "USB_D-": [(0, 1, 30, 1)]},
-                    width_mm=0.36)
+                    width_mm=0.36, layers=4, zone_net="GND")
     got = grade.grade_si(pcb, {
         "geometry": {"dielectric_height_mm": 0.2, "dielectric_eps_r": 4.3},
         "impedance": {"nets": [{"pattern": "(?i)^/?USB.?D[PM+-]$",

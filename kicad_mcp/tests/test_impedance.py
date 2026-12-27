@@ -143,6 +143,9 @@ def _write_impedance_pcb(path: Path) -> None:
         seg((10, 20), (30, 20), 0.2, "F.Cu", 2, 2),    # USB_P, 20 mm
         seg((10, 20.4), (28, 20.4), 0.2, "F.Cu", 3, 3),  # USB_N, 18 mm (2 mm skew), 0.2 mm gap
         seg((10, 40), (30, 40), 0.2, "In1.Cu", 4, 4),  # stripline
+        '\t(net 5 "GND")',                             # the plane they run over (#861)
+        ('\t(zone (net 5) (net_name "GND") (layers "F.Cu" "In1.Cu" "In2.Cu") '
+         '(polygon (pts (xy 0 0) (xy 60 0) (xy 60 60) (xy 0 60))))'),
         ")",
     ]) + "\n"
     path.write_text(pcb)
@@ -213,9 +216,11 @@ def test_analyze_impedance_no_stackup_with_overrides(tmp_path):
         '(kicad_pcb (version 20241229) (generator "t") (general (thickness 1.6))\n'
         '\t(paper "A4")\n'
         '\t(layers (0 "F.Cu" signal) (31 "B.Cu" signal) (44 "Edge.Cuts" user))\n'
-        '\t(net 0 "") (net 1 "SIG")\n'
+        '\t(net 0 "") (net 1 "SIG") (net 2 "GND")\n'
         '\t(segment (start 10 10) (end 20 10) (width 0.3) (layer "F.Cu") (net 1) '
-        '(uuid "00000000-0000-0000-0000-000000000001"))\n)\n'
+        '(uuid "00000000-0000-0000-0000-000000000001"))\n'
+        '\t(zone (net 2) (net_name "GND") (layer "B.Cu") '
+        '(polygon (pts (xy 0 0) (xy 60 0) (xy 60 60) (xy 0 60))))\n)\n'
     )
     res = analyze_impedance(pcb, dielectric_height_mm=0.2, dielectric_eps_r=4.5,
                             targets={"SIG": 54.0})

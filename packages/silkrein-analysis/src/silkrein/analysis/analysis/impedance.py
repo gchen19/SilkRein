@@ -21,9 +21,10 @@ controlled-impedance design asks before fab:
   Outside that range a net is REFUSED (``z0_ohm: None``, ``status:
   "outside_model_range"``), not estimated. Bare copper: solder mask, etch
   shape and plane gaps are not modelled, so this is still not a tape-out spec.
-* The reference plane is assumed to be the **adjacent copper layer** in the
-  stackup (the standard assumption). We don't verify that layer is actually a
-  solid pour on the trace's footprint — a shaped/split plane breaks the model.
+* The reference plane is taken to be the **adjacent copper layer** in the
+  stackup (the standard assumption), and the pour under the trace is looked for
+  (#861, :mod:`.line_sections`): a net without it is not graded. Copper drawn as
+  tracks, pads or graphics is not counted as a plane.
 * A pair's gap and coupled length are measured from the copper (#687,
   :mod:`.impedance_pairs`) where the project records a differential target or
   the caller passes ``diff_spacing_mm``. The Zdiff is the coupled part's; the
@@ -155,11 +156,22 @@ from .impedance_pairs import (
     RecordedPairs,
     coupling_entry,
     grade_pair,
+    hold_pair,
     pair_findings,
     recorded_pairs,
     ungrade_legs,
 )
+from .line_sections import (
+    GRADING_FLOOR,
+    MISSING_PLANE,
+    LineGrade,
+    Reference,
+    furthest_off,
+    grade_line,
+    reference_of,
+)
 from .pdn import _parse_pcb
+from .plane_cover import PourCopper
 
 DEFAULT_TARGET_Z0_OHM = 50.0
 DEFAULT_TOLERANCE_PCT = 10.0
@@ -415,11 +427,105 @@ def _diff_pairs_report(nets_report: list[dict], name_to_id: dict[str, int], stac
             warnings += [f"pair {pos} / {neg}: {n}" for n in notes]
             if target is not None and keys:
                 grade_pair(entry, target, tolerance_pct)
+                hold_pair(entry, target, tolerance_pct, (rp, rn), lambda layer, width, gap: (
+                    None if (g := _resolve_geometry(stackup, layer, **overrides)) is None
+                    else _pair_reading(g, width, gap)))
         diff_report.append(entry)
     verdicts, not_checked, said = pair_findings(diff_report, recorded)
     warnings += said
     ungrade_legs([r for r in nets_report if r["net"] not in targets], recorded)
     return diff_report, verdicts, not_checked
+
+
+def _section_reading(geo: dict | None, width: float, gap: float | None, bare: bool,
+                     target: float, tolerance_pct: float) -> dict | None:
+    """The figure and verdict of one (layer, width) of a net (#861); ``None`` where
+    the stackup has no geometry for the layer. ``bare``: the net's figure is the
+    bare-copper one, for a solder-mask opening over it."""
+    if geo is None:
+        return None
+    if bare:
+        geo = {**geo, "mask": None}
+    try:
+        z0, line, _eps, basis = _net_reading(geo, width, gap)
+    except OutsideModelRange as exc:
+        return {"z0_ohm": None, "deviation_pct": None, "within_tolerance": False,
+                "status": exc.status, "reason": "; ".join(exc.reasons)}
+    dev = (line - target) / target * 100.0
+    within = abs(dev) <= tolerance_pct
+    return {"z0_ohm": round(z0, 2), **basis, "deviation_pct": round(dev, 1),
+            "within_tolerance": within,
+            **({} if within else {"suggested_width_mm": _suggested_width(geo, target, gap)})}
+
+
+def _grade_keys(grade: LineGrade, ref: Reference, *, refused: bool) -> dict:
+    """What the whole-net grade adds to a net's row, its verdict included. A net
+    with no figure at all (``refused``) stays failed, for its own reason."""
+    out = ref.keys()
+    if grade.sections:
+        out["sections"] = grade.sections
+    if refused:
+        return out
+    out["within_tolerance"] = grade.within
+    if grade.reason:
+        out["reason"] = grade.reason
+    if grade.within is None and not ref.holds:
+        out["status"] = MISSING_PLANE
+    elif note := ref.notes():
+        out["reference_note"] = note
+    return out
+
+
+def _whole_net(pcb: dict, pours: PourCopper, stackup: list, net_id: int,
+               headline: tuple[str, float], within: bool | None, read) -> dict:
+    """The row keys of a net graded on all of its copper (:mod:`.line_sections`);
+    ``within`` is the ``headline`` section's verdict, ``None`` for a refused one."""
+    mine = [t for t in pcb["tracks"] if t.net_id == net_id]
+    ref = reference_of(pcb, pours, stackup, mine, net_id)
+    return _grade_keys(grade_line(mine, headline, bool(within), read, ref), ref,
+                       refused=within is None)
+
+
+def _grade_messages(rows: list[dict], not_checked: list[dict]) -> list[str]:
+    """The warnings of the graded nets; one that got no verdict is added to
+    ``not_checked`` too. Past three nets, those that only miss some reference
+    copper share one line."""
+    said, part = [], []
+    for r in rows:
+        name = r["net"]
+        if r["within_tolerance"] is None:
+            not_checked.append({"net": name, "why": f"net {name!r} not graded: {r['reason']}"})
+            said.append(not_checked[-1]["why"])
+            continue
+        if "sections" in r and r.get("reason"):
+            said.append(f"net {name!r} ({r['length_mm']:g} mm, headline {r['width_mm']:g} mm "
+                        f"on {r['layer']}): {r['reason']}")
+        if "reference_note" in r:
+            part.append(f"net {name!r}: {r['reference_note']}")
+    if len(part) > 3:
+        said.append(
+            f"{len(part)} nets have reference copper missing or changing under part of "
+            f"their length (reference_coverage / reference_note on each), e.g. {part[0]}")
+        return said
+    return said + part
+
+
+def _worst(rows: list[dict]) -> dict | None:
+    """The graded net furthest off its target, on the section that is."""
+    worst = max((r for r in rows if r["within_tolerance"] is not None
+                 and r["z0_ohm"] is not None),
+                key=lambda r: abs(furthest_off(r)["deviation_pct"]), default=None)
+    if worst is None:
+        return None
+    at = furthest_off(worst)
+    return {
+        "net": worst["net"], "z0_ohm": at["z0_ohm"],
+        **{k: at[k] for k in ("z0_masked_ohm", "impedance_basis", "mask_coverage")
+           if k in at},
+        **({} if at is worst else {k: at[k] for k in ("layer", "width_mm", "length_mm")}),
+        "target_ohm": worst["target_ohm"],
+        "deviation_pct": at["deviation_pct"],
+        "within_tolerance": worst["within_tolerance"]}
 
 
 # --- public analyses -------------------------------------------------------
@@ -451,27 +557,39 @@ def analyze_impedance(
     """Per-net controlled-impedance check on a routed board.
 
     For every routed signal net, picks the dominant routed layer + width,
-    classifies it microstrip / stripline from the ``(stackup)``, and computes
-    Z0 + εeff + propagation delay. ``targets`` overrides the per-net target
-    impedance; otherwise ``default_target_ohm`` applies. Power / ground nets are
-    skipped unless ``include_power`` or an explicit target is given.
+    classifies it microstrip / stripline from the ``(stackup)``, and computes Z0 +
+    εeff + propagation delay; the row's own keys are that section's. ``targets``
+    overrides the per-net target impedance; otherwise ``default_target_ohm``
+    applies. Power / ground nets are skipped unless ``include_power`` or an
+    explicit target is given.
 
-    Differential pairs (detected by polarity-token naming) are reported as a
-    group with each leg's Z0 + the routed-length skew between them. A pair
-    whose class records a target (the ``.kicad_dru`` / ``.kicad_pro`` beside
-    the board, #687) is graded on it: its gap and coupled length are measured
-    from the copper (``measured_gap_mm``, ``coupled_fraction``,
-    ``uncoupled_length_mm``), its Zdiff is read at that gap, and a pair that is
-    not coupled has ``status: "not_coupled"``, no Zdiff and ``within_tolerance:
-    False``. Its legs then carry ``graded_as_pair`` and no single-ended
-    verdict, unless ``targets`` names them. ``diff_spacing_mm`` is the gap to
-    look for on a pair with no recorded target: the same measurement and the
-    same refusal, without a verdict. A board with no stackup is
-    solved on the emitter's default stack (``stackup_source:
-    "assumed_default"`` + a warning, SR-2554) unless the caller passes
-    ``dielectric_height_mm`` + ``dielectric_eps_r`` (+ optional
-    ``copper_thickness_mm``) to model every net as microstrip over that layer
-    (``stackup_source: "argument"``).
+    The verdict is on the whole net (#861, :mod:`.line_sections`). Drawn with more
+    than one (layer, width), it carries ``sections`` — each one's length, longest
+    run and its two ends, Z0 and verdict — and one out of tolerance over a run of
+    more than 2 mm fails the net (``reason``). A shorter run is a
+    pad escape: listed with ``graded: False``. ``grading_floor`` states the rule.
+    ``reference_coverage`` is the share of the net with pour copper on the layer(s)
+    the model takes as its plane; where that is missing for more than the floor the
+    figure does not hold: ``within_tolerance: None``, ``status:
+    "reference_plane_missing"`` and a ``not_checked`` row. A smaller hole is a
+    ``reference_note`` and a warning.
+
+    Differential pairs (detected by polarity-token naming) are reported as a group
+    with each leg's Z0 + the routed-length skew between them. A pair whose class
+    records a target (the ``.kicad_dru`` / ``.kicad_pro`` beside the board, #687)
+    is graded on it: its gap and coupled length are measured from the copper
+    (``measured_gap_mm``, ``coupled_fraction``, ``uncoupled_length_mm``), its
+    Zdiff is read at that gap, and a pair that is not coupled has ``status:
+    "not_coupled"``, no Zdiff and ``within_tolerance: False``; one with no plane
+    under a leg, or a leg partly at a width that reads out of tolerance, is
+    ``None`` with a ``reason``. Its legs then carry ``graded_as_pair`` and no
+    single-ended verdict, unless ``targets`` names them. ``diff_spacing_mm`` is
+    the gap to look for on a pair with no recorded target: the same measurement
+    and the same refusal, without a verdict. A board with no stackup is solved on
+    the emitter's default stack (``stackup_source: "assumed_default"`` + a
+    warning, SR-2554) unless the caller passes ``dielectric_height_mm`` +
+    ``dielectric_eps_r`` (+ optional ``copper_thickness_mm``) to model every net
+    as microstrip over that layer (``stackup_source: "argument"``).
 
     ``coplanar_gaps`` (SR-497) maps net name → coplanar gap in mm, switching that
     net to the grounded-coplanar-waveguide model (``kind: "coplanar"``, and
@@ -514,6 +632,7 @@ def analyze_impedance(
     not_checked += unknown
 
     routed_ids = {t.net_id for t in tracks if t.width_mm > 0}
+    pours = PourCopper(pcb)
     nets_report: list[dict] = []
     no_geometry: list[str] = []
     coverage = mask_coverage(pcb_path, tracks, stackup, net_names)
@@ -593,6 +712,14 @@ def analyze_impedance(
                         is_coplanar and basis.get("impedance_basis") == BASIS_BARE)
                     else geo, target, gap)),
             "multi_layer": geom["layer_count"] > 1,
+            **_whole_net(
+                pcb, pours, stackup, net_id, (geom["dominant_layer"], width),
+                None if refusal is not None else within,
+                lambda layer, w, gap=gap, bare=bare_leads, target=target: _section_reading(
+                    _resolve_geometry(stackup, layer, height_mm=dielectric_height_mm,
+                                      eps_r=dielectric_eps_r,
+                                      thickness_mm=copper_thickness_mm),
+                    w, gap, bare, target, tolerance_pct)),
         })
 
     diff_report, pair_verdicts, pairs_not_checked = _diff_pairs_report(
@@ -610,9 +737,7 @@ def analyze_impedance(
     ] + _ungraded([*targets, *gaps, *no_geometry], nets_report,
                   {net_names.get(i) for i in routed_ids}) + pairs_not_checked
     warnings += [n["why"] for n in not_checked if n["net"] not in no_geometry]
-    refused = [r["net"] for r in checked if r["z0_ohm"] is None]
-    worst = max((r for r in checked if r["z0_ohm"] is not None),
-                key=lambda r: abs(r["deviation_pct"]), default=None)
+    warnings += _grade_messages(checked, not_checked)
     return {
         "ok": True,
         "pcb": str(pcb_path),
@@ -622,25 +747,19 @@ def analyze_impedance(
         **_mask_summary(stackup),
         **({} if coverage is None else {"mask_openings": coverage.summary(
             [r["net"] for r in nets_report if "mask_coverage" in r])}),
-        "outside_model_range": refused,
+        "outside_model_range": [r["net"] for r in checked if r["z0_ohm"] is None],
         "has_stackup": stack_prov["stackup_source"] == STACKUP_SOURCE_BOARD,
         **stack_prov,
         "default_target_ohm": default_target_ohm,
         "tolerance_pct": tolerance_pct,
+        "grading_floor": GRADING_FLOOR,
         "nets": nets_report,
         "diff_pairs": diff_report,
         "all_within_tolerance": roll_up([*(r["within_tolerance"] for r in checked),
                                          *pair_verdicts],
                                         complete=not not_checked),
         "not_checked": not_checked,
-        "worst": {
-            "net": worst["net"], "z0_ohm": worst["z0_ohm"],
-            **{k: worst[k] for k in ("z0_masked_ohm", "impedance_basis",
-                                     "mask_coverage") if k in worst},
-            "target_ohm": worst["target_ohm"],
-            "deviation_pct": worst["deviation_pct"],
-            "within_tolerance": worst["within_tolerance"],
-        } if worst else None,
+        "worst": _worst(checked),
         "warnings": warnings,
     }
 
