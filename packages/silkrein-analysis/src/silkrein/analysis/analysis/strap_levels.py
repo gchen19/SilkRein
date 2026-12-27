@@ -149,7 +149,7 @@ def _strap_part_class(comp: dict, connected_pins: int) -> str:
     return "IC" if connected_pins >= 3 else "OTHER"
 
 
-_GROUND_RE = _re.compile(r"^(?:[ADPE]?GND|VSS|0V)", _re.IGNORECASE)
+_GROUND_RE = _re.compile(r"^(?:[ADPE]?GND|VSS|0V(?!\d))", _re.IGNORECASE)
 _NEGATIVE_RE = _re.compile(r"^(?:-|VREF)", _re.IGNORECASE)
 
 

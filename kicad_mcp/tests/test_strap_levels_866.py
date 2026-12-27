@@ -132,3 +132,11 @@ def test_a_strap_nobody_can_judge_is_undecided_not_a_finding(chip, pin, kw):
     assert _strap(rep)["reason"]
     row = vs.bring_up(Path("b.kicad_sch"), lambda _p: described)["checks"]["strap_conflicts"]
     assert (row["status"], row["undecided"]) == ("partly_assessed", 1)
+
+
+@pytest.mark.parametrize(("net", "ground"), [("0V", True), ("0V_ISO", True), ("GND", True),
+                                             ("0V9", False), ("0V85", False)])
+def test_a_sub_one_volt_rail_is_not_ground(net, ground):
+    """`0V9` is a 0.9 V rail: a strap pulled up to it is not pulled to ground."""
+    from silkrein.analysis.analysis.strap_levels import _GROUND_RE
+    assert bool(_GROUND_RE.match(net)) is ground
