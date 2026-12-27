@@ -74,7 +74,7 @@ ipc = ["kicad-python>=0.9.3"]
 # 13-file main group died one second in, and the run still burned 12 h 31 m on
 # the registry group before anyone could see it. The main checkout's .venv had
 # xdist from an ad-hoc install, which is why it was invisible there.
-dev = ["pytest>=8.0", "pytest-xdist>=3.0", "reportlab>=4.0", "matplotlib>=3.7",
+dev = ["pytest>=8.0", "pytest-xdist>=3.0", "reportlab>=5.2.0", "matplotlib>=3.7",
        "Pillow>=10.0", "scipy>=1.10", "ruff>=0.17.8,<0.18", "mypy>=1.11"]
 # Gerber/Excellon INSPECT path (read side of the fab pipeline). gerbonara is a
 # pure-Python RS-274X + Excellon parser used by gerber_inspect to summarize an
