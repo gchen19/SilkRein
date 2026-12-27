@@ -535,8 +535,10 @@ def check_isolation_topology_tool(spec: dict) -> dict:
     ``isolation_domain`` tags, an ``isolation.pairs`` insulation table, and
     ``isolation_rating`` on barrier parts), checks that no galvanic path
     connects two domains except through a declared barrier part, and that
-    each crossing barrier's rated insulation (MOOP/MOPP + working voltage)
-    covers the pair's declared requirement.
+    each crossing barrier's rated insulation (MOOP/MOPP + working voltage,
+    r.m.s. and peak on one basis) and its stated ``creepage_mm`` /
+    ``clearance_mm`` cover what the pair needs. A distance the rating does not
+    state is a warning.
 
     This is the fatal-error tier of the safety-spacing family (SR-747): an
     accidental domain bridge cannot be fixed by any amount of creepage or
@@ -549,11 +551,11 @@ def check_isolation_topology_tool(spec: dict) -> dict:
     barrier pad). A spec with no isolation declarations returns
     ``checked=False, ok=True``.
     """
-    from silkrein.core.authoring.isolation import check_isolation_topology
+    from silkrein.layout.authoring.isolation_rules import check_isolation
     from silkrein.layout.authoring.pcb_writer import parse_spec
 
     circuit = parse_spec(spec, strict=False)
-    return check_isolation_topology(circuit)
+    return check_isolation(circuit)
 
 
 @mcp.tool()
