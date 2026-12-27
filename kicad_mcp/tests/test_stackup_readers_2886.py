@@ -47,6 +47,8 @@ def board(tmp_path):
             + _STACK[kind] +
             '  (net 0 "") (net 1 "RF") (net 2 "GND")\n'
             '  (segment (start 10 10) (end 30 10) (width 1.0) (layer "F.Cu") (net 1))\n'
+            '  (zone (net 2) (net_name "GND") (layer "B.Cu") '
+            '(polygon (pts (xy 0 0) (xy 40 0) (xy 40 20) (xy 0 20))))\n'
             '  (via (at 10 30) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu") (net 2))\n'
             '  (gr_rect (start 0 0) (end 40 40) (layer "Edge.Cuts"))\n)\n')
         return p

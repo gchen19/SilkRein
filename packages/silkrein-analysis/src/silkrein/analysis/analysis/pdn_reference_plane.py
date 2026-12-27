@@ -5,19 +5,20 @@ Split out of :mod:`pdn` (SR-1666); re-exported there.
 from __future__ import annotations
 
 import math
+from itertools import pairwise
 from pathlib import Path
-from typing import Optional
 
 from silkrein.core.analysis.net_lookup import net_not_found, resolve_net, roll_up
 from silkrein.core.analysis.pdn_parse import (
     _parse_pcb,
     copper_layers_on,
-    zone_copper_polygons,
 )
 
 from .pdn_graph import (
     _point_in_poly,
 )
+from .plane_cover import GAP_FLOOR_MM, Poly, PourCopper, layers_beside
+from .plane_splits import split_crossings
 
 
 def detect_stale_fills(pcb: dict, *, max_report: int = 8) -> list[dict]:
@@ -43,10 +44,10 @@ def detect_stale_fills(pcb: dict, *, max_report: int = 8) -> list[dict]:
     at ``max_report`` (this is a warning surface, not a census).
     """
     rows: list[dict] = []
-    fills = [(z.net_id, layer, poly)
+    fills = [(z.net_id, layer, Poly(poly, z.net_id, 0))
              for z in pcb.get("zones", [])
              for layer, polys in z.fills.items()
-             for poly in polys]
+             for poly in polys if poly]
     if not fills:
         return rows
 
@@ -54,7 +55,7 @@ def detect_stale_fills(pcb: dict, *, max_report: int = 8) -> list[dict]:
         for znet, layer, poly in fills:
             if net_id is None or net_id == znet or layer not in layers:
                 continue
-            if _point_in_poly(at[0], at[1], poly):
+            if poly.holds(at[0], at[1]):
                 rows.append({"kind": kind, "net_id": net_id,
                              "zone_net_id": znet, "layer": layer,
                              "at": (round(at[0], 3), round(at[1], 3))})
@@ -124,10 +125,14 @@ def analyze_reference_plane_continuity(
     Where the plane is absent (off the pour edge, across a split/slot, or routed
     on a layer with no adjacent reference) the return current has to detour: an
     impedance discontinuity + an EMI antenna. For each net in ``signal_nets`` this
-    walks its routed segments, samples points along them, and marks each *covered*
-    when an adjacent-layer reference pour contains it — **and no rule area bars
-    copper there** (issue SR-664: a pour's outline is not its copper, so a keepout
-    used to read as continuous plane).
+    walks its routed centre line, arcs as arcs, and cuts it exactly at every edge
+    of the adjacent-layer reference pours (:mod:`.plane_cover`, #862): ``coverage``
+    is the share of the LENGTH over one, and a gap is found whatever its width
+    down to ``gap_floor_mm``. A rule area that bars copper there is no plane (issue
+    SR-664: a pour's outline is not its copper).
+
+    ``sample_step_mm`` decides nothing since #862. It is the spacing of the points
+    ``sampled`` / ``referenced`` count, and must be a finite length above 0.
 
     Coverage is measured on the **filled** polygons when the board carries them
     (issue SR-712) — thermal reliefs, clearance carve-outs and unfilled islands
@@ -143,9 +148,10 @@ def analyze_reference_plane_continuity(
     Layer adjacency is the previous/next copper layer in the board's physical
     stack (the layer-table order). Returns ``{ok, reference_nets, nets:[{net,
     segments, sampled, referenced, coverage, gap_runs, continuous}], worst,
-    all_continuous, not_checked, geometry_source, stale_fill, warnings}`` — a
-    post-route *grader* (no field solve; pair it
-    with the routed board, like ``analyze_length_match``). KiCad has no native
+    all_continuous, not_checked, geometry_source, gap_floor_mm, stale_fill,
+    warnings}`` — a post-route *grader* (no field solve; pair it with the routed
+    board, like ``analyze_length_match``). A ``gap_runs`` row is ``{layer, start,
+    end, length_mm, points}``: the gap's two ends, on the track. KiCad has no native
     plane-continuity DRC, so this is the realization for that SI rule; the
     routing fix is to keep the trace over the pour (+ a return-path stitch via at
     layer changes — the B′.3 flavour). Unrouted nets report ``coverage=None``.
@@ -153,109 +159,68 @@ def analyze_reference_plane_continuity(
     ``all_continuous`` is ``None`` when no sampled net has a gap but a requested
     one was not sampled (not on the board, or unrouted), or none was requested;
     ``not_checked`` lists each as ``{net, why}`` (#636)."""
+    if not (math.isfinite(sample_step_mm) and sample_step_mm > 0):
+        msg = f"sample_step_mm must be a finite length above 0, got {sample_step_mm}"
+        raise ValueError(msg)
     pcb = _parse_pcb(pcb_path)
     net_names = pcb["net_names"]
-    copper = pcb["copper_layers"]
     name_to_id = {name: nid for nid, name in net_names.items()}
     signals, not_checked = _named_signals(signal_nets, name_to_id)
     # A missing reference name can only lower the coverage, never raise it.
     ref_ids, no_ref = _reference_ids(reference_nets, name_to_id)
-    layer_idx = {ly: i for i, ly in enumerate(copper)}
-
-    ref_by_layer: dict[str, list] = {}
-    sources: set[str] = set()
-    fill_layers: set[str] = set()
-    for z in pcb["zones"]:
-        if z.net_id in ref_ids:
-            for ly in z.layers:
-                polys, src = zone_copper_polygons(z, ly)
-                sources.add(src)
-                if src == "fill":
-                    fill_layers.add(ly)
-                ref_by_layer.setdefault(ly, []).extend(polys)
-    geometry_source = ("mixed" if len(sources) > 1
-                       else (sources.pop() if sources else "none"))
-
-    # Issue SR-664: a pour's OUTLINE is not its copper. A rule area barring
-    # `copperpour` leaves the outline untouched, so without this the rule
-    # reported a continuous reference plane over a region where the board
-    # explicitly bars copper — the most deliberate way there is to make a
-    # return path absent, and exactly what this rule exists to detect.
-    #
-    # SR-712: on a fill-sourced layer this is already handled — the filler
-    # stopped at the rule area, so the hole is in the geometry. Applying it
-    # again would be harmless but redundant, so it is scoped to the layers
-    # still answering from an outline. Kept, not deleted: boards that were
-    # never filled are 5 of the 26 zone-bearing boards in-tree.
-    barred_by_layer: dict[str, list] = {}
-    for k in pcb.get("keepouts", []):
-        if not k.blocks_copperpour:
-            continue
-        for ly in k.layers:
-            if ly in fill_layers:
-                continue
-            barred_by_layer.setdefault(ly, []).append(k.outline)
-
-    def _adjacent(layer: str) -> list[str]:
-        i = layer_idx.get(layer)
-        if i is None:
-            return []
-        return [copper[j] for j in (i - 1, i + 1) if 0 <= j < len(copper)]
-
-    def _referenced(px: float, py: float, layer: str) -> bool:
-        for ly in _adjacent(layer):
-            if any(_point_in_poly(px, py, poly)
-                   for poly in barred_by_layer.get(ly, ())):
-                continue                      # no pour can exist here
-            for poly in ref_by_layer.get(ly, ()):
-                if _point_in_poly(px, py, poly):
-                    return True
-        return False
+    pours = PourCopper(pcb, lambda z: z.net_id in ref_ids)
+    beside = layers_beside(pcb["copper_layers"])
 
     results: list[dict] = []
     for sig, sid in signals:
         segs = [t for t in pcb["tracks"] if t.net_id == sid]
-        if not segs:
+        cov = pours.cover(segs, beside, step_mm=sample_step_mm)
+        if cov.fraction is None:                 # no track, or none with a length
             results.append({"net": sig, "segments": 0, "sampled": 0,
                             "referenced": 0, "coverage": None, "gap_runs": [],
                             "continuous": None, "note": "unrouted"})
             not_checked.append({"net": sig, "why": f"net {sig!r} is unrouted"})
             continue
-        sampled = referenced = 0
-        gaps: list[dict] = []
-        run: Optional[dict] = None
-        for t in segs:
-            (x0, y0), (x1, y1) = t.start, t.end
-            length = math.hypot(x1 - x0, y1 - y0)
-            n = max(1, int(length / max(sample_step_mm, 1e-6)))
-            for k in range(n + 1):
-                f = k / n
-                px, py = x0 + (x1 - x0) * f, y0 + (y1 - y0) * f
-                sampled += 1
-                if _referenced(px, py, t.layer):
-                    referenced += 1
-                    if run is not None:
-                        gaps.append(run)
-                        run = None
-                else:
-                    pt = [round(px, 3), round(py, 3)]
-                    if run is None:
-                        run = {"layer": t.layer, "start": pt, "end": pt, "points": 0}
-                    run["end"] = pt
-                    run["points"] += 1
-        if run is not None:
-            gaps.append(run)
-        cov = referenced / sampled if sampled else None
         results.append({
-            "net": sig, "segments": len(segs), "sampled": sampled,
-            "referenced": referenced,
-            "coverage": round(cov, 4) if cov is not None else None,
-            "gap_runs": gaps,
-            "continuous": bool(cov is not None and cov >= 1.0)})
+            "net": sig, "segments": len(segs), "sampled": cov.sampled,
+            "referenced": cov.referenced,
+            "coverage": _coverage(cov),
+            "gap_runs": [_gap_run(g, sample_step_mm) for g in cov.gaps],
+            "continuous": not cov.gaps})
 
     warnings = [n["why"] for n in (*no_ref, *not_checked)]
-    if geometry_source == "outline":
-        warnings.append(
+    warnings += _fill_warnings(pcb, pours.source)
+    routed = [r for r in results if r["coverage"] is not None]
+    worst = min(routed, key=lambda r: r["coverage"], default=None)
+    return {
+        "ok": True, "reference_nets": list(reference_nets), "nets": results,
+        "worst": worst,
+        "geometry_source": pours.source,
+        "gap_floor_mm": GAP_FLOOR_MM,
+        "stale_fill": any(w.startswith("STALE FILL") for w in warnings),
+        "all_continuous": roll_up((r["continuous"] for r in routed),
+                                  complete=not not_checked),
+        "not_checked": not_checked,
+        "warnings": warnings}
+
+
+def _coverage(cov) -> float:
+    """The covered share, rounded; never up to 1.0 over a gap."""
+    return min(round(cov.fraction, 4), 0.9999) if cov.gaps else 1.0
+
+
+def _gap_run(gap, step_mm: float) -> dict:
+    ends = [[round(v, 3) for v in p] for p, _key in gap.ends]
+    return {"layer": gap.layer, "start": ends[0], "end": ends[-1],
+            "length_mm": round(gap.length_mm, 3),
+            "points": int(gap.length_mm / step_mm) + 1}
+
+
+def _fill_warnings(pcb: dict, source: str) -> list[str]:
+    """What a reader must know about the pour geometry an answer was read from."""
+    out = []
+    if source == "outline":
+        out.append(
             "reference pours have no filled_polygon geometry — coverage is "
             "computed from the zone OUTLINE and is an UPPER BOUND: thermal "
             "reliefs, clearance carve-outs and unfilled islands are invisible. "
@@ -264,23 +229,12 @@ def analyze_reference_plane_continuity(
     if stale:
         where = ", ".join(f"net {s['net_id']} on {s['layer']} at {s['at']}"
                           for s in stale[:3])
-        warnings.append(
+        out.append(
             f"STALE FILL: {len(stale)}+ piece(s) of foreign-net copper lie "
             f"inside a reference pour's filled_polygon ({where}) — the fill "
             f"predates the routing, so this coverage describes a board that "
             f"no longer exists. Re-fill before trusting it")
-
-    routed = [r for r in results if r["coverage"] is not None]
-    worst = min(routed, key=lambda r: r["coverage"], default=None)
-    return {
-        "ok": True, "reference_nets": list(reference_nets), "nets": results,
-        "worst": worst,
-        "geometry_source": geometry_source,
-        "stale_fill": bool(stale),
-        "all_continuous": roll_up((r["continuous"] for r in routed),
-                                  complete=not not_checked),
-        "not_checked": not_checked,
-        "warnings": warnings}
+    return out
 
 
 # --- SR-516: reference-plane slot-crossing detector ---------------------------
@@ -327,6 +281,23 @@ def _seg_crossing(
     if -1e-9 <= s <= 1 + 1e-9 and -1e-9 <= t <= 1 + 1e-9:
         return (a0[0] + s * ax, a0[1] + s * ay)
     return None
+
+
+def _track_crossing(s, f) -> tuple[float, float] | None:
+    """Where track ``s`` crosses track ``f``, arcs flattened (#862)."""
+    sig, off = s.path(), f.path()
+    return next((at for a, b in pairwise(sig)
+                 for p, q in pairwise(off)
+                 if (at := _seg_crossing(a, b, p, q)) is not None), None)
+
+
+def _slot_estimate(slot_mm: float, detour_mm: float | None) -> tuple[float | None, str]:
+    """``(est_delay_ps, severity)`` of a slot; no way round it is the worst case."""
+    if detour_mm is None:
+        return None, "high"
+    est = round(_SLOT_DELAY_COEFF_PS * slot_mm ** _SLOT_DELAY_WIDTH_EXP
+                * (detour_mm / _SLOT_DELAY_DETOUR_REF_MM), 2)
+    return est, "high" if est >= 10.0 else "medium" if est >= 3.0 else "low"
 
 
 def _chain_detour_mm(tracks: list, f, at: tuple[float, float]) -> float | None:
@@ -438,29 +409,37 @@ def find_reference_plane_crossings(
     crossings and are not reported (an honest scope bound, not a claim of
     innocence).
 
+    A break in the plane that no track cut is a crossing too (#862,
+    :mod:`.plane_splits`): another net's pour under the signal (``kind: "pour"``),
+    or a split between two pieces of the plane or a slot in one (``kind: "gap"``,
+    ``offender_net: None``). Those rows carry the break's two ends on the track,
+    ``start`` / ``end``, and ``slot_width_mm`` is the distance along it. The
+    clearance hole of a pad or a via is not one, and is not reported: a net that
+    changes layer always has one (``analyze_reference_plane_continuity`` lists
+    them). ``kind`` is ``"track"`` on the rows of a foreign track.
+
     ``signal_nets`` (names; bare names match hierarchical ``/sheet/NAME``
     suffixes) restricts the scan; default = every non-reference net with
     tracks. ``clearance_mm`` overrides the carve clearance used for
     ``slot_width_mm`` (default: the pour's own zone clearance, else 0.5).
 
-    ``no_crossings`` is the verdict (#636): ``False`` when any was found,
-    ``None`` when none was but part of the request was not scanned — a signal or
-    reference net not on the board, a signal net that is unrouted or itself a
-    reference net, no reference pour at all or none on a layer next to some of a
-    net's tracks — and ``True`` only for a clean full scan. ``not_checked`` lists
-    what was left out as ``{net, why}``; ``checked_nets`` counts the nets with a
+    ``no_crossings`` is the verdict (#636): ``False`` when any was found, ``None`` when
+    none was but part of the request was not scanned — a signal or reference net not on
+    the board, a signal net that is unrouted or itself a reference net, no reference
+    pour at all or none on a layer next to some of a net's tracks, a track that runs on
+    past the plane's edge — and ``True`` only for a clean full scan. ``not_checked``
+    lists what was left out as ``{net, why}``; ``checked_nets`` counts the nets with a
     track that was compared with a plane.
 
-    Returns ``{ok, crossings, no_crossings, not_checked, checked_nets,
-    reference_nets, warnings, fix}``; each crossing is ``{net, at, layer,
-    ref_layer, offender_net, slot_width_mm, detour_mm, est_delay_ps,
-    severity}`` sorted worst-first.
-    ``detour_mm`` = crossing → nearest end of the offender's connected run
-    (the severity driver — measured ~linear; width only enters as ~w^0.61);
-    ``None`` = the run has no free end, the worst case. ``est_delay_ps`` is
-    calibrated on ONE coupon geometry (SR-477 phase H) — ranking guidance, not
-    a physical prediction. Severity: ``high`` ≥ 10 ps or unbounded detour,
-    ``medium`` ≥ 3 ps, else ``low``."""
+    Returns ``{ok, crossings, no_crossings, not_checked, checked_nets, reference_nets,
+    geometry_source, warnings, fix}``; each crossing is ``{net, at, layer, ref_layer,
+    kind, offender_net, slot_width_mm, detour_mm, est_delay_ps, severity}`` sorted
+    worst-first. ``detour_mm`` = crossing → nearest end of the offender's connected run
+    (the severity driver — measured ~linear; width only enters as ~w^0.61), or half the
+    way round a pour or a slot along the plane's edge; ``None`` = the run has no free
+    end, or the split parts the plane: the worst case. ``est_delay_ps`` is calibrated on
+    ONE coupon geometry (SR-477 phase H) — ranking guidance, not a physical prediction.
+    Severity: ``high`` ≥ 10 ps or unbounded detour, ``medium`` ≥ 3 ps, else ``low``."""
     pcb = _parse_pcb(pcb_path)
     net_names = pcb["net_names"]
     copper = pcb["copper_layers"]
@@ -484,6 +463,7 @@ def find_reference_plane_crossings(
     sig_ids, warnings = _scan_scope(pcb, sig_ids, ref_pours, not_checked)
 
     crossings: list[dict] = []
+    hits: dict[tuple[int, str], list] = {}
     seen: set = set()
     for sid in sorted(sig_ids):
         for s in [t for lys in by_layer.values() for t in lys if t.net_id == sid]:
@@ -500,7 +480,7 @@ def find_reference_plane_crossings(
                 for f in by_layer.get(rly, ()):
                     if f.net_id in ref_ids or f.net_id == sid:
                         continue
-                    at = _seg_crossing(s.start, s.end, f.start, f.end)
+                    at = _track_crossing(s, f)
                     if at is None:
                         continue
                     zone = next((z for z in zones
@@ -517,20 +497,19 @@ def find_reference_plane_crossings(
                     run = [t for t in by_layer.get(rly, ())
                            if t.net_id == f.net_id]
                     detour = _chain_detour_mm(run, f, at)
-                    est = None
-                    if detour is not None:
-                        est = round(_SLOT_DELAY_COEFF_PS
-                                    * slot_w ** _SLOT_DELAY_WIDTH_EXP
-                                    * (detour / _SLOT_DELAY_DETOUR_REF_MM), 2)
-                    sev = ("high" if est is None or est >= 10.0
-                           else "medium" if est >= 3.0 else "low")
+                    est, sev = _slot_estimate(slot_w, detour)
+                    hits.setdefault((sid, rly), []).append(at)
                     crossings.append({
                         "net": net_names.get(sid, str(sid)),
                         "at": [round(at[0], 3), round(at[1], 3)],
-                        "layer": s.layer, "ref_layer": rly,
+                        "layer": s.layer, "ref_layer": rly, "kind": "track",
                         "offender_net": net_names.get(f.net_id, str(f.net_id)),
                         "slot_width_mm": slot_w, "detour_mm": detour,
                         "est_delay_ps": est, "severity": sev})
+    splits, past_edge, source = split_crossings(pcb, sig_ids, ref_ids, hits, _slot_estimate)
+    crossings += splits
+    not_checked += past_edge
+    warnings += [n["why"] for n in past_edge] + _fill_warnings(pcb, source)
     crossings.sort(key=lambda c: (c["est_delay_ps"] is not None,
                                   -(c["est_delay_ps"] or 0.0)))
     return {
@@ -539,8 +518,10 @@ def find_reference_plane_crossings(
         "not_checked": not_checked,
         "checked_nets": len(sig_ids),
         "reference_nets": list(reference_nets),
+        "geometry_source": source,
         "warnings": warnings,
-        "fix": ("reroute the offender off the reference plane, or bridge the "
+        "fix": ("reroute the offender off the reference plane (for a split: the signal "
+                "round it, or one unbroken pour under it), or bridge the "
                 "slot with a GND stitch (a bridge recovers ~20 dB @10 GHz — "
                 "design/openems_return_path_2026-07-13.md); "
                 "authoring.return_path.add_return_path_vias covers the "

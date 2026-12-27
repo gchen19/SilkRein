@@ -1326,7 +1326,8 @@ def _grade_si_impedance(rep: dict, blk: dict, targets: dict[str, float],
         elif net not in by_pair:
             check(f"impedance {net}", e["within_tolerance"],
                   {"z0_ohm": e["z0_ohm"], "deviation_pct": e["deviation_pct"],
-                   "layer": e["layer"], "width_mm": e["width_mm"]},
+                   "layer": e["layer"], "width_mm": e["width_mm"],
+                   **({"reason": e["reason"]} if e.get("reason") else {})},
                   f"{target} ohm ±{tol}%")
     if want is None:
         return

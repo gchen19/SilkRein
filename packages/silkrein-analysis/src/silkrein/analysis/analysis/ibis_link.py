@@ -253,6 +253,10 @@ def line_from_board(pcb_path: str, net: str, **impedance_kwargs) -> dict:
             f"sections' delays summed; the {o['length_mm']} mm {o['basis']} "
             f"section at {o['z0_ohm']} ohm and the step between them are not "
             f"simulated")
+    for key in ("reason", "reference_note"):       # #861: another width, no plane
+        if r["status"] != "outside_model_range" and key in r:
+            out["warnings"].append(f"net {r['net']}: {r[key]}; it is modelled at "
+                                   f"{out['z0_ohm']} ohm throughout")
     if r.get("multi_layer"):
         out["warnings"].append(
             f"net {r['net']} is routed on more than one layer; the whole "

@@ -236,13 +236,23 @@ def _crossings(r: Review) -> dict:
         if got["checked_nets"]:
             out.update(status=PARTLY, checked_nets=got["checked_nets"])
         return out
-    rows = [{k: x.get(k) for k in ("net", "layer", "offender_net", "severity")}
+    rows = [{k: x.get(k) for k in ("net", "layer", "kind", "offender_net", "at", "severity")}
             for x in got["crossings"]]
     return _row(len(rows), rows, checked_nets=got.get("checked_nets"))
 
 
+def _off_target(net: dict, part: dict) -> dict:
+    """A failed net's row, with the section that fails when it is not the main one."""
+    row = {"net": net["net"], "z0_ohm": part.get("z0_ohm"),
+           "target_ohm": net.get("target_ohm"), "deviation_pct": part.get("deviation_pct")}
+    if part is not net:
+        row.update({k: part[k] for k in ("layer", "width_mm", "length_mm", "start", "end")})
+    return row
+
+
 def _impedance(r: Review) -> dict:
     from silkrein.analysis.analysis.impedance import analyze_impedance
+    from silkrein.analysis.analysis.line_sections import furthest_off
     from silkrein.core.analysis.board_stackup import safe_resolve_board_stackup
     from silkrein.core.analysis.net_lookup import resolve_net
     if (miss := _need_routed(r)) is not None:
@@ -257,14 +267,17 @@ def _impedance(r: Review) -> dict:
     # A target the tool matched to no graded net has no row of its own: a net of
     # a similar name was graded at the default target, not this one (#636).
     unused = {n["net"] for n in got["not_checked"]}      # a second key for one net
-    lost = [t for t, net in found.items() if net is None or t in unused]
+    # ... and one with no plane under it was read, not graded (#861).
+    lost = [t for t, net in found.items() if net is None or t in unused
+            or graded[net]["within_tolerance"] is None]
     why = "; ".join(n["why"] for n in got["not_checked"] if resolve_net(n["net"], lost))
-    mine = [graded[net] for net in dict.fromkeys(found.values()) if net is not None]
+    mine = [graded[net] for net in dict.fromkeys(found.values())
+            if net is not None and graded[net]["within_tolerance"] is not None]
     if not mine:
         return _na(_short(f"none of the targeted nets was graded: {why}"))
     bad = [n for n in mine if n.get("within_tolerance") is False]
-    rows = [{k: n.get(k) for k in ("net", "z0_ohm", "target_ohm", "deviation_pct")}
-            for n in sorted(bad, key=lambda n: -abs(n.get("deviation_pct") or 0))]
+    rows = [_off_target(n, furthest_off(n)) for n in
+            sorted(bad, key=lambda n: -abs(furthest_off(n).get("deviation_pct") or 0))]
     out = _row(len(bad), rows, nets=len(mine))
     if lost:
         out["not_assessed"] = lost

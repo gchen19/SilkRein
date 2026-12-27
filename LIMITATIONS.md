@@ -1208,6 +1208,13 @@ is brittle, and what to revisit.
   from the copper whatever the nets are called, and fails a pair that is not
   coupled. Its Zdiff is the coupled part's at the median gap; the fan-outs are
   measured, not modelled. The limits are rules of thumb, not a standard's.
+- **An impedance verdict needs a poured plane, and covers every width (#861).**
+  `analyze_impedance` and the RF feed rule grade each (layer, width) with a run over
+  2 mm; shorter runs (4 mm of them in all) pass as pad escapes. A net with no pour on
+  the layer(s) its model takes as the plane reads `within_tolerance: None`. Any other
+  net's pour counts as that plane; ground drawn as tracks, pads or graphics does not,
+  and an inner trace needs a pour on both sides. A `coplanar_gaps` net needs the
+  plane below it too: the model is the grounded line's.
 - **`autoroute` does not couple pairs (#687).** Every engine routes the legs as
   ordinary nets; `uncoupled_pairs` + a warning name them. Run `route_diff_pairs`
   first with the class's `gap_mm` / `track_width_mm` (its own defaults read the
@@ -1216,9 +1223,14 @@ is brittle, and what to revisit.
 - **Reference-plane continuity is a post-route check, not a DRC rule (Phase 16 C).**
   KiCad has no native "trace over a continuous plane" constraint, so
   `pdn.analyze_reference_plane_continuity(pcb, signal_nets, reference_nets=("GND",))`
-  is a grader: it samples each signal trace and flags points with no reference
-  pour on a physically adjacent layer (off the pour edge / across a split / on a
-  layer with no adjacent plane). Run it on the *routed* board (like
+  is a grader: it cuts each signal trace exactly at the edges of the reference
+  pours on the physically adjacent layers (#862; it sampled every 0.5 mm before, so
+  a 0.3 mm split read as whole) and lists each gap over 0.01 mm: off the pour edge,
+  across a split, on a layer with no adjacent plane, and the clearance hole of a
+  via. `find_reference_plane_crossings`, the design review's row, reports splits
+  between pours and other nets' pours beside foreign tracks, and leaves the
+  clearance holes out. ⚠ A row of via holes that merge into one slot is reported
+  only where it parts the plane. Run it on the *routed* board (like
   `analyze_length_match`); it doesn't gate the router.
   ~~Coverage is an upper bound (outline, not fill)~~ → **fixed for filled boards
   (issue SR-712, `design/openems_712_filled_polygon_2026-08-01.md`)**: coverage is

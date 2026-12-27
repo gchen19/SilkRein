@@ -93,6 +93,8 @@ def _board(items: str, *, mask: str = _MASK, clearance: float = 0.0) -> str:
 	(net 6 "CLK_N")
 	(gr_rect (start 0 0) (end 40 30) (stroke (width 0.1) (type default)) (fill no)
 		(layer "Edge.Cuts"))
+	(zone (net 1) (net_name "GND") (layer "B.Cu")
+		(polygon (pts (xy 1 1) (xy 39 1) (xy 39 29) (xy 1 29))))
 {items}
 )
 '''
@@ -144,7 +146,7 @@ _ROW_KEYS = ["net", "kind", "layer", "width_mm", "height_mm", "eps_r", "z0_ohm",
              "deviation_pct", "within_tolerance", "eps_eff", "delay_ps_per_mm",
              "length_mm", "delay_ps", "delay_basis", "eps_eff_masked",
              "delay_masked_ps_per_mm", "delay_masked_ps", "suggested_width_mm",
-             "multi_layer"]
+             "multi_layer", "reference_coverage"]     # the last since #861
 
 
 # --- covered: nothing moves ---------------------------------------------------

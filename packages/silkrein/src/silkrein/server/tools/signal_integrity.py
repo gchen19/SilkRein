@@ -551,12 +551,15 @@ def analyze_impedance_tool(
 ) -> dict:
     """Phase 7b — quasi-static controlled-impedance check (2-D line models).
 
-    For each routed signal net, picks its dominant routed layer + width,
-    classifies microstrip / stripline from the board's ``(stackup)``, and
-    computes Z0 + effective permittivity + propagation delay — no field solver.
+    For each routed signal net, reads Z0, effective permittivity and delay of
+    its dominant layer + width from the board's ``(stackup)`` — no field solver.
     ``targets`` overrides the per-net target impedance (Ω); otherwise
     ``default_target_ohm`` applies. Power / ground nets are skipped unless
     ``include_power`` or an explicit target is set.
+
+    The verdict covers every (layer, width) of a net (``sections``): one off
+    target over a run of more than 2 mm fails it (``grading_floor``). A net with
+    no pour on its model's plane layer is not graded (``reference_coverage``).
 
     A differential pair whose class records a target (the project's
     ``.kicad_dru``) is graded on it at the gap measured from the copper
@@ -656,9 +659,10 @@ def analyze_reference_plane_continuity_tool(
     adjacent copper layer. Where the plane is missing (off the pour edge, across
     a split, or on a layer with no adjacent reference) the return current has to
     detour — an impedance discontinuity and an EMI antenna. For each net in
-    ``signal_nets`` this walks its routed segments, samples points every
-    ``sample_step_mm`` along them, and marks each *covered* when an
-    adjacent-layer reference pour contains it.
+    ``signal_nets`` this cuts its routed centre line (arcs as arcs) exactly at
+    the edges of the adjacent-layer reference pours: ``coverage`` is by length,
+    and a split is found whatever its width. ``sample_step_mm`` only spaces the
+    points ``sampled`` / ``referenced`` count; it must be above 0.
 
     This is a **post-route grader** (no field solve — pair it with a routed,
     pour-filled board, like ``analyze_length_match_tool``): KiCad has no native
@@ -666,10 +670,10 @@ def analyze_reference_plane_continuity_tool(
     keep the trace over the pour and add a return-path stitch via at layer
     changes.
 
-    Returns ``{ok, reference_nets, nets:[{net, segments, sampled, referenced,
-    coverage, gap_runs, continuous}], worst, all_continuous (null: see
-    not_checked), not_checked, warnings}``. Unrouted nets report ``coverage=None``.
-    """
+    Returns ``{ok, reference_nets, nets:[{net, segments, sampled, referenced, coverage,
+    gap_runs:[{layer, start, end, length_mm}], continuous}], worst, all_continuous
+    (null: see not_checked), not_checked, warnings}``. Unrouted nets report
+    ``coverage=None``."""
     return analyze_reference_plane_continuity(
         pcb_path, signal_nets,
         reference_nets=reference_nets,
@@ -690,15 +694,17 @@ def analyze_reference_plane_crossings_tool(
     routed ON a signal's reference layer (a power trace on the GND plane layer)
     carves a clearance slot through the return pour, and a signal trace
     crossing over it takes frequency-growing insertion loss (measured 0.1 dB
-    @1 GHz → 24 dB @10 GHz on the SR-91 coupon). The continuity grader cannot
-    see this — it samples the pour OUTLINE, which contains the void; on
-    solar_charger this exact defect (+5V under MCU_LPUART_TX on In2.Cu) cost a
-    multi-phase FDTD investigation (SR-477) to find by census.
+    @1 GHz → 24 dB @10 GHz on the SR-91 coupon). On solar_charger this exact
+    defect (+5V under MCU_LPUART_TX on In2.Cu) cost a multi-phase FDTD
+    investigation (SR-477) to find by census.
 
     Pure geometry, no field solve: per routed signal segment, the physically
     adjacent copper layers carrying a ``reference_nets`` pour are its
     reference; any foreign-net track there crossing under/over the segment
-    inside the pour outline is a slot crossing. ``signal_nets=None`` scans
+    inside the pour outline is a slot crossing (``kind: "track"``). So is another
+    net's pour under the segment (``"pour"``), and a split between two pieces of
+    the plane or a slot in one (``"gap"``, no ``offender_net``); the clearance
+    hole of a pad or a via is not reported. ``signal_nets=None`` scans
     every non-reference net (bare names match hierarchical suffixes).
 
     Findings are ranked by the measured severity model (SR-477 phase H): slot
@@ -708,11 +714,10 @@ def analyze_reference_plane_crossings_tool(
     ``detour_mm=None`` (a ring — no free end) is the worst case.
     ``est_delay_ps`` is single-geometry ranking guidance, not a prediction.
 
-    Returns ``{ok, crossings:[{net, at, layer, ref_layer, offender_net,
-    slot_width_mm, detour_mm, est_delay_ps, severity}], no_crossings (null:
-    see not_checked), not_checked, checked_nets, reference_nets, warnings,
-    fix}`` sorted worst-first.
-    """
+    Returns ``{ok, crossings:[{net, at, layer, ref_layer, kind, offender_net,
+    slot_width_mm, detour_mm, est_delay_ps, severity}], no_crossings (null: see
+    not_checked), not_checked, checked_nets, reference_nets, warnings, fix}`` sorted
+    worst-first."""
     return find_reference_plane_crossings(
         pcb_path, signal_nets,
         reference_nets=reference_nets,
@@ -746,8 +751,8 @@ def check_rf_structure_layout_tool(
 
     Three rules, each threshold citing the openEMS study that validated it:
 
-    * ``controlled_impedance_feed`` — each net's dominant routed width vs the
-      model's target on the parsed stackup (FDTD-oracle-graded microstrip);
+    * ``controlled_impedance_feed`` — every width of each net vs the target, as
+      ``analyze_impedance_tool`` grades it (``skipped`` with no pour under it);
       out-of-tolerance rows carry the solved target width.
     * ``reference_plane_continuity`` — continuous adjacent-layer reference
       pour under every routed segment (the return-path study measured a plane
