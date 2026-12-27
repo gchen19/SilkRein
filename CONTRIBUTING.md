@@ -222,6 +222,35 @@ $PY .github/tool_surface.py    --vs-base origin/main
 The slow tiers, the openEMS solver runs and paid model evals do not run in
 hosted CI; run the ones your change touches locally and say so in the PR.
 
+## The test record
+
+Every pull request says how you know it works, in a form somebody else can repeat. A list of
+green tests is not enough: tests written with a fix tend to agree with it, right or wrong.
+
+1. **The commit.** The full hash the results below were made on. After a later push, run them
+   again or say what was not repeated.
+2. **Red, then green.** For a bug, the new test fails without your change and passes with it.
+   Paste both results. To get the first one, check out the product files of the merge base and
+   keep your tests. A failure from a missing import does not count; the test has to reach the
+   wrong answer.
+3. **A real design.** Run the change on a design that you did not make for the test. The
+   board of `solar_charger/` is the usual one. Paste the command and the part of the output
+   that shows the result.
+4. **A second source.** Where the change computes something (a length, a position, a count, a
+   pairing), compare it with KiCad or another independent source, and give both numbers.
+   A rotated part, the back side and a second instance are where such code goes wrong.
+5. **The commands and their last lines**, copied and not retyped: the tests you ran, ruff and
+   the ratchets.
+6. **What did not run.** Skipped tests and why (no KiCad, no Freerouting), and what you did
+   not check. "Not tested on Windows" helps a review; silence costs a round.
+
+A point that does not apply gets one line saying why. A change to documents only needs
+none of this.
+
+The record shows a reviewer where to look. It is not proof: the tests are run again in CI, and
+a maintainer may repeat any line of it. A record that does not match what the commit does is
+a reason to close the pull request.
+
 ## Reporting security issues
 
 Do not open a public issue for a vulnerability. See [`SECURITY.md`](SECURITY.md).
