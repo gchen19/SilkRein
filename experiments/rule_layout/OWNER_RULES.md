@@ -65,6 +65,9 @@ Many header symbols draw no box, only the ends of their pins. A wire close along
 so an upright wire there keeps more than 7 mm off, and no wire takes the place of names round the back of such a header
 (#952). That is our reading; the people who drew the 150 `dev` circuits left 7.6 mm or more where they passed three pins
 or more.
+Where a wire still goes round its own header at the end of the search, the part it leads to is tried in front of the
+header, with the pins in their order and upended (#952). It stays there when that leaves fewer such wires and the sheet
+is cheaper.
 
 ## Pin order of plain chip symbols (2026-12-23)
 

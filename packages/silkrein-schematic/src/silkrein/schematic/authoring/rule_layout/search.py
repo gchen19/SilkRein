@@ -26,6 +26,8 @@ from .facing import (
     turned_back,
     ways_to_face,
     ways_to_turn,
+    ways_to_unwind,
+    wound,
 )
 from .likeness import Alike
 from .moves import as_partner, moves
@@ -267,6 +269,7 @@ class _Search:
             self._partner_orders()
         self._face()
         self._about()
+        self._unwind()
         self._from_front()
         return self.top[0]
 
@@ -473,6 +476,19 @@ class _Search:
             best, lay, opt = self.top
             if faces_away(sv, best, opt, h):
                 self._turn_to([ways_to_turn(sv, lay, opt, h)], spare, end, tried)
+
+    def _unwind(self):
+        """Wires that still go round their own header: the part each leads to in front of it. The
+        way there changes the column of the part and the order of the pins in one step, and a header
+        with a part in every line has no partner for :meth:`_face`. Only what leaves fewer such
+        wires counts: another arrangement that is a little cheaper is not what this looks for."""
+        sv, tried, most = self.sv, set(), max(self.max_evals, self.sv.evals)
+        spare, end = most // 10, sv.evals + most // 4
+        for h in [n for n in sv.names if sv.fronts and n in sv.m.conn and n not in sv.m.turn]:
+            old = self.top
+            self._turn_to([ways_to_unwind(sv, *old, h)], spare, end, tried)
+            if wound(sv, self.top[0], self.top[2]) >= wound(sv, old[0], old[2]):
+                self.top = old
 
     def _note_front(self):
         """Keep the end of this climb if it is the best so far with the price of its headers that
