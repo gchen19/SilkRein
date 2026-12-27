@@ -25,6 +25,7 @@ from .grid import G
 from .held import _prune
 from .held_ways import CROSSING, CannotHoldError, Ground, grid_points, pieces, route
 from .loops import drop_idle
+from .open_back import ROUND, behind_headers
 from .paint import tidy
 from .pulls import pulls
 from .scene import Scene
@@ -76,6 +77,8 @@ def _settled(d, m, nets):
 
 def _worse(before, after):
     """Is there a fault on the sheet now that was not there?"""
+    if len(behind_headers(after, ROUND)) > len(behind_headers(before, ROUND)):
+        return True
     old, new = metrics(before), metrics(after)
     return text_faults(new) > text_faults(old) or any(
         len(new.get(k, ())) > len(old.get(k, ())) for k in _HARD)  # fmt: skip

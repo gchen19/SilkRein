@@ -490,7 +490,9 @@ class _Search:
         sv, (_best, lay, opt) = self.sv, self.front
         if sv.fronts and opt is not self.top[2]:
             sv.backs, self.known = True, {}
-            self._from(lay, opt, sv.evals + max(self.max_evals, sv.evals) // 10, EPS)
+            sv.labs = {(n, k) for n, o in opt.items() for k in o.get("lab", ())}
+            self.max_evals = sv.evals + max(self.max_evals, sv.evals) // 10
+            self._from(lay, opt, self.max_evals, EPS)
 
     def _turn_to(self, choices, spare, end, tried):
         """Climb from each of these ways to stand, the cheapest first."""

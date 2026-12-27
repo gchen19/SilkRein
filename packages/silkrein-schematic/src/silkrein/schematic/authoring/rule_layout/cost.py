@@ -22,6 +22,7 @@ from .split_nets import HALF, real
 from .values import PLUGS, _padkey, value_num
 
 EPS = 1e-6
+BEHIND = 3  # grid steps that a wire up the open back of a header stands further off
 COST = {
     "cross": 16.0,
     "lead": 14.0,
@@ -486,8 +487,9 @@ def _name_room(s, j):
     return out
 
 
-def _set_columns(sv, s):
-    """The x of every column and the box of the drawing."""
+def set_columns(sv, s, behind=()):
+    """The x of every column and the box of the drawing. ``behind``: each ``(column, side)`` where
+    a wire runs up the open back of a header, which gets more room."""
     m = sv.m
     sec = m.section if len(m.sections) > 1 else {}
     held = [{sec.get(s.key[i][0]) for i in ly} - {None, ""} for ly in s.order]
@@ -495,6 +497,8 @@ def _set_columns(sv, s):
         (max((s.els[i].xl for i in ly), default=0), max((s.els[i].xr for i in ly), default=0))
         for ly in s.order
     ]
+    for j, side in behind:
+        s.ext[j] = tuple(v + BEHIND * (k == side) for k, v in enumerate(s.ext[j]))
     x, heads = math.ceil(s.ext[0][0]), set(m.conn)
     s.x = [float(x)]
     for j in range(1, s.L):
@@ -593,7 +597,7 @@ def price(sv, s, opt):
         s.tracks[c], more, turns, tall = _channel(s, m, nets)
         cross, bends, vert = cross + more, bends + turns, vert + tall
     inner, slack = _inside(s, m.loops)
-    _set_columns(sv, s)
+    set_columns(sv, s)
     s.cross = cross + inner
     _x0, top, wide, bot = s.box
     s.cost = (
