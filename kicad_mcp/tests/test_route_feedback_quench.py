@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 from silkrein.analysis.analysis.layout_rules import board_keepout_dru_rules
 from silkrein.core import sexpr
+from silkrein.core.escape_plan import BoardUnreadable
 from silkrein.layout.authoring.pcb import quench_board as qb
 
 from kicad_mcp.authoring.pcb import route_feedback_accept as acc
@@ -707,6 +708,20 @@ def test_a_board_without_tabs_is_repaired_and_its_ics_are_locked(tmp_path, monke
         assert res.stopped_because == "converged", name
         runs[name] = res.moved
     assert runs["tabs"] and runs["tabs"] == runs["spaces"] == runs["none"]
+
+
+def test_a_kept_round_is_not_lost_when_its_board_cannot_be_read_again(tmp_path, monkeypatch):
+    read, reads = q.read_repair_board, []
+
+    def once(pcb):
+        reads.append(pcb)
+        if len(reads) > 1:
+            raise BoardUnreadable("unclosed")
+        return read(pcb)
+    monkeypatch.setattr(q, "read_repair_board", once)
+    res, before, out = _repair(tmp_path, monkeypatch, _Router(_summary("A")), [3, 2, 1])
+    assert res.stopped_because == "loop_error" and "round 1" in res.reason
+    assert res.moved and out.read_bytes() != before and res.final["floor"] == 2
 
 
 def test_a_move_that_cannot_be_written_is_a_result_with_a_reason(tmp_path, monkeypatch):

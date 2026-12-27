@@ -432,7 +432,12 @@ def _rounds(job: _Job, res: QuenchRepairResult, start: _Routed, board: RepairBoa
         if v["kept"]:
             res.log_tail = got.log[-1500:]
             best, best_score, cap = got, v["score"], job.cap_mm
-            board, refused = _read_for_search(placed), []
+            try:
+                board, refused = _read_for_search(placed), []
+            except BoardUnreadable as exc:           # the round stands, and is the last
+                res.stopped_because = "loop_error"
+                res.reason = f"cannot read the board of round {n}: {exc}"
+                break
         else:
             refused.append(poses)
             cap *= _WIDEN

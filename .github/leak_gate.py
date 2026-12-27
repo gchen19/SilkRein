@@ -24,7 +24,7 @@ Two layers:
     directory, and ``#N`` above the newest issue or PR on this tracker (a
     number from another tracker would autolink to the wrong issue here).
     A line that a KiCadRoutingTools patch quotes is exempt from that last
-    rule alone (:func:`_quoted_from_krt`).
+    rule alone (:func:`quoted_from_krt`).
 
 * **Exact rules**, one regex per line from the ``LEAK_GATE_DENY`` environment
   variable (an Actions secret) or the file named by ``LEAK_GATE_DENY_FILE``:
@@ -127,23 +127,9 @@ def _user_at_host(m: re.Match[str], _path: str) -> bool:
     return user not in SERVICE_USERS and host not in PLACEHOLDER_HOSTS
 
 
-def _quoted_from_krt(m: re.Match[str], path: str) -> bool:
-    """Is the match in a line that one of our KiCadRoutingTools patches only quotes, as
-    context or as a line it takes out? That text is KRT's, issue numbers and all, and the
-    patch does not apply unless it stands there word for word (#908). What a patch adds,
-    and the message above its diff, are ours."""
-    if not KRT_PATCH.search(path):
-        return False
-    line = m.string[m.string.rfind("\n", 0, m.start()) + 1:m.start()]
-    in_message = ("diff --git " not in m.string[:m.start()]
-                  and "\ndiff --git " in m.string[m.end():])
-    return line.startswith((" ", "-")) and not in_message
-
-
 def _issue_rule(max_issue: int) -> Rule:
     def above_max(m: re.Match[str], path: str) -> bool:
-        return (not path.lower().endswith(NON_PROSE_SUFFIXES)
-                and int(m.group("n")) > max_issue and not _quoted_from_krt(m, path))
+        return not path.lower().endswith(NON_PROSE_SUFFIXES) and int(m.group("n")) > max_issue
 
     return Rule("foreign_issue_ref",
                 re.compile(r"(?:^|(?<=[\s(\[,;]))#(?P<n>\d{1,6})(?![\w])", re.MULTILINE),
@@ -378,13 +364,31 @@ def added_lines(diff: str) -> dict[str, list[tuple[int, str]]]:
     return out
 
 
+def quoted_from_krt(patch: str) -> set[int]:
+    """The lines (1-based) that one of our KiCadRoutingTools patches only quotes, as context
+    or as a line it takes out. That text is KRT's, issue numbers and all, and the patch does
+    not apply unless it stands there word for word (#908). What a patch adds, and the message
+    above its diff, are ours. ``patch`` is the whole file: a change of it shows only some."""
+    quoted, in_diff = set(), False
+    for n, line in enumerate(patch.split("\n"), 1):
+        in_diff = in_diff or line.startswith("diff --git ")
+        if in_diff and line.startswith((" ", "-")):
+            quoted.add(n)
+    return quoted
+
+
 def scan_added(repo: Path, base: str, rev: str, rules: list[Rule]) -> list[Hit]:
     """``rules`` over the lines ``rev`` adds to ``base``."""
     diff = _git(repo, "diff", "--no-color", "--no-ext-diff", "--no-renames", "-U0", base, rev)
     hits = []
     for path, rows in added_lines(diff.decode("utf-8", "replace")).items():
         text = "\n".join(t for _, t in rows)
-        hits += find(text, path, rules, {i: n for i, (n, _) in enumerate(rows, 1)})
+        found = find(text, path, rules, {i: n for i, (n, _) in enumerate(rows, 1)})
+        if KRT_PATCH.search(path) and any(h.rule.name == "foreign_issue_ref" for h in found):
+            quoted = quoted_from_krt(_git(repo, "show", f"{rev}:{path}").decode("utf-8", "replace"))
+            found = [h for h in found
+                     if h.rule.name != "foreign_issue_ref" or h.line not in quoted]
+        hits += found
     return hits
 
 
