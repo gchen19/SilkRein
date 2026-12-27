@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kicad-mcp"
-version = "0.0.2"
+version = "0.0.3"
 description = "CLI + MCP automation surface for KiCad: verify, describe, mutate."
 readme = "README.md"
 authors = [{ name = "George Chen", email = "4622700+gchen19@users.noreply.github.com" }]
@@ -35,6 +35,8 @@ dependencies = [
     # The PDN solve is scipy.sparse (#239): a runtime dependency now, not only
     # the `dev` extra's CI-parity pin below.
     "scipy>=1.10",
+    # Draws schematic and board pictures where poppler is missing (#950).
+    "pypdfium2>=4.30",
     # The line models (`silkrein.core.analysis.line_models`) hold every dense
     # solve to one BLAS thread through threadpoolctl (SR-3148): on a busy
     # multi-core box OpenBLAS otherwise fans a 100-400 unknown solve out over

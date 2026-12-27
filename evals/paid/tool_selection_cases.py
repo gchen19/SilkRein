@@ -42,6 +42,19 @@ AMP = (
 )
 
 CASES: list[dict] = [
+    # --- design -----------------------------------------------------------
+    {"id": "des_first_board", "profile": "design",
+     "prompt": "Make me a board from this circuit: " + BLINKY + ". Put the KiCad files "
+               "in /work/blinky/out and call the project blinky.",
+     "accept": ["build_project"], "confusable": ["build_pcb", "verify"]},
+    {"id": "des_build_progress", "profile": "design",
+     "prompt": "You started drawing the project in /work/amp/out ten minutes ago. How far "
+               "is it?",
+     "accept": ["build_status"], "confusable": ["build_project", "design_review"]},
+    {"id": "des_order_files", "profile": "design",
+     "prompt": "The board /work/amp/amp.kicad_pro is done and checked. Give me the files "
+               "to order it from JLCPCB, in /work/amp/fab.",
+     "accept": ["export_fab_package"], "confusable": ["verify", "design_review"]},
     # --- review -----------------------------------------------------------
     {"id": "rev_whole_board", "profile": "review",
      "prompt": "Review the board in /work/amp before we send it to fabrication. What is "

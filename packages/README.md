@@ -62,7 +62,7 @@ Each package versions on its own; the bundle moves with all of them. In short:
   it at least a patch. A removed or renamed tool is a release minor on its own.
 * **The bundle pins every package with `==`**, so one release names one set of
   packages. Packages depend on each other with compatible ranges
-  (`silkrein-core ~= 0.0.2`).
+  (`silkrein-core ~= 0.0.3`).
 * **`kicad-mcp` carries the release version** while it exists.
 * Bumps happen in a release PR, not in feature PRs.
 

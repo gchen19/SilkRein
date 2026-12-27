@@ -184,7 +184,7 @@ def render_schematic(
 
     If ``out_png`` is omitted, writes ``<sch_stem>.png`` next to the sch file.
     Higher ``dpi`` produces larger/cleaner images (useful for zooming in on
-    dense circuits). Requires ``pdftoppm`` on PATH (``brew install poppler``).
+    dense circuits).
 
     ``crop=True`` renders without the drawing sheet and auto-trims to the
     circuit, so a small circuit is centered and fills the frame instead of

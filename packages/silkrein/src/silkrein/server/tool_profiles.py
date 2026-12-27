@@ -1,6 +1,6 @@
 """Named tool-surface profiles, selected when the server starts (SR-2584).
 
-The server registers 264 tools flat (release 0.0.2). A client that loads every schema pays
+The server registers 265 tools flat (release 0.0.3). A client that loads every schema pays
 for all of them on every turn, and picks the wrong tool more often as the
 count grows. A profile is a named union of the capability groups in
 ``evals/tool_groups.json``; starting the server with one registers only the
@@ -14,11 +14,9 @@ whole groups would be too much: ``review`` does (#715).
 **One source of truth.** The groups and the profiles both live in
 ``evals/tool_groups.json`` — the map ``evals/report.py`` already partitions
 the live surface with — so the eval coverage denominator and the server
-cannot disagree. There is no packaged copy to drift: the map is read from the
-checkout the package was imported from (``<repo>/evals/tool_groups.json``),
-which is what every documented deployment is (``docs/mcp_deployment.md``).
-``KICAD_MCP_TOOL_GROUPS=<path>`` names a map explicitly, for an install with
-no checkout around it.
+cannot disagree. A checkout reads that file. An installed package reads the copy the
+build put beside this module: ``tool_groups.json`` here is a link to it, so there is no
+second text to drift (#950). ``KICAD_MCP_TOOL_GROUPS=<path>`` names another map.
 
 **``all`` never reads the map.** With no profile selected nothing here touches
 the registration path, so the default surface cannot be changed by a missing,
@@ -49,6 +47,8 @@ ALL = "all"
 # <repo>/packages/silkrein/src/silkrein/server/tool_profiles.py
 #   -> <repo>/evals/tool_groups.json
 CHECKOUT_MAP = Path(__file__).resolve().parents[5] / "evals" / "tool_groups.json"
+# A checkout without symbolic links (Windows) has a one-line text here, hence the order.
+PACKAGED_MAP = Path(__file__).resolve().with_name("tool_groups.json")
 
 
 class ToolProfileError(RuntimeError):
@@ -82,15 +82,15 @@ def find_map(env: Mapping[str, str] | None = None) -> Path | None:
     explicit = (env.get(MAP_ENV) or "").strip()
     if explicit:
         return Path(explicit).expanduser()
-    return CHECKOUT_MAP if CHECKOUT_MAP.is_file() else None
+    return next((p for p in (CHECKOUT_MAP, PACKAGED_MAP) if p.is_file()), None)
 
 
 def load_map(path: Path | None = None) -> dict:
     path = find_map() if path is None else path
     if path is None:
-        msg = (f"no tool group map: {CHECKOUT_MAP} does not exist (the package is "
-               f"not running from a repo checkout). Set {MAP_ENV} to a copy of "
-               f"evals/tool_groups.json, or unset {ENV} to serve every tool.")
+        msg = (f"no tool group map: neither {CHECKOUT_MAP} nor {PACKAGED_MAP} exists. "
+               f"Set {MAP_ENV} to a copy of evals/tool_groups.json, or unset {ENV} to "
+               f"serve every tool.")
         raise ToolProfileError(msg)
     try:
         return json.loads(Path(path).read_text())

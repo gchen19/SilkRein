@@ -10,7 +10,7 @@ SilkRein exposes KiCad 10's CLI and IPC surfaces — plus a purpose-built
 spec-to-bundle authoring layer, a graph-drawing schematic generator (`sch_gd`),
 a top-down design synthesizer, a part-sourcing and generation stack, a
 multi-engine autorouter, an openEMS FDTD bridge, and bare-board fab quoting — as
-**264 Model Context Protocol tools** (release 0.0.2; count from the live server,
+**265 Model Context Protocol tools** (release 0.0.3; count from the live server,
 see [below](#what-an-agent-can-do)). An agent can go from a requirement or a
 JSON circuit description (or even a component datasheet) all the way to
 ERC/DRC-clean schematics, placed and autorouted boards, sourced BOMs with live
@@ -601,7 +601,12 @@ how they fit together; `layer_ratchet.py --which <module>` names a module's pack
 Requires **Python ≥ 3.11** and **KiCad 10** (for `kicad-cli` and IPC). On
 Ubuntu: `sudo add-apt-repository ppa:kicad/kicad-10.0-releases && sudo apt install kicad`.
 
-To use the server, install it from [PyPI](https://pypi.org/project/silkrein/) and
+**In the Claude desktop app** (chat and Cowork), install KiCad 10, then download
+`silkrein-<version>.mcpb` from the
+[latest release](https://github.com/gchen19/SilkRein/releases/latest) and open it:
+[guide](docs/desktop_extension.md).
+
+For any other MCP client, install the server from [PyPI](https://pypi.org/project/silkrein/) and
 [register it with your MCP client](packages/silkrein/README.md#install):
 
 ```bash
@@ -679,7 +684,7 @@ startup file: [`docs/supplier_keys.md`](docs/supplier_keys.md).
 | **ngspice** | SPICE simulation (Phase 7a) | headless batch mode |
 | **openEMS** | FDTD field solver (Phase 7c) | optional Python bindings (`CSXCAD`/`openEMS`) |
 | **build123d** | parametric STEP solids | optional `[solids]` extra (OCP wheels are a large download) |
-| **pdftoppm** | PDF→PNG in render/bbox pipelines | from poppler-utils |
+| **poppler** (optional) | reading tables from datasheet PDFs; `pdftoppm` draws the pictures of schematics and boards where it is installed | without it `pypdfium2`, which comes with the packages, draws them |
 
 ---
 
@@ -716,7 +721,7 @@ Server environment knobs:
 | `KICAD_MCP_OFFLOAD` | Long tool calls run on a bounded worker-thread pool so the event loop stays responsive (default on; `0` = inline). |
 | `KICAD_MCP_MAX_WORKERS` | Size of that worker pool. |
 | `KICAD_MCP_PROTECT_STDOUT` | Serve the stdio transport on a private duplicate of fd 1 and point fd 1 at stderr, so an engine that redirects stdout into its log (openEMS, for the length of a solve), a stray `print()` or a child process cannot swallow or corrupt the protocol (SR-2257; default on, `0` = the SDK's bare `sys.stdout`). |
-| `KICAD_MCP_TOOL_PROFILE` | Register only a named slice of the tool surface: `review`, `authoring`, `layout`, `rf`, `antenna`, `analysis`, `sourcing`, `fab`, or a comma-separated union. Unset or `all` = every tool (the default). Profiles are unions of the groups in `evals/tool_groups.json` (`review` lists single tools); `server_info.tool_profile` reports the active one. Sizes and details: `kicad_mcp/docs/mcp_deployment.md` (SR-2584). |
+| `KICAD_MCP_TOOL_PROFILE` | Register only a named slice of the tool surface: `design`, `review`, `authoring`, `layout`, `rf`, `antenna`, `analysis`, `sourcing`, `fab`, or a comma-separated union. Unset or `all` = every tool (the default). Profiles are unions of the groups in `evals/tool_groups.json` (`design` and `review` also list single tools); `server_info.tool_profile` reports the active one. Sizes and details: `kicad_mcp/docs/mcp_deployment.md` (SR-2584). |
 
 Tool failures come back as structured error results rather than raw
 exceptions. A call with an argument the tool does not declare is refused by

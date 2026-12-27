@@ -1,10 +1,18 @@
-# Releasing to PyPI
+# Releasing
 
 A release is a tag. Pushing `vX.Y.Z` runs [`publish.yml`](../.github/workflows/publish.yml),
-which builds the packages, checks and starts the exact files, uploads them, installs the
-result from PyPI and creates the GitHub release.
+which
 
-A version on PyPI is permanent: it can be yanked, but never replaced or used again.
+1. builds the packages and the [desktop extension](desktop_extension.md), and checks and
+   starts the exact files;
+2. uploads the packages to PyPI, once you approve;
+3. installs the packages and starts the extension from PyPI;
+4. creates the GitHub release, with the extension attached;
+5. lists the release in the [MCP Registry](https://registry.modelcontextprotocol.io) as
+   `io.github.gchen19/silkrein`.
+
+A version on PyPI is permanent: it can be yanked, but never replaced or used again. The
+registry does not replace a version either.
 
 ## Each release
 
@@ -13,6 +21,8 @@ A version on PyPI is permanent: it can be yanked, but never replaced or used aga
      [`packages/VERSIONING.md`](../packages/VERSIONING.md);
    - update the bundle's `==` pins, the `~=` ranges that need it, and
      `kicad_mcp/pyproject.toml`, then run `uv lock`;
+   - put the release version in `server.json` (twice), `mcpb/manifest.json` and
+     `mcpb/pyproject.toml` (its version and its pin). `build_mcpb.py` refuses a mismatch;
    - give `CHANGELOG.md` a `## [X.Y.Z] - date` section. It becomes the text of the GitHub
      release. List removed or renamed tools, and results that changed.
 2. The PR runs the `build and check` job of `publish.yml` as a rehearsal. The same thing
@@ -21,6 +31,8 @@ A version on PyPI is permanent: it can be yanked, but never replaced or used aga
    ```bash
    python .github/build_release.py --all --out dist
    python .github/check_standalone_install.py dist/*.whl
+   python .github/build_mcpb.py --out extension --validate
+   python .github/check_mcpb.py extension/*.mcpb --find-links dist
    ```
 
 3. Merge, wait for CI on `main`, then tag that commit:
@@ -43,8 +55,10 @@ and the bundle goes last, so nobody can install a release whose packages are mis
   not registered yet).
 - **GitHub:** an environment named `pypi` that only `v*` tags may deploy to, with a
   required reviewer. Creating `v*` tags is already limited to administrators.
+- **MCP Registry:** nothing. The registry gives `io.github.gchen19/*` to this account's
+  workflows, and knows the package by the `mcp-name` line in `packages/silkrein/README.md`.
 
-No API token is needed, on PyPI or here.
+No API token is needed, on PyPI, in the registry or here.
 
 ## What is never published
 

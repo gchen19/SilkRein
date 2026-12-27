@@ -1,5 +1,7 @@
 # SilkRein
 
+<!-- mcp-name: io.github.gchen19/silkrein -->
+
 An [MCP](https://modelcontextprotocol.io) server that lets AI agents design, verify,
 source and manufacture real PCBs through KiCad 10.
 
@@ -14,7 +16,12 @@ board yourself before you order it.
 
 ## Install
 
-You need Python 3.11 or newer and [KiCad 10](https://www.kicad.org/download/).
+**In the Claude desktop app, for chat and Cowork:** install
+[KiCad 10](https://www.kicad.org/download/), download `silkrein-<version>.mcpb` from the
+[latest release](https://github.com/gchen19/SilkRein/releases/latest) and open it. Nothing
+else is needed ([guide](https://github.com/gchen19/SilkRein/blob/main/docs/desktop_extension.md)).
+
+**In any other MCP client** you need Python 3.11 or newer and KiCad 10:
 
 ```bash
 pip install silkrein
@@ -41,6 +48,11 @@ The same command runs any tool from a shell, without an MCP client: `silkrein to
 them and `silkrein verify board.kicad_pro` checks a project
 ([how to use it](https://github.com/gchen19/SilkRein/blob/main/docs/command_line.md)).
 
+The server offers 265 tools. A client that loads all of them into every conversation is
+better served by a part: set `KICAD_MCP_TOOL_PROFILE` to `design` (one board from
+description to fab files), `review`, `authoring`, `layout`, `sourcing`, `fab`, `analysis`,
+`rf` or `antenna`, or to several with commas.
+
 KiCad's command line program is found through `$KICAD_BIN`, `PATH` or its usual install
 location. The `server_info` tool reports the KiCad version it found.
 
@@ -58,8 +70,8 @@ location. The `server_info` tool reports the KiCad version it found.
 | `solids` | 3D models as real STEP bodies (a large download) |
 
 Some tools drive programs you install yourself: Freerouting (with Java 25) for
-autorouting, ngspice for simulation, openEMS for field solving, poppler for schematic
-images. A tool whose program is missing says so. Setup is described in the
+autorouting, ngspice for simulation, openEMS for field solving, poppler for reading tables
+in datasheets. A tool whose program is missing says so. Setup is described in the
 [main README](https://github.com/gchen19/SilkRein#external-tools).
 
 ## More
@@ -67,6 +79,7 @@ images. A tool whose program is missing says so. Setup is described in the
 - [Demos and the full tool overview](https://github.com/gchen19/SilkRein#readme)
 - [Known quirks and blind spots](https://github.com/gchen19/SilkRein/blob/main/LIMITATIONS.md)
 - [Supplier API keys](https://github.com/gchen19/SilkRein/blob/main/docs/supplier_keys.md)
+- [Privacy: what leaves your computer, and when](https://github.com/gchen19/SilkRein/blob/main/PRIVACY.md)
 - [Report a problem](https://github.com/gchen19/SilkRein/issues)
 
 SilkRein is Apache-2.0. Third-party material is listed in `THIRD_PARTY_NOTICES.md`, which

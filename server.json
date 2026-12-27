@@ -1,0 +1,65 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.gchen19/silkrein",
+  "title": "SilkRein",
+  "description": "Design, review, route and manufacture KiCad boards: checks, parts, simulation, fab files.",
+  "version": "0.0.3",
+  "websiteUrl": "https://github.com/gchen19/SilkRein",
+  "repository": {
+    "url": "https://github.com/gchen19/SilkRein",
+    "source": "github",
+    "id": "1495606230"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "silkrein",
+      "version": "0.0.3",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "KICAD_BIN",
+          "description": "The path of KiCad 10's kicad-cli. Leave unset: it is found on PATH and in its usual place.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "filepath"
+        },
+        {
+          "name": "KICAD_MCP_TOOL_PROFILE",
+          "description": "Serve a smaller set of tools: design, review, authoring, layout, sourcing, fab, analysis, rf, antenna, or several with commas. Unset: every tool.",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "KICAD_MCP_WORKSPACE_ROOT",
+          "description": "If set, the tools refuse any path outside this folder.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "filepath"
+        },
+        {
+          "name": "DIGIKEY_CLIENT_ID",
+          "description": "Your own DigiKey API client ID, for part search, price and stock.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "DIGIKEY_CLIENT_SECRET",
+          "description": "The secret of the DigiKey client ID.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "MOUSER_API_KEY",
+          "description": "Your own Mouser Search API key, for part search, price and stock.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

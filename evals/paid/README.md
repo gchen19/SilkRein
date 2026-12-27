@@ -30,11 +30,13 @@ block to commit.
 
 ### Task categories
 
-Tool-selection cases cover all seven profiles (74 cases; the figures
+Tool-selection cases cover every profile (79 cases; the figures
 and baselines below were taken on the 68 before the antenna profile):
 
 | profile | what the prompts ask for | typical near-miss the case guards |
 |---|---|---|
+| design | a first board, how far a build is, the files to order it | `build_project` vs `build_pcb` |
+| review | what is wrong with a finished board, which checks need a number | `design_review` vs `verify` |
 | authoring | build a project, board only, filter values, templates, power tree, schematic edits, SPICE, straps, pin map | `build_project` vs `build_pcb`; `rotate_symbol` vs `mirror_symbol` |
 | layout | autoroute, unrouted nets, why it won't route, diff pairs, pours, stitching, live IPC edits, enclosure fit | `route_planes` vs `stitch_planes` vs `repair_planes` |
 | rf | impedance, matching, IFA synthesis, full-wave line, PDN droop, length match, ampacity, via fence | quasi-static `analyze_impedance_tool` vs openEMS |

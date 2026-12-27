@@ -1,0 +1,17 @@
+# The environment of the desktop extension: the host runs `uv run` in the unpacked bundle
+# (manifest `server.type` = "uv"). It is not a package. It pins one PyPI release, so a
+# bundle always starts the version it names; build_mcpb.py refuses a pin that differs.
+[project]
+name = "silkrein-mcpb"
+version = "0.0.3"
+description = "Environment of the SilkRein desktop extension"
+requires-python = ">=3.11"
+dependencies = [
+    # What works without more setup. Not `extract` (it needs an Anthropic API key, and the
+    # client can read a datasheet itself), `solids` (a large download) or `lcsc` (its
+    # easyeda2kicad is AGPL-3.0, so installing it is the user's own choice).
+    "silkrein[gerber,ipc,plot]==0.0.3",
+]
+
+[tool.uv]
+package = false
