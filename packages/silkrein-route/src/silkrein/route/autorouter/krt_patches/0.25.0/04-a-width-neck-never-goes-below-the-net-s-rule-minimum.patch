@@ -5,7 +5,7 @@ without the board's own minimum. Was SR-2860, SR-2876 and SR-2898 in the fork.
 
 ---
 diff --git a/py_router/diff_pair_loop.py b/py_router/diff_pair_loop.py
-index b5e8fd0aaa05ba34ca0b522f5b76dd2885a96cbd..3b543caab71f15ed2a44c918e3a9c9e0d9cb56c3 100644
+index b5e8fd0aaa05ba34ca0b522f5b76dd2885a96cbd..e817954c1bf7be83aa3ee0f08b8c36126d16bdb4 100644
 --- a/py_router/diff_pair_loop.py
 +++ b/py_router/diff_pair_loop.py
 @@ -7,7 +7,7 @@ extracted from route.py for better maintainability.
@@ -24,7 +24,7 @@ index b5e8fd0aaa05ba34ca0b522f5b76dd2885a96cbd..3b543caab71f15ed2a44c918e3a9c9e0
 +def pair_layer_floors(config, pcb_data, pair) -> Dict[str, float]:
 +    """{layer: the narrowest width both members may take there}: the fab floor,
 +    raised to either member's own rule on that layer. A (layer ...) rule binds no
-+    net asked for without one, and none on another layer (SilkRoute #2876)."""
++    net asked for without one, and none on another layer (SR-2876)."""
 +    from single_ended_routing import _fab_track_floor
 +    fab = _fab_track_floor(pcb_data)
 +    return {l: max(config.track_floor(nid, l, fab)
@@ -69,7 +69,7 @@ index b5e8fd0aaa05ba34ca0b522f5b76dd2885a96cbd..3b543caab71f15ed2a44c918e3a9c9e0
      """`config` with every layer's pair width capped at `width` (#1742); the
      call's track width (the connectors') too where it is wider. `gaps`
 -    ({layer: gap}, #1747) sets the P/N gap of a narrowed layer."""
-+    ({layer: gap}, #1747) sets the P/N gap of a narrowed layer. `floors`
++    ({layer: gap}, KRT#1747) sets the P/N gap of a narrowed layer. `floors`
 +    (`pair_layer_floors`) holds a layer at its own minimum, and the
 +    connectors, one width for every layer, at the highest of them the call's
 +    track width holds."""
@@ -136,7 +136,7 @@ index b5e8fd0aaa05ba34ca0b522f5b76dd2885a96cbd..3b543caab71f15ed2a44c918e3a9c9e0
              cache[key] = builder(ncfg, geom)
          nobs, stubs = pair_map(cache[key], ncfg)
 diff --git a/py_router/diff_pair_routing.py b/py_router/diff_pair_routing.py
-index 725e48e975cf6a023097bcd1aa72a119c304c2c5..893925dad6eb439604c4458f20fe554704517108 100644
+index 725e48e975cf6a023097bcd1aa72a119c304c2c5..249f26b8c9d65e8b6889c6e7fd69e6be37102854 100644
 --- a/py_router/diff_pair_routing.py
 +++ b/py_router/diff_pair_routing.py
 @@ -1867,7 +1867,7 @@ def _neck_pair_partner_grazes(p_segs, n_segs, config, pcb_data,
@@ -156,7 +156,7 @@ index 725e48e975cf6a023097bcd1aa72a119c304c2c5..893925dad6eb439604c4458f20fe5547
 -                # area's the piece is in: a neck that would be stays a graze,
 -                # and the caller fails the pair
 -                _fl = max(floor, (config.custom_track_min(s.net_id, s.layer)[0] or 0.0)
-+                # never below a rule's minimum, the net's (SilkRoute #2876) or
++                # never below a rule's minimum, the net's (SR-2876) or
 +                # the rule area's the piece is in: a neck that would be stays a
 +                # graze, and the caller fails the pair
 +                _fl = max(floor, _neck_rule_min(config, s.net_id, s.layer)
@@ -164,7 +164,7 @@ index 725e48e975cf6a023097bcd1aa72a119c304c2c5..893925dad6eb439604c4458f20fe5547
                            track_minimum_at(config, s))
                  new_w = max(_fl, 2.0 * (d - o.width / 2.0 - clr - 2e-4))
 diff --git a/py_router/pcb_modification.py b/py_router/pcb_modification.py
-index b18ffa417e1c52f7bdf3d8d9044721acf6b7f89c..bef1de4853f7e8e65159ee7dc2b8f5c998077d45 100644
+index b18ffa417e1c52f7bdf3d8d9044721acf6b7f89c..70dc3ff569720c869dbbb06de7aabd52a304680f 100644
 --- a/py_router/pcb_modification.py
 +++ b/py_router/pcb_modification.py
 @@ -4537,7 +4537,9 @@ def neck_wide_segments_grazing_pads(results, pcb_data, config) -> int:
@@ -174,7 +174,7 @@ index b18ffa417e1c52f7bdf3d8d9044721acf6b7f89c..bef1de4853f7e8e65159ee7dc2b8f5c9
 -    clearance without moving the centreline, so connectivity is preserved.
 +    clearance without moving the centreline, so connectivity is preserved. The
 +    default is raised to the net's own rule minimum on the layer
-+    (SilkRoute #2860): necked below it, the graze became a track_width error.
++    (SR-2860): necked below it, the graze became a track_width error.
  
      Only segments that (a) violate at full width AND (b) clear at the default width
      are necked -- a legitimately-clear wide trunk is left alone, and a violation
@@ -194,7 +194,7 @@ index b18ffa417e1c52f7bdf3d8d9044721acf6b7f89c..bef1de4853f7e8e65159ee7dc2b8f5c9
 +            layer_w = config.get_track_width(seg.layer)
 +            # the layer width decides WHETHER a neck clears the pad, the net's own
 +            # minimum how far it goes: a neck held at the minimum may still graze,
-+            # but the wide track may overlap the pad (SilkRoute #2860)
++            # but the wide track may overlap the pad (SR-2860)
 +            default_w = _floored_neck_width(config, seg.net_id, seg.layer, layer_w)
              if seg.width <= default_w + 1e-9:
                  continue
@@ -223,13 +223,13 @@ index b18ffa417e1c52f7bdf3d8d9044721acf6b7f89c..bef1de4853f7e8e65159ee7dc2b8f5c9
                  if config is not None and hasattr(config, 'custom_track_min'):
 -                    # never below a custom rule's minimum
 -                    floor = max(floor, config.custom_track_min(s.net_id, s.layer)[0] or 0.0)
-+                    # never below the net's rule minimum (SilkRoute #2876)
++                    # never below the net's rule minimum (SR-2876)
 +                    floor = max(floor, _neck_rule_min(config, s.net_id, s.layer))
                  if (allowed >= floor - 1e-9 and allowed < s.width - 1e-9
                          and id(s) in routed_seg_ids):
                      # Necking mutates width in place, which only the writer's
 diff --git a/py_router/single_ended_routing.py b/py_router/single_ended_routing.py
-index 84230e79754f0aebff506fa821264615442f7676..2107efee7c5aea6dd94328f02743da6d34080f01 100644
+index 84230e79754f0aebff506fa821264615442f7676..3bb20719b9a7b5ddc247171a543efbd6f823fc94 100644
 --- a/py_router/single_ended_routing.py
 +++ b/py_router/single_ended_routing.py
 @@ -2175,16 +2175,16 @@ def _neck_terminal_grazes(segments, term_pts, pcb_data, net_id, config, floor=No
@@ -238,7 +238,7 @@ index 84230e79754f0aebff506fa821264615442f7676..2107efee7c5aea6dd94328f02743da6d
      `floor` defaults to the board's fab track-width minimum (issue #176): necking
 -    to the grid step (0.05 mm) used to emit sub-fab-floor copper.
 +    to the grid step (0.05 mm) used to emit sub-fab-floor copper. It is raised to
-+    the net's own rule minimum on each segment's layer (SilkRoute #2876), which
++    the net's own rule minimum on each segment's layer (SR-2876), which
 +    no neck goes below, one to a narrower stub's width included.
  
      ``area_neck`` (#1843) first necks ``segments`` to a rule area's track
@@ -277,7 +277,7 @@ index 84230e79754f0aebff506fa821264615442f7676..2107efee7c5aea6dd94328f02743da6d
      """
 -    floor = config.track_floor(net_id, None, _fab_track_floor(pcb_data)) \
 -        if hasattr(config, 'track_floor') else _fab_track_floor(pcb_data)
-+    # the floor of the neck this predicts, on each layer (SilkRoute #2876)
++    # the floor of the neck this predicts, on each layer (SR-2876)
 +    fab_floor = _fab_track_floor(pcb_data)
 +    floors = [config.track_floor(net_id, l, fab_floor)
 +              if hasattr(config, 'track_floor') else fab_floor for l in layer_names]
@@ -295,11 +295,11 @@ index 84230e79754f0aebff506fa821264615442f7676..2107efee7c5aea6dd94328f02743da6d
                                       (fx, fy))
 diff --git a/tests/rule_floor_fixture.py b/tests/rule_floor_fixture.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..79f3b301b4927cf8b72c50d5b7de4290d97378d1
+index 0000000000000000000000000000000000000000..82b9882abe004a842bde42183a7cff76ececab36
 --- /dev/null
 +++ b/tests/rule_floor_fixture.py
 @@ -0,0 +1,85 @@
-+"""Boards and design rules for the track-width floor tests (#2860, #2876, #2898).
++"""Boards and design rules for the track-width floor tests (SR-2860, SR-2876, SR-2898).
 +
 +The rules are read by the real resolver (`design_rules.install_design_rules`)
 +from a `.kicad_dru` / `.kicad_pro` written beside the board, never mocked: what
@@ -386,12 +386,12 @@ index 0000000000000000000000000000000000000000..79f3b301b4927cf8b72c50d5b7de4290
 +        fab_tiers.set_escalation_policy('board')
 diff --git a/tests/test_2860_neck_respects_rule_floor.py b/tests/test_2860_neck_respects_rule_floor.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..01ddb793948775a3fb73c03c8ec621fab6f9115d
+index 0000000000000000000000000000000000000000..0e7d47251a601ba0774437c00d620455d82bec62
 --- /dev/null
 +++ b/tests/test_2860_neck_respects_rule_floor.py
 @@ -0,0 +1,63 @@
 +"""The width neck never narrows a track below its net's design-rule minimum
-+(SilkRoute #2860).
++(SR-2860).
 +
 +`neck_wide_segments_grazing_pads` narrowed a wide segment that grazes a foreign
 +pad to the LAYER width (the run's signal width). On an impedance board the
@@ -455,12 +455,12 @@ index 0000000000000000000000000000000000000000..01ddb793948775a3fb73c03c8ec621fa
 +    unittest.main(warnings='ignore')
 diff --git a/tests/test_2876_neck_passes_respect_rule_floor.py b/tests/test_2876_neck_passes_respect_rule_floor.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..438d03dfe2479b0c9946058bfd4389a9185f64f3
+index 0000000000000000000000000000000000000000..5ae4e68ee624504a677b0351ba99d4bba3d7aa8e
 --- /dev/null
 +++ b/tests/test_2876_neck_passes_respect_rule_floor.py
 @@ -0,0 +1,191 @@
 +"""The other necks never narrow a track below the net's design-rule minimum
-+either (SilkRoute #2876).
++either (SR-2876).
 +
 +Each asks the net's track_width minimum on the SEGMENT's layer:
 +
@@ -471,9 +471,9 @@ index 0000000000000000000000000000000000000000..438d03dfe2479b0c9946058bfd4389a9
 +* the terminal neck (`_neck_terminal_grazes`) and the pour-launch weld test
 +  that predicts it asked with no layer: a `(layer ...)` rule was missed under
 +  ``board``, and bound on every other layer under ``fab``. A terminal welded to
-+  the net's own narrower stub (#1546) went below any rule, to the stub's width;
++  the net's own narrower stub (KRT#1546) went below any rule, to the stub's width;
 +* the widths a pair that does not fit is narrowed to (`narrow_pair_rungs`,
-+  #1742) missed a `(layer ...)` rule the same way: a pair held at 0.3 mm on
++  KRT#1742) missed a `(layer ...)` rule the same way: a pair held at 0.3 mm on
 +  F.Cu was drawn there at 0.2174;
 +* the routing-time neck-down (`_neck_width_for_net`) holds it already.
 +"""
@@ -545,7 +545,7 @@ index 0000000000000000000000000000000000000000..438d03dfe2479b0c9946058bfd4389a9
 +                self.assertEqual(self._neck(stub=0.2, **rules), RULE)    # was 0.2
 +
 +    def test_a_stub_below_the_fab_floor_is_still_followed(self):
-+        # #1546 as it was, where no rule binds: 0.12 is under the 0.127 fab floor
++        # KRT#1546 as it was, where no rule binds: 0.12 is under the 0.127 fab floor
 +        s = seg(0, 0, 1, 0, 0.4)
 +        pcb = board([pad('U1', 0.5, 0.46)], [seg(-1, 0, 0, 0, 0.12)])
 +        ser._neck_terminal_grazes([s], [(0.0, 0.0)], pcb, OWN, config(pcb))
@@ -652,12 +652,12 @@ index 0000000000000000000000000000000000000000..438d03dfe2479b0c9946058bfd4389a9
 +    unittest.main(warnings='ignore')
 diff --git a/tests/test_2898_plane_neck_rule_floor.py b/tests/test_2898_plane_neck_rule_floor.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..1fb2edf9b9ddf58aac8b9035a865f73a2e38496a
+index 0000000000000000000000000000000000000000..e53eb58692ba0231dbf0dbd62fe4df7d963f6717
 --- /dev/null
 +++ b/tests/test_2898_plane_neck_rule_floor.py
 @@ -0,0 +1,68 @@
 +"""A plane pad's tap necks to the fab minimum raised to the net's design-rule
-+track_width minimum, no lower (SilkRoute #2898, #2909).
++track_width minimum, no lower (SR-2898, SR-2909).
 +
 +`route_planes._neck_plane_segments` necks a tap to a flat 0.1 mm: below the
 +2-layer fab floor (0.127 mm) and blind to the net's rules. It ships nothing:

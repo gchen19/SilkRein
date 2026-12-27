@@ -5,15 +5,15 @@ escaped. Was SR-3024 in the fork.
 
 ---
 diff --git a/py_router/bga_fanout/__init__.py b/py_router/bga_fanout/__init__.py
-index f3381f14be31d6e78d2c38760b579387f1c08c17..2f0b09cf872e48c6f809d440fd866c18ee2e6bc6 100644
+index f3381f14be31d6e78d2c38760b579387f1c08c17..42954aecdc86861c1967fb3f26096c01f856b6a3 100644
 --- a/py_router/bga_fanout/__init__.py
 +++ b/py_router/bga_fanout/__init__.py
 @@ -4785,6 +4785,31 @@ def _generate_bga_fanout_core(footprint: Footprint,
          print(f"  WARNING: dropped {len(esc_dropped)} ball(s) that cannot escape "
                f"the BGA zone without grazing a foreign pad (issue #123): {esc_dropped}")
  
-+    # The BGA's OWN balls at clearance (SilkRoute #3024). The top-layer gap test
-+    # (#1518) speaks for one track in a channel, on a run with another layer to
++    # The BGA's OWN balls at clearance (SR-3024). The top-layer gap test
++    # (KRT#1518) speaks for one track in a channel, on a run with another layer to
 +    # go to: a diff-pair leg offset toward a ball row, a converging pair, and a
 +    # run on the top layer alone still ran beside other-net balls inside the
 +    # clearance and counted as escaped, so the `auto` comparison below kept them
@@ -34,7 +34,7 @@ index f3381f14be31d6e78d2c38760b579387f1c08c17..2f0b09cf872e48c6f809d440fd866c18
 +            if r.pad.net_name and r.pad.net_name not in failed_nets:
 +                failed_nets.append(r.pad.net_name)
 +        print(f"  WARNING: dropped {len(_own)} escape(s) whose copper runs within "
-+              f"clearance of another ball of {footprint.reference} (SilkRoute #3024): "
++              f"clearance of another ball of {footprint.reference} (SR-3024): "
 +              f"{', '.join(f'{r.pad.net_name} ball {r.pad.pad_number}' for r in _own)}")
 +
      # Via-barrel vs foreign-track clearance (issue #123). A fanout via is a
@@ -42,17 +42,17 @@ index f3381f14be31d6e78d2c38760b579387f1c08c17..2f0b09cf872e48c6f809d440fd866c18
      # assignment can't keep it clear of another net's escape track on an inner
 diff --git a/tests/test_3024_channel_own_ball_clearance.py b/tests/test_3024_channel_own_ball_clearance.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..3916f59b5862107864ea57c37421d40699bbdf4e
+index 0000000000000000000000000000000000000000..0b0316a419f31efa00b46df41cd6f4b482fe44ed
 --- /dev/null
 +++ b/tests/test_3024_channel_own_ball_clearance.py
 @@ -0,0 +1,159 @@
 +#!/usr/bin/env python3
-+"""SilkRoute #3024: the channel engine keeps --clearance to the BGA's OWN balls.
++"""SR-3024: the channel engine keeps --clearance to the BGA's OWN balls.
 +
 +    python3 tests/test_3024_channel_own_ball_clearance.py
 +
 +On a 0.8 mm pitch array with 0.5 mm balls the gap between two ball rows is
-+0.3 mm, and a 0.2 mm track at 0.15 mm clearance needs 0.5 mm. The #1518 gap
++0.3 mm, and a 0.2 mm track at 0.15 mm clearance needs 0.5 mm. The KRT#1518 gap
 +test keeps a single-ended inner ball off the top layer there, but three kinds
 +of escape still ran about 0.05 mm from other-net balls on the balls' own layer
 +and counted as escaped: a diff-pair leg offset toward a ball row, a converging
@@ -84,11 +84,11 @@ index 0000000000000000000000000000000000000000..3916f59b5862107864ea57c37421d406
 +
 +PITCH, N = 0.8, 6
 +CX, CY = 100.0, 100.0
-+NOTE = 'SilkRoute #3024'
++NOTE = 'SR-3024'
 +CU = {1: ['F.Cu'], 2: ['F.Cu', 'B.Cu'], 4: ['F.Cu', 'In1.Cu', 'In2.Cu', 'B.Cu']}
 +# (layers, diff pairs, method, escapes that must still ship, drop reported)
 +CASES = [
-+    (2, False, 'channel', 12, False),    # #1518's own case
++    (2, False, 'channel', 12, False),    # KRT#1518's own case
 +    (2, False, 'auto', 12, False),
 +    (1, False, 'channel', 10, True),
 +    (2, True, 'channel', 16, True),

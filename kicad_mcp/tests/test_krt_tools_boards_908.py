@@ -1,8 +1,7 @@
 """#908 — what SilkRein's own KRT tools do on real boards.
 
-These came over from the KiCadRoutingTools (KRT) fork together with the tools:
-``test_1609_silkroute_tools.py``, ``test_1913_stitch_via_board_floor.py`` and
-``test_plane_escape_strict_2313.py``. The tools are run here as SilkRein runs them,
+These came over from the KiCadRoutingTools (KRT) fork together with the tools, where
+they were the tests of SR-1609, SR-1913 and SR-2313. The tools are run here as SilkRein runs them,
 on the installed KRT and on boards from its ``kicad_files``. The boards written are
 read back with SilkRein's own reader, not with KRT's.
 

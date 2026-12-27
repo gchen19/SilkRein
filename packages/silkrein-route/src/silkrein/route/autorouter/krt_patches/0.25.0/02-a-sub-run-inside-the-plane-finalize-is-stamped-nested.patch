@@ -5,7 +5,7 @@ Was SR-2805 in the fork.
 
 ---
 diff --git a/py_router/route.py b/py_router/route.py
-index f72010ae5b3fd8235c4d96ddaf62078bd9f1186f..d860cc03a076ea919349a8119bc4303fd0b01280 100644
+index baf07cc2a55a63a52be5a3fbdab0c7b2447da308..3a5d8d448a753686ae45a9784405cce7ca92bb0b 100644
 --- a/py_router/route.py
 +++ b/py_router/route.py
 @@ -387,6 +387,7 @@ def _empty_results_data() -> dict:
@@ -31,7 +31,7 @@ index f72010ae5b3fd8235c4d96ddaf62078bd9f1186f..d860cc03a076ea919349a8119bc4303f
 +    # is neither: no reconciliation has started, and the net it re-routes is
 +    # usually one the first pass had ROUTED. Stamped 'reconciliation-subset', a
 +    # reader folding the laps' recoveries into the run's tally counted that net
-+    # twice, or took the one-net tally for a new run's (SilkRoute #2805).
++    # twice, or took the one-net tally for a new run's (SR-2805).
 +    if _plane_finalize_active():
 +        summary['scope'] = _NESTED_SCOPE
 +    else:
@@ -41,7 +41,7 @@ index f72010ae5b3fd8235c4d96ddaf62078bd9f1186f..d860cc03a076ea919349a8119bc4303f
      # nothing has bridged their soft joints (_late_soft_joint_bridge984).
      _oracle_nets984 = set()
 diff --git a/py_router/route_summary.py b/py_router/route_summary.py
-index 5f8b8d58d87343e4923041bfd1377aac4fcfb13b..0ad0a965344a959b5287f0efc319a8347b7d543d 100644
+index 5f8b8d58d87343e4923041bfd1377aac4fcfb13b..d0948eb85025f2b748de49e91be8bde4a07a9e4d 100644
 --- a/py_router/route_summary.py
 +++ b/py_router/route_summary.py
 @@ -34,7 +34,7 @@ from typing import Dict, Iterable, List, Optional
@@ -59,7 +59,7 @@ index 5f8b8d58d87343e4923041bfd1377aac4fcfb13b..0ad0a965344a959b5287f0efc319a834
  
 +# The `scope` of a batch_route sub-run INSIDE the plane finalize (a casualty
 +# reconnect, a region join): one or two nets, on a board no reconciliation lap
-+# has seen yet -- neither the run nor a reconciliation subset (SilkRoute #2805).
++# has seen yet -- neither the run nor a reconciliation subset (SR-2805).
 +NESTED_SCOPE = 'nested'
 +
  # ONE summary sink per PROCESS (#1069). It used to live in route.py, which is
@@ -67,22 +67,22 @@ index 5f8b8d58d87343e4923041bfd1377aac4fcfb13b..0ad0a965344a959b5287f0efc319a834
  # sub-runs through `repair_planes`' `from route import batch_route`, which
 diff --git a/tests/test_2805_nested_summary_scope.py b/tests/test_2805_nested_summary_scope.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..1f8989ab3c627d89f0f44e62a6a43a731d1ec5af
+index 0000000000000000000000000000000000000000..362131423d829c39d6dfcaec669ebf8ce1f4f54a
 --- /dev/null
 +++ b/tests/test_2805_nested_summary_scope.py
 @@ -0,0 +1,90 @@
-+"""A sub-run inside the plane finalize stamps its JSON_SUMMARY 'nested' (SilkRoute #2805).
++"""A sub-run inside the plane finalize stamps its JSON_SUMMARY 'nested' (SR-2805).
 +
 +The plane finalize reconnects a net it ripped with an in-process batch_route
 +call, which prints a JSON_SUMMARY for that one net. 0.22.1 stamped it `scope:
-+"run"` on the CLI; since #1069 (one summary sink) it says
++"run"` on the CLI; since KRT#1069 (one summary sink) it says
 +'reconciliation-subset', which it is not either: it runs before any
 +reconciliation, and the net is usually one the first pass had routed.
 +
-+Measured on SilkRoute's 32-net UFBGA-81 fixture: the first pass routed 15 nets,
++Measured on SilkRein's 32-net UFBGA-81 fixture: the first pass routed 15 nets,
 +PD12 among them; the finalize ripped and reconnected PD12. A reader that folds
 +the reconciliation subsets into the run's tally cannot place that summary (PD12
-+was not open), and SilkRoute's took it for a new run: 1 net routed, where the
++was not open), and SilkRein's took it for a new run: 1 net routed, where the
 +re-grade says 18. The sub-run now says what it is.
 +
 +Run: .venv/bin/python -m pytest tests/test_2805_nested_summary_scope.py

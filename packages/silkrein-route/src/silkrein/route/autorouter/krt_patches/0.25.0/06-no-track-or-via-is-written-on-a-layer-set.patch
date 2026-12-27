@@ -1,10 +1,10 @@
 No track or via is written on a layer set
 
-KiCad cannot open a board with a segment on '*.Cu'. Was #770 in the fork.
+KiCad cannot open a board with a segment on '*.Cu'. Was SR-770 in the fork.
 
 ---
 diff --git a/py_router/kicad_writer.py b/py_router/kicad_writer.py
-index 7e312c024051ce74bc570cdb4d2b65980328b276..c01631ef70888472e86c5ef1f71c375f197d0242 100644
+index 7e312c024051ce74bc570cdb4d2b65980328b276..ece91fa6c21be2e7b7db7e61ecfecda49159224c 100644
 --- a/py_router/kicad_writer.py
 +++ b/py_router/kicad_writer.py
 @@ -413,6 +413,19 @@ _TRACK_UUID_RE = re.compile(r'\((?:uuid|tstamp)\s+"?([^")\s]+)"?\s*\)')
@@ -15,7 +15,7 @@ index 7e312c024051ce74bc570cdb4d2b65980328b276..c01631ef70888472e86c5ef1f71c375f
 +    """`layer`, or ValueError when it names a layer SET or nothing at all.
 +
 +    `*.Cu` and `F&B.Cu` belong in a PAD's layer list. On a track or via KiCad
-+    refuses to open the board ("undefined layers (*.Cu)", SilkRoute #770), so
++    refuses to open the board ("undefined layers (*.Cu)", SR-770), so
 +    a caller that passed a pad's own list along fails here, by name.
 +    """
 +    if not layer or '*' in layer or '&' in layer:
@@ -62,7 +62,7 @@ index 7e312c024051ce74bc570cdb4d2b65980328b276..c01631ef70888472e86c5ef1f71c375f
              # synthesized end-of-chain dict). Satisfied either way: a layer
              # that already reads correctly needs no edit.
 diff --git a/py_router/pcb_modification.py b/py_router/pcb_modification.py
-index bef1de4853f7e8e65159ee7dc2b8f5c998077d45..72a2fc1489acb4e53a9bfbf4a8d2abb5717d4302 100644
+index 70dc3ff569720c869dbbb06de7aabd52a304680f..91c462b9904eacd55c8ecf3b8faf659f07708c02 100644
 --- a/py_router/pcb_modification.py
 +++ b/py_router/pcb_modification.py
 @@ -916,6 +916,7 @@ def close_soft_joints(results, pcb_data: PCBData, scope_net_ids, config,
@@ -79,7 +79,7 @@ index bef1de4853f7e8e65159ee7dc2b8f5c998077d45..72a2fc1489acb4e53a9bfbf4a8d2abb5
                      continue
 -                vp_layers = [L for L in p.layers if L.endswith('.Cu')]
 -                if not vp_layers:
-+                # one real layer, never the pad's own '*.Cu' (SilkRoute #770)
++                # one real layer, never the pad's own '*.Cu' (SR-770)
 +                vp_layer = ball_surface_layer(
 +                    p, pcb_data.footprints.get(p.component_ref))
 +                if vp_layer is None:
@@ -90,12 +90,12 @@ index bef1de4853f7e8e65159ee7dc2b8f5c998077d45..72a2fc1489acb4e53a9bfbf4a8d2abb5
                      continue
 diff --git a/tests/test_770_no_wildcard_track_layer.py b/tests/test_770_no_wildcard_track_layer.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..c2ba2c5fc5edb225706aae4ecf0cd4268520c14d
+index 0000000000000000000000000000000000000000..7e1770b7f91721beb91cc330b632ffbb3ecef841
 --- /dev/null
 +++ b/tests/test_770_no_wildcard_track_layer.py
 @@ -0,0 +1,208 @@
 +#!/usr/bin/env python3
-+"""SilkRoute #770: no track or via is written on a layer SET such as `*.Cu`.
++"""SR-770: no track or via is written on a layer SET such as `*.Cu`.
 +
 +    python3 tests/test_770_no_wildcard_track_layer.py
 +

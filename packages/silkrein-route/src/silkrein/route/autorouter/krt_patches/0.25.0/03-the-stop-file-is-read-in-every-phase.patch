@@ -8,11 +8,11 @@ Was SR-2566 and SR-2732 in the fork.
 ---
 diff --git a/py_router/checkpoint_stop.py b/py_router/checkpoint_stop.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..f11ccc21f5d431664305956f51bd23b1efea3ce4
+index 0000000000000000000000000000000000000000..bbad2f382a253ce881acf7badfa6b00cd3c0b390
 --- /dev/null
 +++ b/py_router/checkpoint_stop.py
 @@ -0,0 +1,48 @@
-+"""KICAD_STOP_FILE past the single-ended loop (SilkRoute #2566).
++"""KICAD_STOP_FILE past the single-ended loop (SR-2566).
 +
 +The stop file is the checkpoint abort: once it exists the run skips every
 +remaining routing pass and WRITES the board as it stands. The single-ended
@@ -61,7 +61,7 @@ index 0000000000000000000000000000000000000000..f11ccc21f5d431664305956f51bd23b1
 +        return bool(cancel_check and cancel_check()) or os.path.exists(stop_file)
 +    return _check
 diff --git a/py_router/phase3_routing.py b/py_router/phase3_routing.py
-index 1370f750c6519ad45063a8329b2c86d1ef5429b0..0cd7e9895075971c436bfb7b525af1beede67439 100644
+index 1370f750c6519ad45063a8329b2c86d1ef5429b0..5d87e42c419217c8a930792418b0a4a680fe38ee 100644
 --- a/py_router/phase3_routing.py
 +++ b/py_router/phase3_routing.py
 @@ -46,6 +46,19 @@ from terminal_colors import RED, RESET
@@ -70,7 +70,7 @@ index 1370f750c6519ad45063a8329b2c86d1ef5429b0..0cd7e9895075971c436bfb7b525af1be
  
 +def _cascade_stop(state) -> bool:
 +    """True once a stop is requested inside a Phase 3 rip-up cascade
-+    (SilkRoute #2732). run_phase3_tap_routing parks its cancel_check on
++    (SR-2732). run_phase3_tap_routing parks its cancel_check on
 +    `state` and the cascade frames below it poll it at every rung. With none
 +    parked (the seam re-ask, a run no caller can stop) always False."""
 +    check = getattr(state, '_phase3_cancel', None)
@@ -88,7 +88,7 @@ index 1370f750c6519ad45063a8329b2c86d1ef5429b0..0cd7e9895075971c436bfb7b525af1be
      print(f"Multi-point Phase 3: Routing {total_tap_edges} tap connections")
      print("=" * 60)
  
-+    # SilkRoute #2732: the rip-up cascade frames poll the same stop.
++    # SR-2732: the rip-up cascade frames poll the same stop.
 +    state._phase3_cancel = cancel_check
 +
      # Track nets that were ripped during Phase 3 tap routing
@@ -98,7 +98,7 @@ index 1370f750c6519ad45063a8329b2c86d1ef5429b0..0cd7e9895075971c436bfb7b525af1be
          # stub-proximity sources for the nets routed after it.
          state.multipoint_taps_done.add(net_id)
  
-+        # SilkRoute #2566: once a stop is requested this net keeps the taps it
++        # SR-2566: once a stop is requested this net keeps the taps it
 +        # just routed and skips its optional retry ladders (rip-up, tap
 +        # relocation, stub switch, seam re-ask), each of which can cost tens
 +        # of seconds. Copper already ripped is still re-routed below.
@@ -151,7 +151,7 @@ index 1370f750c6519ad45063a8329b2c86d1ef5429b0..0cd7e9895075971c436bfb7b525af1be
              results, track_proximity_cache, layer_map, base_obstacles, gnd_net_id
          )
  
-+    state._phase3_cancel = None     # (SilkRoute #2732)
++    state._phase3_cancel = None     # (SR-2732)
      stats.total_time = time.time() - start_time
      return stats
  
@@ -159,7 +159,7 @@ index 1370f750c6519ad45063a8329b2c86d1ef5429b0..0cd7e9895075971c436bfb7b525af1be
      frame knows its full nested rip TREE (not just its direct victims).
      """
      net_name = pcb_data.nets[net_id].name if net_id in pcb_data.nets else f"net_{net_id}"
-+    if _cascade_stop(state):        # SilkRoute #2732
++    if _cascade_stop(state):        # SR-2732
 +        _print_cascade_stop(net_name, "not starting one")
 +        return None
  
@@ -169,7 +169,7 @@ index 1370f750c6519ad45063a8329b2c86d1ef5429b0..0cd7e9895075971c436bfb7b525af1be
      original_failed_count = completed_result.get('tap_edges_failed', 0)
  
      for N in range(1, config.max_rip_up_count + 1):
-+        # SilkRoute #2732: a stop seen between rungs ends the ladder. A failed
++        # SR-2732: a stop seen between rungs ends the ladder. A failed
 +        # rung commits nothing, so the restore below puts the board back.
 +        if _cascade_stop(state):
 +            _print_cascade_stop(net_name, f"no rung N={N}; restoring what it ripped")
@@ -182,7 +182,7 @@ index 1370f750c6519ad45063a8329b2c86d1ef5429b0..0cd7e9895075971c436bfb7b525af1be
          if retry_result:
              retry_failed = retry_result.get('tap_edges_failed', 0)
 +            if retry_failed < original_failed_count and _cascade_stop(state):
-+                # SilkRoute #2732: the retry is not committed and its victims
++                # SR-2732: the retry is not committed and its victims
 +                # have not re-routed, which is the long part of a cascade.
 +                # Drop it and fall through to the restore: the net keeps its
 +                # original taps, the victims their original copper.
@@ -198,7 +198,7 @@ index 1370f750c6519ad45063a8329b2c86d1ef5429b0..0cd7e9895075971c436bfb7b525af1be
      ripped_canonical_ids = set()
      last_blocked = blocked
      for N in range(1, config.max_rip_up_count + 1):
-+        if _cascade_stop(state):    # SilkRoute #2732: as the tap ladder
++        if _cascade_stop(state):    # SR-2732: as the tap ladder
 +            _print_cascade_stop(victim_name, f"no victim rung N={N}")
 +            break
          if N > 1 and last_blocked:
@@ -210,7 +210,7 @@ index 1370f750c6519ad45063a8329b2c86d1ef5429b0..0cd7e9895075971c436bfb7b525af1be
                  and config.max_rip_up_count > 0
 -                and reroute_depth < config.max_rip_up_count):
 +                and reroute_depth < config.max_rip_up_count
-+                and not _cascade_stop(state)):      # SilkRoute #2732
++                and not _cascade_stop(state)):      # SR-2732
              retry, nested_ripped_items = _retry_victim_main_with_ripup(
                  ripped_net_id, was_multipoint, result,
                  pcb_data, config, state, routed_net_ids, remaining_net_ids,
@@ -222,12 +222,12 @@ index 1370f750c6519ad45063a8329b2c86d1ef5429b0..0cd7e9895075971c436bfb7b525af1be
 +                    if (failed_edge_blocking and original_failed_count > 0
 +                            and reroute_depth < config.max_rip_up_count
 +                            and config.max_rip_up_count > 0
-+                            and not _cascade_stop(state)):      # SilkRoute #2732
++                            and not _cascade_stop(state)):      # SR-2732
                          all_blocked_cells = []
                          for edge_key, entry in failed_edge_blocking.items():
                              all_blocked_cells.extend(entry[0])
 diff --git a/py_router/route.py b/py_router/route.py
-index d860cc03a076ea919349a8119bc4303fd0b01280..782667376de6d8ec975b6dac81f9571740a95e57 100644
+index 3a5d8d448a753686ae45a9784405cce7ca92bb0b..853520861f10f8c745140787647c961014e8898c 100644
 --- a/py_router/route.py
 +++ b/py_router/route.py
 @@ -384,6 +384,8 @@ def _empty_results_data() -> dict:
@@ -251,7 +251,7 @@ index d860cc03a076ea919349a8119bc4303fd0b01280..782667376de6d8ec975b6dac81f95717
      if _ckpt_stop:
          print("Checkpoint stop: skipping reroute/length-match/Phase 3/rescue/"
                "cleanup/reconciliation; writing the board as-is")
-+    # SilkRoute #2566: the stop file is read at every later phase boundary
++    # SR-2566: the stop file is read at every later phase boundary
 +    # too, and the passes below take it as a cancel. The casualty reconcile
 +    # runs after any stop, restore-only, so no net this run ripped ships at
 +    # zero copper.
@@ -362,7 +362,7 @@ index d860cc03a076ea919349a8119bc4303fd0b01280..782667376de6d8ec975b6dac81f95717
                    f"KICAD_FINALIZE_ONLY=1 + --skip-routing)")
          except Exception as _e9c:
              print(f"  (pre-finalize checkpoint failed: {_e9c})")
-+    # SilkRoute #2566: the plane finalize and the reconciliation laps are the
++    # SR-2566: the plane finalize and the reconciliation laps are the
 +    # longest phases of a plane-heavy board; the stop file is read at their
 +    # boundaries and handed to every leg as a cancel. `_fin_stop`: the finalize
 +    # was skipped, so there is nothing of its own to settle after it.
@@ -456,7 +456,7 @@ index d860cc03a076ea919349a8119bc4303fd0b01280..782667376de6d8ec975b6dac81f95717
              def _next_lap1763(_lrok, _lrfail, _lap):
                  """The lap loop's continue decision. Returns the names the
                  next lap routes, or None to stop."""
-+                if _late_cancel and _late_cancel():     # SilkRoute #2566
++                if _late_cancel and _late_cancel():     # SR-2566
 +                    print("  Reconciliation progress-loop: stop requested -- "
 +                          "no further lap")
 +                    return None
@@ -505,14 +505,14 @@ index d860cc03a076ea919349a8119bc4303fd0b01280..782667376de6d8ec975b6dac81f95717
  
 -    if final_reconcile and not _ckpt_stop and _SUMMARY_SINK and quick < 2:
 +    # After a stop too, once a sub-run or a lap has printed a summary of its own
-+    # (SilkRoute #2566): the merge below would take that subset's tally as the run's.
++    # (SR-2566): the merge below would take that subset's tally as the run's.
 +    if (final_reconcile and _SUMMARY_SINK and quick < 2
 +            and (not _ckpt_stop or len(_SUMMARY_SINK) > 1)):
          try:
              _rg1069 = _final_regrade(
                  pcb_data, output_file, return_results,
 diff --git a/py_router/single_ended_loop.py b/py_router/single_ended_loop.py
-index 94f7e191ea060a47c90afef2c7136700160240a6..ecd9029aae32c695ec414ada8269d28f7d503d17 100644
+index 94f7e191ea060a47c90afef2c7136700160240a6..5bf2abf004cfc5adc570ddab0f076eff48324891 100644
 --- a/py_router/single_ended_loop.py
 +++ b/py_router/single_ended_loop.py
 @@ -591,8 +591,13 @@ def route_single_ended_nets(
@@ -523,7 +523,7 @@ index 94f7e191ea060a47c90afef2c7136700160240a6..ecd9029aae32c695ec414ada8269d28f
 -                  f"writing partial board")
 +            # A sub-run of the plane finalize says so: callers read the first
 +            # checkpoint line, and the bare form is a main-pass stop
-+            # (SilkRoute #2566).
++            # (SR-2566).
 +            from checkpoint_stop import IN_FINALIZE
 +            _where = " before the plane finalize's next net" if IN_FINALIZE[0] else ""
 +            print(f"\nCHECKPOINT STOP (KICAD_STOP_FILE): {_stop_file} exists"
@@ -533,12 +533,12 @@ index 94f7e191ea060a47c90afef2c7136700160240a6..ecd9029aae32c695ec414ada8269d28f
          if user_quit:
 diff --git a/tests/test_2566_late_checkpoint_stop.py b/tests/test_2566_late_checkpoint_stop.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..c5dfb3c32698927056692042b3b37d547dafde3e
+index 0000000000000000000000000000000000000000..704ae49f3c4eadb9e1a499fe66af746ab77e92d2
 --- /dev/null
 +++ b/tests/test_2566_late_checkpoint_stop.py
 @@ -0,0 +1,266 @@
 +#!/usr/bin/env python3
-+"""SilkRoute #2566: KICAD_STOP_FILE is honoured AFTER the single-ended loop.
++"""SR-2566: KICAD_STOP_FILE is honoured AFTER the single-ended loop.
 +
 +  python3 tests/test_2566_late_checkpoint_stop.py
 +
@@ -805,12 +805,12 @@ index 0000000000000000000000000000000000000000..c5dfb3c32698927056692042b3b37d54
 +    raise SystemExit(main())
 diff --git a/tests/test_2732_cascade_stop.py b/tests/test_2732_cascade_stop.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..23981d56a26946dd84234bb5458225a62bc0a53e
+index 0000000000000000000000000000000000000000..05d80b49e4710b5f3a6576c1fa408a957fe34062
 --- /dev/null
 +++ b/tests/test_2732_cascade_stop.py
 @@ -0,0 +1,184 @@
 +#!/usr/bin/env python3
-+"""SilkRoute #2732: a stop requested INSIDE a Phase 3 rip-up cascade is taken.
++"""SR-2732: a stop requested INSIDE a Phase 3 rip-up cascade is taken.
 +
 +  python3 tests/test_2732_cascade_stop.py
 +

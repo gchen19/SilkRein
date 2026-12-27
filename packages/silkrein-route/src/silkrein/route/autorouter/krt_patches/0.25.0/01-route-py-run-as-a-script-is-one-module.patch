@@ -6,7 +6,7 @@ Was SR-2896 in the fork.
 
 ---
 diff --git a/py_router/route.py b/py_router/route.py
-index 72663c68e3a0e96183b7653f518ef8a51591bf1f..f72010ae5b3fd8235c4d96ddaf62078bd9f1186f 100644
+index 72663c68e3a0e96183b7653f518ef8a51591bf1f..baf07cc2a55a63a52be5a3fbdab0c7b2447da308 100644
 --- a/py_router/route.py
 +++ b/py_router/route.py
 @@ -12158,6 +12158,13 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
@@ -15,9 +15,9 @@ index 72663c68e3a0e96183b7653f518ef8a51591bf1f..f72010ae5b3fd8235c4d96ddaf62078b
  if __name__ == "__main__":
 +    # The first mid-route `from route import ...` (repair_planes, route_planes,
 +    # pull_straight) would load a SECOND copy of this file, with its own globals
-+    # and its own `batch_route.<attr>` channels: the split behind #1069's two
++    # and its own `batch_route.<attr>` channels: the split behind KRT#1069's two
 +    # sinks. Name the running module `route`, so the CLI has ONE module object,
-+    # as the GUI always has (SilkRoute #2896). As for the GUI, nothing in this
++    # as the GUI always has (SR-2896). As for the GUI, nothing in this
 +    # file's top-level import chain may `from route import`.
 +    sys.modules.setdefault("route", sys.modules["__main__"])
      import argparse
@@ -25,17 +25,17 @@ index 72663c68e3a0e96183b7653f518ef8a51591bf1f..f72010ae5b3fd8235c4d96ddaf62078b
      # some log lines use (arrows in bus order, Ohm in impedance, the fab-floor
 diff --git a/tests/test_2896_script_route_is_main.py b/tests/test_2896_script_route_is_main.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..8feb8a5f5fbe6295d9f4dba8a9ca53164182afed
+index 0000000000000000000000000000000000000000..53eb95569bcacba3fafe8d2e10d509998cc38c1b
 --- /dev/null
 +++ b/tests/test_2896_script_route_is_main.py
 @@ -0,0 +1,115 @@
-+"""Run as a script, route.py is ONE module: `import route` returns `__main__` (SilkRoute #2896).
++"""Run as a script, route.py is ONE module: `import route` returns `__main__` (SR-2896).
 +
 +Run as a script, route.py is `__main__`. Mid-routing it is then imported
 +again under the name `route` -- repair_planes' and pull_straight's lazy
 +`from route import ...`, and route_planes' top-level `from route import
 +_dump_engine_config` via plane_pad_tap -- which loaded a SECOND copy of the
-+module with its own globals and its own function attributes. #1069 moved the
++module with its own globals and its own function attributes. KRT#1069 moved the
 +summary sinks out of route.py for that reason; what stayed behind still split:
 +the #562 finalize re-entry depth reads 0 in the copy the finalize's sub-runs
 +run in, and each copy has its own `batch_route.<attr>` channels. route.py aliases
@@ -45,7 +45,7 @@ index 0000000000000000000000000000000000000000..8feb8a5f5fbe6295d9f4dba8a9ca5316
 +The driver runs route.py as `__main__` (runpy, the same entry `python
 +py_router/route.py` takes) on lvds_converter_dualclk, whose GND pour pads are
 +tapped mid-routing: plane_pad_tap.try_tap_pad -> route_planes -> `from route
-+import _dump_engine_config` (the path the #2855 audit named). It records, at
++import _dump_engine_config` (the path the SR-2855 audit named). It records, at
 +that moment, whether `sys.modules['route']` is the running `__main__`.
 +
 +Run: .venv/bin/python -m pytest tests/test_2896_script_route_is_main.py
