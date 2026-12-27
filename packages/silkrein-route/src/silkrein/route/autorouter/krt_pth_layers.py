@@ -26,8 +26,12 @@ net-new errors 70 -> 33, ``shorting_items`` 5 -> 0, ``hole_clearance`` 41 -> 15,
 """
 from __future__ import annotations
 
+import contextlib
 import re
+from collections.abc import Iterator
 from pathlib import Path
+
+from silkrein.core.keepout_zone_flags import shut_during
 
 #: The head of a PLATED through-hole pad block: ``(pad "1" thru_hole ...``.
 _PTH_HEAD = re.compile(r'\(pad\s+(?:"((?:[^"\\]|\\.)*)"|(\S+))\s+thru_hole\b')
@@ -109,3 +113,18 @@ def restore(pcb: Path | str, changed: list[tuple[int, str, str]]) -> int:
         parts.append(text[last:])
         pcb.write_text("".join(parts))
     return done
+
+
+@contextlib.contextmanager
+def as_krt_reads_it(pcb_out: Path | str, rules_from: Path | str | None = None) -> Iterator[int]:
+    """``pcb_out``, which a KRT script edits in place, as KRT has to be shown it: these pads
+    normalised, and shut the keep-outs only some nets may enter, by the rules beside it and
+    beside ``rules_from`` (:mod:`silkrein.core.keepout_zone_flags`). Both are put back on the
+    way out. Yields how many pads were normalised."""
+    changed = normalize(pcb_out) if Path(pcb_out).exists() else []
+    try:
+        with shut_during(pcb_out, rules_from):
+            yield len(changed)
+    finally:
+        if changed and Path(pcb_out).exists():
+            restore(pcb_out, changed)

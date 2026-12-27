@@ -531,14 +531,18 @@ def test_the_antenna_gate_verdict_is_recorded(tmp_path):
     p = _own_index(tmp_path, kicad_pcb="(kicad_pcb)")
     verdict = tmp_path / "demo.antenna_verdict.json"
 
-    def openems_antenna_gate(pcb_path, antenna_ref, passed=True):
+    def openems_antenna_gate(pcb_path, antenna_ref, passed=True, corners=None):
         verdict.write_text(json.dumps({"passed": passed}))
-        return {"ok": True, "passed": passed, "verdict_path": str(verdict)}
+        return {"ok": True, "passed": passed, "verdict_path": str(verdict),
+                "corners": corners and {"passed": False, "cases": []}}
     gate = writers.keeps_openems_records(openems_antenna_gate)
     pcb = str(tmp_path / "demo.kicad_pcb")
     gate(pcb, "AE1")
     entry = _index(p)["antenna_verdict"]
     assert entry["outcome"] == {"antenna_ref": "AE1", "passed": True}
+    gate(pcb, "AE1", corners=True)                  # a failed corner does not move `passed`
+    assert _index(p)["antenna_verdict"]["outcome"] == {
+        "antenna_ref": "AE1", "passed": True, "corners_passed": False}
     gate(pcb, "AE1", passed=False)
     assert _index(p)["antenna_verdict"]["sha256"] != entry["sha256"]
     assert dr.check(p)["ok"]

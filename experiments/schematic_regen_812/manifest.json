@@ -1,0 +1,486 @@
+{
+ "dataset": "bshada/open-schematics",
+ "revision": "5c74c3648d22e73426bbeb4691397d9cc8053e34",
+ "seed": 812,
+ "shards_scanned": 40,
+ "sheets_scanned": 3900,
+ "projects_scanned": 1416,
+ "candidates_examined": 71,
+ "projects": [
+  {
+   "slot": "S",
+   "project": "pu2clr/QN8066",
+   "repo": "pu2clr/QN8066",
+   "commit": "a6c54c8e22f234e235ac6f2a1e4838fe38319fc9",
+   "commit_is_head_at_selection": true,
+   "root": "examples/07_ESP32/02_ESP32_WEB_WIFI_QN8066/KiCad/ESP32_WEB/ESP32_WEB.kicad_sch",
+   "parts": 10,
+   "sheets": 1,
+   "licence": "MIT",
+   "licence_file": "LICENSE",
+   "licence_evidence": "LICENSE: 'MIT License / Copyright (c) 2024 Ricardo Lima Caratti'. README.md: 'This library can be freely distributed using the MIT Free Software model'. Title block: company 'Ricardo Lima Caratti', no licence. The only other licence is GPL-3.0 on a firmware file, Rotary.cpp, of other examples.",
+   "order": "08f071d9c7046a2ad67eccba27c87728017d2a3fc0870bb1a203c2fb3bfe4064",
+   "dataset": {
+    "shard": "data/train-00367.parquet",
+    "row": 21,
+    "path": "examples/07_ESP32/02_ESP32_WEB_WIFI_QN8066/KiCad/ESP32_WEB/ESP32_WEB.kicad_sch"
+   },
+   "notes": [],
+   "other_sheets_refused": [
+    "examples/99_UNDER_CONSTRUCTION/09_RPI_PICO/KiCad/RPI_LCD_ENCODER/RPI_LCD_ENCODER.kicad_sch: eligible, but slot M1/M2 is taken"
+   ],
+   "files": [
+    {
+     "path": "examples/07_ESP32/02_ESP32_WEB_WIFI_QN8066/KiCad/ESP32_WEB/ESP32_WEB.kicad_sch",
+     "sha256": "590c31b8d94b48a74f4274038c0757fc7524247428343270d85daad8a807f9d8"
+    },
+    {
+     "path": "examples/07_ESP32/02_ESP32_WEB_WIFI_QN8066/KiCad/ESP32_WEB/ESP32_WEB.kicad_pro",
+     "sha256": "623511637ec39116abff55a170fdcab26a16a0149169051b0d92d7f9234be1f0"
+    },
+    {
+     "path": "LICENSE",
+     "sha256": "2eb70787cddafe034ed9465631e77b891eb9c3a99640f0a9d844eb74797e5774"
+    }
+   ]
+  },
+  {
+   "slot": "M1",
+   "project": "ZhiFun/FunHome",
+   "repo": "ZhiFun/FunHome",
+   "commit": "0423186dcc7aa036609fc7f77fd1ad424d3b6904",
+   "commit_is_head_at_selection": true,
+   "root": "funHomeLight/electronics/funHomeLight/funHomeLight.kicad_sch",
+   "parts": 17,
+   "sheets": 1,
+   "licence": "MIT",
+   "licence_file": "LICENSE",
+   "licence_evidence": "LICENSE: 'MIT License / Copyright (c) 2024 Zhi.Fun'. README.md: 'Offers hardware design for PCB fabrication', no licence of its own. No title block. The only other licences are those of firmware libraries under funHomeSwitch/firmware/**/.pio/libdeps (LGPL-2.1, MIT).",
+   "order": "0459b6ff353c85108b5e3a279653997721d324126986607acb14b1db942b17b2",
+   "dataset": {
+    "shard": "data/train-00384.parquet",
+    "row": 1,
+    "path": "funHomeLight/electronics/funHomeLight/funHomeLight.kicad_sch"
+   },
+   "notes": [],
+   "other_sheets_refused": [],
+   "files": [
+    {
+     "path": "funHomeLight/electronics/funHomeLight/funHomeLight.kicad_sch",
+     "sha256": "ae9e908190f3f27d43de9ad2f90fed5cc3a4c27a8bdce3c8a38c8a501c29aab7"
+    },
+    {
+     "path": "funHomeLight/electronics/funHomeLight/funHomeLight.kicad_pro",
+     "sha256": "7c53f5810de6ce2d13a3c8af7ac875d8393fb1aa9b9f95dcefb62a5898f15808"
+    },
+    {
+     "path": "LICENSE",
+     "sha256": "4da63ab8d545f2fce550cb0f2f51705e97aabde7122b3c6eae620724d39fdcab"
+    }
+   ]
+  },
+  {
+   "slot": "M2",
+   "project": "InzynierDomu/PhECMeter",
+   "repo": "InzynierDomu/PhECMeter",
+   "commit": "f14d21cf1a27d8bf87f5d7d15fd82aa16b4ac5b0",
+   "commit_is_head_at_selection": true,
+   "root": "schems/electrical/_autosave-pHmeter.kicad_sch",
+   "parts": 16,
+   "sheets": 1,
+   "licence": "MIT",
+   "licence_file": "LICENSE",
+   "licence_evidence": "LICENSE: 'MIT License / Copyright (c) 2022 In\u017cynier Domu'. README.md shows GitHub's licence badge and names no other. No title block. The only other licences are those of firmware libraries under .pio/libdeps (GPL-3.0, MIT).",
+   "order": "0517252e533b8054346e381cf7a95e8318e192b125cd52023a8b85abc16a9bee",
+   "dataset": {
+    "shard": "data/train-00933.parquet",
+    "row": 174,
+    "path": "schems/electrical/_autosave-pHmeter.kicad_sch"
+   },
+   "notes": [
+    "the dataset's sheet is an autosave copy that KiCad left in the repository"
+   ],
+   "other_sheets_refused": [],
+   "files": [
+    {
+     "path": "schems/electrical/_autosave-pHmeter.kicad_sch",
+     "sha256": "630cd36612ab17208e4d9187a9a878c40305e95862ec0a46b11f3f548b20a820"
+    },
+    {
+     "path": "schems/electrical/sym-lib-table",
+     "sha256": "47f0a70059fa3b9f643bc94c647f25f84805512cd7338f69c518475c1c66a339"
+    },
+    {
+     "path": "schems/electrical/pHmeter-rescue.kicad_sym",
+     "sha256": "464653dc050d528f27d6528445a0bc3f07aa19c5e160ef4701c0dd378185d427"
+    },
+    {
+     "path": "LICENSE",
+     "sha256": "89f4ae53ec1b2e3061b794a21c7d3f178dfa0f75879680371c433737488bcbc9"
+    }
+   ]
+  },
+  {
+   "slot": "L",
+   "project": "johnmgreenwell/demo-drivers",
+   "repo": "johnmgreenwell/demo-drivers",
+   "commit": "9437f2d7dfaebc11b0c93604b728230e9676c7a0",
+   "commit_is_head_at_selection": true,
+   "root": "cad/demo-drivers.kicad_sch",
+   "parts": 47,
+   "sheets": 1,
+   "licence": "MIT",
+   "licence_file": "LICENSE",
+   "licence_evidence": "LICENSE: 'MIT License / Copyright (c) 2024 John Greenwell'. README.md: 'The overall schematic for the test setup and associated CAD files are included', and under License 'MIT \u00a9 2024 John Greenwell'. Title block: company 'John Greenwell', no licence. No other licence is named in any text file of the repository.",
+   "order": "014c3739ca5e18add4869b15699a344b32b699882c9e19e6238063acdbe2b1d9",
+   "dataset": {
+    "shard": "data/train-00498.parquet",
+    "row": 3,
+    "path": "cad/demo-drivers.kicad_sch"
+   },
+   "notes": [
+    "U8: several pins of this one symbol have the number '', on different nets; (reference, pin number) does not name one pin"
+   ],
+   "other_sheets_refused": [],
+   "files": [
+    {
+     "path": "cad/demo-drivers.kicad_sch",
+     "sha256": "b1e0846c4bfe67c7439150773d04d750747009c3ac1467add67f451776e1e6dd"
+    },
+    {
+     "path": "cad/demo-drivers.kicad_pro",
+     "sha256": "ae3ec7fb606ed476c772e719a3136f898784700e0bc423698eecb615b85343bf"
+    },
+    {
+     "path": "cad/sym-lib-table",
+     "sha256": "bcec87fc3275b0f56f0916918e757db77fcf4c5435668747867d67f5949e5788"
+    },
+    {
+     "path": "cad/lib/custom.kicad_sym",
+     "sha256": "dd8d967c418d8df4df9a7bab39eeffdd4754aa85aadb2936003d90e3170bc853"
+    },
+    {
+     "path": "LICENSE",
+     "sha256": "7f842104561a26740c11f74ed8950ac97c470a50304c9d085a17fc888dec4dfb"
+    }
+   ]
+  },
+  {
+   "slot": "H",
+   "project": "paeber/led-driver-starfish",
+   "repo": "paeber/led-driver-starfish",
+   "commit": "60fdb711ee9cd0ef2cf8370335a0d1bd6a26ac1c",
+   "commit_is_head_at_selection": true,
+   "root": "starfish/starfish.kicad_sch",
+   "parts": 80,
+   "sheets": 3,
+   "licence": "MIT",
+   "licence_file": "LICENSE",
+   "licence_evidence": "LICENSE: 'MIT License / Copyright (c) 2023 Pascal Eberhard'. README.md: 'The pcb is designed with KiCad', no licence of its own. Title blocks: company 'PaEber Electronics', no licence. The only other licences are those of scripts inside the generated starfish/bom/*.html.",
+   "order": "0c701ce084b44664615fae16983f64520b73f1c034e079552b368070db3853e2",
+   "dataset": {
+    "shard": "data/train-00024.parquet",
+    "row": 40,
+    "path": "starfish/starfish.kicad_sch"
+   },
+   "notes": [],
+   "other_sheets_refused": [],
+   "files": [
+    {
+     "path": "starfish/starfish.kicad_sch",
+     "sha256": "df7ac758bb9f137fa621a05eaced23e63523e65c484722ad7b64064fa6d417e1"
+    },
+    {
+     "path": "starfish/led-driver.kicad_sch",
+     "sha256": "97dfe79aa01d05bdeaae4cf3b010df2229a784d63ea73a9bbb640a9e410ec8b3"
+    },
+    {
+     "path": "starfish/power.kicad_sch",
+     "sha256": "8c879a89236f18c7a949ef22020f276d5ce8d5b6678546dadc325510461cc933"
+    },
+    {
+     "path": "starfish/starfish.kicad_pro",
+     "sha256": "409db4077bedba206606e8fce7315ae45b459fb0c4025f38af6debfd59c606c7"
+    },
+    {
+     "path": "starfish/sym-lib-table",
+     "sha256": "c633cac05c0cf08d580f6a20cc2ab26fb66f1271151803dfc4b80c28468280b5"
+    },
+    {
+     "path": "starfish/fp-lib-table",
+     "sha256": "f5cf615974d2920c30553d1aebf5abf1d21a311b01f94980dd863c571f90d64b"
+    },
+    {
+     "path": "LICENSE",
+     "sha256": "145e11cdd1ba93108b7957e3ee039a699a8f04c03143d213068d90805d8286e2"
+    }
+   ]
+  }
+ ],
+ "refused": [
+  {
+   "project": "ahmedosama07/Autonomous-Car",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "R-Mutura/USB_HUB_ADAPTER",
+   "reason": "licence, as GitHub states it: none"
+  },
+  {
+   "project": "ebmonfhir/publish",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "barisdinc/QO100-Partable",
+   "reason": "N3B/N3B_Transceiver_Project/N3B_Transceiver_Project.kicad_sch: 170 parts on 5 sheet(s) fit no slot; PicoVersion/HW/13cmPico/13cmPico.kicad_sch: 106 parts on 1 sheet(s) fit no slot"
+  },
+  {
+   "project": "k-srirama-srikar/Smart-Watch-Project",
+   "reason": "licence, as GitHub states it: none"
+  },
+  {
+   "project": "phil31/BOX-Miner",
+   "reason": "licence, as GitHub states it: GPL-3.0"
+  },
+  {
+   "project": "simap/okos",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "bnoordhuis/suv",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "SAA-SDT/eas-schematrons",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "tommasoclini/rover_mecanum",
+   "reason": "locked: its owner is in the test half of open_schematics_366"
+  },
+  {
+   "project": "hsiboy/DMX-dimmer-pack",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "tommartin03/Compilation",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "phpbbireland/echo",
+   "reason": "locked: its owner is in the test half of open_schematics_366"
+  },
+  {
+   "project": "BerkeleyLab/Marble-Mini",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "bondians/vTree-2.9",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "0xCB-dev/UDB-S",
+   "reason": "a fork"
+  },
+  {
+   "project": "mph-/lcapy",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "falke327/prototype1",
+   "reason": "locked: in excluded.json of open_schematics_366"
+  },
+  {
+   "project": "hevs-isi/LoRaIOT",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "PelionIoT/reference-design-RD1778",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "jkeefe/liza-fireflies",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "oskarvh/ComSciCalculator",
+   "reason": "licence, as GitHub states it: none"
+  },
+  {
+   "project": "alheir/embeddster",
+   "reason": "hw/kicad/embeddster.kicad_sch: eligible, but slot M1/M2 is taken"
+  },
+  {
+   "project": "catphish/accesscontrol",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "sithlord121/slz40",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "Andresse2020/NovaDrone-Hardware",
+   "reason": "README: hardware under CERN-OHL-W v2 (GitHub states no licence it knows)"
+  },
+  {
+   "project": "n1c0br00ks/OnBoard",
+   "reason": "the repository is gone"
+  },
+  {
+   "project": "imOmRay/Analog-IC-Design",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "glitchyfuzzy/OnBoard",
+   "reason": "a fork"
+  },
+  {
+   "project": "LibreSolar/mppt-2420-lc",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "grahamwhaley/py32c642_vape",
+   "reason": "schematic/PA02A-M-v2.4.kicad_sch: eligible, but slot L is taken"
+  },
+  {
+   "project": "meteyou/klipper-gcode-buttons",
+   "reason": "licence, as GitHub states it: GPL-3.0"
+  },
+  {
+   "project": "johncohn/JCTestBoard",
+   "reason": "a fork"
+  },
+  {
+   "project": "NF404xx/STM32_MenSuo",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "upsidedownlabs/Muscle-BioAmp-Candy",
+   "reason": "README: hardware under CERN-OHL-S-2.0 (GitHub states no licence it knows)"
+  },
+  {
+   "project": "UNIKAT-ILMENAU/binaryClock",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "cuspaceflight/m4-recovery-avionics",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "May-engineer/EEE3088F-Micromouse-power-module-",
+   "reason": "licence, as GitHub states it: none"
+  },
+  {
+   "project": "ajcci/sky130_ajc_ip__por",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "bou6/water_ctrl_hw",
+   "reason": "licence, as GitHub states it: none"
+  },
+  {
+   "project": "milutintech/VCU",
+   "reason": "licence, as GitHub states it: none"
+  },
+  {
+   "project": "patrickdcp77/lora-module-htcc-ab02",
+   "reason": "licence, as GitHub states it: none"
+  },
+  {
+   "project": "VincentPeters/Diy-Synth-Eurorack",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "foggyflute/Voyager65",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "pgbarletta/fix_rms_restraints",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "hyano/BlueSCSI-v2",
+   "reason": "a fork"
+  },
+  {
+   "project": "satt99/caravelle-pcb",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "YutaSeya/rokisi",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "awtismlover/photon-line-follower",
+   "reason": "licence, as GitHub states it: none"
+  },
+  {
+   "project": "afska/el-dumper",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "MarginallyClever/Daisy-Driver-2.0-firmware",
+   "reason": "licence, as GitHub states it: none"
+  },
+  {
+   "project": "wiebel/CANNode",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "zayats1/robo_remote",
+   "reason": "licence, as GitHub states it: MPL-2.0"
+  },
+  {
+   "project": "luchazam/ce-box-outdoor",
+   "reason": "LICENSE.md in the schematics directories: CC BY-NC-SA 3.0; no licence at the top"
+  },
+  {
+   "project": "tergav17/TMS2V",
+   "reason": "licence, as GitHub states it: none"
+  },
+  {
+   "project": "MOSH-Insa-Toulouse/5ISS-Bouzergan-Griebenow-Housni",
+   "reason": "licence, as GitHub states it: none"
+  },
+  {
+   "project": "botanicfields/PCB-MBUS-AquesTalk-pico-LSI",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "glidernet/diy-tracker",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "rangooiyengar/ranga",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "jrseti/Dish",
+   "reason": "the dataset's sheet is in no commit of the repository"
+  },
+  {
+   "project": "sbstnh/programmable_precision_resistor",
+   "reason": "mechanical/front_panel/front_panel.kicad_sch: no part has 5 or more pins; pcb/mainboard/mainboard.kicad_sch: 271 parts on 5 sheet(s) fit no slot; pcb/power_supply/power_supply.kicad_sch: eligible, but slot L is taken; mechanical/rear panel/rear_panel.kicad_sch: no part has 5 or more pins"
+  },
+  {
+   "project": "pcb2gcode/pcb2gcode",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "ahtn/keyboard_pcb",
+   "reason": "not a KiCad 6 or later schematic"
+  },
+  {
+   "project": "FRC3005/MXPico",
+   "reason": "licence, as GitHub states it: none"
+  },
+  {
+   "project": "bloop-box/nfc-scanner-hardware",
+   "reason": "pcb/NFC2USB.kicad_sch: 36 parts on 2 sheet(s) fit no slot"
+  },
+  {
+   "project": "maduwanthasl/Cmos-inverter-design-VLSI-project",
+   "reason": "not a KiCad 6 or later schematic"
+  }
+ ]
+}

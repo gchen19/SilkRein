@@ -46,8 +46,10 @@ from typing import Optional
 
 from silkrein.core import sexpr
 from silkrein.core.drc import stage_design_rules
+from silkrein.core.keepout_zone_flags import reopen_areas, shut_areas, shut_copy
 
 from .dsn_si import FixedVia, FixedWire
+from .fanout_hole_room import keep_with_room, tool_hole_to_hole_mm
 from .routability import _find_krt_dir, _find_krt_python, _resolve_script
 
 # The fanout primitive's own defaults (qfp_dogbone_fanout.py).
@@ -132,6 +134,7 @@ class FanoutResult:
     copper: FanoutCopper = field(default_factory=FanoutCopper)  # exact, to stamp
     n_dogbones: int = 0
     stderr: str = ""
+    refused: list = field(default_factory=list)       # dogbones too near a hole (#904)
 
     def to_dict(self) -> dict:
         return {
@@ -141,6 +144,7 @@ class FanoutResult:
             "n_dogbones": self.n_dogbones,
             "n_fixed_wires": len(self.fixed_wires),
             "n_fixed_vias": len(self.fixed_vias),
+            **({"refused_for_hole_room": list(self.refused)} if self.refused else {}),
         }
 
 
@@ -280,13 +284,15 @@ def generate_fanout(
     seg_before = set(_parse_segments(in_text, id2name))
     via_before = set(_parse_vias(in_text, id2name))
 
-    with tempfile.TemporaryDirectory(prefix="kicad_mcp_fanout_") as td:
+    with (tempfile.TemporaryDirectory(prefix="kicad_mcp_fanout_") as td,
+          shut_copy(pcb) as shut_pcb):
         out_pcb = Path(td) / f"{pcb.stem}.fanout.kicad_pcb"
         cmd = [
-            kpy, str(script), str(pcb), str(out_pcb),
+            kpy, str(script), str(shut_pcb), str(out_pcb),
             "--inner-layer", inner_layer, "--surface", surface,
             "--via-size", str(via_size), "--via-drill", str(via_drill),
             "--stub-width", str(stub_width), "--clearance", str(clearance),
+            "--hole-to-hole-clearance", str(tool_hole_to_hole_mm(pcb)),
             "--exclude-nets", *exclude,
         ]
         if components:
@@ -312,6 +318,8 @@ def generate_fanout(
     vias = _parse_vias(out_text, out_id2name)
     new_segs = [segs[u] for u in segs if u not in seg_before]
     new_vias = [vias[u] for u in vias if u not in via_before]
+    new_segs, new_vias, refused = keep_with_room(
+        pcb, new_segs, new_vias, [vias[u] for u in vias if u in via_before], clearance=clearance)
 
     fixed_wires: list[FixedWire] = []
     copper = FanoutCopper()
@@ -329,10 +337,11 @@ def generate_fanout(
         fixed_vias.append(FixedVia(net=v["net"], at_mm=v["at"], wire_type="fix"))
         copper.vias.append(v)
 
-    comps = _components_from_log(proc.stdout) or (components or [])
     return FanoutResult(
-        ok=True, components=comps, fixed_wires=fixed_wires, fixed_vias=fixed_vias,
+        ok=True, components=_components_from_log(proc.stdout) or (components or []),
+        fixed_wires=fixed_wires, fixed_vias=fixed_vias,
         copper=copper, n_dogbones=len(copper.vias), stderr=proc.stderr[-2000:],
+        refused=refused,
     )
 
 
@@ -462,6 +471,7 @@ def fanout_then_krt(
         # .kicad_dru would change what the routed board is graded against.
         stage_design_rules(staged, rules_from=pcb, exts=(".kicad_pro",))
         stage_design_rules(out_pcb, rules_from=pcb, exts=(".kicad_pro",))
+        shut = shut_areas(staged, rules_from=pcb)      # no .kicad_dru beside KRT's board
         if fo.ok and fo.copper:
             stamp_fanout_file(staged, fo.copper)
         # route_pcb otherwise forces a 0.05 mm grid + 8 rip-ups, ~4x slower —
@@ -471,5 +481,6 @@ def fanout_then_krt(
         backend = KiCadRoutingToolsBackend(krt_dir=krt_dir, python=krt_python)
         br = backend.route_pcb(staged, out_pcb, nets=nets, options=opts,
                                timeout_s=timeout_s)
+        reopen_areas(out_pcb, shut)
     return {"ok": br.ok, "pcb_out": str(out_pcb), "fanout": fo.to_dict(),
             "backend_result": br.to_dict()}

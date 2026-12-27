@@ -45,6 +45,7 @@ from pathlib import Path
 from typing import Any
 
 from silkrein.core.cli import KiCadCli
+from silkrein.core.keepout_zone_flags import open_now, reopen_areas, shut_areas
 from silkrein.core.run_report import NoReportError
 from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend, _version_tuple
 
@@ -170,6 +171,7 @@ def repair_placement_quench(
     cli = cli or KiCadCli()
     work = Path(work_dir) if work_dir else out_pcb.parent / f".{pcb.stem}.quench"
     staged, spec_path, recipe_arg = _stage(pcb, work, spec, recipe)
+    shut_areas(staged)                           # every route in the loop starts from it
     try:
         baseline = _baseline(pcb, staged, work, spec, recipe, krt, cli, time_budget_s)
     except NoReportError as exc:                 # no floor, so no round could be judged by it
@@ -355,6 +357,7 @@ def _finish(res: QuenchRepairResult, pcb: Path, loop_out: Path, out_pcb: Path,
     out_pcb.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(loop_out, out_pcb)
     _copy_sidecars(pcb, out_pcb)
+    reopen_areas(out_pcb, open_now(pcb))
     before, after = footprint_poses(pcb), footprint_poses(out_pcb)
     res.moved = {r: {"from": before[r], "to": after[r]} for r in before
                  if r in after and before[r] != after[r]}

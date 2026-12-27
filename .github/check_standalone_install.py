@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """The packages run without ``kicad_mcp/`` (#638): build, install, start, count tools.
 
-    python .github/check_standalone_install.py
+    python .github/check_standalone_install.py                      # wheels it builds
+    python .github/check_standalone_install.py dist/*.whl           # these files
+    python .github/check_standalone_install.py silkrein==0.0.2      # from PyPI
 
 Builds a wheel of every ``packages/*`` distribution, installs them into an empty
 venv, starts the ``silkrein`` command from a directory outside the checkout, and
@@ -63,20 +65,28 @@ def expected_tools() -> set[str]:
     return {t for g in groups.values() for t in g["tools"]}
 
 
-def main() -> int:
+def build_wheels(wheels: Path) -> list[Path]:
     packages = sorted(p.parent for p in REPO.glob("packages/*/pyproject.toml"))
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(lambda p: run("uv", "build", "-q", "--wheel", "--out-dir", wheels, p,
+                                    cwd=REPO), packages))
+    built = sorted(wheels.glob("*.whl"))
+    if len(built) != len(packages):
+        raise SystemExit(f"{len(packages)} packages, {len(built)} wheels")
+    return built
+
+
+def main(given: list[str]) -> int:
+    # Resolved here, because the install runs in another directory.
+    what = [Path(a).resolve() if a.endswith(".whl") else a for a in given]
     with tempfile.TemporaryDirectory(prefix="silkrein_standalone_") as td:
         tmp = Path(td)
-        wheels, venv = tmp / "wheels", tmp / "venv"
-        with ThreadPoolExecutor(4) as pool:
-            list(pool.map(lambda p: run("uv", "build", "-q", "--wheel", "--out-dir", wheels, p,
-                                        cwd=REPO), packages))
-        built = sorted(wheels.glob("*.whl"))
-        if len(built) != len(packages):
-            raise SystemExit(f"{len(packages)} packages, {len(built)} wheels")
+        venv = tmp / "venv"
+        what = what or build_wheels(tmp / "wheels")
         run("uv", "venv", "-q", "--python", sys.executable, venv, cwd=tmp)
         bindir = venv / ("Scripts" if os.name == "nt" else "bin")
-        run("uv", "pip", "install", "-q", "--python", bindir / "python", *built, cwd=tmp)
+        run("uv", "pip", "install", "-q", "--refresh", "--python", bindir / "python", *what,
+            cwd=tmp)
         # Nothing of the caller's may help: not its path, not its tool profile.
         env = {k: v for k, v in os.environ.items()
                if not k.startswith(("PYTHON", "KICAD_MCP_", "SILKREIN_", "VIRTUAL_ENV"))}
@@ -96,9 +106,9 @@ def main() -> int:
     for p in problems:
         print(f"check_standalone_install: {p}", file=sys.stderr)
     if not problems:
-        print(f"OK: {len(built)} wheels, no kicad_mcp, {len(have)} tools served")
+        print(f"OK: {len(what)} given or built, no kicad_mcp, {len(have)} tools served")
     return 1 if problems else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

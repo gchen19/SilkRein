@@ -15,6 +15,8 @@ import uuid
 from itertools import pairwise
 from pathlib import Path
 
+from silkrein.core.authoring.pad_holes import BoardHoles, misfit_text
+
 from .rf_frontend_ground import seat_ground, segment_gap, via_rule
 
 _LAYER = "F.Cu"
@@ -162,13 +164,14 @@ def route_rf_chain(pcb_path: str, plan: dict, width_mm: float | None = None,
 
 
 def _ground_rows(pcb_path: Path, pads: _Pads, plan: dict, runs: list[tuple],
-                 text: str) -> tuple[list[str], int, list[str]]:
-    """``(file rows, number of vias, warnings)``."""
+                 text: str) -> tuple[list[str], int, list[str], list[dict]]:
+    """``(file rows, number of vias, warnings, sites refused beside a pad's hole)``."""
     if not isinstance(plan.get("ground"), dict):
-        return [], 0, ["the plan has no 'ground' block, so no ground via was seated: plan again"]
+        why = "the plan has no 'ground' block, so no ground via was seated: plan again"
+        return [], 0, [why], []
     rule = via_rule(pcb_path)
     try:
-        seats = seat_ground(pads.pcb, plan, runs, rule)
+        seats = seat_ground(pads.pcb, plan, runs, rule, BoardHoles(pcb_path))
     except (KeyError, TypeError) as exc:
         msg = f"the plan's 'ground' block is not the one plan_rf_frontend wrote ({exc!r})"
         raise ValueError(msg) from exc
@@ -176,6 +179,10 @@ def _ground_rows(pcb_path: Path, pads: _Pads, plan: dict, runs: list[tuple],
     if seats.missing:
         warnings.append(f"no room for a ground via at {', '.join(seats.missing)}: seat one by "
                         "hand as close to the pad as it goes")
+    if seats.refused:
+        first = seats.refused[0]
+        warnings.append(f"{len(seats.refused)} ground via or stub site(s) refused beside a pad's "
+                        f"hole, the first for {first['pad']}: {misfit_text(first)}")
     planes = [z for z in pads.pcb["zones"] if {pads.names.get(z.net_id)} & {
         n for n, _ in seats.vias}]
     if seats.vias and not planes:
@@ -186,7 +193,7 @@ def _ground_rows(pcb_path: Path, pads: _Pads, plan: dict, runs: list[tuple],
         rows.append(f'\t(via (at {at[0]} {at[1]}) (size {rule[0]:g}) (drill {rule[1]:g}) '
                     f'(layers "F.Cu" "B.Cu") (locked yes) {_net_field(text, net)} '
                     f'(uuid "{uid}"))')
-    return rows, len(seats.vias), warnings
+    return rows, len(seats.vias), warnings, seats.refused
 
 
 def _segment(net: str, a, b, w: float, field: str) -> str:
@@ -226,12 +233,13 @@ def _route(pcb_path: Path, plan: dict, width_mm: float | None, out: Path, *,
             runs.append((net, tuple(a), tuple(b), w))
     if worst[0] <= 0.0:
         return _error(f"a {w:g} mm line would touch pad {worst[1]} of another net")
-    ground, vias, warnings = (_ground_rows(pcb_path, pads, plan, runs, text)
-                              if ground_vias else ([], 0, []))
+    ground, vias, warnings, refused = (_ground_rows(pcb_path, pads, plan, runs, text)
+                                       if ground_vias else ([], 0, [], []))
     rows = [*(_segment(*run, _net_field(text, run[0])) for run in runs), *ground]
     head, _, _tail = text.rstrip().rpartition(")")
     out.write_text(head.rstrip("\n") + "\n" + "\n".join(rows) + "\n)\n", encoding="utf-8")
     return {"ok": True, "pcb": str(out), "tracks": len(runs), "nets": sorted(widths),
             "length_mm": round(length, 2), "widths_mm": widths,
             "min_clearance_mm": round(worst[0], 3), "nearest_pad": worst[1],
-            "ground_vias": vias, "warnings": warnings}
+            "ground_vias": vias, "warnings": warnings,
+            **({"refused_for_hole_room": refused} if refused else {})}

@@ -278,15 +278,17 @@ def _known_answer(spec, combo, res, key, ctx, diag, records, *, handoff_ok):
     from .glue import _run_once
     if key is None:
         return None
-    out = _RESCUE_COMBO_CACHE.get(key)
+    out = build_deadline.recall(_RESCUE_COMBO_CACHE, key)                # #941
     if out is None and handoff_ok and key == _spec_key(spec):
-        slot = _RESCUE_COMBO_CACHE.pop(guard_handoff_key(spec, combo), None)
+        handoff = guard_handoff_key(spec, combo)
+        slot = build_deadline.recall(_RESCUE_COMBO_CACHE, handoff)
         if slot is not None:
+            del _RESCUE_COMBO_CACHE[handoff]
             out, recs = slot
             log = _RescueLog(diag, records)
             for r in recs:
                 log.record(**r)
-            _RESCUE_COMBO_CACHE[key] = out
+            build_deadline.keep(_RESCUE_COMBO_CACHE, key, out)
     if out is None:
         return None
     if out == combo:
@@ -683,7 +685,7 @@ def rescue_levers(spec, combo, res, *, diag=None, pinned_refs=None,
         # Tier-clean or unmeasurable — the ladder never runs, the result is
         # COMPLETE, so it caches even on a metered call.
         if key is not None and not build_deadline.cut_short():     # #619: nor a cut pick's
-            _RESCUE_COMBO_CACHE[key] = combo
+            build_deadline.keep(_RESCUE_COMBO_CACHE, key, combo)
         return combo, res
     cur = tier_lex(counts)
 
@@ -738,7 +740,7 @@ def rescue_levers(spec, combo, res, *, diag=None, pinned_refs=None,
     # is complete, the ladder never ran.
     # #498: unmetered truncation is the deadline; #619: the pick itself was cut short
     if key is not None and not truncated and not build_deadline.cut_short():
-        _RESCUE_COMBO_CACHE[key] = chosen[0]
+        build_deadline.keep(_RESCUE_COMBO_CACHE, key, chosen[0])
     if diag is not None and chosen[0] != combo:
         # Rebuild the engaged combo under the caller's diag so the recorded
         # decisions describe the RETURNED build (``_run_once`` is a pure

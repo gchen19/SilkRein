@@ -55,10 +55,13 @@ from collections import Counter, defaultdict
 from collections.abc import Callable
 from pathlib import Path
 
+from silkrein.core.authoring.hole_room import pad_hole_need
 from silkrein.core.drc import stage_design_rules
+from silkrein.core.keepout_zone_flags import shut_areas
 from silkrein.core.run_report import timed_out
 
-from .fanout_caps import _on_layer, _pad_gap, connect_backside_caps
+from .fanout_caps import _on_layer, _pad_gap, connect_backside_caps, pad_hole_misfit
+from .fanout_hole_room import refused_warning
 from .fanout_prepass import (
     FanoutCopper,
     _net_id_to_name,
@@ -174,14 +177,21 @@ def _in_field(arr: dict, pitch: float, at) -> bool:
 
 
 def _judge_vias(ref: str, vias: list[dict], check, arr: dict, pitch: float, *,
-                consent: bool, permitted, fab_profile, kept_before: list[dict]) -> None:
-    """Set ``v["verdict"]`` on every via: ``None`` = stamp it, else the refusal."""
+                consent: bool, permitted, fab_profile, kept_before: list[dict],
+                pads=()) -> None:
+    """Set ``v["verdict"]`` on every via: ``None`` = stamp it, else the refusal.
+    ``pads`` are the board's: a via anywhere is held to their holes (#896), one in the
+    ball field to the rest of the site arithmetic too."""
     floors = check.floors
     for v in vias:
         v["in_field"] = _in_field(arr, pitch, v["at"])
         v["in_pad"], v["verdict"] = False, None
+        bad = pad_hole_misfit(pads, floors, v["net"], v["at"], v["size"], v["drill"])
+        if bad is not None:
+            margin = bad.pop("margin_mm")
+            v["verdict"] = {"reason": "does_not_fit", "binding": bad, "margin_mm": margin}
         if not v["in_field"]:
-            continue                       # beyond the field: KiCad's DRC is the only judge
+            continue                       # beyond the field: KiCad's DRC judges the rest
         got = check(ref, v["net"], v["at"][0], v["at"][1], v["size"], v["drill"])
         v["in_pad"], v["on_pad"] = bool(got["in_pad"]), got.get("pad")
         if not got["fits"]:
@@ -263,6 +273,13 @@ def _judge_segments(ref: str, segs: list[dict], vias: list[dict], check, arr: di
             need = clearance(s["net"], str(board.net_class(pad.net).get("name", "Default")))
             if gap < need - 1e-6 and (worst is None or gap - need < worst[0]):
                 worst = (gap - need, {"rule": "clearance", "need_mm": round(need, 4),
+                                      "actual_mm": round(gap, 4), "against": pad.name})
+            if not pad.hole:
+                continue
+            rule, need = pad_hole_need(floors, pad.kind, pad.drill_mm)
+            gap = pad.hole.track_gap(s["start"], s["end"]) - half
+            if gap < need - 1e-6 and (worst is None or gap - need < worst[0]):
+                worst = (gap - need, {"rule": rule, "need_mm": round(need, 4),
                                       "actual_mm": round(gap, 4), "against": pad.name})
         for v in foreign:
             if v["net"] == s["net"]:
@@ -377,7 +394,8 @@ def _judge_part(entry: dict, part: dict, arr: dict, out_text: str, in_text: str,
     vias = [v for u, v in _parse_vias(out_text, names).items()
             if u not in seen_v and v["net"]]
     _judge_vias(ref, vias, check, arr, part["pitch_mm"], consent=consent,
-                permitted=permitted, fab_profile=fab_profile, kept_before=kept_vias)
+                permitted=permitted, fab_profile=fab_profile, kept_before=kept_vias,
+                pads=board.pads)
     _judge_segments(ref, segs, vias, check, arr, board)
     comps = _components(segs, vias)
     keep_s: list[dict] = []
@@ -508,6 +526,7 @@ def _fan_area_arrays(pcb: Path, report: dict, check, arrays: dict, board, *, ref
         work = Path(td) / pcb.name
         shutil.copy(pcb, work)
         stage_design_rules(work, rules_from=pcb, exts=(".kicad_pro",))
+        shut_areas(work, rules_from=pcb)               # only the escape copper comes back
         for n, part in enumerate(p for p in report["parts"] if p["ref"] in refs):
             ref, arr = part["ref"], arrays[part["ref"]]
             permitted = part["nominal"][next(iter(part["nominal"]))]["via_in_pad"]["permitted"]
@@ -676,6 +695,7 @@ def fanout_board(
     if mode in ("perimeter", "all"):
         entry, p_segs, p_vias = _fan_perimeter(pcb, board, array_refs, parts, timeout_s)
         entries.append(entry)
+        warnings += refused_warning(entry.get("refused_for_hole_room"))
         segs += p_segs
         vias += p_vias
     copper = FanoutCopper(segments=segs, vias=vias)

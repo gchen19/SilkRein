@@ -361,15 +361,24 @@ _install_instructions(mcp)
 
 
 def main() -> None:
+    import sys
+    if sys.argv[1:] not in ([], ["serve"]):
+        # #856: a console script made before #875 still starts here. Words after the
+        # name are a command, never a reason to serve in silence and exit 0.
+        from silkrein.server.command import main as command
+        return command()
     # SR-1795: say which code this server is running before serving anything —
     # stderr, so the stdio protocol on stdout is untouched.
-    import sys
-
     from silkrein.server import server_provenance
     p = server_provenance.provenance()
-    print(f"silkrein: {p['package_dir']} @ {(p['git_sha'] or '?')[:8]} "
-          f"({p['branch'] or 'detached'}{', dirty' if p['dirty'] else ''}); "
-          f"behind origin/main: {p['behind_main']}", file=sys.stderr)
+    if p["git_sha"]:
+        print(f"silkrein: {p['package_dir']} @ {p['git_sha'][:8]} "
+              f"({p['branch'] or 'detached'}{', dirty' if p['dirty'] else ''}); "
+              f"behind origin/main: {p['behind_main']}", file=sys.stderr)
+    else:
+        from silkrein.server import release_manifest
+        print(f"silkrein: {release_manifest.manifest()['release']}, installed in "
+              f"{p['package_dir']}", file=sys.stderr)
     warn = server_provenance.staleness_warning()
     if warn:
         print(f"silkrein: WARNING {warn}", file=sys.stderr)

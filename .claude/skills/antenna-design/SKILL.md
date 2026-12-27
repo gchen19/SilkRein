@@ -11,10 +11,12 @@ Read `kicad_mcp/docs/antenna_workflow.md` before the first call. The short form:
    trace, flex, NFC, metal frame, ceramic beside a BLE chip, housing, two
    radios, clocks near a receiver. `antenna_estimate` first: about a minute,
    and it says how wrong it has been.
+   After the gate, `antenna_cross_check` gives a second solver's opinion of its
+   rig in a few minutes; it is advice and never changes the verdict.
 1. For an inverted-F: `openems_synthesize_ifa` makes a straight or meandered
    one at one band. Dipole, monopole and slot are `openems_synthesize_antenna`;
-   dual-band, patch and LTE low band are not synthesizable — go to
-   `find_antennas` or two antennas.
+   one antenna for 2.4 + 5 GHz is `synthesize_dual_band_antenna` (§2b);
+   patch and LTE low band are not synthesizable — go to `find_antennas`.
 2. `openems_status` → `openems_antenna_setup_check` →
    `openems_synthesize_ifa(…, loss_tangent=0.02, copper_conductivity_s_per_m=5.8e7,
    out_pcb=…, sim_dir=…)` → `render_pcb` and look →
@@ -25,10 +27,10 @@ Read `kicad_mcp/docs/antenna_workflow.md` before the first call. The short form:
    against the brief's band, `mesh_bias`, `resolution`, `tap_law.r_ceiling_ohm`,
    `loss_model`; on the gate `rules_skipped`, `subject.found` and
    `port_source` before `passed`. With `corners=True` a tolerance corner that
-   fails refuses the board: `reasons` names it and by how much, while `s11`
-   stays the nominal laminate's. Boards within the fab's tolerance would miss the
-   bar, so retune for margin; do not drop `corners` to get a PASS. A `not_run`
-   corner neither passes nor refuses. The synthesizer's result is the compact
+   fails is a warning, and `passed` stays the nominal laminate's: read
+   `corners.passed` and `warnings` before you call a PASS good for an order.
+   Boards within the fab's tolerance would miss the bar, so retune for margin or
+   tell the user. The synthesizer's result is the compact
    view; `full_record` (its first key) is the whole record on disk — read
    that file for sweeps, pattern cuts and the step ledgers, not the result.
 4. One openEMS solve at a time on the box, under

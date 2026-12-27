@@ -67,7 +67,17 @@ def _checkable(spec, chosen, runs):
     return base
 
 
-def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None, top=False):
+def _fallback_picks(built, steps):
+    """The other picks the guard's fallback may probe: the closures ``built`` and the
+    first fold's ``steps`` (#428). None once a deadline cut the search short (#669): each
+    probe is a rescue ladder, and that time is the last repair's."""
+    if build_deadline.why() == build_deadline.DEADLINE:
+        return [], []
+    return built, steps
+
+
+def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None,
+          accepted=None, top=False):
     """The rank-ordered lever fold from one seed build → its final chosen.
 
     ``budget`` (SR-708 slice 3) truncates the walk. ``ordered`` is always
@@ -79,7 +89,11 @@ def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None, top=Fa
     ``seen`` (SR-2035), when given, collects EVERY candidate the walk built —
     accepted or declined — so the absolute-floor rescue can weigh the ones a
     lever's guard turned away (see ``_cleanest_fold_candidate``). ``top``: this fold's
-    pick is the selection's own, not a rescue seed's."""
+    pick is the selection's own, not a rescue seed's.
+
+    ``accepted``, when given, collects each closure the walk ACCEPTED, in order:
+    the steps the fold took, which the guard's fallback may walk back (see
+    ``ship_guard.guarded_fallback``)."""
     chosen = seed
     ledger = _fold_reoffer.Declined()        # SR-3365
 
@@ -104,6 +118,8 @@ def _fold(ctx, spec, circuit, key, seed, ordered, budget=None, seen=None, top=Fa
             if cand is not None and lever.accept(ctx, cand, chosen):
                 chosen, took = cand, True
                 ledger.accepted()
+                if accepted is not None:
+                    accepted.append(cand)
                 if top:
                     _best(chosen)
         if not took:
@@ -205,6 +221,18 @@ def _legibility_not_worse(spec, alt_combo, chosen_combo) -> bool:
 # escape hatch are deleted with the cascade — the registry IS the selector.
 # (spec_key, max_candidates) -> the work_bound.Sweep of the selection that answered it
 _SWEEP_REPORTS: dict = {}
+#: the same, of the last selection under a build deadline (#941): its spend is no other's
+_TIMED_SWEEP_REPORTS: dict = {}
+
+
+def _file_sweep(slot: tuple, sweep) -> None:
+    """Keep ``sweep`` for :func:`sweep_report`. One that built nothing was answered by the
+    memo, whose own report stands, unless a deadline ended it before its first build."""
+    cut = build_deadline.timed() and build_deadline.cut_short()
+    if build_deadline.timed() and (sweep.candidates or cut):
+        _TIMED_SWEEP_REPORTS[slot] = sweep
+    if sweep.candidates and not cut:
+        _SWEEP_REPORTS[slot] = sweep
 
 
 def _work_bounded(select):
@@ -222,8 +250,8 @@ def _work_bounded(select):
                                   count=sweep.failed, unit="candidate builds")
         sweep.stops = list(stops.values())
         key = _spec_key(spec)
-        if sweep.candidates and key is not None and levers is None:
-            _SWEEP_REPORTS[(key, max_candidates if budget is None else budget.key)] = sweep
+        if key is not None and levers is None:
+            _file_sweep((key, max_candidates if budget is None else budget.key), sweep)
         return combo
     return bounded
 
@@ -231,7 +259,8 @@ def _work_bounded(select):
 def sweep_report(spec, max_candidates=None) -> work_bound.Sweep | None:
     """The spend of the selection that answered ``spec`` (under that budget: its
     ``max_candidates``, or a seconds budget's ``key``)."""
-    return _SWEEP_REPORTS.get((_spec_key(spec), max_candidates))
+    reports = _TIMED_SWEEP_REPORTS if build_deadline.timed() else _SWEEP_REPORTS
+    return reports.get((_spec_key(spec), max_candidates))
 
 
 @_work_bounded
@@ -299,8 +328,10 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
     # The memo caches the DEFAULT (guarded, SR-126) pick; the opt-out bypasses it.
     use_memo = (not explicit and legibility_guard
                 and not budgeted and stats is None)
-    if use_memo and key is not None and key in _REGISTRY_COMBO_CACHE:
-        return _REGISTRY_COMBO_CACHE[key]
+    known = (build_deadline.recall(_REGISTRY_COMBO_CACHE, key)          # #941
+             if use_memo and key is not None else None)
+    if known is not None:
+        return known
 
     circuit = parse_spec(spec, strict=False)
     ctx = _Ctx(spec, circuit, {p.ref: p for p in circuit.parts})
@@ -337,15 +368,16 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
         # later unbudgeted caller on the same spec.
         if (key is not None and not (budget is not None and budget.exhausted)
                 and not build_deadline.cut_short()):          # #498
-            _REGISTRY_COMBO_CACHE[key] = {}
+            build_deadline.keep(_REGISTRY_COMBO_CACHE, key, {})
         return _finish({})
     cheap_best = _pick_best_lever_run(runs)
     _best(cheap_best)
 
     ordered = sorted(levers if explicit else LEVERS, key=lambda lv: lv.rank)
     fold_seen: list = []                     # SR-2035 — every fold candidate built
+    fold_steps: list = []                    # the steps the first fold took
     chosen = _fold(ctx, spec, circuit, key, cheap_best, ordered, budget,
-                   seen=fold_seen, top=True)
+                   seen=fold_seen, accepted=fold_steps, top=True)
     _best(chosen)
 
     # SR-1692: every closure this selection BUILT, in build order — the alternative
@@ -547,14 +579,14 @@ def select_lever_combo_registry(spec, levers: Optional[list] = None,
     # and {} only when none is.
     if legibility_guard and chosen[0] and _ship_guard.guard_fires(
             spec, chosen[0], metered=budget is not None or _swept_out()):
+        pool, steps = _fallback_picks(built, fold_steps)
         chosen = _ship_guard.guarded_fallback(
-            spec, chosen, [] if build_deadline.why() == build_deadline.DEADLINE else built,
-            next((t for t in runs if not t[0]), chosen),
+            spec, chosen, pool, next((t for t in runs if not t[0]), chosen),
             family=lambda t: _family(ctx, t),
-            metered=budget is not None or _swept_out())
+            metered=budget is not None or _swept_out(), steps=steps)
 
     _best(chosen, "a check of the sheet as drawn for shipping preferred another pick")
     combo = chosen[0]
     if use_memo and key is not None and not build_deadline.cut_short():   # #498
-        _REGISTRY_COMBO_CACHE[key] = combo
+        build_deadline.keep(_REGISTRY_COMBO_CACHE, key, combo)
     return _finish(combo)

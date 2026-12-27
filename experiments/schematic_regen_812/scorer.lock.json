@@ -1,0 +1,14 @@
+{
+ "sha256": "284867563d5f40395ff24614ca7a7b45d44ccc3770444048e85c9b838c0fb76f",
+ "frozen": "2026-12-25, before the pipeline was run on any benchmark project",
+ "proof": {
+  "random_seed": 7001,
+  "cases": 209,
+  "passed": 209,
+  "protocol_cases": 203,
+  "seeds.py": "6719ad40d62f822a3c217c27124bc8cb5d7f2c199928ebd2fd6f0ee42b56c8bc",
+  "validate.py": "5e06adda981875bea09ace451e5c9ff81df04df0530bcc5659d1fce244b6612d",
+  "kicad_facts.py": "1ec66fccccbd62bb370f33a60602ede89fc1de724c86f244bcb899c601a7bfc3",
+  "manifest.json": "5fb1525a45bdf045441ef4d860dcd694a13b6612e2f24b44a292a3fe9f2231e7"
+ }
+}

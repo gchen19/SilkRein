@@ -172,10 +172,11 @@ def openems_simulate_microstrip(
     the engine, and extracts the line's characteristic impedance, effective
     permittivity, propagation delay, and S11/S21 — **plus** the closed-form
     ``analyze_impedance`` prediction and a within-5% agreement verdict, so a pass
-    validates the field solver and the analytical tool against each other.
+    validates the two against each other. A declared solder mask is in both
+    (``solder_mask``; ``analytic.basis`` says when the closed form is bare).
 
-    **Loss (Phase 7c D1; opt-in, default lossless):** set
-    ``copper_conductivity_s_per_m`` (IACS copper 5.8e7) for a finite-σ
+    **Loss (default lossless):** set
+    ``copper_conductivity_s_per_m`` (copper 5.8e7) for a finite-σ
     ConductingSheet trace and/or ``loss_tangent`` (FR4 ~0.02) for a lossy
     dielectric; the result gains a ``loss_model`` block with the closed-form α·L
     prediction. ``dielectric_model`` picks the tan δ → material map: the default
@@ -190,8 +191,7 @@ def openems_simulate_microstrip(
     a single pole cannot do that. ``n_poles`` is floored, not clamped: fewer
     poles than the band resolves is **refused** with the minimum named, because
     convergence is non-monotonic and an under-resolved stack over-predicts loss
-    (``n_poles=2`` reads tan δ 1.7× high — worse than one pole, and in the
-    opposite direction, issue SR-1110). Floor 5 / measured optimum 6-8 for the
+    (``n_poles=2`` reads tan δ 1.7× high). Floor 5 / measured optimum 6-8 for the
     default 1-decade band. See ``kicad_mcp.openems.debye``.
 
     Scope: a single straight, x-propagating microstrip. Multi-port / bent-net /
@@ -199,7 +199,7 @@ def openems_simulate_microstrip(
     ``openems_simulate_diff_pair``. FDTD is slow (~5–10 s); check
     ``openems_status().available`` first.
 
-    Returns ``{ok, z0_ohm, eps_eff, delay_ps, s11_db_max, geometry, analytic,
+    Returns ``{ok, z0_ohm, eps_eff, delay_ps, s11_db_max, geometry, solder_mask, analytic,
     agreement, loss_model, freq_hz, s11_db, s21_db, sim_path}`` or
     ``{ok: False, error}``.
     """
@@ -685,11 +685,13 @@ def openems_simulate_diff_pair(
     (or ``/DP``/``/DN``) over a ground plane. Adds an MSL port at each of the four
     trace ends, drives each in turn to assemble the full single-ended 4×4
     S-matrix, then applies the Bockelman/Eisenstadt transform to yield the
-    differential (Sdd), common (Scc), and mode-conversion (Sdc/Scd) blocks.
+    differential (Sdd), common (Scc), and mode-conversion (Sdc/Scd) blocks. A
+    declared solder mask is in the solve (``solder_mask``); ``analytic.basis``
+    says whether the closed form has it, ``basis_reason`` why not.
 
     Runs the engine four times (one per port) — slow; confirm
-    ``openems_status().available`` first. Returns ``{ok, geometry, analytic:
-    {zdiff_ohm}, s4_db, sdd_db, scc_db, sdc_db, scd_db, sdd21_db, validation:
+    ``openems_status().available`` first. Returns ``{ok, geometry, solder_mask,
+    analytic: {zdiff_ohm}, s4_db, sdd_db, scc_db, sdc_db, scd_db, sdd21_db, validation:
     {reciprocity_max_db, passive, mode_conversion_*_db, ...}, freq_hz}`` or
     ``{ok: False, error}``. Validated on the coupled fixture: reciprocal to
     <0.1 dB, mode conversion < −40 dB (symmetry), matched differential through.
@@ -1231,9 +1233,9 @@ def openems_synthesize_ifa(
     ``height_hint`` names it when X is the residual. An unmet objective
     also carries ``lumped_match`` (SR-2415), the L network at the feed;
     ``verify_match`` / ``emit_match`` solve/emit it. ``parts_model=
-    "typical_0402"`` (#82) adds ``lumped_match.real_part``: the pick graded
-    with real 0402 parts and pads beside ideal, ``REAL-PART SENSITIVE`` when
-    it matters (report-only: ``emit_match`` does not read it yet).
+    "typical_0402"`` (#150) picks it through real 0402 parts and pads, on the
+    power delivered, and ``emit_match`` reads that grade; ``lumped_match.
+    real_part`` holds both grades. Pass it above 3 GHz.
 
     ``antenna_depth_max_mm`` caps copper depth (SR-2626; see ``antenna_depth``).
 
@@ -1318,7 +1320,7 @@ def openems_synthesize_ifa(
         "x_tol_ohm": x_tol_ohm,
         # SR-2415: one verifying solve of the L match on the verdict mesh.
         "verify_match": verify_match,
-        "parts_model": parts_model,      # #82: real-part grading beside ideal
+        "parts_model": parts_model,      # #150: picks the match through real parts
         # SR-2626: the antenna region's depth, the brief's other board bound.
         "antenna_depth_max_mm": antenna_depth_max_mm,
         # SR-3305 / SR-3500: the declared mask, else the fab profile's published coat.
@@ -1419,6 +1421,7 @@ def openems_antenna_gate(
     bodies: list | None = None,
     stackup: str | dict = "board",
     corners: bool = False,
+    also_bands: list | None = None,
 ) -> dict:
     """Issue SR-767 — the end-to-end antenna **verdict**: PASS or REFUSED.
 
@@ -1442,15 +1445,14 @@ def openems_antenna_gate(
     a fab builds), or a fab's published one: a ``list_fab_profiles`` key, or
     ``{"fab_profile", "finished_thickness_mm", "epsilon_r_tolerance", "entry"}``.
     ``corners=True`` adds a full solve at each end of its tolerances
-    (``rules_only``: only files); a miss is REFUSED.
+    (``rules_only``: only files); a miss there is a warning.
     ⚠ **A lossless verdict is not the conservative one.** Loss walks R
     *toward* the port: an under-matched antenna (the sub-GHz case) is
-    graded **harder** than reality and an over-matched one **easier** — and
-    |S11| is what this gate grades. ``loss_tangent`` defaults to
-    ``"stackup"`` (the tan δ the board's ``(setup (stackup …))`` declares,
-    SR-1182); pass a number to override or ``0`` for a deliberate lossless
+    graded **harder** than reality and an over-matched one **easier**.
+    ``loss_tangent`` defaults to ``"stackup"`` (the tan δ the board
+    declares); a number overrides, ``0`` is a deliberate lossless
     run; a board declaring nothing is lossless either way. ``caveats`` says
-    which case a verdict is in, and a stored verdict measured on a different
+    which, and a stored verdict measured on a different
     laminate or conductor model reports **stale**.
 
     * ``antenna_ref`` — the antenna FOOTPRINT's designator (the radiator
@@ -1460,14 +1462,16 @@ def openems_antenna_gate(
       ``openems_synthesize_ifa`` emits the radiator as footprint ``AE1``.
     * ``port`` — ``{"at": [x, y], "width_mm": w, "axis": "x"|"y"}`` on the
       feed line where a reference plane still exists. **Omit it for a
-      synthesized board**: it carries its port. ``rules_only=True`` skips the
-      solve and reports the static rules.
+      synthesized board**: it carries its port. ``rules_only=True``: the
+      static rules, no solve.
     * ``band_hz`` — ``[lo, hi]``; defaults to ±2 % of ``f0_hz`` — declare the
       real band (BLE: 2.400–2.4835 GHz). ``s11_max_db`` / ``resonance_tol_pct``
-      are the spec's thresholds, not this tool's opinion. ``coverage``
-      (SR-2192) reports the band as a brief reads it: ``covered_spans_hz`` /
-      ``uncovered_spans_hz`` at the bar, ``covered_frac``, ``worst_db`` at
-      ``worst_f_hz``, ``edges_at_bar_hz``.
+      are the spec's thresholds. ``coverage`` (SR-2192): ``covered_spans_hz``,
+      ``uncovered_spans_hz``, ``covered_frac``, ``worst_db``,
+      ``edges_at_bar_hz``.
+    * ``also_bands`` grades a dual-band antenna on ONE solve (a second run
+      replaces the first's record): ``[{"band_hz": [lo, hi], "f0_hz",
+      "s11_max_db"}]``. ``passed`` needs every band; ``bands``: a row each.
     * The three air margins default to ``max(30 mm, λ0/4)`` at ``f0_hz``.
     * ``bodies`` (#612) puts the board in its housing, as in
       ``openems_antenna_in_product``; never recorded as the board's verdict.
@@ -1498,7 +1502,8 @@ def openems_antenna_gate(
             loss_tangent=loss_tangent, dielectric_model=dielectric_model,
             copper_conductivity_s_per_m=copper_conductivity_s_per_m,
             write_verdict=write_verdict, sim_dir=sim_dir, matching=matching,
-            parts_model=parts_model, bodies=bodies, stackup=stackup, corners=corners)
+            parts_model=parts_model, bodies=bodies, stackup=stackup, corners=corners,
+            also_bands=also_bands)
     except (ValueError, RuntimeError, OSError) as exc:
         return {"ok": False, "error": str(exc)}
 

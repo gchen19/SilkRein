@@ -30,6 +30,7 @@ from silkrein.server.design_record_hooks import (
     KEY,
     _build_entries,
     _drc_outcome,
+    _erc_outcome,
     _not_recorded,
     cleared,
     sheet_record,
@@ -163,19 +164,18 @@ class _Reports:
             return []
         doc = json.loads(report.read_text(encoding="utf-8"))
         return [dr.entry(project, record, path=report, written_by=tool,
-                         outcome=_outcome(record, doc, parity=parity),
+                         outcome=_outcome(record, doc, graded[0], parity=parity),
                          computed_from={"design": design})]
 
 
-def _outcome(record: str, doc: dict, *, parity: bool) -> dict:
+def _outcome(record: str, doc: dict, design: Path, *, parity: bool) -> dict:
     if record == "erc":
         from silkrein.core.erc_severity import erc_completeness
-        got = erc_completeness(doc)
-        return {"errors": got.get("errors"), "clean": got.get("clean")}
+        return _erc_outcome(erc_completeness(doc, design))
 
     class _Drc:
         report = doc
-    out = _drc_outcome(_Drc)
+    out = _drc_outcome(_Drc, design)
     return out if parity else {**out, "parity": None}      # not run: no count, not zero
 
 
@@ -541,7 +541,11 @@ def _antenna_verdict(call: dict, tool: str) -> Finish | None:
         if not written or not Path(written).is_file():
             return []
         return [dr.entry(project, "antenna_verdict", path=written, written_by=tool, outcome={
-            "antenna_ref": call["antenna_ref"], "passed": result.get("passed")},
+            "antenna_ref": call["antenna_ref"], "passed": result.get("passed"),
+            # false: one failed, which `passed` does not say; null: not all have a verdict
+            **({"corners_passed": at["passed"]} if (at := result.get("corners")) else {}),
+            **({"bands": [{k: b[k] for k in ("band_hz", "passed")} for b in rows]}
+               if (rows := result.get("bands")) else {})},
             computed_from={"design": design})]
     return _into(project, tool, entries)
 

@@ -1,0 +1,160 @@
+name: Publish
+
+# Builds the silkrein-* packages, checks and starts the exact files, and uploads them to
+# PyPI. docs/releasing.md is the guide, with the one-time setup.
+#
+#   push of a tag v*   build, check, publish, install from PyPI, GitHub release
+#   pull request / run by hand   build and check only; nothing is uploaded
+#
+# PyPI trusts this workflow file in the `pypi` environment (trusted publishing), so no
+# token is stored. `uv publish` does the upload: it needs no action beyond the ones this
+# repository already allows.
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/publish.yml
+      - .github/build_release.py
+      - .github/check_standalone_install.py
+      - CHANGELOG.md
+      - packages/*/pyproject.toml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHON_VERSION: "3.12"
+  UV_VERSION: "0.11.32"
+
+jobs:
+  build:
+    name: build and check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: A release tag is on main
+        if: github.event_name == 'push'
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+
+      - name: Build and check the files
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          args=(--out dist --notes notes.md)
+          # A rehearsal may run when PyPI already has the version; a release may not.
+          if [ "$EVENT" = push ]; then args+=(--tag "$GITHUB_REF_NAME"); else args+=(--all); fi
+          python .github/build_release.py "${args[@]}"
+
+      - name: Install them in an empty venv and start the server
+        run: python .github/check_standalone_install.py dist/*.whl
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: release
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            notes.md
+          if-no-files-found: error
+
+  publish:
+    name: publish to PyPI
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: pypi
+      url: https://pypi.org/project/silkrein/
+    permissions:
+      id-token: write         # PyPI trusted publishing
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: release
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+
+      - name: Upload, the bundle last
+        # The bundle pins the others with ==, so it must not be there before them.
+        # --check-url skips a file PyPI already has, so a failed run can be re-run.
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          up=(uv publish --trusted-publishing always --check-url https://pypi.org/simple/)
+          packages=(dist/silkrein_*)
+          if [ "${#packages[@]}" -gt 0 ]; then "${up[@]}" "${packages[@]}"; fi
+          "${up[@]}" dist/silkrein-*
+
+  verify:
+    name: install from PyPI
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+
+      - name: Install the release and start the server
+        # The index can trail the upload by a minute or two.
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            python .github/check_standalone_install.py "silkrein==${GITHUB_REF_NAME#v}" && exit 0
+            echo "attempt ${attempt} failed; trying again in 30 s"
+            sleep 30
+          done
+          exit 1
+
+  github-release:
+    name: GitHub release
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write         # creates the release on the existing tag
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: release
+
+      - name: Create it from the changelog section
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY"
+          --verify-tag --title "SilkRein ${GITHUB_REF_NAME#v}" --notes-file notes.md

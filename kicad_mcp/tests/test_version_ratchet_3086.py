@@ -155,6 +155,17 @@ def test_a_version_may_not_go_down(vr, tmp_path):
     assert any("went down" in f for f in vr.check_bumps(base, head))
 
 
+def test_only_the_whole_set_may_take_the_first_release_step(vr, tmp_path):
+    """0.1.0 was never published; the first release is 0.0.2 (#892)."""
+    base = _projects(vr, _write(tmp_path / "b", _good()))
+    first = _good(core="0.0.2", em="0.0.2", bundle="0.0.2", em_dep="silkrein-core ~= 0.0.2")
+    assert vr.check_bumps(base, _projects(vr, _write(tmp_path / "h", first))) == []
+    part = _projects(vr, _write(tmp_path / "p", _good(core="0.0.2", bundle="0.0.2")))
+    assert any("went down" in f for f in vr.check_bumps(base, part))
+    lower = _good(core="0.0.1", em="0.0.1", bundle="0.0.1")
+    assert vr.check_bumps(base, _projects(vr, _write(tmp_path / "l", lower)))
+
+
 def test_new_packages_are_not_bumps(vr, tmp_path):
     head = _projects(vr, _write(tmp_path / "h", _good()))
     assert vr.check_bumps({}, head) == []

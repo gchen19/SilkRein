@@ -120,8 +120,9 @@ package paths (so a monkeypatch through either name reaches the same object, via
 `pip install -e kicad_mcp` route (CI's) finds the packages: that distribution
 does **not** declare the `silkrein-*` packages as dependencies. The packages do
 not need it: each declares its own dependencies, and the `silkrein` bundle defines the
-`silkrein` command (`silkrein.server.server:main`). This distribution still defines
-`silkrein` and the old `kicad-mcp` through `kicad_mcp.server:main`, for that route.
+`silkrein` command (`silkrein.server.command:main`: the MCP server with no argument, one
+tool with a tool's name, [`command_line.md`](command_line.md)). This distribution still defines
+`silkrein` and the old `kicad-mcp` through `kicad_mcp.command:main`, for that route.
 
 ---
 
@@ -1869,8 +1870,9 @@ It runs stages in this order:
    3. It warns when gerbonara is absent, which means degraded verification (SR-317), and when no
       sourcing backend is configured (SR-323).
 2. **DRC record** (`fab_drc.board_drc_record`, SR-2288). It runs `kicad-cli pcb drc` with
-   schematic parity into `drc.json`. The verdict is `pass`, `fail` or `unchecked`. The default
-   only warns; `strict_drc=True` turns findings into errors.
+   schematic parity into `drc.json`. The verdict is `pass`, `fail`, `incomplete`
+   (nothing found, but the project set a check to ignore) or `unchecked`. The default only
+   warns; `strict_drc=True` turns findings into errors.
 3. **Gerbers.** `cli.export_gerbers(check_zones=refill_zones)` plots the fab layers
    (`core.gerber_layers`; `extra_gerber_layers` adds others), then `_check_zone_refill`
    reports which layers' stored fill changed (SR-2309) and `fab_gerber_layers` warns about a
@@ -2282,7 +2284,7 @@ This package does full-wave FDTD with openEMS on real KiCad boards: N-port S-par
    - `ifa_tune.tune_ifa` iterates arm, tap and height on the measured resonance. The pieces are `ifa_search`, `ifa_laws`, `ifa_height`, `ifa_coverage`, `ifa_lumped_match` and `ifa_sim.simulate_ifa`.
    - `ifa_geometry.emit_ifa_board` writes the board.
 8. **Antenna gate** (`antenna_gate.py`):
-   - Static rules C1–C3 and D1, then an openEMS one-port sweep, then in-band |S11| against a declared bar, giving PASS or REFUSED. With `corners=True`, a miss at an end of the fab's tolerances is REFUSED too (`gate_corners.py`).
+   - Static rules C1–C3 and D1, then an openEMS one-port sweep, then in-band |S11| against a declared bar, giving PASS or REFUSED. With `corners=True`, a miss at an end of the fab's tolerances is a warning (`gate_corners.py`).
    - The verdict and Zin sidecars are written beside the board with `pcb_sha256`, so `export_fab_package(antennas=…)` can check them.
    - `antenna_verdict` is the pure grader.
 9. **Chip antenna** (`chip_antenna_static.evaluate_chip_antenna`):

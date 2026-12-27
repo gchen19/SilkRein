@@ -416,8 +416,8 @@ def export_fab_package(
     ``STACKUP_ORDER_NOTE.txt``: which to SELECT.
 
     **KiCad's DRC runs first** (``drc.json``); ``drc`` has counts and a
-    ``verdict`` (``pass`` | ``fail`` | ``unchecked``). Open nets or DRC errors
-    only WARN; ``strict_drc=True``: errors.
+    ``verdict``: ``pass``, ``unchecked`` (WARNs), ``fail`` or
+    ``incomplete`` (a check turned down): WARN, ``strict_drc``: errors.
 
     P&P drops what the BOM drops (DNP); ``dnp_reconcile``
     names disagreeing refs.
@@ -433,7 +433,7 @@ def export_fab_package(
       ``"fab"`` (dimensions, drill table, stackup, ``fab_profile``'s floors).
     - ``panel`` (``{"rows": 2, "cols": 2, "rail_mm": 5}``): adds the
       PANEL's gerbers / drill / P&P in ``panel/``.
-    - ``antennas`` (``[{"ref", "f0_hz"}]``): ``openems_antenna_gate``
+    - ``antennas`` (``[{"ref", "f0_hz", "band_hz", "also_bands"}]``): ``openems_antenna_gate``
       verdicts; stale WARN, REFUSED errors.
     - ``isolation``: domains get ``safety_spacing.json`` / ``.md``
       (required vs DRC-measured).
