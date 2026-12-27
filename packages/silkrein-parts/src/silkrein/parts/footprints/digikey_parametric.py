@@ -27,11 +27,13 @@ data" is the field→parameter-name map, which already exists in triage.
 
 **Safety (no silent drop).** A value bucket is selected when triage does NOT
 mark it ``fails`` (i.e. ``meets`` or ``marginal``) — exactly the set the
-client-side pass in ``find_parts_all`` keeps — so a server push drops no
-part the client would have kept, with one exception: an unread value of a parameter
-that DigiKey matches by quantity (``0.1 µF/m``) is judged by the quantity it starts
-with, as asking for it brings every part of that quantity (#886). A part listed so
-is lost where that fails. A constraint is pushed only when its filter
+client-side pass in ``find_parts_all`` keeps — so a server push drops no part of
+the category asked inside that the client would have kept, with one exception: an
+unread value of a parameter that DigiKey matches by quantity (``0.1 µF/m``) is
+judged by the quantity it starts with, as asking for it brings every part of that
+quantity (#886). A part listed so is lost where that fails. Of the other categories
+only the first keyword hits are judged: a part further down that would fit is not
+seen, and the result names the category. A constraint is pushed only when its filter
 *strictly narrows* (some buckets fail, ≥1 passes); otherwise it is left to the
 client-side pass and reported as residual. ``find_parts_all`` always re-applies
 every constraint client-side over the merged candidates, so residuals are
