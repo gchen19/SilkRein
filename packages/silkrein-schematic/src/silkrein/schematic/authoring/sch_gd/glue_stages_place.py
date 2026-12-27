@@ -18,7 +18,7 @@ from ..sch.geometry import pin_outward_unit, pin_world_position
 from ..sch.keepout import label_aware_half_extents
 from ..sch.placement.decoupler_snap import _looks_like_decoupler
 from ..sch.placement.sheet import sheet_geometry_for
-from . import pin_seed, work_bound
+from . import pin_seed, pinned_sheet, work_bound
 from ._util import _XY, _lib_id, _net_refs, _snap_grid
 from .glue_options import _RunOptions
 from .glue_result import _BLOCK_GAP_MM, _pack_block_offsets
@@ -345,7 +345,7 @@ def _stage_post_template_placement(
     if stat_fanout:
         _l2_tried += 1
         fanned_indicator = _fanout_indicator_motif(
-            parts, circuit, catalog, halves,
+            parts, circuit, catalog, halves, held=pinned_sheet.held(parts),   # #965
             hints_out=fanned_indicator_hints, diag=diag)
         if fanned_indicator:
             _l2_fired += 1
@@ -392,6 +392,7 @@ def _stage_post_template_placement(
             parts, circuit, catalog, halves,
             exclude=frozenset(osc_caps) | frozenset(bypass_owned)
                     | frozenset(coupled_decaps) | frozenset(mcr_owned),
+            held=pinned_sheet.held(parts),            # #965: a pinned part stays
             hints_out=lane_hints, diag=diag)
         if lane_owned:
             _l2_fired += 1
@@ -812,6 +813,7 @@ def _stage_center_on_sheet(
     # authoritative, the other body yields; deliberately posed owner sets never
     # do. Runs before Layer-2 so recognizers and chain poses see the placed frame.
     _user_placed: dict[int, str] = {}
+    pin_seed.restore_rotations(parts, exclude={it.ref for it in _places})    # #965
     _pinned = pin_seed.reassert(parts, exclude={it.ref for it in _places})   # #405
     if _pinned:
         settle_snapped_nonoverlap(parts, nodes, _pinned, catalog, frozen=frozenset(_pinned),

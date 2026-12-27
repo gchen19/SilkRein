@@ -31,6 +31,7 @@ from dataclasses import replace
 
 from ...sch.geometry import body_world_bbox, pin_outward_unit, pin_world_position
 from .._util import _lib_id
+from ..pinned_sheet import held
 
 _Box = tuple[float, float, float, float]
 
@@ -155,6 +156,8 @@ def _dependents(ctx, anchor: str, local, emitted: list, pin_net: dict) -> list[s
     why = []
     if anchor in set((getattr(ctx, "user_placed", None) or {}).values()):
         why.append(f"a spec `place` entry put {anchor} where it stands")
+    if anchor in held(ctx.part_at):                     # #965
+        why.append(f"{anchor} is pinned by its sch_at_mm / sch_rotation_deg")
     for name, prev in emitted:
         if anchor in prev.placed_parts:
             why.append(f"{name} placed {anchor}")

@@ -12,7 +12,7 @@ from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 
 from ..sch.emit import net_intent_properties as _net_intent_properties
 from ..sch.multi_unit_instances import _expand_multi_unit_instances
-from . import build_memo, posed_wire_report, run_stats, work_bound
+from . import build_memo, pinned_sheet, posed_wire_report, run_stats, work_bound
 from . import pin_pose as _pin_pose
 from ._util import _assign_extra_units, _catalog_for
 from .glue_occupancy import (
@@ -90,9 +90,9 @@ def _stage_pin_tip_declash(
     if pin_tip_declash_gate and _declash_round < _DECLASH_MAX_ROUNDS:
         _clashes = _coincident_foreign_pin_tips(parts, circuit, catalog)
         if _clashes:
-            _dfrozen = frozenset(handled_parts) - {
+            _dfrozen = (frozenset(handled_parts) - {
                 r for e in _l2_engaged if e.get("template") == "decoupler"
-                for r in e.get("owns_refs", [])}
+                for r in e.get("owns_refs", [])}) | pinned_sheet.held(parts)     # #965
             _nudge = _declash_nudge(_clashes[0], parts, catalog, frozen=_dfrozen)
             _pt, _keys, _nets = _clashes[0]
             _placed_owner = sorted(
@@ -280,6 +280,9 @@ def _stage_terminal_open_gate(
     pin_tips,
     net_render,
     diag,
+    parts=None,
+    catalog=None,
+    ref_bboxes=None,
 ):
     """SR-1125 terminal open gate (the fuse gate's other dual): split every wire at a pin tip of its
     own net that lands on its interior, so KiCad's connect-by-endpoint sees the pin as
@@ -287,6 +290,11 @@ def _stage_terminal_open_gate(
 
     Extracted verbatim from ``_run_once`` (SR-1669).
     """
+    # #965: every mover has run. A pinned part one of them still took off its pin goes
+    # back here, before the gates below and before any score is taken.
+    if parts:
+        pinned_sheet.settle(geometry, parts, catalog, circuit, pin_tips=pin_tips,
+                            ref_bboxes=ref_bboxes, diag=diag)
     # --- SR-1125 TERMINAL OPEN GATE (the fuse gate's other dual) ---------------
     # The fuse gate guarantees no geometry BONDS two spec nets; the dangling
     # gate guarantees no label binds nothing. Neither sees the third way an

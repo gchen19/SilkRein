@@ -139,10 +139,13 @@ def decode(value) -> dict:
 
 
 def apply(value, parts: dict, diag=None, snap=lambda v: v) -> None:
-    """Shift the seeded parts in ``parts`` (in place). No seed: untouched."""
+    """Shift the seeded parts in ``parts`` (in place), a part the author pinned
+    excepted (#965). No seed: untouched."""
+    from .pinned_sheet import held
+    pinned = held(parts) if value else ()
     for ref, (dx, dy) in sorted(decode(value).items()):
         part = parts.get(ref)
-        if part is None:
+        if part is None or ref in pinned:
             continue
         x, y = part.at_mm
         parts[ref] = replace(part, at_mm=(snap(x + dx), snap(y + dy)))
@@ -195,12 +198,13 @@ def _frozen(res) -> set:
     """Parts a shift would tear from wires a motif drew to their pads, or that
     the user placed: every template's parts but the decoupler's (which the
     declash seed may move too), the lane-owned and coupled caps, pinned poses."""
+    from .pinned_sheet import held
     out = set(getattr(res, "lane_owned", ()) or ()) | set(getattr(res, "coupled_decaps", ()) or ())
     for e in (getattr(res, "layer2", None) or {}).get("engaged", ()) or ():
         if e.get("template") != "decoupler":
             out |= set(e.get("owns_refs", ()) or ())
     out |= set((getattr(res, "pinned_report", None) or {}).get("pinned", ()) or ())
-    return out
+    return out | held(getattr(res, "parts", None) or {})        # #965: sch_at_mm
 
 
 def _overlaps(a, b, pad: float = 0.0) -> bool:

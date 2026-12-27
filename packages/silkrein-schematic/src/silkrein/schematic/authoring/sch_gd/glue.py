@@ -748,7 +748,7 @@ def _run_once(
 
     _stage_terminal_open_gate(
         opts, geometry=geometry, circuit=circuit, pin_tips=pin_tips, net_render=net_render,
-        diag=diag
+        diag=diag, parts=parts, catalog=catalog, ref_bboxes=ref_bboxes  # #965: pins settle
     )
 
     _stage_terminal_fuse_gate(

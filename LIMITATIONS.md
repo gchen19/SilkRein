@@ -2648,10 +2648,12 @@ We adopted the direct-emit path. Much cleaner surface.
 - **A pin is held at the end, and seeded before.** The pinned parts start at their pins
   on every sheet and ride the solve as one rigid body (the `draw` block's `place`
   machinery), block packing is skipped when pins sit in two blocks, and they are put
-  back on their pins after the page centring. Any part a later pass still moved is
-  re-posed by the lock-file re-pose path (`_gd_apply_lock_pins` plus its wire repair),
-  and every pin is read back off the written `.kicad_sch`. `pipeline_drift_mm` in
-  `schematic_pins` says how far the layout had moved each one before that.
+  back on their pins after the page centring. The steps that move parts after that work
+  on the unpinned ones only (#965). Any pinned part a pass still moved (a `draw` chain
+  through it) is re-posed by the lock-file re-pose path (`_gd_apply_lock_pins` plus its
+  wire repair), and every pin is read back off the written `.kicad_sch`.
+  `pipeline_drift_mm` in `schematic_pins` says how far the layout had moved each one
+  before that.
 - **A motif that would move a pinned part is withdrawn, not adapted.** Its parts stay
   where the solver had them and its nets are routed generically, and the motif is named
   in `schematic_pins.motifs_withdrawn`. A motif does not yet adopt a pin as its anchor
@@ -2664,8 +2666,9 @@ We adopted the direct-emit path. Much cleaner surface.
   again around the pins, and the movers that would have tidied a passive leave a pinned
   one alone, so a sheet pinned from its own build can score differently (ch340g:
   production lex (0, 0, 18, 7) as written, (0, 2, 17, 8) fully pinned).
-- **Lever selection scores candidates before the re-pose.** A candidate is chosen on
-  the sheet the pipeline drew; parts it moved off a pin are put back afterwards.
+- **Lever selection scores candidates after the re-pose of the pins (#965), but before
+  a lock file's.** A pinned part is back on its pin before any score is taken. The parts
+  a lock preserves on a rebuild are still put back after the last score.
 - **#397's open is not fixed, only reported honestly.** Pinning afe4ch's U2, U3, J1 and J2
   at their own as-written poses perturbs the layout enough to reopen `AIN2_F`
   (`[C3.1, R5.2, U1.5 | D3.3]`, the #397 shape) on a net no pin touches; the build

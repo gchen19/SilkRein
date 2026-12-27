@@ -210,8 +210,10 @@ def entries(value) -> list:
 def inject(spec, value):
     """``spec`` with the poses of ``value`` appended to its ``draw`` list — a
     copy; ``spec`` itself when there is none, or when this copy already carries
-    them (a stage that re-enters the build passes its spec back in)."""
-    new = entries(value)
+    them (a stage that re-enters the build passes its spec back in). An entry that
+    would pose a part the author pinned is left out."""
+    from .pinned_sheet import without_held
+    new = without_held(entries(value), spec)            # #965
     if not new or not isinstance(spec, dict) or spec.get(_MARK) == value:
         return spec
     old = spec.get("draw")

@@ -88,6 +88,16 @@ def _snap(v: float) -> float:
     return round(v / _GRID) * _GRID
 
 
+def restore_rotations(parts: dict, *, exclude=()) -> None:
+    """Turn every rotation-pinned part back to its ``sch_rotation_deg``: the pair motifs
+    and the connector compaction, which run before :func:`reassert`, pose a part at the
+    rotation their drawing wants (#965)."""
+    for r in rotation_pinned(parts) - set(exclude):
+        want = float(parts[r].sch_rotation_deg)
+        if float(parts[r].rotation_deg) % 360.0 != want % 360.0:
+            parts[r] = replace(parts[r], rotation_deg=want)
+
+
 def reassert(parts: dict, *, exclude=()) -> set[str]:
     """Put every position pin at the leader's (snapped) position plus its
     authored offset. Returns the pinned refs."""

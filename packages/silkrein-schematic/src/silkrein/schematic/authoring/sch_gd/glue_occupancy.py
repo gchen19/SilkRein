@@ -23,6 +23,7 @@ from . import work_bound
 from ._util import _GRID_MM, _XY, _BBox, _emitted_pads, _lib_id, _snap_grid
 from .ir import Geometry, LabelGlyph, WireSeg
 from .occupancy import rotation_for_label_outward as _rotation_for_label_outward
+from .pinned_sheet import held
 from .trunk_pick import named_at
 
 # --- helpers ----------------------------------------------------------------
@@ -497,7 +498,8 @@ def _nudge_pierced_hosts(spec, geometry, parts, catalog, circuit, driven_power_n
                 bd, best = d, ref
         return best if bd < 0.6 else None
 
-    # collect candidate hosts (foreign-wire pierce, small passive)
+    # collect candidate hosts (foreign-wire pierce, small passive, not pinned: #965)
+    pinned = held(parts)
     todo = []
     seen = set()
     for v in base_diag.get("violations", []):
@@ -511,7 +513,7 @@ def _nudge_pierced_hosts(spec, geometry, parts, catalog, circuit, driven_power_n
         if wire_u in stub_uuid:            # own stub → translation-invariant
             continue
         host = _host_of(glyph)
-        if host is None or host in seen:
+        if host is None or host in seen or host in pinned:
             continue
         try:
             lib = _lib_id(parts[host])

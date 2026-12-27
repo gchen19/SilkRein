@@ -289,7 +289,9 @@ class Session:
             return lock_yielded, lock_pins, mirrors
         validate(self.pins, r.parts, r.catalog, sheet=self.sheet)
         now, t, moved = enforce(r, None, self.pins, lock_pins, held_frame)
-        self._state[id(r)] = (t, moved, [])
+        settled = getattr(r.geometry, "pins_settled", None) or {}   # #965: by the pipeline
+        self._state[id(r)] = (t, {**moved, **{k: v for k, v in settled.items()
+                                              if k in moved}}, sorted(settled))
         if any(p.at is not None for p in self.pins.values()):
             self._frames[id(r.geometry)] = t      # rotation-only pins fix no frame
         return lock_yielded, now, mirrors
@@ -306,7 +308,8 @@ class Session:
         those are remembered as re-posed for ``r``."""
         if not self.pins or id(r) not in self._state:
             return moved
-        self._state[id(r)][2][:] = [m for m in moved if m in self.pins]
+        done = self._state[id(r)][2]
+        done += [m for m in moved if m in self.pins and m not in done]
         return [m for m in moved if m not in self.pins]
 
     def frame_of(self, geometry, fallback):

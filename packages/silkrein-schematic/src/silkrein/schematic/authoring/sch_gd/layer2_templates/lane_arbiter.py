@@ -366,7 +366,8 @@ def detect_pullup_fan(parts, circuit, catalog):
 
 
 def arbitrate_lanes(parts, circuit, catalog, halves=None, *,
-                    exclude=frozenset(), hints_out=None, diag=None) -> set:
+                    exclude=frozenset(), held=frozenset(), hints_out=None,
+                    diag=None) -> set:
     """The ``lane_arbiter`` lever: detect the multi-group IC and re-place every
     group into a contiguous band along the pin column on the PIN side. Mutates
     ``parts``; returns the owned ref set (empty when the trigger doesn't fire —
@@ -378,10 +379,14 @@ def arbitrate_lanes(parts, circuit, catalog, halves=None, *,
     a chain too long for its slice spills toward the column end (gold's
     indicator-below-the-last-pin shape) instead of fighting its neighbour (the
     composition failure of the four reverted attempts)."""
-    found = detect_multi_group_ic(parts, circuit, catalog, exclude=exclude)
+    found = detect_multi_group_ic(parts, circuit, catalog, exclude=exclude | held)
     if found is None:
         return set()
     ic, groups = found
+    if held:                        # #965: a chain with a pinned member is not laned
+        groups = [g for g in groups if held.isdisjoint(g.refs)]
+        if len(groups) < 2:
+            return set()
     icpart = parts[ic]
 
     def pin_xy(pad):

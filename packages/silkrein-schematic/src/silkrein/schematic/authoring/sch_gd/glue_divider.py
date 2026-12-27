@@ -12,6 +12,7 @@ from ..sch.geometry import pin_outward_unit, pin_world_position
 from . import work_bound
 from ._util import _lib_id
 from .ir import WireSeg
+from .pinned_sheet import held
 
 # --- S2: divider-as-floaters → wired vertical R-stack (opt-in, default OFF) --
 # A 2-R series divider whose tap net is drawn as two SEPARATED floaters (each leg
@@ -275,7 +276,9 @@ def _stack_divider_floaters(geometry, spec, parts, catalog, circuit,
     from .verification import legibility_floor as _LF
     from .verification.corpus_render import diagnose
 
-    pairs = _find_floater_dividers(spec, geometry, parts, catalog)
+    pinned = held(parts)                    # #965: the second resistor is what moves
+    pairs = [p for p in _find_floater_dividers(spec, geometry, parts, catalog)
+             if p[2] not in pinned]
     if not pairs:
         return 0
 

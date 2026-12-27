@@ -822,16 +822,17 @@ _STAT_CHAIN_GAP_MM = 11.43     # center-to-center R → indicator along the pin 
 
 
 def _fanout_indicator_motif(parts, circuit, catalog, halves, *,
-                            hints_out=None, diag=None) -> set:
+                            held=frozenset(), hints_out=None, diag=None) -> set:
     """``stat_fanout`` lever (Scope B): re-place a status-indicator branch (series
     R + LED) flush beside its driving IC signal pin, fanning the chain outboard —
     gold's bq25622 STAT layout (R below U1.STAT, LED below R, on the right edge).
     Returns the set of refs re-placed (empty if no motif). ``hints_out`` (if given)
     is filled with annotation OFFSET hints for the indicator caption (applied to
     ``geometry.annotation_hints`` once geometry is built — it doesn't exist yet at
-    placement/template time)."""
+    placement/template time). A branch with a part in ``held`` (pinned by the
+    author, #965) is left where it stands."""
     found = _detect_indicator_motif(parts, circuit, catalog)
-    if found is None:
+    if found is None or not held.isdisjoint(found[:2]):
         return set()
     rref, dref, ic, ic_pad, shared_net, rail_net = found
     icpart = parts.get(ic)

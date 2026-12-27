@@ -425,6 +425,9 @@ class Geometry:
     # lock byte-identical. Flipping THIS default would additionally move
     # selection, which is a separate, unmeasured change.
     pierce_clear: bool = False
+    # #965: ``{ref: {"mm", "turned"}}`` — the pinned parts ``pinned_sheet.settle`` put back
+    # on their pins, and how far off they stood. Provenance only. Empty => unchanged.
+    pins_settled: dict = field(default_factory=dict)
     # SR-3146: drawn KiCad buses (``bus_run``, ship-only). Empty => byte-identical.
     buses: list = field(default_factory=list)
 
