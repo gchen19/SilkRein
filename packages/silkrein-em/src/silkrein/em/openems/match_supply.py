@@ -12,6 +12,8 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Callable, Mapping
+from dataclasses import replace
+from pathlib import Path
 from typing import NamedTuple
 
 from silkrein.parts.footprints.jlc_catalog import EXTENDED_FEEDER_FEE_USD
@@ -28,13 +30,11 @@ from silkrein.parts.footprints.supply import find_parts_all, resolve_supply
 from . import match_part_data as mpd
 from . import match_tuner as mt
 
-__all__ = ["SUPPLIERS", "Pools", "bill", "buyable", "offers", "order_cost", "own_part", "tolerance_text"]
+__all__ = ["SUPPLIERS", "Pools", "bill", "buyable", "offers", "order_cost", "own_part",
+           "tolerance_text", "uses"]
 
 SUPPLIERS = ("jlcpcb", "digikey", "mouser")
 _DISTRIBUTORS = ("digikey", "mouser")
-#: Neighbouring values closer than this do not both enter a search: 0.1 pF steps at
-#: 5 pF are inside the parts' own tolerance.
-_STEP = 1.04
 _OWN_KEYS = ("mpn", "value", "s2p", "slot", "q", "q_hz", "srf_hz", "tolerance")
 
 
@@ -59,30 +59,12 @@ def _listed_part(known: Mapping, listing: Mapping | None) -> mt.Part:
     return mt.make_part(known["kind"], known["value_si"])._replace(data=data)
 
 
-def order_cost(parts: list, boards: int) -> float | None:
-    """What the parts of one board cost in an order of ``boards``, its share of
-    JLCPCB's loading fee in it: the figure to compare two networks by."""
-    cost = bill(parts, boards)
-    if cost["parts_usd_per_board"] is None:
-        return None
-    return cost["parts_usd_per_board"] + cost["loading_fee_usd_per_order"] / boards
-
-
 def _supply_row(known: Mapping, listing: Mapping) -> dict:
     return {**{k: listing.get(k) for k in ("lcsc", "assembly_stock", "assembly_moq",
                                            "price_tiers", "library_type", "preferred",
                                            "product_url", "datasheet_url", "package")},
             "manufacturer": listing.get("manufacturer") or known.get("manufacturer"),
             "family": known.get("family")}
-
-
-def _thinned(parts: list) -> list:
-    out: list = []
-    for p in sorted(parts, key=lambda p: (p.kind, p.value_si)):
-        if out and out[-1].kind == p.kind and p.value_si < out[-1].value_si * _STEP:
-            continue
-        out.append(p)
-    return out
 
 
 def buyable(f_tops_hz: list, rig: mt.Rig, *, boards: int, slots: int,
@@ -118,7 +100,7 @@ def buyable(f_tops_hz: list, rig: mt.Rig, *, boards: int, slots: int,
         best: dict = {}
         for p in sorted(usable, key=rank):
             best.setdefault((p.kind, p.value_si), p)
-        return _thinned(list(best.values()))
+        return sorted(best.values(), key=lambda p: (p.kind, p.value_si))
 
     def price(p: mt.Part) -> float:
         return price_at(p.data.row, boards)
@@ -165,6 +147,9 @@ def _own_spec(spec: object) -> dict:
     if ("q" in out) != ("q_hz" in out):
         msg = "own_parts q goes with q_hz, the frequency it is stated at"
         raise ValueError(msg)
+    if "srf_hz" in out and "q" not in out and "s2p" not in out:
+        msg = "own_parts srf_hz goes with q and q_hz; one without the other models no part"
+        raise ValueError(msg)
     return out
 
 
@@ -177,47 +162,87 @@ def _same_mpn(a: object, b: object) -> bool:
 def _at_jlcpcb(mpn: str, catalogue: JlcSeries) -> tuple[dict | None, str | None]:
     got = catalogue.search(mpn, stocked=False)
     row = next((r for r in got["rows"] if _same_mpn(r["mpn"], mpn)), None)
-    return row, None if row else (got["error"] or "not in JLCPCB's catalogue")
+    why = got["error"] or ("not in JLCPCB's catalogue" if got["complete"] else
+                           f"not among the first rows of the {got['total']} JLCPCB answered")
+    return row, None if row else why
 
 
-def _at_digikey(mpn: str) -> tuple[dict | None, str | None]:
-    """The figures DigiKey lists for exactly this part number. Mouser is not asked:
-    its data may be shown and not used on in a design."""
+def _at_digikey(mpn: str) -> tuple[dict | None, str | None, str | None]:
+    """``(figures, package, why not)`` DigiKey lists for exactly this part number.
+    Mouser is not asked: its data may be shown and not used on in a design."""
     got = find_parts_all(mpn, sources=["digikey"], limit=5)
     hit = next((c for c in got.get("candidates") or [] if _same_mpn(c.get("mpn"), mpn)), None)
     if hit is None:
         said = [f"{name}: {row.get('error') or row.get('skipped') or 'no such part number'}"
                 for name, row in (got.get("sources") or {}).items()]
-        return None, "; ".join(said)
-    return listed_figures(hit.get("parameters") or {}, str(hit.get("description") or "")), None
+        return None, None, "; ".join(said)
+    table = hit.get("parameters") or {}
+    return (listed_figures(table, str(hit.get("description") or "")),
+            str(table.get("Package / Case") or "") or None, None)
+
+
+class _Listed(NamedTuple):
+    """What suppliers say about a part number."""
+    known: dict             # the part number itself, decoded
+    row: dict | None        # JLCPCB's listing
+    figures: dict
+    notes: list
+
+    @property
+    def source(self) -> dict:
+        """What gives the kind and value: the part number before its listing."""
+        return self.known or (self.figures if self.figures.get("value_si") else {})
+
+
+def _look_up(mpn: str | None, suppliers: list, catalogue: JlcSeries | None) -> _Listed:
+    if not mpn:
+        return _Listed({}, None, {}, [])
+    known, listing, figures, package = decode_mpn(mpn) or {}, None, {}, None
+    notes: list[str] = []
+    if "jlcpcb" in suppliers:
+        listing, why = _at_jlcpcb(mpn, catalogue or JlcSeries())
+        figures = listing["figures"] if listing else {}
+        package = listing["package"] if listing else None
+        notes += [f"{mpn}: {why}"] if why else []
+    if not known and not figures.get("value_si") and "digikey" in suppliers:
+        found, package, why = _at_digikey(mpn)
+        figures = found or figures
+        notes += [f"{mpn}: {why}"] if why else []
+    if package and "0402" not in package:
+        notes.append(f"{mpn} is {package}: the pads are modelled for 0402")
+    return _Listed(known, listing, figures, notes)
+
+
+def _own_tolerance(text: object, kind: str) -> Tolerance:
+    table = {"tolerance": text, **({"capacitance": "1pF"} if kind == "C"
+                                   else {"inductance": "1nH"})}
+    got = listed_figures(table)["tolerance"]
+    if got is None:
+        like = "±0.1 pF" if kind == "C" else "±0.1 nH"
+        msg = f"own_parts tolerance is a text like {like!r} or '5 %', got {text!r}"
+        raise ValueError(msg)
+    return got
+
+
+def _stated(text: str) -> mt.Part:
+    part = mt.parse_part(text)
+    if not part.counts:
+        msg = f"own_parts value {text!r} is no inductor or capacitor"
+        raise ValueError(msg)
+    return part
 
 
 def own_part(spec: object, *, need_hz: tuple[float, float], suppliers: list,
              catalogue: JlcSeries | None = None) -> tuple[mt.Part, str | None, list[str]]:
     """``(part, slot or None, notes)``. The value comes from ``value``, the part
-    number, its listing or the ``.s2p``; the curve from the ``.s2p``, else the figures,
-    else the family. ``ValueError`` when none of them tells what the part is."""
+    number, its listing or the ``.s2p``; the curve from the ``.s2p``, else the caller's
+    figures, else the family, else the listing's figures. ``ValueError`` when none of
+    them tells what the part is, or a figure given has no model."""
     spec = _own_spec(spec)
     mpn = str(spec.get("mpn") or "").strip() or None
-    name = mpn or spec.get("value") or "the part"
-    notes: list[str] = []
-    known = decode_mpn(mpn) if mpn else None
-    listing, figures = None, {}
-    if mpn and "jlcpcb" in suppliers:
-        listing, why = _at_jlcpcb(mpn, catalogue or JlcSeries())
-        figures = listing["figures"] if listing else {}
-        notes += [f"{mpn}: {why}"] if why else []
-        if listing and listing["package"] and listing["package"] != "0402":
-            notes.append(f"{mpn} is {listing['package']}: the pads are modelled for 0402")
-    if mpn and known is None and not figures.get("value_si") and "digikey" in suppliers:
-        found, why = _at_digikey(mpn)
-        figures = found or figures
-        notes += [f"{mpn}: {why}"] if why else []
-    stated = mt.parse_part(spec["value"]) if spec.get("value") else None
-    if stated is not None and not stated.counts:
-        msg = f"own_parts value {spec['value']!r} is no inductor or capacitor"
-        raise ValueError(msg)
-    source = known or (figures if figures.get("value_si") else {})
+    listed = _look_up(mpn, suppliers, catalogue)
+    notes, source = list(listed.notes), listed.source
+    stated = _stated(spec["value"]) if spec.get("value") else None
     kind = stated.kind if stated else source.get("kind")
     value = stated.value_si if stated else source.get("value_si")
     if stated and source and (source["kind"] != kind
@@ -225,77 +250,107 @@ def own_part(spec: object, *, need_hz: tuple[float, float], suppliers: list,
         other = mt.make_part(source["kind"], source["value_si"]).label
         msg = f"{mpn} is {other} and not the {stated.label} given"
         raise ValueError(msg)
-    given = (listed_figures({"tolerance": spec["tolerance"], "inductance": "1nH"}
-                            if kind != "C" else {"tolerance": spec["tolerance"],
-                                                 "capacitance": "1pF"})["tolerance"]
-             if spec.get("tolerance") else None)
-    if spec.get("tolerance") and given is None:
-        msg = f"own_parts tolerance is a text like '±0.1 nH' or '5 %', got {spec['tolerance']!r}"
-        raise ValueError(msg)
-    tolerance = given or (known or {}).get("tolerance") or figures.get("tolerance")
-    about = {"mpn": mpn, "tolerance": tuple(tolerance) if tolerance else None,
-             "row": _supply_row(known or {}, listing) if listing else None}
     if spec.get("s2p"):
-        data = mpd.measured(spec["s2p"], kind=kind, value_si=value, need_hz=need_hz, **about)
-        kind, value = data.kind, data.value_si
+        data = mpd.measured(spec["s2p"], kind=kind, value_si=value, need_hz=need_hz)
+        if "q" in spec or "srf_hz" in spec:
+            notes.append(f"{Path(spec['s2p']).name} describes the part; q and srf_hz are not used")
+        if value is None:
+            value = float(f"{data.value_si:.3g}")
     elif value is None:
-        msg = (f"what {name} is could not be read ({'; '.join(notes) or 'no supplier asked'}): "
+        msg = (f"what {mpn} is could not be read ({'; '.join(notes) or 'no supplier asked'}): "
                "give its value, and its s2p if you have the maker's file")
         raise ValueError(msg)
     else:
-        data = _from_listing(kind, value, {**figures, **{k: spec[k] for k in
-                                                         ("q", "q_hz", "srf_hz") if k in spec}},
-                             (known or {}).get("family"), about)
-    part = mt.make_part(kind, float(f"{value:.3g}") if stated is None and not source else value)
-    return part._replace(value_si=value, data=data), spec.get("slot"), notes
+        data = _modelled(kind, value, listed, {k: spec[k] for k in ("q", "q_hz", "srf_hz")
+                                               if k in spec})
+    kind = data.kind
+    tolerance = (_own_tolerance(spec["tolerance"], kind) if spec.get("tolerance")
+                 else listed.known.get("tolerance") or listed.figures.get("tolerance"))
+    data = replace(data, value_si=value, mpn=mpn,
+                   tolerance=tuple(tolerance) if tolerance else None,
+                   row=_supply_row(listed.known, listed.row) if listed.row else None)
+    return mt.make_part(kind, value)._replace(data=data), spec.get("slot"), notes
 
 
-def _from_listing(kind: str, value: float, figures: Mapping, family: str | None,
-                  about: dict) -> mpd.PartData:
-    if kind == "L" and family is None and figures.get("q"):
+def _modelled(kind: str, value: float, listed: _Listed, given: Mapping) -> mpd.PartData:
+    """The curve of a part without a file. The caller's figures describe the part; a
+    listing's are a guaranteed minimum, so a known family goes before them."""
+    if given and kind == "C":
+        msg = "own_parts q and srf_hz describe an inductor; for a capacitor give its s2p"
+        raise ValueError(msg)
+    family = listed.known.get("family")
+    figures = {**listed.figures, **given}
+    if kind == "L" and figures.get("q") and (given or family is None):
         return mpd.from_figures(value, q=figures["q"], q_hz=figures["q_hz"],
-                                srf_hz=figures.get("srf_hz"), dcr_ohm=figures.get("dcr_ohm"),
-                                **about)
-    return mpd.typical(kind, value, family, **about)
+                                srf_hz=figures.get("srf_hz"), dcr_ohm=figures.get("dcr_ohm"))
+    return mpd.typical(kind, value, family)
 
 
 # ---------------------------------------------------------------------------
 # what it costs
 # ---------------------------------------------------------------------------
 
+def uses(parts: list) -> dict[str, tuple[dict, int]]:
+    """``{LCSC code: (its supplier row, how many on a board)}`` of the parts that have one."""
+    out: dict = {}
+    for p in parts:
+        row = p.data.row if p.counts and p.data else None
+        if row:
+            out[row["lcsc"]] = (row, out.get(row["lcsc"], (row, 0))[1] + 1)
+    return out
+
+
+def _priced(parts: list) -> bool:
+    return all(p.data and p.data.row and p.data.row["price_tiers"] for p in parts if p.counts)
+
+
+def _loading(rows: list) -> float:
+    return EXTENDED_FEEDER_FEE_USD * sum(
+        row["library_type"] == "extended" and not row["preferred"] for row in rows)
+
+
 def bill(parts: list, boards: int) -> dict:
     """Part cost per board at the price tier ``boards`` boards reach, and JLCPCB's
     loading fee of an order; ``None`` where a part has no JLCPCB price."""
-    fitted = [p for p in parts if p.counts]
-    count: dict = {}
-    for p in fitted:
-        count[id(p.data)] = count.get(id(p.data), 0) + 1
-    if any(p.data is None or p.data.row is None or not p.data.row["price_tiers"]
-           for p in fitted):
+    if not _priced(parts):
         return {"parts_usd_per_board": None, "loading_fee_usd_per_order": None}
-    each = {id(p.data): price_at(p.data.row, boards * count[id(p.data)]) for p in fitted}
-    extended = {p.data.row["lcsc"] for p in fitted
-                if p.data.row["library_type"] == "extended" and not p.data.row["preferred"]}
-    return {"parts_usd_per_board": round(sum(each[id(p.data)] for p in fitted), 4),
-            "loading_fee_usd_per_order": len(extended) * EXTENDED_FEEDER_FEE_USD}
+    used = uses(parts).values()
+    return {"parts_usd_per_board": round(sum(n * price_at(row, boards * n) for row, n in used), 4),
+            "loading_fee_usd_per_order": _loading([row for row, _n in used])}
 
 
-def offers(mpns: list[str], suppliers: list) -> tuple[dict, dict]:
-    """``({mpn: [offer]}, {supplier: why it was not asked})`` from DigiKey and Mouser,
-    exact part numbers only."""
+def order_cost(parts: list, boards: int) -> float | None:
+    """What the parts of an order of ``boards`` cost, a board: the loading fee and
+    JLCPCB's minimum quantity of each part in it. The figure to compare networks by."""
+    if not _priced(parts):
+        return None
+    used = uses(parts).values()
+    total = _loading([row for row, _n in used])
+    for row, n in used:
+        pieces = max(boards * n, row["assembly_moq"] or 0)
+        total += pieces * price_at(row, pieces)
+    return total / boards
+
+
+def offers(mpns: list[str], suppliers: list) -> tuple[dict, dict, list[str]]:
+    """``({mpn: [offer]}, {supplier: why it was not asked}, [what failed])`` from DigiKey
+    and Mouser, exact part numbers only."""
     asked = [s for s in _DISTRIBUTORS if s in suppliers]
     out: dict = {}
     skipped: dict = {}
+    failed: list[str] = []
     for mpn in mpns:
         if not asked:
             break
         got = resolve_supply(mpn, sources=asked, limit=5)
         for name, row in got["sources"].items():
-            if row.get("skipped") or row.get("error"):
-                skipped[name] = row.get("skipped") or row["error"]
+            if row.get("skipped"):
+                skipped[name] = row["skipped"]
+            elif row.get("error"):
+                failed.append(f"{name} did not answer for {mpn}: {row['error']}")
         out[mpn] = [o for o in got["offers"] if _same_mpn(o.get("mpn"), mpn)]
-        asked = [s for s in asked if "skipped" not in got["sources"].get(s, {})]
-    return out, skipped
+        asked = [s for s in asked if s not in skipped]
+    return out, skipped, failed
 
 
 def tolerance_text(part: mt.Part) -> str | None:

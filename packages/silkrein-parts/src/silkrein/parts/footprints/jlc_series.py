@@ -14,6 +14,7 @@ import json
 import re
 import time
 from collections.abc import Callable, Mapping
+from http.client import HTTPException
 from pathlib import Path
 
 from .jlc_catalog import (
@@ -114,7 +115,7 @@ class JlcSeries:
             try:
                 raw = spaced_request(lambda: self._transport(body), self._sleep)
                 break
-            except Exception as exc:  # noqa: BLE001 — network or JSON: try again
+            except (OSError, ValueError, HTTPException) as exc:     # network or JSON: try again
                 failed = exc
         else:
             msg = f"JLCPCB catalogue unreachable: {failed}"

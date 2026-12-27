@@ -5232,9 +5232,10 @@ What that does not cover:
 - `boards_that_pass` draws each part evenly inside its own tolerance. The antenna, the
   laminate and the solder do not vary in it, so 100 % means the parts are not the problem.
 - The cost is of the parts at the price tier of `boards`, with JLCPCB's $3 loading fee per
-  extended part number. 0R jumpers, minimum quantities and attrition are not in it.
-- `ideal` is perfect parts in standard values with no pads or via. A network of real parts
-  can come out a few hundredths of a dB above it.
+  extended part number. 0R jumpers, minimum quantities and attrition are not in it;
+  the choice of `lowest part cost` does count the minimum quantities.
+- `ideal` is perfect parts on a fine grid of values, no pads, no via: a reference, no strict
+  bound. A network of real parts can come out a few hundredths of a dB above it.
 - `apply_antenna_match` writes the part numbers on the board. The BOM is made from the
   schematic, so set them there too.
 - Checked on made-up antennas and against the live catalogue; no board has been built.

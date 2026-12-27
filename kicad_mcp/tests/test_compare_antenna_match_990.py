@@ -231,6 +231,10 @@ def test_a_file_gives_back_the_part_it_was_made_from(tmp_path, how, kind, value,
     ({"mpn": "LQG15HS3N3S02D", "value": "3.9nH"}, "not the 3.9nH"),
     ({"value": "0R"}, "no inductor or capacitor"),
     ({"value": "3.3nH", "q": 30}, "q_hz"),
+    ({"value": "3.3nH", "srf_hz": 4e9}, "srf_hz goes with q"),
+    ({"value": "1.2pF", "q": 200, "q_hz": 1e9}, "for a capacitor give its s2p"),
+    ({"value": "100nH", "q": 30, "q_hz": 1e9, "srf_hz": 9e8}, "at or over"),
+    ({"value": "3.3nH", "tolerance": "0.1 pF"}, "±0.1 nH"),
     ({"value": "3.3nH", "slot": "series_antenna"}, "slots"),
     ({"value": "3.3nH", "tolerance": "tight"}, "tolerance"),
     ({"value": "3.3nH", "size": "0402"}, "unknown key"),
@@ -262,11 +266,168 @@ def test_an_unknown_part_number_with_figures_in_the_catalogue(shop):
     assert any("0 in stock" in n for n in own["notes"])
 
 
-def test_figures_give_the_stated_q():
-    d = mpd.from_figures(3.3e-9, q=8, q_hz=1e8, srf_hz=6e9, dcr_ohm=0.1)
-    z = d.curve(np.array([1e8]), 3.3e-9)[0]
-    assert z.imag / z.real == pytest.approx(8, rel=0.01)
-    assert d.srf_hz == pytest.approx(6e9, rel=0.01)
+@pytest.mark.parametrize(("value", "q", "q_hz", "srf_hz"), [
+    (3.3e-9, 8, 1e8, 6e9), (22e-9, 60, 1.7e9, 3.8e9), (27e-9, 40, 9e8, 1.6e9)])
+def test_figures_give_the_stated_q(value, q, q_hz, srf_hz):
+    d = mpd.from_figures(value, q=q, q_hz=q_hz, srf_hz=srf_hz, dcr_ohm=0.1)
+    z = d.curve(np.array([q_hz]), value)[0]
+    assert z.imag / z.real == pytest.approx(q, rel=0.01)
+    assert d.srf_hz == pytest.approx(srf_hz, rel=0.01)
+
+
+def test_the_callers_figures_go_before_the_family_and_the_listings_do_not(shop):
+    shop([hit("LQG15HS3N3S02D", Inductance="3.3nH", **{"Q @ Frequency": "8@100MHz"})])
+    own = {"mpn": "LQG15HS3N3S02D"}
+    ask = {"need_hz": (2.4e9, 2.5e9), "suppliers": ["jlcpcb"]}
+    assert ms.own_part(own, **ask)[0].data.basis == "typical"
+    mine = ms.own_part({**own, "q": 5, "q_hz": 1e8, "srf_hz": 4e9}, **ask)[0].data
+    assert mine.basis == "datasheet" and mine.srf_hz == pytest.approx(4e9, rel=0.01)
+    assert mine.tolerance == (0.0, 0.3e-9)
+
+
+# --- a maker's file, up to its resonance and past it ----------------------------
+
+WIDE = np.linspace(0.1e9, 20e9, 400)
+
+
+@pytest.mark.parametrize(("kind", "value", "family"), [
+    ("L", 22e-9, "multilayer"), ("L", 12e-9, "multilayer"), ("L", 47e-9, None),
+    ("C", 10e-12, None), ("C", 18e-12, None), ("C", 100e-12, None)])
+def test_a_resonance_inside_the_file_does_not_bend_the_value(tmp_path, kind, value, family):
+    part = mpd.typical(kind, value, family)
+    got = mpd.measured(s2p(tmp_path / "p.s2p", part.curve(WIDE, value), WIDE),
+                       need_hz=(0.86e9, 0.87e9))
+    assert got.value_si == pytest.approx(value, rel=0.02)
+
+
+def test_a_resonance_past_the_end_of_the_file_is_still_named(shop, tmp_path):
+    shop([])
+    f = np.linspace(50e6, 2.6e9, 300)
+    w = 2j * np.pi * f
+    c = 1.0 / ((2 * np.pi * 2.7e9) ** 2 * 22e-9)
+    path = s2p(tmp_path / "p.s2p", 1.0 / (1.0 / (2.0 + w * 22e-9) + w * c), f)
+    assert mpd.measured(path, need_hz=(2.4e9, 2.5e9)).srf_hz == pytest.approx(2.7e9, rel=0.01)
+    notes = compare(own_parts=[{"s2p": path}])["own"]["notes"]
+    assert any("as measured" in n for n in notes), notes
+    assert mpd.typical("C", 10e-9).srf_hz == pytest.approx(89e6, rel=0.12)
+
+
+def test_a_measured_inductor_off_its_value_keeps_its_own_capacitance(tmp_path):
+    c = 1.0 / ((2 * np.pi * 3.4e9) ** 2 * 12e-9)
+
+    def z(f, v):
+        w = 2j * np.pi * f
+        return 1.0 / (1.0 / (2.0 + w * v) + w * c)
+    f = np.linspace(50e6, 6e9, 1200)
+    got = mpd.measured(s2p(tmp_path / "p.s2p", z(f, 12e-9), f), value_si=12e-9,
+                       need_hz=(2.4e9, 2.5e9))
+    at = np.array([2.4e9, 2.45e9, 2.5e9])
+    np.testing.assert_allclose(got.curve(at, 13.2e-9), z(at, 13.2e-9), rtol=0.01)
+
+
+def test_a_part_keeps_one_circuit_through_its_tolerance():
+    f = np.array([5.5e9])
+    for value, family in ((2.4e-9, "multilayer"), (4.3e-9, "wire-wound")):
+        data = mpd.typical("L", value, family)
+        z = np.array([data.curve(f, v)[0] for v in np.linspace(0.88, 1.12, 49) * value])
+        assert (np.diff(z.imag) > 0).all() and np.ptp(z.real) < 0.7 * z.real.max()
+
+
+def test_a_file_cannot_make_power(shop, tmp_path):
+    shop([])
+    f = np.linspace(50e6, 6e9, 400)
+    path = s2p(tmp_path / "p.s2p", -2.0 + 1.0 / (2j * np.pi * f * 1e-12), f)
+    own = compare(as_sweep(np.full(201, 10.0) + 2j * np.pi * np.linspace(2e9, 3e9, 201) * 4.2e-9),
+                  own_parts=[{"s2p": path, "slot": "series"}])["own"]
+    assert own["ok"] and own["delivered_worst_db"] <= 0
+    assert "negative" in own["parts"]["series"]["basis_note"]
+
+
+def test_a_files_tolerance_is_read_for_what_the_file_is(shop, tmp_path):
+    shop([])
+    f = np.linspace(50e6, 6e9, 300)
+    path = s2p(tmp_path / "p.s2p", 0.2 + 1.0 / (2j * np.pi * f * 1.2e-12), f)
+    own = compare(own_parts=[{"s2p": path, "tolerance": "±0.05 pF"}])["own"]
+    assert "±0.05 pF" in {p["tolerance"] for p in own["parts"].values()}
+    wrong = compare(own_parts=[{"s2p": path, "tolerance": "0.1 nH"}])["own"]
+    assert not wrong["ok"] and "±0.1 pF" in wrong["error"]
+
+
+# --- money and stock ------------------------------------------------------------
+
+def test_every_stocked_value_is_offered(shop):
+    """A dear 2.6 nH beside a cheap 2.7 nH: closeness is no reason to drop either."""
+    shop([hit("LQW15AN2N6B00D", code="C1", price=0.3), hit("LQG15HS2N7S02D", code="C2")])
+    pools = ms.buyable([2.5e9], mt.Rig(), boards=10, slots=3)
+    assert [p.label for p in pools.cheapest] == [p.label for p in pools.closest] == [
+        "2.6nH", "2.7nH"]
+
+
+def test_one_number_in_two_slots_is_bought_together(shop):
+    shop([*(h for h in catalogue() if h["componentModelEn"] != "GJM1555C1H1R2WB01D"),
+          hit("GJM1555C1H1R2WB01D", code="C9", price=0.08, stock=100)])
+    spec = [{"mpn": "GJM1555C1H1R2WB01D", "slot": s} for s in ("shunt_source", "shunt_antenna")]
+    own = compare(boards=60, own_parts=spec)["own"]
+    each = {s: p["jlcpcb"]["unit_price_usd"] for s, p in own["parts"].items()}
+    assert each["shunt_source"] == each["shunt_antenna"] == 0.04         # 120 pieces' tier
+    assert own["cost"]["parts_usd_per_board"] == pytest.approx(sum(each.values()))
+    assert any("100 in stock at JLCPCB, 120 needed" in n for n in own["notes"])
+
+
+def test_the_minimum_quantity_counts_in_the_choice():
+    def part(moq, price):
+        row = {"lcsc": f"C{moq}", "library_type": "extended", "preferred": False,
+               "assembly_moq": moq,
+               "price_tiers": [{"qty_from": 1, "qty_to": None, "unit_price": price}]}
+        return mt.make_part("L", 2e-9)._replace(
+            data=mpd.PartData("L", 2e-9, "typical", "", None, row=row))
+    few, many = [part(5, 0.06)], [part(20, 0.02)]
+    assert ms.order_cost(few, 2) == pytest.approx((0.30 + 3) / 2)
+    assert ms.order_cost(few, 2) < ms.order_cost(many, 2)
+    assert ms.order_cost(few, 100) > ms.order_cost(many, 100)
+
+
+def test_a_supplier_that_fails_once_was_asked(shop, monkeypatch):
+    shop(catalogue())
+    monkeypatch.setattr(ms, "resolve_supply", lambda mpn, *, sources, limit: {
+        "sources": {"digikey": {"error": "HTTP 429"}}, "offers": []})
+    out = compare(suppliers=["jlcpcb", "digikey"])
+    assert "not_asked" not in out
+    assert any("digikey did not answer" in w and "429" in w for w in out["warnings"])
+
+
+# --- what the answer must say ---------------------------------------------------
+
+def test_the_cautions_of_the_tuner_are_given_here_too(shop):
+    shop([*catalogue(), *(hit(f"LQW15AN{v}NG00D", code=f"C4{v}") for v in (27, 39, 47, 56, 62))])
+    f = np.linspace(400e6, 470e6, 201)
+    x = -200.0 * 434.5e6 / f
+    ant = as_sweep(5.0 + 1j * x, f)
+    out = compare(ant, [[433e6, 436e6]])
+    assert any("burn" in w for w in out["warnings"]), out["comparison"]
+    assert all("notes" in o for o in out["buyable"]["options"])
+
+
+@pytest.mark.parametrize("topology", [None, "pi"])
+def test_0402_parts_are_not_offered_for_0603_pads(shop, tmp_path, topology):
+    shop(catalogue())
+    pcb = ufl_board(tmp_path)
+    pcb.write_text(pcb.read_text().replace('"lib:L1"', '"lib:L_0603_1608Metric"'))
+    out = compare_antenna_match(ANT, BLE, pcb_path=str(pcb), antenna_ref="J1",
+                                topology=topology, suppliers=["jlcpcb"])
+    assert not out["buyable"]["ok"] and "L1 is 0603" in out["buyable"]["error"]
+    assert any("0603" in w for w in out["warnings"])
+
+
+def test_ideal_is_not_beaten_for_want_of_a_tenth_of_a_picofarad(shop):
+    shop([*catalogue(), hit("GJM1555C1HR10WB01D", code="C50")])
+    out = compare(as_sweep(rlc(260.0, 9.0, 2.75e9)))
+    for o in out["buyable"]["options"]:
+        assert o["versus_ideal"]["delivered_db"] > -0.1
+    ideal = {"s11_worst_db": -10.0, "same_values_built": {"s11_worst_db": -9.0}}
+    row = {"s11_worst_db": -11.0, "versus_ideal": {"delivered_db": -0.04},
+           "cost": {"parts_usd_per_board": None}, "tolerance": {"yield_at_bar": 1.0}}
+    assert "0.04 dB more power than ideal" in mc._tradeoffs(ideal, [("x", row)], -10.0)[1]
 
 
 def test_two_own_parts_and_their_own_tolerance(shop):
@@ -347,5 +508,16 @@ def test_order_numbers_on_an_assignment(tmp_path):
         assert not got["ok"] and says in got["error"], got
 
 
-def test_the_constants_the_answer_words():
-    assert mc._MAX_OWN == 3 and 0 < mc._MORE_DB < mc._WORTH_DB
+def test_a_number_already_on_the_board_is_not_stale(tmp_path):
+    pcb = str(ufl_board(tmp_path, props='\t\t(property "LCSC Part" "C1"\n\t\t)\n'))
+    got = apply_antenna_match(pcb, {"C1": {"value": "1pF", "lcsc": "C1"}})
+    assert got["changes"][0]["stale_order_fields"] == {}
+
+
+def test_a_new_field_copies_no_other_one():
+    from silkrein.em.openems.match_board import _properties, _with_property
+    block = ('(footprint "x" (layer "B.Cu")\r\n\t(property "Reference" "L1") '
+             '(property "Value" "1nH")\r\n\t(attr smd))')
+    new = _with_property(block, "MPN", "X")
+    assert new.count('"Reference"') == 1 and '(layer "B.Fab")' in new
+    assert _properties(new)["MPN"][2] == "X"

@@ -457,9 +457,9 @@ def search(f, z_ant, layouts: list | tuple, parts: list, rig: Rig, *,
            keep_per_arrangement: int = 12,
            held: dict[str, Part] | None = None) -> tuple[list[dict], int]:
     """Every combination of ``parts`` (and bypass) in each layout; a slot in ``held``
-    takes that part only. Returns ``(networks, number evaluated)``: the best ``keep_per_arrangement`` of each
-    arrangement of L, C and bypass, each ``{slots, parts, n_parts,
-    delivered_worst_db}``, best delivered power first."""
+    takes that part only. Returns ``(networks, number evaluated)``: the best
+    ``keep_per_arrangement`` of each arrangement of L, C and bypass, each ``{slots,
+    parts, n_parts, delivered_worst_db}``, best delivered power first."""
     f = np.asarray(f, dtype=float)
     z_ant = np.asarray(z_ant, dtype=complex)
     ci = _coarse_index(f.size)

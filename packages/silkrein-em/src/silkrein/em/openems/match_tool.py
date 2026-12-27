@@ -785,6 +785,42 @@ def _write_prediction(out_s1p: str, pb: _Problem, best: dict, source: str) -> st
                                               f"antenna: {source}"])
 
 
+def _cautions(pb: _Problem, slots: tuple, parts: tuple, row: dict) -> list[str]:
+    """What to know about one network besides its figures; adds ``detuned`` to its
+    ``row`` where the sweep reaches far enough."""
+    out: list[str] = []
+    fitted = [p for p in parts if p.counts]
+    bypass = tuple(mt.JUMPER if mt.slot_role(s) == "series" else mt.DNP for s in slots)
+    detuned = (pb.detuned(slots, parts), pb.detuned(slots, bypass))
+    if detuned[0] is not None:
+        row["detuned"] = {"antenna_shift_pct": _DETUNE_PCT, "delivered_worst_db": detuned[0],
+                          "bypass_delivered_worst_db": detuned[1]}
+        if fitted and detuned[0] < detuned[1]:
+            out.append(f"with the antenna {_DETUNE_PCT:g} % off (a hand, a case, another "
+                       "batch) this match delivers less than no match at all")
+    known = [p for p in fitted if p.data and p.data.basis == "measured"]
+    low = mt.low_srf(parts, SRF_MARGIN * float(pb.grid.max()), pb.rig)
+    guessed = [p.label for p in low if p not in known]
+    if guessed:
+        out.append(f"{', '.join(guessed)}: self-resonance under "
+                   f"{SRF_MARGIN:g} x the top frequency, so its behaviour there rests on "
+                   "the part model; confirm with the vendor's S-parameters")
+    if len(guessed) < len(low):
+        out.append(f"{', '.join(p.label for p in low if p in known)}: self-resonance under "
+                   f"{SRF_MARGIN:g} x the top frequency, as measured: the printed value does "
+                   "not describe it there")
+    far = [p.label for p in fitted if p.kind == "L" and p.value_si > _L_MODELLED_H
+           and (p.data is None or p.data.basis == "typical")]
+    if far and pb.rig.model != "ideal":
+        out.append(f"{', '.join(far)}: the inductor model is fitted up to 22 nH and "
+                   "extrapolated here, self-resonance most of all")
+    loss = max(b["network_loss_max_db"] for b in row["bands"])
+    if fitted and loss > _LOSS_WARN_DB:
+        out.append(f"the parts burn {loss:g} dB: the antenna's resistance is too far from "
+                   f"{pb.rig.z0_ohm:g} ohm for these inductors")
+    return out
+
+
 def _tune(pb: _Problem, layouts: tuple, parts: list, penalty: float, tol: dict, seed: int,
           warnings: list) -> dict:
     nets, evaluated = mt.search(pb.grid, pb.z_grid, layouts, parts, pb.rig)
@@ -794,29 +830,10 @@ def _tune(pb: _Problem, layouts: tuple, parts: list, penalty: float, tol: dict, 
     bypass_parts = tuple(mt.JUMPER if mt.slot_role(s) == "series" else mt.DNP
                          for s in pick["slots"])
     bypass = pb.grade(pick["slots"], bypass_parts)
-    detuned = (pb.detuned(pick["slots"], pick["parts"]), pb.detuned(pick["slots"], bypass_parts))
-    if detuned[0] is not None:
-        best["detuned"] = {"antenna_shift_pct": _DETUNE_PCT, "delivered_worst_db": detuned[0],
-                           "bypass_delivered_worst_db": detuned[1]}
-        if pick["n_parts"] and detuned[0] < detuned[1]:
-            warnings.append(f"with the antenna {_DETUNE_PCT:g} % off (a hand, a case, another "
-                            "batch) this match delivers less than no match at all")
-    low = mt.low_srf(pick["parts"], SRF_MARGIN * float(pb.grid.max()), pb.rig)
-    if low:
-        warnings.append(f"{', '.join(p.label for p in low)}: self-resonance under "
-                        f"{SRF_MARGIN:g} x the top frequency, so its behaviour there rests on "
-                        "the part model; confirm with the vendor's S-parameters")
-    far = [p.label for p in pick["parts"] if p.kind == "L" and p.value_si > _L_MODELLED_H]
-    if far and pb.rig.model != "ideal":
-        warnings.append(f"{', '.join(far)}: the inductor model is fitted up to 22 nH and "
-                        "extrapolated here, self-resonance most of all")
+    warnings += _cautions(pb, pick["slots"], pick["parts"], best)
     limits = _limits(pb)
     verdict, notes = _verdict(best, bypass, limits, pb.bar_db, pick["n_parts"])
     warnings += notes
-    loss = max(b["network_loss_max_db"] for b in best["bands"])
-    if pick["n_parts"] and loss > _LOSS_WARN_DB:
-        warnings.append(f"the parts burn {loss:g} dB: the antenna's resistance is too far from "
-                        f"{pb.rig.z0_ohm:g} ohm for these inductors")
     if pick["n_parts"] and best["meets_bar"] and best["tolerance"]["yield_at_bar"] < 0.9:
         warnings.append(f"only {best['tolerance']['yield_at_bar'] * 100:.0f} % of boards hold "
                         f"{pb.bar_db:g} dB with these part tolerances")
@@ -949,11 +966,12 @@ def apply_antenna_match(pcb_path: str, assignments: dict, out_pcb: str | None = 
     ``compare_antenna_match``) to write the order numbers too. An empty series slot
     and a 0R to ground are refused: one disconnects the antenna, the other shorts it.
 
-    Only the ``Value`` text and the do-not-populate attribute of those
-    footprints change (and, on a match this server emitted, the value fields the
-    antenna gate reads), so writing the old values back restores the file byte
-    for byte. The default output is ``<board>_match.kicad_pcb`` beside the
-    board; an existing file is kept unless ``overwrite``. THE SCHEMATIC IS NOT
+    Only the ``Value`` text, the do-not-populate attribute and the order numbers
+    given of those footprints change (and, on a match this server emitted, the
+    value fields the antenna gate reads); where no order number was written,
+    writing the old values back restores the file byte for byte. The default
+    output is ``<board>_match.kicad_pcb`` beside the board; an existing file is
+    kept unless ``overwrite``. THE SCHEMATIC IS NOT
     CHANGED: set the same values there, or the next *Update PCB from Schematic*
     undoes this. Returns ``changes`` (old → new per part),
     ``stale_order_fields`` in it for an MPN or stock number that still orders

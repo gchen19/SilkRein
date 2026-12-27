@@ -89,7 +89,8 @@ def check_parts_model(parts_model: str) -> str:
 
 def part_z(el: dict, f_hz, model: str = "typical_0402") -> np.ndarray:
     """The two-terminal impedance of one element (``kind`` L / C,
-    ``value_si``) under ``model``."""
+    ``value_si``) under ``model``. ``row_si`` is the inductance the circuit is
+    taken for when it is not ``value_si``: the nominal one of a part off its value."""
     f = np.asarray(f_hz, dtype=float)
     w = 2.0 * np.pi * f
     v = float(el["value_si"])
@@ -97,7 +98,7 @@ def part_z(el: dict, f_hz, model: str = "typical_0402") -> np.ndarray:
         return 1j * w * v if el["kind"] == "L" else 1.0 / (1j * w * v)
     if el["kind"] == "C":
         return GJM15_ESR_OHM + 1j * w * GJM15_ESL_NH * 1e-9 + 1.0 / (1j * w * v)
-    l_nh = v * 1e9
+    l_nh = float(el.get("row_si") or v) * 1e9
     r1k, r2, c_pf, k = CC_HP[min(CC_HP, key=lambda row: abs(math.log(row / l_nh)))]
     zl = 1j * w * v
     zb = k * np.sqrt(f) + r1k * 1e3 * zl / (r1k * 1e3 + zl)
@@ -237,7 +238,7 @@ def real_part_report(f_hz, z_ohm, elements: list, *, f0_hz: float, band_hz,
         "z_tol_ohm": z_tol_ohm,
         "srf": [{**s, "srf_hz": s["srf_hz"] and round(s["srf_hz"])} for s in srf],
         "loss_db_at_f0": round(float(loss[k0]), 3),
-        "loss_db_max_in_band": round(float(loss[inb].max()), 3),
+        "loss_db_max_in_band": round(float(loss[inb].max()), 3) if inb.any() else None,
         "sensitive": bool(triggers),
         "triggers": triggers,
     }

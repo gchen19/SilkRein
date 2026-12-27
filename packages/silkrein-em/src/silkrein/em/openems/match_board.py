@@ -393,7 +393,7 @@ def _with_property(block: str, name: str, value: str) -> str:
     if name in _properties(block):
         return _set_property(block, name, value)
     a, b = [span for span in _children(block) if block.startswith("(property", span[0])][-1]
-    gap = block[block.rfind("\n", 0, a):a]
+    gap = re.search(r"\s*\Z", block[:a])[0]
     layer = re.search(r'\(layer\s+"([FB])\.', block[:a])
     node = (f'(property "{sexpr.escape(name)}" "{sexpr.escape(value)}" (at 0 0 0) '
             f'(layer "{layer[1] if layer else "F"}.Fab") (hide yes) '
@@ -472,7 +472,8 @@ def write_values(text: str, values: dict[str, tuple[Part, str]],
         for name, number in order.items():
             new = _with_property(new, name, number)
         stale = {n: p[2] for n, p in props.items()
-                 if _ORDER_FIELDS.search(n) and p[2] and n not in order}
+                 if _ORDER_FIELDS.search(n) and p[2] and n not in order
+                 and p[2] not in order.values()}
         moved = {n: [props[n][2] if n in props else None, v] for n, v in order.items()}
         reordered = was != label or any(a != b for a, b in moved.values())
         old_dnp = _set_dnp(old, True) == old

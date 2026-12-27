@@ -308,6 +308,15 @@ def test_a_wide_band_is_on_target_behind_a_match_too(board, solve):  # noqa: F81
     assert r["bands"][1]["resonance"]["detuning_pct"] > ag.DEFAULT_RESONANCE_TOL_PCT
 
 
+def test_a_band_between_two_sweep_points_does_not_lose_the_solve(board, solve):  # noqa: F811
+    """#990: the typical-part report, on by default now, met a band with no point in it."""
+    r = em_server.openems_antenna_gate(
+        str(board), antenna_ref="AE1", f0_hz=915e6, band_hz=[902e6, 928e6], port=PORT,
+        also_bands=[{"band_hz": [868.0e6, 868.6e6]}], matching="1.5 nH series")
+    assert r["ok"] and r["passed"] is False and len(solve["seen"]) == 1
+    assert any("no point in it" in x for x in r["reasons"]), r["reasons"]
+
+
 def test_a_real_part_warning_names_its_band(board, solve, monkeypatch):  # noqa: F811
     monkeypatch.setattr(ag, "_real_part_warning", lambda lumped: ["SENSITIVE"] if lumped else [])
     r = _gate(board, matching="0.01 nH series")

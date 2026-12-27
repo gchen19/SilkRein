@@ -5,7 +5,9 @@ question: what does a match cost in performance once it is made of parts somebod
 order, and is a part at hand good enough. Three sets come back on one scale, each
 network graded on the same antenna, slots and band:
 
-* ``ideal``: perfect parts, no pads, no via. A bound, never a build.
+* ``ideal``: perfect parts, no pads, no via, on a fine grid of values. A reference and
+  never a build; no strict bound either, a value between two of the grid can beat it by
+  a few hundredths of a dB.
 * ``buyable``: networks of stocked parts only (:mod:`.match_supply`), each part with its
   own curve and tolerance; one option per reason to choose it.
 * ``own``: the best network around the parts the caller names.
@@ -30,8 +32,11 @@ _MAX_BOARDS = 1_000_000
 _WORTH_DB = 0.5
 #: The least it must add to be shown for its power.
 _MORE_DB = 0.1
+#: How much further from a bar the recommended network misses another one may be.
+_SHORT_DB = 1.0
 _YIELD_STEP = 0.05
 _SCREENED = 40
+_FOR_COST = 100
 
 
 def _suppliers(given: list | None) -> list[str]:
@@ -65,17 +70,16 @@ def _own_list(given: list | None) -> list:
 # one network, worded
 # ---------------------------------------------------------------------------
 
-def _part_row(p: mt.Part, boards: int) -> dict | None:
-    if not p.counts:
-        return None
+def _part_row(p: mt.Part, used: dict, boards: int) -> dict:
     if p.data is None:
-        return {"value": p.label, "mpn": None, "basis": "typical",
+        return {"value": p.label, "mpn": None, "manufacturer": None, "family": None,
+                "tolerance": None, "basis": "typical",
                 "basis_note": "a value, not a part: no part number was found for it"}
     row = p.data.row or {}
     return {"value": p.label, "mpn": p.data.mpn, "manufacturer": row.get("manufacturer"),
             "family": row.get("family"), "tolerance": ms.tolerance_text(p),
             "basis": p.data.basis, "basis_note": p.data.note,
-            **({"jlcpcb": {"unit_price_usd": price_at(row, boards), **{
+            **({"jlcpcb": {"unit_price_usd": price_at(row, boards * used[row["lcsc"]][1]), **{
                 k: row[k] for k in ("lcsc", "assembly_stock", "assembly_moq", "library_type",
                                     "product_url", "datasheet_url")}}} if row else {})}
 
@@ -93,9 +97,11 @@ def _assignments(net: dict) -> dict:
 
 def _shown(pb: mto._Problem, net: dict, tol: dict, seed: int, boards: int) -> dict:
     row = mto._present(pb, net, tol, pb.bar_db, seed)
-    parts = {s: _part_row(p, boards) for s, p in zip(net["slots"], net["parts"], strict=True)
-             if p.counts}
-    return {**row, "parts": parts, "cost": ms.bill(list(net["parts"]), boards),
+    used = ms.uses(net["parts"])
+    parts = {s: _part_row(p, used, boards)
+             for s, p in zip(net["slots"], net["parts"], strict=True) if p.counts}
+    return {**row, "notes": mto._cautions(pb, net["slots"], net["parts"], row),
+            "parts": parts, "cost": ms.bill(list(net["parts"]), boards),
             "assignments": _assignments(net)}
 
 
@@ -113,13 +119,24 @@ def _tops(pb: mto._Problem) -> list:
     return [pb.f[0]] if pb.point else [hi for _lo, hi in pb.bands]
 
 
+def _perfect_parts(tops: list, rig: mt.Rig) -> list:
+    """The usual range and, under it, steps of 0.05 pF and 0.1 nH: a perfect part has no
+    smallest value, and a coarse one would lose to the real ones it is there to measure."""
+    stock, _notes = mt.catalog_parts(tops, rig)
+    fine = [mt.make_part("C", round(0.05 * k, 2) * 1e-12) for k in range(1, 41)]
+    fine += [mt.make_part("L", round(0.1 * k, 1) * 1e-9) for k in range(1, 31)]
+    top = {"C": 2e-12, "L": 3e-9}
+    return sorted([*fine, *(p for p in stock if p.value_si > top[p.kind] * 1.001)],
+                  key=lambda p: (p.kind, p.value_si))
+
+
 def _ideal(case: mto.MatchingCase, penalty: float, tol: dict, seed: int) -> tuple[dict, dict]:
     """``(the ideal set, the pick made for typical parts)``. A part costs the ideal one
     nothing, so it takes every slot that helps."""
     real = case.pb
     perfect = mto._Problem(real.f, real.z, real.bands,
                            mt.Rig(model="ideal", z0_ohm=real.rig.z0_ohm), real.bar_db)
-    parts, _notes = mt.catalog_parts(_tops(real), perfect.rig)
+    parts = _perfect_parts(_tops(real), perfect.rig)
     nets, _n = mt.search(perfect.grid, perfect.z_grid, case.layouts, parts, perfect.rig)
     pick = mto._pick(perfect, nets, 0.0, tol, perfect.bar_db, seed)
     built = mto._present(real, pick, tol, real.bar_db, seed)
@@ -142,11 +159,13 @@ def _yield_of(pb: mto._Problem, net: dict, tol: dict, seed: int) -> float:
 def _choices(case: mto.MatchingCase, pools: ms.Pools, ask: dict) -> list[tuple[str, dict]]:
     """``(why, network)`` per reason to choose one. ``recommended`` is the rule of
     ``tune_antenna_match``; each other is listed only where it does better at its own
-    reason, and (bar the most power) within ``_WORTH_DB`` of it and no shorter of the bar."""
+    reason. All but the most power stay within ``_WORTH_DB`` of it, meet the bar if it
+    does, and else miss the bar by at most ``_SHORT_DB`` more."""
     pb, tol, seed, boards = case.pb, ask["tol"], ask["seed"], ask["boards"]
 
-    def searched(parts: list) -> list[dict]:
-        return mt.search(pb.grid, pb.z_grid, case.layouts, parts, pb.rig)[0]
+    def searched(parts: list, keep: int = 12) -> list[dict]:
+        return mt.search(pb.grid, pb.z_grid, case.layouts, parts, pb.rig,
+                         keep_per_arrangement=keep)[0]
 
     def cost(n: dict) -> float:
         return ms.order_cost(list(n["parts"]), boards)
@@ -158,16 +177,26 @@ def _choices(case: mto.MatchingCase, pools: ms.Pools, ask: dict) -> list[tuple[s
     power = max(nets, key=lambda n: n["delivered_worst_db"])
     if power["delivered_worst_db"] >= lead["delivered_worst_db"] + _MORE_DB:
         out.append(("most power", power))
-    near = [n for n in nets if n["delivered_worst_db"] >= lead["delivered_worst_db"] - _WORTH_DB]
-    if pb.grade(lead["slots"], lead["parts"])["meets_bar"]:
-        near = [n for n in near if pb.grade(n["slots"], n["parts"])["meets_bar"]]
-    cheap = min([lead, *near], key=lambda n: (round(cost(n), 4), -n["delivered_worst_db"]))
+    of_lead = pb.grade(lead["slots"], lead["parts"])
+    s11: dict = {}
+
+    def close(n: dict) -> bool:
+        if n["delivered_worst_db"] < lead["delivered_worst_db"] - _WORTH_DB:
+            return False
+        g = pb.grade(n["slots"], n["parts"])
+        s11[id(n)] = g["s11_worst_db"]
+        return (g["meets_bar"] if of_lead["meets_bar"]
+                else g["s11_worst_db"] <= of_lead["s11_worst_db"] + _SHORT_DB)
+
+    near = [n for n in nets if close(n)]
+    # Money is no part of the search's order, so its list for this one is longer.
+    many = [n for n in searched(pools.cheapest, _FOR_COST) if n["n_parts"] and close(n)]
+    cheap = min([lead, *near, *many], key=lambda n: (round(cost(n), 4), -n["delivered_worst_db"]))
     if round(cost(cheap), 4) < round(cost(lead), 4):
         out.append(("lowest part cost", cheap))
     few = min([lead, *near], key=lambda n: (n["n_parts"], -n["delivered_worst_db"]))
     if few["n_parts"] < lead["n_parts"]:
         out.append(("fewest parts", few))
-    s11 = {id(n): pb.grade(n["slots"], n["parts"])["s11_worst_db"] for n in near}
     near.sort(key=lambda n: s11[id(n)])
     held = [(_yield_of(pb, n, tol, seed), n) for n in near[:_SCREENED]]
     if held:
@@ -233,21 +262,23 @@ def _tradeoffs(ideal: dict, rows: list[tuple[str, dict]], bar_db: float) -> list
              f"parts read {built['s11_worst_db']:g} dB (bar {bar_db:g} dB)")
     out = [first]
     for name, row in rows:
-        gives = row["versus_ideal"]
+        less = row["versus_ideal"]["delivered_db"]
         cost = row["cost"]["parts_usd_per_board"]
         held = row["tolerance"]["yield_at_bar"]
+        way = "less" if less >= 0 else "more"
         out.append(
-            f"{name}: {row['s11_worst_db']:g} dB, {gives['delivered_db']:.2f} dB less power than "
-            f"ideal, {held * 100:.0f} % of boards hold the bar, "
+            f"{name}: {row['s11_worst_db']:g} dB, {abs(less):.2f} dB {way} power than ideal, "
+            f"{held * 100:.0f} % of boards hold the bar, "
             + (f"${cost:g} of parts a board" if cost is not None
                else "no price for every part"))
     return out
 
 
-def _add_offers(sets: list[dict], suppliers: list[str]) -> dict:
+def _add_offers(sets: list[dict], suppliers: list[str], warnings: list) -> dict:
     """DigiKey's and Mouser's offers beside JLCPCB's, on the parts that were chosen."""
     rows = [p for s in sets for p in s["parts"].values() if p["mpn"]]
-    found, skipped = ms.offers(sorted({p["mpn"] for p in rows}), suppliers)
+    found, skipped, failed = ms.offers(sorted({p["mpn"] for p in rows}), suppliers)
+    warnings += failed
     for p in rows:
         p["offers"] = [{k: o.get(k) for k in ("source", "source_pn", "stock", "unit_price",
                                               "currency", "moq", "product_url", "display_only",
@@ -260,9 +291,20 @@ def _add_offers(sets: list[dict], suppliers: list[str]) -> dict:
                if shown else {})}
 
 
-def _stock_pools(case: mto.MatchingCase, suppliers: list[str], boards: int) -> tuple:
+def _sized_board(case: mto.MatchingCase, antenna: object, pcb_path: str | None,
+                 antenna_ref: str | None) -> dict | None:
+    """The board whose footprint sizes count, also where the caller named the topology."""
+    if case.board is not None:
+        return case.board
+    try:
+        return mto._board_of(mto._board_path(antenna, pcb_path, antenna_ref), antenna_ref)
+    except (ValueError, OSError):
+        return None
+
+
+def _stock_pools(case: mto.MatchingCase, suppliers: list[str], boards: int,
+                 off_size: list[str]) -> tuple:
     """``(pools or None, why there are none)``."""
-    off_size = mto._off_size(case.board)
     if "jlcpcb" not in suppliers:
         return None, "JLCPCB, the one catalogue read by series, is not in suppliers"
     if off_size:
@@ -285,15 +327,15 @@ def _own_set(case: mto.MatchingCase, own_parts: list, pools: ms.Pools | None, su
                    ask["penalty"], ask["tol"], ask["seed"])
     except (ValueError, OSError, TypeError) as exc:
         return {"ok": False, "error": str(exc)}
-    low = mt.low_srf([p for p, _s, _n in got], mto.SRF_MARGIN * max(_tops(case.pb)), case.pb.rig)
+    shown = _shown(case.pb, net, ask["tol"], ask["seed"], ask["boards"])
     notes = [n for _p, _s, ns in got for n in ns]
-    notes += [f"{p.data.mpn}: {p.data.row['assembly_stock'] or 0} in stock at JLCPCB, for "
-              f"{ask['boards']} boards" for p, _s, _n in got
-              if p.data.row and (p.data.row["assembly_stock"] or 0) < ask["boards"]]
-    notes += [f"{p.data.mpn or p.label}: self-resonance {p.data.srf_hz / 1e9:.1f} GHz, close to "
-              "or inside the band: its printed value does not describe it there" for p in low]
-    return {"ok": True, **_shown(case.pb, net, ask["tol"], ask["seed"], ask["boards"]),
-            "notes": notes}
+    named = {p.data.row["lcsc"]: p.data.mpn for p, _s, _n in got if p.data.row}
+    for code, (row, n) in ms.uses(net["parts"]).items():
+        need = n * ask["boards"]
+        if code in named and (row["assembly_stock"] or 0) < need:
+            notes.append(f"{named[code]}: {row['assembly_stock'] or 0} in stock at JLCPCB, "
+                         f"{need} needed")
+    return {"ok": True, **shown, "notes": [*notes, *shown["notes"]]}
 
 
 def compare_antenna_match(
@@ -329,7 +371,8 @@ def compare_antenna_match(
 
     Returns ``ideal`` (with ``same_values_built``: those values in typical parts),
     ``buyable`` ``{ok, options, series, problems}``, each option ``chosen_for``
-    recommended | most power | lowest part cost | fewest parts | most boards pass, with ``parts``, ``cost``,
+    recommended | most power | lowest part cost | fewest parts | most boards pass, with
+    ``parts``, ``cost``, ``notes``,
     ``tolerance.yield_at_bar`` and ``versus_ideal``; ``own``; ``comparison`` (one row a
     choice: SHOW IT) and ``tradeoffs``. A part's ``basis`` is ``measured``,
     ``datasheet`` or ``typical`` (its family's model, not that part). Pass a choice's
@@ -349,12 +392,13 @@ def compare_antenna_match(
             z0_ohm=z0_ohm, warnings=warnings)
         if topology is None:
             warnings += [*(case.board["warnings"] if case.board else []),
-                         *mto._off_size(case.board),
                          *mto._maybe_fitted(antenna, installed, case.board)]
+        off_size = mto._off_size(_sized_board(case, antenna, pcb_path, antenna_ref))
+        warnings += off_size
         ideal, typical = _ideal(case, ask["penalty"], ask["tol"], ask["seed"])
     except (ValueError, OSError, TypeError) as exc:
         return {"ok": False, "error": str(exc)}
-    pools, why_not = _stock_pools(case, asked, n_boards)
+    pools, why_not = _stock_pools(case, asked, n_boards, off_size)
     buy: dict = {"ok": pools is not None, "options": [], **({"error": why_not} if why_not else {})}
     if pools:
         buy.update(pools.about, options=_buyable(case, pools, ask),
@@ -369,7 +413,7 @@ def compare_antenna_match(
                  _shown(case.pb, typical, ask["tol"], ask["seed"], n_boards))]
     for _name, row in rows:
         row["versus_ideal"] = _against(row, ideal)
-    market = _add_offers([row for _name, row in rows], asked)
+    market = _add_offers([row for _name, row in rows], asked, warnings)
     lead = rows[0][1]
     if not lead["meets_bar"]:
         lead = min((row for _name, row in rows), key=lambda r: r["s11_worst_db"])
@@ -377,6 +421,7 @@ def compare_antenna_match(
     bypass_parts = tuple(mt.JUMPER if mt.slot_role(s) == "series" else mt.DNP
                          for s in lead["values"])
     bypass = case.pb.grade(tuple(lead["values"]), bypass_parts)
+    warnings += [n for n in lead["notes"] if n not in warnings]
     verdict, notes = mto._verdict(lead, bypass, limits, case.pb.bar_db, lead["n_parts"])
     warnings += notes
     refs = ({s: r["ref"] for s, r in case.board["slots"].items()}
@@ -391,8 +436,9 @@ def compare_antenna_match(
             "bypass": bypass, "limits": limits, "topology": case.topology,
             **({"refs": refs} if refs else {}), "antenna": case.antenna,
             "boards": n_boards, "bar_db": case.pb.bar_db, **market, "warnings": warnings,
-            "not_included": "0R jumpers in the cost, spread of the antenna itself in "
-                            "boards_that_pass, its radiation efficiency, the tracks between the slots, "
+            "not_included": "0R jumpers, minimum quantities and attrition in the cost; "
+                            "spread of the antenna itself in boards_that_pass; its radiation "
+                            "efficiency, the tracks between the slots, "
                             "coupling between the parts, and what a maker's own reference "
                             "plane adds or hides: up to 20 % at 1-3 nH",
             "wall_s": round(time.monotonic() - t0, 2)}
