@@ -806,7 +806,7 @@ def route_feedback(
     * ``converged`` — zero placement-bound nets left.
     * ``local_optimum`` — no single move improves the probe: congestion,
       not boxing. Re-place or re-route, don't retry.
-    * ``drc_unchecked`` — one did, but KiCad gave no report. Retry.
+    * ``drc_unchecked`` — KiCad could not check it: see ``reason``.
     * ``round_cap`` / ``iter_cap`` / ``time_cap`` — a bound bit. The search was
       **truncated**: raise the bound and re-run before concluding the board
       is stuck.
