@@ -188,7 +188,9 @@ def measured(path: Path | str, *, kind: str | None = None, value_si: float | Non
         msg = f"{p.name}: S21 is zero at some frequency"
         raise ValueError(msg)
     z, how = _two_terminal(s, ts["z0_ohm"], p.name)
-    inside = (f >= need_hz[0]) & (f <= need_hz[1])
+    # The band and the samples around it: a band can be narrower than the file's step.
+    inside = slice(max(int(np.searchsorted(f, need_hz[0], "right")) - 1, 0),
+                   int(np.searchsorted(f, need_hz[1], "left")) + 1)
     if (z.real[inside] < -0.05 * np.abs(z[inside])).any():
         msg = f"{p.name}: the part's resistance reads negative in the band: a bad de-embedding"
         raise ValueError(msg)
@@ -197,6 +199,7 @@ def measured(path: Path | str, *, kind: str | None = None, value_si: float | Non
     flip = np.where(np.diff(np.sign(z.imag)) != 0)[0]
     f_r = float(f[flip[0]]) if flip.size else None
     read_kind, read_value = _low_end(f, z, f_r, p.name)
+    srf = f_r or _beyond(read_kind, read_value, f[-1], z.imag[-1])
     if kind is not None and kind != read_kind:
         msg = f"{p.name} measures {'a capacitor' if read_kind == 'C' else 'an inductor'}"
         raise ValueError(msg)
@@ -213,16 +216,16 @@ def measured(path: Path | str, *, kind: str | None = None, value_si: float | Non
         if v == nominal:
             return at
         off = _ideal(read_kind, fq, v) - _ideal(read_kind, fq, nominal)
-        if read_kind == "C" or f_r is None:
+        if read_kind == "C" or srf is None:
             return at + off
         # The self-capacitance sits across the inductor that changed, not across the change.
-        jwc = 1j * _omega(fq) / ((2.0 * np.pi * f_r) ** 2 * nominal)
+        jwc = 1j * _omega(fq) / ((2.0 * np.pi * srf) ** 2 * read_value)
         return 1.0 / (1.0 / (1.0 / (1.0 / at - jwc) + off) + jwc)
 
     return PartData(read_kind, nominal, "measured",
                     f"{p.name}, measured {'in series' if how == 'series' else 'to ground'}"
                     f"{lossless}", curve,
-                    f_r or _beyond(read_kind, read_value, f[-1], z.imag[-1]),
+                    srf,
                     f_range_hz=(float(f[0]), float(f[-1])), **about)
 
 

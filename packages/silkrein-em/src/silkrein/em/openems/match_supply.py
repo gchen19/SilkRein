@@ -85,7 +85,7 @@ def buyable(f_tops_hz: list, rig: mt.Rig, *, boards: int, slots: int,
         for row in got["rows"]:
             known = series_row(row["mpn"], row["figures"])
             if (known is None or row["package"] != s.package or not row["price_tiers"]
-                    or (row["assembly_stock"] or 0) < need):
+                    or (row["assembly_stock"] or 0) < max(need, row["assembly_moq"] or 0)):
                 continue
             parts.append(_listed_part(known, row))
             n += 1

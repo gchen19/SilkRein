@@ -19,6 +19,8 @@ from __future__ import annotations
 import itertools
 import time
 
+from silkrein.analysis.authoring.filter_synth_values import e_series_values
+
 from . import match_supply as ms
 from . import match_tool as mto
 from . import match_tuner as mt
@@ -120,25 +122,29 @@ def _tops(pb: mto._Problem) -> list:
 
 
 def _perfect_parts(tops: list, rig: mt.Rig) -> list:
-    """The usual range and, under it, steps of 0.05 pF and 0.1 nH: a perfect part has no
-    smallest value, and a coarse one would lose to the real ones it is there to measure."""
+    """The usual range, steps of 0.05 pF and 0.1 nH under it and a decade over it: a
+    perfect part has no smallest or largest value, and a set with one would lose to the
+    real parts it is there to measure."""
     stock, _notes = mt.catalog_parts(tops, rig)
     fine = [mt.make_part("C", round(0.05 * k, 2) * 1e-12) for k in range(1, 41)]
     fine += [mt.make_part("L", round(0.1 * k, 1) * 1e-9) for k in range(1, 31)]
     top = {"C": 2e-12, "L": 3e-9}
+    ends = {k: max(p.value_si for p in stock if p.kind == k) for k in top}
+    fine += [p for k, unit in (("C", 1e-12), ("L", 1e-9)) for v in e_series_values("E24")
+             if (p := mt.make_part(k, round(100.0 * v, 1) * unit)).value_si > ends[k] * 1.001]
     return sorted([*fine, *(p for p in stock if p.value_si > top[p.kind] * 1.001)],
                   key=lambda p: (p.kind, p.value_si))
 
 
 def _ideal(case: mto.MatchingCase, penalty: float, tol: dict, seed: int) -> tuple[dict, dict]:
-    """``(the ideal set, the pick made for typical parts)``. A part costs the ideal one
-    nothing, so it takes every slot that helps."""
+    """``(the ideal set, the pick made for typical parts)``. The ideal one has the most
+    power, and so the best S11: parts cost it nothing and have no tolerance to weigh."""
     real = case.pb
     perfect = mto._Problem(real.f, real.z, real.bands,
                            mt.Rig(model="ideal", z0_ohm=real.rig.z0_ohm), real.bar_db)
     parts = _perfect_parts(_tops(real), perfect.rig)
     nets, _n = mt.search(perfect.grid, perfect.z_grid, case.layouts, parts, perfect.rig)
-    pick = mto._pick(perfect, nets, 0.0, tol, perfect.bar_db, seed)
+    pick = max(nets, key=lambda n: n["delivered_worst_db"])
     built = mto._present(real, pick, tol, real.bar_db, seed)
     shown = {"values": mto._values(pick), "n_parts": pick["n_parts"],
              **perfect.grade(pick["slots"], pick["parts"]),
@@ -292,13 +298,16 @@ def _add_offers(sets: list[dict], suppliers: list[str], warnings: list) -> dict:
 
 
 def _sized_board(case: mto.MatchingCase, antenna: object, pcb_path: str | None,
-                 antenna_ref: str | None) -> dict | None:
-    """The board whose footprint sizes count, also where the caller named the topology."""
+                 antenna_ref: str | None, warnings: list) -> dict | None:
+    """The board whose footprint sizes count, also where the caller named the topology;
+    one that cannot be read for them is said and not refused."""
     if case.board is not None:
         return case.board
     try:
         return mto._board_of(mto._board_path(antenna, pcb_path, antenna_ref), antenna_ref)
-    except (ValueError, OSError):
+    except (ValueError, OSError) as exc:
+        warnings.append("the footprint sizes on the board were not checked, and the parts "
+                        f"offered are 0402: {exc}")
         return None
 
 
@@ -331,7 +340,7 @@ def _own_set(case: mto.MatchingCase, own_parts: list, pools: ms.Pools | None, su
     notes = [n for _p, _s, ns in got for n in ns]
     named = {p.data.row["lcsc"]: p.data.mpn for p, _s, _n in got if p.data.row}
     for code, (row, n) in ms.uses(net["parts"]).items():
-        need = n * ask["boards"]
+        need = max(n * ask["boards"], row["assembly_moq"] or 0)
         if code in named and (row["assembly_stock"] or 0) < need:
             notes.append(f"{named[code]}: {row['assembly_stock'] or 0} in stock at JLCPCB, "
                          f"{need} needed")
@@ -393,7 +402,8 @@ def compare_antenna_match(
         if topology is None:
             warnings += [*(case.board["warnings"] if case.board else []),
                          *mto._maybe_fitted(antenna, installed, case.board)]
-        off_size = mto._off_size(_sized_board(case, antenna, pcb_path, antenna_ref))
+        off_size = mto._off_size(_sized_board(case, antenna, pcb_path, antenna_ref,
+                                              warnings))
         warnings += off_size
         ideal, typical = _ideal(case, ask["penalty"], ask["tol"], ask["seed"])
     except (ValueError, OSError, TypeError) as exc:

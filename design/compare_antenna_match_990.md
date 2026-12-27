@@ -11,12 +11,12 @@ numbers in stock. S11 and power are the worst in the band.
 
 | 2.400-2.4835 GHz, 18 ohm | S11, dB | power less than ideal, dB | boards that pass | parts, $ a board | loading fee, $ an order |
 |---|---|---|---|---|---|
-| ideal, 3 parts | -24.6 | 0 | | | |
-| the ideal values in typical parts | -10.7 | | | | |
-| recommended, 2 parts | -20.1 | 0.14 | 100 % | 0.084 | 6 |
-| lowest part cost, 1 part | -10.9 | 0.41 | 100 % | 0.019 | 3 |
-| fewest parts, 1 part | -11.1 | 0.37 | 100 % | 0.041 | 3 |
-| around an LQG15HS3N0S02D, 3 parts | -21.1 | 0.13 | 100 % | 0.119 | 9 |
+| ideal, 3 parts | -27.6 | 0 | | | |
+| the ideal values in typical parts | -14.7 | | | | |
+| recommended, 2 parts | -20.1 | 0.15 | 100 % | 0.084 | 6 |
+| lowest part cost, 1 part | -10.9 | 0.42 | 100 % | 0.019 | 3 |
+| fewest parts, 1 part | -11.1 | 0.38 | 100 % | 0.041 | 3 |
+| around an LQG15HS3N0S02D, 3 parts | -21.1 | 0.14 | 100 % | 0.119 | 9 |
 
 | 5.150-5.850 GHz, 20 ohm | S11, dB | power less than ideal, dB | boards that pass | parts, $ a board | loading fee, $ an order |
 |---|---|---|---|---|---|
@@ -33,7 +33,7 @@ alone would have hidden it.
 
 `ideal` runs on a finer grid than parts are sold in (0.05 pF and 0.1 nH steps at the small
 end). On standard values it lost to stocked parts by up to 1 dB of power; on the fine grid no
-network of 66 random antennas (434 MHz-5.5 GHz, 4-300 ohm, Q 3-20) beat it by 0.03 dB.
+network of 40 random antennas (434 MHz-5.5 GHz, 4-300 ohm, Q 3-20) beat it by 0.03 dB.
 
 ## What a part's curve rests on
 

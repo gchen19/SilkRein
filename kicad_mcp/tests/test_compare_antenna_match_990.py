@@ -312,13 +312,14 @@ def test_a_resonance_past_the_end_of_the_file_is_still_named(shop, tmp_path):
     assert mpd.typical("C", 10e-9).srf_hz == pytest.approx(89e6, rel=0.12)
 
 
-def test_a_measured_inductor_off_its_value_keeps_its_own_capacitance(tmp_path):
+@pytest.mark.parametrize("f_end", [3.0e9, 6e9])
+def test_a_measured_inductor_off_its_value_keeps_its_own_capacitance(tmp_path, f_end):
     c = 1.0 / ((2 * np.pi * 3.4e9) ** 2 * 12e-9)
 
     def z(f, v):
         w = 2j * np.pi * f
         return 1.0 / (1.0 / (2.0 + w * v) + w * c)
-    f = np.linspace(50e6, 6e9, 1200)
+    f = np.linspace(50e6, f_end, 1200)
     got = mpd.measured(s2p(tmp_path / "p.s2p", z(f, 12e-9), f), value_si=12e-9,
                        need_hz=(2.4e9, 2.5e9))
     at = np.array([2.4e9, 2.45e9, 2.5e9])
@@ -343,6 +344,14 @@ def test_a_file_cannot_make_power(shop, tmp_path):
     assert "negative" in own["parts"]["series"]["basis_note"]
 
 
+def test_a_band_between_two_file_points_is_still_checked(tmp_path):
+    f = np.linspace(10e6, 3e9, 300)
+    path = s2p(tmp_path / "p.s2p", -15.0 + 2j * np.pi * f * 22e-9, f)
+    with pytest.raises(ValueError, match="reads negative"):
+        mpd.measured(path, need_hz=(433.05e6, 434.79e6))
+    assert "taken as zero" in mpd.measured(path, need_hz=(2.455e9, 2.455e9)).note
+
+
 def test_a_files_tolerance_is_read_for_what_the_file_is(shop, tmp_path):
     shop([])
     f = np.linspace(50e6, 6e9, 300)
@@ -361,6 +370,12 @@ def test_every_stocked_value_is_offered(shop):
     pools = ms.buyable([2.5e9], mt.Rig(), boards=10, slots=3)
     assert [p.label for p in pools.cheapest] == [p.label for p in pools.closest] == [
         "2.6nH", "2.7nH"]
+
+
+def test_stock_under_the_minimum_quantity_cannot_be_bought(shop):
+    rows = [hit("LQW15AN2N3G80D", code="C1", stock=4), hit("LQW15AN3N3G80D", code="C2", stock=5)]
+    shop([{**h, "leastPatchNumber": 5, "minPurchaseNum": 5} for h in rows])
+    assert [p.label for p in ms.buyable([2.5e9], mt.Rig(), boards=1, slots=3).closest] == ["3.3nH"]
 
 
 def test_one_number_in_two_slots_is_bought_together(shop):
@@ -417,6 +432,25 @@ def test_0402_parts_are_not_offered_for_0603_pads(shop, tmp_path, topology):
                                 topology=topology, suppliers=["jlcpcb"])
     assert not out["buyable"]["ok"] and "L1 is 0603" in out["buyable"]["error"]
     assert any("0603" in w for w in out["warnings"])
+
+
+def test_sizes_that_cannot_be_checked_are_said(shop, tmp_path):
+    shop(catalogue())
+    out = compare_antenna_match(ANT, BLE, pcb_path=str(ufl_board(tmp_path)), topology="pi",
+                                suppliers=["jlcpcb"])
+    assert out["buyable"]["ok"] and any("sizes on the board were not" in w
+                                        for w in out["warnings"])
+
+
+def test_ideal_has_no_largest_value_and_the_best_s11(shop):
+    shop([hit("LQG15HS82NJ02D", code="C1"), hit("LQG15HSR27J02D", code="C2"), *catalogue()])
+    f = np.linspace(160e6, 178e6, 201)
+    for r, x, f0, layout in ((20.0, -350.0, 169e6, "l"), (13.0, 127.0, 169e6, "l")):
+        ant = as_sweep(r + 1j * x * (f0 / f if x < 0 else f / f0), f)
+        out = compare(ant, [[f0 * 0.995, f0 * 1.005]], topology=layout)
+        for o in out["buyable"]["options"]:
+            assert o["versus_ideal"]["delivered_db"] > -0.03, o
+            assert o["versus_ideal"]["s11_db"] > -0.5, o
 
 
 def test_ideal_is_not_beaten_for_want_of_a_tenth_of_a_picofarad(shop):
