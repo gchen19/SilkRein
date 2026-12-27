@@ -148,11 +148,11 @@ class JlcSeries:
             rows = [h for h in info.get("list") or [] if isinstance(h, Mapping)]
             hits += rows
             stated = _maybe_int(info.get("total"))
-            if rows and stated is None:
+            if stated is None and (rows or not hits):
                 error = ("JLCPCB's catalogue did not say how many rows there are: "
                          "some may be missing")
                 break
-            total = stated or 0
+            total = max(total, stated or 0)       # an empty page may say 0 or nothing
             if not rows or len(hits) >= total:
                 break
         if error is None and len(hits) >= total:

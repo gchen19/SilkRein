@@ -130,6 +130,20 @@ def test_rows_without_a_total_are_not_taken_for_the_whole_series(tmp_path):
     assert "how many rows" in got["error"] and not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize("empty", [{"list": None, "total": None}, {"list": [], "total": 0}])
+def test_an_empty_page_does_not_end_a_series_that_has_more(tmp_path, empty):
+    pages = Pages([hit(f"LQW15AN{n // 10}N{n % 10}B00D") for n in range(10, 100)] * 2)
+
+    def stops(body):
+        return pages(body) if body["currentPage"] == 1 else {
+            "data": {"componentPageInfo": empty}}
+    got = series(tmp_path, stops).search("LQW15AN")
+    assert got["ok"] and not got["complete"] and (len(got["rows"]), got["total"]) == (100, 180)
+    assert not list(tmp_path.iterdir())
+    none = series(tmp_path, lambda _b: {"data": {"componentPageInfo": empty}}).search("LQW15AN")
+    assert none["complete"] == none["ok"] == (empty["total"] == 0) and none["rows"] == []
+
+
 @pytest.mark.parametrize("answer", [None, {}, {"data": None}, {"data": {"componentPageInfo": 3}},
                                     {"data": {"componentPageInfo": {"list": "x"}}}])
 def test_an_answer_it_cannot_read_is_an_error_not_an_empty_series(tmp_path, answer):
