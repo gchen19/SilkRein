@@ -34,7 +34,14 @@ from . import schematic_rename_power as RP
 from .schematic_circuit_verify import netlist_delta, partition
 from .schematic_edit import EditError
 from .schematic_edit_verify import _AUTO_NET_PREFIXES, _erc_delta, _lex_delta
-from .schematic_rename_project import Carrier, Project, couple, load_project, root_of_path
+from .schematic_rename_project import (
+    Carrier,
+    Project,
+    couple,
+    load_project,
+    root_of_path,
+    same_sheet,
+)
 from .schematic_rename_verify import netlist_of, run_both, unrename_erc, write_all
 from .schematic_splice import sexpr_quote
 
@@ -116,9 +123,9 @@ def _conflicts(proj: Project, group: list[Carrier], new: str) -> list[Carrier]:
     """Carriers already named ``new`` that the renamed ones would join by name."""
     out = []
     for c in group:
+        if c.kind != "sheet_pin":
+            out += same_sheet(c, new)
         if c.kind in ("label", "hierarchical_label"):
-            out += [o for o in c.sheet.carriers if o.name == new
-                    and o.kind in ("label", "hierarchical_label")]
             out += [o for o in proj.all() if o.kind == "sheet_pin" and o.name == new
                     and o.child == c.sheet.path and c.kind == "hierarchical_label"]
         elif c.kind in ("global_label", "power"):
@@ -151,7 +158,9 @@ def _refuse_merge(proj, group, targets, nets, new) -> None:
 
 
 def _refuse_instances(group: list[Carrier], targets: list[str], scope: str) -> None:
-    multi = [c for c in group if c.kind != "global_label" and len(c.sheet.names) > 1]
+    # A global label makes its sheet's same-named labels one net in every instance.
+    one_net = {id(c.sheet) for c in group if c.kind == "global_label"}
+    multi = [c for c in group if id(c.sheet) not in one_net and len(c.sheet.names) > 1]
     if not multi or scope == "all_instances" or any(c.kind == "power" for c in group):
         # A power net is ONE global net in every instance: nothing extra moves.
         return

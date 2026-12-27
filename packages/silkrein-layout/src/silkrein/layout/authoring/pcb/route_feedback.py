@@ -36,6 +36,7 @@ from typing import Optional
 
 from silkrein.core.authoring.board_record import write_text
 from silkrein.core.drc import carry_project
+from silkrein.core.drc_delta import match_violations
 from silkrein.core.keepout_zone_flags import shut_during
 from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend, diagnose_routability
 
@@ -160,7 +161,8 @@ class RouteFeedbackResult:
     # counts probes. ``stopped_because`` is one of:
     #   converged     — zero placement-bound nets left (the win)
     #   local_optimum — a full round found no improving move (the honest no-op)
-    #   drc_unchecked — moves improved the probe, but KiCad could not check them
+    #   drc_unchecked — moves improved the probe, but KiCad could not check them, or
+    #                   the DRC guard could not run at all (``reason`` says which)
     #   iter_cap / round_cap / time_cap — a bound bit; the search was TRUNCATED
     #                   and the result may be improvable, not final
     rounds: int = 0
@@ -395,29 +397,52 @@ def _probe_text(text: str, work_dir: Path, tag: str, route_nets,
         raw=diag, measured=measured), pcb
 
 
-def _guard_gap(no_baseline: bool, unchecked: int) -> str | None:
-    """What the DRC guard could not say, or ``None``."""
-    if no_baseline:
-        return "the DRC guard did not run: KiCad could not check the baseline board"
+def _guard_gap(unchecked: int) -> str | None:
+    """What the DRC guard could not say of the moves it was asked about, or ``None``."""
     if unchecked:
         return (f"{unchecked} move(s) that improve the probe were not taken because KiCad could "
                 "not check them; run it again")
     return None
 
 
-def _hard_drc_count(cli, pcb: Path, work_dir: Path, tag: str) -> Optional[int]:
-    """Count actionable DRC violations (everything outside ``_DRC_IGNORE``) on
-    ``pcb``. Returns ``None`` if kicad-cli can't run or gives no report: on the
-    baseline the guard then degrades to off (the KRT key + courtyard guard
-    remain), on a candidate the move is refused. Never raises."""
+def _hard_drc(cli, pcb: Path, work_dir: Path, tag: str, rules_from: Path,
+              why: list[str] | None = None) -> list[dict] | None:
+    """The actionable DRC violations (everything outside ``_DRC_IGNORE``) of the probe copy
+    ``pcb``, or ``None`` when kicad-cli can't run or gives no report; ``why`` then gets the
+    reason. Never raises.
+
+    ``rules_from`` is the board the copy was made from: its project and rules are put beside
+    the copy for the check. The copy has none of its own, and DRC refuses such a board
+    (SR-2410), which used to switch the guard off on every run (#953). They are not left
+    there, so the router's probe reads the same files as before."""
     from silkrein.core.run_report import require_report
     try:
         rep = require_report(cli.drc(pcb, report_path=work_dir / f"{tag}.drc.json",
-                                     schematic_parity=False, rules_from=pcb))
-    except Exception:
+                                     schematic_parity=False, rules_from=rules_from))
+    except Exception as exc:
+        if why is not None:
+            why.append(f"{type(exc).__name__}: {exc}")
         return None
-    return sum(1 for v in rep.get("violations", [])
-               if v.get("type") not in _DRC_IGNORE)
+    return [v for v in rep.get("violations", []) if v.get("type") not in _DRC_IGNORE]
+
+
+def _guard_baseline(base_pcb: Path, work_dir: Path,
+                    rules_from: Path) -> tuple[object, list[dict] | None, str | None]:
+    """``(cli, the input's hard violations, None)``, or ``(cli, None, why)`` when the guard
+    cannot run: no kicad-cli, no project beside the input, or no report, asked twice."""
+    from silkrein.core.cli import KiCadCli
+    try:
+        cli = KiCadCli()
+    except Exception as exc:
+        return None, None, f"the DRC guard did not run, so no move was taken: {exc}"
+    why: list[str] = []
+    for _ in range(2):                       # once more: a lost baseline ends the loop
+        base = _hard_drc(cli, base_pcb, work_dir, "iter0", rules_from, why)
+        if base is not None:
+            return cli, base, None
+    said = why[-1] if why else "it gave no report"
+    return cli, None, ("the DRC guard did not run, so no move was taken: KiCad could not check "
+                       f"the baseline board: {said}")
 
 
 # --- the loop ---------------------------------------------------------------
@@ -451,7 +476,10 @@ def refine_pcb_by_routability(
     (anything outside ``_DRC_IGNORE`` — i.e. a real clearance/overlap/short, not
     the cosmetic silk the build already suppresses). Runs DRC only on
     would-commit candidates (≈one per accepted move), so the cost is small. The
-    guard degrades to off if kicad-cli is unavailable.
+    check runs under the input board's own project and rules. Where it cannot run (no
+    kicad-cli, no ``.kicad_pro`` beside ``pcb``, no report), **no move is accepted**:
+    ``stopped_because`` is ``drc_unchecked`` and ``reason`` says why (#953). Only
+    ``drc_guard=False`` takes moves nobody checked.
 
     ``route_nets`` defaults to ``["*", "!GND", "!PGND"]`` (poured grounds aren't
     routed as tracks). When KRT is unavailable the call returns
@@ -471,14 +499,6 @@ def refine_pcb_by_routability(
     avail, reason = backend.available()
     if route_nets is None:
         route_nets = ["*", "!GND", "!PGND"]
-
-    cli = None
-    if drc_guard:
-        try:
-            from silkrein.core.cli import KiCadCli
-            cli = KiCadCli()
-        except Exception:
-            cli = None
 
     text = pcb.read_text()
     parsed = parse_pcb(text)
@@ -519,9 +539,14 @@ def refine_pcb_by_routability(
                 reason=("KRT produced no routability census for the baseline "
                         f"board: {best.raw.get('reason') or 'unknown'}"))
         before_key, before_pb = best.key, list(best.placement_bound)
-        base_hard = _hard_drc_count(cli, base_pcb, wd, "iter0") if cli else None
-        if cli and base_hard is None:            # once more: a lost baseline ends the guard
-            base_hard = _hard_drc_count(cli, base_pcb, wd, "iter0")
+        cli, hard, no_guard = (_guard_baseline(base_pcb, wd, pcb) if drc_guard
+                               else (None, None, None))
+        if no_guard:                             # a move nobody can check is not taken (#953)
+            return RouteFeedbackResult(
+                accepted=False, iterations=0, before=before_key, after=before_key,
+                placement_bound_before=before_pb, placement_bound_after=list(before_pb),
+                positions=positions, probe_rules=probe_rules_d, reason=no_guard,
+                stopped_because="drc_unchecked" if best.n_placement_bound else "converged")
         drc_rejected = drc_unchecked = 0
         moves: list[dict] = []
 
@@ -569,14 +594,15 @@ def refine_pcb_by_routability(
                     # Hard-DRC guard: a routability win must not introduce a real
                     # (non-cosmetic) DRC violation. Checked only here, on the
                     # would-commit candidate.
-                    if base_hard is not None:
-                        hard = _hard_drc_count(cli, trial_pcb, wd, f"iter{it}")
-                        if hard is None or hard > base_hard:
-                            drc_rejected += hard is not None
-                            drc_unchecked += hard is None
+                    if drc_guard:
+                        now = _hard_drc(cli, trial_pcb, wd, f"iter{it}", pcb)
+                        if now is None or match_violations(hard, now).added:
+                            drc_rejected += now is not None
+                            drc_unchecked += now is None
                             if it >= max_iters:
                                 break
                             continue
+                        hard = now
                     moves.append({
                         "ref": ref, "from": list(positions[ref]),
                         "to": list(cand), "key_before": list(best.key),
@@ -618,7 +644,7 @@ def refine_pcb_by_routability(
             out_pcb=str(out_path) if out_path else None,
             available=True, probe_rules=probe_rules_d,
             drc_unchecked=drc_unchecked,
-            reason=_guard_gap(bool(cli) and base_hard is None, drc_unchecked),
+            reason=_guard_gap(drc_unchecked),
             rounds=rounds, stopped_because=stopped)
     finally:
         if tmp_ctx is not None:

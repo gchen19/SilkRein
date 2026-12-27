@@ -243,7 +243,6 @@ def test_a_filled_unlock_runs(solar):
     """The supply-drop, thermal and track-current unlocks name this board's own nets and
     parts: put figures in and the tools accept them."""
     home, got = solar
-    pcb = str(home / "solar_charger.kicad_pcb")
     unlock = _unlocks(got)
     rails = unlock["pdn_drop"]["args"]["inputs"]["pdn_drop"]["discover"]["rails"]
     assert "+3V0" in [r["net_pattern"] for r in rails]
@@ -255,9 +254,8 @@ def test_a_filled_unlock_runs(solar):
     rows = core.design_review(str(home), inputs=given)["checks"]
     assert {rows[n]["status"] for n in given} <= {"pass", "findings", "partly_assessed"}, (
         rows["pdn_drop"], rows["thermal"])
-    nets = got["other_checks"]["ampacity"]["args"]["net_currents"]
-    out = signal_integrity.check_ampacity_tool(pcb, net_currents=dict.fromkeys(nets, 0.1))
-    assert {n["net"] for n in out["nets"]} == set(nets)
+    assert "pdn_drop" in unlock["ampacity"]["args"]["inputs"]    # one set of currents, two rows
+    assert rows["ampacity"]["status"] in {"pass", "findings", "partly_assessed"}, rows["ampacity"]
 
 
 # --- the profile ----------------------------------------------------------------------

@@ -9,6 +9,9 @@ versions that PyPI does not have yet are built (``--all`` builds every one). Eac
 an sdist and a wheel made from that sdist. The script fails when:
 
 * ``--tag`` is not ``v`` plus the version of the ``silkrein`` bundle;
+* a package whose version PyPI already has is not what the last release tag with that
+  version has (#949). It would be left out, and the bundle would pin the old copy. A
+  rehearsal of a release (``--all``, bundle version not on PyPI yet) checks this too;
 * a built file has another name or version than its ``pyproject.toml``;
 * a built file lacks ``LICENSE``, ``NOTICE`` or ``THIRD_PARTY_NOTICES.md``, or has a
   text that differs from the one at the repo root;
@@ -16,7 +19,7 @@ an sdist and a wheel made from that sdist. The script fails when:
 * ``twine check --strict`` finds metadata PyPI would refuse.
 
 Only ``packages/*`` is ever built. ``kicad_mcp/`` is not: ``kicad-mcp`` on PyPI is
-another project. Needs ``uv`` and the network. The next step is
+another project. Needs ``uv``, the network and a full clone with its tags. The next step is
 ``check_standalone_install.py <out>/*.whl``, which starts the server from these files.
 """
 from __future__ import annotations
@@ -33,7 +36,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from version_ratchet import BUNDLE, Project, WorktreeReader, load_tree
+from version_ratchet import BUNDLE, GitReader, Project, WorktreeReader, load_tree, vtuple
 
 REPO = Path(__file__).resolve().parents[1]
 LICENCE_FILES = ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md")
@@ -86,6 +89,66 @@ def check_file(path: Path, project: Project) -> list[str]:
     return out
 
 
+def _git(*args: str) -> list[str]:
+    return subprocess.run(["git", *args], cwd=REPO, capture_output=True, text=True,
+                          check=True).stdout.splitlines()
+
+
+def earlier_releases(release: str) -> list[str]:
+    """The release tags in the history of HEAD, the newest first, without ``release`` itself."""
+    tags = [t for t in _git("tag", "--merged", "HEAD") if re.fullmatch(r"v\d+\.\d+\.\d+", t)]
+    return sorted((t for t in tags if t != f"v{release}"), key=lambda t: vtuple(t[1:]),
+                  reverse=True)
+
+
+def differing_files(package: Path, tag: str) -> list[str]:
+    """The tracked files of ``package`` (relative to the repo root) that differ from ``tag``. A
+    link ships what it points to, so for the licence files that is the one at the root."""
+    links = [REPO / row.split("\t", 1)[1] for row in _git("ls-files", "-s", "--", str(package))
+             if row.startswith("120000 ")]
+    behind = {str(p.resolve().relative_to(REPO.resolve())) for p in links}
+    return _git("diff", "--name-only", tag, "--", str(package), *sorted(behind))
+
+
+def changed_without_bump(projects: dict[str, Project], have: dict[str, bool],
+                         release: str) -> list[str]:
+    """One line for every package that PyPI has under this version and that is not shown to be
+    the same as in the last release with that version (#949)."""
+    trees = {tag: load_tree(GitReader(REPO, tag))[0] for tag in earlier_releases(release)}
+    out = []
+    for name in sorted(n for n in projects if have[n]):
+        p = projects[name]
+        tag = next((t for t, tree in trees.items()
+                    if name in tree and tree[name].version == p.version), None)
+        if tag is None:
+            out.append(f"{name}: PyPI has {p.version}, but no earlier release tag here does, so "
+                       "nothing shows that it is this code. Fetch the tags, or raise its version")
+            continue
+        files = differing_files(Path(p.where).parent, tag)
+        if files:
+            more = f" and {len(files) - 3} more" if len(files) > 3 else ""
+            out.append(f"{name}: changed since {tag} but is still {p.version}, which PyPI has, so "
+                       f"the release would leave it out. Raise its version. Changed: "
+                       f"{', '.join(files[:3])}{more}")
+    return out
+
+
+def build(todo: list[Project], out: Path) -> list[str]:
+    """Build ``todo`` into ``out``; what is wrong with the files."""
+    problems = []
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(lambda p: subprocess.run(
+            ["uv", "build", "-q", "--out-dir", str(out), str((REPO / p.where).parent)],
+            cwd=REPO, check=True), todo))
+    for p in todo:
+        files = sorted(out.glob(f"{p.name.replace('-', '_')}-{p.version}[-.]*"))
+        if [f.suffix for f in files] != [".whl", ".gz"]:
+            problems.append(f"{p.name}: expected a wheel and an sdist, got "
+                            f"{[f.name for f in files]}")
+        problems += [x for f in files for x in check_file(f, p)]
+    return problems
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", type=Path, required=True, help="an empty or new directory")
@@ -103,23 +166,16 @@ def main(argv: list[str] | None = None) -> int:
     problems = [] if notes else [f"CHANGELOG.md has no text under `## [{release}]`"]
     if args.tag and args.tag != f"v{release}":
         problems.append(f"the tag is {args.tag} but the release is {release}")
+    names = sorted(projects)
     with ThreadPoolExecutor(4) as pool:
-        names = sorted(projects)
         have = dict(zip(names, pool.map(
-            lambda n: not args.all and on_pypi(n, projects[n].version), names), strict=True))
-        if have[BUNDLE]:
-            problems.append(f"PyPI already has {BUNDLE} {release}")
-        if not problems:
-            todo = [projects[n] for n in names if not have[n]]
-            list(pool.map(lambda p: subprocess.run(
-                ["uv", "build", "-q", "--out-dir", str(out), str((REPO / p.where).parent)],
-                cwd=REPO, check=True), todo))
-            for p in todo:
-                files = sorted(out.glob(f"{p.name.replace('-', '_')}-{p.version}[-.]*"))
-                if [f.suffix for f in files] != [".whl", ".gz"]:
-                    problems.append(f"{p.name}: expected a wheel and an sdist, got "
-                                    f"{[f.name for f in files]}")
-                problems += [x for f in files for x in check_file(f, p)]
+            lambda n: on_pypi(n, projects[n].version), names), strict=True))
+    if have[BUNDLE] and not args.all:
+        problems.append(f"PyPI already has {BUNDLE} {release}")
+    if not have[BUNDLE]:                 # else no release is being prepared: bumps come with it
+        problems += changed_without_bump(projects, have, release)
+    if not problems:
+        problems = build([projects[n] for n in names if args.all or not have[n]], out)
     if not problems:
         built = sorted(str(f) for f in out.iterdir() if f.suffix in {".whl", ".gz"})
         if subprocess.run(["uvx", TWINE, "check", "--strict", *built], check=False).returncode:

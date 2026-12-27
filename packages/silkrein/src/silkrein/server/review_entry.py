@@ -15,6 +15,8 @@ runs the checks said what each skipped one "needs" but not which call supplies i
   such tool also takes is left out: repeating it cost 1 kB per review;
 * **``other_checks``**: checks with no row, because they always need a stated figure,
   in the same form;
+* **``reviewed``**: the schematic and the board this table is about, by file name and hash,
+  and **``other_boards``**, the boards beside it that were not reviewed (#847);
 * a project **folder** as the path, and the fab profile and fab package this
   server's own records name, so that a caller who gives neither still gets those rows.
 
@@ -22,39 +24,24 @@ Nothing here changes a row's verdict.
 """
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Callable
 from functools import cached_property
 from pathlib import Path
 
 from silkrein.core import ignored_checks
+from silkrein.core.kicad_files import project_file  # noqa: F401 - design_review takes it from here
 from silkrein.server import design_review as dr
 from silkrein.server import tool_profiles
 from silkrein.server import verify_summary as vs
 
+#: hex digits of a file's SHA-256 in ``reviewed``
+_HASH = 12
 #: nets, pairs or parts named in one ``unlock``
 _NAMES = 4
-_PROJECT_TYPES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
 
 
 # --- the project ------------------------------------------------------------------
-
-def project_file(path: str) -> str:
-    """``path``, or the one KiCad project in it when it is a folder. A folder with none
-    or several is refused by name: the wrong board reviewed looks like a good review."""
-    folder = Path(path)
-    if not folder.is_dir():
-        return path
-    for suffix in _PROJECT_TYPES:
-        found = sorted(folder.glob(f"*{suffix}"))
-        if len(found) == 1:
-            return str(found[0])
-        if found:
-            msg = (f"{len(found)} {suffix} files in this folder; pass one of: "
-                   + ", ".join(p.name for p in found[:12]))
-            raise ValueError(msg)
-    msg = "no .kicad_pro, .kicad_sch or .kicad_pcb in this folder"
-    raise ValueError(msg)
-
 
 def recorded_inputs(path: str) -> dict[str, str]:
     """``fab_profile`` and ``fab_dir`` as this project's design records name them. Only
@@ -251,6 +238,23 @@ def _derating(_f: _Facts) -> dict:
                   spec="<circuit spec with ratings on its parts>")
 
 
+def _rail_currents(f: _Facts) -> dict:
+    return _again(
+        "design notes, or the sum of the loads' datasheet currents" + f.rails_left_out,
+        inputs={"pdn_drop": {"discover": {"rails": [
+            {"net_pattern": n, "total_current_a": "<A>"} for n in f.rails]}}})
+
+
+def _ampacity(f: _Facts) -> dict:
+    """The currents of the drop row; with those given, what is left is a look."""
+    if f.review.inputs.get("pdn_drop"):
+        return {"input": "a current for each rail without one (inputs.pdn_drop); for a rail in "
+                         "a pour, a look at its narrowest places (check_ampacity_tool with "
+                         "loads names one as pour.nets[].worst_neck), then a waiver"}
+    # one set of currents unlocks both rows; spelled out once, the table is kept small
+    return _again("as the pdn_drop row", inputs={"pdn_drop": "<same>"})
+
+
 #: row -> the call that would unlock it
 UNLOCK: dict[str, Callable[[_Facts], dict]] = {
     "drc": _drc,
@@ -271,10 +275,8 @@ UNLOCK: dict[str, Callable[[_Facts], dict]] = {
         inputs={"thermal": {"ambient_c": "<highest ambient, C>", "max_junction_c": "<C>",
                             "dissipation": {ref: {"power_w": "<W>", "theta_jc_k_w": "<K/W>"}
                                             for ref in f.regulators}}}),
-    "pdn_drop": lambda f: _again(
-        "design notes, or the sum of the loads' datasheet currents" + f.rails_left_out,
-        inputs={"pdn_drop": {"discover": {"rails": [
-            {"net_pattern": n, "total_current_a": "<A>"} for n in f.rails]}}}),
+    "pdn_drop": _rail_currents,
+    "ampacity": _ampacity,
     "spice": lambda _f: _again(
         "values from the schematic, limits from the design notes",
         inputs={"spice": {"benches": [{
@@ -304,8 +306,9 @@ _FROM_SCHEMATIC = frozenset({"erc", "bring_up", "legibility", "pinmux", "pin_vol
                              "connector_protection", "netlist_partition"})
 _FROM_BOARD = frozenset({"drc", "fab_profile", "test_access", "orientation_marks", "impedance",
                          "reference_plane_crossings", "length_match", "thermal", "pdn_drop",
-                         "fab_package", "placement", "decoupling", "isolation_spacing"})
-_ROUTED = frozenset({"reference_plane_crossings", "length_match", "impedance", "pdn_drop"})
+                         "ampacity", "fab_package", "placement", "decoupling", "isolation_spacing"})
+_ROUTED = frozenset({"reference_plane_crossings", "length_match", "impedance", "pdn_drop",
+                     "ampacity"})
 
 
 def _missing_file(name: str, r: dr.Review) -> str | None:
@@ -330,14 +333,36 @@ def _unlock(name: str, row: dict, facts: _Facts) -> dict:
     """What row ``name`` waits for: a file, else a call, else its own reason."""
     if missing := _missing_file(name, facts.review):
         return {"file": missing}
+    # DRC ran, but with no schematic to compare the board with (#847)
+    not_compared = name == "drc" and row["status"] == dr.PARTLY and row.get("parity") is None
+    no_sheet = ({"file": "the project's .kicad_sch"}
+                if not_compared and facts.review.sch is None else {})
     if weakened := [k for k in _RESTORE if k in row]:
-        return {"input": "; ".join(_RESTORE[k] for k in weakened) + "; then review again"}
-    if name in UNLOCK:
+        return {"input": "; ".join(_RESTORE[k] for k in weakened) + "; then review again",
+                **no_sheet}
+    if no_sheet:
+        return no_sheet
+    if name in UNLOCK and not not_compared:
         try:
             return UNLOCK[name](facts)
         except Exception as exc:      # a hint must not cost the caller the table
             return {"input": row.get("reason"), "error": vs._error(exc)}
     return {"input": row.get("reason")}
+
+
+def reviewed_files(r: dr.Review) -> dict:
+    """``reviewed``: the graded files and the start of their SHA-256, by which a later step sees
+    that one has changed since. ``other_boards``: every other board in the folder, by name; left
+    out when there is none."""
+    def row(path: Path | None) -> dict | None:
+        return path and {"file": path.name,
+                         "sha256": hashlib.sha256(path.read_bytes()).hexdigest()[:_HASH]}
+    out: dict = {"reviewed": {"sch": row(r.sch), "pcb": row(r.pcb)}}
+    beside = r.pcb or r.sch
+    others = sorted(p.name for p in beside.parent.glob("*.kicad_pcb")
+                    if p.name != (r.pcb.name if r.pcb else None)
+                    and not p.name.startswith("_autosave-")) if beside else []
+    return {**out, "other_boards": others} if others else out
 
 
 def _other_checks(f: _Facts) -> dict[str, dict]:
@@ -346,7 +371,6 @@ def _other_checks(f: _Facts) -> dict[str, dict]:
         return {}
     figures = "design notes, datasheets"
     return {
-        "ampacity": _call("check_ampacity_tool", {"net_currents": {f.rails[0]: "<A>"}}, figures),
         "ac_pdn": _call("analyze_ac_pdn_tool", {
             "rail": f.rails[0], "v_ripple_v": "<V>", "i_transient_a": "<A>"}, figures),
         "return_path": _call("analyze_reference_plane_continuity_tool", {
@@ -362,6 +386,8 @@ def with_unlocks(table: dict, review: dr.Review,
     in full, and the checks that have no row. No status or verdict changes."""
     if "checks" not in table:           # refused before any check ran
         return table
+    checks = table.pop("checks")         # the names go before the rows
+    table.update(reviewed_files(review), checks=checks)
     facts = _Facts(review)
     for name, row in table["checks"].items():
         if row["status"] in (dr.NOT_ASSESSED, dr.PARTLY):

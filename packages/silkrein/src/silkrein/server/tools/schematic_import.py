@@ -44,7 +44,8 @@ def schematic_to_spec(sch_path: str, out_path: str | None = None,
     ⚠ Read ``netlist_check`` on every result: the spec against KiCad's netlist.
     ``exact`` false means the spec is wrong — ``nets.spec_shorts`` (a spec net
     joins separate KiCad nets), ``nets.spec_opens``, ``nets.pins_missing``,
-    ``parts.missing_in_spec`` — and ``warnings`` says so. ``checked: false`` +
+    ``parts.missing_in_spec``, ``nets.ambiguous_pins`` (pins with one number, or
+    none, on different nets) — and ``warnings`` says so. ``checked: false`` +
     ``reason`` when nothing was compared (no kicad-cli, ``check=False``).
 
     ``out_path`` writes the spec as JSON and returns ``spec_path``, not

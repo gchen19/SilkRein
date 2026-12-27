@@ -20,12 +20,13 @@ KIND_CHECKS: dict[str, tuple[tuple[str, str], ...]] = {
     ),
     "drc": (("verify", "DRC violations and unconnected items"),),
     "impedance": (
-        ("analyze_impedance_tool", "per-net impedance against a target and tolerance"),
+        ("analyze_impedance_tool", "every width of a net against a target and tolerance"),
     ),
     "length_match": (("analyze_length_match_tool", "skew within a matched group"),),
     "return_path": (
         ("analyze_reference_plane_continuity_tool", "reference-plane gaps under a net"),
-        ("analyze_reference_plane_crossings_tool", "plane-split crossings (verdict: no_crossings)"),
+        ("analyze_reference_plane_crossings_tool",
+         "plane-split crossings: tracks, pours and gaps (verdict: no_crossings)"),
     ),
     "signal_integrity": (
         ("analyze_reflection_tool", "reflection / termination"),

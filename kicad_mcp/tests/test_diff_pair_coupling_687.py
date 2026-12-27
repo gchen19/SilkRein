@@ -100,7 +100,12 @@ def apart(pcb: Path, names) -> str:
 def _drawn(tmp_path: Path, pcb: Path, copper: str, *, dru=None) -> Path:
     out = tmp_path / "d" / "b.kicad_pcb"
     out.parent.mkdir()
-    out.write_text(pcb.read_text().rstrip()[:-1] + copper + ")\n")
+    text = pcb.read_text()
+    gnd = re.search(r'\(net (\d+) "GND"\)', text)[1]
+    # the plane the 90 ohm width was solved over (#861)
+    plane = (f'\t(zone (net {gnd}) (net_name "GND") (layer "In1.Cu") (polygon (pts '
+             "(xy 81 21) (xy 139 21) (xy 139 79) (xy 81 79))))\n")
+    out.write_text(text.rstrip()[:-1] + copper + plane + ")\n")
     for ext in (".kicad_pro", ".kicad_dru"):
         shutil.copy(pcb.with_suffix(ext), out.with_suffix(ext))
     if dru is not None:

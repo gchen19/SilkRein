@@ -47,7 +47,7 @@ SPAN_FIELDS = frozenset({"supply_voltage_v", "operating_temperature"})
 #: Neither more nor less is better: a nominal value, a protection threshold (a load
 #: switch's current limit), a kind, or a yes/no that only the design can want.
 NEEDS_CONSTRAINT = frozenset({
-    "output_voltage", "switching_frequency", "inductance", "current_limit",
+    "output_voltage", "feedback_voltage", "switching_frequency", "inductance", "current_limit",
     "gate_threshold_voltage", "hysteresis", "capacitance", "resistance", "frequency_hz",
     "output_type", "rail_to_rail_input", "rail_to_rail_output", "light_load_mode",
     "fet_integrated", "synchronous", "shielding", "channel_type", "reference_type",

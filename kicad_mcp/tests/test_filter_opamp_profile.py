@@ -151,8 +151,9 @@ def test_resistor_noise_is_referred_to_the_output(req):
         got = _stage_noise(st, freq, None)["resistor_v2"]
         for i in range(0, len(freq), 300):
             assert got[i] == pytest.approx(_nodal_resistor_noise(st, freq[i]), rel=1e-6)
+        # the stage's own gain: a band-pass's stages share the total (#863)
         assert _output_noise([st], req["kind"], req)["gain"] == pytest.approx(
-            req["gain"], rel=0.02)
+            s["gain"], rel=0.02)
 
 
 def test_a_later_stages_gain_raises_the_earlier_stages_noise():
@@ -169,17 +170,18 @@ def test_a_later_stages_gain_raises_the_earlier_stages_noise():
         trapz((own * after2)[band], freq[band]), rel=1e-6)
 
 
-@pytest.mark.parametrize(("topology", "family", "order", "gain", "snr_db"), [
+@pytest.mark.parametrize(("topology", "family", "order", "stage_gain", "snr_db"), [
     # ngspice .noise of the same deck, 0.5 Hz to 50 kHz, op-amp with this en alone
     ("sallen_key", "butterworth", 2, 1.0, 102.0), ("sallen_key", "butterworth", 4, 1.0, 98.6),
     ("sallen_key", "butterworth", 8, 1.0, 92.1), ("mfb", "butterworth", 4, 4.0, 80.1),
     ("mfb", "butterworth", 8, 1.0, 82.1), ("mfb", "chebyshev", 6, 4.0, 54.9)])
-def test_the_snr_agrees_with_a_spice_noise_run(topology, family, order, gain, snr_db):
+def test_the_snr_agrees_with_a_spice_noise_run(topology, family, order, stage_gain, snr_db):
     """#584: with a flat noise gain the order-8 Sallen-Key read 12 dB better: a
     high-Q stage multiplies its op-amp's noise near the corner."""
+    gain = stage_gain ** (order // 2)
     noise = synthesize_filter({
         "kind": "lowpass", "family": family, "topology": topology, "cutoff_hz": 5e3,
-        "order": order, "gain": gain, "signal": {"v_peak": 1.0 / gain ** (order / 2)},
+        "order": order, "gain": gain, "signal": {"v_peak": 1.0 / gain},
         **({"ripple_db": 1} if family == "chebyshev" else {}),
         "opamp": {"gbw_hz": 50e6, "supply": {"vcc": 15, "vee": -15}, "en_nv_rthz": 20},
     })["opamp_check"]["noise"]

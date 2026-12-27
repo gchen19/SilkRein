@@ -195,7 +195,7 @@ def test_degraded_inspect_empty_dir_errors(tmp_path):
 # --------------------------------------------------------------------------- #
 
 
-def test_degraded_diff_all_checks_pass(bundle, pcb):
+def test_degraded_diff_runs_every_check(bundle, pcb):
     diff = gi.diff_gerbers_vs_pcb(bundle, pcb, manifest=bundle / "manifest.json")
     d = diff.to_dict()
     assert d["degraded"] is True
@@ -206,8 +206,11 @@ def test_degraded_diff_all_checks_pass(bundle, pcb):
         "drill_count_consistent",
         "drill_positions",
         "manifest_sha256",
+        "layer_content",
     }
-    assert d["ok"], [c for c in d["checks"] if not c["ok"]] + d["warnings"]
+    # The copper files of this bundle draw nothing and the board has three vias, so
+    # what they draw is the one failed check (#858); the header-only ones all pass.
+    assert [c["name"] for c in d["checks"] if not c["ok"]] == ["layer_content"], d["warnings"]
     assert any("degraded" in w for w in d["warnings"])
 
 

@@ -62,17 +62,23 @@ def check_solver(via_resistance_ohm, zone_resolution_mm) -> None:
     number(zone_resolution_mm, "zone_resolution_mm", hi=20, above=0, unit="mm")
 
 
-def check_sample_step(sample_step_mm, what: str = "sample_step_mm") -> None:
-    """The distance between two samples along a track. 0 took 50 million samples per 50 mm
-    and never came back; one longer than 10 mm steps over the gap it looks for."""
-    number(sample_step_mm, what, 0.001, 10, "the default is 0.5", unit="mm")
+def check_sample_step(sample_step_mm) -> None:
+    """The step a track's samples are counted at. The cuts are exact since #861, so any
+    length above 0 will do."""
+    number(sample_step_mm, "sample_step_mm", above=0, unit="mm", why="the default is 0.5")
 
 
-def check_discover(spec: dict, what: str = "discover") -> None:
+def check_perimeter_step(perimeter_step_mm) -> None:
+    """The step a via fence is walked at: 0 never ends, a long one steps over an opening."""
+    number(perimeter_step_mm, "perimeter_step_mm", 0.001, 10, "the default is 0.5", unit="mm")
+
+
+def check_discover(spec: dict, what: str = "discover", extra: tuple = ()) -> None:
     """A ``discover`` spec before the board is read. A hint of 0 A takes a part out of the
-    split; the rail's own current must be above 0."""
+    split; the rail's own current must be above 0. ``extra`` keys are the caller's own
+    (``return_net``, which one rail's analysis solves and a batch does not)."""
     refuse_unknown(a_dict(spec, what, "{'net_pattern': 'VOUT', 'total_current_a': 2.0}"),
-                   DISCOVER_KEYS, what)
+                   (*DISCOVER_KEYS, *extra), what)
     for key in ("total_current_a", "per_load_current_a"):
         if spec.get(key) is not None:
             number(spec[key], f"{what}.{key}", above=0, unit="A", why=_AMPS)

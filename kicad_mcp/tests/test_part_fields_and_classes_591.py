@@ -259,6 +259,7 @@ def test_the_tables_cover_every_field_of_the_new_classes():
     # and those of an op-amp's datasheet (#713), which have theirs too
     before |= {"input_offset_drift", "input_current_noise_density", "open_loop_gain_db",
                "phase_margin", "min_stable_gain"}
+    before |= {"feedback_voltage"}      # read by the rail budget, not by triage (#867)
     assert set(EC.QUANTITIES) - used == before
 
 

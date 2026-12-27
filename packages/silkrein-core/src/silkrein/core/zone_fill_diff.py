@@ -39,6 +39,7 @@ from typing import Any
 
 import numpy as np
 
+from . import sexpr
 from .zone_refill import AREA_TOL_MM2, AREA_TOL_REL
 
 #: Largest point-to-outline distance (either direction) still read as filler jitter.
@@ -88,6 +89,37 @@ def read_zone_fills(board: Path | str) -> dict[str, dict[str, Any]]:
         key = uuid.group(1) if uuid else f"#{i}"
         zones[key] = {"net": _zone_net(head), "fills": _fill_islands(block)}
     return zones
+
+
+def _on_copper(names: list, copper: list[str]) -> list[str]:
+    """The copper layers a ``(layers …)`` list means, ``*.Cu`` and ``F&B.Cu`` spelled out."""
+    out: list[str] = []
+    for name in map(str, names):
+        out += (copper if name == "*.Cu" else ["F.Cu", "B.Cu"] if name == "F&B.Cu"
+                else [name] if name in copper else [])
+    return out
+
+
+def unfilled_zones(board: Path | str) -> list[dict[str, Any]]:
+    """``{"net", "layers"}`` per copper zone and the layers it has no stored fill on
+    (#849): a plot without a refill draws nothing there. A keep-out is not copper."""
+    doc = sexpr.loads(Path(board).read_text(encoding="utf-8", errors="replace"))
+    table = {row[1]: str(row[2]) for row in doc if sexpr.tag_of(row) == "net" and len(row) > 2}
+    copper = [str(row[1]) for row in (sexpr.first(doc, "layers") or [])[1:]
+              if len(row) > 2 and str(row[2]) in ("signal", "power", "mixed", "jumper")]
+    out = []
+    for zone in sexpr.find_all(doc, "zone"):
+        polys = sexpr.find_all(zone, "filled_polygon") + sexpr.find_all(zone, "fill_segments")
+        on = [sexpr.value_of(p, "layer") for p in polys]
+        if sexpr.first(zone, "keepout") or None in on:      # KiCad 5: a fill names no layer
+            continue
+        names = [n for tag in ("layer", "layers") for n in (sexpr.first(zone, tag) or [])[1:]]
+        empty = [n for n in _on_copper(names, copper) if n not in on]
+        if empty:
+            net = sexpr.value_of(zone, "net_name") or sexpr.value_of(zone, "net") or ""
+            out.append({"net": table.get(net, "") if isinstance(net, int) else str(net),
+                        "layers": empty})
+    return out
 
 
 def _area(islands: list[np.ndarray]) -> float:

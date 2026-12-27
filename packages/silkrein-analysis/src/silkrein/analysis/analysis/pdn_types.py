@@ -10,7 +10,7 @@ from silkrein.core.inputs import InputError, a_dict, as_number, number, refuse_u
 
 # --- input / output data model ---------------------------------------------
 
-_LOAD_KEYS = ("net", "source", "sinks", "rail_voltage_v", "max_drop_pct")
+_LOAD_KEYS = ("net", "source", "sinks", "rail_voltage_v", "max_drop_pct", "return_net")
 _LOAD = ("{'net': 'VOUT', 'source': {'ref': 'U1', 'pad': '5'}, "
          "'sinks': [{'ref': 'J2', 'pad': '1', 'current_a': 0.5}]}")
 _SINK = "{'ref': 'J2', 'pad': '1', 'current_a': 0.5}"
@@ -24,21 +24,24 @@ def rail_volts(value, what: str) -> float:
 
 @dataclass
 class PDNSink:
-    """Current sink on the net: `{ref}.{pad}` pulling ``current_a`` amps."""
+    """Current sink on the net: `{ref}.{pad}` pulling ``current_a`` amps, returned
+    through ``return_pad`` when the load names a return net."""
     ref: str
     pad: str
     current_a: float
+    return_pad: str = ""
 
     @classmethod
     def from_dict(cls, obj: dict, what: str) -> PDNSink:
         a_dict(obj, what, _SINK)
-        refuse_unknown(obj, ("ref", "pad", "current_a"), what)
+        refuse_unknown(obj, ("ref", "pad", "current_a", "return_pad"), what)
         if obj.get("ref") is None or obj.get("pad") is None:
             msg = f"{what} needs 'ref' and 'pad': the pad that draws the current"
             raise InputError(msg)
         return cls(ref=obj["ref"], pad=str(obj["pad"]), current_a=number(
             as_number(obj.get("current_a")), f"{what}.current_a", above=0, unit="A",
-            why="give the current the pad draws, in amps"))
+            why="give the current the pad draws, in amps"),
+            return_pad=str(obj.get("return_pad") or ""))
 
 
 @dataclass
@@ -47,8 +50,12 @@ class PDNLoad:
 
     ``source_ref`` / ``source_pad`` are optional. When empty, the analyzer
     auto-resolves the source from Phase 12a's regulator tree: the regulator
-    output pin that produces this rail, or (for external rails) the first
-    connector-ref (``J*``) pad on the rail.
+    output pin that produces this rail, the rail's pad of a converter's
+    inductor, or (for external rails) the first connector-ref (``J*``) pad on
+    the rail that is no sink.
+
+    ``return_net`` (#860) is the net the current goes back on: its drop then counts
+    against the budget too.
 
     ``rail_voltage_v`` ``None`` is "not stated": the analyzer reads it off the
     project or the net's name, and gives no verdict where neither says it (#845).
@@ -59,6 +66,8 @@ class PDNLoad:
     source_pad: str = ""
     rail_voltage_v: float | None = None
     max_drop_pct: float = 5.0
+    return_net: str = ""
+    source_return_pad: str = ""
 
     @classmethod
     def from_dict(cls, obj: dict, what: str = "load") -> PDNLoad:
@@ -70,7 +79,7 @@ class PDNLoad:
             msg = f"{what} needs a 'net', e.g. {_LOAD}"
             raise InputError(msg)
         source = a_dict(obj.get("source") or {}, f"{what}.source", "{'ref': 'U1', 'pad': '5'}")
-        refuse_unknown(source, ("ref", "pad"), f"{what}.source")
+        refuse_unknown(source, ("ref", "pad", "return_pad"), f"{what}.source")
         sinks = obj.get("sinks") or []
         if not isinstance(sinks, (list, tuple)):
             msg = f"{what}.sinks must be a list, e.g. [{_SINK}], got {sinks!r}"
@@ -84,6 +93,8 @@ class PDNLoad:
             rail_voltage_v=(None if volts is None
                             else rail_volts(as_number(volts), f"{what}.rail_voltage_v")),
             max_drop_pct=drop_pct(as_number(drop), f"{what}.max_drop_pct"),
+            return_net=str(obj.get("return_net") or ""),
+            source_return_pad=str(source.get("return_pad") or ""),
         )
 
 

@@ -82,7 +82,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     """Run ERC on the schematic and DRC on the PCB, and summarise the bring-up
     checks and the sheet's legibility.
 
-    ``project_path``: the .kicad_pro, .kicad_sch or .kicad_pcb.
+    ``project_path``: the project folder, or its .kicad_pro, .kicad_sch or .kicad_pcb.
 
     ``bring_up``: boot straps, boot sequence, power cycles, floating control
     pins, voltage mismatches; each with a ``status``, counts, up to 3 ``worst`` rows
@@ -112,6 +112,9 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     A board with no ``.kicad_pro`` is not graded: ``drc`` is ``{ok: false,
     error: "detached_board", reason}``. Make one with ``ensure_project_file``, or
     pass ``allow_builtin_rules=True`` to grade under KiCad's built-in rules.
+    A ``.kicad_dru`` KiCad does not load is refused too (``error:
+    "rules_file_not_loaded"``; ``reason`` has the line): KiCad drops the whole file in
+    silence. ``drc.design_rules.dru_warnings``: rules naming a net or class not on the board.
     ``design_records``: the project's index, if it has one.
     """
     # Distinguish "the path doesn't exist" from "the project has no schematic":
@@ -137,12 +140,12 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         erc = None
     # rules_from=pcb (SR-1202): grade the board where it lives — under whatever
     # .kicad_pro/.kicad_dru sit beside it; with none, refuse (SR-2410).
-    from silkrein.core.drc import DetachedBoardError, detached_board_result
+    from silkrein.core.drc import DesignRulesError, detached_board_result
     from silkrein.core.run_report import read_report
     try:
         drc = (_cli.drc(pcb, rules_from=pcb, allow_builtin_rules=allow_builtin_rules)
                if pcb else None)
-    except DetachedBoardError as exc:
+    except DesignRulesError as exc:
         drc = None
         drc_out = detached_board_result(pcb, exc)
     else:
@@ -179,7 +182,7 @@ def design_review(project_path: str, fab_profile: str | None = None,
     each check it could not run which call and input would unlock it.
 
     ``project_path``: the project folder, or its .kicad_pro / .kicad_sch /
-    .kicad_pcb. No other argument is needed to start.
+    .kicad_pcb. Nothing else is needed to start.
 
     ``checks``: a row per check, ``pass`` / ``findings`` (count, up to 3
     ``worst``) / ``partly_assessed`` / ``not_assessed`` / ``failed`` /
@@ -200,7 +203,7 @@ def design_review(project_path: str, fab_profile: str | None = None,
     ``unmatched`` lists names of no net), and ``inputs`` = {row: {arguments of
     the row's tool}} for thermal, pdn_drop, spice {benches: [{source,
     analysis, probes, limits: [{probe, figure | measured, at_least,
-    at_most}]}]}, length_match, pin_voltage, connector_protection, derating.
+    at_most}]}]}, length_match, pin_voltage, connector_protection, derating, ampacity.
     ``waivers`` = {row: {by, reason}}: a named person accepts what a row did
     not check. Only on the user's word. Findings, ERC and DRC take none.
 
@@ -260,6 +263,8 @@ def export(
     ``fab_profile`` (a ``list_fab_profiles`` key) that fab's floors.
     """
     kinds = kinds or ["gerbers", "drill", "step", "pcb_pdf", "bom", "netlist", "sch_pdf"]
+    if not Path(project_path).exists():
+        return {"ok": False, "reason": f"path does not exist: {project_path}"}
     sch, pcb = _resolve_sch_pcb(project_path)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)

@@ -130,6 +130,16 @@ is brittle, and what to revisit.
   would lower it and is not modelled.
   A track **arc** is read as its chord (shorter than the arc, and placed on the
   pour by where the chord runs).
+  **One net per solve: the ground return is not in the drop (#860).** Every report
+  says so in `not_included`. `load["return_net"]` on `analyze_pdn` solves the return
+  with the same currents and judges the budget on the loop. It takes each part's
+  largest pad on that net (an upper bound for a part with several) and leaves out
+  what other rails send through the same ground. `analyze_all_power_rails` and the
+  `design_review` row cannot solve it yet.
+- **`check_ampacity` never passes a pour (#860).** Under `loads` it grades the
+  hardest-worked straight cut across each pour island (between two mesh lines,
+  along x and y) and fails one over the budget. A neck between two mesh lines or at
+  an angle to them reads wider than it is, so no hot cut is `null`, not `true`.
   `analyze_ac_pdn`'s plane capacitance reads the same fills, and since #273
   only where the rail's copper faces return copper: each rail-pour layer is
   paired with the return pours above and below it, `A` is the overlap of the
@@ -1210,6 +1220,13 @@ is brittle, and what to revisit.
   from the copper whatever the nets are called, and fails a pair that is not
   coupled. Its Zdiff is the coupled part's at the median gap; the fan-outs are
   measured, not modelled. The limits are rules of thumb, not a standard's.
+- **An impedance verdict needs a poured plane, and covers every width (#861).**
+  `analyze_impedance` and the RF feed rule grade each (layer, width) with a run over
+  2 mm; shorter runs (4 mm of them in all) pass as pad escapes. A net with no pour on
+  the layer(s) its model takes as the plane reads `within_tolerance: None`. Any other
+  net's pour counts as that plane; ground drawn as tracks, pads or graphics does not,
+  and an inner trace needs a pour on both sides. A `coplanar_gaps` net needs the
+  plane below it too: the model is the grounded line's.
 - **`autoroute` does not couple pairs (#687).** Every engine routes the legs as
   ordinary nets; `uncoupled_pairs` + a warning name them. Run `route_diff_pairs`
   first with the class's `gap_mm` / `track_width_mm` (its own defaults read the
@@ -1218,9 +1235,14 @@ is brittle, and what to revisit.
 - **Reference-plane continuity is a post-route check, not a DRC rule (Phase 16 C).**
   KiCad has no native "trace over a continuous plane" constraint, so
   `pdn.analyze_reference_plane_continuity(pcb, signal_nets, reference_nets=("GND",))`
-  is a grader: it samples each signal trace and flags points with no reference
-  pour on a physically adjacent layer (off the pour edge / across a split / on a
-  layer with no adjacent plane). Run it on the *routed* board (like
+  is a grader: it cuts each signal trace exactly at the edges of the reference
+  pours on the physically adjacent layers (#862; it sampled every 0.5 mm before, so
+  a 0.3 mm split read as whole) and lists each gap over 0.01 mm: off the pour edge,
+  across a split, on a layer with no adjacent plane, and the clearance hole of a
+  via. `find_reference_plane_crossings`, the design review's row, reports splits
+  between pours and other nets' pours beside foreign tracks, and leaves the
+  clearance holes out. ⚠ A row of via holes that merge into one slot is reported
+  only where it parts the plane. Run it on the *routed* board (like
   `analyze_length_match`); it doesn't gate the router.
   ~~Coverage is an upper bound (outline, not fill)~~ → **fixed for filled boards
   (issue SR-712, `design/openems_712_filled_polygon_2026-08-01.md`)**: coverage is
@@ -2237,6 +2259,7 @@ finishes around A's copper, locked. Measured on the 11-board bench in
 - **`diff_boards` does not compare everything, and says so (#250).** Footprints, pad nets, tracks, arcs, vias, zones (settings, outline, fill), the outline and other `gr_*` drawings are compared. `not_compared` lists what is not: footprint silkscreen / courtyard / fab drawings and 3D models, pad mask / paste / thermal overrides, pad shapes of a part that changed side, via padstacks and tenting, locks. A differing top-level item outside the sections is only named in `other_changed` (`setup` covers the stackup); a KiCad re-save writes its defaults out, so it names `setup` with nothing edited.
 - **`diff_boards` pairs footprints by uuid, then by reference.** A footprint deleted and re-added under another reference has a new uuid, so it is `removed` + `added`, not `renamed`.
 - **`diff_gerbers_vs_pcb` reads Excellon drill files only (#282).** Holes are paired with drill hits by position, size, plating and layer pair; gerber-format (X2) drill files are not read, so such a bundle fails as having no drill file. With gerbonara installed, an Excellon file with trailing zeros suppressed is refused by gerbonara (decimal, the KiCad default, is fine).
+- **What the layers draw is compared with a second kicad-cli plot (#858).** The panel's own gerbers, extra layers (`F.Fab`), the job file and the PDFs are not compared; `not_compared` says so. A silkscreen that prints a date or uses an outline font is `not_compared` when it differs, because another day or computer draws it differently. A package plotted by another KiCad version is compared by drawn area, which needs gerbonara. The plot uses the project beside the board: with zones refilled at plot time, changed rules read as changed copper.
 - **`autoroute` does not route a placement with a pad short, a clearance violation between pads of two nets, a drilled pad in another part's courtyard or a pad off the board (#380).** `placement_preflight="auto"` is the default: such a board comes back `ok: false`, `error: "illegal_placement"`, `stage: "placement_preflight"` with the findings, before any router is built (~0.2 s). Limits: (1) **a courtyard overlap or a part in a keep-out is reported and routed** — reference boards tuck courtyards on purpose; `"refuse"` stops on those too; (2) **the check is geometric only** — KiCad's DRC is not run, so a rule only the DRC knows is not seen here; (3) **only the `autoroute` tool has it** — the library `autoroute()` and the other routing tools (`cooperative_route`, `route_with_intent`, …) do not check; (4) **a board routed with a stack or a short on purpose needs `placement_preflight="warn"`** (or `"off"`); (5) an unreadable board is `checked: false` and is never refused here.
 - **A placement plan is `build_pcb`'s plan, and its verdict is the placer's (#370).** `plan_placement` alone does not see what `build_project` adds on top — layout-recipe anchors, recipe keep-outs, placer overrides — and on a recipe build every part of its plan is elsewhere than the board (7 of 7 on `max38641`); pass `build_project_options` (`plan_project_placement`, #381) and the plan is the board. A board built from a plan with `placement_plan=` has the planned poses and copper, but the reference-silk de-overlap pass runs only with the placer, so a `Reference` text can sit at its default offset (3 texts on that recipe board, none on the four guard boards). Its `collisions` are the pairs KiCad DRC would report (26 of 26 against `check_placement` on 48 agent boards), but `check_placement` on the emitted board is still the legality authority: the plan knows catalog and library footprints the way the placer does, not the board file's drawn graphics. Only a DECLARED `decouples` cap past 3 mm warns; an undeclared bypass cap is measured to the nearest IC pin on its rail and listed in `measured`, because at 3 mm that measure flagged every board of the corpus. `edge_connector` and `keep_together` check declared intent only and no corpus spec declares either. `autoroute`'s preflight is geometric (no KiCad DRC) and by default only reports: hand-laid reference boards overlap courtyards on purpose.
 
@@ -3347,6 +3370,12 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 - Pin-function classification uses pintype as authoritative (corrects KiCad symbol name/pintype mismatches).
 - Three-pass annotation: name → pintype → regulator-output override (catches widespread symbol-library quirks where regulators' output pins are mistagged as `pintype=power_in`).
 - SCC-based chicken-and-egg detection works end-to-end; synthetic injection test confirms.
+  Since #865 a regulator's own input rail is no way out of a loop: an enable has to be
+  released from outside it. A loop that only a part of unclear role could start is `info`
+  with `confirmed: false`. The rail behind a buck's own inductor is the buck's; the output of
+  a boost behind an external diode, and a charger's battery net, still read as external.
+- Strap levels (#866) are judged only for the parts in `strap_levels._BOOT_LEVELS`; any other
+  strap is `undecided`. Option bytes and eFuses that override a strap are not on a schematic.
 - Mermaid emitters produce human-readable diagrams directly from the annotated graph.
 
 ### Phase 12a — Pull-up detection + diff-pair matching caveats
@@ -3393,6 +3422,15 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 - **A charger's charging current is not modelled**: its dissipation is never
   judged and its input current has to be stated. A part with several outputs gets
   no output-current or dissipation verdict.
+- **The feedback divider (#867) needs the reference voltage** from
+  `regulators.<ref>.v_ref` or a `feedback_voltage` row of the saved datasheet table;
+  without it only a broken divider (open pin, no leg to ground or to the output, a leg on
+  another rail) is a finding. Allowed: 5 % of the rail's voltage. The pin is found by name
+  (FB, VFB, ADJ, VSENSE); an output set by a SET or RSEL resistor, a strap or I2C is not
+  judged. A divider with an active part on it is `not_assessed`.
+- **A buck is budgeted on the rail behind its inductor (#867).** Its own VCC / VREG pin
+  is in `internal_supplies` when only capacitors and resistors are on it. A stated load
+  no row used is in `unused_loads`, which does not change `status`.
 - **Without `theta_ja_c_per_w` the package's typical value from the power
   synthesis table is used** (SOT-23-5, SOT-89, SOT-223, TO-252, TO-263, by
   footprint name) and the source says so; any other package is `not_assessed`.

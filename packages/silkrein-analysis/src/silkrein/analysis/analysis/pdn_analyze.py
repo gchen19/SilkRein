@@ -4,6 +4,7 @@ Split out of :mod:`pdn` (SR-1666); re-exported there.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 from typing import Optional
@@ -29,6 +30,8 @@ from .pdn_build import (
     track_current,
 )
 from .pdn_graph import _drop_floating_islands, _track_mm
+from .pdn_pour import pour_necks
+from .pdn_return import add_return
 from .pdn_solver import (
     _effective_resistances,
     _nodal_analysis,
@@ -38,6 +41,7 @@ from .pdn_types import (
     PDNLoad,
     drop_pct,
 )
+from .regulator_outputs import own_inductor_pads
 
 
 @reads_board_copper
@@ -69,7 +73,7 @@ def segment_currents(
 
     Requires an explicit ``source`` (no regulator-tree auto-resolution here).
     Returns ``{ok, net, total_current_a, segments: [{at_mm, layer, width_mm,
-    length_mm, current_a}], mesh, excluded_sinks, warnings}`` or a structured
+    length_mm, current_a}], pour_necks, mesh, excluded_sinks, warnings}`` or a structured
     ``{ok: False, error}``. ``excluded_sinks`` says which declared sinks the
     solve left out, so their current is in no segment.
     """
@@ -129,6 +133,8 @@ def segment_currents(
         "net": load.net,
         "total_current_a": sum(s.current_a for s in load.sinks),
         "segments": segments,
+        # the most loaded straight cut across each pour island (#860)
+        "pour_necks": pour_necks(rail, voltages),
         "mesh": mesh_report(rail),
         "excluded_sinks": excluded,
         "warnings": excluded + rail.warnings,
@@ -144,7 +150,9 @@ def sink_currents(rail: RailGraph, source_node, load: PDNLoad,
     warnings: list[str] = []
     for sink, pad in zip(load.sinks, sink_pads, strict=True):
         node = rail.node(pad)
-        if node is None:
+        if (sink.ref, sink.pad) == (load.source_ref, load.source_pad):
+            warnings.append(f"sink {_self_sink_reason(load)} — its current is excluded")
+        elif node is None:
             warnings.append(f"sink {sink.ref}.{sink.pad} unrouted — excluded")
         elif node not in reached:
             warnings.append(f"sink {sink.ref}.{sink.pad} has no connected path from "
@@ -167,7 +175,7 @@ def _project_companion_path(pcb_path: Path) -> Optional[Path]:
 
 
 def _auto_resolve_source(
-    pro_path: Path, rail_name: str,
+    pro_path: Path, rail_name: str, sinks: Iterable[tuple[str, str]] = (),
 ) -> Optional[tuple[str, str]]:
     """Pick a canonical source pad for ``rail_name`` from 12a's power-tree.
 
@@ -175,14 +183,19 @@ def _auto_resolve_source(
 
     1. Regulator output: if any regulator's power_out_pins include
        ``rail_name``, return ``(regulator_ref, pin_number)``.
-    2. External source: first connector-prefix (``J*``) pad on the rail.
-    3. Battery source: first ``BT*`` pad on the rail.
+    2. Switching rail: the rail's pad of an inductor on a regulator's switching
+       pin (#851). No regulator pin is on such a rail.
+    3. External source: first connector-prefix (``J*``) pad on the rail.
+    4. Battery source: first ``BT*`` pad on the rail.
+
+    ``sinks`` are the ``(ref, pad)`` the caller named as loads: such a pad is never
+    the source, nor is another pad of a connector or battery named there.
 
     Returns ``None`` when none of the above match — caller must fall back
     to the explicit ``source_ref``/``source_pad`` in the ``PDNLoad``, or
     surface an error.
 
-    Deliberately avoids pads on passives (R, C, L) and ICs marked as
+    Deliberately avoids pads on other passives (R, C, L) and ICs marked as
     consumers (power_in pins) — those are sinks, not sources.
     """
     # Lazy import to keep the pdn module standalone-importable.
@@ -201,19 +214,72 @@ def _auto_resolve_source(
     tree = build_power_tree(graph)
 
     # Match rail name both with and without the hierarchical "/" prefix.
+    loads = set(sinks)
+    load_refs = {ref for ref, _pad in loads}
     candidates = {rail_name, rail_name.lstrip("/"), f"/{rail_name.lstrip('/')}"}
 
     for reg in tree["regulators"]:
         for out in reg.get("power_out_pins", []):
-            if out.get("net_name") in candidates:
-                return (reg["ref"], str(out["pin"]))
+            pad = (reg["ref"], str(out["pin"]))
+            if out.get("net_name") in candidates and pad not in loads:
+                return pad
+
+    for reg in tree["regulators"]:
+        if reg["kind_guess"] == "boost":
+            continue        # its inductor is on its input
+        for coil, pad, net in own_inductor_pads(graph, reg["ref"]):
+            if net in candidates and (coil, pad) not in loads:
+                return (coil, pad)
 
     # External / top-level rail — look for connector or battery pads.
     for prefix in ("J", "BT"):
         for node in graph.nodes_on(rail_name):
-            if node["ref"].startswith(prefix):
+            if node["ref"].startswith(prefix) and node["ref"] not in load_refs:
                 return (node["ref"], str(node["pin"]))
     return None
+
+
+def _no_source_error(load: PDNLoad) -> str:
+    """Why no source was found for ``load``, and what to pass."""
+    named = [f"{s.ref}.{s.pad}" for s in load.sinks if s.ref.startswith(("J", "BT"))]
+    if named:
+        return (f"rail {load.net!r}: no source given, and the only connector or battery "
+                f"found on it ({', '.join(named)}) is the load you named, so nothing was "
+                f"measured. Pass source: {{ref, pad}}, the pad the rail starts at (for a "
+                f"converter, its inductor's output pad).")
+    return (f"source omitted and auto-resolution failed — no regulator "
+            f"output, connector pad, or battery pad found on net "
+            f"{load.net!r}. Either provide {{source: {{ref, pad}}}} "
+            f"explicitly, or check that a sibling .kicad_pro / "
+            f".kicad_sch exists so 12a can walk the power tree.")
+
+
+def _self_sink_reason(load: PDNLoad) -> str:
+    return (f"{load.source_ref}.{load.source_pad} is the source of {load.net!r} too: from a "
+            f"pad to itself no copper is measured")
+
+
+def _without_self_sinks(report: dict, load: PDNLoad) -> dict:
+    """``report`` with each sink that is the source pad itself taken out of the verdict
+    (#851): its 0.0 mV says nothing about the rail. ``within_budget`` is then null, the
+    sink is in ``not_checked`` and it is never ``worst``."""
+    source = (load.source_ref, load.source_pad)
+    own = [p for p in report["paths"]
+           if p.get("reachable") and (p["sink"]["ref"], p["sink"]["pad"]) == source]
+    if not own:
+        return report
+    why = _self_sink_reason(load)
+    for path in own:
+        path.update(within_budget=None, warning=why)
+    report["not_checked"] = [
+        *report.get("not_checked", []), {"net": load.net, "why": why}]
+    report["warnings"].append(why)
+    judged = [p for p in report["paths"] if p.get("reachable") and p not in own]
+    worst = max(judged, key=lambda p: p["voltage_drop_mv"], default=None)
+    report["worst"] = worst and {**worst["sink"], **{
+        k: worst[k] for k in ("voltage_drop_mv", "within_budget")}}
+    report["all_within_budget"] = roll_up((report["all_within_budget"], None))
+    return report
 
 
 # --- main entry point ------------------------------------------------------
@@ -328,6 +394,15 @@ def analyze_pdn(
     per-sink resistances/drops reflect the converged temperature. Higher total
     current ⇒ higher converged temperature.
 
+    **The return (#860).** One net is solved, so the drop in the ground return is
+    not in the figure: ``not_included`` says so. ``load["return_net"]`` (or the same
+    key of ``discover``) solves it too, each sink's current going back from its own
+    pad on that net to the source's (``return_pad`` on a sink or on ``source``
+    names the pad; else the part's largest). Each sink then has ``return_drop_mv``
+    and ``loop_drop_mv``, the budget is judged on the loop, and ``return_path`` has
+    the return's own report. Current other rails send through the same ground is
+    not in it.
+
     ``discover`` (opt-in, SR-653) replaces the explicit ``load`` with rail-sink
     **auto-discovery**: give it a net pattern and a current and it finds the
     rail's load pads itself. Use it when the caller does not know the board —
@@ -402,19 +477,10 @@ def analyze_pdn(
     auto_resolved = False
     if not load.source_ref:
         pro = _project_companion_path(Path(pcb_path))
-        resolved = _auto_resolve_source(pro, load.net) if pro else None
+        resolved = _auto_resolve_source(
+            pro, load.net, [(s.ref, s.pad) for s in load.sinks]) if pro else None
         if resolved is None:
-            return {
-                "ok": False,
-                "net": load.net,
-                "error": (
-                    f"source omitted and auto-resolution failed — no regulator "
-                    f"output, connector pad, or battery pad found on net "
-                    f"{load.net!r}. Either provide {{source: {{ref, pad}}}} "
-                    f"explicitly, or check that a sibling .kicad_pro / "
-                    f".kicad_sch exists so 12a can walk the power tree."
-                ),
-            }
+            return {"ok": False, "net": load.net, "error": _no_source_error(load)}
         load.source_ref, load.source_pad = resolved
         auto_resolved = True
 
@@ -469,13 +535,18 @@ def analyze_pdn(
         if relief:
             entry["thermal_relief"] = relief
 
-    return _pdn_report(
+    report = _without_self_sinks(_pdn_report(
         paths_report=paths_report, load=load, auto_resolved=auto_resolved,
         budget_drop_v=budget_drop_v, copper_thickness_m=copper_thickness_m,
         via_resistance_ohm=via_resistance_ohm, total_current=total_current, rail=rail,
         source_pad=source_pad, coupled=coupled, warnings=warnings,
         voltage_source=voltage_source
-    )
+    ), load)
+    return add_return(report, load, pcb, lambda back: analyze_pdn(
+        pcb_path, back, copper_thickness_m=copper_thickness_m,
+        via_resistance_ohm=via_resistance_ohm, include_zones=include_zones,
+        zone_resolution_mm=zone_resolution_mm, coupled=coupled,
+        check_convergence=check_convergence, temp_c=temp_c))
 
 
 def _pdn_discover(
@@ -507,9 +578,10 @@ def _pdn_discover(
             "pass either load= (explicit sinks) or discover= "
             "(auto-discovery), not both")}
     from .pdn_sinks import discover_rail_sinks
-    inputs.check_discover(discover)
+    inputs.check_discover(discover, extra=("return_net",))
     spec = dict(discover)
     pattern = spec.pop("net_pattern", None)
+    return_net = spec.pop("return_net", None)
     if not pattern:
         return {"ok": False, "error": (
             "discover= needs a 'net_pattern' — the rail to find sinks on")}
@@ -529,7 +601,7 @@ def _pdn_discover(
         return {"ok": False, "discovery": found, "error": found["error"]}
     rail = found["rails"][0]
     result = analyze_pdn(
-        pcb_path, rail["load"],
+        pcb_path, {**rail["load"], "return_net": return_net} if return_net else rail["load"],
         copper_thickness_m=copper_thickness_m,
         via_resistance_ohm=via_resistance_ohm,
         include_zones=include_zones,
@@ -1062,7 +1134,11 @@ def analyze_all_power_rails(
         "rails": [<analyze_pdn result>, ...],
         "all_within_budget": bool,
         "worst": {"net", "ref", "pad", "voltage_drop_mv"} | None,
+        "not_included": ["ground return"],
       }
+
+    ``not_included`` (#860): each rail is judged on its own copper, not on the drop
+    of its current on the way back. ``analyze_pdn`` solves that for one rail.
 
     Failing rails appear with ``ok: False`` in the list; the top-level
     ``ok`` stays True as long as the batch call itself ran — individual
@@ -1158,6 +1234,7 @@ def analyze_all_power_rails(
         "not_checked": not_checked,
         "worst": worst_overall,
         "warnings": warnings,
+        "not_included": sorted({x for r in per_rail for x in r.get("not_included", ())}),
     }
     if discovery:
         out["discovery"] = discovery

@@ -1704,7 +1704,8 @@ Separate placement-adjacent pieces:
 - `dft.py` (1,016 lines) handles `dft_coverage`, `plan_test_points` and `insert_test_points`.
 - `assembly_review.validate_against_fab` wraps the core validator and adds stencil and test
   coverage (SR-3087).
-- `orientation_audit` and `orientation_silk` check polarity marks.
+- `orientation_audit` and `orientation_silk` check polarity marks; `orientation_position` checks
+  that the mark is at pin 1 or the cathode.
 
 **E. Schematic↔board sync.**
 - `schematic_parity_sync.py` (SR-1797) is the build's own tail. It copies symbol fields onto the
@@ -1923,9 +1924,12 @@ It runs stages in this order:
   approximate copper area, and a drill histogram. It uses gerbonara, or a header-only stdlib
   fallback marked `degraded: true`.
 - `diff_gerbers_vs_pcb` checks the copper-layer set, outline against Edge.Cuts, the drill
-  count per plating and size, each hole's position (`F/drill_positions.py`) and the manifest SHA
+  count per plating and size, each hole's position (`F/drill_positions.py`), what every
+  layer draws against a second plot of the board (`F/gerber_content.py`) and the manifest SHA
   cross-check.
-- `render_gerbers` writes PNGs under `renders/gerber/<date>/<label>/` and has no fallback.
+- `fab_completeness.check_fab_package` (`design_review`'s `fab_package` row) adds the BOMs and the
+  placement file against the current design (`F/fab_package_parts.py`).
+- `render_gerbers` writes PNGs under `renders/gerber/<date>/<label>/` beside the fab package and has no fallback.
 
 **C. Copper.**
 - `copper_balance.copper_balance_report` (SR-2594) rasterizes each layer's copper on a grid

@@ -16,7 +16,10 @@ from pathlib import Path
 import pytest
 from silkrein.core import inputs as shared
 from silkrein.server import design_review as table
-from silkrein.server import server  # noqa: F401  (registers the tools)
+from silkrein.server import (
+    review_entry,  # noqa: F401  (adds its rows to the table)
+    server,  # noqa: F401  (registers the tools)
+)
 from silkrein.server.mcp_app import mcp
 
 from kicad_mcp.authoring import build_pcb
@@ -364,6 +367,37 @@ def test_the_review_takes_the_tools_word_for_the_voltage(review):
     assert not hasattr(design_review_rows, "_voltage_is_a_guess")
 
 
+def test_a_return_does_not_give_a_verdict_the_rail_did_not_have(tmp_path):
+    """A named return is judged on the loop (#860), but a rail of unknown voltage (#845)
+    or a load that is its own source (#851) still has nothing to be judged by."""
+    def track(net, y):
+        return (f'(segment (start 5 {y}) (end 55 {y}) (width 1) (layer "F.Cu") (net {net}))\n')
+
+    def part(ref, x):
+        pads = "".join(f'(pad "{n}" smd rect (at 0 {dy}) (size 2 2) (layers "F.Cu") '
+                       f'(net {n} "{net}"))' for n, dy, net in ((1, 0, "RAIL"), (2, 5, "GND")))
+        return (f'(footprint "t:{ref}" (layer "F.Cu") (at {x} 20) (property "Reference" "{ref}" '
+                f'(at 0 -2 0) (layer "F.SilkS")) (attr smd) {pads})')
+    pcb = _board(tmp_path / "loop.kicad_pcb", "RAIL", "")
+    text = Path(pcb).read_text()
+    Path(pcb).write_text(text[:text.index("(footprint")] + part("J1", 5) + part("U1", 55)
+                         + track(1, 20) + track(2, 25) + text[text.index("(gr_rect"):])
+    load = {"net": "RAIL", "source": {"ref": "J1", "pad": "1"}, "return_net": "GND",
+            "sinks": [{"ref": "U1", "pad": "1", "current_a": 1}]}
+    known = call("analyze_pdn_tool", pcb_path=pcb, load={**load, "rail_voltage_v": 5})
+    assert known["all_within_budget"] is True and known["worst"]["return_drop_mv"] > 0
+    got = call("analyze_pdn_tool", pcb_path=pcb, load=load)
+    assert got["ok"] is True and got["all_within_budget"] is None
+    assert got["worst"]["loop_drop_mv"] == known["worst"]["loop_drop_mv"]
+    assert [n["net"] for n in got["not_checked"]] == ["RAIL"]
+    assert not any("rail 'GND'" in w for w in got["warnings"])
+    own = call("analyze_pdn_tool", pcb_path=pcb, load={
+        **load, "rail_voltage_v": 5, "sinks": [{"ref": "J1", "pad": "1", "current_a": 1}]})
+    assert own["all_within_budget"] is None and own["worst"] is None
+    refused(call("analyze_all_power_rails_tool", pcb_path=pcb, discover={
+        "net_pattern": "RAIL", "total_current_a": 1, "return_net": "GND"}), "return_net")
+
+
 # --- AN-17: a geometry the board already declares -----------------------------------
 
 @pytest.mark.parametrize("kw, says", [
@@ -408,13 +442,15 @@ def test_the_valid_geometry_is_still_solved(line, bare_line):
 
 # --- AN-18: the sample step ---------------------------------------------------------
 
-@pytest.mark.parametrize("step", [0, -1, NAN, 1e-6, 500])
+@pytest.mark.parametrize("step", [0, -1, NAN])
 def test_a_sample_step_that_never_ends_is_refused_at_once(line, step):
     began = time.monotonic()
     refused(call("analyze_reference_plane_continuity_tool", pcb_path=line, signal_nets=["SIG"],
                  sample_step_mm=step), "sample_step_mm")
     refused(call("check_rf_structure_layout_tool", pcb_path=line, f_max_hz=2.4e9, nets=["SIG"],
                  sample_step_mm=step), "sample_step_mm")
+    refused(call("check_rf_structure_layout_tool", pcb_path=line, f_max_hz=2.4e9, nets=["SIG"],
+                 perimeter_step_mm=step), "perimeter_step_mm")
     assert time.monotonic() - began < 1.0
 
 

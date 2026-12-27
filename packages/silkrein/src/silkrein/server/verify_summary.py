@@ -135,9 +135,18 @@ def _straps(b: _Board) -> dict:
         return _not_assessed("no boot-strap pin recognised by name; if there is an MCU, "
                              "check its straps against the datasheet")
     rows = [_pick(v, "kind", "ref", "pinfunction", "net", "member")
-            for v in rep["violations"]]
-    return _verdict(rep["violation_count"], rows, strap_pins=len(rep["straps"]),
-                    parts=sorted({s["ref"] for s in rep["straps"]})[:_ROW_NAMES])
+            for v in sorted(rep["violations"], key=lambda v: v["severity"] != "error")]
+    out = _verdict(rep["violation_count"], rows, strap_pins=len(rep["straps"]),
+                   parts=sorted({s["ref"] for s in rep["straps"]})[:_ROW_NAMES])
+    if unsure := [s for s in rep["straps"] if s["status"] == "undecided"]:
+        out["undecided"] = len(unsure)
+        out["undecided_pins"] = [f"{s['ref']}.{s['pin']} {s['pinfunction']}"
+                                 for s in unsure][:_ROW_NAMES]
+        out["reason"] = (f"{len(unsure)} boot strap(s) whose level or boot mode could not "
+                         "be judged: check them against the datasheet")
+        if out["status"] == NO_FINDINGS:
+            out["status"] = PARTLY
+    return out
 
 
 def _with_open_pins(out: dict, rep: dict) -> dict:
@@ -172,10 +181,17 @@ def _power_cycles(b: _Board) -> dict:
     if not b.has_dependency():
         return _not_assessed(_NO_DEPENDENCY)
     rep = check_power_cycles(b.graph, b.causality)
-    rows = [{"members": c["cycle"][:_ROW_NAMES], "size": c["size"]}
+    rows = [{"members": c["cycle"][:_ROW_NAMES], "size": c["size"], "reason": c["reason"]}
             for c in sorted(rep["critical"], key=lambda c: -c["size"])]
-    return _verdict(len(rep["critical"]), rows, regulators=len(b.power["regulators"]),
-                    with_external_entry=len(rep["info"]))
+    out = _verdict(len(rep["critical"]), rows, regulators=len(b.power["regulators"]),
+                   with_external_entry=len(rep["info"]))
+    if unsure := [c["cycle"] for c in rep["info"] if not c["confirmed"]]:
+        out["undecided"] = len(unsure)
+        out["reason"] = ("whether these loops can start is not on the schematic: "
+                         + "; ".join(", ".join(c[:_ROW_NAMES]) for c in unsure[:_ROW_NAMES]))
+        if out["status"] == NO_FINDINGS:
+            out["status"] = PARTLY
+    return out
 
 
 def _floating(b: _Board) -> dict:

@@ -387,7 +387,7 @@ def test_a_clean_fully_supplied_project_passes(clean_project):
     no_input = _review(clean_project, waivers=_NOTHING_THERE)
     assert no_input["verdict"] == "incomplete"
     assert set(no_input["not_assessed"]) == {
-        "thermal", "pdn_drop", "spice", "connector_protection"}
+        "thermal", "pdn_drop", "ampacity", "spice", "connector_protection"}
 
 
 @needs_kicad
