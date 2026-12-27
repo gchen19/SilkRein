@@ -49,14 +49,15 @@ PAIRS = [
     ("RS485_1_A", "RS485_1_B"), ("MDI[0]+", "MDI[0]-"),
     # what USB parts call their data lines, a CH340's under KiCad's own net name
     ("Net-(U1-UD+)", "Net-(U1-UD-)"), ("DD+", "DD-"), ("USBD+", "USBD-"), ("HSD+", "HSD-"),
-    ("1D+", "1D-"),
+    ("1D+", "1D-"), ("HHSDPA", "HHSDMA"), ("DPU", "DMU"),
+    ("Net-(U1-PGA0_DP{slash}ADC0_DP0)", "Net-(U1-PGA0_DM{slash}ADC0_DM0)"),
 ]
 NOT_PAIRS = [
     ("MOSI", "MISO"), ("EN_P", "EN_N"), ("U1_EN_P", "U1_EN_N"), ("BUS_A", "BUS_B"),
     ("LVDS_TX_P", "LVDS_RX_N"), ("USB_DP", "USB_DN_CONN"), ("/a/USB_DP", "/b/USB_DN"),
     ("LED+", "LED-"), ("LOAD+", "LOAD-"), ("VDD+", "VDD-"), ("VREFSD+", "VREFSD-"),
     ("BAT+", "BAT-"), ("C1+", "C1-"), ("+12", "-12"), ("VPOS", "VNEG"), ("VDDP", "VDDN"),
-    ("GATE_H", "GATE_L"), ("SCAN_H", "SCAN_L"), ("VIP", "VIN"),
+    ("GATE_H", "GATE_L"), ("SCAN_H", "SCAN_L"), ("VIP", "VIN"), ("DPA", "DMA"),
     ("IO1_P2", "IO1_N2"),
 ]
 
