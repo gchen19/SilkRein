@@ -818,6 +818,10 @@ def _cautions(pb: _Problem, slots: tuple, parts: tuple, row: dict) -> list[str]:
     if fitted and loss > _LOSS_WARN_DB:
         out.append(f"the parts burn {loss:g} dB: the antenna's resistance is too far from "
                    f"{pb.rig.z0_ohm:g} ohm for these inductors")
+    held = row["tolerance"]["yield_at_bar"]
+    if fitted and row["meets_bar"] and held < 0.9:
+        out.append(f"only {held * 100:.0f} % of boards hold {pb.bar_db:g} dB with these part "
+                   "tolerances")
     return out
 
 
@@ -834,9 +838,6 @@ def _tune(pb: _Problem, layouts: tuple, parts: list, penalty: float, tol: dict, 
     limits = _limits(pb)
     verdict, notes = _verdict(best, bypass, limits, pb.bar_db, pick["n_parts"])
     warnings += notes
-    if pick["n_parts"] and best["meets_bar"] and best["tolerance"]["yield_at_bar"] < 0.9:
-        warnings.append(f"only {best['tolerance']['yield_at_bar'] * 100:.0f} % of boards hold "
-                        f"{pb.bar_db:g} dB with these part tolerances")
     return {"verdict": verdict, "best": best,
             "improvement_db": _r(best["delivered_worst_db"] - bypass["delivered_worst_db"], 3),
             "bare": pb.grade((), ()), "bypass": bypass, "by_part_count": _by_count(nets),

@@ -414,11 +414,15 @@ def compare_antenna_match(
         buy.update(pools.about, options=_buyable(case, pools, ask),
                    values_tried=len(pools.closest))
         warnings += [f"catalogue: {p}" for p in pools.about["problems"]]
+    else:
+        warnings.append(f"no part in stock was looked at: {why_not}")
     own = _own_set(case, mine, pools, asked, ask) if mine else None
     rows = [(f"buyable: {', '.join(o['chosen_for'])}", o) for o in buy["options"]]
     if own and own["ok"]:
         rows.append(("your parts", own))
     if not rows:
+        warnings.append("the verdict is of typical parts, values only: no part that can be "
+                        "ordered was graded")
         rows = [("typical parts (values only)",
                  _shown(case.pb, typical, ask["tol"], ask["seed"], n_boards))]
     for _name, row in rows:

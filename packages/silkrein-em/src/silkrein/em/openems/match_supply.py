@@ -305,8 +305,9 @@ def _priced(parts: list) -> bool:
 
 
 def _loading(rows: list) -> float:
+    """The fee of every part not known to be free of it: an unknown type counts."""
     return EXTENDED_FEEDER_FEE_USD * sum(
-        row["library_type"] == "extended" and not row["preferred"] for row in rows)
+        row["library_type"] != "basic" and not row["preferred"] for row in rows)
 
 
 def bill(parts: list, boards: int) -> dict:

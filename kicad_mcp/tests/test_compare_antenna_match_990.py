@@ -162,9 +162,13 @@ def test_a_shop_that_does_not_answer_leaves_the_rest_standing(shop):
     out = compare(own_parts=[{"value": "3.3nH"}])
     assert out["ok"] and not out["buyable"]["ok"] and "unreachable" in out["buyable"]["error"]
     assert out["own"]["ok"] and out["ideal"]["meets_bar"]
+    assert any("no part in stock was looked at" in w for w in out["warnings"])
+    assert not any("values only" in w for w in out["warnings"])
     alone = compare(suppliers=[])
     assert alone["buyable"]["options"] == [] and "not in suppliers" in alone["buyable"]["error"]
     assert alone["typical"]["values"] and len(alone["comparison"]) == 2
+    assert any("not in suppliers" in w for w in alone["warnings"])
+    assert any("values only" in w for w in alone["warnings"])
     assert alone["typical"]["values"] == tune_antenna_match(
         ANT, BLE, topology="pi", stack=STACK)["best"]["values"]
 
@@ -400,6 +404,25 @@ def test_the_minimum_quantity_counts_in_the_choice():
     assert ms.order_cost(few, 2) == pytest.approx((0.30 + 3) / 2)
     assert ms.order_cost(few, 2) < ms.order_cost(many, 2)
     assert ms.order_cost(few, 100) > ms.order_cost(many, 100)
+
+
+@pytest.mark.parametrize(("kind", "fee"), [("extended", 3.0), (None, 3.0), ("basic", 0.0)])
+def test_a_part_of_unknown_type_is_not_taken_for_free_of_the_loading_fee(kind, fee):
+    row = {"lcsc": "C1", "library_type": kind, "preferred": False, "assembly_moq": 1,
+           "price_tiers": [{"qty_from": 1, "qty_to": None, "unit_price": 0.01}]}
+    part = mt.make_part("L", 2e-9)._replace(
+        data=mpd.PartData("L", 2e-9, "typical", "", None, row=row))
+    assert ms.bill([part], 10)["loading_fee_usd_per_order"] == fee
+    assert ms.order_cost([part], 10) == pytest.approx(0.01 + fee / 10)
+
+
+def test_a_match_few_boards_hold_is_said(shop):
+    shop(catalogue())
+    s11 = compare()["buyable"]["options"][0]["s11_worst_db"]
+    out = compare(bar_db=round(s11 + 0.02, 2))
+    lead = out["buyable"]["options"][0]
+    assert lead["meets_bar"] and lead["tolerance"]["yield_at_bar"] < 0.9, lead
+    assert any("of boards hold" in w and w.startswith("only") for w in out["warnings"])
 
 
 def test_a_supplier_that_fails_once_was_asked(shop, monkeypatch):

@@ -19,6 +19,7 @@ from pathlib import Path
 
 from .jlc_catalog import (
     _cache_root,
+    _maybe_int,
     _normalize_hit,
     _open_session,
     _post_search,
@@ -146,7 +147,11 @@ class JlcSeries:
                 break
             rows = [h for h in info.get("list") or [] if isinstance(h, Mapping)]
             hits += rows
-            total = int(info.get("total") or 0)
+            stated = _maybe_int(info.get("total"))
+            if rows and stated is None:
+                error = "JLCPCB's catalogue did not say how many rows there are: some may be missing"
+                break
+            total = stated or 0
             if not rows or len(hits) >= total:
                 break
         if error is None and len(hits) >= total:

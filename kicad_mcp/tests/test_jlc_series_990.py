@@ -118,6 +118,18 @@ def test_a_series_cut_off_is_used_named_and_not_kept(tmp_path):
     assert "unreachable" in got["error"] and not list(tmp_path.iterdir())
 
 
+def test_rows_without_a_total_are_not_taken_for_the_whole_series(tmp_path):
+    pages = Pages([hit(f"LQW15AN{n // 10}N{n % 10}B00D") for n in range(10, 100)] * 2)
+
+    def untold(body):
+        got = pages(body)
+        del got["data"]["componentPageInfo"]["total"]
+        return got
+    got = series(tmp_path, untold).search("LQW15AN")
+    assert got["ok"] and not got["complete"] and len(got["rows"]) == 100
+    assert "how many rows" in got["error"] and not list(tmp_path.iterdir())
+
+
 @pytest.mark.parametrize("answer", [None, {}, {"data": None}, {"data": {"componentPageInfo": 3}},
                                     {"data": {"componentPageInfo": {"list": "x"}}}])
 def test_an_answer_it_cannot_read_is_an_error_not_an_empty_series(tmp_path, answer):
