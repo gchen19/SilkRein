@@ -120,6 +120,8 @@ def test_the_reason_names_what_was_passed_over():
 @pytest.mark.parametrize(("pos", "neg", "usb"), [
     ("USB_DP", "USB_DN", True), ("USB_D+", "USB_D-", True), ("DP", "DM", True),
     ("Net-(U6-DP1)", "Net-(U6-DM1)", True), ("PCIE_TX_DP", "PCIE_TX_DN", False),
+    ("DP", "DN", True), ("Net-(J1-D+-PadA6)", "Net-(J1-D--PadA7)", True),
+    ("DP1.TX0+", "DP1.TX0-", False), ("DPHY0.D0_P", "DPHY0.D0_N", False),
     ("ETH_TRD+", "ETH_TRD-", False), ("LVDS_TX_P", "LVDS_TX_N", False),
     ("CANH", "CANL", False)])
 def test_a_pcie_pair_does_not_get_the_usb_impedance(pos, neg, usb):

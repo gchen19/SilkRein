@@ -289,6 +289,10 @@ _OTHER_INTERFACE = re.compile(
 def _looks_like_usb(name_a: str, name_b: str) -> bool:
     """True if the diff-pair name pair hints at USB (as opposed to LVDS etc.)."""
     both = f"{name_a}|{name_b}".upper()
-    if "USB" not in both and _OTHER_INTERFACE.search(both):
-        return False
+    if "USB" not in both:
+        # The token has to be where the names differ: ``DP1.TX0+`` is a DisplayPort lane.
+        pairs = enumerate(zip(name_a.upper(), name_b.upper(), strict=False))
+        at = next((i for i, (a, b) in pairs if a != b), 0)
+        legs = {name.upper()[max(at - 1, 0):at + 1] for name in (name_a, name_b)}
+        return not _OTHER_INTERFACE.search(both) and not legs.isdisjoint(_USB_POLARITY_TOKENS)
     return any(tok.upper() in both for tok in _USB_POLARITY_TOKENS)
