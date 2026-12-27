@@ -140,10 +140,10 @@ def test_the_synthesizers_s2p_is_the_real_parts_curve_when_parts_were_given():
 
 
 @pytest.mark.parametrize(("extra", "says"), [
-    ({"freqency": 1}, "unknown request key.*freqency"),
-    ({"load": {"r": 20, "im": 5}}, "unknown load key.*im"),
-    ({"components": {"ql": 30}}, "unknown components key.*ql"),
-    ({"e_series": {"C": "E12"}}, "unknown e_series key.*C"),
+    ({"freqency": 1}, "request: unknown key.*freqency.*did you mean 'frequency_hz'"),
+    ({"load": {"r": 20, "im": 5}}, "load: unknown key.*im"),
+    ({"components": {"ql": 30}}, "components: unknown key.*ql"),
+    ({"e_series": {"C": "E12"}}, "e_series: unknown key.*C"),
 ])
 def test_the_synthesizer_refuses_unknown_keys(extra, says):
     with pytest.raises(ValueError, match=says):
