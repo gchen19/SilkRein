@@ -2,7 +2,6 @@
 
 # Nothing but the antenna feed may enter the ANTENNA_KEEPOUT area: a PCB
 # antenna needs the ground plane and all foreign copper to stop short of it.
-(rule "antenna_area_clear"
-	(condition "A.insideArea('ANTENNA_KEEPOUT') && !(A.NetName == 'RF_ANT')")
-	(constraint disallow track via zone)
-)
+(rule "ko_ANTENNA_KEEPOUT"
+	(condition "A.insideArea('ANTENNA_KEEPOUT') && A.NetName != 'RF_ANT'")
+	(constraint disallow track via zone))
