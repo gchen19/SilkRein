@@ -505,16 +505,26 @@ def test_a_text_of_a_part_is_that_part():
         assert acc._part_of(words) == "TP 1", words
 
 
-def test_a_list_that_kicad_cuts_off_is_held_to_its_total():
-    """DRC names 199 errors of a kind and not always the same ones."""
-    def bridges(**row):
-        return {"solder_mask_bridge": row}
-    one, two = bridges(U1=150, U2=49), bridges(U1=49, U2=150)
-    assert not acc.more_errors(one, two) and not acc.more_errors(two, one)
-    assert acc.more_errors(one, bridges(U1=150)) == {
+def test_a_list_that_kicad_cuts_off_is_held_to_its_total(tmp_path):
+    """DRC names 199 errors of a kind and not always the same ones. Some are not the
+    placement's, and those must not hide that the list was cut off."""
+    def bridges(u1, u2, drawn=0):
+        found = [_violation("solder_mask_bridge", (f"Pad {n} [A] of {ref} on F.Cu", f"{ref}{n}"))
+                 for ref, count in (("U1", u1), ("U2", u2)) for n in range(count)]
+        found += [_violation("solder_mask_bridge", ("Rectangle on F.Mask", f"d{n}"))
+                  for n in range(drawn)]
+        return acc.placement_errors(found, tmp_path / "none.kicad_pcb", routed=False)
+
+    one, two = bridges(150, 48, drawn=1), bridges(48, 150, drawn=1)
+    assert one == two == {"solder_mask_bridge": {"any parts": 199}}
+    assert not acc.more_errors(one, two)
+    assert acc.more_errors(one, bridges(150, 0)) == {
         ("solder_mask_bridge", "any parts"): (150, 199)}
+    assert not acc.more_errors(bridges(150, 0), one)
     # one less is a whole list, and other kinds are held to theirs
-    assert acc.more_errors(bridges(U1=149, U2=49), bridges(U1=150, U2=48))
+    whole = bridges(149, 48, drawn=1)
+    assert whole == {"solder_mask_bridge": {"U1": 149, "U2": 48}}
+    assert acc.more_errors(whole, bridges(150, 47, drawn=1))
     short = {"shorting_items": {"R1 / R2": 1}}
     assert set(acc.more_errors({**one, **short}, two)) == {("shorting_items", "R1 / R2")}
 

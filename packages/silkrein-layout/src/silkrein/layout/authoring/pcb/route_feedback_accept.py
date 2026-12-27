@@ -41,6 +41,7 @@ import contextlib
 import json
 import re
 import sys
+from collections import Counter
 from collections.abc import Collection
 from pathlib import Path
 from typing import Any
@@ -63,6 +64,8 @@ _TEXT_OF = re.compile(r"^(?!Reference )(?:.* field|Footprint text) of ")
 _AND = " / "
 #: kicad-cli (10.0.9) lists no more errors of a kind than this, and not the same ones each run.
 _LISTED = 199
+#: Stands for the parts in the errors of a kind whose list was cut off there.
+_ANY = "any parts"
 
 #: Errors by kind and by who is in them: ``{"clearance": {"R1 / U1": 2}}``.
 Errors = dict[str, dict[str, int]]
@@ -93,7 +96,7 @@ def census(routed: Path, rules_from: Path, cli=None) -> dict:
         kinds[str(v.get("type"))] = kinds.get(str(v.get("type")), 0) + 1
     return {"unconnected": len(unc), "open_nets": sorted({n for v in unc for n in nets_of(v, {})}),
             "drc_errors": len(errs), "drc_kinds": kinds,
-            "placement_errors": placement_errors(errs, rules_from),
+            "placement_errors": placement_errors(rep.get("violations", []), rules_from),
             "floor": len(unc) + len(errs)}
 
 
@@ -125,18 +128,20 @@ def _who(error: dict) -> str:
     return _AND.join(sorted(names))
 
 
-def placement_errors(errors: list[dict], board: Path, *, routed: bool = True) -> Errors:
-    """The DRC ``errors`` that the placement alone makes, counted by kind and by who is in
+def placement_errors(violations: list[dict], board: Path, *, routed: bool = True) -> Errors:
+    """The errors among DRC's ``violations`` that the placement alone makes, counted by kind and by who is in
     them: a part, or anything a part carries, is in it, and nothing that the router laid. No
     kind is left out. One that a move cannot change (a ring too thin, a courtyard that does not
     close) is there as often before a move as after it.
 
     ``board`` is the board before the route: copper whose uuid it holds was there already.
-    ``routed=False``: ``errors`` are of ``board`` itself, where the router has laid nothing. On
+    ``routed=False``: they are of ``board`` itself, where the router has laid nothing. On
     a routed board a zone counts as the router's: its fill goes round the new tracks, and a
     pad's thermal spokes with it.
 
-    Two items at odds in one way count once: DRC names some pairs once or twice at random."""
+    Two items at odds in one way count once: DRC names some pairs once or twice at random.
+    Of a kind that DRC did not list to the end, it is chance who is on the list and what of it
+    is the placement's: its row is the length of the list, under :data:`_ANY`."""
     before = board.read_text(errors="replace") if routed and board.is_file() else ""
 
     def laid(item: dict) -> bool:
@@ -145,7 +150,13 @@ def placement_errors(errors: list[dict], board: Path, *, routed: bool = True) ->
                     or (not words.startswith("Zone") and uuid and uuid in before))
     out: Errors = {}
     seen: set[tuple] = set()
-    for v in errors:
+    listed = Counter(str(v.get("type")) for v in violations)
+    for v in violations:
+        if v.get("severity", "error") != "error":
+            continue
+        if listed[str(v.get("type"))] >= _LISTED:
+            out[str(v.get("type"))] = {_ANY: listed[str(v.get("type"))]}
+            continue
         items = v.get("items") or []
         ids = (v.get("type"), *sorted(str(i.get("uuid") or "") for i in items))
         if len(items) > 1 and all(ids):
@@ -163,10 +174,10 @@ def more_errors(mine: Errors, best: Errors) -> dict[tuple[str, str], tuple[int, 
     """Where ``mine`` has more than ``best``, ``{(kind, who): (best, mine)}``. Each is held to
     its own count, so that an error that goes away does not pay for a new one of another kind or
     between other parts; only the lesser half of a short may take its place (:data:`_LESSER`).
-    A kind that DRC did not list to the end is held to its total: who is on the list is chance."""
+    A kind that DRC did not list to the end on one of the two is held to its total."""
     out = {}
-    for kind in {k for c in (mine, best) for k, row in c.items() if sum(row.values()) >= _LISTED}:
-        mine, best = ({**c, kind: {"any parts": sum(c.get(kind, {}).values())}}
+    for kind in {k for c in (mine, best) for k, row in c.items() if _ANY in row}:
+        mine, best = ({**c, kind: {_ANY: sum(c.get(kind, {}).values())}}
                       for c in (mine, best))
     for kind, row in sorted(mine.items()):
         for who, n in sorted(row.items()):
@@ -192,8 +203,7 @@ def placed_census(placed: Path, rules_from: Path, cli=None) -> Errors:
     rep = require_report((cli or KiCadCli()).drc(
         placed, report_path=placed.with_suffix(".placed.drc.json"), schematic_parity=False,
         rules_from=rules_from, refill_zones=True))
-    errs = [v for v in rep.get("violations", []) if v.get("severity") == "error"]
-    return placement_errors(errs, placed, routed=False)
+    return placement_errors(rep.get("violations", []), placed, routed=False)
 
 
 def at_fault(new: Errors, best: Errors, moved: Collection[str]) -> tuple[set[str], str]:
