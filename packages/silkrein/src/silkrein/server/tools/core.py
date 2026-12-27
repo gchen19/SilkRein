@@ -112,6 +112,9 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     A board with no ``.kicad_pro`` is not graded: ``drc`` is ``{ok: false,
     error: "detached_board", reason}``. Make one with ``ensure_project_file``, or
     pass ``allow_builtin_rules=True`` to grade under KiCad's built-in rules.
+    A ``.kicad_dru`` KiCad does not load is refused too (``error:
+    "rules_file_not_loaded"``; ``reason`` has the line): KiCad drops the whole file in
+    silence. ``drc.design_rules.dru_warnings``: rules naming a net or class not on the board.
     ``design_records``: the project's index, if it has one.
     """
     # Distinguish "the path doesn't exist" from "the project has no schematic":
@@ -137,12 +140,12 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         erc = None
     # rules_from=pcb (SR-1202): grade the board where it lives — under whatever
     # .kicad_pro/.kicad_dru sit beside it; with none, refuse (SR-2410).
-    from silkrein.core.drc import DetachedBoardError, detached_board_result
+    from silkrein.core.drc import DesignRulesError, detached_board_result
     from silkrein.core.run_report import read_report
     try:
         drc = (_cli.drc(pcb, rules_from=pcb, allow_builtin_rules=allow_builtin_rules)
                if pcb else None)
-    except DetachedBoardError as exc:
+    except DesignRulesError as exc:
         drc = None
         drc_out = detached_board_result(pcb, exc)
     else:

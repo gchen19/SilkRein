@@ -49,6 +49,10 @@ no opinion). It warns rather than refuses, so it can never lie in silence.
 Pass ``rules_from=pcb`` (the board itself) to say "grade this where it lives,
 under whatever sits beside it": the right declaration for a user-supplied board
 that HAS a project; on a bare board it refuses like any other.
+
+A ``.kicad_dru`` KiCad does not load is refused the same way (#848,
+:class:`RulesFileNotLoadedError`): one typo and KiCad drops the whole file in
+silence. :mod:`.dru_load` asks KiCad; ``design_rules["dru_loaded"]`` is its answer.
 """
 from __future__ import annotations
 
@@ -64,6 +68,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from . import dru_load
+from .dru_load import DesignRulesError, RulesFileNotLoadedError
 from .legacy_keys import with_old_keys
 from .unrun_check import TOOL_FAILURES, unrun
 
@@ -81,7 +87,7 @@ PathLike = str | Path
 RulesSource = PathLike | Sequence[PathLike]
 
 
-class DetachedBoardError(RuntimeError):
+class DetachedBoardError(DesignRulesError):
     """A board was handed to DRC with no design rules and no declared origin.
 
     Raised instead of silently grading against KiCad's built-in defaults. Fix by
@@ -90,18 +96,24 @@ class DetachedBoardError(RuntimeError):
     ``allow_builtin_rules=True``.
     """
 
+    code = "detached_board"
+    fix = "ensure_project_file(pcb_path, rules_from=... | fab_profile=...)"
+
 
 #: Why a DRC / refill legitimately does not run (SR-3328): no kicad-cli, no file, a
-#: timeout, a truncated report, a board with no project. Anything else is a defect.
-DRC_COULD_NOT_RUN = (*TOOL_FAILURES, DetachedBoardError, json.JSONDecodeError)
+#: timeout, a truncated report, a board with no project or whose rules file KiCad drops.
+#: Anything else is a defect.
+DRC_COULD_NOT_RUN = (*TOOL_FAILURES, DesignRulesError, json.JSONDecodeError)
 
 
 def detached_board_result(pcb: PathLike | None, exc: Exception) -> dict:
     """The structured refusal every MCP surface returns for a detached board
-    (SR-2386 shape; SR-2410 makes it every DRC surface's)."""
-    return {"ok": False, "stage": "design_rules", "error": "detached_board",
+    (SR-2386 shape; SR-2410 makes it every DRC surface's), and for one whose rules
+    file KiCad drops (#848): ``error`` and ``fix`` are the exception's own."""
+    kind = exc if isinstance(exc, DesignRulesError) else DetachedBoardError
+    return {"ok": False, "stage": "design_rules", "error": kind.code,
             "pcb_in": str(pcb) if pcb is not None else None, "reason": str(exc),
-            "fix": "ensure_project_file(pcb_path, rules_from=... | fab_profile=...)"}
+            "fix": kind.fix}
 
 
 class BuiltinDesignRulesWarning(UserWarning):
@@ -282,10 +294,7 @@ def board_design_rules(
             _no_rules(pcb, rules_from, allow_builtin_rules, what)
         yield rules
     finally:
-        for path in staged:
-            # best effort: a vanished staging copy is not a failure
-            with contextlib.suppress(OSError):
-                path.unlink()
+        _unstage(staged)
 
 
 def require_design_rules(
@@ -320,11 +329,24 @@ def require_design_rules(
         try:
             _no_rules(pcb, rules_from, allow_builtin_rules, what, strict=True)
         except DetachedBoardError:
-            for path in staged:         # a lone .kicad_dru helps nobody; leave no trace
-                with contextlib.suppress(OSError):
-                    path.unlink()
+            _unstage(staged)            # a lone .kicad_dru helps nobody; leave no trace
             raise
+    dru = pcb.with_suffix(".kicad_dru")
+    if dru.is_file():                   # #848: before minutes of routing, not after
+        with contextlib.suppress(FileNotFoundError):    # no kicad-cli: the route will say so
+            try:
+                dru_load.check_loaded(pcb, dru, _resolve_cli(None))
+            except RulesFileNotLoadedError:
+                _unstage(staged)
+                raise
     return staged
+
+
+def _unstage(staged: Sequence[Path]) -> None:
+    """Remove copies this module made; one already gone is not a failure."""
+    for path in staged:
+        with contextlib.suppress(OSError):
+            path.unlink()
 
 
 def _no_rules(
@@ -362,6 +384,35 @@ def _no_rules(
     msg = f"{head}, so {consequence}."
     logger.warning(msg)
     warnings.warn(msg, BuiltinDesignRulesWarning, stacklevel=4)
+
+
+def _check_rules_file(pcb: PathLike, cli: KiCadCli) -> dict:
+    """The ``dru_*`` keys of ``design_rules`` (#848): did KiCad load the custom rules, and
+    which names in them match nothing on the board. Raises
+    :class:`RulesFileNotLoadedError` when KiCad drops the file."""
+    dru = Path(pcb).with_suffix(".kicad_dru")
+    if not dru.is_file():
+        return {}
+    out = dru_load.check_loaded(pcb, dru, cli)
+    said = []
+    if out["dru_loaded"] is None:
+        said.append(f"DRC on {Path(pcb).name}: could not tell whether KiCad loads {dru.name} "
+                    f"({out['dru_not_checked']}); it drops a file it cannot read in silence")
+    try:
+        rows = dru_load.unmatched_names(pcb, dru)
+    except Exception as exc:
+        out["dru_names"] = unrun(exc, expected=(OSError,), what="names in the rules file")
+        rows = []
+    if rows:
+        out["dru_unmatched"] = rows
+        more = f" (and {len(rows) - 3} more)" if len(rows) > 3 else ""
+        said.append("; ".join(r["message"] for r in rows[:3]) + more)
+    for msg in said:
+        logger.warning(msg)
+        warnings.warn(msg, stacklevel=4)
+    if said:
+        out["dru_warnings"] = said
+    return out
 
 
 def _resolve_cli(cli: KiCadCli | None) -> KiCadCli:
@@ -408,6 +459,7 @@ def run_drc(
     Raises:
         DetachedBoardError: no project beside the board, no ``rules_from``, and
             no ``allow_builtin_rules``.
+        RulesFileNotLoadedError: KiCad does not load the ``.kicad_dru`` (#848).
     """
     cli = _resolve_cli(cli)
     parity_skipped = None
@@ -430,6 +482,7 @@ def run_drc(
         allow_builtin_rules=allow_builtin_rules,
         what="DRC",
     ) as rules:
+        dru_check = _check_rules_file(pcb, cli)
         res = cli._drc_raw(
             pcb,
             report_path=report_path,
@@ -440,7 +493,7 @@ def run_drc(
         res.legacy_npth = _legacy_npth_check(
             pcb, res, cli, severity=severity, refill_zones=refill_zones)
     _declared_short_check(pcb, res, severity)
-    res.design_rules = rules.to_dict()
+    res.design_rules = {**rules.to_dict(), **dru_check}
     res.parity_skipped = parity_skipped
     return res
 
@@ -555,13 +608,14 @@ def run_refill_zones(
         allow_builtin_rules=allow_builtin_rules,
         what="zone refill",
     ) as rules:
+        dru_check = _check_rules_file(pcb, cli)
         before = via_nets(pcb)
         with zone_ids.distinct_ids(pcb) as ids:
             fills_before = _read_fills(pcb)
             res = _refill_normalized(pcb, cli)
             ids["keep"] = getattr(res, "ok", True)
         res.zone_ids = zone_ids.record(ids["new_ids"], board_changed=ids["keep"])
-    res.design_rules = rules.to_dict()
+    res.design_rules = {**rules.to_dict(), **dru_check}
     _declared_short_check(pcb, res, "error")
     res.zone_fills = _fill_delta(fills_before, pcb) if getattr(res, "ok", True) else None
     res.renetted_vias = renetted_vias(before, via_nets(pcb))

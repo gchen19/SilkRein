@@ -78,9 +78,10 @@ def _tool_error_result(exc: Exception) -> dict:
     """Turn an uncaught tool exception into a structured, sanitized result.
 
     A board with no project file (SR-2410) gets the ``detached_board`` refusal
-    shape whichever tool's DRC raised it."""
-    from silkrein.core.drc import DetachedBoardError, detached_board_result
-    if isinstance(exc, DetachedBoardError):
+    shape, and one whose rules file KiCad drops ``rules_file_not_loaded``
+    (#848), whichever tool's DRC raised it."""
+    from silkrein.core.drc import DesignRulesError, detached_board_result
+    if isinstance(exc, DesignRulesError):
         out = detached_board_result(None, exc)
         out["reason"] = _sanitize_message(out["reason"])
         return {**out, "error_type": "input"}
