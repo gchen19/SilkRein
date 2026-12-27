@@ -162,17 +162,6 @@ def pdn_drop(r: Review) -> dict:
                      nothing="no rail was analysed")
 
 
-def _no_pair(halves: list[str] | None) -> str:
-    said = "no differential pair recognised"
-    return said if not halves else (
-        f"{said}. Nets that look like one half: {', '.join(halves[:_HALVES])}. Pass "
-        "inputs.length_match.groups, or name the pair in the spec (diff_pair_with)")
-
-
-#: half pairs named in the reason of a row; ``half_pairs`` has all of them
-_HALVES = 8
-
-
 def length_match(r: Review) -> dict:
     from silkrein.core.analysis.length_match import analyze_length_match
     if not r.pcb:
@@ -186,18 +175,16 @@ def length_match(r: Review) -> dict:
     gaps = [(n["group"], n["why"]) for n in got["not_checked"] if n.get("group")]
     if not groups:
         return na(short("; ".join(why for _g, why in gaps)) if gaps
-                  else _no_pair(got.get("half_pairs")))
-    halves = {"half_pairs": got["half_pairs"]} if got.get("half_pairs") else {}
+                  else next((n["why"] for n in got["not_checked"] if not n.get("group")),
+                            "no differential pair recognised by name"))
     if not limits:
         return {**na(f"{len(groups)} pair(s), but no skew budget "
                      "(inputs.length_match.tolerance_ps)"),
-                "pairs": len(groups), "worst_skew_ps": (got["worst"] or {}).get("skew_ps"),
-                **halves}
+                "pairs": len(groups), "worst_skew_ps": (got["worst"] or {}).get("skew_ps")}
     bad = [g for g in groups if g["matched"] is False]
     out = row(len(bad), [{k: g[k] for k in ("group", "skew_ps", "length_spread_mm")}
                          for g in sorted(bad, key=lambda g: -g["skew_ps"])],
-              pairs=len(groups), worst_skew_ps=(got["worst"] or {}).get("skew_ps"), **limits,
-              **halves)
+              pairs=len(groups), worst_skew_ps=(got["worst"] or {}).get("skew_ps"), **limits)
     return with_gaps(out, gaps, done=sum(g["matched"] is not None for g in groups),
                      noun="members or pairs", nothing="no pair could be judged")
 

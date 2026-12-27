@@ -10,12 +10,8 @@ import re
 from collections.abc import Callable, Mapping
 from typing import NamedTuple, Optional
 
-from silkrein.core.analysis.diff_pairs import find_diff_pairs
-from silkrein.core.legacy_emit import (
-    legacy_emit_classify_net,
-    legacy_emit_graph_pairs,
-    legacy_emit_rail_voltage,
-)
+from silkrein.core.diff_pair_names import find_diff_pairs
+from silkrein.core.legacy_emit import legacy_emit_classify_net, legacy_emit_rail_voltage
 
 from .declared_nets import CALLER, SPEC, apply_declared, spec_voltages
 from .graph import NetGraph, NetTags, PinTags, _is_dnp
@@ -230,20 +226,19 @@ def _detect_pulls_and_effective_voltage(graph: NetGraph) -> None:
             tags.sources["pull_down_rail"] = "rule"
 
 
-def _identify_diff_pairs(graph: NetGraph, by_name=find_diff_pairs) -> None:
-    """Phase 12a — pair differential signal nets by name, with the product's one
-    recogniser (:mod:`silkrein.core.analysis.diff_pairs`, #852). Tags both nets.
+def _identify_diff_pairs(graph: NetGraph) -> None:
+    """Phase 12a — tag the nets that :func:`find_diff_pairs` pairs by name, both ways.
 
-    Does **not** handle partner nets that differ in more than the polarity (e.g.
+    Does **not** handle partner nets with additional suffixes that also differ (e.g.
     ``Net-(J1-D+-PadA6)`` vs ``Net-(J1-D--PadA7)`` — pad numbers differ too),
     which requires structural (connector-pin) matching. See LIMITATIONS.md.
     """
     # #702: a pair the spec declared is not re-paired by name, from either end.
-    free = [n for n in graph.nets if (tags := graph.net_tags.get(n)) is not None
-            and tags.sources.get("diff_partner") != SPEC]
-    for pair in by_name(free):
-        for name, partner in (pair, pair[::-1]):
-            tags = graph.net_tags[name]
+    names = [n for n in graph.nets
+             if (t := graph.net_tags.get(n)) and t.sources.get("diff_partner") != SPEC]
+    for pos, neg in find_diff_pairs(names):
+        for net, partner in ((pos, neg), (neg, pos)):
+            tags = graph.net_tags[net]
             tags.diff_partner = partner
             tags.signal_class = "diff_pair"
             tags.sources["diff_partner"] = "rule"
@@ -252,7 +247,8 @@ def _identify_diff_pairs(graph: NetGraph, by_name=find_diff_pairs) -> None:
 
 # Positive/negative polarity tokens that can appear inside a connector pin's
 # ``pinfunction``. Kept narrow — connector pinfunctions are typically short
-# (``D+_A6``, ``DP_1``) so we don't need the recogniser signal-net names go through.
+# (``D+_A6``, ``DP_1``) so we don't need the broader table that
+# :mod:`silkrein.core.diff_pair_names` has for signal-net names.
 _CONN_POS_TOKENS = ("D+", "DP")
 _CONN_NEG_TOKENS = ("D-", "DM")
 
@@ -424,17 +420,16 @@ def _infer_power_pins_from_net_membership(graph: NetGraph) -> None:
 
 class _Rules(NamedTuple):
     """How a graph's nets are read: the name's kind, a net's kind and where that came
-    from, the voltage a name states, the pairs among the names."""
+    from, the voltage a name states."""
     classify: Callable[[str], str]
     kind: Callable[[NetGraph, str], tuple[str, str]]
     volts: Callable[[str], float | None]
-    pairs: Callable[[list[str]], list[tuple[str, str]]]
 
 
-_CURRENT = _Rules(classify_net, net_kind, infer_rail_voltage, find_diff_pairs)
+_CURRENT = _Rules(classify_net, net_kind, infer_rail_voltage)
 _LEGACY_EMIT = _Rules(
     legacy_emit_classify_net, lambda _graph, name: (legacy_emit_classify_net(name), "rule"),
-    legacy_emit_rail_voltage, legacy_emit_graph_pairs)
+    legacy_emit_rail_voltage)
 
 
 def _kind_of(graph: NetGraph, net_name: str, given: Mapping[str, float],
@@ -467,7 +462,7 @@ def annotate(graph: NetGraph, rail_voltages: Mapping[str, float] | None = None) 
 def legacy_emit_annotate(graph: NetGraph) -> None:
     """:func:`annotate` by the frozen name rules of :mod:`silkrein.core.legacy_emit`, for
     everything that WRITES a design: net classes, DRC rules, pours, stitching, the synthesised
-    power supply (#852, #853). A check calls :func:`annotate`."""
+    power supply (#853). A check calls :func:`annotate`."""
     _annotate(graph, None, _LEGACY_EMIT)
 
 
@@ -519,7 +514,7 @@ def _annotate(graph: NetGraph, rail_voltages: Mapping[str, float] | None,
     _detect_pulls_and_effective_voltage(graph)
 
     # Fifth pass: pair up differential signals by name convention.
-    _identify_diff_pairs(graph, rules.pairs)
+    _identify_diff_pairs(graph)
 
     # Sixth pass: pair connector D+/D- structurally when name-sub can't reach
     # them (pad numbers in auto-generated net names differ between P and N).

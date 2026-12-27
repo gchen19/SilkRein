@@ -19,7 +19,7 @@ import re
 from silkrein.core.authoring.diff_pair_coupling import (
     MAX_SKEW_MM,
     _quoted,
-    legacy_emit_class_pairs,
+    class_pairs,
     pair_skew_rules,
 )
 from silkrein.core.authoring.net_constraints import (
@@ -73,7 +73,7 @@ def split_pair_classes(circuit, classes: list[dict], patterns: list[dict]) -> No
         if source or not str(cname).startswith(_PAIR_PREFIX):
             continue
         ohms = pair_impedance(nets, pair)
-        named = bool(legacy_emit_class_pairs(list(pair), differential=False)[0])
+        named = bool(class_pairs(list(pair), differential=False)[0])
         if ohms is None and (named or (controlled and cname in DEFAULT_DIFF_TARGETS)):
             continue
         own = f"{_PAIR_PREFIX}_{_token(pair[0])}_{_token(pair[1])}"

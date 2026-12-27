@@ -1,12 +1,14 @@
-"""FROZEN copies of the name rules that decide emitted bytes (#852, #853).
+"""FROZEN copies of the rail-name rules that decide emitted bytes (#853).
 
-Checks read net names through :mod:`silkrein.core.analysis.diff_pairs` and
-``silkrein.analysis.analysis.rail_names``. What a build WRITES (net classes, DRC rules,
-pours, placement, the labels of a rule-drawn sheet, the pin order of a generated symbol)
-still follows the rules below, exactly as they were before those two issues. They are known
-to be wrong: ``3V3_EN`` is a power net here, ``VSS`` is no ground, ``USB_DP`` / ``USB_DN`` and
-``CANH`` / ``CANL`` are no pair. Moving the emitters to the new rules changes files of boards
-that exist, so it waits for the owner's decision and for the gates such a change needs.
+Checks read a net's kind and voltage through ``silkrein.analysis.analysis.net_kinds`` and
+``rail_names``. What a build WRITES (Power and Ground net classes, pours, stitching, placement,
+the synthesised power supply) still follows the rules below, exactly as they were before that
+issue. They are known to be wrong: ``3V3_EN`` is a power net here, ``VSS`` is no ground and
+``VDD33`` states no voltage. Moving the emitters to the new rules changes files of boards that
+exist, so it waits for the owner's decision and for the gates such a change needs.
+
+Differential pairs are not in here: checks and emitters share
+:mod:`silkrein.core.diff_pair_names` (#852).
 
 Do not fix a rule here and do not call one from a check. When the decision is made, delete
 this module and point its callers at the current rules.
@@ -14,7 +16,6 @@ this module and point its callers at the current rules.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
 
 _GROUND_NAMES = {"GND", "AGND", "DGND", "PGND", "EGND", "CGND", "GNDREF", "GNDA", "GNDD"}
 
@@ -62,63 +63,3 @@ def legacy_emit_rail_voltage(name: str) -> float | None:
         return 3.7
     m = next((m for rx in _RAIL_VOLTAGE_RES if (m := rx.match(bare))), None)
     return None if m is None else float(f"{int(m.group(1))}.{m.group(2) or '0'}")
-
-
-#: Polarity tokens, tried in this order.
-_POLARITY_SUBS: tuple[tuple[str, str], ...] = (
-    ("D+", "D-"), ("DP", "DM"), ("_DP", "_DM"),
-    ("_P", "_N"), ("TX_P", "TX_N"), ("RX_P", "RX_N"),
-)
-
-
-def legacy_emit_diff_pairs(net_names: Iterable[str]) -> list[tuple[str, str]]:
-    """The pairs an emitter finds by name in a net class or on a sheet. A check asks
-    ``diff_pairs.find_diff_pairs``."""
-    names = set(net_names)
-    paired: set[str] = set()
-    pairs: list[tuple[str, str]] = []
-    for pos, neg in _POLARITY_SUBS:
-        for name in sorted(names):
-            if name in paired or pos not in name:
-                continue
-            partner = name.replace(pos, neg)
-            if partner != name and partner in names and partner not in paired:
-                pairs.append((name, partner))
-                paired |= {name, partner}
-    return pairs
-
-
-def _partner_of(name: str, names: set[str]) -> str | None:
-    """The first net of ``names`` that is ``name`` with one token swapped, first the first
-    occurrence of the token and then its last."""
-    for pos, neg in _POLARITY_SUBS:
-        for at in dict.fromkeys((name.find(pos), name.rfind(pos))):
-            if at >= 0 and (other := name[:at] + neg + name[at + len(pos):]) in names:
-                return other
-    return None
-
-
-def legacy_emit_graph_pairs(net_names: Iterable[str]) -> list[tuple[str, str]]:
-    """The pairs of a net graph, which sort its nets into net classes. The graph always
-    swapped ONE token where :func:`legacy_emit_diff_pairs` swaps every one, so the two
-    differ on a name with two of them (``PCIE_PET_P``)."""
-    order = list(net_names)
-    names, paired = set(order), set()
-    pairs: list[tuple[str, str]] = []
-    for name in order:
-        if name not in paired and (partner := _partner_of(name, names)) is not None:
-            pairs.append((name, partner))
-            paired |= {name, partner}
-    return pairs
-
-
-_PIN_PAIR_RE = re.compile(r"(?P<base>.+?)(?P<pol>\+|-|_P|_N)", re.IGNORECASE)
-
-
-def legacy_emit_pin_pair_key(name: str) -> tuple[str, int] | None:
-    """``(base, polarity rank)`` of a pin that a generated symbol keeps beside its partner:
-    ``+`` / ``-`` and ``_P`` / ``_N`` at the end of the name, nothing else."""
-    m = _PIN_PAIR_RE.fullmatch(name)
-    if not m:
-        return None
-    return m.group("base").upper(), 0 if m.group("pol").upper() in ("+", "_P") else 1

@@ -125,9 +125,8 @@ def build_geometry(pcb: Path | str, ohms: float | None, patterns: list[str] | No
         return None, "the board's nets could not be read"
     nets = _selected(names, patterns)
     if not patterns:            # every pair of the board
-        from silkrein.core.authoring.diff_pair_coupling import legacy_emit_class_pairs
-        nets = [n for pair in legacy_emit_class_pairs(names, differential=False)[0]
-                for n in pair]
+        from silkrein.core.authoring.diff_pair_coupling import class_pairs
+        nets = [n for pair in class_pairs(names, differential=False)[0] for n in pair]
     if not nets:
         return None, "no net of the board matches the call"
     return (_pair_geometry if differential else _single_geometry)(pcb, float(ohms), nets)
