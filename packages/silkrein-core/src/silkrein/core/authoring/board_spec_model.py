@@ -27,7 +27,8 @@ class Keepout:
     Defaults are the antenna case — everything barred except pads and
     footprints — because that is what declaring a keep-out in a spec means.
     ``allow_nets`` is what makes it usable: the antenna feed has to enter the
-    region, everything else must not.
+    region, everything else must not. Name the area anything but ``A`` or ``B``, which
+    KiCad's rule language reads as the item under test.
     """
     name: str
     rect_mm: tuple[float, float, float, float]   # (x0, y0, x1, y1)

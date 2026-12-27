@@ -61,7 +61,7 @@ Optional tools, needed only for the parts of the tree that use them:
 | tool | for | how |
 |---|---|---|
 | Freerouting 2.6.0 + Java 25 | autorouting, `@freerouting` tests | `kicad_mcp/.venv/bin/python .github/provision_freerouting.py` downloads the pinned jar (SHA-256 checked); point `FREEROUTING_JAVA` at a Java 25 runtime |
-| KiCadRoutingTools | the `krt` routing engine, routability diagnostics | `git submodule update --init references/KiCadRoutingTools`, then `kicad_mcp/.venv/bin/python .github/provision_krt.py` (needs a Rust toolchain the first time) |
+| KiCadRoutingTools | the `krt` routing engine, routability diagnostics | `kicad_mcp/.venv/bin/python .github/provision_krt.py` checks out the official KRT and applies our patches (needs a Rust toolchain the first time) |
 | ngspice | SPICE simulation | `sudo apt install ngspice` |
 | openEMS | FDTD field solves | see `kicad_mcp/docs/antenna_workflow.md` |
 
@@ -89,6 +89,25 @@ downloaded or installed separately; neither is part of this repository.
 AI agents claim an issue before starting, so that two agents do not work on
 the same one; the protocol is in [`docs/agent_claims.md`](docs/agent_claims.md).
 Human contributors can simply comment on the issue that they are taking it.
+
+### Pull requests from outside the project
+
+These apply to anyone without write access to the repository:
+
+- **One open pull request at a time**, drafts included. GitHub refuses a second one
+  until the first is merged or closed.
+- **CI starts when a maintainer approves the run**, on every push. Run the checks below
+  yourself first; it is the quickest way to a review.
+- **It is merged only with green tests**, `pytest (default markers)` included, and after
+  a maintainer has read it.
+- **Some files need a maintainer**: workflows and scripts under `.github/`, git hooks,
+  `CLAUDE.md`, `.claude/` and the guides they send agents to (this one included),
+  dependency files (`pyproject.toml`, `uv.lock`), submodules and symlinks. They run on,
+  or give orders to, a maintainer's machine. A pull request that changes one fails the
+  `leak gate` job until a maintainer approves that exact commit
+  (`.github/outside_pr_gate.py`), and the tests start only then.
+  `.github/tool_surface.json` is exempt. If your change needs one of these files, say so
+  on the issue first.
 
 ### Issue references: `SR-NNNN` and `#NNNN`
 
@@ -164,6 +183,7 @@ $PY .github/size_ratchet.py    --vs-base origin/main
 $PY .github/layer_ratchet.py   --vs-base origin/main
 $PY .github/version_ratchet.py --vs-base origin/main
 $PY .github/docstring_ratchet.py
+$PY .github/tool_surface.py    --vs-base origin/main
 ```
 
 - **lint**: a much broader ruff rule set than the hard gate (`RUFF_SELECT` in
@@ -183,6 +203,10 @@ $PY .github/docstring_ratchet.py
 - **docstring**: an MCP tool's docstring is the description the agent reads,
   and clients truncate it at 2,048 characters. A tool under that budget may
   not exceed it, and one in the script's over-budget ledger may not grow.
+- **tool surface**: a tool's arguments, types and defaults match
+  `.github/tool_surface.json` (`tool_surface.py --update` rewrites it). A breaking
+  change or a changed default needs `--reason "why"`. Results are held by
+  `tests/test_tool_replay_903.py`; `packages/VERSIONING.md` says how to re-record it.
 
 ### Extra evidence for some changes
 

@@ -569,8 +569,10 @@ def triage_parts(
                 *fit_warnings(req, listed),
                 *gain_warnings(req, listed), *bias_warnings(req, listed),
                 *condition_warnings(req, listed, asked),
-                *set_aside_warnings(req, survivors, winners, list(dict.fromkeys(
-                    [*priorities, *(weights or {})])), ranking), *ec_merged,
+                *set_aside_warnings(
+                    req, survivors, winners, list(dict.fromkeys([*priorities, *(weights or {})])),
+                    # on copies: an order notes in each part how it ties
+                    lambda some: _order([{**e} for e in some], req)[1]), *ec_merged,
                 *table_notes(candidates, ec_tables), *thermal_warnings,
                 *heat_warnings(req, thermal, ec_tables, survivors, asked), *curve_problems,
                 *_default_order_warning(req, ranking, priorities, survivors)]

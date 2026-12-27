@@ -25,7 +25,7 @@ dependencies = [
     # importing `kicad_mcp.server` at collection time. The whole server is
     # built on FastMCP (`mcp_app.py`), so 2.x is not a drop-in; lifting this
     # cap means porting to MCPServer deliberately, not by transitive resolve.
-    "mcp>=1.0.0,<2",
+    "mcp>=1.22.0,<2",
     # Imported directly for the event-loop thread offload (issue SR-244); also a
     # transitive dep of `mcp`. Pinned here so it can't silently drop out.
     "anyio>=4.0",
@@ -73,7 +73,7 @@ ipc = ["kicad-python>=0.9.3"]
 # the registry group before anyone could see it. The main checkout's .venv had
 # xdist from an ad-hoc install, which is why it was invisible there.
 dev = ["pytest>=8.0", "pytest-xdist>=3.0", "reportlab>=4.0", "matplotlib>=3.7",
-       "Pillow>=10.0", "scipy>=1.10", "ruff>=0.16,<0.17", "mypy>=1.11"]
+       "Pillow>=10.0", "scipy>=1.10", "ruff>=0.17.8,<0.18", "mypy>=1.11"]
 # Gerber/Excellon INSPECT path (read side of the fab pipeline). gerbonara is a
 # pure-Python RS-274X + Excellon parser used by gerber_inspect to summarize an
 # exported fab folder, rasterize per-layer PNGs (via the already-present
@@ -118,8 +118,8 @@ digikey = []
 embeddings = ["sentence-transformers>=3.0.0", "scikit-learn>=1.3.0"]
 
 [project.scripts]
-silkrein = "kicad_mcp.server:main"
-kicad-mcp = "kicad_mcp.server:main"     # the old command, kept for existing client configs
+silkrein = "kicad_mcp.command:main"
+kicad-mcp = "kicad_mcp.command:main"    # the old command, kept for existing client configs
 
 [tool.setuptools.packages.find]
 include = ["kicad_mcp*"]

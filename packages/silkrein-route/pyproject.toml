@@ -37,5 +37,9 @@ Issues = "https://github.com/gchen19/SilkRein/issues"
 where = ["src"]
 namespaces = true
 
+# SilkRein's changes to KiCadRoutingTools travel as patch files (#908).
+[tool.setuptools.package-data]
+"silkrein.route.autorouter.krt_patches" = ["README.md", "*/*.patch"]
+
 [tool.uv.sources]
 silkrein-core = { workspace = true }

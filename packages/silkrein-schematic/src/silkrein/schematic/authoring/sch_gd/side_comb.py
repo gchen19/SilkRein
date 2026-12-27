@@ -1026,7 +1026,7 @@ def search(ctx, combo: dict, base_area: float, stop=lambda: False) -> dict:
             tried.add((hub, side))
             for plan in _offered(ctx, sheet, hub, side, rows, taken, cur_combo):
                 trials, done = [_trial_combo(sheet, cur_combo, plan)], set()
-                while trials and kept is None and spent < MAX_TRIALS:
+                while trials and kept is None and spent < MAX_TRIALS and not stop():
                     trial = trials.pop()
                     spent += 1
                     res, why = _judge(ctx, plan, trial, (cur_combo, cur_res), base_area)

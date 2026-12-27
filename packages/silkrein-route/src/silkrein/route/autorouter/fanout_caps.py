@@ -36,7 +36,9 @@ spacing against every via kept so far; a stub is checked against every pad of
 another net on its layer, every kept via of another net (copper and hole) and
 every kept track of another net on its layer. Class clearances and the board's
 floors throughout; a via's hole at the board's via-only rule when it has one
-(SR-2986, ``authoring/via_hole_rule.py``), a pad's hole at ``min_hole_clearance``.
+(SR-2986, ``authoring/via_hole_rule.py``), a pad's hole at ``min_hole_clearance``, and
+anything beside a component's plated pad at the board's rule for one (#896,
+``authoring/hole_room.py``).
 A pad nothing fits for is reported ``connected: None`` with the binding rule of
 the nearest candidate, and left to the router.
 
@@ -47,6 +49,9 @@ from __future__ import annotations
 import math
 from collections import Counter
 from itertools import pairwise
+
+from silkrein.core.authoring.hole_room import pad_hole_need
+from silkrein.core.authoring.pad_holes import misfit, via_misfit
 
 REACH_PITCHES = 2.0
 _TOL = 1e-6
@@ -76,7 +81,7 @@ def _pt_rect(x: float, y: float, r) -> float:
 
 def _pad_gap(pad, x: float, y: float) -> float:
     """Distance from ``(x, y)`` to ``pad``'s copper edge; <= 0 inside it."""
-    return _pt_rect(x, y, pad.core) - pad.radius
+    return pad.copper_gap(x, y)
 
 
 def _samples(a, b) -> list[tuple[float, float]]:
@@ -102,6 +107,12 @@ def _seg_seg(a1, a2, b1, b2) -> float:
         return 0.0
     return min(_pt_seg(a1, b1, b2), _pt_seg(a2, b1, b2), _pt_seg(b1, a1, a2),
                _pt_seg(b2, a1, a2))
+
+
+def pad_hole_misfit(pads, floors: dict, net: str, at, size: float, drill: float) -> dict | None:
+    """#896: the worst binding hole rule between a via of ``net`` at ``at`` and the pads
+    that have a hole (``silkrein.core.authoring.pad_holes``), or ``None``."""
+    return via_misfit([p for p in pads if p.hole], floors, net, at, size, drill)
 
 
 def _on_layer(layers, layer: str) -> bool:
@@ -165,12 +176,7 @@ class _Judge:
             return (self.classes.get(name) or self.classes["Default"])["clearance"]
         return max(cl(net_a), cl(net_b), self.floors["min_clearance"])
 
-    @staticmethod
-    def _worst(worst, rule, need, actual, against):
-        if actual - need < -_TOL and (worst is None or actual - need < worst["margin_mm"]):
-            return {"rule": rule, "need_mm": round(need, 4), "actual_mm": round(actual, 4),
-                    "margin_mm": round(actual - need, 4), "against": against}
-        return worst
+    _worst = staticmethod(misfit)
 
     def stub(self, net: str, layer: str, a, b, width: float, skip_pad=None) -> dict | None:
         """``None`` when a track ``a``→``b`` fits, else the worst binding rule."""
@@ -185,10 +191,9 @@ class _Judge:
                 continue
             gap = min(_pad_gap(p, *q) for q in pts) - half
             worst = self._worst(worst, "clearance", self.need(net, p.net), gap, p.name)
-            if p.drill_mm:
-                hole = min(math.dist(q, p.at) for q in pts) - p.drill_mm / 2 - half
-                worst = self._worst(worst, "min_hole_clearance",
-                                    self.floors["min_hole_clearance"], hole, p.name)
+            if p.hole:
+                worst = self._worst(worst, *pad_hole_need(self.floors, p.kind, p.drill_mm),
+                                    p.hole.track_gap(a, b) - half, p.name)
         for v in self.vias:
             if v["net"] == net:
                 continue
@@ -213,17 +218,18 @@ class _Judge:
             return {"rule": b.get("rule"), "need_mm": b.get("need_mm"),
                     "actual_mm": b.get("actual_mm"), "margin_mm": got.get("margin_mm"),
                     "against": b.get("against")}
-        worst = None
+        worst = pad_hole_misfit(self.pads, self.floors, net, at, size, drill)
         for p in self.pads:
             if p.net and p.net == net:
                 continue
-            if math.dist(p.at, at) > 3.0:
-                continue
             gap = _pad_gap(p, *at)
+            if gap > 3.0:
+                continue
             worst = self._worst(worst, "clearance", self.need(net, p.net), gap - size / 2,
                                 p.name)
-            hole = self.floors["min_hole_clearance"] if p.drill_mm else self.via_hole
-            worst = self._worst(worst, "min_hole_clearance", hole, gap - drill / 2, p.name)
+            if not p.drill_mm:
+                worst = self._worst(worst, "min_hole_clearance", self.via_hole,
+                                    gap - drill / 2, p.name)
         for v in self.vias:
             d = math.dist(v["at"], at)
             worst = self._worst(worst, "min_hole_to_hole", self.floors["min_hole_to_hole"],

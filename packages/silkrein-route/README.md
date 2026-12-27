@@ -19,6 +19,7 @@ Unless a path says otherwise, everything below lives in `src/silkrein/route/auto
 
 * The Freerouting backend: DSN export, the CLI invocation, its budget and watchdog (`autorouter.freerouting`, `dsn*`, `fr_*`).
 * KiCadRoutingTools (`autorouter.krt_*`) and the cooperative router, the `engine=` choice and `best` (`autorouter.engines`, `orchestrator`, `cooperative`).
+* SilkRein's own scripts on KiCadRoutingTools' engine (`autorouter/krt_tools/`): plane stitching, fine-pitch plane escape, orphan-stub pruning and the dogbone fanout. They run with that project's Python and reach it through one file, `krt_adapter.py`, which lists every name they use. After an update of KiCadRoutingTools, run that file as a script: it says what no longer fits.
 * Fanout, per-net finish, residual routing, neck and via repair, length matching, diff pairs, planes and pour confirmation.
 * External routers (`autorouter.external`, `external_arm`): the built-in `topola`, `gridless` and `trouting` specs (`BUILTIN_SPECS`) and any declared in the JSON file named by `$SILKREIN_ROUTERS`. Each is an `engine=` of its own, found through its env vars and never downloaded; `router_backends` lists them.
 * The board's own routing constraints (`autorouter.board_constraints`): `orchestrator.autoroute` reads the impedance widths, `allow_nets` keep-out corridors and isolation rules a caller leaves `None` off the board's `.kicad_dru` / `.kicad_pro`, so every caller routes under them (pass `[]` for none).

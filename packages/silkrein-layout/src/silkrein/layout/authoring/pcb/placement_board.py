@@ -39,6 +39,7 @@ from silkrein.core.analysis.pdn_parse import (
     _parse_at,
 )
 from silkrein.core.arc_geometry import arc_circle
+from silkrein.core.authoring.pad_holes import PadHole, drill_sizes
 from silkrein.core.copper_geometry import _pts as _outline_pts
 
 # BoardUnreadable (the board gave the placement tools nothing to check) is
@@ -87,6 +88,29 @@ class BoardPad:
     # ``rect`` and ``core`` are already the copper's; ``at`` / ``local_at``
     # stay the position.
     shape_offset_local: tuple[float, float] = (0.0, 0.0)
+    # #908: a slot is a hole of width ``2 * hole_radius`` whose centre line runs
+    # this far to both sides of ``local_at`` (footprint frame); (0, 0) for a round one.
+    slot_local: tuple[float, float] = (0.0, 0.0)
+    # #908: the ``(clearance …)`` of the pad, else of its footprint; None or 0 for none.
+    own_clearance_mm: float | None = None
+    # #908: how far its opening in the solder mask reaches past the copper: the pad's own
+    # ``(solder_mask_margin …)``, else its footprint's, else None; and the sides it is open on.
+    mask_margin_mm: float | None = None
+    mask_sides: tuple[str, ...] = ()
+    # The pad as the file has it, for a reader that needs its shape and not a box.
+    node: list | None = field(default=None, repr=False, compare=False)
+    #: the hole as drilled, world mm; ``drill_mm`` is a slot's larger axis (#904)
+    hole: PadHole | None = None
+
+    def __post_init__(self) -> None:
+        if self.hole is None and self.drill_mm > 0.0:
+            self.hole = PadHole.round(self.at, self.drill_mm)
+
+    def copper_gap(self, x: float, y: float) -> float:
+        """Distance from ``(x, y)`` to the copper's edge; <= 0 inside it."""
+        r = self.core
+        return math.hypot(max(r[0] - x, 0.0, x - r[2]),
+                          max(r[1] - y, 0.0, y - r[3])) - self.radius
 
     @property
     def copper_local_at(self) -> tuple[float, float]:
@@ -101,6 +125,11 @@ class BoardPad:
     @property
     def through(self) -> bool:
         return self.drill_mm > 0.0
+
+    @property
+    def hole_radius(self) -> float:
+        """Half the hole's width; ``drill_mm`` is its longer side."""
+        return self.drill_mm / 2 - math.hypot(*self.slot_local)
 
     def gap_to(self, other: BoardPad) -> float:
         """Copper-to-copper distance (mm); negative = overlap depth."""
@@ -134,6 +163,9 @@ class BoardPart:
     # or None when the CrtYd graphics close no outline (or there are none) —
     # then the overlap tests fall back to ``courtyard_local``, the box.
     courtyard_pieces_local: list | None = None
+    # #908: the same of each side the courtyard is drawn on, "F" | "B": KiCad holds a
+    # footprint's F.CrtYd against front courtyards and its B.CrtYd against back ones.
+    courtyard_by_side: dict[str, list] = field(default_factory=dict)
 
     @property
     def courtyard_method(self) -> str:
@@ -192,6 +224,7 @@ class BoardKeepout:
     layers: tuple[str, ...]       # as the file lists them (``*.Cu`` not expanded)
     outline: list[tuple[float, float]]    # board mm, arcs flattened
     bars: frozenset[str]          # of tracks | vias | pads | copperpour | footprints
+    curved: bool = False          # the outline has arcs, so ``outline`` strays from it
 
     def bars_footprints_on(self, side: str) -> bool:
         """Does it bar a footprint on ``side`` ("F" | "B")? KiCad 10.0.4's DRC
@@ -362,6 +395,15 @@ def _rotated_size(w: float, h: float, deg: float) -> tuple[float, float]:
     return (w * c + h * s, w * s + h * c)
 
 
+def _slot(nums: list[float], turn: float) -> tuple[float, float]:
+    """:attr:`BoardPad.slot_local` of a ``(drill oval w h)``, ``turn`` degrees from the
+    footprint's own axes."""
+    if len(nums) < 2 or nums[0] == nums[1]:
+        return (0.0, 0.0)
+    half = abs(nums[0] - nums[1]) / 2
+    return _rotate2(*((half, 0.0) if nums[0] > nums[1] else (0.0, half)), turn)
+
+
 def _read_pad(pad, part: BoardPart, net_names, name_to_id) -> BoardPad | None:
     if len(pad) < 3:
         return None
@@ -369,10 +411,11 @@ def _read_pad(pad, part: BoardPart, net_names, name_to_id) -> BoardPad | None:
     size = sexpr.first(pad, "size")
     w, h = (_num(size[1]), _num(size[2])) if size is not None and len(size) >= 3 else (0.0, 0.0)
     drill = sexpr.first(pad, "drill")
-    drill_mm = 0.0
+    drill_mm, slot = 0.0, (0.0, 0.0)
     if drill is not None:
         nums = [_num(v) for v in drill[1:] if isinstance(v, (int, float))]
         drill_mm = max(nums) if nums else 0.0
+        slot = _slot(nums, prot - part.rot)
     layers = tuple(ly if ly != "*.Cu" else "*.Cu"
                    for ly in _layer_names(pad) if ly.endswith(".Cu"))
     nid = _extract_net_id(pad, name_to_id)
@@ -411,15 +454,36 @@ def _read_pad(pad, part: BoardPart, net_names, name_to_id) -> BoardPad | None:
         core=(sx - hx, sy - hy, sx + hx, sy + hy), radius=radius,
         ref=part.ref, num=str(pad[1]), net=net_names.get(nid or 0, "") if nid else "",
         at=(cx, cy), rect=(sx - ww / 2, sy - wh / 2, sx + ww / 2, sy + wh / 2),
-        shape_offset_local=local_off,
+        shape_offset_local=local_off, slot_local=slot,
         local_at=(px, py), local_size=(lw, lh), layers=layers, drill_mm=drill_mm,
+        hole=PadHole.drilled((cx, cy), drill_sizes(pad), prot),
         kind=str(sexpr._sym(pad[2]) or pad[2]),
         pintype=str(sexpr.value_of(pad, "pintype", "") or ""),
-        pinfunction=str(sexpr.value_of(pad, "pinfunction", "") or ""))
+        pinfunction=str(sexpr.value_of(pad, "pinfunction", "") or ""),
+        own_clearance_mm=_number(pad, "clearance"),
+        mask_margin_mm=_number(pad, "solder_mask_margin"),
+        mask_sides=tuple(s for s in "FB" if {f"{s}.Mask", "*.Mask", "F&B.Mask"}
+                         & set(_layer_names(pad))), node=pad)
 
 
-def _read_part(fp, net_names, name_to_id) -> BoardPart | None:
-    ref = _footprint_ref(fp)
+def _number(node, tag: str) -> float | None:
+    own = sexpr.first(node, tag)
+    return _num(own[1]) if own is not None and len(own) > 1 else None
+
+
+def _courtyard_by_side(nodes: list, whole: list | None) -> dict[str, list]:
+    """:attr:`BoardPart.courtyard_by_side`; the box of a side's graphics that close no
+    outline. ``whole``: the pieces of all of them together."""
+    sides = {s: [n for n in nodes if f"{s}.CrtYd" in _layer_names(n)] for s in "FB"}
+    return {s: (whole if len(of) == len(nodes) else courtyard_pieces(of))
+            or [list(_corners(_bbox([p for n in of for p in _graphic_points(n)])))]
+            for s, of in sides.items() if of}
+
+
+def _read_part(fp, net_names, name_to_id, ref: str | None = None) -> BoardPart | None:
+    """``ref``: the name to file the part under; its own reference when not given, and
+    ``None`` for a footprint that has none."""
+    ref = _footprint_ref(fp) if ref is None else ref
     if ref is None:
         return None
     x, y, rot = _parse_at(fp)
@@ -439,6 +503,10 @@ def _read_part(fp, net_names, name_to_id) -> BoardPart | None:
             pad = _read_pad(node, part, net_names, name_to_id)
             # A paste-only aperture (no copper layer, no hole) is not a pad to place by.
             if pad is not None and (pad.layers or pad.through):
+                if pad.own_clearance_mm is None:
+                    pad.own_clearance_mm = _number(fp, "clearance")
+                if pad.mask_margin_mm is None:
+                    pad.mask_margin_mm = _number(fp, "solder_mask_margin")
                 part.pads.append(pad)
         elif tag.startswith("fp_") and any(ly.endswith(".CrtYd") for ly in _layer_names(node)):
             crt.extend(_graphic_points(node))
@@ -447,6 +515,7 @@ def _read_part(fp, net_names, name_to_id) -> BoardPart | None:
     if crt:
         part.courtyard_local = _bbox(crt)
         part.courtyard_pieces_local = courtyard_pieces(crt_nodes)
+        part.courtyard_by_side = _courtyard_by_side(crt_nodes, part.courtyard_pieces_local)
         if _is_emitted_envelope(ref, crt_uuids):
             part.courtyard_source = "envelope"
     elif part.pads:
@@ -553,7 +622,8 @@ def _keepout_of(zone, owner: str) -> BoardKeepout | None:
         if (node := sexpr.first(ko, flag)) is not None and len(node) > 1
         and str(sexpr._sym(node[1]) or node[1]) == "not_allowed")
     return BoardKeepout(name=str(sexpr.value_of(zone, "name", "") or ""), owner=owner,
-                        layers=tuple(_layer_names(zone)), outline=outline, bars=bars)
+                        layers=tuple(_layer_names(zone)), outline=outline, bars=bars,
+                        curved=bool(_poly_arc_points(poly)))
 
 
 def _read_keepouts(root) -> list[BoardKeepout]:

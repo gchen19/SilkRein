@@ -49,8 +49,7 @@ _STITCH_STDOUT = f"Done\nSTITCH_SUMMARY: {json.dumps(_STITCH_SUMMARY)}\n"
 
 
 def _fake_krt(tmp_path: Path, *, with_planes: bool = True,
-              with_repair: bool = True, with_stitch: bool = True,
-              planes_vintage: str = "new", route_stitch_flag: bool = True) -> Path:
+              with_repair: bool = True, planes_vintage: str = "new") -> Path:
     """A directory that passes ``available()`` plus the plane entry points.
 
     ``planes_vintage`` seeds the route_planes.py stub with (or without) the
@@ -59,8 +58,7 @@ def _fake_krt(tmp_path: Path, *, with_planes: bool = True,
     runtime is a failure); ``"old"`` → 0.15.x (no summary ever)."""
     d = tmp_path / "krt"
     (d / "rust_router").mkdir(parents=True)
-    (d / "route.py").write_text(
-        "# stub\n" + ("add_argument('--stitch-planes')\n" if route_stitch_flag else ""))
+    (d / "route.py").write_text("# stub\n")
     (d / "rust_router/grid_router.so").write_text("")
     if with_planes:
         marker = ('# stub print("JSON_SUMMARY: ...")\n'
@@ -68,8 +66,6 @@ def _fake_krt(tmp_path: Path, *, with_planes: bool = True,
         (d / "route_planes.py").write_text(marker)
     if with_repair:
         (d / "route_disconnected_planes.py").write_text("# stub\n")
-    if with_stitch:
-        (d / "stitch_planes.py").write_text("# stub\n")
     return d
 
 
@@ -371,49 +367,44 @@ def test_stitch_planes_parses_stitch_summary(tmp_path, monkeypatch):
     assert res.stats["summary"]["total_time"] == 1.2
 
 
-def test_stitch_planes_missing_script_fails_cleanly(tmp_path):
-    b = _backend(tmp_path, with_stitch=False)
+def test_stitch_planes_on_a_checkout_it_cannot_use_fails_cleanly(tmp_path):
+    """The tool is SilkRein's own (#908), so it is never missing. This stub checkout has
+    no engine for it, and the tool's own sentence is what comes back."""
+    b = _backend(tmp_path)
     res = b.stitch_planes(_src(tmp_path), tmp_path / "out.kicad_pcb")
     assert not res.ok
-    assert "stitch_planes.py missing" in (res.reason or "")
-    # SR-1609: upstream never shipped it; the pinned fork line carries it, so the
-    # advice is to provision the pinned submodule, not an upstream checkout.
-    assert "SR-1609" not in res.reason and "provision_krt.py" in res.reason
+    assert "stitch_planes.py: no kicad_parser.py in" in (res.reason or "")
 
 
-# --- backend: route_pcb --stitch-planes pass-through -------------------------
+# --- backend: route_pcb's stitch_planes option -------------------------------
 
-def test_route_pcb_stitch_planes_flag(tmp_path, monkeypatch):
+def test_route_pcb_does_not_stitch_unless_asked(tmp_path, monkeypatch):
     b = _backend(tmp_path)
     calls: list = []
     _patch_run(monkeypatch, calls,
                stdout='JSON_SUMMARY: {"routed_single": [], '
                       '"failed_single": []}\n')
-    b.route_pcb(_src(tmp_path), tmp_path / "out.kicad_pcb")
-    assert "--stitch-planes" not in calls[0]  # strictly opt-in
-    b.route_pcb(_src(tmp_path), tmp_path / "out2.kicad_pcb",
-                options={"stitch_planes": True})
-    assert "--stitch-planes" in calls[1]
+    res = b.route_pcb(_src(tmp_path), tmp_path / "out.kicad_pcb")
+    assert calls
+    assert "stitch_planes.py" not in {Path(str(cmd[1])).name for cmd in calls}
+    assert "stitch_planes" not in res.stats
 
 
-def test_route_pcb_stitch_planes_refused_with_neither_flag_nor_script(tmp_path, monkeypatch):
-    """SR-1609: upstream 0.22's route.py has no --stitch-planes (an argparse hard
-    error if passed). With no standalone stitch_planes.py either, refuse by name
-    before the copy."""
-    b = _backend(tmp_path, route_stitch_flag=False, with_stitch=False)
-    calls: list = []
-    _patch_run(monkeypatch, calls)
-    out = tmp_path / "out.kicad_pcb"
-    res = b.route_pcb(_src(tmp_path), out, options={"stitch_planes": True})
-    assert res.ok is False
-    assert "stitch_planes.py" in res.reason and "SR-1609" not in res.reason
-    assert calls == [] and not out.exists()
+def test_route_pcb_keeps_the_routed_board_when_the_stitch_fails(tmp_path):
+    """No engine for the stitch here (#908): the route stands and the stats say why."""
+    b = _backend(tmp_path)
+    routed = tmp_path / "out.kicad_pcb"
+    routed.write_text("(kicad_pcb routed)")
+    got = b._post_route_stitch(routed, 60.0)
+    assert got["ok"] is False
+    assert "no kicad_parser.py in" in got["reason"]
+    assert routed.read_text() == "(kicad_pcb routed)"
 
 
-def test_route_pcb_stitch_planes_runs_post_route_on_the_pinned_fork(tmp_path, monkeypatch):
-    """SR-1609: the pinned fork line carries stitch_planes.py but its route.py has
-    no --stitch-planes, so the option is served as a stitch pass after the route."""
-    b = _backend(tmp_path, route_stitch_flag=False, with_stitch=True)
+def test_route_pcb_stitch_planes_runs_post_route(tmp_path, monkeypatch):
+    """SR-1609: KRT's route.py has no --stitch-planes, so the option is served as a
+    stitch pass after the route, by SilkRein's own tool (#908)."""
+    b = _backend(tmp_path)
     calls: list = []
     _patch_run(monkeypatch, calls,
                stdout='JSON_SUMMARY: {"routed_single": [], "failed_single": []}\n'

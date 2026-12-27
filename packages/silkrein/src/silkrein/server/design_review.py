@@ -14,7 +14,9 @@ Each row is ``{status, findings?, reason?, worst?, tool}``:
   **Never a pass**: a row that did not run is listed, not left out;
 * ``partly_assessed`` — it found nothing, but some of what it looks at could not
   be judged; ``reason`` counts that, and ``unassessed_reasons`` (or
-  ``not_assessed``, for sub-checks) lists it. Never a pass either;
+  ``not_assessed``, for sub-checks) lists it. ERC and DRC are this when the project
+  set a check to ignore, lowered one from error to warning, or has a custom rule that does
+  either (``core.ignored_checks`` has the three lists). Never a pass either;
 * ``waived`` — one of the two above, and a named person accepted that
   (``design_review_table``); the top-level ``waived`` says who and why;
 * ``failed`` — it raised; ``error`` says what. One check never hides another.
@@ -53,6 +55,7 @@ from silkrein.server.design_review_table import (
     refusal,
     waive,
     with_gaps,
+    with_ignored,
 )
 from silkrein.server.design_review_table import na as _na
 from silkrein.server.design_review_table import row as _row
@@ -88,11 +91,12 @@ def _erc(r: Review) -> dict:
     if not r.sch:
         return _na("no schematic found")
     report = require_report(r.cli.erc(r.sch), "ERC")   # raises: the row is ``failed``
-    comp = erc_completeness(report)
+    comp = erc_completeness(report, r.sch)
     errors = [v for s in report.get("sheets") or () for v in s.get("violations") or ()
               if v.get("severity") == "error"]
     merges = [m for m in comp["net_merge_items"] if m.get("kicad_severity") != "error"]
-    return _row(comp["errors"], _by_type(errors + merges), net_merges=comp["net_merges"])
+    return with_ignored(_row(comp["errors"], _by_type(errors + merges),
+                             net_merges=comp["net_merges"]), report, r.sch)
 
 
 def _drc(r: Review) -> dict:
@@ -112,8 +116,9 @@ def _drc(r: Review) -> dict:
     rows = _by_type(errors + parity)
     if unconnected:
         rows.insert(0, {"type": "unconnected_items", "count": unconnected})
-    return _row(len(errors) + len(parity) + unconnected, rows, errors=len(errors),
-                unconnected=unconnected, parity=len(parity))
+    return with_ignored(_row(len(errors) + len(parity) + unconnected, rows,
+                             errors=len(errors), unconnected=unconnected,
+                             parity=len(parity)), rep, r.pcb)
 
 
 def _bring_up(r: Review) -> dict:
@@ -294,6 +299,9 @@ def _fab_package(r: Review) -> dict:
         elif c["name"].startswith("pnp_"):
             row.update({k: c[k] for k in ("reason", "problem", "mismatched_count") if k in c})
             row["refs"] = [m if isinstance(m, str) else m["ref"] for m in c.get("mismatched", ())]
+        elif c["name"] == "features_on_board":
+            row.update({"reason": c["reason"]} if "reason" in c else {
+                "refs": [f["ref"] for f in c["off_board"]][:6], "count": len(c["off_board"])})
         rows.append(row)
     return _row(len(bad), rows, checks=len(got["checks"]))
 

@@ -164,6 +164,7 @@ def targeted_stitch_points(
     barred,
     joins,
     priority_refs=None,
+    has_room=lambda _x, _y, **_where: True,
 ) -> tuple[list[tuple[float, float]], dict]:
     """The stitch points for ``net`` and what was decided.
 
@@ -172,7 +173,9 @@ def targeted_stitch_points(
     courtyard, drill and via keep-out) and vets the perimeter and fill points;
     ``barred(x, y)`` is the part of it a pad via must also respect (drills and
     via keep-outs — not courtyards); ``joins(x, y)`` is SR-1796's two-pour rule.
-    ``via_pitch_mm`` is the closest two vias may sit.
+    ``via_pitch_mm`` is the closest two vias may sit. ``has_room(x, y, **where)``
+    (#904) says whether the via keeps its distance from every pad's hole; it is asked
+    last, of a point the board would otherwise take.
 
     Returns ``(points, report)``; ``report`` carries ``by_category``,
     ``candidates`` (geometrically clear points considered), ``pad_targets`` and
@@ -209,8 +212,9 @@ def targeted_stitch_points(
                  _pad_candidates(prect, board.origins[ref], via_r,
                                  in_pad=cat == "ic_pad")
                  if _pad_clear(px, py, ref, pad)]
-        candidates += bool(clear)
-        pick = next(((px, py) for px, py in clear if joins(px, py)), None)
+        joining = [p for p in clear if joins(*p)]
+        pick = next((p for p in joining if has_room(*p, pad=f"{ref}.{pad}")), None)
+        candidates += bool(clear) and (pick is not None or not joining)
         if pick is None:
             unplaced.append(f"{ref}.{pad}")
             continue
@@ -227,8 +231,11 @@ def targeted_stitch_points(
     for px, py in ring:
         if not grid_clear(px, py) or not _spaced(px, py, pitch_mm / 2.0):
             continue
+        joining = joins(px, py)
+        if joining and not has_room(px, py):
+            continue
         candidates += 1
-        if joins(px, py):
+        if joining:
             chosen.append((px, py))
             by_cat["perimeter"] += 1
 
@@ -243,8 +250,11 @@ def targeted_stitch_points(
             px, py = ox + i * step, oy + j * step
             if not grid_clear(px, py) or not _spaced(px, py, pitch_mm):
                 continue
+            joining = joins(px, py)
+            if joining and not has_room(px, py):
+                continue
             candidates += 1
-            if joins(px, py):
+            if joining:
                 chosen.append((px, py))
                 by_cat["fill"] += 1
 

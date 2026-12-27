@@ -1,0 +1,606 @@
+{
+ "S/shipped_1": {
+  "build.json": {
+   "arm": "shipped",
+   "stage": "build_project",
+   "seconds": 0.6,
+   "error": "UnregisteredFootprintError: parts[0] (C1) footprint '' not in catalog and could not be resolved as a KiCad library id or a TH catalog family. To use a real KiCad footprint pass its fully-qualified 'Lib:Footprint' id (e.g. 'Package_SO:MSOP-8_3x3mm_P0.65mm'). TH families: DIP-<N>, PinHeader_1x<N>, PinHeader_2x<N>, ScrewTerminal_1x<N>, Potentiometer_3386, R_Axial_THT, C_Radial_THT, C_Disc_THT. Or register a land pattern: fetch_footprint(), generate_footprint_qfn / generate_footprint_soic / generate_footprint_bga / generate_footprint_twopad, or pcb_writer.register_footprint(key, entry). Catalog keys: ['01005', '0201', '0402', '0603', '0805', '1206', '1210', '1812', '2220', '2512', 'DFN-14', 'HTSSOP-44', 'LFCSP-19_LT7826', 'LQFN-40_RVF', 'QFN-16', 'QFN-20', 'QFN-24', 'QFN-32', 'QFN-48', 'RF_Module:ESP32-WROOM-32', 'SOIC-14', 'SOIC-16', 'SOIC-8', 'SOIC-8-EP', 'SON-8', 'SOT-223', 'SOT-23-5', 'SOT-23-6', 'SOT-353_SC-70-5', 'SOT-363_SC-70-6', 'TO-220', 'TSSOP-20', 'TSSOP-28']",
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  }
+ },
+ "S/shipped_2": {
+  "build.json": {
+   "arm": "shipped",
+   "stage": "build_project",
+   "seconds": 0.6,
+   "error": "UnregisteredFootprintError: parts[0] (C1) footprint '' not in catalog and could not be resolved as a KiCad library id or a TH catalog family. To use a real KiCad footprint pass its fully-qualified 'Lib:Footprint' id (e.g. 'Package_SO:MSOP-8_3x3mm_P0.65mm'). TH families: DIP-<N>, PinHeader_1x<N>, PinHeader_2x<N>, ScrewTerminal_1x<N>, Potentiometer_3386, R_Axial_THT, C_Radial_THT, C_Disc_THT. Or register a land pattern: fetch_footprint(), generate_footprint_qfn / generate_footprint_soic / generate_footprint_bga / generate_footprint_twopad, or pcb_writer.register_footprint(key, entry). Catalog keys: ['01005', '0201', '0402', '0603', '0805', '1206', '1210', '1812', '2220', '2512', 'DFN-14', 'HTSSOP-44', 'LFCSP-19_LT7826', 'LQFN-40_RVF', 'QFN-16', 'QFN-20', 'QFN-24', 'QFN-32', 'QFN-48', 'RF_Module:ESP32-WROOM-32', 'SOIC-14', 'SOIC-16', 'SOIC-8', 'SOIC-8-EP', 'SON-8', 'SOT-223', 'SOT-23-5', 'SOT-23-6', 'SOT-353_SC-70-5', 'SOT-363_SC-70-6', 'TO-220', 'TSSOP-20', 'TSSOP-28']",
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  }
+ },
+ "S/relaxed_1": {
+  "build.json": {
+   "arm": "relaxed",
+   "stage": "done",
+   "seconds": 9.5,
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  },
+  "score.json": {
+   "netlist": {
+    "checked": true,
+    "equivalent": true,
+    "shorts": 0,
+    "opens": 0,
+    "parts_missing": [],
+    "parts_extra": [],
+    "pins_missing": [],
+    "pins_extra": [],
+    "values_changed": []
+   },
+   "erc": {
+    "checked": true,
+    "new_errors": 0,
+    "new_warnings": 0
+   },
+   "drawing": {
+    "checked": true,
+    "original": {
+     "body_body": 0,
+     "text_body": 0,
+     "text_text": 0,
+     "wire_text": 0,
+     "wire_body": 0,
+     "crossings": 2,
+     "wire_overlap": 0
+    },
+    "candidate": {
+     "body_body": 2,
+     "text_body": 0,
+     "text_text": 0,
+     "wire_text": 0,
+     "wire_body": 0,
+     "crossings": 2,
+     "wire_overlap": 0
+    },
+    "delta": {
+     "body_body": 2,
+     "text_body": 0,
+     "text_text": 0,
+     "wire_text": 0,
+     "wire_body": 0,
+     "crossings": 0,
+     "wire_overlap": 0
+    }
+   }
+  },
+  "result.json": {
+   "sheet_layout": {
+    "drawn_by": "rule"
+   }
+  }
+ },
+ "S/relaxed_2": {
+  "build.json": {
+   "arm": "relaxed",
+   "stage": "done",
+   "seconds": 9.5,
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  },
+  "score.json": {
+   "netlist": {
+    "checked": true,
+    "equivalent": true,
+    "shorts": 0,
+    "opens": 0,
+    "parts_missing": [],
+    "parts_extra": [],
+    "pins_missing": [],
+    "pins_extra": [],
+    "values_changed": []
+   },
+   "erc": {
+    "checked": true,
+    "new_errors": 0,
+    "new_warnings": 0
+   },
+   "drawing": {
+    "checked": true,
+    "original": {
+     "body_body": 0,
+     "text_body": 0,
+     "text_text": 0,
+     "wire_text": 0,
+     "wire_body": 0,
+     "crossings": 2,
+     "wire_overlap": 0
+    },
+    "candidate": {
+     "body_body": 2,
+     "text_body": 0,
+     "text_text": 0,
+     "wire_text": 0,
+     "wire_body": 0,
+     "crossings": 2,
+     "wire_overlap": 0
+    },
+    "delta": {
+     "body_body": 2,
+     "text_body": 0,
+     "text_text": 0,
+     "wire_text": 0,
+     "wire_body": 0,
+     "crossings": 0,
+     "wire_overlap": 0
+    }
+   }
+  },
+  "result.json": {
+   "sheet_layout": {
+    "drawn_by": "rule"
+   }
+  }
+ },
+ "M1/shipped_1": {
+  "build.json": {
+   "arm": "shipped",
+   "stage": "build_project",
+   "seconds": 0.4,
+   "error": "FootprintResolutionError: could not resolve library footprint 'PCM_Espressif:ESP32-C3-WROOM-02'. Tried:\n  /Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints/PCM_Espressif.pretty/ESP32-C3-WROOM-02.kicad_mod\nCheck the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir.",
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  }
+ },
+ "M1/shipped_2": {
+  "build.json": {
+   "arm": "shipped",
+   "stage": "build_project",
+   "seconds": 0.4,
+   "error": "FootprintResolutionError: could not resolve library footprint 'PCM_Espressif:ESP32-C3-WROOM-02'. Tried:\n  /Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints/PCM_Espressif.pretty/ESP32-C3-WROOM-02.kicad_mod\nCheck the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir.",
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  }
+ },
+ "M1/relaxed_1": {
+  "build.json": {
+   "arm": "relaxed",
+   "stage": "done",
+   "seconds": 261.9,
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  },
+  "score.json": {
+   "netlist": {
+    "checked": true,
+    "equivalent": true,
+    "shorts": 0,
+    "opens": 0,
+    "parts_missing": [],
+    "parts_extra": [],
+    "pins_missing": [],
+    "pins_extra": [],
+    "values_changed": []
+   },
+   "erc": {
+    "checked": true,
+    "new_errors": 0,
+    "new_warnings": 8
+   },
+   "drawing": {
+    "checked": true,
+    "original": {
+     "body_body": 0,
+     "text_body": 0,
+     "text_text": 0,
+     "wire_text": 0,
+     "wire_body": 0,
+     "crossings": 0,
+     "wire_overlap": 0
+    },
+    "candidate": {
+     "body_body": 3,
+     "text_body": 1,
+     "text_text": 0,
+     "wire_text": 0,
+     "wire_body": 0,
+     "crossings": 0,
+     "wire_overlap": 0
+    },
+    "delta": {
+     "body_body": 3,
+     "text_body": 1,
+     "text_text": 0,
+     "wire_text": 0,
+     "wire_body": 0,
+     "crossings": 0,
+     "wire_overlap": 0
+    }
+   }
+  },
+  "result.json": {
+   "sheet_layout": {
+    "drawn_by": "search"
+   }
+  }
+ },
+ "M1/relaxed_2": {
+  "build.json": {
+   "arm": "relaxed",
+   "stage": "done",
+   "seconds": 261.8,
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  },
+  "score.json": {
+   "netlist": {
+    "checked": true,
+    "equivalent": true,
+    "shorts": 0,
+    "opens": 0,
+    "parts_missing": [],
+    "parts_extra": [],
+    "pins_missing": [],
+    "pins_extra": [],
+    "values_changed": []
+   },
+   "erc": {
+    "checked": true,
+    "new_errors": 0,
+    "new_warnings": 8
+   },
+   "drawing": {
+    "checked": true,
+    "original": {
+     "body_body": 0,
+     "text_body": 0,
+     "text_text": 0,
+     "wire_text": 0,
+     "wire_body": 0,
+     "crossings": 0,
+     "wire_overlap": 0
+    },
+    "candidate": {
+     "body_body": 3,
+     "text_body": 1,
+     "text_text": 0,
+     "wire_text": 0,
+     "wire_body": 0,
+     "crossings": 0,
+     "wire_overlap": 0
+    },
+    "delta": {
+     "body_body": 3,
+     "text_body": 1,
+     "text_text": 0,
+     "wire_text": 0,
+     "wire_body": 0,
+     "crossings": 0,
+     "wire_overlap": 0
+    }
+   }
+  },
+  "result.json": {
+   "sheet_layout": {
+    "drawn_by": "search"
+   }
+  }
+ },
+ "M2/shipped_1": {
+  "build.json": {
+   "arm": "shipped",
+   "stage": "build_project",
+   "seconds": 0.6,
+   "error": "UnregisteredFootprintError: parts[5] (J5) footprint '' not in catalog and could not be resolved as a KiCad library id or a TH catalog family. To use a real KiCad footprint pass its fully-qualified 'Lib:Footprint' id (e.g. 'Package_SO:MSOP-8_3x3mm_P0.65mm'). TH families: DIP-<N>, PinHeader_1x<N>, PinHeader_2x<N>, ScrewTerminal_1x<N>, Potentiometer_3386, R_Axial_THT, C_Radial_THT, C_Disc_THT. Or register a land pattern: fetch_footprint(), generate_footprint_qfn / generate_footprint_soic / generate_footprint_bga / generate_footprint_twopad, or pcb_writer.register_footprint(key, entry). Catalog keys: ['01005', '0201', '0402', '0603', '0805', '1206', '1210', '1812', '2220', '2512', 'Button_Switch_THT:SW_PUSH_6mm_H8mm', 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical', 'Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Horizontal', 'Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical', 'Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical', 'Converter_DCDC:Converter_DCDC_Murata_MEE3SxxxxSC_THT', 'DFN-14', 'HTSSOP-44', 'LFCSP-19_LT7826', 'LQFN-40_RVF', 'Module:Arduino_Nano', 'Package_TO_SOT_THT:TO-92_Inline', 'QFN-16', 'QFN-20', 'QFN-24', 'QFN-32', 'QFN-48', 'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal', 'SOIC-14', 'SOIC-16', 'SOIC-8', 'SOIC-8-EP', 'SON-8', 'SOT-223', 'SOT-23-5', 'SOT-23-6', 'SOT-353_SC-70-5', 'SOT-363_SC-70-6', 'TO-220', 'TSSOP-20', 'TSSOP-28']",
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  }
+ },
+ "M2/shipped_2": {
+  "build.json": {
+   "arm": "shipped",
+   "stage": "build_project",
+   "seconds": 0.6,
+   "error": "UnregisteredFootprintError: parts[5] (J5) footprint '' not in catalog and could not be resolved as a KiCad library id or a TH catalog family. To use a real KiCad footprint pass its fully-qualified 'Lib:Footprint' id (e.g. 'Package_SO:MSOP-8_3x3mm_P0.65mm'). TH families: DIP-<N>, PinHeader_1x<N>, PinHeader_2x<N>, ScrewTerminal_1x<N>, Potentiometer_3386, R_Axial_THT, C_Radial_THT, C_Disc_THT. Or register a land pattern: fetch_footprint(), generate_footprint_qfn / generate_footprint_soic / generate_footprint_bga / generate_footprint_twopad, or pcb_writer.register_footprint(key, entry). Catalog keys: ['01005', '0201', '0402', '0603', '0805', '1206', '1210', '1812', '2220', '2512', 'Button_Switch_THT:SW_PUSH_6mm_H8mm', 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical', 'Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Horizontal', 'Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical', 'Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical', 'Converter_DCDC:Converter_DCDC_Murata_MEE3SxxxxSC_THT', 'DFN-14', 'HTSSOP-44', 'LFCSP-19_LT7826', 'LQFN-40_RVF', 'Module:Arduino_Nano', 'Package_TO_SOT_THT:TO-92_Inline', 'QFN-16', 'QFN-20', 'QFN-24', 'QFN-32', 'QFN-48', 'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal', 'SOIC-14', 'SOIC-16', 'SOIC-8', 'SOIC-8-EP', 'SON-8', 'SOT-223', 'SOT-23-5', 'SOT-23-6', 'SOT-353_SC-70-5', 'SOT-363_SC-70-6', 'TO-220', 'TSSOP-20', 'TSSOP-28']",
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  }
+ },
+ "M2/relaxed_1": {
+  "build.json": {
+   "arm": "relaxed",
+   "stage": "wall limit",
+   "error": "stopped after 1800 s"
+  }
+ },
+ "M2/relaxed_2": {
+  "build.json": {
+   "arm": "relaxed",
+   "stage": "wall limit",
+   "error": "stopped after 1800 s"
+  }
+ },
+ "M2/open_1": {
+  "build.json": {
+   "arm": "open",
+   "stage": "wall limit",
+   "error": "stopped after 1800 s"
+  }
+ },
+ "M2/open_2": {
+  "build.json": {
+   "arm": "open",
+   "stage": "wall limit",
+   "error": "stopped after 1800 s"
+  }
+ },
+ "L/shipped_1": {
+  "build.json": {
+   "arm": "shipped",
+   "stage": "build_project",
+   "seconds": 0.4,
+   "error": "UnregisteredFootprintError: parts[0] (D1) footprint '' not in catalog and could not be resolved as a KiCad library id or a TH catalog family. To use a real KiCad footprint pass its fully-qualified 'Lib:Footprint' id (e.g. 'Package_SO:MSOP-8_3x3mm_P0.65mm'). TH families: DIP-<N>, PinHeader_1x<N>, PinHeader_2x<N>, ScrewTerminal_1x<N>, Potentiometer_3386, R_Axial_THT, C_Radial_THT, C_Disc_THT. Or register a land pattern: fetch_footprint(), generate_footprint_qfn / generate_footprint_soic / generate_footprint_bga / generate_footprint_twopad, or pcb_writer.register_footprint(key, entry). Catalog keys: ['01005', '0201', '0402', '0603', '0805', '1206', '1210', '1812', '2220', '2512', 'DFN-14', 'HTSSOP-44', 'LFCSP-19_LT7826', 'LQFN-40_RVF', 'Package_DIP:DIP-18_W7.62mm', 'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm', 'QFN-16', 'QFN-20', 'QFN-24', 'QFN-32', 'QFN-48', 'SOIC-14', 'SOIC-16', 'SOIC-8', 'SOIC-8-EP', 'SON-8', 'SOT-223', 'SOT-23-5', 'SOT-23-6', 'SOT-353_SC-70-5', 'SOT-363_SC-70-6', 'Sensor_Humidity:Sensirion_DFN-4-1EP_2x2mm_P1mm_EP0.7x1.6mm', 'TO-220', 'TSSOP-20', 'TSSOP-28']",
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  }
+ },
+ "L/shipped_2": {
+  "build.json": {
+   "arm": "shipped",
+   "stage": "build_project",
+   "seconds": 0.4,
+   "error": "UnregisteredFootprintError: parts[0] (D1) footprint '' not in catalog and could not be resolved as a KiCad library id or a TH catalog family. To use a real KiCad footprint pass its fully-qualified 'Lib:Footprint' id (e.g. 'Package_SO:MSOP-8_3x3mm_P0.65mm'). TH families: DIP-<N>, PinHeader_1x<N>, PinHeader_2x<N>, ScrewTerminal_1x<N>, Potentiometer_3386, R_Axial_THT, C_Radial_THT, C_Disc_THT. Or register a land pattern: fetch_footprint(), generate_footprint_qfn / generate_footprint_soic / generate_footprint_bga / generate_footprint_twopad, or pcb_writer.register_footprint(key, entry). Catalog keys: ['01005', '0201', '0402', '0603', '0805', '1206', '1210', '1812', '2220', '2512', 'DFN-14', 'HTSSOP-44', 'LFCSP-19_LT7826', 'LQFN-40_RVF', 'Package_DIP:DIP-18_W7.62mm', 'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm', 'QFN-16', 'QFN-20', 'QFN-24', 'QFN-32', 'QFN-48', 'SOIC-14', 'SOIC-16', 'SOIC-8', 'SOIC-8-EP', 'SON-8', 'SOT-223', 'SOT-23-5', 'SOT-23-6', 'SOT-353_SC-70-5', 'SOT-363_SC-70-6', 'Sensor_Humidity:Sensirion_DFN-4-1EP_2x2mm_P1mm_EP0.7x1.6mm', 'TO-220', 'TSSOP-20', 'TSSOP-28']",
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  }
+ },
+ "L/relaxed_1": {
+  "build.json": {
+   "arm": "relaxed",
+   "stage": "build_project",
+   "seconds": 0.4,
+   "error": "ValueError: nets[13].nodes[6]: pad U8. is declared on two different nets \u2014 '+3.3V' and 'SCL'. One physical pad carries exactly one net; wiring both would short them. Pick one.",
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  }
+ },
+ "L/relaxed_2": {
+  "build.json": {
+   "arm": "relaxed",
+   "stage": "build_project",
+   "seconds": 0.4,
+   "error": "ValueError: nets[13].nodes[6]: pad U8. is declared on two different nets \u2014 '+3.3V' and 'SCL'. One physical pad carries exactly one net; wiring both would short them. Pick one.",
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  }
+ },
+ "L/open_1": {
+  "build.json": {
+   "arm": "open",
+   "stage": "build_project",
+   "seconds": 0.4,
+   "error": "ValueError: nets[13].nodes[6]: pad U8. is declared on two different nets \u2014 '+3.3V' and 'SCL'. One physical pad carries exactly one net; wiring both would short them. Pick one.",
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  }
+ },
+ "L/open_2": {
+  "build.json": {
+   "arm": "open",
+   "stage": "build_project",
+   "seconds": 0.4,
+   "error": "ValueError: nets[13].nodes[6]: pad U8. is declared on two different nets \u2014 '+3.3V' and 'SCL'. One physical pad carries exactly one net; wiring both would short them. Pick one.",
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  }
+ },
+ "H/shipped_1": {
+  "build.json": {
+   "arm": "shipped",
+   "stage": "build_project",
+   "seconds": 1.4,
+   "error": "FootprintResolutionError: could not resolve library footprint 'paeber:CUI_TBP01R1-508-02BE'. Tried:\n  /Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints/paeber.pretty/CUI_TBP01R1-508-02BE.kicad_mod\nCheck the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir.",
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  }
+ },
+ "H/shipped_2": {
+  "build.json": {
+   "arm": "shipped",
+   "stage": "build_project",
+   "seconds": 1.4,
+   "error": "FootprintResolutionError: could not resolve library footprint 'paeber:CUI_TBP01R1-508-02BE'. Tried:\n  /Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints/paeber.pretty/CUI_TBP01R1-508-02BE.kicad_mod\nCheck the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir.",
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  }
+ },
+ "H/relaxed_1": {
+  "build.json": {
+   "arm": "relaxed",
+   "stage": "build_project",
+   "seconds": 1.5,
+   "error": "SchematicBuildError: build_project: J1: footprint Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12 has no pad for symbol pin(s) S1 (GND) \u2014 pads are A1,A12,A4,A5,A6,A7,A8,A9,B1,B12,B4,B5,\u2026 (17 pads); those nodes are NOT connected on the board. Give the part a pin_map (symbol pin \u2192 pad). Refusing (strict_net_merge=True; pass False to ship the board with the nodes reported).",
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  }
+ },
+ "H/relaxed_2": {
+  "build.json": {
+   "arm": "relaxed",
+   "stage": "build_project",
+   "seconds": 1.5,
+   "error": "SchematicBuildError: build_project: J1: footprint Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12 has no pad for symbol pin(s) S1 (GND) \u2014 pads are A1,A12,A4,A5,A6,A7,A8,A9,B1,B12,B4,B5,\u2026 (17 pads); those nodes are NOT connected on the board. Give the part a pin_map (symbol pin \u2192 pad). Refusing (strict_net_merge=True; pass False to ship the board with the nodes reported).",
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  }
+ },
+ "H/open_1": {
+  "build.json": {
+   "arm": "open",
+   "stage": "done",
+   "seconds": 501.3,
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  },
+  "score.json": {
+   "netlist": {
+    "checked": true,
+    "equivalent": true,
+    "shorts": 0,
+    "opens": 0,
+    "parts_missing": [],
+    "parts_extra": [],
+    "pins_missing": [],
+    "pins_extra": [],
+    "values_changed": []
+   },
+   "erc": {
+    "checked": true,
+    "new_errors": 0,
+    "new_warnings": 34
+   },
+   "drawing": {
+    "checked": true,
+    "original": {
+     "body_body": 0,
+     "text_body": 0,
+     "text_text": 1,
+     "wire_text": 1,
+     "wire_body": 0,
+     "crossings": 23,
+     "wire_overlap": 0
+    },
+    "candidate": {
+     "body_body": 2,
+     "text_body": 7,
+     "text_text": 3,
+     "wire_text": 16,
+     "wire_body": 1,
+     "crossings": 1,
+     "wire_overlap": 0
+    },
+    "delta": {
+     "body_body": 2,
+     "text_body": 7,
+     "text_text": 2,
+     "wire_text": 15,
+     "wire_body": 1,
+     "crossings": -22,
+     "wire_overlap": 0
+    }
+   }
+  },
+  "result.json": {
+   "sheet_layout": {
+    "drawn_by": "search"
+   }
+  }
+ },
+ "H/open_2": {
+  "build.json": {
+   "arm": "open",
+   "stage": "done",
+   "seconds": 489.9,
+   "intake": {
+    "ok": true,
+    "reason": null
+   }
+  },
+  "score.json": {
+   "netlist": {
+    "checked": true,
+    "equivalent": true,
+    "shorts": 0,
+    "opens": 0,
+    "parts_missing": [],
+    "parts_extra": [],
+    "pins_missing": [],
+    "pins_extra": [],
+    "values_changed": []
+   },
+   "erc": {
+    "checked": true,
+    "new_errors": 0,
+    "new_warnings": 34
+   },
+   "drawing": {
+    "checked": true,
+    "original": {
+     "body_body": 0,
+     "text_body": 0,
+     "text_text": 1,
+     "wire_text": 1,
+     "wire_body": 0,
+     "crossings": 23,
+     "wire_overlap": 0
+    },
+    "candidate": {
+     "body_body": 2,
+     "text_body": 7,
+     "text_text": 3,
+     "wire_text": 16,
+     "wire_body": 1,
+     "crossings": 1,
+     "wire_overlap": 0
+    },
+    "delta": {
+     "body_body": 2,
+     "text_body": 7,
+     "text_text": 2,
+     "wire_text": 15,
+     "wire_body": 1,
+     "crossings": -22,
+     "wire_overlap": 0
+    }
+   }
+  },
+  "result.json": {
+   "sheet_layout": {
+    "drawn_by": "search"
+   }
+  }
+ }
+}

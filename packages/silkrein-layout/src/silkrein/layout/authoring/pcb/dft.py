@@ -1036,6 +1036,11 @@ def insert_test_points(
          "ratsnest picks them up and the router closes them; re-run the "
          "autorouter (or route the stubs) before ordering"),
     ]
+    if proposals:
+        from .feature_outline import report_features
+        off: list[str] = []
+        report_features(out, dst, off)          # #901: DRC does not look
+        out["notes"] += off
     # #107: KiCad's own answer to loading the board it is handed back.
     return with_board_load(out, dst)
 

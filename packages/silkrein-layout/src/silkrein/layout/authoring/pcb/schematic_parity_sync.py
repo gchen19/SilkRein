@@ -41,6 +41,7 @@ from pathlib import Path
 # imported here by name, so patching this module's export_netlist still reaches
 # every call below.
 from silkrein.core import sexpr
+from silkrein.core.authoring.board_record import write_text
 from silkrein.core.authoring.netlist_partition import export_netlist
 
 #: Symbol fields KiCad's parity test does not look for on the footprint. Reference and Value
@@ -274,7 +275,7 @@ def sync_board_to_schematic(sch_path: Path | str, pcb_path: Path | str, *,
         followed = sorted(followed + more, key=lambda f: f["spec_net"])
     pin_nets = auto_net_follow.as_followed(pin_nets, followed)
     if new is not old:
-        pcb_path.write_text(new)
+        write_text(pcb_path, new)
     if followed:
         auto_net_follow.follow_in_sidecars(pcb_path, followed)
     from silkrein.core.authoring.netlist_partition import compare_net_names
@@ -294,7 +295,7 @@ def sync_board_to_spec(pcb_path: Path | str, identity: dict) -> dict:
     old = pcb_path.read_text()
     new, report = sync_board_text(old, identity)
     if new is not old:
-        pcb_path.write_text(new)
+        write_text(pcb_path, new)
     out = {"synced": True, "source": "spec", **report}
     if identity.get("not_derived"):
         out["not_derived"] = list(identity["not_derived"])

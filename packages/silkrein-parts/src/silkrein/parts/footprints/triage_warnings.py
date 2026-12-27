@@ -1,6 +1,8 @@
 """What a ranking compared that may not be comparable (#591)."""
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from silkrein.parts.footprints.triage_checks import lifecycle_kind
 from silkrein.parts.footprints.triage_conditions import (
     CONDITION_UNITS,
@@ -16,10 +18,12 @@ from silkrein.parts.footprints.triage_model import PartRequirement
 from silkrein.parts.footprints.triage_ranking import (
     _fmt_axis,
     _priority_component,
-    _rank_key,
     _unknown_axis,
 )
 from silkrein.parts.footprints.triage_units import Quantity, _same
+
+#: Ranks parts as the triage at hand does; gives the part numbers of the best.
+Order = Callable[[list[dict]], list[str]]
 
 
 def _differing(req: PartRequirement, entries: list[dict], field: str) -> list[str]:
@@ -128,29 +132,45 @@ def _set_aside(req: PartRequirement, best: dict, other: dict, axis: str) -> bool
     return theirs < ours
 
 
+def _counted(entry: dict, axes: list[str]) -> dict:
+    """``entry`` as if its figures on ``axes`` were given at the operating point."""
+    sources = entry["field_sources"]
+    return {**entry, "field_sources": {**sources, **{
+        a: {**sources[a], "operating_point": {"shown": True}} for a in axes}}}
+
+
+def _what_held_back(other: dict, axes: list[str], survivors: list[dict], order: Order) -> list[str]:
+    """Which of ``axes``, on each of which ``other`` has a better figure that was set aside,
+    keep it from the first place: the ranking is made again with the figure counted. Where
+    no single one does, but all of them together do, it is all of them."""
+    def first(counted: list[str]) -> bool:
+        again = _counted(other, counted)
+        return str(other["candidate"].get("mpn") or "") in order(
+            [again if e is other else e for e in survivors])
+    alone = [a for a in axes if first([a])]
+    return alone or (axes if len(axes) > 1 and first(axes) else [])
+
+
 def set_aside_warnings(req: PartRequirement, survivors: list[dict], winners: list[str],
-                       axes: list[str], ranking: str) -> list[str]:
+                       axes: list[str], order: Order) -> list[str]:
     """Name each part that has a better figure than a best one and comes after it because
-    that figure is not given at the operating point (#927). Where the priorities decide in
-    turn, only the one that decided counts."""
+    that figure is not given at the operating point (#927). ``order`` ranks a list of parts
+    as this triage does and gives the best ones' part numbers. A part that would come after
+    with the figure counted too is not named: it lost on something else."""
     top = [e for e in survivors if str(e["candidate"].get("mpn") or "") in winners]
     out = []
     for other in survivors:
         if other in top:
             continue
-        for best in top:
-            if best["evaluation"].tier != other["evaluation"].tier:
-                continue
-            looked = axes
-            if ranking == "lexicographic":
-                keys = zip(axes, _rank_key(best, axes, req)[1:], _rank_key(other, axes, req)[1:],
-                           strict=False)
-                looked = [a for a, x, y in keys if x != y][:1]
-            out += [f"{a}: {other['candidate'].get('mpn') or '?'} has the better figure, "
-                    f"{_fmt_axis(a, other)} against {_fmt_axis(a, best)}, and comes after "
-                    f"{best['candidate'].get('mpn') or '?'} because it is not given at the "
-                    f"operating point: look it up there before you decide"
-                    for a in looked if _set_aside(req, best, other, a)]
+        better = {id(best): [a for a in axes if _set_aside(req, best, other, a)] for best in top
+                  if best["evaluation"].tier == other["evaluation"].tier}
+        asked = [a for a in axes if any(a in found for found in better.values())]
+        held = _what_held_back(other, asked, survivors, order) if asked else []
+        out += [f"{a}: {other['candidate'].get('mpn') or '?'} has the better figure, "
+                f"{_fmt_axis(a, other)} against {_fmt_axis(a, best)}, and comes after "
+                f"{best['candidate'].get('mpn') or '?'} because it is not given at the "
+                f"operating point: look it up there before you decide"
+                for best in top for a in held if a in better.get(id(best), ())]
     return out
 
 

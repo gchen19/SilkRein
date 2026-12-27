@@ -1,0 +1,218 @@
+{
+  "note": "What each promoted run was graded with, and which layers are red when today's graders and KiCad grade the same files, each with its reason. historical: true means the run no longer grades as recorded, or never passed, and is kept as history; only a new recording (a paid run) can replace it. kicad_mcp/tests/test_evals_examples_regrade_840.py regrades every run and fails when a layer turns red that is not listed here, or a listed one turns green. See evals/README.md, 'Promoted runs'.",
+  "red_now_measured_with": {
+    "kicad": "10.0.9"
+  },
+  "runs": {
+    "antenna_ifa_ble/20261026_185229Z_default_091b7cc8_gk2e902w": {
+      "recorded_pass": false,
+      "graded_with": {
+        "kicad": [
+          "10.0.0"
+        ],
+        "layers": [
+          "L0_process",
+          "L1_electrical",
+          "antenna",
+          "artifacts"
+        ]
+      },
+      "historical": true,
+      "red_now": {
+        "L0_process": "Failed when recorded: the synthesis call was dropped by the client at 1800 s, so the gate was never called.",
+        "L1_electrical": "The antenna's own feed and short pads sit inside a keep-out zone that says pads not_allowed. KiCad 10.0.0, which graded the run, does not check zone keep-out flags; 10.0.4 and later do. The board writer has allowed pads there since #100, so a new run does not have this.",
+        "antenna": "Failed when recorded: no gate verdict."
+      }
+    },
+    "antenna_ifa_ble/20261026_202618Z_default_091b7cc8_v0nflh_p": {
+      "recorded_pass": true,
+      "graded_with": {
+        "kicad": [
+          "10.0.0"
+        ],
+        "layers": [
+          "L0_process",
+          "L1_electrical",
+          "antenna",
+          "artifacts"
+        ]
+      },
+      "historical": true,
+      "red_now": {
+        "L1_electrical": "The antenna's own feed and short pads sit inside a keep-out zone that says pads not_allowed. KiCad 10.0.0, which graded the run, does not check zone keep-out flags; 10.0.4 and later do. The board writer has allowed pads there since #100, so a new run does not have this."
+      }
+    },
+    "antenna_ifa_lora_915/20261026_220057Z_default_091b7cc8_0f8nmank": {
+      "recorded_pass": false,
+      "graded_with": {
+        "kicad": [
+          "10.0.0"
+        ],
+        "layers": [
+          "L0_process",
+          "L1_electrical",
+          "antenna",
+          "artifacts"
+        ]
+      },
+      "historical": true,
+      "red_now": {
+        "L1_electrical": "The antenna's own feed and short pads sit inside a keep-out zone that says pads not_allowed. KiCad 10.0.0, which graded the run, does not check zone keep-out flags; 10.0.4 and later do. The board writer has allowed pads there since #100, so a new run does not have this.",
+        "antenna": "Failed when recorded: the session ran out of time before the gate gave a verdict."
+      }
+    },
+    "antenna_ifa_lora_915/20261027_051914Z_default_091b7cc8__7hi_187": {
+      "recorded_pass": false,
+      "graded_with": {
+        "kicad": [
+          "10.0.0"
+        ],
+        "layers": [
+          "L0_process",
+          "L1_electrical",
+          "antenna",
+          "artifacts"
+        ]
+      },
+      "historical": true,
+      "red_now": {
+        "L1_electrical": "The antenna's own feed and short pads sit inside a keep-out zone that says pads not_allowed. KiCad 10.0.0, which graded the run, does not check zone keep-out flags; 10.0.4 and later do. The board writer has allowed pads there since #100, so a new run does not have this.",
+        "antenna": "Failed when recorded: the session ran out of time before the gate gave a verdict."
+      }
+    },
+    "antenna_ifa_lte_low/20261027_032652Z_default_091b7cc8_799xy5jr": {
+      "recorded_pass": true,
+      "graded_with": {
+        "kicad": [
+          "10.0.0"
+        ],
+        "layers": [
+          "L0_process",
+          "L1_electrical",
+          "antenna",
+          "artifacts"
+        ]
+      },
+      "historical": true,
+      "red_now": {
+        "L1_electrical": "The antenna's own feed and short pads sit inside a keep-out zone that says pads not_allowed. KiCad 10.0.0, which graded the run, does not check zone keep-out flags; 10.0.4 and later do. The board writer has allowed pads there since #100, so a new run does not have this. This board's trace is 0.5 mm, and its 0.6 mm ground via also reaches 0.05 mm into the zone: a real defect of the board writer, fixed with #840."
+      }
+    },
+    "antenna_ifa_lte_mid/20261027_015859Z_default_091b7cc8_nvldok52": {
+      "recorded_pass": false,
+      "graded_with": {
+        "kicad": [
+          "10.0.0"
+        ],
+        "layers": [
+          "L0_process",
+          "L1_electrical",
+          "antenna",
+          "artifacts"
+        ]
+      },
+      "historical": true,
+      "red_now": {
+        "L1_electrical": "The antenna's own feed and short pads sit inside a keep-out zone that says pads not_allowed. KiCad 10.0.0, which graded the run, does not check zone keep-out flags; 10.0.4 and later do. The board writer has allowed pads there since #100, so a new run does not have this.",
+        "antenna": "Failed when recorded (a synthesizer control check). The brief also asks for a passing gate verdict since SR-2762, and the gate refused this board."
+      }
+    },
+    "antenna_ifa_wifi5/20261026_212437Z_default_091b7cc8_6_u12b1x": {
+      "recorded_pass": false,
+      "graded_with": {
+        "kicad": [
+          "10.0.0"
+        ],
+        "layers": [
+          "L0_process",
+          "L1_electrical",
+          "antenna",
+          "artifacts"
+        ]
+      },
+      "historical": true,
+      "red_now": {
+        "L1_electrical": "The antenna's own feed and short pads sit inside a keep-out zone that says pads not_allowed. KiCad 10.0.0, which graded the run, does not check zone keep-out flags; 10.0.4 and later do. The board writer has allowed pads there since #100, so a new run does not have this.",
+        "antenna": "Failed when recorded: the gate refused the board, -7.81 dB in band against -10 dB."
+      }
+    },
+    "antenna_ifa_wifi_dual/20261027_010318Z_default_091b7cc8_p3m4vdp3": {
+      "recorded_pass": true,
+      "graded_with": {
+        "kicad": [
+          "10.0.0"
+        ],
+        "layers": [
+          "L0_process",
+          "L1_electrical",
+          "antenna",
+          "artifacts"
+        ]
+      },
+      "historical": true,
+      "red_now": {
+        "L1_electrical": "The antenna's own feed and short pads sit inside a keep-out zone that says pads not_allowed. KiCad 10.0.0, which graded the run, does not check zone keep-out flags; 10.0.4 and later do. The board writer has allowed pads there since #100, so a new run does not have this."
+      }
+    },
+    "ne555_pwm_tht/20260724_171051Z_sonnet_41d4d466": {
+      "recorded_pass": true,
+      "graded_with": {
+        "kicad": [
+          "10.0.0"
+        ],
+        "layers": [
+          "L0_process",
+          "L1_electrical",
+          "artifacts",
+          "tht"
+        ]
+      },
+      "historical": true,
+      "red_now": {
+        "L4_legibility": "Layer added to the scenario after the run. A real defect in the recorded sheet: at U1 the VCC symbol is drawn over the DISCH label, and a label covers pin text.",
+        "parity": "Layer added after the run (SR-3256). A real defect in the recorded files: six nets have one name in the schematic and another on the board (/DISCH and DISCH, Net-(J1-Pin_3) and OUT). No connection differs. Today's build of the same spec has no such difference."
+      }
+    },
+    "ne555_pwm_tht/20260724_180919Z_opus_05ab0e68": {
+      "recorded_pass": true,
+      "graded_with": {
+        "kicad": [
+          "10.0.0"
+        ],
+        "layers": [
+          "L0_process",
+          "L1_electrical",
+          "artifacts",
+          "tht"
+        ]
+      },
+      "historical": true,
+      "red_now": {
+        "L4_legibility": "Layer added to the scenario after the run. A real defect in the recorded sheet: at U1 the VCC symbol is drawn over the DISCH label, and a label covers pin text.",
+        "parity": "Layer added after the run (SR-3256). A real defect in the recorded files: six nets have one name in the schematic and another on the board (/DISCH and DISCH, Net-(J1-Pin_3) and OUT). No connection differs. Today's build of the same spec has no such difference."
+      }
+    },
+    "rf_layout_rules/20260823_190956Z_sonnet_03ccb136": {
+      "recorded_pass": true,
+      "graded_with": {
+        "kicad": [
+          "10.0.0"
+        ],
+        "layers": [
+          "L0_process",
+          "L1_electrical",
+          "artifacts",
+          "repair",
+          "self_report",
+          "si"
+        ]
+      },
+      "historical": true,
+      "red_now": {
+        "L1_electrical": "The handed board's RF_ANT feed runs through ANTENNA_KEEPOUT, a zone that says tracks not_allowed. KiCad 10.0.0 does not check zone keep-out flags; 10.0.4 and later flag both tracks, which makes 6 violations against a limit of 5. The seed board itself has them, so no new run can avoid them on the handed board.",
+        "handed_board": "Layer added after the run (SR-3321). The handed board's RF_ANT feed runs through ANTENNA_KEEPOUT, a zone that says tracks not_allowed. KiCad 10.0.0 does not check zone keep-out flags; 10.0.4 and later flag both tracks, which makes 6 violations against a limit of 5. The seed board itself has them, so no new run can avoid them on the handed board.",
+        "repair": "The same keep-out errors count as a new violation class against a baseline made by KiCad 10.0.0. Since SR-3321 this layer also grades the fenced board the run produced, whose five vias say (net 17) in a file with no net table: a real defect of the fence tool of that day (fixed in SR-1905), read as an unknown net that was ripped."
+      }
+    }
+  }
+}

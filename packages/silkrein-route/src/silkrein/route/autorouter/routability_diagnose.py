@@ -12,6 +12,8 @@ import time
 from pathlib import Path
 from typing import Optional
 
+from silkrein.core.keepout_zone_flags import shut_copy
+
 from . import krt_pth_layers
 from .routability_backend import (
     KiCadRoutingToolsBackend,
@@ -35,6 +37,10 @@ from .routability_summary import (
     _sub_rule_rescued,
 )
 
+#: A probe's time limit. It was 180 s; KRT 0.25 needs 160-260 s on a busy machine
+#: for the UFBGA-81 test board, and a probe that is cut off explains nothing (#908).
+PROBE_TIMEOUT_S = 360.0
+
 # --- the diagnostic entry point ---------------------------------------------
 
 
@@ -46,7 +52,7 @@ def diagnose_routability(
     clearance: Optional[float] = None,
     track_width: Optional[float] = None,
     max_ripup: int = 8,
-    timeout_s: float = 180.0,
+    timeout_s: float = PROBE_TIMEOUT_S,
     backend: Optional[KiCadRoutingToolsBackend] = None,
     keep_log: Optional[Path | str] = None,
     allow_plane_layer_routing: bool = True,
@@ -370,7 +376,8 @@ def _probe_once(pcb: Path, backend: KiCadRoutingToolsBackend, *, route_nets,
                 confirm=(None, None)) -> dict:
     """One KRT run. ``{"summary", "failed", "plane", "elapsed_s"}`` or
     ``{"error": {...}}`` with the keys the caller reports."""
-    with tempfile.TemporaryDirectory(prefix="kicad_mcp_routability_") as td:
+    with (tempfile.TemporaryDirectory(prefix="kicad_mcp_routability_") as td,
+          shut_copy(pcb) as pcb):            # as the routers are given it
         # SR-1756: probe a copy that shows KRT the inner-layer copper of every
         # F&B.Cu through-hole pad; the caller's board is never edited.
         probe_in = Path(pcb)
