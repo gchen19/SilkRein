@@ -26,7 +26,9 @@ import re
 from typing import Optional
 
 from silkrein.analysis.analysis import held_pins
+from silkrein.analysis.analysis.connector_protection import _is_dnp
 from silkrein.analysis.analysis.graph import CausalityGraph, NetGraph
+from silkrein.analysis.analysis.power_cycles import record_gate
 
 # Single-gate 74-family ICs. Conservative match — looks for the "74" family
 # prefix plus a known logic suffix, so we don't mis-treat microcontrollers
@@ -42,6 +44,17 @@ _LOGIC_GATE_VALUE_RE = re.compile(
 _DRIVER_PIN_TYPES = {"output", "tri_state", "open_collector", "open_emitter", "bidirectional"}
 # Pin-functions that indicate an output-style driver by function (not just pintype)
 _DRIVER_FUNCTIONS = {"power_out", "power_good", "digital_io", "clock_out"}
+
+
+def _fitted(graph: NetGraph, ref: str) -> bool:
+    return not _is_dnp(graph.components.get(ref, {}))
+
+
+def _not_fitted(graph: NetGraph, net_name: str, target: str) -> list[str]:
+    """The do-not-populate parts on ``net_name`` that would hold or drive it."""
+    return sorted({n["ref"] for n in graph.nodes_on(net_name)
+                   if n["ref"] != target and not _fitted(graph, n["ref"])
+                   and (n["ref"].startswith("R") or _node_is_driver(graph, n))})
 
 
 def _node_is_driver(graph: NetGraph, node: dict) -> bool:
@@ -138,13 +151,14 @@ def _find_pull_rails(graph: NetGraph, net_name: str, exclude_refs: set[str]) -> 
     """Identify pull-resistor connections from ``net_name`` to a power rail.
 
     Heuristic: find resistors on this net, look at their *other* pin; if that
-    pin is on a known power net, this is a pull-up (or pull-down to GND).
+    pin is on a known power net, this is a pull-up (or pull-down to GND). One marked
+    do-not-populate pulls nothing (#865).
     """
     pulls: list[dict] = []
     for node in graph.nodes_on(net_name):
         if node["ref"] in exclude_refs:
             continue
-        if not node["ref"].startswith("R"):
+        if not node["ref"].startswith("R") or not _fitted(graph, node["ref"]):
             continue
         # Resistor has two pins; find the other one.
         other_pins = [p for p, n in graph.pins_of(node["ref"]) if n != net_name]
@@ -158,6 +172,24 @@ def _find_pull_rails(graph: NetGraph, net_name: str, exclude_refs: set[str]) -> 
             elif other_kind == "ground":
                 pulls.append({"resistor": node["ref"], "pulled_to": other_net, "direction": "down"})
     return pulls
+
+
+def _active_edge(graph: NetGraph, driver: dict, ref: str, pin: str, net_name: str,
+                 function: str) -> dict:
+    edge = {
+        "driver": driver["ref"], "driver_pin": driver["pin"],
+        "target": ref, "target_pin": pin,
+        "via_net": net_name,
+        "function": function,
+    }
+    # If the proximate driver is a logic gate, walk back through its inputs and
+    # record who ultimately controls this enable. Causality still uses the
+    # proximate driver so boot sequencing stays consistent with the emitted
+    # schematic topology.
+    if _is_logic_gate(graph, driver["ref"]) and (
+            ultimates := _walk_gate_inputs(graph, driver["ref"])):
+        edge["ultimate_drivers"] = ultimates
+    return edge
 
 
 def build_enable_tree(graph: NetGraph, causality: Optional[CausalityGraph] = None) -> dict:
@@ -194,6 +226,8 @@ def build_enable_tree(graph: NetGraph, causality: Optional[CausalityGraph] = Non
             })
             if causality is not None and net_kind == "power":
                 causality.add_power_edge(net_name, ref)
+                record_gate(causality, graph, ref, pin, tags.function, tied=True,
+                            is_driver=_node_is_driver)
             continue
 
         # Case 2: find active drivers on the net (excluding self + passives).
@@ -201,28 +235,17 @@ def build_enable_tree(graph: NetGraph, causality: Optional[CausalityGraph] = Non
             node for node in graph.nodes_on(net_name)
             if (node["ref"], str(node["pin"])) != (ref, pin)
             and not _is_passive_component(graph, node["ref"])
+            and _fitted(graph, node["ref"])
             and _node_is_driver(graph, node)
         ]
+        if drivers:
+            record_gate(causality, graph, ref, pin, tags.function, drivers=drivers,
+                        is_driver=_node_is_driver)
 
         if len(drivers) == 1:
-            d = drivers[0]
-            edge = {
-                "driver": d["ref"], "driver_pin": d["pin"],
-                "target": ref, "target_pin": pin,
-                "via_net": net_name,
-                "function": tags.function,
-            }
-            # If the proximate driver is a logic gate, walk back through its
-            # inputs and record who ultimately controls this enable. Causality
-            # still uses the proximate driver so boot sequencing stays
-            # consistent with the emitted schematic topology.
-            if _is_logic_gate(graph, d["ref"]):
-                ultimates = _walk_gate_inputs(graph, d["ref"])
-                if ultimates:
-                    edge["ultimate_drivers"] = ultimates
-            edges.append(edge)
+            edges.append(_active_edge(graph, drivers[0], ref, pin, net_name, tags.function))
             if causality is not None:
-                causality.add_enable_edge(d["ref"], ref, via_net=net_name)
+                causality.add_enable_edge(drivers[0]["ref"], ref, via_net=net_name)
         elif len(drivers) > 1:
             contention.append({
                 "net": net_name, "target": ref, "target_pin": pin,
@@ -243,13 +266,16 @@ def build_enable_tree(graph: NetGraph, causality: Optional[CausalityGraph] = Non
                     "target": ref, "target_pin": pin, "function": tags.function,
                     "net": net_name, "pulls": pulls,
                 })
+                record_gate(causality, graph, ref, pin, tags.function, pulls=pulls,
+                            is_driver=_node_is_driver)
                 if causality is not None:
                     for p in pulls:
                         causality.add_external_entry(p["pulled_to"], ref, note=f"pull via {p['resistor']}")
-            else:
+            elif _fitted(graph, ref):
+                absent = _not_fitted(graph, net_name, ref)
                 floating.append({
                     "target": ref, "target_pin": pin, "function": tags.function,
-                    "net": net_name,
+                    "net": net_name, **({"not_fitted": absent} if absent else {}),
                 })
 
     held_pins.assess_marked_pins(graph, judged, _find_pull_rails, _node_is_driver)

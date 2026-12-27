@@ -16,7 +16,8 @@ Each row is ``{status, findings?, reason?, worst?, tool}``:
   be judged; ``reason`` counts that, and ``unassessed_reasons`` (or
   ``not_assessed``, for sub-checks) lists it. ERC and DRC are this when the project
   set a check to ignore, lowered one from error to warning, or has a custom rule that does
-  either (``core.ignored_checks`` has the three lists). Never a pass either;
+  either (``core.ignored_checks`` has the three lists); DRC is it too when the board was
+  compared with no schematic (``parity`` is then null, never 0). Never a pass either;
 * ``waived`` — one of the two above, and a named person accepted that; for ERC and DRC,
   accepted each weakened check by its name, on record until it is weakened another way
   (``design_review_table``); the top-level ``waived`` says who and why;
@@ -40,9 +41,11 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from silkrein.core.check_waivers import WaiverRefusedError
+from silkrein.core.kicad_files import nothing_placed
 from silkrein.core.run_report import require_report
 from silkrein.server import design_review_rows as rows_
 from silkrein.server import verify_summary as vs
+from silkrein.server.design_review_ampacity import ampacity
 from silkrein.server.design_review_table import (
     FAILED,
     FINDINGS,
@@ -83,6 +86,10 @@ def _no_pcb(r: Review) -> dict | None:
     return None if r.pcb else _na("no PCB found")
 
 
+#: the ``error`` of a tool that found nothing to judge; its row did not run
+_NOTHING = "nothing_checked"
+
+
 def _need_routed(r: Review) -> dict | None:
     if not r.pcb:
         return _na("no PCB found")
@@ -105,27 +112,58 @@ def _erc(r: Review) -> dict:
                         check_waivers(r.waivers, "erc"))
 
 
+def _parity_gap(r: Review, res, cannot: str | None) -> str | None:
+    """Why the DRC run ``res`` compared the board with no schematic; None when it did.
+    kicad-cli then writes an empty parity list and ends with exit code 0, the same as for a
+    board that matches; only its text output says so (#847)."""
+    if r.sch is None:
+        return f"no schematic found (put {r.pcb.stem}.kicad_sch beside the board)"
+    if why := cannot or getattr(res, "parity_skipped", None):
+        return why
+    said = f"{getattr(res, 'stdout', '')}{getattr(res, 'stderr', '')}"
+    if "Schematic parity tests require" in said or "Failed to fetch schematic netlist" in said:
+        return "kicad-cli could not read a fully annotated schematic"
+    return None
+
+
 def _drc(r: Review) -> dict:
     from silkrein.core.drc import DetachedBoardError
+    from silkrein.core.schematic import parity_schematic
     if not r.pcb:
         return _na("no PCB found")
     try:
-        res = r.cli.drc(r.pcb, rules_from=r.pcb)
+        # a routed board has no sheet of its own name, the only one kicad-cli reads (#194)
+        with parity_schematic(r.pcb) as cannot:
+            res = r.cli.drc(r.pcb, rules_from=r.pcb)
     except DetachedBoardError:
         return _na("no .kicad_pro beside the board, so no rules to grade it by "
                    "(ensure_project_file writes one)")
     rep = require_report(res)
     errors = [v for v in rep.get("violations") or () if v.get("severity") == "error"]
     unconnected = len(rep.get("unconnected_items") or ())
-    # --schematic-parity errors: the board is not its schematic
-    parity = [v for v in rep.get("schematic_parity") or () if v.get("severity") == "error"]
-    rows = _by_type(errors + parity)
+    # --schematic-parity: only KiCad's errors are findings, but every item is counted
+    parity = rep.get("schematic_parity") or []
+    graded = [v for v in parity if v.get("severity") == "error"]
+    gap = _parity_gap(r, res, cannot)
+    rows = _by_type(errors + graded)
     if unconnected:
         rows.insert(0, {"type": "unconnected_items", "count": unconnected})
-    return with_ignored(_row(len(errors) + len(parity) + unconnected, rows,
-                             errors=len(errors), unconnected=unconnected,
-                             parity=len(parity)), rep, r.pcb,
-                        check_waivers(r.waivers, "drc"))
+    if not rows and nothing_placed(r.pcb):
+        return _na("the board has no footprint, track, via or zone")
+    ungraded = {} if gap else {"parity_warnings": len(parity) - len(graded)}
+    out = with_ignored(_row(len(errors) + len(graded) + unconnected, rows,
+                            errors=len(errors), unconnected=unconnected,
+                            parity=None if gap else len(parity), **ungraded), rep, r.pcb,
+                       check_waivers(r.waivers, "drc"))
+    return _not_compared(out, gap) if gap else out
+
+
+def _not_compared(out: dict, gap: str) -> dict:
+    """The DRC row ``out`` of a board that was compared with no schematic: never a pass."""
+    why = "; ".join(filter(None, (
+        out.get("reason"), f"the board was not compared with a schematic: {gap}")))
+    held = PARTLY if out["status"] in (PASS, WAIVED) else out["status"]
+    return {**out, "status": held, "reason": why}
 
 
 def _bring_up(r: Review) -> dict:
@@ -186,10 +224,12 @@ def _legibility(r: Review) -> dict:
 def _fab_profile(r: Review) -> dict:
     from silkrein.server.tools.fab import validate_against_fab
     if not r.fab_profile:
-        return _na("no fab profile given (fab_profile; list_fab_profiles names them)")
+        return _na("no fab profile given (fab_profile)")
     if not r.pcb:
         return _na("no PCB found")
     got = validate_against_fab(routed_pcb=str(r.pcb), fab_profile=r.fab_profile)
+    if got.get("error") == _NOTHING:
+        return _na(got["reason"])
     if got.get("error"):
         return {"status": FAILED, "error": _short(got.get("reason") or got["error"])}
     rows = [{"rule": v.get("rule"), "message": _short(v.get("message"))}
@@ -203,6 +243,8 @@ def _dft(r: Review) -> dict:
     if (miss := _no_pcb(r)) is not None:
         return miss
     got = dft_coverage(str(r.pcb), fab_profile=r.fab_profile)
+    if got.get("error") == _NOTHING:
+        return _na("the board has no net to give a test point")
     if got.get("error"):
         return {"status": FAILED, "error": _short(got.get("reason") or got["error"])}
     dark = got.get("must_cover_uncovered") or []
@@ -226,8 +268,12 @@ def _marks(r: Review) -> dict:
     if not got["checked_count"]:
         return _na("no polarized or keyed part recognised")
     rows = [{"ref": f.get("ref"), "status": f.get("status")} for f in got["findings"]]
-    return _row(got["finding_count"], rows, checked=got["checked_count"],
-                by_status=got.get("by_status"))
+    gaps = {**got["mark_position_unclear"], **got["mark_position_not_judged"]}
+    out = _row(got["finding_count"], rows, checked=got["checked_count"],
+               by_status=got.get("by_status"))
+    if rows:
+        return {**out, "unassessed": len(gaps)}     # the tool lists them with the reasons
+    return with_gaps(out, gaps.items(), done=got["checked_count"] - len(gaps), noun="marks")
 
 
 def _crossings(r: Review) -> dict:
@@ -244,13 +290,23 @@ def _crossings(r: Review) -> dict:
         if got["checked_nets"]:
             out.update(status=PARTLY, checked_nets=got["checked_nets"])
         return out
-    rows = [{k: x.get(k) for k in ("net", "layer", "offender_net", "severity")}
+    rows = [{k: x.get(k) for k in ("net", "layer", "kind", "offender_net", "at", "severity")}
             for x in got["crossings"]]
     return _row(len(rows), rows, checked_nets=got.get("checked_nets"))
 
 
+def _off_target(net: dict, part: dict) -> dict:
+    """A failed net's row, with the section that fails when it is not the main one."""
+    row = {"net": net["net"], "z0_ohm": part.get("z0_ohm"),
+           "target_ohm": net.get("target_ohm"), "deviation_pct": part.get("deviation_pct")}
+    if part is not net:
+        row.update({k: part[k] for k in ("layer", "width_mm", "length_mm", "start", "end")})
+    return row
+
+
 def _impedance(r: Review) -> dict:
     from silkrein.analysis.analysis.impedance import analyze_impedance
+    from silkrein.analysis.analysis.line_sections import furthest_off
     from silkrein.core.analysis.board_stackup import safe_resolve_board_stackup
     from silkrein.core.analysis.net_lookup import resolve_net
     if (miss := _need_routed(r)) is not None:
@@ -258,21 +314,24 @@ def _impedance(r: Review) -> dict:
     if safe_resolve_board_stackup(r.pcb).assumed:
         return _na("no stackup declared in the board")
     if not r.impedance_targets:
-        return _na("no impedance targets given (impedance_targets: net -> ohm)")
+        return _na("no impedance targets given (impedance_targets)")
     got = analyze_impedance(r.pcb, targets=r.impedance_targets)
     graded = {n["net"]: n for n in got.get("nets") or ()}
     found = {t: resolve_net(t, graded) for t in r.impedance_targets}
     # A target the tool matched to no graded net has no row of its own: a net of
     # a similar name was graded at the default target, not this one (#636).
     unused = {n["net"] for n in got["not_checked"]}      # a second key for one net
-    lost = [t for t, net in found.items() if net is None or t in unused]
+    # ... and one with no plane under it was read, not graded (#861).
+    lost = [t for t, net in found.items() if net is None or t in unused
+            or graded[net]["within_tolerance"] is None]
     why = "; ".join(n["why"] for n in got["not_checked"] if resolve_net(n["net"], lost))
-    mine = [graded[net] for net in dict.fromkeys(found.values()) if net is not None]
+    mine = [graded[net] for net in dict.fromkeys(found.values())
+            if net is not None and graded[net]["within_tolerance"] is not None]
     if not mine:
         return _na(_short(f"none of the targeted nets was graded: {why}"))
     bad = [n for n in mine if n.get("within_tolerance") is False]
-    rows = [{k: n.get(k) for k in ("net", "z0_ohm", "target_ohm", "deviation_pct")}
-            for n in sorted(bad, key=lambda n: -abs(n.get("deviation_pct") or 0))]
+    rows = [_off_target(n, furthest_off(n)) for n in
+            sorted(bad, key=lambda n: -abs(furthest_off(n).get("deviation_pct") or 0))]
     out = _row(len(bad), rows, nets=len(mine))
     if lost:
         out["not_assessed"] = lost
@@ -287,13 +346,15 @@ def _impedance(r: Review) -> dict:
 def _fab_package(r: Review) -> dict:
     from silkrein.fab.fab_completeness import check_fab_package
     if not r.fab_dir:
-        return _na("no fab package given (fab_dir; export_fab_package writes one)")
+        return _na("no fab package given (fab_dir)")
     if (miss := _no_pcb(r)) is not None:
         return miss
-    got = check_fab_package(r.pcb, r.fab_dir)
+    got = check_fab_package(r.pcb, r.fab_dir, r.sch)
     if got["errors"]:
         return {"status": FAILED, "error": _short("; ".join(got["errors"]))}
-    bad = [c for c in got["checks"] if not c["ok"]]
+    # what was found goes before what could not be checked
+    bad = sorted((c for c in got["checks"] if not c["ok"]),
+                 key=lambda c: c.get("checked") is False)
     rows = []
     for c in bad:
         row = {"check": c["name"]}
@@ -304,6 +365,14 @@ def _fab_package(r: Review) -> dict:
             row.update({k: v for k, v in c.items()
                         if k in ("reason", "placed_dnp", "placed_not_in_bom",
                                  "in_bom_not_placed") or k.endswith("_count")})
+        elif c["name"] in ("placement_complete", "bom_vs_schematic"):
+            row.update({k: c[k] for k in ("reason", "findings_count") if k in c})
+            row["parts"] = [" ".join(filter(None, (f.get("file"), f"{f['ref']}: {f['problem']}")))
+                            for f in c.get("findings", ())]
+        elif c["name"] == "manifest_sha256":
+            row["files"] = [*c["detail"].get("mismatched", ()), *c["detail"].get("missing", ())][:6]
+        elif c["name"] == "layer_content":
+            row.update(_layer_rows(c["detail"]))
         elif c["name"].startswith("pnp_"):
             row.update({k: c[k] for k in ("reason", "problem", "mismatched_count") if k in c})
             row["refs"] = [m if isinstance(m, str) else m["ref"] for m in c.get("mismatched", ())]
@@ -311,7 +380,25 @@ def _fab_package(r: Review) -> dict:
             row.update({"reason": c["reason"]} if "reason" in c else {
                 "refs": [f["ref"] for f in c["off_board"]][:6], "count": len(c["off_board"])})
         rows.append(row)
-    return _row(len(bad), rows, checks=len(got["checks"]))
+    out = _row(len(bad), rows, checks=len(got["checks"]), not_compared=got["not_compared"])
+    left = next((c["detail"].get("not_compared") for c in got["checks"]
+                 if c["name"] == "layer_content"), None)
+    if left and not bad:
+        out.update(status=PARTLY, reason=_short(
+            "; ".join(f"{g['what']} not compared: {g['why']}" for g in left)))
+    return out
+
+
+def _layer_rows(detail: dict) -> dict:
+    """``layer_content`` in a few words: each layer that is not the board's, or why
+    nobody could tell."""
+    out = {"layers": [f"{d['layer']}: {d['problem']}" for d in detail.get("differs", ())]}
+    if detail.get("checked") is False:
+        out["reason"] = detail.get("reason") or "; ".join(
+            f"{g['what']}: {g['why']}" for g in detail.get("not_compared", ()))
+    if detail.get("board_changed_since_export"):
+        out["board_changed_since_export"] = True
+    return out
 
 
 #: row -> (the tool with the full result, the check)
@@ -323,12 +410,14 @@ CHECKS: dict[str, tuple[str, Callable[[Review], dict]]] = {
     "fab_profile": ("validate_against_fab", _fab_profile),
     "test_access": ("dft_coverage", _dft),
     "orientation_marks": ("audit_assembly_marks", _marks),
+    "solder_openings": ("validate_against_fab", rows_.solder_openings),
     "reference_plane_crossings": ("analyze_reference_plane_crossings_tool", _crossings),
     "length_match": ("analyze_length_match_tool", rows_.length_match),
     "impedance": ("analyze_impedance_tool", _impedance),
     "derating": ("check_derating_tool", rows_.derating),
     "thermal": ("analyze_thermal_tool", rows_.thermal),
     "pdn_drop": ("analyze_all_power_rails_tool", rows_.pdn_drop),
+    "ampacity": ("check_ampacity_tool", ampacity),
     "spice": ("spice_simulate", rows_.spice),
     "pin_voltage": ("check_pin_voltage_tolerance_tool", rows_.pin_voltage),
     "connector_protection": ("check_connector_protection", rows_.connector_protection),

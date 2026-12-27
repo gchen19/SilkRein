@@ -51,6 +51,7 @@ from typing import Any
 
 from silkrein.analysis.analysis.impedance import DEFAULT_TOLERANCE_PCT, parse_stackup
 from silkrein.core import sexpr
+from silkrein.core.inputs import as_number, number
 from silkrein.fab.authoring.impedance_coupon import (
     _FRAME_MM,
     _LANE_MARGIN_MM,
@@ -107,7 +108,7 @@ class CouponRailSpec:
 
 
 def _num(raw: dict, key: str, default: float) -> float:
-    v = float(raw.get(key, default))
+    v = number(as_number(raw.get(key, default)), f"panel.coupons.{key}")
     if v <= 0:
         msg = f"panel.coupons.{key} must be > 0, got {v}"
         raise ValueError(msg)

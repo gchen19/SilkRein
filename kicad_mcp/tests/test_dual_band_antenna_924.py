@@ -319,6 +319,19 @@ def test_a_long_arm_at_the_edge_still_leaves_steps_that_fit():
     assert {"side_length", "side_gap", "plan"} <= {r["why"] for r in out["history"]}
 
 
+def test_a_length_that_fitted_no_step_is_not_planned_with():
+    """It has no slope, so a planned step would move it as if it did nothing."""
+    t = tune._Tuner(BOARD, BANDS, antenna, 0.5)
+    t.solve(tune.start_shape(BOARD, BANDS), "start")
+    fits, width = t.fits, t.points[0][0].side_width
+    t.fits = lambda s: "no room" if abs(abs(s.side_width - width) - 0.4) < 1e-9 else fits(s)
+    assert t.probe("side_width") is None and t.plan(1.0) is None
+    for key in ("arm", "side_length"):
+        t.solve(t.probe(key), key)
+    shape, over = t.plan(1.0)
+    assert shape.side_width == width and over < t.nearest["over_goal_db"] - 1
+
+
 def test_an_arm_just_too_long_for_the_board_is_cut_to_fit():
     board = Board(width_mm=19.5, ground_mm=42, depth_mm=8, h_mm=1.0, eps_r=4.5,
                   loss_tangent=0.02)

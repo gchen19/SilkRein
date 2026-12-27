@@ -61,6 +61,10 @@ those of `Conn_01x04_Pin` on the right (#918). For a connector that carries noth
 faces the wrong way, and when it stands over or under a part it feeds instead of beside it.
 The price of a connector with its back to the circuit is added last. So the search also keeps the arrangement that was the
 best with that price all along, and goes on from it at the end.
+Many header symbols draw no box, only the ends of their pins. A wire close along those ends looks as if it joined them,
+so an upright wire there keeps more than 7 mm off, and no wire takes the place of names round the back of such a header
+(#952). That is our reading; the people who drew the 150 `dev` circuits left 7.6 mm or more where they passed three pins
+or more.
 
 ## Pin order of plain chip symbols (2026-12-23)
 

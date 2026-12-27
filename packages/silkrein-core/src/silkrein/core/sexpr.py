@@ -166,8 +166,14 @@ def _fast_loads(text: str) -> list:
 
 
 def load(path: Path | str) -> list:
-    """Parse a KiCad S-expression file into nested Python lists."""
-    return loads(Path(path).read_text())
+    """Parse a KiCad S-expression file into nested Python lists. A file that does not
+    parse raises :class:`silkrein.core.kicad_files.KiCadFileError`, which names it (#844)."""
+    text = Path(path).read_text()
+    try:
+        return loads(text)
+    except Exception as exc:  # the parser's own types, AssertionError among them
+        from silkrein.core.kicad_files import unparsed
+        raise unparsed(path, exc) from exc
 
 
 def loads(text: str) -> list:

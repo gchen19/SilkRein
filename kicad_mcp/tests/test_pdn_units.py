@@ -228,16 +228,18 @@ def test_temp_rise_is_monotone_in_current_and_width():
 
 
 @pytest.mark.parametrize("fn", [_ipc2221_temp_rise, _ipc2152_temp_rise])
-def test_temp_rise_degenerate_inputs_are_zero(fn):
+def test_temp_rise_degenerate_inputs(fn):
+    """No current is no heating; a current in no copper is not cool (#845)."""
     assert fn(0.0, 1.0, OZ1, external=True) == 0.0
     assert fn(-1.0, 1.0, OZ1, external=True) == 0.0
-    assert fn(1.0, 0.0, OZ1, external=True) == 0.0
+    assert fn(1.0, 0.0, OZ1, external=True) == math.inf
 
 
-def test_min_width_degenerate_inputs_are_zero():
+def test_min_width_degenerate_inputs():
     assert _ipc2221_min_width_mm(0.0, OZ1, external=True, dt_budget_c=10.0) == 0.0
     assert _ipc2221_min_width_mm(1.0, OZ1, external=True, dt_budget_c=0.0) == 0.0
-    assert _ipc2152_min_width_mm(1.0, 0.0, external=True, dt_budget_c=10.0) == 0.0
+    for fn in (_ipc2221_min_width_mm, _ipc2152_min_width_mm):     # no copper: no width will do
+        assert fn(1.0, 0.0, external=True, dt_budget_c=10.0) == math.inf
     assert _ipc2152_allowed_current(0.0, 10.0, external=True, kboard_factor=1.0) == 0.0
 
 
@@ -415,7 +417,8 @@ def test_pdnload_from_dict_defaults_and_coercions():
     # pad -> str, amps -> float
     assert load.sinks == [PDNSink(ref="U1", pad="7", current_a=0.25)]
     assert (load.source_ref, load.source_pad) == ("", "")                 # ⇒ auto-resolve
-    assert (load.rail_voltage_v, load.max_drop_pct) == (3.3, 5.0)
+    # no voltage is not 3.3 V: the analyzer finds it, or gives no verdict (#845)
+    assert (load.rail_voltage_v, load.max_drop_pct) == (None, 5.0)
 
 
 def test_pdnload_from_dict_explicit_source_and_budget():

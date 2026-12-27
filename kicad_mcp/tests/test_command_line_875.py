@@ -124,7 +124,10 @@ def test_verify_exit_codes(tmp_path, exit_code, word):
     elif exit_code == 2:
         board = board.rename(project / "buck_5v.txt")
     elif exit_code == 3:
+        # the sheet is still good; the cut board given by name is refused (#844)
         board.write_text(board.read_text()[:2000])
+        assert silkrein("verify", board).returncode == 2
+        board = board.with_suffix(".kicad_pro")
     out = silkrein("verify", board)
     first = out.stdout.splitlines()[0]
     assert (out.returncode, first.split(":")[0]) == (exit_code, word), out.stdout + out.stderr
@@ -365,6 +368,28 @@ def test_the_verdict(name, result, expected):
     assert (word, code) == expected
 
 
+@pytest.mark.parametrize(("near", "said"), [
+    ({"vdsmax": "vds_max"}, "Closest: vds_max."),                     # triage_parts
+    ({"vdsmax": "vds_max", "idmax": "id_max"}, "Closest: vds_max, id_max."),
+    ({"timeout_sec": ["timeout_s", "timeout"]}, "Closest: timeout_s, timeout."),
+])
+def test_a_did_you_mean_hint_is_names(near, said):
+    result = {"ok": False, "error": "constraints name unknown fields", "did_you_mean": near}
+    word, why, code = verdict.judge("triage_parts", result)
+    assert (word, code) == ("FAILED", 2)
+    assert why.endswith(said)
+
+
+def test_the_hint_of_triage_parts_itself():
+    from silkrein.parts.footprints.triage_model import Constraint, PartRequirement
+    from silkrein.parts.footprints.triage_vocabulary import unknown_constraint_error
+
+    req = PartRequirement(part_class="opamp", constraints=[
+        Constraint(field="supply_current", op="<=", value=100)])
+    assert "Closest: quiescent_current." in verdict.judge(
+        "triage_parts", unknown_constraint_error(req, False))[1]
+
+
 @pytest.mark.parametrize("name", [
     "check_strap_conflicts_tool", "check_voltage_mismatch_tool", "check_power_cycles_tool",
     "check_floating_pins", "derive_boot_sequence_tool", "analyze_enable_tree"])
@@ -379,6 +404,66 @@ def test_a_check_that_recognised_nothing_is_not_clean(monkeypatch, name):
                                               {"ref": "R2", "pin": "1"}]}]}
     monkeypatch.setattr(analysis, "describe_project", lambda _path: board)
     assert judge(name, getattr(analysis, name)("b.kicad_sch"))[2] == 3
+
+
+def _i2c_board(*more):
+    """Two sensors on a bus with good pull-ups; no enable pin, no regulator."""
+    def pin(ref, number, name="~", kind="passive"):
+        return {"ref": ref, "pin": number, "pinfunction": name, "pintype": kind}
+
+    def line(name, r, number):
+        return {"name": name, "nodes": [pin(r, "2")] + [
+            pin(u, number, name, "bidirectional") for u in ("U1", "U2")]}
+    supply = [pin("R1", "1"), pin("R2", "1"), *(pin(u, "1", "VDD", "power_in")
+                                               for u in ("U1", "U2"))]
+    return {"components": [{"ref": r, "value": v} for r, v in (
+                ("R1", "10k"), ("R2", "10k"), ("U1", "SENSOR"), ("U2", "SENSOR"))],
+            "nets": [{"name": "+3V3", "nodes": supply}, line("SDA", "R1", "2"),
+                     line("SCL", "R2", "3"),
+                     *({"name": n, "nodes": [pin(*x) for x in nodes]} for n, nodes in more)]}
+
+
+def test_the_bundle_and_its_two_checks_agree_that_nothing_was_looked_at(monkeypatch):
+    """#936: the I2C part of ``enhanced_erc_report`` is clean, and the two others saw nothing."""
+    from silkrein.server.tools import analysis
+
+    monkeypatch.setattr(analysis, "describe_project", lambda _path: _i2c_board())
+    bundle = analysis.enhanced_erc_report("b.kicad_sch", i2c_bus_speed_hz=1e5,
+                                          i2c_bus_capacitance_pf=50)
+    enable = analysis.analyze_enable_tree("b.kicad_sch")
+    cycles = analysis.check_power_cycles_tool("b.kicad_sch")
+    assert bundle["enable_tree"]["control_pins"] == enable["control_pins"] == 0
+    assert bundle["cycles"]["dependencies"] == cycles["dependencies"] == 0
+    assert bundle["i2c_pullups"]["status"] == "no_findings"
+    said = {n: verdict.judge(n, r) for n, r in (
+        ("enhanced_erc_report", bundle), ("analyze_enable_tree", enable),
+        ("check_power_cycles_tool", cycles))}
+    assert {n: v[2] for n, v in said.items()} == dict.fromkeys(said, 3)
+    assert "control pins: none" in said["enhanced_erc_report"][1]
+    assert "dependencies: none" in said["enhanced_erc_report"][1]
+
+
+def test_the_bundle_counts_what_it_looked_at(monkeypatch):
+    """A pin that an output drives is one enable pin and one dependency: clean."""
+    from silkrein.server.tools import analysis
+
+    board = _i2c_board(("EN_U2", [("U1", "4", "IO4", "output"), ("U2", "4", "EN", "input")]))
+    monkeypatch.setattr(analysis, "describe_project", lambda _path: board)
+    bundle = analysis.enhanced_erc_report("b.kicad_sch", i2c_bus_speed_hz=1e5,
+                                          i2c_bus_capacitance_pf=50)
+    assert bundle["enable_tree"]["control_pins"] == 1
+    assert bundle["cycles"]["dependencies"] == 1
+    assert verdict.judge("enhanced_erc_report", bundle)[::2] == ("CLEAN", 0)
+
+
+@pytest.mark.parametrize(("pins", "deps", "expected"), [(0, 4, 3), (4, 0, 3), (4, 4, 0)])
+def test_either_count_at_zero_is_not_clean(pins, deps, expected):
+    result = {"i2c_pullups": {"compared": 2, "violations": []},
+              "enable_tree": {"contention": [], "floating": [], "control_pins": pins},
+              "cycles": {"critical": [], "dependencies": deps}}
+    assert verdict.judge("enhanced_erc_report", result)[2] == expected
+    result["enable_tree"]["contention"] = [{"net": "EN"}]
+    assert verdict.judge("enhanced_erc_report", result)[2] == 1
 
 
 def test_an_edit_whose_drc_could_not_start(monkeypatch, tmp_path):

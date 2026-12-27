@@ -84,6 +84,9 @@ LEDGER: dict[str, list[str | tuple[str, int]]] = {
         "silkrein.authoring.authoring.board_keep:guard_edited_board: shutil.copy2 -> dst",
     ],
     "a probe board in a temporary directory, for a DRC, a render or the routability probe": [
+        # #848: the one-track canary board and the rules file under test, in a tempdir
+        _CORE + "dru_load:_fires: pcb.write_text",
+        _CORE + "dru_load:_fires: pcb.with_suffix('.kicad_dru').write_bytes",
         _CORE + "keepout_zone_flags:shut_copy: shutil.copyfile -> copy",
         _CORE + "keepout_zone_flags:shut_copy: shutil.copyfile -> copy.with_suffix(ext)",
         _CORE + "npth_layers:normalized_copy: out.write_text",

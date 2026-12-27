@@ -408,7 +408,7 @@ def _drc(board: PlacedBoard, listed: set, in_keepout: frozenset = frozenset()) -
     ``listed_above`` but not repeated in ``items``. ``in_keepout`` holds the
     refs ``footprints_in_keepout`` lists: their ``items_not_allowed`` rows
     (a CLI that checks keep-outs, SR-3528) are the same finding."""
-    from silkrein.core.drc import DRC_COULD_NOT_RUN, DetachedBoardError, run_drc
+    from silkrein.core.drc import DRC_COULD_NOT_RUN, DesignRulesError, run_drc
     from silkrein.core.unrun_check import unrun
     rules = "project"
     try:
@@ -417,10 +417,10 @@ def _drc(board: PlacedBoard, listed: set, in_keepout: frozenset = frozenset()) -
                   "schematic_parity": False}
             res = run_drc(board.path, **kw)
             report = getattr(res, "report", None)
-    except DetachedBoardError as exc:
+    except DesignRulesError as exc:
         # SR-2410: this used to re-run under KiCad's built-in rules. A placement
         # verdict against rules the board never declared is the SR-1202 defect.
-        return {"ran": False, "error": "detached_board", "reason": str(exc)}
+        return {"ran": False, "error": exc.code, "reason": str(exc)}
     except Exception as exc:
         return unrun(exc, expected=DRC_COULD_NOT_RUN, what="check_placement DRC",
                      key="ran", limit=None)

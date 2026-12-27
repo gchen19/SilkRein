@@ -18,6 +18,7 @@
    ".nets[].all_within_budget": "bool",
    ".nets[].current_a": "number",
    ".nets[].net": "string",
+   ".nets[].pour": "null",
    ".nets[].segment_count": "number",
    ".nets[].traces_within_budget": "bool",
    ".nets[].vias": "object",
@@ -47,6 +48,9 @@
    ".not_checked": "list",
    ".ok": "bool",
    ".pcb": "string",
+   ".pour": "object",
+   ".pour.hot_necks": "list",
+   ".pour.nets": "list",
    ".stackup_source": "string",
    ".traces_within_budget": "bool",
    ".vias": "object",
@@ -76,6 +80,9 @@
    ".board_thermal_conductivity_w_mk": null,
    ".nets[].all_within_budget": {
     "true": 2
+   },
+   ".nets[].pour": {
+    "null": 2
    },
    ".nets[].traces_within_budget": {
     "true": 2
@@ -227,6 +234,7 @@
    ".mesh": "null",
    ".net": "string",
    ".ok": "bool",
+   ".pour_necks": "list",
    ".segments": "list",
    ".segments[]": "object",
    ".segments[].at_mm": "list",
@@ -259,6 +267,9 @@
    ".coupled": "bool",
    ".mesh": "null",
    ".net": "string",
+   ".not_checked": "list",
+   ".not_included": "list",
+   ".not_included[]": "string",
    ".ok": "bool",
    ".paths": "list",
    ".paths[]": "object",
@@ -281,6 +292,7 @@
    ".paths[].voltage_drop_pct": "number",
    ".paths[].within_budget": "bool",
    ".plane_aware": "bool",
+   ".rail_voltage_source": "string",
    ".rail_voltage_v": "number",
    ".source": "object",
    ".source.auto_resolved": "bool",
@@ -300,6 +312,7 @@
    ".all_within_budget": true,
    ".coupled": false,
    ".mesh": null,
+   ".not_checked#": 0,
    ".ok": true,
    ".paths[].reachable": {
     "true": 1
@@ -317,27 +330,44 @@
   "outcome": "ok",
   "fields": {
    ".": "object",
-   ".all_within_budget": "bool",
+   ".all_within_budget": "null",
    ".copper_source": "string",
    ".copper_thickness_um": "object",
    ".copper_thickness_um.*": "number",
+   ".not_checked": "list",
+   ".not_checked[]": "object",
+   ".not_checked[].net": "string",
+   ".not_checked[].why": "string",
+   ".not_included": "list",
+   ".not_included[]": "string",
    ".ok": "bool",
    ".pcb": "string",
    ".rails": "list",
    ".rails[]": "object",
-   ".rails[].all_within_budget": "bool",
-   ".rails[].budget_drop_mv": "number",
-   ".rails[].budget_drop_v": "number",
+   ".rails[].all_within_budget": "null",
+   ".rails[].budget_drop_mv": "null",
+   ".rails[].budget_drop_v": "null",
    ".rails[].copper_thickness_m": "number",
    ".rails[].coupled": "bool",
    ".rails[].mesh": "null",
    ".rails[].net": "string",
+   ".rails[].not_checked": "list",
+   ".rails[].not_checked[]": "object",
+   ".rails[].not_checked[].net": "string",
+   ".rails[].not_checked[].why": "string",
+   ".rails[].not_included": "list",
+   ".rails[].not_included[]": "string",
    ".rails[].ok": "bool",
    ".rails[].paths": "list",
    ".rails[].paths[]": "object",
    ".rails[].paths[].current_a": "number",
    ".rails[].paths[].path_length_mm": "number",
    ".rails[].paths[].path_segments": "list",
+   ".rails[].paths[].path_segments[]": "object",
+   ".rails[].paths[].path_segments[].layer": "string",
+   ".rails[].paths[].path_segments[].length_mm": "number",
+   ".rails[].paths[].path_segments[].resistance_mohm": "number",
+   ".rails[].paths[].path_segments[].width_mm": "number",
    ".rails[].paths[].path_vias": "number",
    ".rails[].paths[].power_dissipated_mw": "number",
    ".rails[].paths[].reachable": "bool",
@@ -346,10 +376,11 @@
    ".rails[].paths[].sink.pad": "string",
    ".rails[].paths[].sink.ref": "string",
    ".rails[].paths[].voltage_drop_mv": "number",
-   ".rails[].paths[].voltage_drop_pct": "number",
-   ".rails[].paths[].within_budget": "bool",
+   ".rails[].paths[].voltage_drop_pct": "null",
+   ".rails[].paths[].within_budget": "null",
    ".rails[].plane_aware": "bool",
-   ".rails[].rail_voltage_v": "number",
+   ".rails[].rail_voltage_source": "string",
+   ".rails[].rail_voltage_v": "null",
    ".rails[].source": "object",
    ".rails[].source.auto_resolved": "bool",
    ".rails[].source.pad": "string",
@@ -357,24 +388,33 @@
    ".rails[].total_current_a": "number",
    ".rails[].via_resistance_ohm": "number",
    ".rails[].warnings": "list",
+   ".rails[].warnings[]": "string",
    ".rails[].worst": "object",
    ".rails[].worst.pad": "string",
    ".rails[].worst.ref": "string",
    ".rails[].worst.voltage_drop_mv": "number",
-   ".rails[].worst.within_budget": "bool",
+   ".rails[].worst.within_budget": "null",
    ".stackup_source": "string",
+   ".warnings": "list",
    ".worst": "object",
    ".worst.net": "string",
    ".worst.pad": "string",
    ".worst.ref": "string",
    ".worst.voltage_drop_mv": "number",
-   ".worst.within_budget": "bool"
+   ".worst.within_budget": "null"
   },
   "verdicts": {
-   ".all_within_budget": true,
+   ".all_within_budget": null,
+   ".not_checked#": 1,
    ".ok": true,
    ".rails[].all_within_budget": {
-    "true": 1
+    "null": 1
+   },
+   ".rails[].budget_drop_mv": {
+    "null": 1
+   },
+   ".rails[].budget_drop_v": {
+    "null": 1
    },
    ".rails[].coupled": {
     "false": 1
@@ -388,19 +428,26 @@
    ".rails[].paths[].reachable": {
     "true": 1
    },
+   ".rails[].paths[].voltage_drop_pct": {
+    "null": 1
+   },
    ".rails[].paths[].within_budget": {
-    "true": 1
+    "null": 1
    },
    ".rails[].plane_aware": {
     "false": 1
+   },
+   ".rails[].rail_voltage_v": {
+    "null": 1
    },
    ".rails[].source.auto_resolved": {
     "true": 1
    },
    ".rails[].worst.within_budget": {
-    "true": 1
+    "null": 1
    },
-   ".worst.within_budget": true
+   ".warnings#": 0,
+   ".worst.within_budget": null
   }
  },
  "audit_assembly_marks": {
@@ -408,11 +455,15 @@
   "fields": {
    ".": "object",
    ".by_status": "object",
+   ".capacitor_marks": "object",
    ".checked": "list",
    ".checked[]": "string",
    ".checked_count": "number",
    ".finding_count": "number",
    ".findings": "list",
+   ".fits_one_way": "list",
+   ".mark_position_not_judged": "object",
+   ".mark_position_unclear": "object",
    ".ok": "bool",
    ".skipped_unpolarized": "list",
    ".skipped_unpolarized[]": "string",
@@ -700,6 +751,7 @@
    ".verification.snapped.checks[].tolerance": "number",
    ".verification.snapped.corner_hz": "number",
    ".verification.snapped.meets_spec": "bool",
+   ".verification.snapped.passband_gain_db": "number",
    ".verification.snapped.passband_ripple_db": "number"
   },
   "verdicts": {
@@ -1215,6 +1267,8 @@
    ".netlist_check.checked": "bool",
    ".netlist_check.exact": "bool",
    ".netlist_check.nets": "object",
+   ".netlist_check.nets.ambiguous": "list",
+   ".netlist_check.nets.ambiguous_pins": "number",
    ".netlist_check.nets.exact": "bool",
    ".netlist_check.nets.identical": "number",
    ".netlist_check.nets.kicad": "number",
@@ -1396,6 +1450,7 @@
    ".": "object",
    ".active_edges": "list",
    ".contention": "list",
+   ".control_pins": "number",
    ".floating": "list",
    ".held_inactive": "list",
    ".hw_enabled": "list",
@@ -1443,7 +1498,18 @@
    ".rail_budget.regulators[].dropout": "object",
    ".rail_budget.regulators[].dropout.reason": "string",
    ".rail_budget.regulators[].dropout.status": "string",
+   ".rail_budget.regulators[].feedback": "object",
+   ".rail_budget.regulators[].feedback.divider": "string",
+   ".rail_budget.regulators[].feedback.needs": "list",
+   ".rail_budget.regulators[].feedback.needs[]": "string",
+   ".rail_budget.regulators[].feedback.pins": "list",
+   ".rail_budget.regulators[].feedback.pins[]": "string",
+   ".rail_budget.regulators[].feedback.reason": "string",
+   ".rail_budget.regulators[].feedback.status": "string",
+   ".rail_budget.regulators[].feedback.v_ref": "null",
    ".rail_budget.regulators[].input_rail": "string",
+   ".rail_budget.regulators[].internal_supplies": "list",
+   ".rail_budget.regulators[].internal_supplies[]": "string",
    ".rail_budget.regulators[].loads": "object",
    ".rail_budget.regulators[].loads_at_most": "object",
    ".rail_budget.regulators[].not_counted": "object",
@@ -1458,6 +1524,7 @@
    ".rail_budget.regulators[].output_current.status": "string",
    ".rail_budget.regulators[].output_rail": "string",
    ".rail_budget.regulators[].output_v": "null",
+   ".rail_budget.regulators[].output_v_source": "null",
    ".rail_budget.regulators[].ref": "string",
    ".rail_budget.regulators[].topology": "string",
    ".rail_budget.regulators[].topology_basis": "string",
@@ -1476,6 +1543,11 @@
    ".regulators[].enable_pin": "object",
    ".regulators[].enable_pin.net_name": "string",
    ".regulators[].enable_pin.pin": "string",
+   ".regulators[].inductor_rails": "list",
+   ".regulators[].inductor_rails[]": "object",
+   ".regulators[].inductor_rails[].inductor": "string",
+   ".regulators[].inductor_rails[].net_name": "string",
+   ".regulators[].inductor_rails[].switch_net": "string",
    ".regulators[].input_rails": "list",
    ".regulators[].input_rails[]": "string",
    ".regulators[].kind_guess": "string",
@@ -1496,7 +1568,7 @@
   },
   "verdicts": {
    ".rail_budget.findings#": 0,
-   ".rail_budget.not_assessed#": 2,
+   ".rail_budget.not_assessed#": 3,
    ".rail_budget.regulators[].dissipation.loss_max_w": {
     "null": 1
    },
@@ -1512,6 +1584,12 @@
    ".rail_budget.regulators[].dropout.status": {
     "not_applicable": 1
    },
+   ".rail_budget.regulators[].feedback.status": {
+    "not_assessed": 1
+   },
+   ".rail_budget.regulators[].feedback.v_ref": {
+    "null": 1
+   },
    ".rail_budget.regulators[].output_current.limit": {
     "null": 1
    },
@@ -1524,9 +1602,12 @@
    ".rail_budget.regulators[].output_v": {
     "null": 1
    },
+   ".rail_budget.regulators[].output_v_source": {
+    "null": 1
+   },
    ".rail_budget.status": "not_assessed",
    ".rails[].source_component": {
-    "null": 2
+    "null": 1
    },
    ".rails[].voltage_nominal_v": {
     "null": 3
@@ -1537,6 +1618,7 @@
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".control_pins": "number",
    ".suppressed": "list",
    ".suppressed_count": "number",
    ".undecided": "list",
@@ -1618,6 +1700,7 @@
    ".critical": "list",
    ".cycle_count": "number",
    ".cycles": "list",
+   ".dependencies": "number",
    ".info": "list"
   },
   "verdicts": {}
@@ -1629,6 +1712,7 @@
    ".straps": "list",
    ".suppressed": "list",
    ".suppressed_count": "number",
+   ".undecided_count": "number",
    ".violation_count": "number",
    ".violations": "list"
   },
@@ -1640,6 +1724,8 @@
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".not_assessed": "list",
+   ".parts_compared": "number",
    ".protection_parts_excluded": "list",
    ".undecided": "list",
    ".undecided_count": "number",
@@ -1649,6 +1735,7 @@
    ".warnings": "list"
   },
   "verdicts": {
+   ".not_assessed#": 0,
    ".violations#": 0,
    ".warnings#": 0
   }
@@ -1659,6 +1746,7 @@
    ".": "object",
    ".blocked_by": "list",
    ".cycles": "list",
+   ".dependencies": "number",
    ".mermaid": "string",
    ".ok": "bool",
    ".steps": "list",
@@ -1786,10 +1874,12 @@
    ".cycles.critical": "list",
    ".cycles.cycle_count": "number",
    ".cycles.cycles": "list",
+   ".cycles.dependencies": "number",
    ".cycles.info": "list",
    ".enable_tree": "object",
    ".enable_tree.active_edges": "list",
    ".enable_tree.contention": "list",
+   ".enable_tree.control_pins": "number",
    ".enable_tree.floating": "list",
    ".enable_tree.held_inactive": "list",
    ".enable_tree.hw_enabled": "list",
@@ -1822,6 +1912,11 @@
    ".power_tree.regulators[].enable_pin": "object",
    ".power_tree.regulators[].enable_pin.net_name": "string",
    ".power_tree.regulators[].enable_pin.pin": "string",
+   ".power_tree.regulators[].inductor_rails": "list",
+   ".power_tree.regulators[].inductor_rails[]": "object",
+   ".power_tree.regulators[].inductor_rails[].inductor": "string",
+   ".power_tree.regulators[].inductor_rails[].net_name": "string",
+   ".power_tree.regulators[].inductor_rails[].switch_net": "string",
    ".power_tree.regulators[].input_rails": "list",
    ".power_tree.regulators[].input_rails[]": "string",
    ".power_tree.regulators[].kind_guess": "string",
@@ -1857,7 +1952,7 @@
    ".i2c_pullups.not_assessed#": 0,
    ".i2c_pullups.status": "not_assessed",
    ".power_tree.rails[].source_component": {
-    "null": 2
+    "null": 1
    },
    ".power_tree.rails[].voltage_nominal_v": {
     "null": 3
@@ -1925,6 +2020,10 @@
    ".all_within_tolerance": "bool",
    ".default_target_ohm": "number",
    ".diff_pairs": "list",
+   ".grading_floor": "object",
+   ".grading_floor.rule": "string",
+   ".grading_floor.run_mm": "number",
+   ".grading_floor.total_mm": "number",
    ".has_stackup": "bool",
    ".impedance_basis": "string",
    ".impedance_basis_note": "string",
@@ -1960,6 +2059,7 @@
    ".nets[].mask.thickness_mm": "number",
    ".nets[].multi_layer": "bool",
    ".nets[].net": "string",
+   ".nets[].reference_coverage": "number",
    ".nets[].status": "string",
    ".nets[].suggested_width_mm": "number",
    ".nets[].target_ohm": "number",
@@ -2058,6 +2158,7 @@
    ".checked_nets": "number",
    ".crossings": "list",
    ".fix": "string",
+   ".geometry_source": "string",
    ".no_crossings": "bool",
    ".not_checked": "list",
    ".ok": "bool",
@@ -2093,6 +2194,9 @@
    ".not_checked[].why": "string",
    ".ok": "bool",
    ".pcb": "string",
+   ".pour": "object",
+   ".pour.hot_necks": "list",
+   ".pour.nets": "list",
    ".stackup_source": "string",
    ".traces_within_budget": "null",
    ".vias": "object",
@@ -2644,6 +2748,7 @@
    ".fills.design_rules": "object",
    ".fills.design_rules.builtin_rules": "bool",
    ".fills.design_rules.dru": "string",
+   ".fills.design_rules.dru_loaded": "bool",
    ".fills.design_rules.project": "string",
    ".fills.design_rules.rules_in_board": "bool",
    ".fills.design_rules.staged": "list",
@@ -2736,6 +2841,7 @@
    ".cross_check.kicad_stats.within_bound": true,
    ".fills.current": true,
    ".fills.design_rules.builtin_rules": false,
+   ".fills.design_rules.dru_loaded": true,
    ".fills.design_rules.rules_in_board": false,
    ".fills.layers.B.Cu.current": true,
    ".fills.layers.F.Cu.current": true,
@@ -3032,6 +3138,7 @@
    ".drc.design_rules": "object",
    ".drc.design_rules.builtin_rules": "bool",
    ".drc.design_rules.dru": "string",
+   ".drc.design_rules.dru_loaded": "bool",
    ".drc.design_rules.project": "string",
    ".drc.design_rules.rules_in_board": "bool",
    ".drc.design_rules.staged": "list",
@@ -3144,6 +3251,7 @@
    ".bring_up.status": "partly_assessed",
    ".drc.chain_shorts.checked": true,
    ".drc.design_rules.builtin_rules": false,
+   ".drc.design_rules.dru_loaded": true,
    ".drc.design_rules.rules_in_board": false,
    ".drc.graphic_shorts.checked": true,
    ".drc.ok": true,
@@ -3160,6 +3268,16 @@
   "fields": {
    ".": "object",
    ".checks": "object",
+   ".checks.ampacity": "object",
+   ".checks.ampacity.reason": "string",
+   ".checks.ampacity.status": "string",
+   ".checks.ampacity.tool": "string",
+   ".checks.ampacity.unlock": "object",
+   ".checks.ampacity.unlock.args": "object",
+   ".checks.ampacity.unlock.args.inputs": "object",
+   ".checks.ampacity.unlock.args.inputs.pdn_drop": "string",
+   ".checks.ampacity.unlock.call": "string",
+   ".checks.ampacity.unlock.source": "string",
    ".checks.bring_up": "object",
    ".checks.bring_up.assessed": "list",
    ".checks.bring_up.assessed[]": "string",
@@ -3207,6 +3325,7 @@
    ".checks.drc.errors": "number",
    ".checks.drc.findings": "number",
    ".checks.drc.parity": "number",
+   ".checks.drc.parity_warnings": "number",
    ".checks.drc.status": "string",
    ".checks.drc.tool": "string",
    ".checks.drc.unconnected": "number",
@@ -3351,6 +3470,10 @@
    ".checks.reference_plane_crossings.findings": "number",
    ".checks.reference_plane_crossings.status": "string",
    ".checks.reference_plane_crossings.tool": "string",
+   ".checks.solder_openings": "object",
+   ".checks.solder_openings.findings": "number",
+   ".checks.solder_openings.status": "string",
+   ".checks.solder_openings.tool": "string",
    ".checks.spice": "object",
    ".checks.spice.reason": "string",
    ".checks.spice.status": "string",
@@ -3395,6 +3518,7 @@
    ".checks.thermal.unlock.call": "string",
    ".checks.thermal.unlock.source": "string",
    ".not_assessed": "object",
+   ".not_assessed.ampacity": "string",
    ".not_assessed.derating": "string",
    ".not_assessed.fab_package": "string",
    ".not_assessed.fab_profile": "string",
@@ -3417,12 +3541,6 @@
    ".other_checks.ac_pdn.args.v_ripple_v": "string",
    ".other_checks.ac_pdn.call": "string",
    ".other_checks.ac_pdn.source": "string",
-   ".other_checks.ampacity": "object",
-   ".other_checks.ampacity.args": "object",
-   ".other_checks.ampacity.args.net_currents": "object",
-   ".other_checks.ampacity.args.net_currents.*": "string",
-   ".other_checks.ampacity.call": "string",
-   ".other_checks.ampacity.source": "string",
    ".other_checks.return_path": "object",
    ".other_checks.return_path.args": "object",
    ".other_checks.return_path.args.signal_nets": "list",
@@ -3440,11 +3558,19 @@
    ".partly_assessed.bring_up": "string",
    ".passed": "list",
    ".passed[]": "string",
+   ".reviewed": "object",
+   ".reviewed.pcb": "object",
+   ".reviewed.pcb.file": "string",
+   ".reviewed.pcb.sha256": "string",
+   ".reviewed.sch": "object",
+   ".reviewed.sch.file": "string",
+   ".reviewed.sch.sha256": "string",
    ".verdict": "string",
    ".with_findings": "list",
    ".with_findings[]": "string"
   },
   "verdicts": {
+   ".checks.ampacity.status": "not_assessed",
    ".checks.bring_up.findings#": 0,
    ".checks.bring_up.not_assessed#": 2,
    ".checks.bring_up.status": "partly_assessed",
@@ -3482,6 +3608,8 @@
    ".checks.placement.warnings#": 0,
    ".checks.reference_plane_crossings.findings#": 0,
    ".checks.reference_plane_crossings.status": "pass",
+   ".checks.solder_openings.findings#": 0,
+   ".checks.solder_openings.status": "pass",
    ".checks.spice.status": "not_assessed",
    ".checks.test_access.findings#": 0,
    ".checks.test_access.status": "pass",

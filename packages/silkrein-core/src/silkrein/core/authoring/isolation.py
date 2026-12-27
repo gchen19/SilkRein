@@ -27,6 +27,7 @@ checker duck-types the ``CircuitSpec`` it receives.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 # Insulation levels per IEC 60601-1 means-of-protection vocabulary.
@@ -156,8 +157,8 @@ class BarrierRating:
 
     ``creepage_mm`` / ``clearance_mm`` are the package's *certified*
     external distances when the datasheet states them (SR-753 teaches the
-    datasheet pipeline to extract these); Layer 3 compares them against the
-    derived board-level requirement.
+    datasheet pipeline to extract these); ``isolation_rules.check_isolation``
+    holds them to the distances derived for the pair (#864).
 
     The remaining fields are the SR-753 datasheet vocabulary, given a home here
     because the datasheet extractor has the numbers and nowhere to put them:
@@ -569,8 +570,157 @@ def _crossing_pairs(rating: BarrierRating, pads_to_nets: dict[str, str],
     return pair_set
 
 
+def _rms_and_peak(volts: float, basis: str) -> tuple[float, float]:
+    """A stated working voltage as ``(r.m.s., peak)``, for a sine or for d.c."""
+    if basis == "rms":
+        return volts, volts * math.sqrt(2)
+    if basis == "peak":
+        return volts / math.sqrt(2), volts
+    return volts, volts                      # d.c.: its peak and its r.m.s. are one figure
+
+
+def working_voltage_covers(rating_v: float, rating_basis: str | None,
+                           required_v: float, required_basis: str | None) -> bool:
+    """True when the rated working voltage is at least the required one, both on one basis.
+
+    Covering means in r.m.s. AND in peak: the two agree between two sines, and with
+    d.c. on one side the stricter of them decides (an isolator rated 250 V r.m.s. is
+    not thereby rated for 300 V d.c., nor one rated 250 V d.c. for 250 V r.m.s.).
+    An undeclared basis is read as the other figure's.
+    """
+    rating_basis = rating_basis or required_basis or "rms"
+    required_basis = required_basis or rating_basis
+    if rating_basis == required_basis:
+        return rating_v >= required_v
+    return all(have >= need * (1 - 1e-9) for have, need in zip(
+        _rms_and_peak(rating_v, rating_basis),
+        _rms_and_peak(required_v, required_basis), strict=True))
+
+
+def _said_volts(volts: float, basis: str | None) -> str:
+    return f"{volts:g} V{f' {basis}' if basis else ''}"
+
+
+def _voltage_basis_note(ref: str, rating: BarrierRating, required: IsolationPair,
+                        *, covers: bool) -> dict | None:
+    """What the voltage comparison had to take for granted, when it matters."""
+    r_basis, q_basis = rating.working_voltage_basis, required.working_voltage_basis
+    da, db = sorted(required.key())
+    head = {"severity": "warning", "part": ref, "domains": [da, db],
+            "bases": {"rating": r_basis, "required": q_basis}}
+    if r_basis and q_basis:
+        if r_basis == q_basis:
+            return None
+        return {"type": "barrier_voltage_basis_mismatch", **head,
+                "detail": f"barrier {ref!r} states its working voltage as {r_basis} "
+                          f"while the {da!r}/{db!r} requirement states {q_basis} — "
+                          f"compared with peak = sqrt(2) x r.m.s., which holds for a "
+                          f"sine only; restate one of them for any other waveform"}
+    could_fail = covers and not all(
+        working_voltage_covers(rating.working_voltage_v, r, required.working_voltage_v, q)
+        for r in ([r_basis] if r_basis else ["rms", "peak"])
+        for q in ([q_basis] if q_basis else ["rms", "peak"]))
+    if not could_fail:
+        return None
+    unsaid = [name for name, basis in (("the barrier's rating", r_basis),
+                                       ("the pair", q_basis)) if not basis]
+    return {"type": "barrier_voltage_basis_undeclared", **head,
+            "detail": f"barrier {ref!r} ({_said_volts(rating.working_voltage_v, r_basis)}) "
+                      f"covers {da!r}/{db!r} "
+                      f"({_said_volts(required.working_voltage_v, q_basis)}) only if both "
+                      f"are measured the same way: declare working_voltage_basis on "
+                      f"{' and '.join(unsaid)} (a datasheet's V_IORM is a peak figure)"}
+
+
+def _spacing_needed(required: IsolationPair, spacing_for) -> tuple[object | None, str | None]:
+    """``(requirement, why there is none)`` for one pair; ``(None, None)`` when the
+    pair claims no safety credit and so needs no distance."""
+    if required.insulation == "functional":
+        return None, None
+    if spacing_for is None:
+        return None, "no spacing table was given to this check"
+    try:
+        return spacing_for(required), None
+    except ValueError as exc:                # SpacingTableError: no sourced row
+        return None, str(exc)
+
+
+def _judge_barrier(ref: str, rating: BarrierRating, required: IsolationPair,
+                   spacing_for, violations: list[dict]) -> dict:
+    """Hold one barrier part to one pair: insulation level, working voltage and the
+    package's own distances. Returns the crossing row; files what is wrong."""
+    da, db = sorted(required.key())
+    need, no_need = _spacing_needed(required, spacing_for)
+    entry = {
+        "part": ref, "type": rating.type, "domains": [da, db],
+        "rating": _rating_row(rating),
+        "required": {
+            "insulation": required.insulation,
+            "working_voltage_v": required.working_voltage_v,
+            "working_voltage_basis": required.working_voltage_basis,
+            "creepage_mm": getattr(need, "creepage_mm", None),
+            "clearance_mm": getattr(need, "clearance_mm", None),
+            "standard": getattr(need, "standard", None),
+        },
+    }
+    needs = _said_volts(required.working_voltage_v, required.working_voltage_basis)
+    short: dict[str, str] = {}
+    if not insulation_covers(rating.insulation, required.insulation):
+        short["insulation"] = (f"is rated {rating.insulation}; {da!r}/{db!r} needs "
+                               f"{required.insulation}")
+    volts_ok = working_voltage_covers(
+        rating.working_voltage_v, rating.working_voltage_basis,
+        required.working_voltage_v, required.working_voltage_basis)
+    if not volts_ok:
+        have = _said_volts(rating.working_voltage_v, rating.working_voltage_basis)
+        short["working_voltage_v"] = f"is rated {have}; {da!r}/{db!r} needs {needs}"
+    unstated = []
+    for name in ("creepage", "clearance"):
+        stated, least = getattr(rating, f"{name}_mm"), getattr(need, f"{name}_mm", None)
+        if least is None:
+            continue
+        if stated is None:
+            unstated.append(f"{name}_mm")
+        elif stated < least:
+            short[f"{name}_mm"] = (
+                f"states {name} {stated:g} mm; {da!r}/{db!r} needs {least:g} mm "
+                f"({required.insulation}, {needs}, {need.standard})")
+    entry["ok"] = not short
+
+    where = {"part": ref, "domains": [da, db]}
+    if note := _voltage_basis_note(ref, rating, required, covers=volts_ok):
+        violations.append(note)
+    if short:
+        violations.append({
+            "type": "barrier_under_rated", "severity": "error", **where,
+            "short_of": list(short),
+            "rating": entry["rating"], "required": entry["required"],
+            "detail": f"barrier {ref!r} " + "; it ".join(short.values())})
+    if unstated:
+        violations.append({
+            "type": "barrier_spacing_not_stated", "severity": "warning", **where,
+            "fields": unstated,
+            "detail": f"barrier {ref!r} does not state {' or '.join(unstated)}, so its "
+                      f"package was not compared with the {need.creepage_mm:g} mm creepage "
+                      f"/ {need.clearance_mm:g} mm clearance {da!r}/{db!r} needs"})
+    if no_need:
+        violations.append({
+            "type": "barrier_spacing_not_compared", "severity": "warning", **where,
+            "detail": f"barrier {ref!r}: its creepage and clearance were not compared "
+                      f"with what {da!r}/{db!r} needs — {no_need}"})
+    return entry
+
+
+def _rating_row(rating: BarrierRating) -> dict:
+    return {"insulation": rating.insulation,
+            "working_voltage_v": rating.working_voltage_v,
+            "working_voltage_basis": rating.working_voltage_basis,
+            "creepage_mm": rating.creepage_mm,
+            "clearance_mm": rating.clearance_mm}
+
+
 def _evaluate_crossings(barrier_parts, part_nets, comp_domains, uf, isolation,
-                        violations: list[dict]) -> list[dict]:
+                        violations: list[dict], spacing_for=None) -> list[dict]:
     """Which domain pairs does each barrier straddle, and does its rating
     cover the declared requirement for that pair?"""
     crossings: list[dict] = []
@@ -590,67 +740,24 @@ def _evaluate_crossings(barrier_parts, part_nets, comp_domains, uf, isolation,
         for key in sorted(pair_set, key=sorted):
             da, db = sorted(key)
             required = isolation.requirement_for(da, db) if isolation else None
-            entry = {
-                "part": ref, "type": rating.type,
-                "domains": [da, db],
-                "rating": {"insulation": rating.insulation,
-                           "working_voltage_v": rating.working_voltage_v},
-            }
-            if required is None:
-                entry["required"] = None
-                entry["ok"] = True
-                violations.append({
-                    "type": "undeclared_crossing", "severity": "warning",
-                    "part": ref, "domains": [da, db],
-                    "detail": f"barrier {ref!r} crosses {da!r}/{db!r} but the "
-                              f"isolation table declares no requirement for "
-                              f"that pair (treated as functional)",
-                })
-            else:
-                # The voltage comparison below is only meaningful when the two
-                # figures are measured the same way. A datasheet V_IORM is a
-                # PEAK volt; the pair table's figure is conventionally r.m.s.
-                # Comparing them across bases is a silent sqrt(2) error, so say
-                # so rather than quietly deciding the barrier is adequate.
-                r_basis = rating.working_voltage_basis
-                q_basis = required.working_voltage_basis
-                if r_basis and q_basis and r_basis != q_basis:
-                    violations.append({
-                        "type": "barrier_voltage_basis_mismatch",
-                        "severity": "warning", "part": ref,
-                        "domains": [da, db],
-                        "bases": {"rating": r_basis, "required": q_basis},
-                        "detail": f"barrier {ref!r} states its working "
-                                  f"voltage as {r_basis} while the {da!r}/"
-                                  f"{db!r} requirement states {q_basis} — the "
-                                  f"coverage comparison below crosses bases "
-                                  f"(peak vs r.m.s. differ by sqrt(2)); "
-                                  f"restate one of them",
-                    })
-                covers = (insulation_covers(rating.insulation, required.insulation)
-                          and rating.working_voltage_v >= required.working_voltage_v)
-                entry["required"] = {
-                    "insulation": required.insulation,
-                    "working_voltage_v": required.working_voltage_v,
-                }
-                entry["ok"] = covers
-                if not covers:
-                    violations.append({
-                        "type": "barrier_under_rated", "severity": "error",
-                        "part": ref, "domains": [da, db],
-                        "rating": entry["rating"],
-                        "required": entry["required"],
-                        "detail": f"barrier {ref!r} ({rating.insulation} @ "
-                                  f"{rating.working_voltage_v:g} V) does not "
-                                  f"cover the declared {da!r}/{db!r} "
-                                  f"requirement ({required.insulation} @ "
-                                  f"{required.working_voltage_v:g} V)",
-                    })
-            crossings.append(entry)
+            if required is not None:
+                crossings.append(
+                    _judge_barrier(ref, rating, required, spacing_for, violations))
+                continue
+            crossings.append({
+                "part": ref, "type": rating.type, "domains": [da, db],
+                "rating": _rating_row(rating), "required": None, "ok": True})
+            violations.append({
+                "type": "undeclared_crossing", "severity": "warning",
+                "part": ref, "domains": [da, db],
+                "detail": f"barrier {ref!r} crosses {da!r}/{db!r} but the "
+                          f"isolation table declares no requirement for "
+                          f"that pair (treated as functional)",
+            })
     return crossings
 
 
-def check_isolation_topology(spec) -> dict:
+def check_isolation_topology(spec, *, spacing_for=None) -> dict:
     """SR-749 — verify no galvanic path connects two isolation domains except
     through a declared, sufficiently-rated barrier part.
 
@@ -669,7 +776,16 @@ def check_isolation_topology(spec) -> dict:
     Violation types: ``net_domain_conflict``, ``part_bridges_domains``,
     ``domains_galvanically_connected``, ``barrier_under_rated``,
     ``barrier_side_unmapped`` (errors); ``barrier_not_crossing``,
-    ``undeclared_crossing`` (warnings).
+    ``undeclared_crossing``, ``barrier_voltage_basis_mismatch``,
+    ``barrier_voltage_basis_undeclared``, ``barrier_spacing_not_stated``,
+    ``barrier_spacing_not_compared`` (warnings).
+
+    ``spacing_for`` maps an :class:`IsolationPair` to the creepage and clearance
+    it needs (an object with ``creepage_mm``, ``clearance_mm`` and ``standard``),
+    raising ``ValueError`` where no table covers it. The tables live in a package
+    this one may not import, so a caller that wants the barrier parts held to
+    them uses ``isolation_rules.check_isolation``; without it every barrier says
+    its distances were not compared (#864).
 
     A spec with no domain tags and no ``isolation`` block returns
     ``{"checked": False, "ok": True}`` — the checker asserts nothing on
@@ -707,7 +823,8 @@ def check_isolation_topology(spec) -> dict:
     comp_domains = _find_bridges(
         parts, nets, part_nets, barrier_parts, net_domain, uf, violations)
     crossings = _evaluate_crossings(
-        barrier_parts, part_nets, comp_domains, uf, isolation, violations)
+        barrier_parts, part_nets, comp_domains, uf, isolation, violations,
+        spacing_for)
 
     all_domains = sorted(set(part_domain.values())
                          | set(explicit_net_domain.values())

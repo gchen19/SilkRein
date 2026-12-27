@@ -1,6 +1,6 @@
 """#468 — is an exported fab package complete for the board it came from?
 
-Five questions a fab or an assembler would otherwise answer for you, late:
+Questions a fab or an assembler would otherwise answer for you, late:
 
 * **layers** — every fab layer the board USES (copper, mask, paste, silkscreen,
   outline) has a gerber. "Uses" is read from the items on it — pads (with
@@ -9,11 +9,15 @@ Five questions a fab or an assembler would otherwise answer for you, late:
   a board whose table does not declare it gets no paste gerber from KiCad; the
   row says ``declared: false``, which is that cause (#105).
 * **gerbers_vs_board** — ``diff_gerbers_vs_pcb``'s checks, unchanged: copper
-  layer set, outline size, drill hits per kind and size, each hole's position.
+  layer set, outline size, drill hits per kind and size, each hole's position, what
+  every layer draws (``layer_content``, #858) and, with a ``manifest.json`` in the
+  package, the hash of every gerber and drill file.
 * **pnp_vs_bom** — the pick-and-place file and the BOM name the same parts, and
   no part the BOM marks DNP is placed.
 * **pnp_vs_board** — every placement row's X, Y, side and rotation are its
   footprint's, on the origin the gerbers are on (:mod:`.fab_placement`, #707).
+* **placement_complete**, **bom_vs_schematic** — every part of the current design is in
+  the placement file and in each BOM, with its value (:mod:`.fab_package_parts`, #858).
 * **features_on_board** — every fiducial, mounting hole, test point and mouse bite is
   inside the board outline, which KiCad's DRC does not check (#901).
 
@@ -23,6 +27,7 @@ from __future__ import annotations
 
 import csv
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 #: fab layers that must reach a gerber when anything is on them
@@ -31,7 +36,8 @@ _GRAPHIC_TAGS = ("fp_line", "fp_rect", "fp_circle", "fp_arc", "fp_poly", "fp_tex
                  "fp_text_box", "gr_line", "gr_rect", "gr_circle", "gr_arc", "gr_poly",
                  "gr_text", "gr_text_box", "property", "dimension")
 _POS_NAMES = ("pick_and_place.csv",)
-_REF_COLUMNS = ("refs", "reference", "references", "designator", "designators", "ref")
+_REF_COLUMNS = ("refs", "reference", "references", "designator", "designators", "ref",
+                "reference designator")
 _RANGE = re.compile(r"^([A-Za-z_#]+)(\d+)-(?:\1)?(\d+)$")
 #: names listed in one row
 _ROW_NAMES = 8
@@ -175,10 +181,11 @@ def _sorted(refs) -> list[str]:
     return sorted(refs, key=key)
 
 
-def pnp_bom_check(fab_dir: str | Path) -> dict:
+def pnp_bom_check(fab_dir: str | Path, excluded: Iterable[str] = ()) -> dict:
     """``{name: "pnp_vs_bom", ok, ...}``: the parts placed, the parts the BOM
     populates, and the three ways they can disagree. ``checked: False`` (and
-    ``ok: False``) when either file is missing."""
+    ``ok: False``) when either file is missing. A part in ``excluded`` (kept out of
+    placement files by the design, a test point) may be in the BOM alone."""
     from silkrein.fab.fab_dnp import pos_refs
     d = Path(fab_dir)
     pos = _find(d, _POS_NAMES, "*pos*.csv")
@@ -197,7 +204,7 @@ def pnp_bom_check(fab_dir: str | Path) -> dict:
     rows = {
         "placed_dnp": _sorted(placed & dnp),
         "placed_not_in_bom": _sorted(placed - populated - dnp),
-        "in_bom_not_placed": _sorted(populated - placed),
+        "in_bom_not_placed": _sorted(populated - placed - set(excluded)),
     }
     out = {"name": "pnp_vs_bom", "ok": not any(rows.values()), "checked": True,
            "pos": pos.name, "bom": bom.name, "placed": len(placed),
@@ -211,23 +218,33 @@ def pnp_bom_check(fab_dir: str | Path) -> dict:
 
 # --- the whole package ------------------------------------------------------------
 
-def check_fab_package(pcb: str | Path, fab_dir: str | Path) -> dict:
+def check_fab_package(pcb: str | Path, fab_dir: str | Path,
+                      sch: str | Path | None = None) -> dict:
     """Every completeness check of the package in ``fab_dir`` (an
     ``export_fab_package`` out_dir, or a flat gerber + drill folder) against
-    ``pcb``. ``{ok, checks: [{name, ok, ...}], errors}``."""
+    ``pcb`` and its schematic (``sch``, else the one the board was made from).
+    ``{ok, checks: [{name, ok, ...}], not_compared: [{what, why}], errors}``."""
+    from silkrein.fab.fab_package_parts import package_checks
     from silkrein.fab.fab_placement import placement_checks
     from silkrein.fab.gerber_inspect import diff_gerbers_vs_pcb
     from silkrein.layout.authoring.pcb.feature_outline import features_on_board
     d = Path(fab_dir)
     if not d.is_dir():
-        return {"ok": False, "checks": [], "errors": [f"no such directory: {d}"]}
+        return {"ok": False, "checks": [], "not_compared": [],
+                "errors": [f"no such directory: {d}"]}
     checks = [layer_check(pcb, d)]
-    diff = diff_gerbers_vs_pcb(d, pcb).to_dict()
+    manifest = d / "manifest.json" if (d / "manifest.json").is_file() else None
+    diff = diff_gerbers_vs_pcb(d, pcb, manifest=manifest).to_dict()
     checks += [{"name": c["name"], "ok": bool(c["ok"]),
-                **({} if c["ok"] else {"detail": c.get("detail")})}
+                **({"detail": c.get("detail")} if not c["ok"] or c["name"] == "layer_content"
+                   else {})}
                for c in diff["checks"]]
-    checks.append(pnp_bom_check(d))
-    checks += placement_checks(pcb, _find(d, _POS_NAMES, "*pos*.csv"), diff["checks"])
+    pos = _find(d, _POS_NAMES, "*pos*.csv")
+    parts, skipped = package_checks(Path(pcb), d, pos, Path(sch) if sch else None)
+    checks.append(pnp_bom_check(d, parts[0].get("excluded", ())))
+    checks += placement_checks(pcb, pos, diff["checks"])
+    checks += parts
     checks.append({"name": "features_on_board", **features_on_board(pcb)})
     return {"ok": not diff["errors"] and all(c["ok"] for c in checks),
-            "checks": checks, "errors": diff["errors"], "degraded": diff["degraded"]}
+            "checks": checks, "not_compared": [*diff["not_compared"], *skipped],
+            "errors": diff["errors"], "degraded": diff["degraded"]}

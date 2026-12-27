@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "silkrein-core"
 # Own version (SR-3084): bump it in a release PR, and bump the bundle with it —
 # packages/VERSIONING.md has the rule, .github/version_ratchet.py checks it.
-version = "0.0.2"
+version = "0.0.3"
 description = "SilkRein L0 — KiCad file I/O, kicad-cli, DRC, the circuit spec model and board parsing."
 readme = "README.md"
 license = "Apache-2.0"
@@ -27,6 +27,8 @@ dependencies = [
     "sexpdata>=1.0.0",
     # The line models hold every dense solve to one BLAS thread (SR-3148).
     "threadpoolctl>=3.1",
+    # Schematic and board pictures where poppler is missing (#950).
+    "pypdfium2>=4.30",
 ]
 
 [project.optional-dependencies]

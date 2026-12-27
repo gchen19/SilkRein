@@ -97,6 +97,9 @@ count grows. Start the server with `KICAD_MCP_TOOL_PROFILE` to register only one
 * `authoring,fab`: comma-separated names take the union.
 * An unknown name, or a named profile whose map cannot be read, stops the server at import
   with the reason and the valid names. It never falls back to serving everything.
+* `design`: one board from a circuit description to fab files. The tools the server's own
+  instructions name, and what they lead to. The desktop extension starts with
+  `design,review` ([guide](../../docs/desktop_extension.md)).
 * `review`: for looking at a finished board. 39 tools (256 in all, 103 under `analysis,rf`):
   `design_review`, the tools its rows and `unlock`s name, and the renders. Give it to an
   agent that is asked to review and not to change anything.
@@ -109,10 +112,10 @@ count grows. Start the server with `KICAD_MCP_TOOL_PROFILE` to register only one
 **Where the profiles are defined.** `evals/tool_groups.json`, under `profiles`: each is a
 list of that file's capability groups, the same groups `evals/report.py --coverage`
 partitions the live surface with. A profile may also list single `tools` where whole groups
-would be too much; `review` does. There is one file and no packaged copy. The server reads
+would be too much; `review` does. There is one text: the server reads
 it from the checkout it is running from (`<repo>/evals/tool_groups.json`), which is what
-the deployment above is. A wheel installed with no checkout beside it serves `all` as
-before; to use a named profile there, point `KICAD_MCP_TOOL_GROUPS` at a copy of the file.
+the deployment above is, and an installed package reads the copy the build took from it
+(#950). `KICAD_MCP_TOOL_GROUPS` names another map.
 
 **Adding a tool.** Add it to a group in `evals/tool_groups.json` (the existing SR-719 rule).
 It then belongs to every profile that lists that group. A new *group* must be added to at

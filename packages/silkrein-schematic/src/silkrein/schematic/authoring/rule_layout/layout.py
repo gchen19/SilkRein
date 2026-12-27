@@ -25,6 +25,7 @@ from .model import Model
 from .near_misses import clear_of_their_wires, off_the_names, straight_pulls
 from .net_names import name_author_nets
 from .notes import notes
+from .open_back import step_back
 from .oscillator_near import draw_near
 from .paint import draw_bank, draw_solution, drop_loose, tidy
 from .rails import rails
@@ -41,7 +42,8 @@ from .underside import place_under
 
 FATAL = ("body_overlap", "wire_on_foreign_pin", "unplaced")  # never handed out
 HARD = (*FATAL, "wire_through_body")
-SOFT = ("crossing", "wire_turns_back", "wire_beside_name")  # each a small thing to read past
+# each a small thing to read past
+SOFT = ("crossing", "wire_turns_back", "wire_beside_name", "wire_behind_header")
 TRIES = 5
 ROOMIER = 2  # of these, how many may go to a right drawing whose texts collide
 MAX_EVALS = 14000
@@ -235,6 +237,8 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
                         roomy=frozenset(roomy))  # fmt: skip
     a = untangle(task)
     m, b, svs, sols = a.m, a.b, a.svs, a.sols
+    for sv, s in zip(svs, sols, strict=True):
+        step_back(sv, s)
     busy = defaultdict(list)  # bus -> strokes
     m.d = d = Drawing(sheet_spec(m, sols), kinds=reading.kinds)
     x, mid, taken = 24.0, 34, []

@@ -277,8 +277,10 @@ def test_no_stackup_board_uses_overrides(tmp_path):
     pcb.write_text(
         '(kicad_pcb (version 20241229) (generator "test")\n'
         '  (layers (0 "F.Cu" signal) (31 "B.Cu" signal))\n'
-        '  (net 0 "") (net 1 "RF")\n'
+        '  (net 0 "") (net 1 "RF") (net 2 "GND")\n'
         '  (segment (start 0 5) (end 20 5) (width 0.33) (layer "F.Cu") (net 1))\n'
+        '  (zone (net 2) (net_name "GND") (layer "B.Cu") '
+        '(polygon (pts (xy 0 0) (xy 20 0) (xy 20 10) (xy 0 10))))\n'
         ')\n')
     res = check_rf_structure_layout(pcb, f_max_hz=10e9, nets=["RF"],
                                     rules=("controlled_impedance_feed",))

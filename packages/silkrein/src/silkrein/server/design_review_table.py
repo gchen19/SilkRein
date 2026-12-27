@@ -36,6 +36,8 @@ WORST_ROWS = vs.WORST_ROWS
 _TEXT = 160
 #: distinct reasons listed in one row, and names listed under one; the rest are a count
 _REASONS = _NAMES = 6
+#: names listed under one reason of a gap, as many as a row has ``worst`` rows
+_OF = WORST_ROWS
 
 #: No board goes out without these two, whoever says so. A waiver for either names a check.
 NOT_WAIVABLE = frozenset({"erc", "drc"})
@@ -54,6 +56,9 @@ ROW_INPUTS: dict[str, tuple[str, frozenset]] = {
         "currents", "discover", "rail_voltages", "max_drop_pct", "copper_thickness_m",
         "via_resistance_ohm", "include_zones", "zone_resolution_mm", "coupled",
         "check_convergence"})),
+    "ampacity": ("check_ampacity_tool", frozenset({
+        "allowed_temp_rise_c", "copper_thickness_m", "inner_copper_thickness_m",
+        "via_plating_um"})),
     "spice": ("spice_simulate", frozenset({"benches"})),
     "pin_voltage": ("check_pin_voltage_tolerance_tool",
                     frozenset({"overrides", "pin_limits_dir"})),
@@ -78,6 +83,8 @@ class Review:
     waivers: dict = field(default_factory=dict)
     #: ``{net: volts or [min, max]}``, a fact of the board: every row reads this one
     rail_voltages: dict = field(default_factory=dict)
+    #: the solved supply rails, once a row has asked for them (``power_rails``)
+    rails: dict | None = field(default=None, repr=False)
     _routed: bool | None = field(default=None, repr=False)
     _graph: object = field(default=None, repr=False)
     _circuit: object = field(default=None, repr=False)
@@ -181,14 +188,16 @@ def with_gaps(out: dict, gaps: Iterable[tuple[str, str]], *, done: int,
     out["unassessed"] = n
     out["unassessed_reasons"] = [
         {"reason": r, "count": len(names),
-         **({"of": named} if (named := list(dict.fromkeys(filter(None, names)))[:_NAMES])
+         **({"of": named} if (named := list(dict.fromkeys(filter(None, names)))[:_OF])
             else {})} for r, names in top]
     if len(why) > len(top):
         out["unassessed_reasons"].append(
             {"reason": f"{len(why) - len(top)} other reasons",
              "count": n - sum(len(names) for _r, names in top)})
-    out["reason"] = f"{n} of {n + done} {noun} not assessed: " + "; ".join(
-        f"{len(names)} x {r}" for r, names in top[:2]) + ("; …" if len(why) > 2 else "")
+    out["reason"] = f"{n} of {n + done} {noun} not assessed"
+    if out["status"] != FINDINGS:       # the top of the table repeats it without the list
+        out["reason"] += ": " + "; ".join(
+            f"{len(names)} x {r}" for r, names in top[:2]) + ("; …" if len(why) > 2 else "")
     if out["status"] == PASS:
         out["status"] = PARTLY if done else NOT_ASSESSED
         if not done:
@@ -203,9 +212,14 @@ def with_ignored(out: dict, report: dict, design: Path,
     name and no reason. The row says ``waived`` only when a named person accepted every one
     of them; ``given`` are the waivers of this review, beside those already on record."""
     ignored = ignored_fields(report, design, given)
-    if not ignored or out["status"] != PASS:
-        return {**out, **ignored}
-    if any(key in ignored for key in WEAKENED):
+    if not ignored:
+        return out
+    weakened = any(key in ignored for key in WEAKENED)
+    if out["status"] != PASS:
+        # the lists are in the row, and the top of the table repeats no reason of a finding
+        why = {"reason": "the project turned checks off or down (project_*)"} if weakened else {}
+        return {**out, **ignored, **why}
+    if weakened:
         return {**out, **ignored, "status": PARTLY}
     return {**out, "status": WAIVED, "waived_status": PARTLY, "waiver": ignored[WAIVED_CHECKS]}
 

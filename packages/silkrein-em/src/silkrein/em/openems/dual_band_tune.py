@@ -219,7 +219,7 @@ class _Tuner:
         self.board, self.bands, self.solve_shape = board, bands, solve
         self.rows: list[dict] = []
         self.points: list[tuple[Shape, np.ndarray]] = []
-        self.keys: list[str] = []            # the lengths whose effect has been seen
+        self.keys: list[str] = []            # the lengths tried, fitting or not
         self.goals = [_goal(b, spare_db) for b in bands]
         self.rooms = dip_rooms(bands)
 
@@ -297,10 +297,13 @@ class _Tuner:
         """The shape the fits say is best within ``scale`` trust regions of the nearest one
         solved, and how far over the goal it should read; ``None`` when no step that fits
         is forecast to help."""
-        keys = self.keys
-        unit = np.array([abs(_PROBES[k]) for k in keys])
         k0 = min(range(len(self.rows)), key=lambda i: self.rows[i]["over_goal_db"])
         x0, v0 = self.points[k0]
+        # one that fitted no step either way has no slope: a move of it would look free
+        keys = [k for k in self.keys if len({getattr(s, k) for s, _ in self.points}) > 1]
+        if not keys:
+            return None
+        unit = np.array([abs(_PROBES[k]) for k in keys])
         others = [p for i, p in enumerate(self.points) if i != k0]
         dx = np.array([[getattr(s, k) - getattr(x0, k) for k in keys] for s, _ in others]) / unit
         dv = np.array([v - v0 for _, v in others])

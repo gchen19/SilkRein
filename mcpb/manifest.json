@@ -1,0 +1,214 @@
+{
+  "$schema": "https://raw.githubusercontent.com/modelcontextprotocol/mcpb/main/schemas/mcpb-manifest-v0.4.schema.json",
+  "manifest_version": "0.4",
+  "name": "silkrein",
+  "display_name": "SilkRein",
+  "version": "0.0.3",
+  "description": "Design, review, route and manufacture KiCad circuit boards.",
+  "long_description": "SilkRein lets Claude work on real circuit boards through KiCad 10: draw a schematic and board from a description, run KiCad's own checks, place and route, choose parts, and export fabrication files. It also reviews a board you already have.\n\n**You need KiCad 10**, installed separately from https://www.kicad.org/download/. SilkRein finds it in its usual place.\n\n**Alpha.** Tools can change in any release, and a passing check is not proof that a board is right. Review a board yourself before you order it.\n\nThe tools run on your computer with your own permissions, and paths are paths on your computer. A long build goes on when a call reaches the app's time limit: ask for its status. Autorouting needs Freerouting and Java 25, and simulation needs ngspice or openEMS; a tool whose program is missing says so.",
+  "author": {
+    "name": "George Chen",
+    "url": "https://github.com/gchen19"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gchen19/SilkRein.git"
+  },
+  "homepage": "https://github.com/gchen19/SilkRein",
+  "documentation": "https://github.com/gchen19/SilkRein/blob/main/docs/desktop_extension.md",
+  "support": "https://github.com/gchen19/SilkRein/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "uv",
+    "entry_point": "src/server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "${__dirname}",
+        "src/server.py"
+      ],
+      "env": {
+        "KICAD_BIN": "${user_config.kicad_cli}",
+        "KICAD_MCP_WORKSPACE_ROOT": "${user_config.workspace}",
+        "DIGIKEY_CLIENT_ID": "${user_config.digikey_client_id}",
+        "DIGIKEY_CLIENT_SECRET": "${user_config.digikey_client_secret}",
+        "MOUSER_API_KEY": "${user_config.mouser_api_key}",
+        "SILKREIN_MCPB_TOOLS_DESIGN": "${user_config.tools_design}",
+        "SILKREIN_MCPB_TOOLS_REVIEW": "${user_config.tools_review}",
+        "SILKREIN_MCPB_TOOLS_AUTHORING": "${user_config.tools_authoring}",
+        "SILKREIN_MCPB_TOOLS_LAYOUT": "${user_config.tools_layout}",
+        "SILKREIN_MCPB_TOOLS_SOURCING": "${user_config.tools_sourcing}",
+        "SILKREIN_MCPB_TOOLS_FAB": "${user_config.tools_fab}",
+        "SILKREIN_MCPB_TOOLS_ANALYSIS": "${user_config.tools_analysis}",
+        "SILKREIN_MCPB_TOOLS_RF": "${user_config.tools_rf}",
+        "SILKREIN_MCPB_TOOLS_ANTENNA": "${user_config.tools_antenna}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "build_project",
+      "description": "Draw a schematic and a board from a circuit description"
+    },
+    {
+      "name": "build_status",
+      "description": "Follow a long build"
+    },
+    {
+      "name": "verify",
+      "description": "Run KiCad's electrical and design rule checks"
+    },
+    {
+      "name": "design_review",
+      "description": "Review a finished board: every check its files allow"
+    },
+    {
+      "name": "render_schematic",
+      "description": "Make a picture of a schematic"
+    },
+    {
+      "name": "autoroute",
+      "description": "Route a board and check the result"
+    },
+    {
+      "name": "find_parts_all",
+      "description": "Search every parts supplier that is set up"
+    },
+    {
+      "name": "export_fab_package",
+      "description": "Gerbers, drill, placement, BOM and drawings in one package"
+    },
+    {
+      "name": "server_info",
+      "description": "The version, the KiCad found and the active tool sets"
+    }
+  ],
+  "tools_generated": true,
+  "keywords": [
+    "kicad",
+    "pcb",
+    "eda",
+    "electronics",
+    "schematic",
+    "mcp"
+  ],
+  "license": "Apache-2.0",
+  "privacy_policies": [
+    "https://github.com/gchen19/SilkRein/blob/main/PRIVACY.md"
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "python": ">=3.11"
+    }
+  },
+  "user_config": {
+    "kicad_cli": {
+      "type": "file",
+      "title": "KiCad command line program",
+      "description": "The path of kicad-cli (kicad-cli.exe on Windows). Leave empty: KiCad 10 is found in its usual place.",
+      "required": false,
+      "default": ""
+    },
+    "workspace": {
+      "type": "directory",
+      "title": "Limit to one folder",
+      "description": "If set, the tools refuse any path outside this folder. Leave empty for no limit.",
+      "required": false,
+      "default": ""
+    },
+    "tools_design": {
+      "type": "boolean",
+      "title": "Tools: Design a board",
+      "description": "From a circuit description to fabrication files: build, check, route, choose parts, release. Each set you turn on adds to what every conversation reads.",
+      "required": false,
+      "default": true
+    },
+    "tools_review": {
+      "type": "boolean",
+      "title": "Tools: Review a board",
+      "description": "The checks to run on a finished board before you order it.",
+      "required": false,
+      "default": true
+    },
+    "tools_authoring": {
+      "type": "boolean",
+      "title": "Tools: Schematic editing and simulation",
+      "description": "Everything for schematics: symbol edits, legibility repair, SPICE, start-up checks.",
+      "required": false,
+      "default": false
+    },
+    "tools_layout": {
+      "type": "boolean",
+      "title": "Tools: Placement and routing",
+      "description": "Everything for the board: routing by hand or by rule, planes, live edits in an open KiCad window, 3D fit.",
+      "required": false,
+      "default": false
+    },
+    "tools_sourcing": {
+      "type": "boolean",
+      "title": "Tools: Parts and footprints",
+      "description": "Search and price parts, compare them, make symbols, footprints and connectors.",
+      "required": false,
+      "default": false
+    },
+    "tools_fab": {
+      "type": "boolean",
+      "title": "Tools: Fabrication and cost",
+      "description": "Gerber checks, panels, test points, quotes, safety spacing.",
+      "required": false,
+      "default": false
+    },
+    "tools_analysis": {
+      "type": "boolean",
+      "title": "Tools: Power, thermal and signal analysis",
+      "description": "Supply drop, heat, impedance, isolation, reliability.",
+      "required": false,
+      "default": false
+    },
+    "tools_rf": {
+      "type": "boolean",
+      "title": "Tools: RF and field simulation",
+      "description": "Matching networks, S-parameters and openEMS (installed separately).",
+      "required": false,
+      "default": false
+    },
+    "tools_antenna": {
+      "type": "boolean",
+      "title": "Tools: Antennas",
+      "description": "Choose, shape, match and check an antenna for a product (openEMS installed separately).",
+      "required": false,
+      "default": false
+    },
+    "digikey_client_id": {
+      "type": "string",
+      "title": "DigiKey client ID",
+      "description": "Optional. Your own free key from developer.digikey.com, for keyword search, price and stock.",
+      "sensitive": true,
+      "required": false,
+      "default": ""
+    },
+    "digikey_client_secret": {
+      "type": "string",
+      "title": "DigiKey client secret",
+      "description": "Optional. Belongs to the client ID above.",
+      "sensitive": true,
+      "required": false,
+      "default": ""
+    },
+    "mouser_api_key": {
+      "type": "string",
+      "title": "Mouser API key",
+      "description": "Optional. Your own free Search API key from mouser.com/api-hub.",
+      "sensitive": true,
+      "required": false,
+      "default": ""
+    }
+  }
+}

@@ -4,11 +4,15 @@ The fab surface already answers "will the fab etch this bare board". This
 module answers a question nobody was asking: **will the assembly house be
 able to print paste on it, and will the small passives survive reflow?**
 
-Three families of finding, all read straight off a written ``.kicad_pcb``
+Four families of finding, all read straight off a written ``.kicad_pcb``
 (no KiCad, no IPC — same offline contract as
 :func:`kicad_mcp.authoring.board_spec._scan_routed_board`):
 
-* **Paste coverage.** An SMD pad with no ``*.Paste`` layer emits a board that
+* **Mask coverage.** A pad that no solder-mask opening lies over is coated and cannot
+  be soldered. KiCad's DRC does not report it. An ERROR; what counts as an opening is
+  in :mod:`.solder_openings`.
+
+* **Paste coverage.** An SMD pad with no ``*.Paste`` opening over it emits a board that
   *cannot be stencilled* — the assembler gets copper with no aperture over it.
   That is an ERROR. Beyond presence, each aperture is graded against IPC-7525B
   stencil-design practice: the **area ratio** ``opening / wall`` must clear
@@ -49,8 +53,13 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from silkrein.analysis.analysis import stencil_custom
+from silkrein.analysis.analysis import solder_openings, stencil_custom
 from silkrein.core import sexpr
+from silkrein.core.analysis.mask_openings import (
+    MaskOpenings,
+    read_mask_openings,
+    read_paste_openings,
+)
 from silkrein.core.pad_copper import (
     PadCopper,
     copper_box,
@@ -156,6 +165,7 @@ class _Footprint:
     layer: str
     lib_id: str = ""
     attrs: tuple[str, ...] = ()
+    net_tie: bool = False
     pads: list[_Pad] = field(default_factory=list)
 
     @property
@@ -183,6 +193,9 @@ class _Board:
     #: Set when the board has pads and none resolves to a named net (SR-1905):
     #: every net-dependent check below would then pass by reading nothing.
     nets_unreadable: str | None = None
+    #: What opens the solder mask and the stencil, pads and graphics alike (#859).
+    mask: MaskOpenings = field(default_factory=MaskOpenings)
+    paste: MaskOpenings = field(default_factory=lambda: MaskOpenings(kind="Paste"))
 
 
 @dataclass(frozen=True)
@@ -374,7 +387,7 @@ def _parse_board(pcb_path: Path | str) -> _Board:
         entry = _Footprint(
             ref=ref, layer=str(sexpr.value_of(fp, "layer", "F.Cu")),
             lib_id=str(fp[1]) if len(fp) > 1 and not isinstance(fp[1], list) else "",
-            attrs=attrs)
+            attrs=attrs, net_tie=sexpr.first(fp, "net_tie_pad_groups") is not None)
         for pad in fp:
             if isinstance(pad, list) and sexpr.tag_of(pad) == "pad":
                 parsed = _parse_pad(pad, ref, fx, fy, frot, name_to_id)
@@ -407,7 +420,9 @@ def _parse_board(pcb_path: Path | str) -> _Board:
                       "asymmetry (tombstone) checks saw no pours and no tracks")
     return _Board(footprints=footprints, zones=zones, tracks=tracks,
                   net_names=net_names, copper_layers=copper_layers,
-                  nets_unreadable=unreadable)
+                  nets_unreadable=unreadable,
+                  mask=read_mask_openings(doc, name_to_id),
+                  paste=read_paste_openings(doc, name_to_id))
 
 
 # --- IPC-7525B stencil arithmetic ------------------------------------------
@@ -649,16 +664,39 @@ def _at_or_below(package: str, limit: str) -> bool:
 # --- the checks ------------------------------------------------------------
 
 
-def _check_paste_presence(fp: _Footprint) -> list[StencilFinding]:
-    """ERROR: an SMD pad with copper + no ``*.Paste`` cannot be stencilled.
+def _check_mask_opening(fp: _Footprint, board: _Board) -> list[StencilFinding]:
+    """ERROR: a pad under the solder mask cannot be soldered (#859).
+
+    Only a component with a net on some pad is judged: a net tie is meant to stay
+    covered, and a part with no net at all is hardware.
+    """
+    if fp.net_tie or not any(board.net_names.get(p.net_id or 0) for p in fp.pads):
+        return []
+    covered, total = solder_openings.covered_numbers(fp.pads, board.mask)
+    if not covered:
+        return []
+    side = "B" if fp.layer.startswith("B.") else "F"
+    return [StencilFinding(
+        kind="pad_without_mask_opening", severity="error", ref=fp.ref, pads=tuple(covered),
+        message=(
+            f"{fp.ref}: {len(covered)} of {total} pads have no {side}.Mask opening "
+            f"({', '.join(covered[:6])}{', …' if len(covered) > 6 else ''}). Solder mask "
+            f"will cover them and they cannot be soldered. Add {side}.Mask to the pads' "
+            "layers"),
+        detail={"pads_covered": covered, "pad_count": total},
+    )]
+
+
+def _check_paste_presence(fp: _Footprint, board: _Board) -> list[StencilFinding]:
+    """ERROR: an SMD pad with copper and no ``*.Paste`` opening over it (its own, an
+    aperture pad's or a graphic's) cannot be stencilled.
 
     Blank-numbered pads are skipped for the same reason
     :func:`footprints.validate.find_mask_paste_issues` skips them — they are
     mechanical/fiducial lands, deliberately paste-free.
     """
-    missing = [p.number for p in fp.pads
-               if p.pad_type == "smd" and p.number and p.copper_layers
-               and p.area_mm2 > 0 and not p.paste_layers]
+    missing = solder_openings.pads_without_paste(
+        fp.pads, board.mask, board.paste, side=fp.layer[:1])
     if not missing:
         return []
     return [StencilFinding(
@@ -998,7 +1036,8 @@ def review_stencil_paste(pcb_path: Path | str, *,
         if fp.unplaced:
             skipped.append(fp.ref)
             continue
-        findings.extend(_check_paste_presence(fp))
+        findings.extend(_check_mask_opening(fp, board))
+        findings.extend(_check_paste_presence(fp, board))
         findings.extend(_check_tombstoning(fp, board, prof))
         for pad in fp.pads:
             if pad.pad_type == "smd" and pad.number:

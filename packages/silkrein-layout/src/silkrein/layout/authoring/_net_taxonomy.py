@@ -63,10 +63,10 @@ def signal_net_patterns(
     """
     widened = set(width_overrides or {})
     skip = set(assigned) | widened
-    from silkrein.analysis.analysis.annotate import annotate
+    from silkrein.analysis.analysis.annotate import legacy_emit_annotate
     from silkrein.analysis.authoring.circuit_to_netgraph import circuit_to_netgraph
     graph = circuit_to_netgraph(circuit)
-    annotate(graph)
+    legacy_emit_annotate(graph)
     out: list[str] = []
     seen: set[str] = set()
     for net in circuit.nets:

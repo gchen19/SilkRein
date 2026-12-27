@@ -62,13 +62,13 @@ import re
 from collections import deque
 from dataclasses import dataclass, field
 
-from silkrein.analysis.analysis.annotate import classify_net
+from silkrein.core.legacy_emit import legacy_emit_classify_net
 
 # --- rail-role vocabulary --------------------------------------------------
 # Deliberately matched against the RAW net name (not only against nets that
-# ``classify_net`` calls "power"): the corpus's real flow endpoints include
+# ``legacy_emit_classify_net`` calls "power"): the corpus's real flow endpoints include
 # ``PVIN1`` (adp5052), ``IN1`` / ``OUT`` (tps25810) and ``SYS`` (bq25622), all
-# of which ``classify_net`` files under "signal" because its power regex is a
+# of which ``legacy_emit_classify_net`` files under "signal" because its power regex is a
 # prefix test tuned for net *classes*, not for flow direction.
 
 #: Primary board input rails — where power ENTERS the board.
@@ -183,7 +183,7 @@ def power_flow(circuit) -> PowerFlow:
     named: list[str] = []
     for net in nets:
         name = getattr(net, "name", "") or ""
-        if not name or classify_net(name) == "ground":
+        if not name or legacy_emit_classify_net(name) == "ground":
             continue
         named.append(name)
         bucket = adj_net.setdefault(name, set())

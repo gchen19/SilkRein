@@ -23,7 +23,8 @@ from silkrein.server.command.verdict import judge
 from silkrein.server.tools import core, fab
 
 from tests.test_ignored_checks_838 import _Cli, _drc, _ignored, _stage, needs_kicad
-from tests.test_lowered_checks_900 import OPEN_PINS, _project, _rule, _set
+from tests.test_lowered_checks_900 import OPEN_PINS, _rule, _set
+from tests.test_lowered_checks_900 import _project as _rule_files
 
 WHO = {"by": "Reviewer A", "reason": "the stub is a test structure"}
 CLEARANCE = {"check": "clearance", **WHO}
@@ -34,6 +35,15 @@ WORDS = {"pass": "pass", "CLEAN": "pass", True: "pass",
          "waived": "waived", "pass_with_waivers": "waived", "PASS WITH WAIVERS": "waived",
          "partly_assessed": "open", "incomplete": "open", "INCOMPLETE": "open",
          "findings": "found", "fail": "found", "FINDINGS": "found"}
+
+
+
+def _project(home: Path, **kw) -> Path:
+    """The rule files of a board ``b``, and a board with one part on it: the review reads
+    the file to tell a board with nothing placed from one that passed."""
+    pcb = _rule_files(home, **kw)
+    pcb.write_text('(kicad_pcb (footprint "R_0603" (at 10 10)))\n')
+    return pcb
 
 
 def _keep(pro: Path, kind: str, *rows: dict) -> None:
@@ -147,8 +157,13 @@ def test_the_bundle_is_told_who_accepted_what_and_that_is_no_finding(tmp_path):
 
 # --- what a review refuses ------------------------------------------------------------------
 
+def _sheet(pcb: Path) -> Path | None:
+    sch = pcb.with_suffix(".kicad_sch")
+    return sch if sch.is_file() else None
+
+
 def _review(pcb: Path, report: dict, **waivers) -> dict:
-    return dr.run(dr.Review(sch=None, pcb=pcb, cli=_Cli(report), waivers=waivers))
+    return dr.run(dr.Review(sch=_sheet(pcb), pcb=pcb, cli=_Cli(report), waivers=waivers))
 
 
 @pytest.mark.parametrize(("waiver", "said"), [
@@ -177,7 +192,8 @@ def test_a_waiver_for_a_row_that_did_not_run_is_refused(tmp_path):
 def test_the_row_offers_the_waiver_in_the_form_the_review_takes(tmp_path):
     for report, rules in ((_drc("clearance"), None), (_drc(), _rule("ignore"))):
         pcb = _project(tmp_path, rules=rules or "")
-        review = dr.Review(sch=None, pcb=pcb, cli=_Cli(report))
+        pcb.with_suffix(".kicad_sch").write_text("(kicad_sch)\n")   # compared with a sheet
+        review = dr.Review(sch=_sheet(pcb), pcb=pcb, cli=_Cli(report))
         unlock = review_entry._unlock("drc", dr._drc(review), review_entry._Facts(review))
         given = json.loads(json.dumps(unlock["or_accept_each"]["waivers"]))
         got = _review(pcb, report, **given)
@@ -345,3 +361,13 @@ def test_a_refused_waiver_starts_no_record_and_a_board_with_its_own_is_named(tmp
     records.Project(pro.parent, "b.routed").index.mkdir(parents=True)
     got = core.design_review(str(routed), waivers={"erc": waiver})
     assert (got["ok"], bool(re.search("review b itself", got["reason"]))) == (False, True)
+
+
+def test_a_waived_check_does_not_pass_a_board_that_was_compared_with_no_schematic(tmp_path):
+    """The waiver is on record, and the row is still not a pass: the two gaps are separate."""
+    pcb = _project(tmp_path, rules="")
+    got = _review(pcb, _drc("clearance"), drc={"check": "clearance", **WHO})
+    row = got["checks"]["drc"]
+    assert (row["status"], got["verdict"]) == ("partly_assessed", "incomplete")
+    assert "not compared with a schematic" in row["reason"]
+    assert row["waiver"][0]["check"] == "clearance"

@@ -30,9 +30,10 @@ from pathlib import Path
 from typing import Optional
 
 import numpy as np
-from silkrein.analysis.analysis import ac_pdn_sweep
+from silkrein.analysis.analysis import ac_pdn_inputs, ac_pdn_sweep
 from silkrein.analysis.analysis.annotate import classify_net
 from silkrein.analysis.analysis.pdn import _parse_pcb
+from silkrein.analysis.analysis.pdn_inputs import rail_voltage
 from silkrein.analysis.analysis.plane_pairs import find_plane_pairs
 from silkrein.core import sexpr
 from silkrein.core.analysis.board_stackup import safe_resolve_board_stackup
@@ -400,7 +401,9 @@ def analyze_pdn_impedance(
     every point, as before.
     """
     warnings = list(warnings or [])
-    z_flat = v_ripple_v / i_transient_a if i_transient_a > 0 else float("inf")
+    ac_pdn_inputs.check_target(v_ripple_v, i_transient_a, z_target_points)
+    ac_pdn_inputs.check_sweep(f_start_hz, f_stop_hz, points_per_decade)
+    z_flat = v_ripple_v / i_transient_a if i_transient_a else float("inf")
     try:
         points = ac_pdn_sweep.target_points(z_target_points)
     except (TypeError, ValueError) as exc:
@@ -969,6 +972,9 @@ def analyze_ac_pdn(
     """
     cap_models = cap_models or {}
     cap_geometry = cap_geometry or {}
+    ac_pdn_inputs.check_target(v_ripple_v, i_transient_a, z_target_points)
+    ac_pdn_inputs.check_sweep(f_start_hz, f_stop_hz, points_per_decade)
+    ac_pdn_inputs.check_models(cap_models, vrm)
     pcb = _parse_pcb(pcb_path)
     net_names = pcb["net_names"]
     name_to_id = {name: nid for nid, name in net_names.items()}
@@ -994,10 +1000,12 @@ def analyze_ac_pdn(
     discovered, warnings = _discover_decoupling_caps(pcb_path, rail_id, return_ids)
     warnings = net_warnings + warnings
     found_refs = {d["ref"] for d in discovered}
-    stray = sorted(set(cap_geometry) - found_refs)
-    if stray:
-        warnings.append(f"cap_geometry for {', '.join(stray)}: not a decoupling cap of "
-                        "this rail — ignored")
+    for what, given in (("cap_geometry", cap_geometry), ("cap_models", cap_models)):
+        if stray := sorted(set(given) - found_refs):
+            warnings.append(f"{what} for {', '.join(stray)}: not a decoupling cap of "
+                            "this rail — ignored")
+    warnings += ac_pdn_inputs.unusual(rail_voltage(pcb_path, rail, None, name_to_id)[0],
+                                      v_ripple_v, f_stop_hz, z_target_points)
     board_geo = _board_loop_geometry(pcb_path, pcb, return_ids, rail_id)
     warnings.extend(board_geo["stack"].warnings)
 

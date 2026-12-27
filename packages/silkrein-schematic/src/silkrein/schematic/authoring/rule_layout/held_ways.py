@@ -10,9 +10,11 @@ from collections import defaultdict
 
 from .counts import solid_body
 from .grid import G, on_segment, point, segment_in_box
+from .open_back import ROUND, open_backs
 
 STEPS = {(1, 0): "right", (-1, 0): "left", (0, -1): "up", (0, 1): "down"}
 BEND, CROSSING, TEXT = 4, 12, 6  # what a wire costs besides its length, in grid steps
+BEHIND = 2  # and for each step up the open back of a header
 NAMED = 24  # a wire that costs more is not drawn where a glyph or a name can stand
 _ROOM = 12  # grid steps a wire may leave the drawing by
 _CLEAR = 0.6  # millimetres a wire keeps from a body
@@ -90,6 +92,8 @@ class Ground:
         self.pins |= {at for n, at, *_ in (*d.labels, *d.powers) if n != net}
         self.leads = {frozenset((q.at, inward(q))) for q in pins}
         self.shafts = set().union(*(shaft(d, q) for q in pins))
+        backs = open_backs(d, ROUND)
+        self.backs = [((x0, min(rows)), (x1, max(rows))) for _r, x0, x1, rows in backs]
         self._solid, self._soft = _by_column(self.bodies), _by_column(self.texts)
         self._met = defaultdict(list)  # point of the grid -> the lines through it
         for line in self.foreign:
@@ -125,6 +129,9 @@ class Ground:
         if any(segment_in_box(a, b, box) for box in self._solid[column]):
             return None
         price = 1 + TEXT * any(segment_in_box(a, b, box) for box in self._soft[column])
+        price += BEHIND * any(
+            a[0] == b[0] and x0 < a[0] < x1 and y0 <= min(a[1], b[1]) and max(a[1], b[1]) <= y1
+            for (x0, y0), (x1, y1) in self.backs)  # fmt: skip
         # it may end at a symbol of its own net, and had better not run through it or round it
         price += CROSSING * any(
             segment_in_box(a, b, box) or (at not in (a, b) and _within(a, box) and _within(b, box))

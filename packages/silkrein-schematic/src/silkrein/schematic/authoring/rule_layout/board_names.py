@@ -12,7 +12,7 @@ from __future__ import annotations
 import itertools
 import re
 
-from silkrein.core.analysis.length_match import find_diff_pairs
+from silkrein.core.diff_pair_names import find_diff_pairs
 
 from ..part_identity.rails import is_ground_name
 from .grid import G, drawn_width, on_segment

@@ -7,7 +7,8 @@ This module runs KiCad's own DRC on the board being exported — the same
 ``kicad-cli pcb drc --schematic-parity --refill-zones`` an agent would run by
 hand, under the board's own rules, zones refilled in memory (the gerber export
 refills at plot time too, ``--check-zones``) and the board file never saved —
-and turns the report into one record for the manifest and the result.
+or, for an export that plots the stored fill, without the refill (#849) — and
+turns the report into one record for the manifest and the result.
 
 The verdict is KiCad's DRC, never a router's own summary.
 
@@ -131,7 +132,8 @@ def findings(rec: dict) -> list[str]:
     return out
 
 
-def _drc_with_parity(cli: KiCadCli, pcb: Path, report_path: Path, parity: bool):
+def _drc_with_parity(cli: KiCadCli, pcb: Path, report_path: Path, parity: bool,
+                     refill_zones: bool = True):
     """``run_drc`` for the bundle; with ``parity``, the board's schematic is
     staged where kicad-cli reads it (``parity_schematic``, #194): a routed board
     has no same-stem sheet, and kicad-cli then checks no parity at all, rc 0."""
@@ -140,26 +142,29 @@ def _drc_with_parity(cli: KiCadCli, pcb: Path, report_path: Path, parity: bool):
     with parity_schematic(pcb) if parity else nullcontext() as cannot:
         res = run_drc(pcb, cli=cli, report_path=report_path, severity="all",
                       schematic_parity=parity and cannot is None, rules_from=pcb,
-                      refill_zones=True)
+                      refill_zones=refill_zones)
     if parity and cannot is not None:
         res.parity_skipped = cannot
     return res
 
 
 def board_drc_record(cli: KiCadCli, pcb: Path, sch: Path | None,
-                     report_path: Path) -> dict[str, Any]:
+                     report_path: Path, *, refill_zones: bool = True) -> dict[str, Any]:
     """Run DRC on ``pcb`` (writing the JSON report to ``report_path``) and
-    summarize it. Never raises: a DRC that cannot run comes back
+    summarize it. ``refill_zones`` is the export's own: DRC grades the copper that is
+    plotted, refilled or as stored (#849). Never raises: a DRC that cannot run comes back
     ``{"checked": False, "verdict": "unchecked", "reason": …}``."""
     from silkrein.core.drc import DRC_COULD_NOT_RUN
 
     parity = bool(sch and Path(sch).is_file())
-    base = {"command": DRC_COMMAND if parity
-            else DRC_COMMAND.replace(" --schematic-parity", ""),
+    command = DRC_COMMAND if refill_zones else DRC_COMMAND.replace(" --refill-zones", "")
+    base = {"command": command if parity else command.replace(" --schematic-parity", ""),
             "parity_checked": parity}
     try:
-        res = _drc_with_parity(cli, pcb, report_path, parity)
+        res = _drc_with_parity(cli, pcb, report_path, parity, refill_zones)
     except Exception as exc:  # reported in the record, never swallowed
+        if code := getattr(exc, "code", None):     # DesignRulesError: which refusal (#848)
+            base = {**base, "error": code}
         return unrun(exc, expected=DRC_COULD_NOT_RUN, what="fab-package DRC",
                      limit=None, **base, verdict="unchecked")
     report = getattr(res, "report", None)
@@ -170,6 +175,8 @@ def board_drc_record(cli: KiCadCli, pcb: Path, sch: Path | None,
                           + (f": {stderr}" if stderr else "")}
     skipped = getattr(res, "parity_skipped", None)
     if parity and skipped:   # #194 / SR-2296: parity was dropped
-        base = {**base, "command": DRC_COMMAND.replace(" --schematic-parity", ""),
+        base = {**base, "command": command.replace(" --schematic-parity", ""),
                 "parity_checked": False, "parity_skipped": skipped}
+    if said := (getattr(res, "design_rules", None) or {}).get("dru_warnings"):
+        base = {**base, "rules_warnings": said}
     return {**base, **summarize_drc_report(report, pcb)}

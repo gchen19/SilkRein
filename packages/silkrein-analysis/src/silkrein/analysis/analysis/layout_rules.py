@@ -89,7 +89,6 @@ from .layout_rules_crosstalk import (
     render_crosstalk_dru,
 )
 from .layout_rules_derive import (
-    _USB_POLARITY_TOKENS,
     LayoutRulesPatch,
     NetClassAssignment,
     _looks_like_usb,

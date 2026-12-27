@@ -158,7 +158,7 @@ def test_placement_judges_do_not_rank_it(boards, tmp_path):
         assert got["ok"] is ok and bool(got.get("m5_key")) is ok
     with pytest.raises(run_report.NoReportError):
         route_feedback_accept.census(boards[1], boards[0], cli=_cli({}))
-    assert route_feedback._hard_drc_count(_cli({}), boards[1], tmp_path, "t") is None
+    assert route_feedback._hard_drc(_cli({}), boards[1], tmp_path, "t", boards[0]) is None
     assert hot_loop_stitch._measure_stitch(boards[1], _cli({})) == (math.inf, math.inf, set())
 
 

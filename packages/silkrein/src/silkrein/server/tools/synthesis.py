@@ -30,16 +30,18 @@ def synthesize_filter(request: dict) -> dict:
     ``family`` (butterworth|chebyshev|bessel), ``topology`` (passive_lc|
     sallen_key|mfb|rc), ``cutoff_hz`` or ``center_hz``+``bandwidth_hz``,
     ``order`` (or ``stopband_hz``+``stopband_atten_db`` to derive it),
-    ``ripple_db``, ``impedance_ohm``, ``gain``, ``e_series``,
+    ``ripple_db``, ``impedance_ohm``, ``gain`` (passband gain of the whole
+    filter, mfb only), ``e_series``, ``supply``, ``design``,
     ``include_terminations``, ``signal`` ({v_peak, bias_v, f_max_hz}), and
     ``opamp`` — real part parameters ({gbw_hz, aol, slew_v_per_us,
     supply: {vcc, vee}, supply_min_v/supply_max_v, rail_to_rail_input/output,
     cm/output headrooms, en_nv_rthz, in_pa_rthz}; an unread key warns).
+    Any other unknown key is refused.
 
     Returns exact + E-series-snapped component values, an analytic
     verification of the snapped design (corner/ripple/stopband, or
-    center/bandwidth), a buildable ``circuit_spec`` for ``build_project``,
-    and a ``spice_deck`` — run it through ``spice_simulate`` (pass
+    center/bandwidth, and the passband gain), a buildable ``circuit_spec``
+    for ``build_project``, and a ``spice_deck`` — run it through ``spice_simulate`` (pass
     ``models=["opamp"]`` for active decks) to sim-verify with ngspice.
     Chebyshev cutoff is the ripple-band edge; bessel is active-only.
 

@@ -4,6 +4,7 @@ Split out of :mod:`pdn` (SR-1666); re-exported there.
 """
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Optional
 
@@ -38,6 +39,7 @@ from silkrein.core.analysis.pdn_parse import (
     _parse_pcb,
     _Via,
 )
+from silkrein.core.inputs import InputError
 
 from .pdn_analyze import (
     segment_currents,
@@ -51,9 +53,16 @@ from .pdn_graph import (
     _via_barrel_area_m2,
     _via_barrel_resistance_ohm,
 )
+from .pdn_inputs import (
+    check_heating,
+    check_loads,
+    check_net_currents,
+    check_solver,
+)
 from .pdn_mesh import (
     _qkey,
 )
+from .pdn_pour import pour_layers
 from .pdn_solver import (
     _node_voltages,
 )
@@ -78,8 +87,10 @@ def _ipc2221_temp_rise(
     width_mils = width_mm / _MM_PER_MIL
     thickness_mils = thickness_m / (_MM_PER_MIL * 1e-3)
     area_mils2 = width_mils * thickness_mils
-    if area_mils2 <= 0 or current_a <= 0:
+    if current_a <= 0:
         return 0.0
+    if area_mils2 <= 0:
+        return math.inf         # no copper is not cool copper (#845)
     k = _IPC2221_K_EXTERNAL if external else _IPC2221_K_INTERNAL
     # I = k · ΔT^0.44 · A^0.725  →  ΔT = (I / (k · A^0.725))^(1/0.44)
     return (current_a / (k * area_mils2 ** _IPC2221_AREA_EXP)) ** (1.0 / _IPC2221_DT_EXP)
@@ -94,6 +105,8 @@ def _ipc2221_min_width_mm(
         return 0.0
     k = _IPC2221_K_EXTERNAL if external else _IPC2221_K_INTERNAL
     thickness_mils = thickness_m / (_MM_PER_MIL * 1e-3)
+    if thickness_mils <= 0:
+        return math.inf
     # A = (I / (k · ΔT^0.44))^(1/0.725)
     area_mils2 = (current_a / (k * dt_budget_c ** _IPC2221_DT_EXP)) ** (1.0 / _IPC2221_AREA_EXP)
     width_mils = area_mils2 / thickness_mils
@@ -136,12 +149,14 @@ def _ipc2152_temp_rise(
     width_mils = width_mm / _MM_PER_MIL
     thickness_mils = thickness_m / (_MM_PER_MIL * 1e-3)
     area_mils2 = width_mils * thickness_mils
-    if area_mils2 <= 0 or current_a <= 0:
+    if current_a <= 0:
         return 0.0
+    if area_mils2 <= 0:
+        return math.inf         # no copper is not cool copper (#845)
     f_loc = _IPC2152_F_EXTERNAL if external else _IPC2152_F_INTERNAL
     denom = _IPC2152_K * area_mils2 ** _IPC2152_AREA_EXP * f_loc * kboard_factor
     if denom <= 0:
-        return 0.0
+        return math.inf
     return (current_a / denom) ** (1.0 / _IPC2152_DT_EXP)
 
 
@@ -157,7 +172,7 @@ def _ipc2152_min_width_mm(
     thickness_mils = thickness_m / (_MM_PER_MIL * 1e-3)
     base = _IPC2152_K * dt_budget_c ** _IPC2152_DT_EXP * f_loc * kboard_factor
     if base <= 0 or thickness_mils <= 0:
-        return 0.0
+        return math.inf
     # A = (I / base)^(1/c)
     area_mils2 = (current_a / base) ** (1.0 / _IPC2152_AREA_EXP)
     width_mils = area_mils2 / thickness_mils
@@ -251,12 +266,6 @@ def _record_skip(name: str | None, why: str, not_checked: list[dict],
     warnings.append(why)
 
 
-def _magnitudes(net_currents: dict[str, float] | None) -> dict[str, float]:
-    """``net_currents`` without signs: a conductor heats the same either way,
-    and a negative current would read as no heating at all (#636)."""
-    return {net: abs(current) for net, current in (net_currents or {}).items()}
-
-
 def _short_load(name: str, load_spec: dict, excluded: list[str]) -> list[dict]:
     """``not_checked`` rows for a ``loads`` entry whose solve carried less than
     the current it declares: a sink the solve left out, or no sink at all."""
@@ -309,8 +318,16 @@ def check_ampacity(
       per-segment ``hot_segments`` list (over budget) instead of width groups.
       A net appearing in both ``loads`` and ``net_currents`` uses ``loads``.
 
-    Copper pours are excluded (ampacity is a trace-*width* question). Each
-    layer's copper is read off the board's stackup (SR-2554; a board with no
+    **Pours (#860).** A track has a width, a pour does not, so ``net_currents`` does
+    not grade one. Under ``loads`` the solved sheet is searched for necks: the
+    hardest-worked straight cut across each island is graded like a trace of its
+    length, and one over the budget fails the net (``pour.hot_necks``). No hot cut is
+    not a pass: a neck between two grid lines or at an angle to them reads wider than
+    it is. So a net whose tracks and vias pass but which also runs in a pour is
+    ``None``, with a ``not_checked`` row naming the pour's layers. Its tracks'
+    verdict is ``traces_within_budget``. A teardrop is no pour.
+
+    Each layer's copper is read off the board's stackup (SR-2554; a board with no
     ``(stackup)`` reads the emitter's default, ``stackup_source:
     "assumed_default"``). ``copper_thickness_m`` overrides the outer layers
     (F.Cu / B.Cu) and ``inner_copper_thickness_m`` the inner ones; an outer
@@ -336,10 +353,10 @@ def check_ampacity(
     ``not_checked`` (``{net, why}``) and makes a roll-up with nothing failing
     ``None``: a net not on the board, a ``loads`` source or sink the solve could
     not use, a net with no track segments (its current is in a pour, or
-    nowhere), or no net requested at all.
+    nowhere), a net that is partly in a pour, or no net requested at all.
     """
-    net_currents = _magnitudes(net_currents)
-    loads = loads or {}
+    net_currents, loads = check_net_currents(net_currents), check_loads(loads)
+    check_heating(via_plating_um, allowed_temp_rise_c, board_thermal_conductivity_w_mk)
     cu_by_layer, cu_prov = copper_thickness_map_m(
         pcb_path, outer_m=copper_thickness_m, inner_m=inner_copper_thickness_m,
         inner_follows_outer=True)
@@ -358,6 +375,7 @@ def check_ampacity(
     nets_report: list[dict] = []
     warnings: list[str] = []
     not_checked: list[dict] = []
+    necks: dict[str, list[dict]] = {}
     if not (net_currents or loads):
         _record_skip(None, "no net requested — nothing checked", not_checked, warnings)
 
@@ -393,6 +411,9 @@ def check_ampacity(
                          not_checked, warnings)
             continue
         warnings.extend(sc.get("warnings", []))
+        necks[net_name] = [
+            {**_row(n["layer"], n["width_mm"], n["current_a"]), "at_mm": n["at_mm"]}
+            for n in sc["pour_necks"]]
         seg_rows = []
         for seg in sc["segments"]:
             row = _row(seg["layer"], seg["width_mm"], seg["current_a"])
@@ -535,7 +556,54 @@ def check_ampacity(
             allowed_temp_rise_c=allowed_temp_rise_c,
             ampacity_model=ampacity_model,
             board_thermal_conductivity_w_mk=board_thermal_conductivity_w_mk))
+    asked = {n: resolve_net(n, name_to_id) for n in (*loads, *net_currents)}
+    _fold_pours(report, {n: pour_layers(pcb, name_to_id[net])
+                         for n, net in asked.items() if net is not None}, necks)
     return report
+
+
+# --- the pours of the checked nets (#860) ------------------------------------
+
+
+def _fold_pours(report: dict, layers: dict[str, list[str]],
+                necks: dict[str, list[dict]]) -> None:
+    """Fold what is known of each net's pour into a :func:`check_ampacity` report, in
+    place: ``pour`` on the net and at the top, and the verdicts. A pour over the budget
+    fails; any other leaves its net unjudged. Never a pass (see :mod:`.pdn_pour`)."""
+    by_net = {rep["net"]: rep for rep in report["nets"]}
+    pours = []
+    for net, on in layers.items():
+        rep = by_net.get(net)
+        if not on:
+            if rep is not None:
+                rep["pour"] = None
+            continue
+        cuts = sorted(necks.get(net, ()), key=lambda n: -n["temp_rise_c"])
+        hot = [n for n in cuts if not n["within_budget"]]
+        pour = {"net": net, "layers": on, "worst_neck": cuts[0] if cuts else None,
+                "hot_necks": hot, "all_within_budget": False if hot else None}
+        pours.append(pour)
+        where = ", ".join(on)
+        if hot:
+            report["warnings"].append(
+                f"net {net!r}: its pour on {hot[0]['layer']} narrows to {hot[0]['width_mm']:g} mm "
+                f"at {tuple(hot[0]['at_mm'])} with {hot[0]['current_a']:g} A: "
+                f"+{hot[0]['temp_rise_c']:g} C; widen it to {hot[0]['min_width_mm']:g} mm")
+        if rep is None:         # no graded track: recorded as not checked already
+            continue
+        rep["pour"] = pour
+        rep["all_within_budget"] = roll_up((rep["all_within_budget"],
+                                            pour["all_within_budget"]))
+        if not hot:
+            tracks = "within budget" if rep["traces_within_budget"] else "graded"
+            _record_skip(net, f"net {net!r}: its tracks are {tracks}, but it also runs in a pour "
+                         f"on {where} that this check does not pass; look for necks there",
+                         report["not_checked"], report["warnings"])
+    report["pour"] = {"nets": pours,
+                      "hot_necks": [{"net": p["net"], **n} for p in pours for n in p["hot_necks"]]}
+    if pours:
+        report["all_within_budget"] = roll_up(
+            (report["all_within_budget"], *(p["all_within_budget"] for p in pours)))
 
 
 # --- folding the via check into check_ampacity (SR-3225) ---------------------
@@ -641,8 +709,10 @@ def _via_barrel_temp_rise(
     "this 0.2 mm drill via is hot at 5 A vs. a 0.5 mm one," not a thermal sign-off.
     Pairs with the DC barrel-resistance I²R in :func:`_via_barrel_resistance_ohm`.
     """
-    if current_a <= 0 or barrel_area_m2 <= 0:
+    if current_a <= 0:
         return 0.0
+    if barrel_area_m2 <= 0:
+        return math.inf         # no copper is not cool copper (#845)
     # Convert the barrel copper area (m²) to mils² for the fit.
     area_mils2 = barrel_area_m2 / (_MM_PER_MIL * 1e-3) ** 2
     if model == "ipc2152":
@@ -650,7 +720,7 @@ def _via_barrel_temp_rise(
         denom = (_IPC2152_K * area_mils2 ** _IPC2152_AREA_EXP * f_loc
                  * kboard_factor)
         if denom <= 0:
-            return 0.0
+            return math.inf
         return (current_a / denom) ** (1.0 / _IPC2152_DT_EXP)
     k = _IPC2221_K_EXTERNAL if external else _IPC2221_K_INTERNAL
     return (current_a / (k * area_mils2 ** _IPC2221_AREA_EXP)) ** (1.0 / _IPC2221_DT_EXP)
@@ -769,8 +839,9 @@ def check_via_ampacity(
     a bare exception.
     """
     try:
-        net_currents = _magnitudes(net_currents)
-        loads = loads or {}
+        net_currents, loads = check_net_currents(net_currents), check_loads(loads)
+        check_heating(via_plating_um, allowed_temp_rise_c, board_thermal_conductivity_w_mk)
+        check_solver(via_resistance_ohm, zone_resolution_mm)
         if ampacity_model not in ("ipc2221", "ipc2152"):
             return {"ok": False, "error": f"unknown ampacity_model {ampacity_model!r} "
                     f"(expected 'ipc2221' or 'ipc2152')"}
@@ -784,6 +855,8 @@ def check_via_ampacity(
         copper_layers = pcb["copper_layers"]
         n_total_gaps = max(1, len(copper_layers) - 1)
         rho = copper_rho_at(temp_c)
+    except InputError as exc:
+        return {"ok": False, "error": str(exc)}
     except Exception as exc:  # parse / IO failure → structured error
         return {"ok": False, "error": f"failed to parse {pcb_path!r}: {exc}"}
 

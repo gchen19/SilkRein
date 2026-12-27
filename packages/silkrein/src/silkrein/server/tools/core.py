@@ -82,20 +82,19 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     """Run ERC on the schematic and DRC on the PCB, and summarise the bring-up
     checks and legibility.
 
-    ``project_path``: the .kicad_pro, .kicad_sch or .kicad_pcb.
+    ``project_path``: the project folder, or its .kicad_pro, .kicad_sch or .kicad_pcb.
 
     ``bring_up``: boot straps, boot sequence, power cycles, floating control
-    pins, voltage mismatches; each with a ``status``, counts, up to 3 ``worst`` rows
-    and the ``tool`` with the full result. ``not_assessed`` = nothing recognised to
-    check (pins go by NAME), not a pass. ``legibility``: LETHAL / HARD counts
-    and kinds over every sheet, as ``score_schematic`` with ``lens="eyeball"``.
+    pins, voltage mismatches; each with ``status``, counts, ``worst`` rows
+    and the ``tool`` with the full result. ``not_assessed`` = nothing recognised
+    to check (pins go by NAME), not a pass. ``legibility``: LETHAL / HARD
+    counts and kinds over all sheets, as ``score_schematic``, ``lens="eyeball"``.
     Neither changes the ERC / DRC verdict.
 
-    ``max_rows`` (default 5): each violation / unconnected list is cut to
-    that many rows; ``report.counts`` has the totals (by type, severity, net),
-    ``truncated`` / ``omitted`` name what was cut, ``full_report`` the kicad-cli
-    JSON files with every row. ``max_rows=0``: both reports complete. Count
-    with ``counts``, never ``len()`` of a cut list.
+    ``max_rows`` (default 5): rows kept of each violation / unconnected list
+    (``max_rows=0``: all). Count with ``report.counts`` (by type, severity, net),
+    never ``len()`` of a cut list. ``truncated`` / ``omitted`` name what was cut,
+    ``full_report`` the kicad-cli JSON files with every row.
 
     ``erc_completeness``: KiCad calls ``multiple_net_names`` a *warning*, but a
     declared net was lost, a short. ``errors`` = KiCad's own PLUS every
@@ -105,14 +104,17 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     ``verdict``: ``pass_with_waivers``.
 
     A KiCad 5 project (``.pro`` / ``.sch``, or a board beside one): kicad-cli
-    10 links no symbols, so ERC sees only wires.
+    links no symbol, so ERC sees only wires.
     ``erc_completeness.legacy_schematic``: which violations are artifacts;
     ``trustworthy: false``: ERC proves nothing. DRC skips
-    ``--schematic-parity`` there (``drc.parity_skipped``).
+    schematic parity there (``drc.parity_skipped``).
 
     A board with no ``.kicad_pro`` is not graded: ``drc`` is ``{ok: false,
     error: "detached_board", reason}``. Make one with ``ensure_project_file``, or
-    pass ``allow_builtin_rules=True`` to grade under KiCad's built-in rules.
+    ``allow_builtin_rules=True`` (KiCad's built-in rules).
+    A ``.kicad_dru`` KiCad would silently drop is refused too (``error:
+    "rules_file_not_loaded"``; ``reason`` has the line).
+    ``drc.design_rules.dru_warnings``: rules naming a net or class the board lacks.
     ``design_records``: its index, if any.
     """
     # Distinguish "the path doesn't exist" from "the project has no schematic":
@@ -138,12 +140,12 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         erc = None
     # rules_from=pcb (SR-1202): grade the board where it lives — under whatever
     # .kicad_pro/.kicad_dru sit beside it; with none, refuse (SR-2410).
-    from silkrein.core.drc import DetachedBoardError, detached_board_result
+    from silkrein.core.drc import DesignRulesError, detached_board_result
     from silkrein.core.run_report import read_report
     try:
         drc = (_cli.drc(pcb, rules_from=pcb, allow_builtin_rules=allow_builtin_rules)
                if pcb else None)
-    except DetachedBoardError as exc:
+    except DesignRulesError as exc:
         drc = None
         drc_out = detached_board_result(pcb, exc)
     else:
@@ -185,7 +187,7 @@ def design_review(project_path: str, fab_profile: str | None = None,
     ``checks``: a row per check, ``pass`` / ``findings`` (count, up to 3
     ``worst``) / ``partly_assessed`` / ``not_assessed`` / ``failed`` /
     ``waived``; ``tool`` has the full result. A finding is that tool's
-    heuristic: confirm it on the design first.
+    heuristic: confirm it on the design.
 
     ``not_assessed`` and ``partly_assessed`` are never a pass. Their ``unlock``
     is the next step: ``call`` with the project path and ``args``, filled
@@ -195,13 +197,13 @@ def design_review(project_path: str, fab_profile: str | None = None,
 
     Optional: ``fab_profile``, ``fab_dir`` (an ``export_fab_package`` out_dir;
     ``from_records`` names those read from its records), ``spec``
-    (circuit spec with part ratings and isolation domains),
+    (spec with part ratings and isolation domains),
     ``impedance_targets`` (net -> ohm), ``rail_voltages`` ({"VBAT": 8.4} or
     [min, max], for every row: a name like VBAT is read as 3.7 V without it;
     ``unmatched`` lists names of no net), and ``inputs`` = {row: {arguments of
     the row's tool}} for thermal, pdn_drop, spice {benches: [{source,
     analysis, probes, limits: [{probe, figure | measured, at_least,
-    at_most}]}]}, length_match, pin_voltage, connector_protection, derating.
+    at_most}]}]}, length_match, pin_voltage, connector_protection, derating, ampacity.
     ``waivers`` = {row: {by, reason}}: a named person accepts what a row did
     not check. Only on the user's word, never a finding. ``erc``, ``drc``:
     [{check, by, reason}], one check the project turned down (recorded).
@@ -262,6 +264,8 @@ def export(
     ``fab_profile`` (a ``list_fab_profiles`` key) that fab's floors.
     """
     kinds = kinds or ["gerbers", "drill", "step", "pcb_pdf", "bom", "netlist", "sch_pdf"]
+    if not Path(project_path).exists():
+        return {"ok": False, "reason": f"path does not exist: {project_path}"}
     sch, pcb = _resolve_sch_pcb(project_path)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)

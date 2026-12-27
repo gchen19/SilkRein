@@ -1704,7 +1704,8 @@ Separate placement-adjacent pieces:
 - `dft.py` (1,016 lines) handles `dft_coverage`, `plan_test_points` and `insert_test_points`.
 - `assembly_review.validate_against_fab` wraps the core validator and adds stencil and test
   coverage (SR-3087).
-- `orientation_audit` and `orientation_silk` check polarity marks.
+- `orientation_audit` and `orientation_silk` check polarity marks; `orientation_position` checks
+  that the mark is at pin 1 or the cathode.
 
 **E. Schematic↔board sync.**
 - `schematic_parity_sync.py` (SR-1797) is the build's own tail. It copies symbol fields onto the
@@ -1923,9 +1924,12 @@ It runs stages in this order:
   approximate copper area, and a drill histogram. It uses gerbonara, or a header-only stdlib
   fallback marked `degraded: true`.
 - `diff_gerbers_vs_pcb` checks the copper-layer set, outline against Edge.Cuts, the drill
-  count per plating and size, each hole's position (`F/drill_positions.py`) and the manifest SHA
+  count per plating and size, each hole's position (`F/drill_positions.py`), what every
+  layer draws against a second plot of the board (`F/gerber_content.py`) and the manifest SHA
   cross-check.
-- `render_gerbers` writes PNGs under `renders/gerber/<date>/<label>/` and has no fallback.
+- `fab_completeness.check_fab_package` (`design_review`'s `fab_package` row) adds the BOMs and the
+  placement file against the current design (`F/fab_package_parts.py`).
+- `render_gerbers` writes PNGs under `renders/gerber/<date>/<label>/` beside the fab package and has no fallback.
 
 **C. Copper.**
 - `copper_balance.copper_balance_report` (SR-2594) rasterizes each layer's copper on a grid
@@ -2214,7 +2218,7 @@ This is the L4 bundle. It owns the FastMCP instance, the boundary plumbing every
    - The decorator returns the **unwrapped** function, so direct Python callers and the tests get the raw behaviour, including exceptions.
    - `KICAD_MCP_OFFLOAD=0` switches to an inline sync path. Coroutine tools get an async variant.
 3. **Registration** is an import side effect. `server.py` imports every `tools/*` module and re-exports the tool functions by name. It then calls `silkrein.em.openems.server.register(mcp)`, which runs `mcp.tool()(fn)` over 19 functions. openEMS tools that run the engine are additionally serialised by `@one_solve_at_a_time`.
-4. **Tool profiles** (`tool_profiles.py`): `KICAD_MCP_TOOL_PROFILE=authoring,fab` selects a union of groups from `<repo>/evals/tool_groups.json`, which it locates through `Path(__file__).parents[5]`, or from `KICAD_MCP_TOOL_GROUPS`. There are 6 profiles over 18 groups. Tools are filtered at registration time, so a withheld tool never reaches FastMCP. The default `all` never reads the map. An unknown profile stops the server at import. `instructions.py` (#402) then renders the MCP `instructions` from the registered tools, the last step of `server.py`.
+4. **Tool profiles** (`tool_profiles.py`): `KICAD_MCP_TOOL_PROFILE=authoring,fab` selects a union of groups from `<repo>/evals/tool_groups.json`, which it locates through `Path(__file__).parents[5]`, from the copy in an installed package (#950), or from `KICAD_MCP_TOOL_GROUPS`. There are 9 profiles over 18 groups. Tools are filtered at registration time, so a withheld tool never reaches FastMCP. The default `all` never reads the map. An unknown profile stops the server at import. `instructions.py` (#402) then renders the MCP `instructions` from the registered tools, the last step of `server.py`.
 5. **Payload sizing** (`result_detail.py`): the `max_rows` knob. `0` returns the full result; `>0` cuts lists, adds `counts`, `omitted` and `truncated`, and writes `full_report` JSON beside the output. It has summarisers for verify, autoroute, power rails, stackup and build, plus two dedupes. Five tool modules use it. `verify_summary.py` (#402) adds the fixed-size `bring_up` and `legibility` blocks to `verify`: five analysis checks on one net graph, and the `score_schematic` eyeball counts over every sheet.
 6. **`server_info`** (`tools/core.py:31`) reports provenance (git SHA, branch, dirty, behind/ahead of main, `head_moved`), the kicad-cli version, staleness, `tool_profile` and `release_manifest.manifest()`. The manifest reads the versions from `packages/*/pyproject.toml` in a checkout, or from `importlib.metadata` when installed.
 7. **stdio guard** (`stdio_guard.run`): the transport is served from a private duplicate of fd 1, and fd 1 is pointed at fd 2. This is so the openEMS fd redirect, or a stray print, cannot swallow protocol frames (SR-2257).
@@ -2249,7 +2253,7 @@ The server imports every package: layout 54 import lines, parts 49, analysis 29,
    - The `server.py` docstring says it re-exports "every tool function by name", but 28 tools outside openEMS are not re-exported. Examples: `server_info`, `ensure_project_file`, `recommend_stackup`, `fanout`, `rename_net`, `check_placement`.
 2. **Tool definitions live in two packages [verified].** 19 tools are defined in L2 `silkrein-em`, and its `openems/server.py` is the **only module in the repo over 1500 lines**, at 1579. The silkrein README says the server "owns every MCP tool definition". **Fix:** move the openEMS tool bodies into `server/tools/openems.py`. That clears the only size-ratchet offender and keeps em a pure library.
 3. **A wide import hub [verified].** `mcp_app.py` imports roughly 60 helpers from lower packages eagerly, under underscore names, and `server.py` re-exports them. Tool modules depend on `mcp_app` private names rather than on the packages directly, so any rename ripples through. Startup imports every package [inference: this matters for cold-start time; not measured].
-4. **Depends on a checkout [verified].** `tool_profiles.CHECKOUT_MAP` and `release_manifest.REPO` both use `parents[5]` to reach the repo root. Named profiles fail on a wheel install unless `KICAD_MCP_TOOL_GROUPS` is set. That blocks packaging as separate wheels.
+4. **Depends on a checkout [verified].** `tool_profiles.CHECKOUT_MAP` and `release_manifest.REPO` both use `parents[5]` to reach the repo root. An installed package has its own copy of the profile map (#950) and reads versions from its metadata.
 5. **Large tool modules [verified]:** `routing.py` 1249 lines, `parts.py` 1174, `placement.py` 1141, `authoring.py` 1105 (mostly the 435-line docstring), `signal_integrity.py` 1010.
 6. **Alias removal, tracked in #638 [verified].** 897 alias files and 53 docstrings still name `kicad_mcp.*`. The `kicad-mcp` console script also resolves through an alias. The bundle has its own `silkrein` script and the packages declare their dependencies, so they run without `kicad_mcp`; the tests, scripts and tool settings still have to move out before the folder can go.
 

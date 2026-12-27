@@ -244,6 +244,7 @@ def test_profile_naming_a_tool_no_group_has_is_refused():
 
 def test_no_checkout_and_no_env_says_how_to_fix_it(monkeypatch):
     monkeypatch.setattr(tp, "CHECKOUT_MAP", Path("/nonexistent/evals/tool_groups.json"))
+    monkeypatch.setattr(tp, "PACKAGED_MAP", Path("/nonexistent/tool_groups.json"))
     assert tp.find_map({}) is None
     assert tp.resolve({}).allowed is None            # `all` is unaffected
     with pytest.raises(tp.ToolProfileError, match=tp.MAP_ENV):

@@ -12,6 +12,7 @@ from typing import Optional
 
 from .graph import CausalityGraph, NetGraph
 from .regulator_lib import in_regulator_library
+from .regulator_outputs import inductor_rails
 
 REGULATOR_VALUE_PATTERNS = [
     r"BQ2\d{4,}",         # TI battery chargers (BQ25622, BQ2416x, etc.)
@@ -42,12 +43,14 @@ class Regulator:
     power_in_pins: list[dict] = field(default_factory=list)   # [{pin, net_name}]
     power_out_pins: list[dict] = field(default_factory=list)
     enable_pin: Optional[dict] = None
+    # Rails behind its own inductor, which no pin of the part is on (#865).
+    inductor_rails: list[dict] = field(default_factory=list)  # [{net_name, inductor, switch_net}]
 
     def input_rails(self) -> list[str]:
         return sorted({p["net_name"] for p in self.power_in_pins})
 
     def output_rails(self) -> list[str]:
-        return sorted({p["net_name"] for p in self.power_out_pins})
+        return sorted({p["net_name"] for p in self.power_out_pins + self.inductor_rails})
 
 
 def _guess_regulator_kind(value: str) -> str:
@@ -81,8 +84,19 @@ def identify_regulators(graph: NetGraph) -> list[Regulator]:
                 reg.power_out_pins.append({"pin": pin, "net_name": net_name})
             elif fn == "enable":
                 reg.enable_pin = {"pin": pin, "net_name": net_name}
+        reg.inductor_rails = _inductor_rails(graph, reg)
         regs.append(reg)
     return regs
+
+
+def _inductor_rails(graph: NetGraph, reg: Regulator) -> list[dict]:
+    """The rails of a switcher with no output pin on them. Not for a boost, whose
+    inductor is on its input, nor for a charger, whose battery feeds that net too."""
+    if reg.kind_guess in ("boost", "charger"):
+        return []
+    named = {p["net_name"] for p in reg.power_out_pins}
+    return [r for r in inductor_rails(graph, reg.ref, {p["net_name"] for p in reg.power_in_pins})
+            if r["net_name"] not in named]
 
 
 def build_power_tree(graph: NetGraph) -> dict:
@@ -103,7 +117,7 @@ def build_power_tree(graph: NetGraph) -> dict:
     # Mark rail sources based on regulator output pins.
     rail_source: dict[str, str] = {}
     for reg in regulators:
-        for out in reg.power_out_pins:
+        for out in reg.power_out_pins + reg.inductor_rails:
             rail_source[out["net_name"]] = reg.ref
 
     # Identify all rails (power-kind nets). Update source_component tag.
@@ -136,7 +150,7 @@ def build_power_tree(graph: NetGraph) -> dict:
     for reg in regulators:
         for inp in reg.power_in_pins:
             causality.add_power_edge(inp["net_name"], reg.ref)
-        for out in reg.power_out_pins:
+        for out in reg.power_out_pins + reg.inductor_rails:
             causality.add_derive_edge(reg.ref, out["net_name"])
 
     # Every component on a power rail depends on that rail for operation.

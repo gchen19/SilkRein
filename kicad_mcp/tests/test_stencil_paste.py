@@ -553,9 +553,8 @@ def test_solar_charger_test_points_are_not_paste_errors():
     """The real 115-part board: every TP is skipped, none is an error.
 
     Measured 2026-08-01: 115 footprints / 377 placed SMD pads / 8 skipped
-    test points / 2 errors (U2, U5 — vendor footprints whose SMD lands carry
-    copper + mask but no paste) / 37 warnings. The errors are why the review
-    is opt-in, not why it is wrong.
+    test points / 37 warnings. U2 and U5 were 2 errors until #859: their thermal
+    lands' paste is drawn as ``fp_poly`` on F.Paste, which the check did not read.
     """
     review = stencil.review_stencil_paste(_SOLAR)
     assert review["skipped_unplaced"], "no unplaced footprints detected"

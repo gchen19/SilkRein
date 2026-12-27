@@ -24,10 +24,9 @@ from silkrein.server.design_review_table import (
 from silkrein.server.verify_summary import _error
 
 _NO_PCB, _NO_SCH = "no PCB found", "no schematic found"
-_PAD_ONLY = "no theta_jc_k_w: the temperature is the thermal pad's, not the junction's"
-_NO_LIMIT = ("no datasheet limit for the pin (inputs.pin_voltage.pin_limits_dir or "
+_NO_LIMIT = ("no datasheet limit (inputs.pin_voltage.pin_limits_dir or "
              "overrides)")
-_UNDECLARED = ("taken as internal without being declared so "
+_UNDECLARED = ("taken as internal, not declared so "
                "(inputs.connector_protection.external / internal)")
 #: a part's own ratings are the derating row's subject, a connector's limits are set
 #: by what drives it
@@ -72,7 +71,7 @@ def thermal(r: Review) -> dict:
         return na(_NO_PCB)
     given = r.args("thermal")
     if not given.get("dissipation"):
-        return na("needs each hot part's dissipation in watts (inputs.thermal.dissipation)")
+        return na("needs each hot part's dissipation (inputs.thermal.dissipation)")
     got = analyze_thermal_tool(str(r.pcb), **given)
     parts = got["parts"]
     hottest = {"hottest": {k: parts[0][k] for k in ("ref", "t_junction_c")}} if parts else {}
@@ -87,18 +86,14 @@ def thermal(r: Review) -> dict:
     listed = {ref for ref, _why in gaps}     # analyze_thermal names them there too
     gaps += [(p["ref"], p.get("reason") or "not assessed") for p in unknown
              if p["ref"] not in listed]
-    # without theta_jc the figure is the pad's: over the limit is a finding, under it
-    # says nothing about the junction
-    pad_only = [p for p in parts if p["within_budget"] and p["theta_jc_k_w"] == 0.0]
-    gaps += [(p["ref"], _PAD_ONLY) for p in pad_only]
     out = row(len(hot), [{k: p[k] for k in ("ref", "t_junction_c", "margin_k")} for p in hot],
               parts=len(parts), ambient_c=given.get("ambient_c", 25.0),
               max_junction_c=given["max_junction_c"], **hottest)
-    return with_gaps(out, gaps, done=len(parts) - len(pad_only), noun="parts",
-                     nothing="no part with a dissipation was modelled")
+    return with_gaps(out, gaps, done=sum(p["within_budget"] is not None for p in parts),
+                     noun="parts", nothing="no part with a dissipation was modelled")
 
 
-def _rails_without_a_load(r: Review, given: set[str]) -> list[str]:
+def rails_without_a_load(r: Review, given: set[str]) -> list[str]:
     """Power rails of the schematic that feed something and were given no current."""
     if not r.sch:
         return []
@@ -107,21 +102,24 @@ def _rails_without_a_load(r: Review, given: set[str]) -> list[str]:
                   if rail["consumer_count"] and rail["name"].lstrip("/") not in given)
 
 
-def _voltage_is_a_guess(r: Review, net: str, given: dict) -> bool:
-    """True where the tool had to assume 3.3 V: neither the caller nor the spec gave the
-    rail's voltage, and its name does not say it."""
-    from silkrein.analysis.analysis.annotate import infer_rail_voltage
-    from silkrein.analysis.analysis.declared_nets import board_rail_voltages
-    found = given.get("discover") or {}
-    specs = found.get("rails", [found]) if net not in (given.get("currents") or {}) else []
-    return (board_rail_voltages(r.pcb, [net], given.get("rail_voltages")).get(net) is None
-            and infer_rail_voltage(net) is None
-            and all((s or {}).get("rail_voltage_v", found.get("rail_voltage_v")) is None
-                    for s in specs))
+def _drop_inputs(r: Review) -> dict:
+    given = r.args("pdn_drop")
+    if r.rail_voltages:     # at its lowest a rail allows the least drop; the row's own wins
+        given["rail_voltages"] = {**r.voltages_on(r.board_nets(), lowest=True),
+                                  **(given.get("rail_voltages") or {})}
+    return given
+
+
+def power_rails(r: Review) -> dict:
+    """``analyze_all_power_rails`` on the review's currents, solved once for the two rows
+    that read it (``pdn_drop`` and ``ampacity``)."""
+    from silkrein.server.tools.signal_integrity import analyze_all_power_rails_tool
+    if r.rails is None:
+        r.rails = analyze_all_power_rails_tool(str(r.pcb), **_drop_inputs(r))
+    return r.rails
 
 
 def pdn_drop(r: Review) -> dict:
-    from silkrein.server.tools.signal_integrity import analyze_all_power_rails_tool
     if not r.pcb:
         return na(_NO_PCB)
     if not r.routed():
@@ -129,24 +127,27 @@ def pdn_drop(r: Review) -> dict:
     given = r.args("pdn_drop")
     if not given.get("currents") and not given.get("discover"):
         return na("needs each rail's load current (inputs.pdn_drop.currents)")
-    if r.rail_voltages:     # at its lowest a rail allows the least drop; the row's own wins
-        given["rail_voltages"] = {**r.voltages_on(r.board_nets(), lowest=True),
-                                  **(given.get("rail_voltages") or {})}
-    got = analyze_all_power_rails_tool(str(r.pcb), **given)
+    got = power_rails(r)
     if not got["ok"]:
         return crashed(got.get("error"))
-    gaps, judged = [], []
+    judged = []
+    # a rail_voltages name that is no net; a rail's own rows are read with the rail
+    own = [n for rail in got["rails"] for n in rail.get("not_checked") or ()]
+    gaps = [(str(n["net"]), str(n["why"])) for n in got.get("not_checked") or ()
+            if n not in own]
     for rail in got["rails"]:
         net = rail.get("net")
         if not rail.get("ok"):
             gaps.append((str(net), str(rail.get("error")).split(" (available")[0]))
-        elif _voltage_is_a_guess(r, net, given):
+        elif rail["all_within_budget"] is not None:
+            judged.append(rail)
+        elif rail.get("rail_voltage_source") == "unknown":
             gaps.append((net, "the rail's voltage is not in its name; give rail_voltages"))
         else:
-            judged.append(rail)
+            gaps += [(net, str(n["why"])) for n in rail["not_checked"]]
     bad = [x for x in judged if not x["all_within_budget"]]
     named = {str(x.get("net")).lstrip("/") for x in got["rails"]}
-    gaps += [(n, "no load current given for the rail") for n in _rails_without_a_load(r, named)]
+    gaps += [(n, "no load current given for the rail") for n in rails_without_a_load(r, named)]
     moving = [x["net"] for x in judged if x["all_within_budget"]
               and ((x.get("mesh") or {}).get("convergence") or {}).get("converged") is False]
     gaps += [(n, "the answer still moves with the mesh") for n in moving]
@@ -156,7 +157,7 @@ def pdn_drop(r: Review) -> dict:
              "unreached_sinks": sum(not p.get("reachable") for p in x["paths"])}
             for x in sorted(bad, key=lambda x: -((x["worst"] or {}).get("voltage_drop_mv")
                                                  or math.inf))]
-    out = row(len(bad), rows, rails=len(judged),
+    out = row(len(bad), rows, rails=len(judged), not_included=got.get("not_included", []),
               **({"worst_drop": got["worst"]} if got["worst"] else {}))
     return with_gaps(out, gaps, done=len(judged) - len(moving), noun="rails",
                      nothing="no rail was analysed")
@@ -175,9 +176,10 @@ def length_match(r: Review) -> dict:
     gaps = [(n["group"], n["why"]) for n in got["not_checked"] if n.get("group")]
     if not groups:
         return na(short("; ".join(why for _g, why in gaps)) if gaps
-                  else "no differential pair recognised by name")
+                  else next((n["why"] for n in got["not_checked"] if not n.get("group")),
+                            "no differential pair recognised by name"))
     if not limits:
-        return {**na(f"{len(groups)} pair(s) found but no skew budget to judge them by "
+        return {**na(f"{len(groups)} pair(s), but no skew budget "
                      "(inputs.length_match.tolerance_ps)"),
                 "pairs": len(groups), "worst_skew_ps": (got["worst"] or {}).get("skew_ps")}
     bad = [g for g in groups if g["matched"] is False]
@@ -212,13 +214,15 @@ def _bench_error(bench: dict) -> str | None:
 
 def _figure(got: dict, lim: dict):
     """The number a limit is about: a ``.meas`` result, a node of an operating point, or
-    ``figure`` of a probe (``last``, ``max``, ``after_step.overshoot_v``, …)."""
+    ``figure`` of a probe (``last``, ``max``, ``after_step.overshoot_v``, …). ngspice writes
+    names in lower case, so a probe is found in any case (#845)."""
+    from silkrein.analysis import spice_probes
     if "measured" in lim:
         value = (got.get("measured") or {}).get(lim["measured"])
     elif got.get("kind") == "op":
-        value = (got.get("data") or {}).get(lim["probe"])
+        value = spice_probes.find(got.get("data") or {}, lim["probe"])
     else:
-        value = (got.get("metrics") or {}).get(lim["probe"])
+        value = spice_probes.find(got.get("metrics") or {}, lim["probe"])
         for key in str(lim.get("figure", "")).split("."):
             value = value.get(key) if isinstance(value, dict) else None
         if isinstance(value, dict):
@@ -247,7 +251,7 @@ def _simulate(bench: dict) -> dict:
 def spice(r: Review) -> dict:
     benches = r.args("spice").get("benches") or []
     if not benches:
-        return na("needs a SPICE testbench with the limits it must meet (inputs.spice.benches)")
+        return na("needs a SPICE testbench with limits (inputs.spice.benches)")
     if error := next(filter(None, map(_bench_error, benches)), None):
         return crashed(error)
     rows, gaps, broken, done, fidelity = [], [], [], 0, set()
@@ -282,7 +286,7 @@ def spice(r: Review) -> dict:
 #: The check's reasons, in the few words a table row has room for.
 _NOT_JUDGED = {
     "limit_from_own_rail": _NO_LIMIT, "no_limit": _NO_LIMIT,
-    "no_known_voltage": "the voltage of the pin's net is not known (rail_voltages)",
+    "no_known_voltage": "the net's voltage is not known (rail_voltages)",
     "undecided_output": "an output by name only (undecided_outputs)",
 }
 
@@ -300,19 +304,19 @@ def _coverage_gaps(got: dict) -> list[tuple[str, str]]:
 
 def pin_voltage(r: Review) -> dict:
     from silkrein.analysis.analysis import build_pin_voltage_overlay, check_pin_voltage_tolerance
+    from silkrein.analysis.analysis.pin_overrides import override_report, parse_overrides
     if not r.sch:
         return na(_NO_SCH)
     given = r.args("pin_voltage")
-    overrides = {tuple(p.strip() for p in key.split(",", 1)): spec
-                 for key, spec in (given.get("overrides") or {}).items()}
-    if bad := [k for k in overrides if len(k) != 2]:
-        return crashed(f"overrides keys are 'ref,pin', got {bad[0][0]!r}")
+    overrides = parse_overrides(given.get("overrides"))
     graph, _power = r.graph()
     tables: dict = {}
     overlay = build_pin_voltage_overlay(graph, overrides=overrides or None, report=tables,
                                         pin_limits_dir=given.get("pin_limits_dir"))
     got = check_pin_voltage_tolerance(graph, overlay)
     done, gaps = got.get("compared", 0), _coverage_gaps(got)
+    gaps += [(key, "the override names no pin of the schematic") for key in
+             override_report(graph, overrides).get("overrides", {}).get("unmatched", ())]
     gaps += [("pin limit table", str(p)) for p in tables.get("problems") or ()]
     rows = [{k: v[k] for k in ("ref", "pin", "net", "driving_v", "v_max_allowed")}
             for v in sorted(got["violations"], key=lambda v: -v["excess_v"])]
@@ -341,10 +345,10 @@ def connector_protection(r: Review) -> dict:
     gaps += [(ref, "declared, but not in the schematic") for ref in got["unknown_refs"]]
     gaps += [(c["ref"], "the clamp's or its line's voltage is not known")
              for c in got["clamp_ratings"] if c["verdict"] == "unchecked"]
-    errors = [x for x in (*got["unprotected"], *got["clamp_ratings"])
+    errors = [x for x in (*got["unprotected"], *got["clamp_returns"], *got["clamp_ratings"])
               if x.get("severity") == "error"]
-    rows = [{k: x[k] for k in ("ref", "pin", "net", "verdict", "clamp") if x.get(k) is not None}
-            for x in errors]
+    rows = [{k: x[k] for k in ("ref", "pin", "net", "verdict", "clamp", "return")
+             if x.get(k) is not None} for x in errors]
     out = row(got["error_count"], rows, warnings=got["warning_count"],
               external=got["external_count"], waived_pins=got["waived_count"])
     if got["waived"]:
@@ -360,15 +364,14 @@ def connector_protection(r: Review) -> dict:
 
 # --- isolation ------------------------------------------------------------------------
 
-_NO_DOMAINS = ("declares no isolation domains, so nothing was checked; a board that needs "
-               "none takes a waiver saying so")
+_NO_DOMAINS = "declares no isolation domains; if it needs none, waive this row"
 
 
 def isolation_topology(r: Review) -> dict:
-    from silkrein.core.authoring.isolation import check_isolation_topology
+    from silkrein.layout.authoring.isolation_rules import check_isolation
     if not r.spec:
         return na("needs the circuit spec with its isolation domains (spec)")
-    got = check_isolation_topology(r.circuit())
+    got = check_isolation(r.circuit())
     if not got["checked"]:
         return na(f"the spec {_NO_DOMAINS}")
     errors = [v for v in got["violations"] if v["severity"] == "error"]
@@ -413,7 +416,7 @@ def netlist_partition(r: Review) -> dict:
     and the board against the schematic, are the ``drc`` row's parity errors."""
     from silkrein.core.authoring.netlist_partition import check_netlist_partition
     if not r.spec:
-        return na("needs the circuit spec to compare the schematic with (spec)")
+        return na("needs the circuit spec to compare with (spec)")
     if not r.sch:
         return na(_NO_SCH)
     got = check_netlist_partition(r.sch, [(n.name, n.nodes) for n in r.circuit().nets])
@@ -426,3 +429,22 @@ def netlist_partition(r: Review) -> dict:
     out = row(len(rows), rows, nets=got["spec_nets"])
     return with_gaps(out, gaps, done=max(pins - len(gaps), 0), noun="spec pins",
                      nothing="the spec has no net with a pin to compare")
+
+
+# --- can the pads be soldered ------------------------------------------------------
+
+def solder_openings(r: Review) -> dict:
+    """The errors of the stencil review: pads under the solder mask, pads with no paste.
+    Its warnings are about how well the paste prints; they stay in the tool's own report."""
+    from silkrein.analysis.analysis.stencil import review_stencil_paste
+    from silkrein.core.authoring.board_spec import get_fab_profile
+    if not r.pcb:
+        return na(_NO_PCB)
+    got = review_stencil_paste(r.pcb, profile=get_fab_profile(r.fab_profile))
+    if got["nets_unreadable"]:
+        return na(short(got["nets_unreadable"]))
+    bad = [f for f in got["findings"] if f["severity"] == "error"]
+    out = row(len(bad), [{"ref": f["ref"], "check": f["kind"], "pads": len(f["pads"])}
+                         for f in bad])
+    parts = got["footprints"] - len(got["skipped_unplaced"])
+    return with_gaps(out, (), done=parts, nothing="no placed part on the board")

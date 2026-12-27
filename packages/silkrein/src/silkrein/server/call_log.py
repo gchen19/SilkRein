@@ -22,12 +22,14 @@ Two things were unmeasurable before it:
 
 What is NOT written
 -------------------
-**No argument values, ever.** Tool arguments carry absolute host paths, and
+**No argument values as such.** Tool arguments carry absolute host paths, and
 some carry vendor API credentials. Each record keeps the argument *names* and
 *types* plus a truncated SHA-256 over the argument values, which is enough to
 tell "same call again" from "different call" without storing anything
-sensitive. Result payloads are likewise never written — only ``ok`` and, on
-failure, the error class name.
+sensitive. Result payloads are likewise never written, only ``ok`` and, on
+failure, the error: the class name of an exception, or the text a tool returned
+as its ``error``. **That text can repeat an argument**, such as the path of a
+file that is missing.
 
 Failure policy
 --------------
