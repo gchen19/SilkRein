@@ -15,7 +15,6 @@ import unittest
 
 import fab_tiers
 from net_rescue import _rescue_rungs, _size_escalation_ladder
-
 from rule_floor_fixture import FOREIGN, OWN, EscalationBoard, board, config, width_rule
 
 FAB = 0.127                                              # the 2-layer fab floor
@@ -31,8 +30,8 @@ class TestRescueLayerRuleFloor(EscalationBoard):
         cfg = config(pcb, track_width=0.25, **rules)
         rungs = self.ladder(cfg, pcb)
         self.assertGreater(len(rungs), 1)
-        return {l: min(r.get_net_track_width(OWN, l) for r in rungs)
-                for l in cfg.layers}, rungs
+        return {ly: min(r.get_net_track_width(OWN, ly) for r in rungs)
+                for ly in cfg.layers}, rungs
 
     def test_a_rule_on_another_layer_than_the_first_holds_there_only(self):
         for policy in ('board', 'fab'):
