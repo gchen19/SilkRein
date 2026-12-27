@@ -312,10 +312,10 @@ index c1898100a7ebbfb26035b566bf6111dbd7f72bb7..6dfd1952f32cac6ac443a47c0e56b473
      for nid in _kept_apart(pcb_data, config, ids + sorted(taps)) & set(taps):
          del taps[nid]
 diff --git a/py_router/route.py b/py_router/route.py
-index ac2e5cd887da332b7ffdec1c23c4e23a7230e759..ea43e8f481d15457c2e3e3062948f67055892b16 100644
+index cbe8921fb84e71e15a44159a933e0a425bf4137c..bc10dd37dca3e7d20d60a593a910d927fa69dea1 100644
 --- a/py_router/route.py
 +++ b/py_router/route.py
-@@ -12513,6 +12513,11 @@ For differential pair routing, use route_diff.py:
+@@ -12514,6 +12514,11 @@ For differential pair routing, use route_diff.py:
      # Router algorithm parameters
      parser.add_argument("--grid-step", type=float, default=defaults.GRID_STEP,
                          help=f"Grid resolution in mm (default: {defaults.GRID_STEP})")
@@ -327,7 +327,7 @@ index ac2e5cd887da332b7ffdec1c23c4e23a7230e759..ea43e8f481d15457c2e3e3062948f670
      parser.add_argument("--via-cost", type=int, default=defaults.VIA_COST,
                          help=f"Penalty for placing a via, in 0.1mm grid steps (default: {defaults.VIA_COST} = {defaults.VIA_COST * 0.1:g}mm of path; mm-equivalent at any --grid-step)")
      parser.add_argument("--via-proximity-cost", type=int, default=defaults.VIA_PROXIMITY_COST,
-@@ -13274,6 +13279,10 @@ For differential pair routing, use route_diff.py:
+@@ -13275,6 +13280,10 @@ For differential pair routing, use route_diff.py:
  
      print(f"Routing {len(net_names)} nets: {net_names[:5]}{'...' if len(net_names) > 5 else ''}")
  

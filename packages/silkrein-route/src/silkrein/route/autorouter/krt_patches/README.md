@@ -5,17 +5,18 @@ at the version `references/KiCadRoutingTools` pins. The few changes its engine n
 topic, in a folder named for the KRT version they fit. Everything else of ours talks to KRT from outside and lives in
 SilkRein.
 
-| patch (0.25.0) | what goes wrong without it |
+| patch (0.25.2) | what goes wrong without it |
 |---|---|
 | `01` route.py is one module | `route.py` loads twice, and the guard against a plane finalize inside a plane finalize reads the wrong copy |
 | `02` nested scope | a repair step's one-net summary replaces the count of the whole run |
 | `03` stop file in every phase | a run at its time limit goes on and is killed without writing its board; a board that is written reports the count of a repair step |
-| `04` rule minimum at necks | tracks near pads and narrowed pairs go below the net's own minimum width |
-| `05` ball-grid escape | pair legs and single-layer escapes graze the part's own balls and count as escaped |
-| `06` no layer sets on copper | a segment on `*.Cu` can be written, and KiCad cannot open that board |
-| `07` soft costs | `route_with_intent` has no way to make a region cost more |
+| `04` soft costs | `route_with_intent` has no way to make a region cost more |
+| `05` rescue off means off | `diagnose_routability` calls a boxed-in pin routable: with the net rescue switched off, KRT still routes such a net below the board's clearance before all others |
 
 Each patch brings its own test, which lands in the KRT tree under `tests/`.
+
+Three patches ended with 0.25.2, which has a fix of its own for each: the rule minimum at necks, the ball-grid escape
+and the layer sets on copper. Their tests stay, in `kicad_mcp/tests/krt_scripts/`, and run on the KRT in use.
 
 ## Use
 
@@ -38,6 +39,9 @@ script.
 1. In a clean clone of KRT with the old version checked out on a branch, `python -m
    silkrein.route.autorouter.krt_patches commit <clone>` makes one commit per patch.
 2. `git rebase --onto <new tag> <old tag>`. Drop a commit when upstream has the fix: its test then passes without it.
+   A patch that still applies may sit on top of upstream's own fix, so run each patch's test on the plain new tag too.
+   A dropped patch's test moves to `kicad_mcp/tests/krt_scripts/`. Look for work the new version does before or beside
+   what a patch touches: 0.25.2 began to plan all nets before the pass that patches 03 and 04 hook into.
 3. Run the patches' tests and the KRT tests of the files they touch.
 4. `python -m silkrein.route.autorouter.krt_patches export <clone> <new tag> <this folder>/<new version>` writes the new
    series, one file per commit. `<new version>` is what KRT's `VERSION` file says.

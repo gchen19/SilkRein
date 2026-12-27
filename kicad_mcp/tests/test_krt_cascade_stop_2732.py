@@ -25,6 +25,9 @@ of this board has one, so a stop at the first rip reached it. On 0.25.0 that fir
 cascade's retry fails and only the cheaper between-rungs restore ran. ``retry``
 waits for the first cascade in which a retry really comes back better, on either
 version, so the drop is always what it tests.
+
+**KRT's plan of all nets is off here (#992).** 0.25.2 makes it by default, and with it
+the nets of this board need no cascade, so there would be none to stop.
 """
 from __future__ import annotations
 
@@ -143,7 +146,7 @@ def test_a_stop_inside_a_rip_up_cascade_is_honoured_promptly(stop_at, how_it_end
     with tempfile.TemporaryDirectory() as td:
         out = os.path.join(td, "out.kicad_pcb")
         env = dict(os.environ, KICAD_STOP_FILE=os.path.join(td, "stop"),
-                   STOP_AT=stop_at, PYTHONUNBUFFERED="1")
+                   STOP_AT=stop_at, PYTHONUNBUFFERED="1", KICAD_PLAN_TOGETHER="0")
         r = subprocess.run(
             [b.python, "-c", _DRIVER, str(b.dir), str(board), "--output", out,
              "--nets", "*", "--escalation", "off"],
