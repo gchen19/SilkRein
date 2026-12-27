@@ -68,9 +68,17 @@ def test_a_spelling_is_a_pair_positive_leg_first(pos, neg):
     assert find_diff_pairs([neg, "GND", pos]) == [(pos, neg)]
 
 
+@pytest.mark.parametrize("sheet", ["", "/", "/io/"])
 @pytest.mark.parametrize(("a", "b"), NOT_PAIRS)
-def test_names_that_must_not_pair(a, b):
-    assert find_diff_pairs([a, b]) == []
+def test_names_that_must_not_pair(a, b, sheet):
+    """KiCad writes the sheet in front of a local label's name: ``/IO1_P2``."""
+    assert find_diff_pairs([sheet + a, sheet + b]) == []
+
+
+@pytest.mark.parametrize("sheet", ["/", "/USB_DEBUG/", "/en_/"])
+def test_the_sheet_changes_no_pair(sheet):
+    assert find_diff_pairs([sheet + n for pair in PAIRS for n in pair]) == sorted(
+        (sheet + p, sheet + n) for p, n in PAIRS)
 
 
 def test_all_of_them_on_one_board():

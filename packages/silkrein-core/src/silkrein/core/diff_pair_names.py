@@ -76,7 +76,7 @@ def _partners(name: str, pattern: re.Pattern[str], negative: str) -> Iterator[st
     """What the negative leg of ``name`` would be called."""
     start = _leaf(name)
     found = [m for m in pattern.finditer(name, start)
-             if not _CONTROL.search(name[start:m.start("m")]) and not _BALL.search(name, start)]
+             if not _CONTROL.search(name[start:m.start("m")]) and not _BALL.search(name[start:])]
     if len(found) > 1:                              # USB_DP_R_DP: it may say it twice
         both = name
         for m in reversed(found):
