@@ -1124,7 +1124,7 @@ def autoroute(
     "board_nets_not_readable"`` and the reader's message in ``reason``.
     """
     from silkrein.core.analysis.pdn_parse import NetsNotReadable as _NetsNotReadable
-    from silkrein.core.drc import DetachedBoardError, require_design_rules
+    from silkrein.core.drc import DesignRulesError, require_design_rules
     from silkrein.route.autorouter.orchestrator import default_routed_path as _default_routed_path
     from silkrein.route.autorouter.route_verdict import (
         netclass_floor_check,
@@ -1135,10 +1135,10 @@ def autoroute(
     try:
         staged = require_design_rules(pcb_path, rules_from=rules_from,
                                       allow_builtin_rules=allow_builtin_rules)
-    except DetachedBoardError as exc:
+    except DesignRulesError as exc:
         return stamp_clean_verdict({
             "ok": False, "stage": "design_rules", "pcb_in": str(pcb_path),
-            "reason": str(exc), "error": "detached_board"})
+            "reason": str(exc), "error": exc.code})
     from silkrein.server import placement_preflight as _pf
     pre = _pf.placement_preflight(pcb_path, placement_preflight)
     if pre and pre["refused"]:
@@ -1393,7 +1393,7 @@ def route_through_waypoints(
     Requires Java 25+ (Freerouting).
     """
     from silkrein.core.analysis.pdn_parse import NetsNotReadable
-    from silkrein.core.drc import DetachedBoardError
+    from silkrein.core.drc import DesignRulesError
     from silkrein.route.autorouter.route_verdict import stamp_clean_verdict
     from silkrein.route.autorouter.waypoint_steer import Waypoint
     from silkrein.route.autorouter.waypoint_steer import route_through_waypoints as _rtw
@@ -1411,9 +1411,9 @@ def route_through_waypoints(
                    si_impedance_widths=imp_rules)
         return stamp_clean_verdict(_stamp_route_constraints(
             res, imp_rules, board_keepouts, res.get("pcb_out") if res.get("ok") else None))
-    except DetachedBoardError as exc:
+    except DesignRulesError as exc:
         return stamp_clean_verdict({
             "ok": False, "stage": "design_rules", "pcb_in": str(pcb_path),
-            "reason": str(exc), "error": "detached_board"})
+            "reason": str(exc), "error": exc.code})
 
 
