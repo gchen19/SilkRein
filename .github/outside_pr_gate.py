@@ -42,6 +42,7 @@ NAMES = frozenset({
 # Documents CLAUDE.md sends an agent to for the commands it then runs.
 FOLLOWED = frozenset({
     "contributing.md", "docs/agent_claims.md", "kicad_mcp/docs/antenna_workflow.md",
+    "packages/versioning.md", "design/krt_submodule_codev_2026-06-13.md",
 })
 # CONTRIBUTING.md asks for this one to be regenerated with a tool change.
 OPEN = frozenset({".github/tool_surface.json"})
@@ -68,14 +69,15 @@ def why_guarded(path: str, mode: str) -> str | None:
 
 
 def changed(base: str, head: str = "HEAD") -> list[tuple[str, str]]:
-    """(path, mode) of each changed file. A deleted file has its old mode."""
+    """(path, mode) of each changed file. The mode is the old one where that is a symlink
+    or a submodule (replacing one is as much a change to it as adding one) or the file is gone."""
     # --no-renames: a file moved away must show its old path too.
     raw = subprocess.run(["git", "diff", "--raw", "--no-renames", "-z", base, head],
                          capture_output=True, text=True, check=True).stdout.split("\0")
     out = []
     for meta, path in zip(raw[::2], raw[1::2], strict=False):
         old, new = meta.lstrip(":").split()[:2]
-        out.append((path, old if new == "000000" else new))
+        out.append((path, old if new == "000000" or old in MODES else new))
     return out
 
 
