@@ -44,6 +44,7 @@ the parts left do meet the limits was not looked at.
 """
 from __future__ import annotations
 
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, Optional
@@ -62,6 +63,10 @@ _VALUES_KEYS = ("FilterValues", "Buckets", "Values")
 _VALUE_ID_KEYS = ("ValueId", "Id", "ValueID")
 _VALUE_TEXT_KEYS = ("ValueName", "ParameterValue", "Value", "ValueText")
 _CATEGORY_ID_KEYS = ("CategoryId", "Id")
+#: A parameter of this type is filtered on by its number and unit, and not by the value
+#: asked for: "0.1 µF/m" brings every "0.1 µF" (seen live, #886).
+_BY_QUANTITY = "UnitOfMeasure"
+_LEADING_QUANTITY = re.compile(r"\s*[+-]?\d+(?:\.\d+)?\s*[^\W\d_]+")
 
 
 def _first(d: dict, keys: tuple[str, ...]) -> Any:
@@ -75,7 +80,8 @@ def parse_filter_options(raw: dict) -> list[dict]:
     """Extract normalized parametric filters from a keyword-search response.
 
     Returns ``[{"parameter_id", "name", "values": [{"id", "text"}, ...]}, …]``, each
-    with its ``category_id`` where the response names one.
+    with its ``category_id`` where the response names one, and ``by_quantity`` where
+    DigiKey matches the parameter's values as quantities.
     Tolerant of missing/renamed keys — an unrecognized shape yields ``[]`` so
     the caller cleanly falls back to keyword-only (no push-down).
     """
@@ -114,7 +120,9 @@ def parse_filter_options(raw: dict) -> list[dict]:
             category = pf.get("Category")
             cid = _first(category, ("Id", "CategoryId")) if isinstance(category, dict) else None
             out.append({"parameter_id": pid, "name": str(name), "values": values,
-                        **({"category_id": str(cid)} if cid is not None else {})})
+                        **({"category_id": str(cid)} if cid is not None else {}),
+                        **({"by_quantity": True} if pf.get("ParameterType") == _BY_QUANTITY
+                           else {})})
     return out
 
 
@@ -168,12 +176,19 @@ def _kept_values(req: Any, field: str, param: dict) -> list[str]:
     """The ids of ``param``'s values that do not rule a part out on ``field``.
 
     ``req`` is the whole requirement, as the triage of a part reads it: a dropout given at
-    1 A does not fail a part for a project that takes 0.5 A (#886)."""
+    1 A does not fail a part for a project that takes 0.5 A (#886). A value that is not
+    read rules nothing out and is kept; of a ``by_quantity`` parameter the quantity it
+    starts with is judged instead, as DigiKey returns every part that has that one."""
     from silkrein.parts.footprints import triage
 
     def fails(seen: dict[str, str]) -> bool:
-        checks = triage.evaluate_candidate(req, {"mpn": "?", "parameters": seen}).checks
-        return any(c.field == field and c.status == "fails" for c in checks)
+        checks = [c for c in triage.evaluate_candidate(
+            req, {"mpn": "?", "parameters": seen}).checks if c.field == field]
+        if param.get("by_quantity") and all(c.actual is None for c in checks):
+            start = _LEADING_QUANTITY.match(seen[param["name"]])
+            if start and start[0] != seen[param["name"]]:
+                return fails({**seen, param["name"]: start[0]})
+        return any(c.status == "fails" for c in checks)
 
     def beside(text: str) -> tuple[dict[str, str], ...]:
         return (*_UNSEEN, _UNSEEN_NEGATIVE) if text.lstrip().startswith(("-", "\N{MINUS SIGN}")) \
@@ -261,6 +276,33 @@ def build_filter_request(
         "ParameterFilters": filters}}, pushed, residual
 
 
+def _let_through(req: Any, filter_options: list[dict], out: FilteredSearch) -> dict:
+    """``{"fields": {field: count}, "of": listings}``, or ``{}``: how many of the filtered
+    listings fail each pushed field on a value that was not asked for. There DigiKey did
+    not filter as it was understood to (#886)."""
+    from silkrein.parts.footprints import triage
+
+    wanted = {f["ParameterId"]: {v["Id"] for v in f["FilterValues"]}
+              for f in out.request["ParameterFilterRequest"]["ParameterFilters"]}
+    texts: dict[str, set[str]] = {}         # parameter name -> the values asked for
+    for p in filter_options:
+        if p["parameter_id"] in wanted:
+            texts.setdefault(_norm(p["name"]), set()).update(
+                v["text"] for v in p["values"] if v["id"] in wanted[p["parameter_id"]])
+    attributes = _attributes(req.part_class, req.constraints)
+    counts: Counter[str] = Counter()
+    for li in out.listings:
+        unasked = {_norm(name) for name, text in li.parameters.items()
+                   if _norm(name) in texts and text not in texts[_norm(name)]}
+        if not unasked:
+            continue
+        failed = {c.field for c in triage.evaluate_candidate(req, li.to_dict()).checks
+                  if c.status == "fails"}
+        counts.update(f for f in out.pushed
+                      if f in failed and unasked & {_norm(a) for a in attributes[f]})
+    return {"fields": dict(counts), "of": len(out.listings)} if counts else {}
+
+
 @dataclass
 class FilteredSearch:
     """What :func:`filtered_search` read and asked."""
@@ -277,6 +319,7 @@ class FilteredSearch:
     category: dict | None = None    # the one asked inside: name, total, first_hits, of
     calls: int = 1
     problem: str | None = None      # why the filtered call was not used
+    let_through: dict = field(default_factory=dict)     # what :func:`_let_through` finds
 
 
 def _inside_category(backend: Any, keywords: str, out: FilteredSearch, ask: dict) -> list[dict]:
@@ -308,6 +351,8 @@ def filtered_search(backend: Any, keywords: str, *, part_class: str, constraints
     goes to both calls (``limit``, ``manufacturer``), but ``sort`` only to the filtered
     one. When a later call fails the first one's listings stand; when the first fails
     its ``meta`` has the ``error``."""
+    from silkrein.parts.footprints.triage import PartRequirement
+
     sort = ask.pop("sort", None)
     listings, meta = backend.search_parts(keywords, **ask)
     out = FilteredSearch(listings, meta, keyword_total=meta.get("total"))
@@ -332,6 +377,9 @@ def filtered_search(backend: Any, keywords: str, *, part_class: str, constraints
         [asked, *_] = meta["categories"]
         out.elsewhere = [li for li in out.refused if li.category_id != asked["id"]]
     out.listings, out.meta, out.request = found, found_meta, request
+    out.let_through = _let_through(PartRequirement(
+        part_class=part_class, constraints=list(constraints),
+        operating_point=operating_point), options, out)
     out.filtered = "partial" if out.residual else "server"
     return out
 

@@ -732,6 +732,8 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
         out["parametric_pushdown"] = {"pushed": found.pushed, "residual": found.residual}
         if found.request and found.category:
             out["category"] = found.category
+        if found.let_through:
+            out["let_through"] = found.let_through
         if found.problem:       # the filter was not used, and why
             out["problem"] = found.problem
         if found.meta.get("rate_limited"):
@@ -741,7 +743,8 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
         # without that value (#581). It judged no hit of another category: the client
         # pass does (#886).
         removed = [li for li in found.refused if li not in found.elsewhere]
-        out["returned"] += len(found.elsewhere)
+        if found.elsewhere:
+            out["other_categories"] = len(found.elsewhere)      # not in returned or total
         return _cands([*found.listings, *found.elsewhere]) + [
             {**c, "filtered_out": True} for c in _cands(removed)], out
 

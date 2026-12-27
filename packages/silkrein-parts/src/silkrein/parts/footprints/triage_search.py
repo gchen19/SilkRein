@@ -87,9 +87,11 @@ def search_listings(backend: Any, req: PartRequirement, keywords: str, *, source
         **({"keyword_total": found.keyword_total, "filtered": found.filtered}
            if found.request else {}),
         **({"category": found.category} if found.request and found.category else {}),
-        **({"parametric_pushdown": {"pushed": found.pushed if found.request else [],
-                                    "residual": [c.field for c in req.constraints]
-                                    if not found.request else found.residual}}
+        **({"let_through": found.let_through} if found.let_through else {}),
+        **({"parametric_pushdown": {
+            "pushed": found.pushed if found.request else [],
+            "residual": found.residual if found.request
+            else list(dict.fromkeys(c.field for c in req.constraints))}}
            if source == "digikey" and req.constraints else {}),
         **({"sorted_by": sorted_by} if is_sorted else {}),
         **({"problem": problem} if problem else {})}
@@ -128,6 +130,11 @@ def coverage_warnings(meta: dict) -> list[str]:
         out.append(f"the filtered search looked in one category only, {inside['name']!r}, which "
                    f"had {inside['first_hits']} of the first {inside['of']} hits: of the other "
                    f"categories, only those first hits were judged")
+    if let_through := meta.get("let_through"):
+        said = ", ".join(f"{field} ({n})" for field, n in let_through["fields"].items())
+        out.append(f"the distributor's filter let parts through that fail what it was asked to "
+                   f"filter on, of the first {let_through['of']}: {said}. They were judged "
+                   f"and do not pass, but took the place of parts that may")
     if "problem" in meta:
         out.append(f"a search call failed, and what the others read was judged: "
                    f"{meta['problem']}")

@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import pytest
 from silkrein.parts.footprints import supply_backends
-from silkrein.parts.footprints.digikey import DigiKeyBackend
+from silkrein.parts.footprints.digikey import DigiKeyBackend, PartListing
 from silkrein.parts.footprints.digikey_parametric import (
+    FilteredSearch,
+    _let_through,
     build_filter_request,
     hit_categories,
     parse_filter_options,
@@ -139,6 +141,8 @@ def test_a_filter_ignored_inside_the_category_is_named(shop):
     boards = [_ldo(f"B{i}", "-", "1A", 1, BOARDS) for i in range(30)]
     res = _triage(shop(parts=[*PARTS, *boards], deaf=True))
     assert _said(res, "as many listings as the category alone")
+    assert _said(res, "dropout_voltage (20)") and res["source"]["let_through"] == {
+        "fields": {"dropout_voltage": 20}, "of": 20}
 
 
 @pytest.mark.parametrize("refuse", ["CategoryFilter", "ParameterFilterRequest"])
@@ -147,6 +151,15 @@ def test_a_refused_call_keeps_the_keyword_hits(shop, refuse):
     assert _said(res, f"{refuse} refused") and _said(res, "No filter was in force")
     assert res["source"]["parametric_pushdown"]["pushed"] == []
     assert "category" not in res["source"] and res["source"]["judged"] > 20
+
+
+def test_a_field_with_two_limits_is_named_once(shop):
+    twice = [*ASKED, {"field": "output_current", "op": "<=", "value": 2, "unit": "A"}]
+    res = triage_parts({**SPEC, "constraints": twice}, None, limit=20,
+                       backend_factory=lambda: shop(refuse="CategoryFilter").backend)
+    [said] = _said(res, "No filter was in force")
+    assert said.count("output_current") == 1
+    assert res["source"]["parametric_pushdown"]["residual"] == [c["field"] for c in ASKED]
 
 
 def test_a_refused_category_call_does_not_end_the_sort(shop):
@@ -164,12 +177,12 @@ def test_without_constraints_the_warning_advises_one(shop):
     assert "Constrain more" in said and "No filter was in force" not in said
 
 
-def _find_all(shop):
+def _find_all(shop, part_class="ldo", filters=ASKED):
     supply_backends.register_supply_backend(
         "digikey", lambda _factories: _DigiKeySearchBackend(shop.backend))
     try:
-        return find_parts_all("ldo", sources=["digikey"], part_class="ldo", filters=ASKED,
-                              limit=20)
+        return find_parts_all("ldo", sources=["digikey"], part_class=part_class,
+                              filters=filters, limit=20)
     finally:
         _register_default_supply_backends()
 
@@ -181,6 +194,8 @@ def test_find_parts_all_keeps_a_fitting_hit_of_another_category(shop):
     assert {c["mpn"] for c in res["candidates"]} == {"BOARD", *(f"FIT{i}" for i in range(5))}
     assert res["filters"]["dropped"] == 1, "the poor board is judged, and counted"
     assert "category_id" not in res["candidates"][0]
+    src = res["sources"]["digikey"]
+    assert (src["returned"], src["total"], src["other_categories"]) == (5, 5, 2)
 
 
 def test_find_parts_all_filters_in_the_same_way(shop):
@@ -283,3 +298,116 @@ def test_a_field_that_no_parameter_gives_costs_no_call(shop):
         backend_factory=lambda: shop.backend, limit=20)
     assert res["ok"] and len(shop.sent) == 1
     assert res["source"]["parametric_pushdown"] == {"pushed": [], "residual": ["power_loss"]}
+
+
+# --- a parameter that DigiKey matches by quantity ----------------------------
+
+FARADS, VOLTS = "Capacitance", "Voltage - Rated"
+MLCC = [{"field": "capacitance", "op": "==", "value": 1, "unit": "uF"},
+        {"field": "voltage_rating", "op": ">=", "value": 16, "unit": "V"}]
+
+
+def _by_quantity(options: dict, name: str) -> dict:
+    """``options`` with ``name`` as a live response has it: its values are their own ids."""
+    return {"ParametricFilters": [p if p["ParameterName"] != name else {
+        **p, "ParameterType": "UnitOfMeasure",
+        "FilterValues": [{**v, "ValueId": v["ValueName"]} for v in p["FilterValues"]]}
+        for p in options["ParametricFilters"]]}
+
+
+def _asked_for(values, constraints=MLCC):
+    options = parse_filter_options({"FilterOptions": _by_quantity(
+        filter_options(3, {FARADS: (71, values)}), FARADS)})
+    req = PartRequirement.from_dict({"part_class": "mlcc", "constraints": constraints})
+    request, pushed, _ = build_filter_request("mlcc", req.constraints, options)
+    if not request:
+        return [], pushed
+    [one] = request["ParameterFilterRequest"]["ParameterFilters"]
+    return [v["Id"] for v in one["FilterValues"]], pushed
+
+
+def test_an_unread_value_that_digikey_reads_as_another_is_not_asked_for():
+    """Asked for "0.1 µF/m", DigiKey gave every 0.1 µF part: 40 of 50 for a 1 µF search."""
+    values = ["1 pF", "0.1 µF", "0.1 µF/m", "1 µF", "1 µF/m", "1000 nF", "-", "see datasheet"]
+    asked, pushed = _asked_for(values)
+    assert asked == ["1 µF", "1 µF/m", "1000 nF", "-", "see datasheet"]
+    assert pushed == ["capacitance"]
+
+
+def test_an_unread_value_of_another_parameter_is_still_asked_for():
+    """These are matched by id, and a 1000 V part does meet 16 V."""
+    values = ["6.3V", "16V", "250VAC", "600V/630V", "1000V (1kV)"]
+    sent, _, _ = _values_sent("mlcc", {VOLTS: (72, values)}, MLCC)
+    assert sent == {72: values[1:]}
+
+
+def _capacitor(mpn, farads):
+    return {**product(mpn, {FARADS: farads, VOLTS: "16V"}), "Category": LINEAR}
+
+
+class Capacitors(DigiKey):
+    """Matches a capacitance by its number, whatever text was asked for."""
+
+    values = ("0.1 µF", "0.1 µF/m", "1 µF")
+
+    def _post(self, _url, body, _headers):
+        self.sent.append(body)
+        asked = body.get("FilterOptionsRequest") or {}
+        filters = (asked.get("ParameterFilterRequest") or {}).get("ParameterFilters") or []
+        hits = self.parts
+        for f in filters:
+            numbers = {float(v["Id"].split()[0]) for v in f["FilterValues"]}
+            hits = [p for p in hits
+                    if float(p["Parameters"][0]["ValueText"].split()[0]) in numbers]
+        return {"Products": hits[body["Offset"]:][:body["Limit"]], "ProductsCount": len(hits),
+                "FilterOptions": _by_quantity(filter_options(
+                    3, {FARADS: (71, list(self.values))}), FARADS) if asked else {}}
+
+
+def _capacitors(monkeypatch, tmp_path):
+    shop = Capacitors(monkeypatch, tmp_path, parts=[
+        *(_capacitor(f"TENTH{i}", "0.1 µF") for i in range(60)), _capacitor("ONE", "1 µF")])
+    return shop, lambda: triage_parts({"part_class": "mlcc", "constraints": MLCC}, None,
+                                      backend_factory=lambda: shop.backend, limit=20)
+
+
+def test_a_capacitance_is_filtered_on(monkeypatch, tmp_path):
+    _, run = _capacitors(monkeypatch, tmp_path)
+    res = run()
+    assert res["best"]["mpn"] == "ONE" and res["source"]["total"] == 1
+    assert "let_through" not in res["source"] and not _said(res, "let parts through")
+
+
+def test_parts_that_the_filter_lets_through_are_named(monkeypatch, tmp_path):
+    """A type that is not known to match by quantity: the result has to say so."""
+    monkeypatch.setattr("silkrein.parts.footprints.digikey_parametric._BY_QUANTITY", "Other")
+    _, run = _capacitors(monkeypatch, tmp_path)
+    res = run()
+    assert res["source"]["let_through"] == {"fields": {"capacitance": 20}, "of": 20}
+    [said] = _said(res, "let parts through")
+    assert "capacitance (20)" in said and "of the first 20" in said
+
+
+def test_find_parts_all_names_them_too(monkeypatch, tmp_path):
+    monkeypatch.setattr("silkrein.parts.footprints.digikey_parametric._BY_QUANTITY", "Other")
+    shop, _ = _capacitors(monkeypatch, tmp_path)
+    src = _find_all(shop, "mlcc", MLCC)["sources"]["digikey"]
+    assert src["let_through"] == {"fields": {"capacitance": 20}, "of": 20}
+
+
+def test_a_fixed_part_at_an_asked_for_voltage_is_not_named():
+    """"0.8V" is asked for as an adjustable part's low end. A fixed 0.8 V part fails, and
+    that is no fault of the filter; a 5 V one was not asked for."""
+    low = "Voltage - Output (Min/Fixed)"
+    asked = [{"field": "output_voltage", "op": "==", "value": 3.3, "unit": "V"}]
+    req = PartRequirement.from_dict({"part_class": "ldo", "constraints": asked})
+    options = parse_filter_options({"FilterOptions": filter_options(
+        3, {low: (60, ["0.8V", "3.3V", "5V"])})})
+    request, pushed, _ = build_filter_request("ldo", req.constraints, options)
+    found = [PartListing(v, v, "Acme", "ldo", parameters={low: v, "Output Type": "Fixed"})
+             for v in ("0.8V", "3.3V", "5V")]
+    assert [evaluate_candidate(req, li.to_dict()).status for li in found] == [
+        "fails", "meets", "fails"]
+    for listings, named in ((found[:2], {}), (found, {"fields": {"output_voltage": 1}, "of": 3})):
+        out = FilteredSearch(listings, {}, pushed=pushed, request=request)
+        assert _let_through(req, options, out) == named

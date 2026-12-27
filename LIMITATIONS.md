@@ -3953,10 +3953,13 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   hits are in. The filtered search then sees that category alone; `source.category` names it,
   and a warning says when some of the first hits were in others. A value is left out only
   where the whole requirement, operating point included, rules it out: a dropout given at 1 A
-  does not for a 0.5 A project. Checked live with one LDO
-  search, by its counts only (67,426 in the category, 10,375 with a dropout and a current
-  limit): other part classes, and that DigiKey's filter leaves out nothing it should keep,
-  are not.
+  does not for a 0.5 A project. Checked live
+  on the first 50 filtered parts of four classes: of the LDOs, op-amps and bucks none failed
+  a limit. Of the capacitors 47 did, as DigiKey matches a `UnitOfMeasure` parameter by its
+  number: asked for the unread `0.1 µF/m` it gave every 0.1 µF part. Such a value is now
+  judged by the quantity it starts with, so a part listed so is left out where that fails.
+  `let_through` and a warning name a limit that filtered parts fail on a value that was not
+  asked for. Other classes are not checked live.
 - **`triage_parts`' own search reads at most 4 pages (#696).** With no `candidates` it
   makes up to `MAX_SEARCH_CALLS` (4) API calls of `limit` listings each (50 at most):
   by relevance, one of a single listing for DigiKey's parameters (#886), then with the
