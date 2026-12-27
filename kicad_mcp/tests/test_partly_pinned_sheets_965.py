@@ -158,6 +158,13 @@ def test_no_lever_takes_a_pinned_part_off_its_pin(lever):
     assert res.geometry.pins_settled == {}          # it was never moved, not moved back
 
 
+def test_the_comb_planner_leaves_a_pinned_pull_up():
+    """It lifted Rpg 5 mm off U1's pin row, turned, to clear a comb tooth."""
+    spec, pins = _half_pinned(free=("C1", "C2", "C3", "C4"))
+    res = _run_once(spec, comb_planner=True)
+    assert _off(res, pins) == [] and res.geometry.pins_settled == {}
+
+
 def test_the_lane_shift_still_moves_the_free_part():
     spec, _pins = _half_pinned()
     a, b = _run_once(spec), _run_once(spec, open_lanes="C1:2.54,0;C2:2.54,0")

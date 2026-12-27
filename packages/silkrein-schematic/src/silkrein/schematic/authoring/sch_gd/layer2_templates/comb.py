@@ -27,6 +27,7 @@ from ..ir import PowerSym, WireSeg
 from ..layer1_geometry.routing import _RAIL_MERGE_MM, _cluster_local
 from ..occupancy import power_symbol_bbox as _power_symbol_bbox
 from ..occupancy import rotation_for_outward as _rotation_for_outward
+from ..pinned_sheet import held
 
 
 def _decap_anchored_groups(power_pins: list, pin_count: dict,
@@ -103,7 +104,9 @@ def _comb_lift_pullup(parts, catalog, pad_net, rref, consumer, ic_pad, sig_w,
     body on the FAR side of that row from the new gnd rail at ``gnd_ca`` — so the body
     no longer rides a comb rail (gold's mcu R1: above the nRESET row, clear of the
     pin3 GND rail below). Keeps the resistor's outward (``oa``) position; only its
-    column coord + rotation change."""
+    column coord + rotation change. A pull-up the author pinned stays (#965)."""
+    if rref in held(parts):
+        return
     sig_net = pad_net.get((consumer, str(ic_pad)))
     conn_pad = next((p for p in ("1", "2")
                      if pad_net.get((rref, p)) == sig_net), None)

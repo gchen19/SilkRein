@@ -16,11 +16,12 @@ the lmr33630 fixture was picked with 0 LETHAL and shipped with 15.
 
 Three things hold now:
 
-1. **Every mover asks** :func:`held`. The three above and ``stat_fanout``, the
-   declash nudge, the pierced-host nudge, the divider restack and the motif cluster
-   shift work on the parts the author did not pin. The generated poses are filtered
-   where they enter the build (:func:`without_held`), so a recorded combo and a
-   caller's ``sch_gd_levers`` are held to it as well as the search.
+1. **Every mover asks** :func:`held`. The three above and ``stat_fanout``, the comb
+   planner's pull-up lift, the declash nudge, the pierced-host nudge, the divider
+   restack and the motif cluster shift work on the parts the author did not pin. The
+   generated poses are filtered where they enter the build (:func:`without_held`), so
+   a recorded combo and a caller's ``sch_gd_levers`` are held to it as well as the
+   search.
 2. **The pipeline puts a pinned part back itself** (:func:`settle`), after the last
    mover and before the terminal gates and every score. Nothing in (1) needs it. It is
    for what is left: an author's ``draw`` chain through a pinned part, or a mover
