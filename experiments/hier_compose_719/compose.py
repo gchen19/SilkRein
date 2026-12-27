@@ -71,6 +71,7 @@ def _mend_engine() -> None:
         if ref not in known or known[ref][0] is not part:
             known[ref] = part, pins(self, ref)
         return list(known[ref][1])
+
     Drawing.pins = kept
 
 
@@ -256,7 +257,21 @@ def _teach(ports: dict, variant: str = "A", away=(), rails=(), twins=()) -> None
                                             rotation_deg=rotation_deg,
                                             justify=justify.split()[0])
     emit.emit_label = port_label
+    spots = emission.cross_spots
+    emission.cross_spots = lambda d: [*spots(d), *_plain_crosses(d)]
 
+
+
+def _plain_crosses(d) -> list:
+    """An open pin that its symbol calls "not connected" gets the cross that every open pin has: the mark KiCad
+    draws there by itself is a quarter of the size. The pins a symbol hides stay without."""
+    shown = {}
+    for r, p in d.parts.items():
+        if p.symbol not in shown:
+            pins = re.findall(r"\(pin no_connect \w+(.*?)\(number \"([^\"]*)\"", d.cat.block(p.symbol), re.S)
+            shown[p.symbol] = {n for body, n in pins if not re.search(r"\(hide yes\)|\bhide\b", body.split("(name")[0])}
+    return [(r, q, q.at) for r in d.parts for q in d.pins(r)
+            if q.net is None and q.type == "no_connect" and q.num in shown[d.parts[r].symbol]]
 
 
 def _blocks_text(text: str) -> tuple[dict, list]:

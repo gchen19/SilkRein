@@ -2,6 +2,7 @@
 
 * ``arrays``: parts that are alike and share their nets (the LEDs of a matrix) stand in one column, and
   each shared net is one upright rail beside it;
+* ``chained``: a filter stands on one straight wire, its parts to ground below;
 * ``mirrored_groups``: a part, or a small chain of parts, that looks away from what it goes to is mirrored;
 * ``brought_near``: small parts that only a name joins to a pin of the block are wired to it;
 * ``short_tails``: the name of a net does not stand at the end of a long wire that carries nothing else;
@@ -301,6 +302,87 @@ def symbols_off_wires(d, done):
             done["symbols off a wire"] += 1
         else:
             d.wires, d.powers = old
+
+
+ROOM = 1.2              # mm between a symbol that points sideways and the body of a part
+
+
+def symbols_apart(d, done):
+    """A supply symbol that points sideways stands clear of the part it belongs to."""
+    from motifs import _copy, _faults, _take, _worse
+    from silkrein.schematic.authoring.rule_layout.grid import G, point
+    from silkrein.schematic.authoring.rule_layout.scene import Scene
+    from tidy import _in_wires, _over
+
+    def close(d, g):
+        return any(_over(x, b, -ROOM) for x in d.glyph_boxes(*g) for r in d.parts for b in d.bodies(r).values())
+    for g in sorted(d.powers):
+        if not g[2] % 180 or not close(d, g):
+            continue
+        old = _faults(d)
+        ways = [(k, way) for k in (1, 2, 3) for way in ((0, -1), (0, 1), (1, 0), (-1, 0))]
+        for k, way in ways:
+            new, to = _copy(d), point((g[1][0] + way[0] * k * G, g[1][1] + way[1] * k * G))
+            glyph = (g[0], to, g[2])
+            new.powers = [x for x in new.powers if x != g]
+            off = (g[1][0] + way[0] * 0.3, g[1][1] + way[1] * 0.3)      # the pin may lie on the edge of the body
+            if not Scene(new).free(g[0], off, to, touch=(g[1],), mine=lambda _p: True):
+                continue
+            new.wires = [*new.wires, (g[0], *sorted((g[1], to)))]
+            if close(new, glyph) or not Scene(new).glyph_ok(glyph) or _in_wires(new, glyph) or any(
+                    _over(x, b, -0.3) for x in new.glyph_boxes(*glyph) for b in Scene(new).numbers):
+                continue
+            new.powers = [*new.powers, glyph]
+            if not _worse(old, _faults(new)):
+                _take(d, new)
+                done["symbols given room at a part"] += 1
+                break
+
+
+def sources_struck(d, by=0.3) -> list:
+    """The nets that nothing drives and whose mark at the open wire end another wire or name runs through."""
+    from silkrein.schematic.authoring.rule_layout.grid import segment_in_box
+    from silkrein.schematic.authoring.rule_layout.sources import source_boxes
+    from tidy import _over
+    return sorted(net for net, (x0, y0, x1, y1) in source_boxes(d)
+                  if any(n != net and segment_in_box(a, b, (x0 - by, y0, x1 + by, y1)) for n, a, b in d.wires)
+                  or any(n != net and _over(d.label_box(n, at, side), (x0, y0, x1, y1), 0.1) for n, at, side in d.labels))
+
+
+def sources_off_wires(d, done):
+    """Such a wire ends before the other one, or beyond it; the name goes with its end."""
+    from motifs import _copy, _faults, _take, _worse
+    from silkrein.schematic.authoring.rule_layout.grid import G, drawn_width, point
+    from silkrein.schematic.authoring.rule_layout.scene import Scene
+    from silkrein.schematic.authoring.rule_layout.sources import source_spot
+
+    def dark(d):
+        """Names whose bar a wire of the row above covers, by the letters that KiCad draws."""
+        out = 0
+        for n, (x, y), side in d.labels:
+            if n.startswith("~{") and side in ("left", "right"):
+                wide = drawn_width(re.sub(r"~\{|\}", "", n)) * (1 if side == "right" else -1)
+                x0, x1 = sorted((x, x + wide))
+                out += any(m != n and a[1] == b[1] and abs(a[1] - y + 2.54) < 0.4 and min(a[0], b[0]) < x1
+                           and max(a[0], b[0]) > x0 for m, a, b in d.wires)
+        return out
+    for net in sources_struck(d):
+        at, rot = source_spot(d, net)
+        way = 1 if rot == 0 else -1                 # towards the rest of the wire
+        i, (_n, a, b) = next((i, w) for i, w in enumerate(d.wires) if w[0] == net and at in w[1:])
+        foot, old = b if at == a else a, _faults(d)
+        long = round(abs(foot[0] - at[0]) / G)
+        for k in sorted((k for k in range(-12, long)), key=lambda k: (abs(k), k)):
+            tip = point((at[0] + way * k * G, at[1]))
+            if not k or (k < 0 and not Scene(d).free(net, at, tip, touch=(at,))):
+                continue
+            new = _copy(d)
+            new.wires[i] = (net, *sorted((foot, tip)))
+            new.labels = [(n, tip if n == net and p[1] == at[1] and (p == at or (p[0] - tip[0]) * way < 0) else p, s) for n, p, s in new.labels]
+            if net not in sources_struck(new, 1.0) and dark(new) <= dark(d) and not _worse(old, _faults(new)):
+                _take(d, new)
+                done["marks of undriven nets off a wire"] += 1
+                break
 
 
 def said_once(d, done):
@@ -604,6 +686,8 @@ def _column(d, refs, shared, nets):
                 new.labels.append((q.net, tip, "left" if q.out[0] > 0 else "right"))
         ends.append(new.body(r))
     order = sorted(shared, key=lambda n: rows[n][0][1])
+    place = {nets[n]: k for k, n in enumerate(order)}       # what drives the first rail stands first
+    groups.sort(key=lambda g: min((place[q.net] for r in g for q in d.pins(r) if q.net in place), default=len(order)))
     top = math.floor(min(b[1] for b in ends) / G) * G       # a body may end between two lines of the grid
     rail = {}
     for j, n in enumerate(order):
@@ -643,6 +727,111 @@ def _beside(new, groups, shared, edge, way, top):
                 if q.net in shared and not _join(new, q.net, [q]):
                     return None
     return new
+
+
+def chained(d, done):
+    """A block that is one chain (a filter between a chip and an antenna) stands on one straight wire: its name at
+    the left, the parts to ground below their place on it, the part it leads to at its end."""
+    from motifs import _cost, _faults, _take, _worse
+    way = None if d.buses else _chain(d)
+    new = way and _in_line(d, *way)
+    if not new or _worse(_faults(d), _faults(new)):
+        return
+    if sum(_cost(d, n) - _cost(new, n) for n in {w[0] for w in (*d.wires, *new.wires)}) > TURNS:
+        _take(d, new)
+        done["chains on a straight wire"] += 1
+
+
+def _chain(d):
+    """``(nets, parts between them, {net: parts to ground}, the part at the end)``, or nothing."""
+    from motifs import _is_rail
+    steps, feet, last, on = {}, collections.defaultdict(list), [], collections.defaultdict(list)
+    for r in sorted(d.parts, key=_key):
+        pins = d.pins(r)
+        nets = [q.net for q in pins if q.net and not d.is_ground(q.net)]
+        if any(_is_rail(d, n) for n in nets) or not nets:
+            return None
+        if len(pins) == 2 and len(set(nets)) == 2:
+            steps[r] = nets
+            for n in nets:
+                on[n].append(r)
+        elif len(pins) == 2 and len(nets) == 1 and all(q.net for q in pins):
+            feet[nets[0]].append(r)
+        else:
+            last.append((r, nets))
+    ends = [n for n, refs in on.items() if len(refs) == 1]
+    named = {x[0] for x in d.labels}
+    if len(steps) < 2 or not feet or len(ends) != 2 or len(last) != 1 or len(last[0][1]) != 1 or last[0][1][0] not in ends:
+        return None
+    goal = last[0][1][0]
+    path, parts = [next(n for n in ends if n != goal)], []
+    while path[-1] != goal:
+        r = next((r for r in on[path[-1]] if r not in parts), None)
+        if r is None:
+            return None
+        parts.append(r)
+        path.append(next(n for n in steps[r] if n != path[-1]))
+    if len(parts) < len(steps) or set(feet) - set(path) or named != {path[0]}:
+        return None
+    return path, parts, feet, last[0][0]
+
+
+def _in_line(d, path, parts, feet, last):
+    from motifs import _copy, _stand
+    from silkrein.schematic.authoring.rule_layout.grid import G, drawn_width, point
+    from tidy import _put
+    new = _copy(d)
+    new.wires, new.labels, new.powers, new.text = [], [], [], {}
+    x, y = (round(v / G) * G for v in _extent(d, set(d.parts))[:2])
+    at = [point((x, y))]
+    new.labels.append((path[0], at[0], "right"))
+    x += (math.ceil(drawn_width(path[0]) / G) + 1) * G
+    for i, net in enumerate(path):
+        for r in feet.get(net, ()):
+            top = next(q for q in new.pins(r) if q.net == net)
+            x += 0 if len(at) == 1 and not i else 3 * G
+            if not _stand(new, r, top.num, point((x, y))):
+                return None
+            at.append(point((x, y)))
+            foot = next(q for q in new.pins(r) if q.num != top.num)
+            new.powers.append((foot.net, foot.at, 0))
+            x += math.ceil(max(drawn_width(r), drawn_width(str(d.parts[r].value or ""))) / G) * G      # its texts
+        if i < len(parts):
+            x += 0 if len(at) == 1 else 3 * G
+            far = _lying(new, parts[i], net, point((x, y)))
+            if far is None:
+                return None
+            at.append(point((x, y)))
+        else:
+            q = next(q for q in new.pins(last) if q.net == net)
+            if q.out == (1, 0):
+                return None
+            x += 4 * G
+            tip = point((x, y - 2 * G * q.out[1]))
+            home = new.parts[last].at_mm
+            new.place(last, point((home[0] + tip[0] - q.at[0], home[1] + tip[1] - q.at[1])),
+                      new.parts[last].rotation_deg, new.parts[last].mirror)
+            at += [point((x, y)), tip]
+        new.wires += [(net, *sorted(w)) for w in itertools.pairwise(at) if w[0] != w[1]]
+        if i < len(parts):
+            at, x = [far], far[0]
+    for q in new.pins(last):
+        if q.net and d.is_ground(q.net) and not _put(new, q.net, [q.at], getattr(d, "port_names", {})):
+            return None
+    return new
+
+
+def _lying(d, ref, net, at):
+    """Lay a part with two pins down with its pin on ``net`` at this point, looking left; where the other pin is."""
+    from silkrein.schematic.authoring.rule_layout.grid import point
+    for turn in (0, 90, 180, 270):
+        d.place(ref, d.parts[ref].at_mm, turn, None)
+        q = next(q for q in d.pins(ref) if q.net == net)
+        if q.out == (-1, 0):
+            home = d.parts[ref].at_mm
+            d.place(ref, point((home[0] + at[0] - q.at[0], home[1] + at[1] - q.at[1])), turn, None)
+            return next(q.at for q in d.pins(ref) if q.net != net)
+    return None
 
 
 def _extent(d, group):

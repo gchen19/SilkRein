@@ -891,9 +891,9 @@ def motifs(d, guards, ports, done):
     # these do not look at the counts themselves
     d.port_names = dict(ports)
     for step in (at_their_pin, mirrored, lambda d, done: guards_wired(d, guards, done),
-                 lambda d, done: one_pattern(d, ports, done), shapes.arrays, shapes.mirrored_groups,
+                 lambda d, done: one_pattern(d, ports, done), shapes.arrays, shapes.chained, shapes.mirrored_groups,
                  shapes.brought_near, shapes.said_once, shapes.short_tails, shapes.off_detours, at_their_pin, shapes.symbols_off_wires, shapes.banked,
-                 shapes.small_first, bars_shown, shapes.ports_off_wires, shapes.ends_off, shapes.captions_apart, shapes.notes_apart,
+                 shapes.small_first, bars_shown, shapes.ports_off_wires, shapes.ends_off, shapes.symbols_apart, shapes.sources_off_wires, shapes.captions_apart, shapes.notes_apart,
                  lambda d, done: shapes.told(d, done, FEEDS, DECOUPLES),
                  lambda d, done: shapes.folded(d, done, PAPERS, TITLES)):
         new, did = _copy(d), collections.Counter()

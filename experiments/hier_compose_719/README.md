@@ -293,6 +293,48 @@ Twenty sheets of the six projects at full effort. Four were called good or accep
 - Still open: one resistor on the `hdev007` Config sheet has a wire around its chip, because no straight row beside it is free.
 - **These rules were written on the very sheets they are shown on.** How often they help or harm on other circuits is not measured.
 
+### The second look, and the motifs without an agent (2026-12-27)
+
+The redrawn sheets were called good, one acceptable, with four spots left:
+
+| The owner's note | The rule now | Where |
+|---|---|---|
+| a wire runs through the mark at `IRQ` | the mark of a net that nothing drives gets a clear millimetre; the engine places it after the passes here, so no check had seen it | `shapes.sources_off_wires` |
+| a ground symbol is "a bit close" to the crystal | a supply symbol that points sideways keeps 1.2 mm from a part (it was 0.64 mm); this also moved the grounds of the key switches | `symbols_apart` |
+| a cross that is "rather small" | KiCad's own mark on a pin that the symbol calls "not connected"; such a pin gets the ordinary cross too, unless the symbol hides it | `compose._plain_crosses` |
+
+**Can the rules make the two motifs by themselves?** Both sheets had been divided by an agent, and drawn by rule. So both circuits were
+divided by the free rule (`no_agent_plan.py`) instead. At first the answer was no: the rule cut a group of parts in the order of
+their references, so 15 LEDs made one strip in the order 0, 7, 6, 5 and the 16th stayed with the chip, and the Wi-Fi chip lost its capacitors. These rules were
+missing; `arrays` to `words` are in `together.py`:
+
+- `arrays`: parts of one kind on shared signals leave the chip's block and stand in even columns of eight at most, in the order of their own signal.
+- `pieces`: small parts that hang together in a block without a chip go to the chip they are wired to; a group with a part of its own kind, such as an
+  antenna and its filter, gets a block.
+- `banks`: capacitors left over go to the one chip on the sheet that their supply feeds.
+- `words`: a block is called by its chip, and a net that KiCad numbered by the name of its pin (`SW_IN` for `Net-(U7-SW_IN)`).
+- In a column, what drives the first rail stands first (`shapes._column`).
+- `chained`: a block that is one chain, such as an antenna filter, stands on one straight wire with its parts to ground below (`shapes.chained`).
+  Before that the engine drew this filter straight or doubled back depending on nothing but the name of its net.
+
+No agent's plan among the stored ones is changed by them.
+
+What came of it, drawn whole, with every netlist equal to the circuit's:
+
+| Circuit, divided by the rule | Result |
+|---|---|
+| the LED controller | the two columns of eight with their transistors, and the driver with its four capacitors: the division the agent had made, but for three of those capacitors |
+| the single-board computer, Wi-Fi sheet | the same two blocks, part for part, as the agent's; the filter on one straight wire |
+| changed copies: parts shuffled and renumbered (three), 10 LEDs, 5 LEDs, two colours | the motifs hold in all six; with two colours the transistor of the third stands with the driver's capacitors in a block "Other parts" |
+| 14 other projects divided by the rule | no new ERC error; `hdev016` lost a warning and has two names that touch; on `hdev009` two loose capacitors now stand on the supply wire of their chip |
+
+- The twenty divisions accepted before, drawn again: netlists, ERC, crossings and touching texts are all as they were.
+- An agent's words are still better: "Antenna matching" against "AE1 KH-5220-A56_U.FL".
+- On the main sheet of the LED controller a plug stands so near the chip that the names `SWIM` and `PWCLK` touch.
+- The keys of a keyboard matrix (`hdev013`) are still cut into groups by their references: a motif that is missing.
+- The rules were written while looking at these two circuits, and a changed copy is not a new circuit. The 14 projects show that the rules do no harm there, not
+  that a reader would call their sheets good.
+
 ## The outside baseline: `schematizer` 0.3.0
 
 An open-source tool (MIT, 2026-12-05) that turns a hierarchical netlist in JSON into KiCad files. Run on the same four projects

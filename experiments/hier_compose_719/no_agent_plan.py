@@ -27,7 +27,7 @@ def plan(spec: dict) -> dict:
     power = {n["name"] for n in spec["nets"] if RAIL.match(n["name"].split("/")[-1])}
     return {"sheets": [{"name": s, "blocks": _blocks(s, {r for r in where if where[r] == s},
                                                      spec["nets"], pins, power)}
-                       for s in dict.fromkeys(where.values())], "net_names": {}}
+                       for s in dict.fromkeys(where.values())], "net_names": {}, "by": "rule"}
 
 
 def _blocks(sheet, mine, nets, pins, power) -> list:

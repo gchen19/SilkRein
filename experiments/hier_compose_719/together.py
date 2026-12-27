@@ -15,6 +15,11 @@ what they serve move. No model is asked. In this order:
 * ``supply``: the one capacitor of a supply that nothing else in its block uses stands at the source
   of that supply;
 * ``guard``: a protection part stands at the connector whose lines it guards;
+* ``arrays``: four or more parts of one kind that share two or more signals leave the block of the chip that
+  drives them, and stand in blocks of eight at most, in the order of the signal each has for itself;
+* ``pieces``, ``words``: only for a plan of the free rule (``"by": "rule"``), which puts loose parts together and has
+  no words: parts that hang together go to their chip or get a block, blocks and nets get names;
+* ``banks``: a bank of capacitors without a title goes to the one chip on its sheet that its supply feeds;
 * ``chips``: chips of one block that only named signals join get blocks of their own, so that names
   join them and not a bundle of wires.
 
@@ -35,6 +40,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 MOST = 24               # parts in a block; the engine's own limit is for a whole sheet
+COLUMN = 8              # parts of one kind in a block of their own
 SMALL = 6               # pins of a connector that is no big one
 MANY = 4                # so many named signals between two chips are a bundle
 LITTLE = ("resistor", "capacitor", "polarized_capacitor", "inductor", "ferrite", "fuse", "led", "diode",
@@ -100,6 +106,11 @@ class Circuit:
             and not (self.is_plug(ref) or self.is_switch(ref) or self.is_guard(ref))
 
 
+def _key(text) -> list:
+    """In the order a reader counts: OUT2 before OUT10."""
+    return [(0, int(t), "") if t.isdigit() else (1, 0, t) for t in re.split(r"(\d+)", str(text)) if t]
+
+
 def pin_types_of(spec: dict) -> dict:
     """``{(ref, pin): KiCad's type}``."""
     from silkrein.parts.authoring.pcb.spec_parse import parse_spec
@@ -114,7 +125,7 @@ class Plan:
         self.blocks = [{"sheet": s["name"], "name": b["name"], "parts": list(b["parts"])}
                        for s in plan["sheets"] for b in s["blocks"]]
         self.sheets = [s["name"] for s in plan["sheets"]]
-        self.net_names = plan.get("net_names") or {}
+        self.net_names, self.by_rule = dict(plan.get("net_names") or {}), plan.get("by") == "rule"
         self.titles, self.untitled = plan.get("titles") or {}, []      # {part: title of the block it leads}
 
     def of(self, ref):
@@ -242,6 +253,84 @@ class Plan:
             if score and (top := score.most_common(1)[0])[1] >= min(2, len(own)):
                 self.move([r], self.of(top[0]), "guard")
 
+    def arrays(self):
+        """Parts of one kind on the same shared signals, such as the LEDs of a matrix, stand in columns. They
+        are left alone where no block holds them together with the part that drives them."""
+        kinds = collections.defaultdict(list)
+        for r in sorted(self.c.nets, key=_key):
+            if 2 < self.c.pins[r] and not self.c.is_chip(r):
+                kinds[self.of(r)["sheet"], self.c.symbol[r]].append(r)
+        for (sheet, _symbol), refs in sorted(kinds.items()):
+            pin = {r: {p: n for n in self.c.signals(r) for q, p in self.c.on[n] if q == r} for r in refs}
+            many = collections.Counter(pair for r in refs for pair in pin[r].items())
+            shared = {pair for pair, k in many.items() if k > 3}
+            refs = [r for r in refs if len(shared & set(pin[r].items())) > 1]
+            own = {r: sorted({n for p, n in pin[r].items() if (p, n) not in shared}, key=_key) for r in refs}
+            blocks = {id(self.of(r)): self.of(r) for r in refs}
+            drives = {q for r in refs for n in own[r] for q, _p in self.c.on[n]} - set(refs)
+            if len(refs) < 4 or not any(drives & set(b["parts"]) for b in blocks.values()):
+                continue
+            refs.sort(key=lambda r: [_key(n) for n in own[r]])
+            each = -(-len(refs) // -(-len(refs) // COLUMN))
+            for i in range(0, len(refs), each):
+                some = refs[i:i + each]
+                ends = [own[r][0].split("/")[-1] for r in (some[0], some[-1]) if own[r]]
+                home = {"sheet": sheet, "parts": [], "column": True, "name": self.titles.get(some[0]) or " ".join(
+                    [self.c.value[some[0]] or some[0], *([f"{ends[0]} to {ends[1]}"] if len(ends) > 1 else [])])}
+                self.blocks.append(home)
+                self.move(some, home, "array")
+                if some[0] not in self.titles:
+                    self.untitled.append({"part": some[0], "sheet": sheet, "from": home["name"]})
+
+    def pieces(self):
+        """A block of the rule without a chip may hold parts that have nothing to do with each other. Small
+        parts that hang together go to the chip on their sheet they are wired to; a group with the
+        only part of a kind on its sheet, such as an antenna and its filter, gets a block."""
+        if not self.by_rule:
+            return
+        for b in list(self.blocks):
+            if b.get("column") or any(self.c.is_chip(r) or self.c.is_plug(r) for r in b["parts"]):
+                continue
+            left, groups = set(b["parts"]), []
+            while left:
+                group, todo = set(), [min(left, key=_key)]
+                while todo:
+                    r = todo.pop()
+                    if r not in group:
+                        group.add(r)
+                        todo += sorted({q for n in self.c.signals(r) for q, _p in self.c.on[n]} & left - group)
+                left -= group
+                groups.append(sorted(group, key=_key))
+            for group in groups:
+                nets = set().union(*(self.c.signals(r) for r in group))
+                if all(self.c.kind.get(r) in LITTLE for r in group):
+                    score = {id(o): len({n for n in nets if any(self.c.is_chip(q) and q in o["parts"] for q, _p in self.c.on[n])})
+                             for o in self.blocks if o["sheet"] == b["sheet"]}
+                    best = max((o for o in self.blocks if o["sheet"] == b["sheet"]), key=lambda o: score[id(o)])
+                    if score[id(best)]:
+                        self.move(group, best, "piece")
+                elif len(groups) > 1 and len(group) > 2:
+                    lead = next(r for r in group if self.c.kind.get(r) not in LITTLE)
+                    sheet = [r for o in self.blocks if o["sheet"] == b["sheet"] for r in o["parts"]]
+                    if sum(self.c.symbol[r] == self.c.symbol[lead] for r in sheet) > 1:
+                        continue                                   # a key of a matrix, not a part of its own kind
+                    home = {"sheet": b["sheet"], "name": self.c.title(lead), "parts": []}
+                    self.blocks.append(home)
+                    self.move(group, home, "piece")
+
+    def banks(self):
+        """A bank of capacitors that no agent gave a title goes to the one chip on its sheet that its supply feeds."""
+        for b in list(self.blocks):
+            nets = {self._across(r) for r in b["parts"] if "capacitor" in str(self.c.kind.get(r))}
+            if not re.fullmatch(r"rest( \d+)?", b["name"]) or len(nets) != 1 or None in nets \
+                    or not all("capacitor" in str(self.c.kind.get(r)) and self._across(r) for r in b["parts"]):
+                continue
+            net = next(iter(nets))
+            fed = [o for o in self.blocks if o is not b and o["sheet"] == b["sheet"] and any(
+                self.c.is_chip(q) for q, _p in self.c.on[net] if q in o["parts"])]
+            if len(fed) == 1:
+                self.move(list(b["parts"]), fed[0], "bank")
+
     def chips(self):
         """Take apart what only a bundle of named wires holds together."""
         for b in list(self.blocks):
@@ -297,6 +386,36 @@ class Plan:
                 return True
         return any(v >= MANY for v in many.values())
 
+    def words(self):
+        """The rule has no words of its own: a block is called by its largest chip or plug, and a net that KiCad
+        numbered and that joins two blocks by the name of its pin. An agent's plan has both already."""
+        if not self.by_rule:
+            return
+        used = {b["name"] for b in self.blocks}
+        for b in self.blocks:
+            m = re.fullmatch(r"(rest|orphan:\w+|[A-Z]+\d+)( \d+)?", b["name"])
+            if not m or not b["parts"]:
+                continue
+            used.discard(b["name"])
+            big = [r for r in b["parts"] if self.c.is_chip(r) or self.c.is_plug(r)]
+            if big:
+                name = self.c.title(max(big, key=lambda r: (self.c.is_chip(r), self.c.pins[r], r)))
+            elif len(b["parts"]) < 5:
+                name = ", ".join(sorted(b["parts"], key=_key))
+            else:
+                name = "Other parts" if m[1][0] in "ro" else f"Parts at {m[1]}"
+            b["name"] = next(w for w in (name, *(f"{name} ({k})" for k in range(2, 99))) if w not in used)
+            used.add(b["name"])
+        taken = set(self.c.on)
+        for n in sorted(self.c.on):
+            m = re.fullmatch(r"Net-\((\w+)-([^()]*[A-Za-z]{2}[^()]*)\)", n)
+            if m and not re.match(r"Pad|Pin_|~", m[2]) and len({id(self.of(r)) for r, _p in self.c.on[n]}) > 1:
+                word = re.sub(r"\W+", "_", m[2]).strip("_")
+                name = next((w for w in (word, f"{m[1]}_{word}") if w not in taken), None)
+                if name:
+                    self.net_names[n] = name
+                    taken.add(name)
+
     def result(self) -> dict:
         return {"sheets": [{"name": s, "blocks": [{"name": b["name"], "parts": b["parts"]} for b in self.blocks
                                                   if b["sheet"] == s and b["parts"]]}
@@ -309,7 +428,7 @@ class Plan:
 def repair(spec: dict, plan: dict) -> dict:
     p = Plan(copy.deepcopy(plan), Circuit(spec))
     before = sorted(r for b in p.blocks for r in b["parts"])
-    for rule in (p.crystals, p.pull_ups, p.gates, p.supplies, p.buttons, p.guards, p.strays, p.chips, p.strays, p.left_behind):
+    for rule in (p.crystals, p.pull_ups, p.gates, p.supplies, p.buttons, p.guards, p.arrays, p.strays, p.chips, p.strays, p.left_behind, p.pieces, p.banks, p.words):
         rule()
     out = p.result()
     if before != sorted(r for s in out["sheets"] for b in s["blocks"] for r in b["parts"]):

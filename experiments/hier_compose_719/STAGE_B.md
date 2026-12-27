@@ -58,7 +58,10 @@ sheets and top pages. That closes the repairs on these circuits. Nothing here sa
 
 **Twenty projects not used before (2026-12-26).** Six of them, the next in the order above, were divided by an agent. 16 of 20 were drawn whole and right at the first try,
 all 20 after a repair: see the README. The owner looked at 20 of their sheets
-(2026-12-26): four good or acceptable as they were, notes on the others. The rules made from the notes are in the README; the redrawn
-sheets have not been judged yet.
+(2026-12-26): four good or acceptable as they were, notes on the others. The rules made from the notes are in the README.
+
+**The redrawn sheets (2026-12-27).** The owner's notes on 12 of the 19 redrawn sheets: eight good, one acceptable, and four small spots on the other three
+sheets, mended since. The other seven got no note. The question they left was whether the rules make the two liked motifs without an agent. For these two circuits they do now, after rules that
+were written while looking at them ("The second look" in the README). An agent's titles still say more.
 
 **What it cannot show.** One answer for each project, one judge, and circuits that are public.
