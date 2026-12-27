@@ -144,13 +144,24 @@ def test_a_change_without_a_new_version_is_refused_by_name(br, release_repo, cap
     assert release_repo.built == []
 
 
-def test_a_licence_file_ships_with_every_package(br, release_repo, capsys):
-    """The packages hold links to the files at the root."""
+def test_a_changed_licence_file_alone_is_said_for_every_package(br, release_repo, capsys):
+    """The packages hold links to the files at the root. A package whose only difference is
+    such a file is named in a warning, not refused: whether a notice edit alone raises every
+    version is the owner's decision (#949)."""
     (release_repo.root / "LICENSE").write_text("new text\n")
+    assert br.main(["--out", release_repo.out, "--tag", "v0.0.3"]) == 0
+    said = capsys.readouterr().err
+    assert "warning: silkrein-core 0.0.2 is on PyPI with older LICENSE" in said
+    assert "warning: silkrein-parts 0.0.2 is on PyPI with older LICENSE" in said
+    assert "changed since" not in said
+
+
+def test_a_changed_licence_file_beside_changed_code_is_refused_with_both(br, release_repo, capsys):
+    (release_repo.root / "LICENSE").write_text("new text\n")
+    (release_repo.root / "packages/silkrein-parts/code.py").write_text("x = 2\n")
     assert br.main(["--out", release_repo.out, "--tag", "v0.0.3"]) == 1
     said = capsys.readouterr().err
-    assert "silkrein-core: changed" in said
-    assert "silkrein-parts: changed" in said
+    assert "silkrein-parts: changed since v0.0.2" in said and "LICENSE" in said
 
 
 def test_an_unchanged_package_is_still_skipped(br, release_repo):

@@ -125,7 +125,12 @@ def changed_without_bump(projects: dict[str, Project], have: dict[str, bool],
                        "nothing shows that it is this code. Fetch the tags, or raise its version")
             continue
         files = differing_files(Path(p.where).parent, tag)
-        if files:
+        if files and set(files) <= set(LICENCE_FILES):
+            # Only the root licence files moved: said, not refused, until the owner decides
+            # whether a notice edit alone raises every package's version (#949).
+            print(f"build_release: warning: {name} {p.version} is on PyPI with older "
+                  f"{', '.join(files)}; raise its version to ship them", file=sys.stderr)
+        elif files:
             more = f" and {len(files) - 3} more" if len(files) > 3 else ""
             out.append(f"{name}: changed since {tag} but is still {p.version}, which PyPI has, so "
                        f"the release would leave it out. Raise its version. Changed: "
