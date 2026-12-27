@@ -95,6 +95,56 @@ def test_a_better_figure_that_was_set_aside_is_named(ranking):
     assert "and comes after NEAR because it is not given at the operating point" in said
 
 
+GBW = "gain_bandwidth_hz"
+
+
+def _two_figures(ranking, noise, bandwidth, **kw):
+    """NEAR and FAR with a noise and a bandwidth each; only FAR's noise is given elsewhere."""
+    tables = [{"format": "kicad_mcp.electrical_characteristics/1", "mpn": m, "reviewed": True,
+               "parameters": [
+                   {"quantity": q, "parameter": q, "symbol": None, "min": None, "typ": typ,
+                    "max": None, "unit": unit, "page": 1,
+                    "conditions": f"VS = 5 V, TA = 25 C{at}"}
+                   for q, typ, unit, at in ((NOISE, noise[m], "nV/√Hz", f", {NOISES[m][0]}"),
+                                            (GBW, bandwidth[m], "MHz", ""))]} for m in NOISES]
+    res = triage_parts({**_spec(FIVE, NOISE, frequency={"value": 1, "unit": "kHz"}),
+                        "constraints": [], **kw.pop("spec", {})},
+                       [{"mpn": m} for m in NOISES], ranking=ranking,
+                       electrical_characteristics=tables, **kw)
+    assert res["ok"], res
+    return res["ranked"][0]["candidate"]["mpn"], [
+        w for w in res.get("warnings", []) if "has the better figure" in w]
+
+
+@pytest.mark.parametrize("weights", [{GBW: 1}, {GBW: 1, NOISE: 0}])
+def test_a_figure_that_was_not_ranked_is_not_the_reason(weights):
+    first, said = _two_figures("weighted", {"NEAR": 20, "FAR": 9}, {"NEAR": 10, "FAR": 1},
+                               weights=weights)
+    assert (first, said) == ("NEAR", [])
+
+
+def test_a_part_that_loses_with_the_figure_counted_too_is_not_named():
+    """FAR has half the noise and a tenth of the bandwidth: it scores less either way."""
+    both = {"weights": {NOISE: 1, GBW: 1}}
+    assert _two_figures("weighted", {"NEAR": 20, "FAR": 10}, {"NEAR": 10, "FAR": 1}, **both) == (
+        "NEAR", [])
+    first, [said] = _two_figures("weighted", {"NEAR": 20, "FAR": 10}, {"NEAR": 10, "FAR": 9},
+                                 **both)
+    assert first == "NEAR" and said.startswith(f"{NOISE}: FAR has the better figure")
+
+
+def test_a_pareto_part_is_named_where_the_figure_would_free_it():
+    spec = {"spec": {"priorities": [NOISE, GBW]}}
+    first, [said] = _two_figures("pareto", {"NEAR": 20, "FAR": 10}, {"NEAR": 10, "FAR": 1}, **spec)
+    assert first == "NEAR" and said.startswith(f"{NOISE}: FAR has the better figure")
+
+
+def test_a_later_priority_is_not_the_reason():
+    first, said = _two_figures("lexicographic", {"NEAR": 20, "FAR": 9}, {"NEAR": 10, "FAR": 1},
+                               spec={"priorities": [GBW, NOISE]})
+    assert (first, said) == ("NEAR", [])
+
+
 def test_nothing_is_said_of_figures_that_were_compared():
     for ranking in MODES:
         assert not any("has the better figure" in w

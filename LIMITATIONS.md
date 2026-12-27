@@ -4159,12 +4159,14 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   moves no value back; the reason then says that the conditions differ. `weighted` and
   `pareto` count the flattered value as missing beside one that is not.
 - **A figure given at another condition still ranks after one given at yours (#590, #927).** That
-  can put a worse part first. Where nothing says that the other condition flatters the figure,
-  `warnings` names the part, both numbers and the field; look the figure up at your operating point.
-  A `pareto` reason lists what was not compared. An op-amp's supply current at a higher supply
-  counts as an upper bound for a lower one, and one at a lower supply as flattered. That is an
-  assumption about amplifiers, not read from the part's curves, and it is not made for a regulator
-  (more current near dropout) or a converter (less at a higher input).
+  can put a worse part first. Where nothing says that the other condition flatters the figure, and the
+  part would come first if it counted, `warnings` names the part, both numbers and the field; look
+  the figure up at your operating point. A `pareto` reason lists what was not compared. The supply
+  current per channel of an op-amp or a comparator at a higher supply counts as an upper bound for a
+  lower one, and one at a lower supply as flattered. That is an assumption about amplifiers, not read
+  from the part's curves. It is not made for a regulator (more current near dropout) or a converter
+  (less at a higher input), nor for the field they share with amplifiers, the whole package's
+  `quiescent_current`: rank op-amps on `quiescent_current_per_channel`.
 - **Without any price, stock or minimum order nothing is said of quantities (#928).**
   `price_basis.basis` is then `none`. If one candidate has such a figure, the check runs for all, and
   the parts without one count as unknown.
