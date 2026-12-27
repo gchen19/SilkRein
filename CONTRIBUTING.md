@@ -90,6 +90,14 @@ AI agents claim an issue before starting, so that two agents do not work on
 the same one; the protocol is in [`docs/agent_claims.md`](docs/agent_claims.md).
 Human contributors can simply comment on the issue that they are taking it.
 
+**Looking for a first issue?** Start with
+[`low-risk`](https://github.com/gchen19/SilkRein/issues?q=is%3Aissue+is%3Aopen+label%3Alow-risk):
+a mistake there does little harm, free local tests can prove the fix, and nothing is left to
+decide. It does not mean easy, and the pull request is reviewed like any other. Read the
+comments first, in case somebody has already taken it. Maintainers set the label; if you think
+an issue should have it, say so there. The conditions are in
+[`CLAUDE.md`](CLAUDE.md#issue-labels).
+
 ### Pull requests from outside the project
 
 These apply to anyone without write access to the repository:
