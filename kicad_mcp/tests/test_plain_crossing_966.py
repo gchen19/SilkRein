@@ -39,6 +39,8 @@ from silkrein.schematic.authoring.sch.obstacle_pool import (
 from silkrein.schematic.authoring.sch_gd.verification.corpus_render import diagnose
 from silkrein.server import design_review, verify_summary
 
+from tests.util.product_tree import product_files
+
 REPO = Path(__file__).resolve().parents[2]
 CROSSING = "inter_net_wire_crossing"
 AT = (50.8, 50.8)
@@ -277,17 +279,18 @@ def test_the_scorer_and_the_diagnosis_have_it_lethal_by_default(tmp_path):
 
 
 def test_the_search_engine_never_asks_for_it():
-    """No module of the two schematic engines names the switch or the module, but for the
-    scorer and the diagnosis, which hand it through."""
-    root = Path(plain_crossing.__file__).parents[1]
-    named = {str(p.relative_to(root)) for p in root.rglob("*.py")
+    """Every product module that names the switch or the module. The scorer and the diagnosis hand
+    it through; the others read a finished sheet. A new name here must not decide a drawing."""
+    named = {p.name for p in product_files().values()
              if {"plain_crossing_soft", "plain_crossing"} & {
-                 name for node in ast.walk(ast.parse(p.read_text(encoding="utf-8")))
+                 str(name).rpartition(".")[2]
+                 for node in ast.walk(ast.parse(p.read_text(encoding="utf-8")))
                  for name in (getattr(node, "arg", None), getattr(node, "id", None),
                               getattr(node, "module", None), getattr(node, "value", None))
                  if isinstance(name, str)}}
-    assert named == {"sch/boundary_score_api.py", "sch_gd/verification/corpus_render.py",
-                     "sch/plain_crossing.py"}
+    assert named == {"plain_crossing.py", "boundary_score_api.py", "corpus_render.py",
+                     "schematic_inspect.py", "schematic_edit_verify.py",
+                     "schematic_rename_verify.py", "project_builder_stages.py"}
 
 
 # --- the sheet it is about ------------------------------------------------------
