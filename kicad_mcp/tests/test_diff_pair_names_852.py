@@ -27,6 +27,9 @@ from silkrein.parts.symbols import banking
 #: The package has a function of this name in front of the module.
 annotate = importlib.import_module("silkrein.analysis.analysis.annotate")
 ROOT = Path(__file__).resolve().parents[2]
+USB_UART = "evals/fixtures/planted_defects/connector_constrained/project/usb_uart.kicad_pcb"
+RS485_NODE = ("experiments/authoring_ab_1792/runs_r5_example/"
+              "rs485_node/E_opus/rs485_node.kicad_pcb")
 
 PAIRS = [
     # the issue's
@@ -48,6 +51,7 @@ PAIRS = [
 NOT_PAIRS = [
     ("MOSI", "MISO"), ("EN_P", "EN_N"), ("U1_EN_P", "U1_EN_N"), ("BUS_A", "BUS_B"),
     ("LVDS_TX_P", "LVDS_RX_N"), ("USB_DP", "USB_DN_CONN"), ("/a/USB_DP", "/b/USB_DN"),
+    ("LED+", "LED-"), ("LOAD+", "LOAD-"), ("VDD+", "VDD-"),
     ("BAT+", "BAT-"), ("C1+", "C1-"), ("+12", "-12"), ("VPOS", "VNEG"), ("VDDP", "VDDN"),
     ("GATE_H", "GATE_L"), ("SCAN_H", "SCAN_L"), ("VIP", "VIN"),
     ("IO1_P2", "IO1_N2"),
@@ -93,13 +97,14 @@ def test_the_copies_are_gone():
         assert not hasattr(module, name), f"{module.__name__}.{name}"
 
 
-def test_no_board_of_the_repo_loses_a_pair():
-    """The boards with a differential pair in the test tree, and what is found on them."""
-    found = {}
-    for pcb in (ROOT / "solar_charger/solar_charger.kicad_pcb",):
-        names = re.findall(r'\(net (?:\d+ )?"([^"]+)"\)', pcb.read_text(encoding="utf-8"))
-        found[pcb.stem] = find_diff_pairs(names)
-    assert ("Net-(U6-DP1)", "Net-(U6-DM1)") in found["solar_charger"]
+@pytest.mark.parametrize(("board", "pairs"), [
+    ("solar_charger/solar_charger.kicad_pcb", [("Net-(U6-DP1)", "Net-(U6-DM1)")]),
+    (USB_UART, [("USB_DP", "USB_DN")]),
+    (RS485_NODE, [("RS485_A", "RS485_B")]),
+])
+def test_the_pairs_of_three_boards(board, pairs):
+    text = (ROOT / board).read_text(encoding="utf-8")
+    assert find_diff_pairs(re.findall(r'\(net (?:\d+ )?"([^"]+)"\)', text)) == pairs
 
 
 def test_a_lone_leg_is_named_and_an_active_low_line_is_not():
@@ -122,6 +127,9 @@ def test_the_reason_names_what_was_passed_over():
     ("Net-(U6-DP1)", "Net-(U6-DM1)", True), ("PCIE_TX_DP", "PCIE_TX_DN", False),
     ("DP", "DN", True), ("Net-(J1-D+-PadA6)", "Net-(J1-D--PadA7)", True),
     ("DP1.TX0+", "DP1.TX0-", False), ("DPHY0.D0_P", "DPHY0.D0_N", False),
+    ("USB_D_P", "USB_D_N", True), ("/USB_C/DP", "/USB_C/DN", True),
+    ("/USB_DEBUG/CANH", "/USB_DEBUG/CANL", False), ("/USB_C/DP1.TX0+", "/USB_C/DP1.TX0-", False),
+    ("/PCIE/TX_DP", "/PCIE/TX_DN", False),
     ("ETH_TRD+", "ETH_TRD-", False), ("LVDS_TX_P", "LVDS_TX_N", False),
     ("CANH", "CANL", False)])
 def test_a_pcie_pair_does_not_get_the_usb_impedance(pos, neg, usb):

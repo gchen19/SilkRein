@@ -34,7 +34,7 @@ _RS485 = r"RS-?4(?:85|22)(?:_[A-Z0-9]+)??_?"
 #: ``(pattern of the positive marker, its negative)``, the surest first. The marker is the
 #: group ``m``.
 _MARKERS = tuple((re.compile(pattern, re.IGNORECASE), negative) for pattern, negative in (
-    (r"D(?P<m>\+)", "-"),                                       # USB_D+, D+1
+    (rf"(?:{_WORD}|USB\d?|OTG|HS|FS|LS)D(?P<m>\+)", "-"),       # USB_D+, D+1, not LED+
     (rf"D(?P<m>P){_AFTER}", "M"),                               # USB_DP / USB_DM
     (rf"(?:{_WORD}|USB)D(?P<m>P){_AFTER}", "N"),                # USB_DP / USB_DN, not VDDP / VDDN
     (rf"_(?P<m>P){_AFTER}", "N"),                               # RX_P, TX_P_C, D0_P
