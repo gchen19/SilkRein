@@ -57,6 +57,7 @@ def _name(req: str) -> str:
 def _third_party(package) -> tuple[set[str], set[str]]:
     """``(module level, anywhere)`` distributions the package's source imports."""
     top, anywhere = set(), set()
+    local: set[str] = set()
 
     def walk(node, deferred):
         for child in ast.iter_child_nodes(node):
@@ -66,7 +67,7 @@ def _third_party(package) -> tuple[set[str], set[str]]:
             elif isinstance(child, ast.ImportFrom) and not child.level:
                 names = [child.module]
             for name in {n.split(".")[0] for n in names}:
-                if name in sys.stdlib_module_names or name in {"silkrein", *EXTERNAL}:
+                if name in sys.stdlib_module_names or name in {"silkrein", *EXTERNAL, *local}:
                     continue
                 dist = DIST.get(name, name).lower()
                 anywhere.add(dist)
@@ -79,6 +80,9 @@ def _third_party(package) -> tuple[set[str], set[str]]:
 
     assert SOURCES[package.name], package
     for path in SOURCES[package.name]:
+        # Scripts run by KRT's Python: they import the files beside them by name (#908).
+        local = ({p.stem for p in SOURCES[package.name] if p.parent == path.parent}
+                 if path.parent.name == "krt_tools" else set())
         walk(ast.parse(path.read_text(encoding="utf-8")), False)
     return top, anywhere
 

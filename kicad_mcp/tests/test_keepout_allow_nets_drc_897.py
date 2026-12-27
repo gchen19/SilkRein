@@ -25,6 +25,7 @@ from silkrein.route.autorouter import (
     dsn,
     external,
     fanout_prepass,
+    fanout_stage,
     hybrid,
     routability_backend,
     routability_diagnose,
@@ -326,6 +327,34 @@ def test_the_routability_probe_asks_about_the_shut_board(opened, monkeypatch):
         opened, Krt(), route_nets=None, grid_step=None, clearance=None, track_width=None,
         max_ripup=1, timeout_s=1, keep_log=None, ordering=None, allow_plane_layer_routing=False)
     assert SHUT in given[0]
+    assert OPEN in opened.read_text()
+
+
+def test_every_ball_grid_is_fanned_out_with_the_zone_shut(opened, monkeypatch):
+    """The board of the second part is written anew with the first one's copper on it."""
+    given = []
+
+    class Fan:
+        def __init__(self, *_a):
+            pass
+
+        def fan(self, base, _part, _arr, work, *_a):
+            given.append(work.read_text())
+            return {**base, "ok": True}, ([], []), []
+    monkeypatch.setattr(fanout_stage, "_KrtFan", Fan)
+    monkeypatch.setattr(fanout_stage, "_find_krt_dir", lambda: Path("krt"))
+    monkeypatch.setattr(fanout_stage, "_resolve_script", lambda *_a: Path("bga_fanout.py"))
+    monkeypatch.setattr(fanout_stage, "_find_krt_python", lambda *_a: Path("python"))
+    monkeypatch.setattr(fanout_stage, "_no_escape_layers", lambda *_a: [])
+    monkeypatch.setattr(fanout_stage, "_plane_plan", lambda *_a: {})
+    parts = [{"ref": r, "footprint": "BGA", "pitch_mm": 0.8, "pad_mm": 0.4, "by_method": {}}
+             for r in ("U1", "U2")]
+    fanout_stage._fan_area_arrays(
+        opened, {"board": {"copper_layers": ["F.Cu", "B.Cu"]}, "parts": parts}, None,
+        {"U1": {}, "U2": {}}, None, refs={"U1", "U2"}, consent=False, fab_profile=None,
+        method="auto", timeout_s=1, warnings=[])
+    assert len(given) == 2
+    assert all(SHUT in text and OPEN not in text for text in given)
     assert OPEN in opened.read_text()
 
 

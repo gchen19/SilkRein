@@ -1,6 +1,8 @@
 {
  "note": "Every MCP tool with its arguments, types and defaults. Written by .github/tool_surface.py --update; do not edit by hand.",
- "reasons": {},
+ "reasons": {
+  "diagnose_routability.timeout_s: default 180.0 -> 360.0": "KRT 0.25.0 needs 160-260 s on a busy machine for the UFBGA-81 test board, and a probe cut off at 180 s explains nothing (#908)"
+ },
  "tools": {
   "add_copper_thieving": {
    "avoid_net_classes": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
@@ -672,7 +674,7 @@
    "max_ripup": {"default": 8, "type": "integer"},
    "pcb_path": {"required": true, "type": "string"},
    "route_nets": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
-   "timeout_s": {"default": 180.0, "type": "number"},
+   "timeout_s": {"default": 360.0, "type": "number"},
    "track_width": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null}
   },
   "diff_boards": {

@@ -61,7 +61,7 @@ Optional tools, needed only for the parts of the tree that use them:
 | tool | for | how |
 |---|---|---|
 | Freerouting 2.6.0 + Java 25 | autorouting, `@freerouting` tests | `kicad_mcp/.venv/bin/python .github/provision_freerouting.py` downloads the pinned jar (SHA-256 checked); point `FREEROUTING_JAVA` at a Java 25 runtime |
-| KiCadRoutingTools | the `krt` routing engine, routability diagnostics | `git submodule update --init references/KiCadRoutingTools`, then `kicad_mcp/.venv/bin/python .github/provision_krt.py` (needs a Rust toolchain the first time) |
+| KiCadRoutingTools | the `krt` routing engine, routability diagnostics | `kicad_mcp/.venv/bin/python .github/provision_krt.py` checks out the official KRT and applies our patches (needs a Rust toolchain the first time) |
 | ngspice | SPICE simulation | `sudo apt install ngspice` |
 | openEMS | FDTD field solves | see `kicad_mcp/docs/antenna_workflow.md` |
 

@@ -66,7 +66,9 @@ def test_the_tool_refuses_a_board_whose_nets_cannot_be_read(tmp_path, monkeypatc
 def test_the_steer_forwards_the_constraints_to_the_orchestrator(tmp_path, monkeypatch):
     """The library entry point, below the tool: what a caller passes is what
     ``orchestrator.autoroute`` receives (and its isolation verdict comes back)."""
-    from silkrein.route.autorouter import waypoint_steer
+    # before the patch below: a module first imported under it would keep the fake for every
+    # test that runs after this one
+    from silkrein.route.autorouter import engines, orchestrator, waypoint_steer  # noqa: F401
 
     pcb = _keepout_project(tmp_path)
 

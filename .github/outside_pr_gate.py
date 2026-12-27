@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """An outside pull request may not quietly change a file a maintainer's machine obeys (#958).
 
-Most of a pull request is inert until someone runs it. Some files are not: a workflow,
-a CI script, a git hook, ``CLAUDE.md`` or a skill (which agents here follow as orders),
-a dependency list, a submodule pointer, a symlink. ``ci.yml`` runs this in the required
-``leak gate`` job. When a pull request comes from a fork whose author is not a
-maintainer and touches one of those, it fails until a maintainer **approves the exact
-commit** in a review; then re-run the job. A push after the approval needs a new one,
-which is why this is a review and not a label. The tests need this job, so they start only
-after that approval: it says "I have read these files", and the merge still waits for tests.
+Most of a pull request is inert until someone runs it. Some files are not: a workflow, a CI
+script, a git hook, ``CLAUDE.md`` or a skill (which agents here follow as orders), a
+dependency list, a submodule pointer or the patches on it, a symlink. ``ci.yml`` runs this
+in the required ``leak gate`` job. When a pull request comes from a fork whose author is not
+a maintainer and touches one of those, it fails until a maintainer **approves the exact
+commit** in a review; then re-run the job. A push after the approval needs a new one, which
+is why this is a review and not a label. The tests need this job, so they start only after
+that approval: it says "I have read these files", and the merge still waits for tests.
 
     python3 -I .github/outside_pr_gate.py HEAD^1      # in CI, on the PR's merge commit
 
@@ -32,7 +32,9 @@ from pathlib import Path
 TRUSTED = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
 
 # Compared in lower case: on a case-insensitive disk ``claude.md`` is ``CLAUDE.md``.
-DIRS = (".github/", ".githooks/", ".claude/")
+KRT_PATCHES = "packages/silkrein-route/src/silkrein/route/autorouter/krt_patches/"
+# The patches are to KiCadRoutingTools what its submodule pointer is: setup applies and runs them.
+DIRS = (".github/", ".githooks/", ".claude/", KRT_PATCHES)
 NAMES = frozenset({
     "claude.md", "claude.local.md", "agents.md", ".mcp.json",       # orders and tools for agents
     ".gitmodules", ".gitattributes",
@@ -43,6 +45,7 @@ NAMES = frozenset({
 FOLLOWED = frozenset({
     "contributing.md", "docs/agent_claims.md", "kicad_mcp/docs/antenna_workflow.md",
     "packages/versioning.md", "design/krt_submodule_codev_2026-06-13.md",
+    KRT_PATCHES + "readme.md",
 })
 # CONTRIBUTING.md asks for this one to be regenerated with a tool change.
 OPEN = frozenset({".github/tool_surface.json"})

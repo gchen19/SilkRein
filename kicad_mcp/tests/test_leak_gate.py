@@ -201,6 +201,40 @@ def test_diff_rules_see_only_added_lines(repo):
     assert _run(repo, "--max-issue", "8") == 0                       # tree: no #N rule
 
 
+KRT_PATCH = "packages/x/autorouter/krt_patches/0.25.0/01-a.patch"
+FOREIGN = J("(#", "1069)")
+
+
+def _issue_lines(repo, base, capsys) -> list[int]:
+    _run(repo, "--diff", base, "--max-issue", str(MAX_ISSUE))
+    return [int(line.split(":")[1]) for line in capsys.readouterr().out.splitlines()
+            if "foreign_issue_ref" in line]
+
+
+def test_an_issue_number_in_a_line_quoted_from_krt_is_passed(repo, capsys, monkeypatch):
+    """#908: a patch has to carry KRT's own lines word for word; what it adds is ours."""
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    patch = (f"A title\n\n- a bullet {FOREIGN}\n\n---\ndiff --git a/r.py b/r.py\n"
+             f"@@ -1,3 +1,3 @@ def f(): {FOREIGN}\n # kept {FOREIGN}\n-# out {FOREIGN}\n"
+             f"+# in {FOREIGN}\n")
+    base = _commit(repo, {"a.md": "x\n"})
+    new = _commit(repo, {KRT_PATCH: patch})
+    assert _issue_lines(repo, base, capsys) == [3, 7, 10]
+    # a later change shows only the lines it touches: the message is still ours, the rest KRT's
+    _commit(repo, {KRT_PATCH: patch.replace("a bullet", "a new bullet").replace("kept", "left")})
+    assert _issue_lines(repo, new, capsys) == [3]
+    last = _commit(repo, {"b.md": "x\n"})
+    _commit(repo, {"design/a.patch": patch, KRT_PATCH.replace(".patch", ".md"): patch})
+    assert sorted(_issue_lines(repo, last, capsys)) == sorted([3, 7, 8, 9, 10] * 2)
+
+
+def test_every_other_rule_still_reads_the_quoted_lines(repo):
+    base = _commit(repo, {"a.md": "x\n"})
+    _commit(repo, {KRT_PATCH: "A title\n\n---\ndiff --git a/r.py b/r.py\n"
+                              + J(" # see /home", "/someone/x\n")})
+    assert _run(repo, "--diff", base, "--max-issue", "8") == 1
+
+
 def test_commit_messages_are_scanned(repo):
     base = _commit(repo, {"a.md": "x\n"})
     _commit(repo, {"a.md": "y\n"}, J("fix: from jdoe", "@gmail.com"))

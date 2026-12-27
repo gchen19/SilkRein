@@ -121,17 +121,21 @@ def _net_of(text: str, block: str) -> str | None:
 
 
 def test_krt_finish_ships_the_inputs_lock_state(tmp_path):
-    """Live, on a toy: route one net, lock one of its tracks as the user would,
+    """Live, on a toy: route two nets, lock one of the tracks as the user would,
     then let KRT finish the rest with everything locked (the cooperative
     finish's call). The finished board: the user's track still locked, every
     other pre-existing track and every track KRT added unlocked.
 
     The toy is emitted with GND pours and a GND stitch-via grid (board_emit's
     ``generate_stitching``), so the board the finish starts from carries GND
-    vias as well as the VIN route (#346). GND is one of the finish's nets, so
+    vias as well as the first route (#346). GND is one of the finish's nets, so
     ``lock_for_router(exclude_nets=nets)`` leaves those vias free: the router
     locks, and must release, exactly the pre-existing copper on the OTHER nets
-    that the user had not locked."""
+    that the user had not locked.
+
+    Two nets, because KRT 0.25 routes VIN in a single straight track where 0.22
+    laid three (#908): with VIN alone the user's lock took the only piece and
+    left the router none to lock."""
     require_krt()
     from kicad_mcp.authoring.pcb import toys
     from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
@@ -139,20 +143,21 @@ def test_krt_finish_ships_the_inputs_lock_state(tmp_path):
     b = toys.build_toy("decap_ladder", tmp_path / "toy")
     krt = KiCadRoutingToolsBackend()
     first = tmp_path / "first.kicad_pcb"
-    r1 = krt.route_pcb(Path(b.pcb), first, nets=["VIN"], timeout_s=300)
+    r1 = krt.route_pcb(Path(b.pcb), first, nets=["VIN", "EN"], timeout_s=300)
     assert r1.ok, r1.reason
     text = first.read_text()
     pre = _blocks(text)
     net = {u: _net_of(text, blk) for u, blk in pre.items()}
     vin = sorted(u for u in pre if net[u] == "VIN")
     assert vin, "the first route laid no VIN copper to lock"
+    assert "EN" in net.values(), "the first route laid no EN copper for the router to lock"
     user = vin[0]                    # the user's lock sits on copper the router would lock
     a = text.index(pre[user])
     blk = pre[user].replace("\t\t(layer", "\t\t(locked yes)\n\t\t(layer", 1)
     first.write_text(text[:a] + blk + text[a + len(pre[user]):])
     assert locked_copper_uuids(first.read_text()) == {user}
 
-    finish_nets = ["VOUT", "EN", "GND"]
+    finish_nets = ["VOUT", "GND"]
     router_locked = {u for u in pre if net[u] not in finish_nets} - {user}
     left_free = {u for u in pre if net[u] in finish_nets}
     assert router_locked, "no pre-existing copper for the router to lock — the test proves nothing"

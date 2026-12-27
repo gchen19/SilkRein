@@ -5380,6 +5380,12 @@ bare; fanout + KRT 5 / 3 against 3 / 2 bare (worse). Default off.
   board's `Default` class track / clearance / via. A ball in a wider class
   (Power, Ground) is escaped at Default sizes; the check judges the via as
   laid. Per-class escape geometry is not implemented (see also SR-2565).
+- **A second under-pad run needs consent and KRT's own `auto` choice (#908).**
+  KRT 0.25.0 can keep channel escapes under supply balls and leave their plane
+  drops to a later tap. The stage then also runs the under-pad engine and
+  stamps the result with more balls escaped (`parts[].under_pad_retry`). With a
+  named `escape_method`, or without via-in-pad consent, such a supply ball
+  stays open for the router.
 - **The consent switch governs the stage, not the routers.** With
   `allow_via_in_pad=False` nothing the stage stamps is on a ball, but
   Freerouting and KRT still lay through vias on balls afterwards (11 and 13 on
@@ -5390,7 +5396,7 @@ bare; fanout + KRT 5 / 3 against 3 / 2 bare (worse). Default off.
   (`report_bga_escape` blind spots). KiCad DRC on the fanned board
   (`verify=True`) is the backstop.
 - **Through vias only**, and one fanout tool per part kind: area arrays go to
-  `bga_fanout.py`, `mode="perimeter"` to `qfp_dogbone_fanout.py`
+  `bga_fanout.py`, `mode="perimeter"` to SilkRein's own `qfp_dogbone_fanout.py`
   (`qfn_fanout.py` is not called). `mode="all"` runs the two independently on
   the same input board, so their copper is not checked against each other
   before DRC.
@@ -5425,11 +5431,16 @@ what it is.
   `hole_clearance_um=250` by default. FR therefore keeps via holes 0.25 from
   foreign copper. That can leave a 0.20-legal dogbone unrouted, but it never
   lays one that DRC fails.
-- **KRT (0.22) parses it and does not apply it.** `py_router/design_rules.py`
-  accepts the rule and its condition, but no router or grader site resolves
-  `hole_clearance` per item pair. KRT holds the board's `min_hole_clearance` at
-  NPTH walls only, and holds vias at copper clearance (SR-1455). The rule
-  therefore neither tightens nor loosens a KRT route. The hole guard
+- **KRT 0.22 parses it and does not apply it; 0.25 routes to it.** In 0.22
+  `py_router/design_rules.py` accepts the rule and its condition, but no router
+  or grader site resolves `hole_clearance` per item pair, so the rule neither
+  tightens nor loosens a route. In 0.25.0 `py_router/hole_rule_routing.py` holds
+  the copper it lays off holes at the rule's value (#908: read in its source, not
+  measured here). The board-wide `min_hole_clearance` of the `.kicad_pro` is
+  another matter: 0.22 holds it at NPTH walls only, and a plated hole without a
+  rule at copper clearance (SR-1455). 0.25.0 also holds a new via's hole that far
+  from other nets' pads, but not from their tracks (measured, #908), so a net 0.22
+  closed with a `hole_clearance` error can now stay open. The hole guard
   (`routability_board_rules.board_hole_rules`) still reads only the
   `.kicad_pro` 0.25, which is the conservative side.
 - **`report_bga_escape` reads the `hole_clearance` rules of the `.kicad_dru`, and no
