@@ -137,6 +137,22 @@ def test_a_refused_later_call_keeps_what_was_read(refuse, options, read):
     assert len(shop.calls) <= MAX_SEARCH_CALLS
 
 
+@pytest.mark.parametrize(("source", "shop", "names_the_field"), [
+    ("digikey", {"options": False}, True), ("digikey", {"refuse": ("filter",)}, True),
+    ("mouser", {}, False)])
+def test_without_a_filter_the_warning_does_not_advise_a_constraint(source, shop, names_the_field):
+    """#886: a live DigiKey reply listed no parameter, so no constraint was sent, and the
+    warning said to constrain more."""
+    [said] = _said(_run(Shop(CATALOGUE, **shop), source=source), "best is the best of")
+    assert "No filter was in force" in said and "Constrain more" not in said
+    assert ("gain_bandwidth_hz only judged" in said) is names_the_field
+
+
+def test_with_a_filter_the_warning_advises_a_constraint():
+    [said] = _said(_run(Shop(CATALOGUE)), "best is the best of")
+    assert "Constrain more" in said and "No filter" not in said
+
+
 def test_a_filter_that_the_distributor_ignores_is_named():
     shop = Shop(CATALOGUE)
     real = shop.search_parts

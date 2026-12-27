@@ -3961,21 +3961,34 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   never a silent drop — the server pass is a *narrowing*. Mouser stays
   keyword-only (`parametric == False`); LCSC is resolve-only. The
   `FilterOptions` response schema is parsed defensively (parser tolerant of
-  several key spellings) because it is captured from DigiKey docs, not a live
-  round-trip in CI — validate against a live query before trusting the exact
-  ParameterId/ValueId wiring. `CatalogFileBackend` (SR-332) remains the
+  several key spellings), and no live round-trip runs in CI. `CatalogFileBackend` (SR-332) remains the
   reference non-distributor `parametric=True` source.
   Since #696 the request has the shape of DigiKey's published OpenAPI document (one
   `ParameterFilterRequest` with one `CategoryFilter`); before, it was a field that document
   does not have. A request names one category, so the constraints of another are left
   to the client pass.
+  Since #886 the filter is built inside a category: DigiKey lists parameters only for a
+  search inside one, so an extra call asks for those of the category that most of the first
+  hits are in. The filtered search then sees that category alone; `source.category` names it,
+  and a warning says when some of the first hits were in others. A value is left out only
+  where the whole requirement, operating point included, rules it out: a dropout given at 1 A
+  does not for a 0.5 A project. DigiKey
+  matches a `UnitOfMeasure` parameter by its number: asked for the unread `0.1 µF/m` it gave
+  every 0.1 µF part. Such a value is judged by the quantity it starts with, so a part listed
+  so is left out where that fails. `let_through` and a warning name a limit that filtered
+  parts fail on a value that was not asked for. Checked live for LDOs, op-amps, bucks and
+  MLCCs, two limits each: of the first 50 filtered parts none failed one, and every first
+  keyword hit of the category that the filter left out did. Other classes are not checked
+  live.
 - **`triage_parts`' own search reads at most 4 pages (#696).** With no `candidates` it
   makes up to `MAX_SEARCH_CALLS` (4) API calls of `limit` listings each (50 at most):
-  by relevance, then with the constraints pushed down and, where the first priority is
+  by relevance, one of a single listing for DigiKey's parameters (#886), then with the
+  constraints pushed down and, where the first priority is
   `price` or `stock`, sorted on it (DigiKey), then the next pages. Mouser takes neither a
   filter nor a sort and is only paged. On any other first priority the pages come in the
   distributor's order. `source` has `total`, `returned`, `calls` and `sorted_by`, and a
-  warning says "best of N of M" when more listings match than were read. The result lists the
+  warning says "best of N of M" when more listings match than were read, and that no filter
+  was in force where none was (#886). The result lists the
   `limit` best parts; `counts` has all that were judged. DigiKey's filter, sort and
   paging, and Mouser's paging, are tested against fakes only: a refused filter or
   sort falls back to relevance order and is named in a warning. DigiKey may list parts
