@@ -1295,6 +1295,7 @@ def _build_manifest(
         "source": {
             "sch": str(Path(sch).resolve()),
             "pcb": str(Path(pcb).resolve()),
+            "pcb_sha256": _sha256(Path(pcb)),   # #858: is the package this board's?
         },
         "files": [f.to_dict() for f in pkg.files],
         "warnings": list(pkg.warnings),

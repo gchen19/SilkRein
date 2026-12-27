@@ -216,6 +216,13 @@ def _layer_map_notes(stack) -> list[str]:
     return [note]
 
 
+def _cut_short_notes(d: Path) -> list[str]:
+    """A warning per gerber with no end-of-file command: part of it is missing (#858)."""
+    return [f"{p.name}: the file is cut short: it has no M02 at its end"
+            for p in _gather_fab_files(d) if not _is_excellon(p)
+            and not _re.search(r"M0[02]\*\s*$", p.read_text(errors="replace")[-200:])]
+
+
 def _sanitized_copies(files: list[Path], tmp: Path) -> dict[Path, Path]:
     """``{original: copy}`` for each gerber that KiCad wrote with a ``TD.<name>`` of an
     attribute a bare ``TD`` already deleted (SR-3403) — gerbonara refuses those, so the
@@ -631,6 +638,7 @@ def _inspect_gerbers_degraded(d: Path) -> GerberInspection:
             errors=errors, degraded=True,
         )
 
+    warnings += _cut_short_notes(d)
     layers: list[dict] = []
     drills: list[dict] = []
     merged_hist: dict[str, int] = {}
@@ -799,7 +807,7 @@ def inspect_gerbers(directory: str | Path) -> GerberInspection:
             drill_summary={},
             errors=[f"could not open layer stack: {exc!r}"],
         )
-    warnings.extend(_layer_map_notes(stack))
+    warnings.extend(_layer_map_notes(stack) + _cut_short_notes(d))
 
     layers: list[dict] = []
     copper_count = 0
@@ -1303,6 +1311,8 @@ class GerberDiff:
     warnings: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     degraded: bool = False
+    #: ``[{what, why}]``: what no check here looked at (#858)
+    not_compared: list[dict] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -1315,6 +1325,7 @@ class GerberDiff:
             "gerber_dir": self.gerber_dir,
             "pcb": self.pcb,
             "checks": self.checks,
+            "not_compared": self.not_compared,
             "warnings": self.warnings,
             "errors": self.errors,
         }
@@ -1337,7 +1348,9 @@ def diff_gerbers_vs_pcb(
     PTH pads vs plated hits, NPTH pads vs non-plated hits, a slot once; a board
     with holes and no drill file fails, #253), does each board hole have its own
     hit at its position, size and layer pair (``drill_positions``; a wrong origin
-    or a mirror is named, #282) — plus, if ``manifest`` is given, a
+    or a mirror is named, #282), does each layer DRAW what the board does
+    (``layer_content``: the board is plotted again and compared,
+    :mod:`.gerber_content`, #858) — plus, if ``manifest`` is given, a
     ``manifest.json`` SHA-256 cross-check (every recorded gerber/drill file still
     hashes to its manifest entry; a manifest listing none fails). Each check is
     ``{name, ok, detail}``; ``ok`` is the AND of all.
@@ -1426,13 +1439,28 @@ def diff_gerbers_vs_pcb(
                               size_tolerance_mm(drill_files)))
     checks.append(drill_position_check(
         pcb, drill_files, pcb_bbox, insp.board_outline if has_outline else None))
+    content, not_compared = _content_check(d, pcb, manifest, checks[-1]["detail"])
+    checks.append(content)
 
     # 5. Manifest SHA-256 cross-check
     if manifest is not None:
         checks.append(_manifest_check(Path(manifest), warnings))
 
     return GerberDiff(str(d), str(pcb), checks, warnings, errors,
-                      degraded=insp.degraded)
+                      degraded=insp.degraded, not_compared=not_compared)
+
+
+def _content_check(d: Path, pcb: Path, manifest, drill_detail: dict) -> tuple[dict, list[dict]]:
+    """:func:`.gerber_content.content_check` on the origin the gerbers were found on."""
+    from silkrein.core import sexpr
+    from silkrein.fab.drill_positions import drill_origin
+    from silkrein.fab.gerber_content import content_check
+
+    shift = (0.0, 0.0)
+    if drill_detail.get("gerber_origin") == "drill/place origin":
+        x, y = drill_origin(sexpr.load(pcb))
+        shift = (x, -y)
+    return content_check(d, pcb, manifest=Path(manifest) if manifest else None, shift_mm=shift)
 
 
 def _pcb_hole_count(pcb: Path) -> int:

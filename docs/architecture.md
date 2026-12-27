@@ -1923,8 +1923,11 @@ It runs stages in this order:
   approximate copper area, and a drill histogram. It uses gerbonara, or a header-only stdlib
   fallback marked `degraded: true`.
 - `diff_gerbers_vs_pcb` checks the copper-layer set, outline against Edge.Cuts, the drill
-  count per plating and size, each hole's position (`F/drill_positions.py`) and the manifest SHA
+  count per plating and size, each hole's position (`F/drill_positions.py`), what every
+  layer draws against a second plot of the board (`F/gerber_content.py`) and the manifest SHA
   cross-check.
+- `fab_completeness.check_fab_package` (`design_review`'s `fab_package` row) adds the BOMs and the
+  placement file against the current design (`F/fab_package_parts.py`).
 - `render_gerbers` writes PNGs under `renders/gerber/<date>/<label>/` beside the fab package and has no fallback.
 
 **C. Copper.**
