@@ -30,7 +30,7 @@ def test_all_four_queries_answer_from_a_file_with_no_ipc(no_ipc):
     assert summary["ok"] and summary["source"] == "file"
     assert summary["counts"]["footprints"] == 3
     assert summary["counts"]["pads"] == 8
-    assert summary["outline_mm"]["w"] > 0
+    assert summary["outline_mm"]["w_mm"] > 0
 
     fps = queries.find_footprints(pcb_path=str(BOARD))
     assert fps["ok"] and fps["source"] == "file"
@@ -46,11 +46,12 @@ def test_all_four_queries_answer_from_a_file_with_no_ipc(no_ipc):
     assert m["total_track_length_mm"] == pytest.approx(9.1101, abs=1e-3)
     assert m["width_range_mm"] == [0.4, 0.4]
     assert m["pad_count"] == 3 and m["via_count"] == 0
-    assert isinstance(m["open_islands"], int) and m["open_islands"] >= 0
+    assert "open_islands" not in m  # removed until computed from real copper shapes
 
     o = summary["outline_mm"]
-    region = queries.describe_region(o["x"] - 1, o["y"] - 1,
-                                     o["w"] + 2, o["h"] + 2, pcb_path=str(BOARD))
+    region = queries.describe_region(o["x_mm"] - 1, o["y_mm"] - 1,
+                                     o["w_mm"] + 2, o["h_mm"] + 2,
+                                     pcb_path=str(BOARD))
     assert region["ok"] and region["source"] == "file"
     assert region["counts"]["footprints"] == 3
     assert region["counts"]["tracks"] == 7
