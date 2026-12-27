@@ -25,7 +25,7 @@ from kicad_mcp.authoring import project_builder as pb
 from kicad_mcp.cli import KiCadCli
 
 RIGID = ("jlcpcb_2layer", "jlcpcb_4layer", "jlcpcb_6layer", "jlcpcb_multilayer")
-STATED = (*RIGID, "flex_2layer")
+STATED = (*RIGID, "flex_2layer", "jlcpcb_hdi_6layer")      # HDI: the rigid figure
 SILENT = [k for k in FAB_PROFILES if k not in STATED]
 _HEADER = "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
 _LED_THIN = "LED_SMD:LED_Kingbright_KPBD-3224"        # its own text: 0.8 mm tall, 0.10

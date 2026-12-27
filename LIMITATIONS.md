@@ -5597,10 +5597,11 @@ one ring minimum for vias and pads. A build on a JLC profile therefore adds a
   1.0 mm tall and JLCPCB calls anything shorter unidentifiable, so a colliding one is
   moved or left out. On the guard's `daq_node` board that is 4 designators left out
   instead of 1. Connector pin labels are 1.0 mm there and 0.8 mm elsewhere.
-- **Pin labels keep a 0.1 mm stroke on every profile**, under the 0.15 mm JLCPCB
-  publishes.
-- **The HDI profile has the rigid page's text height** (#970). Its stroke and its distance
-  to a pad are the 0.15 mm every profile starts from, with no source in its data.
+- **Silkscreen text is drawn at the profile's published stroke where it states one**
+  (#971: 0.15 mm on the JLCPCB profiles and the flex one); text too small to carry it is
+  left out with a warning. On a profile that states none, pin labels keep a 0.1 mm stroke.
+- **The HDI profile has the rigid page's text height and stroke** (#970, #971). Its
+  distance to a pad is the 0.15 mm every profile starts from, with no source in its data.
 - **A panel's fiducials sit 3.85 mm from its edge only where the fab publishes a
   distance**; on other profiles they stay in the middle of the rail. In a rail too
   narrow for the mask opening at 3.85 mm they move outwards.

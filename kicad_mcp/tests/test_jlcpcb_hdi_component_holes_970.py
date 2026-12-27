@@ -30,10 +30,10 @@ VIAS = {"through": ("", 0.30, 0.15, "F.Cu B.Cu", "F.Cu"),
         "buried": ("buried ", 0.30, 0.15, "In1.Cu In2.Cu", "In1.Cu")}
 
 
-def test_the_three_figures_are_the_rigid_pages():
+def test_the_four_figures_are_the_rigid_pages():
     hdi, rigid = (get_fab_profile(k).capabilities.entries for k in (HDI, RIGID))
     for name in ("min_pth_annular_ring_mm", "min_pth_hole_to_track_mm",
-                 "min_silk_text_height_mm"):
+                 "min_silk_text_height_mm", "min_silk_stroke_mm"):   # the stroke: #971
         assert name in FIELDS
         for part in ("published", "design_default", "source_url", "read", "quote"):
             assert getattr(hdi[name], part) == getattr(rigid[name], part), (name, part)
