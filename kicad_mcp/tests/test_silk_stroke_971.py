@@ -235,6 +235,24 @@ def test_a_panel_draws_its_own_text_at_it_and_leaves_the_boards(tmp_path, monkey
     assert got["FID1", "FID1"] == 0.2 and got[None, "SIG"] == 0.15
 
 
+@_needs_stock
+def test_a_panel_says_which_of_its_own_texts_it_left_out(tmp_path, monkeypatch):
+    """As a board does: text too small for the stroke goes, and a warning names it."""
+    from silkrein.core.authoring import board_spec_fabs
+
+    from kicad_mcp.authoring.panelize import panelize
+    pcb, _ = _build(tmp_path, "jlcpcb_2layer")
+    spec = {"rows": 1, "cols": 2, "rail_mm": 5.0}
+    fine = panelize(pcb, tmp_path / "a.kicad_pcb", spec, fab_profile="jlcpcb_2layer")
+    assert not [w for w in fine["warnings"] if "is not drawn" in w]
+
+    monkeypatch.setitem(board_spec_fabs.FAB_PROFILES, "jlcpcb_2layer", _wide(0.6))
+    got = panelize(pcb, tmp_path / "b.kicad_pcb", spec, fab_profile="jlcpcb_2layer")
+    left_out = [w for w in got["warnings"] if "is not drawn" in w]
+    assert left_out and all("FID" in w for w in left_out)
+    assert ("FID1", "FID1") not in _strokes(tmp_path / "b.kicad_pcb")
+
+
 # --- the check -----------------------------------------------------------------------
 
 @_needs_stock

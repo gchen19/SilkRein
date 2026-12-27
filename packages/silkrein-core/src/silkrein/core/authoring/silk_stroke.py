@@ -165,14 +165,21 @@ def hold_board_lines(lines: list[str], board, warnings_out: list) -> None:
     if stroke is None:
         return
     for i, block in enumerate(lines):
-        if "Silk" not in block:
-            continue
-        lines[i], dropped = hold_silk_strokes(block, profile)
-        warnings_out.extend(
-            f"silkscreen text {t.text!r} of {t.ref} ({t.footprint}) is not drawn: at "
-            f"{t.height_mm:g} mm tall it carries a stroke of at most "
-            f"{t.height_mm * STROKE_PER_HEIGHT:g} mm, under {profile.key}'s {stroke:g} mm "
-            f"minimum" for t in dropped)
+        if "Silk" in block:
+            lines[i] = hold_block(block, profile, warnings_out)
+
+
+def hold_block(block: str, profile, warnings_out: list) -> str:
+    """:func:`hold_silk_strokes` over one emitted block, with one warning per text left
+    out: a board's and a panel's say the same."""
+    text, dropped = hold_silk_strokes(block, profile)
+    stroke = drawn_minimum(profile)
+    warnings_out.extend(
+        f"silkscreen text {t.text!r} of {t.ref} ({t.footprint}) is not drawn: at "
+        f"{t.height_mm:g} mm tall it carries a stroke of at most "
+        f"{t.height_mm * STROKE_PER_HEIGHT:g} mm, under {profile.key}'s {stroke:g} mm "
+        f"minimum" for t in dropped)
+    return text
 
 
 def scan_silk_strokes(text: str, profile) -> tuple[list[dict], list[dict]]:

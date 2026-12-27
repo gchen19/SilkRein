@@ -1288,7 +1288,7 @@ def _emit_rail_features(layout: PanelLayout, spec: PanelSpec, profile: FabProfil
                         ) -> tuple[list[str], list[dict], list[dict], list[str]]:
     """Tooling holes + panel fiducials in the rails."""
     from silkrein.core.authoring.board_spec import MountingHole
-    from silkrein.core.authoring.silk_stroke import hold_silk_strokes
+    from silkrein.core.authoring.silk_stroke import hold_block
     from silkrein.layout.authoring.pcb_writer import _emit_mounting_hole
 
     blocks: list[str] = []
@@ -1317,7 +1317,7 @@ def _emit_rail_features(layout: PanelLayout, spec: PanelSpec, profile: FabProfil
             block = _emit_fiducial(ref, x, y, spec.fiducial_copper_mm,
                                    spec.fiducial_mask_mm, net_table=net_table,
                                    label_at=fiducial_label_at((x, y), middle))
-            blocks.append(hold_silk_strokes(block, profile)[0])      # #971
+            blocks.append(hold_block(block, profile, warnings))      # #971
             fids.append({"ref": ref, "at_mm": [x, y],
                          "copper_mm": spec.fiducial_copper_mm,
                          "mask_mm": spec.fiducial_mask_mm})
