@@ -12,7 +12,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from silkrein.core.ignored_checks import WEAKENED
+from silkrein.core.check_waivers import WAIVED
+from silkrein.core.ignored_checks import PASS_WITH_WAIVERS, WEAKENED
 from silkrein.server.command import tool_rules
 
 CLEAN, FINDINGS, REFUSED, GAP = 0, 1, 2, 3
@@ -169,6 +170,14 @@ def _unjudged(block: dict) -> list[str]:
                   for sheet, why in (block.get("not_scored") or {}).items()]
 
 
+_WITH_WAIVERS = "PASS WITH WAIVERS"
+
+
+def _accepted(block: dict) -> str:
+    """The weakened checks of ``block`` a named person accepted, and who."""
+    return ", ".join(f"{w['check']} ({w['by']})" for w in block.get(WAIVED) or ())
+
+
 def _verify(r: dict) -> Verdict:
     said, gaps, bad = [], [], False
     erc, drc = r.get("erc_completeness") or {}, r.get("drc") or {}
@@ -190,6 +199,8 @@ def _verify(r: dict) -> Verdict:
              if any(key in block for key in WEAKENED)]
     gaps += [f"{name.replace('_', ' ')} ({row.get('reason') or 'did not run'})"
              for name, row in drc.items() if isinstance(row, dict) and row.get("checked") is False]
+    accepted = [f"{name} {_accepted(block)}" for name, block in (("ERC", erc), ("DRC", drc))
+                if block.get(WAIVED)]
     idle: list[str] = []
     for name in ("bring_up", "legibility"):
         block = r.get(name) or {}
@@ -203,10 +214,13 @@ def _verify(r: dict) -> Verdict:
         gaps += _unjudged(block)
         idle += block.get("not_assessed") or []
     partial = f"; start-up checks with nothing to judge: {_names(idle)}" if idle else ""
+    said += [f"WAIVED by a person: {', '.join(accepted)}"] if accepted else []
     why = "; ".join(said) + (f"; NOT ASSESSED: {'; '.join(gaps)}" if gaps else "") + partial
     if bad:
         return "FINDINGS", why, FINDINGS
-    return ("INCOMPLETE", why.lstrip("; "), GAP) if gaps else ("CLEAN", why, CLEAN)
+    if gaps:
+        return "INCOMPLETE", why.lstrip("; "), GAP
+    return _WITH_WAIVERS if accepted else "CLEAN", why, CLEAN
 
 
 def _review(r: dict) -> Verdict:
@@ -219,7 +233,10 @@ def _review(r: dict) -> Verdict:
     if waiting:
         said.append(f"{waiting} not or partly assessed (each says what it needs under unlock)")
     if r.get("waived"):
-        said.append(f"WAIVED by a person, not checked: {_names(r['waived'], 12)}")
+        said.append("WAIVED by a person, not checked: "
+                    + _names([f"{row} ({_accepted({WAIVED: said_of})})"
+                              if isinstance(said_of, list) else row
+                              for row, said_of in r["waived"].items()], 12))
     if r.get("waived_items"):
         n = sum(row["count"] for rows in r["waived_items"].values() for row in rows)
         said.append(f"{n} single items waived in {_names(r['waived_items'], 12)}")
@@ -293,12 +310,14 @@ def _packed(r: dict) -> Verdict:
     skipped = drc.get("parity_skipped")
     if skipped:
         said.append(f"NOT ASSESSED: board against schematic ({skipped})")
+    if drc.get(WAIVED):
+        said.append(f"WAIVED by a person: {_accepted(drc)}")
     said.append(f"{count(r.get('warnings'))} warnings")
     why = "; ".join(said)
     if errors or r.get("ok") is False or drc.get("verdict") == "fail":
         return "FINDINGS", why, FINDINGS
-    whole = drc.get("verdict") == "pass" and not skipped
-    return ("CLEAN", why, CLEAN) if whole else ("INCOMPLETE", why, GAP)
+    word = {"pass": "CLEAN", PASS_WITH_WAIVERS: _WITH_WAIVERS}.get(drc.get("verdict"))
+    return (word, why, CLEAN) if word and not skipped else ("INCOMPLETE", why, GAP)
 
 
 def _adjusted(r: dict) -> Verdict:

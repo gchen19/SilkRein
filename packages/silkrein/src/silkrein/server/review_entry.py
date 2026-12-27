@@ -27,6 +27,7 @@ from functools import cached_property
 from pathlib import Path
 
 from silkrein.core import ignored_checks
+from silkrein.core.check_waivers import RULE
 from silkrein.server import design_review as dr
 from silkrein.server import tool_profiles
 from silkrein.server import verify_summary as vs
@@ -331,7 +332,11 @@ def _unlock(name: str, row: dict, facts: _Facts) -> dict:
     if missing := _missing_file(name, facts.review):
         return {"file": missing}
     if weakened := [k for k in _RESTORE if k in row]:
-        return {"input": "; ".join(_RESTORE[k] for k in weakened) + "; then review again"}
+        first = row[weakened[0]]
+        check = f"{RULE}{next(iter(first))}" if isinstance(first, dict) else first[0]
+        return {"input": "; ".join(_RESTORE[k] for k in weakened) + "; then review again",
+                "or_accept_each": {"waivers": {name: [
+                    {"check": check, "by": "<name>", "reason": "<why>"}]}}}
     if name in UNLOCK:
         try:
             return UNLOCK[name](facts)

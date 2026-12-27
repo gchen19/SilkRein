@@ -3446,7 +3446,12 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
   semiconductor (through any chain of two-pin passives, 4 deep) is listed and
   not counted. A net whose only load is a part with an unrecognised refdes /
   symbol is treated as having a victim, never the other way round.
-- **Waivers live on the connector** (`ESD_Waiver` property) or in the call.
+- **Waivers live on the connector** (`ESD_Waiver` property) or in the call, and each names a
+  person (#967). The property holds `pins=reason | by name`, entries separated by `;`:
+  `A5,B5=clamped inside the PD controller | by A. Lee; SBU1=unused | by A. Lee` (pin numbers
+  or names, `*` for the whole connector). In a call: `{"J1.A5": {"by": "A. Lee", "reason":
+  "…"}}`. An entry of the older form, `pins=reason`, waives nothing: its pins are findings
+  again, and `malformed_waivers` (`refused_waivers` in a `design_review` row) lists it.
   KiCad nets carry no properties, so there is no net-level waiver in the
   schematic; `waivers={"net:NAME": ...}` is the call-side equivalent.
 - **Spec input reads pin names from the symbol library.** A symbol that does
@@ -3490,9 +3495,9 @@ linking requirement → check → evidence. What it cannot do:
   a review; to accept one, say so: `{"op": "in", "value": ["pass", "pass_with_waivers"]}`. The
   word covers waived rows (`waived`) and connector pins waived one by one
   (`inputs.connector_protection.waivers`, or an `ESD_Waiver` property), listed in
-  `waived_items`; the connector row itself can still read `pass`. A pin waiver has a reason and a
-  source but no name: neither of its two forms asks who gave it. KiCad's own ERC and DRC
-  exclusions are not honoured: an excluded error is still a finding of the `erc` or `drc` row.
+  `waived_items`, with who gave each; the connector row itself can still read `pass`. KiCad's own
+  ERC and DRC exclusions are not honoured: an excluded error is still a finding of the `erc` or
+  `drc` row.
 - **What counts as a weakened ERC or DRC check, and what is not noticed (#838, #900).**
   `design_review`, `verify` and the fab package's DRC record do not call a result a pass when
   the project turned a check off or down, and name what it did: `project_ignored_checks` (set
@@ -3504,10 +3509,21 @@ linking requirement → check → evidence. What it cannot do:
   among them. A build's rules are known from its `<name>.kicad_mcp.board.json`: a board copied
   away without that file has its `pair_gap_*` rule (a warning on purpose) named as the
   project's. A project last saved by an older KiCad may hold that version's lower default, such
-  as `pth_inside_courtyard`, and is named for it. ERC and DRC take no waiver, so a review of a
-  project that weakens a check on purpose stays `incomplete`. Still read as a pass: a pin
+  as `pth_inside_courtyard`, and is named for it. Still read as a pass: a pin
   conflict lowered in the ERC pin matrix (`erc.pin_map`), and a limit made looser, in the board
   rules or by a custom rule, instead of a severity.
+- **A weakened check can be accepted, one at a time, by a named person (#967).**
+  `design_review(waivers={"drc": [{"check": "clearance", "by": "A. Lee", "reason": "…"}]})`, and
+  `"erc"` alike; a custom rule is named `"rule <its name>"`. The check moves from the three
+  `project_*` lists to `waived_checks`, and with none left the row is `waived` and the review, the
+  fab package's DRC verdict, `verify` and the commands say `pass_with_waivers`. In `verify`, `clean`
+  stays `false` then; `verdict` beside it has the word. It never covers an error KiCad reports.
+  `design_review` keeps it in the project's design record, where the others read it, so it holds
+  for later runs until `waivers={"drc": []}` withdraws the row's. It holds only while the
+  check has the severity it had then, or the rule its text. What it does not notice: a condition's
+  net class or area changed elsewhere, and what the check finds on a board edited since. The
+  record is a file anyone can edit, and nothing proves that `by` is who typed it. A project copied
+  without its `.kicad_mcp.records` folder has no waivers.
 - **An `ok` that only means "it ran" is no verdict (#589).** `triage_parts`
   says `ok: true` when every candidate fails; read `selection_ok`, which is
   true when the best part meets every constraint (a marginal one does not).

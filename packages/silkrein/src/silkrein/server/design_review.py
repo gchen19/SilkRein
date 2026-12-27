@@ -17,7 +17,8 @@ Each row is ``{status, findings?, reason?, worst?, tool}``:
   ``not_assessed``, for sub-checks) lists it. ERC and DRC are this when the project
   set a check to ignore, lowered one from error to warning, or has a custom rule that does
   either (``core.ignored_checks`` has the three lists). Never a pass either;
-* ``waived`` — one of the two above, and a named person accepted that
+* ``waived`` — one of the two above, and a named person accepted that; for ERC and DRC,
+  accepted each weakened check by its name, on record until it is weakened another way
   (``design_review_table``); the top-level ``waived`` says who and why;
 * ``failed`` — it raised; ``error`` says what. One check never hides another.
 
@@ -38,6 +39,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from silkrein.core.check_waivers import WaiverRefusedError
 from silkrein.core.run_report import require_report
 from silkrein.server import design_review_rows as rows_
 from silkrein.server import verify_summary as vs
@@ -46,11 +48,14 @@ from silkrein.server.design_review_table import (
     FINDINGS,
     ITEMS,
     NOT_ASSESSED,
+    NOT_WAIVABLE,
     PARTLY,
     PASS,
     WAIVED,
     WORST_ROWS,
     Review,
+    check_waivers,
+    not_checked,
     overall,
     refusal,
     waive,
@@ -96,7 +101,8 @@ def _erc(r: Review) -> dict:
               if v.get("severity") == "error"]
     merges = [m for m in comp["net_merge_items"] if m.get("kicad_severity") != "error"]
     return with_ignored(_row(comp["errors"], _by_type(errors + merges),
-                             net_merges=comp["net_merges"]), report, r.sch)
+                             net_merges=comp["net_merges"]), report, r.sch,
+                        check_waivers(r.waivers, "erc"))
 
 
 def _drc(r: Review) -> dict:
@@ -118,7 +124,8 @@ def _drc(r: Review) -> dict:
         rows.insert(0, {"type": "unconnected_items", "count": unconnected})
     return with_ignored(_row(len(errors) + len(parity) + unconnected, rows,
                              errors=len(errors), unconnected=unconnected,
-                             parity=len(parity)), rep, r.pcb)
+                             parity=len(parity)), rep, r.pcb,
+                        check_waivers(r.waivers, "drc"))
 
 
 def _bring_up(r: Review) -> dict:
@@ -338,11 +345,17 @@ def run(review: Review) -> dict:
     checks: dict[str, dict] = {}
     unused: dict[str, str] = {}
     for name, (tool, check) in CHECKS.items():
+        given = check_waivers(review.waivers, name)
         try:
             got = check(review)
+        except WaiverRefusedError as exc:
+            return {"ok": False, "reason": str(exc)}
         except Exception as exc:  # one check must not hide the others
             got = {"status": FAILED, "error": vs._error(exc)}
-        got, not_used = waive(got, (review.waivers or {}).get(name))
+        if why := not_checked(name, got, given):
+            return {"ok": False, "reason": why}
+        got, not_used = waive(got, None if name in NOT_WAIVABLE
+                              else (review.waivers or {}).get(name))
         if not_used:
             unused[name] = not_used
         checks[name] = {**got, **vs._tool(tool)}
