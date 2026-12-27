@@ -25,6 +25,13 @@ def _signals(m, node):
     return {n for n in nets if n and m.c(n) == "S"}
 
 
+def one_each(at, hubs):
+    """Does every part of ``at``, ``{part: [hubs it touches]}``, touch one hub, and every hub one
+    part? A part between two hubs belongs to neither."""
+    return all(len(hs) == 1 for hs in at.values()) and (
+        sorted(h for (h,) in at.values()) == sorted(hubs))
+
+
 def channels(m, twins):
     """``[(Channel, Channel, ...)]`` of the repeated blocks, from the nodes that are
     alike. A part belongs to the one channel it shares a signal with; a part
@@ -43,7 +50,7 @@ def channels(m, twins):
                 if len(like) != len(hubs) or set(like) & {*hubs, *itertools.chain(*parts.values())}:
                     continue
                 at = {x: [h for h in hubs if own[h] & _signals(m, x)] for x in like}
-                if sorted(h for v in at.values() for h in v) != sorted(hubs):
+                if not one_each(at, hubs):
                     continue
                 for x, (h,) in at.items():
                     parts[h].append(x)
