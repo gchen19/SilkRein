@@ -23,12 +23,15 @@ def find_footprints(
     on_net: Optional[str] = None,
     fixed: Optional[bool] = None,
     constraints_path: Optional[str] = None,
+    pcb_path: Optional[str] = None,
 ) -> dict:
-    """Filter footprints on the open board by value, ref prefix, layer, bbox, net, or fixed status.
+    """Filter a board's footprints by value, ref prefix, layer, bbox, net, or fixed status.
+
+    Pass ``pcb_path`` to read a ``.kicad_pcb`` file (no KiCad needed); without it the
+    board open in KiCad is read. ``source`` says which: ``file`` | ``live``.
 
     All filters are optional and AND-combined. Returns
-    ``{ok, count, footprints}`` with bbox_mm attached to each footprint when
-    kipy can compute it.
+    ``{ok, source, count, footprints}`` with bbox_mm attached to each footprint.
 
     ``fixed`` + ``constraints_path`` select refs by placement-constraint
     membership. Useful for "show me all fixed connectors" or
@@ -37,39 +40,57 @@ def find_footprints(
     return queries.find_footprints(
         value=value, ref_prefix=ref_prefix, layer=layer,
         in_rect_mm=in_rect_mm, on_net=on_net,
-        fixed=fixed, constraints_path=constraints_path,
+        fixed=fixed, constraints_path=constraints_path, pcb_path=pcb_path,
     )
 
 
 @mcp.tool()
-def describe_net(net_name: str) -> dict:
-    """Return every pad / track / via / zone on the named net.
+def describe_net(net_name: str, pcb_path: Optional[str] = None) -> dict:
+    """Return every pad / track / via / zone on the named net, with its track length and widths.
+
+    Pass ``pcb_path`` to read a ``.kicad_pcb`` file (no KiCad needed); without it the
+    board open in KiCad is read. ``source`` says which: ``file`` | ``live``.
+
+    ``counts`` has the pads, tracks, vias and zones; ``metrics`` the length of all its
+    tracks (``track_length_mm``, and by layer) and the narrowest and widest one. The length is
+    the copper drawn, stubs included and vias not. Whether a connection is missing:
+    ``list_unrouted_nets``.
 
     Pads are resolved back to their parent footprint references. ``tracks``
     lists segments and arcs (``kind``; an arc has ``mid_mm``); any other item
     type is counted by name in ``other``.
     """
-    return queries.describe_net(net_name)
+    return queries.describe_net(net_name, pcb_path=pcb_path)
 
 
 @mcp.tool()
-def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float) -> dict:
+def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float,
+                    pcb_path: Optional[str] = None) -> dict:
     """Return the footprints / tracks / vias / zones that reach into the rect.
+
+    Pass ``pcb_path`` to read a ``.kicad_pcb`` file (no KiCad needed); without it the
+    board open in KiCad is read. ``source`` says which: ``file`` | ``live``.
 
     Copper counts at its full width, so a track passing straight through is
     listed. Each track, arc and via says ``relation``: ``inside`` | ``crosses``.
     A zone's ``filled_layers_in_region`` names the layers with copper there.
     """
-    return queries.describe_region(x_mm, y_mm, w_mm, h_mm)
+    return queries.describe_region(x_mm, y_mm, w_mm, h_mm, pcb_path=pcb_path)
 
 
 @mcp.tool()
-def board_summary(run_drc: bool = True) -> dict:
-    """Headline dims, stackup, counts, and DRC summary for the open board.
+def board_summary(run_drc: bool = True, pcb_path: Optional[str] = None) -> dict:
+    """Headline dims, stackup, counts, and DRC summary of a board.
 
+    Pass ``pcb_path`` to read a ``.kicad_pcb`` file; without it the board open in KiCad is
+    read. ``source`` says which: ``file`` | ``live``. A file needs KiCad for the DRC only,
+    which runs on a copy; ``drc_summary.checked`` is false, with the reason, where it could
+    not run.
+
+    A stackup row's ``thickness`` is in nm.
     Set ``run_drc=False`` for a counts-only view without the ~1s DRC cost.
     """
-    return queries.board_summary(run_drc=run_drc)
+    return queries.board_summary(run_drc=run_drc, pcb_path=pcb_path)
 
 
 # --- Phase 4a authoring: JSON circuit spec → .kicad_pcb ---
