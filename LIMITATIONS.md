@@ -3345,6 +3345,12 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 - Pin-function classification uses pintype as authoritative (corrects KiCad symbol name/pintype mismatches).
 - Three-pass annotation: name → pintype → regulator-output override (catches widespread symbol-library quirks where regulators' output pins are mistagged as `pintype=power_in`).
 - SCC-based chicken-and-egg detection works end-to-end; synthetic injection test confirms.
+  Since #865 a regulator's own input rail is no way out of a loop: an enable has to be
+  released from outside it. A loop that only a part of unclear role could start is `info`
+  with `confirmed: false`. The rail behind a buck's own inductor is the buck's; the output of
+  a boost behind an external diode, and a charger's battery net, still read as external.
+- Strap levels (#866) are judged only for the parts in `strap_levels._BOOT_LEVELS`; any other
+  strap is `undecided`. Option bytes and eFuses that override a strap are not on a schematic.
 - Mermaid emitters produce human-readable diagrams directly from the annotated graph.
 
 ### Phase 12a — Pull-up detection + diff-pair matching caveats

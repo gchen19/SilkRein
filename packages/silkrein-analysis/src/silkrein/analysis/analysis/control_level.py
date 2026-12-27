@@ -108,6 +108,24 @@ def control_level(pin_name: str | None, comp: dict) -> ControlLevel:
                                     "active low on others", charging)
 
 
+#: (part, pin function) with a pull inside the part that the netlist does not show.
+INTERNAL_PULLS: set[tuple[str, str]] = {
+    # STM32 MCUs have an internal pull-up on NRST (see ST reference manual).
+    ("STM32", "reset"),
+    # NXP LPC series also internally pull NRST high.
+    ("LPC", "reset"),
+    # Atmel / Microchip AVR + SAM NRST.
+    ("SAM", "reset"),
+    ("ATMEGA", "reset"),
+    ("ATTINY", "reset"),
+}
+
+
+def has_internal_pull(comp: dict, function: str) -> bool:
+    value = str(comp.get("value") or "").upper()
+    return any(fn == function and part in value for part, fn in INTERNAL_PULLS)
+
+
 def marked_control_pins(graph: NetGraph) -> Iterator[tuple[str, str, str]]:
     """``(ref, pin, function)`` of input pins that ``annotate`` left without a
     function because their name spells the negation (``~{SHDN}``, ``RESET_N``). One

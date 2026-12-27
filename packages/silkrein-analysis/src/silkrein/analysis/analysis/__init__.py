@@ -28,7 +28,6 @@ from silkrein.analysis.analysis.annotate import (
 )
 from silkrein.analysis.analysis.checks import (
     check_floating_control_pins,
-    check_power_cycles,
     check_strap_conflicts,
     check_voltage_mismatch,
 )
@@ -89,6 +88,7 @@ from silkrein.analysis.analysis.pin_voltage import (
     build_pin_voltage_overlay,
     check_pin_voltage_tolerance,
 )
+from silkrein.analysis.analysis.power_cycles import check_power_cycles
 from silkrein.analysis.analysis.power_tree import build_power_tree, identify_regulators
 from silkrein.analysis.analysis.rail_voltages import rail_voltage_report
 from silkrein.analysis.analysis.rf_rules import check_rf_structure_layout, lambda_g_mm

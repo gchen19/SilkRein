@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import re
 
-from .graph import NetGraph
+from silkrein.core.component_values import parse_value
+
+from .graph import NetGraph, _is_dnp
 
 #: Pin names of an output rail. SW/LX are switching nodes, not rails. CHG is not
 #: here: on every part in KiCad's libraries it is a logic input, an open-drain
@@ -46,6 +48,51 @@ def _own_inductor_feeds(graph: NetGraph, ref: str, net: str) -> bool:
                for n in far for other in graph.nodes_on(n)):
             return True
     return False
+
+
+def inductor_rails(graph: NetGraph, ref: str, inputs: set[str]) -> list[dict]:
+    """``[{net_name, inductor, switch_net}]``: the nets behind ``ref``'s own inductors
+    that it feeds. A boost's inductor runs the other way, so a net in ``inputs`` (or
+    joined to one by a bead, a fuse or a 0 R link) is left out, and so is one with a
+    battery on it, which is a supply of its own."""
+    switching = {n for p, n in graph.pins_of(ref) if any(
+        o["ref"] == ref and str(o["pin"]) == p and _SWITCH_NAME_RE.match(_name(o))
+        for o in graph.nodes_on(n))}
+    upstream = _joined(graph, inputs, switching)
+    rows: list[dict] = []
+    for net in sorted(switching):
+        for coil in sorted({n["ref"] for n in graph.nodes_on(net)
+                            if re.match(r"L\d", n["ref"])}):
+            if _is_dnp(graph.components.get(coil, {})):
+                continue
+            far = {n for _pin, n in graph.pins_of(coil) if n != net and len(graph.nodes_on(n)) > 1}
+            if len(far) != 1 or far <= switching | upstream:
+                continue
+            (out,) = far
+            if graph.net_kind(out) != "ground" and not _has_battery(graph, out):
+                rows.append({"net_name": out, "inductor": coil, "switch_net": net})
+    return rows
+
+
+def _has_battery(graph: NetGraph, net: str) -> bool:
+    return any(re.match(r"BT\d", n["ref"]) or ":Battery" in str(
+        graph.components.get(n["ref"], {}).get("lib_id")) for n in graph.nodes_on(net))
+
+
+def _joined(graph: NetGraph, nets: set[str], stop: set[str]) -> set[str]:
+    """``nets`` and those a bead, a filter inductor, a fuse or a 0 R link joins to them."""
+    seen, ahead = set(nets), list(nets)
+    while ahead:
+        for node in graph.nodes_on(ahead.pop()):
+            comp, pins = graph.components.get(node["ref"], {}), graph.pins_of(node["ref"])
+            link = re.match(r"(L|FB|F)\d", node["ref"]) or (
+                node["ref"].startswith("R") and parse_value(comp.get("value")) == 0)
+            around = {n for _p, n in pins}
+            if link and len(pins) == 2 and not _is_dnp(comp) and not around & stop:
+                new = {n for n in around - seen if graph.net_kind(n) != "ground"}
+                seen |= new
+                ahead += new
+    return seen
 
 
 def output_evidence(graph: NetGraph, ref: str, node: dict, net: str) -> str | None:
