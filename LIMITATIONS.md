@@ -2538,6 +2538,15 @@ We adopted the direct-emit path. Much cleaner surface.
   ships two sheets with a LETHAL wire-on-pin that the full destrike happened to remove
   (at 459 s). The refusal then carries `build_budget`, and a larger budget is the way
   out. A `stop_build` request does not end these passes yet.
+- **A build under `build_budget_seconds` is served no finished answer of an earlier build
+  in the same process (#941).** The lever pick, the rescue's and the lane search's are
+  memoised per spec; a budgeted build used to read them, so a second build in one server
+  shipped the full search's pick where a fresh process ships what its budget reaches, and
+  reported it as the best found so far. It now searches again. The memos of single builds
+  still serve it, so it is faster than a first build and can get further before its
+  deadline (a hierarchy of two small sheets: 10 s, was 6-7 s with the memo, 15-16 s cold).
+  An unchanged sheet rebuilt into the same directory is still reused, budget or not, and
+  `schematic_reuse` says so. `lever_budget_seconds` still reads a finished rescue.
 - **`lever_budget_seconds` is measured seconds, so a budgeted schematic is not
   reproducible (SR-3277).** The budget used to be converted once into a number of
   candidates from a part-count model, which kept a budgeted build a pure

@@ -54,6 +54,15 @@ A cut-short pick is never memoised, recorded for reuse or served to a later
 caller: it depends on how fast the box was. With no deadline open nothing here is
 read and nothing changes.
 
+**Nor the other way round (#941).** The memos of finished answers (the selector's combo,
+the rescue ladder's, the lane search's) are keyed on the spec and outlive the build. A
+build under a clock that read one shipped the full search's pick where the same call in a
+fresh process ships what its budget reached, and called it the best found so far. So such
+a build is served only what it answered itself: they are written with :func:`keep` and read
+with :func:`recall`. What a complete search under a clock answers is still kept for the
+builds without one. The memos of single builds and of their scores are served to all: they
+hold what one build would give again, so they change how far a search gets, not its answer.
+
 **A stop the caller asks for (#619)** is the same exit. A :class:`Deadline` can carry
 ``asked``, a function that says whether the build was told to stop; it is read at the
 same checks, and at :func:`interrupted`, which the searches with loops of their own
@@ -104,9 +113,9 @@ class Deadline:
     """One open deadline: when it started, when it ends (``seconds=None``: never), who
     may ask for a stop before that, and what it stopped."""
 
-    __slots__ = ("asked", "end", "finishing", "gaps", "last", "levers", "picked", "quiet",
-                 "repair", "rung_at", "rungs", "seconds", "seen_at", "sheet", "sheets_left",
-                 "start", "stopped", "why", "writing")
+    __slots__ = ("answers", "asked", "end", "finishing", "gaps", "last", "levers", "picked",
+                 "quiet", "repair", "rung_at", "rungs", "seconds", "seen_at", "sheet",
+                 "sheets_left", "start", "stopped", "why", "writing")
 
     def __init__(self, seconds: float | None, asked: Callable[[], bool] | None = None):
         self.seconds = None if seconds is None else float(seconds)
@@ -128,6 +137,7 @@ class Deadline:
         self.sheet: str | None = None           # of a hierarchy, the one being drawn
         self.seen_at = self.start               # when anything last asked the clock
         self.quiet: dict | None = None          # the longest stretch nothing asked in
+        self.answers: dict = {}                 # what this build kept in the answer memos
 
     def seen(self, now: float, stage: str) -> None:
         """A check at ``now``: keep the longest stretch that ran without one (#768)."""
@@ -387,6 +397,23 @@ def timed() -> bool:
     """Is a deadline with a clock open?"""
     d = _ACTIVE.get()
     return d is not None and d.seconds is not None
+
+
+def keep(memo: dict, key, answer) -> None:
+    """``memo[key] = answer``, a finished answer of this build (#941)."""
+    memo[key] = answer
+    d = _ACTIVE.get()
+    if d is not None:
+        d.answers[id(memo), key] = answer
+
+
+def recall(memo: dict, key):
+    """``memo.get(key)``; under a clock only the very answer this build kept there, never
+    an earlier build's (#941)."""
+    answer = memo.get(key)
+    if answer is None or not timed():
+        return answer
+    return answer if _ACTIVE.get().answers.get((id(memo), key)) is answer else None
 
 
 def sheets(names: list[str]) -> Iterator[tuple[int, str]]:

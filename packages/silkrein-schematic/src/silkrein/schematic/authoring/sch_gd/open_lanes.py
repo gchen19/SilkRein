@@ -701,7 +701,7 @@ def _memo_key(spec, combo: dict):
 def _remember(spec, combo: dict, answer: dict) -> None:
     memo = _memo_key(spec, combo)
     if memo is not None:
-        _AFTER_RESCUE[memo] = dict(answer)
+        build_deadline.keep(_AFTER_RESCUE, memo, dict(answer))
 
 
 #: ``spec key`` -> ``[(combo items, nets)]``: the nets each search targeted (every
@@ -739,7 +739,8 @@ def _note_not_run(spec, combo: dict, res, reason: str) -> None:
     """#498: say so when nets stay on labels and no lane search was asked about this
     combo. The selector's own search may have been: then nothing is missing."""
     memo = _memo_key(spec, combo)
-    if combo.get("open_lanes") is not None or memo is None or memo in _AFTER_RESCUE:
+    if combo.get("open_lanes") is not None or memo is None \
+            or build_deadline.recall(_AFTER_RESCUE, memo) is not None:
         return
     nets = sorted(converted_nets((None, res)))
     if nets:
@@ -774,7 +775,7 @@ def after_rescue(spec, combo: dict, res, *, diag=None, context: dict | None = No
     out = combo
     if combo.get("open_lanes") is None:
         memo = _memo_key(spec, combo)
-        out = _AFTER_RESCUE.get(memo) if memo is not None else None
+        out = build_deadline.recall(_AFTER_RESCUE, memo) if memo is not None else None  # #941
         if out is None:
             out = search(spec, parse_spec(spec, strict=False), combo, stop=stop)
             if not build_deadline.cut_short():   # #498: a cut-short search is not kept
