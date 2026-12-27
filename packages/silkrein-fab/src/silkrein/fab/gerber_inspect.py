@@ -41,6 +41,8 @@ from typing import Optional
 from silkrein.core.gerber_text import drop_undefined_attribute_deletes
 from silkrein.core.unrun_check import mark
 
+from .gerber_render_root import _render_root
+
 #: What gerbonara raises for data it cannot make sense of (SR-3371). Anything
 #: else from walking a loaded layer is a defect in the inspection.
 _GERBER_DATA_ERRORS: tuple[type[BaseException], ...] = (ValueError, OSError)
@@ -1115,20 +1117,6 @@ class GerberRender:
             "warnings": self.warnings,
             "errors": self.errors,
         }
-
-
-def _render_root(d: Path) -> Path:
-    """The folder whose ``renders/`` takes the pictures of the gerbers in ``d``: the one
-    the fab package lies in, so that nothing is added to the package itself, nor to the
-    installed tool (#844). Under a workspace root, the nearest one that is inside it."""
-    from silkrein.core.workspace import workspace_root
-
-    d = d.resolve()
-    in_package = d.name == "gerbers" and ((d.parent / "drill").is_dir()
-                                          or (d.parent / "manifest.json").is_file())
-    limit = workspace_root()
-    return next((root for root in ((d.parent.parent, d.parent) if in_package else (d.parent,))
-                 if limit is None or root.is_relative_to(limit)), d)
 
 
 def render_gerbers(
