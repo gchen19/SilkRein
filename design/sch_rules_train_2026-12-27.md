@@ -4,7 +4,7 @@ Question from the owner: the schematic path is moving from the motif solver (`sc
 What should happen to the `sch_gd` gate train?
 
 Measured on `main` at `89567455` with KiCad 10.0.9. Tools and rows: [`experiments/rules_train/`](../experiments/rules_train/README.md).
-**The definition in section 4 is a draft. No train, CI job or product file was changed.**
+**The definition in section 4 is a draft. No train or product file was changed; the one CI change is the fix of section 3.**
 
 ## 1. Answer
 
@@ -54,10 +54,12 @@ matching, and most tests import the package, not the module that changed. Replay
 | #808 | 35 |
 | #771 | the full suite |
 
-So big changes are covered and small ones are not. The full suite runs after the merge.
+So big changes are covered and small ones are not. One module at a time it is worse: of the 44 test files that name the engine, the
+matching finds 2 for the median module of `rule_layout/`. The full suite runs after the merge.
 
-Two ways to close it: add the four paths to the pattern (the full suite, about 11.5 runner-hours), or always select the 35 files
-for them (10.5 minutes on 4 cores, all green today). I would take the second.
+Two ways to close it: add the paths to the pattern (the full suite, about 11.5 runner-hours), or always select the engine's own tests
+for them (the 35 files take 10.5 minutes on 4 cores, all green today). **The owner took the second; it is #1007**, and it selects every test file that
+names the engine or checks that the engine drew the sheet.
 
 The independent rule checker has a similar gap: its own 179 tests run in no CI lane (4 seconds, all green today).
 
@@ -186,7 +188,7 @@ what got worse, so it can check the scoreboard:
 
 ## 7. Proposed steps
 
-1. **Now:** close the hole of section 3, and reword the train rule in `CLAUDE.md` and `CONTRIBUTING.md` by path.
+1. **Now:** close the hole of section 3 (#1007, done on this branch), and reword the train rule in `CLAUDE.md` and `CONTRIBUTING.md` by path.
 2. **Report only:** each pull request on a "rules train" path pastes `report.py compare`. #808, #881, #932 and #975 already drew these circuits before and
    after by hand; for a small fix such as #934 it is 15 minutes of new work.
 3. **After the owner's vote:** make it block on a wrong netlist, a crash, a new fallback, a new ERC error, a must-rule newly missed, a sheet that turns
