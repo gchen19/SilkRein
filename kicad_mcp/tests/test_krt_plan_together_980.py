@@ -13,6 +13,7 @@ The probe's own switch is pinned in ``test_diagnose_routability``.
 """
 from __future__ import annotations
 
+import io
 import json
 import re
 import sys
@@ -21,7 +22,12 @@ import pytest
 from silkrein.route import intent_krt as ik
 from silkrein.route.autorouter import engines
 from silkrein.route.autorouter import routability_summary as rs
-from silkrein.route.autorouter.krt_run import describe_progress, krt_progress, run_streamed
+from silkrein.route.autorouter.krt_run import (
+    _Watcher,
+    describe_progress,
+    krt_progress,
+    run_streamed,
+)
 from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend
 from silkrein.route.intent import validate_intent
 
@@ -134,6 +140,20 @@ def test_a_run_still_planning_is_stopped_sooner(tmp_path, line, stopped_at):
     run = run_streamed([sys.executable, str(tmp_path / "stub.py"), line], pcb_out=out,
                        cwd=str(tmp_path), timeout_s=4.0, stop_after_s=3.0)
     assert stopped_at <= run.stop_requested_s < stopped_at + 0.9 and not run.timed_out
+    assert run.stop_due_s == stopped_at             # the due time reported is the one used
+
+
+def test_a_plan_of_no_time_is_over_at_the_first_net(tmp_path):
+    """A plan that rounds to 0.0 s: the main pass after it is not planning, and not taken for it."""
+    watch = _Watcher(tmp_path / "log", tmp_path / "b.kicad_pcb", tmp_path / "c", 0.25,
+                     tmp_path / "stop", stop_at_s=30.0, budget_s=40.0)
+    watch.scan(io.StringIO("  plan round 1: 2 route(s) found, 0 shared cell(s), 0.0 s\n"))
+    assert watch._plan_lead() == 10.0
+    watch.scan(io.StringIO("[1/2] Routing A (id=1)\n"))
+    assert watch.plan_s == 0.0 and watch._plan_lead() == 0.0
+    watch.t0 -= 5.0                                 # five seconds of main pass later
+    watch.scan(io.StringIO("[2/2] Routing B (id=2)\n"))
+    assert watch.plan_s == 0.0
 
 
 # --- the nets the plan narrows ------------------------------------------------
