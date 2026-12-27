@@ -242,6 +242,10 @@ From the repository root, with KiCad 10 installed. `corpus.py` fetches the proje
 `manifest.json`; `run.py` refuses a scorer whose hash differs from `scorer.lock.json`, and an output
 folder that already holds one of its builds. Each script's docstring gives its arguments.
 
+`test_data/builds.json` holds the 26 builds behind these results, reduced by `reduce_builds.py` to the
+counts, stages, times and refusals that `collect.py` reads; `test_harness.py` checks that they still give
+`results.json`. The redrawn circuits are not in it: `corpus.py` and `run.py` make them again.
+
 Two faults of the harness were corrected after these results: a build whose process died was left out
 of `results.json`, and a second run into the same folder could read back the first one's files. Neither
 affected the results here: all 26 builds have their record, and collecting them again with the
