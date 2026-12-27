@@ -102,7 +102,8 @@ def _git_apply(tree: Path, patch: Path, *flags: str) -> str | None:
     and still exit 0."""
     env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(tree.resolve().parent)}
     p = subprocess.run(["git", "apply", *flags, str(patch)], cwd=tree, env=env,
-                       capture_output=True, text=True, timeout=120, check=False)
+                       stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                       timeout=120, check=False)
     return None if p.returncode == 0 else (p.stderr or p.stdout).strip()
 
 
@@ -133,7 +134,8 @@ def _committed(tree: Path, names: list[str]) -> set[str]:
     if dirty is None:
         return set()
     p = subprocess.run(["git", "ls-files", "-z", "--", *names], cwd=tree,
-                       capture_output=True, text=True, timeout=60, check=False)
+                       stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                       timeout=60, check=False)
     return set(p.stdout.split("\0")) & set(names) - set(dirty)
 
 
@@ -161,7 +163,8 @@ def _uncommitted(tree: Path, names: list[str]) -> list[str] | None:
     """Those of ``names`` that differ from this checkout's own commit, or ``None`` when
     the tree is no checkout of its own (a release archive)."""
     def git(*args: str) -> subprocess.CompletedProcess:
-        return subprocess.run(["git", *args], cwd=tree, capture_output=True, text=True,
+        return subprocess.run(["git", *args], cwd=tree,
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True,
                               timeout=60, check=False)
     top = git("rev-parse", "--show-toplevel")
     if top.returncode != 0 or Path(top.stdout.strip()).resolve() != tree.resolve():
@@ -333,7 +336,8 @@ def _slug(subject: str) -> str:
 def commit_each(clone: Path, root: Path = HERE) -> list[str]:
     """One commit per patch on a clean clone, ready to be rebased onto a new version."""
     def git(*args: str) -> None:
-        subprocess.run(["git", *args], cwd=clone, capture_output=True, text=True,
+        subprocess.run(["git", *args], cwd=clone,
+                       stdin=subprocess.DEVNULL, capture_output=True, text=True,
                        timeout=120, check=True)
     patches = series(tree_version(clone), root)
     names = _touched(patches)
@@ -351,7 +355,8 @@ def export(clone: Path, base: str, out: Path) -> list[Path]:
     """Write each commit of ``base..HEAD`` in ``clone`` as one patch file: its message,
     without trailer lines, then its diff. Replaces the ``*.patch`` files in ``out``."""
     def git(*args: str) -> str:
-        return subprocess.run(["git", *args], cwd=clone, capture_output=True, text=True,
+        return subprocess.run(["git", *args], cwd=clone,
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True,
                               timeout=120, check=True).stdout
     commits = git("rev-list", "--reverse", f"{base}..HEAD").split()
     if STAMP in git("log", "--format=", "--name-only", f"{base}..HEAD").split():
