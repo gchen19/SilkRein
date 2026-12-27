@@ -206,6 +206,54 @@ def test_escape_keeps_the_whole_clearance(krt, tmp_path):
     assert got["far"][1] is True
 
 
+#: A via with a 0.05 mm ring, 0.15 mm copper clearance and 0.25 mm to a hole.
+_THIN_RING = """
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import krt_adapter as krt
+import plane_escape as pe
+krt.need()
+from kicad_parser import Pad
+
+LAYERS, CLEAR, GAP = ["F.Cu", "B.Cu"], 0.15, 0.25
+def pad(at, side, drill=0.0, net=7):
+    return Pad(component_ref="J1", pad_number="1", global_x=at, global_y=0.0, local_x=0.0,
+               local_y=0.0, size_x=side, size_y=side, shape="circle" if drill else "rect",
+               layers=["*.Cu"] if drill else ["F.Cu"], net_id=net, net_name="N", drill=drill)
+def via(x, net=3):
+    return krt.Via(x=x, y=0.0, size=0.25, drill=0.15, layers=LAYERS, net_id=net)
+def track(x, net):
+    return krt.Segment(start_x=x, start_y=-1.0, end_x=x, end_y=1.0, width=0.15,
+                       layer="F.Cu", net_id=net)
+mine = via(0.0)
+def both(pads=(), vias=(), segs=()):
+    return [pe._via_clean(mine, CLEAR, 0.25, LAYERS, pads, vias, segs),
+            pe._holes_clean(mine, GAP, LAYERS, pads, vias, segs)]
+def stub(pads=(), vias=()):
+    return [pe._stub_clean(track(0.0, 3), CLEAR, LAYERS, pads, vias, []),
+            pe._stub_clears_holes(track(0.0, 3), GAP, pads, vias)]
+print(json.dumps({
+    "pad": [both([pad(d + 0.5, 1.0)]) for d in (0.30, 0.33)],
+    "track": [both(segs=[track(d + 0.075, 7)]) for d in (0.30, 0.33)],
+    "via": [both(vias=[via(d, 7)]) for d in (0.42, 0.46)],
+    "hole": [both([pad(d, 1.0, 1.0)]) for d in (0.85, 0.88)],
+    "stub, via": [stub(vias=[via(d, 7)]) for d in (0.36, 0.41)],
+    "stub, hole": [stub([pad(d, 1.0, 1.0)]) for d in (0.78, 0.83)],
+    "own net": [[True, pe._holes_clean(mine, GAP, LAYERS, [pad(0.3, 1.0, net=3)],
+                                       [via(0.3)], [track(0.1, 3)])]] * 2}))
+"""
+
+
+def test_the_escape_keeps_holes_and_copper_apart(krt, tmp_path):
+    """Around a narrow ring KiCad's hole clearance asks for more than the copper's."""
+    probe = tmp_path / "probe.py"
+    probe.write_text(_THIN_RING)
+    got = json.loads(_python(krt, probe, FOLDER).splitlines()[-1])
+    assert got.pop("own net") == [[True, True]] * 2
+    # In each case the copper is far enough both times, and the hole only the second.
+    assert got == {k: [[True, False], [True, True]] for k in got}
+
+
 #: A GND pad on the front with GND poured on the back, and 10 x 10 mm of another
 #: net's copper in between: the centre and the outline are far from the pad.
 _SW_PAD = """

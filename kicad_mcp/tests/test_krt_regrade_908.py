@@ -20,6 +20,7 @@ import re
 from pathlib import Path
 
 import pytest
+from silkrein.route.autorouter.routability_regrade import shipped_stats
 
 from kicad_mcp.autorouter import routability as r
 from kicad_mcp.autorouter.routability import diagnose_routability
@@ -331,6 +332,14 @@ def test_a_rejected_run_says_the_input_board_ships():
     # an accepted run, and a gate line of an earlier run in the same log, say nothing
     assert "shipped" not in r._reconciled_summary("\n".join([MAIN, _gate("accept")]))
     assert "shipped" not in r._reconciled_summary("\n".join([MAIN, _gate("reject"), MAIN]))
+
+
+def test_the_stats_of_a_rejected_run_name_no_routed_net():
+    """An agent reads ``routed_single`` as copper on the board that it got."""
+    stats = shipped_stats(r._reconciled_summary("\n".join([MAIN, _gate("reject")])))
+    assert stats["routed_single"] == []
+    assert stats["attempt_routed_single"] == ["A", "B", "C"]
+    assert shipped_stats(r._reconciled_summary(MAIN)) == shipped_stats(None) == {}
 
 
 def test_a_rescue_inside_the_finalize_is_kept():

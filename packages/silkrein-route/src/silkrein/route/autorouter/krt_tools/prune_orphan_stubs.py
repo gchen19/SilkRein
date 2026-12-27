@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import re
 import sys
 from collections import defaultdict
 
@@ -200,17 +201,20 @@ def prune_safe_for_net(net_id, segments, vias, pads, zones,
 # --------------------------------------------------------------------------- #
 # removing them from the file
 # --------------------------------------------------------------------------- #
+# A quoted text is one token: a bracket in a net name is no bracket of the file.
+_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[()]')
+_SEGMENT = re.compile(r'"(?:[^"\\]|\\.)*"|\(segment\b')
+
+
 def _block_end(text: str, start: int) -> int:
     """The index just after the ``(...)`` block that starts at ``start``."""
     depth = 0
-    for k in range(start, len(text)):
-        if text[k] == "(":
-            depth += 1
-        elif text[k] == ")":
-            depth -= 1
-            if depth == 0:
-                return k + 1
-    return len(text)
+    for m in _TOKEN.finditer(text, start):
+        depth += {"(": 1, ")": -1}.get(m.group(), 0)
+        if depth == 0:
+            return m.end()
+    message = f"the block at character {start} of the board is never closed"
+    raise ValueError(message)
 
 
 def _block_uuid(block: str) -> str | None:
@@ -226,7 +230,10 @@ def remove_segments_by_uuid(text: str, uuids: set[str]) -> tuple[str, int]:
         return text, 0
     out: list[str] = []
     i = removed = 0
-    while (j := text.find("(segment", i)) != -1:
+    for m in _SEGMENT.finditer(text):
+        if m.group() != "(segment":
+            continue
+        j = m.start()
         end = _block_end(text, j)
         if _block_uuid(text[j:end]) in uuids:
             removed += 1

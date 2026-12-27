@@ -32,7 +32,7 @@ import math
 import shutil
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import krt_adapter as krt
 from copper_geometry import board_rules, point_in_polygon
@@ -48,6 +48,7 @@ NEIGHBOR_RADIUS = 3.0     # copper further away than this is not checked (mm)
 # (SR-2313).
 PLACE_MARGIN = 0.0
 HOLE_TO_HOLE = 0.25       # between two holes, when the board asks for no more (mm)
+HOLE_TO_COPPER = 0.25     # KiCad's own, for a board that states none (mm)
 
 #: What an escape uses of KRT, for a caller that wants to check before it starts.
 KRT_NAMES = (
@@ -121,7 +122,7 @@ def _in_foreign_shape(cand, all_segments) -> bool:
 
 def _via_clean(cand, clearance: float, h2h: float, routing_layers,
                other_pads, all_vias, all_segments) -> bool:
-    """Whether the via ``cand`` breaks no clearance.
+    """Whether the via ``cand`` breaks no clearance; for its hole see :func:`_holes_clean`.
 
     Copper of other nets counts, copper of all vias (two vias of one net may not
     overlap either), and every drilled hole."""
@@ -153,6 +154,49 @@ def _via_clean(cand, clearance: float, h2h: float, routing_layers,
         <= max(seg.start_x, seg.end_x) + NEIGHBOR_RADIUS
         and min(seg.start_y, seg.end_y) - NEIGHBOR_RADIUS <= vy
         <= max(seg.start_y, seg.end_y) + NEIGHBOR_RADIUS)
+
+
+def _holes_clean(cand, gap: float, routing_layers, other_pads, all_vias,
+                 all_segments) -> bool:
+    """Whether ``gap`` is kept between the hole of the via ``cand`` and the copper of
+    other nets, and between its copper and their holes. Around a narrow ring that asks
+    for more than the copper clearance does."""
+    strict = {"clearance_margin": PLACE_MARGIN}
+    hole, disk = replace(cand, size=cand.drill), replace(cand, drill=cand.size)
+    for pad in other_pads:
+        reach = NEIGHBOR_RADIUS + _pad_reach(pad)
+        if (pad.net_id == cand.net_id or abs(pad.global_x - cand.x) > reach
+                or abs(pad.global_y - cand.y) > reach):
+            continue
+        if krt.check_pad_via_overlap(pad, hole, gap, routing_layers, **strict)[0] or (
+                pad.drill and pad.drill > 0
+                and krt.check_pad_drill_via_overlap(pad, disk, gap, **strict)[0]):
+            return False
+    return not any(
+        krt.check_via_drill_overlap(replace(v, drill=v.size), cand, gap, **strict)[0]
+        or krt.check_via_drill_overlap(v, disk, gap, **strict)[0]
+        for v in all_vias if v.net_id != cand.net_id) and not any(
+        krt.check_via_segment_overlap(hole, seg, gap, **strict)[0]
+        for seg in all_segments if seg.net_id != cand.net_id)
+
+
+def _stub_clears_holes(stub, gap: float, other_pads, all_vias) -> bool:
+    """Whether the track ``stub`` keeps ``gap`` from the holes of other nets."""
+    strict = {"clearance_margin": PLACE_MARGIN}
+    if any(krt.check_via_segment_overlap(replace(v, size=v.drill), stub, gap, **strict)[0]
+           for v in all_vias if v.net_id != stub.net_id):
+        return False
+    # KRT measures a drilled pad, slots too, against a round hole: here the track's
+    # own width, moved along it.
+    dx, dy = stub.end_x - stub.start_x, stub.end_y - stub.start_y
+    n = max(1, math.ceil(math.hypot(dx, dy) / (GRID / 2.0)))
+    disks = [krt.Via(x=stub.start_x + dx * i / n, y=stub.start_y + dy * i / n,
+                     size=stub.width, drill=stub.width, layers=["F.Cu", "B.Cu"],
+                     net_id=stub.net_id) for i in range(n + 1)]
+    return not any(krt.check_pad_drill_via_overlap(pad, disk, gap, **strict)[0]
+                   for pad in other_pads
+                   if pad.net_id != stub.net_id and pad.drill and pad.drill > 0
+                   for disk in disks)
 
 
 def _stub_clean(stub, clearance: float, routing_layers,
@@ -235,6 +279,7 @@ class _Escape:
     h2h: float
     layers: list
     pads: list
+    hole_gap: float = HOLE_TO_COPPER     # between a hole and the copper of other nets
 
     def __post_init__(self) -> None:
         self.new_vias: list[dict] = []
@@ -248,7 +293,8 @@ class _Escape:
         via = krt.Via(x=x, y=y, size=self.size, drill=self.drill,
                       layers=["F.Cu", "B.Cu"], net_id=net_id)
         ok = _via_clean(via, self.clearance, self.h2h, self.layers, self.pads,
-                        self.pcb.vias, self.pcb.segments)
+                        self.pcb.vias, self.pcb.segments) and _holes_clean(
+            via, self.hole_gap, self.layers, self.pads, self.pcb.vias, self.pcb.segments)
         return via if ok else None
 
     def via_in_pad(self, pad, fp, zones, net_id: int):
@@ -297,7 +343,9 @@ class _Escape:
             return None
         segs = _segments(track)
         if not all(_stub_clean(s, self.clearance, self.layers, self.pads,
-                               self.pcb.vias, self.pcb.segments) for s in segs):
+                               self.pcb.vias, self.pcb.segments)
+                   and _stub_clears_holes(s, self.hole_gap, self.pads, self.pcb.vias)
+                   for s in segs):
             return None
         return track
 
@@ -356,15 +404,17 @@ def escape_planes_inplace(pcb_data, *, track_width: float, clearance: float,
                         "plane_nets": []}
 
     layers = [layer for layer in pcb_data.board_info.copper_layers if layer.endswith(".Cu")]
+    board_path = board_path or getattr(pcb_data, "source_path", None) or None
     if plane_via_size is None or plane_via_drill is None:
-        size, drill = plane_via_for_board(
-            len(layers), board_path or getattr(pcb_data, "source_path", None) or None)
+        size, drill = plane_via_for_board(len(layers), board_path)
         plane_via_size = plane_via_size or size
         plane_via_drill = plane_via_drill or drill
     run = _Escape(
         pcb=pcb_data, size=plane_via_size, drill=plane_via_drill, clearance=clearance,
         h2h=hole_to_hole_clearance, layers=layers,
         pads=[p for fp in pcb_data.footprints.values() for p in fp.pads],
+        hole_gap=(board_rules(board_path) if board_path else {}).get(
+            "min_hole_clearance", HOLE_TO_COPPER),
         config=krt.GridRouteConfig(
             track_width=track_width, clearance=clearance, via_size=plane_via_size,
             via_drill=plane_via_drill, grid_step=grid_step,

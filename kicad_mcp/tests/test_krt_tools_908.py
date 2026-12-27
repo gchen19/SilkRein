@@ -298,6 +298,27 @@ def test_board_rules(geo, tmp_path, text, rules):
     assert all(math.isfinite(v) for v in got.values())
 
 
+# --- removing tracks from the file ---------------------------------------------
+
+def test_a_bracket_in_a_net_name_ends_no_block(monkeypatch):
+    """A net named ``SENSE(`` took the rest of the board with its stub."""
+    monkeypatch.syspath_prepend(str(FOLDER))
+    spec = importlib.util.spec_from_file_location("prune_908", FOLDER / "prune_orphan_stubs.py")
+    prune = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(prune)
+
+    def seg(net, uid):
+        return f'\t(segment (width 0.2) (net "{net}")\n\t\t(uuid "{uid}"))\n'
+    note = '\t(gr_text "a (segment \\" of (text" (uuid "t"))\n'
+    head, tail = '(kicad_pcb\n' + note, '\t(via (uuid "v"))\n)\n'
+    a, b, c = seg("SENSE(", "a"), seg("B)", "b"), seg("C", "c")
+    for gone, kept in (({"a"}, b + c), ({"b"}, a + c), ({"a", "c"}, b)):
+        assert prune.remove_segments_by_uuid(head + a + b + c + tail, gone) == (
+            head + kept + tail, len(gone))
+    with pytest.raises(ValueError, match="never closed"):
+        prune.remove_segments_by_uuid(head + '(segment (net "X") (uuid "a")', {"a"})
+
+
 # --- packaging ---------------------------------------------------------------
 
 #: Written out in full: a change to one of these files picks its tests by this name

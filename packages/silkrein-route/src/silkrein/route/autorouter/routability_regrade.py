@@ -85,8 +85,13 @@ def apply_closing_records(tally: dict, closing: dict[str, dict],
 
 
 def shipped_stats(summary: dict | None) -> dict:
-    """``shipped`` / ``shipped_note`` for a result's stats; empty for a kept board."""
-    return {k: v for k, v in (summary or {}).items() if k in ("shipped", "shipped_note")}
+    """What a result's stats say of a board KRT rejected; empty for a kept one. The nets of
+    the attempt are not on the board that ships, so ``routed_single`` does not name them."""
+    summary = summary or {}
+    if "shipped" not in summary:
+        return {}
+    return {"shipped": summary["shipped"], "shipped_note": summary.get("shipped_note"),
+            "routed_single": [], "attempt_routed_single": summary.get("routed_single") or []}
 
 
 def _apply_shipped_rules(tally: dict, record: dict) -> dict:
