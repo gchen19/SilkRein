@@ -120,11 +120,17 @@ def test_export_refuses_a_commit_that_holds_the_stamp(krt, tmp_path):
         kp.export(tree, "v1.0", tmp_path / "out")
 
 
+def _own_path() -> dict[str, str]:
+    """For a fresh Python: a checkout's packages are not installed, ``kicad_mcp`` finds them."""
+    return {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, sys.path))}
+
+
 def test_the_module_runs_with_dash_m(krt):
     tree, _root = krt
     out = subprocess.run(
         [sys.executable, "-m", "silkrein.route.autorouter.krt_patches", "status", str(tree)],
-        capture_output=True, text=True, check=False)
+        capture_output=True, text=True, check=False,
+        env=_own_path())
     assert '"version": "1.0"' in out.stdout, out.stderr
 
 
@@ -162,7 +168,8 @@ def test_two_applies_at_once_leave_the_patched_tree(krt):
     code = (f"from silkrein.route.autorouter import krt_patches as kp; from pathlib import Path;"
             f"kp.apply(Path({str(tree)!r}), Path({str(root)!r}))")
     for _ in range(3):
-        runs = [subprocess.Popen([sys.executable, "-c", code]) for _ in range(3)]
+        runs = [subprocess.Popen([sys.executable, "-c", code], env=_own_path())
+                for _ in range(3)]
         assert [r.wait() for r in runs] == [0, 0, 0]
         assert kp.status(tree, root)["state"] == kp.APPLIED
         assert (tree / "a.py").read_text() == _body("ONE", "THREE")
