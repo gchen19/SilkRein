@@ -103,6 +103,8 @@ def test_a_sheet_that_was_not_scored_is_not_a_legibility_pass(monkeypatch, tmp_p
     ({}, {"spice": {"by": " ", "reason": "b"}}, "who gives it and why"),
     ({}, {"drc": {"by": "A", "reason": "b"}}, "drc cannot be waived"),
     ({}, {"erc": {"by": "A", "reason": "b"}}, "erc cannot be waived"),
+    ({"connector_protection": {"waivers": {"J1.A5": "bench use"}}}, {},
+     '{"J1.A5": {"by": "<name>", "reason": "<why>"}}'),
 ])
 def test_an_input_or_waiver_that_cannot_be_used_is_refused(inputs, waivers, said):
     got = dr.run(dr.Review(None, None, inputs=inputs, waivers=waivers))
@@ -280,7 +282,7 @@ def test_a_connector_nobody_declared_internal_is_not_assessed(tmp_path):
     row = rows.connector_protection(_on_graph(tmp_path))
     assert (row["status"], row["findings"], row["unassessed"]) == ("findings", 1, 1)
     assert row["worst"][0]["ref"] == "J1"
-    waived = {"waivers": {"J1.*": "bench use"}}
+    waived = {"waivers": {"J1.*": {"by": "A", "reason": "bench use"}}}
     part = rows.connector_protection(_on_graph(tmp_path, connector_protection=waived))
     assert part["status"] == "partly_assessed"
     assert part["unassessed_reasons"][0]["of"] == ["J2"]
@@ -351,7 +353,8 @@ def _inputs(project):
         "spice": {"benches": [{
             "source": str(project / "load.cir"), "analysis": {"kind": "op"}, "probes": ["out"],
             "limits": [{"probe": "out", "at_least": 4.9, "at_most": 5.0}]}]},
-        "connector_protection": {"external": ["J1"], "waivers": {"J1.*": "bench supply only"}},
+        "connector_protection": {"external": ["J1"], "waivers": {
+            "J1.*": {"by": "Reviewer A", "reason": "bench supply only"}}},
     }
 
 
@@ -378,8 +381,8 @@ def test_a_clean_fully_supplied_project_passes(clean_project):
     assert got["verdict"] == "pass_with_waivers", {k: v for k, v in got.items() if k != "checks"}
     assert set(got["passed"]) == set(dr.CHECKS) - set(_NOTHING_THERE)
     assert got["waived"] == _NOTHING_THERE
-    assert [w["reason"] for w in got["waived_items"]["connector_protection"]] \
-        == ["bench supply only"]
+    assert [(w["by"], w["reason"]) for w in got["waived_items"]["connector_protection"]] \
+        == [("Reviewer A", "bench supply only")]
     assert len(json.dumps(got)) < 8000
 
     no_waiver = _review(clean_project, inputs=_inputs(clean_project))

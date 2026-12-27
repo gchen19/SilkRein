@@ -94,8 +94,9 @@ Give `render_schematic` and `render_pcb` different `--out_png` names: left out, 
 ## What does not work from a shell
 
 - `ipc_begin_batch`, `ipc_end_batch`, `ipc_batch_status`, `ipc_rollback_batch`: a batch lives in the
-  server that began it. The other `ipc_*` tools and `describe_net`, `describe_region`,
-  `find_footprints` and `board_summary` need the board open in KiCad, as they do through MCP.
+  server that began it. The other `ipc_*` tools need the board open in KiCad, as they do through
+  MCP. `describe_net`, `describe_region`, `find_footprints` and `board_summary` need it only when
+  they get no `--pcb_path`: with one they read that file.
 - `start_library_server`, `stop_library_server`: the library server ends with the process that started it.
 
 `build_status` and `stop_build` do work: run them in a second shell while `build_project` runs.

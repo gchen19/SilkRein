@@ -26,7 +26,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from silkrein.core.ignored_checks import ignored_fields
+from silkrein.core.ignored_checks import ignored_fields, with_verdict
 
 
 #: ERC violation types that mean two distinct declared nets became one.
@@ -76,7 +76,8 @@ def net_merge_violations(report: Any) -> list[dict]:
     return out
 
 
-def erc_completeness(report: Any, sch: Path | str | None = None) -> dict:
+def erc_completeness(report: Any, sch: Path | str | None = None,
+                     waivers: list[dict] | None = None) -> dict:
     """Summarize an ERC report under the promoted-severity rule.
 
     Returns::
@@ -93,6 +94,9 @@ def erc_completeness(report: Any, sch: Path | str | None = None) -> dict:
     ``project_ignored_checks`` / ``project_lowered_checks`` and ``reason`` are then
     in the result (``core.ignored_checks``). The second is read from the project
     beside ``sch``, the graded sheet; without ``sch`` it is not looked for.
+    A weakened check a named person accepted is in ``waived_checks`` instead. ``clean``
+    stays False, and ``verdict: "pass_with_waivers"`` says that nothing else is open.
+    ``waivers`` are those handed to a review now; the recorded ones are always read.
 
     Anything that is not a kicad-cli ERC report (``None`` from a run that failed,
     a dict with no ``sheets`` list) was not graded: ``clean`` is False, the counts
@@ -113,7 +117,7 @@ def erc_completeness(report: Any, sch: Path | str | None = None) -> dict:
     # A merge KiCad already called an error must not be counted twice.
     promoted = sum(1 for m in merges if m.get("kicad_severity") != "error")
     errors = kicad_errors + promoted
-    ignored = ignored_fields(report, sch)
+    ignored = with_verdict(ignored_fields(report, sch, waivers), failed=errors > 0)
     return {
         "errors": errors,
         "kicad_errors": kicad_errors,

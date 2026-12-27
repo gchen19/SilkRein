@@ -364,3 +364,6 @@ class BoardSpec:
     # #499: what the spec wrote as ``fab_profile`` when it was a fab's name
     # (``"jlcpcb"``) that resolved to the ``fab_profile`` key above.
     fab_profile_requested: str | None = None
+    # #968: a tolerance corner of the antenna gate that fails, or was not run, refuses the
+    # board. Recorded in the project file (``antenna_corners``); no byte of the board.
+    enforce_antenna_corners: bool = False

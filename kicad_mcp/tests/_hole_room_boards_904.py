@@ -13,7 +13,8 @@ from silkrein.authoring.project_file import ensure_project_file
 from silkrein.core.drc import run_drc, stage_design_rules
 
 JLC = ("jlcpcb_2layer", "jlcpcb_4layer")
-LAYERS = {"jlcpcb_2layer": 2, "jlcpcb_4layer": 4, "generic_2layer": 2, "oshpark_4layer": 4}
+LAYERS = {"jlcpcb_2layer": 2, "jlcpcb_4layer": 4, "generic_2layer": 2, "oshpark_4layer": 4,
+          "jlcpcb_hdi_6layer": 4}
 _IDS = {"F.Cu": 0, "B.Cu": 2, "In1.Cu": 4, "In2.Cu": 6}
 _UID = count(1)
 #: what a via too close to a pad can be reported as

@@ -76,10 +76,13 @@ def stackup_text_variables(board) -> dict | None:
 
 
 def project_text_variables(circuit) -> dict:
-    """Every record the project file carries: the stackup decision and what the nets
-    declare (#702). ``{}`` for a spec that makes neither."""
+    """Every record the project file carries: the stackup decision, what the nets declare
+    (#702) and whether the antenna's tolerance corners are required (#968). ``{}`` for a
+    spec that makes none."""
+    from silkrein.core.authoring import antenna_corners
     from silkrein.core.authoring.net_constraints import constraint_text_variables
-    return {**(stackup_text_variables(circuit.board) or {}), **constraint_text_variables(circuit)}
+    return {**(stackup_text_variables(circuit.board) or {}), **constraint_text_variables(circuit),
+            **antenna_corners.text_variables(circuit.board)}
 
 
 def board_impedance_table(pcb_path: Path | str) -> list[dict]:

@@ -50,9 +50,11 @@ def _stage(root: Path, subs: dict[Path, str], work: Path) -> Path:
 def oracles(root: Path, subs: dict[Path, str], touched: list[Path], lens: str,
             cli, work: Path) -> dict:
     """``{erc, net, score{sheet name: report}}`` for the project with ``subs``."""
+    from .authoring.sch.plain_crossing import drawn_by_rule
     from .schematic_inspect import score_schematic_report
     root = Path(root).resolve()
-    key = _key(root, subs, lens, tuple(p.name for p in touched))
+    by_rule = {p: drawn_by_rule(p) for p in touched}      # the copy has no locks (#966)
+    key = _key(root, subs, lens, tuple((p.name, by_rule[p]) for p in touched))
     if key in V._ORACLE_CACHE:
         return V._ORACLE_CACHE[key]
     work.mkdir(parents=True, exist_ok=True)
@@ -65,7 +67,8 @@ def oracles(root: Path, subs: dict[Path, str], touched: list[Path], lens: str,
         with V._SCORE_LOCK:
             for p in touched:
                 score[p.name] = score_schematic_report(
-                    str(work / p.resolve().relative_to(d.resolve())), lens=lens)
+                    str(work / p.resolve().relative_to(d.resolve())), lens=lens,
+                    by_rule=by_rule[p])
         out = {"erc": erc_f.result().report, "net": net_f.result(), "score": score}
     if out["erc"] is not None and out["net"] is not None:
         if len(V._ORACLE_CACHE) >= V._ORACLE_CACHE_MAX:

@@ -17,6 +17,7 @@ from silkrein.server import instructions, review_entry
 from silkrein.server.tools import core
 
 BY = {"by": "Reviewer A", "reason": "no analog part"}
+PIN = {"by": "Reviewer A", "reason": "bench use only"}
 
 
 def _stub(monkeypatch, **got):
@@ -84,39 +85,53 @@ def _pin_review(monkeypatch, tmp_path, props=None, waivers=None, **stubs):
 
 
 @pytest.mark.parametrize(("props", "waivers", "source"), [
-    (None, {"J1.A5": "bench use only"}, "inputs.connector_protection.waivers"),
-    ({"ESD_Waiver": "A5=bench use only"}, None, "ESD_Waiver property of J1"),
+    (None, {"J1.A5": PIN}, "inputs.connector_protection.waivers"),
+    ({"ESD_Waiver": "A5=bench use only | by Reviewer A"}, None, "ESD_Waiver property of J1"),
 ])
 def test_a_waived_connector_pin_is_no_plain_pass(monkeypatch, tmp_path, props, waivers, source):
     assert _pin_review(monkeypatch, tmp_path)["verdict"] == "findings"
     got = _pin_review(monkeypatch, tmp_path, props, waivers)
     assert got["verdict"] == "pass_with_waivers"
     assert got["waived_items"] == {"connector_protection": [
-        {"of": ["J1.A5"], "count": 1, "reason": "bench use only", "source": source}]}
+        {"of": ["J1.A5"], "count": 1, **PIN, "source": source}]}
     assert "waived" not in got              # no row was
     row = got["checks"]["connector_protection"]
     assert (row["status"], row["waived_pins"]) == ("pass", 1)
     assert "waived_items" not in row        # said once
 
 
+def test_a_pin_waiver_with_no_name_is_refused_and_says_the_form(monkeypatch, tmp_path):
+    got = _pin_review(monkeypatch, tmp_path, waivers={"J1.A5": "bench use only"})
+    assert (got["ok"], '{"by": "<name>", "reason": "<why>"}' in got["reason"]) == (False, True)
+    got = _pin_review(monkeypatch, tmp_path, {"ESD_Waiver": "A5=bench use only"})
+    assert (got["verdict"], got.get("waived_items")) == ("findings", None)
+    refused = got["checks"]["connector_protection"]["refused_waivers"]
+    assert (refused[0]["entry"], "| by name" in refused[0]["detail"]) == ("A5=bench use only", True)
+
+
+def test_two_people_who_give_one_reason_are_two_entries():
+    got = table.items_by_reason([("J1.1", "A", "r", "s"), ("J1.2", "B", "r", "s")])
+    assert [(g["by"], g["count"]) for g in got] == [("A", 1), ("B", 1)]
+
+
 def test_a_pin_waiver_hides_no_gap_and_is_listed_all_the_same(monkeypatch, tmp_path):
-    got = _pin_review(monkeypatch, tmp_path, waivers={"J1.A5": "bench"},
+    got = _pin_review(monkeypatch, tmp_path, waivers={"J1.A5": PIN},
                       spice=table.na("no bench"))
     assert got["verdict"] == "incomplete"
     assert "connector_protection" in got["waived_items"]
 
 
 def test_a_pin_waiver_that_covered_nothing_was_not_relied_on(monkeypatch, tmp_path):
-    got = _pin_review(monkeypatch, tmp_path, waivers={"J1.A5": "bench", "J1.Z9": "no such pin"})
+    got = _pin_review(monkeypatch, tmp_path, waivers={"J1.A5": PIN, "J1.Z9": PIN})
     assert got["waived_items"]["connector_protection"][0]["of"] == ["J1.A5"]
     _stub(monkeypatch, connector_protection=table.row(0, waived_pins=0))
     assert dr.run(dr.Review(None, None))["verdict"] == "pass"
 
 
 def test_many_pin_waivers_stay_short_and_are_all_counted():
-    one = table.items_by_reason((f"J1.{i}", "same", "s") for i in range(40))
+    one = table.items_by_reason((f"J1.{i}", "A", "same", "s") for i in range(40))
     assert (len(one), one[0]["count"], len(one[0]["of"])) == (1, 40, 6)
-    many = table.items_by_reason((f"J1.{i}", f"why {i}", "s") for i in range(40))
+    many = table.items_by_reason((f"J1.{i}", "A", f"why {i}", "s") for i in range(40))
     assert sum(g["count"] for g in many) == 40
     assert len(many) == 7
 

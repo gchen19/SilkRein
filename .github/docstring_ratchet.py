@@ -87,7 +87,6 @@ OVER_BUDGET: dict[str, int] = {
     "generate_antenna_keepout": 2309,
     "openems_fit_crosstalk_model": 2257,
     "find_antennas": 2287,
-    "score_schematic": 2173,
     "check_mount_agreement": 2171,
     "check_derating_tool": 2051,
     "openems_plan_region_mesh": 2009,

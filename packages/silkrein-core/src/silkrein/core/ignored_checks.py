@@ -25,7 +25,9 @@ which are the ones kicad-cli read. What is expected is not named:
 
 What is left, somebody decided in this project. ``design_review``, ``verify`` and
 the fab package's DRC record all ask :func:`ignored_fields`, and give its answer
-under the same keys.
+under the same keys. A check a named person accepted (:mod:`silkrein.core.check_waivers`)
+moves from those three lists to ``waived_checks``, with who and why. A run with nothing else
+against it then reads ``pass_with_waivers``, never ``pass`` or ``clean``.
 """
 from __future__ import annotations
 
@@ -36,6 +38,7 @@ from typing import Any
 
 from silkrein.core.authoring.dru_build_rules import users_rules
 from silkrein.core.authoring.project_writer import IGNORED_DRC_RULES, IGNORED_ERC_RULES
+from silkrein.core.check_waivers import RULE, WAIVED, accepted, rule_hash
 
 # Both tables are what KiCad 10.0.9 writes into an empty ``{}`` project: the DRC half from
 # pcbnew's ``SaveProject``, the ERC half from eeschema's Save. A check in neither is a
@@ -79,12 +82,14 @@ _WARNING_CONSTRAINTS = {
     "text_thickness": ("text_thickness",),
     "via_dangling": ("via_dangling",),
 }
+#: What a run reads whose only gaps are checks a named person accepted.
+PASS_WITH_WAIVERS = "pass_with_waivers"
 #: The keys every result gives the three lists under, and all a result may carry.
 KEY = "project_ignored_checks"
 LOWERED = "project_lowered_checks"
 RULES = "project_weakening_rules"
 WEAKENED = (KEY, LOWERED, RULES)
-FIELDS = (*WEAKENED, "reason")
+FIELDS = (*WEAKENED, "reason", WAIVED, "verdict")
 #: checks named in the one-line reason; the list itself is never cut
 _NAMED = 3
 _TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[()]|[^\s()"]+')
@@ -150,10 +155,16 @@ def _is_an_error(constraint: str, given: dict) -> bool:
 def project_weakening_rules(pcb: Path | str) -> dict[str, str]:
     """``{rule name: "ignore" | "warning"}`` of the rules in the ``.kicad_dru`` beside
     ``pcb`` that turn an error down, but for those a build wrote."""
-    given, out = _severities(Path(pcb), "drc"), {}
+    return {name: severity for name, (severity, _hash) in _weakening(pcb).items()}
+
+
+def _weakening(pcb: Path | str) -> dict[str, tuple[str, str]]:
+    """``{rule name: (severity, hash of every rule of that name)}``."""
+    given, out, texts = _severities(Path(pcb), "drc"), {}, {}
     for node in _nodes(users_rules(pcb)):
         if node[:1] != ["rule"] or len(node) < 2:
             continue
+        texts.setdefault(str(node[1]), []).append(node)
         clauses = [n for n in node[2:] if isinstance(n, list) and len(n) > 1]
         severity = next((n[1] for n in reversed(clauses) if n[0] == "severity"), None)
         constraints = [n[1] for n in clauses if n[0] == "constraint"]
@@ -161,7 +172,7 @@ def project_weakening_rules(pcb: Path | str) -> dict[str, str]:
                 severity == "warning" and any(_is_an_error(c, given) for c in constraints))):
             name = str(node[1])
             out[name] = "ignore" if "ignore" in (severity, out.get(name)) else severity
-    return out
+    return {name: (severity, rule_hash(texts[name])) for name, severity in out.items()}
 
 
 def _named(names: list[str]) -> str:
@@ -185,22 +196,63 @@ def ignored_reason(checks: list[str], lowered: list[str] | None = None,
     return "; ".join(said)
 
 
-def ignored_fields(report: Any, design: Path | str | None = None) -> dict:
-    """Those of the three lists that are not empty, and a ``reason``; ``{}`` when all are.
-    ``design`` is the ``.kicad_sch`` or ``.kicad_pcb`` that was graded. Without it only
-    the switched-off checks can be named: the report does not hold the rest."""
-    lowered, rules = [], {}
+def ignored_fields(report: Any, design: Path | str | None = None,
+                   given: list[dict] | None = None) -> dict:
+    """Those of the three lists that are not empty, with a ``reason``, and ``waived_checks``:
+    the weakened checks a named person accepted, which are in none of the three. ``{}`` when
+    the project weakens nothing. ``design`` is the ``.kicad_sch`` or ``.kicad_pcb`` that was
+    graded. Without it only the switched-off checks can be named, and none is waived: the
+    report does not hold the rest. ``given``: waivers handed to this run
+    (:func:`silkrein.core.check_waivers.accepted`)."""
+    lowered, rules, kind = [], {}, "drc"
     if design is not None and isinstance(report, dict):
         kind = _kind(report)
         lowered = project_lowered_checks(design, kind)
-        rules = project_weakening_rules(design) if kind == "drc" else {}
+        rules = _weakening(design) if kind == "drc" else {}
     checks = project_ignored_checks(report)
-    found = {k: v for k, v in ((KEY, checks), (LOWERED, lowered), (RULES, rules)) if v}
-    return {**found, "reason": ignored_reason(checks, lowered, rules)} if found else {}
+    waived = accepted({
+        **{c: {"severity": "warning"} for c in lowered},
+        **{c: {"severity": "ignore"} for c in checks},
+        **{f"{RULE}{name}": {"severity": severity, "rule_hash": text}
+           for name, (severity, text) in rules.items()}}, design, kind, given)
+    names = {w["check"] for w in waived}
+    checks, lowered = ([c for c in found if c not in names] for found in (checks, lowered))
+    left = {name: severity for name, (severity, _hash) in rules.items()
+            if f"{RULE}{name}" not in names}
+    out: dict = {k: v for k, v in ((KEY, checks), (LOWERED, lowered), (RULES, left)) if v}
+    if out:
+        out["reason"] = ignored_reason(checks, lowered, left)
+    return {**out, WAIVED: waived} if waived else out
 
 
-def unclean_fields(report: Any, design: Path | str | None = None) -> dict:
-    """:func:`ignored_fields` with ``clean: False``, for a result whose own ``ok`` is only
-    the exit code of the run: a reader of ``ok`` finds the sibling that refuses it."""
-    fields = ignored_fields(report, design)
-    return {**fields, "clean": False} if fields else {}
+def graded(fields: dict, *, failed: bool) -> str:
+    """The verdict of a run that found something (``failed``) or not, whose project weakened
+    the checks ``fields`` (:func:`ignored_fields`) names."""
+    if failed:
+        return "fail"
+    if any(key in fields for key in WEAKENED):
+        return "incomplete"
+    return PASS_WITH_WAIVERS if WAIVED in fields else "pass"
+
+
+def drc_failed(report: dict) -> bool:
+    """Whether a DRC report holds an error, an open net or a parity error."""
+    rows = [*(report.get("violations") or ()), *(report.get("schematic_parity") or ())]
+    return bool(report.get("unconnected_items")
+                or any(v.get("severity") == "error" for v in rows))
+
+
+def with_verdict(fields: dict, *, failed: bool) -> dict:
+    """``fields``, with ``verdict: "pass_with_waivers"`` when that is what the run reads:
+    ``clean`` beside it is false, and no other key says that somebody accepted the gap."""
+    word = graded(fields, failed=failed)
+    return {**fields, "verdict": word} if word == PASS_WITH_WAIVERS else fields
+
+
+def unclean_fields(report: Any, design: Path | str | None = None,
+                   given: list[dict] | None = None) -> dict:
+    """:func:`ignored_fields` of a DRC run with ``clean: False``, for a result whose own
+    ``ok`` is only the exit code of the run: a reader of ``ok`` finds the sibling that refuses
+    it. When every weakened check was accepted and nothing was found, :func:`with_verdict`."""
+    fields = ignored_fields(report, design, given)
+    return {**with_verdict(fields, failed=drc_failed(report)), "clean": False} if fields else {}

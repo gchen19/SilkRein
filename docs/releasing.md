@@ -51,6 +51,11 @@ registry does not replace a version either.
 If the upload stops half way, re-run the failed jobs. Files PyPI already has are skipped,
 and the bundle goes last, so nobody can install a release whose packages are missing.
 
+If only the registry lacks the release, run the workflow
+[`MCP Registry`](../.github/workflows/registry.yml) on `main` with the tag:
+`gh workflow run registry.yml -f tag=vX.Y.Z`. Re-running the failed job repeats what the
+tag's own workflow did.
+
 ## One-time setup
 
 - **PyPI:** each of the eleven projects needs a trusted publisher, under *Manage >

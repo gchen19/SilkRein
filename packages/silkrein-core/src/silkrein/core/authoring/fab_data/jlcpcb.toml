@@ -596,6 +596,39 @@ design_default = 0.25
 unit = "mm"
 note = "KiCad's own default. JLCPCB publishes 0.2 mm between via holes (rigid) and 0.24 mm from a blind via (HDI)."
 
+# Through-hole parts and silkscreen of an HDI board: the rigid page's four figures, as
+# recorded above. None from the HDI page is recorded.
+[capabilities.advanced.min_pth_annular_ring_mm]
+published = 0.15
+unit = "mm"
+source = "rigid"
+quote = "1 oz: Recommended 0.20 mm or above; absolute minimum 0.15 mm"
+applies_to = "component holes, 1 oz, multilayer"
+options = [
+  { value = 0.20, applies_to = "recommended, 1 oz, multilayer" },
+  { value = 0.254, applies_to = "2 oz" },
+]
+
+[capabilities.advanced.min_pth_hole_to_track_mm]
+published = 0.28
+unit = "mm"
+source = "rigid"
+quote = "0.35mm is recommended, minimum 0.28mm"
+applies_to = "component holes"
+options = [{ value = 0.35, applies_to = "recommended" }]
+
+[capabilities.advanced.min_silk_text_height_mm]
+published = 1.0
+unit = "mm"
+source = "rigid"
+quote = "Characters height less than 40 mil(1.0mm) will be unidentifiable."
+
+[capabilities.advanced.min_silk_stroke_mm]
+published = 0.15
+unit = "mm"
+source = "rigid"
+quote = "Characters width less than 0.15mm will be unidentifiable."
+
 [capabilities.advanced.copper_weight_oz]
 published = 1.0
 unit = "oz"

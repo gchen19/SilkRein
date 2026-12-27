@@ -139,7 +139,9 @@ def test_an_item_with_no_size_is_not_passed_silently(tmp_path):
     scan = _scan(tmp_path, "jlcpcb_2layer", '(via (at 1 1) (size 0.6) (net 1))')
     assert scan["violations"] == []
     assert [n["count"] for n in scan["not_checked"] if n["rule"] == "track and via sizes"] == [1]
-    assert len(_scan(tmp_path, "jlcpcb_2layer", _via(0.6, 0.3))["not_checked"]) == 4
+    sized = _scan(tmp_path, "jlcpcb_2layer", _via(0.6, 0.3))["not_checked"]
+    assert [n["rule"] for n in sized] == ["clearance", "hole to hole", "hole clearance",
+                                          "pad annular ring", "silkscreen line width"]
 
 
 def test_the_testbed_board_still_passes_the_fab_it_was_made_for():

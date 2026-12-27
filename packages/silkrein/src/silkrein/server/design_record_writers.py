@@ -26,6 +26,8 @@ from pathlib import Path
 
 from silkrein.analysis import design_records as dr
 from silkrein.analysis.traceability import design_inputs, model
+from silkrein.core.check_waivers import WAIVED
+from silkrein.server import check_waiver_record
 from silkrein.server.design_record_hooks import (
     KEY,
     _build_entries,
@@ -35,6 +37,7 @@ from silkrein.server.design_record_hooks import (
     cleared,
     sheet_record,
 )
+from silkrein.server.design_review_table import check_waivers
 
 #: What ``start`` returns: result -> the ``design_records`` value, or None for nothing.
 Finish = Callable[[dict], "dict | None"]
@@ -150,10 +153,10 @@ class _Reports:
         return {p: (p.stat().st_mtime_ns, p.stat().st_size) for p in found}
 
     def entry(self, project: dr.Project, record: str, graded: list[Path], tool: str, *,
-              parity: bool = True) -> list[dict]:
+              parity: bool = True, waivers: list[dict] | None = None) -> list[dict]:
         """The entry for the report on ``graded[0]`` when the tool wrote one, else ``[]``.
         A report older than a file it graded grades something else by now: it is left as
-        the drift it is."""
+        the drift it is. ``waivers``: those given to a review, not on record before it."""
         report = graded[0].with_suffix(f".{record}.json").resolve()
         now = self._stamps().get(report)
         if now is None or now == self.was.get(report):
@@ -164,18 +167,19 @@ class _Reports:
             return []
         doc = json.loads(report.read_text(encoding="utf-8"))
         return [dr.entry(project, record, path=report, written_by=tool,
-                         outcome=_outcome(record, doc, graded[0], parity=parity),
+                         outcome=_outcome(record, doc, graded[0], parity=parity, waivers=waivers),
                          computed_from={"design": design})]
 
 
-def _outcome(record: str, doc: dict, design: Path, *, parity: bool) -> dict:
+def _outcome(record: str, doc: dict, design: Path, *, parity: bool,
+             waivers: list[dict] | None = None) -> dict:
     if record == "erc":
         from silkrein.core.erc_severity import erc_completeness
-        return _erc_outcome(erc_completeness(doc, design))
+        return _erc_outcome(erc_completeness(doc, design, waivers))
 
     class _Drc:
         report = doc
-    out = _drc_outcome(_Drc, design)
+    out = _drc_outcome(_Drc, design, waivers)
     return out if parity else {**out, "parity": None}      # not run: no count, not zero
 
 
@@ -312,7 +316,8 @@ def _fab_package(call: dict, tool: str) -> Finish | None:
         return [dr.entry(project, "fab_package", path=manifest, written_by=tool, outcome={
             "ok": bool(result.get("ok")), "errors": len(result.get("errors") or ()),
             "warnings": len(result.get("warnings") or ()),
-            "drc": (result.get("drc") or {}).get("verdict")},
+            "drc": (drc := result.get("drc") or {}).get("verdict"),
+            **{k: drc[k] for k in (WAIVED,) if k in drc}},
             computed_from={"design": design})]
     return _into(project, tool, entries)
 
@@ -324,8 +329,8 @@ def _design_review(call: dict, tool: str) -> Finish | None:
         return None
     path = project_file(call["project_path"])
     sch, pcb = _resolve_sch_pcb(path)
-    project = _open(dr.project_of(path))
     graded = [f for f in (pcb, sch) if f]
+    project = check_waiver_record.project_for(call, path, sch, pcb) or _open(dr.project_of(path))
     if project is None or not graded:
         return None
     basis: dict = {"design": _design(project, graded)}
@@ -340,11 +345,14 @@ def _design_review(call: dict, tool: str) -> Finish | None:
             "verdict": result["verdict"], "with_findings": result["with_findings"],
             "not_assessed": sorted(result["not_assessed"]),
             **{k: result[k] for k in ("partly_assessed", "waived", "waived_items") if k in result},
+            **check_waiver_record.accepted_checks(call, result, {"erc": sch, "drc": pcb}),
             "failed": result.get("failed", [])}, computed_from=basis)]
         if sch:
-            rows += reports.entry(project, "erc", [sch], tool)
+            rows += reports.entry(project, "erc", [sch], tool,
+                                  waivers=check_waivers(call["waivers"], "erc"))
         if pcb:
-            rows += reports.entry(project, "drc", graded, tool)
+            rows += reports.entry(project, "drc", graded, tool,
+                                  waivers=check_waivers(call["waivers"], "drc"))
         return rows
     return _into(project, tool, entries)
 
@@ -544,6 +552,7 @@ def _antenna_verdict(call: dict, tool: str) -> Finish | None:
             "antenna_ref": call["antenna_ref"], "passed": result.get("passed"),
             # false: one failed, which `passed` does not say; null: not all have a verdict
             **({"corners_passed": at["passed"]} if (at := result.get("corners")) else {}),
+            **({"corners_required": True} if result.get("corners_required") else {}),
             **({"bands": [{k: b[k] for k in ("band_hz", "passed")} for b in rows]}
                if (rows := result.get("bands")) else {})},
             computed_from={"design": design})]
@@ -591,7 +600,7 @@ def _pin_map(call: dict, tool: str) -> Finish | None:
 
 
 keeps_fab_package = keeps(_fab_package)
-keeps_design_review = keeps(_design_review)
+keeps_design_review = check_waiver_record.kept_or_refused(keeps(_design_review))
 keeps_antenna_rules = keeps(_antenna_keepout)
 keeps_constraints = keeps(_constraints)
 keeps_placement_plan = keeps(_placement_plan)
