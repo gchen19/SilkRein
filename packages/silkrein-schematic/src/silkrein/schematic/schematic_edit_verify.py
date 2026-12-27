@@ -283,8 +283,10 @@ def _oracle_key(sch: Path, text: str, lens: str) -> tuple:
 def _oracles(sch: Path, text: str, lens: str, cli, work: Path) -> dict:
     """ERC report, netlist and score for ``sch`` holding ``text`` — run in a
     copy of the project under ``work``, ERC and netlist concurrently."""
+    from .authoring.sch.plain_crossing import drawn_by_rule
     from .schematic_inspect import score_schematic_report
-    key = _oracle_key(sch, text, lens)
+    by_rule = drawn_by_rule(sch)          # the copy has no lock to say it (#966)
+    key = (*_oracle_key(sch, text, lens), by_rule)
     if key in _ORACLE_CACHE:
         return _ORACLE_CACHE[key]
     work.mkdir(parents=True, exist_ok=True)
@@ -296,7 +298,7 @@ def _oracles(sch: Path, text: str, lens: str, cli, work: Path) -> dict:
         erc_f = ex.submit(cli.erc, root, report_path=work / "erc.json")
         net_f = ex.submit(_netlist, cli, root, work)
         with _SCORE_LOCK:              # the scorer is in-process; keep it serial
-            score = score_schematic_report(str(target), lens=lens)
+            score = score_schematic_report(str(target), lens=lens, by_rule=by_rule)
         out = {"erc": erc_f.result().report, "net": net_f.result(), "score": score}
     if out["erc"] is not None and out["net"] is not None:
         if len(_ORACLE_CACHE) >= _ORACLE_CACHE_MAX:

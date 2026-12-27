@@ -311,7 +311,10 @@ part first. Both chose by price themselves. The tool now names the field that wa
   annotation-stack / pin-text-pile / glyph-pierce kinds, so a schematic can
   score "clean" there and still be one a reviewer rejects on sight. ERC-clean
   is not legible; this is the layer that says so. Optional `max_soft` caps
-  the soft tier where a scenario wants to ratchet it.
+  the soft tier where a scenario wants to ratchet it. On a sheet that the rule
+  layout drew (`drawn_by: rule` on the lock beside it), a plain crossing of two
+  wires, with nothing else drawn within 0.5 mm, is soft and not lethal (#966,
+  `authoring/sch/plain_crossing.py`); without the lock it stays lethal.
 - **L5_constraints** (P3) — what the prompt *demanded*, measured on the
   emitted `.kicad_pcb`: `max_envelope_mm` (orientation-agnostic — "fits in
   45x20" passes rotated), `max_width_mm`/`max_height_mm` when an axis really
