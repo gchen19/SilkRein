@@ -140,12 +140,15 @@ def worse(old: dict, new: dict) -> list[str]:
     was, now = graded(old)[0], graded(new)[0]
     if GRADES.index(now) > GRADES.index(was):
         out.append(f"grade {was} -> {now} ({', '.join(graded(new)[1])})")
-    if "limits" not in new or "limits" not in old:
+    if "limits" not in new:
         return out
+    # Before the next return: a sheet that was a fallback has nothing to compare with, and must be right.
     if new["netlist"] is not True:
         out.append("netlist is not the circuit's" if new["netlist"] is False else "netlist not checked")
-    if (new["erc_new"] or 0) > (old["erc_new"] or 0):
-        out.append(f"ERC errors {old['erc_new']} -> {new['erc_new']}")
+    if (new["erc_new"] or 0) > (old.get("erc_new") or 0):
+        out.append(f"ERC errors {old.get('erc_new')} -> {new['erc_new']}")
+    if "limits" not in old:
+        return out
     out += [f"{k} no longer measured" for k in ("limits", "erc_new")
             if new[k] is None and old[k] is not None]
     if old["limits"] and new["limits"]:

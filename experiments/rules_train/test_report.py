@@ -68,6 +68,13 @@ def test_a_better_sheet_is_not_to_be_explained():
     assert not _said(lambda r: r.update(copy.deepcopy(ROW)), back)["To"]
 
 
+@pytest.mark.parametrize("fault", [{"netlist": False}, {"netlist": None}, {"erc_new": 1}])
+def test_a_fallback_that_is_now_drawn_wrong_is_to_be_explained(fault):
+    back = {"id": "a", "parts": 5, "joined_pins": 60, "drawn_by": "fallback", "why": "x"}
+    said = _said(lambda r: r.update(copy.deepcopy(ROW) | fault), back)
+    assert (len(said["To"]), said["Better"]) == (1, [])
+
+
 def test_a_sheet_the_clock_cut_short_is_unresolved():
     said = _said(lambda r: (r.update(cut_short="deadline"), r["limits"].update(crossings=90)))
     assert not said["To"] and any(s.startswith("UNRESOLVED") for s in said[""])

@@ -11,7 +11,8 @@ Each circuit is drawn three times by the rule layout:
   itself reads them) and names KiCad made up keep theirs.
 
 A row gives, per variant: whether each part has the place and the turn of ``base``, the crossings,
-the rules missed, and how many nets the layout read as another class. ``order`` ought to change
+the rules missed, and how many nets the layout read as another class. ``declined`` stands in their place
+when the layout did not draw the circuit. ``order`` ought to change
 nothing. ``names`` shows how much of the drawing hangs on what a net is called.
 """
 from __future__ import annotations
@@ -82,12 +83,17 @@ def one(folder: Path) -> dict:
         classes = _classes(spec)
         renamed, table = _renamed(spec, classes)
         base = _draw(copy.deepcopy(spec))
+        if "declined" in base:  # nothing to compare the variants with
+            return row | base
         variants = {"order": (_shuffled(spec, random.Random(folder.name)), {})}
         if table:
             variants["names"] = (renamed, table)
         row |= {"names_swapped": len(table), "crossings": base["crossings"], "missed": base["missed"]}
         for kind, (changed, names) in variants.items():
             now, got = _classes(changed), _draw(changed)
+            if "declined" in got:
+                row[kind] = got
+                continue
             row[kind] = {"same_places": got.get("parts") == base["parts"],
                          "crossings": got.get("crossings"), "missed": got.get("missed"),
                          "cut_short": got.get("cut_short"),
