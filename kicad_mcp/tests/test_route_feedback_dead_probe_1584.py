@@ -195,11 +195,16 @@ def test_a_live_trial_that_improves_is_still_accepted(monkeypatch, boxed):
 
 # --- #143: the DRC guard ----------------------------------------------------
 
+def _errors(n: int | None) -> list[dict] | None:
+    return None if n is None else [{"type": "clearance", "severity": "error",
+                                    "description": f"error {i}"} for i in range(n)]
+
+
 @pytest.mark.parametrize("counts,accepted,rejected,said", [
     ([0, 3], False, True, None),            # the baseline was checked, every move adds errors
     ([None, 0, 3], False, True, None),      # asked again, the baseline was there after all
     ([0, None], False, False, "4 move(s) that improve"),        # not taken, and not blamed
-    ([None, None, 3], True, False, "the DRC guard did not run"),
+    ([None, None, 3], False, False, "the DRC guard did not run"),    # #953: so no move either
 ])
 def test_a_lost_drc_does_not_quietly_end_the_guard(monkeypatch, boxed, counts, accepted, rejected,
                                                    said):
@@ -211,8 +216,8 @@ def test_a_lost_drc_does_not_quietly_end_the_guard(monkeypatch, boxed, counts, a
         return _live(["SIG"] if len(asked) == 1 else [], 4, 3 if len(asked) == 1 else 4)
     monkeypatch.setattr(RF, "diagnose_routability", probe)
     left = list(counts)
-    monkeypatch.setattr(RF, "_hard_drc_count",
-                        lambda *_a: left.pop(0) if len(left) > 1 else left[0])
+    monkeypatch.setattr(RF, "_hard_drc",
+                        lambda *_a: _errors(left.pop(0) if len(left) > 1 else left[0]))
     res = refine_pcb_by_routability(pcb, circuit, max_iters=4)
     assert res.accepted is accepted and bool(res.drc_rejected) is rejected
     assert (res.reason or "").startswith(said or "") and bool(res.reason) is bool(said)
@@ -227,7 +232,7 @@ def test_moves_lost_to_kicad_do_not_read_as_no_better_move(monkeypatch, boxed):
         asked.append(1)
         return _live(["SIG"] if len(asked) == 1 else [], 4, 3 if len(asked) == 1 else 4)
     monkeypatch.setattr(RF, "diagnose_routability", probe)
-    monkeypatch.setattr(RF, "_hard_drc_count",
-                        lambda _c, _p, _w, tag: 0 if tag == "iter0" else None)
+    monkeypatch.setattr(RF, "_hard_drc",
+                        lambda _c, _p, _w, tag, *_a: [] if tag == "iter0" else None)
     res = refine_pcb_by_routability(pcb, circuit, max_iters=5000)
     assert not res.accepted and res.stopped_because == "drc_unchecked"
