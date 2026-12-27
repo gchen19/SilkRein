@@ -37,6 +37,11 @@ def check_connector_protection(
     ``protection_parts``: what was recognised and by what (role ``protection``,
     library, symbol, part number, description).
 
+    **A clamp counts only when it returns to ground**: its GND / VSS pin (or, where
+    the symbol names none, one of its pins) on a ground net; a pin on VBUS is not a
+    return. A GND pin that is open, on a test point only or on a rail is an
+    **error** in ``clamp_returns``; ``protection_parts[].return`` says which.
+
     **Clamp rating** (``clamp_ratings``, a row per clamp and net): working
     voltage (``ratings.voltage_v`` in the spec, a ``VRWM`` property, or a part
     number that states it) against the line's. ``below_line`` is an **error**
@@ -50,7 +55,7 @@ def check_connector_protection(
     ``unused_waivers``.
 
     Returns ``{ok, error_count, warning_count, ratings_unchecked, unprotected,
-    clamp_ratings, waived, no_victim, connectors, internal, ...}``.
+    clamp_returns, clamp_ratings, waived, no_victim, connectors, internal, ...}``.
     """
     from silkrein.analysis.analysis.connector_protection import (
         check_connector_protection as _check,

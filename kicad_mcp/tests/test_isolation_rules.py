@@ -230,11 +230,11 @@ def test_a_peak_stated_working_voltage_refuses_against_an_rms_table():
                          working_voltage_basis="peak")
 
 
-def test_a_barrier_stating_a_different_basis_is_warned_at_layer_2():
+def test_a_barrier_stating_a_different_basis_is_converted_at_layer_2():
     """``BarrierRating.working_voltage_v >= pair.working_voltage_v`` is only
     meaningful when both are measured the same way. SR-753's extractor pulls
     V_IORM (peak) off datasheets, so the cross-basis comparison is a real
-    shape, not a hypothetical."""
+    shape, not a hypothetical. 250 V peak does not cover 250 V r.m.s. (#864)."""
     from kicad_mcp.authoring.isolation import check_isolation_topology
     spec = _opto_spec()
     spec["parts"][2]["isolation_rating"]["working_voltage_basis"] = "peak"
@@ -242,9 +242,11 @@ def test_a_barrier_stating_a_different_basis_is_warned_at_layer_2():
     warn = [v for v in result["violations"]
             if v["type"] == "barrier_voltage_basis_mismatch"]
     assert len(warn) == 1
-    assert warn[0]["severity"] == "warning"      # not fatal: both are declared
+    assert warn[0]["severity"] == "warning"      # the shortfall is its own error
     assert warn[0]["bases"] == {"rating": "peak", "required": "rms"}
-    assert result["ok"] is True
+    assert result["ok"] is False
+    assert any(v["type"] == "barrier_under_rated" and v["short_of"] == ["working_voltage_v"]
+               for v in result["violations"])
 
 
 def test_datasheet_isolation_fields_have_a_home_in_the_schema():
