@@ -15,6 +15,7 @@ import math
 from pathlib import Path
 from typing import Optional
 
+from ..diff_pair_names import find_diff_pairs, no_pair_reason
 from .board_stackup import resolve_board_stackup
 from .mask_material import mask_warning_keys, mask_warning_messages
 from .mask_openings import BASIS_MIXED, mask_coverage, open_length_mm, section_keys
@@ -32,13 +33,6 @@ from .tline import (
     microstrip_eps_eff,
     propagation_delay_ps_per_mm,
 )
-
-# Differential polarity tokens, most-specific first (mirrors
-# annotate._POLARITY_SUBS so pair detection matches 12a's).
-_POLARITY_SUBS: list[tuple[str, str]] = [
-    ("D+", "D-"), ("DP", "DM"), ("_DP", "_DM"),
-    ("_P", "_N"), ("TX_P", "TX_N"), ("RX_P", "RX_N"),
-]
 
 
 def _net_geometry(tracks, net_id: int) -> Optional[dict]:
@@ -202,23 +196,6 @@ def _leg_eps_eff(geo: dict, width_mm: float, gap_mm: float | None) -> float:
         return _fallback_eps_eff(geo, width_mm)
 
 
-def find_diff_pairs(net_names: list[str]) -> list[tuple[str, str]]:
-    """Pair nets by differential polarity-token naming (D+/D-, _P/_N, …)."""
-    names = set(net_names)
-    paired: set[str] = set()
-    pairs: list[tuple[str, str]] = []
-    for pos, neg in _POLARITY_SUBS:
-        for name in sorted(names):
-            if name in paired or pos not in name:
-                continue
-            partner = name.replace(pos, neg)
-            if partner != name and partner in names and partner not in paired:
-                pairs.append((name, partner))
-                paired.add(name)
-                paired.add(partner)
-    return pairs
-
-
 def _group_verdict(spread_mm: float, skew_ps: float, tolerance_mm: float | None,
                    tolerance_ps: float | None, *, complete: bool) -> bool | None:
     """A group's ``matched``: ``None`` with no tolerance to judge it by, or
@@ -351,7 +328,8 @@ def analyze_length_match(
 
     groups_report: list[dict] = []
     not_checked: list[dict] = [] if groups else [
-        {"group": None, "why": "no group given and no differential pair recognised"}]
+        {"group": None, "why": no_pair_reason(
+            name_to_id, "no group given and no differential pair recognised")}]
     gaps, unknown = by_board_net("coplanar_gaps", coplanar_gaps, name_to_id)
     not_checked += unknown
     warnings += [n["why"] for n in unknown]

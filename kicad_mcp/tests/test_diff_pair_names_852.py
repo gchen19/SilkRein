@@ -1,0 +1,127 @@
+"""#852: one recogniser of differential pairs, and every caller asks it.
+
+The table is the issue's twenty spellings and the ones that ``main`` paired before. It is read
+one pair at a time and, more to the point, all at once: a rule that boils ``LVDS_TX_P`` and
+``LVDS_RX_P`` down to the same key passes the first test and loses a pair on a real board.
+"""
+from __future__ import annotations
+
+import importlib
+import re
+from pathlib import Path
+
+import pytest
+from silkrein.analysis.analysis.graph import NetGraph
+from silkrein.analysis.analysis.impedance import find_diff_pairs as impedance_pairs
+from silkrein.analysis.analysis.layout_rules_derive import _looks_like_usb
+from silkrein.core.analysis import length_match
+from silkrein.core.authoring.diff_pair_coupling import class_pairs
+from silkrein.core.diff_pair_names import (
+    find_diff_pairs,
+    half_pairs,
+    no_pair_reason,
+    unsure_pairs,
+)
+from silkrein.parts.symbols import banking
+
+#: The package has a function of this name in front of the module.
+annotate = importlib.import_module("silkrein.analysis.analysis.annotate")
+ROOT = Path(__file__).resolve().parents[2]
+
+PAIRS = [
+    # the issue's
+    ("USB_DP", "USB_DN"), ("DP", "DN"), ("ETH_TXP", "ETH_TXN"), ("TX0+", "TX0-"),
+    ("HDMI_D0+", "HDMI_D0-"), ("CANH", "CANL"), ("CAN_H", "CAN_L"),
+    ("LVDS_CLKP", "LVDS_CLKN"), ("RS485_A", "RS485_B"), ("PCIE_TX_DP", "PCIE_TX_DN"),
+    ("USB_DP_CONN", "USB_DN_CONN"), ("CLK_POS", "CLK_NEG"), ("/USB_DP", "/USB_DN"),
+    # paired before
+    ("USB2_DP", "USB2_DM"), ("USB2_DP_R", "USB2_DM_R"), ("USB2_DP_CONN", "USB2_DM_CONN"),
+    ("USB_D+", "USB_D-"), ("LVDS_TX_P", "LVDS_TX_N"), ("LVDS_RX_P", "LVDS_RX_N"),
+    ("TX_P_C", "TX_N_C"), ("Net-(U6-DP1)", "Net-(U6-DM1)"), ("Net-(J1-D+)", "Net-(J1-D-)"),
+    ("/MCU_D_P", "/MCU_D_N"),
+    # their neighbours: the other lane, the other direction, the other sheet, lower case
+    ("ETH_RXP", "ETH_RXN"), ("TX1+", "TX1-"), ("HDMI_D1+", "HDMI_D1-"),
+    ("MIPI_D0P", "MIPI_D0N"), ("MIPI_D1P", "MIPI_D1N"), ("FDCAN1_H", "FDCAN1_L"),
+    ("/io/CANH", "/io/CANL"), ("RXp", "RXn"), ("usb_dp", "usb_dm"),
+    ("RS485_1_A", "RS485_1_B"), ("MDI[0]+", "MDI[0]-"),
+]
+NOT_PAIRS = [
+    ("MOSI", "MISO"), ("EN_P", "EN_N"), ("U1_EN_P", "U1_EN_N"), ("BUS_A", "BUS_B"),
+    ("LVDS_TX_P", "LVDS_RX_N"), ("USB_DP", "USB_DN_CONN"), ("/a/USB_DP", "/b/USB_DN"),
+    ("BAT+", "BAT-"), ("C1+", "C1-"), ("+12", "-12"), ("VPOS", "VNEG"), ("VDDP", "VDDN"),
+    ("GATE_H", "GATE_L"), ("SCAN_H", "SCAN_L"), ("VIP", "VIN"),
+    ("IO1_P2", "IO1_N2"),
+]
+
+
+@pytest.mark.parametrize(("pos", "neg"), PAIRS)
+def test_a_spelling_is_a_pair_positive_leg_first(pos, neg):
+    assert find_diff_pairs([neg, "GND", pos]) == [(pos, neg)]
+
+
+@pytest.mark.parametrize(("a", "b"), NOT_PAIRS)
+def test_names_that_must_not_pair(a, b):
+    assert find_diff_pairs([a, b]) == []
+
+
+def test_all_of_them_on_one_board():
+    names = [n for pair in PAIRS for n in pair] + ["GND", "BAT+", "BAT-", "GATE_H", "GATE_L"]
+    assert find_diff_pairs(names) == sorted(PAIRS)
+    assert find_diff_pairs(reversed(names)) == sorted(PAIRS)
+
+
+def _annotated(names: list[str]) -> set[tuple[str, str]]:
+    graph = NetGraph.from_describe({"components": [], "nets": [
+        {"code": str(i), "name": n, "nodes": []} for i, n in enumerate(names)]})
+    annotate.annotate(graph)
+    return {(n, t.diff_partner) for n, t in graph.net_tags.items() if t.diff_partner}
+
+
+def test_every_caller_gives_the_same_answer():
+    names = sorted({n for pair in PAIRS + NOT_PAIRS for n in pair})
+    want = find_diff_pairs(names)
+    assert set(PAIRS) <= set(want)
+    assert length_match.find_diff_pairs is impedance_pairs is find_diff_pairs
+    assert _annotated(names) == {leg for p, n in want for leg in ((p, n), (n, p))}
+    assert class_pairs(names)[0][:len(want)] == want
+
+
+def test_the_copies_are_gone():
+    """A second table of polarity tokens is how two parts of the product came to disagree."""
+    for module, name in ((annotate, "_POLARITY_SUBS"), (length_match, "_POLARITY_SUBS"),
+                         (banking, "_DIFF_PAIR_RE"), (banking, "diff_pair_key")):
+        assert not hasattr(module, name), f"{module.__name__}.{name}"
+
+
+def test_no_board_of_the_repo_loses_a_pair():
+    """The boards with a differential pair in the test tree, and what is found on them."""
+    found = {}
+    for pcb in (ROOT / "solar_charger/solar_charger.kicad_pcb",):
+        names = re.findall(r'\(net (?:\d+ )?"([^"]+)"\)', pcb.read_text(encoding="utf-8"))
+        found[pcb.stem] = find_diff_pairs(names)
+    assert ("Net-(U6-DP1)", "Net-(U6-DM1)") in found["solar_charger"]
+
+
+def test_a_lone_leg_is_named_and_an_active_low_line_is_not():
+    assert half_pairs(["CANH", "USB_DP", "LVDS_TX_N", "TX0+", "RS485_A", "D-"]) == [
+        "CANH", "D-", "LVDS_TX_N", "RS485_A", "TX0+", "USB_DP"]
+    assert half_pairs(["INT_N", "RESET_N", "SHDN", "PWDN", "VDDP", "TX", "CLK", "GATE_L", "+3V3",
+                       "D1", "unconnected-(U1-DP-Pad3)", "USB_DP", "USB_DM"]) == []
+
+
+def test_the_reason_names_what_was_passed_over():
+    assert no_pair_reason(["GND", "+3V3"]) == "no differential pair recognised"
+    why = no_pair_reason(["CANH", "BAT+", "BAT-"])
+    assert "one half: CANH" in why and "Not taken for a pair: BAT+ / BAT-" in why
+    assert unsure_pairs(["BAT+", "BAT-", "USB_D+", "USB_D-", "VPOS", "VNEG"]) == [
+        ("BAT+", "BAT-"), ("VPOS", "VNEG")]
+
+
+@pytest.mark.parametrize(("pos", "neg", "usb"), [
+    ("USB_DP", "USB_DN", True), ("USB_D+", "USB_D-", True), ("DP", "DM", True),
+    ("Net-(U6-DP1)", "Net-(U6-DM1)", True), ("PCIE_TX_DP", "PCIE_TX_DN", False),
+    ("ETH_TRD+", "ETH_TRD-", False), ("LVDS_TX_P", "LVDS_TX_N", False),
+    ("CANH", "CANL", False)])
+def test_a_pcie_pair_does_not_get_the_usb_impedance(pos, neg, usb):
+    """``PCIE_TX_DP`` has a ``DP`` in it; now that it pairs, it must not get USB's 90 ohm."""
+    assert _looks_like_usb(pos, neg) is usb

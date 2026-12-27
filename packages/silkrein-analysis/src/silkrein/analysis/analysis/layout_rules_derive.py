@@ -5,6 +5,7 @@ Split out of :mod:`layout_rules` (SR-1682); re-exported there.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -280,9 +281,14 @@ def _current_replaces_pair(net_name: str, pair_cls: NetClassDefinition,
 # --- USB detection heuristic ----------------------------------------------
 
 _USB_POLARITY_TOKENS = ("D+", "D-", "DP", "DM", "USB_D", "USBD")
+#: ``PCIE_TX_DP`` and ``ETH_TRD+`` have such a token in them and are not USB (#852).
+_OTHER_INTERFACE = re.compile(
+    r"PCIE|PE[TR][PN]?\d|SATA|HDMI|TMDS|LVDS|MIPI|[CD]SI|ETH|MDI|TRD|SGMII|XAUI", re.IGNORECASE)
 
 
 def _looks_like_usb(name_a: str, name_b: str) -> bool:
     """True if the diff-pair name pair hints at USB (as opposed to LVDS etc.)."""
     both = f"{name_a}|{name_b}".upper()
+    if "USB" not in both and _OTHER_INTERFACE.search(both):
+        return False
     return any(tok.upper() in both for tok in _USB_POLARITY_TOKENS)

@@ -21,9 +21,10 @@ import pytest
 from kicad_mcp.extraction import FootprintExtraction, Pad, Pin
 from kicad_mcp.extraction.symbol_build import build_symbol_from_extraction
 from kicad_mcp.symbols import (
-    BANKED_LAYOUT_MIN_PINS, PinSpec, Symbol, classify_bank, default_properties,
-    diff_pair_key, lay_out_banked, write_symbol_library,
+    BANKED_LAYOUT_MIN_PINS, PinSpec, Symbol, classify_bank, classify_banks, default_properties,
+    lay_out_banked, write_symbol_library,
 )
+from kicad_mcp.symbols.banking import _pin_pairs
 from kicad_mcp.symbols.layout import PIN_SPACING
 
 # NB: gate on shutil.which (cross-platform) not a spawned `which` — the latter
@@ -255,19 +256,24 @@ def test_duplicate_power_out_rail_demoted_to_passive():
     assert by_num["2"].electrical_type == "power_in"
 
 
-@pytest.mark.parametrize("name,key", [
-    ("RXD_P", ("RXD", 0)),
-    ("RXD_N", ("RXD", 1)),
-    ("D+", ("D", 0)),
-    ("D-", ("D", 1)),
-    ("VREF+", ("VREF", 0)),
+@pytest.mark.parametrize("names,pairs", [
+    (["RXD_N", "D-", "RXD_P", "D+"], [("RXD_P", "RXD_N"), ("D+", "D-")]),
+    (["USB_DM", "PA0", "USB_DP"], [("USB_DP", "USB_DM")]),
+    (["CANL", "CANH"], [("CANH", "CANL")]),
+    (["SCK^{-}", "SCK^{+}"], [("SCK^{+}", "SCK^{-}")]),
+    # Two balls of a grid, rows N and P.
+    (["IO1_N2", "IO1_P2"], []),
+    # No signal, and side by side all the same.
+    (["VREF-", "VREF+"], [("VREF+", "VREF-")]),
     # Bare P/N without underscore must NOT read as a polarity marker.
-    ("VIN", None),
-    ("EN", None),
-    ("PA0", None),
+    (["VIN", "VIP", "EN", "PA0"], []),
+    # A name on two pins is no half.
+    (["D+", "D+", "D-"], []),
 ])
-def test_diff_pair_key(name, key):
-    assert diff_pair_key(name) == key
+def test_the_pins_of_a_pair(names, pairs):
+    bank = classify_banks([PinSpec(str(i), n, "") for i, n in enumerate(names)])
+    got = [(p.spec.name, n.spec.name) for p, n in _pin_pairs(bank)]
+    assert sorted(got) == sorted(pairs)
 
 
 def test_diff_pair_pins_adjacent_in_pair_order():
