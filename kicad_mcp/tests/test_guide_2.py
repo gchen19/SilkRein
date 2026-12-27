@@ -51,6 +51,54 @@ def test_route_guide_hard_refuses_krt():
     assert got["ok"] is False and got["error"] == "hard_corridor_needs_dsn"
 
 
+def test_soft_guide_report_reserves_space_and_warns_without_nets():
+    _intent, report = compile_route_guide([(0, 0), (10, 0)], nets=("SIG",))
+    assert "reserves" in report["note"] and "does not pull" in report["note"]
+    assert "warning" not in report
+    _intent, bare = compile_route_guide([(0, 0), (10, 0)])
+    assert "every net pays" in bare["warning"]
+
+
+def test_route_guide_engine_defaults():
+    from silkrein.server.tools import routing
+    from silkrein.server.tools import routing_guide as rg
+
+    seen = {}
+    real_route = routing.route_with_intent
+
+    def fake_route(_pcb, _intent, **kw):
+        seen.update(kw)
+        return {"ok": True}
+
+    routing.route_with_intent = fake_route
+    try:
+        rg.route_guide("x.kicad_pcb", [(0, 0), (10, 0)], ["SIG"])
+        assert seen["engine"] == "krt"
+        rg.route_guide("x.kicad_pcb", [(0, 0), (10, 0)], ["SIG"],
+                       engine="freerouting")
+        assert seen["engine"] == "freerouting"
+    finally:
+        routing.route_with_intent = real_route
+
+    seen.clear()
+
+    def fake_corridor(*_a, **kw):
+        seen.update(kw)
+        return {"ok": True}
+
+    real_corridor = rg.route_in_corridor
+    rg.route_in_corridor = fake_corridor
+    try:
+        # hard=True with no engine picks freerouting, not the soft default krt
+        rg.route_guide("x.kicad_pcb", [(0, 0), (10, 0)], ["SIG"], hard=True)
+        assert seen["engine"] == "freerouting"
+        rg.route_guide("x.kicad_pcb", [(0, 0), (10, 0)], ["SIG"], hard=True,
+                       engine="krt")
+        assert seen["engine"] == "krt"
+    finally:
+        rg.route_in_corridor = real_corridor
+
+
 def test_dict_waypoints_and_short_guide_errors():
     intent, _ = compile_route_guide([{"x": 1.0, "y": 2.0}, {"x": 3.0, "y": 2.0}])
     assert len(intent.corridors) == 1

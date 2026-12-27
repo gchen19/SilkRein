@@ -22,7 +22,7 @@ def route_guide(
     width_mm: float | None = None,
     hard: bool = False,
     cost: float = 1.0,
-    engine: str = "krt",
+    engine: str | None = None,
     out_pcb: str | None = None,
     timeout_s: float = 600.0,
     verify: bool = True,
@@ -30,13 +30,17 @@ def route_guide(
     """Route selected nets along a designer-drawn polyline (Route Guide).
 
     ``waypoints`` is ``[(x, y), ...]`` or ``[{"x": x, "y": y}, ...]`` in KiCad
-    board millimetres. The guide is compiled into soft-corridor regions for KRT
-    (``((track+clearance)/layers)*1.3`` wide by default) and routed through
-    ``route_with_intent``; ``result["route_guide"]`` reports the compiled width
-    and any target limitations. ``hard=True`` routes only ``nets`` inside a
-    keepin: keep-outs cover the board outside the corridor as real DSN
-    geometry (see :func:`route_in_corridor`); KRT alone is refused rather than
-    silently downgraded.
+    board millimetres. A soft guide compiles to corridor regions
+    (``((track+clearance)/layers)*1.3`` wide by default) routed through
+    ``route_with_intent``; KRT charges every other net ``cost`` to enter a
+    corridor and is free for its owner ``nets``, so the corridor reserves
+    space for them rather than pulling them in (name ``nets``: with none every
+    net is charged). ``result["route_guide"]`` reports the compiled width and
+    any target limitations. ``engine=None`` picks ``"krt"`` for a soft guide
+    and ``"freerouting"`` for ``hard=True``. ``hard=True`` routes only ``nets``
+    inside a keepin: keep-outs cover the board outside the corridor as real
+    DSN geometry, only ``freerouting`` is accepted and its KRT finish is off
+    (see :func:`route_in_corridor`).
     """
     if hard:
         if not nets:
@@ -45,7 +49,8 @@ def route_guide(
         return route_in_corridor(
             pcb_path, waypoints, nets, track_mm=track_mm,
             clearance_mm=clearance_mm, layers=layers, width_mm=width_mm,
-            engine=engine, out_pcb=out_pcb, timeout_s=timeout_s, verify=verify)
+            engine="freerouting" if engine is None else engine,
+            out_pcb=out_pcb, timeout_s=timeout_s, verify=verify)
 
     from silkrein.route.autorouter.guide import compile_route_guide
     from silkrein.server.tools.routing import route_with_intent
@@ -55,8 +60,8 @@ def route_guide(
         clearance_mm=clearance_mm, layers=layers, width_mm=width_mm,
         hard=False, cost=cost)
     res = route_with_intent(
-        pcb_path, intent.to_dict(), engine=engine, out_pcb=out_pcb,
-        timeout_s=timeout_s, verify=verify)
+        pcb_path, intent.to_dict(), engine="krt" if engine is None else engine,
+        out_pcb=out_pcb, timeout_s=timeout_s, verify=verify)
     if isinstance(res, dict):
         res["route_guide"] = guide_report
     return res
@@ -85,20 +90,26 @@ def route_in_corridor(
     board millimetres. Net-blind keep-out polygons **cover the board outside
     the corridor** and are emitted as real DSN ``(keepout …)`` geometry for
     Freerouting; only ``nets`` are routed (``route_nets``), because a DSN
-    keep-out is net-blind and would otherwise bar every other net too. Pads of
-    a guided net outside the corridor are listed in
-    ``hard_corridor['pads_outside_corridor']`` -- the keepin cannot reach them.
-    ``end_extension_mm`` extends both open ends so pads sitting on the first
-    and last waypoint stay inside the corridor. KRT's soft-cost field cannot be
-    a wall, so ``engine='krt'`` is refused rather than downgraded.
-    ``result['corridor_check']`` verifies the routed copper against the corridor
-    from the real ``.kicad_pcb`` (track width/2 and via diameter/2 eroded from
-    the boundary).
+    keep-out is net-blind and would otherwise bar every other net too. Only
+    ``engine='freerouting'`` is accepted: KRT's soft costs, ``best`` and
+    ``krt_then_fr`` contain KRT stages that cannot hold a wall. The run is
+    called with ``cooperative=False`` so no KRT finish lays copper outside the
+    corridor afterwards. The default ``width_mm`` is ``track + 2*clearance +
+    0.01`` mm, raised when the guided pads it passes over need more room to
+    stay out of the keep-out (``hard_corridor['pad_width_mm']``); a corridor
+    narrower than that minimum is refused with ``corridor_too_narrow`` naming
+    it. ``end_extension_mm`` extends only the two open ends. Guided-net pads
+    whose centre or copper is outside the corridor are listed in
+    ``hard_corridor['pads_outside_corridor']``. ``corridor_check`` verifies
+    the routed copper from the real ``.kicad_pcb`` (width/2 and diameter/2
+    eroded from every corridor edge, straight segments clipped exactly).
     """
     from silkrein.core.board_outline import board_outline_bbox
     from silkrein.route.autorouter.hard_corridor import (
         check_corridor_compliance,
         compile_hard_corridor,
+        min_hard_width_mm,
+        pad_fit_width_mm,
         pads_outside_corridor,
     )
     from silkrein.server.tools.routing import route_with_intent
@@ -106,10 +117,29 @@ def route_in_corridor(
     if not nets:
         return {"ok": False, "error": "no_nets",
                 "reason": "a hard corridor needs at least one guided net"}
-    if engine not in ("freerouting", "best", "krt_then_fr"):
+    if engine != "freerouting":
         return {"ok": False, "error": "hard_corridor_needs_dsn",
-                "reason": ("KRT's soft-cost field cannot be a wall; use "
-                           "engine='freerouting', 'best' or 'krt_then_fr'")}
+                "reason": ("a hard keepin needs the DSN keep-outs and no KRT "
+                           "stage; use engine='freerouting'")}
+    pad_width = None
+    try:
+        pad_width = pad_fit_width_mm(
+            pcb_path, waypoints, nets, track_mm=track_mm,
+            clearance_mm=clearance_mm, end_extension_mm=end_extension_mm)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        pad_width = None  # route_with_intent reports the bad board
+    track_min = min_hard_width_mm(track_mm, clearance_mm)
+    min_w = max(track_min, pad_width or 0.0)
+    if width_mm is not None and float(width_mm) < min_w - 1e-9:
+        why = ("the guided pads need this much corridor to stay out of the "
+               "keep-out" if pad_width and pad_width > track_min else
+               "Freerouting adds the keep-out clearance to both sides")
+        return {"ok": False, "error": "corridor_too_narrow",
+                "min_width_mm": round(min_w, 4),
+                "reason": (f"a {track_mm} mm track with {clearance_mm} mm "
+                           f"clearance needs a corridor of at least "
+                           f"{min_w:.3f} mm ({why}); got "
+                           f"{float(width_mm):.3f} mm")}
     outline = None
     try:
         bbox = board_outline_bbox(pcb_path)
@@ -124,7 +154,7 @@ def route_in_corridor(
             waypoints, nets=tuple(nets), track_mm=track_mm,
             clearance_mm=clearance_mm, layers=layers, width_mm=width_mm,
             wall_width_mm=wall_width_mm, board_outline_mm=outline,
-            end_extension_mm=end_extension_mm)
+            end_extension_mm=end_extension_mm, pad_width_mm=pad_width)
     except ValueError as exc:
         return {"ok": False, "error": "invalid_guide", "reason": str(exc)}
     corridor_polys = [c.polygon_mm for c in intent.corridors]
@@ -136,7 +166,8 @@ def route_in_corridor(
 
     res = route_with_intent(
         pcb_path, intent.to_dict(), engine=engine, out_pcb=out_pcb,
-        timeout_s=timeout_s, verify=verify, route_nets=list(nets))
+        timeout_s=timeout_s, verify=verify, cooperative=False,
+        route_nets=list(nets))
     if not isinstance(res, dict):
         return res
     res["hard_corridor"] = guide_report

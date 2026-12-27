@@ -1979,7 +1979,7 @@
   "route_guide": {
    "clearance_mm": {"default": 0.15, "type": "number"},
    "cost": {"default": 1.0, "type": "number"},
-   "engine": {"default": "krt", "type": "string"},
+   "engine": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "hard": {"default": false, "type": "boolean"},
    "layers": {"default": 2, "type": "integer"},
    "nets": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},

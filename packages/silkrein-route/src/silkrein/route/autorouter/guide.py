@@ -1,19 +1,23 @@
 """Route Guide compilation (guided "river" routing).
 
-A designer draws a polyline along which selected nets should flow. This module
+A designer draws a polyline along which selected nets should run. This module
 turns that guide into :class:`silkrein.route.intent.RoutingIntent` corridor
-regions, which :mod:`silkrein.route.intent_krt` already compiles into KRT
-``--soft-costs`` (cheap for the guided nets, costly for every other net).
+regions, which :mod:`silkrein.route.intent_krt` compiles into KRT's
+``--soft-costs``: a corridor is **owned** by ``nets`` and charges every other
+net ``cost`` to enter while its owner nets pay nothing. KRT soft costs are
+non-negative, so a soft guide **reserves** the corridor for the named nets; it
+does not pull the owner nets into it. Name the nets -- with ``nets`` empty the
+corridor has no owners and every net, the intended ones included, is charged.
 
 Guide width follows the standard guided-routing rule:
 
     guide_width = ((W + C) / #layers) * 1.3
 
 where ``W`` is the track width and ``C`` the clearance of the guided nets.
-``hard=True`` delegates to :mod:`.hard_corridor`: net-blind keep-out walls
-flank the guide (real DSN keep-outs for Freerouting) while the soft corridor
-steers ``nets`` in KRT. KRT alone cannot express a wall and reports it ignored
-rather than silently downgrading it.
+``hard=True`` builds a real keepin via :mod:`.hard_corridor` (keep-outs cover
+the board outside the corridor as DSN keep-out geometry, with a hard-path
+default width of ``track + 2*clearance + 2*0.005`` mm). KRT alone cannot
+express a wall and reports it ignored rather than silently downgrading it.
 """
 from __future__ import annotations
 
@@ -62,8 +66,10 @@ def compile_route_guide(
     """Return ``(RoutingIntent, report)`` for a drawn Route Guide.
 
     ``waypoints_mm`` is either ``[(x, y), ...]`` or ``[{"x": x, "y": y}, ...]``
-    in KiCad board millimetres. ``nets`` are the nets the guide steers; an
-    empty ``nets`` means every net is steered through the guide.
+    in KiCad board millimetres. ``nets`` are the nets the soft corridor is
+    reserved for (KRT's owners: free inside it, every other net pays ``cost``
+    to enter). With ``nets`` empty there are no owners, so every net is
+    charged -- the report carries a warning saying so.
     """
     if hard:
         from .hard_corridor import compile_hard_corridor
@@ -100,7 +106,10 @@ def compile_route_guide(
         "waypoints": len(pts), "corridors": len(regions),
         "width_mm": round(width, 4), "formula": "((W+C)/#layers)*1.3",
         "hard": hard, "nets": list(nets),
-        "note": ("KRT compiles soft corridors; hard boundary needs DSN keepouts"
-                 if hard else "soft-cost corridor for KRT"),
+        "note": "soft corridor: reserves the corridor for its nets (other nets "
+                "pay `cost` to enter; it does not pull the owner nets in)",
     }
+    if not nets:
+        report["warning"] = ("no nets named: a corridor is free only for its "
+                             "owner nets, so with none every net pays to enter")
     return intent, report

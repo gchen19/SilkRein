@@ -132,6 +132,9 @@ def test_route_in_corridor_uses_outline_keepouts_and_route_nets(tmp_path, monkey
     got = route_in_corridor(str(pcb), [(10, 2), (10, 8)], ["SIG"],
                             width_mm=2.0)
     assert seen["route_nets"] == ["SIG"]
+    assert seen["engine"] == "freerouting"
+    # The KRT finish cannot hold a keep-out: it must be off for the hard path.
+    assert seen["cooperative"] is False
     assert got["hard_corridor"]["keepin"] == "outside_keepouts"
     assert got["hard_corridor"]["walls"] >= 1
     assert got["hard_corridor"]["pads_outside_corridor"] == []
@@ -153,7 +156,31 @@ def test_pads_outside_corridor_lists_guided_pad_beyond_the_corridor(tmp_path):
     outside = pads_outside_corridor(pcb, [c.polygon_mm for c in intent.corridors],
                                     ("SIG",))
     assert outside == [{"ref": "J1", "pad": "1", "net": "SIG",
-                        "at_mm": [18.0, 8.0]}]
+                        "at_mm": [18.0, 8.0], "why": "centre outside"}]
+
+
+def test_pads_outside_corridor_reports_pad_copper_wider_than_the_corridor(tmp_path):
+    from silkrein.route.autorouter.hard_corridor import (
+        compile_hard_corridor,
+        pads_outside_corridor,
+    )
+
+    pcb = _board(tmp_path / "wide.kicad_pcb",
+                 '\t(footprint "t:P" (layer "F.Cu") (at 0 0) '
+                 '(property "Reference" "J1" (at 0 0) (layer "F.Fab")) '
+                 '(pad "1" smd rect (at 0 0) (size 1.0 1.2) (layers "F.Cu") '
+                 '(net 1 "SIG")))\n')
+    narrow, _ = compile_hard_corridor([(0, 0), (10, 0)], nets=("SIG",),
+                                      width_mm=0.8)
+    # centre is on the corridor centreline, but the pad is 1.2 mm wide across it
+    got = pads_outside_corridor(pcb, [c.polygon_mm for c in narrow.corridors],
+                                ("SIG",))
+    assert got == [{"ref": "J1", "pad": "1", "net": "SIG",
+                    "at_mm": [0.0, 0.0], "why": "copper outside"}]
+    wide, _ = compile_hard_corridor([(0, 0), (10, 0)], nets=("SIG",),
+                                    width_mm=1.3)
+    assert pads_outside_corridor(pcb, [c.polygon_mm for c in wide.corridors],
+                                 ("SIG",)) == []
 
 
 def test_bend_walls_overlap_on_the_outer_corner():
@@ -284,22 +311,143 @@ def test_route_in_corridor_refuses_krt_and_stamps_compliance(tmp_path, monkeypat
 
     assert route_in_corridor("x.kicad_pcb", [(0, 0), (10, 0)], [],
                              engine="freerouting")["error"] == "no_nets"
-    refused = route_in_corridor("x.kicad_pcb", [(0, 0), (10, 0)], ["SIG"],
-                                engine="krt")
-    assert refused["ok"] is False
-    assert refused["error"] == "hard_corridor_needs_dsn"
+    # Only the DSN engine holds the keep-outs; every arm with a KRT stage is
+    # refused rather than leaking through the finish.
+    for engine in ("krt", "best", "krt_then_fr"):
+        refused = route_in_corridor("x.kicad_pcb", [(0, 0), (10, 0)], ["SIG"],
+                                    engine=engine)
+        assert refused["ok"] is False
+        assert refused["error"] == "hard_corridor_needs_dsn"
 
     board = _board(tmp_path / "routed.kicad_pcb",
                    '\t(segment (start 1 0) (end 9 0) (width 0.2) '
                    '(layer "F.Cu") (net 1) (uuid "s3"))\n')
-    monkeypatch.setattr(routing, "route_with_intent",
-                        lambda *_a, **_kw: {"ok": True, "pcb_out": str(board),
-                                            "intent_ignored": []})
+    seen = {}
+
+    def fake_route(_pcb, _intent, **kw):
+        seen.update(kw)
+        return {"ok": True, "pcb_out": str(board), "intent_ignored": []}
+
+    monkeypatch.setattr(routing, "route_with_intent", fake_route)
     got = route_in_corridor("in.kicad_pcb", [(0, 0), (10, 0)], ["SIG"],
                             width_mm=1.0, wall_width_mm=2.0)
+    assert seen["cooperative"] is False and seen["engine"] == "freerouting"
     assert got["hard_corridor"]["hard"] is True
     assert got["corridor_check"]["status"] == "pass"
     assert got["corridor_check"]["checked"] == 1
+
+
+def test_hard_corridor_default_width_and_too_narrow_refusal(tmp_path, monkeypatch):
+    from silkrein.server.tools import routing
+    from silkrein.server.tools.routing_guide import route_in_corridor
+
+    _intent, report = compile_hard_corridor([(0, 0), (10, 0)], nets=("SIG",))
+    assert report["width_source"] == "default"
+    assert report["min_width_mm"] == pytest.approx(0.5)
+    assert report["width_mm"] == pytest.approx(0.51)
+    # An explicit corridor that leaves no room for Freerouting's keep-out
+    # clearance is refused with the minimum named.
+    with pytest.raises(ValueError, match=r"at least 0\.500 mm"):
+        compile_hard_corridor([(0, 0), (10, 0)], nets=("SIG",), width_mm=0.2275)
+    narrow = route_in_corridor("x.kicad_pcb", [(0, 0), (10, 0)], ["SIG"],
+                               width_mm=0.2275)
+    assert narrow["ok"] is False and narrow["error"] == "corridor_too_narrow"
+    assert narrow["min_width_mm"] == pytest.approx(0.5)
+    assert "0.500" in narrow["reason"]
+
+    # The default width reaches route_with_intent and is recorded.
+    board = _board(tmp_path / "routed.kicad_pcb",
+                   '\t(segment (start 1 0) (end 9 0) (width 0.2) '
+                   '(layer "F.Cu") (net 1) (uuid "s4"))\n')
+    monkeypatch.setattr(routing, "route_with_intent",
+                        lambda *_a, **_kw: {"ok": True, "pcb_out": str(board)})
+    got = route_in_corridor("in.kicad_pcb", [(0, 0), (10, 0)], ["SIG"],
+                            wall_width_mm=2.0)
+    assert got["hard_corridor"]["width_mm"] == pytest.approx(0.51)
+    assert got["hard_corridor"]["width_source"] == "default"
+
+
+def test_default_width_rises_to_fit_the_guided_pads(tmp_path, monkeypatch):
+    from silkrein.server.tools import routing
+    from silkrein.server.tools.routing_guide import route_in_corridor
+
+    pcb = _board(tmp_path / "pad.kicad_pcb",
+                 '\t(footprint "t:P" (layer "F.Cu") (at 0 0) '
+                 '(property "Reference" "J1" (at 0 0) (layer "F.Fab")) '
+                 '(pad "1" smd rect (at 0 0) (size 1.2 1.0) (layers "F.Cu") '
+                 '(net 1 "SIG")))\n'
+                 '\t(segment (start 1 0) (end 9 0) (width 0.2) '
+                 '(layer "F.Cu") (net 1) (uuid "s1"))\n')
+    # pad across the corridor is 1.0 mm wide -> 2*(0.5 + 0.005) = 1.01 mm
+    monkeypatch.setattr(routing, "route_with_intent",
+                        lambda *_a, **_kw: {"ok": True, "pcb_out": str(pcb)})
+    got = route_in_corridor(str(pcb), [(0, 0), (10, 0)], ["SIG"],
+                            wall_width_mm=2.0)
+    hc = got["hard_corridor"]
+    assert hc["width_source"] == "default"
+    assert hc["pad_width_mm"] == pytest.approx(1.01)
+    assert hc["width_mm"] == pytest.approx(1.01)
+    assert hc["pads_outside_corridor"] == []
+
+    # an explicit width below the pad fit is refused with that minimum named
+    narrow = route_in_corridor(str(pcb), [(0, 0), (10, 0)], ["SIG"],
+                               width_mm=0.8)
+    assert narrow["error"] == "corridor_too_narrow"
+    assert narrow["min_width_mm"] == pytest.approx(1.01)
+    assert "guided pads" in narrow["reason"]
+
+
+def test_end_extension_only_on_open_ends_of_a_bent_guide():
+    _intent, _report = compile_hard_corridor(
+        [(0, 0), (10, 0), (10, 10)], nets=("SIG",), width_mm=2.0,
+        end_extension_mm=1.0)
+    polys = [c.polygon_mm for c in _intent.corridors]
+
+    def inside(x, y):
+        return any(_point_in_poly(x, y, p) for p in polys)
+
+    # open ends extended by 1 mm
+    assert inside(-0.5, 0.0) and inside(10.0, 10.5)
+    # the inner ends at the bend are not extended past the waypoint
+    assert not inside(10.5, -0.5)
+    assert max(p[0] for p in polys[0]) == pytest.approx(10.0)
+    assert min(p[1] for p in polys[1]) == pytest.approx(0.0)
+
+
+def test_compliance_catches_chord_leaving_bent_corridor(tmp_path):
+    intent, _ = compile_hard_corridor(
+        [(0, 0), (10, 0), (10, 4), (20, 4)], nets=("SIG",), width_mm=2.0)
+    rects = [c.polygon_mm for c in intent.corridors]
+    # Ends (2, 0) and (18, 4) and the midpoint (10, 2) are all inside, but the
+    # straight chord is outside at (8, 1.5).
+    chord = _board(tmp_path / "chord.kicad_pcb",
+                   '\t(segment (start 2 0) (end 18 4) (width 0.2) '
+                   '(layer "F.Cu") (net 1) (uuid "c1"))\n')
+    got = check_corridor_compliance(chord, rects, ("SIG",))
+    assert got["all_inside"] is False and got["violations"] == 1
+    assert got["items"][0]["kind"] == "segment"
+
+
+def test_compliance_erodes_via_and_track_at_corridor_end(tmp_path):
+    tight, _ = compile_hard_corridor([(0, 0), (20, 0)], nets=("SIG",),
+                                     width_mm=2.0, end_extension_mm=0.0)
+    rects = [c.polygon_mm for c in tight.corridors]
+    end_via = _board(tmp_path / "endvia.kicad_pcb",
+                     '\t(via (at 0 0) (size 0.6) (drill 0.3) '
+                     '(layers "F.Cu" "B.Cu") (net 1) (uuid "ve"))\n')
+    got = check_corridor_compliance(end_via, rects, ("SIG",))
+    assert got["all_inside"] is False and got["items"][0]["kind"] == "via"
+    end_seg = _board(tmp_path / "endseg.kicad_pcb",
+                     '\t(segment (start 0 0) (end 10 0) (width 0.2) '
+                     '(layer "F.Cu") (net 1) (uuid "se"))\n')
+    got = check_corridor_compliance(end_seg, rects, ("SIG",))
+    assert got["all_inside"] is False and got["items"][0]["kind"] == "segment"
+    # The default 1 mm end extension leaves room for the same via at the waypoint.
+    opened, _ = compile_hard_corridor([(0, 0), (20, 0)], nets=("SIG",),
+                                      width_mm=2.0, end_extension_mm=1.0)
+    assert check_corridor_compliance(
+        end_via, [c.polygon_mm for c in opened.corridors], ("SIG",)
+    )["all_inside"] is True
 
 
 def test_route_in_corridor_is_registered():
