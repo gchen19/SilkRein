@@ -203,8 +203,11 @@ def test_find_parts_all_filters_in_the_same_way(shop):
     src = res["sources"]["digikey"]
     assert src["filtered"] == "server" and src["category"]["name"] == "Linear"
     assert {c["mpn"] for c in res["candidates"]} == {f"FIT{i}" for i in range(5)}
-    src = _find_all(shop(refuse="CategoryFilter"))["sources"]["digikey"]
-    assert src["filtered"] == "client" and "refused" in src["problem"]
+    for refuse in ("CategoryFilter", "ParameterFilterRequest"):
+        src = _find_all(shop(refuse=refuse))["sources"]["digikey"]
+        assert src["filtered"] == "client" and f"{refuse} refused" in src["problem"]
+        assert src["parametric_pushdown"] == {
+            "pushed": [], "residual": ["dropout_voltage", "output_current"]}
 
 
 @pytest.mark.parametrize(("products", "ids"), [

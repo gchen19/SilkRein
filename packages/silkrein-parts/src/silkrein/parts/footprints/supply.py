@@ -729,7 +729,9 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
             # Degrade: hand back whatever we got; find_parts_all's client pass
             # still enforces the constraints over the merged set.
             return _cands(found.listings), {**out, "error": found.meta["error"]}
-        out["parametric_pushdown"] = {"pushed": found.pushed, "residual": found.residual}
+        out["parametric_pushdown"] = {
+            "pushed": found.pushed, "residual": found.residual} if found.request else {
+            "pushed": [], "residual": list(dict.fromkeys(c.field for c in q.filters))}
         if found.request and found.category:
             out["category"] = found.category
         if found.let_through:

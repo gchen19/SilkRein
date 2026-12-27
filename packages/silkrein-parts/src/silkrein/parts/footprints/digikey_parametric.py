@@ -38,9 +38,10 @@ The FilterOptions response schema is parsed defensively (several key spellings
 tolerated); no live round-trip runs in CI. The request's shape is
 the one of DigiKey's published OpenAPI document (Product Search v4): one
 ``ParameterFilterRequest`` object with the category the parameters belong to and
-their ``ParameterFilters``. One live LDO search (#886) confirmed both: the category
-listed 19 parameters, all read here, and the filter took its 67,426 hits to 10,375. That
-the parts left do meet the limits was not looked at.
+their ``ParameterFilters``. Live searches (#886) confirmed both for LDOs, op-amps, bucks
+and MLCCs: of the first 50 filtered parts of each none failed a limit, and of the first
+keyword hits every one that the filter left out of its category did. No other class was
+looked at.
 """
 from __future__ import annotations
 
