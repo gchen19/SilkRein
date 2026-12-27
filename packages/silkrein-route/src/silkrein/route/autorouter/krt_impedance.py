@@ -156,16 +156,33 @@ def _copper(pcb: Path, patterns: list[str] | None) -> dict[tuple[str, float], fl
     return out
 
 
+#: A run of another width counts as laid, not as a neck at a pad, from this length on and
+#: from this share of the nets' track on the layer.
+_LAID_MIN_MM = 1.0
+_LAID_MIN_SHARE = 0.10
+
+
 def _as_laid(plan: list[dict], copper: dict[tuple[str, float], float]) -> list[dict]:
-    """KRT's plan, plus the width that is on the board where none of it is at the planned
-    one. A ``track_width`` rule of the board outranks the width KRT solved (since 0.25.2);
-    such a row has that width in ``solved_mm`` and no ``krt_ohm``."""
+    """KRT's plan, plus each width that is on the board and in no row of the plan. A
+    ``track_width`` rule of the board outranks the width KRT solved (since 0.25.2), also for
+    one net of a call whose others are at the solved width; such a row has the planned
+    width in ``solved_mm`` and no ``krt_ohm``. A short run at another width is a neck at
+    a pad and gets no row, unless nothing on the layer is at the planned width."""
     rows = list(plan)
-    for row in plan:
-        laid = {w: mm for (lay, w), mm in copper.items() if lay == row["layer"]}
-        if laid and not any(abs(w - row["width_mm"]) <= 0.002 for w in laid):
-            rows.append({"layer": row["layer"], "width_mm": max(laid, key=laid.get),
-                         "krt_ohm": None, "clamped": False, "solved_mm": row["width_mm"]})
+    for layer in dict.fromkeys(r["layer"] for r in plan):
+        planned = [r["width_mm"] for r in plan if r["layer"] == layer]
+        laid = {w: mm for (lay, w), mm in copper.items() if lay == layer}
+        other = {w: mm for w, mm in laid.items()
+                 if not any(abs(w - p) <= 0.002 for p in planned)}
+        if not other:
+            continue
+        total = sum(laid.values())
+        kept = [w for w, mm in other.items()
+                if mm >= _LAID_MIN_MM and mm >= _LAID_MIN_SHARE * total]
+        if not kept and len(other) == len(laid):          # nothing at the planned width
+            kept = [max(other, key=other.get)]
+        rows += [{"layer": layer, "width_mm": w, "krt_ohm": None, "clamped": False,
+                  "solved_mm": planned[0]} for w in sorted(kept, key=other.get, reverse=True)]
     return rows
 
 
@@ -242,12 +259,15 @@ def record_warnings(record: dict) -> list[str]:
         + (f"{r['reads_ohm']:g} ohm" if r["reads_ohm"] is not None
            else f"nothing ({r['reason']})")
         + (" (held at the track-width floor)" if r["clamped"] else "")
-        + (f" (laid instead of the {r['solved_mm']:g} mm KRT solved)" if "solved_mm" in r else "")
+        + (f" (a track_width rule of the board holds it there; KRT solved {r['solved_mm']:g} mm)"
+           if "solved_mm" in r else "")
         for r in off)
+    ruled = all("solved_mm" in r for r in off)
+    source = "the board's track_width rule" if ruled else record["model"]
     at = f" at a {record['gap_mm']:g} mm gap" if record["gap_mm"] is not None else ""
     why = record.get("build_geometry", {}).get("reason")
     return [(f"impedance: the {ohms:g} ohm target is not met{at} as analyze_impedance reads "
-             f"it: {said}. The width is from {record['model']}"
+             f"it: {said}. The width is from {source}"
              + (f"; the build's own was not used: {why}" if why else ""))]
 
 
