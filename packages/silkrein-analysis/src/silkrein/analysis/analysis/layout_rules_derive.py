@@ -282,9 +282,9 @@ def _current_replaces_pair(net_name: str, pair_cls: NetClassDefinition,
 # --- USB detection heuristic ----------------------------------------------
 
 #: What stands before the polarity in a USB data line: ``D``, or behind ``USB`` also ``USB_D_P``,
-#: ``USB_DATA0+`` and ``USB_D1_CONN_P``. Not the ``TD`` of an Ethernet ``TDP`` (#852).
+#: ``USB_DATA0+``, ``USB_D1_CONN_P`` and a hub's ``USB_DN1_P``. Not the ``TD`` of an Ethernet ``TDP`` (#852).
 _USB_LINE = re.compile(rf"{USB_DATA}$")
-_USB_NAMED_LINE = re.compile(rf"{USB_DATA}(?:ATA)?\d*(?:_(?!SS|TX|RX|CLK)[A-Z0-9]+)*_?$")
+_USB_NAMED_LINE = re.compile(rf"{USB_DATA}(?:ATA|IFF|[PN](?=\d))?\d*(?:_(?!SS|TX|RX|CLK)[A-Z0-9]+)*_?$")
 _USB_LEG = re.compile(rf"{USB_DATA}_?([-+PMN])", re.IGNORECASE)
 #: The line is the whole name of the net or of KiCad's pin: ``DP``, ``Net-(U6-DP1)``.
 _USB_ALONE = re.compile(rf"(?:^|\(.*-){USB_DATA}$")
