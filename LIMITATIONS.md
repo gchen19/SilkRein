@@ -5541,8 +5541,12 @@ one ring minimum for vias and pads. A build on a JLC profile therefore adds a
 - **On the HDI profile `pad_hole_to_hole` holds component holes 0.45 mm apart**; vias
   keep 0.25 mm, because 0.45 closes via-in-pad on a 0.5 mm ball pitch. A via beside a
   component hole is held to 0.25 mm as well.
-- **The HDI profile has neither a ring nor a track figure** in its data file, so its pads are held to the
-  rules for vias.
+- **On the HDI profile the ring (0.15 mm) and the track distance (0.28 mm) are the rigid
+  page's** (#970); none from JLCPCB's HDI page is recorded. Its microvias,
+  buried and through vias keep the 0.075 mm ring and the 0.20 mm via-hole rule.
+- **Freerouting's vias take more room on an HDI board with a through-hole part** (#970). The
+  profile's default via (0.30 / 0.15 mm) has a thin ring, so the DSN widens it: to 0.50 mm
+  on such a board, 0.44 mm on one without. The larger figure then holds against all copper.
 
 ---
 
@@ -5554,7 +5558,8 @@ one ring minimum for vias and pads. A build on a JLC profile therefore adds a
   instead of 1. Connector pin labels are 1.0 mm there and 0.8 mm elsewhere.
 - **Pin labels keep a 0.1 mm stroke on every profile**, under the 0.15 mm JLCPCB
   publishes.
-- **The HDI profile has no silkscreen figures** and keeps the 0.8 mm floor.
+- **The HDI profile has the rigid page's text height** (#970). Its stroke and its distance
+  to a pad are the 0.15 mm every profile starts from, with no source in its data.
 - **A panel's fiducials sit 3.85 mm from its edge only where the fab publishes a
   distance**; on other profiles they stay in the middle of the rail. In a rail too
   narrow for the mask opening at 3.85 mm they move outwards.
