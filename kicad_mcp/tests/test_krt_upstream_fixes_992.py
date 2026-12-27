@@ -17,9 +17,16 @@ import pytest
 from tests.conftest import require_krt
 
 SCRIPTS = Path(__file__).parent / "krt_scripts"
+CHECKS = (
+    "check_channel_own_ball_clearance_3024.py",
+    "check_neck_passes_respect_rule_floor_2876.py",
+    "check_neck_respects_rule_floor_2860.py",
+    "check_no_wildcard_track_layer_770.py",
+    "check_plane_neck_rule_floor_2898.py",
+)
 
 
-@pytest.mark.parametrize("script", sorted(p.name for p in SCRIPTS.glob("check_*.py")))
+@pytest.mark.parametrize("script", CHECKS)
 def test_the_installed_krt_has_the_fix(script):
     require_krt()
     from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
@@ -33,5 +40,5 @@ def test_the_installed_krt_has_the_fix(script):
     assert proc.returncode == 0, proc.stdout[-3000:] + proc.stderr[-3000:]
 
 
-def test_all_five_are_there():
-    assert len(list(SCRIPTS.glob("check_*.py"))) == 5
+def test_every_check_is_listed():
+    assert sorted(p.name for p in SCRIPTS.iterdir() if p.name.startswith("check_")) == list(CHECKS)
