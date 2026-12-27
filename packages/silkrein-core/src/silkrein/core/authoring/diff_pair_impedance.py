@@ -231,9 +231,14 @@ def solve_diff_pair_classes(board, classes: list[dict], patterns: list[dict]) ->
                         "template_zdiff_ohm": _r2(zdiff_of(geo, old_w, old_gap)),
                         "achieved_zdiff_ohm": _r2(zdiff_of(geo, w, tgt["gap_mm"])),
                         **_solved_for(geo, w, tgt["gap_mm"])})
+    from .board_spec_rules import resolve_design_rules
     from .diff_pair_coupling import note_pairs
+    from .wide_track import note_wide_pair
     for r in records:
         if "width_mm" in r:
+            note_wide_pair(r, entries.get(r["netclass"]), _geometry(board, r["layer"]),
+                           resolve_design_rules(board).default_track_width_mm, board.layers,
+                           (floors or pair_floors(board))["gap_mm"])
             note_pairs(r, [str(p.get("pattern")) for p in patterns
                            if p.get("netclass") == r["netclass"]],
                        entries.get(r["netclass"]))
