@@ -34,7 +34,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .analysis.net_lookup import suggest_nets
-from .sexpr import unescape
 from .unrun_check import TOOL_FAILURES, unrun
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -359,6 +358,9 @@ def unmatched_names(pcb: Path | str, dru: Path) -> list[dict]:
     text = dru.read_text(encoding="utf-8", errors="replace")
     if "'" not in text:
         return []
+    # imported here: sexpr needs sexpdata, and importing drc must not
+    from .sexpr import unescape
+
     nets = {unescape(a or b) for a, b in _NET.findall(
         pcb.read_text(encoding="utf-8", errors="replace"))} - {""}
     known = {"NetName": nets, "NetClass": _classes_in_use(pcb, nets)}
