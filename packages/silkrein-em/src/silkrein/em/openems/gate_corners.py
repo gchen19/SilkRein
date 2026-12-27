@@ -192,6 +192,17 @@ def as_declared(recorded: dict) -> list[dict]:
             for ref, v in sorted(recorded.items()) if isinstance(v, dict)]
 
 
+def to_check(antennas: list[dict] | None, recorded: dict, required: bool) -> list[dict]:
+    """The antennas a fab check answers for. In a project that requires the corners, the
+    ones with a recorded verdict are checked whether or not the export names them: naming
+    one antenna does not excuse another whose corner failed."""
+    named = list(antennas or ())
+    if not required:
+        return named
+    refs = {a.get("ref") for a in named}
+    return named + [a for a in as_declared(recorded) if a["ref"] not in refs]
+
+
 def unanswered(rows: list[dict], required: bool) -> list[str]:
     """The errors of a fab check whose project requires the corners: an antenna with no
     current verdict has none at its corners either. A warning in any other project."""

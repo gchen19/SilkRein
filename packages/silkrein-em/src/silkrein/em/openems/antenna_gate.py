@@ -1401,8 +1401,8 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
     bands is answered band by band.
 
     #968: a project that requires the tolerance corners has a recorded PASS without them
-    ``refused``, and one with no current verdict in ``errors``; with no ``antennas``, the
-    recorded ones are checked. A chip (``mpn``) this gate never graded is exempt.
+    ``refused``, and one with no current verdict in ``errors``; the recorded ones
+    are checked whether or not ``antennas`` names them. A chip (``mpn``) never graded is exempt.
     """
     pcb_path = Path(pcb_path)
     sha = pcb_sha256(pcb_path) if pcb_path.exists() else None
@@ -1410,7 +1410,7 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
     path = verdict_path_for(pcb_path)
     recorded = gate_corners.recorded_verdicts(path)
     required = required_by_project(pcb_path)
-    antennas = antennas or (gate_corners.as_declared(recorded) if required else [])
+    antennas = gate_corners.to_check(antennas, recorded, required)
     rows = []
     for a in antennas:
         ref = a.get("ref")

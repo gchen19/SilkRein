@@ -211,6 +211,20 @@ def test_the_export_checks_without_being_told(production, solve, tmp_path):  # n
     assert any("REFUSED" in e and "tolerance corner thin" in e for e in pkg.errors)
 
 
+def test_naming_one_antenna_does_not_excuse_another(production, solve, tmp_path):  # noqa: F811
+    """A recorded verdict whose corner failed is checked even when the export names only
+    some other antenna."""
+    solve["by_core"][THIN] = BAD
+    _gate(production, stackup=JLC, corners=True)             # AE1: a corner failed
+    other = {**ENTRY, "ref": "AE2", "mpn": "2450AT18A0100001E"}
+    pkg = _package(production, tmp_path, [other])
+    assert pkg.antenna_gate["ok"] is False
+    assert any("AE1" in e and "REFUSED" in e for e in pkg.errors)
+    # and in a project that does not ask, the export answers for what it was given
+    _ask(production, "no")
+    assert not any("AE1" in e for e in _package(production, tmp_path, [other]).errors)
+
+
 def test_an_antenna_with_no_verdict_is_an_error_there(production, tmp_path):
     (missing,) = _package(production, tmp_path, [ENTRY]).errors
     assert "antenna AE1: missing" in missing and "tolerance corners" in missing
