@@ -72,9 +72,9 @@ def validate_against_fab(
     Returns ``{ok, profile, violations[], warnings[]}``. ``violations`` are
     hard ``error`` items (caller should refuse to build); ``warnings`` are
     advisory. When ``routed_pcb`` is given, also scans the routed board's
-    track and arc widths, via diameters, drills and rings, and pad holes
-    (:func:`scan_routed_board`); ``not_checked`` then lists the floors it does
-    not grade (clearances) with the tool that does.
+    track and arc widths, via diameters, drills and rings, pad holes and
+    silkscreen text strokes (:func:`scan_routed_board`); ``not_checked`` then
+    lists the floors it does not grade (clearances) with the tool that does.
 
     Sizes are held to what the fab PUBLISHES, not to the more careful values a
     build emits; one between the two is a warning. ``fab_data`` says when the
@@ -232,16 +232,19 @@ def _grade_board_file(routed_pcb: Path | str, profile: FabProfile, check_fiducia
 
 def scan_routed_board(routed_pcb: Path | str, profile: FabProfile) -> dict:
     """``{violations, warnings, not_checked}`` of a routed ``.kicad_pcb``: its
-    tracks, arcs, vias and pad holes against the fab floors (#689)."""
+    tracks, arcs, vias, pad holes and silkscreen text against the fab floors (#689)."""
     from .. import sexpr  # lazy: heavy parse, only when checking a board
     from .fab_profile_name import board_copper_layers
     from .pad_hole_rule import scan_board_pad_holes
     from .routed_copper_scan import scan_copper
+    from .silk_stroke import scan_silk_strokes
 
     scan = scan_copper(sexpr.load(routed_pcb), profile)
-    scan["violations"] += scan_board_pad_holes(
-        Path(routed_pcb).read_text(errors="replace"), profile,
-        board_copper_layers(routed_pcb))
+    text = Path(routed_pcb).read_text(errors="replace")
+    scan["violations"] += scan_board_pad_holes(text, profile, board_copper_layers(routed_pcb))
+    thin_silk, silk_not_checked = scan_silk_strokes(text, profile)
+    scan["warnings"] += thin_silk
+    scan["not_checked"] += silk_not_checked
     return scan
 
 

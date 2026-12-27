@@ -93,6 +93,8 @@ class FabProfile:
     # ``hole_clearance`` rule; ``min_hole_clearance_mm`` stays the rule for the rest.
     min_pth_hole_to_track_mm: float | None = None
     min_silk_text_height_mm: float = 0.8
+    # #971: a build draws its silkscreen text at this or more only where the fab file
+    # states it (authoring/silk_stroke.py); this default is nobody's figure.
     min_silk_stroke_mm: float = 0.15
     min_silk_clearance_mm: float = 0.15
     # SR-92 session 5 — per-fab surface-finish rules. KiCad ``copper_finish``

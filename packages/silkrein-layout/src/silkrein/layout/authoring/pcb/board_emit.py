@@ -279,6 +279,9 @@ def build_pcb(
         recipe_keepouts=recipe_keepouts, inner_escape_nets=inner_escape_nets
     )
 
+    from silkrein.core.authoring.silk_stroke import hold_board_lines
+    hold_board_lines(lines, board, warnings_out)      # #971
+
     lines.append(")")
 
     out = Path(out_path)

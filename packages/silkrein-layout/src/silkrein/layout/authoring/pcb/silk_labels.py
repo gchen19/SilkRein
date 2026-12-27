@@ -46,7 +46,9 @@ def is_connector_class(part) -> bool:
 # designators (labels read as annotations, not designators) while sitting
 # exactly at KiCad's default silk minimum text height — smaller trips the
 # ``text_height`` DRC warning on every label. 0.1 mm stroke clears the
-# default 0.08 mm minimum. A fab whose own floor is taller gets that height (#832).
+# default 0.08 mm minimum. A fab whose own floor is taller gets that height (#832),
+# and one that states a wider stroke gets that from ``core.authoring.silk_stroke``, which
+# passes over the emitted text (#971).
 _PIN_LABEL_TEXT_SIZE_MM = 0.8
 _PIN_LABEL_TEXT_THICK_MM = 0.1
 # Gap between the pad edge and the near edge of the label text.
@@ -60,8 +62,9 @@ _PIN_LABEL_ADV_MM = _PIN_LABEL_TEXT_SIZE_MM
 def pin_label_size_mm(board) -> float:
     """The height of the pin labels on ``board``: never under its fab's silk floor."""
     from silkrein.core.authoring.board_spec_fabs import get_fab_profile
+    from silkrein.core.authoring.silk_stroke import min_text_height_mm
     profile = get_fab_profile(getattr(board, "fab_profile", None))
-    return max(_PIN_LABEL_TEXT_SIZE_MM, profile.min_silk_text_height_mm)
+    return max(_PIN_LABEL_TEXT_SIZE_MM, min_text_height_mm(profile))
 
 
 def _ref_prefix(ref: str) -> str:
