@@ -340,10 +340,10 @@ def connector_protection(r: Review) -> dict:
     gaps += [(ref, "declared, but not in the schematic") for ref in got["unknown_refs"]]
     gaps += [(c["ref"], "the clamp's or its line's voltage is not known")
              for c in got["clamp_ratings"] if c["verdict"] == "unchecked"]
-    errors = [x for x in (*got["unprotected"], *got["clamp_ratings"])
+    errors = [x for x in (*got["unprotected"], *got["clamp_returns"], *got["clamp_ratings"])
               if x.get("severity") == "error"]
-    rows = [{k: x[k] for k in ("ref", "pin", "net", "verdict", "clamp") if x.get(k) is not None}
-            for x in errors]
+    rows = [{k: x[k] for k in ("ref", "pin", "net", "verdict", "clamp", "return")
+             if x.get(k) is not None} for x in errors]
     out = row(got["error_count"], rows, warnings=got["warning_count"],
               external=got["external_count"], waived_pins=got["waived_count"])
     if got["waived"]:
