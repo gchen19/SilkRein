@@ -38,8 +38,9 @@ def _nets_not_readable(exc: Exception, pcb: str) -> dict:
             "reason": str(exc)}
 
 
-def _validate_board_file(pcb: str | None, fab_profile: str | None) -> dict:
-    """``validate_against_fab`` with no spec (SR-2553): the board file alone."""
+def _validate_board_file(pcb: str | None, fab_profile: str | None, reviews: dict) -> dict:
+    """``validate_against_fab`` with no spec (SR-2553): the board file alone, with the
+    opt-in ``reviews`` (its flags and ``test_method``), which read only that file (#850)."""
     if not pcb or not fab_profile:
         return {"ok": False, "error": "missing_argument",
                 "reason": ("validate_against_fab needs either spec, or "
@@ -48,7 +49,7 @@ def _validate_board_file(pcb: str | None, fab_profile: str | None) -> dict:
     if not Path(pcb).is_file():
         return {"ok": False, "error": "pcb_not_found", "pcb": str(pcb)}
     try:
-        res = _validate_pcb_against_fab(Path(pcb), fab_profile)
+        res = _validate_pcb_against_fab(Path(pcb), fab_profile, **reviews)
     except ValueError as exc:      # unknown fab_profile
         return {"ok": False, "error": "bad_fab_profile", "reason": str(exc)}
     return {**res, "profile_source": "argument"}
@@ -91,11 +92,21 @@ def _same_profile(a: str, b: str, board_raw: dict) -> bool:
         return a == b
 
 
-def _no_board_block(routed_pcb: str | None, fab_profile: str | None) -> dict:
+def _bad_test_method(test_method: str | None) -> dict | None:
+    """The refusal of an unknown ``test_method``, the same on every path (#850)."""
+    from silkrein.core.authoring.board_spec_profiles import get_test_profile
+    try:
+        get_test_profile(test_method)
+    except ValueError as exc:
+        return {"ok": False, "error": "bad_test_method", "reason": str(exc)}
+    return None
+
+
+def _no_board_block(routed_pcb: str | None, fab_profile: str | None, reviews: dict) -> dict:
     """A spec with no ``board`` block (#254): grade the board file alone when
     one was given, else say nothing was checked — never a bare pass."""
     if routed_pcb:
-        res = _validate_board_file(routed_pcb, fab_profile)
+        res = _validate_board_file(routed_pcb, fab_profile, reviews)
         return {**res, "note": "spec has no 'board' config; validated "
                                "routed_pcb on its own"}
     return {"ok": False, "checked": False, "error": "nothing_checked",
@@ -324,17 +335,22 @@ def validate_against_fab(spec: dict | None = None,
     inter-pad gap vs the clearance floor; a 01005 under a standard profile
     fails with a pointer to the HDI profiles (SR-371).
 
-    Opt-in reviews, all needing ``routed_pcb``, off by default (older boards
+    Opt-in reviews, all needing ``routed_pcb`` (without it: ``not_checked`` and
+    ``ok`` false), run with or without a spec, off by default (older boards
     fail them wholesale): ``check_fiducials`` (SR-760) — global and local
     fiducials, mask, contrast annulus; ``stencil_review`` (SR-763) — paste
     layers, IPC-7525B apertures, window panes, tombstoning (``stencil``);
     ``check_test_coverage`` (SR-761) — ``dft_coverage`` (``test_coverage``).
     """
+    if (refused := _bad_test_method(test_method)) is not None:
+        return refused
+    reviews = {"check_fiducials": check_fiducials, "stencil_review": stencil_review,
+               "check_test_coverage": check_test_coverage, "test_method": test_method}
     if spec is None:
-        return _validate_board_file(routed_pcb, fab_profile)
+        return _validate_board_file(routed_pcb, fab_profile, reviews)
     board_raw = spec.get("board")
     if board_raw is None:
-        return _no_board_block(routed_pcb, fab_profile)
+        return _no_board_block(routed_pcb, fab_profile, reviews)
     board_raw, source, conflict = _spec_board_profile(board_raw, fab_profile)
     # validate_fab=False so structural parsing succeeds and we *report* the
     # fab violations rather than raising on them.
@@ -353,9 +369,7 @@ def validate_against_fab(spec: dict | None = None,
     })
     res = _validate_against_fab(
         board, routed_pcb=Path(routed_pcb) if routed_pcb else None,
-        passive_packages=passives, check_fiducials=check_fiducials,
-        stencil_review=stencil_review,
-        check_test_coverage=check_test_coverage, test_method=test_method)
+        passive_packages=passives, **reviews)
     res["profile_source"] = source
     if conflict:
         res["warnings"].append(conflict)

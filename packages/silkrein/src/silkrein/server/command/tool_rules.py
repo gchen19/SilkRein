@@ -190,7 +190,9 @@ RULES: dict[str, Rule] = {
     "copper_balance_report": Rule(
         open=("fills.refilled=false & fills.reason~^(?!zone_fill=)",)),
     "validate_against_fab": Rule(ignore=("not_checked",),
-                                 open=("warnings~no routed_pcb was given",)),
+                                 void=("violations=0 & not_checked[].tool=validate_against_fab",),
+                                 open=("warnings~no routed_pcb was given",
+                                       "not_checked[].why~no routed_pcb was given")),
     "dft_coverage": Rule(open=("warnings[].rule=must_cover_net_absent",)),
     "inspect_gerbers": Rule(stop=("ok=false & layers=0 & errors>0",)),
     "diff_gerbers_vs_pcb": Rule(stop=("ok=false & checks=0 & errors>0",)),

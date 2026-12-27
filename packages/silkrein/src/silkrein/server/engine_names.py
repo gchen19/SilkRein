@@ -101,9 +101,6 @@ ENGINES: dict[str, dict[str, str]] = {
         "_list_test_profiles": "list_test_profiles",
         "_parse_board_spec": "parse_board_spec",
     },
-    "silkrein.core.authoring.board_spec_stackup_check": {
-        "_validate_pcb_against_fab": "validate_pcb_against_fab",
-    },
     "silkrein.core.erc_severity": {
         "_erc_completeness": "erc_completeness",
     },
@@ -123,6 +120,7 @@ ENGINES: dict[str, dict[str, str]] = {
     },
     "silkrein.layout.authoring.pcb.assembly_review": {
         "_validate_against_fab": "validate_against_fab",
+        "_validate_pcb_against_fab": "validate_pcb_against_fab",
     },
     "silkrein.layout.authoring.pcb.dft": {
         "_dft_coverage": "dft_coverage",
