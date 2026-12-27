@@ -31,13 +31,13 @@ _SIGNAL = (rf"(?:(?:{_WORD}(?:TXD|RXD|TD|RD|TRD|MDI|BI_?D[A-D]|HSI|HSO|PE[TR]|TX
 _CAN = r"(?<![A-Za-z])(?:FD|HS|LS)?CAN(?:FD)?\d*_?"
 _RS485 = r"RS-?4(?:85|22)(?:_[A-Z0-9]+)??_?"
 #: The D of a USB data line: a word of its own, or behind what USB parts write in front of it
-#: (``UD+`` of a CH340, ``DD+``, ``HSD+``, ``USBD+``). Not the end of ``LED+`` or ``VREFSD+``.
-_DATA = r"(?:(?<![A-Za-z])(?:U|D|OTG|[HFL]S)?|USB)D"
+#: (``UD+`` of a CH340, ``DD+``, ``HSD+``, ``HHSDPA``). Not the end of ``LED+`` or ``VREFSD+``.
+USB_DATA = r"(?:(?<![A-Za-z])(?:U|D|OTG|H?[HFL]S)?|USB)D"
 
 #: ``(pattern of the positive marker, its negative)``, the surest first. The marker is the
 #: group ``m``.
 _MARKERS = tuple((re.compile(pattern, re.IGNORECASE), negative) for pattern, negative in (
-    (rf"{_DATA}(?P<m>\+)", "-"),                                # USB_D+, D+1, not LED+
+    (rf"{USB_DATA}(?P<m>\+)", "-"),                             # USB_D+, D+1, not LED+
     (rf"D(?P<m>P){_AFTER}", "M"),                               # USB_DP / USB_DM
     (rf"(?:[HFL]SD(?=P[A-D]{_AFTER})|{_WORD}D(?=PU{_AFTER}))(?P<m>P)", "M"),    # HHSDPA, DPU
     (rf"(?:{_WORD}|USB)D(?P<m>P){_AFTER}", "N"),                # USB_DP / USB_DN, not VDDP / VDDN
@@ -141,4 +141,4 @@ def _some(items: list[str], most: int = 6) -> str:
     return ", ".join(items[:most]) + more
 
 
-__all__ = ["find_diff_pairs", "half_pairs", "no_pair_reason", "unsure_pairs"]
+__all__ = ["USB_DATA", "find_diff_pairs", "half_pairs", "no_pair_reason", "unsure_pairs"]

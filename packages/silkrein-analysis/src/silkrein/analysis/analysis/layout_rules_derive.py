@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from silkrein.analysis.analysis.graph import NetGraph
+from silkrein.core.diff_pair_names import USB_DATA
 
 from .layout_rules_classes import (
     DIFF_PAIR_CLASS,
@@ -280,25 +281,26 @@ def _current_replaces_pair(net_name: str, pair_cls: NetClassDefinition,
 
 # --- USB detection heuristic ----------------------------------------------
 
-_USB_POLARITY_TOKENS = ("D+", "D-", "DP", "DM")
-#: What stands before the polarity in a data line of a net that says USB: ``USB_D_P``,
-#: ``USB_DATA0+``. Not ``USB_DP1_TX_P``, a DisplayPort lane, nor ``USB_DEBUG_CANH``.
-_USB_DATA = re.compile(r"(?:(?<![A-Z])|USB|[HFL]S)D(?:ATA)?\d*_?$")
-#: ``PCIE_TX_DP`` and ``ETH_TRD+`` have such a token in them and are not USB (#852).
+#: What stands before the polarity in a USB data line: ``D``, or behind ``USB`` also ``USB_D_P``
+#: and ``USB_DATA0+``. Not the ``TD`` of an Ethernet ``TDP`` (#852).
+_USB_LINE = re.compile(rf"{USB_DATA}$")
+_USB_NAMED_LINE = re.compile(rf"{USB_DATA}(?:ATA)?\d*_?$")
+#: ``PCIE_TX_DP`` and ``ETH_D+`` have a data line's name in them and are not USB (#852).
 _OTHER_INTERFACE = re.compile(
-    r"PCIE|PE[TR][PN]?\d|SATA|HDMI|TMDS|LVDS|MIPI|[CD]SI|ETH|MDI|TRD|SGMII|XAUI", re.IGNORECASE)
+    r"PCIE|PE[TR][PN]?\d|SATA|HDMI|TMDS|LVDS|MIPI|[CD]SI|ETH|MDI|TRD|SGMII|XAUI|[TR]X_D",
+    re.IGNORECASE)
 
 
 def _looks_like_usb(name_a: str, name_b: str) -> bool:
     """True if the diff-pair name pair hints at USB (as opposed to LVDS etc.)."""
     both = f"{name_a}|{name_b}".upper()
     leaves = [name.upper().rpartition("/")[2] for name in (name_a, name_b)]
-    # The token has to be where the names differ: ``DP1.TX0+`` is a DisplayPort lane.
+    # The names have to differ in the polarity of a data line: ``DP1.TX0+`` is a DisplayPort
+    # lane, and so is ``USB_DP1_TX_P``.
     differ = enumerate(zip(*leaves, strict=False))
-    at = next((i for i, (a, b) in differ if a != b), 0)
+    before = leaves[0][:next((i for i, (a, b) in differ if a != b), 0)]
     if any("USB" in leaf for leaf in leaves):
-        return bool(_USB_DATA.search(leaves[0][:at]))
+        return bool(_USB_NAMED_LINE.search(before))
     # A sheet called USB does not make every pair on it USB.
-    if _OTHER_INTERFACE.search("|".join(leaves) if "USB" in both else both):
-        return False
-    return not {leaf[max(at - 1, 0):at + 1] for leaf in leaves}.isdisjoint(_USB_POLARITY_TOKENS)
+    other = _OTHER_INTERFACE.search("|".join(leaves) if "USB" in both else both)
+    return not other and bool(_USB_LINE.search(before))

@@ -51,6 +51,7 @@ PAIRS = [
     ("Net-(U1-UD+)", "Net-(U1-UD-)"), ("DD+", "DD-"), ("USBD+", "USBD-"), ("HSD+", "HSD-"),
     ("1D+", "1D-"), ("HHSDPA", "HHSDMA"), ("DPU", "DMU"),
     ("Net-(U1-PGA0_DP{slash}ADC0_DP0)", "Net-(U1-PGA0_DM{slash}ADC0_DM0)"),
+    ("TDP", "TDN"), ("SFP_RDP", "SFP_RDN"),
 ]
 NOT_PAIRS = [
     ("MOSI", "MISO"), ("EN_P", "EN_N"), ("U1_EN_P", "U1_EN_N"), ("BUS_A", "BUS_B"),
@@ -135,6 +136,12 @@ def test_the_reason_names_what_was_passed_over():
     ("/USB_DEBUG/CANH", "/USB_DEBUG/CANL", False), ("/USB_C/DP1.TX0+", "/USB_C/DP1.TX0-", False),
     ("/PCIE/TX_DP", "/PCIE/TX_DN", False), ("Net-(U1-UD+)", "Net-(U1-UD-)", True),
     ("USBDP", "USBDM", True), ("USB_DATA0+", "USB_DATA0-", True), ("USB2_HSD+", "USB2_HSD-", True),
+    # the D of an Ethernet or SFP pair's TD and RD, 100 ohm
+    ("TDP", "TDN", False), ("RD+", "RD-", False), ("SFP_TDP", "SFP_TDN", False),
+    ("TXDP", "TXDN", False), ("TX_DP", "TX_DN", False),
+    ("HHSDPA", "HHSDMA", True), ("DPU", "DMU", True),
+    ("USB_UD+", "USB_UD-", True), ("USB_UDP", "USB_UDM", True),
+    ("Net-(USB1-UD+)", "Net-(USB1-UD-)", True),
     ("USB_DP1_TX_P", "USB_DP1_TX_N", False), ("USB_DEBUG_CANH", "USB_DEBUG_CANL", False),
     ("ETH_TRD+", "ETH_TRD-", False), ("LVDS_TX_P", "LVDS_TX_N", False),
     ("CANH", "CANL", False)])
