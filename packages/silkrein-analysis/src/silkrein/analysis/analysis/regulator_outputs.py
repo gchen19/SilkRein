@@ -25,6 +25,8 @@ from .graph import NetGraph, _is_dnp
 OUTPUT_NAME_RE = re.compile(r"^(V?OUT\d*|VO|SYS)$")
 
 _SWITCH_NAME_RE = re.compile(r"^(SW|LX|PH|HS|VSW|L\d*$|LBUCK|LBOOST)")
+#: Supply pins that a converter feeds from its own output
+_FED_BACK_RE = re.compile(r"^(V?BIAS|EXT_?VCC)$")
 _OUTPUT_TYPES = {"power_out", "output", "tri_state", "open_collector", "open_emitter"}
 _NUMBER_SUFFIX_RE = re.compile(r"_\d+$")
 
@@ -93,6 +95,45 @@ def _joined(graph: NetGraph, nets: set[str], stop: set[str]) -> set[str]:
                 seen |= new
                 ahead += new
     return seen
+
+
+def own_inductor_pads(graph: NetGraph, ref: str) -> list[tuple[str, str, str]]:
+    """``(inductor, its pad, net)`` where a rail that the converter ``ref`` makes leaves
+    its inductor: the far side of each inductor on one of its switching pins.
+
+    A boost's inductor is on its input, so a net is left out when the part takes its
+    supply there, when the part has an output pin and it is on another net, or when a
+    diode leads from the switching node to anything but ground.
+    """
+    pins = [(node, net) for net, nodes in graph.nets.items()
+            for node in nodes if node["ref"] == ref]
+    switching = {net for node, net in pins if _SWITCH_NAME_RE.match(_name(node))}
+    outputs = {net for node, net in pins if OUTPUT_NAME_RE.match(_name(node))}
+    supplies = {net for node, net in pins if not _FED_BACK_RE.match(_name(node))
+                and _is_supply_pin(graph, ref, node["pin"])}
+    found = set()
+    for switch in switching:
+        if _diode_feeds_a_rail(graph, switch):
+            continue
+        for coil in {n["ref"] for n in graph.nodes_on(switch) if re.match(r"L\d", n["ref"])}:
+            found |= {(coil, pad, net) for pad, net in graph.pins_of(coil)
+                      if net not in switching | supplies and graph.net_kind(net) != "ground"
+                      and (not outputs or net in outputs)}
+    return sorted(found)
+
+
+def _is_supply_pin(graph: NetGraph, ref: str, pin: str) -> bool:
+    """A supply pin by its own name or type. One that ``annotate`` only calls so because
+    its net is a rail is not: a feedback pin tied to the output is such a pin."""
+    tags = graph.pin_tags.get((ref, str(pin)))
+    return (tags is not None and tags.function == "power_in"
+            and tags.sources.get("function") != "net_membership")
+
+
+def _diode_feeds_a_rail(graph: NetGraph, switch: str) -> bool:
+    diodes = {n["ref"] for n in graph.nodes_on(switch) if re.match(r"D\d", n["ref"])}
+    return any(net != switch and graph.net_kind(net) != "ground"
+               for ref in diodes for _pad, net in graph.pins_of(ref))
 
 
 def output_evidence(graph: NetGraph, ref: str, node: dict, net: str) -> str | None:

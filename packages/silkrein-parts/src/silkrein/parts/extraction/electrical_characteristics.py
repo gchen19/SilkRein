@@ -166,6 +166,9 @@ QUANTITIES: dict[str, tuple[str, str, str]] = {
     # regulators
     "output_voltage": ("V", "value", "output voltage (VOUT) of a fixed-output part"),
     "output_voltage_accuracy": ("%", "value", "output voltage accuracy / tolerance"),
+    "feedback_voltage": (
+        "V", "value", ("the reference voltage an adjustable regulator holds its feedback pin at "
+                       "(VFB, VREF, VADJ)")),
     "dropout_voltage": ("V", "value", "dropout voltage (VDO)"),
     "output_voltage_max": ("V", "value", "highest voltage an adjustable part can be set to"),
     "input_voltage_min": ("V", "value", "minimum operating input voltage"),

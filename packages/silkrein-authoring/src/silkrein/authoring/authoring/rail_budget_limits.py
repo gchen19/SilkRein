@@ -28,6 +28,7 @@ NUMBERS = {
     "quiescent_a": "quiescent_current",
     "theta_ja_c_per_w": "theta_ja",
     "t_junction_max_c": None,
+    "v_ref": "feedback_voltage",
 }
 FIELDS = (*NUMBERS, "topology", "input_rail")
 _TYPICAL_COUNTS = frozenset({"efficiency", "theta_ja_c_per_w"})
@@ -138,6 +139,22 @@ class Limits:
         if values:
             return Span(min(values), max(values), self._source())
         return _package_theta(self.comp.get("footprint")) if name == "theta_ja_c_per_w" else None
+
+    def reference(self) -> Span | None:
+        """The voltage that the feedback pin is held at: stated, else the typical value of
+        each row in the table (its middle where the row gives only limits). The spread of
+        one row is the part's tolerance, not doubt about which divider is right."""
+        if "v_ref" in self.stated:
+            return self.get("v_ref")
+        values = []
+        for row, _spans in self._rows("v_ref", None):
+            both = None not in (row["min"], row["max"])
+            nominal = row["typ"] if row["typ"] is not None else (
+                (row["min"] + row["max"]) / 2 if both else None)
+            volts = None if nominal is None else EC.row_quantity(nominal, row["unit"])
+            if volts is not None and volts.value > 0:
+                values.append(volts.value)
+        return Span(min(values), max(values), self._source()) if values else None
 
     def dropout(self, vout: float | None, load: float) -> Span | None:
         """The dropout at ``load``. It grows with the load, so a row measured at no less
