@@ -32,6 +32,7 @@ from kicad_mcp.schematic_splice import child_spans, name_token
 
 REPO = Path(__file__).resolve().parents[2]
 SOLAR = REPO / "solar_charger"
+NE555 = REPO / "evals" / "fixtures" / "planted_defects" / "ne555_pwm_tht" / "project"
 DIVIDER = REPO / "kicad_mcp" / "examples" / "phase_4b_3" / "two_stage_divider"
 CHG = "charger_and_usb_pd.kicad_sch"
 needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None,
@@ -328,6 +329,84 @@ def test_the_rename_reaches_the_board(divider: Path):
     assert [(n["from"], n["to"]) for n in s["sync"]["nets_renamed"]] == [("/MID", "/DIV_MID")]
     assert s["net_names"]["renamed"] == []
     assert '"/DIV_MID"' in pcb.read_text() and '"/MID"' not in pcb.read_text()
+
+
+# --- #869: KiCad joins a global and a local label of one name on ONE sheet ------------
+
+def _mid_by_name(d: Path) -> None:
+    """``stage_a``: 'MID' is a global and, on another wire, a local label. ``stage_b``: a local
+    label 'MID', a net of its own."""
+    for name, first in (("stage_a", "global_label"), ("stage_b", "label")):
+        f = d / f"{name}.kicad_sch"
+        t = f.read_text()
+        assert '(hierarchical_label "MID"' in t
+        t = t.replace('(hierarchical_label "MID"', f'({first} "MID"', 1)
+        t = t.replace('(hierarchical_label "MID"', '(label "MID"')
+        f.write_text(re.sub(r'(\(label "MID"\s*)\(shape [a-z]+\)', r"\1", t))
+
+
+@needs_cli
+def test_a_net_named_by_a_global_and_local_labels_is_renamed_whole(tmp_path: Path):
+    """The drawing ``build_project`` makes: one global and three local labels, joined by name."""
+    d = _copy(NE555, tmp_path)
+    original = _snap(d)
+    sch = d / "ne555_pwm.kicad_sch"
+    r = RN.rename_net(str(sch), "TIMING", "RC_TIMING")
+    _one_rename(r, "TIMING", "RC_TIMING")
+    assert sorted(i["kind"] for i in r["renamed_items"]) == ["global_label"] + ["label"] * 3
+    assert 'label "TIMING"' not in sch.read_text()
+    _one_rename(RN.rename_net(str(sch), "RC_TIMING", "TIMING"), "RC_TIMING", "TIMING")
+    assert _snap(d) == original
+
+
+@needs_cli
+@pytest.mark.parametrize(("old", "after", "changed", "kinds"), [
+    ("MID", "TAP", "stage_a.kicad_sch", ["global_label", "label"]),
+    ("/stage_b/MID", "/stage_b/TAP", "stage_b.kicad_sch", ["label"])])
+def test_a_local_label_of_the_same_name_on_another_net_stays(
+        divider: Path, old: str, after: str, changed: str, kinds: list[str]):
+    _mid_by_name(divider)
+    original = _snap(divider)
+    r = RN.rename_net(str(divider / "two_stage_divider.kicad_sch"), old, "TAP")
+    _one_rename(r, old, after)
+    assert sorted(i["kind"] for i in r["renamed_items"]) == kinds
+    assert {n for n, b in _snap(divider).items() if b != original[n]} == {changed}
+
+
+@needs_cli
+def test_a_global_and_a_hierarchical_label_of_one_name_go_together(divider: Path):
+    f = divider / "stage_a.kicad_sch"
+    f.write_text(f.read_text().replace('(hierarchical_label "MID"', '(global_label "MID"', 1))
+    original = _snap(divider)
+    r = RN.rename_net(str(f), "MID", "TAP")
+    _one_rename(r, "MID", "TAP")
+    assert {i["kind"] for i in r["renamed_items"]} == {
+        "global_label", "hierarchical_label", "sheet_pin", "label"}
+    _one_rename(RN.rename_net(str(f), "TAP", "MID"), "TAP", "MID")
+    assert _snap(divider) == original
+
+
+def test_a_new_name_that_a_local_label_beside_the_global_has_is_a_merge(divider: Path):
+    _mid_by_name(divider)
+    nets = {"MID": [{"ref": "R1", "pin": "2"}], "/stage_b/MID": [{"ref": "R3", "pin": "1"}]}
+    err = _plan_err(divider / "stage_a.kicad_sch", "MID", "VIN", nets)
+    assert "label 'VIN' already on stage_a.kicad_sch" in err
+
+
+@needs_cli
+def test_a_global_net_with_a_local_label_on_a_sheet_drawn_twice_is_one_net(solar: Path):
+    """The global makes it the same net in every instance, so nothing else is renamed."""
+    _twin(solar)
+    f = solar / CHG
+    t = f.read_text()
+    glob = next(t[s.start:s.end] for s in child_spans(t)
+                if t.startswith('(global_label "BQ25622_INT"', s.start))
+    at = re.search(r"\(at [^)]*\)", glob).group(0)
+    f.write_text(t.replace(glob, glob + f'\n\t(label "BQ25622_INT" {at} (effects (font '
+                           '(size 1.27 1.27))) (uuid "11111111-2222-3333-4444-666666666666"))', 1))
+    r = RN.rename_net(str(f), "BQ25622_INT", "CHG_INT")
+    _one_rename(r, "BQ25622_INT", "CHG_INT")
+    assert sorted(i["kind"] for i in r["renamed_items"]) == ["global_label"] * 2 + ["label"]
 
 
 # --- the MCP seam ---------------------------------------------------------------------
