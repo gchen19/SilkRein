@@ -20,7 +20,8 @@ CHIPS = {"ESP32": ("ESP32-WROOM-32E", "RF_Module:ESP32-WROOM-32E"),
          "RP2040": ("RP2040", "MCU_RaspberryPi:RP2040")}
 PARTS = {"R1": ("10k", "Device:R"), "R2": ("1k", "Device:R"),
          "R3": ("10k", "Device:R"), "SW1": ("BOOT", "Switch:SW_Push"),
-         "J1": ("SEL", "Connector_Generic:Conn_01x02")}
+         "J1": ("SEL", "Connector_Generic:Conn_01x02"),
+         "U2": ("74LVC1G04", "74xGxx:74LVC1G04")}
 
 
 def _board(chip: str, pin: str, *strap: str, net: str = "STRAP", dnp: tuple[str, ...] = (),
@@ -140,3 +141,18 @@ def test_a_sub_one_volt_rail_is_not_ground(net, ground):
     """`0V9` is a 0.9 V rail: a strap pulled up to it is not pulled to ground."""
     from silkrein.analysis.analysis.strap_levels import _GROUND_RE
     assert bool(_GROUND_RE.match(net)) is ground
+
+
+@pytest.mark.parametrize("pintype", ["output", "bidirectional", "tri_state"])
+def test_an_internal_pull_does_not_beat_a_part_that_drives_the_net(pintype):
+    """#986: GPIO0 on another chip's output is whatever that output says at reset."""
+    rep = _check("ESP32", "IO0", f"U2.4 Y {pintype}")
+    row = _strap(rep)
+    assert (row["status"], row["level"]) == ("undecided", None)
+    assert "U2" in row["reason"] and "internal pull" in row["reason"]
+    assert rep["violations"] == [] and rep["undecided_count"] == 1
+
+
+def test_a_passive_pin_beside_an_internal_pull_changes_nothing():
+    row = _strap(_check("ESP32", "IO0", "J1.1 1 passive"))
+    assert (row["status"], row["level"], row["set_by"]) == ("ok", "high", "internal pull")

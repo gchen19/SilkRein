@@ -166,12 +166,17 @@ def _rail_level(graph: NetGraph, net: str, ref: str) -> str | None:
     return HIGH if supply or _STRAP_RAIL_RE.match(bare) else None
 
 
+#: pin types that set a net's level against a weak pull
+_DRIVES = frozenset({"output", "bidirectional", "tri_state", "power_out"})
+
+
 class _Holds:
     """What a net's resistors and open contacts hold it at."""
 
     def __init__(self) -> None:
         self.pulls: list[dict] = []         # {level, ohms, says}
         self.others: set[str] = set()       # parts that may set the level
+        self.drivers: set[str] = set()      # those of them with a pin that drives (#986)
         self.not_fitted: list[str] = []
 
     def level(self) -> str | None:
@@ -208,6 +213,8 @@ def _walk(graph: NetGraph, ref: str, pin: str, net: str) -> _Holds:
                     ahead += [(n, total, first or other) for n in sorted(far)]
                 elif _may_set(comp, klass, node):
                     found.others.add(other)
+                    if (node.get("pintype") or "").split("+")[0] in _DRIVES:
+                        found.drivers.add(other)
         frontier = []
         for far, ohms, first in ahead:
             if level := _rail_level(graph, far, ref):
@@ -243,6 +250,9 @@ def strap_level(graph: NetGraph, ref: str, pin: str, pin_name: str) -> dict:
     why = None
     if level is None and holds.pulls:
         why = f"the pulls disagree ({set_by})"
+    elif level is None and row and row.internal and holds.drivers:
+        why = (f"only its internal pull holds it, and {', '.join(sorted(holds.drivers))} "
+               "drives the net and decides the level at reset")
     elif level is None and row and row.internal:
         level, set_by = row.internal, "internal pull"
     elif level is None and holds.others:
