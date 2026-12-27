@@ -86,7 +86,9 @@ def test_two_checks_that_cannot_run_are_not_assessed_with_their_reasons(tmp_path
     assert rows["impedance"]["reason"] == "no stackup declared in the board"
     assert got["not_assessed"]["fab_profile"] == rows["fab_profile"]["reason"]
     assert got["not_assessed"]["impedance"] == rows["impedance"]["reason"]
-    assert rows["drc"]["status"] == "pass"
+    # clean, but there is no schematic to compare the board with (#847)
+    assert rows["drc"]["status"] == "partly_assessed"
+    assert rows["drc"]["findings"] == 0 and rows["drc"]["parity"] is None
     assert got["verdict"] in ("incomplete", "findings")
     assert got["verdict"] != "pass"
 
