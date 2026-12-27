@@ -58,6 +58,7 @@ from collections.abc import Iterable
 from silkrein.analysis.analysis import clamp_rating
 from silkrein.analysis.analysis.annotate import annotate
 from silkrein.analysis.analysis.graph import NetGraph
+from silkrein.core.check_waivers import said_by
 
 SERIES_RESISTOR_MAX_OHM = 1000.0
 DEFAULT_MAX_SERIES_HOPS = 2
@@ -276,21 +277,34 @@ def _classify_external(comp: dict) -> tuple[bool, str]:
                    "external if it leaves the enclosure")
 
 
-def parse_waiver_property(text: str) -> tuple[dict[str, str], list[str]]:
-    """``"A5,B5=CC clamps are inside the PD controller; SBU1=unused"`` →
-    ``({"A5": "...", "B5": "...", "SBU1": "..."}, [])``. Keys are pin numbers or
-    pin names, or ``*`` for the whole connector. An entry with no reason is
-    returned in the second list — a waiver without a reason is not recorded."""
-    out: dict[str, str] = {}
+#: One entry of the property: ``pins=reason | by name``.
+_ENTRY = re.compile(r"(?P<pins>[^=]+)=(?P<reason>.*\S.*)\|\s*by\s+(?P<by>\S.*)", re.DOTALL)
+
+
+def waiver_error(waivers) -> str | None:
+    """Why ``waivers`` cannot be used: each must say who gives it and why."""
+    if not isinstance(waivers or {}, dict):
+        return "waivers must be a dict: {pin: {by, reason}}"
+    bad = sorted(str(k) for k, w in (waivers or {}).items() if not said_by(w))
+    return None if not bad else (
+        f"a waiver must say who gives it and why, which {', '.join(bad)} does not: "
+        f'{{"{bad[0]}": {{"by": "<name>", "reason": "<why>"}}}}')
+
+
+def parse_waiver_property(text: str) -> tuple[dict[str, dict], list[str]]:
+    """``"A5,B5=CC clamps are inside the PD controller | by A. Lee; SBU1=unused | by A. Lee"``
+    → ``({"A5": {"by": "A. Lee", "reason": "..."}, "B5": ..., "SBU1": ...}, [])``. Keys are
+    pin numbers or pin names, or ``*`` for the whole connector. An entry with no reason or no
+    name is returned in the second list: it waives nothing."""
+    out: dict[str, dict] = {}
     bad: list[str] = []
     for entry in filter(None, (e.strip() for e in (text or "").split(";"))):
-        pins, sep, reason = entry.partition("=")
-        reason = reason.strip()
-        if not sep or not reason or not pins.strip():
+        said = _ENTRY.fullmatch(entry)
+        pins = [p for p in map(str.strip, said["pins"].split(",")) if p] if said else []
+        if not pins:
             bad.append(entry)
-            continue
-        for pin in filter(None, (p.strip() for p in pins.split(","))):
-            out[pin] = reason
+        for pin in pins:
+            out[pin] = {k: said[k].strip() for k in ("by", "reason")}
     return out, bad
 
 
@@ -476,11 +490,12 @@ def _rating_finding(ref: str, net: str, rating: dict) -> dict:
 
 class _Report:
     """The lists a run accumulates, plus the waiver ledger
-    (``key -> [reason, source, used]``)."""
+    (``key -> [{by, reason}, source, used]``)."""
 
-    def __init__(self, waivers: dict[str, str]):
+    def __init__(self, waivers: dict[str, dict]):
         self.ledger: dict[str, list] = {
-            k: [str(v).strip(), "argument", False] for k, v in waivers.items()}
+            k: [{f: v[f].strip() for f in ("by", "reason")}, "argument", False]
+            for k, v in waivers.items()}
         self.malformed: list[dict] = []
         self.connectors: list[dict] = []
         self.internal: list[dict] = []
@@ -502,8 +517,8 @@ class _Report:
 
     def take_property_waivers(self, ref: str, comp: dict) -> None:
         found, bad = parse_waiver_property(_prop(comp, WAIVER_PROPERTY) or "")
-        self.malformed += [{"ref": ref, "entry": b,
-                            "detail": "expected `pins=reason`"} for b in bad]
+        want = "waives nothing: expected `pins=reason | by name`"
+        self.malformed += [{"ref": ref, "entry": b, "detail": want} for b in bad]
         for key, why in found.items():
             self.ledger.setdefault(
                 f"{ref}.{key}", [why, f"`{WAIVER_PROPERTY}` property", False])
@@ -527,11 +542,11 @@ class _Report:
         keys = [f"{ref}.{pin}", f"{ref}.{name}", f"{ref}.*", f"net:{net}"]
         key = next((k for k in keys if k in self.ledger), None)
         if key:
-            reason, source, _ = self.ledger[key]
+            said, source, _ = self.ledger[key]
             self.ledger[key][2] = True
-            self.waived.append({**where, "class": klass, "reason": reason,
+            self.waived.append({**where, "class": klass, **said,
                                 "source": source, "key": key})
-            return {**row, "status": "waived", "waiver": reason}
+            return {**row, "status": "waived", "waiver": said}
         want = ("TVS / ESD array / clamp" if klass == "signal"
                 else "TVS or series fuse")
         detail = (f"{ref} pin {pin}{f' ({name})' if name else ''} on net "
@@ -551,10 +566,7 @@ def _bad_arguments(ext: set, intl: set, waivers: dict, max_series_hops) -> str |
         return f"declared both external and internal: {both}"
     if not 0 <= int(max_series_hops) <= MAX_SERIES_HOPS_LIMIT:
         return f"max_series_hops must be 0..{MAX_SERIES_HOPS_LIMIT}"
-    empty = sorted(k for k, v in waivers.items() if not str(v or "").strip())
-    if empty:
-        return f"a waiver needs a reason; none given for {empty}"
-    return None
+    return waiver_error(waivers)
 
 
 def check_connector_protection(
@@ -562,17 +574,17 @@ def check_connector_protection(
     *,
     external: Iterable[str] | None = None,
     internal: Iterable[str] | None = None,
-    waivers: dict[str, str] | None = None,
+    waivers: dict[str, dict] | None = None,
     max_series_hops: int = DEFAULT_MAX_SERIES_HOPS,
 ) -> dict:
     """Run the check over ``graph``. See the module docstring for the rules.
 
     ``waivers`` maps ``"J1.A5"`` (pin number or pin name), ``"J1.*"`` or
-    ``"net:USB_CC1"`` to a non-empty reason. Part-level waivers come from the
+    ``"net:USB_CC1"`` to ``{"by": who, "reason": why}``. Part-level waivers come from the
     connector's ``ESD_Waiver`` property (:func:`parse_waiver_property`).
     """
     ext, intl = set(external or ()), set(internal or ())
-    waivers = dict(waivers or {})
+    waivers = waivers or {}
     error = _bad_arguments(ext, intl, waivers, max_series_hops)
     if error:
         return {"ok": False, "error": error}
@@ -606,7 +618,7 @@ def check_connector_protection(
             rep.judge(w, ref, pin, _pin_name(names.get(pin), pin), net)
             for pin, net in pins]})
 
-    unused = [{"key": k, "reason": v[0], "source": v[1],
+    unused = [{"key": k, **v[0], "source": v[1],
                "detail": "matched no unprotected pin (protected already, "
                          "nothing to protect, or no such pin / net)"}
               for k, v in sorted(rep.ledger.items()) if not v[2]]

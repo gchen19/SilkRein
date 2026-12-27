@@ -4,11 +4,13 @@ inputs of a row's own tool, and a waiver.
 
 A **waiver** says that a named person accepts a row that was not checked, and why.
 It is never assumed. It covers only what did not run (``not_assessed`` or
-``partly_assessed``): a finding or a crash stays what it is, and ERC and DRC take
-none. A waived row says ``waived``, never ``pass``, and keeps the status and the
-reason it had. A review with such a row says ``pass_with_waivers`` at best, and so
-does one where a check left out single items somebody accepted (``ITEMS``), although
-that check's own row says ``pass``.
+``partly_assessed``): a finding or a crash stays what it is. ERC and DRC take no waiver as
+a row. They take one for each check the project weakened, by the check's name
+(``core.check_waivers``), and read ``waived`` when every such check has one. A waived row
+says ``waived``, never ``pass``, and keeps the status and the reason it had. A
+review with such a row says ``pass_with_waivers`` at best, and so does one where a check
+left out single items somebody accepted (``ITEMS``), although that check's own row says
+``pass``.
 """
 from __future__ import annotations
 
@@ -17,14 +19,16 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from silkrein.core.ignored_checks import ignored_fields
+from silkrein.core.check_waivers import WAIVED as WAIVED_CHECKS
+from silkrein.core.check_waivers import said_by
+from silkrein.core.ignored_checks import PASS_WITH_WAIVERS, WEAKENED, ignored_fields
 from silkrein.server import verify_summary as vs
 
 PASS, FINDINGS, NOT_ASSESSED, FAILED = "pass", "findings", "not_assessed", "failed"
 PARTLY = vs.PARTLY
 WAIVED = "waived"
 #: verdicts of the whole table, beside ``pass`` and ``findings``
-INCOMPLETE, PASS_WITH_WAIVERS = "incomplete", "pass_with_waivers"
+INCOMPLETE = "incomplete"          # and PASS_WITH_WAIVERS
 #: the single things a check left out because somebody accepted them; a row carries them
 #: to ``run``, which lists them beside the waived rows
 ITEMS = "waived_items"
@@ -33,7 +37,7 @@ _TEXT = 160
 #: distinct reasons listed in one row, and names listed under one; the rest are a count
 _REASONS = _NAMES = 6
 
-#: No board goes out without these two, whoever says so.
+#: No board goes out without these two, whoever says so. A waiver for either names a check.
 NOT_WAIVABLE = frozenset({"erc", "drc"})
 
 #: row -> (its tool, the arguments of that tool a caller may give). The files are the
@@ -192,16 +196,40 @@ def with_gaps(out: dict, gaps: Iterable[tuple[str, str]], *, done: int,
     return out
 
 
-def with_ignored(out: dict, report: dict, design: Path) -> dict:
+def with_ignored(out: dict, report: dict, design: Path,
+                 given: list[dict] | None = None) -> dict:
     """The ERC or DRC row of ``design`` with the checks its project turned off or down. A
     row that found no error is then ``partly_assessed``. A severity is not a waiver: it has no
-    name and no reason, so the row never says ``waived``."""
-    if not (ignored := ignored_fields(report, design)):
-        return out
-    return {**out, **ignored, "status": PARTLY if out["status"] == PASS else out["status"]}
+    name and no reason. The row says ``waived`` only when a named person accepted every one
+    of them; ``given`` are the waivers of this review, beside those already on record."""
+    ignored = ignored_fields(report, design, given)
+    if not ignored or out["status"] != PASS:
+        return {**out, **ignored}
+    if any(key in ignored for key in WEAKENED):
+        return {**out, **ignored, "status": PARTLY}
+    return {**out, "status": WAIVED, "waived_status": PARTLY, "waiver": ignored[WAIVED_CHECKS]}
+
+
+def check_waivers(waivers: dict | None, name: str) -> list[dict] | None:
+    """The waivers given for single checks of row ``name``; None when none were given."""
+    given = (waivers or {}).get(name) if name in NOT_WAIVABLE else None
+    return [given] if isinstance(given, dict) else given
+
+
+def not_checked(name: str, got: dict, given: list[dict] | None) -> str | None:
+    """Why waivers for a check of row ``name`` are refused when that row did not run:
+    nothing then shows that the project weakened what they name."""
+    if not given or got["status"] not in (NOT_ASSESSED, FAILED):
+        return None
+    return (f"waivers[{name!r}]: {name} did not run, so nothing shows which checks the "
+            f"project weakened: {got.get('reason') or got.get('error')}")
 
 
 # --- what the caller hands in ------------------------------------------------------
+
+_FORM = '{"by": "<name>", "reason": "<why>"}'
+_CHECK_FORM = '{"check": "<name>", "by": "<name>", "reason": "<why>"}'
+
 
 def _input_error(name: str, given) -> str | None:
     if name not in ROW_INPUTS:
@@ -215,6 +243,10 @@ def _input_error(name: str, given) -> str | None:
                 f"accepted: {', '.join(sorted(keys))}"
                 + ("; rail_voltages is an argument of the review itself, for every row"
                    if "rail_voltages" in unknown else ""))
+    if name == "connector_protection":
+        from silkrein.analysis.analysis.connector_protection import waiver_error
+        if why := waiver_error(given.get("waivers")):
+            return f"inputs[{name!r}]: {why}"
     return None
 
 
@@ -233,11 +265,20 @@ def _waiver_error(name: str, waiver, rows: set[str]) -> str | None:
     if name not in rows:
         return f"waivers: no row {name!r}; rows: {', '.join(sorted(rows))}"
     if name in NOT_WAIVABLE:
-        return f"waivers: {name} cannot be waived"
-    if not isinstance(waiver, dict) or not all(
-            isinstance(waiver.get(k), str) and waiver[k].strip() for k in ("by", "reason")):
-        return (f"waivers[{name!r}] must say who gives it and why: "
-                '{"by": "<name>", "reason": "<why>"}')
+        return _check_waiver_error(name, waiver)
+    return None if said_by(waiver) else (
+        f"waivers[{name!r}] must say who gives it and why: {_FORM}")
+
+
+def _check_waiver_error(name: str, waiver) -> str | None:
+    for one in waiver if isinstance(waiver, list) else [waiver]:
+        check = one.get("check") if isinstance(one, dict) else None
+        if not isinstance(check, str) or not check.strip():
+            return (f"waivers: {name} cannot be waived; one check the project turned off or "
+                    f"down can, by its name: {_CHECK_FORM}")
+        if not said_by(one):
+            return (f"waivers[{name!r}] for {check!r} must say who gives it and why: "
+                    f"{_CHECK_FORM}")
     return None
 
 
@@ -252,15 +293,15 @@ def refusal(rows: Iterable[str], inputs: dict | None, waivers: dict | None,
     return next(filter(None, errors), None)
 
 
-def items_by_reason(items: Iterable[tuple[str, str, str]]) -> list[dict]:
-    """``(what, reason, source)`` of each accepted item, as one entry per reason. The list
+def items_by_reason(items: Iterable[tuple[str, str, str, str]]) -> list[dict]:
+    """``(what, by, reason, source)`` of each accepted item, as one entry per reason. The list
     stays short, and ``count`` is always the full number."""
-    groups: dict[tuple[str, str], list[str]] = {}
-    for what, reason, source in items:
-        groups.setdefault((short(reason), source), []).append(what)
+    groups: dict[tuple[str, str, str], list[str]] = {}
+    for what, by, reason, source in items:
+        groups.setdefault((short(by), short(reason), source), []).append(what)
     top = sorted(groups.items(), key=lambda kv: -len(kv[1]))
-    out = [{"of": names[:_NAMES], "count": len(names), "reason": reason, "source": source}
-           for (reason, source), names in top[:_REASONS]]
+    out = [{"of": names[:_NAMES], "count": len(names), "by": by, "reason": reason,
+            "source": source} for (by, reason, source), names in top[:_REASONS]]
     if rest := top[_REASONS:]:
         out.append({"count": sum(len(names) for _key, names in rest),
                     "reason": f"{len(rest)} other reasons"})

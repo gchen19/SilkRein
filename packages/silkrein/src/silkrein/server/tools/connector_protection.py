@@ -24,8 +24,7 @@ def check_connector_protection(
     ``external=["J3"]`` / ``internal=[...]``, or an ``Interface`` property on the
     part. Inferred only for USB, RJ45, HDMI, barrel / audio jack, D-sub, card
     slot, terminal block. **Everything else (generic header, debug, FPC, coax)
-    is listed in ``internal``, unchecked — read it.** Zero external connectors
-    is not a pass.
+    is in ``internal``, unchecked — read it.** None external is not a pass.
 
     Per pin (``connectors[].pins[]``): ``signal`` wants a TVS / ESD array /
     clamp; missing is an **error** when the net reaches a semiconductor
@@ -44,10 +43,9 @@ def check_connector_protection(
     ``far_above_line`` (> 2 x line + 1 V) a **warning**; ``unchecked`` = a
     voltage is unknown, counted in ``ratings_unchecked``, not a pass.
 
-    **Waivers** need a reason: ``waivers={"J1.A5": "why", "J1.*": "why",
-    "net:USB_CC1": "why"}``, or an ``ESD_Waiver`` property on the connector,
-    ``"A5,B5=why; SBU1=why"``. One that silenced nothing is in
-    ``unused_waivers``.
+    **Waivers** name a person: ``waivers={"J1.A5" | "J1.*" | "net:USB_CC1":
+    {"by": "name", "reason": "why"}}``, or an ``ESD_Waiver`` property on the
+    connector, ``"A5,B5=why | by name; ..."``. ``unused_waivers``: did nothing.
 
     Returns ``{ok, error_count, warning_count, ratings_unchecked, unprotected,
     clamp_ratings, waived, no_victim, connectors, internal, ...}``.

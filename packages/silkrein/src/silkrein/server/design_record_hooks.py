@@ -202,7 +202,7 @@ def _erc_outcome(completeness: dict) -> dict:
             **{k: completeness[k] for k in FIELDS if k in completeness}}
 
 
-def _drc_outcome(drc, pcb: Path | None = None) -> dict:
+def _drc_outcome(drc, pcb: Path | None = None, waivers: list[dict] | None = None) -> dict:
     report = read_report(drc)
     if report is None:                      # not graded: no counts, not zeros
         return dict.fromkeys(("errors", "violations", "unconnected", "parity"))
@@ -210,7 +210,7 @@ def _drc_outcome(drc, pcb: Path | None = None) -> dict:
     return {"errors": sum(r.get("severity") == "error" for r in rows),
             "violations": len(rows), "unconnected": len(report.get("unconnected_items") or []),
             "parity": len(report.get("schematic_parity") or []),
-            **unclean_fields(report, pcb)}      # a weakened check is on the record too
+            **unclean_fields(report, pcb, waivers)}      # a weakened check is on the record too
 
 
 # --- part selections (#597) -------------------------------------------------------

@@ -158,7 +158,7 @@ def test_the_reason_says_each_of_the_three_in_one_line(tmp_path):
     pcb = _project(tmp_path, drc=dict.fromkeys(ic.KICAD_ERRORS["drc"], "warning"),
                    rules="".join(_rule("ignore", name=f'"r{i}{"x" * 200}"') for i in range(9)))
     got = ic.ignored_fields(_drc("creepage"), pcb)
-    assert set(got) == set(ic.FIELDS)
+    assert set(got) == {*ic.WEAKENED, "reason"}
     assert len(got[ic.LOWERED]) == len(ic.KICAD_ERRORS["drc"])
     assert len(got[ic.RULES]) == 9
     assert "\n" not in got["reason"]

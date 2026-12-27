@@ -120,7 +120,7 @@ class FabPackage:
     # no antenna — same convention as ``safety_spacing``.
     antenna_gate: dict | None = None
     # SR-2288 — KiCad DRC of the exported board: error / unconnected / parity
-    # counts and a pass/fail/incomplete/unchecked ``verdict``. See :mod:`kicad_mcp.fab_drc`.
+    # counts and a ``verdict``. See :mod:`kicad_mcp.fab_drc`.
     drc: dict | None = None
     # What the plot-time zone refill changed versus the fill stored in the board
     # (SR-2309) — :func:`kicad_mcp.zone_refill.refill_delta`, or the reason it was
@@ -704,7 +704,7 @@ def _export_drc_record(pkg: FabPackage, cli: KiCadCli, pcb: Path, sch: Path,
     Unconnected items / DRC errors / parity errors WARN by default and are
     ERRORS under ``strict``. A DRC that could not run always warns: a missing
     verdict is not a failed one."""
-    from silkrein.fab.fab_drc import board_drc_record, findings
+    from silkrein.fab.fab_drc import board_drc_record, findings, waiver_notes
 
     report = out / "drc.json"
     pkg.drc, written = fab_run_files.export_file(
@@ -717,6 +717,7 @@ def _export_drc_record(pkg: FabPackage, cli: KiCadCli, pcb: Path, sch: Path,
         pkg.errors += [f"{m} (strict_drc=True)" for m in msgs]
     else:
         pkg.warnings += msgs
+    pkg.warnings += waiver_notes(pkg.drc)
     # #901: DRC says nothing about a fiducial, hole or test point off the board
     from silkrein.layout.authoring.pcb.feature_outline import feature_warnings, features_on_board
     pkg.warnings += feature_warnings(features_on_board(pcb))
@@ -837,12 +838,12 @@ def export_fab_package(
     drc --schematic-parity --refill-zones``, zones refilled in memory, the board
     file never saved — writes the report to ``drc.json`` and records the counts
     (errors, unconnected items + their nets, parity) and a ``verdict``
-    (``pass`` | ``fail`` | ``incomplete`` | ``unchecked``) as ``FabPackage.drc`` and
-    the manifest's ``drc`` key. A board with unconnected items, DRC errors or a check
-    its project turned off or down (``incomplete``; see ``fab_drc``) gets a
-    **warning** naming them; ``strict_drc=True`` makes the same findings
-    **errors** (``ok`` False) — the bundle is still written, as with every
-    other failed stage.
+    (``pass`` | ``pass_with_waivers`` | ``fail`` | ``incomplete`` | ``unchecked``) as
+    ``FabPackage.drc`` and the manifest's ``drc`` key. A board with unconnected
+    items, DRC errors or a check its project turned off or down
+    (``incomplete``; see ``fab_drc``) gets a **warning** naming them;
+    ``strict_drc=True`` makes the same findings **errors** (``ok`` False) —
+    the bundle is still written, as with every other failed stage.
     ``refill_zones`` (SR-2309): by default the gerbers are plotted with
     ``--check-zones``, which refills every pour under the board's rules —
     needed for SilkRein-emitted boards, whose zones carry no stored fill, and
@@ -1179,7 +1180,8 @@ _CATEGORY_DESCRIPTIONS: dict[str, str] = {
         "`kicad-cli pcb drc --schematic-parity --refill-zones`. "
         "manifest.json's `drc` key carries the counts and the verdict: "
         "`pass` means zero DRC errors and zero unconnected items, "
-        "`incomplete` the same with a check or rule set below KiCad's default severity."
+        "`incomplete` the same with a check or rule set below KiCad's default severity, "
+        "`pass_with_waivers` that with each one accepted by name in `waived_checks`."
     ),
     "meta": (
         "Bundle metadata: manifest.json carries a per-file SHA-256 so "

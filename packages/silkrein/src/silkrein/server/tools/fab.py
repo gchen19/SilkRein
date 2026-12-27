@@ -404,23 +404,22 @@ def export_fab_package(
     fab_profile: str | None = None,
     on_escaping_models: str = "refuse",
 ) -> dict:
-    """Fabrication bundle: gerbers, drill, P&P, BOM(s), PDFs, STEP, manifest.
+    """Fab bundle: gerbers, drill, P&P, BOM(s), PDFs, STEP, manifest.
 
     Writes ``gerbers/`` (fab layers), ``drill/`` (PTH, NPTH, maps, report),
     ``pick_and_place.csv``, ``bom*.csv``, PDFs, ``board.step``, ``README.md``,
     ``manifest.json`` (SHA-256s). A failed stage is in ``errors``
-    (``ok`` False); the rest ships. Older files in ``out_dir``: kept, not
-    zipped, in ``unlisted_files``.
+    (``ok`` False); the rest ships. Old files in ``out_dir``: kept, not
+    zipped (``unlisted_files``).
 
     ``stackup`` names the fab stackup the board equals (or undetermined);
     ``STACKUP_ORDER_NOTE.txt``: which to SELECT.
 
     **KiCad's DRC runs first** (``drc.json``); ``drc`` has counts and a
-    ``verdict``: ``pass``, ``unchecked`` (WARNs), ``fail`` or
+    ``verdict``: ``pass``; ``unchecked``, ``pass_with_waivers``: WARN; ``fail``,
     ``incomplete`` (a check turned down): WARN, ``strict_drc``: errors.
 
-    P&P drops what the BOM drops (DNP); ``dnp_reconcile``
-    names disagreeing refs.
+    P&P drops what the BOM drops; ``dnp_reconcile``: refs that differ.
 
     - ``bom_variants``: raw (default), jlcpcb, lcsc, digikey, mouser, pcbway,
       generic (``bom_columns``={header: field}); gaps → bom_reports.
@@ -428,18 +427,18 @@ def export_fab_package(
     - ``jlc_catalog=True`` (with ``"jlcpcb"``): type, stock, MOQ; warns
       offline or on a wrong C-code.
     - ``interchange``: ``"ipcd356"`` (bare-board test netlist),
-      ``"ipc2581"``, ``"odb"``; malformed is an error.
+      ``"ipc2581"``, ``"odb"``; malformed: error.
     - ``drawings``: ``"assembly"`` (PDF per side: refs, DNP crossed out),
       ``"fab"`` (dimensions, drill table, stackup, ``fab_profile``'s floors).
     - ``panel`` (``{"rows": 2, "cols": 2, "rail_mm": 5}``): adds the
       PANEL's gerbers / drill / P&P in ``panel/``.
-    - ``antennas`` (``[{"ref", "f0_hz", "band_hz", "also_bands"}]``): ``openems_antenna_gate``
-      verdicts; stale WARN, REFUSED errors.
+    - ``antennas`` (``[{"ref", "f0_hz", "band_hz", "also_bands"}]``):
+      ``openems_antenna_gate`` verdicts; stale WARN, REFUSED errors.
     - ``isolation``: domains get ``safety_spacing.json`` / ``.md``
       (required vs DRC-measured).
     - ``refill_zones=False``: the stored fill.
     - ``extra_gerber_layers``: ``["F.Fab"]`` or ``["all"]``; a used layer
-      with no gerber WARNs → ``gerber_layers``.
+      with none WARNs → ``gerber_layers``.
     - ``on_escaping_models``: as in ``export_pcb_3d``.
     """
     from silkrein.em.openems.antenna_gate import check_antenna_verdicts
