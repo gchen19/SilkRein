@@ -7,10 +7,15 @@ cascades, LLM context classification) are Phase 12 upgrades.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
-from typing import Optional
+from collections.abc import Callable, Mapping
+from typing import NamedTuple, Optional
 
 from silkrein.core.analysis.diff_pairs import find_diff_pairs
+from silkrein.core.legacy_emit import (
+    legacy_emit_classify_net,
+    legacy_emit_graph_pairs,
+    legacy_emit_rail_voltage,
+)
 
 from .declared_nets import CALLER, SPEC, apply_declared, spec_voltages
 from .graph import NetGraph, NetTags, PinTags
@@ -225,7 +230,7 @@ def _detect_pulls_and_effective_voltage(graph: NetGraph) -> None:
             tags.sources["pull_down_rail"] = "rule"
 
 
-def _identify_diff_pairs(graph: NetGraph) -> None:
+def _identify_diff_pairs(graph: NetGraph, by_name=find_diff_pairs) -> None:
     """Phase 12a — pair differential signal nets by name, with the product's one
     recogniser (:mod:`silkrein.core.analysis.diff_pairs`, #852). Tags both nets.
 
@@ -236,7 +241,7 @@ def _identify_diff_pairs(graph: NetGraph) -> None:
     # #702: a pair the spec declared is not re-paired by name, from either end.
     free = [n for n in graph.nets if (tags := graph.net_tags.get(n)) is not None
             and tags.sources.get("diff_partner") != SPEC]
-    for pair in find_diff_pairs(free):
+    for pair in by_name(free):
         for name, partner in (pair, pair[::-1]):
             tags = graph.net_tags[name]
             tags.diff_partner = partner
@@ -417,12 +422,28 @@ def _infer_power_pins_from_net_membership(graph: NetGraph) -> None:
 
 # --- top-level: annotate a NetGraph in place ---
 
-def _kind_of(graph: NetGraph, net_name: str, given: Mapping[str, float]) -> tuple[str, str]:
+class _Rules(NamedTuple):
+    """How a graph's nets are read: the name's kind, a net's kind and where that came
+    from, the voltage a name states, the pairs among the names."""
+    classify: Callable[[str], str]
+    kind: Callable[[NetGraph, str], tuple[str, str]]
+    volts: Callable[[str], float | None]
+    pairs: Callable[[list[str]], list[tuple[str, str]]]
+
+
+_CURRENT = _Rules(classify_net, net_kind, infer_rail_voltage, find_diff_pairs)
+_LEGACY_EMIT = _Rules(
+    legacy_emit_classify_net, lambda _graph, name: (legacy_emit_classify_net(name), "rule"),
+    legacy_emit_rail_voltage, legacy_emit_graph_pairs)
+
+
+def _kind_of(graph: NetGraph, net_name: str, given: Mapping[str, float],
+             rules: _Rules) -> tuple[str, str]:
     """``(kind, where it came from)``: ``power`` when the caller gave the net a voltage,
     else by its pins and its name (:func:`.net_kinds.net_kind`)."""
     if net_name not in given:
-        return net_kind(graph, net_name)
-    if classify_net(net_name) == "ground":
+        return rules.kind(graph, net_name)
+    if rules.classify(net_name) == "ground":
         msg = f"rail_voltages names {net_name!r}, which is a ground net"
         raise ValueError(msg)
     return "power", "rule"
@@ -437,14 +458,28 @@ def annotate(graph: NetGraph, rail_voltages: Mapping[str, float] | None = None) 
     Raises ``ValueError`` for a ground net. A ``voltage_v`` the spec declared does the
     same for its net where the caller says nothing, except that a ground stays one; the
     spec's other declarations go on the tags too (:mod:`.declared_nets`, #702).
+
+    For a graph whose tags end up in an emitted file: :func:`legacy_emit_annotate`.
     """
+    _annotate(graph, rail_voltages, _CURRENT)
+
+
+def legacy_emit_annotate(graph: NetGraph) -> None:
+    """:func:`annotate` by the frozen name rules of :mod:`silkrein.core.legacy_emit`, for
+    everything that WRITES a design: net classes, DRC rules, pours, stitching, the synthesised
+    power supply (#852, #853). A check calls :func:`annotate`."""
+    _annotate(graph, None, _LEGACY_EMIT)
+
+
+def _annotate(graph: NetGraph, rail_voltages: Mapping[str, float] | None,
+              rules: _Rules) -> None:
     asked, _unmatched = match_rail_voltages(graph.nets, rail_voltages)
     given = {**{net: v for net, v in spec_voltages(graph).items()
-                if classify_net(net) != "ground"}, **asked}
+                if rules.classify(net) != "ground"}, **asked}
     for net_name in graph.nets:
-        kind, basis = _kind_of(graph, net_name, given)
+        kind, basis = _kind_of(graph, net_name, given, rules)
         subclass = classify_signal_subtype(net_name) if kind == "signal" else None
-        voltage = given.get(net_name, infer_rail_voltage(net_name) if kind == "power" else None)
+        voltage = given.get(net_name, rules.volts(net_name) if kind == "power" else None)
         sources_map: dict[str, str] = {"kind": basis}
         if subclass:
             sources_map["signal_class"] = "rule"
@@ -484,7 +519,7 @@ def annotate(graph: NetGraph, rail_voltages: Mapping[str, float] | None = None) 
     _detect_pulls_and_effective_voltage(graph)
 
     # Fifth pass: pair up differential signals by name convention.
-    _identify_diff_pairs(graph)
+    _identify_diff_pairs(graph, rules.pairs)
 
     # Sixth pass: pair connector D+/D- structurally when name-sub can't reach
     # them (pad numbers in auto-generated net names differ between P and N).

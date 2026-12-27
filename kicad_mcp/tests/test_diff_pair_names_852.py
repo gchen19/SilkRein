@@ -1,4 +1,5 @@
-"""One recogniser of differential pairs by name, in every place that asks (#852).
+"""One recogniser of differential pairs by name, in every check that asks (#852). What a
+build writes still follows ``legacy_emit``: ``test_legacy_emit_852.py``.
 
 ``PAIRS`` is the finder's list of 20 common spellings plus the ones the owner named;
 ``NOT_PAIRS`` are the names a looser rule takes for a pair.
@@ -11,10 +12,9 @@ from pathlib import Path
 import pytest
 from silkrein.analysis.analysis import NetGraph, annotate
 from silkrein.analysis.analysis.impedance import analyze_impedance
-from silkrein.core.analysis.diff_pairs import board_diff_pairs, half_pairs, read_leg
+from silkrein.core.analysis.diff_pairs import board_diff_pairs, half_pairs
 from silkrein.core.analysis.length_match import analyze_length_match, find_diff_pairs
 from silkrein.core.authoring.diff_pair_coupling import class_pairs, kicad_pairs
-from silkrein.parts.symbols.banking import diff_pair_key
 
 import kicad_mcp  # noqa: F401
 
@@ -51,10 +51,10 @@ def _graph(names, declared=None) -> NetGraph:
     return g
 
 
-# --- the table, in every caller ---------------------------------------------------
+# --- the table, in every check ----------------------------------------------------
 
 @pytest.mark.parametrize("pair", PAIRS, ids="/".join)
-def test_a_pair_is_a_pair_in_every_caller(pair):
+def test_a_pair_is_a_pair_in_every_check(pair):
     pos, neg = pair
     names = [neg, "GND", "+3V3", "SCL", pos]
     assert find_diff_pairs(names) == [pair]
@@ -63,12 +63,10 @@ def test_a_pair_is_a_pair_in_every_caller(pair):
     tags = _graph(names).net_tags
     assert (tags[pos].diff_partner, tags[neg].diff_partner) == (neg, pos)
     assert tags[pos].signal_class == tags[neg].signal_class == "diff_pair"
-    keys = [diff_pair_key(n.rsplit("/", 1)[-1]) for n in pair]      # a pin has no sheet path
-    assert keys[0][0] == keys[1][0] and (keys[0][1], keys[1][1]) == (0, 1)
 
 
 @pytest.mark.parametrize("names", NOT_PAIRS, ids="/".join)
-def test_what_is_no_pair_is_one_in_no_caller(names):
+def test_what_is_no_pair_is_one_in_no_check(names):
     assert find_diff_pairs(names) == []
     assert all(t.diff_partner is None for t in _graph(names).net_tags.values())
     if not kicad_pairs(*names):         # in a class of its own KiCad's DRC pairs BAT+ / BAT-
@@ -105,18 +103,6 @@ def test_no_pair_that_main_found_is_lost():
         assert {frozenset(p) for p in find_diff_pairs(names)} >= set(map(frozenset, pairs)), where
 
 
-def test_a_drawn_sheet_names_the_pair_for_the_board():
-    """Without its name on the sheet the board of a rule-drawn CAN node had ``Net-(J2-Pin_1)``
-    where the spec says ``CANH``, and no check could see the pair."""
-    from silkrein.schematic.authoring.rule_layout.board_names import board_nets
-    from silkrein.schematic.authoring.rule_layout.model import Model
-    from silkrein.schematic.authoring.rule_layout.reading import Reading
-
-    from tests._circuits_366 import circuit
-    spec = circuit("can_transceiver")
-    assert board_nets(Model(spec, Reading(spec))) == {"CANH", "CANL"}
-
-
 # --- what looks like half a pair ----------------------------------------------------
 
 @pytest.mark.parametrize(("names", "halves"), [
@@ -128,11 +114,6 @@ def test_a_drawn_sheet_names_the_pair_for_the_board():
     (["Net-(U50-IN+)", "Net-(U50-IN-)"], []), (["PC-13", "GPIO_A", "STEP", "SCL"], [])])
 def test_half_pairs(names, halves):
     assert half_pairs(names) == halves
-
-
-def test_a_symbol_keeps_the_poles_of_a_reference_together_too():
-    assert diff_pair_key("VREF+") == ("VREF", 0) and read_leg("VREF+") is None
-    assert diff_pair_key("VIN") is None and diff_pair_key("EN") is None
 
 
 # --- on a board -----------------------------------------------------------------------

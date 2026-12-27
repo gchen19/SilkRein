@@ -1,11 +1,10 @@
-"""Which nets (or pins) are the two legs of a differential pair, by their names (#852).
+"""Which nets are the two legs of a differential pair, by their names (#852).
 
-The one recogniser of the product: the length and impedance checks, the net graph, the
-net classes, the DRC rules and the symbol generator all ask it. It works on ONE name at a
-time (:func:`read_leg`): the polarity mark is taken out and everything else stays in the
-leg's ``base``, so two nets are a pair only when they differ in the mark and in nothing
-else. ``LVDS_TX_P`` and ``LVDS_RX_N`` are no pair, and ``USB_DP`` is not the partner of
-``USB_DM_CONN``.
+The one recogniser of every check: length, impedance, the net graph, the review. What a
+build writes still follows :mod:`silkrein.core.legacy_emit`. It works on ONE name at a time:
+the polarity mark is taken out and everything else stays in the leg's ``base``, so two nets
+are a pair only when they differ in the mark and in nothing else. ``LVDS_TX_P`` and
+``LVDS_RX_N`` are no pair, and ``USB_DP`` is not the partner of ``USB_DM_CONN``.
 
 A mark alone says little (``BAT+``, ``EN_N``, ``GATE_H``, ``VIP`` / ``VIN``), so the word
 in front of it decides:
@@ -140,23 +139,6 @@ def _readings(name: str) -> list[Leg]:
             found.append((m.start(), leg))
     found.sort(key=lambda at_leg: -at_leg[0])
     return [leg for _at, leg in found]
-
-
-_POLE = re.compile(r"(?P<base>.+)(?P<mark>[+-]|_[PN])", re.IGNORECASE | re.DOTALL)
-
-
-def read_leg(name: str, *, poles: bool = False) -> tuple[str, int] | None:
-    """``(base, rank)`` of a name that is one leg of a pair whatever else is on the board
-    (rank 0 = positive), else ``None``. ``base`` is the name without its mark, in upper
-    case (``RXD_P`` -> ``RXD``).
-
-    ``poles`` takes the two poles of a supply or a port as well (``VREF+``, ``BAT-``): they
-    are no differential pair, but a symbol keeps the two pins together."""
-    if leg := next((leg for leg in _readings(name) if leg.sure), None):
-        return leg.base.replace("_\0", "").replace("\0", "").upper(), leg.rank
-    if poles and (m := _POLE.fullmatch(name)):
-        return m["base"].upper(), int(m["mark"].upper() in ("-", "_N"))
-    return None
 
 
 def _order(style: str, positive: str) -> tuple[int, str]:

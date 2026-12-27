@@ -35,8 +35,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Optional
 
-from silkrein.core.analysis.diff_pairs import read_leg
 from silkrein.core.authoring.sch.pin_roles import _normalize_segments
+from silkrein.core.legacy_emit import legacy_emit_pin_pair_key
 from silkrein.parts.symbols.layout import (
     PinElectricalType,
     PinSpec,
@@ -288,24 +288,26 @@ def classify_banks(pins: list[PinSpec]) -> list[BankedPin]:
 
 # --- differential-pair adjacency ----------------------------------------------
 #
-# Two pins form a pair when their normalized names differ only by a polarity
-# marker, as the product's one recogniser reads it (silkrein.core.analysis.
-# diff_pairs, #852): D+/D-, RXD_P/RXD_N, DP/DM, TXP/TXN, CANH/CANL. The two poles
-# of a reference or a supply (VREF+/VREF-) count here too: a KLC-legible symbol
-# keeps both on adjacent slots, positive above negative. A bare ``P``/``N``
-# suffix is a marker only behind a word that carries a pair, so "VIN"/"VIP" and
-# "EN" are none.
+# Two pins form a differential pair when their normalized names differ only by
+# a trailing polarity marker: ``+``/``-`` (D+/D-) or ``_P``/``_N``
+# (RXD_P/RXD_N). A KLC-legible symbol keeps the two halves of a pair on
+# adjacent slots, positive above negative, so the pair reads as a unit and the
+# routed diff-pair is obvious on the schematic. The underscore-less bare
+# ``P``/``N`` suffix is deliberately NOT treated as a polarity marker — it would
+# false-pair "VIN"/"VIP" or split "EN".
+# The rule is a frozen one (``legacy_emit``): the checks know more spellings (#852),
+# and taking them here moves the pins of symbols that are already drawn.
 
 
 def diff_pair_key(name: str) -> Optional[tuple[str, int]]:
     """Return ``(base, polarity_rank)`` for a diff-pair member, else ``None``.
 
-    ``polarity_rank`` is 0 for the positive half (``+``, ``_P``, ``DP`` …) and 1 for
-    the negative half — the pair's slot order. ``base`` is the
+    ``polarity_rank`` is 0 for the positive half (``+`` / ``_P``) and 1 for the
+    negative half (``-`` / ``_N``) — the pair's slot order. ``base`` is the
     upper-cased name with the polarity marker stripped; a pair is two pins
     sharing a ``base`` with opposite ranks.
     """
-    return read_leg(_normalize_segments(name)[0], poles=True)
+    return legacy_emit_pin_pair_key(_normalize_segments(name)[0])
 
 
 def _pair_adjacent(bank: list[BankedPin]) -> list[BankedPin]:

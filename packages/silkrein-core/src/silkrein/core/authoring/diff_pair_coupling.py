@@ -25,8 +25,12 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable
 from fnmatch import fnmatchcase
 from pathlib import Path
+
+from ..analysis.diff_pairs import find_diff_pairs
+from ..legacy_emit import legacy_emit_diff_pairs
 
 #: The gap may move this far from the solved one: 20 %, which moves Zdiff 3-7 %
 #: on the 4- and 2-layer JLC stackups, inside the usual 10 % tolerance. Never
@@ -61,16 +65,16 @@ def kicad_pairs(a: str, b: str) -> bool:
     return bool(m) and b == f"{m['stem']}{_OPPOSITE[m['pol']]}{m['tail']}"
 
 
-def class_pairs(nets: list[str], *, differential: bool = True
+def class_pairs(nets: list[str], *, differential: bool = True,
+                by_name: Callable[[list[str]], list[tuple[str, str]]] = find_diff_pairs,
                 ) -> tuple[list[tuple[str, str]], list[str]]:
     """``([(positive, negative) …], nets left over)`` of one net class: by the
     product's recogniser (:mod:`..analysis.diff_pairs`), then by KiCad's own naming, then
     — in a class KNOWN to be ``differential`` — two nets left over are that pair, whatever they are
     called. KiCad saves a ``diff_pair_gap`` on every class, so that field alone
     does not make one: ``Power`` with ``+3V3`` and ``+5V`` is no pair."""
-    from ..analysis.diff_pairs import find_diff_pairs
     names = sorted({str(n) for n in nets})
-    pairs = find_diff_pairs(names)
+    pairs = by_name(names)
     left = [n for n in names if not any(n in p for p in pairs)]
     for a in list(left):
         b = next((n for n in left if n != a and kicad_pairs(a, n)), None)
@@ -81,6 +85,13 @@ def class_pairs(nets: list[str], *, differential: bool = True
         pairs.append((left[0], left[1]))
         left = []
     return pairs, left
+
+
+def legacy_emit_class_pairs(nets: list[str], *, differential: bool = True
+                            ) -> tuple[list[tuple[str, str]], list[str]]:
+    """:func:`class_pairs` as the files a build or a route writes follow it: by the frozen
+    names of :mod:`..legacy_emit` (#852). A check calls :func:`class_pairs`."""
+    return class_pairs(nets, differential=differential, by_name=legacy_emit_diff_pairs)
 
 
 def coupling_limits(entry: dict | None) -> dict[str, float]:
@@ -118,7 +129,7 @@ def naming_note(netclass: str, pairs: list[tuple[str, str]], left: list[str]) ->
 def note_pairs(record: dict, nets: list[str], entry: dict | None) -> None:
     """Add to a solved class's ``record``: its ``pairs``, its coupling limits,
     and :func:`naming_note` under ``notes``."""
-    pairs, left = class_pairs(nets)
+    pairs, left = legacy_emit_class_pairs(nets)
     record["pairs"] = [list(p) for p in pairs]
     record.update(coupling_limits(entry))
     notes = naming_note(record["netclass"], pairs, left)
