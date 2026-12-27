@@ -5,10 +5,10 @@ Was SR-2805 in the fork.
 
 ---
 diff --git a/py_router/route.py b/py_router/route.py
-index baf07cc2a55a63a52be5a3fbdab0c7b2447da308..3a5d8d448a753686ae45a9784405cce7ca92bb0b 100644
+index 42d6d61bad52b2eea9462ab5d2bd73b599e68c01..9c66f2752b2523e0be8129414ce7e06eae1fe937 100644
 --- a/py_router/route.py
 +++ b/py_router/route.py
-@@ -387,6 +387,7 @@ def _empty_results_data() -> dict:
+@@ -389,6 +389,7 @@ def _empty_results_data() -> dict:
  from route_summary import (SUMMARY_SINK as _SUMMARY_SINK,          # noqa: E402
                             RECONCILE_RAISED as _RECONCILE_RAISED,
                             FINAL_REGRADE as _FINAL_REGRADE,
@@ -16,7 +16,7 @@ index baf07cc2a55a63a52be5a3fbdab0c7b2447da308..3a5d8d448a753686ae45a9784405cce7
                             stamp_design_rules)
  
  # #562 finalize re-entry guard. batch_route's plane finalize calls
-@@ -8253,10 +8254,19 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -8237,10 +8238,19 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      #
      # Derived from the sink rather than a new kwarg, because the sink's own
      # contract already IS this distinction: "the first pass, then every nested

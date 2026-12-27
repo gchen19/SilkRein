@@ -62,10 +62,10 @@ index 7e312c024051ce74bc570cdb4d2b65980328b276..ece91fa6c21be2e7b7db7e61ecfecda4
              # synthesized end-of-chain dict). Satisfied either way: a layer
              # that already reads correctly needs no edit.
 diff --git a/py_router/pcb_modification.py b/py_router/pcb_modification.py
-index 70dc3ff569720c869dbbb06de7aabd52a304680f..91c462b9904eacd55c8ecf3b8faf659f07708c02 100644
+index 9118eb9b4f1a153c3d73589ffa8a9cb912e3da09..324856d9fb958307c09c31dc27e5cd2bfa50a502 100644
 --- a/py_router/pcb_modification.py
 +++ b/py_router/pcb_modification.py
-@@ -916,6 +916,7 @@ def close_soft_joints(results, pcb_data: PCBData, scope_net_ids, config,
+@@ -917,6 +917,7 @@ def close_soft_joints(results, pcb_data: PCBData, scope_net_ids, config,
      # the via. Joints already served by a DIRECT stub (an existing segment
      # with one endpoint on the barrel and the other inside the pad -- every
      # healthy dogbone) are skipped.
@@ -73,7 +73,7 @@ index 70dc3ff569720c869dbbb06de7aabd52a304680f..91c462b9904eacd55c8ecf3b8faf659f
      via_pad_conns = []
      # Some plane-flow callers pass a minimal namespace config with no
      # track_width (only clearance); fall back to the stock default.
-@@ -946,10 +947,11 @@ def close_soft_joints(results, pcb_data: PCBData, scope_net_ids, config,
+@@ -947,10 +948,11 @@ def close_soft_joints(results, pcb_data: PCBData, scope_net_ids, config,
                  # farther apart is a route's business, not a joint's.
                  if g < -0.05 or g >= _vp_tw:
                      continue
