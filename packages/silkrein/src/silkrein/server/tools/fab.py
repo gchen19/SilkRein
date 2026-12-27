@@ -306,7 +306,7 @@ def validate_against_fab(spec: dict | None = None,
     Returns ``{ok, profile, violations[], warnings[], stackup_check, fab_data}``.
     ``violations`` (under what the fab publishes) refuse a build. ``fab_data``:
     age of the fab's figures. ``routed_pcb`` also scans a ``.kicad_pcb`` for
-    tracks/vias/pad holes under the floor (clearances: ``not_checked`` names
+    tracks/vias/pad holes/silk text strokes under the floor (clearances: ``not_checked`` names
     the tool). ``pad hole``: a part whose holes the fab cannot drill (its
     floor, not the spec's ``min_hole_mm``).
 

@@ -76,6 +76,12 @@ def published(profile, name: str) -> Any:
     return None if caps is None else caps.published(name)
 
 
+def is_stated(profile, name: str) -> bool:
+    """Does ``profile``'s file give the figure ``name``? Where not, its attribute of that
+    name is the dataclass default, which no manufacturer said."""
+    return profile.capabilities is not None and name in profile.capabilities.entries
+
+
 def fab_floor(profile, name: str) -> Any:
     """What the fab can make: the published figure, else the value a build uses."""
     value = published(profile, name)

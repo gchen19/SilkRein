@@ -31,6 +31,7 @@ reads TOML with its standard library, and TOML has dates.
 | gap between the two pads of a passive | design default: KiCad's DRC grades it with that rule |
 | distance of a panel's fiducials from its edge | published; without one, the middle of the rail |
 | other panel figures, silkscreen, stencil, a board's own fiducials | design default |
+| `validate_against_fab`, board file: stroke of silkscreen text | published |
 | BGA escape table and its `floors` | design default, but for the via hole clearance |
 
 Some figures have rules of their own in KiCad's custom rule file, because KiCad's board
@@ -41,6 +42,14 @@ the design default. Where a profile builds vias closer together than pad holes
 (`min_via_hole_to_hole_mm` with a `design_default`), `min_hole_to_hole_mm` is such a rule
 too. A hole of up to 0.30 mm in a pad counts
 as a via there, not as a component hole.
+
+Silkscreen text is drawn with a stroke of `min_silk_stroke_mm` or more where the file
+states it; a profile without the figure keeps its boards as they were. This covers
+designators, pin labels, a panel's own text and the text inside a library footprint.
+KiCad plots no stroke wider than a quarter of the text height, so a height the build
+chooses is made tall enough, and a footprint's own text that is too small is hidden, with a
+warning that names it. `validate_against_fab` warns about thinner text on a written board.
+Lines and shapes on the silkscreen are not held to the figure.
 
 A size between the two values is a warning (`… under DRC rule`): the fab makes it, and
 KiCad's DRC refuses it until the spec lowers its own `design_rules.min_*`.
