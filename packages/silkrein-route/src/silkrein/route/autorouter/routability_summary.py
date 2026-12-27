@@ -55,6 +55,22 @@ _SECTION_END_RE = re.compile(
     r"|Per-net fine-parameter rescue|JSON_SUMMARY)", re.MULTILINE)
 
 
+#: #980: a net KRT 0.25.1's plan of the nets together had no way for, joined before the
+#: main pass on the rungs of the per-net rescue. Its ``rescue`` block does not name it.
+#: KRT asks such a net at the run's own grid and sizes first: a line at the run's grid
+#: (off the ``CMD:`` line) is a route like any other.
+_PLAN_FIRST_RE = re.compile(r"^  Routed first at grid ([\d.]+): (.+) \(\d+ segs, \d+ vias, track",
+                            re.MULTILINE)
+_RUN_GRID_RE = re.compile(r"^CMD: .* --grid-step[ =]([\d.]+)", re.MULTILINE)
+
+
+def _plan_routed_first(stdout: str) -> list[str]:
+    """The nets the plan joined first at a finer grid than the run's."""
+    m = _RUN_GRID_RE.search(stdout)
+    grid = float(m.group(1)) if m else float("inf")
+    return sorted({n for g, n in _PLAN_FIRST_RE.findall(stdout) if float(g) < grid - 1e-9})
+
+
 def _parse_json_summary(stdout: str,
                         prefix: str = "JSON_SUMMARY:") -> Optional[dict]:
     """Extract the single ``<prefix> {...}`` line KRT emits at the end.
@@ -404,6 +420,8 @@ def _reconciled_summary(stdout: str,
     # lists; the census in diagnose_routability counts them as covered.
     if pre_skipped and any(k in out for k in _ROUTE_NET_KEYS):
         out["already_connected"] = sorted(set(pre_skipped))
+    if first := _plan_routed_first(stdout):
+        out["plan_routed_first"] = first
     return apply_closing_records(out, closing, [e["summary"] for e in entries])
 
 
@@ -639,9 +657,13 @@ def _sub_rule_rescued(summary: dict) -> list[str]:
     THIS board's rules". :func:`diagnose_routability` therefore runs KRT with
     ``KICAD_NET_RESCUE=0``; this reads the rescue block anyway so a KRT that
     ignores the switch cannot silently launder a failure into a pass.
+
+    KRT >= 0.25.1 asks the same rungs for a boxed net before the main pass, from its
+    plan of the nets together (``plan_routed_first``, #980): those count as well.
     """
     r = summary.get("rescue") or {}
-    return [n for n in (r.get("recovered") or []) if isinstance(n, str)]
+    nets = [*(r.get("recovered") or []), *(summary.get("plan_routed_first") or [])]
+    return list(dict.fromkeys(n for n in nets if isinstance(n, str)))
 
 
 def _merge_failures(summary: dict, blocks: dict[str, str], *,

@@ -2,7 +2,7 @@
 
 KRT prices soft costs as ``[layer, gx, gy, cost]`` rows in the ``ghost_costs``
 dict its ``merge_track_proximity_costs`` composes. :func:`compile_intent_krt`
-turns intent into regions of that shape, our KRT patch 04
+turns intent into regions of that shape, our KRT patch 05
 (``py_router/intent_costs.py``) folds them in, and :func:`add_intent_source`
 is the same fold on this side:
 
@@ -241,9 +241,13 @@ _ACTIVE: contextvars.ContextVar[dict | None] = contextvars.ContextVar(
 #: KRT's direct-first ordering pass moves bare-BGA-ball nets to the front of any
 #: order; an explicit net order turns it off for the run.
 DIRECT_FIRST_ENV = "KICAD_DIRECT_FIRST"
-#: So does the plan of all nets that KRT 0.25.2 makes by default: the nets it planned
-#: go first, whatever the order says.
+#: KRT >= 0.25.1 plans the nets of a run together before its main pass, and weighs
+#: neither the net order nor the turn cost: with the plan on, a reversed order and an 8x
+#: turn cost each gave the same copper (#980). An order is worth nothing then, so it turns
+#: the plan off. A turn cost does not: without the plan two boards had 23 -> 41 and
+#: 92 -> 204 vias for 10-25 % fewer corners.
 PLAN_TOGETHER_ENV = "KICAD_PLAN_TOGETHER"
+TURN_COST_REACH = " (only for nets KRT's joint plan leaves over)"
 
 
 @contextlib.contextmanager
@@ -309,8 +313,11 @@ def krt_route_args(pcb_out: Path | str, nets: list[str] | None,
         # patterns match; --ordering original stops it re-sorting the list.
         new_nets = order + [p for p in (nets or ["*"]) if p not in order]
         flags += ["--ordering", "original"]
-        env[DIRECT_FIRST_ENV] = env[PLAN_TOGETHER_ENV] = "0"
+        env[DIRECT_FIRST_ENV] = "0"
+        env[PLAN_TOGETHER_ENV] = "0"
         applied.append(f"net_order={order}")
+    elif "--turn-cost" in flags:
+        applied[-1] += TURN_COST_REACH
     entry = {"flags": flags, "nets": new_nets, "env": env,
              "applied": applied, "ignored": ign, "arm": current_arm() or TARGET,
              "prices": {"objective.vias": ("--via-cost", c.via_cost),
