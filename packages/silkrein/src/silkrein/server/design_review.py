@@ -16,7 +16,8 @@ Each row is ``{status, findings?, reason?, worst?, tool}``:
   be judged; ``reason`` counts that, and ``unassessed_reasons`` (or
   ``not_assessed``, for sub-checks) lists it. ERC and DRC are this when the project
   set a check to ignore, lowered one from error to warning, or has a custom rule that does
-  either (``core.ignored_checks`` has the three lists). Never a pass either;
+  either (``core.ignored_checks`` has the three lists); DRC is it too when the board was
+  compared with no schematic (``parity`` is then null, never 0). Never a pass either;
 * ``waived`` — one of the two above, and a named person accepted that
   (``design_review_table``); the top-level ``waived`` says who and why;
 * ``failed`` — it raised; ``error`` says what. One check never hides another.
@@ -99,26 +100,54 @@ def _erc(r: Review) -> dict:
                              net_merges=comp["net_merges"]), report, r.sch)
 
 
+def _parity_gap(r: Review, res, cannot: str | None) -> str | None:
+    """Why the DRC run ``res`` compared the board with no schematic; None when it did.
+    kicad-cli then writes an empty parity list and ends with exit code 0, the same as for a
+    board that matches; only its text output says so (#847)."""
+    if r.sch is None:
+        return f"no schematic found (put {r.pcb.stem}.kicad_sch beside the board)"
+    if why := cannot or getattr(res, "parity_skipped", None):
+        return why
+    said = f"{getattr(res, 'stdout', '')}{getattr(res, 'stderr', '')}"
+    if "Schematic parity tests require" in said or "Failed to fetch schematic netlist" in said:
+        return "kicad-cli could not read a fully annotated schematic"
+    return None
+
+
 def _drc(r: Review) -> dict:
     from silkrein.core.drc import DetachedBoardError
+    from silkrein.core.schematic import parity_schematic
     if not r.pcb:
         return _na("no PCB found")
     try:
-        res = r.cli.drc(r.pcb, rules_from=r.pcb)
+        # a routed board has no sheet of its own name, the only one kicad-cli reads (#194)
+        with parity_schematic(r.pcb) as cannot:
+            res = r.cli.drc(r.pcb, rules_from=r.pcb)
     except DetachedBoardError:
         return _na("no .kicad_pro beside the board, so no rules to grade it by "
                    "(ensure_project_file writes one)")
     rep = require_report(res)
     errors = [v for v in rep.get("violations") or () if v.get("severity") == "error"]
     unconnected = len(rep.get("unconnected_items") or ())
-    # --schematic-parity errors: the board is not its schematic
-    parity = [v for v in rep.get("schematic_parity") or () if v.get("severity") == "error"]
-    rows = _by_type(errors + parity)
+    # --schematic-parity: only KiCad's errors are findings, but every item is counted
+    parity = rep.get("schematic_parity") or []
+    graded = [v for v in parity if v.get("severity") == "error"]
+    gap = _parity_gap(r, res, cannot)
+    rows = _by_type(errors + graded)
     if unconnected:
         rows.insert(0, {"type": "unconnected_items", "count": unconnected})
-    return with_ignored(_row(len(errors) + len(parity) + unconnected, rows,
-                             errors=len(errors), unconnected=unconnected,
-                             parity=len(parity)), rep, r.pcb)
+    ungraded = {} if gap else {"parity_warnings": len(parity) - len(graded)}
+    out = with_ignored(_row(len(errors) + len(graded) + unconnected, rows,
+                            errors=len(errors), unconnected=unconnected,
+                            parity=None if gap else len(parity), **ungraded), rep, r.pcb)
+    return _not_compared(out, gap) if gap else out
+
+
+def _not_compared(out: dict, gap: str) -> dict:
+    """The DRC row ``out`` of a board that was compared with no schematic: never a pass."""
+    why = "; ".join(filter(None, (
+        out.get("reason"), f"the board was not compared with a schematic: {gap}")))
+    return {**out, "status": PARTLY if out["status"] == PASS else out["status"], "reason": why}
 
 
 def _bring_up(r: Review) -> dict:

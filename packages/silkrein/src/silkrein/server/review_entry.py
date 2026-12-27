@@ -15,6 +15,8 @@ runs the checks said what each skipped one "needs" but not which call supplies i
   such tool also takes is left out: repeating it cost 1 kB per review;
 * **``other_checks``**: checks with no row, because they always need a stated figure,
   in the same form;
+* **``reviewed``**: the schematic and the board this table is about, by file name and hash,
+  and **``other_boards``**, the boards beside it that were not reviewed (#847);
 * a project **folder** as the path, and the fab profile and fab package this
   server's own records name, so that a caller who gives neither still gets those rows.
 
@@ -22,6 +24,7 @@ Nothing here changes a row's verdict.
 """
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Callable
 from functools import cached_property
 from pathlib import Path
@@ -31,6 +34,8 @@ from silkrein.server import design_review as dr
 from silkrein.server import tool_profiles
 from silkrein.server import verify_summary as vs
 
+#: hex digits of a file's SHA-256 in ``reviewed``
+_HASH = 12
 #: nets, pairs or parts named in one ``unlock``
 _NAMES = 4
 _PROJECT_TYPES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
@@ -330,14 +335,36 @@ def _unlock(name: str, row: dict, facts: _Facts) -> dict:
     """What row ``name`` waits for: a file, else a call, else its own reason."""
     if missing := _missing_file(name, facts.review):
         return {"file": missing}
+    # DRC ran, but with no schematic to compare the board with (#847)
+    not_compared = name == "drc" and row["status"] == dr.PARTLY and row.get("parity") is None
+    no_sheet = ({"file": "the project's .kicad_sch"}
+                if not_compared and facts.review.sch is None else {})
     if weakened := [k for k in _RESTORE if k in row]:
-        return {"input": "; ".join(_RESTORE[k] for k in weakened) + "; then review again"}
-    if name in UNLOCK:
+        return {"input": "; ".join(_RESTORE[k] for k in weakened) + "; then review again",
+                **no_sheet}
+    if no_sheet:
+        return no_sheet
+    if name in UNLOCK and not not_compared:
         try:
             return UNLOCK[name](facts)
         except Exception as exc:      # a hint must not cost the caller the table
             return {"input": row.get("reason"), "error": vs._error(exc)}
     return {"input": row.get("reason")}
+
+
+def reviewed_files(r: dr.Review) -> dict:
+    """``reviewed``: the graded files and the start of their SHA-256, by which a later step sees
+    that one has changed since. ``other_boards``: every other board in the folder, by name; left
+    out when there is none."""
+    def row(path: Path | None) -> dict | None:
+        return path and {"file": path.name,
+                         "sha256": hashlib.sha256(path.read_bytes()).hexdigest()[:_HASH]}
+    out: dict = {"reviewed": {"sch": row(r.sch), "pcb": row(r.pcb)}}
+    beside = r.pcb or r.sch
+    others = sorted(p.name for p in beside.parent.glob("*.kicad_pcb")
+                    if p.name != (r.pcb.name if r.pcb else None)
+                    and not p.name.startswith("_autosave-")) if beside else []
+    return {**out, "other_boards": others} if others else out
 
 
 def _other_checks(f: _Facts) -> dict[str, dict]:
@@ -362,6 +389,8 @@ def with_unlocks(table: dict, review: dr.Review,
     in full, and the checks that have no row. No status or verdict changes."""
     if "checks" not in table:           # refused before any check ran
         return table
+    checks = table.pop("checks")         # the names go before the rows
+    table.update(reviewed_files(review), checks=checks)
     facts = _Facts(review)
     for name, row in table["checks"].items():
         if row["status"] in (dr.NOT_ASSESSED, dr.PARTLY):
