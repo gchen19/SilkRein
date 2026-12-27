@@ -156,6 +156,19 @@ def _copper(pcb: Path, patterns: list[str] | None) -> dict[tuple[str, float], fl
     return out
 
 
+def _as_laid(plan: list[dict], copper: dict[tuple[str, float], float]) -> list[dict]:
+    """KRT's plan, plus the width that is on the board where none of it is at the planned
+    one. A ``track_width`` rule of the board outranks the width KRT solved (since 0.25.2);
+    such a row has that width in ``solved_mm`` and no ``krt_ohm``."""
+    rows = list(plan)
+    for row in plan:
+        laid = {w: mm for (lay, w), mm in copper.items() if lay == row["layer"]}
+        if laid and not any(abs(w - row["width_mm"]) <= 0.002 for w in laid):
+            rows.append({"layer": row["layer"], "width_mm": max(laid, key=laid.get),
+                         "krt_ohm": None, "clamped": False, "solved_mm": row["width_mm"]})
+    return rows
+
+
 def _reading(stack: list, layer: str, width: float, gap: float | None) -> dict:
     """What ``analyze_impedance`` reads for this trace, or why it reads nothing."""
     from silkrein.core.analysis.tline import (
@@ -190,6 +203,8 @@ def impedance_record(routed: Path | str, ohms: float, patterns: list[str] | None
         laid = {lay for lay, w in copper if abs(w - width) <= 0.002}
         plan = [{"layer": lay, "width_mm": width, "krt_ohm": None, "clamped": False}
                 for lay in sorted(laid | {geometry["layer"]})]
+    else:
+        plan = _as_laid(plan, copper)
     rows = []
     for row in plan:
         read = _reading(stack, row["layer"], row["width_mm"], gap_mm)
@@ -226,7 +241,9 @@ def record_warnings(record: dict) -> list[str]:
         f"{r['width_mm']:g} mm on {r['layer']} reads "
         + (f"{r['reads_ohm']:g} ohm" if r["reads_ohm"] is not None
            else f"nothing ({r['reason']})")
-        + (" (held at the track-width floor)" if r["clamped"] else "") for r in off)
+        + (" (held at the track-width floor)" if r["clamped"] else "")
+        + (f" (laid instead of the {r['solved_mm']:g} mm KRT solved)" if "solved_mm" in r else "")
+        for r in off)
     at = f" at a {record['gap_mm']:g} mm gap" if record["gap_mm"] is not None else ""
     why = record.get("build_geometry", {}).get("reason")
     return [(f"impedance: the {ohms:g} ohm target is not met{at} as analyze_impedance reads "
