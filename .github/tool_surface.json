@@ -1982,7 +1982,7 @@
    "time_budget_s": {"default": 120.0, "type": "number"}
   },
   "route_guide": {
-   "clearance_mm": {"default": 0.15, "type": "number"},
+   "clearance_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
    "cost": {"default": 1.0, "type": "number"},
    "engine": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "hard": {"default": false, "type": "boolean"},
@@ -1991,21 +1991,20 @@
    "out_pcb": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "pcb_path": {"required": true, "type": "string"},
    "timeout_s": {"default": 600.0, "type": "number"},
-   "track_mm": {"default": 0.2, "type": "number"},
+   "track_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
    "verify": {"default": true, "type": "boolean"},
    "waypoints": {"items": {}, "required": true, "type": "array"},
    "width_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null}
   },
   "route_in_corridor": {
-   "clearance_mm": {"default": 0.15, "type": "number"},
+   "clearance_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
    "end_extension_mm": {"default": 1.0, "type": "number"},
    "engine": {"default": "freerouting", "type": "string"},
-   "layers": {"default": 2, "type": "integer"},
    "nets": {"items": {"type": "string"}, "required": true, "type": "array"},
    "out_pcb": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "pcb_path": {"required": true, "type": "string"},
    "timeout_s": {"default": 600.0, "type": "number"},
-   "track_mm": {"default": 0.2, "type": "number"},
+   "track_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
    "verify": {"default": true, "type": "boolean"},
    "wall_width_mm": {"default": 3.0, "type": "number"},
    "waypoints": {"items": {}, "required": true, "type": "array"},

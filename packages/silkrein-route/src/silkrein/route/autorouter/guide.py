@@ -16,7 +16,7 @@ Guide width follows the standard guided-routing rule:
 where ``W`` is the track width and ``C`` the clearance of the guided nets.
 ``hard=True`` builds a real keepin via :mod:`.hard_corridor` (keep-outs cover
 the board outside the corridor as DSN keep-out geometry, with a hard-path
-default width of ``track + 2*clearance + 2*0.005`` mm). KRT alone cannot
+default width of its own). KRT alone cannot
 express a wall and reports it ignored rather than silently downgrading it.
 """
 from __future__ import annotations
@@ -75,7 +75,7 @@ def compile_route_guide(
         from .hard_corridor import compile_hard_corridor
         intent, report = compile_hard_corridor(
             waypoints_mm, nets=nets, track_mm=track_mm,
-            clearance_mm=clearance_mm, layers=layers, width_mm=width_mm,
+            clearance_mm=clearance_mm, width_mm=width_mm,
             wall_width_mm=3.0, layer=layer)
         if cost != 1.0:
             report["cost_note"] = "cost applies to soft corridors only"

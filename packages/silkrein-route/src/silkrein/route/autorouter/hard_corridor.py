@@ -5,14 +5,16 @@ can still put a track anywhere, so ``hard=True`` was previously reported as
 ignored. This module makes a hard corridor real for Freerouting by **covering
 the board outside the corridor with net-blind keep-out polygons** (the DSN
 compiler emits them as ``(keepout …)`` blocks, :mod:`silkrein.route.intent_dsn`)
-and the caller routes **only the guided nets** (``route_nets``). DSN keep-outs
-are net-blind, so the two go together: with the area outside the corridor walled
-off, the guided nets cannot leave it, while other nets are not routed at all.
+and the caller switches the KRT finish off. DSN keep-outs are net-blind: no net can
+be routed outside the corridor. Freerouting still routes the whole board, so another
+net with two pads inside the corridor is routed there too.
 A flank-only wall pair is not a keepin — the router simply goes around it — so
 it is used only when no board outline is given, and the report says so.
 
-The corridor is a union of rectangles along the waypoint polyline; only the two
-open ends of the polyline are extended by ``end_extension_mm`` (a bend is not).
+The corridor is a union of rectangles along the waypoint polyline. The two open
+ends are extended by ``end_extension_mm``; at a bend each rectangle runs half the
+corridor width past the waypoint, which fills the outer corner. Cut square at the
+waypoint, the corridor would be about half as wide there as anywhere else.
 The outside is computed exactly by subtracting each rectangle from the board
 outline rectangle with polygon half-plane splitting (no external geometry
 library). Pads of a guided net that lie outside the corridor cannot be reached
@@ -22,17 +24,14 @@ warned before routing instead of finding the board still open afterwards.
 Freerouting enlarges a DSN keep-out by the clearance class on *every* side (see
 :mod:`.edge_keepout`). A corridor narrower than ``track + 2*clearance``
 therefore leaves no centreline room for the guided net; the hard path defaults
-to ``track + 2*clearance + 2*0.005`` mm and refuses an explicit narrower width
+to that plus :data:`HARD_CORRIDOR_SAFETY_MM` a side and refuses an explicit narrower width
 with the minimum named (:func:`min_hard_width_mm`).
 
-:func:`check_corridor_compliance` verifies the routed copper afterwards: a
-track is inside only when its *whole width* fits inside the corridor union,
-eroded by ``width/2`` on every edge (sides and ends); a straight segment is
-clipped against each corridor rectangle (a gap anywhere along it is a
-violation, not only at the end and midpoint), an arc's sweep is split at every
-angle where its circle crosses an eroded corridor edge and each piece is tested
-(exact for the true arc), and a via centre is eroded by ``diameter/2``. A
-track outside is reported, never guessed.
+:func:`check_corridor_compliance` verifies the routed copper afterwards: a track
+or via is inside when its centreline is at least half its width away from the area
+outside the corridor. That area is the same subtraction the keep-outs come from, so
+a bend and a waypoint on a straight line need no special case. A track outside is
+reported, never guessed.
 """
 from __future__ import annotations
 
@@ -46,11 +45,15 @@ from ..intent import RegionIntent, RoutingIntent
 _MAX_VIOLATIONS = 20
 
 #: Margin per corridor side on top of ``track + 2*clearance`` for the default
-#: hard corridor width (Freerouting rounds copper a few µm inside clearance).
-HARD_CORRIDOR_SAFETY_MM = 0.005
+#: hard corridor width. With 5 um Freerouting laid a 0.2 mm track at the board's
+#: minimum width on a straight guide, with 20 um still at a 90-degree bend (#999).
+HARD_CORRIDOR_SAFETY_MM = 0.05
 
-#: Sagitta of the adaptive arc sampling in :func:`check_corridor_compliance`.
-_ARC_SAGITTA_MM = 0.005
+#: How far the chords standing in for an arc may lie inside it.
+_ARC_SAGITTA_MM = 0.0005
+
+#: Copper this close to the corridor's edge touches it and is still inside.
+_TOUCH_MM = 1e-6
 
 
 def min_hard_width_mm(track_mm: float, clearance_mm: float) -> float:
@@ -61,6 +64,25 @@ def min_hard_width_mm(track_mm: float, clearance_mm: float) -> float:
     corridor (measured to the track centreline) to stay off both walls.
     """
     return float(track_mm) + 2.0 * float(clearance_mm)
+
+
+def _is_slanted(a, b) -> bool:
+    """Is ``a -> b`` off the router's eight directions?"""
+    dx, dy = abs(b[0] - a[0]), abs(b[1] - a[1])
+    return min(dx, dy, abs(dx - dy)) > 1e-6
+
+
+def eight_way_waypoints(pts) -> list[tuple[float, float]]:
+    """``pts`` with one waypoint added in each segment off the router's eight
+    directions, so that every segment is horizontal, vertical or at 45 degrees."""
+    out = [pts[0]]
+    for a, b in itertools.pairwise(pts):
+        if _is_slanted(a, b):
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            diagonal = min(abs(dx), abs(dy))
+            out.append((b[0] - math.copysign(diagonal, dx), b[1] - math.copysign(diagonal, dy)))
+        out.append(b)
+    return out
 
 
 def default_hard_width_mm(track_mm: float, clearance_mm: float) -> float:
@@ -246,24 +268,27 @@ def _waypoint_list(waypoints_mm) -> list[tuple[float, float]]:
     return pts
 
 
-def _pad_world_corners(pad) -> list[tuple[float, float]]:
-    """The four corners of a rectangular pad in board millimetres.
+def _corridor_rects(pts, width_mm: float, end_extension_mm: float) -> list:
+    """One rectangle per non-zero segment of the polyline ``pts``: the open ends run
+    ``end_extension_mm`` past the waypoint, the inner ends half the width."""
+    half = width_mm / 2.0
+    pairs = _segments(pts)
+    return [_segment_rect(a, b, half,
+                          ext_start=end_extension_mm if i == 0 else half,
+                          ext_end=end_extension_mm if i == len(pairs) - 1 else half)
+            for i, (a, b) in enumerate(pairs)]
 
-    ``pad.size_mm`` is the pad's (w, h) and ``pad.rot_deg`` its absolute angle
-    (the footprint rotation is already folded in, see ``pdn_parse._Pad``).
-    """
-    w, h = (float(v) for v in pad.size_mm)
-    if w <= 0 or h <= 0:
-        return []
-    th = math.radians(float(getattr(pad, "rot_deg", 0.0) or 0.0))
-    cos_t, sin_t = math.cos(th), math.sin(th)
-    cx, cy = pad.world_at
-    out = []
-    for dx, dy in ((-w / 2.0, -h / 2.0), (w / 2.0, -h / 2.0),
-                   (w / 2.0, h / 2.0), (-w / 2.0, h / 2.0)):
-        out.append((cx + cos_t * dx - sin_t * dy,
-                    cy + sin_t * dx + cos_t * dy))
-    return out
+
+def _segments(pts) -> list:
+    return [(a, b) for a, b in itertools.pairwise(pts) if math.dist(a, b) >= 1e-6]
+
+
+def _pad_world_corners(pad) -> list[tuple[float, float]]:
+    """The corners of the pad's rectangle in board millimetres (``[]``: no size)."""
+    from silkrein.core.analysis.pdn_parse import pad_rect_of
+
+    rect = pad_rect_of(pad)
+    return rect.corners() if rect.w > 0 and rect.h > 0 else []
 
 
 def pad_fit_width_mm(pcb_path: str | Path, waypoints_mm, nets, *,
@@ -283,10 +308,6 @@ def pad_fit_width_mm(pcb_path: str | Path, waypoints_mm, nets, *,
     from silkrein.core.analysis.pdn_parse import _parse_pcb
 
     pts = _waypoint_list(waypoints_mm)
-    pairs = [(a, b) for a, b in itertools.pairwise(pts)
-             if math.hypot(b[0] - a[0], b[1] - a[1]) >= 1e-6]
-    if not pairs:
-        return None
     pcb = _parse_pcb(pcb_path)
     net_names = pcb["net_names"]
     board_nets = _board_net_names(pcb)
@@ -294,14 +315,8 @@ def pad_fit_width_mm(pcb_path: str | Path, waypoints_mm, nets, *,
               if (resolved := resolve_net(name, board_nets)) is not None}
     if not wanted:
         return None
-    base_rects = []
-    for idx, (a, b) in enumerate(pairs):
-        rect = _segment_rect(
-            a, b, default_hard_width_mm(track_mm, clearance_mm) / 2.0,
-            ext_start=end_extension_mm if idx == 0 else 0.0,
-            ext_end=end_extension_mm if idx == len(pairs) - 1 else 0.0)
-        if rect is not None:
-            base_rects.append((rect, _rect_axes(rect)))
+    base_rects = [(rect, _rect_axes(rect)) for rect in _corridor_rects(
+        pts, default_hard_width_mm(track_mm, clearance_mm), end_extension_mm)]
     base_polys = [rect for rect, _axes in base_rects]
     needed: float | None = None
     for pad in pcb["all_pads"]:
@@ -311,7 +326,7 @@ def pad_fit_width_mm(pcb_path: str | Path, waypoints_mm, nets, *,
         corners = _pad_world_corners(pad)
         if not pos or not corners:
             continue
-        if not _fits_corridor(pos[0], pos[1], 0.0, base_polys):
+        if not _fits_corridor(pos[0], pos[1], base_polys):
             continue
         pad_half = None
         for _rect, axes in base_rects:
@@ -338,7 +353,6 @@ def compile_hard_corridor(
     nets: tuple[str, ...] | list[str] = (),
     track_mm: float = 0.2,
     clearance_mm: float = 0.15,
-    layers: int = 2,
     width_mm: float | None = None,
     wall_width_mm: float = 3.0,
     layer: str = "*",
@@ -349,17 +363,16 @@ def compile_hard_corridor(
     """Return ``(RoutingIntent, report)`` for a hard guided corridor.
 
     With ``board_outline_mm`` (``{x_mm, y_mm, w_mm, h_mm}`` or a 4-tuple) the
-    keep-outs cover the whole board outside the corridor; route only ``nets`` so
-    the net-blind keep-outs do not bar other nets. Without it, only the flank
+    keep-outs cover the whole board outside the corridor. Without it, only the flank
     wall pair is produced and the report says ``keepin: flanks_only`` (not a
     keepin -- a router can go around it).
 
-    The hard path has its own default width, ``track + 2*clearance + 2*0.005``
-    mm (Freerouting grows each keep-out by the clearance class), raised to
-    ``pad_width_mm`` when the caller measured that the guided pads need more
-    (see :func:`pad_fit_width_mm`); an explicit ``width_mm`` below
+    The hard path has its own default width, ``track + 2*clearance`` plus
+    :data:`HARD_CORRIDOR_SAFETY_MM` a side (Freerouting grows each keep-out by the
+    clearance class), raised to ``pad_width_mm`` when the caller measured that the
+    guided pads need more (see :func:`pad_fit_width_mm`); an explicit ``width_mm`` below
     ``track + 2*clearance`` is refused with that minimum named.
-    ``end_extension_mm`` extends only the two open ends of the polyline.
+    ``end_extension_mm`` extends the two open ends of the polyline.
     """
     pts = _waypoint_list(waypoints_mm)
     wall_w = float(wall_width_mm)
@@ -385,23 +398,10 @@ def compile_hard_corridor(
             raise ValueError(msg)
         width_source = "explicit"
     half = width / 2.0
-    corridors: list[RegionIntent] = []
-    segments: list[tuple[float, float, float, float]] = []
-    pairs = [(a, b) for a, b in itertools.pairwise(pts)
-             if math.hypot(b[0] - a[0], b[1] - a[1]) >= 1e-6]
-    for idx, (a, b) in enumerate(pairs):
-        # Extend only the two open ends (first segment's start, last segment's
-        # end) so pads sitting on the first/last waypoint stay fully inside the
-        # corridor; extending the inner ends of a bend would widen it there.
-        ext_start = end_ext if idx == 0 else 0.0
-        ext_end = end_ext if idx == len(pairs) - 1 else 0.0
-        rect = _segment_rect(a, b, half, ext_start=ext_start, ext_end=ext_end)
-        if rect is None:
-            continue
-        corridors.append(RegionIntent(
-            name=f"routeGuide_{idx}", layer=layer, polygon_mm=rect,
-            hard=True, cost=None, nets=tuple(nets)))
-        segments.append((a[0], a[1], b[0], b[1]))
+    segments = [(*a, *b) for a, b in _segments(pts)]
+    corridors = [RegionIntent(name=f"routeGuide_{idx}", layer=layer, polygon_mm=rect,
+                              hard=True, cost=None, nets=tuple(nets))
+                 for idx, rect in enumerate(_corridor_rects(pts, width, end_ext))]
     if not corridors:
         msg = "Route Guide has no non-zero segment"
         raise ValueError(msg)
@@ -416,8 +416,7 @@ def compile_hard_corridor(
                 hard=True, cost=None, nets=()))
         keepin = "outside_keepouts"
         note = ("hard keepin: net-blind keep-outs cover the board outside the "
-                "corridor; route only the guided nets (route_nets), because "
-                "DSN keep-outs are net-blind")
+                "corridor; another net with two pads inside it is routed there too")
     else:
         for idx, (x0, y0, x1, y1) in enumerate(segments):
             for side, flank in zip(("L", "R"), _flank_rects(
@@ -440,13 +439,21 @@ def compile_hard_corridor(
                          if pad_width_mm is not None else None),
         "wall_width_mm": wall_w,
         "end_extension_mm": round(end_ext, 3),
-        "width_rule": ("track + 2*clearance + 2*0.005 mm (raised to fit the "
-                       "guided pads)" if width_source == "default"
+        "width_rule": ("track + 2*clearance + a margin "
+                       "(raised to fit the guided pads)" if width_source == "default"
                        else "explicit width_mm"),
         "nets": list(nets),
         "engine_required": "freerouting_dsn",
         "note": note,
     }
+    straightened = eight_way_waypoints(pts)
+    if straightened != pts:
+        report["warning"] = (
+            "Freerouting lays track only at multiples of 45 degrees, so a segment at "
+            "another angle needs a much wider corridor (1.0 to 3.5 mm measured for a "
+            "0.2 mm track) and may stay unrouted. eight_way_waypoints is the same "
+            "guide without such segments; it routes at the default width.")
+        report["eight_way_waypoints"] = [[round(x, 4), round(y, 4)] for x, y in straightened]
     return intent, report
 
 
@@ -476,11 +483,11 @@ def pads_outside_corridor(pcb_path: str | Path, corridor_polygons_mm,
             continue
         pos = pad.world_at
         why = None
-        if not pos or not _fits_corridor(pos[0], pos[1], 0.0, rects):
+        if not pos or not _fits_corridor(pos[0], pos[1], rects):
             why = "centre outside"
         else:
             corners = _pad_world_corners(pad)
-            if any(not _fits_corridor(c[0], c[1], 0.0, rects) for c in corners):
+            if any(not _fits_corridor(c[0], c[1], rects) for c in corners):
                 why = "copper outside"
         if why:
             out.append({
@@ -510,8 +517,9 @@ def _rect_axes(rect):
     return a0, ux, uy, -uy, ux, L, half_w
 
 
-def _fits_corridor(px: float, py: float, half_item: float,
+def _fits_corridor(px: float, py: float,
                    rects: list[tuple[tuple[float, float], ...]]) -> bool:
+    """Is the point in one of the corridor's rectangles?"""
     for rect in rects:
         axes = _rect_axes(rect)
         if axes is None:
@@ -520,67 +528,54 @@ def _fits_corridor(px: float, py: float, half_item: float,
         rx, ry = px - a0[0], py - a0[1]
         along = rx * ux + ry * uy
         across = rx * nx + ry * ny
-        # Erode every edge, the two ends included: copper centred on a corridor
-        # end sticks half its width out of the keepin.
-        if (half_item - 1e-6 <= along <= L - half_item + 1e-6
-                and abs(across) + half_item <= half_w + 1e-6):
+        if -_TOUCH_MM <= along <= L + _TOUCH_MM and abs(across) <= half_w + _TOUCH_MM:
             return True
     return False
 
 
-def _segment_gap(p0, p1, half_item: float, rects,
-                 eps: float = 1e-6) -> float | None:
-    """Parameter ``t`` in ``[0, 1]`` where ``p0 -> p1`` is outside the corridor.
+def _segment_distance(p0, p1, q0, q1) -> float:
+    """Distance between two straight segments, 0 where they cross."""
+    def side(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 
-    Each corridor rectangle eroded by ``half_item`` on every edge gives the
-    interval of ``t`` where the segment lies inside it; the intervals are
-    merged and the whole segment fits iff their union covers ``[0, 1]``. This
-    is exact for a straight segment -- sampling only ends and midpoint misses a
-    chord that leaves a bent corridor between samples. Returns ``None`` when
-    the segment fits.
+    def to_segment(c, a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        square = dx * dx + dy * dy
+        t = ((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / square if square else 0.0
+        t = min(1.0, max(0.0, t))
+        return math.dist(c, (a[0] + t * dx, a[1] + t * dy))
+
+    if (side(p0, p1, q0) * side(p0, p1, q1) < 0
+            and side(q0, q1, p0) * side(q0, q1, p1) < 0):
+        return 0.0
+    return min(to_segment(p0, q0, q1), to_segment(p1, q0, q1),
+               to_segment(q0, p0, p1), to_segment(q1, p0, p1))
+
+
+def _outside_near(path, half: float, rects) -> list:
+    """The polygons outside the corridor within reach of a path's copper."""
+    xs, ys = [p[0] for p in path], [p[1] for p in path]
+    reach = half + 1.0
+    x, y = min(xs) - reach, min(ys) - reach
+    return outside_keepouts(rects, (x, y, max(xs) + reach - x, max(ys) + reach - y))
+
+
+def _leaves_corridor(path, half: float, rects) -> tuple[float, float] | None:
+    """Where copper ``half`` wide each side of ``path`` leaves the corridor, or ``None``.
+
+    ``path`` is a list of points (one point: a via). Copper is inside when its
+    centreline is at least ``half`` away from every polygon outside the corridor;
+    the point returned is the middle of the first piece that is not.
     """
-    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
-    if math.hypot(dx, dy) < 1e-12:
-        return None if _fits_corridor(p0[0], p0[1], half_item, rects) else 0.0
-    spans: list[tuple[float, float]] = []
-    for rect in rects:
-        axes = _rect_axes(rect)
-        if axes is None:
-            continue
-        a0, ux, uy, nx, ny, L, half_w = axes
-        if half_item > half_w + 1e-9 or 2.0 * half_item > L + 1e-9:
-            continue
-        rx, ry = p0[0] - a0[0], p0[1] - a0[1]
-        bounds = (
-            (rx * ux + ry * uy, dx * ux + dy * uy,
-             half_item - eps, L - half_item + eps),
-            (rx * nx + ry * ny, dx * nx + dy * ny,
-             -(half_w - half_item) - eps, (half_w - half_item) + eps),
-        )
-        lo, hi = 0.0, 1.0
-        for origin, direction, mn, mx in bounds:
-            if abs(direction) < 1e-15:
-                if origin < mn or origin > mx:
-                    lo, hi = 1.0, 0.0
-                    break
-            else:
-                t1, t2 = (mn - origin) / direction, (mx - origin) / direction
-                if t1 > t2:
-                    t1, t2 = t2, t1
-                lo, hi = max(lo, t1), min(hi, t2)
-                if lo > hi:
-                    break
-        if lo <= hi:
-            spans.append((max(0.0, lo), min(1.0, hi)))
-    spans.sort()
-    covered = 0.0
-    for lo, hi in spans:
-        if lo > covered + eps:
-            return (covered + lo) / 2.0
-        covered = max(covered, hi)
-        if covered >= 1.0 - eps:
-            return None
-    return None if covered >= 1.0 - eps else (covered + 1.0) / 2.0
+    pieces = list(itertools.pairwise(path)) or [(path[0], path[0])]
+    if not _fits_corridor(*path[0], rects):
+        return path[0]
+    edges = [edge for poly in _outside_near(path, half, rects)
+             for edge in itertools.pairwise([*poly, poly[0]])]
+    for a, b in pieces:
+        if any(_segment_distance(a, b, *edge) < half - _TOUCH_MM for edge in edges):
+            return ((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0)
+    return None
 
 
 def _arc_geometry(start, mid, end):
@@ -637,70 +632,6 @@ def _arc_samples(start, mid, end, sagitta_mm: float = _ARC_SAGITTA_MM,
             for i in range(count)]
 
 
-def _angle_us(angles, a1: float, sweep: float) -> list[float]:
-    """Arc parameters ``u`` in ``(0, 1)`` for the given circle angles."""
-    out = []
-    for th in angles:
-        for turn in (-2.0, -1.0, 0.0, 1.0, 2.0):
-            u = (th + turn * 2.0 * math.pi - a1) / sweep
-            if 1e-12 < u < 1.0 - 1e-12:
-                out.append(u)
-    return out
-
-
-def _arc_critical_us(cx, cy, r, a1, sweep, half, rects) -> list[float]:
-    """``u`` where the arc crosses an edge of any corridor rectangle eroded by ``half``."""
-    us: list[float] = []
-    for rect in rects:
-        axes = _rect_axes(rect)
-        if axes is None:
-            continue
-        a0, ux, uy, nx, ny, L, half_w = axes
-        if half > half_w + 1e-9 or 2.0 * half > L + 1e-9:
-            continue
-        ca = (cx - a0[0]) * ux + (cy - a0[1]) * uy
-        cb = (cx - a0[0]) * nx + (cy - a0[1]) * ny
-        for k in ((half - ca) / r, (L - half - ca) / r):
-            if -1.0 < k < 1.0:
-                base = math.acos(k)
-                us += _angle_us((base, -base), a1, sweep)
-        for k in ((-(half_w - half) - cb) / r, (half_w - half - cb) / r):
-            if -1.0 < k < 1.0:
-                base = math.asin(k)
-                us += _angle_us((base, math.pi - base), a1, sweep)
-    return us
-
-
-def _arc_inside(start, mid, end, half: float, rects):
-    """``(inside, point)``: is the whole arc inside the corridor eroded by ``half``?
-
-    The sweep is split at every angle where the arc crosses an edge of an
-    eroded corridor rectangle; between two such angles corridor membership is
-    constant, so testing the midpoint of each piece is exact (no sampling
-    gap, and an arc touching the boundary from inside still fits).
-    """
-    geom = _arc_geometry(start, mid, end)
-    if geom is None:
-        t = _segment_gap(start, end, half, rects)
-        if t is None:
-            return True, None
-        return False, (start[0] + (end[0] - start[0]) * t,
-                       start[1] + (end[1] - start[1]) * t)
-    cx, cy, r, a1, sweep = geom
-    us = sorted([0.0, 1.0, *_arc_critical_us(
-        cx, cy, r, a1, sweep, half, rects)])
-    clean = [us[0]]
-    for u in us[1:]:
-        if u - clean[-1] > 1e-9:
-            clean.append(u)
-    for u0, u1 in itertools.pairwise(clean):
-        th = a1 + sweep * (u0 + u1) / 2.0
-        p = (cx + r * math.cos(th), cy + r * math.sin(th))
-        if not _fits_corridor(p[0], p[1], half, rects):
-            return False, p
-    return True, None
-
-
 def _board_net_names(pcb: dict) -> set[str]:
     """Every net name on the parsed board (net table, tracks, vias, pads)."""
     names = {n for n in pcb.get("net_names", {}).values() if n}
@@ -711,17 +642,10 @@ def _board_net_names(pcb: dict) -> set[str]:
     return names
 
 
-def _track_violation(track, half: float, rects):
-    """``(kind, point)`` where the track's copper leaves the corridor, else ``None``."""
+def _track_path(track) -> list[tuple[float, float]]:
     if track.mid is not None:
-        inside, point = _arc_inside(track.start, track.mid, track.end,
-                                    half, rects)
-        return None if inside else ("arc", point)
-    t = _segment_gap(track.start, track.end, half, rects)
-    if t is None:
-        return None
-    return "segment", (track.start[0] + (track.end[0] - track.start[0]) * t,
-                       track.start[1] + (track.end[1] - track.start[1]) * t)
+        return _arc_samples(track.start, track.mid, track.end)
+    return [track.start, track.end]
 
 
 def _check_copper(pcb: dict, net_names: dict, wanted: set[str],
@@ -747,10 +671,9 @@ def _check_copper(pcb: dict, net_names: dict, wanted: set[str],
                                 "why": "track has no width"})
             continue
         checked += 1
-        hit = _track_violation(track, half, rects)
-        if hit is not None:
-            kind, p = hit
-            add_violation(kind, net, p,
+        p = _leaves_corridor(_track_path(track), half, rects)
+        if p is not None:
+            add_violation("segment" if track.mid is None else "arc", net, p,
                           "track copper reaches outside the corridor", idx)
 
     for idx, via in enumerate(pcb["vias"]):
@@ -763,9 +686,8 @@ def _check_copper(pcb: dict, net_names: dict, wanted: set[str],
                                 "why": "via has no size"})
             continue
         checked += 1
-        p = via.at
-        if not _fits_corridor(p[0], p[1], half, rects):
-            add_violation("via", net, p,
+        if _leaves_corridor([via.at], half, rects) is not None:
+            add_violation("via", net, via.at,
                           "via copper reaches outside the corridor", idx)
     return checked, violations, not_checked
 
@@ -777,11 +699,10 @@ def check_corridor_compliance(
 ) -> dict:
     """Check that every track and via of ``nets`` lies inside the corridor.
 
-    Uses the real ``.kicad_pcb`` copper, not the router's report. A track's
-    full width (``width/2``) and a via's full diameter (``diameter/2``) are
-    eroded from every corridor edge, the two ends included; undersized input
-    geometry is reported as not checked. Straight segments are clipped against
-    the corridor union, so a chord leaving it between the ends is found.
+    Uses the real ``.kicad_pcb`` copper, not the router's report. A track's full
+    width and a via's full diameter must lie in the corridor, along the whole
+    track and at the corridor's ends too. Copper without a size is reported as
+    not checked.
     """
     from silkrein.core.analysis.net_lookup import resolve_net
     from silkrein.core.analysis.pdn_parse import _parse_pcb
@@ -811,10 +732,8 @@ def check_corridor_compliance(
         "all_inside": all_inside,
         "not_checked": not_checked,
         "nets": sorted(wanted),
-        "basis": ("real .kicad_pcb tracks/arcs/vias; track width/2 and via "
-                  "diameter/2 eroded from every corridor edge (sides and ends); "
-                  "straight segments clipped exactly, arc sweeps split at every "
-                  "eroded-edge crossing"),
+        "basis": ("real .kicad_pcb tracks, arcs and vias; each centreline at least "
+                  "half the copper's width away from the area outside the corridor"),
     }
     if checked == 0 and not not_checked:
         out["reason"] = ("no routed copper of the guided nets on the board "

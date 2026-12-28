@@ -344,7 +344,7 @@ def test_hard_corridor_default_width_and_too_narrow_refusal(tmp_path, monkeypatc
     _intent, report = compile_hard_corridor([(0, 0), (10, 0)], nets=("SIG",))
     assert report["width_source"] == "default"
     assert report["min_width_mm"] == pytest.approx(0.5)
-    assert report["width_mm"] == pytest.approx(0.51)
+    assert report["width_mm"] == pytest.approx(0.6)
     # An explicit corridor that leaves no room for Freerouting's keep-out
     # clearance is refused with the minimum named.
     with pytest.raises(ValueError, match=r"at least 0\.500 mm"):
@@ -363,7 +363,7 @@ def test_hard_corridor_default_width_and_too_narrow_refusal(tmp_path, monkeypatc
                         lambda *_a, **_kw: {"ok": True, "pcb_out": str(board)})
     got = route_in_corridor("in.kicad_pcb", [(0, 0), (10, 0)], ["SIG"],
                             wall_width_mm=2.0)
-    assert got["hard_corridor"]["width_mm"] == pytest.approx(0.51)
+    assert got["hard_corridor"]["width_mm"] == pytest.approx(0.6)
     assert got["hard_corridor"]["width_source"] == "default"
 
 
@@ -378,26 +378,26 @@ def test_default_width_rises_to_fit_the_guided_pads(tmp_path, monkeypatch):
                  '(net 1 "SIG")))\n'
                  '\t(segment (start 1 0) (end 9 0) (width 0.2) '
                  '(layer "F.Cu") (net 1) (uuid "s1"))\n')
-    # pad across the corridor is 1.0 mm wide -> 2*(0.5 + 0.005) = 1.01 mm
+    # pad across the corridor is 1.0 mm wide -> 2*(0.5 + 0.05) = 1.1 mm
     monkeypatch.setattr(routing, "route_with_intent",
                         lambda *_a, **_kw: {"ok": True, "pcb_out": str(pcb)})
     got = route_in_corridor(str(pcb), [(0, 0), (10, 0)], ["SIG"],
                             wall_width_mm=2.0)
     hc = got["hard_corridor"]
     assert hc["width_source"] == "default"
-    assert hc["pad_width_mm"] == pytest.approx(1.01)
-    assert hc["width_mm"] == pytest.approx(1.01)
+    assert hc["pad_width_mm"] == pytest.approx(1.1)
+    assert hc["width_mm"] == pytest.approx(1.1)
     assert hc["pads_outside_corridor"] == []
 
     # an explicit width below the pad fit is refused with that minimum named
     narrow = route_in_corridor(str(pcb), [(0, 0), (10, 0)], ["SIG"],
                                width_mm=0.8)
     assert narrow["error"] == "corridor_too_narrow"
-    assert narrow["min_width_mm"] == pytest.approx(1.01)
+    assert narrow["min_width_mm"] == pytest.approx(1.1)
     assert "guided pads" in narrow["reason"]
 
 
-def test_end_extension_only_on_open_ends_of_a_bent_guide():
+def test_a_bend_is_filled_to_half_the_width_and_open_ends_are_extended():
     _intent, _report = compile_hard_corridor(
         [(0, 0), (10, 0), (10, 10)], nets=("SIG",), width_mm=2.0,
         end_extension_mm=1.0)
@@ -408,10 +408,10 @@ def test_end_extension_only_on_open_ends_of_a_bent_guide():
 
     # open ends extended by 1 mm
     assert inside(-0.5, 0.0) and inside(10.0, 10.5)
-    # the inner ends at the bend are not extended past the waypoint
-    assert not inside(10.5, -0.5)
-    assert max(p[0] for p in polys[0]) == pytest.approx(10.0)
-    assert min(p[1] for p in polys[1]) == pytest.approx(0.0)
+    # the outer corner of the bend is inside, and nothing past half the width is
+    assert inside(10.9, -0.9)
+    assert max(p[0] for p in polys[0]) == pytest.approx(11.0)
+    assert min(p[1] for p in polys[1]) == pytest.approx(-1.0)
 
 
 def test_compliance_catches_chord_leaving_bent_corridor(tmp_path):
