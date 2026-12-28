@@ -42,7 +42,7 @@ def _keys(text: str) -> frozenset[str]:
 #: for a part listed once per unit, and ``{pad: {name, type}}``).
 KEYS: dict[str, frozenset[str]] = {
     TOP: _keys("""parts nets metadata annotations junctions review_strictness board
-        placement_prefs isolation clusters sheets draw rf synth_ic_symbols"""),
+        placement placement_prefs isolation clusters sheets draw rf synth_ic_symbols"""),
     PART: _keys("""ref value footprint symbol unit layer at_mm rotation_deg pcb_at_mm
         pcb_rotation_deg sch_at_mm sch_rotation_deg sheet subsystem properties mpn
         manufacturer datasheet_url distributor_pns role edge dnp purpose placement_hint

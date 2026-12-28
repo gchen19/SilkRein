@@ -108,6 +108,7 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'CircuitSpec.parts': [
         'analysis', 'extract', 'other', 'pcb', 'place', 'proj', 'recipe', 'sch'
     ],
+    'CircuitSpec.placement': ['pcb'],
     'CircuitSpec.placement_prefs': ['pcb'],
     'CircuitSpec.review_strictness': ['other'],
     # #364: read by the sheet planner (order, title, paper, split policy) and the

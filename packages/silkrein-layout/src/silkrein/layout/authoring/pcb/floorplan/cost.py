@@ -1,0 +1,607 @@
+"""The state of a floorplan and its cost, kept up to date move by move.
+
+    hard   courtyards overlapping, area off the board or in a keepout, a brief's distance or
+           region broken
+    soft   weighted ratsnest, the links of :mod:`.intents`, ratsnest crossings, copper-free
+           lanes in front of chip pins, room to route around a chip
+
+Millimetres throughout, so the weights read as "this is worth N mm of signal track".
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from ..footprint_geom import _rotate2
+from .intents import Netlist, all_links, is_chip, net_weights, noisy_and_quiet
+
+W = {
+    "overlap": 40.0,
+    "off_board": 25.0,
+    "brief": 20.0,
+    "over_limit": 4.0,
+    "crossing": 2.0,
+    "lane": 2.5,
+    "room": 2.0,
+    "noise": 3.0,
+}
+RASTER = 0.25
+LANE_MM = 1.3
+GAP_MM = 0.15
+#: The empty box of a part with nothing on the other side.
+NOWHERE = 1e6
+COURTYARD_MM = 0.25
+MAX_ROOM_MM = 3.0
+
+
+def _points_inside(poly, xs, ys):
+    inside = np.zeros(xs.shape, bool)
+    for (x0, y0), (x1, y1) in zip(poly, [*poly[1:], poly[0]], strict=True):
+        if y0 == y1:
+            continue
+        cond = (y0 > ys) != (y1 > ys)
+        inside ^= cond & (xs < (x1 - x0) * (ys - y0) / (y1 - y0) + x0)
+    return inside
+
+
+class Forbidden:
+    """Area of a rectangle that is not usable board, in O(1): off the outline (or closer to it than
+    copper may be), in a cutout or in a keepout. Everything beyond the map is off the board."""
+
+    def __init__(self, problem, keepouts):
+        self.x0, self.y0, x1, y1 = problem.rect
+        self.nx, self.ny = round((x1 - self.x0) / RASTER), round((y1 - self.y0) / RASTER)
+        xs, ys = np.meshgrid(
+            self.x0 + (np.arange(self.nx) + 0.5) * RASTER,
+            self.y0 + (np.arange(self.ny) + 0.5) * RASTER,
+        )
+        # a courtyard already keeps COURTYARD_MM round the copper
+        inset = max(0.0, problem.edge_clearance - COURTYARD_MM)
+        good = np.ones(xs.shape, bool)
+        for dx, dy in ((0, 0), (inset, 0), (-inset, 0), (0, inset), (0, -inset)):
+            good &= _points_inside(problem.outline, xs + dx, ys + dy)
+        for poly in (*problem.cutouts, *problem.keepouts, *keepouts):
+            good &= ~_points_inside(poly, xs, ys)
+        self.sum = np.zeros((self.ny + 1, self.nx + 1))
+        self.sum[1:, 1:] = good.cumsum(0).cumsum(1)
+
+    def area(self, r) -> float:
+        # cells the rectangle touches, a hair of it aside
+        a, b = (
+            math.floor((r[0] - self.x0) / RASTER + 0.04),
+            math.ceil((r[2] - self.x0) / RASTER - 0.04),
+        )
+        c, d = (
+            math.floor((r[1] - self.y0) / RASTER + 0.04),
+            math.ceil((r[3] - self.y0) / RASTER - 0.04),
+        )
+        whole = (b - a) * (d - c)
+        a, b = min(max(a, 0), self.nx), min(max(b, 0), self.nx)
+        c, d = min(max(c, 0), self.ny), min(max(d, 0), self.ny)
+        s = self.sum
+        return (whole - float(s[d, b] - s[c, b] - s[d, a] + s[c, a])) * RASTER * RASTER
+
+
+def _far_box(part) -> tuple[float, float, float, float] | None:
+    """What the part takes of the other side of the board: the box of the pads that reach it, plus
+    the clearance. The rest of that side is free, so a capacitor can go behind a chip."""
+    out = [q for q in part.pads if q.through]
+    if not out:
+        return None
+    return (
+        min(q.x - q.w / 2 for q in out) - GAP_MM,
+        min(q.y - q.h / 2 for q in out) - GAP_MM,
+        max(q.x + q.w / 2 for q in out) + GAP_MM,
+        max(q.y + q.h / 2 for q in out) + GAP_MM,
+    )
+
+
+def room_mm(part, nl, layers: int, pitch: float) -> float:
+    """The width a chip's own signals need to turn beside it: tracks per side times the pitch,
+    shared by the two outer layers."""
+    if not is_chip(part):
+        return 0.0
+    signals = len(
+        {p.net for p in part.pads if p.net and p.net not in nl.ground and p.net not in nl.supply}
+    )
+    return min(MAX_ROOM_MM, max(0.5, signals / 4 * pitch / (2 if layers <= 2 else 3)))
+
+
+class State:
+    def __init__(self, problem, brief, declared=None, weights=None, hold=()):
+        self.problem, self.brief = problem, brief
+        self.w = {**W, **(weights or {})}
+        self.parts = problem.parts
+        self.index = {p.ref: i for i, p in enumerate(self.parts)}
+        n = self.n = len(self.parts)
+        self.nl = nl = Netlist(problem)
+        self.links = all_links(nl, declared)
+        self.at = np.array([p.at for p in self.parts], float)
+        self.rot = [p.rot % 360 for p in self.parts]
+        self.turns: list[dict] = [{} for _ in self.parts]
+        self.rects = np.zeros((n, 4))
+        self.far_local = [_far_box(p) for p in self.parts]
+        self.far = np.tile([NOWHERE, NOWHERE, -NOWHERE, -NOWHERE], (n, 1))
+        self.forbidden = Forbidden(problem, [_poly(k["rect_mm"], problem) for k in brief.keepouts])
+        self.held = {self.index[r] for r in (*brief.fixed, *hold)}
+        self._pads()
+        self._pairs()
+        self._nets(weights or {})
+        self._link_arrays()
+        self._rules()
+        for i in range(n):
+            self._refresh(i)
+        self.edges = np.zeros((self.slots, 4))
+        for k in range(len(self.net_pads)):
+            self._mst(k)
+        self.cross = self._cross_rows(np.arange(self.slots))
+
+    # ── fixed data ────────────────────────────────────────────────────────
+    def _pads(self):
+        """Every pad gets a row; a part's rows are ``pad0[i]:pad0[i + 1]``."""
+        self.pad0 = np.cumsum([0] + [len(p.pads) for p in self.parts]).tolist()
+        self.pads = np.zeros((self.pad0[-1], 2))
+        lanes = []
+        for i, p in enumerate(self.parts):
+            if not is_chip(p):
+                continue
+            x0, y0 = min(q.x for q in p.pads), min(q.y for q in p.pads)
+            x1, y1 = max(q.x for q in p.pads), max(q.y for q in p.pads)
+            for q in p.pads:
+                if not q.net or q.net in self.nl.ground:
+                    continue
+                near = [(q.x - x0, -1, 0), (x1 - q.x, 1, 0), (q.y - y0, 0, -1), (y1 - q.y, 0, 1)]
+                gap, dx, dy = min(
+                    near, key=lambda t: (round(t[0], 3), -abs(t[1] * q.w + t[2] * q.h))
+                )
+                if gap < 0.3:
+                    half = (q.w if dx else q.h) / 2
+                    lanes.append(
+                        (i, q.net, q.x + dx * (half + LANE_MM / 2), q.y + dy * (half + LANE_MM / 2))
+                    )
+        self.lane_part = np.array([r[0] for r in lanes], int)
+        self.lane_local = [(r[2], r[3]) for r in lanes]
+        self.lane_xy = np.zeros((len(lanes), 2))
+        self.lane_rows = [np.flatnonzero(self.lane_part == i) for i in range(self.n)]
+        has = [{q.net for q in p.pads if q.net} for p in self.parts]
+        self.lane_foreign = np.array(
+            [[r[1] not in has[j] and j != r[0] for j in range(self.n)] for r in lanes], float
+        ).reshape(len(lanes), self.n)
+
+    def _turn(self, i: int, rot: float) -> tuple:
+        """Pad offsets, box, lane offsets and far-side box of part ``i`` at ``rot``, kept."""
+        rot = round(rot % 360, 3)
+        got = self.turns[i].get(rot)
+        if got is None:
+            p = self.parts[i]
+            pads = np.array([_rotate2(q.x, q.y, rot) for q in p.pads], float).reshape(-1, 2)
+            lanes = np.array(
+                [_rotate2(*self.lane_local[k], rot) for k in self.lane_rows[i]], float
+            ).reshape(-1, 2)
+            far = self.far_local[i]
+            got = self.turns[i][rot] = (
+                pads,
+                _turned(p.box, rot),
+                lanes,
+                None if far is None else _turned(far, rot),
+            )
+        return got
+
+    def _pairs(self):
+        """Which parts can collide, and the gap each pair should keep."""
+        side = np.array([p.side for p in self.parts])
+        far = np.array([b is not None for b in self.far_local], bool)
+        held = np.isin(np.arange(self.n), list(self.held))
+        self.across = side[:, None] != side[None]
+        self.meet = ~(held[:, None] & held[None]) & (~self.across | far[:, None] | far[None])
+        np.fill_diagonal(self.meet, False)
+        self.two_sided = bool((self.across & self.meet).any())
+        room = [
+            room_mm(p, self.nl, self.problem.layers, self.problem.track_pitch) for p in self.parts
+        ]
+        self.room = np.array(
+            [[max(GAP_MM, room[i], room[j]) for j in range(self.n)] for i in range(self.n)]
+        )
+        for ln in self.links:
+            i, j = self.index[ln.a[0]], self.index[ln.b[0]]
+            self.room[i, j] = self.room[j, i] = GAP_MM
+
+    def _nets(self, extra):
+        weights = net_weights(self.nl)
+        boost = extra.get("nets", {})
+        self.net_names = [n for n in self.nl.nets if n in weights and len(self.nl.nets[n]) > 1]
+        self.net_w = [weights[n] * boost.get(n, 1.0) for n in self.net_names]
+        self.net_pads = [
+            np.array([self.pad0[self.index[r]] + k for r, k in self.nl.nets[n]])
+            for n in self.net_names
+        ]
+        self.slot0 = np.cumsum([0] + [len(p) - 1 for p in self.net_pads]).tolist()
+        self.slots = self.slot0[-1]
+        self.slot_net = np.repeat(
+            np.arange(len(self.net_pads)), [len(p) - 1 for p in self.net_pads]
+        )
+        self.slot_w = np.array(
+            [0.5 if self.net_names[k] in self.nl.supply else 1.0 for k in self.slot_net]
+        )
+        self.of_part: list[list[int]] = [[] for _ in range(self.n)]
+        for k, name in enumerate(self.net_names):
+            for i in sorted({self.index[r] for r, _ in self.nl.nets[name]}):
+                self.of_part[i].append(k)
+        self.net_len = [0.0] * len(self.net_pads)
+
+    def _link_arrays(self):
+        def row(at):
+            return self.pad0[self.index[at[0]]] + at[1]
+
+        self.la = np.array([row(ln.a) for ln in self.links], int)
+        self.lb = np.array([row(ln.b) for ln in self.links], int)
+        self.lw = np.array([ln.weight for ln in self.links], float)
+        self.lmax = np.array([ln.limit_mm or 1e9 for ln in self.links], float)
+        self.links_of = [
+            np.array(
+                [
+                    k
+                    for k, ln in enumerate(self.links)
+                    if self.index[ln.a[0]] == i or self.index[ln.b[0]] == i
+                ],
+                int,
+            )
+            for i in range(self.n)
+        ]
+
+    def _rules(self):
+        """The brief's rows as ``(parts, function -> mm broken)``, and the noise pairs."""
+        self.rules: list[tuple[set[int], str, object]] = []
+        x, y = self.problem.rect[:2]
+        for row in self.brief.regions:
+            r = [
+                row["rect_mm"][0] + x,
+                row["rect_mm"][1] + y,
+                row["rect_mm"][2] + x,
+                row["rect_mm"][3] + y,
+            ]
+            for ref in row["refs"]:
+                i = self.index[ref]
+                self.rules.append(
+                    ({i}, f"region: {ref}", lambda i=i, r=r: _outside(self.rects[i], r))
+                )
+        for key, field, sign in (("near", "max_mm", 1), ("apart", "min_mm", -1)):
+            for row in getattr(self.brief, key):
+                a, b = self._ends(row["a"]), self._ends(row["b"])
+                self.rules.append(
+                    (
+                        {a[0], b[0]},
+                        f"{key}: {row['a']} - {row['b']} {row[field]:g} mm",
+                        lambda a=a, b=b, m=row[field], s=sign: max(0.0, s * (self._gap(a, b) - m)),
+                    )
+                )
+        for row in self.brief.group:
+            ids = [self.index[r] for r in row["refs"]]
+            reach = 1.5 * math.sqrt(sum(self.parts[i].area for i in ids)) + 2
+            self.rules.append(
+                (
+                    set(ids),
+                    f"group: {', '.join(row['refs'])}",
+                    lambda ids=ids, m=reach: max(
+                        0.0, float(np.ptp(self.at[ids], axis=0).max()) - m
+                    ),
+                )
+            )
+        self.rules_of = [[k for k, r in enumerate(self.rules) if i in r[0]] for i in range(self.n)]
+        self.noise = [(self.index[a], self.index[b], mm) for a, b, mm in noisy_and_quiet(self.nl)]
+
+    def _ends(self, name):
+        ref, _, num = name.partition(".")
+        i = self.index[ref]
+        return i, [
+            self.pad0[i] + k for k, p in enumerate(self.parts[i].pads) if p.num == num
+        ] if num else None
+
+    def _gap(self, a, b) -> float:
+        pa, pb = (self.pads[e[1]] if e[1] else self.at[[e[0]]] for e in (a, b))
+        return float(np.sqrt(((pa[:, None] - pb[None]) ** 2).sum(2)).min())
+
+    # ── moving ────────────────────────────────────────────────────────────
+    def _refresh(self, i):
+        pads, box, lanes, far = self._turn(i, self.rot[i])
+        at = self.at[i]
+        if far is not None:
+            self.far[i] = far + np.tile(at, 2)
+        self.pads[self.pad0[i] : self.pad0[i + 1]] = pads + at
+        self.rects[i] = box + np.tile(at, 2)
+        if len(lanes):
+            self.lane_xy[self.lane_rows[i]] = lanes + at
+
+    def _mst(self, k):
+        """The net's shortest tree (Prim), into its slots."""
+        pts = self.pads[self.net_pads[k]]
+        s0, m = self.slot0[k], len(pts)
+        if m <= 7:
+            self.net_len[k], rows = _small_tree(pts.tolist())
+            self.edges[s0 : s0 + m - 1] = rows
+            return
+        d = np.sqrt(((pts[:, None] - pts[None]) ** 2).sum(2)).round(4)
+        best, frm = d[0].copy(), np.zeros(m, int)
+        best[0], total = np.inf, 0.0
+        done = np.zeros(m, bool)
+        done[0] = True
+        for e in range(m - 1):
+            j = int(best.argmin())
+            total += float(best[j])
+            self.edges[s0 + e, :2], self.edges[s0 + e, 2:] = pts[frm[j]], pts[j]
+            done[j] = True
+            closer = d[j] < best
+            closer &= ~done
+            best[closer], frm[closer] = d[j][closer], j
+            best[j] = np.inf
+        self.net_len[k] = total
+
+    def _cross_rows(self, rows):
+        a, e = self.edges[rows], self.edges
+        ax, ay, bx, by = (a[:, c, None] for c in range(4))
+        cx, cy, dx, dy = (e[None, :, c] for c in range(4))
+        ux, uy, vx, vy = bx - ax, by - ay, dx - cx, dy - cy
+        s1 = ux * (cy - ay) - uy * (cx - ax)
+        s2 = ux * (dy - ay) - uy * (dx - ax)
+        s3 = vx * (ay - cy) - vy * (ax - cx)
+        s4 = vx * (by - cy) - vy * (bx - cx)
+        hit = (
+            (s1 * s2 < -1e-9)
+            & (s3 * s4 < -1e-9)
+            & (self.slot_net[rows, None] != self.slot_net[None])
+        )
+        return hit * self.slot_w[rows, None] * self.slot_w[None]
+
+    # ── cost ──────────────────────────────────────────────────────────────
+    def _depths(self, i):
+        """How far part ``i`` reaches into every other part, in x and in y. Two parts on different
+        sides meet only where the pads of one come out under the body of the other."""
+        dx, dy = _into(self.rects, self.rects[i])
+        if self.two_sided:
+            ax, ay = _into(self.far, self.rects[i])
+            bx, by = _into(self.rects, self.far[i])
+            deeper = np.minimum(ax, ay) >= np.minimum(bx, by)
+            dx = np.where(self.across[i], np.where(deeper, ax, bx), dx)
+            dy = np.where(self.across[i], np.where(deeper, ay, by), dy)
+        return dx, dy
+
+    def _bodies(self, ids) -> float:
+        r, w, total = self.rects, self.w, 0.0
+        for n, i in enumerate(ids):
+            dx, dy = self._depths(i)
+            close = self.meet[i] & (np.minimum(dx, dy) > -self.room[i])
+            for j in ids[:n]:
+                close[j] = False
+            depth = np.minimum(dx, dy)[close]
+            if len(depth):
+                hard = depth > 1e-6
+                # the long side counts too: two headers on one edge part by sliding, not by width
+                total += w["overlap"] * float(
+                    (depth[hard] + 0.5 + 0.2 * np.maximum(dx, dy)[close][hard]).sum()
+                )
+                total += w["room"] * float((depth + self.room[i][close]).sum())
+            off = 0.0 if i in self.held else self.forbidden.area(r[i])
+            if off:
+                total += w["off_board"] * (off + 0.5)
+        return total
+
+    def _lanes(self, ids) -> float:
+        if not len(self.lane_xy):
+            return 0.0
+        r, total = self.rects, 0.0
+        for i in ids:
+            x, y = self.lane_xy[:, 0], self.lane_xy[:, 1]
+            on = (x > r[i, 0]) & (x < r[i, 2]) & (y > r[i, 1]) & (y < r[i, 3])
+            total += float((on * self.lane_foreign[:, i] * self.meet[i][self.lane_part]).sum())
+            rows = self.lane_rows[i]
+            if len(rows):
+                px, py = x[rows, None], y[rows, None]
+                on = (
+                    (px > r[None, :, 0])
+                    & (px < r[None, :, 2])
+                    & (py > r[None, :, 1])
+                    & (py < r[None, :, 3])
+                )
+                hit = on * self.lane_foreign[rows] * self.meet[i]
+                hit[:, ids] = 0.0
+                total += float(hit.sum())
+        return self.w["lane"] * total
+
+    def _links_cost(self, ids) -> float:
+        rows = (
+            self.links_of[ids[0]]
+            if len(ids) == 1
+            else np.unique(np.concatenate([self.links_of[i] for i in ids]))
+        )
+        if not len(rows):
+            return 0.0
+        d = np.sqrt(((self.pads[self.la[rows]] - self.pads[self.lb[rows]]) ** 2).sum(1))
+        return float(
+            (self.lw[rows] * (d + self.w["over_limit"] * np.maximum(0, d - self.lmax[rows]))).sum()
+        )
+
+    def _rules_cost(self, ids) -> float:
+        total = 0.0
+        for k in sorted({k for i in ids for k in self.rules_of[i]}):
+            broken = self.rules[k][2]()
+            total += self.w["brief"] * (broken + 1.0) if broken > 0.005 else 0.0
+        for a, b, mm in self.noise:
+            if a in ids or b in ids:
+                total += self.w["noise"] * max(0.0, mm - math.dist(self.at[a], self.at[b]))
+        return total
+
+    def _local(self, ids) -> float:
+        return self._bodies(ids) + self._lanes(ids) + self._links_cost(ids) + self._rules_cost(ids)
+
+    def try_move(self, poses: dict[int, tuple[float, float, float]], limit: float = math.inf):
+        """Apply ``{part: (x, y, rot)}``; returns ``(change in cost, undo)``. A move that is
+        already worse than ``limit`` part-way through is undone: ``(inf, None)``."""
+        ids = sorted(poses)
+        nets = sorted({k for i in ids for k in self.of_part[i]})
+        rows = (
+            np.concatenate([np.arange(self.slot0[k], self.slot0[k + 1]) for k in nets])
+            if nets
+            else None
+        )
+        old_poses = [(i, self.at[i].copy(), self.rot[i]) for i in ids]
+        old_lens = [self.net_len[k] for k in nets]
+        before = self._local(ids) + sum(
+            self.net_w[k] * v for k, v in zip(nets, old_lens, strict=True)
+        )
+        if nets:
+            old_rows = self.cross[rows]
+            before += self.w["crossing"] * _half(old_rows, rows)
+        for i in ids:
+            x, y, rot = poses[i]
+            self.at[i], self.rot[i] = (round(x, 2), round(y, 2)), rot
+            self._refresh(i)
+        after = self._bodies(ids)
+        if after - before <= limit:
+            after += self._links_cost(ids) + self._rules_cost(ids) + self._lanes(ids)
+        if after - before > limit:
+            self.undo((old_poses, None))
+            return math.inf, None
+        if not nets:
+            return after - before, (old_poses, None)
+        old_edges = self.edges[rows]
+        for k in nets:
+            self._mst(k)
+        after += sum(self.net_w[k] * self.net_len[k] for k in nets)
+        if after - before > limit:
+            self.undo((old_poses, (nets, rows, old_edges, old_lens, None)))
+            return math.inf, None
+        new = self._cross_rows(rows)
+        self.cross[rows] = new
+        self.cross[:, rows] = new.T
+        after += self.w["crossing"] * _half(new, rows)
+        return after - before, (old_poses, (nets, rows, old_edges, old_lens, old_rows))
+
+    def undo(self, token):
+        poses, saved = token
+        for i, at, rot in poses:
+            self.at[i], self.rot[i] = at, rot
+            self._refresh(i)
+        if saved:
+            nets, rows, edges, lens, cross = saved
+            self.edges[rows] = edges
+            for k, v in zip(nets, lens, strict=True):
+                self.net_len[k] = v
+            if cross is not None:
+                self.cross[rows] = cross
+                self.cross[:, rows] = cross.T
+
+    # ── what the placement is like ────────────────────────────────────────
+    def total(self) -> float:
+        return (
+            self._local(list(range(self.n)))
+            + sum(w * v for w, v in zip(self.net_w, self.net_len, strict=True))
+            + self.w["crossing"] * float(self.cross.sum()) / 2
+        )
+
+    def overlaps(self) -> list[tuple[str, str, float]]:
+        out = []
+        for i in range(self.n):
+            depth = np.minimum(*self._depths(i))
+            out += [
+                (self.parts[i].ref, self.parts[j].ref, round(float(depth[j]), 3))
+                for j in range(i + 1, self.n)
+                if self.meet[i, j] and depth[j] > 1e-6
+            ]
+        return out
+
+    def off_board(self) -> list[str]:
+        return [
+            p.ref
+            for i, p in enumerate(self.parts)
+            if i not in self.held and self.forbidden.area(self.rects[i]) > 0.03
+        ]
+
+    def gaps(self, i: int, count: int = 40, step: float = 0.5) -> list[tuple[float, float, float]]:
+        """The ``count`` poses nearest to part ``i`` where it fits between the others."""
+        x0, y0, x1, y1 = self.problem.rect
+        xs, ys = np.meshgrid(np.arange(x0, x1, step), np.arange(y0, y1, step))
+        xs, ys = xs.ravel(), ys.ravel()
+        found = []
+        for rot in (0.0, 90.0, 180.0, 270.0):
+            _, box, _, far = self._turn(i, rot)
+            free = np.ones(len(xs), bool)
+            for j in np.flatnonzero(self.meet[i]):
+                pairs = [(box, self.rects[j])]
+                if self.across[i, j]:
+                    pairs = [(box, self.far[j]), (far, self.rects[j])][: 1 if far is None else 2]
+                for mine, his in pairs:
+                    free &= (
+                        (xs + mine[0] >= his[2])
+                        | (xs + mine[2] <= his[0])
+                        | (ys + mine[1] >= his[3])
+                        | (ys + mine[3] <= his[1])
+                    )
+            for x, y in zip(xs[free].tolist(), ys[free].tolist(), strict=True):
+                found.append((round(math.dist((x, y), self.at[i]), 3), x, y, rot))
+        found.sort()
+        fits = []
+        for _, x, y, rot in found:
+            if self.forbidden.area(self._turn(i, rot)[1] + np.array([x, y, x, y])) <= 0.03:
+                fits.append((x, y, rot))
+                if len(fits) == count:
+                    break
+        return fits
+
+    def broken_rules(self) -> list[dict]:
+        return [
+            {"constraint": name, "met": bool(mm <= 0.005), "broken_by_mm": round(float(mm), 2)}
+            for _ids, name, fn in self.rules
+            for mm in [fn()]
+        ]
+
+
+def _turned(box, rot: float):
+    x0, y0, x1, y1 = box
+    c = [_rotate2(x, y, rot) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+    return np.round(
+        [min(a for a, _ in c), min(b for _, b in c), max(a for a, _ in c), max(b for _, b in c)], 4
+    )
+
+
+def _into(boxes, box):
+    return (
+        np.minimum(boxes[:, 2], box[2]) - np.maximum(boxes[:, 0], box[0]),
+        np.minimum(boxes[:, 3], box[3]) - np.maximum(boxes[:, 1], box[1]),
+    )
+
+
+def _small_tree(pts) -> tuple[float, list]:
+    """Prim's tree over a few points, in plain Python: numpy costs more than it saves here."""
+    x0, y0 = pts[0]
+    left = [
+        (round(math.hypot(x - x0, y - y0), 4), n, x, y, x0, y0) for n, (x, y) in enumerate(pts[1:])
+    ]
+    total, rows = 0.0, []
+    while left:
+        d, n, x, y, fx, fy = min(left)
+        total += d
+        rows.append((fx, fy, x, y))
+        out = []
+        for row in left:
+            if row[1] != n:
+                e = round(math.hypot(row[2] - x, row[3] - y), 4)
+                out.append((e, row[1], row[2], row[3], x, y) if e < row[0] else row)
+        left = out
+    return total, rows
+
+
+def _half(rows_matrix, rows) -> float:
+    """The sum over pairs touching ``rows``, a pair inside ``rows`` counted once."""
+    return float(rows_matrix.sum()) - float(rows_matrix[:, rows].sum()) / 2
+
+
+def _outside(r, box) -> float:
+    return float(max(0.0, box[0] - r[0], box[1] - r[1], r[2] - box[2], r[3] - box[3]))
+
+
+def _poly(rect, problem):
+    x, y = problem.rect[:2]
+    a, b, c, d = rect
+    return [(a + x, b + y), (c + x, b + y), (c + x, d + y), (a + x, d + y)]

@@ -1,0 +1,150 @@
+"""A spec's ``placement`` block: place the circuit by the brief instead of the cascade.
+
+Everything a project already says about where parts go is read into the one brief, so all of it is
+solved together and reported together: the block itself, ``pcb_at_mm`` and the
+``.constraints.json`` sidecar (poses, edges, regions, ``relative_to``), a part's ``edge``,
+``placement_prefs.keep_together`` and the board's keepouts, cutouts and holes.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import replace
+
+from .. import footprint_geom as geom
+from ..board_score import score_board
+from ..decap_infer import _pin_info
+from ..placer_types import BoardPlacement
+from .brief import Brief, BriefError
+from .problem import Pad, Part, Problem, is_ground
+from .solve import solve
+
+_TURNS = 16
+
+
+def problem_from_circuit(circuit) -> Problem:
+    board = circuit.board
+    if board is None or (board.size_mm is None and board.outline_polygon is None):
+        raise BriefError(["a placement block needs board.size_mm or board.outline_polygon"])
+    back = sorted(p.ref for p in circuit.parts if p.layer == "B.Cu")
+    if back:
+        raise BriefError(
+            [f"a placement block places the front side only; on B.Cu: {', '.join(back)}"]
+        )
+    if board.outline_polygon is not None:
+        outline = [tuple(p) for p in board.outline_polygon]
+    else:
+        (x, y), (w, h) = board.origin_mm, board.size_mm
+        outline = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
+    net_of = {(str(r), str(num)): n.name for n in circuit.nets for r, num in n.nodes}
+    keep = [_box(k.rect_mm) for k in board.keepouts if k.footprints != "allowed"]
+    keep += [
+        _circle(m.at_mm, max(m.diameter_mm + 0.5, m.keepout_diameter_mm or 0.0))
+        for m in board.mounting_holes
+    ]
+    rules = board.design_rules
+    pitch = (getattr(rules, "min_track_width_mm", None) or 0.2) + (
+        getattr(rules, "min_clearance_mm", None) or 0.2
+    )
+    return Problem(
+        [_part(p, net_of) for p in circuit.parts],
+        outline,
+        [list(c.polygon) for c in board.cutouts],
+        keep,
+        frozenset(n.name for n in circuit.nets if is_ground(n.name)),
+        board.layers,
+        track_pitch=max(0.25, pitch),
+    )
+
+
+def _part(spec, net_of) -> Part:
+    through = geom._is_through_hole(geom.catalog_entry(spec))
+    pads = []
+    for num, (x, y) in geom.pad_world_positions(spec, at=(0.0, 0.0), rot_deg=0.0).items():
+        kind, name = _pin_info(spec.symbol or "", num)
+        w, h = geom.pad_local_size(spec.footprint, num) or (0.5, 0.5)
+        pads.append(Pad(num, net_of.get((spec.ref, num), ""), x, y, w, h, through, kind, name))
+    rot = spec.pcb_rotation_deg if spec.pcb_rotation_deg is not None else spec.rotation_deg
+    return Part(
+        spec.ref,
+        spec.footprint,
+        pads,
+        geom.courtyard_offset_rect(spec, rot_deg=0.0),
+        tuple(spec.pcb_at_mm or (0.0, 0.0)),
+        float(rot) % 360,
+        "F",
+        str(spec.value or ""),
+    )
+
+
+def _box(r):
+    return [(r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3])]
+
+
+def _circle(at, across):
+    return [
+        (
+            at[0] + across / 2 * math.cos(2 * math.pi * k / _TURNS),
+            at[1] + across / 2 * math.sin(2 * math.pi * k / _TURNS),
+        )
+        for k in range(_TURNS)
+    ]
+
+
+def whole_brief(circuit, constraints, problem) -> Brief:
+    """The block, plus what the spec and the sidecar say of parts the block does not name."""
+    own = Brief.from_dict(circuit.placement)
+    x0, y0 = problem.rect[:2]
+    fixed, edges, regions, near = {}, {}, [], []
+    for p in circuit.parts:
+        if p.edge:
+            edges[p.ref] = p.edge
+    for ref, c in sorted((constraints.fixed if constraints is not None else {}).items()):
+        if ref not in problem.by_ref:
+            raise BriefError([f"constraints.json: no part {ref!r} on the board"])
+        if c.x_mm is not None and c.y_mm is not None:
+            fixed[ref] = {"at_mm": [c.x_mm - x0, c.y_mm - y0]}
+            if c.rotation_deg is not None:
+                fixed[ref]["rotation_deg"] = c.rotation_deg
+        elif c.edge:
+            edges[ref] = c.edge
+        if c.region:
+            a, b, d, e = c.region
+            regions.append(
+                {"refs": [ref], "rect_mm": [a - x0, b - y0, d - x0, e - y0], "why": c.reason or ""}
+            )
+        if c.relative_to and c.max_dist_mm:
+            pin = f"{c.relative_to}.{c.relative_pin}" if c.relative_pin else c.relative_to
+            near.append({"a": ref, "b": pin, "max_mm": c.max_dist_mm})
+    said = {*own.fixed, *own.edges}
+    fixed = {r: v for r, v in fixed.items() if r not in said}
+    edges = {r: v for r, v in edges.items() if r not in said and r not in fixed}
+    prefs = circuit.placement_prefs
+    together = [{"refs": list(g)} for g in (prefs.keep_together if prefs else ())]
+    return replace(
+        own,
+        fixed={**fixed, **own.fixed},
+        edges={**edges, **own.edges},
+        regions=[*regions, *own.regions],
+        near=[*near, *own.near],
+        group=[*together, *own.group],
+    )
+
+
+def place_by_brief(circuit, constraints=None) -> BoardPlacement:
+    """:func:`~..placer_cascade.place_board` for a circuit with a ``placement`` block."""
+    problem = problem_from_circuit(circuit)
+    brief = whole_brief(circuit, constraints, problem)
+    declared = {p.ref: str(p.decouples) for p in circuit.parts if p.decouples}
+    got = solve(problem, brief, declared=declared, variant=brief.variant)
+    box = problem.rect
+    score = score_board(
+        circuit.parts,
+        got.positions,
+        got.rotations,
+        box,
+        nets=circuit.nets,
+        locked_refs=frozenset(brief.fixed),
+    )
+    report = {"strategy": "floorplan", "locked_anchors": sorted(brief.fixed), **got.report}
+    return BoardPlacement(got.positions, got.rotations, box, score, report)

@@ -1,0 +1,425 @@
+"""Find a floorplan: a fixed schedule of moves from a fixed seed, then a repair of what is left.
+
+``variant`` picks one of several distinct floorplans of the same problem. No score separates good
+placements reliably, so a caller that can route should route a few variants and keep the best.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from .brief import EDGES, Brief
+from .cost import State
+from .intents import SMALL_PINS
+
+T_START, T_END = 30.0, 0.15
+#: Extra passes, each with overlap dearer, for a board still not legal after its repair.
+PUSHES = 3
+OUTWARD = {"left": (-1, 0), "right": (1, 0), "top": (0, -1), "bottom": (0, 1)}
+CONNECTORS = ("J", "P", "CN", "CON", "X")
+#: How far a part's pads must sit off its centre before one of its sides is the mating side.
+ASYMMETRY_MM = 0.5
+
+
+@dataclass
+class Solution:
+    positions: dict[str, tuple[float, float]]
+    rotations: dict[str, float]
+    cost: float
+    legal: bool
+    report: dict = field(default_factory=dict)
+
+
+def _edge_turns(part, state, i) -> dict[str, float]:
+    """The rotation that lays ``part`` along each edge with its mating side off the board."""
+    out = {}
+    for edge, (nx, ny) in OUTWARD.items():
+        best = None
+        for turn in (0.0, 90.0, 180.0, 270.0):
+            pads, box, *_ = state._turn(i, turn)
+            w, h = box[2] - box[0], box[3] - box[1]
+            along, deep = (w, h) if nx == 0 else (h, w)
+            mid = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
+            out_by = float((pads.mean(0) - mid) @ (nx, ny)) if len(pads) else 0.0
+            key = (
+                max(out_by, 0.0) if abs(out_by) > ASYMMETRY_MM else 0.0,
+                deep - along if deep > along else 0.0,
+                turn,
+            )
+            if best is None or key < best[0]:
+                best = (key, turn)
+        out[edge] = best[1]
+    return out
+
+
+class Annealer:
+    def __init__(
+        self,
+        problem,
+        brief,
+        *,
+        declared=None,
+        weights=None,
+        variant=0,
+        edge_parts="connectors",
+        hold=(),
+    ):
+        self.s = State(problem, brief, declared, weights, hold)
+        self.rng = random.Random(1000 + variant)
+        self.problem, self.brief = problem, brief
+        s = self.s
+        x, y = problem.rect[:2]
+        for ref, f in brief.fixed.items():
+            i = s.index[ref]
+            turn = float(f.get("rotation_deg", s.rot[i])) % 360
+            s.try_move({i: (f["at_mm"][0] + x, f["at_mm"][1] + y, turn)})
+        held = s.held
+        self.edge: dict[int, tuple[str, ...]] = {
+            s.index[r]: EDGES if e == "any" else (e,) for r, e in brief.edges.items()
+        }
+        if edge_parts == "connectors":
+            told = {r for row in brief.regions for r in row["refs"]}
+            for i, p in enumerate(problem.parts):
+                if p.prefix in CONNECTORS and i not in held and p.ref not in told:
+                    self.edge.setdefault(i, EDGES)
+        self.turns = {i: _edge_turns(problem.parts[i], s, i) for i in self.edge}
+        self.inner = [i for i in range(s.n) if i not in held and i not in self.edge]
+        self.free = sorted([*self.inner, *self.edge])
+        self.hubs = [
+            i for i in self.inner if len({q.num for q in problem.parts[i].pads}) > SMALL_PINS
+        ]
+        self._companions()
+
+    def _companions(self):
+        """Each small part follows the hub its strongest link names, through other small parts."""
+        s, leader = self.s, {}
+        ordered = sorted(s.links, key=lambda ln: (-ln.weight, ln.a, ln.b))
+        for _ in range(3):
+            for ln in ordered:
+                a, b = s.index[ln.a[0]], s.index[ln.b[0]]
+                for one, other in ((a, b), (b, a)):
+                    if one in self.inner and one not in self.hubs and one not in leader:
+                        if other in self.hubs:
+                            leader[one] = other
+                        elif other in leader:
+                            leader[one] = leader[other]
+        for i in self.inner:
+            if i not in leader and i not in self.hubs:
+                # no link: the hub on this part's smallest signal net
+                near = [
+                    (len(nl_nets), h)
+                    for name, nl_nets in s.nl.nets.items()
+                    if name not in s.nl.ground and any(s.index[r] == i for r, _ in nl_nets)
+                    for h in sorted({s.index[r] for r, _ in nl_nets})
+                    if h in self.hubs
+                ]
+                if near and min(near)[0] <= 6:
+                    leader[i] = min(near)[1]
+        self.crew = {h: [h, *sorted(i for i, u in leader.items() if u == h)] for h in self.hubs}
+
+    # ── moves ─────────────────────────────────────────────────────────────
+    def _spread(self):
+        """Start: hubs and loose parts on a coarse grid in a drawn order, crews at their hub."""
+        x0, y0, x1, y1 = self.problem.rect
+        led = {i for c in self.crew.values() for i in c[1:]}
+        for i in sorted(self.edge):
+            self.s.try_move(self._edge_pose(i, self.rng.choice(self.edge[i]), self.rng.random()))
+        for i in self.inner:
+            if i not in led:
+                self.s.try_move(
+                    {i: (self.rng.uniform(x0, x1), self.rng.uniform(y0, y1), self.s.rot[i])}
+                )
+        for h, crew in self.crew.items():
+            for i in crew[1:]:
+                self.s.try_move({i: (*self.s.at[h].tolist(), self.s.rot[i])})
+
+    def _edge_pose(self, i, edge, t):
+        x0, y0, x1, y1 = self.problem.rect
+        turn = self.turns[i][edge]
+        _, box, *_ = self.s._turn(i, turn)
+        c = max(self.problem.edge_clearance, 0.25)
+        lo, hi = (x0 + c - box[0], y0 + c - box[1]), (x1 - c - box[2], y1 - c - box[3])
+        if edge in ("top", "bottom"):
+            return {i: (_lerp(lo[0], hi[0], t), lo[1] if edge == "top" else hi[1], turn)}
+        return {i: (lo[0] if edge == "left" else hi[0], _lerp(lo[1], hi[1], t), turn)}
+
+    def _where(self, i):
+        """The edge an edge part is on, and how far along it."""
+        turn, at = self.s.rot[i], self.s.at[i]
+        best = None
+        for edge in self.edge[i]:
+            if self.turns[i][edge] != turn:
+                continue
+            a, b = self._edge_pose(i, edge, 0.0)[i], self._edge_pose(i, edge, 1.0)[i]
+            k = 0 if edge in ("top", "bottom") else 1
+            t = (at[k] - a[k]) / (b[k] - a[k]) if b[k] != a[k] else 0.0
+            off = abs(at[1 - k] - a[1 - k])
+            if best is None or off < best[0]:
+                best = (off, edge, float(t), abs(b[k] - a[k]))
+        return best[1:] if best else (self.edge[i][0], 0.5, 1.0)
+
+    def _move_edge(self, i, step):
+        rng = self.rng
+        edge, t, span = self._where(i)
+        roll = rng.random()
+        if roll < 0.2:
+            return self._edge_pose(i, rng.choice(self.edge[i]), rng.random())
+        if roll < 0.35 and len(self.edge) > 1:
+            j = rng.choice(sorted(self.edge))
+            if j != i:
+                e2, t2, _ = self._where(j)
+                if e2 in self.edge[i] and edge in self.edge[j]:
+                    return {**self._edge_pose(i, e2, t2), **self._edge_pose(j, edge, t)}
+        return self._edge_pose(i, edge, min(1.0, max(0.0, t + rng.gauss(0, step) / max(span, 1.0))))
+
+    def _move_crew(self, step):
+        rng, s = self.rng, self.s
+        h = rng.choice(self.hubs)
+        crew, (hx, hy) = self.crew[h], s.at[h].tolist()
+        roll = rng.random()
+        if roll < 0.35:
+            q = rng.choice((90, 180, 270))
+            c, k = round(math.cos(math.radians(q))), round(math.sin(math.radians(q)))
+            out = {}
+            for i in crew:
+                dx, dy = s.at[i, 0] - hx, s.at[i, 1] - hy
+                out[i] = (hx + dx * c + dy * k, hy - dx * k + dy * c, (s.rot[i] + q) % 360)
+            return out
+        if roll < 0.5 and len(self.hubs) > 1:
+            g = rng.choice(self.hubs)
+            if g != h:
+                dx, dy = (s.at[g] - s.at[h]).tolist()
+                return {
+                    **{i: (s.at[i, 0] + dx, s.at[i, 1] + dy, s.rot[i]) for i in crew},
+                    **{i: (s.at[i, 0] - dx, s.at[i, 1] - dy, s.rot[i]) for i in self.crew[g]},
+                }
+        dx, dy = rng.gauss(0, step), rng.gauss(0, step)
+        return {i: (s.at[i, 0] + dx, s.at[i, 1] + dy, s.rot[i]) for i in crew}
+
+    def _anchor(self, i):
+        """``(my pad row, the pad row to sit by, reach in mm)``: a link of the part, or a neighbour
+        on one of its nets."""
+        rng, s = self.rng, self.s
+        rows, nets = s.links_of[i], s.of_part[i]
+        if len(rows) and (not nets or rng.random() < 0.6):
+            k = int(rows[int(rng.random() * len(rows))])
+            mine, other = (
+                (s.la[k], s.lb[k]) if s.index[s.links[k].a[0]] == i else (s.lb[k], s.la[k])
+            )
+            return int(mine), int(other), 3.0
+        if not nets:
+            return None
+        pads = s.net_pads[rng.choice(nets)].tolist()
+        ours = [p for p in pads if s.pad0[i] <= p < s.pad0[i + 1]]
+        theirs = [p for p in pads if not s.pad0[i] <= p < s.pad0[i + 1]]
+        return (rng.choice(ours), rng.choice(theirs), 6.0) if theirs else None
+
+    def _move_seat(self, i, anchor):
+        """Put the part's pad beside the pad it goes with, on any side, any way round."""
+        rng, s = self.rng, self.s
+        mine, other, reach = anchor
+        turn = rng.choice((0.0, 90.0, 180.0, 270.0))
+        off = s._turn(i, turn)[0][mine - s.pad0[i]]
+        tx, ty = s.pads[other].tolist()
+        ang, r = rng.uniform(0, 2 * math.pi), rng.uniform(0.8, reach)
+        return {i: (tx + r * math.cos(ang) - off[0], ty + r * math.sin(ang) - off[1], turn)}
+
+    def _move_inner(self, step):
+        rng, s = self.rng, self.s
+        i = rng.choice(self.inner)
+        roll = rng.random()
+        anchor = self._anchor(i) if roll < 0.25 else None
+        if anchor:
+            return self._move_seat(i, anchor)
+        x, y = s.at[i].tolist()
+        if roll < 0.4:
+            return {i: (x, y, (s.rot[i] + rng.choice((90, 180, 270))) % 360)}
+        if roll < 0.5:
+            j = rng.choice(self.inner)
+            if j != i:
+                return {i: (*s.at[j].tolist(), s.rot[i]), j: (x, y, s.rot[j])}
+        return {i: (x + rng.gauss(0, step), y + rng.gauss(0, step), s.rot[i])}
+
+    def _propose(self, frac, step):
+        roll = self.rng.random()
+        if self.edge and roll < 0.15:
+            return self._move_edge(self.rng.choice(sorted(self.edge)), step)
+        if self.hubs and roll < 0.15 + 0.3 * (1 - frac):
+            return self._move_crew(step)
+        return (
+            self._move_inner(step)
+            if self.inner
+            else self._move_edge(self.rng.choice(sorted(self.edge)), step)
+        )
+
+    def pinned_rows(self) -> list[dict]:
+        """One row for each ``fixed`` part and each edge the brief names."""
+        x, y = self.problem.rect[:2]
+        out = []
+        for ref, f in self.brief.fixed.items():
+            i = self.s.index[ref]
+            off = math.dist(self.s.at[i], (f["at_mm"][0] + x, f["at_mm"][1] + y))
+            out.append(
+                {"constraint": f"fixed: {ref}", "met": off <= 0.01, "broken_by_mm": round(off, 2)}
+            )
+        for ref, edge in self.brief.edges.items():
+            i = self.s.index[ref]
+            off = min(
+                math.dist(self.s.at[i], self._edge_pose(i, e, self._where(i)[1])[i][:2])
+                for e in self.edge[i]
+            )
+            out.append(
+                {
+                    "constraint": f"edge: {ref} {edge}",
+                    "met": off <= 0.05,
+                    "broken_by_mm": round(off, 2),
+                }
+            )
+        return out
+
+    # ── the run ───────────────────────────────────────────────────────────
+    def run(self, moves: int, *, warm: bool = False) -> None:
+        if not self.free:
+            return
+        if not warm:
+            self._spread()
+        self._anneal(moves, T_START / 10 if warm else T_START)
+        self._repair()
+        for push in range(PUSHES):
+            if not (self.s.overlaps() or self.s.off_board()):
+                return
+            # a full board: overlap costs more, and each pass starts hotter, so that more gives way
+            self.s.w["overlap"] *= 3
+            self.s.w["off_board"] *= 3
+            self._anneal(moves // 4 * (push + 1), T_START / (10, 5, 2)[push])
+            self._repair()
+
+    def _anneal(self, moves: int, t0: float) -> None:
+        s, rng = self.s, self.rng
+        x0, y0, x1, y1 = self.problem.rect
+        span = max(x1 - x0, y1 - y0)
+        for n in range(moves):
+            # the cooling is the same whatever the start: a low start skips the hot part
+            temp = t0 * (T_END / t0) ** (n / moves)
+            frac = math.log(T_START / temp) / math.log(T_START / T_END)
+            step = max(0.15, span / 4 * (0.01**frac))
+            # the draw comes first, so a hopeless move stops early
+            limit = -temp * math.log(1.0 - rng.random())
+            delta, token = s.try_move(self._propose(frac, step), limit)
+            if token and delta > limit:
+                s.undo(token)
+
+    def _repair(self):
+        """Move every part that still overlaps or sticks out to the cheapest legal place nearby."""
+        s = self.s
+        for _round in range(4):
+            bad = {r for a, b, _ in s.overlaps() for r in (a, b)} | set(s.off_board())
+            ids = sorted(
+                (s.index[r] for r in bad if s.index[r] in self.free),
+                key=lambda i: (s.parts[i].area, i),
+            )
+            if not ids:
+                return
+            for i in ids:
+                self._settle(i)
+
+    def _settle(self, i):
+        s = self.s
+        x0, y0, x1, y1 = self.problem.rect
+        x, y, rot = *s.at[i].tolist(), s.rot[i]
+        best, pose = -1e-6, None
+        if i in self.edge:
+            tries = [self._edge_pose(i, e, k / 40)[i] for e in self.edge[i] for k in range(41)]
+        else:
+            tries = [
+                (
+                    x + r * math.cos(a * math.pi / 8),
+                    y + r * math.sin(a * math.pi / 8),
+                    (rot + q) % 360,
+                )
+                for r in np.arange(0.25, 12.1, 0.25).tolist()
+                for a in range(16)
+                for q in (0, 90)
+            ]
+            # leaving the board costs the same however far, so it must not be on offer
+            tries = [p for p in tries if x0 <= p[0] <= x1 and y0 <= p[1] <= y1] + s.gaps(i)
+        for p in tries:
+            delta, token = s.try_move({i: p}, best)
+            if token:
+                s.undo(token)
+            if delta < best:
+                best, pose = delta, p
+        if pose:
+            s.try_move({i: pose})
+
+
+def _lerp(a, b, t):
+    return a + (b - a) * t
+
+
+def solve(
+    problem,
+    brief: Brief | dict | None = None,
+    *,
+    declared=None,
+    weights=None,
+    variant: int = 0,
+    moves: int | None = None,
+    edge_parts: str = "connectors",
+    warm: bool = False,
+    hold=(),
+) -> Solution:
+    """One floorplan of ``problem`` under ``brief``. Raises :class:`BriefError` when the brief
+    cannot hold. ``declared`` is ``{cap: "U3.5"}``; ``weights`` overrides :data:`cost.W` and may
+    carry ``{"nets": {net: factor}}``; ``warm`` improves the poses the problem came with; ``hold``
+    names parts that stay where the problem has them, taken as they are."""
+    brief = brief if isinstance(brief, Brief) else Brief.from_dict(brief)
+    brief.check(problem, hold)
+    run = Annealer(
+        problem,
+        brief,
+        declared=declared,
+        weights=weights,
+        variant=variant,
+        edge_parts=edge_parts,
+        hold=hold,
+    )
+    moves = moves or 1200 * max(len(run.free), 10)
+    run.run(moves, warm=warm)
+    s = run.s
+    overlaps, off, rules = s.overlaps(), s.off_board(), [*run.pinned_rows(), *s.broken_rules()]
+    limits = [
+        {
+            "part": ln.a[0],
+            "pin": f"{ln.b[0]}.{s.parts[s.index[ln.b[0]]].pads[ln.b[1]].num}",
+            "kind": ln.kind,
+            "mm": round(float(math.dist(s.pads[s.la[k]], s.pads[s.lb[k]])), 2),
+            "limit_mm": ln.limit_mm,
+        }
+        for k, ln in enumerate(s.links)
+    ]
+    report = {
+        "moves": moves,
+        "variant": variant,
+        "overlaps": overlaps,
+        "off_board": off,
+        "constraints": rules,
+        "links": limits,
+        "links_over_limit": sum(bool(r["limit_mm"] and r["mm"] > r["limit_mm"]) for r in limits),
+        "ratsnest_mm": round(sum(s.net_len), 1),
+        "crossings": int((s.cross > 0).sum() // 2),
+    }
+    return Solution(
+        {
+            p.ref: (round(float(s.at[i, 0]), 3), round(float(s.at[i, 1]), 3))
+            for i, p in enumerate(s.parts)
+        },
+        {p.ref: float(s.rot[i]) for i, p in enumerate(s.parts)},
+        round(s.total(), 2),
+        not overlaps and not off and all(r["met"] for r in rules),
+        report,
+    )

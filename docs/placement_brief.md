@@ -1,0 +1,58 @@
+# Telling the placer where things go
+
+A `placement` block in a circuit spec says what you already know about the board: what is fixed,
+what sits on an edge, what must be near or far. The board is then placed by those constraints. A
+spec without the block is placed as it always was.
+
+```json
+{"board": {"size_mm": [60, 45],
+           "mounting_holes": [{"at_mm": [4, 4], "diameter_mm": 3.2, "keepout_diameter_mm": 6.4}]},
+ "placement": {
+   "fixed":    {"J1": {"at_mm": [5, 18], "rotation_deg": 90}},
+   "edges":    {"J2": "right", "J3": "any"},
+   "regions":  [{"refs": ["U5", "L1"], "rect_mm": [0, 0, 20, 45], "why": "power on the left"}],
+   "keepouts": [{"rect_mm": [50, 0, 60, 10], "why": "antenna"}],
+   "near":     [{"a": "C5", "b": "U1.3", "max_mm": 2}],
+   "apart":    [{"a": "L1", "b": "Y1", "min_mm": 10}],
+   "group":    [{"refs": ["R1", "R2", "C9"]}]
+ }}
+```
+
+Every key is optional; `"placement": {}` places the board by its netlist alone. Millimetres are
+from the board's top-left corner. `U1.3` is pad 3 of U1; `U1` alone is its origin.
+
+| key | meaning |
+|---|---|
+| `fixed` | the part's position, and its rotation when given. It does not move |
+| `edges` | `left`, `right`, `top`, `bottom` or `any`: mating side out, free to slide along the edge |
+| `regions` | the parts' courtyards stay inside the rectangle |
+| `keepouts` | no part in the rectangle (copper is `board.keepouts`) |
+| `near`, `apart` | a largest or smallest distance between two pads or parts |
+| `group` | the parts stay together |
+| `variant` | 0, 1, 2 …: another floorplan of the same board |
+
+`board.size_mm` or `board.outline_polygon` is required. The board's cutouts and mounting holes are
+kept clear, and so are its keepouts that bar footprints. `pcb_at_mm`, a part's `edge`,
+`placement_prefs.keep_together` and the `.constraints.json` file are read as part of the brief; the
+block wins where they disagree. Connectors you say nothing about go to an edge.
+
+**What cannot hold is refused before anything is placed**, with every reason in one message: an
+unknown part or pad, two fixed parts that overlap, a region, a board or an edge too small for its parts, two
+fixed parts further apart than their `near` limit.
+
+**What was asked is answered row by row** in `result["placement"]["constraints"]`: the constraint,
+`met`, and by how many millimetres it is broken.
+
+What the netlist asks for needs no key: each bypass capacitor sits at one supply pin (`decouples`
+names it, else it is chosen), a crystal at its pins, an inductor and diode at the switch pin, a
+divider at the feedback pin. `result["placement"]["links"]` has each distance and its limit.
+
+The same spec gives the same board. The placer is not a router: route it, and if nets stay open try
+another `variant`.
+
+Say what the netlist cannot know. A bare contact, a window in the case or a finger beside a button is a
+keepout; without it the placer uses the space.
+
+Not covered: parts on the back of the board, heights, equal spacing and alignment. A part is a solid
+rectangle to the placer, so a footprint that is a whole board (header pins round the rim, parts inside) is
+refused as too big.
