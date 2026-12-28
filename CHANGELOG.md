@@ -58,9 +58,10 @@ that a board is right.
 - The rule layout draws a circuit with a part between two like channels. It stopped with an
   unpacking error, and `sheet_layout="auto"` fell back to the search
   ([#926](https://github.com/gchen19/SilkRein/issues/926)).
-- `triage_parts` and `compare_parts` count an op-amp's supply current given at a higher supply
-  as an upper bound for yours, so a part that draws far more no longer ranks first for lack of
-  a matching figure ([#927](https://github.com/gchen19/SilkRein/issues/927)). They give no
+- `triage_parts` and `compare_parts` count an op-amp's supply current per channel
+  (`quiescent_current_per_channel`) given at a higher supply as an upper bound for yours, so a
+  part that draws far more no longer ranks first for lack of a matching figure
+  ([#927](https://github.com/gchen19/SilkRein/issues/927)). They give no
   advice on quantity when no candidate has a price, stock or a minimum order
   ([#928](https://github.com/gchen19/SilkRein/issues/928)).
 
