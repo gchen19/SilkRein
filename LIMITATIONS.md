@@ -2179,6 +2179,11 @@ router reported back.
   kept, so a round can be worse; `best` names the board to use.
 - **A hard keep-out binds Freerouting, not the KRT finish after it.** `intent_ignored`
   says so whenever that finish ran; look at what it laid there.
+- **KRT plans fewer nets under an intent.** KRT 0.25.2 plans all nets together before it
+  routes any, on a map that knows neither our corridors and soft keep-outs nor a net order.
+  So a net that a region charges is not planned but searched (with a corridor: every net but
+  its owners), and with a `net_order`, or class priorities, KRT plans none (#992). Such a run
+  gets less out of KRT 0.25.2 than one without an intent. How much was not measured.
 - **A round compares only while the original board and its rules stand still.** An edit ends
   the loop (`input_changed`). A project KiCad merely saved is not an edit.
 
@@ -5529,8 +5534,10 @@ what it is.
   another matter: 0.22 holds it at NPTH walls only, and a plated hole without a
   rule at copper clearance (SR-1455). 0.25.0 also holds a new via's hole that far
   from other nets' pads, but not from their tracks (measured, #908), so a net 0.22
-  closed with a `hole_clearance` error can now stay open. 0.25.1 is the same with
-  tracks and lets a few pads through as well: 4 of 95 errors on solar_charger (#980). The hole guard
+  closed with a `hole_clearance` error can now stay open. 0.25.2 is no different, and
+  its plan of all nets packs tighter: on solar_charger it closes every net and leaves
+  96 such errors where 0.25.0 left 57, all 0.175 mm or more against 0.19 mm asked
+  (#992). `hole_clearance_guard` removes them. The hole guard
   (`routability_board_rules.board_hole_rules`) still reads only the
   `.kicad_pro` 0.25, which is the conservative side.
 - **`report_bga_escape` reads the `hole_clearance` rules of the `.kicad_dru`, and no

@@ -150,8 +150,8 @@ Two hard caveats, both measured — and **re-measured 2026-09-05 (SR-1449/SR-145
   `placement_bound` set U1.15/17/9) at 1–2 s — so reach for it the moment a net
   refuses, before spending FR round-trips hand-bisecting the corridor geometry.
 
-KRT is pinned as a submodule: the official `drandyhaas/KiCadRoutingTools` **v0.25.1**
-plus our patch files (`silkrein/route/autorouter/krt_patches/`, #908, #980), set up by
+KRT is pinned as a submodule: the official `drandyhaas/KiCadRoutingTools` **v0.25.2**
+plus our patch files (`silkrein/route/autorouter/krt_patches/`, #908), set up by
 `.github/provision_krt.py`; don't bump it as a side effect. The
 readings above are 0.22's; none was taken again on 0.25. A
 KRT reading (which nets are `placement_bound`) is **version-dependent** — assert the

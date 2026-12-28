@@ -3,13 +3,16 @@
 ``route_with_intent`` turns :func:`silkrein.route.intent_krt.intent_krt_active`
 on for a krt arm; every KRT ``route.py`` run in that context gets
 ``--soft-costs <file>`` (corridors / soft keep-outs), ``--ordering original``
-with the ordered nets listed first (and KRT's direct-first pass off), and
-``--via-cost``. These tests pin the arguments on the backend's real command
-line, without running KRT.
+with the ordered nets listed first (KRT's direct-first pass and its plan of all
+nets off), and ``--via-cost``. These tests pin the arguments on the backend's real
+command line without running KRT; the last one runs it.
 """
 from __future__ import annotations
 
 import json
+import os
+import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -19,6 +22,8 @@ from silkrein.route.autorouter.krt_run import KrtRun
 from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend
 from silkrein.route.intent import validate_intent
 from silkrein.route.intent_route import route_with_intent
+
+from tests.conftest import require_krt
 
 INTENT = {
     "corridors": [{"name": "lane", "layer": "B.Cu", "nets": ["SDA", "SCL"], "cost": 0.5,
@@ -130,7 +135,7 @@ def test_backend_command_line_carries_the_intent(tmp_path, krt_cmd):
     assert _flag_values(cmd, "--nets") == ["CLK", "SDA", "*"]
     assert cmd.count("--nets") == 1
     assert env == {ik.DIRECT_FIRST_ENV: "0", ik.PLAN_TOGETHER_ENV: "0",
-                   "KICAD_X": "1"}                   # the caller's knobs kept
+                   "KICAD_X": "1"}                            # the caller's knobs kept
     assert len(log) == 1
 
 
@@ -161,3 +166,22 @@ def test_route_with_intent_reports_each_krt_run(tmp_path, krt_cmd):
     krt_ign = {e["field"] for e in res["intent_ignored"] if e["target"] == "krt"}
     assert not {"corridors[0]", "keepouts[0]", "net_order", "objective.vias"} & krt_ign
     assert len(runs) == 1
+
+
+@pytest.mark.krt
+def test_the_installed_krt_routes_the_nets_in_the_order_given(tmp_path):
+    """With its plan of all nets on, KRT 0.25.2 routes the planned nets first (#992)."""
+    require_krt()
+    krt = KiCadRoutingToolsBackend()
+    board = Path(krt.dir) / "kicad_files" / "lvds_converter_dualclk_gnd.kicad_pcb"
+    order = ["/CLK_N", "/Q1", "/DATA"]
+    compiled = ik.krt_intent_from_dict({"net_order": order})
+    with ik.intent_krt_active(compiled):
+        got = ik.krt_route_args(tmp_path / "o.kicad_pcb", None, lambda _flag: True)
+    r = subprocess.run([str(krt.python), str(krt.script("route.py")), str(board),
+                        str(tmp_path / "o.kicad_pcb"), *got["flags"], "--nets", *got["nets"],
+                        "--escalation", "off"],
+                       cwd=krt.dir, env={**os.environ, **got["env"]}, capture_output=True,
+                       text=True, timeout=300, check=False, stdin=subprocess.DEVNULL)
+    routed = re.findall(r"^\[\d+/\d+.*?\] Routing (\S+)", r.stdout, re.MULTILINE)
+    assert routed[:3] == order, r.stdout[-2000:] + r.stderr[-1000:]

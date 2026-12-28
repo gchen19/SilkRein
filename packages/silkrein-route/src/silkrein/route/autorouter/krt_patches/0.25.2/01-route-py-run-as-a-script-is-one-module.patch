@@ -6,10 +6,10 @@ Was SR-2896 in the fork.
 
 ---
 diff --git a/py_router/route.py b/py_router/route.py
-index 64786a0b1a536940903cd364767fbeedf7563f41..42d6d61bad52b2eea9462ab5d2bd73b599e68c01 100644
+index 692dd8c7e62f2558eff204e3a7be1ed06b79de2e..8213833230260ba5fd89565e249608911a8b93c9 100644
 --- a/py_router/route.py
 +++ b/py_router/route.py
-@@ -12136,6 +12136,13 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -12198,6 +12198,13 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      return successful, failed, total_time
  
  if __name__ == "__main__":
