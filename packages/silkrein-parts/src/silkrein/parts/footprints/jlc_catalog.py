@@ -33,7 +33,8 @@ catalog. This module wires two sources behind one lookup:
    MB) — see :func:`download_jlc_snapshot`.
 
 Politeness/robustness contract (the endpoint is an undocumented internal
-API): exact C-code point lookups only, an on-disk TTL cache (default 24 h —
+API): exact C-code point lookups only here (:mod:`.jlc_series` reads one
+maker's series by its part-number prefix, page by page), an on-disk TTL cache (default 24 h —
 parts migrate basic↔extended), serialized requests with a minimum interval,
 exponential backoff on transient failures, and **honest structured errors**
 — an unreachable endpoint or a shape change produces
@@ -65,6 +66,7 @@ __all__ = [
     "snapshot_default_path",
     "summarize_jlc_lookups",
     "EXTENDED_FEEDER_FEE_USD",
+    "spaced_request",
 ]
 
 
@@ -109,14 +111,11 @@ def _utcnow_iso() -> str:
 # also accepts a ``transport=`` callable for object-level injection.
 
 
-def _live_search(code: str, *, timeout: float = 30.0) -> dict:
-    """One XSRF-bootstrapped ``selectSmtComponentList`` call. Returns the
-    parsed JSON envelope; raises ``urllib.error.URLError`` /
-    ``json.JSONDecodeError`` on transport-level failure."""
+def _open_session(timeout: float) -> tuple[urllib.request.OpenerDirector, str]:
+    """A cookie session and its XSRF token. The bootstrap endpoint 404s by
+    design but sets the cookie."""
     jar = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
-
-    # Bootstrap: the endpoint 404s by design but sets XSRF-TOKEN.
     req = urllib.request.Request(_XSRF_URL, headers={"User-Agent": _USER_AGENT})
     try:
         opener.open(req, timeout=timeout).close()
@@ -130,15 +129,14 @@ def _live_search(code: str, *, timeout: float = 30.0) -> dict:
             "XSRF bootstrap did not set an XSRF-TOKEN cookie "
             "(JLCPCB session flow may have changed)"
         )
+    return opener, token
 
-    body = json.dumps({
-        "keyword": code,
-        "currentPage": 1,
-        "pageSize": 1,
-        "componentLibraryType": "",
-    }).encode("utf-8")
+
+def _post_search(session: tuple, body: Mapping[str, Any], *, timeout: float) -> dict:
+    """One ``selectSmtComponentList`` call on an open session."""
+    opener, token = session
     req = urllib.request.Request(
-        _SEARCH_URL, data=body, method="POST",
+        _SEARCH_URL, data=json.dumps(body).encode("utf-8"), method="POST",
         headers={
             "Content-Type": "application/json",
             "Accept": "application/json",
@@ -148,6 +146,32 @@ def _live_search(code: str, *, timeout: float = 30.0) -> dict:
     )
     with opener.open(req, timeout=timeout) as resp:
         return json.loads(resp.read().decode("utf-8"))
+
+
+def _live_search(code: str, *, timeout: float = 30.0) -> dict:
+    """One XSRF-bootstrapped ``selectSmtComponentList`` call. Returns the
+    parsed JSON envelope; raises ``urllib.error.URLError`` /
+    ``json.JSONDecodeError`` on transport-level failure."""
+    return _post_search(_open_session(timeout), {
+        "keyword": code,
+        "currentPage": 1,
+        "pageSize": 1,
+        "componentLibraryType": "",
+    }, timeout=timeout)
+
+
+def spaced_request(call: Callable[[], Any], sleep: Callable[[float], None] = time.sleep) -> Any:
+    """``call()`` under the module's one lock, at least the minimum interval
+    after the last live request."""
+    global _LAST_REQUEST_TS
+    with _REQUEST_LOCK:
+        wait = _MIN_REQUEST_INTERVAL_S - (time.monotonic() - _LAST_REQUEST_TS)
+        if wait > 0:
+            sleep(wait)
+        try:
+            return call()
+        finally:
+            _LAST_REQUEST_TS = time.monotonic()
 
 
 # --- response normalization ---------------------------------------------------
@@ -534,20 +558,12 @@ class JlcCatalog:
     # -- live + fallback --------------------------------------------------------
 
     def _live_lookup(self, code: str) -> dict:
-        global _LAST_REQUEST_TS
         last_exc: Optional[Exception] = None
         for attempt in range(self._retries):
             if attempt:
                 self._sleep(2.0 ** attempt)  # 2s, 4s, ...
             try:
-                with _REQUEST_LOCK:
-                    wait = _MIN_REQUEST_INTERVAL_S - (
-                        time.monotonic() - _LAST_REQUEST_TS
-                    )
-                    if wait > 0:
-                        self._sleep(wait)
-                    raw = self._transport(code)
-                    _LAST_REQUEST_TS = time.monotonic()
+                raw = spaced_request(lambda: self._transport(code), self._sleep)
             except Exception as exc:  # noqa: BLE001 — network/JSON → retry
                 last_exc = exc
                 continue

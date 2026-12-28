@@ -5241,6 +5241,30 @@ What that does not cover:
   one-part match is not offered; `tune_antenna_match` tries both forms.
 - No board carrying a #150 pick has been built or measured.
 
+## `compare_antenna_match`: what "buyable" rests on (#990)
+
+- **A part number is not a measurement.** A stocked part is modelled as its family
+  (`basis: "typical"`): 0402HP for a wire-wound Murata LQW15AN, a fit to five values of
+  LQG15HS for a multilayer one (its Q comes back within 22 %), GJM15 for a capacitor. Give
+  the maker's `.s2p` in `own_parts` for the part itself. Its files may not be redistributed,
+  so none is shipped.
+- **Three 0402 series are searched**, all Murata (LQW15AN, LQG15HS, GJM1555C1H), and only
+  in JLCPCB's catalogue: it is the one that answers for a whole series without a key.
+  DigiKey and Mouser are asked about the parts that were chosen. Any other part goes in by
+  `own_parts`.
+- JLCPCB's catalogue is an undocumented endpoint, and stock and price are up to an hour
+  old. A series cut off half way is used and named in `buyable.problems`.
+- `boards_that_pass` draws each part evenly inside its own tolerance. The antenna, the
+  laminate and the solder do not vary in it, so 100 % means the parts are not the problem.
+- The cost is of the parts at the price tier of `boards`, with JLCPCB's $3 loading fee per
+  extended part number. 0R jumpers, minimum quantities and attrition are not in it;
+  the choice of `lowest part cost` does count the minimum quantities.
+- `ideal` is perfect parts on a fine grid of values, no pads, no via: a reference, no strict
+  bound. A network of real parts can come out a few hundredths of a dB above it.
+- `apply_antenna_match` writes the part numbers on the board. The BOM is made from the
+  schematic, so set them there too.
+- Checked on made-up antennas and against the live catalogue; no board has been built.
+
 ## openEMS IFA band coverage is graded on the tuner's own sweep; the series reactance knob is the height, searched only on request (SR-2192, SR-2272)
 
 `tune_ifa` / `openems_synthesize_ifa` and the gate now report `coverage` —

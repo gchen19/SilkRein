@@ -14,6 +14,7 @@
     "ant_dipole_on_flex": {"profile": "antenna", "split": "train"},
     "ant_in_housing": {"profile": "antenna", "split": "train"},
     "ant_match_from_vna": {"profile": "antenna", "split": "heldout"},
+    "ant_match_parts_in_stock": {"profile": "antenna", "split": "train"},
     "ant_metal_frame": {"profile": "antenna", "split": "train"},
     "ant_quick_estimate": {"profile": "antenna", "split": "train"},
     "auth_add_part": {"profile": "authoring", "split": "train"},
