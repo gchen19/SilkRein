@@ -60,7 +60,7 @@ def _unchecked(reason: str, *, unexpected: bool = False) -> dict:
 
 
 def _probe(pcb: Path) -> dict:
-    from silkrein.core.cli import find_kicad_cli
+    from silkrein.core.cli import _child_env, find_kicad_cli
     try:
         cli = find_kicad_cli()
     except FileNotFoundError as e:
@@ -69,13 +69,18 @@ def _probe(pcb: Path) -> dict:
     # loads. It is not part of the bundle; leave the directory as it was found.
     prl = pcb.with_suffix(".kicad_prl")
     had_prl = prl.exists()
-    with tempfile.TemporaryDirectory(prefix="kicad_mcp_board_load_") as td:
+    # KiCad's temporary files go there too (#1022). kicad-cli keeps a lock file in the
+    # temporary directory, shared by every run at once; one that reads it half-written
+    # logs that, and then drops the refusal read below. The exit code stays right.
+    with tempfile.TemporaryDirectory(prefix="kicad_mcp_board_load_",
+                                     ignore_cleanup_errors=True) as td:
         try:
             p = subprocess.run(
                 [cli, "pcb", "export", "pos", "--format", "csv",
                  "-o", str(Path(td) / "pos.csv"), str(pcb)],
                 capture_output=True, text=True, timeout=_TIMEOUT_S, check=False,
-                stdin=subprocess.DEVNULL)    # SR-2258: WinError 6, see cli.KiCadCli._run
+                stdin=subprocess.DEVNULL,    # SR-2258: WinError 6, see cli.KiCadCli._run
+                env=_child_env(Path(td)))
         except (OSError, subprocess.TimeoutExpired) as e:
             return _unchecked(f"{_PROBE} did not finish ({type(e).__name__}: {e})",
                               unexpected=True)

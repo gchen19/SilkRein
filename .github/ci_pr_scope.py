@@ -14,6 +14,11 @@ shards had failed (the table is on #306):
   ``sch_gd/trunk_destrike.py`` broke ``test_schematic_edit_1537`` that way.
   The tests that build a schematic are 46 of the suite's 47.5 test-hours, so
   there is nothing to select.
+* **A change to the rules engine runs every test of it** (``RULES_ENGINE``,
+  #1007). Its tests import the package, not the module that changed: for half of
+  the engine's modules the mapping found 2 of its 44 test files or fewer, and #881
+  and #934 merged that way. Not ``FULL``: the engine draws small sheets only, and
+  its tests take minutes where the suite takes hours.
 * **Tests that read the whole tree always run** (``TREE_NEEDLES``): ratchets and
   source scans, which any file can break.
 * **A product change runs the tool replay** (``REPLAY``). It calls the server over
@@ -52,6 +57,20 @@ PRODUCT = re.compile(r"kicad_mcp/kicad_mcp/|packages/[^/]+/src/")
 
 # Below a product root: the emitter and scorer, and the build that drives them.
 EMITTER = re.compile(r"(.*/)?authoring/(sch_gd/|sch/|project_builder)")
+
+# Below a product root: the rules engine, what it knows about parts, and the build
+# stage that ships or refuses its sheets. ``sch/rule_bridge.py`` is ``EMITTER``.
+RULES_ENGINE = re.compile(
+    r"(.*/)?authoring/(rule_layout/|part_identity/"
+    r"|(rule_sheet_stage|sheet_layout|open_supplies|circuit_erc)\.py$)")
+
+# A test file with one of these tests that engine: it names a package or module of
+# it, or a spec check that reads ``part_identity``, or it asserts that the engine
+# drew the sheet. An argument ``sheet_layout=`` does not count: most tests that
+# pass it have the search engine draw.
+RULES_NEEDLE = re.compile(
+    r"\b(rule_layout|part_identity|rule_sheet_stage|rule_bridge|spec_check_(pinout|values))\b"
+    r"""|\b(drawn_by|engine)\b[^\n]*==[^\n]*["']rule["']""")
 
 # A test file with one of these reads the source tree, not a module of it.
 TREE_NEEDLES = ("ls-files", "product_tree", "_ratchet.py")
@@ -144,6 +163,14 @@ def replay(files: list[str]) -> set[str]:
     return {REPLAY} if ours else set()
 
 
+def rules_tests(files: list[str], texts: dict[str, str]) -> set[str]:
+    """Every test of the rules engine, when any file of the engine changed. Not
+    subject to the cost deferral: these are its own tests."""
+    if not any(PRODUCT.match(f) and RULES_ENGINE.match(f) for f in files):
+        return set()
+    return {t for t, text in texts.items() if _is_test_file(t) and RULES_NEEDLE.search(text)}
+
+
 def affected(base: str, head: str) -> str:
     """``ci_affected.py``'s answer, from a process of its own."""
     r = subprocess.run([sys.executable, str(HERE / "ci_affected.py"), base, head],
@@ -179,10 +206,11 @@ def scope(base: str, head: str) -> list[str] | None:
     costly = expensive_files()
     tree = {t for t, text in texts.items()
             if _is_test_file(t) and t not in costly and reads_the_tree(text)}
-    chosen = set(selected.split()) | data | tree | replay(files)
+    rules = rules_tests(files, texts)
+    chosen = set(selected.split()) | data | tree | rules | replay(files)
     print(f"scope: {len(chosen)} of {sum(map(_is_test_file, texts))} test files "
           f"({len(selected.split())} by ci_affected.py, {len(data)} by data file, "
-          f"{len(tree)} that read the tree)", file=sys.stderr)
+          f"{len(rules)} of the rules engine, {len(tree)} that read the tree)", file=sys.stderr)
     return sorted(chosen)
 
 

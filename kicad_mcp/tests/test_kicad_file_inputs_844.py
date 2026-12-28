@@ -42,8 +42,10 @@ NO_KICAD_FILE = {
                      "application_circuits"), "a JSON file of ours"),
     **dict.fromkeys(("reqif_path", "step_path", "dxf_path", "pdf_path", "ibs_path", "figure",
                      "ul_bundle", "nport_npz", "pin_data", "datasheets", "driver_ibis",
-                     "receiver_ibis", "candidates", "models", "part_thermal", "dissipation"),
-                    "another program's format (ReqIF, STEP, DXF, PDF, IBIS, SPICE, ...)"),
+                     "receiver_ibis", "candidates", "models", "part_thermal", "dissipation",
+                     "own_parts"),
+                    "another program's format (ReqIF, STEP, DXF, PDF, IBIS, SPICE, "
+                    "Touchstone, ...)"),
 }
 
 

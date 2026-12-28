@@ -165,7 +165,12 @@ KRT_FALLBACK_MIN_S = 60.0
 #: rest. On bga216 (``timeout_s=900``, main pass 11-36 s) that keeps 60-108 s
 #: back instead of 270 s; a main pass over 0.1 x ``timeout_s`` keeps it all.
 KRT_FALLBACK_MAIN_PASS_MULT = 3.0
-KRT_FALLBACK_ENV = {"KICAD_NET_RESCUE": "0", "KICAD_TERMINAL_ESCALATION": "0"}
+#: #980 — KRT 0.25.1's plan of the nets together is off here as well. It comes before
+#: the main pass and can take minutes (~230 s on rp2040_min). Our KRT stops it at the
+#: time limit, but this run only has to bring a board back: without the plan that takes
+#: 5-10 s on that board.
+KRT_FALLBACK_ENV = {"KICAD_NET_RESCUE": "0", "KICAD_TERMINAL_ESCALATION": "0",
+                    "KICAD_PLAN_TOGETHER": "0"}
 
 #: Lower is better. ``unconnected`` first (an open net is a board that does
 #: not work), then DRC errors (a board the fab rejects), then vias, then
@@ -396,7 +401,7 @@ def route_krt(
     :data:`KRT_FALLBACK_SHARE` (none below :data:`KRT_FALLBACK_MIN_S`). If it
     is killed after KRT wrote the board, that board comes back (``partial``).
     If it is killed before any write, a second run with
-    :data:`KRT_FALLBACK_ENV` (rescue + terminal escalation off, on top of the
+    :data:`KRT_FALLBACK_ENV` (rescue, terminal escalation and plan off, on top of the
     caller's ``krt_env``) gets the reserve, and ITS board comes back. Either way
     the board is graded by KiCad's DRC like any other, so ``unconnected_after``
     is honest, and the result carries ``timed_out`` / ``partial`` / ``timeout_fallback`` /
@@ -451,11 +456,11 @@ def route_krt(
     if reserve and not br.ok and primary_stats.get("timed_out"):
         fallback = {
             "why": (f"the full-effort run was cut at {primary_s}s with no board written "
-                    f"({br.reason}); re-run with KRT's rescue and terminal escalation "
+                    f"({br.reason}); re-run with KRT's rescue, terminal escalation and plan "
                     f"off for the {round(reserve, 1)}s reserve, stopped and written "
                     f"the moment its main pass ends"),
             "primary_budget_s": primary_s, "budget_s": round(reserve, 1),
-            # #632: the caller's own KRT knobs stay on, bar the two this run is about
+            # #632: the caller's own KRT knobs stay on, bar the three this run is about
             "env": {**(opts.get("krt_env") or {}), **KRT_FALLBACK_ENV},
             "primary_progress": primary_stats.get("krt_progress"),
         }

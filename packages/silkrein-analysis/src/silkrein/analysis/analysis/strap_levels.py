@@ -19,7 +19,7 @@ from dataclasses import dataclass
 
 from silkrein.core.component_values import parse_value
 
-from .connector_protection import _is_test_point
+from .connector_protection import _is_test_point, _prefix
 from .control_level import HIGH, LOW
 from .graph import NetGraph, _is_dnp
 
@@ -171,6 +171,16 @@ def _rail_level(graph: NetGraph, net: str, ref: str) -> str | None:
 #: ``power_out`` pin seldom gets here: ``_rail_level`` reads its net as a supply first.
 _DRIVES = frozenset({"output", "bidirectional", "tri_state", "open_collector",
                      "open_emitter", "power_out"})
+#: those of them that beat a fitted pull resistor too (#996). An open-collector or
+#: open-emitter output beside a pull is wired-OR: released, the pull holds the net. A
+#: bidirectional pin is an input until somebody sets it up. Neither changes a pulled strap.
+_BEATS_A_PULL = frozenset({"output", "tri_state"})
+#: no type at all is what a graph built from a spec has on every pin
+_UNKNOWN_TYPE = frozenset({"", "unspecified"})
+#: a part with three pins or more is an ``IC`` to :func:`_strap_part_class`; these are not
+_NO_CHIP = frozenset({"R", "RN", "RV", "C", "CN", "CON", "L", "FB", "D", "LED", "F", "J", "P",
+                      "JP", "X", "Y", "Q", "S", "SW", "K", "BTN", "TP"})
+_CHIP_SELECT = _re.compile(r"N?CS(?:_?N)?|CE")
 
 
 class _Holds:
@@ -180,6 +190,8 @@ class _Holds:
         self.pulls: list[dict] = []         # {level, ohms, says}
         self.others: set[str] = set()       # parts that may set the level
         self.drivers: set[str] = set()      # those of them with a pin that drives (#986)
+        self.push_pull: set[str] = set()    # other parts' outputs that beat a fitted pull
+        self.untyped: set[tuple[str, str]] = set()      # chip pins of unknown type
         self.not_fitted: list[str] = []
 
     def level(self) -> str | None:
@@ -194,7 +206,50 @@ class _Holds:
         return HIGH if share >= _DIVIDER_HIGH else LOW if share <= _DIVIDER_LOW else None
 
 
-def _walk(graph: NetGraph, ref: str, pin: str, net: str) -> _Holds:
+    def add_part(self, comp: dict, klass: str, node: dict, strap: tuple[str, str]) -> None:
+        """Note a part that may set the level, and what its pin can do. ``strap``: the
+        strapped part and the name of the strap pin."""
+        other, kind = node["ref"], (node.get("pintype") or "").split("+")[0]
+        self.others.add(other)
+        if kind in _DRIVES:
+            self.drivers.add(other)
+            if kind in _BEATS_A_PULL and other != strap[0]:
+                self.push_pull.add(other)
+        elif kind in _UNKNOWN_TYPE and _is_chip(comp, klass, other) and not _is_selected(
+                node, strap[1]):
+            self.untyped.add((other, str(node["pin"])))
+
+    def contested(self, ref: str, internal: bool) -> str | None:
+        """Why the pull may not decide the level: another part than ``ref``, the strapped
+        one, may drive the net."""
+        by = "its internal pull" if internal else ", ".join(p["says"] for p in self.pulls)
+        if internal and self.drivers:
+            return (f"only {by} holds it, and {', '.join(sorted(self.drivers))} "
+                    "drives the net and decides the level at reset")
+        if not internal and self.push_pull:
+            return (f"only {by} holds it, and an output of {', '.join(sorted(self.push_pull))} "
+                    "is on the net: at reset that output, when it is on, decides the level")
+        if pins := sorted(f"{r}.{p}" for r, p in self.untyped if internal or r != ref):
+            return (f"only {by} holds it, and the pin type of {', '.join(pins)} "
+                    "is unknown: it may drive the net at reset")
+        return None
+
+
+def _is_chip(comp: dict, klass: str, ref: str) -> bool:
+    """An IC, by its class or, with one or two pins connected, by its reference."""
+    prefix = _prefix(ref)
+    return prefix not in _NO_CHIP if klass == "IC" else klass == "OTHER" and prefix in ("U", "IC")
+
+
+def _is_selected(node: dict, strap_name: str) -> bool:
+    """The strap is a flash chip select (RP2040) and this is the flash's own: an input."""
+    from silkrein.core.authoring.sch.pin_roles import has_role, normalize_pin_segments
+    name = (node.get("pinfunction") or "").removesuffix(f"_{node['pin']}")
+    return has_role(strap_name, "qspi") and any(
+        map(_CHIP_SELECT.fullmatch, normalize_pin_segments(name)))
+
+
+def _walk(graph: NetGraph, ref: str, pin: str, net: str, pin_name: str) -> _Holds:
     found = _Holds()
     seen, frontier = {net}, [(net, 0.0, "")]
     for _hop in range(_MAX_SERIES + 1):
@@ -215,9 +270,7 @@ def _walk(graph: NetGraph, ref: str, pin: str, net: str) -> _Holds:
                     total = None if None in (own, ohms) else own + ohms
                     ahead += [(n, total, first or other) for n in sorted(far)]
                 elif _may_set(comp, klass, node):
-                    found.others.add(other)
-                    if (node.get("pintype") or "").split("+")[0] in _DRIVES:
-                        found.drivers.add(other)
+                    found.add_part(comp, klass, node, (ref, pin_name))
         frontier = []
         for far, ohms, first in ahead:
             if level := _rail_level(graph, far, ref):
@@ -247,28 +300,32 @@ def strap_level(graph: NetGraph, ref: str, pin: str, pin_name: str) -> dict:
     net = graph.net_of(ref, pin) or ""
     row = _row(graph.components.get(ref, {}), pin_name)
     tie = _rail_level(graph, net, ref)
-    holds = _Holds() if tie else _walk(graph, ref, pin, net)
+    holds = _Holds() if tie else _walk(graph, ref, pin, net, pin_name)
     level = tie or holds.level()
     set_by = f"tied to {net}" if tie else ", ".join(p["says"] for p in holds.pulls) or None
     why = None
     if level is None and holds.pulls:
         why = f"the pulls disagree ({set_by})"
-    elif level is None and row and row.internal and holds.drivers:
-        why = (f"only its internal pull holds it, and {', '.join(sorted(holds.drivers))} "
-               "drives the net and decides the level at reset")
     elif level is None and row and row.internal:
-        level, set_by = row.internal, "internal pull"
+        why = holds.contested(ref, internal=True)
+        if not why:
+            level, set_by = row.internal, "internal pull"
     elif level is None and holds.others:
         why = f"no pull; {', '.join(sorted(holds.others))} may set it"
     elif level is None and not _STRAP_RAIL_RE.match(net):
         level = "floating"
+    verdict = _judge(row, level, why)
+    # Only an ``ok`` is taken back: a pull to the wrong level stays the finding it is.
+    why = holds.contested(ref, internal=False) if holds.pulls else None
+    if why and verdict == {"status": "ok"}:
+        level, verdict = None, _judge(row, None, why)
     out = {"level": level, "set_by": set_by, "tied": tie is not None,
            "boot_level": row.run if row else None}
     if holds.others:
         out["also_on_net"] = sorted(holds.others)
     if holds.not_fitted:
         out["not_fitted"] = sorted(set(holds.not_fitted))
-    return {**out, **_judge(row, level, why)}
+    return {**out, **verdict}
 
 
 def _judge(row: _Row | None, level: str | None, why: str | None) -> dict:

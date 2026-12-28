@@ -112,3 +112,58 @@ def test_a_value_that_would_carry_a_circuit_is_refused(published):
     score.write_text(json.dumps(said))
     with pytest.raises(SystemExit, match="parts_missing"):
         reduce_builds.reduce_builds(published)
+
+
+DELIVERS = ("import json, pathlib, sys\nhome = pathlib.Path(sys.argv[3])\n(home / 'bundle').mkdir()\n"
+            "(home / 'bundle' / 'regen.kicad_sch').write_text('(kicad_sch)')\n(home / 'build.json').write_text("
+            "json.dumps({'arm': sys.argv[4], 'stage': 'done', 'seconds': 1.0}))\n")
+
+
+def test_a_scorer_that_runs_too_long_is_a_failed_score_and_the_run_goes_on(tmp_path, child, monkeypatch):
+    child(DELIVERS)
+    monkeypatch.setattr(run, "SCORE_SECONDS", 0.001, raising=False)     # less than Python needs to start
+    out = tmp_path / "out"
+    _run_all(out, monkeypatch, "--only", "S", "M1", "--repeats", "1", "--jobs", "1")
+    logged = [json.loads(line) for line in (out / "rows.jsonl").read_text().splitlines()]
+    assert [(r["slot"], r["schematic"], r["score"]) for r in logged] == [
+        (slot, True, {"scorer_failed": "stopped after 0.001 s"}) for slot in ("S", "M1")]
+    for row in _collect(out, tmp_path / "results", monkeypatch):
+        assert row["delivered"]
+        assert not row["faithful"]
+        assert not row["as_clean"]
+        assert row["failures"] == {"netlist_unchecked": 1, "erc_unchecked": 1, "drawing_unchecked": 1}
+
+
+def test_a_delivered_build_without_a_score_stops_the_collection(published, tmp_path, monkeypatch):
+    (published / "S" / "relaxed_1" / "score.json").unlink()
+    with pytest.raises(SystemExit, match=r"score\.json.*S/relaxed_1"):
+        _collect(published, tmp_path / "results", monkeypatch)
+    assert not (tmp_path / "results").exists()
+
+
+def test_a_refusal_by_sch_to_spec_keeps_its_reason(tmp_path, monkeypatch, capsys):
+    home = tmp_path / "out" / "S" / "shipped_1"
+    home.mkdir(parents=True)
+    (home / "build.json").write_text(json.dumps(
+        {"arm": "shipped", "stage": "sch_to_spec", "seconds": 0.1,
+         "intake": {"ok": False, "reason": "kicad-cli not found at /some/where/kicad-cli"}}))
+    (row,) = _collect(tmp_path / "out", tmp_path / "results", monkeypatch)
+    assert row["refusal"] == "kicad-cli not found at kicad-cli"
+    assert "kicad-cli not found" in capsys.readouterr().out
+
+
+def test_the_run_prints_the_reason_of_a_refusal_by_sch_to_spec(tmp_path, child, monkeypatch, capsys):
+    child("import json, pathlib, sys\n(pathlib.Path(sys.argv[3]) / 'build.json').write_text(json.dumps({'arm':"
+          " sys.argv[4], 'stage': 'sch_to_spec', 'intake': {'ok': False, 'reason': 'no netlist'}}))\n")
+    _run_all(tmp_path / "out", monkeypatch, "--only", "S", "--repeats", "1")
+    assert capsys.readouterr().out.count("no netlist") == 3
+
+
+def test_a_failed_score_survives_the_reduction_without_what_the_scorer_said(published, tmp_path, monkeypatch):
+    home = published / "S" / "relaxed_1"
+    (home / "score.json").write_text(json.dumps({"scorer_failed": "Traceback: /some/where/sheet.kicad_sch"}))
+    full = _collect(published, tmp_path / "full", monkeypatch)
+    reduced = reduce_builds.reduce_builds(published)
+    assert "/some/where" not in json.dumps(reduced)
+    (home / "score.json").write_text(json.dumps(reduced["S/relaxed_1"]["score.json"]))
+    assert _collect(published, tmp_path / "reduced", monkeypatch) == full

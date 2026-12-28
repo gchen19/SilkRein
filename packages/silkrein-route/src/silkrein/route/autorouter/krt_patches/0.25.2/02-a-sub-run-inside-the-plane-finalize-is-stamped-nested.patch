@@ -5,10 +5,10 @@ Was SR-2805 in the fork.
 
 ---
 diff --git a/py_router/route.py b/py_router/route.py
-index baf07cc2a55a63a52be5a3fbdab0c7b2447da308..3a5d8d448a753686ae45a9784405cce7ca92bb0b 100644
+index 8213833230260ba5fd89565e249608911a8b93c9..23064dc16971c45ede654a50d9b7d8c7d48b5d42 100644
 --- a/py_router/route.py
 +++ b/py_router/route.py
-@@ -387,6 +387,7 @@ def _empty_results_data() -> dict:
+@@ -389,6 +389,7 @@ def _empty_results_data() -> dict:
  from route_summary import (SUMMARY_SINK as _SUMMARY_SINK,          # noqa: E402
                             RECONCILE_RAISED as _RECONCILE_RAISED,
                             FINAL_REGRADE as _FINAL_REGRADE,
@@ -16,7 +16,7 @@ index baf07cc2a55a63a52be5a3fbdab0c7b2447da308..3a5d8d448a753686ae45a9784405cce7
                             stamp_design_rules)
  
  # #562 finalize re-entry guard. batch_route's plane finalize calls
-@@ -8253,10 +8254,19 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -8299,10 +8300,19 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      #
      # Derived from the sink rather than a new kwarg, because the sink's own
      # contract already IS this distinction: "the first pass, then every nested
@@ -41,7 +41,7 @@ index baf07cc2a55a63a52be5a3fbdab0c7b2447da308..3a5d8d448a753686ae45a9784405cce7
      # nothing has bridged their soft joints (_late_soft_joint_bridge984).
      _oracle_nets984 = set()
 diff --git a/py_router/route_summary.py b/py_router/route_summary.py
-index 5f8b8d58d87343e4923041bfd1377aac4fcfb13b..d0948eb85025f2b748de49e91be8bde4a07a9e4d 100644
+index 10e22e7a1a43f8bc76b8dd4d7f19908d57edd931..96636a0d4aaaf54d136a37f71d4d16cf528a54f6 100644
 --- a/py_router/route_summary.py
 +++ b/py_router/route_summary.py
 @@ -34,7 +34,7 @@ from typing import Dict, Iterable, List, Optional
