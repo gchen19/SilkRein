@@ -7,7 +7,8 @@ engine draws the same pins on the same nets. An error counts as the circuit's ow
 pin in it is a pin of a part of the spec and has the type that the spec's own symbol gives it. KiCad
 may name our supply or ground symbol for the net it stands on; then the pins of that net decide, and
 one of them must be a supply input itself. A package whose supply unit the spec does not wire is
-without a supply on every sheet too (:mod:`.open_supplies`). An error that names a flag, a wire or a
+without a supply on every sheet too (:mod:`.open_supplies`). Pads that a symbol stacks on one point,
+on a net that has nothing else, are open pins to KiCad on every sheet as well. An error that names a flag, a wire or a
 label is a fault of the drawing.
 """
 from __future__ import annotations
@@ -143,6 +144,9 @@ def _own(row: Mapping, pins: SpecPins) -> str:
     net = nets.pop()
     if kind == "power_pin_not_driven":
         return _undriven(net, names[0], pins)
+    if kind == "pin_not_connected":
+        alone = len(pins.on(net)) > 1 and len({pins.places[at] for at in pins.on(net)}) == 1
+        return f"{names[0]} is wired to nothing but the pads on its own point" if alone else ""
     undriven = kind == "pin_not_driven" and pins.as_given(net)
     return f"nothing drives {names[0]} on {net!r}" if undriven else ""
 
