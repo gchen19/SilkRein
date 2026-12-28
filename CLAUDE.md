@@ -434,6 +434,13 @@ hygiene: the leak scan, licensing and notices, hosted CI).
 - `priority:high` — silently-wrong output the user would ship unknowingly, or
   a gate that reports PASS without asserting its thing.
 - `priority:low` — placeholder / stretch, filed for completeness.
+- `low-risk` — little harm is done if the fix is subtly wrong, so somebody from outside
+  can take it (#994). Not the same as easy. Only when **all** hold: no emitted schematic,
+  board, route or fab file changes and no check gets looser; free local tests prove it (no
+  gate train, paid judging, openEMS solve or API key); it touches nothing
+  `.github/outside_pr_gate.py` guards; nothing is left to decide and nobody holds it. It
+  describes the issue, not the PR: review an outside PR on one as any other. Take it off
+  when a condition stops holding.
 - `in-progress` — an agent currently holds a claim on this issue. **Set and
   cleared by the claim protocol, not by hand**; the claim comment on the issue
   names the agent session and when it last heartbeated

@@ -1,7 +1,8 @@
 A width neck never goes below the net's rule minimum
 
 Necks near pads and the narrowed pair took a floor without the rule's layer, or
-without the board's own minimum. Was SR-2860, SR-2876 and SR-2898 in the fork.
+without the board's own minimum. The joint plan's vias kept to no net's via rule,
+and the rescue read the width rule of one layer only. Was SR-2860, SR-2876 and SR-2898 in the fork.
 
 ---
 diff --git a/py_router/diff_pair_loop.py b/py_router/diff_pair_loop.py
@@ -136,10 +137,10 @@ index b5e8fd0aaa05ba34ca0b522f5b76dd2885a96cbd..e817954c1bf7be83aa3ee0f08b8c3612
              cache[key] = builder(ncfg, geom)
          nobs, stubs = pair_map(cache[key], ncfg)
 diff --git a/py_router/diff_pair_routing.py b/py_router/diff_pair_routing.py
-index 725e48e975cf6a023097bcd1aa72a119c304c2c5..249f26b8c9d65e8b6889c6e7fd69e6be37102854 100644
+index edd39d9311f9cf46161b46367b8aec6b9a8dcdd6..6ac9fb682aab352fcfa1f03f6168d82f77abf3ed 100644
 --- a/py_router/diff_pair_routing.py
 +++ b/py_router/diff_pair_routing.py
-@@ -1867,7 +1867,7 @@ def _neck_pair_partner_grazes(p_segs, n_segs, config, pcb_data,
+@@ -1868,7 +1868,7 @@ def _neck_pair_partner_grazes(p_segs, n_segs, config, pcb_data,
      design-rules ledger (site 'pair partner neck').
      """
      from area_clearance import track_minimum_at
@@ -148,7 +149,7 @@ index 725e48e975cf6a023097bcd1aa72a119c304c2c5..249f26b8c9d65e8b6889c6e7fd69e6be
      from pcb_modification import _seg_seg_min_dist
      from fab_tiers import note_narrowing
      floor = _fab_track_floor(pcb_data)
-@@ -1920,10 +1920,10 @@ def _neck_pair_partner_grazes(p_segs, n_segs, config, pcb_data,
+@@ -1921,10 +1921,10 @@ def _neck_pair_partner_grazes(p_segs, n_segs, config, pcb_data,
                  # it down. The margin belongs to the neck TARGET only.
                  if clr - (d - o.width / 2.0 - s.width / 2.0) <= NECK_GRAZE_TOL:
                      continue
@@ -163,11 +164,55 @@ index 725e48e975cf6a023097bcd1aa72a119c304c2c5..249f26b8c9d65e8b6889c6e7fd69e6be
                            if hasattr(config, 'custom_track_min') else 0.0,
                            track_minimum_at(config, s))
                  new_w = max(_fl, 2.0 * (d - o.width / 2.0 - clr - 2e-4))
+diff --git a/py_router/net_rescue.py b/py_router/net_rescue.py
+index 915fad5208492d2e1f582d6a221ced68af9b1373..2a907ed484ce3876311ae0ccf0f12937df11b315 100644
+--- a/py_router/net_rescue.py
++++ b/py_router/net_rescue.py
+@@ -958,12 +958,17 @@ def _rescue_rungs(config, fine_grid, pcb_data, net_id, keep_width=False):
+         rescue_track = nominal_w
+         power_widths = dict(config.power_net_widths)
+         fab_clear = config.clearance
++    # A (layer ...) rule binds on its own layer: the rungs hold it there, up
++    # to the width asked, and take the floor above on the others.
++    held = {l: min(nominal_w, config.track_floor(net_id, l, rescue_track))
++            for l in config.layers}
++    held = {l: w for l, w in held.items() if w > rescue_track + 1e-9}
+     floor_clearance = config.clearance
+     for clearance in _clearance_ladder(config.clearance, fab_clear,
+                                        defaults.RESCUE_CLEARANCE_STEPS):
+         floor_clearance = clearance
+         rungs.append(replace(config, grid_step=fine_grid, clearance=clearance,
+-                             track_width=rescue_track, layer_widths={},
++                             track_width=rescue_track, layer_widths=held,
+                              power_net_widths=power_widths,
+                              max_iterations=max_iters))
+     # Via step-down rungs: the ladder above never shrinks the VIA, so a
+@@ -990,7 +995,7 @@ def _rescue_rungs(config, fine_grid, pcb_data, net_id, keep_width=False):
+             warn_fab_escalation(f"net rescue net_{net_id}")
+         rungs.append(_via_step_down(config, net_id, grid_step=fine_grid,
+                                     clearance=floor_clearance,
+-                                    track_width=rescue_track, layer_widths={},
++                                    track_width=rescue_track, layer_widths=held,
+                                     power_net_widths=power_widths,
+                                     via_size=v_dia, via_drill=v_drill,
+                                     max_iterations=max_iters))
+@@ -3777,7 +3782,10 @@ def _size_escalation_ladder(config, pcb_data, net_id):
+     # layer-scoped width rule, #1983) march layer by layer; a single width
+     # taken from layers[0] would draw the outer width on inner layers.
+     _own_layers = (config.net_layer_widths or {}).get(net_id) or {}
+-    spans = {l: _layer_span(l) for l in config.layers} if _own_layers else {}
++    # So does a net whose rule minimum differs from layer to layer.
++    _ruled = {config.rule_floors(net_id, l).get('track_width') for l in config.layers}
++    spans = ({l: _layer_span(l) for l in config.layers}
++             if _own_layers or len(_ruled) > 1 else {})
+     w0, w_floor = _layer_span(config.layers[0])
+     width_travel = (any(a - b > 1e-9 for a, b in spans.values()) if spans
+                     else w0 - w_floor > 1e-9)
 diff --git a/py_router/pcb_modification.py b/py_router/pcb_modification.py
-index b18ffa417e1c52f7bdf3d8d9044721acf6b7f89c..70dc3ff569720c869dbbb06de7aabd52a304680f 100644
+index 6137fa0078c5c71cc8c1bc6df55cc7110392b2cb..9118eb9b4f1a153c3d73589ffa8a9cb912e3da09 100644
 --- a/py_router/pcb_modification.py
 +++ b/py_router/pcb_modification.py
-@@ -4537,7 +4537,9 @@ def neck_wide_segments_grazing_pads(results, pcb_data, config) -> int:
+@@ -4598,7 +4598,9 @@ def neck_wide_segments_grazing_pads(results, pcb_data, config) -> int:
      via-in-pad terminal; the router exempts the terminal region, so the wide copper
      overlaps the neighbouring foreign pad on a fine-pitch part (VSYS->U7.D1 shorting
      GND pad U7.C1). Necking the offending segment to the layer default restores
@@ -178,17 +223,18 @@ index b18ffa417e1c52f7bdf3d8d9044721acf6b7f89c..70dc3ff569720c869dbbb06de7aabd52
  
      Only segments that (a) violate at full width AND (b) clear at the default width
      are necked -- a legitimately-clear wide trunk is left alone, and a violation
-@@ -4547,6 +4549,7 @@ def neck_wide_segments_grazing_pads(results, pcb_data, config) -> int:
+@@ -4608,7 +4610,7 @@ def neck_wide_segments_grazing_pads(results, pcb_data, config) -> int:
      from collections import defaultdict
      from dataclasses import replace
      from check_drc import check_pad_segment_overlap
-+    from single_ended_routing import _floored_neck_width
-     pads_by_layer = defaultdict(list)
+-    from single_ended_routing import _OutlinePads, _apart_at_least
++    from single_ended_routing import _OutlinePads, _apart_at_least, _floored_neck_width
+     pads_by_layer = defaultdict(list)       # (a pad, and the box round its copper where it has an outline of its own)
      for fp in pcb_data.footprints.values():
          for pad in fp.pads:
-@@ -4563,7 +4566,11 @@ def neck_wide_segments_grazing_pads(results, pcb_data, config) -> int:
+@@ -4626,7 +4628,11 @@ def neck_wide_segments_grazing_pads(results, pcb_data, config) -> int:
      necked = 0
-     for r in results:
+     for r in ticking(results):
          for seg in r.get('new_segments', []):
 -            default_w = config.get_track_width(seg.layer)
 +            layer_w = config.get_track_width(seg.layer)
@@ -199,7 +245,7 @@ index b18ffa417e1c52f7bdf3d8d9044721acf6b7f89c..70dc3ff569720c869dbbb06de7aabd52
              if seg.width <= default_w + 1e-9:
                  continue
              own = _own(seg.net_id)
-@@ -4595,7 +4602,7 @@ def neck_wide_segments_grazing_pads(results, pcb_data, config) -> int:
+@@ -4658,7 +4664,7 @@ def neck_wide_segments_grazing_pads(results, pcb_data, config) -> int:
                  # legal traces beside elongated pads and missed real grazes.
                  if (check_pad_segment_overlap(pad, seg, clr, config.layers, 0.0)[0]
                          and not check_pad_segment_overlap(
@@ -208,7 +254,7 @@ index b18ffa417e1c52f7bdf3d8d9044721acf6b7f89c..70dc3ff569720c869dbbb06de7aabd52
                              config.layers, 0.0)[0]):
                      seg.width = default_w
                      necked += 1
-@@ -5958,7 +5965,7 @@ def prune_grazing_segments(results, pcb_data: PCBData, scope_net_ids=None,
+@@ -6021,7 +6027,7 @@ def prune_grazing_segments(results, pcb_data: PCBData, scope_net_ids=None,
                  # Removal would open a soft joint: neck to clear instead.
                  from single_ended_routing import (_seg_foreign_pad_dist as _fpd,
                                                    _seg_foreign_via_dist as _fvd,
@@ -217,7 +263,7 @@ index b18ffa417e1c52f7bdf3d8d9044721acf6b7f89c..70dc3ff569720c869dbbb06de7aabd52
                  eff = _eff(s.net_id)  # #436 own-net floor; foreign class folded
                  d = min(_fpd(pcb_data, s.net_id, s.start_x, s.start_y,
                               s.end_x, s.end_y, s.layer,
-@@ -5979,8 +5986,8 @@ def prune_grazing_segments(results, pcb_data: PCBData, scope_net_ids=None,
+@@ -6042,8 +6048,8 @@ def prune_grazing_segments(results, pcb_data: PCBData, scope_net_ids=None,
                  allowed = 2.0 * (d - eff - 1e-4)
                  floor = _fab_track_floor(pcb_data)
                  if config is not None and hasattr(config, 'custom_track_min'):
@@ -228,11 +274,59 @@ index b18ffa417e1c52f7bdf3d8d9044721acf6b7f89c..70dc3ff569720c869dbbb06de7aabd52
                  if (allowed >= floor - 1e-9 and allowed < s.width - 1e-9
                          and id(s) in routed_seg_ids):
                      # Necking mutates width in place, which only the writer's
+diff --git a/py_router/plan_together.py b/py_router/plan_together.py
+index 475b51e9fc2c63a8522714d194a1dff7ba46f23f..dd65b1413ca73407261ea9d2a13ebf625ece1ef1 100644
+--- a/py_router/plan_together.py
++++ b/py_router/plan_together.py
+@@ -1470,6 +1470,8 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+ 
+     no_small = {nid for nid in want | tapn if small is not None and (
+         config.rule_floors(nid) or {}).get('via_diameter', 0.0) > small[0] + 1e-9}
++    if small is not None:
++        no_small |= {nid for nid in want | tapn if _ruled_above(config, nid, small[0], small[2])}
+     boxed_in = set()      # (nets a leg of which found no way while their own SMD pads were closed to their vias)
+ 
+     def siblings(s):
+@@ -3219,6 +3221,13 @@ def _held_wide(config, nid):
+             or hasattr(config, 'custom_track_min') and (config.custom_track_min(nid)[0] or 0.0) > config.track_width + 1e-9)
+ 
+ 
++def _ruled_above(config, nid, size, drill):
++    """whether a custom rule of the board (its .kicad_dru) holds the net's vias above one of `size` and `drill`: its diameter,
++    its hole or the ring round it (DesignRules.via_floors: under every --escalation, and net by net)"""
++    got = config.rules.via_floors(nid) if hasattr(config.rules, 'via_floors') else {}
++    return any(got.get(k, 0.0) > v + 1e-9 for k, v in (('via_diameter', size), ('via_drill', drill), ('annular', (size - drill) / 2.0)))
++
++
+ def plannable_ids(pcb_data, config, nids, net_clearances):
+     """THE NETS OF `nids` THE PLAN CAN ROUTE, in their order. A net with a plane is planned pad by pad (`taps`); a net with a
+     clearance of its own above the run's, or a width held along its whole route -- an impedance's, a rule's of the board
+@@ -3235,6 +3244,8 @@ def plannable_ids(pcb_data, config, nids, net_clearances):
+         return []
+ 
+     def ruled_via(nid):
++        if _ruled_above(config, nid, config.via_size, config.via_drill):
++            return True
+         got = config.rule_floors(nid) or {}
+         return any(got.get('rule_' + k, 0.0) > v + 1e-9 for k, v in (('via_diameter', config.via_size), ('via_drill', config.via_drill)))
+     ids = [nid for nid in nids
+@@ -3277,9 +3288,10 @@ def plan_run(pcb_data, config, net_ids, net_clearances=None, tap_ids=(), progres
+     if cap:
+         ids = [nid for nid in ids if len(pcb_data.nets[nid].pads) <= cap]
+     # (a supply pad's tap is laid at the run's track: a net a custom rule holds above it is the router's, which
+-    # taps it at its own width)
++    # taps it at its own width; and one whose via a rule holds above the run's, at its own via)
+     held = {n for n in tap_ids if hasattr(config, 'custom_track_min')
+             and (config.custom_track_min(n)[0] or 0.0) > config.track_width + 1e-9}
++    held |= {n for n in tap_ids if _ruled_above(config, n, config.via_size, config.via_drill)}
+     taps = tap_nets(pcb_data, [n for n in tap_ids if n not in ids and n not in held], pieces=True) if env_knobs.PLAN_TAPS else {}
+     for nid in _kept_apart(pcb_data, config, ids + sorted(taps)) & set(taps):
+         del taps[nid]
 diff --git a/py_router/single_ended_routing.py b/py_router/single_ended_routing.py
-index 84230e79754f0aebff506fa821264615442f7676..3bb20719b9a7b5ddc247171a543efbd6f823fc94 100644
+index 104bb9ab21a659fb48002332f91b96f5e51505f4..b2932e8d4b8545d660f1987062f1c44775bd137e 100644
 --- a/py_router/single_ended_routing.py
 +++ b/py_router/single_ended_routing.py
-@@ -2175,16 +2175,16 @@ def _neck_terminal_grazes(segments, term_pts, pcb_data, net_id, config, floor=No
+@@ -2219,16 +2219,16 @@ def _neck_terminal_grazes(segments, term_pts, pcb_data, net_id, config, floor=No
      that merely violates clearance (which stays a visible DRC flag).
  
      `floor` defaults to the board's fab track-width minimum (issue #176): necking
@@ -254,7 +348,7 @@ index 84230e79754f0aebff506fa821264615442f7676..3bb20719b9a7b5ddc247171a543efbd6
      necked = 0
      hard = []
      # #1843: the width passes before this one rebuild every width
-@@ -2209,9 +2209,13 @@ def _neck_terminal_grazes(segments, term_pts, pcb_data, net_id, config, floor=No
+@@ -2253,9 +2253,13 @@ def _neck_terminal_grazes(segments, term_pts, pcb_data, net_id, config, floor=No
              # wide already ends there, so a terminal no wider adds nothing at
              # the junction, where the graze sits.
              # In a rule area with a track_width minimum no neck goes below
@@ -271,7 +365,7 @@ index 84230e79754f0aebff506fa821264615442f7676..3bb20719b9a7b5ddc247171a543efbd6
                            _area_track_minimum(config, s))
              # Hard test BEFORE necking, on the RAW distance: a
              # centreline within floor/2 of a foreign copper EDGE overlaps it
-@@ -5789,8 +5793,10 @@ def _launch_weld_test(pcb_data, net_id, config, coord, layer_names, forbid):
+@@ -5830,8 +5834,10 @@ def _launch_weld_test(pcb_data, net_id, config, coord, layer_names, forbid):
      refuse it whatever they measured, and a pour under such an area offers
      every cell of it.
      """
@@ -284,7 +378,7 @@ index 84230e79754f0aebff506fa821264615442f7676..3bb20719b9a7b5ddc247171a543efbd6
      nc = getattr(config, 'net_clearances', None) or None
      own = (config.obstacle_clearance(net_id)
             if hasattr(config, 'obstacle_clearance') else config.clearance)
-@@ -5818,7 +5824,7 @@ def _launch_weld_test(pcb_data, net_id, config, coord, layer_names, forbid):
+@@ -5859,7 +5865,7 @@ def _launch_weld_test(pcb_data, net_id, config, coord, layer_names, forbid):
                  _seg_foreign_seg_dist(pcb_data, net_id, gx, gy, fx, fy, layer,
                                        net_clearances=nc, base_clearance=own_l,
                                        exact=True, config=config))
@@ -724,3 +818,203 @@ index 0000000000000000000000000000000000000000..e53eb58692ba0231dbf0dbd62fe4df7d
 +
 +if __name__ == '__main__':
 +    unittest.main(warnings='ignore')
+diff --git a/tests/test_plan_via_rule_floor.py b/tests/test_plan_via_rule_floor.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c737b8b89739b325f9487f2eac5c42ccccabc164
+--- /dev/null
++++ b/tests/test_plan_via_rule_floor.py
+@@ -0,0 +1,126 @@
++#!/usr/bin/env python3
++"""A planned via never goes below its net's own via rule (py_router/plan_together.py: _ruled_above).
++
++  python3 tests/test_plan_via_rule_floor.py
++
++The rules of a `.kicad_dru` that name a net hold its vias: the diameter, the hole, the ring. The plan asked for the diameter
++alone, and under one --escalation policy only, so
++* a net shut in where the run's via has no room took the fab floor's via under a rule that forbids it, a supply pad's too;
++* a net whose rule is above the run's via was planned at the run's (the ring under every policy, the rest under
++  ``--escalation board``), a supply pad's under every one.
++Such a net is the router's search's, which on each board here holds the rule or leaves the net open. With no rule the plan
++still takes the small via.
++
++The boards: net S from a pad of 0.3 mm on the front, shut in by another net's pads, to one on the back; or net GND, poured on
++an inner layer, with one of its pads there. The run's via is 0.6/0.3, the fab floor's 0.25/0.15. The shipped vias are measured
++against the rule, and the board is graded by KiCad where it is installed.
++"""
++import json
++import os
++import shutil
++import subprocess
++import sys
++import tempfile
++import uuid
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++sys.path[:0] = [os.path.join(ROOT, 'py_router'), os.path.join(ROOT, 'tests')]
++from kicad_oracle import find_kicad_cli                                  # noqa: E402
++from kicad_parser import parse_kicad_pcb                                 # noqa: E402
++from run_utils import tool                                               # noqa: E402
++
++BAD, N = [], [0]
++CLEAR = 0.1
++KINDS = {'via_diameter': lambda v: v.size, 'hole_size': lambda v: v.drill, 'annular_width': lambda v: (v.size - v.drill) / 2}
++
++
++def check(what, ok, detail=''):
++    N[0] += 1
++    if not ok:
++        BAD.append(what)
++    print(('ok   ' if ok else 'FAIL ') + what + (f' -- {detail}' if detail else ''))
++
++
++def board(path, net, room, rule):
++    """`net`'s pad at (100, 100) with `room` mm from its middle to the copper of net /O on each side; `rule`: (kind, mm) or None"""
++    U = lambda: str(uuid.uuid4())                                        # noqa: E731
++    nid = {'S': 1, 'T': 2, '/O': 3, 'GND': 4}
++    k, long = room + 0.15, 2 * room + 0.6
++    parts = [('T1', 90, 90, .5, .5, 'T', 'F.Cu'), ('T2', 95, 90, .5, .5, 'T', 'F.Cu'), ('P1', 100, 100, .3, .3, net, 'F.Cu'),
++             ('O1', 100, 100 - k, long, .3, '/O', 'F.Cu'), ('O2', 100, 100 + k, long, .3, '/O', 'F.Cu'),
++             ('O3', 100 - k, 100, .3, long, '/O', 'F.Cu'), ('O4', 100 + k, 100, .3, long, '/O', 'F.Cu')]
++    parts += ([('P2', 90, 100, .5, .5, 'S', 'B.Cu')] if net == 'S' else
++              [('P2', 110, 95, .6, .6, 'GND', 'F.Cu'), ('S1', 90, 100, .5, .5, 'S', 'F.Cu'), ('S2', 95, 105, .5, .5, 'S', 'F.Cu')])
++    inner = '' if net == 'S' else '(4 "In1.Cu" signal) (6 "In2.Cu" signal) '
++    t = ('(kicad_pcb (version 20241229) (generator "pcbnew") (generator_version "9.0") (general (thickness 1.6)) (paper "A4")\n'
++         f'(layers (0 "F.Cu" signal) {inner}(2 "B.Cu" signal) (1 "F.Mask" user) (3 "B.Mask" user) (5 "F.SilkS" user) (25 "Edge.Cuts" user))\n'
++         '(setup (pad_to_mask_clearance 0)) (net 0 "") ' + ' '.join(f'(net {i} "{n}")' for n, i in nid.items()) + '\n')
++    for ref, x, y, sx, sy, n, L in parts:
++        t += (f'(footprint "t:P" (layer "{L}") (uuid "{U()}") (at {x} {y:g}) (property "Reference" "{ref}" (at 0 0) (layer "F.SilkS") (hide yes) (uuid "{U()}"))\n'
++              f'  (pad "1" smd rect (at 0 0) (size {sx:g} {sy:g}) (layers "{L}") (net {nid[n]} "{n}") (uuid "{U()}")))\n')
++    if net == 'GND':
++        t += (f'(zone (net 4) (net_name "GND") (layer "In1.Cu") (uuid "{U()}") (hatch edge 0.5) (connect_pads (clearance {CLEAR})) (min_thickness 0.1)\n'
++              '  (fill yes (thermal_gap 0.2) (thermal_bridge_width 0.2)) (polygon (pts (xy 81 86) (xy 119 86) (xy 119 114) (xy 81 114))))\n')
++    t += f'(gr_rect (start 80 85) (end 120 115) (stroke (width 0.05) (type solid)) (fill no) (layer "Edge.Cuts") (uuid "{U()}"))\n)\n'
++    with open(path, 'w', encoding='utf-8') as f:
++        f.write(t)
++    stem = path[:-len('.kicad_pcb')]
++    with open(stem + '.kicad_pro', 'w', encoding='utf-8') as f:
++        json.dump({'board': {'design_settings': {'rules': dict(min_clearance=CLEAR, min_track_width=0.1, min_hole_clearance=0.1, min_hole_to_hole=0.2,
++                                                               min_copper_edge_clearance=0.2, min_via_diameter=0.25, min_through_hole_diameter=0.15,
++                                                               min_via_annular_width=0.05)}},
++                   'net_settings': {'classes': [dict(name='Default', track_width=0.15, clearance=CLEAR, via_diameter=0.6, via_drill=0.3)]}}, f)
++    if rule:
++        with open(stem + '.kicad_dru', 'w', encoding='utf-8') as f:
++            f.write(f'(version 1)\n(rule "own" (condition "A.NetName == \'{net}\'") (constraint {rule[0]} (min {rule[1]}mm)))\n')
++
++
++def routed(net, room, rule, flags=()):
++    """(the vias of `net` on the board shipped, how many of them break `rule`, the kinds of via error KiCad names or None)"""
++    with tempfile.TemporaryDirectory() as td:
++        src, out = os.path.join(td, 'in.kicad_pcb'), os.path.join(td, 'out.kicad_pcb')
++        board(src, net, room, rule)
++        env = {k: v for k, v in os.environ.items() if not k.startswith('KICAD_PLAN')}
++        r = subprocess.run([sys.executable, '-X', 'utf8', tool('route.py'), src, out, '--nets', 'S', 'T', *(['GND'] if net == 'GND' else []), *flags],
++                           capture_output=True, text=True, encoding='utf-8', env=env)
++        if not os.path.exists(out):
++            raise SystemExit(f'BROKEN TEST: route.py wrote no board (exit {r.returncode}): {(r.stdout + r.stderr)[-800:]}')
++        p = parse_kicad_pcb(out)
++        i = next(k for k, n in p.nets.items() if n.name == net)
++        vias = [v for v in p.vias if v.net_id == i]
++        kicad, cli = None, find_kicad_cli()
++        if cli:
++            for ext in ('.kicad_pro', '.kicad_dru'):                     # (graded by the rules the run was given)
++                if os.path.exists(src[:-len('.kicad_pcb')] + ext):
++                    shutil.copyfile(src[:-len('.kicad_pcb')] + ext, out[:-len('.kicad_pcb')] + ext)
++            js = os.path.join(td, 'drc.json')
++            subprocess.run([cli, 'pcb', 'drc', '--refill-zones', '--severity-error', '--format', 'json', '-o', js, out], capture_output=True, text=True)
++            with open(js, encoding='utf-8') as f:
++                kicad = sorted({v['type'] for v in json.load(f)['violations']} & {'via_diameter', 'drill_out_of_range', 'annular_width'})
++    low = [v for v in vias if rule and KINDS[rule[0]](v) < rule[1] - 1e-6]
++    return sorted({(v.size, v.drill) for v in vias}), len(low), kicad
++
++
++def main():
++    board_ = ('--escalation', 'board')
++    for net in ('S', 'GND'):
++        vias, _low, kicad = routed(net, .32, None)
++        check(f'1. {net}, no rule: the plan\'s small via', (.25, .15) in vias and not kicad, f'{vias}, KiCad {kicad}')
++    # (what: room, rule, flags, KiCad grades the whole of it: the hole's via is the router's later, which may miss the board's own ring)
++    for what, net, room, rule, flags, graded in (
++            ('2. shut in, a rule on the diameter', 'S', .32, ('via_diameter', .5), (), True),
++            ('2. ...with room for the rule\'s', 'S', .38, ('via_diameter', .5), (), True),
++            ('2. ...on the hole', 'S', .32, ('hole_size', .25), (), False),
++            ('2. ...on the ring', 'S', .32, ('annular_width', .14), (), True),
++            ('2. ...a supply pad, on the diameter', 'GND', .32, ('via_diameter', .5), (), True),
++            ('3. above the run\'s via, on the diameter', 'S', 2.0, ('via_diameter', .7), board_, True),
++            ('3. ...on the ring', 'S', 2.0, ('annular_width', .2), (), True),
++            ('3. ...a supply pad, on the ring', 'GND', .42, ('annular_width', .2), (), True)):
++        vias, low, kicad = routed(net, room, rule, flags)
++        check(f'{what}: no via of {net} below it', low == 0 and not (graded and kicad), f'{rule}, {vias}, {low} below, KiCad {kicad}')
++    print(f'\n{N[0] - len(BAD)}/{N[0]} checks passed' + (' -- FAILED: ' + '; '.join(BAD) if BAD else ''))
++    return 1 if BAD else 0
++
++
++if __name__ == '__main__':
++    sys.exit(main())
+diff --git a/tests/test_rescue_layer_rule_floor.py b/tests/test_rescue_layer_rule_floor.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..45ef3ff190a8daa939184afb4a0789271a5914b4
+--- /dev/null
++++ b/tests/test_rescue_layer_rule_floor.py
+@@ -0,0 +1,62 @@
++"""A rescue or terminal-escalation rung never lays a net below its rule minimum
++on the layer it is on.
++
++`net_rescue._rescue_rungs` and `_size_escalation_ladder` read the net's track
++floor on the run's first layer: a `.kicad_dru` track_width rule scoped to another
++layer was missed, and a net joined there shipped at the fab minimum. The rungs
++hold each layer's own minimum; a rule-free net's rungs carry no per-layer width,
++as before.
++"""
++import unittest
++
++from rule_floor_fixture import OWN, FOREIGN, EscalationBoard, board, config, width_rule
++
++import fab_tiers  # noqa: E402
++from net_rescue import _rescue_rungs, _size_escalation_ladder  # noqa: E402
++
++FAB = 0.127                                              # the 2-layer fab floor
++
++
++class TestRescueLayerRuleFloor(EscalationBoard):
++    def ladder(self, cfg, pcb):
++        return _rescue_rungs(cfg, 0.025, pcb, OWN)
++
++    def _floors(self, **rules):
++        """The narrowest width any rung of `self.ladder` lays the net at, per layer."""
++        pcb = board()
++        cfg = config(pcb, track_width=0.25, **rules)
++        rungs = self.ladder(cfg, pcb)
++        self.assertGreater(len(rungs), 1)
++        return {l: min(r.get_net_track_width(OWN, l) for r in rungs)
++                for l in cfg.layers}, rungs
++
++    def test_a_rule_on_another_layer_than_the_first_holds_there_only(self):
++        for policy in ('board', 'fab'):
++            fab_tiers.set_escalation_policy(policy)
++            for net in (None, OWN):
++                got, _ = self._floors(dru=width_rule(0.2, net, 'B.Cu'))
++                self.assertEqual(got, {'F.Cu': FAB, 'B.Cu': 0.2})
++
++    def test_never_above_the_width_asked(self):
++        got, _ = self._floors(dru=width_rule(0.4, OWN, 'B.Cu'))
++        self.assertEqual(got, {'F.Cu': FAB, 'B.Cu': 0.25})
++
++    def test_no_rule_no_layer_width(self):
++        for dru in ('', width_rule(0.2, FOREIGN, 'B.Cu')):
++            got, rungs = self._floors(dru=dru)
++            self.assertEqual(got, {'F.Cu': FAB, 'B.Cu': FAB})
++            self.assertTrue(all(not r.layer_widths and not r.net_layer_widths for r in rungs))
++
++    def test_a_rule_on_every_layer_is_the_floor_as_before(self):
++        got, rungs = self._floors(dru=width_rule(0.2, OWN))
++        self.assertEqual(got, {'F.Cu': 0.2, 'B.Cu': 0.2})
++        self.assertTrue(all(not r.layer_widths and not r.net_layer_widths for r in rungs))
++
++
++class TestTerminalEscalationLayerRuleFloor(TestRescueLayerRuleFloor):
++    def ladder(self, cfg, pcb):
++        return _size_escalation_ladder(cfg, pcb, OWN)
++
++
++if __name__ == '__main__':
++    unittest.main()

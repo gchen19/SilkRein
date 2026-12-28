@@ -5,10 +5,10 @@ escaped. Was SR-3024 in the fork.
 
 ---
 diff --git a/py_router/bga_fanout/__init__.py b/py_router/bga_fanout/__init__.py
-index f3381f14be31d6e78d2c38760b579387f1c08c17..42954aecdc86861c1967fb3f26096c01f856b6a3 100644
+index 43625e56edc94c342e6e079a85a8bf4bf5ae7bb2..15f4392917c0af564bbcdb49bebdeb91839676db 100644
 --- a/py_router/bga_fanout/__init__.py
 +++ b/py_router/bga_fanout/__init__.py
-@@ -4785,6 +4785,31 @@ def _generate_bga_fanout_core(footprint: Footprint,
+@@ -4786,6 +4786,31 @@ def _generate_bga_fanout_core(footprint: Footprint,
          print(f"  WARNING: dropped {len(esc_dropped)} ball(s) that cannot escape "
                f"the BGA zone without grazing a foreign pad (issue #123): {esc_dropped}")
  

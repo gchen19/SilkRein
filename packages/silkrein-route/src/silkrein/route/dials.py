@@ -157,7 +157,8 @@ DIALS: tuple[Dial, ...] = (
                                 "x0.08: +37 % vias; x1.7: within noise (6 boards)")}),
     Dial("objective.bends", [0.0, 100.0], None,
          "price of a corner against track length; leave it out to keep the router's own",
-         effect="not measured on its own",
+         effect="next to none: KRT plans most nets together first and that plan does not "
+                "weigh it; with a net_order the plan is off and it counts",
          routers={"krt": Honour("--turn-cost", 1000, "KRT cost units")}),
     Dial("net_classes[].clearance_mm", "mm, at least the board minimum", None,
          "clearance of a class of nets",
@@ -173,11 +174,13 @@ DIALS: tuple[Dial, ...] = (
          routers=_all(".kicad_pro net class")),
     Dial("net_classes[].priority", "a whole number, higher first", 0,
          "route these nets earlier",
-         treats=("order",), effect="moves copper; not shown to make boards cleaner",
+         treats=("order",), effect="moves copper; not shown to make boards cleaner, "
+                                   "and KRT's joint plan is off for the run",
          routers={"krt": Honour("--ordering original")}),
     Dial("net_order", "a list of nets", None,
          "route these nets first, in this order",
-         treats=("order",), effect="moves copper; not shown to make boards cleaner",
+         treats=("order",), effect="moves copper; not shown to make boards cleaner, "
+                                   "and KRT's joint plan is off for the run",
          routers={"krt": Honour("--ordering original")}),
     Dial("corridors", "polygons owned by nets, with a cost", None,
          "make a strip dearer for every other net",
