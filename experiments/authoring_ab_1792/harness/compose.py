@@ -50,12 +50,12 @@ def pcb_stack(d):
     return Image.open(path).convert("RGB")
 
 
-def pair_image(left, right, same_scale):
+def pair_image(left, right, same_scale, maxw=MAXW):
     if same_scale:  # PCB: one mm-per-pixel for both sides, so board size is visible
-        k = min(1.0, MAXW / max(left.width, right.width))
+        k = min(1.0, maxw / max(left.width, right.width))
         left, right = [p.resize((int(p.width * k), int(p.height * k))) for p in (left, right)]
     else:
-        left, right = [p.resize((MAXW, int(p.height * MAXW / p.width))) if p.width > MAXW else p for p in (left, right)]
+        left, right = [p.resize((maxw, int(p.height * maxw / p.width))) if p.width > maxw else p for p in (left, right)]
     h = max(left.height, right.height) + 60
     im = Image.new("RGB", (left.width + right.width + 60, h), "white")
     dr = ImageDraw.Draw(im)

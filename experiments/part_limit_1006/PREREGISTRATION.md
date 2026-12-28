@@ -55,3 +55,21 @@ second run on them.
 2. A pilot judging on the open set, to try the tools and see how far off the mark is.
 3. Freeze: the commit goes under "Amendments".
 4. `circuits.py fetch`, both arms, one judging. Every result is reported, whatever it is.
+
+## Amendments
+
+**2026-12-28, after both arms ran on the open set; no locked circuit had been drawn or looked at.**
+
+- `draw.py` builds a circuit whose spec wires a pin that has no pad on its footprint again with
+  `strict_net_merge=False` (`pins_without_pad` in the row): only the board minds it. A sheet of such a
+  build whose netlist is not the spec's counts as no sheet, for the product would have refused it.
+- A circuit without a rule sheet, for whatever reason, is a tie. One without a search sheet is left out.
+- The pairs are composed with `compose_pairs.py --panel-width 4000` and judged with `judge_api.py
+  --tiles`: reduced to the usual 1500 px a side, the texts of a sheet of this size cannot be read.
+- What the open set showed was repaired by general rules: groups of parts stand in rows where that needs
+  a smaller page, pins of one net on one side carry one string of parts, a symbol at a short pin is
+  led out, load capacitors clear a crystal with case pins, and stacked pads that are wired to nothing
+  else are an ERC error of the circuit and not of its drawing.
+- The open set after that: the rule layout draws 36 of 38, all with the spec's netlist, in 36 s
+  (median); the search engine 33, in 434 s. No kind of ERC error occurs more often on a rule sheet than
+  on the search engine's sheet of the same circuit.

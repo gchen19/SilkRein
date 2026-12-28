@@ -1,5 +1,5 @@
-"""#1006 — what a sheet of more than 15 parts needs: groups in rows on a page that can be read, and
-symbols at pins that end on their part."""
+"""#1006 — what a sheet of more than 15 parts needs: groups in rows on a page that can be
+read, and symbols at pins that end on their part."""
 from __future__ import annotations
 
 import pytest

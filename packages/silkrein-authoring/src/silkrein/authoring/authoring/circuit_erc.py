@@ -4,12 +4,12 @@ Two outputs that the spec puts on one net fight on every sheet of that spec, and
 nothing drives is undriven on each. A supply input that a plain output feeds is an error with a
 PWR_FLAG on the net and without one. Refusing a sheet for such an error gains nothing: the next
 engine draws the same pins on the same nets. An error counts as the circuit's own only when every
-pin in it is a pin of a part of the spec and has the type that the spec's own symbol gives it. KiCad
-may name our supply or ground symbol for the net it stands on; then the pins of that net decide, and
-one of them must be a supply input itself. A package whose supply unit the spec does not wire is
-without a supply on every sheet too (:mod:`.open_supplies`). Pads that a symbol stacks on one point,
-on a net that has nothing else, are open pins to KiCad on every sheet as well. An error that names a flag, a wire or a
-label is a fault of the drawing.
+pin in it is a pin of a part of the spec and has the type that the spec's own symbol gives it.
+KiCad may name our supply or ground symbol for the net it stands on; then the pins of that net
+decide, and one of them must be a supply input itself. A package whose supply unit the spec does
+not wire is without a supply on every sheet too (:mod:`.open_supplies`). Pads that a symbol stacks
+on one point, on a net that has nothing else, are open pins to KiCad on every sheet as well. An
+error that names a flag, a wire or a label is a fault of the drawing.
 """
 from __future__ import annotations
 
@@ -139,16 +139,19 @@ def _own(row: Mapping, pins: SpecPins) -> str:
     apart = len({pins.places[at] for at, _said in found}) == len(found)
     if kind == "pin_to_pin" and len(found) == 2 and len(nets) == 1 and apart:
         return f"{names[0]} and {names[1]} are both on {nets.pop()!r}"
-    if len(found) != 1:
-        return ""
-    net = nets.pop()
+    return _of_one_pin(kind, names[0], nets.pop(), pins) if len(found) == 1 else ""
+
+
+def _of_one_pin(kind: str | None, name: str, net: str, pins: SpecPins) -> str:
+    """The error of a single pin on ``net``, in words; empty where the drawing may be at fault."""
     if kind == "power_pin_not_driven":
-        return _undriven(net, names[0], pins)
+        return _undriven(net, name, pins)
     if kind == "pin_not_connected":
-        alone = len(pins.on(net)) > 1 and len({pins.places[at] for at in pins.on(net)}) == 1
-        return f"{names[0]} is wired to nothing but the pads on its own point" if alone else ""
+        on = pins.on(net)
+        stacked = len(on) > 1 and len({pins.places[at] for at in on}) == 1
+        return f"{name} is wired to nothing but the pads on its own point" if stacked else ""
     undriven = kind == "pin_not_driven" and pins.as_given(net)
-    return f"nothing drives {names[0]} on {net!r}" if undriven else ""
+    return f"nothing drives {name} on {net!r}" if undriven else ""
 
 
 def _our_symbol(row: Mapping, pins: SpecPins) -> str:
