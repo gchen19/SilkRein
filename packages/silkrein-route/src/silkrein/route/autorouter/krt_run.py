@@ -307,7 +307,7 @@ class _Watcher(threading.Thread):
         self.torn = 0
         self.stop_requested_s: float | None = None
         self.main_pass_s: float | None = None
-        self.plan_s = 0.0
+        self.plan_s: float | None = None     # None until the plan is over
         self._plan_t0: float | None = None
         self._buf = ""
 
@@ -319,16 +319,19 @@ class _Watcher(threading.Thread):
         ``stop_on_main_pass``) as soon as the main pass is over (SR-2566)."""
         if self.stop_file is None or self.stop_requested_s is not None:
             return
-        due = self.stop_at_s is not None and self.elapsed() >= self.stop_at_s - self._plan_lead()
+        due_at = None if self.stop_at_s is None else round(self.stop_at_s - self._plan_lead(), 1)
+        due = due_at is not None and self.elapsed() >= due_at
         if not (due or (self.stop_on_main_pass and self.main_pass_s is not None)):
             return
+        if due:
+            self.stop_at_s = due_at          # what the caller is told
         self.stop_file.write_text("")
         self.stop_requested_s = self.elapsed()
 
     def _plan_lead(self) -> float:
         """How much sooner a run still planning is stopped: twice the usual grace in all.
         It has every planned route left to lay, 67 s for 116 routes on a 139-net board (#980)."""
-        planning = self._plan_t0 is not None and not self.plan_s and self.main_pass_s is None
+        planning = self._plan_t0 is not None and self.plan_s is None and self.main_pass_s is None
         return max(0.0, self.budget_s - self.stop_at_s) if planning and self.budget_s else 0.0
 
     def maybe_extend(self) -> None:
@@ -354,7 +357,7 @@ class _Watcher(threading.Thread):
         if self._plan_t0 is None and _PLANNING.match(line):
             m = _PLAN_SECONDS.search(line)
             self._plan_t0 = max(0.0, self.elapsed() - (float(m.group(1)) if m else 0.0))
-        elif self._plan_t0 is not None and not self.plan_s and _MAIN_NET.match(line):
+        elif self._plan_t0 is not None and self.plan_s is None and _MAIN_NET.match(line):
             self.plan_s = round(self.elapsed() - self._plan_t0, 1)
 
     def scan(self, reader) -> None:
@@ -364,7 +367,7 @@ class _Watcher(threading.Thread):
             if self.main_pass_s is None:
                 self._time_plan(line)
             if self.main_pass_s is None and any(tok in line for tok in _AFTER_MAIN_PASS):
-                self.main_pass_s = round(self.elapsed() - self.plan_s, 1)
+                self.main_pass_s = round(self.elapsed() - (self.plan_s or 0.0), 1)
                 self.maybe_extend()
             if any(k in line for k in WRITE_MARKERS) and self.pcb_out.exists():
                 # the file may already be mid-rewrite by the time we look: keep
