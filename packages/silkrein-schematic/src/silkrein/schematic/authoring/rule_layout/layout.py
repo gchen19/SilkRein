@@ -27,6 +27,7 @@ from .net_names import name_author_nets
 from .notes import notes
 from .open_back import step_back
 from .oscillator_near import draw_near
+from .page_rows import GAP, LEFT, ROW_GAP, TOP, clear_of, in_rows
 from .paint import draw_bank, draw_solution, drop_loose, tidy
 from .rails import rails
 from .regions import regions
@@ -35,6 +36,7 @@ from .rules import check_rules
 from .scene import Scene
 from .search import DEADLINE, REQUESTED, SettledError, Stop
 from .sheet import Drawing
+from .short_pins import lead_out
 from .sources import clear_sources
 from .split_nets import name_halves, real
 from .tangles import untangle
@@ -47,8 +49,8 @@ SOFT = ("crossing", "wire_turns_back", "wire_beside_name", "wire_behind_header")
 TRIES = 5
 ROOMIER = 2  # of these, how many may go to a right drawing whose texts collide
 MAX_EVALS = 14000
-GAP = 5  # grid steps between two groups
 BANK = 10  # a capacitor of the rail bank reaches so far from the middle line, its symbols included
+BANK_STEP = 7  # from one capacitor of it to the next, its value included
 
 
 def lay_out(reading, source, max_evals=MAX_EVALS, stop=None, accept=None):
@@ -214,9 +216,10 @@ def _rank(bad, faults, cut, step):
 def marks_down(d, m):
     """What speaks against a drawing: its faults, what the owner's rules find, and the capacitors
     that do not show which chip they serve."""
-    rules = check_rules(d, m)
+    faults = metrics(d)
+    rules = check_rules(d, m, faults=faults)
     unsaid = sum(len(said.split(", ")) for r in rules for said in r.undecided)
-    return _fault_count(d), unsaid, *(len(r.findings) for r in rules)
+    return sum(faults["counts"].values()), unsaid, *(len(r.findings) for r in rules)
 
 
 def _fault_count(d):
@@ -241,12 +244,8 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
         step_back(sv, s)
     busy = defaultdict(list)  # bus -> strokes
     m.d = d = Drawing(sheet_spec(m, sols), kinds=reading.kinds)
-    x, mid, taken = 24.0, 34, []
-    if sols:
-        x, mid = _row(d, m, svs, sols, busy, taken)
-    if m.bank:
-        draw_bank(d, m, b, _clear_of(taken, x, [(0, mid - BANK, 1, mid + BANK)]), mid)
-    _finish(d, m, b, busy, plain, a.named)
+    row_of = _place(d, m, b, svs, sols, busy)
+    _finish(d, m, b, busy, plain, a.named, row_of)
     wired = wire_named(d, m)
     left = {
         "notes_left": notes(d, m.source, m.reading),
@@ -270,25 +269,57 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
     return d, m, said
 
 
-def _row(d, m, svs, sols, busy, taken):
+def _place(d, m, b, svs, sols, busy):
     """Draw the groups side by side, the largest first but for a lone supply connector, which is
-    an input and stands far left. ``(where the next one would start, the middle line)``. ``taken``
-    gets the rectangles that each group and its outer wires fill."""
-    main, *rest = _channels(d, sols)
-    x, oy = 24.0, 30.0
-    mid = round(oy + _tall(main) / 2)
+    an input and stands far left; the bank of capacitors comes last. Where one row of them would
+    need a larger page they stand in several (:mod:`.page_rows`). ``{part: its row}``."""
+    columns = _in_order(m, _channels(d, sols)) if sols else []
+    items = [*columns, None] if m.bank else columns
+    rows = in_rows([_size(c, m, svs, sols) for c in items])
+    taken, top, row_of = [], TOP, {}
+    for k, row in enumerate(rows):
+        groups = [items[i] for i in row if items[i]]
+        lead = sols[0] if len(rows) == 1 and sols else None  # its row is the one of the drawing
+        tall = max((_tall(c) for c in groups if lead in (None, c[0])), default=2 * BANK)
+        x, mid = LEFT, round(top + tall / 2)
+        for c in groups:
+            placed, boxes = _at_middle(c, svs, sols, mid, top if c[0] is lead else None)
+            x = clear_of(taken, x, boxes[:1], boxes[1:])
+            for sv, s, at in placed:
+                draw_solution(d, sv, s, x, at, busy)
+            taken += _moved(boxes, x)
+            x = math.ceil(max(x + s.box[2] - s.box[0] for s in c)) + GAP
+        if items[row[-1]] is None:
+            draw_bank(d, m, b, clear_of(taken, x, [(0, mid - BANK, 1, mid + BANK)]), mid)
+            tall = max(tall, 2 * BANK)
+        top = math.ceil(top + tall) + ROW_GAP
+        row_of |= {r: k for r in d.placed if r not in row_of}
+    return row_of
+
+
+def _in_order(m, columns):
+    main, *rest = columns
     first = [c for c in rest if set(c[0].at) <= set(m.conn)]
-    for c in [*first, main, *[c for c in rest if c not in first]]:
-        step = math.ceil(_tall(c[:1])) + GAP
-        y0, y1 = c[0].box[1], c[0].box[3] + step * (len(c) - 1)
-        y = round(oy - y0) if c is main else round(mid - (y0 + y1) / 2)
-        placed = [(svs[sols.index(s)], s, y + k * step) for k, s in enumerate(c)]
-        x = _clear_of(taken, x, [(0, y + y0, 0, y + y1)], _outer(placed))
-        for sv, s, at in placed:
-            draw_solution(d, sv, s, x, at, busy)
-        taken += _moved([(0, y + y0, max(s.box[2] for s in c), y + y1), *_outer(placed)], x)
-        x = math.ceil(max(x + s.box[2] - s.box[0] for s in c)) + GAP
-    return x, mid
+    return [*first, main, *[c for c in rest if c not in first]]
+
+
+def _at_middle(c, svs, sols, mid, top=None):
+    """``([(solver, solution, row)], boxes)`` of a column of alike groups round the line ``mid``, or
+    from ``top`` down: first the box of the column, then the ones of its outer wires."""
+    step = math.ceil(_tall(c[:1])) + GAP
+    y0, y1 = c[0].box[1], c[0].box[3] + step * (len(c) - 1)
+    y = round(mid - (y0 + y1) / 2 if top is None else top - y0)
+    placed = [(svs[sols.index(s)], s, y + k * step) for k, s in enumerate(c)]
+    return placed, [(0, y + y0, max(s.box[2] for s in c), y + y1), *_outer(placed)]
+
+
+def _size(c, m, svs, sols):
+    """``(width, height)`` of a column in the row, its outer wires included; of the bank for
+    None."""
+    if c is None:
+        return BANK_STEP * len(m.bank), 2 * BANK
+    boxes = _at_middle(c, svs, sols, 0)[1]
+    return max(b[2] for b in boxes) - min(b[0] for b in boxes), _tall(c)
 
 
 def _outer(placed):
@@ -312,18 +343,6 @@ def _outer(placed):
 
 def _moved(boxes, x):
     return [(x0 + x, y0, x1 + x, y1) for x0, y0, x1, y1 in boxes]
-
-
-def _clear_of(taken, x, boxes, wires=()):
-    """``x``, or how much further right something has to start so that neither its ``boxes`` nor
-    the ``wires`` beside them run into what is ``taken`` or touch it: the edge of a box may be the
-    end of a name, and that of what is taken a wire. The boxes give their left edge only."""
-    out = x
-    for x0, y0, _x1, y1 in [*boxes, *wires]:
-        for _a, b, c, e in taken:
-            if y0 < e and b < y1 and x0 + x <= c:
-                out = max(out, math.ceil(c - x0) + 1)
-    return out
 
 
 def _tall(column):
@@ -352,7 +371,7 @@ def _packages(d, refs):
     return sorted({d.units[r] for r in refs if r in d.units})
 
 
-def _finish(d, m, b, busy, plain, named):
+def _finish(d, m, b, busy, plain, named, row_of):
     """What is drawn once every part has its place: buses, names, rails, and straight rows."""
     drop_loose(d)
     join_facing(d, named, Scene)
@@ -363,7 +382,7 @@ def _finish(d, m, b, busy, plain, named):
     draw_near(d, m)
     name_board_nets(d, m, Scene)
     place_under(d, m, b, Scene)
-    rails(d, m.source, plain)
+    rails(d, m.source, plain, row_of)
     tidy(d)
     align(d, m.cls)
     tidy(d)
@@ -379,5 +398,7 @@ def _finish(d, m, b, busy, plain, named):
     captions(d, m)  # first: a symbol that turns goes round a name, never into its place
     hang(d, m.neg)
     tidy(d)
+    if lead_out(d, lambda d: metrics(d)["counts"]):
+        tidy(d)
     name_buses(d)
     captions(d, m)

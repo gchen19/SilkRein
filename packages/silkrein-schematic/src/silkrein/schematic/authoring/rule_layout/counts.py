@@ -68,7 +68,7 @@ def edge_riders(d: Drawing) -> list[tuple[str, str]]:
 
 def _covered(d, texts, glyphs):
     """What the name at a supply or ground symbol lies on, another symbol, its name or a wire,
-    and which text or name covers the number of a pin."""
+    and which text, name or cross covers the number of a pin."""
     names = [(f"name {n}", b) for n, _at, bs in glyphs for b in bs[1:]]
     numbers = [(r, b) for r in d.parts for b in d.number_boxes(r)]
     said = [(t, b) for t, b, _own in texts] + names
@@ -82,6 +82,9 @@ def _covered(d, texts, glyphs):
             (n, k) for n, b in names for k, p, q in d.wires if segment_in_box(p, q, b, _ON_EDGE)],
         "text_on_number": [
             (t, f"number at {r}") for t, b in said for r, o in numbers
+            if boxes_overlap(b, o, TOUCH_NUMBER)],
+        "cross_on_number": [
+            (pin, f"number at {r}") for pin, b in crosses(d) for r, o in numbers
             if boxes_overlap(b, o, TOUCH_NUMBER)],
     }  # fmt: skip
 
@@ -99,6 +102,22 @@ def _on_symbol_texts(d, texts, glyphs):
     }  # fmt: skip
 
 
+def _leads(d, pins):
+    """``{(ref, end, end)}``, both ways round, of the wires that go straight away from a pin of
+    the part: such a lead meets no body, only the box of an LED's arrows."""
+    tips = defaultdict(list)
+    for q in pins:
+        tips[q.at].append(q)
+    leads = {
+        (q.ref, *ends)
+        for _n, a, b in d.wires
+        for ends in ((a, b), (b, a))
+        for q in tips.get(ends[0], ())
+        if _away(q, ends[1])
+    }
+    return leads | {(r, b, a) for r, a, b in leads}
+
+
 def metrics(d: Drawing) -> dict:
     """Independent geometry counts on the Drawing itself (not the repo scorer). Lists, not just
     totals."""
@@ -112,15 +131,7 @@ def metrics(d: Drawing) -> dict:
     pins = {(q.ref, q.num): q for r in d.parts for q in d.pins(r)}
     drawn = [(r, b) for r in d.parts for b in d.bodies(r).values()]  # each unit by itself
     solid = [(r, solid_body(b, d.pins(r))) for r, b in drawn]
-    # a lead that goes straight away from its own pin meets no body, only the box of an LED's arrows
-    leads = {
-        (q.ref, *ends)
-        for q in pins.values()
-        for _n, a, b in d.wires
-        for ends in ((a, b), (b, a))
-        if q.at == ends[0] and _away(q, ends[1])
-    }
-    leads |= {(r, b, a) for r, a, b in leads}
+    leads = _leads(d, pins.values())
     for n, a, b in d.wires:
         m["wire_through_body"] += [
             (n, r) for r, by in solid if segment_in_box(a, b, by) and (r, a, b) not in leads
@@ -191,17 +202,14 @@ def metrics(d: Drawing) -> dict:
             )
         ]
     m |= _covered(d, texts, glyphs)
-    m["cross_on_number"] = [
-        (pin, f"number at {r}") for pin, b in crosses(d) for r in d.parts for o in d.number_boxes(r)
-        if boxes_overlap(b, o, TOUCH_NUMBER)
-    ]  # fmt: skip
     for n, b in source_boxes(d):
         m["glyph_on_text"] += [(f"source {n}", t) for t, by, _o in texts if boxes_overlap(b, by)]
         m["source_on_body"] += [(n, r) for r, by in drawn if boxes_overlap(b, by)]
     for r in d.parts:  # the drawn pin lines, tip to body
         for q in d.pins(r):
+            lead = d.lead(q)
             m["text_on_pin"] += [
-                (t, f"{r}.{q.num}") for t, by, _o in texts if segment_in_box(*d.lead(q), by)
+                (t, f"{r}.{q.num}") for t, by, _o in texts if segment_in_box(*lead, by)
             ]
     for pin, b in d.cross_boxes():
         m["text_on_cross"] += [(t, pin) for t, by, _o in texts if boxes_overlap(b, by)]

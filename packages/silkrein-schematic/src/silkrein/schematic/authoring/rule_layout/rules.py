@@ -43,10 +43,11 @@ class Rule:
     undecided: tuple[str, ...] = ()
 
 
-def check_rules(d, m, left=()):
+def check_rules(d, m, left=(), faults=None):
     """Every owner rule as a :class:`Rule`. ``m`` is the model the drawing was made from;
-    ``left`` names the notes and outlines that found no room."""
-    sheet = _Sheet(d, m, tuple(left))
+    ``left`` names the notes and outlines that found no room; ``faults`` is what
+    :func:`.counts.metrics` says of the drawing, for a caller who has asked it already."""
+    sheet = _Sheet(d, m, tuple(left), metrics(d) if faults is None else faults)
     out = []
     for rule, text, check in _RULES:
         found = check(sheet)
@@ -62,7 +63,7 @@ def check_rules(d, m, left=()):
 class _Sheet:
     """The drawing with what the checks share: which pins one drawn wire joins."""
 
-    def __init__(self, d, m, left):
+    def __init__(self, d, m, left, faults):
         self.d, self.m, self.reading, self.left = d, m, m.reading, left
         self.piece, self._find, _names = pieces(d)
         self.on = defaultdict(list)  # net -> pins that are on the sheet
@@ -70,8 +71,8 @@ class _Sheet:
             for q in d.pins(r):
                 if q.net:
                     self.on[q.net].append(q)
-        self.crossed = metrics(d).get("crossing", ())
-        self.over = metrics(d).get("wire_through_body", ())
+        self.crossed = faults.get("crossing", ())
+        self.over = faults.get("wire_through_body", ())
 
     def wire_of(self, pin):
         """The piece of drawn wire a pin is on."""

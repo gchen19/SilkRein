@@ -154,15 +154,18 @@ def _drawn_rails(m, path, strings):
 # --- strings on the top and bottom pins of a transistor or a three-pin passive
 def _pin_strings(m, path, strings):
     """``m.stack``: ``{ref: {pin: (refs, nets)}}``, each string listed from the pin outwards.
-    Returns the strings that are left; a part taken from ``path`` is removed there."""
+    Returns the strings that are left; a part taken from ``path`` is removed there. The pins of one
+    net on one side, the drain pads of a transistor, have one string between them: they are drawn
+    as one point."""
     m.stack = defaultdict(dict)
     left = list(strings)
     for r in m.dev:
         pot = m.kind[r] == "R" and not m.is_q(r) and r not in m.conn and r not in m.strip
         if not (m.is_q(r) or pot or r in m.strip):
             continue
+        hung = set()
         for p, n, _t, _at, o in m.dev_pins(r, m.mirror[r])[0]:
-            if o[1] == 0 or n is None or m.c(n) != "S":
+            if o[1] == 0 or n is None or m.c(n) != "S" or (n, o) in hung:
                 continue
             if r in m.strip and len(m.nodes_of[n]) != 2:
                 continue  # several parts on a pin of a box: they stand on its wire
@@ -177,6 +180,8 @@ def _pin_strings(m, path, strings):
                 if lying:
                     path.remove(lying)
                     m.stack[r][p] = ([lying[0]], [n, m.other(lying[0], n)])
+            if p in m.stack.get(r, ()):
+                hung.add((n, o))
     return left
 
 

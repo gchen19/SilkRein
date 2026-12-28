@@ -49,14 +49,22 @@ def build(folder: Path, out: Path, arm: str) -> dict:
     from silkrein.authoring.authoring.project_builder import build_project
     from silkrein.core.authoring.netlist_partition import check_netlist_partition
     from silkrein.core.cli import find_kicad_cli
+    from silkrein.core.sch_build_error import SchematicBuildError
     from silkrein.schematic.schematic_inspect import score_schematic_report
     spec = json.loads((folder / "spec.json").read_text())
     said = {"parts": len({p["ref"] for p in spec["parts"]})}
     home = out / "builds" / arm / folder.name
     home.mkdir(parents=True, exist_ok=True)
     start = time.monotonic()
-    built = build_project(spec, home, project_name=folder.name, sheet_layout=arm, place_board=False,
-                          strict_footprints=False, build_budget_seconds=BUDGET)
+    how = {"project_name": folder.name, "sheet_layout": arm, "place_board": False,
+           "strict_footprints": False, "build_budget_seconds": BUDGET}
+    try:
+        built = build_project(spec, home, **how)
+    except SchematicBuildError as e:  # said before the sheet is begun; only the board minds it
+        if e.code != "node_without_pad":
+            raise
+        said["pins_without_pad"] = True
+        built = build_project(spec, home, strict_net_merge=False, **how)
     said["seconds"] = round(time.monotonic() - start, 1)
     block = built.get("sheet_layout") or {}
     if block.get("drawn_by") != arm:

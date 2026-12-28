@@ -24,6 +24,7 @@ from silkrein.schematic.authoring.rule_layout.builder import Builder
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.cost import _many_tracks, _track_pair
 from silkrein.schematic.authoring.rule_layout.model import Model
+from silkrein.schematic.authoring.rule_layout.page_rows import clear_of
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.search import DEADLINE, REQUESTED, Stop, improve
 from silkrein.schematic.authoring.rule_layout.solver import Solver, _Rows
@@ -549,7 +550,7 @@ def test_many_capacitors_of_one_rail_stay_in_one_bank(tmp_path, count, banked):
 
 
 def test_a_neighbour_keeps_clear_of_the_outer_wires_of_a_group():
-    clear = functools.partial(layout._clear_of, [(0, 0, 20, 30), (20, 10, 28, 20)])
+    clear = functools.partial(clear_of, [(0, 0, 20, 30), (20, 10, 28, 20)])
     assert clear(25, [(0, 21, 0, 40)]) == 25  # beside the box, below the wires
     assert clear(25, [(0, 5, 0, 15)]) == 29  # level with the wires
     assert clear(28, [(0, 5, 0, 15)]) == 29  # its name would end on the wire

@@ -275,7 +275,8 @@ class _Chip:
                 far = 0
             else:
                 far = self._bar(sg, n, ps) if len(ps) > 1 else 0
-            st = m.stack.get(self.ref, {}).get(p)
+            on_it = m.stack.get(self.ref, {})
+            st = next((on_it[q[2]] for q in ps if q[2] in on_it), None)
             if st:
                 out.append((self._string(sg, n, *st), [(x, y, far)], n, "stack"))
             elif self.end(n) == "label":
@@ -459,8 +460,7 @@ class _Chip:
             yb = y + sg
             self.dec.append(("w", n, (ps[0][0], yb), (ps[-1][0], yb)))
             self.dec += [("w", n, (q[0], q[1]), (q[0], yb)) for q in ps]
-            odd = len(ps) % 2
-            at = [(ps[len(ps) // 2][0] if odd else round((ps[0][0] + ps[-1][0]) / 2), yb)]
+            at = [(self._middle_of(sg, n, ps), yb)]
         if first and (self.ref, n) in m.pincap:
             lie = lying_cap(self.b0, m.pincap[self.ref, n], n, sg)
             q = (at[0][0], at[0][1] + 2 * sg)
@@ -477,6 +477,15 @@ class _Chip:
             else:
                 self.dn = max(self.dn, ext)
             self.xl, self.xr = max(self.xl, half - q[0]), max(self.xr, half + q[0])
+
+    def _middle_of(self, sg, n, ps):
+        """Where the symbol stands on the bar over these pins: in the middle, and on the outer pin
+        where the pin of another net has its wire there."""
+        if len(ps) % 2:
+            return ps[len(ps) // 2][0]
+        x = round((ps[0][0] + ps[-1][0]) / 2)
+        met = any(k and k != n and o == (0, sg) and at[0] == x for _p, k, _t, at, o in self.pins)
+        return ps[-1][0] if met else x
 
     def _string(self, sg, n, refs, nets):
         """The string of parts that stands on this pin."""

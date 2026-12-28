@@ -278,7 +278,8 @@ class Model:
             len(q) != 2 or None in (q[0].net, q[1].net) or q[0].net == q[1].net
         ):  # open or shorted: it lies in no path
             return False
-        return q[0].out == (-q[1].out[0], -q[1].out[1])
+        in_line = q[0].at[0] == q[1].at[0] or q[0].at[1] == q[1].at[1]  # not at opposite corners
+        return in_line and q[0].out == (-q[1].out[0], -q[1].out[1])
 
     def _one_sided(self, r):
         return len({q.out for q in self.d.pins(r)}) == 1
