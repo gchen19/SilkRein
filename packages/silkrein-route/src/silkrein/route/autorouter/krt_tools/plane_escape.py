@@ -16,7 +16,8 @@ minimums) and tries, in this order:
 The via lands inside the outline of the net's own pour, which joins it when KiCad
 fills the zone. Pours of other nets are not looked at: KiCad cuts their copper back
 around the new via. Every via and track is checked with KiCadRoutingTools'
-clearance functions at zero tolerance (:data:`PLACE_MARGIN`).
+clearance functions at zero tolerance (:data:`PLACE_MARGIN`), and against the board's
+edge.
 
     python plane_escape.py in.kicad_pcb out.kicad_pcb [--plane-via-size 0.3] ...
 
@@ -35,7 +36,13 @@ import time
 from dataclasses import dataclass, replace
 
 import krt_adapter as krt
-from copper_geometry import board_rules, point_in_polygon
+from copper_geometry import (
+    BoardEdge,
+    board_rules,
+    edge_clearance,
+    in_foreign_shape,
+    point_in_polygon,
+)
 
 GRID = 0.1                # routing grid and via positions (mm); the engine's own
 SEARCH_MIN = 0.5          # look for a via spot from this far from the pad (mm) ...
@@ -49,11 +56,13 @@ NEIGHBOR_RADIUS = 3.0     # copper further away than this is not checked (mm)
 PLACE_MARGIN = 0.0
 HOLE_TO_HOLE = 0.25       # between two holes, when the board asks for no more (mm)
 HOLE_TO_COPPER = 0.25     # KiCad's own, for a board that states none (mm)
+MIN_RING = 0.05           # of a via, when the board asks for no more (mm); a board
+#                           house's smallest via (0.25 / 0.15) has it
 
 #: What an escape uses of KRT, for a caller that wants to check before it starts.
 KRT_NAMES = (
     "parse_kicad_pcb", "Via", "Segment", "check_net_connectivity", "fab_floor_min",
-    "GridRouteConfig",
+    "GridRouteConfig", "board_edge_geometry",
     "build_routing_obstacle_map", "route_via_to_pad", "add_tracks_and_vias_to_pcb",
     "check_pad_via_overlap", "check_pad_drill_via_overlap", "check_via_via_overlap",
     "check_via_drill_overlap", "check_via_segment_overlap",
@@ -111,15 +120,6 @@ def _pad_reach(pad) -> float:
     return max([math.hypot(pad.size_x, pad.size_y) / 2.0, *outline])
 
 
-def _in_foreign_shape(cand, all_segments) -> bool:
-    """Whether the via lies inside a filled copper drawing that is not its own net's.
-    The tracks KRT makes of a drawing are only its outline, which can be far away."""
-    rings = {id(ring): ring for seg in all_segments
-             if seg.net_id != cand.net_id
-             and (ring := getattr(seg, "graphic_ring", None)) is not None}
-    return any(point_in_polygon(cand.x, cand.y, ring) for ring in rings.values())
-
-
 def _via_clean(cand, clearance: float, h2h: float, routing_layers,
                other_pads, all_vias, all_segments) -> bool:
     """Whether the via ``cand`` breaks no clearance; for its hole see :func:`_holes_clean`.
@@ -146,7 +146,7 @@ def _via_clean(cand, clearance: float, h2h: float, routing_layers,
             return False
     # The box of the WHOLE track is compared: a long one can pass close by with
     # both ends far away.
-    return not _in_foreign_shape(cand, all_segments) and not any(
+    return not in_foreign_shape(vx, vy, cand.net_id, all_segments) and not any(
         krt.check_via_segment_overlap(cand, seg, clearance, **strict)[0]
         for seg in all_segments
         if seg.net_id != cand.net_id
@@ -260,12 +260,49 @@ def raise_to_board_floor(size: float, drill: float,
     return round(size, 4), round(drill, 4)
 
 
-def plane_via_for_board(copper_layer_count: int, pcb_path=None) -> tuple[float, float]:
-    """``(size, drill)`` of the default escape via: the smallest a board house makes
-    for this many layers, raised to the board's own minimums (SR-1913)."""
+def via_to_lay(size: float | None, drill: float | None, default: tuple[float, float],
+               floor: dict[str, float]) -> tuple[float, float]:
+    """``(size, drill)`` of a via the caller named in full, in half or not at all.
+
+    What is named is used as named. The rest comes from ``default``, raised to
+    :func:`board_via_floor`'s minimums. A half that is filled in leaves a ring: a wider
+    via around a named drill, a smaller drill (down to the board's) in a named via. A
+    named via too small even for that is refused."""
+    if size is not None and drill is not None:
+        return size, drill
+    if size is None and drill is None:
+        return raise_to_board_floor(*default, floor)
+    ring = max(MIN_RING, floor.get("ring", 0.0))
+    if size is None:
+        size, _ = raise_to_board_floor(default[0], drill, floor)
+        return round(max(size, drill + 2.0 * ring), 4), drill
+    least = floor.get("drill", default[1])
+    drill = round(max(least, min(default[1], size - 2.0 * ring)), 4)
+    if size - 2.0 * ring < drill - 1e-6:
+        msg = (f"a {size:g} mm via with a {drill:g} mm drill, the smallest for this board, "
+               f"has a ring under {ring:g} mm: ask for {drill + 2.0 * ring:g} mm or more, "
+               "or name the drill as well")
+        raise krt.RefusedError(msg)
+    return size, drill
+
+
+def escape_via(size: float | None, drill: float | None, copper_layer_count: int,
+               pcb_path=None) -> tuple[float, float]:
+    """``(size, drill)`` of the escape via. By default it is the smallest a board house
+    makes for this many layers, raised to the board's own minimums (SR-1913)."""
     fab = krt.fab_floor_min(copper_layer_count)
-    return raise_to_board_floor(fab["via_diameter"], fab["via_drill"],
-                                board_via_floor(pcb_path))
+    return via_to_lay(size, drill, (fab["via_diameter"], fab["via_drill"]),
+                      board_via_floor(pcb_path))
+
+
+def copper_layers(pcb_data) -> list[str]:
+    return [layer for layer in pcb_data.board_info.copper_layers if layer.endswith(".Cu")]
+
+
+def board_edge(pcb_data, pcb_path=None) -> BoardEdge:
+    """The board's milled contours with the distance its project asks for."""
+    return BoardEdge(*krt.board_edge_geometry(pcb_data.board_info, rect_ring=True),
+                     edge_clearance(pcb_path))
 
 
 @dataclass
@@ -279,6 +316,7 @@ class _Escape:
     h2h: float
     layers: list
     pads: list
+    edge: BoardEdge
     hole_gap: float = HOLE_TO_COPPER     # between a hole and the copper of other nets
 
     def __post_init__(self) -> None:
@@ -294,7 +332,8 @@ class _Escape:
                       layers=["F.Cu", "B.Cu"], net_id=net_id)
         ok = _via_clean(via, self.clearance, self.h2h, self.layers, self.pads,
                         self.pcb.vias, self.pcb.segments) and _holes_clean(
-            via, self.hole_gap, self.layers, self.pads, self.pcb.vias, self.pcb.segments)
+            via, self.hole_gap, self.layers, self.pads, self.pcb.vias, self.pcb.segments
+        ) and self.edge.clears(x, y, x, y, self.size / 2.0)
         return via if ok else None
 
     def via_in_pad(self, pad, fp, zones, net_id: int):
@@ -345,6 +384,8 @@ class _Escape:
         if not all(_stub_clean(s, self.clearance, self.layers, self.pads,
                                self.pcb.vias, self.pcb.segments)
                    and _stub_clears_holes(s, self.hole_gap, self.pads, self.pcb.vias)
+                   and self.edge.clears(s.start_x, s.start_y, s.end_x, s.end_y,
+                                        s.width / 2.0)
                    for s in segs):
             return None
         return track
@@ -403,22 +444,22 @@ def escape_planes_inplace(pcb_data, *, track_width: float, clearance: float,
         return [], [], {"escaped_pads": 0, "attempted_pads": 0, "vias": 0,
                         "plane_nets": []}
 
-    layers = [layer for layer in pcb_data.board_info.copper_layers if layer.endswith(".Cu")]
+    layers = copper_layers(pcb_data)
     board_path = board_path or getattr(pcb_data, "source_path", None) or None
-    if plane_via_size is None or plane_via_drill is None:
-        size, drill = plane_via_for_board(len(layers), board_path)
-        plane_via_size = plane_via_size or size
-        plane_via_drill = plane_via_drill or drill
+    plane_via_size, plane_via_drill = escape_via(plane_via_size, plane_via_drill,
+                                                 len(layers), board_path)
+    edge = board_edge(pcb_data, board_path)
     run = _Escape(
         pcb=pcb_data, size=plane_via_size, drill=plane_via_drill, clearance=clearance,
         h2h=hole_to_hole_clearance, layers=layers,
-        pads=[p for fp in pcb_data.footprints.values() for p in fp.pads],
+        pads=[p for fp in pcb_data.footprints.values() for p in fp.pads], edge=edge,
         hole_gap=(board_rules(board_path) if board_path else {}).get(
             "min_hole_clearance", HOLE_TO_COPPER),
         config=krt.GridRouteConfig(
             track_width=track_width, clearance=clearance, via_size=plane_via_size,
             via_drill=plane_via_drill, grid_step=grid_step,
-            hole_to_hole_clearance=hole_to_hole_clearance, layers=layers))
+            hole_to_hole_clearance=hole_to_hole_clearance,
+            board_edge_clearance=edge.clearance, layers=layers))
 
     attempted = escaped = 0
     touched = set()
