@@ -46,8 +46,10 @@ from .route_verdict import is_routing_error
 from .tools import _block_net_name, _top_level_strippable_tag
 
 #: The env KRT runs the confirming route under: no per-net rescue, so a trace
-#: that only fits below the board's rules is a failure, not a confirmation.
-CONFIRM_ENV = {"KICAD_NET_RESCUE": "0"}
+#: that only fits below the board's rules is a failure, not a confirmation. KRT
+#: 0.25.1+ asks its boxed-in rescue from the plan of all nets, before the main pass and
+#: whatever the first switch says, so the plan is off too (as in the routability probe).
+CONFIRM_ENV = {"KICAD_NET_RESCUE": "0", "KICAD_PLAN_TOGETHER": "0"}
 #: The narrowest track any fab profile here makes (mm). A board minimum under it is a mistake.
 LEAST_REAL_TRACK_MM = 0.075
 _NET_IN_DESC = re.compile(r"\[([^\]]*)\]")

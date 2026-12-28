@@ -26,8 +26,8 @@ cascade's retry fails and only the cheaper between-rungs restore ran. ``retry``
 waits for the first cascade in which a retry really comes back better, on either
 version, so the drop is always what it tests.
 
-**KRT's plan of all nets is off here (#992).** 0.25.2 makes it by default, and with it
-the nets of this board need no cascade, so there would be none to stop.
+**KRT's plan of all nets is off here.** 0.25.1+ makes it by default, and with it the
+nets of this board need no cascade, so there would be none to stop.
 """
 from __future__ import annotations
 
