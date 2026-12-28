@@ -231,7 +231,11 @@ def test_reconciled_summary_is_identity_on_a_single_summary():
 
 def test_diagnose_runs_krt_with_the_rescue_disabled(tmp_path, monkeypatch):
     """The probe hands KRT ``KICAD_NET_RESCUE=0`` — belt to the fold-back's
-    braces, so the sub-rule copper is never even built."""
+    braces, so the sub-rule copper is never even built. #980: the plan of the
+    nets together narrows a boxed net too, so it is off as well, whatever the
+    environment says."""
+    monkeypatch.setenv("KICAD_NET_RESCUE", "3")
+    monkeypatch.setenv("KICAD_PLAN_TOGETHER", "1")
     captured = {}
 
     class _Proc:
@@ -255,6 +259,7 @@ def test_diagnose_runs_krt_with_the_rescue_disabled(tmp_path, monkeypatch):
 
     out = diagnose_routability(pcb)
     assert captured["env"]["KICAD_NET_RESCUE"] == "0"
+    assert captured["env"]["KICAD_PLAN_TOGETHER"] == "0"
     # SR-2041: this stdout says "no rippable blockers found" and names NOTHING.
     # It used to read ``placement_bound == ["BOXED"]`` with ``blockers: []`` —
     # the exact emission SR-1883's agents could not act on. KRT's word survives

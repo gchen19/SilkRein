@@ -145,6 +145,8 @@ def test_a_stop_inside_a_rip_up_cascade_is_honoured_promptly(stop_at, how_it_end
         pytest.skip(f"no {_BOARD} in {b.dir}")
     with tempfile.TemporaryDirectory() as td:
         out = os.path.join(td, "out.kicad_pcb")
+        # #980: KRT 0.25.1's plan of the nets together routes this whole board, and no
+        # cascade ever starts. Without it Phase 3 has the cascades this test stops.
         env = dict(os.environ, KICAD_STOP_FILE=os.path.join(td, "stop"),
                    STOP_AT=stop_at, PYTHONUNBUFFERED="1", KICAD_PLAN_TOGETHER="0")
         r = subprocess.run(
