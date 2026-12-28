@@ -157,3 +157,13 @@ def test_the_run_prints_the_reason_of_a_refusal_by_sch_to_spec(tmp_path, child, 
           " sys.argv[4], 'stage': 'sch_to_spec', 'intake': {'ok': False, 'reason': 'no netlist'}}))\n")
     _run_all(tmp_path / "out", monkeypatch, "--only", "S", "--repeats", "1")
     assert capsys.readouterr().out.count("no netlist") == 3
+
+
+def test_a_failed_score_survives_the_reduction_without_what_the_scorer_said(published, tmp_path, monkeypatch):
+    home = published / "S" / "relaxed_1"
+    (home / "score.json").write_text(json.dumps({"scorer_failed": "Traceback: /some/where/sheet.kicad_sch"}))
+    full = _collect(published, tmp_path / "full", monkeypatch)
+    reduced = reduce_builds.reduce_builds(published)
+    assert "/some/where" not in json.dumps(reduced)
+    (home / "score.json").write_text(json.dumps(reduced["S/relaxed_1"]["score.json"]))
+    assert _collect(published, tmp_path / "reduced", monkeypatch) == full

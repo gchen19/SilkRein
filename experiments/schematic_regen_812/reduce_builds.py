@@ -15,11 +15,13 @@ from collect import ARMS, DRAWING, SLOTS
 
 PART_LISTS = ("parts_missing", "parts_extra", "pins_missing", "pins_extra", "values_changed")
 COUNTS = dict.fromkeys(DRAWING, True)
-#: ``True``: the value itself, which has to be a plain one or an empty list.
+#: ``True``: the value itself, which has to be a plain one or an empty list. A text: written in place of
+#: the value, whose own words may hold a local path.
 KEEP = {
     "build.json": {**dict.fromkeys(("arm", "stage", "seconds", "error"), True),
                    "intake": {"ok": True, "reason": True}},
     "score.json": {
+        "scorer_failed": "the scorer gave no score",
         "netlist": dict.fromkeys(("checked", "equivalent", "shorts", "opens", *PART_LISTS), True),
         "erc": dict.fromkeys(("checked", "new_errors", "new_warnings"), True),
         "drawing": {"checked": True, "original": COUNTS, "candidate": COUNTS, "delta": COUNTS}},
@@ -27,8 +29,10 @@ KEEP = {
 }
 
 
-def kept(value: object, keep: dict | bool, where: str) -> object:
+def kept(value: object, keep: dict | bool | str, where: str) -> object:
     """``value`` with only what ``keep`` names; an exit when a kept value would carry a circuit."""
+    if isinstance(keep, str):
+        return keep
     if keep is True:
         if value and isinstance(value, (list, dict)):
             raise SystemExit(f"{where} is not a plain value: decide by hand what of it may be published")
