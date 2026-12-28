@@ -325,10 +325,15 @@ What came of it, drawn whole, with every netlist equal to the circuit's:
 |---|---|
 | the LED controller | the two columns of eight with their transistors, and the driver with its four capacitors: the division the agent had made, but for three of those capacitors |
 | the single-board computer, Wi-Fi sheet | the same two blocks, part for part, as the agent's; the filter on one straight wire |
-| changed copies: parts shuffled and renumbered (three), 10 LEDs, 5 LEDs, two colours | the motifs hold in all six; with two colours the transistor of the third stands with the driver's capacitors in a block "Other parts" |
+| three shuffled copies: parts renumbered, listed in another order; every net still joins the same pins of the same symbols | the motifs hold in all three |
+| two smaller copies: 10 LEDs, 5 LEDs | the motif holds in both, with five LEDs to a column |
 | 14 other projects divided by the rule | no new ERC error; `hdev016` lost a warning and has two names that touch; on `hdev009` two loose capacitors now stand on the supply wire of their chip |
 
 - The twenty divisions accepted before, drawn again: netlists, ERC, crossings and touching texts are all as they were.
+- **The owner looked (2026-12-27): the two sheets drawn without an agent are good.** Of the sheets redrawn beside them two are good and three acceptable.
+- A sixth copy, "two colours", is withdrawn. The script cut the blue pin off all 16 LEDs and left the blue transistor and its enable signal in place, so the copy
+  was a broken circuit and not a smaller one; the owner saw it at once. The drawing showed the circuit as given, and the repair had listed `BLUE` under
+  `open_nets`, but nobody had read that list. A changed copy is now compared with its original, net by net, before it counts.
 - An agent's words are still better: "Antenna matching" against "AE1 KH-5220-A56_U.FL".
 - On the main sheet of the LED controller a plug stands so near the chip that the names `SWIM` and `PWCLK` touch.
 - The keys of a keyboard matrix (`hdev013`) are still cut into groups by their references: a motif that is missing.

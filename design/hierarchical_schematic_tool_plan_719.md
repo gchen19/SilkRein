@@ -29,7 +29,7 @@ the product enforces. *DEV* projects are open for development, *TEST* projects a
 
 | Part | State | What is known |
 |---|---|---|
-| Rule layout, one sheet up to 15 parts | PR #771, open | 150 of 150 dev circuits netlist-exact; 49 % "usable" by the count of #719: 63 % at 3–9 parts, 36 % at 10–15 |
+| Rule layout, one sheet up to 15 parts | PR #771, merged 2026-12-25 | 150 of 150 dev circuits netlist-exact; 49 % "usable" by the count of #719: 63 % at 3–9 parts, 36 % at 10–15 |
 | Search engine, one sheet | on `main` | 15 of 40 larger sheets timed out at 900 s (#719) |
 | Hierarchical build | on `main`, search engine only | 63 parts in 6 min, 114 in 22 min (search cut short); 68 and 160 parts not finished after 40 and 30 min (#741, loaded machine). `sheet_layout="rule"` is ignored without a warning (#766) |
 | Root sheet | boxes; pins and wires only for nets marked `hierarchical` | #153 is mostly solved by PR #179, but still open |
@@ -216,6 +216,7 @@ The owner's notes changed the split of the work between the agent and the tool:
 - **Digital signals between chips are names, not buses or bundles of wire.** Chips that share many of them get a block each.
 - **One part, one symbol** in the whole project.
 - **The tool reports nets that reach nothing**, such as a crystal without a chip. That is a fault of the design, and no layout shows it.
+- **The free rule can make sheets the owner calls good** (2026-12-27, two sheets), after rules written while looking at them. An agent still gives better titles.
 - **Neither division is the default yet.** The notes do not separate the agent's from the free rule's. The free rule leaves more parts in the
   wrong place, which the repair corrects; so the paid division must show its worth again after the repair.
 
@@ -227,7 +228,7 @@ The passes of `tidy.py` patch the drawing from outside. In the product they belo
 |---|---|---|---|---|---|
 | 0 | a failing check for absent parts and sheets; stage A with the prototype | a new issue; #719 | nothing | a project with a sheet removed fails the check; stage A reported | this session; the runs by the #719 session, which holds the data |
 | 1 | ports, supply names and net classes from outside; `clusters` and `net_style` accepted; the power-symbol fault | #766 | PR #771 merged | the four DEV projects reproduce without patches, no refused fault | #366 session |
-| — | stage B | #719 | phase 0 | the faults in the owner's two critiques are repaired (done, accepted by the owner 2026-12-26), and a new look on unused projects accepts the pages (20 drawn on 2026-12-26, 16 right at the first try and all after a repair; the owner's notes on 20 sheets are turned into rules, the second look is open) | owner |
+| — | stage B | #719 | phase 0 | the faults in the owner's two critiques are repaired (done, accepted by the owner 2026-12-26), and a new look on unused projects accepts the pages (20 drawn on 2026-12-26, 16 right at the first try and all after a repair; the owner's notes on 20 sheets are turned into rules; second and third look 2026-12-27: every sheet with a verdict is good or acceptable, also two drawn without an agent) | owner |
 | 2 | block pages, library, CLI, the two tools, the skill | #719, #365, #769 | phase 1 **and stage B passed** | an agent with only the tool descriptions completes the four projects | this session |
 | 3 | `build_project` keeps composed sheets | #766, #768 | phase 2 | compose, then build: sheet files identical, board and schematic names equal | #719 session |
 | — | stage D | #719 | phase 3 | the rule above | — |

@@ -64,4 +64,9 @@ all 20 after a repair: see the README. The owner looked at 20 of their sheets
 sheets, mended since. The other seven got no note. The question they left was whether the rules make the two liked motifs without an agent. For these two circuits they do now, after rules that
 were written while looking at them ("The second look" in the README). An agent's titles still say more.
 
+**The last look (2026-12-27).** Drawn without an agent, the LED sheet and the Wi-Fi sheet are good. The three sheets with the mended spots are good, good and acceptable; two
+more that the new rules changed are acceptable, one of them the agent's Wi-Fi sheet, called good a day before. No fault is open on any of them. So every sheet of the unused projects that
+the owner gave a verdict on is good or acceptable, 13 of 19; the other six got no note. A changed copy shown beside them was a broken circuit, made so by the test
+itself, and is withdrawn (see the README).
+
 **What it cannot show.** One answer for each project, one judge, and circuits that are public.
