@@ -75,6 +75,7 @@
         "apply_antenna_match",
         "check_antenna_proximity",
         "check_rf_coexistence",
+        "compare_antenna_match",
         "design_nfc_coil",
         "find_match_network",
         "frame_antenna_states",
