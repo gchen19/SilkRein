@@ -8,6 +8,7 @@ patch that makes the first switch cover the second, so each caller holds both.
 from __future__ import annotations
 
 import ast
+
 from silkrein.route.autorouter.engines import KRT_FALLBACK_ENV
 from silkrein.route.autorouter.pour_confirm import CONFIRM_ENV
 
