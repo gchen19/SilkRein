@@ -252,6 +252,20 @@ a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
      corners, and the thin one took -17.35 dB to -10.83
      (`design/antenna_gate_corners_717_2026-12-25.md`). No solved corner has failed yet:
      that path is tested on made-up sweeps.
+   - **A board going to production can require its corners (#968).** Off by default: a
+     prototype gets the warning. Put `"enforce_antenna_corners": true` in the spec's
+     `board` block when the order is one where every unit has to work. The build writes it
+     into the project file, so every later gate and `export_fab_package` of that project
+     holds to it; `enforce_corners=True` on the gate does the same for one verdict (a
+     synthesized board has no spec).
+     A corner that fails then makes `passed` false (`refused_on: "antenna"`) and `reasons`
+     names it, its figure, the limit and the miss. A corner that was not run, or whose run
+     gave no verdict, is no pass either (`refused_on: "corners"`: run it, do not retune);
+     with `rules_only=True` or no solver `passed` stays null and a warning says that the
+     corners were required and not run. The option starts no solve: pass `corners=True` and
+     `stackup=<fab profile>`. The export refuses a PASS recorded without corners, checks the
+     recorded antennas when you name none, and makes a missing or stale verdict an error
+     (a chip antenna, `mpn`, excepted). No solve has confirmed any of this: made-up sweeps.
    - **Copper the solve leaves out (#636)** — pads not at 0/90°, an SMD pad
      whose number its part uses again, Bezier curves, text, anything with no net — is
      named in `warnings`. Plated through-hole pads are in the solve since #659. In the

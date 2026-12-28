@@ -30,6 +30,7 @@ from functools import cached_property
 from pathlib import Path
 
 from silkrein.core import ignored_checks
+from silkrein.core.check_waivers import RULE
 from silkrein.core.kicad_files import project_file  # noqa: F401 - design_review takes it from here
 from silkrein.server import design_review as dr
 from silkrein.server import tool_profiles
@@ -345,7 +346,11 @@ def _unlock(name: str, row: dict, facts: _Facts) -> dict:
     no_sheet = ({"file": "the project's .kicad_sch"}
                 if not_compared and facts.review.sch is None else {})
     if weakened := [k for k in _RESTORE if k in row]:
+        first = row[weakened[0]]
+        check = f"{RULE}{next(iter(first))}" if isinstance(first, dict) else first[0]
         return {"input": "; ".join(_RESTORE[k] for k in weakened) + "; then review again",
+                "or_accept_each": {"waivers": {name: [
+                    {"check": check, "by": "<name>", "reason": "<why>"}]}},
                 **no_sheet}
     if no_sheet:
         return no_sheet

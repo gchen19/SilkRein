@@ -36,6 +36,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+from silkrein.core.authoring.antenna_corners import required_by_project
 from silkrein.core.fab_artifact import sha256_file
 from silkrein.core.zone_refill import AREA_TOL_MM2, AREA_TOL_REL
 
@@ -111,6 +112,13 @@ def _region_of(v: dict, keepouts: list[tuple[str, list]]) -> dict:
             "from": parts, "passed": v.get("passed")}
 
 
+def _held(region: dict, v: dict, required: bool) -> dict:
+    """#968: where the project requires the tolerance corners, a PASS that did not hold at
+    all of them is REFUSED, as the antenna check of the same package says."""
+    held = (v.get("corners") or {}).get("passed") is True
+    return {**region, "passed": False} if required and not held else region
+
+
 def antenna_regions(pcb: Path | str) -> dict[str, Any]:
     """The solve region of every FRESH solved verdict recorded beside ``pcb``.
 
@@ -133,6 +141,7 @@ def antenna_regions(pcb: Path | str) -> dict[str, Any]:
         return rec
     sha = sha256_file(pcb) if pcb.is_file() else None
     keepouts: list[tuple[str, list]] | None = None
+    required = required_by_project(pcb)
     for ref, v in sorted(antennas.items()):
         if not isinstance(v, dict):
             continue
@@ -145,7 +154,7 @@ def antenna_regions(pcb: Path | str) -> dict[str, Any]:
         else:
             if keepouts is None:
                 keepouts = _keepout_boxes(pcb)
-            rec["regions"][ref] = _region_of(v, keepouts)
+            rec["regions"][ref] = _held(_region_of(v, keepouts), v, required)
     return rec
 
 

@@ -30,7 +30,9 @@ Read `kicad_mcp/docs/antenna_workflow.md` before the first call. The short form:
    fails is a warning, and `passed` stays the nominal laminate's: read
    `corners.passed` and `warnings` before you call a PASS good for an order.
    Boards within the fab's tolerance would miss the bar, so retune for margin or
-   tell the user. The synthesizer's result is the compact
+   tell the user. For a production order put `enforce_antenna_corners: true` in the
+   spec's `board` block (or pass `enforce_corners=True`): a corner that fails or was
+   not run then refuses the board, in the fab package too. The synthesizer's result is the compact
    view; `full_record` (its first key) is the whole record on disk — read
    that file for sweeps, pattern cuts and the step ledgers, not the result.
 4. One openEMS solve at a time on the box, under

@@ -17,7 +17,8 @@ silk floors (:class:`board_spec.FabProfile` ``min_silk_text_height_mm`` /
 ``min_silk_stroke_mm`` / ``min_silk_clearance_mm``):
 
 1. **shrink** — step the font size down toward the profile's text-height
-   floor (stroke thickness is left untouched; it already sits at the floor).
+   floor (stroke thickness is left untouched: the build already drew it at the
+   profile's minimum, #971).
 2. **reposition** — the place-time pass's radial-ring candidates, but accepted
    against the FINAL geometry obstacle set: every other silk text, all silk
    graphics, mask openings (pad apertures — silk printed over an opening is
@@ -46,6 +47,7 @@ from typing import Optional, Union
 
 from silkrein.core.authoring.board_record import write_text
 from silkrein.core.authoring.board_spec import FabProfile, get_fab_profile
+from silkrein.core.authoring.silk_stroke import min_text_height_mm
 from silkrein.layout.authoring.pcb_writer import (
     _REF_CANDIDATE_OFFSETS,
     _REF_CLEAR_MARGIN_MM,
@@ -295,10 +297,11 @@ def _parse_board(text: str) -> _Board:
 
 def _rungs(profile: FabProfile, base_size: float) -> list[tuple[str, Optional[float]]]:
     """Escalation rungs for a text emitted at ``base_size``: shrink steps down
-    to the profile's text-height floor, then reposition at full size, then
+    to the profile's text-height floor (``min_text_height_mm``: never so small that
+    the profile's stated stroke does not fit), then reposition at full size, then
     reposition at the floor size, then omit. A profile whose floor equals the
     emitted size simply has no shrink rungs — the floor is never crossed."""
-    floor = profile.min_silk_text_height_mm
+    floor = min_text_height_mm(profile)
     sizes: list[float] = []
     s = base_size - _SHRINK_STEP_MM
     while s > floor + 1e-9:
@@ -448,8 +451,8 @@ def resolve_silk_overlaps(
     ``fab_profile`` — a :class:`FabProfile`, a profile key, or ``None`` (the
     generic default). Its silk floors bound the ladder; the shrink rungs never
     go below ``min_silk_text_height_mm`` and the acceptance margin never below
-    ``min_silk_clearance_mm``. Stroke thickness is never modified (the emitted
-    0.15 mm already sits at the profile floor).
+    ``min_silk_clearance_mm``. Stroke thickness is never modified: the build
+    already drew it at the profile's minimum.
     """
     pcb_path = Path(pcb_path)
     profile = (fab_profile if isinstance(fab_profile, FabProfile)

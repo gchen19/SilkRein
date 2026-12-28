@@ -46,7 +46,7 @@ what is stale, and say why a record changed with `record_design_change`.""",
         """Where a legibility defect is: `score_schematic` with lens "eyeball"; repair it \
 with `refine_region` or `move_symbol`.""",
         """What is in the schematic: `describe_schematic`. What is on the board: \
-`board_summary`, `describe_net`.""",
+`board_summary`, `describe_net` (pcb_path).""",
         """Is the placement sound: `check_placement`. Why a route failed: `explain_route`; \
 retry: `patch_route`.""",
         "Impedance: `analyze_impedance_tool`. Supply drop: `analyze_all_power_rails_tool`.",

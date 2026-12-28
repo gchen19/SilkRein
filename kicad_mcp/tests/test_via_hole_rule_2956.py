@@ -116,8 +116,9 @@ def test_hdi_lfbga100_dogbone_passes_drc_and_a_pth_still_fails(tmp_path):
         # a track 0.22 from the PTH's hole (its land is shrunk below)
         + _seg((px + hole_r + gap + w / 2, py - 0.3), (px + hole_r + gap + w / 2, py + 0.3),
                w, "N1")
-        # a via's COPPER 0.22 from the PTH's hole
-        + _via((px - hole_r - gap - 0.15, py), 0.3, 0.15, "N1")
+        # a via's COPPER 0.22 from the PTH's hole; its ring keeps its own hole 0.32 from the
+        # land, since KiCad reports a pair that misses both ways round once or twice
+        + _via((px - hole_r - gap - 0.2, py), 0.4, 0.15, "N1")
         # a via's HOLE 0.22 from a track
         + _via((via_x, via_y), 0.3, 0.15, "N2")
         + _seg((via_x + 0.075 + gap + w / 2, via_y - 0.5),
@@ -138,10 +139,10 @@ def test_hdi_lfbga100_dogbone_passes_drc_and_a_pth_still_fails(tmp_path):
     # the dogbone and the via-hole-to-track pair pass at 0.20 ...
     assert not [e for e in errors if any(i.startswith(("Via [N0]", "Track [N0]", "Via [N2]"))
                                          for i in e["items"])], errors
-    # ... while both PTH-hole cases still fail the board-wide 0.25
+    # ... while both PTH-hole cases fail the rule for a component hole
     track = hit("Track [N1]", "PTH pad 4")
     via = hit("Via [N1]", "PTH pad 4")
     assert track and via, errors
     for e in track + via:
         assert e["actual"] == pytest.approx(gap, abs=2e-4)
-        assert "board setup constraints hole clearance 0.2500 mm" in e["rule"]
+        assert "rule 'pad_hole_to_track' clearance 0.2800 mm" in e["rule"]

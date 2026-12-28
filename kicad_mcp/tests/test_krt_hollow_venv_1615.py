@@ -14,6 +14,7 @@ removed. No real numpy/scipy/shapely is needed.
 """
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -55,12 +56,14 @@ def venv(tmp_path_factory) -> tuple[Path, Path]:
 
 
 def _populate(site: Path, *, hollow: frozenset[str] = frozenset()) -> None:
+    # The venv is shared by the module's tests. Python trusts a .pyc whose source
+    # has the same size and mtime (in whole seconds), so an earlier test's bytecode
+    # could stand in for what this one writes (#1014).
+    for cache in list(site.rglob("__pycache__")):
+        shutil.rmtree(cache)
     for rel, body in _PACKAGES.items():
         f = site / rel
         f.parent.mkdir(parents=True, exist_ok=True)
-        # bytecode is matched by size and whole second: a test in the same second with a
-        # version as long as the last one's would be answered with that one
-        shutil.rmtree(f.parent / "__pycache__", ignore_errors=True)
         top = rel.split("/")[0]
         if top in hollow:
             # the husk: directories (and a compiled-looking module) with no
@@ -69,6 +72,13 @@ def _populate(site: Path, *, hollow: frozenset[str] = frozenset()) -> None:
             f.unlink(missing_ok=True)
         else:
             f.write_text(body)
+
+
+def _set_version(site: Path, name: str, version: str) -> Path:
+    init = site / name / "__init__.py"
+    with init.open("a") as fh:
+        fh.write(f"__version__ = {version!r}\n")
+    return init
 
 
 def _checkout(tmp_path: Path, venv_py: Path) -> KiCadRoutingToolsBackend:
@@ -141,9 +151,8 @@ def test_packages_below_the_checkouts_floors_are_not_available(
     checkout's own, so the same venv may serve one KRT and not another."""
     py, site = venv
     _populate(site)
-    for name, version in (("numpy", numpy), ("shapely", shapely)):
-        with (site / name / "__init__.py").open("a") as fh:
-            fh.write(f"__version__ = {version!r}\n")
+    _set_version(site, "numpy", numpy)
+    _set_version(site, "shapely", shapely)
     krt = _checkout(tmp_path, py)
     if requirements is not None:
         (krt.dir / "requirements.txt").write_text(requirements)
@@ -156,6 +165,25 @@ def test_packages_below_the_checkouts_floors_are_not_available(
     other = _checkout(tmp_path / "other", py)
     (other.dir / "requirements.txt").write_text("numpy>=99\n")
     assert other.available()[0] is (numpy == "unknown")
+
+
+def test_an_earlier_tests_bytecode_is_not_read(venv, tmp_path, monkeypatch):
+    """#1014: 1.8.5 then 1.8.0, same size and same mtime, read as 1.8.5 twice."""
+    # either variable, set in the caller's shell, would hide the stale .pyc
+    monkeypatch.delenv("PYTHONDONTWRITEBYTECODE", raising=False)
+    monkeypatch.delenv("PYTHONPYCACHEPREFIX", raising=False)
+    py, site = venv
+    for version in ("1.8.5", "1.8.0"):
+        _populate(site)
+        init = _set_version(site, "shapely", version)
+        os.utime(init, (1_700_000_000, 1_700_000_000))
+        krt = _checkout(tmp_path / version, py)
+        (krt.dir / "requirements.txt").write_text("shapely>=2.0\n")
+        ok, why = krt.available()
+        assert ok is False and f"shapely {version} (needs 2.0)" in why, why
+        assert list(init.parent.glob("__pycache__/__init__.*.pyc")), (
+            "the probe wrote no bytecode, so this test shows nothing")
+        r._KRT_DEPS_CACHE.clear()
 
 
 def test_probe_result_is_cached_per_interpreter(venv, monkeypatch):

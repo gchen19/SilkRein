@@ -286,16 +286,10 @@ def score_schematic(
     scorer's bare defaults, the frame the lever selector, ``refine_region``'s
     accept gate and the corpus floors measure on. ``"eyeball"`` is the
     ``corpus_render.diagnose`` frame — every opt-in detector ON plus the
-    faithful pin-text model — the frame the demo-regen canary ratchets and the
-    eval grader scores, i.e. what a human reviewer looking at the RENDER flags.
-    Measured on pic_programmer for the SAME file: production (0, 1, 86, 28) vs
-    eyeball (0, 9, 38, 42) — 77 of the 86 production SOFTs are pin-text
-    keepouts with no glyph under them, and 8 of the 9 eyeball HARDs
-    (``label_inside_body``, ``label_over_pin_text``, ``label_over_label``) are
-    invisible to the production frame. **Use ``lens="eyeball"`` when the
-    question is "does this look right"; use the default when driving
-    ``refine_region`` or comparing against a recorded floor.** The report
-    carries ``lens`` so a number can always be traced to its frame.
+    faithful pin-text model — the eval grader's frame, what a human reviewer
+    looking at the RENDER flags. Use ``lens="eyeball"`` when the question is
+    "does this look right"; use the default when driving ``refine_region`` or
+    comparing against a recorded floor. The report names its lens.
 
     ERC tells you the circuit is electrically connected; this tells you whether it
     is *readable*. Returns a tiered boundary report: a ``summary`` /\u200b ``lex`` count
@@ -305,7 +299,8 @@ def score_schematic(
     a human ``description``, and ``items_named`` resolving the colliding elements to
     their refs (``R1``, ``C2``, ``GND``). Tiers: LETHAL = electrically wrong,
     HARD = visually catastrophic but ERC-clean, SOFT = degraded readability,
-    COSMETIC = sub-threshold.
+    COSMETIC = sub-threshold. On a sheet the drafting rules drew (``sheet_layout``),
+    a plain crossing of two wires is SOFT; ``refine_region`` still counts it LETHAL.
 
     Use ``lex`` as a progress signal: a change improves legibility iff its ``lex``
     is lexicographically smaller **within one lens**. Pair with
@@ -847,7 +842,7 @@ def build_project(
 
     ``lethal_visual_short`` — ``{overlay, crossing, total, items}``: a power glyph /
     stub / wire over foreign-net geometry, or two different-net wires crossing without
-    a junction (a human reads a connection ERC never makes). FLAGGED by default;
+    a junction. FLAGGED by default; ``plain_crossings``: on a rule-drawn sheet, no defect;
     ``strict_visual_short=True`` REFUSES.
 
     ``lethal_wire_on_body`` — ``{wire_through_body, wire_on_body, cross, total,

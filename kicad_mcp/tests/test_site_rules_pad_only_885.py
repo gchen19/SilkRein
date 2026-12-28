@@ -110,11 +110,11 @@ def _errors(pcb: Path) -> Counter:
 # --- what is read from the file ------------------------------------------------------
 
 @pytest.mark.parametrize("profile, hole_to_hole, beside_pad", [
-    ("jlcpcb_2layer", 0.5, 0.28), ("jlcpcb_4layer", 0.5, 0.28), (HDI, 0.25, 0.25)])
+    ("jlcpcb_2layer", 0.5, 0.28), ("jlcpcb_4layer", 0.5, 0.28), (HDI, 0.25, 0.28)])
 def test_a_pad_only_rule_is_no_floor_for_every_via(tmp_path, profile, hole_to_hole, beside_pad):
     pcb = _board(tmp_path / "b.kicad_pcb", profile, [])
     text = _dru(pcb).read_text()
-    assert (PITCH_RULE if profile == HDI else TRACK_RULE).find(text)
+    assert TRACK_RULE.find(text) and bool(PITCH_RULE.find(text)) is (profile == HDI)
     rules = read_site_rules(pcb)
     assert (rules.hole_to_hole_mm, rules.hole_clearance_mm) == (hole_to_hole, 0.25)
     assert (rules.hole_clearance(False), rules.hole_clearance(True)) == (0.25, beside_pad)

@@ -169,7 +169,7 @@ def _assert_verdict(errors, gap):
     assert pth, errors
     for e in pth:
         assert e["actual"] == pytest.approx(gap, abs=2e-4)
-        assert "board setup constraints hole clearance 0.2500 mm" in e["rule"]
+        assert "rule 'pad_hole_to_track' clearance 0.2800 mm" in e["rule"]
 
 
 @pytest.mark.skipif(not _stock(), reason="KiCad stock libraries / kicad-cli not installed")

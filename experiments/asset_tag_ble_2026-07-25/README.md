@@ -133,6 +133,13 @@ rule so `kicad-cli pcb drc` enforces it. It provably works: the build log shows
 **3 stitching vias pruned** from the antenna region, and DRC flagged
 `items_not_allowed` against the rule before those vias were removed.
 
+**The committed `tag_pcb_antenna` keep-out was changed on 2026-12-27 (#898).** KiCad
+10.0.4 and later hold the zone's own flags against every net, the antenna feed included.
+The `.kicad_dru` rule is now the one today's build writes (`ko_ANTENNA_KEEPOUT`, same
+nets), and the zone's track and via flags are open, so that the rule alone bars the other
+nets. Pour is still barred by the zone. `antenna_keepout.py` and the recorded `drc.json`
+files are left as they were in July.
+
 The coin cell is on the **back** and deliberately pushed right, clear of the
 antenna near-field — battery metal behind a PCB antenna detunes and blinds it.
 
