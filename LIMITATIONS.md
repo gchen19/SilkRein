@@ -2179,6 +2179,12 @@ router reported back.
   kept, so a round can be worse; `best` names the board to use.
 - **A hard keep-out binds Freerouting, not the KRT finish after it.** `intent_ignored`
   says so whenever that finish ran; look at what it laid there.
+- **A net order switches KRT's plan of all nets off.** KRT 0.25.1+ plans all nets together
+  before it routes any, and the plan weighs no net order: with it on, a reversed order
+  laid the same copper (#980). So a run with a `net_order`, or class priorities, runs
+  without the plan (`KICAD_PLAN_TOGETHER=0`) and gets less out of KRT than one without.
+  How much was not measured. A soft-cost region or a corridor does not switch it off:
+  the plan prices them (#1023).
 - **A round compares only while the original board and its rules stand still.** An edit ends
   the loop (`input_changed`). A project KiCad merely saved is not an edit.
 

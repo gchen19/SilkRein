@@ -42,7 +42,7 @@ def _sets(node: ast.AST) -> dict:
 
 def _rescue_off_sites(files=None) -> list[tuple[str, int, set[str]]]:
     """Each place in the product tree that sets the rescue to ``"0"``, with the names
-    set there. An item assignment counts with the others of its function."""
+    set to ``"0"`` there. An item assignment counts with the others of its function."""
     found = []
     for path in files or sorted(product_files().values()):
         tree = ast.parse(path.read_text())
@@ -51,12 +51,12 @@ def _rescue_off_sites(files=None) -> list[tuple[str, int, set[str]]]:
             pairs = _sets(node)
             if pairs.get("KICAD_NET_RESCUE") != "0":
                 continue
-            keys = set(pairs)
+            keys = {k for k, v in pairs.items() if v == "0"}
             if isinstance(node, ast.Assign):        # its neighbours in the same function
                 inner = min((s for s in scopes if node in ast.walk(s)),
                             key=lambda s: sum(1 for _ in ast.walk(s)))
                 keys |= {k for n in ast.walk(inner) if isinstance(n, ast.Assign)
-                         for k in _sets(n)}
+                         for k, v in _sets(n).items() if v == "0"}
             found.append((path.name, node.lineno, keys))
     return found
 
@@ -67,10 +67,11 @@ def test_the_scan_sees_each_way_to_switch_the_rescue_off(tmp_path):
         'A = {"KICAD_NET_RESCUE": "0"}\n'
         'def f(env):\n    env["KICAD_NET_RESCUE"] = "0"\n'
         'def g(env):\n    env["KICAD_NET_RESCUE"] = "0"\n    env["KICAD_PLAN_TOGETHER"] = "0"\n'
-        'B = dict(X, KICAD_NET_RESCUE="0", KICAD_PLAN_TOGETHER="0")\n')
+        'B = dict(X, KICAD_NET_RESCUE="0", KICAD_PLAN_TOGETHER="0")\n'
+        'C = {"KICAD_NET_RESCUE": "0", "KICAD_PLAN_TOGETHER": "1"}\n')
     alone = [line for _n, line, keys in _rescue_off_sites([sample])
              if "KICAD_PLAN_TOGETHER" not in keys]
-    assert alone == [1, 3]
+    assert alone == [1, 3, 8]          # 8: the plan is named, and left on
 
 
 def test_no_caller_in_any_package_switches_the_rescue_off_alone():
