@@ -124,9 +124,12 @@ def _pinmux(r: dr.Review) -> dict:
     if not count["mcus_checked"]:
         return dr._na("no pin-function data for "
                       + ", ".join(str(m.get("ref")) for m in got["unchecked"]))
+    if got["verdict"] == "not_assessed":
+        return dr._na(got["reason"])
     out = dr._row(len(got["violations"]),
                   [{k: v.get(k) for k in ("ref", "pin", "net", "kind")}
-                   for v in got["violations"]], mcus=count["mcus_checked"])
+                   for v in got["violations"]], mcus=count["mcus_checked"],
+                  pins_checked=count["pins_checked"], not_named=count["not_named"])
     if got["verdict"] == "incomplete":
         left = ((count["undetermined"], "pin(s) undetermined"),
                 (count["mcus_unchecked"], "MCU(s) without pin-function data"))
