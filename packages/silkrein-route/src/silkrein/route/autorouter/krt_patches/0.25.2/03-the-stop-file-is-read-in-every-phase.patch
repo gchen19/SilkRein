@@ -1,28 +1,27 @@
 The stop file is read in every phase
 
 0.25.2 reads KICAD_STOP_FILE only in the single-ended loop. SilkRein uses it to
-get a finished board out of a run at its time limit. The plan of all nets,
-Phase 3, rip-up cascades, rescues, the plane finalize and the laps now read it
-too, and a stop still lays the routes of a finished plan.
+get a finished board out of a run at its time limit. The joint plan, Phase 3,
+rip-up cascades, rescues, the plane finalize and the laps now read it too. A
+stopped plan lays the routes it has, each held to its own clearance.
 Was SR-2566 and SR-2732 in the fork.
 
 ---
 diff --git a/py_router/checkpoint_stop.py b/py_router/checkpoint_stop.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..0e9d347bdb3041eafb7dac85d70bf214f92e8105
+index 0000000000000000000000000000000000000000..bbad2f382a253ce881acf7badfa6b00cd3c0b390
 --- /dev/null
 +++ b/py_router/checkpoint_stop.py
-@@ -0,0 +1,65 @@
+@@ -0,0 +1,48 @@
 +"""KICAD_STOP_FILE past the single-ended loop (SR-2566).
 +
 +The stop file is the checkpoint abort: once it exists the run skips every
 +remaining routing pass and WRITES the board as it stands. The single-ended
-+loop polls it between nets. The functions here carry it to the plan of all nets
-+before that loop and to the passes after it, so a caller whose time runs out in
-+the multi-point taps or a rescue gets the routed copper instead of having to
-+kill the run before its write.
++loop polls it between nets. The two functions carry it to the passes after that loop,
++so a caller whose time runs out in the multi-point taps or a rescue gets the
++routed copper instead of having to kill the run before its write.
 +
-+They read env_knobs.STOP_FILE when called; without a stop file nothing
++Both read env_knobs.STOP_FILE when called; without a stop file nothing
 +changes. A module of its own because route.py is `__main__` on the CLI and
 +`route` to the plane tools (see route_summary.SUMMARY_SINK)."""
 +import os
@@ -62,78 +61,128 @@ index 0000000000000000000000000000000000000000..0e9d347bdb3041eafb7dac85d70bf214
 +    def _check():
 +        return bool(cancel_check and cancel_check()) or os.path.exists(stop_file)
 +    return _check
-+
-+
-+def plan_unless_stopped(plan, config, cancel_check) -> None:
-+    """The plan of all nets together (plan_together.plan_run), which runs before
-+    the single-ended loop reads the stop file for the first time. A stop ends
-+    the plan and keeps none of it: the run goes on to that loop, which then
-+    routes no net, and to the write. The caller's own cancel still ends the run."""
-+    from routing_exceptions import RoutingCancelled
-+    try:
-+        plan(stop_aware_cancel(cancel_check))
-+    except RoutingCancelled:
-+        if cancel_check and cancel_check():
-+            raise
-+        for made in ('_planned_routes', '_planned_parts', '_planned_taps', '_plan_boxed'):
-+            setattr(config, made, None)
-+        late_checkpoint_stop(False, "the plan of all nets was made")
 diff --git a/py_router/net_rescue.py b/py_router/net_rescue.py
-index d5f202df23fb6feb434782ce0da970d622970fe2..13da86985b9911696c8e9a8abc62d9d34ab05984 100644
+index d5f202df23fb6feb434782ce0da970d622970fe2..07c4855fb45a0923f7d9b01f3331df46dda5b8f0 100644
 --- a/py_router/net_rescue.py
 +++ b/py_router/net_rescue.py
-@@ -2006,7 +2006,7 @@ def _pour_nets_reached(pcb_data, net_id, segments, vias):
-     return sorted(out)
+@@ -67,6 +67,7 @@ from geometry_utils import UnionFind
+ from routing_state import record_net_event
+ from terminal_colors import RED, GREEN, YELLOW, RESET
+ from keep_away import stamp_keep_away   # #1146
++from checkpoint_stop import stop_aware_cancel
+ from progress_stages import tick, ticking
  
  
--def route_boxed_first(pcb_data, config, net_ids, net_clearances=None, keep=None, scope=None):
-+def route_boxed_first(pcb_data, config, net_ids, net_clearances=None, keep=None, scope=None, cancel_check=None):
-     """THE NETS A RUN'S PLAN LEAVES WITH NO ROUTE OF THEIR OWN (plan_together's `boxed`: no way from their pads on the
-     plan's map; `shared`: a way only over ground a kept route takes; `close` and `keepout`: a way found and not kept
-     as drawn -- which may be one the run's search cannot take, the plan reading a via at its exact reach), each
-@@ -2032,7 +2032,9 @@ def route_boxed_first(pcb_data, config, net_ids, net_clearances=None, keep=None,
-     search joins on the board without that copper and not with it, has its join held on the board, and the nets
-     are asked again (at most plan_together's CUT_PASSES times). A net every gap of which is joined is returned: the
+@@ -1267,7 +1268,10 @@ def _attempt_edge(pcb_data, net_id, gap, config, net_clearances,
+     else:
+         rungs = _rescue_rungs(config, fine_grid, pcb_data, net_id, keep_width=fit_gap)
+     searched = None     # the last rung whose search ran and kept nothing
++    halt = stop_aware_cancel(None)
+     for cfg in ticking(rungs):
++        if halt and halt():
++            break       # (the stop file: no further rung)
+         if searched is not None and _repeats_search(searched, cfg, window, net_id):
+             continue    # (it would search the same graph to the same answer)
+         # Rung 0 keeps the run's exact clearance semantics (incl. per-netclass
+@@ -2034,7 +2038,8 @@ def route_boxed_first(pcb_data, config, net_ids, net_clearances=None, keep=None,
      loop lays it first with the plan's routes, and no later net of the run rips it. A net left open is the run's
--    search's, as before."""
-+    search's, as before. Once `cancel_check` says so no further net is asked; those joined by then are returned
-+    (SR-2566)."""
-+    stopped = cancel_check or (lambda: False)
+     search's, as before."""
      keep = dict(keep or {})
-     if not net_ids:
+-    if not net_ids:
++    halt = stop_aware_cancel(None) or (lambda: False)      # (the stop file: no further net is asked)
++    if not net_ids or halt():
          return {}
-@@ -2109,6 +2111,8 @@ def route_boxed_first(pcb_data, config, net_ids, net_clearances=None, keep=None,
-         """one turn over `ask` on the board as it stands -> (got {net: edges}, open [nets left open]); the board as it was after"""
-         got = {}
-         for net_id in ticking(ask):
-+            if stopped():
-+                break
-             e = _join(net_id, run_grid=True) or _join(net_id) if net_id in pcb_data.nets else None
-             if e:
-                 got[net_id] = e
-@@ -2142,6 +2146,8 @@ def route_boxed_first(pcb_data, config, net_ids, net_clearances=None, keep=None,
+     from plan_together import JOIN_MM, CUT_PASSES
+     t0 = time.time()
+@@ -2069,7 +2074,7 @@ def route_boxed_first(pcb_data, config, net_ids, net_clearances=None, keep=None,
+         # (each part but the main one joined once, and each asked once in vain: a net is joined here whole or not
+         # at all, so its tries are its own count of parts)
+         tries = 2 * (num - 1)
+-        while attempts < tries and num > 1:
++        while attempts < tries and num > 1 and not halt():
+             main = _main_component(comp_pads)
+             gaps = []
+             for cid, pts in comp_points.items():
+@@ -2142,6 +2147,8 @@ def route_boxed_first(pcb_data, config, net_ids, net_clearances=None, keep=None,
                            if nid and nid not in mine and (scope is None or nid in scope)
                            and len(ps) > 1 and any(_near(p) for p in ps))
              for nid in ticking(nets):
-+                if stopped():
++                if halt():
 +                    break
                  num, cp, cpads = _net_component_info(pcb_data, nid)
                  if num <= 1:
                      continue
-@@ -2193,11 +2199,11 @@ def route_boxed_first(pcb_data, config, net_ids, net_clearances=None, keep=None,
+@@ -2183,7 +2190,7 @@ def route_boxed_first(pcb_data, config, net_ids, net_clearances=None, keep=None,
+     reserved, best, turn, ask = [], None, 0, list(net_ids)
+     try:
+         for _pass in range(CUT_PASSES + 1):
+-            seen, best = set(), None
++            seen, was, best = set(), best, None
+             while tuple(ask) not in seen:
+                 seen.add(tuple(ask))
+                 turn += 1
+@@ -2193,11 +2200,15 @@ def route_boxed_first(pcb_data, config, net_ids, net_clearances=None, keep=None,
                  better = best is None or len(open_) < len(best[1])
                  if better:
                      best = (got, open_, ask)
 -                if not open_ or not better:
-+                if not open_ or not better or stopped():
++                if not open_ or not better or halt():
                      break
                  ask = open_ + [n for n in ask if n in got]
++            if halt():
++                if was and len(was[0]) > len(best[0]):
++                    best = was
++                break
              cut = _cut_joins(best[0]) if _pass < CUT_PASSES else []
 -            if not cut:
-+            if not cut or stopped():
++            if not cut or halt():
                  break
              reserved += cut
              # (asked again from the order the best turn had)
+@@ -2439,7 +2450,8 @@ def _replan(pcb_data, config, nets, net_clearances, taps=()):
+                   tap_pads={(ref, num) for ref, _dot, num in pads})
+     base = PT.plan_base(pcb_data, config, list(nets) + poured, net_clearances)
+     small, small_ = PT.plan_small(pcb_data, config, list(nets) + poured, net_clearances)
+-    routes, rep = PT.plan_routes(pcb_data, config, list(nets), base, rounds=PT.ROUNDS, small=small, **kw)
++    routes, rep = PT.plan_routes(pcb_data, config, list(nets), base, rounds=PT.ROUNDS, small=small,
++                                 stop=stop_aware_cancel(None), **kw)
+     small = (*small_, rep['small']) if small_ else None
+     asked = {t['tap'] for t in taps}
+     joints = PT._idle_joints(pcb_data, config, small)
+@@ -2492,12 +2504,13 @@ def _give_way_net(state, net_id, net_clearances, planned, taps=(), fine=False):
+         pcb_data.vias[:] = vias0
+         _bump()
+ 
++    halt = stop_aware_cancel(None) or (lambda: False)      # (the stop file: the board as it was, unless all is done)
+     cap = max(1, config.max_rip_up_count)
+     m = defaults.RESCUE_EXCHANGE_WINDOW
+     moved, before, gone, ways, failed = [], {}, set(), [], set()
+     num0, comp_points, comp_pads = _net_component_info(pcb_data, net_id)
+     num, tries = num0, _gap_tries(num0)
+-    while num > 1 and tries > 0:
++    while num > 1 and tries > 0 and not halt():
+         tries -= 1
+         main = _main_component(comp_pads)
+         gaps = []
+@@ -2574,6 +2587,9 @@ def _give_way_net(state, net_id, net_clearances, planned, taps=(), fine=False):
+             continue
+         num = n2
+         ways.append(result)
++    if halt():
++        _restore()
++        return None, [], [], 'the stop file ended it'
+     if num > 1:
+         _restore()
+         return None, [], [], (f"{len(ways)} of its gaps had a way, {num} part(s) left: not joined whole" if ways
+@@ -2585,7 +2601,7 @@ def _give_way_net(state, net_id, net_clearances, planned, taps=(), fine=False):
+             taps=[taps[k] for tap, k in moved if tap])
+     rejoined, ok = [], True
+     for n in sorted(before):
+-        if _net_component_info(pcb_data, n)[0] > before[n]:
++        if _net_component_info(pcb_data, n)[0] > before[n] and not halt():
+             _rejoin_parts(pcb_data, n, config, net_clearances, before[n], used_out=rejoined)
+         if _net_component_info(pcb_data, n)[0] > before[n]:
+             ok = False
 diff --git a/py_router/phase3_routing.py b/py_router/phase3_routing.py
 index dc3d97955882a85b38f337cc08e76e73660a1119..e9b562aea8d48553dcde18e76333bbe52940a3bd 100644
 --- a/py_router/phase3_routing.py
@@ -300,21 +349,201 @@ index dc3d97955882a85b38f337cc08e76e73660a1119..e9b562aea8d48553dcde18e76333bbe5
                          all_blocked_cells = []
                          for edge_key, entry in failed_edge_blocking.items():
                              all_blocked_cells.extend(entry[0])
+diff --git a/py_router/plan_together.py b/py_router/plan_together.py
+index c1898100a7ebbfb26035b566bf6111dbd7f72bb7..85686a4fe74183a9f3e1d19f69f3849f780c8389 100644
+--- a/py_router/plan_together.py
++++ b/py_router/plan_together.py
+@@ -192,6 +192,7 @@ import types
+ import numpy as np
+ 
+ import env_knobs
++from checkpoint_stop import stop_aware_cancel
+ from progress_stages import loops, tick, ticking, upto
+ 
+ SQ2 = math.sqrt(2.0)
+@@ -650,12 +651,14 @@ def _ground_of(config, size, drill):
+ 
+ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None, dbg=None, soft=None,
+                 start_reach=None, whole=None, exits=0.0, taps=None, cut=None, tap_pads=(),
+-                joins=(), verdict=False, small=None, progress=None):
++                joins=(), verdict=False, small=None, progress=None, stop=None):
+     """Whole routes for the nets `net_ids` of `pcb`, found together (the module's text), on the base obstacle map
+     `base` (built without those nets), at the run's sizes, layers, layer costs and via cost (`config`).
+ 
+     `small`: (a via's size, the base map made with it) for what has no way with the run's own, or None. `progress`: the
+-    run's progress_callback, told which route is found; a cancelled run ends there.
++    run's progress_callback, told which route is found; a cancelled run ends there. `stop`: a function that is true once
++    the run's stop file is there (checkpoint_stop.stop_aware_cancel): no further route is looked for then, and of those
++    found what can stand together is kept, as at the last round.
+ 
+     -> (routes {net id: [(way [(gx, gy, layer index), ...], the points of the net's copper the way begins at and
+     arrives at), ...]} -- a net's legs, on the router's grid, a change of layer two points at one place --, report: nets,
+@@ -670,6 +673,7 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+     t0 = time.time()
+     paint = functools.partial(_paint, holes=getattr(config, 'hole_rules', None))
+     log = log or (lambda *_a: None)
++    halt = stop or (lambda: False)
+     layers = list(config.layers)
+     nL = len(layers)
+     h = config.grid_step
+@@ -2039,7 +2043,7 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+             low = floor
+         for it in range(rounds):
+             todo = list(first) if it == 0 else [s for s in pool if s['path'] and shared(s)]
+-            if not todo:
++            if not todo or halt():
+                 break
+             if it - low_at >= (STALL if floor is None else STALL_LATE):
+                 # (A PASS THAT HAS STALLED: STALL rounds with no fewer routes on shared ground than the fewest before.
+@@ -2049,6 +2053,8 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+                 break
+             rep['rounds'] += 1
+             for k, s in enumerate(todo):
++                if halt():
++                    break
+                 tell(k + 1, len(todo), f"Planning the nets together, round {rep['rounds']}")
+                 hold = clear_legs(s) if it and s['path'] and len(s['tparts']) > 1 else ()
+                 stamp(s, -1)
+@@ -2130,6 +2136,23 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+         as it reaches. ONE THAT HAS HAD ITS TURNS and has no way yet but over another's ground is left, a supply's sooner
+         than a signal's -- two pads of a part, neither with a way beside the other's at this grid, lifted one another five
+         hundred times --, and asked once more for free ground when the others are settled."""
++        def stays(s):
++            """(a stop: a route that waits is not asked for any more) a supply's found alone is laid, and a via found again
++            stands where it stood; what can stay is keep's to say"""
++            if s['path']:
++                return
++            if s.get('first'):
++                s['path'] = s.pop('first')
++            elif s.get('old'):
++                path, s['tap'] = s.pop('old')
++                ready(s)
++                s['path'], s['full'] = path, True
++            if s['path']:
++                stamp(s, +1)
++        if halt():
++            for s in asked:
++                stays(s)
++            return
+         if not in_turn[0]:
+             for s in starts:
+                 if s['path']:
+@@ -2146,7 +2169,7 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+                 s['path'], s['full'] = None, False
+         while True:
+             on = [(yields(s), len(foes_of(s)), s) for s in starts if s['path'] and shared(s)]
+-            if not on:
++            if not on or halt():
+                 break
+             _y, _n, s = max(on, key=lambda t: (t[0], t[1], len(t[2]['path'])))
+             take_up(s)
+@@ -2174,6 +2197,9 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+                 stamp(s, +1)
+             return bool(s['path'])
+         while any(qs):
++            if halt():
++                stays((qs[0] or qs[1]).popleft())
++                continue
+             tell(len(starts) - len(qs[0]) - len(qs[1]) + 1, len(starts), 'Planning the nets together, placing the last')
+             s = (qs[0] or qs[1]).popleft()
+             out.discard(id(s))
+@@ -2212,6 +2238,8 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+             if n % 50 == 0:
+                 log(f'  plan placing {n}: {len(qs[0])} + {len(qs[1])} wait, {len(left)} left, {time.time() - t0:.1f} s')
+         for s in left:
++            if halt():
++                break
+             had = s['path']
+             s['waits'] = not ask(s, WALL) or bool(foes_of(s)) or not s['full']
+             if s['path'] and foes_of(s):
+@@ -2255,6 +2283,8 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+         moved = []
+         for of_width in (False, True):
+             for s in ticking(starts):
++                if halt():
++                    break
+                 if not s['path'] or not s['full'] or (s['nid'] in wide) != of_width or shared(s):
+                     continue
+                 stamp(s, -1)
+@@ -2291,7 +2321,7 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+         The routes not kept are left off the tables (standing asks without that)."""
+         for s in starts:
+             if not s['path']:
+-                (rep['taps']['left'] if s.get('tap') else rep['shared'] if s.get('waits') else rep['boxed']).append(s['name'])
++                (rep['taps']['left'] if s.get('tap') else rep['shared'] if s.get('waits') or halt() else rep['boxed']).append(s['name'])
+                 # (a supply pad with NO PLACE FOR A VIA AT ALL is named apart from the pads left for another reason
+                 # -- its via on a route's ground, too close as drawn: it is to the pads what `boxed` is to the nets)
+                 if s.get('tap') and not s.get('waits') and s['name'] not in rep['taps']['boxed']:
+@@ -2522,7 +2552,7 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+         # (...BUT A SUPPLY'S IS FOUND BEFORE ANY OTHER, as if alone, and holds its room from then on: at its turn the legs
+         # that still have it stand, and the rest is found again)
+         for s in trees if ROOM_A is not None else ():
+-            if s['nid'] in wide:
++            if s['nid'] in wide and not halt():
+                 s['first'] = search(s, 0.0)
+                 if s['first']:
+                     s['room'] = room_of(s, s['first'])
+@@ -2543,6 +2573,8 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+     own_way = []
+     rep['taps'].update(passes=[], late=[])
+     for lap in range(CUT_PASSES + 1 if cut is not None and tap_pieces else 0):
++        if halt():
++            break
+         # (the routes judged are those that will be laid: a net's route, whole or as far as it reaches)
+         full = [s for s in starts if s['path'] and (s['full'] or not s.get('tap'))]
+         found, where, sure0 = cut({s['nid']: legs_of(s, s['path']) for s in full if not s.get('tap')},
+@@ -2563,6 +2595,8 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+             if lay and on(sure0) and not on(where):
+                 again.append((s, [(lidx[L], w_) for L, w_ in where.get(s['nid']) or () if lidx.get(L) in lay]))
+         for nid, cpads in found:
++            if halt():
++                break
+             zl, pieces, via_at = tap_pieces.get(nid) or ((), (), ())
+             pcs = [pc for pc in pieces if any(q is c for q in pc[0] for c in cpads)]
+             if not pcs:
+@@ -3230,6 +3264,9 @@ def plan_run(pcb_data, config, net_ids, net_clearances=None, tap_ids=(), progres
+     clearances, its guarded pours). A run cancelled meanwhile (`cancel_check`) ends there."""
+     if not env_knobs.PLAN_TOGETHER or not net_ids:
+         return
++    stop = stop_aware_cancel(None)      # (the run's stop file alone: a cancel ends the run where `progress` is told)
++    if stop and stop():
++        return
+     t0 = time.time()
+     progress = loops(progress, cancel_check)
+     if progress:
+@@ -3270,7 +3307,7 @@ def plan_run(pcb_data, config, net_ids, net_clearances=None, tap_ids=(), progres
+                               cut=cut_judge(pcb_data, config, taps) if taps else None,
+                               tap_pads=_named_pads() if taps else (),
+                               joins=short_joins(pcb_data, config, {nid for _n, nid in net_ids} - set(ids) - poured),
+-                              small=small, progress=progress,
++                              small=small, progress=progress, stop=stop,
+                               verdict=bool(env_knobs.PLAN_ONLY and env_knobs.PLAN_BOXED_ONLY))
+     if env_knobs.PLAN_WHOLE and rep['boxed'] and not env_knobs.PLAN_ONLY:
+         # (a run that counts only with every net joined: one with no way at any size of the run ends it here)
+@@ -3343,6 +3380,9 @@ def plan_run(pcb_data, config, net_ids, net_clearances=None, tap_ids=(), progres
+                             ('too close as drawn, to a route kept or its own vias to one another', rep['close']),
+                             ('inside a keep-out that binds the net, as drawn', rep['keepout'])) if v]
+     part = rep['part']
++    if stop and stop():
++        print(f"Plan: ended by the stop file after {time.time() - t0:.1f} s; the nets it has no route for were not all "
++              f"asked", flush=True)
+     print(f"Plan: {rep['planned']} of {rep['nets']} net(s) routed by a plan made of them together "
+           f"({rep['rounds']} round(s), {rep['vias']} via(s), {time.time() - t0:.1f} s)"
+           + (f"; {len(part)} laid as far as its route reaches, the search's to finish "
 diff --git a/py_router/route.py b/py_router/route.py
-index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a425bf4137c 100644
+index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..5548b227470955113150497dc4791b7225471d88 100644
 --- a/py_router/route.py
 +++ b/py_router/route.py
-@@ -386,6 +386,9 @@ def _empty_results_data() -> dict:
+@@ -386,6 +386,8 @@ def _empty_results_data() -> dict:
  # happened to scrape. The lists LIVE in route_summary (#1069): this file is
  # `__main__` on the CLI while repair_planes imports it as `route`, and a sink
  # defined here was two sinks. Aliases only; mutate in place, never rebind.
 +from checkpoint_stop import (IN_FINALIZE as _IN_FINALIZE,           # noqa: E402
-+                             late_checkpoint_stop, plan_unless_stopped,
-+                             stop_aware_cancel)
++                             late_checkpoint_stop, stop_aware_cancel)
  from route_summary import (SUMMARY_SINK as _SUMMARY_SINK,          # noqa: E402
                             RECONCILE_RAISED as _RECONCILE_RAISED,
                             FINAL_REGRADE as _FINAL_REGRADE,
-@@ -404,6 +407,7 @@ _PLANE_FINALIZE_DEPTH = 0
+@@ -404,6 +406,7 @@ _PLANE_FINALIZE_DEPTH = 0
  def _finalize_depth(delta: int) -> None:
      global _PLANE_FINALIZE_DEPTH
      _PLANE_FINALIZE_DEPTH = max(0, _PLANE_FINALIZE_DEPTH + delta)
@@ -322,38 +551,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
  
  
  def _plane_finalize_active() -> bool:
-@@ -5617,8 +5621,10 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
-     # run's own. Top-level runs only: a lap routes what the run left, on the board the plan's routes already stand on.
-     if final_reconcile and env_knobs.PLAN_TOGETHER:
-         from plan_together import plan_run
--        plan_run(pcb_data, config, single_ended_nets, net_clearances=net_clearances,
--                 tap_ids=list(all_net_ids_to_route), progress=progress_callback, cancel_check=cancel_check)
-+        plan_unless_stopped(lambda _cancel: plan_run(
-+            pcb_data, config, single_ended_nets, net_clearances=net_clearances,
-+            tap_ids=list(all_net_ids_to_route), progress=progress_callback, cancel_check=_cancel),
-+            config, cancel_check)
-         # The supply pads' vias the plan found with the routes are this run's copper outside any
-         # net's result, as a stub's layer-swap via is: laid on the board now -- before the run's maps and its record
-         # of the input's copper, so every map holds them and no sync takes them off -- and shipped through the same
-@@ -5655,14 +5661,15 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
-         # sizes NOW, among the plan's routes, before any route is laid (net_rescue.route_boxed_first); each it joins
-         # is laid with the plan's routes.
-         _boxed_pt = getattr(config, '_plan_boxed', None) or ()
--        if _boxed_pt:
-+        if _boxed_pt and not late_checkpoint_stop(False, "the finer grid for the nets the plan has no way for"):
-             from net_rescue import route_boxed_first
-             upto(progress_callback, 0.60)
-             if progress_callback:
-                 progress_callback(0, 0, "Asking a finer grid for the nets the plan has no way for...")
-             config._planned_routes = {**(getattr(config, '_planned_routes', None) or {}), **route_boxed_first(
-                 pcb_data, config, list(_boxed_pt), net_clearances=net_clearances,
--                keep=getattr(config, '_planned_routes', None) or {}, scope=all_net_ids_to_route)}
-+                keep=getattr(config, '_planned_routes', None) or {}, scope=all_net_ids_to_route,
-+                cancel_check=stop_aware_cancel(cancel_check))}
-     # ...and the out-of-scope zone nets it left crossable (a routed net has a
-     # pad inside their pour), whose connectivity the end of the run grades
-     # again on the shipped copper. Outermost run only.
-@@ -6048,12 +6055,18 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6048,12 +6051,18 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      if _ckpt_stop:
          print("Checkpoint stop: skipping reroute/length-match/Phase 3/rescue/"
                "cleanup/reconciliation; writing the board as-is")
@@ -373,7 +571,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
          failed_so_far=failed
      )
      successful += rq_successful
-@@ -6101,6 +6114,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6101,6 +6110,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
          if progress_callback:
              progress_callback(current, num_multipoint_nets, f"Multi-point: {net_name}")
  
@@ -381,7 +579,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
      if not _ckpt_stop:
        run_phase3_tap_routing(
          state=state,
-@@ -6118,8 +6132,9 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6118,8 +6128,9 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
          track_proximity_cache=track_proximity_cache,
          layer_map=layer_map,
          progress_callback=phase3_progress_callback,
@@ -392,7 +590,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
  
      # Issue #134: nets whose stale copper would have shorted another net on
      # restore were left ripped instead of re-added (collision-safe restore).
-@@ -6152,7 +6167,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6152,7 +6163,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
              print(f"Issue #134 recovery: re-routing {len(recover)} net(s) left ripped "
                    f"to avoid a short: {', '.join(recover)}")
              run_reroute_loop(state, route_index_start=route_index,
@@ -401,7 +599,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
                               progress_callback=progress_callback)
          # Last resort (parity with the plane tools' piece-level settle,
          # 72ca5f9): a refused net whose clean reroute ALSO failed ships at
-@@ -6262,10 +6277,11 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6262,10 +6273,11 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      # when nothing safe can be re-instated. Engine-side, so the GUI inherits.
      from diff_pair_custody import run_casualty_reconcile
      upto(progress_callback, 0.86)
@@ -415,7 +613,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
  
      # Issues #331/#371: last-chance scoped fine-parameter rescue for nets the
      # whole pipeline (main loop, rip-up ladder, reroute loop, Phase 3, #134
-@@ -6280,7 +6296,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6280,7 +6292,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      # in them; every other net after the rescue. Inert when the plan kept no route.
      from net_rescue import plan_gives_way
      plan_gave_way_summary = None if (_ckpt_stop or quick) else plan_gives_way(
@@ -424,7 +622,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
      # #1618: a net the whole pipeline left failed or open on a call whose
      # routed nets do not all share one clearance requirement gets one
      # whole-net retry with foreign copper priced at ITS OWN requirement (its
-@@ -6294,19 +6310,19 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6294,19 +6306,19 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      own_requirement_summary = None if (_ckpt_stop or quick) else \
          own_requirement_retry(
              state, single_ended_nets, net_clearances=net_clearances,
@@ -447,7 +645,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
                         after_rescue=True)
          _lm_mark1801('the plan giving way after the rescue')
  
-@@ -6319,6 +6335,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6319,6 +6331,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      # ends trimmed) like all other copper. Replaces the removed mid-retry
      # via rung (see single_ended_routing). KICAD_TERMINAL_ESCALATION=0
      # disables. Engine-side, so the GUI inherits it.
@@ -455,7 +653,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
      from net_rescue import terminal_geometry_escalation
      # Candidacy scope: the run's own nets PLUS its pre-existing RIP VICTIMS.
      # A victim outside single_ended_nets whose reroute/restore landed
-@@ -6332,7 +6349,8 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -6332,7 +6345,8 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      terminal_escalation_summary = None if (_ckpt_stop or quick) else \
          terminal_geometry_escalation(
              state, _esc_scope, net_clearances=net_clearances,
@@ -465,7 +663,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
      _lm_mark1801('the terminal escalation')
      if length_match_groups and not _ckpt_stop and _lm_phase1801:
          from routing_common import regrade_late_group_members
-@@ -9025,6 +9043,14 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -9025,6 +9039,14 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                    f"KICAD_FINALIZE_ONLY=1 + --skip-routing)")
          except Exception as _e9c:
              print(f"  (pre-finalize checkpoint failed: {_e9c})")
@@ -480,7 +678,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
      # Where the copper the end-of-run pour prune may not take comes from:
      # the shipped board's copper, by value, as the plane finalize begins, as
      # it ends, after the reconciliation and before the end-of-run passes
-@@ -9296,7 +9322,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -9296,7 +9318,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                          # traveled priced-up layers for free).
                          layer_costs=list(config.layer_costs or []) or None,
                          pcb_data=pcb_data, return_results=True,
@@ -489,7 +687,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
                      # The engine edits pcb_data's copper in place after its
                      # last sub-run too; nothing cached against the old copper
                      # may answer for the reconcile laps that follow.
-@@ -9384,10 +9410,12 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -9384,10 +9406,12 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                          # the exact defect that commit set out to close.
                          layer_costs=list(config.layer_costs or []) or None,
                          pcb_data=_live9,
@@ -504,7 +702,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
                      _t9 = _time9.time()
                      from pcb_modification import clean_plane_copper
                      _cs, _cr = clean_plane_copper(
-@@ -9414,7 +9442,11 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -9414,7 +9438,11 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
              # missing whatever earlier chain steps applied in-session
              # (staging from it measured GUI DRC 431 vs CLI 0).
              _orc_file9 = None
@@ -517,7 +715,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
                  _orc_file9 = output_file
              elif _zpairs_all and _gui9 and stage_board_fn is not None:
                  # The shared staging: the live board, this run's change-set
-@@ -9426,7 +9458,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -9426,7 +9454,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                  _orc_file9, _stg_tmps9 = _stage_change_set666(
                      'Plane finalize (GUI)')
                  _orc_tmp9.extend(_stg_tmps9)
@@ -526,7 +724,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
                  # FALLBACK only (no stage_board_fn, or staging failed): post
                  # the net list + engine-resolved params and let the applier
                  # run the staged-save oracle after the copper lands (the
-@@ -9584,7 +9616,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -9584,7 +9612,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                      track_via_clearance=defaults.PLANE_TRACK_VIA_CLEARANCE,
                      hole_to_hole_clearance=config.hole_to_hole_clearance,
                      progress_callback=_opc9,
@@ -535,7 +733,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
                      project_from=input_file,
                      net_clearances_by_name=_ncbn9,
                      net_widths_by_name=_wbn9,
-@@ -9600,7 +9632,10 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -9600,7 +9628,10 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                  # copper in the oracle's keys: the GUI merges it below the
                  # way it merges the oracle's.
                  _cut9 = None
@@ -547,7 +745,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
                      from pour_cut_exchange import (movable_copper as _mc9,
                                                     repair_cut_pieces as _rcp9)
                      _mov9 = _mc9(pcb_data, results)
-@@ -9856,8 +9891,9 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -9856,8 +9887,9 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      # finalize without live reuse (KICAD_PLANE_FINALIZE_LIVE=0) repaired a
      # board it parsed itself and hands its moves back. Before the
      # reconciliation, so it sees the moved caps (the CLI's lap re-parses the
@@ -559,7 +757,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
          try:
              import repair_planes as _rpm666
              _hb666 = list(getattr(_rpm666.repair_planes,
-@@ -10276,6 +10312,10 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -10276,6 +10308,10 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
              def _next_lap1763(_lrok, _lrfail, _lap):
                  """The lap loop's continue decision. Returns the names the
                  next lap routes, or None to stop."""
@@ -570,7 +768,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
                  _granted = bool(_lrfail) and _harvest_lap_authority572()
                  if _rung1763['active']:
                      # The rung's own follow-on: one more half-grid lap when
-@@ -10462,7 +10502,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -10462,7 +10498,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                  # Pair-unit lap (pair_exchange.py): the laps left one leg of
                  # a pair open against its partner -- route the pair as a
                  # unit on a cleared row, kept only when it closes cleanly.
@@ -579,7 +777,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
                      _rk['grid_step'] = _rung1763['grid']
                      _pok = _pair_unit_lap(output_file, _rk,
                                            _filter_rip_hints103)
-@@ -10538,7 +10578,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -10538,7 +10574,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                  {_n: _k for _n, _k in _cust9.items() if _n in _reaudit9[0]},
                  pcb_data, output_file,
                  results_data if return_results else None, _reaudit9, config,
@@ -588,7 +786,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
                  stage=lambda: _stage_change_set666('Pour re-audit (GUI)'),
                  drop=_drop_staged666,
                  merge=lambda _o, _rd: _merge_staged_oracle_copper(
-@@ -10612,6 +10652,8 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -10612,6 +10648,8 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
          _fin_sigs['before_reaudit'] = _lap.signature
      else:
          _fin_snapshot('before_reaudit')
@@ -597,7 +795,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
  
      # #589 post-reconciliation oracle RE-AUDIT (KICAD_FINALIZE_REAUDIT=1,
      # experiment): the finalize's oracle leg audits BEFORE the final
-@@ -10662,7 +10704,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -10662,7 +10700,7 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
                  _orc678(_file678, _nets678, _reaudit9[1],
                          track_via_clearance=defaults.PLANE_TRACK_VIA_CLEARANCE,
                          hole_to_hole_clearance=config.hole_to_hole_clearance,
@@ -606,7 +804,7 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
                          project_from=input_file,
                          net_clearances_by_name=_reaudit9[2],
                          net_widths_by_name=_reaudit9[3])
-@@ -11379,7 +11421,10 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -11379,7 +11417,10 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
              _owed, _deferring = None, False
      _pour_base = dict((_owed or {}).get('pour_before') or {})
  
@@ -619,18 +817,27 @@ index 23064dc16971c45ede654a50d9b7d8c7d48b5d42..cbe8921fb84e71e15a44159a933e0a42
              _rg1069 = _final_regrade(
                  pcb_data, output_file, return_results,
 diff --git a/py_router/single_ended_loop.py b/py_router/single_ended_loop.py
-index d22d9acdb496401303b0a533d40eda833a2fe3f2..059dc55c061c599797118964ddd33117478bc230 100644
+index d22d9acdb496401303b0a533d40eda833a2fe3f2..09d39ec7c5f6021d1565ba8a10afd7a7c41daa14 100644
 --- a/py_router/single_ended_loop.py
 +++ b/py_router/single_ended_loop.py
-@@ -543,9 +543,15 @@ def route_single_ended_nets(
+@@ -9,6 +9,7 @@ from __future__ import annotations
+ import env_knobs
+ import os
+ import time
++from dataclasses import replace
+ from typing import List, Tuple, Optional, Any, Dict, Set
+ 
+ from routing_state import RoutingState, record_net_event, record_rip_ancestry, rip_exclude_set
+@@ -543,9 +544,16 @@ def route_single_ended_nets(
                  _pt.KEPT.add(pcb_data.nets[_n].name)
                  protect_planned(pcb_data, pcb_data.nets[_n].name)
      for net_name, net_id in single_ended_nets:
 -        if _stop_file and os.path.exists(_stop_file):
 -            print(f"\nCHECKPOINT STOP (KICAD_STOP_FILE): {_stop_file} exists; "
 -                  f"writing partial board")
-+        # (a planned net is laid with no search, so a stop still ships the plan: SR-2566)
-+        if _stop_file and net_id not in _planned and os.path.exists(_stop_file):
++        # (a route the plan has made is laid all the same: that takes no search)
++        _stopped = bool(_stop_file) and os.path.exists(_stop_file)
++        if _stopped and net_id not in _planned:
 +            # A sub-run of the plane finalize says so: callers read the first
 +            # checkpoint line, and the bare form is a main-pass stop
 +            # (SR-2566).
@@ -641,12 +848,33 @@ index d22d9acdb496401303b0a533d40eda833a2fe3f2..059dc55c061c599797118964ddd33117
              state.checkpoint_stop = True
              break
          if user_quit:
+@@ -644,7 +652,10 @@ def route_single_ended_nets(
+             from net_queries import KICAD_DRC_EPSILON_MM
+             from rip_restore import _copper_conflicts
+             _why = None
+-            if _copper_conflicts(pcb_data, config, {net_id}, _plan_res['new_segments'], _plan_res['new_vias'],
++            # (a refused route is searched again, but not once stopped: judged then at each pair's own clearance, as KiCad
++            # does and the plan did, not at the widest class of the run, which the run's maps are stamped with)
++            _cfg = replace(config, net_clearance_floor=None) if _stopped else config
++            if _copper_conflicts(pcb_data, _cfg, {net_id}, _plan_res['new_segments'], _plan_res['new_vias'],
+                                  tol=KICAD_DRC_EPSILON_MM):
+                 _why = 'its copper no longer clears the board'
+             else:
+@@ -669,6 +680,8 @@ def route_single_ended_nets(
+                       f"{len(_plan_res['new_vias'])} via(s))")
+                 result = _plan_res
+                 result['by_plan'] = True        # (route_trace: the movie says so)
++            elif _stopped:
++                result = None                   # (the plan's route no longer fits: no search now)
+             elif _olinks:
+                 print(f"  Routing {len(_olinks)} exact-fill oracle link(s) "
+                       f"(#572 forced edges)")
 diff --git a/tests/test_2566_late_checkpoint_stop.py b/tests/test_2566_late_checkpoint_stop.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..5295e73bdf748677800271f8a6d49e9546ffcd3b
+index 0000000000000000000000000000000000000000..2cce4423db9a278ce51652397afbdbab799798b4
 --- /dev/null
 +++ b/tests/test_2566_late_checkpoint_stop.py
-@@ -0,0 +1,327 @@
+@@ -0,0 +1,270 @@
 +#!/usr/bin/env python3
 +"""SR-2566: KICAD_STOP_FILE is honoured AFTER the single-ended loop.
 +
@@ -674,16 +902,10 @@ index 0000000000000000000000000000000000000000..5295e73bdf748677800271f8a6d49e95
 +8. a stop inside a reconciliation lap: no further lap, the best board goes on, and the
 +   tally is the shipped board's, not the lap's;
 +9. a stop in the main pass of a board that came with copper: a net the pass had ripped and
-+   not routed again keeps the copper it came with;
-+10. a stop inside the plan of all nets, which runs before the single-ended loop: the plan
-+   ends, no net is routed, the board is written;
-+11. a stop once that plan is made: its routes are laid, which takes no search, and no net
-+   is searched;
-+12. a stop while the nets that plan has no way for are asked at a finer grid: no further
-+   net is asked, those joined by then are laid with the plan's routes.
++   not routed again keeps the copper it came with.
 +
-+Cases 3 and 9 switch the plan off (KICAD_PLAN_TOGETHER=0): with it the main pass of their
-+board rips nothing, so there would be no reroute loop to stop.
++Cases 3 and 9 route net by net (KICAD_PLAN_TOGETHER=0): with its nets planned together the
++board has no net left to rip or to route again. A stop inside the plan is test_2566_plan_stop.
 +"""
 +import json
 +import os
@@ -718,30 +940,6 @@ index 0000000000000000000000000000000000000000..5295e73bdf748677800271f8a6d49e95
 +            open(stop, "w").close()
 +            real("\\nTEST: stop touched", flush=True)
 +    builtins.print = _print
-+    if os.environ.get("IN_PLAN"):
-+        import plan_together
-+        plan = plan_together.plan_routes
-+        def _plan(*a, **k):
-+            _print("TEST: the plan searches")
-+            return plan(*a, **k)
-+        plan_together.plan_routes = _plan
-+    if os.environ.get("IN_BOXED"):
-+        # (the line comes before the first net's join, so the stop lands inside it)
-+        import net_rescue
-+        first, info = net_rescue.route_boxed_first, net_rescue._net_component_info
-+        def _first(pcb, config, nets, **k):
-+            asked = set()
-+            def _info(p, net_id):
-+                if net_id in nets and net_id not in asked:
-+                    asked.add(net_id)
-+                    _print("TEST: a net is asked")
-+                return info(p, net_id)
-+            net_rescue._net_component_info = _info
-+            try:
-+                return first(pcb, config, nets, **k)
-+            finally:
-+                net_rescue._net_component_info = info
-+        net_rescue.route_boxed_first = _first
 +    if os.environ.get("IN_REPAIR"):
 +        # The finalize's zone check says the pour is broken, so the repair
 +        # runs on this small board; it starts with a sub-run of route.py, as
@@ -876,37 +1074,10 @@ index 0000000000000000000000000000000000000000..5295e73bdf748677800271f8a6d49e95
 +        # (a rip whose own retry fails is put back at once; one that works
 +        # leaves the ripped net waiting for its turn)
 +        _log, twice = route_with_stop(again, out, 'RETRY SUCCESS',
-+                                      ('--rip-existing-nets', '*'), KICAD_PLAN_TOGETHER='0')
++                                      ('--rip-existing-nets', '*'),
++                                      KICAD_PLAN_TOGETHER='0')
 +        lost = had & zero_copper(twice)
 +        expect(not lost, f"no net loses the copper it came with ({sorted(lost)})")
-+
-+    print("a stop inside the plan of all nets")
-+    with tempfile.TemporaryDirectory() as td:
-+        log, out = route_with_stop(td, LVDS, 'TEST: the plan searches', IN_PLAN='1')
-+        expect('exists before the plan of all nets was made;' in first_stop(log),
-+               f"the stop line names the plan ({first_stop(log)[-90:]})")
-+        expect('routed by a plan made of them' not in log and '] Routing ' not in log,
-+               "the plan ends and no net is routed", log)
-+
-+    print("a stop once the plan is made")
-+    with tempfile.TemporaryDirectory() as td:
-+        log, out = route_with_stop(td, LVDS, 'routed by a plan made of them together')
-+        expect('exists before the finer grid for the nets' in first_stop(log),
-+               f"the stop line names the phase ({first_stop(log)[-90:]})")
-+        laid = log.count('  Routed by the plan (')
-+        expect(laid > 0 and log.count('] Routing ') == laid,
-+               f"the plan's {laid} routes are laid and no net is searched", log)
-+        expect('Multi-point Phase 3: Routing' not in log and 'fine-parameter rescue' not in log,
-+               "no later routing pass runs", log)
-+
-+    print("a stop inside the finer grid's turn")
-+    with tempfile.TemporaryDirectory() as td:
-+        log, out = route_with_stop(td, LVDS, 'TEST: a net is asked', IN_BOXED='1')
-+        expect(log.count('TEST: a net is asked') == 0 and 'Plan: 1 of 2 net(s) the plan left' in log,
-+               "no further net is asked, the one joined is kept", log)
-+        laid = log.count('  Routed by the plan (')
-+        expect(laid > 0 and log.count('] Routing ') == laid and 'CHECKPOINT STOP' in log,
-+               f"the {laid} routes found are laid and no net is searched", log)
 +
 +    print("a stop inside Phase 3")
 +    with tempfile.TemporaryDirectory() as td:
@@ -974,9 +1145,347 @@ index 0000000000000000000000000000000000000000..5295e73bdf748677800271f8a6d49e95
 +
 +if __name__ == '__main__':
 +    raise SystemExit(main())
+diff --git a/tests/test_2566_plan_stop.py b/tests/test_2566_plan_stop.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..44ce0dbaea43ed6a60ba1340942aec00b04f36a1
+--- /dev/null
++++ b/tests/test_2566_plan_stop.py
+@@ -0,0 +1,332 @@
++#!/usr/bin/env python3
++"""SR-2566: KICAD_STOP_FILE is honoured inside the joint plan (plan_together).
++
++  python3 tests/test_2566_plan_stop.py
++
++A run plans all its nets together before it lays one, which takes minutes on a
++dense board. The plan never looked at the stop file, and once it was there the
++routing loop ended before it laid the routes the plan had made: a caller at its
++time limit waited for the whole plan and got the board it had put in. Now the
++plan looks before every route it searches, keeps of the routes it has what can
++stand together, and the loop lays those and searches nothing.
++
++route.py runs on repository boards with the stop file created at a counted place
++of the plan, so nothing here reads a clock:
++
++1. the file is there before the start: nothing is planned, the board is written;
++2. in the second round of the plan, and
++3. while the last routes are placed one at a time: no further route is searched,
++   not in the plan nor after it, the planned routes are on the board and join
++   their nets, and no copper on it stands too close to another net's;
++4. as the plan ends, and as the first search at the finer grid for the nets it
++   left over finds a way (net_rescue.route_boxed_first): no further such search,
++   and what that one joined is laid with the planned routes;
++5. a planned route that no longer fits the board as it is laid: its net is left
++   open, not searched, and the other planned routes are laid; and on a board with
++   one net of a wider class every planned route is laid, each held to its own
++   clearance (a run's maps are stamped with the widest);
++6. a stop file that never appears: the same copper as without one, and without
++   one nothing looks for a file;
++7. a stop while the plan gives way to an open net (net_rescue.plan_gives_way),
++   the routes in its way taken up: the board and the results as before it.
++"""
++import contextlib
++import io
++import json
++import os
++import re
++import shutil
++import subprocess
++import sys
++import tempfile
++import textwrap
++import types
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++for _d in ('tests', 'py_router', 'rust_router'):
++    sys.path.insert(0, os.path.join(ROOT, _d))
++
++ESP = os.path.join(ROOT, 'kicad_files', 'esp_prog.kicad_pcb')
++INTERF = os.path.join(ROOT, 'kicad_files', 'interf_u_unrouted_placed.kicad_pcb')
++FAILS = []
++
++# route.py's __main__ with the plan's searches counted. $STOP_AT is 'start',
++# 'end' (the plan has returned), 'edge' (a search of net_rescue has found a way),
++# 'never', or 'FUNCTION:N': as the function of plan_routes that is asking for
++# routes (negotiate: the rounds, place: one at a time) begins its Nth. $MISFIT:
++# the first planned route no longer fits.
++DRIVER = textwrap.dedent('''
++    import os, runpy, sys
++    root = sys.argv[1]
++    sys.path.insert(0, os.path.join(root, "py_router"))
++    sys.path.insert(0, os.path.join(root, "rust_router"))
++    import plan_together as pt, net_rescue, rip_restore
++    import single_ended_loop as loop, checkpoint_stop
++    stop, at = os.environ.get("KICAD_STOP_FILE"), os.environ["STOP_AT"]
++    seen, stopped, looks = {}, [], []
++
++    def touch():
++        open(stop, "w").close()
++        stopped.append(1)
++        print("TEST: stop touched", flush=True)
++
++    def _tick(*a):
++        who = sys._getframe(1).f_code.co_name
++        if who == "<lambda>":           # the plan's `tell`: a route's turn
++            who = sys._getframe(2).f_code.co_name
++            seen[who] = seen.get(who, 0) + 1
++            if at == f"{who}:{seen[who]}":
++                touch()
++            elif stopped and who in ("negotiate", "place") and a[1]:
++                print(f"TEST: a turn after the stop ({who})")
++        elif who == "search_leg_at" and stopped:
++            stopped.append(1)
++        return tick(*a)
++    tick, pt.tick = pt.tick, _tick
++
++    def told(mod, name, what):
++        real = getattr(mod, name)
++        def f(*a, **k):
++            if stopped:
++                print(f"TEST: {what} after the stop")
++            out = real(*a, **k)
++            if at == "edge" and name == "_attempt_edge" and out[0] and not stopped:
++                touch()
++            return out
++        setattr(mod, name, f)
++    told(net_rescue, "_attempt_edge", "a search of the rescue")
++    told(loop, "route_net_with_obstacles", "a search of the loop")
++    told(loop, "route_multipoint_main", "a search of the loop")
++
++    plan = pt.plan_run
++    def _plan(*a, **k):
++        plan(*a, **k)
++        print(f"TEST: {max(0, len(stopped) - 1)} leg(s) searched by the plan "
++              f"after the stop")
++        if at == "end":
++            touch()
++    pt.plan_run = _plan
++
++    if os.environ.get("MISFIT"):
++        conflicts, first = rip_restore._copper_conflicts, []
++        def _conflicts(*a, **k):
++            if not first and sys._getframe(1).f_code.co_name == "route_single_ended_nets":
++                first.append(1)
++                return True
++            return conflicts(*a, **k)
++        rip_restore._copper_conflicts = _conflicts
++
++    exists = os.path.exists
++    def _exists(p):
++        looks.append(sys._getframe(1).f_code.co_filename.endswith("checkpoint_stop.py"))
++        return exists(p)
++    checkpoint_stop.os = type(sys)("os")
++    checkpoint_stop.os.path = type(sys)("path")
++    checkpoint_stop.os.path.exists = _exists
++
++    if at == "start":
++        touch()
++    sys.argv = [os.path.join(root, "py_router", "route.py")] + sys.argv[2:]
++    try:
++        runpy.run_path(sys.argv[0], run_name="__main__")
++    finally:
++        print(f"TEST: {len(looks)} look(s) for a stop file")
++''')
++
++
++def expect(cond, what, log=''):
++    print(('  ok   ' if cond else '  FAIL ') + what)
++    if not cond:
++        FAILS.append(what)
++        if log:
++            print(textwrap.indent(log[-600:], '      | '))
++
++
++def run(td, board, at, stop=True, more=(), **more_env):
++    """(log, output path) of one run stopped at `at`."""
++    drv, out = os.path.join(td, 'drv.py'), os.path.join(td, 'out.kicad_pcb')
++    with open(drv, 'w') as f:
++        f.write(DRIVER)
++    env = dict(os.environ, STOP_AT=at, PYTHONUNBUFFERED='1', KICAD_PLAN_TOGETHER='1', **more_env)
++    env.pop('KICAD_STOP_FILE', None)
++    if stop:
++        env['KICAD_STOP_FILE'] = os.path.join(td, 'stop')
++    r = subprocess.run([sys.executable, drv, ROOT, board, '--output', out, '--nets', '*', *more],
++                       cwd=ROOT, env=env, capture_output=True, text=True, timeout=900)
++    log = r.stdout + r.stderr
++    expect(r.returncode == 0 and os.path.exists(out), "the run exits 0 and the board is written", log)
++    if at not in ('never', 'start'):
++        expect('TEST: stop touched' in log, f"the run reached {at!r}", log)
++    return log, out
++
++
++def copper(board):
++    from kicad_parser import parse_kicad_pcb
++    pcb = parse_kicad_pcb(board)
++    return pcb, (sorted((s.net_id, s.layer, s.width, *sorted(((s.start_x, s.start_y), (s.end_x, s.end_y))))
++                        for s in pcb.segments),
++                 sorted((v.net_id, v.x, v.y, v.size, v.drill) for v in pcb.vias))
++
++
++def laid(log):
++    """{net name: its segments} of the nets the loop laid by the plan"""
++    return dict(re.findall(r'\] Routing (.+) \(id=\d+\)\n(?:(?!\[\d).*\n)*?  Routed by the plan \((\d+) segment', log))
++
++
++def judge(log, out, more=0):
++    """what every stop inside or after the plan asks; `more`: nets joined at the
++    finer grid"""
++    plan = re.search(r'^Plan: (\d+) of (\d+) net\(s\) routed by a plan', log, re.M)
++    n, of = map(int, plan.groups()) if plan else (0, 0)
++    nets = laid(log)
++    expect(0 < n < of, f"the plan keeps some of its routes ({n} of {of})", log)
++    expect(len(nets) == n + more, f"each of them is laid ({len(nets) - more})", log)
++    expect('a search of the' not in log, "no net is searched after the stop", log)
++    expect(log.count('CHECKPOINT STOP (KICAD_STOP_FILE)') >= 1, "the stop is said", log)
++    from check_connected import check_net_connectivity
++    pcb, _c = copper(out)
++    open_ = [name for i, net in pcb.nets.items() if (name := net.name) in nets and not check_net_connectivity(
++        i, [s for s in pcb.segments if s.net_id == i], [v for v in pcb.vias if v.net_id == i],
++        pcb.pads_by_net.get(i, []), [z for z in pcb.zones if z.net_id == i], pcb_data=pcb).get('connected')]
++    expect(not open_, f"the planned nets are joined on the board ({open_})")
++    from check_drc import run_drc
++    with contextlib.redirect_stdout(io.StringIO()):
++        bad = [v for v in run_drc(out, quiet=True) if not v.get('accepted')]
++    expect(not bad, f"no copper stands too close to another net's ({bad[:3]})")
++
++
++def gives_way():
++    """One layer, a wall with one gap; net A's only way runs through the gap,
++    net B's planned route passes in front of it (test_plan_gives_way.py)."""
++    import env_knobs
++    import net_rescue
++    import plan_together as pt
++    from kicad_parser import BoardInfo
++    from routing_config import GridRouteConfig
++    from synth import make_net, make_pad, make_pcb, make_seg
++    a, b, wall, cu = 1, 2, 3, 'F.Cu'
++
++    def board():
++        at = {a: [(1.0, 4.0), (19.0, 4.0)], b: [(8.0, 1.5), (9.0, 1.5)], wall: []}
++        pads = {n: [make_pad(n, x, y, ref=f'U{n}{k}', num='1', net_name=f'N{n}', size_x=0.3, size_y=0.3, layers=(cu,))
++                    for k, (x, y) in enumerate(xy)] for n, xy in at.items()}
++        nets = {n: make_net(n, f'N{n}') for n in at}
++        for n in nets:
++            nets[n].pads = pads[n]
++        loop = [(8.0, 1.5), (8.0, 5.0), (9.66, 5.0), (9.66, 2.5), (9.0, 1.5)]
++        route = [make_seg(*p, *q, net_id=b, width=0.15, layer=cu) for p, q in zip(loop, loop[1:])]
++        walls = [make_seg(10.0, y0, 10.0, y1, net_id=wall, width=0.2, layer=cu) for y0, y1 in ((-1.0, 3.6), (4.4, 11.0))]
++        pcb = make_pcb(nets=nets, segments=walls + route, pads_by_net=pads, board_info=BoardInfo(
++            layers={0: cu}, copper_layers=[cu], board_bounds=(0.0, 0.0, 20.0, 10.0)))
++        pcb.zones = []
++        c = GridRouteConfig()
++        c.layers, c.grid_step, c.clearance, c.track_width, c.via_size, c.via_drill = [cu], 0.1, 0.15, 0.15, 0.5, 0.3
++        res = {'net_name': 'N2', 'net_id': b, 'new_segments': route, 'new_vias': [], 'planned': True}
++        return types.SimpleNamespace(pcb_data=pcb, config=c, routed_results={b: res}, results=[res], remaining_net_ids=[a],
++                                     routed_net_ids=[b], restore_protected_net_ids={b}, working_obstacles=None,
++                                     net_obstacles_cache=None, net_history={}, route_index=0)
++
++    was, real = env_knobs.STOP_FILE, net_rescue._replan
++    try:
++        for stopped in (False, True):
++            with tempfile.TemporaryDirectory() as td:
++                env_knobs.STOP_FILE = os.path.join(td, 'stop')
++
++                def _replan(*args, **kw):
++                    if stopped:                             # noqa: B023
++                        open(env_knobs.STOP_FILE, 'w').close()
++                    replans.append(1)                       # noqa: B023
++                    return real(*args, **kw)
++                net_rescue._replan, replans = _replan, []
++                pt.KEPT.clear()
++                pt.KEPT.add('N2')
++                st = board()
++                before = [id(s) for s in st.pcb_data.segments], [id(s) for s in st.results[0]['new_segments']]
++                with contextlib.redirect_stdout(io.StringIO()):
++                    out = net_rescue.plan_gives_way(st, [('N1', a), ('N2', b)], net_clearances={}, after_rescue=True)
++                after = [id(s) for s in st.pcb_data.segments], [id(s) for s in st.results[0]['new_segments']]
++                if stopped:
++                    expect(replans and out['left'] == ['N1'] and before == after,
++                           f"the board and the results are as before it ({out})")
++                else:
++                    expect(replans and out['recovered'] == ['N1'], f"without a stop the net is joined ({out})")
++    finally:
++        env_knobs.STOP_FILE, net_rescue._replan = was, real
++        pt.KEPT.clear()
++
++
++def main():
++    print("the stop file is there before the start")
++    with tempfile.TemporaryDirectory() as td:
++        log, out = run(td, INTERF, 'start')
++        expect('\nPlan: ' not in log and not laid(log) and 'a search of' not in log,
++               "nothing is planned, laid or searched", log)
++        expect(copper(out)[1] == copper(INTERF)[1], "the board's copper is the input's")
++
++    for at, what in (('negotiate:150', "in the plan's rounds"), ('place:5', "as the last routes are placed")):
++        print(f"a stop {what}")
++        with tempfile.TemporaryDirectory() as td:
++            log, out = run(td, INTERF, at)
++            after = re.search(r'^TEST: (\d+) leg\(s\) searched by the plan', log, re.M)
++            expect('TEST: a turn after the stop' not in log and after and int(after.group(1)) < 100,
++                   f"the plan searches the route in hand and no other ({after and after.group(1)} leg(s))", log)
++            expect('Plan: ended by the stop file' in log, "the plan says so", log)
++            judge(log, out)
++
++    # (tracks too wide for some of the board's gaps: the plan has no way for a few
++    # nets, and the finer grid has, at narrower ones)
++    wide = '--track-width', '0.4'
++    print("a stop as the plan ends")
++    with tempfile.TemporaryDirectory() as td:
++        log, out = run(td, ESP, 'end', more=wide)
++        judge(log, out)
++        expect('with no way (' in log and 'left with no route of their own routed first' not in log,
++               "the nets with no way are not asked at the finer grid", log)
++
++    print("a stop at the finer grid")
++    with tempfile.TemporaryDirectory() as td:
++        log, out = run(td, ESP, 'edge', more=wide)
++        first = re.search(r'^Plan: (\d+) of (\d+) net\(s\) the plan left with no route of their own routed first', log, re.M)
++        got, of = map(int, first.groups()) if first else (0, 0)
++        expect(0 < got < of, f"the net it joined is kept ({got} of {of})", log)
++        judge(log, out, more=got)
++
++    print("a planned route that no longer fits")
++    with tempfile.TemporaryDirectory() as td:
++        log, out = run(td, ESP, 'end', MISFIT='1')
++        expect('Plan not taken: its copper no longer clears the board' in log, "it is not laid", log)
++        expect('a search of' not in log and 'FAILED: Could not find route' in log, "its net is not searched", log)
++        expect(len(laid(log)) >= 10, f"the others are laid ({len(laid(log))})", log)
++
++    print("a stop on a board with a net of a wider class")
++    with tempfile.TemporaryDirectory() as td:
++        board = shutil.copy(INTERF, td)
++        rule = {'track_width': 0.2, 'via_diameter': 0.6, 'via_drill': 0.3}
++        with open(os.path.splitext(board)[0] + '.kicad_pro', 'w') as f:
++            json.dump({'net_settings': {
++                'classes': [{'name': 'Default', 'clearance': 0.15, **rule}, {'name': 'Wide', 'clearance': 0.25, **rule}],
++                'netclass_patterns': [{'pattern': '/8MH-OUT', 'netclass': 'Wide'}]}}, f)
++        log, out = run(td, board, 'place:5')
++        expect('Plan not taken' not in log, f"no planned route is refused ({log.count('Plan not taken')})", log)
++        judge(log, out)
++
++    print("a stop file that never appears")
++    with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as td2:
++        log, out = run(td, ESP, 'never')
++        log2, out2 = run(td2, ESP, 'never', stop=False)
++        expect(copper(out)[1] == copper(out2)[1] and copper(out)[1][0], "the same copper as without one")
++        expect('TEST: 0 look(s) for a stop file' in log2 and 'TEST: 0 look(s)' not in log,
++               "without one nothing looks for a file", log2)
++
++    print("a stop while the plan gives way")
++    gives_way()
++
++    if FAILS:
++        print(f"FAIL: {len(FAILS)} check(s)")
++        return 1
++    print("PASS: a stop inside the plan ends it, and what it has is laid")
++    return 0
++
++
++if __name__ == '__main__':
++    raise SystemExit(main())
 diff --git a/tests/test_2732_cascade_stop.py b/tests/test_2732_cascade_stop.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..868b5c77f6e2818e2cec0ea086bb4c5e1d207997
+index 0000000000000000000000000000000000000000..8b65eac9fc7c627098a6423d88a19615e5a22a12
 --- /dev/null
 +++ b/tests/test_2732_cascade_stop.py
 @@ -0,0 +1,185 @@
@@ -992,15 +1501,15 @@ index 0000000000000000000000000000000000000000..868b5c77f6e2818e2cec0ea086bb4c5e
 +
 +route.py runs on interf_u_unrouted_placed, whose Phase 3 is full of cascades,
 +and the stop file is created at three places inside the first outermost one
-+that gets there (KICAD_PLAN_TOGETHER=0: planned together, the nets of this
-+board need no cascade):
++that gets there:
 +
 +1. as its first rip lands -- no further rung, what it ripped is restored;
 +2. as a retry comes back better -- the retry is dropped before its victims
 +   re-route, and the board is back to its exact pre-cascade copper;
 +3. as the victims start to re-route -- no victim starts a rip-up of its own.
 +
-+Each time the run goes on to the WRITE and no net ships at zero copper.
++Each time the run goes on to the WRITE and no net ships at zero copper. The nets are
++routed one by one (KICAD_PLAN_TOGETHER=0): planned together they leave no tap to rip for.
 +"""
 +import os
 +import re
