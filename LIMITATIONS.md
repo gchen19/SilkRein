@@ -3386,6 +3386,11 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
   a boost behind an external diode, and a charger's battery net, still read as external.
 - Strap levels (#866) are judged only for the parts in `strap_levels._BOOT_LEVELS`; any other
   strap is `undecided`. Option bytes and eFuses that override a strap are not on a schematic.
+  A strap that would be `ok` is `undecided` when another chip's pin on its net has no known type,
+  or is a push-pull or tri-state output, fitted pull or not (#996). Beside a fitted pull an
+  open-collector, open-emitter or bidirectional pin leaves it `ok` (`also_on_net` names the part):
+  one that does drive at reset is not seen. A series resistor in front of the other part is not
+  weighed against the pull.
 - Mermaid emitters produce human-readable diagrams directly from the annotated graph.
 
 ### Phase 12a — Pull-up detection + diff-pair matching caveats
