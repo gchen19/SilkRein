@@ -391,7 +391,8 @@ def solve(
     moves = moves or 1200 * max(len(run.free), 10)
     run.run(moves, warm=warm)
     s = run.s
-    overlaps, off, rules = s.overlaps(), s.off_board(), [*run.pinned_rows(), *s.broken_rules()]
+    overlaps, off = s.overlaps(), s.off_board()
+    rules = [*run.pinned_rows(), *s.keepout_rows(but=hold), *s.broken_rules()]
     limits = [
         {
             "part": ln.a[0],

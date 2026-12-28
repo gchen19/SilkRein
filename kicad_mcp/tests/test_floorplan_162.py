@@ -157,7 +157,7 @@ def test_the_brief_holds(board):
     for ref, r in got.items():
         assert not (r[2] > 126.3 and r[0] < 133.7 and r[3] > 70.3), f"{ref} is in the keepout"
     assert (
-        all(row["met"] for row in sol.report["constraints"]) and len(sol.report["constraints"]) == 7
+        all(row["met"] for row in sol.report["constraints"]) and len(sol.report["constraints"]) == 8
     )
 
 
@@ -170,6 +170,13 @@ def test_the_brief_holds(board):
         ({"near": [{"a": "C1", "b": "U1.99", "max_mm": 1}]}, "U1 has no pad '99'"),
         ({"fixed": {"U1": {"at_mm": [10, 10]}, "U2": {"at_mm": [12, 10]}}}, "U1 and U2 overlap"),
         ({"regions": [{"refs": ["U1", "U2"], "rect_mm": [0, 0, 8, 6]}]}, "its parts need"),
+        (
+            {
+                "fixed": {"U1": {"at_mm": [30, 20]}},
+                "keepouts": [{"rect_mm": [20, 10, 40, 30], "why": "antenna"}],
+            },
+            "mm inside the keepout antenna",
+        ),
         (
             {
                 "fixed": {"U1": {"at_mm": [5, 5]}, "U2": {"at_mm": [30, 20]}},
@@ -308,6 +315,72 @@ def test_a_spec_brief_that_cannot_hold_is_refused(tmp_path, change, said):
 
     with pytest.raises(ValueError, match=said):
         build_project(spec(**change), tmp_path, project_name="b", schematic=False, place_board=True)
+
+
+@pytest.mark.parametrize("given", ["nothing", "at_mm"])
+def test_the_block_places_the_board_without_being_asked_to(tmp_path, given):
+    """``place_board`` left out: parts with no position, or only a schematic ``at_mm``."""
+    from kicad_mcp.authoring.project_builder import build_project
+
+    raw = spec(placement={"fixed": {"U1": {"at_mm": [15, 12], "rotation_deg": 90}}})
+    if given == "at_mm":
+        for n, part in enumerate(raw["parts"]):
+            part["at_mm"] = [40 + 25 * n, 60]
+    got = build_project(raw, tmp_path, project_name="b", schematic=False)
+    assert got["placement"]["strategy"] == "floorplan" and got["placement"]["legal"]
+    assert got["placement"]["constraints"] == [
+        {"constraint": "fixed: U1", "met": True, "broken_by_mm": 0.0}
+    ]
+
+
+def test_an_impossible_brief_is_refused_without_place_board_too(tmp_path):
+    from kicad_mcp.authoring.project_builder import build_project
+
+    raw = spec(placement={"fixed": {"U7": {"at_mm": [1, 1]}}})
+    with pytest.raises(ValueError, match="no part 'U7'"):
+        build_project(raw, tmp_path, project_name="b", schematic=False)
+
+
+def test_a_block_switched_off_is_said(tmp_path):
+    from kicad_mcp.authoring.project_builder import build_project
+
+    raw = spec(placement={"edges": {"J1": "left"}})
+    for n, part in enumerate(raw["parts"]):
+        part["pcb_at_mm"] = [5 + 5 * n, 10]
+    got = build_project(raw, tmp_path, project_name="b", schematic=False, place_board=False)
+    assert any("placement block was not used" in w for w in got["warnings"])
+
+
+def test_a_constraint_that_is_not_met_is_a_warning(tmp_path):
+    """U1 and J1 cannot be 60 mm apart on a 30 mm board."""
+    from kicad_mcp.authoring.project_builder import build_project
+
+    raw = spec(placement={"apart": [{"a": "U1", "b": "J1", "min_mm": 60}]})
+    got = build_project(raw, tmp_path, project_name="b", schematic=False)
+    (row,) = got["placement"]["constraints"]
+    assert not row["met"]
+    said = [w for w in got["warnings"] if w.startswith("placement constraints not met")]
+    assert len(said) == 1 and "apart: U1 - J1" in said[0]
+
+
+def test_what_the_sidecar_says_and_the_brief_cannot_hold_is_named():
+    from pathlib import Path
+
+    from silkrein.core.constraints import Constraint, Constraints
+    from silkrein.layout.authoring.pcb.board_placer import place_board
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+
+    rows = [
+        Constraint(ref="J1", edge="left", edge_pos=0.2),
+        Constraint(ref="C1", relative_to="U1", relative_pin="8"),
+        Constraint(ref="R1", rotation_deg=90),
+        Constraint(ref="R2", relative_to="U1", relative_pin="2", max_dist_mm=6),
+    ]
+    side = Constraints(version=1, path=Path("x"), fixed={c.ref: c for c in rows})
+    report = place_board(parse_spec(spec(placement={})), constraints=side).report
+    said = report["constraints_not_applied"]
+    assert [m.split(":")[0] for m in said] == ["C1", "J1", "R1"]
+    assert "edge_pos" in said[1] and "max_dist_mm" in said[0] and "rotation" in said[2]
 
 
 def test_names_that_look_alike_are_told_apart():

@@ -112,6 +112,17 @@ class Brief:
         return bad
 
 
+def keepout_name(row) -> str:
+    return f"keepout {row.get('why') or list(row['rect_mm'])}"
+
+
+def depth_in(box, rect) -> float:
+    """How far ``box`` reaches into ``rect``: the shortest way out, 0 when they are apart."""
+    dx = min(box[2], rect[2]) - max(box[0], rect[0])
+    dy = min(box[3], rect[3]) - max(box[1], rect[1])
+    return max(0.0, min(dx, dy))
+
+
 def _size(problem) -> tuple[float, float]:
     x0, y0, x1, y1 = problem.rect
     return x1 - x0, y1 - y0
@@ -199,6 +210,11 @@ def _fixed_clash(brief, problem) -> list[str]:
             dx, dy = min(A[2], B[2]) - max(A[0], B[0]), min(A[3], B[3]) - max(A[1], B[1])
             if dx > 0.01 and dy > 0.01:
                 bad.append(f"fixed: {a} and {b} overlap by {min(dx, dy):.2f} mm")
+    for row in brief.keepouts:
+        for ref, box in sorted(boxes.items()):
+            deep = depth_in(box, row["rect_mm"])
+            if deep > 0.01:
+                bad.append(f"{ref} is fixed {deep:.2f} mm inside the {keepout_name(row)}")
     for row in brief.near:
         ends = [_ends(problem, brief, row[k]) for k in "ab"]
         if all(ends):

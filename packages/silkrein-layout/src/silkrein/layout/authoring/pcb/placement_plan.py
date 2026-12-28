@@ -47,7 +47,8 @@ _FRAME = "board mm, y down; x_mm / y_mm is the footprint ORIGIN as the board fil
 _REPORT_KEYS = ("legal", "courtyard_overlaps", "off_board_parts", "locked_overlaps",
                 "locked_collisions", "movable_overlaps", "locked_off_board", "hpwl",
                 "locked_anchors", "held_explicit_pose", "auto_placed",
-                "decouplers_far", "pcb_pose_overridden")
+                "decouplers_far", "pcb_pose_overridden", "constraints",
+                "constraints_not_applied")
 
 
 class PlacementPlanError(ValueError):

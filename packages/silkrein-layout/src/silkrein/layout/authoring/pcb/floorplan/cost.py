@@ -15,6 +15,7 @@ import math
 import numpy as np
 
 from ..footprint_geom import _rotate2
+from .brief import depth_in, keepout_name
 from .intents import Netlist, all_links, is_chip, net_weights, noisy_and_quiet
 
 W = {
@@ -555,6 +556,32 @@ class State:
             for _ids, name, fn in self.rules
             for mm in [fn()]
         ]
+
+    def keepout_rows(self, but=()) -> list[dict]:
+        """One row for each keepout of the brief; ``but`` names parts taken as they are.
+
+        The search sees a keepout in cells of :data:`RASTER`, so a part may reach less than one
+        cell into it."""
+        x, y = self.problem.rect[:2]
+        out = []
+        for row in self.brief.keepouts:
+            a, b, c, d = row["rect_mm"]
+            deep = max(
+                (
+                    depth_in(self.rects[i], (a + x, b + y, c + x, d + y))
+                    for i, p in enumerate(self.parts)
+                    if p.ref not in but
+                ),
+                default=0.0,
+            )
+            out.append(
+                {
+                    "constraint": keepout_name(row),
+                    "met": bool(deep < RASTER),
+                    "broken_by_mm": round(float(deep), 2),
+                }
+            )
+        return out
 
 
 def _turned(box, rot: float):

@@ -1,7 +1,8 @@
 # Telling the placer where things go
 
 A `placement` block in a circuit spec says what you already know about the board: what is fixed,
-what sits on an edge, what must be near or far. The board is then placed by those constraints. A
+what sits on an edge, what must be near or far. The board is then placed by those constraints,
+unless `place_board=False` is passed, which is a warning. A schematic `at_mm` is not a board position. A
 spec without the block is placed as it always was.
 
 ```json
@@ -34,14 +35,17 @@ from the board's top-left corner. `U1.3` is pad 3 of U1; `U1` alone is its origi
 `board.size_mm` or `board.outline_polygon` is required. The board's cutouts and mounting holes are
 kept clear, and so are its keepouts that bar footprints. `pcb_at_mm`, a part's `edge`,
 `placement_prefs.keep_together` and the `.constraints.json` file are read as part of the brief; the
-block wins where they disagree. Connectors you say nothing about go to an edge.
+block wins where they disagree. What that file says and a brief cannot hold (`edge_pos`, `relative_to`
+without `max_dist_mm`, a rotation without a position) is listed in
+`result["placement"]["constraints_not_applied"]` and in a warning. Connectors you say nothing about go to an edge.
 
 **What cannot hold is refused before anything is placed**, with every reason in one message: an
 unknown part or pad, two fixed parts that overlap, a region, a board or an edge too small for its parts, two
-fixed parts further apart than their `near` limit.
+fixed parts further apart than their `near` limit, a fixed part in a keepout.
 
 **What was asked is answered row by row** in `result["placement"]["constraints"]`: the constraint,
-`met`, and by how many millimetres it is broken.
+`met`, and by how many millimetres it is broken. One that is not met is also a build warning.
+`result["placement"]["legal"]` is about overlaps and the outline only.
 
 What the netlist asks for needs no key: each bypass capacitor sits at one supply pin (`decouples`
 names it, else it is chosen), a crystal at its pins, an inductor and diode at the switch pin, a

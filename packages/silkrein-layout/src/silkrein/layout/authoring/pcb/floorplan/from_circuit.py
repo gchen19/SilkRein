@@ -131,6 +131,36 @@ def whole_brief(circuit, constraints, problem) -> Brief:
     )
 
 
+def not_applied(constraints) -> list[str]:
+    """What the ``.constraints.json`` sidecar says that the brief has no place for."""
+    out = []
+    for ref, c in sorted((constraints.fixed if constraints is not None else {}).items()):
+        posed = c.x_mm is not None and c.y_mm is not None
+        if c.edge and not posed and c.edge_pos is not None:
+            out.append(f"{ref}: edge_pos {c.edge_pos:g} (the part slides along the {c.edge} edge)")
+        if c.relative_to and not c.max_dist_mm:
+            out.append(f"{ref}: relative_to {c.relative_to} without max_dist_mm")
+        if c.relative_to and c.relative_offset_mm is not None:
+            out.append(f"{ref}: relative_offset_mm")
+        if c.rotation_deg is not None and not posed:
+            out.append(f"{ref}: rotation_deg without a position")
+    return out
+
+
+def brief_warnings(report: dict) -> list[str]:
+    """The build warnings of a board placed by a brief: what it asked for and did not get."""
+    broken = [r for r in report.get("constraints") or () if not r["met"]]
+    left = report.get("constraints_not_applied") or ()
+    out = []
+    if broken:
+        rows = "; ".join(f"{r['constraint']} (by {r['broken_by_mm']:g} mm)" for r in broken)
+        out.append(f"placement constraints not met: {rows}")
+    if left:
+        rows = "; ".join(left)
+        out.append(f"constraints.json entries the placement block does not apply: {rows}")
+    return out
+
+
 def place_by_brief(circuit, constraints=None) -> BoardPlacement:
     """:func:`~..placer_cascade.place_board` for a circuit with a ``placement`` block."""
     problem = problem_from_circuit(circuit)
@@ -146,5 +176,10 @@ def place_by_brief(circuit, constraints=None) -> BoardPlacement:
         nets=circuit.nets,
         locked_refs=frozenset(brief.fixed),
     )
-    report = {"strategy": "floorplan", "locked_anchors": sorted(brief.fixed), **got.report}
+    report = {
+        "strategy": "floorplan",
+        "locked_anchors": sorted(brief.fixed),
+        "constraints_not_applied": not_applied(constraints),
+        **got.report,
+    }
     return BoardPlacement(got.positions, got.rotations, box, score, report)
