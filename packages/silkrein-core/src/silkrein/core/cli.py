@@ -10,6 +10,7 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 import time
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -371,6 +372,16 @@ class KiCadCli:
         self.binary = binary or find_kicad_cli()
 
     def _run(self, *args: str, tmp_dir: Path | None = None) -> CliResult:
+        # Each run has a temporary directory of its own (#1022). kicad-cli keeps a lock
+        # file there; a run that reads one another run is still writing logs that, and
+        # then drops its next message: a load error, or that parity was not compared.
+        if tmp_dir is not None:
+            return self._run_in(tmp_dir, *args)
+        with tempfile.TemporaryDirectory(prefix="silkrein_kicad_",
+                                         ignore_cleanup_errors=True) as own:
+            return self._run_in(Path(own), *args)
+
+    def _run_in(self, tmp_dir: Path, *args: str) -> CliResult:
         cmd = [self.binary, *args]
         # stdin=DEVNULL: kicad-cli never reads stdin, and inheriting the
         # parent's stdin is actively harmful on Windows. When the parent has no
