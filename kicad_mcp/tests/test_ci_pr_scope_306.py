@@ -106,7 +106,7 @@ def test_a_rules_engine_change_runs_every_test_of_the_engine(scope, monkeypatch,
 
 @pytest.mark.parametrize("path", [
     "packages/silkrein-fab/src/silkrein/fab/fab_bundle.py",
-    "design/rule_layout/notes.md",
+    "design/rule_layout/notes.txt",
     "experiments/rule_layout/authoring/rule_layout/x.py",
 ])
 def test_other_changes_do_not_run_them(scope, path):
