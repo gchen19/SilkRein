@@ -40,7 +40,7 @@ and baselines below were taken on the 68 before the antenna profile):
 | authoring | build a project, board only, filter values, templates, power tree, schematic edits, SPICE, straps, pin map | `build_project` vs `build_pcb`; `rotate_symbol` vs `mirror_symbol` |
 | layout | autoroute, unrouted nets, why it won't route, diff pairs, pours, stitching, live IPC edits, enclosure fit | `route_planes` vs `stitch_planes` vs `repair_planes` |
 | rf | impedance, matching, IFA synthesis, full-wave line, PDN droop, length match, ampacity, via fence | quasi-static `analyze_impedance_tool` vs openEMS |
-| antenna | a ballpark before the long solve, a match from a VNA file, a flex dipole, a housing, a metal frame, coexistence | `antenna_estimate` vs `openems_antenna_gate`; `tune_antenna_match` vs `synthesize_matching_network` |
+| antenna | a ballpark before the long solve, a match from a VNA file, a flex dipole, a housing, a metal frame, coexistence | `antenna_estimate` vs `openems_antenna_gate`; `tune_antenna_match` vs `synthesize_matching_network`, vs `compare_antenna_match` |
 | analysis | thermal, floating enables, voltage domains, boot order, power loops, creepage, MTBF | `derive_boot_sequence_tool` vs `analyze_power_tree` |
 | sourcing | search, exact lookup, stock and lifecycle, BOM pricing, antennas, wireless modules, footprints, datasheets | `find_parts_mouser` vs `lookup_parts_mouser` vs `resolve_supply` |
 | fab | fab package, quotes, PCBA cost, panels, gerber inspection, DFT, STEP | `quote_board` vs `compare_fab_quotes` vs `estimate_pcba_cost` |

@@ -1,37 +1,17 @@
 Soft costs: regions that cost more to cross
 
 --soft-costs takes corridors and soft keep-outs from a file; route_with_intent
-needs it. Was SR-220 and SR-355 in the fork.
+needs it. A net a region charges is searched on the priced map: the plan of all
+nets together holds no such cost, so it leaves the net out.
+Was SR-220 and SR-355 in the fork.
 
 ---
-diff --git a/py_router/global_plan.py b/py_router/global_plan.py
-index 501f6274d631eb7411ff0f77ffeb397f169ec971..c11a6e6b958ad574086b0ceaa426d13b90516247 100644
---- a/py_router/global_plan.py
-+++ b/py_router/global_plan.py
-@@ -68,6 +68,7 @@ import numpy as np
- 
- import env_knobs
- from bresenham_utils import walk_line
-+from intent_costs import add_intent_source  # SR-220
- 
- 
- def global_plan_knobs() -> dict:
-@@ -1252,6 +1253,9 @@ def add_plan_source(ghosts, config, net_id, routed_net_ids):
-     actual vacated corridor outranks the prediction, and sum mode would
-     double-charge). Returns the input unchanged when the plan is off/empty.
-     """
-+    # SR-220: external --soft-costs regions ride the same fold, so
-+    # every routing-context build site prices them (inert when none loaded).
-+    ghosts = add_intent_source(ghosts, config, net_id)
-     plan = getattr(config, '_global_plan', None)
-     if plan is None or not plan.reservations:
-         return ghosts
 diff --git a/py_router/intent_costs.py b/py_router/intent_costs.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..8612f6abc63548683c410ddce6c53560b7cc90e9
+index 0000000000000000000000000000000000000000..c523c77c2395b905051c1ab9b95a275823a80444
 --- /dev/null
 +++ b/py_router/intent_costs.py
-@@ -0,0 +1,223 @@
+@@ -0,0 +1,231 @@
 +"""External soft-cost regions (``--soft-costs <json>``, SR-220).
 +
 +A routing intent written outside KRT (SilkRein's ``route_with_intent``) can
@@ -43,10 +23,14 @@ index 0000000000000000000000000000000000000000..8612f6abc63548683c410ddce6c53560
 +* **keepout** -- a cost for the nets it names (``applies_to``), or for every
 +  net when ``applies_to`` is null.
 +
-+They are folded into the same ``merge_track_proximity_costs`` ghost dict the
-+global plan's corridor reservations use (``global_plan.add_plan_source``
-+calls :func:`add_intent_source` first), so every routing-context build site
-+gets them without its own hook. Keys are ``('intent', i)``.
++They are folded into the ``merge_track_proximity_costs`` ghost dict at the
++three places ``routing_context`` prices a net's map (:func:`add_intent_source`,
++beside the history and keep-away sources). Keys are ``('intent', i)``.
++
++The plan of all nets together (``plan_together``) searches a map of its own
++that holds no such cost. A net a region charges is therefore not planned
++(:func:`charged`, asked by ``plannable_ids``, as for a keep-away rule): the
++router searches it on the priced map. A corridor's owners are planned.
 +
 +File format (JSON)::
 +
@@ -203,12 +187,11 @@ index 0000000000000000000000000000000000000000..8612f6abc63548683c410ddce6c53560
 +    """Fold the loaded regions into a ghost dict for routing ``net_id``.
 +
 +    A corridor is skipped for its own nets only. It keeps charging every other
-+    net after its owners are routed: unlike a global-plan reservation, which
-+    predicts copper and is superseded by it, a declared corridor is an
-+    instruction, and net order must not decide whether it holds
++    net after its owners are routed: a declared corridor is an instruction, and
++    net order must not decide whether it holds
 +    (SR-355: a net routed after the owner ran straight through). A keep-out is
 +    skipped for a net it does not apply to. Returns the input unchanged when
-+    no region is loaded; like ``add_plan_source``, an empty result is None."""
++    no region is loaded; an empty result is None."""
 +    if not _REGIONS:
 +        return ghosts
 +    rows = _rows_for(config)
@@ -228,6 +211,11 @@ index 0000000000000000000000000000000000000000..8612f6abc63548683c410ddce6c53560
 +    if region["kind"] == "corridor":
 +        return net_id not in region["owners"]
 +    return region["applies_to"] is None or net_id in region["applies_to"]
++
++
++def charged(net_id):
++    """Whether any loaded region charges ``net_id``."""
++    return any(charges(r, net_id) for r in _REGIONS if r["cost_mm"] > 0)
 +
 +
 +def segment_charged(net_id, layer, x1, y1, x2, y2, step_mm=0.05):
@@ -256,10 +244,10 @@ index 0000000000000000000000000000000000000000..8612f6abc63548683c410ddce6c53560
 +            return True
 +    return False
 diff --git a/py_router/pcb_modification.py b/py_router/pcb_modification.py
-index 91c462b9904eacd55c8ecf3b8faf659f07708c02..d65a4da4cba16095a1718484498ec5dabdc4d102 100644
+index 2eb02c8bc224e34a83e2c46acd5b0f49b4781e8d..ea1da228fe705f4db540e79186223f7ca6d03a43 100644
 --- a/py_router/pcb_modification.py
 +++ b/py_router/pcb_modification.py
-@@ -7126,8 +7126,11 @@ def smooth_octolinear_chains(results, pcb_data: PCBData, scope_net_ids=None,
+@@ -7277,8 +7277,11 @@ def smooth_octolinear_chains(results, pcb_data: PCBData, scope_net_ids=None,
      (the pour check refuses there as it would for real). Other soft costs are
      deliberately not consulted (the router's corridors are a routing-time
      concept); the keep-away is the exception because it is graded on the
@@ -273,7 +261,7 @@ index 91c462b9904eacd55c8ecf3b8faf659f07708c02..d65a4da4cba16095a1718484498ec5da
  
      Returns (changed_count, nets_changed, original_segments_to_remove,
      added_segments, stats)."""
-@@ -7137,6 +7140,7 @@ def smooth_octolinear_chains(results, pcb_data: PCBData, scope_net_ids=None,
+@@ -7288,6 +7291,7 @@ def smooth_octolinear_chains(results, pcb_data: PCBData, scope_net_ids=None,
      from check_drc import point_to_pad_distance
      from connectivity import COINCIDENCE_TOL
      from keep_away import band_meter
@@ -281,7 +269,7 @@ index 91c462b9904eacd55c8ecf3b8faf659f07708c02..d65a4da4cba16095a1718484498ec5da
  
      clears, pair_base = track_clears_fn(pcb_data, config, clearance,
                                          net_clearances, board_edge_clearance)
-@@ -7463,7 +7467,8 @@ def smooth_octolinear_chains(results, pcb_data: PCBData, scope_net_ids=None,
+@@ -7618,7 +7622,8 @@ def smooth_octolinear_chains(results, pcb_data: PCBData, scope_net_ids=None,
                              key = (x1, y1, x2, y2)
                              v = _cmemo.get(key)
                              if v is None:
@@ -291,23 +279,55 @@ index 91c462b9904eacd55c8ecf3b8faf659f07708c02..d65a4da4cba16095a1718484498ec5da
                              return v
  
                          _bmemo = {}
+diff --git a/py_router/plan_together.py b/py_router/plan_together.py
+index c1898100a7ebbfb26035b566bf6111dbd7f72bb7..6dfd1952f32cac6ac443a47c0e56b473ff9bb32b 100644
+--- a/py_router/plan_together.py
++++ b/py_router/plan_together.py
+@@ -3196,7 +3196,7 @@ def plannable_ids(pcb_data, config, nids, net_clearances):
+     above the run's track, a power net's where the run may neck none -- is the router's, as is a net with a rule of its own
+     the plan's search does not hold: a layer the board's rules close to its tracks (the router forbids the layer in the
+     net's own layer costs), a keep-away rule that prices ground near another net's copper for it (on the router's own cost
+-    map), a distance from some of the others alone (_kept_apart), a via above the run's. A run that follows a line drawn
++    map), a --soft-costs region that charges it (SR-220: on that map too), a distance from some of the others alone (_kept_apart), a via above the run's. A run that follows a line drawn
+     for its nets (--guide-corridor) plans none. plan_run plans these and no other
+     net; a re-plan (net_rescue.plan_gives_way) takes up these and no other. The width of a supply or of a wider net class is
+     no bar: its route is found at the run's track and drawn as wide as it fits (draw_wide)."""
+@@ -3220,7 +3220,8 @@ def plannable_ids(pcb_data, config, nids, net_clearances):
+     if getattr(config, 'keep_away', None):
+         from keep_away import keep_away_rows
+         ids = [nid for nid in ids if keep_away_rows(config, pcb_data, nid) is None]
+-    return ids
++    from intent_costs import charged
++    return [nid for nid in ids if not charged(nid)]
+ 
+ 
+ def plan_run(pcb_data, config, net_ids, net_clearances=None, tap_ids=(), progress=None, cancel_check=None):
+@@ -3248,6 +3249,8 @@ def plan_run(pcb_data, config, net_ids, net_clearances=None, tap_ids=(), progres
+     # taps it at its own width)
+     held = {n for n in tap_ids if hasattr(config, 'custom_track_min')
+             and (config.custom_track_min(n)[0] or 0.0) > config.track_width + 1e-9}
++    from intent_costs import charged            # (SR-220: nor does the plan price a --soft-costs region)
++    held |= {n for n in tap_ids if charged(n)}
+     taps = tap_nets(pcb_data, [n for n in tap_ids if n not in ids and n not in held], pieces=True) if env_knobs.PLAN_TAPS else {}
+     for nid in _kept_apart(pcb_data, config, ids + sorted(taps)) & set(taps):
+         del taps[nid]
 diff --git a/py_router/route.py b/py_router/route.py
-index 853520861f10f8c745140787647c961014e8898c..6779d5168b4b5dad7fc379e2ea8b8b1d7ac7dfc4 100644
+index cbe8921fb84e71e15a44159a933e0a425bf4137c..bc10dd37dca3e7d20d60a593a910d927fa69dea1 100644
 --- a/py_router/route.py
 +++ b/py_router/route.py
-@@ -12470,6 +12470,11 @@ For differential pair routing, use route_diff.py:
+@@ -12514,6 +12514,11 @@ For differential pair routing, use route_diff.py:
      # Router algorithm parameters
      parser.add_argument("--grid-step", type=float, default=defaults.GRID_STEP,
                          help=f"Grid resolution in mm (default: {defaults.GRID_STEP})")
 +    parser.add_argument("--soft-costs", metavar="JSON", default=None,
 +                        help="Soft-cost regions (corridors cheap for their own nets, "
-+                             "soft keep-outs) folded into the routing cost like the "
-+                             "global plan's reservations; format in py_router/intent_costs.py "
++                             "soft keep-outs) folded into the routing cost; a net one charges "
++                             "is searched, not planned; format in py_router/intent_costs.py "
 +                             "(SR-220)")
      parser.add_argument("--via-cost", type=int, default=defaults.VIA_COST,
                          help=f"Penalty for placing a via, in 0.1mm grid steps (default: {defaults.VIA_COST} = {defaults.VIA_COST * 0.1:g}mm of path; mm-equivalent at any --grid-step)")
      parser.add_argument("--via-proximity-cost", type=int, default=defaults.VIA_PROXIMITY_COST,
-@@ -13229,6 +13234,10 @@ For differential pair routing, use route_diff.py:
+@@ -13275,6 +13280,10 @@ For differential pair routing, use route_diff.py:
  
      print(f"Routing {len(net_names)} nets: {net_names[:5]}{'...' if len(net_names) > 5 else ''}")
  
@@ -318,6 +338,72 @@ index 853520861f10f8c745140787647c961014e8898c..6779d5168b4b5dad7fc379e2ea8b8b1d
      # Cross-class clearance map: resolve {net name -> clearance} to {net_id -> clearance} against
      # this board's nets so the obstacle-map builders price each pre-placed obstacle at its own
      # net-class clearance (KiCad's max(classA, classB)). None/absent -> empty map -> prior
+diff --git a/py_router/routing_context.py b/py_router/routing_context.py
+index 760f18d5a765d2276bfb0a5ee2df97513e38c770..01dddf41eba7d9571ae1343a062c57ef79918c73 100644
+--- a/py_router/routing_context.py
++++ b/py_router/routing_context.py
+@@ -595,16 +595,17 @@ def build_single_ended_obstacles(
+     # stub surplus, one composition pass)
+     from congestion_field import congestion2_rows
+     from history_congestion import add_history_source
++    from intent_costs import add_intent_source      # SR-220
+     from keep_away import add_keepaway_source
+     _c2 = congestion2_rows(config, net_id, routed_net_ids)
+     merge_track_proximity_costs(
+         obstacles,
+         _per_net_cost_sources(track_proximity_cache, (net_id,)),
+-        ghost_costs=add_keepaway_source(add_history_source(
++        ghost_costs=add_keepaway_source(add_intent_source(add_history_source(
+             {**filter_ripped_ghosts(ripped_route_layer_costs, config, routed_net_ids, (net_id,)),
+              **(_stub_surplus or {}),
+              **({('congestion2',): _c2} if _c2 is not None else {})}, config),
+-            config, pcb_data, net_id),
++            config, net_id), config, pcb_data, net_id),
+         config=config)
+     # Congestion v2 (#424): demand/capacity field, owner-exempt (no-op
+     # unless KICAD_CONGESTION2_COST > 0 and the field was built).
+@@ -696,6 +697,7 @@ def build_incremental_obstacles(
+     # stub surplus + congestion v2, #590 history, one composition pass)
+     from congestion_field import congestion2_rows
+     from history_congestion import add_history_source
++    from intent_costs import add_intent_source      # SR-220
+     from keep_away import add_keepaway_source
+     # Phase 3 hands this builder routed_net_ids WITH net_id in it (its main
+     # route is in); congestion2_rows already takes the owner out of its own
+@@ -705,11 +707,11 @@ def build_incremental_obstacles(
+     merge_track_proximity_costs(
+         obstacles,
+         _per_net_cost_sources(track_proximity_cache, (net_id,)),
+-        ghost_costs=add_keepaway_source(add_history_source(
++        ghost_costs=add_keepaway_source(add_intent_source(add_history_source(
+             {**filter_ripped_ghosts(ripped_route_layer_costs, config, routed_net_ids, (net_id,)),
+              **(_stub_surplus or {}),
+              **({('congestion2',): _c2} if _c2 is not None else {})}, config),
+-            config, pcb_data, net_id) or None,
++            config, net_id), config, pcb_data, net_id) or None,
+         config=config)
+ 
+     # Add cross-layer track data
+@@ -837,16 +839,17 @@ def prepare_obstacles_inplace(
+     # stub surplus, one composition pass)
+     from congestion_field import congestion2_rows
+     from history_congestion import add_history_source
++    from intent_costs import add_intent_source      # SR-220
+     from keep_away import add_keepaway_source
+     _c2 = congestion2_rows(config, net_id, routed_net_ids)
+     merge_track_proximity_costs(
+         working_obstacles,
+         _per_net_cost_sources(track_proximity_cache, (net_id,)),
+-        ghost_costs=add_keepaway_source(add_history_source(
++        ghost_costs=add_keepaway_source(add_intent_source(add_history_source(
+             {**filter_ripped_ghosts(ripped_route_layer_costs, config, routed_net_ids, (net_id,)),
+              **(_stub_surplus or {}),
+              **({('congestion2',): _c2} if _c2 is not None else {})}, config),
+-            config, pcb_data, net_id),
++            config, net_id), config, pcb_data, net_id),
+         config=config)
+ 
+ 
 diff --git a/tests/gui_parity/test_manifest_plan_parity.py b/tests/gui_parity/test_manifest_plan_parity.py
 index 8fe8af330541c5d057616c8378384828365eef83..932117b6787c64cb15f7d03e860e06986768dabc 100644
 --- a/tests/gui_parity/test_manifest_plan_parity.py
@@ -337,16 +423,17 @@ index 8fe8af330541c5d057616c8378384828365eef83..932117b6787c64cb15f7d03e860e0698
  # reset_params_to_defaults, which the plan executor runs before EVERY step: a
 diff --git a/tests/test_220_soft_costs.py b/tests/test_220_soft_costs.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..21e1be252356902a7286ddec83ed09308f5c4174
+index 0000000000000000000000000000000000000000..53399c9a11476555ac4091fd8541639fcbe27480
 --- /dev/null
 +++ b/tests/test_220_soft_costs.py
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,173 @@
 +"""SR-220: --soft-costs regions fold into the routing ghost costs.
 +
 +A corridor charges every net but its owners; a soft keep-out charges the nets
-+it names (all when ``applies_to`` is null). Both ride
-+``global_plan.add_plan_source``, so every routing-context build site prices
-+them; with nothing loaded the fold is the identity.
++it names (all when ``applies_to`` is null). Each of the three places
++``routing_context`` prices one net's map folds them in; with nothing loaded the
++fold is the identity. The plan of all nets, which has no such map, leaves a
++charged net to the router.
 +
 +Run: .venv/bin/python -m pytest tests/test_220_soft_costs.py
 +(or plain ``python tests/test_220_soft_costs.py``: no pytest needed)
@@ -362,10 +449,12 @@ index 0000000000000000000000000000000000000000..21e1be252356902a7286ddec83ed0930
 +sys.path.insert(0, os.path.join(ROOT_DIR, 'py_router'))
 +sys.path.insert(0, os.path.join(ROOT_DIR, 'rust_router'))
 +
++import inspect
++
 +import numpy as np
 +
 +import intent_costs
-+from global_plan import add_plan_source
++import routing_context
 +from routing_config import GridRouteConfig
 +
 +NETS = {1: "A", 2: "B", 3: "C"}
@@ -393,7 +482,8 @@ index 0000000000000000000000000000000000000000..21e1be252356902a7286ddec83ed0930
 +    intent_costs.clear()
 +    g = {7: np.zeros((1, 4), dtype=np.int64)}
 +    assert intent_costs.add_intent_source(g, _cfg(), 1) is g
-+    assert add_plan_source(None, _cfg(), 1, set()) is None
++    assert intent_costs.add_intent_source(None, _cfg(), 1) is None
++    assert not intent_costs.charged(1)
 +
 +
 +def test_rasterize_cells_layer_and_cost():
@@ -426,8 +516,11 @@ index 0000000000000000000000000000000000000000..21e1be252356902a7286ddec83ed0930
 +    cfg = _cfg()
 +    _load([{"name": "c", "kind": "corridor", "layers": ["F.Cu"],
 +            "polygon_mm": SQUARE, "cost_mm": 2.0, "owners": ["A"]}])
-+    assert list(add_plan_source(None, cfg, 2, {1})) == [("intent", 0)]   # A routed, B pays
-+    assert add_plan_source(None, cfg, 1, {1}) is None                    # A re-routed: free
++    # the fold is not told what is routed, so A's route cannot retire the corridor
++    assert list(inspect.signature(intent_costs.add_intent_source).parameters) == [
++        'ghosts', 'config', 'net_id']
++    assert list(intent_costs.add_intent_source(None, cfg, 2)) == [("intent", 0)]   # B pays
++    assert intent_costs.add_intent_source(None, cfg, 1) is None                    # A: free
 +    intent_costs.clear()
 +
 +
@@ -441,14 +534,33 @@ index 0000000000000000000000000000000000000000..21e1be252356902a7286ddec83ed0930
 +    assert set(intent_costs.add_intent_source(None, cfg, 1)) == {("intent", 1)}
 +
 +
-+def test_fold_keeps_the_incoming_ghosts_and_rides_add_plan_source():
++def test_fold_keeps_the_incoming_ghosts():
 +    cfg = _cfg()
 +    _load([{"name": "c", "kind": "corridor", "layers": ["F.Cu"],
 +            "polygon_mm": SQUARE, "cost_mm": 1.0, "owners": ["A"]}])
 +    prior = {5: np.zeros((2, 4), dtype=np.int64)}
-+    got = add_plan_source(prior, cfg, 2, set())        # no global plan on cfg
++    got = intent_costs.add_intent_source(prior, cfg, 2)
 +    assert set(got) == {5, ("intent", 0)}
 +    assert 5 in prior and len(prior) == 1               # input not mutated
++    intent_costs.clear()
++
++
++def test_every_build_site_of_one_nets_map_folds_them_in():
++    for site in ('build_single_ended_obstacles', 'build_incremental_obstacles',
++                 'prepare_obstacles_inplace'):
++        src = inspect.getsource(getattr(routing_context, site))
++        assert src.count('add_intent_source(add_history_source(') == 1, site
++
++
++def test_a_charged_net_is_not_planned():
++    """The plan searches a map without these costs, so it takes no net that a
++    region charges; a corridor's owner it may take."""
++    _load([{"name": "c", "kind": "corridor", "layers": ["F.Cu"],
++            "polygon_mm": SQUARE, "cost_mm": 1.0, "owners": ["A"]}])
++    assert [intent_costs.charged(n) for n in (1, 2, 3)] == [False, True, True]
++    _load([{"name": "k", "kind": "keepout", "layers": ["F.Cu"],
++            "polygon_mm": SQUARE, "cost_mm": 1.0, "applies_to": ["C"]}])
++    assert [intent_costs.charged(n) for n in (1, 2, 3)] == [False, False, True]
 +    intent_costs.clear()
 +
 +

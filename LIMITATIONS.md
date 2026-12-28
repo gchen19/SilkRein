@@ -2179,6 +2179,11 @@ router reported back.
   kept, so a round can be worse; `best` names the board to use.
 - **A hard keep-out binds Freerouting, not the KRT finish after it.** `intent_ignored`
   says so whenever that finish ran; look at what it laid there.
+- **KRT plans fewer nets under an intent.** KRT 0.25.2 plans all nets together before it
+  routes any, on a map that knows neither our corridors and soft keep-outs nor a net order.
+  So a net that a region charges is not planned but searched (with a corridor: every net but
+  its owners), and with a `net_order`, or class priorities, KRT plans none (#992). Such a run
+  gets less out of KRT 0.25.2 than one without an intent. How much was not measured.
 - **A round compares only while the original board and its rules stand still.** An edit ends
   the loop (`input_changed`). A project KiCad merely saved is not an edit.
 
@@ -5236,6 +5241,30 @@ What that does not cover:
   one-part match is not offered; `tune_antenna_match` tries both forms.
 - No board carrying a #150 pick has been built or measured.
 
+## `compare_antenna_match`: what "buyable" rests on (#990)
+
+- **A part number is not a measurement.** A stocked part is modelled as its family
+  (`basis: "typical"`): 0402HP for a wire-wound Murata LQW15AN, a fit to five values of
+  LQG15HS for a multilayer one (its Q comes back within 22 %), GJM15 for a capacitor. Give
+  the maker's `.s2p` in `own_parts` for the part itself. Its files may not be redistributed,
+  so none is shipped.
+- **Three 0402 series are searched**, all Murata (LQW15AN, LQG15HS, GJM1555C1H), and only
+  in JLCPCB's catalogue: it is the one that answers for a whole series without a key.
+  DigiKey and Mouser are asked about the parts that were chosen. Any other part goes in by
+  `own_parts`.
+- JLCPCB's catalogue is an undocumented endpoint, and stock and price are up to an hour
+  old. A series cut off half way is used and named in `buyable.problems`.
+- `boards_that_pass` draws each part evenly inside its own tolerance. The antenna, the
+  laminate and the solder do not vary in it, so 100 % means the parts are not the problem.
+- The cost is of the parts at the price tier of `boards`, with JLCPCB's $3 loading fee per
+  extended part number. 0R jumpers, minimum quantities and attrition are not in it;
+  the choice of `lowest part cost` does count the minimum quantities.
+- `ideal` is perfect parts on a fine grid of values, no pads, no via: a reference, no strict
+  bound. A network of real parts can come out a few hundredths of a dB above it.
+- `apply_antenna_match` writes the part numbers on the board. The BOM is made from the
+  schematic, so set them there too.
+- Checked on made-up antennas and against the live catalogue; no board has been built.
+
 ## openEMS IFA band coverage is graded on the tuner's own sweep; the series reactance knob is the height, searched only on request (SR-2192, SR-2272)
 
 `tune_ifa` / `openems_synthesize_ifa` and the gate now report `coverage` —
@@ -5529,7 +5558,10 @@ what it is.
   another matter: 0.22 holds it at NPTH walls only, and a plated hole without a
   rule at copper clearance (SR-1455). 0.25.0 also holds a new via's hole that far
   from other nets' pads, but not from their tracks (measured, #908), so a net 0.22
-  closed with a `hole_clearance` error can now stay open. The hole guard
+  closed with a `hole_clearance` error can now stay open. 0.25.2 is no different, and
+  its plan of all nets packs tighter: on solar_charger it closes every net and leaves
+  96 such errors where 0.25.0 left 57, all 0.175 mm or more against 0.19 mm asked
+  (#992). `hole_clearance_guard` removes them. The hole guard
   (`routability_board_rules.board_hole_rules`) still reads only the
   `.kicad_pro` 0.25, which is the conservative side.
 - **`report_bga_escape` reads the `hole_clearance` rules of the `.kicad_dru`, and no

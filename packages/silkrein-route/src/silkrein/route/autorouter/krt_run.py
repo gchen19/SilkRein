@@ -30,9 +30,10 @@ and WRITES the board as it stands. KRT 0.22.1 polled it only between nets of
 the single-ended pass (on rp2040_min a stop touched at 150 s was never read),
 so a run past its main pass could only be killed — and on the TFBGA-216 board
 the kill came in the multi-point taps with 56 of 64 nets routed and nothing on
-disk. SilkRein's KRT patch 03 (``krt_patches``) also polls it at every later phase
-boundary and inside Phase 3 / the rescue / the terminal escalation at net
-boundaries. With ``stop_after_s`` the watcher touches the file that long into
+disk. SilkRein's KRT patch 03 (``krt_patches``) also polls it in the plan of all
+nets that 0.25.2 makes before its main pass, at every later phase boundary, and
+inside Phase 3 / the rescue / the terminal escalation at net boundaries. With
+``stop_after_s`` the watcher touches the file that long into
 the run, leaving the rest of ``timeout_s`` (:func:`stop_after_s` sizes it) for
 KRT to finish the net it is on and write; the kill stays as the backstop. A
 run that exits after the stop is ``stopped`` — a PARTIAL board, not a
@@ -65,6 +66,13 @@ WRITE_MARKERS = ("Successfully wrote ", "Output written to ")
 # (2 ripped)] Routing …" (#908). Without it the main pass reads as stuck.
 _MAIN_NET = re.compile(r"^\[(\d+)/(\d+)(?: \((\d+) failed\))?(?: \(\d+ ripped\))?\]"
                        r" Routing (\S+)")
+# KRT 0.25.1 plans the run's nets together before the main pass (#980): minutes on a
+# dense board (~230 s on rp2040_min), with none of the lines above.
+_PLANNING = re.compile(r"^(?:  plan (?:round (\d+)|placing |placed)|Plan: )")
+_PLANNED = re.compile(r"^Plan: (\d+) of (\d+) net\(s\) routed by a plan")
+_PLAN_CUT = "Plan: ended by the stop file"
+# The seconds a planning line says the plan has taken: "  plan round 1: … , 24.3 s)"
+_PLAN_SECONDS = re.compile(r", ([\d.]+) s\)?$")
 _RESCUE_HEAD = re.compile(r"Per-net fine-parameter rescue .*?: (\d+) candidate net")
 _RESCUING = re.compile(r"^\s+Rescuing (\S+) \(")
 _RECONCILE = re.compile(r"Final reconciliation: retrying (\d+)")
@@ -132,7 +140,7 @@ def _bare_stop_before(phase: str | None) -> str:
     whose own single-ended loop prints the same bare line, so a stop that lands
     there is a late-phase stop and must not read as a main-pass one.
     """
-    if phase in (None, "setup", "single_ended"):
+    if phase in (None, "setup", "planning", "single_ended"):
         return "the next main-pass net"
     return f"the next net of a sub-run in {phase}"
 
@@ -140,15 +148,19 @@ def _bare_stop_before(phase: str | None) -> str:
 def krt_progress(log: str, *, tail_lines: int = 8) -> dict:
     """How far a (possibly killed) ``route.py`` run got, read off its stdout.
 
-    ``phase`` is the last phase banner seen; ``single_ended`` counts the main
-    pass (``attempted`` of ``total``, ``failed`` so far); ``net_rescue`` the
-    rescue pass (``attempted`` of ``candidates``, ``current`` net); ``writes``
+    ``phase`` is the last phase banner seen; ``plan`` the plan of the nets
+    together before the main pass (its last ``round``; ``planned`` of ``nets``
+    once it is made; ``cut`` if the stop file ended it), None in a run without
+    one; ``single_ended`` counts the main pass (``attempted`` of ``total``,
+    ``failed`` so far); ``net_rescue`` the rescue pass (``attempted`` of
+    ``candidates``, ``current`` net); ``writes``
     how many times the board was written; ``tail`` the last non-blank lines.
     """
     phase, rank = None, -1
-    order = ["setup", "single_ended", *(name for _, name in _PHASES[1:])]
+    order = ["setup", "planning", "single_ended", *(name for _, name in _PHASES[1:])]
     se = {"attempted": 0, "total": None, "failed": 0, "last_net": None}
     rescue = {"candidates": None, "attempted": 0, "current": None}
+    plan = None
     reconcile = None
     terminal_net = None
     ckpt_stop = None
@@ -160,6 +172,14 @@ def krt_progress(log: str, *, tail_lines: int = 8) -> dict:
         hits = [name for token, name in _PHASES if token in line]
         if m:
             hits.append("single_ended")
+        if (p := _PLANNING.match(line)):
+            hits.append("planning")
+            plan = plan or {"round": 0, "planned": None, "nets": None}
+            plan["round"] = int(p.group(1) or plan["round"])
+            if line.startswith(_PLAN_CUT):
+                plan["cut"] = True
+        if (p := _PLANNED.match(line)):
+            plan.update(planned=int(p.group(1)), nets=int(p.group(2)))
         for name in hits:
             if order.index(name) > rank:
                 phase, rank = name, order.index(name)
@@ -180,7 +200,7 @@ def krt_progress(log: str, *, tail_lines: int = 8) -> dict:
         if any(k in line for k in WRITE_MARKERS):
             writes += 1
     tail = [ln.strip() for ln in lines if ln.strip()][-tail_lines:]
-    return {"phase": phase, "single_ended": se, "net_rescue": rescue,
+    return {"phase": phase, "plan": plan, "single_ended": se, "net_rescue": rescue,
             "final_reconcile": reconcile, "terminal_escalation_net": terminal_net,
             "checkpoint_stop": ckpt_stop, "board_writes": writes, "tail": tail}
 
@@ -189,6 +209,11 @@ def describe_progress(p: dict) -> str:
     """One line for a ``reason`` string."""
     se, rs = p.get("single_ended") or {}, p.get("net_rescue") or {}
     bits = [f"phase {p.get('phase') or 'unknown'}"]
+    if (plan := p.get("plan")):
+        cut = " cut short by the stop," if plan.get("cut") else ""
+        bits.append(f"plan of the nets together{cut} {plan['planned']}/{plan['nets']} nets"
+                    if plan["nets"] else
+                    f"plan of the nets together not finished (round {plan['round']})")
     if se.get("total"):
         bits.append(f"main pass {se['attempted']}/{se['total']} nets "
                     f"({se['failed']} failed)")
@@ -219,8 +244,8 @@ class KrtRun:
     #: and whether the run then exited on its own — a written PARTIAL board.
     stop_requested_s: float | None = None
     stopped: bool = False
-    #: seconds into the run the first post-main-pass line appeared (None:
-    #: the main pass never ended) — the main pass's own wall.
+    #: seconds into the run the first post-main-pass line appeared (None: the main
+    #: pass never ended), less the joint plan's (#980) — start-up plus main pass.
     main_pass_s: float | None = None
     #: SR-2731: the deadline the run ended under (``timeout_s``, or the later one
     #: ``extend_budget`` granted at the end of the main pass, then also in
@@ -282,6 +307,8 @@ class _Watcher(threading.Thread):
         self.torn = 0
         self.stop_requested_s: float | None = None
         self.main_pass_s: float | None = None
+        self.plan_s: float | None = None     # None until the plan is over
+        self._plan_t0: float | None = None
         self._buf = ""
 
     def elapsed(self) -> float:
@@ -292,11 +319,20 @@ class _Watcher(threading.Thread):
         ``stop_on_main_pass``) as soon as the main pass is over (SR-2566)."""
         if self.stop_file is None or self.stop_requested_s is not None:
             return
-        due = self.stop_at_s is not None and self.elapsed() >= self.stop_at_s
+        due_at = None if self.stop_at_s is None else round(self.stop_at_s - self._plan_lead(), 1)
+        due = due_at is not None and self.elapsed() >= due_at
         if not (due or (self.stop_on_main_pass and self.main_pass_s is not None)):
             return
+        if due:
+            self.stop_at_s = due_at          # what the caller is told
         self.stop_file.write_text("")
         self.stop_requested_s = self.elapsed()
+
+    def _plan_lead(self) -> float:
+        """How much sooner a run still planning is stopped: twice the usual grace in all.
+        It has every planned route left to lay, 67 s for 116 routes on a 139-net board (#980)."""
+        planning = self._plan_t0 is not None and self.plan_s is None and self.main_pass_s is None
+        return max(0.0, self.budget_s - self.stop_at_s) if planning and self.budget_s else 0.0
 
     def maybe_extend(self) -> None:
         """Once, at the end of the main pass: move the deadline (and the stop
@@ -314,12 +350,24 @@ class _Watcher(threading.Thread):
         if self.stop_at_s is not None:
             self.stop_at_s = stop_after_s(new) or self.stop_at_s
 
+    def _time_plan(self, line: str) -> None:
+        """Set ``plan_s``, the wall of KRT's joint plan up to the first main-pass net
+        (#980): the second run a reserve is kept for does without it. The first line the
+        plan prints ends its round 1, so the start is that line less the seconds it names."""
+        if self._plan_t0 is None and _PLANNING.match(line):
+            m = _PLAN_SECONDS.search(line)
+            self._plan_t0 = max(0.0, self.elapsed() - (float(m.group(1)) if m else 0.0))
+        elif self._plan_t0 is not None and self.plan_s is None and _MAIN_NET.match(line):
+            self.plan_s = round(self.elapsed() - self._plan_t0, 1)
+
     def scan(self, reader) -> None:
         self._buf += reader.read()
         *lines, self._buf = self._buf.split("\n")
         for line in lines:
+            if self.main_pass_s is None:
+                self._time_plan(line)
             if self.main_pass_s is None and any(tok in line for tok in _AFTER_MAIN_PASS):
-                self.main_pass_s = self.elapsed()
+                self.main_pass_s = round(self.elapsed() - (self.plan_s or 0.0), 1)
                 self.maybe_extend()
             if any(k in line for k in WRITE_MARKERS) and self.pcb_out.exists():
                 # the file may already be mid-rewrite by the time we look: keep
