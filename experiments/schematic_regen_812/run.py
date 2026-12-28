@@ -27,6 +27,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 WALL_SECONDS = 1800
+SCORE_SECONDS = 1200
 GATES = ("strict_wire_on_pin", "strict_visual_short", "strict_wire_on_body", "strict_net_merge")
 ARMS = {"shipped": {}, "relaxed": {"strict_footprints": False},
         "open": {"strict_footprints": False, "strict_isolation": False, **dict.fromkeys(GATES, False)}}
@@ -98,10 +99,12 @@ def _score(root: Path, home: Path) -> dict:
     delivered = build.is_file() and json.loads(build.read_text()).get("stage") == "done"
     if not sheet.is_file():
         return {"schematic": False, "left_behind": False}
-    p = subprocess.run([sys.executable, str(HERE / "scorer.py"), "compare", str(root), str(sheet)],
-                       capture_output=True, text=True, timeout=1200, check=False)
     try:
+        p = subprocess.run([sys.executable, str(HERE / "scorer.py"), "compare", str(root), str(sheet)],
+                           capture_output=True, text=True, timeout=SCORE_SECONDS, check=False)
         score = json.loads(p.stdout)
+    except subprocess.TimeoutExpired:
+        score = {"scorer_failed": f"stopped after {SCORE_SECONDS} s"}
     except ValueError:
         score = {"scorer_failed": p.stderr[-2000:]}
     (home / "score.json").write_text(json.dumps(score, indent=1))
@@ -165,10 +168,11 @@ def main() -> None:
     with ThreadPoolExecutor(a.jobs) as pool, (a.out / "rows.jsonl").open("a") as log:
         for rows in pool.map(lambda t: run_project(*t), todo):
             for row in rows:
+                said = row.get("error") or (row.get("intake") or {}).get("reason") or ""
                 log.write(json.dumps({"scorer": frozen[:12], **row}) + "\n")
                 log.flush()
                 print(row["slot"], row["arm"], row["repeat"], row["stage"], row["wall_seconds"],
-                      "sheet" if row["schematic"] else (row.get("error") or "")[:200], flush=True)
+                      "sheet" if row["schematic"] else said[:200], flush=True)
 
 
 if __name__ == "__main__":
