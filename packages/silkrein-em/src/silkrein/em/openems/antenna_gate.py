@@ -48,7 +48,6 @@ from typing import Any
 
 import numpy as np
 from silkrein.analysis.analysis.antenna_rules import antenna_keepout_report
-from silkrein.core.authoring.antenna_corners import required_by_project
 from silkrein.core.authoring.mask_default import board_bare_warnings
 
 from . import gate_bands, gate_corners, gate_stackup, gate_vias
@@ -849,6 +848,7 @@ def antenna_gate(
     the board. ``corners=True`` grades that at the fab's tolerances too
     (:mod:`.gate_corners`); one that fails is a warning, ``passed`` the nominal verdict (#893).
     ``enforce_corners`` (#968), or the project's own: it refuses, and so does one not run.
+    A project file that cannot be read is an error, before any solve (#981).
 
     ``also_bands`` (#924) grades more bands on the same solve (:mod:`.gate_bands`).
     """
@@ -857,7 +857,7 @@ def antenna_gate(
     ask = {"f0_hz": f0_hz, "band_hz": band, "s11_max_db": s11_max_db,
            "resonance_tol_pct": resonance_tol_pct}
     more = gate_bands.asks(also_bands, ask)
-    required = enforce_corners or required_by_project(pcb_path)
+    required, unread = gate_corners.asked(pcb_path, enforce_corners)
     laminate = gate_stackup.fab_laminate(pcb_path, stackup)
     at_corners = gate_corners.models(pcb_path, laminate) if corners else None
     # `solved` is the file the rules and the solver read the laminate from
@@ -894,7 +894,8 @@ def antenna_gate(
         "rule_findings": rules.get("findings", []),
         # SR-3500: a board that declares no mask (KiCad's default thickness with
         # no epsilon_r included) is graded on bare copper, and says so.
-        "warnings": [*rules.get("warnings", []), *board_bare_warnings(pcb_path)],
+        "warnings": [*rules.get("warnings", []), *board_bare_warnings(pcb_path),
+                     *([unread] if unread else [])],
         **gate_bands.pending(ask, more),
     }
     reasons = _rule_reasons(rules)
@@ -927,6 +928,8 @@ def antenna_gate(
         report.update({"stage": "rules", "passed": None, "reasons": reasons,
                        "note": "static rules only — no openEMS verdict"})
         return report
+    if unread:                  # #981: said before the solve, not after it
+        return gate_corners.unread_stop(report, reasons, unread)
     port, no_port = _resolve_port(report, port, board_port)
     if no_port:
         return {**report, "ok": False, "stage": "rules", "passed": None,
@@ -1403,13 +1406,15 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
     #968: a project that requires the tolerance corners has a recorded PASS without them
     ``refused``, and one with no current verdict in ``errors``; the recorded ones
     are checked whether or not ``antennas`` names them. A chip (``mpn``) never graded is exempt.
+    A project file that cannot be read (#981) is held to the same, and named.
     """
     pcb_path = Path(pcb_path)
     sha = pcb_sha256(pcb_path) if pcb_path.exists() else None
     declared_tan_d = _declared_tan_delta(pcb_path)
     path = verdict_path_for(pcb_path)
     recorded = gate_corners.recorded_verdicts(path)
-    required = required_by_project(pcb_path)
+    asked, unread = gate_corners.asked(pcb_path)
+    required = asked or unread is not None
     antennas = gate_corners.to_check(antennas, recorded, required)
     rows = []
     for a in antennas:
@@ -1476,16 +1481,17 @@ def check_antenna_verdicts(pcb_path: Path | str, antennas: list) -> dict:
         if row["status"] in ("passed", "refused") and (notes := _recorded_notes(v, pcb_path)):
             row["warnings"] = notes
         rows.append(row)
+    unread_errors, unread_warnings = gate_corners.unread_says(rows, unread)
     return {
         "ok": bool(rows) and all(r["status"] == "passed" for r in rows),
         "verdict_path": str(path),
         "antennas": rows,
         "warnings": list(dict.fromkeys(
-            [f"antenna {r['ref']}: {r['status']} — {r['detail']}" for r in rows
+            unread_warnings + [f"antenna {r['ref']}: {r['status']} — {r['detail']}" for r in rows
              if r["status"] in ("missing", "stale", "rules_only")
              and not r.get(gate_corners.REQUIRED)]
             + [f"antenna {r['ref']}: {w}" for r in rows for w in r.get("warnings", [])])),
-        "errors": [f"antenna {r['ref']}: REFUSED — {r['detail']}"
-                   for r in rows if r["status"] == "refused"]
-                  + gate_corners.unanswered(rows, required),
+        "errors": unread_errors + [f"antenna {r['ref']}: REFUSED — {r['detail']}"
+                                   for r in rows if r["status"] == "refused"]
+                  + gate_corners.unanswered(rows, required, unread),
     }

@@ -9,11 +9,17 @@ The antenna gate and ``export_fab_package`` are handed a board, not the spec, so
 records the key in the project's ``text_variables`` (:func:`text_variables`) and they read it
 back beside the board (:func:`required_by_project`). KiCad keeps the variable, and a board
 copied with its project carries it. Nothing is written for a spec without the key.
+
+A project file that is there and cannot be read may hold the key (#981). It is no "not
+asked": :func:`required_by_project` says yes, and :func:`unreadable` says why, for the
+reader of the verdict.
 """
 from __future__ import annotations
 
 import json
 from pathlib import Path
+
+from ..kicad_files import PROJECT, KiCadFileError, check_file
 
 #: The ``.kicad_pro`` ``text_variables`` key.
 CORNERS_VAR = "SILKREIN_ANTENNA_CORNERS"
@@ -36,12 +42,32 @@ def text_variables(board) -> dict[str, str]:
     return {CORNERS_VAR: _REQUIRED} if getattr(board, "enforce_antenna_corners", False) else {}
 
 
-def required_by_project(pcb: Path | str) -> bool:
-    """Whether the project beside ``pcb`` asks for the corners. ``False`` without a readable
-    project file."""
+def unreadable(pcb: Path | str) -> str | None:
+    """Why the project file beside ``pcb`` does not say whether it asks for the corners.
+    ``None`` when it does, and when there is no project file."""
+    pro = Path(pcb).with_suffix(".kicad_pro")
     try:
-        doc = json.loads(Path(pcb).with_suffix(".kicad_pro").read_text(encoding="utf-8"))
+        check_file(pro, PROJECT)
+    except FileNotFoundError:
+        return None
+    except KiCadFileError as exc:
+        why = str(exc)
+    except OSError as exc:
+        why = f"{pro.name} cannot be opened ({exc.strerror})."
+    else:
+        return None
+    return (f"{why} So it could not be read whether the project requires the antenna's "
+            "tolerance corners (board.enforce_antenna_corners)")
+
+
+def required_by_project(pcb: Path | str) -> bool:
+    """Whether a verdict on ``pcb`` is held to the corners: its project asks for them, or
+    is there and cannot be read (:func:`unreadable`). ``False`` without a project file."""
+    if unreadable(pcb):
+        return True
+    try:
+        doc = json.loads(Path(pcb).with_suffix(".kicad_pro").read_bytes())
         said = doc["text_variables"][CORNERS_VAR]
-    except (OSError, ValueError, KeyError, TypeError):
+    except (FileNotFoundError, KeyError, TypeError):
         return False
     return str(said).strip().lower() not in _OFF

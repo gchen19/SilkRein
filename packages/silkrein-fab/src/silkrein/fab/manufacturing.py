@@ -40,7 +40,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Optional
 
-from silkrein.core.authoring.antenna_corners import required_by_project
+from silkrein.core.authoring.antenna_corners import required_by_project, unreadable
 from silkrein.core.cli import CliResult, KiCadCli
 from silkrein.core.fab_artifact import FabArtifact
 from silkrein.core.fab_artifact import sha256_file as _sha256
@@ -670,7 +670,8 @@ def _export_antenna_evidence(
 
     Silent for a board that declares no antenna (every ordinary board), unless its project
     requires the antenna's tolerance corners (#968): then the recorded verdicts are checked
-    without being told, and one that is not there is an error. For a
+    without being told, and one that is not there is an error. A project file that cannot be
+    read may ask for them, so it is an error as well (#981). For a
     board that does, the verdict recorded beside the board by
     :func:`~kicad_mcp.openems.antenna_gate.antenna_gate` is checked against
     the board's hash: a missing, stale or rules-only verdict is a **warning**
@@ -688,6 +689,10 @@ def _export_antenna_evidence(
         return
     antennas = antennas or []
     if checker is None:
+        if unread := unreadable(pcb):
+            pkg.errors.append(f"antenna_gate: {unread}")
+            if not antennas:
+                return
         pkg.errors.append(
             f"antenna_gate: {len(antennas) or 'the recorded'} antenna(s) declared but no "
             f"antenna_checker was passed to export_fab_package, so their "
