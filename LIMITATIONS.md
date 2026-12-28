@@ -5835,6 +5835,14 @@ resolved against the input board and the probe's own output board — so:
   `check_stability=True` re-probes under KRT's `inside_out` net order and marks
   `stable`. It is one alternate order, not a proof: a failure both orders share
   can still be an artefact of how KRT routes the power nets first.
+  - The probes run without KRT's plan of all nets, because the plan hides the order.
+    Measured on KRT 0.25.2 (#1010), one net crossing three others on one layer, no
+    rip-up: with the plan, both orders lay the same copper; without it, `inside_out`
+    fails three nets and `mps` none. So the check says nothing about how a planned run
+    (what `autoroute` makes) would fail.
+  - `inside_out` sorts a ball grid's nets only. On a board without one it is the board's
+    own net order, which can be the one `mps` gives. Then `stability.checked` is `false`,
+    with the reason, and `stable` stays `null`.
 - **The probe is not fast on a dense board.** 150-160 s on the 56-pin-QFN
   rp2040 boards of SR-1883 (KRT's terminal-escalation pass is ~120 s of it);
   1-3 s on the toys.

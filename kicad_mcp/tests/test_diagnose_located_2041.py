@@ -143,7 +143,9 @@ def _probe(monkeypatch, tmp_path, pcb, stdout_for, **kw) -> tuple[dict, list]:
 
         class _Proc:
             returncode = 0
-            stdout = stdout_for(cmd)
+            # the main pass's own first line: another net under another order (#1010)
+            stdout = (f"[1/4] Routing {'W' if '--ordering' in cmd else 'Z'} (id=2)\n"
+                      + stdout_for(cmd))
             stderr = ""
         return _Proc()
 
