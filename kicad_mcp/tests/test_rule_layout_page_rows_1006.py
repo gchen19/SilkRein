@@ -45,6 +45,20 @@ def test_a_fold_that_saves_no_page_is_not_made():
     assert sum(w for w, _h in sizes) + 5 <= a3[0]
 
 
+def test_groups_that_belong_together_stay_in_one_row_where_the_page_allows():
+    """The fourth to sixth are the supply units of three gates."""
+    gates = [(80, 30)] * 3 + [(20, 30)] * 3
+    assert in_rows(gates) == [[0, 1], [2, 3, 4, 5]]
+    three = [(80, 30), (80, 30), (20, 30), (20, 30)]
+    assert in_rows(three) == [[0, 1, 2], [3]]
+    assert in_rows(three, tied={3}) == [[0, 1], [2, 3]]
+    holes = [(181, 112), (6, 33), (2, 9), (2, 9)]  # the 33 is too high for a second row
+    assert in_rows(holes) == [[0, 1, 2], [3]]
+    assert in_rows(holes, tied={2, 3}) == [[0, 1], [2, 3]]
+    wide = [(100, 30), (90, 30), (60, 30)]
+    assert in_rows(wide, tied={1, 2}) == [[0], [1, 2]]  # all three need a larger page
+
+
 def test_a_group_wider_than_every_page_leaves_one_row():
     assert in_rows([(2000, 40), (50, 40)]) == [[0, 1]]
     assert in_rows([]) == [[]]

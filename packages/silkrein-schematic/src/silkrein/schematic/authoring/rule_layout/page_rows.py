@@ -37,16 +37,18 @@ def _usable(page):
     return (w - 2 * _PAGE_MARGIN_MM) / G - AROUND, (h - 2 * _PAGE_MARGIN_MM) / G - AROUND
 
 
-def in_rows(sizes):
+def in_rows(sizes, tied=()):
     """``[[index, ...], ...]``: which of the groups of these ``(width, height)`` stand in each row,
-    in their order. One row, unless several fit a smaller page than it does."""
-    whole = [list(range(len(sizes)))]
+    in their order. One row, unless several fit a smaller page than it does. A group in ``tied``
+    stays in the row of the one before it; where that costs a larger page the first ties go."""
+    ties = sorted(tied)
     for page in PAGES:
         wide, tall = _usable(page)
-        rows = _wrapped(sizes, wide)
-        if rows and _fits(sizes, rows, wide, tall):
-            return rows
-    return whole
+        for held in (ties[k:] for k in range(len(ties) + 1)):
+            rows = _wrapped(sizes, wide, held)
+            if rows and _fits(sizes, rows, wide, tall):
+                return rows
+    return [list(range(len(sizes)))]
 
 
 def _fits(sizes, rows, wide, tall):
@@ -60,15 +62,22 @@ def _fits(sizes, rows, wide, tall):
     return high <= tall - TITLE[1] or (high <= tall and last <= wide - TITLE[0])
 
 
-def _wrapped(sizes, wide):
-    """The groups in rows no wider than this; None when one group alone is wider."""
-    if any(w > wide for w, _h in sizes):
-        return None
+def _wrapped(sizes, wide, tied):
+    """The groups in rows no wider than this; None when one that has to stay whole is wider."""
+    blocks = []
+    for i in range(len(sizes)):
+        if i in tied and blocks:
+            blocks[-1].append(i)
+        else:
+            blocks.append([i])
     rows, used = [], math.inf
-    for i, (w, _h) in enumerate(sizes):
+    for block in blocks:
+        w = sum(sizes[i][0] for i in block) + GAP * (len(block) - 1)
+        if w > wide:
+            return None
         if used + GAP + w > wide:
             rows.append([])
             used = -GAP
-        rows[-1].append(i)
+        rows[-1] += block
         used += GAP + w
     return rows

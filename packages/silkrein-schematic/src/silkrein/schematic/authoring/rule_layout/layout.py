@@ -275,7 +275,9 @@ def _place(d, m, b, svs, sols, busy):
     need a larger page they stand in several (:mod:`.page_rows`). ``{part: its row}``."""
     columns = _in_order(m, _channels(d, sols)) if sols else []
     items = [*columns, None] if m.bank else columns
-    rows = in_rows([_size(c, m, svs, sols) for c in items])
+    quiet = [c is not None and _only_supplies(m, c) for c in items]
+    tied = {i for i in range(1, len(items)) if quiet[i] and quiet[i - 1]}
+    rows = in_rows([_size(c, m, svs, sols) for c in items], tied)
     taken, top, row_of = [], TOP, {}
     for k, row in enumerate(rows):
         groups = [items[i] for i in row if items[i]]
@@ -295,6 +297,13 @@ def _place(d, m, b, svs, sols, busy):
         top = math.ceil(top + tall) + ROW_GAP
         row_of |= {r: k for r in d.placed if r not in row_of}
     return row_of
+
+
+def _only_supplies(m, column):
+    """Is there no signal on this group: the supply unit of a gate, a regulator, a mounting
+    hole? Several of them in a row belong together."""
+    refs = {r for s in column for n in s.at for r in n.strip("~^").split("+")}
+    return all(m.c(n) in ("P", "G") for (r, _pad), n in m.d.net_of.items() if r in refs)
 
 
 def _in_order(m, columns):
