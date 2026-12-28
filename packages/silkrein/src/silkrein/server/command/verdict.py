@@ -749,8 +749,11 @@ def judge(name: str, result: Any) -> Verdict:
     gaps = tool_rules.said(rule.open, whole)
     gaps += [f"{check} ({reason})" for check, reason in dict.fromkeys(
         _unrun(whole, crashed_only=name in _BLOCKS_READ)) if check not in why]
-    # ``delete_tracks`` says it in a warning only, when kicad-cli is missing
-    gaps += [str(w) for w in whole.get("warnings") or () if str(w).startswith("verify skipped")]
+    # ``delete_tracks`` says it in a warning only, when kicad-cli is missing;
+    # ``check_placement`` returns ``warnings`` as a count (#1012).
+    warnings = whole.get("warnings")
+    if isinstance(warnings, list | tuple):
+        gaps += [str(w) for w in warnings if str(w).startswith("verify skipped")]
     if not complete:
         gaps.append(f"what --max_rows left out: {_names(result['omitted'])}")
     return _with(word, why, code, wrong, gaps)
