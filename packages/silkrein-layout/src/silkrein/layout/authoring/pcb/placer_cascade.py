@@ -23,6 +23,7 @@ from .board_score import score_board
 from .companion_infer import companion_report
 from .connector_edges import seat_connectors, settle_against_connectors
 from .crystal_seat import legalize_with_preseat, seat_oscillators
+from .decap_supply import guessed_pairs, name_supply_pins
 from .enclosure_side_first import SideFirst
 from .enclosure_side_first import as_placed as _as_placed
 from .pin_order import arrange_around_hub, fanout_rules, pin_order_wanted, ratsnest
@@ -553,6 +554,11 @@ class _CascadePass:
         self.constraints, self.enclosure = constraints, enclosure
         self.part_heights, self.board_thickness_mm = part_heights, board_thickness_mm
 
+    def _name_supply_pins(self, parts, nets):
+        """#1011: a declared ``decouples: "U3"`` means U3's supply pin, not its pads' middle."""
+        self.decouples_resolved = named = name_supply_pins(parts, nets)
+        return [replace(p, decouples=named.get(p.ref, p.decouples)) for p in parts]
+
     def setup(self):
         """Resolve parts, constraints, anchors and the placement courtyards."""
         circuit, cfg, constraints, board = self.circuit, self.cfg, self.constraints, self.board
@@ -572,6 +578,7 @@ class _CascadePass:
             if decouples_inferred:
                 parts = [replace(p, decouples=decouples_inferred[p.ref])
                          if p.ref in decouples_inferred else p for p in parts]
+        parts = self._name_supply_pins(parts, circuit.nets)
         by_ref = {p.ref: p for p in parts}
         rotations = {p.ref: p.rotation_deg for p in parts}
         self.keepouts = keepout_field(parts, board)
@@ -1252,6 +1259,8 @@ class _CascadePass:
             "connectors": [c.ref for c in connectors],
             "decouplers_snapped": decoupled,
             "decouples_inferred": dict(sorted(decouples_inferred.items())),   # SR-1230
+            "decouples_resolved": dict(sorted(self.decouples_resolved.items())),   # #1011
+            "decouples_guessed": guessed_pairs(decouples_inferred, circuit.nets),
             "orphans_pulled_to_ic": sorted(orphan_moved),
             "relative_anchors_placed": sorted(rel_moved),
             "relative_anchors": {ref: {"to": t[0], "pin": t[1], "max_dist_mm": t[2]}
@@ -1327,7 +1336,8 @@ def annotate_decoupler_distances(report, parts, positions, rotations, nets,
     rows = decoupler_distance_rows(
         parts, positions, rotations, nets,
         layer_of=lambda r: "B.Cu" if r in (backside_refs or ()) else side.get(r, "F.Cu"),
-        inferred=frozenset(report.get("decouples_inferred") or ()))
+        inferred=frozenset(report.get("decouples_inferred") or ())
+        | frozenset(report.get("decouples_resolved") or ()))
     report["decouplers_snapped"], far = split_snapped(
         report.get("decouplers_snapped") or [], rows, bound)
     report["decoupler_distances"] = rows
