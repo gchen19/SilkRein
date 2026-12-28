@@ -20,8 +20,10 @@ is pinned here, against KiCad itself wherever a reader is involved:
 from __future__ import annotations
 
 import importlib
+import os
 import re
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -68,8 +70,12 @@ def _old_quote(s) -> str:
 
 
 def _kicad(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run([find_kicad_cli(), *args], capture_output=True, text=True,
-                          timeout=300, check=False, stdin=subprocess.DEVNULL)
+    # A temporary directory of its own: a lock file shared with the runs beside it
+    # can cost this one its error text (#1022).
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
+        return subprocess.run([find_kicad_cli(), *args], capture_output=True, text=True,
+                              timeout=300, check=False, stdin=subprocess.DEVNULL,
+                              env=os.environ | dict.fromkeys(("TMPDIR", "TMP", "TEMP"), td))
 
 
 def _kicad_loads(pcb: Path, tmp_path: Path) -> tuple[bool, str]:
