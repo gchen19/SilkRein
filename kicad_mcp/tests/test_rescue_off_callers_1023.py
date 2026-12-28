@@ -8,11 +8,10 @@ patch that makes the first switch cover the second, so each caller holds both.
 from __future__ import annotations
 
 import ast
-from pathlib import Path
-
-import silkrein
 from silkrein.route.autorouter.engines import KRT_FALLBACK_ENV
 from silkrein.route.autorouter.pour_confirm import CONFIRM_ENV
+
+from tests.util.product_tree import product_files
 
 OFF = {"KICAD_NET_RESCUE": "0", "KICAD_PLAN_TOGETHER": "0"}
 
@@ -40,12 +39,11 @@ def _sets(node: ast.AST) -> dict:
     return {}
 
 
-def _rescue_off_sites(roots=None) -> list[tuple[str, int, set[str]]]:
-    """Each place in the silkrein packages that sets the rescue to ``"0"``, with the names
+def _rescue_off_sites(files=None) -> list[tuple[str, int, set[str]]]:
+    """Each place in the product tree that sets the rescue to ``"0"``, with the names
     set there. An item assignment counts with the others of its function."""
     found = []
-    files = [f for root in (roots or silkrein.__path__) for f in sorted(Path(root).rglob("*.py"))]
-    for path in files:
+    for path in files or sorted(product_files().values()):
         tree = ast.parse(path.read_text())
         scopes = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef | ast.Module)]
         for node in ast.walk(tree):
@@ -63,12 +61,13 @@ def _rescue_off_sites(roots=None) -> list[tuple[str, int, set[str]]]:
 
 
 def test_the_scan_sees_each_way_to_switch_the_rescue_off(tmp_path):
-    (tmp_path / "a.py").write_text(
+    sample = tmp_path / "a.py"
+    sample.write_text(
         'A = {"KICAD_NET_RESCUE": "0"}\n'
         'def f(env):\n    env["KICAD_NET_RESCUE"] = "0"\n'
         'def g(env):\n    env["KICAD_NET_RESCUE"] = "0"\n    env["KICAD_PLAN_TOGETHER"] = "0"\n'
         'B = dict(X, KICAD_NET_RESCUE="0", KICAD_PLAN_TOGETHER="0")\n')
-    alone = [line for _n, line, keys in _rescue_off_sites([tmp_path])
+    alone = [line for _n, line, keys in _rescue_off_sites([sample])
              if "KICAD_PLAN_TOGETHER" not in keys]
     assert alone == [1, 3]
 
