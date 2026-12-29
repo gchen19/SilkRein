@@ -23,9 +23,8 @@ so ``count`` is ``None`` and ``not_decided`` says why when:
 
 * a zone has no stored fill, or one in the form KiCad 6 wrote, on any of its layers;
 * a fill is stale: it reaches out of its zone's outline, or copper of another net lies in
-  it, which no fresh fill allows. The second is the sign
-  ``analysis.pdn_reference_plane.detect_stale_fills`` goes by, looked for here over the
-  whole of a track and not at its two ends, since a track through a pour cuts it;
+  it, which no fresh fill allows. :mod:`.copper_overlap` has both signs, and
+  ``analysis.pdn_reference_plane.detect_stale_fills`` goes by the same two;
 * copper of another net touches the net's own. KiCad moves such a track to the net of the
   pad it finds first, so its count depends on more than the net;
 * what decides the count is closer than :data:`TOLERANCE_MM`, or is a land, a text or a
@@ -53,6 +52,8 @@ from .copper_overlap import (
     box_at,
     chamfered,
     gap,
+    lies_in_fill,
+    outside_outline,
     to_segments,
     touch,
 )
@@ -326,7 +327,8 @@ class NetCopper:
         """What to say of an item not on the net that touches it, if that matters."""
         if mine.kind == "pad" and other.kind in ("pad", "fill"):
             return None                      # a net tie, or the other net's own stale fill
-        if not both or gap(a, b) > (-TOLERANCE_MM if mine.kind == "fill" else TOLERANCE_MM):
+        if not both or not (lies_in_fill(a, b) if mine.kind == "fill"
+                            else gap(a, b) <= TOLERANCE_MM):
             return None
         whose = f"net {other.net}" if other.net else "no net"
         what = f"a {other.kind} on {whose}"
@@ -391,17 +393,9 @@ def not_decided(why: str) -> dict:
 
 
 def _outside(zone: list, fills: list[list]) -> bool:
-    """Whether a fill reaches out of the zone's outline, as one does that was filled before
-    the outline was drawn smaller. A rounded corner may cut an inner corner of it."""
     outline = Blob(_pts(sexpr.first(zone, "polygon"), _CHORD_MM), solid=True)
-    for fill in fills:
-        pts = np.asarray(_pts(fill, _CHORD_MM))
-        for some in (pts[k:k + 512] for k in range(0, len(pts), 512)):
-            out = some[~outline.holds(some)]
-            if len(out) and to_segments(out, outline.p, outline.q).min(axis=1).max(
-                    ) > _smoothing(zone) + TOLERANCE_MM:
-                return True
-    return False
+    return any(outside_outline(outline, Blob(_pts(f, _CHORD_MM), solid=True), _smoothing(zone))
+               is not None for f in fills)
 
 
 def _smoothing(zone: list) -> float:

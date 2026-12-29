@@ -3,6 +3,11 @@
 KiCad joins two items of a net wherever their copper overlaps on a layer (:func:`touch`).
 What counts the pieces of a net (:mod:`.net_copper`) and what follows its route
 (:mod:`.analysis.net_route_path`) both ask here.
+
+So does what looks for a stale fill (#1049): :mod:`.net_copper` and
+``analysis.pdn_reference_plane.detect_stale_fills``. A fill has no mark that it is stale,
+but a fresh one holds no copper of another net (:func:`lies_in_fill`) and stays inside its
+zone's outline (:func:`outside_outline`).
 """
 from __future__ import annotations
 
@@ -200,6 +205,26 @@ def touch(a: Blob, b: Blob) -> bool | None:
         return False
     apart = gap(a, b)
     return None if abs(apart) <= TOLERANCE_MM else apart < 0
+
+
+def lies_in_fill(fill: Blob, copper: Blob) -> bool:
+    """A sign of a stale fill: ``copper``, of another net, is in it. KiCad clears a fill
+    round the whole of such copper, so a track that crosses the fill shows as well as one
+    that ends in it."""
+    return not _apart(fill, copper) and gap(fill, copper) < -TOLERANCE_MM
+
+
+def outside_outline(outline: Blob, fill: Blob, smoothing_mm: float = 0.0) -> np.ndarray | None:
+    """The other sign: a corner of the fill out of its zone's outline, as one has that was
+    filled before the outline was drawn smaller. ``None`` if there is none. A corner rounded
+    by ``smoothing_mm`` may cut an inner corner of the outline."""
+    for some in (fill.p[k:k + 512] for k in range(0, len(fill.p), 512)):
+        out = some[~outline.holds(some)]
+        if len(out):
+            far = to_segments(out, outline.p, outline.q).min(axis=1)
+            if far.max() > smoothing_mm + TOLERANCE_MM:
+                return out[far.argmax()]
+    return None
 
 
 def chamfered(rect: tuple, cut_mm: float, corners: Iterable[str]) -> Blob:

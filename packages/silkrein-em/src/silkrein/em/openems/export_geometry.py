@@ -15,7 +15,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Optional
 
-from silkrein.analysis.analysis.pdn import detect_stale_fills
+from silkrein.analysis.analysis.pdn import detect_stale_fills, stale_fill_text
 from silkrein.core.analysis.parsed_copper import pad_on_layer
 from silkrein.core.analysis.pdn_parse import copper_layers_on, pad_rect_of
 
@@ -406,7 +406,7 @@ def _clip_segment_to_rect(x0, y0, x1, y1, rect):
 _POUR_GEOMETRY_MODES = ("auto", "fill", "outline")
 
 # (resolved path, mtime_ns, size) → detect_stale_fills rows. The check is a
-# point-in-polygon sweep of every track/pad against every fill (~3 s on
+# sweep of every track, pad and via against every fill (~3 s on
 # solar_charger's 35 981 fill vertices) and the region planner re-exports the
 # same file once per ladder rung, so it is memoised on the file's identity —
 # never on the parsed dict, which a crop rewrites.
@@ -432,7 +432,7 @@ def _resolve_pour_geometry(pcb: dict, requested: str, warnings: list[str],
 
     Returns ``(use_fill, census)``. ``auto`` takes the fill when at least one
     zone carries ``filled_polygon`` geometry and :func:`detect_stale_fills`
-    finds nothing — a stale fill (foreign-net copper inside it) is the
+    finds nothing — a stale fill (its two signs are there) is the
     SR-651/SR-662/SR-664 failure class in a new coat, so it drops the whole board
     to the outline path and says so. Zones WITHOUT fills on a board that has
     them fall back to their outline individually (``zone_copper_polygons``
@@ -473,12 +473,11 @@ def _resolve_pour_geometry(pcb: dict, requested: str, warnings: list[str],
     if stale and requested != "fill":
         census["mode"] = "outline"
         census["reason"] = "stale fill"
-        where = "; ".join(
-            f"{r['kind']} of net {r['net_id']} at {r['at']} inside the "
-            f"net-{r['zone_net_id']} pour on {r['layer']}" for r in stale[:3])
+        where = "; ".join(map(stale_fill_text, stale[:3]))
         warnings.append(
             f"{len(stale)} fill(s) are STALE — copper of another net lies "
-            f"inside them ({where}{'; …' if len(stale) > 3 else ''}), so "
+            f"inside them, or they leave their zone's outline "
+            f"({where}{'; …' if len(stale) > 3 else ''}), so "
             f"the filled_polygon is not the filler's answer for this "
             f"routing (a fill that predates a reroute, or a synthetic one an "
             f"emitter wrote equal to the outline). Pours are drawn from "

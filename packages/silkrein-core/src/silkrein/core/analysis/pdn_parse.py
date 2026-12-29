@@ -191,6 +191,8 @@ class _Zone:
     priority: int = 0
     # #688: ``(attr (teardrop …))`` — a fillet at a pad or via, not a pour.
     teardrop: bool = False
+    # #1049: the fill's ``(radius …)``: how far its corners are cut or rounded.
+    smoothing_mm: float = 0.0
 
 
 @dataclass
@@ -776,7 +778,7 @@ _CONNECT_MODES = {"yes": "solid", "no": "none", "thru_hole_only": "thru_hole_onl
 def _zone_thermal(zone: list, connect_pads: list | None) -> dict:
     """A zone's pad-connection settings (#271): ``(connect_pads [yes | no |
     thru_hole_only] …)`` — no keyword is thermal relief — and the ``(fill …)``
-    block's ``thermal_gap`` / ``thermal_bridge_width``."""
+    block's ``thermal_gap`` / ``thermal_bridge_width`` / ``radius``."""
     out: dict = {}
     if connect_pads is not None and len(connect_pads) > 1:
         word = str(sexpr._sym(connect_pads[1]) or "")
@@ -785,10 +787,11 @@ def _zone_thermal(zone: list, connect_pads: list | None) -> dict:
     out["priority"] = int(_num(sexpr.value_of(zone, "priority", 0)))
     fill = sexpr.first(zone, "fill")
     if fill is not None:
-        for key in ("thermal_gap", "thermal_bridge_width"):
+        for key, name in (("thermal_gap", "thermal_gap_mm"), ("radius", "smoothing_mm"),
+                          ("thermal_bridge_width", "thermal_bridge_width_mm")):
             val = sexpr.value_of(fill, key)
             if val is not None:
-                out[f"{key}_mm"] = _num(val)
+                out[name] = _num(val)
     return out
 
 
