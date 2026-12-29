@@ -73,3 +73,18 @@ second run on them.
 - The open set after that: the rule layout draws 36 of 38, all with the spec's netlist, in 36 s
   (median); the search engine 33, in 434 s. No kind of ERC error occurs more often on a rule sheet than
   on the search engine's sheet of the same circuit.
+
+**2026-12-29, after the pilot judging; no locked circuit had been drawn or looked at.**
+
+- The pilot, 31 pairs of the open set and 4 identical controls, by `claude-opus-5-5`: rule 30, search 1,
+  ties 0. 16-25 parts: 17 to 1; 26-40 parts: 13 to 0. All 4 controls were ties, and every pair got the same
+  answer on its mirror.
+- The one loss is `big029`, a switch matrix: long crossing wires, dense junctions, labels on wires. It is
+  left as it is. A matrix needs a drawing rule of its own, not a repair fitted to one sheet.
+- The judge of the registered run is `claude-opus-5-6`, at the owner's wish: the newer model at the same
+  price. Measure 2 is otherwise as written, effort `high` included.
+- First the new judge sees the pilot pairs again, as its calibration. That result is reported and decides
+  only who judges: if it prefers a side of an identical control, or gives the opposite answer to
+  `claude-opus-5-5` on more than 3 of the 31 pairs, the registered run is judged by `claude-opus-5-5`.
+  This is settled before the locked pairs are sent to either.
+- Freeze: the commit that adds this paragraph. Both arms of the locked set are drawn at it.

@@ -14,11 +14,16 @@ Every number here was measured in SR-2082 / SR-2108 on the 44 round-4 pairs; the
 `experiments/authoring_ab_1792/RESULTS_JUDGE_DESIGNS.md`. Change the protocol only with a new
 calibration on the same pairs.
 
+**The Opus judge is `claude-opus-5-6` since 2026-12-29** (the owner's choice: the newer model at the same
+price, #1006). The costs, noise floors and agreement figures below were measured with `claude-opus-5-5` and
+have not been measured again. Its first calibration is the re-judged pilot of
+`experiments/part_limit_1006/PREREGISTRATION.md`. Do not add a tally by one to a tally by the other.
+
 ## The protocol
 
 | item | per-PR guard | round gate |
 |---|---|---|
-| judges | `claude-opus-5-5` only | Opus, `claude-sonnet-5-5`, `claude-fable-5-1` |
+| judges | `claude-opus-5-6` only | Opus, `claude-sonnet-5-5`, `claude-fable-5-1` |
 | orders | **both**: one run on the image, one on its mirror; disagreement = TIE | both, every judge |
 | panel rule | the one judge, both orders agree | >= 2 judges agree, else TIE |
 | stimulus | one pair per request, whole pair reduced to the vision limit, no crops, long edge >= 1400 px; a PCB side is the panel stack below | same |
@@ -82,8 +87,8 @@ $PY $H/render_sheets.py $W/png/base --project $W/base;  $PY $H/render_sheets.py 
 $PY $H/compose_pairs.py $W/pairs --modality schematic --controls 4 base=$W/png/base head=$W/png/head
 # 4. judge: Opus on the image and on its mirror
 for b in $W/pairs/batch*; do
-  $PY $H/judge_api.py $b --out $W/j_std/$(basename $b) --judges j1=claude-opus-5-5          --max-usd 3 --key-file ~/.secrets/anthropic_key
-  $PY $H/judge_api.py $b --out $W/j_mir/$(basename $b) --judges j1_mirrored=claude-opus-5-5 --max-usd 3 --key-file ~/.secrets/anthropic_key
+  $PY $H/judge_api.py $b --out $W/j_std/$(basename $b) --judges j1=claude-opus-5-6          --max-usd 3 --key-file ~/.secrets/anthropic_key
+  $PY $H/judge_api.py $b --out $W/j_mir/$(basename $b) --judges j1_mirrored=claude-opus-5-6 --max-usd 3 --key-file ~/.secrets/anthropic_key
 done
 # 5. unseal and tally; exit 1 = a control drew a preference, do not trust this batch
 $PY $H/judge_report.py $W/pairs --head head --runs $W/j_std $W/j_mir
@@ -154,8 +159,8 @@ six metrics for any set of runs and `--unstable` lists the pairs that moved;
 a second pass ($11.40 total) only when a cell's vote split decides the round.
 
 ```
-STD=j1=claude-opus-5-5,j2_mirrored=claude-sonnet-5-5,j3=claude-fable-5-1
-MIR=j1_mirrored=claude-opus-5-5,j2=claude-sonnet-5-5,j3_mirrored=claude-fable-5-1
+STD=j1=claude-opus-5-6,j2_mirrored=claude-sonnet-5-5,j3=claude-fable-5-1
+MIR=j1_mirrored=claude-opus-5-6,j2=claude-sonnet-5-5,j3_mirrored=claude-fable-5-1
 ```
 
 **The PCB fab veto comes before the panel (SR-2577).** When exactly one board of a PCB pair is
