@@ -5,8 +5,9 @@ to R3, or long I2C2 wires". Such a wire is long because something in another row
 capacitors over the pin, a crystal beside it. So the sheet is not laid out again. A strip as high as
 the page and some steps wide is cut out of it, and all that is right of it moves left. The strip may
 step aside between two rows. It passes through the bare middle of long wires, and through no part,
-text, symbol, upright wire or short wire. In every row of the sheet the order of things then stays
-as it was, so no wire crosses another one that it did not cross before.
+text, symbol, upright wire or short wire, nor between like parts that stand one below the other. In
+every row of the sheet the order of things then stays as it was, so no wire crosses another one that
+it did not cross before.
 """
 
 from __future__ import annotations
@@ -19,25 +20,29 @@ import numpy as np
 
 from .connectivity import netcheck
 from .copies import stage_of
-from .counts import metrics
 from .grid import G, point
 
 LONG = 24  # grid steps: a wire over so much of nothing is worth a cut
 SHORT = 14  # and through one of less no strip passes: the steps of a row of parts stay even
 LEFT_OVER = 8  # what stays of a wire at least
 AIR = 4  # grid steps between what the cut brings side by side
+COLUMN = 12  # and between like parts of one x, one below the other, that stay a column
 
 
-def compact(d, m, scene) -> bool:
-    """Take such strips out of the sheet, for its longest wire first. True when something moved."""
-    moved, tried = False, set()
-    while todo := [w for w in _long_wires(d) if (w[1], w[2][1]) not in tried]:
+def compact(d, m, scene, worse) -> bool:
+    """Take such strips out of the sheet, for its longest wire first. ``worse(d)`` gives numbers of
+    which none may rise. True when something moved."""
+    moved, tried, marks = False, set(), None  # what ``worse`` says of the sheet as it is
+    while todo := [w for w in _long_wires(d) if w[1:] not in tried]:
         length, net, (x, y) = todo[0]
         strip = _Sheet(d, m, scene).strip(x, y, length)
-        if strip is None or not _cut(d, *strip):
-            tried.add((net, y))
+        if strip and marks is None:
+            marks = worse(d)
+        now = _cut(d, *strip, worse, marks) if strip else None
+        if now is None:
+            tried.add((net, (x, y)))
         else:
-            moved = True
+            moved, marks = True, now
     return moved
 
 
@@ -59,7 +64,7 @@ class _Sheet:
         s = scene(d)
         solid = [*s.bodies, *s.units, *s.texts, *s.numbers, *s.sources, *s.crosses,
                  *(b for g in d.powers for b in d.glyph_boxes(*g)),
-                 *_figures(d, m)]  # fmt: skip
+                 *_figures(d, m), *_columns(d)]  # fmt: skip
         lines = [(a, b) for a, b, _n in s.stubs] + [(a, b) for _n, a, b in d.wires]
         lines += [(p, q) for _ms, pts, *_ in d.buses for p, q in pairwise(pts)]
         lines += [(p, (p[0] + v[0], p[1] + v[1])) for p, v in d.bus_entries]
@@ -157,11 +162,24 @@ def _figures(d, m):
              max(b[3] for b in on)) for on in boxes.values()]  # fmt: skip
 
 
-def _cut(d, wide, path) -> bool:
-    """Move what is right of the strip. False, and nothing moved, when the drawing got worse."""
+def _columns(d):
+    """The boxes round each two like parts that stand one below the other, turned the same way."""
+    alike = defaultdict(list)
+    for r in d.placed:
+        p = d.parts[r]
+        alike[d.kinds.get(r), p.rotation_deg, p.mirror, p.at_mm[0]].append(d.body(r))
+    return [(min(a[0], b[0]), a[1], max(a[2], b[2]), b[3])
+            for on in alike.values()
+            for a, b in pairwise(sorted(on, key=lambda b: b[1]))
+            if b[1] - a[3] <= COLUMN * G]  # fmt: skip
+
+
+def _cut(d, wide, path, worse, was):
+    """Move what is right of the strip, and say what ``worse`` gives then. ``None``, and nothing
+    moved, when that is more than it ``was``."""
     save = (d.wires, d.powers, d.labels, dict(d.parts), dict(d.text), d.notes, d.local, d.buses,
             d.bus_entries)  # fmt: skip
-    was, joined = sum(metrics(d)["counts"].values()), netcheck(d)
+    joined = netcheck(d)
     first, last = min(path), max(path)
 
     def by(p):
@@ -186,8 +204,9 @@ def _cut(d, wide, path) -> bool:
     d.notes = [(t, go(at)) for t, at in d.notes]
     d.buses = [(ms, tuple(map(go, pts)), at and go(at), *rest) for ms, pts, at, *rest in d.buses]
     d.bus_entries = [(go(at), way) for at, way in d.bus_entries]
-    if sum(metrics(d)["counts"].values()) > was or not netcheck(d) <= joined:
-        (d.wires, d.powers, d.labels, d.parts, d.text, d.notes, d.local, d.buses,
-         d.bus_entries) = save  # fmt: skip
-        return False
-    return True
+    if netcheck(d) <= joined:
+        now = worse(d)
+        if all(a <= b for a, b in zip(now, was, strict=True)):
+            return now
+    (d.wires, d.powers, d.labels, d.parts, d.text, d.notes, d.local, d.buses, d.bus_entries) = save
+    return None

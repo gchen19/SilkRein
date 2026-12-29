@@ -290,7 +290,7 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
     if m.reading.alone is not None:  # a rail is as long as the groups stood apart
         split_long_rails(d, m, Scene, lambda d: marks_down(d, m))
         tidy(d)
-        if compact(d, m, Scene):
+        if compact(d, m, Scene, lambda d: marks_down(d, m)):
             tidy(d)
     beside, under = remarks_of(d, m.source)
     left = {

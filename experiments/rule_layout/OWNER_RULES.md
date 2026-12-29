@@ -257,8 +257,9 @@ Our reading, not the owner's words:
 
 - A wire is long from 24 grid steps (30 mm) on. At least 8 steps stay of it, and 4 between two things that come side by side.
 - The cut is a strip as high as the page. It may step aside between two rows, and it passes through no part, text, symbol,
-  upright wire, wire of less than 14 steps, or group of copied stages. So the order of things in every row stays, and no
-  wire crosses a new one. A cut that adds a fault is taken back.
+  upright wire, wire of less than 14 steps, group of copied stages, or column of like parts. So the order of things in every
+  row stays, and no wire crosses a new one. A cut that adds a fault, or a miss of one of the rules above, is taken back.
 - A supply or a ground that ran far between two groups gets its two symbols before the cut, so the groups stay apart.
-- The header of another board is a "chip" with all its pins on one side and two or more of them on a ground. A sensor module
-  with one ground pin is not one, and stays wired.
+- The header of another board is a "chip" with all its pins on one side and two or more of them grounds by name. A sensor module
+  with one ground pin is not one. It is a connector only on a sheet that goes by name, and only when no wire ties it to the
+  circuit: one with a transformer or a filter on its pins stays wired.

@@ -9,9 +9,11 @@ from types import SimpleNamespace
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import compact, draw, layout
+from silkrein.schematic.authoring.rule_layout.by_name import on_names
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.counts import metrics
 from silkrein.schematic.authoring.rule_layout.grid import G
+from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.scene import Scene
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
@@ -45,9 +47,13 @@ def _row(far=70, above=()):
     return d
 
 
-def _compact(d, monkeypatch, figures=None):
+def _faults(d):
+    return (sum(metrics(d)["counts"].values()),)
+
+
+def _compact(d, monkeypatch, figures=None, worse=_faults):
     monkeypatch.setattr(compact, "stage_of", lambda _m: figures or {})
-    return compact.compact(d, SimpleNamespace(), Scene)
+    return compact.compact(d, SimpleNamespace(), Scene, worse)
 
 
 def _length(d, net="SIG"):
@@ -97,11 +103,36 @@ def test_no_strip_passes_through_the_copies_of_a_stage(monkeypatch):
     assert not _compact(d, monkeypatch, {"R1": (0, 0), "R2": (0, 1)}) and d.parts == before
 
 
-def test_a_cut_that_makes_the_sheet_worse_is_taken_back(monkeypatch):
-    d, faults = _row(), iter(range(1, 99))
-    monkeypatch.setattr(compact, "metrics", lambda _d: {"counts": {"crossing": next(faults)}})
+def test_a_cut_after_which_one_number_is_worse_is_taken_back(monkeypatch):
+    """Not only a fault counts: a missed rule does too, here the second number."""
+    d, asked = _row(), itertools.count()
     before = list(d.wires), dict(d.parts), dict(d.text)
-    assert not _compact(d, monkeypatch) and (d.wires, d.parts, d.text) == before
+    assert not _compact(d, monkeypatch, worse=lambda _d: (5 - (n := next(asked)), n))
+    assert (d.wires, d.parts, d.text) == before
+
+
+def test_a_column_of_like_parts_stays_one(monkeypatch):
+    """Four pull-ups over each other: the strip passes left or right of all of them."""
+    refs = [f"R{k}" for k in range(3, 7)]
+    d = Drawing(written("\n".join(f"{r} | 1k" for r in ("R1", "R2", *refs)), "SIG: R1.2 R2.1"))
+    _at(d, "R1", 20, 80, 90)
+    _at(d, "R2", 90, 80, 90)
+    d.wire("SIG", _pin(d, "R1", "2"), _pin(d, "R2", "1"))
+    for k, r in enumerate(refs):
+        _at(d, r, 50, 30 + 11 * k)
+    assert _compact(d, monkeypatch)
+    assert len({d.body(r)[0] for r in refs}) == 1
+
+
+def test_a_wire_that_cannot_be_cut_keeps_none_of_its_row_from_it(monkeypatch):
+    d = Drawing(written("R1 | 1k\nR2 | 1k\nR3 | 1k\nR4 | 1k", "SIG: R1.2 R2.1 R3.2 R4.1"))
+    for r, x in (("R1", 20), ("R2", 90), ("R3", 110), ("R4", 170)):
+        _at(d, r, x, 60, 90)
+    for a, b in (("R1", "R2"), ("R3", "R4")):
+        d.wire("SIG", _pin(d, a, "2"), _pin(d, b, "1"))
+    assert _compact(d, monkeypatch, {"R1": (0, 0), "R2": (0, 1)})
+    first, second = (abs(a[0] - b[0]) / G for _n, a, b in d.wires)
+    assert first > 60 and second < compact.LONG
 
 
 @pytest.mark.parametrize("by_name", [True, False])
@@ -123,26 +154,59 @@ def _alone(make):
 
 # --- the header of another board -----------------------------------------------------------------
 
-def _board(sides, grounds):
-    """U1 with eight pins on ``sides`` of a symbol of the project, ``grounds`` of them on GND."""
+def _board(sides, names):
+    """U1 on a symbol of the project: its eight pins on ``sides``, called ``names``. Each that is
+    called ``GND``, or starts with a ``-``, is on ground."""
     pins = "".join(
         f'(pin passive line (at {-5.08 if s == "l" else 5.08} {round(10.16 - 2.54 * k, 2)} '
-        f'{0 if s == "l" else 180}) (length 2.54) (name "P{k}" (effects (font (size 1.27 1.27))))'
+        f'{0 if s == "l" else 180}) (length 2.54)'
+        f' (name "{n.strip("-")}" (effects (font (size 1.27 1.27))))'
         f' (number "{k}" (effects (font (size 1.27 1.27)))))'
-        for k, s in enumerate(sides, 1))
+        for k, (s, n) in enumerate(zip(sides, names, strict=True), 1))
     lib = ('(symbol "Own:HOST" (in_bom yes) (on_board yes) (property "Reference" "U" (at 0 14 0)) '
            '(property "Value" "HOST" (at 0 12 0)) (symbol "HOST_0_1" (rectangle (start -2.54 10.16)'
            ' (end 2.54 -12.7) (stroke (width 0.254) (type default)) (fill (type background)))) '
            f'(symbol "HOST_1_1" {pins}))')
-    nets = "GND: J1.8 " + " ".join(f"U1.{k}" for k in range(1, grounds + 1))
-    nets += "".join(f"\nS{k}: U1.{k} J1.{k - grounds}" for k in range(grounds + 1, 9))
+    down = [k for k, n in enumerate(names, 1) if n == "GND" or n.startswith("-")]
+    nets = "GND: J1.8 " + " ".join(f"U1.{k}" for k in down)
+    nets += "".join(f"\nS{k}: U1.{k} J1.{i}"
+                    for i, k in enumerate((k for k in range(1, 9) if k not in down), 1))
     return written("U1 | HOST | Own:HOST\nJ1 | X | x8", nets) | {"_lib_symbols": {"Own:HOST": lib}}
 
 
-@pytest.mark.parametrize(("sides", "grounds", "kind"), [
-    ("llllllll", 2, "connector"),  # one side, and grounds between the signals
-    ("llllllll", 1, "ic"),         # a sensor module
-    ("llllrrrr", 2, "ic"),
+_HOST = ["SWCLK", "GND", "SWDIO", "GND", "5V", "5V", "DP", "DM"]
+_SENSOR = ["VCC", "GND", "SCL", "SDA", "XDA", "XCL"]
+
+
+@pytest.mark.parametrize(("sides", "names", "header"), [
+    ("llllllll", _HOST, True),  # one side, and grounds between the signals
+    ("llllrrrr", _HOST, False),
+    ("llllllll", [*_SENSOR, "AD0", "INT"], False),   # a sensor module
+    ("llllllll", [*_SENSOR, "-AD0", "INT"], False),  # and with its address tied
 ])
-def test_a_symbol_with_all_pins_on_one_side_and_two_grounds_is_a_header(sides, grounds, kind):
-    assert Reading(_board(sides, grounds)).kinds["U1"] == kind
+def test_a_symbol_with_all_pins_on_one_side_and_two_grounds_may_be_a_header(sides, names, header):
+    read = Reading(_board(sides, names))
+    assert read.sockets == ({"U1"} if header else set())
+    assert read.kinds["U1"] == "ic"  # as long as the sheet goes by wires
+
+
+@pytest.mark.parametrize("wired", [False, True])
+def test_such_a_part_is_a_connector_on_a_sheet_that_goes_by_name_if_no_wire_needs_it(wired):
+    """A transistor on one of its pins is wired to it: then it is a part of the circuit."""
+    spec = _board("llllllll", _HOST)
+    if wired:
+        more = written("Q1 | 2N7002 | Transistor_FET:2N7002 | Package_TO_SOT_SMD:SOT-23", "")
+        spec["parts"] += more["parts"]
+        next(n for n in spec["nets"] if n["name"] == "S7")["nodes"].append(["Q1", "1"])
+        next(n for n in spec["nets"] if n["name"] == "GND")["nodes"].append(["Q1", "2"])
+    read, _nets = on_names(Reading(spec), frozenset(), {}, Model)
+    assert (read.kinds["U1"] == "connector") != wired and ("U1" in read.alone) != wired
+
+
+def test_a_chip_on_a_header_symbol_is_still_a_box():
+    spec = written("U1 | XR7731 | Connector_Generic:Conn_01x09 | "
+                   "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.29x3mm\nJ1 | X | x8",
+                   "GND: U1.4 U1.9 J1.8\n"
+                   + "\n".join(f"S{k}: U1.{k} J1.{k}" for k in (1, 2, 3, 5, 6, 7)))
+    read = Reading(spec)
+    assert not read.sockets and "U1" in read.boxes

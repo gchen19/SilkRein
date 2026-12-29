@@ -28,17 +28,23 @@ from .values import PLUGS, natural
 
 def on_names(reading, nets, names, model):
     """``(reading, nets)`` of the same spec as a sheet that goes by name, of which the signals
-    ``nets`` do already. ``names``: the ones that some of them got for it."""
-    reading = reading.with_names(names, alone=())
-    m = model(reading.source, reading)
-    ends = {r for r in m.dev if m.d.kinds.get(r) in PLUGS} | isolators(m)
-    more = {n for n, on in signals(m).items() if on & ends}
-    names = names_for(m, {n for n in more if is_auto_name(real(n))})
-    more = {n for n in more if real(n) in names or not is_auto_name(real(n))}
-    alone = _alone(m, {real(n) for n in {*nets, *more, *m.at_pins, *reading.told}})
+    ``nets`` do already. ``names``: the ones that some of them got for it. A part that looks like
+    the header of another board is a connector there, when it can stand for itself like one."""
+    sockets, given = frozenset(reading.sockets), reading
+    while True:
+        reading = given.with_names(names, alone=sockets)
+        m = model(reading.source, reading)
+        ends = {r for r in m.dev if m.d.kinds.get(r) in PLUGS} | isolators(m)
+        more = {n for n, on in signals(m).items() if on & ends}
+        called = names_for(m, {n for n in more if is_auto_name(real(n))})
+        more = {n for n in more if real(n) in called or not is_auto_name(real(n))}
+        alone = _alone(m, {real(n) for n in {*nets, *more, *m.at_pins, *reading.told}})
+        if sockets <= alone:
+            break
+        sockets &= alone
     bare = {(r, str(p)) for (r, p), n in m.d.net_of.items() if r in alone and m.c(n) == "P"}
-    return (reading.with_names(names, bare=bare, alone=alone),
-            renamed(nets, names) | renamed(more, names))  # fmt: skip
+    return (reading.with_names(called, bare=bare, alone=alone),
+            renamed(nets, called) | renamed(more, called))  # fmt: skip
 
 
 def _alone(m, named):
