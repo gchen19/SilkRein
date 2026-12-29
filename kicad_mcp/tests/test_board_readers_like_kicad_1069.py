@@ -10,6 +10,7 @@ import math
 import random
 
 import pytest
+from silkrein.analysis.analysis import stencil
 from silkrein.core.analysis.pdn_graphics import joined_ring
 from silkrein.core.analysis.pdn_parse import _parse_pcb
 from silkrein.layout.authoring.pcb.courtyard_outline import polygon_pieces
@@ -139,10 +140,50 @@ def test_many_holes_keep_area_inside_test_and_pieces(seed, level):
         assert any(_inside(p, x, y) for p in pieces) == want
 
 
-def test_a_hole_that_touches_the_outline():
-    ring = joined_ring([OUTER, [(0, 5), (4, 5), (4, 9), (0, 9)]])
-    assert _area(ring) == pytest.approx(384)
-    assert not _inside(ring, 2, 7)
+TOUCHING = {
+    "left side": [[(0, 5), (4, 5), (4, 9), (0, 9)]],
+    "highest side": [[(5, 20), (10, 15), (10, 20)]],
+    "lowest side": [[(5, 0), (10, 5), (10, 0)]],
+    "a corner": [[(20, 20), (15, 18), (18, 15)]],
+    "the first corner": [[(0, 0), (5, 2), (2, 5)]],
+    "a hole, from above": [[(2, 5), (8, 5), (8, 9), (2, 9)], [(5, 5), (7, 2), (7, 5)]],
+    "a hole, from below": [[(2, 5), (8, 5), (8, 9), (2, 9)], [(5, 9), (7, 12), (7, 9)]],
+    "a corner of a hole": [[(2, 5), (8, 5), (8, 9), (2, 9)], [(8, 9), (12, 9), (12, 12)]],
+    "the room left by two others": [[(5, 5), (10, 5), (5, 10)], [(10, 5), (10, 10), (5, 10)],
+                                    [(10, 5), (14, 5), (14, 10), (10, 10)]],
+    "corners on every side": [[(0, 10), (10, 0), (20, 10), (10, 20)]],
+}
+
+
+@pytest.mark.parametrize("turned", [False, True])
+@pytest.mark.parametrize("where", TOUCHING)
+def test_a_hole_that_touches_the_outline_or_another_hole(where, turned):
+    holes = [h[::-1] if turned else h for h in TOUCHING[where]]
+    ring = joined_ring([OUTER, *holes])
+    copper = 400 - sum(map(_area, holes))
+    assert _area(ring) == pytest.approx(copper)
+    pieces = polygon_pieces(ring)
+    assert sum(map(_area, pieces)) == pytest.approx(copper)
+    rng = random.Random(1)
+    for _ in range(300):
+        x, y = rng.uniform(0, 20), rng.uniform(0, 20)
+        want = not any(_inside(h, x, y) for h in holes)
+        assert _inside(ring, x, y) == want
+        assert any(_inside(p, x, y) for p in pieces) == want
+
+
+@pytest.mark.parametrize("beside", [
+    [(20, 5), (25, 5), (25, 9), (20, 9)], [(5, 20), (10, 25), (10, 20)],
+    [(20, 20), (25, 20), (25, 25)]])
+def test_a_ring_that_only_touches_from_outside_cuts_nothing(beside):
+    assert joined_ring([OUTER, beside]) == OUTER
+
+
+def test_the_stencil_review_reads_the_same_pours(tmp_path):
+    pcb = _board(tmp_path, _zone([OUTER, HOLE], layers='(layers "F&B.Cu")'))
+    (zone,) = stencil._parse_board(pcb).zones
+    assert set(zone.layers) == {"F.Cu", "B.Cu"}
+    assert _area(zone.outline) == pytest.approx(300)
 
 
 # -- 2: F&B.Cu, and pours on no net -------------------------------------------------------

@@ -64,6 +64,28 @@ def _reach(ring: list[_XY], x: float, y: float) -> tuple[float, int] | None:
     return max(met) if len(met) % 2 else None
 
 
+def _side_at(ring: list[_XY], x: float, y: float) -> int | None:
+    """The side of ``ring`` that ``(x, y)`` lies on."""
+    for i, ((ax, ay), (bx, by)) in enumerate(pairwise([*ring, ring[0]])):
+        dx, dy = bx - ax, by - ay
+        t = ((x - ax) * dx + (y - ay) * dy) / ((dx * dx + dy * dy) or 1.0)
+        t = min(1.0, max(0.0, t))
+        if math.hypot(ax + t * dx - x, ay + t * dy - y) <= _SAME_MM:
+            return i
+    return None
+
+
+def _point_inside(ring: list[_XY]) -> _XY | None:
+    """A point in ``ring`` and off its line; ``None`` for a ring without area."""
+    heights = sorted({y for _x, y in ring})
+    if len(heights) < 2:
+        return None
+    y = (heights[0] + heights[1]) / 2
+    met = sorted(ax + (y - ay) * (bx - ax) / (by - ay)
+                 for (ax, ay), (bx, by) in pairwise([*ring, ring[0]]) if (ay <= y) != (by <= y))
+    return (met[0] + met[1]) / 2, y
+
+
 def joined_ring(rings: list[list[_XY]]) -> list[_XY]:
     """The polygons of one zone as a single ring. KiCad takes the first for the outline and
     every other for a hole in it (#1069). Each hole is joined to the outline by a line that
@@ -78,7 +100,11 @@ def joined_ring(rings: list[list[_XY]]) -> list[_XY]:
     for hole in sorted((h for h in holes if len(h) >= 3), key=min):
         k = hole.index(min(hole))
         x, y = hole[k]
-        if (met := _reach(out, x, y)) is None:
+        touched = _side_at(out, x, y)
+        met = _reach(out, x, y) if touched is None else (x, touched)
+        # one that touches the ring may still lie beside it
+        if met is None or (touched is not None and not (
+                (p := _point_inside(hole)) and _reach(out, *p))):
             continue
         way = [*hole[k:], *hole[:k]]
         if _turn(hole) * turn > 0:
