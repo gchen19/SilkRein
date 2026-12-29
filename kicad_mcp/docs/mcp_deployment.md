@@ -165,7 +165,11 @@ form. The default is `0` on every tool but one:
 **`verify` defaults to `max_rows=5`.** A call that does not name the knob gets the summary
 form: 5 rows of each list, `report.counts` for the totals, and in `full_report` the
 `.erc.json` / `.drc.json` files that hold every row. Pass `max_rows=0` for both reports
-complete in the result. It is the one tool whose full report is on disk whatever the
+complete in the result. They are never beside the design (#872): a project with design records
+has them in `<project>.kicad_mcp.records/reports/`, any other in a folder of its own under
+`$SILKREIN_REPORTS_DIR` (default `~/.cache/silkrein/reports`), the last report of each design.
+With `KICAD_MCP_WORKSPACE_ROOT` set, point `SILKREIN_REPORTS_DIR` inside the root if other
+tools are to open them. It is the one tool whose full report is on disk whatever the
 caller asks, and 5 is the cap its size was measured at: 21.6 KB complete, 5.6 KB capped,
 on the 17-part board of `tests/fixtures/payload_165`. Count rows with `counts`
 (`drc.report.counts.unconnected_items.total`) or with the number `truncated` holds for

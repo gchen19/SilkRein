@@ -10,6 +10,7 @@ from typing import Optional
 
 from silkrein.core.ignored_checks import unclean_fields
 from silkrein.core.legacy_schematic import legacy_erc, legacy_sibling
+from silkrein.core.report_folder import no_local_settings, report_path
 from silkrein.fab import fab_drawings, fab_interchange
 from silkrein.server import design_record_hooks, verify_summary
 from silkrein.server import design_record_writers as records
@@ -131,43 +132,45 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     else:
         sch, pcb = _resolve_sch_pcb(project_path)
     index = design_record_hooks.VerifyRun(project_path, sch, pcb)    # before the checks read
-    legacy_diag = None
-    if sch:
-        erc = _cli.erc(sch)
-    elif legacy:
-        erc, legacy_diag = legacy_erc(_cli, legacy)
-    else:
-        erc = None
-    # rules_from=pcb (SR-1202): grade the board where it lives — under whatever
-    # .kicad_pro/.kicad_dru sit beside it; with none, refuse (SR-2410).
-    from silkrein.core.drc import DesignRulesError, detached_board_result
-    from silkrein.core.run_report import read_report
-    try:
-        drc = (_cli.drc(pcb, rules_from=pcb, allow_builtin_rules=allow_builtin_rules)
-               if pcb else None)
-    except DesignRulesError as exc:
-        drc = None
-        drc_out = detached_board_result(pcb, exc)
-    else:
-        drc_out = ({**drc.to_dict(), **unclean_fields(read_report(drc), pcb)} if drc
-                   else {"skipped": "no PCB found"})
-    completeness = (_erc_completeness(read_report(erc), sch) if erc
-                    else {"skipped": "no schematic found"})
-    if legacy_diag is not None:
-        completeness["legacy_schematic"] = legacy_diag
-        if not legacy_diag["erc_trustworthy"]:
-            # Neither clean nor dirty: the report does not grade the design.
-            completeness["clean"] = False
-            completeness["trustworthy"] = False
-    summary = summarize_verify({
-        "erc": erc.to_dict() if erc else {"skipped": "no schematic found"},
-        "erc_completeness": completeness,
-        "bring_up": verify_summary.bring_up(
-            sch, lambda path: describe_project(path, cli=_cli), legacy=bool(legacy)),
-        "legibility": verify_summary.legibility(sch, legacy=bool(legacy)),
-        "drc": drc_out,
-    }, max_rows)
-    return summary | index.record(erc if sch else None, drc, completeness)
+    with no_local_settings(sch, pcb, legacy):
+        legacy_diag = None
+        if sch:
+            erc = _cli.erc(sch, report_path=report_path(sch, "erc"))
+        elif legacy:
+            erc, legacy_diag = legacy_erc(_cli, legacy, report_path(legacy, "erc"))
+        else:
+            erc = None
+        # rules_from=pcb (SR-1202): grade the board where it lives — under whatever
+        # .kicad_pro/.kicad_dru sit beside it; with none, refuse (SR-2410).
+        from silkrein.core.drc import DesignRulesError, detached_board_result
+        from silkrein.core.run_report import read_report
+        try:
+            drc = (_cli.drc(pcb, report_path=report_path(pcb, "drc"), rules_from=pcb,
+                            allow_builtin_rules=allow_builtin_rules)
+                   if pcb else None)
+        except DesignRulesError as exc:
+            drc = None
+            drc_out = detached_board_result(pcb, exc)
+        else:
+            drc_out = ({**drc.to_dict(), **unclean_fields(read_report(drc), pcb)} if drc
+                       else {"skipped": "no PCB found"})
+        completeness = (_erc_completeness(read_report(erc), sch) if erc
+                        else {"skipped": "no schematic found"})
+        if legacy_diag is not None:
+            completeness["legacy_schematic"] = legacy_diag
+            if not legacy_diag["erc_trustworthy"]:
+                # Neither clean nor dirty: the report does not grade the design.
+                completeness["clean"] = False
+                completeness["trustworthy"] = False
+        summary = summarize_verify({
+            "erc": erc.to_dict() if erc else {"skipped": "no schematic found"},
+            "erc_completeness": completeness,
+            "bring_up": verify_summary.bring_up(
+                sch, lambda path: describe_project(path, cli=_cli), legacy=bool(legacy)),
+            "legibility": verify_summary.legibility(sch, legacy=bool(legacy)),
+            "drc": drc_out,
+        }, max_rows)
+        return summary | index.record(erc if sch else None, drc, completeness)
 
 
 @mcp.tool()
@@ -178,8 +181,9 @@ def design_review(project_path: str, fab_profile: str | None = None,
                   inputs: dict | None = None, waivers: dict | None = None,
                   rail_voltages: dict | None = None) -> dict:
     """Review a KiCad board before fabrication: CALL THIS FIRST. One call runs
-    every check the project's files allow, changes no design file, and says
-    for each it could not run which call and input unlock it.
+    every check the project's files allow, writes nothing in the project folder
+    but its design records, and says for each check it could not run which
+    call and input unlock it.
 
     ``project_path``: the project folder, or its .kicad_pro / .kicad_sch /
     .kicad_pcb. Nothing else is needed.
@@ -229,7 +233,8 @@ def design_review(project_path: str, fab_profile: str | None = None,
         impedance_targets=impedance_targets, cli=_cli,
         inputs=inputs or {}, waivers=waivers or {}, rail_voltages=rail_voltages or {},
         describe=lambda path: describe_project(path, cli=_cli))
-    return review_entry.with_unlocks(dr.run(review), review, recorded)
+    with no_local_settings(sch, pcb):
+        return review_entry.with_unlocks(dr.run(review), review, recorded)
 
 
 @mcp.tool()
