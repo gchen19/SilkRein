@@ -110,7 +110,7 @@ class DerivedRules:
                 "via_classes": self.via_classes}
 
 
-def _pattern(text: str) -> re.Pattern:
+def _pattern(text: str) -> list[re.Pattern]:
     """A net-class pattern as KiCad reads it: a wildcard with ``*`` and ``?`` (``D[0]`` names
     that net), or a regular expression, or a bus, whose members are patterns each.
     ``USB{DP DM}`` holds the nets ``DP`` and ``DM``; ``~{RST}`` is a name with a bar over it."""
@@ -121,15 +121,20 @@ def _pattern(text: str) -> re.Pattern:
             low, high = sorted((int(m[2]), int(m[3])))
             return [f"{m[1]}{k}{m[4]}" for k in range(low, high + 1)]
         return [name]
-    ways = [re.escape(text)]
+    ways = [re.compile(f"^{re.escape(text)}$")]
     for name in members(text):
-        ways.append(re.escape(name).replace(r"\*", ".*").replace(r"\?", "."))
-        try:
-            re.compile(name)
+        ways.append(re.compile(
+            "^" + re.escape(name).replace(r"\*", ".*").replace(r"\?", ".") + "$"))
+        flags = re.match(r"(?:\(\?[a-zA-Z]+\))*", name)[0]
+        try:                        # with "VBUS|HV" KiCad takes VBUS_SENSE, but not MAIN_HV
+            ways.append(re.compile(f"{flags}^{name[len(flags):]}$"))
         except re.error:
             continue
-        ways.append(name)           # with "VBUS|HV" KiCad takes VBUS_SENSE, but not MAIN_HV
-    return re.compile("|".join(f"(?:^{way}$)" for way in ways))
+    return ways
+
+
+def _number(said, otherwise: float) -> float:
+    return said if isinstance(said, (int, float)) else otherwise
 
 
 def class_clearance_of(pro: dict | None):
@@ -142,9 +147,9 @@ def class_clearance_of(pro: dict | None):
     settings = (pro or {}).get("net_settings") or {}
     classes = {str(c.get("name")): c for c in settings.get("classes") or []}
     default = float((classes.get("Default") or {}).get("clearance") or 0.0)
-    version = (settings.get("meta") or {}).get("version", 4)
+    version = _number((settings.get("meta") or {}).get("version"), 4)
     order = ({name: (name == "Default", k) for k, name in enumerate(classes)} if version < 4 else
-             {name: (one.get("priority", -1), name) for name, one in classes.items()})
+             {name: (_number(one.get("priority"), -1), name) for name, one in classes.items()})
     ranked = sorted(classes, key=order.get)
     stated = [(name, float(classes[name]["clearance"])) for name in ranked
               if classes[name].get("clearance") is not None]
@@ -160,7 +165,7 @@ def class_clearance_of(pro: dict | None):
             return default
         named = assigned.get(net) or []
         names = {*([named] if isinstance(named, str) else named),
-                 *(name for pattern, name in patterns if pattern.match(net))}
+                 *(name for ways, name in patterns if any(way.match(net) for way in ways))}
         return next((clearance for name, clearance in stated if name in names), default)
     return lookup
 

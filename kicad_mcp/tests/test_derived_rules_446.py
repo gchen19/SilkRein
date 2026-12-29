@@ -169,6 +169,29 @@ def test_class_clearance_lookup_reads_patterns_and_priorities_as_kicad_does(net,
     assert look(net) == clearance
 
 
+@pytest.mark.parametrize(("pattern", "inside", "outside"), [
+    ("(?i)vbus.*", "VBUS_5V", "HV"),
+    ("(?x)H V", "HV", "H V"),
+    (r"{(A)\1 (B)\1}", "BB", "AB"),              # each member counts its own groups
+    ("{(?P<x>A)(?P=x) (?P<x>B)(?P=x)}", "BB", "AB")])
+def test_a_pattern_with_flags_or_groups_reads_as_in_kicad(pattern, inside, outside):
+    look = dr.class_clearance_of({"net_settings": {
+        "classes": [{"name": "Default", "clearance": 0.15}, {"name": "W", "clearance": 0.8}],
+        "netclass_patterns": [{"netclass": "W", "pattern": pattern}]}})
+    assert (look(inside), look(outside)) == (0.8, 0.15)
+
+
+@pytest.mark.parametrize("said", [None, "3", [], {}])
+def test_a_version_or_priority_that_is_no_number_counts_as_not_said(said):
+    look = dr.class_clearance_of({"net_settings": {
+        "meta": {"version": said},
+        "classes": [{"name": "Default", "clearance": 0.15}, {"name": "A", "clearance": 0.6},
+                    {"name": "W", "clearance": 0.8, "priority": said, "nets": ["X"]},
+                    {"name": "B", "clearance": 0.4, "priority": 0}],
+        "netclass_patterns": [{"netclass": n, "pattern": "HV"} for n in ("W", "A", "B")]}})
+    assert (look("HV"), look("X")) == (0.6, 0.15)
+
+
 def test_class_clearance_lookup_takes_the_first_class_of_the_file_up_to_kicad_8():
     """Settings version 3 has no priorities; from version 4 on, a missing one is no order."""
     for version, clearance in ((3, 0.8), (4, 0.6)):

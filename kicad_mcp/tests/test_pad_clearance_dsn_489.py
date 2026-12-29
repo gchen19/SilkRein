@@ -213,6 +213,30 @@ def test_a_hole_with_a_pad_nearer_than_it_asks_is_left_as_it_was(pad_x, holes):
     assert (info["holes"], info["holes_crowded"]) == (holes, 2 - holes)
 
 
+@pytest.mark.parametrize(("pad_x", "holes"), [(4250, 0), (4280, 2)])
+def test_a_round_pad_is_measured_to_its_copper(pad_x, holes):
+    """1.5 + 1.27 + 1.5 = 4.27 mm; a figure drawn round the pad reaches 0.03 mm farther."""
+    dsn = _with_hole("", pad_x).replace("place R2 5000", "place R2 50000").replace(
+        "(rect F.Cu -450 -450 450 450)", "(circle F.Cu 3000)")
+    info = pcd.augment_text(dsn, {}, [(1.0, 1.0, 3.0, 1.27), (50.0, 1.0, 3.0, 1.27)])[1]
+    assert (info["holes"], info["holes_crowded"]) == (holes, 2 - holes)
+
+
+@pytest.mark.parametrize("order", [1, -1])
+def test_of_two_holes_at_one_place_the_one_that_asks_more_counts(order):
+    holes = [(1.0, 1.0, 3.0, 0.3), (1.0, 1.0, 3.0, 1.27)][::order]
+    assert pcd.augment_text(_with_hole(), {}, holes)[1]["classes"] == {"padclr1020": 1020.0}
+
+
+def test_a_pad_without_a_number_does_not_take_the_clearance_of_the_hole_beside_it():
+    """Both are ``""`` in the file. A hole with a copper ring is a pin and keeps its entry."""
+    tab = '(pad "" smd rect (at 5 0) (size 1 1) (layers "F.Cu"))'
+    peg = _PEG.format("0 0", " (clearance 1.27)")
+    assert pcd.pad_overrides(_board(peg + tab)) == {}
+    assert pcd.pad_overrides(_board(peg.replace("(size 3 3)", "(size 3.4 3.4)"))) == {
+        ("R1", ""): 1.27}
+
+
 @pytest.mark.parametrize("ref", ['(property "Reference" "R1" (at 0 0))',
                                  '(fp_text reference "R1" (at 0 0) (layer "F.SilkS"))',
                                  "(fp_text reference R1 (at 0 0) (layer F.SilkS))"])

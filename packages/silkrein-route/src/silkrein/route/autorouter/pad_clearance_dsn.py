@@ -60,7 +60,8 @@ _TOKEN = r'(?:"(?:[^"\\]|\\.)*"|[^\s()]+)'
 def pad_overrides(pcb_text: str) -> dict[tuple[str, str], float]:
     """``(reference, pad number) -> clearance override (mm)`` for every pad
     whose own or footprint clearance is set. Pads sharing a number in one
-    footprint take the largest."""
+    footprint take the largest. Not a round hole without a copper ring: it is
+    no pin in the DSN (:func:`hole_overrides`)."""
     out: dict[tuple[str, str], float] = {}
     for head, fb, _ in _children(pcb_text, pcb_text.index("(")):
         if head not in ("footprint", "module"):
@@ -68,7 +69,7 @@ def pad_overrides(pcb_text: str) -> dict[tuple[str, str], float]:
         _margin, fp_clr, ref, pads = _read_footprint(pcb_text, fb)
         for pb, pe in pads:
             m = re.match(rf"\(pad\s+({_TOKEN})", pcb_text[pb:pe])
-            if not m or not ref:
+            if not m or not ref or _bare_hole(pcb_text[pb:pe]):
                 continue
             own = _read_pad(pcb_text, pb)["own"]
             clr = own if own is not None else fp_clr
@@ -76,6 +77,12 @@ def pad_overrides(pcb_text: str) -> dict[tuple[str, str], float]:
                 key = (ref, m.group(1).strip('"'))
                 out[key] = max(out.get(key, 0.0), clr)
     return out
+
+
+def _bare_hole(pad: str) -> bool:
+    size, drill = (re.search(rf"\({key}\s+([\d.]+)", pad) for key in ("size", "drill"))
+    return bool(re.match(rf"\(pad\s+{_TOKEN}\s+np_thru_hole\s+circle\b", pad)
+                and size and drill and float(size[1]) <= float(drill[1]))
 
 
 def hole_overrides(pcb_text: str) -> list[tuple[float, float, float, float]]:
@@ -109,6 +116,7 @@ def _at(text: str) -> tuple[float, float, float]:
 
 _HOLE = re.compile(rf"\(keepout\s+({_TOKEN})\s+\(circle\s+{_TOKEN}\s+([\d.]+)"
                    r"(?:\s+(-?[\d.]+)\s+(-?[\d.]+))?\s*\)")
+_BLANK = re.compile(r'\(\w*keepout\s+("")')
 _PLACE = re.compile(rf"\(place\s+({_TOKEN})\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(\w+)\s+(-?[\d.]+)")
 
 
@@ -119,38 +127,54 @@ def name_holes(dsn: str, holes: list[tuple[float, float, float, float]]
     DSN units, and how many holes were left out for a pad nearer than they ask."""
     unit = _detect_unit(dsn)
     mm = 1.0 / _mm_to_unit(1.0, unit)
-    pads = [pad_polygon(discs) for _, discs in pad_discs_mm(dsn)] if holes else []
+    pads = [_copper(discs) for _, discs in pad_discs_mm(dsn)] if holes else []
     asked: dict[str, list[tuple[str, float]]] = {}
     names: dict[tuple[int, int], str] = {}
-    crowded, blank = set(), re.compile(r'\(\w*keepout\s+("")')
+    crowded = set()
     for image, places in _placements(dsn).items():
         start = re.search(rf"\(image\s+{re.escape(image)}(?=[\s)])", dsn) if holes else None
         if start is None:
             continue
         end = _find_scope_close(dsn, start.start())
-        found = list(_HOLE.finditer(dsn, start.end(), end))
-        spots = sorted({(float(m[3] or 0), float(m[4] or 0)) for m in found})
+        spots: dict[tuple[float, float], list[re.Match]] = {}
+        for m in _HOLE.finditer(dsn, start.end(), end):
+            spots.setdefault((float(m[3] or 0), float(m[4] or 0)), []).append(m)
         for ref, cx, cy, side, turn in places:
             c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
-            for k, (hx, hy) in enumerate(spots):
+            for k, ((hx, hy), here) in enumerate(spots.items()):
                 fx = -hx if side == "back" else hx
-                x, y = (cx + fx * c - hy * s) * mm, -(cy + fx * s + hy * c) * mm
-                hole = next((h for h in holes if math.dist((x, y), h[:2]) < _SAME_MM), None)
+                at = (cx + fx * c - hy * s) * mm, -(cy + fx * s + hy * c) * mm
+                hole = max((h for h in holes if math.dist(at, h[:2]) < _SAME_MM),
+                           key=lambda h: h[2] / 2 + h[3], default=None)
                 if hole is None:
                     continue
-                if any(from_polygon(p, x, y) < hole[2] / 2 + hole[3] - _SAME_MM for p in pads):
+                if any(_nearer(pad, at, hole[2] / 2 + hole[3] - _SAME_MM) for pad in pads):
                     crowded.add(hole)
                     continue
-                here = [m for m in found if (float(m[3] or 0), float(m[4] or 0)) == (hx, hy)]
                 ring = min(float(m[2]) for m in here) - _mm_to_unit(hole[2], unit)
                 asked.setdefault(ref, []).append(
                     (f"hole{k}", _mm_to_unit(hole[3], unit) - ring / 2))
                 names |= {m.span(1): f"hole{k}" for m in here}
-                for n, m in enumerate(blank.finditer(dsn, start.end(), end)):
-                    names.setdefault(m.span(1), f"area{n}")
+        if any(place[0] in asked for place in places):
+            for n, m in enumerate(_BLANK.finditer(dsn, start.end(), end)):
+                names.setdefault(m.span(1), f"area{n}")
     for (b, e), name in sorted(names.items(), reverse=True):
         dsn = dsn[:b] + f'"{name}"' + dsn[e:]
     return dsn, asked, len(crowded)
+
+
+def _copper(discs) -> tuple:
+    """``(middle, how far the copper goes from there, [(radius, shape between the discs)])``."""
+    x, y = (sum(d[k] for d in discs) / len(discs) for k in (0, 1))
+    return ((x, y), max(math.dist((x, y), d[:2]) + d[2] for d in discs),
+            [(r, pad_polygon([(d[0], d[1], 0.0) for d in discs if d[2] == r]))
+             for r in {d[2] for d in discs}])
+
+
+def _nearer(pad: tuple, at: tuple[float, float], far: float) -> bool:
+    middle, reach, shapes = pad
+    return math.dist(at, middle) < reach + far and any(
+        from_polygon(shape, *at) - r < far for r, shape in shapes)
 
 
 #: Two readings of one hole's place: the DSN rounds to 0.1 um, a turned footprint adds a little.
