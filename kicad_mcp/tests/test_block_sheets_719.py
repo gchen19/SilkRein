@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from silkrein.authoring.sheets import check_sheets, compose_sheets
@@ -255,6 +256,26 @@ def test_a_kept_block_is_drawn_again_when_its_names_got_longer(drawn, tmp_path):
     got = compose_sheets(saved(tmp_path, spec), copy, "lamp", effort="preview", render=False)
     blocks = {b["title"]: b for s in got["sheets"] for b in s.get("blocks", ())}
     assert got["ok"] and not blocks["Lamp 1"].get("reused") and blocks["Lamp 2"].get("reused")
+
+
+def test_equal_blocks_with_names_of_any_length_all_get_a_drawing(monkeypatch):
+    """Two of three are drawn, for neither has room for the other's names; the third takes the one
+    that has room for its own, whichever was kept last."""
+    def job(ref, *names):
+        nets = [{"name": n, "nodes": [[ref, str(k)]]} for k, n in enumerate(names)]
+        return SimpleNamespace(sign="same", sheet="s", title=ref, refs={ref: 0}, block=ref,
+                               nets={n: k for k, n in enumerate(names)}, spec={"nets": nets})
+
+    jobs = [job("R1", "A_LONG_NAME", "B"), job("R2", "C", "D_VERY_LONG_NAME"),
+            job("R3", "E_LONG", "F")]
+    calls = []
+    monkeypatch.setattr(project, "draw_all", lambda blocks, _n: calls.append(blocks) or [
+        {"block": b, "result": "drawn", "cut_short": None, "seconds": 1.0} for b in blocks])
+    store = project.Store()
+    for _ in range(2):
+        rows, _spent = project._drawn(jobs, project.Options(), store, set())
+        assert [r["result"] for r in rows.values()] == ["drawn"] * 3
+    assert [sorted(c) for c in calls] == [["R1", "R2"], []]
 
 
 def test_a_declared_block_of_pull_ups_stays_a_block(tmp_path):

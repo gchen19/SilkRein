@@ -269,11 +269,14 @@ def _drawn(jobs: list[_Job], options: Options, store: Store, fresh: set) -> tupl
         asked = (
             not options.only or job.sheet in options.only or _first_page(job.sheet) in options.only
         )
-        have = any(jobs[i].sign == job.sign and _room(jobs[i].nets, job.nets) for i in todo)
-        if known[k] is None and asked and not have:
+        if known[k] is None and asked and _like(job, todo, jobs) is None:
             todo.append(k)
     todo.sort(key=lambda k: -sum(len(n["nodes"]) for n in jobs[k].spec["nets"]))
     got = dict(zip(todo, draw_all([jobs[k].block for k in todo], options.jobs), strict=True))
+    for k, job in enumerate(jobs):  # a copy is kept under its own names too
+        if k not in got and known[k] is None and (i := _like(job, got, jobs)) is not None:
+            known[k] = {"row": got[i], "refs": jobs[i].refs, "nets": jobs[i].nets}
+            store.put(_signs(job)[0], effort, got[i], jobs[i].refs, jobs[i].nets)
     for k, row in got.items():
         fresh.add((jobs[k].sign, *jobs[k].refs))
         for sign in _signs(jobs[k]):
@@ -282,7 +285,7 @@ def _drawn(jobs: list[_Job], options: Options, store: Store, fresh: set) -> tupl
     for k, job in enumerate(jobs):
         if k in got:
             rows[k] = got[k]
-        elif entry := known[k] or _stored(store, job, effort):
+        elif entry := known[k]:
             rows[k] = _copy_of(entry, job)
             rows[k]["reused"] = (job.sign, *job.refs) not in fresh
         else:
@@ -295,6 +298,12 @@ def _drawn(jobs: list[_Job], options: Options, store: Store, fresh: set) -> tupl
                 "why": "its sheet was left out of this call",
             }
     return rows, sum(r["seconds"] for r in got.values())
+
+
+def _like(job: _Job, drawn, jobs: list[_Job]) -> int | None:
+    """The one of these jobs whose drawing serves this job too."""
+    same = (i for i in drawn if jobs[i].sign == job.sign and _room(jobs[i].nets, job.nets))
+    return next(same, None)
 
 
 def _widths(nets: dict) -> dict:
