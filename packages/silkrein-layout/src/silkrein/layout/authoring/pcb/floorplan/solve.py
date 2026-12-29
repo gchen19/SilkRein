@@ -21,6 +21,8 @@ from .tidy import line_up
 T_START, T_END = 30.0, 0.15
 #: Extra passes, each with overlap dearer, for a board still not legal after its repair.
 PUSHES = 3
+#: Fresh starts for a board that did not come out legal: a crowded one may the second time.
+TRIES = 2
 #: Places looked at for a part that others have to make room for.
 ROOM_TRIES = 300
 #: Steps along the edge of an outline that is no rectangle.
@@ -538,17 +540,25 @@ def solve(
     names parts that stay where the problem has them, taken as they are."""
     brief = brief if isinstance(brief, Brief) else Brief.from_dict(brief)
     brief.check(problem, hold)
-    run = Annealer(
-        problem,
-        brief,
-        declared=declared,
-        weights=weights,
-        variant=variant,
-        edge_parts=edge_parts,
-        hold=hold,
-    )
-    moves = moves or 1200 * max(len(run.free), 10)
-    run.run(moves, warm=warm)
+    best = None
+    for again in range(1 if warm else TRIES):
+        run = Annealer(
+            problem,
+            brief,
+            declared=declared,
+            weights=weights,
+            variant=variant + again * 1000,
+            edge_parts=edge_parts,
+            hold=hold,
+        )
+        moves = moves or 1200 * max(len(run.free), 10)
+        run.run(moves, warm=warm)
+        faults = len(run.s.overlaps()) + len(run.s.off_board())
+        if best is None or faults < best[0]:
+            best = faults, run
+        if not faults or not run.free:
+            break
+    run = best[1]
     s = run.s
     lined_up = line_up(s, set(run.inner))
     overlaps, off = s.overlaps(), s.off_board()

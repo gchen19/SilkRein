@@ -131,6 +131,23 @@ def test_a_part_as_big_gives_way_when_it_took_the_only_room():
     assert run._legal()
 
 
+def test_a_board_that_did_not_come_out_gets_a_fresh_start(monkeypatch):
+    starts, real = [], Annealer.run
+
+    def run(self, moves, *, warm=False):
+        starts.append(self.rng.random())
+        real(self, moves, warm=warm)
+
+    monkeypatch.setattr(Annealer, "run", run)
+    walls = [block("U1", 16, 9, (15, 5)), block("U2", 15, 9, (14, 5))]
+    tight = Problem(walls, [(0, 0), (31.2, 0), (31.2, 10), (0, 10)], [], [])
+    assert not solve(tight, moves=50, edge_parts="none").legal
+    assert len(set(starts)) >= 2
+    starts.clear()
+    assert solve(problem(small("R1", (20, 15))), moves=50).legal
+    assert len(starts) == 1
+
+
 def test_what_cannot_fit_is_left_as_it_was():
     run = crowded(block("U1", 16, 9, (15, 5)), block("U2", 15, 9, (14, 5)))
     before = run.s.poses()
