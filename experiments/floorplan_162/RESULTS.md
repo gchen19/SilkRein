@@ -131,10 +131,13 @@ What was wrong at the first looks:
 - Third set, two (h61, h68), both called legal: slots whose lines on `Edge.Cuts` close no outline, which the reader dropped.
 - Corrected since: all but h27 and h28. h33 now comes out legal, while the placer itself says three parts overlap.
 
-What changed for a **spec with a `placement` block**: a part is the shape of its courtyard and pads, not one box; leads count
-on the other side; copper is measured to the edge itself; a part that fits nowhere has others make room; a board that does
-not come out legal gets one fresh start; small parts are lined up last, never at the cost of a rule. The default placer is
-untouched.
+What changed for a **spec with a `placement` block**: copper is measured to the edge itself; a part that fits nowhere has
+others make room; a board that does not come out legal gets one fresh start; small parts are lined up last, never at the cost
+of a rule. The default placer is untouched.
+
+What changed for a **saved board only**, which is what these sets are: a part is the shape of its courtyard and pads, and its
+leads count on the other side. **A spec's part is still one box**, on the front. So the legal placements above are not a
+measure of specs: a crowded one has less room to its parts than these boards had.
 
 How to read the numbers:
 

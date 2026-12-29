@@ -491,6 +491,13 @@ def test_a_hole_that_asks_for_room_gets_it(tmp_path):
     # of the other parts, not of the edge: copper 0.6 mm from it is fine there
     p = saved(tmp_path, footprint("H1", (2.1, 15), hole), footprint("C1", (30, 15), CAP))
     assert not State(p, Brief()).off_board()
+    # nor when there is lettering on the other side, which its lead has to keep off
+    text = '(gr_text "HELLO" (at 20 15) (layer "B.Cu") (effects (font (size 2 2))))'
+    for x, off in ((2.1, False), (20, True)):
+        p = saved(tmp_path, footprint("H1", (x, 15), hole), footprint("C1", (30, 15), CAP), text)
+        s = State(p, Brief())
+        assert ("H1" in s.off_board()) == off, x
+        assert any(math.dist(at[:2], (2.1, 15)) < 0.5 for at in s.gaps(s.index["H1"], 10**6))
 
 
 @pytest.mark.parametrize(

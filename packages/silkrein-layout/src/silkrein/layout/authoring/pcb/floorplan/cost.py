@@ -95,6 +95,21 @@ class Forbidden(Map):
         self.fill(good)
 
 
+class Art(Map):
+    """Area of a rectangle that lies on copper art, wherever the board ends."""
+
+    beyond = False
+
+    def __init__(self, problem, art):
+        super().__init__(problem)
+        good = np.ones(self.xs.shape, bool)
+        for poly in art:
+            good &= ~(
+                _points_inside(poly, self.xs, self.ys) | _cells_crossed(poly, self.xs, self.ys)
+            )
+        self.fill(good)
+
+
 def room_mm(part, nl, layers: int, pitch: float) -> float:
     """The width a chip's own signals need to turn beside it: tracks per side times the pitch,
     shared by the two outer layers."""
@@ -143,11 +158,7 @@ class State:
         self.forbidden = [sides[p.side] for p in self.parts]
         self.edge = Edge(problem)
         # leads stand on nothing that is drawn in copper where they come out
-        art = {
-            s: Forbidden(replace(problem, cutouts=[], lines=[], keepouts=shapes))
-            for s, shapes in problem.art.items()
-            if shapes
-        }
+        art = {s: Art(problem, shapes) for s, shapes in problem.art.items() if shapes}
         self.lands_on = [art.get("F" if p.side == "B" else "B") for p in self.parts]
         self.held = {self.index[r] for r in (*brief.fixed, *hold, *problem.stuck)}
         self._pads()

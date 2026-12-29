@@ -27,7 +27,9 @@ AT_ONCE = 4000
 
 class Map:
     """Good and bad cells of the board's box, and how much of a rectangle is not good, in O(1).
-    Everything beyond the box is bad."""
+    Everything beyond the box is bad, unless ``beyond`` says it is no matter."""
+
+    beyond = True
 
     def __init__(self, problem):
         self.x0, self.y0, x1, y1 = problem.rect
@@ -55,6 +57,8 @@ class Map:
         a, b = min(max(a, 0), self.nx), min(max(b, 0), self.nx)
         c, d = min(max(c, 0), self.ny), min(max(d, 0), self.ny)
         s = self.sum
+        if not self.beyond:
+            whole = (b - a) * (d - c)
         return (whole - float(s[d, b] - s[c, b] - s[d, a] + s[c, a])) * RASTER * RASTER
 
     def areas(self, xs, ys, r):
@@ -67,6 +71,8 @@ class Map:
         a, b = np.clip(a, 0, self.nx), np.clip(b, 0, self.nx)
         c, d = np.clip(c, 0, self.ny), np.clip(d, 0, self.ny)
         s = self.sum
+        if not self.beyond:
+            whole = (b - a) * (d - c)
         return (whole - (s[d, b] - s[c, b] - s[d, a] + s[c, a])) * RASTER * RASTER
 
 
