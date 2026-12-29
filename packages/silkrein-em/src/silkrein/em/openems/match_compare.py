@@ -8,8 +8,9 @@ network graded on the same antenna, slots and band:
 * ``ideal``: perfect parts, no pads, no via, on a fine grid of values. A reference and
   never a build; no strict bound either, a value between two of the grid can beat it by
   a few hundredths of a dB.
-* ``buyable``: networks of stocked parts only (:mod:`.match_supply`), each part with its
-  own curve and tolerance; one option per reason to choose it.
+* ``buyable``: networks of parts one supplier has in stock (JLCPCB: :mod:`.match_supply`,
+  DigiKey: :mod:`.match_digikey`), each part with its own curve and tolerance; one option
+  per supplier and reason to choose it.
 * ``own``: the best network around the parts the caller names.
 
 Nothing here decides between them: ``tradeoffs`` says what each gives up.
@@ -21,6 +22,7 @@ import time
 
 from silkrein.analysis.authoring.filter_synth_values import e_series_values
 
+from . import match_digikey as mdk
 from . import match_supply as ms
 from . import match_tool as mto
 from . import match_tuner as mt
@@ -38,6 +40,10 @@ _MORE_DB = 0.1
 _SHORT_DB = 1.0
 _YIELD_STEP = 0.05
 _SCREENED = 40
+_ROW_KEYS = {
+    "jlcpcb": ("lcsc", "assembly_stock", "assembly_moq", "library_type", "product_url",
+               "datasheet_url"),
+    "digikey": ("source_pn", "assembly_stock", "assembly_moq", "product_url", "datasheet_url")}
 _FOR_COST = 100
 
 
@@ -78,12 +84,14 @@ def _part_row(p: mt.Part, used: dict, boards: int) -> dict:
                 "tolerance": None, "basis": "typical",
                 "basis_note": "a value, not a part: no part number was found for it"}
     row = p.data.row or {}
+    shop = {}
+    if row:
+        price = price_at(row, boards * used[ms.code_of(row)][1])
+        shop[row["supplier"]] = {"unit_price_usd": price,
+                                 **{k: row[k] for k in _ROW_KEYS[row["supplier"]]}}
     return {"value": p.label, "mpn": p.data.mpn, "manufacturer": row.get("manufacturer"),
             "family": row.get("family"), "tolerance": ms.tolerance_text(p),
-            "basis": p.data.basis, "basis_note": p.data.note,
-            **({"jlcpcb": {"unit_price_usd": price_at(row, boards * used[row["lcsc"]][1]), **{
-                k: row[k] for k in ("lcsc", "assembly_stock", "assembly_moq", "library_type",
-                                    "product_url", "datasheet_url")}}} if row else {})}
+            "basis": p.data.basis, "basis_note": p.data.note, **shop}
 
 
 def _assignments(net: dict) -> dict:
@@ -136,9 +144,11 @@ def _perfect_parts(tops: list, rig: mt.Rig) -> list:
                   key=lambda p: (p.kind, p.value_si))
 
 
-def _ideal(case: mto.MatchingCase, penalty: float, tol: dict, seed: int) -> tuple[dict, dict]:
-    """``(the ideal set, the pick made for typical parts)``. The ideal one has the most
-    power, and so the best S11: parts cost it nothing and have no tolerance to weigh."""
+def _ideal(case: mto.MatchingCase, penalty: float, tol: dict,
+           seed: int) -> tuple[dict, dict, list]:
+    """``(the ideal set, the pick made for typical parts, the networks it is from)``.
+    The ideal one has the most power, and so the best S11: parts cost it nothing and have
+    no tolerance to weigh."""
     real = case.pb
     perfect = mto._Problem(real.f, real.z, real.bands,
                            mt.Rig(model="ideal", z0_ohm=real.rig.z0_ohm), real.bar_db)
@@ -154,7 +164,7 @@ def _ideal(case: mto.MatchingCase, penalty: float, tol: dict, seed: int) -> tupl
                      "same_values_built is this network with typical 0402 parts"}
     parts, _notes = mt.catalog_parts(_tops(real), real.rig)
     nets, _n = mt.search(real.grid, real.z_grid, case.layouts, parts, real.rig)
-    return shown, mto._pick(real, nets, penalty, tol, real.bar_db, seed)
+    return shown, mto._pick(real, nets, penalty, tol, real.bar_db, seed), nets
 
 
 def _yield_of(pb: mto._Problem, net: dict, tol: dict, seed: int) -> float:
@@ -212,15 +222,15 @@ def _choices(case: mto.MatchingCase, pools: ms.Pools, ask: dict) -> list[tuple[s
     return out
 
 
-def _buyable(case: mto.MatchingCase, pools: ms.Pools, ask: dict) -> list[dict]:
+def _buyable(case: mto.MatchingCase, pools: ms.Pools, ask: dict, supplier: str) -> list[dict]:
     options: dict = {}
     for why, net in _choices(case, pools, ask):
         key = (net["slots"], tuple(p.data.mpn if p.data else p.label for p in net["parts"]))
         if key in options:
             options[key]["chosen_for"].append(why)
         else:
-            options[key] = {"chosen_for": [why], **_shown(case.pb, net, ask["tol"], ask["seed"],
-                                                          ask["boards"])}
+            options[key] = {"supplier": supplier, "chosen_for": [why], **_shown(
+                case.pb, net, ask["tol"], ask["seed"], ask["boards"])}
     return list(options.values())
 
 
@@ -283,8 +293,12 @@ def _tradeoffs(ideal: dict, rows: list[tuple[str, dict]], bar_db: float) -> list
 def _add_offers(sets: list[dict], suppliers: list[str], warnings: list) -> dict:
     """DigiKey's and Mouser's offers beside JLCPCB's, on the parts that were chosen."""
     rows = [p for s in sets for p in s["parts"].values() if p["mpn"]]
-    found, skipped, failed = ms.offers(sorted({p["mpn"] for p in rows}), suppliers)
-    warnings += failed
+    listed = {p["mpn"] for p in rows if "digikey" in p}       # DigiKey has answered for these
+    found, skipped, failed = ms.offers(sorted({p["mpn"] for p in rows} - listed), suppliers)
+    more, skipped_too, failed_too = ms.offers(sorted(listed),
+                                              [s for s in suppliers if s != "digikey"])
+    found, skipped = {**found, **more}, {**skipped, **skipped_too}
+    warnings += [*failed, *failed_too]
     for p in rows:
         p["offers"] = [{k: o.get(k) for k in ("source", "source_pn", "stock", "unit_price",
                                               "currency", "moq", "product_url", "display_only",
@@ -325,6 +339,46 @@ def _stock_pools(case: mto.MatchingCase, suppliers: list[str], boards: int,
         return None, str(exc)
 
 
+def _digikey_pools(case: mto.MatchingCase, nets: list, suppliers: list[str], boards: int,
+                   off_size: list[str]) -> tuple:
+    """``(pools or None, what went wrong, why it was not asked)``. A missing key is no
+    failure: the other sets stand without it."""
+    if "digikey" not in suppliers or off_size:
+        return None, None, None
+    try:
+        pools, not_asked = mdk.buyable(
+            mdk.values_in_play(nets, _WORTH_DB), _tops(case.pb), case.pb.rig, boards=boards,
+            slots=max(len(s) for s in case.layouts))
+    except ConnectionError as exc:
+        return None, str(exc), None
+    return pools, None, not_asked
+
+
+def _in_stock(case: mto.MatchingCase, nets: list, suppliers: list[str], ask: dict,
+              off_size: list[str], warnings: list) -> tuple[dict, ms.Pools | None, dict]:
+    """``(the buyable set, the parts to fill an own network with, {supplier not asked: why})``."""
+    boards = ask["boards"]
+    pools, why_not = _stock_pools(case, suppliers, boards, off_size)
+    market, failed, no_key = _digikey_pools(case, nets, suppliers, boards, off_size)
+    buy: dict = {"ok": bool(pools or market), "options": []}
+    if pools:
+        buy.update(pools.about, options=_buyable(case, pools, ask, "JLCPCB"),
+                   values_tried=len(pools.closest))
+        warnings += [f"catalogue: {p}" for p in pools.about["problems"]]
+    elif market is None:
+        buy["error"] = why_not
+        warnings.append(f"no part in stock was looked at: {why_not}")
+    elif "jlcpcb" in suppliers:
+        warnings.append(f"JLCPCB: {why_not}")
+    if market:
+        buy["digikey"] = market.about
+        buy["options"] += _buyable(case, market, ask, "DigiKey")
+        warnings += [f"DigiKey: {p}" for p in market.about["problems"]]
+    elif failed:
+        warnings.append(f"DigiKey: {failed}")
+    return buy, pools or market, {"digikey": no_key} if no_key else {}
+
+
 def _own_set(case: mto.MatchingCase, own_parts: list, pools: ms.Pools | None, suppliers: list,
              ask: dict) -> dict:
     grid = case.pb.grid
@@ -338,7 +392,7 @@ def _own_set(case: mto.MatchingCase, own_parts: list, pools: ms.Pools | None, su
         return {"ok": False, "error": str(exc)}
     shown = _shown(case.pb, net, ask["tol"], ask["seed"], ask["boards"])
     notes = [n for _p, _s, ns in got for n in ns]
-    named = {p.data.row["lcsc"]: p.data.mpn for p, _s, _n in got if p.data.row}
+    named = {ms.code_of(p.data.row): p.data.mpn for p, _s, _n in got if p.data.row}
     for code, (row, n) in ms.uses(net["parts"]).items():
         need = max(n * ask["boards"], row["assembly_moq"] or 0)
         if code in named and (row["assembly_stock"] or 0) < need:
@@ -375,11 +429,12 @@ def compare_antenna_match(
     ``tune_antenna_match``. ``own_parts`` (up to 3): part numbers, or ``{mpn, value, s2p,
     slot, q, q_hz, srf_hz, tolerance}``, any that tell what the part is; ``s2p`` is the
     maker's two-port file and the most exact. ``boards``: the stock and price tier.
-    ``suppliers``: of ``jlcpcb`` (no key), ``digikey``, ``mouser`` (your keys);
-    ``[]`` asks nobody.
+    ``suppliers``: of ``jlcpcb`` (no key), ``digikey`` (your key), both searched for parts,
+    and ``mouser`` (your key; price and stock of the chosen parts); ``[]`` asks nobody.
 
     Returns ``ideal`` (with ``same_values_built``: those values in typical parts),
-    ``buyable`` ``{ok, options, series, problems}``, each option ``chosen_for``
+    ``buyable`` ``{ok, options, series, problems, digikey}``, each option ``supplier``'s
+    parts alone, ``chosen_for``
     recommended | most power | lowest part cost | fewest parts | most boards pass, with
     ``parts``, ``cost``, ``notes``, ``tolerance.yield_at_bar`` and ``versus_ideal``;
     ``own``; ``comparison`` (one row a choice: SHOW IT) and ``tradeoffs``; ``verdict``
@@ -406,19 +461,13 @@ def compare_antenna_match(
         off_size = mto._off_size(_sized_board(case, antenna, pcb_path, antenna_ref,
                                               warnings))
         warnings += off_size
-        ideal, typical = _ideal(case, ask["penalty"], ask["tol"], ask["seed"])
+        ideal, typical, nets = _ideal(case, ask["penalty"], ask["tol"], ask["seed"])
     except (ValueError, OSError, TypeError) as exc:
         return {"ok": False, "error": str(exc)}
-    pools, why_not = _stock_pools(case, asked, n_boards, off_size)
-    buy: dict = {"ok": pools is not None, "options": [], **({"error": why_not} if why_not else {})}
-    if pools:
-        buy.update(pools.about, options=_buyable(case, pools, ask),
-                   values_tried=len(pools.closest))
-        warnings += [f"catalogue: {p}" for p in pools.about["problems"]]
-    else:
-        warnings.append(f"no part in stock was looked at: {why_not}")
+    buy, pools, not_asked = _in_stock(case, nets, asked, ask, off_size, warnings)
     own = _own_set(case, mine, pools, asked, ask) if mine else None
-    rows = [(f"buyable: {', '.join(o['chosen_for'])}", o) for o in buy["options"]]
+    rows = [(": ".join(("buyable" if o["supplier"] == "JLCPCB" else o["supplier"],
+                        ", ".join(o["chosen_for"]))), o) for o in buy["options"]]
     if own and own["ok"]:
         rows.append(("your parts", own))
     if not rows:
@@ -429,6 +478,8 @@ def compare_antenna_match(
     for _name, row in rows:
         row["versus_ideal"] = _against(row, ideal)
     market = _add_offers([row for _name, row in rows], asked, warnings)
+    if not_asked and not any(p["mpn"] for _name, row in rows for p in row["parts"].values()):
+        market = {**market, "not_asked": {**not_asked, **market.get("not_asked", {})}}
     lead_name, lead = rows[0]
     if not lead["meets_bar"]:
         lead_name, lead = min(rows, key=lambda r: r[1]["s11_worst_db"])

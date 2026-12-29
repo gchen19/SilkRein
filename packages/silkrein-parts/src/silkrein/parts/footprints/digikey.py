@@ -318,6 +318,15 @@ def _parse_packagings(product: dict) -> list[dict]:
     return [row for _, row in sorted(keyed, key=lambda kr: kr[0])]
 
 
+def _product_stock(product: dict, packagings: list[dict]) -> int | None:
+    """What the product has in stock. DigiKey sends no total for some parts and a figure
+    for each packaging (#1083): the largest is taken, since packagings of one part are
+    cut from the same reels. Unknown only where a packaging states none."""
+    total = _as_int(product.get("QuantityAvailable"))
+    each = [row["quantity_available"] for row in packagings]
+    return total if total is not None or not each or None in each else max(each)
+
+
 def _parse_part_listings(raw: dict) -> list[PartListing]:
     """Normalize a Product Search V4 response into :class:`PartListing`s.
 
@@ -389,7 +398,7 @@ def _parse_part_listings(raw: dict) -> list[PartListing]:
             # carry their own); the others are in ``packagings``.
             price_breaks=[(b["qty"], b["unit_price"])
                           for b in quoted.get("price_breaks") or []],
-            quantity_available=_as_int(p.get("QuantityAvailable")),
+            quantity_available=_product_stock(p, packagings),
             minimum_order_quantity=quoted.get("minimum_order_quantity"),
             packagings=packagings if len(packagings) > 1 else [],
             product_status=str(status_str or ""),
