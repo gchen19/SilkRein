@@ -84,10 +84,10 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
 
     ``project_path``: the project folder, or its .kicad_pro, .kicad_sch or .kicad_pcb.
 
-    ``bring_up``: boot straps, boot sequence, power cycles, floating control
-    pins, voltage mismatches; each with ``status``, counts, ``worst`` rows
-    and the ``tool`` with the full result. ``not_assessed`` = nothing recognised
-    to check (pins go by NAME), not a pass. ``legibility``: LETHAL / HARD
+    ``bring_up``: straps, boot order, power cycles, floating control pins,
+    voltages, USB-C CC, crystal load, I2C addresses; each with ``status``,
+    counts, ``worst`` rows and the ``tool`` with all. ``not_assessed``: nothing
+    recognised (pins go by NAME), not a pass. ``legibility``: LETHAL / HARD
     counts and kinds over all sheets, as ``score_schematic``, ``lens="eyeball"``.
     Neither changes the ERC / DRC verdict.
 

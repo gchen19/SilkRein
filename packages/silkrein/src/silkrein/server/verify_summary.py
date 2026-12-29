@@ -1,8 +1,9 @@
 """The two summary blocks ``verify`` adds to ERC and DRC (#402).
 
-``bring_up`` runs the six board-start checks an agent otherwise has to know
+``bring_up`` runs the nine board-start checks an agent otherwise has to know
 by name (boot straps, boot sequence, power cycles, floating control pins,
-voltage mismatches, BOOT / COMP / SS wiring) on ONE net graph. ``legibility`` counts what
+voltage mismatches, BOOT / COMP / SS wiring, USB-C CC resistors, crystal load
+capacitors, I2C addresses) on ONE net graph. ``legibility`` counts what
 ``score_schematic(lens="eyeball")`` calls LETHAL or HARD, on every sheet of the
 project. Both give counts, a few worst rows and the name of the tool that
 returns everything; neither re-derives a verdict of its own.
@@ -116,6 +117,7 @@ class _Board:
             build_power_tree,
         )
         self.graph = NetGraph.from_describe(described)
+        self.rail_voltages = rail_voltages
         annotate(self.graph, rail_voltages)
         self.power = build_power_tree(self.graph)
         self.causality = self.power["causality"]
@@ -258,6 +260,38 @@ def _support_pins(b: _Board) -> dict:
                     suppressed=rep["suppressed_count"])
 
 
+def _wiring_row(rep: dict, rows: str) -> dict:
+    """The row of a ``check_rows`` report; ``rows`` is the name of its list."""
+    unknown = rep["not_assessed"]
+    if rep["status"] == NOT_ASSESSED:
+        return _not_assessed(rep.get("reason") or "; ".join(
+            dict.fromkeys(u["reason"] for u in unknown[:WORST_ROWS])))
+    out = _verdict(len(rep["findings"]), [
+        _pick(f, "ref", "refs", "pin", "net", "message") for f in rep["findings"]],
+        looked_at=len(rep[rows]))
+    if unknown:
+        out["undecided"] = len(unknown)
+        out["reason"] = "; ".join(dict.fromkeys(u["reason"] for u in unknown[:WORST_ROWS]))
+        if out["status"] == NO_FINDINGS:
+            out["status"] = PARTLY
+    return out
+
+
+def _usb_c_cc(b: _Board) -> dict:
+    from silkrein.analysis.analysis.usb_c_cc import check_usb_c_cc
+    return _wiring_row(check_usb_c_cc(b.graph, rail_voltages=b.rail_voltages), "pins")
+
+
+def _crystal_load(b: _Board) -> dict:
+    from silkrein.analysis.analysis.crystal_load import check_crystal_load
+    return _wiring_row(check_crystal_load(b.graph), "crystals")
+
+
+def _i2c_addresses(b: _Board) -> dict:
+    from silkrein.authoring.authoring.i2c_addresses import check_i2c_addresses
+    return _wiring_row(check_i2c_addresses(b.graph), "pairs")
+
+
 #: check -> (the tool with the full result, the summary of it)
 CHECKS: dict[str, tuple[str, Callable[[_Board], dict]]] = {
     "strap_conflicts": ("check_strap_conflicts_tool", _straps),
@@ -266,6 +300,9 @@ CHECKS: dict[str, tuple[str, Callable[[_Board], dict]]] = {
     "floating_control_pins": ("check_floating_pins", _floating),
     "voltage_mismatches": ("check_voltage_mismatch_tool", _voltage),
     "support_pins": ("enhanced_erc_report", _support_pins),
+    "usb_c_cc": ("enhanced_erc_report", _usb_c_cc),
+    "crystal_load": ("enhanced_erc_report", _crystal_load),
+    "i2c_addresses": ("enhanced_erc_report", _i2c_addresses),
 }
 
 
