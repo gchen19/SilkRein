@@ -339,7 +339,7 @@ def _checks_of_a_file() -> list[tuple[str, list[str]]]:
     for tool in asyncio.run(mcp.list_tools()):
         needs = tool.inputSchema.get("required", [])
         if needs and set(needs) <= _FILE_ARGUMENTS and not _WORKS_ON_IT.match(tool.name) and (
-                not command_verdict._only_does(tool.name)):
+                not command_verdict.only_does(tool.name)):
             out.append((tool.name, needs))
     return out
 
