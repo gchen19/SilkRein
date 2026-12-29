@@ -99,10 +99,14 @@ def _need_routed(r: Review) -> dict | None:
 # --- ERC / DRC and verify's own summaries ------------------------------------------
 
 def _erc(r: Review) -> dict:
+    from silkrein.core.drc import UnreadableProjectError
     from silkrein.core.erc_severity import erc_completeness
     if not r.sch:
         return _na("no schematic found")
-    report = require_report(r.cli.erc(r.sch), "ERC")   # raises: the row is ``failed``
+    try:
+        report = require_report(r.cli.erc(r.sch), "ERC")   # raises: the row is ``failed``
+    except UnreadableProjectError as exc:                  # #1061
+        return _na(_short(str(exc)))
     comp = erc_completeness(report, r.sch)
     errors = [v for s in report.get("sheets") or () for v in s.get("violations") or ()
               if v.get("severity") == "error"]
