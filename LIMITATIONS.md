@@ -7533,10 +7533,9 @@ What this does not cover:
   the spike, and reads such a track arc as neither the straight run nor the
   plotted half circle. **Still different from the gerber:** the same
   degenerate arc as a pad primitive (KiCad polygonises it otherwise: straight
-  off an axis, a different circle for mid = end), a pad-primitive polygon
-  with `(fill no)` (plotted unfilled, read filled), and a `gr_arc` whose
-  three distinct points are on one line (plotted as a G02 arc whose centre is
-  clamped at 2³¹ nm, read as the straight run) — see SR-3627.
+  off an axis, a different circle for mid = end), and a `gr_arc` whose three
+  distinct points are on one line (plotted as a G02 arc whose centre is
+  clamped at 2³¹ nm, read as the straight run) — see #124 (SR-3627).
 - **What the plot draws depends on the KiCad that plots it (#132).** The two
   entries above are KiCad 10.0.0's plot. Measured on the PPA's 10.0.8 and 10.0.9
   (the hosted CI runners have 10.0.9) with the same one-item boards: **by

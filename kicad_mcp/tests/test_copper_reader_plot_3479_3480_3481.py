@@ -26,6 +26,9 @@ measured gerber area (rasterised at 0.01 mm). The arc rows that need a direction
 filled 20 × 10 mm "cover" over the half of the board one bulge would land in, so the
 two directions differ by 1.5π − π/4 mm².
 
+* **#124** — a pad-primitive ``gr_poly`` with ``(fill no)`` is its outline only; it was
+  read filled.
+
 Later KiCads plot some rows the way their DRC reads them (#132): 10.0.4 no longer
 simplifies a polygon (the spike is plotted, and a point list that encloses nothing is
 its pen's stroke) and plots a width-0 line of no length as its 0.1 mm dot; 10.0.9 also
@@ -41,7 +44,9 @@ import shutil
 from pathlib import Path
 
 import pytest
+from silkrein.core import sexpr
 from silkrein.core.arc_geometry import arc_circle, plotted_arc_circle
+from silkrein.core.pad_copper import pad_node_copper
 
 from kicad_mcp.cli import KiCadCli
 from kicad_mcp.copper_balance import copper_balance_report
@@ -92,6 +97,10 @@ def _fp(body: str, angle: float = 0) -> str:
 def _pad(prims: str, angle: float = 0) -> str:
     return _fp('(pad "1" smd custom (at 0 0) (size 0.5 0.5) (layers "F.Cu") '
                f'(options (clearance outline) (anchor circle)) (primitives {prims}))', angle)
+
+
+def _pad_triangle(style: str) -> str:
+    return f"(gr_poly (pts (xy -2 -2) (xy 2 -2) (xy 0 2)) {style})"
 
 
 def _arc(kind: str, s: str, m: str, e: str, width: float = 1) -> str:
@@ -227,6 +236,21 @@ _TRUTH: dict[str, tuple[str, str | None, float]] = {
     "pad_primitive_poly_spike":
         (_pad("(gr_poly (pts (xy -2 -2) (xy 2 -2) (xy 2 2) (xy 6 2) (xy 2 2) (xy -2 2)) "
               "(width 0.5) (fill yes))"), None, 22.176),
+    # --- #124: a pad-primitive polygon with (fill no) is its outline only (measured;
+    # each area holds the ⌀0.5 anchor, which lies clear of the outline) --------------
+    "pad_primitive_poly_no_fill":
+        (_pad(_pad_triangle("(width 0.5) (fill no)")), None, 6.540),
+    "w0_pad_primitive_poly_no_fill":
+        (_pad(_pad_triangle("(width 0) (fill no)")), None, 1.468),
+    "w0_pad_primitive_poly_no_fill_turned_footprint":
+        (_pad(_pad_triangle("(width 0) (fill no)"), 30), None, 1.468),
+    # controls: filled, and no fill node at all (filled, as for a board polygon)
+    "w0_pad_primitive_poly_filled":
+        (_pad(_pad_triangle("(width 0) (fill yes)")), None, 8.0),
+    "w0_pad_primitive_poly_without_fill_node":
+        (_pad(_pad_triangle("(width 0)")), None, 8.0),
+    "pad_primitive_poly_without_fill_node":
+        (_pad(_pad_triangle("(width 0.5)")), None, 11.438),
 }
 
 
@@ -379,3 +403,17 @@ def test_as_drc_sees_it(tmp_path):
     assert any(s.op == "capsule" and (116.0, 112.0) in s.args[:2]
                for s in shapes["graphics"])
     assert [s.args[:2] for s in shapes["tracks"]] == [((102.0, 116.0), (105.0, 116.0))]
+
+
+@pytest.mark.parametrize(("style", "gap"), [
+    ("(width 0.5) (fill no)", 0.65), ("(width 0) (fill no)", 0.85),
+    ("(width 0.5) (fill yes)", 0.0), ("(width 0.5)", 0.0)])
+def test_the_inside_of_an_unfilled_pad_polygon_is_not_copper(style, gap):
+    """#124: the single-pad reading the via guards use follows the same rule. (0, -1.1)
+    is 0.9 mm from the triangle's base and 0.85 mm from the anchor's edge; KiCad 10.0.9's
+    DRC reads a track there as dangling for (fill no), as on the pad for the others."""
+    pad = sexpr.loads(
+        '(pad "1" smd custom (at 0 0) (size 0.5 0.5) (layers "F.Cu") '
+        "(options (clearance outline) (anchor circle)) "
+        f"(primitives {_pad_triangle(style)}))")
+    assert pad_node_copper((0.0, 0.0, 0.0), pad).distance(0.0, -1.1) == pytest.approx(gap)
