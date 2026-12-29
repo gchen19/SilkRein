@@ -16,10 +16,11 @@ def check_sheets(spec_path: str) -> dict:
 
     ``spec_path``: a JSON file with the spec of ``build_project``. In it, ``parts[].sheet`` puts a
     part on a sheet, ``sheets`` (``name``, ``title``) orders the sheets, and ``clusters`` makes the
-    blocks: ``{"name": "usb", "title": "USB-C input", "parts": ["J1", "D1", "R1"]}``. For a chip
-    drawn in several units, ``"sections": {"U1B": "Port B: display"}`` titles each. Blocks of 5 to
-    15 parts, one function each, read best. A sheet without clusters is divided by a rule, which
-    knows no titles.
+    blocks: ``{"name": "usb", "title": "USB-C input", "parts": ["J1", "D1", "R1"]}``. A chip is one
+    part (``U1``, never ``U1B``): its units stand in one block. If those of a big chip get a frame
+    each, ``"sections": {"U1B": "Port B"}`` in its cluster titles them. Blocks of 5 to 15 parts and
+    up to 30 joined pins, one function each, read best. A sheet without clusters is divided by a
+    rule, which knows no titles.
 
     * ``errors`` — must be corrected: a part on no sheet or in no block, a title used twice.
     * ``warnings`` — ``big_block``, ``no_title``, ``unnamed_net``, ``split_block`` (chips that only
@@ -51,11 +52,14 @@ def compose_sheets(
     * ``ok`` — every part is drawn and ``netlist`` (KiCad's own) equals the spec's nets.
     * ``erc`` — ``error_list``, ``warning_list`` and the counts of both.
     * ``sheets[]`` — ``png`` of each page, and its ``blocks``: ``result`` (``drawn``,
-      ``declined`` with ``why``), ``flaws`` (crossings, detours), ``texts`` that touch something.
+      ``declined`` with ``why``), ``flaws`` (crossings, detours), ``texts`` that touch something,
+      ``reused`` (kept, or a copy of an equal block).
       Look at every page once. ``part_of``: a sheet too full for one page became several.
     * ``parts_not_drawn`` — of declined blocks; their frame on the page says NOT DRAWN. Divide
       such a block and call again.
-    * ``spec_as_drawn`` — the spec with the sheets, blocks and net names that were drawn.
+    * ``spec_as_drawn`` — the spec with the sheets and blocks that were drawn, and names for nets
+      that had none. ``names_on_pages``: names written otherwise, without the path of a sheet or
+      ``/``.
     * ``warnings`` — as in ``check_sheets``; ``backed_up`` names copies of files changed by hand.
 
     The board: ``build_project(<spec_as_drawn>, out_dir, project_name, schematic=False)``, then

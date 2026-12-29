@@ -16,7 +16,9 @@ from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.block_sheets import Circuit, project
 from silkrein.schematic.authoring.block_sheets.circuit import without_paths
+from silkrein.schematic.authoring.block_sheets.page import pack
 from silkrein.schematic.authoring.block_sheets.same_circuit import signature
+from silkrein.schematic.authoring.block_sheets.sections import PAPERS
 from silkrein.schematic.authoring.block_sheets.supply_notes import power_map
 from silkrein.schematic.authoring.rule_layout import bodies
 from silkrein.schematic.authoring.rule_layout.outside import KEY
@@ -276,6 +278,16 @@ def test_equal_blocks_with_names_of_any_length_all_get_a_drawing(monkeypatch):
         rows, _spent = project._drawn(jobs, project.Options(), store, set())
         assert [r["result"] for r in rows.values()] == ["drawn"] * 3
     assert [sorted(c) for c in calls] == [["R1", "R2"], []]
+
+
+def test_no_frame_reaches_into_the_title_block():
+    """KiCad's own is 120 mm wide and 44 mm high in the corner of the page, its border counted."""
+    for low in (110.0, 118.0, 122.0, 135.0):
+        sizes = [(162.6, 30.0), (166.0, low)]
+        paper, spots = pack(sizes)
+        w, h = next((w, h) for name, w, h in PAPERS if name == paper)
+        assert not any(x + bw > w - 120 and y + bh > h - 44
+                       for (x, y), (bw, bh) in zip(spots, sizes, strict=True))
 
 
 def test_a_declared_block_of_pull_ups_stays_a_block(tmp_path):

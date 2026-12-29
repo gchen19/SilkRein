@@ -424,11 +424,13 @@ Both on the drawing engine that PR #771 brought to `main`, 38 divisions of the D
   a named wire that loops round its own part (`hdev023`, 18 crossings to none), room for names that run up or down
   (`hdev006`), and neighbouring name wires that end at one line.
 - With these passes every netlist is still the spec's and ERC finds nothing new.
-- Then an agent divided two of the four tuning projects (`pic_programmer`, `kit_dev_coldfire_xilinx_5213`; the sheets
-  were given) with nothing but the two tool descriptions: 2 and 3 calls of `compose_sheets`, both ended with the
-  netlist of the spec and no ERC error. It found faults that the unit tests had missed: a kept block took longer net names
-  without room for them, a declared block of pull-ups was dissolved, `VPP/MCLR` was drawn as `MCLR`, and the power map
-  named a connector as the source of a filtered supply. All are corrected, each but the filter with a jumper has a test.
+- Then two agents, one after the other, divided two each of the four tuning projects (the sheets were given) with nothing but the
+  two tool descriptions. Each project took 2 or 3 calls of `compose_sheets` and ended with the netlist of the spec
+  and no ERC error. They found faults that the unit tests had missed, all corrected: a kept block took longer net names without
+  room for them, a declared block of pull-ups was dissolved, `VPP/MCLR` was drawn as `MCLR`, the power map named a
+  connector as the source of a filtered supply, and a frame reached into the title block of an A4 page.
+- Still open from their list: a connector or a jack that stands on the far side of what it feeds, long part values that
+  stand close above each other, and pages that are more than half empty.
 
 ## Run it
 

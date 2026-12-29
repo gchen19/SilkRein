@@ -13,6 +13,7 @@ from silkrein.core import rendering
 from silkrein.core.authoring.netlist_partition import check_netlist_partition
 from silkrein.core.cli import KiCadCli
 from silkrein.schematic.authoring.block_sheets import Options, Store, compose_pages
+from silkrein.schematic.authoring.block_sheets.circuit import without_paths
 
 from .check import report
 from .division import DivisionError, divided_spec, load, repaired_division
@@ -56,8 +57,10 @@ def compose_sheets(
         erc = _erc(made / f"{project_name}.kicad_sch", Path(td).with_suffix(".erc.json"))
         placed = put_in_place(made, out, project_name)
     adjusted = out / f"{project_name}.sheets.json"
-    adjusted.write_text(json.dumps(divided_spec(spec, division), indent=1, ensure_ascii=False),
-                        encoding="utf-8")  # fmt: skip
+    drawn = divided_spec(spec, division)
+    adjusted.write_text(json.dumps(drawn, indent=1, ensure_ascii=False), encoding="utf-8")
+    shown = zip(drawn["nets"], without_paths(drawn)["nets"], strict=True)
+    shorter = {a["name"]: b["name"] for a, b in shown if a["name"] != b["name"]}
     root = out / f"{project_name}.kicad_sch"
     missing = got["parts_not_drawn"]
     return {
@@ -72,6 +75,7 @@ def compose_sheets(
         "erc": erc,
         "warnings": [*checked["warnings"], *_file_warnings(placed)],
         "moves": checked["moves"],
+        "names_on_pages": dict(list(shorter.items())[:_LISTED]),
         "seconds": got["seconds"],
         "next": _next(got, netlist, erc),
     }  # fmt: skip

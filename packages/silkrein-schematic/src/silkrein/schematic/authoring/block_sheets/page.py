@@ -11,7 +11,7 @@ from silkrein.core.sexpr import escape
 from .sections import PAPERS
 
 MARGIN, GAP, PAD, HEAD = 15.24, 7.62, 5.08, 7.62  # mm: page, between frames, in a frame, its title
-_TITLE_BLOCK = 112, 45  # mm of the lower right corner that stay free
+_TITLE_BLOCK = 125, 48  # mm of the lower right corner that stay free; the block is 120 by 44
 _XY = re.compile(r"\((at|xy|start|end|mid|center) (-?[\d.]+) (-?[\d.]+)")
 _OF_THE_FILE = ("version", "generator", "generator_version", "uuid", "paper", "title_block",
                 "sheet_instances")  # fmt: skip
