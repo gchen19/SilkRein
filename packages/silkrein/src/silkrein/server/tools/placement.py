@@ -669,6 +669,10 @@ def place_by_rules(
             f"recipe {part!r} declares no layout_considerations — there are no "
             "rules to select on. Use build_project(..., "
             "place_board=True, layout_recipes=[...]) instead.")}
+    if nuisance_k > 0 and spec.get("placement") is not None:
+        return {"ok": False, "reason": (
+            "nuisance_k varies the default placer's spacing, which a spec with a placement "
+            "block does not use; leave it out and n_seeds tries that many variants")}
     if nuisance_k > 0:
         return _place_by_nuisance(spec, recipe, bounds[0], out_dir=out_dir,
                                   project_name=project_name, part=part, k=nuisance_k,
@@ -697,6 +701,10 @@ def place_by_rules(
             ("every candidate carries a cross-net pad overlap (a DRC short) — "
              "run kicad-cli pcb drc before trusting placement_mean"),
         ]
+    if best.placement is not None:        # #162: the block's own rows, met or not
+        from silkrein.layout.authoring.pcb.floorplan.from_circuit import brief_warnings
+        out["constraints"] = best.placement["constraints"]
+        out["warnings"] = [*out.get("warnings", ()), *brief_warnings(best.placement)]
     if best.strip_side_hints is not None:
         out["strip_side_hints"] = best.strip_side_hints
     if best.routability is not None:

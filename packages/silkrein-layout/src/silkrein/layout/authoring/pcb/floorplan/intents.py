@@ -5,7 +5,7 @@ this reason". The reasons are the ordinary PDN and SI rules:
 
 * ``decoupling``  a capacitor's supply pad to one supply pin (never ground, #1011), and the
                   return leg to the nearest ground pin, more weakly: the plane carries it
-* ``bulk``        a large capacitor to where its rail comes from: regulator output or entry
+* ``bulk``        a large capacitor to a regulator's input, else to where its rail comes from
 * ``crystal``     crystal to its oscillator pins, load capacitors to the crystal
 * ``switching``   inductor and catch diode to the switch pin; the input capacitor first of all
 * ``feedback``    the divider to the pin that reads it
@@ -26,11 +26,14 @@ from silkrein.core.component_values import parse_value
 from .problem import Problem, dist, is_ground, rail_name
 
 _FEEDBACK = re.compile(r"(?i)(?:^|[/_])(?:fb|vfb|vsense|comp|vfbk?)\d*$")
+_FEEDBACK_PIN = re.compile(r"(?i)^(?:v?fb\d?|adj|v?sense|fb/.*)$")
+_SWITCH = re.compile(r"(?i)(?:^|[/_])(?:sw|lx|ph|phase)\d*$")
 _XTAL = re.compile(r"(?i)(?:x(?:tal)?_?(?:in|out|[12io])|osc_?\w*|xtal\w*|hse\w*|lse\w*|xi|xo)$")
 _CRYSTAL_BODY = re.compile(r"(?i)crystal|xtal|resonator|oscillator")
 _CLOCK = re.compile(r"(?i)(?:clk|sck|sclk|mclk|bclk|clock)")
 _CONTROL = re.compile(r"(?i)(?:^|[/_~{])(?:n?rst|n?reset|en|run|shdn|boot\d?|enable|chip_?pu)")
 BULK_FARADS = 2.2e-6
+ACTIVE = ("U", "IC", "Q")
 #: Parts this small follow the part they serve; bigger ones have a place of their own.
 SMALL_PINS = 3
 
@@ -57,18 +60,45 @@ class Netlist:
     """The problem's nets by role. ``supply`` nets go to planes, pours or wide tracks."""
 
     def __init__(self, problem: Problem):
-        self.problem, self.nets = problem, problem.nets()
+        self.problem, self.nets = problem, {}
+        for net, nodes in problem.nets().items():
+            # a pin with several lands (a tab and its lead) is one pin
+            pins = {(at[0], self.pad(at).num): at for at in reversed(nodes)}
+            self.nets[net] = [at for at in nodes if pins[at[0], self.pad(at).num] == at]
         self.ground = {n for n in self.nets if is_ground(n)}
+        self.feedback = {n for n in self.nets if self._feeds_back(n)}
+        #: ``3V3_FB`` and ``5V_SW`` are named after a rail and are none
+        no_rail = self.feedback | {n for n in self.nets if self._is_switched(n)} | self.ground
         self.supply = {
-            n
-            for n in self.nets
-            if n not in self.ground and (rail_name(n) or self._driven_as_power(n))
+            n for n in self.nets if n not in no_rail and (rail_name(n) or self._driven_as_power(n))
         }
         self.pairs = {
             n: m
             for n in self.nets
             if (m := pair_mate(n)) in self.nets and n not in self.supply and m not in self.supply
         }
+
+    def _feeds_back(self, net: str) -> bool:
+        """A net that only a divider and its capacitor drive, into a pin or by a name that says
+        so. A fixed regulator's FB pin on its own output is not one: a rail has other parts."""
+        if net in self.ground:
+            return False
+        pins = [at for at in self.nets[net] if self.part(at).prefix not in ("R", "C")]
+        named = _FEEDBACK.search(net) or any(
+            _FEEDBACK_PIN.search(self.pad(at).name or "") for at in pins
+        )
+        kinds = {self.part(at).prefix for at in self.nets[net]}
+        return bool(named) and len(pins) == 1 and "R" in kinds and len(self.nets[net]) <= 6
+
+    def _is_switched(self, net: str) -> bool:
+        """An inductor at a pin called SW, LX or PH, or on a net called so."""
+        nodes = self.nets[net]
+        if net in self.ground or not any(self.part(at).prefix == "L" for at in nodes):
+            return False
+        chips = [at for at in nodes if is_chip(self.part(at)) or self.part(at).prefix in ACTIVE]
+        return any(_SWITCH.search(self.pad(at).name or "") for at in chips) or (
+            bool(chips) and bool(_SWITCH.search(net)) and not rail_name(net)
+        )
 
     def _driven_as_power(self, net: str) -> bool:
         kinds = [self.pad(at).kind for at in self.nets[net]]
@@ -155,14 +185,27 @@ def farads(part) -> float | None:
         return None
 
 
+def _regulators(nl: Netlist) -> set[str]:
+    """Chips that make a rail: a switch node, or a pin typed as a power output. Their input
+    capacitor carries the ripple, so it belongs at the chip and not where the power comes in."""
+    out = {at[0] for n in switch_nodes(nl) for at in nl.nets[n] if nl.part(at).prefix in ACTIVE}
+    return out | {
+        p.ref
+        for p in nl.problem.parts
+        if p.prefix in ACTIVE
+        and any(q.kind == "power_out" and q.net and q.net not in nl.ground for q in p.pads)
+    }
+
+
 def _supply_pins(nl: Netlist, rail: str) -> tuple[list, list, list]:
     """``(loads, sources, entries)`` of a rail as ``(ref, pad index)``: one per chip pin."""
     loads, sources, entries = [], [], []
+    ripple = {at[0] for n in switch_nodes(nl) for at in nl.nets[n]}
     for at in nl.nets[rail]:
         part, pad = nl.part(at), nl.pad(at)
         if part.prefix in ("J", "P", "CN", "CON", "BT"):
             entries.append(at)
-        elif pad.kind == "power_out":
+        elif pad.kind == "power_out" or (part.prefix == "L" and part.ref in ripple):
             sources.append(at)
         elif (is_chip(part) or part.prefix in ("U", "IC", "Q")) and not _CONTROL.search(
             pad.name or ""
@@ -175,7 +218,7 @@ def _supply_pins(nl: Netlist, rail: str) -> tuple[list, list, list]:
 def capacitor_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
     """Which pin each bypass capacitor serves, and the two legs of its loop."""
     prob, out = nl.problem, declared_links(nl, declared)
-    taken = {ln.b for ln in out}
+    taken, regulators = {ln.b for ln in out}, _regulators(nl)
     on_rail: dict[str, list] = {}
     for part in prob.parts:
         ends = _two_ended(part) if part.prefix == "C" else None
@@ -188,13 +231,16 @@ def capacitor_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
     for rail, caps in on_rail.items():
         loads, sources, entries = _supply_pins(nl, rail)
         free = [at for at in _in_turn(loads) if at not in taken]
+        hungry = [at for at in free if at[0] in regulators]
         size = {c[0].ref: farads(c[0]) for c in caps}
         in_order = sorted(
             caps, key=lambda c: (size[c[0].ref] is None, size[c[0].ref] or 0.0, c[0].ref)
         )
         for part, hot, cold in in_order:
             big = (size[part.ref] or 0.0) >= BULK_FARADS
-            if big and (sources or entries):
+            if big and hungry:
+                at = hungry.pop(0)
+            elif big and (sources or (entries and not free)):
                 at = (
                     (sources or entries).pop(0)
                     if len(sources or entries) > 1
@@ -207,6 +253,8 @@ def capacitor_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
             if at in free:
                 free.remove(at)
             kind, weight, limit = ("bulk", 1.5, 6.0) if big else ("decoupling", 3.0, 3.0)
+            if big and at in loads:
+                weight = 3.0
             out += [Link((part.ref, hot), at, weight, kind, limit)]
             out += _return_leg(nl, (part.ref, cold), at, weight, kind)
     return out
@@ -274,7 +322,7 @@ def signal_links(nl: Netlist) -> list[Link]:
             out += [Link(at, xtal[0], 3.0, "crystal", 4.0) for at in small if at not in xtal]
         elif net in switching:
             out += [Link(at, chips[0], 3.0, "switching", 5.0) for at in small]
-        elif _FEEDBACK.search(net):
+        elif net in nl.feedback or _FEEDBACK.search(net):
             out += [Link(at, chips[0], 2.0, "feedback", 5.0) for at in small]
         elif len(nodes) == 2 and len(small) == 1 and nl.part(small[0]).prefix == "R":
             ends = _two_ended(nl.part(small[0]))

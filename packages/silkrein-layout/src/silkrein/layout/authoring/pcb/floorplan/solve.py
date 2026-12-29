@@ -8,22 +8,23 @@ from __future__ import annotations
 
 import math
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from ..footprint_geom import _rotate2
-from .brief import EDGES, Brief
-from .cost import State
-from .intents import SMALL_PINS
+from .brief import EDGES, MET_MM, Brief, corners_at
+from .cost import RASTER, Forbidden, State
+from .intents import SMALL_PINS, is_crystal
+from .problem import edge_turns
 
 T_START, T_END = 30.0, 0.15
 #: Extra passes, each with overlap dearer, for a board still not legal after its repair.
 PUSHES = 3
-OUTWARD = {"left": (-1, 0), "right": (1, 0), "top": (0, -1), "bottom": (0, 1)}
+#: Steps along the edge of an outline that is no rectangle.
+TRACK_MM = 0.5
+#: Less than one cell of the map off the board is on it.
+ON_BOARD_MM2 = 0.03
 CONNECTORS = ("J", "P", "CN", "CON", "X")
-#: How far a part's pads must sit off its centre before one of its sides is the mating side.
-ASYMMETRY_MM = 0.5
 
 
 @dataclass
@@ -33,34 +34,6 @@ class Solution:
     cost: float
     legal: bool
     report: dict = field(default_factory=dict)
-
-
-def _edge_turns(part) -> dict[str, float]:
-    """The rotation that puts ``part`` at each edge with its mating side, the one away from its
-    pads, off the board; a part whose pads show no such side goes with its long side along it."""
-    out = {}
-    bx0, by0, bx1, by1 = part.body or part.box
-    pads = [(p.x, p.y) for p in part.pads] or [((bx0 + bx1) / 2, (by0 + by1) / 2)]
-    inward = (
-        sum(x for x, _ in pads) / len(pads) - (bx0 + bx1) / 2,
-        sum(y for _, y in pads) / len(pads) - (by0 + by1) / 2,
-    )
-    for edge, (nx, ny) in OUTWARD.items():
-        best = None
-        for turn in (0.0, 90.0, 180.0, 270.0):
-            w, h = bx1 - bx0, by1 - by0
-            along, deep = (w, h) if (nx == 0) == (turn % 180 == 0) else (h, w)
-            ix, iy = _rotate2(*inward, turn)
-            out_by = ix * nx + iy * ny
-            key = (
-                round(out_by, 3) if abs(out_by) > ASYMMETRY_MM else 0.0,
-                max(deep - along, 0.0),
-                turn,
-            )
-            if best is None or key < best[0]:
-                best = (key, turn)
-        out[edge] = best[1]
-    return out
 
 
 class Annealer:
@@ -88,12 +61,28 @@ class Annealer:
         self.edge: dict[int, tuple[str, ...]] = {
             s.index[r]: EDGES if e == "any" else (e,) for r, e in brief.edges.items()
         }
+        #: parts on an edge only because connectors usually are: a rule may take them off it
+        self.wish: set[int] = set()
         if edge_parts == "connectors":
             told = {r for row in brief.regions for r in row["refs"]}
             for i, p in enumerate(problem.parts):
-                if p.prefix in CONNECTORS and i not in held and p.ref not in told:
-                    self.edge.setdefault(i, EDGES)
-        self.turns = {i: _edge_turns(problem.parts[i]) for i in self.edge}
+                loose = i not in held and p.ref not in told
+                if loose and p.prefix in CONNECTORS and not is_crystal(p):
+                    if i not in self.edge:
+                        self.edge[i] = EDGES
+                        self.wish.add(i)
+        self.turns = {i: edge_turns(problem.parts[i]) for i in self.edge}
+        #: Where an edge part fits along an outline that is no rectangle, :meth:`_track`
+        self.outline = None if _is_rectangle(problem) else _outline_only(problem)
+        self.tracks: dict[tuple[int, str], list[tuple[float, float]]] = {}
+        if self.outline:
+            for i in sorted(self.edge):
+                good = tuple(e for e in self.edge[i] if self._track(i, e))
+                if good:
+                    self.edge[i] = good
+                elif i in self.wish:
+                    del self.edge[i]
+                    self.wish.discard(i)
         self.inner = [i for i in range(s.n) if i not in held and i not in self.edge]
         self.free = sorted([*self.inner, *self.edge])
         self.hubs = [
@@ -147,12 +136,37 @@ class Annealer:
     def _edge_pose(self, i, edge, t):
         x0, y0, x1, y1 = self.problem.rect
         turn = self.turns[i][edge]
+        if track := self.outline and self._track(i, edge):
+            along, line = track[round(t * (len(track) - 1))]
+            return {i: (along, line, turn) if edge in ("top", "bottom") else (line, along, turn)}
         _, box, *_ = self.s._turn(i, turn)
         c = max(self.problem.edge_clearance, 0.25)
         lo, hi = (x0 + c - box[0], y0 + c - box[1]), (x1 - c - box[2], y1 - c - box[3])
         if edge in ("top", "bottom"):
             return {i: (_lerp(lo[0], hi[0], t), lo[1] if edge == "top" else hi[1], turn)}
         return {i: (lo[0] if edge == "left" else hi[0], _lerp(lo[1], hi[1], t), turn)}
+
+    def _track(self, i, edge) -> list[tuple[float, float]]:
+        """``(along, line)`` of every place at ``edge`` of an outline that is no rectangle: there
+        the part is as far out as it goes with its whole courtyard on the board."""
+        got = self.tracks.get((i, edge))
+        if got is not None:
+            return got
+        x0, y0, x1, y1 = self.problem.rect
+        _, box, *_ = self.s._turn(i, self.turns[i][edge])
+        flat, first = edge in ("top", "bottom"), edge in ("left", "top")
+        lo, hi = (x0 - box[0], y0 - box[1]), (x1 - box[2], y1 - box[3])
+        k = 0 if flat else 1
+        out = []
+        for along in np.arange(lo[k], hi[k] + 1e-6, TRACK_MM).tolist():
+            for deep in np.arange(0, hi[1 - k] - lo[1 - k] + 1e-6, RASTER).tolist():
+                line = lo[1 - k] + deep if first else hi[1 - k] - deep
+                x, y = (along, line) if flat else (line, along)
+                if self.outline.area(box + np.array([x, y, x, y])) <= ON_BOARD_MM2:
+                    out.append((round(along, 2), round(line, 2)))
+                    break
+        self.tracks[i, edge] = out
+        return out
 
     def _where(self, i):
         """The edge an edge part is on, and how far along it."""
@@ -161,8 +175,14 @@ class Annealer:
         for edge in self.edge[i]:
             if self.turns[i][edge] != turn:
                 continue
-            a, b = self._edge_pose(i, edge, 0.0)[i], self._edge_pose(i, edge, 1.0)[i]
             k = 0 if edge in ("top", "bottom") else 1
+            if track := self.outline and self._track(i, edge):
+                n = min(range(len(track)), key=lambda n: abs(track[n][0] - at[k]))
+                off, t = abs(track[n][1] - at[1 - k]), n / max(len(track) - 1, 1)
+                if best is None or off < best[0]:
+                    best = (off, edge, float(t), track[-1][0] - track[0][0])
+                continue
+            a, b = self._edge_pose(i, edge, 0.0)[i], self._edge_pose(i, edge, 1.0)[i]
             t = (at[k] - a[k]) / (b[k] - a[k]) if b[k] != a[k] else 0.0
             off = abs(at[1 - k] - a[1 - k])
             if best is None or off < best[0]:
@@ -263,13 +283,20 @@ class Annealer:
             else self._move_edge(self.rng.choice(sorted(self.edge)), step)
         )
 
+    def rows(self, hold=()) -> list[dict]:
+        """Every constraint of the brief, met or by how much it is not."""
+        return [*self.pinned_rows(), *self.s.keepout_rows(but=hold), *self.s.broken_rules()]
+
     def pinned_rows(self) -> list[dict]:
         """One row for each ``fixed`` part and each edge the brief names."""
         x, y = self.problem.rect[:2]
         out = []
         for ref, f in self.brief.fixed.items():
             i = self.s.index[ref]
-            off = math.dist(self.s.at[i], (f["at_mm"][0] + x, f["at_mm"][1] + y))
+            part, at = self.s.parts[i], self.s.at[i].tolist()
+            turn = float(f.get("rotation_deg", self.s.rot[i]))
+            want = corners_at(part, (f["at_mm"][0] + x, f["at_mm"][1] + y), turn)
+            off = max(map(math.dist, corners_at(part, at, self.s.rot[i]), want))
             out.append(
                 {"constraint": f"fixed: {ref}", "met": off <= 0.01, "broken_by_mm": round(off, 2)}
             )
@@ -279,6 +306,7 @@ class Annealer:
                 math.dist(self.s.at[i], self._edge_pose(i, e, self._where(i)[1])[i][:2])
                 for e in self.edge[i]
             )
+            off = max(off, self._sticks_out(i))
             out.append(
                 {
                     "constraint": f"edge: {ref} {edge}",
@@ -288,14 +316,39 @@ class Annealer:
             )
         return out
 
+    def _sticks_out(self, i) -> float:
+        """How far the part is over the edge of the board, 0 when it is on it."""
+        x0, y0, x1, y1 = self.problem.rect
+        r = self.s.rects[i].tolist()
+        over = max(0.0, x0 - r[0], y0 - r[1], r[2] - x1, r[3] - y1)
+        off = self.outline.area(r) if self.outline else 0.0
+        return max(over, math.sqrt(off) if off > ON_BOARD_MM2 else 0.0)
+
+    def _let_go(self, why) -> bool:
+        """Take off the edge the connectors that are there by habit and for which it does not
+        work out: they are parts like any other from here."""
+        gone = sorted(i for i in self.wish if why(i))
+        for i in gone:
+            del self.edge[i]
+            self.wish.discard(i)
+        self.inner = sorted([*self.inner, *gone])
+        return bool(gone)
+
+    def _breaks_a_rule(self, i) -> bool:
+        return any(self.s.rules[k][2]() > MET_MM for k in self.s.rules_of[i])
+
     # ── the run ───────────────────────────────────────────────────────────
     def run(self, moves: int, *, warm: bool = False) -> None:
         if not self.free:
             return
         if not warm:
             self._spread()
+        weights = dict(self.s.w)
         self._anneal(moves, T_START / 10 if warm else T_START)
         self._repair()
+        if self._let_go(self._breaks_a_rule):
+            self._anneal(moves // 2, T_START / 5)
+            self._repair()
         for push in range(PUSHES):
             if not (self.s.overlaps() or self.s.off_board()):
                 return
@@ -304,6 +357,11 @@ class Annealer:
             self.s.w["off_board"] *= 3
             self._anneal(moves // 4 * (push + 1), T_START / (10, 5, 2)[push])
             self._repair()
+        bad = {r for a, b, _ in self.s.overlaps() for r in (a, b)} | set(self.s.off_board())
+        if self._let_go(lambda i: self.s.parts[i].ref in bad):
+            # no edge has room for it, and by now everything is packed round it: start again
+            self.s.w.update(weights)
+            self.run(moves)
 
     def _anneal(self, moves: int, t0: float) -> None:
         s, rng = self.s, self.rng
@@ -364,6 +422,18 @@ class Annealer:
             s.try_move({i: pose})
 
 
+def _is_rectangle(problem) -> bool:
+    x0, y0, x1, y1 = problem.rect
+    pts = problem.outline
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, [*pts[1:], pts[0]], strict=True))
+    return abs(abs(area) / 2 - (x1 - x0) * (y1 - y0)) < 1e-6
+
+
+def _outline_only(problem) -> Forbidden:
+    """What is not board, holes and keepouts apart: those are for the cost to steer clear of."""
+    return Forbidden(replace(problem, cutouts=[], keepouts=[]))
+
+
 def _lerp(a, b, t):
     return a + (b - a) * t
 
@@ -399,7 +469,7 @@ def solve(
     run.run(moves, warm=warm)
     s = run.s
     overlaps, off = s.overlaps(), s.off_board()
-    rules = [*run.pinned_rows(), *s.keepout_rows(but=hold), *s.broken_rules()]
+    rules = run.rows(hold)
     limits = [
         {
             "part": ln.a[0],

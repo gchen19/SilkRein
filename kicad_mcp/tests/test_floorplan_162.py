@@ -681,11 +681,11 @@ def test_a_connector_faces_off_the_board_even_when_it_is_deeper_than_wide(
 
 def test_the_room_for_a_name_does_not_give_a_header_a_mating_side():
     from silkrein.layout.authoring.pcb.floorplan.from_circuit import problem_from_circuit
-    from silkrein.layout.authoring.pcb.floorplan.solve import _edge_turns
+    from silkrein.layout.authoring.pcb.floorplan.problem import edge_turns
     from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 
     raw = spec(placement={})
     raw["parts"][-1]["footprint"] = "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
     part = problem_from_circuit(parse_spec(raw)).by_ref["J1"]
-    turns = _edge_turns(part)
+    turns = edge_turns(part)
     assert {turns["top"], turns["bottom"]} <= {90.0, 270.0} and turns["left"] in (0.0, 180.0)

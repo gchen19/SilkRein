@@ -19,6 +19,10 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from .problem import length_along
+
+#: A distance broken by no more than this is met: positions are kept to 0.01 mm.
+MET_MM = 0.005
 EDGES = ("left", "right", "top", "bottom")
 LISTS = ("regions", "keepouts", "near", "apart", "group")
 KEYS = ("fixed", "edges", *LISTS, "variant")
@@ -106,7 +110,8 @@ class Brief:
         bad = [f"{where}: no part {ref!r} on the board" for where, ref in said if ref not in known]
         for row in (*self.near, *self.apart):
             for ref, _, num in (row["a"].partition("."), row["b"].partition(".")):
-                if num and ref in known and num not in {p.num for p in known[ref].pads}:
+                nums = {"*", *(p.num for p in known[ref].pads)} if ref in known else {num}
+                if num and num not in nums:
                     bad.append(f"near/apart: {ref} has no pad {num!r}")
         return bad
 
@@ -169,11 +174,41 @@ def keepout_name(row) -> str:
     return f"keepout {row.get('why') or list(row['rect_mm'])}"
 
 
-def depth_in(box, rect) -> float:
-    """How far ``box`` reaches into ``rect``: the shortest way out, 0 when they are apart."""
-    dx = min(box[2], rect[2]) - max(box[0], rect[0])
-    dy = min(box[3], rect[3]) - max(box[1], rect[1])
-    return max(0.0, min(dx, dy))
+def corners(rect) -> list[tuple[float, float]]:
+    x0, y0, x1, y1 = rect
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def corners_at(part, at, rot, bare=False) -> list[tuple[float, float]]:
+    """The part's box on the board, turned as it is and not boxed in again. ``bare``: only its
+    courtyard, without the room a part to be placed is given; a fixed part may do without."""
+    c, s = round(math.cos(math.radians(rot)), 9), round(math.sin(math.radians(rot)), 9)
+    box = (bare and part.body) or part.box
+    return [(at[0] + x * c + y * s, at[1] - x * s + y * c) for x, y in corners(box)]
+
+
+def way_out(a, b) -> float:
+    """How far rectangle ``a`` must move to be clear of ``b``, both at any angle, given by their
+    corners: 0 when they are apart (the separating axis test)."""
+    out = math.inf
+    for poly in (a, b):
+        for (x0, y0), (x1, y1) in zip(poly[:2], poly[1:3], strict=True):
+            size = math.hypot(x1 - x0, y1 - y0)
+            if not size:
+                continue
+            nx, ny = (y1 - y0) / size, (x0 - x1) / size
+            p, q = ([x * nx + y * ny for x, y in shape] for shape in (a, b))
+            out = min(out, max(p) - min(q), max(q) - min(p))
+    return max(0.0, out)
+
+
+def fits(part, rect, turn=None) -> bool:
+    """Whether the part goes into ``rect`` some way round, or turned as ``turn`` says."""
+    w, h = rect[2] - rect[0] + MET_MM, rect[3] - rect[1] + MET_MM
+    a, b, c, d = part.box if turn is None else _box_at(part, (0, 0), turn)
+    if turn is not None:
+        return c - a <= w and d - b <= h
+    return min(c - a, d - b) <= min(w, h) and max(c - a, d - b) <= max(w, h)
 
 
 def _size(problem) -> tuple[float, float]:
@@ -208,19 +243,27 @@ def _room(brief, problem, hold) -> list[str]:
             )
     for edge in EDGES:
         refs = [r for r, e in brief.edges.items() if e == edge]
-        # the shorter side of each part, so a part turned either way is not refused wrongly
-        need = sum(
-            min(q.box[2] - q.box[0], q.box[3] - q.box[1]) for q in (problem.by_ref[r] for r in refs)
-        )
+        need = sum(length_along(problem.by_ref[r], edge) for r in refs)
         has = h if edge in ("left", "right") else w
         if need > has:
             bad.append(
                 f"edges: {', '.join(refs)} need {need:.1f} mm of the {edge} edge, "
                 f"which is {has:g} mm long"
             )
+    for ref in (r for r, e in brief.edges.items() if e == "any"):
+        part = problem.by_ref[ref]
+        if all(length_along(part, e) > (h if e in ("left", "right") else w) for e in EDGES):
+            bad.append(f"edges: {ref} is longer than every edge of the {w:g} x {h:g} mm board")
     for row in brief.regions:
         x0, y0, x1, y1 = row["rect_mm"]
-        area = sum(problem.by_ref[r].area for r in row["refs"])
+        on_board = (max(x0, 0.0), max(y0, 0.0), min(x1, w), min(y1, h))
+        for ref in row["refs"]:
+            f = brief.fixed.get(ref)
+            part = problem.by_ref[ref]
+            turn = f.get("rotation_deg", part.rot) if f else None
+            if ref not in hold and not fits(part, row["rect_mm"] if f else on_board, turn):
+                bad.append(f"region {row.get('why') or row['rect_mm']}: {ref} does not fit in it")
+        area = sum(problem.by_ref[r].area for r in set(row["refs"]))
         if area > (x1 - x0) * (y1 - y0):
             bad.append(
                 f"region {row.get('why') or row['rect_mm']}: its parts need {area:.0f} mm2, "
@@ -235,23 +278,21 @@ def _on_board(part, brief, problem) -> float:
     if f is None:
         return part.area
     x0, y0, x1, y1 = problem.rect
-    a, b, c, d = _box_at(part, f["at_mm"], f.get("rotation_deg", part.rot))
-    return max(0.0, min(c, x1 - x0) - max(a, 0.0)) * max(0.0, min(d, y1 - y0) - max(b, 0.0))
+    a, b, c, d = _box_at(part, f["at_mm"], f.get("rotation_deg", part.rot), True)
+    inside = max(0.0, min(c, x1 - x0) - max(a, 0.0)) * max(0.0, min(d, y1 - y0) - max(b, 0.0))
+    return min(inside, part.area)
 
 
-def _box_at(part, at, rot):
-    c, s = round(math.cos(math.radians(rot)), 9), round(math.sin(math.radians(rot)), 9)
-    xs, ys = [], []
-    x0, y0, x1, y1 = part.box
-    for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
-        xs.append(at[0] + x * c + y * s)
-        ys.append(at[1] - x * s + y * c)
+def _box_at(part, at, rot, bare=False):
+    xs, ys = zip(*corners_at(part, at, rot, bare), strict=True)
     return min(xs), min(ys), max(xs), max(ys)
 
 
 def _fixed_clash(brief, problem) -> list[str]:
     boxes = {
-        r: _box_at(problem.by_ref[r], f["at_mm"], f.get("rotation_deg", problem.by_ref[r].rot))
+        r: corners_at(
+            problem.by_ref[r], f["at_mm"], f.get("rotation_deg", problem.by_ref[r].rot), True
+        )
         for r, f in brief.fixed.items()
     }
     bad, refs = [], sorted(boxes)
@@ -259,20 +300,19 @@ def _fixed_clash(brief, problem) -> list[str]:
         for b in refs[i + 1 :]:
             if problem.by_ref[a].side != problem.by_ref[b].side:
                 continue
-            A, B = boxes[a], boxes[b]
-            dx, dy = min(A[2], B[2]) - max(A[0], B[0]), min(A[3], B[3]) - max(A[1], B[1])
-            if dx > 0.01 and dy > 0.01:
-                bad.append(f"fixed: {a} and {b} overlap by {min(dx, dy):.2f} mm")
+            deep = way_out(boxes[a], boxes[b])
+            if deep > 0.01:
+                bad.append(f"fixed: {a} and {b} overlap by {deep:.2f} mm")
     for row in brief.keepouts:
         for ref, box in sorted(boxes.items()):
-            deep = depth_in(box, row["rect_mm"])
+            deep = way_out(box, corners(row["rect_mm"]))
             if deep > 0.01:
                 bad.append(f"{ref} is fixed {deep:.2f} mm inside the {keepout_name(row)}")
     for row in brief.near:
         ends = [_ends(problem, brief, row[k]) for k in "ab"]
         if all(ends):
             d = min(math.dist(u, v) for u in ends[0] for v in ends[1])
-            if d > row["max_mm"]:
+            if d > row["max_mm"] + MET_MM:
                 bad.append(
                     f"near: {row['a']} and {row['b']} are both fixed, {d:.1f} mm apart "
                     f"(limit {row['max_mm']:g})"
@@ -290,4 +330,4 @@ def _ends(problem, brief, name: str) -> list[tuple[float, float]]:
     if not num:
         return [tuple(at["at_mm"])]
     turn = at.get("rotation_deg", part.rot)
-    return [part.pad_at(p, at["at_mm"], turn) for p in part.pads if p.num == num]
+    return [part.pad_at(p, at["at_mm"], turn) for p in part.pads if num in (p.num, "*")]

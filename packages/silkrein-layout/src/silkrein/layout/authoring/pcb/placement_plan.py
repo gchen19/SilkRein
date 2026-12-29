@@ -30,6 +30,7 @@ check → build round-trips without a second input format.
 from __future__ import annotations
 
 import copy
+import dataclasses
 import json
 from collections import Counter
 from pathlib import Path
@@ -123,6 +124,10 @@ def plan_from_board_plan(bp, out_path, *, rules: bool = True, clearance=None,
     """The plan dict for a :class:`board_emit._BoardPlan` (module docstring)."""
     out_path = Path(out_path)
     sidecar = _sidecar(out_path)
+    lost = (bp.placement_report or {}).get("constraints_overridden")
+    if lost and sidecar is not None:      # #162: the spec's placement block won over these
+        sidecar = dataclasses.replace(
+            sidecar, fixed={r: c for r, c in sidecar.fixed.items() if r not in lost})
     sources = _sources(bp, sidecar, anchor_refs)
     parts: dict[str, dict] = {}
     for p in bp.circuit.parts:
@@ -201,6 +206,7 @@ def apply_placement_plan(spec: dict, plan: dict) -> tuple[dict, dict]:
     does not name keeps the pose the spec gave it and is listed — it is not
     placed silently."""
     out = copy.deepcopy(spec)
+    out.pop("placement", None)            # #162: the plan has the poses the block asked for
     planned = plan.get("parts") or {}
     applied, missing = [], []
     for part in out.get("parts") or []:
@@ -241,6 +247,12 @@ def check_placement_plan(spec: dict, plan: dict, out_path, **build_pcb_kwargs) -
             row["source"] = old[ref]["source"]
     out["sources"] = dict(sorted(Counter(r["source"] for r in out["parts"].values()).items()))
     out["applied"] = applied
+    if spec.get("placement") is not None:  # #162: the poses changed, the constraints did not
+        from .floorplan.from_circuit import brief_warnings, rows_at
+        circuit = dataclasses.replace(bp.circuit, placement=spec["placement"])
+        out["placement"] = {"strategy": "floorplan",
+                            "constraints": rows_at(circuit, _sidecar(out_path))}
+        out["build_warnings"] += brief_warnings(out["placement"])
     if applied["not_in_plan"]:
         out["build_warnings"].append(
             "placement plan names no pose for: " + ", ".join(applied["not_in_plan"])

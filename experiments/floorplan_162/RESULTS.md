@@ -69,6 +69,10 @@ sha256 of `repo/path`; the first 24 of 173 boards. None was left out.
 
 Boards: `boards_unseen.json`; rows: `data/unseen_rows.jsonl` (`python table.py data/unseen_rows.jsonl`).
 
+The rows are from commit `69737458`. A review afterwards corrected the placer (connectors on round outlines, keepouts off the
+0.25 mm map, copper beside cutouts, which pin a large capacitor serves and more), so the code here places these boards otherwise.
+No correction was made because of one of these boards. #1035 has a repeat of the floorplan arm with the corrected code.
+
 ## What a user has to say
 
 On aioc four bare contacts for a radio plug are drawn on the board as mask windows. The netlist does not have them, and the

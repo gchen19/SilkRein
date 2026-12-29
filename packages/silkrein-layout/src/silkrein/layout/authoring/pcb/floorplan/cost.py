@@ -15,7 +15,7 @@ import math
 import numpy as np
 
 from ..footprint_geom import _rotate2
-from .brief import depth_in, keepout_name
+from .brief import MET_MM, corners, corners_at, keepout_name, way_out
 from .intents import Netlist, all_links, is_chip, net_weights, noisy_and_quiet
 
 W = {
@@ -31,6 +31,10 @@ W = {
 RASTER = 0.25
 LANE_MM = 1.3
 GAP_MM = 0.15
+#: The hair by which a part may touch a cell of the map (:meth:`Forbidden.area`).
+KEEPOUT_MET_MM = 0.015
+#: The parts of a group are together when no more than this lies between one and the next.
+GROUP_GAP_MM = 3.0
 #: The empty box of a part with nothing on the other side.
 NOWHERE = 1e6
 COURTYARD_MM = 0.25
@@ -47,11 +51,27 @@ def _points_inside(poly, xs, ys):
     return inside
 
 
+def _cells_crossed(poly, xs, ys):
+    """The cells the polygon's sides pass through, by more than a hair: with those whose centre is
+    inside it, every cell it touches, however thin it is and wherever its sides lie."""
+    half, hit = RASTER / 2 - 1e-6, np.zeros(xs.shape, bool)
+    for a, b in zip(poly, [*poly[1:], poly[0]], strict=True):
+        start, end = np.zeros(xs.shape), np.ones(xs.shape)
+        for p, d, mid in ((a[0], b[0] - a[0], xs), (a[1], b[1] - a[1], ys)):
+            if abs(d) < 1e-9:
+                end[np.abs(mid - p) > half] = -1.0
+                continue
+            u, v = (mid - half - p) / d, (mid + half - p) / d
+            start, end = np.maximum(start, np.minimum(u, v)), np.minimum(end, np.maximum(u, v))
+        hit |= start <= end
+    return hit
+
+
 class Forbidden:
     """Area of a rectangle that is not usable board, in O(1): off the outline (or closer to it than
     copper may be), in a cutout or in a keepout. Everything beyond the map is off the board."""
 
-    def __init__(self, problem, keepouts):
+    def __init__(self, problem, keepouts=()):
         self.x0, self.y0, x1, y1 = problem.rect
         self.nx, self.ny = round((x1 - self.x0) / RASTER), round((y1 - self.y0) / RASTER)
         xs, ys = np.meshgrid(
@@ -63,8 +83,11 @@ class Forbidden:
         good = np.ones(xs.shape, bool)
         for dx, dy in ((0, 0), (inset, 0), (-inset, 0), (0, inset), (0, -inset)):
             good &= _points_inside(problem.outline, xs + dx, ys + dy)
-        for poly in (*problem.cutouts, *problem.keepouts, *keepouts):
-            good &= ~_points_inside(poly, xs, ys)
+        # a cutout is a milled edge like the outline
+        round_it = [(x, y) for x in (-inset, 0, inset) for y in (-inset, 0, inset)]
+        milled = [[(x + dx, y + dy) for x, y in c] for c in problem.cutouts for dx, dy in round_it]
+        for poly in (*milled, *problem.keepouts, *keepouts):
+            good &= ~(_points_inside(poly, xs, ys) | _cells_crossed(poly, xs, ys))
         self.sum = np.zeros((self.ny + 1, self.nx + 1))
         self.sum[1:, 1:] = good.cumsum(0).cumsum(1)
 
@@ -125,7 +148,11 @@ class State:
         self.rects = np.zeros((n, 4))
         self.far_local = [_far_box(p) for p in self.parts]
         self.far = np.tile([NOWHERE, NOWHERE, -NOWHERE, -NOWHERE], (n, 1))
-        self.forbidden = Forbidden(problem, [_poly(k["rect_mm"], problem) for k in brief.keepouts])
+        self.bars = self.far.copy()
+        self.barred = any(p.bars for p in self.parts)
+        self.forbidden = Forbidden(
+            problem, [corners(_there(k["rect_mm"], problem)) for k in brief.keepouts]
+        )
         self.held = {self.index[r] for r in (*brief.fixed, *hold)}
         self._pads()
         self._pairs()
@@ -172,7 +199,8 @@ class State:
         ).reshape(len(lanes), self.n)
 
     def _turn(self, i: int, rot: float) -> tuple:
-        """Pad offsets, box, lane offsets and far-side box of part ``i`` at ``rot``, kept."""
+        """Pad offsets, box, lane offsets, far-side box and the box barred to others of part ``i``
+        at ``rot``, kept."""
         rot = round(rot % 360, 3)
         got = self.turns[i].get(rot)
         if got is None:
@@ -187,6 +215,7 @@ class State:
                 _turned(p.box, rot),
                 lanes,
                 None if far is None else _turned(far, rot),
+                None if p.bars is None else _turned(p.bars, rot),
             )
         return got
 
@@ -255,14 +284,8 @@ class State:
     def _rules(self):
         """The brief's rows as ``(parts, function -> mm broken)``, and the noise pairs."""
         self.rules: list[tuple[set[int], str, object]] = []
-        x, y = self.problem.rect[:2]
         for row in self.brief.regions:
-            r = [
-                row["rect_mm"][0] + x,
-                row["rect_mm"][1] + y,
-                row["rect_mm"][2] + x,
-                row["rect_mm"][3] + y,
-            ]
+            r = _there(row["rect_mm"], self.problem)
             for ref in row["refs"]:
                 i = self.index[ref]
                 self.rules.append(
@@ -280,14 +303,11 @@ class State:
                 )
         for row in self.brief.group:
             ids = [self.index[r] for r in row["refs"]]
-            reach = 1.5 * math.sqrt(sum(self.parts[i].area for i in ids)) + 2
             self.rules.append(
                 (
                     set(ids),
                     f"group: {', '.join(row['refs'])}",
-                    lambda ids=ids, m=reach: max(
-                        0.0, float(np.ptp(self.at[ids], axis=0).max()) - m
-                    ),
+                    lambda ids=ids: max(0.0, _widest_gap(self.rects[ids].tolist()) - GROUP_GAP_MM),
                 )
             )
         self.rules_of = [[k for k, r in enumerate(self.rules) if i in r[0]] for i in range(self.n)]
@@ -297,7 +317,7 @@ class State:
         ref, _, num = name.partition(".")
         i = self.index[ref]
         return i, [
-            self.pad0[i] + k for k, p in enumerate(self.parts[i].pads) if p.num == num
+            self.pad0[i] + k for k, p in enumerate(self.parts[i].pads) if num in (p.num, "*")
         ] if num else None
 
     def _gap(self, a, b) -> float:
@@ -306,8 +326,10 @@ class State:
 
     # ── moving ────────────────────────────────────────────────────────────
     def _refresh(self, i):
-        pads, box, lanes, far = self._turn(i, self.rot[i])
+        pads, box, lanes, far, bars = self._turn(i, self.rot[i])
         at = self.at[i]
+        if bars is not None:
+            self.bars[i] = bars + np.tile(at, 2)
         if far is not None:
             self.far[i] = far + np.tile(at, 2)
         self.pads[self.pad0[i] : self.pad0[i + 1]] = pads + at
@@ -366,6 +388,12 @@ class State:
             deeper = np.minimum(ax, ay) >= np.minimum(bx, by)
             dx = np.where(self.across[i], np.where(deeper, ax, bx), dx)
             dy = np.where(self.across[i], np.where(deeper, ay, by), dy)
+        if self.barred:
+            for boxes, box in ((self.bars, self.rects[i]), (self.rects, self.bars[i])):
+                ax, ay = _into(boxes, box)
+                deeper = np.minimum(ax, ay) > np.maximum(np.minimum(dx, dy), 0.0)
+                deeper &= ~self.across[i]
+                dx, dy = np.where(deeper, ax, dx), np.where(deeper, ay, dy)
         return dx, dy
 
     def _bodies(self, ids) -> float:
@@ -427,7 +455,7 @@ class State:
         total = 0.0
         for k in sorted({k for i in ids for k in self.rules_of[i]}):
             broken = self.rules[k][2]()
-            total += self.w["brief"] * (broken + 1.0) if broken > 0.005 else 0.0
+            total += self.w["brief"] * (broken + 1.0) if broken > MET_MM else 0.0
         for a, b, mm in self.noise:
             if a in ids or b in ids:
                 total += self.w["noise"] * max(0.0, mm - math.dist(self.at[a], self.at[b]))
@@ -528,12 +556,15 @@ class State:
         xs, ys = xs.ravel(), ys.ravel()
         found = []
         for rot in (0.0, 90.0, 180.0, 270.0):
-            _, box, _, far = self._turn(i, rot)
+            _, box, _, far, bars = self._turn(i, rot)
             free = np.ones(len(xs), bool)
             for j in np.flatnonzero(self.meet[i]):
                 pairs = [(box, self.rects[j])]
                 if self.across[i, j]:
                     pairs = [(box, self.far[j]), (far, self.rects[j])][: 1 if far is None else 2]
+                elif self.barred:
+                    pairs += [(box, self.bars[j])] if self.parts[j].bars else []
+                    pairs += [(bars, self.rects[j])] if bars is not None else []
                 for mine, his in pairs:
                     free &= (
                         (xs + mine[0] >= his[2])
@@ -554,23 +585,22 @@ class State:
 
     def broken_rules(self) -> list[dict]:
         return [
-            {"constraint": name, "met": bool(mm <= 0.005), "broken_by_mm": round(float(mm), 2)}
+            {"constraint": name, "met": bool(mm <= MET_MM), "broken_by_mm": round(float(mm), 2)}
             for _ids, name, fn in self.rules
             for mm in [fn()]
         ]
 
     def keepout_rows(self, but=()) -> list[dict]:
-        """One row for each keepout of the brief; ``but`` names parts taken as they are.
-
-        The search sees a keepout in cells of :data:`RASTER`, so a part may reach less than one
-        cell into it."""
-        x, y = self.problem.rect[:2]
+        """One row for each keepout of the brief; ``but`` names parts taken as they are."""
         out = []
         for row in self.brief.keepouts:
-            a, b, c, d = row["rect_mm"]
+            there = corners(_there(row["rect_mm"], self.problem))
             deep = max(
                 (
-                    depth_in(self.rects[i], (a + x, b + y, c + x, d + y))
+                    way_out(
+                        corners_at(p, self.at[i].tolist(), self.rot[i], p.ref in self.brief.fixed),
+                        there,
+                    )
                     for i, p in enumerate(self.parts)
                     if p.ref not in but
                 ),
@@ -579,7 +609,7 @@ class State:
             out.append(
                 {
                     "constraint": keepout_name(row),
-                    "met": bool(deep < RASTER),
+                    "met": bool(deep <= KEEPOUT_MET_MM),
                     "broken_by_mm": round(float(deep), 2),
                 }
             )
@@ -630,7 +660,25 @@ def _outside(r, box) -> float:
     return float(max(0.0, box[0] - r[0], box[1] - r[1], r[2] - box[2], r[3] - box[3]))
 
 
-def _poly(rect, problem):
+def _widest_gap(rects) -> float:
+    """The largest gap on the shortest tree that joins the rectangles."""
+    left, widest = dict(enumerate(rects[1:])), 0.0
+    near = {k: _between(rects[0], r) for k, r in left.items()}
+    while near:
+        k = min(near, key=lambda n: (near[n], n))
+        widest, r = max(widest, near.pop(k)), left.pop(k)
+        near = {n: min(gap, _between(r, left[n])) for n, gap in near.items()}
+    return widest
+
+
+def _between(a, b) -> float:
+    return math.hypot(
+        max(0.0, a[0] - b[2], b[0] - a[2]),
+        max(0.0, a[1] - b[3], b[1] - a[3]),
+    )
+
+
+def _there(rect, problem) -> tuple[float, float, float, float]:
+    """A rectangle of the brief, on the page."""
     x, y = problem.rect[:2]
-    a, b, c, d = rect
-    return [(a + x, b + y), (c + x, b + y), (c + x, d + y), (a + x, d + y)]
+    return rect[0] + x, rect[1] + y, rect[2] + x, rect[3] + y

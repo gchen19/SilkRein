@@ -20,25 +20,26 @@ spec without the block is placed as it always was.
 ```
 
 Every key is optional; `"placement": {}` places the board by its netlist alone. Millimetres are
-from the board's top-left corner. `U1.3` is pad 3 of U1; `U1` alone is its origin.
+from the board's top-left corner. `U1.3` is pad 3 of U1 (the nearer land where it has two), `U1.*` its nearest pad, `U1` alone its origin.
 
 | key | meaning |
 |---|---|
 | `fixed` | the part's position, and its rotation when given. It does not move |
-| `edges` | `left`, `right`, `top`, `bottom` or `any`: mating side out, free to slide along the edge |
+| `edges` | `left`, `right`, `top`, `bottom` or `any`: mating side out (the side its pads are not on, where the footprint shows it), free to slide along the edge |
 | `regions` | the parts' courtyards stay inside the rectangle |
 | `keepouts` | no part in the rectangle (copper is `board.keepouts`) |
 | `near`, `apart` | a largest or smallest distance between two pads or parts |
-| `group` | the parts stay together |
+| `group` | the parts stay together: no more than 3 mm between one and the next |
 | `variant` | 0, 1, 2 …: another floorplan of the same board |
 
 `board.size_mm` or `board.outline_polygon` is required. The board's cutouts and mounting holes are
-kept clear, and so are its keepouts that bar footprints. `pcb_at_mm`, a part's `edge`,
+kept clear, and so are its keepouts that bar footprints and the areas a footprint itself keeps
+clear, such as a radio module's antenna. `pcb_at_mm`, a part's `edge`,
 `placement_prefs.keep_together` and `edge_connectors`, and the `.constraints.json` file are read as part of the brief; the
-block wins where they disagree. What that file says and a brief cannot hold (`edge_pos`, `relative_to`
+block wins where they contradict it, and what gave way is listed too. What that file says and a brief cannot hold (`edge_pos`, `relative_to`
 without `max_dist_mm`, a rotation without a position, `lock: false`, `side`, `orient`, `layer`) is listed in
 `result["placement"]["constraints_not_applied"]` and in a warning. So are the default placer's options
-(`refine`, `density` and the like), which mean nothing here (`options_not_used`). Connectors you say nothing about go to an edge.
+(`refine`, `density` and the like), which mean nothing here (`options_not_used`). Connectors you say nothing about go to an edge, unless one of your rules cannot be kept there or no edge has room.
 
 **What cannot hold is refused before anything is placed**, with every reason in one message: a key
 no entry has (`why` and keys that start with `_` are free), an unknown part or pad, two fixed parts that overlap, a region, a board or an edge too small for its parts, two
@@ -49,14 +50,16 @@ fixed parts further apart than their `near` limit, a fixed part in a keepout.
 `result["placement"]["legal"]` is about overlaps and the outline only.
 
 What the netlist asks for needs no key: each bypass capacitor sits at one supply pin (`decouples`
-names it, else it is chosen), a crystal at its pins, an inductor and diode at the switch pin, a
-divider at the feedback pin. `result["placement"]["links"]` has each distance and its limit.
+names it, else it is chosen), a regulator's input capacitor at the regulator, a crystal at its pins, an inductor and diode at the switch pin, a
+divider at the feedback pin. `result["placement"]["links"]` has each distance and its limit. A `decouples` that finds no pin, or a
+capacitor that ends up far from its pin, is a warning as it is without the block.
 
 A part's `role` and `subsystem` and a net's `driver`, by which the default placer groups parts, are not
 read (but for `role: "edge_connector"`): use `group`.
 
 The same spec gives the same board. The placer is not a router: route it, and if nets stay open try
-another `variant`.
+another `variant`; `place_by_rules` tries several and keeps the best. A placement plan made from a block
+is checked against the block's rows again after you edit it.
 
 Say what the netlist cannot know. A bare contact, a window in the case or a finger beside a button is a
 keepout; without it the placer uses the space.
