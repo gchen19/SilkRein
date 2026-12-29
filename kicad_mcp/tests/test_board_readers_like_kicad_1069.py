@@ -11,6 +11,8 @@ import random
 
 import pytest
 from silkrein.analysis.analysis import stencil
+from silkrein.analysis.analysis.impedance import analyze_impedance
+from silkrein.analysis.analysis.rf_rules import check_rf_structure_layout
 from silkrein.core.analysis.pdn_graphics import joined_ring
 from silkrein.core.analysis.pdn_parse import _parse_pcb
 from silkrein.layout.authoring.pcb.courtyard_outline import polygon_pieces
@@ -203,6 +205,24 @@ def test_both_outer_layers_by_one_name(tmp_path):
 def test_a_pour_on_no_net_is_copper(tmp_path, net):
     (zone,) = _parse_pcb(_board(tmp_path, _zone([OUTER], net=net)))["zones"]
     assert zone.net_id == 0
+
+
+@pytest.mark.parametrize(("net", "held"), [
+    ('(net 1) (net_name "GND")', True), ("", False), ('(net 0) (net_name "")', False)])
+def test_a_pour_on_no_net_is_no_reference_plane(tmp_path, net, held):
+    """It is copper, but no return current flows in it: a line over it has no plane, and
+    its impedance figure is not a pass."""
+    pcb = _board(tmp_path, _zone([OUTER], net=net, layers='(layer "In1.Cu")'),
+                 '(segment (start 2 10) (end 18 10) (width 0.3) (layer "F.Cu") (net 2) (uuid "s"))')
+    height = {"dielectric_height_mm": 0.2, "dielectric_eps_r": 4.5}
+    (row,) = analyze_impedance(pcb, targets={"A": 53.0}, **height)["nets"]
+    assert row["reference_coverage"] == (1.0 if held else 0.0)
+    assert row["within_tolerance"] is (True if held else None)
+    rule = "controlled_impedance_feed"
+    rf = check_rf_structure_layout(pcb, f_max_hz=1e9, nets=["A"], targets={"A": 53.0},
+                                   rules=(rule,), **height)
+    (row,) = rf["rules"][rule]["nets"]
+    assert row["status"] == ("pass" if held else "skipped")
 
 
 # -- 3: nets listed in a class ------------------------------------------------------------
