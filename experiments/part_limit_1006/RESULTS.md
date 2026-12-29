@@ -58,6 +58,40 @@ The counts were made again from the raw answers with the sealed key.
   wire that runs over the pin of a switch.
 - One model judged. The result is that model's preference, not the agreement of several judges or of people.
 
-## Measure 3
+## Measure 3, would the owner accept it
 
-The owner's rating of 20 rule sheets drawn by lot is open. It decides nothing.
+The owner rated 20 rule sheets drawn by lot, after the judging. The protocol gives this measure no vote.
+
+| | accept | small edits | redraw |
+|---|---|---|---|
+| 16-25 parts | 6 | 2 | 2 |
+| 26-40 parts | 1 | 2 | 7 |
+
+| sheet | parts | rating | the owner's words |
+|---|---|---|---|
+| lock003, 005, 017, 019, 020, 035 | 17-23 | accept | |
+| lock066 | 33 | accept | |
+| lock011 | 18 | small edits | "cascade is OK, but in this construct, it would be advisable the the wire can be bent so that all component form a straight line, or can be in x rows and y columns with the wires connecting to the appropriate DIN and DOUT" |
+| lock040 | 23 | small edits | "can be accepted as 1 power cascade, but can be simplified to LDO motifs with pwr flags describing their input and output power." |
+| lock074 | 27 | small edits | "D3 seems to be placed out of nowhere - good to express where is should be in proximity to. the switches + transistor motifs should be simplified down to reduce wiring overlap" |
+| lock080 | 28 | small edits | "fanout usage is acceptable - SW_IN pin should express that the capacitor + inductors are important power components that are needed to be close to it." |
+| lock022 | 17 | redraw | "the wire crossings make it a bit difficult to quickly identify what connects to where - it may be preferred to put C1 closer to the pins it should be connected to, for the connector pins J4-J6 to be net-labelled with annotation, etc." |
+| lock031 | 24 | redraw | "5V rail chain cascade to is too complicated of an expression to show that a GPIO flips a transistor, turns on an LED, and delivers power to a pump port. Best to copy a motif structure of the LED and transistor and use for each pump actuator." |
+| lock052 | 33 | redraw | "on the use of wires, it does get complicated to follow along - netlabels + annotations may be used instead for digital connections." |
+| lock057 | 26 | redraw | "if wiring is this complicated for digital traces between chips, it is preferred to use net labels. the wires to the sensors and the optical relay are help to express the actuation." |
+| lock058 | 32 | redraw | "circuit on the first seems to have no connection association to anything at all - worthwhile is to explain its use" |
+| lock069 | 32 | redraw | "USB_D+/- wiring is too long - this could be potentially express with netlabel if needed - same with USART pins, and I2C pins. This should allow be better management of the components so they aren't so scattered." |
+| lock070 | 31 | redraw | "digital connections don't need long wires to connect; they can be connected via use of net label to simplify things. Wiring helps in the context of analog components." |
+| lock071 | 31 | redraw | "if this is an R2R cascade, it would be worthwhile to follow a motif" |
+| lock078 | 33 | redraw | "digital connections need not use wires to express connections if the wiring is going to become complicated." |
+
+The judge and the owner answered two questions. The judge said which of two sheets is the better one: always the
+rule sheet. The owner said whether the rule sheet is good enough: above 25 parts mostly not. So the limit is **not**
+raised to 40 on measure 2 alone, whatever is decided on measure 1.
+
+What the ratings have in common, measured on the drawn sheets: the seven accepted ones have 0 to 8 crossings and at
+most 3 wires over 100 mm between chips or connectors. The six where the owner wants names for digital signals
+(022, 052, 057, 069, 070, 078) have 11 to 58 crossings and 4 to 9 such wires.
+
+The 20 rated circuits are open from here on: rules are made from them. The other 60 have had their one registered
+run. They are not used to tune, and a new claim about the limit needs circuits that nobody has seen.
