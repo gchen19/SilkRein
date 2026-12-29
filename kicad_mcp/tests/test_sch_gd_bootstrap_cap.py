@@ -271,7 +271,9 @@ LEDGER = {
     # emitted sheets are the same, UUIDs aside. HARD added, {} / {bootstrap_cap}:
     # adp5052 1 `lead_through_label` / 3 `label_inside_body` (three grazes, now that
     # label text has the width KiCad draws); tps59124 2/3 `lead_through_label`.
-    "adp5052":   (((0, 0), (0, 7)), ((0, 14), (0, 20))),
+    # #914 (a label laid level reads to its free side): adp5052's selector `on`
+    # (0,7) -> (0,6), one `label_over_annotation`: `VOUT5` off a resistor's value.
+    "adp5052":   (((0, 0), (0, 6)), ((0, 14), (0, 20))),
     "lmr33630":  (((0, 4), (0, 0)), ((0, 8),  (1, 10))),
     "lt8640":    (((0, 2), (0, 1)), ((0, 12), (1, 12))),
     "lt8640s":   (((0, 0), (0, 3)), ((0, 10), (0, 11))),

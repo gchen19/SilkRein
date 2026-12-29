@@ -1426,8 +1426,8 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "R2"
-			(at 148.5900 89.6640 90)
-			(effects (font (size 1.27 1.27)) (justify right))
+			(at 148.5900 97.9960 90)
+			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "100"
 			(at 148.5900 98.2960 90)
@@ -1467,8 +1467,8 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "R3"
-			(at 154.1300 104.1400 90)
-			(effects (font (size 1.27 1.27)) (justify right))
+			(at 148.5900 108.1560 90)
+			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "100"
 			(at 148.5900 108.4560 90)
@@ -1902,6 +1902,16 @@
 		(uuid "<UUID>")
 	)
 	(wire
+		(pts (xy 152.4000 91.4400) (xy 152.4000 93.9800))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 152.4000 93.9800) (xy 156.2100 93.9800))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
 		(pts (xy 152.4000 101.6000) (xy 152.4000 104.1400))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
@@ -1918,6 +1928,16 @@
 	)
 	(wire
 		(pts (xy 152.4000 115.5700) (xy 160.0200 115.5700))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 156.2100 93.9800) (xy 156.2100 110.4900))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 156.2100 110.4900) (xy 160.0200 110.4900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1987,17 +2007,12 @@
 		(uuid "<UUID>")
 	)
 	(label "D1_T"
-		(at 152.4000 93.9800 0)
+		(at 152.4000 91.4400 0)
 		(effects (font (size 1.27 1.27)) (justify left))
 		(uuid "<UUID>")
 	)
 	(label "D2_T"
 		(at 152.4000 101.6000 0)
-		(effects (font (size 1.27 1.27)) (justify left))
-		(uuid "<UUID>")
-	)
-	(label "D1_T"
-		(at 160.0200 110.4900 180)
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)

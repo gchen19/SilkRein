@@ -1538,7 +1538,7 @@
 	)
 	)
 	(rectangle
-		(start 109.22 28.648) (end 191.008 170.61)
+		(start 107.442 28.648) (end 191.008 170.61)
 		(stroke (width 0.15) (type solid) (color 120 120 120 180))
 		(fill (type none))
 		(uuid "<UUID>")
@@ -2505,8 +2505,8 @@
 		(uuid "<UUID>")
 	)
 	(label "VOUT"
-		(at 114.3000 121.9200 0)
-		(effects (font (size 1.27 1.27)) (justify left))
+		(at 114.3000 121.9200 180)
+		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)
 	(label "VOUT"

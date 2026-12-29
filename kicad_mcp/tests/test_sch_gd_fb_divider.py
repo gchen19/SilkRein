@@ -342,8 +342,10 @@ FOLD = {
     ), True),
     # Never asked past the trigger, not in the registry's combo, and it SHIPS
     # the lever: the SR-599 rescue rung adds it after selection.
+    # #914: comb_planner joins pin_anchor. R7's `VIN` label now reads to its free side,
+    # and that lowers the overlap area of the pin_anchor pose (67.7 -> 63.1 mm²).
     "tps61235": ((
-        _E(L.NO_TRIGGER, ("pin_anchor",), (0, 0), None),
+        _E(L.NO_TRIGGER, ("comb_planner", "pin_anchor"), (0, 0), None),
     ), False),
 }
 

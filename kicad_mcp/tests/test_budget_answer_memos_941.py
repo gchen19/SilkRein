@@ -158,8 +158,9 @@ def _builds(proc: subprocess.Popen) -> list[dict]:
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli")
 def test_two_builds_in_one_process_give_what_two_processes_give(tmp_path):
     """The budget is spent before the first candidate, so what it reaches is the same on
-    any box."""
-    spec = DATA / "cross_sheet" / "mixed_local_and_global.spec.json"
+    any box. The sheet must leave ``trunk_destrike`` work to cut: a wire drawn through
+    other nets' labels (#914 cleared the one on ``mixed_local_and_global``)."""
+    spec = DATA / "label_placement" / "dangling_label_in_body.spec.json"
     spent = 1e-6
     full_first = _process(spec, tmp_path / "a", [None, spent])
     budget_first = _process(spec, tmp_path / "b", [spent, None])
