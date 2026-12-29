@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'win32'",
@@ -1712,7 +1712,7 @@ solids = [
 
 [package.metadata]
 requires-dist = [
-    { name = "anthropic", marker = "extra == 'extract'", specifier = ">=0.97.0" },
+    { name = "anthropic", marker = "extra == 'extract'", specifier = ">=2.25.0" },
     { name = "anyio", specifier = ">=4.0" },
     { name = "build123d", marker = "extra == 'solids'", specifier = ">=0.11" },
     { name = "easyeda2kicad", marker = "extra == 'lcsc'", specifier = ">=1.0.0" },
