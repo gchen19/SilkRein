@@ -200,8 +200,10 @@ def derive(pcb_text: str, pro: dict | None, *, web: bool = True) -> tuple[str, D
             if margin <= 0:
                 continue
             need = _ceil_um10(margin + extra)
-            # KiCad: a pad's own override beats its footprint's beats its net class
-            have = pad["own"] or fp_clr or class_clr(pad["net"] or "")
+            # KiCad: a pad's own override beats its footprint's, and one above 0 the net
+            # class. Older files write -0.000001 for none (#1069).
+            own = fp_clr if pad["own"] is None else pad["own"]
+            have = own if own and own > 0 else class_clr(pad["net"] or "")
             if have >= need:
                 continue
             if not pad["uuid"]:

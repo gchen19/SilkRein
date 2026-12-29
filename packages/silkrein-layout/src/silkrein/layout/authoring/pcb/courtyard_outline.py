@@ -220,7 +220,8 @@ def _triangulate(poly: list[Pt]) -> list[list[int]]:
             a, b, c = poly[i0], poly[i1], poly[i2]
             if _cross(a, b, c) <= 1e-12:
                 continue
-            if any(_in_triangle(poly[j], a, b, c) for j in idx if j not in (i0, i1, i2)):
+            # a ring with a hole joined to it passes some corners twice (#1069)
+            if any(_in_triangle(poly[j], a, b, c) for j in idx if poly[j] not in (a, b, c)):
                 continue
             tris.append([i0, i1, i2])
             idx.pop(k)

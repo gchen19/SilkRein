@@ -15,7 +15,7 @@ from itertools import pairwise
 from .. import sexpr
 from ..copper_raster import arc_points, circle_points
 
-__all__ = ["GRAPHIC_KINDS", "outline_points", "shape_outlines"]
+__all__ = ["GRAPHIC_KINDS", "joined_ring", "outline_points", "shape_outlines"]
 
 #: Tag suffixes after ``fp_`` / ``gr_``.
 GRAPHIC_KINDS = ("poly", "line", "arc", "rect", "circle")
@@ -54,9 +54,59 @@ def outline_points(pts: list) -> list[_XY]:
     return out
 
 
-def _filled(node: list) -> bool:
+def _reach(ring: list[_XY], x: float, y: float) -> tuple[float, int] | None:
+    """Where a ray from ``(x, y)`` to the left first meets ``ring``: ``(x there, the side
+    it is on)``; ``None`` for a point that is not inside."""
+    met = []
+    for i, ((ax, ay), (bx, by)) in enumerate(pairwise([*ring, ring[0]])):
+        if (ay <= y) != (by <= y) and (at := ax + (y - ay) * (bx - ax) / (by - ay)) <= x + _SAME_MM:
+            met.append((at, i))
+    return max(met) if len(met) % 2 else None
+
+
+def joined_ring(rings: list[list[_XY]]) -> list[_XY]:
+    """The polygons of one zone as a single ring. KiCad takes the first for the outline and
+    every other for a hole in it (#1069). Each hole is joined to the outline by a line that
+    is walked both ways, the form in which KiCad itself writes a filled island with holes:
+    the inside test and the area of the ring are those of the copper. A ring that does not
+    lie in the first cuts nothing out of it and is left out."""
+    out, *holes = rings
+    if len(out) < 3:
+        return out
+    turn = _turn(out)
+    # from the left: whatever a ray to the left can meet is already part of the ring
+    for hole in sorted((h for h in holes if len(h) >= 3), key=min):
+        k = hole.index(min(hole))
+        x, y = hole[k]
+        if (met := _reach(out, x, y)) is None:
+            continue
+        way = [*hole[k:], *hole[:k]]
+        if _turn(hole) * turn > 0:
+            way = [way[0], *way[:0:-1]]
+        at, side = (met[0], y), met[1]
+        way = [out[side], at, *way, way[0], at, out[(side + 1) % len(out)]]
+        # a hole that touches the outline, or lies level with a corner, needs no line there
+        way = [b for a, b in pairwise(way) if math.dist(a, b) > _SAME_MM]
+        out = [*out[:side + 1], *way, *out[side + 2:]] if side + 1 < len(out) else [*out, *way[:-1]]
+    return out
+
+
+def _turn(ring: list[_XY]) -> float:
+    """Twice the signed area."""
+    return sum(ax * by - bx * ay for (ax, ay), (bx, by) in pairwise([*ring, ring[0]]))
+
+
+def _filled(node: list, *, unsaid: bool = False) -> bool:
+    """Is the shape copper inside its outline? KiCad takes one that says ``yes``, ``solid``
+    or a hatch for full; ``unsaid`` is its answer for a shape with no ``(fill …)``."""
     fill = sexpr.first(node, "fill")
-    return fill is not None and len(fill) > 1 and str(fill[1]).strip('"') in ("yes", "solid")
+    if fill is None:
+        return unsaid
+    return len(fill) > 1 and str(fill[1]).strip('"') not in ("no", "none")
+
+
+def _sides(ring: list[_XY]) -> list[list[_XY]]:
+    return [[a, b] for a, b in pairwise([*ring, ring[0]]) if a != b]
 
 
 def shape_outlines(node: list) -> list[list[_XY]]:
@@ -66,7 +116,9 @@ def shape_outlines(node: list) -> list[list[_XY]]:
     kind = str(sexpr.tag_of(node)).partition("_")[2]
     pts = sexpr.first(node, "pts")
     if pts is not None:
-        return [outline_points(pts)]
+        ring = outline_points(pts)
+        # KiCad fills a polygon that does not say (#1069)
+        return [ring] if len(ring) < 3 or _filled(node, unsaid=True) else _sides(ring)
     a, b = _xy(node, "start"), _xy(node, "end")
     if kind == "line":
         return [[a, b]] if a and b else []
@@ -82,4 +134,4 @@ def shape_outlines(node: list) -> list[list[_XY]]:
         ring = circle_points(*c, r, CURVE_ERR_MM)
     else:
         return []
-    return [ring] if _filled(node) else [list(s) for s in pairwise([*ring, ring[0]])]
+    return [ring] if _filled(node) else _sides(ring)
