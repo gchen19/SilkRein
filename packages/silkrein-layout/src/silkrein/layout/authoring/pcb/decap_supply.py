@@ -16,8 +16,8 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
 
-from silkrein.analysis.analysis.rail_names import is_ground_name
 from silkrein.core.control_nets import is_control_name
+from silkrein.core.pin_limits import is_ground_name
 
 from .decap_infer import _cap_farads, _load_pins, _natural, _pin_info, _typed
 from .placer_anchor_geom import _is_ground_net
@@ -25,7 +25,8 @@ from .placer_anchor_geom import _is_ground_net
 
 def _is_ground(name: str | None) -> bool:
     """``GND1``, ``GNDA``, ``GND_ISO`` and ``0V`` too, which ``_is_ground_net`` misses."""
-    return bool(name) and (_is_ground_net(name) or is_ground_name(name))
+    last = str(name or "").rpartition("/")[2]
+    return _is_ground_net(name) or is_ground_name(last) or last.upper() == "EARTH"
 
 
 def supply_pads(symbol: str, pad_nets: Mapping[str, str | None],

@@ -125,7 +125,8 @@ def test_several_capacitors_are_spread_over_the_supply_pins():
     assert name_supply_pins(c.parts, c.nets) == {"C2": "U9.6"}
 
 
-@pytest.mark.parametrize("ground", ["GNDA", "GNDD", "GND1", "GND_ISO", "0V", "VSSA", "AGND"])
+@pytest.mark.parametrize(
+    "ground", ["GNDA", "GNDD", "GND1", "GND_ISO", "0V", "EARTH", "VSSA", "AGND"])
 def test_a_ground_net_of_any_common_name_is_no_target(ground):
     spec = _with_c9(copy.deepcopy(SPEC))
     spec["nets"][2]["name"] = ground
