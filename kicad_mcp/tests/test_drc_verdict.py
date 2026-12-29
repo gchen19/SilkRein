@@ -19,6 +19,12 @@ def test_clean_route_is_clean():
     assert v["adopted_with_violations"] is None and v["reason"] is None and v["warning"] is None
 
 
+def test_one_open_net_is_not_clean():
+    """#1067: one is enough. The other cases here have none open, or an error as well."""
+    v = drc_verdict(_rep({}, 26), _rep({}, 1), None)
+    assert v["result"]["unconnected_after"] == 1 and v["result"]["drc_clean"] is False
+
+
 def test_sub_rule_rescue_that_adds_errors_is_not_ok():
     coop = {"adopted": True, "sub_rule_rescued": ["VOUT"]}
     v = drc_verdict(_rep({}, 26), _rep({"track_width": 18}, 0), coop)
