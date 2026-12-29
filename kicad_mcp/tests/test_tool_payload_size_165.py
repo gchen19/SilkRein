@@ -144,6 +144,8 @@ def test_an_explicit_zero_is_still_the_complete_result(verify_seam):
     got = call(max_rows=0)
     assert seen == [0]
     absent = {"status": "not_assessed", "reason": "no schematic found"}
+    block = got.pop("assessment")       # the server's own key: nothing was there to judge
+    assert (block["verdict"], block["judged"], block["not_judged"]) == ("not_assessed", 0, 4)
     assert got == {"erc": {"skipped": "no schematic found"},
                    "erc_completeness": {"skipped": "no schematic found"},
                    "bring_up": absent, "legibility": absent,

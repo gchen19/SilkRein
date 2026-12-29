@@ -31,7 +31,7 @@ waits for: take that from the notes or datasheets, then call.""",
 minutes: `build_status` shows progress, `stop_build` keeps the best sheet.""",
         """Check: `verify` runs ERC and DRC and summarises start-up checks and schematic \
 legibility. "not_assessed" is not a pass. A check's "assessment" says its verdict and how \
-much it judged; "ok" may only mean that it ran.""",
+much it judged; "ok" may only mean it ran.""",
         """Look: `render_schematic`, open the image and look at it. ERC does not \
 judge legibility. `render_pcb` for the board.""",
         "Route: `autoroute`, then `verify` the routed board.",

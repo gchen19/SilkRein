@@ -40,11 +40,13 @@ class Counted:
 
     A term is a path of :mod:`.command.tool_rules`: alone it counts what the value holds (a
     number is itself), ``path!`` counts the values that are not null, ``path=word`` those that
-    match, and a leading ``-`` takes the count away."""
+    match, and a leading ``-`` takes the count away. ``absent`` is what ``judged`` is when the
+    result has none of its terms: null, or 0 for a tool that leaves out what did not run."""
 
     unit: str
     judged: tuple[str, ...]
     not_judged: tuple[str, ...] = ()
+    absent: int | None = None
 
 
 _ROUTED = Counted("routed boards", ("drc_clean!",), ("drc_clean=null",))
@@ -62,7 +64,8 @@ COUNTED: dict[str, Counted] = {
         ("erc_completeness.checked=false", "erc_completeness.skipped!", "drc.skipped!",
          "drc.parity_skipped!", "bring_up.status=not_assessed", "legibility.status=not_assessed",
          "erc_completeness.project_ignored_checks", "drc.project_ignored_checks",
-         "bring_up.not_assessed", "bring_up.failed", "legibility.not_scored")),
+         "bring_up.not_assessed", "bring_up.failed", "legibility.not_scored"),
+        absent=0),
     "design_review": Counted("checks", ("passed", "with_findings", "partly_assessed"),
                              ("not_assessed", "partly_assessed", "failed", "waived")),
     # the schematic
@@ -255,6 +258,7 @@ def assess(tool: str, result: dict) -> dict | None:
         return None
     whole, _complete = verdict.whole_result(result)
     judged = count(where.judged, whole)
+    judged = where.absent if judged is None else judged
     said = _word(code, word, judged)
     if code == verdict.CLEAN and said in (NOT_ASSESSED, INCOMPLETE):
         why = (f"no {where.unit} to judge" if judged == 0
