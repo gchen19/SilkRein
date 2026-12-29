@@ -78,7 +78,7 @@ class AssetError(RuntimeError):
     """A generator step that did not produce its file."""
 
     def __init__(self, step: str, why: object) -> None:
-        what = {"footprint": "RWL0009A was not upgraded to the current format",
+        what = {"footprint": "the footprint was not upgraded to the current format",
                 "symbol": "the symbol does not read as the writer writes it"}[step]
         super().__init__(f"{what}: {why}")
 
