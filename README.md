@@ -651,7 +651,7 @@ Optional extras:
 |---|---|---|
 | `ipc` | `kicad-python` (kipy) | live-board mutation + query tools |
 | `plot` (packages only) | `matplotlib`, `Pillow` | plots, gerber PNGs, cropped renders |
-| `dev` (`kicad_mcp` only) | `pytest`, `pytest-xdist`, `reportlab`, `matplotlib`, `Pillow`, `scipy`, `ruff`, `mypy` | test suite (xdist is required by the gate train and CI), PDF generation, lint ratchet |
+| `dev` (`kicad_mcp` only) | `pytest`, `pytest-xdist`, `reportlab`, `matplotlib`, `Pillow`, `scipy`, `ruff`, `mypy`, and the packages of `gerber`, `extract` and `lcsc` | test suite (xdist is required by the gate train and CI), PDF generation, lint ratchet |
 | `gerber` | `gerbonara` | gerber/Excellon inspection (`inspect_gerbers`) |
 | `extract` | `anthropic`, `pypdf` | datasheet → footprint/symbol/circuit |
 | `lcsc` | `easyeda2kicad` | LCSC/EasyEDA part catalog (~500k parts) |
@@ -811,7 +811,8 @@ and the licence terms of a contribution (Apache-2.0, inbound = outbound).
 - **Open an issue first** for anything beyond a small fix, so the approach can
   be agreed before you write it.
 - **Every PR runs hosted CI**: ruff, the ratchets (above) and the default
-  test suite. Run `pytest -n auto` and the ratchets locally first.
+  test suite. Run the tests your change touches and the ratchets
+  locally first.
 - **Schematic-writer (`sch_gd`) changes** also need the gate train
   (`kicad_mcp/scripts/sch_gd_gate_train.sh fast` at minimum). Paste its summary
   into the PR.
@@ -848,7 +849,7 @@ their own licenses; they are listed with per-file attribution in
 SilkRein also imports copyleft libraries that are installed separately:
 openEMS (GPL-3.0-or-later, optional) and Open CASCADE (LGPL-2.1 with an
 exception, the `solids` extra). The `lcsc` extra runs easyeda2kicad (AGPL-3.0) as
-a separate program. A plain install needs none of them, and running SilkRein
-yourself is unaffected. If you **redistribute it together with them**, or **host
+a separate program; the `dev` extra installs it for the tests. A plain install
+needs none of them, and running SilkRein yourself is unaffected. If you **redistribute it together with them**, or **host
 it for other people with the `lcsc` extra**, their terms apply: see
 [Copyleft libraries](THIRD_PARTY_NOTICES.md#copyleft-libraries-installed-separately).

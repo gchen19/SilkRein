@@ -50,11 +50,16 @@ Then pick one of the two Python setups.
   The commands below assume this layout (`kicad_mcp/.venv/bin/python`). With
   uv, use `.venv/bin/python` instead.
 
-Check the install with the fast default suite, from `kicad_mcp/`:
+Check the install from `kicad_mcp/`. This builds a small board from a spec and
+checks it with KiCad, in about a minute (with uv, use `../.venv/bin/python`):
 
 ```bash
-.venv/bin/python -m pytest -n auto -q
+.venv/bin/python -m pytest -q -rs tests/test_phase_8_end_to_end.py
 ```
+
+Every test should pass; a skip names what is missing. The whole default suite
+(`-n auto -q`) runs for hours, also on a fast desktop: run the tests your change
+touches, and leave the rest to CI.
 
 Optional tools, needed only for the parts of the tree that use them:
 

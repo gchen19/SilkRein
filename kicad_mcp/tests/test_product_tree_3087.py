@@ -274,6 +274,7 @@ _GLOB_OK = {
     "test_toolchain_gate.py": "globs tests/test_openems*.py, the suite itself",
     "test_fab_veto_2577.py": "globs the A/B experiment's harness scripts",
     "test_unrun_report_683.py": "globs the two scripts/ directories beside product_files()",
+    "test_stock_library_paths_1068.py": "walks the test suite, for fixed KiCad paths",
     "test_routing_contract_1008.py": "globs the test suite, for calls of the routing tools",
     "test_product_tree_3087.py": "this guard: it walks the test suite",
 }

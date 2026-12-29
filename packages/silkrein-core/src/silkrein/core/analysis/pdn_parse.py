@@ -22,7 +22,7 @@ from ..pad_rect import (
 from .pdn_constants import (
     _DEFAULT_BOARD_THICKNESS_MM,
 )
-from .pdn_graphics import GRAPHIC_KINDS, outline_points, shape_outlines
+from .pdn_graphics import GRAPHIC_KINDS, joined_ring, outline_points, shape_outlines
 
 # --- .kicad_pcb parsing helpers -------------------------------------------
 
@@ -158,9 +158,11 @@ def pad_rect_of(pad) -> PadRect:
 @dataclass
 class _Zone:
     """A copper pour. ``outline`` is the user-drawn zone boundary polygon
-    (``(polygon (pts …))``) in world mm; ``layers`` is every copper layer the
-    pour fills. The PDN analyzers mesh :func:`zone_copper_polygons` — the
-    fills when present, this outline only as a fallback (#238).
+    (``(polygon (pts …))``) in world mm, its holes joined to it as KiCad joins those
+    of a fill (#1069, :func:`.pdn_graphics.joined_ring`); ``layers`` is every copper
+    layer the pour fills. ``net_id`` is 0 for a pour on no net. The PDN analyzers mesh
+    :func:`zone_copper_polygons` — the fills when present, this outline only as a
+    fallback (#238).
     ``clearance_mm`` is the zone's own copper clearance (``(connect_pads
     (clearance …))`` — where KiCad stores the zone-properties "Clearance");
     0.0 when the board omits it. The openEMS exporter uses it to size honest
@@ -205,9 +207,9 @@ class _KeepoutArea:
     the outline still spans the whole board, and only the ``filled_polygon``
     (or the rule area) records that the copper stops short.
 
-    ``outline`` is the rule area's polygon in world mm; ``layers`` every copper
-    layer it applies to. The three flags mirror the file's
-    ``(copperpour|tracks|vias not_allowed)`` tokens."""
+    ``outline`` is the rule area's polygon in world mm, holes joined to it as in
+    :class:`_Zone`; ``layers`` every copper layer it applies to. The three flags
+    mirror the file's ``(copperpour|tracks|vias not_allowed)`` tokens."""
     layers: list[str]
     outline: list[tuple[float, float]]
     name: str = ""
@@ -238,8 +240,8 @@ class _GraphicPoly:
     source: str = "fp_poly"
     owner: str | None = None
     net_id: int | None = None
-    #: Stroke width (mm) for an unfilled outline / a ``*_line``; 0.0 for a
-    #: ``(fill yes)`` polygon, which is solid copper inside ``outline``.
+    #: Stroke width (mm) as the file has it. A shape that is not filled comes as one
+    #: two-point ``outline`` per side; three points or more are solid copper inside.
     width_mm: float = 0.0
 
 
@@ -541,41 +543,45 @@ def _barred(ko: list, token: str) -> bool:
             and sexpr._sym(node[1]) == "not_allowed")
 
 
+def _zone_layers(zone: list, copper_layers: list[str]) -> list[str]:
+    """The copper layers of a pour or a rule area, in the order of the file."""
+    node = sexpr.first(zone, "layers") or sexpr.first(zone, "layer") or []
+    return list(dict.fromkeys(
+        ly for name in node[1:] for ly in copper_layers_on([name], copper_layers)))
+
+
+def _zone_outline(zone: list) -> list[tuple[float, float]]:
+    """The outline of a pour or a rule area with its holes; empty when it has none."""
+    rings = [outline_points(pts) for p in zone
+             if isinstance(p, list) and sexpr.tag_of(p) == "polygon"
+             and (pts := sexpr.first(p, "pts")) is not None]
+    return joined_ring(rings) if rings else []
+
+
+def _zone_net(zone: list, name_to_id: dict[str, int]) -> int | None:
+    """The net of a pour; 0 for none, which KiCad 10 writes by leaving ``(net …)`` out and
+    older versions as ``(net 0)``. ``None``: it names a net the board does not have."""
+    ref = sexpr.first(zone, "net")
+    if ref is None or len(ref) < 2 or ref[1] == "":
+        return 0
+    return _extract_net_id(zone, name_to_id)
+
+
 def _parse_keepouts(doc: list, copper_layers: list[str]) -> list[_KeepoutArea]:
     """Rule areas that bar copper (issue SR-662).
 
     A keepout is a ``(zone …)`` carrying a ``(keepout …)`` block; it has no net,
-    so :func:`_parse_zones` yields it with an unresolvable net and every
-    consumer drops it. Read separately here, keeping only areas that touch a
-    copper layer.
+    so :func:`_parse_zones` leaves it out. Read separately here, keeping only areas
+    that touch a copper layer.
     """
     out: list[_KeepoutArea] = []
     for z in sexpr.find_all(doc, "zone"):
         ko = sexpr.first(z, "keepout")
         if ko is None:
             continue
-        layers: list[str] = []
-        single, multi = sexpr.first(z, "layer"), sexpr.first(z, "layers")
-        raw = ([str(x).strip('"') for x in multi[1:]] if multi is not None
-               else [str(single[1]).strip('"')]
-               if single is not None and len(single) >= 2 else [])
-        for ly in raw:
-            if ly == "*.Cu":
-                layers.extend(copper_layers)
-            elif ly in copper_layers:
-                layers.append(ly)
-        if not layers:
+        layers, outline = _zone_layers(z, copper_layers), _zone_outline(z)
+        if not layers or len(outline) < 3:
             continue
-        polygon = sexpr.first(z, "polygon")
-        pts = sexpr.first(polygon, "pts") if polygon is not None else None
-        if pts is None:
-            continue
-        outline = [(_num(p[1]), _num(p[2])) for p in pts[1:]
-                   if isinstance(p, list) and sexpr.tag_of(p) == "xy"
-                   and len(p) >= 3]
-        if len(outline) < 3:
-            continue
-
         name_node = sexpr.first(z, "name")
         out.append(_KeepoutArea(
             layers=layers, outline=outline,
@@ -696,8 +702,9 @@ def _parse_zones(
 
     A zone declares its layer(s) two ways — ``(layer "F.Cu")`` (single) or
     ``(layers "In1.Cu" "In2.Cu")`` (multi). We read whichever is present and
-    keep only copper layers. The outline is the first ``(polygon (pts …))``;
-    zones without one (rare — a keepout, or a rule area) are skipped.
+    keep only copper layers. The outline is the first ``(polygon (pts …))``, any
+    other is a hole in it (#1069); zones without one are skipped. A pour without a
+    net is copper all the same: ``net_id`` 0.
 
     Issue SR-712: every ``(filled_polygon (layer L) (pts …))`` is collected into
     ``_Zone.fills[L]`` as well. The outline is what someone drew; the filled
@@ -716,33 +723,9 @@ def _parse_zones(
         # yes and carve clearance against copper that does not exist.
         if sexpr.first(z, "keepout") is not None:
             continue
-        net_id = _extract_net_id(z, name_to_id)
-        if net_id is None:
-            continue
-        layers: list[str] = []
-        single = sexpr.first(z, "layer")
-        multi = sexpr.first(z, "layers")
-        if multi is not None:
-            layers = [str(x).strip('"') for x in multi[1:]]
-        elif single is not None and len(single) >= 2:
-            layers = [str(single[1]).strip('"')]
-        # Expand "*.Cu" / keep only real copper layers.
-        expanded: list[str] = []
-        for ly in layers:
-            if ly == "*.Cu":
-                expanded.extend(copper_layers)
-            elif ly in copper_layers:
-                expanded.append(ly)
-        if not expanded:
-            continue
-        polygon = sexpr.first(z, "polygon")
-        if polygon is None:
-            continue
-        pts = sexpr.first(polygon, "pts")
-        if pts is None:
-            continue
-        outline = outline_points(pts)
-        if len(outline) < 3:
+        net_id = _zone_net(z, name_to_id)
+        expanded, outline = _zone_layers(z, copper_layers), _zone_outline(z)
+        if net_id is None or not expanded or len(outline) < 3:
             continue
         # Zone clearance lives inside (connect_pads (clearance X)) — that's
         # where KiCad stores the zone-properties "Clearance" value.

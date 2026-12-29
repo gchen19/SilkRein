@@ -24,6 +24,7 @@ from .companion_infer import companion_report
 from .connector_edges import seat_connectors, settle_against_connectors
 from .crystal_seat import legalize_with_preseat, seat_oscillators
 from .decap_supply import guessed_pairs, unresolved, with_supply_pins
+from .edge_seats import resolve_anchors
 from .enclosure_side_first import SideFirst
 from .enclosure_side_first import as_placed as _as_placed
 from .pin_order import arrange_around_hub, fanout_rules, pin_order_wanted, ratsnest
@@ -61,7 +62,6 @@ from .placer_constraints import (
     _explicit_outline_rect,
     _part_center_half,
     _placement_boxes,
-    _resolve_constraints,
 )
 from .placer_edge_guard import clear_the_edge
 from .placer_envelope_guard import resolve_envelope_overlaps
@@ -605,8 +605,8 @@ class _CascadePass:
         # ``{ref: (rect, (hw, hh))}``). Mutates ``rotations`` with any pinned angle.
         # Edge anchors inset by ``edge_anchor_inset_mm`` so pinned copper keeps its
         # board-edge clearance without breaching the connector-on-edge tolerance.
-        locked, soft, regions = _resolve_constraints(
-            constraints, board, by_ref, rotations, edge_margin=cfg.edge_anchor_inset_mm)
+        # Parts pinned to one edge stand side by side (#1079).
+        locked, soft, regions = resolve_anchors(self, constraints, board, by_ref, rotations)
         locked_refs = frozenset(locked)
         soft_refs = frozenset(soft)
         anchored = locked_refs | soft_refs
@@ -1246,7 +1246,7 @@ class _CascadePass:
         score = score_board(
             parts, positions, rotations, outline,
             switcher_keepouts=switcher_keepouts, nets=circuit.nets,
-            edge_tolerance_mm=cfg.edge_tolerance_mm, locked_refs=locked_refs,
+            edge_tolerance_mm=cfg.edge_tolerance_mm, locked_refs=locked_refs - self.edge_full,
             regions=region_rects, relative_anchors=rel_targets, keepouts=self.keepouts,
             back_refs=back_refs(parts))
         report = {

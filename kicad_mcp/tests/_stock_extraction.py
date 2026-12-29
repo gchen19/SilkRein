@@ -10,6 +10,7 @@ import random
 import re
 from pathlib import Path
 
+from silkrein.core.kicad_install import stock_symbol_roots
 from silkrein.parts.extraction.models import (
     BodyDimensions,
     ExposedPad,
@@ -17,9 +18,18 @@ from silkrein.parts.extraction.models import (
     MechanicalHole,
     Pad,
 )
+from silkrein.parts.footprints.package_reference import footprint_roots
 from silkrein.parts.footprints.parse import parse_kicad_mod
 
-STOCK = Path("/usr/share/kicad/footprints")
+# Where the product finds KiCad's libraries, so the tests run wherever it does: a fixed
+# Linux path skipped them on a Mac, or failed (#1068). A folder of the user's own, which
+# $KICAD_FOOTPRINT_DIR or $KICAD_SYMBOL_DIR puts first, does not hold KiCad's libraries.
+# Without KiCad, a path that is not there, which the tests' own skips look for.
+_NONE = Path("/no-kicad-libraries-found")
+STOCK = next((r for r in footprint_roots() if (r / "Package_SO.pretty").is_dir()),
+             _NONE / "footprints")
+STOCK_SYMBOLS = next((r for r in stock_symbol_roots() if any(r.glob("Device.kicad_sym*"))),
+                     _NONE / "symbols")
 # The package token of a name such as Texas_RTY_WQFN-16-1EP_4x4mm_P0.65mm.
 _NAME = re.compile(r"(?:^|_)(?P<family>[A-Za-z][A-Za-z0-9-]*?-(?P<pins>\d+))"
                    r"(?:-(?P<ep>\d+EP))?(?=_|$)")

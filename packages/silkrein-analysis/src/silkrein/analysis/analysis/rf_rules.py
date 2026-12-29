@@ -173,7 +173,7 @@ def _rule_impedance(pcb, stackup, nets, targets, default_target_ohm,
     rows: list[dict] = []
     warnings.extend(mask_warning_messages(stackup))      # SR-3151
     name_to_id = {name: nid for nid, name in pcb["net_names"].items()}
-    pours = PourCopper(pcb)
+    pours = PourCopper(pcb, lambda z: z.net_id)     # one on no net carries no return
     for net in nets:
         geom = _net_geometry(pcb["tracks"], name_to_id[net])
         if geom is None:
