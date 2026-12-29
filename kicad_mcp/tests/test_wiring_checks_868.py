@@ -272,7 +272,7 @@ def test_a_diode_in_series_takes_a_diodes_voltage_and_not_an_leds(nets, values, 
     assert [v["kind"] for v in rep["violations"]] == kinds
 
 
-@pytest.mark.parametrize("zener", ["BZX84C3V3", "Zener 3V3"])
+@pytest.mark.parametrize("zener", ["BZX84C3V3", "Zener 3V3", "ZMM3V3", "PDZ3.3B", "P6KE6.8A"])
 def test_a_zener_in_series_takes_a_voltage_nobody_reads(zener):
     """5 V, a 3.3 V Zener and a red LED leave nothing for 33 ohm, which a plain diode does not."""
     nets = {"+5V": [DIODE[1]], "S": [DIODE[0], LED], "K": [LED_K, R_IN], "GND": [R_OUT]}

@@ -56,8 +56,8 @@ _COLOURS = (
 _UNKNOWN_COLOUR = (1.6, 3.2)
 #: What a diode that is no LED takes in series with one, and one that may break down first.
 _DIODE_V, _ZENER_V = (0.2, 1.0), (0.2, float("inf"))
-_ZENER = re.compile(r"zener|TVS|\bBZ[A-Z]|\b1N(?:47|52|53|59)\d\d|\bMM[SB35]?Z|\bSM[ABCF]J",
-                    re.IGNORECASE)
+_ZENER = re.compile(r"zener|TVS|\bBZ[A-Z]|\b1N(?:47|52|53|59)\d\d|\bMM[SB35]?Z|\bSM[ABCF]J"
+                    r"|\bZMM|\bTZM|\bPDZ|\bP[46]KE|\b1\.5KE|\bPESD", re.IGNORECASE)
 _POWER_LED = re.compile(r"infra-?red|\bIR\b|power|high.?current|\d ?W\b|\b[1-9]\d{2,} ?mA",
                         re.IGNORECASE)
 _OWN_LIMIT = re.compile(r"resistor|\b\d+(?:\.\d+)? ?V\b", re.IGNORECASE)
