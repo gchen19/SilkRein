@@ -1,0 +1,150 @@
+name: Agent review
+
+# A Claude review of every pull request (#777), posted as one comment that is
+# edited in place on each push, and reported as an ADVISORY check: it is not a
+# required status check, so red flags a problem for the maintainer and stops
+# nothing. It cannot approve or merge either. Modelled on AnkusDrive's workflow of
+# the same name.
+#
+# WHO IS REVIEWED. An owner, member or collaborator's PR from a branch in this
+# repository, on every push. Not reviewed, and the check passes with a notice:
+#   - a fork's PR: its run gets no secrets. A maintainer reads it by hand. (If this
+#     check is ever made required, those exits must fail instead.)
+#   - Dependabot's: CI is the check that matters there.
+#   - a draft: marking it ready starts a review.
+#
+# TRIGGER. `pull_request`, never `pull_request_target`: GitHub blocks that one in
+# public repositories, and it would hand a fork's PR the secrets.
+#
+# THE PR IS UNTRUSTED TEXT. Its diff, title, body and commit messages reach the
+# agent as files, made by a step the agent has no part in. The checkout is the
+# BASE commit, so the working tree, the prompt and the script that posts are
+# main's copies, and nothing from the PR is executed. The agent has Read, Grep and
+# Glob, which `--restricted` confines to the checkout and the PR's files (so not
+# /proc, where its credential is). It has no shell, no network tool and no GitHub
+# token; it answers in JSON, and .github/agent_review/post.py writes the comment.
+# At worst, injected text changes what the comment says.
+#
+# WHY THE CLI. This repository's Actions policy allows only GitHub's own actions
+# and astral-sh/setup-uv, so anthropics/claude-code-action cannot run here. The
+# pinned CLI, as in paid-evals.yml, needs no wider policy.
+#
+# SECRET. One of these repository secrets, stored with no trailing newline:
+#   CLAUDE_CODE_OAUTH_TOKEN  a subscription token from `claude setup-token`; used
+#                            when set. Reviews draw on the plan's usage limits.
+#   ANTHROPIC_API_KEY        an API key, billed per token. Prefer the token: the
+#                            paid-evals key is kept in an environment that only
+#                            main can read, and a repository secret is not.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# A new push supersedes the review of the old one.
+concurrency:
+  group: agent-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CLAUDE_CODE_VERSION: "2.1.358"
+
+jobs:
+  review:
+    name: Agent review
+    if: github.repository == 'gchen19/SilkRein'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pull-requests: write    # the comment; only the two GitHub steps get the token
+    env:
+      # Event fields reach a script through env, never as ${{ }} inside it: a
+      # branch name is text its author chose.
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Whose PR is it?
+        id: gate
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          ASSOC: ${{ github.event.pull_request.author_association }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          skip() { echo "::notice::Not agent-reviewed: $1"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          [ "$AUTHOR" != "dependabot[bot]" ] || skip "a Dependabot PR; CI is the check."
+          [ "$DRAFT" = "false" ] || skip "a draft; it is reviewed when marked ready."
+          [ "$HEAD_REPO" = "$REPO" ] || skip "a fork's PR gets no secrets. A maintainer reads it by hand."
+          case "$ASSOC" in
+            OWNER|MEMBER|COLLABORATOR) echo "run=true" >> "$GITHUB_OUTPUT" ;;
+            *) skip "the author is not a maintainer. A maintainer reads it by hand." ;;
+          esac
+
+      - name: Is there a usable credential?
+        # Only what the CLI would report badly. It names a rejected key itself.
+        if: steps.gate.outputs.run == 'true'
+        env:
+          OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          set -euo pipefail
+          die() { echo "::error::$1"; exit 1; }
+          [ -n "$OAUTH$KEY" ] || die "Set the repository secret CLAUDE_CODE_OAUTH_TOKEN (from claude setup-token) or ANTHROPIC_API_KEY."
+          case "$OAUTH$KEY" in *[[:space:]]*) die "The credential contains whitespace (a trailing newline?). Set it again without." ;; esac
+          case "$OAUTH" in ""|sk-ant-oat*) ;; *) die "CLAUDE_CODE_OAUTH_TOKEN is not a claude setup-token token. An API key goes in ANTHROPIC_API_KEY." ;; esac
+          case "$KEY" in sk-ant-oat*) die "ANTHROPIC_API_KEY holds a claude setup-token token. Store it as CLAUDE_CODE_OAUTH_TOKEN." ;; esac
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        if: steps.gate.outputs.run == 'true'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0          # the diff needs the merge base
+          persist-credentials: false
+
+      - name: Write the PR out as text
+        # Fetches the PR's commits but never checks them out. git, not
+        # `gh pr diff`, which refuses a diff over 20,000 lines.
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/pr"; mkdir -p "$out"
+          git fetch -q --no-tags origin "$HEAD_SHA"
+          git diff --no-ext-diff --no-textconv "$BASE_SHA...$HEAD_SHA" > "$out/diff.patch"
+          git diff --numstat "$BASE_SHA...$HEAD_SHA" > "$out/files.txt"
+          grep -n '^diff --git ' "$out/diff.patch" > "$out/index.txt" || true
+          gh pr view "$PR" -R "$REPO" --json number,title,body,author,headRefName,labels,commits > "$out/pr.json"
+          wc -l "$out"/*
+
+      - name: Install Claude Code (pinned)
+        if: steps.gate.outputs.run == 'true'
+        run: npm install -g --no-fund --no-audit "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+
+      - name: Review
+        if: steps.gate.outputs.run == 'true'
+        env:
+          # Exactly one: the subscription token when set, else the API key.
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && secrets.ANTHROPIC_API_KEY || '' }}
+          DISABLE_AUTOUPDATER: "1"
+        run: |
+          set -euo pipefail
+          # An empty variable is not an absent one to every version of the CLI.
+          [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] || unset CLAUDE_CODE_OAUTH_TOKEN
+          [ -n "$ANTHROPIC_API_KEY" ] || unset ANTHROPIC_API_KEY
+          # The post step reads the outcome, a failed run's included.
+          PR_DIR="$RUNNER_TEMP/pr" bash .github/agent_review/run.sh > "$RUNNER_TEMP/review.json" \
+            || echo "::warning::claude exited $?"
+
+      - name: Post the review (one comment, edited in place)
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I .github/agent_review/post.py "$RUNNER_TEMP/review.json"

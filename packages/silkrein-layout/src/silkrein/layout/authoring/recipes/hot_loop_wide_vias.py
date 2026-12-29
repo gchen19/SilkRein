@@ -107,7 +107,9 @@ def generate_wide_net_vias(
     every other net's pad by the board clearance are kept, in pad order. The via
     is never shrunk to fit. ``declined`` receives one record per via refused
     (net, position, reason, and the pads it would have touched or crowded)."""
+    from ..pcb.board_net_names import followed_names
     pads = _parse_pads(sexpr.load(pcb_path))
+    on_board = followed_names(circuit, pcb_path)     # #366: the board may call the net otherwise
     vias: list[FixedVia] = []
     for w, net in bound.wide_nets:
         if not w.inner_layer:
@@ -116,7 +118,7 @@ def generate_wide_net_vias(
         want = w.min_vias or 2
         # Over-generate from ALL net pads so a blocked IC pad doesn't starve the
         # array (see the WQFN-HR note); the guard keeps the clean survivors.
-        pool = [FixedVia(net=net, at_mm=at, wire_type=wire_type)
+        pool = [FixedVia(net=on_board.get(net, net), at_mm=at, wire_type=wire_type)
                 for at in _via_array_positions(pts, max(want, len(pts)))]
         if cli:
             vias += pool

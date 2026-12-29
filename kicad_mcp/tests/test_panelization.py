@@ -395,7 +395,7 @@ def test_tab_slides_clear_of_an_edge_pad(tmp_path: Path):
     """One part on the ideal tab centre: the tab MOVES, and says nothing."""
     src = _toy_pcb(tmp_path, _edge_board([20.0], width_mm=40.0), name="slide")
     panel = {"rows": 1, "cols": 2, "rail_mm": 5.0, "tabs_per_edge": 1,
-             "tab_width_mm": 3.0, "fab_profile": JLC}
+             "tab_width_mm": 5.0, "fab_profile": JLC}
     r = panelize(src, tmp_path / "slide-panel.kicad_pcb", panel)
     assert r["tab_pad_conflicts"] == []
     assert r["warnings"] == []

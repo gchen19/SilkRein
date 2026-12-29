@@ -10,6 +10,14 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 import networkx as nx
+from silkrein.core.authoring.net_constraints import for_graph_nets, net_constraints
+
+
+def _is_dnp(comp: dict) -> bool:
+    """Marked do-not-populate: on the schematic, not on the board."""
+    props = comp.get("properties") or {}
+    return ("dnp" in {str(k).lower() for k in props}
+            or str(comp.get("value") or "").strip().upper() == "DNP")
 
 
 @dataclass
@@ -35,6 +43,10 @@ class NetTags:
     # shared by every member of the group. Used to propagate signal_class and
     # effective_voltage_v through passive chains.
     logical_signal_group: Optional[str] = None
+    # #702: declared in the spec, never inferred.
+    impedance_ohm: float | None = None        # differential on a leg of a pair
+    max_length_mm: float | None = None
+    net_class: str | None = None
     sources: dict[str, str] = field(default_factory=dict)  # which tag came from where
 
 
@@ -57,6 +69,8 @@ class NetGraph:
     pin_to_net: dict[tuple[str, str], str] = field(default_factory=dict)  # (ref, pin) → net_name
     net_tags: dict[str, NetTags] = field(default_factory=dict)
     pin_tags: dict[tuple[str, str], PinTags] = field(default_factory=dict)
+    # #702: net → the fields the spec declared; ``annotate`` lets them replace its guesses.
+    net_constraints: dict[str, dict] = field(default_factory=dict)
 
     @classmethod
     def from_describe(cls, describe: dict) -> "NetGraph":
@@ -68,7 +82,9 @@ class NetGraph:
             nets[name] = net["nodes"]
             for node in net["nodes"]:
                 pin_to_net[(node["ref"], str(node["pin"]))] = name
-        return cls(components=components, nets=nets, pin_to_net=pin_to_net)
+        declared = for_graph_nets(describe.get("net_constraints") or {}, nets)
+        return cls(components=components, nets=nets, pin_to_net=pin_to_net,
+                   net_constraints=declared)
 
     @classmethod
     def from_circuit(cls, circuit, catalog=None) -> "NetGraph":
@@ -103,7 +119,8 @@ class NetGraph:
                               "pinfunction": name, "pintype": None})
                 pin_to_net[(ref, str(pad))] = net.name
             nets[net.name] = nodes
-        return cls(components=components, nets=nets, pin_to_net=pin_to_net)
+        return cls(components=components, nets=nets, pin_to_net=pin_to_net,
+                   net_constraints=net_constraints(circuit))
 
     def nodes_on(self, net_name: str) -> list[dict]:
         return self.nets.get(net_name, [])
@@ -134,9 +151,12 @@ class CausalityGraph:
     graph: nx.DiGraph = field(default_factory=nx.DiGraph)
     # Enable / reset pins no output drives, by verdict (see ``held_pins``).
     control_pins: dict[str, list[dict]] = field(default_factory=dict)
+    # Enable / reset pins and what can release each (see ``power_cycles.record_gate``).
+    gates: list[dict] = field(default_factory=list)
 
     def add_power_edge(self, rail: str, consumer: str) -> None:
-        self.graph.add_edge(rail, consumer, kind="power")
+        # ``power`` outlives a later pull from the same rail, which takes over ``kind``.
+        self.graph.add_edge(rail, consumer, kind="power", power=True)
 
     def add_derive_edge(self, regulator: str, rail: str) -> None:
         self.graph.add_edge(regulator, rail, kind="derive")

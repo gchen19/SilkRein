@@ -44,7 +44,7 @@ def segment_hits_rect(a: Point, b: Point, rect: Rect) -> bool:
     return True
 
 
-def _point_segment_distance(p: Point, a: Point, b: Point) -> float:
+def point_segment_distance(p: Point, a: Point, b: Point) -> float:
     dx, dy = b[0] - a[0], b[1] - a[1]
     length2 = dx * dx + dy * dy
     t = 0.0 if length2 == 0.0 else max(
@@ -74,7 +74,7 @@ def stroke_touches_rect(path: Sequence[Point], width: float, rect: Rect) -> bool
             return True
         # Two disjoint convex shapes are closest at a vertex of one of them.
         if min(point_rect_distance(a, rect), point_rect_distance(b, rect),
-               *(_point_segment_distance(c, a, b) for c in _corners(rect))) <= reach:
+               *(point_segment_distance(c, a, b) for c in _corners(rect))) <= reach:
             return True
     return False
 
@@ -133,4 +133,5 @@ def polygon_hits_rect(rings: Sequence[Sequence[Point]], rect: Rect) -> bool:
 
 
 __all__ = ["ARC_SAGITTA_MM", "arc_points", "point_in_rect", "point_rect_distance",
+           "point_segment_distance",
            "polygon_hits_rect", "segment_hits_rect", "stroke_touches_rect"]

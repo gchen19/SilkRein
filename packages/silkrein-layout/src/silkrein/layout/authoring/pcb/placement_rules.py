@@ -139,9 +139,9 @@ def _overlaps(parts, nets, positions, rotations, clearance):
     return collisions, spacing
 
 
-def _off_outline(parts, outline_bbox, outline_polygon) -> tuple[list, list]:
+def _off_outline(parts, outline_bbox, outline_polygon, cutouts=()) -> tuple[list, list]:
     from .outline_fit import check_outline_fit
-    fit = check_outline_fit(parts, outline_bbox, outline_polygon)
+    fit = check_outline_fit(parts, outline_bbox, outline_polygon, cutouts)
     errors, warns = [], []
     for row in fit.get("parts") or []:
         keep = {k: row[k] for k in ("ref", "finding", "pads_off_board", "pads_over_edge",
@@ -412,7 +412,9 @@ def check_plan_rules(circuit, *, outline_bbox, outline_polygon=None,
     rules["collisions"] = _rule("error", collisions)
     rules["spacing"] = _rule("warning", spacing)
     if outline_requested:
-        off_err, off_warn = _off_outline(parts, outline_bbox, outline_polygon)
+        off_err, off_warn = _off_outline(
+            parts, outline_bbox, outline_polygon,
+            [c.polygon for c in getattr(circuit.board, "cutouts", None) or ()])
         rules["off_outline"] = _rule("error", off_err)
         rules["courtyard_over_edge"] = _rule("warning", off_warn)
     rules["constraints"] = _rule("error", _constraint_rows(

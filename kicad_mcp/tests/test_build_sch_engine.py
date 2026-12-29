@@ -162,11 +162,12 @@ def test_build_project_sch_gd_emits_linked_bundle(tmp_path):
 
 
 def test_build_project_default_is_sch_gd(tmp_path):
-    """SR-710: build_project's default engine is 'auto' → sch_gd for dict specs;
+    """SR-710: build_project's default engine is 'auto' → sch_gd for a dict spec whose sheet
+    is searched (#366 draws a small one by rule);
     the result reports the resolved engine and the emitted sheet is
     byte-identical to the explicit engine='sch_gd' call."""
     r = build_project(_spec("opamp_inverter"), tmp_path / "d",
-                      project_name="opamp")
+                      project_name="opamp", sheet_layout="search")
     assert r["ok"] is True
     assert r["engine"] == "sch_gd"
     r2 = build_project(_spec("opamp_inverter"), tmp_path / "e",

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 from silkrein.analysis.authoring.filter_synth_values import (
     format_value,
     snap_e_series,
@@ -24,11 +25,20 @@ from silkrein.authoring.authoring.filter_synth_emit import (
     _passive_circuit_spec,
     _spice_deck,
 )
+from silkrein.authoring.authoring.filter_synth_gain import (
+    asked_gain,
+    bandpass_stage_gains,
+    check_passband_gain,
+    check_request_keys,
+    lowpass_stage_gain,
+    nearest_gain,
+)
 from silkrein.authoring.authoring.filter_synth_ladder import (
     _ladder_denormalize,
     _ladder_response,
 )
 from silkrein.authoring.authoring.filter_synth_opamp import (
+    _cascade_finite,
     _check_opamp,
     _opamp_requirements,
 )
@@ -57,7 +67,12 @@ def synthesize_filter(request: dict) -> dict:
       order: explicit, or derived from stopband_hz + stopband_atten_db
       ripple_db: chebyshev passband ripple (default 0.5)
       impedance_ohm: passive termination (default 50)
-      gain: MFB stage gain magnitude (default 1)
+      gain: passband gain magnitude of the whole filter (default 1), shared by
+        the mfb stages; any other topology is unity gain and refuses another
+        value. A band-pass that names no gain keeps every stage at unity, and
+        a warning states what the cascade then has at its centre; a wide one can
+        carry little gain, and falls short of more in ``verification``. For passive_lc
+        it is the insertion gain: 1 is the matched divider's level
       e_series: str for all, or {"r": "E96", "c": "E24", "l": "E24"} (the default)
       include_terminations: put RS/RL into the emitted circuit_spec (default False)
       corner_tol: verification corner tolerance (default 0.10)
@@ -70,6 +85,9 @@ def synthesize_filter(request: dict) -> dict:
          "rail_to_rail_output", "cm_headroom_low_v", "cm_headroom_high_v",
          "output_headroom_v", "en_nv_rthz", "in_pa_rthz"}; any other key
          is named in ``warnings``
+      supply, design: rails and targets for ``opamp_profile``
+
+    A key that is none of these is refused, with the closest one named.
 
     Returns component values per stage/branch (exact and E-series snapped),
     an analytic verification measured from the snapped values, a buildable
@@ -85,6 +103,7 @@ def synthesize_filter(request: dict) -> dict:
     it, ``opamp_model: "ideal"`` plus a warning is attached.
     """
     req = dict(request)
+    check_request_keys(req)
     kind = req.get("kind", "lowpass")
     family = req.get("family", "butterworth")
     topology = req.get("topology", "passive_lc")
@@ -135,6 +154,7 @@ def synthesize_filter(request: dict) -> dict:
         raise ValueError("order must be >= 1")
     req.update(order=order, ripple_db=ripple, impedance_ohm=r0,
                topology=topology, family=family, kind=kind)
+    gain = req["gain"] = asked_gain(req, kind, topology, order)
 
     result: dict = {"ok": True, "request": {
         k: req[k] for k in ("kind", "family", "topology", "order", "ripple_db",
@@ -197,47 +217,24 @@ def synthesize_filter(request: dict) -> dict:
                                lambda f: _ladder_response(snapped, f, r0, rl),
                                req),
         }
+        check_passband_gain(
+            verification["snapped"], lambda f: _ladder_response(snapped, f, r0, rl),
+            kind, req, judge=gain is not None)
         result["circuit_spec"] = _passive_circuit_spec(
             snapped, r0, rl, bool(req.get("include_terminations", False)))
     else:
         if kind == "bandstop":
             raise ValueError("active bandstop is not supported; use passive_lc")
-        gain = float(req.get("gain", 1.0))
-        if topology == "rc":
-            if order != 1 or kind not in ("lowpass", "highpass"):
-                raise ValueError("rc topology is first-order lowpass/highpass only")
-            stages = [_rc_stage(kind, 2 * math.pi * req["cutoff_hz"], e_r, e_c)]
-        elif kind == "bandpass":
-            if topology != "mfb":
-                raise ValueError("active bandpass uses topology='mfb'")
-            w0 = 2 * math.pi * req["center_hz"]
-            dw = 2 * math.pi * req["bandwidth_hz"]
-            pairs = []
-            for p in lowpass_poles(family, order, ripple):
-                if abs(p.imag) <= 1e-9:
-                    pairs.append((w0, w0 / (dw * abs(p.real))))
-                else:
-                    pairs.extend(_geffe_bp_pairs(p, w0, dw))
-            stages = [_mfb_bp(wi, qi, gain, e_r, e_c) for wi, qi in pairs]
-        else:
-            wc = 2 * math.pi * req["cutoff_hz"]
-            stages = []
-            for p in lowpass_poles(family, order, ripple):
-                if abs(p.imag) <= 1e-9:
-                    w_st = wc * abs(p.real) if kind == "lowpass" else wc / abs(p.real)
-                    stages.append(_rc_stage(kind, w_st, e_r, e_c))
-                    continue
-                w0n = abs(p)
-                qn = w0n / (2 * abs(p.real))
-                w_st = wc * w0n if kind == "lowpass" else wc / w0n
-                if topology == "sallen_key":
-                    stages.append(_sallen_key_lp(w_st, qn, e_r, e_c)
-                                  if kind == "lowpass"
-                                  else _sallen_key_hp(w_st, qn, e_r, e_c))
-                else:  # mfb
-                    if kind != "lowpass":
-                        raise ValueError("mfb supports lowpass and bandpass")
-                    stages.append(_mfb_lp(w_st, qn, gain, e_r, e_c))
+        judged = gain is not None or kind != "bandpass"
+
+        def design(total: float | None) -> tuple[list, dict]:
+            stages = _active_stages(req, total, e_r, e_c)
+            ver = _verify(kind, family, lambda f: _biquad_response(stages, f), req)
+            return stages, check_passband_gain(
+                ver, lambda f: np.abs(_cascade_finite(stages, f, None)[0]),
+                kind, req, judge=judged)
+
+        stages, snapped_check = nearest_gain(design, gain, can_trim=topology == "mfb")
         result["stages"] = [
             {**st,
              "components": {k: format_value(v, "F" if k[0] == "C" else "")
@@ -245,11 +242,12 @@ def synthesize_filter(request: dict) -> dict:
              "components_si": dict(st["components"])}
             for st in stages
         ]
-        verification = {
-            "method": "analytic_biquad",
-            "snapped": _verify(kind, family,
-                               lambda f: _biquad_response(stages, f), req),
-        }
+        verification = {"method": "analytic_biquad", "snapped": snapped_check}
+        if not judged:
+            result.setdefault("warnings", []).append(
+                "no gain was asked: every stage is at unity and the band-pass has "
+                f"{snapped_check['passband_gain_db']:+.2f} dB at its centre; "
+                "give request['gain'] to set it")
         result["circuit_spec"] = _active_circuit_spec(stages)
         uses_opamp = any(not st["type"].startswith("rc_") for st in stages)
         if uses_opamp:
@@ -282,6 +280,49 @@ def synthesize_filter(request: dict) -> dict:
     result["meets_spec"] = meets
     result["spice_deck"] = _spice_deck(result)
     return result
+
+
+def _active_stages(req: dict, gain: float | None, e_r: str, e_c: str) -> list:
+    """The cascade for ``req`` with snapped values; the MFB stages share ``gain``."""
+    kind, topology, order = req["kind"], req["topology"], req["order"]
+    if topology == "rc":
+        if order != 1 or kind not in ("lowpass", "highpass"):
+            raise ValueError("rc topology is first-order lowpass/highpass only")
+        return [_rc_stage(kind, 2 * math.pi * req["cutoff_hz"], e_r, e_c)]
+    poles = lowpass_poles(req["family"], order, req["ripple_db"])
+    if kind == "bandpass":
+        if topology != "mfb":
+            raise ValueError("active bandpass uses topology='mfb'")
+        w0 = 2 * math.pi * req["center_hz"]
+        dw = 2 * math.pi * req["bandwidth_hz"]
+        pairs = []
+        for p in poles:
+            if abs(p.imag) <= 1e-9:
+                pairs.append((w0, w0 / (dw * abs(p.real))))
+            else:
+                pairs.extend(_geffe_bp_pairs(p, w0, dw))
+        return [_mfb_bp(wi, qi, h0, e_r, e_c) for (wi, qi), h0 in zip(
+            pairs, bandpass_stage_gains(gain, pairs, w0), strict=True)]
+    wc = 2 * math.pi * req["cutoff_hz"]
+    h0 = lowpass_stage_gain(gain, order)
+    stages = []
+    for p in poles:
+        if abs(p.imag) <= 1e-9:
+            w_st = wc * abs(p.real) if kind == "lowpass" else wc / abs(p.real)
+            stages.append(_rc_stage(kind, w_st, e_r, e_c))
+            continue
+        w0n = abs(p)
+        qn = w0n / (2 * abs(p.real))
+        w_st = wc * w0n if kind == "lowpass" else wc / w0n
+        if topology == "sallen_key":
+            stages.append(_sallen_key_lp(w_st, qn, e_r, e_c)
+                          if kind == "lowpass"
+                          else _sallen_key_hp(w_st, qn, e_r, e_c))
+        else:  # mfb
+            if kind != "lowpass":
+                raise ValueError("mfb supports lowpass and bandpass")
+            stages.append(_mfb_lp(w_st, qn, h0, e_r, e_c))
+    return stages
 
 
 def _profile(stages: list, kind: str, req: dict, result: dict) -> dict:

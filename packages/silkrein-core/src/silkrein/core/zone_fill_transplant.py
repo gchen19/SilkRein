@@ -453,8 +453,8 @@ def refill_and_drc(cli, board: Path | str, *, baseline: Path | str | None,
     ``refill`` (kicad-cli DRC is zone-blind on an unfilled pour, SR-1450) and with
     ``baseline``'s fill kept wherever the refill only jittered it. Returns the DRC
     result and the keys the caller reports: ``refill_renetted_vias`` (SR-1753),
-    ``refill_zone_ids`` (#661) and ``zone_fill_transplant``, each only when there is
-    something to say."""
+    ``refill_zone_ids`` (#661), ``zone_fill_transplant`` and ``refill_failed``, each only
+    when there is something to say."""
     board = Path(board)
 
     def drc():
@@ -474,6 +474,9 @@ def refill_and_drc(cli, board: Path | str, *, baseline: Path | str | None,
         extra["refill_zone_ids"] = ids
     if tr is not None:
         extra["zone_fill_transplant"] = tr
+    if not getattr(res, "ok", True):          # the DRC saw the pours as they were
+        said = str(getattr(res, "stderr", "") or "").strip()[-200:]
+        extra["refill_failed"] = said or f"kicad-cli ended with {getattr(res, 'returncode', '?')}"
     return after, extra
 
 

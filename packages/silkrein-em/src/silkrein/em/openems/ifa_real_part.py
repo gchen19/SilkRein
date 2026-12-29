@@ -25,11 +25,12 @@ dependency):
 * **Via** — the shunt part's ground via in series with it,
   0.2·h·(ln(4h/d) + 1) nH — 0.7 nH for a 0.3 mm drill through 1.0 mm.
 
-**Report-only.** Nothing here changes a pick or a verdict: the ideal grading
-stays the one ``passed`` / ``emit_match`` read, and :func:`real_part_report`
-puts the typical grading beside it with the ``REAL-PART SENSITIVE`` flag
-(raised on a verdict flip, on an antenna-plane |ΔZ(f0)| over the tuner's
-robustness radius, or on a part whose SRF is below 1.5 × the band's top).
+**On the gate it is report-only**: ``passed`` stays the ideal grade, and
+:func:`real_part_report` puts the typical one beside it with the ``REAL-PART
+SENSITIVE`` flag (raised on a verdict flip, on an antenna-plane |ΔZ(f0)| over
+the tuner's robustness radius, or on a part whose SRF is below 1.5 × the band's
+top). On a tune the pick and ``emit_match`` read it since #150
+(:mod:`.ifa_match_search`).
 """
 from __future__ import annotations
 
@@ -75,6 +76,7 @@ PAD_FRINGE = 2.85
 #: A part whose self-resonance is below this × the band's top edge is flagged.
 SRF_MARGIN = 1.5
 _EPS0 = 8.854187817e-12
+REPORT_ONLY = "report-only (#82): the gate's verdict is the ideal grade"
 
 
 def check_parts_model(parts_model: str) -> str:
@@ -87,7 +89,8 @@ def check_parts_model(parts_model: str) -> str:
 
 def part_z(el: dict, f_hz, model: str = "typical_0402") -> np.ndarray:
     """The two-terminal impedance of one element (``kind`` L / C,
-    ``value_si``) under ``model``."""
+    ``value_si``) under ``model``. ``row_si`` is the inductance the circuit is
+    taken for when it is not ``value_si``: the nominal one of a part off its value."""
     f = np.asarray(f_hz, dtype=float)
     w = 2.0 * np.pi * f
     v = float(el["value_si"])
@@ -95,7 +98,7 @@ def part_z(el: dict, f_hz, model: str = "typical_0402") -> np.ndarray:
         return 1j * w * v if el["kind"] == "L" else 1.0 / (1j * w * v)
     if el["kind"] == "C":
         return GJM15_ESR_OHM + 1j * w * GJM15_ESL_NH * 1e-9 + 1.0 / (1j * w * v)
-    l_nh = v * 1e9
+    l_nh = float(el.get("row_si") or v) * 1e9
     r1k, r2, c_pf, k = CC_HP[min(CC_HP, key=lambda row: abs(math.log(row / l_nh)))]
     zl = 1j * w * v
     zb = k * np.sqrt(f) + r1k * 1e3 * zl / (r1k * 1e3 + zl)
@@ -187,15 +190,17 @@ def network_loss_db(f_hz, z_load, elements: list, *, model: str = "typical_0402"
 
 
 def real_part_report(f_hz, z_ohm, elements: list, *, f0_hz: float, band_hz,
-                     stack: tuple, judge, ideal: dict, z_tol_ohm: float,
-                     model: str = "typical_0402") -> dict:
+                     stack: tuple, judge, ideal: dict, z_tol_ohm: float | None,
+                     model: str = "typical_0402", mode: str = REPORT_ONLY) -> dict:
     """The typical grading of ``elements`` beside the ``ideal`` one.
 
     ``judge(z_in)`` grades a matched sweep the way the caller's verdict does
     and returns ``{passed, covered_frac, worst_db, …}``; ``ideal`` is that
     grade of the ideal cascade. ``stack`` is ``(eps_r, h_mm)`` of the pads'
-    dielectric. ``sensitive`` is raised on any of the three triggers; it is a
-    report, and nothing reads it as a refusal yet."""
+    dielectric. ``sensitive`` is raised on any of the three triggers and is never
+    a refusal by itself; ``mode`` says who reads the typical grade.
+    ``z_tol_ohm=None`` reports |ΔZ(f0)| and does not trigger on it: the values were
+    picked with that shift in the cascade (#150)."""
     f = np.asarray(f_hz, dtype=float)
     z = np.asarray(z_ohm, dtype=complex)
     eps_r, h_mm = (float(v) for v in stack)
@@ -213,7 +218,7 @@ def real_part_report(f_hz, z_ohm, elements: list, *, f0_hz: float, band_hz,
     if bool(typ.get("passed")) != bool(ideal.get("passed")):
         triggers.append(f"verdict flips: ideal {'PASS' if ideal.get('passed') else 'REFUSED'}, "
                         f"{model} {'PASS' if typ.get('passed') else 'REFUSED'}")
-    if dz > z_tol_ohm:
+    if z_tol_ohm is not None and dz > z_tol_ohm:
         triggers.append(f"antenna-plane |ΔZ(f0)| {dz:.1f} Ω > {z_tol_ohm:g} Ω")
     triggers += [f"{s['label']} SRF {s['srf_hz'] / 1e9:.2f} GHz < {SRF_MARGIN:g}x the "
                  f"band top {top / 1e9:.2f} GHz" for s in low_srf]
@@ -221,8 +226,7 @@ def real_part_report(f_hz, z_ohm, elements: list, *, f0_hz: float, band_hz,
     inb = (f >= min(band_hz)) & (f <= max(band_hz)) if band_hz else f == f[k0]
     return {
         "parts_model": model,
-        "mode": "report-only (#82): the ideal grading is the verdict; emit_match "
-                "does not act on this flag yet",
+        "mode": mode,
         "parasitics": {**par, "note": "pad C at every signal node, via L in series "
                                       "with the shunt part; the antenna-side pads may "
                                       "already be in the FDTD copper — an upper bound"},
@@ -234,7 +238,7 @@ def real_part_report(f_hz, z_ohm, elements: list, *, f0_hz: float, band_hz,
         "z_tol_ohm": z_tol_ohm,
         "srf": [{**s, "srf_hz": s["srf_hz"] and round(s["srf_hz"])} for s in srf],
         "loss_db_at_f0": round(float(loss[k0]), 3),
-        "loss_db_max_in_band": round(float(loss[inb].max()), 3),
+        "loss_db_max_in_band": round(float(loss[inb].max()), 3) if inb.any() else None,
         "sensitive": bool(triggers),
         "triggers": triggers,
     }

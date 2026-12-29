@@ -114,10 +114,15 @@ describe the outline in notes.
 - shape: "roundrect" is the default for SMT; "rect" only if sharp corners are shown; \
 "circle" / "oval" for through-hole. drill is the hole, larger than the lead; a slot has two \
 sizes, x then y.
-- exposed_pad: the thermal land under a QFN / DFN / PowerPAD part, with its size, position \
+- exposed_pad: the thermal land under a QFN / DFN / PowerPAD part, with its COPPER size, position \
 (it may be off centre), the number the drawing or pin table gives it, and what the datasheet \
 says it connects to. It is never in pads or pin_count. A part with several separate thermal \
 lands (a power stage, a dual MOSFET) gets one entry for each, with its own number and net.
+- A "solder mask defined" thermal pad has two printed sizes: the copper ("metal covered by \
+solder mask", often with a note that it may vary) and a smaller solder mask opening inside it. \
+w, h and the exposed_pad_x / exposed_pad_y dimensions are the copper; mask_opening and the \
+mask_opening_x / mask_opening_y dimensions are the opening. With one printed size, mask_opening \
+is []. The stencil opening is neither.
 - The tab of a surface-mount power package (TO-252, TO-263, SOT-223, SOT-89) is soldered: \
 report it as exposed_pad with its number and what it connects to. The metal tab of a vertical \
 TO-220 / TO-247 is not a land: report no pad and no exposed_pad for it.

@@ -172,8 +172,8 @@ def test_both_engines_run_the_bonding_pass(engine):
     mods = [glue] + [importlib.import_module(f"kicad_mcp.authoring.sch_gd.{m.name}")
                      for m in pkgutil.iter_modules(pkg_path) if m.name.startswith("glue_stages_")]
     calls: dict[str, set[str]] = {}
-    for mod in mods:
-        for node in ast.parse(inspect.getsource(mod)).body:
+    for stage_mod in mods:
+        for node in ast.parse(inspect.getsource(stage_mod)).body:
             if isinstance(node, ast.FunctionDef):
                 calls[node.name] = {c.func.id for c in ast.walk(node) if isinstance(c, ast.Call)
                                     and isinstance(c.func, ast.Name)}

@@ -36,6 +36,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from silkrein.core.authoring.sch.pin_roles import _normalize_segments
+from silkrein.core.diff_pair_names import find_diff_pairs, unsure_pairs
 from silkrein.parts.symbols.layout import (
     PinElectricalType,
     PinSpec,
@@ -49,6 +50,7 @@ from silkrein.parts.symbols.layout import (
 from silkrein.parts.symbols.pin_functions import (
     electrical_type,
     is_about_a_supply,
+    name_segments,
     normalize_function,
 )
 
@@ -253,7 +255,7 @@ def classify_bank(pin: PinSpec, all_names: tuple[str, ...] = ()) -> BankedPin:
                 "bidirectional": BANK_SIGNAL_OUT, "input": BANK_SIGNAL_IN}.get(etype)
         if bank is not None:
             return BankedPin(pin, bank, bank, None, 0, 999, etype)
-    for seg in _normalize_segments(pin.name):
+    for seg in name_segments(pin.name):
         for idx, (rule, rx) in enumerate(_COMPILED_RULES):
             m = rx.fullmatch(seg)
             if not m:
@@ -286,34 +288,22 @@ def classify_banks(pins: list[PinSpec]) -> list[BankedPin]:
 
 # --- differential-pair adjacency ----------------------------------------------
 #
-# Two pins form a differential pair when their normalized names differ only by
-# a trailing polarity marker: ``+``/``-`` (D+/D-) or ``_P``/``_N``
-# (RXD_P/RXD_N). A KLC-legible symbol keeps the two halves of a pair on
-# adjacent slots, positive above negative, so the pair reads as a unit and the
-# routed diff-pair is obvious on the schematic. The underscore-less bare
-# ``P``/``N`` suffix is deliberately NOT treated as a polarity marker — it would
-# false-pair "VIN"/"VIP" or split "EN".
-
-_DIFF_PAIR_RE = re.compile(r"(?P<base>.+?)(?P<pol>\+|-|_P|_N)", re.IGNORECASE)
+# A KLC-legible symbol keeps the two halves of a differential pair on adjacent slots,
+# positive above negative, so the pair reads as a unit and the routed diff-pair is obvious
+# on the schematic. Which names are a pair is :mod:`silkrein.core.diff_pair_names`'s to say
+# (#852). Pins that differ in ``+`` / ``-`` alone (``VREF+`` / ``VREF-``, a capacitor's
+# ``C1+`` / ``C1-``) are no differential signal, and they belong side by side all the same.
 
 
-def diff_pair_key(name: str) -> Optional[tuple[str, int]]:
-    """Return ``(base, polarity_rank)`` for a diff-pair member, else ``None``.
-
-    ``polarity_rank`` is 0 for the positive half (``+`` / ``_P``) and 1 for the
-    negative half (``-`` / ``_N``) — the pair's slot order. ``base`` is the
-    upper-cased name with the polarity marker stripped; a pair is two pins
-    sharing a ``base`` with opposite ranks.
-    """
-    n = _normalize_segments(name)[0]
-    m = _DIFF_PAIR_RE.fullmatch(n)
-    if not m:
-        return None
-    base = m.group("base").upper()
-    if not base:
-        return None
-    pol = m.group("pol").upper()
-    return (base, 0 if pol in ("+", "_P") else 1)
+def _pin_pairs(bank: list[BankedPin]) -> list[tuple[BankedPin, BankedPin]]:
+    """``[(positive, negative), …]`` of one bank. A name on several pins makes no pair."""
+    by_name: dict[str, list[BankedPin]] = {}
+    for bp in bank:
+        name = _normalize_segments(bp.spec.name)[0].replace("^{", "")       # SCK^{+}
+        by_name.setdefault(name, []).append(bp)
+    single = {name: pins[0] for name, pins in by_name.items() if len(pins) == 1}
+    return [(single[p], single[n])
+            for p, n in [*find_diff_pairs(single), *unsure_pairs(single)]]
 
 
 def _pair_adjacent(bank: list[BankedPin]) -> list[BankedPin]:
@@ -321,34 +311,17 @@ def _pair_adjacent(bank: list[BankedPin]) -> list[BankedPin]:
     slots in polarity order (positive first). Non-pair pins keep their order;
     a pair is anchored at the slot of whichever half sorted first, so the
     result stays a deterministic function of the pin set."""
-    by_base: dict[str, list[BankedPin]] = {}
-    for bp in bank:
-        key = diff_pair_key(bp.spec.name)
-        if key is not None:
-            by_base.setdefault(key[0], []).append(bp)
-    # Real pairs: exactly two members with opposite polarity ranks.
-    pairs: dict[str, list[BankedPin]] = {}
-    for base, members in by_base.items():
-        ranks = {diff_pair_key(m.spec.name)[1] for m in members}
-        if len(members) == 2 and ranks == {0, 1}:
-            pairs[base] = sorted(
-                members, key=lambda m: diff_pair_key(m.spec.name)[1])
-    if not pairs:
+    halves = {bp.spec.number: pair for pair in _pin_pairs(bank) for bp in pair}
+    if not halves:
         return bank
 
     result: list[BankedPin] = []
     placed: set[str] = set()
     for bp in bank:
-        if bp.spec.number in placed:
-            continue
-        key = diff_pair_key(bp.spec.name)
-        if key is not None and key[0] in pairs:
-            for m in pairs[key[0]]:
+        for m in halves.get(bp.spec.number, (bp,)):
+            if m.spec.number not in placed:
                 result.append(m)
                 placed.add(m.spec.number)
-        else:
-            result.append(bp)
-            placed.add(bp.spec.number)
     return result
 
 
@@ -799,7 +772,6 @@ __all__ = [
     "UNIT_MAX_PINS",
     "classify_bank",
     "classify_banks",
-    "diff_pair_key",
     "lay_out_banked",
     "lay_out_banked_units",
     "plan_banked_units",

@@ -69,9 +69,13 @@ _SPECIAL = {"stock": ("quantity_available",), "price": ("unit_price", "currency"
 
 def _judged_as(entry: dict, other: dict, axis: str) -> CandidateEvaluation:
     """``entry``'s checks with ``other``'s verdict on one field: with its value a part also
-    has what triage said of that value. Both were held to the same list of checks."""
-    checks = [theirs if theirs.field == axis else mine for mine, theirs in
-              zip(entry["evaluation"].checks, other["evaluation"].checks, strict=True)]
+    has what triage said of that value. Both were held to the same list of checks, but for
+    those that the operating point adds to a part that does not cover it (#816)."""
+    mine, theirs = entry["evaluation"].checks, other["evaluation"].checks
+    checks = [b if b.field == axis else a for a, b in zip(
+        (c for c in mine if not c.fit), (c for c in theirs if not c.fit), strict=True)]
+    checks += [*(c for c in mine if c.fit and c.field != axis),
+               *(c for c in theirs if c.fit and c.field == axis)]
     out = CandidateEvaluation("meets", checks)
     out.rejudge()
     return out
@@ -146,15 +150,29 @@ def _behind(case: Case, entry: dict) -> str:
         return sentence(f"{name} {_verb(why)}")
     if case.mode == "weighted":
         top = case.rows[id(first)]
-        lost = sorted(((top["attributes"][a]["score"] - x["score"], a)
+        lost = sorted(((top["attributes"][a]["score"] / x["score"], a)
                        for a, x in row["attributes"].items()), key=lambda t: (-t[0], t[1]))
         on = [low(a) + (" (unknown)" if row["attributes"][a]["missing"] else "")
-              for d, a in lost if d > 0][:3]
-        return sentence(f"Scores {row['score']:.3f} against {top['score']:.3f} for {name}"
+              for d, a in lost if d > 1][:3]
+        return sentence(f"Scores {row['score']:.3g} against {top['score']:.3g} for {name}"
                         + (f"; behind on {listed(on)}" if on else ""))
-    return sentence(f"{listed(row['dominated_by'])} "
-                    f"{'is' if len(row['dominated_by']) == 1 else 'are each'} at least as good "
-                    f"on every attribute and better on one")
+    return _dominated(case, row)
+
+
+def _dominated(case: Case, row: dict) -> str:
+    """Pareto: which parts are no worse, and on what. An attribute that counts as missing was
+    not compared, and a value that was set aside is no better or worse than theirs (#927).
+    What no part states is left out."""
+    who = (f"{listed(row['dominated_by'])} "
+           f"{'is' if len(row['dominated_by']) == 1 else 'are each'} at least as good on every "
+           f"attribute")
+    left = {a: x for a, x in row["attributes"].items() if x["missing"]
+            and not all(r["attributes"][a]["missing"] for r in case.rows.values())}
+    if not left:
+        return sentence(f"{who} and better on one")
+    out = [f"{low(a)} ({x['value']}, {x['note']})" if "note" in x else f"{low(a)} (unknown)"
+           for a, x in left.items()]
+    return sentence(f"{who} that was compared. Not compared: its {listed(out)}")
 
 
 def _verb(why: str) -> str:

@@ -15,6 +15,7 @@ from silkrein.parts.footprints.availability import (
     sourcing_availability,
 )
 from silkrein.parts.footprints.backends import FootprintArtifact, FootprintBackend, FootprintQuery
+from silkrein.parts.footprints.cern import CernBackend
 from silkrein.parts.footprints.diff import (
     DEFAULT_TOLERANCES,
     DimensionCheck,
@@ -89,6 +90,7 @@ from silkrein.parts.footprints.validate import (
 )
 
 __all__ = [
+    "CernBackend",
     "DEFAULT_BACKEND_ORDER",
     "DEFAULT_TOLERANCES",
     "DigiKeyBackend",

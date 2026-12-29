@@ -29,8 +29,7 @@ orchestration — *nothing else*. All filter math lives in
 :mod:`.filter_synthesis`, converter sizing in :mod:`.digital_path`, rail/bias
 derivation in :mod:`.power_synthesis`. The only arithmetic performed here is
 composition glue (mapping available supply rails onto the emitted VCC/VEE
-nets; splitting the requested total gain across the executor's per-stage
-``gain`` knob).
+nets).
 
 Branch coverage is honest about executor availability:
 
@@ -59,12 +58,18 @@ from silkrein.authoring.authoring.filter_synth_opamp_select import (
     triage_across_currencies,
 )
 from silkrein.authoring.authoring.filter_synthesis import check_bode_mask, synthesize_filter
+from silkrein.authoring.authoring.simulated_model import (
+    VERIFIED,
+    VERIFIED_GENERIC,
+    identity,
+    passed_status,
+)
 from silkrein.parts.authoring.distributor_pn import quoted_number, stamp
 
 __all__ = ["synthesize_design"]
 
 # Statuses that mean the orchestration reached its requested depth.
-_OK_STATUSES = ("verified", "spec_emitted", "digital_chain_sized")
+_OK_STATUSES = (VERIFIED, VERIFIED_GENERIC, "spec_emitted", "digital_chain_sized")
 
 # KiCad's bundled generic op-amp (Simulation_SPICE.sp, ``kicad_builtin_opamp``):
 # a single-pole model with POLE=20 Hz and GAIN=20k → GBW = 400 kHz. The AC
@@ -493,9 +498,7 @@ def _gain_stage_count(request: dict) -> int:
     """How many gain-bearing MFB stages the executor will emit for ``request``.
 
     Lowpass MFB: one biquad per complex pole pair (the odd real pole becomes
-    a passive RC with no gain) → ``order // 2``. Only lowpass is distributed;
-    bandpass stagger-tuned center gains do not simply multiply, so the
-    per-stage semantics are left to the executor there.
+    a passive RC with no gain) → ``order // 2``.
     """
     if request.get("topology") != "mfb" or request.get("kind") != "lowpass":
         return -1  # not a distribution case
@@ -511,11 +514,10 @@ def _gain_stage_count(request: dict) -> int:
     return int(order) // 2
 
 
-def _distribute_gain(request: dict, total_gain: float, pipeline: list,
-                     warnings: list) -> None:
-    """``synthesize_filter``'s ``gain`` is PER MFB STAGE; the architect's
-    handoff carries the requested TOTAL. Split it so the cascade realizes
-    the total (composition glue, mutates ``request``)."""
+def _report_gain_split(request: dict, total_gain: float, pipeline: list,
+                       warnings: list) -> None:
+    """Say how the requested total gain is realized. ``synthesize_filter`` takes
+    the total and shares it over its MFB stages itself (#863)."""
     n = _gain_stage_count(request)
     if n < 0 or total_gain == 1.0:
         return
@@ -526,13 +528,19 @@ def _distribute_gain(request: dict, total_gain: float, pipeline: list,
             "stage (a named residual)")
         return
     if n == 1:
-        request["gain"] = total_gain
         return
-    request["gain"] = total_gain ** (1.0 / n)
     _step(pipeline, "gain_distribution", "design_orchestrator", True,
           f"total gain {total_gain:g}x split across {n} MFB stages -> "
-          f"{request['gain']:.4g}x per stage (synthesize_filter's 'gain' is "
-          "per-stage)")
+          f"{total_gain ** (1.0 / n):.4g}x per stage")
+
+
+def _executor_request(request: dict) -> dict:
+    """``request`` without a gain that no stage can carry: an order-1 mfb is a
+    passive RC, and :func:`_report_gain_split` has said so. A retry at a higher
+    order gets the gain again."""
+    if _gain_stage_count(request) == 0:
+        return {k: v for k, v in request.items() if k != "gain"}
+    return dict(request)
 
 
 # --- realization: build → ERC → AC sweep → mask check ---------------------------
@@ -641,7 +649,8 @@ def _realize_attempt(spec: dict, mask: dict, out_dir, name: str,
     out["spice_ac"] = {"ok": bool(sim.get("ok")), "sweep_hz": [lo, hi],
                        "points_per_decade": points_per_decade,
                        "stimulus_net": in_net,
-                       "errors": sim.get("errors")}
+                       "errors": sim.get("errors"),
+                       "stand_ins": (sim.get("model_fidelity") or {}).get("stand_ins", [])}
     _step(pipeline, "spice_ac", "spice_simulate", bool(sim.get("ok")),
           f"AC {lo:g}..{hi:g} Hz on the built schematic (VIN at {in_net}, "
           f"probe OUT{', kicad_builtin_opamp' if has_opamp else ''})")
@@ -763,7 +772,7 @@ def _analog_branch(result: dict, decision: dict, out_dir, pipeline: list,
 
     kept = len(warnings)        # what follows describes one attempt's design
     total_gain = float(request.get("gain", 1.0))
-    _distribute_gain(request, total_gain, pipeline, warnings)
+    _report_gain_split(request, total_gain, pipeline, warnings)
 
     rail_map = power["rail_map"] if power else None
     if building and verdict == "active" \
@@ -792,7 +801,7 @@ def _analog_branch(result: dict, decision: dict, out_dir, pipeline: list,
     status = None
     for n in range(1, max_attempts + 1):
         try:
-            filt = synthesize_filter(dict(request))
+            filt = synthesize_filter(_executor_request(request))
         except ValueError as exc:
             _step(pipeline, "synthesize_filter", "synthesize_filter",
                   False, str(exc))
@@ -881,8 +890,11 @@ def _analog_branch(result: dict, decision: dict, out_dir, pipeline: list,
                     "check the gain handoff / stage distribution")
         attempts.append(attempt)
         v = realized["verdict"]
+        if realized.get("mask_check") is not None:
+            result["simulation_model"] = identity(
+                filt["circuit_spec"], realized.get("spice_ac"))
         if v == "mask_pass":
-            status = "verified"
+            status = passed_status(result["simulation_model"])
             result["files"] = realized["build"]["files"]
             result["erc"] = realized["erc"]
             result["mask_check"] = realized["mask_check"]
@@ -935,7 +947,7 @@ def _analog_branch(result: dict, decision: dict, out_dir, pipeline: list,
                 "bounded retry budget exhausted")
             break
         request["order"] = next_order
-        _distribute_gain(request, total_gain, pipeline, warnings)
+        _report_gain_split(request, total_gain, pipeline, warnings)
         _step(pipeline, "iterate", "design_orchestrator", True,
               f"mask failed at order {order} — re-synthesizing at order "
               f"{next_order}")
@@ -1021,7 +1033,7 @@ def synthesize_design(
     Returns (top level; branch keys as applicable)::
 
         {
-          "ok": bool, "status": "verified"|"spec_emitted"|
+          "ok": bool, "status": "verified"|"verified_generic_model"|"spec_emitted"|
               "digital_chain_sized"|"mask_failed"|"erc_failed"|"sim_failed"|
               "build_failed"|"infeasible"|"executor_infeasible"|
               "rf_handoff_only"|"rail_plan_failed"|"part_selection_failed",
@@ -1037,7 +1049,13 @@ def synthesize_design(
                                          # selections with mpn/rationale/
                                          # counts or the fallback why)
           "files", "erc", "mask_check", "digital", "warnings", "residual",
+          "simulation_model",            # with a mask_check: what the op-amps
+                                         # were simulated as, and for which parts
         }
+
+    ``"verified"`` is a circuit of R / L / C only. A design with op-amps that
+    meets the mask is ``"verified_generic_model"``, picked MPN or not: the
+    simulation runs KiCad's generic op-amp, never the part's own model.
 
     Raises ``ValueError`` on contradictory intake (same contract as
     ``decide_architecture``) and on a contradictory knob combination

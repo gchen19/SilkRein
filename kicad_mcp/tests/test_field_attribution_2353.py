@@ -161,9 +161,15 @@ def test_usb_front_end_c_golden_reads_r2_as_r2():
 # Then between 16 -> 15 when a bypass row began to start past an inboard
 # feedback-divider column's captions (SR-2142): tps61235 C2's Value is no longer
 # between C2 and R5 (4 -> 3 on that sheet; measured 95 / 14 on that tree).
+# Then 86 / 16 (it stood at 89 / 15) when dual_ldo_power_tree got KiCad's LDO symbols (#366):
+# four "nearer" fields on that sheet became one, and C5's Value now stands between C5 and U2.
+# Then 88 / 16 with main's own redrawn sheets merged in: tps546c25 (#559) and tps56a37 (#78)
+# have one "nearer" more each there too (main alone reads 90 / 15).
+# Then 89 / 15: main's new lt8640 (#443) reads both fields of C7 nearer another part, and
+# dual_ldo_power_tree, whose VIN_5V stays level now, lost one of each (main alone reads 92 / 15).
 # A RATCHET: lower it when a change removes more; a rise is a placement
 # regression a reader sees.
-CENSUS_CEILING = {"nearer": 97, "between": 15}
+CENSUS_CEILING = {"nearer": 89, "between": 15}
 
 
 def test_golden_census_ratchet():

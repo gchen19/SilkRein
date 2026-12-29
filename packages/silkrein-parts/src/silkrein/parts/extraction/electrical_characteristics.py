@@ -133,6 +133,19 @@ QUANTITIES: dict[str, tuple[str, str, str]] = {
     "input_offset_voltage": ("V", "value", "input offset voltage (VOS), its magnitude"),
     "input_bias_current": ("A", "value", "input bias current (IB), its magnitude"),
     "input_offset_current": ("A", "value", "input offset current (IOS), its magnitude"),
+    "input_offset_drift": (
+        "V/degC", "value", "input offset voltage drift (dVOS/dT, TCVOS), its magnitude"),
+    "input_current_noise_density": (
+        "A/sqrtHz", "value", "input current noise density (in), a row for each frequency"),
+    "open_loop_gain_db": (
+        "dB", "value", "open-loop voltage gain (AOL, AVOL), a row for each load"),
+    "phase_margin": (
+        "deg", "value", "phase margin; its gain and load capacitance go in conditions"),
+    "min_stable_gain": (
+        "", "value", ("the smallest closed-loop gain, in V/V, at which the amplifier is stable, "
+                      "given as min: 1 where the pages say unity-gain stable, 5 where they say "
+                      "stable at gains of 5 or more; no row where they do not say, never a "
+                      "guess from the phase margin")),
     "cmrr_db": ("dB", "value", "common-mode rejection ratio (CMRR)"),
     "output_current": (
         "A", "value", ("an amplifier's short-circuit or rated output current; a regulator's "
@@ -153,6 +166,9 @@ QUANTITIES: dict[str, tuple[str, str, str]] = {
     # regulators
     "output_voltage": ("V", "value", "output voltage (VOUT) of a fixed-output part"),
     "output_voltage_accuracy": ("%", "value", "output voltage accuracy / tolerance"),
+    "feedback_voltage": (
+        "V", "value", ("the reference voltage an adjustable regulator holds its feedback pin at "
+                       "(VFB, VREF, VADJ)")),
     "dropout_voltage": ("V", "value", "dropout voltage (VDO)"),
     "output_voltage_max": ("V", "value", "highest voltage an adjustable part can be set to"),
     "input_voltage_min": ("V", "value", "minimum operating input voltage"),

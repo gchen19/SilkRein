@@ -245,7 +245,8 @@ def _result(mcu: dict, pin_map: dict, derived: list, todo: list, facts: dict,
     return {"family": mcu["family"], "warnings": warnings, "derived": derived,
             "todo": todo, "facts": facts,
             "check": check, "table": table, "tree": tree,
-            "parts": pin_map.get("parts", {})}
+            "parts": pin_map.get("parts", {}), "netlist": pin_map.get("netlist"),
+            "mcu_refs": pin_map.get("mcu_refs", ())}
 
 
 def derive(mcu: dict, pin_map: dict, table=None, tree=None) -> dict:

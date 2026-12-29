@@ -12,6 +12,7 @@ from silkrein.core.drc import stage_design_rules
 from silkrein.route.autorouter.dsn_si import FixedVia, FixedWire
 
 from .hot_loop_drc import (
+    _guard_candidate_vias,
     _probe_drc_report,
 )
 from .schema import GROUND_ROLE_ALIASES
@@ -50,6 +51,10 @@ def generate_hot_loop_wiring(
     width_mm: float = 0.5,
     add_return_vias: bool = True,
     wire_type: str = "fix",
+    cli=None,
+    via_size_mm: float = 0.6,
+    via_drill_mm: float = 0.3,
+    declined: list | None = None,
 ) -> "tuple[list[FixedWire], list[FixedVia]]":
     """Fixed hot-loop wiring for ``bound`` against the emitted ``pcb_path``.
 
@@ -58,6 +63,10 @@ def generate_hot_loop_wiring(
     :class:`FixedVia` at each ``gnd_stitch`` companion's ground pad. ``wire_type``
     is the Freerouting ``FixedState`` token (``fix`` / ``protect`` /
     ``shove_fixed``). Empty hot loop ⇒ empty lists.
+
+    Return vias go through :func:`_guard_candidate_vias` (#92) — the pad guard
+    runs with or without a ``cli`` oracle, and each refused via is appended to
+    ``declined`` when the caller passes a list.
     """
     pads = _parse_pads(sexpr.load(pcb_path))
     hot = set(bound.hot_loop_nets)
@@ -87,6 +96,10 @@ def generate_hot_loop_wiring(
                     seen_via.add(bc.ref)
                     vias.append(FixedVia(
                         net=g[1], at_mm=gpad.world_at, wire_type=wire_type))
+    if vias:
+        vias = _guard_candidate_vias(
+            pcb_path, vias, cli, via_size_mm=via_size_mm,
+            via_drill_mm=via_drill_mm, declined=declined)
     return wires, vias
 
 
@@ -226,7 +239,7 @@ def generate_hot_loop_escape_wiring(
                 # violation is intrinsic to the start) — drop it, FR routes it.
                 if esc_len[ref] < min_len_mm:
                     esc_len[ref] = 0.0
-    # Iteration budget exhausted: drop every wire that's still pinned so the
-    # result is guaranteed DRC-clean on the hot loop (FR routes those in full) —
-    # never return geometry that still shorts.
+    # Iteration budget exhausted, or a probe KiCad could not check: drop every wire
+    # that's still pinned so the result is guaranteed DRC-clean on the hot loop (FR
+    # routes those in full) — never return geometry that still shorts.
     return [], []

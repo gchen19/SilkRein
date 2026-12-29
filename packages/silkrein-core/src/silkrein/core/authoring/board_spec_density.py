@@ -16,6 +16,7 @@ from .board_spec_model import (
 from .board_spec_profiles import (
     FabProfile,
 )
+from .fab_capabilities import fab_floor
 
 # --- board density / technology class (issue SR-352) --------------------------
 #
@@ -108,13 +109,14 @@ def check_component_sizes(
     * **Assembly** — :func:`can_assemble_package` against the profile's
       ``min_component_size_metric`` (``False`` ⇒ error; ``None`` = no claim ⇒
       advisory warning for sub-0402 packages only, where it actually matters).
-    * **Copper** — the package's inter-pad gap vs the profile's clearance
-      floor (gap below the floor ⇒ error: no legal clearance rule can make the
-      land pattern DRC-clean) and vs the emitted Default clearance (gap below
+    * **Copper** — the package's inter-pad gap vs the clearance rule a build on
+      the profile emits (gap below it ⇒ error: KiCad's DRC reports every such
+      part; the fab's published track clearance does not apply between two SMD
+      pads, for which JLCPCB asks for more) and vs the emitted Default clearance (gap below
       the emitted clearance but above the floor ⇒ warning: tighten
       ``design_rules.default_clearance_mm``).
 
-    01005 (0.10 mm gap) therefore fails every standard profile on both axes —
+    01005 (0.10 mm gap) therefore fails every standard profile —
     the actionable fix is an advanced/HDI profile (issue SR-371, e.g.
     ``jlcpcb_hdi_6layer`` / ``pcbway_hdi_multilayer``) or a larger package.
     """
@@ -123,6 +125,7 @@ def check_component_sizes(
     if not packages:
         return violations, warnings
     gaps = _passive_pad_gaps()
+    smallest = fab_floor(profile, "min_component_size_metric")
     hdi_hint = ("choose an advanced/HDI fab profile (e.g. "
                 "'jlcpcb_hdi_6layer' or 'pcbway_hdi_multilayer') or a larger "
                 "package")
@@ -133,11 +136,11 @@ def check_component_sizes(
             violations.append({
                 "rule": "min component size",
                 "requested": pkg,
-                "minimum": profile.min_component_size_metric,
+                "minimum": smallest,
                 "severity": "error",
                 "message": (
                     f"{pkg} is below {profile.key}'s smallest assemblable "
-                    f"package ({profile.min_component_size_metric}); "
+                    f"package ({smallest}); "
                     f"{hdi_hint}"
                 ),
             })

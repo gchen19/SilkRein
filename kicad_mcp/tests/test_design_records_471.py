@@ -356,12 +356,14 @@ def test_a_rebuild_records_the_spec_change_and_stales_the_checks(built):
 @needs_kicad
 def test_an_unannounced_edit_a_rebuild_overwrites_is_in_the_change(built):
     p, _result, _checked = built
-    dru = p.home / "demo.kicad_dru"
-    was = dr.read_index(p)[0]["custom_rules"]["sha256"]
-    dru.write_text(dru.read_text() + "\n# by hand\n")
+    pro = p.home / "demo.kicad_pro"          # a rebuild keeps what is added to the .kicad_dru
+    was = dr.read_index(p)[0]["project_rules"]["sha256"]
+    doc = json.loads(pro.read_text())
+    doc["board"]["design_settings"]["rules"]["min_clearance"] = 0.01
+    pro.write_text(json.dumps(doc))
     out = authoring.build_project(_spec(), str(p.home), "demo")["design_records"]
     (row,) = dr.read_changes(p)[0][out["change"]]["records"]
-    assert row["record"] == "custom_rules" and row["before"] == row["after"] == was
+    assert row["record"] == "project_rules" and row["before"] == row["after"] == was
     assert row["on_disk_before"] not in (None, was)
 
 

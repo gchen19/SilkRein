@@ -219,10 +219,10 @@ def _resolve(family: str, mcu: dict, pin_map: dict) -> tuple[list, list]:
     return derived, todo
 
 
-def _gpio_spec(gpio: tuple[str, int] | None) -> str:
+def _gpio_spec(gpio: tuple[str, int] | None, flags: str = "FLAGS") -> str:
     if gpio is None:             # a shared pin whose pad is not derived (#505)
         return "<no GPIO spec: shared pin, pad not derived>"
-    return f"<&gpio{gpio[0]} {gpio[1]} FLAGS>"
+    return f"<&gpio{gpio[0]} {gpio[1]} {flags}>"
 
 
 def zephyr_skeleton(mcu: dict, pin_map: dict, board: str, table=None,

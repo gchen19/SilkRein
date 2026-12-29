@@ -9,6 +9,9 @@ verbatim.
 """
 from typing import TYPE_CHECKING
 
+from silkrein.core.authoring.pad_holes import declined_vias_text
+from silkrein.core.run_report import NO_REPORT
+
 # Phase 16 Thread C, slice 5 — opt-in post-route return-path stitch via. Not a
 # build_pcb path (build_pcb emits unrouted boards); a standalone callable.
 
@@ -209,7 +212,8 @@ def _stamp_recipe_via_in_pad_fanout(pcb_path, bounds, circuit, mode: str,
     the analog companion pins; ``"full"`` → every IC pad, so signal pins drop to
     B.Cu for the router). A through via centred in each pad escapes it off the
     boxed top-side ring — the fine-pitch escape a beside-the-pad via can't make.
-    DRC-filtered (needs a kicad-cli oracle, else no-op). Returns the stamped via
+    DRC-filtered (needs a kicad-cli oracle, else no-op); every via refused is
+    listed in ``report["via_in_pad_fanout_declined"]``. Returns the stamped via
     count.
 
     The ``"wide"`` mode is the multi-rail-QFN escape: on tps65263 the wide power
@@ -248,6 +252,7 @@ def _stamp_recipe_via_in_pad_fanout(pcb_path, bounds, circuit, mode: str,
         return 0
     poured = _poured_net_names(pcb_path) if mode == "plane" else None
     n = 0
+    declined: list = []
     for b in bounds:
         if mode == "wide":
             # the recipe's wide-net names for THIS IC (per-bound); skip a bound
@@ -258,7 +263,7 @@ def _stamp_recipe_via_in_pad_fanout(pcb_path, bounds, circuit, mode: str,
         else:
             nets = poured           # "plane" → poured set; "full" → None (all pads)
         vias, od, drill = generate_via_in_pad_fanout(
-            b, circuit, pcb_path, cli=cli, nets=nets)
+            b, circuit, pcb_path, cli=cli, nets=nets, declined=declined)
         if vias:
             # "wide" mode stamps a LASER MICROVIA (F.Cu↔In1.Cu) — the only
             # manufacturable form for the sub-mechanical-drill (0.15 mm) via-in-pad
@@ -272,6 +277,8 @@ def _stamp_recipe_via_in_pad_fanout(pcb_path, bounds, circuit, mode: str,
             stamp_fixed_wiring_file(pcb_path, [], vias,
                                     via_size_mm=od, via_drill_mm=drill, **micro_kw)
             n += len(vias)
+    if declined and report is not None:
+        report["via_in_pad_fanout_declined"] = declined
     return n
 
 
@@ -484,18 +491,18 @@ def declined_via_warnings(report) -> list:
     reads only ``warnings`` still learns the array came up short. The records
     themselves stay in ``layout_recipes["<stamp>_declined"]``."""
     out = []
-    for key in ("wide_net_vias_declined", "return_vias_declined", "sense_vias_declined"):
+    for key in ("wide_net_vias_declined", "return_vias_declined", "sense_vias_declined",
+                "via_in_pad_fanout_declined"):
         recs = (report or {}).get(key) if isinstance(report, dict) else None
+        unchecked = [r for r in recs or () if NO_REPORT in (r.get("drc_types") or ())]
+        recs = [r for r in recs or () if r not in unchecked]
+        what = key.removesuffix("_declined").replace("_", " ")
+        if unchecked:
+            out.append(f"{what}: {len(unchecked)} via(s) not placed — KiCad gave no DRC report "
+                       "on them, so nobody knows whether they are legal; build again")
         if not recs:
             continue
-        where = ", ".join(
-            f"{r['net']} at ({r['at_mm'][0]}, {r['at_mm'][1]})"
-            + (f" [{'/'.join(c['pad'] for c in r['conflicts'])}]"
-               if r.get("conflicts") else f" [{'/'.join(r.get('drc_types') or ())}]")
-            for r in recs)
-        out.append(f"{key.removesuffix('_declined').replace('_', ' ')}: {len(recs)} "
-                   f"via(s) not placed — the ring would touch or crowd another "
-                   f"net's copper: {where}")
+        out.append(f"{what}: {len(recs)} via(s) not placed — {declined_vias_text(recs)}")
     return out
 
 

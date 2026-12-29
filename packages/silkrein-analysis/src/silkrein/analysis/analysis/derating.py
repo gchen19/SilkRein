@@ -43,6 +43,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 
 from silkrein.analysis.analysis.annotate import infer_rail_voltage
+from silkrein.analysis.analysis.rail_names import is_ground_name
 from silkrein.core.authoring.ratings import CLASS_II_DIELECTRICS, PartRatings
 
 # --- derating profiles ------------------------------------------------------
@@ -140,17 +141,15 @@ def parse_component_value(value: str) -> float | None:
     return parse_value(value) if isinstance(value, str) else None
 
 
-_GROUND_NAMES = frozenset({"GND", "PGND", "AGND", "DGND", "SGND", "VSS",
-                           "GNDA", "GNDD"})
-
-
 def _net_voltage(net, extra: dict | None = None) -> float | None:
     """Nominal potential of a net, from its name (``+3V3`` → 3.3). Ground is 0.
     ``extra`` supplies potentials solved elsewhere (divider taps)."""
     name = getattr(net, "name", str(net))
+    if getattr(net, "voltage_v", None) is not None:      # #702: declared beats named
+        return net.voltage_v
     if extra and name in extra:
         return extra[name]
-    if (name or "").upper().lstrip("+-") in _GROUND_NAMES:
+    if is_ground_name(name):
         return 0.0
     return infer_rail_voltage(name)
 
@@ -404,8 +403,10 @@ def _check_divider_tolerance(rep, circuit, nets_of) -> None:
             if len(shared) != 1:
                 continue
             tap = next(iter(shared))
-            if _net_voltage_by_name(tap) is not None:
-                continue        # a named rail, not a divider tap
+            stated = any(n.name == tap and getattr(n, "voltage_v", None) is not None
+                         for n in by_ref_nets[top.ref])
+            if stated or _net_voltage_by_name(tap) is not None:
+                continue        # a named or declared rail, not a divider tap
             key = tuple(sorted((top.ref, bot.ref)))
             if key in seen:
                 continue
@@ -445,8 +446,7 @@ def _check_divider_tolerance(rep, circuit, nets_of) -> None:
 
 
 def _net_voltage_by_name(name: str) -> float | None:
-    if (name or "").upper().lstrip("+-") in {
-            "GND", "PGND", "AGND", "DGND", "SGND", "VSS"}:
+    if is_ground_name(name):
         return 0.0
     return infer_rail_voltage(name)
 

@@ -40,6 +40,7 @@ from silkrein.analysis import (
     spice_deck_guard,
     spice_netlist_parts,
     spice_opamp_standin,
+    spice_probes,
 )
 from silkrein.core import component_values
 from silkrein.core.schematic import origin_schematic
@@ -715,16 +716,16 @@ def materialize_netlist(source: Path | str, work_dir: Path) -> tuple[str, dict]:
     / ``.cir`` source — THE place a netlist is read for simulation (SR-2615).
 
     Every top-level R/L/C value is respelled as unambiguous SPICE by
-    :func:`component_values.normalize_netlist_values`: the schematic's ``M``
-    is mega, and reaches ngspice as ``Meg``. ``simulate``, ``sweep_parameter``
-    and ``spice_tolerance`` all load through here, so none of them can hand
-    ngspice a token it reads differently from the drawing."""
+    :func:`component_values.normalize_netlist_values`: the schematic's ``M`` is mega, and
+    reaches ngspice as ``Meg``. ``simulate``, ``sweep_parameter`` and ``spice_tolerance``
+    load through here, so none can hand ngspice a token it reads differently."""
     source_path = Path(source)
     drawn = None
     if source_path.suffix.lower() in (".kicad_sch", ".kicad_pro"):
         if source_path.suffix.lower() == ".kicad_pro":   # #194: a routed project too
             source_path = origin_schematic(source_path) or source_path.with_suffix(".kicad_sch")
-        text = _spice_netlist_from_sch(source_path, work_dir).read_text()
+        text = spice_netlist_parts.with_spec_names(
+            _spice_netlist_from_sch(source_path, work_dir).read_text(), source_path)
         drawn = _schematic_values(source_path, work_dir)
     else:
         text = source_path.read_text()
@@ -1054,10 +1055,8 @@ def _simulate_netlist(
 
     if analysis.kind == "op":
         data = _parse_print_all(op_print_path) if op_print_path.exists() else {}
-        return {
-            "ok": True, "kind": "op", "data": data,
-            "model_fidelity": model_fidelity, "artifacts": artifacts,
-        }
+        return {"kind": "op", **spice_probes.op_result(probes, body, data),
+                "model_fidelity": model_fidelity, "artifacts": artifacts}
 
     if analysis.kind == "noise":
         # Integrated (RMS) totals land in the print side-file; the
@@ -1082,7 +1081,7 @@ def _simulate_netlist(
     if not data_path.exists():
         return {
             "ok": False, "kind": analysis.kind,
-            "errors": ["no wrdata output — likely no probes requested"],
+            "errors": spice_probes.no_data(probes, body, run["stderr"]),
             "model_fidelity": model_fidelity,
             "artifacts": artifacts,
         }

@@ -510,21 +510,24 @@
   {
    "number": "1",
    "name": "SW",
-   "type": "output",
+   "type": "power_out",
+   "datasheet_type": "output",
    "evidence": "I/O 'O': Switch node, which is connected to the internal MOSFET switches. Connect an inductor between SW and the output capacitor",
    "page": 3
   },
   {
    "number": "2",
    "name": "SW",
-   "type": "output",
+   "type": "power_out",
+   "datasheet_type": "output",
    "evidence": "I/O 'O': Switch node, which is connected to the internal MOSFET switches. Connect an inductor between SW and the output capacitor",
    "page": 3
   },
   {
    "number": "3",
    "name": "SW",
-   "type": "output",
+   "type": "power_out",
+   "datasheet_type": "output",
    "evidence": "I/O 'O': Switch node, which is connected to the internal MOSFET switches. Connect an inductor between SW and the output capacitor",
    "page": 3
   },
@@ -738,7 +741,7 @@
   },
   {
    "path": "pins 1-3 type",
-   "reason": "SW follows the printed 'O'; it is a switching power node."
+   "reason": "SW is a switching power node; the column says O. power_out by the rule in REPORT.md (#794)."
   }
  ],
  "reconciliation": {

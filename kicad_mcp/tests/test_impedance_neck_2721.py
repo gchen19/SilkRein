@@ -170,6 +170,7 @@ def _spec() -> dict:
             {"name": "USB_D+", "nodes": [["U1", "3"], ["J1", "3"]]},
             {"name": "USB_D-", "nodes": [["U1", "4"], ["J1", "4"]]}],
         "board": {"layers": 4, "fab_profile": "jlcpcb_4layer", "controlled_impedance": True,
+                  "impedance_solve": "height",      # the default before #831: 0.35 mm is kept
                   "impedance_targets": [
                       {"net": "RF_FEED", "z0": 50, "width_mm": 0.35, "layer": "F.Cu"}]}}
 

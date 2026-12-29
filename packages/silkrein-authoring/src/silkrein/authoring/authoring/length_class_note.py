@@ -11,11 +11,11 @@ from __future__ import annotations
 
 def _nets_with_a_skew_rule(circuit, bus_groups) -> set[str]:
     """The nets ``length_match=True`` writes a ``.kicad_dru`` skew rule for."""
-    from silkrein.analysis.analysis.annotate import annotate
+    from silkrein.analysis.analysis.annotate import legacy_emit_annotate
     from silkrein.analysis.analysis.layout_rules import derive_length_match_rules
     from silkrein.analysis.authoring.circuit_to_netgraph import circuit_to_netgraph
     graph = circuit_to_netgraph(circuit)
-    annotate(graph)
+    legacy_emit_annotate(graph)
     return {net for rule in derive_length_match_rules(graph, bus_groups=bus_groups)
             for net in rule.nets}
 

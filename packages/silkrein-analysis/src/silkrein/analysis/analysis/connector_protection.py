@@ -40,8 +40,17 @@ How far the walk goes
 
 Recognition is deliberately auditable: every protection part found is listed
 in ``protection_parts`` with what recognised it (``role``, ``library``,
-``symbol``, ``value``, ``description``). A part recognised as protection that
-has no pin on ground or a rail does not shunt anything and is not counted.
+``symbol``, ``value``, ``description``).
+
+Where the strike goes
+    A clamp counts only when it returns to ground (#855): when its symbol names a
+    return pin (``GND``, ``VSS``, ``VN``, the common ``A`` of a diode array), that
+    pin has to be on a ground net; otherwise one of its pins does. A pin on VBUS or
+    another rail is a steering rail, never the return. A ground net is one named as
+    such, or one a connector's ground or shield pin sits on, and it has to reach a
+    part other than a test point. ``protection_parts[].return`` is ``ground``,
+    ``open`` or ``not_ground``. A clamp with a named return pin that is not on
+    ground is its own **error** in ``clamp_returns``, whatever else is on the line.
 
 Does the clamp fit the line
     Each credited clamp carries a ``rating`` (#252,
@@ -57,7 +66,8 @@ from collections.abc import Iterable
 
 from silkrein.analysis.analysis import clamp_rating
 from silkrein.analysis.analysis.annotate import annotate
-from silkrein.analysis.analysis.graph import NetGraph
+from silkrein.analysis.analysis.graph import NetGraph, _is_dnp
+from silkrein.core.check_waivers import said_by
 
 SERIES_RESISTOR_MAX_OHM = 1000.0
 DEFAULT_MAX_SERIES_HOPS = 2
@@ -80,6 +90,13 @@ _RAIL_RE = re.compile(
         | VBAT\w* | BAT[T+]?\+? | DC_?IN )$""",
     re.IGNORECASE | re.VERBOSE)
 _PIN_GROUND_RE = re.compile(r"^(GND\w*|[ADP]GND|VSS\w*|EP|0V)$", re.IGNORECASE)
+#: Where a clamp's strike current leaves it, by the name of the pin.
+_PIN_RETURN_RE = re.compile(r"^(GND\w*|[ADP]GND|VSS\w*|VN|V-|G|0V)$", re.IGNORECASE)
+_CATHODE_RE = re.compile(r"^K\d*$", re.IGNORECASE)
+#: Wider than ``_GROUND_RE``: a clamp may return to ``USB_GND`` or to a shield net.
+_RETURN_NET_RE = re.compile(
+    r"(^|[^A-Z])([ADPEC]?GND|SHIELD|SHLD|CHASSIS|EARTH)", re.IGNORECASE)
+_PIN_CHASSIS_RE = re.compile(r"^(SH|SHLD|SHIELD\w*|SHELL|CHASSIS)$", re.IGNORECASE)
 _PIN_SHIELD_RE = re.compile(
     r"^(SH|SHLD|SHIELD\w*|SHELL|CHASSIS|MP\d*|MH\d*|MOUNT\w*|S\d?|TAB)$",
     re.IGNORECASE)
@@ -190,12 +207,6 @@ def _prop(comp: dict, key: str) -> str | None:
     return None
 
 
-def _is_dnp(comp: dict) -> bool:
-    props = comp.get("properties") or {}
-    return ("dnp" in {str(k).lower() for k in props}
-            or str(comp.get("value") or "").strip().upper() == "DNP")
-
-
 def _passive_kind(comp: dict) -> str | None:
     """``R`` | ``C`` | ``L`` | ``FB`` | ``F`` for a plain passive, else None."""
     sym, lib = _symbol(comp), _library(comp)
@@ -276,22 +287,50 @@ def _classify_external(comp: dict) -> tuple[bool, str]:
                    "external if it leaves the enclosure")
 
 
-def parse_waiver_property(text: str) -> tuple[dict[str, str], list[str]]:
-    """``"A5,B5=CC clamps are inside the PD controller; SBU1=unused"`` →
-    ``({"A5": "...", "B5": "...", "SBU1": "..."}, [])``. Keys are pin numbers or
-    pin names, or ``*`` for the whole connector. An entry with no reason is
-    returned in the second list — a waiver without a reason is not recorded."""
-    out: dict[str, str] = {}
+#: One entry of the property: ``pins=reason | by name``.
+_ENTRY = re.compile(r"(?P<pins>[^=]+)=(?P<reason>.*\S.*)\|\s*by\s+(?P<by>\S.*)", re.DOTALL)
+
+
+def waiver_error(waivers) -> str | None:
+    """Why ``waivers`` cannot be used: each must say who gives it and why."""
+    if not isinstance(waivers or {}, dict):
+        return "waivers must be a dict: {pin: {by, reason}}"
+    bad = sorted(str(k) for k, w in (waivers or {}).items() if not said_by(w))
+    return None if not bad else (
+        f"a waiver must say who gives it and why, which {', '.join(bad)} does not: "
+        f'{{"{bad[0]}": {{"by": "<name>", "reason": "<why>"}}}}')
+
+
+def parse_waiver_property(text: str) -> tuple[dict[str, dict], list[str]]:
+    """``"A5,B5=CC clamps are inside the PD controller | by A. Lee; SBU1=unused | by A. Lee"``
+    → ``({"A5": {"by": "A. Lee", "reason": "..."}, "B5": ..., "SBU1": ...}, [])``. Keys are
+    pin numbers or pin names, or ``*`` for the whole connector. An entry with no reason or no
+    name is returned in the second list: it waives nothing."""
+    out: dict[str, dict] = {}
     bad: list[str] = []
     for entry in filter(None, (e.strip() for e in (text or "").split(";"))):
-        pins, sep, reason = entry.partition("=")
-        reason = reason.strip()
-        if not sep or not reason or not pins.strip():
+        said = _ENTRY.fullmatch(entry)
+        pins = [p for p in map(str.strip, said["pins"].split(",")) if p] if said else []
+        if not pins:
             bad.append(entry)
-            continue
-        for pin in filter(None, (p.strip() for p in pins.split(","))):
-            out[pin] = reason
+        for pin in pins:
+            out[pin] = {k: said[k].strip() for k in ("by", "reason")}
     return out, bad
+
+
+def _named_return_pins(names: dict[str, str | None]) -> list[str]:
+    """The pins a clamp's symbol names as its return, ``[]`` when it names none."""
+    named = [p for p, n in names.items() if _PIN_RETURN_RE.match(n or "")]
+    if named or len(names) < 3:
+        return named
+    anodes = [p for p, n in names.items() if (n or "").upper() == "A"]
+    rest = [n or "" for p, n in names.items() if p not in anodes]
+    common = len(rest) >= 2 and all(_CATHODE_RE.match(n) for n in rest)
+    return anodes if common else []
+
+
+def _is_open(net: str | None) -> bool:
+    return net is None or net.lower().startswith("unconnected-")
 
 
 class _Walker:
@@ -302,13 +341,58 @@ class _Walker:
         for (ref, pin), net in g.pin_to_net.items():
             self.pins.setdefault(ref, []).append((pin, net))
         self.prot: dict[str, tuple[str, str]] = {}
-        self.shunts: dict[str, bool] = {}
+        #: clamp -> ``{"return": ground | open | not_ground, "pins": its named return pins}``
+        self.returns: dict[str, dict] = {}
         for ref, comp in g.components.items():
             p = _protection(comp, len(self.pins.get(ref, ())))
             if p and not _is_connector(comp):
                 self.prot[ref] = p
-                self.shunts[ref] = any(
-                    _is_ground(n) or _is_rail(n) for _, n in self.pins.get(ref, ()))
+                self.returns[ref] = self._return_of(ref, comp)
+
+    def _pin_names(self, ref: str, comp: dict) -> dict[str, str | None]:
+        """Every pin of ``ref`` a name or a net is known for. A spec leaves an open pin
+        out of its nets, so its graph carries the symbol's pins in ``pin_names``."""
+        names = dict(comp.get("pin_names") or {})
+        for pin, net in self.pins.get(ref, ()):
+            for node in self.g.nodes_on(net):
+                if node["ref"] == ref and str(node["pin"]) == pin:
+                    names[pin] = _pin_name(node.get("pinfunction"), pin) or names.get(pin)
+        return names
+
+    def _returns_to_ground(self, net: str | None, own_ref: str) -> bool:
+        if _is_open(net) or _is_rail(net):
+            return False
+        others = [n for n in self.g.nodes_on(net) if n["ref"] != own_ref
+                  and not _is_test_point(self.g.components.get(n["ref"], {"ref": n["ref"]}))]
+        if _is_ground(net) or _RETURN_NET_RE.search(net.rsplit("/", 1)[-1]):
+            return bool(others)
+        return any(
+            _is_connector(self.g.components.get(n["ref"], {}))
+            and (_PIN_GROUND_RE.match(name) or _PIN_CHASSIS_RE.match(name))
+            for n in others
+            for name in [_pin_name(n.get("pinfunction"), str(n["pin"])) or ""])
+
+    def _return_of(self, ref: str, comp: dict) -> dict:
+        names = self._pin_names(ref, comp)
+        on = dict(self.pins.get(ref, ()))
+        named = _named_return_pins(names)
+        nets = [on.get(p) for p in named] or list(on.values())
+        if any(self._returns_to_ground(n, ref) for n in nets):
+            state = "ground"
+        elif named and all(self._dead_end(n, ref) for n in nets):
+            state = "open"
+        else:
+            state = "not_ground"
+        return {"return": state, "pins": [
+            {"pin": p, "name": names[p], "net": None if _is_open(on.get(p)) else on[p]}
+            for p in sorted(named, key=_pin_sort)]}
+
+    def _dead_end(self, net: str | None, own_ref: str) -> bool:
+        """Open, or on a net that reaches nothing but test points."""
+        return _is_open(net) or all(
+            n["ref"] == own_ref
+            or _is_test_point(self.g.components.get(n["ref"], {"ref": n["ref"]}))
+            for n in self.g.nodes_on(net))
 
     def _series_far(self, ref: str, net: str, *, any_passive: bool) -> list[str]:
         """Nets on the far side of ``ref`` when it is a series element."""
@@ -355,8 +439,11 @@ class _Walker:
                     order.append((far, hop + 1, (*via, ref)))
         return order
 
-    def protection_for(self, net: str, klass: str, own_ref: str) -> list[dict]:
+    def protection_for(self, net: str, klass: str, own_ref: str
+                       ) -> tuple[list[dict], list[str]]:
+        """The protection ``net`` reaches, and the clamps on it that return nowhere."""
         found: list[dict] = []
+        dead: list[str] = []
         for n, hop, via in self.reach(net, any_passive=False, hops=self.max_hops):
             for node in self.g.nodes_on(n):
                 ref = node["ref"]
@@ -365,9 +452,10 @@ class _Walker:
                 kind, _ = self.prot[ref]
                 if kind == "fuse" and klass != "power":
                     continue
-                if kind != "fuse" and not self.shunts[ref]:
-                    continue
                 if _is_dnp(self.g.components[ref]):
+                    continue
+                if kind != "fuse" and self.returns[ref]["return"] != "ground":
+                    dead.append(ref)
                     continue
                 if not any(f["ref"] == ref for f in found):
                     found.append({"ref": ref, "kind": kind, "hops": hop,
@@ -375,7 +463,7 @@ class _Walker:
         for row in found:
             if row["kind"] != "fuse":
                 row["rating"] = self._rating(row, net, klass, own_ref)
-        return found
+        return found, sorted(set(dead), key=_pin_sort)
 
     def _rating(self, clamp: dict, net: str, klass: str, own_ref: str) -> dict:
         # Only ICs on the line itself: one behind a divider does not see it.
@@ -448,6 +536,20 @@ def _exposure(comp: dict, ref: str, ext: set, intl: set
     return None
 
 
+def _return_detail(ref: str, value: str | None, net: str, back: dict) -> str:
+    who = f"{ref} ({value})" if value else ref
+    if not back["pins"]:
+        return f"{who} is on {net} but has no pin on a ground net: it protects nothing"
+    pins = [f"{p['name']} pin {p['pin']}" for p in back["pins"]]
+    nets = sorted({p["net"] for p in back["pins"] if p["net"]})
+    at = f"on {', '.join(nets)}" if nets else "not connected"
+    if nets and back["return"] == "open":
+        at += ", which reaches no other part"
+    return (f"{who} is on {net} but its {', '.join(pins)} "
+            f"{'is' if len(pins) == 1 else 'are'} not on a ground net ({at}): "
+            f"it protects nothing")
+
+
 def _rating_finding(ref: str, net: str, rating: dict) -> dict:
     """``{severity, detail}`` of one clamp rating; ``severity`` is None for a
     clamp that fits and for one that could not be checked."""
@@ -476,11 +578,12 @@ def _rating_finding(ref: str, net: str, rating: dict) -> dict:
 
 class _Report:
     """The lists a run accumulates, plus the waiver ledger
-    (``key -> [reason, source, used]``)."""
+    (``key -> [{by, reason}, source, used]``)."""
 
-    def __init__(self, waivers: dict[str, str]):
+    def __init__(self, waivers: dict[str, dict]):
         self.ledger: dict[str, list] = {
-            k: [str(v).strip(), "argument", False] for k, v in waivers.items()}
+            k: [{f: v[f].strip() for f in ("by", "reason")}, "argument", False]
+            for k, v in waivers.items()}
         self.malformed: list[dict] = []
         self.connectors: list[dict] = []
         self.internal: list[dict] = []
@@ -489,6 +592,20 @@ class _Report:
         self.no_victim: list[dict] = []
         #: ``(clamp, pin's net) -> row``: one finding however many pins share it
         self.ratings: dict[tuple[str, str], dict] = {}
+        #: clamp -> row: a named return pin that is not on ground
+        self.returns: dict[str, dict] = {}
+
+    def take_dead_clamps(self, w: _Walker, pin: str, net: str, dead: list[str]) -> None:
+        for ref in dead:
+            back = w.returns[ref]
+            if not back["pins"]:
+                continue        # a clamp from line to line may have no return at all
+            value = w.g.components[ref].get("value")
+            row = self.returns.setdefault(ref, {
+                "ref": ref, "value": value, "net": net, "pins": [],
+                "return": back["return"], "return_pins": back["pins"],
+                "severity": "error", "detail": _return_detail(ref, value, net, back)})
+            row["pins"].append(pin)
 
     def take_ratings(self, w: _Walker, pin: str, net: str, prot: list[dict]) -> None:
         for clamp in prot:
@@ -502,8 +619,8 @@ class _Report:
 
     def take_property_waivers(self, ref: str, comp: dict) -> None:
         found, bad = parse_waiver_property(_prop(comp, WAIVER_PROPERTY) or "")
-        self.malformed += [{"ref": ref, "entry": b,
-                            "detail": "expected `pins=reason`"} for b in bad]
+        want = "waives nothing: expected `pins=reason | by name`"
+        self.malformed += [{"ref": ref, "entry": b, "detail": want} for b in bad]
         for key, why in found.items():
             self.ledger.setdefault(
                 f"{ref}.{key}", [why, f"`{WAIVER_PROPERTY}` property", False])
@@ -516,7 +633,8 @@ class _Report:
         where = {"ref": ref, "pin": pin, "name": name, "net": net}
         if klass in ("ground", "shield", "unconnected"):
             return {**row, "status": "not_required"}
-        prot = w.protection_for(net, klass, ref)
+        prot, dead = w.protection_for(net, klass, ref)
+        self.take_dead_clamps(w, f"{ref}.{pin}", net, dead)
         if prot:
             self.take_ratings(w, f"{ref}.{pin}", net, prot)
             return {**row, "status": "protected", "protection": prot}
@@ -527,17 +645,20 @@ class _Report:
         keys = [f"{ref}.{pin}", f"{ref}.{name}", f"{ref}.*", f"net:{net}"]
         key = next((k for k in keys if k in self.ledger), None)
         if key:
-            reason, source, _ = self.ledger[key]
+            said, source, _ = self.ledger[key]
             self.ledger[key][2] = True
-            self.waived.append({**where, "class": klass, "reason": reason,
+            self.waived.append({**where, "class": klass, **said,
                                 "source": source, "key": key})
-            return {**row, "status": "waived", "waiver": reason}
+            return {**row, "status": "waived", "waiver": said}
         want = ("TVS / ESD array / clamp" if klass == "signal"
                 else "TVS or series fuse")
         detail = (f"{ref} pin {pin}{f' ({name})' if name else ''} on net "
                   f"{net!r}: no {want} within {w.max_hops} series hop(s)")
         if victims:
             detail += f"; reaches {', '.join(victims)}"
+        for clamp in dead:
+            detail += "; " + _return_detail(
+                clamp, w.g.components[clamp].get("value"), net, w.returns[clamp])
         self.unprotected.append({
             **where, "class": klass,
             "severity": "error" if klass == "signal" else "warning",
@@ -551,10 +672,7 @@ def _bad_arguments(ext: set, intl: set, waivers: dict, max_series_hops) -> str |
         return f"declared both external and internal: {both}"
     if not 0 <= int(max_series_hops) <= MAX_SERIES_HOPS_LIMIT:
         return f"max_series_hops must be 0..{MAX_SERIES_HOPS_LIMIT}"
-    empty = sorted(k for k, v in waivers.items() if not str(v or "").strip())
-    if empty:
-        return f"a waiver needs a reason; none given for {empty}"
-    return None
+    return waiver_error(waivers)
 
 
 def check_connector_protection(
@@ -562,17 +680,17 @@ def check_connector_protection(
     *,
     external: Iterable[str] | None = None,
     internal: Iterable[str] | None = None,
-    waivers: dict[str, str] | None = None,
+    waivers: dict[str, dict] | None = None,
     max_series_hops: int = DEFAULT_MAX_SERIES_HOPS,
 ) -> dict:
     """Run the check over ``graph``. See the module docstring for the rules.
 
     ``waivers`` maps ``"J1.A5"`` (pin number or pin name), ``"J1.*"`` or
-    ``"net:USB_CC1"`` to a non-empty reason. Part-level waivers come from the
+    ``"net:USB_CC1"`` to ``{"by": who, "reason": why}``. Part-level waivers come from the
     connector's ``ESD_Waiver`` property (:func:`parse_waiver_property`).
     """
     ext, intl = set(external or ()), set(internal or ())
-    waivers = dict(waivers or {})
+    waivers = waivers or {}
     error = _bad_arguments(ext, intl, waivers, max_series_hops)
     if error:
         return {"ok": False, "error": error}
@@ -606,20 +724,21 @@ def check_connector_protection(
             rep.judge(w, ref, pin, _pin_name(names.get(pin), pin), net)
             for pin, net in pins]})
 
-    unused = [{"key": k, "reason": v[0], "source": v[1],
+    unused = [{"key": k, **v[0], "source": v[1],
                "detail": "matched no unprotected pin (protected already, "
                          "nothing to protect, or no such pin / net)"}
               for k, v in sorted(rep.ledger.items()) if not v[2]]
     protection_parts = [
         {"ref": ref, "value": graph.components[ref].get("value"),
          "kind": kind, "recognised_by": by,
-         "shunts": w.shunts[ref] if kind != "fuse" else None,
+         "shunts": w.returns[ref]["return"] == "ground" if kind != "fuse" else None,
+         "return": w.returns[ref]["return"] if kind != "fuse" else None,
          "dnp": _is_dnp(graph.components[ref]),
          "nets": sorted({n for _, n in w.pins.get(ref, ())})}
         for ref, (kind, by) in sorted(w.prot.items(),
                                       key=lambda kv: _pin_sort(kv[0]))]
-    ratings = list(rep.ratings.values())
-    findings = [f["severity"] for f in (*rep.unprotected, *ratings)]
+    ratings, returns = list(rep.ratings.values()), list(rep.returns.values())
+    findings = [f["severity"] for f in (*rep.unprotected, *ratings, *returns)]
     return {
         "ok": True,
         "error_count": findings.count("error"),
@@ -634,6 +753,7 @@ def check_connector_protection(
                              "fuse", "common-mode choke"],
                  "never_enters": ["ground", "power rail (from a signal pin)"]},
         "unprotected": rep.unprotected,
+        "clamp_returns": returns,
         "clamp_ratings": ratings,
         "waived": rep.waived,
         "no_victim": rep.no_victim,

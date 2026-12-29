@@ -440,7 +440,11 @@ def test_stackup_source_is_a_record_of_a_named_stackup():
     ({"layers": 4, "fab_profile": "jlcpcb_4layer", "target_thickness_mm": 1.2},
      "caller", None),
     ({"layers": 4, "fab_profile": "jlcpcb_4layer", "controlled_impedance": True,
+      "impedance_solve": "height",
       "impedance_targets": [{"net": "RF", "z0": 50, "width_mm": 0.2}]}, "caller", None),
+    # #831: the default solve leaves the profile's own stackup, which nobody chose
+    ({"layers": 4, "fab_profile": "jlcpcb_4layer", "controlled_impedance": True,
+      "impedance_targets": [{"net": "RF", "z0": 50, "width_mm": 0.2}]}, "default", None),
 ])
 def test_the_build_says_who_chose_and_records_it_only_when_somebody_did(
         tmp_path, board, source, names):
@@ -492,7 +496,8 @@ def _cli():
 
 def _bundle(tmp: Path, name: str, **board) -> tuple[dict, dict, Path]:
     built = _call("build_project", {"spec": _small(**board),
-                                    "out_dir": str(tmp / "proj"), "project_name": name})
+                                    "out_dir": str(tmp / "proj"), "project_name": name,
+                                    "sheet_layout": "search"})   # #366: the spec's net names
     res = _call("export_fab_package", {
         "project": str(tmp / "proj" / f"{name}.kicad_pro"),
         "out_dir": str(tmp / "fab"), "include_3d": False})
@@ -555,7 +560,8 @@ def test_bundle_without_a_controlled_net_gains_only_the_source(tmp_path):
         "determined", "status", "name", "fab", "fab_name", "determined_by", "fab_profile",
         "pcb", "select_at_order", "fab_default", "notes", "compared_with", "copper_layers",
         "board_thickness_mm", "board_layers", "catalog", "detail", "impedance",
-        "order_note", "warnings"}
+        "order_note", "warnings",
+        "catalog_age"}                          # #748
     note = (tmp / "fab" / NOTE).read_text()
     assert "Impedance table" not in note
     added = [ln for ln in note.splitlines() if ln.startswith("Stackup chosen by: default")]

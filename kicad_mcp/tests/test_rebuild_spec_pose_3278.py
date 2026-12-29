@@ -102,12 +102,13 @@ def test_a_rebuild_after_a_spec_pose_change_is_the_new_specs_sheet(tmp_path, cha
     per_ref, changed = _CHANGES[change]
     spec = _with(**per_ref)
     fresh = tmp_path / "fresh"
-    build_project(spec, fresh, project_name="p")
+    build_project(spec, fresh, project_name="p", sheet_layout="search")
 
     out = tmp_path / "rebuild"
-    first = build_project(_NE555, out, project_name="p")
+    first = build_project(_NE555, out, project_name="p", sheet_layout="search")
     assert "lock_yielded_to_spec" not in first
-    second = build_project(spec, out, project_name="p")      # refused before SR-3278
+    # refused before SR-3278
+    second = build_project(spec, out, project_name="p", sheet_layout="search")
 
     assert second["netlist_partition"]["ok"] is True, second["netlist_partition"]
     assert second["lock_yielded_to_spec"]["changed"] == changed
@@ -116,7 +117,7 @@ def test_a_rebuild_after_a_spec_pose_change_is_the_new_specs_sheet(tmp_path, cha
     assert (out / "p.kicad_sch").read_bytes() == (fresh / "p.kicad_sch").read_bytes()
 
     # and the lock now records the new spec pose, so a third build holds the sheet
-    third = build_project(spec, out, project_name="p")
+    third = build_project(spec, out, project_name="p", sheet_layout="search")
     assert "lock_yielded_to_spec" not in third
     assert (out / "p.kicad_sch").read_bytes() == (fresh / "p.kicad_sch").read_bytes()
 
@@ -125,12 +126,12 @@ def test_a_rebuild_after_a_spec_pose_change_is_the_new_specs_sheet(tmp_path, cha
 def test_a_hand_edit_still_wins_over_an_unchanged_spec(tmp_path):
     """The other direction: the spec is the same, R2 was moved in the file, and the
     rebuild leaves it where the hand put it."""
-    build_project(_NE555, tmp_path, project_name="p")
+    build_project(_NE555, tmp_path, project_name="p", sheet_layout="search")
     sch = tmp_path / "p.kicad_sch"
     before = _positions(sch)
     hand = _move_in_file(sch, "R2", -25.4, 0.0)
 
-    second = build_project(_NE555, tmp_path, project_name="p")
+    second = build_project(_NE555, tmp_path, project_name="p", sheet_layout="search")
 
     assert "lock_yielded_to_spec" not in second
     after = _positions(sch)
@@ -144,11 +145,12 @@ def test_a_hand_edit_still_wins_over_an_unchanged_spec(tmp_path):
 def test_a_hand_edit_survives_another_parts_spec_pose_change(tmp_path):
     """Both at once: R2 moved by hand, U1 rotated in the spec. U1 takes the spec's
     rotation, R2 stays where the hand put it, the rest is solved again."""
-    build_project(_NE555, tmp_path, project_name="p")
+    build_project(_NE555, tmp_path, project_name="p", sheet_layout="search")
     sch = tmp_path / "p.kicad_sch"
     hand = _move_in_file(sch, "R2", -25.4, 0.0)
 
-    second = build_project(_with(U1={"rotation_deg": 90}), tmp_path, project_name="p")
+    second = build_project(_with(U1={"rotation_deg": 90}), tmp_path, project_name="p",
+                           sheet_layout="search")
 
     report = second["lock_yielded_to_spec"]
     assert report["changed"] == ["U1"]

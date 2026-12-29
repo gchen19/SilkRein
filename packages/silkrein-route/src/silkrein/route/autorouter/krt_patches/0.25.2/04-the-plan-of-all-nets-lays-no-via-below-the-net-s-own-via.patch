@@ -1,0 +1,187 @@
+The plan of all nets lays no via below the net's own via rule
+
+A .kicad_dru rule on a net's via diameter, hole or ring did not reach the plan:
+it laid the run's via, and for a pad shut in a smaller one. The width minimum at
+necks, which this patch also held up to 0.25.1, is KRT's own since 0.25.2.
+
+---
+diff --git a/py_router/plan_together.py b/py_router/plan_together.py
+index 85686a4fe74183a9f3e1d19f69f3849f780c8389..88fb74570feb6d6e94d4c7f25ddc872a7e6ee9f8 100644
+--- a/py_router/plan_together.py
++++ b/py_router/plan_together.py
+@@ -1470,6 +1470,8 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+ 
+     no_small = {nid for nid in want | tapn if small is not None and (
+         config.rule_floors(nid) or {}).get('via_diameter', 0.0) > small[0] + 1e-9}
++    if small is not None:
++        no_small |= {nid for nid in want | tapn if _ruled_above(config, nid, small[0], small[2])}
+     boxed_in = set()      # (nets a leg of which found no way while their own SMD pads were closed to their vias)
+ 
+     def siblings(s):
+@@ -3224,6 +3226,13 @@ def _held_wide(config, nid):
+             or hasattr(config, 'custom_track_min') and (config.custom_track_min(nid)[0] or 0.0) > config.track_width + 1e-9)
+ 
+ 
++def _ruled_above(config, nid, size, drill):
++    """whether a custom rule of the board (its .kicad_dru) holds the net's vias above one of `size` and `drill`: its diameter,
++    its hole or the ring round it (DesignRules.via_floors: under every --escalation, and net by net)"""
++    got = config.rules.via_floors(nid) if hasattr(config.rules, 'via_floors') else {}
++    return any(got.get(k, 0.0) > v + 1e-9 for k, v in (('via_diameter', size), ('via_drill', drill), ('annular', (size - drill) / 2.0)))
++
++
+ def plannable_ids(pcb_data, config, nids, net_clearances):
+     """THE NETS OF `nids` THE PLAN CAN ROUTE, in their order. A net with a plane is planned pad by pad (`taps`); a net with a
+     clearance of its own above the run's, or a width held along its whole route -- an impedance's, a rule's of the board
+@@ -3240,6 +3249,8 @@ def plannable_ids(pcb_data, config, nids, net_clearances):
+         return []
+ 
+     def ruled_via(nid):
++        if _ruled_above(config, nid, config.via_size, config.via_drill):
++            return True
+         got = config.rule_floors(nid) or {}
+         return any(got.get('rule_' + k, 0.0) > v + 1e-9 for k, v in (('via_diameter', config.via_size), ('via_drill', config.via_drill)))
+     ids = [nid for nid in nids
+@@ -3282,9 +3293,10 @@ def plan_run(pcb_data, config, net_ids, net_clearances=None, tap_ids=(), progres
+     if cap:
+         ids = [nid for nid in ids if len(pcb_data.nets[nid].pads) <= cap]
+     # (a supply pad's tap is laid at the run's track: a net a custom rule holds above it is the router's, which
+-    # taps it at its own width)
++    # taps it at its own width; and one whose via a rule holds above the run's, at its own via)
+     held = {n for n in tap_ids if hasattr(config, 'custom_track_min')
+             and (config.custom_track_min(n)[0] or 0.0) > config.track_width + 1e-9}
++    held |= {n for n in tap_ids if _ruled_above(config, n, config.via_size, config.via_drill)}
+     taps = tap_nets(pcb_data, [n for n in tap_ids if n not in ids and n not in held], pieces=True) if env_knobs.PLAN_TAPS else {}
+     for nid in _kept_apart(pcb_data, config, ids + sorted(taps)) & set(taps):
+         del taps[nid]
+diff --git a/tests/test_plan_via_rule_floor.py b/tests/test_plan_via_rule_floor.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c737b8b89739b325f9487f2eac5c42ccccabc164
+--- /dev/null
++++ b/tests/test_plan_via_rule_floor.py
+@@ -0,0 +1,126 @@
++#!/usr/bin/env python3
++"""A planned via never goes below its net's own via rule (py_router/plan_together.py: _ruled_above).
++
++  python3 tests/test_plan_via_rule_floor.py
++
++The rules of a `.kicad_dru` that name a net hold its vias: the diameter, the hole, the ring. The plan asked for the diameter
++alone, and under one --escalation policy only, so
++* a net shut in where the run's via has no room took the fab floor's via under a rule that forbids it, a supply pad's too;
++* a net whose rule is above the run's via was planned at the run's (the ring under every policy, the rest under
++  ``--escalation board``), a supply pad's under every one.
++Such a net is the router's search's, which on each board here holds the rule or leaves the net open. With no rule the plan
++still takes the small via.
++
++The boards: net S from a pad of 0.3 mm on the front, shut in by another net's pads, to one on the back; or net GND, poured on
++an inner layer, with one of its pads there. The run's via is 0.6/0.3, the fab floor's 0.25/0.15. The shipped vias are measured
++against the rule, and the board is graded by KiCad where it is installed.
++"""
++import json
++import os
++import shutil
++import subprocess
++import sys
++import tempfile
++import uuid
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++sys.path[:0] = [os.path.join(ROOT, 'py_router'), os.path.join(ROOT, 'tests')]
++from kicad_oracle import find_kicad_cli                                  # noqa: E402
++from kicad_parser import parse_kicad_pcb                                 # noqa: E402
++from run_utils import tool                                               # noqa: E402
++
++BAD, N = [], [0]
++CLEAR = 0.1
++KINDS = {'via_diameter': lambda v: v.size, 'hole_size': lambda v: v.drill, 'annular_width': lambda v: (v.size - v.drill) / 2}
++
++
++def check(what, ok, detail=''):
++    N[0] += 1
++    if not ok:
++        BAD.append(what)
++    print(('ok   ' if ok else 'FAIL ') + what + (f' -- {detail}' if detail else ''))
++
++
++def board(path, net, room, rule):
++    """`net`'s pad at (100, 100) with `room` mm from its middle to the copper of net /O on each side; `rule`: (kind, mm) or None"""
++    U = lambda: str(uuid.uuid4())                                        # noqa: E731
++    nid = {'S': 1, 'T': 2, '/O': 3, 'GND': 4}
++    k, long = room + 0.15, 2 * room + 0.6
++    parts = [('T1', 90, 90, .5, .5, 'T', 'F.Cu'), ('T2', 95, 90, .5, .5, 'T', 'F.Cu'), ('P1', 100, 100, .3, .3, net, 'F.Cu'),
++             ('O1', 100, 100 - k, long, .3, '/O', 'F.Cu'), ('O2', 100, 100 + k, long, .3, '/O', 'F.Cu'),
++             ('O3', 100 - k, 100, .3, long, '/O', 'F.Cu'), ('O4', 100 + k, 100, .3, long, '/O', 'F.Cu')]
++    parts += ([('P2', 90, 100, .5, .5, 'S', 'B.Cu')] if net == 'S' else
++              [('P2', 110, 95, .6, .6, 'GND', 'F.Cu'), ('S1', 90, 100, .5, .5, 'S', 'F.Cu'), ('S2', 95, 105, .5, .5, 'S', 'F.Cu')])
++    inner = '' if net == 'S' else '(4 "In1.Cu" signal) (6 "In2.Cu" signal) '
++    t = ('(kicad_pcb (version 20241229) (generator "pcbnew") (generator_version "9.0") (general (thickness 1.6)) (paper "A4")\n'
++         f'(layers (0 "F.Cu" signal) {inner}(2 "B.Cu" signal) (1 "F.Mask" user) (3 "B.Mask" user) (5 "F.SilkS" user) (25 "Edge.Cuts" user))\n'
++         '(setup (pad_to_mask_clearance 0)) (net 0 "") ' + ' '.join(f'(net {i} "{n}")' for n, i in nid.items()) + '\n')
++    for ref, x, y, sx, sy, n, L in parts:
++        t += (f'(footprint "t:P" (layer "{L}") (uuid "{U()}") (at {x} {y:g}) (property "Reference" "{ref}" (at 0 0) (layer "F.SilkS") (hide yes) (uuid "{U()}"))\n'
++              f'  (pad "1" smd rect (at 0 0) (size {sx:g} {sy:g}) (layers "{L}") (net {nid[n]} "{n}") (uuid "{U()}")))\n')
++    if net == 'GND':
++        t += (f'(zone (net 4) (net_name "GND") (layer "In1.Cu") (uuid "{U()}") (hatch edge 0.5) (connect_pads (clearance {CLEAR})) (min_thickness 0.1)\n'
++              '  (fill yes (thermal_gap 0.2) (thermal_bridge_width 0.2)) (polygon (pts (xy 81 86) (xy 119 86) (xy 119 114) (xy 81 114))))\n')
++    t += f'(gr_rect (start 80 85) (end 120 115) (stroke (width 0.05) (type solid)) (fill no) (layer "Edge.Cuts") (uuid "{U()}"))\n)\n'
++    with open(path, 'w', encoding='utf-8') as f:
++        f.write(t)
++    stem = path[:-len('.kicad_pcb')]
++    with open(stem + '.kicad_pro', 'w', encoding='utf-8') as f:
++        json.dump({'board': {'design_settings': {'rules': dict(min_clearance=CLEAR, min_track_width=0.1, min_hole_clearance=0.1, min_hole_to_hole=0.2,
++                                                               min_copper_edge_clearance=0.2, min_via_diameter=0.25, min_through_hole_diameter=0.15,
++                                                               min_via_annular_width=0.05)}},
++                   'net_settings': {'classes': [dict(name='Default', track_width=0.15, clearance=CLEAR, via_diameter=0.6, via_drill=0.3)]}}, f)
++    if rule:
++        with open(stem + '.kicad_dru', 'w', encoding='utf-8') as f:
++            f.write(f'(version 1)\n(rule "own" (condition "A.NetName == \'{net}\'") (constraint {rule[0]} (min {rule[1]}mm)))\n')
++
++
++def routed(net, room, rule, flags=()):
++    """(the vias of `net` on the board shipped, how many of them break `rule`, the kinds of via error KiCad names or None)"""
++    with tempfile.TemporaryDirectory() as td:
++        src, out = os.path.join(td, 'in.kicad_pcb'), os.path.join(td, 'out.kicad_pcb')
++        board(src, net, room, rule)
++        env = {k: v for k, v in os.environ.items() if not k.startswith('KICAD_PLAN')}
++        r = subprocess.run([sys.executable, '-X', 'utf8', tool('route.py'), src, out, '--nets', 'S', 'T', *(['GND'] if net == 'GND' else []), *flags],
++                           capture_output=True, text=True, encoding='utf-8', env=env)
++        if not os.path.exists(out):
++            raise SystemExit(f'BROKEN TEST: route.py wrote no board (exit {r.returncode}): {(r.stdout + r.stderr)[-800:]}')
++        p = parse_kicad_pcb(out)
++        i = next(k for k, n in p.nets.items() if n.name == net)
++        vias = [v for v in p.vias if v.net_id == i]
++        kicad, cli = None, find_kicad_cli()
++        if cli:
++            for ext in ('.kicad_pro', '.kicad_dru'):                     # (graded by the rules the run was given)
++                if os.path.exists(src[:-len('.kicad_pcb')] + ext):
++                    shutil.copyfile(src[:-len('.kicad_pcb')] + ext, out[:-len('.kicad_pcb')] + ext)
++            js = os.path.join(td, 'drc.json')
++            subprocess.run([cli, 'pcb', 'drc', '--refill-zones', '--severity-error', '--format', 'json', '-o', js, out], capture_output=True, text=True)
++            with open(js, encoding='utf-8') as f:
++                kicad = sorted({v['type'] for v in json.load(f)['violations']} & {'via_diameter', 'drill_out_of_range', 'annular_width'})
++    low = [v for v in vias if rule and KINDS[rule[0]](v) < rule[1] - 1e-6]
++    return sorted({(v.size, v.drill) for v in vias}), len(low), kicad
++
++
++def main():
++    board_ = ('--escalation', 'board')
++    for net in ('S', 'GND'):
++        vias, _low, kicad = routed(net, .32, None)
++        check(f'1. {net}, no rule: the plan\'s small via', (.25, .15) in vias and not kicad, f'{vias}, KiCad {kicad}')
++    # (what: room, rule, flags, KiCad grades the whole of it: the hole's via is the router's later, which may miss the board's own ring)
++    for what, net, room, rule, flags, graded in (
++            ('2. shut in, a rule on the diameter', 'S', .32, ('via_diameter', .5), (), True),
++            ('2. ...with room for the rule\'s', 'S', .38, ('via_diameter', .5), (), True),
++            ('2. ...on the hole', 'S', .32, ('hole_size', .25), (), False),
++            ('2. ...on the ring', 'S', .32, ('annular_width', .14), (), True),
++            ('2. ...a supply pad, on the diameter', 'GND', .32, ('via_diameter', .5), (), True),
++            ('3. above the run\'s via, on the diameter', 'S', 2.0, ('via_diameter', .7), board_, True),
++            ('3. ...on the ring', 'S', 2.0, ('annular_width', .2), (), True),
++            ('3. ...a supply pad, on the ring', 'GND', .42, ('annular_width', .2), (), True)):
++        vias, low, kicad = routed(net, room, rule, flags)
++        check(f'{what}: no via of {net} below it', low == 0 and not (graded and kicad), f'{rule}, {vias}, {low} below, KiCad {kicad}')
++    print(f'\n{N[0] - len(BAD)}/{N[0]} checks passed' + (' -- FAILED: ' + '; '.join(BAD) if BAD else ''))
++    return 1 if BAD else 0
++
++
++if __name__ == '__main__':
++    sys.exit(main())

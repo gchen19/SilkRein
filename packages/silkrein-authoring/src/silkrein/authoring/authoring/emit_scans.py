@@ -6,10 +6,15 @@ Split out of ``authoring/__init__.py`` in SR-604 — moved verbatim.
 
 SR-707 adds :func:`resolve_strict_defaults` — the per-ENGINE default table for
 those four flags. See its docstring for the measured basis.
+
+A sheet a scan could not read is noted (:mod:`.unread_sheets`), never counted as clean:
+the build result lists it under ``scans_unchecked``, and a ``strict_*`` gate that is on
+refuses the build when the sheet is one the build wrote.
 """
-import contextlib
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+from silkrein.authoring.authoring.unread_sheets import UnreadSheets
 
 # Phase 16 Thread C, slice 5 — opt-in post-route return-path stitch via. Not a
 # build_pcb path (build_pcb emits unrouted boards); a standalone callable.
@@ -46,12 +51,16 @@ class EmitBlockRefusal(ValueError):
         self.items = list(items)
         self.files: dict = {}
         self.work_bound: dict | None = None       # SR-3114: filled in by ``build_project``
+        #: #768: of a budgeted build (``build_budget.naming_files_left`` sets it)
+        self.build_budget: dict | None = None
 
     def as_result(self) -> dict:
+        budget = getattr(self, "build_budget", None)     # a subclass may skip ``__init__``
         return {"ok": False, "refused": True, "gate": self.gate, "stage": self.stage,
                 "error": str(self), "violation_count": len(self.items),
                 self.stage: self.items, "files": dict(self.files),
-                **({"work_bound": self.work_bound} if self.work_bound else {})}
+                **({"work_bound": self.work_bound} if self.work_bound else {}),
+                **({"build_budget": budget} if budget else {})}
 
 
 def _scan_lethal_wire_on_pin(out: Path, strict_wire_on_pin: bool) -> list:
@@ -69,10 +78,12 @@ def _scan_lethal_wire_on_pin(out: Path, strict_wire_on_pin: bool) -> list:
     from silkrein.schematic.authoring.sch.boundary_score import ViolationKind as _VK
     from silkrein.schematic.authoring.sch.boundary_score import score_schematic as _score_eb
     wop: list = []
-    for shf in sorted(out.glob("*.kicad_sch")):
+    unread = UnreadSheets("lethal_wire_on_pin")
+    for shf in unread.sheets(out):
         try:
             sc = _score_eb(shf, detect_wire_over_pin_stub=True)
-        except Exception:
+        except Exception as exc:
+            unread.note(shf, exc)
             continue
         for v in sc.lethal:
             if v.kind == _VK.WIRE_OVER_PIN_STUB:
@@ -84,6 +95,7 @@ def _scan_lethal_wire_on_pin(out: Path, strict_wire_on_pin: bool) -> list:
             f"violation(s) in the emitted schematic — refusing "
             f"(strict_wire_on_pin=True). First: {wop[0]['description']}",
             gate="strict_wire_on_pin", stage="lethal_wire_on_pin", items=wop)
+    unread.refuse(strict_wire_on_pin, "strict_wire_on_pin")
     return wop
 
 
@@ -115,10 +127,12 @@ def _scan_visual_shorts(out: Path, strict_visual_short: bool, floor: int = 0) ->
     )
     overlay = crossing = 0
     items: list = []
-    for shf in sorted(out.glob("*.kicad_sch")):
+    unread = UnreadSheets("lethal_visual_short")
+    for shf in unread.sheets(out):
         try:
             sc = _score_eb(shf, detect_net_merge=True, detect_overlay_short=True)
-        except Exception:
+        except Exception as exc:
+            unread.note(shf, exc)
             continue
         o, c = visual_short_counts(sc)
         overlay += o
@@ -135,6 +149,7 @@ def _scan_visual_shorts(out: Path, strict_visual_short: bool, floor: int = 0) ->
             f"build_project: {total} LETHAL visual-short(s) in the emitted schematic "
             f"(overlay={overlay}, crossing={crossing}, floor={floor}) — refusing "
             f"(strict_visual_short=True). First: {items[0]['description']}")
+    unread.refuse(strict_visual_short, "strict_visual_short")
     return {"overlay": overlay, "crossing": crossing, "total": total, "items": items}
 
 
@@ -160,10 +175,12 @@ def _scan_lethal_other(out: Path) -> dict:
     reported = {*VISUAL_SHORT_KINDS, _VK.NET_MERGE, _VK.WIRE_THROUGH_BODY,
                 _VK.WIRE_OVER_PIN_STUB}
     items: list = []
-    for shf in sorted(out.glob("*.kicad_sch")):
+    unread = UnreadSheets("lethal_other")
+    for shf in unread.sheets(out):
         try:
             sc = _score_eb(shf, detect_net_merge=True, detect_overlay_short=True)
-        except Exception:
+        except Exception as exc:
+            unread.note(shf, exc)
             continue
         items.extend({"sheet": shf.name, "violation": v.kind.value,
                       "description": v.description, "location": v.location}
@@ -188,10 +205,12 @@ def _scan_wires_across_flags(out: Path) -> dict:
     from silkrein.schematic.authoring.sch.obstacle_pool_parser import build_pool_from_sch
     from silkrein.schematic.authoring.sch.wire_across_flag import crossed_nets
     items: list = []
-    for shf in sorted(out.glob("*.kicad_sch")):
+    unread = UnreadSheets("wire_across_flags")
+    for shf in unread.sheets(out):
         try:
             crossed = crossed_nets(build_pool_from_sch(shf))
-        except Exception:
+        except Exception as exc:
+            unread.note(shf, exc)
             continue
         items.extend({"sheet": shf.name, "net": net, "over": over,
                       "different_net": bool(over) and over != net}
@@ -239,10 +258,12 @@ def _scan_net_merge(out: Path, strict_net_merge: bool) -> dict:
     )
     from silkrein.schematic.authoring.sch.offwire_merge import _detect_offwire_label_merge
     items: list = []
-    for shf in sorted(out.glob("*.kicad_sch")):
+    unread = UnreadSheets("lethal_net_merge")
+    for shf in unread.sheets(out):
         try:
             sc = _score_eb(shf, detect_net_merge=True)
-        except Exception:
+        except Exception as exc:
+            unread.note(shf, exc)
             continue
         for v in sc.lethal:
             if v.kind == _VK.NET_MERGE:
@@ -251,10 +272,14 @@ def _scan_net_merge(out: Path, strict_net_merge: bool) -> dict:
                               "location": v.location})
         # SR-1821: labels stacked on a point no wire ends at (two coincident
         # foreign pin tips) — invisible to the wire-component detector above.
-        with contextlib.suppress(Exception):   # an unparseable sheet: as above
-            items.extend({"sheet": shf.name, "violation": v.kind.value,
-                          "description": v.description, "location": v.location}
-                         for v in _detect_offwire_label_merge(_build_pool(shf)))
+        try:
+            offwire = _detect_offwire_label_merge(_build_pool(shf))
+        except Exception as exc:
+            unread.note(shf, exc)
+            continue
+        items.extend({"sheet": shf.name, "violation": v.kind.value,
+                      "description": v.description, "location": v.location}
+                     for v in offwire)
     if items and strict_net_merge:
         from silkrein.authoring.authoring.sch_refusals import geometric_merge_error
         raise geometric_merge_error(
@@ -262,6 +287,7 @@ def _scan_net_merge(out: Path, strict_net_merge: bool) -> dict:
             f"schematic — two declared nets bonded onto one wire component, so "
             f"the netlist silently drops one of them. Refusing "
             f"(strict_net_merge=True). First: {items[0]['description']}", items)
+    unread.refuse(strict_net_merge, "strict_net_merge")
     return {"total": len(items), "items": items}
 
 
@@ -383,8 +409,11 @@ def _scan_lethal_wire_on_body(
     )
     wtb = won = cross = 0
     items: list = []
-    for shf in sorted(out.glob("*.kicad_sch")):
+    unread = UnreadSheets("lethal_wire_on_body")
+    for shf in unread.sheets(out):
         r = faithful_lethal_wire_counts(shf)
+        for exc in r.get("unread", ()):
+            unread.note(shf, exc)
         wtb += r["wire_through_body"]
         won += r["wire_on_body"]
         cross += r["cross"]
@@ -398,6 +427,7 @@ def _scan_lethal_wire_on_body(
             f"the emitted schematic (wire_through_body={wtb}, wire_on_body={won}, "
             f"cross={cross}, floor={floor}) — refusing (strict_wire_on_body=True). "
             f"First: {first}")
+    unread.refuse(strict_wire_on_body, "strict_wire_on_body")
     return {"wire_through_body": wtb, "wire_on_body": won, "cross": cross,
             "total": total, "items": items}
 
@@ -522,10 +552,12 @@ def _scan_stacked_symbols(out: Path) -> dict:
     sheet. Report-only (a warning plus the result's ``stacked_symbols`` field),
     never refuses. Returns ``{"total": groups, "items": [{sheet, at, refs}]}``."""
     items: list = []
-    for shf in sorted(out.glob("*.kicad_sch")):
+    unread = UnreadSheets("stacked_symbols")
+    for shf in unread.sheets(out):
         try:
             groups = stacked_symbols_in_sheet(shf)
-        except Exception:
+        except Exception as exc:
+            unread.note(shf, exc)
             continue
         items.extend({"sheet": shf.name, **g} for g in groups)
     return {"total": len(items), "items": items}

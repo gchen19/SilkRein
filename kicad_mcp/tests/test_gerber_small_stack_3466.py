@@ -41,7 +41,8 @@ def ifa_bundle(tmp_path_factory):
     pcb = _emit(tmp, "ifa", _result())
     d = tmp / "gerbers"
     cli = KiCadCli()
-    assert cli.export_gerbers(pcb, d, check_zones=True).ok
+    # every declared layer, as a bundle from before #708 (or another tool) has them
+    assert cli.export_gerbers(pcb, d, check_zones=True, extra_layers=["all"]).ok
     assert cli.export_drill(pcb, d).ok
     return pcb, d
 
@@ -143,3 +144,17 @@ def test_a_normal_stack_keeps_gerbonaras_map():
     stack = gi._open_stack(SOLAR_GERBER)
     assert getattr(stack, "silkrein_layer_map", None) is None
     assert gi._layer_map_notes(stack) == []
+
+
+@needs_cli
+def test_the_default_layer_list_opens_too(ifa_bundle, tmp_path):
+    """The fab layers alone (#708) are an even smaller stack: same layers read."""
+    from kicad_mcp.cli import KiCadCli
+    pcb, _ = ifa_bundle
+    cli = KiCadCli()
+    assert cli.export_gerbers(pcb, tmp_path).ok
+    assert cli.export_drill(pcb, tmp_path).ok
+    res = gi.inspect_gerbers(tmp_path).to_dict()
+    assert res["ok"], res["errors"]
+    assert {li["name"] for li in res["layers"]} == {"F.Cu", "B.Cu", "Edge.Cuts"}
+    assert not any("skipped" in w for w in res["warnings"])

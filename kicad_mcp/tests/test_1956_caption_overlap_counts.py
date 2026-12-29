@@ -235,8 +235,8 @@ def test_the_pass_records_the_caption_pair_on_a_real_build():
 
     from kicad_mcp.authoring.sch_gd.diagnostics import Diagnostics
     from kicad_mcp.authoring.sch_gd.glue import _run_once
-    spec = json.loads((Path(__file__).parent / "datasets" / "hand_authored_references"
-                       / "dual_ldo_power_tree" / "spec.json").read_text())
+    spec = json.loads((Path(__file__).parent / "datasets" / "strip_symbols_366"
+                       / "dual_ldo_power_tree.spec.json").read_text())
     diag = Diagnostics()
     _run_once(spec, cap_caption_decrowd=True, diag=diag)
     nudged = [r for r in diag.records

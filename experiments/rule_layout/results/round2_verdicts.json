@@ -1,0 +1,2415 @@
+{
+ "pairs": {
+  "opus|text_v_ship|bq25622_charger": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "The layout and wiring are the same, but sheet 2 puts each ref and value together beside its part. In sheet 1 values drift (1uF, 10uF, 10K, R1), so it is unclear which part they belong to.",
+    "1": "Same layout, but sheet 1 groups each ref and value beside its part; sheet 2 scatters them (R1 beside R2's body, 1uF near PMID wire, C5/C4 on wires)."
+   }
+  },
+  "opus|text_v_ship|qspi_flash_quad": {
+   "result": "tie",
+   "orders": [
+    "held/ship",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "placeholder",
+    "1": "Same wiring and the same QSPI_SS label overlap, but sheet 2 places refs and values together beside parts; sheet 1 splits U1/MCUQ and R1/10k and runs W25Q32 across the frame."
+   }
+  },
+  "opus|text_v_ship|regulator_with_fb_and_indicator": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "The circuit layout is the same. Sheet 2 keeps ref and value tight to each part and inside the frame, while in sheet 1 LDO_ADJ and the C3/C4 values cross the frame and D1/PGOOD is split either side of the diode.",
+    "1": "Same layout; sheet 1 keeps text close to its parts and inside the frame, while sheet 2 splits D1/PGOOD and has LDO_ADJ and C3/C4 values crossing the frame."
+   }
+  },
+  "opus|text_v_ship|tps56a37": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "The wiring is the same, but sheet 1 places ref and value together beside each part. In sheet 2 the 22uF of C4 sits on the SW wire, 3.3k crosses the frame, and R4/C6/C1 values drift.",
+    "1": "Same layout; sheet 2 keeps ref and value together beside each part, while sheet 1 scatters them, with 22uF on the SW wire and R4/100k and C6/10nF far from their parts."
+   }
+  },
+  "opus|text_v_ship|wheatstone_bridge": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "The bridge drawing is the same in both, but in sheet 2 each ref and value sit together beside the part. In sheet 1 they are scattered, with the Rw1 value on the opposite side and floating text.",
+    "1": "Wiring is identical, but sheet 1 keeps each ref and value together beside its part; sheet 2 spreads them out, with Rw1's value on the opposite side and J3's text drifting toward the bridge."
+   }
+  },
+  "opus|text_v_ship|opamp_difference": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "The wiring is identical, but sheet 2 groups each ref and value beside its part. In sheet 1 the R3 10k value lies on the wire, the R1 10k value lies on the resistor body, and R4 and Cvp text is scattered.",
+    "1": "Same wiring, but sheet 1's text is tidy; in sheet 2 R1's 10k sits on the resistor body, R3's 10k lies on a wire, and the R4 and Cvp values are ambiguous between parts."
+   }
+  },
+  "opus|text_v_ship|t_filter": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "The wiring is identical, but sheet 1 keeps L1, L2 and C1 text by their parts. In sheet 2 the L2 and C1 refs and values interleave in one cluster, so it is unclear which value belongs to which part.",
+    "1": "The circuit drawing is the same, but sheet 2 keeps refs and values beside their parts; in sheet 1 the L2 1uH text interleaves with C1 10nF, so values are easy to misread."
+   }
+  },
+  "opus|text_v_ship|led_bank4": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same placement and wiring, but in 2 each ref and value sits together beside its part. In 1 the text is scattered: D2 sits by D1's branch, GREEN runs into R3, and 470R/GREEN values are ambiguous.",
+    "1": "Same layout, but ref and value sit beside each part; in sheet 2 texts are scattered (GREEN runs into R3, D2 sits by D1, 470R is split from its ref), so LED and resistor ownership is ambiguous."
+   }
+  },
+  "opus|text_v_ship|mcu_quad_decoupling": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same wiring, but 2 keeps ref and value paired tightly beside each part and U1's name at its top. In 1 the text is spread out, with C1/C2 values dropped below the VDD wire and C4/C3 text touching leads.",
+    "1": "Same layout, but refs and values sit together beside each part; sheet 2 has the C1 and C2 values below the VDD wire, C3, C4 and Cbulk text against the leads, and widely split R1/R2 text."
+   }
+  },
+  "opus|text_v_ship|hysteresis_comparator": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same circuit drawing, but 1 has compact ref/value pairs next to the parts. In 2 the LM393 text straddles the output wire, R2's 100k sits on the ground lead, and Rf's 1M falls on the frame line.",
+    "1": "Identical wiring, but refs and values are paired beside parts; sheet 1 has R2's 100k on the ground wire, 1M on the frame line, and U1A/LM393 split either side of the output wire."
+   }
+  },
+  "opus|text_v_ship|opamp_summing": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same layout, but 1 keeps ref and value next to each part. In 2, 100nF lands in the title box, Rin2 sits across the summing wire, two 10k values stack ambiguously, and Rf/Rin3 text hits or leaves the frame.",
+    "1": "Same topology, but each resistor and capacitor has its ref and value adjacent; sheet 1 has two stacked 10k values between Rin2 and Rin3, 100nF above Rf, and Rf text on and outside the frame."
+   }
+  },
+  "opus|text_v_ship|lt8640": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same placement and wiring, but 2 pairs ref and value beside each part. In 1, 3.3uH, 47uF and VOUT pile up near L1/R1, C2/C3 values are ambiguous, and C8 text crosses the frame.",
+    "1": "Same label-heavy layout, but text is grouped with parts; in sheet 2 3.3uH, VOUT and 47uF collide near L1/R1, and C5, C6 and C2 texts are detached or on wires."
+   }
+  },
+  "opus|text_v_ship|max38641": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same wiring, but 2 has compact ref/value pairs beside the parts and U1's name just under the body. In 1 the C3 and C1 values float away, 2.2uH crowds VOUT, and U1/R2 text sits on or outside the frame.",
+    "1": "Same placement and wiring, but refs and values are grouped at their parts; sheet 2 has C3's 22uF above the SW wire, 2.2uH under the VOUT label, and U1 text on and outside the frame."
+   }
+  },
+  "opus|text_v_ship|tps61235": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same layout, but sheet 1 keeps ref and value together beside each part. Sheet 2 scatters them: 22uF and C2/C3/C4 are ambiguous, the IC name sits by pin 4, and text falls on wires and the frame.",
+    "1": "Placement is the same, but sheet 2 has consistent ref/value pairs by each part. Sheet 1 mixes up the C2/C3/C4 values, places 100k near C1 rather than R7, and separates U1 from its part number."
+   }
+  },
+  "opus|text_v_ship|mosfet_high_side_switch": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Identical drawing. Sheet 1 has compact ref/value pairs beside the parts, while sheet 2 spreads them and puts AO3401A down by the DRAIN label.",
+    "1": "The drawing is the same, but sheet 2 keeps names and values tight to each part, with Q1 and AO3401A together. Sheet 1 spreads them out, so AO3401A sits near the DRAIN label and away from Q1."
+   }
+  },
+  "opus|text_v_ship|transimpedance_amp": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same topology, but sheet 2 keeps ref and value together beside each part. Sheet 1 splits them across the symbols, with D1 by the wire, 1M close to Cf, and BPW34 and 100nF crossing the frame.",
+    "1": "The topology is the same, but sheet 1 has compact ref/value text clear of wires. Sheet 2 places D1 on the inverting-input wire, runs 100nF and BPW34 over or past the frame, and wedges 1M against Cf."
+   }
+  },
+  "opus|text_v_ship|instrumentation_amp": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same wiring, but sheet 1's text is paired and clear. Sheet 2 has 10k on the Rf1 body, 10k struck through by the R3 wire, and split refs and values around R1/R3/Rg.",
+    "1": "The layout is the same, but sheet 1 has Rf1's 10k over the resistor body, R3's 10k struck through by a wire, and scattered values. Sheet 2 places every label cleanly by its part."
+   }
+  },
+  "opus|text_v_ship|dual_ldo_power_tree": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same layout and the same VDD_3V3 overlap on the pins, but sheet 2 groups ref and value next to each part inside the frame. Sheet 1 scatters them across frame lines and wires.",
+    "1": "The layout is the same, but sheet 1 keeps ref and value together beside each part and inside the frames. Sheet 2 splits refs from values, runs text through the frame edges and puts 100nF on the C6 wire."
+   }
+  },
+  "opus|text_v_ship|signal_chain_3block": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same drawing, but sheet 1 keeps ref/value pairs together beside the parts and inside the frames. Sheet 2 has Cbulk/10uF/100nF touching wires and SENSOR, GAIN_AMP and Cgain crossing frame lines.",
+    "1": "Placement and wiring are the same, but sheet 2 groups ref and value next to each part and inside the frames. Sheet 1 has text crossing frame edges and values sitting on cap leads."
+   }
+  },
+  "opus|text_v_ship|mosfet_gate_drive": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same awkward layout in both, but sheet 1 has refs and values paired by the parts. Sheet 2 spreads them, with Cmcu/100nF and 330 on frame lines and 2N7002 away from Q1.",
+    "1": "The wiring is the same, but sheet 2 keeps ref and value beside each part. Sheet 1 has Cmcu and 100nF across the frame, 330 on the frame line, and LOAD_LED adrift from D1."
+   }
+  },
+  "opus|B_v_text|mosfet_gate_drive": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 1 reads left to right from GPIO through Rg to a real MOSFET symbol with the LED load stacked above. Sheet 2 draws Q1 as a 3-pin connector with long looping wires and the LED string split by labels.",
+    "1": "Sheet 2 uses a real MOSFET symbol with the 12V-Rs-LED-Q1 stack and GPIO to gate left to right; sheet 1 draws Q1 as a connector with a big gate loop and LOAD labels."
+   }
+  },
+  "opus|B_v_text|regulator_with_fb_and_indicator": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 1 is a classic regulator drawing: input caps left, output divider and caps right, common ground rail. Sheet 2 has an unnamed pin strip, an inverted looped feedback divider and output caps far below.",
+    "1": "Sheet 2 reads as an LDO, input caps left, output divider and caps right, on common rails with named pins; sheet 1 is a connector symbol with a looped divider and caps far away at the bottom."
+   }
+  },
+  "opus|B_v_text|transimpedance_amp": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 1 has V+ and V- power symbols with decoupling at the pins, a labelled OUT and a clean feedback loop. Sheet 2 has no output label, a sideways ground, rotated D1 text and V+/V- names crowding the inputs.",
+    "1": "Sheet 2 has the photodiode feeding the inverting input directly, rail symbols with decoupling at the pins and a labelled OUT; sheet 1 has no OUT label, a sideways ground and rotated D1 text."
+   }
+  },
+  "opus|B_v_text|tps61235": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 2 is a fully wired boost converter with VIN and VOUT rails, the CC network at its pin and the divider at FB. Sheet 1 floats C5, R1, C1 and L1 on labels, runs the VOUT label over a wire and turns a ground sideways.",
+    "1": "Sheet 1 wires the inductor from VIN to SW, puts R1 and C5 at CC and lines up the output caps on a rail. Sheet 2 strands C5 and R1 above on CC labels, and a VOUT wire runs into C2 with the VOUT label over a wire."
+   }
+  },
+  "opus|B_v_text|t_filter": {
+   "result": "loss",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Sheet 2 runs V_IN through L1, C1 and L2 to the load left to right, with AOUT named. Sheet 1 has a better named-pin block but draws the whole filter backwards, with the input at the right.",
+    "1": "Sheet 1 reads left to right from V_IN through the LC tee to the load, with tidy text; sheet 2 has named pins but runs the flow backwards, with V_IN at the right."
+   }
+  },
+  "opus|B_v_text|dual_ldo_power_tree": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 2 shows two cascaded LDOs left to right with caps at input and output and named pins. Sheet 1 has connector symbols, VDD_3V3 labels printed over the bodies, a wire passing through C6 and the stages joined only by label.",
+    "1": "Sheet 1 shows two LDOs cascaded left to right with input and output caps in place; sheet 2 uses connector symbols, VDD_3V3 labels over the bodies, and detached C3 and C4."
+   }
+  },
+  "opus|B_v_text|lt8640": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 2 is a wired buck with VIN caps, SW, inductor, divider and output cap in reading order and named pins. Sheet 1 uses an unnamed pin strip, with input caps, L1, C4 and C7 floating on labels and sideways grounds.",
+    "1": "Sheet 1 is a textbook buck: VIN caps left, SW, inductor and VOUT right, divider at FB, one ground rail. Sheet 2 is an unnamed pin strip with L1, C4 and the input caps floating on labels."
+   }
+  },
+  "opus|B_v_text|opamp_summing": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "1 is a textbook summing amp: inputs at left into one summing node, Rf over the top, OUT leaving to the right, V+/V- power symbols with caps at the pins. 2 has jogged supply wires with labels and OUT tucked at a bottom corner.",
+    "1": "Feedback over the top, V+/V- power symbols with decoupling at the pins, and OUT leaving right at the output node; sheet 1 drops the feedback to the bottom, detours the supply wires and puts OUT at a lower corner. Sheet 2's input order V2, V3, V1 is a minor flaw."
+   }
+  },
+  "opus|B_v_text|qspi_flash_quad": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "1 draws the QSPI connection between the chips and puts each decoupler at its own IC, though the bus label runs across U2. 2 has colliding QSPI_SS labels, pin names overprinted inside both ICs, and C1 stacked away from U2.",
+    "1": "QSPI lines run directly from MCU to flash, with each decoupling capacitor at its chip; its long bus label prints over U2. Sheet 1 has overlapping QSPI_SS labels, pin names colliding inside both ICs, and both capacitors stacked above U1."
+   }
+  },
+  "opus|B_v_text|hysteresis_comparator": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "2 shows the hysteresis loop above the comparator, a labelled OUT to the right, horizontal VSENSE input and a shared VCC rail. 1 has a rotated VSENSE label, no OUT label and a long feedback loop around the bottom.",
+    "1": "Hysteresis resistor drawn directly above the comparator, OUT labelled and leaving right, VSENSE shown as an input port; sheet 2 loops feedback round the bottom and left of the divider, leaves the output unlabelled and rotates VSENSE under its wire."
+   }
+  },
+  "opus|B_v_text|wheatstone_bridge": {
+   "result": "loss",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "2 draws a recognisable Wheatstone bridge with EXC+/- at top and bottom and BR+/- at the midpoints. 1 is four stacked resistors in nested wire loops with no net names, so the bridge must be traced out.",
+    "1": "Wheatstone bridge drawn as two half-bridges with EXC and BR nodes labelled, so it is recognised immediately; sheet 2 stacks four horizontal resistors in nested loops with no net names and hides the bridge."
+   }
+  },
+  "opus|B_v_text|mosfet_high_side_switch": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "2 flows left to right from GATE_DRV through Rg to the gate, with Rpu at the gate node, a shared +12V and the load under the drain. 1 is mirrored with the drive entering from the right and two separate +12V symbols.",
+    "1": "GATE_DRV flows left to right through Rg into the gate, with Rpu and the source on one +12V rail and the load below; sheet 2 is mirrored with the input at right, a split +12V and Rpu on a long drop."
+   }
+  },
+  "opus|B_v_text|mcu_quad_decoupling": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "2 uses an MCU block with named VDD/GND/nRESET/BOOT0 pins, one VDD rail and a tidy decoupling bank. 1 is a 33-pin unnamed strip with grounds drawn above VDD on each cap and a long BOOT0 loop.",
+    "1": "MCU drawn as a block with named pins and one VDD rail feeding a tidy decoupling bank; sheet 2 is an unnamed 33-pin strip with capacitors drawn GND-up and R2 far away on a long BOOT0 loop."
+   }
+  },
+  "opus|B_v_text|signal_chain_3block": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "1 has named pins and actual wires for SIG and SIG_AMP between the blocks, with decouplers at each IC, although the sensor sits right of the amp. 2 orders the stages left to right but uses unnamed strips with SIG_AMP labels printed over the bodies.",
+    "1": "IC blocks with named pins and real SIG and SIG_AMP wires between stages show the chain; sheet 1 has unnamed pin strips joined only by labels, with SIG_AMP printed over the bodies. Sheet 2's gain block sitting left of the sensor is a weakness."
+   }
+  },
+  "opus|B_v_text|instrumentation_amp": {
+   "result": "loss",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Sheet 2 shows the textbook three-op-amp in-amp: stacked input amps with Rg between them, then the difference stage. Its redundant loops and wires outside the frame count against it. Sheet 1 is tidier, but Rg and the feedback are folded so the topology is harder to spot.",
+    "1": "Sheet 1 keeps the classic three-op-amp shape, with two input amps mirrored around Rg feeding the difference stage, so it is recognised at once. Sheet 2 has cleaner wires and upright supplies, but its offset input amps and Rg/Rf1 stacked at the far left hide the symmetry."
+   }
+  },
+  "opus|B_v_text|max38641": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 1 reads as a buck converter from left to right with named pins, L1 at SW/VOUT and a common ground rail. Sheet 2 has an unnamed connector block, scattered labelled parts, SW looping around C1 and RSEL text over the pin.",
+    "1": "Sheet 2 shows a proper IC box with named pins, input left, inductor and output caps right, and a common ground rail. Sheet 1 uses an unnamed connector-style block, a SW wire looping through C1's lead, and label-only parts."
+   }
+  },
+  "opus|B_v_text|tps56a37": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 1 wires the full buck path: input caps, BOOT cap and L1 at SW, output caps and the FB divider, so power flow is visible despite some long loops. Sheet 2 breaks it into label islands with C1/C3/C4 floating and VIN text on a wire.",
+    "1": "Sheet 2 reads as a buck: input caps left, boot cap and inductor on SW, divider and output caps on VOUT, all wired. Sheet 1 scatters C1/C3/C4, C5 and L1 on labels, and the VIN label is struck through by a wire."
+   }
+  },
+  "opus|B_v_text|opamp_difference": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 2 has V+ on top and V- below with decoupling at the pins, a clean divider and an open feedback path. Sheet 1 is flipped, with an upside-down ground, V- text struck by a wire and a flag, and R4 tied in beneath Cvp.",
+    "1": "Sheet 1 is a clean difference amplifier with V+ up, V- down, decoupling at the supply pins and feedback along the bottom. Sheet 2 has the supplies inverted, an upside-down ground on a floating Cvn, and V- text hit by a wire and a flag."
+   }
+  },
+  "opus|B_v_text|led_bank4": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 1 aligns four identical R+LED branches in a row on one ground rail. Sheet 2 staggers them, with extra ground symbols and one rotated label.",
+    "1": "Sheet 2 lines up four identical resistor/LED columns on one ground rail. Sheet 1 staggers them at two heights, rotates the D2 text and repeats grounds and labels."
+   }
+  },
+  "opus|B_v_text|bq25622_charger": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 2 wires STAT directly to R3 and D1, puts the pull-ups above SCL/SDA, and names VBUS and SYS. Sheet 1 strands R3 and D1 far away on labels, runs a wire through STAT_DRV text, and loops SCL/SDA under the pull-ups.",
+    "1": "Sheet 1 wires STAT straight to R3 and the LED, names VBUS and SYS, and runs the pull-ups onto labelled SCL/SDA lines, despite a long VBUS and ground detour. Sheet 2 keeps caps closer to their pins but strands R3 and D1 far away on labels, with STAT_DRV crossed by wires."
+   }
+  },
+  "opus|hand_v_B|hysteresis_comparator": {
+   "result": "loss",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Both are fully wired and recognisable. Sheet 1 is more compact, with the divider feeding pin 3 directly and Rf looped above; sheet 2 has parked flag stubs at the bottom and V+/V- text crowding the input signs.",
+    "1": "Both are clear; sheet 2 feeds the divider straight into the + input, is more compact and has flags on the rails, while sheet 1 has a detour to pin 3 and stray flag stubs below."
+   }
+  },
+  "opus|hand_v_B|signal_chain_3block": {
+   "result": "win",
+   "orders": [
+    "held/hand",
+    "held/hand"
+   ],
+   "why": {
+    "0": "Sheet 2 flows sensor to gain amp to ADC left to right under one VCC rail with a cap by each IC. Sheet 1 puts the gain amp left of the sensor so the signal runs backwards, and the ADC VCC symbol sits on the box edge.",
+    "1": "Sheet 1 reads sensor to gain amp to ADC left to right with a common VCC rail and a decoupling cap by each IC; sheet 2 puts the gain stage left of the sensor, so the signal runs backwards and then doubles back to the ADC."
+   }
+  },
+  "opus|hand_v_B|max38641": {
+   "result": "win",
+   "orders": [
+    "held/hand",
+    "held/hand"
+   ],
+   "why": {
+    "0": "Sheet 1 has a straight VIN rail into the IC and a series inductor running to VOUT, the usual buck picture. Sheet 2 is also clean and more compact, but L1 hangs vertically and VIN enters below EN.",
+    "1": "Sheet 2 has VIN straight in at the top and L1 drawn in series from SW to VOUT, the usual buck picture; sheet 1 hangs L1 vertically between SW and VOUT and loops VIN around. Sheet 2's separate flag row is minor clutter."
+   }
+  },
+  "opus|hand_v_B|wheatstone_bridge": {
+   "result": "win",
+   "orders": [
+    "held/hand",
+    "held/hand"
+   ],
+   "why": {
+    "0": "Sheet 2 is a recognisable bridge with two vertical legs and EXC and BR nets named at the connector. Sheet 1 stacks four horizontal resistors in nested loops with no net names, so the bridge has to be traced out.",
+    "1": "Sheet 1 draws a recognisable two-leg bridge with EXC and BR nets labelled at the connector; sheet 2 stacks four horizontal resistors with nested wires and no net names, hiding the bridge."
+   }
+  },
+  "opus|hand_v_B|t_filter": {
+   "result": "win",
+   "orders": [
+    "held/hand",
+    "held/hand"
+   ],
+   "why": {
+    "0": "2 reads left to right from V_IN through L1, C1 and L2 to the load. 1 is mirrored, with the load at left and the input at right. The stray ground/flag pair in 2 is minor.",
+    "1": "V_IN enters left and passes L1, C1, L2 to the load at right, the natural reading order; sheet 2 is more compact with a neat ground line but runs right to left. Sheet 1's stray ground and flag pair is a small blemish."
+   }
+  },
+  "opus|hand_v_B|mcu_quad_decoupling": {
+   "result": "win",
+   "orders": [
+    "held/hand",
+    "held/hand"
+   ],
+   "why": {
+    "0": "Both are clean with VDD and GND rails. Sheet 1 brings BOOT0 and nRESET in on the left and has a note tying each cap to its VDD pin. Sheet 2 is more compact and labels nRESET, but BOOT0 is crammed in among the supply pins.",
+    "1": "Sheet 2 has straight VDD and GND rails with caps laddered between them, both pull-ups entering on the left, and a note tying each cap to a pin. Sheet 1 is also clean and labels nRESET, but its BOOT0 jog and separate cap ground drop are less regular."
+   }
+  },
+  "opus|B2_v_ship|tps546c23": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 has a real IC block with named pins and a wired SW-L1-VOUT power path. Sheet 2 is an unnamed connector strip with SW labels struck by a ground symbol, and L1/C3/C4 floating apart.",
+    "1": "Sheet 2 has a functional block with named pins and a wired SW-L1-VOUT power path, despite odd PMB loops; sheet 1 is a long unnamed pin strip with overlapping SW labels and ground and a detached inductor."
+   }
+  },
+  "opus|B2_v_ship|ltm4644": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 keeps pin labels clear and puts the capacitors in a tidy row with notes saying which pins they serve. Sheet 1 has VOUT2/VOUT3/VOUT4/VIN2 labels and capacitor text piled on each other and on the pins.",
+    "1": "Sheet 1 has ordered capacitors on a ground rail with bypass notes and readable pin labels; sheet 2 overlaps C2, C7, C8 and VOUT labels on the U1 pins and has odd wire loops."
+   }
+  },
+  "opus|B2_v_ship|bjt_current_mirror": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 draws the current mirror fully wired, with the diode connection and shared base line visible. Sheet 2 breaks it into four IREF labels, and the MMBT3904 text sits on the emitter wire.",
+    "1": "Sheet 2 draws the mirror with the base tie and shared rails wired, so it is recognisable at once; sheet 1 breaks it into four IREF labels and has text over the emitter wire."
+   }
+  },
+  "opus|B2_v_ship|crystal_damping_r": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 shows named XTAL pins, a crystal with load caps on a common ground, and clean text. Sheet 2 uses an unnamed pin strip, 12MHz and 1k overprint each other on the crystal, and R1 sits on a no-connect mark.",
+    "1": "Sheet 2 shows crystal, load caps and series resistor plainly with named XTAL pins and clear text; sheet 1 overprints 12MHz and 1k on the crystal and puts R1 on a no-connect mark."
+   }
+  },
+  "opus|B2_v_ship|mcu_reset_supervisor": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 wires the supervisor, C1, R1 and the MCU along one visible NRST line between shared rails. Sheet 1 scatters R1, C1 and U2 as islands joined only by NRST labels.",
+    "1": "Sheet 1 wires supervisor, cap and pull-up to NRST on one visible line between shared rails; sheet 2 leaves R1, C1 and U2 as islands joined only by NRST labels."
+   }
+  },
+  "opus|B2_v_ship|opamp_differentiator": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 has V+ and V- power symbols with decoupling beside the pins, a labelled OUT and paired text. Sheet 1 has no output label, spread-out values, and Rf's 10k crowding Cf.",
+    "1": "Sheet 1 has V+/V- rail symbols with decoupling caps at the pins, a labelled OUT and tidy text; sheet 2 has a detoured V+ wire, no OUT label and loose values (10k next to Cf)."
+   }
+  },
+  "opus|B2_v_ship|i2c_bidir_ports": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 has a named sensor block, one 3V3 rail feeding the pull-ups, and Cdec at the supply pin. Sheet 2 has an unnamed pin strip, five separate 3V3 symbols, sideways power glyphs and drifting values.",
+    "1": "Sheet 2 shows a sensor block with named pins, one 3V3 rail and pull-ups on each line; sheet 1 uses an unnamed connector symbol, five separate 3V3 symbols and values far from their resistors."
+   }
+  },
+  "opus|B2_v_ship|qspi_flash_bootsel": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 puts the MCU and flash side by side with the QSPI lines running across through a labelled bus. Sheet 2 stacks them joined only by labels, with overlapping pin names inside the bodies and an upside-down ground above SW1.",
+    "1": "Sheet 2 puts MCU and flash face to face with the QSPI bus drawn and clean pin names; sheet 1 stacks them with labels only, overlapping pin names and an upside-down ground on the switch."
+   }
+  },
+  "opus|B2_v_ship|rc_snubber": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 stacks VOUT, L1, Q1 and ground vertically with the RC snubber alongside and tight text. Sheet 2 hangs VOUT below L1, jogs the gate wire, and prints 2N7002 across the drain wire.",
+    "1": "Sheet 2 has inductor, FET and snubber in a compact top-to-bottom stack with a straight gate line; sheet 1 hangs VOUT downward, has long wires and 2N7002 text on the drain wire."
+   }
+  },
+  "opus|B2_v_ship|lm2662": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 has a named IC with VIN on the left, VOUT on the right and flying cap C1 wired across its pins. Sheet 1 uses an unnamed strip, strands C1 far right on labels, and has the VOUT label struck through by a wire.",
+    "1": "Sheet 1 shows VIN left, VOUT right, the flying cap wired to its pins and a ground rail; sheet 2 uses a connector symbol, strands C1 far right and crowds C3/C2 with label collisions."
+   }
+  },
+  "opus|B2_v_ship|crystal_rotated": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 shows the crystal and load caps wired to named XTAL pins with Cvcc at the supply pin. Sheet 1 has an unnamed strip, an XTAL wire crossing through the Cvcc lead, and capacitor values scattered between parts.",
+    "1": "Sheet 1 has named XTAL pins, the crystal and load caps on a clean ground rail and VCC decoupling at the chip; sheet 2 has a connector symbol, a wire crossing Cvcc and mixed-up text."
+   }
+  },
+  "opus|B2_v_ship|dual_ic_star_ground": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 has IC boxes with named pins, decoupling caps across VCC/GND and a drawn SIG wire between blocks. Sheet 2 uses anonymous connector symbols, SIG joined only by label, and values crossing the frames.",
+    "1": "Sheet 2 draws the ICs as blocks with named pins and wires SIG directly between them; sheet 1 uses anonymous connector symbols, SIG by label only, and text crossing the frames."
+   }
+  },
+  "opus|B2_v_ship|tps59124": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 shows a recognisable dual buck with MOSFET symbols, a functional IC block and wired power stages, despite some long wires. Sheet 2 is a label-only scatter with connector-style FETs and overlapping text around L1, C2 and C4.",
+    "1": "Sheet 2 shows a recognisable dual buck with real MOSFET symbols and named, wired controller pins; sheet 1 is scattered label-only parts with overlapping text and FETs drawn as connectors."
+   }
+  },
+  "opus|B2_v_ship|debug_header_bdm26": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 wires the header to the MCU with pull-ups up to +3V3 on each line. Sheet 1 has floating resistors with +3V3 pointing down, overlapping pin names inside U1 and J1 text over the no-connects.",
+    "1": "Sheet 1 wires the debug header to the MCU with pull-ups upright on each line; sheet 2 has floating label-only resistors with upside-down +3V3, and overlapping pin names inside U1."
+   }
+  },
+  "opus|B2_v_ship|pi_filter": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 has a named-pin block, a clean ground rail and tidy text. Sheet 1 shows the pi shape a little better but uses an anonymous 8-pin connector with a sideways ground, a jogged wire and text over the frame and the Cin lead.",
+    "1": "Sheet 1 has clean straight wires, named pins and tidy text; sheet 2 shows the pi shape better, but its wire jogs, values are scattered, text crosses the frame, and the IC is an anonymous connector."
+   }
+  },
+  "opus|B2_v_ship|series_vref": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 reads left to right with Cin, reference, Cout and load on a common ground rail and VOUT named. Sheet 2 has the 1uF value on top of Cin, ADR420 text touching the Cout wire, stray no-connects on the body and a looping output wire.",
+    "1": "Sheet 2 has a straight output rail to a labelled VOUT, upright caps and a shared ground; sheet 1 has 1uF printed over Cin, ADR420 running into the Cout wire, NC crosses on the IC body, and jogged wiring."
+   }
+  },
+  "opus|B2_v_ship|current_source": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 is a compact textbook bias stage with shared rails and refs and values next to parts. Sheet 2 has the same topology but is stretched, with values split across parts and MMBT3904 crossing the frame, though it does name COLL and SENSE.",
+    "1": "Sheet 2 is a compact bias stage with shared +5V and GND rails and text beside each part; sheet 1 is stretched, splits refs and values across the resistors, and Q1's value crosses the frame. Sheet 1 does keep the COLL and SENSE names."
+   }
+  },
+  "opus|B2_v_ship|crystal_lse_32k": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 is symmetric, with a load cap on each side, the crystal bridging the two pins and clean text. Sheet 2 has looping oscillator wires, the 12pF text crossed by a wire and OSC32_OUT overlapping GND inside the IC.",
+    "1": "Sheet 2 is clean and symmetrical, with a load cap at each OSC pin and no text collisions; sheet 1 groups the crystal and caps better but has long loops, 12pF on a wire, and OSC32_OUT overlapping GND."
+   }
+  },
+  "opus|B2_v_ship|wheatstone_bridge_rail": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 shows two clear divider legs between +3V3 and ground with both midpoints wired to the connector. Sheet 2 lays the four resistors in a row so the bridge is hidden, and a wire runs outside the frame.",
+    "1": "Sheet 2 is an immediately recognisable Wheatstone bridge with midpoints wired to J3; sheet 1 strings four resistors in a row, splits BR+ by label, and runs a wire out through the frame."
+   }
+  },
+  "opus|B2_v_ship|ferrite_bead_pi": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 has named AVDD and GND pins, a rail label and tidy text, though the filter runs right to left and loops back to the ADC. Sheet 2 flows left to right but uses an anonymous connector that butts into the title box, with loose text.",
+    "1": "Sheet 2 names the AVDD and GND pins and the AVDD rail, with tidy text; in sheet 1 the anonymous connector body butts into the title box and values sit far from their parts. Sheet 2 does run the bead right to left."
+   }
+  },
+  "opus|B2_v_ship|lt8640s": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 is a complete wired buck with input caps, boost cap, inductor and feedback divider in order. Sheet 2 is a pin-strip IC with parts scattered on labels, C7 text on U1's pin and VIN labels struck through.",
+    "1": "Sheet 2 shows the full buck path wired with named pins, bootstrap, inductor and divider; sheet 1 has an anonymous pin strip, scattered label-only parts, and VIN labels struck through by pins."
+   }
+  },
+  "opus|B2_v_ship|vdda_bead_filter": {
+   "result": "loss",
+   "orders": [
+    "fr/ship",
+    "fr/ship"
+   ],
+   "why": {
+    "0": "Sheet 2 draws +3V3 through the bead and past both caps straight into the VDDA pin, so the filter's purpose is immediate. Sheet 1 has tidier text but links VDDA by name only and needs a note; sheet 2's loose labels and VREF+/GND overlap narrow the gap.",
+    "1": "Sheet 1 wires +3V3 through the bead and past both caps straight into VDDA, so the filter's purpose is obvious; sheet 2 has cleaner text but breaks the path with a VDDA symbol and needs a note to tie the caps to pin 3."
+   }
+  },
+  "opus|B2_v_ship|same_net_doubled_wire": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "1 shows a gate block with named pins, a shared VCC/GND rail with the decouplers, and R1 pulling up input A directly. 2 uses an unnamed connector strip, a long A loop outside the frame, and scattered cap values.",
+    "1": "Gate block with named pins, shared VCC and GND rails and capacitors in a row; sheet 1 has an unnamed pin strip, a long loop for net A leaving the frame, and capacitor values detached from their parts."
+   }
+  },
+  "opus|B2_v_ship|back_to_back_fet": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "1 shows the back-to-back FETs with the shared gate divider between them, fully wired and with clean text. 2 splits the gate net into CTRL labels, prints DMN3404 across both FET symbols and puts Rpd text on the frame.",
+    "1": "Back-to-back FETs with the shared gate divider wired between them are recognisable at once; sheet 1 breaks CTRL into four labels, staggers the FETs with long loops and prints DMN3404 over the symbols."
+   }
+  },
+  "opus|B2_v_ship|tlv70033": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "1 is a standard LDO drawing: VIN left, VOUT right, named pins, caps on each side and a common ground. 2 is an unnamed connector strip with input and output both on the left and sideways grounds.",
+    "1": "LDO block with IN/EN left and OUT right, input and output capacitors on each side and a common ground; sheet 1 is an unnamed pin strip with VOUT leaving left and capacitor and resistor text detached."
+   }
+  },
+  "opus|B2_v_ship|opamp_inverting": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "2 is a clean inverting amp with OUT leaving to the right, supply symbols and caps at the pins, and junction dots. In 1, 100nF is in the title box, Rf text falls on and below the frame, and the supply wires jog.",
+    "1": "Classic inverting amplifier with V+/V- power symbols, decoupling at the pins, OUT leaving to the right and text by its part; sheet 2 has detached values (100nF by Rf, 100nF in the title box) and OUT labelled at the bottom corner."
+   }
+  },
+  "opus|B2_v_ship|source_follower": {
+   "result": "loss",
+   "orders": [
+    "fr/ship",
+    "fr/ship"
+   ],
+   "why": {
+    "0": "1 reads at once as a source follower: +5V on top, Rs to ground below, output through Cout to the right. 2 flips the FET with +5V at the bottom and the source node as a top rail. BSS138 over the drain wire in 1 is a smaller flaw.",
+    "1": "Source follower drawn properly: +5V at top, source resistor to ground below, and output through a series capacitor to the right; sheet 1 is upside down with +5V at the bottom and OUT doubling back left. BSS138 crossing a wire in sheet 2 is minor."
+   }
+  },
+  "opus|B2_v_ship|tps546c25": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "1 shows the converter with named pins, input caps at left, inductor and output caps at right, and straps wired to their pins. 2 is an unnamed strip with parts scattered on labels and overlapping text around R3, R8 and C9.",
+    "1": "Converter reads from VIN capacitors at left through a named-pin IC to the inductor and output capacitor bank at right; sheet 1 is a pin strip with scattered label-only parts and colliding text around R3, R8 and C9."
+   }
+  },
+  "opus|B2_v_ship|diff_pair_mirror": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 has named, numbered pins with VCC up and GND down and a straight pair through R1/R2. Sheet 2 uses anonymous connector blocks, a sideways VCC and GND, and 100nF text struck by wires.",
+    "1": "Sheet 2 has boxed ICs with named pins, a short straight differential pair through R1/R2, and upright decoupling. Sheet 1 uses connector-style blocks, with R2's name on R1's body, 100nF on wires, and sideways power symbols."
+   }
+  },
+  "opus|B2_v_ship|tl431_shunt_ref": {
+   "result": "loss",
+   "orders": [
+    "fr/ship",
+    "fr/ship"
+   ],
+   "why": {
+    "0": "Sheet 1 draws the classic shunt reference: Rs above an upright TL431 with the R1/R2 divider feeding REF. Sheet 2 lays the TL431 sideways, joins its cathode only by a VREF label, and that label collides with the part name.",
+    "1": "Sheet 2 draws the TL431 upright as a shunt under Rs with the R1/R2 divider beside it feeding REF, so the reference is recognisable at once. Sheet 1 lays the TL431 on its side with its cathode joined only by a VREF label, and that label collides with the part value."
+   }
+  },
+  "opus|B2_v_ship|compensation_network": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 has named COMP/AIN/VIN/GND pins, a clear RC filter and compensation branch, and a shared ground rail. Sheet 1 has an anonymous block, a long loop over the top to R1/C1, and 1k printed on the R2 body.",
+    "1": "Sheet 1 has a boxed IC with COMP and AIN named, the RC compensation and input filter upright on a common ground. Sheet 2 uses an unnamed connector block, loops COMP over the top to a distant R1/C1, and prints 1k on R2's body."
+   }
+  },
+  "opus|B2_v_ship|tps25810": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 wires the input caps to IN1 and the output cap to OUT, and puts the pull-up right at FAULT. Sheet 1 floats C1/C2 by label, takes R2 far from FAULT with an inverted pull-up, and lays U1 text over the pins.",
+    "1": "Sheet 1 has input left, output right, R2 on the FAULT line and a simple REF loop. Sheet 2 leaves the input caps floating on labels, sends R2 on a long detour and drops the U1 name over the right-hand pins."
+   }
+  },
+  "opus|B2_v_ship|vdda_0r_filter": {
+   "result": "tie",
+   "orders": [
+    "fr/ship",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 runs +3V3 through R1 past C1/C2 straight into the VDDA pin, so the filter's purpose is obvious. Sheet 1 has tighter text but breaks VDDA into a label jump and needs a note to explain the caps.",
+    "1": "Sheet 2 has compact ref/value text, a shared +3V3 feed, a named VDDA rail and a bypass note. Sheet 1 wires VDDA directly to the pin, which is good, but its text is spread out, U1 touches a no-connect mark and the caps hang far below."
+   }
+  },
+  "opus|B2_v_ship|mcu_dec_bank": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 lines the four caps up on one ground rail with neat text. Sheet 1 staggers them, and its values and refs land on wires, neighbouring caps and the frame.",
+    "1": "Sheet 1 has four caps in an even row on one ground rail with tidy text. Sheet 2 staggers the caps, runs the DEC1 wire through C2's 100nF, and makes it unclear which value belongs to which cap."
+   }
+  },
+  "opus|B2_v_ship|bq25622": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 shows the charger's power path: SW through L1 to SYS with its caps, the bootstrap cap across BTST/SW, and inputs on the left. Sheet 1 leaves L1, C4 and C5 as label islands and has U1 text over a pin and crowded VPULL/22uF text.",
+    "1": "Sheet 1 wires the whole power path from SW through L1 to SYS, with the boot cap and rail caps beside their pins. Sheet 2 leaves L1, C4 and C5 as label islands, puts U1 over the pin numbers and crowds VPULL and cap text on the right."
+   }
+  },
+  "opus|B2_v_ship|opamp_inverter": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 uses a real op-amp triangle with Rin, Rf feedback and rail decoupling, instantly an inverting amplifier. Sheet 1 draws the LM358 as an 8-pin connector with PINV text touching the Cvn cap.",
+    "1": "Sheet 1 shows a real op-amp triangle with Rin, an Rf feedback loop and decoupling at the supply pins, so it is instantly an inverting amplifier. Sheet 2 draws it as an unnamed 8-pin connector with PINV touching Cvn."
+   }
+  },
+  "fable|text_v_ship|bq25622_charger": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same layout and wiring; sheet 2 keeps reference and value together beside each part, while sheet 1 scatters them (1uF/10uF values sit on wires, R1/R2 values split apart).",
+    "1": "Same layout, but sheet 1 keeps each ref/value tight beside its part; sheet 2 scatters them and drops values (1uF, 10uF, 10K) onto wires and next to the wrong parts."
+   }
+  },
+  "fable|text_v_ship|qspi_flash_quad": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same layout and same QSPI_SS label overlap in both; sheet 1 keeps ref/value stacked beside C1, C2, R1, U1, U2, whereas sheet 2 splits them and puts U1 on the ground wire.",
+    "1": "Same layout and same label collisions, but sheet 2 keeps refs/values paired beside their parts and U1/U2 names above the bodies; sheet 1 spreads them and puts U1 on the ground wire."
+   }
+  },
+  "fable|text_v_ship|regulator_with_fb_and_indicator": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same sprawling layout with an unnamed pin strip in both; sheet 2 keeps ref/value tight beside each part (D1 PGOOD, Rpg, U1) where sheet 1 spreads them away from the symbols.",
+    "1": "Same fragmented layout; sheet 1 keeps ref/value text tight to each part, while sheet 2 pushes them away (D1 and PGOOD on opposite sides, cap text below wires)."
+   }
+  },
+  "fable|text_v_ship|tps56a37": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same placement and wiring; sheet 1 keeps ref and value together beside every part, while sheet 2 scatters them (52.3k and 22uF sit on the SW wire, R4/C6 values far from their refs, U1 name split from its ref).",
+    "1": "Identical placement, but sheet 2 keeps ref and value beside every part; sheet 1 spreads them out so 52.3k, 22uF, 100k and 10nF float away from or onto other parts' wires."
+   }
+  },
+  "fable|text_v_ship|wheatstone_bridge": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same bridge drawing, but sheet 2 keeps each ref and value together beside its resistor; sheet 1 scatters them (Rw1's 1k far left, Rw2's 1k near the bottom rail) so ownership is ambiguous.",
+    "1": "Identical wiring, but sheet 1 keeps each ref/value beside its resistor; sheet 2 scatters them so the 1k values float ambiguously between parts and one sits on the bottom wire."
+   }
+  },
+  "fable|text_v_ship|opamp_difference": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Identical wiring, but sheet 1 prints 10k across R1's body and across the IN_P wire and scatters refs from values; sheet 2 keeps every ref/value pair clear and adjacent.",
+    "1": "Same diff-amp wiring; sheet 2 prints the 10k values on top of R1's body and on the IN_P wire and separates refs from parts, while sheet 1's labels are tight and clear of wires."
+   }
+  },
+  "fable|text_v_ship|t_filter": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same layout, but sheet 2 drops L2's ref and 1uH value in among C1's text so it is unclear which value belongs to which part; sheet 1 labels each part directly.",
+    "1": "Same wiring, but sheet 1 scatters the text: L2's ref and 1uH value sit beside C1, so it is ambiguous which value belongs to which part; sheet 2 has each ref/value tight to its part."
+   }
+  },
+  "fable|text_v_ship|led_bank4": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same layout, but sheet 2 keeps each ref/value beside its resistor or LED; sheet 1 scatters them (470R, GREEN, R1/R2 sit between columns and on wires) so it is hard to tell which label belongs to which part, and U1/MCULED drift off the IC.",
+    "1": "Same layout, but sheet 1 keeps each reference/value beside its resistor or LED; in sheet 2 the R/D labels and values drift apart, sit on wires and it is unclear which part they belong to."
+   }
+  },
+  "fable|text_v_ship|mcu_quad_decoupling": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same layout and wiring; sheet 2 tucks ref/value next to each cap and resistor and puts U1's name at the top of the part, while sheet 1 has C4/Cbulk/C3 text sitting on wires and values split away from refs.",
+    "1": "Same layout, but sheet 1 has cap and resistor labels beside the parts and the U1 name at the top; sheet 2 has C4/Cbulk/C3 labels on wires and values detached."
+   }
+  },
+  "fable|text_v_ship|hysteresis_comparator": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same placement, but sheet 1 keeps R1/R2/Rpu/Rf/U1A labels tight to the parts; sheet 2 has R2's 100k on the ground wire, LM393 against the output wire and Rf's 1M pushed outside the frame.",
+    "1": "Same drawing, but sheet 2 keeps ref/value pairs tight to parts; sheet 1 has 100k on the R2 wire, 1M outside the frame and U1A/LM393 split around the output wire."
+   }
+  },
+  "fable|text_v_ship|opamp_summing": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same layout; sheet 1 has every ref/value beside its part. Sheet 2 has 10k values sitting on the summing-node wire, Rin2 placed right of the node, Cvp's value inside the title box, and Rin3/Rf/10k text falling on or outside the frame.",
+    "1": "Same topology, but sheet 2 has reference and value tight to every resistor and cap; sheet 1 has values on wires, Rin3/Rf labels on the frame and 10k outside it."
+   }
+  },
+  "fable|text_v_ship|lt8640": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Identical (weak, label-heavy) layout, but sheet 2 keeps ref/value by each part; sheet 1 has overlapping text around L1/C7 (3.3uH, 47uF, VOUT collide), C5 and 1uF adrift, and U1's name far from the IC.",
+    "1": "Same poor layout (pin strip, disconnected caps), but sheet 1 keeps references and values beside parts while sheet 2's are scattered and overlap (3.3uH/47uF over VOUT labels, 41.2k on a wire)."
+   }
+  },
+  "fable|text_v_ship|max38641": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same placement and wiring (both awkward), but sheet 2 keeps values next to parts; sheet 1 has 22uF values far from C1/C3, 2.2uH overlapping VOUT, and U1's ref/value outside the frame.",
+    "1": "Identical awkward layout, but sheet 1 keeps references and values next to their parts, whereas sheet 2's values float away (2.2uH under a VOUT label, U1 name outside the frame)."
+   }
+  },
+  "fable|text_v_ship|tps61235": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same layout, but sheet 1 keeps ref/value beside each part; sheet 2 scatters values (100k on C1's ground, 22uF on wires) so parts are ambiguous.",
+    "1": "Same wiring; sheet 1's text collides throughout (22uF on wires, 10uF/100k overlapping near C1, VOUT over R5, IC name on the CC pin). Sheet 2's refs and values sit cleanly beside each part."
+   }
+  },
+  "fable|text_v_ship|mosfet_high_side_switch": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Identical wiring; sheet 1 keeps reference and value paired beside each part, sheet 2 spreads them apart with AO3401A crowding the DRAIN label.",
+    "1": "Same drawing; sheet 2 keeps ref and value tight to each part, sheet 1 splits them widely (Rg/100, RL 1k) and AO3401A crowds the DRAIN label."
+   }
+  },
+  "fable|text_v_ship|transimpedance_amp": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same topology, but sheet 2 keeps ref/value text together and close to parts; sheet 1 splits them wide apart (1M drifting near Cf, BPW34 far from D1).",
+    "1": "Same topology; sheet 1 pairs each ref with its value, whereas in sheet 2 the 1M value sits next to Cf so it reads as the capacitor's value, and refs and values are far apart."
+   }
+  },
+  "fable|text_v_ship|instrumentation_amp": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same wiring; sheet 1 has tidy paired labels, sheet 2 has values on wires (10k over Rf1 and R3 wire) and split ref/value text that is hard to attribute.",
+    "1": "Same wiring; sheet 1 has value text printed across resistors and wires (10k on Rf1, 10k on the R3 wire) and refs far from values. Sheet 2's labels are all clear of wires."
+   }
+  },
+  "fable|text_v_ship|dual_ldo_power_tree": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Both use anonymous pin strips with a label struck through the pin; sheet 2 keeps ref/value text paired and off wires, sheet 1 scatters them (100nF on a wire).",
+    "1": "Same layout; sheet 1 keeps reference and value next to each cap, while sheet 2 spreads them apart and its 100nF text sits on a wire by U2. Both share the VDD_3V3 label overprinting the regulator pins."
+   }
+  },
+  "fable|text_v_ship|signal_chain_3block": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same wiring and same struck-through pin labels; sheet 1 groups ref/value text by each part while sheet 2 scatters it with 10uF/100nF touching wires.",
+    "1": "Identical wiring; sheet 2 stacks ref and value neatly beside each part, while sheet 1 has Cbulk, 10uF and 100nF text sitting on wires and values split from refs."
+   }
+  },
+  "fable|text_v_ship|mosfet_gate_drive": {
+   "result": "win",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Same awkward layout in both; sheet 1 keeps reference and value paired next to each part, sheet 2 splits them further apart.",
+    "1": "Same wiring with the same weak connector-style transistor; sheet 2 has refs and values grouped beside parts, sheet 1 has them split and Cmcu/100nF text crowding the cap and flag."
+   }
+  },
+  "fable|B_v_text|mosfet_gate_drive": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 1 shows the MCU with named pins driving a proper MOSFET symbol with LED load stacked from +12V; sheet 2 uses anonymous pin strips for MCU and Q1, with the load path broken into LOAD/DRAIN/GPIO labels and wires looping around.",
+    "1": "Sheet 2 shows a real MOSFET symbol, named MCU pins and left-to-right GPIO-Rg-gate flow with LED load on top; sheet 1 uses anonymous pin-header boxes, a long detour wire and a load path split by labels."
+   }
+  },
+  "fable|B_v_text|regulator_with_fb_and_indicator": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 1 is a textbook left-to-right LDO: input caps, named-pin IC, feedback divider, output caps and PG LED on shared rails; sheet 2 is an unnamed pin strip with parts strung down a tall sheet and joined by labels.",
+    "1": "Sheet 2 is a textbook LDO drawing: input caps left, named-pin regulator, feedback divider and output caps right on shared rails; sheet 1 is a tall strip of label-linked fragments around an unnamed pin-header symbol."
+   }
+  },
+  "fable|B_v_text|transimpedance_amp": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 1 has the photodiode feeding the inverting input from the left, supply rails with power symbols and an OUT label; sheet 2 has rotated D1 text, a cramped diode loop, pin text overlapping the op-amp inputs and no output label.",
+    "1": "Sheet 2 has the photodiode feeding the inverting input cleanly, decoupling at the rails, and an OUT label; sheet 1 has a rotated diode label, a loop around the diode, overlapping pin text and no output label."
+   }
+  },
+  "fable|B_v_text|tps61235": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 2 draws the boost loop with VIN rail, inductor to SW, the output cap bank and a ground rail; sheet 1 leaves L1, C5, R1 and C1 as label-only islands, with VOUT text on a wire and an odd C2 hookup.",
+    "1": "Sheet 1 wires the boost inductor, divider, CC network and output caps on shared rails; sheet 2 scatters L1, C5, R1, C1 as label-only islands and overlaps VOUT label with flags and wires."
+   }
+  },
+  "fable|B_v_text|t_filter": {
+   "result": "tie",
+   "orders": [
+    "held/B",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Sheet 1 has a named AOUT/GND symbol and a ground rail in a compact drawing, though the source sits on the right; sheet 2 flows left to right but ends in an anonymous 8-pin strip with six no-connects.",
+    "1": "Sheet 1 flows left-to-right from V_IN through L1/L2 to the load with AOUT labelled; sheet 2 has clean named pins but runs the input in from the right, reversed flow."
+   }
+  },
+  "fable|B_v_text|dual_ldo_power_tree": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 2 shows two LDOs in a row with named pins, input/output caps and the 3V3 rail feeding the second stage; sheet 1 uses anonymous strips with VDD_3V3 struck through pins and a floating C4.",
+    "1": "Sheet 1 shows the 5V -> 3V3 -> 1V8 LDO cascade in one wired row with named pins; sheet 2 has tiny pin strips, struck-through VDD_3V3 labels over pins and a detached C4."
+   }
+  },
+  "fable|B_v_text|lt8640": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 2 is a readable buck with named pins, VIN caps, inductor, feedback divider and ground rail left to right; sheet 1 is an anonymous pin strip with label-only fragments scattered over a mostly empty tall sheet.",
+    "1": "Sheet 1 is a conventional buck: input caps left, IC centre, inductor/divider/output right, all wired. Sheet 2 is a tall unnamed pin strip with floating caps and inductor joined only by labels."
+   }
+  },
+  "fable|B_v_text|opamp_summing": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 1 reads as a classic inverting summer: feedback Rf across the top, OUT leaving to the right, supply caps on the rail pins. Sheet 2 is tidy but puts Rf at the bottom in line with Rin3 and OUT tucked in a corner, so the feedback path is less obvious.",
+    "1": "Both are clear summing amps; sheet 2 has feedback over the top, OUT leaving at the right and supply symbols on the rails, while sheet 1 puts the feedback and OUT label at the bottom."
+   }
+  },
+  "fable|B_v_text|qspi_flash_quad": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 1 has properly sized IC boxes, visible bus wiring between MCU and flash, and tidy decoupling; its one flaw is the bus label overprinting U2's top. Sheet 2 has pin names colliding inside both ICs (VDD/GND over QSPI names, GND over HOLD/IO3), an overprinted QSPI_SS label, and awkward stacked caps.",
+    "1": "Sheet 2 has clean pin names, rails and labelled lines between the two ICs (only the bus label overlaps U2's top); sheet 1 has pin names colliding inside both boxes and overlapping QSPI_SS labels."
+   }
+  },
+  "fable|B_v_text|hysteresis_comparator": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 2 puts the hysteresis resistor Rf across the top, has a labelled OUT, a horizontal VSENSE input port, and shared VCC/GND rails. Sheet 1 loops the feedback around the bottom, has a vertical VSENSE label and no output label.",
+    "1": "Sheet 1 has a proper VSENSE input port, an OUT label, one VCC rail and feedback over the top; sheet 2 has a vertical VSENSE label, no labelled output and three separate VCC symbols, though both are readable."
+   }
+  },
+  "fable|B_v_text|wheatstone_bridge": {
+   "result": "loss",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Sheet 2 draws the four resistors as a recognisable Wheatstone bridge with EXC+/EXC-/BR+/BR- named. Sheet 1 is a tangle of nested loops to the connector with Rw2 and Rw4 nearly touching; the bridge is not recognisable.",
+    "1": "Sheet 1 draws the four resistors as a recognisable Wheatstone bridge with named excitation and sense nodes; sheet 2 is stacked horizontal resistors with nested loops to the connector, and the topology is hard to see."
+   }
+  },
+  "fable|B_v_text|mosfet_high_side_switch": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 2 flows GATE_DRV in from the left through Rg, pull-up to a single +12V rail, FET then load to ground, compact. Sheet 1 puts the input on the right, splits +12V into two symbols, and has a flag wire running off the frame.",
+    "1": "Sheet 1 has the drive entering left, the pull-up on a shared +12V rail and the load below the FET, compact; sheet 2 has the input from the right, two separate +12V symbols and a tall sparse layout."
+   }
+  },
+  "fable|B_v_text|mcu_quad_decoupling": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 2 shows the MCU with named pins, a VDD rail, a ground rail, both pull-ups and the decoupling bank clearly. Sheet 1 is an unnamed 33-pin strip where nothing can be identified without a pin table, plus a long BOOT0 loop around the bottom.",
+    "1": "Sheet 1 shows the MCU as a named-pin box with a VDD rail, a row of decoupling caps and a ground rail; sheet 2 is a thin unnamed pin strip with scattered cap islands and BOOT0 routed on a long detour to a far-off resistor."
+   }
+  },
+  "fable|B_v_text|signal_chain_3block": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 1 wires SIG and SIG_AMP between named-pin blocks so the sensor to gain to ADC chain is visible. Sheet 2 has three isolated islands of unnamed pin strips joined only by labels, with SIG_AMP text struck through by pin lines.",
+    "1": "Sheet 2 has named-pin boxes with SIG and SIG_AMP actually wired between blocks; sheet 1 has tiny unnamed pin strips, labels struck through by pins and no visible connection between stages."
+   }
+  },
+  "fable|B_v_text|instrumentation_amp": {
+   "result": "loss",
+   "orders": [
+    "held/shiptext",
+    "held/shiptext"
+   ],
+   "why": {
+    "0": "Sheet 2 has the recognisable three-op-amp instrumentation layout (two input buffers stacked, Rg between, diff stage right); sheet 1 is tidy but scatters the stages so the topology is harder to see.",
+    "1": "Sheet 1 keeps the classic three-op-amp shape: two input buffers stacked with Rg between them feeding a difference stage at right. Sheet 2 is cleanly wired with tidy labels but its asymmetric placement hides the instrumentation-amp structure."
+   }
+  },
+  "fable|B_v_text|max38641": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 1 is a fully wired, left-to-right buck with named IC pins and rails; sheet 2 uses a nameless pin strip, floating labelled parts and RSEL text over a pin.",
+    "1": "Sheet 2 is a recognisable buck: named pins, VIN at left, SW-L1-VOUT at right, common ground rail. Sheet 1 uses an unlabelled pin strip, scattered label-connected parts and wires crossing around C1."
+   }
+  },
+  "fable|B_v_text|tps56a37": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 1 is a wired buck: input caps, SW-inductor-output, feedback divider all traceable; sheet 2 breaks everything into labelled islands with the inductor and output caps detached.",
+    "1": "Sheet 2 is fully wired left to right: input caps, IC, inductor, output caps and feedback divider on shared rails. Sheet 1 scatters the caps and inductor as label-connected islands with the SW wire wandering to a far-off BOOT cap."
+   }
+  },
+  "fable|B_v_text|opamp_difference": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 2 is a clean differential amplifier with decoupling at the rails and no text collisions; sheet 1 has the V- label on the feedback wire, a flag over a label and a cramped vertical arrangement.",
+    "1": "Sheet 1 is the textbook difference amp: inputs at left, output at right, feedback along the bottom, supplies with their caps at the pins. Sheet 2 runs the feedback wire through the V- label, puts the negative-rail cap above the amp and has V- text on a flag."
+   }
+  },
+  "fable|B_v_text|led_bank4": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 1 aligns the four resistor-LED strings on one ground rail with clear text; sheet 2 staggers them, rotates D2's text against a wire and has net labels crowding neighbouring wires.",
+    "1": "Sheet 2 lines the four resistor-LED strings in an even row on a shared ground rail. Sheet 1 staggers them at different heights with redundant S labels, a rotated D2 label and labels crowding neighbouring wires."
+   }
+  },
+  "fable|B_v_text|bq25622_charger": {
+   "result": "win",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Sheet 2 wires the STAT LED and pull-ups to their pins and groups functions left to right; sheet 1 strands the LED and R3 far away by label and tangles the pull-up wiring across SCL/SDA.",
+    "1": "Sheet 1 wires the STAT LED and its resistor to the IC and groups it in its own block, with the VBUS and pull-up paths easy to trace. Sheet 2 strands R3 and D1 in a far corner on labels with a large empty gap and tangled pull-up wires."
+   }
+  },
+  "fable|hand_v_B|hysteresis_comparator": {
+   "result": "loss",
+   "orders": [
+    "held/B",
+    "held/B"
+   ],
+   "why": {
+    "0": "Both read well as a hysteresis comparator; sheet 1 is self-contained with flags on the rails and a helpful note, sheet 2 has orphan power/flag stubs at the bottom and V+/V- pin text colliding with the +/- inputs.",
+    "1": "Both are wired and readable; sheet 2 is tighter, has clean op-amp pin text and an input port, while sheet 1 has orphaned power-flag stubs at the bottom and overlapping +/V+ text in the symbol."
+   }
+  },
+  "fable|hand_v_B|signal_chain_3block": {
+   "result": "win",
+   "orders": [
+    "held/hand",
+    "held/hand"
+   ],
+   "why": {
+    "0": "Sheet 2 lays the chain left to right as sensor, gain amp, ADC with a shared VCC rail and ground; sheet 1 puts the sensor to the right of the amp so the signal runs backwards and then doglegs down to the ADC.",
+    "1": "Sheet 1 lays out sensor -> gain amp -> ADC left to right on a common VCC rail; sheet 2 puts the gain stage left of the sensor so the signal runs backwards and doglegs down to the ADC."
+   }
+  },
+  "fable|hand_v_B|max38641": {
+   "result": "win",
+   "orders": [
+    "held/hand",
+    "held/hand"
+   ],
+   "why": {
+    "0": "Both are clean; sheet 1 has a straight VIN-to-SW-to-L1-to-VOUT rail reading left to right, while sheet 2 folds the inductor vertically against the IC and routes VIN down around the EN pull-up.",
+    "1": "Both are clean wired bucks; sheet 2 has a straight VIN rail in, horizontal inductor and VOUT out at the right, a more direct left-to-right power path than sheet 1's vertical inductor and VIN looping down the left edge. Sheet 1 does keep an EN label."
+   }
+  },
+  "fable|hand_v_B|wheatstone_bridge": {
+   "result": "win",
+   "orders": [
+    "held/hand",
+    "held/hand"
+   ],
+   "why": {
+    "0": "Sheet 2 draws the classic two-leg bridge with EXC+/EXC-/BR+/BR- named at the connector; sheet 1 stacks four horizontal resistors with Rw2 and Rw4 nearly touching and no net names, so the bridge is not recognisable.",
+    "1": "Sheet 1 is a recognisable bridge with excitation top/bottom, mid-point taps and named connector nets; sheet 2 stacks four horizontal resistors with Rw2/Rw4 almost touching and no net names."
+   }
+  },
+  "fable|hand_v_B|t_filter": {
+   "result": "win",
+   "orders": [
+    "held/hand",
+    "held/hand"
+   ],
+   "why": {
+    "0": "Sheet 2 runs the filter left to right from V_IN through L1, C1, L2 into the load, which is the natural reading order; sheet 1 is mirrored with the input on the right. Sheet 2's only blemish is a stray ground/flag stub floating at lower left.",
+    "1": "Sheet 1 flows left to right from V_IN through the LC filter to the load; sheet 2 runs right to left with the input on the far right. Sheet 1's stray ground-plus-flag in the corner is a minor blemish."
+   }
+  },
+  "fable|hand_v_B|mcu_quad_decoupling": {
+   "result": "tie",
+   "orders": [
+    "held/B",
+    "held/hand"
+   ],
+   "why": {
+    "0": "Both are clean; sheet 2 is more compact, brings nRESET out as a port and has no stray orphan power symbols like the ones at the bottom of sheet 1, whose long cap wires also sprawl.",
+    "1": "Sheet 2 has clean VDD and ground rails with the decoupling caps spanning them and a note mapping caps to pins. Sheet 1 is also readable but crowds U1 text onto pin 32 and detours the cap ground return; sheet 2 loses the nRESET label and has stray flags at the bottom."
+   }
+  },
+  "fable|B2_v_ship|tps546c23": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 shows the regulator as a named-pin IC with wired SW-L1-VOUT path, bootstrap cap and output caps in flow order; sheet 2 is an unnamed pin strip with scattered label stubs, floating L1/C3/C4 and text overlapping wires.",
+    "1": "Sheet 2 shows a named-pin IC with the SW-L1-VOUT power path wired; sheet 1 is an unnamed 38-pin strip with label-only links, floating L1/output caps and values overlapping neighbouring parts."
+   }
+  },
+  "fable|B2_v_ship|ltm4644": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 has output caps piled on top of each other with overlapping VOUT labels and stray resistors/caps far from the IC; sheet 2 has clean pin labels and a tidy annotated row of bypass caps, though the row is long and detached.",
+    "1": "Sheet 1 lays the units and bypass caps out in a clean row with notes and no collisions; sheet 2 piles the output caps and VOUT labels on top of each other at the VOUT pins and scatters resistors with detached values."
+   }
+  },
+  "fable|B2_v_ship|bjt_current_mirror": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 draws the current mirror fully wired with shared base and rails, instantly recognisable; sheet 2 breaks it into IREF label stubs with a mirrored Qref and value text scattered away from parts.",
+    "1": "Sheet 2 draws the mirror as a recognisable wired pair with shared base and rails; sheet 1 splits it into label-only fragments (four IREF labels) with values detached from parts."
+   }
+  },
+  "fable|B2_v_ship|crystal_damping_r": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 is a clean pi crystal network into named XTAL pins; sheet 2 uses an unnamed pin strip with 12MHz/1k/R1 text overlapping each other and a no-connect mark, and a value outside the frame.",
+    "1": "Sheet 2 is clean with named XTAL pins and readable labels; sheet 1 has 12MHz and 1k printed over each other on the crystal, R1 on a no-connect mark and a value outside the frame."
+   }
+  },
+  "fable|B2_v_ship|mcu_reset_supervisor": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 wires supervisor, pull-up, cap and MCU NRST on one visible net between shared rails; sheet 1 leaves R1, C1 and U2 as disconnected islands joined only by NRST labels.",
+    "1": "Sheet 1 wires supervisor, pull-up, cap and MCU NRST as one connected circuit; sheet 2 breaks everything into islands joined only by NRST labels with U1's ref colliding with pin 6."
+   }
+  },
+  "fable|B2_v_ship|opamp_differentiator": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 has ref/value pairs next to each part, power symbols on the rails and an OUT label; sheet 1 scatters values (10k beside Cf, 100nF far from Cvp) and has pin text overlapping in the op-amp body.",
+    "1": "Sheet 1 has ref/value pairs together, symmetric decoupling at the rails and an OUT label; sheet 2 scatters values far from parts (10k sits by Cf) and has pin text overlapping inside the op-amp."
+   }
+  },
+  "fable|B2_v_ship|i2c_bidir_ports": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 has a named-pin sensor with a common +3V3 rail, pull-ups on their lines and decoupling at the supply pin; sheet 2 is an unnamed pin strip with five separate +3V3 symbols and refs/values sitting on wires.",
+    "1": "Sheet 2 shows a named-pin sensor body with one 3V3 rail and pull-ups wired to it; sheet 1 uses an unnamed connector-style symbol, four separate +3V3 symbols and refs/values sitting on wires."
+   }
+  },
+  "fable|B2_v_ship|qspi_flash_bootsel": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 puts MCU and flash side by side with a readable QSPI bus between them and clean pin text; sheet 2 stacks them vertically joined only by labels, with pin names overlapping inside both IC bodies.",
+    "1": "Sheet 2 puts MCU and flash side by side with the QSPI lines wired across; sheet 1 stacks them with label-only links and has pin names overlapping inside both ICs and U1's ref on a wire."
+   }
+  },
+  "fable|B2_v_ship|rc_snubber": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 is compact with the inductor, FET and RC snubber on one visible drain node and labels beside parts; sheet 2 stretches long wires, adds a redundant GATE label jog and separates refs from values.",
+    "1": "Sheet 2 is compact with L1 in line on the drain, snubber beside the FET and labels next to parts; sheet 1 has a stray GATE label, a dangling inductor on a VOUT label and scattered values."
+   }
+  },
+  "fable|B2_v_ship|lm2662": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 shows the charge-pump IC with named pins, flying cap wired across CAP+/CAP- and input/output caps on the rails; sheet 1 is an unnamed pin strip with the flying cap floating far away and VOUT/label text overlapping symbols.",
+    "1": "Sheet 1 shows a named-pin IC with the flying cap and input/output caps wired in place; sheet 2 uses an anonymous pin strip, strands the flying cap far off to the right and overlaps labels with the caps."
+   }
+  },
+  "fable|B2_v_ship|crystal_rotated": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 shows named XTAL/VCC/GND pins with crystal and load caps wired cleanly on a common ground; sheet 1 is a sideways unnamed pin strip with crossing wires and values (100nF, 22pF, 12MHz) crowding each other.",
+    "1": "Sheet 1 has named XTAL pins, the crystal and load caps beside them on a common ground rail; sheet 2 hangs wires off an unnamed pin strip with 12MHz/Cvcc/100nF text colliding."
+   }
+  },
+  "fable|B2_v_ship|dual_ic_star_ground": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 shows both ICs with named pins and the SIG wire actually drawn between them; sheet 2 uses anonymous pin strips, a dangling SIG label and scattered ref/value text.",
+    "1": "Sheet 2 draws U1/U2 as named-pin blocks with the SIG wire actually joining them; sheet 1 uses tiny unnamed pin strips and leaves SIG as two disconnected labels."
+   }
+  },
+  "fable|B2_v_ship|tps59124": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 is a recognisable dual buck with named IC pins, wired FETs, inductors and feedback dividers; sheet 2 is a pin-strip with label-only fragments and overlapping text (VOUT2/VOUT2, DRVH2 over pins).",
+    "1": "Sheet 2 is a wired buck controller with named IC pins and MOSFET symbols; sheet 1 is a pin strip with scattered parts, overlapping text (VOUT2/VOUT1, DRVL2) and nets only by label."
+   }
+  },
+  "fable|B2_v_ship|debug_header_bdm26": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 wires the connector to the MCU with pull-ups on each line and clean labels; sheet 1 has pin names overprinted by VDD/GND text, floating pull-ups joined only by labels and U1/J1 text colliding with pins.",
+    "1": "Sheet 1 wires connector to MCU with pull-ups on each line and clear text; sheet 2 has MCU pin names overprinting each other (PA0/BKPT, VDD, GND), floating pull-ups and J1 text on the no-connect marks."
+   }
+  },
+  "fable|B2_v_ship|pi_filter": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 has a named-pin symbol (RF_OUT, GND), a common ground rail and ref/value pairs beside each part; sheet 1 uses an anonymous 8-pin strip and splits 10nF/Cin and 10uH/L1 to opposite sides.",
+    "1": "Sheet 1 has a named RF_OUT pin and clean text on shared rails; sheet 2 shows the pi shape more recognisably but Cin's label sits on its wire, values are detached and U1 is an unnamed pin strip."
+   }
+  },
+  "fable|B2_v_ship|series_vref": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 reads as a textbook reference: Cin on the rail, OUT to Cout, Rload and VOUT with a ground rail; sheet 2 has 1uF printed across the Cin body and wire, U1/ADR420 text hitting the TRIM pin, and a looping output.",
+    "1": "Sheet 2 is a clean in-to-out reference with rails and a VOUT label; sheet 1 has 1uF printed across Cin's wire, the ADR420 value over a no-connect and wire, and a cramped dogleg into VIN."
+   }
+  },
+  "fable|B2_v_ship|current_source": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Both are recognisable bias stages; sheet 1 is compact with ref and value together and shared rails, while sheet 2 stretches the divider and splits values to the opposite side of each resistor, though its COLL/SENSE labels are useful.",
+    "1": "Both show the bias divider and transistor clearly; sheet 2 keeps ref and value together and shares one supply and ground rail, while sheet 1 splits values to the opposite side of the parts, though its COLL/SENSE labels are useful."
+   }
+  },
+  "fable|B2_v_ship|crystal_lse_32k": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 places the load caps symmetrically at OSC32_IN/OUT with the crystal bridging them and tidy labels; sheet 2 crams crystal and caps into a knot with long detours, GND text over OSC32_OUT and U1 against a no-connect mark.",
+    "1": "Sheet 2 has load caps on each oscillator pin with a shared ground rail and clean text; sheet 1 has GND overprinting OSC32_OUT, a wire through the 12pF value and U1 on a no-connect mark."
+   }
+  },
+  "fable|B2_v_ship|wheatstone_bridge_rail": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 is a recognisable two-divider bridge between +3V3 and ground feeding the connector; sheet 2 lines the resistors up in a row with a wire looping off below the frame, repeated BR+ labels and values far from their parts.",
+    "1": "Sheet 2 reads as a Wheatstone bridge between rails with the output connector at the right; sheet 1 lays the four resistors in a row with detached refs/values and a wire leaving the sheet frame."
+   }
+  },
+  "fable|B2_v_ship|ferrite_bead_pi": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 shows the bead filter with caps on a ground rail and a named AVDD/GND symbol, text adjacent to parts; sheet 2 uses an anonymous pin strip that touches the title box and splits refs from values around the caps.",
+    "1": "Sheet 2 shows the 3V3 -> bead -> AVDD filter with named ADC pins and tidy labels; sheet 1 has refs and values split far from parts, an unnamed pin strip and the title box touching U1."
+   }
+  },
+  "fable|B2_v_ship|lt8640s": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 is a full buck drawing with input caps, boost cap, inductor, feedback divider and ground rail; sheet 2 is a pin strip with parts scattered across a tall sheet joined only by labels, and text on wires.",
+    "1": "Sheet 2 is a fully wired left-to-right buck with named pins; sheet 1 is a pin strip with parts strewn over a tall sheet, C7 text overlapping the IC, and feedback parts connected only by labels."
+   }
+  },
+  "fable|B2_v_ship|vdda_bead_filter": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 keeps ref/value beside each part with a ground rail and clean pin text; in sheet 2 GND overlaps VREF+, VDD overlaps NRST's row, U1 hits a no-connect mark and cap refs and values are split apart.",
+    "1": "Sheet 2 keeps text clear and parts labelled beside them; sheet 1 has U1 sitting on the PA1 no-connect, VREF+ colliding with GND and values far from caps, though its direct wire to VDDA is a little more explicit than sheet 2's VDDA symbol."
+   }
+  },
+  "fable|B2_v_ship|same_net_doubled_wire": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 shows the gate as a named-pin box with VCC rail on top, GND rail below and decoupling caps in a row. Sheet 2 draws U1 as an anonymous pin strip, routes a long loop outside the frame, and has duplicate/misplaced value text (100nF twice at C1, C2/C3 labels on wires).",
+    "1": "Sheet 2 has a named-pin gate box, pull-up at the input, one VCC rail and GND rail with caps in a row; sheet 1 is an anonymous pin strip, isolated caps with misplaced labels and a wire looping out below the frame."
+   }
+  },
+  "fable|B2_v_ship|back_to_back_fet": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 shows the back-to-back FETs with shared gate divider and VIN to VOUT to load flowing left to right, all wired. Sheet 2 breaks the gate net into four CTRL labels, overprints DMN3404 on the transistor bodies, and strands the 10k/Rpd text off the frame.",
+    "1": "Sheet 2 wires the divider to both gates with clean rails and adjacent labels; sheet 1 is scattered parts joined by CTRL labels, with the part name printed over the FET symbols and values far from resistors."
+   }
+  },
+  "fable|B2_v_ship|tlv70033": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 is a textbook LDO: named-pin box, VIN left, VOUT right, caps on each side, ground rail below. Sheet 2 uses an unnamed pin strip with VOUT coming out the left side and values (1uF, 100k) floating away from their parts.",
+    "1": "Sheet 2 is a textbook LDO: named-pin box, VIN left, VOUT right, caps to a ground rail; sheet 1 is an unnamed pin strip with spread labels and no visible input name."
+   }
+  },
+  "fable|B2_v_ship|opamp_inverting": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 is a clean inverting amp with labels beside parts, OUT exiting right and a junction at the summing node. Sheet 1 has Cvp's value in the title box, Rf/100k outside the frame, 10k on a wire, and OUT buried at the bottom.",
+    "1": "Sheet 1 reads as a classic inverting amplifier with input left, OUT right and labels tight to parts; sheet 2 has values far from parts (Rf/100k outside the frame, 100nF floating) and OUT tucked at the bottom."
+   }
+  },
+  "fable|B2_v_ship|source_follower": {
+   "result": "loss",
+   "orders": [
+    "fr/ship",
+    "fr/ship"
+   ],
+   "why": {
+    "0": "Sheet 1 reads as a source follower: +5V on top, Rs to ground, Cout to OUT on the right, though some text is loose (BSS138 on the supply wire, Rg/1k split). Sheet 2 has neat text but draws the FET with +5V at the bottom, makes the source a 'VOUT' power rail on top, and brings OUT back to the left, which obscures the function.",
+    "1": "Sheet 2 reads as a source follower with +5V on top, the source resistor to ground and an AC-coupled OUT, despite loose labels; sheet 1 is tidier but has +5V hanging below the FET and VOUT drawn as an up-pointing power rail, which misleads."
+   }
+  },
+  "fable|B2_v_ship|tps546c25": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 is a readable buck converter: named-pin IC, input caps left, inductor and output caps right, feedback divider on top, ground rail. Sheet 2 is an unnamed pin strip surrounded by disconnected parts on labels with many overlapping texts (FB/R3/PMB_ADDR, VPULL, cap values).",
+    "1": "Sheet 2 is a fully wired regulator with named pins, input caps left, output caps right and the inductor on SW; sheet 1 is a pin strip with dozens of disconnected label-only parts and overlapping text."
+   }
+  },
+  "fable|B2_v_ship|diff_pair_mirror": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 shows real IC bodies with named pins, termination resistors in line, text clear; sheet 2 uses anonymous pin-strip symbols, value text sits on wires and labels are scattered.",
+    "1": "Sheet 2 shows both ICs with named pins, the series resistor pair clearly labelled between them and supplies top and bottom. Sheet 1 uses bare pin strips, has 100nF text on wires, a dangling stub and R1/R2 labels stacked ambiguously."
+   }
+  },
+  "fable|B2_v_ship|tl431_shunt_ref": {
+   "result": "loss",
+   "orders": [
+    "fr/ship",
+    "fr/ship"
+   ],
+   "why": {
+    "0": "Sheet 1 reads as the classic shunt reference with series resistor and divider; sheet 2 lays the TL431 sideways with VREF text over its value, though sheet 1 has U1 on a wire and loose value text.",
+    "1": "Sheet 2 draws the shunt reference vertically with Rs above and the divider beside it, the conventional shape; sheet 1 lays the TL431 sideways and its VREF label overprints the part value. Sheet 2 has minor text touching wires (1k, U1)."
+   }
+  },
+  "fable|B2_v_ship|compensation_network": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 shows the IC with named pins, compensation and filter networks clearly on a common ground rail; sheet 1 has an anonymous pin strip, long detour wires and 1k printed on the resistor.",
+    "1": "Sheet 1 has a named-pin IC, the RC filter into AIN and the compensation network clearly drawn on a common ground. Sheet 2 uses a bare pin strip, prints 1k across R2, and sends the COMP network on a long loop around the part."
+   }
+  },
+  "fable|B2_v_ship|tps25810": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 wires input caps, output cap and FAULT pull-up directly at their pins with clean text; sheet 1 leaves caps floating by label, loops R1 awkwardly and overlaps U1 text with pins.",
+    "1": "Sheet 1 wires input caps, output cap, FAULT pull-up and REF resistor directly with tidy labels. Sheet 2 leaves the input caps floating in a corner, has overlapping 10uF/IN1 text and long detours for R1/R2, with U1 text over the pin stubs."
+   }
+  },
+  "fable|B2_v_ship|vdda_0r_filter": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 1 has clean text and an obvious 3V3 to 0R to VDDA filter; sheet 2 wires VDDA directly but has U1 on a pin marker, overlapping VREF+/GND text and widely split ref/value labels.",
+    "1": "Sheet 2 has compact labels beside parts and shared supply and ground rails; sheet 1 has ref and value split far apart and U1 text colliding with the pin 6 no-connect, though its direct wire to VDDA is nice."
+   }
+  },
+  "fable|B2_v_ship|mcu_dec_bank": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 lines the four decoupling caps on a common ground rail with clear labels; sheet 1 staggers them, runs wires through value text and puts U1 on a no-connect marker.",
+    "1": "Sheet 1 puts the four decoupling caps in an even row on a common ground rail with clean labels. Sheet 2 staggers them, adds redundant DEC labels that collide with values and refs, and lets wires run through text."
+   }
+  },
+  "fable|B2_v_ship|bq25622": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 is a coherent wired charger with the SW-inductor-SYS path, pull-ups and caps at their pins; sheet 1 has detached islands, U1 text over a pin and crowded overlapping text at the pull-ups.",
+    "1": "Sheet 1 shows the charger as one wired circuit with SW-L1-SYS path, BTST cap and rail caps in place. Sheet 2 breaks the inductor and output caps into detached label islands, overlaps U1 text on pin 14 and crowds the pull-ups and labels."
+   }
+  },
+  "fable|B2_v_ship|opamp_inverter": {
+   "result": "win",
+   "orders": [
+    "fr/B2",
+    "fr/B2"
+   ],
+   "why": {
+    "0": "Sheet 2 draws a proper op-amp triangle with input resistor and feedback loop instantly readable; sheet 1 uses a pin strip with labels over pins and scattered values.",
+    "1": "Sheet 1 draws a real op-amp triangle with input resistor, feedback resistor and supply caps where expected. Sheet 2 shows the amp as an unlabelled pin strip with labels packed against it, so the inverting stage is not recognisable."
+   }
+  }
+ },
+ "grades": {
+  "fr/B2|vdda_0r_filter": {
+   "sheet": "01",
+   "grade": "would_sign",
+   "worst": [
+    "VDDA is joined by name between C2 and U1 pin 3 instead of by a short wire",
+    "C1/C2 bypass caps sit well left of U1 pin 3 and need a text note to explain them"
+   ]
+  },
+  "fr/B2|bjt_current_mirror": {
+   "sheet": "02",
+   "grade": "minor_edits",
+   "worst": [
+    "Qref is not mirrored, so its base-collector tie loops out around the left of the transistor",
+    "The mirror pair sits at different heights and does not face base to base, so the current mirror is less recognisable",
+    "Rref and Rload are not aligned"
+   ]
+  },
+  "fr/B2|mcu_reset_supervisor": {
+   "sheet": "03",
+   "grade": "minor_edits",
+   "worst": [
+    "U2 body too small: VCC, GND and RESET pin names print over each other",
+    "U1 has no visible local decoupling; C1 (reset cap) sits nearer U2 than the NRST pin"
+   ]
+  },
+  "fr/ship|opamp_differentiator": {
+   "sheet": "04",
+   "grade": "minor_edits",
+   "worst": [
+    "Rf/Cf feedback loop hangs far below the op-amp, with long verticals around Cvn",
+    "Reference and value text is scattered: Rf's 10k sits beside the Cf reference, and Cvp's 100nF runs into the title box",
+    "Cvp is reached by a detour left and up from pin 8, and the output has no name or exit to the right"
+   ]
+  },
+  "fr/ship|tps546c23": {
+   "sheet": "05",
+   "grade": "redraw",
+   "worst": [
+    "U1 TPS546C23 is drawn as a 41-pin connector strip with no pin names or numbers",
+    "The ground symbol, power flag and wire at the SW pins land on the SW labels; GND symbols point in every direction down the strip",
+    "L1, C3, C4 and R5 float at right joined only by labels, so the buck power stage is not recognisable; ref/value text is ambiguous around C1/C2 and R3/R4"
+   ]
+  },
+  "fr/ship|tps59124": {
+   "sheet": "06",
+   "grade": "redraw",
+   "worst": [
+    "U1 and MOSFETs Q1-Q4 are all drawn as connector strips; no half-bridge can be seen",
+    "Labels and values overprint in the L1/L2/C2/C3/C4 cluster (VOUT2 twice, 100uF, LL1, 1uH)",
+    "Labels DRVH1, DRVL1, DRVH2, TONSEL and DRVL2 run over the pins and bodies of U1 and Q4; everything is joined by name only"
+   ]
+  },
+  "fr/B2|crystal_lse_32k": {
+   "sheet": "07",
+   "grade": "minor_edits",
+   "worst": [
+    "Crystal Y1 is above the chip with two long wires looping round to pins 3 and 4",
+    "Load caps Cl1/Cl2 are at opposite edges of the sheet, away from the crystal, so the usual crystal and two-cap group is lost",
+    "Y1 stands vertical between left and right nets, giving an uneven stepped loop"
+   ]
+  },
+  "fr/ship|bq25622": {
+   "sheet": "08",
+   "grade": "redraw",
+   "worst": [
+    "L1, C4 and C5 output stage floats at bottom left, joined only by SW/SYS labels, away from U1's SW and SYS pins",
+    "U1 reference is printed over pins 13/14, and VPULL and 22uF text sits on the C2 wiring",
+    "SCL/SDA wires detour around C1 to R1/R2, SCL crossing the C1 area; C8 is far above BTST on a long wire"
+   ]
+  },
+  "fr/ship|tlv70033": {
+   "sheet": "09",
+   "grade": "redraw",
+   "worst": [
+    "U1 TLV70033 LDO is drawn as a 5-pin connector strip with no pin names or numbers",
+    "Flow is wrong: VIN and VOUT both leave the left side, with the output cap under the input",
+    "GND symbols lie sideways, C1 lies horizontally and the input rail has no name"
+   ]
+  },
+  "fr/B2|series_vref": {
+   "sheet": "10",
+   "grade": "would_sign",
+   "worst": []
+  },
+  "fr/ship|dual_ic_star_ground": {
+   "sheet": "11",
+   "grade": "redraw",
+   "worst": [
+    "U1 and U2 are drawn as 3-pin connector strips with no pin names",
+    "The ground wire jogs around the cap and back to pin 2 in both blocks",
+    "100nF, ANALOG_FE and DIGITAL_IC text and a power flag straddle the block frames"
+   ]
+  },
+  "fr/ship|debug_header_bdm26": {
+   "sheet": "12",
+   "grade": "redraw",
+   "worst": [
+    "U1 pin names overprint each other (PA0/BKPT, PA1/DSCLK, VDD, GND)",
+    "Pull-ups R1-R4 are drawn upside down, with +3V3 arrows pointing down, and scattered between U1 and J1",
+    "+3V3 and GND symbols at J1 pins 3-11 point in different directions; J1 reference and value sit on the no-connect marks and cross the frame"
+   ]
+  },
+  "fr/B2|tps25810": {
+   "sheet": "13",
+   "grade": "would_sign",
+   "worst": [
+    "R1 loop on REF/REF_RTN is wider than needed",
+    "VPU symbol lies sideways at AUX pin 5"
+   ]
+  },
+  "fr/B2|lm2662": {
+   "sheet": "14",
+   "grade": "would_sign",
+   "worst": []
+  },
+  "fr/ship|source_follower": {
+   "sheet": "15",
+   "grade": "minor_edits",
+   "worst": [
+    "BSS138 value is printed on the Q1 drain wire",
+    "Q1 reference is far from its value; Rg and 1k run together under the resistor",
+    "GATE label sits on a needless stub, and OUT label crowds the Cout text"
+   ]
+  },
+  "fr/ship|opamp_inverting": {
+   "sheet": "16",
+   "grade": "minor_edits",
+   "worst": [
+    "Rf reference and value fall on and outside the bottom frame, while Cvn's 100nF sits right above Rf and reads as its value",
+    "Supply caps Cvp/Cvn are reached by needless left-hand wire jogs from pins 8 and 4",
+    "OUT is labelled at the bottom corner of the feedback loop, not at the op-amp output"
+   ]
+  },
+  "fr/B2|ltm4644": {
+   "sheet": "17",
+   "grade": "redraw",
+   "worst": [
+    "GND symbols on the ground unit collide and overlap each other (A4/A5, B1/B2, D3/D4, E1/E2, G3/G4)",
+    "C1-C5, C7, C8 and R1-R3 are lined up far to the right, away from their pins, and need notes to explain them",
+    "VOUT pins and their caps are on the far left with inputs mid-sheet, so the four regulator channels cannot be followed"
+   ]
+  },
+  "fr/B2|tl431_shunt_ref": {
+   "sheet": "18",
+   "grade": "redraw",
+   "worst": [
+    "TL431 lies sideways off to the right instead of upright as a shunt beside the divider, so the known circuit is hard to recognise",
+    "Cathode is joined to the Rs/R1 node only by a second VREF label, hiding the main shunt path",
+    "VREF label is printed on the TL431DBZ value; anode wire jogs down and back to ground"
+   ]
+  },
+  "fr/B2|tps546c25": {
+   "sheet": "19",
+   "grade": "minor_edits",
+   "worst": [
+    "GOSNS wire from R4 runs a long loop down the right side, crossing SMB_ALERT and VOUT",
+    "Feedback divider R3/R4 is drawn above the chip with R4 horizontal, not as a readable divider at the output",
+    "C4 has its own ground symbol while its neighbours C1-C3 use the ground rail, and the bypass caps are far from the VIN pins"
+   ]
+  },
+  "fr/ship|crystal_damping_r": {
+   "sheet": "20",
+   "grade": "redraw",
+   "worst": [
+    "12MHz and 1k values overprint each other on the Y1 body; R1 reference is printed on a no-connect mark",
+    "U1 MCU is drawn as a connector strip with no pin names, touching the title box",
+    "Load caps lie sideways and staggered with a shared side ground; 22pF text and a flag wire fall outside the frame"
+   ]
+  },
+  "fr/B2|diff_pair_mirror": {
+   "sheet": "21",
+   "grade": "would_sign",
+   "worst": [
+    "Note text reads 'r1/R2' with inconsistent case"
+   ]
+  },
+  "fr/ship|i2c_bidir_ports": {
+   "sheet": "22",
+   "grade": "redraw",
+   "worst": [
+    "U1 I2C sensor is drawn as a 5-pin connector strip with no pin names",
+    "Five separate +3V3 symbols at different heights, one sideways, with jogged wires instead of one rail",
+    "Values sit nearer the wrong resistor (10k and 4k7 around R3/R2), and Cdec is far from U1's supply pin"
+   ]
+  },
+  "fr/B2|opamp_inverter": {
+   "sheet": "23",
+   "grade": "would_sign",
+   "worst": [
+    "Rf feedback path hangs well below the op-amp"
+   ]
+  },
+  "fr/B2|wheatstone_bridge_rail": {
+   "sheet": "24",
+   "grade": "would_sign",
+   "worst": [
+    "BR- wire crosses the Rw1-Rw2 leg",
+    "Only one of the two bridge outputs is named, and the two legs are at different heights"
+   ]
+  },
+  "fr/B2|ferrite_bead_pi": {
+   "sheet": "25",
+   "grade": "minor_edits",
+   "worst": [
+    "Flow runs backwards: +3V3 enters mid-sheet, goes left through FB1 to AVDD, then returns over the top to U1",
+    "C2, the AVDD bypass, is at the far left, the furthest part from U1 pin 1",
+    "+3V3 text crowds the FB1 value"
+   ]
+  },
+  "fr/ship|mcu_dec_bank": {
+   "sheet": "26",
+   "grade": "minor_edits",
+   "worst": [
+    "C2's 100nF value is printed on the DEC1 wire, and the C2 reference touches the DEC3 wire",
+    "Decoupling caps are far below and left of the DEC pins on long wires, staggered at two heights",
+    "C1 value and MCUDEC text cross the frame; U1 reference sits on the pin 6 no-connect"
+   ]
+  },
+  "fr/ship|same_net_doubled_wire": {
+   "sheet": "27",
+   "grade": "redraw",
+   "worst": [
+    "Net A from R1 runs down the right side, out of the frame, under U1 and back up to pin 3",
+    "U1 QUAD_GATE is drawn as a connector strip with no pin names",
+    "C1-C3 are staggered with separate VCC and GND symbols; C2's value sits beside C1 and its reference beside C3"
+   ]
+  },
+  "fr/ship|back_to_back_fet": {
+   "sheet": "28",
+   "grade": "redraw",
+   "worst": [
+    "DMN3404 values are printed across the bodies of Q1 and Q2, and Q1/Q2 references sit on drain wires",
+    "The series switch path snakes down to Q1, up to Q2 and down to the load, so the back-to-back pair is not recognisable",
+    "CTRL is split into four labels with Rpu and Rpd separated; Rpd text crosses the frame and 50 sits on the ground node"
+   ]
+  },
+  "fr/ship|vdda_bead_filter": {
+   "sheet": "29",
+   "grade": "minor_edits",
+   "worst": [
+    "C1 and C2 hang on long wires far below the VDDA line",
+    "FB600 value touches the C2 vertical wire, and FB1's text is to the right of the part",
+    "U1 reference sits on the pin 6 no-connect; VREF+ and GND pin names touch"
+   ]
+  },
+  "fr/ship|qspi_flash_bootsel": {
+   "sheet": "30",
+   "grade": "minor_edits",
+   "worst": [
+    "Pin names overprint inside U1 (VDD/QSPI_SS, PA1/QSPI_SCLK, GND/QSPI_SD3) and in U2 (GND over HOLD/IO3)",
+    "SW1 goes up to an upside-down ground symbol above the flash",
+    "C1 is wired to VDD by a jog, and the flash and MCU are stacked and joined only by labels"
+   ]
+  },
+  "fr/B2|compensation_network": {
+   "sheet": "31",
+   "grade": "would_sign",
+   "worst": [
+    "R1/C1 compensation network is at the far left on a long wire from the COMP pin"
+   ]
+  },
+  "fr/ship|lt8640s": {
+   "sheet": "32",
+   "grade": "redraw",
+   "worst": [
+    "U1 LT8640S is drawn as a connector strip with no pin names or numbers",
+    "Input caps, inductor, output cap and feedback parts are scattered as label-only islands, so no buck shape is visible",
+    "C7 reference is on the pin 1 wire, its ground wire crosses the pin 3 ground wire, and VIN labels are struck through by pins"
+   ]
+  },
+  "fr/B2|rc_snubber": {
+   "sheet": "33",
+   "grade": "would_sign",
+   "worst": []
+  },
+  "fr/ship|crystal_rotated": {
+   "sheet": "34",
+   "grade": "redraw",
+   "worst": [
+    "The oscillator wire from pin 5 loops far left, passes through Cvcc's lead and comes back to Y1",
+    "U1 MCU is drawn as a horizontal connector strip with no pin names",
+    "Values and references are scattered: 12MHz beside Cvcc, 100nF beside 22pF, sideways GND on Cvcc, U1 value across the frame"
+   ]
+  },
+  "fr/B2|pi_filter": {
+   "sheet": "35",
+   "grade": "would_sign",
+   "worst": [
+    "RF_OUT leaves U1 on the left, so the signal runs right to left"
+   ]
+  },
+  "fr/B2|current_source": {
+   "sheet": "36",
+   "grade": "would_sign",
+   "worst": []
+  },
+  "fr/B2|vdda_bead_filter": {
+   "sheet": "01",
+   "grade": "minor_edits",
+   "worst": [
+    "C1/C2 bypass U1 pin 3 but sit far left of the chip on a separate VDDA island, joined only by the VDDA symbol",
+    "Note 'C1, C2: bypass, U1 pin 3' floats at far left under FB1, away from the capacitors",
+    "Long +3V3 wire runs over the top of the filter to VDD, which has no nearby decoupling drawn"
+   ]
+  },
+  "fr/ship|diff_pair_mirror": {
+   "sheet": "02",
+   "grade": "redraw",
+   "worst": [
+    "U1 and U2 are drawn as bare 4-pin connector strips with no pin names or numbers, so the LVDS driver/receiver is unrecognisable",
+    "100nF values sit on wires at Cdrv and Crcv; R2 reference sits against R1's body and R1/R2 texts are mixed up",
+    "VCC and GND symbols are turned sideways at Cdrv/Crcv; U1, LVDS_DRV and LVDS_RCV text cross the section frames"
+   ]
+  },
+  "fr/B2|same_net_doubled_wire": {
+   "sheet": "03",
+   "grade": "would_sign",
+   "worst": [
+    "C1-C3 bank is spread wide to the right with long ground legs",
+    "Y output stub is very short, close to C1"
+   ]
+  },
+  "fr/B2|lt8640s": {
+   "sheet": "04",
+   "grade": "would_sign",
+   "worst": [
+    "C7 and R3 have long legs down to the ground rail",
+    "Input capacitors C1-C3 stand well away from the VIN pins"
+   ]
+  },
+  "fr/ship|current_source": {
+   "sheet": "05",
+   "grade": "minor_edits",
+   "worst": [
+    "MMBT3904 value at Q1 runs through the right frame line",
+    "Reference and value text is far from its part and split left/right (330/Rload, 100/Rset)",
+    "SENSE label sits against the emitter wire on top of Rset; Rb1-Rb2 divider is stretched"
+   ]
+  },
+  "fr/ship|ferrite_bead_pi": {
+   "sheet": "06",
+   "grade": "redraw",
+   "worst": [
+    "U1 ADC is drawn as an 8-pin connector strip with no pin names or numbers",
+    "U1 top edge touches the 'afe' title box",
+    "Ground symbol at U1 bottom pin is sideways; FB1/C1/C2 filter is cramped, with values far from parts and C2 far from the ADC pin"
+   ]
+  },
+  "fr/B2|back_to_back_fet": {
+   "sheet": "07",
+   "grade": "minor_edits",
+   "worst": [
+    "Common-source link between Q1 and Q2 loops down around the bottom of the sheet, so the series power path is not a straight left-to-right line",
+    "VIN and VOUT are both at the top of vertical FETs, hiding the back-to-back switch shape",
+    "Rload is far to the right of Q2"
+   ]
+  },
+  "fr/ship|ltm4644": {
+   "sheet": "08",
+   "grade": "redraw",
+   "worst": [
+    "VOUT labels, capacitor text and wires overprint each other at the left of the VOUT unit (C2, C7, C8, VOUT2-VOUT4)",
+    "FB resistors R1-R4 and input caps C1/C5 are scattered at far left, tied only by labels far from their pins",
+    "Needless loops at VOUT1 pin A1 (over C6) and RUN2 pin F6 (over C3); VIN1 label printed over pin C6/RUN1"
+   ]
+  },
+  "fr/B2|crystal_damping_r": {
+   "sheet": "09",
+   "grade": "would_sign",
+   "worst": [
+    "Load capacitors are not symmetric about Y1: Cl2 is far left, Cl1 to the right",
+    "R1 wire folds back over the crystal to reach XTAL2"
+   ]
+  },
+  "fr/B2|i2c_bidir_ports": {
+   "sheet": "10",
+   "grade": "would_sign",
+   "worst": [
+    "SDA and SCL labels start at different x positions on the left",
+    "R3 pull-up is fed by a long rail run over Cdec"
+   ]
+  },
+  "fr/B2|tps59124": {
+   "sheet": "11",
+   "grade": "redraw",
+   "worst": [
+    "Two buck power stages at right are not recognisable: L1/L2 stand vertically between the high and low FETs with the output at the top, and Q1's switch node is joined to Q2 by a long loop",
+    "Many long crossing wires from U1's right side (DRVH1, LL1, LL2, VOUT1, VOUT2, DRVL1, DRVL2)",
+    "C6 boost loop runs round the whole top and right edge; C1 input cap is isolated at far right and VFB2 divider R6/R4 is under the chip far from its output stage"
+   ]
+  },
+  "fr/ship|compensation_network": {
+   "sheet": "12",
+   "grade": "redraw",
+   "worst": [
+    "U1 BUCK_CTRL is drawn as a 4-pin connector strip with no pin names or numbers",
+    "R1/C1 compensation wire loops from U1's left pin over the top of the chip to the far right, then back to C1",
+    "R2 value '1k' is printed over the resistor body; 100nF is crowded under the ground wire"
+   ]
+  },
+  "fr/B2|opamp_differentiator": {
+   "sheet": "13",
+   "grade": "would_sign",
+   "worst": [
+    "Rf/Cf feedback loop hangs well below the op-amp, with long vertical runs"
+   ]
+  },
+  "fr/B2|source_follower": {
+   "sheet": "14",
+   "grade": "redraw",
+   "worst": [
+    "Q1 source follower is drawn upside down: +5V enters at the bottom and VOUT leaves at the top",
+    "+5V is a rotated text label at Q1's lower pin instead of a supply symbol at the top",
+    "OUT leaves from the bottom of Cout pointing back to the left, so the series output cap looks like a shunt cap"
+   ]
+  },
+  "fr/B2|crystal_rotated": {
+   "sheet": "15",
+   "grade": "would_sign",
+   "worst": [
+    "Cl1 is far left of the crystal and Cl2 is right of it, so the pair is not symmetric",
+    "Crystal sits some distance from the XTAL pins, despite the note"
+   ]
+  },
+  "fr/ship|opamp_inverter": {
+   "sheet": "16",
+   "grade": "redraw",
+   "worst": [
+    "LM358 is drawn as an 8-pin connector strip, so the inverting amplifier is unrecognisable",
+    "Rf stands vertically above the strip with parallel jogged wires instead of bridging output to input",
+    "PINV label touches Cvn's plate, V+ label is on Cvp's lead, and LM358 text crosses the right frame"
+   ]
+  },
+  "fr/B2|debug_header_bdm26": {
+   "sheet": "17",
+   "grade": "would_sign",
+   "worst": [
+    "GND wire from J1 pin 11 loops round the bottom of the connector to U1",
+    "+3V3 is mixed: R1 on the long rail, R2-R4 on separate symbols",
+    "Pull-ups are staggered with jogs in the P2, P8 and P10 lines"
+   ]
+  },
+  "fr/B2|qspi_flash_bootsel": {
+   "sheet": "18",
+   "grade": "minor_edits",
+   "worst": [
+    "BOOTSEL branch R1/SW1 is at far left while its net is at U1's right side, so the QSPI_SS wire loops over the whole of U1",
+    "QSPI bus between two adjacent chips adds duplicate labels where straight wires would do",
+    "U1 has no decoupling nearby; C1 ground return runs down the far right"
+   ]
+  },
+  "fr/ship|mcu_reset_supervisor": {
+   "sheet": "19",
+   "grade": "redraw",
+   "worst": [
+    "Reset net is broken into four NRST-labelled islands (R1, C1, U2, U1) instead of one drawn wire",
+    "U2 pin names RESET, VCC and GND overprint each other inside the body",
+    "C1 and R1 float at the top left, far from U1 NRST; U1 reference touches the PA1 no-connect mark"
+   ]
+  },
+  "fr/B2|opamp_inverting": {
+   "sheet": "20",
+   "grade": "would_sign",
+   "worst": [
+    "Rf loop hangs well below the op-amp, with long vertical runs"
+   ]
+  },
+  "fr/ship|vdda_0r_filter": {
+   "sheet": "21",
+   "grade": "minor_edits",
+   "worst": [
+    "C1 and C2 hang on long legs far below the VDDA line",
+    "U1 reference touches the PA1 no-connect mark, and U1/MCUA text is at the side by the pins",
+    "VREF+ and GND pin names overlap inside U1; reference and value text is loosely spaced"
+   ]
+  },
+  "fr/B2|dual_ic_star_ground": {
+   "sheet": "22",
+   "grade": "would_sign",
+   "worst": [
+    "Cu1 is a long way left of U1 compared with Cu2 at U2"
+   ]
+  },
+  "fr/ship|tl431_shunt_ref": {
+   "sheet": "23",
+   "grade": "minor_edits",
+   "worst": [
+    "TL431DBZ value crosses the left frame line and is separated from its reference",
+    "U1 reference is squeezed onto the ground junction and flag wire below the TL431",
+    "+5V symbol is offset with a jog to Rs, and its flag sits across the frame"
+   ]
+  },
+  "fr/ship|crystal_lse_32k": {
+   "sheet": "24",
+   "grade": "redraw",
+   "worst": [
+    "Crystal wires make big needless loops: OSC32_IN goes over the top, OSC32_OUT down round the bottom",
+    "12pF value of Cl2 is on the vertical wire, and 32.768kHz touches the OSC32_OUT wire",
+    "Cl1/Cl2 are staggered sideways with an uneven ground tie; OSC32_OUT and GND pin names overlap in U1"
+   ]
+  },
+  "fr/ship|lm2662": {
+   "sheet": "25",
+   "grade": "redraw",
+   "worst": [
+    "LM2662 is drawn as an 8-pin connector strip with no pin names or numbers",
+    "Flying capacitor C1 is stranded at far right, joined only by N_CAPP/N_CAPM labels",
+    "VOUT label is struck through by its wire under a sideways ground; C3's ground wire runs tight against its plate and C2/C3 values are ambiguous"
+   ]
+  },
+  "fr/ship|pi_filter": {
+   "sheet": "26",
+   "grade": "redraw",
+   "worst": [
+    "U1 RF_SINK is drawn as an 8-pin connector strip with no pin names or numbers",
+    "Filter output takes a needless step down and up from L1/Cout to U1 pin 1",
+    "10nF at Cin and RF_SINK cross the frame; Cin reference sits on its ground lead; the filter input has no label or port"
+   ]
+  },
+  "fr/ship|wheatstone_bridge_rail": {
+   "sheet": "27",
+   "grade": "redraw",
+   "worst": [
+    "Wheatstone bridge is drawn as four resistors in a row and is not recognisable",
+    "J3 pin 2 wire loops down outside the frame and back up to Rw3/Rw4, and the BR+ node is split into three labels",
+    "Output connector is at the left with the supply at right, and resistor texts are ambiguous between neighbours (Rw2/1k, Rw3/1k)"
+   ]
+  },
+  "fr/ship|tps25810": {
+   "sheet": "28",
+   "grade": "redraw",
+   "worst": [
+    "R1 and R2 are far left with long nested wire loops to REF, REF_RTN and AUX; R2 is upside down, with its pull-up supply at the bottom",
+    "Input caps C1/C2 are staggered at the top left, far from the IN1 pins, joined only by labels",
+    "U1/TPS25810RVC text is among the right-hand pins and no-connects; C1 and 10uF text sit on leads, and the GND symbol at pin 12 is sideways"
+   ]
+  },
+  "fr/B2|tps546c23": {
+   "sheet": "29",
+   "grade": "minor_edits",
+   "worst": [
+    "PMB_DATA and PMB_CLK wrap over the top of U1 and end in hooks folded back to their labels",
+    "VIN pins are fed by a long loop over the chip; C1/C2 bypass caps are far away at the upper right",
+    "FB divider R1 is remote at the upper right, and the VOUT sense wire takes a long run round C7/C6"
+   ]
+  },
+  "fr/B2|mcu_dec_bank": {
+   "sheet": "30",
+   "grade": "would_sign",
+   "worst": [
+    "C1 and C2 are far from the DEC pins, with long horizontal runs"
+   ]
+  },
+  "fr/B2|tlv70033": {
+   "sheet": "31",
+   "grade": "would_sign",
+   "worst": [
+    "None significant; C1 and C2 have slightly long ground legs"
+   ]
+  },
+  "fr/ship|tps546c25": {
+   "sheet": "32",
+   "grade": "redraw",
+   "worst": [
+    "TPS546C25 is drawn as one 33-pin connector strip with no pin names or numbers",
+    "Buck power stage is not drawn: L1, C12 boost, the VIN and VOUT caps are scattered islands joined only by labels",
+    "Labels and values overlap parts at lower left (PMB_ADDR on R3, VOUT/FB/R3/C9, R4/R5/22k), and the grounds are sideways and scattered"
+   ]
+  },
+  "fr/ship|bjt_current_mirror": {
+   "sheet": "33",
+   "grade": "redraw",
+   "worst": [
+    "Current mirror bases are not wired together: IREF appears as four separate labels, so the mirror and diode connection cannot be seen",
+    "Rref and Qref are vertically aligned but left as a gap with two IREF labels",
+    "Qout's MMBT3904 text is on its emitter wire and Qref's crosses the left frame"
+   ]
+  },
+  "fr/B2|bq25622": {
+   "sheet": "34",
+   "grade": "minor_edits",
+   "worst": [
+    "C4/C5 ground return runs down and across the sheet to U1 pin 15 instead of a local ground",
+    "R2's SCL pull-up wire dips under and hooks back up to the SCL line",
+    "SYS wire makes a long run under the capacitor group and up to the output"
+   ]
+  },
+  "fr/ship|series_vref": {
+   "sheet": "35",
+   "grade": "minor_edits",
+   "worst": [
+    "Cin's 1uF value is printed over its plate and lead",
+    "Cout's 1uF is against its wire, and ADR420 text runs into the Cout ground wire and the TRIM no-connect mark",
+    "OUT wire climbs up and over to Cout/Rload, and VIN takes a jog under Cin"
+   ]
+  },
+  "fr/ship|rc_snubber": {
+   "sheet": "36",
+   "grade": "redraw",
+   "worst": [
+    "Power stage is not recognisable as a buck: L1 hangs down from the switch node to a dangling VOUT label, with no left-to-right output flow",
+    "2N7002 value is printed on Q1's drain wire",
+    "Gate wire jogs down from Rg with a GATE stub going up; the R1/C1 snubber is on a long loop away from Q1"
+   ]
+  }
+ }
+}

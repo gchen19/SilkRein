@@ -201,6 +201,8 @@ class PourMesh:
     along_y: np.ndarray
     frag: np.ndarray
     voids: tuple = ()
+    #: other copper lying on the polygon (the tracks over the pour), in the grid too
+    strips: tuple = ()
     contacts: list = field(default_factory=list)
 
     def in_void(self, xy: np.ndarray) -> np.ndarray:
@@ -420,7 +422,8 @@ def _mesh_island(
     adj = sp.coo_matrix((np.ones(len(heads)), (heads, tails)), shape=(len(keys),) * 2)
     _n, frag = connected_components(adj, directed=False)
     return PourMesh(poly=poly, layer=layer, basis=basis, gx=gx, gy=gy, ids=ids, ij=ij,
-                    keys=keys, along_x=along_x, along_y=along_y, frag=frag, voids=tuple(voids))
+                    keys=keys, along_x=along_x, along_y=along_y, frag=frag, voids=tuple(voids),
+                    strips=tuple(strips))
 
 
 def _cut_voids(gx, gy, on, along_x, along_y, voids) -> None:

@@ -24,18 +24,16 @@ Embedded models (``kicad-embed://``) live inside the board and are allowed.
 """
 from __future__ import annotations
 
-import re
 from pathlib import Path, PurePosixPath
 
 from .. import sexpr
-from ..kicad_install import expand_model_path
+from ..kicad_install import MODEL_DIR_VAR_RE, expand_model_path
 from ..lib_id_policy import LibIdRefused, model_path_refusal
 from ..workspace import ENV_VAR, workspace_root
 
 __all__ = ["ModelPathRefused", "board_model_refusals", "refuse_escaping_models"]
 
 _EMBED_PREFIX = "kicad-embed://"
-_MODEL_DIR_VAR_RE = re.compile(r"^\$\{(KISYS3DMOD|KICAD[0-9]*_3DMODEL_DIR)\}[/\\]?(.*)$")
 
 
 class ModelPathRefused(LibIdRefused):
@@ -43,7 +41,7 @@ class ModelPathRefused(LibIdRefused):
 
 
 def _unresolved_refusal(path_raw: str) -> str | None:
-    m = _MODEL_DIR_VAR_RE.match(path_raw)
+    m = MODEL_DIR_VAR_RE.match(path_raw)
     if m:
         rest = PurePosixPath(m.group(2).replace("\\", "/"))
         if not rest.is_absolute() and ".." not in rest.parts and "${" not in m.group(2):

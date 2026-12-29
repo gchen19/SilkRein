@@ -116,7 +116,8 @@ def test_the_lever_ships_on():
 def test_the_report_on_a_real_build_is_consistent(tmp_path):
     from kicad_mcp.tools.authoring import build_project
     spec = json.loads((REF / "flasher_astable" / "spec.json").read_text())
-    res = build_project(spec, str(tmp_path), project_name="flasher_astable", place_board=False)
+    res = build_project(spec, str(tmp_path), project_name="flasher_astable", place_board=False,
+                        sheet_layout="search")                      # #366: the flag pass is its
     rep = res["one_global_label"]
     assert set(rep["kept_labels"]) <= set(rep["added"]) <= set(rep["promoted"])
 

@@ -27,6 +27,7 @@ from silkrein.parts.extraction.model_config import (
     DEFAULT_EXTRACTION_EFFORT,
     DEFAULT_EXTRACTION_MODEL,
 )
+from silkrein.parts.extraction.pdf_text import CONTENTS_LINE
 
 __all__ = ["PinLimitExtraction", "datasheet_limits", "extract_pin_limits",
            "find_pin_limit_pages"]
@@ -86,7 +87,6 @@ _REC = re.compile(r"recommended\s*operating\s*(?:conditions?|ratings?)|operating
 # a revision-history page names the tables it changed; it holds none of them
 _REVISION = re.compile(r"revision\s*history|document\s*revision|changes\s*from\s*revision",
                        re.IGNORECASE)
-_LEADER = re.compile(r"\.{6,}|(?:\. ){6,}")
 _TOC = re.compile(r"table\s*of\s*contents", re.IGNORECASE)
 
 
@@ -96,7 +96,7 @@ def _is_limits_page(text: str) -> bool:
     if not (_ABS.search(text) or _REC.search(text)):
         return False
     return not (_TOC.search(text) or _REVISION.search(text)
-                or len(_LEADER.findall(text)) >= 5)
+                or len(CONTENTS_LINE.findall(text)) >= 5)
 
 
 def find_pin_limit_pages(pdf_path: Path | str) -> list[int] | None:

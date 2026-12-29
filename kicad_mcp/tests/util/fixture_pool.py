@@ -146,9 +146,22 @@ def build_sch_gd_and_pool(
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     spec = json.loads(Path(spec_path).read_text())
-    res = build_project(spec, out_dir, project_name=project_name, strict_footprints=False)
+    # #877: the toy specs pair symbols with placeholder footprints, so a wired pin may
+    # have no pad; #693 refuses that only under strict_net_merge, which this audit of
+    # the schematic obstacle pool does not need.
+    res = build_project(spec, out_dir, project_name=project_name, strict_footprints=False,
+                        strict_net_merge=False)
     if not res.get("ok"):
         msg = f"build_project refused {Path(spec_path).name}: {res}"
+        raise AssertionError(msg)
+    # strict_net_merge=False also lets a short or an open through with ok=True, so check
+    # those here: only a node with no pad is allowed.
+    partition = res.get("netlist_partition") or {}
+    lethal = (res.get("lethal_net_merge") or {}).get("total") or 0
+    if partition.get("merged") or partition.get("split") or lethal:
+        msg = (f"{Path(spec_path).name} built with a merged or split net: "
+               f"merged={partition.get('merged')} split={partition.get('split')} "
+               f"lethal_net_merge={lethal}")
         raise AssertionError(msg)
     sch_path = out_dir / f"{project_name}.kicad_sch"
     if render_to is not None:

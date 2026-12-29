@@ -62,7 +62,8 @@ def _pair(spec: dict, tmp_path: Path, name: str = "p", **kw) -> tuple[dict, dict
 ])
 def test_board_only_bytes_equal_a_full_builds_when_the_schematic_has_something_to_say(
         tmp_path, fixture, fields, pads):
-    full, bo, full_pcb, bo_pcb = _pair(_hand(fixture), tmp_path)
+    # A rule-drawn sheet names its bare wires after a pin, which a board-only build cannot know.
+    full, bo, full_pcb, bo_pcb = _pair(_hand(fixture), tmp_path, sheet_layout="search")
     # control: this is NOT the two-resistor shape — the full build's sync wrote things
     assert full["schematic_sync"] == {"synced": True, "fields_added": fields,
                                       "pads_named": pads}

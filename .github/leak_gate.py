@@ -23,6 +23,8 @@ Two layers:
     references to the archived private repositories, a named runner
     directory, and ``#N`` above the newest issue or PR on this tracker (a
     number from another tracker would autolink to the wrong issue here).
+    A line that a KiCadRoutingTools patch quotes is exempt from that last
+    rule alone (:func:`quoted_from_krt`).
 
 * **Exact rules**, one regex per line from the ``LEAK_GATE_DENY`` environment
   variable (an Actions secret) or the file named by ``LEAK_GATE_DENY_FILE``:
@@ -78,6 +80,8 @@ PRIVATE_REPOS = ("gchen19/" + "SilkRoute", "gchen19/" + "KiCadRoutingTools")
 #: Files where ``SR-123`` is usually a colour, not an issue.
 NON_PROSE_SUFFIXES = (".css", ".scss", ".svg", ".html", ".htm", ".kicad_sch", ".kicad_pcb",
                       ".kicad_sym", ".kicad_mod", ".kicad_pro", ".kicad_prl")
+#: Our patches to KiCadRoutingTools, which quote its source.
+KRT_PATCH = re.compile(r"/krt_patches/[^/]+/[^/]+\.patch$")
 #: The one text every rule ignores: a commit attribution trailer.
 TRAILER = re.compile(r"^Claude-Session: https://claude\.ai/code/session_[A-Za-z0-9]+[ \t]*$",
                      re.MULTILINE)
@@ -360,13 +364,31 @@ def added_lines(diff: str) -> dict[str, list[tuple[int, str]]]:
     return out
 
 
+def quoted_from_krt(patch: str) -> set[int]:
+    """The lines (1-based) that one of our KiCadRoutingTools patches only quotes, as context
+    or as a line it takes out. That text is KRT's, issue numbers and all, and the patch does
+    not apply unless it stands there word for word (#908). What a patch adds, and the message
+    above its diff, are ours. ``patch`` is the whole file: a change of it shows only some."""
+    quoted, in_diff = set(), False
+    for n, line in enumerate(patch.split("\n"), 1):
+        in_diff = in_diff or line.startswith("diff --git ")
+        if in_diff and line.startswith((" ", "-")):
+            quoted.add(n)
+    return quoted
+
+
 def scan_added(repo: Path, base: str, rev: str, rules: list[Rule]) -> list[Hit]:
     """``rules`` over the lines ``rev`` adds to ``base``."""
     diff = _git(repo, "diff", "--no-color", "--no-ext-diff", "--no-renames", "-U0", base, rev)
     hits = []
     for path, rows in added_lines(diff.decode("utf-8", "replace")).items():
         text = "\n".join(t for _, t in rows)
-        hits += find(text, path, rules, {i: n for i, (n, _) in enumerate(rows, 1)})
+        found = find(text, path, rules, {i: n for i, (n, _) in enumerate(rows, 1)})
+        if KRT_PATCH.search(path) and any(h.rule.name == "foreign_issue_ref" for h in found):
+            quoted = quoted_from_krt(_git(repo, "show", f"{rev}:{path}").decode("utf-8", "replace"))
+            found = [h for h in found
+                     if h.rule.name != "foreign_issue_ref" or h.line not in quoted]
+        hits += found
     return hits
 
 

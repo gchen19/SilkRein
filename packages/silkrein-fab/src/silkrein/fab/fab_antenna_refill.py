@@ -13,13 +13,14 @@ same class.
 This module reads the sidecar BY SCHEMA: ``silkrein-fab`` may not import
 ``silkrein-em`` (``.github/layer_ratchet.py``). The keys it relies on are the ones
 ``antenna_gate.write_verdict_sidecar`` writes: ``antennas.<ref>.pcb_sha256``,
-``passed`` (``None`` for a rules-only record), ``f0_hz``,
+``passed`` (``None`` for a rules-only record), ``f0_hz``, ``bands[].f0_hz``,
 ``subject.radiator_bbox``, ``port.at`` and ``recipe.region_mm`` when a solve was
 cropped.
 
 The solve REGION of one antenna is the box around its radiator, every rule area
 (keepout) that touches the radiator, and its feed port, grown by the reactive
-near-field radius λ0/2π at the verdict's f0 — the ground copper within that reach is
+near-field radius λ0/2π at the verdict's f0 (the lowest of its bands)
+— the ground copper within that reach is
 the counterpoise whose edge is part of the resonant structure. The gate's exporter
 draws every copper layer of the board, so every copper layer counts as one the model
 used. A layer whose stored plot has no pours is skipped, as
@@ -35,6 +36,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+from silkrein.core.authoring.antenna_corners import required_by_project
 from silkrein.core.fab_artifact import sha256_file
 from silkrein.core.zone_refill import AREA_TOL_MM2, AREA_TOL_REL
 
@@ -98,7 +100,7 @@ def _region_of(v: dict, keepouts: list[tuple[str, list]]) -> dict:
     if isinstance(at, list | tuple) and len(at) == 2:
         box = _merge(box, [float(at[0]), float(at[1])] * 2)
         parts.append("feed port")
-    f0 = v.get("f0_hz")
+    f0 = min((b["f0_hz"] for b in v.get("bands") or []), default=v.get("f0_hz"))
     margin = (_C_MM_PER_S / float(f0) / (2 * math.pi)) if f0 else FALLBACK_MARGIN_MM
     region = [box[0] - margin, box[1] - margin, box[2] + margin, box[3] + margin]
     crop = (v.get("recipe") or {}).get("region_mm")
@@ -108,6 +110,13 @@ def _region_of(v: dict, keepouts: list[tuple[str, list]]) -> dict:
         parts.append("cropped to recipe.region_mm")
     return {"bbox_mm": [round(c, 3) for c in region], "margin_mm": round(margin, 3),
             "from": parts, "passed": v.get("passed")}
+
+
+def _held(region: dict, v: dict, required: bool) -> dict:
+    """#968: where the project requires the tolerance corners, a PASS that did not hold at
+    all of them is REFUSED, as the antenna check of the same package says."""
+    held = (v.get("corners") or {}).get("passed") is True
+    return {**region, "passed": False} if required and not held else region
 
 
 def antenna_regions(pcb: Path | str) -> dict[str, Any]:
@@ -132,6 +141,7 @@ def antenna_regions(pcb: Path | str) -> dict[str, Any]:
         return rec
     sha = sha256_file(pcb) if pcb.is_file() else None
     keepouts: list[tuple[str, list]] | None = None
+    required = required_by_project(pcb)
     for ref, v in sorted(antennas.items()):
         if not isinstance(v, dict):
             continue
@@ -144,7 +154,7 @@ def antenna_regions(pcb: Path | str) -> dict[str, Any]:
         else:
             if keepouts is None:
                 keepouts = _keepout_boxes(pcb)
-            rec["regions"][ref] = _region_of(v, keepouts)
+            rec["regions"][ref] = _held(_region_of(v, keepouts), v, required)
     return rec
 
 

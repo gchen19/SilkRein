@@ -79,11 +79,11 @@ In short, on three bare inverted-F boards from 1.9 to 5.5 GHz:
 | `openems_antenna_gate` | 5 to 40 min | the reference | the reference |
 
 In a housing, beside a battery, and with both, EMerge was within 1.4 % and the
-quick tier within 0.5 % of a finer run. Below 1 GHz both were 5 to 6 % and 7.7 dB
-off the record, on one board. 2 dB is wide beside a -10 dB bar: on the boards' own
-briefs, met or missed by 0 to 5 dB, all 16 runs came back "too close to call". Asked
-624 easier and harder questions of the same sweeps, it gave 292 clear answers, two of
-them wrong. Use it to rule a design out or to pick between two.
+quick tier within 0.5 % of a finer run. At 915 MHz both were within 0.7 % and 0.1 dB, on
+one board (first given as 5 to 6 %, for an error of the reference: #641). 2 dB is wide
+beside a -10 dB bar: on the boards' own briefs, most of them met or missed by 0 to 5 dB,
+14 of 16 runs came back "too close to call". Asked 624 easier and harder questions of the
+same sweeps, it gave 345 clear answers, none of them wrong. Use it to rule a design out or to pick between two.
 
 The numbers below are the product tools', on the same 4-core machine. All **[run]**.
 
@@ -120,12 +120,12 @@ on a VNA or in a chamber, so every figure above is consistency, not accuracy.
 - **The `ble_soc_antenna` part values need the vendor's reference schematic**
   before fabrication; its site was not reachable from here.
 - **`antenna_estimate` is unverified on a routed board** (40 or more pads and
-  tracks), and says so. On the asset tag its 2.20 GHz disagrees with an old
-  record of 2.787 GHz that predates today's exporter. A current fine solve of one
-  routed board settles it.
-- **Two older fine records are in doubt.** EMerge and the quick openEMS tier agree
-  with each other at 915 MHz and are both 5 to 6 % off the tuner's record; the Wi-Fi
-  5 board has two fine records 2.6 % apart. The estimate's stated errors lean on them.
+  tracks), and says so. On the asset tag it reads 2.467 GHz, and the finest gate solve
+  2.469 GHz, but that mesh ladder has not converged (2.381 to 2.469 GHz, #641). A
+  converged solve of one routed board settles it.
+- **Two tuner records read low**, by 5.7 % at 915 MHz and 2.4 % at 5.5 GHz, against
+  mesh ladders (`antenna_reference_solves_2026-12-25.md`). The estimate no longer leans on
+  them; why the tuner read low is not known.
 - **`preflight` grades connectivity on the mesh without the bodies.**
 - **The frame tool** has one conductivity per plastic, exact at one frequency:
   solve a low band by itself. No hand or head.

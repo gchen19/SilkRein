@@ -54,6 +54,8 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'BoardSpec.copper_weight_oz': ['quote', 'stackup'],
     'BoardSpec.density': ['other', 'pcb', 'place', 'stackup'],
     'BoardSpec.design_rules': ['other', 'pcb', 'stackup'],
+    # #968: written to the project's text_variables; the antenna gate and the fab export read it.
+    'BoardSpec.enforce_antenna_corners': ['em', 'other', 'proj'],
     'BoardSpec.fab_profile': ['mcp', 'other', 'pcb', 'quote', 'stackup'],
     # #499: a record of the spec's spelling, reported by build_project's note.
     'BoardSpec.fab_profile_requested': ['other'],
@@ -77,6 +79,8 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'BoardSpec.mask_over_laminate_mm': ['stackup'],
     'BoardSpec.mask_thickness_mm': ['pcb', 'stackup'],
     'BoardSpec.mounting_holes': ['pcb', 'quote', 'stackup'],
+    'BoardSpec.cutouts': ['pcb', 'place'],
+    'BoardSpec.outline_edges': ['pcb'],
     'BoardSpec.origin_mm': ['pcb', 'place', 'stackup'],
     'BoardSpec.outline_polygon': ['other', 'pcb', 'place', 'quote', 'stackup'],
     'BoardSpec.size_mm': [
@@ -119,6 +123,13 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     # #688: the schematic flag and a name-only net class; length_class_note warns that
     # a "matched" net gets no skew rule from it.
     'NetSpec.length_class': ['other', 'pcb'],
+    # #702: net class + .kicad_dru, the project's text_variables record, the net graph's tags.
+    # impedance_ohm becomes a board.impedance_targets entry at parse.
+    'NetSpec.diff_pair_with': ['analysis', 'pcb', 'proj'],
+    'NetSpec.impedance_ohm': ['analysis', 'pcb', 'proj', 'stackup'],
+    'NetSpec.max_length_mm': ['analysis', 'pcb', 'proj'],
+    'NetSpec.net_class': ['analysis', 'pcb', 'proj'],
+    'NetSpec.voltage_v': ['analysis', 'pcb', 'proj'],
     'NetSpec.name': [
         'analysis', 'em', 'extract', 'mcp', 'other', 'pcb', 'place', 'proj', 'quote',
         'recipe', 'route', 'sch', 'stackup'

@@ -65,6 +65,8 @@ def generate_part(
     allow_kicad_lib: bool = True,
     banking: str = "auto",
     multi_unit: str = "auto",
+    allow_cern: bool = True,
+    cern_part: str | None = None,
 ) -> dict:
     """Generate a complete KiCad part (``.kicad_mod`` + ``.kicad_sym``) for
     ``part_number`` — agent says "make me an LM7805" and gets both files.
@@ -73,20 +75,24 @@ def generate_part(
     comes after. Sources, in the order they are asked:
       1. **``ul_bundle``** — an Ultra Librarian export (dir or .zip) you chose
          for this part. UL has no download API: log in, export the part as a
-         KiCad bundle, pass its path.
+         KiCad bundle, pass its path. Or **``cern_part``**, an entry a refusal
+         of source 5 named.
       2. **KiCad's stock libraries** (``allow_kicad_lib``) — free, local. Taken
          only when the part number proves the package (``NE555DR`` is KiCad's
          ``NE555D`` on a reel); otherwise ``warnings`` name the candidates.
       3. **``ul_dir``** — a folder of UL exports, searched by part number.
       4. **Checkpoint** — an earlier extraction of this part. Zero API cost.
-      5. **LCSC / EasyEDA** (``allow_lcsc_fallback``) — exact part number only.
+      5. **CERN's KiCad libraries** (``allow_cern``) — 20,000 order codes, free,
+         no key; strong on connectors. A part drawn in several ways is not taken:
+         the reason names the entries for ``cern_part``.
+      6. **LCSC / EasyEDA** (``allow_lcsc_fallback``) — exact part number only.
          Free, no key; community CAD, so compare it with the datasheet.
-      6. **Local PDF** — a ``datasheet.pdf`` in the corpus. One extraction
+      7. **Local PDF** — a ``datasheet.pdf`` in the corpus. One extraction
          (~$0.50, ~30s), saved as a checkpoint.
-      7. **Fetch + extract** (``allow_fetch``) — downloads the manufacturer's
+      8. **Fetch + extract** (``allow_fetch``) — downloads the manufacturer's
          PDF first. If ``manufacturer`` is omitted, the part-number prefix is
          used to guess (TI ``LM``/``SN``/``TPS``, ST ``STM``, …).
-      8. **DigiKey** (``allow_digikey_fallback``, OFF by default) — its API
+      9. **DigiKey** (``allow_digikey_fallback``, OFF by default) — its API
          returned 0 usable CAD in a live test; use ``find_parts`` for metadata.
 
     A source that fails is recorded and the next one is asked: the reasons are
@@ -99,9 +105,10 @@ def generate_part(
     part is never served: the next source is asked.
 
     Set ``allow_extract=False`` to refuse the API-token-spending steps
-    (6, 7). Set ``allow_fetch=False`` to refuse PDF downloads but still allow
-    LCSC. For a part built from the datasheet, set ``allow_kicad_lib=False``
-    and ``allow_lcsc_fallback=False``.
+    (7, 8). Set ``allow_fetch=False`` to refuse PDF and CERN downloads
+    (CERN then has only what an earlier call fetched) but still allow LCSC.
+    For a part built from the datasheet, set ``allow_kicad_lib=False``,
+    ``allow_cern=False`` and ``allow_lcsc_fallback=False``.
 
     **Pinout second pass** (``allow_pinout_pass=True`` default): when an
     extraction has fewer pins than the package, or pins without names, a second
@@ -123,10 +130,10 @@ def generate_part(
     plan is in ``banks["units"]``.
 
     Returns a dict with: ``ok``, ``source`` (``"ultralibrarian" |
-    "kicad_builtin" | "checkpoint" | "lcsc" | "local_pdf" | "fetched_pdf" |
-    "digikey"``), ``kicad_mod_path``, ``kicad_sym_path``, ``verification``,
+    "kicad_builtin" | "checkpoint" | "cern" | "lcsc" | "local_pdf" |
+    "fetched_pdf" | "digikey"``), ``kicad_mod_path``, ``kicad_sym_path``, ``verification``,
     ``family_canonical``, ``ref_prefix``, ``tokens``, ``estimated_cost_usd``,
-    ``banks``, ``warnings``, ``error``. Both files are immediately usable in
+    ``banks``, ``pin_renames``, ``warnings``, ``error``. Both files are usable in
     KiCad — drop the .pretty into a project's footprint search path and add the
     .kicad_sym to the symbol library table.
     """
@@ -146,6 +153,8 @@ def generate_part(
         allow_kicad_lib=allow_kicad_lib,
         banking=banking,
         multi_unit=multi_unit,
+        allow_cern=allow_cern,
+        cern_part=cern_part,
     )
     return result.to_dict()
 
@@ -236,7 +245,8 @@ def resolve_supply(
     ``sources`` — one backend failing never hides the others.
 
     ``for_persistence=True`` excludes display-only sources (Mouser ToS) so
-    the result may be written into specs/BOMs. LCSC offers carry only the
+    the result may be written into specs/BOMs; a result with a Mouser offer has
+    ``display_only: True`` and must not be saved. LCSC offers carry only the
     resolved LCSC part number (``source_pn``) — no retail stock/price —
     which is what the JLCPCB BOM flow needs.
 
@@ -478,18 +488,19 @@ def triage_parts(
 
     Ops: ==, <=, >=, range ([lo, hi]), enum (list), with ``unit``;
     ``supply_voltage_v`` is a span: only == (runs at) / range (covers).
-    *Marginal*: in the band (10%; 0 for voltage, size) or missing.
+    *Marginal*: within 10% (voltage, size: 0) or missing.
     Unknown fields: ``vocabulary``, ``unrecognised_parameters``.
 
     ``operating_point``: a value given elsewhere is *marginal*. Also supply |
     input_voltage, output_voltage, frequency, ambient, input_common_mode,
-    gate_voltage: ``value`` (+ ``tolerance_pct``) or ``min``, ``max``.
+    gate_voltage, closed_loop_gain: ``value`` (+ ``tolerance_pct``) |
+    ``min``, ``max``.
 
     ``build`` (+ attrition_pct): price and stock at that count, else ONE.
     ``currency``: {base, rates}.
 
-    ``candidates``: listings, else a search at ``source`` digikey | mouser:
-    4 calls of ``limit``.
+    ``candidates``: listings, else 4 searches of ``limit`` at ``source``
+    digikey | mouser.
 
     ``part_class``: ldo, buck, boost, buck_boost, power_module, load_switch,
     voltage_reference, opamp, comparator, adc, mosfet, mlcc, resistor,
@@ -499,7 +510,7 @@ def triage_parts(
 
     ``ranking``: lexicographic, weighted (``weights`` {field: w}), pareto.
     ``selection_ok``: ``best`` meets all. ``alternates_for``: a part.
-    ``electrical_characteristics_dir``: datasheet tables; ``curves_dir``: plots.
+    ``electrical_characteristics_dir``: tables; ``curves_dir``: plots.
 
     Size: height_mm, area_mm2.
     Heat: power_loss, junction_temperature, junction_margin (±25%).
@@ -635,33 +646,32 @@ def find_parts_mouser(
     parametric specs for each match so an agent can *choose* a part before
     committing to ``generate_part``.
 
-    Mouser's Search API serves no CAD/footprint data, so this tool never fetches
-    footprints — use ``generate_part`` for CAD (LCSC EasyEDA / Ultra Librarian /
-    deterministic generators).
+    The search is loose: a number Mouser does not have returns unrelated products.
+    When ``keywords`` is one, read ``exact_matches`` before taking a hit: at 0
+    every hit is another part. ``MAX3232ESE`` also counts ``MAX3232ESE+``.
+
+    Mouser serves no CAD: use ``generate_part`` for the footprint.
 
     **ToS NOTICE** (https://www.mouser.com/apiterms/, archived at
     ``design/mouser_search_api_tos_2013-03-11.txt``): Mouser Data is licensed for
-    *display only*. §4 forbids caching/recording/storing any of it — do NOT
-    persist these results (don't write the price/stock into a saved spec, a file,
-    or a provenance sidecar; this is also why ``resolve_circuit_mpns`` refuses
-    the Mouser backend). Re-query live when you need fresh data. Each listing is
+    *display only*. §4 forbids storing any of it — do NOT persist these results
+    (no price/stock in a spec, file or sidecar). Re-query live. Each listing is
     attributed to Mouser; its links must not be obscured (§5). Calls are limited
-    per key (default 30/min, 1000/day, §6).
+    per key (30/min, 1000/day, §6).
 
-    Requires ``MOUSER_API_KEY`` (free Search API key from
-    https://www.mouser.com/api-hub/; loaded via the ``mouser-key`` shell helper).
+    Requires ``MOUSER_API_KEY`` (free, https://www.mouser.com/api-hub/).
 
     Args:
       keywords: MPN or free-text (e.g. ``"GRM188R71C104KA01D"``, ``"0.1uF 0603 X7R"``).
-      limit: max listings to return (1-50; Mouser caps keyword search at 50).
+      limit: max listings to return (1-50, Mouser's cap).
       manufacturer: optional — floats matching-manufacturer hits to the top
-        (alias-aware). Non-matches are kept so alternatives stay visible.
+        (alias-aware). Non-matches are kept.
       in_stock_only: when True, applies Mouser's server-side ``InStock`` filter
-        (so the 50-record cap isn't spent on out-of-stock parts) and drops any
-        zero/unknown-stock stragglers client-side.
+        and drops any zero/unknown-stock stragglers.
 
-    Returns a dict with ``ok``, ``count``, ``total`` (Mouser's full match
-    count), ``display_only`` (always True), ``attribution``, ``listings`` (each:
+    Returns ``ok``, ``count``, ``total`` (Mouser's full match count),
+    ``exact_matches``, ``warnings`` (when ``keywords`` is a part number no listing
+    has), ``display_only`` (always True), ``attribution``, ``listings`` (each:
     source, attribution, mpn, mouser_pn, manufacturer, description, unit_price,
     currency, price_breaks, quantity_available, availability, product_status,
     datasheet_url, product_url, category, rohs_status, alternate_mpns,
@@ -670,6 +680,7 @@ def find_parts_mouser(
     it waits for a slot (``rate_limit_waited_s``).
     """
     from silkrein.parts.footprints.mouser import ATTRIBUTION, MouserBackend
+    from silkrein.parts.footprints.mouser_match import keyword_match
 
     backend = MouserBackend()
     avail, reason = backend.available()
@@ -694,6 +705,7 @@ def find_parts_mouser(
         "ok": True,
         "count": len(listings),
         "total": meta.get("total"),
+        **keyword_match(keywords, listings, in_stock_only=in_stock_only),
         "display_only": True,        # ToS §4: do not persist these results
         "attribution": ATTRIBUTION,  # ToS §5: conspicuous source attribution
         "listings": [l.to_dict() for l in listings],
@@ -726,8 +738,11 @@ def lookup_parts_mouser(
       customs_paid: when True, request duty/customs-inclusive pricing.
 
     Returns ``ok``, ``count``, ``requested``, ``calls``, ``skipped``,
-    ``display_only`` (True), ``attribution``, ``listings`` (same per-listing
-    shape as ``find_parts_mouser``), and on failure ``error``/``errors``.
+    ``not_found`` (numbers Mouser does not have; punctuation is ignored, so
+    ``MAX3232ESE`` is found as ``MAX3232ESE+``), ``not_checked`` (numbers whose
+    call failed, see ``errors``: ask again), ``display_only`` (True),
+    ``attribution``, ``listings`` (same per-listing shape as
+    ``find_parts_mouser``), and on failure ``error``/``errors``.
     """
     from silkrein.parts.footprints.mouser import ATTRIBUTION, MouserBackend
 
@@ -752,6 +767,8 @@ def lookup_parts_mouser(
         "requested": meta.get("requested"),
         "calls": meta.get("calls"),
         "skipped": meta.get("skipped", []),
+        "not_found": meta.get("not_found", []),
+        "not_checked": meta.get("not_checked", []),
         "errors": meta.get("errors", []),
         "display_only": True,
         "attribution": ATTRIBUTION,
@@ -774,6 +791,10 @@ def price_bom_mouser(
     order per MPN: the cheapest listing whose stock covers the build, minimum
     order included. Lookups are batched ≤10/call.
 
+    ``mpn`` is the maker's order code as written, but for its case. ``MAX3232ESE``
+    when Mouser has ``MAX3232ESE+``, or Mouser's own ``595-LM358P``, comes back in
+    ``not_found``: ``lookup_parts_mouser`` finds both and gives the ``mpn`` to use.
+
     **ToS NOTICE** (§4): the report carries live Mouser price/stock and is
     DISPLAY-ONLY — do NOT write it into a saved spec, a file, or the fab
     package; re-query when you need fresh numbers. (This is the compliant way to
@@ -795,8 +816,8 @@ def price_bom_mouser(
     leftover included), ``currency``, ``totals_by_currency``, ``lines`` (each:
     ``total_qty`` needed, ``buy_qty``, ``moq``, ``stock``, ``leftover_qty``,
     ``leftover_cost``, ``unit_price`` at the order, ``extended_price``,
-    lifecycle, lead time, alternates), ``not_found``, ``out_of_stock``,
-    ``unpriced``, ``calls``, ``errors``.
+    lifecycle, lead time, alternates), ``not_found``, ``not_checked`` (the call
+    failed: ask again), ``out_of_stock``, ``unpriced``, ``calls``, ``errors``.
     """
     from silkrein.parts.authoring.mouser_sourcing import price_bom_mouser as _price_bom
     from silkrein.parts.footprints.mouser import MouserBackend
@@ -860,10 +881,11 @@ def generate_part_from_mouser(
         return {"ok": False, "error": reason, "reason": reason}
 
     listings, meta = backend.search_part_numbers([mpn], exact=True)
-    if meta.get("error"):
-        return {"ok": False, "error": meta["error"],
+    error = meta.get("error") or "; ".join(meta.get("errors") or [])
+    if error:
+        return {"ok": False, "error": error,
                 "rate_limited": bool(meta.get("rate_limited")),
-                "reason": f"Mouser lookup for {mpn!r} failed: {meta['error']}"}
+                "reason": f"Mouser lookup for {mpn!r} failed: {error}"}
     # Prefer an exact MPN match; fall back to the first returned listing.
     match = next(
         (l for l in listings if (l.mpn or "").strip().lower() == mpn.strip().lower()),

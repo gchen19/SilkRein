@@ -17,6 +17,8 @@ import math
 from itertools import pairwise
 from pathlib import Path
 
+from silkrein.core.authoring.pad_holes import BoardHoles
+
 #: KiCad's own default via, for a board whose project states none.
 _VIA_MM, _DRILL_MM, _CLEARANCE_MM = 0.6, 0.3, 0.15
 #: From the via to the pad it serves: no via in a small pad, which would drink its solder.
@@ -81,8 +83,13 @@ def _outline_gap(at, ring) -> float:
 class GroundVias:
     """Seats vias one by one, each against everything already on the board."""
 
-    def __init__(self, pcb: dict, lines: list[tuple], outline, rule: tuple) -> None:
-        """``lines``: the RF runs about to be drawn, as ``(net, a, b, width)``."""
+    def __init__(self, pcb: dict, lines: list[tuple], outline, rule: tuple,
+                 holes: BoardHoles | None = None) -> None:
+        """``lines``: the RF runs about to be drawn, as ``(net, a, b, width)``.
+        ``holes``: the pads' holes and how far a via stays from each (#904)."""
+        self.pad_holes = holes
+        #: sites given up beside a pad's hole: ``{pad, at_mm, rule, need_mm, actual_mm, against}``
+        self.refused: list[dict] = []
         from silkrein.core.analysis.pdn_parse import pad_rect_of
         names = pcb["net_names"]
         self.via, self.drill, self.clearance = rule
@@ -121,6 +128,18 @@ class GroundVias:
                 and all(math.dist(at, h) >= self.drill + _HOLE_GAP_MM for h in self.holes)
                 and self._clear(at, at, r, net, own))
 
+    def _has_room(self, at, net: str, pad: str, stubs=(), via: bool = True) -> bool:
+        """The way to ground of ``pad`` at ``at``, free otherwise, against the holes of the
+        board's pads: its via, and its ``stubs`` as ``(a, b, width)``."""
+        if self.pad_holes is None:
+            return True
+        bad = self.pad_holes.via(net, at, self.via, self.drill) if via else None
+        for a, b, width in stubs:
+            bad = bad or self.pad_holes.track(net, a, b, width)
+        if bad:
+            self.refused.append({"pad": pad, "at_mm": [round(c, 4) for c in at], **bad})
+        return not bad
+
     def _seat(self, at, net: str) -> None:
         self.vias.append((net, at))
         self.holes.append(at)
@@ -144,7 +163,9 @@ class GroundVias:
                 out = list(here)            # straight past the pin's end, then across
                 out[i] += math.copysign(sides[i] / 2.0 + half, at[i] - here[i])
                 runs = ((here, tuple(out)), (tuple(out), at))
-                if all(self._clear(a, b, half, net, land, box) for a, b in runs):
+                if (all(self._clear(a, b, half, net, land, box) for a, b in runs)
+                        and self._has_room(at, net, f"{ref}.{pad}", via=False,
+                                           stubs=[(*run, 2.0 * half) for run in runs])):
                     for a, b in runs:
                         self._stub(net, a, b, 2.0 * half)
                     return True
@@ -175,7 +196,8 @@ class GroundVias:
                 reach = half + _PAD_GAP_MM + self.via / 2.0 + extra
                 at = (round(x + reach * ux, 3), round(y + reach * uy, 3))
                 if (self._free(at, net, land)
-                        and self._clear((x, y), at, width / 2.0, net, land)):
+                        and self._clear((x, y), at, width / 2.0, net, land)
+                        and self._has_room(at, net, f"{ref}.{pad}", [((x, y), at, width)])):
                     self._seat(at, net)
                     self._stub(net, (x, y), at, width)
                     break
@@ -196,7 +218,7 @@ class GroundVias:
         grid = [(round(cx + i * _GRID_MM, 3), round(cy + j * _GRID_MM, 3))
                 for i in range(-nx, nx + 1) for j in range(-ny, ny + 1)]
         for at in grid:
-            if self._free(at, net, land):
+            if self._free(at, net, land) and self._has_room(at, net, f"{ref} exposed pad"):
                 self._seat(at, net)
         self._grounded = any(at in grid for _n, at in self.vias)
         if not self._grounded:
@@ -210,10 +232,11 @@ class GroundVias:
             self._stub(net, (px, py), end, min(wide))
 
 
-def seat_ground(pcb: dict, plan: dict, lines: list[tuple], rule: tuple) -> GroundVias:
+def seat_ground(pcb: dict, plan: dict, lines: list[tuple], rule: tuple,
+                holes: BoardHoles | None = None) -> GroundVias:
     """Every via and stub the plan's ``ground`` block asks for."""
     block = plan["ground"]
-    seats = GroundVias(pcb, lines, block["outline_mm"], rule)
+    seats = GroundVias(pcb, lines, block["outline_mm"], rule, holes)
     radio = block["radio"]
     for net in sorted({r["net"] for r in radio["pads"]}):
         seats.under(radio["ref"], [r["pad"] for r in radio["pads"] if r["net"] == net], net)

@@ -15,11 +15,14 @@ import math
 from pathlib import Path
 from typing import Optional
 
+from ..diff_pair_names import find_diff_pairs, no_pair_reason
+from ..inputs import COPPER_UM, InputError, number
 from .board_stackup import resolve_board_stackup
 from .mask_material import mask_warning_keys, mask_warning_messages
 from .mask_openings import BASIS_MIXED, mask_coverage, open_length_mm, section_keys
 from .net_lookup import by_board_net, net_not_found, resolve_net, roll_up
 from .net_route_path import net_route_path
+from .pad_ties import tie_keys, tie_notes, tie_rule
 from .pdn_parse import _parse_pcb
 from .tline import (
     BASIS_BARE,
@@ -31,13 +34,6 @@ from .tline import (
     microstrip_eps_eff,
     propagation_delay_ps_per_mm,
 )
-
-# Differential polarity tokens, most-specific first (mirrors
-# annotate._POLARITY_SUBS so pair detection matches 12a's).
-_POLARITY_SUBS: list[tuple[str, str]] = [
-    ("D+", "D-"), ("DP", "DM"), ("_DP", "_DM"),
-    ("_P", "_N"), ("TX_P", "TX_N"), ("RX_P", "RX_N"),
-]
 
 
 def _net_geometry(tracks, net_id: int) -> Optional[dict]:
@@ -65,7 +61,8 @@ def _net_geometry(tracks, net_id: int) -> Optional[dict]:
     }
 
 
-def _analysis_stackup(pcb_path, height_mm, eps_r) -> tuple[list, dict, list[str]]:
+def _analysis_stackup(pcb_path, height_mm, eps_r, thickness_mm=None,
+                      ) -> tuple[list, dict, list[str]]:
     """``(stackup, provenance, warnings)`` the impedance solves run on (SR-2554).
 
     A board stackup wins. A board without one used to be unresolvable unless
@@ -73,9 +70,12 @@ def _analysis_stackup(pcb_path, height_mm, eps_r) -> tuple[list, dict, list[str]
     through :func:`~kicad_mcp.analysis.board_stackup.resolve_board_stackup`,
     marked ``stackup_source: "assumed_default"`` with a warning. An explicit
     ``height_mm`` + ``eps_r`` still overrides that assumption
-    (``stackup_source: "argument"``) — never a declared stackup.
+    (``stackup_source: "argument"``) — never a declared stackup: one that differs from
+    it is refused, not dropped (:func:`_refuse_overruled`).
     """
+    check_geometry(height_mm, eps_r, thickness_mm)
     stack = resolve_board_stackup(pcb_path)
+    _refuse_overruled(stack, height_mm, eps_r, thickness_mm)
     if not stack.assumed:
         # SR-3151: a mask material that lost its second thickness is said here,
         # for every reader that solves on this stack
@@ -83,6 +83,56 @@ def _analysis_stackup(pcb_path, height_mm, eps_r) -> tuple[list, dict, list[str]
     if height_mm is not None and eps_r is not None:
         return [], {"stackup_source": "argument"}, []
     return list(stack.layers), stack.provenance(), [stack.note]
+
+
+def check_net_figures(what: str, given: dict | None, unit: str) -> None:
+    """``{net: figure}`` with every figure above 0."""
+    for net, value in (given or {}).items():
+        number(value, f"{what}[{net!r}]", above=0, unit=unit)
+
+
+def check_geometry(height_mm, eps_r, thickness_mm) -> None:
+    """The caller's substrate, before the board is read (#845)."""
+    for what, value, lo, hi, unit in (
+            ("dielectric_height_mm", height_mm, 0.005, 10, "mm"),
+            ("dielectric_eps_r", eps_r, 1, 100, ""),
+            ("copper_thickness_mm", thickness_mm, COPPER_UM[0] / 1e3, COPPER_UM[1] / 1e3, "mm")):
+        if value is not None:
+            number(value, what, lo, hi, unit=unit)
+
+
+def _check_limits(tolerance_mm, tolerance_ps, coplanar_gaps) -> None:
+    for what, tolerance in (("tolerance_mm", tolerance_mm), ("tolerance_ps", tolerance_ps)):
+        if tolerance is not None:
+            number(tolerance, what, 0, unit=what[-2:])
+    check_net_figures("coplanar_gaps", coplanar_gaps, "mm")
+
+
+def _refuse_overruled(stack, height_mm, eps_r, thickness_mm) -> None:
+    """A substrate argument the solve would ignore is refused with what the board says
+    (#845): a declared stackup wins, so "what if the core were 1.5 mm" got the old answer.
+    One that repeats the board's own figure is fine."""
+    given = {"dielectric_height_mm": height_mm, "dielectric_eps_r": eps_r,
+             "copper_thickness_mm": thickness_mm}
+    given = {k: v for k, v in given.items() if v is not None}
+    if stack.assumed:
+        if given and (height_mm is None or eps_r is None):
+            msg = (f"{', '.join(given)} alone was not used: the board declares no stackup, so "
+                   "give both dielectric_height_mm and dielectric_eps_r")
+            raise InputError(msg)
+        return
+    layers = {n: g for n in stack.copper_layers if (g := layer_geometry(stack.layers, n))}
+    if len(layers) < len(stack.copper_layers) and None not in (height_mm, eps_r):
+        return                      # a layer the stackup leaves out is solved on these
+    for what, value in given.items():
+        key = what.removeprefix("dielectric_")
+        own = {n: g[key] for n, g in layers.items() if g.get(key) is not None}
+        if not any(abs(v - value) <= 0.01 * v for v in own.values()):
+            unit = " mm" if what.endswith("_mm") else ""
+            says = ", ".join(f"{v:g}{unit} on {n}" for n, v in own.items()) or "none"
+            msg = (f"{what} = {value:g} was not used: the board's own stackup gives {says}. "
+                   "Edit the stackup, or leave the argument out")
+            raise InputError(msg)
 
 
 def _resolve_geometry(stackup, dom_layer, *, height_mm, eps_r, thickness_mm):
@@ -201,23 +251,6 @@ def _leg_eps_eff(geo: dict, width_mm: float, gap_mm: float | None) -> float:
         return _fallback_eps_eff(geo, width_mm)
 
 
-def _find_diff_pairs(net_names: list[str]) -> list[tuple[str, str]]:
-    """Pair nets by differential polarity-token naming (D+/D-, _P/_N, …)."""
-    names = set(net_names)
-    paired: set[str] = set()
-    pairs: list[tuple[str, str]] = []
-    for pos, neg in _POLARITY_SUBS:
-        for name in sorted(names):
-            if name in paired or pos not in name:
-                continue
-            partner = name.replace(pos, neg)
-            if partner != name and partner in names and partner not in paired:
-                pairs.append((name, partner))
-                paired.add(name)
-                paired.add(partner)
-    return pairs
-
-
 def _group_verdict(spread_mm: float, skew_ps: float, tolerance_mm: float | None,
                    tolerance_ps: float | None, *, complete: bool) -> bool | None:
     """A group's ``matched``: ``None`` with no tolerance to judge it by, or
@@ -247,6 +280,7 @@ def _path_notes(net: str, path) -> list[str]:
     if path.pads_between:
         notes.append(f"net {net!r} is measured from {path.pads[0]} to {path.pads[1]}, through "
                      f"{', '.join(path.pads_between)}")
+    notes += tie_notes(net, path.ties)
     if path.loose_mm > 1e-3:
         notes.append(f"net {net!r}: {path.loose_mm:.3f} mm of its tracks is joined to "
                      f"neither pad and is not in its length")
@@ -312,7 +346,10 @@ def analyze_length_match(
     A leg's ``length_mm`` is its route from pad to pad (:mod:`.net_route_path`,
     #688), not the sum of the net's copper. Via barrels are in it, at the delay
     of the leg's dominant layer; a leg that uses one also carries ``via_count``
-    and ``via_length_mm``. It is converted to delay via its own layer's εeff, so
+    and ``via_length_mm``. Pads of one part tied by a few mm of copper at an end of
+    the route (USB-C A6/B6) are one end (:mod:`.pad_ties`, #833): the leg lists them
+    in ``merged_pads`` and the report states the limit in ``pad_tie_rule``. The
+    length is converted to delay via its own layer's εeff, so
     the reported skew is electrical, not just geometric. A group passes when its
     length spread ≤ ``tolerance_mm`` (if given) and its time skew ≤
     ``tolerance_ps`` (if given); with neither, the spread is reported without a
@@ -331,22 +368,23 @@ def analyze_length_match(
 
     Returns ``{ok, groups: [...], all_matched, not_checked, worst, warnings}``.
     """
+    _check_limits(tolerance_mm, tolerance_ps, coplanar_gaps)
     pcb = _parse_pcb(pcb_path)
-    tracks = pcb["tracks"]
-    net_names = pcb["net_names"]
+    tracks, net_names = pcb["tracks"], pcb["net_names"]
     name_to_id = {name: nid for nid, name in net_names.items()}
     stackup, stack_prov, warnings = _analysis_stackup(
-        pcb_path, dielectric_height_mm, dielectric_eps_r)
+        pcb_path, dielectric_height_mm, dielectric_eps_r, copper_thickness_mm)
 
     if groups is None:
         groups = {f"{p}/{n}": [p, n]
-                  for p, n in _find_diff_pairs(list(name_to_id))}
+                  for p, n in find_diff_pairs(list(name_to_id))}
     elif isinstance(groups, list):
         groups = {f"group{i}": g for i, g in enumerate(groups)}
 
     groups_report: list[dict] = []
     not_checked: list[dict] = [] if groups else [
-        {"group": None, "why": "no group given and no differential pair recognised"}]
+        {"group": None, "why": no_pair_reason(
+            name_to_id, "no group given and no differential pair recognised")}]
     gaps, unknown = by_board_net("coplanar_gaps", coplanar_gaps, name_to_id)
     not_checked += unknown
     warnings += [n["why"] for n in unknown]
@@ -378,6 +416,7 @@ def analyze_length_match(
                 "net": net,
                 "length_mm": round(geom["total_length_mm"], 3),
                 **_via_keys(geom["path"]),
+                **tie_keys(geom["path"].ties, propagation_delay_ps_per_mm(eps_eff)),
                 "delay_ps": round(delay, 2),
                 **{k: masked[k] for k in ("delay_basis", "delay_masked_ps",
                                           "delay_line_ps") if k in masked},
@@ -418,6 +457,7 @@ def analyze_length_match(
             leg["net"] for g in groups_report for leg in g["legs"]
             if "mask_coverage" in leg)))}),
         **stack_prov,
+        **tie_rule(groups_report),
         "groups": groups_report,
         "all_matched": roll_up((g["matched"] for g in groups_report),
                                complete=not not_checked),

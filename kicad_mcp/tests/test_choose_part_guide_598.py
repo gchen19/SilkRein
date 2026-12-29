@@ -104,6 +104,9 @@ def test_step_1_names_what_decides_stock_and_new_designs(ran, monkeypatch):
     ldo = {**names["hot"], "constraints": [
         {"field": "output_current", "op": ">=", "value": 250, "unit": "mA"}]}
     del ldo["board"]
+    # these regulators give 300 mA; the 500 mA of the guide's step 4 they do not cover (#816)
+    ldo["operating_point"] = {**ldo["operating_point"],
+                              "load_current": {"value": 250, "unit": "mA"}}
 
     def best(**more):
         got = parts.triage_parts({**ldo, **more}, found)

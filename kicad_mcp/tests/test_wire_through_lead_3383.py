@@ -39,10 +39,13 @@ _KIND = "wire_through_lead"
 
 #: Goldens carrying the kind on main at SR-3383 (each eyeballed: a foreign wire
 #: across a capacitor's lead, next to its plate). ``(fixture, location to 0.01
-#: mm)``. Remove an entry when a fix takes it off its golden; never add one.
+#: mm)``. Remove an entry when a fix takes it off its golden; add none without the owner's word.
 _KNOWN: frozenset[tuple[str, tuple[float, float]]] = frozenset({
     ("bq25622", (184.15, 101.6)),          # SCL across C1's GND lead
     ("crystal_rotated", (139.7, 102.87)),  # XTAL1 across Cvcc's VCC lead
+    # VIN_5V across C2's GND lead, accepted by the owner on 2026-12-24 (#366). The combo without it
+    # (``align_decaps``) has a caption on C2, which the choice between the combos counts for more.
+    ("dual_ldo_power_tree", (96.52, 105.41)),
     ("lt8640s", (128.27, 107.95)),         # INTVCC across C7's GND lead
     ("max38641", (129.54, 113.03)),        # SW across C1's GND lead
 })

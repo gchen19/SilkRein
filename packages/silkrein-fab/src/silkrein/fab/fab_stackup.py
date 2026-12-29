@@ -51,6 +51,7 @@ from silkrein.core.analysis.mask_material import (
     mask_warning_keys,
     mask_warning_messages,
 )
+from silkrein.core.authoring.fab_capabilities import reading_age
 from silkrein.core.authoring.fab_stackup_catalog import (
     CatalogError,
     CatalogStackup,
@@ -273,7 +274,7 @@ def _record_exact(rec: dict, stack: list[StackLayer], exact: list[CatalogStackup
     rec.update(
         determined=True, status="exact", name=entry.name, fab=entry.fab,
         fab_name=entry.fab_name, determined_by="board_file_match",
-        catalog=entry.to_dict(),
+        catalog=entry.to_dict(), catalog_age=reading_age(entry.retrieved),
         fab_default=_default_block(default, entry.name),
         detail=(f"the (stackup) written in {rec['pcb']} equals the published "
                 f"{entry.name} layer for layer (copper and dielectric heights "
@@ -498,13 +499,23 @@ def _shift_text(rec: dict, on: str) -> str | None:
     return None
 
 
+def _age_warnings(rec: dict) -> list[str]:
+    """One sentence when the published stackup was read too long ago."""
+    age = rec.get("catalog_age") or {}
+    if not age.get("stale"):
+        return []
+    msg = (f"{rec['name']} was read from {rec['fab_name']}'s page {age['age_days']} days "
+           f"ago ({age['read']}); compare it with the page before ordering")
+    return [msg]
+
+
 def order_warnings(rec: dict) -> list[str]:
     """The warnings an export carries for ``rec`` — empty when the board is on
     what the fab builds unasked, and for an undetermined 2-layer board with no
     controlled-impedance class (nothing there depends on the laminate)."""
     if rec["determined"]:
         if not rec["select_at_order"]:
-            return []
+            return _age_warnings(rec)
         default = rec["fab_default"]["name"]
         shift = _shift_text(rec, default)
         tail = (f": {shift}" if shift else
@@ -512,7 +523,7 @@ def order_warnings(rec: dict) -> list[str]:
         msg = (f"this board is drawn on {rec['name']}, but {rec['fab_name']} "
                f"builds {default} for an order that names no stackup — select "
                f"{rec['name']} when ordering{tail}. See {ORDER_NOTE_NAME}")
-        return [msg]
+        return [msg, *_age_warnings(rec)]
     classes = rec.get("impedance", {}).get("classes") or []
     if rec.get("copper_layers") == 2 and not classes:
         return []

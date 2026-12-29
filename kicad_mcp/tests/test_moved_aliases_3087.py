@@ -2,7 +2,7 @@
 
 A move leaves an alias at the legacy ``kicad_mcp`` path whose first line names
 the new home (``# silkrein: alias of silkrein.core.erc_severity``). Until
-v1.0 both names must be one module object, so a monkeypatch through either
+#638 removes the aliases, both names must be one module object, so a monkeypatch through either
 reaches the code, and the alias must not carry code of its own. These checks
 read the tree, so each later move is covered without touching this file.
 """

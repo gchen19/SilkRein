@@ -4,6 +4,8 @@ the pick has passed the check of the sheet as it ships.
 * The last repair (``stopped_rescue``) runs for a search a deadline cut short, on time the
   search held back for it, and never past the deadline (fake clock).
 * A budget that is already gone buys no repair, and the result says so.
+* A lever judged on the sheets as they ship is judged only with time for that and for the
+  repair (#960).
 * ``build_status``: a pick is unchecked until the ship guard has read its sheet, reads
   refused with the reason while the guard looks for another, and is then named beside the
   pick that replaced it.
@@ -22,8 +24,11 @@ from silkrein.core import build_status
 from silkrein.schematic.authoring.sch_gd import (
     build_deadline,
     glue,
+    lever_wire_first,
+    registry_frames,
     registry_select,
     search_stops,
+    ship_guard,
     ship_lethal_guard,
     stopped_rescue,
 )
@@ -86,6 +91,23 @@ def test_the_search_ends_early_enough_for_the_repair_and_the_written_builds(cloc
         assert clock[0] + build_deadline.FINAL_UNITS * 5 <= 100
 
 
+@pytest.mark.parametrize("seconds", range(95, 200, 7))
+def test_what_the_issues_board_costs_after_its_search_fits(clock, seconds):
+    """#960, in stretches as measured on that board: the pick's build 2, the two rungs that
+    clear its findings 2.5 and 3, the shipped build 2.8 and its label pass 0.8. With less held
+    back the second rung was refused (5 HARD shipped) or the label pass was cut (a LETHAL)."""
+    with build_deadline.deadline(seconds):
+        _search(clock)
+        clock[0] += 2 * 5
+        assert build_deadline.room_for_repair()
+        with build_deadline.finishing():
+            for rung in (2.5, 3.0):
+                assert not build_deadline.stop("legibility_rescue"), rung
+                clock[0] += rung * 5
+        clock[0] += (2.8 + 0.8) * 5
+        assert clock[0] <= seconds
+
+
 def test_a_repair_slower_than_reserved_is_cut_not_the_deadline(clock):
     with build_deadline.deadline(100) as d, search_stops.collecting() as got:
         _search(clock)
@@ -93,7 +115,7 @@ def test_a_repair_slower_than_reserved_is_cut_not_the_deadline(clock):
         stopped_rescue.finish(_ladder(clock, stats, 9, 12.0), stats)
         assert 0 < stats["rescue_builds_used"] < 9
         # the first of the written builds is the one that was repaired
-        assert clock[0] + (build_deadline.FINAL_UNITS - 1) * 5 <= 100
+        assert clock[0] + (build_deadline.FINAL_UNITS - build_deadline.REPAIRED_UNITS) * 5 <= 100
         assert build_deadline.repair_report(d)["complete"] is False
     assert ("legibility_rescue", "deadline") in got
 
@@ -104,7 +126,7 @@ def test_a_search_that_ended_by_itself_leaves_the_ladder_the_same_time(clock):
     def after(rungs):
         clock[0], stats = 0.0, {}
         with build_deadline.deadline(100) as d, search_stops.collecting() as got:
-            while clock[0] < 50:
+            while clock[0] < 35:
                 assert not build_deadline.stop("lever_candidates")
                 clock[0] += 5
             stopped_rescue.finish(_ladder(clock, stats, rungs, 10.0), {})
@@ -225,6 +247,122 @@ def test_under_a_deadline_the_one_repair_is_not_spent_on_a_pick_that_cannot_ship
     assert emit_cache.cached_run_once(_SPEC, {}) == "default"
 
 
+# -- a lever judged on the sheets as they ship (#960) -------------------------------------
+
+@pytest.fixture
+def shipped(clock, monkeypatch):
+    """Every sheet that is built and read as it ships takes 22 s (the pair 8.8 ordinary steps
+    of 5 s) and reads clean; the combos read, in order."""
+    read: list = []
+    monkeypatch.setattr(ship_guard, "SHIPPED_LEX_CACHE", {})
+
+    def lens(spec, combo, res=None):
+        key = ship_guard._key(spec, combo)
+        if key not in ship_guard.SHIPPED_LEX_CACHE:
+            clock[0] += 22
+            read.append(dict(combo))
+            ship_guard.SHIPPED_LEX_CACHE[key] = (0, 0, 0, 0)
+        return ship_guard.SHIPPED_LEX_CACHE[key]
+    for name in ("shipped_diag_lex", "shipped_ink_lex", "shipped_prod_lex"):
+        monkeypatch.setattr(ship_guard, name, lens)
+    monkeypatch.setattr(registry_frames, "_final_frame_shorts", lambda *_a: (0, 0, 0, 0))
+    monkeypatch.setattr(registry_frames, "_splits_more", lambda *_a: False)
+    return read
+
+
+@pytest.mark.parametrize("compare", [
+    lever_wire_first.shipped_not_worse, ship_guard.shipped_lethal_holds])
+def test_a_shipped_comparison_never_takes_the_time_of_the_repair(clock, shipped, compare):
+    """The nightly of 2026-12-26: asked at 45 s of 162, the comparison ran to 101 s, the repair
+    had time for one rung of the two it needs, and the board shipped its 5 HARD findings."""
+    held = (build_deadline.REPAIR_UNITS + build_deadline.FINAL_UNITS) * 5
+    ran = []
+    for asked_at in range(20, 200, 5):
+        clock[0] = 0.0
+        ship_guard.SHIPPED_LEX_CACHE.clear()
+        shipped.clear()
+        with build_deadline.deadline(200) as d:
+            while clock[0] < asked_at and not build_deadline.stop("lever_candidates"):
+                clock[0] += 5
+            if d.stopped:
+                break
+            took = compare(_SPEC, {"a": True}, {})
+            ran.append(took)
+            assert took is (len(shipped) == 2)              # declined unread, or both read
+            assert took or d.stopped == ["shipped_comparison"]
+            assert clock[0] + held <= 200, asked_at
+    assert ran[0] is True and ran[-1] is False              # both sides of the line were met
+
+
+def test_a_sheet_whose_candidate_was_slow_to_build_is_expected_to_be_slow(clock, shipped):
+    """The orientation gate builds several sheets for one candidate: 16.7 s against 2.4 s
+    stretches on the issue's board, and 45 s for the sheet it ships."""
+    def compared(slow, asked_at):
+        clock[0] = 0.0
+        ship_guard.SHIPPED_LEX_CACHE.clear()
+        ship_guard.SHIPPED_LEX_CACHE[ship_guard._key(_SPEC, {})] = (0, 0, 0, 0)
+        with build_deadline.deadline(200):
+            while clock[0] < 40:
+                assert not build_deadline.stop("lever_candidates")
+                with build_deadline.building(clock[0]):
+                    clock[0] += 5
+            with build_deadline.building(ship_guard._key(_SPEC, {"a": True})):
+                clock[0] += slow
+            clock[0] = asked_at
+            return lever_wire_first.shipped_not_worse(_SPEC, {"a": True}, {})
+    assert compared(5, 80) and compared(30, 40)
+    assert not compared(30, 80)
+
+
+def test_checks_with_nothing_built_between_them_do_not_shrink_the_reserve(clock):
+    """A candidate served from the memo, or declined on sight, is followed by a check 0.1 s
+    later. Once most stretches were such ones, 0.6 s were held back for a 9 s repair."""
+    with build_deadline.deadline(1000) as d:
+        for n in range(4):
+            assert not build_deadline.stop("lever_candidates")
+            with build_deadline.building(n):
+                clock[0] += 5
+        before = d.repair_reserve(), d.lookahead()
+        for _ in range(20):
+            clock[0] += 0.1
+            assert not build_deadline.stop("lever_accept")
+        assert before == (30.0, 35.0)
+        assert d.repair_reserve() == 30.0 and d.lookahead() == pytest.approx(35.0, abs=0.2)
+
+
+def test_the_lane_search_of_the_selection_asks_the_clock(clock):
+    """It read only whether another stage had been stopped, and ran from 127 s to 194 s past
+    a deadline of 160 s."""
+    with build_deadline.deadline(100) as d:
+        for clock[0] in (0.0, 5.0, 10.0):
+            assert not registry_select._swept_out("open_lanes")
+        clock[0] = 90.0
+        assert not registry_select._swept_out()             # reads no clock
+        assert registry_select._swept_out("open_lanes") and d.stopped == ["open_lanes"]
+        assert registry_select._swept_out()
+    assert not registry_select._swept_out("open_lanes")     # no deadline
+
+
+def test_a_shipped_comparison_already_read_costs_no_time(clock, shipped):
+    with build_deadline.deadline(100) as d:
+        for clock[0] in (0.0, 5.0, 10.0):
+            build_deadline.stop("lever_candidates")
+        for combo in ({"a": True}, {}):
+            ship_guard.SHIPPED_LEX_CACHE[ship_guard._key(_SPEC, combo)] = (0, 0, 0, 0)
+        clock[0] = 60.0
+        assert lever_wire_first.shipped_not_worse(_SPEC, {"a": True}, {})
+        assert not d.stopped and shipped == []
+
+
+@pytest.mark.parametrize("asked", [None, lambda: False])
+def test_without_a_clock_a_shipped_comparison_is_always_made(clock, shipped, asked):
+    clock[0] = 1e9
+    with build_deadline.deadline(None, asked):
+        assert lever_wire_first.shipped_not_worse(_SPEC, {"a": True}, {})
+        assert ship_guard.shipped_lethal_holds(_SPEC, {"b": True}, {})
+    assert shipped == [{"a": True}, {}, {"b": True}]
+
+
 # -- best_so_far and the ship check ------------------------------------------------------
 
 def _guard(monkeypatch, lethal, incumbents, record):
@@ -300,7 +438,8 @@ def test_the_g0_board_ships_repaired_inside_its_budget(tmp_path):
     from kicad_mcp.tools import authoring
     t0 = time.monotonic()
     got = authoring.build_project(json.loads(_G0.read_text()), str(tmp_path),
-                                  project_name="g0", build_budget_seconds=180)
+                                  project_name="g0", build_budget_seconds=180,
+                                  sheet_layout="search")
     wall = time.monotonic() - t0
     block = got["build_budget"]
     assert got["ok"] is True and block["search_cut_short"] is True, block

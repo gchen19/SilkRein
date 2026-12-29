@@ -1,8 +1,8 @@
 """The two summary blocks ``verify`` adds to ERC and DRC (#402).
 
-``bring_up`` runs the five board-start checks an agent otherwise has to know
+``bring_up`` runs the six board-start checks an agent otherwise has to know
 by name (boot straps, boot sequence, power cycles, floating control pins,
-voltage mismatches) on ONE net graph. ``legibility`` counts what
+voltage mismatches, BOOT / COMP / SS wiring) on ONE net graph. ``legibility`` counts what
 ``score_schematic(lens="eyeball")`` calls LETHAL or HARD, on every sheet of the
 project. Both give counts, a few worst rows and the name of the tool that
 returns everything; neither re-derives a verdict of its own.
@@ -74,12 +74,41 @@ def _pick(row: dict, *keys: str) -> dict:
     return {k: row[k] for k in keys if row.get(k) not in (None, "")}
 
 
+# --- what the bring-up checks find to look at ----------------------------------
+
+def dependencies(causality) -> int:
+    """How many parts make a rail or drive an enable / reset pin. With none, every part
+    simply waits for its supply: nothing to order, and no path a cycle could take."""
+    return sum(d.get("kind") in ("derive", "enable")
+               for _u, _v, d in causality.graph.edges(data=True))
+
+
+def control_pins(graph, enable_tree: dict) -> int:
+    """How many enable / reset pins were recognised, by name or by what holds them."""
+    from silkrein.analysis.analysis.held_pins import BUCKETS
+    pins = {key for key, t in graph.pin_tags.items()
+            if t.function in ("enable", "reset") and graph.net_of(*key) is not None}
+    return len(pins | {(r["target"], r["target_pin"]) for k in BUCKETS for r in enable_tree[k]})
+
+
+def supplied_parts(graph) -> dict[str, dict]:
+    """The parts with a supply pin on a rail of known voltage, without the protection parts,
+    which ``check_voltage_mismatch`` leaves out; comparing takes two."""
+    from silkrein.analysis.analysis.checks import (
+        _primary_power_rail_per_component,
+        _protection_parts,
+    )
+    left_out = _protection_parts(graph)
+    return {ref: rail for ref, rail in _primary_power_rail_per_component(graph).items()
+            if ref not in left_out}
+
+
 # --- bring-up ------------------------------------------------------------------
 
 class _Board:
     """The annotated net graph, with the power and enable trees built once."""
 
-    def __init__(self, described: dict):
+    def __init__(self, described: dict, rail_voltages: dict | None = None):
         from silkrein.analysis.analysis import (
             NetGraph,
             annotate,
@@ -87,17 +116,13 @@ class _Board:
             build_power_tree,
         )
         self.graph = NetGraph.from_describe(described)
-        annotate(self.graph)
+        annotate(self.graph, rail_voltages)
         self.power = build_power_tree(self.graph)
         self.causality = self.power["causality"]
         self.enable = build_enable_tree(self.graph, causality=self.causality)
 
     def has_dependency(self) -> bool:
-        """True when some part makes a rail or drives an enable / reset pin. With
-        neither, every part simply waits for its supply: nothing to order, and no
-        path a cycle could take."""
-        return any(d.get("kind") in ("derive", "enable")
-                   for _u, _v, d in self.causality.graph.edges(data=True))
+        return dependencies(self.causality) > 0
 
 
 _NO_DEPENDENCY = "no regulator and no driven enable or reset pin recognised"
@@ -110,9 +135,18 @@ def _straps(b: _Board) -> dict:
         return _not_assessed("no boot-strap pin recognised by name; if there is an MCU, "
                              "check its straps against the datasheet")
     rows = [_pick(v, "kind", "ref", "pinfunction", "net", "member")
-            for v in rep["violations"]]
-    return _verdict(rep["violation_count"], rows, strap_pins=len(rep["straps"]),
-                    parts=sorted({s["ref"] for s in rep["straps"]})[:_ROW_NAMES])
+            for v in sorted(rep["violations"], key=lambda v: v["severity"] != "error")]
+    out = _verdict(rep["violation_count"], rows, strap_pins=len(rep["straps"]),
+                   parts=sorted({s["ref"] for s in rep["straps"]})[:_ROW_NAMES])
+    if unsure := [s for s in rep["straps"] if s["status"] == "undecided"]:
+        out["undecided"] = len(unsure)
+        out["undecided_pins"] = [f"{s['ref']}.{s['pin']} {s['pinfunction']}"
+                                 for s in unsure][:_ROW_NAMES]
+        out["reason"] = (f"{len(unsure)} boot strap(s) whose level or boot mode could not "
+                         "be judged: check them against the datasheet")
+        if out["status"] == NO_FINDINGS:
+            out["status"] = PARTLY
+    return out
 
 
 def _with_open_pins(out: dict, rep: dict) -> dict:
@@ -147,24 +181,28 @@ def _power_cycles(b: _Board) -> dict:
     if not b.has_dependency():
         return _not_assessed(_NO_DEPENDENCY)
     rep = check_power_cycles(b.graph, b.causality)
-    rows = [{"members": c["cycle"][:_ROW_NAMES], "size": c["size"]}
+    rows = [{"members": c["cycle"][:_ROW_NAMES], "size": c["size"], "reason": c["reason"]}
             for c in sorted(rep["critical"], key=lambda c: -c["size"])]
-    return _verdict(len(rep["critical"]), rows, regulators=len(b.power["regulators"]),
-                    with_external_entry=len(rep["info"]))
+    out = _verdict(len(rep["critical"]), rows, regulators=len(b.power["regulators"]),
+                   with_external_entry=len(rep["info"]))
+    if unsure := [c["cycle"] for c in rep["info"] if not c["confirmed"]]:
+        out["undecided"] = len(unsure)
+        out["reason"] = ("whether these loops can start is not on the schematic: "
+                         + "; ".join(", ".join(c[:_ROW_NAMES]) for c in unsure[:_ROW_NAMES]))
+        if out["status"] == NO_FINDINGS:
+            out["status"] = PARTLY
+    return out
 
 
 def _floating(b: _Board) -> dict:
     from silkrein.analysis.analysis import check_floating_control_pins
-    from silkrein.analysis.analysis.held_pins import BUCKETS
-    pins = {key for key, t in b.graph.pin_tags.items()
-            if t.function in ("enable", "reset") and b.graph.net_of(*key) is not None}
-    pins |= {(r["target"], r["target_pin"]) for k in BUCKETS for r in b.enable[k]}
+    pins = control_pins(b.graph, b.enable)
     if not pins:
         return _not_assessed("no enable or reset pin recognised by pin name")
     rep = check_floating_control_pins(b.graph, enable_tree_result=b.enable)
     rows = [_pick(v, "severity", "kind", "ref", "pin", "function", "net", "held_by")
             for v in sorted(rep["violations"], key=lambda v: v["severity"] != "error")]
-    return _with_open_pins(_verdict(rep["violation_count"], rows, control_pins=len(pins),
+    return _with_open_pins(_verdict(rep["violation_count"], rows, control_pins=pins,
                                     suppressed=rep["suppressed_count"]), rep)
 
 
@@ -183,12 +221,14 @@ def _undecided_reason(unsure: list[dict]) -> str:
 
 def _voltage(b: _Board) -> dict:
     from silkrein.analysis.analysis import check_voltage_mismatch
-    from silkrein.analysis.analysis.checks import _primary_power_rail_per_component
-    rails = _primary_power_rail_per_component(b.graph)
+    from silkrein.analysis.analysis.uncompared_parts import reason as uncompared
+    rails = supplied_parts(b.graph)
+    rep = check_voltage_mismatch(b.graph)
+    unknown = rep["not_assessed"]
     if len(rails) < 2:
         return _not_assessed(f"{len(rails)} part(s) with a supply pin on a rail of known "
-                             "voltage; two are needed to compare")
-    rep = check_voltage_mismatch(b.graph)
+                             "voltage; two are needed to compare"
+                             + (f". {uncompared(unknown)}" if unknown else ""))
     unsure, real = rep["undecided"], rep["violations"]
     rows = [{**_pick(v, "net", "gap_v"),
              "domains": {f"{d['voltage_v']:g}V": sorted({e["ref"] for e in d["endpoints"]})
@@ -200,9 +240,22 @@ def _voltage(b: _Board) -> dict:
     if unsure:
         out["undecided"] = len(unsure)
         out["reason"] = _undecided_reason(unsure)
-        if not real:
-            out["status"] = PARTLY
+    if unknown:
+        out["not_compared_parts"] = [r["ref"] for r in unknown][:_ROW_NAMES]
+        out["reason"] = "; ".join(filter(None, (out.get("reason"), uncompared(unknown))))
+    if (unsure or unknown) and not real:
+        out["status"] = PARTLY
     return out
+
+
+def _support_pins(b: _Board) -> dict:
+    from silkrein.analysis.analysis import check_support_pins
+    rep = check_support_pins(b.graph)
+    if not rep["support_pins"]:
+        return _not_assessed("no bootstrap, compensation or soft-start pin recognised by name")
+    rows = [_pick(v, "ref", "pin", "name", "kind", "reason") for v in rep["violations"]]
+    return _verdict(rep["violation_count"], rows, pins=len(rep["support_pins"]),
+                    suppressed=rep["suppressed_count"])
 
 
 #: check -> (the tool with the full result, the summary of it)
@@ -212,14 +265,16 @@ CHECKS: dict[str, tuple[str, Callable[[_Board], dict]]] = {
     "power_cycles": ("check_power_cycles_tool", _power_cycles),
     "floating_control_pins": ("check_floating_pins", _floating),
     "voltage_mismatches": ("check_voltage_mismatch_tool", _voltage),
+    "support_pins": ("enhanced_erc_report", _support_pins),
 }
 
 
 def bring_up(sch: Path | None, describe: Callable[[Path], dict], *,
-             legacy: bool = False) -> dict:
+             legacy: bool = False, rail_voltages: dict | None = None) -> dict:
     """The ``bring_up`` block of ``verify`` for root schematic ``sch``.
 
-    ``describe`` is ``describe_project``; it is called once. ``assessed`` and
+    ``describe`` is ``describe_project``; it is called once. ``rail_voltages`` is
+    ``annotate``'s. ``assessed`` and
     ``not_assessed`` name the checks, ``with_findings`` the ones to look at."""
     if sch is None:
         return _not_assessed(_LEGACY if legacy else _NO_SCHEMATIC)
@@ -227,14 +282,14 @@ def bring_up(sch: Path | None, describe: Callable[[Path], dict], *,
         described = describe(sch)
         if not described["components"]:
             return _not_assessed("the netlist of this schematic has no parts")
-        board = _Board(described)
+        board = _Board(described, rail_voltages)
     except Exception as exc:  # the block reports it; ERC and DRC stand
         return {"status": FAILED, "error": _error(exc)}
     checks: dict[str, dict] = {}
     for name, (tool, run) in CHECKS.items():
         try:
             got = run(board)
-        except Exception as exc:  # one check must not hide the other four
+        except Exception as exc:  # one check must not hide the others
             got = {"status": FAILED, "error": _error(exc)}
         checks[name] = {**got, **_tool(tool)}
     by_status = {s: [n for n, c in checks.items() if c["status"] == s]
@@ -294,6 +349,7 @@ def legibility(sch: Path | None, *, legacy: bool = False) -> dict:
     kinds: dict[str, Counter] = {"lethal": Counter(), "hard": Counter()}
     rows: list[dict] = []
     scored: dict[str, dict] = {}
+    plain = 0
     start = time.monotonic()
     for sheet in sheets:
         path = sch.parent / sheet
@@ -311,6 +367,7 @@ def legibility(sch: Path | None, *, legacy: bool = False) -> dict:
             skipped[sheet] = str(rep.get("error", "not scored"))[:300]
             continue
         scored[sheet] = {t: rep["summary"][t] for t in kinds}
+        plain += sum(v["kind"] == "inter_net_wire_crossing" for v in rep["violations"]["soft"])
         for tier, count in kinds.items():
             found = rep["violations"][tier]
             count.update(v["kind"] for v in found)
@@ -322,6 +379,8 @@ def legibility(sch: Path | None, *, legacy: bool = False) -> dict:
     out = {"status": status, **totals,
            "kinds": {t: dict(c.most_common()) for t, c in kinds.items() if c},
            "lens": LENS, "sheets_scored": len(scored)}
+    if plain:       # #966: on a sheet drawn by the drafting rules; no finding
+        out["plain_crossings"] = plain
     if rows:
         out["worst"] = sorted(rows, key=lambda r: r["tier"] != "lethal")[:WORST_ROWS]
         if len(sheets) > 1:

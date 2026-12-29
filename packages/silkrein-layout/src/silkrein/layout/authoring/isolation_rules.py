@@ -633,6 +633,29 @@ class IsolationRuleSet:
         }
 
 
+def _pair_spacing(pair, standard: str) -> SpacingRequirement | None:
+    return required_spacing(
+        insulation=pair.insulation,
+        working_voltage_v=pair.working_voltage_v,
+        pollution_degree=pair.pollution_degree,
+        material_group=pair.material_group,
+        altitude_m=pair.altitude_m,
+        working_voltage_basis=getattr(pair, "working_voltage_basis", None),
+        standard=standard)
+
+
+def check_isolation(spec, *, standard: str = DEFAULT_STANDARD) -> dict:
+    """:func:`~silkrein.core.authoring.isolation.check_isolation_topology` with each
+    barrier part's own creepage and clearance held to ``standard``'s (#864).
+
+    A certified package distance is not what a board DRC measures, so this is the
+    only gate that compares it."""
+    from silkrein.core.authoring.isolation import check_isolation_topology
+
+    return check_isolation_topology(
+        spec, spacing_for=lambda pair: _pair_spacing(pair, standard))
+
+
 def derive_isolation_rules(spec, *, standard: str = DEFAULT_STANDARD,
                            topology: dict | None = None) -> IsolationRuleSet:
     """SR-750 — the domain-pair table → required spacing → net classes + rules.
@@ -682,15 +705,7 @@ def derive_isolation_rules(spec, *, standard: str = DEFAULT_STANDARD,
                 f"isolation pair {da}/{db}: no rule emitted — {missing} "
                 f"own no nets")
             continue
-        requirement = required_spacing(
-            insulation=pair.insulation,
-            working_voltage_v=pair.working_voltage_v,
-            pollution_degree=pair.pollution_degree,
-            material_group=pair.material_group,
-            altitude_m=pair.altitude_m,
-            working_voltage_basis=getattr(
-                pair, "working_voltage_basis", None),
-            standard=standard)
+        requirement = _pair_spacing(pair, standard)
         if requirement is None:
             out.skipped.append({
                 "domains": [da, db], "reason": "functional_insulation",
@@ -829,6 +844,22 @@ def isolation_netclass_patch(net_settings: dict | None,
     return ns, superseded
 
 
+def _altered_rules(ruleset: IsolationRuleSet, dru_text: str, dru_path) -> list[str]:
+    """The derived rules the file holds under their name with another text: a build
+    leaves a rule somebody edited as it stands, so it may ask for less than derived."""
+    out = []
+    for block in isolation_dru_rules(ruleset):
+        rule = block[block.index("(rule "):]
+        name = rule.split('"')[1]
+        if f'"{name}"' in dru_text and rule not in dru_text:
+            out.append(
+                f"rule {name!r} in {dru_path} is not the derived one: it was changed by "
+                f"hand, or an earlier build left it. Delete it to have the derived rule "
+                f"back; to ask for more than the derived distance, add a rule of another "
+                f"name after it")
+    return out
+
+
 def verify_isolation_emitted(ruleset: IsolationRuleSet, *,
                              dru_path, pro_path, board_names: dict | None = None) -> dict:
     """SR-544-class guard: prove the derived intent REACHED the emitted files.
@@ -870,6 +901,7 @@ def verify_isolation_emitted(ruleset: IsolationRuleSet, *,
         problems += [f"derived rule {name!r} is missing from {dru_path}"
                      for name in ruleset.rule_names
                      if f'"{name}"' not in dru_text]
+        problems += _altered_rules(ruleset, dru_text, dru_path)
 
     pro_classes: list[str] = []
     pro_patterns: dict[str, str] = {}

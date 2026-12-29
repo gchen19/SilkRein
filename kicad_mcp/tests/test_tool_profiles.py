@@ -183,8 +183,9 @@ def test_profiles_are_unions_of_known_groups_and_can_report_themselves():
 # --- a profile serves exactly its groups (real server) ------------------------
 @pytest.mark.parametrize("profile", PROFILES)
 def test_profile_serves_exactly_its_groups(profile):
+    named = MAP["profiles"][profile].get("tools", [])
     want = {t for g in MAP["profiles"][profile]["groups"]
-            for t in MAP["groups"][g]["tools"]}
+            for t in MAP["groups"][g]["tools"]} | set(named)
     full = _served(None)
     got = _served(profile)
     assert set(got["names"]) == want & set(full["names"])
@@ -198,6 +199,8 @@ def test_profile_serves_exactly_its_groups(profile):
     assert info["withheld"] == len(full["names"]) - len(got["names"])
     assert info["groups"] == MAP["profiles"][profile]["groups"]
     assert info["available"] == ["all", *PROFILES]
+    assert info.get("extra_tools", []) == named
+    assert set(named) <= set(full["names"])
     assert got["bytes"] < full["bytes"]
 
 
@@ -230,8 +233,18 @@ def test_profile_naming_a_missing_group_is_refused():
         tp.tools_of(("p",), data)
 
 
+def test_profile_naming_a_tool_no_group_has_is_refused():
+    data = {"groups": {"a": {"tools": ["t", "u"]}},
+            "profiles": {"p": {"label": "p", "groups": [], "tools": ["t", "gone"]},
+                         "q": {"label": "q", "groups": [], "tools": ["u"]}}}
+    assert tp.tools_of(("q",), data) == ((), frozenset({"u"}))
+    with pytest.raises(tp.ToolProfileError, match="gone"):
+        tp.tools_of(("p",), data)
+
+
 def test_no_checkout_and_no_env_says_how_to_fix_it(monkeypatch):
     monkeypatch.setattr(tp, "CHECKOUT_MAP", Path("/nonexistent/evals/tool_groups.json"))
+    monkeypatch.setattr(tp, "PACKAGED_MAP", Path("/nonexistent/tool_groups.json"))
     assert tp.find_map({}) is None
     assert tp.resolve({}).allowed is None            # `all` is unaffected
     with pytest.raises(tp.ToolProfileError, match=tp.MAP_ENV):

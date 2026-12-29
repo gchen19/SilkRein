@@ -26,13 +26,12 @@ names were cut.
 """
 from __future__ import annotations
 
-import zipfile
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree
 
-from silkrein.core import sexpr
+from silkrein.core import odb_job, sexpr
 from silkrein.core.cli import CliResult, KiCadCli
 
 #: kind → file name inside a fab bundle. Also the order they are exported in.
@@ -180,43 +179,10 @@ def check_ipc2581(path: Path | str) -> dict[str, Any]:
 
 
 def check_odb(path: Path | str) -> dict[str, Any]:
-    """Open an ODB++ zip and read its matrix: step names and layer count."""
-    try:
-        with zipfile.ZipFile(path) as zf:
-            bad = zf.testzip()
-            names = zf.namelist()
-            matrix_name = next(
-                (n for n in names if n == "matrix/matrix"
-                 or (n.endswith("/matrix/matrix") and n.count("/") == 2)), None)
-            matrix = zf.read(matrix_name).decode(errors="replace") if matrix_name else ""
-    except (zipfile.BadZipFile, OSError) as exc:
-        return {"ok": False, "problems": [f"not a readable zip: {exc}"]}
-    steps: list[str] = []
-    layers = 0
-    block = None
-    for raw in matrix.splitlines():
-        line = raw.strip()
-        if line.startswith("STEP"):
-            block = "step"
-        elif line.startswith("LAYER"):
-            block = "layer"
-            layers += 1
-        elif line.startswith("NAME=") and block == "step":
-            steps.append(line.split("=", 1)[1])
-        elif line == "}":
-            block = None
-    out = {"entries": len(names), "matrix": matrix_name, "steps": steps,
-           "layers": layers}
-    problems = []
-    if bad:
-        problems.append(f"corrupt zip member {bad}")
-    if not matrix_name:
-        problems.append("no matrix/matrix in the archive")
-    elif not steps or not layers:
-        problems.append("matrix lists no step or no layer")
-    out["problems"] = problems
-    out["ok"] = not problems
-    return out
+    """Open an ODB++ job, read its matrix (step names and layer count) and look
+    for the files of each step and layer the matrix lists."""
+    out = odb_job.read_job(path)
+    return {**out, "ok": not out["problems"]}
 
 
 def check(kind: str, path: Path | str, pcb: Path | str | None = None) -> dict[str, Any]:

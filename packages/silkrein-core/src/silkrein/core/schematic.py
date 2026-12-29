@@ -16,7 +16,9 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Optional
 
+from .authoring.sch.support_pins import FIELD, read_roles
 from .cli import KiCadCli
+from .kicad_files import SCHEMATIC, check_file
 
 #: The stem suffix ``autoroute`` gives a board it writes beside its input
 #: (``default_routed_path``: ``<stem>.routed.kicad_pcb``).
@@ -176,6 +178,7 @@ def describe_project(
     if not root_sch.exists():
         raise FileNotFoundError(
             f"Root schematic not found: {root_sch} — {schematic_not_found(project)}")
+    check_file(root_sch, SCHEMATIC)     # #844: kicad-cli says only "Failed to load schematic"
 
     with tempfile.TemporaryDirectory() as td:
         netlist_path = Path(td) / "netlist.xml"
@@ -184,7 +187,12 @@ def describe_project(
             raise RuntimeError(
                 f"netlist export failed (rc={res.returncode}): {res.stderr or res.stdout}"
             )
-        return parse_kicad_netlist_xml(netlist_path, source=root_sch)
+        described = parse_kicad_netlist_xml(netlist_path, source=root_sch)
+    # #702: what the spec declared about its nets, which no schematic carries.
+    from silkrein.core.authoring.net_constraints import project_net_constraints
+    if declared := project_net_constraints(root_sch):
+        described["net_constraints"] = declared
+    return described
 
 
 def parse_kicad_netlist_xml(xml_path: Path | str, source: Path | str | None = None) -> dict:
@@ -203,6 +211,10 @@ def parse_kicad_netlist_xml(xml_path: Path | str, source: Path | str | None = No
                 "title": _text(title_block.find("title")) if title_block is not None else None,
             })
 
+    pin_roles = {
+        f"{part.get('lib')}:{part.get('part')}": read_roles(_text(f))
+        for part in root.findall(".//libparts/libpart")
+        for f in part.findall("fields/field") if f.get("name") == FIELD}
     components: list[dict] = []
     for comp in root.findall(".//components/comp"):
         sheetpath = comp.find("sheetpath")
@@ -224,6 +236,8 @@ def parse_kicad_netlist_xml(xml_path: Path | str, source: Path | str | None = No
                 p.get("name"): p.get("value") for p in comp.findall("property")
             },
         })
+        if roles := pin_roles.get(components[-1]["lib_id"]):        # #743
+            components[-1]["pin_roles"] = roles
 
     nets: list[dict] = []
     for net in root.findall(".//nets/net"):

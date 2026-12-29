@@ -27,6 +27,7 @@ from silkrein.parts.extraction.model_config import (
     DEFAULT_EXTRACTION_EFFORT,
     DEFAULT_EXTRACTION_MODEL,
 )
+from silkrein.parts.extraction.pdf_text import CONTENTS_LINE
 from silkrein.parts.footprints.triage_conditions import SENSED, SENSES, measured_at_problems
 
 __all__ = ["ECExtraction", "datasheet_characteristics", "extract_electrical_characteristics",
@@ -47,7 +48,6 @@ _COLUMNS = re.compile(rf"\bmin\.?{_NOTE}\s+typ\.?{_NOTE}\s+max\b|\bmin\s*/\s*typ
 _REVISION = re.compile(r"revision\s*history|document\s*revision|changes\s*from\s*revision",
                        re.IGNORECASE)
 _TOC = re.compile(r"table\s*of\s*contents", re.IGNORECASE)
-_LEADER = re.compile(r"\.{6,}|(?:\. ){6,}")
 
 
 def _quantity_lines() -> str:
@@ -94,7 +94,7 @@ condition that is no number ("VIN = VOUT + 0.3 V") or not stated.
 measures it gets the key, not only the typical or the best one: each frequency, \
 supply, load, mode and package, and the row over the full temperature range. Not a \
 row of the part in shutdown or starting up, unless the key is about that. A \
-CMRR or PSRR printed in µV/V is null: only dB converts.
+CMRR or PSRR printed in µV/V, or an open-loop gain in V/mV, is null: only dB converts.
 - senses: for switch_current_limit alone. "peak" when the limit ends the on-time, as a \
 high-side switch's does; "valley" when it holds off the next one until the current has \
 fallen, as a low-side switch's sourcing limit does; null when the pages do not show which. \
@@ -113,7 +113,7 @@ DO NOT
 
 def _usable_text(text: str) -> bool:
     return not (_TOC.search(text) or _REVISION.search(text)
-                or len(_LEADER.findall(text)) >= 5)
+                or len(CONTENTS_LINE.findall(text)) >= 5)
 
 
 def pick_ec_pages(texts: list[str], limit: int = MAX_PAGES) -> list[int]:

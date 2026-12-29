@@ -70,6 +70,30 @@ findings go into issues / the kickoff doc, not the run tree. Runs worth
 keeping as history get promoted to `evals/examples/<scenario>/<run>/`
 (tracked); the first-baseline run lives there in full, transcript included.
 
+### Promoted runs: what they were graded with (#840)
+
+`examples/RECORDED.json` holds, for each promoted run, the KiCad version and the
+grader layers of its scorecard, and the layers that are red **today** with the
+reason for each. A scorecard stays as it was recorded.
+
+All 11 are marked `historical`: none passes today. The reasons are a KiCad that
+checks keep-out zones (10.0.4 on; the runs were graded by 10.0.0), layers added
+since, and real defects in the recorded files. So none of them shows what a
+passing run looks like now. Only a new recording can, and that is a paid run.
+
+`kicad_mcp/tests/test_evals_examples_regrade_840.py` regrades every run (kicad-cli
+only) and fails when a layer turns red that is not listed, or a listed one turns
+green. When it fails, find the cause first: a red layer may be a product or
+grader defect. Then add the reason, or mark a run that passed as `historical`.
+A newly promoted run needs an entry; copy `graded_with` from its `meta.json`.
+
+**The `rf_layout_rules` seed was renewed on 2026-12-27 (#898).** Until then its
+untouched board had two `items_not_allowed` errors on KiCad 10.0.4 or later, so no run
+could pass there. The keep-out is now written as today's build writes it, and the
+untouched seed passes `handed_board` and `L1_electrical` on 10.0.9 with the limit of 5
+unchanged. The promoted run was made on the old seed and stays red. See
+`fixtures/rf_layout_seed/README.md`.
+
 ## Cost policy: NOT wired into CI
 
 Every run is a real agent session (the first baseline: 42 turns, 645 s,
@@ -287,7 +311,10 @@ part first. Both chose by price themselves. The tool now names the field that wa
   annotation-stack / pin-text-pile / glyph-pierce kinds, so a schematic can
   score "clean" there and still be one a reviewer rejects on sight. ERC-clean
   is not legible; this is the layer that says so. Optional `max_soft` caps
-  the soft tier where a scenario wants to ratchet it.
+  the soft tier where a scenario wants to ratchet it. On a sheet that the rule
+  layout drew (`drawn_by: rule` on the lock beside it), a plain crossing of two
+  wires, with nothing else drawn within 0.5 mm, is soft and not lethal (#966,
+  `authoring/sch/plain_crossing.py`); without the lock it stays lethal.
 - **L5_constraints** (P3) — what the prompt *demanded*, measured on the
   emitted `.kicad_pcb`: `max_envelope_mm` (orientation-agnostic — "fits in
   45x20" passes rotated), `max_width_mm`/`max_height_mm` when an axis really
@@ -357,6 +384,40 @@ part first. Both chose by price themselves. The tool now names the field that wa
   exactly what happens: `straps_detected: 0`, `strap_conflicts: 0`.
   `require_straps_detected` turns "nothing was measurable" into a failure that
   says so, rather than a clean bill of health.
+
+  Every gate this layer states needs the same (#799). `coverage` holds the
+  status `verify` gives each check, and a stated cap fails when that status is
+  `not_assessed` or `failed`; `partly_assessed` passes, with the open part in
+  `reason`. `max_pin_voltage_violations` needs `min_pins_compared` pins compared
+  with an upper limit (default 1; 0 counts as 1). State a higher figure when the
+  brief makes one: most pins have no known rating, so 1 only rules out a check
+  that looked at nothing.
+
+  What a pass does not say: a voltage mismatch on an I2C, SPI, SWD or status net
+  is a warning, and `max_voltage_mismatches` does not count warnings.
+- **"No violations" gates** (#799, `judged.py`) — zero findings on an empty
+  project is not a pass. Each layer that gates on a count of findings says what
+  it judged, and fails when that is nothing:
+
+  | layer | needs |
+  |---|---|
+  | `L1_electrical` | a part in the schematic, a footprint on the board, and with `require_routed` a net that joins two pads. `board_only: true` drops the first, for a seed whose schematic is blank by design (the six antenna briefs): ERC proves nothing there |
+  | `L2_intent` | a golden with nets, or `roles` |
+  | `L4_legibility` | a part on the sheet it scores. Only the root sheet is scored, so a root sheet that holds nothing but sub-sheets fails |
+  | `system` | see above |
+  | `repair` | a baseline board with parts, and a readable `drc.json` |
+  | `L6_fab` | a file whose hash was checked; a routed net for `profile` |
+  | `mount_agreement` | a part whose package could be compared (`parts_decided`) |
+  | `mech` | a part with a known height |
+  | `respin` | a part of turn 0 still there; a lock file at turn 0 |
+
+  `tht`, `L3_sourcing`, `performance`, `part`, `antenna` and `si` had such a rule.
+  Three still pass on nothing, by choice: `via_ampacity` for a routed net with no
+  via (listed under `no_vias`), `recipe_companions` for a part with no recipe
+  (`nets_checked: 0`), and `decoupling` for a board with no sub-1 µF capacitor
+  (`hf_decouplers: 0`). A correct board can be any of these.
+  `parity` passes an empty schematic and board too; `L1_electrical`, which always
+  runs beside it, fails them.
 - **si** (SR-536) — signal-integrity requirements, measured by **re-running the
   analysis tools on the emitted board**: `analyze_impedance` (per-net Z0 and
   differential Zdiff), `analyze_length_match` (bus and pair skew),
@@ -603,9 +664,9 @@ for exactly this split.
 
 The fixture is the point. It is the **SR-651 asset tag** — ERC-clean, DRC-quiet
 (five warning-grade findings), netlist-correct, controlled-impedance feed
-measuring 50.0 Ω on the nose — and it came off the bench at 2.787 GHz against a
-2.45 GHz target because a ground pour was drawn over the radiator. Every other
-layer in this harness certifies that board as fine. Three static antenna rules
+measuring 50.0 Ω on the nose — and it was solved at 2.787 GHz (openEMS, not a
+measurement; older than today's exporter) against a 2.45 GHz target because a ground pour
+was drawn over the radiator. Every other layer in this harness certifies that board as fine. Three static antenna rules
 fail on it: `antenna_keepout_declared`, `antenna_keepout_matches_footprint`,
 `antenna_reference_substrate`. See `fixtures/rf_layout_seed/README.md`.
 

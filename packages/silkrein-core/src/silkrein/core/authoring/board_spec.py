@@ -26,14 +26,10 @@ the fab's PUBLISHED stackup instead (:mod:`fab_stackup_catalog`, data in
 ``analysis/data/fab_stackups.json`` with a source URL and retrieval date per
 entry); :func:`stackup_provenance` says which one a board got.
 
-Design-rule floors are JLCPCB's published "Capabilities" page for standard 1-2
-layer and 4-layer FR4 (min trace/space 0.127 mm = 5 mil, min via Ø 0.45 / drill
-0.2 mm, min annular 0.13 mm, min hole 0.3 mm, 1 oz copper). A reviewer can
-re-verify against https://jlcpcb.com/capabilities/pcb-capabilities — they are
-the conservative "standard process" numbers, not the advanced/extra-cost tiers.
-The via drill was 0.3 mm until SR-2577 read the page's via row (0.15 mm minimum,
-0.2 mm at the standard price in a via of 0.45 mm or more); the hole floor, which
-the emitted rules and via sizes come from, is unchanged.
+The figures of every profile are data, ``fab_data/<manufacturer>.toml``, each with
+the page it was read from and the date. Where a build is more careful than the
+manufacturer the file has both values: the fab checks read ``published``, the
+emitted rules ``design_default`` (:mod:`.fab_capabilities`; #748).
 
 Advanced-technology / HDI profiles (issue SR-371) add the sub-0.127 mm tiers:
 ``jlcpcb_hdi_6layer`` (3.5 mil / 0.0889 mm) and ``pcbway_hdi_multilayer``

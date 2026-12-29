@@ -1,0 +1,414 @@
+[
+ {
+  "slot": "S",
+  "arm": "shipped",
+  "repeat": 1,
+  "delivered": false,
+  "stage": "build_project",
+  "seconds": 0.6,
+  "refusal": "UnregisteredFootprintError: parts[0] (C1) footprint '' not in catalog and could not be resolved as a KiCad library id or a TH catalog family. To use a real KiCad footprint pass its fully-qualified 'Lib:Footprint' id (e.g. 'Package_SO:MSOP-8_3x3mm_P0.65mm'). TH families: DIP-<N>, PinHeader_1x<N>, Pin",
+  "drawn_by": null
+ },
+ {
+  "slot": "S",
+  "arm": "shipped",
+  "repeat": 2,
+  "delivered": false,
+  "stage": "build_project",
+  "seconds": 0.6,
+  "refusal": "UnregisteredFootprintError: parts[0] (C1) footprint '' not in catalog and could not be resolved as a KiCad library id or a TH catalog family. To use a real KiCad footprint pass its fully-qualified 'Lib:Footprint' id (e.g. 'Package_SO:MSOP-8_3x3mm_P0.65mm'). TH families: DIP-<N>, PinHeader_1x<N>, Pin",
+  "drawn_by": null
+ },
+ {
+  "slot": "S",
+  "arm": "relaxed",
+  "repeat": 1,
+  "delivered": true,
+  "stage": "done",
+  "seconds": 9.5,
+  "refusal": null,
+  "drawn_by": "rule",
+  "failures": {
+   "body_body": 2
+  },
+  "faithful": true,
+  "as_clean": false,
+  "original": {
+   "body_body": 0,
+   "text_body": 0,
+   "text_text": 0,
+   "wire_text": 0,
+   "wire_body": 0,
+   "crossings": 2,
+   "wire_overlap": 0
+  },
+  "candidate": {
+   "body_body": 2,
+   "text_body": 0,
+   "text_text": 0,
+   "wire_text": 0,
+   "wire_body": 0,
+   "crossings": 2,
+   "wire_overlap": 0
+  }
+ },
+ {
+  "slot": "S",
+  "arm": "relaxed",
+  "repeat": 2,
+  "delivered": true,
+  "stage": "done",
+  "seconds": 9.5,
+  "refusal": null,
+  "drawn_by": "rule",
+  "failures": {
+   "body_body": 2
+  },
+  "faithful": true,
+  "as_clean": false,
+  "original": {
+   "body_body": 0,
+   "text_body": 0,
+   "text_text": 0,
+   "wire_text": 0,
+   "wire_body": 0,
+   "crossings": 2,
+   "wire_overlap": 0
+  },
+  "candidate": {
+   "body_body": 2,
+   "text_body": 0,
+   "text_text": 0,
+   "wire_text": 0,
+   "wire_body": 0,
+   "crossings": 2,
+   "wire_overlap": 0
+  }
+ },
+ {
+  "slot": "M1",
+  "arm": "shipped",
+  "repeat": 1,
+  "delivered": false,
+  "stage": "build_project",
+  "seconds": 0.4,
+  "refusal": "FootprintResolutionError: could not resolve library footprint 'PCM_Espressif:ESP32-C3-WROOM-02'. Tried: ESP32-C3-WROOM-02.kicad_mod Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir.",
+  "drawn_by": null
+ },
+ {
+  "slot": "M1",
+  "arm": "shipped",
+  "repeat": 2,
+  "delivered": false,
+  "stage": "build_project",
+  "seconds": 0.4,
+  "refusal": "FootprintResolutionError: could not resolve library footprint 'PCM_Espressif:ESP32-C3-WROOM-02'. Tried: ESP32-C3-WROOM-02.kicad_mod Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir.",
+  "drawn_by": null
+ },
+ {
+  "slot": "M1",
+  "arm": "relaxed",
+  "repeat": 1,
+  "delivered": true,
+  "stage": "done",
+  "seconds": 261.9,
+  "refusal": null,
+  "drawn_by": "search",
+  "failures": {
+   "new_warnings": 8,
+   "body_body": 3,
+   "text_body": 1
+  },
+  "faithful": true,
+  "as_clean": false,
+  "original": {
+   "body_body": 0,
+   "text_body": 0,
+   "text_text": 0,
+   "wire_text": 0,
+   "wire_body": 0,
+   "crossings": 0,
+   "wire_overlap": 0
+  },
+  "candidate": {
+   "body_body": 3,
+   "text_body": 1,
+   "text_text": 0,
+   "wire_text": 0,
+   "wire_body": 0,
+   "crossings": 0,
+   "wire_overlap": 0
+  }
+ },
+ {
+  "slot": "M1",
+  "arm": "relaxed",
+  "repeat": 2,
+  "delivered": true,
+  "stage": "done",
+  "seconds": 261.8,
+  "refusal": null,
+  "drawn_by": "search",
+  "failures": {
+   "new_warnings": 8,
+   "body_body": 3,
+   "text_body": 1
+  },
+  "faithful": true,
+  "as_clean": false,
+  "original": {
+   "body_body": 0,
+   "text_body": 0,
+   "text_text": 0,
+   "wire_text": 0,
+   "wire_body": 0,
+   "crossings": 0,
+   "wire_overlap": 0
+  },
+  "candidate": {
+   "body_body": 3,
+   "text_body": 1,
+   "text_text": 0,
+   "wire_text": 0,
+   "wire_body": 0,
+   "crossings": 0,
+   "wire_overlap": 0
+  }
+ },
+ {
+  "slot": "M2",
+  "arm": "shipped",
+  "repeat": 1,
+  "delivered": false,
+  "stage": "build_project",
+  "seconds": 0.6,
+  "refusal": "UnregisteredFootprintError: parts[5] (J5) footprint '' not in catalog and could not be resolved as a KiCad library id or a TH catalog family. To use a real KiCad footprint pass its fully-qualified 'Lib:Footprint' id (e.g. 'Package_SO:MSOP-8_3x3mm_P0.65mm'). TH families: DIP-<N>, PinHeader_1x<N>, Pin",
+  "drawn_by": null
+ },
+ {
+  "slot": "M2",
+  "arm": "shipped",
+  "repeat": 2,
+  "delivered": false,
+  "stage": "build_project",
+  "seconds": 0.6,
+  "refusal": "UnregisteredFootprintError: parts[5] (J5) footprint '' not in catalog and could not be resolved as a KiCad library id or a TH catalog family. To use a real KiCad footprint pass its fully-qualified 'Lib:Footprint' id (e.g. 'Package_SO:MSOP-8_3x3mm_P0.65mm'). TH families: DIP-<N>, PinHeader_1x<N>, Pin",
+  "drawn_by": null
+ },
+ {
+  "slot": "M2",
+  "arm": "relaxed",
+  "repeat": 1,
+  "delivered": false,
+  "stage": "wall limit",
+  "seconds": null,
+  "refusal": "stopped after 1800 s",
+  "drawn_by": null
+ },
+ {
+  "slot": "M2",
+  "arm": "relaxed",
+  "repeat": 2,
+  "delivered": false,
+  "stage": "wall limit",
+  "seconds": null,
+  "refusal": "stopped after 1800 s",
+  "drawn_by": null
+ },
+ {
+  "slot": "M2",
+  "arm": "open",
+  "repeat": 1,
+  "delivered": false,
+  "stage": "wall limit",
+  "seconds": null,
+  "refusal": "stopped after 1800 s",
+  "drawn_by": null
+ },
+ {
+  "slot": "M2",
+  "arm": "open",
+  "repeat": 2,
+  "delivered": false,
+  "stage": "wall limit",
+  "seconds": null,
+  "refusal": "stopped after 1800 s",
+  "drawn_by": null
+ },
+ {
+  "slot": "L",
+  "arm": "shipped",
+  "repeat": 1,
+  "delivered": false,
+  "stage": "build_project",
+  "seconds": 0.4,
+  "refusal": "UnregisteredFootprintError: parts[0] (D1) footprint '' not in catalog and could not be resolved as a KiCad library id or a TH catalog family. To use a real KiCad footprint pass its fully-qualified 'Lib:Footprint' id (e.g. 'Package_SO:MSOP-8_3x3mm_P0.65mm'). TH families: DIP-<N>, PinHeader_1x<N>, Pin",
+  "drawn_by": null
+ },
+ {
+  "slot": "L",
+  "arm": "shipped",
+  "repeat": 2,
+  "delivered": false,
+  "stage": "build_project",
+  "seconds": 0.4,
+  "refusal": "UnregisteredFootprintError: parts[0] (D1) footprint '' not in catalog and could not be resolved as a KiCad library id or a TH catalog family. To use a real KiCad footprint pass its fully-qualified 'Lib:Footprint' id (e.g. 'Package_SO:MSOP-8_3x3mm_P0.65mm'). TH families: DIP-<N>, PinHeader_1x<N>, Pin",
+  "drawn_by": null
+ },
+ {
+  "slot": "L",
+  "arm": "relaxed",
+  "repeat": 1,
+  "delivered": false,
+  "stage": "build_project",
+  "seconds": 0.4,
+  "refusal": "ValueError: nets[13].nodes[6]: pad U8. is declared on two different nets \u2014 '+3.3V' and 'SCL'. One physical pad carries exactly one net; wiring both would short them. Pick one.",
+  "drawn_by": null
+ },
+ {
+  "slot": "L",
+  "arm": "relaxed",
+  "repeat": 2,
+  "delivered": false,
+  "stage": "build_project",
+  "seconds": 0.4,
+  "refusal": "ValueError: nets[13].nodes[6]: pad U8. is declared on two different nets \u2014 '+3.3V' and 'SCL'. One physical pad carries exactly one net; wiring both would short them. Pick one.",
+  "drawn_by": null
+ },
+ {
+  "slot": "L",
+  "arm": "open",
+  "repeat": 1,
+  "delivered": false,
+  "stage": "build_project",
+  "seconds": 0.4,
+  "refusal": "ValueError: nets[13].nodes[6]: pad U8. is declared on two different nets \u2014 '+3.3V' and 'SCL'. One physical pad carries exactly one net; wiring both would short them. Pick one.",
+  "drawn_by": null
+ },
+ {
+  "slot": "L",
+  "arm": "open",
+  "repeat": 2,
+  "delivered": false,
+  "stage": "build_project",
+  "seconds": 0.4,
+  "refusal": "ValueError: nets[13].nodes[6]: pad U8. is declared on two different nets \u2014 '+3.3V' and 'SCL'. One physical pad carries exactly one net; wiring both would short them. Pick one.",
+  "drawn_by": null
+ },
+ {
+  "slot": "H",
+  "arm": "shipped",
+  "repeat": 1,
+  "delivered": false,
+  "stage": "build_project",
+  "seconds": 1.4,
+  "refusal": "FootprintResolutionError: could not resolve library footprint 'paeber:CUI_TBP01R1-508-02BE'. Tried: CUI_TBP01R1-508-02BE.kicad_mod Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir.",
+  "drawn_by": null
+ },
+ {
+  "slot": "H",
+  "arm": "shipped",
+  "repeat": 2,
+  "delivered": false,
+  "stage": "build_project",
+  "seconds": 1.4,
+  "refusal": "FootprintResolutionError: could not resolve library footprint 'paeber:CUI_TBP01R1-508-02BE'. Tried: CUI_TBP01R1-508-02BE.kicad_mod Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir.",
+  "drawn_by": null
+ },
+ {
+  "slot": "H",
+  "arm": "relaxed",
+  "repeat": 1,
+  "delivered": false,
+  "stage": "build_project",
+  "seconds": 1.5,
+  "refusal": "SchematicBuildError: build_project: J1: footprint Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12 has no pad for symbol pin(s) S1 (GND) \u2014 pads are A1,A12,A4,A5,A6,A7,A8,A9,B1,B12,B4,B5,\u2026 (17 pads); those nodes are NOT connected on the board. Give the part a pin_map (symbol pin \u2192 pad). Refusing (st",
+  "drawn_by": null
+ },
+ {
+  "slot": "H",
+  "arm": "relaxed",
+  "repeat": 2,
+  "delivered": false,
+  "stage": "build_project",
+  "seconds": 1.5,
+  "refusal": "SchematicBuildError: build_project: J1: footprint Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12 has no pad for symbol pin(s) S1 (GND) \u2014 pads are A1,A12,A4,A5,A6,A7,A8,A9,B1,B12,B4,B5,\u2026 (17 pads); those nodes are NOT connected on the board. Give the part a pin_map (symbol pin \u2192 pad). Refusing (st",
+  "drawn_by": null
+ },
+ {
+  "slot": "H",
+  "arm": "open",
+  "repeat": 1,
+  "delivered": true,
+  "stage": "done",
+  "seconds": 501.3,
+  "refusal": null,
+  "drawn_by": "search",
+  "failures": {
+   "new_warnings": 34,
+   "body_body": 2,
+   "text_body": 7,
+   "text_text": 2,
+   "wire_text": 15,
+   "wire_body": 1
+  },
+  "faithful": true,
+  "as_clean": false,
+  "original": {
+   "body_body": 0,
+   "text_body": 0,
+   "text_text": 1,
+   "wire_text": 1,
+   "wire_body": 0,
+   "crossings": 23,
+   "wire_overlap": 0
+  },
+  "candidate": {
+   "body_body": 2,
+   "text_body": 7,
+   "text_text": 3,
+   "wire_text": 16,
+   "wire_body": 1,
+   "crossings": 1,
+   "wire_overlap": 0
+  }
+ },
+ {
+  "slot": "H",
+  "arm": "open",
+  "repeat": 2,
+  "delivered": true,
+  "stage": "done",
+  "seconds": 489.9,
+  "refusal": null,
+  "drawn_by": "search",
+  "failures": {
+   "new_warnings": 34,
+   "body_body": 2,
+   "text_body": 7,
+   "text_text": 2,
+   "wire_text": 15,
+   "wire_body": 1
+  },
+  "faithful": true,
+  "as_clean": false,
+  "original": {
+   "body_body": 0,
+   "text_body": 0,
+   "text_text": 1,
+   "wire_text": 1,
+   "wire_body": 0,
+   "crossings": 23,
+   "wire_overlap": 0
+  },
+  "candidate": {
+   "body_body": 2,
+   "text_body": 7,
+   "text_text": 3,
+   "wire_text": 16,
+   "wire_body": 1,
+   "crossings": 1,
+   "wire_overlap": 0
+  }
+ }
+]

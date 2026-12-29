@@ -15,11 +15,22 @@ from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
 __all__ = ["graph_from_spec"]
 
 
+def _pin_names(catalog: SymbolCatalog, lib_id: str | None) -> dict[str, str | None]:
+    if not lib_id:
+        return {}
+    try:
+        return {str(p): catalog.pin_name(lib_id, str(p)) or None
+                for p in catalog.pin_numbers(lib_id)}
+    except (KeyError, ValueError, OSError):       # the symbol does not resolve
+        return {}
+
+
 def graph_from_spec(spec: dict) -> NetGraph:
     """A :class:`NetGraph` for an authoring spec, carrying what the connector-protection
     check reads beyond connectivity: each part's ``role``, ``properties``
     and declared working voltage (``ratings``), and pin names from the symbol
-    library where the symbol resolves. A symbol that does not resolve leaves
+    library where the symbol resolves (``pin_names`` has all of the symbol's pins:
+    one the spec left open is on no net). A symbol that does not resolve leaves
     its pin names ``None`` — pins are then classified by net name alone.
     ``purpose`` is free prose and is deliberately NOT read:
     "series R ahead of the ESD array" must not make R1 a clamp."""
@@ -35,6 +46,7 @@ def graph_from_spec(spec: dict) -> NetGraph:
     for part in circuit.parts:
         comp = g.components[part.ref]
         comp["role"] = getattr(part, "role", None)
+        comp["pin_names"] = _pin_names(catalog, comp["lib_id"])
         comp["properties"] = dict(getattr(part, "properties", None) or {})
         ratings = getattr(part, "ratings", None)
         comp["ratings"] = {"voltage_v": getattr(ratings, "voltage_v", None)}

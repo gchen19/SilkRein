@@ -151,7 +151,7 @@ from .export_stages import (  # the stages (SR-1671); the constants are re-expor
     _export_warnings,
     _resolve_loss,
 )
-from .mask_coat import add_board_coats
+from .mask_coat import add_board_coats, draw_coats
 from .omitted_copper import census as omitted_census
 from .tht_pads import draw_tht_pads, plan_tht_pads
 
@@ -191,6 +191,8 @@ class ExportedModel:
     #: ``(x, y, radius)`` of every via barrel drawn, for the mesher's check that
     #: a line crosses each (:func:`~.mesh.pin_vias`).
     via_barrels_mm: list = field(default_factory=list)
+    #: The board's own vias, no pads: ``(x, y, barrel radius, pad radius)``.
+    vias_mm: list = field(default_factory=list)
     #: Where a through-hole pad's barrel stands (#659): no port can stand there too
     #: (:func:`.tht_pads.port_in_pad`).
     tht_sites: list = field(default_factory=list)
@@ -367,6 +369,7 @@ def export_to_csxcad(
         if stitch_crop_nets and region_mm is not None else (0, {}))
     draw_cuts(b)
     tht = draw_tht_pads(b)                                  # #659: last, see there
+    draw_coats(b.coats, mask_summary)                       # #717: no metal among them
 
     _export_warnings(
         warnings, n_track_carves=n_track_carves, n_track_carve_default=n_track_carve_default,
@@ -417,5 +420,6 @@ def export_to_csxcad(
         copper_sheet_z_mm=dict(b.sheet_z),
         mask_z_mm=mask_z,
         via_barrels_mm=via["barrels"] + tht["barrels"],
+        vias_mm=via["rows"],
         tht_sites=b.tht.sites,
     )

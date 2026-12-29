@@ -263,6 +263,12 @@ Catches bring-up killers. `analysis/{graph,power_tree,enable_tree,checks,mermaid
   a recorded waiver. External is declared or inferred, reported per connector;
   everything else is listed as internal. solar_charger baseline: no protection
   part on the board — 6 errors (J2 D+/D-/CC), 8 VBUS warnings.
+- **Rail budget and I2C pull-ups (#701)** — `analyze_power_tree` returns
+  `rail_budget` (`silkrein-authoring` `rail_budget.py`): summed load against each
+  regulator's rated current, dropout headroom, dissipation. `enhanced_erc_report`
+  returns `i2c_pullups` (`silkrein-analysis` `i2c_pullups.py`): the pull-up window
+  from bus capacitance, rise time and sink current. Both answer `not_assessed`,
+  with the input that would unlock it, for whatever nobody stated.
 - **Emissions estimate (#469) · DESIGN NOTE, nothing built.**
   `design/emissions_estimate_469.md` says which estimates are defensible from a board
   file, their expected error, the board to measure, and the first child issue (buck input
@@ -288,8 +294,9 @@ follow-up PR SR-27 `e36ca06`). Each piece **default-off byte-identical**.
 - **Board config + fab profiles:** `BoardSpec` drives copper-layer count, stackup
   (2/4/6-layer, ordinals pinned from a real pcbnew board), mounting holes, design
   rules, polygon outline; `jlcpcb`/`generic` fab profiles; `validate_against_fab`.
-  Controlled-impedance auto-stackup back-solves dielectric heights to hit each
-  net's Z0.
+  Controlled impedance solves each net's trace width on the published stackup to
+  hit its Z0 (the default since #831); `impedance_solve: "height"` back-solves
+  the dielectric heights at a fixed width instead, which was the only solve here.
   **Fab stackup catalog (SR-2553):** `jlcpcb_2/4/6layer` and the new
   `oshpark_2/4/6layer` profiles build the fab's PUBLISHED stackup
   (`analysis/data/fab_stackups.json`, source URL + retrieval date per entry;

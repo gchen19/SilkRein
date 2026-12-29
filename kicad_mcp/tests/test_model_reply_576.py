@@ -179,7 +179,7 @@ def no_sdk(monkeypatch):
 @pytest.mark.parametrize("name", PASSES)
 def test_every_pass_reports_a_missing_sdk(name, tmp_path, no_sdk):
     res = _run(name, tmp_path, None)
-    assert not res["ok"] and "pip install -e './kicad_mcp[extract]'" in res["error"]
+    assert not res["ok"] and "pip install anthropic pypdf" in res["error"]
 
 
 def test_a_missing_sdk_keeps_the_spare_part(world, no_sdk):  # noqa: F811
@@ -189,7 +189,7 @@ def test_a_missing_sdk_keeps_the_spare_part(world, no_sdk):  # noqa: F811
     world.lcsc_has().kicad_mod_path = None
     res = world.make()
     assert res.source == "lcsc"
-    assert any("pip install -e './kicad_mcp[extract]'" in w for w in res.warnings), res.warnings
+    assert any("pip install anthropic pypdf" in w for w in res.warnings), res.warnings
 
 
 def test_the_cost_of_a_cut_off_reply_reaches_the_part(world):  # noqa: F811

@@ -159,7 +159,17 @@ def test_solar_charger_hier_sch_gd_netlist_matches_spec(tmp_path):
         f"kicad-cli netlist export failed (rc={rc}): {log[-500:]}")
     emitted = NL.parse_kicad_netlist(net_text)
     assert emitted, "kicad-cli returned no nets — export is vacuous"
-    ok, diff = NL.compare(emitted, NL.spec_netlist(spec))
+    # #877: a part's ``pin_map`` renumbers its symbol onto its pads (SR-2282). The USB-C
+    # shield pin S1 is pad SH (#693), so the sheet carries J1.SH where the spec says J1.S1.
+    # Compare in the numbers the sheet carries, as the build's own partition check does.
+    renumbered = {r["ref"]: r["pins"]
+                  for r in (res.get("package_pin_numbers") or {}).get("renumbered", [])}
+    assert renumbered.get("J1", {}).get("S1") == "SH", (
+        f"the USB-C shield is no longer renumbered onto its pad — re-anchor this test: "
+        f"{renumbered.get('J1')}")
+    spec_nl = {name: frozenset((r, renumbered.get(r, {}).get(p, p)) for r, p in nodes)
+               for name, nodes in NL.spec_netlist(spec).items()}
+    ok, diff = NL.compare(emitted, spec_nl)
     assert ok, (
         f"hier sch_gd emit re-partitions the spec's nets "
         f"(spec {diff['spec_partition_size']} -> emitted "

@@ -26,8 +26,9 @@ the cluster autoplacer is built to solve.
 - **D1** — status LED.
 - **R3** — 1 kΩ current limit.
 
-Connected to the charger via the `STAT_DRV` net (U1 pin 10 →
-R3 → D1).
+STAT (U1 pin 10) is an open-drain output that pulls low while
+charging, so it sinks the LED: +3V3 → R3 → `LED_A` → D1 anode
+(pin 2), D1 cathode (pin 1) → `STAT_DRV` → U1 pin 10.
 
 ## What this fixture exercises
 
@@ -51,7 +52,7 @@ Every failure mode from the prior sessions surfaces here:
    gates the autoplacer on this; the reference's polish locks in a
    non-overlapping spatial assignment.
 4. **Connector-to-IC routing** — STAT_DRV connects U1 pin 10 (in
-   `charger`) to R3 (in `led`). Cross-cluster nets should be net
+   `charger`) to D1 (in `led`). Cross-cluster nets should be net
    labels, not drawn wires. Reference layout shows STAT_DRV
    exiting U1's east edge as a label, entering `led`'s west edge
    as a label.

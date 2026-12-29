@@ -159,7 +159,7 @@ def test_kicad_carries_the_character_but_its_xml_netlist_cannot_be_read(tmp_path
     XML netlist is not well-formed. If a later KiCad escapes it (or drops it), this goes
     red and the refusal should be revisited."""
     from silkrein.core import sexpr
-    result = _build(tmp_path, "PLAINNAME")
+    result = _build(tmp_path, "PLAINNAME", sheet_layout="search")
     sch = Path(result["files"]["sch"])
     text = sch.read_text()
     assert text.count('(global_label "PLAINNAME"') == 1

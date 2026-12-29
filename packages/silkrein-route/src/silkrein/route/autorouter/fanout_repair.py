@@ -16,7 +16,11 @@ What this does, per area array, after KRT's copper has been judged:
    45-degree track on an escape layer (a non-plane copper layer other than
    the part's own) from it to 0.5 mm outside the field, on a grid of pitch / 8
    aligned to the ball centres, clear of every other net's via (copper and
-   hole), track and pad on that layer at the class clearances.
+   hole), track and pad on that layer at the class clearances. The new via
+   goes through every layer, so it must itself be clear of the copper KRT
+   kept (#908): KRT may have run a neighbour's escape under the ball it
+   dropped. A ball whose via does not fit is not laid, and step 3 takes up
+   the neighbour's track.
 3. **Then with rip-up**: the escape tracks of the signal via-in-pad balls
    within ``ring`` pitches of a dropped ball are taken up, their vias kept,
    and the block is re-laid ball by ball — the ball with the fewest free
@@ -44,6 +48,7 @@ import itertools
 import math
 
 import numpy as np
+from silkrein.core.authoring.hole_room import pad_hole_need
 
 MAX_ORDERS = 120
 RINGS = (1, 2, 3)               # rip radii, in pitches (SR-3039)
@@ -130,10 +135,11 @@ class _Field:
         d = _seg_dist(self.g.wx, self.g.wy, s["start"], s["end"]) - s["width"] / 2.0
         self._min(self.cu, s["net"], d)
 
-    def add_pad(self, p) -> None:
+    def add_pad(self, p, hole_extra: float = 0.0) -> None:
+        """``hole_extra``: what the pad's own hole needs beyond a via's."""
         self._min(self.cu, p.net or f"<nonet {p.name}>", _pad_dist(self.g.wx, self.g.wy, p))
-        if p.drill_mm:
-            d = np.hypot(self.g.wx - p.at[0], self.g.wy - p.at[1]) - p.drill_mm / 2.0
+        if p.hole:
+            d = _seg_dist(self.g.wx, self.g.wy, p.hole.a, p.hole.b) - p.hole.r - hole_extra
             self._min(self.hole, p.net or f"<nonet {p.name}>", d)
 
     def copy(self) -> _Field:
@@ -250,6 +256,8 @@ class Planner:
             return max(self._cls[a], self._cls[b], floors["min_clearance"])
 
         self.need = need
+        self.kept = (obstacles_s, obstacles_v)
+        self._fits: dict[tuple, bool] = {}
         self.base = {}
         for ly in layers:
             f = _Field(self.grid)
@@ -260,7 +268,7 @@ class Planner:
                     f.add_seg(s)
             for p in board.pads:
                 if ("*.Cu" in p.layers or ly in p.layers) and self._near(p.at):
-                    f.add_pad(p)
+                    f.add_pad(p, pad_hole_need(floors, p.kind, p.drill_mm)[1] - self.hole_need)
             self.base[ly] = f
 
     def _near(self, at) -> bool:
@@ -295,9 +303,41 @@ class Planner:
     def via(self, ball) -> dict:
         return ball_via(self.arr, ball, self.rules)
 
+    def via_fits(self, v: dict) -> bool:
+        """True when the new through via ``v`` is clear of every kept track on
+        every layer and of every kept via (#908). The pads round the ball are
+        the escape report's to judge; it planned a via here."""
+        key = (v["net"], *v["at"])
+        if key not in self._fits:
+            self._fits[key] = self._via_clear(v)
+        return self._fits[key]
+
+    def _via_clear(self, v: dict) -> bool:
+        segs, vias = self.kept
+        for s in segs:
+            if s["net"] == v["net"]:
+                continue
+            d = float(_seg_dist(*v["at"], s["start"], s["end"])) - s["width"] / 2.0
+            if d < max(v["size"] / 2.0 + self.need(v["net"], s["net"]),
+                       v["drill"] / 2.0 + self.hole_need) - 1e-6:
+                return False
+        hole_gap = self.check.floors["min_hole_to_hole"]
+        for o in vias:
+            d = math.dist(v["at"], o["at"])
+            if d < (v["drill"] + o["drill"]) / 2.0 + hole_gap - 1e-6:
+                return False
+            if o["net"] != v["net"] and d < ((v["size"] + o["size"]) / 2.0
+                                             + self.need(v["net"], o["net"]) - 1e-6):
+                return False
+        return True
+
     def run(self, order: list, new_vias: list[dict]) -> dict:
         """Lay ``order`` one ball at a time; ``{ball.num: [segments]}`` for the
-        balls that got an escape."""
+        balls that got an escape. A ball whose own via, one of ``new_vias``,
+        does not fit gets none."""
+        blocked = {v["at"] for v in new_vias if not self.via_fits(v)}
+        new_vias = [v for v in new_vias if v["at"] not in blocked]
+        order = [b for b in order if self.via(b)["at"] not in blocked]
         fields = {ly: f.copy() for ly, f in self.base.items()}
         for f in fields.values():
             for v in new_vias:

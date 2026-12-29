@@ -229,8 +229,9 @@ def test_vias_under_pad_respects_rotation():
 
 @pytest.mark.skipif(not SOLAR.exists(), reason="solar_charger board not present")
 def test_analyze_thermal_on_solar_charger():
-    r = T.analyze_thermal(SOLAR, {"U1": 0.8, "U2": 0.35}, ambient_c=25.0,
-                          max_junction_c=125.0)
+    r = T.analyze_thermal(SOLAR, {"U1": {"power_w": 0.8, "theta_jc_k_w": 5.0},
+                                  "U2": {"power_w": 0.35, "theta_jc_k_w": 5.0}},
+                          ambient_c=25.0, max_junction_c=125.0)
     assert r["board"]["outline_method"] == "outline_polygon"
     assert r["board"]["area_mm2"] == pytest.approx(1960.0, rel=0.02)
     assert len(r["stack"]["copper_layers"]) == 4
@@ -245,8 +246,10 @@ def test_analyze_thermal_on_solar_charger():
     temps = [p["t_junction_c"] for p in r["parts"]]
     assert temps == sorted(temps, reverse=True)
     assert r["all_within_budget"] is True
-    # Outline-derived coverage is an upper bound — the result must say so.
-    assert any("coverage saturated" in w for w in r["warnings"])
+    # Every pour is filled in the file, so the copper is read from the fills (#706): 78 %
+    # of F.Cu, where the outlines overlap to more than the board.
+    assert not any("outlines" in w for w in r["warnings"])
+    assert r["stack"]["copper_coverage"]["F.Cu"] == pytest.approx(0.784, abs=0.01)
 
 
 @pytest.mark.skipif(not SOLAR.exists(), reason="solar_charger board not present")

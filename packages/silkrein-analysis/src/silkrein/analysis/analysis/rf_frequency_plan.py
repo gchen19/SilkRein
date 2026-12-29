@@ -21,6 +21,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass, fields, replace
 from typing import Any
 
+from silkrein.core.inputs import InputError, number, refuse_unknown
+
 __all__ = [
     "BAND_SOURCES", "PRESETS", "Radio", "RfInputError", "ktb_dbm", "number",
     "power_sum_dbm", "preset_names", "refuse_unknown", "resolve_radio",
@@ -73,8 +75,9 @@ _USER_KEYS = ("preset", "name", "tx_hz", "rx_hz", "tx_dbm", "nf_db", "bandwidth_
               "harmonic_dbm_mhz")
 
 
-class RfInputError(ValueError):
-    """An input the arithmetic cannot take. The tools return its text as ``error``."""
+#: An input the arithmetic cannot take. The tools return its text as ``error``. The checks
+#: themselves (:func:`number`, :func:`refuse_unknown`) are shared by every tool since #845.
+RfInputError = InputError
 
 
 @dataclass(frozen=True)
@@ -128,29 +131,6 @@ def power_sum_dbm(levels: Iterable[float]) -> float | None:
     """Uncorrelated powers added; ``None`` for none."""
     total = sum(10 ** (v / 10) for v in levels)
     return 10 * math.log10(total) if total > 0 else None
-
-
-def number(value: Any, what: str, lo: float | None = None, hi: float | None = None,
-           why: str = "") -> float:
-    """``value`` as a finite float inside ``[lo, hi]``, or a refusal naming it."""
-    if (isinstance(value, bool) or not isinstance(value, int | float)
-            or abs(value) > 1e300 or not math.isfinite(value)):
-        msg = f"{what} must be a finite number, got {value!r}"
-        raise RfInputError(msg)
-    if (lo is not None and value < lo) or (hi is not None and value > hi):
-        span = f"{'-inf' if lo is None else lo:} .. {'inf' if hi is None else hi:}"
-        msg = f"{what} = {value} is outside {span}" + (f": {why}" if why else "")
-        raise RfInputError(msg)
-    return float(value)
-
-
-def refuse_unknown(given: dict, known: Iterable[str], what: str) -> None:
-    """Refuse keys the reader would otherwise drop in silence."""
-    known = list(known)
-    extra = sorted(str(k) for k in given if k not in known)
-    if extra:
-        msg = f"{what}: unknown key(s) {', '.join(extra)}; known: {', '.join(known)}"
-        raise RfInputError(msg)
 
 
 def _mhz(*pairs: tuple[float, float]) -> tuple:

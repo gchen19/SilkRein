@@ -106,7 +106,8 @@ def test_none_means_unset_not_false():
 # ── 4. the seam: resolution keys on the RESOLVED engine ──────────────────────
 
 def test_auto_resolves_to_sch_gd_and_applies_sch_gd_defaults(tmp_path):
-    res = build_project(DIVIDER, tmp_path, project_name="divider")
+    res = build_project(DIVIDER, tmp_path, project_name="divider",
+                        sheet_layout="search")            # #366: else a small sheet goes by rule
     assert res["engine"] == "sch_gd"
     assert res["strict_defaults"] == _SCH_GD_STRICT_DEFAULTS
 

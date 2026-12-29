@@ -93,7 +93,7 @@ def test_render_schematic_pdftoppm_timeout(monkeypatch, tmp_path):
     sch = tmp_path / "x.kicad_sch"
     sch.write_text("(kicad_sch)")
 
-    monkeypatch.setattr(rendering, "_require_pdftoppm", lambda: "/usr/bin/pdftoppm")
+    monkeypatch.setattr(rendering, "_require_pdftoppm", lambda: ["/usr/bin/pdftoppm"])
 
     class _FakeCli:
         def __init__(self, *a, **k):
@@ -116,7 +116,7 @@ def test_render_pcb_pdftoppm_timeout(monkeypatch, tmp_path):
     pcb = tmp_path / "x.kicad_pcb"
     pcb.write_text("(kicad_pcb)")
 
-    monkeypatch.setattr(rendering, "_require_pdftoppm", lambda: "/usr/bin/pdftoppm")
+    monkeypatch.setattr(rendering, "_require_pdftoppm", lambda: ["/usr/bin/pdftoppm"])
 
     class _FakeCli:
         def __init__(self, *a, **k):

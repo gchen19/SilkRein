@@ -99,7 +99,8 @@ def test_extract_copies_3dshapes_into_cache(tmp_path: Path) -> None:
     assert (cache / "Package_SO.3dshapes" / "SOIC-8.step").is_file()
     assert (cache / "Resistor_SMD.3dshapes" / "R_0603_1608Metric.step").is_file()
     assert r.model_count == 3
-    assert "KICAD_3DMODEL_DIR" in r.env_hint
+    assert f"KICAD10_3DMODEL_DIR={cache}" in r.env_hint
+    assert f"KICAD_3DMODEL_DIR={cache}" in r.env_hint
 
 
 def test_extract_idempotent_skips_when_cache_populated(tmp_path: Path) -> None:

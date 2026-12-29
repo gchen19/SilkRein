@@ -1,193 +1,228 @@
-"""Pure-Python AABB validation for STEP files.
+"""Does a 3D model sit on its footprint? A check on boxes, in pure Python.
 
-STEP AP203/AP214 files are ISO-10303-21 text. Geometric vertices are
-stored as ``CARTESIAN_POINT('',(x, y, z))`` lines; the AABB is just
-``(min, max)`` of those triples per axis. We don't need to parse topology
-or solve BREP — extents alone tell us whether a model fits its footprint.
+The model's box comes from the STEP file (:mod:`.heights`: in the file's own
+length unit, kernel-measured when the ``[solids]`` extra is installed, else from
+its ``CARTESIAN_POINT`` lines) and is moved by the ``(model …)`` block's offset,
+rotation and scale. The footprint's side comes from :mod:`.footprint_outline`.
 
-The courtyard side comes from the ``.kicad_mod`` itself: every footprint
-emits ``(fp_line …)`` segments on layer ``F.CrtYd`` that trace the
-package's reserved area. AABB of those = courtyard bbox.
+Four things are compared, each a *warning*, never a refusal:
 
-Validation succeeds when |Δ_x|, |Δ_y| ≤ ``tolerance_pct``. Z is reported
-but never gated — package heights legitimately exceed the 2D courtyard.
-A failed check is a *warning*, not a hard refusal: callers still ship the
-``(model …)`` block but surface the mismatch for human review.
+* **size** — the model is not much larger than the courtyard (wrong part), nor
+  a tenth of it (placeholder). Smaller is normal: a stock passive's model is the
+  body, its courtyard also holds the lands.
+* **place** — the model's centre is over the courtyard (or the drawn package,
+  which on an edge connector can hang out of it).
+* **turn** — the model does not fit the package's outline clearly better when
+  turned a quarter.
+* **seat** — the model's lowest point is at the board, not floating over it or
+  sunk into it. Pins of a through-hole part go below it.
+
+A check that could not be made is ``status == "unchecked"`` with ``ok`` False:
+"nothing was compared" is not "it fits".
+
+Not seen: a half turn (pin 1 at the wrong end), a mirrored model, a shift that
+keeps the centre over the courtyard, and a quarter turn of a square package.
 """
 
 from __future__ import annotations
 
+import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
+
+from silkrein.parts.threed.footprint_outline import (
+    Box2,
+    FootprintOutline,
+    courtyard_box,
+    read_outline,
+)
+from silkrein.parts.threed.heights import (
+    Bbox3,
+    ModelRef,
+    model_bbox_on_board,
+    step_bbox_mm,
+    step_bbox_mm_exact,
+)
 
 DEFAULT_TOLERANCE_PCT = 15.0
+
+STATUS_OK = "ok"
+STATUS_MISMATCH = "mismatch"
+STATUS_UNCHECKED = "unchecked"
+
+SEAT_TOLERANCE_MM = 0.5
+"""How far from the board a model's lowest point may be. Leads and standoffs
+of stock parts are within about 0.2 mm."""
+
+LONGEST_PIN_MM = 10.0
+"""How far below the board a through-hole part's pins may reach."""
+
+_TURN_MARGIN = 0.2
+"""How much better (sum of the two log size ratios) the model must fit when
+turned a quarter: a package 1.1 times as long as wide reaches it."""
+
+Vec3 = tuple[float, float, float]
 
 
 @dataclass(frozen=True)
 class AabbCheckResult:
     ok: bool
-    model_bbox_mm: Optional[tuple[float, float, float]]      # (x, y, z) extents
-    courtyard_bbox_mm: Optional[tuple[float, float]]         # (x, y) from .kicad_mod
-    delta_pct: Optional[tuple[float, float]] = None          # signed % per axis
+    model_bbox_mm: tuple[float, float, float] | None      # (x, y, z) extents, as placed
+    courtyard_bbox_mm: tuple[float, float] | None         # (x, y) from .kicad_mod
+    delta_pct: tuple[float, float] | None = None          # signed % per axis
     warnings: tuple[str, ...] = ()
-    error: Optional[str] = None
-
-
-@dataclass(frozen=True)
-class _Aabb3:
-    xmin: float; xmax: float
-    ymin: float; ymax: float
-    zmin: float; zmax: float
+    error: str | None = None
+    checked: bool = True
+    length_unit: str | None = None                        # as the STEP declares it
 
     @property
-    def extents(self) -> tuple[float, float, float]:
-        return (
-            max(0.0, self.xmax - self.xmin),
-            max(0.0, self.ymax - self.ymin),
-            max(0.0, self.zmax - self.zmin),
-        )
+    def status(self) -> str:
+        if not self.checked:
+            return STATUS_UNCHECKED
+        return STATUS_OK if self.ok else STATUS_MISMATCH
 
 
-@dataclass(frozen=True)
-class _Aabb2:
-    xmin: float; xmax: float
-    ymin: float; ymax: float
-
-    @property
-    def extents(self) -> tuple[float, float]:
-        return (
-            max(0.0, self.xmax - self.xmin),
-            max(0.0, self.ymax - self.ymin),
-        )
+def step_aabb(step_path: Path | str) -> Bbox3 | None:
+    """The box, in mm, of every ``CARTESIAN_POINT`` in ``step_path``, or None
+    when the file has none or cannot be read. The file's declared length unit
+    is applied."""
+    return step_bbox_mm(step_path)[0]
 
 
-# --- STEP AABB extraction -------------------------------------------------
-
-
-# `CARTESIAN_POINT('',(1.0, 2.0, 3.0));` — whitespace and sign-flexible.
-# We don't anchor to '#NNN=' because some emitters skip the entity number
-# space (e.g. linked-product STEPs); the suffix is the distinctive part.
-_CARTESIAN_RE = re.compile(
-    r"CARTESIAN_POINT\s*\(\s*'[^']*'\s*,\s*\(\s*"
-    r"(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*,\s*"
-    r"(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*,\s*"
-    r"(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*\)\s*\)",
-)
-
-
-def step_aabb(step_path: Path | str) -> Optional[_Aabb3]:
-    """Return the AABB of every ``CARTESIAN_POINT`` in ``step_path``.
-
-    Returns ``None`` when the file has no points (corrupt / empty STEP)
-    or can't be read.
-
-    Assumes units are millimeters. KiCad's bundled STEPs all declare
-    ``LENGTH_UNIT`` = mm; we don't currently parse the unit declaration
-    because mismatches haven't surfaced. If they do, add a one-time scan
-    for ``LENGTH_UNIT('', .MILLI.)`` vs ``.INCH.`` and apply the right
-    multiplier — see step files like ``Resistor_SMD.3dshapes/*.step``
-    for the canonical mm declaration.
-    """
+def courtyard_aabb(kicad_mod_path: Path | str) -> Box2 | None:
+    """The box of the footprint's F.CrtYd graphics (lines, rectangles,
+    polygons, circles, arcs and curves), or None when it draws none or cannot
+    be read. Footprint frame: +y is down."""
     try:
-        text = Path(step_path).read_text(errors="ignore")
-    except OSError:
+        return courtyard_box(kicad_mod_path)
+    except (OSError, ValueError):
         return None
 
-    xs: list[float] = []
-    ys: list[float] = []
-    zs: list[float] = []
-    for m in _CARTESIAN_RE.finditer(text):
-        xs.append(float(m.group(1)))
-        ys.append(float(m.group(2)))
-        zs.append(float(m.group(3)))
 
-    if not xs:
+# --- the four comparisons -------------------------------------------------
+
+
+def _size_warning(model: Bbox3, courtyard: Box2, tolerance_pct: float) -> str | None:
+    mx, my, _mz = model.extents
+    cx, cy = courtyard.extents
+    dx, dy = _pct_delta(mx, cx), _pct_delta(my, cy)
+    sizes = (f"model {mx:.2f}x{my:.2f}mm vs courtyard {cx:.2f}x{cy:.2f}mm "
+             f"(Δx={dx:+.1f}%, Δy={dy:+.1f}%)")
+    if max(dx, dy) > tolerance_pct:
+        return (f"model larger than courtyard by >{tolerance_pct:.0f}%: {sizes} "
+                "— wrong part?")
+    if min(dx, dy) < -90.0:
+        return f"model dwarfed by courtyard: {sizes} — placeholder STEP?"
+    return None
+
+
+def _place_warning(model: Bbox3, courtyard: Box2, outline: FootprintOutline) -> str | None:
+    x, y = (model.xmin + model.xmax) / 2, (model.ymin + model.ymax) / 2
+    c = courtyard.in_model_frame()
+    # An edge connector's body may hang out of its courtyard, as it is drawn.
+    if any(box.in_model_frame().holds(x, y) for box in (courtyard, *outline.package)):
         return None
-
-    return _Aabb3(
-        xmin=min(xs), xmax=max(xs),
-        ymin=min(ys), ymax=max(ys),
-        zmin=min(zs), zmax=max(zs),
-    )
-
-
-# --- footprint courtyard AABB --------------------------------------------
+    dx, dy = (c.xmin + c.xmax) / 2 - x, (c.ymin + c.ymax) / 2 - y
+    return (f"model centre ({x:.2f}, {y:.2f}) mm is outside the courtyard "
+            f"(x {c.xmin:.2f}..{c.xmax:.2f}, y {c.ymin:.2f}..{c.ymax:.2f}, +y up): "
+            f"the model is displaced; moving it by ({dx:.2f}, {dy:.2f}) mm "
+            "would centre it")
 
 
-_START_END_RE = re.compile(
-    r"\(start\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*\)"
-    r".*?"
-    r"\(end\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*\)",
-    re.DOTALL,
-)
-_LAYER_CRTYD_RE = re.compile(r'\(layer\s+"?F\.CrtYd"?\s*\)')
+def _misfit(size: tuple[float, float], boxes: tuple[Box2, ...]) -> float:
+    return min(sum(abs(math.log(a / b)) for a, b in zip(size, box.extents, strict=True))
+               for box in boxes)
 
 
-def _iter_balanced_blocks(text: str, opener: str):
-    """Yield substrings for each top-level (with respect to ``opener``)
-    occurrence of ``opener…)``. Handles nested parens correctly by
-    paren-depth tracking; works across multi-line + attribute-reordered
-    formats."""
-    i = 0
-    while True:
-        start = text.find(opener, i)
-        if start == -1:
-            return
-        depth = 0
-        j = start
-        end = None
-        while j < len(text):
-            c = text[j]
-            if c == "(":
-                depth += 1
-            elif c == ")":
-                depth -= 1
-                if depth == 0:
-                    end = j + 1
-                    break
-            j += 1
-        if end is None:
-            return
-        yield text[start:end]
-        i = end
-
-
-def courtyard_aabb(kicad_mod_path: Path | str) -> Optional[_Aabb2]:
-    """Return the AABB of every ``F.CrtYd`` segment in the footprint.
-
-    Returns ``None`` when the footprint has no courtyard layer (some
-    handcrafted .kicad_mods omit it). Callers should treat that as
-    "skip validation, not enough info" — not an error.
-
-    Robust to attribute ordering inside each ``(fp_line …)`` block:
-    layer can come before or after start/end, additional attributes
-    like ``(width 0.05)`` between them don't break the match.
-    """
-    try:
-        text = Path(kicad_mod_path).read_text()
-    except OSError:
+def _turn_warning(model: Bbox3, outline: FootprintOutline) -> str | None:
+    boxes = tuple(b for b in outline.package or (outline.courtyard,)
+                  if b is not None and min(b.extents) > 0)
+    mx, my, _mz = model.extents
+    if not boxes or min(mx, my) <= 0:
         return None
-
-    xs: list[float] = []
-    ys: list[float] = []
-    for block in _iter_balanced_blocks(text, "(fp_line"):
-        if not _LAYER_CRTYD_RE.search(block):
-            continue
-        m = _START_END_RE.search(block)
-        if not m:
-            continue
-        x1, y1, x2, y2 = (float(g) for g in m.groups())
-        xs.extend([x1, x2])
-        ys.extend([y1, y2])
-
-    if not xs:
+    if _misfit((mx, my), boxes) - _misfit((my, mx), boxes) <= _TURN_MARGIN:
         return None
-    return _Aabb2(xmin=min(xs), xmax=max(xs), ymin=min(ys), ymax=max(ys))
+    bx, by = min(boxes, key=lambda b: _misfit((my, mx), (b,))).extents
+    return (f"model is {mx:.2f}x{my:.2f}mm where the footprint draws "
+            f"{bx:.2f}x{by:.2f}mm: its long axis is a quarter turn off — "
+            "rotate it by 90° about z?")
+
+
+def _seat_warning(model: Bbox3, *, through_board: bool) -> str | None:
+    low, high = model.zmin, model.zmax
+    span = f"z {low:.2f}..{high:.2f}mm, board at 0"
+    if low > SEAT_TOLERANCE_MM:
+        return f"model floats {low:.2f}mm above the board ({span})"
+    if high <= 0:
+        return f"model is entirely below the board surface ({span})"
+    if low < -(LONGEST_PIN_MM if through_board else SEAT_TOLERANCE_MM):
+        kind = "through-hole" if through_board else "surface-mount"
+        return (f"model reaches {-low:.2f}mm below the board surface on a "
+                f"{kind} footprint ({span})")
+    return None
 
 
 # --- combined check -------------------------------------------------------
+
+
+_ENTITY_RE = re.compile(r"(#\d+)\s*=\s*([A-Z0-9_]+)\s*\((.*?)\)\s*;", re.DOTALL)
+_REF_RE = re.compile(r"#\d+")
+_PLACEMENT_ENTITIES = frozenset({
+    "ITEM_DEFINED_TRANSFORMATION", "AXIS2_PLACEMENT_3D", "CARTESIAN_POINT", "DIRECTION"})
+_UNAPPLIED = ("the STEP moves its parts by placements that only the [solids] extra "
+              "applies, so where the model sits is not known: look at it in the 3D viewer")
+
+
+def _moves_its_parts(step_text: str) -> bool:
+    """Whether an assembly placement in the file moves anything. The point scan
+    reads a part's own coordinates, so it is exact only when none does."""
+    if "MAPPED_ITEM" in step_text:
+        return True
+    if "ITEM_DEFINED_TRANSFORMATION" not in step_text:
+        return False
+    entities = {m[1]: (m[2], m[3]) for m in _ENTITY_RE.finditer(step_text)
+                if m[2] in _PLACEMENT_ENTITIES}
+
+    def axes(ref: str) -> list[list[float]]:
+        """An AXIS2_PLACEMENT_3D's origin and directions, as numbers."""
+        parts = (entities.get(r, ("", ""))[1] for r in _REF_RE.findall(entities[ref][1]))
+        return [[float(n) for n in part[part.index("(") + 1:].rstrip(" )").split(",")]
+                for part in parts]
+
+    for kind, body in entities.values():
+        if kind != "ITEM_DEFINED_TRANSFORMATION":
+            continue
+        try:
+            source, target = _REF_RE.findall(body)
+            if axes(source) != axes(target):
+                return True
+        except (KeyError, ValueError):    # not the shape read here: not provably still
+            return True
+    return False
+
+
+def _placements_unapplied(step_path: Path | str) -> bool:
+    from silkrein.parts.threed.solids import solids_available
+
+    if solids_available():
+        return False
+    try:
+        return _moves_its_parts(Path(step_path).read_text(errors="ignore"))
+    except OSError:
+        return False
+
+
+def _unchecked(warnings: list[str], model: Bbox3 | None, courtyard: Box2 | None,
+               unit: str | None) -> AabbCheckResult:
+    return AabbCheckResult(
+        ok=False,
+        checked=False,
+        model_bbox_mm=model.extents if model else None,
+        courtyard_bbox_mm=courtyard.extents if courtyard else None,
+        warnings=tuple(f"not checked: {w}" for w in warnings),
+        length_unit=unit,
+    )
 
 
 def validate_aabb(
@@ -195,70 +230,60 @@ def validate_aabb(
     kicad_mod_path: Path | str,
     *,
     tolerance_pct: float = DEFAULT_TOLERANCE_PCT,
+    offset_xyz: Vec3 = (0.0, 0.0, 0.0),
+    rotate_xyz: Vec3 = (0.0, 0.0, 0.0),
+    scale_xyz: Vec3 = (1.0, 1.0, 1.0),
 ) -> AabbCheckResult:
-    """Compare a STEP's XY extents to a footprint's courtyard extents.
+    """Compare a STEP, placed as the ``(model …)`` block places it, with the
+    footprint it is attached to (see the module docstring).
 
-    Returns ``ok=True`` when both extents are present and within
-    ``tolerance_pct`` on each horizontal axis; ``ok=False`` otherwise
-    with a warning describing the mismatch.
-
-    When EITHER side can't be measured (no courtyard in the footprint;
-    no cartesian points in the STEP), returns ``ok=True`` with a warning
-    saying validation was skipped. The caller still gets the attached
-    block; the warning is for human review.
+    ``status`` is ``"ok"``, ``"mismatch"`` (``warnings`` says what), or
+    ``"unchecked"`` when either side could not be measured, or the file moves
+    its parts by placements the point scan does not apply; ``ok`` is True for
+    the first only. A turn that is not a multiple of 90° is measured by the
+    box round the turned box, which is larger than the model.
     """
-    warnings: list[str] = []
-
-    model = step_aabb(step_path)
-    courtyard = courtyard_aabb(kicad_mod_path)
-
+    missing: list[str] = []
+    model, unit = step_bbox_mm_exact(step_path)
     if model is None:
-        warnings.append(f"STEP has no CARTESIAN_POINT data: {step_path}")
-    if courtyard is None:
-        warnings.append(f"footprint has no F.CrtYd layer: {kicad_mod_path}")
-
+        missing.append(f"the model cannot be measured ({unit}): {step_path}")
+    outline = FootprintOutline(courtyard=None)
+    try:
+        outline = read_outline(kicad_mod_path)
+    except (OSError, ValueError) as exc:
+        missing.append(f"the footprint cannot be read ({exc}): {kicad_mod_path}")
+    else:
+        if outline.courtyard is None:
+            missing.append(f"footprint draws no F.CrtYd courtyard: {kicad_mod_path}")
+    courtyard = outline.courtyard
     if model is None or courtyard is None:
-        # Best-effort: ship what we have, mark unchecked.
-        return AabbCheckResult(
-            ok=True,
-            model_bbox_mm=model.extents if model else None,
-            courtyard_bbox_mm=courtyard.extents if courtyard else None,
-            warnings=tuple(warnings),
-        )
+        return _unchecked(missing, model, courtyard, unit if model else None)
 
-    mx, my, mz = model.extents
-    cx, cy = courtyard.extents
-    dx_pct = _pct_delta(mx, cx)
-    dy_pct = _pct_delta(my, cy)
+    placed = model_bbox_on_board(model, ModelRef(
+        path_raw="", offset_mm=offset_xyz, rotate_deg=rotate_xyz, scale=scale_xyz))
+    problems = [w for w in (
+        _size_warning(placed, courtyard, tolerance_pct),
+        _turn_warning(placed, outline),
+        _place_warning(placed, courtyard, outline),
+        _seat_warning(placed, through_board=outline.through_board)) if w]
+    unapplied = _placements_unapplied(step_path)
+    if unapplied:
+        # The box is not the model's, so neither is a verdict on it.
+        problems = [f"not checked: {_UNAPPLIED}",
+                    *(f"read without those placements: {w}" for w in problems)]
+    notes = []
+    if unit == "assumed_mm":
+        notes.append("the STEP declares no length unit this check knows; read as mm")
 
-    # Contract: the model body should NOT be much LARGER than the
-    # courtyard (overshoot is the wrong-part signal). Smaller is fine
-    # and common: bundled passive STEPs are the body only (1.6x0.8mm
-    # for 0603), while the courtyard includes pad lands (2.95x1.4mm).
-    # An order-of-magnitude undersize gets flagged too — that's the
-    # "placeholder STEP" pattern we want to surface.
-    overshoot = max(dx_pct, dy_pct, 0.0)
-    biggest_undersize = -min(dx_pct, dy_pct, 0.0)
-    ok = overshoot <= tolerance_pct and biggest_undersize <= 90.0
-    if overshoot > tolerance_pct:
-        warnings.append(
-            f"model larger than courtyard by >{tolerance_pct:.0f}%: "
-            f"model {mx:.2f}x{my:.2f}mm vs courtyard {cx:.2f}x{cy:.2f}mm "
-            f"(Δx={dx_pct:+.1f}%, Δy={dy_pct:+.1f}%) — wrong part?"
-        )
-    elif biggest_undersize > 90.0:
-        warnings.append(
-            f"model dwarfed by courtyard: "
-            f"model {mx:.2f}x{my:.2f}mm vs courtyard {cx:.2f}x{cy:.2f}mm "
-            f"(Δx={dx_pct:+.1f}%, Δy={dy_pct:+.1f}%) — placeholder STEP?"
-        )
-
+    (mx, my, _mz), (cx, cy) = placed.extents, courtyard.extents
     return AabbCheckResult(
-        ok=ok,
-        model_bbox_mm=(mx, my, mz),
+        ok=not problems,
+        checked=not unapplied,
+        model_bbox_mm=placed.extents,
         courtyard_bbox_mm=(cx, cy),
-        delta_pct=(dx_pct, dy_pct),
-        warnings=tuple(warnings),
+        delta_pct=(_pct_delta(mx, cx), _pct_delta(my, cy)),
+        warnings=tuple(problems + notes),
+        length_unit=unit,
     )
 
 
@@ -271,8 +296,8 @@ def _pct_delta(actual: float, expected: float) -> float:
 
 
 __all__ = [
-    "AabbCheckResult",
     "DEFAULT_TOLERANCE_PCT",
+    "AabbCheckResult",
     "courtyard_aabb",
     "step_aabb",
     "validate_aabb",

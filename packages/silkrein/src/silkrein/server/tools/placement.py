@@ -508,13 +508,14 @@ def place_board(
     )
     _rules = _clr.for_board(res["path"], placed)
     _poly = placed.board.outline_polygon if placed.board is not None else None
+    _holes = [c.polygon for c in placed.board.cutouts] if placed.board is not None else []
     out["legality"] = outline_verdict_for_placement(
         res, result.score, placed.parts, placed.nets, _poly,
-        result.report.get("locked_anchors") or (), clearance=_rules)
+        result.report.get("locked_anchors") or (), clearance=_rules, cutouts=_holes)
     _fit = res.get("outline_fit")
     label_placement_notes(
         out["board_score"], result.score, placed.parts, placed.nets,
-        None if _fit is None else (tuple(_fit["outline_mm"]), _poly), _rules)
+        None if _fit is None else (tuple(_fit["outline_mm"]), _poly, _holes), _rules)
     # SR-3528: a part left in a rule area that bars footprints is not legal.
     from silkrein.layout.authoring.pcb.placer_keepouts import placement_keepout_verdict
     _in_area = placement_keepout_verdict(out["legality"], placed)
@@ -745,26 +746,26 @@ def route_feedback(
 
     **``strategy``** — ``"nudge"`` (default; everything below): one small part
     at a time, 0.5–2 mm, accepted iff KRT's ``placement_bound`` set shrinks.
-    ``"quench"``: upstream KiCadRoutingTools' router-in-the-loop repair
+    ``"quench"``: router-in-the-loop repair
     — route, take the FAILED and BLOCKER nets off the router's frontier
-    analysis, micro-quench the parts that own their pads (nudge / 90° / swap),
-    re-route — run under OUR constraints: every IC locked (by pad count, plus
+    analysis, micro-move the parts that own their pads (nudge / 90° / swap),
+    re-route — under OUR constraints: every IC locked (by pad count, plus
     ``lock_refs``), and a round kept only if DRC in place against the board's
     ORIGINAL rules does not rise AND the recipe grade (``recipe`` = library name
     or dict; needed for the gate) does not fall below the input's. Measured
-    2026-09-06 on bq25622: the bare upstream loop closed SDA by moving L1 8 mm
+    2026-09-06 on bq25622: the loop without the gate closed SDA by moving L1 8 mm
     and the datasheet grade fell 1.000 → 0.968; the gate is what refuses that
     trade. ``max_rounds`` bounds it; the result carries ``rounds_run``,
-    ``stopped_because``, per-round ``verdicts`` (floor, mean, why; ``kept`` is
-    whether KRT kept the round — the gate's ``accept`` also passes round 0's
-    self-score and rounds KRT reverts for not beating it, SR-2162), ``moved``
-    (ref → from/to) and ``baseline`` / ``final`` (floor + grade).
+    ``stopped_because``, per-round ``verdicts`` (floor, mean, why; ``kept``:
+    the round stayed — ``accept`` also passes the input and rounds that did
+    not beat the best, SR-2162), ``moved`` (ref → from/to) and ``baseline`` /
+    ``final`` (floor + grade; ``zones_to_refill``: zones a move left unfilled).
     ``grade_tolerance`` is how much ``placement_mean`` a round may cost
     (default 0.005): on bq25622 every SDA-closing round cost 0.03–0.05, so at
-    the default the loop returns the input unchanged with six rejected rounds
-    in ``verdicts`` — the trade is the caller's to take, by raising it. Needs
-    the KRT ≥ 0.19 submodule (``py_placer/place_route_loop.py``); reports
-    ``available: False`` otherwise.
+    the default the loop returns the input unchanged; raise it to take the
+    trade. The loop is SilkRein's own (#908): it needs KRT only to route;
+    ``available: False`` without one. Out of time, it returns the best so far.
+    ``no_movable_target``: no part on the open nets may move.
 
     ``diagnose_routability`` tells you a net is *placement-bound* — boxed in by
     static obstacles, so no router can ever close it and the **placer** must
@@ -803,15 +804,16 @@ def route_feedback(
     caps wall clock. ``stopped_because`` is the verdict to read first:
 
     * ``converged`` — zero placement-bound nets left.
-    * ``local_optimum`` — no single move improves the probe. An honest no-op:
-      the residual is congestion, not boxing. Re-place or re-route, don't retry.
+    * ``local_optimum`` — no single move improves the probe: congestion,
+      not boxing. Re-place or re-route, don't retry.
+    * ``drc_unchecked`` — KiCad could not check it: see ``reason``.
     * ``round_cap`` / ``iter_cap`` / ``time_cap`` — a bound bit. The search was
-      **truncated**; the result may still be improvable. Raise the bound and
-      re-run rather than concluding the board is stuck.
+      **truncated**: raise the bound and re-run before concluding the board
+      is stuck.
 
     ``drc_guard`` (default on) runs ``kicad-cli pcb drc`` on each would-commit
-    candidate and rejects a move that adds an actionable (non-cosmetic)
-    violation; ``drc_rejected`` counts those. ``route_nets`` defaults to
+    candidate and rejects any with a new non-cosmetic error
+    (``drc_rejected``) or no check (``drc_unchecked``). ``route_nets`` defaults to
     ``["*", "!GND", "!PGND"]`` — poured grounds are not routed as tracks.
 
     Returns the structured before/after delta: ``{available, accepted, rounds,

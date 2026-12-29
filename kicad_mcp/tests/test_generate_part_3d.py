@@ -95,11 +95,11 @@ def test_attach_3d_populates_shared_3dshapes_under_library_dir(tmp_path: Path) -
     assert shared_3d.is_dir()
     assert (shared_3d / Path(r.kicad_3d_path).name).is_file()
 
-    # The library-side .kicad_mod points at ${KICAD_3DMODEL_DIR}/...
+    # The library-side .kicad_mod points at ${KICAD10_3DMODEL_DIR}/...
     shared_mod = library_dir / "kicad_mcp_generated.pretty" / Path(r.kicad_mod_path).name
     assert shared_mod.is_file()
     shared_text = shared_mod.read_text()
-    assert "${KICAD_3DMODEL_DIR}/kicad_mcp_generated.3dshapes/" in shared_text
+    assert "${KICAD10_3DMODEL_DIR}/kicad_mcp_generated.3dshapes/" in shared_text
 
     # The per-slug copy still uses ${KIPRJMOD}.
     per_slug_text = Path(r.kicad_mod_path).read_text()

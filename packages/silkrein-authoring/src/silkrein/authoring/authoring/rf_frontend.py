@@ -315,8 +315,10 @@ def _check_board(board: dict) -> None:
 
 
 def _board_rect(board: dict) -> tuple[float, float, float, float]:
-    if board.get("outline_polygon"):
-        msg = "board.outline_polygon: only a rectangular board (size_mm) is planned"
+    shaped = next((k for k in ("outline_polygon", "corner_radius_mm", "cutouts")
+                   if board.get(k)), None)
+    if shaped:
+        msg = f"board.{shaped}: only a rectangular board (size_mm) is planned"
         raise FrontendError(msg)
     size = board.get("size_mm")
     ok = (isinstance(size, list | tuple) and len(size) == 2
@@ -410,6 +412,10 @@ def _band_of(entry, f0_hz, band_hz) -> tuple[float | None, list | None]:
 def _write_antenna(spec: dict, ref: str, entry, f0_hz, band_hz) -> dict:
     row = {"ref": ref, "f0_hz": f0_hz, "band_hz": band_hz, "mpn": entry.mpn}
     rf = dict(spec.get("rf") or {})
+    # the further bands the spec had declared for it stay declared (#924)
+    if also := next((a.get("also_bands") for a in rf.get("antennas") or []
+                     if a.get("ref") == ref), None):
+        row["also_bands"] = also
     rf["antennas"] = [*(a for a in rf.get("antennas") or [] if a.get("ref") != ref), row]
     spec["rf"] = rf
     return row

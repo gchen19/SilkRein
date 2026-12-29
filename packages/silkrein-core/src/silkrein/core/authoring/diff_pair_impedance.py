@@ -15,7 +15,7 @@ Now, on a board with ``controlled_impedance``:
   ``board.impedance_targets`` entry ``{"netclass": "DiffPair_USB" | "pair":
   ["P", "N"], "zdiff": 90, "gap_mm"?: 0.15, "layer"?: "F.Cu"}`` — has its
   ``diff_pair_width`` / ``track_width`` solved at its gap on the board's own
-  (back-solved) stackup;
+  stackup;
 * the target is recorded in the ``.kicad_dru`` as a rule named
   ``zdiff<ohm>_<class>`` conditioned on the class, constraining ``track_width``
   (min = the class's narrowest pad, the SR-546 neck; opt = max = the solved
@@ -180,11 +180,11 @@ def solve_diff_pair_classes(board, classes: list[dict], patterns: list[dict]) ->
     ``achieved_masked_ohm`` when the stackup declares a solder mask,
     ``"bare_copper"`` when it does not.
 
-    SR-2555: with ``board.impedance_solve: "width"`` a DECLARED target goes
+    SR-2555: with ``board.impedance_solve: "width"`` (the default) a DECLARED target goes
     through :mod:`.diff_pair_held` instead — gap from the caller or the fab's
     clearance, width and gap bounded by the fab's floors, a refusal that writes
-    nothing. A class's built-in default target, and every target without that
-    knob, is solved as before — unless the solved width is below the fab's
+    nothing. A class's built-in default target, and every target under
+    ``"height"``, is solved as before — unless the solved width is below the fab's
     track floor or the gap below its clearance floor (SR-3161): then the target
     goes through the same bounded rule (:func:`.diff_pair_held.bounded_class_target`,
     record ``floor_bounded: True``), starting from the class gap, instead of
@@ -231,9 +231,14 @@ def solve_diff_pair_classes(board, classes: list[dict], patterns: list[dict]) ->
                         "template_zdiff_ohm": _r2(zdiff_of(geo, old_w, old_gap)),
                         "achieved_zdiff_ohm": _r2(zdiff_of(geo, w, tgt["gap_mm"])),
                         **_solved_for(geo, w, tgt["gap_mm"])})
+    from .board_spec_rules import resolve_design_rules
     from .diff_pair_coupling import note_pairs
+    from .wide_track import note_wide_pair
     for r in records:
         if "width_mm" in r:
+            note_wide_pair(r, entries.get(r["netclass"]), _geometry(board, r["layer"]),
+                           resolve_design_rules(board).default_track_width_mm, board.layers,
+                           (floors or pair_floors(board))["gap_mm"])
             note_pairs(r, [str(p.get("pattern")) for p in patterns
                            if p.get("netclass") == r["netclass"]],
                        entries.get(r["netclass"]))

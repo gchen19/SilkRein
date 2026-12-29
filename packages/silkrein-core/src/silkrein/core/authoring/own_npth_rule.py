@@ -31,6 +31,7 @@ import re
 from pathlib import Path
 
 from ..npth_layers import _block_end
+from .dru_owned_rule import _read, _write, rule_spans, without
 
 #: Rule-name prefix; the reference follows, sanitised.
 RULE_PREFIX = "own_npth_hole_clearance_"
@@ -61,22 +62,50 @@ def rule_name(ref: str) -> str:
     return RULE_PREFIX + re.sub(r"[^A-Za-z0-9]+", "_", ref)
 
 
+def _literal(ref: str) -> str:
+    """``ref`` as it stands between the quotes of a rule's condition."""
+    return ref.replace("\\", "\\\\").replace("'", "\\'")
+
+
+def _rule(ref: str, lit: str) -> str:
+    cond = (f"A.memberOfFootprint('{lit}') && B.memberOfFootprint('{lit}')"
+            f" && B.Pad_Type == 'NPTH, mechanical'")
+    return (f'(rule "{rule_name(ref)}"\n'
+            f'\t(constraint hole_clearance (min {OWN_NPTH_MIN_MM:g}mm))\n'
+            f'\t(condition "{cond}"))')
+
+
 def own_npth_dru_rules(refs) -> list[str]:
     """One ``(rule …)`` block per reference."""
-    blocks = []
-    for ref in refs:
-        lit = ref.replace("\\", "\\\\").replace("'", "\\'")
-        cond = (f"A.memberOfFootprint('{lit}') && B.memberOfFootprint('{lit}')"
-                f" && B.Pad_Type == 'NPTH, mechanical'")
-        blocks.append(f'(rule "{rule_name(ref)}"\n'
-                      f'\t(constraint hole_clearance (min {OWN_NPTH_MIN_MM:g}mm))\n'
-                      f'\t(condition "{cond}"))')
-    return blocks
+    return [_rule(ref, _literal(ref)) for ref in refs]
+
+
+_IN_FILE = re.compile(
+    r"(?m)^\(rule \"" + RULE_PREFIX + r"\w+\"\s+\(constraint [^\n]*\n"
+    r"\t\(condition \"A\.memberOfFootprint\('((?:[^'\\]|\\.)*)'\) [^\r\n]*")
+
+
+def own_npth_blocks(text: str, *, but: tuple[str, ...] | list[str] = ()) -> list[str]:
+    """The rules in a ``.kicad_dru`` text that are word for word what
+    :func:`own_npth_dru_rules` writes, those of the references ``but`` left out."""
+    here = {_literal(ref) for ref in but}
+    # the name of a reference is that of its literal: both drop what an escape adds
+    found = [(m.group(0).replace("\r\n", "\n"), m.group(1)) for m in _IN_FILE.finditer(text)]
+    return [rule for rule, lit in found if lit not in here and rule == _rule(lit, lit)]
+
+
+def _drop_stale(dru: Path, refs: list[str]) -> None:
+    """Take out the build's rules for footprints that have no pegs here any more."""
+    text = _read(dru) or ""
+    new = without(text, rule_spans(text, own_npth_blocks(text, but=refs)))
+    if new != text:
+        _write(dru, new)
 
 
 def merge_own_npth_rules(pcb: Path) -> dict | None:
-    """Add the rules for ``pcb``'s footprints to the ``.kicad_dru`` beside it,
-    keeping everything already there byte for byte. A reference that already has
+    """Make the ``.kicad_dru`` beside ``pcb`` hold the rules for its footprints,
+    keeping everything else there byte for byte. A rule of ours for a footprint that
+    has no pegs on this board is taken out. A reference that already has
     a rule of its name is left as it stands. ``None`` when no footprint qualifies;
     else ``{dru, refs, added, action}`` with ``action`` one of ``"created"``,
     ``"appended"`` or ``"kept_existing"`` (nothing to add)."""
@@ -85,10 +114,11 @@ def merge_own_npth_rules(pcb: Path) -> dict | None:
         refs = own_npth_refs(pcb.read_text(errors="replace"))
     except OSError:
         return None
+    dru = pcb.with_suffix(".kicad_dru")
+    _drop_stale(dru, refs)
     if not refs:
         return None
-    dru = pcb.with_suffix(".kicad_dru")
-    text = dru.read_text(errors="replace") if dru.exists() else ""
+    text = _read(dru) or ""
     have = set(re.findall(r'\(rule\s+"?(' + RULE_PREFIX + r'[A-Za-z0-9_]+)"?[\s)]', text))
     todo = [r for r in refs if rule_name(r) not in have]
     out = {"dru": str(dru), "refs": refs, "added": todo}
@@ -96,9 +126,9 @@ def merge_own_npth_rules(pcb: Path) -> dict | None:
         return {**out, "action": "kept_existing"}
     blocks = "\n".join(own_npth_dru_rules(todo)) + "\n"
     if not dru.exists():
-        dru.write_text("(version 1)\n" + blocks)
+        _write(dru, "(version 1)\n" + blocks)
         return {**out, "action": "created"}
     head = "" if text.strip() else "(version 1)\n"
     sep = "" if not text or text.endswith("\n") else "\n"
-    dru.write_text(text + sep + head + blocks)
+    _write(dru, text + sep + head + blocks)
     return {**out, "action": "appended"}

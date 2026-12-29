@@ -93,8 +93,8 @@ from silkrein.authoring.authoring.emit_scans import (
 )
 from silkrein.layout.authoring.net_settings import (
     _board_net_settings,
-    _emit_routing_dru,
     _pad_neck_resolver,
+    _routing_dru_blocks,
 )
 from silkrein.authoring.authoring.recipe_stamps import (
     _mark_hdi_report,

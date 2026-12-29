@@ -11,6 +11,11 @@ ride on several kinds of item in several files:
 * a sheet pin — the parent-side half of that pair;
 * a power symbol — its ``Value`` names a project-wide rail.
 
+On ONE sheet these also join each other by name, without a wire between them: a
+local or hierarchical label meets a global label or power symbol of its name
+(#869, measured on KiCad 10.0.9). A local label of that name on a sheet with no
+such global stays a net of its own.
+
 This module only READS: it loads the sheets the root reaches (an orphan sheet in
 the folder is invisible to kicad-cli and is left out), builds each sheet's
 connectivity (``NetModel``) and lists the carriers with the byte span of their
@@ -153,6 +158,12 @@ def load_project(root: Path) -> Project:
     return proj
 
 
+def same_sheet(c: Carrier, name: str) -> list[Carrier]:
+    """What KiCad joins to a label or power symbol ``name`` on the sheet of ``c`` without a
+    wire: every label and power symbol of that name there. A sheet pin joins by wire only."""
+    return [o for o in c.sheet.carriers if o.kind != "sheet_pin" and o.name == name]
+
+
 def couple(proj: Project, start: list[Carrier], text: str) -> list[Carrier]:
     """Every carrier named ``text`` that must be renamed together with ``start``.
 
@@ -160,8 +171,8 @@ def couple(proj: Project, start: list[Carrier], text: str) -> list[Carrier]:
     taken, and each one pulls in what KiCad joins to it by NAME — a global label
     every same-named global label, a hierarchical label the same-named pin on
     every sheet symbol drawing its file, a sheet pin the child's hierarchical
-    labels. (Same-named local and hierarchical labels of one sheet are already
-    one net in ``NetModel``.)"""
+    labels, and any label or power symbol those of its own sheet
+    (:func:`same_sheet`)."""
     seen_nodes: set = set()
     taken: dict[int, Carrier] = {}
     todo = deque((c.sheet, c.net) for c in start)
@@ -174,6 +185,8 @@ def couple(proj: Project, start: list[Carrier], text: str) -> list[Carrier]:
             if c.name != text or id(c) in taken:
                 continue
             taken[id(c)] = c
+            if c.kind != "sheet_pin":
+                todo.extend((o.sheet, o.net) for o in same_sheet(c, text))
             if c.kind in ("global_label", "power"):
                 todo.extend((o.sheet, o.net) for o in proj.all()
                             if o.kind in ("global_label", "power") and o.name == text)
@@ -197,4 +210,4 @@ def root_of_path(p: Path) -> Path:
 
 
 __all__ = ["LABEL_KINDS", "Carrier", "Project", "SheetFile", "couple",
-           "load_project", "root_of_path"]
+           "load_project", "root_of_path", "same_sheet"]

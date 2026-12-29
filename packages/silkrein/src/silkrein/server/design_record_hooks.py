@@ -18,6 +18,7 @@ from pathlib import Path
 
 from silkrein.analysis import design_records as dr
 from silkrein.analysis.traceability import design_inputs
+from silkrein.core.ignored_checks import FIELDS, unclean_fields
 from silkrein.core.run_report import read_report
 from silkrein.core.workspace import confine, workspace_root
 
@@ -92,6 +93,10 @@ def _build_entries(project: dr.Project, spec: dict, spec_sha: str, result: dict,
                **_locks(files), **_sheets(project, files)}
     out += [dr.entry(project, name, path=path, written_by=tool)
             for name, path in written.items() if path and Path(path).is_file()]
+    if (before["custom_rules"]["indexed"]
+            and not project.conventional("custom_rules").exists()):
+        # the build took its last rule out, and the file with it
+        out.append(dr.entry(project, "custom_rules", path=None, written_by=tool))
     out.append(dr.entry(
         project, "build", path=(result.get("full_report") or {}).get("result"),
         written_by=tool,
@@ -150,6 +155,7 @@ class VerifyRun:
     def __init__(self, project_path: str, sch: Path | None, pcb: Path | None):
         self.why: dict | None = None
         self.design: dict[str, dict | None] = {}
+        self.pcb = pcb
         self.project = dr.project_of(project_path)
         self.indexed = self.project.index.is_dir()
         if not self.indexed:
@@ -182,22 +188,29 @@ class VerifyRun:
         if self.why is None:
             try:
                 self.why = dr.record_run(self.project, [
-                    *self._entry("erc", erc, {"errors": completeness.get("errors"),
-                                              "clean": completeness.get("clean")}),
-                    *self._entry("drc", drc, _drc_outcome(drc))], self.before, "verify")
+                    *self._entry("erc", erc, _erc_outcome(completeness)),
+                    *self._entry("drc", drc, _drc_outcome(drc, self.pcb))], self.before, "verify")
             except (OSError, ValueError) as exc:
                 self.why = _not_recorded(exc)
         return {KEY: self.why}
 
 
-def _drc_outcome(drc) -> dict:
+def _erc_outcome(completeness: dict) -> dict:
+    """The verdict of ``erc_completeness``, and why it is not clean when the count of
+    errors does not say it."""
+    return {"errors": completeness.get("errors"), "clean": completeness.get("clean"),
+            **{k: completeness[k] for k in FIELDS if k in completeness}}
+
+
+def _drc_outcome(drc, pcb: Path | None = None, waivers: list[dict] | None = None) -> dict:
     report = read_report(drc)
     if report is None:                      # not graded: no counts, not zeros
         return dict.fromkeys(("errors", "violations", "unconnected", "parity"))
     rows = report.get("violations") or []
     return {"errors": sum(r.get("severity") == "error" for r in rows),
             "violations": len(rows), "unconnected": len(report.get("unconnected_items") or []),
-            "parity": len(report.get("schematic_parity") or [])}
+            "parity": len(report.get("schematic_parity") or []),
+            **unclean_fields(report, pcb, waivers)}      # a weakened check is on the record too
 
 
 # --- part selections (#597) -------------------------------------------------------

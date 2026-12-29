@@ -15,6 +15,9 @@ copper of the other. A chain through a pad is measured to the pad's centre.
   plated pad's own barrel does not.
 * A dead end no longer than the net's widest track is a drawing artefact inside
   the joint, not a branch.
+* Pads of one part tied together by a few mm of copper at an end of the route (a
+  USB-C receptacle's A6 and B6) are one end, and the route is measured from where it
+  leaves them: :mod:`.pad_ties` has the rule and its limit.
 * A pour joins copper with no path length of its own, so a net that has one
   (teardrops apart) has no measurable path.
 * A net with no pad on the board (a coupon, a test structure) is measured between
@@ -27,6 +30,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from itertools import pairwise
 
+from .pad_ties import PadTie, merge_pad_ties
 from .pdn_parse import copper_layers_on, pad_rect_of
 
 #: Two points nearer than this are one point: far below any fab's resolution.
@@ -45,10 +49,12 @@ class RoutePath:
     length_mm: float
     via_length_mm: float
     via_count: int
-    pads: tuple[str, ...]          # the two end pads, or () on a net with no pad
+    pads: tuple[str, ...]          # the two ends, or () on a net with no pad; tied
+                                   # pads that are one end read "J1.A6+J1.B6"
     pads_between: tuple[str, ...]  # the pads it runs through on the way
     tracks: tuple                  # the parsed tracks of the route
     loose_mm: float                # copper of the net that is joined to none of it
+    ties: tuple[PadTie, ...] = ()  # the ends that are several pads of one part
 
 
 @dataclass
@@ -332,14 +338,20 @@ def _prune(adj: dict, limit_mm: float) -> None:
             walk.append(node)
 
 
+def _point(net: _Net, node) -> Point:
+    if node[0] == "pad":
+        return net.pads[node[1]].world_at
+    return net.vias[node[1]].at if node[0] == "via" else node[2:]
+
+
 def _where(net: _Net, node) -> str:
     if node[0] == "pad":
         return f"pad {net.pad_name(node[1])}"
-    x, y = net.vias[node[1]].at if node[0] == "via" else node[2:]
+    x, y = _point(net, node)
     return f"({x:g}, {y:g})"
 
 
-def _not_a_chain(net: _Net, adj: dict, *, loop: bool) -> str | None:
+def _not_a_chain(net: _Net, adj: dict, ties: dict, *, loop: bool) -> str | None:
     """Why the pruned graph is not one unbranched run, or ``None``."""
     forks = sorted((n for n in adj if len(adj[n]) > 2), key=str)
     if forks:
@@ -348,7 +360,7 @@ def _not_a_chain(net: _Net, adj: dict, *, loop: bool) -> str | None:
     ends = [n for n in adj if len(adj[n]) == 1]
     if loop or len(ends) != 2:
         return "its tracks form a loop: no single path to measure"
-    stub = next((n for n in ends if n[0] != "pad"), None) if net.pads else None
+    stub = next((n for n in ends if n[0] != "pad" and n not in ties), None) if net.pads else None
     if stub is not None:
         return f"it runs on past its pads to a dead end at {_where(net, stub)}"
     return None
@@ -364,6 +376,13 @@ def _open_reason(net: _Net) -> str | None:
         return None
     return (f"not connected: no track joins pad {net.pad_name(apart)} to "
             f"pad {net.pad_name(0)}")
+
+
+def _tracks_of(net: _Net, root, adj: dict) -> tuple:
+    """The tracks of the piece ``root`` names that are not wholly inside a tie."""
+    on = [ln for ln in net.lines if net.sets.root(ln.cuts[0][1]) == root]
+    kept = [ln for ln in on if sum(node in adj for node in {c[1] for c in ln.cuts}) > 1]
+    return tuple(ln.track for ln in kept or on)
 
 
 def net_route_path(pcb: dict, net_id: int, stackup=()) -> RoutePath | str:
@@ -386,18 +405,21 @@ def net_route_path(pcb: dict, net_id: int, stackup=()) -> RoutePath | str:
     root = net.sets.root(("pad", 0)) if net.pads else pieces.pop()
     adj, loop = _graph(net, root)
     _prune(adj, net.widest())
-    if (why := _not_a_chain(net, adj, loop=loop)) is not None:
-        return why
+    ties, too_long = ({}, []) if loop else merge_pad_ties(
+        adj, net.pads, lambda node: _point(net, node))
+    if (why := _not_a_chain(net, adj, ties, loop=loop)) is not None:
+        return "; ".join([why, *too_long])
     barrels = [(a, adj[a][b]) for a in adj for b in adj[a]
                if a < b and a[0] == b[0] == "via" and a[1] == b[1]]
-    mine = [net.sets.root(ln.cuts[0][1]) == root for ln in net.lines]
     return RoutePath(
         length_mm=sum(mm for near in adj.values() for mm in near.values()) / 2,
         via_length_mm=sum(mm for _, mm in barrels),
         via_count=len({a[1] for a, _ in barrels}),
-        pads=tuple(net.pad_name(n[1]) for n in adj if n[0] == "pad" and len(adj[n]) == 1),
+        pads=tuple(ties[n].name if n in ties else net.pad_name(n[1]) for n in adj
+                   if len(adj[n]) == 1 and (n[0] == "pad" or n in ties)),
         pads_between=tuple(net.pad_name(n[1]) for n in adj
                            if n[0] == "pad" and len(adj[n]) == 2),
-        tracks=tuple(ln.track for ln, on in zip(net.lines, mine, strict=True) if on),
-        loose_mm=sum(ln.at[-1] * ln.scale
-                     for ln, on in zip(net.lines, mine, strict=True) if not on))
+        tracks=_tracks_of(net, root, adj),
+        loose_mm=sum(ln.at[-1] * ln.scale for ln in net.lines
+                     if net.sets.root(ln.cuts[0][1]) != root),
+        ties=tuple(ties.values()))

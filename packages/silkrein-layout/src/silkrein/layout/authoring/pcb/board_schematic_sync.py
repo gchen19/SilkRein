@@ -480,10 +480,9 @@ def _verify(old: str, new: str, pcb_path: Path, sch_path: Path) -> dict:
             res = cli.drc(staged, report_path=Path(td) / f"{label}.drc.json",
                           schematic_parity=True, refill_zones=True, rules_from=staged)
             report = read_report(res)
-            if report is None:
-                return {"drc_delta": {"checked": False, "reason":
-                                      f"the {label} DRC: {no_report_reason(res)}"},
-                        "drc_before": reports[0] if reports else None, "drc_after": None}
+            if report is None:                   # not measured, so not written (#143)
+                msg = f"the {label} DRC of the sync: {no_report_reason(res)}"
+                raise SyncRefused("unverifiable", [], msg)
             if res.parity_skipped:
                 report["parity_skipped"] = res.parity_skipped
             reports.append(report)

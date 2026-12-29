@@ -32,19 +32,17 @@ from pathlib import Path
 
 from ..npth_layers import _block_end
 from .board_spec_fabs import FAB_PROFILES, get_fab_profile
+from .dru_owned_rule import OwnedRule
 
 RULE_NAME = "pad_hole_size"
 RULE_CONDITION = "A.Type == 'Pad' && A.Pad_Type == 'Through-hole'"
+_RULE = OwnedRule(RULE_NAME, "hole_size", RULE_CONDITION)
 
 _EPS = 1e-9
 _FP_HEAD = re.compile(r'\((?:footprint|module)\s+(?:"((?:[^"\\]|\\.)*)"|([^\s()"]+))')
 _REF = re.compile(r'\(property\s+"Reference"\s+"((?:[^"\\]|\\.)*)"')
 _HOLE_PAD = re.compile(r'\(pad\s+(?:"(?:[^"\\]|\\.)*"|[^\s()"]+)\s+(thru_hole|np_thru_hole)\b')
 _DRILL = re.compile(r"\(drill\s+(?:oval\s+)?([\d.]+)(?:\s+([\d.]+))?")
-_NAMED = re.compile(r'\(rule\s+"?' + RULE_NAME + r'"?[\s)]')
-#: The whole rule as this module writes it, at any minimum.
-_OURS = re.compile(r'\(rule "' + RULE_NAME + r'"\s+\(constraint hole_size \(min [\d.]+mm\)\)\s+'
-                   r'\(condition "' + re.escape(RULE_CONDITION) + r'"\)\)\n?')
 _VIA_VARIANT = "_ThermalVias"
 
 
@@ -164,39 +162,7 @@ def scan_board_pad_holes(pcb_text: str, profile, layers: int | None) -> list[dic
 
 
 def pad_hole_dru_rule(min_mm: float) -> str:
-    return (f'(rule "{RULE_NAME}"\n'
-            f'\t(constraint hole_size (min {min_mm:g}mm))\n'
-            f'\t(condition "{RULE_CONDITION}"))')
-
-
-def _strip(text: str) -> str:
-    """``text`` without the rule this module writes. A rule of the same name with
-    another condition is the user's and stays."""
-    return _OURS.sub("", text)
-
-
-def _merge(dru: Path, min_mm: float | None) -> str | None:
-    """Make ``dru`` hold the rule at ``min_mm``, or not at all for ``None`` (a
-    rebuild on another fab must not keep the last one's). Everything else in the
-    file is untouched. Returns what was done, ``None`` for nothing."""
-    text = dru.read_text(errors="replace") if dru.exists() else None
-    if min_mm is None:
-        if text is None or _strip(text) == text:
-            return None
-        dru.write_text(_strip(text))
-        return "removed"
-    block = pad_hole_dru_rule(min_mm) + "\n"
-    if text is None:
-        dru.write_text("(version 1)\n" + block)
-        return "created"
-    kept = _strip(text)
-    if _NAMED.search(kept) or [m.group(0).strip() for m in _OURS.finditer(text)] == [
-            block.strip()]:
-        return "kept_existing"
-    head = "" if kept.strip() else "(version 1)\n"
-    sep = "" if not kept or kept.endswith("\n") else "\n"
-    dru.write_text(kept + sep + head + block)
-    return "appended" if kept == text else "rewritten"
+    return _RULE.block(min_mm)
 
 
 def apply_pad_hole_rule(pcb: Path | str, board) -> tuple[dict | None, list[str]]:
@@ -219,10 +185,10 @@ def apply_pad_hole_rule(pcb: Path | str, board) -> tuple[dict | None, list[str]]
                               if h.plated and h.hole_mm >= pad_min - _EPS))
     dru = pcb.with_suffix(".kicad_dru")
     if not refs:
-        _merge(dru, None)
+        _RULE.merge(dru, None)
         return None, warnings
     return {"min_mm": pad_min, "refs": refs, "dru": str(dru),
-            "action": _merge(dru, pad_min)}, warnings
+            "action": _RULE.merge(dru, pad_min)}, warnings
 
 
 def note_pad_holes(pcb: Path | str, board, result: dict) -> Path | None:

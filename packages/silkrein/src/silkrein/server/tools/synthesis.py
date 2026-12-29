@@ -30,16 +30,18 @@ def synthesize_filter(request: dict) -> dict:
     ``family`` (butterworth|chebyshev|bessel), ``topology`` (passive_lc|
     sallen_key|mfb|rc), ``cutoff_hz`` or ``center_hz``+``bandwidth_hz``,
     ``order`` (or ``stopband_hz``+``stopband_atten_db`` to derive it),
-    ``ripple_db``, ``impedance_ohm``, ``gain``, ``e_series``,
+    ``ripple_db``, ``impedance_ohm``, ``gain`` (passband gain of the whole
+    filter, mfb only), ``e_series``, ``supply``, ``design``,
     ``include_terminations``, ``signal`` ({v_peak, bias_v, f_max_hz}), and
     ``opamp`` — real part parameters ({gbw_hz, aol, slew_v_per_us,
     supply: {vcc, vee}, supply_min_v/supply_max_v, rail_to_rail_input/output,
     cm/output headrooms, en_nv_rthz, in_pa_rthz}; an unread key warns).
+    Any other unknown key is refused.
 
     Returns exact + E-series-snapped component values, an analytic
     verification of the snapped design (corner/ripple/stopband, or
-    center/bandwidth), a buildable ``circuit_spec`` for ``build_project``,
-    and a ``spice_deck`` — run it through ``spice_simulate`` (pass
+    center/bandwidth, and the passband gain), a buildable ``circuit_spec``
+    for ``build_project``, and a ``spice_deck`` — run it through ``spice_simulate`` (pass
     ``models=["opamp"]`` for active decks) to sim-verify with ngspice.
     Chebyshev cutoff is the ripple-band edge; bessel is active-only.
 
@@ -192,17 +194,19 @@ def synthesize_design(
     require_real_parts: bool = False,
     trace_path: str | None = None,
 ) -> dict:
-    """Top-down design orchestrator (SR-98): requirement -> verified design.
+    """Design orchestrator: requirement -> simulated design.
 
-    The executor-orchestration layer above ``decide_architecture``: takes
-    the same ``requirements`` (Bode mask + gain/SNR/impedance/signal/
-    constraints), decides the architecture, then RUNS the executors —
-    ``synthesize_filter`` (SR-96) for analog verdicts,
-    ``size_digital_filter_path`` (SR-99) plus the anti-alias/reconstruction
-    filter values for digital verdicts, ``synthesize_power_tree`` (SR-100)
+    ``status`` ``verified``: a built R/L/C sheet met the mask in ngspice.
+    ``verified_generic_model``: so did one with op-amps, on KiCad's generic
+    op-amp and not the picked part's model (``simulation_model``).
+
+    Takes ``decide_architecture``'s ``requirements`` (Bode mask + gain/SNR/
+    impedance/signal/constraints) and RUNS the executors —
+    ``synthesize_filter`` for analog verdicts,
+    ``size_digital_filter_path`` plus the anti-alias/reconstruction
+    filter values for digital verdicts, ``synthesize_power_tree``
     for the single-supply mid-supply bias rail — and composes the merged
-    buildable ``circuit_spec``. Every step lands in the ``pipeline`` audit
-    trail (which executor ran, what it produced, ok/failed).
+    buildable ``circuit_spec``. ``pipeline`` lists every step.
 
     With ``out_dir`` given, each attempt is realized end to end:
     ``build_project`` emits the .kicad_pro/.kicad_sch/.kicad_pcb, ``kicad-cli
@@ -210,9 +214,9 @@ def synthesize_design(
     schematic (stimulus at SRC/IN, supplies from
     ``constraints.supplies_v``, probe OUT), and the measured response is
     checked against the original Bode mask via ``check_bode_mask`` —
-    per-band pass/fail with margins in dB. A failed mask re-synthesizes at
-    the next order (bounded by ``max_attempts`` and the analog order
-    ceiling); every attempt's verdict is recorded in ``attempts``.
+    per-band margins in dB. A failed mask re-synthesizes at the next
+    order (up to ``max_attempts`` and the analog order ceiling); every
+    verdict is in ``attempts``.
 
     ``part_selection="triage"`` (SR-89; default ``"generic"``) sends the
     filter's op-amp requirement (its ``opamp_profile``) and the SR-100
@@ -242,7 +246,8 @@ def synthesize_design(
 
     Returns ``{ok, status, why?, architecture, decision, pipeline,
     attempts, circuit_spec, filter, part_requirements, part_selection?,
-    power?, files?, erc?, mask_check?, digital?, warnings, residual?}``.
+    power?, files?, erc?, mask_check?, simulation_model?, digital?,
+    warnings, residual?}``.
     Raises ``ValueError`` on contradictory intake (same contract as
     ``decide_architecture``) or a contradictory knob combination.
     """

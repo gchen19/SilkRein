@@ -14,6 +14,7 @@ from silkrein.parts.extraction.electrical_characteristics import (
 from silkrein.parts.footprints.triage_attributes import (
     CLASS_ATTRIBUTE_MAPS,
 )
+from silkrein.parts.footprints.triage_bias import bias_warnings
 from silkrein.parts.footprints.triage_board import BoardSolver
 from silkrein.parts.footprints.triage_checks import (
     _is_interval,
@@ -25,6 +26,7 @@ from silkrein.parts.footprints.triage_datasheet import (
     table_notes,
 )
 from silkrein.parts.footprints.triage_directions import COMPUTED_FIELDS, SIZE_FIELDS
+from silkrein.parts.footprints.triage_fit import fit_warnings, hold_to_fit
 from silkrein.parts.footprints.triage_heat import heat_warnings
 from silkrein.parts.footprints.triage_linear import linear_warnings
 from silkrein.parts.footprints.triage_model import (
@@ -59,6 +61,7 @@ from silkrein.parts.footprints.triage_search import (
     search_listings,
 )
 from silkrein.parts.footprints.triage_size import add_sizes
+from silkrein.parts.footprints.triage_stability import gain_warnings
 from silkrein.parts.footprints.triage_thermal import (
     ThermalCheck,
     group_ties,
@@ -75,9 +78,8 @@ from silkrein.parts.footprints.triage_vocabulary import (
 )
 from silkrein.parts.footprints.triage_warnings import (
     condition_warnings,
-    input_range_warnings,
     no_point_warnings,
-    range_warnings,
+    set_aside_warnings,
     supply_warnings,
     unstated_warnings,
 )
@@ -249,6 +251,16 @@ def _best_for_builds(req: PartRequirement, candidates: list[dict], ec_tables: li
     return at, None
 
 
+_BUYING = ("unit_price", "price_breaks", "quantity_available", "minimum_order_quantity",
+           "vendor_offers", "packagings")
+
+
+def _nothing_to_buy(candidates: list[dict]) -> bool:
+    """Is no price, stock or minimum order known of any candidate? Then a quantity decides
+    nothing. A build would still ask for stock, and find it unknown for every part (#928)."""
+    return all(c.get(k) in (None, "", [], {}) for c in candidates for k in _BUYING)
+
+
 def _one_off_price(currency: str, best: list[str], at: dict[int, list[str]],
                    problem: str | None) -> dict:
     """The ``price_basis`` / ``warnings`` of a ranking with no ``build`` (#579),
@@ -313,8 +325,10 @@ def _selection_ok(survivors: list[dict], req: PartRequirement) -> bool | None:
     """Does the best part meet every constraint? A ``marginal`` one is near a limit
     or lacks a value: not shown. The first one answers for several best parts,
     which share its status (:func:`_order_survivors`). ``None`` when the spec has no
-    constraint, so nothing was checked."""
-    if survivors and not req.constraints:
+    constraint, so nothing was checked, unless the part does not cover the operating
+    point."""
+    if survivors and not req.constraints and not any(
+            c.fit for c in survivors[0]["evaluation"].checks):
         return None
     return bool(survivors) and survivors[0]["evaluation"].status == "meets"
 
@@ -539,6 +553,10 @@ def triage_parts(
     price_extras: dict = {}
     if not price_usable:
         price_extras = {"warnings": [problem]}
+    elif _nothing_to_buy(candidates):
+        price_extras = {} if req.build is not None or not entries else {"price_basis": {
+            "basis": "none", "note": "no candidate has a price, a stock figure or a minimum "
+                                     "order, so nothing was ranked on them"}}
     elif req.build is None and entries:
         price_extras = _one_off_price(currency, winners, *_best_for_builds(
             ask, candidates, ec_tables, thermal, _order, asked))
@@ -546,10 +564,15 @@ def triage_parts(
         thermal, req, survivors, asked, candidates)
     warnings = [*coverage_warnings(source_meta), *supply_warnings(ask, survivors, winners),
                 *price_extras.pop("warnings", []), *_rail_warnings(req, listed),
-                *linear_warnings(req.part_class, entries),
+                *linear_warnings(req, entries),
                 *no_point_warnings(req, listed, asked), *unstated_warnings(req, listed),
-                *range_warnings(req, listed), *input_range_warnings(req, listed),
-                *condition_warnings(req, listed, asked), *ec_merged,
+                *fit_warnings(req, listed),
+                *gain_warnings(req, listed), *bias_warnings(req, listed),
+                *condition_warnings(req, listed, asked),
+                *set_aside_warnings(
+                    req, survivors, winners, list(dict.fromkeys([*priorities, *(weights or {})])),
+                    # on copies: an order notes in each part how it ties
+                    lambda some: _order([{**e} for e in some], req)[1]), *ec_merged,
                 *table_notes(candidates, ec_tables), *thermal_warnings,
                 *heat_warnings(req, thermal, ec_tables, survivors, asked), *curve_problems,
                 *_default_order_warning(req, ranking, priorities, survivors)]
@@ -607,6 +630,7 @@ def _evaluate_candidates(req: PartRequirement, candidates: list,
                         "field_sources": field_sources, "evaluation": evaluation,
                         "output": describe_output(fields)})
         add_sizes(req, entries[-1], asked)
+        hold_to_fit(req, entries[-1])
         if thermal is not None:
             thermal.judge(index, entries[-1])
     return entries

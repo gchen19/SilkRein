@@ -209,7 +209,8 @@ def test_circuit_to_spec_unknown_density_raises():
 def test_01005_fails_standard_profile_with_actionable_message():
     v, _w = check_component_sizes(FAB_PROFILES["jlcpcb_2layer"], ["01005"])
     rules = {x["rule"] for x in v}
-    assert rules == {"min component size", "component pad gap"}
+    # #748: JLCPCB places 01005 (Standard PCBA); the pads are what does not pass.
+    assert rules == {"component pad gap"}
     for x in v:
         assert x["severity"] == "error"
         assert "SR-371" not in x["message"]  # the HDI follow-up is the fix

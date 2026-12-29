@@ -5,7 +5,7 @@ module REGISTERS its tools on the shared ``mcp`` instance.
 """
 from __future__ import annotations
 
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 from silkrein.server.mcp_app import (
     _check_enclosure_fit,
@@ -15,6 +15,9 @@ from silkrein.server.mcp_app import (
     _height_report,
     mcp,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @mcp.tool()
@@ -81,14 +84,38 @@ def enclosure_to_board_outline(
     board's min-XY corner in the cavity frame (the spec's ``board_offset_mm``
     when pinned, else centred), and ``mounting_holes`` = one entry per
     ``boss_positions`` post in board-local coordinates
-    (``{name, at_mm, diameter_mm, keepout_diameter_mm, in_bounds}``).
+    (``{name, at_mm, diameter_mm, keepout_diameter_mm, in_bounds}``, y up).
 
-    Feed ``size_mm`` (and ``origin_mm``) into ``build_project``/``build_pcb``
-    and the emitted board passes ``check_enclosure_fit`` against the same
-    enclosure with positive edge margins. Raises on a cavity too small to yield
-    a positive-area board.
+    ``board`` is the same as a spec's ``board`` block, y down, holes that are on
+    the board only: a boss's ``keepout_diameter_mm`` keeps parts, tracks, vias
+    and pours out of its circle. Feed it into ``build_project``/``build_pcb`` and
+    the emitted board passes ``check_enclosure_fit`` against the same enclosure
+    with positive edge margins. Raises on a cavity too small to yield a
+    positive-area board.
     """
     return _enclosure_to_board_outline(enclosure, fit_margin_mm=fit_margin_mm)
+
+
+@mcp.tool()
+def import_board_outline(dxf_path: str, layer: str | None = None,
+                         units: str | None = None) -> dict:
+    """Read a board outline and its cutouts from a mechanical DXF drawing.
+
+    Returns ``board``, a spec's ``board`` block with ``outline_polygon`` (arcs kept
+    as arcs) and ``cutouts``: the largest closed shape is the board, every closed
+    shape inside it is milled out. The drawing's y (up) becomes the board's (down),
+    with the board's upper-left corner at (0, 0). Move a round cutout that is a screw
+    hole to ``mounting_holes``. Also ``size_mm``, ``units``, ``layers`` (what each
+    layer of the drawing holds) and ``ignored`` (text, dimensions).
+
+    ``layer`` reads one layer only; ``units`` (``mm``, ``cm``, ``m``, ``um``, ``in``,
+    ``mil``, ``uin``) replaces the file's own, and is needed when the file states
+    none. ASCII DXF with LINE, ARC, CIRCLE, LWPOLYLINE and POLYLINE. Refused, with
+    the place: an outline that does not close, splines, ellipses and block inserts,
+    shapes side by side.
+    """
+    from silkrein.core.authoring.outline_dxf import dxf_board_outline
+    return dxf_board_outline(dxf_path, layer=layer, units=units)
 
 
 @mcp.tool()
@@ -177,92 +204,145 @@ def find_3d_model(
     }
 
 
+def _model_file(step_path: str | None, footprint_stem: str | None) -> dict:
+    """``{"path", "source"}`` of the model to attach, or ``{"error"}``."""
+    from pathlib import Path
+
+    from silkrein.parts.threed import build_index, detect_kicad_3dmodel_dir
+
+    if step_path is not None:
+        path = Path(step_path)
+        if not path.is_file():
+            return {"error": f"step_path not found: {step_path}"}
+        return {"path": path, "source": "user"}
+    if footprint_stem is None:
+        return {"error": "must supply either step_path or footprint_stem"}
+    index = build_index(kicad_3dmodel_dir=detect_kicad_3dmodel_dir())
+    entries = index.get(footprint_stem, [])
+    if not entries:
+        return {"error": f"no index entry for stem {footprint_stem!r} "
+                         f"({len(index)} stems indexed)"}
+    priority = {"ul_on_disk": 0, "user": 1, "kicad_bundled": 2}
+    chosen = min(entries, key=lambda e: priority.get(e.source, 99))
+    return {"path": chosen.path, "source": chosen.source}
+
+
+def _triple(name: str, value: list[float] | None,
+            default: tuple[float, float, float]) -> tuple[float, float, float]:
+    """Three finite numbers. Raises ``ValueError`` naming the argument."""
+    import math
+
+    if value is None:
+        return default
+    msg = f"{name} must be three finite numbers [x, y, z], got {value!r}"
+    try:
+        x, y, z = (float(v) for v in value)
+    except (TypeError, ValueError):
+        raise ValueError(msg) from None
+    if not all(math.isfinite(v) for v in (x, y, z)):
+        raise ValueError(msg)
+    if name == "scale" and 0 in (x, y, z):
+        msg = f"scale must not hold a zero, got {value!r}"
+        raise ValueError(msg)
+    return x, y, z
+
+
+def _model_check(model: Path, footprint: str, pose: dict) -> tuple[dict, list[str]]:
+    """The tool's ``validation`` block and the warnings that go with it."""
+    from silkrein.parts.threed import validate_aabb
+
+    v = validate_aabb(model, footprint, **pose)
+    return ({"status": v.status,
+             "model_size_mm": v.model_bbox_mm,
+             "courtyard_mm": v.courtyard_bbox_mm,
+             "step_length_unit": v.length_unit},
+            [f"validate: {w}" for w in v.warnings])
+
+
 @mcp.tool()
 def attach_3d_model(
     kicad_mod_path: str,
-    step_path: Optional[str] = None,
-    footprint_stem: Optional[str] = None,
+    step_path: str | None = None,
+    footprint_stem: str | None = None,
     path_style: str = "kiprjmod",
-    library_subdir: Optional[str] = None,
+    library_subdir: str | None = None,
     validate: bool = True,
+    project_dir: str | None = None,
+    offset_mm: list[float] | None = None,
+    rotate_deg: list[float] | None = None,
+    scale: list[float] | None = None,
 ) -> dict:
-    """Attach a ``(model …)`` block to an existing ``.kicad_mod``.
+    """Attach a ``(model …)`` block to a ``.kicad_mod``, in place.
 
-    Two ways to specify the model:
-      - ``step_path``: explicit path to the .step file
-      - ``footprint_stem``: looked up via the same index ``find_3d_model``
-        uses; the highest-priority entry (UL > user > bundled) wins.
+    The model: ``step_path``, or ``footprint_stem`` looked up as
+    ``find_3d_model`` does (UL > user > bundled).
 
-    ``path_style`` controls how the path is rendered inside the block:
-      - ``"kiprjmod"`` (default): ``${KIPRJMOD}/<rel>`` for per-project bundles
-      - ``"kicad_3dmodel_dir"``: ``${KICAD_3DMODEL_DIR}/<subdir>/<file>``
-        for shared-library installs. Combine with ``library_subdir``.
-      - ``"absolute"``: literal path. Debug / ad-hoc only.
+    ``offset_mm`` / ``rotate_deg`` / ``scale``: ``[x, y, z]`` as KiCad's 3D
+    Models tab takes them; +y is UP the board, a positive z turn is clockwise.
 
-    Idempotent: re-running with the same ``(model …)`` target replaces
-    the existing block rather than duplicating it. Other blocks pointing
-    at different targets are left intact.
+    ``path_style``:
+      - ``"kiprjmod"``: ``${KIPRJMOD}/<rel>``. ``project_dir`` is that
+        directory; unset, the nearest one above the footprint with a
+        ``.kicad_pro``, else a guess, named in ``warnings``. A model outside it
+        gets KiCad's model variable if it is a stock one, else an ABSOLUTE
+        path, with a warning: do not share such a library.
+      - ``"kicad_3dmodel_dir"``: ``${KICAD10_3DMODEL_DIR}/<library_subdir>/<file>``;
+        warns when the file is not in that tree
+      - ``"absolute"``: debug only; warns.
 
-    When ``validate=True`` (default), runs an AABB check (model body vs
-    footprint courtyard) and surfaces any warnings. Validation never
-    blocks the attach — the contract is "model not much larger than
-    courtyard" (smaller is silently fine; bundled passive STEPs are
-    body-only by convention).
+    Re-running replaces the block for the same model; blocks for other models
+    stay.
 
-    Returns ``{ok, model_ref, replaced_existing, source, warnings, error}``.
+    ``validate``: compares the placed model with the footprint: size and
+    centre against the courtyard, a quarter turn against the drawn package,
+    lowest point against the board. It never blocks the attach.
+    ``validation.status`` is ``"ok"``, ``"mismatch"`` (see ``warnings``),
+    ``"unchecked"`` (no courtyard, no readable STEP, or parts moved by
+    placements this check cannot apply: NOT a pass) or ``"off"``.
+    It cannot see a half turn (pin 1 at the wrong end).
+
+    Returns ``{ok, model_ref, replaced_existing, source, project_dir,
+    validation, warnings, error}``.
     """
-    from pathlib import Path
+    from silkrein.parts.threed import attach_model
 
-    from silkrein.parts.threed import (
-        attach_model,
-        build_index,
-        detect_kicad_3dmodel_dir,
-        validate_aabb,
-    )
-
-    if step_path is None and footprint_stem is None:
-        return {"ok": False, "error": "must supply either step_path or footprint_stem"}
-
-    resolved_path: Optional[Path] = None
-    source: Optional[str] = None
-    warnings: list[str] = []
-
-    if step_path is not None:
-        resolved_path = Path(step_path)
-        if not resolved_path.is_file():
-            return {"ok": False, "error": f"step_path not found: {step_path}"}
-        source = "user"
-    else:
-        index = build_index(kicad_3dmodel_dir=detect_kicad_3dmodel_dir())
-        entries = index.get(footprint_stem or "", [])
-        if not entries:
-            return {
-                "ok": False,
-                "error": f"no index entry for stem {footprint_stem!r} "
-                         f"({len(index)} stems indexed)",
-            }
-        priority = {"ul_on_disk": 0, "user": 1, "kicad_bundled": 2}
-        chosen = min(entries, key=lambda e: priority.get(e.source, 99))
-        resolved_path = chosen.path
-        source = chosen.source
+    found = _model_file(step_path, footprint_stem)
+    if "error" in found:
+        return {"ok": False, "error": found["error"]}
+    try:
+        pose = {"offset_xyz": _triple("offset_mm", offset_mm, (0.0, 0.0, 0.0)),
+                "rotate_xyz": _triple("rotate_deg", rotate_deg, (0.0, 0.0, 0.0)),
+                "scale_xyz": _triple("scale", scale, (1.0, 1.0, 1.0))}
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc)}
 
     r = attach_model(
-        Path(kicad_mod_path), resolved_path,
+        kicad_mod_path, found["path"],
         path_style=path_style,
         library_subdir=library_subdir,
+        project_root=project_dir,
+        **pose,
     )
     if not r.ok:
-        return {"ok": False, "error": r.error, "warnings": warnings}
+        return {"ok": False, "error": r.error, "warnings": []}
 
+    warnings = list(r.warnings)
+    if r.project_root_from == "guessed" and r.model_ref.startswith("${KIPRJMOD}"):
+        warnings.append(
+            f"no .kicad_pro above the footprint: ${{KIPRJMOD}} was taken to be "
+            f"{r.project_root}; pass project_dir if the project is elsewhere")
+    validation: dict = {"status": "off"}
     if validate:
-        v = validate_aabb(resolved_path, Path(kicad_mod_path))
-        warnings.extend(f"validate: {w}" for w in v.warnings)
+        validation, found_wrong = _model_check(found["path"], kicad_mod_path, pose)
+        warnings.extend(found_wrong)
 
     return {
         "ok": True,
         "model_ref": r.model_ref,
         "replaced_existing": r.replaced_existing,
-        "source": source,
+        "source": found["source"],
+        "project_dir": str(r.project_root),
+        "validation": validation,
         "warnings": warnings,
         "error": None,
     }
@@ -280,7 +360,7 @@ def install_3d_library(
     The AppImage mounts its filesystem ephemerally under
     ``/tmp/.mount_kicad*/`` while KiCad is running — that path vanishes
     on exit and breaks any cache pinned to it. Run this once to extract
-    the ~2 GB tree to a stable path, then export ``KICAD_3DMODEL_DIR``
+    the ~2 GB tree to a stable path, then export ``KICAD10_3DMODEL_DIR``
     so the index always finds it.
 
     ``appimage_path`` defaults to auto-discovery in ``~/Applications/`` +
@@ -291,7 +371,7 @@ def install_3d_library(
     wipe and rebuild.
 
     Returns ``{ok, cache_dir, model_count, bytes_written, env_hint,
-    warnings, error}``. ``env_hint`` is the ``export KICAD_3DMODEL_DIR=…``
+    warnings, error}``. ``env_hint`` is the ``export KICAD10_3DMODEL_DIR=…``
     line to paste into your shell rc.
     """
     from pathlib import Path

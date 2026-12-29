@@ -1,0 +1,4 @@
+routers/*/router.bin
+routers/rs485/route
+routers/rp2040/route
+routers/bga100_b/core

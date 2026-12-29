@@ -31,6 +31,7 @@ from __future__ import annotations
 import re
 
 from silkrein.analysis.analysis.annotate import infer_rail_voltage
+from silkrein.analysis.analysis.declared_nets import declared_voltage
 from silkrein.analysis.analysis.graph import NetGraph
 
 __all__ = ["clamp_vrwm", "line_voltage", "rate", "vrwm_from_part_number"]
@@ -99,7 +100,9 @@ def clamp_vrwm(comp: dict) -> tuple[float | None, str | None]:
     return None, None
 
 
-def _named_voltage(net: str) -> float | None:
+def _named_voltage(graph: NetGraph, net: str) -> float | None:
+    if (volts := declared_voltage(graph, net)) is not None:
+        return volts
     if _BATTERY_RE.match(net.rsplit("/", 1)[-1]):
         return None
     return infer_rail_voltage(net)
@@ -113,6 +116,8 @@ def _pull_up_voltage(graph: NetGraph, net: str) -> float | None:
     # 24 V input behind 10 k is not a 3.3 V line.
     if tags.sources.get("effective_voltage_v") != "pull_up_rail":
         return None
+    if (volts := declared_voltage(graph, tags.pull_up_rail)) is not None:
+        return volts
     volts = tags.effective_voltage_v
     return None if volts == _BATTERY_CONVENTION_V else volts
 
@@ -126,7 +131,7 @@ def _supply_voltage(graph: NetGraph, refs: list[str], is_rail) -> float | None:
                 str(comp.get(k) or "") for k in ("lib_id", "value", "description"))):
             return None
         rails = {net for _, net in graph.pins_of(ref) if is_rail(net)}
-        found |= {_named_voltage(net) for net in rails} or {None}
+        found |= {_named_voltage(graph, net) for net in rails} or {None}
     return found.pop() if len(found) == 1 else None
 
 
@@ -135,8 +140,9 @@ def line_voltage(graph: NetGraph, nets: list[str], victims: list[str], is_rail
     """``(volts, source)`` of the line through ``nets`` (clamp's net first).
     ``victims`` are the ICs it reaches directly; empty for a power pin."""
     for net in nets:
-        if (volts := _named_voltage(net)) is not None:
-            return volts, f"net name {net}"
+        if (volts := _named_voltage(graph, net)) is not None:
+            stated = declared_voltage(graph, net) is not None
+            return volts, f"{'declared voltage of' if stated else 'net name'} {net}"
     for net in nets:
         if (volts := _pull_up_voltage(graph, net)) is not None:
             return volts, f"pull-up on {net}"

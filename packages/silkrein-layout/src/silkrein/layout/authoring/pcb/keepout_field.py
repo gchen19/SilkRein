@@ -303,7 +303,8 @@ def _on_hole(part, at, rot_deg: float, box: Rect) -> bool:
 
 
 def _board_walls(board) -> list[Obstacle]:
-    """The board's mounting holes and the outside of its outline polygon (#633)."""
+    """The board's mounting holes, its cutouts and the outside of its outline polygon
+    (#633). A part over a cutout is off the board like one past the edge."""
     out: list[Obstacle] = []
 
     def add(name, kind, polygons):
@@ -319,6 +320,8 @@ def _board_walls(board) -> list[Obstacle]:
         size, (ox, oy) = board.size_mm, board.origin_mm
         add(OUTLINE_NAME, OUTLINE, off_board(
             polygon, None if size is None else (ox, oy, ox + size[0], oy + size[1])))
+    for cutout in getattr(board, "cutouts", None) or ():
+        add(cutout.name, OUTLINE, [cutout.polygon])
     return out
 
 
@@ -326,6 +329,8 @@ def describe(row: dict) -> str:
     """``R3 in U1 'no_parts' (2.0 mm)`` — one intrusion row, for a note."""
     if row.get("kind") == HOLE:
         return f"{row['ref']} on mounting hole {row['keepout']} ({row['depth_mm']:g} mm)"
+    if row.get("kind") == OUTLINE and row["keepout"] != OUTLINE_NAME:
+        return f"{row['ref']} over the board cutout {row['keepout']} ({row['depth_mm']:g} mm)"
     if row.get("kind") == OUTLINE:
         return f"{row['ref']} past the board outline ({row['depth_mm']:g} mm)"
     where = (f"{row['keepout_of']} '{row['keepout']}'" if row["keepout_of"]

@@ -11,7 +11,8 @@ have written:
 * when the run produced a ``mask_check`` (``out_dir`` given and the build got
   as far as the AC sweep of the BUILT schematic), one check is recorded
   against ``<prefix>-FILTER-MASK``: verdict ``mask_check.ok``, the per-band
-  margins as key numbers, the design files of the emitted project as design
+  margins and the simulated model's identity as key
+  numbers, the design files of the emitted project as design
   inputs (so editing the schematic later stales it);
 * otherwise nothing is recorded as evidence, and ``recorded`` says why — a
   mask that was never measured is not a verified mask.
@@ -31,9 +32,22 @@ __all__ = ["record_synthesis"]
 
 def _key_fields(result: dict) -> list[str]:
     bands = (result.get("mask_check") or {}).get("bands") or []
-    return [f"mask_check.bands.{i}.{key}" for i, band in enumerate(bands)
+    model = result.get("simulation_model") or {}
+    return [f"simulation_model.{key}" for key in ("fidelity", "model") if key in model] + [
+            f"mask_check.bands.{i}.{key}" for i, band in enumerate(bands)
             for key in ("pass", "ok", "margin_db", "worst_margin_db")
             if isinstance(band, dict) and isinstance(band.get(key), (int, float, bool))]
+
+
+def _note(result: dict) -> str:
+    """The check's note: which model the evidence comes from."""
+    note = "recorded by synthesize_design(trace_path=…)"
+    model = result.get("simulation_model") or {}
+    if model.get("fidelity") != "generic":
+        return note
+    parts = ", ".join(f"{ref} ({value})" for ref, value in model["stands_in_for"].items())
+    return (f"{note}; simulated with the generic op-amp {model['model']} standing in "
+            f"for {parts}, not with the parts' own models")
 
 
 def record_synthesis(trace_path: Path | str, requirements: dict, result: dict,
@@ -78,7 +92,7 @@ def record_synthesis(trace_path: Path | str, requirements: dict, result: dict,
     check = model.record_check(
         trace, path, tool="synthesize_design", result=result,
         verdict_field="mask_check.ok", requirement_ids=[mask_id], parameters=parameters,
-        key_fields=_key_fields(result), note="recorded by synthesize_design(trace_path=…)",
+        key_fields=_key_fields(result), note=_note(result),
         tool_version=tool_version, tool_registered=tool_registered, design_inputs=design)
     model.save(trace, path)
     out.update(recorded=True, check_id=check["id"],

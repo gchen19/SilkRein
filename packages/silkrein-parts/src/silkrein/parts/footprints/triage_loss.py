@@ -10,7 +10,8 @@ input, output voltage and load, and again at its lightest load:
   ``I² x RDS(on)`` of the integrated FETs by duty cycle, the voltage-current overlap where
   a transition time is known, and ``VIN x IQ``. What the estimate lacks is listed. A part
   that its listing calls a linear regulator (:mod:`.triage_linear`) has an **ldo**'s loss.
-* **mosfet**: ``I² x RDS(on)`` at the stated gate drive; **load_switch** adds ``VIN x IQ``.
+* **mosfet**: ``I² x RDS(on)`` at the stated gate drive, and at most ``VIN x I`` over the
+  stated transition time of each edge; **load_switch** adds ``VIN x IQ``.
 * **opamp**, **comparator**: supply x IQ of the whole part, and at most supply x load current
   in the output stage.
 
@@ -30,6 +31,7 @@ the board model's band.
 """
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from typing import NamedTuple
@@ -47,6 +49,11 @@ _SMALL_SHARE = 0.05
 _NO_LOAD_IQ = ("the supply current is the one without load: a bipolar regulator's ground "
                "current rises with its load")
 _ESTIMATED = "an estimate from RDS(on): give an efficiency curve for this input and output"
+_SWITCHED = ("switching loss: the whole supply at the full load current over the stated "
+             "transition_time, twice in each cycle, which is too high for one that switches at "
+             "little voltage, as a synchronous rectifier does")
+_UNCOUNTED = ("the charge of the output capacitance and a diode's recovery are not counted in the "
+              "switching loss")
 #: A part's own frequency is within this share of the one it is listed with.
 _SAME_FREQUENCY = 0.2
 _TYPICAL = "the efficiency is a typical part's, not a guaranteed one"
@@ -125,6 +132,8 @@ class Loss:
                                     # or another part's is in it
     vout: float | None = None       # the output voltage of this corner
     larger: tuple[str, ...] = ()    # why the part's own loss may be less than ``nominal``
+    omits: str = ""                 # what a computed loss leaves out, for a part that passes
+    partial: bool = False           # a term that the project brings is not in it
 
     def at(self, t_c: float) -> tuple[float, float, float | None]:
         rows = [t.at(t_c) for t in self.terms]
@@ -249,9 +258,11 @@ def _linear(case: Case, vin: float, load: float, *, external: bool = False) -> L
     if not same_side or size_in < size_out:
         msg = f"a linear regulator cannot make {case.vout:g} V from {vin:g} V"
         raise CannotWork(msg)
-    if external:
+    if external or case.flags.get("external_pass"):
+        watts = (size_in - size_out) * load
         return Loss("computed", vin, load, (), unknown=True, lacks=(
-            Lack("a linear controller: its external pass transistor's loss is not the part's"),))
+            Lack("a linear controller: its external pass transistor's loss is not the part's"
+                 + (f": judge that transistor on its {watts:.3g} W" if watts else "")),))
     kind = str(case.flags.get("reference_type") or "")
     if kind.lower() == "shunt":
         return Loss("computed", vin, load, (), unknown=True, lacks=(
@@ -320,14 +331,28 @@ def _from_total(case: Case, method: str, vin: float, load: float,
 _OPEN = ("ambient", "frequency")
 
 
-def _held(gaps: dict[str, Gap]) -> tuple[list[str], list[str]]:
-    """``(why an efficiency does not apply, what it leaves open)``. It applies at the
+def _held(gaps: dict[str, Gap]) -> tuple[dict[str, str], list[str]]:
+    """``(why an efficiency does not apply, by condition, what it leaves open)``. It applies at the
     input, output and load it is given for. Another ambient leaves its loss without an upper
     end, as does a switching frequency it does not say; one it gives elsewhere is another
     converter's."""
-    no = [g.text for word, g in gaps.items()
-          if word not in _OPEN or (word == "frequency" and g.level >= 2)]
-    return no, [g.text for word, g in gaps.items() if word in _OPEN and g.text not in no]
+    no = {word: g.text for word, g in gaps.items()
+          if word not in _OPEN or (word == "frequency" and g.level >= 2)}
+    return no, [g.text for word, g in gaps.items() if word in _OPEN and word not in no]
+
+
+def _out_of_use(why: list[tuple[str, dict[str, str]]]) -> list[str]:
+    """Why no curve applies, from ``(curve, why not, by condition)`` of each. With more than
+    two, only the one that comes nearest, by how much keeps it out, and of the others how
+    many each condition keeps out (#756)."""
+    near = sorted(why, key=lambda w: (len(w[1]), w[0]))[:1] if len(why) > 2 else why
+    out = [f"{name} does not apply: {'; '.join(no.values())}" for name, no in near]
+    if len(near) < len(why):
+        rest = [w for w in why if w is not near[0]]
+        counts = Counter(word for _, no in rest for word in no)
+        out.append(f"{len(rest)} more efficiency curves do not apply: " + ", ".join(
+            f"{n} for the {word}" for word, n in counts.most_common()))
+    return out
 
 
 def _at(case: Case, vin: float | Asked, load: float) -> dict[str, Asked]:
@@ -351,13 +376,13 @@ def _curve_loss(case: Case, vin: float, load: float) -> tuple[Loss | None, list[
         far, left_open = _held(gaps)
         read = c.read(load)
         if far or read.value is None:
-            why.append(f"{c.label} does not apply: {'; '.join(far) or read.why}")
+            why.append((c.label, far or {"value at this load": read.why}))
         else:
             other = [] if "frequency" in case.point else _not_as_listed(case, c)
             found.append((read.value - c.uncertainty, read.value, c, left_open + other,
                           bool(other) or "frequency" in gaps))
     if not found:
-        return None, why
+        return None, _out_of_use(why)
     worst, eta, c, left_open, _ = min(found, key=lambda x: (x[4], x[0], x[1], x[2].label))
     if worst <= 0:
         return None, [f"{c.label} does not apply: it is as uncertain as it is large"]
@@ -367,7 +392,7 @@ def _curve_loss(case: Case, vin: float, load: float) -> tuple[Loss | None, list[
                        (f"efficiency {eta:.4g} % from {c.label}{read}", _TYPICAL,
                         *_frequency_note(case, c)))
     return replace(loss, lacks=tuple(
-        Lack(f"efficiency curve: {text}", elsewhere=True) for text in left_open)), why
+        Lack(f"efficiency curve: {text}", elsewhere=True) for text in left_open)), []
 
 
 def _not_as_listed(case: Case, c: Curve) -> list[str]:
@@ -420,7 +445,7 @@ def _estimate(case: Case, vin: float, load: float, why: list[str]) -> Loss:
         iq, more = _standing(case, abs(vin), [])
         return Loss("estimate", vin, load, tuple(iq), (*lacks, *more, Lack(
             "a controller with external FETs: their loss is not the part's, and its gate "
-            "drive loss needs their gate charge")), unknown=True)
+            "drive loss needs their gate charge")), unknown=True, partial=True)
     terms: list[Term] = []
     four = case.part_class == "power_module" or (case.part_class == "buck_boost"
                                                  and _signed(case, vin) > 0)
@@ -453,7 +478,7 @@ def _estimate(case: Case, vin: float, load: float, why: list[str]) -> Loss:
     lacks += [*more, Lack("gate drive, dead time, inductor ripple and the current that "
                           "rises with the loss itself")]
     return Loss("estimate", vin, load, (*terms, *iq), tuple(lacks), unknown=unknown,
-                notes=(_ESTIMATED,), larger=_more_than(
+                notes=(_ESTIMATED,), partial=True, larger=_more_than(
                     case, (*terms, *iq), high_side_rds_on="high-side FET",
                     low_side_rds_on="low-side FET", quiescent_current="supply current"))
 
@@ -474,17 +499,35 @@ def _switcher(case: Case, vin: float, load: float) -> Loss:
     return loss or _table_loss(case, vin, load) or _estimate(case, vin, load, why)
 
 
-def _mosfet(case: Case, _vin: float | None, load: float) -> Loss:
+def _switched(case: Case, vin: float, load: float) -> tuple[Term | None, Lack | None]:
+    """What a MOSFET loses by switching the supply at the load current at the stated
+    frequency (#818): half the product of the two over both edges of each cycle. It needs
+    how long an edge takes, which depends on the driver and which no listing gives. None of
+    it is certain: a synchronous rectifier switches at almost no voltage."""
+    if "frequency" not in case.point:
+        return None, None
+    needs = [*(["part_thermal.transition_time"] if case.chip.transition_s is None else []),
+             *(["operating_point.input_voltage"] if "supply" not in case.point else [])]
+    if needs:
+        return None, Lack(f"switching loss, which the stated frequency brings: give "
+                          f"{' and '.join(needs)}")
+    most = abs(vin) * load * case.chip.transition_s * case.span("frequency")[1]
+    return Term("switching loss", most, 0.0, most), None
+
+
+def _mosfet(case: Case, vin: float, load: float) -> Loss:
     if "gate drive" not in case.point:
         return Loss("computed", None, load, (), unknown=True, lacks=(
             Lack("on-resistance: state operating_point.gate_voltage"),))
     term, lacks = _resistance(case, "rds_on", "on-resistance", load * load)
-    notes = ("conduction only: a FET that switches also has switching loss",)
-    if "frequency" in case.point:
-        lacks.append(Lack("switching loss, which the stated frequency brings"))
-    terms = (term,) if term else ()
-    return Loss("computed", None, load, terms, tuple(lacks), notes, unknown=term is None,
-                larger=_more_than(case, terms, rds_on="on-resistance"))
+    switching, lack = _switched(case, vin, load)
+    notes = (_SWITCHED, _UNCOUNTED) if switching else (
+        "conduction only: a FET that switches also has switching loss",)
+    terms = tuple(t for t in (term, switching) if t)
+    return Loss("computed", vin if switching else None, load, terms,
+                (*lacks, *([lack] if lack else [])), notes, unknown=term is None,
+                larger=_more_than(case, terms, rds_on="on-resistance"),
+                partial=lack is not None, omits=_UNCOUNTED if switching else "")
 
 
 def _load_switch(case: Case, vin: float, load: float) -> Loss:

@@ -71,6 +71,8 @@ class Check:
     # it passes, and is marginal only as the value is not given at the operating
     # point (#590); false when the part is known to do worse there
     elsewhere: bool = False
+    # no constraint asks for it: the part does not cover the operating point (#816)
+    fit: bool = False
 
     def to_dict(self) -> dict:
         return {"field": self.field, "op": self.op, "required": self.required,

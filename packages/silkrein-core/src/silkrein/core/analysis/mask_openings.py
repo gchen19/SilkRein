@@ -105,6 +105,8 @@ class _Opening:
     copper: tuple[str, ...] = ()
     holes: list[list[tuple[float, float]]] = field(default_factory=list)
     bbox: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
+    #: the file's id of a graphic, or of a pad with no copper (#143)
+    uuid: str | None = None
 
     def __post_init__(self) -> None:
         pts = [p for r in self.rings for p in r] + [p for ln in self.lines for p in ln]
@@ -181,13 +183,14 @@ def _layer_names(node: list) -> list[str]:
     return out
 
 
-def _mask_sides(names: Iterable[str]) -> set[str]:
+def _mask_sides(names: Iterable[str], kind: str = "Mask") -> set[str]:
     """The mask layers a KiCad layer list opens (``*.Mask`` / ``F&B.Mask``)."""
     out: set[str] = set()
+    both = (f"F.{kind}", f"B.{kind}")
     for n in names:
-        if n in ("*.Mask", "F&B.Mask"):
-            out.update(("F.Mask", "B.Mask"))
-        elif n in ("F.Mask", "B.Mask"):
+        if n in (f"*.{kind}", f"F&B.{kind}"):
+            out.update(both)
+        elif n in both:
             out.add(n)
     return out
 
@@ -365,12 +368,17 @@ def _ring_area(ring: list[tuple[float, float]]) -> float:
 
 @dataclass
 class MaskOpenings:
-    """Every opening on ``F.Mask`` / ``B.Mask`` of one board."""
-    by_side: dict[str, list[_Opening]] = field(
-        default_factory=lambda: {"F.Mask": [], "B.Mask": []})
+    """Every opening on ``F.Mask`` / ``B.Mask`` of one board (``kind`` "Paste": the
+    stencil's, on ``F.Paste`` / ``B.Paste``)."""
+    by_side: dict[str, list[_Opening]] = field(default_factory=dict)
     not_read: dict[str, int] = field(default_factory=dict)
     approximated: dict[str, int] = field(default_factory=dict)
     _grid: dict = field(default_factory=dict, repr=False)
+    kind: str = "Mask"
+
+    def __post_init__(self) -> None:
+        for side in ("F", "B"):
+            self.by_side.setdefault(f"{side}.{self.kind}", [])
 
     def add(self, side: str, opening: _Opening | None) -> None:
         if opening is None:
@@ -404,6 +412,11 @@ class MaskOpenings:
         bucket[key] = bucket.get(key, 0) + 1
 
 
+def _uuid_of(node: list) -> str | None:
+    got = sexpr.value_of(node, "uuid", None) or sexpr.value_of(node, "tstamp", None)
+    return str(got) if got else None
+
+
 def _read_graphics(node: list, prefix: str, place, out: MaskOpenings) -> None:
     for child in node:
         if not isinstance(child, list):
@@ -412,20 +425,23 @@ def _read_graphics(node: list, prefix: str, place, out: MaskOpenings) -> None:
         if tag is None:
             continue
         if tag in _NOT_READ_TAGS:
-            for _side in _mask_sides(_layer_names(child)):
+            for _side in _mask_sides(_layer_names(child), out.kind):
                 out._count(out.not_read, tag)
             continue
         if not tag.startswith(prefix) or tag[len(prefix):] not in _SHAPES:
             continue
         names = _layer_names(child)
-        sides = _mask_sides(names)
+        sides = _mask_sides(names, out.kind)
         if not sides:
             continue
         # a shape drawn ON the mask layer is plotted as drawn; a copper shape
         # that also lists the mask layer is grown by its own margin
         margin = (_margin_of(child) or 0.0) if _copper_of(names) else 0.0
         for side in sides:
-            out.add(side, _graphic(child, tag[len(prefix):], margin, place))
+            opening = _graphic(child, tag[len(prefix):], margin, place)
+            if opening is not None:
+                opening.uuid = _uuid_of(child)
+            out.add(side, opening)
 
 
 def read_mask_openings(doc: list, name_to_id: dict[str, int] | None = None,
@@ -451,6 +467,18 @@ def read_mask_openings(doc: list, name_to_id: dict[str, int] | None = None,
     return out
 
 
+def read_paste_openings(doc: list, name_to_id: dict[str, int] | None = None) -> MaskOpenings:
+    """The stencil openings of a parsed ``.kicad_pcb``, read as the mask's are: pads and
+    graphics on ``F.Paste`` / ``B.Paste``. They say WHERE paste is printed. A pad's paste
+    margin and ratio are not applied, so they do not say how much (#859)."""
+    out = MaskOpenings(kind="Paste")
+    if name_to_id is None:
+        _, name_to_id = _net_tables(doc)
+    _read_graphics(doc, "gr_", lambda p: p, out)
+    _read_footprints(doc, name_to_id, 0.0, out)
+    return out
+
+
 def _read_footprints(doc: list, name_to_id: dict[str, int], board_margin: float,
                      out: MaskOpenings, *, offset_roundrect: bool = True) -> None:
     """Footprint graphics on a mask layer, and every pad aperture."""
@@ -469,12 +497,12 @@ def _read_footprints(doc: list, name_to_id: dict[str, int], board_margin: float,
             if not isinstance(pad, list) or sexpr.tag_of(pad) != "pad" or len(pad) < 4:
                 continue
             names = _layer_names(pad)
-            sides = _mask_sides(names)
+            sides = _mask_sides(names, out.kind)
             if not sides:
                 continue
             copper = _copper_of(names)
             pad_margin = _margin_of(pad)
-            margin = 0.0 if not copper else (
+            margin = 0.0 if not copper or out.kind != "Mask" else (
                 pad_margin if pad_margin is not None
                 else fp_margin if fp_margin is not None else board_margin)
             px, py, _ = _parse_at(pad)
@@ -484,6 +512,8 @@ def _read_footprints(doc: list, name_to_id: dict[str, int], board_margin: float,
                 custom = _custom_opening(rings, _custom_mask_margin(pad, margin),
                                          _extract_net_id(pad, name_to_id) if copper else None,
                                          copper)
+                if custom is not None and not copper:
+                    custom.uuid = _uuid_of(pad)
                 for side in sides:
                     out.add(side, custom)
                 continue
@@ -493,6 +523,8 @@ def _read_footprints(doc: list, name_to_id: dict[str, int], board_margin: float,
                 offset_roundrect=offset_roundrect)
             if approx:
                 out._count(out.approximated, f"pad_{sexpr._sym(pad[3])}")
+            if opening is not None and not copper:
+                opening.uuid = _uuid_of(pad)
             for side in sides:
                 out.add(side, opening)
 
@@ -503,7 +535,7 @@ def _read_tracks(doc: list, out: MaskOpenings) -> None:
         for seg in doc:
             if not isinstance(seg, list) or sexpr.tag_of(seg) != tag:
                 continue
-            sides = _mask_sides(_layer_names(seg))
+            sides = _mask_sides(_layer_names(seg), out.kind)
             a, b = _xy(sexpr.first(seg, "start")), _xy(sexpr.first(seg, "end"))
             if not sides or not a or not b:
                 continue
@@ -521,7 +553,7 @@ def _read_zones(doc: list, out: MaskOpenings) -> None:
     for zone in doc:
         if not isinstance(zone, list) or sexpr.tag_of(zone) != "zone":
             continue
-        sides = _mask_sides(_layer_names(zone))
+        sides = _mask_sides(_layer_names(zone), out.kind)
         if not sides or sexpr.first(zone, "keepout") is not None:
             continue
         filled: set[str] = set()

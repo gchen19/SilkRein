@@ -210,3 +210,51 @@ def _emit_edge_cuts_poly(points: list[tuple[float, float]]) -> str:
     )
 
 
+_STROKE = f"\t\t(stroke (width {_EDGE_CUTS_WIDTH_MM}) (type solid))\n"
+
+
+def _emit_edge_cuts_edge(edge) -> str:
+    """One side of an outline with arcs: a ``gr_arc``, or a ``gr_line``."""
+    tag = "gr_line" if edge.mid is None else "gr_arc"
+    pts = [("start", edge.start), *([] if edge.mid is None else [("mid", edge.mid)]),
+           ("end", edge.end)]
+    where = [(key, f"{x:.4f}", f"{y:.4f}") for key, (x, y) in pts]
+    uuid = _deterministic_uuid(f"edge-cuts-{tag}/" + "/".join(f"{x}:{y}" for _k, x, y in where))
+    return (f"\t({tag}\n"
+            + "".join(f"\t\t({key} {x} {y})\n" for key, x, y in where)
+            + _STROKE
+            + f'\t\t(layer "Edge.Cuts")\n\t\t(uuid "{uuid}")\n\t)')
+
+
+def _emit_edge_cuts_circle(at: tuple[float, float], diameter_mm: float) -> str:
+    x, y, r = *at, diameter_mm / 2.0
+    uuid = _deterministic_uuid(f"edge-cuts-circle/{x:.4f}:{y:.4f}/{diameter_mm:.4f}")
+    return (f"\t(gr_circle\n\t\t(center {x:.4f} {y:.4f})\n\t\t(end {x + r:.4f} {y:.4f})\n"
+            + _STROKE
+            + f'\t\t(fill no)\n\t\t(layer "Edge.Cuts")\n\t\t(uuid "{uuid}")\n\t)')
+
+
+def _emit_cutout(cutout) -> list[str]:
+    """The ``Edge.Cuts`` graphics of one ``board.cutouts`` entry."""
+    if cutout.circle is not None:
+        return [_emit_edge_cuts_circle(*cutout.circle)]
+    if all(e.mid is None for e in cutout.edges):
+        return [_emit_edge_cuts_poly([e.start for e in cutout.edges])]
+    return [_emit_edge_cuts_edge(e) for e in cutout.edges]
+
+
+def emit_board_edges(board, polygon, bbox, margin_mm: float) -> list[str]:
+    """Everything a board draws on ``Edge.Cuts``: the outline as its lines and arcs,
+    its polygon, or the rectangle ``bbox`` + ``margin_mm``, then the cutouts."""
+    edges = getattr(board, "outline_edges", None)
+    if edges:
+        out = [_emit_edge_cuts_edge(e) for e in edges]
+    elif polygon is not None:
+        out = [_emit_edge_cuts_poly(polygon)]
+    elif bbox is not None:
+        out = [_emit_edge_cuts_rect(bbox, margin_mm)]
+    else:
+        out = []
+    for cutout in getattr(board, "cutouts", None) or ():
+        out += _emit_cutout(cutout)
+    return out

@@ -61,26 +61,6 @@ runs:
         python -m venv .venv
         .venv/bin/pip install -q -e ".[dev,extract,lcsc,gerber]" pypdf pytest-xdist
 
-    - name: Provision vendor symbol libraries
-      # Fixtures (bq25622, tps25810, tps56a37, tps61235, ltm4644, ...) cite
-      # vendor symbols that live under tests/datasets, not in KiCad's stock
-      # tree. symbol_lib also searches ~/.local/share/kicad_mcp/symbols, so
-      # copy them there, upgraded to the current format. The ltm4644 export
-      # names its symbol by the orderable part `LTM4644EY#PBF`; the fixtures
-      # cite `LTM4644`.
-      shell: bash
-      working-directory: kicad_mcp
-      run: |
-        set -euo pipefail
-        dest="$HOME/.local/share/kicad_mcp/symbols"
-        mkdir -p "$dest"
-        find tests/datasets -name '*.kicad_sym' -exec cp -f {} "$dest/" \;
-        for f in "$dest"/*.kicad_sym; do kicad-cli sym upgrade --force "$f" >/dev/null 2>&1 || true; done
-        if [ -f "$dest/LTM4644.kicad_sym" ]; then
-          sed -i.bak 's/LTM4644EY#PBF/LTM4644/g' "$dest/LTM4644.kicad_sym" && rm -f "$dest/LTM4644.kicad_sym.bak"
-        fi
-        echo "Provisioned vendor symbols:"; ls -1 "$dest"
-
     - name: Provision Freerouting (pinned jar, SHA-256 checked)
       if: inputs.freerouting == 'true'
       shell: bash

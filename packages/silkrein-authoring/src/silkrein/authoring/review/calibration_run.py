@@ -1,7 +1,7 @@
 """Run the self-review over the planted-defect calibration set (SR-3179).
 
-    python -m kicad_mcp.review.calibration_run --out-dir runs/cal --dry-run
-    python -m kicad_mcp.review.calibration_run --out-dir runs/cal --max-usd 10
+    python -m silkrein.authoring.review.calibration_run --out-dir runs/cal --dry-run
+    python -m silkrein.authoring.review.calibration_run --out-dir runs/cal --max-usd 10
 
 Steps, in order, and where each one stops:
 
@@ -57,6 +57,7 @@ from silkrein.authoring.review.reviewer import (
     prepare_review,
     self_review,
 )
+from silkrein.core.module_command import python_m
 
 EXIT_OK, EXIT_FAILED, EXIT_OVER_CAP = 0, 1, 2
 
@@ -302,7 +303,7 @@ def run(
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
-        prog="kicad_mcp.review.calibration_run",
+        prog=python_m("silkrein.authoring.review.calibration_run"),
         description="Self-review recall / false-positive calibration.",
     )
     ap.add_argument("--out-dir", required=True, help="where the set, projects and reports go")

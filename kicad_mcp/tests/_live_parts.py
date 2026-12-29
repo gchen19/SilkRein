@@ -165,8 +165,11 @@ def truth_extraction(part: str, lands: list[Land] | None = None) -> FootprintExt
     if len(ep_lands) == 1:
         ep = ep_lands[0]
         connects = (truth.get("exposed_pad_connection") or {}).get("must_connect_to")
+        printed = truth["land_pattern"]["exposed_pad"]
+        opening = [printed.get("mask_w"), printed.get("mask_h")]
         exposed = ExposedPad(
             size_mm=[ep.w, ep.h], position_mm=[ep.x, ep.y],
+            mask_opening_mm=opening if all(opening) else None,
             number=ep.number, net_hint=connects,
         )
     elif ep_lands:

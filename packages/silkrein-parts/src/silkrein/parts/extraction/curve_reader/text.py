@@ -46,10 +46,13 @@ def _overlap(a: Text, b: Text) -> float:
     return min(a.y1, b.y1) - max(a.y0, b.y0)
 
 
-def lines_of(words: Iterable[Text], gap: float = 1.0) -> list[Text]:
+def lines_of(words: Iterable[Text], gap: float = 1.0,
+             starts: Iterable[Text] = ()) -> list[Text]:
     """Words joined into runs of text, each a :class:`Text` over all of it. Words
     further apart than ``gap`` line heights stay apart, and a subscript joins the word
-    it hangs on without a space (``V`` + ``IN``)."""
+    it hangs on without a space (``V`` + ``IN``). Each of ``starts`` begins a run of its own
+    where more than a space is before it."""
+    first = {w.box for w in starts}
     runs: list[list[Text]] = []
     for w in sorted(words, key=lambda w: (w.x0, w.y0)):
         near = []
@@ -58,7 +61,8 @@ def lines_of(words: Iterable[Text], gap: float = 1.0) -> list[Text]:
             space = w.x0 - last.x1
             if (-0.8 <= space <= gap * tall.height
                     and _overlap(w, tall) >= 0.5 * min(w.height, tall.height)
-                    and abs(w.cy - tall.cy) < 0.5 * tall.height):
+                    and abs(w.cy - tall.cy) < 0.5 * tall.height
+                    and not (w.box in first and space > 0.5 * tall.height)):
                 near.append((abs(w.cy - tall.cy), space, run))
         if near:
             min(near, key=lambda n: n[:2])[2].append(w)
@@ -189,7 +193,18 @@ _QUANTITIES = (
     ("freq", "Hz", r"frequency"),
     ("temperature", "degC", (r"(?:ambient |junction |free-air )?temperature"
                              r"(?: ?,? ?t ?_?[aj])?|t ?_?[aj]"
-                             r"|t ?_?[aj] ?-? ?(?:ambient |junction )?temperature")),
+                             r"|t ?_?[aj] ?-? ?(?:ambient |junction )?temperature"
+                             r"|(?:t ?_?c ?-? ?)?case temperature")),
+    # a MOSFET's and a linear regulator's (#823)
+    ("vgs", "V", r"(?:v ?_?gs ?-? ?)?gate[ -]to[ -]source voltage|v ?_?gs"),
+    ("rds_on", "ohm", (r"(?:r ?_?ds ?_?\(?on\)? ?-? ?)?(?:drain[ -]to[ -]source )?on[ -]?"
+                       r"(?:state )?resistance|r ?_?ds ?_?\(?on\)?")),
+    ("gate_threshold_voltage", "V", (r"(?:v ?_?gs ?_?\(?th\)? ?-? ?)?(?:gate )?threshold voltage"
+                                     r"|v ?_?gs ?_?\(?th\)?")),
+    ("dropout_voltage", "V", (r"dropout(?: voltage)?(?: ?,? ?v ?_?do)?"
+                              r"|v ?_?do(?: ?-? ?dropout voltage)?")),
+    ("psrr_db", "dB", (r"power[ -]supply (?:ripple )?rejection(?: ratio)?(?: ?,? ?\(?psrr\)?)?"
+                       r"|psrr")),
 )
 
 

@@ -690,7 +690,8 @@ def faithful_lethal_wire_counts(sch_path: Path | str, *, spec=None) -> dict:
     promotion changes the lex tuple, not what this enumerates. Returns
     ``{wire_through_body, wire_on_body, cross, total, items}``; degrades to zeros on a
     parse/score failure (report-only, never raises — the caller decides whether to
-    gate)."""
+    gate) and then carries ``unread``, the error of each half that did not run, so the
+    zeros do not read as a clean sheet."""
     # Lazy scorer import keeps this module's top-level deps purely geometric.
     from ...sch.boundary_score import (
         ViolationKind as _VK,
@@ -702,14 +703,16 @@ def faithful_lethal_wire_counts(sch_path: Path | str, *, spec=None) -> dict:
     )
     wtb = won = cross = 0
     items: list = []
+    unread: list[str] = []
     try:
         sc = score_schematic(sch_path, spec=spec, detect_net_merge=True,
                              detect_overlay_short=True,
                              # SR-1534-SR-1536 emit frame pinned, see _ship_frame_lex_cost
                              # (+ SR-1559's text eclipse)
                              detect_ink_overlaps=False, detect_text_eclipse=False)
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
         sc = None
+        unread.append(f"{type(exc).__name__}: {exc}")
     if sc is not None:
         wtb, cross = wire_body_counts(sc)
         for v in wire_body_violations(sc):
@@ -719,8 +722,9 @@ def faithful_lethal_wire_counts(sch_path: Path | str, *, spec=None) -> dict:
                           "description": v.description, "location": v.location})
     try:
         rep = detect_wire_hygiene(sch_path)
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
         rep = None
+        unread.append(f"{type(exc).__name__}: {exc}")
     if rep is not None and rep.wire_on_body:
         won = rep.wire_on_body
         for loc in rep.on_body_locs:
@@ -729,4 +733,5 @@ def faithful_lethal_wire_counts(sch_path: Path | str, *, spec=None) -> dict:
                                           f"edge {loc.get('run_mm')}mm"),
                           "location": loc.get("a")})
     return {"wire_through_body": wtb, "wire_on_body": won, "cross": cross,
-            "total": wtb + won + cross, "items": items}
+            "total": wtb + won + cross, "items": items,
+            **({"unread": unread} if unread else {})}

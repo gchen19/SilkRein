@@ -39,11 +39,12 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from silkrein.analysis.traceability import design_inputs, model
+from silkrein.core.check_waivers import RECORDS_SUFFIX, records_home
 from silkrein.core.constraints import CONSTRAINTS_SUFFIX
 
 ENTRY_SCHEMA = "kicad_mcp.design_record/1"
 CHANGE_SCHEMA = "kicad_mcp.design_change/1"
-DIR_SUFFIX = ".kicad_mcp.records"
+DIR_SUFFIX = RECORDS_SUFFIX
 
 INTENT = "intent"
 RESULT = "result"
@@ -84,6 +85,7 @@ KNOWN: dict[str, Known] = {
     "design_review": Known(RESULT, None),
     "antenna_verdict": Known(RESULT, ".antenna_verdict.json"),
     "fab_package": Known(RESULT, None),
+    "pin_map": Known(RESULT, None),        # pin_map.<format>, one per exported format
 }
 _HASHES = frozenset({"bytes", "canonical_json", "grading_settings", "fab_profile"})
 _NAME = re.compile(r"[a-z][a-z0-9_]*(\.[A-Za-z0-9_.-]+)?")
@@ -92,7 +94,7 @@ _SLOT = re.compile(r"[A-Za-z0-9_-]+")
 
 def known(record: str) -> Known:
     """What ``record`` is. ``lock.<sheet>`` is a ``lock``, ``custom_rules.<board>`` a
-    ``custom_rules``; a name not in :data:`KNOWN`
+    ``custom_rules``, ``pin_map.<format>`` a ``pin_map``; a name not in :data:`KNOWN`
     is an intent file hashed by its bytes."""
     return KNOWN.get(record.partition(".")[0], Known(INTENT, None))
 
@@ -145,14 +147,7 @@ class Project:
 def project_of(path: Path | str) -> Project:
     """The project ``path`` (``.kicad_pro`` / ``.kicad_sch`` / ``.kicad_pcb``) belongs to.
     A routed copy with no index of its own belongs to the project it was routed from."""
-    from silkrein.core.schematic import origin_schematic
-    p = Path(path)
-    own = Project(p.parent, p.stem)
-    if own.index.is_dir() or p.suffix not in (".kicad_pro", ".kicad_pcb"):
-        return own
-    sch = origin_schematic(p)
-    origin = Project(Path(sch).parent, Path(sch).stem) if sch else own
-    return origin if origin.index.is_dir() else own
+    return Project(*records_home(path))
 
 
 # --- hashes -------------------------------------------------------------------
@@ -162,9 +157,12 @@ def spec_sha256(spec: Any) -> str:
 
 
 def fab_profile_sha256(key: str) -> str:
-    """Hash of the catalog's data for ``key``; ``ValueError`` when it is not in it."""
+    """Hash of the catalog's data for ``key``; ``ValueError`` when it is not in it.
+    Where and when a figure was read is left out: reading a page again and finding
+    the same value changes no board."""
     from silkrein.core.authoring.board_spec import list_fab_profiles
-    return model.sha256_json(list_fab_profiles(key))
+    return model.sha256_json([{k: v for k, v in row.items() if k != "figures"}
+                              for row in list_fab_profiles(key)])
 
 
 def _file_sha256(path: Path, hash_of: str) -> str | None:
@@ -356,14 +354,25 @@ def _change_row(new: dict, was: dict | None) -> dict | None:
     return row if changed else None
 
 
+def _gone(new: dict) -> bool:
+    """``new`` says the record's file is there no longer: a tool removed it. (A result
+    may be kept nowhere, and a fab profile is in no file.)"""
+    return (new["kind"] == INTENT and new["hash_of"] == "bytes"
+            and new["path"] is None and new["sha256"] is None)
+
+
 def record_run(project: Project, entries: list[dict], before: dict[str, dict],
                tool: str) -> dict:
     """What a wired tool calls when it has written its records: update their entries,
-    and append one change when an intent record is not what the index said."""
-    updated = [e["record"] for e in entries if put_entry(project, e)]
+    and append one change when an intent record is not what the index said. A record whose
+    file the tool removed (an entry with no path and no hash) leaves the index."""
+    updated = [e["record"] for e in entries if not _gone(e) and put_entry(project, e)]
     rows = [row for e in entries if e["kind"] == INTENT
             if (row := _change_row(e, before.get(e["record"])))]
     change = add_change(project, tool=tool, request=None, records=rows) if rows else None
+    for name in (e["record"] for e in entries if _gone(e)):
+        (project.index / f"{name}.json").unlink(missing_ok=True)
+        updated.append(name)
     return {"recorded": True, "index": str(project.root), "updated": updated,
             "change": change}
 

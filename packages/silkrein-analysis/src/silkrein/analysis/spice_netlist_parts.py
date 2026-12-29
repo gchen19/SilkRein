@@ -6,20 +6,24 @@ name nobody defines. ngspice then stops on it ("Unable to find definition of
 model") and says so on STDERR, while the run's exit code is just 1. A pin
 header is the common case: every board has one, and none has a model.
 
-Two things live here:
+Three things live here:
 
 * :func:`exclude_unsimulatable` — drops the placeholder line of a part whose
   role has nothing to simulate (a connector, a test point, a mounting hole, a
   fiducial), the same as ``Sim.Enable = 0`` would, and lists each one. A
   placeholder of any OTHER part (an IC with no model) is kept: leaving it out
   would simulate a different circuit, so the run fails and names it.
+* :func:`with_spec_names` — gives a net that the sheet draws as a bare wire its name of the
+  spec back, so that it can be probed.
 * :func:`diagnose_failure` — the ``errors`` of a failed ngspice run, read from
   both streams, with each refused deck line mapped back to its part. It never
   returns an empty list.
 """
 from __future__ import annotations
 
+import json
 import re
+from pathlib import Path
 
 #: ``R1 __R1`` — KiCad's line for a symbol with no SPICE model.
 _PLACEHOLDER = re.compile(r"^\s*(\S+)\s+__(\S+)\s*$")
@@ -48,6 +52,23 @@ _DEVICE_LIBS = ("Device", "Transistor_", "Simulation_SPICE", "Amplifier_",
                 "Diode", "Regulator_")
 
 _ERR_LINE = re.compile(r"Error on line (\d+)", re.IGNORECASE)
+
+
+def with_spec_names(netlist: str, sch_path: Path) -> str:
+    """The deck with the spec's names of the nets the sheet carries no label for (#366).
+
+    KiCad names such a net after a pin, ``Net-(C1-Pad1)``, and writes ``Net-_C1-Pad1_`` into
+    the deck. ``build_project`` keeps the pairs in ``<name>.kicad_mcp.board.json``. A name that
+    SPICE cannot take, or that the deck uses already, is left as KiCad has it."""
+    try:
+        record = json.loads(sch_path.with_name(f"{sch_path.stem}.kicad_mcp.board.json").read_text())
+        pairs = dict(record["net_names"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return netlist
+    used = {t.lstrip("/").upper() for t in netlist.split()}
+    names = {re.sub(r"[()]", "_", kicad): spec for spec, kicad in pairs.items()
+             if re.fullmatch(r"[A-Za-z_]\w*", spec) and spec.upper() not in used}
+    return re.sub(r"(?<=\s)Net-_\S+", lambda m: names.get(m.group(), m.group()), netlist)
 
 
 def part_libraries(kicad_netlist: str) -> dict[str, tuple[str, str]]:

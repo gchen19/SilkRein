@@ -9,6 +9,9 @@ import math
 from typing import Optional
 
 import numpy as np
+from silkrein.authoring.authoring.filter_synth_gain import (
+    check_passband_gain,
+)
 from silkrein.authoring.authoring.filter_synth_verify import (
     _verify,
 )
@@ -345,9 +348,12 @@ def _check_opamp(stages: list, kind: str, family: str, req: dict,
 
     # 1. realized frequency response (finite GBW; also captures the
     #    GBW-limits-the-curve interaction the slew number alone misses)
-    ver = _verify(kind, family,
-                  lambda f: np.abs(_cascade_finite(stages, f, gbw, aol)[0]),
-                  req)
+    def realized(f: np.ndarray) -> np.ndarray:
+        return np.abs(_cascade_finite(stages, f, gbw, aol)[0])
+
+    ver = check_passband_gain(
+        _verify(kind, family, realized, req), realized, kind, req,
+        judge=kind != "bandpass" or req.get("gain") is not None)
     dev = _passband_deviation_db(stages, kind, req, gbw, aol)
     checks["response"] = {
         "meets_spec": ver["meets_spec"],

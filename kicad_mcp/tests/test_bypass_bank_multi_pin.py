@@ -122,7 +122,7 @@ def test_rail_shared_by_two_consumers_stays_excluded():
         (b.supply_net, b.consumer_ref, b.ic_pads) for b in on]
     # and the fixture's genuine single-pin banks are untouched
     assert {(b.supply_net, b.ic_pads) for b in on} == {
-        ("VIN_5V", ("3",)), ("VDD_1V8", ("1",))}
+        ("VIN_5V", ("3",)), ("VDD_1V8", ("2",))}  # MCP1700 SOT-23: 2 = OUT
 
 
 def test_synthetic_two_consumer_rail_vs_one_consumer_rail():

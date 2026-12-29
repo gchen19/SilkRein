@@ -99,7 +99,7 @@ def drawn_items(sch_path: Path | str) -> dict[str, dict] | None:
     file is missing or does not parse."""
     try:
         tree = sexpr.load(sch_path)
-    except (OSError, ValueError):
+    except Exception:        # the parser raises its own types on a cut-off file
         return None
     out: dict[str, dict] = {}
     for node in tree[1:] if isinstance(tree, list) else ():

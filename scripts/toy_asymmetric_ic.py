@@ -150,16 +150,18 @@ def _toy_spec(lib_symbols: dict[str, str]) -> dict:
                 ["U1", "15"],
                 ["C1", "2"], ["C2", "2"], ["C3", "2"],
                 ["C4", "2"], ["C5", "2"],
-                ["D1", "2"],
             ]},
             # I2C pullups — give U1 some neighbor-resistor pressure.
             {"name": "+3V3",
              "nodes": [["R1", "1"], ["R2", "1"], ["R3", "1"]]},
             {"name": "SCL", "nodes": [["U1", "13"], ["R1", "2"]]},
             {"name": "SDA", "nodes": [["U1", "12"], ["R2", "2"]]},
-            # LED driven by STAT (pin 10) through R3.
+            # STAT (pin 10) is open-drain: it sinks the LED current, so the
+            # LED sits between R3 and STAT (Device:LED pin 1 = K, 2 = A).
             {"name": "STAT_DRV",
-             "nodes": [["U1", "10"], ["R3", "2"], ["D1", "1"]]},
+             "nodes": [["U1", "10"], ["D1", "1"]]},
+            {"name": "LED_A",
+             "nodes": [["R3", "2"], ["D1", "2"]]},
         ],
     }
 

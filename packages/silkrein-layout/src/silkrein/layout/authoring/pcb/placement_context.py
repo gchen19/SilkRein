@@ -179,6 +179,16 @@ def _net_classes(circuit) -> tuple[dict, list, str]:
 
 
 def _outline_entry(board) -> dict:
+    """:func:`_outline_shape`, with ``cutouts`` ``[{name, polygon}]`` on a board that
+    has holes milled through it."""
+    entry = _outline_shape(board)
+    if board is not None and board.cutouts:
+        entry["cutouts"] = [{"name": c.name, "polygon": [[_r(x), _r(y)] for x, y in c.polygon]}
+                            for c in board.cutouts]
+    return entry
+
+
+def _outline_shape(board) -> dict:
     """The outline the spec fixes, as the build will draw it (SR-2042).
 
     ``board.outline_polygon`` wins over ``size_mm`` in the emitter, and
@@ -221,11 +231,13 @@ def _board_entry(circuit, *, pour_power_planes: bool, generate_stitching: bool) 
     if board is not None:
         rules = board_design_rules(board)
         dr = resolve_design_rules(board)
+        from silkrein.core.authoring.fab_capabilities import rule_floor
         profile = get_fab_profile(board.fab_profile)
         out["min"] = {
             "track": _r(rules["min_track_width"]), "clearance": _r(rules["min_clearance"]),
             "via": [_r(rules["min_via_diameter"]),
-                    _r(max(dr.min_via_drill_mm, dr.min_hole_mm, profile.min_hole_mm))],
+                    _r(rule_floor(profile, "min_via_drill_mm",
+                                  max(dr.min_via_drill_mm, dr.min_hole_mm)))],
             "annular": _r(rules["min_via_annular_width"]),
             "hole_to_hole": _r(rules["min_hole_to_hole"]),
             "hole_clearance": _r(rules["min_hole_clearance"]),

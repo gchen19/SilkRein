@@ -1189,7 +1189,7 @@
 	)
 	(symbol
 		(lib_id "Device:LED")
-		(at 146.0500 133.3500 270)
+		(at 146.0500 133.3500 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1199,11 +1199,11 @@
 		(uuid "b3abd3b9-eb33-5238-81fe-a2ed555753cd")
 		(property "Reference" "D1"
 			(at 139.7000 133.3500 90)
-			(effects (font (size 1.27 1.27)) (justify right))
+			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Value" "PGOOD"
 			(at 142.2400 133.3500 90)
-			(effects (font (size 1.27 1.27)) (justify right))
+			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "kicad_mcp:D_0603"
 			(at 146.0500 133.3500 0)

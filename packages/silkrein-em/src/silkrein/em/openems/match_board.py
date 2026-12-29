@@ -387,6 +387,20 @@ def _set_property(block: str, name: str, value: str) -> str:
     return block[:prop[0]] + sexpr.escape(value) + block[prop[1]:]
 
 
+def _with_property(block: str, name: str, value: str) -> str:
+    """``name`` set to ``value``; a footprint without the field gets it, hidden, after
+    its last one."""
+    if name in _properties(block):
+        return _set_property(block, name, value)
+    a, b = [span for span in _children(block) if block.startswith("(property", span[0])][-1]
+    gap = re.search(r"\s*\Z", block[:a])[0]
+    layer = re.search(r'\(layer\s+"([FB])\.', block[:a])
+    node = (f'(property "{sexpr.escape(name)}" "{sexpr.escape(value)}" (at 0 0 0) '
+            f'(layer "{layer[1] if layer else "F"}.Fab") (hide yes) '
+            "(effects (font (size 1 1) (thickness 0.15))))")
+    return f"{block[:b]}{gap}{node}{block[b:]}"
+
+
 def _set_dnp(block: str, dnp: bool) -> str:
     spans = _children(block)
     attr = next(((a, b) for a, b in spans if re.match(r"\(attr[\s)]", block[a:b])), None)
@@ -432,10 +446,13 @@ def _edited(block: str, part: Part, text: str) -> str:
     return block
 
 
-def write_values(text: str, values: dict[str, tuple[Part, str]]) -> tuple[str, list[dict]]:
+def write_values(text: str, values: dict[str, tuple[Part, str]],
+                 orders: dict[str, dict[str, str]] | None = None) -> tuple[str, list[dict]]:
     """The board's text with each ``ref → (part, value text)`` in place, and
     one ``{ref, value: [old, new], dnp: [old, new], stale_order_fields}`` per
-    part. ``ValueError`` for a reference that is missing or not unique."""
+    part. ``orders`` is ``ref → {field: text}``, the order numbers to write with it
+    (``order_fields: {field: [old, new]}`` in the change). ``ValueError`` for a
+    reference that is missing or not unique."""
     spans = _footprint_spans(text)
     changes, edits = [], []
     for ref, (part, label) in values.items():
@@ -451,12 +468,20 @@ def write_values(text: str, values: dict[str, tuple[Part, str]]) -> tuple[str, l
             raise ValueError(msg)
         new = _edited(old, part, label)
         was = props["Value"][2]
-        stale = {n: p[2] for n, p in props.items() if _ORDER_FIELDS.search(n) and p[2]}
+        order = (orders or {}).get(ref, {})
+        for name, number in order.items():
+            new = _with_property(new, name, number)
+        stale = {n: p[2] for n, p in props.items()
+                 if _ORDER_FIELDS.search(n) and p[2] and n not in order
+                 and p[2] not in order.values()}
+        moved = {n: [props[n][2] if n in props else None, v] for n, v in order.items()}
+        reordered = was != label or any(a != b for a, b in moved.values())
         old_dnp = _set_dnp(old, True) == old
         edits.append((a, b, new))
         changes.append({"ref": ref, "value": [was, label],
                         "dnp": [old_dnp, part.kind == "DNP"],
-                        "stale_order_fields": stale if part.kind != "DNP" and was != label
+                        **({"order_fields": moved} if moved else {}),
+                        "stale_order_fields": stale if part.kind != "DNP" and reordered
                         else {}})
     for a, b, new in sorted(edits, reverse=True):
         text = text[:a] + new + text[b:]

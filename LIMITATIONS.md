@@ -73,8 +73,10 @@ is brittle, and what to revisit.
     regulator board's output), wrong answer if you wanted a per-consumer
     breakdown. It costs one extra zero-current solve to rank the pads.
   * Zero load pads, zero matched nets, and a load with no current stated are
-    all **errors**, never empty-sink reports — an empty sink list makes
-    `all_within_budget` vacuously true.
+    all **errors**, never empty-sink reports. An explicit empty sink list
+    (`load=`, `currents=`) has nothing to judge: `all_within_budget` is `null`
+    and `not_checked` says why, as for a rail whose voltage neither the caller,
+    the spec nor its name gives (#845).
 - ~~**No copper pour / zone handling.**~~ **DONE (7b-planes).** Pours are
   parsed (`_parse_zones`) and meshed into the conductor graph as a square
   resistor grid (each edge = sheet resistance `ρ/t`); pads/tracks/vias on the
@@ -128,6 +130,16 @@ is brittle, and what to revisit.
   would lower it and is not modelled.
   A track **arc** is read as its chord (shorter than the arc, and placed on the
   pour by where the chord runs).
+  **One net per solve: the ground return is not in the drop (#860).** Every report
+  says so in `not_included`. `load["return_net"]` on `analyze_pdn` solves the return
+  with the same currents and judges the budget on the loop. It takes each part's
+  largest pad on that net (an upper bound for a part with several) and leaves out
+  what other rails send through the same ground. `analyze_all_power_rails` and the
+  `design_review` row cannot solve it yet.
+- **`check_ampacity` never passes a pour (#860).** Under `loads` it grades the
+  hardest-worked straight cut across each pour island (between two mesh lines,
+  along x and y) and fails one over the budget. A neck between two mesh lines or at
+  an angle to them reads wider than it is, so no hot cut is `null`, not `true`.
   `analyze_ac_pdn`'s plane capacitance reads the same fills, and since #273
   only where the rail's copper faces return copper: each rail-pour layer is
   paired with the return pours above and below it, `A` is the overlap of the
@@ -143,7 +155,7 @@ is brittle, and what to revisit.
   their height no longer moves with `points_per_decade` (it was good to about
   ±15 % on a sharp peak), and every reported peak is a point of the returned
   curve. With no `return_net` / `return_nets` every ground-named net (the power
-  tree's `classify_net`: GND, AGND, PGND …, not VSS) counts, **as one node**:
+  tree's `classify_net`: GND, AGND, PGND, VSS, 0V …) counts, **as one node**:
   the impedance between split grounds is not modelled. `vrm_model: "default"`
   marks the generic 2 mΩ + 2 nH regulator; no part data carries an output
   impedance, so pass `vrm=`. Mounting loops come only from `cap_geometry`; the
@@ -343,9 +355,14 @@ is brittle, and what to revisit.
   finite-volume network over the real layer stack, gated against an analytic
   flux-tube eigenfunction solution (< 0.05 %). **Ranking-grade (±25 %)** per
   SR-592's own "ship ranking before prediction" guidance — the *ordering* of via
-  arrays is the trustworthy output, not absolute θJA. Caveats: copper coverage
-  comes from zone *outlines* not filled polygons (so θJA is optimistic, and the
-  result warns which layers saturated); isoflux source ⇒ mean pad temperature;
+  arrays is the trustworthy output, not absolute θJA. Caveats: a part is
+  credited only with the copper on its own nets, ring by ring around it, as
+  filled (#706; a pour with no fill in the file is read from its outline, with a
+  warning). Copper of another net under the part does take some of its heat, so
+  such a part reads warm; copper is spread evenly within a ring, so a pour on
+  one side only reads cool; a part whose nets have about no copper within 10 mm
+  is `not_assessed`, not a number; plated holes that belong to the footprint's
+  own thermal pad are not counted as thermal vias; isoflux source ⇒ mean pad temperature;
   natural convection assumes a vertical plate. Absolute junction temperature
   still needs per-part θJC — supply it via `dissipation`, or the tool states
   plainly that it returned a *pad* temperature.
@@ -838,6 +855,19 @@ is brittle, and what to revisit.
   feature the fundamental shows as depends on the feed tap (SR-1056 measured a
   dip with no crossing from one tap and a crossing with no dip from another),
   and in a lossless model Prad = Pacc so radiated power cannot pick a mode.
+  ⚠ **It grades one laminate, by default the one the board file declares** (#717),
+  which is often not the one a fab builds: `stackup=<fab profile>` grades the
+  published one, and `corners=True` the ends of its thickness tolerance. No fab
+  in the catalog publishes a permittivity tolerance, so without the caller's
+  figure the corners vary the thickness alone; copper etch and mask thickness
+  are not varied, and the 2-layer JLCPCB core is derived, not published. A
+  failing corner is a warning, not a refusal (#893), and so is one that was not run or
+  whose run gave no verdict: `passed` is the nominal laminate's, so read
+  `corners.passed` before calling a PASS a pass over the tolerance. A spec with
+  `board.enforce_antenna_corners` turns both into a refusal (#968). Solved on
+  two boards (`design/antenna_gate_corners_717_2026-12-25.md`): the thin corner took
+  one from -17.35 to -10.83 dB. Neither solved corner failed, so that path is tested
+  on made-up sweeps only, and no permittivity corner has been solved.
   The tolerance grades the nearest candidate of ANY kind (`nearest_feature`);
   the `resonance` reported beside it is the sweep's genuine |S11| dip (−6 dB
   or deeper, 3 dB clear on both sides, #359) when there is one, so a wide
@@ -899,7 +929,17 @@ is brittle, and what to revisit.
   its ends; tables and dimensions on copper are neither drawn nor counted.
   **A PASS is for the whole band (#636).** A sweep that stops short of `band_hz` is
   refused, before the solve when the window (0.55–1.45 × f0 by default) cannot hold
-  it. The match a board carries is read from each part's Value and its DNP
+  it. With `also_bands` (#924) one wider window holds every band. On one 2.4 + 5 GHz
+  board it put the 5 GHz resonance where a solve of that band alone did (5.408 GHz) and
+  read its worst |S11| 0.5 dB higher (-7.19 against -7.74 dB), as the loss model would.
+  **A via is drawn 10 % wide of its size (#945)** where one mesh line crosses it, so that
+  the lines on its faces count: as a single line it had the inductance of a wire a quarter
+  as thick, and a grounded 5 GHz strip read 4 to 8 % low (a single-band inverted-F moved
+  0.13 %: `design/dual_band_antenna_924.md`). ⚠ A via whose pad is under 1.25 x
+  its barrel, and any through-hole pad's barrel, keeps the single line at this cell; such a
+  via is named in the gate's `warnings` and at the fab check (a pad's barrel is not).
+  A verdict recorded before stays current there, with a warning that says so.
+  The match a board carries is read from each part's Value and its DNP
   attribute, not from the emitter's hidden properties; a part number falls back to them
   with a warning. A Value that cannot be read, or a part whose pads' nets do not put it
   where its tags say, refuses with `refused_on: "rig"`, and the bare sweep stays usable
@@ -961,7 +1001,7 @@ is brittle, and what to revisit.
   to `warnings` as prose, and the `.kicad_dru` clearance written from the
   extrapolating model regardless — a router constraint sized by a model that
   was never validated at that geometry, which is precisely the silently-wrong
-  output class. `_emit_routing_dru` now branches on it: a **non-`ipc`** model
+  output class. `_routing_dru_blocks` now branches on it: a **non-`ipc`** model
   out of envelope falls back to `"ipc"` (pessimistic by design, and the only
   model with no envelope to leave), names the geometry + the violated bound +
   the discarded number in the rule rationale, and surfaces the structured
@@ -1181,6 +1221,13 @@ is brittle, and what to revisit.
   from the copper whatever the nets are called, and fails a pair that is not
   coupled. Its Zdiff is the coupled part's at the median gap; the fan-outs are
   measured, not modelled. The limits are rules of thumb, not a standard's.
+- **An impedance verdict needs a poured plane, and covers every width (#861).**
+  `analyze_impedance` and the RF feed rule grade each (layer, width) with a run over
+  2 mm; shorter runs (4 mm of them in all) pass as pad escapes. A net with no pour on
+  the layer(s) its model takes as the plane reads `within_tolerance: None`. Any other
+  net's pour counts as that plane; ground drawn as tracks, pads or graphics does not,
+  and an inner trace needs a pour on both sides. A `coplanar_gaps` net needs the
+  plane below it too: the model is the grounded line's.
 - **`autoroute` does not couple pairs (#687).** Every engine routes the legs as
   ordinary nets; `uncoupled_pairs` + a warning name them. Run `route_diff_pairs`
   first with the class's `gap_mm` / `track_width_mm` (its own defaults read the
@@ -1189,9 +1236,14 @@ is brittle, and what to revisit.
 - **Reference-plane continuity is a post-route check, not a DRC rule (Phase 16 C).**
   KiCad has no native "trace over a continuous plane" constraint, so
   `pdn.analyze_reference_plane_continuity(pcb, signal_nets, reference_nets=("GND",))`
-  is a grader: it samples each signal trace and flags points with no reference
-  pour on a physically adjacent layer (off the pour edge / across a split / on a
-  layer with no adjacent plane). Run it on the *routed* board (like
+  is a grader: it cuts each signal trace exactly at the edges of the reference
+  pours on the physically adjacent layers (#862; it sampled every 0.5 mm before, so
+  a 0.3 mm split read as whole) and lists each gap over 0.01 mm: off the pour edge,
+  across a split, on a layer with no adjacent plane, and the clearance hole of a
+  via. `find_reference_plane_crossings`, the design review's row, reports splits
+  between pours and other nets' pours beside foreign tracks, and leaves the
+  clearance holes out. ⚠ A row of via holes that merge into one slot is reported
+  only where it parts the plane. Run it on the *routed* board (like
   `analyze_length_match`); it doesn't gate the router.
   ~~Coverage is an upper bound (outline, not fill)~~ → **fixed for filled boards
   (issue SR-712, `design/openems_712_filled_polygon_2026-08-01.md`)**: coverage is
@@ -1381,7 +1433,21 @@ is brittle, and what to revisit.
   removes the sign assumption, not the vertices-only one. (5) *One scalar
   per call* (`measure`), and `cutoff_hz` / `*_at` are interpolated on the
   swept grid — a coarse `points_per_decade` shows up as measurement error.
-  (6) Values are read by the schematic convention (`1M` is one megohm,
+  (6) *What stayed fixed is named, and withholds a pass (#700)*:
+  `not_varied` lists every simulated device that kept one value, with the
+  reason, and `held_in_path` those that can move the measured node. With one
+  there, limits that hold give `pass: null` + `pass_varied_only: true`, not
+  `pass: true`, and a Monte Carlo is `partial: true`; a failed limit stays
+  `pass: false`. That includes the supply: a divider's `V1` counts until it
+  has a `reference` error term or is declared exact with
+  `tolerances={"V1": 0}`. A source passed in `sources` cannot take an error
+  term; write it in the netlist to vary it. The path is topology, not a
+  sensitivity: DC-conducting parts from the measured node outward, every pin
+  of an IC, stopping at a rail that voltage sources tie to ground (`ac` and
+  `tran` also go through C; `ac` does not count sources). So it can name a
+  part that only loads the node, and an op-amp's supply. Over temperature the
+  combined `pass` is now `false` when any temperature fails, also beside an
+  undecided one. (7) Values are read by the schematic convention (`1M` is one megohm,
   SR-2615 — this line used to say milliohm, the ngspice reading); the netlist
   is respelled to match on load and a nominal-vs-rewritten check still
   refuses the run when the two readings differ.
@@ -1836,6 +1902,18 @@ is brittle, and what to revisit.
   `dsn_si.rewrite_board_keepouts` re-emits the region minus a corridor per
   invited net. Enforcement is unchanged — the `.kicad_dru` `insideArea` rule
   still bars every other net from the whole region.
+- **A keep-out with `allow_nets` has an open zone on disk** (#897, measured on
+  KiCad 10.0.9). KiCad 10.0.4 and later hold a zone's own `not_allowed` flags
+  against every net, and no rule lifts them off a track (a `(severity ignore)`
+  rule excuses a via only). So a build sets the track / via / pad flags its
+  `.kicad_dru` rule covers to `allowed`; the rule alone bars the other nets.
+  Three things follow. The board needs its `.kicad_dru` beside it: without it
+  nothing bars the other nets. `autoroute`, KRT and the external routers are given
+  the zone shut (`core/keepout_zone_flags.py`), so only Freerouting, through its
+  corridor, can take the allowed net in, and that corridor is open to any net
+  (DRC reports one that uses it). A router started from KiCad itself sees no track
+  keep-out. An area named `A` or `B` stays shut: `insideArea('A')` means the item
+  under test in KiCad's rule language, so its rule never fires.
 - **Freerouting 2.2.4 cannot re-route a board that already carries routing**
   (SR-1724 / SR-307, measured 2026-09-27 on `solar_charger`). While inserting a new
   connection, `BasicBoard.normalize_traces` → `PolylineTrace.combine` →
@@ -2063,6 +2141,53 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
 ---
 
+### Router dials, `explain_route` and `patch_route` (#143)
+
+`router_backends` lists the dials each router honours; `route_with_intent` takes them
+in the intent (`objective`, `dials`) and `dials_used` says what was sent and what the
+router reported back.
+
+- **`confirmed: null` means no read-back, not a failure.** GridLess never prints its via
+  cost, and Freerouting reports its settings only from 2.6 on and not through its API.
+- **The probe is KRT's word.** `explain_route` decides an open net without a pour by
+  asking KRT to close it on the finished board. It says what KRT can do there now. It is
+  not proof of why another router stopped, and no DRC grades the probe.
+- **`full_channel` is shared.** When several nets are open, one probe serves them all: a
+  net it opens instead cannot be laid at the door of one of them.
+- **New errors are matched one by one** (item pairs), with the input's pours filled. A
+  starved thermal that moves from one pad to another is a new error here. The router
+  bench counts per kind and sees none, so its numbers can be lower.
+- **KiCad's solder-mask bridges are not repeatable where the opening is drawn.** Of the nets
+  that meet in one drawn mask opening it reports some, and which ones, and how many, changes
+  from run to run on an unchanged board (KiCad 10.0.9). `explain_route` and `patch_route` take
+  from KiCad only that the opening has a bridge, and read from the two boards which nets the
+  route brought there: tracks and vias within the board's `pad_to_mask_clearance` of it, of a
+  net that had no copper there. A net whose pour outline covers the opening on that side counts
+  as there before, unless KiCad saw no bridge at it on the input and every net the route
+  brought is such a one. Everything else that compares two DRC reports, the router bench too, can see
+  a bridge come or go.
+- **`pad_spokes` adds a joint, or nothing.** KiCad counts any track of the net that runs from
+  the pad into the pour as a spoke, also one that lies on a spoke already there: its error
+  would go and the copper would be the same. So a track must cross the gap where nothing of the
+  net is, over its full width, and hold the class clearance. It is as wide as the net class, at
+  most the pad's narrower side, or else the board's minimum: `joined` gives each width, and a
+  narrow one carries less than a spoke. In a crowded spot nothing fits and the pad stays in
+  `left`, with KiCad's error. The step runs only when the intent asks for it, and with engine
+  `best` only on the board that was picked: an arm whose only errors are starved pads can
+  already have lost to one with open nets, so name that engine to have the step on it.
+- **`patch_route` routes the original board again.** Nothing of the round before is
+  kept, so a round can be worse; `best` names the board to use.
+- **A hard keep-out binds Freerouting, not the KRT finish after it.** `intent_ignored`
+  says so whenever that finish ran; look at what it laid there.
+- **A net order switches KRT's plan of all nets off.** KRT 0.25.1+ plans all nets together
+  before it routes any, and the plan weighs no net order: with it on, a reversed order
+  laid the same copper (#980). So a run with a `net_order`, or class priorities, runs
+  without the plan (`KICAD_PLAN_TOGETHER=0`) and gets less out of KRT than one without.
+  How much was not measured. A soft-cost region or a corridor does not switch it off:
+  the plan prices them (#1023).
+- **A round compares only while the original board and its rules stand still.** An edit ends
+  the loop (`input_changed`). A project KiCad merely saved is not an edit.
+
 ### Hybrid router pipelines (SR-3389)
 
 Six two-stage engines (`autorouter/hybrid.py`): `trouting_then_krt`,
@@ -2138,9 +2263,12 @@ finishes around A's copper, locked. Measured on the 11-board bench in
 
 - **No spatial indexing.** `find_footprints(in_rect_mm=...)` and `describe_region` loop over all footprints and all tracks. Fine for solar_charger's 115 footprints + 1181 tracks (~30ms). Boards with thousands of parts would need an R-tree or grid index.
 - **`describe_region` tests copper, not clearance.** Tracks, arcs and vias are tested at their full width and zones by outline and fill (#249), but footprints still by bounding box, and pads are not listed on their own. An empty result means no copper in the rect, not that a part there would clear its neighbours.
+- **The board queries answer the same from a file and from KiCad, with these differences (#873).** Compared in KiCad 10.0.9 on solar_charger, KiCad's demo boards and two boards made of odd cases. With `pcb_path`: a dielectric in the stackup has its name, its material and the thickness of all its sublayers (KiCad's API calls it `undefined` and gives the first sublayer only); a board saved without a stackup has an empty one and a `stackup_note` (the API makes up a default one); `describe_net` lists a net's unfilled zones too (the API leaves them out); a footprint with nothing but texts has a 0.5 mm box, since text sizes need KiCad's fonts; a pad with a chamfered corner is boxed with the corner. A curve (Bezier) in the outline counts with its bulge (KiCad's Python client takes its two ends). An item the file gives no id (a teardrop zone) has `id: null`, and of pads that share one id KiCad renames all but one on opening. No mode says how many pieces of copper a net is in (#989); `list_unrouted_nets` names missing connections. A board saved by a KiCad older than 6.0 is refused.
+- **`describe_net`'s `metrics.track_length_mm` is copper, not a signal path (#873).** It adds up every track of the net, stubs and parallel branches included, and no via height. What a length match needs is the length tools' routed path.
 - **`diff_boards` does not compare everything, and says so (#250).** Footprints, pad nets, tracks, arcs, vias, zones (settings, outline, fill), the outline and other `gr_*` drawings are compared. `not_compared` lists what is not: footprint silkscreen / courtyard / fab drawings and 3D models, pad mask / paste / thermal overrides, pad shapes of a part that changed side, via padstacks and tenting, locks. A differing top-level item outside the sections is only named in `other_changed` (`setup` covers the stackup); a KiCad re-save writes its defaults out, so it names `setup` with nothing edited.
 - **`diff_boards` pairs footprints by uuid, then by reference.** A footprint deleted and re-added under another reference has a new uuid, so it is `removed` + `added`, not `renamed`.
 - **`diff_gerbers_vs_pcb` reads Excellon drill files only (#282).** Holes are paired with drill hits by position, size, plating and layer pair; gerber-format (X2) drill files are not read, so such a bundle fails as having no drill file. With gerbonara installed, an Excellon file with trailing zeros suppressed is refused by gerbonara (decimal, the KiCad default, is fine).
+- **What the layers draw is compared with a second kicad-cli plot (#858).** The panel's own gerbers, extra layers (`F.Fab`), the job file and the PDFs are not compared; `not_compared` says so. A silkscreen that prints a date or uses an outline font is `not_compared` when it differs, because another day or computer draws it differently. A package plotted by another KiCad version is compared by drawn area, which needs gerbonara. The plot uses the project beside the board: with zones refilled at plot time, changed rules read as changed copper.
 - **`autoroute` does not route a placement with a pad short, a clearance violation between pads of two nets, a drilled pad in another part's courtyard or a pad off the board (#380).** `placement_preflight="auto"` is the default: such a board comes back `ok: false`, `error: "illegal_placement"`, `stage: "placement_preflight"` with the findings, before any router is built (~0.2 s). Limits: (1) **a courtyard overlap or a part in a keep-out is reported and routed** — reference boards tuck courtyards on purpose; `"refuse"` stops on those too; (2) **the check is geometric only** — KiCad's DRC is not run, so a rule only the DRC knows is not seen here; (3) **only the `autoroute` tool has it** — the library `autoroute()` and the other routing tools (`cooperative_route`, `route_with_intent`, …) do not check; (4) **a board routed with a stack or a short on purpose needs `placement_preflight="warn"`** (or `"off"`); (5) an unreadable board is `checked: false` and is never refused here.
 - **A placement plan is `build_pcb`'s plan, and its verdict is the placer's (#370).** `plan_placement` alone does not see what `build_project` adds on top — layout-recipe anchors, recipe keep-outs, placer overrides — and on a recipe build every part of its plan is elsewhere than the board (7 of 7 on `max38641`); pass `build_project_options` (`plan_project_placement`, #381) and the plan is the board. A board built from a plan with `placement_plan=` has the planned poses and copper, but the reference-silk de-overlap pass runs only with the placer, so a `Reference` text can sit at its default offset (3 texts on that recipe board, none on the four guard boards). Its `collisions` are the pairs KiCad DRC would report (26 of 26 against `check_placement` on 48 agent boards), but `check_placement` on the emitted board is still the legality authority: the plan knows catalog and library footprints the way the placer does, not the board file's drawn graphics. Only a DECLARED `decouples` cap past 3 mm warns; an undeclared bypass cap is measured to the nearest IC pin on its rail and listed in `measured`, because at 3 mm that measure flagged every board of the corpus. `edge_connector` and `keep_together` check declared intent only and no corpus spec declares either. `autoroute`'s preflight is geometric (no KiCad DRC) and by default only reports: hand-laid reference boards overlap courtyards on purpose.
 
@@ -2150,8 +2278,9 @@ finishes around A's copper, locked. Measured on the 11-board bench in
 - **`nets_from="drawing"` (`extract_spec` / `extract_multi_sheet_spec`) is NOT exact on human-drawn projects**: 1 of 16 demos (11 hierarchical, 5 flat; KiCad 10.0.9's) matched KiCad's netlist, and 1,692 of their 3,534 nets. It was 0 of 16 and 1,053 nets until #571 read `(mirror …)` and joined a label anywhere along a wire. It reads no buses or bus entries; it joins two wires at their END points only, so a junction in the middle of a wire is not seen (KiCad splits the wire there when it saves); it walks the root's own sheets and no deeper; it joins sheets by net name, not through sheet pins; a sheet file drawn several times yields one set of references; a multi-unit part is one entry per placed unit with no `unit`. It round-trips sheets this project emitted, which is what it was written for. The tool returns `netlist_check` and a warning either way — read it.
 - **A legacy KiCad 5 `.sch` is refused**, not converted: kicad-cli 10 exports a netlist with zero components for one (SR-2296). Save it in KiCad 6+ first.
 - **`sheet` is one flat name.** A nested instance `/a/b/` becomes `a__b`: `build_project` writes one sheet file per name and does not nest, so a rebuilt project is one level deep whatever the original was. A sheet file drawn N times becomes N sheets.
+- **Parts on the root sheet come back as `sheet: null`, and a spec that mixes null and named sheets rebuilds FLAT (#767).** `build_project` takes its hierarchy path only when every part names a sheet; it does not draw parts on the root page beside the sheet boxes (`build_multi_sheet_project` refuses root-level parts). A spec with named sheets on some parts and none on others is drawn as one flat sheet, the names are ignored, and the result says so: a `sheets flattened` entry in `warnings` (schematic builds; a `schematic=False` build draws no sheet and does not warn). `schematic_to_spec` warns at the source when a read has that shape. To rebuild the hierarchy, give the root's parts a sheet name: they then land on a sub-sheet of that name, not on the root page. The `experiments/hier_corpus_157` specs have this shape as committed.
 - **Net names are KiCad's with the leading `/` dropped** (`/CH1/IN` → `CH1/IN`) unless that collides. A one-pin `unconnected-(…)` or `Net-(…)` net is dropped; a one-pin NAMED net is kept (an interface pin).
-- **`_lib_symbols` comes from the sheets' embedded libraries by text scan**, which reads the tab-indented format KiCad 8+ writes. A sheet saved by KiCad 6/7 yields none and its symbols are listed in `_meta.missing_symbols`. A symbol saved under a `lib_name` gets the id `<lib>:<lib_name>`; an id two sheets embed differently is listed in `_meta.symbol_conflicts` and the first copy is kept (3 on vme-wren).
+- **`_lib_symbols` comes from the sheets' embedded libraries by text scan**, which reads the tab-indented format KiCad 8+ writes. A sheet saved by KiCad 6/7 is first rewritten by `kicad-cli sch upgrade`, on a copy; without kicad-cli it yields none and its symbols are listed in `_meta.missing_symbols`. A symbol saved under a `lib_name` gets the id `<lib>:<lib_name>`; an id two sheets embed differently is listed in `_meta.symbol_conflicts` and the first copy is kept (3 on vme-wren).
 - **The spec is not a build.** Footprints are named, not carried: `build_project(schematic=False)` accepted 1 of the 11 corpus specs, the rest stopped at `FootprintResolutionError` on a project-local footprint library or a no-pad footprint (mounting hole, fiducial). No full schematic build of a corpus spec has been run.
 - **Inline results stop at 256 kB**; a larger spec needs `out_path` (jetson-agx-thor-baseboard is 1.6 MB with its symbols).
 
@@ -2202,10 +2331,11 @@ We adopted the direct-emit path. Much cleaner surface.
 ### Known Phase 4a limitations
 
 - **~~`invalid_outline` DRC warning on every emitted file~~ — FIXED.** `build_pcb(emit_outline=True)` (default on) emits a bounding-box `Edge.Cuts` rect with a 5 mm margin (overridable via `outline_margin_mm`; both are Python API only, the MCP tool refuses them). Computes pad corners in world coords including `rotation_deg`, picks min/max across all parts. Side effect: STEP / GLB export now works on spec-emitted boards, and the Phase 5 `export_fab_package` loop runs end-to-end.
-- **~~`lib_footprint_issues` DRC warning per footprint~~ — FIXED (for `build_project`).** The emitted `.kicad_pro` now sets `board.design_settings.rule_severities` to `"ignore"` for `lib_footprint_issues` + `silk_over_copper` (see `project_writer._IGNORED_DRC_RULES`). KiCad honors these when loading the project, so `kicad-cli pcb drc` returns an empty `violations` list on clean spec-emitted boards via `build_project`. Raw `build_pcb` without a matching `.kicad_pro` still produces the cosmetic warnings since KiCad synthesizes default severities when no project is present — pair it with `build_pro` when the warnings are unwanted.
+- **~~`lib_footprint_issues` DRC warning per footprint~~ — FIXED (for `build_project`).** The emitted `.kicad_pro` now sets `board.design_settings.rule_severities` to `"ignore"` for `lib_footprint_issues` + `silk_over_copper` (see `project_writer.IGNORED_DRC_RULES`). KiCad honors these when loading the project, so `kicad-cli pcb drc` returns an empty `violations` list on clean spec-emitted boards via `build_project`. Raw `build_pcb` without a matching `.kicad_pro` still produces the cosmetic warnings since KiCad synthesizes default severities when no project is present — pair it with `build_pro` when the warnings are unwanted.
 - **PCB emission is catalog-only, and an unregistered footprint is now a typed failure (SR-791).** Every pad-geometry consumer (`_compute_pad_bbox`, `_emit_footprint`, `footprint_geom`, `board_placer`) reads `FOOTPRINT_CATALOG[part.footprint]`; there is no path that emits pads for a footprint we never registered. Until SR-791 that surfaced as a bare `KeyError('RVC0020A')` from whichever subscript ran first — mid-emit, after the schematic had already been written — and `strict_footprints=False` did **not** protect it (that flag only relaxes `parse_spec`'s schematic-side check). Those subscripts now go through one choke point, `pcb_writer.catalog_entry(part)`, and `build_pcb` decides the policy up front: `strict_footprints=True` (default) raises `UnregisteredFootprintError` listing every offending `(ref, footprint)` plus how to register a land pattern (`Lib:Footprint` id / `fetch_footprint` / `generate_footprint_*` / `register_footprint`), before any file is written; `strict_footprints=False` drops those parts (and their net nodes) from the board, reports them in `result["skipped_parts"]` with one warning each, and completes. ⚠ A non-strict build therefore emits a board that is **missing parts** — read `skipped_parts`. The error subclasses both `ValueError` (what `parse_spec` strict mode always raised) and `KeyError` (what the subscripts raised, and what `board_score` catches to skip an unmeasurable part), so no pre-existing handler is orphaned.
 - **A sub-sheet's item UUIDs are scoped to its sheet; older sheets keep theirs until redrawn (#547).** Up to #547 two sub-sheets of one project repeated the UUIDs of their wires, power symbols and their pins, labels and no-connects, and KiCad's ERC reported a finding at the position of the other sheet's item. The last step of a sub-sheet's emission (`sch/sheet_item_uuids.py`) now derives each from the sheet file's UUID; a single-sheet project, the root sheet, and every placed part's symbol and pins (what a board's footprints link to) keep the UUIDs they had. Nothing is keyed by the ones that changed: the lock is keyed by reference, `drawn_edits` by geometry, the goldens replace UUIDs. A sheet on disk changes the next time it is drawn; one kept by `reuse_schematic=True` keeps the repeats. **KiCad also files `wire_dangling` and `unconnected_wire_endpoint` under `/` wherever the wire is** (10.0.9, unique UUIDs or not). `KiCadCli.erc` reads the sheet back from the item's UUID and moves the finding there (`reported_sheet` keeps KiCad's path, `core/erc_sheets.py`); the `.erc.json` on disk is KiCad's own and still says `/`. A finding whose UUID is on two sheets, such as a file drawn twice in the hierarchy, stays on `/`.
 - **Schematic reuse is exact, so it is narrow (SR-3275).** `build_project` keeps a sheet (`schematic_reuse.how: "kept"`) or rebuilds its recorded lever combo without selection (`"pinned"`) only when the key of everything the schematic stage reads is unchanged (`sch/sheet_reuse.py`; the record is `<sheet>.kicad_mcp.reuse.json`, a cache). What that leaves out, measured: (1) **`at_mm` and `rotation_deg` are in the key** — the schematic placer seeds from both, so moving or turning ONE footprint through those keys is a full search. What is left out of the key is the `board` block and the board pose `pcb_at_mm` / `pcb_rotation_deg` (nothing in the schematic package reads them): pose the board with those two keys, or pass `schematic=False`, to iterate on the board without redrawing. (2) **The process's hash seed is in the key**, because sch_gd's soft geometry is not proven seed-independent: a server started without `PYTHONHASHSEED` reuses for as long as it lives and searches once after a restart. (3) **Under `preserve_edits=True` the second identical build is `pinned`, not `kept`**: the lock the first build wrote gives the second one pins the first did not have; the third is kept. (4) A sheet a later stage rewrites after the bridge returns (SR-2282's package-pin renumbering) is never `kept`, only `pinned`. (5) Any edit to a `silkrein` source file changes the key, as does a different KiCad symbol library, a `KICAD*` / `SCH_GD*` / `SILKREIN_*` environment switch, a lever default or a selection limit. (6) A sheet above the size gate has no combo to pin: it is kept or rebuilt by its one pass. A direct `build_sch` call reads and writes no record.
+- **Captions are placed after the sheet is final, and the scores do not see it (#158).** `build_project(place_captions=True)`, the default, ends each sheet it drew with a pass that moves the visible Reference / Value texts of its parts and nothing else (`sch/caption_place.py`; wiring in `caption_stage.py`). What to know: (1) **Only `build_project` runs it.** `build_sch` and the `sch_gd` emit are unchanged, so the emit goldens are too, and `place_captions=False` gives those bytes. (2) **`lever_selection` was scored before the pass**, on the captions the emitter drew; the scans (`lethal_*`, `wire_across_flags`, `netlist_partition`) read the shipped file. Run `score_schematic` on the file for a number that includes the captions. (3) **It measures KiCad's own plots** (four `kicad-cli sch export svg` runs a sheet), so a sheet kicad-cli cannot plot, a sheet with an outline font, and a build with no kicad-cli ship as laid out, with `captions.applied: false` and a `reason`. (4) **A caption moved by hand is not kept by a build that emits the sheet again**, and `drawn_edits` does not name it. That is the same with the pass off: the lock holds part positions only. The places a `draw` entry's `captions: true` gave are superseded too. `reuse_schematic=True` leaves the file, captions included, alone. (5) **It cannot repair a layout.** Where the parts leave no room, the least bad place is taken and the part is named in `captions.unplaced`, with the number of things its captions touch and, when both captions stand nearer to another part, `nearer_to`. A reference is never put more than 3.5 mm from its part when that is nearer to another part, or more than 8 mm away at all: with a long value (some 28 characters and up on a dense sheet) the reference stays and the value goes to a place of its own, and where there is none it crosses something and is reported. The border and title block it keeps clear of are those of KiCad's default drawing sheet; a custom one is not read. Rail glyphs, net labels, notes and sheet symbols are obstacles and are never moved. (6) **The sheet cache is tied to the kicad-cli that measured.** After a KiCad update a sheet with placed captions is rebuilt from its recorded combo and placed again (`schematic_reuse.how: "pinned"`). (7) Under `build_budget_seconds` the search gives up a small share of its time to the pass; when nothing is left the pass is skipped (`reason: "no time left"`). A budget of 13 s or less keeps nothing back for it.
 - **Five tracked asset-tag boards predate SR-3506 and keep an un-flipped `BT1` (SR-3514).** `BT1` (`Battery:BatteryHolder_Keystone_3002_1x2032`) is the only back-side footprint on each of: `evals/fixtures/rf_layout_seed/project/tag_pcb_antenna.kicad_pcb` (the `rf_layout_rules` seed), `experiments/asset_tag_ble_2026-07-25/boards/tag_pcb_antenna/tag_pcb_antenna.kicad_pcb` (its source — `make_seed.py` copies it verbatim), `experiments/asset_tag_ble_2026-07-25/boards/tag_int_antenna/tag_int_antenna.kicad_pcb`, and `evals/examples/rf_layout_rules/20260823_190956Z_sonnet_03ccb136/workdir/tag_pcb_antenna.kicad_pcb` and `tag_pcb_antenna.fenced.kicad_pcb`. Measured on `main` 9ebd0ab14 against pcbnew 10.0.0's own flip, on all five: pads 3 of 3 correct; 24 of 43 drawn shapes (10 `B.CrtYd`, 8 `B.Fab`, 6 `B.SilkS`) and three text anchors (`Reference`, `${REFERENCE}`, `Value`) are the y-mirror of what KiCad stores. The solder pattern is right; the coin-cell holder's courtyard, body outline and silkscreen are drawn on the wrong side of its pad row, so read the holder's position from its pads. The seed's one `lib_footprint_mismatch` DRC warning is this. Today's emitter writes `BT1` correctly. **Left as they are on purpose** (decision on SR-3514, 2026-12-11): a 53-line in-place correction of `BT1`'s block (sign of `y` only) exists and takes the seed's DRC from 5 violations to 4, but applying it moves `seed.tree_sha256` in `evals/scenarios/rf_layout_rules.json` and `baseline.drc.json`, puts `drc_max_violations: 5` in question, and makes earlier scorecards incomparable; the run's workdir boards are a record of what that run saw.
 - **Letter-numbered discretes on numbered footprints (SR-1922).** KiCad's generic `Device:Q_NMOS`/`Q_PMOS` number their pins `G`/`D`/`S` and `Device:Q_NPN`/`Q_PNP` `B`/`C`/`E`; `SOT-23` numbers its pads `1`/`2`/`3`. Until SR-1922 the board bound a node to a pad of the same name, so such a part shipped with every pad on net 0 and `ok: True` (33 nodes in 8 spec files of the test corpus). `build_pcb` now binds each node's symbol pin to a pad (`pcb/pin_pad_map.py`): the part's `pin_map` (`{"G": "1", "S": "2", "D": "3"}`) first, then — on a 3-pad SOT-23 / SOT-323 / SOT-416 / SC-70 / SC-75 only — the JEDEC transistor pinout `G=1 S=2 D=3` / `B=1 E=2 C=3`, **warned per part** because it is an assumption about the part. A node neither resolves stays off the board, but is warned per part and listed under `result["pin_pad_map"]["unresolved"]`; it does not refuse (several fixtures still carry nodes their footprint lacks). Since SR-2282 `build_project` numbers the SCHEMATIC the same way (`sch/package_pin_numbers.py`, from the same rule): the part is pointed at a `lib_symbols` copy named like KiCad's old package-numbered symbols (`Device:Q_NMOS_GSD`, `Device:Q_NPN_BEC`; `<name>_<pin><pad>_…` when the pads are not 1..n) whose pin NUMBERS are the pads and whose pin names, geometry and drawing are unchanged, so `--schematic-parity` is clean and *Update PCB from Schematic* keeps the nets (`result["package_pin_numbers"]` lists what was renumbered). ⚠ The copy's name is not in KiCad's 10.x `Device` library, so *Update Symbols from Library* cannot refresh it (the `lib_symbol_issues` lookup warning is already ignored in every emitted project), and a sheet REUSED from disk (`reuse_schematic`) is never rewritten — one written before SR-2282 keeps its letters. `build_sch` alone (no board) still emits the letters.
 - **Footprint catalog extended (Phase 4a polish).** Originally 4 passive sizes (0402/0603/0805/1206). Now also covers SOIC-8/14/16, TSSOP-20/28, and QFN-16/20/32/48 (with exposed pad). Pad geometry computed inline from IPC-7351 density-B params mirroring `footprints/generators.py`. `build_pcb` accepts multi-pin specs cleanly; `build_project` still needs `symbol="..."` on the PartSpec for non-passive parts (`DEFAULT_SYMBOL_FOR_FOOTPRINT` only maps the four passive families — a reasonable default for a multi-pin IC doesn't exist).
@@ -2215,9 +2345,10 @@ We adopted the direct-emit path. Much cleaner surface.
 - **A no-lead package's pads decide between two rows and four sides (#463, #573).** An extracted DFN, or any QFN-family name, is built with every listed pad where, and as large as, it was read; an off-centre exposed pad, pads of different sizes, rows of unequal distance, an odd pin count and 3 + 2 + 3 + 2 pins are all built so. Before, a DFN-8 came out with two pads on each of four sides. A quarter-turned drawing is turned to KiCad's pose, with a warning; a mirrored one is not mirrored back, and only gets a warning. A DFN or SON with pads on four sides gets a warning too (KiCad has one real one, a 1 x 1 mm DFN-6, among 175). A lead that stands off its row is named, but a whole row that is off centre is not. Which body side lies across the rows is worked out from the pads and affects `F.Fab` and the courtyard only.
 - **A back-side part is stored the way KiCad's flip stores it (SR-3506).** KiCad does not mirror a `B.Cu` footprint when it reads one — a pad is at `footprint_at + R(-rot)·(x, y)` on either side — so what puts a land pattern on the back is the flip, which is in the file: every footprint-local `y` negated, pad and text angles negated, side layers swapped. Until SR-3506 a `"layer": "B.Cu"` part was written with the front-side offsets, i.e. the pattern seen through the board: pads 1, 2, 3 … clockwise from the mount side, the mirror image of the package (KiCad's own `lib_footprint_mismatch` flagged every back-side library part; DRC errors and the netlist comparison saw nothing). The convention now, in `silkrein/parts/authoring/pcb/back_side.py`: a back-side part's `rotation_deg` is the angle the file stores, and its local geometry is the front-side footprint with `y` negated — what KiCad's default left-right flip makes of the front-side footprint at `180 - rotation_deg`. **`catalog_entry(part)` returns a back-side part's entry in that frame; a `FOOTPRINT_CATALOG[...]` subscript is always the front-side footprint**, so anything that places a part's pads goes through `catalog_entry(part)` or `footprint_geom`. Measured against KiCad 10's `FOOTPRINT::Flip` on 604 stock library footprints and the 32 catalog families, at five rotations: pads and graphics identical. What is left: (1) a library footprint's **keep-out zones and KiCad 10 `point` items** are copied in footprint-local coordinates on either side, where a board file stores them in board coordinates (they land at the board origin; not new, SR-3506 only moves their layers); (2) the **designators of a catalog-emitted footprint** (Reference / Value) keep the emitter's own offsets and are not mirrored — only a library footprint's own texts follow the flip, and their angle can differ from KiCad's by the 180° KiCad folds upright text through; (3) a part the **placer moves to the back after packing it** (`side="opposite"`, `relocate_backside`, the enclosure head-room flip) is a back-side part in the placer too (SR-3513, `pcb/back_side_settle.py`). An `opposite` companion and a relocated part are known before anything is packed, so they go through the whole cascade as `B.Cu` parts — placed exactly as a part the spec puts on the back. The enclosure flip needs the final XY: there the part takes the back-side pose that fills the packed envelope exactly (`footprint_geom.back_pose_in_place` — for a chip passive the packed pose itself) and is scored as it is emitted. Before SR-3513 all three were packed, guarded and scored with front-side pads and mirrored afterwards: 1.9 mm off on a SOT-23-6, 3.81 mm on a SOIC-8, the reported HPWL up to 3.4 mm from the emitted board's, and a chiral `opposite` companion turned to face its pin ended with another pad facing it. `BoardPlacement.back_posed_refs` names those parts; read their pads at `placement.positions` through `back_side_settle.parts_as_placed`. Since SR-3519 the enclosure flip is **decided before the board is packed** (`pcb/enclosure_side_first.py`): when a pass flips a part whose pads the flip moves, `place_board` runs the cascade again with every part that pass flipped on the back from the start (`backside_relocate_refs`), so the board equals the one a spec declaring them on `B.Cu` gets — a cap seated 2.0 mm from pin 1 of a SOIC-8 was 5.8 mm from it once the IC was flipped in place (a `relative_anchor_violation`) and is 1.995 mm from it again. A board with no flip, or where only chip passives flip, takes one pass and is unchanged, unless a flipped part lands on a back-side part (#634): then it runs again too. A part decided once stays on the back in later passes even if the re-pack moves it clear of the height zone that flipped it (un-flipping can oscillate; the back has the head room); a pass that flips a further chiral part decides it, with whatever else it flipped, and runs again, at most `MAX_RERUNS` (3) re-runs, after which the last board is returned with that part turned in place and `report["enclosure"]["side_first"]["settled"]` false. Costs: a flipped board takes 2-4 cascade passes (0.23 -> 0.57 s on the SR-3513 fixture with refine), and a warning a stage raises is raised by every pass. The opt-in `loop_orient_trial` / `cluster_rotation` searches read each trial through `parts_as_placed` since SR-3519. Which companions to re-seat rather than re-packing the whole board, weighed against board area and PDN / EM impact, is SR-3602; (4) the recipe binder reads the IC's edges in the stored frame (SR-3513), so on a back-side IC a QFN's N and S rows are where the file has them. A `side_hint` is a board-frame octant: one transcribed from a datasheet figure (drawn from the mount side) names the opposite row on a back-side IC at rotation 0, and is dropped with the "points away from the pin's package edge" warning rather than kept unreachable.
 - **~~Pad shapes don't rotate with the footprint (multi-pin parts at 90°/270°)~~ — FIXED (Phase 16 A1).** The emitter wrote each pad as `(at px py)` with **no angle**, on the assumption that the outer footprint `(at fx fy frot)` rotates everything. That is true for pad *positions* but **not** pad *shapes*: KiCad orients a pad's rectangle from the pad's own angle, so an angle-less pad stays axis-aligned even when the footprint is rotated. For a coarse-symmetry passive (0402/0603) it's invisible — the pads are far apart — but a fine-pitch multi-pin part (SOIC/TSSOP/QFN) at **90° or 270°** had its 1.27 mm-pitch row of 1.55 mm-long pads collapse onto each other → 12 `clearance` (actual 0.000 mm) + `solder_mask_bridge` DRC **errors** per SOIC-8 (0°/180° were fine because the long axis stays on the same world axis). The earlier "renders correctly" verification was misleading — the *plot* path rotates pad shapes for display, but DRC's pad-polygon generation does not. **Fix:** `_emit_pad` now writes `(at px py angle)` with `angle = footprint_rotation mod 360`, mirroring real KiCad-saved boards (a -90° footprint stores its pads at angle 270 with the local offset left un-rotated — verified against `solar_charger.kicad_pcb`). The angle is omitted at 0° so every unrotated footprint stays byte-identical. Now DRC-clean at 0/45/90/180/270/-90°. NB: the pad *offset* is still left un-rotated (KiCad transforms it) — only the angle is added; pre-rotating the offset would double-transform. This also closes a latent hole in the placer's refine `rotate` move, which freely rotates ICs to 90°/270°. *Genuinely* per-pad differing angles (one beveled QFN corner) remain unsupported — not a practical limitation.
-- **Fab stackup catalog: what is and is not published (SR-2553).** `analysis/data/fab_stackups.json` holds the fabs' own tables as retrieved 2026-11-09 (JLCPCB `jlcpcb.com/impedance` + capabilities page; OSH Park's 2/4/6-layer service pages). The solder mask each fab publishes (SR-3120: JLCPCB's two thicknesses and dk 3.8; OSH Park's one thickness and the 1 MHz dk of the datasheet it links) was read from the same pages on 2026-12-01 and is its own section below. Blind spots, all visible in the data rather than papered over: (1) **JLCPCB publishes no loss tangent and no frequency for its dielectric constants** — entries emit the repo's generic FR4 `0.02`, listed under `assumed` on the build result and in `list_fab_profiles`; (2) only the **1.6 mm / 1 oz outer / 0.5 oz inner** JLC tables are transcribed — the other thicknesses and copper weights are rendered by script on that page and were not retrieved, so `inner_copper_weight_oz=1.0` on a JLC profile re-weights the 0.5 oz table (the build result says `modified_by: ["copper_weight_oz"]` and `catalog_match: nearest`) instead of switching to JLC's 1 oz table, whose prepreg heights differ; (3) JLCPCB has **no per-layer table for 2-layer boards** — the 1.53 mm core is derived from 1.6 mm minus copper; (4) OSH Park's 4-layer core row has no dk and its 6-layer centre core has neither dk nor df (assumed from the same pages, flagged); (5) a gap with **two prepreg plies** (JLC06161H-2116) is merged into one dielectric with the series dielectric constant, because the board model has one dielectric per copper gap; (6) `jlcpcb_hdi_6layer`, `pcbway_hdi_multilayer`, `jlcpcb_multilayer` and `generic_2layer` have **no catalog entry** and still emit the generic 0.1 mm-prepreg table — `stackup.source` reads `generic` and `validate_against_fab` reports `no_catalog` (SR-2556). (7) **`jlcpcb_4layer` defaults to JLC04161H-3313, and JLCPCB builds JLC04161H-7628 when an order names no stackup** — the build result carries `stackup.order_note` saying to select the -3313, and since SR-2555 `export_fab_package` carries it into the bundle (`manifest.json` `stackup`, `STACKUP_ORDER_NOTE.txt`, a `stackup:` warning). **The name is not stored in the project**: the bundle reads it back by comparing the board file's `(stackup)` with the catalog, so a board whose layers equal no published entry (the generic table, a hand-made board, anything `controlled_impedance` back-solved) is reported `determined: false` with the nearest entry — never as that entry — and with no `fab_profile` argument the fab itself is inferred from the match (a generic 2-layer board reads as `JLC-2L-1.6`). The note's impedance figures are the repo's closed-form model, not the fab's calculator; the -7628 is `board.fab_stackup: "JLC04161H-7628"`, and making it the default moves the hot-loop gates (plane depth 0.1 → 0.21 mm), which is SR-2567. A stackup comparison is on copper/dielectric heights (0.5 µm) and dielectric constant (0.005); loss tangent is not compared. The controlled-impedance back-solve still moves dielectric heights off the catalog entry (`modified_by: ["controlled_impedance"]`, a `stackup` warning) — `board.impedance_solve: "width"` (SR-2555) holds the published stackup and solves each single-ended width instead. Its limits: bare copper (no solder mask, which takes 0.3-2.8 ohm off a 50 ohm outer line), reference layers assumed solid and adjacent, one width per net (solved for the target's layer only), and a cross-section outside the models' validated range (`analysis.line_models.LIMITS`: a cavity beyond 20:1, dielectric constants more than 1.2:1 apart across it, w/h outside 0.03..40) is refused as `outside_model_range`. Since SR-3037 every reader (`analyze_impedance`, the coupons, the order note, the differential width solve, the height back-solve's read-back) uses the same models as this solve — Hammerstad-Jensen on the outer layers, a 2-D boundary-element stripline at the trace's real offset on the inner ones — so the record's `analysis_z0_ohm` equals `achieved_z0_ohm` and every catalog inner layer is solved (they were all refused before). Against an independent 2-D finite-difference solver the readers are within 1.1 % on every catalog layer for 0.09-0.5 mm traces (Z0; the bare outer-layer `eps_eff` / delay is Hammerstad-Jensen's thick-strip form since SR-3164, within 0.9 % — it was the thin-conductor form, 1.3-8.1 % high, so outer-layer `delay_ps` dropped 0.4-3.3 % at 50 ohm); before, they read up to +174 % (centred stripline on JLC04161H-1080 In2) and -91 % (IPC-2141A microstrip, 0.5 mm on 0.076 mm prepreg). The inner-layer trace is taken to sit in the dielectric toward the TOP of the board (right for In1 of a 4-layer, where that is the prepreg; on the mirrored layer the copper is really embedded in the prepreg below it — a second-order effect on a 4.1/4.6 pair).
+- **Fab stackup catalog: what is and is not published (SR-2553).** `analysis/data/fab_stackups.json` holds the fabs' own tables as retrieved 2026-11-09 (JLCPCB `jlcpcb.com/impedance` + capabilities page, read again on 2026-12-24 and unchanged; OSH Park's 2/4/6-layer service pages). The solder mask each fab publishes (SR-3120: JLCPCB's two thicknesses and dk 3.8; OSH Park's one thickness and the 1 MHz dk of the datasheet it links) was read from the same pages on 2026-12-01 and is its own section below. Blind spots, all visible in the data rather than papered over: (1) **JLCPCB publishes no loss tangent and no frequency for its dielectric constants** — entries emit the repo's generic FR4 `0.02`, listed under `assumed` on the build result and in `list_fab_profiles`; (2) only the **1.6 mm / 1 oz outer / 0.5 oz inner** JLC tables are transcribed — the other thicknesses and copper weights are rendered by script on that page and were not retrieved, so `inner_copper_weight_oz=1.0` on a JLC profile re-weights the 0.5 oz table (the build result says `modified_by: ["copper_weight_oz"]` and `catalog_match: nearest`) instead of switching to JLC's 1 oz table, whose prepreg heights differ; (3) JLCPCB has **no per-layer table for 2-layer boards** — the 1.53 mm core is derived from 1.6 mm minus copper; (4) OSH Park's 4-layer core row has no dk and its 6-layer centre core has neither dk nor df (assumed from the same pages, flagged); (5) a gap with **two prepreg plies** (JLC06161H-2116) is merged into one dielectric with the series dielectric constant, because the board model has one dielectric per copper gap; (6) `jlcpcb_hdi_6layer`, `pcbway_hdi_multilayer`, `jlcpcb_multilayer` and `generic_2layer` have **no catalog entry** and still emit the generic 0.1 mm-prepreg table — `stackup.source` reads `generic` and `validate_against_fab` reports `no_catalog` (SR-2556). (7) **`jlcpcb_4layer` defaults to JLC04161H-3313, and JLCPCB builds JLC04161H-7628 when an order names no stackup** — the build result carries `stackup.order_note` saying to select the -3313, and since SR-2555 `export_fab_package` carries it into the bundle (`manifest.json` `stackup`, `STACKUP_ORDER_NOTE.txt`, a `stackup:` warning). **The name is not stored in the project**: the bundle reads it back by comparing the board file's `(stackup)` with the catalog, so a board whose layers equal no published entry (the generic table, a hand-made board, anything `controlled_impedance` back-solved) is reported `determined: false` with the nearest entry — never as that entry — and with no `fab_profile` argument the fab itself is inferred from the match (a generic 2-layer board reads as `JLC-2L-1.6`). The note's impedance figures are the repo's closed-form model, not the fab's calculator; the -7628 is `board.fab_stackup: "JLC04161H-7628"`, and making it the default moves the hot-loop gates (plane depth 0.1 → 0.21 mm), which is SR-2567. A stackup comparison is on copper/dielectric heights (0.5 µm) and dielectric constant (0.005); loss tangent is not compared. **The default controlled-impedance solve changed at #831**: it holds the published stackup and solves each target's trace width, so a target's `width_mm` is not used (the build says which width it chose instead). `board.impedance_solve: "height"` is the default from before: it moves dielectric heights off the catalog entry, and only under the target's own layer, so a 4-layer board gets one thick and one thin outer prepreg (`modified_by: ["controlled_impedance"]`, `custom_stackup`, `asymmetry`, two build warnings, and an `order_note` that says not to order the entry, #704). The width solve's (SR-2555) limits: bare copper (no solder mask, which takes 0.3-2.8 ohm off a 50 ohm outer line), reference layers assumed solid and adjacent, one width per net (solved for the target's layer only), and a cross-section outside the models' validated range (`analysis.line_models.LIMITS`: a cavity beyond 20:1, dielectric constants more than 1.2:1 apart across it, w/h outside 0.03..40) is refused as `outside_model_range`. Since SR-3037 every reader (`analyze_impedance`, the coupons, the order note, the differential width solve, the height back-solve's read-back) uses the same models as this solve — Hammerstad-Jensen on the outer layers, a 2-D boundary-element stripline at the trace's real offset on the inner ones — so the record's `analysis_z0_ohm` equals `achieved_z0_ohm` and every catalog inner layer is solved (they were all refused before). Against an independent 2-D finite-difference solver the readers are within 1.1 % on every catalog layer for 0.09-0.5 mm traces (Z0; the bare outer-layer `eps_eff` / delay is Hammerstad-Jensen's thick-strip form since SR-3164, within 0.9 % — it was the thin-conductor form, 1.3-8.1 % high, so outer-layer `delay_ps` dropped 0.4-3.3 % at 50 ohm); before, they read up to +174 % (centred stripline on JLC04161H-1080 In2) and -91 % (IPC-2141A microstrip, 0.5 mm on 0.076 mm prepreg). The inner-layer trace is taken to sit in the dielectric toward the TOP of the board (right for In1 of a 4-layer, where that is the prepreg; on the mirrored layer the copper is really embedded in the prepreg below it — a second-order effect on a 4.1/4.6 pair).
 - **`recommend_stackup` ranks, it does not decide, and it is only as wide as the catalog (SR-3112).** Candidates are the published entries of the fab behind `fab_profile`: a profile with none (`generic_2layer`, `jlcpcb_multilayer`, the HDI profiles — SR-2556) is refused, not guessed at. Blind spots: (1) **differential targets are solved per candidate since SR-2555** (`checks.impedance.differential_targets[]`; `not_evaluated` is kept and empty), but only the pair's cross-section is checked: `recommend_stackup` does not derive net classes, so it cannot say that the build will skip a `pair` whose nets are not classified as a differential class, and each target costs a candidate one pair width solve (about 2 s on a loaded box, SR-3148; candidates that share an outer layer share it); (2) **an inner-layer target on a 4-layer catalog entry is solved since SR-3037** (the stripline model now takes the 5:1 to 17:1 cavities; before, every one was refused `outside_model_range` and a 4-layer candidate could rank below a 6-layer one for a reason that was the model's) — what can still fail there is the width floor, e.g. 50 ohm on JLC04161H-1080 In1 needs 0.100 mm against a 0.127 mm floor; (3) **the escape check is `report_bga_escape`'s estimate** with its blind spots (through vias only), run on the spec with nothing placed; (4) **copper does not discriminate**: every transcribed entry is 1 oz outer / 0.5 oz inner, so the current check is reported, never ranked; (5) **the cost delta is the offline analytical model**, per layer count, and needs a board size the spec often does not have (`board_size_mm=`); a via-in-pad escape's extra process is named in the reason and not added to the price; (6) the plane assignment is `assign_planes`' (GND on In1, the dominant rail on In2), reported and not ranked. **The unset-`layers` warning** fires for an area array the built 2-layer board cannot escape that the same fab's higher layer count can, and for an impedance target on an inner layer — not for a board that is merely crowded on 2 layers. **The decision record** is two `text_variables` in the `.kicad_pro` (`KICAD_MCP_STACKUP_SOURCE`, `KICAD_MCP_STACKUP`), written only when the spec chose the stackup, so a default build's project file is unchanged; a project with no record is read from its layers (a profile default ⇒ `default`, anything else ⇒ `caller`, `source_recorded: false`), which cannot tell a caller who named the default from nobody choosing. The impedance table's `computed_z_ohm` is the order note's IPC-2141A reading, which differs from the width solve's model by 6-11 % on thin prepreg until SR-3037 lands.
-- **`recommend_stackup` refuses a solved width that is too wide to use: `above_practical_width` (#164).** The width solve has a floor and no ceiling, so 50 ohm on the 1.6 mm 2-layer stackup solved to 2.8 mm and the candidate read `met`. Each solved single-ended target now carries `width_ceiling_mm` / `width_ceiling_source`, and one wider than its ceiling is `feasible: false` with `required_width_mm` — a hard check not met, shaped like `below_width_floor`. The ceiling is the first of three the spec supports: (1) `widest_pad` — the widest land the net reaches, each land measured across its narrow side, from the spec's footprints (the narrowest land is in the reason but is not the bound: a 0.35 mm line necking into a 0.3 mm QFN land is ordinary routing); (2) `board_fraction` — 5 % of the board's short side, when no pad of the net resolves; (3) `default` — 1.5 mm, when the spec has no outline either. Blind spots: (a) it is a usability bound, not a physical one — a net that only reaches large lands (two pin headers, 1.7 mm) passes a 1.6 mm trace that may still not fit between its neighbours, and nothing here looks at pitch or at the room on the board; (b) **differential targets have no ceiling**; (c) the fraction and the default are stated constants (`WIDTH_CEILING_BOARD_FRACTION`, `WIDTH_CEILING_DEFAULT_MM`), not derived; (d) **only the recommender applies it** — `solve_impedance_widths` is unchanged, so the same solve called by a build with `impedance_solve: "width"` still returns 2.8 mm as `solved` on that 2-layer stackup.
+- **`recommend_stackup` refuses a solved width that is too wide to use: `above_practical_width` (#164).** The width solve has a floor and no ceiling, so 50 ohm on the 1.6 mm 2-layer stackup solved to 2.8 mm and the candidate read `met`. Each solved single-ended target now carries `width_ceiling_mm` / `width_ceiling_source`, and one wider than its ceiling is `feasible: false` with `required_width_mm` — a hard check not met, shaped like `below_width_floor`. The ceiling is the first of three the spec supports: (1) `widest_pad` — the widest land the net reaches, each land measured across its narrow side, from the spec's footprints (the narrowest land is in the reason but is not the bound: a 0.35 mm line necking into a 0.3 mm QFN land is ordinary routing); (2) `board_fraction` — 5 % of the board's short side, when no pad of the net resolves; (3) `default` — 1.5 mm, when the spec has no outline either. Blind spots: (a) it is a usability bound, not a physical one — a net that only reaches large lands (two pin headers, 1.7 mm) passes a 1.6 mm trace that may still not fit between its neighbours, and nothing here looks at pitch or at the room on the board; (b) **differential targets have no ceiling**; (c) the fraction and the default are stated constants (`WIDTH_CEILING_BOARD_FRACTION`, `WIDTH_CEILING_DEFAULT_MM`), not derived; (d) **only the recommender applies it** — `solve_impedance_widths` is unchanged, so the same solve called by a build (the default since #831) still returns 2.8 mm as `solved` on that 2-layer stackup, where the height solve that was the default before refused the board as thinner than the fab laminates. Since #969 the build says so in `warnings` (`authoring/wide_track.py`): a solved track more than 4 times the board's default track, the limit held between 0.8 and 1.5 mm, is named with the plane distance that forces it and what would narrow it; the nets of one solve share a line, a differential class is judged on each track's width without the gap, and a target that states `width_mm` is silent. It is a different line from the ceiling above: it reads no pad, so a track that is under it can still be wider than the pads it joins.
+- **What the default width solve leaves to the caller (#831).** (a) A target whose width is under the track floor is NOT met: the build is still `ok`, the net gets no impedance class or rule and routes at its ordinary class width, and a warning gives the width needed, the floor's own impedance and what would meet it. The floor is the board's own `min_track_width_mm`, which on the JLCPCB 4- and 6-layer profiles is a design default of 0.127 mm over a published 0.09 mm, so 60 ohm on JLC04161H-3313 F.Cu (0.102 mm) is refused until the spec lowers the rule; 75 ohm (0.051 mm) is beyond the fab. (b) A solved width that is narrower than the net's declared `current_a` needs is kept and warned about, not widened: one trace cannot be both. (c) A target with no `width_mm` gets no warning that its width differs from the Default class; read `controlled_impedance.targets[].width_mm`. (d) A width a connector or a recipe needs is known only as `width_mm`.
 - **A 2-layer `build_project` board gets its ground net poured on `B.Cu` by default (#163).** Before, no zone was emitted unless `generate_pours=True` was passed, and the router drew ground as tracks necked to the board minimum on a board `recommend_stackup` described as "GND is a pour on B.Cu". The pour is added at emission (the zone `generate_pours=True, pour_thermal=False` writes, byte-identical), so the router is handed a board that already has it; the build result's `ground_pour` block says `added`, `net`, `layer`, `pad_connection`, `source`, `reason` and `opt_out`, read back from the written file. Opt out with `board.ground_pour: false` in the spec or `generate_pours=False`; `board.ground_pour: true` is `generate_pours=True` from inside the spec, and the keyword wins over the field. Limits: (1) **a board with more than two layers is unchanged** — no pour unless asked; (2) **the ground net is found by name**: the spec has no ground-role field, so the candidates are the nets the topology classifier calls ground (`GND`, `AGND`, `DGND`, `PGND`, … — the reading the `Ground` net class and the PWR_FLAG emitter use); a ground called `RTN` or `0V` is not seen and the board is left unpoured with `ground_pour.reason` saying there is no ground net; (3) **of several ground nets only the one with the most pads is poured** (two whole-board zones on one layer do not both fill) and the others are named in a `ground_pour:` warning and routed as tracks; (4) **a spec with isolation domains gets no default pour**, since one board-wide zone would cross the barrier; (5) the zone ships as an outline, as every generated zone does — `autoroute`, `verify` and the fab export refill it, a bare `kicad-cli pcb drc` without `--refill-zones` does not see it; (6) **a 2-layer board's ground pour connects pads with solid copper, not thermal spokes — the default pour (#163) and, since #324, a pour that was asked for** (`generate_pours=True`, `board.ground_pour: true`; `ground_pour.pad_connection: "solid"`; `pour_thermal`, unset, means solid on a 2-layer ground pour and spokes on a board with more layers, whose ground pour is an inner plane the router does not route across). B.Cu is shared with the router, whose tracks cut the fill and fence pads in. KiCad's `starved_thermal` check counts only the spokes that land on fill connected to something else and never looks at tracks, so a through-hole ground pad left with one usable spoke is an error even with a ground track on it (afe4ch routed with an asked-for pour on spokes, #324: 0 unconnected / 1 error, J2 pad 2 "zone min spoke count 2; actual 1" under a 0.4 mm ground track; the same copper refilled with a solid connection: 0 / 0). The cooperative finish did not cause it and cannot repair it: the error names the zone and the pad, and when a finish's own track is what makes KiCad report it, the closure rollback takes that track out and leaves the pad open (the 1 unconnected + 1 error the `layout-ruler-guard` afe4ch row read from SR-2796 on; later routes read 0 / 1). The price is a through-hole ground pin that takes more heat to hand-solder; `pour_thermal=True` brings the spokes back, with this defect. **Not changed:** a pour on a board with more than two layers, `ground_all_layers` and `pour_specs` pours (a spec's own `style` decides), and a board routed by `autoroute` that was not built here — its zone's pad connection is whatever the file says; (7) `build_pcb` (the lower-level emitter and its MCP tool) is not changed: its `generate_pours` still defaults to off; (8) B.Cu stays a routing layer, so a route may cut the pour into islands — the verdict is KiCad's DRC after the refill (unconnected items included), which is what `autoroute` reports. Measured on the 17-part `sensor_node` board of the issue, one Freerouting 2.5.0 route: 0 unconnected, 0 DRC errors, GND drawn as 37.5 mm of 0.4 mm (class-width) F.Cu stubs into 5 vias and one filled zone, no necked GND retry in the router log (the issue's run had eight at 0.127 mm).
 - **~~No schematic produced~~ — SUPERSEDED (Phase 4b).** Raw `build_pcb` still emits the board alone; `build_project` emits the `.kicad_sch` (sch_gd) beside it and checks it with ERC and `netlist_partition`.
 - **~~Spec doesn't support net classes / clearances / custom design rules~~ — SUPERSEDED.** `build_project` writes net classes into the `.kicad_pro` (`project_builder_stages.py`): a `board` block drives the `Default` class's track / clearance / via (Phase 14a, clamped to the fab's floors, SR-1895), and further classes come from `impedance_targets` (`Z<ohm>_<net>`, SR-544), differential pairs (SR-2641), isolation domains (SR-750) and length classes (SR-1799); custom rules go into the `.kicad_dru` (impedance, isolation spacing, the via-hole rule). Raw `build_pcb` without a project still gets KiCad's single default class.
@@ -2277,6 +2408,49 @@ We adopted the direct-emit path. Much cleaner surface.
 - **A net name cannot hold a line break (SR-3554).** KiCad 10.0.0 keeps a line feed or a carriage return in a label's *text* (a `global_label` or `label` written `"A\nB"` loads, and `kicad-cli sch upgrade --force` saves it back unchanged), and drops every one from the net *name* that label gives: `kicad-cli sch export netlist` names the net `AB`, and a label that is only a line break names `<NO NET>`. The board holds `A\nB` as written (SR-3518), so the two files would disagree on the name — `net_conflict` under `--schematic-parity` — and spec nets `"A\nB"` and `"AB"` would be one net. `build_project` therefore refuses such a name before it writes a file (`authoring/net_name_gate.py`: `NetNameRefusal`, an `EmitBlockRefusal` with gate `schematic_net_names`, each net and KiCad's name for it under `net_names`); a `schematic=False` build draws no label, builds, and says so in one warning. A tab, and a name that is only spaces or a tab, KiCad carries: those build as before with `netlist_partition.ok`.
 - **A net name may not be empty or hold a character XML cannot hold (SR-3586).** KiCad 10.0.0 carries a vertical tab or form feed in a net name (the schematic loads, `kicad-cli sch export netlist --format kicadsexpr` names the net `"A<VT>B"`, the board loads and DRCs), but writes the character raw into every XML file it exports: the `kicadxml` netlist (`netlist_partition`, the fab DNP pass, the pin map) and the IPC-2581 board export are then not well-formed XML 1.0. An empty name gives KiCad no net at all: the label names `<NO NET>` and the board's pads sit on net `""`, which KiCad reads as no net. `build_project` refuses both before it writes a file, on every build including `schematic=False` (`net_name_gate.check_net_names`: `NetNameRefusal` with gate `net_names`, each net with its `reason` (`xml_illegal` / `empty`) and `codepoints` under `net_names`). The rule is XML 1.0's `Char` production: every C0 control except tab, LF and CR, lone surrogates, U+FFFE and U+FFFF (U+000B, U+000C, U+0001, U+001F, U+0000 tested; the rest by the rule). DEL, U+0085 and U+2028 are XML-legal and build with `netlist_partition.ok`. Part refs, values and sheet names are not checked for the same characters.
 - **A lock rebuild that opens a spec net is refused, not repaired (SR-3656).** Lever selection vetoes a candidate that splits a spec net (SR-3446), but the lock passes run after it — the re-pose repair (`gd_bridge._gd_repair_reposed_wires`), `lock_wire_square` and `lock_rake_reroute` — and an open they left used to ship as a `netlist_partition.split` entry and a warning. Under `strict_net_merge` (default on for sch_gd) a checked `split` now refuses the build like a `merged` one (`emit_scans._refuse_partition_split`); `strict_net_merge=False` ships both as a report, and a schematic reused from disk is never refused. Nothing re-routes the open or falls back to an unmoved pose: the caller gets a `ValueError` naming the net and its pin groups, and must move the part elsewhere or pass `False`. Measured on main cab29422c: 257 `build_project` calls across the lock / edit-preservation tests and every test that reads `netlist_partition` (900 passed) shipped 0 splits; a hand-move census of 20 goldens (3 parts × 3 offsets, 131 rebuilds that built; 5 fixtures' specs did not resolve their footprints outside the golden harness and 4 rebuilds were refused by `strict_wire_on_pin`) shipped 1 split — lmr33630, C2 moved (-10.16, +5.08): VIN is [C1.1, U1.2, U1.3 | C2.1] — and 8 merges, which `strict_net_merge` already refused. The test suite had one more: `test_sheet_reuse_3275`'s oos_reroute C1 move (+7.62, +5.08) left J1 unwired, splitting +5V and GND. Both opens are repaired since SR-3659: `reattach_labels` no longer reads a label on a drag's slanted wire as off copper (it had moved lmr33630's only C2 VIN label off the diagonal), and `lock_pin_stitch` wires a pin back to its partner when a re-pose separates two stacked same-net pins (the placer stacks oos_reroute's J1 on C1, and the drag took the shared glyphs with C1). The same census after SR-3659: 0 splits, the same 8 merges, and only the lmr33630 C2 sheet changed of the 131 rebuilds. A split is judged by `compare_partition` over the pins kicad-cli names, so an unverified pin is never an open; `renamed` and `auto_names_followed` (SR-2943) are name findings and never refuse.
+- **What the build's own checks do not see (#366).** Each report says when it did not look; none of them says the design is right.
+  - `scans_unchecked` lists a sheet an emit-block scan could not parse or score, and a sheet this build wrote that is no longer in `out_dir`. A `strict_*` gate that is on refuses such a sheet only when this build wrote it: another `.kicad_sch` in `out_dir` (a stale or foreign file) is reported with `built: false` and a warning, and never refuses. A foreign sheet that *can* be read is still scanned and gated with the rest, as before.
+  - `selection_unmeasured` counts the times lever selection asked for one of five counts and got none: a netlist (`partition`), visual shorts (`visual_short`), the LETHALs of the sheet about to ship (`ship_lethal`), wires on pins and bodies (`wire_family`), caption overlaps (`caption_overlap`). The pick still treats "not measured" as clean. Absent means those counts ran, not that every step of the selection did. A sheet kept or pinned from `<sheet>.kicad_mcp.reuse.json` ran no selection, so the count of the build that recorded it is not repeated.
+  - `spec_check` on a `schematic=False` build leaves out the rules about the drawing (`spec_check.SHEET_ONLY_RULES`): no sheet is drawn for them to be about.
+  - `schematic_erc` is KiCad's ERC of the delivered root sheet under the project's own severities. It does not refuse, and a clean ERC does not mean a legible sheet or the right nets (see `netlist_partition`).
+  - `parts.polarity_suspect` judges LEDs only, on net names: an anode on ground, or a cathode on a supply, directly or through one two-pin resistor `R*` that is alone on the net. It is quiet wherever the names leave a doubt: a cathode that may be on a negative rail (`N12V`, `VCC-`, `VOFF`), a circuit with a negative rail and a cathode net that names no supply, an anode that may be on a higher rail (`24V`, `BOOST_OUT`, `LED+`), a net with an inductor or another diode on it. An LED reversed between two signal nets, or behind anything else, is not found. An inverting converter whose negative output is called just `VOUT` is read as positive. Only KiCad's single-LED symbols, a plain `Device:D` whose value or footprint says it is an LED, and a symbol the spec carries itself are judged: a reversed diode, TVS or Zener is not.
+  - `parts.pinout_mismatch` compares a `U*` connector strip with a symbol of the installed libraries (`KICAD_SYMBOL_DIR` first, then KiCad's own) only when the value (or MPN) is that symbol's name up to a voltage or order-code suffix, the symbol is drawn for the same package by name (its own footprint or, when it has none, a footprint filter), every such symbol agrees, and ground and supply are crossed. A library file that cannot be read is skipped without a word. Silence usually means "not compared", not "right": of the 199 parts of the 216 dataset specs that are drawn as a strip and are no connector, 8 have a symbol to compare with.
+  - The symbol rules (`parts.chip_as_connector`, `symbol_wrong_kind`, `symbol_wrong_polarity`, `anonymous_symbol`, `unpolarised_symbol`, `connector_as_chip`; `authoring/part_identity`) judge a part by what the spec and KiCad's own libraries say of it. A part number KiCad has no symbol for (`LM2662`, `BSH103`) is known only by its reference letters or the nets round it, so a chip like that gets the mild `strip_without_pin_names`. A replacement is offered only when package, pin numbers and nets all agree; that is no proof of the pinout, since nets named after nothing (`SIG`, `N1`) contradict nothing. A transistor pin nobody names stays `unknown`. A connector's `flow` is `unknown` when only passives share its nets and the nets are not called `VIN` or `VOUT`.
+- **What the rule layout does not do yet (#366).** `authoring/rule_layout` draws a small single sheet by the owner's drafting rules. `build_project(sheet_layout="auto")`, the default, uses it where nothing the user fixed would be lost, and `result["sheet_layout"]` says which engine drew the sheet and why.
+  - `auto` leaves a sheet to sch_gd when it has more than 15 parts (`MAX_PARTS`), when a part carries `sch_at_mm` or `sch_rotation_deg`, when the spec has a `draw`, `clusters` or `synth_ic_symbols` block or a net with `net_style` / `show_purpose`, when `engine="sch_gd"`, `sch_gd_levers`, `lever_budget_seconds`, `stock_library_root` or `reuse_schematic="search"` is set (`reuse_schematic=True` keeps an unchanged sheet, whoever drew it, and draws a changed one as any other build does), when it wires a pin its symbol types `no_connect` (#620, reached only with `strict_net_merge=False`: a box would hide the open), on a hierarchy (the planner's own split of a flat spec into pages included), and on a sheet sch_gd drew before it left a mark in the lock (nobody can tell what was moved on it). `"rule"` lifts the part limit and nothing else. The legacy `at_mm` / `rotation_deg` place parts on the board; on the sheet they were only ever a seed of the search, so a small sheet that has them is drawn by rule and does not follow them.
+  - A sheet ships only when KiCad's netlist is the spec's, its ERC has no error but those the circuit itself has (two outputs on one net; `circuit_erc.py`), no wire crosses a body or a foreign pin, KiCad's own plot has no text over text, and rules O1, O3, O4, O5, O11 and O12 hold. Anything else, an exception or the clock included, gives the sheet to sch_gd. The other rules are preferences: a miss ships and is listed in `sheet_layout.rules_missed`.
+  - A ground that a plain output makes (the `AGND`, `GND` or `0V` of a rail splitter or of a follower), and that no pin reads as a supply, is a wire with its name, for KiCad would call a ground symbol there undriven. It does not matter whether the sheet has another ground. An output tied to a ground that a chip also has its ground pin on keeps the ground symbol. A follower's ground stays a wire even when a supply or ground pin takes it; KiCad then reports `power_pin_not_driven` at that pin, and the build calls it an error of the circuit.
+  - The output of an amplifier and its own inverting input on one net are joined by a drawn wire and not by a name (rule O5), as are the output and the sense pin of a regulator when the net is no supply. The search keeps other wires off it as it does with a feedback through a part, and a wire that crosses it all the same is a miss of O3. On a supply net they may be joined by its supply symbol.
+  - A chip whose supply pins the spec leaves open gets one warning that names the pins (`U1 has no supply: the spec wires neither pin 14 (VCC) nor pin 7 (GND)`), and the sheet ships. KiCad has the error `missing_power_pin` for it only when the supply pins are a unit of their own. On every other chip the sheet has a cross at each open pin, and KiCad is silent.
+  - A rule-drawn result has no `lever_selection`, `layer2` or `one_global_label`: nothing was searched.
+  - It also declines before that: a symbol that is not installed, a symbol that puts two pads of different nets on one point (KiCad's 16-pin USB-C receptacle with only half its VBUS pads in the spec), no arrangement without a hard fault, or no time left (120 s, or 40 % of what `build_budget_seconds` leaves).
+  - **A net that stays on the sheet loses its spec name on the board.** Rule O12 allows no global label for it, so the board follows the sheet as under `single_sheet_global_labels="follow"` (#159): a name on the sheet is a local label, so `SENSE` becomes `/SENSE`, and `DRAIN` on a wire with no room for its name (the last pass writes the author's names only where they lie on nothing, and a supply gets its arrow) becomes KiCad's `Net-(D1-K)`. `netlist_partition.auto_names_followed` lists each one; look a net up on the board by `board_net`. The build record beside the board (`<name>.kicad_mcp.board.json`, `net_names`) keeps the list for the tools that take the spec and the board; `simulate`, `sweep_parameter`, `spice_tolerance` and `extract_spec` read it too, so a probe takes the spec's name and a sheet reads back as its spec. A tool that takes a board and a net name alone (`analyze_pdn`, `route_nets`) sees KiCad's names. `sheet_layout="search"` and `schematic=False` keep the spec's.
+  - **Pinning a symbol changes the engine, and with it the board's net names.** `sch_at_mm` / `sch_rotation_deg` on one part give the sheet to sch_gd, which labels its nets with the spec's names, so the board gets `DRAIN` where the same spec without the pin had `Net-(D1-K)`. The copper does not move. Within one engine these keys leave the board byte for byte as it was (#404); ask for `sheet_layout="search"` from the start when the names must not change.
+  - `reuse_schematic=True` keeps a rule-drawn sheet, hand edits included, while parts and nets are the same; a changed `at_mm` / `rotation_deg` moves the board alone and does not cost the sheet, whatever other option is set. Two things do cost it, and sch_gd then draws the sheet: a `sch_at_mm` / `sch_rotation_deg` in the spec, also one that repeats the legacy value, and naming that engine (`sheet_layout="search"` or `engine="sch_gd"`), also with an unchanged spec. The other way round nothing is redrawn: `sheet_layout="rule"` keeps an unchanged sheet of sch_gd. When parts or nets changed the rule layout draws the sheet again.
+  - A part whose spec names no symbol gets a two-pin symbol (resistor, capacitor, inductor, diode, LED, ferrite bead, and `Device:D_TVS` for a value like `SMBJ5CA`) only when its footprint has the pads 1 and 2 and no other. Of a footprint nobody knows, only these two may be wired and the reference letter has to say such a part. A header in one row and a test point with one pad get KiCad's symbol. Everything else, a connector too, is a box with the pads of the footprint, or with the wired and declared ones when nobody knows it. sch_gd still draws an unnamed chip with pads 1 and 2 wired as a resistor. Name the symbol.
+  - A chip on a header symbol is drawn with KiCad's own symbol only when the value names it and the pads agree with the nets, else as a box (`sheet_layout.substitutions`). The box hides open pads nobody names; they stay in the symbol, so the board keeps them.
+  - In a box the known pins are sorted: inputs left, outputs right. A signal whose pin nobody explains keeps the side and the order it has in the part's own symbol only when its net runs to connectors alone, for then nothing on the sheet says where it belongs. With a two-pin part or another chip on the net, that neighbour decides the side. A chip given as a header strip keeps nothing, since the order of a strip says nothing about the chip. A breakout with many such signals still gets long wires round the box.
+  - A part moved by hand on a rule-drawn sheet stays there (`sheet_layout.hand_placed`), and the wires go round it. On a bus, its pins get new wires to the bus, or names where the bus has no room there; names it then lies on are not moved out of its way. No new wire runs over the line of a pin or ends on a bus. A part put on another one ships with a warning. A place no wire can reach, off the 1.27 mm grid or with a pin on another part's, gives the whole sheet to sch_gd, which keeps the part and draws the rest its own way.
+  - **A ground or a supply that nobody named gets a name on a rule-drawn sheet.** The pins decide: `Net-(U2-GND)` on ground pins is drawn as `GND` (as `GND_U2` when the sheet has a `GND` of its own), and a supply takes the name of its pin (`VCC`; `VIN` and `VOUT` at a regulator; `V+` where no pin has a fitting name). A pin's voltage (`5V`) is used only where the pin gives the supply or no other pin names it, and never against the battery or the regulator that feeds the net. An input (`VIN-`, `+TRIGGER`) names no rail. Between two supplies the common net is the ground and the negative rail is `V-`; that is seen from capacitors, batteries and connectors, so a split supply with none of them on its common net is taken for a single one, its negative rail as `GND`. `sheet_layout.renamed_nets` lists them, and the board follows (`auto_names_followed`, `why: "named_on_sheet"`). A name the pins contradict is not renamed but is not drawn as a ground either: `VSSA` that only reaches `AREF` and a capacitor. The roles come from the pin names, so a chip with pins `1`, `2`, `3` tells nothing, and its nets stay wires.
+  - One rule says whether a net is a supply (`rule_layout/net_use.py`), and the spelling does not matter: `3V3`, `5V` and `V-` get a symbol as `+3V3` and `-5V` do. The symbol needs a PWR_FLAG where no pin gives the supply. KiCad calls a flag beside an `output`, `tri_state`, `open_collector` or `open_emitter` pin the error `pin_to_pin`, so where a module's symbol gives its `3V3` pin one of these types the net is a wire, with its name when it has one. When a supply pin takes that net as well there is no way round the error, and the sheet goes to sch_gd: call the pin `power_out` in the symbol.
+  - What a name alone says of a net: `0V`, `0V0` and `0V_ISO` are grounds. `0V9` is a supply. A sign counts only before a voltage or a word such as `VBAT`, so `+IN` and `-FAULT` are signals, and so are `BIAS`, `AREF`, `VCAP` and `+3V3_PG`. `V+` and `V-` are supplies only where a chip takes its supply from the net or a battery or a regulator feeds it. A name with `GND` in it (`GND_HOST_SIDE`) is a ground when a ground pin or a power pin is on the net; between passives and connectors alone it is a signal. With a GPIO on it, it is a signal too, since the GPIO switches it. sch_gd does not read `0V` as a ground.
+  - The steps before the layout proper (which symbol fits, which capacitor serves which pin) know the stated class or the name of a net. The layout itself also weighs its pins. So a net can be a supply on the sheet that the early steps took for a signal.
+  - `sheet_layout.faults` counts the faults the counter knows (`rule_layout/counts.py`, `captions.FAULTS` for the texts). A zero is no proof that a sheet reads well. The width of a text comes from a table of KiCad's letters, not from a plot; a letter that is not in the table counts as an average one. Names inside a symbol, such as the names of its pins, are not looked at. A text of the symbol itself that reaches out of its body is, but not on a package of several units. A text may lie up to 0.1 mm (`TOUCH_NUMBER`) on the number of a pin before it counts. The cross of an open pin that touches a number is counted (`cross_on_number`) and does not cause another try: the cross goes one step out on a short wire, and where a wire of the sheet runs one step beside the pins there is no room for that. The boxes are a little larger than the letters: a `name_on_glyph` can be two names that only stand close. A symbol that draws no body, only pins, takes the room of its pins and their names. The name of a supply symbol can still be crossed by the wire of the pin one grid step beside it. A PWR_FLAG that finds no room on what is drawn of its net stands under the sheet on a stub with the net's name.
+  - A right sheet whose texts lie on something is drawn again with more room, twice at most. The clock never costs the sheet there: past the deadline such a try takes the arrangement it has and only gives it more room, and when that takes too long the first sheet stays (`cut_short: "deadline"`). After a request to stop there is no such try. So a slow machine can ship a sheet with a text fault that a fast one mends.
+  - **A plain crossing on such a sheet is SOFT in the reports, not LETHAL (#966, decided by the owner on 2026-12-27).** Plain: two wires of different nets cross, and nothing else is drawn within 0.5 mm of the point: no pin, dot, label, power symbol, caption, body or third wire. Anything else stays LETHAL. `score_schematic`, `describe_schematic_region`, `verify`, `design_review`, the edit tools' `lex_delta`, the build's `lethal_visual_short` / `lethal_wire_on_body` (as `plain_crossings`) and the eval grader follow it. The search, `refine_region`, the `strict_visual_short` / `strict_wire_on_body` gates and `score_schematic` in Python (without `plain_crossing_soft`) still price every crossing LETHAL, so no drawing changed. The lock beside the sheet says who drew it: a sheet copied without its lock, or built with `preserve_edits=False` where no lock was, reads LETHAL as before.
+  - **A tangled sheet gets names, also a small one.** When the wires of a signal cross many others, the search tries the sheet again with names on whole nets and keeps it when it costs less. Two chips with their pins in unlike orders are the usual case: a display with 20 signals to a module, 8 parts in all, had 268 crossings as wires and has 20 with names. A net on a feedback pin stays wired, a pull-up stays wired to a pin of its net, and a net with a made-up name (`Net-(U1-SW1)`) stays a wire: the owner wants separate wires there ("probably", 2026-12-24), except where more than two connectors share five or more of them: that is a bus. So another tangle of such nets keeps its crossings: a computer module with a display, a radio and a header has 90, and 10 with names in the spec. Name the nets in the spec to get names. Four cases still write a made-up name: a line that runs straight through a chip between a connector and another part has it on both sides, the two legs of a differential pair carry theirs on the wire, for the board looks them up, after a part was moved by hand a signal that no wire can reach any more is joined by its name, and so is a net whose wires came out wrong on the sheet (`report.joined_by_name`). A name needs room at each pin, so a wire or a no-connect mark can touch one. `report.joined_by_name` lists the nets.
+  - **What gets a wire back, and what keeps its names.** On the finished sheet every net that names alone join is tried once more with wires (`rule_layout/rewire.py`). The nets between the same parts are wired together or not at all, when all their new wires cross two others at most and none is longer than 90 grid steps. When most nets of such a bundle are wired already, the rest may cross six others and be longer. A net that fits neither keeps its names, also on a small sheet, and its pull-up is wired to the nearest pin of the net when that crosses two others at most. Else rule O6 lists the pull-up. The wires cost crossings: a sheet can have more of them than with the names.
+  - Eight or more like signals that somebody named have their names at their pins and no wire from part to part (rule O7, the owner's choice of 2026-12-25; `named_at_pins` in `rule_layout/buses.py`), and other named signals between the same parts go with them. A reader finds the other end by the name alone: nothing on the sheet leads there. A net that ends on a ground pin does not count towards the eight. A bus is drawn only for signals whose names KiCad made up, five or more that more than two connectors share. The spec has no key that asks for a bus; `sheet_layout="search"` still draws its own kind.
+  - **O2 is met by a symbol at each group of parts.** A rail in several pieces is no miss any more; symbols inside one group are. What a group is, the drawing decides (`rule_layout/rail_groups.py`, written down in `experiments/rule_layout/OWNER_RULES.md`), and the distances in it are ours. It sees only what one straight wire could join: two symbols that a rail with a corner would join, or that stand on both sides of another wire, pass.
+  - A net name with a slash (`P0/0`) is written on the board as it is, and KiCad's netlist of the sheet has `P0{slash}0` inside. `kicad-cli pcb drc --schematic-parity` then reports `net_conflict` on each pad, while `netlist_partition` compares the exported names, which have the slash back, and says `ok`. Both engines do this. Use a name without a slash.
+  - A unit of a package that the spec wires no pin of and does not list by its number is not drawn (`sheet_layout.units_left_out`), its supply unit included. KiCad then reports `missing_unit` and, for supply pins, the error `missing_power_pin`; the sheet ships and KiCad's words are in `warnings`. Tie the inputs of a spare gate in the spec, and it is drawn.
+  - A package with two or more gates in use or listed (a quad op-amp, a two-pole switch) is one body per unit, `U1A`, `U1B` (`rule_layout/bodies.py`). A pin the symbol gives to all of its units is drawn, and joined to its net, on every one of them. In the position lock such a gate is `U1#u2`. With one gate in use the supply pins stay on that gate, unless another package of the same symbol is drawn in units.
+  - The owner's rules O16 to O20 (a clamp wired at its connector, the usual form of a crystal, supplies as symbols, a filter wired at its connector, no small steps) are checked by `experiments/rule_layout/owner_rules_support.py` on the finished sheet, not by the build. Channels of the same parts in the same roles are drawn alike, and a small group of parts on one pin is put near that pin, only where that costs no extra crossing; otherwise the shortest drawing stays. `Report.like` names each group found and says whether it is drawn alike.
+  - Alike channels stand one below the other when nothing but rails joins them. Two channels that meet in a later gate are placed each on its own and may come out different.
+  - A bridge of transistors (two or more half bridges) goes to sch_gd: the columns of the layout do not give the H a reader expects.
+  - A diode pair (BAT54C as a power OR) is drawn, but KiCad's symbol does not say which pads are the anodes, so the connector of its output is not known to be one and can stand on the left.
+  - Which chip a bypass capacitor serves is read from the spec (`decouples`, `purpose`), else shared out one per chip by reference order. Name it in the spec when it matters.
+  - O10 is never tested (a spec does not say which parts form a module), and "met" means the test in `rules.py` passed, not that a reader likes the sheet.
 - **`isolated_pin_label` is a warning, not an error.** Single-pad nets (VIN, GND, etc.) produce this. ERC passes; the warning is correct — the reviewer should verify those external connections are intentional.
 - **Unused IC pins need `(no_connect …)` markers.** KiCad's `pin_not_connected` ERC fires as an *error* (not warning) on every pin without a wire or label. For multi-pin ICs where the spec only wires a subset of pins, the emitter now places a `(no_connect (at x y) (uuid …))` on every pin not in a net. Silences spurious errors while still letting a legitimate "forgot to wire pin 12" slip through only when the agent explicitly assigns a net node to that pin.
 - **Multi-unit symbols emit one `(symbol …)` per placed unit, sharing the Reference.** A dual op-amp (LM358) splits its pins across KiCad *units*: gate A = unit 1 (pins 1,2,3), gate B = unit 2 (5,6,7), shared V± supply = unit 3 (4,8). Each placed unit is its own `(symbol …)` block carrying the SAME `(property "Reference" "U1")` + `(unit N)` + only that unit's `(pin "N" (uuid …))` entries; KiCad ties them into one component by matching Reference. The emitter is unit-aware via `PartSpec.unit` (default 1 → byte-identical for single-unit parts). Listing a pin that doesn't belong to the emitted unit yields a phantom node; conversely all units share the same lib-local origin, so a `(no_connect)` for an *unplaced* unit's pin lands ON a placed sibling pin (`no_connect_connected`) — NC only the pins of units you actually emit.
@@ -2380,6 +2554,34 @@ We adopted the direct-emit path. Much cleaner surface.
   not a better pick (#669).** The search holds back the time of the last repair, and of the
   ship checks a pick with levers needs. A small budget therefore ends the search early and
   can return well inside its budget; `build_budget.repair` reports the repair.
+- **A `build_budget_seconds` ends the passes over the written sheet too, and what it
+  cannot end is one build of a sheet (#768).** A sheet above the selector's size gate
+  (30 parts) is built once, with no search to stop, and `trunk_destrike` then scores
+  the whole sheet per trial, each trial running one whole one-global-label promotion.
+  Nothing there read the deadline: on a loaded machine a 56-part root sheet built in
+  70 s and spent 285 s in those passes (budget 150 s, build 390 s); two 30-part sheets
+  spent 352 s there (budget 120 s, build 459 s). Those two stages now stop at the
+  deadline on the sheet that is written (`build_budget.stopped` names them): the
+  destrike keeps the conversions it had accepted, and each remaining promoted net takes
+  its first label choice unscored (`one_global_label.clock_cut`), still held to KiCad's
+  netlist of the sheet. The same builds: 143 s, and 104 s. A frame the search judges is
+  never cut this way, so no memo depends on the clock. Still not bounded: one build of a
+  sheet (70 s above) and the other passes inside it; every sheet of a hierarchy costs at
+  least one, deadline or not. `build_budget.longest_unchecked` is the longest stretch
+  that ran with no check and the sheet it was on, and an overrun's warning quotes it.
+  A sheet cut this way can be one a strict gate refuses: complex_hierarchy at 120 s
+  ships two sheets with a LETHAL wire-on-pin that the full destrike happened to remove
+  (at 459 s). The refusal then carries `build_budget`, and a larger budget is the way
+  out. A `stop_build` request does not end these passes yet.
+- **A build under `build_budget_seconds` is served no finished answer of an earlier build
+  in the same process (#941).** The lever pick, the rescue's and the lane search's are
+  memoised per spec; a budgeted build used to read them, so a second build in one server
+  shipped the full search's pick where a fresh process ships what its budget reaches, and
+  reported it as the best found so far. It now searches again. The memos of single builds
+  still serve it, so it is faster than a first build and can get further before its
+  deadline (a hierarchy of two small sheets: 10 s, was 6-7 s with the memo, 15-16 s cold).
+  An unchanged sheet rebuilt into the same directory is still reused, budget or not, and
+  `schematic_reuse` says so. `lever_budget_seconds` still reads a finished rescue.
 - **`lever_budget_seconds` is measured seconds, so a budgeted schematic is not
   reproducible (SR-3277).** The budget used to be converted once into a number of
   candidates from a part-count model, which kept a budgeted build a pure
@@ -2448,7 +2650,8 @@ We adopted the direct-emit path. Much cleaner surface.
   placing a caption *next to* a specific part still means rendering the sheet,
   looking, and iterating the coordinate. Reference/Value field text is not in
   the obstacle set on either engine, so a caption forced into the circuit can
-  graze a value string.
+  graze a value string; `build_project`'s caption pass then moves the value away
+  from it where there is room (`place_captions`).
 - **`engine="sch_gd"` emitted no `(title_block …)` and no `annotations` at all
   before SR-685** — `parse_spec` built both, `serialize()` never took them, and
   `build_project` returned `ok: true`. Fixed by forwarding
@@ -2504,9 +2707,22 @@ We adopted the direct-emit path. Much cleaner surface.
   refuses with `net_split`, not `pose_unroutable`. The same 23 rotations as #397,
   written as `sch_rotation_deg`, build with the net intact (the motifs that would turn
   a pinned passive are withdrawn).
-- **A multi-unit part cannot be pinned yet.** `sch_*` on a part whose units are drawn as
-  separate symbols is `pose_invalid`: one copied position stacked every gate of afe4ch's
-  MCP6004 on one point and shorted four nets.
+- **A multi-unit part is pinned per unit (#716).** List the ref once per unit, each entry
+  with its `unit` and its own `sch_at_mm` / `sch_rotation_deg`; the result names the pins
+  `U1#u1`, `U1#u2`. A unit without a key is placed by the engine. On a part listed once, a
+  `sch_at_mm` pins the lowest unit only, and the build says so. Two units may share a pose
+  only when no pin of one lands on a pin of the other (an op-amp's supply unit drawn on a
+  gate); every other overlap is `pose_conflict`, judged on the unit's own drawing, or on
+  the span of its pins when nothing is drawn (a supply unit).
+  Measured on afe4ch with its quad op-amp: all 46 bodies pinned at the engine's own poses,
+  and the 9 IC and connector bodies alone, both build with every pin kept and the netlist
+  exact; moving three of the five units 25.4 mm down opened a net on a unit nobody moved
+  (the #397 shape), which the build refuses.
+- **Legacy `at_mm` / `rotation_deg` do not hold a symbol, and the build warns when the sheet
+  did not keep them (#716).** The warning is one line: how many parts, and the `sch_*` key to
+  write (#828); `schematic_overrides` lists each part's asked and drawn pose. What counts as
+  kept is that list's rule: the position after the one shift that keeps
+  the most parts of the sheet. A sheet with a single `at_mm` is therefore never warned about.
 - **The frame is the pins'.** The sheet is emitted in the translation that puts the
   position pins on their coordinates and is never re-centred; content past the A4
   page escalates the paper. A sheet with only rotation pins is centred as before.
@@ -2522,8 +2738,8 @@ We adopted the direct-emit path. Much cleaner surface.
 
 ### Known limitations
 
-- **Schematic-only merge; the board is guarded, not merged (#251).** The `.kicad_pcb` is still re-emitted from the spec on every run — no pcb-side lock, so hand placement and routing do not carry into the new board. What changed in #251 is that they are no longer destroyed silently: every build records the SHA-256 of the `.kicad_pcb`, the `.kicad_pro` and (when it wrote one) the `.kicad_dru` it left in `<project>.kicad_mcp.board.json`, and the next build compares the files on disk with that record before writing anything. A file that differs — or one the record does not list — is handled by `on_board_edited`: `"backup"` (default) copies it to `<file>.<YYYYmmdd-HHMMSS>.bak`, rebuilds, and names it in `board_preserved` and `warnings`; `"refuse"` raises `BoardEditedError` before any file of the bundle is written; `"overwrite"` replaces it and still warns. A backup the build turned out not to need (a hand-made `.kicad_dru` this build did not write) is removed again. Blind spots: with no record at all (a project built before #251, or a deleted sidecar) only a board carrying tracks (`segment` / `arc`) counts as edited, so a hand placement with no copper on such a project is still replaced without a backup; and KiCad can rewrite `.kicad_pro` when it saves or closes a project, so opening the project in KiCad may be enough to back that file up on the next build. Merging placement and copper into the rebuilt board is still open.
-- **Power symbols / PWR_FLAG / wires / labels are re-derived each run.** Only part positions are locked. If a reviewer relocates a GND symbol for readability it gets overwritten. Intentional — power plumbing follows the consumer pin, so locking it separately would fight the emitter's logic. Consequence: reviewer edits to wires or labels also don't survive.
+- **Schematic-only merge; the board is guarded, not merged (#251).** The `.kicad_pcb` is still re-emitted from the spec on every run — no pcb-side lock, so hand placement and routing do not carry into the new board. What changed in #251 is that they are no longer destroyed silently: every build records the SHA-256 of the `.kicad_pcb`, the `.kicad_pro` and (when it wrote one) the `.kicad_dru` it left in `<project>.kicad_mcp.board.json`, and the next build compares the files on disk with that record before writing anything. A file that differs — or one the record does not list — is handled by `on_board_edited`: `"backup"` (default) copies it to `<file>.<YYYYmmdd-HHMMSS>.bak`, rebuilds, and names it in `board_preserved` and `warnings`; `"refuse"` raises `BoardEditedError` before any file of the bundle is written; `"overwrite"` replaces it and still warns. A backup the build turned out not to need (a hand-made `.kicad_dru` this build did not write) is removed again. Blind spots: with no record at all (a project built before #251, or a deleted sidecar) only a board carrying tracks (`segment` / `arc`) counts as edited, so a hand placement with no copper on such a project is still replaced without a backup; a build that stops half way (#895) notes the hash of each file before it writes it, so the next build tells its files from an edit, but a file cut short in the middle of one write still reads as edited; and KiCad can rewrite `.kicad_pro` when it saves or closes a project, so opening the project in KiCad may be enough to back that file up on the next build. Merging placement and copper into the rebuilt board is still open.
+- **Power symbols / PWR_FLAG / wires / labels are re-derived each run.** Only part positions are locked. If a reviewer relocates a GND symbol for readability it gets overwritten. Intentional — power plumbing follows the consumer pin, so locking it separately would fight the emitter's logic. Consequence: reviewer edits to wires or labels also don't survive. Neither does a Reference / Value text moved by hand, and `drawn_edits` lists labels, glyphs and wires only.
 - **Lock key is component reference, not UUID.** Renaming `R1 → R99` in the spec is treated as "remove R1, add R99" and R99 runs through the placer fresh. UUID-keyed tracking would fix this but would need the agent to pass stable UUIDs through the spec; reference-keyed is simpler, human-readable in the JSON, and matches how humans discuss circuits.
 - **Position hash quantizes to 0.1 µm.** `position_hash("114.3000/55.8800/180.0")` uses 4-decimal-place mm + 1-decimal-place deg. Stable against float rounding noise; a reviewer who moves a part by ≤ 0.1 µm would be ignored (not a real-world concern but worth recording).
 - **Orientation-flip heuristic (GND below centroid) is suppressed whenever anything is pinned.** First-build runs the flip; subsequent runs with preserved parts honor whatever Y order is already locked. Correct for single-domain designs; once mixed domains exist (some pinned, some not), new parts won't trigger a re-flip around the pinned ones. Acceptable — the heuristic was a first-build nicety, not a guarantee.
@@ -2704,6 +2920,7 @@ Known limitations:
 - **`power_pin_not_driven` fires on any `power_in` pin without a `power_out` driver in the net.** `power:GND` / `power:VCC` / etc. all have `power_in` pins. Solo they look driver-less. KiCad's standard pattern: add a `power:PWR_FLAG` (pin type `power_out`) somewhere on the net. We place one per power net at a 5.08mm offset from the first consumer with a short wire connecting them.
 - **`(power global)` does NOT auto-drive the net.** I assumed placing any `(power global)` symbol would satisfy ERC — it doesn't. That flag just makes the net name globally scoped (same `GND` across all sheets is one net); it doesn't contribute a power_out pin. The PWR_FLAG pattern is still required.
 - **A `bidirectional` strap pin on a flagged net: the ERC pin matrix is per project and per pin TYPE (SR-3262).** KiCad warns `pin_to_pin` on `bidirectional` × `power_out`, and a PWR_FLAG is `power_out`, so a sensor's SDO / AD0 tied to GND warned against the emitter's own flag. `build_project` now writes `erc.pin_map` with that one pair set to ok and lists the pins in `erc_flag_straps`. It does so only when no `bidirectional` pin shares a net with a part's `power_out` (a strap on a regulator's output keeps KiCad's default matrix, and the warning, for the whole project). Blind spots: the decision is taken from the spec at build time, so a pin added later with `add_part` / `connect_pins` is judged under the matrix already in the `.kicad_pro`; `tri_state` × `power_out` (an error in KiCad's default) is not touched; and `emit_fixed` / `build_sch` callers that write their own `.kicad_pro` through `build_pro` get the default matrix unless they pass `erc_pin_map`.
+- **BOOT, COMP and SS pins are `passive`, and ERC does not judge a passive pin (#743).** `check_support_pins` does, and `build_project` puts a visible `CHECK U1 pin 7 (BOOT): …` beside the part, plus a hidden `${ERC_WARNING …}` that KiCad's ERC repeats; `support_pins` in the result lists the same findings. It tests that the external part is there and where it goes, never its value. A pin is recognised by its name, and only on a part that also has a switch-node or feedback pin; a combined name (`SS/TR`, `COMP/EN`) is not judged. A generated symbol records the reason in `MCP_PinRoles`, `unknown` included; an unknown purpose is always reported, as nothing on the sheet can settle it. A soft-start pin left open is let through when the spec gives it a net of its own, or the sheet a no-connect flag. The build flags every pin a spec leaves out, so `verify` sees that flag where only the build saw the omission. The note is written by a build: `add_part`, `connect_pins` and `reuse_schematic=True` neither add nor remove one, so after fixing the wiring by hand, delete it or rebuild.
 - **Pin orientation convention for power symbols:** `power:GND` arrow points DOWN with rotation 0°; `power:VCC` / rails point UP with rotation 0° (we emit them with rot 180° to get the arrow pointing into the consumer).
 
 ### Known 4b-2 limitations
@@ -2714,7 +2931,7 @@ Known limitations:
 - **Net-name regex for power is pattern-matched, not intent-based.** A net literally named `VCC_ALT_SENSE` won't match (only exact `VCC` does). Tunable via the `POWER_SYMBOLS` dict but there's no smart detection (like "any name starting with `+` followed by a voltage"). Good enough for most design conventions.
 - **Drawn wires land at the pin TIP.** If a footprint pin moves (e.g. after symbol-library update), wire endpoints don't follow — next regen fixes it, but manually-edited schematics may have stale wire endpoints. Phase 4b-4's edit-preservation will handle.
 - **Schematic-PCB placement still uncorrelated (still true, by design)** — see the matching 4b-1 entry. Original note: sch and pcb are both emitted from the same spec but their (x, y) coords are computed independently. A part moved in one doesn't move in the other. Merge happens in 4b-3 or later.
-- **Rendering requires `pdftoppm` from poppler.** `render_schematic` / `render_pcb` pipe through `kicad-cli export pdf` then convert via `pdftoppm`. `brew install poppler` on macOS. SVG alternative exists (`kicad-cli sch export svg`) but we use PDF since `sips` / `pdftoppm` are ubiquitous.
+- **Rendered pictures depend a little on the PDF engine.** `render_schematic` / `render_pcb` pipe through `kicad-cli export pdf`, then convert with `pdftoppm` (poppler) where it is installed and with `pypdfium2` where it is not (#950). The two draw edges differently, so compare pictures pixel by pixel only when one engine made both; `pdf_engine` in the `render_schematic` result names it. SVG alternative exists (`kicad-cli sch export svg`) but we use PDF since `sips` / `pdftoppm` are ubiquitous.
 - **`_require_ipc` test helper now also checks board-is-open.** IPC-running-but-no-board-loaded (common state when the user closes a project) previously caused 26 test failures; it now skips cleanly with a specific reason.
 - **The eyeball report's `composition` block is report-only, and its detectors are heuristics (#158).** `score_schematic(lens="eyeball")` attaches five counts — `caption_far_from_part`, `decoupler_detached`, `pullup_detached`, `flow_reversed`, `label_where_wire_fits` (`sch/composition_report.py`) — that are in no tier and never move `lex`; nothing selects, refines, floors or rescues on them. They read drawn wire, so a part joined to its net by a label or rail glyph is "detached" however correct the netlist. What they do not know: a decoupler or connector is taken from the spec (`decouples`, `role`) or, without one, guessed from `C*` / `U*` / `J*` reference prefixes and net names; a pull is any two-pin `R*` between a power-glyph net and a labelled net (an LED's series resistor on a label counts); a regulator is a part of at most 8 pins with a `power_in` and a `power_out` pin, so a PMIC, a module or a regulator whose symbol types its output `passive` is not seen and `flow_reversed` examines very little (2 items over the 101 goldens); a net of four or more pins is never read by `label_where_wire_fits`; plain, global and hierarchical labels of one text are treated as one net. **Human drawings trip them too:** over 114 sheets of KiCad's demo projects (inferred) 24 % of decouplers and 22 % of pulls are detached — a decoupler bank on rail glyphs is a convention — against 55 % and 60 % on the emit goldens, and 0 of 28 and 0 of 12 on the 18 `hand_wired` references. So the counts separate the emitter from a careful hand drawing, but none is a defect list. The 18 `hand_wired` sheets are the only human reference in the repository: the 43 `good_placement.kicad_sch` beside them are generated output (the scaffold project's sheet next to a hand-placed board) and the census counts them as such — 66 % of their decouplers and 48 % of their pulls are detached, like the goldens. `scripts/composition_census.py` reproduces the numbers and labels each group's population. The detectors stay report-only until a blind-judge round and a human ballot back a tier for one of them; neither has been run (`experiments/authoring_ab_1792/RESULTS_SALIENCE_3584.md` is what happened when a ruler was trusted first).
 
@@ -3160,21 +3377,39 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 ### What works
 
 - Rule-based net classification is ~95% accurate on solar_charger by name pattern alone (matched all 7 rails + GND).
+- **A net is a rail by its pins first and its name second (#853, `net_kinds`, `rail_names`).** Supply pins of two parts, or one and a `power_out` pin, make a rail of a net called `N3`; ground-named supply pins of two parts make a ground of `N2`; a name that only starts with `V` is a signal when an output drives it. A signal word behind a rail's name (`3V3_EN`, `VBUS_DET`, `VCP_TX`) is never a rail, except that `VDD_TX` / `AVDD_CLK` name the supply of a block. `3V3_SW` and `3V3_INT` stay rails: the name is used both for a switched / internal rail and for a switching node / an interrupt. A graph built from a spec has no pin types and goes by the names. `VDD12` states no voltage (1.2 V or 12 V).
 - Pin-function classification uses pintype as authoritative (corrects KiCad symbol name/pintype mismatches).
 - Three-pass annotation: name → pintype → regulator-output override (catches widespread symbol-library quirks where regulators' output pins are mistagged as `pintype=power_in`).
 - SCC-based chicken-and-egg detection works end-to-end; synthetic injection test confirms.
+  Since #865 a regulator's own input rail is no way out of a loop: an enable has to be
+  released from outside it. A loop that only a part of unclear role could start is `info`
+  with `confirmed: false`. The rail behind a buck's own inductor is the buck's; the output of
+  a boost behind an external diode, and a charger's battery net, still read as external.
+- Strap levels (#866) are judged only for the parts in `strap_levels._BOOT_LEVELS`; any other
+  strap is `undecided`. Option bytes and eFuses that override a strap are not on a schematic.
+  A strap that would be `ok` is `undecided` when another chip's pin on its net has no known type,
+  or is a push-pull or tri-state output, fitted pull or not (#996). Beside a fitted pull an
+  open-collector, open-emitter or bidirectional pin leaves it `ok` (`also_on_net` names the part):
+  one that does drive at reset is not seen. A series resistor in front of the other part is not
+  weighed against the pull.
 - Mermaid emitters produce human-readable diagrams directly from the annotated graph.
 
 ### Phase 12a — Pull-up detection + diff-pair matching caveats
 
 - **Pull-up detection is rule-based (first-match).** For each signal net, scans connected resistors for the first one whose "other pin" lies on a known power rail. Real designs with multiple pull-ups (or sense resistors masquerading as pulls) can confuse this. Works correctly on solar_charger's 14 pulled signals.
+- **What a build writes still reads rail names by the rules from before #853 (`silkrein.core.legacy_emit`, frozen until the owner decides).** Power and Ground net classes, pours, stitching, placement and the synthesised power supply take `3V3_EN` for a power net, and `VSS`, `0V` and `PGND1` for no ground. So `verify` can call a net a ground that the build put in no `Ground` class. Differential pairs are one rule for both (#852).
+- **A differential pair is recognised by name, in one place (#852).** `silkrein.core.diff_pair_names` serves the annotator, length match, impedance, the net-class rules, the design review and the symbol banks. The partner of a net is its name with the polarity marker turned over and every other character the same. `+` / `-`, `POS` / `NEG`, `H` / `L` and `A` / `B` count only behind a signal's name (`TX0+`, `CLK_POS`, `CANH`, `RS485_A`): `BAT+` / `BAT-`, a charge pump's `C1+` / `C1-`, `GATE_H` / `GATE_L` and `BUS_A` / `BUS_B` are not paired, and neither is a differential analog input called `IN+` / `IN-`. When a board has no pair, the length match and the review name the nets that look like one half and the `+` / `-` names they passed over. A pair the names do not show goes in the spec, which comes first in the annotator (#702), or in `groups=[...]`; the length match does not read pairs out of a project's net classes. `DP` / `DN` is taken for USB (90 ohm) where it is the whole name, or the net or its sheet says USB; `D+` / `D-` and `DP` / `DM` also behind another word, unless that names another interface.
 - **Connector-pad structural pairs not matched.** Diff-pair detection is name-substitution-based. Pairs like `Net-(J1-D+-PadA6)` / `Net-(J1-D--PadA7)` can't be matched because the pad numbers differ between the two names. Proper fix is structural connector-pin matching: look at J1's USB-C pinout and match D+ and D- pins by symbol convention. Deferred to a future 12a upgrade.
 - **~~Series passives are not walked~~ — ADDRESSED (Phase 12a close-out; see "Passive-traversal is heuristic" below).** `annotate._build_logical_signal_groups` unions signal nets through series R/L/FB, and the voltage-mismatch check consumes the groups. Original note: A signal passing through a series resistor or ferrite bead is topologically one logical signal; we don't traverse. This means a 3.3V output going through a series termination resistor to a 1.8V-referenced input won't be flagged by the voltage-mismatch check (yet).
 
 ### Voltage-mismatch check (algorithm D) known caveats
 
 - **A part's I/O domain is read from its supply-pin names (#411).** `check_voltage_mismatch` keeps every supply of a part: its single supply, else the pin named as an I/O supply (`IOVDD`, `VDDIO`, `VIO`, `VDRIVE`), else what is left once analog / core / backup / USB / regulator-input supplies are set aside. A `VCCA` + `VCCB` translator is read per side (`A<n>` / `B<n>` pins). A part still left with several voltages keeps them all: a net that fits one of them and is more than 1 V from another is listed in `undecided`, not in `violations` (solar_charger: three nets on the TPS25810, 3.0 V AUX against 5 V IN). So a real mismatch on one bank of a multi-bank part is `undecided` at worst, never silent, but never a violation either. Charger ICs running off `+BATT` are still in the 3.7 V domain, though their I²C/status pins swing at whatever external pull-ups set; severity is "warning" when the gap is ≤1 V or the net is a bidirectional bus. A `kicad_mcp.pin_limits/1` table passed as `pin_limits` / `pin_limits_dir` settles a pin (#464): `io_supply` names the supply its level follows, or `"none"` for a fixed-threshold input, open-drain output or analog pin, which is then compared only with its rated maximum (recommended, else abs-max). Blind spots: `io_supply` is written by hand (the extractor reads limits, and a `VIN + 0.3 V` limit is not a logic domain, so existing extracted tables decide nothing here); a `"none"` input is not checked for a driver too LOW for its threshold; `verify`'s summary passes no tables.
+- **A part whose supply voltage is not known is listed, not passed (#853).** `not_assessed` names each part with no supply rail of known voltage and the nets it shares with another powered part; `verify`'s row is then at most `partly_assessed`. A part with ONE known supply is still compared by it, also when its I/O supply is the unknown one.
 - **A pull-up decides a net's level only when no pin on it is push-pull (#686).** Until #686 one resistor from a net to any rail (a divider's top resistor included) made the check skip the net, so a push-pull 5 V output into a 1.8 V input read as clean. Now `pulled_nets.assess_pulled` reads each pin's symbol type. With a push-pull pin (`output`, `tri_state`, `open_emitter`) the endpoints are compared as on any net; if that finds nothing but the pull-up rail is more than 1 V above an input's supply, the net is `undecided`. Without one, the pull-up level is compared with each pin's domain: above an input or bidirectional pin's supply is a finding (a warning up to 1 V, and on I²C / SPI / SWD / status nets); above an open-drain output's supply, or more than 1 V below the supply of a pin that may drive high or has a supply-relative threshold, is `undecided`. A resistor to ground, or pull-ups to several rails, are solved as a resistor network; where a value cannot be read the finding is `undecided`. Blind spots: the pin types come from the symbol, so an open-drain pin typed `output` (other than a status flag by name, or SDA / SCL) is compared as push-pull, and a push-pull pin typed `open_collector` or `passive` is not seen as a driver; an external driver behind a connector is not seen; a pull-up below the supply is not reported for an enable pin, a regulator / charger / load switch (recognised by value pattern or library), or an input behind a divider; a net that also holds a `power_in` / `power_out` pin is taken as a filtered supply and skipped, as before; a pull-up to a rail of unknown voltage (`+VSYS`) is ignored. `check_pin_voltage_tolerance` still takes a pulled net's swing from the pull-up rail alone.
+- **"0 violations" from the pin-voltage check covers only the pins in `compared` (#698).** A supply pin with no datasheet table, curated entry or override has no rating: its window is its own rail + 10 %, which holds at any voltage. Such pins count in `self_referential`, are listed in `not_assessed`, and are never a finding: 24 V on a 74HC04's `VCC` is "not assessed", not wrong. `not_compared_by_reason` counts the rest (no known voltage on the net, outputs, passives, connectors). On solar_charger 31 of 399 pins are compared. An `EN` tied to the part's own supply is self-referential too, although the part's other rail might say more. A push-pull output into a lower-voltage input has no known net voltage here; `check_voltage_mismatch` covers it.
+- **Rail voltages are read from net names unless the caller gives them (#698).** `VBUS` is taken as 5 V and `VBAT` as 3.7 V whatever the board does. `rail_voltages` on `check_pin_voltage_tolerance_tool`, `check_voltage_mismatch_tool`, `analyze_power_tree` and `enhanced_erc_report` replaces that; a name that matches no net is in `rail_voltages.unmatched`. `design_review` takes it once, for every row (#807): bring-up, pin voltages, clamp ratings and derating at the maximum of a `[min, max]` pair, the voltage drop at the minimum. `check_derating_tool` and `check_connector_protection` called on their own do not take it: the first reads `voltage_v` from its spec.
+- **An output known only by its name is undecided (#698).** A `passive`, `unspecified`, `bidirectional` or `power_in` pin named `OUT` / `VOUT` / `VO` / `SYS` is still an output for the power tree, but the pin-voltage check lists it in `undecided_outputs` unless another pin of the part on that net is typed as an output, or the part's own inductor feeds the net. KiCad's `LM16255K` display has a `VO` that is an input. A real output drawn that way (the TPS25810's `OUT` pins in solar_charger) is listed until an override says `{"kind": "power_out"}`.
 - **Level shifters aren't recognized structurally.** Signals passing through a TXS0108 / discrete MOSFET translator will legitimately span domains on each side, but our check doesn't know the shifter is bridging them. Flagged and intended for human review.
 - **Variable rails (+VSYS, +VDC) have no inferred voltage.** Battery-and-solar-sourced supplies don't have a fixed nominal; rails with such names are simply excluded from the mismatch check. Components powered only from variable rails are skipped.
 
@@ -3188,6 +3423,46 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 - **USB-C port controllers have bidirectional pins** tagged `pintype=power_in` even for pins that can act as outputs (DFP mode). Our regulator-output override catches TPS25810's case by name pattern, but this could mis-handle unusual roles.
 - **A rail whose loads are not `power_in` pins reads 0 consumers.** `+3V0_Display` on solar_charger shows `consumer_count: 0`. The cause is not name matching (as this entry used to say): all nine nodes on the rail are found. `build_power_tree` counts only pins whose function is `power_in` (`power_tree.py`), and that rail's loads are connector pins (J5, J6 — the display sits off-board) plus passives and a test point; the only IC on it is the source, U7 (pin 6 `power_out`). Cosmetic; doesn't affect causality.
 - **`verify_boot_sequence` checks coverage, not just order (#258).** A proposal must place every non-pseudo node of the causality graph and name nothing outside it: omitted nodes (`coverage.missing`), unknown names (`coverage.unknown`) and an empty proposal all make `ok` false. Before #258 omitted and unknown nodes were warnings, so `[]` or an all-typo proposal verified `ok: true`. `allow_partial=True` is the deliberate prefix check: omitted nodes stop failing `ok`, the result says `partial: true` / `complete: false` and still lists them, and a placed node's prerequisites must still be placed earlier. Since #276 the input is judged too: a node listed twice, an entry with no integer `step` or no list of `nodes`, and a cyclic graph (`cycles` names the members, as `derive_boot_sequence` does) are violations, and nothing about the proposal's shape raises. What it still does not judge: the "required" set is the causality graph as derived, so a rail or part the power/enable tree missed (see the regulator-pattern item above) is not required, and naming it still fails — under `coverage.unknown_to_graph`, apart from a typo, but the check cannot tell a missed regulator from a passive that takes no part in power-up. Pseudo-nodes (`EXT_SOURCE`, `HW_PULL`, `RAIL`) are listed under `coverage.pseudo`; their step is not checked.
+
+---
+
+## Rail budget and I2C pull-up check (#701)
+
+`analyze_power_tree(...)["rail_budget"]`:
+
+- **A schematic states no load current**, so with no inputs every regulator is
+  `not_assessed`. A part left out of `loads` makes the sum a lower bound: it can
+  prove an overload, never a pass.
+- **DC and steady state only.** No inrush, load steps, foldback, duty cycle or
+  current sharing between two sources of one rail.
+- **A regulator is found by part number or symbol library**, as in the power tree.
+  A discrete pass transistor or an ORing diode is a part with no stated current;
+  the rail behind it is a rail of its own.
+- **A charger's charging current is not modelled**: its dissipation is never
+  judged and its input current has to be stated. A part with several outputs gets
+  no output-current or dissipation verdict.
+- **The feedback divider (#867) needs the reference voltage** from
+  `regulators.<ref>.v_ref` or a `feedback_voltage` row of the saved datasheet table;
+  without it only a broken divider (open pin, no leg to ground or to the output, a leg on
+  another rail) is a finding. Allowed: 5 % of the rail's voltage. The pin is found by name
+  (FB, VFB, ADJ, VSENSE); an output set by a SET or RSEL resistor, a strap or I2C is not
+  judged. A divider with an active part on it is `not_assessed`.
+- **A buck is budgeted on the rail behind its inductor (#867).** Its own VCC / VREG pin
+  is in `internal_supplies` when only capacitors and resistors are on it. A stated load
+  no row used is in `unused_loads`, which does not change `status`.
+- **Without `theta_ja_c_per_w` the package's typical value from the power
+  synthesis table is used** (SOT-23-5, SOT-89, SOT-223, TO-252, TO-263, by
+  footprint name) and the source says so; any other package is `not_assessed`.
+
+`enhanced_erc_report(...)["i2c_pullups"]`:
+
+- **Lines are found by name**: a net token or a pin called SDA / SCL. A 3-wire SPI
+  net that a person named `..._SDA` reads as I2C.
+- **Not seen:** pull-ups inside an MCU or beyond a connector, resistor tolerance,
+  a part that sinks less than its mode asks for, and bus capacitance (it is not
+  estimated from the board).
+- **The 20 mA Fast-mode Plus sink current** comes from device datasheets, not from
+  the specification text; the module's docstring says so.
 
 ---
 
@@ -3230,7 +3505,12 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
   semiconductor (through any chain of two-pin passives, 4 deep) is listed and
   not counted. A net whose only load is a part with an unrecognised refdes /
   symbol is treated as having a victim, never the other way round.
-- **Waivers live on the connector** (`ESD_Waiver` property) or in the call.
+- **Waivers live on the connector** (`ESD_Waiver` property) or in the call, and each names a
+  person (#967). The property holds `pins=reason | by name`, entries separated by `;`:
+  `A5,B5=clamped inside the PD controller | by A. Lee; SBU1=unused | by A. Lee` (pin numbers
+  or names, `*` for the whole connector). In a call: `{"J1.A5": {"by": "A. Lee", "reason":
+  "…"}}`. An entry of the older form, `pins=reason`, waives nothing: its pins are findings
+  again, and `malformed_waivers` (`refused_waivers` in a `design_review` row) lists it.
   KiCad nets carry no properties, so there is no net-level waiver in the
   schematic; `waivers={"net:NAME": ...}` is the call-side equivalent.
 - **Spec input reads pin names from the symbol library.** A symbol that does
@@ -3269,17 +3549,54 @@ linking requirement → check → evidence. What it cannot do:
   `drc.report.unconnected_items.len() == 0` against "DRC shall be clean" proves
   zero unconnected items, not zero violations. The field and `pass_when` are
   in the file and in every export so a reviewer can see what was claimed.
+- **A design review that relied on waivers reads `pass_with_waivers`, not `pass` (#829).** A
+  criterion `{"op": "eq", "value": "pass"}` on `design_review`'s `verdict` therefore fails such
+  a review; to accept one, say so: `{"op": "in", "value": ["pass", "pass_with_waivers"]}`. The
+  word covers waived rows (`waived`) and connector pins waived one by one
+  (`inputs.connector_protection.waivers`, or an `ESD_Waiver` property), listed in
+  `waived_items`, with who gave each; the connector row itself can still read `pass`. KiCad's own
+  ERC and DRC exclusions are not honoured: an excluded error is still a finding of the `erc` or
+  `drc` row.
+- **What counts as a weakened ERC or DRC check, and what is not noticed (#838, #900).**
+  `design_review`, `verify` and the fab package's DRC record do not call a result a pass when
+  the project turned a check off or down, and name what it did: `project_ignored_checks` (set
+  to "ignore"), `project_lowered_checks` (an error in KiCad 10.0.9, a "warning" in the project)
+  and `project_weakening_rules` (a `.kicad_dru` rule with `(severity ignore)`, or with
+  `(severity warning)` where a violation would be an error). A check is named whether or not it
+  found something. Not named: what this tool sets itself (`project_writer`), the rules a build
+  wrote, and what KiCad leaves off by default (`core/ignored_checks.py`), `missing_courtyard`
+  among them. A build's rules are known from its `<name>.kicad_mcp.board.json`: a board copied
+  away without that file has its `pair_gap_*` rule (a warning on purpose) named as the
+  project's. A project last saved by an older KiCad may hold that version's lower default, such
+  as `pth_inside_courtyard`, and is named for it. Still read as a pass: a pin
+  conflict lowered in the ERC pin matrix (`erc.pin_map`), and a limit made looser, in the board
+  rules or by a custom rule, instead of a severity.
+- **A weakened check can be accepted, one at a time, by a named person (#967).**
+  `design_review(waivers={"drc": [{"check": "clearance", "by": "A. Lee", "reason": "…"}]})`, and
+  `"erc"` alike; a custom rule is named `"rule <its name>"`. The check moves from the three
+  `project_*` lists to `waived_checks`, and with none left the row is `waived` and the review, the
+  fab package's DRC verdict, `verify` and the commands say `pass_with_waivers`. In `verify`, `clean`
+  stays `false` then; `verdict` beside it has the word. It never covers an error KiCad reports.
+  `design_review` keeps it in the project's design record, where the others read it, so it holds
+  for later runs until `waivers={"drc": []}` withdraws the row's. It holds only while the
+  check has the severity it had then, or the rule its text. What it does not notice: a condition's
+  net class or area changed elsewhere, and what the check finds on a board edited since. The
+  record is a file anyone can edit, and nothing proves that `by` is who typed it. A project copied
+  without its `.kicad_mcp.records` folder has no waivers.
 - **An `ok` that only means "it ran" is no verdict (#589).** `triage_parts`
   says `ok: true` when every candidate fails; read `selection_ok`, which is
   true when the best part meets every constraint (a marginal one does not).
   `record_trace_check` refuses a pass read off the bare `ok` of the tools in
   `traceability/verdicts.py` (triage, the part and supply
-  searches, the routers, `design_review`, `check_pinmux`, `synthesize_design`), off an `ok` that
+  searches, the routers, `design_review`, `check_pinmux`, `check_antenna_proximity`,
+  the frame antenna, `synthesize_design`), off an `ok` that
   stands beside a false or null verdict field (`all_within_budget`, `passed`,
-  `drc_clean`, … — `VERDICT_FIELDS` there), and off a result that carries an
+  `drc_clean`, `no_crossings`, … — `VERDICT_FIELDS` there), and off a result that carries an
   `error` and no `ok: true`. The report judges a pass off that table
   in an older trace `inconclusive`; it holds no result to check for the other
-  two. **Not covered:** both lists are kept by hand, so a tool in neither
+  two. **Not covered:** both lists are kept by hand (a test holds to
+  them only the fields whose value is a `roll_up` call written in place, not one
+  passed through a variable or a helper, #791), so a tool in neither
   whose result shows its failure under another field name or as a non-empty list,
   and a true field that answers another question, such as
   `counts.candidates >= 1`.
@@ -3425,10 +3742,16 @@ registry but kept OUT of `DEFAULT_BACKEND_ORDER`.
 ### Agent surface (all display-only)
 
 - **`find_parts_mouser`** — fuzzy keyword/MPN search (`search_parts`); server-side
-  `InStock` filter when `in_stock_only`.
+  `InStock` filter when `in_stock_only`. A number Mouser does not have still returns
+  unrelated products: when you search for a part number, read `exact_matches` and
+  `warnings` before taking a hit (#888). Free text has no exact match by nature.
 - **`lookup_parts_mouser`** — exact part-number lookup (`search_part_numbers`),
   batched ≤10 MPNs/call (Mouser allows a `|`-joined list), so a known set costs
-  `ceil(N/10)` calls.
+  `ceil(N/10)` calls. `not_found` names the numbers Mouser does not have,
+  `not_checked` those whose call failed (#887); `price_bom_mouser` has both too
+  (#922). The two searches ignore punctuation, so `MAX3232ESE` is found as
+  `MAX3232ESE+`; `price_bom_mouser` orders the maker's number as written and calls it,
+  or Mouser's own `595-LM358P`, not found (#947).
 - **`price_bom_mouser`** — live BOM sourcing rollup
   (`authoring/mouser_sourcing.py`): per line the pieces needed, bought and left
   over, their cost, stock, lead time and alternates; a total; not-found /
@@ -3562,6 +3885,13 @@ Method: `design/footprint_symbol_methodology_570.md`.
 - A slotted plated hole becomes a round hole of the larger size, with a review reason.
 - A height limit is only a drawing on `Cmts.User` and a warning. No DRC rule checks it.
 - `vqfn_rhl0020a` puts its lands at 1.5 / 2.05 mm; KiCad's stock part has 1.65 / 2.15 mm.
+- CERN's libraries (#827) have few recent parts: 6 of the 24 in `tests/datasets/live_parts`.
+  An exposed pad may be the size of the mask opening: TPS54331DDA has 2.4 x 3.1 mm where
+  the datasheet prints 4.89 x 2.94 mm of copper. Many connectors have no courtyard. Of 647
+  order codes there are several footprints, and `generate_part` refuses until `cern_part`
+  names one. Its IPC-7351 names are read, so most lands are compared with KiCad's; that
+  check passes the small exposed pad above. An `input` pin may be a supply (31 of 884 compared), which ERC does not see.
+  The commit is pinned in `footprints/cern_library.py` and moves only by a change there.
 - LCSC parts are EasyEDA community drawings, often turned against KiCad's. The
   verification says so when it finds it; check the rotation in the placement file.
 
@@ -3583,7 +3913,7 @@ Method: `design/footprint_symbol_methodology_570.md`.
   comparator counts as push-pull, so a wired-OR of it gives a false `pin_to_pin` error.
 - A second pin of one supply or switch output is passive, as in KiCad's libraries.
 - Op-amp pins carry KiCad's names (`+`, `-`, `V+`, `V-`, unnamed output). Wire them by
-  number, or look the datasheet's name up in `pin_renames`.
+  number, or look the datasheet's name up in `pin_renames` of the `generate_part` result.
 
 **Datasheet input**
 - Finding the pages and the package variant needs a text layer. A scanned datasheet gets its
@@ -3706,21 +4036,34 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   never a silent drop — the server pass is a *narrowing*. Mouser stays
   keyword-only (`parametric == False`); LCSC is resolve-only. The
   `FilterOptions` response schema is parsed defensively (parser tolerant of
-  several key spellings) because it is captured from DigiKey docs, not a live
-  round-trip in CI — validate against a live query before trusting the exact
-  ParameterId/ValueId wiring. `CatalogFileBackend` (SR-332) remains the
+  several key spellings), and no live round-trip runs in CI. `CatalogFileBackend` (SR-332) remains the
   reference non-distributor `parametric=True` source.
   Since #696 the request has the shape of DigiKey's published OpenAPI document (one
   `ParameterFilterRequest` with one `CategoryFilter`); before, it was a field that document
   does not have. A request names one category, so the constraints of another are left
   to the client pass.
+  Since #886 the filter is built inside a category: DigiKey lists parameters only for a
+  search inside one, so an extra call asks for those of the category that most of the first
+  hits are in. The filtered search then sees that category alone; `source.category` names it,
+  and a warning says when some of the first hits were in others. A value is left out only
+  where the whole requirement, operating point included, rules it out: a dropout given at 1 A
+  does not for a 0.5 A project. DigiKey
+  matches a `UnitOfMeasure` parameter by its number: asked for the unread `0.1 µF/m` it gave
+  every 0.1 µF part. Such a value is judged by the quantity it starts with, so a part listed
+  so is left out where that fails. `let_through` and a warning name a limit that filtered
+  parts fail on a value that was not asked for. Checked live for LDOs, op-amps, bucks and
+  MLCCs, two limits each: of the first 50 filtered parts none failed one, and every first
+  keyword hit of the category that the filter left out did. Other classes are not checked
+  live.
 - **`triage_parts`' own search reads at most 4 pages (#696).** With no `candidates` it
   makes up to `MAX_SEARCH_CALLS` (4) API calls of `limit` listings each (50 at most):
-  by relevance, then with the constraints pushed down and, where the first priority is
+  by relevance, one of a single listing for DigiKey's parameters (#886), then with the
+  constraints pushed down and, where the first priority is
   `price` or `stock`, sorted on it (DigiKey), then the next pages. Mouser takes neither a
   filter nor a sort and is only paged. On any other first priority the pages come in the
   distributor's order. `source` has `total`, `returned`, `calls` and `sorted_by`, and a
-  warning says "best of N of M" when more listings match than were read. The result lists the
+  warning says "best of N of M" when more listings match than were read, and that no filter
+  was in force where none was (#886). The result lists the
   `limit` best parts; `counts` has all that were judged. DigiKey's filter, sort and
   paging, and Mouser's paging, are tested against fakes only: a refused filter or
   sort falls back to relevance order and is named in a warning. DigiKey may list parts
@@ -3861,15 +4204,18 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   A typical passes a check, with a note that
   nothing is guaranteed, where the distributor's figure is a typical too (bandwidth,
   slew, noise, offset, supply current, an op-amp's output current), whether it comes
-  from the listing or the datasheet; elsewhere a value that is only typical (a
+  from the listing or the datasheet, and for a regulator's or a reference's PSRR, for which
+  no maker states a minimum (#817); elsewhere a value that is only typical (a
   regulator's accuracy or output current) is `marginal`. So is a typical given at your
   supply when a guaranteed limit at no stated supply, or at another one, fails; a limit at
   another frequency or temperature is not held against it. An adjustable regulator's
   dropout, accuracy or PSRR that does not say its output voltage is `marginal` once you
   state one; a fixed part's, or one whose output is not listed, is taken as its own. A part
   whose own supply, output voltage, load, gate, temperature or input range does not cover the
-  point is named in `warnings` and is not ruled out: state the limit as a constraint for
-  that. The load is held against a MOSFET's drain current and an inductor's saturation and
+  point is `marginal` and named in `warnings` (#816), even where it meets every constraint. It is
+  not ruled out, since the point does not say how the part is wired: state the limit as a
+  constraint for that. A MOSFET's drain-source rating is held against the supply alone, without
+  a margin for ringing, and one that never sees the supply is marked all the same. The load is held against a MOSFET's drain current and an inductor's saturation and
   heating current as they are listed, not against a peak. A key that no field of the class
   depends on is named there too. The units after a distributor's `@`
   are taken at their word: `@ 500mA` is the load (a MOSFET's drain current), and a bare
@@ -3887,6 +4233,30 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   before 5 µV at 25 °C. A condition that is only another one (an offset at 5 V for your 3.3 V)
   moves no value back; the reason then says that the conditions differ. `weighted` and
   `pareto` count the flattered value as missing beside one that is not.
+- **A figure given at another condition still ranks after one given at yours (#590, #927).** That
+  can put a worse part first. Where nothing says that the other condition flatters the figure, and the
+  part would come first if it counted, `warnings` names the part, both numbers and the field; look
+  the figure up at your operating point. A `pareto` reason lists what was not compared. The supply
+  current per channel of an op-amp or a comparator at a higher supply counts as an upper bound for a
+  lower one, and one at a lower supply as flattered. That is an assumption about amplifiers, not read
+  from the part's curves. It is not made for a regulator (more current near dropout) or a converter
+  (less at a higher input), nor for the field they share with amplifiers, the whole package's
+  `quiescent_current`: rank op-amps on `quiescent_current_per_channel`.
+- **Without any price, stock or minimum order nothing is said of quantities (#928).**
+  `price_basis.basis` is then `none`. If one candidate has such a figure, the check runs for all, and
+  the parts without one count as unknown.
+- **A linear regulator is held to the room it has (#814).** A listed dropout larger than the
+  lowest input less the output makes it `marginal`, also where the dropout is given for more
+  load than yours: it is less at yours, but by how much is not estimated. Where the dropout is
+  given for less load or none, is typical, or is not listed and there is less than 2 V of room,
+  `warnings` says that it is not known. A dropout grows with temperature, which counts only
+  as far as its row says. This needs `input_voltage` and an output voltage.
+- **A MOSFET without an on-resistance at your gate voltage is `marginal` (#815)**, as its
+  threshold says only when it starts to conduct. The value itself, or DigiKey's `Drive Voltage
+  (Max Rds On, Min Rds On)`, has to be given at your lowest gate voltage or less; one that
+  names no gate voltage, or that is not listed, does not count (#835). With the
+  second alone `warnings` says that the resistance there is not known: the figure shown is
+  another gate voltage's.
 - **An amplifier's input range comes only from a saved table (#675).** No distributor lists it,
   so `warnings` names a part whose `input_headroom_low` / `input_headroom_high` do not take your
   common mode, and a saved table that lacks them; of a bare listing it says nothing.
@@ -3906,8 +4276,33 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
 - **Offset drift is a remark, not a verdict (#678).** With `ambient` stated and an offset given at
   another temperature, the check's note says what the table's own drift row (in µV/°C) would add.
   The check stays `marginal` even where the sum is within the limit: a drift is an average over
-  its range. The sum leaves out the common-mode and supply error. Drift is no quantity to
-  constrain or rank on.
+  its range. The sum leaves out the common-mode and supply error. To limit
+  the drift itself, constrain `input_offset_drift` (#713).
+- **An op-amp is checked for stability only if you state its gain (#713).** Give
+  `operating_point.closed_loop_gain` in V/V, 1 for a buffer and negative for an inverting stage:
+  each part's `min_stable_gain` is then held to the noise gain (2 for a gain of -1), and a part
+  for which no table gives it is `marginal`. No distributor lists it, and it often stands only in
+  the text of the first page, which `extract_electrical_characteristics` mostly leaves out: ask for
+  that page with `pages`, or add the row by hand. A capacitive load, the feedback network and the
+  layout can make a stage oscillate that passes. `open_loop_gain_db`, `phase_margin`,
+  `input_offset_drift` and `input_current_noise_density` come only from a table too; the load or
+  capacitance a gain or a margin was measured with is not compared. Settling time,
+  capacitive-load drive, distortion and the AEC-Q grade are still no fields.
+- **A ceramic capacitor is held to the voltage across it only if you state one (#713).** For an
+  `mlcc`, `operating_point.supply`, `input_voltage` or `output_voltage` is that voltage (the highest,
+  if several are given). A class II part (X5R, X7R, ...) that passes `capacitance` at 0 V is then
+  `marginal`, and so is one with an unknown dielectric, until its record has `dc_bias_curve` or
+  `effective_capacitance`; nothing is estimated here, and nothing taken off for tolerance,
+  temperature or ageing. No distributor gives either figure, so a search alone always ends
+  `marginal`. Without a stated voltage the check is at 0 V and a warning names the parts.
+- **A `weighted` score is a geometric mean of ratios (#713).** Ten times worse scores 0.1, whatever
+  else is in the list, so a third part does not turn the order of two that have every value. What has
+  no ratio has a fixed scale instead, which is this tool's choice and stands in the result: 20 dB as
+  a factor of ten, 10 K and ten times the stock as a factor of two, 1 V of headroom as a factor of
+  ten. Three things can still depend on the list: a missing value scores 0.001, or as the worst value
+  present if that is lower; a value that is not given at the operating point counts as missing
+  once another part's is given there (#590); and junction temperatures that the board model cannot
+  tell apart are grouped from the best part down (#594).
 - **Without an `operating_point` a figure passes wherever it was measured.** `warnings` says so
   and names what passes on a typical figure alone (#678); the status does not change. With a
   half-filled one it names what passes at a single temperature, supply, load or common mode that
@@ -3920,11 +4315,12 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   a leadless part). A courtyard is larger for every package. A name that fixes no
   size (`DSBGA-6`, `WLCSP`, `Module`, `LQFP-48`) is unknown unless the string gives
   one: it ranks after the known ones and the reason says "unknown" (`weighted`
-  scores it level with the largest known one, so MPN order can put it before that
-  one). SOIC, MSOP, TSSOP and SOT-23 names cover several bodies: a stated size
+  scores it as a thousand times larger than the smallest one).
+  SOIC, MSOP, TSSOP and SOT-23 names cover several bodies: a stated size
   (`16-SOIC (10.3x7.5)`) is used, with the leads added, and a stated width alone
   (`7.50mm Width`, in either DigiKey package parameter) picks the usual body of
-  that width. A width or a lead count that is not in the table is unknown.
+  that width. A width or a lead count that is not in the table is unknown. SOT-223, TO-261,
+  SOT-89, TO-252 and TO-263 keep their outline with their usual lead counts (#819).
   A bare `DFN-8` or `QFN-20` is taken as the usual body for that lead count, and
   the check says so. With no size and no width such a name is read as the usual
   body: an 8-pin VSSOP counts as the 3 mm wide one, not the 2.3 mm.
@@ -3954,8 +4350,8 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   row's `output` says that is assumed. A datasheet table found by a shorter part number (a
   family's) does not replace a listed output voltage. Where one vendor says fixed and another
   adjustable, the check names both and a datasheet's `output_voltage` is not read. An adjustable part with no maximum is
-  `marginal` above its reference. Headroom is not checked: the span is what the
-  part can be set to, not what it can hold from your input. A list of several
+  `marginal` above its reference. The span is what the part can be set to; whether it holds
+  that from your input is the dropout's to say (#814). A list of several
   outputs (`1.8V, 3.3V`) is not read and leaves the field missing. When
   `triage_parts` searches by itself, the rail's voltage is one of the keywords,
   which favours fixed parts: to compare adjustable ones, search for them with
@@ -3963,6 +4359,12 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   does not compare how high the original's output goes; for a part in another
   package that needs other feedback resistors it says so in `parameters.note`
   and does not reject it.
+- **`synthesize_design` never simulates the picked op-amp (#700).** Every op-amp
+  runs as KiCad's generic `kicad_builtin_opamp` (GBW 400 kHz, 10 mV offset). A
+  design with op-amps that meets the mask has `status: "verified_generic_model"`;
+  `"verified"` is left for circuits of R / L / C only (ideal values). The result's
+  `simulation_model` and the trace evidence name the model and the parts it stood in
+  for. The trace still counts the mask as met: its verdict is `mask_check.ok`.
 - **`synthesize_design` picks an op-amp on listing figures (#584).** A part must
   pass the filter's own `opamp_check` with the numbers its listing publishes. A
   figure the listing leaves out (a supply limit, slew, noise) is named in the
@@ -4054,7 +4456,7 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
     number are no sign: such a part is still asked for its FETs' resistance. The loss of
     a linear controller is its external transistor's and is not computed.
   - *RDS(on) and supply current* rise with the temperature. Without `on_resistance_drift`
-    0.5 %/K is assumed above the temperature the value is given for, and such a part does
+    in `part_thermal` 0.5 %/K is assumed above the temperature the value is given for, and such a part does
     not pass; a value for a hot junction does. A supply current that is typical or given
     elsewhere is counted twice where it is up to 5 % of the loss, and otherwise bars a
     pass. An LDO's ground current at load is not known to triage: the no-load figure is
@@ -4066,7 +4468,13 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
   - *Several channels.* The load you state is one channel's. The loss of a dual FET, load
     switch or regulator is that of one channel, and with a load such a part is `marginal`.
     How many there are is read from the listing; a part that says nothing counts as one.
-  - *FETs* are counted for conduction alone. An op-amp's output stage is counted as
+  - *FETs* are counted for conduction, and for switching once you state a `frequency`, an
+    `input_voltage` and the part's `transition_time` in `part_thermal` (#818): the whole supply
+    times the whole load over that time, twice a cycle. No listing gives that time, as it
+    depends on your driver. Output charge and diode recovery are left out, and a FET that
+    switches at almost no voltage, as a synchronous rectifier, is counted too high: this
+    share can keep a part from passing, but never fails it. Without the time such a part is `marginal` on
+    its heat, and `warnings` says that a ranking on it favours the largest die. An op-amp's output stage is counted as
     supply times load, the most it can be, and that share never fails a part.
   - *Limits.* The part's limit is what you state, or an operating temperature marked TJ.
     `junction_max` is taken at its word, so give the recommended maximum and not the
@@ -4083,15 +4491,16 @@ Part *search* is a registry (`footprints/supply_backends.py`) that
     once a part would get hotter than its own limit, or than 125 °C where none is known; a
     part whose temperature cannot be computed does not bring it. It is not said without an
     `operating_point` or a load, nor where every part is seen to lose less than 0.1 W, as
-    it would then stand on every search. A MOSFET's switching loss is not computed: with a
-    `frequency` it is taken to be anything up to the load current times the stated supply, or
+    it would then stand on every search. A MOSFET's switching loss without a `transition_time`: with
+    a `frequency` it is taken to be anything up to the load current times the stated supply, or
     times the drain-source rating, so a small FET can bring the warning for very little heat,
     which then says that the switching loss is not known. An op-amp, a comparator or a reference whose
     supply current is not listed is passed over in silence. The loss it names has the
     faults above; an RDS(on) estimate reads too low.
   - `find_alternates` does not compare these fields.
 - **LCSC is resolve-only.** No keyword/parametric endpoint through our backend
-  — it contributes at most one ID-only candidate. Unchanged by this epic.
+  — it contributes at most one ID-only candidate. A search in words returns the first hit's
+  own part number and maker as `mpn` and `manufacturer` (#824); it need not be a good match.
 
 ## Datasheet tables an agent can make (#592)
 
@@ -4282,7 +4691,10 @@ number is the table's `mpn`, one of its `aliases`, or one of these plus an order
   runs back along x. The spaces of a dashed line up to 12 points are drawn over.
 - **Conditions are as good as the words.** They come from the label, the plot's own
   texts, its caption and the page's "unless otherwise noted" line, the nearer first. A
-  range in that line is not taken: a curve is drawn at one point of it (#722).
+  range in that line is not taken: a curve is drawn at one point of it (#722). Nor is that line
+  taken where a plot has several curves and none has a label, as they may differ in just what it
+  states, such as the temperature (#822): they are listed as not known. One curve that was read
+  in pieces loses them too.
   `measured_at` holds what was read as numbers. A mode (`PULSE SKIP`) or an inductor
   stays in the text only. A frequency that stands alone (`400 kHz`, `Efficiency with 2.5 MHz`,
   `fS = 600 kHz`) is read as the switching frequency in a plot of efficiency against load
@@ -4341,7 +4753,9 @@ of triage above holds here too. What is particular to the page, the files and th
   leave out one that decides the quantity, such as an efficiency's input voltage. A
   temperature that no curve states does not keep them apart; the chart says "temperature
   not stated". Curves are typical values. At most 8 curves in a chart and 8 charts; what
-  is not drawn is listed.
+  is not drawn is listed. A curve with an axis whose `quantity` is null in the file (a capacitance, a
+  drain-source voltage) is listed and not drawn (#823). Files made before #823 have null for
+  a dropout, a PSRR, an on-resistance and a gate voltage too: extract them again.
 - **A retrieval date is the time of the live search.** Records from before #597, recorded
   cassettes and hand-made ones have none and say "retrieval date unknown", with a warning.
   A distributor's own cache may be older than the date.
@@ -4810,6 +5224,53 @@ at the dip, and this board's residual is R — but its own move respects it:
 the arm a height step carries into the next pass (`arm − Δh`, tap held) is
 held at the same arm floor (`height_steps[i].arm_floor_clamped`).
 
+## The IFA's lumped match: ideal parts unless asked, and one part family when asked (#82, #150)
+
+`openems_synthesize_ifa` picks its L match with ideal parts by default. On the
+wifi5 boards of rounds 4–9 that pick covers 17–62 % of the band once the parts,
+their pads and the ground via are in the cascade (100 % with ideal parts).
+`parts_model="typical_0402"` picks and grades it through them instead, on the
+power that reaches the antenna (`design/openems_150_real_part_search_2026-12-25.md`).
+What that does not cover:
+
+- **`openems_antenna_gate`'s `passed` grades ideal parts** whatever `parts_model`
+  says; `lumped_match.real_part` holds the other grade and a warning names a
+  difference. A 915 MHz match at Q ≈ 3 can be right for real parts and refused
+  by the gate, or the reverse.
+- One inductor model (Coilcraft 0402HP) and one capacitor model (GJM15). Vendors'
+  files for the same 1–2 nH value differ by ±20 %.
+- The pad capacitance comes from a fringe factor fitted on 1.0 mm FR4. On a
+  0.1–0.2 mm prepreg it reads about twice the microstrip figure
+  `tune_antenna_match` uses, so on a thin stack use that tool.
+- Two parts, one of each neighbourhood of the ideal solutions. Values under
+  0.2 pF are not tried (round-4 wifi5 wants 0.1 pF and stays at 53 %), and a
+  one-part match is not offered; `tune_antenna_match` tries both forms.
+- No board carrying a #150 pick has been built or measured.
+
+## `compare_antenna_match`: what "buyable" rests on (#990)
+
+- **A part number is not a measurement.** A stocked part is modelled as its family
+  (`basis: "typical"`): 0402HP for a wire-wound Murata LQW15AN, a fit to five values of
+  LQG15HS for a multilayer one (its Q comes back within 22 %), GJM15 for a capacitor. Give
+  the maker's `.s2p` in `own_parts` for the part itself. Its files may not be redistributed,
+  so none is shipped.
+- **Three 0402 series are searched**, all Murata (LQW15AN, LQG15HS, GJM1555C1H), and only
+  in JLCPCB's catalogue: it is the one that answers for a whole series without a key.
+  DigiKey and Mouser are asked about the parts that were chosen. Any other part goes in by
+  `own_parts`.
+- JLCPCB's catalogue is an undocumented endpoint, and stock and price are up to an hour
+  old. A series cut off half way is used and named in `buyable.problems`.
+- `boards_that_pass` draws each part evenly inside its own tolerance. The antenna, the
+  laminate and the solder do not vary in it, so 100 % means the parts are not the problem.
+- The cost is of the parts at the price tier of `boards`, with JLCPCB's $3 loading fee per
+  extended part number. 0R jumpers, minimum quantities and attrition are not in it;
+  the choice of `lowest part cost` does count the minimum quantities.
+- `ideal` is perfect parts on a fine grid of values, no pads, no via: a reference, no strict
+  bound. A network of real parts can come out a few hundredths of a dB above it.
+- `apply_antenna_match` writes the part numbers on the board. The BOM is made from the
+  schematic, so set them there too.
+- Checked on made-up antennas and against the live catalogue; no board has been built.
+
 ## openEMS IFA band coverage is graded on the tuner's own sweep; the series reactance knob is the height, searched only on request (SR-2192, SR-2272)
 
 `tune_ifa` / `openems_synthesize_ifa` and the gate now report `coverage` —
@@ -5043,6 +5504,12 @@ bare; fanout + KRT 5 / 3 against 3 / 2 bare (worse). Default off.
   board's `Default` class track / clearance / via. A ball in a wider class
   (Power, Ground) is escaped at Default sizes; the check judges the via as
   laid. Per-class escape geometry is not implemented (see also SR-2565).
+- **A second under-pad run needs consent and KRT's own `auto` choice (#908).**
+  KRT 0.25.0 can keep channel escapes under supply balls and leave their plane
+  drops to a later tap. The stage then also runs the under-pad engine and
+  stamps the result with more balls escaped (`parts[].under_pad_retry`). With a
+  named `escape_method`, or without via-in-pad consent, such a supply ball
+  stays open for the router.
 - **The consent switch governs the stage, not the routers.** With
   `allow_via_in_pad=False` nothing the stage stamps is on a ball, but
   Freerouting and KRT still lay through vias on balls afterwards (11 and 13 on
@@ -5053,7 +5520,7 @@ bare; fanout + KRT 5 / 3 against 3 / 2 bare (worse). Default off.
   (`report_bga_escape` blind spots). KiCad DRC on the fanned board
   (`verify=True`) is the backstop.
 - **Through vias only**, and one fanout tool per part kind: area arrays go to
-  `bga_fanout.py`, `mode="perimeter"` to `qfp_dogbone_fanout.py`
+  `bga_fanout.py`, `mode="perimeter"` to SilkRein's own `qfp_dogbone_fanout.py`
   (`qfn_fanout.py` is not called). `mode="all"` runs the two independently on
   the same input board, so their copper is not checked against each other
   before DRC.
@@ -5071,7 +5538,7 @@ Track 0.2mm" / "Inner layer via hole to copper clearance 0.2mm",
 https://jlcpcb.com/capabilities/pcb-capabilities, re-read 2026-11-25) gets a
 custom `via_hole_clearance` rule in its routing `.kicad_dru`, and keeps the
 board-wide `min_hole_clearance` at 0.25 (the same page gives "PTH to Track
-0.28mm"). `authoring/via_hole_rule.py` has the rule and why its condition is
+0.28mm", a pad-only rule since #832). `authoring/via_hole_rule.py` has the rule and why its condition is
 what it is.
 
 - **The condition is not the symmetric `A.Type == 'Via' || B.Type == 'Via'`.**
@@ -5088,20 +5555,34 @@ what it is.
   `hole_clearance_um=250` by default. FR therefore keeps via holes 0.25 from
   foreign copper. That can leave a 0.20-legal dogbone unrouted, but it never
   lays one that DRC fails.
-- **KRT (0.22) parses it and does not apply it.** `py_router/design_rules.py`
-  accepts the rule and its condition, but no router or grader site resolves
-  `hole_clearance` per item pair. KRT holds the board's `min_hole_clearance` at
-  NPTH walls only, and holds vias at copper clearance (SR-1455). The rule
-  therefore neither tightens nor loosens a KRT route. The hole guard
+- **KRT 0.22 parses it and does not apply it; 0.25 routes to it.** In 0.22
+  `py_router/design_rules.py` accepts the rule and its condition, but no router
+  or grader site resolves `hole_clearance` per item pair, so the rule neither
+  tightens nor loosens a route. In 0.25.0 `py_router/hole_rule_routing.py` holds
+  the copper it lays off holes at the rule's value (#908: read in its source, not
+  measured here). The board-wide `min_hole_clearance` of the `.kicad_pro` is
+  another matter: 0.22 holds it at NPTH walls only, and a plated hole without a
+  rule at copper clearance (SR-1455). 0.25.0 also holds a new via's hole that far
+  from other nets' pads, but not from their tracks (measured, #908), so a net 0.22
+  closed with a `hole_clearance` error can now stay open. 0.25.1 is the same with
+  tracks and lets a few pads through as well: 4 of 95 errors on solar_charger (#980).
+  0.25.2 is the same: 3 of 96 (#992). The total rose with the plan of all nets, which
+  packs tighter: 57 on 0.25.0, 95 on 0.25.1, 96 on 0.25.2, all 0.175 mm or more where
+  0.19 mm is asked. `hole_clearance_guard` removes every one, for 2 open nets on 0.25.2
+  where the plain run has none. KRT does hold the same value written as a
+  `hole_clearance` rule in the `.kicad_dru` (#1018). The hole guard
   (`routability_board_rules.board_hole_rules`) still reads only the
   `.kicad_pro` 0.25, which is the conservative side.
-- **`report_bga_escape` reads only this rule from the `.kicad_dru`**, as
-  `board.rules.via_hole_clearance`. Since SR-2986 the back-side decap placer's
+- **`report_bga_escape` reads the `hole_clearance` rules of the `.kicad_dru`, and no
+  other kind** (`authoring/hole_room.py`): this one as `board.rules.via_hole_clearance`,
+  `pad_hole_to_track` as `component_pad_hole_clearance` (#896), and any rule it does not
+  know at its value for every pair. Since SR-2986 the back-side decap placer's
   reserved via sites (`spec_via_sites`), the fanout's site check
   (`via_site_checker`) and the fanout's own stub and via checks
   (`fanout_caps`, `fanout_stage`) read it too: a via's hole is held at 0.20
   against an SMD pad, a track or another via's copper, and every pad-owned
-  (PTH / NPTH) hole stays at the board-wide 0.25, as KiCad's condition does.
+  (PTH / NPTH) hole stays at the board-wide 0.25, or a component hole's 0.28, as KiCad's
+  conditions do.
   At 0.20 the ref-order placer found poses on the UFBGA-81 fixture whose
   ground pad hung past the box the fanout's cap step searches (C5, C8), so it
   now takes only poses the fanout sees; a cap with none is `unfit` and goes
@@ -5110,6 +5591,26 @@ what it is.
   `.kicad_dru`, or appends to the user's own when no rule of that name is
   there, and reports it as `via_hole_rule` (`project_file.py`). A fab with no
   via-only floor (generic, PCBWay) gets no `.kicad_dru`.
+- **The rule follows the profile on a rebuild (#776).** A rebuild in the same
+  directory takes the rule out when the new profile publishes no distance, and
+  rewrites it when the distance differs (`authoring/dru_owned_rule.py`, shared with
+  `pad_hole_size`). It is
+  recognised by its exact name, constraint and condition, so a rule of yours that
+  differs in any of them stays, and one you copied word for word does not.
+- **Every other rule a build writes follows the spec too (#798).** Keep-out,
+  impedance, pair, length, crosstalk and isolation rules are kept word for word in
+  `<project>.kicad_mcp.board.json` (`dru_rules`); the next build takes exactly those
+  out, writes its own in their place and leaves the rest of the file
+  (`authoring/dru_build_rules.py`). Own-peg rules are known by their fixed form. A
+  file with nothing of yours left in it is removed. Before, a build that wrote any
+  rule replaced the whole file, your rules included.
+  - A build's rule you edit becomes yours: it stays, the build writes none of that
+    name, and a warning says so. An isolation rule is the exception that stops the
+    build: one that is not the derived one is refused, not reported as verified.
+  - A directory last built before this has no `dru_rules`. Its file is the build's
+    when nobody touched it since and it holds only rules a build names; otherwise
+    what cannot be proved stays, and one build names it in a warning. A rule that an
+    older build had already left behind is such a case: delete it by hand.
 
 ---
 
@@ -5133,6 +5634,96 @@ footprint's own items and its own NPTH holes
   rule, which only leaves more room.
 - Another footprint's pad, a track or a via next to the peg is still held to
   the board rule; the 0.15 mm floor still fails a pad moved onto its own peg.
+
+---
+
+## Component holes on JLC: pad-only rules, and stock parts that miss them (#832)
+
+JLCPCB wants 0.18 mm of copper round a component hole on 2 layers and 0.15 mm on
+more (https://jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-24); KiCad has
+one ring minimum for vias and pads. A build on a JLC profile therefore adds a
+`pad_annular_ring` rule to the `.kicad_dru` (`authoring/component_hole_rule.py`), and a `pad_hole_to_track` rule for the
+0.28 mm JLCPCB wants between such a hole and a track.
+
+- **`pad_hole_to_track` covers tracks, vias and pours, not other pads**: those stay at
+  the board's 0.25 mm. Routers do not read it; the ring plus the clearance normally
+  leaves more. A class at the 0.127 mm minimum beside a 0.15 mm ring leaves 0.277 mm,
+  which DRC then reports.
+- **Which via placers read it (#896, #904)**: the BGA fanout, the vias of the caps under an
+  array, return-path vias, RF fences, `route_rf_chain`'s ground vias, both stitch styles and
+  the wide-net vias of `build_pcb`, the perimeter (QFN / QFP) fanout, and the recipe vias that
+  do not ask KiCad's DRC: the default one return via per capacitor, and every return, sense or
+  wide-net via on a machine without `kicad-cli`. All read
+  `authoring/hole_room.py`; `authoring/pad_holes.py` does the arithmetic. A site given up is
+  named in the result with the rule, its distance and the one there: `refused_for_hole_room`,
+  or `hole_room` in a `…_declined` record.
+- **A slot is measured as a slot**, but its distance to a via's hole is held to the board's
+  hole-to-hole rule, which KiCad's DRC tests between round holes only. A via beside a slot can
+  be refused where DRC would pass it.
+- **Recipe vias that do not ask KiCad's DRC** are checked against pads, pad holes and vias. Tracks,
+  zones, rule areas and the board edge are not looked at.
+- **The perimeter fanout tool lets go of 5 % of every distance.** What it places is judged
+  again beside drilled pads and against other vias' holes; the clearance to an SMD pad is not,
+  and can come out 0.1425 mm where 0.15 is asked. DRC reports it.
+- **Freerouting is told nothing of holes** (`autorouter/hole_room_dsn.py`). A via's hole is
+  kept from copper by the via's ring plus the class clearance, so a thin-ring via (0.45 / 0.30)
+  is widened in the DSN until that is 0.28 mm on a board with component holes. A via's hole and
+  a pad's hole are not kept apart: the default via at the 0.15 mm clearance from a pad with a
+  0.15 mm ring leaves 0.45 mm between them where the board asks 0.50, and DRC reports it after
+  the route. KRT and Trouting do not read the rule either.
+- **Holes of up to 0.30 mm are taken for vias**, and keep the via ring rule. The
+  stock `_ThermalVias` footprints need this: their 0.5 mm pads on 0.2 mm holes at the
+  rim of the ground pad miss 0.18.
+- **Many stock footprints miss 0.18 mm**: 1.00 and 1.27 mm pin headers and sockets
+  (0.175 or 0.15), Molex PicoBlade, JST ZH, TO-92 inline. On 2 layers DRC reports each
+  pad, and the build names the part in `warnings`. Nothing widens the pad: use another
+  footprint, 4 layers where 0.15 is enough, or set
+  `board.design_rules.min_annular_ring_mm`, which turns the rule off.
+- **On the HDI profile `pad_hole_to_hole` holds component holes 0.45 mm apart**; vias
+  keep 0.25 mm, because 0.45 closes via-in-pad on a 0.5 mm ball pitch. A via beside a
+  component hole is held to 0.25 mm as well.
+- **On the HDI profile the ring (0.15 mm) and the track distance (0.28 mm) are the rigid
+  page's** (#970); none from JLCPCB's HDI page is recorded. Its microvias,
+  buried and through vias keep the 0.075 mm ring and the 0.20 mm via-hole rule.
+- **Freerouting's vias take more room on an HDI board with a through-hole part** (#970). The
+  profile's default via (0.30 / 0.15 mm) has a thin ring, so the DSN widens it: to 0.50 mm
+  on such a board, 0.44 mm on one without. The larger figure then holds against all copper.
+
+---
+
+## Silkscreen and fiducials on JLC: 1.0 mm text, 3.85 mm from the edge (#832)
+
+- **The silk ladder has no room to shrink on a JLC profile.** Designators are emitted
+  1.0 mm tall and JLCPCB calls anything shorter unidentifiable, so a colliding one is
+  moved or left out. On the guard's `daq_node` board that is 4 designators left out
+  instead of 1. Connector pin labels are 1.0 mm there and 0.8 mm elsewhere.
+- **Silkscreen text is drawn at the profile's published stroke where it states one**
+  (#971: 0.15 mm on the JLCPCB profiles and the flex one); text too small to carry it is
+  left out with a warning. On a profile that states none, pin labels keep a 0.1 mm stroke.
+- **The HDI profile has the rigid page's text height and stroke** (#970, #971). Its
+  distance to a pad is the 0.15 mm every profile starts from, with no source in its data.
+- **A panel's fiducials sit 3.85 mm from its edge only where the fab publishes a
+  distance**; on other profiles they stay in the middle of the rail. In a rail too
+  narrow for the mask opening at 3.85 mm they move outwards.
+
+---
+
+## Features off the board: what is checked, and what is not (#901)
+
+KiCad's DRC reports no error for a footprint outside `Edge.Cuts`. `features_on_board`
+(in the result of `build_pcb`, `build_project`, `insert_test_points` and `panelize`, and
+a check of the fab package) reads the board file and names each fiducial, mounting or
+tooling hole, test point and mouse bite that is off the laminate or crosses its edge.
+
+- **It finds them by how the footprint name starts** (`Fiducial`, `MountingHole`, `TestPoint`,
+  `MouseBites`). A hole or target under another name is not looked at.
+- **It warns.** `ok` of the build stays true; the fab package's check fails.
+- **An `Edge.Cuts` that is not one closed outline** (an open run, two boards in one file)
+  gives `checked: false`, not a pass.
+- **A shaped board with no room gets fewer than three fiducials**, with a warning. On a
+  strip where three would be in one line it gets two, at the ends.
+- **On a rectangle a fiducial with no free place near its corner is still placed over
+  what is there**, with the warning it always had: it is on the board, not clear.
 
 ---
 
@@ -5175,8 +5766,8 @@ with two sizes counts once per size):
   0.2 mm holes in 0.4 mm lands, which JLCPCB charges more for.
 - **The spec check reads library ids only.** A generated or fetched footprint is
   checked by the build, on the board it wrote.
-- Only JLCPCB's page was re-read. OSH Park's and PCBWay's figures are the ones
-  already recorded in `board_spec_fabs.py`.
+- Only JLCPCB's pages were re-read. OSH Park's figures are from 2026-11-09 and
+  PCBWay's have no recorded date (`docs/fab_profiles.md`).
 
 ---
 
@@ -5195,9 +5786,13 @@ hole clearance, pad annular rings.
 - **The scan and DRC differ on JLC vias on purpose.** JLCPCB makes a 0.2 mm hole in
   a 0.45 mm via and asks for a diameter 0.1 mm over the hole
   (https://jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-24), so the scan
-  uses 0.20 mm and a 0.05 mm ring (`min_via_annular_ring_floor_mm`). A build emits
-  0.30 and 0.13. A via between the two is a `via under DRC rule` warning. Other
-  profiles record no separate ring and use `min_annular_ring_mm`.
+  uses 0.20 mm and a 0.05 mm ring, the `published` figures of the profile. A build
+  emits 0.30 and 0.13, its `design_default`. A via between the two is a
+  `via under DRC rule` warning. Tracks work the same way (0.10 mm on 2 layers and
+  0.09 on more, against 0.127 emitted).
+- **Track and clearance floors are JLCPCB's figures for 1 oz copper.** On 2 oz they
+  publish 0.16 and 0.15 mm, and nothing checks that. Other published figures with no
+  check are listed in `docs/fab_profiles.md`.
 - **Price is not checked.** JLCPCB charges more for a 0.2 or 0.25 mm hole under a
   0.45 mm diameter; the 0.45 diameter floor covers it, the HDI profiles do not say.
 
@@ -5374,13 +5969,16 @@ flow depends on them, neither is a gate.
   supply, or the bus's own SDA/SCL; `firmware/i2c_eeprom.py` for 24LC / 24AA /
   AT24C / M24C / CAT24 EEPROMs, by maker and density); any other part, or a
   strap on a GPIO, is a comment naming the candidates, never an invented
-  `reg`. A strap net counts as ground or supply only when a `power_in` /
+  `reg`; so are two parts at one address, and a part when only one bus line is
+  known. A strap net counts as ground or supply only when a `power_in` /
   `power_out` pin is on it as well as the name (#709), so a sheet whose
   symbols type no pin as power leaves every such strap open. Which straps an
   EEPROM listens to is mostly recalled from datasheets, not re-read: check it. A connector on a
-  bus is a comment. `compatible`, `spi-max-frequency` and the `cs-gpios`
-  active level (`1`, active-low) are always GUESSED. Interrupt and reset
-  lines a device shares with the MCU are listed, not written as properties.
+  bus is a comment. `compatible` and `spi-max-frequency` are always GUESSED, and
+  so is the `cs-gpios` active level (`1`, active-low) where nothing on the net is
+  marked. A device's reset and interrupt line is written (`reset-gpios`,
+  `interrupts-extended`, property name GUESSED) where its active level is read
+  (#710, next section but one), else listed in a comment.
   Raw cells are used so plain `dtc` compiles it without `cpp`.
 - **Third-party checks run in the tool, and say when they did not.**
   `compile_check` (`cc`/`gcc`/`clang -std=c99 -Wall -Wextra -Werror`) and
@@ -5394,7 +5992,8 @@ flow depends on them, neither is a gate.
   naming the SPI data net `DISPLAY_SPI_MOSI` (+1, `spi2_mosi_pb15`) and naming
   header J8's pins 5-8 after the far end's direction (+4, both UARTs). The 26
   left are not peripheral pins and no edit derives them: 23 nets that are
-  plain GPIO lines (enables, status, interrupts, SWD, BOOT0), the display's
+  plain GPIO lines (enables, status, interrupts, SWD, BOOT0; #710 reads the flags of
+  some of them, below), the display's
   chip select (a GPIO in Zephyr, `cs-gpios` in the overlay) and the two
   auto-named nets. They are what the C header and `gpio-line-names` are for.
 
@@ -5510,8 +6109,8 @@ flow depends on them, neither is a gate.
   `placeholders` does nothing (the result says why).
 - **Not written, because no schematic says it:** the clock tree (`&rcc`; the
   oscillator pins' nets are listed as facts — a placeholder at most), UART
-  `current-speed` (a placeholder at most), I2C addresses and child devices, `zephyr,console`, `compatible`'s
-  vendor prefix, `board.cmake` (flash runner), `Kconfig.defconfig`, the
+  `current-speed` (a placeholder at most), a bus device's `compatible`, `zephyr,console`, the board
+  `compatible`'s vendor prefix, `board.cmake` (flash runner), `Kconfig.defconfig`, the
   twister `<board>.yaml`, sleep pinctrl states.
 - **Compile status.** With a Zephyr 4.4.0-rc3 workspace the three test
   boards preprocess and compile with `dtc` (every include and `&label`
@@ -5528,6 +6127,41 @@ flow depends on them, neither is a gate.
   `[a-z0-9_]`, with the reference appended when two nRF/STM32 parts are on
   the sheet. The file layout changed from SR-2585's single
   `<project>_<ref>.zephyr.dts`.
+
+## Firmware handoff — GPIO flags, LEDs, keys and bus devices (#710)
+
+- **One derivation for both devicetree writers** (`firmware/sheet_facts.py`,
+  `firmware/bus_devices.py`): the Zephyr skeleton and the Linux overlay give a
+  part the same address and a line the same level. Zephyr's child nodes carry
+  `reg` and no `compatible`; the Linux ones carry a GUESSED one.
+- **Active level comes from a mark, or from how an LED or switch is wired.** Marks:
+  `_N`, `#`, `~{…}`, a lower-case `n` before or after an upper-case word, and the
+  words `NRST`, `CSN`, `NSS`, `RSTN`, `NCS`, `INTN` … on the net or on a device's pin
+  (also past one series resistor). `X_N` beside an `X_P` is a differential leg.
+  **An unmarked name decides nothing**: `BQ25622_INT`, `_CE` and `_QON` on
+  `solar_charger` are active low by the datasheet and drawn unmarked, so they are
+  TODOs naming both levels. A plain `EN` / `ON` pin is quoted, never used, and on a
+  net marked active low it makes a TODO. A mark on a connector's pin alone does not decide.
+- **A pull resistor is reported, not turned into `GPIO_PULL_UP`.** That flag turns on
+  the MCU's own resistor, which a line with one on the board does not need. It
+  counts only when it goes to a net named like a rail with a power pin on it.
+  Resistor arrays are not read. A do-not-populate part is not read at all.
+- **A key needs its pull resistor.** A switch with none is a TODO naming
+  `GPIO_PULL_UP | GPIO_ACTIVE_LOW` and the missing resistor; so is an open-collector
+  output with no pull-up. An LED needs a series resistor and a rail on its far side, and
+  nothing else on the line: one driven through a transistor, or hung on a device's
+  status output, is not a `gpio-leds` node. `zephyr,code` / `linux,code` is never read.
+- **Other marked lines go to `zephyr,user`** in the Zephyr board. Their direction is not
+  stated. Device reset / interrupt lines are there too, and quoted in the device's node,
+  since the property name belongs to the binding.
+- **`solar_charger`: 3 of 34 pins before; 10 now** (3 peripheral, 1 LED, 1 key, 5
+  marked lines), 24 TODOs, was 31. Of those, 15 plain lines and the chip select have
+  no mark, 4 are the UART nets, 1 is `DISPLAY_SPI_DATA`, 3 are SWD.
+- **What was checked.** `dtc` compiles the overlay of every family, and the Zephyr
+  `.dts` with stubs in place of the SoC's files. The new nodes were not compiled against a
+  real Zephyr checkout or booted under Linux, and nothing ran on hardware.
+- **Not covered: Linux processors** (Raspberry Pi CM, i.MX, AM335x, Allwinner,
+  Rockchip). `linux_dts` still refuses them as "no MCU".
 
 ## Firmware handoff — the Zephyr skeleton for RP2040 and ESP32 (#465)
 
@@ -5806,8 +6440,21 @@ flow depends on them, neither is a gate.
   had two phantom zero-thickness dielectrics outside the copper, and the outer
   layers were no longer the copper the mask rides on). A board KiCad itself
   made (solar_charger, whose layer table has the paste layers) keeps its paste
-  entries on 10.0.9. Not changed: the emitter still omits the paste layers from
-  the layer table.
+  entries on 10.0.9. Since #105 the emitter declares `F.Paste` / `B.Paste` too,
+  so a board built now gets its paste gerbers; one built before that does not.
+- **Gerbers are the fab layers, and drill files are separate for plated and
+  non-plated holes (#708).** `export_gerbers` plots copper, mask, paste, silkscreen
+  and Edge.Cuts; courtyard, Fab, margin, adhesive and User layers are plotted only
+  when `export_fab_package(extra_gerber_layers=[...])` names them. What follows:
+  - KiCad writes no file for a layer the board does not declare. A pad on `F.Paste`
+    on a board without that layer (an emitted board from before #105) gets no
+    stencil opening. The export warns and `gerber_layers.missing` names the layer; it
+    does not add the layer, and `ok` stays true.
+  - A note drawn on the board on `Dwgs.User` (solar_charger has 7 such items) is
+    not in the package unless asked for; `gerber_layers.not_plotted` and a warning
+    count them. Items inside footprints are not counted: a glue dot on `F.Adhes`
+    is left out with nothing said.
+  - KiCad always writes `-NPTH.drl`, with no hits on a board that has no such hole.
 - **A board whose mask `material` is edited in KiCad loses the second figure,
   and the readers now say so (SR-3151).** KiCad shows that string in Board Setup;
   picking one of its own materials ("Dry Film", "Epoxy", "Liquid Ink") or
@@ -6051,8 +6698,9 @@ flow depends on them, neither is a gate.
   copper and only re-read under the mask — done since SR-3497 (the bandpass
   entry below). (2) The
   chip-antenna surrogate rig (`2270-v1`) and its frozen feed rule carry no
-  mask: its records were fitted on the rig as drawn. (3) `simulate_microstrip`,
-  the coupled-pair / crosstalk rigs and the patch control have no mask. (4)
+  mask: its records were fitted on the rig as drawn (#102 entry below). (3) The patch
+  control has no mask; `simulate_microstrip` and the coupled-pair / crosstalk rigs draw it
+  since #102. (4)
   The coat on a trace's side walls, the coat over via pads, loss in the mask,
   and the laminate-filled clearance gaps the exporter carves in a pour. (5)
   **A masked board needs air between it and the absorber.** The stub-notch
@@ -6065,6 +6713,26 @@ flow depends on them, neither is a gate.
   notch reads 2.3302 GHz (-6.8 % of f0) against 2.4907 GHz on the gate's box,
   so the gate's 0.6 % agreement is a property of its box as much as of the
   stub. Neither is settled here.
+- **`antenna_cross_check` sees a wrong antenna, not a slightly wrong one (#86).** EMerge
+  against the gate's sweep: on ten sound boards the resonance is within 1.9 %, |S11| within
+  2.3 dB rms, and the impedance at f0 up to 31 ohm apart, with EMerge's resistance the lower on
+  nine. A feed stub and undrawn pads, both healthy runs, read `agree: false`. MUR in place of
+  PML at the gate's own air is NOT seen. A level or a band edge past its limit with the
+  reflections alike is `null`, as is a difference a solder mask can make. EMerge's model
+  has no mask and lossless copper. The limit on the reflection (0.25 rms) was set on the
+  same boards that show it. Both solvers draw from one exporter, so copper it leaves out
+  is missing from both, and neither knows the real laminate.
+  `design/antenna_cross_check_86_2026-12-25.md`.
+- **The line rigs draw a declared mask since #102; the chip-antenna rig does not.**
+  `simulate_microstrip` and the coupled-pair / crosstalk rig carry the coat a stackup
+  declares over the signal layer, and the closed form beside them follows it
+  (`analytic.basis: "masked"`). They show 62-65 % of the 2-D solve's shift on a single line
+  (-2.3 % against -3.5 % of Z0 for 0.37 mm on 0.2 mm FR4): sheet copper has no coated side
+  wall. On a tight pair (0.37 / 0.2 / 0.2 mm) k rises 7.9 % and the FEXT peak falls 1.7 dB. The
+  crosstalk models are still bare copper, and a masked point says so. The chip-antenna
+  surrogate stays bare, because its record was fitted bare: a solve on a board that
+  declares a mask warns, and only its deltas are to be read. A re-fit is over 2 hours of
+  solving. `design/openems_102_line_rigs_mask_2026-12-25.md`.
 - **Which mask an antenna or a distributed element gets by default (SR-3500).**
   The 12-11 decision, one rule on every surface that builds its own board
   (`core/authoring/mask_default.py::choose_mask`): the caller's mask wins
@@ -6100,8 +6768,7 @@ flow depends on them, neither is a gate.
   coupled sections — its sections are solved under the coat since SR-3497 (next
   entry); (4) a board that declares a mask by
   default now meets the stub-notch box caveat of the SR-3305 entry (item 5) —
-  not re-measured here; (5) the stripline coupon and `openems_simulate_microstrip`
-  take no mask.
+  not re-measured here; (5) the stripline coupon takes no mask: a buried strip has none.
 - **The edge-coupled bandpass is bare copper too, and only one fixture's
   response is field-solved (SR-3119, SR-3157).** `synthesize_distributed_element` solves each coupled
   section's width and gap for its Z0e / Z0o on the coupled-microstrip model
@@ -6634,9 +7301,24 @@ flow depends on them, neither is a gate.
   A stripline figure in a two-dielectric cavity costs a field integral on top
   of its solve (SR-3149): about 3 ms instead of 0.6, a pair 18 ms instead of 4.
 
+## Length matching: tied pads of one part are one end (#833)
+
+- **`analyze_length_match` measures a USB-C pair from where each route leaves its tied
+  pads, and the copper beyond that is not in the skew.** A6/B6 (or A7/B7) joined at the
+  connector is one end when the joining copper, via barrels included, is at most 4 mm
+  (about 28 ps on an FR-4 inner layer; `core/analysis/pad_ties.py` has the figures behind
+  the number). The leg lists the pads in `merged_pads` with the longest run from the join to
+  one of them, and the report states the limit in `pad_tie_rule`. So two legs that read
+  equal can still differ by up to that run, one way up of the plug: read `farthest_pad_mm`
+  on both when the skew budget is tighter than that.
+- **A tie that goes through a 1.6 mm board and back is about 6 mm and is not merged**: the
+  net is `not_checked`, and the reason gives the length. So is a tie with anything else on
+  it (another part's pad, a stub, a test point), one that forms a loop, and one whose pads
+  are on two footprints. A part the net runs through keeps its copper in the length.
+
 ## Differential targets on a held stackup: width and gap (SR-2555)
 
-With `board.impedance_solve: "width"` a declared differential
+With `board.impedance_solve: "width"`, the default since #831, a declared differential
 `impedance_targets` entry (`{"netclass" | "pair", "zdiff", "gap_mm"?,
 "width_mm"?, "solve"?, "layer"?}`) is solved on the stackup as published
 (`authoring/diff_pair_held.py`). A pair has two unknowns; the rule, which every
@@ -6662,7 +7344,7 @@ What this does not cover:
 
 - **Only declared targets under `impedance_solve: "width"`.** The class's
   built-in target (`DiffPair_USB` = 90 ohm when no entry names it) and every
-  target under the default height solve go through the older
+  target under `impedance_solve: "height"` go through the older
   `diff_pair_impedance` path, which holds the class template's gap and writes
   the width it gets. That path is floor-bounded since SR-3161: when its width
   is under the fab's track floor or its gap under the clearance floor, the
@@ -6935,6 +7617,27 @@ What this does not cover:
 - **The region is rectilinear on a 0.5 mm tile** (snapped inward, opened to drop
   slivers under three tiles, components under `min_area_mm2` dropped), so it
   under-fills a sparse cell's ragged edge by up to a tile.
+
+## Board outlines: arcs, rounded corners, cutouts, screw heads (#705)
+
+- **`mounting_holes[].keepout_diameter_mm` is a circle on every copper layer and both sides.**
+  It bars parts, tracks, vias and pours; it is a rule area of its own on the board, so moving
+  the hole by hand in KiCad leaves it behind. There is no per-side form.
+- **The router's edge wall is for a rectangle only.** Freerouting is told the board's
+  copper-to-edge rule by bands along a rectangular outline (`edge_keepout.py`). A rounded or
+  arced outline gets none, and a cutout never gets one: KiCad's DSN carries the real shape, so
+  tracks stay on the board, but at the router's own clearance, not the 0.5 mm edge rule. Read
+  `copper_edge_clearance` in the DRC delta. Not run with a router: none was at hand.
+- **A panel cuts each copy as its bounding box** and says so in `warnings`; cutouts are copied.
+- **Stitching vias still cover the bounding box of an `outline_polygon` of straight sides**, so
+  one can land in a notch, as before. With an arc, a corner radius or a cutout they do not.
+- **Silkscreen text is not kept off a cutout.** KiCad warns (`silk_edge_clearance`).
+- **The area `analyze_thermal` uses** is the bounding box of an outline with arcs, and the quote
+  does not subtract cutouts.
+- **`import_board_outline` reads ASCII DXF only**, 2D, lines and arcs. Splines, ellipses and
+  block inserts are refused, not approximated. No STEP import.
+
+---
 
 ## Enclosure 3D verify (issue SR-90 session 5)
 

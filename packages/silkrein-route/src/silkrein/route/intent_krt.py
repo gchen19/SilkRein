@@ -1,21 +1,17 @@
 """Routing intent → KiCadRoutingTools soft-cost fields (#142).
 
-KRT already prices a predicted corridor with a soft cost: its global plan
-(``py_router/global_plan.py``) stamps each net's rough route as
-``[layer, gx, gy, cost]`` rows, and ``add_plan_source`` folds them into the
-``ghost_costs`` dict ``merge_track_proximity_costs`` composes — keyed
-``('plan', nid)``, skipping the net being routed (owner exemption), nets
-already routed, and nets with an active ripped-route ghost.
-:func:`compile_intent_krt` turns intent into fields of that same shape, and
-:func:`add_intent_source` is the same fold for them:
+KRT prices soft costs as ``[layer, gx, gy, cost]`` rows in the ``ghost_costs``
+dict its ``merge_track_proximity_costs`` composes. :func:`compile_intent_krt`
+turns intent into regions of that shape, our KRT patch 05
+(``py_router/intent_costs.py``) folds them in, and :func:`add_intent_source`
+is the same fold on this side:
 
 * **corridor** → a region owned by its nets: it costs every OTHER net
   ``cost`` (mm-equivalent per mm, KRT's ``cell_cost`` units once rasterized)
   and is free for its own. KRT's ghost composition is max / sum / soft-cap of
   non-negative costs, so "cheaper for the owners" is expressed the one way it
-  can be: dearer for everyone else. Unlike ``add_plan_source``'s per-net
-  ownership, a corridor's owners are a SET, so two nets sharing a bus corridor
-  are not charged for each other.
+  can be: dearer for everyone else. A corridor's owners are a SET, so two nets
+  sharing a bus corridor are not charged for each other.
 * **soft keep-out** → a region that charges the nets it names (all, if none).
 * **net order** → ``net_order``: the explicit hint, then each net class's nets by
   descending ``priority``.
@@ -34,11 +30,13 @@ import contextlib
 import contextvars
 import fnmatch
 import json
+import re
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from .intent import ObjectiveWeights, RoutingIntent, ignored
+from .router_settings import current_arm, via_price
 
 TARGET = "krt"
 #: ``VIA_COST`` in the pinned KRT's ``py_router/routing_defaults.py`` (grid steps
@@ -155,28 +153,27 @@ def compile_intent_krt(intent: RoutingIntent, *,
 
 def _compile_objective(ob: ObjectiveWeights, res: KrtIntent) -> list[dict]:
     """The via and bend weights as KRT prices; returns what they cannot say."""
+    price, out = via_price(ob, TARGET)
     if ob.length <= 0:
-        out = [ignored("objective.length", TARGET,
-                       "KRT prices length per grid step; a zero weight has no "
-                       "via-cost or turn-cost equivalent")]
         if ob.bends is not None:
             out.append(ignored("objective.bends", TARGET,
                                "KRT's turn cost is relative to length, whose weight is zero"))
         return out
-    if ob.vias != ob.length:                # equal weights ask for KRT's own price
-        res.via_cost = round(KRT_DEFAULT_VIA_COST * ob.vias / ob.length)
-    res.applied += ["objective.vias", "objective.length"]
+    if price is not None:
+        res.via_cost = round(KRT_DEFAULT_VIA_COST * price)
+    res.applied += [f for f in ("objective.vias", "objective.length")
+                    if f not in {o["field"] for o in out}]
     if ob.bends is None:
-        return []
+        return out
     want = KRT_DEFAULT_TURN_COST * ob.bends / ob.length
     if ob.bends != ob.length:
         res.turn_cost = round(min(want, KRT_MAX_TURN_COST))
     if want > KRT_MAX_TURN_COST:
-        return [ignored("objective.bends", TARGET,
-                        f"above what KRT can add up; its highest turn cost, "
-                        f"{KRT_MAX_TURN_COST}, is used instead")]
+        return [*out, ignored("objective.bends", TARGET,
+                              f"above what KRT can add up; its highest turn cost, "
+                              f"{KRT_MAX_TURN_COST}, is used instead")]
     res.applied.append("objective.bends")
-    return []
+    return out
 
 
 def _fnmatch_any(name: str, patterns: tuple[str, ...]) -> bool:
@@ -214,21 +211,21 @@ def rasterize(region: KrtRegion, *, grid_step_mm: float,
 
 
 def add_intent_source(ghosts: dict | None, compiled: KrtIntent,
-                      rows: dict[int, list], net: str,
-                      routed: set[str] | frozenset = frozenset()) -> dict | None:
+                      rows: dict[int, list], net: str) -> dict | None:
     """Fold the intent's regions into a ``merge_track_proximity_costs`` ghost dict
-    for routing ``net`` — ``add_plan_source``'s contract, keys ``('intent', i)``.
+    for routing ``net``, as KRT's ``intent_costs.add_intent_source`` does; keys
+    ``('intent', i)``.
 
     ``rows`` maps a region's index in ``compiled.regions`` to its rasterized
-    rows. Skips a corridor ``net`` owns (owner exemption) and one whose owners
-    are all routed (their real copper supersedes it), and a keep-out that does
-    not apply to ``net``. Like ``add_plan_source``, an empty result is ``None``."""
+    rows. Skips a corridor ``net`` owns (owner exemption) and a keep-out that
+    does not apply to ``net``. A corridor goes on charging the others once its
+    owners are routed (SR-355). An empty result is ``None``."""
     merged = dict(ghosts) if ghosts else {}
     for i, region in enumerate(compiled.regions):
         if i not in rows:
             continue
         if region.kind == "corridor":
-            if net in region.owners or (region.owners and set(region.owners) <= set(routed)):
+            if net in region.owners:
                 continue
         elif region.applies_to is not None and net not in region.applies_to:
             continue
@@ -244,6 +241,13 @@ _ACTIVE: contextvars.ContextVar[dict | None] = contextvars.ContextVar(
 #: KRT's direct-first ordering pass moves bare-BGA-ball nets to the front of any
 #: order; an explicit net order turns it off for the run.
 DIRECT_FIRST_ENV = "KICAD_DIRECT_FIRST"
+#: KRT >= 0.25.1 plans the nets of a run together before its main pass, and weighs
+#: neither the net order nor the turn cost: with the plan on, a reversed order and an 8x
+#: turn cost each gave the same copper (#980). An order is worth nothing then, so it turns
+#: the plan off. A turn cost does not: without the plan two boards had 23 -> 41 and
+#: 92 -> 204 vias for 10-25 % fewer corners.
+PLAN_TOGETHER_ENV = "KICAD_PLAN_TOGETHER"
+TURN_COST_REACH = " (only for nets KRT's joint plan leaves over)"
 
 
 @contextlib.contextmanager
@@ -310,8 +314,32 @@ def krt_route_args(pcb_out: Path | str, nets: list[str] | None,
         new_nets = order + [p for p in (nets or ["*"]) if p not in order]
         flags += ["--ordering", "original"]
         env[DIRECT_FIRST_ENV] = "0"
+        env[PLAN_TOGETHER_ENV] = "0"
         applied.append(f"net_order={order}")
+    elif "--turn-cost" in flags:
+        applied[-1] += TURN_COST_REACH
     entry = {"flags": flags, "nets": new_nets, "env": env,
-             "applied": applied, "ignored": ign}
+             "applied": applied, "ignored": ign, "arm": current_arm() or TARGET,
+             "prices": {"objective.vias": ("--via-cost", c.via_cost),
+                        "objective.bends": ("--turn-cost", c.turn_cost)}}
     state["log"].append(entry)
     return entry
+
+
+def krt_read_back(entry: dict | None, stdout: str) -> None:
+    """Note in ``entry`` (:func:`krt_route_args`) the prices on the command line that KRT
+    prints when it starts."""
+    line = next((ln for ln in stdout.splitlines()[:20] if ln.startswith("CMD:")), "")
+    if entry is None or not line:
+        return
+    entry["confirmed"] = {
+        field: int(found[-1]) for field, (flag, sent) in entry["prices"].items()
+        if sent is not None and (found := re.findall(rf"{flag}[ =](\d+)", line))}
+
+
+def price_rows(log: list[dict]) -> list[dict]:
+    """The prices of each KRT run in ``log``, in :mod:`.router_settings`'s row shape."""
+    return [{"router": TARGET, "arm": e["arm"], "set": field, "native": flag, "sent": sent,
+             "confirmed": (e.get("confirmed") or {}).get(field)}
+            for e in log for field, (flag, sent) in e["prices"].items()
+            if sent is not None and flag in e["flags"]]

@@ -5,13 +5,13 @@
     "jlcpcb_impedance": {
       "url": "https://jlcpcb.com/impedance",
       "title": "Controlled Impedance PCB Layer Stackup - JLCPCB",
-      "retrieved": "2026-11-09",
+      "retrieved": "2026-12-24",
       "notes": "Server-rendered selection: thickness 1.6mm, outer copper 1oz, inner copper 0.5oz. The other thicknesses (4L: 0.8/1.0/1.2/2.0; 6L: 1.2/2.0) and copper weights are rendered by script and were NOT retrieved. Prepreg dielectric constants (7628 4.4, 3313 4.1, 1080 3.91, 2116 4.16) and 'Core dielectric constant 4.6' are page-level tables with no stated frequency. No loss tangent is published. Inner copper is listed as 0.0152mm (0.5 oz)."
     },
     "jlcpcb_capabilities": {
       "url": "https://jlcpcb.com/capabilities/pcb-capabilities",
       "title": "PCB Manufacturing & Assembly Capabilities - JLCPCB",
-      "retrieved": "2026-11-09",
+      "retrieved": "2026-12-24",
       "notes": "'FR-4 Dielectric Constants: 4.5 (2-Layer PCB), 7628 Prepreg 4.4, 3313 Prepreg 4.1, 2116 Prepreg 4.16'. 'Thickness Tolerance (Thickness>=1.0mm) +/- 10%' and '+/- 0.1mm' below 1.0 mm. 'Finished copper weight of inner layer is 0.5oz by default.' Standard thicknesses 0.4/0.6/0.8/1.0/1.2/1.6/2.0."
     },
     "jlcpcb_impedance_calculator_guide": {
@@ -35,7 +35,7 @@
     "jlcpcb_impedance_mask": {
       "url": "https://jlcpcb.com/impedance",
       "title": "Controlled Impedance PCB Layer Stackup - JLCPCB",
-      "retrieved": "2026-12-01",
+      "retrieved": "2026-12-24",
       "notes": "Table '2. Solder mask Parameters': 'Coating Above Substrate C1 1.2mil', 'Coating Above Trace C2 0.6mil', 'Coating Between Traces C3 1.2mil', 'Coating Dielectric CEr 3.8'. No frequency is stated for the dielectric constant. The same four figures are in the impedance calculator guide (https://jlcpcb.com/help/article/User-Guide-to-the-JLCPCB-Impedance-Calculator, 'Calculation Parameters Used': base soldermask thickness 1.2 mil, copper-surface soldermask thickness 0.6 mil, soldermask thickness in between traces 1.2 mil, soldermask dielectric constant 3.8), and https://jlcpcb.com/capabilities/pcb-capabilities lists 'Solder mask dielectric constant 3.8' and 'Solder mask ink thickness >= 10 um'; both read the same day."
     },
     "oshpark_mask_datasheet": {

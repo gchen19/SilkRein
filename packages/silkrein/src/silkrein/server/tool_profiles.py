@@ -1,10 +1,11 @@
 """Named tool-surface profiles, selected when the server starts (SR-2584).
 
-The server registers 256 tools flat (release 0.1.0). A client that loads every schema pays
+The server registers 265 tools flat (release 0.0.3). A client that loads every schema pays
 for all of them on every turn, and picks the wrong tool more often as the
 count grows. A profile is a named union of the capability groups in
 ``evals/tool_groups.json``; starting the server with one registers only the
-tools of those groups.
+tools of those groups. A profile may also name single tools (``"tools"``) where
+whole groups would be too much: ``review`` does (#715).
 
     KICAD_MCP_TOOL_PROFILE=authoring            # one profile
     KICAD_MCP_TOOL_PROFILE=authoring,fab        # the union of two
@@ -13,11 +14,9 @@ tools of those groups.
 **One source of truth.** The groups and the profiles both live in
 ``evals/tool_groups.json`` — the map ``evals/report.py`` already partitions
 the live surface with — so the eval coverage denominator and the server
-cannot disagree. There is no packaged copy to drift: the map is read from the
-checkout the package was imported from (``<repo>/evals/tool_groups.json``),
-which is what every documented deployment is (``docs/mcp_deployment.md``).
-``KICAD_MCP_TOOL_GROUPS=<path>`` names a map explicitly, for an install with
-no checkout around it.
+cannot disagree. A checkout reads that file. An installed package reads the copy the
+build put beside this module: ``tool_groups.json`` here is a link to it, so there is no
+second text to drift (#950). ``KICAD_MCP_TOOL_GROUPS=<path>`` names another map.
 
 **``all`` never reads the map.** With no profile selected nothing here touches
 the registration path, so the default surface cannot be changed by a missing,
@@ -48,6 +47,8 @@ ALL = "all"
 # <repo>/packages/silkrein/src/silkrein/server/tool_profiles.py
 #   -> <repo>/evals/tool_groups.json
 CHECKOUT_MAP = Path(__file__).resolve().parents[5] / "evals" / "tool_groups.json"
+# A checkout without symbolic links (Windows) has a one-line text here, hence the order.
+PACKAGED_MAP = Path(__file__).resolve().with_name("tool_groups.json")
 
 
 class ToolProfileError(RuntimeError):
@@ -63,6 +64,8 @@ class Selection:
     """
     profiles: tuple[str, ...] = (ALL,)
     groups: tuple[str, ...] = ()
+    #: tools a profile names one by one, beside its groups
+    extra: tuple[str, ...] = ()
     allowed: frozenset | None = None
     map_path: str | None = None
     available: tuple[str, ...] = ()
@@ -79,15 +82,15 @@ def find_map(env: Mapping[str, str] | None = None) -> Path | None:
     explicit = (env.get(MAP_ENV) or "").strip()
     if explicit:
         return Path(explicit).expanduser()
-    return CHECKOUT_MAP if CHECKOUT_MAP.is_file() else None
+    return next((p for p in (CHECKOUT_MAP, PACKAGED_MAP) if p.is_file()), None)
 
 
 def load_map(path: Path | None = None) -> dict:
     path = find_map() if path is None else path
     if path is None:
-        msg = (f"no tool group map: {CHECKOUT_MAP} does not exist (the package is "
-               f"not running from a repo checkout). Set {MAP_ENV} to a copy of "
-               f"evals/tool_groups.json, or unset {ENV} to serve every tool.")
+        msg = (f"no tool group map: neither {CHECKOUT_MAP} nor {PACKAGED_MAP} exists. "
+               f"Set {MAP_ENV} to a copy of evals/tool_groups.json, or unset {ENV} to "
+               f"serve every tool.")
         raise ToolProfileError(msg)
     try:
         return json.loads(Path(path).read_text())
@@ -126,7 +129,20 @@ def tools_of(profiles: tuple[str, ...], data: dict) -> tuple[tuple[str, ...], fr
                f"{', '.join(missing)} that the group map does not define")
         raise ToolProfileError(msg)
     tools = frozenset(t for g in groups for t in data["groups"][g]["tools"])
-    return tuple(groups), tools
+    return tuple(groups), tools | frozenset(extra_tools(profiles, data))
+
+
+def extra_tools(profiles: tuple[str, ...], data: dict) -> tuple[str, ...]:
+    """The tools ``profiles`` name one by one (``"tools"``), each of which must be in
+    some group: that map is also the list of what exists."""
+    named = dict.fromkeys(t for p in profiles for t in data["profiles"][p].get("tools", ()))
+    grouped = {t for g in data["groups"].values() for t in g["tools"]}
+    missing = [t for t in named if t not in grouped]
+    if missing:
+        msg = (f"tool profile(s) {', '.join(profiles)} name tool(s) "
+               f"{', '.join(missing)} that no group of the map has")
+        raise ToolProfileError(msg)
+    return tuple(named)
 
 
 def resolve(env: Mapping[str, str] | None = None) -> Selection:
@@ -139,6 +155,7 @@ def resolve(env: Mapping[str, str] | None = None) -> Selection:
     data = load_map(path)
     groups, tools = tools_of(profiles, data)
     return Selection(profiles=profiles, groups=groups, allowed=tools,
+                     extra=extra_tools(profiles, data),
                      map_path=str(path), available=tuple(profile_names(data)))
 
 
@@ -190,4 +207,5 @@ def report(mcp_obj, selection: Selection | None = None) -> dict:
         "groups": list(sel.groups) or None,
         "available": available,
         "env": ENV,
+        **({"extra_tools": list(sel.extra)} if sel.extra else {}),
     }

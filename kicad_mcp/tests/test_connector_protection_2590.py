@@ -89,7 +89,7 @@ def test_fixture_with_its_esd_array_is_clean(base_spec):
     assert pins["A1"]["class"] == "ground" and pins["A1"]["status"] == "not_required"
     assert rep["protection_parts"] == [{
         "ref": "U2", "value": "USBLC6-2SC6", "kind": "esd_array",
-        "recognised_by": "library", "shunts": True, "dnp": False,
+        "recognised_by": "library", "shunts": True, "return": "ground", "dnp": False,
         "nets": ["GND", "USB_DM_CONN", "USB_DP_CONN", "VBUS"]}]
 
 
@@ -120,15 +120,19 @@ def test_array_removed_reports_dp_dm_by_name(base_spec):
 
 # --- acceptance 2: waivers --------------------------------------------------
 
+def _by(reason: str) -> dict:
+    return {"by": "Reviewer A", "reason": reason}
+
+
 def test_a_waiver_silences_exactly_the_waived_pin(base_spec):
     bare = _without(base_spec, "U2")
     before = _flagged(_run(bare))
-    rep = _run(bare, waivers={"J1.A6": "bench fixture, never leaves the lab"})
+    rep = _run(bare, waivers={"J1.A6": _by("bench fixture, never leaves the lab")})
     assert before - _flagged(rep) == {("J1", "A6")}
     assert rep["error_count"] == 3 and rep["waived_count"] == 1
     assert rep["waived"] == [{
         "ref": "J1", "pin": "A6", "name": "D+", "net": "USB_DP_CONN",
-        "class": "signal", "reason": "bench fixture, never leaves the lab",
+        "class": "signal", "by": "Reviewer A", "reason": "bench fixture, never leaves the lab",
         "source": "argument", "key": "J1.A6"}]
     assert _pins(rep, "J1")["A6"]["status"] == "waived"
     assert _pins(rep, "J1")["B6"]["status"] == "unprotected"   # same net
@@ -136,11 +140,11 @@ def test_a_waiver_silences_exactly_the_waived_pin(base_spec):
 
 def test_waiver_by_pin_name_by_net_and_by_connector(base_spec):
     bare = _without(base_spec, "U2")
-    by_name = _run(bare, waivers={"J1.D+": "r"})
+    by_name = _run(bare, waivers={"J1.D+": _by("r")})
     assert {w["pin"] for w in by_name["waived"]} == {"A6", "B6"}
-    by_net = _run(bare, waivers={"net:USB_DM_CONN": "r"})
+    by_net = _run(bare, waivers={"net:USB_DM_CONN": _by("r")})
     assert {w["pin"] for w in by_net["waived"]} == {"A7", "B7"}
-    whole = _run(bare, waivers={"J1.*": "r"})
+    whole = _run(bare, waivers={"J1.*": _by("r")})
     assert whole["error_count"] == 0 and whole["warning_count"] == 0
     assert whole["waived_count"] == 8
     # ... and still nothing is waived that had nothing to waive.
@@ -150,28 +154,46 @@ def test_waiver_by_pin_name_by_net_and_by_connector(base_spec):
 def test_waiver_from_the_part_property(base_spec):
     bare = _without(base_spec, "U2")
     j1 = next(p for p in bare["parts"] if p["ref"] == "J1")
-    j1["properties"] = {"ESD_Waiver": "A6,B6=host-side clamps; oops"}
+    j1["properties"] = {"ESD_Waiver": "A6,B6=host-side clamps | by Reviewer A; oops; A7=no name"}
     rep = _run(bare)
     assert {w["pin"] for w in rep["waived"]} == {"A6", "B6"}
     assert rep["waived"][0]["source"] == "`ESD_Waiver` property"
-    assert rep["waived"][0]["reason"] == "host-side clamps"
+    assert (rep["waived"][0]["by"], rep["waived"][0]["reason"]) == (
+        "Reviewer A", "host-side clamps")
+    said = "waives nothing: expected `pins=reason | by name`"
     assert rep["malformed_waivers"] == [
-        {"ref": "J1", "entry": "oops", "detail": "expected `pins=reason`"}]
+        {"ref": "J1", "entry": e, "detail": said} for e in ("oops", "A7=no name")]
     assert rep["error_count"] == 2
 
 
 def test_a_waiver_that_silenced_nothing_is_reported(base_spec):
-    rep = _run(base_spec, waivers={"J1.A6": "already protected",
-                                   "J1.Z9": "no such pin",
-                                   "J1.A5": "nothing to protect"})
+    rep = _run(base_spec, waivers={"J1.A6": _by("already protected"),
+                                   "J1.Z9": _by("no such pin"),
+                                   "J1.A5": _by("nothing to protect")})
     assert rep["waived"] == []
     assert [u["key"] for u in rep["unused_waivers"]] == ["J1.A5", "J1.A6", "J1.Z9"]
 
 
-def test_a_waiver_without_a_reason_is_refused(base_spec):
-    rep = _run(base_spec, waivers={"J1.A6": "  "})
-    assert rep["ok"] is False and "J1.A6" in rep["error"]
-    assert parse_waiver_property("A5=") == ({}, ["A5="])
+@pytest.mark.parametrize("waiver", [
+    "  ", "a reason and no name", {"reason": "r"}, {"by": "A"}, {"by": " ", "reason": "r"}, None])
+def test_a_waiver_without_a_name_or_a_reason_is_refused(base_spec, waiver):
+    rep = _run(base_spec, waivers={"J1.A6": waiver})
+    assert rep["ok"] is False
+    assert '{"J1.A6": {"by": "<name>", "reason": "<why>"}}' in rep["error"]
+
+
+@pytest.mark.parametrize("entry", [
+    "A5=", "A5=why", "A5=| by A", "A5=why | by", "A5=why | by ", "=why | by A",
+    "A5=protected by the TVS on the host", "A5=host: why", "A5=why | A. Lee"])
+def test_a_property_entry_without_a_name_or_a_reason_waives_nothing(entry):
+    assert parse_waiver_property(entry) == ({}, [entry.strip()])
+
+
+def test_the_property_says_who_after_the_last_bar():
+    said, bad = parse_waiver_property("A5, B5 = 5.1 k | R=0 only | by A. Lee ; *=x|by B")
+    assert bad == []
+    lee = {"by": "A. Lee", "reason": "5.1 k | R=0 only"}
+    assert said == {"A5": lee, "B5": lee, "*": {"by": "B", "reason": "x"}}
 
 
 # --- acceptance 3: internal connectors --------------------------------------
@@ -311,7 +333,7 @@ def _clamp_variant(base_spec, part: dict, gnd: bool = True) -> dict:
 
 @pytest.mark.parametrize("part, by", [
     ({"value": "X", "role": "protection"}, "role"),
-    ({"value": "X", "symbol": "Power_Protection:SP0503BAHT"}, "library"),
+    ({"value": "X", "symbol": "Power_Protection:SP0504BAHT"}, "library"),
     ({"value": "PRTR5V0U2X"}, "value"),
 ])
 def test_protection_recognised_by(base_spec, part, by):
@@ -371,7 +393,7 @@ def test_mcp_seam_spec_path(base_spec):
     clean = _call({"spec": base_spec})
     assert clean["source"] == "spec" and clean["error_count"] == 0
     bare = _call({"spec": _without(base_spec, "U2"),
-                  "waivers": {"J1.A6": "lab only"}})
+                  "waivers": {"J1.A6": _by("lab only")}})
     assert bare["error_count"] == 3 and bare["waived"][0]["pin"] == "A6"
 
 

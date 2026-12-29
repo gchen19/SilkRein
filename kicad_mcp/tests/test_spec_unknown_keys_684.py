@@ -23,6 +23,8 @@ from silkrein.core.authoring import (
     diff_pair_impedance,
     impedance_width,
     isolation,
+    net_constraints,
+    outline_shape,
 )
 from silkrein.core.authoring.board_spec_model import DesignRules
 from silkrein.core.authoring.board_spec_parse import parse_board_spec
@@ -93,6 +95,8 @@ def test_a_net_written_with_pins_is_refused_by_both_modes_and_by_check_spec():
     ("parts[]", "purpse", "x", "purpose"),
     ("nets[]", "current", 3.0, "current_a"),
     ("nets[]", "current_ma", 300, "current_a"),
+    ("nets[]", "voltage", 5, "voltage_v"),
+    ("nets[]", "netclass", "Fast", "net_class"),
     ("board", "size", [40, 30], "size_mm"),
     ("board", "Layers", 4, "layers"),
     ("board.mounting_holes[]", "diameter", 3.2, "diameter_mm"),
@@ -140,16 +144,15 @@ def test_the_build_refuses_before_it_writes_a_file(tmp_path):
 
 @pytest.mark.parametrize(("level", "key", "hint"), [
     ("parts[]", "tolerance", "'properties'"),
-    ("nets[]", "net_class", "current_a"),
     ("nets[]", "width_mm", "board.impedance_targets"),
-    ("nets[]", "impedance_ohm", "board.impedance_targets"),
-    ("nets[]", "diff_pair", "zdiff"),
+    ("nets[]", "z0", "impedance_ohm"),
+    ("nets[]", "diff_pair", "diff_pair_with"),
     ("spec", "net_classes", "current_a"),
     ("spec", "variants", "accepted: "),
     ("spec", "fab_profile", "belongs in 'board'"),
     ("board", "width_mm", "'size_mm': [width, height]"),
     ("board", "placement_prefs", "belongs at the top level"),
-    ("board.mounting_holes[]", "keepout_diameter_mm", "board.keepouts"),
+    ("board.mounting_holes[]", "countersink_mm", "accepted: "),
 ])
 def test_an_unknown_key_is_ignored_by_name(level, key, hint):
     spec = _spec()
@@ -165,14 +168,14 @@ def test_an_unknown_key_is_ignored_by_name(level, key, hint):
 def test_the_build_result_carries_the_ignored_keys(tmp_path):
     spec = _spec()
     spec["parts"][0]["tolerance"] = "1%"
-    spec["board"]["mounting_holes"][0]["keepout_diameter_mm"] = 6.0
+    spec["board"]["mounting_holes"][0]["countersink_mm"] = 6.0
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         res = build_project(spec, tmp_path, project_name="p", schematic=False)
     said = [w for w in res["warnings"] if w.startswith("spec: ")]
     assert len(said) == 2
     assert "'tolerance'" in said[0]
-    assert "'keepout_diameter_mm'" in said[1]
+    assert "'countersink_mm'" in said[1]
 
 
 def test_clean_specs_and_private_keys_say_nothing():
@@ -197,14 +200,15 @@ READERS = {
     "parts[]": ("p", [spec_parse._parse_part_entry, spec_parse._parse_part_unit,
                       spec_parse._parse_part_footprint, pose.parse_sch_pose]),
     "nets[]": ("n", [spec_parse._parse_net_entry, spec_parse._parse_net_endpoints,
-                     spec_parse._parse_net_nodes]),
+                     spec_parse._parse_net_nodes, net_constraints.parse_net_constraints]),
     "spec": ("obj", [spec_parse.parse_spec, spec_parse._parse_sheet_extras]),
     "metadata": ("metadata_raw", [spec_parse._parse_sheet_extras]),
     "annotations[]": ("a", [spec_parse._parse_sheet_extras]),
     "placement_prefs": ("raw", [spec_parse._parse_placement_prefs,
                                 spec_parse._parse_grouping_prefs]),
     "board": ("raw", [board_spec_parse.parse_board_spec, board_spec_parse.parse_stackup_source,
-                      impedance_width.parse_impedance_solve]),
+                      impedance_width.parse_impedance_solve, outline_shape.parse_outline]),
+    "board.cutouts[]": ("raw", [outline_shape.parse_cutout]),
     "board.keepouts[]": ("raw", [board_spec_parse._parse_keepout]),
     "board.mounting_holes[]": ("raw", [board_spec_parse._parse_mounting_hole]),
     "board.fiducials[]": ("raw", [board_spec_parse._parse_fiducial]),
@@ -251,6 +255,14 @@ def test_the_design_rule_keys_are_the_fields_the_parser_fills():
     assert filled == KEYS["board.design_rules"]
 
 
+def test_the_part_keys_the_rule_layout_reads_are_known():
+    """``layout_spec`` writes ``units`` for a part listed per unit; read as a typo of
+    ``unit``, it cost such a sheet the rule layout."""
+    spec = _spec()
+    spec["parts"][0] |= {"units": [1, 2], "pins": {"1": {"type": "passive"}}}
+    assert spec_key_findings(spec) == []
+
+
 def test_the_specs_in_the_test_tree_are_not_refused():
     """Every ``spec.json`` / fixture spec under tests/ parses past the key gate."""
     seen, bad = 0, []
@@ -277,3 +289,8 @@ def test_the_specs_in_the_test_tree_are_not_refused():
                 walk(json.loads(path.read_text(encoding="utf-8")), path.name)
     assert seen > 100
     assert not bad, bad
+
+
+def test_the_pair_limits_of_an_impedance_target_are_known_keys():
+    """#687 reads them; unregistered, the build said they were ignored."""
+    assert {"max_uncoupled_mm", "max_skew_mm"} <= KEYS["board.impedance_targets[]"]

@@ -10,6 +10,9 @@ the direction (``digital_in``, ``open_drain``) decides it. A coarse word
 (``digital_io`` from an old checkpoint, ``analog_io``, ``unclassified``) does not
 say who drives the net, so the pin's NAME does: without that no generated symbol
 ever had an output pin, and ERC could not see two shorted outputs.
+
+One name corrects a stated direction: an SMBus alert that was read as an output. The
+bus makes that line a wired AND, and the datasheets print the pin as plain "O" (#805).
 """
 from __future__ import annotations
 
@@ -133,8 +136,10 @@ def settle_vocabulary(functions: Iterable[str | None], names: Iterable[str] = ()
 
 
 def name_segments(name: str) -> list[str]:
-    """Core's segments, with KiCad's ``V_{DD}`` / ``~{RST}`` markup taken off."""
-    return _normalize_segments(re.sub(r"[_^~]\{([^}]*)\}", r"\1", name or ""))
+    """Core's segments, with KiCad's ``V_{DD}`` / ``~{RST}`` markup and the ``#`` of an
+    active-low ``RST#`` taken off."""
+    plain = re.sub(r"[_^~]\{([^}]*)\}", r"\1", name or "")
+    return [s.rstrip("# ") for s in _normalize_segments(plain)]
 
 
 def _rx(*alternatives: str) -> re.Pattern[str]:
@@ -166,8 +171,12 @@ _SWITCH = _rx(r"SW([ABNP]?\d*|\d?_\w+)", r"LX\w*", r"PH\d*", r"PHASE\d*")
 _PORT = _rx(r"P[A-G]\d+")
 _INPUT_RAIL = _rx(r"P?VIN\w*", r"IN\d?", r"INPUT")
 
+# The SMBus alert line, by the names that can mean nothing else. A plain ALERT may be a
+# push-pull output (AD7380).
+_SMBUS_ALERT = _rx(r"N?[SP]MB(US)?_?(ALERT|ALRT)(\d*|[AB]|_?[NB])")
 _OPEN_DRAIN = _rx(
-    r"N?(INT|IRQ|ALERT|ALRT|FAULT|FLT|FLAG|FLG|ERR|PG|PGOOD|PWRGD|PWROK|POK|CHRG|CHG|SMBALERT"
+    _SMBUS_ALERT.pattern,
+    r"N?(INT|IRQ|ALERT|ALRT|FAULT|FLT|FLAG|FLG|ERR|PG|PGOOD|PWRGD|PWROK|POK|CHRG|CHG"
     r"|OCP?|OTW|THERM|RDY|READY|STAT)(\d*|[AB]|N|_?N)",
     r"OPEN_?DRAIN", r"DISCH", r"VBUS_LO", r"VCC_LO")
 _DRIVEN_CLOCK = _rx(r"\w*(CLK(\d+[KM]?(HZ)?)?|OSC|RST|RESET|REF|TX|RX|CE)_?O(UT)?\w*",
@@ -387,6 +396,14 @@ def is_reserved_name(name: str) -> bool:
     return bool(_RESERVED.fullmatch(name_segments(name)[0]))
 
 
+def is_smbus_alert_name(name: str) -> bool:
+    """Every function of the pin is an alert, and one is the SMBus one: ``ALERT/SMBALERT``
+    but not ``GPIO3/SMBALERT``, which may drive its line."""
+    segments = name_segments(name)
+    return any(map(_SMBUS_ALERT.fullmatch, segments)) and all(
+        map(_OPEN_DRAIN.fullmatch, segments))
+
+
 def is_about_a_supply(name: str) -> bool:
     """VBUS_DET, VCCSEL, VOUT_SNS: named after a rail, not one."""
     first = name_segments(name)[0]
@@ -490,7 +507,9 @@ def electrical_type(
 
     ``all_names`` are the names of every pin of the part; they tell a regulator's
     OUT from a gate's and a transistor's ``B`` from a logic input. A function that
-    names a direction always wins over the name.
+    names a direction wins over the name, but for an SMBus alert read as an output: it is
+    ``open_collector``, so that two of them on one line are no ERC error. An alert read
+    as an input is the host's side of the line and stays one.
     """
     fn = normalize_function(function)
     part = part_names(all_names)
@@ -499,7 +518,8 @@ def electrical_type(
     if fn == "nc" and is_reserved_name(name):
         return "passive"        # the old prompt told the model to answer nc for these
     if fn not in COARSE_FUNCTIONS:
-        return FUNCTION_TO_ELECTRICAL[fn]
+        stated = FUNCTION_TO_ELECTRICAL[fn]
+        return "open_collector" if stated == "output" and is_smbus_alert_name(name) else stated
     return _type_by_name(name, fn, part) or FUNCTION_TO_ELECTRICAL[fn]
 
 
@@ -551,6 +571,7 @@ __all__ = [
     "is_logic_output_name",
     "is_open_collector_family",
     "is_reserved_name",
+    "is_smbus_alert_name",
     "is_terminal_name",
     "misread_rail",
     "name_segments",

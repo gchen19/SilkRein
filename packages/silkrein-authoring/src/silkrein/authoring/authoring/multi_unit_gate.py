@@ -231,6 +231,7 @@ def expand_single_entry_multi_unit(spec, extra_lib_symbols=None):
         return spec, []
 
     parts: list = []
+    pinned: set[str] = set()
     for entry in spec.get("parts", []):
         ref = str(entry.get("ref")) if isinstance(entry, dict) else None
         if ref not in units_for:
@@ -244,6 +245,9 @@ def expand_single_entry_multi_unit(spec, extra_lib_symbols=None):
             if k:
                 # a position names ONE body; the board reads the lowest unit's
                 clone.pop("at_mm", None)
+                clone.pop("sch_at_mm", None)
+            elif entry.get("sch_at_mm") is not None:
+                pinned.add(ref)
             parts.append(clone)
         units_for[ref] = units
     warnings = [
@@ -251,6 +255,9 @@ def expand_single_entry_multi_unit(spec, extra_lib_symbols=None):
         f"{units} — expanded to one entry per unit. In 'draw', "
         f"'{ref}.<pin>' means the unit that owns the pin; a unit's body is "
         + ", ".join(f"'{ref}#u{u}'" for u in units) + "."
+        + (f" Its sch_at_mm pins unit {units[0]} only; to pin the others, list {ref} once "
+           "per unit, each entry with its 'unit' and its own sch_at_mm."
+           if ref in pinned else "")
         for ref, units in units_for.items()
     ]
     return {**spec, "parts": parts}, warnings

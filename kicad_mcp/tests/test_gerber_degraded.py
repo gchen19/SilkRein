@@ -169,7 +169,7 @@ def test_degraded_inspect_synthetic(bundle):
     joined = " ".join(d["warnings"])
     assert "degraded" in joined
     assert "aperture" in joined
-    assert "./kicad_mcp[gerber]" in joined
+    assert "pip install gerbonara" in joined
     # deep-parse fields are explicitly absent, not fabricated
     for li in d["layers"]:
         assert li["object_counts"] is None
@@ -195,7 +195,7 @@ def test_degraded_inspect_empty_dir_errors(tmp_path):
 # --------------------------------------------------------------------------- #
 
 
-def test_degraded_diff_all_checks_pass(bundle, pcb):
+def test_degraded_diff_runs_every_check(bundle, pcb):
     diff = gi.diff_gerbers_vs_pcb(bundle, pcb, manifest=bundle / "manifest.json")
     d = diff.to_dict()
     assert d["degraded"] is True
@@ -206,8 +206,11 @@ def test_degraded_diff_all_checks_pass(bundle, pcb):
         "drill_count_consistent",
         "drill_positions",
         "manifest_sha256",
+        "layer_content",
     }
-    assert d["ok"], [c for c in d["checks"] if not c["ok"]] + d["warnings"]
+    # The copper files of this bundle draw nothing and the board has three vias, so
+    # what they draw is the one failed check (#858); the header-only ones all pass.
+    assert [c["name"] for c in d["checks"] if not c["ok"]] == ["layer_content"], d["warnings"]
     assert any("degraded" in w for w in d["warnings"])
 
 
@@ -243,7 +246,7 @@ def test_render_raises_with_clear_hint(bundle):
     with pytest.raises(RuntimeError) as ei:
         gi.render_gerbers(bundle)
     msg = str(ei.value)
-    assert "./kicad_mcp[gerber]" in msg
+    assert "pip install gerbonara" in msg
     assert "no degraded fallback" in msg
     assert "inspect_gerbers" in msg  # points at the tools that still work
 
@@ -269,7 +272,7 @@ def test_export_fab_package_warns_without_gerbonara(monkeypatch, tmp_path):
         include_3d=False, cli=cli,
     )
     assert any("gerbonara" in w and "degraded" in w for w in pkg.warnings)
-    assert any("./kicad_mcp[gerber]" in w for w in pkg.warnings)
+    assert any("pip install gerbonara" in w for w in pkg.warnings)
 
 
 # --------------------------------------------------------------------------- #

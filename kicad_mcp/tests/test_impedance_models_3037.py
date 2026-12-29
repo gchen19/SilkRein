@@ -302,6 +302,7 @@ def test_the_height_back_solve_reads_back_with_the_readers_model():
     for layer, kind in (("F.Cu", "microstrip"), ("In1.Cu", "stripline")):
         board = parse_board_spec({
             "layers": 4, "fab_profile": "jlcpcb_4layer", "controlled_impedance": True,
+            "impedance_solve": "height",
             "impedance_targets": [{"net": "S", "z0": 50, "layer": layer, "width_mm": 0.15}]})
         r = solve_impedance_stackup(board)
         t = r["targets"][0]

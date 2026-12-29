@@ -84,6 +84,15 @@ the same figure — over the laminate beside it; KiCad's stackup, SR-3120):
 SR-3150): pad apertures with their margin, tracks that list the mask layer,
 graphics and zone fills on the mask layer become air in both cells.
 
+**What owns no cell is not drawn (#717).** A pad's own opening usually takes the
+pad's whole coat away. That coat would be a solid under a higher priority
+everywhere: openEMS gives it no cell, reports it as an unused primitive, and the
+antenna gate read the report as copper missing from the solve. So nothing is
+drawn until every coat and opening is known, and what lies wholly under the
+others is left out (:func:`.primitive_cover.needed`). A coat or an opening too
+narrow for the mesh can still get no cell: it is listed apart from lost copper
+(``engine_health["dropped_mask"]``), since the copper under it is in the solve.
+
 **Not modelled:** the coat on the side walls of a trace (15 um, inside the
 cell beside the copper — the laminate coat in cell A stands for it); the coat
 over via pads; any loss in the mask (KiCad's stackup holds no loss tangent the
@@ -97,6 +106,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from itertools import pairwise
 from typing import Any
+
+from .primitive_cover import Prim, needed
 
 MODEL = "effective_medium_coat"
 #: Above the substrate (0), below every metal (10) and every carve.
@@ -191,15 +202,17 @@ def plan_side(layer: str, mask, *, z_face: float, sign: int, cell_a_mm: float,
 class CoatPainter:
     """Draws one :class:`SideCoat` into a CSXCAD structure: the laminate coat
     over a rectangle, the copper coat over each outline it is handed, and air
-    over each opening. Materials are made on first use, so a fill of zero adds
+    over each opening. Outlines are collected, and :meth:`finish` draws those
+    that own a cell. Materials are made on first use, so a fill of zero adds
     nothing."""
 
     def __init__(self, csx, np, side: SideCoat) -> None:
         self.csx, self.np, self.side = csx, np, side
         self._fills = side.fills()
         self._mats: dict[str, Any] = {}
-        self.n_copper = 0
-        self.n_openings = 0
+        self._copper: list[list] = []
+        self._openings: list[list] = []
+        self.n_not_drawn = 0        # copper outlines whose coat would own no cell
 
     def _mat(self, key: str):
         fill = self._fills[key]
@@ -220,30 +233,54 @@ class CoatPainter:
             if mat is not None:
                 mat.AddBox([xmin, ymin, z0], [xmax, ymax, z1], priority=PRIO_COAT)
 
-    def _poly(self, mat, pts, span, priority: int) -> None:
-        z0, z1 = span
-        mat.AddLinPoly(self.np.asarray(pts, dtype=float), "z", z0, z1 - z0,
-                       priority=priority)
-
     def copper(self, pts) -> None:
         """The coat over one copper outline, ``pts`` as ``(xs, ys)``."""
-        drawn = False
-        for key, span in (("copper_a", self.side.cell_a), ("copper_b", self.side.cell_b)):
-            mat = self._mat(key)
-            if mat is not None:
-                self._poly(mat, pts, span, PRIO_COAT_COPPER)
-                drawn = True
-        self.n_copper += drawn
+        self._copper.append(_ring(pts))
 
     def opening(self, pts) -> None:
         """Air over one mask opening, through both cells."""
-        if "air" not in self._mats:
+        self._openings.append(_ring(pts))
+
+    def _draw(self, mat, prims: list[Prim]) -> None:
+        for p in prims:
+            mat.AddLinPoly(self.np.asarray(p.ring, dtype=float).T, "z", p.z_low,
+                           p.z_high - p.z_low, priority=p.priority)
+
+    def finish(self) -> None:
+        """Draw the collected outlines, once all of them are known."""
+        a, b = self.side.cell_a, self.side.cell_b
+        air = _owning([Prim(PRIO_OPENING, min(a[0], b[0]), max(a[1], b[1]), ring)
+                       for ring in self._openings], [])
+        if air:
             tag = self.side.layer.replace(".", "_")
-            self._mats["air"] = self.csx.AddMaterial(f"mask_{tag}_opening", epsilon=1.0)
-        z0, z1 = self.side.cell_a[0], self.side.cell_b[1]
-        lo, hi = min(z0, self.side.cell_b[0]), max(z1, self.side.cell_a[1])
-        self._poly(self._mats["air"], pts, (lo, hi), PRIO_OPENING)
-        self.n_openings += 1
+            self._draw(self.csx.AddMaterial(f"mask_{tag}_opening", epsilon=1.0), air)
+        # an opening spans both cells, so what it covers it covers in each
+        coats = _owning([Prim(PRIO_COAT_COPPER, *a, ring) for ring in self._copper], air)
+        self.n_not_drawn = len(self._copper) - len(coats)
+        for key, (z0, z1) in (("copper_a", a), ("copper_b", b)):
+            mat = self._mat(key) if coats else None
+            if mat is not None:
+                self._draw(mat, [c._replace(z_low=z0, z_high=z1) for c in coats])
+        self._copper, self._openings = [], []
+
+
+def _ring(pts) -> list[tuple[float, float]]:
+    return [(float(x), float(y)) for x, y in zip(*pts, strict=True)]
+
+
+def _owning(items: list[Prim], above: list[Prim]) -> list[Prim]:
+    """Those of ``items`` that get a cell of their own beside ``above``."""
+    if not items:
+        return []
+    return [p for p, own in zip(items, needed(items, above), strict=True) if own]
+
+
+def draw_coats(painters: dict, summary: dict) -> None:
+    """The export's last mask stage, after all copper has been handed over."""
+    for painter in painters.values():
+        painter.finish()
+    if painters:
+        summary["coats_not_drawn"] = {ly: p.n_not_drawn for ly, p in painters.items()}
 
 
 def _stroke_rect(a, b, hw: float):
@@ -292,6 +329,7 @@ def paint_sheet_rig(csx, np, mask, *, layer: str, z_face: float, sign: int,
     painter.laminate(board)
     for x0, y0, x1, y1 in copper_rects:
         painter.copper(([x0, x1, x1, x0], [y0, y0, y1, y1]))
+    painter.finish()
     return side
 
 
@@ -307,10 +345,10 @@ def board_masks(stack_layers) -> dict:
 
 def add_board_coats(csx, np, masks: dict, layer_z: dict, sheet_z: dict, bbox,
                     pcb_path, warnings: list) -> tuple[dict, dict, list]:
-    """The export stage: plan and draw the laminate coat and the openings of
-    every declared mask. Returns ``(painters by copper layer, summary, the z
-    mesh lines the coats need)``; the copper coat is drawn by the stages that
-    draw copper (``_CsxBuilder.coat``)."""
+    """The export stage: plan and draw the laminate coat and collect the openings
+    of every declared mask. Returns ``(painters by copper layer, summary, the z
+    mesh lines the coats need)``; the stages that draw copper hand its outlines
+    over (``_CsxBuilder.coat``), and :func:`draw_coats` draws both at the end."""
     if not masks:
         return {}, {"modelled": False, "reason": NOT_DECLARED}, []
     top = max(layer_z, key=lambda ly: layer_z[ly][1])

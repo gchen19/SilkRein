@@ -12,7 +12,7 @@ This file now does three things, in order:
   3. re-export the tool functions that existed at the SR-604 split by name,
      because the test suite and direct Python callers import them off
      ``server`` and rely on getting the UNWRAPPED original (see
-     ``_install_structured_errors``). Not every tool: of today's 256, the 35
+     ``_install_structured_errors``). Not every tool: of today's 258, the 35
      openEMS tools and 32 added since the split (``server_info``,
      ``recommend_stackup``, ``fanout``, ...) are imported from their own
      module (``silkrein.server.tools.<domain>``, ``silkrein.em.openems.server``).
@@ -114,6 +114,7 @@ from silkrein.server.tools.antenna import (
     apply_antenna_match,
     check_antenna_proximity,
     check_rf_coexistence,
+    compare_antenna_match,
     find_match_network,
     plan_rf_frontend,
     rf_link_budget,
@@ -205,7 +206,13 @@ from silkrein.server.tools.mech_3d import (
     enclosure_to_solid_spec,
     export_pcb_3d,
     find_3d_model,
+    import_board_outline,
     install_3d_library,
+)
+from silkrein.server.tools.package_lands import (
+    calculate_land_pattern,
+    generate_footprint,
+    search_kicad_library,
 )
 from silkrein.server.tools.part_selection import (
     check_part_selections,
@@ -270,7 +277,9 @@ from silkrein.server.tools.recipes import (
     register_layout_recipe,
 )
 from silkrein.server.tools.reliability import estimate_reliability, fmea_skeleton
+from silkrein.server.tools.route_explain import explain_route, patch_route
 from silkrein.server.tools.routing import (
+    add_teardrops,
     autoroute,
     autorouter_diagnostics,
     cooperative_route,
@@ -353,15 +362,24 @@ _install_instructions(mcp)
 
 
 def main() -> None:
+    import sys
+    if sys.argv[1:] not in ([], ["serve"]):
+        # #856: a console script made before #875 still starts here. Words after the
+        # name are a command, never a reason to serve in silence and exit 0.
+        from silkrein.server.command import main as command
+        return command()
     # SR-1795: say which code this server is running before serving anything —
     # stderr, so the stdio protocol on stdout is untouched.
-    import sys
-
     from silkrein.server import server_provenance
     p = server_provenance.provenance()
-    print(f"silkrein: {p['package_dir']} @ {(p['git_sha'] or '?')[:8]} "
-          f"({p['branch'] or 'detached'}{', dirty' if p['dirty'] else ''}); "
-          f"behind origin/main: {p['behind_main']}", file=sys.stderr)
+    if p["git_sha"]:
+        print(f"silkrein: {p['package_dir']} @ {p['git_sha'][:8]} "
+              f"({p['branch'] or 'detached'}{', dirty' if p['dirty'] else ''}); "
+              f"behind origin/main: {p['behind_main']}", file=sys.stderr)
+    else:
+        from silkrein.server import release_manifest
+        print(f"silkrein: {release_manifest.manifest()['release']}, installed in "
+              f"{p['package_dir']}", file=sys.stderr)
     warn = server_provenance.staleness_warning()
     if warn:
         print(f"silkrein: WARNING {warn}", file=sys.stderr)

@@ -223,7 +223,8 @@ def turn_extraction(e: FootprintExtraction, degrees: int) -> FootprintExtraction
 
     ep = e.exposed_pad and e.exposed_pad.model_copy(update={
         "position_mm": list(turn_point(e.exposed_pad.position_mm, degrees)),
-        "size_mm": size(e.exposed_pad.size_mm)})
+        "size_mm": size(e.exposed_pad.size_mm),
+        "mask_opening_mm": e.exposed_pad.mask_opening_mm and size(e.exposed_pad.mask_opening_mm)})
     return e.model_copy(update={
         "pads": _turned_pads(e.pads, degrees),
         "exposed_pad": ep,
@@ -391,6 +392,7 @@ def _add_pads(fp: Any, land: Land) -> list[tuple[str, str]]:
                       f"(a mounting hole belongs in mechanical_holes)")))
     elif ep is not None:
         note = add_exposed_pad(fp, number, *ep.position_mm, *ep.size_mm,
+                               mask_opening_mm=ep.mask_opening_mm,
                                thermal_vias=bool(ep.thermal_via_recommended))
         if note:
             notes.append(("thermal_vias", note))

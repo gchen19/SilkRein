@@ -48,7 +48,7 @@ def test_committed_files_are_what_the_generator_writes(tmp_path):
 
 
 def test_kicad_saves_the_symbol_as_it_is_committed(tmp_path):
-    """CI provisions the symbol through ``kicad-cli sym upgrade``; a sheet drawn
+    """A machine may hold a copy saved by ``kicad-cli sym upgrade``; a sheet drawn
     with that copy and one drawn with the committed file must be the same (#621)."""
     from kicad_mcp.cli import KiCadCli
 

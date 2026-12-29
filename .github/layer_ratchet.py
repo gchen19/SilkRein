@@ -109,6 +109,7 @@ PACKAGE_RULES: dict[str, str] = {
     "schematic": "core", "legacy_schematic": "core", "npth_layers": "core",
     "render_dir": "core", "scratch_dir": "core", "lib_id_policy": "core",
     "erc_severity": "core", "ci_solver_job": "core", "kicad_install": "core",
+    "module_command": "core",
     # the BGA escape-plan interface and the net-class floor rule: the router reads
     # both, layout implements / analysis re-exports them (SR-3089)
     "escape_plan": "core", "netclass_floors": "core",
@@ -240,7 +241,7 @@ PACKAGE_RULES: dict[str, str] = {
     # spec's net classes, so it sits with the emitters, not in core (SR-3087)
     "project_file": "authoring",
     # -- L4 the MCP server (the bundle) ----------------------------------------
-    "mcp_app": "server", "server": "server", "tools": "server",
+    "command": "server", "mcp_app": "server", "server": "server", "tools": "server",
     "tool_profiles": "server", "server_provenance": "server",
     "call_log": "server", "stdio_guard": "server", "release_manifest": "server",
 }

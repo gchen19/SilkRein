@@ -1,0 +1,151 @@
+"""A supply or a ground whose wire runs far across the sheet to the next group of parts gets a
+symbol at each of the two instead (O2: "1 symbol at each group is fine").
+
+The rail inside a group stays whole. Which parts are one group is what :mod:`.rail_groups` says,
+and the caller asks the owner's rules before and after: a cut that breaks one is taken back, and
+so is one after which the sheet has more faults.
+"""
+
+from __future__ import annotations
+
+import itertools
+
+from .connectivity import netcheck
+from .grid import G, on_segment, point
+from .loops import idle, wire_paths
+
+LONG = 20  # grid steps, 25.4 mm: from here on a wire between two groups is a symbol instead
+_TURN = 4  # steps that a symbol lying on its side is worth less than an upright one
+_STUBS = (1, 2, 3, 4, 5, 7)  # steps of wire a new symbol may stand away from its piece
+_MOST = 8  # cuts of one net
+
+
+def split_long_rails(d, m, scene, worse, long=LONG) -> bool:
+    """Take the long wires between groups out, the longest first. ``worse(d)`` gives numbers of
+    which none may rise. True when one went."""
+    done = False
+    for net in sorted({n for n, *_ in d.powers if m.c(n) in ("P", "G")}):
+        rail = net, m.below(net)
+        for _ in range(_MOST):
+            if not any(_cut(d, scene, rail, run, worse) for run in _long_runs(d, net, long)):
+                break
+            done = True
+    return done
+
+
+def _pins(d, net):
+    return {q.at: q for r in d.parts for q in d.pins(r) if q.net == net}
+
+
+def _long_runs(d, net, long):
+    """The runs of wire from one pin or fork of the net to the next, or to its symbol at the end,
+    that are ``long`` steps or more: ``[[point, ...]]``, the longest first."""
+    sized = [(sum(abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in itertools.pairwise(p)) / G, p)
+             for p in wire_paths(d, net)]  # fmt: skip
+    return [p for size, p in sorted(sized, key=lambda t: (-t[0], t[1])) if size >= long]
+
+
+def _cut(d, scene, rail, run, worse):
+    """Take one run out and see that each side has a symbol; as it was where that fails.
+    ``rail``: the net, and whether it is a supply under ground."""
+    net = rail[0]
+    was, joined, save = worse(d), netcheck(d), (list(d.wires), list(d.powers))
+    gone = {frozenset(w) for w in itertools.pairwise(run)}
+    kept = [w for p in wire_paths(d, net) for w in itertools.pairwise(p)
+            if frozenset(w) not in gone]  # fmt: skip
+    d.wires = [w for w in d.wires if w[0] != net] + [(net, *w) for w in kept]
+    d.powers = [g for g in d.powers if g[0] != net or g[1] not in run[1:-1]]
+    sides = [_reach(kept, end) for end in (run[0], run[-1])]
+    if run[-1] not in sides[0] and _symbols(d, scene, rail, sides) and not idle(d, net):
+        now = worse(d)
+        if netcheck(d) <= joined and all(a <= b for a, b in zip(now, was, strict=True)):
+            return True
+    d.wires, d.powers = save
+    return False
+
+
+def _reach(wires, start):
+    """Every point that the wires join to this one, itself among them."""
+    seen, todo = {start}, [start]
+    while todo:
+        p = todo.pop()
+        for a, b in wires:
+            if on_segment(p, a, b):
+                new = {a, b} - seen
+                seen |= new
+                todo += new
+    return seen
+
+
+def _symbols(d, scene, rail, sides):
+    """Give each side a symbol, where it has none. A side with no pin on it goes, symbol and all."""
+    net = rail[0]
+    pins = _pins(d, net)
+    for side in sides:
+        mine = [g for g in d.powers if g[0] == net and g[1] in side]
+        if not side & set(pins):
+            d.powers = [g for g in d.powers if g not in mine]
+            d.wires = [w for w in d.wires if w[0] != net or w[1] not in side]
+        elif not mine and not (_to_the_row(d, scene, rail, side, pins)
+                               or _put(d, scene, rail, side, pins)):  # fmt: skip
+            return False
+    return True
+
+
+def _to_the_row(d, scene, rail, side, pins):
+    """Join this piece to the next part in its row, whose pin points the same way from the same
+    height: two capacitors side by side are one group, and want one rail."""
+    net, down = rail[0], 1 if rail[1] or d.is_ground(rail[0]) else -1
+    row = [(abs(a[0] - b[0]), a, b) for a, b in itertools.product(sorted(side), sorted(pins))
+           if a in pins and b not in side and a[1] == b[1]
+           and pins[a].out == pins[b].out == (0, down)]  # fmt: skip
+    for wide, a, b in sorted(row):
+        if wide >= LONG * G:
+            break
+        for k in range(3):
+            ends = [point((x, a[1] + down * k * G)) for x in (a[0], b[0])]
+            wires = [w for w in ((a, ends[0]), ends, (ends[1], b)) if w[0] != w[1]]
+            sc, here = scene(d), [g for g in d.powers if g[0] == net]
+            if all(sc.free(net, *w, here, (a, b, *ends)) for w in wires):
+                d.wires += [(net, *w) for w in wires]
+                return True
+    return False
+
+
+def _put(d, scene, rail, side, pins):
+    """Hang a symbol on this piece of the net, at the best place that has room."""
+    for _cost, wire, glyph in _places(d, *rail, side, pins):
+        if wire and not scene(d).free(rail[0], *wire, touch=(wire[0],)):
+            continue
+        save = list(d.wires)
+        if wire:
+            d.wires.append((rail[0], *wire))
+        if scene(d).glyph_ok(glyph):
+            d.powers.append(glyph)
+            return True
+        d.wires = save
+    return False
+
+
+def _places(d, net, below, side, pins):
+    """``[(cost, wire to it or None, symbol)]``. A ground hangs from the lowest wire of its piece
+    and a supply stands on the highest one; a pin on the side of a part gets a short level wire."""
+    down, stands = 1 if below or d.is_ground(net) else -1, 180 if below else 0
+    edge = max(y * down for _x, y in side)
+    out = []
+    for x, y in sorted(side):
+        q = pins.get((x, y))
+        way = q.out if q else None
+        off = (edge - y * down) / G
+        if way in (None, (0, down)):
+            out.append((off, None, (net, (x, y), stands)))
+            for k in _STUBS:
+                at = point((x, y + down * k * G))
+                out.append((off + k, ((x, y), at), (net, at, stands)))
+        if way and way[0]:
+            for k in _STUBS:
+                at = point((x + way[0] * k * G, y))
+                out.append((off + k, ((x, y), at), (net, at, stands)))
+            turn = 90 if (way[0] > 0) == d.is_ground(net) else 270
+            out.append((off + _TURN, None, (net, (x, y), turn)))
+    return sorted(out, key=lambda t: (t[0], t[2]))

@@ -142,10 +142,10 @@ def test_unknown_override_field_rejected():
 
 
 def test_preexisting_base_violation_does_not_veto_changes():
-    # A routed board whose clearance already sits below the profile floor
-    # (solar_charger's real net-class clearance is 0.1 mm vs jlcpcb's
-    # 0.127) must not make unrelated upgrades read as infeasible.
-    base = _base(layers=4, min_space_mm=0.1)
+    # A routed board whose clearance already sits below what the fab
+    # publishes (0.08 mm vs jlcpcb's 0.09 on 4 layers) must not make
+    # unrelated upgrades read as infeasible.
+    base = _base(layers=4, min_space_mm=0.08)
     res = estimate_cost_delta(
         base,
         [ProcessChange("ENIG", {"surface_finish": "ENIG"}),

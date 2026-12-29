@@ -1,0 +1,171 @@
+# OSH Park. Read on 2026-11-09 and not re-read since: the site is not reachable from
+# where this file was written. Lengths are converted from mil. OSH Park panelises
+# orders itself, so there are no panel figures, and no electrical test is claimed.
+format_version = 1
+
+[manufacturer]
+key = "oshpark"
+name = "OSH Park"
+url = "https://oshpark.com"
+
+[sources.layers_2]
+url = "https://docs.oshpark.com/services/two-layer/"
+title = "OSH Park Docs - 2 Layer Prototype Service"
+read = 2026-11-09
+
+[sources.layers_4]
+url = "https://docs.oshpark.com/services/four-layer/"
+title = "OSH Park Docs - 4 Layer Prototype Service"
+read = 2026-11-09
+
+[sources.layers_6]
+url = "https://docs.oshpark.com/services/six-layer/"
+title = "OSH Park Docs - 6 Layer Prototype Service"
+read = 2026-11-09
+
+[capabilities.common.copper_weight_oz]
+published = 1.0
+unit = "oz"
+source = "layers_2"
+applies_to = "outer copper; inner layers are 0.5 oz"
+
+[capabilities.common.default_track_width_mm]
+design_default = 0.2
+unit = "mm"
+
+[capabilities.common.default_clearance_mm]
+design_default = 0.16
+unit = "mm"
+
+[capabilities.common.default_via_diameter_mm]
+design_default = 0.6
+unit = "mm"
+
+[capabilities.common.default_via_drill_mm]
+design_default = 0.3
+unit = "mm"
+
+[capabilities.common.supported_finishes]
+published = ["ENIG"]
+source = "layers_2"
+
+[profiles.oshpark_2layer]
+display_name = "OSH Park 2-layer (FR4 175Tg, 1 oz, ENIG)"
+supported_layers = [2]
+controlled_impedance = false
+listing_order = 2
+uses = ["common"]
+
+[profiles.oshpark_2layer.offered_stackups]
+2 = ["OSHPark-2L"]
+
+[profiles.oshpark_2layer.capabilities.min_track_width_mm]
+published = 0.1524
+unit = "mm"
+source = "layers_2"
+note = "6 mil"
+
+[profiles.oshpark_2layer.capabilities.min_clearance_mm]
+published = 0.1524
+unit = "mm"
+source = "layers_2"
+note = "6 mil"
+
+[profiles.oshpark_2layer.capabilities.min_via_drill_mm]
+published = 0.254
+unit = "mm"
+source = "layers_2"
+note = "10 mil"
+
+[profiles.oshpark_2layer.capabilities.min_annular_ring_mm]
+published = 0.127
+unit = "mm"
+source = "layers_2"
+note = "5 mil"
+
+[profiles.oshpark_2layer.capabilities.min_via_diameter_mm]
+published = 0.508
+unit = "mm"
+source = "layers_2"
+note = "The drill plus two annular rings."
+
+# OSH Park publishes an impedance table but does not test or guarantee impedance.
+[profiles.oshpark_4layer]
+display_name = "OSH Park 4-layer (FR408-HR, 1 oz outer / 0.5 oz inner, ENIG)"
+supported_layers = [4]
+controlled_impedance = false
+listing_order = 2
+uses = ["common"]
+
+[profiles.oshpark_4layer.offered_stackups]
+4 = ["OSHPark-4L-FR408HR"]
+
+[profiles.oshpark_4layer.capabilities.min_track_width_mm]
+published = 0.127
+unit = "mm"
+source = "layers_4"
+note = "5 mil"
+
+[profiles.oshpark_4layer.capabilities.min_clearance_mm]
+published = 0.127
+unit = "mm"
+source = "layers_4"
+note = "5 mil"
+
+[profiles.oshpark_4layer.capabilities.min_via_drill_mm]
+published = 0.254
+unit = "mm"
+source = "layers_4"
+note = "10 mil"
+
+[profiles.oshpark_4layer.capabilities.min_annular_ring_mm]
+published = 0.1016
+unit = "mm"
+source = "layers_4"
+note = "4 mil"
+
+[profiles.oshpark_4layer.capabilities.min_via_diameter_mm]
+published = 0.4572
+unit = "mm"
+source = "layers_4"
+note = "The drill plus two annular rings."
+
+[profiles.oshpark_6layer]
+display_name = "OSH Park 6-layer (FR408-HR, 1 oz outer / 0.5 oz inner, ENIG)"
+supported_layers = [6]
+controlled_impedance = false
+listing_order = 2
+uses = ["common"]
+
+[profiles.oshpark_6layer.offered_stackups]
+6 = ["OSHPark-6L-FR408HR"]
+
+[profiles.oshpark_6layer.capabilities.min_track_width_mm]
+published = 0.127
+unit = "mm"
+source = "layers_6"
+note = "5 mil"
+
+[profiles.oshpark_6layer.capabilities.min_clearance_mm]
+published = 0.127
+unit = "mm"
+source = "layers_6"
+note = "5 mil"
+
+[profiles.oshpark_6layer.capabilities.min_via_drill_mm]
+published = 0.2032
+unit = "mm"
+source = "layers_6"
+note = "8 mil"
+
+[profiles.oshpark_6layer.capabilities.min_annular_ring_mm]
+published = 0.1016
+unit = "mm"
+source = "layers_6"
+note = "4 mil"
+
+[profiles.oshpark_6layer.capabilities.min_via_diameter_mm]
+published = 0.4064
+unit = "mm"
+source = "layers_6"
+note = "The drill plus two annular rings."

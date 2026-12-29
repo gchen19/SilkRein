@@ -153,13 +153,13 @@ def test_without_a_projects_frequency_the_parts_own_decides():
     res = buck(curves(BOTH[1]), listed="400kHz")
     assert "Figure 9-12 " in loss(res)["notes"][0]
     assert check(res, "A")["status"] == "marginal"
-    assert "the part is listed with 400000 Hz" in check(res, "A")["note"]
+    assert "the part is listed with 400 kHz" in check(res, "A")["note"]
 
 
 def test_a_part_listed_at_another_frequency_than_the_project_and_its_curve_is_named():
     res = buck(curves(*BOTH), {"frequency": q(2.1, "MHz")}, listed="400kHz")
     assert check(res, "A")["status"] == "meets"
-    assert any("the part is listed with 400000 Hz" in n for n in loss(res)["notes"])
+    assert any("the part is listed with 400 kHz" in n for n in loss(res)["notes"])
 
 
 def test_a_tables_typical_is_the_parts_own_and_one_end_of_a_range_is_not():

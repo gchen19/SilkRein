@@ -353,7 +353,8 @@ def resolve_supply(
     resolution. The block is persistable (not display-only).
 
     Returns ``{"ok", "query", "best", "rationale", "offers", "sources"}``
-    with offers ranked best-first (see ``_offer_sort_key``).
+    with offers ranked best-first (see ``_offer_sort_key``), and ``display_only``
+    + ``attribution`` when a Mouser offer is among them, as ``find_parts_all``.
     """
     prefer = tuple(prefer_order or DEFAULT_SUPPLY_ORDER)
     wanted = [s.lower().strip() for s in (sources or list(prefer))]
@@ -418,7 +419,16 @@ def resolve_supply(
         "rationale": _rationale(offers, prefer),
         "offers": [o.to_dict() for o in offers],
         "sources": source_meta,
+        **_display_only_mark(offers),
     }
+
+
+def _display_only_mark(offers: list) -> dict:
+    """The mark of a whole result that holds Mouser's data (ToS §4, §5; #889)."""
+    if not any(o.display_only for o in offers):
+        return {}
+    from silkrein.parts.footprints.mouser import ATTRIBUTION
+    return {"display_only": True, "attribution": ATTRIBUTION}
 
 
 # --- unified cross-vendor keyword search (SR-252) ----------------------------------
@@ -474,10 +484,15 @@ def _candidate_from_lcsc(query: str, lcsc_id: str, meta: dict) -> dict:
     LCSC exposes no parametric keyword search through our backend — only a
     best-match resolve to a single LCSC part number — so stock/price/spec
     fields stay ``None`` by design (``id_only`` marks it).
+
+    ``mpn`` is the number of the part that was found: for a search in words the query is no
+    part number, and triage would match no datasheet table by it (#824). A number that was
+    asked for stays as it was written, since the hit is proven to be that order code.
     """
+    found = (meta.get("matched_model") or meta.get("matched_name")) if meta.get("keyword") else None
     return {
-        "mpn": query,
-        "manufacturer": None,
+        "mpn": found or query,
+        "manufacturer": meta.get("matched_brand") if found else None,
         "description": meta.get("matched_name"),
         "unit_price": None,
         "currency": None,
@@ -681,7 +696,8 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
     candidates, a partial push-down is always finished client-side (no silent
     drop); the push-down is a server-side *narrowing*, not the authority. The
     first call's listings that the filter removed are returned too, marked
-    ``filtered_out``: they count only where another vendor lists the same part.
+    ``filtered_out``: they count only where another vendor lists the same part. The
+    filter sees one category, so hits of another one are returned as they are.
     """
 
     def __init__(self, underlying: Any):
@@ -713,14 +729,26 @@ class _DigiKeySearchBackend(_DistributorSearchBackend):
             # Degrade: hand back whatever we got; find_parts_all's client pass
             # still enforces the constraints over the merged set.
             return _cands(found.listings), {**out, "error": found.meta["error"]}
-        out["parametric_pushdown"] = {"pushed": found.pushed, "residual": found.residual}
+        out["parametric_pushdown"] = {
+            "pushed": found.pushed, "residual": found.residual} if found.request else {
+            "pushed": [], "residual": list(dict.fromkeys(c.field for c in q.filters))}
+        if found.request and found.category:
+            out["category"] = found.category
+        if found.let_through:
+            out["let_through"] = found.let_through
+        if found.problem:       # the filter was not used, and why
+            out["problem"] = found.problem
         if found.meta.get("rate_limited"):
             out["rate_limited"] = True
         # What DigiKey filtered out still goes to the merge, as evidence only: a part
         # it gives a failing value for must not come back as another vendor's listing
-        # without that value (#581).
-        return _cands(found.listings) + [
-            {**c, "filtered_out": True} for c in _cands(found.refused)], out
+        # without that value (#581). It judged no hit of another category: the client
+        # pass does (#886).
+        removed = [li for li in found.refused if li not in found.elsewhere]
+        if found.elsewhere:
+            out["other_categories"] = len(found.elsewhere)      # not in returned or total
+        return _cands([*found.listings, *found.elsewhere]) + [
+            {**c, "filtered_out": True} for c in _cands(removed)], out
 
 
 class _LCSCSearchBackend:

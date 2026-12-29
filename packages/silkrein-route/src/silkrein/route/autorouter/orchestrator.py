@@ -23,6 +23,7 @@ from .base import AutorouterResult, DsnRouterBackend
 from .board_constraints import reads_board_constraints
 from .budget_spent import stamp_budget_spent
 from .fr_budget import retry_budget, stamp_budget
+from .hole_room_dsn import via_hole_clearance_um
 from .route_verdict import is_routing_error, pad_only_mask_bridges
 
 _RULES_EXTS = (".kicad_pro", ".kicad_dru")
@@ -209,7 +210,7 @@ class _AutoroutePass:
         # inflated or FR itself creates ``hole_clearance`` DRC errors next
         # to them. After the pad, so the two compose exactly.
         hole_guards.append(_dsn.guard_dsn_via_hole_clearances(
-            dsn_path, hole_clearance_um=hole_clearance_um))
+            dsn_path, hole_clearance_um=via_hole_clearance_um(pcb, hole_clearance_um)))
         # 1a'''. SR-1386 hole-to-hole guard, the sibling rule. FR has no
         # concept of a drill at all, so two vias it places sit only
         # ``od + C - drill`` apart at the HOLE — 450 um for a stock
@@ -711,7 +712,8 @@ class _AutoroutePass:
                     f"cut a creepage slot.")
             if not iso_gate.get("ok", True):
                 result["ok"] = False
-                result["stage"] = "isolation_gate"
+                result["stage"] = ("isolation_gate" if iso_gate.get("checked", True)
+                                   else "isolation_unchecked")
                 result["reason"] = iso_gate.get("reason") or (
                     f"{iso_gate['counts']['violations']} isolation spacing "
                     f"violation(s) on the routed board — refusing to report a "
@@ -904,7 +906,8 @@ def autoroute(
     * the ROUTED board is gated against its own ``iso_*`` ``.kicad_dru`` rules
       by stock ``kicad-cli pcb drc``. Any isolation violation flips
       ``result["ok"]`` to False with ``stage: "isolation_gate"`` and the
-      violations attached. A route that reports success while sitting on a
+      violations attached; a board KiCad gave no answer on is
+      ``isolation_unchecked``. A route that reports success while sitting on a
       creepage breach is worse than a failed route, because somebody ships it.
 
     ``isolation_certified_barriers`` (``{ref: certified_creepage_mm}``, from
@@ -1127,6 +1130,8 @@ def autoroute(
                               "was not tried; pass board_edge_clearance_mm to force it")
         elif not rule_mm:
             info["reason"] = f"no wall: {rule_source}"
+        elif first.result.get("drc_errors_added_by_type") is None:
+            info["reason"] = "the unwalled route could not be graded, so the wall was not tried"
         elif not edge_errors:
             info["reason"] = ("the unwalled route added no copper_edge_clearance "
                               "errors; no second route")
@@ -1332,8 +1337,9 @@ def _adopt_short_repair(p: _AutoroutePass, board: Path, repaired: Path, rep: dic
     now = (was if p.result.get("drc_unrun")         # not graded: never an improvement
            else int(p.result["unconnected_after"]) + sum(p.result["drc_errors_by_type"].values()))
     left = added_shorts(p.result)
-    tail = (f"{result['unconnected_after']} unconnected + {result['drc_errors_by_type']} -> "
-            f"{p.result['unconnected_after']} + {p.result['drc_errors_by_type']}")
+    tail = p.result.get("drc_unrun") or (
+        f"{result['unconnected_after']} unconnected + {result['drc_errors_by_type']} -> "
+        f"{p.result['unconnected_after']} + {p.result['drc_errors_by_type']}")
     if left or now >= was or (result.get("ok") and not p.result.get("ok")):
         board.write_bytes(saved)
         p.result = result

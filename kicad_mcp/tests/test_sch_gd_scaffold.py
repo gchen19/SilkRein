@@ -2772,7 +2772,10 @@ _WIRE_OVER_PIN_TEXT_CEIL = {
     # same graze — the one overlapping run is just counted per-segment now.
     # Trading +1 cosmetic double-count for a LETHAL fix is net-positive.
     "crystal_rotated": 0,
-    "dual_ldo_power_tree": 0,
+    # 0 -> 4 with #366, another symbol and not another routing: KiCad's LDO prints its pin
+    # names, a header strip none, and four wires end at a pin whose name's text box starts
+    # 0.3 mm outside its tip (0.06 mm² each). On the strips it is still 0 (test below).
+    "dual_ldo_power_tree": 4,
     # four_sided: 8 -> 10. S4 auto-selects the comb planner (per-side radial comb),
     # which clears all 4 overlay shorts (real visual shorts) but routes its rails
     # from the outboard caps INTO the dense QFN-16 centre, grazing 2 more pin-NUMBER
@@ -2808,7 +2811,7 @@ _WIRE_OVER_PIN_TEXT_CEIL = {
 }
 
 
-def _wire_over_pin_text(fx_name):
+def _wire_over_pin_text(fx_name, spec_path=None):
     import json
     import tempfile
     from pathlib import Path
@@ -2819,7 +2822,7 @@ def _wire_over_pin_text(fx_name):
 
     base = (Path(__file__).resolve().parents[1] / "tests" / "datasets"
             / "hand_authored_references")
-    spec_path = base / fx_name / "spec.json"
+    spec_path = spec_path or base / fx_name / "spec.json"
     if not spec_path.exists():
         pytest.skip("hand_authored_references corpus not available")
     spec = json.loads(spec_path.read_text())
@@ -2840,3 +2843,10 @@ def test_exp_g_wire_over_pin_text_ratchet(fx_name):
     assert n <= ceil, (
         f"{fx_name}: wire_over_pin_text={n} > ceiling {ceil} — "
         f"EXP-G escape routing regressed.")
+
+
+def test_exp_g_holds_zero_on_the_ldos_drawn_as_header_strips():
+    """The input the ceiling was measured on, before the spec got KiCad's LDO symbols (#366)."""
+    from pathlib import Path
+    spec = Path(__file__).parent / "datasets/strip_symbols_366/dual_ldo_power_tree.spec.json"
+    assert _wire_over_pin_text("dual_ldo_power_tree", spec) == 0

@@ -64,6 +64,13 @@ from silkrein.parts.footprints.diff import (
     lies_across,
     measure_package,
 )
+from silkrein.parts.footprints.flat_tabs import (
+    leads_on_the_tab,
+    lies_flat,
+    tab_hole_numbers,
+    tab_side,
+    with_plain_tab_hole,
+)
 from silkrein.parts.footprints.land_numbering import grouped_numbers, named_ends, tab_number
 from silkrein.parts.footprints.mpn_match import EXACT
 from silkrein.parts.footprints.package_reference import (
@@ -465,9 +472,16 @@ def _settle_dip_row(query: PackageQuery) -> tuple[PackageQuery, str | None]:
         return replace(query, row_mm=usual), (
             f"a body {width:g} mm wide does not fit between rows {row:g} mm apart: compare "
             f"both with the datasheet")
-    if width < row and abs(usual - row) > 0.5:
+    # a wider lead span in the name: the row spacing is in doubt, and slack in the body too
+    if (width < row or query.lead_span_mm) and abs(usual - row) > 0.5:
         return query, (f"the rows are {row:g} mm apart, and a body {width:g} mm wide usually "
                        f"has them at {usual:g} mm: compare the row spacing with the datasheet")
+    span = query.lead_span_mm
+    wider = next((r for r in _DIP_ROWS_MM if span and abs(span - r) <= 0.1 and r > row + 0.5), None)
+    if wider:
+        return query, (f"the rows are {row:g} mm apart and the name gives a lead span of {span:g} "
+                       f"mm, over spread leads or between rows {wider:g} mm apart: compare the "
+                       f"row spacing with the datasheet")
     return query, None
 
 
@@ -493,12 +507,29 @@ def _best_of(fp: Footprint, candidates: Sequence[PackageCandidate],
     return min(((c, _diff(fp, c.path)) for c in candidates), key=rank, default=None)
 
 
+def _with_plain_tab(v: _Verdict, fp: Footprint, query: PackageQuery) -> Footprint:
+    """A part that lies on the board as KiCad draws it, its tab's hole without a number.
+    What the number said, a land of its own or the net of a lead, is asked."""
+    if not lies_flat(query.family):
+        return fp
+    if numbers := tab_hole_numbers(fp):
+        v.doubts.append(
+            f"the tab's mounting hole is land {', '.join(numbers)} here and a plain hole in "
+            f"KiCad's footprint: check in the datasheet what the tab is connected to")
+    if leads := leads_on_the_tab(fp):
+        v.doubts.append(
+            f"the tab's mounting hole is joined to lead {', '.join(leads)} here and a plain "
+            f"hole in KiCad's footprint: check in the datasheet that the tab is on that lead")
+    return with_plain_tab_hole(fp)
+
+
 def _check_package(v: _Verdict, fp: Footprint, query: PackageQuery | None,
                    symbol: dict[str, str] | None) -> None:
     if query is None:
         v.doubts.append(f"the name {fp.name!r} does not say which package this is, so no "
                         f"reference was looked up: compare the lands with the datasheet")
         return
+    fp = _with_plain_tab(v, fp, query)
     query, row_doubt = _settle_dip_row(query)
     v.doubts += [row_doubt] if row_doubt else []
     res: PackageReferenceResult = find_package_reference(query)
@@ -522,6 +553,11 @@ def _check_package(v: _Verdict, fp: Footprint, query: PackageQuery | None,
             f"cannot be compared: compare the pad names with the datasheet")
         return
     candidate, diff = _best_of(fp, alike)
+    if lies_flat(query.family) and tab_side(fp) == -tab_side(
+            _reference_footprint(candidate.path)) != 0:
+        # Leads in one row fit either way round; the tab says which way is right.
+        v.against.append(f"the tab is on the other side of the leads than in KiCad's "
+                         f"{candidate.lib_id}: the pins are numbered from the wrong end")
     renamed = None
     if diff.fidelity == "mismatch" and not _relabelled_pads(fp, diff, symbol):
         renamed = _renamed(fp, alike, symbol)

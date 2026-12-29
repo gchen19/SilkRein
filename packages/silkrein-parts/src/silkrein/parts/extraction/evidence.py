@@ -16,7 +16,10 @@ from typing import Any
 
 from silkrein.parts.extraction.pdf_text import PdfText
 
-_NUMBER = re.compile(r"(?<![\w.])\d*[.,]?\d+")
+#: A number, not the digits of a name (``SOT23``). One letter may touch a decimal
+#: (``R0.05``, ``44x0,5``, a datum letter's ``B1.4``), and a diameter sign any number.
+_NUMBER = re.compile(r"(?:(?<![\w.])|(?<=[\u00d8\u00f8\u03a6\u03c6])"
+                     r"|(?<=(?<![^\W\d_])[^\W\d_])(?=\d*[.,]\d))\d*[.,]?\d+")
 _ROUNDING_MM = 0.0051
 _ROUNDING_CONVERTED_MM = 0.02       # 0.05 in printed for 1.27 mm rounds more
 

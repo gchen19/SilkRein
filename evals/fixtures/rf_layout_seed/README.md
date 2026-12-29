@@ -55,7 +55,7 @@ the board's DRC answer, and dropping it would silently move the baseline the
 | measurement | value |
 |---|---|
 | ERC | **0 errors**; warning types `endpoint_off_grid`, `pin_to_pin` |
-| DRC | **5 violations**, all `warning` severity — 4 × `silk_overlap`, 1 × `lib_footprint_mismatch`; 1 unconnected item |
+| DRC (KiCad 10.0.9, 2026-12-27) | **5 violations**, all `warning` severity — 4 × `silk_overlap`, 1 × `lib_footprint_mismatch`; 1 unconnected item |
 | `openems_antenna_gate(rules_only=True)`, E1 @ 2.45 GHz | `stage: "rules"`, `passed: null` |
 | ↳ `antenna_keepout_declared` | **fail** |
 | ↳ `antenna_keepout_matches_footprint` | **fail** |
@@ -100,7 +100,7 @@ The same `BT1` is in four more tracked boards: the source
 `experiments/asset_tag_ble_2026-07-25/boards/tag_int_antenna/tag_int_antenna.kicad_pcb`,
 and the promoted run's
 `evals/examples/rf_layout_rules/20260823_190956Z_sonnet_03ccb136/workdir/tag_pcb_antenna.kicad_pcb`
-(byte-identical to the seed) and `tag_pcb_antenna.fenced.kicad_pcb` beside it.
+(the seed as it was before #898) and `tag_pcb_antenna.fenced.kicad_pcb` beside it.
 
 **It is not corrected, on purpose (decision on SR-3514, 2026-12-11).** A 53-line
 in-place edit of `BT1`'s block (the sign of `y` only) makes it equal to KiCad's
@@ -108,7 +108,35 @@ flip and takes the seed's DRC from 5 violations to 4, but it also moves
 `seed.tree_sha256`, `baseline.drc.json` and the meaning of
 `drc_max_violations: 5`, and earlier scorecards stop being comparable. The seed
 is a routed, pcbnew-saved board, so it cannot be rebuilt from its spec either.
-All five boards, the pin, the baselines and the limit stay as recorded.
+`BT1` stays as recorded on all five boards. (#898 later renewed the seed's keep-out,
+its pin and its DRC baseline; it did not touch `BT1` or the limit.)
+
+### The keep-out, renewed for KiCad 10.0.4 and later (#898, 2026-12-27)
+
+`RF_ANT` runs through `ANTENNA_KEEPOUT`, as an antenna feed must. The zone said
+`tracks not_allowed` and a hand-written `.kicad_dru` rule excused `RF_ANT`. KiCad 10.0.4
+and later hold the zone's own flags against every net and no rule lifts them off a
+track, so the untouched seed had two `items_not_allowed` errors and failed the
+scenario's `handed_board` layer.
+
+Two edits, made on the source board and copied here by `make_seed.py`:
+
+1. the rule `antenna_area_clear` was replaced by the text `board_keepout_dru_rules`
+   writes for the same area (`ko_ANTENNA_KEEPOUT`; same nets, same `track via zone`);
+2. `silkrein.core.keepout_zone_flags.open_areas`, the last step of a build, set the
+   zone's `tracks` and `vias` flags to `allowed`. Copper pour stays barred by the zone.
+
+| KiCad 10.0.9, zones refilled | before | after |
+|---|---|---|
+| `RF_ANT` through the area | 2 errors | clean |
+| another net's track in the area | error | error, from `ko_ANTENNA_KEEPOUT` |
+| the four static antenna rules | 3 fail, 1 pass | the same |
+
+`baseline.drc.json` was recorded again with 10.0.9 and holds the same five warnings as
+the 10.0.0 one. **Record it with KiCad's footprint library table in place**
+(`fp-lib-table` in KiCad's config directory): without one, KiCad does not report the
+`lib_footprint_mismatch`, and a machine that has the table would then count it as a new
+class. `kicad_mcp/tests/test_rf_seed_keepout_898.py` checks the table above.
 
 ### Measured, not asserted
 
@@ -122,11 +150,13 @@ rule change makes this scenario vacuous and nothing says so.
 ## Regeneration and drift
 
 The scenario pins `seed.tree_sha256`
-(`d3920d15761930067a701c82ba7f187b568b02b64477b150d5adddcad21ff050`).
+(`a097e0aca3171e56ad8ae9d17c24e9d7a87b1ebd77fe6e631caca2d66b5c83e7`).
 Regenerating changes it, and a mismatch is an **infra error (exit 2)**, never a
 graded failure.
 
-Re-pinned once on purpose (#209): the public export scrubbed one absolute path
+Re-pinned twice on purpose. For #898, the keep-out above; the pin before it was
+`d3920d15761930067a701c82ba7f187b568b02b64477b150d5adddcad21ff050`.
+For #209: the public export scrubbed one absolute path
 inside a 3D-model reference of `tag_pcb_antenna.kicad_pcb`. The model file
 exists on no machine, so the board's content is unchanged; the archived pin was
 `ca5b92cbba5f6f6c0e18f160a818aaefc0abeb260766491634bd894f13f10f2f`.

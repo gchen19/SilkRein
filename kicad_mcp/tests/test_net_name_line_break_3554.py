@@ -176,7 +176,7 @@ def test_the_gate_reads_the_parsed_circuit():
 @needs_kicad
 @pytest.mark.parametrize("name", CARRIED_NAMES)
 def test_whitespace_kicad_carries_builds_and_both_files_load(tmp_path, name):
-    result = _build(tmp_path, name)
+    result = _build(tmp_path, name, sheet_layout="search")
     assert result["ok"] is True
     partition = result["netlist_partition"]
     assert partition["checked"] is True and partition["ok"] is True
@@ -220,7 +220,7 @@ def test_kicad_drops_the_line_break_from_the_net_name_a_label_gives(tmp_path, na
     the net ``kicad_net``. If a later KiCad carries the line break, this goes red and the
     refusal can go."""
     from silkrein.core import sexpr
-    result = _build(tmp_path, "PLAINNAME")
+    result = _build(tmp_path, "PLAINNAME", sheet_layout="search")
     sch = Path(result["files"]["sch"])
     text = sch.read_text()
     assert text.count('(global_label "PLAINNAME"') == 1

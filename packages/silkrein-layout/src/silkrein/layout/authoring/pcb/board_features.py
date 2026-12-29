@@ -17,10 +17,13 @@ from silkrein.core.keepout_corridor import (  # moved to core in SR-3091; re-exp
 from silkrein.core.keepout_corridor import corridor_rect as _corridor_rect
 from silkrein.parts.authoring.pcb.footprint_catalog import FOOTPRINT_CATALOG
 
+from .board_shape import off_board_boxes
+from .board_walls import circle_outline
 from .emit_geom import (
     _copper_layer_names,
     _effective_pose,
 )
+from .fiducial_search import place_globals, site_test
 from .sexpr_emit import (
     _LAYER_BLOCK,
     _deterministic_uuid,
@@ -368,6 +371,21 @@ def _emit_mounting_holes(holes: list) -> list[str]:
             for i, mh in enumerate(holes)]
 
 
+def _emit_hole_keepout_zones(holes: list, board_layers: int) -> list[str]:
+    """A rule area on every copper layer round each hole with a ``keepout_diameter_mm``.
+
+    KiCad enforces the area's own flags with no ``.kicad_dru`` rule (measured on
+    10.0.9: ``items_not_allowed`` for a track, a via and a footprint on either
+    side), and the router's DSN carries it as a keep-out. ``pads`` stays allowed:
+    barring them reports the hole's own pad, and a foreign pad is reported as its
+    footprint. A board-level area, the form ``board.keepouts`` already has."""
+    layers = tuple(_copper_layer_names(board_layers))
+    return [_emit_keepout_zone(f"{mh.ref or f'MH{i + 1}'} keepout",
+                               circle_outline(mh.at_mm, mh.keepout_diameter_mm), layers,
+                               copperpour="not_allowed", footprints="not_allowed")
+            for i, mh in enumerate(holes) if mh.has_keepout]
+
+
 def _emit_fiducial(ref: str, fid) -> str:
     """One fiducial footprint (SR-760): bare copper dot, oversized mask opening.
 
@@ -450,7 +468,7 @@ def _fiducial_obstacles(circuit: CircuitSpec, board) -> list[tuple[float, float,
             continue
     if board is not None:
         for mh in board.mounting_holes:
-            r = mh.diameter_mm / 2.0
+            r = max(mh.diameter_mm, mh.keepout_diameter_mm or 0.0) / 2.0
             x, y = mh.at_mm
             out.append((x - r, y - r, x + r, y + r))
         out.extend(tuple(ko.rect_mm) for ko in board.keepouts)  # type: ignore[misc]
@@ -494,12 +512,9 @@ def _resolve_fiducials(
     # Globals — only when the author pinned none. Mixing auto-placed globals
     # into a hand-authored pattern would silently change its asymmetry.
     if not any(f.kind == "global" for f in declared):
-        placed, warn = _fid.auto_place_global_fiducials(
-            edge_rect,
-            edge_margin_mm=profile.fiducial_edge_clearance_mm,
-            keepout_radius_mm=keepout_r,
-            obstacles=obstacles,
-        )
+        placed, warn = place_globals(
+            board, edge_rect, obstacles,
+            edge_margin_mm=profile.fiducial_edge_clearance_mm, keepout_radius_mm=keepout_r)
         warnings_out.extend(warn)
         for i, s in enumerate(placed):
             sites.append(Fiducial(
@@ -511,6 +526,8 @@ def _resolve_fiducials(
 
     # Locals — one beside each fine-pitch part that has none nearby.
     existing_pts = [f.at_mm for f in sites]
+    obstacles += off_board_boxes(board)
+    on_board = site_test(board, edge_rect, keepout_r, keepout_r)
     local_idx = 0
     for part in circuit.parts:
         if part.footprint not in FOOTPRINT_CATALOG:
@@ -531,7 +548,7 @@ def _resolve_fiducials(
         pt = _fid.place_local_fiducial(
             court, edge_rect=edge_rect,
             gap_mm=profile.fiducial_copper_clearance_mm + 1.0,
-            keepout_radius_mm=keepout_r, obstacles=obstacles)
+            keepout_radius_mm=keepout_r, obstacles=obstacles, fits=on_board)
         if pt is None:
             warnings_out.append(
                 f"fine-pitch part {part.ref} has no clear spot for a local "

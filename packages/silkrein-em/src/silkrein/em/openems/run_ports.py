@@ -17,12 +17,14 @@ from .bodies import add_bodies, bodies_digest
 from .conductor_model import effective_loss_model, fallback_warnings, sheet_census
 from .debye import tan_delta_profile
 from .export import export_to_csxcad
+from .gate_vias import thin_warning
 from .mesh import (
     MeshBudgetError,
     build_general_mesh,
     lambda_resolution_mm,
     pin_vias,
     snap_lines_to,
+    widen_vias,
 )
 from .mesh_edges import edges_off_line_report, edges_off_line_warning
 from .ports import add_lumped_port, set_open_boundaries
@@ -436,7 +438,11 @@ def _finish_mesh(mesh, model, resolved: list, res: float, boundary: str,
     if sheets:                     # SR-1613: a 2-D sheet off its line is DROPPED (SR-583)
         mesh_summary["sheet_z_snap"] = snap_lines_to(mesh, "z", sorted(set(sheets.values())))
     vias = pin_vias(mesh, model.via_barrels_mm, pin=pin_via_lines)
-    if vias["off_mesh"] or vias["pinned"]:
+    if pin_via_lines:
+        vias["one_line_wide"] = widen_vias(model.csx, mesh, model.vias_mm)
+        if vias["one_line_wide"]:
+            model.warnings.append(thin_warning(vias["one_line_wide"]))
+    if pin_via_lines or vias["off_mesh"]:       # with it always: a record without is older
         mesh_summary["vias"] = vias
     if vias["off_mesh"]:
         model.warnings.append(
@@ -648,7 +654,8 @@ def simulate_ports(
     ``bodies`` says what was drawn. ``farfield_hz`` adds ``farfield``: gain and
     efficiency at each frequency, on this board (:mod:`.board_farfield`).
     ``pin_via_lines`` puts a mesh line through every via barrel that has none
-    (:func:`~.mesh.pin_vias`); without it such a via is named in ``warnings``.
+    (:func:`~.mesh.pin_vias`) and gives the board's vias their width
+    (:func:`~.mesh.widen_vias`); without it a via with no line is named in ``warnings``.
     """
     preflight_result = None
     if preflight is not None:

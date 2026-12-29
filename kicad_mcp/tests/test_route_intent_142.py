@@ -324,10 +324,9 @@ def test_krt_rasterize_and_fold():
     assert sorted((g[1], g[2]) for g in rows[0]) == [(0, 0), (0, 1), (1, 0), (1, 1)]
     assert {g[0] for g in rows[0]} == {0} and {g[3] for g in rows[0]} == {cell_cost(0.5)}
     assert cell_cost(0.5) == 5000
-    # owner exemption, all-owners-routed skip, keep-out scope
+    # owner exemption, keep-out scope
     assert add_intent_source(None, compiled, rows, "SW") is None
     assert set(add_intent_source({}, compiled, rows, "VDD")) == {("intent", 0)}
-    assert set(add_intent_source({}, compiled, rows, "VDD", {"SW"}) or {}) == set()
     assert set(add_intent_source({7: "ghost"}, compiled, rows, "GND")) == {
         7, ("intent", 0), ("intent", 1)}
     star = KrtRegion(name="s", kind="keepout", layers=("*",),
@@ -339,35 +338,38 @@ def _krt_py_router() -> Path | None:
     roots = [os.environ.get("KICAD_ROUTING_TOOLS_DIR"),
              str(HERE.parents[1] / "references/KiCadRoutingTools")]
     for r in roots:
-        if r and (Path(r) / "py_router/global_plan.py").is_file():
+        if r and (Path(r) / "py_router/intent_costs.py").is_file():
             return Path(r) / "py_router"
     return None
 
 
-def test_krt_fold_agrees_with_add_plan_source():
-    """For a one-owner corridor our fold is KRT's own ``add_plan_source``."""
+def test_our_fold_charges_the_nets_krts_own_fold_charges(tmp_path):
+    """Region for region, for every net, against the ``intent_costs`` of the KRT in use."""
     root = _krt_py_router()
     if root is None:
         pytest.skip("KiCadRoutingTools checkout not present")
     pytest.importorskip("numpy")
     sys.path.insert(0, str(root))
     try:
-        global_plan = pytest.importorskip("global_plan")
+        intent_costs = pytest.importorskip("intent_costs")
     finally:
         sys.path.remove(str(root))
-    compiled, _ = compile_intent_krt(_intent({"corridors": [{
-        "name": "c", "layer": "F.Cu", "nets": ["SW"],
-        "polygon_mm": [[0, 0], [1, 0], [1, 1], [0, 1]]}]}))
-    rows = {0: rasterize(compiled.regions[0], grid_step_mm=0.5, layer_index={"F.Cu": 0})}
-    nid = {"SW": 5, "VDD": 6}
-    config = types.SimpleNamespace(_global_plan=types.SimpleNamespace(
-        reservations={nid["SW"]: rows[0]}))
-    for net, routed in (("SW", set()), ("VDD", set()), ("VDD", {"SW"})):
-        theirs = global_plan.add_plan_source({}, config, nid[net], {nid[n] for n in routed})
-        ours = add_intent_source({}, compiled, rows, net, routed)
-        assert (theirs is None) == (ours is None)
-        if ours:
-            assert list(ours.values()) == list(theirs.values())
+    compiled, _ = compile_intent_krt(_intent())
+    assert {r.kind for r in compiled.regions} == {"corridor", "keepout"}
+    names = ["SW", "VDD", "GND", "VBUS", "3V3"]
+    path = tmp_path / "costs.json"
+    path.write_text(json.dumps({"regions": compiled.to_dict()["regions"]}))
+    pcb = types.SimpleNamespace(nets={i: types.SimpleNamespace(name=n)
+                                      for i, n in enumerate(names, 1)})
+    rows = {i: ["row"] for i in range(len(compiled.regions))}
+    try:
+        assert intent_costs.load(path, pcb, verbose=False) == len(compiled.regions)
+        for nid, net in enumerate(names, 1):
+            theirs = {("intent", i) for i, r in enumerate(intent_costs._REGIONS)
+                      if intent_costs.charges(r, nid)}
+            assert set(add_intent_source({}, compiled, rows, net) or {}) == theirs, net
+    finally:
+        intent_costs.clear()
 
 
 # --- route_with_intent: staging, the DSN hook, intent_ignored per engine --------
@@ -416,8 +418,9 @@ def test_route_with_intent_freerouting(tmp_path):
     ign = res["intent_ignored"]
     assert all(e["arm"] == "freerouting" for e in ign)
     # what NEITHER the .kicad_pro nor the DSN carries is listed …
-    assert {"corridors[0]", "length_match[0]", "net_order", "objective",
+    assert {"corridors[0]", "length_match[0]", "net_order", "objective.bends",
             "keepouts[1]"} <= _fields(ign)
+    assert "objective" not in _fields(ign)          # #143: the via price reaches its command line
     # … and what the DSN applies is not, though the .kicad_pro cannot say it
     assert not {"keepouts[0]", "protected_nets"} & _fields(ign)
     assert "net_classes[0].preferred_layers" not in _fields(ign)    # use_layer landed

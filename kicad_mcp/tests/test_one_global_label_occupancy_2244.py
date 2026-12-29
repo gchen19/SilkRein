@@ -140,7 +140,8 @@ def test_what_ships():
 def test_the_report_counts_every_added_nets_candidates(tmp_path):
     from kicad_mcp.tools.authoring import build_project
     spec = json.loads((REF / "flasher_astable" / "spec.json").read_text())
-    res = build_project(spec, str(tmp_path), project_name="flasher_astable", place_board=False)
+    res = build_project(spec, str(tmp_path), project_name="flasher_astable", place_board=False,
+                        sheet_layout="search")                      # #366: the flag pass is its
     rep = res["one_global_label"]
     assert {c["net"] for c in rep["candidates"]} == set(rep["added"])
     assert all(c["scored"] == c["offered"] for c in rep["candidates"])

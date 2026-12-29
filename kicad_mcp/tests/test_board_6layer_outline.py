@@ -109,18 +109,21 @@ def test_6layer_resolve_stackup_generic_fallback():
 
 
 def test_6layer_with_controlled_impedance(tmp_path: Path):
-    """6-layer + a microstrip target: the outer-layer dielectric is solved and
-    the emitted board measures on-target."""
+    """6-layer + a microstrip target: the width is solved on the published stackup
+    (0.155 mm, not the 0.2 mm asked for; the height solve kept 0.2 mm before #831)
+    and the emitted board measures on-target."""
     out = tmp_path / "six_ci.kicad_pcb"
-    build_pcb(_with_board({
+    res = build_pcb(_with_board({
         "layers": 6, "fab_profile": "jlcpcb_6layer",
         "controlled_impedance": True,
         "impedance_targets": [{"net": "SIG", "z0": 50, "width_mm": 0.2}],
     }), out)
     geo = impedance.layer_geometry(impedance.parse_stackup(out), "F.Cu")
     # SR-3120: a jlcpcb_6layer board declares JLCPCB's solder mask, and the
-    # height is solved for the line under it (the bare copper reads 52.7 ohm)
-    z0 = impedance.line_z0_for(geo, 0.2)
+    # width is solved for the line under it
+    [target] = res["controlled_impedance"]["targets"]
+    assert target["width_mm"] == 0.155 and res["stackup"]["published_stackup"] is True
+    z0 = impedance.line_z0_for(geo, target["width_mm"])
     assert impedance.impedance_basis(geo) == "masked"
     assert abs(z0 - 50.0) / 50.0 <= 0.01, z0
 

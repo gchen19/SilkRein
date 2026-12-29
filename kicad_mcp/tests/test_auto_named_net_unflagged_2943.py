@@ -278,6 +278,13 @@ def _flasher(rename: dict) -> dict:
     return spec
 
 
+def _searched(*args, **kw):
+    """A build whose sheet the search engine draws: the flag pass is its own, and a sheet of
+    the rule layout (#366) has no flags."""
+    from kicad_mcp.authoring.project_builder import build_project
+    return build_project(*args, sheet_layout="search", **kw)
+
+
 def _no_place_for(monkeypatch, *names):
     """Make the cheapest place of each of ``names`` cost one SOFT, through the real rule."""
     real = ogl._stands_alone
@@ -299,12 +306,11 @@ def _parity_conflicts(pcb: str, tmp: Path) -> list:
 @needs_cli
 def test_the_build_follows_the_unflagged_net_and_says_so(tmp_path, monkeypatch):
     from kicad_mcp.authoring.pcb.schematic_parity_sync import read_board_pad_nets
-    from kicad_mcp.authoring.project_builder import build_project
     spec = _flasher({"B1": "Net-(Q1-Pad2)", "B2": "Net-(Q2-Pad2)"})
     b1 = next(n for n in spec["nets"] if n["name"] == "Net-(Q1-Pad2)")
     pins = [tuple(map(str, node)) for node in b1["nodes"]]
     _no_place_for(monkeypatch, "Net-(Q1-Pad2)", "COL1")     # one auto-named, one authored
-    res = build_project(spec, str(tmp_path), project_name="f", place_board=True)
+    res = _searched(spec, str(tmp_path), project_name="f", place_board=True)
 
     one = res["one_global_label"]
     assert [u["net"] for u in one["unflagged_auto_named"]] == ["Net-(Q1-Pad2)"]
@@ -335,12 +341,11 @@ def test_the_build_follows_the_unflagged_net_and_says_so(tmp_path, monkeypatch):
 def test_a_second_build_over_the_first_gives_the_same_files(tmp_path, monkeypatch):
     """The lock file's edit-preservation path: the rebuild re-reads the first build's
     sheet, and the board must not flip between the two names."""
-    from kicad_mcp.authoring.project_builder import build_project
     spec = _flasher({"B1": "Net-(Q1-Pad2)"})
     _no_place_for(monkeypatch, "Net-(Q1-Pad2)")
-    first = build_project(spec, str(tmp_path), project_name="f", place_board=True)
+    first = _searched(spec, str(tmp_path), project_name="f", place_board=True)
     files = {k: Path(first["files"][k]).read_text() for k in ("sch", "pcb", "lock")}
-    second = build_project(spec, str(tmp_path), project_name="f", place_board=True)
+    second = _searched(spec, str(tmp_path), project_name="f", place_board=True)
     assert second["netlist_partition"]["auto_names_followed"] == \
         first["netlist_partition"]["auto_names_followed"]
     assert second["netlist_partition"]["ok"] is True
@@ -352,11 +357,10 @@ def test_a_second_build_over_the_first_gives_the_same_files(tmp_path, monkeypatc
 def test_a_reused_schematic_is_followed_without_the_promotion_report(tmp_path, monkeypatch):
     """``reuse_schematic`` runs no promotion, so there is no ``unflagged_auto_named`` to
     read: the rule is read off the two files."""
-    from kicad_mcp.authoring.project_builder import build_project
     spec = _flasher({"B1": "Net-(Q1-Pad2)"})
     _no_place_for(monkeypatch, "Net-(Q1-Pad2)")
-    first = build_project(spec, str(tmp_path), project_name="f", place_board=True)
-    again = build_project(spec, str(tmp_path), project_name="f", place_board=True,
+    first = _searched(spec, str(tmp_path), project_name="f", place_board=True)
+    again = _searched(spec, str(tmp_path), project_name="f", place_board=True,
                           reuse_schematic=True)
     assert again["schematic_reused"]["schematic_reused"] is True
     assert "one_global_label" not in again
@@ -367,8 +371,7 @@ def test_a_reused_schematic_is_followed_without_the_promotion_report(tmp_path, m
 
 @needs_cli
 def test_a_build_with_no_auto_named_net_reports_nothing_followed(tmp_path):
-    from kicad_mcp.authoring.project_builder import build_project
-    res = build_project(_flasher({}), str(tmp_path), project_name="f", place_board=True)
+    res = _searched(_flasher({}), str(tmp_path), project_name="f", place_board=True)
     assert res["one_global_label"]["unflagged_auto_named"] == []
     assert "auto_names_followed" not in res["netlist_partition"]
     assert "auto_names_followed" not in res["schematic_sync"]

@@ -26,14 +26,18 @@ from pathlib import Path
 
 from silkrein.analysis import design_records as dr
 from silkrein.analysis.traceability import design_inputs, model
+from silkrein.core.check_waivers import WAIVED
+from silkrein.server import check_waiver_record
 from silkrein.server.design_record_hooks import (
     KEY,
     _build_entries,
     _drc_outcome,
+    _erc_outcome,
     _not_recorded,
     cleared,
     sheet_record,
 )
+from silkrein.server.design_review_table import check_waivers
 
 #: What ``start`` returns: result -> the ``design_records`` value, or None for nothing.
 Finish = Callable[[dict], "dict | None"]
@@ -149,10 +153,10 @@ class _Reports:
         return {p: (p.stat().st_mtime_ns, p.stat().st_size) for p in found}
 
     def entry(self, project: dr.Project, record: str, graded: list[Path], tool: str, *,
-              parity: bool = True) -> list[dict]:
+              parity: bool = True, waivers: list[dict] | None = None) -> list[dict]:
         """The entry for the report on ``graded[0]`` when the tool wrote one, else ``[]``.
         A report older than a file it graded grades something else by now: it is left as
-        the drift it is."""
+        the drift it is. ``waivers``: those given to a review, not on record before it."""
         report = graded[0].with_suffix(f".{record}.json").resolve()
         now = self._stamps().get(report)
         if now is None or now == self.was.get(report):
@@ -163,19 +167,19 @@ class _Reports:
             return []
         doc = json.loads(report.read_text(encoding="utf-8"))
         return [dr.entry(project, record, path=report, written_by=tool,
-                         outcome=_outcome(record, doc, parity=parity),
+                         outcome=_outcome(record, doc, graded[0], parity=parity, waivers=waivers),
                          computed_from={"design": design})]
 
 
-def _outcome(record: str, doc: dict, *, parity: bool) -> dict:
+def _outcome(record: str, doc: dict, design: Path, *, parity: bool,
+             waivers: list[dict] | None = None) -> dict:
     if record == "erc":
         from silkrein.core.erc_severity import erc_completeness
-        got = erc_completeness(doc)
-        return {"errors": got.get("errors"), "clean": got.get("clean")}
+        return _erc_outcome(erc_completeness(doc, design, waivers))
 
     class _Drc:
         report = doc
-    out = _drc_outcome(_Drc)
+    out = _drc_outcome(_Drc, design, waivers)
     return out if parity else {**out, "parity": None}      # not run: no count, not zero
 
 
@@ -224,10 +228,14 @@ def _stay_findable(project: dr.Project, out: Path, src: Path, result: dict) -> N
             result["origin_record"] = str(rec)
 
 
-def routes(source: str = "pcb_path", target: str = "out_pcb") -> Callable:
-    """A tool that reads the board ``source`` and writes a board: ``route`` is the last."""
+def routes(source: str | Callable[[dict], Path | None] = "pcb_path",
+           target: str = "out_pcb") -> Callable:
+    """A tool that reads the board ``source`` and writes a board: ``route`` is the last.
+    ``source`` names the argument, or finds the board from the call's arguments."""
     def start(call: dict, tool: str) -> Finish | None:
-        src = Path(call[source])
+        src = source(call) if callable(source) else Path(call[source])
+        if src is None:
+            return None
         project = _open(dr.project_of(src)) if src.is_file() else None
         if project is None:
             return None
@@ -285,7 +293,7 @@ def _route_entry(project: dr.Project, out: Path, basis: dict[str, dict], result:
               "files": files}
     outcome = {"ok": bool(result.get("ok", True)), "drc_clean": result.get("drc_clean"),
                "errors": _errors(result), "unconnected": _unconnected(result)}
-    engine = result.get("engine_chosen") or call.get("engine")
+    engine = result.get("engine_chosen") or call.get("engine") or result.get("engine")
     return dr.entry(project, "route", path=out, written_by=tool,
                     outcome=outcome | ({"engine": engine} if engine else {}),
                     computed_from={"design": design} if files else {})
@@ -308,18 +316,21 @@ def _fab_package(call: dict, tool: str) -> Finish | None:
         return [dr.entry(project, "fab_package", path=manifest, written_by=tool, outcome={
             "ok": bool(result.get("ok")), "errors": len(result.get("errors") or ()),
             "warnings": len(result.get("warnings") or ()),
-            "drc": (result.get("drc") or {}).get("verdict")},
+            "drc": (drc := result.get("drc") or {}).get("verdict"),
+            **{k: drc[k] for k in (WAIVED,) if k in drc}},
             computed_from={"design": design})]
     return _into(project, tool, entries)
 
 
 def _design_review(call: dict, tool: str) -> Finish | None:
     from silkrein.server.mcp_app import _resolve_sch_pcb
+    from silkrein.server.review_entry import project_file
     if not Path(call["project_path"]).exists():
         return None
-    sch, pcb = _resolve_sch_pcb(call["project_path"])
-    project = _open(dr.project_of(call["project_path"]))
+    path = project_file(call["project_path"])
+    sch, pcb = _resolve_sch_pcb(path)
     graded = [f for f in (pcb, sch) if f]
+    project = check_waiver_record.project_for(call, path, sch, pcb) or _open(dr.project_of(path))
     if project is None or not graded:
         return None
     basis: dict = {"design": _design(project, graded)}
@@ -333,11 +344,15 @@ def _design_review(call: dict, tool: str) -> Finish | None:
         rows = [dr.entry(project, "design_review", path=None, written_by=tool, outcome={
             "verdict": result["verdict"], "with_findings": result["with_findings"],
             "not_assessed": sorted(result["not_assessed"]),
+            **{k: result[k] for k in ("partly_assessed", "waived", "waived_items") if k in result},
+            **check_waiver_record.accepted_checks(call, result, {"erc": sch, "drc": pcb}),
             "failed": result.get("failed", [])}, computed_from=basis)]
         if sch:
-            rows += reports.entry(project, "erc", [sch], tool)
+            rows += reports.entry(project, "erc", [sch], tool,
+                                  waivers=check_waivers(call["waivers"], "erc"))
         if pcb:
-            rows += reports.entry(project, "drc", graded, tool)
+            rows += reports.entry(project, "drc", graded, tool,
+                                  waivers=check_waivers(call["waivers"], "drc"))
         return rows
     return _into(project, tool, entries)
 
@@ -534,19 +549,65 @@ def _antenna_verdict(call: dict, tool: str) -> Finish | None:
         if not written or not Path(written).is_file():
             return []
         return [dr.entry(project, "antenna_verdict", path=written, written_by=tool, outcome={
-            "antenna_ref": call["antenna_ref"], "passed": result.get("passed")},
+            "antenna_ref": call["antenna_ref"], "passed": result.get("passed"),
+            # false: one failed, which `passed` does not say; null: not all have a verdict
+            **({"corners_passed": at["passed"]} if (at := result.get("corners")) else {}),
+            **({"corners_required": True} if result.get("corners_required") else {}),
+            **({"bands": [{k: b[k] for k in ("band_hz", "passed")} for b in rows]}
+               if (rows := result.get("bands")) else {})},
             computed_from={"design": design})]
     return _into(project, tool, entries)
 
 
+# --- the firmware exports ------------------------------------------------------------------------
+
+#: Formats firmware goes on to edit: what matters is what they were made from, not
+#: whether they are still as written.
+_TO_FILL_IN = frozenset({"zephyr", "linux_dts"})
+
+
+def _pin_map(call: dict, tool: str) -> Finish | None:
+    """An export written to ``out_dir``. One only returned is a look, and is not recorded."""
+    from silkrein.firmware.firmware.pin_map import root_schematic
+    if not call["out_dir"]:
+        return None
+    sch = root_schematic(call["project_path"])
+    project = _open(dr.project_of(sch))
+    if project is None:
+        return None
+    # the pins come from the sheets and pin_data alone: a changed ERC severity or net
+    # class in the .kicad_pro does not make the export old
+    collected = _design(project, [sch])
+    given = [design_inputs.file_row(Path(p).resolve(), project.home)
+             for p in (call["pin_data"] or {}).values() if Path(p).is_file()]
+    design = {**collected, "covers": [], "files": [
+        *(r for r in collected["files"] if r["category"] == "design"), *given]}
+
+    def entries(result: dict) -> list[dict]:
+        written = result.get("written") or []
+        if not written:
+            return []
+        kind = call["format"]
+        one = written[0] if len(written) == 1 and kind not in _TO_FILL_IN else None
+        rows = result.get("mcus") or []
+        outcome: dict = {"files": [project.stored(p) for p in written],
+                         "mcus": [m["ref"] for m in rows]}
+        if kind == "zephyr":
+            outcome |= {k: sum(len(m[k]) for m in rows) for k in ("derived", "gpio", "todo")}
+        return [dr.entry(project, f"pin_map.{kind}", path=one, written_by=tool, outcome=outcome,
+                         computed_from={"design": design})]
+    return _into(project, tool, entries)
+
+
 keeps_fab_package = keeps(_fab_package)
-keeps_design_review = keeps(_design_review)
+keeps_design_review = check_waiver_record.kept_or_refused(keeps(_design_review))
 keeps_antenna_rules = keeps(_antenna_keepout)
 keeps_constraints = keeps(_constraints)
 keeps_placement_plan = keeps(_placement_plan)
 keeps_trace = keeps(_trace)
 keeps_synthesis = keeps(_synthesis)
 keeps_schematic = keeps(_schematic)
+keeps_pin_map = keeps(_pin_map)
 
 
 def keeps_openems_records(tool: Callable) -> Callable:

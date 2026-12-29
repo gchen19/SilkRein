@@ -9,7 +9,6 @@ from pathlib import Path
 from silkrein.route.autorouter.dsn_si import FixedVia
 
 from .hot_loop_drc import (
-    _drc_filter_return_vias,
     _drop_vias_already_on_board,
     _guard_candidate_vias,
 )
@@ -117,7 +116,8 @@ def _guarded_return_vias(ledger, pcb_path, cli, *, via_size_mm, via_drill_mm,
     the cap's ``ref``. A candidate past the cap's count was never going to be
     placed, so it is not reported."""
     def key(p):
-        return (round(p[0], 3), round(p[1], 3))
+        # by way of the 4 decimals a refusal is recorded with, so both round alike (#904)
+        return (round(round(p[0], 4), 3), round(round(p[1], 4), 3))
 
     pool = [FixedVia(net=net, at_mm=p, wire_type=wire_type)
             for _ref, net, positions, _want in ledger for p in positions]
@@ -212,6 +212,7 @@ def generate_via_in_pad_fanout(
     floor_od_mm: float = 0.25,
     floor_drill_mm: float = 0.15,
     wire_type: str = "fix",
+    declined: list | None = None,
 ) -> "tuple[list[FixedVia], float, float]":
     """Via-IN-PAD escape for the IC's fine-pitch pads.
 
@@ -230,7 +231,11 @@ def generate_via_in_pad_fanout(
     clamped to the fab floor) so a single via fits the whole uniform-pitch ring;
     if even the floor doesn't fit, returns no vias. Returns
     ``(vias, via_od_mm, via_drill_mm)`` so the caller stamps at the fitted size.
-    DRC-filtered (hole-to-hole between adjacent in-pad vias)."""
+    Guarded with or without a ``cli`` oracle (#92): every candidate goes through
+    :func:`_guard_candidate_vias` — the geometric pad guard (a via whose ring
+    touches or crowds a neighbour's copper, or sits too near a pad's hole) runs
+    even when ``cli`` is ``None``, and ``declined`` receives one record per
+    refusal."""
     from silkrein.analysis.analysis.pdn import _parse_pads as _pp
     from silkrein.core import sexpr as _sexpr
 
@@ -257,7 +262,8 @@ def generate_via_in_pad_fanout(
             pad = pads.get((r, str(p)))
             if pad is not None:
                 vias.append(FixedVia(net=n.name, at_mm=pad.world_at, wire_type=wire_type))
-    if cli and vias:
-        vias = _drc_filter_return_vias(
-            pcb_path, vias, cli, via_size_mm=od, via_drill_mm=drill)
+    if vias:
+        vias = _guard_candidate_vias(
+            pcb_path, vias, cli, via_size_mm=od, via_drill_mm=drill,
+            declined=declined)
     return vias, od, drill

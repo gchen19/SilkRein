@@ -8,6 +8,7 @@ One test at the bottom runs EMerge, where ``SILKREIN_EMERGE_PYTHON`` names one.
 from __future__ import annotations
 
 import ast
+import importlib.util
 import json
 import math
 import re
@@ -457,6 +458,23 @@ def test_the_errors_a_decision_leans_on_are_the_documented_ones():
     (block,) = re.findall(r"```json\n(.*?)```", _DOC.read_text(), re.DOTALL)
     assert json.loads(block) == est.BENCH
     assert est.BENCH["emerge"]["trace"]["n"] >= 3
+    # one board gives no class a smaller error than three do (#775)
+    for classes in est.BENCH.values():
+        for name in (n for n in classes if n.startswith("trace")):
+            assert all(classes[name][k] >= classes["trace"][k] for k in ("f_pct", "s11_db")
+                       if classes[name][k] is not None), name
+
+
+def test_the_915_mhz_reference_is_the_mesh_ladder_not_the_tuners_record():
+    spec = importlib.util.spec_from_file_location(
+        "antenna_estimate_bench", _REPO / "kicad_mcp/scripts/antenna_estimate_bench.py")
+    bench = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bench)
+    ref = bench.reference("lora", [])
+    assert ref["bare_hz"] == pytest.approx(906.03e6, abs=0.05e6)
+    assert ref["bare_kind"] == "im_z_series_crossing"
+    assert ref["f_dip_hz"] == pytest.approx(965.6e6, abs=0.1e6)
+    assert ref["worst_in_band_db"] == pytest.approx(-2.4, abs=0.05)
 
 
 @pytest.mark.openems

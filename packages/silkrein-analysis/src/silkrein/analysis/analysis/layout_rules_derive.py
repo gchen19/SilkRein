@@ -5,10 +5,12 @@ Split out of :mod:`layout_rules` (SR-1682); re-exported there.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Optional
 
 from silkrein.analysis.analysis.graph import NetGraph
+from silkrein.core.diff_pair_names import USB_DATA, find_diff_pairs
 
 from .layout_rules_classes import (
     DIFF_PAIR_CLASS,
@@ -195,7 +197,7 @@ def derive_layout_rules(
                 counts["power"] += 1
         elif tags.signal_class == "diff_pair":
             partner = tags.diff_partner or ""
-            if _looks_like_usb(net_name, partner):
+            if any(_looks_like_usb(*pair) for pair in _pairs_of_line(graph, net_name)):
                 cls = DIFF_PAIR_USB_CLASS
                 why = f"USB diff pair (partner: {partner}) — 90Ω controlled impedance"
                 counts["diff_pair_usb"] += 1
@@ -279,10 +281,69 @@ def _current_replaces_pair(net_name: str, pair_cls: NetClassDefinition,
 
 # --- USB detection heuristic ----------------------------------------------
 
-_USB_POLARITY_TOKENS = ("D+", "D-", "DP", "DM", "USB_D", "USBD")
+#: What stands before the polarity in a USB data line: ``D``, or behind ``USB`` also ``USB_D_P``,
+#: ``USB_DATA0+``, ``USB_D1_CONN_P`` and a hub's ``USB_DN1_P``. Not the ``TD`` of an Ethernet
+#: ``TDP`` (#852).
+_USB_LINE = re.compile(rf"{USB_DATA}$")
+_USB_NAMED_LINE = re.compile(
+    rf"{USB_DATA}(?:ATA|IFF|[PN](?=\d))?\d*(?:_(?!SS|TX|RX|CLK)[A-Z0-9]+)*_?$")
+_USB_LEG = re.compile(rf"{USB_DATA}_?([-+PMN])", re.IGNORECASE)
+#: The line is the whole name of the net or of KiCad's pin: ``DP``, ``Net-(U6-DP1)``.
+_USB_ALONE = re.compile(rf"(?:^|\(.*-){USB_DATA}$")
+#: Tokens that say another interface. In a net's own name one may sit inside a word:
+#: ``REFCLK_D+``, ``GETH_D+``, ``SERDESLANE0_D+``, ``QSFPLANE0_D+`` are not USB (#984).
+_INTERFACE_TOKENS = (r"PCIE|PE[TR][PN]?\d|SATA|HDMI|TMDS|LVDS|MIPI|[CD]SI|CAM\d*_|ETH|MDI|TRD|"
+                     r"SGMII|XAUI|[TR]X\d*_D|CLK")
+_OTHER_INTERFACE = re.compile(rf"{_INTERFACE_TOKENS}|LANE|RS-?4(?:85|22)", re.IGNORECASE)
+#: In the sheet path ``LANE`` must not be the tail of ``Plane`` / ``Backplane`` (#984).
+_OTHER_INTERFACE_SHEET = re.compile(
+    rf"{_INTERFACE_TOKENS}|(?<!P)LANE|RS-?4(?:85|22)", re.IGNORECASE)
+
+
+def _pairs_of_line(graph: NetGraph, net_name: str) -> list[tuple[str, str]]:
+    """The net and its partner. A net that has its class from the other side of a series
+    resistor has no partner of its own: the pairs on that side, if its name says that it is
+    the data line (``PA12/USB_DP``) and not a pull-up's switch or an amplifier's feedback."""
+    tags = graph.net_tags[net_name]
+    if tags.diff_partner:
+        return [(net_name, tags.diff_partner)]
+    group = tags.logical_signal_group
+    if not _USB_LEG.search(net_name):
+        return []
+    return [(name, t.diff_partner) for name, t in sorted(graph.net_tags.items())
+            if group and t.logical_signal_group == group and t.diff_partner]
+
+
+def _opposite_usb_legs(name_a: str, name_b: str) -> bool:
+    """For two nets that a connector or the spec pairs and their names do not:
+    ``Net-(U1-PA12/USB_DP)`` and ``Net-(U1-PA11/USB_DM)``."""
+    a, b = _USB_LEG.search(name_a), _USB_LEG.search(name_b)
+    return bool(a and b) and {a[1].upper(), b[1].upper()} in ({"+", "-"}, {"P", "M"}, {"P", "N"})
 
 
 def _looks_like_usb(name_a: str, name_b: str) -> bool:
-    """True if the diff-pair name pair hints at USB (as opposed to LVDS etc.)."""
+    """True if the diff-pair name pair hints at USB (as opposed to LVDS etc.).
+
+    ``D+`` / ``D-`` and ``DP`` / ``DM`` are USB's own spellings. ``DP`` / ``DN`` is anybody's:
+    without the word USB it is taken for USB only where nothing stands in front of it."""
     both = f"{name_a}|{name_b}".upper()
-    return any(tok.upper() in both for tok in _USB_POLARITY_TOKENS)
+    leaves = [name.upper().rpartition("/")[2] for name in (name_a, name_b)]
+    # The names have to differ in the polarity of a data line: ``DP1.TX0+`` is a DisplayPort
+    # lane, and so is ``USB_DP1_TX_P``.
+    differ = enumerate(zip(*leaves, strict=False))
+    at = next((i for i, (a, b) in differ if a != b), 0)
+    before, legs = leaves[0][:at], {leaf[at:at + 1] for leaf in leaves}
+    if any("USB" in leaf for leaf in leaves):
+        return bool(_USB_NAMED_LINE.search(before)) or (
+            not find_diff_pairs([name_a, name_b]) and _opposite_usb_legs(*leaves))
+    # A sheet called USB does not make every pair on it USB.
+    on_usb_sheet = "USB" in both
+    if _OTHER_INTERFACE.search("|".join(leaves)):
+        return False
+    if not on_usb_sheet and _OTHER_INTERFACE_SHEET.search(
+            "|".join(name.upper().rpartition("/")[0] for name in (name_a, name_b))):
+        return False
+    if not find_diff_pairs([name_a, name_b]):
+        return _opposite_usb_legs(*leaves)
+    line = _USB_ALONE if legs == {"P", "N"} and not on_usb_sheet else _USB_LINE
+    return bool(line.search(before))

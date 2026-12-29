@@ -190,7 +190,9 @@ def test_build_project_emits_the_netclass_and_the_dru(tmp_path):
     classes = {c["name"]: c for c in pro["net_settings"]["classes"]}
     imp = [n for n in classes if n.startswith("Z50")]
     assert imp, f"no impedance net class emitted; got {sorted(classes)}"
-    assert classes[imp[0]]["track_width"] == pytest.approx(0.90)
+    # 0.96 mm is 50 ohm on this stackup; the 0.90 mm asked for is not used (#831)
+    assert classes[imp[0]]["track_width"] == pytest.approx(0.96)
+    assert any("width_mm 0.9 is not used" in w for w in res["warnings"])
     patterns = {p["pattern"]: p["netclass"]
                 for p in pro["net_settings"]["netclass_patterns"]}
     assert patterns.get("RF_FEED") == imp[0], (
@@ -200,5 +202,5 @@ def test_build_project_emits_the_netclass_and_the_dru(tmp_path):
     dru = res["files"].get("dru")
     assert dru, "impedance targets must emit a .kicad_dru even with no SI rules"
     recovered = {r.net: r for r in impedance_rules_from_dru(dru)}
-    assert recovered["RF_FEED"].width_mm == pytest.approx(0.90)
+    assert recovered["RF_FEED"].width_mm == pytest.approx(0.96)
     assert recovered["RF_FEED"].pad_width_mm == pytest.approx(0.30)

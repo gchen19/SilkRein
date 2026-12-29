@@ -60,7 +60,8 @@ def test_the_project_file_ignores_the_erc_note_this_arrangement_earns(tmp_path):
 @needs_cli
 def test_the_default_build_agrees_with_its_board_and_promotes_one_label_per_net(tmp_path):
     """lm2662: VIN carries three labels and N_CAPM two. One of each becomes global."""
-    res = build_project(_spec("lm2662"), str(tmp_path), project_name="lm2662", place_board=True)
+    res = build_project(_spec("lm2662"), str(tmp_path), project_name="lm2662", place_board=True,
+                        sheet_layout="search")                      # #366: the flag pass is its
     sch = Path(res["files"]["sch"])
     report = res["one_global_label"]
     assert report["promoted"] and not report["unlabelled"]
@@ -78,7 +79,7 @@ def test_a_net_drawn_as_bare_wire_gets_a_label_and_the_sheet_scores_the_same(tmp
     ``Net-(Q1-B)`` and the board ``B1``. Each gets one global label at a pin tip — and
     with the off-the-wire candidates there is room for all six at no cost."""
     res = build_project(_spec("flasher_astable"), str(tmp_path), project_name="flasher_astable",
-                        place_board=True)
+                        place_board=True, sheet_layout="search")
     report = res["one_global_label"]
     assert len(report["added"]) == 6 and report["added"] == report["promoted"]
     assert report["lex_after"][:2] == report["lex_before"][:2], report

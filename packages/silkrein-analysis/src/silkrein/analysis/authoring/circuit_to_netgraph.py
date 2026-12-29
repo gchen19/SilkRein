@@ -24,8 +24,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from silkrein.analysis.analysis.annotate import annotate
+from silkrein.analysis.analysis.annotate import legacy_emit_annotate
 from silkrein.analysis.analysis.graph import NetGraph
+from silkrein.core.authoring.net_constraints import net_constraints
 
 from ..analysis.layout_rules import LayoutRulesPatch, derive_layout_rules
 
@@ -57,7 +58,8 @@ def circuit_to_netgraph(circuit: "CircuitSpec") -> NetGraph:
             })
             pin_to_net[(ref, str(pad))] = name
         nets[name] = node_list
-    return NetGraph(components=components, nets=nets, pin_to_net=pin_to_net)
+    return NetGraph(components=components, nets=nets, pin_to_net=pin_to_net,
+                    net_constraints=net_constraints(circuit))
 
 
 def derive_circuit_layout_rules(
@@ -92,7 +94,7 @@ def derive_circuit_layout_rules(
             if getattr(n, "current_a", None) and n.name
         }
     graph = circuit_to_netgraph(circuit)
-    annotate(graph)
+    legacy_emit_annotate(graph)
     return derive_layout_rules(
         graph, currents=currents, copper_thickness_m=copper_thickness_m,
         external=external, allowed_temp_rise_c=allowed_temp_rise_c,

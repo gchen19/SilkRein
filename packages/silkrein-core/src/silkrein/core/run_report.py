@@ -23,6 +23,9 @@ from typing import Any
 
 _STDERR_CHARS = 300
 
+#: How a record names the one error of something KiCad gave no report on.
+NO_REPORT = "no_drc_report"
+
 
 class NoReportError(subprocess.SubprocessError):
     """kicad-cli was run and gave no report to read."""
@@ -46,7 +49,14 @@ def no_report_reason(res: Any, what: str = "DRC") -> str | None:
         return None
     said = (getattr(res, "stderr", "") or getattr(res, "stdout", "") or "").strip()
     out = f"kicad-cli gave no {what} report (exit {getattr(res, 'returncode', '?')})"
-    return f"{out}: {said[:_STDERR_CHARS]}" if said else out
+    if len(said) > _STDERR_CHARS:             # a timeout is named first, a load error last
+        said = f"{said[:100]} … {said[-200:]}"
+    return f"{out}: {said}" if said else out
+
+
+def timed_out(why: str | None) -> bool:
+    """Does the reason ``why`` say KiCad ran out of time, so that the board itself may be fine?"""
+    return "kicad-cli timed out" in (why or "")
 
 
 def require_report(res: Any, what: str = "DRC") -> dict:
@@ -57,11 +67,28 @@ def require_report(res: Any, what: str = "DRC") -> dict:
     return report
 
 
+def snapshot_error(rep: Any) -> str | None:
+    """Why ``rep`` is no report but the ``{"error": …}`` a live board's check gives instead;
+    ``None`` for a report."""
+    if isinstance(rep, dict) and "error" in rep and "violations" not in rep:
+        return f"the DRC did not run: {rep['error']}"[:300]
+    return None
+
+
+def before_count(rep: dict | None) -> dict[str, Any]:
+    """``drc_before_count`` of a live board's check: ``None`` when it was not asked for, or
+    gave no report (then with ``drc_before_error``)."""
+    if (why := snapshot_error(rep)):
+        return {"drc_before_count": None, "drc_before_error": why}
+    return {"drc_before_count": None if rep is None else
+            len(rep.get("violations", [])) + len(rep.get("unconnected_items", []))}
+
+
 def clear_report(report_path: Path) -> None:
     """Remove the last run's report before a new run: kicad-cli leaves the file
     alone when it fails, and the old verdict would be read as this one's."""
     report_path.unlink(missing_ok=True)
 
 
-__all__ = ["NoReportError", "clear_report", "no_report_reason", "read_report",
-           "require_report"]
+__all__ = ["NO_REPORT", "NoReportError", "before_count", "clear_report", "no_report_reason",
+           "read_report", "require_report", "snapshot_error", "timed_out"]

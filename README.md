@@ -10,7 +10,7 @@ SilkRein exposes KiCad 10's CLI and IPC surfaces — plus a purpose-built
 spec-to-bundle authoring layer, a graph-drawing schematic generator (`sch_gd`),
 a top-down design synthesizer, a part-sourcing and generation stack, a
 multi-engine autorouter, an openEMS FDTD bridge, and bare-board fab quoting — as
-**256 Model Context Protocol tools** (release 0.1.0; count from the live server,
+**265 Model Context Protocol tools** (release 0.0.3; count from the live server,
 see [below](#what-an-agent-can-do)). An agent can go from a requirement or a
 JSON circuit description (or even a component datasheet) all the way to
 ERC/DRC-clean schematics, placed and autorouted boards, sourced BOMs with live
@@ -24,7 +24,7 @@ every step about structured verification deltas instead of raw file diffs.
 > active legibility work. The code split into eleven `silkrein-*` packages
 > (epic SR-3084) is complete: every module now lives under
 > [`packages/`](packages/README.md) with **zero** cross-layer imports, and the
-> old `kicad_mcp.*` import paths are aliases kept until v1.0. How the packages
+> old `kicad_mcp.*` import paths are aliases, on their way out from 0.2.0 (#638). How the packages
 > work, stage by stage, is in [`docs/architecture.md`](docs/architecture.md). See [`PHASES.md`](PHASES.md) for the
 > roadmap and per-phase exit criteria, [`LIMITATIONS.md`](LIMITATIONS.md) for
 > known quirks and blind spots, and [`CLAUDE.md`](CLAUDE.md) for the agent
@@ -33,9 +33,9 @@ every step about structured verification deltas instead of raw file diffs.
 
 ### See it work
 
-Seven toy problems, each recorded live against the MCP server over stdio. Every
+Eight toy problems, each recorded live against the MCP server over stdio. Every
 tool call, argument and number on screen is what the server returned on
-KiCad 10.0.9 (10.0.0 for the two openEMS solver demos; the chip-antenna demo makes no KiCad call); playback is sped up. Each links to its MP4, and the call-by-call
+KiCad 10.0.9 (10.0.0 for the two openEMS solver demos; the chip-antenna and op-amp demos make no KiCad call); playback is sped up, and slowed down for the op-amp demo. Each links to its MP4, and the call-by-call
 transcripts and recording scripts are in [`docs/demos/`](docs/demos/).
 
 **A 9 V LED blinker, from one prompt to a fab package.** A 555 astable is sized
@@ -146,6 +146,22 @@ bar yet. ([MP4](docs/demos/chip_antenna/chip_antenna.mp4) ·
   <a href="docs/demos/chip_antenna/chip_antenna.mp4"><img src="docs/demos/chip_antenna/chip_antenna.gif" alt="An agent driving SilkRein: a catalog chip antenna is laid out with a trimmed keepout and refused by the vendor-rule check, then laid out with the catalog keepout and passed" width="800"></a>
 </p>
 
+**Choosing a real op-amp, open questions included.** Five TI op-amps are held to a brief:
+5 V, offset at most 2 mV, bandwidth at least 0.5 MHz. `compare_parts` finds that three meet it
+and says that there is **no single best part**: the TLV9001 draws 60 µA per amplifier, the OPA2350
+5.2 mA but with the lowest noise figure, and the result warns that the noise figures are given at
+different frequencies. Once the person says that supply current matters most, the TLV9001 comes first.
+At 1.8 V the OPA2350 is out, and no other part is **shown** to work, because the datasheet tables
+give the offset and the bandwidth at 5 V. Two limits of this recording: price and stock read
+"unknown", since the suppliers' licence terms do not let us publish their data (with your own
+keys the tools fetch it), and no person has checked the values, which a model read from the
+datasheets. ([MP4](docs/demos/part_choice/part_choice.mp4) ·
+[transcript](docs/demos/part_choice/transcript.jsonl))
+
+<p align="center">
+  <a href="docs/demos/part_choice/part_choice.mp4"><img src="docs/demos/part_choice/part_choice.gif" alt="An agent driving SilkRein: five real op-amps are compared from their datasheets; three tie at 5 V, supply current decides for the TLV9001, and at 1.8 V no part is shown to meet the brief; price and stock are unknown for licence reasons" width="800"></a>
+</p>
+
 ---
 
 ## Why this exists
@@ -187,12 +203,12 @@ it ships with the result instead of being summarized away.
 | **Which stackup?** (SR-3112): every stackup the spec's fab publishes, ranked, each with what it satisfies and what it does not — the signal layers an area array needs, a manufacturable width for each single-ended impedance target and a width / gap for each differential one (SR-2555; or the named refusal), plane roles, the trace a declared current needs, an antenna footprint's reference substrate, the cost delta — and the inputs the spec did not carry. `build_project` warns when `board.layers` is unset and 2 layers do not serve a part or net; the build result and the fab bundle say who chose the stackup (`caller` / `recommended` / `default`) and carry the impedance table | `recommend_stackup` (the record in `build_project`, `export_fab_package`) |
 | **Review the routed board by measurement** (SR-2545): nearest decoupling capacitor per IC power pin, track-angle census, vias under parts, fine-pitch escape, signal tracks on plane layers — located rows, no score | `report_board_craft` |
 | **Render & eyeball** | `render_schematic`, `render_pcb`, `render_part`, `render_gerbers`, `export_board_layers_pdf` |
-| **Route** headlessly — Freerouting **and** cooperative KiCadRoutingTools | `autoroute`, `fanout`, `cooperative_route`, `route_through_waypoints`, `route_with_intent`, `route_diff_pairs`, `route_length_matched`, `route_planes`, `repair_planes`, `stitch_planes`, `list_unrouted_nets`, `diagnose_routability`, `routability_diagnostics`, `autorouter_diagnostics`, `router_backends`, `strip_tracks_and_vias`, `delete_tracks` |
+| **Route** headlessly — Freerouting **and** cooperative KiCadRoutingTools | `autoroute`, `fanout`, `cooperative_route`, `route_through_waypoints`, `route_with_intent`, `explain_route`, `patch_route`, `route_diff_pairs`, `route_length_matched`, `route_planes`, `repair_planes`, `stitch_planes`, `add_teardrops`, `list_unrouted_nets`, `diagnose_routability`, `routability_diagnostics`, `autorouter_diagnostics`, `router_backends`, `strip_tracks_and_vias`, `delete_tracks` |
 | **Mutate** a live board over IPC, with DRC deltas | `ipc_move_footprint`, `ipc_rotate_footprint`, `ipc_flip_footprint`, `ipc_set_footprint_layer`, `ipc_add_track`, `ipc_add_via`, `ipc_delete_track`, `ipc_delete_via`, `ipc_reroute_net`, `ipc_begin_batch`/`ipc_end_batch`/`ipc_rollback_batch`/`ipc_batch_status`; `ipc_check`, `ipc_list_footprints` to probe the session |
 | **Query** existing state | `find_footprints`, `describe_net`, `describe_region`, `board_summary`, `diff_boards`, `diff_schematics` (electrical vs position-only, per sheet, SR-2581) |
 | **Take an existing project in** (#157): a `.kicad_sch` — one sheet or a whole hierarchy — as the spec `build_project` reads, checked against KiCad's own netlist | `schematic_to_spec` |
 | **Enhanced ERC** (power/enable/boot/voltage/straps) | `analyze_power_tree`, `analyze_enable_tree`, `check_floating_pins`, `check_voltage_mismatch_tool`, `check_pin_voltage_tolerance_tool`, `check_power_cycles_tool`, `check_strap_conflicts_tool`, `check_connector_protection`, `derive_boot_sequence_tool`, `verify_boot_sequence_tool`, `enhanced_erc_report` |
-| **Hand the pin assignment to firmware** (SR-2585): per-MCU pin table (json/csv) read from KiCad's own netlist — net, peers, SR-385 role, power/unconnected pins listed — and a Zephyr board skeleton for nRF, STM32, RP2040, ESP32, ESP32-S3 and ESP32-C3 (SR-2597, #465: `<board>.dts`, pinctrl, defconfig, `board.yml`, `Kconfig.<board>`) that derives a pin only when `check_pinmux` resolves it to one function, reads vendor node names from a Zephyr checkout when given one, and marks the rest `TODO` | `export_pin_map` |
+| **Hand the pin assignment to firmware** (SR-2585): per-MCU pin table (json/csv) read from KiCad's own netlist — net, peers, SR-385 role, power/unconnected pins listed — and a Zephyr board skeleton for nRF, STM32, RP2040, ESP32, ESP32-S3 and ESP32-C3 (SR-2597, #465: `<board>.dts`, pinctrl, defconfig, `board.yml`, `Kconfig.<board>`) that derives a pin only when `check_pinmux` resolves it to one function, reads vendor node names from a Zephyr checkout when given one, and marks the rest `TODO`; GPIO flags, LEDs, keys and bus devices are read off the sheet, each with its evidence, for Zephyr and Linux alike (#710); an export is a design record that goes stale when the schematic changes | `export_pin_map` |
 | **Check the pin assignment against what each pin can carry** (SR-2586): per MCU, a net's required function (net name + far-end pin name) vs. the pin's functions — from a vendor file you point at (ST open pin data XML, Zephyr `-pinctrl.dtsi`), the `(alternate …)` lists stock STM32 symbols embed, built-in RP2040 and ESP32 / -S3 / -C3 tables, Nordic's any-pin model, or an opt-in datasheet extraction (SR-2617: benched vs ST data, its "can carry" stays `undetermined` until reviewed); the source is named per MCU. Wrong pin, double-claimed signal and split bus are violations by ref/pin/net; no data = `unchecked`, unreadable = `undetermined`, neither passes | `check_pinmux` |
 | **Suggest MCU pin swaps on the placed board** (#466): for each MCU net whose function `check_pinmux` can verify, the free pins (or pins to exchange with) that carry the same function, scored by the ratsnest crossings and half-perimeter length they save. Read-only: each suggestion is an exact spec edit, and a swap that would break something (pin in use, function not there, shared pad, debug / reset pin, F1 remap) is listed apart with every conflict | `suggest_pin_swaps` |
 | **Requirements traceability** (SR-2591): one JSON trace file (published JSON Schema) linking requirement → check → evidence; a verdict is read from the tool result you pass, evidence files carry SHA-256; coverage both ways plus failed and stale evidence; CSV / HTML / ReqIF 1.2 / JUnit XML / XLSX exports; ReqIF and Doorstop input | `trace_requirements`, `record_trace_check`, `report_requirements_trace` |
@@ -201,12 +217,12 @@ it ships with the result instead of being summarized away.
 | **Simulate** (SPICE) | `spice_simulate`, `spice_compare_candidates`, `spice_sweep_parameter`, `spice_monte_carlo`, `spice_worst_case`, `spice_backend_diagnostics` |
 | **Analyze** PDN / SI / thermal | `analyze_pdn_tool`, `analyze_all_power_rails_tool`, `analyze_ac_pdn_tool`, `analyze_impedance_tool`, `analyze_length_match_tool`, `analyze_reflection_tool`, `analyze_ibis_link_tool`, `analyze_ibis_eye_tool`, `describe_ibis_model`, `analyze_reference_plane_continuity_tool`, `analyze_reference_plane_crossings_tool`, `check_ampacity_tool`, `check_via_ampacity_tool`, `segment_currents_tool`, `analyze_thermal_tool`, `extract_chip_thermal_data_tool`, `rank_thermal_via_arrays_tool`, `derive_layout_rules_tool`, `apply_layout_rules_tool` |
 | **RF / EM** (openEMS FDTD, antennas) | `openems_simulate`, `openems_simulate_net`, `openems_simulate_microstrip`, `openems_simulate_diff_pair`, `openems_rf_net_sparams`, `openems_measure_crosstalk`, `openems_fit_crosstalk_model`, `openems_emit_coupled_pair`, `openems_emit_coupled_stripline`, `openems_plan_region_mesh`, `openems_export_summary`, `openems_check_connectivity`, `openems_synthesize_ifa`, `openems_chip_antenna_check`, `openems_antenna_gate`, `openems_emit_chip_antenna_board`, `openems_antenna_setup_check`, `openems_antenna_selftest`, `openems_status`, `check_rf_structure_layout_tool`, `generate_rf_fence`, `generate_antenna_keepout` |
-| **Antennas in products** (#612): a fast estimate with its measured error, flex / monopole / slot / NFC / metal-frame antennas, the match from a VNA file, housing and battery and hand, two radios on one board, the RF front end of a spec | `antenna_estimate`, `openems_synthesize_antenna`, `design_nfc_coil`, `openems_frame_antenna`, `frame_antenna_states`, `find_match_network`, `tune_antenna_match`, `apply_antenna_match`, `antenna_to_touchstone`, `openems_antenna_in_product`, `openems_antenna_isolation`, `check_antenna_proximity`, `check_rf_coexistence`, `rf_link_budget`, `plan_rf_frontend`, `route_rf_chain` |
+| **Antennas in products** (#612): a fast estimate with its measured error, flex / monopole / slot / dual-band 2.4 + 5 GHz / NFC / metal-frame antennas, the match from a VNA file, housing and battery and hand, two radios on one board, the RF front end of a spec | `antenna_estimate`, `antenna_cross_check`, `openems_synthesize_antenna`, `synthesize_dual_band_antenna`, `design_nfc_coil`, `openems_frame_antenna`, `frame_antenna_states`, `find_match_network`, `tune_antenna_match`, `compare_antenna_match` (ideal, parts in stock, your part), `apply_antenna_match`, `antenna_to_touchstone`, `openems_antenna_in_product`, `openems_antenna_isolation`, `check_antenna_proximity`, `check_rf_coexistence`, `rf_link_budget`, `plan_rf_frontend`, `route_rf_chain` |
 | **Source** parts — search, triage, live stock/price/lifecycle | `find_parts` (DigiKey), `find_parts_all`, `find_parts_mouser`/`price_bom_mouser`, `resolve_supply` (DigiKey+Mouser+LCSC+JLC), `triage_parts`, `find_wireless_module`, `find_antennas`, `suggest_dev_kit`, `resolve_circuit_mpns`, `resolve_circuit_footprints`, `download_jlc_parts_snapshot`, `fetch_datasheet`, `extract_electrical_characteristics`, `save_electrical_characteristics`, `extract_characteristic_curves`, `compare_parts`, `compare_solutions`, `record_part_selection`, `check_part_selections` |
-| **Generate** parts (footprints/symbols/connectors/3D) | `generate_part`, `generate_part_from_mouser`, `generate_connector`, `generate_footprint_soic/_qfn/_bga/_dip/_twopad`, `extract_datasheet_layout`, `fetch_footprint`, `attach_3d_model`, `find_3d_model` |
-| **Mechanical** (enclosure fit, board outline, 3D) | `check_enclosure_fit`, `enclosure_to_board_outline`, `enclosure_to_solid_spec`, `export_pcb_3d`, `component_heights`, `check_mount_agreement` |
+| **Generate** parts (footprints/symbols/connectors/3D) | `generate_part`, `generate_part_from_mouser`, `generate_connector`, `generate_footprint_soic/_qfn/_bga/_dip/_twopad`, `generate_footprint` (SOT-23, diodes, QFP, TO-92 / 220 / 252, any land pad by pad), `calculate_land_pattern` (a package drawing's min / max to IPC-7351B pads), `search_kicad_library` (stock footprints and symbols by package or part number), `extract_datasheet_layout`, `fetch_footprint`, `attach_3d_model`, `find_3d_model` |
+| **Mechanical** (enclosure fit, board outline, 3D) | `check_enclosure_fit`, `enclosure_to_board_outline`, `import_board_outline` (DXF), `enclosure_to_solid_spec`, `export_pcb_3d`, `component_heights`, `check_mount_agreement` |
 | **Test & DFT** | `plan_test_points`, `dft_coverage`, `list_test_profiles`, `audit_assembly_marks` |
-| **Export & inspect** the fab bundle | `export_fab_package`, `export`, `panelize_board`, `generate_impedance_coupons`, `inspect_gerbers`, `diff_gerbers_vs_pcb`, `copper_balance_report`, `add_copper_thieving`, `list_fab_profiles`, `validate_against_fab`, `bom_variants_supported` |
+| **Export & inspect** the fab bundle | `export_fab_package`, `export`, `panelize_board`, `generate_impedance_coupons`, `inspect_gerbers`, `diff_gerbers_vs_pcb`, `copper_balance_report`, `add_copper_thieving`, `list_fab_profiles`, `validate_against_fab`, `bom_variants_supported`. Each manufacturer is a file of sourced, dated figures, and you can add your own: [`docs/fab_profiles.md`](docs/fab_profiles.md) |
 | **Quote** the board and assembly | `quote_board`, `compare_fab_quotes`, `estimate_pcba_cost`, `estimate_process_cost_delta`, `list_fab_quote_backends` |
 | **Serve** a KiCad HTTP library | `start_library_server`, `stop_library_server` |
 | **Server & environment** | `server_info` (release + per-package versions, tool profile), `kicad_version`, `ensure_project_file` (give a detached board its `.kicad_pro`, SR-2410), `inspect_checkpoint`, `list_footprint_backends`, `list_supply_backends`, `list_corpus_parts`, `list_passive_packages`, `describe_part` |
@@ -259,8 +275,8 @@ When generating a KiCad project from a spec, **three steps run every time, in or
    `rule_severities` overrides for cosmetic warnings, so any DRC violation left
    is actionable.
    The same result carries `bring_up` (boot straps, boot sequence, power cycles,
-   floating control pins, voltage mismatches) and `legibility` (LETHAL / HARD
-   counts over every sheet). `not_assessed` there means nothing was recognised to
+   floating control pins, voltage mismatches, BOOT / COMP / SS wiring) and
+   `legibility` (LETHAL / HARD counts over every sheet). `not_assessed` there means nothing was recognised to
    check; it is not a pass.
 3. **`render_schematic(sch_path, out_png)` — render to PNG and *actually look at
    the image*.** ERC-clean doesn't mean legible. `score_schematic` grades
@@ -318,6 +334,7 @@ and boards with more layers get no pour unless asked (limits in
    (`diagnose_routability` explains why nets won't route). Diff pairs,
    length-matched groups and planes have dedicated tools (`route_diff_pairs`,
    `route_length_matched`, `route_planes` / `repair_planes` / `stitch_planes`).
+   `add_teardrops` gives the finished board teardrops, whichever router drew it.
 2. **`export_fab_package(project, out_dir, bom_variants=["jlcpcb"], ...)`** —
    one call → gerbers + drill + pick-and-place + BOM (raw + vendor variants) +
    PCB/schematic PDFs + STEP + `manifest.json` with per-file SHA-256 + optional
@@ -345,7 +362,8 @@ board, push the kipy commit, re-snapshot, diff. Result is
 
 `find_footprints`, `describe_net`, `describe_region`, `board_summary`, and
 `diff_boards` are cheap and agent-friendly — use them to reason about existing
-state instead of dumping whole-board listings.
+state instead of dumping whole-board listings. The first four read the
+`.kicad_pcb` you give as `pcb_path`, or without one the board open in KiCad.
 
 ---
 
@@ -372,10 +390,11 @@ It has three layers — **source** (find an existing part + its CAD), **generate
 | **Datasheet fetch** | `fetch_datasheet` | Partial — TI / ST / ON / NXP / Diodes / ADI resolve; **Microchip, Infineon, most Xilinx do not yet** (see SR-250) | none |
 
 **CAD-footprint backends** (behind `fetch_footprint` / `generate_part`,
-registry order `kicad_builtin → lcsc → digikey → ultralibrarian`):
+registry order `kicad_builtin → cern → lcsc → digikey → ultralibrarian`):
 
 | Backend | Status | Auth / dep |
 |---|---|---|
+| **CERN KiCad libraries** (~20k order codes; strong on connectors) | Full — symbol + footprint, no 3D; downloaded a file at a time from a pinned commit. `SILKREIN_CERN_LIB` names a local clone, or `off` | none, needs `git` |
 | **LCSC / EasyEDA** (~500k parts) | Full — symbol + footprint + 3D via `easyeda2kicad` | none, `pip install '.[lcsc]'` |
 | **DigiKey + Ultra Librarian** | Full — OAuth2 Product Search V4 + UL CAD bundle from `/media` | `DIGIKEY_CLIENT_ID` + `DIGIKEY_CLIENT_SECRET` |
 | **Ultra Librarian** | Full — via DigiKey mirror or a pre-downloaded local bundle (no live UL scrape by design) | DigiKey creds or local bundle |
@@ -401,8 +420,8 @@ registry order `kicad_builtin → lcsc → digikey → ultralibrarian`):
   — an Anthropic-LLM pipeline turns a datasheet PDF into a `FootprintExtraction`
   (dims/pads), a symbol, and (Phase 11a) a circuit netlist draft. `generate_part`
   asks its sources in this order: a given Ultra Librarian bundle → KiCad built-in →
-  downloaded UL folder → checkpoint → LCSC → local PDF → fetch+extract → DigiKey
-  (opt-in). Every part is then compared with an independent footprint and reported
+  downloaded UL folder → checkpoint → CERN → LCSC → local PDF → fetch+extract →
+  DigiKey (opt-in). Every part is then compared with an independent footprint and reported
   as `confirmed`, `unconfirmed` or `contradicted`
   ([how](design/footprint_symbol_methodology_570.md)). Needs `[extract]` +
   `ANTHROPIC_API_KEY`.
@@ -411,7 +430,9 @@ registry order `kicad_builtin → lcsc → digikey → ultralibrarian`):
 
 - **Attach existing models** (`attach_3d_model`, `find_3d_model`) — Full,
   pure-Python. Indexes KiCad's bundled `*.3dshapes` + UL trees and writes
-  `(model …)` blocks into `.kicad_mod` files, with AABB-vs-courtyard validation.
+  `(model …)` blocks into `.kicad_mod` files. The placed model's box is checked
+  against the courtyard, the drawn package and the board surface; a check that
+  could not be made says `unchecked`. An absolute path is never written silently.
 - **Generate parametric bodies** — `.wrl` mesh bodies (box/SOIC/QFN/QFP/SOT/
   cylindrical, pure-Python, Full) and real parametric **STEP solids** via
   `build123d`/OpenCASCADE (opt-in `[solids]` extra; graceful WRL degrade when
@@ -457,7 +478,7 @@ A real fixture (`tests/datasets/keepout/A_row_of_socs.spec.json`):
 - **`NetSpec`**: `name` + `nodes`, a list of `[ref, pad]` pairs.
 - **`CircuitSpec`**: `parts` + `nets`.
 
-**Where parts go.** `at_mm` and `rotation_deg` pose the symbol on the schematic
+**Where parts go.** `at_mm` and `rotation_deg` seed the place on a searched
 sheet. Changing either can redraw the schematic, which is the slow part of a
 build. `pcb_at_mm` and `pcb_rotation_deg` place the footprint on the board. They
 never change the schematic. Where a `pcb_` field is absent, the board uses
@@ -489,6 +510,14 @@ back on its pin with its wires repaired. Two pinned bodies that overlap are
 whose netlist opens or shorts a spec net is `pose_unroutable`. `schematic_pins`
 lists every pin (`asked`, `kept`, and per part what was asked, what the sheet
 has, and how far the layout had drifted it).
+
+A multi-unit part takes a pose per unit: list the ref once per unit, each entry with
+its `unit` and its own `sch_at_mm`, for example `{"ref": "U1", "unit": 2, ...,
+"sch_at_mm": [101.6, 114.3]}`. `schematic_pins` names that pin `U1#u2`.
+
+When the sheet does not keep a legacy `at_mm` / `rotation_deg`, `warnings` has one
+line with the number of parts and the `sch_*` key to write instead; `schematic_overrides`
+lists each part with its asked and drawn pose.
 
 > Symbol/footprint names must be library-qualified where KiCad expects it
 > (`Device:R`, not `R`) or pin resolution silently breaks. Power nets need
@@ -525,7 +554,7 @@ SilkRein/
 │                              #     tools/ (one module per domain), tool profiles
 ├── kicad_mcp/                 # the legacy project shell
 │   ├── kicad_mcp/             # one-line aliases from every old module path to its
-│   │                          #   moved module (kept until v1.0) + ci_solver_job
+│   │                          #   moved module (going away, #638) + ci_solver_job
 │   ├── tests/                 # pytest suite (~1,350 test modules) + datasets/,
 │   │                          #   goldens, floors and registry fixtures
 │   ├── scripts/               # gate train, review_board.py, layout_ruler_guard.py,
@@ -573,6 +602,21 @@ how they fit together; `layer_ratchet.py --which <module>` names a module's pack
 Requires **Python ≥ 3.11** and **KiCad 10** (for `kicad-cli` and IPC). On
 Ubuntu: `sudo add-apt-repository ppa:kicad/kicad-10.0-releases && sudo apt install kicad`.
 
+**In the Claude desktop app** (chat and Cowork), install KiCad 10, then download
+`silkrein-<version>.mcpb` from the
+[latest release](https://github.com/gchen19/SilkRein/releases/latest) and open it:
+[guide](docs/desktop_extension.md).
+
+For any other MCP client, install the server from [PyPI](https://pypi.org/project/silkrein/) and
+[register it with your MCP client](packages/silkrein/README.md#install):
+
+```bash
+pip install silkrein                # add extras as in "silkrein[gerber,plot]"
+```
+
+(`kicad-mcp` on PyPI is a different project.) The rest of this section is for working on
+SilkRein, or for the setup scripts under `.github/`, which the packages do not include.
+
 ```bash
 git clone https://github.com/gchen19/SilkRein.git
 cd SilkRein
@@ -590,34 +634,44 @@ pip install -e ".[ipc,dev]"               # + live-board IPC + pytest/xdist/ruff
 pip install -e ".[extract,lcsc]"          # + datasheet extraction + LCSC parts
 ```
 
-The two routes differ in one way worth knowing: `uv sync` installs every
-`silkrein-*` package, while `pip install -e kicad_mcp` installs none of them.
-In a source checkout, importing `kicad_mcp` puts `packages/*/src` on `sys.path`
-first, so the server and tests work either way — but `import silkrein.…` on its
-own only works after `uv sync`.
+To run the server without the legacy `kicad_mcp` folder, install the packages
+themselves, with either tool:
 
-Core dependencies (from [`kicad_mcp/pyproject.toml`](kicad_mcp/pyproject.toml)):
-`mcp` (capped `<2`: the server is built on FastMCP, which mcp 2.x removed),
-`anyio`, `sexpdata`, `networkx`, `numpy`.
+```bash
+uv sync --package silkrein                        # add --extra ipc, --extra extract, …
+pip install -r packages/editable.txt              # the same with plain pip
+pip install -e "packages/silkrein[ipc,extract]"   # then any extras
+```
+
+The `kicad_mcp` route differs in one way worth knowing: it installs none of the
+`silkrein-*` packages. Importing `kicad_mcp` puts `packages/*/src` on `sys.path`
+first, so the server and tests work, but `import silkrein.…` and
+`python -m silkrein.…` on their own do not. That folder is being retired (#638); for
+now it still holds the tests and the `dev` extra.
+
+Each package declares what it imports in its own `pyproject.toml`; the `silkrein`
+bundle adds `mcp` (capped `<2`: the server is built on FastMCP, which mcp 2.x
+removed) and `anyio`.
 
 Optional extras:
 
 | Extra | Pulls in | Enables |
 |---|---|---|
 | `ipc` | `kicad-python` (kipy) | live-board mutation + query tools |
-| `dev` | `pytest`, `pytest-xdist`, `reportlab`, `matplotlib`, `Pillow`, `scipy`, `ruff`, `mypy` | test suite (xdist is required by the gate train and CI), PDF generation, lint ratchet |
+| `plot` (packages only) | `matplotlib`, `Pillow` | plots, gerber PNGs, cropped renders |
+| `dev` (`kicad_mcp` only) | `pytest`, `pytest-xdist`, `reportlab`, `matplotlib`, `Pillow`, `scipy`, `ruff`, `mypy` | test suite (xdist is required by the gate train and CI), PDF generation, lint ratchet |
 | `gerber` | `gerbonara` | gerber/Excellon inspection (`inspect_gerbers`) |
-| `extract` | `anthropic`, `pydantic`, `pypdf` | datasheet → footprint/symbol/circuit |
+| `extract` | `anthropic`, `pypdf` | datasheet → footprint/symbol/circuit |
 | `lcsc` | `easyeda2kicad` | LCSC/EasyEDA part catalog (~500k parts) |
 | `solids` | `build123d` (OCP/OpenCASCADE) | real parametric STEP solid bodies |
-| `digikey` | — (stdlib) | DigiKey + Ultra Librarian backend (needs `DIGIKEY_CLIENT_ID`/`DIGIKEY_CLIENT_SECRET`) |
-| `embeddings` | `sentence-transformers`, `scikit-learn` | embedding-based subsystem inference (~750 MB torch) |
+| `digikey` (`kicad_mcp` only) | — (stdlib) | DigiKey + Ultra Librarian backend (needs `DIGIKEY_CLIENT_ID`/`DIGIKEY_CLIENT_SECRET`) |
+| `embeddings` (`kicad_mcp` only) | `sentence-transformers`, `scikit-learn` | embedding-based subsystem inference (~750 MB torch) |
 
 **Credential-gated, no extra needed** (pure stdlib + network): **Mouser**
 (`MOUSER_API_KEY` → `find_parts_mouser`, `price_bom_mouser`, `resolve_supply`)
 **JLCPCB** (no key → `resolve_supply`, `download_jlc_parts_snapshot`), and
 **PCBWay** quoting (`PCBWAY_API_KEY` → `quote_board`). Store keys with
-`python -m kicad_mcp.credentials set <NAME>`, not in a client config or a shell
+`python -m silkrein.core.credentials set <NAME>`, not in a client config or a shell
 startup file: [`docs/supplier_keys.md`](docs/supplier_keys.md).
 
 ### External tools
@@ -627,27 +681,30 @@ startup file: [`docs/supplier_keys.md`](docs/supplier_keys.md).
 | **KiCad 10 / `kicad-cli`** | ERC, DRC, render, gerber/drill/STEP/PDF/BOM | required (found via `$KICAD_BIN`, PATH, or standard install paths) |
 | **trouting** (optional) | a default `best` arm, external router | `kicad_mcp/.venv/bin/python .github/provision_trouting.py` (pinned commit + KiCad's Python with its deps under `~/.local/opt/trouting/`); its `best` row reads `unavailable` without it. `topola` / `gridless` are found through their env vars and never downloaded |
 | **Freerouting** (`.jar`) | headless autorouting | `python .github/provision_freerouting.py` downloads the pinned **2.6.0** jar (SHA-256 checked) to `~/.local/opt/freerouting/`; needs **Java 25** (`FREEROUTING_JAVA`); `FREEROUTING_JAR` overrides; `@freerouting` tests skipped by default |
-| **KiCadRoutingTools** (submodule, optional) | KRT routing engine, cooperative routing, routability diagnostics | [`gchen19/KiCadRoutingTools-silkroute`](https://github.com/gchen19/KiCadRoutingTools-silkroute), a fork of [drandyhaas/KiCadRoutingTools](https://github.com/drandyhaas/KiCadRoutingTools) (MIT). `git submodule update --init references/KiCadRoutingTools`, then `kicad_mcp/.venv/bin/python .github/provision_krt.py` (links deps, copies or builds the rust `grid_router.so`, verifies with a real route); `KICAD_ROUTING_TOOLS_DIR` to co-develop |
+| **KiCadRoutingTools** (submodule, optional) | KRT routing engine, cooperative routing, routability diagnostics | the official [drandyhaas/KiCadRoutingTools](https://github.com/drandyhaas/KiCadRoutingTools) (MIT) at a pinned version, plus a few [patches](packages/silkrein-route/src/silkrein/route/autorouter/krt_patches/README.md). `kicad_mcp/.venv/bin/python .github/provision_krt.py` checks it out, applies the patches, links deps, copies or builds the rust `grid_router.so` and verifies with a real route; `KICAD_ROUTING_TOOLS_DIR` names another checkout |
 | **ngspice** | SPICE simulation (Phase 7a) | headless batch mode |
 | **openEMS** | FDTD field solver (Phase 7c) | optional Python bindings (`CSXCAD`/`openEMS`) |
 | **build123d** | parametric STEP solids | optional `[solids]` extra (OCP wheels are a large download) |
-| **pdftoppm** | PDF→PNG in render/bbox pipelines | from poppler-utils |
+| **poppler** (optional) | reading tables from datasheet PDFs; `pdftoppm` draws the pictures of schematics and boards where it is installed | without it `pypdfium2`, which comes with the packages, draws them |
 
 ---
 
 ## Running the server
 
 ```bash
-silkrein                          # console script (runs silkrein.server.server)
-python -m kicad_mcp.server        # or as a module, from either install
-python -m silkrein.server.server  # the package itself; needs the uv install (see above)
+silkrein                          # console script: with no argument, the MCP server
+silkrein verify board.kicad_pro   # with a tool's name, that tool, from the shell
+python -m silkrein.server.server  # the same as a module, where the packages are installed
+python -m kicad_mcp.server        # the old name; works after `pip install -e kicad_mcp` too
 ```
+
+**From a shell, a script or CI.** Every tool that works on files is also a command: `silkrein tools <word>` finds one, `silkrein help <tool>` shows its flags, and the exit code says whether it is clean. See [`docs/command_line.md`](docs/command_line.md).
 
 **Upgrading from before the rename?** Run your install command again after pulling (`uv sync --all-packages --extra dev`, or `pip install -e .` in `kicad_mcp/`). Until you do, only `kicad-mcp` and `python -m kicad_mcp.server` start the server.
 
 Two things stop working: <!-- legacy-name --> `python -m silkroute.server.server` (use a command above) and `import silkroute.…` (now `import silkrein.…`, so `silkroute.core` is `silkrein.core`). The server now introduces itself to clients as `silkrein`, not `kicad-mcp`, and `server_info` lists the packages as `silkrein-*`.
 
-These still work: the `kicad-mcp` command, `python -m kicad_mcp.server`, `import kicad_mcp`, <!-- legacy-name --> `SILKROUTE_*` settings, and the `silkroute_*` keys in DRC reports (until v1.0).
+These still work: <!-- legacy-name --> `SILKROUTE_*` settings and the `silkroute_*` keys in DRC reports (until v1.0), and, from a checkout, the `kicad-mcp` command, `python -m kicad_mcp.server` and `import kicad_mcp` (until the `kicad_mcp` folder is retired, #638: move to `silkrein`).
 
 Register it with your MCP client (Claude Desktop / Claude Code / etc.) the same
 way as any stdio MCP server, pointing at the `silkrein` command (`kicad-mcp` still works). File-emitting
@@ -665,7 +722,7 @@ Server environment knobs:
 | `KICAD_MCP_OFFLOAD` | Long tool calls run on a bounded worker-thread pool so the event loop stays responsive (default on; `0` = inline). |
 | `KICAD_MCP_MAX_WORKERS` | Size of that worker pool. |
 | `KICAD_MCP_PROTECT_STDOUT` | Serve the stdio transport on a private duplicate of fd 1 and point fd 1 at stderr, so an engine that redirects stdout into its log (openEMS, for the length of a solve), a stray `print()` or a child process cannot swallow or corrupt the protocol (SR-2257; default on, `0` = the SDK's bare `sys.stdout`). |
-| `KICAD_MCP_TOOL_PROFILE` | Register only a named slice of the tool surface: `authoring`, `layout`, `rf`, `antenna`, `analysis`, `sourcing`, `fab`, or a comma-separated union. Unset or `all` = every tool (the default). Profiles are unions of the groups in `evals/tool_groups.json`; `server_info.tool_profile` reports the active one. Sizes and details: `kicad_mcp/docs/mcp_deployment.md` (SR-2584). |
+| `KICAD_MCP_TOOL_PROFILE` | Register only a named slice of the tool surface: `design`, `review`, `authoring`, `layout`, `rf`, `antenna`, `analysis`, `sourcing`, `fab`, or a comma-separated union. Unset or `all` = every tool (the default). Profiles are unions of the groups in `evals/tool_groups.json` (`design` and `review` also list single tools); `server_info.tool_profile` reports the active one. Sizes and details: `kicad_mcp/docs/mcp_deployment.md` (SR-2584). |
 
 Tool failures come back as structured error results rather than raw
 exceptions. A call with an argument the tool does not declare is refused by
@@ -746,7 +803,7 @@ skip cleanly when it isn't. The standing rule: *don't break `solar_charger`.*
   FR 2.2.4 loops forever on locked copper (freerouting#759), which is why
   `krt_then_fr` requires 2.3.0+ and refuses an older jar immediately.
 - Mouser never yields CAD; SnapEDA is retired (unverified stub, not wired into
-  the registry) — use LCSC / DigiKey / Ultra Librarian / KiCad-builtin for
+  the registry) — use CERN / LCSC / DigiKey / Ultra Librarian / KiCad-builtin for
   footprints.
 
 The full list is in [`LIMITATIONS.md`](LIMITATIONS.md) and `CLAUDE.md`.

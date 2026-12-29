@@ -315,7 +315,7 @@ def _gerber_cross_check(cli, measured: Path, work: Path, raster: Raster,
         import gerbonara  # noqa: F401
     except ImportError:
         return {"checked": False,
-                "reason": "gerbonara is not installed (pip install -e './kicad_mcp[gerber]')"}
+                "reason": "gerbonara is not installed (pip install gerbonara)"}
     from silkrein.core.zone_refill import copper_gerbers
 
     gdir = work / "gerbers"

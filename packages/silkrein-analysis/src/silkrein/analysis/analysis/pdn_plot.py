@@ -202,7 +202,7 @@ def _load_from_result(result: dict):
     """The :class:`PDNLoad` a DC result was solved for, read back off it."""
     from silkrein.analysis.analysis.pdn_types import PDNLoad
 
-    rail_v = float(result.get("rail_voltage_v") or 0.0)
+    rail_v = result.get("rail_voltage_v") or None
     budget = float(result.get("budget_drop_v") or 0.0)
     return PDNLoad.from_dict({
         "net": result["net"],
@@ -592,11 +592,13 @@ def plot_dc_pdn(pcb_path: str | Path, result: dict, out_png: str | Path, *,
     budget = result.get("budget_drop_mv")
     sub = (f"{result.get('total_current_a', 0):.3g} A delivered to "
            f"{sum(1 for p in result.get('paths') or [] if p.get('reachable'))} of "
-           f"{len(result.get('paths') or [])} sink(s) · rail {result.get('rail_voltage_v')} V"
+           f"{len(result.get('paths') or [])} sink(s) · rail "
+           f"{result.get('rail_voltage_v') or '?'} V"
            + (f" · budget {budget:.3g} mV" if budget else "")
            + (f" · worst {worst['ref']}.{worst['pad']} {worst['voltage_drop_mv']:.3g} mV"
               if worst else "")
-           + ("" if result.get("all_within_budget") else " · NOT all within budget"))
+           + {True: "", None: " · no verdict"}.get(result.get("all_within_budget"),
+                                                    " · NOT all within budget"))
     fig.suptitle(f"DC IR drop — {result.get('net', '?')}\n{sub}", fontsize=11,
                  color=_INK, x=0.01, ha="left")
     out = Path(out_png)

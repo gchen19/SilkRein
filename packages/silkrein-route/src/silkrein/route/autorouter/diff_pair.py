@@ -33,6 +33,7 @@ from typing import Any, Optional
 from silkrein.core.cli import KiCadCli
 from silkrein.core.run_report import no_report_reason, read_report
 
+from . import krt_impedance
 from ._verify import drc_before_after, ship_routed
 from .routability import KiCadRoutingToolsBackend
 
@@ -140,12 +141,18 @@ def route_diff_pairs(
     ``coupled_pass_layers``), and a warning names any signal track that did
     land on a plane layer.
 
+    **Impedance (#704).** With ``impedance_ohms``, nets whose class the build solved
+    for that target are routed at the build's width and gap; otherwise KRT solves a
+    width with its own model. ``result["impedance_model"]`` says which, and what this
+    repo reads for each layer (:mod:`krt_impedance`).
+
     ``ac_couple_match`` (SR-411 lane 4) length-matches AC-coupled pairs split by
     series DC-blocking caps **end-to-end** across the cap, instead of per-side;
     ``bus`` / ``bus_min_nets`` (SR-411 lane 3) let KRT detect bus groups and pull
     their members along a shared corridor. Both are opt-in and both require a
-    KRT that speaks them — an older checkout is refused by name rather than
-    crashing in argparse.
+    KRT that speaks them — any other checkout is refused by name rather than
+    crashing in argparse. KRT 0.25 dropped its bus mode, so there ``bus`` is
+    refused (#908).
     """
     backend = backend or KiCadRoutingToolsBackend()
     ok, reason = backend.available()
@@ -179,6 +186,9 @@ def route_diff_pairs(
         "bus_min_nets": bus_min_nets,
         "schematic_dir": schematic_dir,
     }
+    geometry, why_not = krt_impedance.build_geometry(     # #704
+        pcb, impedance_ohms, nets, differential=True, width_mm=track_width_mm, gap_mm=gap_mm)
+    krt_impedance.apply_build_geometry(options, geometry)
 
     with tempfile.TemporaryDirectory(prefix="kicad_mcp_diffpair_") as td:
         workdir = Path(td)
@@ -263,6 +273,8 @@ def route_diff_pairs(
                                   "skipped": "followup_single_ended=False"}
 
         _stamp_plane_layers(result, pcb, routed, bool(allow_plane_layer_routing))
+        krt_impedance.stamp_impedance(result, routed, impedance_ohms, nets, geometry=geometry,
+                                      why_not=why_not, stats=br.stats, differential=True)
 
         if verify:
             result.update(drc_before_after(pcb, routed, cli, workdir))

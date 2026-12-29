@@ -6,13 +6,15 @@ outline. A board can be DRC-clean, routed and fabbed and still come back with
 every diode reversed, because nothing in the DRC world knows what "backwards"
 means.
 
-Three failure classes, and keeping them apart is the point — they have
+Four failure classes, and keeping them apart is the point — they have
 different owners:
 
 * ``no_mark_in_footprint`` — the library footprint has no orientation feature
   at all. **The fix is the footprint**, not the placement.
 * ``obscured`` — the mark exists but a neighbour's courtyard covers it, so
   nobody can read it once the board is populated. The fix is the placement.
+* ``mark_at_wrong_end`` — the mark is at the end away from pin 1 or the cathode, so
+  the part is fitted turned by 180 degrees. **The fix is the footprint** (#859).
 * ``silk_over_pad`` — the mark is printed across a solder-mask opening, so the
   fab clips it and it silently vanishes from the finished board. Also a
   placement/footprint fix, but it is invisible on screen, which is what makes
@@ -29,6 +31,9 @@ under a 180° rotation about its own origin cannot communicate its orientation
 So the detector rotates the silk point set by 180° and asks whether it maps
 onto itself. The points that have no rotated counterpart ARE the mark, which
 conveniently also gives us its location for the obscuration checks.
+
+That says there IS a mark, not that it is in the right place. Where it is, and which
+parts that can and cannot be judged on, is :mod:`.orientation_position`.
 
 Validated against the stock KiCad libraries: ``LED_0805``, ``D_SOD-123``,
 ``CP_Elec_5x5.3``, ``LQFP-32`` and ``SOIC-8`` all report a mark; plain
@@ -95,7 +100,7 @@ class PartMarkReport:
     """One part's orientation-mark verdict."""
     ref: str
     footprint: str
-    status: str          # ok | no_mark_in_footprint | obscured | silk_over_pad
+    status: str          # ok | no_mark_in_footprint | mark_at_wrong_end | obscured | silk_over_pad
     detail: str = ""
     mark_bbox_mm: tuple[float, float, float, float] | None = None
     obscured_by: str | None = None
@@ -107,6 +112,13 @@ class OrientationAudit:
     checked: list[str] = field(default_factory=list)
     findings: list[PartMarkReport] = field(default_factory=list)
     skipped_unpolarized: list[str] = field(default_factory=list)
+    #: Where the mark is (#859). Neither a pass nor a finding: ``{ref: why}``.
+    position_unclear: dict[str, str] = field(default_factory=dict)
+    position_not_judged: dict[str, str] = field(default_factory=dict)
+    #: Parts whose pads take them one way round only, so no mark can turn them.
+    fits_one_way: list[str] = field(default_factory=list)
+    #: A polarised capacitor's mark may be at + or -: which pad it is at.
+    capacitor_marks: dict[str, str] = field(default_factory=dict)
 
     @property
     def ok(self) -> bool:
@@ -129,6 +141,10 @@ class OrientationAudit:
                  "obscured_by": f.obscured_by}
                 for f in self.findings
             ],
+            "mark_position_unclear": dict(sorted(self.position_unclear.items())),
+            "mark_position_not_judged": dict(sorted(self.position_not_judged.items())),
+            "fits_one_way": sorted(self.fits_one_way),
+            "capacitor_marks": dict(sorted(self.capacitor_marks.items())),
             "skipped_unpolarized_count": len(self.skipped_unpolarized),
             "skipped_unpolarized": sorted(self.skipped_unpolarized),
         }

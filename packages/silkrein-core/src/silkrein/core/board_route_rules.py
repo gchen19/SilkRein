@@ -93,6 +93,26 @@ def impedance_rules_from_dru(dru_path) -> "list[ImpedanceWidthRule]":
     return out
 
 
+def impedance_rules_for_target(dru_path, z0_ohm: float) -> dict[str, ImpedanceWidthRule]:
+    """``{net: rule}`` of the nets whose width was solved for ``z0_ohm`` (#704).
+
+    The target is in the rule's NAME only (``z50_RF``, ``z49_9_RF``), with every
+    other character than a letter or digit as ``_``, so it is matched by building
+    the name the writer gives this net at this target, not by parsing a number."""
+    try:
+        text = Path(dru_path).read_text()
+    except OSError:
+        return {}
+    named = {m.group("net").replace("\\'", "'").replace("\\\\", "\\"): m.group("name")
+             for m in _DRU_IMPEDANCE_RULE_RE.finditer(text)}
+    out = {}
+    for rule in impedance_rules_from_dru(dru_path):
+        want = re.sub(r"[^A-Za-z0-9]+", "_", f"z{z0_ohm:g}_{rule.net}")
+        if re.fullmatch(re.escape(want) + r"(_\d+)?", named.get(rule.net, "")):
+            out[rule.net] = rule
+    return out
+
+
 # A ``board_keepout_dru_rules`` rule, back-parsed: the area name plus every net
 # the condition excused via ``&& A.NetName != '…'``.
 _DRU_BOARD_KEEPOUT_RE = re.compile(

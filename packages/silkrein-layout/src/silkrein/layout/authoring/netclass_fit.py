@@ -65,6 +65,13 @@ def _fab_ratios(dr) -> dict[str, float]:
     return out
 
 
+def _scaled_fields(name: str) -> tuple[str, ...]:
+    """The fields that scale; a declared pair's own class (#702, ``DiffPair_<P>_<N>``)
+    is a copy of the pair template and scales as it does."""
+    own = "DiffPair" if name.startswith("DiffPair_") else name
+    return _SCALED_FIELDS.get(name) or _SCALED_FIELDS.get(own, ())
+
+
 def scale_classes_to_fab(classes: list[dict], dr, *, source: str = "") -> list[dict]:
     """Scale the template classes in ``classes`` (``.kicad_pro`` dicts) IN PLACE
     to the board's resolved Default ``dr``, never below that Default; one
@@ -73,7 +80,7 @@ def scale_classes_to_fab(classes: list[dict], dr, *, source: str = "") -> list[d
     ratios = _fab_ratios(dr)
     records: list[dict] = []
     for cls in classes:
-        for field in _SCALED_FIELDS.get(str(cls.get("name")), ()):
+        for field in _scaled_fields(str(cls.get("name"))):
             ratio = ratios.get(field, 1.0)
             have = cls.get(field)
             if have is None or ratio >= 1.0 - _EPS:

@@ -15,8 +15,8 @@ and nothing here logs or prints one.
 ``ANTHROPIC_API_KEY`` is not a supplier key and is deliberately not handled:
 it bills per call, so it is passed per process.
 
-    python -m kicad_mcp.credentials set DIGIKEY_CLIENT_SECRET   # hidden prompt
-    python -m kicad_mcp.credentials status                      # sources, no values
+    python -m silkrein.core.credentials set DIGIKEY_CLIENT_SECRET   # hidden prompt
+    python -m silkrein.core.credentials status                      # sources, no values
 """
 from __future__ import annotations
 
@@ -31,6 +31,8 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+
+from silkrein.core.module_command import python_m
 
 __all__ = ["DIR_ENV", "SUPPLIER_KEYS", "credential", "credentials_dir", "missing_reason", "store"]
 
@@ -140,7 +142,7 @@ def missing_reason(*names: str) -> str:
     """What to do about the ``names`` that have no value. Never holds a value."""
     missing = {n: why for n in names for value, why in [_lookup(n)] if not value}
     text = (f"set {' + '.join(missing or names)} env vars, or store each key with "
-            "`python -m kicad_mcp.credentials set <NAME>` (docs/supplier_keys.md)")
+            f"`{python_m('silkrein.core.credentials')} set <NAME>` (docs/supplier_keys.md)")
     problems = [why for why in missing.values() if why]
     return f"{text}; {'; '.join(problems)}" if problems else text
 
@@ -164,7 +166,7 @@ def store(name: str, value: str) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="python -m kicad_mcp.credentials", description="Store supplier API keys.")
+        prog=python_m("silkrein.core.credentials"), description="Store supplier API keys.")
     sub = parser.add_subparsers(dest="command", required=True)
     setter = sub.add_parser("set", help="store one key; prompts without echo, or reads a pipe")
     setter.add_argument("name", choices=SUPPLIER_KEYS)

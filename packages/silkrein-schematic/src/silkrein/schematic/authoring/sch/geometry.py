@@ -141,7 +141,13 @@ def _memo(catalog: SymbolCatalog, slot: str) -> dict:
 
 
 def _unit_body_x_extent(catalog: SymbolCatalog, lib_id: str, unit: int):
-    """``(min_x, max_x)`` of unit ``unit``'s BODY graphics, or ``None``.
+    """``(min_x, max_x)`` of unit ``unit``'s BODY graphics, or ``None``."""
+    bb = unit_body_extent(catalog, lib_id, unit)
+    return None if bb is None else (bb[0], bb[2])
+
+
+def unit_body_extent(catalog: SymbolCatalog, lib_id: str, unit: int):
+    """Library-local bbox of unit ``unit``'s BODY graphics, or ``None``.
 
     Separating multi-unit bodies by pin extent alone is not enough: a unit whose
     pins are one left-edge column has zero pin width, but its body extends well
@@ -150,7 +156,7 @@ def _unit_body_x_extent(catalog: SymbolCatalog, lib_id: str, unit: int):
     graphics common to every unit and so count toward each one's extent.
     """
     from silkrein.parts.authoring.symbol_lib import parse_body_bbox
-    memo = _memo(catalog, "unit_body_x")
+    memo = _memo(catalog, "unit_body")
     key = (lib_id, int(unit))
     if key in memo:
         return memo[key]
@@ -180,7 +186,7 @@ def _unit_body_x_extent(catalog: SymbolCatalog, lib_id: str, unit: int):
         memo[key] = None
         return None
     bb = parse_body_bbox("\n".join(subs))
-    memo[key] = (bb[0], bb[2])
+    memo[key] = bb
     return memo[key]
 
 

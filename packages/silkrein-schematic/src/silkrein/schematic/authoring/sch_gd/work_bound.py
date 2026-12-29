@@ -22,6 +22,13 @@ merges nets, and the build is refused on it as before — now naming the stage.
 ran, its count, limit and whether it was hit. ``build_sch`` / ``build_project`` return
 it as ``work_bound`` and add one warning per hit (:func:`warnings`).
 
+**The one clock (#768).** A budgeted build already depends on the clock
+(``build_deadline``). For the passes over the sheet that is written, the stages in
+:data:`CLOCKED` also stop when that build's deadline has passed (:func:`cut`): each of
+their units is a score of the whole sheet, and on a large sheet they ran for minutes
+after the deadline. With no timed deadline open, and in every frame the search judges,
+:func:`cut` is False and nothing here reads a clock.
+
 ``LIMITS`` is the whole policy. Measured counts and margins are beside each entry; no
 sheet shipped by the repo reaches one (the refine's, older than this module, is the
 one that some do).
@@ -32,6 +39,8 @@ from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+
+from . import build_deadline
 
 #: stage -> (limit, unit). The comment is the largest count of any default build measured
 #: for SR-3114 (the 101 goldens, the three BGA fixtures, held_out, dense_corpus, the
@@ -65,6 +74,18 @@ LIMITS: dict[str, tuple[int, str]] = {
 }
 
 
+#: The stages a build's deadline also ends, on the sheet that is written (#768): the two
+#: whose unit is a score of the whole shipped sheet, nested (a destrike trial runs one
+#: whole promotion). Measured on a 56-part sheet: 257 s and 25 s after a 70 s build.
+CLOCKED = frozenset({"trunk_destrike", "one_global_label"})
+
+
+def cut(name: str) -> bool:
+    """Has the build's deadline ended ``name`` (:data:`CLOCKED`, the written sheet only)?
+    The stage then stops as at its limit; ``build_budget.stopped`` names it."""
+    return name in CLOCKED and build_deadline.overdue(name)
+
+
 @dataclass
 class Ledger:
     """What one pass spent: ``stages[name] = {count, limit, unit, hit}``.
@@ -95,6 +116,8 @@ class _Count:
 
     def take(self) -> bool:
         """Charge one unit. False — and the hit on record — once the limit is spent."""
+        if cut(self.name):                      # #768: the clock, not the count
+            return False
         ok = self.n < self.limit
         if ok:
             self.n += 1
@@ -158,7 +181,7 @@ def spent(name: str) -> bool:
     """Is the open ``name`` stage out of units? Asked only where more are wanted, so a
     True is a hit and goes on record as one."""
     count = (_ACTIVE.get() or {}).get(name)
-    return count is not None and count.n >= count.limit and not count.take()
+    return count is not None and (cut(name) or (count.n >= count.limit and not count.take()))
 
 
 # -- passes and results ------------------------------------------------------

@@ -25,7 +25,7 @@ import re
 
 from silkrein.firmware.firmware.i2c_eeprom import eeprom_entry
 
-__all__ = ["KNOWN", "i2c_address", "power_nets"]
+__all__ = ["KNOWN", "i2c_address", "power_nets", "rail"]
 
 #: ``(pattern, {base, straps, compatible})``. ``straps``: ``[(pin name
 #: pattern, {level: added bits})]``, level one of ``gnd``, ``vdd``, ``sda``,
@@ -67,6 +67,17 @@ def power_nets(netlist: dict) -> frozenset[str]:
                for n in nodes))
 
 
+def rail(net: str | None, power: frozenset[str]) -> tuple[str | None, str]:
+    """``('gnd' | 'vdd', '')`` for a net named like a rail that has a power pin;
+    ``(None, why)`` for one that only has the name; ``(None, '')`` for any other."""
+    text = (net or "").rsplit("/", 1)[-1].upper()
+    lvl = "gnd" if _GND.match(text) else "vdd" if _VDD.match(text) else None
+    if lvl is not None and net not in power:
+        return None, (f"named like a {'ground' if lvl == 'gnd' else 'supply'} "
+                      f"but with no power pin on it")
+    return lvl, ""
+
+
 def _level(net: str | None, sda: str | None, scl: str | None,
            power: frozenset[str]) -> tuple[str | None, str]:
     """``(level, '')``, or ``(None, why)`` for a net that is no strap level."""
@@ -76,12 +87,8 @@ def _level(net: str | None, sda: str | None, scl: str | None,
         return "sda", ""
     if net == scl:
         return "scl", ""
-    leaf = net.rsplit("/", 1)[-1].upper()
-    lvl = "gnd" if _GND.match(leaf) else "vdd" if _VDD.match(leaf) else None
-    if lvl is not None and net not in power:
-        return None, (f"on net {net}, named like a {'ground' if lvl == 'gnd' else 'supply'} "
-                      f"but with no power pin on it")
-    return lvl, "" if lvl else f"on net {net}"
+    lvl, why = rail(net, power)
+    return lvl, "" if lvl else f"on net {net}" + (f", {why}" if why else "")
 
 
 def _bits(code) -> tuple[int, ...]:

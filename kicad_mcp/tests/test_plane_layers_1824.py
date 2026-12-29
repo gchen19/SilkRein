@@ -341,7 +341,7 @@ def krt_cmd(monkeypatch):
     monkeypatch.setattr(krt, "script", lambda name: Path("/krt") / name)
     monkeypatch.setattr(krt, "_script_speaks", lambda script, token: True)
 
-    def fake_run(cmd, timeout_s, pcb_out, env_extra=None):
+    def fake_run(cmd, timeout_s, pcb_out, rules_from=None, env_extra=None):
         cmds.append([str(c) for c in cmd])
         krt.pth_layers_normalized = 0
         return KrtRun(returncode=0, stdout="", stderr="", seconds=0.0)

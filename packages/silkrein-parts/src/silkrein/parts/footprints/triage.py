@@ -52,6 +52,12 @@ Three layers, all offline-testable:
    ``output_current >= 300 mA`` without a stated load still means that a dropout
    ``@ 10mA`` is not enough.
 
+   An amplifier's ``closed_loop_gain`` (V/V, no unit; -1 for an inverting stage) is held to
+   its ``min_stable_gain``, which only a datasheet gives (:mod:`.triage_stability`). For an
+   ``mlcc`` the supply, the input or the output voltage is the one across it, and a class-II
+   part's ``capacitance`` is ``marginal`` until its record says what is left there
+   (:mod:`.triage_bias`, #713).
+
    A supply range that is given at 25 °C alone holds where the part operates (#723).
 
    A constraint on ``switch_current_limit`` may say ``"senses": "peak"`` or ``"valley"``, as
@@ -90,7 +96,8 @@ Three layers, all offline-testable:
    name → canonical field + parser), not code per class. The attribute names
    mirror DigiKey Product Search V4 ``ParameterText`` strings as parsed by
    ``digikey._parse_part_listings`` (the ``opamp``/``adc`` names were captured
-   from live V4 payloads on 2026-07-11). Adding a class is a data addition to
+   from live V4 payloads on 2026-07-11, which are not in this repository). Adding a
+   class is a data addition to
    ``CLASS_ATTRIBUTE_MAPS`` (:mod:`.triage_classes`, which says which names are
    unverified), and each field gets its better direction in
    :mod:`.triage_directions`. With datasheet tables, every quantity a table states

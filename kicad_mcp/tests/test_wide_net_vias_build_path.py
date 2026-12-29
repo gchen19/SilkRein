@@ -52,7 +52,8 @@ def _sw_via_xy(pcb_path: Path) -> list:
 def _build(tmp_path, *, wide_net_vias):
     res = build_project(_spec(), tmp_path / "p", project_name="tps61235",
                         place_board=True, layout_recipes=["tps61235"],
-                        extra_lib_symbols=LIB_SYMBOLS, wide_net_vias=wide_net_vias)
+                        extra_lib_symbols=LIB_SYMBOLS, wide_net_vias=wide_net_vias,
+                        sheet_layout="search")   # #366: the spec's net names
     return Path(res["files"]["pcb"])
 
 

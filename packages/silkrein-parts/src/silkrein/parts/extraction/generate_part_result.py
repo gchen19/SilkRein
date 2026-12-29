@@ -218,6 +218,9 @@ class GeneratePartResult:
     # BankingReport.to_dict() payload — ordered ``banks`` with per-bank side
     # assignments, ``port_groups``, ``other_pins`` (rule misses), ``counts``.
     banks: Optional[dict] = None
+    # number -> the datasheet's name, for the pins drawn under another one: an
+    # op-amp's IN1- is drawn as "-" (SymbolBuildResult.pin_renames).
+    pin_renames: dict[str, str] = field(default_factory=dict)
     # Structured manufacturability/fidelity verdict for the emitted footprint
     # (issue SR-86). Aggregates the graphics-aware validator (pad overlaps,
     # missing courtyard, silk-over-pad, missing copper) and kicad-cli DRC
@@ -266,6 +269,7 @@ class GeneratePartResult:
             "error": self.error,
             "fidelity": self.fidelity,
             "banks": self.banks,
+            "pin_renames": dict(self.pin_renames),
             "compliance": self.compliance,
             "land_pattern": self.land_pattern,
             "verification": self.verification,

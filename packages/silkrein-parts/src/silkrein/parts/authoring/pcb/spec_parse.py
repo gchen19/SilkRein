@@ -12,6 +12,11 @@ from silkrein.core.authoring.isolation import (
     parse_barrier_rating,
     parse_isolation,
 )
+from silkrein.core.authoring.net_constraints import (
+    board_with_net_targets,
+    check_net_constraints,
+    parse_net_constraints,
+)
 from silkrein.core.authoring.pcb.spec_model import (
     CRITICALITY_ENUM,
     DENSITY_ENUM,
@@ -271,6 +276,8 @@ def parse_spec(obj: dict, *, strict: bool = True,
             f"REVIEW_STRICTNESS_ENUM (accepted: {sorted(REVIEW_STRICTNESS_ENUM)})"
         )
 
+    check_net_constraints(nets)                                        # #702
+
     # Phase 14a: board-level config. Absent ⇒ None (byte-identical emission).
     # ``parse_board_spec`` validates structure AND hard fab violations, so a
     # sub-minimum trace fails here rather than at fab time.
@@ -278,7 +285,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
     board = None
     if board_raw is not None:
         from silkrein.core.authoring.board_spec import parse_board_spec
-        board = parse_board_spec(board_raw)
+        board = parse_board_spec(board_with_net_targets(board_raw, nets))   # #702
 
     # SR-337: board-level placement intent. Absent ⇒ None (byte-identical). Every
     # ref named in ``edge_connectors`` / ``keep_together`` must be a real part —
@@ -522,6 +529,7 @@ def _parse_net_entry(
         current_a=current_a,
         pwr_flag=pwr_flag_final,
         isolation_domain=net_iso_val,
+        **parse_net_constraints(n, i),                                 # #702
     ))
 
 
@@ -572,6 +580,15 @@ def _parse_net_endpoints(
     return driver_str, consumers_list
 
 
+def _two_nets_reason(ref: str, pad: str) -> str:
+    """What is wrong when ``(ref, pad)`` is on two nets, and what to do about it."""
+    if pad:
+        return ("One physical pad carries exactly one net; wiring both would short them. "
+                "Pick one.")
+    return (f"These pins of {ref} have no number, so nothing says which one is on which net. "
+            "Give the pins of its symbol numbers and name them here.")
+
+
 def _parse_net_nodes(
     *,
     n,
@@ -598,9 +615,8 @@ def _parse_net_nodes(
         if owner != n["name"] and not allow_pad_conflicts:
             msg = (
                 f"nets[{i}].nodes[{j}]: pad {ref}.{pad} is declared on "
-                f"two different nets — {owner!r} and {n['name']!r}. One "
-                f"physical pad carries exactly one net; wiring both "
-                f"would short them. Pick one."
+                f"two different nets — {owner!r} and {n['name']!r}. "
+                f"{_two_nets_reason(ref, pad)}"
             )
             raise ValueError(msg)
         nodes.append((ref, pad))

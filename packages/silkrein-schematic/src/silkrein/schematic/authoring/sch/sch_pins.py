@@ -34,6 +34,10 @@ The ``draw`` block poses a part RELATIVE to another part or the sheet edge;
 the lock holds the poses of the previous build in the placer frame. A pin is
 an absolute pose in the emitted frame, and it outranks both: a lock entry for a
 pinned part is dropped, the others are carried into the pins' frame.
+
+A multi-unit part is pinned per unit (#716, ``unit_pins``): each entry of the
+per-unit form is its own pin, named ``<ref>#u<unit>``. An entry without a ``sch_*``
+key leaves its unit to the engine.
 """
 from __future__ import annotations
 
@@ -42,6 +46,15 @@ from collections import Counter
 from dataclasses import dataclass, replace
 
 from silkrein.core.sch_build_error import SchematicBuildError
+
+from .unit_pins import (
+    drawn_as_one,
+    emitted_poses,
+    pin_names,
+    unit_box,
+    unit_refs,
+    with_unit_nodes,
+)
 
 __all__ = ["Pin", "check_emitted", "enforce", "pins_of", "report", "validate"]
 
@@ -61,37 +74,17 @@ class Pin:
 
 
 def pins_of(circuit) -> dict[str, Pin]:
-    """``{ref: Pin}`` for every part carrying a ``sch_*`` key. A multi-unit ref
-    is one pin (its units are drawn on one anchor)."""
+    """``{name: Pin}`` for every part carrying a ``sch_*`` key: the ref, or
+    ``<ref>#u<unit>`` for an entry of a multi-unit part placed per unit."""
     out: dict[str, Pin] = {}
-    for p in circuit.parts:
+    for name, p in pin_names(circuit):
         at = getattr(p, "sch_at_mm", None)
         keyed = getattr(p, "sch_rotation_keyed", False)
-        if (at is None and not keyed) or p.ref in out:
+        if (at is None and not keyed) or name in out:
             continue
-        out[p.ref] = Pin(p.ref, None if at is None else (float(at[0]), float(at[1])),
-                         float(p.sch_rotation_deg) % 360.0 if keyed else None)
+        out[name] = Pin(name, None if at is None else (float(at[0]), float(at[1])),
+                        float(p.sch_rotation_deg) % 360.0 if keyed else None)
     return out
-
-
-def check_units(circuit) -> None:
-    """``pose_invalid`` for a ``sch_*`` pose on a multi-unit part. Its units are
-    drawn as separate symbols (or coincident, for a supply unit), and a pin per
-    unit is not supported yet: one copied ``sch_at_mm`` stacked every gate on one
-    point and shorted their nets (afe4ch's MCP6004, measured)."""
-    count: dict[str, int] = {}
-    for p in circuit.parts:
-        count[p.ref] = count.get(p.ref, 0) + 1
-    bad = sorted({p.ref for p in circuit.parts if count[p.ref] > 1 and (
-        getattr(p, "sch_at_mm", None) is not None or getattr(p, "sch_rotation_keyed", False))})
-    if bad:
-        raise SchematicBuildError(
-            "pose_invalid",
-            f"sch_at_mm / sch_rotation_deg on multi-unit part(s) {', '.join(bad)}: "
-            f"pinning a multi-unit part is not supported yet",
-            parts=bad, detail={"key": "sch_at_mm"},
-            hint="drop the sch_* keys from the multi-unit part and let the engine place "
-                 "its units")
 
 
 def _on_grid(v: float) -> bool:
@@ -127,13 +120,15 @@ def validate(pins: dict[str, Pin], parts: dict, catalog, *, sheet: str | None = 
     included); ``pose_off_sheet`` when a pinned body is not on any sheet the
     serializer can draw (negative, or past A0). Read with the pipeline's own
     catalog, so a symbol's real body is what is measured."""
-    boxes = {}
+    boxes, poses = {}, {}
     for ref, pin in sorted(pins.items()):
         part = parts.get(ref)
         if pin.at is None or part is None:
             continue
         rot = pin.rot if pin.rot is not None else float(part.rotation_deg)
-        boxes[ref] = _bbox(part, pin.at, rot, catalog)
+        boxes[ref] = (unit_box(part, pin.at, rot, catalog)
+                      or _bbox(part, pin.at, rot, catalog))
+        poses[ref] = (pin.at, rot % 360.0)
     off = sorted(r for r, (x0, y0, x1, y1) in boxes.items()
                  if x0 < 0 or y0 < 0 or x1 > _A0[0] or y1 > _A0[1])
     if off:
@@ -149,8 +144,9 @@ def validate(pins: dict[str, Pin], parts: dict, catalog, *, sheet: str | None = 
         ax0, ay0, ax1, ay1 = boxes[a]
         for b in refs[i + 1:]:
             bx0, by0, bx1, by1 = boxes[b]
-            if (ax0 < bx1 and bx0 < ax1 and ay0 < by1 and by0 < ay1) \
-                    or pins[a].at == pins[b].at:
+            if ((ax0 < bx1 and bx0 < ax1 and ay0 < by1 and by0 < ay1)
+                    or pins[a].at == pins[b].at) and not drawn_as_one(
+                        parts[a], parts[b], poses[a], poses[b], catalog):
                 raise SchematicBuildError(
                     "pose_conflict",
                     f"pinned symbols {a} and {b} overlap",
@@ -224,12 +220,12 @@ def enforce(res, circuit, pins: dict[str, Pin], lock_pins: dict, held_frame):
     return now, t, moved
 
 
-def check_emitted(out_path, pins: dict[str, Pin], *, sheet: str | None = None) -> dict:
+def check_emitted(out_path, pins: dict[str, Pin], *, sheet: str | None = None,
+                  multi=frozenset()) -> dict:
     """Read every pin back off the written ``.kicad_sch``. ``pose_unroutable``
     when one is not exactly there (the re-pose could not move it). Returns
-    ``{ref: {"at": [x, y], "rot": r}}`` as emitted."""
-    from ..lockfile import extract_part_positions
-    have = extract_part_positions(out_path)
+    ``{ref: {"at": [x, y], "rot": r}}`` as emitted. ``multi``: the refs placed per unit."""
+    have = emitted_poses(out_path, multi)
     got, missed = {}, []
     for ref, pin in sorted(pins.items()):
         pose = have.get(ref)
@@ -276,10 +272,10 @@ class Session:
     def __init__(self, circuit, *, sheet: str | None = None):
         self.pins = pins_of(circuit)
         self.sheet = sheet
+        self._multi = unit_refs(circuit)
         self._state: dict[int, tuple] = {}
         self._frames: dict[int, tuple[float, float]] = {}   # id(geometry) -> frame
         if self.pins:
-            check_units(circuit)
             check_grid(self.pins)
 
     def __bool__(self) -> bool:
@@ -297,6 +293,13 @@ class Session:
         if any(p.at is not None for p in self.pins.values()):
             self._frames[id(r.geometry)] = t      # rotation-only pins fix no frame
         return lock_yielded, now, mirrors
+
+    def repose_circuit(self, r, circuit):
+        """The circuit the re-pose of build ``r`` reads its nets from: ``circuit``, or
+        its per-unit form when a unit is pinned (``unit_pins.with_unit_nodes``)."""
+        if not any(name.rpartition("#u")[0] in self._multi for name in self.pins):
+            return circuit
+        return with_unit_nodes(circuit, r.catalog)
 
     def split_moved(self, r, moved: list[str]) -> list[str]:
         """``moved`` without the sch-pinned refs (they are not lock-preserved);
@@ -325,7 +328,7 @@ class Session:
         if st is None:
             return None
         from ..sch_gd.layer2_templates.pin_yield import withdrawn
-        got = check_emitted(out_path, self.pins, sheet=self.sheet)
+        got = check_emitted(out_path, self.pins, sheet=self.sheet, multi=self._multi)
         block = report(self.pins, got, st[1], st[2], st[0])
         if not any(p.at is not None for p in self.pins.values()):
             block["frame"] = None

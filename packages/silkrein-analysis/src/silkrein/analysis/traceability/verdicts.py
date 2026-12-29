@@ -26,9 +26,18 @@ RAN_ONLY_OK: dict[str, str] = {
     "autoroute": "drc_clean",
     "cooperative_route": "drc_clean",
     "route_with_intent": "drc_clean",
+    "explain_route": "clean",
+    "patch_route": "clean",
     "route_through_waypoints": "drc_clean",
-    "design_review": "verdict with pass_when",
+    # eq "pass" fails a review that relied on waivers: accepting one is said out loud
+    "design_review": ('verdict with pass_when ("pass"; a review that relied on waivers '
+                      'reads "pass_with_waivers")'),
     "check_pinmux": "verdict with pass_when",
+    "check_antenna_proximity": "verdict with pass_when",
+    "antenna_cross_check": "cross_check.agree",
+    "openems_frame_antenna": "all_bands_covered",   # ok of a preview: nothing solved
+    "frame_antenna_states": "all_bands_covered",
+    "synthesize_dual_band_antenna": "met",      # a quick solve on both bands
     "synthesize_design": "mask_check.ok",       # ok without a build: nothing simulated
     **dict.fromkeys(("find_parts", "find_parts_all", "find_parts_mouser",
                      "lookup_parts_mouser", "find_wireless_module", "find_antennas"),
@@ -40,7 +49,8 @@ RAN_ONLY_OK: dict[str, str] = {
 #: could not be judged, shows that a true ``ok`` beside it means only "it ran".
 VERDICT_FIELDS = (
     "selection_ok", "within_target", "within_budget", "all_within_budget",
-    "within_tolerance", "all_within_tolerance", "all_matched", "all_continuous", "eye_open",
+    "within_tolerance", "all_within_tolerance", "all_matched", "all_continuous",
+    "no_crossings", "all_bands_covered", "eye_open",
     "legal", "passed", "pass", "meets_spec", "meets_bar", "drc_clean", "clean", "fits",
     "feasible", "converged",
 )

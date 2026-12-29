@@ -62,12 +62,18 @@ from typing import Any
 from silkrein.core.arc_geometry import arc_circle
 from silkrein.core.cli import KiCadCli
 
+from ..router_settings import running
 from .orchestrator import (
     _has_copper_pour,
     keep_route_artifacts,
 )
 from .routability import KiCadRoutingToolsBackend
-from .route_verdict import graded_result, is_routing_error
+from .route_verdict import (
+    STOPPED_WITH_BOARD,
+    graded_result,
+    is_routing_error,
+    stopped_with_board,
+)
 
 ENGINES = ("freerouting", "krt", "krt_guarded", "krt_then_fr", "best")
 #: What ``best`` runs unless told otherwise. ``krt_then_fr`` joined in SR-1527,
@@ -159,7 +165,12 @@ KRT_FALLBACK_MIN_S = 60.0
 #: rest. On bga216 (``timeout_s=900``, main pass 11-36 s) that keeps 60-108 s
 #: back instead of 270 s; a main pass over 0.1 x ``timeout_s`` keeps it all.
 KRT_FALLBACK_MAIN_PASS_MULT = 3.0
-KRT_FALLBACK_ENV = {"KICAD_NET_RESCUE": "0", "KICAD_TERMINAL_ESCALATION": "0"}
+#: #980 — KRT 0.25.1's plan of the nets together is off here as well. It comes before
+#: the main pass and can take minutes (~230 s on rp2040_min). Our KRT stops it at the
+#: time limit, but this run only has to bring a board back: without the plan that takes
+#: 5-10 s on that board.
+KRT_FALLBACK_ENV = {"KICAD_NET_RESCUE": "0", "KICAD_TERMINAL_ESCALATION": "0",
+                    "KICAD_PLAN_TOGETHER": "0"}
 
 #: Lower is better. ``unconnected`` first (an open net is a board that does
 #: not work), then DRC errors (a board the fab rejects), then vias, then
@@ -282,9 +293,11 @@ def plane_veto(result: dict) -> bool:
 def selection_key(key: M5Key, result: dict) -> FabKey:
     """:func:`fab_key` with the veto widened to a plane cut (SR-3323): a board
     that splits a plane is not fab-ready either, so it loses to any arm with
-    neither DRC errors nor plane cuts, and vetoed arms still compete on M5."""
+    neither DRC errors nor plane cuts, and vetoed arms still compete on M5.
+    So does a board the isolation check would not pass."""
     fk = fab_key(key)
-    return (fk[0] or plane_veto(result), *fk[1:])
+    refused = result.get("stage") in STOPPED_WITH_BOARD
+    return (fk[0] or plane_veto(result) or refused, *fk[1:])
 
 
 def select_best(results: dict[str, dict]) -> tuple[str | None, dict[str, Any]]:
@@ -388,7 +401,7 @@ def route_krt(
     :data:`KRT_FALLBACK_SHARE` (none below :data:`KRT_FALLBACK_MIN_S`). If it
     is killed after KRT wrote the board, that board comes back (``partial``).
     If it is killed before any write, a second run with
-    :data:`KRT_FALLBACK_ENV` (rescue + terminal escalation off, on top of the
+    :data:`KRT_FALLBACK_ENV` (rescue, terminal escalation and plan off, on top of the
     caller's ``krt_env``) gets the reserve, and ITS board comes back. Either way
     the board is graded by KiCad's DRC like any other, so ``unconnected_after``
     is honest, and the result carries ``timed_out`` / ``partial`` / ``timeout_fallback`` /
@@ -443,11 +456,11 @@ def route_krt(
     if reserve and not br.ok and primary_stats.get("timed_out"):
         fallback = {
             "why": (f"the full-effort run was cut at {primary_s}s with no board written "
-                    f"({br.reason}); re-run with KRT's rescue and terminal escalation "
+                    f"({br.reason}); re-run with KRT's rescue, terminal escalation and plan "
                     f"off for the {round(reserve, 1)}s reserve, stopped and written "
                     f"the moment its main pass ends"),
             "primary_budget_s": primary_s, "budget_s": round(reserve, 1),
-            # #632: the caller's own KRT knobs stay on, bar the two this run is about
+            # #632: the caller's own KRT knobs stay on, bar the three this run is about
             "env": {**(opts.get("krt_env") or {}), **KRT_FALLBACK_ENV},
             "primary_progress": primary_stats.get("krt_progress"),
         }
@@ -604,7 +617,8 @@ def route_krt_then_fr(
                       timeout_s=timeout_s, verify=verify, cli=cli)
         if not k.get("ok"):
             return {"ok": False, "engine": "krt_then_fr", "stage": "krt",
-                    "reason": k.get("reason"), "krt": k}
+                    "reason": k.get("reason"), "timed_out": bool(k.get("timed_out")),
+                    "budget": {"timeout_s": timeout_s}, "krt": k}
         if verify and k.get("unconnected_after") == 0:
             # nothing left for FR: the KRT board IS the result
             shutil.copy(krt_out, out_pcb)
@@ -637,10 +651,10 @@ def route_krt_then_fr(
             "krt": {k2: k.get(k2) for k2 in ("backend_version", "escalation", "design_rules",
                                               "sub_rule_rescued", "route_secs")},
             "krt_locked": lock_summary,
+            "budget": {**(fr.get("budget") or {}), "timeout_s": timeout_s},
         })
         if not fr.get("ok"):
-            result["stage"] = "fr_around_locked_krt"
-            return result
+            return _fr_stopped(result, out_pcb, krt_locks)
         result["stage"] = "fr_finished_around_locked_krt"
         if Path(out_pcb).exists():           # SR-2106: the input's lock state ships
             lock_summary["released"] = unlock_copper(Path(out_pcb), krt_locks)
@@ -661,6 +675,16 @@ def route_krt_then_fr(
             _warn_plane_tracks(result)
         result["pcb_out"] = str(out_pcb)
         return result
+
+
+def _fr_stopped(result: dict, out_pcb: Path, krt_locks) -> dict:
+    """``result`` of a Freerouting finish that failed. A refusal keeps its own stage, and its
+    board loses the locks we put on it."""
+    from .residual_route import unlock_copper
+    if stopped_with_board(result, out_pcb):
+        result["krt_locked"]["released"] = unlock_copper(out_pcb, krt_locks)
+        return result
+    return {**result, "stage": "fr_around_locked_krt"}
 
 
 def _reserve_follows_main_pass(timeout_s: float, reserve: float) -> dict:
@@ -751,7 +775,8 @@ def route_with_engine(pcb: Path | str, engine: str, *, out_pcb: Path | str,
     from .krt_edge import krt_edge_options
     from .pair_notice import stamp_uncoupled_pairs
     krt_options, edge = krt_edge_options(pcb, krt_options, board_edge_clearance_mm)
-    res = _route_with_engine(pcb, engine, out_pcb=out_pcb, krt_options=krt_options, **kw)
+    with running(engine):                        # #143: names the run in the settings log
+        res = _route_with_engine(pcb, engine, out_pcb=out_pcb, krt_options=krt_options, **kw)
     if isinstance(res, dict):
         res.setdefault("krt_edge_clearance", edge)
     return stamp_uncoupled_pairs(res, pcb)                   # #687, every engine
@@ -872,7 +897,8 @@ def _route_arm(pcb: Path, arm: str, results: dict[str, dict], *, out_pcb: Path,
     from .hybrid import HYBRIDS, reusable, route_hybrid
     first = results.get(HYBRIDS[arm][0]) if arm in HYBRIDS else None
     if not confirm_pour and reusable(first):
-        return route_hybrid(pcb, arm, out_pcb=out_pcb, verify=True, first_result=first, **kw)
+        with running(arm):
+            return route_hybrid(pcb, arm, out_pcb=out_pcb, verify=True, first_result=first, **kw)
     return route_with_engine(pcb, arm, out_pcb=out_pcb, verify=True,
                              confirm_pour=confirm_pour, **kw)
 
@@ -937,6 +963,7 @@ def _route_best(
         if winner is None:
             return {"ok": False, "engine": "best", "engine_chosen": None,
                     "engines": census, "arm_budgets": budgets, "pcb_in": str(pcb),
+                    "timed_out": any(b.get("timed_out") for b in budgets.values()),
                     "reason": "no engine produced a graded board: "
                               + "; ".join(f"{k}: {v.get('reason')}" for k, v in census.items())}
         chosen = results[winner]

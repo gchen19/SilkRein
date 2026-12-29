@@ -44,6 +44,7 @@ def _spec(name: str = "rc_filter_masked") -> dict:
 
 
 def _build(spec, out, **kw) -> dict:
+    kw.setdefault("sheet_layout", "search")      # #366: the cache of the search engine
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return build_project(copy.deepcopy(spec), out_dir=out, project_name="t", **kw)
@@ -225,15 +226,21 @@ def test_a_board_only_change_keeps_the_sheet_and_rebuilds_the_board(tmp_path, ch
 
 def test_nothing_in_the_schematic_package_reads_the_keys_left_out():
     """``board`` and the board pose are the keys left out of the hash. If a read of one
-    appears in this package, take it off ``sheet_reuse``'s lists."""
+    appears in this package, take it off ``sheet_reuse``'s lists.
+
+    One reader is no part of that hash: the rule layout labels the nets the ``board`` block
+    names, and ``rule_sheet_stage`` puts those names in the key of the sheets it draws
+    (#366; ``test_a_board_block_that_names_a_net_redraws_a_rule_drawn_sheet`` holds it).
+    ``<name>.kicad_mcp.board.json`` is the build's record, not the spec's block."""
     root = Path(sheet_reuse.__file__).resolve().parents[2]      # silkrein/schematic
     pattern = re.compile(
-        r"""\.board\b|\[["']board["']\]|\.get\(["']board["']|pcb_at_mm|pcb_rotation_deg""")
-    hits = [f"{p.relative_to(root)}:{n}" for p in product_files().values()  # SR-3087
+        r"""\.board\b(?!\.json)|\[["']board["']\]|\.get\(["']board["']|pcb_at_mm|pcb_rotation_deg""")
+    hits = [(str(p.relative_to(root)), line.strip()) for p in product_files().values()  # SR-3087
             if root in p.parents and p.name != "sheet_reuse.py"
-            for n, line in enumerate(p.read_text().splitlines(), 1)
+            for line in p.read_text().splitlines()
             if pattern.search(line) and not line.lstrip().startswith("#")]
-    assert hits == []
+    assert hits == [("authoring/rule_layout/board_names.py",
+                     'said = set(_texts(spec.get("board") or {}))')]
     assert sheet_reuse.SPEC_KEYS_NOT_READ == ("board",)
     assert sheet_reuse.PART_KEYS_NOT_READ == ("pcb_at_mm", "pcb_rotation_deg")
 
@@ -383,10 +390,11 @@ def test_the_mcp_tool_reports_the_verdict_and_takes_the_override(tmp_path):
     out = str(tmp_path / "tool")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        hows = [authoring.build_project(case["spec"], out, **case["kwargs"],
+        kw = {**case["kwargs"], "sheet_layout": "search"}               # #366, as in _build
+        hows = [authoring.build_project(case["spec"], out, **kw,
                                         preserve_edits=False)["schematic_reuse"]["how"]
                 for _ in range(2)]
-        forced = authoring.build_project(case["spec"], out, **case["kwargs"],
+        forced = authoring.build_project(case["spec"], out, **kw,
                                          preserve_edits=False, reuse_schematic="search")
     assert hows == ["searched", "kept"]
     assert forced["schematic_reuse"]["how"] == "searched" and forced["pipeline_runs"] >= 1

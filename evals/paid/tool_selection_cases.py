@@ -9,7 +9,7 @@ finish the job (that is the scenario panel's question).
 Rules for a case, checked offline by ``kicad_mcp/tests/test_paid_evals_3143.py``:
 
 * the prompt never names a tool;
-* every accepted tool is in a group its profile serves;
+* every accepted tool is served by its profile (its groups and its single ``tools``);
 * ``accept`` lists every tool a careful engineer would call first, and no
   tool that only looks related. A case with one obvious tool and three
   plausible ones is a description problem worth seeing, so keep it narrow.
@@ -42,6 +42,28 @@ AMP = (
 )
 
 CASES: list[dict] = [
+    # --- design -----------------------------------------------------------
+    {"id": "des_first_board", "profile": "design",
+     "prompt": "Make me a board from this circuit: " + BLINKY + ". Put the KiCad files "
+               "in /work/blinky/out and call the project blinky.",
+     "accept": ["build_project"], "confusable": ["build_pcb", "verify"]},
+    {"id": "des_build_progress", "profile": "design",
+     "prompt": "You started drawing the project in /work/amp/out ten minutes ago. How far "
+               "is it?",
+     "accept": ["build_status"], "confusable": ["build_project", "design_review"]},
+    {"id": "des_order_files", "profile": "design",
+     "prompt": "The board /work/amp/amp.kicad_pro is done and checked. Give me the files "
+               "to order it from JLCPCB, in /work/amp/fab.",
+     "accept": ["export_fab_package"], "confusable": ["verify", "design_review"]},
+    # --- review -----------------------------------------------------------
+    {"id": "rev_whole_board", "profile": "review",
+     "prompt": "Review the board in /work/amp before we send it to fabrication. What is "
+               "wrong with it?",
+     "accept": ["design_review"], "confusable": ["verify", "check_placement"]},
+    {"id": "rev_row_unlock", "profile": "review",
+     "prompt": "Before I order /work/amp/amp.kicad_pro: which checks can you run from the "
+               "files alone, and which ones need a number from me?",
+     "accept": ["design_review"], "confusable": ["verify", "check_derating_tool"]},
     # --- authoring --------------------------------------------------------
     {"id": "auth_build_bundle", "profile": "authoring",
      "prompt": "Here is my circuit spec: " + BLINKY + ". Turn it into a full "
@@ -216,6 +238,11 @@ CASES: list[dict] = [
                "network parts that match it to 50 ohm from 2.40 to 2.48 GHz.",
      "accept": ["tune_antenna_match"],
      "confusable": ["synthesize_matching_network", "find_match_network"]},
+    {"id": "ant_match_parts_in_stock", "profile": "antenna",
+     "prompt": "For the antenna measured in /work/ble/ant.s1p at 2.40 to 2.48 GHz, which "
+               "matching parts can I order today, what do they cost, and how much worse are "
+               "they than ideal? I also have some LQG15HS3N0S02D here.",
+     "accept": ["compare_antenna_match"], "confusable": ["tune_antenna_match"]},
     {"id": "ant_dipole_on_flex", "profile": "antenna",
      "prompt": "Design a 2.45 GHz dipole on a polyimide flex that sticks to the inside of "
                "a 1.5 mm ABS wall, and write it to /work/flex/ant.kicad_pcb.",
@@ -289,7 +316,7 @@ CASES: list[dict] = [
     {"id": "src_qfn", "profile": "sourcing",
      "prompt": "Make me a footprint for a 4x4 mm 24-pin QFN with 0.5 mm pitch and a "
                "2.6 mm exposed pad.",
-     "accept": ["generate_footprint_qfn"], "confusable": ["generate_part"]},
+     "accept": ["generate_footprint_qfn", "generate_footprint"], "confusable": ["generate_part"]},
     {"id": "src_full_part", "profile": "sourcing",
      "prompt": "Create a complete KiCad part, symbol and footprint, for the TPS62840 "
                "from its datasheet.",

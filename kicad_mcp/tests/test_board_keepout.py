@@ -198,4 +198,6 @@ def test_build_project_writes_the_dru_and_surfaces_the_areas(tmp_path: Path):
     assert dru, "no .kicad_dru written for a keep-out-only board"
     text = Path(dru).read_text()
     assert "A.insideArea('ANTENNA')" in text
-    assert "A.NetName != 'RF_ANT'" in text
+    # the board has the name of the sheet, where the net is drawn with a label
+    assert "A.NetName != '/RF_ANT'" in text
+    assert '"/RF_ANT"' in Path(res["files"]["pcb"]).read_text()

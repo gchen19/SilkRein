@@ -179,7 +179,8 @@ def test_mfb_second_feedback_helper():
 @pytest.fixture(scope="module")
 def built(tmp_path_factory):
     def build(name: str) -> dict:
-        return ff.build_fixture_board(ff.load_fixture(name), tmp_path_factory.mktemp(name))
+        return ff.build_fixture_board(ff.load_fixture(name), tmp_path_factory.mktemp(name),
+                                      sheet_layout="search")   # the motifs are the search's
     return LazyCases(("sk_lp_10k", "sk_hp_10k", "mfb_lp_10k", "mfb_bp_10k"), build)
 
 

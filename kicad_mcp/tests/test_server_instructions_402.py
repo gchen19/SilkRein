@@ -46,6 +46,17 @@ def test_they_say_the_loop_and_what_to_do_with_a_remaining_defect():
     assert "not a pass" in sent
 
 
+def test_a_review_is_the_first_thing_they_say():
+    """The review call leads, wherever it is served, before the order of work."""
+    for profile in [None, *PROFILES]:
+        served = _registered() if profile is None else tp.tools_of((profile,), MAP)[1]
+        first = ins._TOOL.search(ins.render(served))
+        if "design_review" in served:
+            assert first.group(1) == "design_review", profile
+        else:
+            assert "To review" not in ins.render(served), profile
+
+
 @pytest.mark.parametrize("profiles", [
     c for n in (1, 2) for c in combinations(PROFILES, n)], ids="+".join)
 def test_a_profile_is_told_only_about_tools_it_serves(profiles):

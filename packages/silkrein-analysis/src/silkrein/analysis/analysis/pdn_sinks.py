@@ -487,7 +487,7 @@ def _worst_case_candidates(
 
 def _probe_resistances(
     pcb_path, net: str, source: tuple[str, str],
-    candidates: list[tuple[str, str]], rail_voltage_v: float, kwargs: dict,
+    candidates: list[tuple[str, str]], rail_voltage_v: float | None, kwargs: dict,
 ) -> dict[tuple[str, str], float]:
     """source→pad resistance for every candidate, from the analyzer itself.
 
@@ -496,13 +496,13 @@ def _probe_resistances(
     ``resistance_mohm`` rather than a geometric proxy for it.
     """
     from .pdn import analyze_pdn
+    from .pdn_types import PDNLoad, PDNSink
+    # Built, not parsed: a caller's load may not draw 0 A (#845), a probe does.
     rep = analyze_pdn(
         pcb_path,
-        {"net": net,
-         "source": {"ref": source[0], "pad": source[1]},
-         "sinks": [{"ref": r, "pad": p, "current_a": 0.0}
-                   for r, p in candidates],
-         "rail_voltage_v": rail_voltage_v},
+        PDNLoad(net=net, source_ref=source[0], source_pad=source[1],
+                sinks=[PDNSink(r, p, 0.0) for r, p in candidates],
+                rail_voltage_v=rail_voltage_v),
         **kwargs,
     )
     if not rep.get("ok"):
@@ -513,7 +513,7 @@ def _probe_resistances(
 
 def _worst_case_rail(
     pcb_path: Path, net: str, rows: list[_PadRow], src: tuple[str, str],
-    values: dict[str, str], voltage: float, amps: float | None,
+    values: dict[str, str], voltage: float | None, amps: float | None,
     probe_kwargs: dict,
 ) -> tuple[dict, str | None]:
     """``worst_case_pad``: one sink at the highest-resistance pad on the rail.
@@ -613,14 +613,14 @@ def _consumer_rail(
 def _discover_one_rail(
     pcb_path: Path, net: str, pads_on_rail: list[tuple[str, str]],
     values: dict[str, str], graph, *, strategy: str, source: dict | None,
-    voltage: float, max_drop_pct: float, total_current_a: float | None,
+    voltage: float | None, max_drop_pct: float, total_current_a: float | None,
     per_load_current_a: float | None, current_hints: dict | None,
     distribution: str, load_pin_functions: tuple[str, ...],
     load_ref_prefixes: tuple[str, ...], include_refs: tuple[str, ...],
     exclude_refs: tuple[str, ...], probe_kwargs: dict,
 ) -> dict:
     """One rail's discovery result. ``error`` set ⇒ nothing was measurable."""
-    rail: dict = {"net": net, "rail_voltage_v": float(voltage),
+    rail: dict = {"net": net, "rail_voltage_v": voltage,
                   "max_drop_pct": float(max_drop_pct), "warnings": []}
     if not pads_on_rail:
         rail["error"] = (f"net {net!r} has no pads on it in {pcb_path.name} — "
@@ -649,7 +649,7 @@ def _discover_one_rail(
         amps = (total_current_a if total_current_a is not None
                 else per_load_current_a)
         patch, err = _worst_case_rail(pcb_path, net, rows, src, values,
-                                      float(voltage), amps, probe_kwargs)
+                                      voltage, amps, probe_kwargs)
     else:
         patch, err = _consumer_rail(
             net, rows, method, values, len(pads_on_rail), load_pin_functions,
@@ -665,8 +665,9 @@ def _discover_one_rail(
     rail["load"] = {
         "net": net,
         "source": {"ref": src[0], "pad": src[1]},
-        "sinks": rail["sinks"],
-        "rail_voltage_v": float(voltage),
+        # a part whose share is 0 A (the hints covered the total) is no load
+        "sinks": [s for s in rail["sinks"] if s["current_a"] > 0],
+        **({} if voltage is None else {"rail_voltage_v": voltage}),
         "max_drop_pct": float(max_drop_pct),
     }
     return rail
@@ -716,7 +717,8 @@ def discover_rail_sinks(
         "schematic": str | None,        # the sheet the pins were read from;
                                         # a routed board's is its origin's (#161)
         "rails": [{
-           "net": str, "rail_voltage_v": float, "max_drop_pct": float,
+           "net": str, "rail_voltage_v": float | None, "max_drop_pct": float,
+           "rail_voltage_source": "stated" | "name" | "unknown",
            "source": {"ref", "pad", "method"} | None,
            "discovery_method": "power_in_pins" | "refdes_prefix"
                                | "worst_case_pad",
@@ -736,8 +738,9 @@ def discover_rail_sinks(
     """
     from silkrein.core import sexpr
 
-    from .annotate import infer_rail_voltage
     from .pdn import _parse_pcb
+    from .pdn_inputs import STATED, check_rail_voltages, rail_voltage, voltages_by_net
+    from .pdn_types import rail_volts
 
     pcb_path = Path(pcb_path)
     out: dict = {
@@ -794,7 +797,7 @@ def discover_rail_sinks(
 
     values = _footprint_values(sexpr.load(pcb_path))
     graph = _net_graph(pcb_path)
-    rail_voltages = rail_voltages or {}
+    given, _unmatched = voltages_by_net(check_rail_voltages(rail_voltages), board_nets)
     probe_kwargs = probe_kwargs or {}
 
     for net in matched:
@@ -804,13 +807,12 @@ def discover_rail_sinks(
              if pad.net_id == nid),
             key=lambda rp: (_ref_sort_key(rp[0]), rp[1]),
         )
-        voltage = (rail_voltage_v if rail_voltage_v is not None
-                   else rail_voltages.get(net))
-        if voltage is None:
-            voltage = infer_rail_voltage(net) or 3.3
+        voltage, voltage_source = (
+            rail_voltage(pcb_path, net, given, board_nets) if rail_voltage_v is None
+            else (rail_volts(rail_voltage_v, "rail_voltage_v"), STATED))
         rail = _discover_one_rail(
             pcb_path, net, pads_on_rail, values, graph, strategy=strategy,
-            source=source, voltage=float(voltage), max_drop_pct=max_drop_pct,
+            source=source, voltage=voltage, max_drop_pct=max_drop_pct,
             total_current_a=total_current_a,
             per_load_current_a=per_load_current_a,
             current_hints=current_hints, distribution=distribution,
@@ -818,6 +820,7 @@ def discover_rail_sinks(
             load_ref_prefixes=tuple(load_ref_prefixes),
             include_refs=tuple(include_refs),
             exclude_refs=tuple(exclude_refs), probe_kwargs=probe_kwargs)
+        rail["rail_voltage_source"] = voltage_source
         out["rails"].append(rail)
         if rail.get("error"):
             out["errors"].append(rail["error"])

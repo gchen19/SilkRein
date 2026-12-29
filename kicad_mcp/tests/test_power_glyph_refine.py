@@ -47,11 +47,37 @@ def _measure(res):
 
 
 def _spec(fx):
+    if fx == _DUAL_LDO_FIRST_PINOUT:
+        return _dual_ldo_with_out_on_pin_1()
     return json.loads((_FX / fx / "spec.json").read_text())
 
 
-@pytest.mark.parametrize(
-    "fx", ["dual_ldo_power_tree", "four_sided_chip"])
+_DUAL_LDO_FIRST_PINOUT = "dual_ldo_first_pinout"
+
+
+def _dual_ldo_with_out_on_pin_1():
+    """``dual_ldo_power_tree`` as its spec first had it: on header strips, U1/U2 pin 1 = OUT,
+    2 = GND.
+    The MCP1700 in SOT-23 is 1 = GND, 2 = OUT, and the spec now says so (#366). Kept
+    as an INPUT: the crowded sheet this pass was measured on, not a circuit to copy."""
+    spec = json.loads(
+        (_FX.parent / "strip_symbols_366" / "dual_ldo_power_tree.spec.json").read_text())
+    swap = {"1": "2", "2": "1"}
+    for net in spec["nets"]:
+        net["nodes"] = [[ref, swap.get(pad, pad) if ref in ("U1", "U2") else pad]
+                        for ref, pad in net["nodes"]]
+        if net.get("driver") == "U1/2":
+            net["driver"] = "U1/1"
+    return spec
+
+
+@pytest.mark.parametrize("fx", [
+    _DUAL_LDO_FIRST_PINOUT,
+    "four_sided_chip",
+    # (On the corrected circuit with its LDOs still on header strips the pass raised HARD
+    # 0 -> 1. With KiCad's LDO symbols it is a win again, #366.)
+    "dual_ldo_power_tree",
+])
 def test_refine_lowers_honest_cost_on_crowded_fixtures(fx):
     """On the power-crowded fixtures the opt-in pass strictly lowers the honest
     cost while holding lethal/HARD and never raising the SOFT count.

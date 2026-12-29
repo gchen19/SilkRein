@@ -229,11 +229,11 @@ def board_keepout_dru_rules(areas) -> list[str]:
     """``(rule …)`` blocks enforcing each declared ``board.keepouts`` region
     (issue SR-496).
 
-    The zone's own ``(keepout …)`` flags are only autorouter / zone-fill hints —
-    ``kicad-cli pcb drc`` enforces the ``.kicad_dru`` rule, which is why the
-    switcher keep-out ships both. Same here: one rule per area, disallowing
-    whatever the spec barred, with ``allow_nets`` excluded from the condition
-    so the antenna feed can still enter its own clearance region.
+    One rule per area, disallowing whatever the spec barred, with ``allow_nets``
+    excluded from the condition so the antenna feed can still enter its own clearance
+    region. KiCad before 10.0.4 checks only this rule; later ones hold the zone's own
+    ``(keepout …)`` flags against every net as well, so a build opens the flags this
+    rule covers (:mod:`silkrein.core.keepout_zone_flags`).
     """
     seen: set[str] = set()
     blocks: list[str] = []

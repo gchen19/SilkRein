@@ -1432,7 +1432,7 @@
 		(uuid "e6dffcd6-7bff-44a8-804a-28bdbd556d04")
 	)
 	(junction
-		(at 156.21 113.03)
+		(at 156.21 123.19)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "f26c4d0a-2719-4d44-842f-c52fe0fe990c")
@@ -1529,7 +1529,7 @@
 	)
 	(wire
 		(pts
-			(xy 151.13 113.03) (xy 156.21 113.03)
+			(xy 151.13 123.19) (xy 156.21 123.19)
 		)
 		(stroke
 			(width 0)
@@ -1669,7 +1669,7 @@
 	)
 	(wire
 		(pts
-			(xy 156.21 113.03) (xy 167.64 113.03)
+			(xy 156.21 123.19) (xy 167.64 123.19)
 		)
 		(stroke
 			(width 0)
@@ -1789,7 +1789,7 @@
 	)
 	(wire
 		(pts
-			(xy 151.13 113.03) (xy 151.13 100.33)
+			(xy 151.13 123.19) (xy 151.13 100.33)
 		)
 		(stroke
 			(width 0)
@@ -1888,7 +1888,7 @@
 		(uuid "fbf8cc3f-edfe-5939-a2f6-3b6f624a801e")
 	)
 	(label "STAT_DRV"
-		(at 167.64 113.03 0)
+		(at 167.64 123.19 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2668,82 +2668,6 @@
 		)
 	)
 	(symbol
-		(lib_id "power:GND")
-		(at 156.21 123.19 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "67bcb8bf-73fe-52c1-8450-359e2fac5002")
-		(property "Reference" "#PWR_GND/D1/2"
-			(at 153.21 123.19 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 159.21 123.19 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 156.21 123.19 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 156.21 123.19 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 156.21 123.19 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "e81c0c16-1005-5836-85ae-ca09ee9a988c")
-		)
-		(instances
-			(project "hand_wired"
-				(path "/0f7fda19-bd76-5605-af97-3b303b40c073"
-					(reference "#PWR_GND/D1/2")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:C")
 		(at 90.17 86.36 0)
 		(unit 1)
@@ -3161,7 +3085,7 @@
 	)
 	(symbol
 		(lib_id "Device:LED")
-		(at 156.21 118.11 270)
+		(at 156.21 118.11 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -3171,6 +3095,17 @@
 		(dnp no)
 		(uuid "b3abd3b9-eb33-5238-81fe-a2ed555753cd")
 		(property "Reference" "D1"
+			(at 158.242 116.332 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Value" "LED"
 			(at 158.242 118.364 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3178,18 +3113,7 @@
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
-			)
-		)
-		(property "Value" "LED"
-			(at 150.876 118.11 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
+				(justify right)
 			)
 		)
 		(property "Footprint" ""

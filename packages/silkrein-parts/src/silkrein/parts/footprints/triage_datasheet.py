@@ -82,6 +82,7 @@ from silkrein.parts.footprints.triage_attributes import (
     counted_for,
     field_readings,
 )
+from silkrein.parts.footprints.triage_bias import hold_to_bias
 from silkrein.parts.footprints.triage_checks import (
     _JUNCTION_NOTE,
     _STATUS_ORDER,
@@ -128,6 +129,7 @@ from silkrein.parts.footprints.triage_model import (
     PartRequirement,
     _ranking_constraint,
 )
+from silkrein.parts.footprints.triage_stability import hold_to_gain
 from silkrein.parts.footprints.triage_units import Quantity, _le, _same, tidy
 
 __all__ = ["apply_datasheet_checks", "datasheet_fields", "evaluate_with_tables",
@@ -144,11 +146,14 @@ _RATINGS = {
     **dict.fromkeys(("input_voltage_max", "output_voltage_max", "gate_source_voltage_max",
                      # the lowest common mode, (V-) - 0.1 V, is under MIN
                      "input_headroom_low", "input_headroom_high"), ("max", "min", "typ")),
+    # "stable at gains of 5 or more", whichever column holds the 5
+    "min_stable_gain": ("max", "min", "typ"),
     **dict.fromkeys(("input_voltage_min", "drain_source_voltage", "isolation_voltage",
                      "saturation_current", "rms_current", "drain_current",
                      "drain_current_case"), ("min", "max", "typ"))}
 #: Quantities no vendor gives a limit for.
-_ONLY_TYPICAL = frozenset({"efficiency_pct", "theta_ja"})
+_ONLY_TYPICAL = frozenset({"efficiency_pct", "theta_ja", "phase_margin",
+                           "input_current_noise_density"})
 #: Those a distributor lists by their typical value, or by a nominal one. Not a rated
 #: output current, a tolerance or a DCR ("36mOhm Max"), whatever the parameter's name.
 _TYPICAL_BY_NATURE = _ONLY_TYPICAL | {
@@ -158,6 +163,8 @@ _TYPICAL_BY_NATURE = _ONLY_TYPICAL | {
     "low_frequency_noise", "inductance", "saturation_current", "rms_current",
     "self_resonant_frequency", "on_resistance", "number_of_channels"}
 _AMPLIFIERS = ("opamp", "comparator")
+#: What a class's datasheets give a limit for, though other classes' do not.
+_GUARANTEED = {"opamp": {"psrr_db"}, "comparator": {"psrr_db"}}
 #: Conditions at another value of which a guaranteed limit still says something of the
 #: project's: a supply, not a frequency or a temperature.
 _NEAR_ENOUGH = frozenset({"supply", "output voltage"})
@@ -683,8 +690,9 @@ def _drift(table: EC.ECTable, quantity: str, used: list[dict], point: dict[str, 
     for r in table.parameters:
         unit = _DRIFT_UNIT.fullmatch(str(r.get("unit") or "").replace(" ", ""))
         name = f"{r['parameter']} {r.get('symbol') or ''}"
-        if r.get("quantity") or not unit or not _OFFSET_DRIFT.search(name) \
-                or _NO_OFFSET.search(name):
+        named = r.get("quantity") == "input_offset_drift"
+        if not unit or not (named or (not r.get("quantity") and _OFFSET_DRIFT.search(name)
+                                      and not _NO_OFFSET.search(name))):
             continue
         ends = [abs(r[b]) for b in ("min", "max") if r.get(b) is not None]
         value, bound = (max(ends), "max") if ends else (r.get("typ"), "typ")
@@ -756,7 +764,8 @@ def listed_as_typical(part_class: str) -> set[str]:
     ``Gain Bandwidth Product``, not a ``Voltage Dropout (Max)`` or an ``Rds On (Max) @
     Id, Vgs``. And the quantities no vendor guarantees."""
     typical = _TYPICAL_BY_NATURE | ({"output_current"} if part_class == "opamp" else set())
-    return _ONLY_TYPICAL | {
+    # a regulator's rejection has no MIN in any datasheet, an amplifier's does (#817)
+    return _ONLY_TYPICAL | ({"psrr_db"} - _GUARANTEED.get(part_class, set())) | {
         s.field for s in CLASS_ATTRIBUTE_MAPS[part_class]["fields"] if s.field in typical
         and not any("(Max)" in p or "(Min)" in p for p in s.attributes)}
 
@@ -867,4 +876,7 @@ def evaluate_with_tables(req: PartRequirement, candidate: dict, tables: list[EC.
               if sources[f]["source"] == "distributor"}
     evaluation = apply_datasheet_checks(
         req, evaluate_candidate(req, candidate, fields, listed), fields, sources)
-    return fields, sources, _hold_to_table(req, evaluation, candidate, tables)
+    _hold_to_table(req, evaluation, candidate, tables)
+    hold_to_bias(req, evaluation, candidate, fields, sources)
+    hold_to_gain(req, evaluation, fields, sources)
+    return fields, sources, evaluation

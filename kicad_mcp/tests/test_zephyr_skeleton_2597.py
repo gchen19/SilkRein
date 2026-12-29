@@ -212,7 +212,8 @@ def test_solar_charger_derives_i2c1_and_spi2_from_the_symbol_alternates(solar, t
     assert "spi2_mosi" not in dts
 
     todo = _by_name(sk["todo"])
-    assert len(sk["derived"]) == 3 and len(sk["todo"]) == 31
+    # #710: 7 plain lines have their active level read off the sheet; were TODOs
+    assert (len(sk["derived"]), len(sk["gpio"]), len(sk["todo"])) == (3, 7, 24)
     # SR-2618 (fixed): MCU_LPUART_TX used to sit on PB10 (LPUART1_RX). Each pad
     # now carries its net's function, so the reason states no mismatch; it is
     # still a TODO because the far end (J8, past a 22R) names nothing.

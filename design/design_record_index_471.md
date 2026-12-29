@@ -81,7 +81,7 @@ Nothing existing moved or changed format. The records stay where their tools put
 | `requirements_trace` | `<project>.trace.json`, or where the trace is | intent | `trace_requirements`, `record_trace_check`, `synthesize_design` |
 | `schematic`, `schematic.<sheet>` | `<sheet>.kicad_sch` | intent | `build_project`, `synthesize_design`; `add_part`, `remove_part`, `connect_pins`, `rename_net`, `move_symbol`, `rotate_symbol`, `mirror_symbol`, `refine_region`; `route_diff_pairs` when it swaps a pair on the sheet |
 | `project_rules` | `<project>.kicad_pro` | intent | `build_project`, `synthesize_design`, `ensure_project_file`, `apply_layout_rules_tool`, `generate_antenna_keepout`, `build_pcb`, `place_board` |
-| `custom_rules` | `<project>.kicad_dru` | intent | as `project_rules`, except `apply_layout_rules_tool` |
+| `custom_rules` | `<project>.kicad_dru` | intent | as `project_rules`, except `apply_layout_rules_tool`; the entry goes when a build removes the file (#798) |
 | `fab_profile` | the catalog | intent | `build_project`, `synthesize_design` |
 | `lock`, `lock.<sheet>` | `<sheet>.kicad_mcp.lock.json` | intent | `build_project`, `synthesize_design` |
 | `part_selection.<slot>` (#597) | `<project>.part_selection.<slot>.json` | intent | `record_part_selection` |
@@ -92,13 +92,14 @@ Nothing existing moved or changed format. The records stay where their tools put
 | `design_review` | none | result | `design_review` |
 | `antenna_verdict` | `<board>.antenna_verdict.json` | result | `openems_antenna_gate` |
 | `fab_package` | the bundle's `manifest.json` | result | `export_fab_package` |
+| `pin_map.<format>` (#710) | the exported table or header; none for `zephyr` and `linux_dts` | result | `export_pin_map` with `out_dir` |
 
 **The schematic is recorded by every build**, not only once a tool has edited it. The build
 is what writes a sheet most often; without its entry, an edit by hand would show only
 through an ERC that somebody had recorded. So a sheet saved in KiCad is `modified` until a
 rebuild, an edit tool, or `record_design_change(records=["schematic"])`.
 
-**`route`** has one entry, for the last of `autoroute`, `route_with_intent`,
+**`route`** has one entry, for the last of `autoroute`, `route_with_intent`, `patch_route`,
 `cooperative_route`, `route_diff_pairs`, `route_length_matched`, `route_planes`,
 `repair_planes`, `stitch_planes`, `route_through_waypoints`, `route_feedback`, `fanout`,
 `delete_tracks` and `strip_tracks_and_vias`. Its hash is the board's, so a board edited
@@ -108,6 +109,23 @@ with, so a chain still goes stale when the placed board changes. `errors` and
 `unconnected` are the tool's own, `null` when it graded nothing. A board whose name does
 not lead back to the project (`autoroute` to a custom `out_pcb`, `<stem>.stitched`) gets
 the origin record `autoroute` writes, and only where there is an index.
+
+**`pin_map.<format>`** has one entry per format, so exporting the header again does not
+hide an old board skeleton. `computed_from.design` is the sheets and the `pin_data` files,
+without the rules in the `.kicad_pro`: a changed ERC severity moves no pin. Any other edit
+of a sheet makes it stale, a moved symbol too. A `zephyr` or `linux_dts` export has no
+`path`, because firmware goes on to edit it; `outcome.files` lists what was written. An
+export that was only returned (no `out_dir`) is not recorded, and neither is
+`check_pinmux`. A Zephyr checkout read through `zephyr_base` is not hashed.
+
+**`design_review`** keeps the verdict and the waivers in `outcome`. A review that relied on a
+waiver, of a row (`waived`) or of a connector pin (`waived_items`), reads `pass_with_waivers` (#829); an entry written before that word existed reads `pass`
+with a `waived` list beside it. `outcome.waived_checks` (`{"erc" | "drc": [{check, severity, by,
+reason}]}`, with `rule_hash` for a custom rule) is the one field here that tools read back (#967):
+the weakened checks a named person accepted, which `verify`, `export_fab_package` and every later
+review honour (`core/check_waivers.py`). A review keeps those already there; giving it one starts
+the index of a project that has none. The `erc`, `drc` and `fab_package` entries repeat the ones their run relied on. The checker compares hashes and grades no verdict, so its `ok`
+says nothing about either word.
 
 A routing step or `design_review` that overwrites a report file `verify` indexed indexes it
 again, with itself as the writer. `parity` is then `null` if the tool did not run that

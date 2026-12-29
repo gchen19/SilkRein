@@ -1,0 +1,1534 @@
+{
+ "heldout_ship": {
+  "opamp_summing": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "opamp_difference": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "instrumentation_amp": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "hysteresis_comparator": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "n/a",
+   "O5": "pass",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "mosfet_high_side_switch": {
+   "O1": "n/a",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "regulator_with_fb_and_indicator": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "max38641": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "fail",
+   "O6": "fail",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tps61235": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "lt8640": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tps56a37": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "bq25622_charger": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "fail"
+  },
+  "mcu_quad_decoupling": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "signal_chain_3block": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "pass"
+  },
+  "dual_ldo_power_tree": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "pass"
+  },
+  "t_filter": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "transimpedance_amp": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "qspi_flash_quad": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "fail",
+   "O8": "n/a"
+  },
+  "wheatstone_bridge": {
+   "O1": "n/a",
+   "O2": "n/a",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "led_bank4": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "mosfet_gate_drive": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "pass"
+  }
+ },
+ "heldout_text": {
+  "opamp_summing": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "opamp_difference": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "instrumentation_amp": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "hysteresis_comparator": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "n/a",
+   "O5": "pass",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "mosfet_high_side_switch": {
+   "O1": "n/a",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "regulator_with_fb_and_indicator": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "max38641": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "fail",
+   "O6": "fail",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tps61235": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "lt8640": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tps56a37": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "bq25622_charger": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "fail"
+  },
+  "mcu_quad_decoupling": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "signal_chain_3block": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "pass"
+  },
+  "dual_ldo_power_tree": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "pass"
+  },
+  "t_filter": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "transimpedance_amp": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "qspi_flash_quad": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "fail",
+   "O8": "n/a"
+  },
+  "wheatstone_bridge": {
+   "O1": "n/a",
+   "O2": "n/a",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "led_bank4": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "mosfet_gate_drive": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "pass"
+  }
+ },
+ "heldout_A": {
+  "opamp_summing": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "opamp_difference": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "instrumentation_amp": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "hysteresis_comparator": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "n/a",
+   "O5": "pass",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "mosfet_high_side_switch": {
+   "O1": "n/a",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "regulator_with_fb_and_indicator": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "max38641": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tps61235": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "lt8640": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tps56a37": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "fail",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "bq25622_charger": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "fail"
+  },
+  "mcu_quad_decoupling": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "signal_chain_3block": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "fail"
+  },
+  "dual_ldo_power_tree": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "fail"
+  },
+  "t_filter": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "transimpedance_amp": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "qspi_flash_quad": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "fail",
+   "O8": "n/a"
+  },
+  "wheatstone_bridge": {
+   "O1": "n/a",
+   "O2": "n/a",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "led_bank4": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "mosfet_gate_drive": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "fail"
+  }
+ },
+ "heldout_B": {
+  "opamp_summing": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "opamp_difference": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "instrumentation_amp": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "hysteresis_comparator": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "n/a",
+   "O5": "pass",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "mosfet_high_side_switch": {
+   "O1": "n/a",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "regulator_with_fb_and_indicator": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "max38641": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tps61235": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "lt8640": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tps56a37": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "bq25622_charger": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "pass"
+  },
+  "mcu_quad_decoupling": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "signal_chain_3block": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "pass"
+  },
+  "dual_ldo_power_tree": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "pass"
+  },
+  "t_filter": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "transimpedance_amp": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "qspi_flash_quad": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "fail",
+   "O8": "n/a"
+  },
+  "wheatstone_bridge": {
+   "O1": "n/a",
+   "O2": "n/a",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "led_bank4": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "mosfet_gate_drive": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "pass"
+  }
+ },
+ "fresh_ship": {
+  "back_to_back_fet": {
+   "O1": "n/a",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "fail",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "bjt_current_mirror": {
+   "O1": "n/a",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "bq25622": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "compensation_network": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "crystal_damping_r": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "crystal_lse_32k": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "crystal_rotated": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "fail"
+  },
+  "current_source": {
+   "O1": "n/a",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "debug_header_bdm26": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "fail",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "diff_pair_mirror": {
+   "O1": "fail",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "fail"
+  },
+  "dual_ic_star_ground": {
+   "O1": "fail",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "fail"
+  },
+  "ferrite_bead_pi": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "i2c_bidir_ports": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "lm2662": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "lt8640s": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "fail",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "ltm4644": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "fail",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "mcu_dec_bank": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "mcu_reset_supervisor": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "fail",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "opamp_differentiator": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "opamp_inverter": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "fail",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "opamp_inverting": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "pi_filter": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "qspi_flash_bootsel": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "fail",
+   "O8": "n/a"
+  },
+  "rc_snubber": {
+   "O1": "n/a",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "same_net_doubled_wire": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "series_vref": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "source_follower": {
+   "O1": "n/a",
+   "O2": "n/a",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tl431_shunt_ref": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tlv70033": {
+   "O1": "fail",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tps25810": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "fail",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tps546c23": {
+   "O1": "fail",
+   "O2": "n/a",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "fail",
+   "O6": "fail",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tps546c25": {
+   "O1": "fail",
+   "O2": "n/a",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "fail",
+   "O6": "fail",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tps59124": {
+   "O1": "fail",
+   "O2": "n/a",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "fail",
+   "O6": "fail",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "vdda_0r_filter": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "vdda_bead_filter": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "wheatstone_bridge_rail": {
+   "O1": "n/a",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  }
+ },
+ "fresh_B2": {
+  "back_to_back_fet": {
+   "O1": "n/a",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "bjt_current_mirror": {
+   "O1": "n/a",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "bq25622": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "compensation_network": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "crystal_damping_r": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "crystal_lse_32k": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "crystal_rotated": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "pass"
+  },
+  "current_source": {
+   "O1": "n/a",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "debug_header_bdm26": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "diff_pair_mirror": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "pass"
+  },
+  "dual_ic_star_ground": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "fail"
+  },
+  "ferrite_bead_pi": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "i2c_bidir_ports": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "lm2662": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "lt8640s": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "ltm4644": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "fail",
+   "O5": "fail",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "mcu_dec_bank": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "mcu_reset_supervisor": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "opamp_differentiator": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "opamp_inverter": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "opamp_inverting": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "pass",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "pi_filter": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "qspi_flash_bootsel": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "fail",
+   "O8": "n/a"
+  },
+  "rc_snubber": {
+   "O1": "n/a",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "same_net_doubled_wire": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "series_vref": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "source_follower": {
+   "O1": "n/a",
+   "O2": "n/a",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tl431_shunt_ref": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "pass",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tlv70033": {
+   "O1": "pass",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tps25810": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tps546c23": {
+   "O1": "pass",
+   "O2": "n/a",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tps546c25": {
+   "O1": "pass",
+   "O2": "n/a",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "pass",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "tps59124": {
+   "O1": "pass",
+   "O2": "n/a",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "fail",
+   "O6": "pass",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "vdda_0r_filter": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "vdda_bead_filter": {
+   "O1": "pass",
+   "O2": "fail",
+   "O3": "n/a",
+   "O4": "pass",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  },
+  "wheatstone_bridge_rail": {
+   "O1": "n/a",
+   "O2": "pass",
+   "O3": "n/a",
+   "O4": "n/a",
+   "O5": "n/a",
+   "O6": "n/a",
+   "O7": "n/a",
+   "O8": "n/a"
+  }
+ }
+}

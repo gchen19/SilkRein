@@ -311,7 +311,7 @@ def test_the_library_copy_of_a_callers_file_gets_the_model(tmp_path, monkeypatch
     assert res.ok
     assert _snapshot(bundle) == before
     copy = lib / "kicad_mcp_generated.pretty" / f"{PART}.kicad_mod"
-    assert "${KICAD_3DMODEL_DIR}/kicad_mcp_generated.3dshapes" in copy.read_text()
+    assert "${KICAD10_3DMODEL_DIR}/kicad_mcp_generated.3dshapes" in copy.read_text()
 
 
 @pytest.mark.parametrize("out", ["bundle", "elsewhere"])

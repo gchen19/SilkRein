@@ -2,10 +2,10 @@
 
 Two subcommands:
 
-  python -m kicad_mcp.datasheets fetch <part> <manufacturer> [--out PATH]
+  python -m silkrein.parts.datasheets fetch <part> <manufacturer> [--out PATH]
     Fetch one datasheet PDF by (part_number, manufacturer).
 
-  python -m kicad_mcp.datasheets corpus [--tier ...] [--dry-run] [--overwrite]
+  python -m silkrein.parts.datasheets corpus [--tier ...] [--dry-run] [--overwrite]
     Walk tests/datasets/phase_10b/ and download missing datasheets per
     committed meta.json. Writes resolver-chosen URLs back to the meta.json
     under datasheet_url_hint on success so future runs hit the cache.
@@ -17,6 +17,7 @@ import json
 import sys
 from pathlib import Path
 
+from silkrein.core.module_command import python_m
 from silkrein.parts.datasheets import fetch_datasheet, populate_corpus
 
 
@@ -55,7 +56,7 @@ def _cmd_corpus(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="kicad_mcp.datasheets",
+        prog=python_m("silkrein.parts.datasheets"),
         description="Fetch datasheet PDFs by manufacturer URL pattern.",
     )
     sub = parser.add_subparsers(dest="cmd", required=True)

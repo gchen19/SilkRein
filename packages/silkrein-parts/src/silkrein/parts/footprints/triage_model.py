@@ -53,7 +53,8 @@ def _to_canonical(value: Any, unit: Optional[str]) -> Optional[Quantity]:
 
 
 #: Units that are written with a prefix as often as without: 300 of them may be 300 mA.
-_PREFIXED = frozenset({"V", "A", "ohm", "Hz", "H", "F", "C", "s", "W", "Vpp"})
+_PREFIXED = frozenset({"V", "A", "ohm", "Hz", "H", "F", "C", "s", "W", "Vpp",
+                       "V/degC", "A/sqrtHz"})
 #: Names that say the unit themselves: ``gain_bandwidth_hz``.
 _UNIT_IN_NAME = re.compile(r"_(?:hz|v|db|dbm|pct|bps|kb|v_per_us|nv_sqrthz)$")
 

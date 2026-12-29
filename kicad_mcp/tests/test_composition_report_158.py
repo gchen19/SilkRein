@@ -165,6 +165,17 @@ def test_a_dotless_t_is_two_wire_components_and_a_junction_is_one(tmp_path):
     assert a == b == c
 
 
+def test_a_wire_joins_a_pin_whose_height_is_not_exact_in_binary(tmp_path):
+    """126.365 + 3.81 is 130.17499999999998 and the wire ends at 130.175. Rounded to two places
+    those are two heights, and the wire missed the pin (#366)."""
+    s = (Sch().part("T:R", "R1", 100, 126.365).part("T:R", "R2", 120, 126.365)
+         .wire((100, 130.175), (120, 130.175)).wire((100, 122.555), (120, 122.555)))
+    sheet = CS.build_sheet(CS.load_tree(s.write(tmp_path)))
+    assert sheet.pin("R1.2").comp == sheet.pin("R2.2").comp
+    assert sheet.pin("R1.1").comp == sheet.pin("R2.1").comp
+    assert sheet.pin("R1.1").comp != sheet.pin("R1.2").comp
+
+
 def test_nets_are_wire_components_merged_by_name(tmp_path):
     s = (Sch().part("T:R", "R1", 100, 100).part("T:R", "R2", 140, 100)
          .label("N1", 100, 103.81).label("N1", 140, 103.81)

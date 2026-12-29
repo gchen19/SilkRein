@@ -209,9 +209,8 @@ def spice_monte_carlo(
     error_terms: dict | str | None = None,
     temperatures_c: list | None = None,
 ) -> dict:
-    """Monte Carlo over component tolerances: the distribution of
-    one measured scalar, its pass rate against ``limits``, and which
-    components dominate.
+    """Monte Carlo over component tolerances: distribution of one measured
+    scalar, pass rate against ``limits``, dominant components.
 
     ``source``/``analysis``/``sources``/``probes``/``models``/``directives``
     are ``spice_simulate``'s (kind ``op``|``ac``|``tran``|``dc``).
@@ -221,29 +220,28 @@ def spice_monte_carlo(
     ``min``, ``at_time`` (+``at_s``) / ``at_sweep`` (+``at_v``).
     ``limits={"min": x, "max": y}``.
 
-    Tolerances (± %), first hit wins: ``tolerances={"R1": 0.1}``;
+    Tolerances (± %), first of ``tolerances={"R1": 0.1}``;
     ``parts[].ratings.tolerance_pct``; else a DEFAULT (R 1, C 10, L 20;
     ``default_tolerance_pct`` overrides), named in ``defaulted``. Every
-    top-level R/L/C with a plain value varies unless ``components`` narrows it.
-    ``error_terms`` (dict or JSON path) adds ± datasheet-max terms,
-    injected as sources: ``{"U1": {"kind": "opamp",
-    "noninverting": net, "inverting": net, "vos_v", "vos_drift_v_per_c",
-    "ib_a", "ios_a"}, "VREF": {"kind": "reference", "tolerance_pct",
-    "tempco_ppm_per_c"} (+ "output", "nominal_v" for an IC), "R1": {"kind":
-    "passive", "tempco_ppm_per_c"}}``. ``temperatures_c=[-40, 85]`` runs once
-    per temperature (drift = coeff × |T - 25|) and
-    returns ``{by_temperature, envelope, pass}``.
+    top-level R/L/C varies unless ``components`` narrows it.
+    ``error_terms`` (dict or JSON path), ± datasheet max:
+    ``{"U1": {"kind": "opamp", "noninverting": net, "inverting": net,
+    "vos_v", "vos_drift_v_per_c", "ib_a", "ios_a"}, "VREF": {"kind":
+    "reference", "tolerance_pct", "tempco_ppm_per_c"} (+ "output",
+    "nominal_v" for an IC), "R1": {"kind": "passive", "tempco_ppm_per_c"}}``.
+    ``temperatures_c=[-40, 85]`` runs once per temperature (drift = coeff ×
+    |T - 25|) and returns ``{by_temperature, envelope, pass}``.
 
-    Each of ``runs`` (2..5000) draws every variable
-    independently: ``distribution="uniform"`` or ``"gaussian"`` (tol = 3σ,
-    truncated). The same ``seed`` returns identical ``samples``.
+    Each of ``runs`` (2..5000) draws every variable: ``distribution=
+    "uniform"`` or ``"gaussian"`` (tol = 3σ). ``seed`` fixes ``samples``.
 
     Returns ``{ok, nominal, stats: {n, mean, std, min, max, median, p01..p99},
     histogram, samples, pass_rate, pass_rate_ci95, sensitivity: [{ref,
     correlation, r_squared, slope_per_pct|slope_per_unit}], tolerances,
-    error_terms, defaulted, held, failures, warnings}``. ``pass_rate`` is
-    ``None`` without ``limits``; a failed run makes ``ok`` false and is never
-    a pass.
+    error_terms, defaulted, held, not_varied, held_in_path, partial,
+    failures, warnings}``. ``pass_rate`` is ``None`` without ``limits``;
+    ``partial``: parts in ``held_in_path`` can move the result and did not
+    vary (``tolerances={"V1": 0}``: exact). A failed run makes ``ok`` false.
     """
     return _over_temperature(
         spice_tolerance.monte_carlo, source, temperatures_c,
@@ -278,21 +276,16 @@ def spice_worst_case(
     temperatures_c: list | None = None,
 ) -> dict:
     """Worst case of one measured scalar over component tolerances, by
-    extreme-value (corner) analysis (SR-2587).
+    corner analysis.
 
     ``source``/``analysis``/``sources``/``probes``/``models``/``directives``
     are ``spice_simulate``'s (kind ``op``|``ac``|``tran``|``dc``);
-    ``measure``, ``limits``, the tolerance sources (``tolerances``, ``parts``,
-    defaults named in ``defaulted``, ``components``) are
-    ``spice_monte_carlo``'s.
-    ``error_terms`` (#467; dict or JSON path) adds ± datasheet-max terms,
-    injected as sources, never as model edits: ``{"U1": {"kind": "opamp",
-    "noninverting": net, "inverting": net, "vos_v", "vos_drift_v_per_c",
-    "ib_a", "ios_a"}, "VREF": {"kind": "reference", "tolerance_pct",
-    "tempco_ppm_per_c"} (+ "output", "nominal_v" for an IC), "R1": {"kind":
-    "passive", "tempco_ppm_per_c"}}``. ``temperatures_c=[-40, 85]`` runs once
-    per temperature (drift = coeff × |T - 25|, ngspice ``.temp T``) and
-    returns ``{by_temperature, envelope, pass}``.
+    ``measure``, ``limits``, the tolerance sources (``tolerances``,
+    ``parts[].ratings.tolerance_pct``, defaults named in ``defaulted``,
+    ``components``) are ``spice_monte_carlo``'s.
+    ``error_terms`` and ``temperatures_c``: also as there (op-amp offset
+    and bias, reference tolerance, tempco; ``{by_temperature, envelope,
+    pass}``).
 
     ``method="signed"`` (default): a run at +tol and at -tol per part gives
     its signed sensitivity, then the two corners those signs point at are
@@ -307,8 +300,12 @@ def spice_worst_case(
     values}, min: {…}, max_deviation_pct, sensitivity: [{ref, half_swing,
     share, direction, pct_per_pct, monotonic}], budget: {contributors: [{ref,
     half_swing, share_rss}], rss, worst_case_sum}, non_monotonic, pass,
-    margin, tolerances, error_terms, defaulted, held, method_note,
-    warnings}``. ``pass`` is ``None`` without ``limits``.
+    margin, tolerances, error_terms, defaulted, held, not_varied: {ref:
+    {device, reason, in_path}}, held_in_path, partial, method_note,
+    warnings}``. ``pass`` is ``None`` without ``limits``, and with
+    ``pass_varied_only: true`` when the limits hold but a source, zener or
+    IC in ``held_in_path`` was not varied: declare its error in
+    ``error_terms``, or ``tolerances={"V1": 0}`` if it is exact.
     """
     return _over_temperature(
         spice_tolerance.worst_case, source, temperatures_c,

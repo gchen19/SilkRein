@@ -240,6 +240,14 @@ def test_generate_part_surfaces_banking_report(tmp_path: Path):
     assert json.loads(json.dumps(d))["banks"] == result.banks
 
 
+def test_generate_part_returns_the_datasheet_names_of_renamed_pins(tmp_path: Path):
+    """An op-amp's IN1- is drawn as "-"; the caller wires by the datasheet's name (#758)."""
+    result = generate_part("LM358", out_dir=tmp_path, allow_fetch=False)
+    want = {"1": "OUT1", "2": "IN1-", "3": "IN1+", "5": "IN2+", "6": "IN2-", "7": "OUT2"}
+    assert want.items() <= result.pin_renames.items()
+    assert json.loads(json.dumps(result.to_dict()))["pin_renames"] == result.pin_renames
+
+
 def test_generate_part_banking_off_suppresses_report(tmp_path: Path):
     """banking='off' forces the legacy alternate-L/R layout: no banks report,
     even for a mid-size part that would otherwise auto-bank."""

@@ -96,10 +96,15 @@ def _register_default_backends() -> None:
         from silkrein.parts.footprints.kicad_builtin import KicadBuiltinBackend
         return KicadBuiltinBackend()
 
+    def _cern() -> FootprintBackend:
+        from silkrein.parts.footprints.cern import CernBackend
+        return CernBackend()
+
     def _mouser() -> FootprintBackend:
         from silkrein.parts.footprints.mouser import MouserBackend
         return MouserBackend()
 
+    register_backend("cern", _cern)
     register_backend("lcsc", _lcsc)
     register_backend("digikey", _digikey)
     register_backend("ultralibrarian", _ultralibrarian)
@@ -121,11 +126,12 @@ _register_default_backends()
 
 # Default order tried by ``fetch_footprint`` when no explicit backend is
 # named: KiCad's own library first (local, checked, #576), then the real,
-# no-approval-gate sources (LCSC needs no key; DigiKey + UL need a key but are
+# no-approval-gate sources (CERN and LCSC need no key, and CERN's CAD is a design
+# office's where LCSC's is drawn by users, #827; DigiKey + UL need a key but are
 # ToS-clean). SnapEDA is intentionally absent — it is
 # a retired, unverified stub (issue SR-251) and is not registered at all.
 DEFAULT_BACKEND_ORDER: tuple[str, ...] = (
-    "kicad_builtin", "lcsc", "digikey", "ultralibrarian")
+    "kicad_builtin", "cern", "lcsc", "digikey", "ultralibrarian")
 
 
 # --- owned-output write ----------------------------------------------------
@@ -337,7 +343,8 @@ def fetch_footprint(
     try :data:`DEFAULT_BACKEND_ORDER` in turn and adopt the first that has a
     footprint; one with only a symbol is recorded in ``attempts`` (#576).
     ``extra={"ul_bundle": <dir-or-zip>}`` asks Ultra Librarian's offline path for
-    that bundle first.
+    that bundle first, and ``extra={"cern_part": <entry>}`` asks CERN for that
+    entry of its index (#827).
 
     The backend fetches into ``scratch_dir`` (a temp working area, defaults to
     ``<pretty_dir>/.fetch_scratch``); on success the files are *adopted* into
@@ -359,8 +366,9 @@ def fetch_footprint(
 
     bundle = (extra or {}).get("ul_bundle")
     names = [backend] if backend else list(DEFAULT_BACKEND_ORDER)
-    if bundle and not backend:
-        names = ["ultralibrarian", *(n for n in names if n != "ultralibrarian")]
+    chosen = "ultralibrarian" if bundle else "cern" if (extra or {}).get("cern_part") else None
+    if chosen and not backend:
+        names = [chosen, *(n for n in names if n != chosen)]
     attempts: list[dict[str, Any]] = []
 
     for name in names:

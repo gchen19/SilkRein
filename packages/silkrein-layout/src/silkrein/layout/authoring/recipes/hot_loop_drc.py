@@ -11,7 +11,7 @@ from pathlib import Path
 from silkrein.core import sexpr
 from silkrein.core.drc import stage_design_rules
 from silkrein.core.pad_copper import iter_file_pad_copper
-from silkrein.core.run_report import no_report_reason, read_report
+from silkrein.core.run_report import NO_REPORT, no_report_reason, read_report
 
 logger = logging.getLogger(__name__)
 
@@ -179,7 +179,7 @@ def _fp_ref(fp) -> str:
 
 def _declined_record(v, reason: str, via_size_mm: float, **extra) -> dict:
     """One via a generator refused to place (SR-3419): what it was, where, and why.
-    ``reason`` is ``"pad_clearance"`` (the geometric guard) or ``"drc"``."""
+    ``reason`` is ``"pad_clearance"`` (the geometric guard), ``"hole_room"`` or ``"drc"``."""
     return {"net": getattr(v, "net", None),
             "at_mm": [round(float(v.at_mm[0]), 4), round(float(v.at_mm[1]), 4)],
             "via_size_mm": via_size_mm, "reason": reason, **extra}
@@ -286,14 +286,15 @@ def _guard_candidate_vias(pcb_path, vias, cli, *, via_size_mm, via_drill_mm,
     half is unavailable, but the geometric half needs only the board file — and
     skipping both is how a 0.6 mm via landed on a 0.2 mm-wide, 0.4 mm-pitch pad
     of its own net with its ring on both neighbours. So the no-oracle path still
-    refuses a via whose ring would touch or crowd another net's pad.
+    refuses a via whose ring would touch or crowd another net's pad, or that is
+    too near a pad's hole (#904, :mod:`.hot_loop_no_oracle`).
     """
     if cli:
         return _drc_filter_return_vias(pcb_path, vias, cli, via_size_mm=via_size_mm,
                                        via_drill_mm=via_drill_mm, declined=declined)
-    return _pad_short_filter(pcb_path, vias, via_size_mm=via_size_mm,
-                             clearance_mm=_board_min_clearance_mm(Path(pcb_path)),
-                             declined=declined)
+    from .hot_loop_no_oracle import guard_without_oracle  # lazy: it builds on this module
+    return guard_without_oracle(pcb_path, vias, via_size_mm=via_size_mm,
+                                via_drill_mm=via_drill_mm, declined=declined)
 
 
 def _drc_filter_return_vias(pcb_path, vias, cli, *, via_size_mm, via_drill_mm,
@@ -337,7 +338,7 @@ def _drc_filter_return_vias(pcb_path, vias, cli, *, via_size_mm, via_drill_mm,
         if rep is None:
             if declined is not None:
                 declined.extend(_declined_record(vv, "drc", via_size_mm,
-                                                 drc_types=["no_drc_report"]) for vv in vias)
+                                                 drc_types=[NO_REPORT]) for vv in vias)
             return []
         keep = list(vias)
         blamed: dict = {}

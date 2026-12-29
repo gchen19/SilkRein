@@ -240,7 +240,7 @@ def _reply(*dims, ep=(2.2, 2.7), length=0.6) -> WireGeometry:
     pads = [{"number": p.number, "x": p.position_mm[0], "y": p.position_mm[1], "w": length,
              "h": 0.25, "shape": "rect", "drill": []} for p in _dual(16, 0.5, 1.95)]
     exposed = [{"x": 0, "y": 0, "w": ep[0], "h": ep[1], "number": "17", "connects_to": "",
-                "thermal_vias": "no"}] if ep else []
+                "thermal_vias": "no", "mask_opening": []}] if ep else []
     return WireGeometry.model_validate({
         "dimensions": list(dims), "pads": pads, "exposed_pad": exposed, "ball_grid": []})
 

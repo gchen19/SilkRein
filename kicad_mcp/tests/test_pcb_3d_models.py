@@ -272,9 +272,15 @@ def test_step_export_contains_component_solids(tmp_path):
 def test_subprocess_env_defines_3dmodel_dir(monkeypatch):
     from kicad_mcp.cli import _subprocess_env
 
-    # Already set → inherit parent env unchanged (None).
+    # Both set → inherit parent env unchanged (None).
     monkeypatch.setenv("KICAD10_3DMODEL_DIR", "/somewhere")
+    monkeypatch.setenv("KICAD_3DMODEL_DIR", "/elsewhere")
     assert _subprocess_env() is None
+
+    # KiCad never defines the unversioned name: it follows the versioned one.
+    monkeypatch.delenv("KICAD_3DMODEL_DIR")
+    env = _subprocess_env()
+    assert (env["KICAD10_3DMODEL_DIR"], env["KICAD_3DMODEL_DIR"]) == ("/somewhere",) * 2
 
     monkeypatch.delenv("KICAD10_3DMODEL_DIR", raising=False)
     env = _subprocess_env()

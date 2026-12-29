@@ -1,0 +1,70 @@
+name: MCP Registry
+
+# Lists a release in the MCP Registry, as the last step of publish.yml or by hand for a
+# release that is out but not listed: a tag's own workflow cannot be repaired (#997).
+# docs/releasing.md is the guide.
+#
+# The entry is built from the tag. The extension it names has to be the file on the GitHub
+# release, byte for byte.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release to list, such as v0.0.3"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    name: list the release
+    # By hand only from main: nobody lists a release with a branch's copy of this file.
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write         # proves to the registry that this is gchen19's workflow
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: The input is a release tag
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not a release tag"; exit 1; }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          path: tagged
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Build the entry from the tag, and compare the extension with the release's
+        run: |
+          set -euo pipefail
+          python tagged/.github/build_mcpb.py --out extension
+          file="silkrein-${TAG#v}.mcpb"
+          curl -fsSL --retry 3 -o released.mcpb \
+            "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${file}"
+          cmp "extension/${file}" released.mcpb
+
+      - name: List it
+        run: |
+          set -euo pipefail
+          .github/get_mcp_publisher.sh "$RUNNER_TEMP"
+          .github/list_in_registry.sh "$RUNNER_TEMP/mcp-publisher" extension/server.json

@@ -2,7 +2,7 @@
 
 JSON output is the machine-readable canonical form — the calling agent
 parses it to decide what to act on. The Markdown form is for humans
-running ``python -m kicad_mcp.review`` interactively or skimming the
+running ``python -m silkrein.authoring.review`` interactively or skimming the
 surface report.
 
 Both renderers are pure functions over :class:`ReviewResult`; they

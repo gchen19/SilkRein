@@ -56,14 +56,19 @@ _KIND = "label_crossed_by_foreign_wire"
 #: (see ``test_the_model_agrees_with_the_svg_ink_oracle``). Eyeballed on the
 #: renders of tps546c23, usb_front_end_c, tps59124, tps65263, bq25622_charger
 #: and opamp_inverter. Remove an entry when a fix takes it off its golden;
-#: never add one (one exception, argued in place: lt8640, SR-2857).
+#: never add one (exceptions, argued in place: lt8640, SR-2857; two corrected
+#: circuits, #366).
 #: SR-3292 took 17 off (``sch_gd.trunk_destrike``: the crossing wire's net became
 #: per-pin labels): bus_with_third_consumer, i2c_bidir_ports, lm2662,
 #: opamp_inverter, timer_555_pwm, tps65263 and usb_front_end_c's eight.
 _KNOWN: frozenset[tuple[str, str, tuple[float, float]]] = frozenset({
     ("bq25622", "VPULL", (186.69, 110.49)),
-    ("bq25622_charger", "STAT_DRV", (167.64, 144.78)),
-    ("bq25622_charger", "STAT_DRV", (172.72, 144.78)),
+    # #366: the SAME two crossings, 7.62 mm to the right (was x = 167.64 / 172.72): the
+    # corrected LED branch is wider and the page centring moved the charger block.
+    ("bq25622_charger", "STAT_DRV", (175.26, 144.78)),
+    ("bq25622_charger", "STAT_DRV", (180.34, 144.78)),
+    # (dual_ldo_power_tree VDD_3V3 and mosfet_gate_drive DRAIN left with #366: the LDOs and
+    # the transistor got KiCad's own symbols, and the sheets drawn with them have no such wire.)
     # (i2c_bidir_ports INT left with SR-3564: the side comb stands R1, R2 and R3
     # on their pins' rows, INT is a wire and SCL's run passes no label.)
     ("indicator_not_anchored", "DOUT", (137.16, 114.3)),

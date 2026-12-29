@@ -113,6 +113,14 @@ def heat_path(model: BoardModel, chip: PartThermal, outline_mm2: float | None,
                 lambda p: inside + model.theta(kindest, p), band, tuple(unknown), chip.notes)
 
 
+def upright_path(package: str, chip: PartThermal, band_pct: float) -> Path:
+    """The path of a part whose tab stands in the air (#755). What carries its heat away is a
+    heat sink, of which nobody has said anything, so all that is certain is the ambient."""
+    why = (f"a {package} stands on its leads: the heat leaves through its tab and not through "
+           "the board, and nothing is said of a heat sink")
+    return Path(None, lambda _p: 0.0, band_pct / 100, (why,), chip.notes)
+
+
 def settle(watts: Callable[[float], float], theta: Callable[[float], float],
            ambient_c: float) -> float | None:
     """The junction temperature at which loss and cooling balance, coming up from the

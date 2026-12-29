@@ -229,7 +229,8 @@ _LABEL_SLIDE_MM = (0.0, 2.54, 5.08, 7.62, 10.16, 12.7)
 
 def _horizontalize_net_labels(geometry: Geometry, ref_bboxes: dict,
                               diag: Optional[Diagnostics] = None,
-                              pin_text_zones: Optional[list] = None) -> int:
+                              pin_text_zones: Optional[list] = None,
+                              only: list | None = None) -> int:
     """R3 (gold-validated 2026-05-31): force every net label to HORIZONTAL text
     (rotation 0 or 180). Gold never rotates a net label vertical (0 vertical
     across the 8-fixture corpus); ours seeded 90/270 on vertical pins, rendering
@@ -270,13 +271,15 @@ def _horizontalize_net_labels(geometry: Geometry, ref_bboxes: dict,
     contact — a bad trade. With pin text in the guard's ledger the vertical's
     cost is no longer zero, so it flips like R3 always did. The rot-0-vs-180
     CHOICE keeps the original obstacle-only cost untouched (changing the choice
-    cost would shift bytes on fixtures the guard never reaches)."""
+    cost would shift bytes on fixtures the guard never reaches).
+
+    ``only`` names the labels to look at, for a pass that turned some after this one ran."""
     # SR-1293: promoted (global/hier) labels carry a hex chevron and are wider;
     # sizing them as plain let the rotate/slide search accept an anchor whose
     # real ink overlaps a neighbour. Empty ⇒ unchanged.
     _hex = getattr(geometry, "hex_label_nets", frozenset())
     from ..occupancy import power_symbol_bbox as _psb
-    verticals = [lab for lab in geometry.labels
+    verticals = [lab for lab in (geometry.labels if only is None else only)
                  if int(round(lab.rotation)) % 360 in (90, 270)]
     if not verticals:
         return 0

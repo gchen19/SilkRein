@@ -1,43 +1,21 @@
-# kicad-mcp
+# kicad_mcp: the legacy folder
 
-An MCP server that lets AI agents design, verify, and manufacture real PCBs
-through KiCad 10. It exposes KiCad 10's CLI and IPC surfaces — plus a
-spec-to-bundle authoring layer — as 100+ Model Context Protocol tools, so an
-agent can go from a JSON circuit spec (or a datasheet) to ERC/DRC-clean
-schematics, placed and autorouted boards, and a manufacturer-ready fab package.
+SilkRein's code is not here. It lives in eleven packages under
+[`packages/`](../packages/README.md), and the MCP server is `silkrein.server`. To install
+and run it, follow the [main README](../README.md#installation).
 
-## Requirements
+This folder is being retired, starting in release 0.2.0
+([#638](https://github.com/gchen19/SilkRein/issues/638)). Until then it holds:
 
-- Python >= 3.11
-- KiCad 10, for `kicad-cli` (ERC/DRC/render/export) and IPC (live-board mutation)
+| Path | What it is |
+|---|---|
+| `kicad_mcp/` | An alias for every module's old import path, so `import kicad_mcp.…` still works in a checkout. One real module, `ci_solver_job.py`, is run by file path |
+| `tests/`, `scripts/`, `examples/`, `docs/` | The live test suite, tools, examples and guides. They will move, not go away |
+| `pyproject.toml` | The `dev` extra and the pytest, ruff and mypy settings, plus the old `kicad-mcp` command |
 
-## Install
+Do not add product code here, and import `silkrein.…` rather than `kicad_mcp.…` in anything
+new.
 
-Install from a checkout. The `kicad-mcp` package on PyPI is a different project.
-
-```bash
-git clone https://github.com/gchen19/SilkRein.git
-cd SilkRein
-pip install -e ./kicad_mcp               # core
-pip install -e "./kicad_mcp[ipc]"        # + live-board IPC mutation/query
-pip install -e "./kicad_mcp[extract]"    # + datasheet -> footprint/symbol/circuit
-pip install -e "./kicad_mcp[lcsc]"       # + LCSC/EasyEDA part catalog
-pip install -e "./kicad_mcp[dev]"        # + pytest / render toolchain
-```
-
-## Run
-
-```bash
-silkrein                    # stdio MCP server (console script)
-python -m kicad_mcp.server  # equivalent module form
-```
-
-Register `silkrein` (the old command `kicad-mcp` still works) with your MCP client (Claude Desktop / Claude Code / etc.)
-as any stdio server. File-emitting and `kicad-cli` tools work without a running
-KiCad GUI; IPC tools require KiCad's PCB editor open with the API enabled and
-self-skip cleanly otherwise.
-
-## Docs
-
-Full documentation, roadmap, and known limitations live in the SilkRein
-repository: https://github.com/gchen19/SilkRein
+To work on the code, `pip install -e "./kicad_mcp[dev]"` from the repo root still gives a
+working test environment, and it is what CI uses. The `kicad-mcp` package on PyPI is a
+different project.

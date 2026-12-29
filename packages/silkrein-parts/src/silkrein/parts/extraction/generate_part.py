@@ -84,6 +84,7 @@ from silkrein.parts.extraction.generate_part_sources import (
     Adopted,
     PartRequest,
     _find_ul_bundle_in_dir,
+    _try_cern,
     _try_digikey,
     _try_kicad_builtin,
     _try_lcsc,

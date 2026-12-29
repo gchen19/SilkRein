@@ -61,7 +61,7 @@ Optional tools, needed only for the parts of the tree that use them:
 | tool | for | how |
 |---|---|---|
 | Freerouting 2.6.0 + Java 25 | autorouting, `@freerouting` tests | `kicad_mcp/.venv/bin/python .github/provision_freerouting.py` downloads the pinned jar (SHA-256 checked); point `FREEROUTING_JAVA` at a Java 25 runtime |
-| KiCadRoutingTools | the `krt` routing engine, routability diagnostics | `git submodule update --init references/KiCadRoutingTools`, then `kicad_mcp/.venv/bin/python .github/provision_krt.py` (needs a Rust toolchain the first time) |
+| KiCadRoutingTools | the `krt` routing engine, routability diagnostics | `kicad_mcp/.venv/bin/python .github/provision_krt.py` checks out the official KRT and applies our patches (needs a Rust toolchain the first time) |
 | ngspice | SPICE simulation | `sudo apt install ngspice` |
 | openEMS | FDTD field solves | see `kicad_mcp/docs/antenna_workflow.md` |
 
@@ -89,6 +89,33 @@ downloaded or installed separately; neither is part of this repository.
 AI agents claim an issue before starting, so that two agents do not work on
 the same one; the protocol is in [`docs/agent_claims.md`](docs/agent_claims.md).
 Human contributors can simply comment on the issue that they are taking it.
+
+**Looking for a first issue?** Start with
+[`low-risk`](https://github.com/gchen19/SilkRein/issues?q=is%3Aissue+is%3Aopen+label%3Alow-risk):
+a mistake there does little harm, free local tests can prove the fix, and nothing is left to
+decide. It does not mean easy, and the pull request is reviewed like any other. Read the
+comments first, in case somebody has already taken it. Maintainers set the label; if you think
+an issue should have it, say so there. The conditions are in
+[`CLAUDE.md`](CLAUDE.md#issue-labels).
+
+### Pull requests from outside the project
+
+These apply to anyone without write access to the repository:
+
+- **One open pull request at a time**, drafts included. GitHub refuses a second one
+  until the first is merged or closed.
+- **CI starts when a maintainer approves the run**, on every push. Run the checks below
+  yourself first; it is the quickest way to a review.
+- **It is merged only with green tests**, `pytest (default markers)` included, and after
+  a maintainer has read it.
+- **Some files need a maintainer**: workflows and scripts under `.github/`, git hooks,
+  `CLAUDE.md`, `.claude/` and the guides they send agents to (this one included),
+  dependency files (`pyproject.toml`, `uv.lock`), submodules and symlinks. They run on,
+  or give orders to, a maintainer's machine. A pull request that changes one fails the
+  `leak gate` job until a maintainer approves that exact commit
+  (`.github/outside_pr_gate.py`), and the tests start only then.
+  `.github/tool_surface.json` is exempt. If your change needs one of these files, say so
+  on the issue first.
 
 ### Issue references: `SR-NNNN` and `#NNNN`
 
@@ -124,6 +151,16 @@ CI runs on GitHub-hosted runners (`.github/workflows/ci.yml`):
   directories, runner and account names). Keep them out of code, docs, commits
   and issues.
 
+### The agent review
+
+`Agent review` (`.github/workflows/agent-review.yml`) has Claude read a
+maintainer's PR from a branch in this repository, and posts one comment that is
+updated on each push. It is advisory: red means it found something the maintainer
+should look at, not that the merge is blocked, and it never approves. A PR from a
+fork gets no secrets, so it is not reviewed this way; the check passes with a
+notice and a maintainer reads the PR. A draft is reviewed when it is marked ready.
+What it looks for is in `.github/agent_review/prompt.md`.
+
 ### A branch from before the rename to SilkRein
 
 Do not merge `main` into it directly: about 1,200 files moved, and git reports
@@ -154,6 +191,7 @@ $PY .github/size_ratchet.py    --vs-base origin/main
 $PY .github/layer_ratchet.py   --vs-base origin/main
 $PY .github/version_ratchet.py --vs-base origin/main
 $PY .github/docstring_ratchet.py
+$PY .github/tool_surface.py    --vs-base origin/main
 ```
 
 - **lint**: a much broader ruff rule set than the hard gate (`RUFF_SELECT` in
@@ -173,6 +211,10 @@ $PY .github/docstring_ratchet.py
 - **docstring**: an MCP tool's docstring is the description the agent reads,
   and clients truncate it at 2,048 characters. A tool under that budget may
   not exceed it, and one in the script's over-budget ledger may not grow.
+- **tool surface**: a tool's arguments, types and defaults match
+  `.github/tool_surface.json` (`tool_surface.py --update` rewrites it). A breaking
+  change or a changed default needs `--reason "why"`. Results are held by
+  `tests/test_tool_replay_903.py`; `packages/VERSIONING.md` says how to re-record it.
 
 ### Extra evidence for some changes
 
@@ -187,6 +229,35 @@ $PY .github/docstring_ratchet.py
 
 The slow tiers, the openEMS solver runs and paid model evals do not run in
 hosted CI; run the ones your change touches locally and say so in the PR.
+
+## The test record
+
+Every pull request says how you know it works, in a form somebody else can repeat. A list of
+green tests is not enough: tests written with a fix tend to agree with it, right or wrong.
+
+1. **The commit.** The full hash the results below were made on. After a later push, run them
+   again or say what was not repeated.
+2. **Red, then green.** For a bug, the new test fails without your change and passes with it.
+   Paste both results. To get the first one, check out the product files of the merge base and
+   keep your tests. A failure from a missing import does not count; the test has to reach the
+   wrong answer.
+3. **A real design.** Run the change on a design that you did not make for the test. The
+   board of `solar_charger/` is the usual one. Paste the command and the part of the output
+   that shows the result.
+4. **A second source.** Where the change computes something (a length, a position, a count, a
+   pairing), compare it with KiCad or another independent source, and give both numbers.
+   A rotated part, the back side and a second instance are where such code goes wrong.
+5. **The commands and their last lines**, copied and not retyped: the tests you ran, ruff and
+   the ratchets.
+6. **What did not run.** Skipped tests and why (no KiCad, no Freerouting), and what you did
+   not check. "Not tested on Windows" helps a review; silence costs a round.
+
+A point that does not apply gets one line saying why. A change to documents only needs
+none of this.
+
+The record shows a reviewer where to look. It is not proof: the tests are run again in CI, and
+a maintainer may repeat any line of it. A record that does not match what the commit does is
+a reason to close the pull request.
 
 ## Reporting security issues
 

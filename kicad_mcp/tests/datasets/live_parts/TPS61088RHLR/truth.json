@@ -776,7 +776,8 @@
   {
    "number": "3",
    "name": "FSW",
-   "type": "input",
+   "type": "passive",
+   "datasheet_type": "input",
    "evidence": "I/O 'I': The switching frequency is programmed by a resister between this pin and the SW pin",
    "page": 3,
    "pdf": "datasheet_lcsc_copy.pdf"
@@ -816,7 +817,8 @@
   {
    "number": "8",
    "name": "BOOT",
-   "type": "output",
+   "type": "passive",
+   "datasheet_type": "output",
    "evidence": "I/O 'O': Power supply for high-side MOSFET gate driver",
    "page": 3,
    "pdf": "datasheet_lcsc_copy.pdf"
@@ -832,7 +834,8 @@
   {
    "number": "10",
    "name": "SS",
-   "type": "output",
+   "type": "passive",
+   "datasheet_type": "output",
    "evidence": "I/O 'O': Soft-start programming pin",
    "page": 3,
    "pdf": "datasheet_lcsc_copy.pdf"
@@ -896,7 +899,8 @@
   {
    "number": "18",
    "name": "COMP",
-   "type": "output",
+   "type": "passive",
+   "datasheet_type": "output",
    "evidence": "I/O 'O': Output of the internal error amplifier",
    "page": 3,
    "pdf": "datasheet_lcsc_copy.pdf"
@@ -904,7 +908,8 @@
   {
    "number": "19",
    "name": "ILIM",
-   "type": "output",
+   "type": "passive",
+   "datasheet_type": "output",
    "evidence": "I/O 'O': Adjustable switch peak current limit. An external resister should be connected between this pin and the AGND pin",
    "page": 3,
    "pdf": "datasheet_lcsc_copy.pdf"
@@ -1098,7 +1103,7 @@
   },
   {
    "path": "pins 4-7 type",
-   "reason": "SW is a switching power node, but the I/O column prints 'I', so 'input' is used. BOOT, SS and ILIM likewise follow the printed 'O'."
+   "reason": "SW is a switching power node, but the I/O column prints 'I', so 'input' is used: the rule in REPORT.md is for buck converters (#794). BOOT and SS (#743), FSW and ILIM (#805) are passive by that rule."
   }
  ],
  "reconciliation": {

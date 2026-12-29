@@ -642,7 +642,7 @@
 		(uuid "cf97a24f-5885-547e-b40d-f30a9548e583")
 	)
 	(wire
-		(pts (xy 169.8400 82.4600) (xy 164.7600 82.4600))
+		(pts (xy 169.8400 85.0000) (xy 164.7600 85.0000))
 		(stroke (width 0) (type default))
 		(uuid "9cfa04d4-4e06-52b4-ab2e-1f27b8a8c7c3")
 	)
@@ -662,7 +662,7 @@
 		(uuid "e0dd3b32-3562-5b80-8385-9e6c13f683ea")
 	)
 	(wire
-		(pts (xy 169.8400 85.0000) (xy 167.3000 85.0000))
+		(pts (xy 169.8400 82.4600) (xy 167.3000 82.4600))
 		(stroke (width 0) (type default))
 		(uuid "d53d4d0f-10a6-54fb-9180-c8d91944a205")
 	)
@@ -737,7 +737,7 @@
 		(uuid "4c1033c9-190d-5547-a9de-a21625511b8a")
 	)
 	(label "VDD_1V8"
-		(at 164.7600 82.4600 0)
+		(at 164.7600 85.0000 0)
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "52519bae-ebb5-5fc8-8c50-edbbfb17f330")
 	)
@@ -781,7 +781,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 167.3000 85.0000 0)
+		(at 167.3000 82.4600 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -789,19 +789,19 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "43a6d8ba-a2f7-5cb0-918d-6e6e01000f55")
-		(property "Reference" "#PWR_GND/U2/2"
-			(at 170.3000 85.0000 0)
+		(property "Reference" "#PWR_GND/U2/1"
+			(at 170.3000 82.4600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 164.3000 85.0000 0)
+			(at 164.3000 82.4600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "cca74b5a-a068-56af-ac6e-b4a56276ff80"))
 		(instances
 			(project ""
 				(path "/3f256137-5a29-5755-9835-0b917b32a775"
-					(reference "#PWR_GND/U2/2")
+					(reference "#PWR_GND/U2/1")
 					(unit 1)
 				)
 			)
@@ -1243,7 +1243,7 @@
 			(at 117.4600 84.5700 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
-		(property "Purpose" "5V → 3.3V LDO. Pin 1=VOUT, 2=GND, 3=VIN."
+		(property "Purpose" "5V → 3.3V LDO. Pin 1=GND, 2=VOUT, 3=VIN."
 			(at 117.4600 80.0000 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)

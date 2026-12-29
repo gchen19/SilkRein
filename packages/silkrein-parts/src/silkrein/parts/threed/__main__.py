@@ -1,25 +1,26 @@
 """CLI entry for the 3D-model attachment subsystem.
 
-  python -m kicad_mcp.threed install [--appimage PATH] [--cache-dir DIR] [--force]
+  python -m silkrein.parts.threed install [--appimage PATH] [--cache-dir DIR] [--force]
     Extract the bundled KiCad ``share/kicad/3dmodels/`` tree out of an
     AppImage into a stable cache location. Prints the
-    ``export KICAD_3DMODEL_DIR=…`` line to paste into your shell rc.
+    ``export KICAD10_3DMODEL_DIR=…`` line to paste into your shell rc.
 
-  python -m kicad_mcp.threed find <footprint_stem>
+  python -m silkrein.parts.threed find <footprint_stem>
     Show every index entry whose stem matches. Useful for "what STEPs do
     I have for SOIC-8?" before generating a part.
 
-  python -m kicad_mcp.threed attach <kicad_mod_path> <step_path>
+  python -m silkrein.parts.threed attach <kicad_mod_path> <step_path>
                                     [--path-style …] [--library-subdir …]
+                                    [--project-dir …]
     Append a ``(model …)`` block to an existing .kicad_mod. Idempotent —
     re-running with the same target path replaces, doesn't duplicate.
 
-  python -m kicad_mcp.threed validate <step_path> <kicad_mod_path>
-    Pure-Python AABB check: STEP body extents vs footprint courtyard.
-    Exits 0 on pass, 1 on mismatch (the validator's contract is
-    "model not much LARGER than courtyard"; smaller is silently fine).
+  python -m silkrein.parts.threed validate <step_path> <kicad_mod_path>
+    Pure-Python box check: does the STEP, attached with no offset or turn,
+    fit the footprint in size, place, turn and height over the board?
+    Exits 0 on pass, 1 on mismatch, 3 when the check could not be made.
 
-  python -m kicad_mcp.threed index [--rebuild]
+  python -m silkrein.parts.threed index [--rebuild]
     Inspect or rebuild the cached index. Useful for debugging "why does
     resolve miss this part" without re-running the AppImage extract.
 """
@@ -30,6 +31,7 @@ import json
 import sys
 from pathlib import Path
 
+from silkrein.core.module_command import python_m
 from silkrein.parts.threed.attach import (
     PATH_STYLE_ABSOLUTE,
     PATH_STYLE_KICAD_3D,
@@ -44,7 +46,7 @@ from silkrein.parts.threed.install import (
     find_kicad_appimage,
 )
 from silkrein.parts.threed.resolve import FootprintSpec
-from silkrein.parts.threed.validate import validate_aabb
+from silkrein.parts.threed.validate import STATUS_OK, STATUS_UNCHECKED, validate_aabb
 
 # --- install -------------------------------------------------------------
 
@@ -120,10 +122,13 @@ def _cmd_attach(args: argparse.Namespace) -> int:
         Path(args.step),
         path_style=style,
         library_subdir=args.library_subdir,
+        project_root=args.project_dir,
     )
     if not r.ok:
         print(f"error: {r.error}", file=sys.stderr)
         return 1
+    for w in r.warnings:
+        print(f"  warning: {w}")
     action = "replaced" if r.replaced_existing else "added"
     print(f"{action} (model …) block: {r.model_ref}")
     return 0
@@ -153,8 +158,8 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         print(f"delta:          Δx={dx:+.1f}%  Δy={dy:+.1f}%")
     for w in r.warnings:
         print(f"  warning: {w}")
-    print(f"\n{'ok' if r.ok else 'FAIL'}")
-    return 0 if r.ok else 1
+    print(f"\n{r.status}")
+    return {STATUS_OK: 0, STATUS_UNCHECKED: 3}.get(r.status, 1)
 
 
 # --- generate ------------------------------------------------------------
@@ -241,7 +246,7 @@ def _human_bytes(n: int) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="kicad_mcp.threed",
+        prog=python_m("silkrein.parts.threed"),
         description="3D-model attachment for generated KiCad footprints.",
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -290,6 +295,11 @@ def main(argv: list[str] | None = None) -> int:
     p_attach.add_argument(
         "--library-subdir", default=None,
         help="library directory name (only used with --path-style=kicad_3dmodel_dir)",
+    )
+    p_attach.add_argument(
+        "--project-dir", default=None,
+        help="directory ${KIPRJMOD} stands for (default: the nearest one above "
+             "the footprint with a .kicad_pro, else the library's own)",
     )
     p_attach.set_defaults(fn=_cmd_attach)
 

@@ -3,6 +3,8 @@
 Fixtures are cached DigiKey Product Search V4 payloads (tests/data/triage/*)
 parsed through the real ``digikey._parse_part_listings`` so the triage layer
 is exercised against exactly the shape the live backend produces — no network.
+The payloads are not redistributed, so in the public repository the tests that read one
+are skipped; ``test_digikey_payloads_714.py`` has the synthetic ones that run there.
 """
 
 from __future__ import annotations
@@ -867,9 +869,9 @@ OPAMP_SPEC = {
 
 
 def test_opamp_extract_fields_live_fixture():
-    """Field names are the real DigiKey V4 ParameterText strings — the
-    fixture is a sanitized live capture, so a rename on their side breaks
-    this test, not production silently."""
+    """Field names are the DigiKey V4 ParameterText strings of 2026-07-11: the
+    fixture is a sanitized live capture. A rename in the code breaks this test;
+    one on DigiKey's side does not, until the capture is taken again."""
     cand = next(c for c in _fixture_candidates("opamp")
                 if c["mpn"] == "MCP6006UT-E/OT")
     fields = extract_fields("opamp", cand)

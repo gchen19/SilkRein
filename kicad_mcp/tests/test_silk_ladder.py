@@ -56,7 +56,7 @@ def test_profiles_carry_silk_floors():
 def test_rungs_never_cross_the_floor():
     """Shrink rungs step toward the profile floor and stop AT it; a profile
     whose floor equals the emitted size gets no shrink rungs at all."""
-    p = get_fab_profile("jlcpcb_2layer")
+    p = get_fab_profile("generic_2layer")
     rungs = _rungs(p, 1.0)
     shrink_sizes = [v for k, v in rungs if k == "shrink"]
     assert shrink_sizes, "expected shrink headroom above the 0.8 floor"
@@ -66,9 +66,9 @@ def test_rungs_never_cross_the_floor():
     kinds = [k for k, _ in rungs]
     assert kinds == ["shrink"] * len(shrink_sizes) + ["move", "move", "omit"]
     # floor == emitted size ⇒ no shrink, no floor-size move — straight to
-    # move-at-size then omit
-    from dataclasses import replace
-    tight = replace(p, min_silk_text_height_mm=1.0)
+    # move-at-size then omit. That is JLCPCB (#832).
+    tight = get_fab_profile("jlcpcb_2layer")
+    assert tight.min_silk_text_height_mm == 1.0
     assert [k for k, _ in _rungs(tight, 1.0)] == ["move", "omit"]
 
 

@@ -210,7 +210,8 @@ def test_faults_sees_a_short_a_crossing_a_body_and_an_open():
 def test_the_shipped_sheet_is_clean_and_wired(name, tmp_path):
     from silkrein.authoring.authoring.project_builder import build_project
     from silkrein.schematic.schematic_inspect import score_schematic_report
-    r = build_project(_spec(name), str(tmp_path), project_name=name, place_board=False)
+    r = build_project(_spec(name), str(tmp_path), project_name=name, place_board=False,
+                      sheet_layout="search")
     assert r["netlist_partition"]["ok"], r["netlist_partition"]
     assert "opamp_network" in {e["template"] for e in r["layer2"]["engaged"]}
     found = score_schematic_report(str(tmp_path / f"{name}.kicad_sch"),

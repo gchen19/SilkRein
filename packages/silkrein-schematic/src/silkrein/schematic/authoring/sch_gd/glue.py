@@ -56,6 +56,7 @@ from ..sch.placement.decoupler_snap import _looks_like_decoupler
 from ..sch.placement.sheet import sheet_geometry_for
 from ..sch.power_symbols import power_symbol_for
 from ..sch.pwr_flag_completeness import classify_pwr_flag_nets
+from . import build_deadline as _build_deadline
 from . import build_memo
 from . import declared_motif_steer as _declared
 from . import run_stats as _run_stats
@@ -1203,7 +1204,8 @@ def _run_on_spec(spec, **kwargs) -> RunResult:
                                           if k != "lever_budget_seconds"}},
                     _ship_member_body_repair=True)
     # SR-2209: and it is the build whose struck labels are turned (see ship_build).
-    _ship_label_flip(spec, res, diag=kwargs.get("diag"))
+    # #768: the passes over the written build end at a build deadline (``written``)
+    _build_deadline.written(_ship_label_flip, spec, res, diag=kwargs.get("diag"))
     res.lever_selection = {
         "ran": False,
         "reason": "explicit_levers" if overriding else reason,

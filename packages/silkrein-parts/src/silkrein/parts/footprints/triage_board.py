@@ -11,6 +11,10 @@
       "thickness":    {"value": 1.6, "unit": "mm"},     # optional, 1.6 mm assumed
       "plane_coverage_pct": 85}                          # optional, 85 assumed
 
+``transition_time`` is how long one edge of the switching node takes: a converter's, or a
+MOSFET's with your driver, from its gate charge between threshold and plateau (#818).
+``on_resistance_drift`` is a part's only here, not in a candidate's own keys.
+
 ``vias`` are the ones under the part's exposed pad; ``{"count": 0}`` says there are none.
 The ambient is ``operating_point.ambient``, and the hot end of its range is used.
 

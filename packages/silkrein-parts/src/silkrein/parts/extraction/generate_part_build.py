@@ -482,6 +482,7 @@ def _build_outputs(
         result.ref_prefix = sym_res.ref_prefix
         result.pin_count = sym_res.pin_count
         result.banks = sym_res.banks
+        result.pin_renames = dict(sym_res.pin_renames)
         result.warnings.extend(f"symbol: {w}" for w in sym_res.warnings)
     else:
         # Symbol generation is best-effort. A footprint-only result is still

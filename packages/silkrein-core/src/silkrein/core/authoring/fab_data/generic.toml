@@ -1,0 +1,59 @@
+# No manufacturer: figures most FR4 houses meet, for a board whose fab is not chosen.
+# There is no page behind them, so they are design defaults and nothing is published.
+format_version = 1
+
+[manufacturer]
+key = "generic"
+name = "Generic FR4"
+
+[profiles.generic_2layer]
+display_name = "Generic N-layer FR4 (loose floors, even 2-32)"
+names_a_fab = false
+supported_layers = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32]
+controlled_impedance = false
+listing_order = 1
+repo_stackups = [2, 4, 6]
+
+[profiles.generic_2layer.capabilities.min_track_width_mm]
+design_default = 0.15
+unit = "mm"
+
+[profiles.generic_2layer.capabilities.min_clearance_mm]
+design_default = 0.15
+unit = "mm"
+
+[profiles.generic_2layer.capabilities.min_via_diameter_mm]
+design_default = 0.60
+unit = "mm"
+
+[profiles.generic_2layer.capabilities.min_via_drill_mm]
+design_default = 0.30
+unit = "mm"
+
+[profiles.generic_2layer.capabilities.min_annular_ring_mm]
+design_default = 0.13
+unit = "mm"
+
+[profiles.generic_2layer.capabilities.copper_weight_oz]
+design_default = 1.0
+unit = "oz"
+
+[profiles.generic_2layer.capabilities.default_track_width_mm]
+design_default = 0.20
+unit = "mm"
+
+[profiles.generic_2layer.capabilities.default_clearance_mm]
+design_default = 0.15
+unit = "mm"
+
+[profiles.generic_2layer.capabilities.default_via_diameter_mm]
+design_default = 0.60
+unit = "mm"
+
+[profiles.generic_2layer.capabilities.default_via_drill_mm]
+design_default = 0.30
+unit = "mm"
+
+[profiles.generic_2layer.capabilities.test_methods]
+published = ["flying_probe", "bed_of_nails"]
+basis = "No manufacturer: either test may be asked for."

@@ -20,14 +20,17 @@ ONE schematic net of another name (``board_schematic_sync._whole_net_moves``), n
 other board net has or takes that name, and that name is one of:
 
 * the board's own name behind a sheet path — ``/power/LED_A`` for ``LED_A``;
-* a KiCad auto-name (``Net-(D1-A)``): nothing on the sheet names the net.
+* a KiCad auto-name (``Net-(D1-A)``): nothing on the sheet names the net;
+* any name at all where the board's own is an auto-name: nobody chose that one, and the
+  rule layout draws a ground or a supply without a name under a proper one (#366).
 
 Any other disagreement (a label that says a different name) is not this module's to
 paper over and stays a ``renamed`` finding. An auto-named board net taking the
 schematic's auto-name is ``auto_net_follow``'s, on every build; both passes report in
 ``auto_names_followed`` so that every reader of that list (the isolation report,
 ``board_net_names.followed_names``, the route grader) finds these nets too. An
-entry this pass made carries ``why``: ``"sheet_label"`` or ``"unnamed_wire"``.
+entry this pass made carries ``why``: ``"sheet_label"``, ``"unnamed_wire"`` or
+``"named_on_sheet"``.
 """
 from __future__ import annotations
 
@@ -44,13 +47,15 @@ def is_sheet_form(schematic_name: str, name: str) -> bool:
 
 
 def why_followed(board_name: str, schematic_name: str) -> str | None:
-    """``"sheet_label"`` / ``"unnamed_wire"`` when the rule above lets a board net
-    named ``board_name`` take ``schematic_name``, else ``None``. A pair of
+    """``"sheet_label"`` / ``"unnamed_wire"`` / ``"named_on_sheet"`` when the rule above lets a
+    board net named ``board_name`` take ``schematic_name``, else ``None``. A pair of
     auto-names is ``auto_net_follow``'s own and answers ``None`` here."""
     if is_sheet_form(schematic_name, board_name):
         return "sheet_label"
     if is_auto_name(schematic_name) and not is_auto_name(board_name):
         return "unnamed_wire"
+    if is_auto_name(board_name) and not is_auto_name(schematic_name):
+        return "named_on_sheet"
     return None
 
 

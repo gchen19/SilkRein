@@ -63,6 +63,7 @@ def test_a_label_on_a_slanted_wire_is_on_copper():
 def test_the_hand_move_rebuilds_with_no_split(tmp_path, case):
     load, ref, dx, dy = _CASES[case]
     spec, kw = load()
+    kw = {**kw, "sheet_layout": "search"}               # #366: the lock passes of that engine
     build_project(copy.deepcopy(spec), tmp_path, project_name="p", **kw)
     _move_in_file(tmp_path / "p.kicad_sch", ref, dx, dy)
     res = build_project(copy.deepcopy(spec), tmp_path, project_name="p", **kw)  # refused before
@@ -78,6 +79,7 @@ def test_the_hand_move_rebuilds_with_no_split(tmp_path, case):
 def test_a_rebuild_without_a_move_rewrites_the_same_sheet(tmp_path, case):
     load, _ref, _dx, _dy = _CASES[case]
     spec, kw = load()
+    kw = {**kw, "sheet_layout": "search"}               # #366: the lock passes of that engine
     build_project(copy.deepcopy(spec), tmp_path, project_name="p", **kw)
     first = (tmp_path / "p.kicad_sch").read_bytes()
     res = build_project(copy.deepcopy(spec), tmp_path, project_name="p", **kw)

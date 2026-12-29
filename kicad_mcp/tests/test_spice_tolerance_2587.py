@@ -266,7 +266,12 @@ def test_divider_sensitivity_ranks_the_looser_resistor_first(divider):
 
 @requires_ngspice
 def test_worst_case_pass_and_margin_against_a_stated_limit(divider):
-    inside = _div_wc(divider, limits={"min": 0.23, "max": 0.27})
+    limits = {"min": 0.23, "max": 0.27}
+    supply_held = _div_wc(divider, limits=limits)       # nothing says V1 is exact
+    assert supply_held["pass"] is None and supply_held["held_in_path"] == ["V1"]
+    inside = st.worst_case(divider, analysis={"kind": "op"}, measure={"probe": "VOUT"},
+                           sources=DIV_SRC, limits=limits,
+                           tolerances={"R1": TOL_TOP, "R2": TOL_BOT, "V1": 0})
     assert inside["pass"] is True
     assert inside["margin"]["to_max"] == pytest.approx(0.27 - DIV_HI, abs=1e-6)
     assert inside["margin"]["to_min"] == pytest.approx(DIV_LO - 0.23, abs=1e-6)

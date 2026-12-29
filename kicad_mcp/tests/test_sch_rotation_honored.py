@@ -63,7 +63,7 @@ def test_parse_spec_distinguishes_declared_from_default():
 @pytest.mark.parametrize("angle", [90.0, 270.0])
 def test_declared_rotation_reaches_the_symbol(tmp_path, angle):
     build_project(spec=_spec(rotation=angle), out_dir=str(tmp_path),
-                  project_name="x")
+                  project_name="x", sheet_layout="search")
     text = (tmp_path / "x.kicad_sch").read_text()
     assert _emitted_rotation(text, "Device:Crystal") == angle
 
@@ -71,6 +71,6 @@ def test_declared_rotation_reaches_the_symbol(tmp_path, angle):
 def test_undeclared_parts_keep_the_placer_default(tmp_path):
     """Off-path byte-behaviour: a part that declares nothing is untouched."""
     build_project(spec=_spec(rotation=90.0), out_dir=str(tmp_path),
-                  project_name="x")
+                  project_name="x", sheet_layout="search")
     text = (tmp_path / "x.kicad_sch").read_text()
     assert _emitted_rotation(text, "Device:C") == 0.0

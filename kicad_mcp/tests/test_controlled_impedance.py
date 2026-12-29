@@ -1,6 +1,7 @@
 """Phase 14d, Thread B — controlled-impedance auto-stackup.
 
-When a ``BoardSpec`` sets ``controlled_impedance=True`` + ``impedance_targets``,
+When a ``BoardSpec`` sets ``controlled_impedance=True`` + ``impedance_targets`` and
+``impedance_solve="height"`` (the default until #831; ``_ci_board`` states it),
 the emitter back-solves the dielectric heights so each named net hits its target
 Z0 — the thing only hand-authored boards could do before. The oracle is the
 repo's real-emit-real-measure discipline, board-side:
@@ -51,7 +52,8 @@ LINK = {
 
 def _ci_board(targets: list[dict], **kw) -> dict:
     board = {"layers": 4, "fab_profile": "jlcpcb_4layer",
-             "controlled_impedance": True, "impedance_targets": targets, **kw}
+             "controlled_impedance": True, "impedance_solve": "height",
+             "impedance_targets": targets, **kw}
     return {**LINK, "board": board}
 
 
@@ -148,7 +150,7 @@ def test_profile_default_not_mutated():
     before = FAB_PROFILES["jlcpcb_4layer"].default_stackups[4][1].thickness_mm
     solve_impedance_stackup(BoardSpec(
         layers=4, fab_profile="jlcpcb_4layer", controlled_impedance=True,
-        impedance_targets=[{"net": "X", "z0": 50, "width_mm": 0.2}]))
+        impedance_solve="height", impedance_targets=[{"net": "X", "z0": 50, "width_mm": 0.2}]))
     after = FAB_PROFILES["jlcpcb_4layer"].default_stackups[4][1].thickness_mm
     # SR-2553: the shared default is the published JLC04161H-3313 prepreg
     # (0.0994 mm), where the generic table had 0.1.
@@ -211,11 +213,12 @@ def test_out_of_range_height_warns(tmp_path: Path):
 
 # --- end-to-end: the emitted CI board is still DRC-clean -------------------
 
-def test_ci_board_drc_clean(cli: KiCadCli, tmp_path: Path):
+@pytest.mark.parametrize(("solve", "width"), [("height", 0.2), ("width", 0.155)])
+def test_ci_board_drc_clean(cli: KiCadCli, tmp_path: Path, solve: str, width: float):
     """The solved stackup keeps the board structurally valid — kicad-cli DRC
     sees no invalid layer / outline / stackup."""
-    build_project(_ci_board([{"net": "HS_CLK", "z0": 50, "width_mm": 0.2}]),
-                  tmp_path, project_name="cidrc")
+    build_project(_ci_board([{"net": "HS_CLK", "z0": 50, "width_mm": 0.2}],
+                            impedance_solve=solve), tmp_path, project_name="cidrc")
     pcb = tmp_path / "cidrc.kicad_pcb"
     res = cli.drc(pcb, report_path=tmp_path / "drc.json", schematic_parity=False)
     assert res.returncode == 0, res.stderr
@@ -223,4 +226,4 @@ def test_ci_board_drc_clean(cli: KiCadCli, tmp_path: Path):
     for bad in ("invalid_outline", "invalid_layer", "malformed_courtyard"):
         assert bad not in types, f"{bad} present: {sorted(types)}"
     # The emitted stackup still round-trips the solver.
-    assert abs(_measure_z0(pcb, "F.Cu", 0.2) - 50.0) / 50.0 <= 0.05
+    assert abs(_measure_z0(pcb, "F.Cu", width) - 50.0) / 50.0 <= 0.05

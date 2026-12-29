@@ -1,6 +1,6 @@
 """CLI entry for the Phase 4c-text-4 self-review sub-agent.
 
-    python -m kicad_mcp.review <project_dir>
+    python -m silkrein.authoring.review <project_dir>
                               [--strictness low|medium|high]
                               [--model claude-...]
                               [--rubric-version v1]
@@ -22,6 +22,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from silkrein.core.module_command import python_m
 from silkrein.authoring.review import (
     DEFAULT_MODEL, RUBRIC_VERSION,
     render_json, render_markdown, self_review,
@@ -30,7 +31,7 @@ from silkrein.authoring.review import (
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="kicad_mcp.review",
+        prog=python_m("silkrein.authoring.review"),
         description="Self-review a kicad_mcp-emitted project (Phase 4c-text-4).",
     )
     parser.add_argument(
@@ -76,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     if not result.ok:
         return 1
     # Non-zero exit when there are errors — lets callers gate on
-    # `python -m kicad_mcp.review project && commit`.
+    # `python -m silkrein.authoring.review project && commit`.
     return 2 if result.errors else 0
 
 

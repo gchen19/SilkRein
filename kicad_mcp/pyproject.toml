@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kicad-mcp"
-version = "0.1.0"
+version = "0.0.3"
 description = "CLI + MCP automation surface for KiCad: verify, describe, mutate."
 readme = "README.md"
 authors = [{ name = "George Chen", email = "4622700+gchen19@users.noreply.github.com" }]
@@ -14,6 +14,9 @@ authors = [{ name = "George Chen", email = "4622700+gchen19@users.noreply.github
 # project dir; `license-files` cannot reference paths outside it, so the SPDX
 # expression alone carries the metadata here. See ../LICENSE for the text.
 license = "Apache-2.0"
+# `kicad-mcp` on PyPI is somebody else's project. PyPI refuses any upload that
+# carries a "Private ::" classifier, so this folder cannot be published there (#892).
+classifiers = ["Private :: Do Not Upload"]
 requires-python = ">=3.11"
 dependencies = [
     # Capped below 2.0 (issue SR-650). mcp 2.x REMOVED FastMCP — its
@@ -22,7 +25,7 @@ dependencies = [
     # importing `kicad_mcp.server` at collection time. The whole server is
     # built on FastMCP (`mcp_app.py`), so 2.x is not a drop-in; lifting this
     # cap means porting to MCPServer deliberately, not by transitive resolve.
-    "mcp>=1.0.0,<2",
+    "mcp>=1.22.0,<2",
     # Imported directly for the event-loop thread offload (issue SR-244); also a
     # transitive dep of `mcp`. Pinned here so it can't silently drop out.
     "anyio>=4.0",
@@ -32,6 +35,8 @@ dependencies = [
     # The PDN solve is scipy.sparse (#239): a runtime dependency now, not only
     # the `dev` extra's CI-parity pin below.
     "scipy>=1.10",
+    # Draws schematic and board pictures where poppler is missing (#950).
+    "pypdfium2>=4.30",
     # The line models (`silkrein.core.analysis.line_models`) hold every dense
     # solve to one BLAS thread through threadpoolctl (SR-3148): on a busy
     # multi-core box OpenBLAS otherwise fans a 100-400 unknown solve out over
@@ -70,7 +75,7 @@ ipc = ["kicad-python>=0.9.3"]
 # the registry group before anyone could see it. The main checkout's .venv had
 # xdist from an ad-hoc install, which is why it was invisible there.
 dev = ["pytest>=8.0", "pytest-xdist>=3.0", "reportlab>=4.0", "matplotlib>=3.7",
-       "Pillow>=10.0", "scipy>=1.10", "ruff>=0.16,<0.17", "mypy>=1.11"]
+       "Pillow>=10.0", "scipy>=1.10", "ruff>=0.17.8,<0.18", "mypy>=1.11"]
 # Gerber/Excellon INSPECT path (read side of the fab pipeline). gerbonara is a
 # pure-Python RS-274X + Excellon parser used by gerber_inspect to summarize an
 # exported fab folder, rasterize per-layer PNGs (via the already-present
@@ -115,8 +120,8 @@ digikey = []
 embeddings = ["sentence-transformers>=3.0.0", "scikit-learn>=1.3.0"]
 
 [project.scripts]
-silkrein = "kicad_mcp.server:main"
-kicad-mcp = "kicad_mcp.server:main"     # the old command, kept for existing client configs
+silkrein = "kicad_mcp.command:main"
+kicad-mcp = "kicad_mcp.command:main"    # the old command, kept for existing client configs
 
 [tool.setuptools.packages.find]
 include = ["kicad_mcp*"]

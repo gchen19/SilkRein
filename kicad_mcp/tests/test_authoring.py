@@ -302,7 +302,8 @@ def test_build_project_erc_passes(cli: KiCadCli, tmp_path: Path):
 def test_build_project_drc_still_passes(cli: KiCadCli, tmp_path: Path):
     """PCB side of the bundle still runs DRC and flags the expected VOUT."""
     from kicad_mcp.authoring import build_project
-    res = build_project(VOLTAGE_DIVIDER, tmp_path, project_name="divider")
+    res = build_project(VOLTAGE_DIVIDER, tmp_path, project_name="divider",
+                        sheet_layout="search")
     pcb = Path(res["files"]["pcb"])
     drc = cli.drc(pcb, report_path=tmp_path / "drc.json", schematic_parity=False)
     assert drc.returncode == 0
@@ -472,7 +473,8 @@ def test_sch_multi_endpoint_falls_back_to_labels(cli: KiCadCli, tmp_path: Path):
             {"name": "GND",  "nodes": [["R2", "2"], ["R3", "2"]]},
         ],
     }
-    res = build_project(spec, tmp_path, project_name="parallel")
+    res = build_project(spec, tmp_path, project_name="parallel",
+                        sheet_layout="search")     # #366: the rule layout wires this net
     sch_text = Path(res["files"]["sch"]).read_text()
     # 3-pad VOUT → per-pin stubs + 3 labels, ONE of them global since SR-1797 (so KiCad
     # names the net ``VOUT`` like the board does, not ``/VOUT``).
@@ -531,7 +533,8 @@ def test_sch_gnd_symbol_sits_outside_cap_body(cli: KiCadCli, tmp_path: Path):
             {"name": "GND", "nodes": [["C1", "2"]]},
         ],
     }
-    res = build_project(spec, tmp_path, project_name="lp")
+    res = build_project(spec, tmp_path, project_name="lp",
+                        sheet_layout="search")     # #366: the router of the search engine
     sch_text = Path(res["files"]["sch"]).read_text()
 
     import re
@@ -565,10 +568,12 @@ def test_sch_reference_and_value_clear_body(tmp_path: Path):
     Stacked same-side layout: both offsets on the body's right edge with
     ≥ PROP_CLEARANCE past the edge and ≥ PROP_SEPARATION between the anchor
     Ys (which at 5.08 mm comfortably distinguishes two 1.27-mm-tall texts
-    at screen-fit render DPI).
+    at screen-fit render DPI). These are the emitter's own offsets, before the
+    caption pass moves the texts (``test_caption_place.py``).
     """
     from kicad_mcp.authoring import build_project
-    res = build_project(VOLTAGE_DIVIDER, tmp_path, project_name="d")
+    res = build_project(VOLTAGE_DIVIDER, tmp_path, project_name="d", place_captions=False,
+                        sheet_layout="search")
     sch_text = Path(res["files"]["sch"]).read_text()
 
     import re
@@ -1027,7 +1032,8 @@ def test_build_project_soic8_without_explicit_symbol(cli: KiCadCli, tmp_path: Pa
             {"name": "VOUT", "nodes": [["U1", "1"], ["R1", "1"]]},
         ],
     }
-    res = build_project(spec, tmp_path, project_name="soic_demo")
+    # The rule layout draws a real LM358, and KiCad warns of its open second amplifier.
+    res = build_project(spec, tmp_path, project_name="soic_demo", sheet_layout="search")
     assert res["part_count"] == 3
 
     erc = cli.erc(res["files"]["sch"], report_path=tmp_path / "erc.json")

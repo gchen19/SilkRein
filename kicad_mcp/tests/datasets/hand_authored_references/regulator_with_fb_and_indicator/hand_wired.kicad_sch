@@ -2334,7 +2334,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "67bcb8bf-73fe-52c1-8450-359e2fac5002")
-		(property "Reference" "#PWR_GND/D1/2"
+		(property "Reference" "#PWR_GND/D1/1"
 			(at 107.49 127 0)
 			(hide yes)
 			(show_name no)
@@ -2392,7 +2392,7 @@
 		(instances
 			(project "hand_wired"
 				(path "/0f7fda19-bd76-5605-af97-3b303b40c073"
-					(reference "#PWR_GND/D1/2")
+					(reference "#PWR_GND/D1/1")
 					(unit 1)
 				)
 			)
@@ -2600,7 +2600,7 @@
 	)
 	(symbol
 		(lib_id "Device:LED")
-		(at 110.49 120.65 270)
+		(at 110.49 120.65 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -2617,7 +2617,7 @@
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
+				(justify right)
 			)
 		)
 		(property "Value" "PGOOD"
@@ -2628,7 +2628,7 @@
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
+				(justify right)
 			)
 		)
 		(property "Footprint" ""

@@ -146,7 +146,7 @@ def test_unused_letter_pin_and_board_only_build_agree(tmp_path):
     """An unconnected letter pin is named by its PAD (``unconnected-(Q1-S-Pad2)``),
     and a board-only build (SR-1969) predicts the renumbered sheet: same board bytes."""
     spec = _spec("Device:Q_NMOS", {"G": "CTRL", "D": "OUT"})
-    build_project(spec, tmp_path / "full", project_name="q")
+    build_project(spec, tmp_path / "full", project_name="q", sheet_layout="search")
     full = (tmp_path / "full" / "q.kicad_pcb").read_text()
     assert 'unconnected-(Q1-S-Pad2)' in full
     assert not [v for v in _parity(tmp_path / "full" / "q.kicad_pcb")

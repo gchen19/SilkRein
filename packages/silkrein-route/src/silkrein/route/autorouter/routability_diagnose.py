@@ -12,6 +12,8 @@ import time
 from pathlib import Path
 from typing import Optional
 
+from silkrein.core.keepout_zone_flags import shut_copy
+
 from . import krt_pth_layers
 from .routability_backend import (
     KiCadRoutingToolsBackend,
@@ -35,6 +37,10 @@ from .routability_summary import (
     _sub_rule_rescued,
 )
 
+#: A probe's time limit. It was 180 s; KRT 0.25 needs 160-260 s on a busy machine
+#: for the UFBGA-81 test board, and a probe that is cut off explains nothing (#908).
+PROBE_TIMEOUT_S = 360.0
+
 # --- the diagnostic entry point ---------------------------------------------
 
 
@@ -46,7 +52,7 @@ def diagnose_routability(
     clearance: Optional[float] = None,
     track_width: Optional[float] = None,
     max_ripup: int = 8,
-    timeout_s: float = 180.0,
+    timeout_s: float = PROBE_TIMEOUT_S,
     backend: Optional[KiCadRoutingToolsBackend] = None,
     keep_log: Optional[Path | str] = None,
     allow_plane_layer_routing: bool = True,
@@ -178,7 +184,10 @@ def diagnose_routability(
     produced carries 17 DRC errors against the board's own rules — and
     Freerouting still leaves the net unconnected. We therefore run KRT with
     ``KICAD_NET_RESCUE=0``, and any net a KRT rescues anyway is counted as
-    failed and listed in ``sub_rule_rescued``. Actual *routing* (``route_pcb``
+    failed and listed in ``sub_rule_rescued``. KRT >= 0.25.1 asks the same finer
+    grid and narrower sizes for a boxed net in its plan of the nets together,
+    before the main pass, so the probe runs with ``KICAD_PLAN_TOGETHER=0`` too
+    (#980). Actual *routing* (``route_pcb``
     / the cooperative router) is unaffected: there the rescue is a feature.
 
     **Plane layers are reported, not assumed (SR-1903).** ``plane_layers`` names
@@ -370,7 +379,8 @@ def _probe_once(pcb: Path, backend: KiCadRoutingToolsBackend, *, route_nets,
                 confirm=(None, None)) -> dict:
     """One KRT run. ``{"summary", "failed", "plane", "elapsed_s"}`` or
     ``{"error": {...}}`` with the keys the caller reports."""
-    with tempfile.TemporaryDirectory(prefix="kicad_mcp_routability_") as td:
+    with (tempfile.TemporaryDirectory(prefix="kicad_mcp_routability_") as td,
+          shut_copy(pcb) as pcb):            # as the routers are given it
         # SR-1756: probe a copy that shows KRT the inner-layer copper of every
         # F&B.Cu through-hole pad; the caller's board is never edited.
         probe_in = Path(pcb)
@@ -408,7 +418,10 @@ def _probe_once(pcb: Path, backend: KiCadRoutingToolsBackend, *, route_nets,
         # 17 DRC errors on the T8 toy, and the placement_bound classification
         # the caller asked for erased. The probe answers a rules-bound
         # question, so the rescue is off here. Unknown to KRT < 0.16 (inert).
-        env = dict(os.environ, KICAD_NET_RESCUE="0")
+        # #980: KRT 0.25.1's plan of the nets together does the same to a boxed
+        # net before the main pass (T8: 0.15 mm track, 0.1875 mm clearance), and
+        # takes no notice of the net order check_stability changes. Off as well.
+        env = dict(os.environ, KICAD_NET_RESCUE="0", KICAD_PLAN_TOGETHER="0")
         t0 = time.monotonic()
         try:
             proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True,

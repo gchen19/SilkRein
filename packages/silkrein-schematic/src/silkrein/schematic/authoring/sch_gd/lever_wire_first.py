@@ -132,9 +132,12 @@ def shipped_not_worse(spec, alt_combo, chosen_combo, *, strictly: bool = False) 
     ``strictly`` also asks for a strict gain in one lens, or on the selector's
     whole lex. Unmeasurable declines: every caller widens the pick set — except
     the split count, which a harness error must not turn into a pick change
-    (:func:`registry_frames._splits_more`)."""
+    (:func:`registry_frames._splits_more`). Declined too when a deadline has no time left
+    for it (#960)."""
     from . import ship_guard as sg
     from .registry_frames import _final_frame_shorts, _splits_more
+    if sg.no_time_to_compare(spec, alt_combo, chosen_combo):
+        return False
     better = False
     for lens in (sg.shipped_diag_lex, sg.shipped_ink_lex, sg.shipped_prod_lex):
         a, c = lens(spec, alt_combo), lens(spec, chosen_combo)

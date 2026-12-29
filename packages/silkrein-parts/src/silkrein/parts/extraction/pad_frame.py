@@ -237,11 +237,9 @@ def _ep_size_turned(pads: list[dict], fn: _Xform) -> bool:
 
 
 def _turn_exposed_pad(ep: dict, pads: list[dict], fn: _Xform) -> dict:
-    size = ep.get("size_mm")
-    if (not size or len(size) != 2 or size[0] == size[1]
-            or not _ep_size_turned(pads, fn)):
-        return ep
-    return {**ep, "size_mm": [size[1], size[0]]}
+    turned = {k: [v[1], v[0]] for k in ("size_mm", "mask_opening_mm")
+              if (v := ep.get(k)) and len(v) == 2 and v[0] != v[1]}
+    return {**ep, **turned} if turned and _ep_size_turned(pads, fn) else ep
 
 
 def _mirrored_back(extraction: dict[str, Any], family: str | None,

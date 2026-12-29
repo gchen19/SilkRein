@@ -17,10 +17,11 @@ from silkrein.parts.footprints.triage_units import Quantity, _resolve_unit, tidy
 UNKNOWN = "unknown"
 NOT_PUBLISHED = "not published"
 
-_PREFIXES = {-12: "p", -9: "n", -6: "µ", -3: "m", 0: "", 3: "k", 6: "M", 9: "G"}
+_PREFIXES = {-15: "f", -12: "p", -9: "n", -6: "µ", -3: "m", 0: "", 3: "k", 6: "M", 9: "G"}
 _SCALED = {"V": "V", "A": "A", "ohm": "Ω", "F": "F", "H": "H", "s": "s", "Hz": "Hz", "W": "W",
-           "C": "C", "bps": "bit/s", "Vpp": "Vpp", "V/sqrtHz": "V/√Hz"}
-_PLAIN = {"degC": "°C", "degC/W": "°C/W", "ppm/degC": "ppm/°C", "V/us": "V/µs"}
+           "C": "C", "bps": "bit/s", "Vpp": "Vpp", "V/sqrtHz": "V/√Hz",
+           "A/sqrtHz": "A/√Hz", "V/degC": "V/°C"}
+_PLAIN = {"degC": "°C", "degC/W": "°C/W", "ppm/degC": "ppm/°C", "V/us": "V/µs", "deg": "°"}
 _KELVIN = frozenset({"junction_margin"})        # a difference of temperatures
 
 _LABELS = {
@@ -42,6 +43,7 @@ _LABELS = {
     "Minimum order", "lifecycle": "Lifecycle", "package": "Package", "iout": "Load current",
     "vin": "Input voltage", "vs": "Supply voltage", "vout": "Output voltage",
     "vgs": "Gate voltage", "vcm": "Common-mode voltage", "freq": "Frequency",
+    "min_stable_gain": "Smallest stable gain, V/V", "open_loop_gain_db": "Open-loop gain",
     "temperature": "Temperature", "height_mm": "Height", "area_mm2": "Outline area"}
 #: What may not be right is not hidden in a colour: each has a word.
 STATUS = {"meets": "meets", "marginal": "not shown", "fails": "fails"}
@@ -68,7 +70,7 @@ def number(v: float, unit: str, toward: str | None = None) -> str:
         if v == 0 or not math.isfinite(v):
             return f"{v:g} {_SCALED[unit]}"
         power = 3 * math.floor(math.log10(abs(float(f"{v:.4g}"))) / 3)
-        power = min(max(power, -12), 9)
+        power = min(max(power, -15), 9)
         scaled = tidy(v / 10.0 ** power)
         return f"{digits(scaled, 4, toward)} {_PREFIXES[power]}{_SCALED[unit]}"
     if unit not in _PLAIN and unit not in ("", "K", "KB") and (base := _resolve_unit(unit)) \
@@ -91,7 +93,7 @@ def show(v: Any, field: str = "", toward: str | None = None) -> str:
 
 
 _RAW = re.compile(r"(?<![\w.])(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?) (V|A|ohm|F|H|s|Hz|W|C|Vpp|V/sqrtHz"
-                  r"|bps)(?![\w/])")
+                  r"|A/sqrtHz|V/°C|bps)(?![\w/])")
 
 
 def tidy_numbers(text: str) -> str:

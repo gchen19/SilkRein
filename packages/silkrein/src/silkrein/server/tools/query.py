@@ -23,12 +23,15 @@ def find_footprints(
     on_net: Optional[str] = None,
     fixed: Optional[bool] = None,
     constraints_path: Optional[str] = None,
+    pcb_path: Optional[str] = None,
 ) -> dict:
-    """Filter footprints on the open board by value, ref prefix, layer, bbox, net, or fixed status.
+    """Filter a board's footprints by value, ref prefix, layer, bbox, net, or fixed status.
+
+    Pass ``pcb_path`` to read a ``.kicad_pcb`` file (no KiCad needed); without it the
+    board open in KiCad is read. ``source`` says which: ``file`` | ``live``.
 
     All filters are optional and AND-combined. Returns
-    ``{ok, count, footprints}`` with bbox_mm attached to each footprint when
-    kipy can compute it.
+    ``{ok, source, count, footprints}`` with bbox_mm attached to each footprint.
 
     ``fixed`` + ``constraints_path`` select refs by placement-constraint
     membership. Useful for "show me all fixed connectors" or
@@ -37,39 +40,57 @@ def find_footprints(
     return queries.find_footprints(
         value=value, ref_prefix=ref_prefix, layer=layer,
         in_rect_mm=in_rect_mm, on_net=on_net,
-        fixed=fixed, constraints_path=constraints_path,
+        fixed=fixed, constraints_path=constraints_path, pcb_path=pcb_path,
     )
 
 
 @mcp.tool()
-def describe_net(net_name: str) -> dict:
-    """Return every pad / track / via / zone on the named net.
+def describe_net(net_name: str, pcb_path: Optional[str] = None) -> dict:
+    """Return every pad / track / via / zone on the named net, with its track length and widths.
+
+    Pass ``pcb_path`` to read a ``.kicad_pcb`` file (no KiCad needed); without it the
+    board open in KiCad is read. ``source`` says which: ``file`` | ``live``.
+
+    ``counts`` has the pads, tracks, vias and zones; ``metrics`` the length of all its
+    tracks (``track_length_mm``, and by layer) and the narrowest and widest one. The length is
+    the copper drawn, stubs included and vias not. Whether a connection is missing:
+    ``list_unrouted_nets``.
 
     Pads are resolved back to their parent footprint references. ``tracks``
     lists segments and arcs (``kind``; an arc has ``mid_mm``); any other item
     type is counted by name in ``other``.
     """
-    return queries.describe_net(net_name)
+    return queries.describe_net(net_name, pcb_path=pcb_path)
 
 
 @mcp.tool()
-def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float) -> dict:
+def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float,
+                    pcb_path: Optional[str] = None) -> dict:
     """Return the footprints / tracks / vias / zones that reach into the rect.
+
+    Pass ``pcb_path`` to read a ``.kicad_pcb`` file (no KiCad needed); without it the
+    board open in KiCad is read. ``source`` says which: ``file`` | ``live``.
 
     Copper counts at its full width, so a track passing straight through is
     listed. Each track, arc and via says ``relation``: ``inside`` | ``crosses``.
     A zone's ``filled_layers_in_region`` names the layers with copper there.
     """
-    return queries.describe_region(x_mm, y_mm, w_mm, h_mm)
+    return queries.describe_region(x_mm, y_mm, w_mm, h_mm, pcb_path=pcb_path)
 
 
 @mcp.tool()
-def board_summary(run_drc: bool = True) -> dict:
-    """Headline dims, stackup, counts, and DRC summary for the open board.
+def board_summary(run_drc: bool = True, pcb_path: Optional[str] = None) -> dict:
+    """Headline dims, stackup, counts, and DRC summary of a board.
 
+    Pass ``pcb_path`` to read a ``.kicad_pcb`` file; without it the board open in KiCad is
+    read. ``source`` says which: ``file`` | ``live``. A file needs KiCad for the DRC only,
+    which runs on a copy; ``drc_summary.checked`` is false, with the reason, where it could
+    not run.
+
+    A stackup row's ``thickness`` is in nm.
     Set ``run_drc=False`` for a counts-only view without the ~1s DRC cost.
     """
-    return queries.board_summary(run_drc=run_drc)
+    return queries.board_summary(run_drc=run_drc, pcb_path=pcb_path)
 
 
 # --- Phase 4a authoring: JSON circuit spec → .kicad_pcb ---
@@ -84,7 +105,7 @@ def describe_circuit(spec: dict) -> dict:
       "rotation_deg"?, "pcb_at_mm"?: [x, y], "pcb_rotation_deg"?, "layer"?}, ...],
       "nets": [{"name", "nodes": [[ref, pad], ...]}, ...]}``
 
-    **Where parts go.** ``at_mm`` and ``rotation_deg`` pose the symbol on the schematic
+    **Where parts go.** ``at_mm`` and ``rotation_deg`` seed the place on a searched
     sheet. Changing either can redraw the schematic, which is the slow part of a build.
     ``pcb_at_mm`` and ``pcb_rotation_deg`` place the footprint on the board. They never
     change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /
@@ -128,9 +149,12 @@ def check_spec(spec: dict) -> dict:
       partitioner / auto-split pages), ``netplan.*`` (per-sheet direction naming an
       unknown sheet, ``local`` net spanning sheets, direction vs driver,
       hierarchical net with no direction, power-like name with no power symbol),
+      ``parts.*`` (an LED wired backwards, a strip whose pads disagree with KiCad's own
+      symbol of the part, an IC drawn as a strip with no pin names),
       ``poses.*`` (no ``at_mm``, stacked parts, overlapping bodies, ``rotation_deg``
       without ``pcb_rotation_deg`` when ``pcb_at_mm`` is used), ``motif.*``.
     * ``sheets`` — per sheet: parts, nets, cross-sheet nets, subsystems.
+    * ``sheet_layout`` — ``drawn_by`` ``rule`` or ``search``. The next two hold for ``search``.
     * ``net_plan`` — per net: ``kind`` (power | global | hierarchical | local),
       ``sheets``, per-sheet port ``direction`` and its source, ``label`` for local
       nets (``one_global_label`` | ``plain``).
@@ -138,7 +162,8 @@ def check_spec(spec: dict) -> dict:
       (``matches``), ``unclaimed_refs``, recognizers that could not be forecast
       (``not_forecast``, with why), and ``lever_gated`` matches (opt-in levers).
 
-    ``ok`` is false when any finding is an error. Fix errors before ``build_project``.
+    ``ok`` is false when any finding is an error. Fix errors before ``build_project``,
+    which runs this check too, without the forecast (``spec_check`` in its result).
     """
     from silkrein.authoring.authoring.spec_check import check_spec as _check_spec
     return _check_spec(spec)

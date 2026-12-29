@@ -55,7 +55,7 @@ from .workspace import ENV_VAR, confine, workspace_root
 
 __all__ = [
     "BINARY", "ENV_VAR", "FRAGMENT", "NAME_ARG_NAMES", "NAME_OR_PATH", "PATH",
-    "PATH_ARG_NAMES", "URL", "Rule", "classify", "confine", "guard_kwargs",
+    "PATH_ARG_NAMES", "URL", "Rule", "classify", "confine", "each_text", "guard_kwargs",
     "rules_for", "workspace_root",
 ]
 
@@ -83,7 +83,8 @@ def _r(kind: str, *at: str, tools: set | None = None) -> tuple:
 _SPICE_TOOLS = {"spice_simulate", "spice_sweep_parameter",
                 "spice_monte_carlo", "spice_worst_case"}
 _COMPARE = frozenset({"spice_compare_candidates"})
-_SWEEP_TOOLS = frozenset({"tune_antenna_match", "antenna_to_touchstone"})
+_SWEEP_TOOLS = frozenset({"tune_antenna_match", "compare_antenna_match",
+                          "antenna_to_touchstone"})
 
 # --- the confined arguments ------------------------------------------------
 RULES: dict[str, tuple[Rule, ...]] = {
@@ -92,6 +93,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "project_path", "pcb_path", "sch_path", "project", "routed_pcb",
         "baseline_routed_pcb", "baseline_pcb_path", "constraints_path",
         "kicad_mod_path", "step_path",
+        "before_pcb",                 # explain_route: the board before the route (#143)
         "pcb", "pcb_in", "pcb_a", "pcb_b",                       # SR-2605
         "sch_a", "sch_b",                                        # SR-2581
         "spec_or_project",            # str = a project path; a dict passes through
@@ -99,6 +101,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "trace_path",                                             # SR-2591
         "reqif_path",                 # trace_requirements: ReqIF read (SR-2644)
         "comparison_path",            # record_part_selection: a saved comparison read (#597)
+        "dxf_path",                   # import_board_outline: a DXF drawing read (#705)
         "plan_path", "placement_plan",   # a .placement.json plan read back (#370)
     )},
     # outputs — every one is a write surface
@@ -114,6 +117,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
     **{n: _r(PATH) for n in (
         "library_dir", "pretty_dir", "ul_dir", "review_dir", "cache_dir",
         "schematic_dir", "directory", "gerber_dir", "zephyr_base",
+        "project_dir",                # attach_3d_model: what ${KIPRJMOD} stands for (#711)
         "doorstop_dir",               # trace_requirements: Doorstop tree read (SR-2674)
         "pin_limits_dir",             # pin-voltage check: per-MPN limit JSON read (SR-3177)
         "electrical_characteristics_dir",  # per-MPN datasheet tables (#462, #592)
@@ -138,6 +142,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
     "datasheets": _r(PATH, "*"),            # {ref: datasheet pdf}
     "part_thermal": (Rule(PATH, ("*", "footprint")),         # triage_parts (#594):
                      Rule(PATH, ("*", "datasheet_pdf"))),    # {mpn: {files read}}
+    "dissipation": _r(PATH, "*", "datasheet_pdf"),  # {ref: {theta_jc read from a pdf}}
     "application_circuits": _r(PATH, "*"),  # compare_solutions: {name: saved circuit} (#595)
     "driver_ibis": _r(PATH, "path"),        # {"path": <.ibs>, "pin": …}
     "receiver_ibis": _r(PATH, "path"),
@@ -146,6 +151,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
                    Rule(URL, ("*", "model", "url"), _COMPARE)),
     # a sweep: "<file>.s1p" / a board, or {"path": <file>, "port": n} (#612)
     "antenna": (Rule(PATH, (), _SWEEP_TOOLS), Rule(PATH, ("path",), _SWEEP_TOOLS)),
+    "own_parts": _r(PATH, "*", "s2p"),      # compare_antenna_match: a maker's part file (#990)
     "models": (Rule(PATH, ("*", "lib_path")),       # vendor .lib read
                Rule(URL, ("*", "url"))),            # fetched with urllib
     # library name OR a JSON path
@@ -304,6 +310,11 @@ def _walk_each(val: Any, rest: tuple, fn: Callable[[str], str]) -> Any:
     if isinstance(val, dict):
         return {k: _walk(v, rest, fn) for k, v in val.items()}
     return val
+
+
+def each_text(val: Any, at: tuple, fn: Callable[[str], str]) -> Any:
+    """``val`` with ``fn`` applied to every non-empty string a rule's ``at`` selects."""
+    return _walk(val, at, fn)
 
 
 def guard_kwargs(kwargs: dict, tool: str | None = None) -> None:

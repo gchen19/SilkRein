@@ -54,6 +54,7 @@ import math
 from pathlib import Path
 from typing import Any, NoReturn
 
+from silkrein.analysis import spice_not_varied
 from silkrein.analysis.spice_deck_edit import new_run_dir
 from silkrein.core.component_values import DEVICE_LINE, parse_value
 
@@ -438,9 +439,7 @@ def over_temperature(fn, source, *, temperatures_c: list, out_dir=None,
         v_lo, t_lo = min(lo)
         out["envelope"] = {"max": {"value": v_hi, "temperature_c": t_hi},
                            "min": {"value": v_lo, "temperature_c": t_lo}}
-    verdicts = [r["result"].get("pass") for r in rows]
-    out["pass"] = (None if any(v is None for v in verdicts) else all(verdicts))
-    return out
+    return spice_not_varied.combine(out, [r["result"] for r in rows])
 
 
 __all__ = [

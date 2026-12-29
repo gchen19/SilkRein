@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import shutil
 import warnings
 from pathlib import Path
@@ -153,8 +154,8 @@ def _posed(keys: str) -> dict:
 
 @_KICAD
 def test_sch_keys_draw_the_sheet_the_legacy_keys_draw(tmp_path):
-    _build(_posed("legacy"), tmp_path / "legacy")
-    _build(_posed("sch"), tmp_path / "sch")
+    _build(_posed("legacy"), tmp_path / "legacy", sheet_layout="search")   # #366: one engine
+    _build(_posed("sch"), tmp_path / "sch", sheet_layout="search")
     # #405: the sch_* keys are pins, so the sheets may differ (the legacy keys only
     # seed); the board is the same, and the pinned sheet has every symbol on its pin.
     assert _bytes(tmp_path / "legacy", ".kicad_pcb") == _bytes(tmp_path / "sch", ".kicad_pcb")
@@ -165,15 +166,33 @@ def test_sch_keys_draw_the_sheet_the_legacy_keys_draw(tmp_path):
 
 @_KICAD
 def test_sch_keys_on_every_part_leave_the_board_byte_identical(tmp_path):
+    """Within one engine. Under ``sheet_layout="auto"`` a pinned symbol takes a small sheet from
+    the rule layout to the search engine, whose board has the spec's net names (#366)."""
     plain = _spec()
     keyed = _spec()
     for p, sch, rot in zip(keyed["parts"], _SCH, _ROT, strict=True):
         p.update(sch_at_mm=sch, sch_rotation_deg=rot)
-    _build(plain, tmp_path / "plain")
-    _build(keyed, tmp_path / "keyed")
+    _build(plain, tmp_path / "plain", sheet_layout="search")
+    _build(keyed, tmp_path / "keyed", sheet_layout="search")
     assert _bytes(tmp_path / "plain", ".kicad_pcb") == _bytes(tmp_path / "keyed", ".kicad_pcb")
     # and they did reach the sheet
     assert _bytes(tmp_path / "plain", ".kicad_sch") != _bytes(tmp_path / "keyed", ".kicad_sch")
+
+
+@_KICAD
+def test_pinning_a_symbol_changes_the_engine_and_only_the_boards_net_names(tmp_path):
+    """#366, LIMITATIONS.md: a rule-drawn sheet gives the board KiCad's names for the nets that
+    stay on it; one pinned symbol makes it the search engine's, with the names of the spec."""
+    keyed = _spec()
+    keyed["parts"][0].update(sch_at_mm=_SCH[0])
+    plain = _build(_spec(), tmp_path / "plain")
+    pinned = _build(keyed, tmp_path / "keyed")
+    assert [r["sheet_layout"]["drawn_by"] for r in (plain, pinned)] == ["rule", "search"]
+    boards = [_bytes(tmp_path / d, ".kicad_pcb").decode() for d in ("plain", "keyed")]
+    names = [set(re.findall(r'\(net \d+ "([^"]+)"', b)) for b in boards]
+    assert names[1] == {n["name"] for n in keyed["nets"]} != names[0]
+    bare = [re.sub(r'\((?:net|net_name) [^()]*\)', "", b) for b in boards]
+    assert bare[0] == bare[1]
 
 
 def _how(res: dict) -> str:

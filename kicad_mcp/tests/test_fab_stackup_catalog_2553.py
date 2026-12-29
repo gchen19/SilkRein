@@ -87,7 +87,9 @@ def test_the_shipped_catalog_passes_its_schema():
 @pytest.mark.parametrize("name", sorted(cat.load_catalog()))
 def test_every_entry_is_sourced_and_adds_up(name):
     e = cat.get_stackup(name)
-    assert e.source_url.startswith("https://") and e.retrieved == "2026-11-09"
+    assert e.source_url.startswith("https://")
+    # JLCPCB's tables were read again for #748 and are unchanged
+    assert e.retrieved == ("2026-12-24" if e.fab == "jlcpcb" else "2026-11-09")
     layers = e.to_layers()
     copper = [lay for lay in layers if lay.kind == "copper"]
     assert len(copper) == e.layers
@@ -264,7 +266,7 @@ def test_a_jlc_4layer_build_emits_the_cited_values(
     st = res["stackup"]
     assert (st["source"], st["entry"]) == ("fab_catalog", entry)
     assert st["source_url"] == "https://jlcpcb.com/impedance"
-    assert st["retrieved"] == "2026-11-09"
+    assert st["retrieved"] == "2026-12-24"
     assert st["modified_by"] == [] and st["catalog_match"]["status"] == "exact"
     assert [a["field"] for a in st["assumed"]] == ["loss_tangent"]
     # ... and the FILE says the same thing
@@ -372,7 +374,7 @@ def test_an_offered_non_default_entry_validates_exact():
     assert r["stackup_check"]["spec"] | {"offered": None} == {
         "status": "exact", "entry": "JLC04161H-7628", "copper_layers": 4,
         "deltas": [], "offered": None,
-        "source_url": "https://jlcpcb.com/impedance", "retrieved": "2026-11-09"}
+        "source_url": "https://jlcpcb.com/impedance", "retrieved": "2026-12-24"}
 
 
 def test_an_explicit_stackup_must_have_layers_copper_entries():

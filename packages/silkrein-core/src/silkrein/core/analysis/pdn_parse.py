@@ -110,6 +110,9 @@ class _Pad:
     # #659: a pad stack's lands off the front layer: ``(layer, {field: value})`` with the
     # fields of this class that differ there; ``Inner`` stands for every inner layer.
     stack: tuple[tuple[str, dict], ...] = ()
+    # #833: which footprint of the file the pad is on (its index). Two footprints may
+    # share a reference; -1 = not read.
+    part: int = -1
 
 
 def copper_layers_on(names, modelled) -> tuple[str, ...]:
@@ -492,7 +495,7 @@ def _parse_pcb(pcb_path: Path | str) -> dict:
     pads = {(p.ref, p.number): p for p in all_pads}
     zones = _parse_zones(doc, name_to_id, copper_layers)
     graphic_polys = _parse_graphic_polys(doc, copper_layers)
-    keepouts = _parse_keepouts(doc, copper_layers)
+    keepouts = keepouts_with_rules(_parse_keepouts(doc, copper_layers), pcb_path)
 
     # Overall board thickness — the via barrel length for a through via. Read
     # from (general (thickness …)); fall back to the common 1.6 mm 4-layer stack.
@@ -572,6 +575,19 @@ def _parse_keepouts(doc: list, copper_layers: list[str]) -> list[_KeepoutArea]:
             blocks_vias=_barred(ko, "vias"),
         ))
     return out
+
+
+def keepouts_with_rules(areas: list[_KeepoutArea], pcb_path: Path | str) -> list[_KeepoutArea]:
+    """``areas`` of ``pcb_path``, those that let some nets in (``allow_nets``) marked as
+    barring what the ``.kicad_dru`` bars to every other net: the zone's own flags are
+    open there (:mod:`silkrein.core.keepout_zone_flags`)."""
+    from ..keepout_zone_flags import bars_by_rule
+    barred = bars_by_rule(pcb_path) if areas else {}
+    for area in areas:
+        flags = barred.get(area.name, ())
+        area.blocks_tracks |= "tracks" in flags
+        area.blocks_vias |= "vias" in flags
+    return areas
 
 
 def _parse_graphic_polys(doc: list, copper_layers: list[str],
@@ -824,7 +840,7 @@ def _parse_pad_apertures(doc: list) -> dict[tuple[str, str], list[_Pad]]:
 
 def _iter_pads(doc: list, name_to_id: dict[str, int] | None):
     """Every pad of every footprint as a world-frame :class:`_Pad`."""
-    for fp in sexpr.find_all(doc, "footprint"):
+    for part, fp in enumerate(sexpr.find_all(doc, "footprint")):
         fx, fy, frot = _parse_at(fp)
         ref = _footprint_ref(fp)
         if ref is None:
@@ -869,7 +885,7 @@ def _iter_pads(doc: list, name_to_id: dict[str, int] | None):
                 net_id=net_id, size_mm=size, rot_deg=prot,
                 shape_offset_mm=offset,
                 rect_delta_mm=pad_rect_delta(pad),
-                kind=pad_type or "", copper=copper,
+                kind=pad_type or "", copper=copper, part=part,
                 stack=_pad_stack((fx, fy, frot), pad, world, prot),
                 **_pad_connection(fp, pad),
             )
