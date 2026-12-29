@@ -74,8 +74,15 @@ ipc = ["kicad-python>=0.9.3"]
 # 13-file main group died one second in, and the run still burned 12 h 31 m on
 # the registry group before anyone could see it. The main checkout's .venv had
 # xdist from an ad-hoc install, which is why it was invisible there.
+#
+# The `gerber`, `extract` and `lcsc` packages are named again here because the
+# default suite needs them: without them 3 test files do not import and 33 tests
+# fail (#1068). They are listed one by one, not as `kicad-mcp[gerber,…]`, because
+# the name `kicad-mcp` belongs to another project on PyPI.
 dev = ["pytest>=8.0", "pytest-xdist>=3.0", "reportlab>=5.2.0", "matplotlib>=3.7",
-       "Pillow>=10.0", "scipy>=1.10", "ruff>=0.17.8,<0.18", "mypy>=1.11"]
+       "Pillow>=10.0", "scipy>=1.10", "ruff>=0.17.8,<0.18", "mypy>=1.11",
+       "gerbonara>=1.0", "anthropic>=2.25.0", "pydantic>=2.0", "pypdf>=4.0",
+       "easyeda2kicad>=1.0.0"]
 # Gerber/Excellon INSPECT path (read side of the fab pipeline). gerbonara is a
 # pure-Python RS-274X + Excellon parser used by gerber_inspect to summarize an
 # exported fab folder, rasterize per-layer PNGs (via the already-present
@@ -218,7 +225,7 @@ addopts = "-m 'not freerouting and not bbox and not slow and not openems and not
 markers = [
     "freerouting: tests that invoke Freerouting (slow, ~30s+ each); skipped by default. Run via `pytest -m freerouting` or `pytest -m ''` for full regression.",
     "openems: tests that RUN the openEMS FDTD solver (slow, ~10-40s each); deselected by default, mirroring `freerouting`. Geometry-only openEMS tests (CSX export / mesh, fast) are NOT marked — they stay in the default suite behind a bindings-importable skipif. Run the solver tier via `pytest -m openems` (skips visibly where the bindings are missing) or `pytest -m ''` for full regression. See design/openems_provisioning.md.",
-    "krt: tests that run the pinned KiCadRoutingTools and are also collected by the nightly `routing` lane, the one hosted lane that installs it (#356). NOT deselected by default: they run in a plain `pytest` wherever KRT is provisioned and skip elsewhere. Run via `pytest -m krt`.",
+    "krt: tests that run the pinned KiCadRoutingTools and are also collected by the hosted lanes that install it: the nightly `routing` lane (#356), and `routing-pr` for the files it names (#1008). Use `@requires_krt` or call `require_krt()` from tests/conftest.py; without this mark (or `freerouting` / `bbox`) that gate FAILS the test. NOT deselected by default: they run in a plain `pytest` wherever KRT is provisioned and skip elsewhere. Run via `pytest -m krt`.",
     "bbox: Suite C — bbox-vs-glyph correctness audits. Needs Pillow + kicad-cli + pdftoppm; produces visual-review overlay PNGs. Skipped by default; run via `pytest -m bbox` for the bbox corpus or `pytest -m ''` for everything.",
     "slow: tests too expensive for the per-PR tiers — sch_gd auto-select production-path checks (run_on_spec lever sweep, ~24-192 s/fixture) and, since SR-1357, individual PARAMETERS whose cost is pathological (test_pad_short_guard[tps59124]: ~25 min against its sibling's ~47 s, because `_best_seed` is a seed search). Skipped by default; run via `pytest -m slow` or `pytest -m ''` for full regression. Mark the narrowest thing that is slow — a parameter, not the whole test — so the cheap siblings keep their per-PR coverage.",
     "network: tests that DOWNLOAD third-party reference files at a pinned commit (kicad_mcp.corpus.third_party, SR-2296) into ~/.cache/silkroute/third_party; deselected by default. They skip when the download fails. Run via `pytest -m network`.",

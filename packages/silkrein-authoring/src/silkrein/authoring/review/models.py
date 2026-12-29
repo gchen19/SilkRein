@@ -123,6 +123,12 @@ class ReviewMeta(BaseModel):
     cache_creation_tokens: int = 0
     wall_seconds: float = 0.0
     png_present: bool = True
+    # #174: which circuit was scored. ``nets_from`` is "drawing" or "kicad";
+    # ``netlist_checked`` is False when there was no KiCad netlist to compare
+    # with. ``None`` = not recorded (an older report, a synthetic spec).
+    nets_from: str | None = None
+    netlist_checked: bool | None = None
+    netlist_note: str | None = None
 
 
 class ReviewResult(BaseModel):

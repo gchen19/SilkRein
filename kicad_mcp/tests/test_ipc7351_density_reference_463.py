@@ -37,6 +37,8 @@ from pathlib import Path
 import pytest
 from silkrein.parts.footprints.ipc7351 import FILLET_GOALS, calculate_land_pattern
 
+from ._stock_extraction import STOCK
+
 REF = json.loads((Path(__file__).parent / "data" / "ipc7351_density_reference_463.json")
                  .read_text(encoding="utf-8"))
 ROWS = {r["name"]: r for r in REF["viewer_rows"]}
@@ -188,7 +190,7 @@ def test_kicad_stock_plcc_is_a_known_disagreement():
 
 
 def test_stock_plcc_table_matches_installed_library():
-    path = Path("/usr/share/kicad/footprints") / KICAD_J_LEAD["file"]
+    path = STOCK / KICAD_J_LEAD["file"]
     if not path.is_file():
         pytest.skip("KiCad's stock footprint library is not installed")
     m = re.search(r'\(pad "4" smd \w+\s*\(at (-?[\d.]+) (-?[\d.]+)\)\s*'

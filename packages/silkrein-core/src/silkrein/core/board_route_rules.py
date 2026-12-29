@@ -19,6 +19,7 @@ from silkrein.core.authoring.impedance_width import (
     DEFAULT_RULE_LAYER,
     DRU_LAYER_CLAUSE_RE,
 )
+from silkrein.core.sexpr_strings import read_dru_literal as _dru_unquote
 
 
 @dataclass
@@ -81,7 +82,7 @@ def impedance_rules_from_dru(dru_path) -> "list[ImpedanceWidthRule]":
         return []
     out: list[ImpedanceWidthRule] = []
     for m in _DRU_IMPEDANCE_RULE_RE.finditer(text):
-        net = m.group("net").replace("\\'", "'").replace("\\\\", "\\")
+        net = _dru_unquote(m.group("net"))
         width = float(m.group("opt"))
         neck = float(m.group("min"))
         out.append(ImpedanceWidthRule(
@@ -103,7 +104,7 @@ def impedance_rules_for_target(dru_path, z0_ohm: float) -> dict[str, ImpedanceWi
         text = Path(dru_path).read_text()
     except OSError:
         return {}
-    named = {m.group("net").replace("\\'", "'").replace("\\\\", "\\"): m.group("name")
+    named = {_dru_unquote(m.group("net")): m.group("name")
              for m in _DRU_IMPEDANCE_RULE_RE.finditer(text)}
     out = {}
     for rule in impedance_rules_from_dru(dru_path):
@@ -122,10 +123,6 @@ _DRU_BOARD_KEEPOUT_RE = re.compile(
     re.DOTALL,
 )
 _DRU_EXCLUDED_NET_RE = re.compile(r"A\.NetName\s*!=\s*'((?:[^'\\]|\\.)*)'")
-
-
-def _dru_unquote(s: str) -> str:
-    return s.replace("\\'", "'").replace("\\\\", "\\")
 
 
 def board_keepout_allow_nets_from_dru(dru_path) -> dict[str, list[str]]:

@@ -39,8 +39,9 @@ def graded(tmp_path_factory):
     circ = parse_spec(spec)
     bound = bind_recipe(circ, library_recipe("bq25622"))[0]
     r = build_project(spec, d / "recipe", project_name="bq",
-                      place_board=True, layout_recipes=["bq25622"])
-    b = build_project(spec, d / "base", project_name="bq", place_board=True)
+                      place_board=True, layout_recipes=["bq25622"], schematic=False)
+    b = build_project(spec, d / "base", project_name="bq", place_board=True,
+                      schematic=False)
     gr = grade_recipe_compliance(r["files"]["pcb"], bound, circ)
     gb = grade_recipe_compliance(b["files"]["pcb"], bound, circ)
     return gr, gb

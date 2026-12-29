@@ -124,7 +124,8 @@ def test_every_build_but_the_shipped_one_puts_the_shape_back_and_counts_it():
 def test_a_refused_shape_is_not_counted_for_the_shipped_build():
     geometry, kw = _sheet()
     report: dict = {}
-    scores = iter([((1, 0, 5, 0), 1), ((0, 1, 5, 0), 0)])
+    refused = ((0, 1, 5, 0), 0)          # the fan shape, then the maze's paid route (#1078)
+    scores = iter([((1, 0, 5, 0), 1), refused, refused])
     stage_maze_escape(geometry, lex_rake_of=lambda _t: next(scores), serialize=lambda: "",
                       defer_paid=True, report=report, **kw)
     assert report == {}

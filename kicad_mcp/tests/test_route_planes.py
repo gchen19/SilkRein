@@ -45,7 +45,8 @@ _REPAIR_STDOUT = f"Done\nJSON_SUMMARY: {json.dumps(_REPAIR_SUMMARY)}\n"
 # ``_summary`` keys.
 _STITCH_SUMMARY = {"pours": 2, "plane_nets": ["GND", "VCC"], "vias": 5,
                    "traces": 4, "pads_needing_vias": 6, "escaped_pads": 1,
-                   "escape_vias": 1, "total_time": 1.2}
+                   "escape_vias": 1, "pads_off_pour": {"GND": ["U1.4"]},
+                   "fill_not_known": [], "total_time": 1.2}
 _STITCH_STDOUT = f"Done\nSTITCH_SUMMARY: {json.dumps(_STITCH_SUMMARY)}\n"
 
 
@@ -389,6 +390,7 @@ def test_stitch_planes_parses_stitch_summary(tmp_path, monkeypatch):
     assert res.stats["pads_needing_vias"] == 6
     assert res.stats["escaped_pads"] == 1
     assert res.stats["escape_vias"] == 1
+    assert res.stats["pads_off_pour"] == {"GND": ["U1.4"]}
     assert res.stats["summary"]["total_time"] == 1.2
 
 
@@ -605,10 +607,8 @@ def test_wrapper_explicit_out_pcb(tmp_path):
 # --- live integration (real KRT; skips when absent) -------------------------
 
 def _live_backend(*scripts: str) -> KiCadRoutingToolsBackend:
+    require_krt()
     backend = KiCadRoutingToolsBackend()
-    ok, reason = backend.available()
-    if not ok:
-        pytest.skip(f"KRT not available: {reason}")
     for s in scripts:
         # SR-1567 item 3: ask the backend (flat OR py_router/py_tools layout,
         # SR-1450), not ``dir / s`` — the flat lookup skipped these at the pinned
@@ -619,6 +619,7 @@ def _live_backend(*scripts: str) -> KiCadRoutingToolsBackend:
     return backend
 
 
+@pytest.mark.krt
 def test_stitch_planes_live_pourless_noop(tmp_path):
     # A board with no pours must no-op clean — the property that makes the
     # stitch pass safe to run unconditionally after a route. This also
@@ -664,6 +665,7 @@ def _two_resistor_board(tmp_path: Path) -> Path:
     return pcb
 
 
+@pytest.mark.krt
 def test_route_planes_live_gnd_pour(tmp_path):
     # Pour GND on B.Cu of a tiny two-resistor board and verify the zone
     # materializes in the output — a real end-to-end route_planes.py run.
@@ -678,6 +680,7 @@ def test_route_planes_live_gnd_pour(tmp_path):
     assert "(zone" in txt and '"GND"' in txt
 
 
+@pytest.mark.krt
 def test_route_planes_live_rip_blocker_nets_is_a_reason_not_a_usage_error(tmp_path):
     """#1042: on real KRT every name died in argparse (exit 2) and came back as the tail
     of its usage text."""
@@ -692,6 +695,7 @@ def test_route_planes_live_rip_blocker_nets_is_a_reason_not_a_usage_error(tmp_pa
     assert "pcb_out" not in out
 
 
+@pytest.mark.krt
 def test_route_planes_live_takes_every_option_we_send(tmp_path):
     """The hermetic command tests cannot see a flag that KRT dropped; its own parser
     can. Every option of the wrapper but the refused one, on real KRT (#1042)."""
@@ -708,6 +712,7 @@ def test_route_planes_live_takes_every_option_we_send(tmp_path):
     assert "(zone" in Path(out["pcb_out"]).read_text()
 
 
+@pytest.mark.krt
 def test_route_planes_live_leaves_smd_pads_to_repair_planes(tmp_path):
     """What the docstrings say of the pinned KRT: the pour lays no tap to a pad on
     another layer, and ``repair_planes`` does (#1042)."""

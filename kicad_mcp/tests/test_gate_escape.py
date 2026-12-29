@@ -91,13 +91,13 @@ def test_external_fet_board_stamps_gate_escapes_under_hdi(tmp_path):
     spec = json.loads(_TPS59124.read_text())
     # Default (standard vias): no microvia gate escape.
     r0 = build_project(spec, tmp_path / "std", project_name="tps59124",
-                       place_board=True, layout_recipes=["tps59124"])
+                       place_board=True, layout_recipes=["tps59124"], schematic=False)
     assert "gate_escape_vias_stamped" not in r0["layout_recipes"]
     assert not r0["layout_recipes"].get("requires_hdi")
     # Opt into HDI: the escape fires and the bundle is flagged.
     r = build_project(spec, tmp_path / "hb", project_name="tps59124",
                       place_board=True, layout_recipes=["tps59124"],
-                      hdi_via_escape=True)
+                      hdi_via_escape=True, schematic=False)
     n = r["layout_recipes"].get("gate_escape_vias_stamped", 0)
     assert n > 0, "external-FET half-bridge did not stamp gate escapes under HDI"
     # two terminals per gate/PGND net, DRC-filtered ⇒ a healthy majority survive
@@ -129,7 +129,7 @@ def test_integrated_board_stamps_no_gate_escapes(tmp_path):
     _bq._register()
     r = build_project(_bq._spec(), tmp_path / "intg", project_name="bq",
                       place_board=True, layout_recipes=["bq25622"],
-                      extra_lib_symbols=_bq.LIB_SYMBOLS)
+                      extra_lib_symbols=_bq.LIB_SYMBOLS, schematic=False)
     assert "gate_escape_vias_stamped" not in r["layout_recipes"]
 
 
@@ -141,5 +141,5 @@ def test_gate_escape_flag_false_disables_the_stamp(tmp_path):
     spec = json.loads(_TPS59124.read_text())
     r = build_project(spec, tmp_path / "off", project_name="tps59124",
                       place_board=True, layout_recipes=["tps59124"],
-                      hdi_via_escape=True, gate_escape=False)
+                      hdi_via_escape=True, gate_escape=False, schematic=False)
     assert "gate_escape_vias_stamped" not in r["layout_recipes"]

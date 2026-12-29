@@ -28,7 +28,13 @@ from silkrein.core.analysis.pdn_parse import _Pad, _Via, pad_rect_of
 from silkrein.core.authoring.board_spec import get_fab_profile
 from silkrein.core.copper_geometry import trapezoid_corners
 from silkrein.core.copper_raster import Raster
-from silkrein.core.pad_copper import PadCopper, copper_box, iter_file_pad_copper
+from silkrein.core.pad_copper import (
+    PadCopper,
+    copper_box,
+    iter_file_pad_copper,
+    pad_node_copper,
+)
+from silkrein.core.pad_outline import copper_polygons
 from silkrein.core.pad_rect import PadRect, parse_at
 from silkrein.layout.authoring.pcb.dft import read_probe_geometry
 from silkrein.layout.authoring.recipes import ground_truth_runner as gtr
@@ -298,6 +304,27 @@ def test_footprint_thermal_reader_reads_the_copper(footprints, tmp_path, path):
         got = PadRect(x, y, w, h, parse_at(pad)[2])
         assert _flat(got.corners()) == pytest.approx(_flat(want.corners()), abs=1e-9), num
     assert seen
+
+
+def _rect_area(points) -> float:
+    xs, ys = zip(*points, strict=True)
+    return (max(xs) - min(xs)) * (max(ys) - min(ys))
+
+
+@pytest.mark.parametrize("only", [None, "8"], ids=["package", "comb pad 8"])
+def test_the_heat_rectangle_of_unturned_pads_is_the_copper_s(footprints, tmp_path, only):
+    """#1040: the rectangle a lead-frame heat source is spread over, drawn round the pads'
+    boxes, is the one round their copper. A comb's notches do not move it. Pads that are not
+    turned only: ``pad_bbox_area_mm2`` ignores a pad's own angle."""
+    doc = sexpr.load(tmp_path / _MODS["vqfn"])
+    nodes = [p for p in sexpr.find_all(doc, "pad") if only in (None, str(p[1]))]
+    rows = [r for r in thermal_geometry._iter_pads(doc) if only in (None, r[0])]
+    assert len(rows) == len(nodes) > 0
+    assert {parse_at(p)[2] for p in nodes} == {0.0}
+    copper = [pad_node_copper((0.0, 0.0, 0.0), p) for p in nodes]
+    assert any(cu.is_custom for cu in copper)
+    want = _rect_area([pt for cu in copper for poly in copper_polygons(cu) for pt in poly])
+    assert thermal_geometry.pad_bbox_area_mm2(rows) == pytest.approx(want, abs=1e-6)
 
 
 # --- regex readers -------------------------------------------------------------------

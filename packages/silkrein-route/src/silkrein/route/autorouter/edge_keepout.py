@@ -70,7 +70,7 @@ def board_edge_rule_mm(pcb: Path | str) -> tuple[float | None, str]:
     """
     pro = Path(pcb).with_suffix(".kicad_pro")
     try:
-        doc = json.loads(pro.read_text())
+        doc = json.loads(pro.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         return KICAD_DEFAULT_EDGE_CLEARANCE_MM, "KiCad default (no readable .kicad_pro)"
     ds = ((doc.get("board") or {}).get("design_settings") or {}) if isinstance(doc, dict) else {}

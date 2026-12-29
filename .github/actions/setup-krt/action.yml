@@ -18,13 +18,12 @@ description: >
   defect as 2 FAILED while v0.15.11 is 11 passed (green). CI structurally could
   not see the exact class of drift it was supposed to catch.
 
-  Must run AFTER `./.github/actions/setup-env` — the assertion imports
+  Must run AFTER `./.github/actions/hosted-env` — the assertion imports
   kicad_mcp from `kicad_mcp/.venv`, which that composite provisions.
 
-  NOT wired into pr.yml / ci.yml / ci-macos.yml: those lanes also land on the
-  macOS runner, which has no KRT and is supposed to keep skipping (the same
-  reason KICAD_MCP_KRT_REQUIRED is nightly-only). This is for the Linux lanes
-  that are supposed to have KRT.
+  Used by the two jobs that set KICAD_MCP_KRT_REQUIRED: heavy.yml's nightly
+  `routing` and ci.yml's `routing-pr` (#1008). The other jobs have no KRT, and
+  its tests skip there.
 
 inputs:
   expect-version:

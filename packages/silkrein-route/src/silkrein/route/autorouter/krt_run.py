@@ -205,6 +205,18 @@ def krt_progress(log: str, *, tail_lines: int = 8) -> dict:
             "checkpoint_stop": ckpt_stop, "board_writes": writes, "tail": tail}
 
 
+def main_pass_order(log: str) -> list[str]:
+    """The nets in the order a run's main pass took them up, a net that was ripped up and
+    routed again included, up to the final reconciliation, which starts a pass of its own."""
+    out = []
+    for line in log.splitlines():
+        if _RECONCILE.search(line):
+            break
+        if (m := _MAIN_NET.match(line)):
+            out.append(m.group(4))
+    return out
+
+
 def describe_progress(p: dict) -> str:
     """One line for a ``reason`` string."""
     se, rs = p.get("single_ended") or {}, p.get("net_rescue") or {}

@@ -27,6 +27,26 @@ from .cli import KiCadCli
 # stall, not a slow-but-progressing job.
 _RENDER_TIMEOUT_S = 180.0
 
+#: Pillow is optional; the ``plot`` extra of ``silkrein`` brings it (#1004).
+_NEEDS_PILLOW = 'requires Pillow (pip install "silkrein[plot]")'
+_NO_PILLOW = f"crop {_NEEDS_PILLOW}"
+
+
+def _refused(pour_alpha: float | None, **options: bool) -> str:
+    """Why ``render_pcb`` cannot do what was asked, else ``""``: an opacity that is none, or
+    the first option that needs Pillow where there is no Pillow (#1051)."""
+    if pour_alpha is not None and not 0.0 <= float(pour_alpha) <= 1.0:
+        return f"pour_alpha must be in [0, 1], got {pour_alpha!r}"
+    options = {"pour_alpha": pour_alpha is not None, **options}
+    asked = next((name for name, on in options.items() if on), None)
+    if asked is None:
+        return ""
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        return f"{asked} {_NEEDS_PILLOW}"
+    return ""
+
 
 def _decode_stream(x: object) -> str:
     """Decode a subprocess stream that may be ``bytes`` even under ``text=True``.
@@ -216,7 +236,7 @@ def _crop_png(src: Path, dst: Path, bbox: tuple[int, int, int, int]) -> dict:
     if sips_path is None:
         return {
             "ok": False,
-            "reason": "crop requires Pillow (pip install Pillow) or sips (macOS)",
+            "reason": f"{_NO_PILLOW} or sips (macOS)",
         }
     # sips takes: -c <h> <w>  --cropOffset <y> <x>
     try:
@@ -263,7 +283,7 @@ def _autocrop_png(src: Path, dst: Path, *, pad_px: int = 12, thresh: int = 16,
     try:
         from PIL import Image, ImageChops
     except ImportError:
-        return {"ok": False, "reason": "crop requires Pillow (pip install Pillow)"}
+        return {"ok": False, "reason": _NO_PILLOW}
     try:
         with Image.open(src) as im:
             rgb = im.convert("RGB")
@@ -676,8 +696,9 @@ def render_pcb(
     pcb = Path(pcb_path).resolve()
     if not pcb.is_file():
         return {"ok": False, "reason": f"PCB not found: {pcb}"}
-    if pour_alpha is not None and not 0.0 <= float(pour_alpha) <= 1.0:
-        return {"ok": False, "reason": f"pour_alpha must be in [0, 1], got {pour_alpha!r}"}
+    if why := _refused(pour_alpha, track_check=track_check, front_only=front_only,
+                       side_check=side_check):
+        return {"ok": False, "reason": why}
 
     out = Path(out_png).resolve() if out_png else pcb.with_suffix(".pcb.png")
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -20,7 +20,7 @@ import pytest
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "scripts"))
-from conftest import require_krt  # noqa: E402
+from tests.conftest import require_krt  # noqa: E402
 
 pytestmark = pytest.mark.slow
 
@@ -43,6 +43,7 @@ def _bq(tmp_path):
     return Path(res["files"]["pcb"]), rspec, rec
 
 
+@pytest.mark.krt
 @pytest.mark.timeout(3600)
 def test_default_tolerance_refuses_to_buy_a_net_with_recipe_grade(tmp_path):
     require_krt()
@@ -73,6 +74,7 @@ def test_default_tolerance_refuses_to_buy_a_net_with_recipe_grade(tmp_path):
         assert footprint_poses(Path(r.out_pcb)) == footprint_poses(pcb)    # byte-identical poses
 
 
+@pytest.mark.krt
 @pytest.mark.timeout(3600)
 def test_an_opened_dial_may_trade_grade_for_a_net_but_never_past_the_dial(tmp_path):
     require_krt()
@@ -100,6 +102,7 @@ def test_an_opened_dial_may_trade_grade_for_a_net_but_never_past_the_dial(tmp_pa
         assert not r.moved, f"no round was kept, yet parts moved: {sorted(r.moved)}"
 
 
+@pytest.mark.krt
 @pytest.mark.timeout(3600)
 def test_a_crowded_board_never_comes_back_worse(tmp_path):
     """#908 — the loop on a board that needs no third-party symbol file: an MCU with

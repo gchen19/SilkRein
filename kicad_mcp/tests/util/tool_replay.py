@@ -95,6 +95,11 @@ COMMON: list[tuple[str, str, dict]] = [
     *[(t, t, {"pcb": PCB}) for t in (
         "component_heights", "copper_balance_report", "dft_coverage", "plan_test_points",
         "safety_spacing_report")],
+    # The same calls under the name the schema shows since #874; those above use the older one.
+    *[(t + "_new_name", t, {"pcb_path": PCB}) for t in (
+        "component_heights", "dft_coverage", "safety_spacing_report")],
+    ("dft_coverage_max_rows", "dft_coverage", {"pcb_path": PCB, "max_rows": 3}),
+    ("score_schematic_max_rows", "score_schematic", {"sch_path": SCH, "max_rows": 3}),
     # An argument that does not exist, and a file that does not.
     ("refuses_unknown_argument", "check_placement", {"pcb_path": PCB, "no_such_argument": 1}),
     ("refuses_missing_board", "check_ampacity_tool", {"pcb_path": PCB + ".missing"}),

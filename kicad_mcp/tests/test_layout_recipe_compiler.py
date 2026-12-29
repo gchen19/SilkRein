@@ -222,9 +222,10 @@ def test_build_project_applies_recipe(tmp_path):
 
 
 def test_build_project_default_off_byte_identical(tmp_path):
-    a = build_project(_spec(), tmp_path / "a", project_name="bq", place_board=True)
+    a = build_project(_spec(), tmp_path / "a", project_name="bq", place_board=True,
+                      schematic=False)
     b = build_project(_spec(), tmp_path / "b", project_name="bq", place_board=True,
-                      layout_recipes=None)
+                      layout_recipes=None, schematic=False)
     assert (Path(a["files"]["pcb"]).read_bytes()
             == Path(b["files"]["pcb"]).read_bytes())
     assert b["layout_recipes"] == {}
@@ -232,16 +233,17 @@ def test_build_project_default_off_byte_identical(tmp_path):
 
 def test_build_project_recipe_changes_board(tmp_path):
     # The recipe board must DIFFER from the unconstrained board (anchors applied).
-    plain = build_project(_spec(), tmp_path / "p", project_name="bq", place_board=True)
+    plain = build_project(_spec(), tmp_path / "p", project_name="bq", place_board=True,
+                          schematic=False)
     recip = build_project(_spec(), tmp_path / "r", project_name="bq",
-                          place_board=True, layout_recipes=["bq25622"])
+                          place_board=True, layout_recipes=["bq25622"], schematic=False)
     assert (Path(plain["files"]["pcb"]).read_bytes()
             != Path(recip["files"]["pcb"]).read_bytes())
 
 
 def test_switcher_recipe_emits_keepout_dru(tmp_path):
     res = build_project(_switcher_spec(), tmp_path / "sw", project_name="sw",
-                        place_board=True, layout_recipes=[SWITCHER_RECIPE])
+                        place_board=True, layout_recipes=[SWITCHER_RECIPE], schematic=False)
     # wants_keepout ⇒ build_project turns on switcher_keepouts + crosstalk_rules,
     # which emit the project .kicad_dru.
     assert res["layout_recipes"]["wants"]["keepout"] is True
@@ -255,7 +257,7 @@ def test_switcher_recipe_emits_keepout_dru(tmp_path):
 
 def test_build_project_recipe_board_is_drc_clean(tmp_path):
     res = build_project(_spec(), tmp_path / "drc", project_name="bq",
-                        place_board=True, layout_recipes=["bq25622"])
+                        place_board=True, layout_recipes=["bq25622"], schematic=False)
     cli = KiCadCli()
     report = cli.drc(Path(res["files"]["pcb"]), report_path=tmp_path / "drc.json",
                      schematic_parity=False)

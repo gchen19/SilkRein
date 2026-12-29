@@ -36,6 +36,7 @@ from pathlib import Path
 
 from silkrein.core.authoring.board_record import write_text
 from silkrein.core.authoring.dru_build_rules import note_rewritten
+from silkrein.core.sexpr import dru_literal, quote
 
 _AUTO_NAME = re.compile(r"^Net-\(.+\)$")
 
@@ -125,13 +126,21 @@ def followed_rules(blocks: list[str], followed: list[dict]) -> list[str]:
 def _quoted_forms(old: str, new: str, ext: str) -> list[tuple[str, str]]:
     """The ways a sidecar spells ``old`` quoted, each paired with ``new`` spelled the
     same way. A ``.kicad_pro`` is JSON, so a quote, a backslash or a non-ASCII
-    character in the name is stored escaped — ``\\uXXXX`` or raw UTF-8 (SR-3170)."""
-    forms = [(f"{q}{old}{q}", f"{q}{new}{q}") for q in ('"', "'")]
+    character in the name is stored escaped — ``\\uXXXX`` or raw UTF-8 (SR-3170).
+
+    Escaped spellings come first: a plain ``old`` matches them too, and the bare one
+    would put a quote in ``new`` into the file as it stands (#106)."""
+    raw = [(f"{q}{old}{q}", f"{q}{new}{q}") for q in ('"', "'")]
     if ext == ".kicad_pro":
-        forms += [(json.dumps(old, ensure_ascii=a), json.dumps(new, ensure_ascii=a))
-                  for a in (True, False)]
+        forms = [(json.dumps(old, ensure_ascii=a), json.dumps(new, ensure_ascii=a))
+                 for a in (False, True)]
         # the net constraints are JSON inside a JSON string (#702)
         forms.append(tuple(json.dumps(json.dumps(n))[1:-1] for n in (old, new)))
+        forms += raw
+    else:                              # a rule's condition escapes the name (#106)
+        now = (quote(new), f"'{dru_literal(new)}'")
+        forms = [*zip((quote(old), f"'{dru_literal(old)}'"), now, strict=True),
+                 *((was, to) for (was, _), to in zip(raw, now, strict=True))]
     return list(dict.fromkeys(forms))
 
 

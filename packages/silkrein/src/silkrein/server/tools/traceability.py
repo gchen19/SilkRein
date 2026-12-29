@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from silkrein.server import design_record_writers as records
+from silkrein.server import path_names
 from silkrein.server.mcp_app import _cli, _confine, _workspace_root, mcp
 
 
@@ -193,6 +194,10 @@ def record_trace_check(
     from silkrein.analysis import traceability as tr
     path = Path(trace_path)
     trace = tr.load(path)
+    if isinstance(parameters, dict):
+        # #874: one record whichever name of a path argument the call used, so a check that
+        # is run again supersedes the one recorded under the older name.
+        parameters = path_names.to_parameters(parameters, path_names.of(tool))
     files = list(artifacts or [])
     if _workspace_root() is not None:
         files = [str(_confine(f)) for f in files]

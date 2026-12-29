@@ -126,12 +126,14 @@ def _installed_krt_is_fixed() -> Path:
     return route_py
 
 
+@pytest.mark.krt
 def test_installed_krt_stamps_the_finalize_sub_run_nested():
     src = _installed_krt_is_fixed().read_text(encoding="utf-8", errors="replace")
     assert "summary['scope'] = _NESTED_SCOPE" in src
     assert "from route_summary import (SUMMARY_SINK as _SUMMARY_SINK" in src
 
 
+@pytest.mark.krt
 @pytest.mark.slow
 def test_live_krt_min_line_matches_the_probe(ufbga81_board):
     """The real run (~30 s on KRT 0.22, ~100 s on 0.25): KRT's MIN count and

@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 from .mask_bridges import is_drawn
-from .rule_view import KICAD_CLASS
+from .rule_view import KICAD_CLASS, board_minimums, class_patterns
 
 #: A routed arc is a "Track (arc)"; what DRC calls "Arc" is a drawing.
 ROUTED = ("Track", "Via")
@@ -47,7 +47,7 @@ def board_rules(pcb: Path | str) -> dict:
     pcb = Path(pcb)
     text = pcb.read_text(errors="replace")
     try:
-        pro = json.loads(pcb.with_suffix(".kicad_pro").read_text())
+        pro = json.loads(pcb.with_suffix(".kicad_pro").read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         pro = {}
 
@@ -56,7 +56,7 @@ def board_rules(pcb: Path | str) -> dict:
         return float(m.group(1)) if m else 0.0
 
     settings = pro.get("net_settings") or {}
-    rules = ((pro.get("board") or {}).get("design_settings") or {}).get("rules") or {}
+    rules = board_minimums(pro)
     return {
         "mask_margin": num("pad_to_mask_clearance"),
         "mask_min_width": num("solder_mask_min_width"),
@@ -70,7 +70,7 @@ def board_rules(pcb: Path | str) -> dict:
                     for c in settings.get("classes") or [] if c.get("name")],
         "assignments": {net: [c] if isinstance(c, str) else list(c or ()) for net, c in
                         (settings.get("netclass_assignments") or {}).items()},
-        "patterns": settings.get("netclass_patterns") or [],
+        "patterns": class_patterns(settings),
         "nets": sorted(set(re.findall(r'\(net (?:\d+ )?"([^"]+)"\)', text))),
     }
 

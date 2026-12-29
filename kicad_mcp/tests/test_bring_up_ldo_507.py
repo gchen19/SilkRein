@@ -86,10 +86,11 @@ def test_a_row_with_unassessed_sub_checks_is_not_pass(monkeypatch):
     row = dr._bring_up(_review())
     assert row["status"] == "partly_assessed"
     assert row["findings"] == 0
-    assert (row["fully_assessed"], row["of"]) == (4, 10)
+    assert (row["fully_assessed"], row["of"]) == (5, 14)
     assert row["not_assessed"] == ["strap_conflicts", "floating_control_pins", "support_pins",
-                                   "usb_c_cc", "crystal_load", "i2c_addresses"]
-    assert "6 of 10" in row["reason"]
+                                   "usb_c_cc", "crystal_load", "i2c_addresses", "bus_lines",
+                                   "part_wiring", "opamp_inputs"]
+    assert "9 of 14" in row["reason"]
     monkeypatch.setattr(dr, "CHECKS", {"bring_up": ("verify", dr._bring_up)})
     got = dr.run(_review())
     assert got["verdict"] == "incomplete"

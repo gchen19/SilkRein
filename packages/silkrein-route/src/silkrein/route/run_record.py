@@ -47,7 +47,7 @@ def fingerprint(board: Path | str) -> dict:
     rewrites the rest, and fills in its defaults, when somebody saves it."""
     board = Path(board)
     try:
-        pro = json.loads(board.with_suffix(".kicad_pro").read_text())
+        pro = json.loads(board.with_suffix(".kicad_pro").read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         pro = {}
     dru = board.with_suffix(".kicad_dru")

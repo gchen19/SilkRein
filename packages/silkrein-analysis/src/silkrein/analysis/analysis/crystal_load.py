@@ -272,7 +272,7 @@ def check_crystal_load(graph: NetGraph, *, crystals: dict[str, dict] | None = No
     rows = [{"ref": ref, "value": comp.get("value"), **_judge(graph, ref, given.get(ref, {}))}
             for ref, comp in sorted(graph.components.items())
             if not _is_dnp(comp) and _kind(comp) and graph.pins_of(ref)]
-    return report("crystals", rows, "no crystal recognised by its symbol or footprint")
+    return report("crystals", rows, "no crystal recognised by symbol or footprint")
 
 
 __all__ = ["PLAUSIBLE_MAX_PF", "STRAY_MAX_PF", "TOLERANCE", "check_crystal_load"]

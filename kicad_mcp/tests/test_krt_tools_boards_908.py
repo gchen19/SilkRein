@@ -35,6 +35,8 @@ from silkrein.route.autorouter.fanout_prepass import (
 from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
 from tests.conftest import require_krt
 
+pytestmark = pytest.mark.krt          # every test here runs the real KRT
+
 FOLDER = Path(krt_tools.__file__).resolve().parent
 LVDS, KIT_DEV = "lvds_converter_dualclk_gnd", "kit-dev-coldfire-xilinx_5213"
 
@@ -287,8 +289,8 @@ def test_escape_lays_no_via_inside_large_foreign_copper(krt, tmp_path, copper):
     were looked at, so the via in U1.2 shorted GND to SW."""
     src, out = tmp_path / "a.kicad_pcb", tmp_path / "b.kicad_pcb"
     src.write_text(_LARGE_COPPER % copper)
-    # KRT counts a net from its first pad, so U1.2 is the one that needs a via.
-    assert "attempted_pads\": 1" in _tool(krt, "plane_escape.py", src, out)
+    # Nothing is on the pour yet, so both pads need a via (#1056: U1.1 did not count).
+    assert "attempted_pads\": 2" in _tool(krt, "plane_escape.py", src, out)
     vias = _new_vias(src, out)
     assert vias                                 # it is laid beside the large copper
     assert not [v for v in vias if 94.8 < v["at"][0] < 105.2 and 94.8 < v["at"][1] < 105.2]
@@ -310,7 +312,7 @@ def test_the_escape_vias_keep_the_boards_hole_spacing(krt, tmp_path, rule, flags
         src.with_suffix(".kicad_pro").write_text(json.dumps(
             {"board": {"design_settings": {"rules": {"min_hole_to_hole": rule}}}}))
     _tool(krt, "plane_escape.py", src, out, *flags)
-    a, b = _new_vias(src, out)
+    a, b = (v for v in _new_vias(src, out) if v["at"][0] < 100)     # not U1.1's
     apart = math.dist(a["at"], b["at"]) - (a["drill"] + b["drill"]) / 2
     assert gap - 1e-6 <= apart < gap + 0.2, (a, b)
 

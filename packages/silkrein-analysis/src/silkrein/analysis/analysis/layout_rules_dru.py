@@ -4,10 +4,10 @@ Split out of :mod:`layout_rules` (SR-1682); re-exported there.
 """
 from __future__ import annotations
 
+from silkrein.core.sexpr import dru_literal
 
-def _dru_quote(s: str) -> str:
-    """Escape a net name for a KiCad rule condition string literal."""
-    return s.replace("\\", "\\\\").replace("'", "\\'")
+#: Escapes a net, area or class name for a KiCad rule condition string literal.
+_dru_quote = dru_literal
 
 
 def _uniq_rule_name(base: str, seen: set[str]) -> str:

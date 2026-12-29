@@ -409,18 +409,20 @@ def test_a_check_that_recognised_nothing_is_not_clean(monkeypatch, name):
 
 
 def _i2c_board(*more):
-    """Two sensors on a bus with good pull-ups; no enable pin, no regulator."""
+    """Two sensors on a bus with good pull-ups, and one capacitor; no enable pin, no regulator."""
     def pin(ref, number, name="~", kind="passive"):
         return {"ref": ref, "pin": number, "pinfunction": name, "pintype": kind}
 
     def line(name, r, number):
         return {"name": name, "nodes": [pin(r, "2")] + [
             pin(u, number, name, "bidirectional") for u in ("U1", "U2")]}
-    supply = [pin("R1", "1"), pin("R2", "1"), *(pin(u, "1", "VDD", "power_in")
+    supply = [pin("R1", "1"), pin("R2", "1"), pin("C1", "1"), *(pin(u, "1", "VDD", "power_in")
                                                for u in ("U1", "U2"))]
     return {"components": [{"ref": r, "value": v} for r, v in (
-                ("R1", "10k"), ("R2", "10k"), ("U1", "SENSOR"), ("U2", "SENSOR"))],
-            "nets": [{"name": "+3V3", "nodes": supply}, line("SDA", "R1", "2"),
+                ("R1", "10k"), ("R2", "10k"), ("U1", "SENSOR"), ("U2", "SENSOR"),
+                ("C1", "100nF"))],
+            "nets": [{"name": "+3V3", "nodes": supply},
+                     {"name": "GND", "nodes": [pin("C1", "2")]}, line("SDA", "R1", "2"),
                      line("SCL", "R2", "3"),
                      *({"name": n, "nodes": [pin(*x) for x in nodes]} for n, nodes in more)]}
 
@@ -446,16 +448,24 @@ def test_the_bundle_and_its_two_checks_agree_that_nothing_was_looked_at(monkeypa
 
 
 def test_the_bundle_counts_what_it_looked_at(monkeypatch):
-    """A pin that an output drives is one enable pin and one dependency: clean."""
+    """A pin that an output drives is one enable pin and one dependency, and D1 has its
+    resistor: clean."""
     from silkrein.server.tools import analysis
 
-    board = _i2c_board(("EN_U2", [("U1", "4", "IO4", "output"), ("U2", "4", "EN", "input")]))
+    board = _i2c_board(("EN_U2", [("U1", "4", "IO4", "output"), ("U2", "4", "EN", "input")]),
+                       ("LED_A", [("R3", "2"), ("D1", "2", "A")]),
+                       ("GND", [("D1", "1", "K"), ("U1", "9", "GND", "power_in")]))
+    board["nets"][0]["nodes"].append(
+        {"ref": "R3", "pin": "1", "pinfunction": "~", "pintype": "passive"})
+    board["components"] += [{"ref": "R3", "value": "330"},
+                            {"ref": "D1", "value": "RED", "lib_id": "Device:LED"}]
     monkeypatch.setattr(analysis, "describe_project", lambda _path: board)
     bundle = analysis.enhanced_erc_report("b.kicad_sch", i2c_bus_speed_hz=1e5,
                                           i2c_bus_capacitance_pf=50,
                                           i2c_addresses={"U1": 0x40, "U2": 0x41})
     assert bundle["enable_tree"]["control_pins"] == 1
     assert bundle["cycles"]["dependencies"] == 1
+    assert bundle["bus_lines"]["compared"] == 4 and bundle["part_wiring"]["checked"] == 1
     word, why, code = verdict.judge("enhanced_erc_report", bundle)
     assert (word, code) == ("CLEAN", 0)
     # #876: no USB-C and no crystal here is said, and is no gap; two unknown addresses are one

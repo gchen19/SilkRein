@@ -147,6 +147,7 @@ from .pdn_reference_plane import (
     analyze_reference_plane_continuity,
     detect_stale_fills,
     find_reference_plane_crossings,
+    stale_fill_text,
 )
 from .pdn_solver import (
     _effective_resistances,

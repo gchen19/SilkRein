@@ -2,12 +2,13 @@
 
 A figure from a vendor's model and one from a behavioural model differ by the models as much as
 by the parts, so they are never put in one order: each fidelity has a group of its own. A group
-of generic figures gets no order: they differ, or agree, by what was assumed. Nor does a figure
-that hangs on nothing the parts differ in.
+of generic figures gets no order: they differ, or agree, by what was assumed. A group of
+model files whose maker nobody named gets none either (#1050): one may be the vendor's and the
+other an ideal block written by hand. Nor does a figure that hangs on nothing the parts differ in.
 """
 from __future__ import annotations
 
-from .rows import DATASHEET, GENERIC, VENDOR
+from .rows import DATASHEET, GENERIC, USER_SUPPLIED, VENDOR
 
 #: Whether less of a figure is better. The others are not ranked.
 LESS_IS_BETTER = {
@@ -22,7 +23,13 @@ TIE = 0.02
 #: level, and a time.
 SAME_OF_LEVEL, SAME_S = 1e-5, 1e-9
 NOTE = ("Ranked within one fidelity only. Figures of different fidelity are not comparable: "
-        "the models differ as well as the parts. Generic figures are not ranked.")
+        "the models differ as well as the parts. Generic and user-supplied figures are not ranked.")
+#: Why a group has no order.
+_NO_ORDER = {
+    GENERIC: "a number this figure hangs on was assumed, or the model is a generic one",
+    USER_SUPPLIED: ("nothing says who made these models; if you know, say it in the candidate's "
+                    "model: fidelity = vendor, from_datasheet or generic"),
+}
 
 
 def _order(entries: list[tuple[str, float]], *, less: bool, same: float) -> list[dict]:
@@ -45,7 +52,7 @@ def rank(rows: list[dict], level_v: float = 0.0) -> dict:
     by_metric: dict[str, list[dict]] = {}
     for metric, less in LESS_IS_BETTER.items():
         groups = []
-        for fidelity in (VENDOR, DATASHEET, GENERIC):
+        for fidelity in (VENDOR, DATASHEET, USER_SUPPLIED, GENERIC):
             held = [(r["name"], r["metrics"][metric]) for r in rows
                     if metric in (r.get("metrics") or {})
                     and r["metrics"][metric]["fidelity"] == fidelity]
@@ -53,9 +60,9 @@ def rank(rows: list[dict], level_v: float = 0.0) -> dict:
             if not held:
                 continue
             group: dict = {"fidelity": fidelity}
-            if fidelity == GENERIC:
+            if fidelity in _NO_ORDER:
                 group["not_ranked"] = sorted(n for n, _ in held)
-                group["why"] = "a number this figure hangs on was assumed"
+                group["why"] = _NO_ORDER[fidelity]
             else:
                 if len(valued) == 1:
                     group["alone"] = valued[0][0]       # nothing to be ahead of

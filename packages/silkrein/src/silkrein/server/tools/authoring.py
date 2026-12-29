@@ -24,7 +24,7 @@ from silkrein.server.mcp_app import (
     schematic_inspect,
     schematic_refine,
 )
-from silkrein.server.result_detail import finish_build
+from silkrein.server.result_detail import finish_build, summarize_score
 from silkrein.server.tool_descriptions import as_sent
 
 
@@ -144,7 +144,8 @@ def render_schematic(
     circuit, so a small circuit is centered and fills the frame instead of
     occupying a corner of an empty A4 page — use it when the image itself is
     the deliverable. The title block is part of the drawing sheet and is
-    excluded by construction; on-sheet annotations survive.
+    excluded by construction; on-sheet annotations survive. It needs Pillow:
+    ``pip install "silkrein[plot]"``.
 
     A hierarchical design renders as MULTIPLE pages: the root page is only sheet boxes; the
     circuitry is on the sub-sheet pages. ``png_path`` is page 1 and ``pages`` lists every page
@@ -170,8 +171,9 @@ def render_pcb(
     If ``out_png`` is omitted, writes ``<pcb_stem>.pcb.png`` next to the pcb file.
 
     ``crop=True`` trims to the board outline so the board is **centered and
-    fills the frame** (no A4 sheet whitespace / corner placement). For small
-    boards raise ``dpi`` for detail. ``per_layer=True`` additionally writes
+    fills the frame** (no A4 sheet whitespace / corner placement). For
+    small boards raise ``dpi`` for detail. ``crop``, ``pour_alpha`` and ``track_check``
+    need Pillow: ``pip install "silkrein[plot]"``. ``per_layer=True`` additionally writes
     **one PNG per copper layer** (``F.Cu`` / ``In*.Cu`` / ``B.Cu``) next to
     ``out_png`` as ``<stem>_<Layer>.png`` — a net routed entirely on the top
     layer leaves the ``B.Cu`` image empty, which makes the via story obvious.
@@ -231,7 +233,7 @@ def export_board_layers_pdf(
 
 @mcp.tool()
 def score_schematic(
-    sch_path: str, spec: Optional[dict] = None, lens: str = "production",
+    sch_path: str, spec: Optional[dict] = None, lens: str = "production", max_rows: int = 0,
 ) -> dict:
     """Score an emitted ``.kicad_sch`` for legibility: what is hard to read, where, and how bad.
 
@@ -251,8 +253,13 @@ def score_schematic(
 
     A change is better only if its ``lex`` is lexicographically smaller **within one lens**.
     ``spec`` (the circuit) also scores how close decouplers and oscillators sit. An unknown ``lens``
-    returns ``{ok: False, error}``."""
-    return schematic_inspect.score_schematic_report(sch_path, spec=spec, lens=lens)
+    returns ``{ok: False, error}``.
+
+    ``max_rows > 0`` keeps that many violations per tier: ``truncated`` gives
+    each cut list's full count, ``rows_left_out`` what is missing (0, the default: everything).
+    ``summary`` and ``lex`` count them all."""
+    return summarize_score(
+        schematic_inspect.score_schematic_report(sch_path, spec=spec, lens=lens), max_rows)
 
 
 # Decisions behind it: SR-1439

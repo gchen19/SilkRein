@@ -155,7 +155,8 @@ def reference_of(pcb: dict, pours: PourCopper, stackup: list, tracks: list,
     ``tline.layer_geometry`` measures the heights to: the next copper layer for an
     outer trace, both neighbours for an inner one, which needs both. On a board
     with no stackup (the caller gave a height) a pour on either side will do.
-    The net's own pours are not its reference; every other net's are."""
+    The net's own pours are not its reference; every other net's are. ``pours`` holds
+    none that are on no net (#1069)."""
     copper = [ly.name for ly in stackup if ly.kind == "copper"]
     beside = layers_beside(copper or pcb["copper_layers"])
     tracks = [t for t in tracks if t.width_mm > 0]
