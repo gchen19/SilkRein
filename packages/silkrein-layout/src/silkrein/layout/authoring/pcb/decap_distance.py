@@ -11,14 +11,16 @@ when no pad shares that net) to the centre of the target pad. It is a planar
 (XY) distance: a cap on B.Cu under its ball measures the length of the via,
 not zero. A ``decouples`` that names no pin (``"U1"``), and an INFERRED one
 (``_infer_decouples`` spreads a rail's caps over its load pins, SR-2709, so the
-named pin is one choice of several), is measured to the nearest IC pad that shares a
-net with the cap. A declared pin is measured to that pin.
+named pin is one choice of several), is measured to the IC's nearest SUPPLY pad on
+the cap's net, never to a ground pad (#1011, :mod:`decap_supply`). A declared pin is
+measured to that pin.
 """
 from __future__ import annotations
 
 import math
 
 from . import footprint_geom as geom
+from .decap_supply import supply_pads
 
 # A cap within this of its pin is ``snapped``; beyond it, ``far``. 3 mm is the
 # usual "within a couple of mm of the pin" guidance plus the 1.5 mm snap gap
@@ -42,17 +44,23 @@ def _pads(part, positions, rotations):
         return None
 
 
-def _target(ic_ref, pin, ic_pads, cap_ref, cap_pads, net_of):
+def _target(ic, pin, ic_pads, cap_ref, cap_pads, net_of):
     """``(pin, xy)`` the cap is measured to, or ``None``."""
     if pin is not None:
         xy = ic_pads.get(pin)
         return None if xy is None else (pin, xy)
-    cap_nets = {net_of.get((cap_ref, str(n))) for n in cap_pads} - {None}
-    shared = [(n, xy) for n, xy in ic_pads.items()
-              if net_of.get((ic_ref, str(n))) in cap_nets]
+    shared = supply_pads(str(getattr(ic, "symbol", "") or ""),
+                         {str(n): net_of.get((ic.ref, str(n))) for n in ic_pads},
+                         [net_of.get((cap_ref, str(n))) for n in cap_pads])
     if not shared:
         return None
-    return min(shared, key=lambda t: min(math.dist(t[1], c) for c in cap_pads.values()))
+
+    def reach(n):
+        net = net_of.get((ic.ref, n))
+        return min(math.dist(ic_pads[n], xy) for c, xy in cap_pads.items()
+                   if net_of.get((cap_ref, str(c))) == net)
+    best = min(shared, key=reach)
+    return best, ic_pads[best]
 
 
 def decoupler_distance_rows(parts, positions, rotations, nets, *,
@@ -60,7 +68,7 @@ def decoupler_distance_rows(parts, positions, rotations, nets, *,
     """``{cap_ref: {to, distance_mm, cap_pad, layer}}`` for every part with a
     ``decouples`` target that can be measured. ``layer_of(ref)`` names the
     part's copper side (default: the part's own ``layer``); a ref in
-    ``inferred`` is measured to its IC's nearest pad on the cap's nets."""
+    ``inferred`` is measured to its IC's nearest supply pad on the cap's net."""
     by_ref = {p.ref: p for p in parts}
     net_of = _net_of(nets)
     rows: dict[str, dict] = {}
@@ -75,7 +83,7 @@ def decoupler_distance_rows(parts, positions, rotations, nets, *,
         if not ic_pads or not cap_pads:
             continue
         named = (pin or None) if p.ref not in inferred else None
-        tgt = _target(ic_ref, named, ic_pads, p.ref, cap_pads, net_of)
+        tgt = _target(ic, named, ic_pads, p.ref, cap_pads, net_of)
         if tgt is None:
             continue
         tpin, txy = tgt
@@ -121,6 +129,8 @@ def board_decouplers(board, spec: dict | None, bound_mm: float = DECOUPLER_FAR_M
                 for p in (spec or {}).get("parts") or [] if p.get("decouples")]
     if not declared:
         return None
+    symbols = {str(p.get("ref")): str(p.get("symbol") or "")
+               for p in (spec or {}).get("parts") or []}
     rows, unmeasured = [], []
     for ref, dec in declared:
         ic_ref, _, pin = dec.partition(".")
@@ -132,7 +142,8 @@ def board_decouplers(board, spec: dict | None, bound_mm: float = DECOUPLER_FAR_M
         if pin:
             tgts = [p for p in ic.pads if p.num == pin]
         else:
-            tgts = [p for p in ic.pads if p.net and p.net in cap_nets]
+            on = supply_pads(symbols.get(ic_ref, ""), {p.num: p.net for p in ic.pads}, cap_nets)
+            tgts = [p for p in ic.pads if p.num in on and p.net in cap_nets]
         if not tgts:
             unmeasured.append(ref)
             continue

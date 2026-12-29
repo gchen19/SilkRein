@@ -392,16 +392,18 @@ def place_board(
     board's design rules. Writes the placed ``.kicad_pcb`` to ``out_path``
     (which feeds straight into ``autoroute``) and returns the score delta.
 
-    ``placement`` selects the strategy (Phase 15 slice 5): ``"cascade"``
-    (default — the deterministic cascade above, always clean) or ``"global"``
+    A spec with a ``placement`` block is placed by that and its netlist instead,
+    whatever this says: ``docs/placement_brief.md``.
+
+    ``placement`` selects the strategy: ``"cascade"``
+    (default — the cascade above) or ``"global"``
     (force-directed global placement with self-tuning adaptive clearance —
     clean and 30–69 % shorter on small boards; ~39 % shorter with possibly one
     residual unrouted net on large boards).
 
     ``refine=True`` runs an additional hill-climb pass that lowers wirelength
     (HPWL) without trading up a hard tier or tightening the tightest cross-net
-    routing channel — so the board stays routable. Off by default (the
-    deterministic cascade is already routable); enable it for a tighter layout.
+    routing channel — so the board stays routable. Off by default.
     ⚠ Don't pair ``refine=True`` with ``placement="global"`` on a large board —
     the refine re-compacts the spread seed and can undo the routability win.
 
@@ -512,6 +514,8 @@ def place_board(
     out["legality"] = outline_verdict_for_placement(
         res, result.score, placed.parts, placed.nets, _poly,
         result.report.get("locked_anchors") or (), clearance=_rules, cutouts=_holes)
+    if result.report.get("off_board"):       # #162: as build_pcb judges it
+        out["legality"]["legal"] = False
     _fit = res.get("outline_fit")
     label_placement_notes(
         out["board_score"], result.score, placed.parts, placed.nets,
@@ -519,8 +523,10 @@ def place_board(
     # SR-3528: a part left in a rule area that bars footprints is not legal.
     from silkrein.layout.authoring.pcb.placer_keepouts import placement_keepout_verdict
     _in_area = placement_keepout_verdict(out["legality"], placed)
-    if _in_area:
-        res["warnings"] = [*res.get("warnings", []), *_in_area]
+    from silkrein.layout.authoring.pcb.floorplan.from_circuit import brief_warnings
+    _said = [*brief_warnings(result.report), *(_in_area or ())]      # #162, SR-3528
+    if _said:
+        res["warnings"] = [*res.get("warnings", []), *_said]
     for key in ("warnings", "outline_fit", "outline_ok", "reason"):
         if key in res:
             out[key] = res[key]
@@ -667,6 +673,10 @@ def place_by_rules(
             f"recipe {part!r} declares no layout_considerations — there are no "
             "rules to select on. Use build_project(..., "
             "place_board=True, layout_recipes=[...]) instead.")}
+    if nuisance_k > 0 and spec.get("placement") is not None:
+        return {"ok": False, "reason": (
+            "nuisance_k varies the default placer's spacing, which a spec with a placement "
+            "block does not use; leave it out and n_seeds tries that many variants")}
     if nuisance_k > 0:
         return _place_by_nuisance(spec, recipe, bounds[0], out_dir=out_dir,
                                   project_name=project_name, part=part, k=nuisance_k,
@@ -695,6 +705,10 @@ def place_by_rules(
             ("every candidate carries a cross-net pad overlap (a DRC short) — "
              "run kicad-cli pcb drc before trusting placement_mean"),
         ]
+    if best.placement is not None:        # #162: the block's own rows, met or not
+        from silkrein.layout.authoring.pcb.floorplan.from_circuit import brief_warnings
+        out["constraints"] = best.placement["constraints"]
+        out["warnings"] = [*out.get("warnings", ()), *brief_warnings(best.placement)]
     if best.strip_side_hints is not None:
         out["strip_side_hints"] = best.strip_side_hints
     if best.routability is not None:

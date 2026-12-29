@@ -114,6 +114,8 @@ class BestPlacement:
     #: SR-1453 — the portfolio pass over the seed winner: ``{adopted, candidate,
     #: input_key, best_key, unique_poses, router_separated, slate}``.
     portfolio: dict | None = None
+    #: #162: the winner's placement report, for a spec with a ``placement`` block.
+    placement: dict | None = None
 
 
 def _routability_sort(pcb: Path, routability_kwargs: Optional[dict],
@@ -235,7 +237,16 @@ def place_best_by_rules(
     # paying wirelength for an unchanged gap (updi3 +33 % HPWL, usb_c_breakout
     # +36 %, both with the gap unmoved). The measurement is on SR-1327.
     conn_arms = (False, True) if select_infer_connectors else (None,)
+    block = spec.get("placement")
+    if block is not None and portfolio_k > 0:
+        msg = ("portfolio_k moves parts, and a spec with a placement block says where "
+               "they go: leave it out, the seeds are the block's variants")
+        raise ValueError(msg)
+    if block is not None:      # #162: its placer has variants, and no seed or arm changes them
+        strip_arms = conn_arms = (None,)
     for seed in range(n_seeds):
+        here = spec if block is None else {
+            **spec, "placement": {**block, "variant": block.get("variant", 0) + seed}}
         for strip, conn in _product(strip_arms, conn_arms):
             tag = f"{project_name}_s{seed}" if strip is None else \
                 f"{project_name}_s{seed}_{'strip' if strip else 'keep'}"
@@ -252,7 +263,7 @@ def place_best_by_rules(
             # ONLY (this used to pin engine="legacy" for the same reason); the
             # WINNING build is re-emitted by the caller's own engine choice.
             res = build_project(
-                spec, out_dir / tag, project_name=project_name, schematic=False,
+                here, out_dir / tag, project_name=project_name, schematic=False,
                 place_board=True, layout_recipes=layout_recipes,
                 extra_lib_symbols=extra_lib_symbols, refine_seed=seed,
                 place_considerations=place_considerations, refine_anneal=refine_anneal,
@@ -288,7 +299,8 @@ def place_best_by_rules(
                 best_key = key
                 best = BestPlacement(pcb=pcb, seed=seed, score=s, placement_mean=pm,
                                      all_seed_means=spread, strip_side_hints=strip,
-                                     infer_connectors=conn, routability=krt)
+                                     infer_connectors=conn, routability=krt,
+                                     placement=res.get("placement") if block is not None else None)
     if best is not None:
         best.all_seed_means = spread
         if portfolio_k > 0:

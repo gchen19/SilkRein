@@ -379,6 +379,7 @@ def _plan_sheets(opts: _BuildOptions, circuit, board_cfg) -> tuple[CircuitSpec, 
     # so the partitioner and the planner below move the ref whole; a ref whose
     # units DECLARE different sheets is the one shape refused (see the gate).
     _declared_clusters = circuit.clusters                      # #365
+    _placement, _prefs = circuit.placement, circuit.placement_prefs
     circuit, _mu_conflicts = _unify_multi_unit_atoms(circuit)
 
     # Phase 4c-3a: if every part is missing ``sheet`` but ``subsystem`` is
@@ -467,6 +468,8 @@ def _plan_sheets(opts: _BuildOptions, circuit, board_cfg) -> tuple[CircuitSpec, 
     if _mu_conflicts and None not in _author_sheets:
         _multi_sheet_multi_unit_gate(opts, _mu_conflicts, _auto_split_warnings)
     circuit = _dc.keep_declared_clusters(circuit, _declared_clusters)  # #365: planners drop it
+    if _placement is not None:             # #162: and the placement block, with what it reads
+        circuit = replace(circuit, placement=_placement, placement_prefs=_prefs)
     return circuit, hierarchical, _auto_split_info
 
 
