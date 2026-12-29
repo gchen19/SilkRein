@@ -1,6 +1,6 @@
 """The two summary blocks ``verify`` adds to ERC and DRC (#402).
 
-``bring_up`` runs the twelve board-start checks an agent otherwise has to know
+``bring_up`` runs the fourteen board-start checks an agent otherwise has to know
 by name (boot straps, boot sequence, power cycles, floating control pins,
 voltage mismatches, BOOT / COMP / SS wiring, supply pins left open, USB-C CC
 resistors, crystal load capacitors, I2C addresses, exchanged bus lines, LED and

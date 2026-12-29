@@ -15,7 +15,9 @@ from silkrein.firmware.firmware.processors import processor_name
 from silkrein.firmware.firmware.rp2040_functions import builtin_table
 from silkrein.firmware.firmware.zephyr_flat import gpio_number
 
-SYMBOLS = Path("/usr/share/kicad/symbols")
+from ._stock_extraction import STOCK_SYMBOLS
+
+SYMBOLS = STOCK_SYMBOLS
 
 
 def _netlist(value, lib="custom", names=(), part=None):
