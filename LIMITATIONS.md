@@ -3310,9 +3310,18 @@ written. Known limits:
   library, and SOT-23 and 16/20/24/28/40-pin QFN, on which the two public
   tables differ by 90 or 180 degrees. The offset belongs to a package name;
   JLCPCB's zero belongs to a part number, so check the placement preview.
-  X / Y are the footprint's anchor, which for many connectors is not the
-  centre JLCPCB expects. Bottom angles are `180 - KiCad's angle + offset`, as
+  Bottom angles are `180 - KiCad's angle + offset`, as
   three public exporters do it; JLCPCB's help pages say nothing about the bottom.
+- **Placement file for JLCPCB: `Mid X` / `Mid Y` follow one rule (#870).** JLCPCB
+  asks for "the component centroid" and does not say how to find it. A footprint
+  without the `smd` attribute is written at the middle of the box round all its
+  pads (KiCad's origin there is pin 1); one with it keeps KiCad's origin. That is
+  what Fabrication-Toolkit, the exporter JLCPCB's KiCad guide recommends, does.
+  `pos_reports` lists the parts moved (`moved_to_middle`) and the SMD parts whose
+  pads are not centred on their origin (`kept_at_origin`: FFC and USB connectors,
+  RF modules), over 0.1 mm. The middle of the pads is not always the middle of the
+  body (right-angle connectors, TO-220), and nothing was compared with JLCPCB's
+  preview. `pick_and_place.csv` keeps KiCad's origins.
 - **The reference check reads a second, SVG plot** (`<desc>` texts) of the
   same annotated board, not the PDF, and that plot includes value texts
   (`kicad-cli pcb export svg` has no `--exclude-value`): a VALUE spelled like a
