@@ -224,7 +224,8 @@ def _again(source: str, **args) -> dict:
 
 
 def _drc(f: _Facts) -> dict:
-    if why := project_error(f.review.pcb.with_suffix(".kicad_pro")):    # #1046
+    pcb = f.review.pcb                       # #1046; None when the review has no board
+    if pcb is not None and (why := project_error(pcb.with_suffix(".kicad_pro"))):
         return {"file": f"{why.path.name}, whole: {why}"}
     return _call("ensure_project_file", {"fab_profile": f.fab_profiles},
                  "the fab you will order from; or rules_from, the project the board came from")
