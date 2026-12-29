@@ -110,14 +110,25 @@ rated and with the rules:
 | lock080 | small edits | 9 | 0 | 0 |
 | lock022 | redraw | 58 | 0 | 19 |
 | lock031 | redraw | 5 | 0 | 4 |
-| lock052 | redraw | 18 | 3 | 59 |
-| lock057 | redraw | 38 | 7 | 6 |
+| lock052 | redraw | 18 | 4 | 66 |
+| lock057 | redraw | 38 | 5 | 9 |
 | lock058 | redraw | 4 | 4 | 0 |
 | lock069 | redraw | 11 | 0 | 7 |
-| lock070 | redraw | 19 | 1 | 6 |
+| lock070 | redraw | 19 | 1 | 9 |
 | lock071 | redraw | 2 | 0 | 10 |
 | lock078 | redraw | 32 | 2 | 20 |
 
 These are the sheets the rules were made from, so the table says that the wishes are met, not that other circuits
 gain as much. No rule was made for lock058: the comment asks for an explanation of a part of the circuit, and the
 layout has nothing in the spec to take one from.
+
+On circuits the rules were not made from, all of them open, before and with the rules:
+
+| circuits | drawn before | drawn now | crossings before | crossings now | sheets with more crossings |
+|---|---|---|---|---|---|
+| 150 of up to 15 parts | 150 | 150 | 664 | 309 | dev010 (20 to 21), dev121 (17 to 18) |
+| 38 of 16 to 40 parts, built with ERC and the netlist check | 36 | 36 | 412 | 164 | big001 (12 to 28) |
+
+123 of the 150 sheets are the same file as before. Every drawn sheet gives the nets of its spec, and no circuit has a new
+ERC error. dev121 now runs into the time limit of 120 s and is finished from what the search had. More search does not
+help big001: it has 28 crossings with a third, a half and two thirds of the effort.
