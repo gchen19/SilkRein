@@ -4172,6 +4172,7 @@ source = { editable = "packages/silkrein" }
 dependencies = [
     { name = "anyio" },
     { name = "mcp" },
+    { name = "pydantic" },
     { name = "silkrein-analysis" },
     { name = "silkrein-authoring" },
     { name = "silkrein-core" },
@@ -4214,6 +4215,7 @@ solids = [
 requires-dist = [
     { name = "anyio", specifier = ">=4.0" },
     { name = "mcp", specifier = ">=1.22.0,<2" },
+    { name = "pydantic", specifier = ">=2.0" },
     { name = "silkrein-analysis", editable = "packages/silkrein-analysis" },
     { name = "silkrein-analysis", extras = ["plot"], marker = "extra == 'plot'", editable = "packages/silkrein-analysis" },
     { name = "silkrein-authoring", editable = "packages/silkrein-authoring" },

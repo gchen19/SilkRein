@@ -123,6 +123,10 @@ class PartSpec:
     ``Simulation_SPICE.sp`` (carrying ``kicad_builtin_opamp`` etc.) so the
     spec stays machine-independent. Round-trips through the netlist
     exporter, not the spec extractor (out of scope for this slice).
+
+    ``no_connect`` (#854) says which pins are left open on purpose: ``{pin: reason}``
+    (a plain list of pins is read with empty reasons). The sheet marks every pin in no net
+    as a no-connect either way; the spec check names the supply pins that are not listed.
     """
     ref: str
     value: str
@@ -177,6 +181,7 @@ class PartSpec:
     criticality: Optional[str] = None
     decouples: Optional[str] = None
     spice: Optional[dict] = None
+    no_connect: dict[str, str] = field(default_factory=dict)
     # Where the footprint goes on the board. ``at_mm`` / ``rotation_deg`` pose the
     # symbol on the schematic sheet, and changing either can redraw the schematic;
     # these two never change it. ``None`` ⇒ the board uses ``at_mm`` /

@@ -63,6 +63,7 @@ from silkrein.analysis.analysis.layout_rules import (
     render_rules_report,
 )
 from silkrein.analysis.analysis.mermaid import render_enable_tree, render_power_tree
+from silkrein.analysis.analysis.open_supply_pins import check_open_supply_pins
 from silkrein.analysis.analysis.part_wiring import check_part_wiring
 from silkrein.analysis.analysis.pdn import (
     COPPER_RHO_OHM_M,
@@ -108,7 +109,8 @@ __all__ = [
     "identify_regulators", "build_power_tree",
     "build_enable_tree",
     "check_floating_control_pins", "check_power_cycles", "check_strap_conflicts",
-    "check_support_pins", "check_voltage_mismatch", "check_bus_lines", "check_part_wiring",
+    "check_open_supply_pins", "check_support_pins", "check_voltage_mismatch",
+    "check_bus_lines", "check_part_wiring",
     "PinVoltageEntry", "build_pin_voltage_overlay", "check_pin_voltage_tolerance",
     "derive_boot_sequence", "verify_boot_sequence", "render_sequence_mermaid",
     "render_power_tree", "render_enable_tree",

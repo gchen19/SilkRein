@@ -459,11 +459,18 @@ def test_the_bundle_counts_what_it_looked_at(monkeypatch):
                             {"ref": "D1", "value": "RED", "lib_id": "Device:LED"}]
     monkeypatch.setattr(analysis, "describe_project", lambda _path: board)
     bundle = analysis.enhanced_erc_report("b.kicad_sch", i2c_bus_speed_hz=1e5,
-                                          i2c_bus_capacitance_pf=50)
+                                          i2c_bus_capacitance_pf=50,
+                                          i2c_addresses={"U1": 0x40, "U2": 0x41})
     assert bundle["enable_tree"]["control_pins"] == 1
     assert bundle["cycles"]["dependencies"] == 1
     assert bundle["bus_lines"]["compared"] == 4 and bundle["part_wiring"]["checked"] == 1
-    assert verdict.judge("enhanced_erc_report", bundle)[::2] == ("CLEAN", 0)
+    word, why, code = verdict.judge("enhanced_erc_report", bundle)
+    assert (word, code) == ("CLEAN", 0)
+    # #876: no USB-C and no crystal here is said, and is no gap; two unknown addresses are one
+    assert "nothing to judge: usb_c_cc, crystal_load" in why
+    bundle = analysis.enhanced_erc_report("b.kicad_sch", i2c_bus_speed_hz=1e5,
+                                          i2c_bus_capacitance_pf=50)
+    assert verdict.judge("enhanced_erc_report", bundle)[::2] == ("INCOMPLETE", 3)
 
 
 @pytest.mark.parametrize(("pins", "deps", "expected"), [(0, 4, 3), (4, 0, 3), (4, 4, 0)])

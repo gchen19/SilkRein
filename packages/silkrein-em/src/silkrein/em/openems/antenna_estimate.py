@@ -1240,8 +1240,8 @@ def antenna_estimate(
     s11_max_db: float = -10.0, engine: str = "auto", bodies: list | None = None,
     port: dict | None = None, timeout_s: float = DEFAULT_TIMEOUT_S,
 ) -> dict:
-    """Ballpark of a board's antenna in minutes, not an hour: is it near the band,
-    and is the full solve worth running?
+    """Estimate a board's antenna in minutes, not an hour: is it near the band, and is the full
+    solve worth running?
 
     Returns ``f_dip_hz``, ``s11_at_f0_db``, ``worst_in_band_db``,
     ``covered_frac``, ``z_at_f0_ohm``, ``efficiency`` (radiation and total),

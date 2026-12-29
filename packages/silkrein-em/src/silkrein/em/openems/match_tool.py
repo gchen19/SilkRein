@@ -712,7 +712,7 @@ def tune_antenna_match(
     seed: int = 1,
     out_s1p: str | None = None,
 ) -> dict:
-    """Which L / C values go in the pi (T, L) footprint of a u.FL or other antenna.
+    """Choose the L / C values for the pi (T, L) footprint of a u.FL or other antenna.
 
     No solver, about a second. Tries every stock 0402 value in every slot, ranks
     on power DELIVERED to the antenna (mismatch and part loss) at the worst point
@@ -850,7 +850,7 @@ def _tune(pb: _Problem, layouts: tuple, parts: list, penalty: float, tol: dict, 
 
 def find_match_network(pcb_path: str, antenna_ref: str | None = None, net: str | None = None,
                        reference_nets: list | None = None) -> dict:
-    """Which parts on this board are the antenna's matching slots, and what is in them.
+    """Find which parts on this board are the antenna's matching slots, and what is in them.
 
     Walks the nets on the pads from the antenna to the radio. Give
     ``antenna_ref`` (the antenna's footprint, or the u.FL connector it plugs

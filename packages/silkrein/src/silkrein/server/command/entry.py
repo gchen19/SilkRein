@@ -120,21 +120,12 @@ def _help(name: str) -> str:
             f"Flags [default]:\n{_flags(tool.parameters)}")
 
 
-def _invalid(exc: Exception) -> dict | None:
-    """pydantic's complaint about an argument, in the command's own words."""
-    if not hasattr(exc, "errors"):
-        return None
-    said = [f"--{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors()]
-    return {"ok": False, "error_type": "input", "error": "invalid_argument",
-            "reason": "; ".join(dict.fromkeys(said)) + ". Nothing was run."}
-
-
 def _call(tool, args: dict) -> Any:
     try:
         return asyncio.run(tool.run(args))
     except Exception as exc:  # the server's last resort; here it is the result
         cause = exc.__cause__ or exc
-        return getattr(cause, "result", None) or _invalid(cause) or {
+        return getattr(cause, "result", None) or {
             "ok": False, "error_type": "internal", "error": type(cause).__name__,
             "reason": str(cause)}
 

@@ -458,7 +458,7 @@ def rf_link_budget(device: dict, peer: dict | None = None, distance_m: float | N
                    wall_loss_db: float = 0.0, path_loss_db: float | None = None,
                    fade_margin_db: float = 10.0, separation_mm: float | None = None,
                    tx_duty: float = 1.0) -> dict:
-    """What TRP, TIS, range and link margin does this antenna efficiency give the radio?
+    """Estimate the TRP, TIS, range and link margin an antenna efficiency gives the radio.
 
     Arithmetic, no solver.
     device, and peer for a link: {"radio": preset name or radio dict as in

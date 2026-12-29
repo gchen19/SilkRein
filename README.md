@@ -478,25 +478,17 @@ A real fixture (`tests/datasets/keepout/A_row_of_socs.spec.json`):
 - **`NetSpec`**: `name` + `nodes`, a list of `[ref, pad]` pairs.
 - **`CircuitSpec`**: `parts` + `nets`.
 
-**Where parts go.** `at_mm` and `rotation_deg` seed the place on a searched
-sheet. Changing either can redraw the schematic, which is the slow part of a
-build. `pcb_at_mm` and `pcb_rotation_deg` place the footprint on the board. They
-never change the schematic. Where a `pcb_` field is absent, the board uses
-`at_mm` / `rotation_deg`. `sch_at_mm` / `sch_rotation_deg` pose only the symbol: pins the sheet holds exactly (`schematic_pins`), or the build refuses.
-
-To move or turn a footprint, set the `pcb_` fields. Example: `{"ref": "U1", ...,
-"pcb_rotation_deg": 90}` turns U1's footprint 90° on the board and leaves the sheet
-as it was.
-
-With `place_board=True` the board placer holds a part at its `pcb_at_mm`, turned
-to `pcb_rotation_deg`, and places the other parts around it; a part with only
-`pcb_rotation_deg` keeps that rotation at a point the placer picks. A layout recipe
-or `<name>.constraints.json` entry for the same part wins; a pose not kept is named
-in the warnings. `place_board=False` emits the spec's positions as given.
-
-With `place_board` unset, a part that has its own position is emitted where the
-spec put it, `pcb_` fields included. Parts stacked on one point go to the
-placer.
+**Where parts go.** `at_mm` / `rotation_deg` seed the place on a searched sheet;
+changing one can redraw the schematic, the slow part of a build. `pcb_at_mm` /
+`pcb_rotation_deg` place the footprint and never change the schematic; where
+absent, the board uses `at_mm` / `rotation_deg`. `sch_at_mm` / `sch_rotation_deg`
+pose only the symbol: pins the sheet holds exactly (`schematic_pins`), or the
+build refuses. `{"ref": "U1", ..., "pcb_rotation_deg": 90}` turns U1's footprint
+and leaves the sheet as it was. `place_board=True` holds a part at its `pcb_at_mm`
+/ `pcb_rotation_deg` and places the others round it; a layout recipe or
+`<name>.constraints.json` entry wins, and a pose not kept is in the warnings.
+`place_board=False` emits the positions as given. Unset, a part with its own
+position stays there. Parts stacked on one point go to the placer.
 
 `sch_at_mm` is two numbers on the 1.27 mm grid and `sch_rotation_deg` a multiple
 of 90; a value that cannot be used refuses the build with a `SchematicBuildError`

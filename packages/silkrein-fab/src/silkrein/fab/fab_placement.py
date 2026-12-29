@@ -8,8 +8,9 @@
   ``Designator, Mid X, Mid Y, Layer, Rotation``, millimetres, ``Top`` /
   ``Bottom``, rotation counter-clockwise (JLCPCB's help pages, below).
 
-The vendor file's X / Y are KiCad's: the footprint's ANCHOR, unmirrored on the
-bottom. For most connectors that is not the body's centre. Rotation offsets and
+The vendor file's X / Y are the part's middle by one rule (#870,
+:mod:`silkrein.fab.fab_placement_middle`), unmirrored on the bottom. KiCad's own
+``pick_and_place.csv`` keeps the footprint's ANCHOR. Rotation offsets and
 their source: :mod:`silkrein.fab.fab_placement_rotations`; a package without one
 keeps KiCad's angle and is named in the report.
 """
@@ -19,15 +20,17 @@ import csv
 import math
 from pathlib import Path
 
+from silkrein.fab import fab_placement_middle as middle
 from silkrein.fab import fab_placement_rotations as rotations
 
 POS_VARIANTS = ("jlcpcb",)
 HEADER = ("Designator", "Mid X", "Mid Y", "Layer", "Rotation")
 LAYOUT_BASIS = [
     {"url": "https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly",
-     "access": "read", "date": "2026-12-24",
-     "states": "Designator, Mid X, Mid Y (mm), Layer (Top / Bottom), Rotation "
-               "(degrees, counter-clockwise); nothing about the bottom or the origin"},
+     "access": "read", "date": "2026-12-29",
+     "states": "Designator, Mid X, Mid Y (mm, 'the component centroid'; how that is "
+               "found is not said), Layer (Top / Bottom), Rotation (degrees, "
+               "counter-clockwise); nothing about the bottom or the origin"},
 ]
 #: Not on a JLCPCB page: what three public exporters all do (the two in
 #: ``fab_placement_rotations.SOURCES`` and Bouni/kicad-jlcpcb-tools).
@@ -63,8 +66,9 @@ def read_pos(path: str | Path) -> list[dict] | None:
 
 
 def board_placements(root: list) -> list[dict]:
-    """``[{ref, lib_id, x, y, rot, side, pads}]`` of a parsed board, in the board
-    frame (Y down); ``pads`` are the footprint's own coordinates."""
+    """``[{ref, lib_id, x, y, rot, side, pads, smd, middle}]`` of a parsed board, in
+    the board frame (Y down); ``pads`` are the footprint's own coordinates,
+    ``middle`` the step from its anchor to the middle of its pads."""
     from silkrein.core import sexpr
     from silkrein.fab.drill_positions import _footprint_ref, _parse_at
 
@@ -75,7 +79,8 @@ def board_placements(root: list) -> list[dict]:
         for pad in sexpr.find_all(fp, "pad"):
             pads.setdefault(str(pad[1]), _parse_at(pad)[:2])
         out.append({"ref": _footprint_ref(fp) or "", "lib_id": str(fp[1]), "x": x, "y": y,
-                    "rot": rot, "pads": pads,
+                    "rot": rot, "pads": pads, "smd": middle.is_smd(fp),
+                    "middle": middle.pads_middle(fp),
                     "side": "bottom" if sexpr.value_of(fp, "layer") == "B.Cu" else "top"})
     return out
 
@@ -184,11 +189,14 @@ def vendor_path(pos: Path, vendor: str) -> Path:
 
 def vendor_rows(rows: list[dict], fps: list[dict], origin: tuple[float, float] = (0.0, 0.0),
                 ) -> tuple[list[tuple[str, ...]], dict]:
-    """JLCPCB's rows and ``{corrected, unverified}``: each footprint with the
-    offset it got, or why it got none, and its references."""
+    """JLCPCB's rows and ``{corrected, unverified, moved_to_middle,
+    kept_at_origin}``: each footprint with the rotation offset it got, or why it
+    got none, and its references; then the parts whose KiCad origin is not the
+    middle of their pads (:func:`.fab_placement_middle.place`)."""
     out = []
     corrected: dict[str, dict] = {}
     unverified: dict[str, dict] = {}
+    positions: dict[str, list[dict]] = {"moved_to_middle": [], "kept_at_origin": []}
     for r, fp in zip(rows, _pair(rows, fps, origin), strict=True):
         bottom = r["side"] == "bottom"
         name = fp["lib_id"] if fp else "?"
@@ -201,10 +209,11 @@ def vendor_rows(rows: list[dict], fps: list[dict], origin: tuple[float, float] =
                                               "refs": []})
         row["refs"].append(r["ref"])
         angle = ((180.0 - r["rot"] if bottom else r["rot"]) + (offset or 0)) % 360.0
-        out.append((r["ref"], f"{r['x']:.4f}", f"{r['y']:.4f}",
+        dx, dy = middle.place(r["ref"], fp, positions) if fp else (0.0, 0.0)
+        out.append((r["ref"], f"{r['x'] + dx:.4f}", f"{r['y'] + dy:.4f}",
                     "Bottom" if bottom else "Top", f"{angle:.4f}"))
     return out, {"corrected": list(corrected.values()),
-                 "unverified": list(unverified.values())}
+                 "unverified": list(unverified.values()), **positions}
 
 
 def write_vendor(pcb: str | Path, pos: Path, vendor: str) -> tuple[Path, dict]:
@@ -223,9 +232,10 @@ def write_vendor(pcb: str | Path, pos: Path, vendor: str) -> tuple[Path, dict]:
     return path, {
         "rows": len(table), "origin": _PAGE, **found,
         "bottom": BOTTOM_RULE, "layout_basis": LAYOUT_BASIS,
+        "position_rule": middle.RULE, "position_sources": middle.SOURCES,
         "rotation_sources": rotations.SOURCES,
         "not_checked": "no file was uploaded and no board assembled; the offsets are "
-                       "other projects' tables. X / Y are the footprint anchors",
+                       "other projects' tables, and so is the rule for X / Y",
     }
 
 
@@ -266,6 +276,7 @@ def add_to_package(pkg, pcb: Path, out: Path, variants) -> None:
             rel = path.relative_to(out).as_posix()
             _record(pkg, path, category)
             reports.setdefault(vendor, {})[rel] = report
+            pkg.warnings += middle.warnings(rel, vendor, report)
             if report["unverified"]:
                 pkg.warnings.append(_warning(rel, vendor, report))
     if reports:
