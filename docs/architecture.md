@@ -635,7 +635,6 @@ Trouting. FR's share is also capped at `FR_FINISH_TIMEOUT_S` = 180 s.
    - The route package README also does not mention external routers, hybrids or `best_arms` (the top-level README now does).
 9. **Known router limits** (from `LIMITATIONS.md`, still open):
    - Trouting overruns `--max-minutes` and saves nothing when killed;
-   - arcs are not locked by `lock_routed_copper`;
    - hybrid rip-up is per net, so one GND graze strips all of GND;
    - Trouting can lay a via within `hole_to_hole` of a locked via;
    - Freerouting is copper-only and blind to `hole_clearance`, worked around by DSN
