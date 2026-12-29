@@ -5383,9 +5383,10 @@ What that does not cover:
   old. A series cut off half way is used and named in `buyable.problems`.
 - `boards_that_pass` draws each part evenly inside its own tolerance. The antenna, the
   laminate and the solder do not vary in it, so 100 % means the parts are not the problem.
-- The cost is of the parts at the price tier of `boards`, with JLCPCB's $3 loading fee per
-  extended part number. 0R jumpers, minimum quantities and attrition are not in it;
-  the choice of `lowest part cost` does count the minimum quantities.
+- `parts_usd_per_board` is of the pieces used, at the price tier of `boards`.
+  `order_usd_per_board` (#1102) is of what has to be bought: minimum orders, and JLCPCB's $3
+  loading fee per extended part number, are in it, and `lowest part cost` goes by it. 0R
+  jumpers, shipping and attrition are in neither.
 - `ideal` is perfect parts on a fine grid of values, no pads, no via: a reference, no strict
   bound. A network of real parts can come out a few hundredths of a dB above it.
 - `apply_antenna_match` writes the part numbers on the board. The BOM is made from the

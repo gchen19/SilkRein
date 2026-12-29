@@ -116,8 +116,10 @@ def test_each_reason_is_true_of_its_option(shop):
         seen |= set(by)
 
         def order(o):
-            return (o["cost"]["parts_usd_per_board"]
-                    + o["cost"]["loading_fee_usd_per_order"] / 100)
+            got = o["cost"]["order_usd_per_board"]
+            assert got == pytest.approx(o["cost"]["parts_usd_per_board"]
+                                        + o["cost"]["loading_fee_usd_per_order"] / 100)
+            return got
         if "lowest part cost" in by:
             assert order(by["lowest part cost"]) == min(map(order, options)) < order(lead)
         if "most power" in by:
@@ -517,7 +519,7 @@ def test_two_own_parts_and_their_own_tolerance(shop):
     out = compare(own_parts=["LQG15HS3N3S02D", {"value": "1.2pF", "tolerance": "10 %"}])
     placed = {p["value"]: p for p in out["own"]["parts"].values()}
     assert {"3.3nH", "1.2pF"} <= set(placed) and placed["1.2pF"]["tolerance"] == "±10 %"
-    assert out["own"]["cost"]["parts_usd_per_board"] is None
+    assert set(out["own"]["cost"].values()) == {None}
     assert any("no price" in t for t in out["tradeoffs"])
 
 

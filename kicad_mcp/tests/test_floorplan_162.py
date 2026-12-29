@@ -237,7 +237,8 @@ def test_a_part_far_off_the_board_is_not_on_free_ground(board):
     s = State(board, Brief())
     s.try_move({2: (400, 65, 0.0)})
     assert (
-        s.forbidden.area(s.rects[2]) == pytest.approx(3.0 * 1.5, abs=1.2) and "C1" in s.off_board()
+        s.forbidden[2].area(s.rects[2]) == pytest.approx(3.0 * 1.5, abs=1.2)
+        and "C1" in s.off_board()
     )
 
 

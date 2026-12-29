@@ -329,3 +329,44 @@ def test_a_whole_value_is_asked_for_as_listings_write_it():
     assert {q for q, _offset in shop.asked} == {
         "2.0nH 0402", "1.5nH 0402", "10nH 0402",
         "1.0pF 0402 high Q", "0.5pF 0402 high Q", "10pF 0402 high Q"}
+
+
+# --- #1102: the cost shown -------------------------------------------------------
+
+def test_the_cost_shown_has_the_minimum_order_in_it(compare):
+    """A tight coil by the reel only, and a loose one by the piece. The first is
+    recommended for its tolerance, and used to look the cheaper of the two."""
+    def stock(label):
+        if label.endswith("pF"):
+            return Shop.default(label)
+        text = f"{label[:-2]} {label[-2:]}"
+        loose = coil(f"LOOSE-{label}", text, price=0.2)
+        for p in loose["Parameters"]:
+            if p["ParameterText"] == "Tolerance":
+                p["ValueText"] = "±0.2nH"
+        return [coil(f"REEL-{label}", text, price=0.05, moq=5000, stock=9000), loose]
+    out = compare(Shop(stock))
+    options = out["buyable"]["options"]
+    by = {why: o for o in options for why in o["chosen_for"]}
+    lead, cheap = by["recommended"], by["lowest part cost"]
+    reels = [p for p in lead["parts"].values() if p["mpn"].startswith("REEL")]
+    others = [p for p in lead["parts"].values() if not p["mpn"].startswith("REEL")]
+    assert reels and lead["cost"]["order_usd_per_board"] == pytest.approx(
+        2.5 * len({p["mpn"] for p in reels}) + 0.1 * len(others))
+    assert lead["cost"]["parts_usd_per_board"] < cheap["cost"]["parts_usd_per_board"]
+    assert lead["cost"]["order_usd_per_board"] > cheap["cost"]["order_usd_per_board"]
+    for p in reels:
+        assert any(p["mpn"] in n and "5000" in n and "100 needed" in n for n in lead["notes"])
+    assert not any("smallest order" in n for n in cheap["notes"])
+    assert any("smallest order" in w for w in out["warnings"])
+    for line, text, o in zip(out["comparison"][1:], out["tradeoffs"][1:], options, strict=True):
+        assert line["order_usd_per_board"] == o["cost"]["order_usd_per_board"]
+        assert f"${o['cost']['order_usd_per_board']:g} as ordered" in text
+
+
+@pytest.mark.parametrize(("moq", "price", "named"), [
+    (1, 0.2, False), (100, 0.2, False), (150, 0.01, False), (5000, 0.05, True)])
+def test_only_a_minimum_order_that_costs_something_is_named(moq, price, named):
+    listing = coil(moq=moq, price=price, stock=9000)
+    pools, _ = ask(Shop(lambda _label: [listing]), "1.5nH", slots=1)
+    assert bool(ms.over_ordered(pools.closest, 100)) is named

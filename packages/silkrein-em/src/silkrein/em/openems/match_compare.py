@@ -110,7 +110,8 @@ def _shown(pb: mto._Problem, net: dict, tol: dict, seed: int, boards: int) -> di
     used = ms.uses(net["parts"])
     parts = {s: _part_row(p, used, boards)
              for s, p in zip(net["slots"], net["parts"], strict=True) if p.counts}
-    return {**row, "notes": mto._cautions(pb, net["slots"], net["parts"], row),
+    return {**row, "notes": [*mto._cautions(pb, net["slots"], net["parts"], row),
+                             *ms.over_ordered(list(net["parts"]), boards)],
             "parts": parts, "cost": ms.bill(list(net["parts"]), boards),
             "assignments": _assignments(net)}
 
@@ -269,7 +270,8 @@ def _line(name: str, row: dict) -> dict:
             "meets_bar": row["meets_bar"],
             "boards_that_pass": (row.get("tolerance") or {}).get("yield_at_bar"),
             "parts_usd_per_board": cost.get("parts_usd_per_board"),
-            "loading_fee_usd_per_order": cost.get("loading_fee_usd_per_order")}
+            "loading_fee_usd_per_order": cost.get("loading_fee_usd_per_order"),
+            "order_usd_per_board": cost.get("order_usd_per_board")}
 
 
 def _tradeoffs(ideal: dict, rows: list[tuple[str, dict]], bar_db: float) -> list[str]:
@@ -285,7 +287,8 @@ def _tradeoffs(ideal: dict, rows: list[tuple[str, dict]], bar_db: float) -> list
         out.append(
             f"{name}: {row['s11_worst_db']:g} dB, {abs(less):.2f} dB {way} power than ideal, "
             f"{held * 100:.0f} % of boards hold the bar, "
-            + (f"${cost:g} of parts a board" if cost is not None
+            + (f"${cost:g} of parts a board, ${row['cost']['order_usd_per_board']:g} as ordered"
+               if cost is not None
                else "no price for every part"))
     return out
 
@@ -443,7 +446,8 @@ def compare_antenna_match(
     ``buyable`` ``{ok, options, series, problems, digikey}``, each option ``supplier``'s
     parts alone, ``chosen_for``
     recommended | most power | lowest part cost | fewest parts | most boards pass, with
-    ``parts``, ``cost``, ``notes``, ``tolerance.yield_at_bar`` and ``versus_ideal``;
+    ``parts``, ``cost`` (``order_usd_per_board``: minimum orders and fees in it),
+    ``notes``, ``tolerance.yield_at_bar`` and ``versus_ideal``;
     ``own``; ``comparison`` (one row a choice: SHOW IT) and ``tradeoffs``; ``verdict``
     is of the set ``verdict_of`` names, ``typical parts`` where nothing that can be
     ordered was graded. A part's ``basis`` is ``measured``, ``datasheet`` or
@@ -509,7 +513,7 @@ def compare_antenna_match(
             "bypass": bypass, "limits": limits, "topology": case.topology,
             **({"refs": refs} if refs else {}), "antenna": case.antenna,
             "boards": n_boards, "bar_db": case.pb.bar_db, **market, "warnings": warnings,
-            "not_included": "0R jumpers, minimum quantities and attrition in the cost; "
+            "not_included": "0R jumpers, shipping and attrition in the cost; "
                             "spread of the antenna itself in boards_that_pass; its radiation "
                             "efficiency, the tracks between the slots, "
                             "coupling between the parts, and what a maker's own reference "
