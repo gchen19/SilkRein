@@ -10,7 +10,7 @@ from silkrein.authoring.authoring.sheet_layout import spec_reason
 from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.part_identity.kinds import footprint_kind, reference_kind
-from silkrein.schematic.authoring.rule_layout import digital, draw, folds
+from silkrein.schematic.authoring.rule_layout import digital, draw, folds, layout
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck, pieces
 from silkrein.schematic.authoring.rule_layout.folds import _starts
 from silkrein.schematic.authoring.rule_layout.legend import signals
@@ -177,3 +177,12 @@ def test_the_search_engine_puts_such_a_remark_under_its_parts():
     assert _under(["R1"], bodies, bodies.values()) == (10, 20.08)
     assert _under([], bodies, bodies.values()) == (10, 40.08)
     assert _under([], {}, []) == (20.0, 20.0)
+
+
+def test_a_wire_through_a_name_weighs_as_much_as_three_crossings(monkeypatch):
+    drawn = _drawn(_leds, 3).drawing
+    for kind, weight in (("crossing", 1), ("wire_on_name", 3)):
+        faults = {kind: [("a", "b")], "counts": {kind: 1}}
+        monkeypatch.setattr(layout, "metrics", lambda _d, faults=faults: faults)
+        monkeypatch.setattr(layout, "check_rules", lambda *_a, **_k: ())
+        assert layout.marks_down(drawn, None)[0] == weight

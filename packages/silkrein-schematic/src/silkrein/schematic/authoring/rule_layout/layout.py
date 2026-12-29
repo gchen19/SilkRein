@@ -256,7 +256,8 @@ def marks_down(d, m):
     faults = metrics(d)
     rules = check_rules(d, m, faults=faults)
     unsaid = sum(len(said.split(", ")) for r in rules for said in r.undecided)
-    return sum(faults["counts"].values()), unsaid, *(len(r.findings) for r in rules)
+    marks = sum(faults["counts"].values()) + 2 * text_faults(faults)  # a text counts as in `_rank`
+    return marks, unsaid, *(len(r.findings) for r in rules)
 
 
 def _fault_count(d):
