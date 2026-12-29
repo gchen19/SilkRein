@@ -276,4 +276,7 @@ decision per tool, recorded here and in `test_verify_is_the_only_registered_tool
   these: they leave no report beside the board (#872), but each writes its entry in
   the project's design record. The table is
   `silkrein/server/tool_effects.py`; a new tool needs a line in it.
+* **Every tool has a title** for a person to read, such as "Analyze AC PDN" for
+  `analyze_ac_pdn_tool`. It is made from the tool's name; a new abbreviation, or a name that
+  says too little about what the tool does, needs a line in `silkrein/server/tool_titles.py`.
 * **`serverInfo.version`** is SilkRein's release.

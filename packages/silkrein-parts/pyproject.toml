@@ -30,7 +30,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # datasheet extraction
-extract = ["anthropic>=0.97.0", "pypdf>=4.0"]
+extract = ["anthropic>=2.25.0", "pypdf>=4.0"]
 # the LCSC / EasyEDA part catalog
 lcsc = ["easyeda2kicad>=1.0.0"]
 # real STEP bodies; >=0.11 has the export_step(timestamp=...) that keeps them

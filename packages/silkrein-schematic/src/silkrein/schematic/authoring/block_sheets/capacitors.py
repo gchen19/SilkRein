@@ -15,8 +15,12 @@ from .boxes import extent
 from .verdict import faults_of, worse
 from .wiring import all_pieces, copied, natural, piece_at, take_over, trim
 
-_SIZE = re.compile(r"\s*(\d+(?:\.\d+)?)\s*([pnuµm]?)F?\b(\d*)", re.IGNORECASE)
-_UNIT = {"p": 1e-12, "n": 1e-9, "u": 1e-6, "µ": 1e-6, "m": 1e-3, "": 1.0}
+# 4.7uF, 4u7; both signs for micro, U+00B5 and the Greek letter
+_SIZE = re.compile(
+    r"\s*(\d+(?:\.\d+)?)\s*(?:([pnu\u00b5\u03bcm])(\d{1,2})|([pnu\u00b5\u03bcm]?))F?\b",
+    re.IGNORECASE,
+)
+_UNIT = {"p": 1e-12, "n": 1e-9, "u": 1e-6, "\u00b5": 1e-6, "\u03bc": 1e-6, "m": 1e-3, "": 1.0}
 
 
 def banked(d, done):
@@ -56,9 +60,12 @@ def banked(d, done):
 def farads(value):
     """What the value says, or nothing: a part number says nothing."""
     m = _SIZE.match(str(value))
-    if not m or not (m[2] or "." in m[1]):
+    if not m or (m[3] and "." in m[1]):
         return None
-    return float(m[1] + ("." + m[3] if m[3] else "")) * _UNIT[m[2].lower()]
+    unit = m[2] or m[4]
+    if not unit and "." not in m[1]:
+        return None
+    return float(f"{m[1]}.{m[3]}" if m[3] else m[1]) * _UNIT[unit.lower()]
 
 
 def small_first(d, done):

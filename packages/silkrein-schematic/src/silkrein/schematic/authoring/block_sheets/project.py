@@ -92,7 +92,7 @@ def compose_pages(
     cpu, fresh = 0.0, set()
     for round_ in range(_ROUNDS + 1):
         work = _Work(spec, division, options)
-        rows, spent = _drawn(work.jobs, options, store, fresh)
+        rows, spent = _drawn(work.jobs, function, options, store, fresh)
         cpu += spent
         # a net between two sheets of a function needs a port: those blocks are drawn again
         blocks = [{"sheet": j.sheet, "block": j.title, "signals": j.signals} for j in work.jobs]
@@ -274,13 +274,14 @@ def _block_spec(sub: dict, net_class: dict, crossing: set) -> dict:
 
 
 # --- the drawings
-def _drawn(jobs: list[_Job], options: Options, store: Store, fresh: set) -> tuple[dict, float]:
-    """``({place of the job: its row}, seconds of all workers)``. ``fresh`` remembers what this call
-    drew itself: its next round finds that in the store, and it is not reused for that."""
+def _drawn(jobs: list[_Job], function, options: Options, store: Store, fresh: set) -> tuple:
+    """``({place of the job: its row}, seconds of all workers)``. ``function``: ``{sheet: the one of
+    the division}``. ``fresh`` remembers what this call drew itself: its next round finds that in
+    the store, and it is not reused for that."""
     effort, todo = options.effort, []
 
     def within(job, sheets):
-        return job.sheet in sheets or _first_page(job.sheet) in sheets
+        return function[job.sheet] in sheets
 
     named = [not options.only or within(j, options.only) for j in jobs]
     least = min(EFFORT, key=EFFORT.get)
