@@ -44,6 +44,7 @@ from collections import Counter
 from pathlib import Path
 
 from silkrein.core.result_marker import TRUNCATED
+from silkrein.server import json_types
 
 #: the name of the knob, on every tool that has a summary form
 KNOB = "max_rows"
@@ -168,7 +169,7 @@ def _write_full(result: dict, path: Path) -> dict:
     ``{"not_written": reason}`` when the directory cannot be written."""
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(result, indent=1, default=str) + "\n")
+        path.write_text(json.dumps(result, indent=1, default=json_types.fallback) + "\n")
     except OSError as exc:
         return {"not_written": f"{type(exc).__name__}: {exc}"}
     return {"result": str(path)}
@@ -268,7 +269,7 @@ def summarize_power_rails(result: dict, max_rows: int, pcb_path: str) -> dict:
     if max_rows <= 0 or not isinstance(result, dict) or not result.get("ok"):
         return result
     full = _write_full(result, Path(pcb_path).with_suffix(".pdn.json"))
-    out = json.loads(json.dumps(result, default=str))        # a deep copy, JSON-shaped
+    out = json.loads(json.dumps(result, default=json_types.fallback))  # a deep copy, as JSON
     truncated: dict = {}
     omitted: list = []
     _cut(out, _PDN_CUT, max_rows, truncated)
@@ -379,7 +380,7 @@ def summarize_build(result: dict, max_rows: int) -> dict:
     pro = (result.get("files") or {}).get("pro")
     full = (_write_full(result, Path(pro).with_suffix(".build_result.json"))
             if pro and Path(pro).parent.is_dir() else {})
-    out = json.loads(json.dumps(result, default=str))        # a deep copy, JSON-shaped
+    out = json.loads(json.dumps(result, default=json_types.fallback))  # a deep copy, as JSON
     truncated: dict = {}
     omitted: list = []
     _cut(out, _BUILD_CUT, max_rows, truncated)

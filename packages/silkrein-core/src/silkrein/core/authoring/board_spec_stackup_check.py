@@ -172,6 +172,7 @@ def validate_pcb_against_fab(pcb: Path | str, fab_profile: str) -> dict:
     from ..analysis.tline import parse_stackup
     from .board_spec_validate import _violation, scan_routed_board
     from .fab_profile_name import resolve_fab_profile_name
+    from .fab_rules_checked import board_file_rules, stackup_rules
 
     violations: list[dict] = []
     stack = parse_stackup(pcb)
@@ -202,6 +203,7 @@ def validate_pcb_against_fab(pcb: Path | str, fab_profile: str) -> dict:
         "warnings": warnings,
         "stackup_check": {"source": "board_file", "board_file": report},
         "fab_data": fab_data,
+        "rules_checked": [*stackup_rules(stack, profile), *board_file_rules(pcb, profile)],
         "not_checked": scan["not_checked"],
         **({"fab_profile_resolved": name.note()} if name.by_vendor else {}),
     }

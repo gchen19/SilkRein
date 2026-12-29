@@ -26,6 +26,10 @@ EXIT_CODES = {
 
 Verdict = tuple[str, str, int]
 
+#: The block the server adds from this module's reading (:mod:`silkrein.server.assessment`):
+#: not read again here, and left out of the short result, whose first line says the same.
+ASSESSMENT = "assessment"
+
 _GOOD = {"pass", "passed", "clean", "ok", "no_findings", "agree", "clear", "clear pass",
          "match_meets_bar", "bypass_meets_bar"}
 _BAD = {"fail", "failed", "findings", "violation", "violations", "blocked", "over", "clear fail",
@@ -91,7 +95,7 @@ JUDGES_NOTHING = re.compile(
     r"|stitch_planes|sync_board_to_schematic|trace_requirements)$")
 
 
-def _only_does(name: str) -> bool:
+def only_does(name: str) -> bool:
     return bool(JUDGES_NOTHING.match(name)) and name not in _OK_IS_VERDICT
 
 
@@ -180,7 +184,7 @@ def _unjudged(block: dict) -> list[str]:
                   for sheet, why in (block.get("not_scored") or {}).items()]
 
 
-_WITH_WAIVERS = "PASS WITH WAIVERS"
+WITH_WAIVERS = "PASS WITH WAIVERS"
 
 
 def _accepted(block: dict) -> str:
@@ -230,7 +234,7 @@ def _verify(r: dict) -> Verdict:
         return "FINDINGS", why, FINDINGS
     if gaps:
         return "INCOMPLETE", why.lstrip("; "), GAP
-    return _WITH_WAIVERS if accepted else "CLEAN", why, CLEAN
+    return WITH_WAIVERS if accepted else "CLEAN", why, CLEAN
 
 
 def _review(r: dict) -> Verdict:
@@ -326,7 +330,7 @@ def _packed(r: dict) -> Verdict:
     why = "; ".join(said)
     if errors or r.get("ok") is False or drc.get("verdict") == "fail":
         return "FINDINGS", why, FINDINGS
-    word = {"pass": "CLEAN", PASS_WITH_WAIVERS: _WITH_WAIVERS}.get(drc.get("verdict"))
+    word = {"pass": "CLEAN", PASS_WITH_WAIVERS: WITH_WAIVERS}.get(drc.get("verdict"))
     return (word, why, CLEAN) if word and not skipped else ("INCOMPLETE", why, GAP)
 
 
@@ -610,7 +614,7 @@ def _with_beside(verdict: Verdict, r: dict) -> Verdict:
 
 
 def _general(name: str, r: dict) -> Verdict:
-    does = _only_does(name)
+    does = only_does(name)
     own = _Read(r, check=not does)
     bad, gaps, judged = own.bad, own.gaps, own.judges
     if not judged and not does:
@@ -638,7 +642,7 @@ def _general(name: str, r: dict) -> Verdict:
     return "UNJUDGED", f"read the result{said}: it has no plain pass or fail", GAP
 
 
-def _whole(r: dict) -> tuple[dict, bool]:
+def whole_result(r: dict) -> tuple[dict, bool]:
     """The complete result behind a summary (``--max_rows``), which leaves out blocks that hold
     a verdict, and whether this is it."""
     full = r.get("full_report")
@@ -734,10 +738,11 @@ def judge(name: str, result: Any) -> Verdict:
     """``(word, why, exit code)`` for what the tool ``name`` returned."""
     if not isinstance(result, dict):
         return "DONE", "", CLEAN
+    result = {k: v for k, v in result.items() if k != ASSESSMENT}
     refused = _refused(result)
     if refused:
         return refused
-    whole, complete = _whole(result)
+    whole, complete = whole_result(result)
     rule = tool_rules.RULES.get(name, tool_rules.NOTHING)
     stopped = tool_rules.said(rule.stop, whole) or (
         _no_source(whole) if name in ("find_parts_all", "resolve_supply") else [])
@@ -798,12 +803,13 @@ def _judge(name: str, result: dict) -> Verdict:
         said = _changed_board(result, parity_ran=name == "sync_board_to_schematic")
     else:
         said = _general(name, result)
-        if not _only_does(name):
+        if not only_does(name):
             return said
     return said if name in _BLOCKS_READ else _with_beside(said, result)
 
 
-_NOISE = {"$schema", "command", "stdout", "stderr", "returncode", "elapsed_s", "coordinate_units",
+_NOISE = {"$schema", ASSESSMENT, "command", "stdout", "stderr", "returncode", "elapsed_s",
+          "coordinate_units",
           "date", "ignored_checks", "included_severities", "kicad_version", "uuid", "uuid_path",
           "sheet_path", "omitted", "truncated", "full_report", "duplicate_violations"}
 
