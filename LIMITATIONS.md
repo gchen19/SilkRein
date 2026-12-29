@@ -5592,7 +5592,16 @@ what it is.
   packs tighter: 57 on 0.25.0, 95 on 0.25.1, 96 on 0.25.2, all 0.175 mm or more where
   0.19 mm is asked. `hole_clearance_guard` removes every one, for 2 open nets on 0.25.2
   where the plain run has none. KRT does hold the same value written as a
-  `hole_clearance` rule in the `.kicad_dru` (#1018). The hole guard
+  `hole_clearance` rule in the `.kicad_dru`. `krt_options={"hole_clearance_rule": True}`
+  gives it that rule for the length of the run, in the rules file beside its own copy
+  (`autorouter/krt_hole_rule.py`, #1018); the caller's file and the shipped one do not
+  change. **It is off by default, so a KRT route still breaks the board's own hole
+  clearance.** On, solar_charger goes from 0 open and 96 hole errors to 2 open and none,
+  headstage-adapter from 8 and 167 to 10 and none; 73 of the 76 boards measured do not
+  change (`design/router_bench/2026-12-29-1018-krt-hole-rule.md`). No MCP tool takes the
+  option: there, write the rule into the board's `.kicad_dru`. Only `route.py` runs have
+  it, not the pair router, the plane steps or the routability probe. When KRT holds the
+  board's own value, `test_krt_hole_rule_1018.py` goes red and this note can go. The hole guard
   (`routability_board_rules.board_hole_rules`) still reads only the
   `.kicad_pro` 0.25, which is the conservative side.
 - **`report_bga_escape` reads the `hole_clearance` rules of the `.kicad_dru`, and no
@@ -5857,6 +5866,14 @@ resolved against the input board and the probe's own output board — so:
   `check_stability=True` re-probes under KRT's `inside_out` net order and marks
   `stable`. It is one alternate order, not a proof: a failure both orders share
   can still be an artefact of how KRT routes the power nets first.
+  - The probes run without KRT's plan of all nets, because the plan hides the order.
+    Measured on KRT 0.25.2 (#1010), one net crossing three others on one layer, no
+    rip-up: with the plan, both orders lay the same copper; without it, `inside_out`
+    fails three nets and `mps` none. So the check says nothing about how a planned run
+    (what `autoroute` makes) would fail.
+  - `inside_out` sorts a ball grid's nets only. On a board without one it is the board's
+    own net order, which can be the one `mps` gives. Then `stability.checked` is `false`,
+    with the reason, and `stable` stays `null`.
 - **The probe is not fast on a dense board.** 150-160 s on the 56-pin-QFN
   rp2040 boards of SR-1883 (KRT's terminal-escalation pass is ~120 s of it);
   1-3 s on the toys.

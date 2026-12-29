@@ -15,6 +15,7 @@ from typing import Optional
 from silkrein.core.keepout_zone_flags import shut_copy
 
 from . import krt_pth_layers
+from .krt_run import main_pass_order
 from .routability_backend import (
     KiCadRoutingToolsBackend,
 )
@@ -166,7 +167,10 @@ def diagnose_routability(
     ``stable``: ``True`` if it failed under both orders, ``False`` if only
     under this one (an order effect — do not move parts for it). The
     ``stability`` block lists both orders, the nets that failed only under the
-    alternate one, and both runtimes. It costs a second KRT process (about one
+    alternate one, and both runtimes. When KRT took the nets in the same order in
+    both probes (its ``inside_out`` sorts a ball-grid's nets only, and leaves the rest
+    in the board's order), the second is no evidence: ``checked`` is ``False`` with
+    a ``reason`` and ``stable`` stays ``None``. It costs a second KRT process (about one
     extra probe of CPU; wall-clock grows only by the slower of the two).
     ``ordering`` pins the primary order (KRT ``--ordering``; default KRT's own,
     ``mps``).
@@ -353,11 +357,17 @@ def _alternate_ordering(primary: str | None) -> str:
 def _stability(failed: list, run: dict, alt: dict, order: str, alt_order: str) -> dict:
     """Mark each failure ``stable`` (failed under both net orders) and return
     the ``stability`` block. A dead alternate probe marks nothing: an order
-    that produced no verdict is not evidence that a failure is real."""
+    that produced no verdict is not evidence that a failure is real. Neither is a
+    second run in the same order (#1010)."""
     block = {"checked": "error" not in alt, "orderings": [order, alt_order],
              "elapsed_s": [run["elapsed_s"], alt.get("elapsed_s")]}
     if "error" in alt:
         block["reason"] = alt["error"].get("reason")
+        return block
+    if run["net_order"] == alt["net_order"]:
+        block.update(checked=False, reason=(
+            f"KRT took the nets in the same order under {order} and {alt_order}, so the "
+            f"second probe cannot tell an order effect from a real failure"))
         return block
     theirs = {f.net for f in alt["failed"]}
     for f in failed:
@@ -377,8 +387,9 @@ def _probe_once(pcb: Path, backend: KiCadRoutingToolsBackend, *, route_nets,
                 grid_step, clearance, track_width, max_ripup, timeout_s,
                 keep_log, ordering, allow_plane_layer_routing,
                 confirm=(None, None)) -> dict:
-    """One KRT run. ``{"summary", "failed", "plane", "elapsed_s"}`` or
-    ``{"error": {...}}`` with the keys the caller reports."""
+    """One KRT run. ``{"summary", "failed", "plane", "elapsed_s", "net_order"}`` or
+    ``{"error": {...}}`` with the keys the caller reports. ``net_order``: the nets
+    as the main pass took them up."""
     with (tempfile.TemporaryDirectory(prefix="kicad_mcp_routability_") as td,
           shut_copy(pcb) as pcb):            # as the routers are given it
         # SR-1756: probe a copy that shows KRT the inner-layer copper of every
@@ -420,7 +431,9 @@ def _probe_once(pcb: Path, backend: KiCadRoutingToolsBackend, *, route_nets,
         # question, so the rescue is off here. Unknown to KRT < 0.16 (inert).
         # #980: KRT 0.25.1's plan of the nets together does the same to a boxed
         # net before the main pass (T8: 0.15 mm track, 0.1875 mm clearance), and
-        # takes no notice of the net order check_stability changes. Off as well.
+        # takes no notice of the net order check_stability changes: with it on, two
+        # orders lay the same copper where without it they fail other nets (#1010).
+        # Off as well.
         env = dict(os.environ, KICAD_NET_RESCUE="0", KICAD_PLAN_TOGETHER="0")
         t0 = time.monotonic()
         try:
@@ -461,7 +474,7 @@ def _probe_once(pcb: Path, backend: KiCadRoutingToolsBackend, *, route_nets,
         failed = _merge_failures(summary, _split_net_blocks(stdout), geom=geom,
                                  grid_step=grid_step, layers=routing_layers(stdout))
     return {"summary": summary, "failed": failed, "plane": plane, "elapsed_s": elapsed,
-            "pour_confirm": pour}
+            "pour_confirm": pour, "net_order": main_pass_order(stdout)}
 
 
 def _probe_plane_layers(info: dict, flags: list, why: str | None, allow: bool) -> dict:
