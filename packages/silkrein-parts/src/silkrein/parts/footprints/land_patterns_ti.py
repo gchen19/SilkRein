@@ -333,7 +333,7 @@ def _rhl0020a_ep_site() -> PadSite:
                    poly_pts_mm=tuple((round(x, 6), round(y, 6)) for x, y in outline))
 
 
-def vqfn20_rhl0020a(*, name: str = "RHL0020A") -> Footprint:
+def vqfn20_rhl0020a(*, name: str = "VQFN-20_RHL0020A") -> Footprint:
     """TI VQFN-20 RHL0020A (3.5 x 4.5 mm, 1 mm max), the TPS61088's package.
 
     Source: TI SLVSE52A (TPS61088-Q1, September 2018, revised November 2018), drawing
