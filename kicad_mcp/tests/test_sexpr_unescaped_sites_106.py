@@ -49,6 +49,12 @@ REVIEWED: dict[str, dict[str, str]] = {
     "authoring/sch_gd/pcb_to_spec.py": {"lib_id": _LIB_ID},
     "analysis/mask_material.py": {"material": "a warning message, not a file"},
     "authoring/diff_pair_impedance.py": {"name": _DRU},
+    "authoring/block_sheets/page.py": {
+        "lib": _LIB_ID, "name": _LIB_ID, "paper": _FIXED, "path": _FIXED},
+    "authoring/block_sheets/project.py": {"note": _ALREADY},
+    "authoring/block_sheets/root.py": {"paper": _FIXED},
+    "authoring/block_sheets/same_circuit.py": {
+        "refs.get(m[1], m[1])": _ALREADY, "_QUOTED": _PATTERN},
     "authoring/dru_owned_rule.py": {"self.name": _FIXED, "self.condition": _FIXED},
     "authoring/own_npth_rule.py": {"rule_name(ref)": _DRU, "cond": _DRU_COND},
     "openems/ifa_lumped_match.py": {"_FOOTPRINT[kind]": _FIXED},

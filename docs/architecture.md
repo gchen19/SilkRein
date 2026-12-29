@@ -1036,6 +1036,14 @@ a docstring.
   captions and every check, and only then to `out_dir`; any miss falls back to
   `_emit_schematic_single`. The lock's `sheet_layout` mark keeps who drew the sheet and what was
   moved by hand. The board of a rule-drawn sheet follows its net names (#159).
+- `silkrein.authoring.sheets` (`check_sheets`, `compose_sheets`, #719) does not go through
+  `build_project`. It reads `sheets` and `clusters` (`division.py`), has `block_sheets.repaired` move
+  parts that stand in the wrong block, and `block_sheets.compose_pages` draws: every block alone by
+  the rule layout in a worker process (`workers.py`, `block.py`), equal ones once and unchanged ones
+  not at all (`store.py`), what the rest of the project means for a block told by
+  `rule_layout.outside`. `page.py` packs the blocks, `further.py` divides a sheet that does not fit on
+  A3, and `root.py` hands the top page to `sch.hierarchy:_build_root_sch`. Then `compose.py` compares
+  the netlist and runs ERC in a scratch directory, and only then `files.py` puts the files in place.
 - `caption_stage.settle_captions` → `sch.caption_place:place_captions` (plots with kicad-cli, then
   `caption_sheet` / `caption_ink` / `caption_candidates` / `caption_choose`) and
   `sch.sheet_reuse:record_captions/placed_captions`.

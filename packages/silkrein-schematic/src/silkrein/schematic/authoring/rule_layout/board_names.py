@@ -16,6 +16,7 @@ from silkrein.core.diff_pair_names import find_diff_pairs
 
 from ..part_identity.rails import is_ground_name
 from .grid import G, drawn_width, on_segment
+from .outside import ports_to_name
 
 _LEG = re.compile(r"(.*)([+PN-])([0-9_]*)")
 _TWIN = {"+": "-", "-": "+", "P": "N", "N": "P"}
@@ -52,7 +53,8 @@ def board_nets(m):
     found |= {n for pair in find_diff_pairs(sorted(legs)) for n in pair}
     found |= {n for n in names if is_ground_name(n)}
     found |= names & named_in_board_block(m.source)
-    return found | {n for n in names if nets[n].get("length_class")}
+    found |= {n for n in names if nets[n].get("length_class")}
+    return found | ports_to_name(m)
 
 
 def name_places(m):

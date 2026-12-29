@@ -37,7 +37,8 @@ READS = _names("""
     check_derating_tool check_design_records check_enclosure_fit check_floating_pins
     check_isolation_topology_tool check_mount_agreement check_part_selections
     check_pin_voltage_tolerance_tool check_placement check_power_cycles_tool
-    check_rf_coexistence check_rf_structure_layout_tool check_spec check_strap_conflicts_tool
+    check_rf_coexistence check_rf_structure_layout_tool check_sheets check_spec
+    check_strap_conflicts_tool
     check_via_ampacity_tool check_voltage_mismatch_tool compare_antenna_match compare_fab_quotes
     component_heights copper_balance_report decide_architecture derive_boot_sequence_tool
     derive_isolation_rules_tool derive_layout_rules_tool describe_circuit describe_ibis_model
@@ -86,7 +87,8 @@ WRITES = _names("""
 DESIGN = _names("""
     ensure_project_file
     add_copper_thieving add_part add_teardrops apply_antenna_match apply_layout_rules_tool
-    attach_3d_model autoroute build_pcb build_project connect_pins cooperative_route
+    attach_3d_model autoroute build_pcb build_project compose_sheets connect_pins
+    cooperative_route
     delete_tracks design_nfc_coil fanout fetch_footprint generate_antenna_keepout
     generate_connector generate_footprint generate_footprint_bga generate_footprint_dip
     generate_footprint_qfn generate_footprint_soic generate_footprint_twopad

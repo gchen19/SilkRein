@@ -1,0 +1,233 @@
+{
+ "sheets": [
+  {
+   "name": "main",
+   "title": "Power, bias and output mixer",
+   "purpose": "Takes in 12 V, makes the half-supply bias, sums the four channels and drives the output jack.",
+   "blocks": [
+    {
+     "name": "Supply, bias and output mixer",
+     "parts": [
+      "J5",
+      "C3",
+      "R1",
+      "R2",
+      "C1",
+      "C2",
+      "IC1",
+      "R3",
+      "C4",
+      "J6"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CH1",
+   "title": "Channel 1",
+   "purpose": "Input amplifier, three-band tone control and volume for channel 1.",
+   "blocks": [
+    {
+     "name": "Input and tone amplifier",
+     "parts": [
+      "J1",
+      "C5",
+      "R4",
+      "R5",
+      "C6",
+      "IC2",
+      "C12",
+      "R13",
+      "C11"
+     ]
+    },
+    {
+     "name": "Tone control: mid, bass, treble",
+     "parts": [
+      "R6",
+      "C7",
+      "RV1",
+      "R9",
+      "C9",
+      "R7",
+      "C8",
+      "RV2",
+      "R10",
+      "R11",
+      "R8",
+      "RV3",
+      "R12",
+      "C10"
+     ]
+    },
+    {
+     "name": "Volume and channel output",
+     "parts": [
+      "RV4",
+      "R14",
+      "C13"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CH2",
+   "title": "Channel 2",
+   "purpose": "Input amplifier, three-band tone control and volume for channel 2.",
+   "blocks": [
+    {
+     "name": "Input and tone amplifier",
+     "parts": [
+      "J7",
+      "C14",
+      "R15",
+      "R16",
+      "C15",
+      "IC3",
+      "C21",
+      "R24",
+      "C20"
+     ]
+    },
+    {
+     "name": "Tone control: mid, bass, treble",
+     "parts": [
+      "R17",
+      "C16",
+      "RV5",
+      "R20",
+      "C18",
+      "R18",
+      "C17",
+      "RV6",
+      "R21",
+      "R22",
+      "R19",
+      "RV7",
+      "R23",
+      "C19"
+     ]
+    },
+    {
+     "name": "Volume and channel output",
+     "parts": [
+      "RV8",
+      "R25",
+      "C22"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CH3",
+   "title": "Channel 3",
+   "purpose": "Input amplifier, three-band tone control and volume for channel 3.",
+   "blocks": [
+    {
+     "name": "Input and tone amplifier",
+     "parts": [
+      "J8",
+      "C23",
+      "R26",
+      "R27",
+      "C24",
+      "IC4",
+      "C30",
+      "R35",
+      "C29"
+     ]
+    },
+    {
+     "name": "Tone control: mid, bass, treble",
+     "parts": [
+      "R28",
+      "C25",
+      "RV9",
+      "R31",
+      "C27",
+      "R29",
+      "C26",
+      "RV10",
+      "R32",
+      "R33",
+      "R30",
+      "RV11",
+      "R34",
+      "C28"
+     ]
+    },
+    {
+     "name": "Volume and channel output",
+     "parts": [
+      "RV12",
+      "R36",
+      "C31"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CH4",
+   "title": "Channel 4",
+   "purpose": "Input amplifier, three-band tone control and volume for channel 4.",
+   "blocks": [
+    {
+     "name": "Input and tone amplifier",
+     "parts": [
+      "J9",
+      "C32",
+      "R37",
+      "R38",
+      "C33",
+      "IC5",
+      "C39",
+      "R46",
+      "C38"
+     ]
+    },
+    {
+     "name": "Tone control: mid, bass, treble",
+     "parts": [
+      "R39",
+      "C34",
+      "RV13",
+      "R42",
+      "C36",
+      "R40",
+      "C35",
+      "RV14",
+      "R43",
+      "R44",
+      "R41",
+      "RV15",
+      "R45",
+      "C37"
+     ]
+    },
+    {
+     "name": "Volume and channel output",
+     "parts": [
+      "RV16",
+      "R47",
+      "C40"
+     ]
+    }
+   ]
+  }
+ ],
+ "net_names": {
+  "Net-(IC2A-OUT)": "CH1_PRE_OUT",
+  "Net-(IC2B-IN-)": "CH1_TONE_SUM",
+  "Net-(IC2B-OUT)": "CH1_TONE_OUT",
+  "Net-(IC3A-OUT)": "CH2_PRE_OUT",
+  "Net-(IC3B-IN-)": "CH2_TONE_SUM",
+  "Net-(IC3B-OUT)": "CH2_TONE_OUT",
+  "Net-(IC4A-OUT)": "CH3_PRE_OUT",
+  "Net-(IC4B-IN-)": "CH3_TONE_SUM",
+  "Net-(IC4B-OUT)": "CH3_TONE_OUT",
+  "Net-(IC5A-OUT)": "CH4_PRE_OUT",
+  "Net-(IC5B-IN-)": "CH4_TONE_SUM",
+  "Net-(IC5B-OUT)": "CH4_TONE_OUT"
+ },
+ "notes": "Tone blocks have 14 parts, over the preferred 12, to keep the feedback network together. Each dual op-amp sits with the input stage, so three tone nets per channel cross blocks. CH1/OUT is the mixer summing node shared by all four channels, despite its name. Jacks J7, J8 and J9 all carry the value CH1."
+}

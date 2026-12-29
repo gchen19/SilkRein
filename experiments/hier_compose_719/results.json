@@ -1,0 +1,875 @@
+[
+ {
+  "project": "co",
+  "plan": "large",
+  "evals": 500,
+  "parts": 160,
+  "blocks": 17,
+  "drawn_once": 16,
+  "seconds": 20.7,
+  "cpu_seconds": 29.0,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {
+   "multiple_net_names": 2
+  },
+  "parts_not_drawn": 0,
+  "crossings": 52,
+  "blocks_over_3": 4,
+  "other_faults": {
+   "text_on_pin": 2,
+   "wire_on_glyph": 4
+  },
+  "root_crossings": 259,
+  "names_between_blocks": 152,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "cx",
+  "plan": "large",
+  "evals": 500,
+  "parts": 68,
+  "blocks": 7,
+  "drawn_once": 4,
+  "seconds": 4.4,
+  "cpu_seconds": 4.5,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 0,
+  "blocks_over_3": 0,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 18,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "mu",
+  "plan": "large",
+  "evals": 500,
+  "parts": 114,
+  "blocks": 13,
+  "drawn_once": 4,
+  "seconds": 5.4,
+  "cpu_seconds": 5.6,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {
+   "pin_to_pin": 3
+  },
+  "parts_not_drawn": 0,
+  "crossings": 97,
+  "blocks_over_3": 4,
+  "other_faults": {
+   "text_on_number": 2
+  },
+  "root_crossings": 4,
+  "names_between_blocks": 28,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "pi",
+  "plan": "large",
+  "evals": 500,
+  "parts": 63,
+  "blocks": 8,
+  "drawn_once": 8,
+  "seconds": 8.5,
+  "cpu_seconds": 11.3,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 7,
+  "blocks_over_3": 1,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 12,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "co",
+  "plan": "large",
+  "evals": 2000,
+  "parts": 160,
+  "blocks": 17,
+  "drawn_once": 16,
+  "seconds": 28.4,
+  "cpu_seconds": 56.6,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {
+   "multiple_net_names": 2
+  },
+  "parts_not_drawn": 0,
+  "crossings": 50,
+  "blocks_over_3": 5,
+  "other_faults": {
+   "text_on_pin": 2,
+   "wire_on_glyph": 4
+  },
+  "root_crossings": 259,
+  "names_between_blocks": 152,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "co",
+  "plan": "rule",
+  "evals": 2000,
+  "parts": 160,
+  "blocks": 27,
+  "drawn_once": 22,
+  "seconds": 26.8,
+  "cpu_seconds": 46.6,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {
+   "multiple_net_names": 2
+  },
+  "parts_not_drawn": 0,
+  "crossings": 9,
+  "blocks_over_3": 0,
+  "other_faults": {
+   "text_on_pin": 2,
+   "wire_on_glyph": 4
+  },
+  "root_crossings": 259,
+  "names_between_blocks": 237,
+  "unnamed_labels": 38,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "co",
+  "plan": "small",
+  "evals": 2000,
+  "parts": 160,
+  "blocks": 18,
+  "drawn_once": 17,
+  "seconds": 27.8,
+  "cpu_seconds": 55.3,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {
+   "multiple_net_names": 2
+  },
+  "parts_not_drawn": 0,
+  "crossings": 54,
+  "blocks_over_3": 5,
+  "other_faults": {
+   "text_on_pin": 2,
+   "wire_on_glyph": 4
+  },
+  "root_crossings": 259,
+  "names_between_blocks": 161,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "cx",
+  "plan": "large",
+  "evals": 2000,
+  "parts": 68,
+  "blocks": 7,
+  "drawn_once": 4,
+  "seconds": 7.7,
+  "cpu_seconds": 11.0,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 0,
+  "blocks_over_3": 0,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 18,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "cx",
+  "plan": "rule",
+  "evals": 2000,
+  "parts": 68,
+  "blocks": 5,
+  "drawn_once": 3,
+  "seconds": 9.1,
+  "cpu_seconds": 11.4,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 8,
+  "blocks_over_3": 0,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 54,
+  "unnamed_labels": 44,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "cx",
+  "plan": "small",
+  "evals": 2000,
+  "parts": 68,
+  "blocks": 7,
+  "drawn_once": 4,
+  "seconds": 7.7,
+  "cpu_seconds": 11.0,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 0,
+  "blocks_over_3": 0,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 18,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "mu",
+  "plan": "large",
+  "evals": 2000,
+  "parts": 114,
+  "blocks": 13,
+  "drawn_once": 4,
+  "seconds": 9.3,
+  "cpu_seconds": 13.6,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {
+   "pin_to_pin": 3
+  },
+  "parts_not_drawn": 0,
+  "crossings": 81,
+  "blocks_over_3": 4,
+  "other_faults": {},
+  "root_crossings": 4,
+  "names_between_blocks": 28,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "mu",
+  "plan": "rule",
+  "evals": 2000,
+  "parts": 114,
+  "blocks": 13,
+  "drawn_once": 6,
+  "seconds": 13.0,
+  "cpu_seconds": 22.5,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {
+   "pin_to_pin": 3
+  },
+  "parts_not_drawn": 0,
+  "crossings": 8,
+  "blocks_over_3": 0,
+  "other_faults": {
+   "text_on_number": 6
+  },
+  "root_crossings": 4,
+  "names_between_blocks": 92,
+  "unnamed_labels": 92,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "mu",
+  "plan": "small",
+  "evals": 2000,
+  "parts": 114,
+  "blocks": 17,
+  "drawn_once": 5,
+  "seconds": 11.0,
+  "cpu_seconds": 16.4,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {
+   "pin_to_pin": 3
+  },
+  "parts_not_drawn": 0,
+  "crossings": 5,
+  "blocks_over_3": 0,
+  "other_faults": {
+   "text_on_number": 24
+  },
+  "root_crossings": 4,
+  "names_between_blocks": 40,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "pi",
+  "plan": "large",
+  "evals": 2000,
+  "parts": 63,
+  "blocks": 8,
+  "drawn_once": 8,
+  "seconds": 11.3,
+  "cpu_seconds": 21.9,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 7,
+  "blocks_over_3": 1,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 12,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "pi",
+  "plan": "rule",
+  "evals": 2000,
+  "parts": 63,
+  "blocks": 7,
+  "drawn_once": 7,
+  "seconds": 10.3,
+  "cpu_seconds": 20.3,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 7,
+  "blocks_over_3": 1,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 30,
+  "unnamed_labels": 20,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "pi",
+  "plan": "small",
+  "evals": 2000,
+  "parts": 63,
+  "blocks": 8,
+  "drawn_once": 8,
+  "seconds": 12.1,
+  "cpu_seconds": 20.9,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 8,
+  "blocks_over_3": 1,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 12,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "co",
+  "plan": "large",
+  "evals": 6000,
+  "parts": 160,
+  "blocks": 17,
+  "drawn_once": 16,
+  "seconds": 47.9,
+  "cpu_seconds": 133.9,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {
+   "multiple_net_names": 2
+  },
+  "parts_not_drawn": 0,
+  "crossings": 35,
+  "blocks_over_3": 4,
+  "other_faults": {
+   "text_on_pin": 2,
+   "wire_on_glyph": 4
+  },
+  "root_crossings": 259,
+  "names_between_blocks": 152,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "cx",
+  "plan": "large",
+  "evals": 6000,
+  "parts": 68,
+  "blocks": 7,
+  "drawn_once": 4,
+  "seconds": 16.1,
+  "cpu_seconds": 28.6,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 0,
+  "blocks_over_3": 0,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 18,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "mu",
+  "plan": "large",
+  "evals": 6000,
+  "parts": 114,
+  "blocks": 13,
+  "drawn_once": 4,
+  "seconds": 23.1,
+  "cpu_seconds": 39.1,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {
+   "pin_to_pin": 3
+  },
+  "parts_not_drawn": 0,
+  "crossings": 40,
+  "blocks_over_3": 4,
+  "other_faults": {
+   "text_on_number": 8
+  },
+  "root_crossings": 4,
+  "names_between_blocks": 28,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "pi",
+  "plan": "large",
+  "evals": 6000,
+  "parts": 63,
+  "blocks": 8,
+  "drawn_once": 8,
+  "seconds": 18.1,
+  "cpu_seconds": 47.8,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 8,
+  "blocks_over_3": 1,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 12,
+  "unnamed_labels": 3,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "co",
+  "plan": "large",
+  "evals": 14000,
+  "parts": 160,
+  "blocks": 17,
+  "drawn_once": 16,
+  "seconds": 66.0,
+  "cpu_seconds": 190.5,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {
+   "multiple_net_names": 2
+  },
+  "parts_not_drawn": 0,
+  "crossings": 39,
+  "blocks_over_3": 4,
+  "other_faults": {
+   "text_on_pin": 2,
+   "wire_on_glyph": 4
+  },
+  "root_crossings": 259,
+  "names_between_blocks": 152,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "co",
+  "plan": "rule",
+  "evals": 14000,
+  "parts": 160,
+  "blocks": 27,
+  "drawn_once": 22,
+  "seconds": 53.4,
+  "cpu_seconds": 131.6,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {
+   "multiple_net_names": 2
+  },
+  "parts_not_drawn": 0,
+  "crossings": 6,
+  "blocks_over_3": 0,
+  "other_faults": {
+   "text_on_pin": 2,
+   "wire_on_glyph": 4
+  },
+  "root_crossings": 259,
+  "names_between_blocks": 237,
+  "unnamed_labels": 38,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "co",
+  "plan": "small",
+  "evals": 14000,
+  "parts": 160,
+  "blocks": 18,
+  "drawn_once": 17,
+  "seconds": 74.6,
+  "cpu_seconds": 218.9,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {
+   "multiple_net_names": 2
+  },
+  "parts_not_drawn": 0,
+  "crossings": 39,
+  "blocks_over_3": 4,
+  "other_faults": {
+   "text_on_pin": 2,
+   "wire_on_glyph": 4
+  },
+  "root_crossings": 259,
+  "names_between_blocks": 161,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "co",
+  "plan": "whole",
+  "evals": 14000,
+  "parts": 160,
+  "blocks": 3,
+  "drawn_once": 3,
+  "seconds": 80.5,
+  "cpu_seconds": 188.9,
+  "netlist_ok": false,
+  "erc_errors": {
+   "power_pin_not_driven": 2,
+   "pin_not_driven": 1
+  },
+  "erc_warnings": {
+   "isolated_pin_label": 18,
+   "unconnected_wire_endpoint": 11,
+   "multiple_net_names": 1
+  },
+  "parts_not_drawn": 139,
+  "crossings": 3,
+  "blocks_over_3": 0,
+  "other_faults": {},
+  "root_crossings": 0,
+  "names_between_blocks": 0,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "cx",
+  "plan": "large",
+  "evals": 14000,
+  "parts": 68,
+  "blocks": 7,
+  "drawn_once": 4,
+  "seconds": 23.5,
+  "cpu_seconds": 40.9,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 0,
+  "blocks_over_3": 0,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 18,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "cx",
+  "plan": "rule",
+  "evals": 14000,
+  "parts": 68,
+  "blocks": 5,
+  "drawn_once": 3,
+  "seconds": 28.0,
+  "cpu_seconds": 50.4,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 6,
+  "blocks_over_3": 0,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 54,
+  "unnamed_labels": 44,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "cx",
+  "plan": "small",
+  "evals": 14000,
+  "parts": 68,
+  "blocks": 7,
+  "drawn_once": 4,
+  "seconds": 32.5,
+  "cpu_seconds": 52.9,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 0,
+  "blocks_over_3": 0,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 18,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "cx",
+  "plan": "whole",
+  "evals": 14000,
+  "parts": 68,
+  "blocks": 3,
+  "drawn_once": 2,
+  "seconds": 23.2,
+  "cpu_seconds": 21.9,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 4,
+  "blocks_over_3": 0,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 0,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "mu",
+  "plan": "large",
+  "evals": 14000,
+  "parts": 114,
+  "blocks": 13,
+  "drawn_once": 4,
+  "seconds": 38.9,
+  "cpu_seconds": 62.7,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {
+   "pin_to_pin": 3
+  },
+  "parts_not_drawn": 0,
+  "crossings": 12,
+  "blocks_over_3": 0,
+  "other_faults": {
+   "text_on_number": 8
+  },
+  "root_crossings": 4,
+  "names_between_blocks": 28,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "mu",
+  "plan": "rule",
+  "evals": 14000,
+  "parts": 114,
+  "blocks": 13,
+  "drawn_once": 6,
+  "seconds": 46.7,
+  "cpu_seconds": 122.7,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {
+   "pin_to_pin": 3
+  },
+  "parts_not_drawn": 0,
+  "crossings": 8,
+  "blocks_over_3": 0,
+  "other_faults": {
+   "text_on_number": 6
+  },
+  "root_crossings": 4,
+  "names_between_blocks": 92,
+  "unnamed_labels": 92,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "mu",
+  "plan": "small",
+  "evals": 14000,
+  "parts": 114,
+  "blocks": 17,
+  "drawn_once": 5,
+  "seconds": 41.1,
+  "cpu_seconds": 66.4,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {
+   "pin_to_pin": 3
+  },
+  "parts_not_drawn": 0,
+  "crossings": 4,
+  "blocks_over_3": 0,
+  "other_faults": {
+   "text_on_number": 8
+  },
+  "root_crossings": 4,
+  "names_between_blocks": 40,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "mu",
+  "plan": "whole",
+  "evals": 14000,
+  "parts": 114,
+  "blocks": 5,
+  "drawn_once": 2,
+  "seconds": 33.0,
+  "cpu_seconds": 39.5,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {
+   "pin_to_pin": 3
+  },
+  "parts_not_drawn": 0,
+  "crossings": 36,
+  "blocks_over_3": 4,
+  "other_faults": {
+   "text_on_number": 8
+  },
+  "root_crossings": 4,
+  "names_between_blocks": 0,
+  "unnamed_labels": 0,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "pi",
+  "plan": "large",
+  "evals": 14000,
+  "parts": 63,
+  "blocks": 8,
+  "drawn_once": 8,
+  "seconds": 27.6,
+  "cpu_seconds": 80.7,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 8,
+  "blocks_over_3": 1,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 12,
+  "unnamed_labels": 3,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "pi",
+  "plan": "rule",
+  "evals": 14000,
+  "parts": 63,
+  "blocks": 7,
+  "drawn_once": 7,
+  "seconds": 35.1,
+  "cpu_seconds": 91.6,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 9,
+  "blocks_over_3": 1,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 30,
+  "unnamed_labels": 20,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "pi",
+  "plan": "small",
+  "evals": 14000,
+  "parts": 63,
+  "blocks": 8,
+  "drawn_once": 8,
+  "seconds": 43.1,
+  "cpu_seconds": 102.0,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 8,
+  "blocks_over_3": 1,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 12,
+  "unnamed_labels": 3,
+  "blocks_cut_short": 0
+ },
+ {
+  "project": "pi",
+  "plan": "whole",
+  "evals": 14000,
+  "parts": 63,
+  "blocks": 2,
+  "drawn_once": 2,
+  "seconds": 60.7,
+  "cpu_seconds": 76.4,
+  "netlist_ok": true,
+  "erc_errors": {},
+  "erc_warnings": {},
+  "parts_not_drawn": 0,
+  "crossings": 18,
+  "blocks_over_3": 2,
+  "other_faults": {
+   "glyph_on_body": 1
+  },
+  "root_crossings": 0,
+  "names_between_blocks": 0,
+  "unnamed_labels": 3,
+  "blocks_cut_short": 0
+ }
+]
