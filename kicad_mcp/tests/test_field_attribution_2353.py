@@ -167,9 +167,13 @@ def test_usb_front_end_c_golden_reads_r2_as_r2():
 # have one "nearer" more each there too (main alone reads 90 / 15).
 # Then 89 / 15: main's new lt8640 (#443) reads both fields of C7 nearer another part, and
 # dual_ldo_power_tree, whose VIN_5V stays level now, lost one of each (main alone reads 92 / 15).
+# Then 90 / 13: #914 lets a level label read to its free side. tps61235 loses its three
+# "between" (C1's two fields and R7's value) and dual_ldo_power_tree's new pick has one of
+# each (U1's Reference nearer C3, C5's Value between C5 and U2). This reads the sheet before
+# the caption pass.
 # A RATCHET: lower it when a change removes more; a rise is a placement
 # regression a reader sees.
-CENSUS_CEILING = {"nearer": 89, "between": 15}
+CENSUS_CEILING = {"nearer": 90, "between": 13}
 
 
 def test_golden_census_ratchet():

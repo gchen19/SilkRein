@@ -295,9 +295,15 @@ def test_a_long_value_does_not_carry_the_reference_to_another_part(tmp_path, nam
 
 @needs_kicad
 def test_captions_nearer_to_another_part_are_reported(tmp_path):
-    rep = cp.place_captions([_copy("tps59124", tmp_path)])
+    """R2 lies between two neighbours whose long values leave its own no room beside it."""
+    sch = tmp_path / "s.kicad_sch"
+    sch.write_text(_sheet(_symbol(10, "R1", "4k7 1% 0402", 106.35, 100)
+                          + _symbol(11, "R2", "4k7 1% 0402", 112.7, 100, rot=90)
+                          + _symbol(12, "R3", "10k", 119.05, 100)
+                          + _symbol(13, "R4", "10k", 119.05, 108.89, rot=90)))
+    rep = cp.place_captions([sch])
     assert rep["overlaps_after"] == 0
-    assert rep["unplaced"] == [{"ref": "C3", "touches": 0, "nearer_to": "R3"}]
+    assert rep["unplaced"] == [{"ref": "R2", "touches": 0, "nearer_to": "R1"}]
 
 
 @needs_kicad
