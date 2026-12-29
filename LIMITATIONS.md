@@ -3456,9 +3456,15 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
   indicator LED, with a forward voltage guessed from the colour word in its value. A driver
   chip, a connector, a bipolar transistor or a node with several parts is `not_assessed`. A
   diode in series with the LED is taken to drop 0.2 to 1.0 V whatever its type and current
-  (#1065), a second LED as much as the first. A Zener or a TVS diode there is known by its part
-  number or its text, and its voltage is not read: too much current is then never a finding.
-  Whether a diode in series blocks the LED is not looked at. A
+  (#1065), a second LED as much as the first. That is a diode the same way round as the LED, by
+  the A and K pins of both. One in reverse blocks the LED or breaks down at a voltage that is not
+  read, so the LED is `not_assessed` whatever the part number (#1100), and a diode fitted
+  backwards by mistake is no finding of its own; `led_current_low` is still given where the
+  resistor alone keeps the LED dark. The part number or the text is still read in two cases: a
+  diode or an LED whose pins are not named A and K, where only a Zener or TVS of a listed family
+  is known as one, and one of an unlisted family is taken for a plain diode, which can give a
+  false `led_current_high`; and a two-way TVS (`...CA`, or its symbol or description says so),
+  which has no direction. A
   flyback diode is judged across a part that is a relay, a coil or a motor by its library or its
   value; a load behind a connector is not recognised, and a missing diode is not reported.
   A diode across a load or from a rail to ground whose pins are not named A and K is
