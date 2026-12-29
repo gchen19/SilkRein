@@ -140,8 +140,9 @@ def route_planes(
     it and do nothing alone. ``power_nets`` / ``power_net_widths`` reach KRT, whose
     pour lays no tracks to widen.
     ``options_not_used`` and ``warnings`` name each of these four that was set and had
-    no effect (#1095); KRT up to 0.19 could use the power widths, so there they are not
-    named.
+    no effect (#1095), whenever KRT ran, also when it failed or timed out (#1113); a call
+    refused before that returns only its ``reason``. KRT up to 0.19 could use the power
+    widths, so there they are not named.
     """
     options = {
         "clearance": clearance_mm,
