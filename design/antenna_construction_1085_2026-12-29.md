@@ -54,7 +54,26 @@ true Z slope by 16 % in the middle case and by over 39 % in one of four.
 
 All on 1.53 mm FR4, EMerge's `fast` mesh, on a machine busy with other solves.
 
-(Being measured.)
+| asked | starter, board / strip | solves | result |
+|---|---|---|---|
+| 2.4-2.4835 GHz, -10 dB | `ifa`, 30 x 50 / 8 mm | 2 | met: -12.8 dB, total efficiency 88 % |
+| 2.4-2.4835 GHz, -10 dB | `loop`, 30 x 50 / 8 mm | 2 | met: -11.3 dB, 85 % |
+| 698-960 MHz, -6 dB, `goal="matched"` | `element`, 60 x 125 / 14 mm | 7 | met behind a pi: -6.8 dB; the first drawing had -5.0 |
+| 902-928 MHz, -10 dB | `ifa`, folded, 40 x 80 / 15 mm | 7, then 9 more | **not met**: -6.4 dB; -10.1 dB behind two parts |
+
+A solve took 1 to 2 minutes at 2.4 GHz and 2 to 6 below 1 GHz.
+
+The margins of the loop, the LTE element and the 915 MHz match are under the 1.8 dB that EMerge has
+been off by, so they are not proof; the tool says so in `notes`. The parts leave out their
+tolerance: `tune_antenna_match` has the yield.
+
+The folded 915 MHz inverted-F shows what its two lengths cannot do. Moving limb and tap took R at the
+band's middle only from 16 to 20 ohm, where the shape needs 26 or more for -10 dB, and with a Q of 24
+nothing was left over for the band's ends. `sensitivities` says as much (1 to 2 ohm a millimetre); the way on
+is another drawing (a wider arm, fewer folds) or the two parts.
+
+One run of each of the two lower bands was stopped by the machine's memory with other solves beside
+it. The tool kept what it had solved, and the 915 MHz tune went on from that `drawing`.
 
 ## Against the second solver
 
