@@ -43,7 +43,7 @@ import os
 import re
 from pathlib import Path
 
-from .derived_rules import _children, _read_footprint, _read_pad
+from .derived_rules import _children, _read_footprint, _read_pad, stated_clearance
 from .dsn_si import (
     _detect_unit,
     _find_scope_close,
@@ -71,9 +71,8 @@ def pad_overrides(pcb_text: str) -> dict[tuple[str, str], float]:
             m = re.match(rf"\(pad\s+({_TOKEN})", pcb_text[pb:pe])
             if not m or not ref or _bare_hole(pcb_text[pb:pe]):
                 continue
-            own = _read_pad(pcb_text, pb)["own"]
-            clr = own if own is not None else fp_clr
-            if clr and clr > 0:
+            clr = stated_clearance(_read_pad(pcb_text, pb)["own"], fp_clr)
+            if clr:
                 key = (ref, m.group(1).strip('"'))
                 out[key] = max(out.get(key, 0.0), clr)
     return out
@@ -100,8 +99,7 @@ def hole_overrides(pcb_text: str) -> list[tuple[float, float, float, float]]:
             body = pcb_text[pb:pe]
             if not re.match(rf"\(pad\s+{_TOKEN}\s+np_thru_hole\b", body):
                 continue
-            own = _read_pad(pcb_text, pb)["own"]
-            clr = own if own is not None else fp_clr
+            clr = stated_clearance(_read_pad(pcb_text, pb)["own"], fp_clr)
             drill = re.search(r"\(drill\s+([\d.]+)", body)
             if clr and drill:
                 x, y, _ = _at(body)

@@ -7753,10 +7753,10 @@ holes and cutouts (`pcb/edge_seats.py`). What that leaves:
   the hole by hand in KiCad leaves it behind. There is no per-side form.
 - **The router's edge wall follows the outline and its cutouts, for Freerouting only** (#491).
   The bands that tell it the board's copper-to-edge rule open beside a pad that sits in them,
-  so copper there can still be under the rule. An outline that crosses itself gets no wall, and
-  `edge_keepout.reason` says so. The repair afterwards moves a track end or via at most 1 mm.
-  The other routers keep the edge rule themselves; `copper_edge_clearance` in the DRC delta says
-  whether they did.
+  so copper there can still be under the rule. An outline or a cutout that crosses itself gets
+  no wall, and `edge_keepout.reason` says so. The repair afterwards moves a track end or via at
+  most 1 mm. The other routers keep the edge rule themselves; `copper_edge_clearance` in the
+  DRC delta says whether they did.
 - **A panel cuts each copy as its bounding box** and says so in `warnings`; cutouts are copied.
 - **Stitching vias still cover the bounding box of an `outline_polygon` of straight sides**, so
   one can land in a notch, as before. With an arc, a corner radius or a cutout they do not.

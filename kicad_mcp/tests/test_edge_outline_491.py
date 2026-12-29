@@ -239,6 +239,17 @@ def test_a_second_outline_gets_its_wall():
     assert any(_in_convex(p, 0.1, 5) for p in polys) and any(_in_convex(p, 20.1, 5) for p in polys)
 
 
+@pytest.mark.parametrize("outline", [CHAMFERED, ((0, 0), (40, 0), (40, 30), (0, 30))],
+                         ids=["chamfered", "rectangle"])
+def test_a_cut_out_that_gets_no_wall_is_named(outline):
+    good = _slot_dsn(10, 10, 30, 12, outline)
+    assert "no wall" not in edge_keepout_areas_from_dsn(good, 0.5)["reason"]
+    bow_tie = good.replace("30000 -10000  30000 -12000", "30000 -12000  30000 -10000")
+    assert bow_tie != good and len(board_rings(bow_tie)) == 1
+    ek = edge_keepout_areas_from_dsn(bow_tie, 0.5)
+    assert ek["applied"] and "no wall along 1 more edge loop(s)" in ek["reason"]
+
+
 def _run(y) -> str:
     return "(kicad_pcb\n" + "".join(
         f'\t(segment (start {a[0]} {a[1]}) (end {b[0]} {b[1]}) (width 0.2)\n'

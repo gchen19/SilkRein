@@ -156,6 +156,45 @@ def test_a_net_that_asks_for_more_is_never_told_less(tmp_path, settings, net):
     assert stage_holes(pcb) is None
 
 
+@pytest.mark.parametrize("own", [" (clearance -0.000001)", " (clearance 0)"])
+@pytest.mark.parametrize("footprint", ["", "(clearance 0.1)", "(clearance -0.000001)"])
+@pytest.mark.parametrize(("net", "told"), [('(net 2 "HV1")', None), ('(net 1 "SIG")', ["H1.1"])])
+def test_a_clearance_of_none_leaves_the_class_in_force(tmp_path, own, footprint, net, told):
+    """Older files write -0.000001 for none (#1069). Read as a clearance it hid the class, and
+    the pad of a net that asks 0.8 mm was told 0.25 mm."""
+    pcb = _board(tmp_path, more=f"{own} {net}")
+    pcb.write_text(pcb.read_text().replace('(footprint "t:H"', f'(footprint "t:H" {footprint}'))
+    pro = json.loads(pcb.with_suffix(".kicad_pro").read_text())
+    pro["net_settings"]["classes"].append(_HV)
+    pro["net_settings"]["netclass_patterns"] = [{"netclass": "HV", "pattern": "HV*"}]
+    pcb.with_suffix(".kicad_pro").write_text(json.dumps(pro))
+    got = stage_holes(pcb)
+    assert (got and got["pads"]) == told
+    if told:
+        assert own in unstage_holes(pcb.read_text(), got["undo"])[0]
+
+
+def test_beside_routing_rules_a_clearance_of_none_is_no_low_one(tmp_path):
+    dru = '(version 1)\n(rule "w" (constraint track_width (min 0.2mm)))\n'
+    assert stage_holes(_board(tmp_path, dru=dru, size=3.2, more=" (clearance -0.000001)")) is None
+
+
+@pytest.mark.parametrize("stated", [-1, 100.5, "0.4", None, True])
+def test_a_hole_rule_kicad_does_not_accept_is_its_default(tmp_path, stated):
+    pcb = _board(tmp_path)
+    pro = json.loads(pcb.with_suffix(".kicad_pro").read_text())
+    pro["board"]["design_settings"]["rules"]["min_hole_clearance"] = stated
+    pcb.with_suffix(".kicad_pro").write_text(json.dumps(pro))
+    assert stage_holes(pcb)["mm"] == 0.25
+
+
+def test_a_project_with_a_byte_order_mark_is_read(tmp_path):
+    pcb = _board(tmp_path)
+    pro = pcb.with_suffix(".kicad_pro")
+    pro.write_bytes(b"\xef\xbb\xbf" + pro.read_bytes())
+    assert stage_holes(pcb)["pads"] == ["H1.1"]
+
+
 @pytest.mark.parametrize(("inner_mm", "drill", "back", "told"), [
     (1.0, "(offset 0.3 0)", "(size 1.5 1.5)", None),              # each layer by its own offset
     (1.5, "", "(size 1.5 1.5) (offset 0.25 0)", ["H1.1"]),

@@ -219,6 +219,14 @@ def _read_pad(text: str, pb: int) -> dict:
     return pad
 
 
+def stated_clearance(own: float | None, footprint: float | None) -> float | None:
+    """The clearance a pad has of its own, ``None`` where its net class gives it. KiCad: the
+    pad's beats its footprint's, and one above 0 the net class. Older files write
+    -0.000001 for none (#1069)."""
+    said = footprint if own is None else own
+    return said if said and said > 0 else None
+
+
 def derive(pcb_text: str, pro: dict | None, *, web: bool = True) -> tuple[str, DerivedRules]:
     """The staged board text and what was derived. ``pro`` is the board's
     project (net-class clearances, minimum ring); ``None`` reads every class
@@ -240,10 +248,7 @@ def derive(pcb_text: str, pro: dict | None, *, web: bool = True) -> tuple[str, D
             if margin <= 0:
                 continue
             need = _ceil_um10(margin + extra)
-            # KiCad: a pad's own override beats its footprint's, and one above 0 the net
-            # class. Older files write -0.000001 for none (#1069).
-            own = fp_clr if pad["own"] is None else pad["own"]
-            have = own if own and own > 0 else class_clr(pad["net"] or "")
+            have = stated_clearance(pad["own"], fp_clr) or class_clr(pad["net"] or "")
             if have >= need:
                 continue
             if not pad["uuid"]:

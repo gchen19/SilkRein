@@ -125,7 +125,7 @@ def _points_mm(m: re.Match, scale: float) -> list[tuple[float, float]]:
 def board_rings(dsn_text: str) -> list[list[tuple[float, float]]]:
     """Every edge of the board: the outline first, then any further one and the cut-outs,
     each with the board on its left (:mod:`.edge_outline`). Empty when the outline itself
-    encloses nothing or crosses itself; a cut-out that does is left out."""
+    encloses nothing or crosses itself; a further one that does is left out."""
     rings = [outline_ring(p) for p in _outline_paths(dsn_text)]
     if not rings or rings[0] is None:
         return []
@@ -387,6 +387,7 @@ def edge_keepout_areas_from_dsn(dsn_text: str, clearance_mm: float, *,
                                          pad_boxes_mm(dsn_text))
     if cuts := len(rings) - 1 if rings else 0:
         shape += f" and {cuts} more edge loop(s)"
+    drawn = len(_outline_paths(dsn_text)) + sum(1 for _ in _CUTOUT.finditer(dsn_text))
     walled = rings[1:] if rect else rings
     pads = [(name, pad_polygon(discs)) for name, discs in pad_discs_mm(dsn_text)] if walled else []
     for i, ring in enumerate(rings):
@@ -398,6 +399,9 @@ def edge_keepout_areas_from_dsn(dsn_text: str, clearance_mm: float, *,
               f"({c:g} mm rule minus {rc:g} mm router clearance)")
     if spared:
         reason += f"; windows left for {len(spared)} pad(s) already inside the band"
+    if lost := drawn - (len(rings) or 1):
+        reason += (f"; no wall along {lost} more edge loop(s): each encloses nothing, crosses "
+                   "itself or has no usable outline around it")
     return {"areas": areas, "applied": bool(areas), "reason": reason,
             "outline_mm": (x0, y0, x1, y1), "band_mm": band,
             "router_clearance_mm": round(rc, 6), "spared_pads": spared}

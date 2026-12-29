@@ -35,6 +35,7 @@ from silkrein.core.authoring.pad_holes import (
     read_drilled_pads,
 )
 
+from ..rule_view import board_minimums
 from .derived_rules import (
     _ceil_um10,
     _children,
@@ -42,6 +43,7 @@ from .derived_rules import (
     _read_pad,
     _string,
     class_clearance_of,
+    stated_clearance,
 )
 
 RULE_NAME = "silkrein: board hole clearance (#491)"
@@ -58,7 +60,7 @@ _COMMENT = re.compile(r"^[ \t]*#.*$", re.MULTILINE)
 
 def _project(pcb: Path) -> dict | None:
     try:
-        pro = json.loads(pcb.with_suffix(".kicad_pro").read_text())
+        pro = json.loads(pcb.with_suffix(".kicad_pro").read_bytes())
     except (OSError, ValueError):
         return None
     return pro if isinstance(pro, dict) else None
@@ -66,12 +68,11 @@ def _project(pcb: Path) -> dict | None:
 
 def _figures(pro: dict) -> tuple[float, float]:
     """``(the board's minimum hole clearance, the smallest copper clearance a net has)``."""
-    rules = ((pro.get("board") or {}).get("design_settings") or {}).get("rules") or {}
-    hole = rules.get("min_hole_clearance")
+    rules = board_minimums(pro)
     classes = (pro.get("net_settings") or {}).get("classes") or []
     least = min((float(c.get("clearance") or 0.0) for c in classes), default=0.0)
-    return (KICAD_HOLE_MM if hole is None else float(hole),
-            max(least, float(rules.get("min_clearance") or 0.0)))
+    return (float(rules.get("min_hole_clearance", KICAD_HOLE_MM)),
+            max(least, float(rules.get("min_clearance", 0.0))))
 
 
 def _covering_clearance(shapes: list[DrilledPad], hole_mm: float) -> float:
@@ -148,7 +149,7 @@ def stage_holes(pcb: Path) -> dict | None:
         least = min([least, *(float(v) * _UNIT_MM[u or "mm"] for v, u in _CLEARANCE.findall(read))])
         pads = sorted({p["name"] for p in _pads(pcb.read_text(errors="replace"))
                        if p["bare_inside"] or _covering_clearance(p["holes"], hole)
-                       > min(least, p["own"] or p["fp"] or least) + 1e-6})
+                       > min(least, stated_clearance(p["own"], p["fp"]) or least) + 1e-6})
         if not pads:
             return None
         rule = f'\n(rule "{RULE_NAME}" (constraint hole_clearance (min {hole:g}mm)))\n'
@@ -197,8 +198,7 @@ def _stage_pads(text: str, pro: dict, hole_mm: float, least: float) -> tuple[str
     ids = Counter(_saved_id(name) for name in _ID.findall(text))
     for pad in _pads(text):
         was: dict[str, str] = {}
-        # KiCad: a pad's own clearance beats its footprint's beats its net class
-        have = max(pad["own"] or pad["fp"] or class_clr(pad["net"] or ""), least)
+        have = max(stated_clearance(pad["own"], pad["fp"]) or class_clr(pad["net"] or ""), least)
         need = _covering_clearance(pad["holes"], hole_mm)
         end = pad["span"][1] - 1
         if need > have + 1e-6:
