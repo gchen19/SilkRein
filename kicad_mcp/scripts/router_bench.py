@@ -96,6 +96,7 @@ from kicad_mcp.autorouter.fixed_wiring import (stamp_fixed_wiring_file,  # noqa:
 from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend  # noqa: E402
 from kicad_mcp.cli import KiCadCli  # noqa: E402
 from silkrein.core.run_report import NoReportError, require_report  # noqa: E402
+from silkrein.route.autorouter import krt_net_args  # noqa: E402
 
 import router_bench_corpus as corpus  # noqa: E402
 
@@ -440,7 +441,7 @@ def route_krt_dir(pre: Path, routed: Path, ctx: dict, timeout_s: float, *,
     cmd = [py, str(script), str(routed), "--overwrite", "--grid-step", "0.05",
            "--max-ripup", "8", "--json-out", str(js)]
     if ctx["route_nets"]:
-        cmd += ["--nets", *ctx["route_nets"]]
+        cmd += ["--nets", *krt_net_args.names(ctx["route_nets"])]
     # the flag may be declared in a sibling CLI-args module (upstream ≥ 0.22)
     speaks_escalation = any("--escalation" in f.read_text(errors="replace")
                             for f in script.parent.glob("*.py"))

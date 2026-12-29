@@ -14,7 +14,7 @@ from typing import Optional
 
 from silkrein.core.keepout_zone_flags import shut_copy
 
-from . import krt_pth_layers
+from . import krt_net_args, krt_pth_layers
 from .routability_backend import (
     KiCadRoutingToolsBackend,
 )
@@ -410,7 +410,7 @@ def _probe_once(pcb: Path, backend: KiCadRoutingToolsBackend, *, route_nets,
         if ordering:
             cmd += ["--ordering", ordering]
         if route_nets:
-            cmd += ["--nets", *route_nets]
+            cmd += ["--nets", *krt_net_args.names(route_nets)]
 
         # Diagnostic honesty (SR-1074): KRT's per-net fine-parameter rescue would
         # re-route a failed net BELOW the board's rules (0.127 mm track / vias
