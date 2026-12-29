@@ -79,25 +79,35 @@ def report_path(design: Path | str, kind: str) -> Path:
     return folder / f"{design.stem}.{kind}.json"
 
 
-def _held(path: Path) -> tuple[bytes, int] | None:
-    """The bytes and the time of ``path``, or None when it is not there."""
+_UNREADABLE = object()
+
+
+def _held(path: Path) -> tuple[bytes, int] | object | None:
+    """The bytes and the time of ``path``; None when it is not there; ``_UNREADABLE`` when
+    it is there and cannot be read, which is not the same and must not be treated as it."""
     try:
         return path.read_bytes(), path.stat().st_mtime_ns
-    except OSError:
+    except FileNotFoundError:
         return None
+    except OSError:
+        return _UNREADABLE
 
 
 @contextlib.contextmanager
 def no_local_settings(*designs: Path | None) -> Iterator[None]:
     """Leave the ``.kicad_prl`` (KiCad's local view settings) of each of ``designs`` as it
     was before the block: kicad-cli writes one where there is none, and rewrites one of an
-    older format."""
+    older format. A file that was there and could not be read is left alone. A KiCad that
+    is open on the project and saves its settings during the block loses that save: the
+    file goes back to what it was, or is removed if there was none."""
     was = {prl: _held(prl) for d in designs if d is not None
            for prl in [Path(d).with_suffix(".kicad_prl")]}
     try:
         yield
     finally:
         for prl, held in was.items():
+            if held is _UNREADABLE:
+                continue
             with contextlib.suppress(OSError):
                 if held is None:
                     prl.unlink(missing_ok=True)

@@ -151,3 +151,31 @@ def test_local_settings_are_put_back_and_a_new_file_is_removed(tmp_path):
         new.write_text("KiCad's")
         raise RuntimeError
     assert old.read_text() == "mine" and not new.exists()
+
+
+def test_local_settings_that_cannot_be_read_are_left_alone(tmp_path, monkeypatch):
+    """A ``.kicad_prl`` that is there and unreadable is not "absent": it must not be
+    deleted when the block ends (deleting needs only the folder's permission)."""
+    from pathlib import Path
+
+    from silkrein.core import report_folder
+
+    prl = tmp_path / "b.kicad_prl"
+    prl.write_text("{}")
+    real = Path.read_bytes
+
+    def denied(self):
+        if self == prl:
+            raise PermissionError(13, "Permission denied", str(self))
+        return real(self)
+
+    monkeypatch.setattr(Path, "read_bytes", denied)
+    with report_folder.no_local_settings(tmp_path / "b.kicad_pcb"):
+        pass
+    assert prl.exists()
+
+    monkeypatch.undo()
+    gone = tmp_path / "c.kicad_prl"
+    with report_folder.no_local_settings(tmp_path / "c.kicad_pcb"):
+        gone.write_text("{}")          # as kicad-cli does where there was none
+    assert not gone.exists()
