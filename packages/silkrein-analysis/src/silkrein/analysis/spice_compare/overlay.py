@@ -27,7 +27,7 @@ _WORDS = {
     "startup_overshoot_v": "Start-up overshoot",
 }
 _FIDELITY = {"vendor": "vendor model", "from_datasheet": "model from given figures",
-             "generic": "generic model"}
+             "user_supplied": "user-supplied model", "generic": "generic model"}
 
 
 def ticks(low: float, high: float, about: int = 5) -> tuple[list[float], int]:

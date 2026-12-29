@@ -302,8 +302,8 @@ def _not_paired(net_names) -> tuple[list[dict], list[str]]:
     ``all_matched`` from being ``True``. ``SPK+`` / ``SPK-`` is as often no signal pair at
     all: a warning, and the verdict stands."""
     alone = [{"group": None, "net": net, "why": (
-        f"net {net!r} looks like one half of a differential pair, and no net has the name of "
-        "its other half: that pair was not checked. Name both nets in groups")}
+        f"net {net!r} looks like one half of a differential pair, and no single net has the name "
+        "of its other half: that pair was not checked. Name both nets in groups")}
         for net in half_pairs(net_names)]
     unsure = unsure_reason(net_names)
     return alone, [*(row["why"] for row in alone),

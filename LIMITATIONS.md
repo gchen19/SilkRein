@@ -1377,7 +1377,8 @@ is brittle, and what to revisit.
   `user_supplied` unless its entry has `fidelity: vendor | from_datasheet | generic`,
   and nothing checks that word against the file. A model from a `url` or a supplier's
   link is still reported as `vendor`, whoever runs the site. `overall` is one word only
-  when every model has it, else `mixed`.
+  when every model has it, else `mixed`. `spice_compare_candidates` takes the same key in
+  a candidate's `model` and reports the same words (#1050).
 - **Comparing two models (A/B) in SPICE (#586) — what it does not cover.**
   ngspice has one name space per deck. Two vendor libraries that each bring a
   different top-level `.subckt CORE` (or `.model`) cannot be simulated in one
@@ -1682,7 +1683,8 @@ is brittle, and what to revisit.
   1 by more than 0.2 % is refused, and one within that reads as 1.
 - **Order.** Rows are ranked within one fidelity, figures within 2 % (or within 0.001 % of
   the output voltage, or 1 ns) tie, and
-  generic figures are not ranked at all. One bench is one operating point: a
+  generic figures are not ranked at all; nor are those of `user_supplied` models, until
+  `model.fidelity` says what they are. One bench is one operating point: a
   part that loses here can win at another input, output or load.
 
 ---
@@ -3445,7 +3447,7 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 
 - **Pull-up detection is rule-based (first-match).** For each signal net, scans connected resistors for the first one whose "other pin" lies on a known power rail. Real designs with multiple pull-ups (or sense resistors masquerading as pulls) can confuse this. Works correctly on solar_charger's 14 pulled signals.
 - **What a build writes still reads rail names by the rules from before #853 (`silkrein.core.legacy_emit`, frozen until the owner decides).** Power and Ground net classes, pours, stitching, placement and the synthesised power supply take `3V3_EN` for a power net, and `VSS`, `0V` and `PGND1` for no ground. So `verify` can call a net a ground that the build put in no `Ground` class. Differential pairs are one rule for both (#852).
-- **A differential pair is recognised by name, in one place (#852).** `silkrein.core.diff_pair_names` serves the annotator, length match, impedance, the net-class rules, the design review and the symbol banks. The partner of a net is its name with the polarity marker turned over and every other character the same. `+` / `-`, `POS` / `NEG`, `H` / `L` and `A` / `B` count only behind a signal's name (`TX0+`, `CLK_POS`, `CANH`, `RS485_A`): `BAT+` / `BAT-`, a charge pump's `C1+` / `C1-`, `GATE_H` / `GATE_L` and `BUS_A` / `BUS_B` are not paired, and neither is a differential analog input called `IN+` / `IN-`. When a board has no pair, the length match and the review name the nets that look like one half and the `+` / `-` names they passed over. A pair the names do not show goes in the spec, which comes first in the annotator (#702), or in `groups=[...]`; the length match does not read pairs out of a project's net classes. `DP` / `DN` is taken for USB (90 ohm) where it is the whole name, or the net or its sheet says USB; `D+` / `D-` and `DP` / `DM` also behind another word, unless that names another interface.
+- **A differential pair is recognised by name, in one place (#852).** `silkrein.core.diff_pair_names` serves the annotator, length match, impedance, the net-class rules, the design review and the symbol banks. The partner of a net is its name with the polarity marker turned over and every other character the same. In KiCad's own names (`Net-(J1-D+-PadA6)` / `Net-(J1-D--PadA7)`) the pin is read, at one reference, and the pad may differ (#1047); where a pin name is on several nets, only legs alone in one pad row (`A`, `B`) pair, and the rest are reported as lone halves. `+` / `-`, `POS` / `NEG`, `H` / `L` and `A` / `B` count only behind a signal's name (`TX0+`, `CLK_POS`, `CANH`, `RS485_A`): `BAT+` / `BAT-`, a charge pump's `C1+` / `C1-`, `GATE_H` / `GATE_L` and `BUS_A` / `BUS_B` are not paired, and neither is a differential analog input called `IN+` / `IN-`. When a board has no pair, the length match and the review name the nets that look like one half and the `+` / `-` names they passed over. A pair the names do not show goes in the spec, which comes first in the annotator (#702), or in `groups=[...]`; the length match does not read pairs out of a project's net classes. `DP` / `DN` is taken for USB (90 ohm) where it is the whole name, or the net or its sheet says USB; `D+` / `D-` and `DP` / `DM` also behind another word, unless that names another interface.
 - **Connector-pad structural pairs not matched.** Diff-pair detection is name-substitution-based. Pairs like `Net-(J1-D+-PadA6)` / `Net-(J1-D--PadA7)` can't be matched because the pad numbers differ between the two names. Proper fix is structural connector-pin matching: look at J1's USB-C pinout and match D+ and D- pins by symbol convention. Deferred to a future 12a upgrade.
 - **~~Series passives are not walked~~ — ADDRESSED (Phase 12a close-out; see "Passive-traversal is heuristic" below).** `annotate._build_logical_signal_groups` unions signal nets through series R/L/FB, and the voltage-mismatch check consumes the groups. Original note: A signal passing through a series resistor or ferrite bead is topologically one logical signal; we don't traverse. This means a 3.3V output going through a series termination resistor to a 1.8V-referenced input won't be flagged by the voltage-mismatch check (yet).
 

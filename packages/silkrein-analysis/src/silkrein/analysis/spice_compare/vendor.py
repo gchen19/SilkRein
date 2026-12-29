@@ -10,14 +10,18 @@ from __future__ import annotations
 import re
 
 from silkrein.analysis.spice_deck_guard import SpiceDeckRefused
-from silkrein.analysis.spice_models import fetch_vendor_model
+from silkrein.analysis.spice_models import (
+    _DECLARED_FIDELITY,
+    _entry_fidelity,
+    fetch_vendor_model,
+)
 
 from .request import check_keys, number, refuse, text
 
 _NET = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,30}|0")
 _REF = re.compile(r"[RCL][A-Za-z0-9_]{1,20}")
 _SUBCKT = re.compile(r"[^\s,;(){}\[\]`'\"$=]{1,80}")
-_KEYS = ("lib_path", "url", "subckt", "nodes", "parts", "manufacturer")
+_KEYS = ("lib_path", "url", "subckt", "nodes", "parts", "manufacturer", "fidelity")
 _VALUE = {"R": "value_ohm", "C": "value_f", "L": "value_h"}
 #: Cards that define something and do nothing on their own.
 _DEFINES = (".model", ".param", ".parameter", ".params", ".func", ".subckt", ".ends", ".end",
@@ -99,10 +103,15 @@ def _parts(raw, where: str) -> list[tuple[str, str, str, float]]:
 
 
 def read_model(raw: dict, nets: tuple[str, ...], where: str) -> dict:
-    """The checked ``model`` of a vendor candidate."""
+    """The checked ``model`` of a candidate that brings a model file. Its ``fidelity`` is the
+    caller's word, else ``user_supplied`` for a ``lib_path``, as in ``spice_simulate``."""
     check_keys(raw, _KEYS, f"{where} model")
     if (raw.get("lib_path") is None) == (raw.get("url") is None):
         refuse(f"{where}: model takes lib_path or url, one of them")
+    said = raw.get("fidelity")
+    if said is not None and said not in _DECLARED_FIDELITY:
+        refuse(f"{where}: model.fidelity {said!r:.60} is not one of "
+               f"{', '.join(_DECLARED_FIDELITY)}")
     nodes = _nodes(raw.get("nodes"), nets, where)
     parts = _parts(raw.get("parts"), where)
     subckt = raw.get("subckt")
@@ -116,6 +125,7 @@ def read_model(raw: dict, nets: tuple[str, ...], where: str) -> dict:
                    "call a pin that is meant to float NC…")
     return {"lib_path": raw.get("lib_path"), "url": raw.get("url"), "subckt": subckt,
             "manufacturer": raw.get("manufacturer"), "nodes": nodes, "parts": parts,
+            "fidelity": _entry_fidelity(raw),
             "floating": sorted(n for n in set(ends) - known if n.startswith("NC"))}
 
 

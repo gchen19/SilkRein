@@ -90,6 +90,62 @@ def test_all_of_them_on_one_board():
     assert find_diff_pairs(reversed(names)) == sorted(PAIRS)
 
 
+# --- KiCad's own names, with the pad behind a pin name that a part has twice (#1047) ---
+
+J1_PAIR = ("Net-(J1-D+-PadA6)", "Net-(J1-D--PadA7)")
+
+
+@pytest.mark.parametrize(("pos", "neg"), [
+    J1_PAIR,
+    ("Net-(J1-DP1-PadA6)", "Net-(J1-DN1-PadB7)"),
+    ("Net-(J1-DP-PadB6)", "Net-(J1-DM-PadA7)"),
+    ("Net-(U3-TX0+-Pad12)", "Net-(U3-TX0--Pad3)"),
+    ("Net-(U2-CANH-Pad7)", "Net-(U2-CANL-Pad6)"),
+])
+def test_auto_names_pair_by_pin_name_whatever_the_pad(pos, neg):
+    assert find_diff_pairs([neg, "GND", pos]) == [(pos, neg)]
+    assert half_pairs([neg, pos]) == []
+
+
+@pytest.mark.parametrize(("a", "b"), [
+    ("Net-(J1-D+-PadA6)", "Net-(J2-D--PadA7)"),
+    ("Net-(J1-D+-PadA6)", "Net-(J2-D--PadA6)"),
+    ("Net-(J1-TX1+-PadA2)", "Net-(J1-TX2--PadB3)"),         # another lane
+    ("Net-(J1-TX1+-PadA2)", "Net-(J1-RX1--PadB10)"),
+    ("Net-(BT1-+-Pad1)", "Net-(BT1---Pad2)"),
+    ("Net-(U1-C1+-Pad1)", "Net-(U1-C1--Pad3)"),
+    ("Net-(U1-GATE_H-Pad1)", "Net-(U1-GATE_L-Pad3)"),
+    ("Net-(J1-PadA6)", "Net-(J1-PadA7)"),
+    # the leg is read off the pin, never off the reference
+    ("Net-(DP1-A-Pad1)", "Net-(DN1-A-Pad1)"),
+    ("Net-(DP1-A-Pad1)", "Net-(DN1-A-Pad2)"),
+    ("Net-(TXP-K)", "Net-(TXN-K)"),
+])
+def test_auto_names_that_must_not_pair(a, b):
+    assert find_diff_pairs([a, b]) == []
+
+
+def test_two_connectors_keep_their_own_pairs():
+    legs = [f"Net-(J{n}-D{leg})" for n in (1, 2) for leg in ("+-PadA6", "--PadA7")]
+    assert find_diff_pairs(legs) == [(legs[0], legs[1]), (legs[2], legs[3])]
+
+
+def test_a_pin_name_on_several_nets_pairs_by_the_row_of_the_receptacle_or_not_at_all():
+    rows = ["Net-(J1-D+-PadA6)", "Net-(J1-D--PadA7)", "Net-(J1-D+-PadB6)", "Net-(J1-D--PadB7)"]
+    assert find_diff_pairs(rows) == [(rows[0], rows[1]), (rows[2], rows[3])]
+    assert find_diff_pairs(rows[:3]) == [(rows[0], rows[1])]
+    assert half_pairs(rows[:3]) == [rows[2]]
+    two_ports = ["Net-(J1-D+-Pad3)", "Net-(J1-D--Pad2)", "Net-(J1-D+-Pad7)", "Net-(J1-D--Pad6)"]
+    assert find_diff_pairs(two_ports) == []                 # which goes with which is a guess
+    assert half_pairs(two_ports) == sorted(two_ports)
+
+
+def test_the_usb_pair_of_solar_charger_is_compared_and_no_lone_half():
+    res = _match(ROOT / "solar_charger/solar_charger.kicad_pcb")
+    assert "/".join(J1_PAIR) in [g["group"] for g in res["groups"]]
+    assert not [r for r in res["not_checked"] if r.get("net") in J1_PAIR]
+
+
 def _annotated(names: list[str]) -> set[tuple[str, str]]:
     graph = NetGraph.from_describe({"components": [], "nets": [
         {"code": str(i), "name": n, "nodes": []} for i, n in enumerate(names)]})
@@ -114,7 +170,8 @@ def test_the_copies_are_gone():
 
 
 @pytest.mark.parametrize(("board", "pairs"), [
-    ("solar_charger/solar_charger.kicad_pcb", [("Net-(U6-DP1)", "Net-(U6-DM1)")]),
+    ("solar_charger/solar_charger.kicad_pcb", [
+        ("Net-(J1-D+-PadA6)", "Net-(J1-D--PadA7)"), ("Net-(U6-DP1)", "Net-(U6-DM1)")]),
     (USB_UART, [("USB_DP", "USB_DN")]),
     (RS485_NODE, [("RS485_A", "RS485_B")]),
 ])

@@ -4,6 +4,7 @@ from __future__ import annotations
 from itertools import pairwise
 
 import numpy as np
+from silkrein.analysis.spice_models import USER_SUPPLIED
 
 from . import figures as fig
 from . import opamp, switchers
@@ -18,9 +19,13 @@ FIDELITY = {
     DATASHEET: ("a behavioural model filled with the numbers given for this part, and none of "
                 "the numbers this figure hangs on was assumed. That they are the datasheet's is "
                 "the caller's word ('source'), and the control loop is a textbook one, not "
-                "the part's"),
+                "the part's. Or a model file of which the caller says that it was made from the "
+                "datasheet"),
+    USER_SUPPLIED: ("a model file ran, and nothing says who made it: 'fidelity' in the candidate's "
+                    "'model' does"),
     GENERIC: ("a behavioural model in which a number this figure hangs on was assumed; 'assumed' "
-              "names it. It says what such a part does, not what this one does"),
+              "names it. Or a model file of which the caller says that it is generic. It says what "
+              "such a part does, not what this one does"),
 }
 CONVERTER_METRICS = {
     "droop_v": "V", "overshoot_v": "V", "settling_s": "s",
@@ -318,25 +323,28 @@ def waves_of(result: dict, probes: list[str], times: Times) -> dict[str, np.ndar
     return {"time": t, **dict(zip(probes, series, strict=True))}
 
 
-def with_fidelity(metrics: dict, parts: tuple[Values | None, Values]) -> tuple[dict, str]:
+def with_fidelity(metrics: dict, parts: tuple[Values | str, Values]) -> tuple[dict, str]:
     """Each figure with its fidelity and the assumed numbers it hangs on; and the row's own,
-    the lowest of them. ``parts``: the model's numbers (``None``: a vendor model), the bench's.
+    the lowest of them. ``parts``: the numbers of the behavioural model, or what a model file is
+    (a key of :data:`FIDELITY`); and the bench's numbers.
 
     What the bench assumes is the same for every part. It is named, and does not make a
     figure generic: the parts are still told apart by their own numbers."""
     model, bench = parts
-    out, lowest = {}, VENDOR if model is None else DATASHEET
+    a_file = isinstance(model, str)
+    whole = model if a_file else DATASHEET
+    out = {}
     for name, metric in metrics.items():
-        own = [] if model is None else sorted(
+        own = [] if a_file else sorted(
             k for k, a in model.assumed.items() if name in a["decides"])
         shared = sorted(f"bench.{k}" for k, a in bench.assumed.items() if name in a["decides"])
-        fidelity = VENDOR if model is None else GENERIC if own else DATASHEET
+        fidelity = model if a_file else GENERIC if own else DATASHEET
         if fidelity == GENERIC and metric["value"] is not None:
-            lowest = GENERIC
+            whole = GENERIC
         out[name] = {**metric, "fidelity": fidelity, "assumed": own + shared}
-    return out, lowest
+    return out, whole
 
 
-__all__ = ["DATASHEET", "FIDELITY", "GENERIC", "VENDOR", "Failed", "converter_metrics",
-           "current_limits", "metric_units", "on_assumptions", "opamp_metrics", "outside",
-           "pass_limit", "waves_of", "with_fidelity"]
+__all__ = ["DATASHEET", "FIDELITY", "GENERIC", "USER_SUPPLIED", "VENDOR", "Failed",
+           "converter_metrics", "current_limits", "metric_units", "on_assumptions",
+           "opamp_metrics", "outside", "pass_limit", "waves_of", "with_fidelity"]
