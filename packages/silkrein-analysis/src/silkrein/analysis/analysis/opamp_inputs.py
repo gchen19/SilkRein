@@ -17,7 +17,8 @@ what those carry does not come from this output. First only what carries direct 
 
 Not judged, with the reason: separate paths to both inputs (Howland pump, a difference between
 two dividers), a loop through a diode, a transistor, a resistor network or another chip, which
-depends on that part, no loop at all, and a part whose pins do not say which input belongs to which output.
+depends on that part, no loop at all, and a part whose pins do not say which input belongs to
+which output.
 
 Two circuits cannot be told from a mistake. **A Schmitt trigger built from an op-amp is the same
 netlist as an amplifier with its inputs exchanged** and is a finding. A comparator is left out by
@@ -100,15 +101,13 @@ def _kind(comp: dict, nodes: list[dict]) -> tuple[str | None, str]:
     """``("opamp" | "other" | "unknown" | None, why)``."""
     text, library = _text(comp), _library(comp)
     whole = {"+", "-", "out"} <= {_read(n)[0] for n in nodes}
-    transconductance = _OTHER[1]
     if _OPAMP_LIBRARY.fullmatch(library):
         # its descriptions name every use of an op-amp, a comparator too
-        if transconductance[0].search(text):
-            return "other", transconductance[1]
         # but the library also holds plain comparators: TS881
         about = str(comp.get("description") or "")
-        if _OTHER[0][0].search(about) and not re.search("amp", about, re.IGNORECASE):
-            return "other", _OTHER[0][1]
+        comparator = _OTHER[0][0].search(about) and not re.search("amp", about, re.IGNORECASE)
+        if comparator or _OTHER[1][0].search(text):
+            return "other", _OTHER[0 if comparator else 1][1]
         return ("opamp", "") if whole else ("unknown", _UNREADABLE)
     if not whole:
         return None, ""

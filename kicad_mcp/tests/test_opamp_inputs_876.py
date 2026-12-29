@@ -127,6 +127,15 @@ def test_feedback_through_a_resistor_network_beside_hysteresis_is_no_finding():
     assert row["status"] == "not_assessed" and "goes through RN1" in row["reason"]
 
 
+@BOTH
+def test_a_path_by_way_of_a_supply_rail_is_no_feedback(neutral):
+    """An open-loop stage: its load and its reference both hang on VCC."""
+    text = "IN: J1.1 M; REF: P R1.1 R2.1; VCC: R1.2 R3.1; GND: R2.2; OUT: O R3.2 J1.2"
+    for swap in (False, True):
+        row = _one(text, neutral=neutral, swap=swap)
+        assert row["status"] == "not_assessed" and "no path" in row["reason"]
+
+
 def test_a_part_not_fitted_carries_no_feedback():
     row = _one(CIRCUITS["non-inverting"], parts={"R2": ("DNP", "Device:R")})
     assert row["status"] == "not_assessed" and "no path" in row["reason"]
