@@ -116,7 +116,7 @@ def test_the_option_has_one_default_everywhere():
     tool = inspect.signature(authoring.build_project).parameters["sheet_layout"].default
     fields = {f.name: f.default for f in dataclasses.fields(_BuildOptions)}
     assert library == tool == fields["sheet_layout"] == "auto"
-    assert MAX_PARTS == 15
+    assert MAX_PARTS == 25  # the owner's decision of 2026-12-29 (#1006)
 
 
 def test_another_word_is_refused(tmp_path):

@@ -242,3 +242,23 @@ Our reading, not the owner's words:
 - The groups of an area stand below or beside each other, whichever takes the smaller page.
 - The layout never makes up a note. The texts have to come from whoever writes the spec: a circuit without them is drawn
   without them.
+
+### The third look (2026-12-29, #1006)
+
+The nine sheets that had changed: 8 accept, 1 small edits. With it came "Raise limit to 25": the rule layout is now the
+default for a sheet of up to 25 parts (`MAX_PARTS`).
+
+| the owner's words | the rule |
+|---|---|
+| "can be made more compact now - no need for long wire to R3, or long I2C2 wires" | On a sheet that goes by name the bare middle of a long wire is cut out, and what is behind it moves up (`compact.py`) |
+| "can also be made more compact now; connectors can be grouped together" | The header of another board stands with the connectors, whatever its reference says (`reading.py`) |
+
+Our reading, not the owner's words:
+
+- A wire is long from 24 grid steps (30 mm) on. At least 8 steps stay of it, and 4 between two things that come side by side.
+- The cut is a strip as high as the page. It may step aside between two rows, and it passes through no part, text, symbol,
+  upright wire, wire of less than 14 steps, or group of copied stages. So the order of things in every row stays, and no
+  wire crosses a new one. A cut that adds a fault is taken back.
+- A supply or a ground that ran far between two groups gets its two symbols before the cut, so the groups stay apart.
+- The header of another board is a "chip" with all its pins on one side and two or more of them on a ground. A sensor module
+  with one ground pin is not one, and stays wired.

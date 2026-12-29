@@ -19,7 +19,7 @@ from .rules import Rule, check_rules
 from .search import Stop
 from .sheet import Drawing
 
-MAX_PARTS = 15  # a small sheet, as the owner's rule O2 means it
+MAX_PARTS = 25  # of ten sheets with 16 to 25 parts the owner accepted ten, of those above fewer (#1006)
 MAX_SECONDS = 120.0
 
 

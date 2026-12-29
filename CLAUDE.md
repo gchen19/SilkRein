@@ -55,7 +55,7 @@ steps run every time, in order**:
    identical spec, a `board`-block change or a `pcb_at_mm` / `pcb_rotation_deg`
    change is reused.
    **Which engine draws the sheet (#366).** `sheet_layout="auto"`, the default, draws a
-   single sheet of up to 15 parts by the owner's drafting rules
+   single sheet of up to 25 parts by the owner's drafting rules
    (`experiments/rule_layout/OWNER_RULES.md`) when the spec, the options and the lock fix
    no pose on it; every other sheet, and any rule-drawn one that misses a check, is
    sch_gd's. `"search"` always takes sch_gd, `"rule"` also draws over legacy `at_mm` and

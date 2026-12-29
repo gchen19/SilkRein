@@ -13,6 +13,7 @@ import copy
 import re
 from collections import defaultdict
 from dataclasses import dataclass, replace
+from functools import partial
 
 from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 from silkrein.parts.authoring.stock_symbols import stock_index
@@ -239,6 +240,8 @@ class Reading:
         d = self._bodies(Drawing(copy.deepcopy(self.spec), kinds=self.kinds))
         given = {str(p.get("ref")): p.get("symbol") for p in self.spec.get("parts") or ()}
         given_types = {str(p.get("ref")): _declared_types(p) for p in self.spec.get("parts") or ()}
+        for ref in filter(partial(self._socket, d), d.parts):
+            self.parts[ref] = replace(self.parts[ref], kind="connector")
         for ref, part in self.parts.items():
             guess = not given.get(ref)
             lost = part.kind == "unknown" and (part.strip or guess)
@@ -283,6 +286,13 @@ class Reading:
                 for ref in (r for r in group if r not in self.boxes):
                     self._box_for(d, ref, f"{boxed[0]}, the same part, is drawn as a box")
         self._open(d)
+
+    def _socket(self, d, ref):
+        """Is this "chip" the header of another board or of a module? Then its symbol has all pins
+        on one side, more than one of them on a ground."""
+        pins = d.pins(ref) if self.parts[ref].kind == "ic" and ref not in d.units else []
+        return (len({q.out for q in pins}) == 1
+                and sum(bool(q.net) and self._is_ground(q.net) for q in pins) > 1)
 
     def _may_be_boxed(self, d, ref):
         return ref in self.boxes or (

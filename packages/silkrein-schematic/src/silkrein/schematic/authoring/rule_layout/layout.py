@@ -15,6 +15,7 @@ from .buses import draw_buses, own_names
 from .by_name import areas, of_connectors, on_names
 from .captions import captions, crowded, text_fault_list, text_faults
 from .clock import OutOfTimeError
+from .compact import compact
 from .connectivity import netcheck
 from .copies import as_copies, stage_of
 from .cost import track_spread
@@ -286,6 +287,11 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
     _finish(d, m, b, busy, plain, a.named, row_of)
     told = stay_named(m, cut | a.named)
     wired = wire_named(d, m, told)
+    if m.reading.alone is not None:  # a rail is as long as the groups stood apart
+        split_long_rails(d, m, Scene, lambda d: marks_down(d, m))
+        tidy(d)
+        if compact(d, m, Scene):
+            tidy(d)
     beside, under = remarks_of(d, m.source)
     left = {
         "notes_left": notes(d, m.source, m.reading, beside),
