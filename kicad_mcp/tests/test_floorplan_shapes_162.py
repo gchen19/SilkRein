@@ -317,6 +317,33 @@ def test_a_lead_does_not_come_out_on_lettering(tmp_path):
         assert bool(State(p, Brief()).off_board()) == off, x
 
 
+def test_copper_keeps_off_the_edge_whatever_the_courtyard(tmp_path):
+    tight = pad(1, -1, A) + pad(2, 1, B) + yard((1.55, 0.55))  # 0.05 round the copper
+    for y, off in ((0.6, True), (0.75, True), (1.25, False)):
+        p = saved(tmp_path, footprint("C1", (20, y), tight))
+        assert bool(State(p, Brief()).off_board()) == off, y
+
+
+def test_the_edge_clearance_is_kept_when_it_is_no_whole_cell():
+    for clearance in (0.3, 0.4, 0.5):
+        p = problem(small("R1", (20, 15)), edge_clearance=clearance)
+        s = State(p, Brief())
+        for y in [n / 100 for n in range(70, 110)]:
+            s.try_move({0: (20, y, 0.0)})
+            copper = y - 0.45
+            assert s.off_board() or copper >= clearance - 1e-6, (clearance, y)
+
+
+def test_a_hole_that_asks_for_room_gets_it(tmp_path):
+    hole = (
+        '(pad "" np_thru_hole circle (at 0 0) (size 3 3) (drill 3) (layers "*.Cu" "*.Mask")'
+        " (clearance 1.6))"
+    )
+    for x, clash in ((25, True), (26, False)):  # copper 1.4 and 2.4 from the hole
+        p = saved(tmp_path, footprint("H1", (20, 15), hole), footprint("C1", (x, 15), CAP))
+        assert bool(State(p, Brief()).overlaps()) == clash, x
+
+
 @pytest.mark.parametrize(
     "bad",
     [

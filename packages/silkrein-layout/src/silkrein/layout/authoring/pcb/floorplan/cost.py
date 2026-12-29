@@ -84,8 +84,13 @@ class Forbidden:
         # a courtyard already keeps COURTYARD_MM round the copper
         inset = max(0.0, problem.edge_clearance - COURTYARD_MM)
         good = np.ones(xs.shape, bool)
-        for dx, dy in ((0, 0), (inset, 0), (-inset, 0), (0, inset), (0, -inset)):
-            good &= _points_inside(problem.outline, xs + dx, ys + dy)
+        # a cell is good when all of it is: its corners, not its middle, keep the distance
+        half, slant = RASTER / 2 - 1e-6, inset * math.sqrt(0.5)
+        far = [(inset, 0), (-inset, 0), (0, inset), (0, -inset)]
+        far += [(x, y) for x in (-slant, slant) for y in (-slant, slant)]
+        for dx, dy in far:
+            for cx, cy in ((half, half), (half, -half), (-half, half), (-half, -half)):
+                good &= _points_inside(problem.outline, xs + dx + cx, ys + dy + cy)
         # a cutout is a milled edge like the outline
         round_it = [(x, y) for x in (-inset, 0, inset) for y in (-inset, 0, inset)]
         milled = [[(x + dx, y + dy) for x, y in c] for c in problem.cutouts for dx, dy in round_it]
@@ -156,7 +161,8 @@ class State:
         self.tails = _Shapes([p.tails for p in self.parts])
         self.bars = _Shapes([[p.bars] if p.bars else [] for p in self.parts])
         self.bars_behind = _Shapes([[p.bars_behind] if p.bars_behind else [] for p in self.parts])
-        self.kinds = (self.solids, self.tails, self.bars, self.bars_behind)
+        self.bounds = _Shapes([p.bounds for p in self.parts])
+        self.kinds = (self.solids, self.tails, self.bars, self.bars_behind, self.bounds)
         self.barred = any(p.bars or p.bars_behind for p in self.parts)
         # a courtyard on the back of a front part: two of those meet there as well
         self.backed = any(_sticks_out(p.tails, p.box) for p in self.parts)
@@ -217,7 +223,8 @@ class State:
 
     def _turn(self, i: int, rot: float) -> tuple:
         """Pad offsets, box, lane offsets, and the shapes on this side, on the other, barred to
-        others here and barred to them there, of part ``i`` at ``rot``, kept."""
+        others here, barred to them there and to be on the board, of part ``i`` at ``rot``,
+        kept."""
         rot = round(rot % 360, 3)
         got = self.turns[i].get(rot)
         if got is None:
@@ -412,7 +419,7 @@ class State:
     def _meeting(self, i, shapes, j):
         """``(rectangle of i, rectangle of j)`` for all that may not touch: :meth:`_depths` for
         one pair and shapes of ``i`` that need not be where it is."""
-        solids, tails, bars, behind = shapes
+        solids, tails, bars, behind, _bounds = shapes
         if self.across[i, j]:
             pairs = [(solids, self.tails), (tails, self.solids)]
             if self.barred:
@@ -439,7 +446,7 @@ class State:
 
     def _off(self, i) -> float:
         """The area of part ``i`` that is not on usable board."""
-        off = sum(map(self.forbidden[i].area, self.solids.of(i).tolist()))
+        off = sum(map(self.forbidden[i].area, self.bounds.of(i).tolist()))
         if self.lands_on[i] is not None and self.parts[i].tails:
             off += sum(map(self.lands_on[i].area, self.tails.of(i).tolist()))
         return off
@@ -613,8 +620,8 @@ class State:
                 if j not in but:
                     free &= self.apart(i, rot, xs, ys, j)
             x, y = xs[free], ys[free]
-            solids, tails = self._turn(i, rot)[3:5]
-            off = sum(self.forbidden[i].areas(x, y, r) for r in solids.tolist())
+            _solids, tails, *_bars, bounds = self._turn(i, rot)[3:]
+            off = sum(self.forbidden[i].areas(x, y, r) for r in bounds.tolist())
             if self.lands_on[i] is not None and self.parts[i].tails:
                 off = off + sum(self.lands_on[i].areas(x, y, r) for r in tails.tolist())
             good = off <= 0.03
