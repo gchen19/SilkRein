@@ -259,7 +259,7 @@ def pad_polygon(discs) -> list[tuple[float, float]]:
     return out or list(pts)
 
 
-def _from_polygon(poly, x: float, y: float) -> float:
+def from_polygon(poly, x: float, y: float) -> float:
     """From a point to a convex polygon; 0 inside it."""
     if len(poly) < 2:
         return math.dist(poly[0], (x, y))
@@ -310,7 +310,7 @@ def band_areas(ring, band: float, halo: float, gap: float,
                     (p[0] + nx * band, p[1] + ny * band), p]})
         prev, nxt = normals[i], normals[(i + 1) % len(ed)]
         if prev[0] * nxt[1] - prev[1] * nxt[0] < -1e-9 and not any(
-                _from_polygon(poly, *b) < halo for _, poly, _ in boxed):
+                from_polygon(poly, *b) < halo for _, poly, _ in boxed):
             areas.extend({"name": f"edge_clearance_{i}_{len(areas) + k}", "polygon": poly}
                          for k, poly in enumerate(_wedge(b, prev, nxt, band)))
     return areas, sorted(spared)

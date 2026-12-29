@@ -341,12 +341,12 @@ def test_a_pad_turned_along_a_slanted_edge_counts_by_its_copper(off, spared, r):
     [(1, 2, 0.5)], [(1, 2, 0.5), (4, 2, 0.5)], [(0, 0, 0), (3, 0, 0), (3, 1, 0), (0, 1, 0)],
     [(2, 2, 0)], [(0, 0, 0), (3, 1, 0)]])
 def test_the_polygon_of_a_pad_holds_its_discs_and_little_more(discs):
-    from silkrein.route.autorouter.edge_outline import _from_polygon
+    from silkrein.route.autorouter.edge_outline import from_polygon
     poly = pad_polygon(discs)
     for x, y, r in discs:
         for k in range(36):
             c, s = math.cos(math.pi * k / 18), math.sin(math.pi * k / 18)
-            assert _from_polygon(poly, x + r * c, y + r * s) < 1e-6
+            assert from_polygon(poly, x + r * c, y + r * s) < 1e-6
     over = min(x - r for x, _, r in discs) - min(x for x, _ in poly)
     assert -1e-9 <= over <= 0.02 * max(r for *_, r in discs) + 1e-9
 

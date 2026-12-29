@@ -134,51 +134,98 @@ def test_the_switch_turns_it_off(tmp_path, monkeypatch):
 
 # --- #491: an unplated hole is a keep-out, not a pin -------------------------
 
-def _with_hole(at="", pin_at="-500 0") -> str:
-    """``DSN`` with a 3 mm hole in ``Lib:R`` as pcbnew writes it for a 0.25 mm rule."""
+_PEG = '(pad "" np_thru_hole circle (at {}) (size 3 3) (drill 3) (layers "*.Cu"){})'
+
+
+def _with_hole(at="", pad_x=9000) -> str:
+    """``DSN`` with a 3 mm hole in ``Lib:R`` as pcbnew writes it for a 0.25 mm rule, and the
+    footprint's one pad ``pad_x`` um from the origin. R1 lies at (1, 1) mm, R2 at (5, 1)."""
     return DSN.replace("      (pin Rect[T]Pad_900x900_um 1 -500 0)\n",
-                       f"      (pin Rect[T]Pad_900x900_um 1 {pin_at})\n"
+                       f"      (pin Rect[T]Pad_900x900_um 1 {pad_x} 0)\n"
                        f'      (keepout "" (circle F.Cu 3500{at}))\n'
                        f'      (keepout "" (circle B.Cu 3500{at}))\n').replace(
         "      (pin Rect[T]Pad_900x900_um 2 500 0)\n", "").replace(
-        "  (network", "  (padstack Rect[T]Pad_900x900_um (shape (rect F.Cu -450 -450 450 450)))\n"
-                      "  (network", 1)
+        "  (library\n", "  (library\n    (padstack Rect[T]Pad_900x900_um"
+                         " (shape (rect F.Cu -450 -450 450 450)))\n", 1).replace(
+        "(place J1 9000 -1000", "(place J1 90000 -90000")
 
 
-def test_the_holes_that_state_a_clearance_are_read():
-    pads = ('(pad "" np_thru_hole circle (at 3 -4) (size 3 3) (drill 3) (layers "*.Cu"){})\n'
-            '    (pad "1" thru_hole circle (at 0 0) (size 3 3) (drill 1) (layers "*.Cu"))')
-    assert pcd.hole_overrides(_board(pads.format(""))) == []
-    assert pcd.hole_overrides(_board(pads.format(""), "(clearance 1.27)")) == [("R1", 5, 3, 1.27)]
-    assert pcd.hole_overrides(_board(pads.format(" (clearance 1)"), "(clearance 1.27)")) == [
-        ("R1", 5, 3, 1)]
+@pytest.mark.parametrize(("fp", "want"), [
+    ("", None), ("(clearance 1.27)", 1.27)])
+def test_the_holes_that_state_a_clearance_are_read_where_they_lie(fp, want):
+    text = _board(_PEG.format("3 -4", ""), "(at 10 20 90) " + fp)
+    got = pcd.hole_overrides(text)
+    assert got == ([] if want is None else [(pytest.approx(6), pytest.approx(17), 3, want)])
+    own = _board(_PEG.format("3 -4 90", " (clearance 1)"), "(at 10 20 90) " + fp)
+    assert pcd.hole_overrides(own) == [(pytest.approx(6), pytest.approx(17), 3, 1)]
 
 
-@pytest.mark.parametrize("at", ["", " 3000 -4000", " -3000 -4000"])
-def test_a_hole_that_asks_for_more_gets_a_wider_keep_out(at):
-    """Freerouting adds its own 0.15 mm to a keep-out: 3 + 2 * (1.27 - 0.15) mm."""
-    dsn, off = _with_hole(at, "9000 0"), 5.0 if at else 0.0
-    out, info = pcd.widen_holes(dsn, [("R1", off, 3.0, 1.27), ("R2", off, 3.0, 0.5)])
-    assert info == {"widened": 2, "not_widened": 0}
-    assert out == dsn.replace("Cu 3500", "Cu 5240")
-    # the rule the keep-out has already, a hole elsewhere, another footprint: nothing
-    for hole in [("R1", off, 3.0, 0.4), ("R1", off + 1, 3.0, 1.27), ("J1", off, 3.0, 1.27)]:
-        assert pcd.widen_holes(dsn, [hole]) == (dsn, {"widened": 0, "not_widened": 0})
+@pytest.mark.parametrize("image", ["R", '"R"'])
+def test_a_hole_gets_a_distance_of_its_own_in_the_place_that_asks(image):
+    """R1 and R2 share the image. The keep-out reaches 0.25 mm past the hole already, so
+    1.02 mm more make 1.27; the net class ``Wide`` keeps its 0.4 mm and adds nothing."""
+    dsn = _with_hole().replace("Lib:R", image)
+    out, info = pcd.augment_text(dsn, {}, [(1.0, 1.0, 3.0, 1.27)])
+    assert info == {"pins": 0, "classes": {"padclr1020": 1020.0}, "skipped_not_wider": 0,
+                    "holes": 1, "holes_crowded": 0}
+    assert ("(place R1 1000 -1000 front 0 (PN R)"
+            " (keepout hole0 (clearance_class padclr1020)))") in out
+    assert "(place R2 5000 -1000 front 0 (PN R))" in out
+    assert out.count('(keepout "hole0" (circle') == 2 and "Cu 3500))" in out
+    assert "(class_class (classes padclr1020 Wide)\n      (rule (clearance 1020))" in out
 
 
-def test_a_hole_beside_a_pad_of_its_own_footprint_is_left_as_it_was():
-    """The pad would lie in the wider keep-out, and its own net could not reach it."""
-    dsn = _with_hole("", "3000 0")
-    assert pcd.widen_holes(dsn, [("R1", 0.0, 3.0, 1.27)]) == (dsn, {"widened": 0, "not_widened": 2})
+def test_no_keep_out_of_the_image_stays_without_a_name():
+    """One blank name, and Freerouting 2.6.0 renames them all: the class is lost silently."""
+    last = '      (keepout "" (circle B'
+    dsn = _with_hole().replace(last, '      (keepout "" (rect F.Cu 1 1 2 2))\n'
+                                     '      (via_keepout "" (rect F.Cu 1 1 2 2))\n' + last)
+    out, info = pcd.augment_text(dsn, {}, [(1.0, 1.0, 3.0, 1.27)])
+    assert info["holes"] == 1 and 'keepout ""' not in out
+    assert '(keepout "area1" (rect' in out and '(via_keepout "area2" (rect' in out
+    assert 'keepout ""' in pcd.augment_text(dsn, {}, [(9.0, 9.0, 3.0, 1.27)])[0]
 
 
-def test_the_wider_keep_out_is_written_to_the_file(tmp_path):
+@pytest.mark.parametrize(("side", "turn", "at"), [
+    ("front", 0, (4, 5)), ("front", 90, (5, -2)), ("back", 0, (-2, 5))])
+def test_the_hole_is_found_where_its_place_puts_it(side, turn, at):
+    """Of two holes as far from the origin, the one that asks."""
+    dsn = _with_hole(" 3000 -4000", 30000).replace(
+        "      (keepout", '      (keepout "" (circle F.Cu 3500 -3000 4000))\n      (keepout', 1
+        ).replace("(place R1 1000 -1000 front 0", f"(place R1 1000 -1000 {side} {turn}")
+    out, info = pcd.augment_text(dsn, {}, [(*at, 3.0, 1.27)])
+    assert info["holes"] == 1
+    name = re.search(r"\(place R1.*\(keepout (hole\d) ", out)[1]
+    assert f'(keepout "{name}" (circle F.Cu 3500 3000 -4000))' in out
+
+
+@pytest.mark.parametrize("hole", [(1.0, 1.0, 3.0, 0.4), (2.0, 1.0, 3.0, 1.27)])
+def test_a_hole_that_asks_no_more_or_lies_elsewhere_changes_no_place(hole):
+    out, info = pcd.augment_text(_with_hole(), {}, [hole])
+    assert info["holes"] == 0 and "clearance_class" not in out
+
+
+@pytest.mark.parametrize(("pad_x", "holes"), [(3200, 0), (3230, 2)])
+def test_a_hole_with_a_pad_nearer_than_it_asks_is_left_as_it_was(pad_x, holes):
+    """1.5 + 1.27 + 0.45 = 3.22 mm: nearer, its own net could not reach the pad."""
+    dsn = _with_hole("", pad_x).replace("place R2 5000", "place R2 50000")
+    info = pcd.augment_text(dsn, {}, [(1.0, 1.0, 3.0, 1.27), (50.0, 1.0, 3.0, 1.27)])[1]
+    assert (info["holes"], info["holes_crowded"]) == (holes, 2 - holes)
+
+
+@pytest.mark.parametrize("ref", ['(property "Reference" "R1" (at 0 0))',
+                                 '(fp_text reference "R1" (at 0 0) (layer "F.SilkS"))',
+                                 "(fp_text reference R1 (at 0 0) (layer F.SilkS))"])
+def test_an_older_board_carries_both_too(tmp_path, ref):
     dsn, pcb = tmp_path / "b.dsn", tmp_path / "b.kicad_pcb"
-    dsn.write_text(_with_hole("", "9000 0"))
-    pcb.write_text(_board('(pad "" np_thru_hole circle (at 0 0) (size 3 3) (drill 3)'
-                          ' (layers "*.Cu") (clearance 1.27))'))
-    assert pcd.apply(dsn, pcb)["holes"] == {"widened": 2, "not_widened": 0}
-    assert "(circle F.Cu 5240)" in dsn.read_text()
+    dsn.write_text(_with_hole())
+    pcb.write_text(_board(_PEG.format("0 0", " (clearance 1.27)")
+                          + ' (pad "1" smd rect (at 9 0) (size 1 1) (layers "F.Cu")'
+                            " (clearance 0.21))", "(at 1 1)").replace(
+        '(property "Reference" "R1" (at 0 0))', ref))
+    info = pcd.apply(dsn, pcb)
+    assert info["holes"] == 1 and info["pins"] == 1
+    assert "(keepout hole0 (clearance_class padclr1020))" in dsn.read_text()
 
 
 # --- live: Freerouting keeps the distance ------------------------------------

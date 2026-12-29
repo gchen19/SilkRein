@@ -145,6 +145,9 @@ def test_class_clearance_lookup_assignments_beat_patterns():
     ("PWR", 0.15),          # its class states no clearance
     ("A", 0.15),
     ("X1", 0.2),            # in Default by name, which its priority puts last
+    ("", 0.15),             # a pad without a net: Default, though "/*" matches nothing too
+    ("E2", 0.4), ("E9", 0.15), ("DM", 0.4),         # members of a bus, by number and by name
+    ("VBUS_SENSE", 0.4), ("HV_FB", 0.8), ("MAIN_VIN", 0.15),        # KiCad anchors the two ends
 ])
 def test_class_clearance_lookup_reads_patterns_and_priorities_as_kicad_does(net, clearance):
     """Each figure is what ``pad.GetOwnClearance`` of KiCad 10.0.9 says for this project."""
@@ -158,8 +161,33 @@ def test_class_clearance_lookup_reads_patterns_and_priorities_as_kicad_does(net,
         "netclass_patterns": [{"netclass": "LV", "pattern": "*1"},
                               {"netclass": "HV", "pattern": "HV.+"},
                               {"netclass": "bus", "pattern": "D[0]"},
-                              {"netclass": "bus", "pattern": "("}]}})
+                              {"netclass": "bus", "pattern": "("},
+                              {"netclass": "HV", "pattern": "/*"},
+                              {"netclass": "bus", "pattern": "E[7..0]"},
+                              {"netclass": "bus", "pattern": "USB{DP DM}"},
+                              {"netclass": "bus", "pattern": "VBUS|VIN"}]}})
     assert look(net) == clearance
+
+
+def test_class_clearance_lookup_takes_the_first_class_of_the_file_up_to_kicad_8():
+    """Settings version 3 has no priorities; from version 4 on, a missing one is no order."""
+    for version, clearance in ((3, 0.8), (4, 0.6)):
+        look = dr.class_clearance_of({"net_settings": {
+            "meta": {"version": version},
+            "classes": [{"name": "Default", "clearance": 0.15}, {"name": "W", "clearance": 0.8},
+                        {"name": "A", "clearance": 0.6}],
+            "netclass_patterns": [{"netclass": n, "pattern": "HV"}
+                                  for n in ("A", "Default", "W")]}})
+        assert look("HV") == clearance
+
+
+def test_class_clearance_lookup_reads_the_net_lists_of_a_kicad_6_project():
+    classes = [{"name": "Default", "clearance": 0.15, "nets": []},
+               {"name": "W", "clearance": 0.8, "nets": ["HV", "VBUS"]}]
+    for version, clearance in ((0, 0.8), (2, 0.8), (3, 0.15)):       # 3 on ignores them
+        look = dr.class_clearance_of({"net_settings": {"meta": {"version": version},
+                                                       "classes": classes}})
+        assert look("HV") == clearance and look("A") == 0.15
 
 
 def _project(tmp_path: Path, text: str) -> Path:

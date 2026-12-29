@@ -110,35 +110,57 @@ class DerivedRules:
                 "via_classes": self.via_classes}
 
 
-def _in_pattern(net: str, pattern: str) -> bool:
-    """KiCad reads a net-class pattern as a wildcard and as a regular expression. Its
-    wildcards are ``*`` and ``?`` only: ``D[0]`` names that net."""
-    if re.fullmatch(re.escape(pattern).replace(r"\*", ".*").replace(r"\?", "."), net):
-        return True
-    try:
-        return re.fullmatch(pattern, net) is not None
-    except re.error:
-        return False
+def _pattern(text: str) -> re.Pattern:
+    """A net-class pattern as KiCad reads it: a wildcard with ``*`` and ``?`` (``D[0]`` names
+    that net), or a regular expression, or a bus, whose members are patterns each.
+    ``USB{DP DM}`` holds the nets ``DP`` and ``DM``; ``~{RST}`` is a name with a bar over it."""
+    def members(name: str) -> list[str]:
+        if m := re.fullmatch(r"((?:[^\s{}]*[^\s{}~])?)\{([^{}]+)\}", name):
+            return [one for word in m[2].split() for one in members(word)]
+        if m := re.fullmatch(r"([^\s\[\]{}]*)\[(\d+)\.\.(\d+)\]([-+PN]*)", name):
+            low, high = sorted((int(m[2]), int(m[3])))
+            return [f"{m[1]}{k}{m[4]}" for k in range(low, high + 1)]
+        return [name]
+    ways = [re.escape(text)]
+    for name in members(text):
+        ways.append(re.escape(name).replace(r"\*", ".*").replace(r"\?", "."))
+        try:
+            re.compile(name)
+        except re.error:
+            continue
+        ways.append(name)           # with "VBUS|HV" KiCad takes VBUS_SENSE, but not MAIN_HV
+    return re.compile("|".join(f"(?:^{way}$)" for way in ways))
 
 
 def class_clearance_of(pro: dict | None):
     """``net name -> its clearance (mm)`` from a ``.kicad_pro``, as KiCad 10 works it out
     (measured, #491): a net is in every class that names it or has a pattern for it, and the
-    first by ``priority`` (none counts as -1), then by name, to state a clearance gives it.
-    Else ``Default`` does, which is one of a net's classes only where the project says so."""
+    first by ``priority`` (none counts as -1), then by name, to state a clearance gives it;
+    KiCad 8 and before (settings version 3) wrote no priority, there the first in the file.
+    Else ``Default`` does, which is one of a net's classes only where the project says so, and
+    the only one of a pad without a net."""
     settings = (pro or {}).get("net_settings") or {}
     classes = {str(c.get("name")): c for c in settings.get("classes") or []}
     default = float((classes.get("Default") or {}).get("clearance") or 0.0)
-    ranked = sorted(classes, key=lambda name: (classes[name].get("priority", -1), name))
+    version = (settings.get("meta") or {}).get("version", 4)
+    order = ({name: (name == "Default", k) for k, name in enumerate(classes)} if version < 4 else
+             {name: (one.get("priority", -1), name) for name, one in classes.items()})
+    ranked = sorted(classes, key=order.get)
     stated = [(name, float(classes[name]["clearance"])) for name in ranked
               if classes[name].get("clearance") is not None]
     assigned = settings.get("netclass_assignments") or {}
-    patterns = settings.get("netclass_patterns") or []
+    said = [(p.get("pattern", ""), p.get("netclass"))
+            for p in settings.get("netclass_patterns") or []]
+    if version < 3:                                         # KiCad 6: in the class itself
+        said += [(net, name) for name, one in classes.items() for net in one.get("nets") or []]
+    patterns = [(_pattern(str(text)), name) for text, name in said]
 
     def lookup(net: str) -> float:
+        if not net:
+            return default
         named = assigned.get(net) or []
         names = {*([named] if isinstance(named, str) else named),
-                 *(p.get("netclass") for p in patterns if _in_pattern(net, p.get("pattern", "")))}
+                 *(name for pattern, name in patterns if pattern.match(net))}
         return next((clearance for name, clearance in stated if name in names), default)
     return lookup
 
@@ -165,9 +187,10 @@ def _read_footprint(text: str, fb: int) -> tuple[float | None, float | None, str
             margin = _value(text, b, e)
         elif h == "clearance":
             clr = _value(text, b, e)
-        elif h == "property" and text[b:e].startswith('(property "Reference"'):
-            m = re.match(r'\(property "Reference" "((?:[^"\\]|\\.)*)"', text[b:e])
-            ref = m.group(1) if m else ""
+        elif h in ("property", "fp_text"):              # fp_text: KiCad 7 and before
+            m = re.match(r'\((?:property "Reference"|fp_text reference)'
+                         r'\s+(?:"((?:[^"\\]|\\.)*)"|([^\s()"]+))', text[b:e])
+            ref = m[m.lastindex] if m else ref
         elif h == "pad":
             pads.append((b, e))
     return margin, clr, ref, pads

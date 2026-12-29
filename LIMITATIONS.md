@@ -2023,10 +2023,9 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
 ### Confirmed limitations
 
-- **Freerouting is told an unplated hole's own clearance only where it can be drawn** (#491): the
-  hole reaches it as a round keep-out, made wider for a hole or footprint that states a
-  clearance. A slot, and a hole with a pad of its own footprint inside that distance, keep the
-  board's minimum. Read `hole_clearance` in the DRC delta.
+- **Freerouting is told the own clearance of a round unplated hole only** (#491), as a clearance
+  class on its keep-out. A slot, and a hole with any pad nearer than it asks (nothing could then
+  reach that pad), keep the board's minimum. Read `hole_clearance` in the DRC delta.
 - **Trouting reads a slot as a round hole of its longer side on a board whose `.kicad_dru` has
   routing rules** and a plated pad with a thin ring (#491): there it is told the board's hole
   rule as a custom rule, and it then keeps it from every plated pad. A narrow channel beside a

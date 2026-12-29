@@ -27,9 +27,10 @@ byte-identical.
 
 **An unplated hole is no pin (#491).** It reaches the DSN as a round keep-out of its
 image, wide enough for the board's hole clearance and no more, so a mounting hole that
-asks for 1.27 mm got copper at 1.08 mm. That keep-out is made as wide as the hole's own
-clearance needs (:func:`widen_holes`). Not where a pad of the same footprint would then
-lie in it, which would close the pad to its own net, and not for a slot.
+asks for 1.27 mm got copper at 1.08 mm. A place may give a keep-out a clearance class as
+it does a pin, by name. KiCad writes none, so every keep-out of the image is named first:
+with one left blank Freerouting renames them all, and drops the class without a word. Not
+a hole with a pad nearer than it asks: nothing could then reach that pad. Not a slot.
 
 The round trip (Freerouting keeps the distance) is checked by
 ``tests/test_pad_clearance_dsn_489.py``; like :mod:`dsn_si`, a jar other than
@@ -49,9 +50,9 @@ from .dsn_si import (
     _fmt,
     _mm_to_unit,
     _quote_if_needed,
-    _trace_defaults,
 )
-from .edge_keepout import _padstack_extent, _sexpr
+from .edge_keepout import pad_discs_mm
+from .edge_outline import from_polygon, pad_polygon
 
 _TOKEN = r'(?:"(?:[^"\\]|\\.)*"|[^\s()]+)'
 
@@ -77,74 +78,92 @@ def pad_overrides(pcb_text: str) -> dict[tuple[str, str], float]:
     return out
 
 
-def hole_overrides(pcb_text: str) -> list[tuple[str, float, float, float]]:
-    """``(reference, from the footprint's origin, drill, clearance)`` in mm of every round
-    unplated hole whose own or footprint clearance is set."""
+def hole_overrides(pcb_text: str) -> list[tuple[float, float, float, float]]:
+    """``(x, y, drill, clearance)`` in mm of every round unplated hole whose own or
+    footprint clearance is set, where it lies on the board."""
     out = []
     for head, fb, _ in _children(pcb_text, pcb_text.index("(")):
         if head not in ("footprint", "module"):
             continue
-        _margin, fp_clr, ref, pads = _read_footprint(pcb_text, fb)
+        _margin, fp_clr, _ref, pads = _read_footprint(pcb_text, fb)
+        fx, fy, turn = next((_at(pcb_text[b:e]) for h, b, e in _children(pcb_text, fb)
+                             if h == "at"), (0.0, 0.0, 0.0))
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
         for pb, pe in pads:
             body = pcb_text[pb:pe]
             if not re.match(rf"\(pad\s+{_TOKEN}\s+np_thru_hole\b", body):
                 continue
             own = _read_pad(pcb_text, pb)["own"]
             clr = own if own is not None else fp_clr
-            at = re.search(r"\(at\s+(-?[\d.]+)\s+(-?[\d.]+)", body)
             drill = re.search(r"\(drill\s+([\d.]+)", body)
-            if ref and clr and at and drill:
-                out.append((ref, math.hypot(float(at[1]), float(at[2])), float(drill[1]), clr))
+            if clr and drill:
+                x, y, _ = _at(body)
+                out.append((fx + x * c + y * s, fy - x * s + y * c, float(drill[1]), clr))
     return out
 
 
-def widen_holes(dsn: str, holes: list[tuple[str, float, float, float]]) -> tuple[str, dict]:
-    """``dsn`` with the keep-out of each of ``holes`` (:func:`hole_overrides`) as wide as its
-    clearance needs beside the router's own, and ``{widened, not_widened}`` counts. An image
-    is shared by its footprints, so the one that asks most counts."""
+def _at(text: str) -> tuple[float, float, float]:
+    m = re.search(r"\(at\s+(-?[\d.]+)\s+(-?[\d.]+)(?:\s+(-?[\d.]+))?", text)
+    return (float(m[1]), float(m[2]), float(m[3] or 0)) if m else (0.0, 0.0, 0.0)
+
+
+_HOLE = re.compile(rf"\(keepout\s+({_TOKEN})\s+\(circle\s+{_TOKEN}\s+([\d.]+)"
+                   r"(?:\s+(-?[\d.]+)\s+(-?[\d.]+))?\s*\)")
+_PLACE = re.compile(rf"\(place\s+({_TOKEN})\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(\w+)\s+(-?[\d.]+)")
+
+
+def name_holes(dsn: str, holes: list[tuple[float, float, float, float]]
+               ) -> tuple[str, dict[str, list[tuple[str, float]]], int]:
+    """``dsn`` with a name for each round keep-out that is one of ``holes``
+    (:func:`hole_overrides`), ``place -> [(name, clearance wanted from the keep-out)]`` in
+    DSN units, and how many holes were left out for a pad nearer than they ask."""
     unit = _detect_unit(dsn)
-    router = min([_trace_defaults(dsn)[1], *(c for _n, c, _nets in _class_blocks(dsn) if c)])
-    extent = {_unq(m.group(1)): max((math.hypot(x, y) + r for x, y, r in _padstack_extent(
-        _sexpr(dsn[m.start():_find_scope_close(dsn, m.start()) + 1])[0])), default=0.0)
-        for m in re.finditer(rf"\(padstack\s+({_TOKEN})", dsn)}
-    edits, kept = [], 0
-    for im in re.finditer(rf"\(image\s+({_TOKEN})", dsn):
-        end = _find_scope_close(dsn, im.start())
-        refs = _placed_as(dsn, _unq(im.group(1)))
-        asked = [(_mm_to_unit(at, unit), _mm_to_unit(drill, unit), _mm_to_unit(clr, unit))
-                 for ref, at, drill, clr in holes if ref in refs]
-        pins = [(float(m[2]), float(m[3]), extent.get(_unq(m[1]), 0.0))
-                for m in _PIN.finditer(dsn, im.end(), end)] if asked else []
-        for m in _HOLE.finditer(dsn, im.end(), end) if asked else ():
-            wide, x, y = float(m[2]), float(m[3] or 0), float(m[4] or 0)
-            # pcbnew mirrors a back footprint; how far out the hole is stays the same
-            need = max((drill + 2 * (clr - router) for at, drill, clr in asked
-                        if abs(at - math.hypot(x, y)) <= _mm_to_unit(0.002, unit)
-                        and drill <= wide + 1e-6), default=0.0)
-            if need <= wide + 1e-6:
-                continue
-            if any(math.hypot(px - x, py - y) - r < need / 2 + router for px, py, r in pins):
-                kept += 1
-                continue
-            edits.append((m.start(2), m.end(2), _fmt(math.ceil(need))))
-    for b, e, new in reversed(edits):
-        dsn = dsn[:b] + new + dsn[e:]
-    return dsn, {"widened": len(edits), "not_widened": kept}
+    mm = 1.0 / _mm_to_unit(1.0, unit)
+    pads = [pad_polygon(discs) for _, discs in pad_discs_mm(dsn)] if holes else []
+    asked: dict[str, list[tuple[str, float]]] = {}
+    names: dict[tuple[int, int], str] = {}
+    crowded, blank = set(), re.compile(r'\(\w*keepout\s+("")')
+    for image, places in _placements(dsn).items():
+        start = re.search(rf"\(image\s+{re.escape(image)}(?=[\s)])", dsn) if holes else None
+        if start is None:
+            continue
+        end = _find_scope_close(dsn, start.start())
+        found = list(_HOLE.finditer(dsn, start.end(), end))
+        spots = sorted({(float(m[3] or 0), float(m[4] or 0)) for m in found})
+        for ref, cx, cy, side, turn in places:
+            c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+            for k, (hx, hy) in enumerate(spots):
+                fx = -hx if side == "back" else hx
+                x, y = (cx + fx * c - hy * s) * mm, -(cy + fx * s + hy * c) * mm
+                hole = next((h for h in holes if math.dist((x, y), h[:2]) < _SAME_MM), None)
+                if hole is None:
+                    continue
+                if any(from_polygon(p, x, y) < hole[2] / 2 + hole[3] - _SAME_MM for p in pads):
+                    crowded.add(hole)
+                    continue
+                here = [m for m in found if (float(m[3] or 0), float(m[4] or 0)) == (hx, hy)]
+                ring = min(float(m[2]) for m in here) - _mm_to_unit(hole[2], unit)
+                asked.setdefault(ref, []).append(
+                    (f"hole{k}", _mm_to_unit(hole[3], unit) - ring / 2))
+                names |= {m.span(1): f"hole{k}" for m in here}
+                for n, m in enumerate(blank.finditer(dsn, start.end(), end)):
+                    names.setdefault(m.span(1), f"area{n}")
+    for (b, e), name in sorted(names.items(), reverse=True):
+        dsn = dsn[:b] + f'"{name}"' + dsn[e:]
+    return dsn, asked, len(crowded)
 
 
-_HOLE = re.compile(rf'(\(keepout\s+{_TOKEN}\s+\(circle\s+{_TOKEN}\s+)([\d.]+)'
-                   r'(?:\s+(-?[\d.]+)\s+(-?[\d.]+))?\s*\)')
-_PIN = re.compile(rf"\(pin\s+({_TOKEN})(?:\s+\(rotate\s+[-\d.]+\))?\s+{_TOKEN}"
-                  r"\s+(-?[\d.]+)\s+(-?[\d.]+)")
+#: Two readings of one hole's place: the DSN rounds to 0.1 um, a turned footprint adds a little.
+_SAME_MM = 0.003
 
 
-def _placed_as(dsn: str, image: str) -> set[str]:
-    """The references placed with ``image``."""
-    out: set[str] = set()
+def _placements(dsn: str) -> dict[str, list[tuple[str, float, float, str, float]]]:
+    """``image (as written) -> [(place, x, y, side, angle)]``."""
+    out: dict[str, list] = {}
     for cm in re.finditer(rf"\(component\s+({_TOKEN})", dsn):
-        if _unq(cm.group(1)) == image:
-            body = dsn[cm.end():_find_scope_close(dsn, cm.start())]
-            out |= {_unq(r) for r in re.findall(rf"\(place\s+({_TOKEN})", body)}
+        out.setdefault(cm[1], []).extend(
+            (_unq(m[1]), float(m[2]), float(m[3]), m[4], float(m[5]))
+            for m in _PLACE.finditer(dsn, cm.end(), _find_scope_close(dsn, cm.start())))
     return out
 
 
@@ -176,12 +195,17 @@ def _pin_nets(dsn: str) -> dict[tuple[str, str], str]:
     return out
 
 
-def augment_text(dsn: str, overrides: dict[tuple[str, str], float]) -> tuple[str, dict]:
-    """``dsn`` with ``overrides`` (mm) written as pin clearance classes, and a
-    report ``{pins, classes, skipped_not_wider}``."""
+def augment_text(dsn: str, overrides: dict[tuple[str, str], float],
+                 holes: list[tuple[float, float, float, float]] = ()) -> tuple[str, dict]:
+    """``dsn`` with ``overrides`` (mm) written as pin clearance classes, ``holes``
+    (:func:`hole_overrides`) as those of their keep-outs, and a report ``{pins, classes,
+    skipped_not_wider}``, with ``{holes, holes_crowded}`` when there are any."""
     info: dict = {"pins": 0, "classes": {}, "skipped_not_wider": 0}
-    if not overrides:
+    if not overrides and not holes:
         return dsn, info
+    dsn, asked, crowded = name_holes(dsn, holes)
+    if holes:
+        info |= {"holes": 0, "holes_crowded": crowded}
     unit = _detect_unit(dsn)
     classes = _class_blocks(dsn)
     net_clr = {net: clr or 0.0 for _n, clr, nets in classes for net in nets}
@@ -189,7 +213,7 @@ def augment_text(dsn: str, overrides: dict[tuple[str, str], float]) -> tuple[str
     default = re.search(r"\(structure\b.*?\(rule\b.*?\(clearance\s+([\d.]+)\s*\)", dsn, re.DOTALL)
     default_clr = float(default.group(1)) if default else 0.0
 
-    by_place: dict[str, list[tuple[str, str]]] = {}
+    by_place: dict[str, list[tuple[str, str, str]]] = {}
     values: dict[str, float] = {}
     # pin names per image, so a pad number maps to every DSN pin that carries it
     # (pcbnew names the second pad "3" of one footprint "3@1").
@@ -199,11 +223,8 @@ def augment_text(dsn: str, overrides: dict[tuple[str, str], float]) -> tuple[str
         image_pins[_unq(im.group(1))] = [
             _unq(p) for p in re.findall(
                 rf"\(pin\s+{_TOKEN}(?:\s+\(rotate\s+[-\d.]+\))?\s+({_TOKEN})\s", dsn[im.end():end])]
-    place_image: dict[str, str] = {}
-    for cm in re.finditer(rf"\(component\s+({_TOKEN})", dsn):
-        end = _find_scope_close(dsn, cm.start())
-        for pl in re.finditer(rf"\(place\s+({_TOKEN})", dsn[cm.end():end]):
-            place_image[_unq(pl.group(1))] = _unq(cm.group(1))
+    place_image = {place[0]: _unq(image) for image, places in _placements(dsn).items()
+                   for place in places}
 
     for (ref, number), mm in sorted(overrides.items()):
         want = _mm_to_unit(mm, unit)
@@ -216,7 +237,15 @@ def augment_text(dsn: str, overrides: dict[tuple[str, str], float]) -> tuple[str
                 continue
             name = "padclr" + _fmt(want).replace(".", "p")
             values[name] = want
-            by_place.setdefault(ref, []).append((pin, name))
+            by_place.setdefault(ref, []).append(("pin", pin, name))
+    least = min([default_clr, *(clr for _n, clr, _nets in classes if clr)])
+    for ref, wants in asked.items():
+        for hole, want in wants:
+            if want > least + 1e-6:
+                name = "padclr" + _fmt(want).replace(".", "p")
+                values[name] = want
+                by_place.setdefault(ref, []).append(("keepout", hole, name))
+                info["holes"] += 1
     if not by_place:
         return dsn, info
 
@@ -224,10 +253,18 @@ def augment_text(dsn: str, overrides: dict[tuple[str, str], float]) -> tuple[str
         pins = by_place.get(_unq(m.group(1)))
         if pins:                       # scope-scanned: a quoted PN may hold parentheses
             close = _find_scope_close(dsn, m.start())
-            info["pins"] += len(pins)
-            extra = "".join(f" (pin {_quote_if_needed(p)} (clearance_class {c}))" for p, c in pins)
+            info["pins"] += sum(kind == "pin" for kind, _p, _c in pins)
+            extra = "".join(f" ({kind} {_quote_if_needed(p)} (clearance_class {c}))"
+                            for kind, p, c in pins)
             dsn = dsn[:close] + extra + dsn[close:]
 
+    info["classes"] = dict(sorted(values.items()))
+    return _with_classes(dsn, values, classes, default_clr), info
+
+
+def _with_classes(dsn: str, values: dict[str, float], classes: list, default_clr: float) -> str:
+    """``dsn`` with an empty net class per clearance in ``values``, paired with each of
+    ``classes`` at the wider clearance of the two."""
     width = re.search(r"\(structure\b.*?\(rule\b.*?\(width\s+([\d.]+)\s*\)", dsn, re.DOTALL)
     blocks = []
     for name, want in sorted(values.items()):
@@ -238,28 +275,26 @@ def augment_text(dsn: str, overrides: dict[tuple[str, str], float]) -> tuple[str
             pair = _fmt(max(want, clr or default_clr))
             blocks.append(f"    (class_class (classes {name} {_quote_if_needed(other)})\n"
                           f"      (rule (clearance {pair}))\n    )\n")
-        info["classes"][name] = want
     net_open = re.search(r"\(network\b", dsn)
     close = _find_scope_close(dsn, net_open.start())
     line = dsn.rfind("\n", 0, close) + 1
-    return dsn[:line] + "".join(blocks) + dsn[line:], info
+    return dsn[:line] + "".join(blocks) + dsn[line:]
 
 
 def apply(dsn_path: Path | str, pcb: Path | str) -> dict:
     """Carry ``pcb``'s pad clearance overrides into the DSN at ``dsn_path``.
-    Rewrites the file only when a pin gets a class or a hole a wider keep-out (``holes``).
+    Rewrites the file only when a pin gets a class or a hole.
     ``SILKREIN_PAD_CLEARANCE_DSN=off`` skips it (the A/B switch)."""
     if os.environ.get("SILKREIN_PAD_CLEARANCE_DSN", "").lower() == "off":
         return {"pins": 0, "classes": {}, "skipped_not_wider": 0, "off": True}
     pcb = Path(pcb)
     # a caller with a DSN and no board file has no override to carry
-    overrides = pad_overrides(pcb.read_text(errors="replace")) if pcb.is_file() else {}
-    if not overrides:
+    board = pcb.read_text(errors="replace") if pcb.is_file() else ""
+    overrides, holes = (pad_overrides(board), hole_overrides(board)) if board else ({}, [])
+    if not overrides and not holes:
         return {"pins": 0, "classes": {}, "skipped_not_wider": 0}
     dsn_path = Path(dsn_path)
-    text, info = augment_text(dsn_path.read_text(), overrides)
-    if holes := hole_overrides(pcb.read_text(errors="replace")):
-        text, info["holes"] = widen_holes(text, holes)
-    if info["pins"] or info.get("holes", {}).get("widened"):
+    text, info = augment_text(dsn_path.read_text(), overrides, holes)
+    if info["pins"] or info.get("holes"):
         dsn_path.write_text(text)
     return info
