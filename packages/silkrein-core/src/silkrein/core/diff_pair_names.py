@@ -8,6 +8,11 @@ of ``TXP``, the ``H`` of ``CANH``). The partner of a net is the name with that m
 over and **every other character the same**, and it has to be on the board. So two pairs of
 one bus are never mixed up: ``LVDS_TX_P`` asks for ``LVDS_TX_N`` and for nothing else.
 
+A net that nobody named is called after one of its pins: ``Net-(J1-D+)``, or
+``Net-(J1-D+-PadA6)`` where the part has that pin name more than once. There the marker is
+read off the pin and never off the reference, and the pad may differ: ``Net-(J1-D+-PadA6)``
+and ``Net-(J1-D--PadA7)`` are the two legs at J1 (#1047).
+
 Some markers say "pair" by themselves (``DP`` / ``DM``). Others are used as often for
 something else: ``+`` / ``-`` ends a battery and a charge pump's capacitor as well as a
 data line, and ``_H`` / ``_L`` the gates of a half bridge. Those count only behind a word
@@ -56,6 +61,11 @@ _BALL = re.compile(r"(?:^|[^A-Za-z])IO\d*_[PN]\d", re.IGNORECASE)
 #: Markers that are as often something else.
 _UNSURE = ((re.compile(r"(?<=[A-Za-z0-9\]])(?P<m>\+)(?![A-Za-z])"), "-"),
            (re.compile(rf"(?<=[A-Za-z0-9_])(?P<m>POS){_AFTER}", re.IGNORECASE), "NEG"))
+#: KiCad's name for a net nobody named: the reference, then the pin, then the pad of a pin
+#: name that the part has more than once.
+_AUTO = re.compile(r"Net-\([^-/]+-")
+_AUTO_PAD = re.compile(rf"(?P<pin>{_AUTO.pattern}.+)-Pad(?P<row>[A-Za-z]*)\d*\)")
+
 #: One leg by itself, of either polarity. A bare ``_P`` / ``_N`` is none: ``INT_N`` is an
 #: active-low line.
 _LEG = re.compile(rf"{_WORD}(?:USB_?)?D(?:[PMN]\d*{_AFTER}|[+-](?![A-Za-z0-9]))|"
@@ -64,8 +74,11 @@ _LEG = re.compile(rf"{_WORD}(?:USB_?)?D(?:[PMN]\d*{_AFTER}|[+-](?![A-Za-z0-9]))|
 
 
 def _leaf(name: str) -> int:
-    """Where the net's own name starts: the sheet path in front of it names no leg."""
-    return name.rfind("/") + 1
+    """Where the net's own name starts: neither the sheet path in front of it nor the
+    reference in KiCad's ``Net-(J1-D+)`` names a leg."""
+    start = name.rfind("/") + 1
+    auto = _AUTO.match(name, start)
+    return auto.end() if auto else start
 
 
 def _turned(name: str, at: re.Match[str], new: str) -> str:
@@ -91,10 +104,8 @@ def _partners(name: str, pattern: re.Pattern[str], negative: str) -> Iterator[st
         yield _turned(name, m, negative)
 
 
-def find_diff_pairs(net_names: Iterable[str]) -> list[tuple[str, str]]:
-    """``[(positive, negative), …]``: the differential pairs among ``net_names``, sorted.
-
-    Both legs are in ``net_names``, and no net is in two pairs."""
+def _by_marker(net_names: Iterable[str]) -> list[tuple[str, str]]:
+    """The pairs whose names differ in the marker alone."""
     names = sorted(set(net_names))
     free = set(names)
     pairs: list[tuple[str, str]] = []
@@ -106,7 +117,35 @@ def find_diff_pairs(net_names: Iterable[str]) -> list[tuple[str, str]]:
             if partner is not None:
                 pairs.append((name, partner))
                 free -= {name, partner}
-    return sorted(pairs)
+    return pairs
+
+
+def _at_other_pads(names: Iterable[str]) -> Iterator[tuple[str, str]]:
+    """The pairs among KiCad's own names whose pads differ. Where a pin name is on several
+    nets, the legs go together by the row of the pad (``A6`` / ``A7`` of a USB-C receptacle);
+    a row with two of either leg is left alone, for which goes with which would be a guess."""
+    pins: dict[str, list[tuple[str, str]]] = {}
+    for name in names:
+        if at := _AUTO_PAD.fullmatch(name):
+            pins.setdefault(f"{at['pin']})", []).append((at["row"], name))
+    for pos, neg in _by_marker(pins):
+        if len(pins[pos]) == len(pins[neg]) == 1:
+            yield pins[pos][0][1], pins[neg][0][1]
+            continue
+        for row in {row for row, _ in pins[pos]}:
+            legs = [[n for r, n in pins[pin] if r == row] for pin in (pos, neg)]
+            if len(legs[0]) == len(legs[1]) == 1:
+                yield legs[0][0], legs[1][0]
+
+
+def find_diff_pairs(net_names: Iterable[str]) -> list[tuple[str, str]]:
+    """``[(positive, negative), …]``: the differential pairs among ``net_names``, sorted.
+
+    Both legs are in ``net_names``, and no net is in two pairs."""
+    names = set(net_names)
+    pairs = _by_marker(names)
+    left = names - {n for pair in pairs for n in pair}
+    return sorted([*pairs, *_at_other_pads(left)])
 
 
 def unsure_pairs(net_names: Iterable[str]) -> list[tuple[str, str]]:

@@ -337,10 +337,10 @@ def test_diff_pair_detection_usb(graph: NetGraph):
 
 # --- phase 12a close-out ---
 
-def test_connector_structural_diff_pair_pads_differ(graph: NetGraph):
-    """J1 (USB-C) has Net-(J1-D+-PadA6) / Net-(J1-D--PadA7) — the pad
-    numbers differ between positive and negative legs, so name-based
-    substitution can't reach the pair. The connector-structural pass must."""
+def test_diff_pair_at_a_connector_whose_pads_differ(graph: NetGraph):
+    """J1 (USB-C) has Net-(J1-D+-PadA6) / Net-(J1-D--PadA7): one pair by the pin
+    names, whatever the pads (#1047). The connector-structural pass is for nets whose
+    names say nothing (test_diff_pair_names_852)."""
     pn = graph.net_tags.get("Net-(J1-D+-PadA6)")
     nn = graph.net_tags.get("Net-(J1-D--PadA7)")
     assert pn and nn, "expected both J1 USB-C diff-pair nets to exist"
@@ -348,9 +348,7 @@ def test_connector_structural_diff_pair_pads_differ(graph: NetGraph):
     assert nn.diff_partner == "Net-(J1-D+-PadA6)"
     assert pn.signal_class == "diff_pair"
     assert nn.signal_class == "diff_pair"
-    # Sourced by the structural matcher, not name-sub.
-    assert pn.sources.get("diff_partner") == "connector_structural"
-    assert nn.sources.get("diff_partner") == "connector_structural"
+    assert pn.sources.get("diff_partner") == nn.sources.get("diff_partner") == "rule"
 
 
 def test_passive_traversal_unifies_swdio_through_series_r(graph: NetGraph):
