@@ -41,7 +41,7 @@ _OWN_KEYS = ("mpn", "value", "s2p", "slot", "q", "q_hz", "srf_hz", "tolerance")
 class Pools(NamedTuple):
     """The stocked parts, one per value: ``closest`` the tightest tolerance (wire-wound
     before multilayer and before a part known by its listed figures only), ``cheapest``
-    the lowest price."""
+    the lowest price, its minimum order paid for."""
     closest: list
     cheapest: list
     about: dict
@@ -102,8 +102,16 @@ def buyable(f_tops_hz: list, rig: mt.Rig, *, boards: int, slots: int,
 
 
 def pools_of(parts: list, f_tops_hz: list, rig: mt.Rig, boards: int, about: dict) -> Pools:
-    """The best of ``parts`` for each value, those too near their self-resonance left out."""
+    """The best of ``parts`` for each value, those too near their self-resonance left out
+    and counted. ``ConnectionError`` when that leaves none: a network without parts is
+    then no choice of anybody's (#1097)."""
     usable = mt.clear_of_resonance(parts, f_tops_hz, rig)
+    if not usable:
+        msg = f"all {len(parts)} parts in stock are too near their self-resonance for this band"
+        raise ConnectionError(msg)
+    if len(usable) < len(parts):
+        about = {**about, "left_out": {**about.get("left_out", {}),
+                                       "too near its self-resonance": len(parts) - len(usable)}}
 
     def one_a_value(rank: Callable) -> list:
         best: dict = {}
@@ -112,7 +120,8 @@ def pools_of(parts: list, f_tops_hz: list, rig: mt.Rig, boards: int, about: dict
         return sorted(best.values(), key=lambda p: (p.kind, p.value_si))
 
     def price(p: mt.Part) -> float:
-        return price_at(p.data.row, boards)
+        pieces = max(boards, p.data.row["assembly_moq"] or 0)
+        return pieces * price_at(p.data.row, pieces) / boards
 
     def less_known(p: mt.Part) -> bool:
         return p.data.row["family"] == "multilayer" or p.data.basis != "typical"

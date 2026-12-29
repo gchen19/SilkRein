@@ -1,4 +1,4 @@
-"""#1084, #1083: matching parts asked for at DigiKey. Every listing here is invented."""
+"""#1084, #1083, #1097: matching parts asked for at DigiKey. Every listing here is invented."""
 from __future__ import annotations
 
 import copy
@@ -9,7 +9,7 @@ import pytest
 from silkrein.em.openems import match_digikey as mdk
 from silkrein.em.openems import match_supply as ms
 from silkrein.em.openems import match_tuner as mt
-from silkrein.em.openems.match_compare import compare_antenna_match
+from silkrein.em.openems.match_compare import _add_offers, compare_antenna_match
 from silkrein.parts.footprints.digikey import _parse_part_listings
 
 from tests._digikey_payloads import product, response
@@ -36,23 +36,25 @@ def cap(mpn="SYNC", value="0.5 pF", *, features="High Q, Low Loss", **kw):
 class Shop:
     """DigiKey's backend: answers each question with a part of the value in it."""
 
-    def __init__(self, make=None, *, no_key=False, error=None):
+    def __init__(self, make=None, *, no_key=False, error=None, dies_at=None):
         self.make, self.no_key, self.error = make, no_key, error
+        self.dies_at = dies_at
         self.asked: list = []
         self.lock = threading.Lock()
 
     def available(self):
         return (False, "DIGIKEY_CLIENT_ID is not set") if self.no_key else (True, "ok")
 
-    def search_parts(self, keywords, *, limit, filter_request):
+    def search_parts(self, keywords, *, limit, filter_request, offset=0):
         with self.lock:
-            self.asked.append(keywords)
+            self.asked.append((keywords, offset))
         assert filter_request == {"SearchOptions": ["InStock"]} and limit <= 50
-        if self.error and self.error in keywords:
+        if (self.error and self.error in keywords) or offset == self.dies_at:
             return [], {"error": "HTTP 429"}
         label = keywords.split()[0]
         made = (self.make or self.default)(label)
-        return _parse_part_listings(response(copy.deepcopy(made))), {}
+        page = copy.deepcopy(made[offset:offset + limit])
+        return _parse_part_listings(response(page)), {"total": len(made)}
 
     @staticmethod
     def default(label):
@@ -184,12 +186,15 @@ def test_no_key_is_said_and_is_no_failure(compare):
     out = compare(Shop(no_key=True))
     assert out["ok"] and out["not_asked"] == {"digikey": "DIGIKEY_CLIENT_ID is not set"}
     assert out["buyable"]["options"] == [] and "digikey" not in out["buyable"]
+    assert out["buyable"]["error"] == "DigiKey: DIGIKEY_CLIENT_ID is not set"
 
 
 def test_a_digikey_that_fails_is_a_warning(compare):
     out = compare(Shop(error="0402"))
     assert out["ok"] and not out["buyable"]["ok"] and out["typical"]["values"]
-    assert any(w.startswith("DigiKey:") and "429" in w for w in out["warnings"])
+    assert out["buyable"]["error"].startswith("DigiKey: ") and "429" in out["buyable"]["error"]
+    assert sum("429" in w for w in out["warnings"]) == 1
+    assert "JLCPCB" not in json.dumps([out["buyable"], out["warnings"]])
 
 
 def test_a_jlcpcb_that_fails_leaves_digikeys_networks(compare, monkeypatch):
@@ -223,3 +228,104 @@ def test_stock_comes_from_the_packagings_where_there_is_no_total(total, each, st
         {**p["ProductVariations"][0], "DigiKeyProductNumber": f"Z-{i}",
          "QuantityAvailableforPackageType": n} for i, n in enumerate(each)]
     assert _parse_part_listings(response([p]))[0].quantity_available == stock
+
+
+# --- #1097 -----------------------------------------------------------------------
+
+def packed(mpn, *packs, total=None):
+    """A coil sold as ``(name, stock, minimum order, unit price)`` each."""
+    p = coil(mpn)
+    p["QuantityAvailable"] = total
+    p["ProductVariations"] = [
+        {**p["ProductVariations"][0], "DigiKeyProductNumber": f"{mpn}-{name}",
+         "PackageType": {"Id": 1, "Name": name}, "MinimumOrderQuantity": moq,
+         "QuantityAvailableforPackageType": stock,
+         "StandardPricing": [{"BreakQuantity": moq, "UnitPrice": price}]}
+        for name, stock, moq, price in packs]
+    return p
+
+
+def test_a_second_page_is_read_and_what_is_left_is_named():
+    def rows(n):
+        return [coil(f"P{i:03d}", price=1.0 - i / 1000) for i in range(n)]
+    for n, asked, best, said in ((50, [0], "P049", []), (80, [0, 50], "P079", []),
+                                 (130, [0, 50], "P099", ["1.5nH: 100 of 130 parts read"])):
+        shop = Shop(lambda _label, n=n: rows(n))
+        pools, _ = ask(shop, "1.5nH")
+        assert [offset for _q, offset in shop.asked] == asked
+        assert pools.cheapest[0].data.mpn == best and pools.about["problems"] == said
+
+
+def test_a_second_page_that_fails_keeps_the_first():
+    pools, _ = ask(Shop(lambda _label: [coil(f"P{i}") for i in range(80)], dies_at=50), "1.5nH")
+    assert pools.about["part_numbers_in_stock"] == 50
+    assert pools.about["problems"] == ["1.5nH: HTTP 429", "1.5nH: 50 of 80 parts read"]
+
+
+def low(mpn, srf="3 GHz"):
+    p = coil(mpn, drop=("Frequency - Self Resonant",))
+    p["Parameters"].append({"ParameterText": "Frequency - Self Resonant", "ValueText": srf})
+    return p
+
+
+def test_a_part_near_its_self_resonance_is_counted():
+    pools, _ = ask(Shop(lambda _label: [low("LOW"), coil("GOOD")]), "1.5nH")
+    assert [p.data.mpn for p in pools.closest] == ["GOOD"]
+    assert pools.about["left_out"] == {"too near its self-resonance": 1}
+    with pytest.raises(ConnectionError, match="self-resonance"):
+        ask(Shop(lambda _label: [low("LOW")]), "1.5nH")
+
+
+@pytest.mark.parametrize(("packs", "total", "sold_as", "stock"), [
+    ((("cut", 0, 1, 0.2), ("reel", 6000, 1000, 0.05)), None, "reel", 6000),
+    ((("cut", 0, 1, 0.2), ("reel", 6000, 1000, 0.05)), 6000, "reel", 6000),
+    ((("cut", 6000, 1, 0.2), ("reel", 6000, 1000, 0.05)), 6000, "cut", 6000),
+    ((("cut", 299, 1, 0.2), ("reel", 6000, 1000, 0.05)), 6000, "reel", 6000),
+])
+def test_number_price_and_stock_are_of_one_packaging(packs, total, sold_as, stock):
+    pools, _ = ask(Shop(lambda _label: [packed("K", *packs, total=total)]), "1.5nH")
+    row = pools.closest[0].data.row
+    assert row["source_pn"] == f"K-{sold_as}" and row["assembly_stock"] == stock
+    assert row["price_tiers"][0]["unit_price"] == {"cut": 0.2, "reel": 0.05}[sold_as]
+
+
+def test_stock_in_no_single_packaging_is_not_enough():
+    split = packed("K", ("cut", 200, 1, 0.2), ("reel", 900, 1000, 0.05), total=1100)
+    pools, _ = ask(Shop(lambda _label: [split, coil("GOOD")]), "1.5nH")
+    assert pools.about["left_out"] == {"not enough in stock": 1}
+
+
+def test_the_cheap_part_is_cheap_with_its_minimum_order():
+    reel = packed("REEL", ("reel", 9000, 5000, 0.05))
+    pools, _ = ask(Shop(lambda _label: [reel, coil("CUT", price=0.2)]), "1.5nH")
+    assert pools.cheapest[0].data.mpn == "CUT"
+
+
+def test_every_row_without_a_digikey_block_keeps_digikeys_offer(monkeypatch):
+    def supply(mpn, *, sources, limit):
+        return {"sources": {s: {"returned": 1} for s in sources},
+                "offers": [{"source": s, "mpn": mpn, "stock": 9} for s in sources]}
+    monkeypatch.setattr(ms, "resolve_supply", supply)
+    sets = [{"parts": {"s": {"mpn": "BOTH", "jlcpcb": {}}}},
+            {"parts": {"s": {"mpn": "BOTH", "digikey": {}}, "p": {"mpn": "ONE", "digikey": {}}}}]
+    _add_offers(sets, ["jlcpcb", "digikey", "mouser"], [])
+    got = [[o["source"] for o in p["offers"]] for x in sets for p in x["parts"].values()]
+    assert got == [["digikey", "mouser"], ["mouser"], ["mouser"]]
+
+
+def test_both_that_fail_are_both_named(compare, monkeypatch):
+    def down(*_a, **_kw):
+        msg = "unreachable"
+        raise ConnectionError(msg)
+    monkeypatch.setattr(ms, "buyable", down)
+    error = compare(Shop(error="0402"), suppliers=["jlcpcb", "digikey"])["buyable"]["error"]
+    assert "JLCPCB: unreachable" in error and "DigiKey: " in error and "429" in error
+
+
+def test_a_whole_value_is_asked_for_as_listings_write_it():
+    """Live, "2nH 0402" found one 2 nH part in its first 50 and "2.0nH 0402" 46."""
+    shop = Shop()
+    ask(shop, "2nH", "1.5nH", "10nH", "1pF", "0.5pF", "10pF")
+    assert {q for q, _offset in shop.asked} == {
+        "2.0nH 0402", "1.5nH 0402", "10nH 0402",
+        "1.0pF 0402 high Q", "0.5pF 0402 high Q", "10pF 0402 high Q"}

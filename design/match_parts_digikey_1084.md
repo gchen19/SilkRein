@@ -1,4 +1,4 @@
-# Matching parts from DigiKey, on solved boards (#1084, #1083)
+# Matching parts from DigiKey, on solved boards (#1084, #1083, #1097)
 
 `compare_antenna_match` (#990) was written without supplier keys. This is its first run with
 live DigiKey and Mouser answers (2026-12-29), and what came of it. Prices, stock and part data
@@ -56,7 +56,7 @@ pads, 100 boards. S11 and power are the worst in the band.
 | JLCPCB, recommended | -13.5 | 0.18 | 100 % |
 | JLCPCB, lowest part cost | -10.9 | 0.37 | 68 % |
 | DigiKey, recommended | -13.2 | 0.17 | 100 % |
-| DigiKey, lowest part cost | -11.0 | 0.29 | 54 % |
+| DigiKey, lowest part cost | -10.9 | 0.30 | 47 % |
 
 The recommended networks hold on every board drawn within the parts' tolerances; the cheapest
 ones do not.
@@ -67,6 +67,12 @@ bring that same antenna under the bar, on paper. Neither board has been built.
 
 - At most six inductor and six capacitor values are asked for: those of the best typical network
   of each part count, then of the next best within 0.5 dB, a network's all or none.
+- Two pages of 50 are read for a value, DigiKey's largest page. What is left unread is named in
+  `problems`. One value of the 24 above had more than 100 parts in stock.
+- A whole value is asked for as listings write it (#1097). Of the first 50 answers to `2nH 0402`
+  one was a 2 nH part of that size; of those to `2.0nH 0402`, 46. For 1 pF it was 5 and 44.
+- The packaging quoted is the smallest minimum order that has the stock, and "lowest part cost"
+  counts that minimum: a reel's piece price does not win an order of 100.
 - One supplier per network. JLCPCB's loading fee is not in DigiKey's cost, nor is shipping, so
   the two costs are not one scale.
 - Only the maker's part number goes to the board, not DigiKey's.

@@ -293,7 +293,8 @@ def _tradeoffs(ideal: dict, rows: list[tuple[str, dict]], bar_db: float) -> list
 def _add_offers(sets: list[dict], suppliers: list[str], warnings: list) -> dict:
     """DigiKey's and Mouser's offers beside JLCPCB's, on the parts that were chosen."""
     rows = [p for s in sets for p in s["parts"].values() if p["mpn"]]
-    listed = {p["mpn"] for p in rows if "digikey" in p}       # DigiKey has answered for these
+    # DigiKey has answered for these, unless a row of the same part does not show it.
+    listed = {p["mpn"] for p in rows} - {p["mpn"] for p in rows if "digikey" not in p}
     found, skipped, failed = ms.offers(sorted({p["mpn"] for p in rows} - listed), suppliers)
     more, skipped_too, failed_too = ms.offers(sorted(listed),
                                               [s for s in suppliers if s != "digikey"])
@@ -303,7 +304,8 @@ def _add_offers(sets: list[dict], suppliers: list[str], warnings: list) -> dict:
         p["offers"] = [{k: o.get(k) for k in ("source", "source_pn", "stock", "unit_price",
                                               "currency", "moq", "product_url", "display_only",
                                               "attribution") if o.get(k) is not None}
-                       for o in found.get(p["mpn"], [])]
+                       for o in found.get(p["mpn"], [])
+                       if not (o["source"] == "digikey" and "digikey" in p)]
     shown = any(o.get("display_only") for p in rows for o in p["offers"])
     return {**({"not_asked": skipped} if skipped else {}),
             **({"display_only": True, "attribution": next(
@@ -325,13 +327,18 @@ def _sized_board(case: mto.MatchingCase, antenna: object, pcb_path: str | None,
         return None
 
 
-def _stock_pools(case: mto.MatchingCase, suppliers: list[str], boards: int,
-                 off_size: list[str]) -> tuple:
-    """``(pools or None, why there are none)``."""
-    if "jlcpcb" not in suppliers:
-        return None, "JLCPCB, the one catalogue read by series, is not in suppliers"
+def _nobody_to_ask(suppliers: list[str], off_size: list[str]) -> str | None:
+    if not {"jlcpcb", "digikey"} & set(suppliers):
+        return "JLCPCB and DigiKey, the two that are searched for parts, are not in suppliers"
     if off_size:
-        return None, f"{off_size[0].split(':')[0]}, and the series known here are 0402"
+        return f"{off_size[0].split(':')[0]}, and the parts known here are 0402"
+    return None
+
+
+def _stock_pools(case: mto.MatchingCase, suppliers: list[str], boards: int) -> tuple:
+    """``(pools or None, what went wrong)``."""
+    if "jlcpcb" not in suppliers:
+        return None, None
     try:
         return ms.buyable(_tops(case.pb), case.pb.rig, boards=boards,
                           slots=max(len(s) for s in case.layouts)), None
@@ -339,11 +346,11 @@ def _stock_pools(case: mto.MatchingCase, suppliers: list[str], boards: int,
         return None, str(exc)
 
 
-def _digikey_pools(case: mto.MatchingCase, nets: list, suppliers: list[str], boards: int,
-                   off_size: list[str]) -> tuple:
+def _digikey_pools(case: mto.MatchingCase, nets: list, suppliers: list[str],
+                   boards: int) -> tuple:
     """``(pools or None, what went wrong, why it was not asked)``. A missing key is no
     failure: the other sets stand without it."""
-    if "digikey" not in suppliers or off_size:
+    if "digikey" not in suppliers:
         return None, None, None
     try:
         pools, not_asked = mdk.buyable(
@@ -357,25 +364,25 @@ def _digikey_pools(case: mto.MatchingCase, nets: list, suppliers: list[str], boa
 def _in_stock(case: mto.MatchingCase, nets: list, suppliers: list[str], ask: dict,
               off_size: list[str], warnings: list) -> tuple[dict, ms.Pools | None, dict]:
     """``(the buyable set, the parts to fill an own network with, {supplier not asked: why})``."""
-    boards = ask["boards"]
-    pools, why_not = _stock_pools(case, suppliers, boards, off_size)
-    market, failed, no_key = _digikey_pools(case, nets, suppliers, boards, off_size)
+    nobody = _nobody_to_ask(suppliers, off_size)
+    asked = [] if nobody else suppliers
+    pools, failed = _stock_pools(case, asked, ask["boards"])
+    market, failed_too, no_key = _digikey_pools(case, nets, asked, ask["boards"])
     buy: dict = {"ok": bool(pools or market), "options": []}
+    wrong = [f"{who}: {why}" for who, why in (("JLCPCB", failed), ("DigiKey", failed_too)) if why]
+    if buy["ok"]:
+        warnings += wrong
+    else:
+        buy["error"] = nobody or "; ".join(wrong + [f"DigiKey: {no_key}"] * bool(no_key))
+        warnings.append(f"no part in stock was looked at: {buy['error']}")
     if pools:
         buy.update(pools.about, options=_buyable(case, pools, ask, "JLCPCB"),
                    values_tried=len(pools.closest))
         warnings += [f"catalogue: {p}" for p in pools.about["problems"]]
-    elif market is None:
-        buy["error"] = why_not
-        warnings.append(f"no part in stock was looked at: {why_not}")
-    elif "jlcpcb" in suppliers:
-        warnings.append(f"JLCPCB: {why_not}")
     if market:
         buy["digikey"] = market.about
         buy["options"] += _buyable(case, market, ask, "DigiKey")
         warnings += [f"DigiKey: {p}" for p in market.about["problems"]]
-    elif failed:
-        warnings.append(f"DigiKey: {failed}")
     return buy, pools or market, {"digikey": no_key} if no_key else {}
 
 

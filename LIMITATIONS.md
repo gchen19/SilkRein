@@ -5287,7 +5287,8 @@ What that does not cover:
   catalogue answers for a whole series without a key. Any other part goes in by `own_parts`.
 - **DigiKey (#1084) is asked for at most 12 values**, those of the best typical networks, and
   not for whole series, which its terms forbid. The best network of its stock can use a value
-  that was not asked for. A capacitor counts if it is listed as high Q; its loss is GJM15's.
+  that was not asked for. At most 100 parts are read for a value; more are named in
+  `buyable.digikey.problems`. A capacitor counts if it is listed as high Q; its loss is GJM15's.
 - **An inductor known by its listed figures only** (`basis: "datasheet"`) has its Q stated at
   100-500 MHz. Against families whose curve is known, well under self-resonance, the reactance
   came out up to 15 % high (31 % for 22 nH at 2.45 GHz) and the resistance at 0.4 to 1.4 of the

@@ -23,9 +23,11 @@ from . import match_tuner as mt
 
 __all__ = ["buyable", "values_in_play"]
 
-#: Values asked for, of each kind: one request a value.
+#: Values asked for, of each kind: a request a value, and one more where the first page
+#: (DigiKey's largest) does not hold every part.
 _VALUES = 6
 _ROWS = 50
+_PAGES = 2
 _AT_ONCE = 3
 _IN_STOCK = {"SearchOptions": ["InStock"]}
 #: Over this, listed figures were seen to understate the loss of a part: at 5.5 GHz they
@@ -52,7 +54,41 @@ def values_in_play(nets: list[dict], worth_db: float) -> list[mt.Part]:
 
 
 def _question(part: mt.Part) -> str:
-    return f"{part.label} 0402" + (" high Q" if part.kind == "C" else "")
+    """The words to search for. Listings write 2 nH as ``2.0nH``; ``2nH`` finds other parts."""
+    value = re.sub(r"^(\d)(?=\D)(?!\.)", r"\1.0", part.label)
+    return f"{value} 0402" + (" high Q" if part.kind == "C" else "")
+
+
+def _ask(backend: DigiKeyBackend, part: mt.Part) -> tuple[list[dict], list[str]]:
+    """``(listings, what is missing from them)`` of one value."""
+    found: list[dict] = []
+    problems: list[str] = []
+    total = 1
+    while len(found) < min(total, _PAGES * _ROWS):
+        page, meta = backend.search_parts(_question(part), limit=_ROWS, offset=len(found),
+                                          filter_request=_IN_STOCK)
+        if meta.get("error"):
+            problems.append(f"{part.label}: {meta['error']}")
+        if not page:
+            break
+        found += [x.to_dict() for x in page]
+        total = meta.get("total") or 0
+    if found and len(found) < total:
+        problems.append(f"{part.label}: {len(found)} of {total} parts read")
+    return found, problems
+
+
+def _sold(listing: Mapping, need: int) -> dict:
+    """The listing as the packaging to order: the smallest minimum order that has the
+    stock, so that number, price and stock are of one thing (#1097)."""
+    packs = listing.get("packagings") or []
+    fits = (p for p in packs if p["price_breaks"] and (p["quantity_available"] or 0)
+            >= max(need, p["minimum_order_quantity"] or 0))
+    pack = next(fits, packs[0] if packs else None)
+    if pack is None:
+        return dict(listing)
+    return {**listing, "digikey_pn": pack["source_pn"], **{
+        k: pack[k] for k in ("price_breaks", "quantity_available", "minimum_order_quantity")}}
 
 
 def _row(listing: Mapping, family: str) -> dict:
@@ -91,6 +127,7 @@ def _refused(listing: Mapping, figures: Mapping, known: bool, wanted: mt.Part,
 
 def _part(listing: Mapping, wanted: mt.Part, need: int, top_hz: float) -> mt.Part | str:
     """The listed part, or why it is left out."""
+    listing = _sold(listing, need)
     table, kind, value = listing["parameters"], wanted.kind, wanted.value_si
     figures = listed_figures(table, listing["description"])
     known = series_row(listing["mpn"], figures) or {}
@@ -123,20 +160,16 @@ def buyable(wanted: list[mt.Part], f_tops_hz: list, rig: mt.Rig, *, boards: int,
     if not ok:
         return None, why
 
-    def ask(p: mt.Part) -> tuple[list, dict]:
-        return backend.search_parts(_question(p), limit=_ROWS, filter_request=_IN_STOCK)
-
-    answers = [ask(p) for p in wanted[:1]]                   # alone: it fetches the token
+    answers = [_ask(backend, p) for p in wanted[:1]]         # alone: it fetches the token
     with ThreadPoolExecutor(_AT_ONCE) as pool:
-        answers += pool.map(ask, wanted[1:])
+        answers += pool.map(lambda p: _ask(backend, p), wanted[1:])
     need = boards * slots
     parts: dict = {}
     left_out: dict = {}
     problems, read_at = [], []
-    for p, (listings, meta) in zip(wanted, answers, strict=True):
-        if meta.get("error"):
-            problems.append(f"{p.label}: {meta['error']}")
-        for listing in (x.to_dict() for x in listings):
+    for p, (listings, missing) in zip(wanted, answers, strict=True):
+        problems += missing
+        for listing in listings:
             read_at.append(listing.get("retrieved_at") or "")
             got = _part(listing, p, need, max(f_tops_hz))
             if isinstance(got, str):
