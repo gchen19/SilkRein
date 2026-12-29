@@ -1,7 +1,8 @@
 # Results (2026-12-28)
 
 **Placing by explicit costs gives boards that route; it does not beat a good human layout.** Eight open-source boards
-were placed with their connectors held where the author put them, three variants each.
+were placed with their connectors held where the author put them, three variants each. Those boards also tuned the
+rules, so **read the unseen boards below first**.
 
 | the 8 boards the new placer accepts | author | default placer, bare netlist | constraint floorplan |
 |---|---|---|---|
@@ -20,8 +21,8 @@ were placed with their connectors held where the author put them, three variants
   One round in four beat the best variant, which another variant might have done as well.
 - **It is repeatable.** Same input, same poses to the last digit: two boards, in separate processes with different hash seeds,
   and across four versions of the code that changed other things.
-- **Its own verdict can be trusted.** It never called a placement legal in which DRC then found a short, an overlap or a
-  clearance error (29 placements).
+- **Its own verdict held on these boards** (no short, overlap or clearance error in the 29 placements it called legal). On the
+  unseen boards it did not.
 - **The author still wins on the hard boards.** On aioc and otter_iron every variant leaves more nets open than
   the author's placement (0 and 3). One variant is not enough to judge by: aioc gave 3 open, 7 open and an illegal board.
 
@@ -32,6 +33,41 @@ On four of this project's own circuits (one placement per arm; connectors held w
   and vias than both; on rs485_node the agent has fewer of both.
 - **rp2040_min**: the default placer is ahead, 2 nets open against 4 for the floorplan and 4 for the agent.
 - **daq_node** comes out clean in no arm. The floorplan has more DRC errors after routing than the agent (19 against 8).
+
+## Unseen boards (2026-12-29)
+
+24 boards nobody had looked at, one variant each, no change to the code in between. The rule was written down first: from
+the 625 boards of KiCadRoutingTools' stress manifests, those pinned to a commit, with 15 to 80 footprints and at most 4
+layers, not in a "monster" set or PCBench and from no repository used above; one board per repository, in order of the
+sha256 of `repo/path`; the first 24 of 173 boards. None was left out.
+
+| | author | default placer, bare netlist | constraint floorplan, variant 0 |
+|---|---|---|---|
+| legal placement, of 24 | 24 | 3 | **16** |
+| no signal net open, of the 20 boards the router finishes from the author's placement | 17 | 2 | **13** |
+| the same, and no DRC error beyond the author's unrouted board | 15 | 1 | **11** |
+| median pin-to-capacitor distance (19 boards) | 3.6 mm | 16.4 mm | **2.2 mm** |
+| wire length (ratsnest) against the author, median | 1 | 1.85 | **0.99** |
+| passives in line with a neighbour (20 boards) | 52% | 30% | **0%** |
+
+- **Legality is what it loses by, not routing.** The four boards the author routes and it does not (h03, h09, h11, h17) are all
+  illegal placements. Every legal one routed fully wherever the author's did.
+- **Its own verdict was wrong on 5 of the 19 boards it called legal**, two of them with shorts. The faults are in reading a
+  saved board (`problem_from_board`), which only this experiment does:
+  - parts that share a name are read as one, so all mounting holes called `REF**` but one are unseen (h11, h13);
+  - a footprint whose drawn courtyard does not cover its pads is taken to be as small as the courtyard (h09, h15);
+  - the board's own edge clearance and `Margin` layer are not read (h03, and one error on h15).
+
+  A spec has unique names and boxes that cover the pads, and `build_project` judges the result again.
+- On h02, h14 and h17 it said itself that the placement was not legal.
+- **It hardly ever lines parts up**, and no term of its cost asks for it. The last row is KiCadRoutingTools' own survey
+  (`tests/stress/placement_survey.py`: two-pad parts sharing an x or y with another within 4 mm; median of boards).
+- The router stopped on four boards from the author's placement: three at its time limit, and h13 because a net
+  is called `-SOLAR`, which its command line takes for an option. On one of the four (h16) the router ran out of
+  memory on the floorplan. None of the four is among the 20.
+- One router, one variant, small boards. The default placer has the same handicap as above.
+
+Boards: `boards_unseen.json`; rows: `data/unseen_rows.jsonl` (`python table.py data/unseen_rows.jsonl`).
 
 ## What a user has to say
 
@@ -45,7 +81,8 @@ times (variant 1), and variant 2 was illegal both times. The contacts are clear 
   (`README.md`). Its fair comparison is the four circuits above, on a board size an agent chose.
 - **One router, not the one production uses.** KiCadRoutingTools, chosen because it is deterministic. On the boards that
   take 10 minutes or more its time limit can decide the result, and other jobs shared the machine.
-- **The boards tuned the rules.** The netlist rules in `intents.py` were corrected on these boards. None was kept back.
+- **The first eight boards tuned the rules.** The netlist rules in `intents.py` were corrected on them. The unseen boards are the
+  test of that.
 - **Decoupling distance is what the placer minimises**, so it doing well there is expected. No impedance was simulated.
 - **SI was not measured**: no pair skew, no return paths, no crosstalk.
 

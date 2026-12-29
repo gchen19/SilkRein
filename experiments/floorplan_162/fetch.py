@@ -1,4 +1,4 @@
-"""Download the boards of ``boards.json`` at their pinned commits, into ``OUT_DIR/<id>/<id>.*``.
+"""Download the boards of ``boards*.json`` at their pinned commits, into ``OUT_DIR/<id>/<id>.*``.
 
     python fetch.py OUT_DIR [ID ...]
 
@@ -46,7 +46,8 @@ def fetch(row: dict, out: Path) -> None:
 
 if __name__ == "__main__":
     wanted = sys.argv[2:]
-    for row in json.loads((Path(__file__).parent / "boards.json").read_text()):
+    lists = sorted(Path(__file__).parent.glob("boards*.json"))
+    for row in (r for path in lists for r in json.loads(path.read_text())):
         if (wanted and row["id"] not in wanted) or (
             Path(sys.argv[1]) / row["id"] / "done"
         ).exists():

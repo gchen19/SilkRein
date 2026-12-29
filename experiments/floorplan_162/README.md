@@ -5,7 +5,7 @@ route, with the bypass capacitors at their pins, and does it give the same board
 Results and what they do not show: `RESULTS.md`. The review behind it: `design/placement_review_162_2026-12-28.md`.
 
 ```
-python fetch.py corpus                               # the boards of boards.json, pinned by commit and sha256
+python fetch.py corpus                               # the boards of boards.json and boards_unseen.json, pinned
 python bench.py corpus out mjuart human floorplan:0  # one board, any number of arms; rows go to out/rows.jsonl
 ```
 
