@@ -216,6 +216,7 @@ RULES: dict[str, Rule] = {
     "export_board_layers_pdf": Rule(stop=("ok=false & stderr>0", "ok=false")),
     "estimate_process_cost_delta": Rule(wrong=("changes[].feasible=false",)),
     "estimate_pcba_cost": Rule(open=("components.missing>0", "components.short_stock>0")),
+    "compare_ceramic_antennas": Rule(open=("solves_failed>0",)),
     "compare_fab_quotes": Rule(stop=("quotes=0 & failures>0",), open=("failures>0",)),
     "list_fab_profiles": Rule(open=("refused_files>0",)),
     # checks of a design
@@ -307,6 +308,8 @@ RULES: dict[str, Rule] = {
     "openems_simulate_diff_pair": Rule(
         open=("validation.passive=false", "validation.reciprocal_lt_1dB=false")),
     "openems_synthesize_antenna": Rule(void=("stop_reason~^not solved",)),
+    "construct_antenna": Rule(void=("stop_reason~^not solved",),
+                              open=("goal=matched & met=true & met_by_shape=false",)),
     "openems_synthesize_ifa": Rule(
         stop=("board.error>0",),
         ignore=("scaling_law", "height_law",

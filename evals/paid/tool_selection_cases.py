@@ -261,6 +261,21 @@ CASES: list[dict] = [
      "prompt": "The board has BLE, a GPS L1 receiver, a 32 MHz crystal and a 2.2 MHz buck. "
                "Which harmonics land in a receive band?",
      "accept": ["check_rf_coexistence"], "confusable": ["openems_antenna_isolation"]},
+    {"id": "ant_plan_from_outline", "profile": "antenna",
+     "prompt": "My product is 40 x 90 mm with 12 mm free at one end. It needs LTE band 8 and "
+               "GPS L1. Can a trace antenna do that, or what has to change?",
+     "accept": ["plan_antenna"],
+     "confusable": ["antenna_estimate", "openems_synthesize_antenna"]},
+    {"id": "ant_own_drawing", "profile": "antenna",
+     "prompt": "Build a folded loop antenna of my own geometry for 1575 MHz in the 10 x 25 mm "
+               "corner of a board and tune its two lengths.",
+     "accept": ["construct_antenna"],
+     "confusable": ["openems_synthesize_antenna", "synthesize_dual_band_antenna"]},
+    {"id": "ant_rank_ceramics", "profile": "antenna",
+     "prompt": "Which ceramic chip antenna gives the best efficiency at 2.4 GHz on my own "
+               "28 x 40 mm ground?",
+     "accept": ["compare_ceramic_antennas"],
+     "confusable": ["find_antennas", "openems_chip_antenna_check"]},
     # --- analysis ---------------------------------------------------------
     {"id": "ana_thermal", "profile": "analysis",
      "prompt": "How hot will U1 get on /work/buck/buck.kicad_pcb dissipating 1.5 W?",

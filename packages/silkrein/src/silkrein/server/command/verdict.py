@@ -77,8 +77,8 @@ _OK_IS_VERDICT = {"check_design_records", "check_isolation_topology_tool", "chec
 #: A tool that is not here and whose result cannot be read ends as ``UNJUDGED``, so a new one
 #: fails closed. Leave out every tool that finds faults, whatever its name.
 JUDGES_NOTHING = re.compile(
-    r"^(add|annotate|apply|attach|calculate|compare|connect|delete|derive|describe|design_nfc"
-    r"|download|enclosure_to|ensure|estimate|export|extract|fetch|find|generate|import|install"
+    r"^(add|annotate|apply|attach|calculate|compare|connect|construct|delete|derive|describe"
+    r"|design_nfc|download|enclosure_to|ensure|estimate|export|extract|fetch|find|generate|import|install"
     r"|ipc|list|lookup|mirror|move|openems_(emit|export|fit|plan|simulate|synthesize)|place|plan"
     r"|price|quote|record|register|remove|rename|render|resolve|rotate|save|search|select|size"
     r"|start|stop|strip|suggest|synthesize)_"
