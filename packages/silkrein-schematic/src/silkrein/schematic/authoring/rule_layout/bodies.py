@@ -28,9 +28,11 @@ from silkrein.parts.authoring.symbol_lib import (
 )
 
 from .grid import drawn_width
+from .outside import KEY
 from .units import listed_units, unit_letters
 
-_KEPT = ("parts", "nets", "board", "_lib_symbols", "_comment")  # what the layout reads of a spec
+# what the layout reads of a spec
+_KEPT = ("parts", "nets", "board", "_lib_symbols", "_comment", KEY)
 _ONE_OF_MANY = {"resistor_array": "resistor"}  # a two-pin unit of an array is a part of its own
 _INWARD = {0: (1, 0), 90: (0, 1), 180: (-1, 0), 270: (0, -1)}  # from the tip of a pin, Y up
 _NAME_GAP = 0.6  # from the end of a pin to its name

@@ -10,7 +10,7 @@ from .sources import source_boxes
 from .symbol_texts import symbol_texts
 
 
-def _box_hit(a, b, bx, pad=0.0):
+def box_hit(a, b, bx, pad=0.0):
     return (
         max(min(a[0], b[0]), bx[0] - pad) < min(max(a[0], b[0]), bx[2] + pad) - 1e-6
         or (a[0] == b[0] and bx[0] - pad + 1e-6 < a[0] < bx[2] + pad - 1e-6)
@@ -98,7 +98,7 @@ class Scene:
         ]
         strokes = (s for _m, pts, *_ in self.d.buses for s in itertools.pairwise(pts))
         return not (
-            any(_box_hit(a, b, bx, pad) for bx, pad in solid)
+            any(box_hit(a, b, bx, pad) for bx, pad in solid)
             or any(self._meets_pin(net, a, b, s, touch, mine) for s in self.stubs)
             or any(_meets_wire(net, a, b, w, touch, mine) for w in self.d.wires)
             or any(_touch(a, b, p, q) for p, q in strokes)
@@ -173,10 +173,10 @@ class Scene:
             ):
                 return False
         for n, a, b in d.wires:
-            if n != g[0] and _box_hit(a, b, (x0 - 0.9, y0 - 0.9, x1 + 0.9, y1 + 0.9)):
+            if n != g[0] and box_hit(a, b, (x0 - 0.9, y0 - 0.9, x1 + 0.9, y1 + 0.9)):
                 return False
             if n == g[0] and any(
-                _box_hit(a, b, (bx[0] + 0.4, bx[1] + 0.4, bx[2] - 0.4, bx[3] - 0.4)) for bx in bs
+                box_hit(a, b, (bx[0] + 0.4, bx[1] + 0.4, bx[2] - 0.4, bx[3] - 0.4)) for bx in bs
             ):
                 return False
-        return all(not _box_hit(c, e, bx) for c, e, n in self.stubs for bx in bs)
+        return all(not box_hit(c, e, bx) for c, e, n in self.stubs for bx in bs)

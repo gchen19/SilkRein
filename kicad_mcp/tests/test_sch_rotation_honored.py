@@ -25,7 +25,7 @@ def _spec(rotation=None) -> dict:
     return {
         "parts": [
             {"ref": "U1", "value": "MCU", "footprint": "QFN-32",
-             "symbol": "MCU_Microchip_ATmega:ATmega328P-A",
+             "symbol": "MCU_Microchip_ATmega:ATmega328P-A", "no_connect": {"18": "AVCC"},
              "at_mm": [120, 100]},
             y1,
             {"ref": "C1", "value": "12p", "footprint": "0402",

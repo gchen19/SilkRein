@@ -7647,6 +7647,19 @@ What this does not cover:
   slivers under three tiles, components under `min_area_mm2` dropped), so it
   under-fills a sparse cell's ragged edge by up to a tile.
 
+## Which way an edge connector faces (#1045)
+
+The placer reads a connector's mating side off its footprint: the side of the drawn body
+furthest from the contacts (`pcb/mating_side.py`). It needs them more than 1 mm and 10 % of
+the body off centre. What that leaves:
+
+- **Side-entry parts with contacts along their whole length have no mating side**, some
+  3.5 mm and 6.35 mm jacks (`Jack_3.5mm_CUI_SJ-3524-SMT_Horizontal`) and many screw terminals
+  among them. They lie with the longer side along the edge, so such a jack still opens along it.
+  Give the part a `pcb_at_mm` and `pcb_rotation_deg`, or a `fixed` entry in a `placement` block.
+- **A connector with no `edge` in a column that fits the board keeps its authored rotation**
+  (SR-1899), whatever its mouth faces. Set `edge` to have it turned.
+
 ## Board outlines: arcs, rounded corners, cutouts, screw heads (#705)
 
 - **`mounting_holes[].keepout_diameter_mm` is a circle on every copper layer and both sides.**

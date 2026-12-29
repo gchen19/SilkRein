@@ -1,0 +1,151 @@
+"""#1045 — a side-entry connector on a board edge has its mouth off the board.
+
+The placer laid the longer side of the part along the edge and then only
+considered a 180 degree flip, so a part deeper than it is wide had its mouth
+ALONG the edge. The mouth directions below are read off the footprint drawings,
+not computed by the code under test, and the turn is read from the emitted board.
+"""
+from __future__ import annotations
+
+import math
+
+import pytest
+from silkrein.layout.authoring.pcb.floorplan.from_circuit import problem_from_circuit
+from silkrein.layout.authoring.pcb.floorplan.problem import edge_turns
+
+from kicad_mcp import sexpr
+from kicad_mcp.authoring import build_project
+from kicad_mcp.authoring.pcb import connector_edges
+from kicad_mcp.authoring.pcb import footprint_geom as geom
+from kicad_mcp.authoring.pcb.board_placer import place_board
+from kicad_mcp.authoring.pcb.placer_constraints import _orient_pads_outward
+from kicad_mcp.authoring.pcb.spec_parse import parse_spec
+
+_OUT = {"left": (-1, 0), "right": (1, 0), "top": (0, -1), "bottom": (0, 1)}
+_USB = "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12"
+_JST = "Connector_JST:JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal"
+_BARREL = "Connector_BarrelJack:BarrelJack_Horizontal"
+#: footprint -> (its mouth in its own frame, two of its pads)
+_MOUTH = {_USB: ((0, 1), ("A5", "A1")), _JST: ((0, 1), ("1", "2")),
+          _BARREL: ((-1, 0), ("1", "2"))}
+
+
+def _spec(fp, pads, **j1) -> dict:
+    return {
+        "board": {"layers": 2, "size_mm": [50, 40]},
+        "parts": [{"ref": "J1", "value": "J", "footprint": fp, **j1},
+                  {"ref": "R1", "value": "1k", "footprint": "0603"}],
+        "nets": [{"name": "A", "nodes": [["J1", pads[0]], ["R1", "1"]]},
+                 {"name": "B", "nodes": [["J1", pads[1]], ["R1", "2"]]}],
+    }
+
+
+def _part(fp, **j1):
+    return parse_spec({"parts": [{"ref": "J1", "value": "J", "footprint": fp, **j1}],
+                       "nets": []}).parts[0]
+
+
+def _all_turns(part, fp, edge) -> tuple[float, ...]:
+    """The turn on ``edge`` by each of the three callers: a part's own ``edge``, the
+    automatic arrangement, the placer of a ``placement`` block."""
+    block = parse_spec({"board": {"layers": 2, "size_mm": [200, 200]}, "nets": [],
+                        "parts": [{"ref": "J1", "value": "J", "footprint": fp}]})
+    return (_orient_pads_outward(part, edge),
+            connector_edges.facing_rotation(part, edge, 0.25),
+            edge_turns(problem_from_circuit(block).by_ref["J1"])[edge])
+
+
+def _turned(v, rot) -> tuple[int, int]:
+    """``v`` on the board for a footprint at ``rot``: KiCad turns counter-clockwise
+    with y down. Written out here so that the placer's own helper is not its judge."""
+    a = math.radians(rot)
+    return (round(v[0] * math.cos(a) + v[1] * math.sin(a)),
+            round(-v[0] * math.sin(a) + v[1] * math.cos(a)))
+
+
+def _emitted_rotation(pcb) -> float:
+    for fp in sexpr.loads(pcb.read_text())[1:]:
+        if not isinstance(fp, list) or sexpr.tag_of(fp) != "footprint":
+            continue
+        kids = [c for c in fp if isinstance(c, list)]
+        if any(sexpr.tag_of(c) == "property" and c[1:3] == ["Reference", "J1"] for c in kids):
+            at = next(c for c in kids if sexpr.tag_of(c) == "at")
+            return float(at[3]) if len(at) > 3 else 0.0
+    pytest.fail("no J1 on the board")
+
+
+@pytest.mark.parametrize("edge", _OUT)
+@pytest.mark.parametrize("fp", _MOUTH)
+def test_the_mouth_points_off_the_built_board(fp, edge, tmp_path):
+    mouth, pads = _MOUTH[fp]
+    res = build_project(_spec(fp, pads, edge=edge), tmp_path, project_name="b",
+                        place_board=True, schematic=False)
+    assert _turned(mouth, _emitted_rotation(tmp_path / "b.kicad_pcb")) == _OUT[edge]
+    assert res["outline_ok"] is True
+
+
+@pytest.mark.parametrize("edge", _OUT)
+@pytest.mark.parametrize("fp", _MOUTH)
+def test_the_automatic_arrangement_turns_them_the_same_way(fp, edge):
+    rot = connector_edges.facing_rotation(_part(fp), edge, 0.25)
+    assert _turned(_MOUTH[fp][0], rot) == _OUT[edge]
+
+
+def test_connectors_the_planner_seats_face_out():
+    """No ``edge`` given and one column too long for the board: the planner picks
+    the edges, and every mouth is off the board on the one it picked."""
+    spec = _spec(_USB, _MOUTH[_USB][1], role="connector")
+    spec["board"]["size_mm"] = [60, 30]
+    spec["parts"] += [
+        {"ref": "J2", "value": "J", "footprint": _JST, "role": "connector"},
+        {"ref": "J3", "value": "J", "footprint": _BARREL, "role": "connector"}]
+    placed = place_board(parse_spec(spec))
+    edges = placed.report["connector_arrangement"]["edges"]
+    assert set(edges) == {"J1", "J2", "J3"}
+    for ref, fp in (("J1", _USB), ("J2", _JST), ("J3", _BARREL)):
+        assert _turned(_MOUTH[fp][0], placed.rotations[ref]) == _OUT[edges[ref]], ref
+
+
+@pytest.mark.parametrize("edge", _OUT)
+def test_mounting_tabs_do_not_hide_the_mouth(edge):
+    """The two tabs of a two-pin JST SH balance its two contacts: the centre of
+    all four pads is the centre of the part. Its contacts are at -y."""
+    fp = "Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal"
+    for rot in _all_turns(_part(fp), fp, edge):
+        assert _turned((0, 1), rot) == _OUT[edge]
+
+
+@pytest.mark.parametrize("edge", _OUT)
+@pytest.mark.parametrize("fp", [
+    "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+    "Connector_PinHeader_2.54mm:PinHeader_1x20_P2.54mm_Vertical",
+    # pads off centre along the long side, by its staggered pins / by one tab of two
+    "TerminalBlock_WAGO:TerminalBlock_WAGO_236-309_1x09_P10.00mm_45Degree",
+    "Connector_IDC:IDC-Header_2x08-1MP_P2.54mm_Latch_Vertical",
+    # wider than deep, and the other way round with the Reference text counted
+    "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical",
+])
+def test_a_part_with_no_mouth_lies_along_its_edge(fp, edge):
+    part = _part(fp)
+    x0, y0, x1, y1 = geom._drawn_courtyard_bbox(part.footprint)
+    long_side = (1, 0) if x1 - x0 > y1 - y0 else (0, 1)
+    for rot in _all_turns(part, fp, edge):
+        along = _turned(long_side, rot)
+        assert along[0] * _OUT[edge][0] + along[1] * _OUT[edge][1] == 0
+
+
+@pytest.mark.parametrize("edge", _OUT)
+def test_a_connector_on_the_back_faces_out_too(edge):
+    """KiCad's flip negates a footprint's y, so on the back the JST's mouth is at -y."""
+    part = _part(_JST, layer="B.Cu")
+    assert _turned((0, -1), _orient_pads_outward(part, edge)) == _OUT[edge]
+
+
+def test_untangling_pins_never_turns_a_mouth_inboard():
+    """The pin-order pass may turn a symmetric header by 180 degrees, not these."""
+    for fp in _MOUTH:
+        for edge in _OUT:
+            rot = connector_edges.facing_rotation(_part(fp), edge, 0.25)
+            assert connector_edges.one_way_round(_part(fp), edge, rot, 0.25)
+    header = _part("Connector_PinHeader_2.54mm:PinHeader_1x20_P2.54mm_Vertical")
+    assert not connector_edges.one_way_round(header, "left", 0.0, 0.25)

@@ -172,6 +172,8 @@ RULES: dict[str, Rule] = {
         wrong=("lethal_visual_short.total>0", "lethal_wire_on_body.total>0",
                "lethal_other.total>0", _SPEC, "antenna.rules_ok=false"),
         open=_BUILD),
+    "compose_sheets": Rule(wrong=("erc.errors>0",),
+                           open=("erc.checked=false", "sheets[].not_rendered~.")),
     "build_pcb": Rule(open=_BOARD),
     "place_board": Rule(open=("report.pcb_pose_overridden>0",)),
     "place_to_match_datasheet": Rule(
