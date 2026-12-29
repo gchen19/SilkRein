@@ -142,7 +142,10 @@ def check_spec(spec: dict) -> dict:
       (unknown symbol, unreadable value, LED backwards, wrong pinout, an IC drawn
       as a strip), ``sheets.*`` (parts with no sheet, small or overfull sheets, a
       subsystem cut across sheets), ``poses.*`` (no ``at_mm``, stacked or
-      overlapping parts, ``rotation_deg`` without ``pcb_rotation_deg``), ``motif.*``.
+      overlapping parts, ``rotation_deg`` without ``pcb_rotation_deg``), ``motif.*``,
+      ``schematic.*`` (``sch_at_mm`` off the grid, overlapping or off the sheet; a
+      declared motif its parts cannot form). A finding that forecasts a build refusal
+      also has the refusal's ``code``.
     * ``pins_not_in_spec`` — ``{ref: [pin]}``: drawn as no-connect though the spec
       never says so. Read it. A pin left open on purpose goes in the part's
       ``no_connect: {pin: reason}``.
