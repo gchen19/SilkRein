@@ -272,7 +272,7 @@ def _ampacity(f: _Facts) -> dict:
 UNLOCK: dict[str, Callable[[_Facts], dict]] = {
     "drc": _drc,
     "bring_up": lambda _f: _call("verify", {},
-                                "bring_up.checks gives each sub-check's reason"),
+                                "bring_up.checks has each reason"),
     "fab_profile": lambda f: _again("the fab you will order from; list_fab_profiles has them all",
                                     fab_profile=f.fab_profiles),
     "orientation_marks": lambda _f: _call("audit_assembly_marks", {
@@ -313,7 +313,7 @@ UNLOCK: dict[str, Callable[[_Facts], dict]] = {
         "the smallest IC that needs a capacitor"),
     "pinmux": lambda _f: _call("check_pinmux", {
         "pin_data": {"<MCU ref>": "<pin-function file>"}},
-        "the vendor's pin data; the tool's rows name a pin left undetermined"),
+        "the vendor's pin data; its rows name each undetermined pin"),
 }
 
 _FROM_SCHEMATIC = frozenset({"erc", "bring_up", "legibility", "pinmux", "pin_voltage",

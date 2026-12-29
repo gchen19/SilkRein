@@ -181,7 +181,7 @@ def length_match(r: Review) -> dict:
                   else next((n["why"] for n in got["not_checked"] if not n.get("group")),
                             "no differential pair recognised by name"))
     if not limits:
-        return {**na(f"{len(groups)} pair(s), but no skew budget "
+        return {**na(f"{len(groups)} pair(s), no skew budget "
                      "(inputs.length_match.tolerance_ps)"),
                 "pairs": len(groups), "worst_skew_ps": (got["worst"] or {}).get("skew_ps")}
     bad = [g for g in groups if g["matched"] is False]

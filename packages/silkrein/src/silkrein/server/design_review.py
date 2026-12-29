@@ -212,7 +212,7 @@ def _partly(checks: dict[str, dict], failed: list[str]) -> dict:
         return {}
     out = {"status": PARTLY, "fully_assessed": len(checks) - len(short),
            "of": len(checks),
-           "reason": f"{len(short)} of {len(checks)} sub-checks not fully assessed: "
+           "reason": f"{len(short)} of {len(checks)} not fully assessed: "
                      + ", ".join(short)}
     if failed:
         out["failed"] = failed
