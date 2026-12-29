@@ -372,12 +372,11 @@ def place_board(
     ``decouples``, clusters follow signal flow (net ``direction`` / ``driver``), courtyards are kept
     apart with a routing channel between: set that metadata to steer it. Feeds ``autoroute``.
 
-    A spec with a ``placement`` block is placed by that and its netlist instead, whatever
-    this says: ``docs/placement_brief.md``.
+    A spec's ``placement`` block outranks all of this: ``docs/placement_brief.md``.
 
     ``placement``: ``"cascade"`` (default, always clean) or ``"global"`` (force-directed: shorter;
-    may leave one net open on a large board). ``refine=True`` shortens wirelength without closing
-    channels. ⚠ Not ``refine=True`` with ``"global"`` on a large board: it can undo the routability.
+    may leave one net open on a large board). ``refine=True`` shortens wirelength, channels kept.
+    ⚠ Not ``refine=True`` with ``"global"`` on a large board: it can undo the routability.
 
     ``<out_path stem>.constraints.json``, if present, pins parts: ``x_mm`` + ``y_mm`` (+
     ``rotation_deg``); a board ``edge`` (``left`` / ``right`` / ``top`` / ``bottom``, + ``edge_pos``
@@ -385,19 +384,18 @@ def place_board(
     exact, false = a seed; a ``region`` is always hard.
 
     Returns ``{ok, path, board_score, legality, report}``. ``legality.legal`` is the verdict:
-    * parts the placer may move: stricter than KiCad: any overlap of their
-      spacing envelope (pads + courtyard, grown 0.25 mm a side) is illegal: ``movable_overlaps``
-      ``{total, collisions, spacing_only, unjudged}``;
+    * movable parts, stricter than KiCad: any overlap of the spacing envelope (pads +
+      courtyard + 0.25 mm) is illegal: ``movable_overlaps`` ``{total, collisions, spacing_only,
+      unjudged}``;
     * locked parts: only real collisions (``locked_collisions``), or a pad off the outline
       (``locked_off_board_parts``; a courtyard over the edge stays legal). Each overlap note's
       ``kicad``: ``courtyards_overlap``, ``pads_short``, ``pads_clearance`` (closer than the
     net-class rule), ``pads_overlap`` (same lands, one net: a collision DRC does NOT report),
-    ``spacing_only`` or ``unjudged``. ``.kicad_dru`` rules are not
-      modelled. Constraints that cannot hold: ``constraint_violations``.
+    ``spacing_only`` or ``unjudged``. ``.kicad_dru`` rules: not
+      modelled. Unmet constraints: ``constraint_violations``.
 
     With ``board.size_mm`` / ``outline_polygon``: ``outline_fit`` / ``outline_ok``. Pads off the
-    board, or parts that do not fit and overlap (``placement_overlap_refs``), make ``ok`` False with
-    a ``reason``.
+    board, or parts that overlap for want of room (``placement_overlap_refs``): ``ok`` False.
     """
     from silkrein.core.constraints import constraints_path_for, load_constraints
     from silkrein.layout.authoring.pcb.board_placer import place_board as _place
