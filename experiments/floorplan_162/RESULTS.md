@@ -86,7 +86,7 @@ with the code frozen before a board of it was placed, looked at once, and joined
 | third set (49 to 72), of 24 | `46fa89d5` | 18 | **22** |
 | **fourth set (73 to 96), of 23** | `56070d53` | 14 | **22** |
 
-**The fourth row is the one to go by.** The others found faults that were then corrected. Two reviews after it corrected
+**The fourth row is the one to go by.** The others found faults that were then corrected. A review after it corrected
 places at an edge and in the gaps on boards that lie on no 0.01 mm grid; run again with those, 21 of the 23 boards come out the
 same, h84 and h86 differ, and it is 22 legal again. The boards of the first three sets, which it was corrected on, were run
 again at `56070d53`: 65 of 70 legal by the rule of each row (22 of 24, 20 of 22, 23 of 24). All it gets wrong it names itself,
