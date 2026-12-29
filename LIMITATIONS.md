@@ -3394,6 +3394,20 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
   weighed against the pull.
   With the internal pull alone, a driving or untyped second pin of the strapped chip itself on
   the net also gives `undecided`; beside a fitted pull the chip's own pins change nothing.
+
+- Exchanged bus lines (#868, `check_bus_lines`) are judged by pin against pin, never by a net
+  name. A pin named as a line meets another named pin, or an MCU pin whose functions are known
+  (`(alternate …)` lists, the RP2040 table) and that can only be the other line, on both lines.
+  An ESP32 or nRF pin says nothing: `not_assessed` unless the net name agrees with the pin.
+  TX on TX is a finding only when both pins are outputs by type, or by name with RX on RX
+  between the same two parts; against an STM32 pin it is `not_assessed` here, and `check_pinmux`
+  judges it when the nets are named. A choke or a clamp in the line ends it. RS-485 A / B is
+  judged between two parts of one type only. Pair polarity of Ethernet, PCIe and LVDS is not read.
+- LED current and diode polarity (#868, `check_part_wiring`): 30 mA and 0.05 mA are limits for an
+  indicator LED, with a forward voltage guessed from the colour word in its value. A driver
+  chip, a connector, a bipolar transistor or a node with several parts is `not_assessed`. A
+  flyback diode is judged across a part that is a relay, a coil or a motor by its library or its
+  value; a load behind a connector is not recognised, and a missing diode is not reported.
 - Mermaid emitters produce human-readable diagrams directly from the annotated graph.
 
 ### Phase 12a — Pull-up detection + diff-pair matching caveats
