@@ -86,11 +86,12 @@ def test_the_oracles_refill_carves_the_peg_holes(tmp_path: Path, monkeypatch):
     pcb = _copy_solar(tmp_path)  # the legacy, pre-SR-2851 testbed
     priv = tmp_path / "private"
     priv.mkdir()
-    monkeypatch.setattr(shim.tempfile, "mkdtemp", lambda **kw: str(priv))
-    monkeypatch.setattr(shim.shutil, "rmtree", lambda *a, **kw: None)
     monkeypatch.delenv(shim.REAL_ENV, raising=False)
-    rc = shim.main(["pcb", "drc", str(pcb), "--format", "json", "-o",
-                    str(tmp_path / "drc.json"), "--severity-all", "--refill-zones"])
+    with monkeypatch.context() as m:        # the shim's alone: run_drc makes a folder too (#1022)
+        m.setattr(shim.tempfile, "mkdtemp", lambda **kw: str(priv))
+        m.setattr(shim.shutil, "rmtree", lambda *a, **kw: None)
+        rc = shim.main(["pcb", "drc", str(pcb), "--format", "json", "-o",
+                        str(tmp_path / "drc.json"), "--severity-all", "--refill-zones"])
     assert rc in (0, 5)
     graded = priv / pcb.name
     assert npth_layers.legacy_npth_pads(graded) == []

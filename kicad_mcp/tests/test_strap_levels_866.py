@@ -157,3 +157,98 @@ def test_an_internal_pull_does_not_beat_a_part_that_drives_the_net(pintype):
 def test_a_passive_pin_beside_an_internal_pull_changes_nothing():
     row = _strap(_check("ESP32", "IO0", "J1.1 1 passive"))
     assert (row["status"], row["level"], row["set_by"]) == ("ok", "high", "internal pull")
+
+
+def _untyped(described: dict, *refs: str) -> dict:
+    """The same netlist with no pin type on ``refs`` (on every part when none is named),
+    as a graph built from a spec has it."""
+    for net in described["nets"]:
+        for node in net["nodes"]:
+            if not refs or node["ref"] in refs:
+                node["pintype"] = None
+    return described
+
+
+PULLED = [pytest.param((), {}, id="internal pull"), pytest.param((R1,), TO_3V3, id="fitted pull")]
+
+
+@pytest.mark.parametrize(("strap", "nets"), PULLED)
+@pytest.mark.parametrize("missing", [False, True], ids=["unspecified", "no type"])
+def test_a_chip_pin_of_unknown_type_leaves_the_strap_undecided(strap, nets, missing):
+    """#996: the type is unknown there, not passive."""
+    got = _board("ESP32", "IO0", *strap, "U2.4 Y unspecified", **nets)
+    rep = check_strap_conflicts(NetGraph.from_describe(_untyped(got) if missing else got))
+    row = _strap(rep)
+    assert (row["status"], row["level"]) == ("undecided", None)
+    assert "U2.4" in row["reason"] and "pin type" in row["reason"]
+    assert rep["violations"] == [] and rep["undecided_count"] == 1
+
+
+def test_the_strapped_chips_own_untyped_pin_counts_with_the_internal_pull_alone():
+    """#1030: cautious on purpose, as for its own driving pin since #986. Beside a fitted
+    pull its own pins change nothing."""
+    alone = _strap(_check("ESP32", "IO0", "U1.8 IO4 unspecified"))
+    assert (alone["status"], alone["level"]) == ("undecided", None)
+    assert "U1.8" in alone["reason"] and "pin type" in alone["reason"]
+    pulled = _strap(_check("ESP32", "IO0", R1, "U1.8 IO4 unspecified", **TO_3V3))
+    assert (pulled["status"], pulled["level"], pulled["set_by"]) == ("ok", "high", "R1 to +3V3")
+
+
+#: value, symbol, number of connected pins
+OTHER_PARTS = {"R9": ("10k", "Device:R", 2), "C1": ("100n", "Device:C", 2),
+               "SW1": ("BOOT", "Switch:SW_Push", 2), "SW2": ("BOOT", "Parts:TS-1187A", 4),
+               "J1": ("SEL", "Connector_Generic:Conn_01x02", 2), "J2": ("PROG", "Parts:HC-8P", 4),
+               "TP1": ("TP", "Connector:TestPoint", 1), "Q1": ("S8050", "Parts:S8050", 3),
+               "RN1": ("10k", "Device:R_Pack04", 4)}
+
+
+@pytest.mark.parametrize("ref", OTHER_PARTS)
+@pytest.mark.parametrize(("strap", "nets"), PULLED)
+def test_a_part_that_is_no_chip_changes_nothing_without_a_pin_type(ref, strap, nets):
+    value, lib_id, pins = OTHER_PARTS[ref]
+    got = _board("ESP32", "IO0", *strap, f"{ref}.1 1 x", **nets,
+                 MORE=[f"{ref}.{n} {n} x" for n in range(2, pins + 1)])
+    got["components"].append({"ref": ref, "value": value, "lib_id": lib_id, "description": ""})
+    row = _strap(check_strap_conflicts(NetGraph.from_describe(_untyped(got))))
+    assert (row["status"], row["level"]) == ("ok", "high")
+
+
+@pytest.mark.parametrize(("strap", "nets"), PULLED)
+@pytest.mark.parametrize(("name", "status"), [("~{CS}", "ok"), ("~{CS}_4", "ok"),
+                                              ("DO", "undecided")])
+def test_the_flash_an_rp2040_selects_does_not_drive_its_own_chip_select(strap, nets, name, status):
+    """The strap is the flash's chip select: that pin is an input, typed or not."""
+    got = _board("RP2040", "~{QSPI_SS}", *strap, f"U2.4 {name} unspecified", **nets)
+    assert _strap(check_strap_conflicts(NetGraph.from_describe(got)))["status"] == status
+
+
+@pytest.mark.parametrize("pintype", ["output", "tri_state"])
+def test_a_fitted_pull_does_not_beat_a_push_pull_output(pintype):
+    """#996: a chip's output overrides 10k as it overrides the internal pull."""
+    rep = _check("ESP32", "IO0", R1, f"U2.4 Y {pintype}", **TO_3V3)
+    row = _strap(rep)
+    assert (row["status"], row["level"]) == ("undecided", None)
+    assert "U2" in row["reason"] and "R1 to +3V3" in row["reason"]
+    assert rep["violations"] == [] and rep["undecided_count"] == 1
+
+
+@pytest.mark.parametrize("node", ["U2.4 Y open_collector",      # released, the pull holds it
+                                  "U2.4 Y open_emitter",
+                                  "U2.4 IO bidirectional",      # an input until it is set up
+                                  "U2.4 A input",
+                                  "U1.8 IO4 output",            # the strapped chip's own pin
+                                  "U1.8 IO4 unspecified"])
+def test_a_fitted_pull_holds_a_net_nobody_drives_at_reset(node):
+    row = _strap(_check("ESP32", "IO0", R1, node, **TO_3V3))
+    assert (row["status"], row["level"], row["set_by"]) == ("ok", "high", "R1 to +3V3")
+
+
+@pytest.mark.parametrize("pintype", ["output", "unspecified"])
+def test_a_pull_to_the_wrong_level_stays_a_finding_beside_another_part(pintype):
+    rep = _check("ESP32", "IO0", R1, f"U2.4 Y {pintype}", **TO_GND)
+    assert [v["kind"] for v in rep["violations"]] == ["strap_wrong_level"]
+
+
+def test_a_strap_that_boots_at_either_level_stays_ok_beside_a_driver():
+    row = _strap(_check("ESP32", "IO5", R1, "U2.4 Y output", **TO_3V3))
+    assert row["status"] == "ok"

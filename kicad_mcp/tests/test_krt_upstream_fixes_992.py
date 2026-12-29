@@ -23,6 +23,7 @@ CHECKS = (
     "check_neck_respects_rule_floor_2860.py",
     "check_no_wildcard_track_layer_770.py",
     "check_plane_neck_rule_floor_2898.py",
+    "check_rescue_layer_rule_floor_980.py",
 )
 
 

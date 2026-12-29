@@ -31,7 +31,7 @@ the single-ended pass (on rp2040_min a stop touched at 150 s was never read),
 so a run past its main pass could only be killed — and on the TFBGA-216 board
 the kill came in the multi-point taps with 56 of 64 nets routed and nothing on
 disk. SilkRein's KRT patch 03 (``krt_patches``) also polls it in the plan of all
-nets that 0.25.2 makes before its main pass, at every later phase boundary, and
+nets that 0.25.1+ makes before its main pass, at every later phase boundary, and
 inside Phase 3 / the rescue / the terminal escalation at net boundaries. With
 ``stop_after_s`` the watcher touches the file that long into
 the run, leaving the rest of ``timeout_s`` (:func:`stop_after_s` sizes it) for
