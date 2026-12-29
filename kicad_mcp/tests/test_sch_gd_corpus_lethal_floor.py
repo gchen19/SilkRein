@@ -662,7 +662,7 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # SR-2142: (8, 12) -> (8, 8), same row-start change as bq25622.
     # SR-2840: soft 8 -> 1, read through the own-pin-tip reader lens (same sheet)
     "bq25622_charger": (1, 8),
-    "bus_with_third_consumer": (0, 3),
+    "bus_with_third_consumer": (0, 2),  # #914: (0, 3) -> (0, 2), a label reads to its free side
     "common_source_amp": (0, 1),
     "compensation_network": (0, 0),
     # SR-1813: both crystal_* rows are now DORMANT — the fixtures joined
@@ -690,7 +690,7 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # VDD_3V3 on the pin names VO and VI, which a strip does not print, and a wire at VI.
     # (3, 1) was read on the combo recorded for the strips. The engine picks another one for
     # these symbols (the golden follows now): one graze more, and the captions stand apart.
-    "dual_ldo_power_tree": (3, 2),
+    "dual_ldo_power_tree": (3, 1),  # #914: (3, 2) -> (3, 1), new pick
     "ferrite_bead_pi": (0, 2),  # SR-2368: (0, 3) -> (0, 2), scored on the shipped sheet
     "flasher_astable": (0, 4),  # SR-1742: -1 cosmetic, fields drawn beside their part
     # SR-1534-SR-1536: the VCC flag's bbox text zone over C1 re-tiered to a graze.
@@ -942,7 +942,10 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # is no longer under C2.
     # SR-2840: soft 9 -> 2, read through the own-pin-tip reader lens (same sheet)
     # SR-3292: trunk pass, blind-judged 9-0-1; +SOFT is label_over_pin_text from a new per-pin label
-    "tps61235": (3, 6),  # #443: (3, 7) -> (3, 6), the strip caption repair
+    # #914: (3, 6) -> (2, 7), new pick {comb_planner, fb_divider, pin_anchor,
+    # power_glyph_avoid_pierce}. Cosmetic: R's body is off CC (-1), a wire grazes VIN (+2,
+    # reader lens). The CC wire now loops outside its frame. Not blind-judged.
+    "tps61235": (2, 7),  # #443: (3, 7) -> (3, 6), the strip caption repair
     # SR-2368: (5, 27) -> (6, 21), scored on the shipped sheet. SR-2375: (6, 21) ->
     # (7, 21): the LX2 run whose half-grid channel touches a foreign pin on one
     # rounding is refused, and the detour that replaces it costs one SOFT.
