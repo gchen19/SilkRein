@@ -14,7 +14,11 @@ import re
 
 import pytest
 from silkrein.route.autorouter import krt_net_args as na
-from silkrein.route.autorouter.fanout_prepass import generate_fanout
+from silkrein.route.autorouter.fanout_prepass import (
+    _net_id_to_name,
+    _parse_vias,
+    generate_fanout,
+)
 from silkrein.route.autorouter.routability import (
     KiCadRoutingToolsBackend,
     diagnose_routability,
@@ -133,11 +137,18 @@ def test_planes_are_poured_and_repaired_on_a_dashed_net(krt, tmp_path):
 
 
 def test_route_planes_takes_a_dashed_net_for_its_return_vias(krt, tmp_path):
-    pcb = _board(tmp_path / "in.kicad_pcb", ["-SOLAR", "SIG"])
-    res = krt.route_planes(pcb, tmp_path / "out.kicad_pcb", nets=["-SOLAR"],
-                           plane_layers=["B.Cu"], timeout_s=120,
-                           options={"add_gnd_vias": True, "gnd_via_net": "-SOLAR"})
+    via = ('\t(via (at 15 20) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu") (net 2)'
+           ' (uuid "deadbeef-0000-4000-8000-000000000002"))\n')
+    pcb = _board(tmp_path / "in.kicad_pcb", ["-SOLAR", "SIG"], via)
+    out = tmp_path / "out.kicad_pcb"
+    # KRT places a return via only on a net poured on two layers.
+    res = krt.route_planes(pcb, out, nets=["-SOLAR", "-SOLAR"], plane_layers=["F.Cu", "B.Cu"],
+                           timeout_s=120, options={"add_gnd_vias": True,
+                                                   "gnd_via_net": "-SOLAR"})
     assert res.ok, _why(res)
+    text = out.read_text()
+    vias = _parse_vias(text, _net_id_to_name(text)).values()
+    assert "-SOLAR" in {v["net"] for v in vias}      # placed beside the SIG via
 
 
 def test_repair_planes_says_why_it_cannot_take_a_dashed_net_among_others(krt, tmp_path):
