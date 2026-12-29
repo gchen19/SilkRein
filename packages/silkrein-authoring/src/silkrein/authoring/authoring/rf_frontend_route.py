@@ -134,7 +134,7 @@ def _net_field(text: str, net: str) -> str:
 
 def route_rf_chain(pcb_path: str, plan: dict, width_mm: float | None = None,
                    out_path: str | None = None, ground_vias: bool = True) -> dict:
-    """Draws the planned RF line and its ground vias on the board, locked, before autoroute.
+    """Draw the planned RF line and its ground vias on the board, locked, before autoroute.
 
     ``plan`` is the ``plan`` block ``plan_rf_frontend`` returned and ``pcb_path``
     the board ``build_project`` made from its spec. Run it before ``autoroute``,

@@ -2452,7 +2452,8 @@ We adopted the direct-emit path. Much cleaner surface.
   - Which chip a bypass capacitor serves is read from the spec (`decouples`, `purpose`), else shared out one per chip by reference order. Name it in the spec when it matters.
   - O10 is never tested (a spec does not say which parts form a module), and "met" means the test in `rules.py` passed, not that a reader likes the sheet.
 - **`isolated_pin_label` is a warning, not an error.** Single-pad nets (VIN, GND, etc.) produce this. ERC passes; the warning is correct — the reviewer should verify those external connections are intentional.
-- **Unused IC pins need `(no_connect …)` markers.** KiCad's `pin_not_connected` ERC fires as an *error* (not warning) on every pin without a wire or label. For multi-pin ICs where the spec only wires a subset of pins, the emitter now places a `(no_connect (at x y) (uuid …))` on every pin not in a net. Silences spurious errors while still letting a legitimate "forgot to wire pin 12" slip through only when the agent explicitly assigns a net node to that pin.
+- **Unused IC pins need `(no_connect …)` markers.** KiCad's `pin_not_connected` ERC fires as an *error* (not warning) on every pin without a wire or label. For multi-pin ICs where the spec only wires a subset of pins, the emitter now places a `(no_connect (at x y) (uuid …))` on every pin not in a net. The marker also hides a pin the spec FORGOT, so ERC cannot find it; since #854 `check_spec` does. `pins_not_in_spec` lists every pin marked without a word in the spec, and an open supply pin is a finding: `structure.supply_pin_unwired` (error: typed `power_in`), `structure.supply_pin_doubtful` (warning: on a connector, a thermal pad beside a wired ground, or a supply's name on a `passive` pin), `structure.pin_not_in_spec` (warning: a part of 2 pins, a connector of up to 4). A pin left open on purpose goes in the part's `"no_connect": {"12": "why"}`; that is read by the check alone, is not drawn, and is not recovered by `extract_spec`. `verify` has the same finding on any schematic (`bring_up.checks.open_supply_pins`), where the reason is not known, so a declared pin is still named there. None of this refuses a build.
+- **A PWR_FLAG hides a rail nothing feeds (#854).** The emitter flags every net with a `power_in` pin and no `power_out` pin, so ERC never reports `power_pin_not_driven`. `build_project` lists them in `pwr_flags` (`external_pin: null` = no connector, battery or test point on it). `check_spec` gives `netplan.rail_without_source` (error) when nothing on the net could be a source: a capacitor, a power or signal input, a resistor of 1 kΩ or more and a port of the chip itself are none; everything else, a part with no symbol included, is taken for one. It is `netplan.rail_source_unknown` (warning) when no connector carries a supply or ground (a block of a design), or when the chip has another supply that is fed (`VR_ANA`, `VDDCR`: the output of a regulator inside the chip, typed `power_in` by the library). So a second supply pin on a misspelt rail is only a warning. `"driven_external": true` on the net settles it.
 - **Multi-unit symbols emit one `(symbol …)` per placed unit, sharing the Reference.** A dual op-amp (LM358) splits its pins across KiCad *units*: gate A = unit 1 (pins 1,2,3), gate B = unit 2 (5,6,7), shared V± supply = unit 3 (4,8). Each placed unit is its own `(symbol …)` block carrying the SAME `(property "Reference" "U1")` + `(unit N)` + only that unit's `(pin "N" (uuid …))` entries; KiCad ties them into one component by matching Reference. The emitter is unit-aware via `PartSpec.unit` (default 1 → byte-identical for single-unit parts). Listing a pin that doesn't belong to the emitted unit yields a phantom node; conversely all units share the same lib-local origin, so a `(no_connect)` for an *unplaced* unit's pin lands ON a placed sibling pin (`no_connect_connected`) — NC only the pins of units you actually emit.
 - **Derived (`extends`) symbols must be FLATTENED into the embedded `(lib_symbols)`, not left as `(extends …)`.** LM358 is `(extends "LM2904")` with no body/pins of its own. KiCad resolves the inheritance when loading a *library*, but does NOT reliably re-resolve an `(extends …)` carried in a *sheet's* embedded lib_symbols — a placed instance then renders with no pins and nothing connects (empirically: `LM2904` placed directly connects; `LM358` via embedded extends does not, even with the parent also embedded). The catalog materialises the parent's drawing/pins under the child's name (renaming `LM2904_u_s` → `LM358_u_s`, dropping `extends`) so the block is self-contained. **Consequence:** the flattened symbol differs from KiCad's stock library entry, so ERC reports advisory `lib_symbol_mismatch` (one per instance) — harmless, the tradeoff for connectivity.
 - **One gate of a dual op-amp leaves `missing_unit` + `missing_input_pin` warnings.** Placing only gate A + the supply unit (not gate B) is legal but ERC flags the unplaced/unused gate. Clear them by also placing gate B with its inputs tied off (a voltage-follower termination) — out of scope for the V± supply fix.
@@ -3310,9 +3311,18 @@ written. Known limits:
   library, and SOT-23 and 16/20/24/28/40-pin QFN, on which the two public
   tables differ by 90 or 180 degrees. The offset belongs to a package name;
   JLCPCB's zero belongs to a part number, so check the placement preview.
-  X / Y are the footprint's anchor, which for many connectors is not the
-  centre JLCPCB expects. Bottom angles are `180 - KiCad's angle + offset`, as
+  Bottom angles are `180 - KiCad's angle + offset`, as
   three public exporters do it; JLCPCB's help pages say nothing about the bottom.
+- **Placement file for JLCPCB: `Mid X` / `Mid Y` follow one rule (#870).** JLCPCB
+  asks for "the component centroid" and does not say how to find it. A footprint
+  without the `smd` attribute is written at the middle of the box round all its
+  pads (KiCad's origin there is pin 1); one with it keeps KiCad's origin. That is
+  what Fabrication-Toolkit, the exporter JLCPCB's KiCad guide recommends, does.
+  `pos_reports` lists the parts moved (`moved_to_middle`) and the SMD parts whose
+  pads are not centred on their origin (`kept_at_origin`: FFC and USB connectors,
+  RF modules), over 0.1 mm. The middle of the pads is not always the middle of the
+  body (right-angle connectors, TO-220), and nothing was compared with JLCPCB's
+  preview. `pick_and_place.csv` keeps KiCad's origins.
 - **The reference check reads a second, SVG plot** (`<desc>` texts) of the
   same annotated board, not the PDF, and that plot includes value texts
   (`kicad-cli pcb export svg` has no `--exclude-value`): a VALUE spelled like a
@@ -3465,6 +3475,23 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
   estimated from the board).
 - **The 20 mA Fast-mode Plus sink current** comes from device datasheets, not from
   the specification text; the module's docstring says so.
+
+The same result's `usb_c_cc`, `crystal_load` and `i2c_addresses` (#876), also rows of
+`verify`'s `bring_up` and so of `design_review`:
+
+- **`usb_c_cc` cannot tell what the board means to be.** A correct host pull-up passes
+  on a board that should have been a device. A CC pin with a controller, an MCU pin or a
+  transistor on it is `not_assessed`. A sheet opened without its project, whose CC nets
+  end in a label, reads as having no resistor. The resistor values are those of the USB
+  Type-C specification as ST's AN5225 quotes them; the specification itself was not read.
+- **`crystal_load` passes nothing without the crystal's CL** (`crystals`, or a `CL` field
+  on the symbol); until then only an impossible value, a missing side, or no capacitors
+  beside an STM32 that has none inside is a finding. The 100 pF limit is the check's own.
+  With CL but no stray capacitance, 0 to 10 pF of stray is allowed for.
+- **`i2c_addresses` knows the parts of the small built-in address table**; any other
+  needs `i2c_addresses={"U3": 0x29}`, which `verify` and `design_review` do not take. A
+  strap on a resistor or a GPIO is not decided. Two parts on either side of a level
+  shifter are on two nets, so a clash between them is not seen and not reported.
 
 ---
 

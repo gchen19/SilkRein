@@ -27,8 +27,8 @@ def _project(project_path: str) -> dr.Project:
 
 @mcp.tool()
 def check_design_records(project_path: str) -> dict:
-    """Do this project's records agree, and do its last results still hold? Read-only;
-    runs no ERC or DRC.
+    """Check that a project's records agree, and that its last results still hold. Read-only; runs
+    no ERC or DRC.
 
     ``<project>.kicad_mcp.records/index/`` holds one entry per record: the spec,
     constraints, requirements trace, schematic, project and custom rules, fab profile,
