@@ -41,6 +41,7 @@ from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.recipes import library_recipe
 from kicad_mcp.authoring.recipes.compiler import compile_recipes
 from kicad_mcp.footprints.parse import parse_kicad_mod
+from tests._tps56a37_assets import register_turned_land
 from tests.conftest import seeded_footprints
 
 _FIX = Path(__file__).parent / "datasets" / "hand_authored_references"
@@ -50,6 +51,7 @@ _NAME = "tps56a37"
 @pytest.fixture(scope="module", autouse=True)
 def _catalog_teardown():
     with seeded_footprints("VQFN-HR-10_TPS56A37"):
+        register_turned_land()  # the board where a rotation wins; see its docstring
         yield
 
 
@@ -172,6 +174,26 @@ def test_trial_takes_only_a_conjunctively_better_rotation(circ_cons):
     rep = got.report.get("loop_orient_trial")
     assert rep and rep["taken"], rep
     assert rep["placements"] == 1 + 3 * len(_loop_caps(circ_cons, base))
+
+
+def test_the_land_as_ti_draws_it_needs_no_rotation(circ_cons):
+    """On the committed land (the board layout page's view) the recipe's side hints
+    already face the right edges: the seed's hot loop is a third of the turned land's or
+    less, and the trial, with candidates to try, takes nothing."""
+    turned_area, _, _ = _metrics(circ_cons, _place(circ_cons, loop_orient_force={}))
+    with seeded_footprints("VQFN-HR-10_TPS56A37"):
+        pcb_writer.FOOTPRINT_CATALOG.pop("VQFN-HR-10_TPS56A37", None)
+        _register(_NAME)
+        circuit = parse_spec(json.loads((_FIX / _NAME / "spec.json").read_text()))
+        compiled = compile_recipes(circuit, [library_recipe(_NAME)])
+        plans = [p for p in (build_intent_plan(b, circuit) for b in compiled.bound)
+                 if not p.is_empty()]
+        drawn = (circuit, compiled.constraints, plans)
+        base = _place(drawn, loop_orient_force={})
+        got = _place(drawn, loop_orient_trial=True)
+        assert _loop_caps(drawn, base)
+        assert _metrics(drawn, base)[0] < turned_area / 3
+    assert (got.positions, got.rotations) == (base.positions, base.rotations)
 
 
 def test_trial_reports_what_it_did(circ_cons):

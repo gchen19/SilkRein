@@ -24,6 +24,7 @@ from silkrein.authoring.authoring.wiring_checks import WIRING_RULES
 from silkrein.schematic.authoring.part_identity import RULES as SYMBOL_RULES
 
 from tests._spec_faults_854 import FAULTS
+from tests._tps56a37_assets import tps56a37_symbol  # noqa: F401  (autouse)
 from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 HERE = Path(__file__).parent

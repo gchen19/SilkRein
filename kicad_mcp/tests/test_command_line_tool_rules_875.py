@@ -300,6 +300,20 @@ def test_a_warning_is_on_the_verdict_line():
     assert "er+ FAILED" in why
 
 
+def test_a_numeric_warning_count_does_not_crash_judge():
+    """``check_placement`` returns ``warnings`` as a count, not a list (#1012)."""
+    word, why, code = judge("check_placement", {
+        "ok": T, "legal": T, "errors": 0, "warnings": 2, "counts": {}})
+    assert (word, code) == ("CLEAN", 0)
+    assert "2 warnings" in why
+    assert judge("check_placement", {
+        "ok": T, "legal": T, "errors": 0, "warnings": 0, "counts": {}})[2] == 0
+    gap_word, gap_why, gap_code = judge("delete_tracks", {
+        "ok": T, "warnings": ["verify skipped: no kicad-cli"]})
+    assert (gap_word, gap_code) == ("INCOMPLETE", 3)
+    assert "verify skipped: no kicad-cli" in gap_why
+
+
 def _paths():
     for tool, rule in RULES.items():
         for conditions in (rule.wrong, rule.open, rule.stop, rule.void, rule.good, rule.note,

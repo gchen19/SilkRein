@@ -16,6 +16,9 @@ the server with `KICAD_MCP_TOOL_PROFILE=antenna` for these and the board tools.
 | you have | call, in order | what you still do yourself |
 |---|---|---|
 | **a u.FL or cabled antenna** (or any antenna you can measure) | `find_match_network` (does the board have pi slots) → measure a `.s1p` at the antenna-side pad, slots bypassed → `tune_antenna_match(antenna="ant.s1p", bands_hz=…, pcb_path=…, antenna_ref=…)` → `compare_antenna_match` on the same arguments: which parts are in stock, their price, what they lose against ideal, and your own part (§2c) → `apply_antenna_match(pcb_path, <the choice's assignments>, antenna_ref=…)` → `ensure_project_file` on the new board → fit, measure again, re-tune with `installed="board"` | the VNA measurement, in the real housing |
+| **only the product's limits: a board outline, the bands, the strip left for an antenna** | `plan_antenna` (at once, no solver) → its `options`, each with the call that builds or solves it (§2d) | choosing what may change when nothing fits, and solving it at each size |
+| **a structure or a board shape no synthesizer has** | `construct_antenna(starter=…, max_solves=0)` → redraw its `drawing` → `construct_antenna(drawing=…)` → `render_pcb` and look → the `next` gate call (§2d) | the drawing; the first article on a VNA |
+| **the choice between ceramic antennas** | `compare_ceramic_antennas` on your ground (§2e) → `openems_emit_chip_antenna_board` | the match values, from a VNA sweep |
 | **a trace antenna** | `antenna_estimate` on a draft → `openems_synthesize_ifa` → `openems_antenna_gate` (§2). Monopole, slot: `openems_synthesize_antenna` | the first article on a VNA |
 | **one trace antenna for 2.4 and 5 GHz** | `synthesize_dual_band_antenna(out_pcb, board_mm=[30, 50])` → `render_pcb` and look → the `next` call it returns: `openems_antenna_gate` on both bands (§2b) | the first article on a VNA, in its housing |
 | **a flex antenna** | `openems_synthesize_antenna(structure="dipole", substrate="flex", environment=[the wall it sticks to])` → `export_fab_package` with the `flex_2layer` profile | bend, adhesive and cable routing; order long and trim |
@@ -51,7 +54,7 @@ Rules that hold for all of them:
 |---|---|---|---|
 | a trace antenna at one band, 700 MHz – 6 GHz, on a 2-layer board | `openems_synthesize_ifa`: a straight **inverted-F** arm, or a **meandered** one (`meander_limbs` + `meander_amplitude_mm`), tuned against the solver, matched by the feed tap (`tune_tap=True`) | patch, wideband (a dipole, monopole or slot is `openems_synthesize_antenna`, §0), a second band: a plain IFA reads about -1 dB at 5 GHz | the row below for 2.4 + 5 GHz |
 | one trace antenna for 2.4 + 5 GHz Wi-Fi, on a rigid 2-layer board | `synthesize_dual_band_antenna` (#924, §2b): an inverted-F with a grounded side-arm beside its feed, both bands tuned together | -10 dB across 5.15-5.85 GHz (its bar there is -6 dB), Wi-Fi 6E, a folded arm | two antennas, or a dual-band chip (`find_antennas(frequency_mhz=5500)` lists pulse-w3006 and molex-146153-0050) |
-| LTE low band (698–960 MHz) on a product-sized board | — | a quarter wave at 700 MHz needs ~80 mm of edge and the fold that fits 50 × 100 mm reads R ≈ 4 Ω at resonance (SR-2200, deferred) | a chip: `find_antennas(frequency_mhz=700)` lists what the catalog has |
+| LTE low band (698–960 MHz) on a product-sized board | `plan_antenna` says whether so wide a band is in reach; `construct_antenna(starter="element", goal="matched")` drives the ground behind matching parts (§2d) | the whole band at -10 dB from one fixed match; a quarter wave at 700 MHz needs ~80 mm of edge and the fold that fits 50 × 100 mm reads R ≈ 4 Ω at resonance (SR-2200, deferred) | a chip: `find_antennas(frequency_mhz=700)` lists what the catalog has |
 | 1.7–2.2 GHz cellular mid-band | an IFA **behind the synthesizer's L match** (`emit_match=True`, SR-2415): brief C round 6 (SR-2683) passed the gate at **100 % of 460 MHz at −6 dB**, worst −7.35 dB, behind 1.8 nH series + 1.1 pF shunt — 2.0 mm trace, `tune_height=True` with `height_max_mm=14` (arm 11 → 12.38 mm). n = 1: round 5's draw stopped at 10 mm and 96.37 % (refused) | the whole band **bare** at one bar (that board's bare port: 89.1 %, worst −4.62 dB; the review's bare IFA: 262 of 460 MHz) | a chip: `find_antennas(frequency_mhz=1940)` |
 | a chip / ceramic antenna on your board | `find_antennas` (identification), `openems_emit_chip_antenna_board` (a board with the part in its EVB arrangement: keepout, feed and the catalog's own tee matching values, #352; a part whose catalog network is not a tee is refused with `matching=True`), `openems_chip_antenna_check` (static rules + a **comparative** solve against the vendor EVB, SR-2223; the catalog's EVB matching network is applied as ideal lumped elements at the port, `matching="catalog"`, SR-2251 — the result's `matching` block says what, `matching.tuned` the L-section that WOULD match this board's element) | absolute numbers for a ceramic; the return-loss claim is graded behind the vendor's EVB values, which the vendor says differ on a client's board | the vendor's EVB + a VNA sweep for the final matching values |
 | a module with its antenna | `find_wireless_module`, `suggest_dev_kit` | RF on the module | the module's own placement rules |
@@ -360,6 +363,65 @@ that means at the parts counter. Show its `comparison` table and let the owner c
 
 What it cannot know is in `LIMITATIONS.md` (`compare_antenna_match`); measured cases in
 `design/compare_antenna_match_990.md` and `design/match_parts_digikey_1084.md`.
+
+## 2d. From limits to an antenna of your own drawing (#1085)
+
+**`plan_antenna(board_mm=[30, 50], bands=[{"band_hz": [2.4e9, 2.4835e9], "s11_max_db": -10}],
+antenna_depth_mm=8)`** answers first, at once. It holds each band against the average of 29
+inverted-Fs tuned on boards of many sizes. Read, per band:
+
+- `asked_pct` and `holds_pct`: the band's width, and what an inverted-F holds on the average solved
+  board, alone and behind three ideal parts. `shape_alone` and `shape_and_parts` make the call:
+  "fits", "too close to call" or "does not fit". A bar stricter than -10 dB is never "fits": no
+  board was solved for one, and `holds_at_db` says which bar the figure is for.
+- `holds_pct` is the same for every outline. The solved boards did not show the band following the
+  size of the ground or the strip surely enough to use; behind parts a deeper strip and a wider board did tend to hold more. To choose between two outlines, solve both
+  with `construct_antenna`.
+- `options` and `ruled_out`: every candidate with its call, or with the reason against it.
+
+**`construct_antenna`** builds what you draw. The drawing is data: named lengths, copper as
+rectangles, paths and polygons whose corners are arithmetic over those names, one port, one
+keepout.
+
+1. Start from a `starter` ("ifa", "loop", "inverted_l", "element") with `max_solves=0`: a board
+   in under a second and its `drawing`.
+2. Change the `drawing`: add an arm, move the feed, use both layers. A drawing that cannot be built
+   (a slot under 0.2 mm longer than 0.7, or copper under 0.1 mm longer than 0.35, in what the
+   pieces make together; the board's edge, a via on nothing, copper out of the keepout) is refused
+   with the items and the place.
+3. Give the lengths that may move a `min` and a `max`, the one that sets the frequency first,
+   and call with `drawing=`. Each solve is EMerge on the very file it writes.
+4. Read `sensitivities` before you redraw: per millimetre of each length, the move of the
+   resonance in percent and of R and X in ohm. They are read off the solves near the best one:
+   good for which way and roughly how much, and null where the resonance lay beyond the sweep or
+   belongs to another band. `matched` says what a pi of real 0402 parts would make of the shape as
+   it is; when it holds the bar and the shape does not, stop tuning.
+5. `goal="matched"` for a shape that is not meant to match by itself ("element", "inverted_l").
+   `met` and `if_shifted` then speak of the board with those parts on it, `met_by_shape` of the
+   copper alone: draw the parts' pads before the gate.
+6. `next` holds the gate call. Only that clears a board.
+
+`q` is null where the arm and the ground resonate together: the impedance then hardly turns over
+the band and no single Q describes it. Measured runs: `design/antenna_construction_1085_2026-12-29.md`.
+
+## 2e. Which ceramic, on this board (#1086)
+
+**`compare_ceramic_antennas(board_mm=[30, 50], band_hz=[2.4e9, 2.4835e9], antenna_depth_mm=8)`**.
+A datasheet's efficiency holds on the vendor's board only: the same part is published at 44 %
+on a 120 mm ground and 18 % on a 60 mm one. Each part is solved on your ground, about a minute
+each; `expected_efficiency_pct` is what the model says, with half of what it missed on the
+vendor's own board taken off, and `range_pct` spans the doubt.
+
+- `max_solves=0` lists what covers the band and fits the strip, at once.
+- `close_to_best` marks parts the method cannot tell apart: choose among them by size, stock
+  and price. On a 30 x 42 mm ground at 2.4 GHz, a third of a
+  wavelength, that was all six that were solved.
+- `ground_lengths_mm=[30, 80]` adds a sweep of the surest part. Longer is not always better: at
+  2.4 GHz on a 30 mm wide board 20, 42 and 72 mm of ground gave 83, 92 and 81 %.
+- How far to trust it: against 16 published efficiencies the model is 1.1 dB rms off and reads
+  the two small 868/915 MHz boards 2 to 3 dB low (`design/ceramic_antenna_element_1086_2026-12-29.md`).
+  It gives no matching values, and `s11_worst_db` is a guide, not a return loss.
+- `openems_chip_antenna_check` still owns the static rules: clearance, corner, matching slots.
 
 ## 3. Reading the result
 

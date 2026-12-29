@@ -30,9 +30,16 @@ from ..sch.emit import (
 from ..sch.multi_unit_instances import real_ref_of
 from ..sch.power_symbols import emit_power_symbol, power_symbol_for
 from ..sch.uuids import deterministic_uuid
+from .flag_own_place import (
+    callout_boxes,
+    place_flag,
+    place_named_flag,
+    ridden_glyph,
+    shares_a_label,
+)
 from .glyph_reface import repair_glyph_drawn_into_own_body
 from .ir import Geometry
-from .pwr_flag_unstack import _on_segment, place_coincident_flag
+from .pwr_flag_unstack import _on_segment
 from .serialize_annotations import (
     _annotation_overrides,
     _repair_ship_annotation_overlaps,
@@ -265,6 +272,8 @@ class _SerializePass:
         self._relocated: list = []      # SR-2179: keep-outs of flags moved along a net
         self._pin_tips = None
         self._field_boxes = None
+        self._numbers_hidden = None
+        self._callouts: list = []       # #915: every title and note, drawn or withheld
 
     def _part_field_boxes(self):
         """Boxes of every visible part field (Reference, Value, ...) as already
@@ -283,6 +292,13 @@ class _SerializePass:
             except Exception:
                 self._field_boxes = []
         return self._field_boxes
+
+    def _hidden_numbers(self):
+        """The symbols of the sheet whose pin numbers are not drawn, read once."""
+        if self._numbers_hidden is None:
+            from .rail_value_slot import numbers_hidden_libs
+            self._numbers_hidden = numbers_hidden_libs(self.lines)
+        return self._numbers_hidden
 
     def _needs_junction(self, net, p):
         """A SR-2179 stub starting at ``p`` makes a junction there: it lands on a
@@ -319,7 +335,7 @@ class _SerializePass:
     def _net_points(self, net):
         return [p for seg in self._net_segments(net) for p in seg]
 
-    def _node_points(self, ps, sym):
+    def _node_points(self, ps, sym, labels=()):
         """The points of ``ps.net``'s written wiring that are electrically the
         node of its glyph at ``sym`` — where a SR-2179 relocated flag may go.
 
@@ -327,9 +343,10 @@ class _SerializePass:
         U1 VOUT's wiring plus a separate glyph island, and a flag moved onto the
         VOUT island left the glyph undriven and shorted two power_out pins
         (SR-2216). Kept: the wire components touching the anchor or another real
-        rail glyph of the net (same-Value power symbols are one global net)."""
+        rail glyph of the net (same-Value power symbols are one global net), or one of
+        ``labels``, the anchors of the net's labels."""
         segs = self._net_segments(ps.net)
-        seeds = [sym]
+        seeds = [sym, *labels]
         for q in self.geometry.power_symbols:
             if q is ps or q.net != ps.net:
                 continue
@@ -493,6 +510,7 @@ class _SerializePass:
                     rect, text = emit_subsystem_box(
                         name, bbox, seed=name, text=self.subsystem_titles.get(name))
                     lines.append(rect)
+                    self._callouts.append(text)
                     if name not in untitled:
                         lines.append(text)
             except Exception:
@@ -562,9 +580,11 @@ class _SerializePass:
         # never moves the circuit; it only yields to it. A callout is cosmetic, so a
         # failure in the collision walk must never block emission of the sheet.
         with _suppress(Exception):
-            lines.extend(_spec_annotation_lines(
+            notes = _spec_annotation_lines(
                 annotations, parts, catalog, paper,
-                geometry=geometry, title_bboxes=title_bboxes))
+                geometry=geometry, title_bboxes=title_bboxes)
+            lines.extend(notes)
+            self._callouts.extend(notes)
         self.ann_overrides = ann_overrides
 
     def emit_parts(self):
@@ -659,6 +679,8 @@ class _SerializePass:
             rot = repair_glyph_drawn_into_own_body(
                 lib, ps, sym, rot, parts, catalog, geometry,
                 turn_off_pin=self.turn_flags_off_own_pin)
+            if explicit == "power:PWR_FLAG":
+                sym, rot = self._flag_off_label(ps, sym, rot)
             self._emit_rail(rails, i, ps, lib, sym, rot, fallback_flag)
             for j in range(len(ps.stub) - 1):
                 lines.append(emit_wire_segment(_snap(ps.stub[j]), _snap(ps.stub[j + 1]),
@@ -675,7 +697,10 @@ class _SerializePass:
                 # node (the stub joins the power-symbol node ≥3-way, which KiCad won't
                 # auto-connect). Fall back to coincident when nothing cleared, so a
                 # dense board is never regressed.
-                if ps.flag_at is not None:
+                # A flag handed to another glyph of the net rides that glyph's anchor.
+                carrier, drawn = (ridden_glyph(ps, geometry) if self.turn_stacked_flags
+                                  else (None, geometry))
+                if ps.flag_at is not None and carrier is None:
                     flag_pos = _snap(ps.flag_at)
                     stub = [_snap(p) for p in ps.flag_stub] or [sym, flag_pos]
                     # Body-up (rot 0) unless the stub's final leg descends INTO the
@@ -692,25 +717,50 @@ class _SerializePass:
                     lines.append(emit_junction(
                         stub[0], deterministic_uuid(f"flagjunc/{ps.net}")))
                 else:
-                    # SR-2167: turned off the glyph when rot 0 would overprint it;
-                    # SR-2179: moved along its net when every side is taken (ship
-                    # frame only — see serialize()'s ``turn_stacked_flags``).
+                    # #915: on its own piece of the net where there is room, else on
+                    # the glyph's anchor, turned or moved (SR-2167, SR-2179). Ship
+                    # frame only — see serialize()'s ``turn_stacked_flags``.
                     flag_pos, flag_rot, reloc_stub = sym, 0, []
                     if self.turn_stacked_flags:
-                        flag_pos, flag_rot, reloc_stub = place_coincident_flag(
-                            ps, lib, sym, rot, parts, catalog, geometry,
-                            points=self._node_points(ps, sym), taken=self._relocated,
-                            fields=self._part_field_boxes)
-                    if reloc_stub:
-                        start = reloc_stub[0]
-                        lines.append(emit_wire_segment(
-                            start, reloc_stub[1],
-                            deterministic_uuid(f"flagreloc/{ps.net}")))
-                        if self._needs_junction(ps.net, start):
-                            lines.append(emit_junction(
-                                start, deterministic_uuid(f"flagrelocjunc/{ps.net}")))
+                        flag_pos, flag_rot, reloc_stub = self._place_flag(
+                            carrier or ps, lib, rot if carrier is None
+                            else int(carrier.rotation or 0), drawn)
+                    self._emit_flag_stub(ps.net, reloc_stub)
                     self._emit_flag(flags, ps, flag_pos, flag_rot)
         self._reslot_rail_values(rails, flags)
+
+    def _emit_flag_stub(self, net, stub):
+        """The wire a moved flag brings along (``[start, flag point]`` or empty)."""
+        if not stub:
+            return
+        self.lines.append(emit_wire_segment(
+            stub[0], stub[1], deterministic_uuid(f"flagreloc/{net}")))
+        if self._needs_junction(net, stub[0]):
+            self.lines.append(emit_junction(
+                stub[0], deterministic_uuid(f"flagrelocjunc/{net}")))
+
+    def _place_flag(self, ps, lib, rot, geometry):
+        """``(anchor, rotation, stub)`` of the driver flag that shares ``ps``'s glyph."""
+        sym = _snap(ps.sym_at if ps.sym_at is not None else ps.at)
+        return place_flag(
+            ps, getattr(ps, "lib", None) or lib, sym, rot, self.parts, self.catalog, geometry,
+            points=self._node_points(ps, sym), moved=self._relocated,
+            fields=self._part_field_boxes, hidden_numbers=self._hidden_numbers(),
+            callouts=callout_boxes(self._callouts))
+
+    def _flag_off_label(self, ps, sym, rot):
+        """#915: ``(anchor, rotation)`` for a flag that is its net's only symbol, off the
+        label that names the net (ship frame only)."""
+        if not self.turn_stacked_flags or not shares_a_label(ps, sym, self.geometry):
+            return sym, rot
+        seeds = [_snap(q.at) for q in self.geometry.labels if q.net == ps.net]
+        sym, rot, stub = place_named_flag(
+            ps, sym, rot, self.parts, self.catalog, self.geometry,
+            points=self._node_points(ps, sym, seeds), moved=self._relocated,
+            fields=self._part_field_boxes, hidden_numbers=self._hidden_numbers(),
+            callouts=callout_boxes(self._callouts))
+        self._emit_flag_stub(ps.net, stub)
+        return sym, rot
 
     def _emit_rail(self, rails, i, ps, lib, sym, rot, fallback_flag):
         """Write ``ps``'s glyph and remember where, for :meth:`_reslot_rail_values`."""
@@ -1021,11 +1071,10 @@ def serialize(
     declarations.
 
     ``turn_stacked_flags`` (default OFF, SR-2167): a driver PWR_FLAG that falls back to
-    its rail glyph's anchor is drawn at rot 0, which overprints an UP arrow / an
-    up-turned GND; turn it to a clear side instead
-    (``pwr_flag_unstack.coincident_flag_rotation``), and when every side is taken
-    move it along its net to the nearest clear wire end / corner (SR-2179,
-    ``pwr_flag_unstack.place_coincident_flag``). Ship-frame-only, like
+    the anchor of its rail glyph, or of the label that names its net, is given a place of
+    its own on the net (#915, ``flag_own_place``). Where there is no room it stays on the
+    anchor, turned to a side clear of the glyph, or is moved farther along its net
+    (SR-2179, ``pwr_flag_unstack.place_coincident_flag``). Ship-frame-only, like
     ``collapse_point_wires``: it changes the flag's footprint, and turning it in the
     candidate and selection frames was measured to re-rank them (the in-memory
     frames run ink-blind, and the stacked flag's box was what priced a glyph on a

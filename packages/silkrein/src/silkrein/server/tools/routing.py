@@ -487,7 +487,7 @@ def route_planes(
     Leave these out: ``rip_blocker_nets`` is refused with a ``reason`` (KRT
     takes no names of nets to rip); ``max_rip_nets``, ``reroute_ripped_nets``,
     ``power_nets`` and ``power_net_widths`` change nothing, as the pour rips
-    nothing and lays no tracks.
+    nothing and lays no tracks (``options_not_used`` names each one you set).
 
     The input board is never modified: output lands at ``out_pcb`` (default
     sibling ``<stem>.planes.kicad_pcb``) with both rule sidecars, and

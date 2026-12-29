@@ -220,8 +220,10 @@ def test_a_run_of_one_net_is_left_as_placed(monkeypatch):
 
 #: (mirror, rotation, label_outward_justify) and main's LETHAL count on that pose
 #: with the fallback held off, production lens (measured at 820e81f3).
-_POSES_2015 = [(None, 0, False, 0), ("y", 0, False, 0), ("x", 0, False, 2),
-               ("y", 180, False, 2), (None, 0, True, 1), ("y", 0, True, 1),
+# Two poses read 2 here until #915 (two power glyphs on each other, twice). With
+# #915's PWR_FLAG placement they read 0 without the fallback too; why was not traced.
+_POSES_2015 = [(None, 0, False, 0), ("y", 0, False, 0), ("x", 0, False, 0),
+               ("y", 180, False, 0), (None, 0, True, 1), ("y", 0, True, 1),
                ("x", 180, True, 1)]
 
 
@@ -232,7 +234,7 @@ def test_the_2015_headers_ship_clean(tmp_path, monkeypatch, mirror, rotation, lo
     """J3 (1x6, GND and +5V on its last two pins) and J4 (1x3: +5V, GND, +3V3)
     in the seven poses SR-2015 measured. With the fallback every pose ships 0
     LETHAL in both lenses and no glyph drawn back along its pin; without it, the
-    counts above (the pierce pass's repairs leave 1-2 LETHAL on five poses)."""
+    counts above (the pierce pass's repairs leave 1 LETHAL on three poses)."""
     def ship(name):
         spec = _spec_2015(mirror, rotation)
         res = _run_once(copy.deepcopy(spec), label_outward_justify=loj)

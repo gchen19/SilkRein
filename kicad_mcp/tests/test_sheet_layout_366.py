@@ -181,7 +181,8 @@ def test_the_part_limit_holds_under_auto_alone(tmp_path):
     path = tmp_path / "p.kicad_sch"
     assert sheet_layout.why_not(_BuildOptions(), spec, path) == ""
     spec["parts"].append(more[-1])
-    assert f"{MAX_PARTS + 1} parts" in sheet_layout.why_not(_BuildOptions(), spec, path)
+    why = sheet_layout.why_not(_BuildOptions(), spec, path)
+    assert f"{MAX_PARTS + 1} parts" in why and "sheet_layout='rule'" in why
     assert sheet_layout.why_not(_BuildOptions(sheet_layout="rule"), spec, path) == ""
 
 

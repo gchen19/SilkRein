@@ -946,6 +946,20 @@ class KiCadRoutingToolsBackend:
                 "takes no names of nets to rip. Call again without rip_blocker_nets; "
                 "repair_planes then connects the pads the pour leaves open.")
 
+    def _pour_options_not_used(self, options: dict) -> list[str]:
+        """The options somebody set that change nothing in this checkout's pour (#1095).
+
+        The rip limits only qualify ``rip_blocker_nets`` and never reach KRT. The power
+        widths do, and up to 0.19 ``route_planes.py`` handed them on to the router that
+        reconnects the nets its own vias cut; since 0.20 it routes no tracks. The words of
+        that hand-over tell the two apart: the flag itself is in both, and
+        ``_script_speaks`` also finds a flag in the sibling scripts."""
+        idle = {"max_rip_nets": options.get("max_rip_nets") is not None,
+                "reroute_ripped_nets": bool(options.get("reroute_ripped_nets"))}
+        if not self._script_speaks("route_planes.py", "power_nets=power_nets,"):
+            idle |= {k: bool(options.get(k)) for k in ("power_nets", "power_net_widths")}
+        return [name for name, was_set in idle.items() if was_set]
+
     def route_planes(
         self,
         pcb_in: Path,
@@ -1100,6 +1114,8 @@ class KiCadRoutingToolsBackend:
             "probe_geometry": {"clearance": clearance,
                                "track_width": track_width},
         }
+        if unused := self._pour_options_not_used(options):
+            stats["options_not_used"] = unused
         # SR-1108 — the rules-integrity block. ``design_rules_preserved`` False
         # means the caller ASKED for KRT's writeback (relax_drc_settings);
         # ``design_rules_rewritten`` True means this checkout did it anyway and

@@ -830,7 +830,7 @@
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 156.2100 86.3600 270)
+		(at 156.2100 88.9000 270)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -839,11 +839,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_+3V3"
-			(at 156.2100 89.3600 0)
+			(at 156.2100 91.9000 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "+3V3"
-			(at 159.7660 86.3600 0)
+			(at 159.7660 88.9000 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))

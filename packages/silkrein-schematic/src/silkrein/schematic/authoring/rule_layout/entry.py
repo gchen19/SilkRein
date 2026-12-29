@@ -19,7 +19,10 @@ from .rules import Rule, check_rules
 from .search import Stop
 from .sheet import Drawing
 
-MAX_PARTS = 25  # of ten sheets with 16 to 25 parts the owner accepted all (#1006)
+#: How large a sheet ``auto`` gives to this layout: the owner's decision. Of ten sheets with 16 to 25
+#: parts, drawn by lot, the owner accepted all (``experiments/part_limit_1006``). One that the layout
+#: declines costs its time on top of the search engine's.
+MAX_PARTS = 25
 MAX_SECONDS = 120.0
 
 

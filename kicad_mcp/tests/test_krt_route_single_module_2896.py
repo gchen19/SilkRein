@@ -17,17 +17,15 @@ from __future__ import annotations
 
 import subprocess
 
-import pytest
+from tests.conftest import requires_krt
 
 KRT_TEST = "tests/test_2896_script_route_is_main.py"
 
 
+@requires_krt
 def test_installed_krt_route_script_is_one_module():
     from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
     backend = KiCadRoutingToolsBackend()
-    ok, why = backend.available()
-    if not ok:
-        pytest.skip(why)
     script = backend.dir / KRT_TEST
     assert script.is_file(), f"KRT at {backend.dir} predates SR-2896 (no {KRT_TEST})"
     proc = subprocess.run([str(backend.python), str(script)], cwd=str(backend.dir),

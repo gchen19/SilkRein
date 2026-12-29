@@ -3,18 +3,29 @@ parts lined up at the end."""
 
 from __future__ import annotations
 
+import json
 import math
 import random
+import re
+import shutil
+import subprocess
+from itertools import pairwise
 
 import numpy as np
 import pytest
+from silkrein.core import sexpr
+from silkrein.core.copper_raster import bezier_points
+from silkrein.fab.authoring.panelize import read_source_board
+from silkrein.layout.authoring.pcb.board_shape import curve_points
+from silkrein.layout.authoring.pcb.feature_outline import features_on_board
 from silkrein.layout.authoring.pcb.floorplan import Brief, problem_from_board, solve
 from silkrein.layout.authoring.pcb.floorplan.cost import State
-from silkrein.layout.authoring.pcb.floorplan.edges import Edge, _between
+from silkrein.layout.authoring.pcb.floorplan.edges import BENT, BENT_MM, Edge, _between
 from silkrein.layout.authoring.pcb.floorplan.problem import Pad, Part, Problem
 from silkrein.layout.authoring.pcb.floorplan.shapes import area, blocks, cover
 from silkrein.layout.authoring.pcb.floorplan.solve import Annealer
 from silkrein.layout.authoring.pcb.floorplan.tidy import line_up
+from silkrein.layout.authoring.pcb.placement_board import read_placed_board
 
 
 def inside(p, rects):
@@ -536,6 +547,147 @@ def test_lettering_in_copper_is_kept_clear(tmp_path):
     ):
         p = saved(tmp_path, footprint("C1", at, body, layer), text)
         assert bool(State(p, Brief()).off_board()) == off, (at, layer)
+
+
+# ── a Bezier on the edge (#1117) ──────────────────────────────────────────
+
+
+def drawn(tag, body, layer="Edge.Cuts"):
+    return f'({tag} {body} (stroke (width 0.05) (type solid)) (layer "{layer}"))'
+
+
+def line(a, b):
+    return drawn("gr_line", f"(start {a[0]} {a[1]}) (end {b[0]} {b[1]})")
+
+
+def curve(*points, layer="Edge.Cuts"):
+    return drawn("gr_curve", f"(pts {' '.join(f'(xy {x} {y})' for x, y in points)})", layer)
+
+
+#: three straight sides, and what closes them on the right
+THREE = line((40, 30), (0, 30)) + line((0, 30), (0, 0)) + line((0, 0), (40, 0))
+#: its middle is at x = 28.75, its corners at x = 40
+HOLLOW = ((40, 0), (25, 10), (25, 20), (40, 30))
+BOX = drawn("gr_rect", "(start 0 0) (end 40 30)")
+#: leaves x = 15 and is at x = 22.5 halfway down
+BOW = ((15, 5), (25, 12), (25, 18), (15, 25))
+
+
+def board_of(tmp_path, edges, *items):
+    path = tmp_path / "curved.kicad_pcb"
+    path.write_text(
+        '(kicad_pcb (version 20241229) (generator "t") (layers (0 "F.Cu" signal) (2 "B.Cu" signal)'
+        ' (25 "Edge.Cuts" user) (27 "Margin" user) (5 "F.SilkS" user) (1 "F.Mask" user)'
+        ' (31 "F.CrtYd" user)) (net 0 "") (net 1 "A") (net 2 "B")' + edges + "".join(items) + ")"
+    )
+    rules = {"min_copper_edge_clearance": 0.5}
+    path.with_suffix(".kicad_pro").write_text(
+        json.dumps({"board": {"design_settings": {"rules": rules}}})
+    )
+    return path
+
+
+@pytest.mark.parametrize(
+    ("edges", "on", "off"),
+    [
+        (THREE + curve(*HOLLOW), (26.5, 15), (30, 15)),  # a side of the outline
+        (THREE + curve(*HOLLOW), (32, 3), (35, 3)),
+        (THREE + curve(*HOLLOW[::-1]), (26.5, 15), (27.5, 15)),
+        (BOX + curve(*BOW), (26, 15), (22.5, 15)),  # a line that closes nothing
+        (BOX + curve(*BOW, layer="Margin"), (26, 15), (22.5, 15)),
+    ],
+)
+def test_a_part_beside_a_bezier_edge_is_off_the_board(tmp_path, edges, on, off):
+    for at, bad in ((on, []), (off, ["C1"])):
+        p = problem_from_board(str(board_of(tmp_path, edges, footprint("C1", at, CAP))))
+        assert State(p, Brief()).off_board() == bad, at
+
+
+def test_an_outline_with_a_bezier_side_is_an_outline(tmp_path):
+    for side, area_mm2, x1 in (
+        (HOLLOW, 1200 - 225, 40),
+        ([(80 - x, y) for x, y in HOLLOW], 1200 + 225, 51.25),  # not the 55 of its points
+    ):
+        hole = curve((10, 10), (10, 16), (16, 16), (16, 10)) + line((16, 10), (10, 10))
+        path = board_of(tmp_path, THREE + curve(*side) + hole, footprint("C1", (5, 5), CAP))
+        board = read_placed_board(path)
+        assert _area(board.outline_polygon) == pytest.approx(area_mm2, abs=0.2)
+        assert board.outline == pytest.approx((0, 0, x1, 30), abs=0.01)
+        assert [_area(c) for c in board.cutouts] == [pytest.approx(21.6, abs=0.05)]
+        assert problem_from_board(board).lines == []
+
+
+def _area(poly):
+    turned = zip(poly, poly[1:] + poly[:1], strict=True)
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in turned)) / 2
+
+
+def test_one_bezier_can_be_the_whole_outline_and_a_dot_is_no_edge(tmp_path):
+    drop = curve((20, 30), (-20, -10), (60, -10), (20, 30))
+    p = problem_from_board(str(board_of(tmp_path, drop, footprint("C1", (11, 27), CAP))))
+    assert len(p.outline) > 20 and State(p, Brief()).off_board() == ["C1"]
+    dot = curve(*[(40, 30)] * 4)
+    path = board_of(tmp_path, THREE + curve(*HOLLOW) + dot, footprint("C1", (9, 9), CAP))
+    board = read_placed_board(path)
+    assert len(board.outline_polygon) > 20 and not board.cutouts
+
+
+def test_the_panel_and_the_fiducial_check_read_the_bezier_too(tmp_path):
+    hole = curve((10, 10), (10, 16), (16, 16), (16, 10)) + line((16, 10), (10, 10))
+    mark = footprint("FID1", (32, 15), CAP).replace("x:FID1", "x:Fiducial_1mm")
+    path = board_of(tmp_path, THREE + curve(*HOLLOW) + hole, mark)
+    source = read_source_board(path)
+    kept = [sexpr.tag_of(n) for n in source.items if sexpr.tag_of(n) != "footprint"]
+    assert source.shaped_outline and sorted(kept) == ["gr_curve", "gr_line"]
+    report = features_on_board(path)  # in the box of the outline, off the board
+    assert report["checked"] and [r["ref"] for r in report["off_board"]] == ["FID1"]
+
+
+@pytest.mark.parametrize("size", [0.2, 1, 5, 40])
+def test_a_bezier_is_cut_finely_enough(size):
+    corners = [(size * x, size * y) for x, y in ((0, 0), (0.1, 0.6), (0.9, 0.7), (1, 0))]
+    run = curve_points(sexpr.loads(curve(*corners)))
+    lines = np.array([(*a, *b) for a, b in pairwise(run)])
+    t = np.linspace(0, 1, 5001)[:, None]
+    p0, p1, p2, p3 = (np.array(c) for c in corners)
+    at = (1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t**2 * p2 + t**3 * p3
+    off = _between(np.hstack([at, at]), lines)
+    nearest = off.argmin(1)
+    allowed = np.minimum(BENT * np.hypot(*(lines[:, 2:] - lines[:, :2]).T), BENT_MM)
+    assert off.min(1).max() <= 0.005 + 1e-9
+    assert (off.min(1) <= allowed[nearest] + 1e-9).all()
+
+
+@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="needs kicad-cli")
+def test_kicad_measures_the_same_distance_to_a_bezier(tmp_path):
+    at, dense = {}, np.array(bezier_points(*HOLLOW, 1e-6))
+    for n, y in enumerate(range(4, 28, 2)):  # pads along the curve, too near it and not in turn
+        x = float(np.interp(y, dense[:, 1], dense[:, 0]))
+        at[f"R{n}"] = (round(x - 0.5 - (0.45 if n % 2 else 1.2), 3), y)
+    parts = [footprint(ref, xy, pad(1, 0, A)) for ref, xy in at.items()]
+    path = board_of(tmp_path, THREE + curve(*HOLLOW), *parts)
+    report = tmp_path / "drc.json"
+    subprocess.run(
+        ["kicad-cli", "pcb", "drc", "--format", "json", "--severity-all", "-o", report, path],
+        check=True,
+        capture_output=True,
+    )
+    kicad = {}
+    for v in json.loads(report.read_text())["violations"]:
+        if v["type"] == "copper_edge_clearance":
+            ref = next(
+                m[1] for i in v["items"] if (m := re.search(r" of (R\d+)", i["description"]))
+            )
+            kicad[ref] = float(re.search(r"actual ([\d.]+) mm", v["description"])[1])
+    edge = Edge(problem_from_board(str(path)))
+    boxes = np.array([(x - 0.5, y - 0.5, x + 0.5, y + 0.5) for x, y in at.values()])
+    ours = dict(zip(at, _between(boxes, edge.rows).min(1), strict=True))
+    lacks = dict(zip(at, edge.lacks(boxes), strict=True))
+    assert 6 <= len(kicad) < len(at)
+    for ref, mm in kicad.items():
+        assert ours[ref] == pytest.approx(mm, abs=0.0055) and lacks[ref] > 0, ref
+    for ref in at.keys() - kicad.keys():
+        assert ours[ref] >= 0.5 - 0.0055, ref
 
 
 # ── in line ───────────────────────────────────────────────────────────────

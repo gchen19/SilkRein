@@ -29,14 +29,14 @@ KEPT_SUFFIXES = (".kicad_pro", ".kicad_prl", ".kicad_dru", ".kicad_sch",
                  IFA_RESULT_SUFFIX, VERDICT_SUFFIX, ZIN_SUFFIX)
 
 
-def _claim_number(pcb: Path) -> tuple[int, Path]:
+def _claim_number(pcb: Path, also: tuple[str, ...] = ()) -> tuple[int, Path]:
     """The first ``n`` no file of this set uses, and its board copy. The board
     is created exclusively, so two calls at once cannot take one number."""
     n = 0
     while True:
         n += 1
         stem = f"{pcb.stem}.replaced-{n}"
-        if any(pcb.with_name(stem + s).exists() for s in (_PCB, *KEPT_SUFFIXES)):
+        if any(pcb.with_name(stem + s).exists() for s in (_PCB, *KEPT_SUFFIXES, *also)):
             continue
         dst = pcb.with_name(stem + _PCB)
         try:
@@ -47,9 +47,10 @@ def _claim_number(pcb: Path) -> tuple[int, Path]:
         return n, dst
 
 
-def keep_replaced_board(out_pcb: Path | str) -> dict | None:
+def keep_replaced_board(out_pcb: Path | str, also: tuple[str, ...] = ()) -> dict | None:
     """Copy the board at ``out_pcb`` and its sidecars to the next free
-    ``<stem>.replaced-<n>`` name, or ``None`` when there is no board there.
+    ``<stem>.replaced-<n>`` name, or ``None`` when there is no board there. ``also``: the
+    suffixes of a tool's own records.
 
     Returns ``{path, files, restore}``: the kept board, every kept file, and
     how to put it back. Raises ``OSError`` when a copy fails; the caller must
@@ -57,10 +58,10 @@ def keep_replaced_board(out_pcb: Path | str) -> dict | None:
     pcb = Path(out_pcb)
     if not pcb.is_file():
         return None
-    n, kept = _claim_number(pcb)
+    n, kept = _claim_number(pcb, also)
     files = [kept]
     try:
-        for suffix in KEPT_SUFFIXES:
+        for suffix in (*KEPT_SUFFIXES, *also):
             src = pcb.with_name(pcb.stem + suffix)
             if src.is_file():
                 files.append(kept.with_name(kept.stem + suffix))

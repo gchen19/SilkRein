@@ -909,7 +909,10 @@ is brittle, and what to revisit.
   other than 0/90° (a round through-hole pad is drawn at any), all but the last SMD pad
   of a part that uses one pad number twice, Bezier curves, text on a copper layer,
   or any pad, track, pour or via with no net. Each kind is a line in `warnings` and
-  is kept in the verdict (`omitted_copper`), and fab repeats it. When the copper is of
+  is kept in the verdict (`omitted_copper`), and fab repeats it. A pour with no net
+  changes nothing else: no clearance is cut for it, no fill or outline of it is judged
+  and the substrate is not sized to it (#1106), so on the real board copper next to it
+  has a neighbour the solve has not. When the copper is of
   the antenna's own footprint, or lies inside the radiator's box or its keepout, the
   gate refuses with `refused_on: "rig"`: the solve was of another antenna. A text
   counts only by where it lies, and another part's repeated pad never does (a u.FL
@@ -2433,7 +2436,7 @@ We adopted the direct-emit path. Much cleaner surface.
   - `parts.pinout_mismatch` compares a `U*` connector strip with a symbol of the installed libraries (`KICAD_SYMBOL_DIR` first, then KiCad's own) only when the value (or MPN) is that symbol's name up to a voltage or order-code suffix, the symbol is drawn for the same package by name (its own footprint or, when it has none, a footprint filter), every such symbol agrees, and ground and supply are crossed. A library file that cannot be read is skipped without a word. Silence usually means "not compared", not "right": of the 199 parts of the 216 dataset specs that are drawn as a strip and are no connector, 8 have a symbol to compare with.
   - The symbol rules (`parts.chip_as_connector`, `symbol_wrong_kind`, `symbol_wrong_polarity`, `anonymous_symbol`, `unpolarised_symbol`, `connector_as_chip`; `authoring/part_identity`) judge a part by what the spec and KiCad's own libraries say of it. A part number KiCad has no symbol for (`LM2662`, `BSH103`) is known only by its reference letters or the nets round it, so a chip like that gets the mild `strip_without_pin_names`. A replacement is offered only when package, pin numbers and nets all agree; that is no proof of the pinout, since nets named after nothing (`SIG`, `N1`) contradict nothing. A transistor pin nobody names stays `unknown`. A connector's `flow` is `unknown` when only passives share its nets and the nets are not called `VIN` or `VOUT`.
 - **What the rule layout does not do yet (#366).** `authoring/rule_layout` draws a small single sheet by the owner's drafting rules. `build_project(sheet_layout="auto")`, the default, uses it where nothing the user fixed would be lost, and `result["sheet_layout"]` says which engine drew the sheet and why.
-  - `auto` leaves a sheet to sch_gd when it has more than 25 parts (`MAX_PARTS`), when a part carries `sch_at_mm` or `sch_rotation_deg`, when the spec has a `draw`, `clusters` or `synth_ic_symbols` block or a net with `net_style`, when `engine="sch_gd"`, `sch_gd_levers`, `lever_budget_seconds`, `stock_library_root` or `reuse_schematic="search"` is set (`reuse_schematic=True` keeps an unchanged sheet, whoever drew it, and draws a changed one as any other build does), when it wires a pin its symbol types `no_connect` (#620, reached only with `strict_net_merge=False`: a box would hide the open), on a hierarchy (the planner's own split of a flat spec into pages included), and on a sheet sch_gd drew before it left a mark in the lock (nobody can tell what was moved on it). `"rule"` lifts the part limit and nothing else. The legacy `at_mm` / `rotation_deg` place parts on the board; on the sheet they were only ever a seed of the search, so a small sheet that has them is drawn by rule and does not follow them.
+  - `auto` leaves a sheet to sch_gd when it has more than 25 parts (`MAX_PARTS`, whose comment has the measurement), when a part carries `sch_at_mm` or `sch_rotation_deg`, when the spec has a `draw`, `clusters` or `synth_ic_symbols` block or a net with `net_style` / `show_purpose`, when `engine="sch_gd"`, `sch_gd_levers`, `lever_budget_seconds`, `stock_library_root` or `reuse_schematic="search"` is set (`reuse_schematic=True` keeps an unchanged sheet, whoever drew it, and draws a changed one as any other build does), when it wires a pin its symbol types `no_connect` (#620, reached only with `strict_net_merge=False`: a box would hide the open), on a hierarchy (the planner's own split of a flat spec into pages included), and on a sheet sch_gd drew before it left a mark in the lock (nobody can tell what was moved on it). `"rule"` lifts the part limit and nothing else. The legacy `at_mm` / `rotation_deg` place parts on the board; on the sheet they were only ever a seed of the search, so a small sheet that has them is drawn by rule and does not follow them.
   - A sheet ships only when KiCad's netlist is the spec's, its ERC has no error but those the circuit itself has (two outputs on one net; `circuit_erc.py`), no wire crosses a body or a foreign pin, KiCad's own plot has no text over text, and rules O1, O3, O4, O5, O11 and O12 hold. Anything else, an exception or the clock included, gives the sheet to sch_gd. The other rules are preferences: a miss ships and is listed in `sheet_layout.rules_missed`.
   - A ground that a plain output makes (the `AGND`, `GND` or `0V` of a rail splitter or of a follower), and that no pin reads as a supply, is a wire with its name, for KiCad would call a ground symbol there undriven. It does not matter whether the sheet has another ground. An output tied to a ground that a chip also has its ground pin on keeps the ground symbol. A follower's ground stays a wire even when a supply or ground pin takes it; KiCad then reports `power_pin_not_driven` at that pin, and the build calls it an error of the circuit.
   - The output of an amplifier and its own inverting input on one net are joined by a drawn wire and not by a name (rule O5), as are the output and the sense pin of a regulator when the net is no supply. The search keeps other wires off it as it does with a feedback through a part, and a wire that crosses it all the same is a miss of O3. On a supply net they may be joined by its supply symbol.
@@ -3473,9 +3476,15 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
   indicator LED, with a forward voltage guessed from the colour word in its value. A driver
   chip, a connector, a bipolar transistor or a node with several parts is `not_assessed`. A
   diode in series with the LED is taken to drop 0.2 to 1.0 V whatever its type and current
-  (#1065), a second LED as much as the first. A Zener or a TVS diode there is known by its part
-  number or its text, and its voltage is not read: too much current is then never a finding.
-  Whether a diode in series blocks the LED is not looked at. A
+  (#1065), a second LED as much as the first. That is a diode the same way round as the LED, by
+  the A and K pins of both. One in reverse blocks the LED or breaks down at a voltage that is not
+  read, so the LED is `not_assessed` whatever the part number (#1100), and a diode fitted
+  backwards by mistake is no finding of its own; `led_current_low` is still given where the
+  resistor alone keeps the LED dark. The part number or the text is still read in two cases: a
+  diode or an LED whose pins are not named A and K, where only a Zener or TVS of a listed family
+  is known as one, and one of an unlisted family is taken for a plain diode, which can give a
+  false `led_current_high`; and a two-way TVS (`...CA`, or its symbol or description says so),
+  which has no direction. A
   flyback diode is judged across a part that is a relay, a coil or a motor by its library or its
   value; a load behind a connector is not recognised, and a missing diode is not reported.
   A diode across a load or from a rail to ground whose pins are not named A and K is
@@ -5184,6 +5193,49 @@ EVB (`design/openems_2223_chip_antenna_surrogate_2026-10-24.md`):
 - **Rig-dependent, like the IFA (SR-2189).** A delta here is not comparable to a
   SR-767 gate verdict on the exported board; `RIG_VERSION` is recorded with
   every calibration and a record from another rig reads `stale`.
+
+---
+
+## `compare_ceramic_antennas`: what the board does to a part, not which of two is better (#1086)
+
+The part is a conductor of its outline on its ceramic block, driving the board's ground; the
+inside is one tuning reactance with a Q of 100. Record, with every miss:
+`design/ceramic_antenna_element_1086_2026-12-29.md`.
+
+- **Compared with vendors' published figures only.** 16 efficiencies, 1.1 dB rms, worst
+  -2.9 dB. Five of them are of a metal box, from web search excerpts. No board of ours has been
+  measured.
+- **868 and 915 MHz parts on a 40 x 20 mm ground read 2 to 3 dB low**, and the cause is not
+  known. The metal box on the same ground reads 0.6 dB low, so it is not the ground alone.
+- **The range is wide, and rests on one ceramic.** Only 0830AT54A2200001E is published on two
+  grounds. Foretold from one another they miss by up to 1.7 dB, so every range goes a third or more
+  below the figure, and on an easy board most parts come out `close_to_best`.
+- **|S11| is off by up to 4 dB on the ceramics** and matching values are not predicted: tune
+  on the board, from a VNA.
+- **Not modelled:** a body in from the board's edge or over ground, more than one feed, a
+  housing, a battery, a cable. Those parts are listed with the vendor's figure as `not_modelled`.
+
+## `plan_antenna` and `construct_antenna` (#1085)
+
+- **`plan_antenna` quotes an average, not this board.** It has 29 inverted-Fs tuned on bare FR4
+  boards of many sizes. Their ground and strip sizes did not foretell the band surely better than
+  the average does, so it does not rank two outlines or say what a deeper strip adds: solve both.
+  Nine in ten boards lay within a factor of 2.4 of it; ten more with no usable match are not counted.
+  With parts it is on the low side: many boards held the bar to the end of their sweep. A bar
+  stricter than -10 dB is never called "fits". "Too close to call" means solve it. `with_parts` is three ideal parts, so
+  real ones hold less. A loop, an inverted L and a ceramic are judged by the same boards and never
+  better than "too close to call". Components, a battery and a housing are not in it.
+- **`construct_antenna` tunes with EMerge, and its result is no verdict.** Only
+  `openems_antenna_gate` on the written board is. Copper has no loss and no thickness, and
+  solder mask is never in the tuning solve: one the drawing declares is only written to the board,
+  and lowers the resonance by 1 to 2 %.
+- **The tuner is local.** It follows the resonance nearest to the band from the drawing it is
+  given. A drawing whose own resonance is far off, or that needs another structure, ends as "no
+  further gain", with the sensitivities to redraw from.
+- **Two layers, one port, one rectangular outline.** No patch over ground, no inner layers, no
+  curved copper but as a polygon.
+- **No published trace antenna has been rebuilt with it.** It is checked against a second solver
+  only: `design/antenna_construction_1085_2026-12-29.md`.
 
 ---
 
