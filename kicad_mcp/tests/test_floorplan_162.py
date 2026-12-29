@@ -612,8 +612,9 @@ def timer(cap, **more):
 
 
 def built(raw, tmp_path):
-    from kicad_mcp.authoring.project_builder import build_project
     from silkrein.layout.authoring.pcb.placement_board import read_placed_board
+
+    from kicad_mcp.authoring.project_builder import build_project
 
     got = build_project(raw, tmp_path, project_name="b", schematic=False)
     assert got["ok"], got.get("reason")

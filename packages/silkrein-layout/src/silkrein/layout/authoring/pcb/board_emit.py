@@ -1208,9 +1208,9 @@ def _pcb_place(
             parts=circuit.parts, nets=_nets, outline=_outline,
             locked_refs=_placement.report.get("locked_anchors") or (),
             clearance=_rules)
-        placement_report.update(_legal)
-        if placement_report.get("off_board"):      # #162: a part the floorplan left off the board
-            placement_report["legal"] = False
+        # #162: nor is it legal with a part the floorplan left off the board
+        placement_report.update(
+            _legal, legal=_legal["legal"] and not placement_report.get("off_board"))
         warnings_out.extend(_legal_warn)
         # SR-3528: a part left in a rule area that bars footprints is not legal,
         # whichever path placed it; the placer's refusal is a warning here. A

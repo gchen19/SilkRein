@@ -238,6 +238,10 @@ def place_best_by_rules(
     # +36 %, both with the gap unmoved). The measurement is on SR-1327.
     conn_arms = (False, True) if select_infer_connectors else (None,)
     block = spec.get("placement")
+    if block is not None and portfolio_k > 0:
+        msg = ("portfolio_k moves parts, and a spec with a placement block says where "
+               "they go: leave it out, the seeds are the block's variants")
+        raise ValueError(msg)
     if block is not None:      # #162: its placer has variants, and no seed or arm changes them
         strip_arms = conn_arms = (None,)
     for seed in range(n_seeds):

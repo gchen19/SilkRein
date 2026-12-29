@@ -67,10 +67,10 @@ class Annealer:
             told = {r for row in brief.regions for r in row["refs"]}
             for i, p in enumerate(problem.parts):
                 loose = i not in held and p.ref not in told
-                if loose and p.prefix in CONNECTORS and not is_crystal(p):
-                    if i not in self.edge:
-                        self.edge[i] = EDGES
-                        self.wish.add(i)
+                asked = i in self.edge
+                if loose and p.prefix in CONNECTORS and not is_crystal(p) and not asked:
+                    self.edge[i] = EDGES
+                    self.wish.add(i)
         self.turns = {i: edge_turns(problem.parts[i]) for i in self.edge}
         #: Where an edge part fits along an outline that is no rectangle, :meth:`_track`
         self.outline = None if _is_rectangle(problem) else _outline_only(problem)

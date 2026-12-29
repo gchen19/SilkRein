@@ -156,6 +156,7 @@ def test_a_plan_of_a_block_is_checked_against_the_block(tmp_path):
     plan = plan_placement(raw, out)
     assert plan["ok"], plan["rules"]
     same = check_placement_plan(raw, plan["path"])
+    assert same["ok"], same["rules"]
     assert [r["met"] for r in same["placement"]["constraints"]] == [True]
     assert not [w for w in same["build_warnings"] if "placement" in w]
     built = build_pcb(raw, out, placement_plan=plan["path"])
@@ -189,6 +190,48 @@ def test_place_by_rules_tries_variants_and_says_what_is_not_met(tmp_path):
     assert len(boards) == 2 and boards[0]["L1"].at != boards[1]["L1"].at
     refused = server.place_by_rules(raw, str(tmp_path), "p", "lmr33630", nuisance_k=2)
     assert not refused["ok"] and "nuisance_k" in refused["reason"]
+
+
+def test_a_portfolio_does_not_move_what_a_block_places(tmp_path):
+    from silkrein.authoring.authoring.recipes.place_best import place_best_by_rules
+
+    with pytest.raises(ValueError, match="portfolio_k"):
+        place_best_by_rules(
+            regulator() | {"placement": {}},
+            ["lmr33630"],
+            None,
+            out_dir=tmp_path,
+            project_name="p",
+            part="lmr33630",
+            portfolio_k=1,
+        )
+
+
+def test_a_turn_of_minus_90_in_a_plan_is_a_turn_of_270(tmp_path):
+    from silkrein.server.tools.placement_plan import check_placement_plan, plan_placement
+
+    for side in ("left", "right", "top", "bottom"):
+        raw = amplifier({"edges": {"J1": side}})
+        raw["parts"].append(part("J1", HEADER.format(4)))
+        plan = plan_placement(raw, str(tmp_path / "b.kicad_pcb"))
+        edited = json.loads(Path(plan["path"]).read_text())
+        edited["parts"]["J1"]["rotation_deg"] -= 360
+        Path(plan["path"]).write_text(json.dumps(edited))
+        (row,) = check_placement_plan(raw, plan["path"])["placement"]["constraints"]
+        assert row["met"], row
+
+
+def test_a_part_with_no_room_is_not_legal_and_is_named_by_build_and_tool(tmp_path):
+    """Two arms 4 mm wide: no place for an SOIC-8, and all of it inside the bounding box."""
+    from silkrein.server.tools.placement import place_board
+
+    raw = amplifier({})
+    raw["board"] = {"outline_polygon": [[0, 0], [40, 0], [40, 4], [4, 4], [4, 30], [0, 30]]}
+    got, _ = build(raw, tmp_path)
+    tool = place_board(raw, str(tmp_path / "t.kicad_pcb"))
+    assert not got["placement"]["legal"] and not tool["legality"]["legal"]
+    for said in (got["warnings"], tool["warnings"]):
+        assert any(w.startswith("PLACEMENT IS NOT LEGAL - no room") and "U1" in w for w in said)
 
 
 def test_a_layout_recipe_is_not_taken_for_a_constraints_file(tmp_path):
@@ -227,8 +270,7 @@ def test_a_connector_stays_on_a_board_that_is_no_rectangle(tmp_path, outline, bl
     assert all(r["met"] for r in rows(got).values())
     if block:  # as far left as it goes: half a millimetre further it is off the board
         x0, y0, _, y1 = parts["J1"].courtyard_rect
-        middle = [y for y in (y0, y1)]
-        edge = max(_left_of(outline, y) for y in middle)
+        edge = max(_left_of(outline, y) for y in (y0, y1))
         assert 0 <= x0 - edge < 2.5
 
 

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from itertools import pairwise
 
 from .problem import length_along
 
@@ -192,7 +193,7 @@ def way_out(a, b) -> float:
     corners: 0 when they are apart (the separating axis test)."""
     out = math.inf
     for poly in (a, b):
-        for (x0, y0), (x1, y1) in zip(poly[:2], poly[1:3], strict=True):
+        for (x0, y0), (x1, y1) in pairwise(poly[:3]):
             size = math.hypot(x1 - x0, y1 - y0)
             if not size:
                 continue

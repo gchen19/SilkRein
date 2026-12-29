@@ -70,8 +70,8 @@ def _part(spec, net_of) -> Part:
     through = geom._is_through_hole(geom.catalog_entry(spec))
     pads = []
     # every land, so that a tab with its lead's number counts where it is
-    for num, (x, y), (w, h) in geom.catalog_entry(spec)["pads"]:
-        num = str(num)
+    for name_or_number, (x, y), (w, h) in geom.catalog_entry(spec)["pads"]:
+        num = str(name_or_number)
         kind, name = _pin_info(spec.symbol or "", num)
         pads.append(Pad(num, net_of.get((spec.ref, num), ""), x, y, w, h, through, kind, name))
     rot = spec.pcb_rotation_deg if spec.pcb_rotation_deg is not None else spec.rotation_deg
@@ -252,6 +252,9 @@ def brief_warnings(report: dict) -> list[str]:
     left = report.get("constraints_not_applied") or ()
     unused = report.get("options_not_used") or ()
     out = []
+    if report.get("off_board"):
+        refs = ", ".join(report["off_board"])
+        out.append(f"PLACEMENT IS NOT LEGAL - no room on the board, or too near its edge: {refs}")
     if broken:
         rows = "; ".join(f"{r['constraint']} (by {r['broken_by_mm']:g} mm)" for r in broken)
         out.append(f"placement constraints not met: {rows}")
@@ -335,19 +338,20 @@ def place_by_brief(circuit, constraints=None, config=None, **others) -> BoardPla
     return BoardPlacement(got.positions, got.rotations, box, score, report)
 
 
-def rows_at(circuit, constraints=None) -> list[dict]:
-    """The constraint rows of a circuit's block for the poses its parts have now: a placement
-    plan somebody has edited is asked again, not placed again."""
+def rows_at(circuit, constraints=None) -> tuple[list[dict], list[str]]:
+    """The constraint rows of a circuit's block for the poses its parts have now, and the parts
+    whose other constraints the block overrides: a placement plan somebody has edited is asked
+    again, not placed again."""
     circuit = replace(circuit, parts=footprint_parts(circuit.parts))
     problem = problem_from_circuit(circuit)
-    brief, _ = whole_brief(circuit, constraints, problem)
+    brief, lost = whole_brief(circuit, constraints, problem)
     run = Annealer(problem, brief, edge_parts="")
     poses = {
-        run.s.index[p.ref]: (*p.pcb_at_mm, float(p.pcb_rotation_deg or 0))
+        run.s.index[p.ref]: (*p.pcb_at_mm, float(p.pcb_rotation_deg or 0) % 360)
         for p in circuit.parts
         if p.pcb_at_mm
     }
     run.s.held = set(range(run.s.n))
     if poses:
         run.s.try_move(poses)
-    return run.rows()
+    return run.rows(), sorted(lost)

@@ -392,16 +392,18 @@ def place_board(
     board's design rules. Writes the placed ``.kicad_pcb`` to ``out_path``
     (which feeds straight into ``autoroute``) and returns the score delta.
 
-    ``placement`` selects the strategy (Phase 15 slice 5): ``"cascade"``
-    (default — the deterministic cascade above, always clean) or ``"global"``
+    A spec with a ``placement`` block is placed by that and its netlist instead,
+    whatever this says: ``docs/placement_brief.md``.
+
+    ``placement`` selects the strategy: ``"cascade"``
+    (default — the cascade above) or ``"global"``
     (force-directed global placement with self-tuning adaptive clearance —
     clean and 30–69 % shorter on small boards; ~39 % shorter with possibly one
     residual unrouted net on large boards).
 
     ``refine=True`` runs an additional hill-climb pass that lowers wirelength
     (HPWL) without trading up a hard tier or tightening the tightest cross-net
-    routing channel — so the board stays routable. Off by default (the
-    deterministic cascade is already routable); enable it for a tighter layout.
+    routing channel — so the board stays routable. Off by default.
     ⚠ Don't pair ``refine=True`` with ``placement="global"`` on a large board —
     the refine re-compacts the spread seed and can undo the routability win.
 
@@ -512,6 +514,8 @@ def place_board(
     out["legality"] = outline_verdict_for_placement(
         res, result.score, placed.parts, placed.nets, _poly,
         result.report.get("locked_anchors") or (), clearance=_rules, cutouts=_holes)
+    if result.report.get("off_board"):       # #162: as build_pcb judges it
+        out["legality"]["legal"] = False
     _fit = res.get("outline_fit")
     label_placement_notes(
         out["board_score"], result.score, placed.parts, placed.nets,
