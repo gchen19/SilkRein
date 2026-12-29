@@ -17,11 +17,12 @@ from silkrein.schematic.authoring.sch.power_symbols import (
 from silkrein.schematic.authoring.sch.uuids import deterministic_uuid
 
 from .board_names import longest_run
-from .crosses import cross_spots
+from .crosses import cross_spots, plain_crosses
 from .document import Document, on_page, remarks
 from .flags import flag_box, flag_spot, tag_spot
 from .grid import G, drawn_width, on_segment, point, snap
 from .net_use import FLAG_CLASH
+from .outside import label_writer, outside
 from .scene import Scene
 from .sheet import Drawing
 from .sources import fed_nets, pin_types, source_spot
@@ -130,13 +131,13 @@ def _hang_drivers(d, flags):
         if symbol == FLAG:
             hung.append(flag_box(q, rot))
         out.wire(n, p, q)
-        out.wires = _split(out.wires, n, p)
+        out.wires = split_wire(out.wires, n, p)
         out.ends = (*out.ends, q)
         extra.append((symbol, n, q, rot, f"f{len(extra)}"))
     return out, extra, left
 
 
-def _split(wires, net, p):
+def split_wire(wires, net, p):
     """A flag in the middle of a wire connects only where the wire ends."""
     out = []
     for n, a, b in wires:
@@ -161,7 +162,7 @@ def _cut_where_joined(d):
             on[n].add(at)
     for n, points in on.items():
         for p in sorted(points):
-            wires = _split(wires, n, p)
+            wires = split_wire(wires, n, p)
     return wires
 
 
@@ -242,7 +243,7 @@ def _flag_bank(d, nets):
     x0, _y0, _x1, y1 = d.extent()
     out = []
     for i, n in enumerate(nets):
-        _show_name(d, n)
+        show_name(d, n)
         a = (snap(x0 + 5.08 + i * 15.24), snap(y1 + 15.24))
         b = point((a[0] + 5.08, a[1]))
         d.wires = [*d.wires, (n, a, b)]
@@ -254,7 +255,7 @@ def _flag_bank(d, nets):
     return out
 
 
-def _show_name(d, net):
+def show_name(d, net):
     """Write the name of a net on its wire when the sheet does not show it yet: a stub elsewhere
     joins the net by that name alone. With room where there is some."""
     if any(n == net for n, *_ in (*d.labels, *d.powers)):
@@ -348,14 +349,15 @@ def _buses(d):
 
 
 def _labels(d):
-    out, ends = [], Counter(p for _n, a, b in d.wires for p in (a, b))
+    out, write = [], label_writer(d.spec)
+    ends = Counter(p for _n, a, b in d.wires for p in (a, b))
     ends.update(q.at for r in d.parts for q in d.pins(r))
     ends.update(at for _n, at, _r in d.powers)
     for i, (n, spot, way) in enumerate(d.labels):
         at, side = _to_free_end(d, n, spot, way, ends)
         rot, just = _LABEL_POSE[side]
         uuid = deterministic_uuid(f"l/{i}/{n}")
-        out.append(emit.emit_label(n, at, uuid, justify=just, rotation_deg=rot))
+        out.append(write(n, at, uuid, justify=just, rotation_deg=rot))
     return out
 
 
@@ -376,7 +378,8 @@ def _to_free_end(d, net, at, side, ends):
 def _open_pins(d):
     """The cross on every open pin, or at the end of a short wire from it."""
     out = []
-    for r, q, to in cross_spots(d):
+    marked = plain_crosses(d) if outside(d.spec).is_block else []
+    for r, q, to in [*cross_spots(d), *marked]:
         out.append(emit.emit_no_connect(to, deterministic_uuid(f"nc/{r}/{q.num}")))
         if to != q.at:
             stub = deterministic_uuid(f"ncw/{r}/{q.num}")

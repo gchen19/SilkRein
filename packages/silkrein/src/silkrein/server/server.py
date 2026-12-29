@@ -136,6 +136,7 @@ from silkrein.server.tools.authoring import (
     rotate_symbol,
     score_schematic,
 )
+from silkrein.server.tools.block_sheets import check_sheets, compose_sheets
 from silkrein.server.tools.board_sync import sync_board_to_schematic
 from silkrein.server.tools.build_control import stop_build
 from silkrein.server.tools.characteristic_curves import extract_characteristic_curves
