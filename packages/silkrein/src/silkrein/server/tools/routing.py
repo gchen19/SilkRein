@@ -781,7 +781,7 @@ def autoroute(
     * ``board_edge_clearance_mm``: omitted, the board is routed, edge errors are nudged away, and
       only if some remain is it routed again with the edge walled off by the board's own rule (about
       twice the time). ``<n>``: one route walled at ``n`` mm. ``0``: never walled. ``edge_keepout``
-      reports it; an outline that is not a rectangle gets neither.
+      reports it.
 
     **After the route.**
     * ``cooperative`` (on; Freerouting arm only, skipped if KRT is not built): KRT routes what

@@ -163,6 +163,19 @@ def test_the_cause_of_each_kind_of_error(tmp_path, kind, text, items, facts, cau
     assert cause in CAUSES and out["treatments"][0]["means"] == CAUSES[cause]
 
 
+@pytest.mark.parametrize(("kind", "facts", "said"), [
+    ("copper_edge_clearance", {"edge_keepout": {"applied": True, "unwalled_loops": 2}},
+     "no wall along 2 edge loop(s)"),
+    ("hole_clearance", {"hole_clearance_not_told": {"pad_too_near": 1, "slots": 2}},
+     "3 unplated hole(s) state a clearance"),
+])
+def test_what_the_router_was_not_told_is_in_the_evidence(tmp_path, kind, facts, said):
+    rep = {"violations": [_error(kind, _item("Track [A] on F.Cu"), _item("Segment on Edge.Cuts"))]}
+    out = ex.explain_route(str(_files(tmp_path, facts=facts, engine="freerouting")), probe=False,
+                           cli=FakeCli(b_routed=rep))
+    assert said in out["rows"][0]["evidence"]
+
+
 def test_a_mask_bridge_on_copper_that_breaks_clearance_is_the_routers():
     pair = [_item("Track [A] on F.Cu"), _item("Pad 1 [B] of U1")]
     keys = {ee.item_key(_error("clearance", *pair))}
