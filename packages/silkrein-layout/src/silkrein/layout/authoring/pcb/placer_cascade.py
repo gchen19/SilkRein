@@ -1246,8 +1246,7 @@ class _CascadePass:
         score = score_board(
             parts, positions, rotations, outline,
             switcher_keepouts=switcher_keepouts, nets=circuit.nets,
-            edge_tolerance_mm=cfg.edge_tolerance_mm,
-            locked_refs=locked_refs - self.edge_full,     # #1079: no room is not the user's
+            edge_tolerance_mm=cfg.edge_tolerance_mm, locked_refs=locked_refs - self.edge_full,
             regions=region_rects, relative_anchors=rel_targets, keepouts=self.keepouts,
             back_refs=back_refs(parts))
         report = {

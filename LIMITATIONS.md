@@ -7731,8 +7731,9 @@ holes and cutouts (`pcb/edge_seats.py`). What that leaves:
 - **A part moves only when it is on another pinned part.** One that is only on a mounting hole or
   a cutout in the middle of its edge stays there, and `placement.footprint_keepouts` names it as
   `unresolved`. Use `pcb_at_mm`.
-- **No part is turned on end or sent to another edge to make room.** On an edge that is too
-  short, the build is `ok: false` and a Python warning names the parts that had no room.
+- **No part is turned on end or sent to another edge to make room.** On an edge
+  without room a Python warning names the parts left over. The build is `ok: false` when one is
+  on another part; one that is only in a board keep-out area makes `placement.legal` false.
 - **A place along the edge cannot be given in the spec.** `edge_pos` is read only from the
   `.constraints.json` file. Else use `pcb_at_mm`.
 - **Two parts put on each other with `pcb_at_mm` stay there** (SR-1968): `placement.legal` is false
