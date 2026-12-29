@@ -14,9 +14,11 @@ from .elements import CLR, RAIL_H
 from .facing import back_price, turned_back
 from .flow import backwards, power_flow
 from .grid import text_width
+from .ladder import irregular
 from .net_use import is_auto_name
 from .oscillator_figure import twisted
 from .pairs import lopsided
+from .pin_parts import remote
 from .shapes import askew, uneven
 from .split_nets import HALF, real
 from .values import PLUGS, _padkey, value_num
@@ -279,7 +281,7 @@ def _shape(sv, s):
                     * min(12, abs(first[a] - first[b]))
                 )
     out += lopsided(m, sv.facing, s.at, first) if sv.facing else 0
-    out += uneven(m, m.pairs, s) + askew(m, s) + unlike(m, s)
+    out += uneven(m, m.pairs, s) + askew(m, s) + unlike(m, s) + irregular(m, s) + remote(m, s)
     if len(m.sections) > 1:
         box = {}
         for i, e in enumerate(s.els):

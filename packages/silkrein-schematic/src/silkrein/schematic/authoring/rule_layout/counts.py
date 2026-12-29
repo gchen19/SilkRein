@@ -118,6 +118,13 @@ def _leads(d, pins):
     return leads | {(r, b, a) for r, a, b in leads}
 
 
+def _meets(line, a, b):
+    """Do a wire and the drawn line of a pin share a point?"""
+    p, q = line
+    return all(min(p[i], q[i]) <= max(a[i], b[i]) + 1e-6
+               and min(a[i], b[i]) <= max(p[i], q[i]) + 1e-6 for i in (0, 1))  # fmt: skip
+
+
 def metrics(d: Drawing) -> dict:
     """Independent geometry counts on the Drawing itself (not the repo scorer). Lists, not just
     totals."""
@@ -131,13 +138,16 @@ def metrics(d: Drawing) -> dict:
     pins = {(q.ref, q.num): q for r in d.parts for q in d.pins(r)}
     drawn = [(r, b) for r in d.parts for b in d.bodies(r).values()]  # each unit by itself
     solid = [(r, solid_body(b, d.pins(r))) for r, b in drawn]
+    lines = {k: d.lead(q) for k, q in pins.items()}  # a wire over a pin's line looks joined to it
     leads = _leads(d, pins.values())
     for n, a, b in d.wires:
         m["wire_through_body"] += [
             (n, r) for r, by in solid if segment_in_box(a, b, by) and (r, a, b) not in leads
         ]
         m["wire_on_foreign_pin"] += [
-            (n, f"{q.ref}.{q.num}") for q in pins.values() if q.net != n and on_segment(q.at, a, b)
+            (n, f"{q.ref}.{q.num}")
+            for q in pins.values()
+            if q.net != n and (on_segment(q.at, a, b) or _meets(lines[q.ref, q.num], a, b))
         ]
     for i, (n1, a, b) in enumerate(d.wires):
         for n2, c, e in d.wires[i + 1 :]:

@@ -21,6 +21,7 @@ from .notes import memos
 from .oscillator import oscillators
 from .oscillator_figure import drawable
 from .own_taps import own_taps
+from .pin_parts import between_pins
 from .poses import turns
 from .pulls import cut_off
 from .rail_names import is_known_supply, is_supply_name
@@ -97,6 +98,7 @@ class Model:
         self._branches()
         build_nodes(self)
         self.block = blocks(self)
+        self.between = between_pins(self)
 
     def _railed(self, nets):
         """``{supply: its pins}`` that a rail may join, of the supplies with pins it must not."""

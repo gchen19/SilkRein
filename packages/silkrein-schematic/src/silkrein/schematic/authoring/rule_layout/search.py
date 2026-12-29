@@ -29,6 +29,7 @@ from .facing import (
     ways_to_unwind,
     wound,
 )
+from .ladder import in_line
 from .likeness import Alike
 from .moves import as_partner, moves
 from .pairs import mirrored
@@ -282,6 +283,9 @@ class _Search:
         for pair in m.pairs:  # the two like amplifiers one over the other
             if set(pair[:3]) <= set(sv.names):
                 self._from(*stacked(m, pair, *initial(sv)), None, 0)
+        for taps in m.ladders:
+            if set(taps) <= {k for n in sv.names for k in getattr(m.nodes[n], "nets", ())}:
+                self._from(*in_line(m, taps, *initial(sv)), None, 0)
         for group in m.channels:
             if {n for c in group for n in c.nodes} <= set(sv.names):
                 _best, lay, opt = self.top

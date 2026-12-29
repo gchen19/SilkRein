@@ -12,6 +12,7 @@ from .elements import Node
 from .equal_boxes import spread_alike
 from .flow import signal_flow
 from .guards import guarded, to_the_clamp
+from .ladder import ladders
 from .likeness import MOST, figures
 from .oscillator_figure import rows_between
 from .poses import level, standing, upright
@@ -29,7 +30,7 @@ def build_nodes(m):
     a part in the signal path is ``(ref, net, net)``."""
     _read_sides(m)
     path, strings = _sort_branches(m)
-    path, strings = bridges(m, path, strings)
+    path, strings = ladders(m, *bridges(m, path, strings))
     _drawn_rails(m, path, strings)
     strings = _pin_strings(m, path, strings)
     path, strings = _dividers(m, path, strings)

@@ -61,7 +61,7 @@ class _Sides:
         self._talk(placed)
         for n in self.mine:  # where the signal is known to come in or go out
             way = self.m.flow.get((self.ref, n)) if self.m.cls[n] == "S" else None
-            if way and (n not in placed or self.pin_role[n] & {"input", "output"}):
+            if way and n not in self.after and (n not in placed or self.pin_role[n] & {"input", "output"}):
                 self.side[n] = "L" if way == "in" else "R"
                 self.why[n] = "the spec says which way the signal goes"
         self._clocks()
@@ -186,8 +186,22 @@ class _Sides:
                 continue
             for n, k in ((a, b), (b, a)):
                 may = self.role[n] != "out" or "bootstrap" in self.pin_role[n]
-                if len(m.nodes_of[n]) == 2 and may and n not in placed:
+                fed = m.kind[r] == "L" and not self.pin_role[n] & _GIVES
+                if self._only_strung(r, n) and may and (fed or n not in placed):
                     side[n] = side[k]
+                    if n in placed:
+                        self.why[n] = "it faces the inductor that feeds it"
+            alone = len(m.nodes_of[a]) == len(m.nodes_of[b]) == 2
+            if m.kind[r] in ("C", "L") and side[a] == side[b] and side[a] in "LR" \
+                    and (alone or m.kind[r] == "L") and not {a, b} & {*self.after}:  # fmt: skip
+                first, second = sorted((a, b), key=self._rank)
+                self.after[second] = first  # its two pins stand together
+
+    def _only_strung(self, r, n):
+        """Does the net lead from the part to this chip alone; past an inductor there may be
+        capacitors too?"""
+        rest = {q for q, _p in self.m.nodes_of[n]} - {r, self.ref}
+        return not rest or (self.m.kind[r] == "L" and all(self.m.kind[q] == "C" for q in rest))
 
     def _peers(self, n):
         """The other chips on a signal, directly or behind one series part."""

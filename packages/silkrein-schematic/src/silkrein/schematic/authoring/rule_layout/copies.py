@@ -69,8 +69,8 @@ def _cascade(m):
 def as_copies(m):
     """What the reading has to know of the figures: ``(names for the signals nobody named, all the
     signals that go by name, the supply pins that no rail leads to)``. The signals are those that a
-    controller drives a stage with."""
-    signals, bare = set(), _cascade(m)
+    controller drives a stage with, and the bits of a ladder."""
+    signals, bare = set(m.ladder_bits), _cascade(m)
     for group in stages(m):
         mine = _parts(m, group)
         for (r, p), n in m.d.net_of.items():
