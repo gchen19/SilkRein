@@ -217,7 +217,9 @@ def stitch_planes(
 
     ``plane_via_size_mm``/``plane_via_drill_mm`` override the fine-pitch
     escape via; omitted, the tool takes the fab fine-via floor raised to the
-    board's own min via diameter / drill / annular ring (SR-1913).
+    board's own min via diameter / drill / annular ring (SR-1913). Either via may be
+    named by its size alone; one too small for a ring around the board's smallest drill
+    is refused with a reason, and no board is written (#937).
 
     Returns ``{ok, backend_result, pcb_out, pro_out?, dru_out?, stitch,
     drc_delta?, …}``; the stitched board lands at ``out_pcb`` (default:
