@@ -47,7 +47,8 @@ def _ladder(path, rungs: str = "BCD"):
 
 def test_the_order_is_read_up_to_the_reconciliation():
     log = ("[1/3] Routing B (id=2)\n  [1/2] Routing MST edge\n"
-           "[2/3 (1 failed)] Routing /sheet/A (id=1)\n[3/4 (1 failed) (1 ripped)] Routing B (id=2)\n"
+           "[2/3 (1 failed)] Routing /sheet/A (id=1)\n"
+           "[3/4 (1 failed) (1 ripped)] Routing B (id=2)\n"
            "Final reconciliation: retrying 1 net(s)\n[1/1] Routing /sheet/A (id=1)\n")
     assert main_pass_order(log) == ["B", "/sheet/A", "B"]
     assert main_pass_order("nothing routed\n") == []

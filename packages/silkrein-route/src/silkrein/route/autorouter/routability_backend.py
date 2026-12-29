@@ -591,9 +591,10 @@ class KiCadRoutingToolsBackend:
             stop_kw["extend_budget"] = dict(options["extend_budget"])
         # #1018: the board's hole clearance as a rule, which KRT holds between a via and a
         # track. The guard above does it by a wider clearance; the two together add nothing.
-        with _krt_hole_rule.held(
-                pcb_out, pcb_in, reads_rules=_krt_hole_rule.reads_hole_rules(self.script("route.py")),
-                enabled=options.get("hole_clearance_rule", _krt_hole_rule.ON_BY_DEFAULT and guard is None)) as hole_rule:
+        rule_on = options.get("hole_clearance_rule",
+                              _krt_hole_rule.ON_BY_DEFAULT and guard is None)
+        reads = _krt_hole_rule.reads_hole_rules(self.script("route.py"))
+        with _krt_hole_rule.held(pcb_out, pcb_in, enabled=rule_on, reads_rules=reads) as hole_rule:
             run = self._run_krt_streamed(cmd, timeout_s, pcb_out, rules_from=pcb_in,
                                          env_extra=krt_env, **stop_kw)
         guide_stats = self._erase_guide(pcb_out, options)     # #632: whatever came of the run
