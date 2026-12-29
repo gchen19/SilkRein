@@ -72,7 +72,7 @@ _MORE_VERDICT_FIELDS = ("all_ok", "in_sync", "coexistence_ok", "link_closed", "b
 _OK_IS_VERDICT = {"check_design_records", "check_isolation_topology_tool", "check_mount_agreement",
                   "check_part_selections", "derive_boot_sequence_tool", "diff_gerbers_vs_pcb",
                   "openems_antenna_setup_check", "report_requirements_trace",
-                  "verify_boot_sequence_tool"}
+                  "validate_footprint", "verify_boot_sequence_tool"}
 #: The tools that do, describe, compare or compute something and pass no verdict on the design.
 #: A tool that is not here and whose result cannot be read ends as ``UNJUDGED``, so a new one
 #: fails closed. Leave out every tool that finds faults, whatever its name.

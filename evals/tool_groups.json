@@ -219,7 +219,8 @@
         "render_part",
         "search_kicad_library",
         "start_library_server",
-        "stop_library_server"
+        "stop_library_server",
+        "validate_footprint"
       ]
     },
     "datasheet": {

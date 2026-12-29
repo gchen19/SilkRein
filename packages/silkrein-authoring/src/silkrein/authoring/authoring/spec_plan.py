@@ -32,7 +32,8 @@ What it fills, and from which build function the answer comes:
     the declaration would come back ``matched``: exactly one non-neutral motif touches
     the cluster's parts and covers all of them but those a neutral motif
     (decoupler / bypass_rail) holds. A cluster is block-sized (it is the grouping),
-    so a block holding two motifs gets none.
+    so a block holding two motifs gets none. Nor does one whose motif a declaration
+    cannot steer yet: the build refuses that declaration (#406).
 ``net_style`` / ``direction``
     ``net_style: "global"`` on each cross-sheet, non-power net with no style — what
     ``build_multi_sheet_project`` resolves an unstyled cross-sheet net to. A
@@ -177,6 +178,7 @@ def _inferred_groups(expanded: dict, planned, hierarchical: bool) -> dict[str, l
 
 def _motif_for(refs: list[str], matches: list[dict]) -> tuple[dict | None, str]:
     """The one forecast match a cluster of ``refs`` can declare as ``matched``."""
+    from silkrein.schematic.authoring.sch_gd.layer2_templates.declared import STEERABLE
     from silkrein.schematic.authoring.sch_gd.motif_audit import _NEUTRAL_MOTIFS
 
     want = set(refs)
@@ -202,6 +204,9 @@ def _motif_for(refs: list[str], matches: list[dict]) -> tuple[dict | None, str]:
                       f"{missing}, so the declaration would report 'partial'")
     if real[0]["anchor_ref"] not in want:
         return None, f"the motif's anchor {real[0]['anchor_ref']} is not in the cluster"
+    if real[0]["template"] not in STEERABLE:
+        return None, (f"a declaration cannot steer {real[0]['template']} yet, so the "
+                      "build would refuse it (motif_not_applicable)")
     return real[0], "forecast: the declaration would come back 'matched'"
 
 

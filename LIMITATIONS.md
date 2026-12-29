@@ -2282,6 +2282,7 @@ finishes around A's copper, locked. Measured on the 11-board bench in
 
 - **`nets_from="kicad"` (default) is KiCad's netlist, so it needs kicad-cli** and carries nothing the netlist does not: no coordinates, no `net_style` / `direction`, no intent properties, no notes or graphics. Measured on 11 hierarchical KiCad demos (2 to 73 sheet instances, up to 3 levels, 3,738 parts): parts and net partition equal KiCad's on 11/11 (`experiments/hier_corpus_157/results.md`).
 - **`nets_from="drawing"` (`extract_spec` / `extract_multi_sheet_spec`) is NOT exact on human-drawn projects**: 1 of 16 demos (11 hierarchical, 5 flat; KiCad 10.0.9's) matched KiCad's netlist, and 1,692 of their 3,534 nets. It was 0 of 16 and 1,053 nets until #571 read `(mirror …)` and joined a label anywhere along a wire. It reads no buses or bus entries; it joins two wires at their END points only, so a junction in the middle of a wire is not seen (KiCad splits the wire there when it saves); it walks the root's own sheets and no deeper; it joins sheets by net name, not through sheet pins; a sheet file drawn several times yields one set of references; a multi-unit part is one entry per placed unit with no `unit`. It round-trips sheets this project emitted, which is what it was written for. The tool returns `netlist_check` and a warning either way — read it.
+- **Which caller reads which (#174).** `schematic_to_spec` reads KiCad's netlist unless asked otherwise. The self-review (`silkrein.authoring.review`) reads the drawing, compares it with KiCad's netlist and, where the nets differ or a part is missing, scores KiCad's parts and nets with the drawing's intent fields put back on them (by reference; by same pins, else a name only one net has and a pin in common, for a net). `meta.nets_from`, `meta.netlist_checked` and `meta.netlist_note` say which circuit was scored; without kicad-cli it is the drawing, `netlist_checked: false`. Not carried over: a net claim (`driver`, `consumers`, `purpose`, `length_class`) that matches no single KiCad net, which the note names; and the part fields of a nested sheet and of all but one instance of a repeated sheet, which the drawing read does not see (the note counts those parts). `sch_gd/scorecard.py` and `scripts/corpus_discriminator.py` use only `parts` and stay on the drawing. The extractor's gaps above are unchanged.
 - **A legacy KiCad 5 `.sch` is refused**, not converted: kicad-cli 10 exports a netlist with zero components for one (SR-2296). Save it in KiCad 6+ first.
 - **`sheet` is one flat name.** A nested instance `/a/b/` becomes `a__b`: `build_project` writes one sheet file per name and does not nest, so a rebuilt project is one level deep whatever the original was. A sheet file drawn N times becomes N sheets.
 - **Parts on the root sheet come back as `sheet: null`, and a spec that mixes null and named sheets rebuilds FLAT (#767).** `build_project` takes its hierarchy path only when every part names a sheet; it does not draw parts on the root page beside the sheet boxes (`build_multi_sheet_project` refuses root-level parts). A spec with named sheets on some parts and none on others is drawn as one flat sheet, the names are ignored, and the result says so: a `sheets flattened` entry in `warnings` (schematic builds; a `schematic=False` build draws no sheet and does not warn). `schematic_to_spec` warns at the source when a read has that shape. To rebuild the hierarchy, give the root's parts a sheet name: they then land on a sub-sheet of that name, not on the root page. The `experiments/hier_corpus_157` specs have this shape as committed.
@@ -2734,6 +2735,13 @@ We adopted the direct-emit path. Much cleaner surface.
 - **The frame is the pins'.** The sheet is emitted in the translation that puts the
   position pins on their coordinates and is never re-centred; content past the A4
   page escalates the paper. A sheet with only rotation pins is centred as before.
+- **`check_spec` forecasts part of the refusals (#403).** `schematic.pose_invalid`,
+  `pose_conflict`, `pose_off_sheet` and `motif_not_applicable` come from the build's own
+  checks and carry its `code`. A pin without `sch_rotation_deg` may be turned by the engine:
+  a refusal at its present rotation that another one avoids is `schematic.pose_doubtful`, a
+  warning, and one that only another rotation would cause is not reported.
+  `net_split`, `net_merged` and `pose_unroutable` need the emitted sheet and are not
+  forecast, so a clean check does not promise that a pinned sheet can be wired.
 
 ## Phase 4b-4 edit-preserving regeneration
 
@@ -2941,7 +2949,7 @@ Known limitations:
 - **Schematic-PCB placement still uncorrelated (still true, by design)** — see the matching 4b-1 entry. Original note: sch and pcb are both emitted from the same spec but their (x, y) coords are computed independently. A part moved in one doesn't move in the other. Merge happens in 4b-3 or later.
 - **Rendered pictures depend a little on the PDF engine.** `render_schematic` / `render_pcb` pipe through `kicad-cli export pdf`, then convert with `pdftoppm` (poppler) where it is installed and with `pypdfium2` where it is not (#950). The two draw edges differently, so compare pictures pixel by pixel only when one engine made both; `pdf_engine` in the `render_schematic` result names it. SVG alternative exists (`kicad-cli sch export svg`) but we use PDF since `sips` / `pdftoppm` are ubiquitous.
 - **`_require_ipc` test helper now also checks board-is-open.** IPC-running-but-no-board-loaded (common state when the user closes a project) previously caused 26 test failures; it now skips cleanly with a specific reason.
-- **The eyeball report's `composition` block is report-only, and its detectors are heuristics (#158).** `score_schematic(lens="eyeball")` attaches five counts — `caption_far_from_part`, `decoupler_detached`, `pullup_detached`, `flow_reversed`, `label_where_wire_fits` (`sch/composition_report.py`) — that are in no tier and never move `lex`; nothing selects, refines, floors or rescues on them. They read drawn wire, so a part joined to its net by a label or rail glyph is "detached" however correct the netlist. What they do not know: a decoupler or connector is taken from the spec (`decouples`, `role`) or, without one, guessed from `C*` / `U*` / `J*` reference prefixes and net names; a pull is any two-pin `R*` between a power-glyph net and a labelled net (an LED's series resistor on a label counts); a regulator is a part of at most 8 pins with a `power_in` and a `power_out` pin, so a PMIC, a module or a regulator whose symbol types its output `passive` is not seen and `flow_reversed` examines very little (2 items over the 101 goldens); a net of four or more pins is never read by `label_where_wire_fits`; plain, global and hierarchical labels of one text are treated as one net. **Human drawings trip them too:** over 114 sheets of KiCad's demo projects (inferred) 24 % of decouplers and 22 % of pulls are detached — a decoupler bank on rail glyphs is a convention — against 55 % and 60 % on the emit goldens, and 0 of 28 and 0 of 12 on the 18 `hand_wired` references. So the counts separate the emitter from a careful hand drawing, but none is a defect list. The 18 `hand_wired` sheets are the only human reference in the repository: the 43 `good_placement.kicad_sch` beside them are generated output (the scaffold project's sheet next to a hand-placed board) and the census counts them as such — 66 % of their decouplers and 48 % of their pulls are detached, like the goldens. `scripts/composition_census.py` reproduces the numbers and labels each group's population. The detectors stay report-only until a blind-judge round and a human ballot back a tier for one of them; neither has been run (`experiments/authoring_ab_1792/RESULTS_SALIENCE_3584.md` is what happened when a ruler was trusted first).
+- **The eyeball report's `composition` block is report-only, and its detectors are heuristics (#158).** `score_schematic(lens="eyeball")` attaches seven counts — `caption_far_from_part`, `decoupler_detached`, `pullup_detached`, `flow_reversed`, `label_where_wire_fits` (`sch/composition_report.py`) and, on a sheet with a bus, `text_or_glyph_over_bus` and `bus_entry_without_wire` (#73, `sch/bus_ink.py`) — that are in no tier and never move `lex`; nothing selects, refines, floors or rescues on them. They read drawn wire, so a part joined to its net by a label or rail glyph is "detached" however correct the netlist. What they do not know: a decoupler or connector is taken from the spec (`decouples`, `role`) or, without one, guessed from `C*` / `U*` / `J*` reference prefixes and net names; a pull is any two-pin `R*` between a power-glyph net and a labelled net (an LED's series resistor on a label counts); a regulator is a part of at most 8 pins with a `power_in` and a `power_out` pin, so a PMIC, a module or a regulator whose symbol types its output `passive` is not seen and `flow_reversed` examines very little (2 items over the 101 goldens); a net of four or more pins is never read by `label_where_wire_fits`; plain, global and hierarchical labels of one text are treated as one net. **Human drawings trip them too:** over 114 sheets of KiCad's demo projects (inferred) 24 % of decouplers and 22 % of pulls are detached — a decoupler bank on rail glyphs is a convention — against 55 % and 60 % on the emit goldens, and 0 of 28 and 0 of 12 on the 18 `hand_wired` references. So the counts separate the emitter from a careful hand drawing, but none is a defect list. The 18 `hand_wired` sheets are the only human reference in the repository: the 43 `good_placement.kicad_sch` beside them are generated output (the scaffold project's sheet next to a hand-placed board) and the census counts them as such — 66 % of their decouplers and 48 % of their pulls are detached, like the goldens. `scripts/composition_census.py` reproduces the numbers and labels each group's population. The detectors stay report-only until a blind-judge round and a human ballot back a tier for one of them; neither has been run (`experiments/authoring_ab_1792/RESULTS_SALIENCE_3584.md` is what happened when a ruler was trusted first).
 
 ---
 
@@ -3537,6 +3545,23 @@ The same result's `usb_c_cc`, `crystal_load` and `i2c_addresses` (#876), also ro
   needs `i2c_addresses={"U3": 0x29}`, which `verify` and `design_review` do not take. A
   strap on a resistor or a GPIO is not decided. Two parts on either side of a level
   shifter are on two nets, so a clash between them is not seen and not reported.
+
+`opamp_inputs` (#876) and `decoupling_presence` (#701), in the same result and the same rows:
+
+- **`opamp_inputs` calls a Schmitt trigger built from an op-amp a finding.** Its netlist is that
+  of an amplifier with IN+ and IN- exchanged. A comparator is left out by its library or
+  description (`skipped`); one in a private library with neither is `not_assessed`.
+- **It follows the wiring, not the gain.** Separate paths from the output to both inputs
+  (Howland pump), a loop through a diode, transistor, resistor network or other chip, and no
+  loop at all are `not_assessed`. A loop that closes behind a connector is not seen. A dual
+  op-amp needs a symbol with units, or pin names with the channel in them.
+- **`decoupling_presence` is per net.** One capacitor to ground anywhere on a rail passes every
+  chip on it: it does not see that one of five chips has none of its own, how close the
+  capacitor will be, or whether its value suits. `design_review`'s `decoupling` row looks at the
+  board. A capacitor under 1 nF does not count, one behind a ferrite bead or up to 10 ohm does
+  (`via`); both limits are the check's own.
+- **A sheet cut out of a larger project reads as having no capacitor** when they are on another
+  sheet. A module without one is `not_assessed`.
 
 ---
 
@@ -6011,6 +6036,15 @@ flow depends on them, neither is a gate.
   text ("MCU" in a description or keyword) is deliberately not evidence — it
   also describes reset supervisors. A custom symbol for an MCU outside the
   list, in a non-`MCU_` library, is refused; put the part number in its value.
+  The refusal lists the supported families.
+- **Application processors are not covered (#710).** AM335x, i.MX 6/7/8/9,
+  Rockchip RK3xxx, Allwinner, and a Raspberry Pi board or Compute Module are
+  recognised by part number or value (`firmware/processors.py`) and refused by
+  that name: their pin multiplexing data is not built in, so no overlay is
+  written. The exception is a symbol from an `MCU_` library, such as KiCad's
+  `MCU_Module:RaspberryPi-CM3`: it is taken as an MCU of family `other`, with
+  peripherals read from the net names only. On a sheet that also has a
+  supported MCU, that MCU is exported and the processor is not mentioned.
 - **Without a pin-function table the Zephyr skeleton derives a peripheral
   only from a net name that spells peripheral, instance and signal**
   (`USART1_TX`, `I2C0_SDA`). That is every nRF (the instance is firmware's
@@ -6056,7 +6090,8 @@ flow depends on them, neither is a gate.
   compiles alone. A pin on an auto-named `Net-(…)` net gets no define (two on
   `solar_charger`: PC13, PB2), only a comment; label the net. Port/pin are read
   from the pin NAME for the spellings `P<port><pin>`, `Pn.nn`, `GPIOn`/`IOn`
-  and PIC `R<port><pin>`; any other spelling (i.MX RT pad names, LPC `PIOn_m`)
+  (`GPIOn_ADCm` too, on an RP2 part and KiCad's Pico symbols) and PIC
+  `R<port><pin>`; any other spelling (i.MX RT pad names, LPC `PIOn_m`)
   gets `_PKG_PIN` only.
 - **`linux_dts`** (`firmware/pin_map_dts.py`) is an overlay FRAGMENT, not a
   board file: controller and GPIO-bank labels are spelled from the instance
@@ -7602,10 +7637,9 @@ What this does not cover:
   the spike, and reads such a track arc as neither the straight run nor the
   plotted half circle. **Still different from the gerber:** the same
   degenerate arc as a pad primitive (KiCad polygonises it otherwise: straight
-  off an axis, a different circle for mid = end), a pad-primitive polygon
-  with `(fill no)` (plotted unfilled, read filled), and a `gr_arc` whose
-  three distinct points are on one line (plotted as a G02 arc whose centre is
-  clamped at 2³¹ nm, read as the straight run) — see SR-3627.
+  off an axis, a different circle for mid = end), and a `gr_arc` whose three
+  distinct points are on one line (plotted as a G02 arc whose centre is
+  clamped at 2³¹ nm, read as the straight run) — see #124 (SR-3627).
 - **What the plot draws depends on the KiCad that plots it (#132).** The two
   entries above are KiCad 10.0.0's plot. Measured on the PPA's 10.0.8 and 10.0.9
   (the hosted CI runners have 10.0.9) with the same one-item boards: **by

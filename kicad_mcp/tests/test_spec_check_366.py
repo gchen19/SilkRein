@@ -58,7 +58,8 @@ def _run_corpus(paths: list[Path]) -> dict:
         assert set(res["counts"]["by_severity"]) == {"error", "warning", "info"}
         for f in res["findings"]:
             assert f["rule"] in RULES and f["severity"] == RULES[f["rule"]]
-            assert set(f) == {"rule", "severity", "refs", "nets", "sheet", "message"}
+            keys = {"rule", "severity", "refs", "nets", "sheet", "message"}
+            assert keys <= set(f) <= keys | {"code", "detail", "hint"}      # #403: a refusal
             by_rule[f["rule"]] = by_rule.get(f["rule"], 0) + 1
         slowest = max(slowest, (res["seconds"], str(path.relative_to(REPO))))
     wall = time.perf_counter() - t0
@@ -248,10 +249,12 @@ SEEDED = {
 #: ``motif.not_forecast`` a placement-dependent recognizer (seeded with a fake one).
 #: The polarity and pinout rules are seeded in ``test_build_checks_spec_rules``, the
 #: symbol rules in ``test_part_identity_366``, #854's in ``test_spec_check_supply_854``, the
-#: wiring rules in ``test_wiring_checks_868``.
+#: wiring rules in ``test_wiring_checks_868``, #403's (``schematic.*``) in
+#: ``test_spec_check_refusals_403``.
 SEEDED_ELSEWHERE = {"sheets.auto_split", "motif.not_forecast",
                     "parts.polarity_suspect", "parts.pinout_mismatch", *SYMBOL_RULES,
-                    *FAULTS, *WIRING_RULES}
+                    *FAULTS, *WIRING_RULES,
+                    *(r for r in RULES if r.startswith("schematic."))}
 
 
 def test_every_rule_has_a_seeded_defect():
