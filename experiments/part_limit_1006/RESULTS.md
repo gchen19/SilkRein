@@ -132,3 +132,31 @@ On circuits the rules were not made from, all of them open, before and with the 
 123 of the 150 sheets are the same file as before. Every drawn sheet gives the nets of its spec, and no circuit has a new
 ERC error. dev121 now runs into the time limit of 120 s and is finished from what the search had. More search does not
 help big001: it has 28 crossings with a third, a half and two thirds of the effort.
+
+## The second look
+
+The owner looked at the 13 sheets that were not accepted at first, as the rules above draw them: 7 accept,
+6 small edits, no redraw. With the seven accepted at first:
+
+| | accept | small edits | redraw |
+|---|---|---|---|
+| 16-25 parts | 9 | 1 | 0 |
+| 26-40 parts | 5 | 5 | 0 |
+
+This is no measure 3: the rules were made from these very sheets, and the owner saw them a second time.
+
+| sheet | parts | first | second | the owner's words |
+|---|---|---|---|---|
+| lock011 | 18 | small edits | accept | "better than previous; the algorithm should consider the real estate of the drawing area and consider making an additional row if necessary, so instead of a 1x9, it would be 1 row of 5 and 1 row of 4" |
+| lock040 | 23 | small edits | accept | "acceptable as well" |
+| lock074 | 27 | small edits | accept |  |
+| lock080 | 28 | small edits | accept |  |
+| lock022 | 17 | redraw | small edits | "arrange connectors in 1 area so a review can know of all connectors by viewing 1 section. the 3.3v pwr flag on J3 and J4 need not be connected by wire." |
+| lock031 | 24 | redraw | accept |  |
+| lock052 | 33 | redraw | accept | "cleaner than before - helpful adds are to add annotations to express what each component is for." |
+| lock057 | 26 | redraw | small edits | "wiring of digital pins to the optocoupler can be removed and replaced with netlabel, and the actuation element block can be its own motif. Annotations are helpful to express what flipping each digital IO would do - consider adding a look up table." |
+| lock058 | 32 | redraw | small edits | "add notes - otherwise the viewer is asked why the circuit exists" |
+| lock069 | 32 | redraw | small edits | "cleaner, though connectors can be in their own space, and don't need to be wired together -e.g. the gnd and 3.3v. The same goes for SWDIO/CLK - those can be reduced to netlabels" |
+| lock070 | 31 | redraw | small edits | "better. connector blocks can be expressed by connections to net labels to reduce the amount of wire as well." |
+| lock071 | 31 | redraw | accept | "much cleaner and more understandable of a motif. You may even consider exposing Vout as a netlabel instead of a direct wire to the connector; schematic writers often copy the motif and connect with netlabel." |
+| lock078 | 33 | redraw | small edits | "button motif is ok - the nice polish would be to group those together. The USB digital wires need not to use wire to connect - netlabel connections are acceptable." |

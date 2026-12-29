@@ -369,7 +369,7 @@ def test_every_net_of_a_bus_runs_in_it_at_every_part():
 def _no_digital_names(monkeypatch):
     """Without the names that digital signals get on a sheet that is hard to follow (#1006): what
     the search does with its wires, and names as the last means."""
-    monkeypatch.setattr(layout, "at_once", lambda _task: (frozenset(), {}))
+    monkeypatch.setattr(layout, "at_once", lambda *_a: (frozenset(), {}))
     monkeypatch.setattr(tangles, "by_name", lambda _task, best: best)
 
 

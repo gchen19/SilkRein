@@ -15,7 +15,7 @@ from silkrein.schematic.authoring.rule_layout.connectivity import netcheck, piec
 from silkrein.schematic.authoring.rule_layout.copies import as_copies, blocks, chains, stages
 from silkrein.schematic.authoring.rule_layout.cost import ONE_ROW, _apart
 from silkrein.schematic.authoring.rule_layout.counts import metrics
-from silkrein.schematic.authoring.rule_layout.digital import CROSSINGS, SHORT, at_once
+from silkrein.schematic.authoring.rule_layout.digital import CROSSINGS, SHORT, at_once, short_search
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.pin_parts import between_pins
 from silkrein.schematic.authoring.rule_layout.reading import Reading
@@ -110,7 +110,8 @@ def test_a_ladder_is_read_from_its_far_end_to_its_output():
     m = _model(_ladder(6))
     assert m.ladders == [[f"T{k}" for k in range(6)]]
     assert m.ladder_bits == {f"D{k}" for k in range(6)}
-    assert as_copies(m)[1] == {f"D{k}" for k in range(6)}  # the foot of a rung has the bit's name
+    # the foot of a rung has the bit's name, and the output has its own at the connector
+    assert as_copies(m)[1] == {f"D{k}" for k in range(6)} | {"T5"}
 
 
 def test_three_taps_are_no_ladder():
@@ -201,7 +202,8 @@ def test_signals_without_a_name_get_that_of_the_pin():
 def test_a_short_search_names_the_signals_of_a_hopeless_sheet_only():
     def asked(spec):
         reading = Reading(spec)
-        return at_once(Task(reading, reading.source, SHORT))
+        task = Task(reading, reading.source, SHORT)
+        return at_once(task, short_search(task))
     nets, names = asked(CIRCUITS["nine"]())
     assert len(nets) >= 8
     assert names == {}
@@ -212,9 +214,10 @@ def test_a_short_search_names_the_signals_of_a_hopeless_sheet_only():
 def test_a_stop_while_digital_signals_are_named_gives_a_right_sheet(monkeypatch, hopeless):
     """Asked to stop in the search with names, whether they came at once or after the first."""
     if not hopeless:
-        monkeypatch.setattr(layout, "at_once", lambda _task: (frozenset(), {}))
-    begun, module = [], tangles if hopeless else digital
-    name = "first" if hopeless else "again"
+        monkeypatch.setattr(layout, "at_once", lambda *_a: (frozenset(), {}))
+    # names found after the first search make the sheet be read again, and searched with them
+    begun, module = [], tangles if hopeless else layout
+    name = "first" if hopeless else "on_names"
     real = getattr(module, name)
 
     def watched(*args):
@@ -233,7 +236,7 @@ def test_a_sheet_with_its_names_from_the_start_gets_a_third_of_the_search(
         monkeypatch, nets, share):
     """Names cut one large group into several, each with the budget of a small sheet: `big024` took
     94 of its 120 seconds for one of them."""
-    monkeypatch.setattr(layout, "at_once", lambda _task: (frozenset(nets), {}))
+    monkeypatch.setattr(layout, "at_once", lambda *_a: (frozenset(nets), {}))
     efforts, real = [], layout.Task
     monkeypatch.setattr(layout, "Task", lambda *a: efforts.append(a[2]) or real(*a))
     assert draw(_wired(6, 1), max_evals=900).drawing is not None
