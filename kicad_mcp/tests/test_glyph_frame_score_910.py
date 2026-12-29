@@ -7,12 +7,16 @@ included. Every test here compares the cheap answer with the from-scratch one.
 """
 from __future__ import annotations
 
+import random
 from collections import Counter
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 from silkrein.schematic.authoring.sch_gd.layer1_geometry import glyph_frame_score as gfs
 
+from kicad_mcp.authoring.sch import overlap_index as oi
+from kicad_mcp.authoring.sch.obstacle_pool import Kind, Obstacle
 from kicad_mcp.authoring.sch_gd.glue import _run_once
 from kicad_mcp.authoring.sch_gd.ir import LabelGlyph, PowerSym
 from kicad_mcp.authoring.sch_gd.verification import golden
@@ -156,3 +160,64 @@ def test_the_objectives_own_lethals_leave_the_guard():
     lex, stack, body, ids = gfs.safety_of(score, gfs.Modes(stack=True, body=True))
     assert (lex, stack, body) == ((1, 1, 0, 0), 1, 1)
     assert ids == {("net_merge", ("net_merge", "x"))}
+
+
+# ---- the overlapping pairs carried between poses ------------------------------
+
+def _boxes(n, seed=0):
+    rng = random.Random(seed)
+    out = []
+    for i in range(n):
+        x, y = rng.uniform(0, 60), rng.uniform(0, 60)
+        out.append(Obstacle(uuid=f"w{i}", kind=Kind.WIRE_SEGMENT, name="N", anchor=(x, y),
+                            bbox=(x, y, x + rng.uniform(1, 12), y + 0.1)))
+    return out
+
+
+def _renamed(obs):
+    return [replace(o, uuid=f"w{i}") for i, o in enumerate(obs)]
+
+
+def _edited(obs, rng):
+    """``obs`` with a few obstacles gone, doubled elsewhere or overwritten by another."""
+    now = list(obs)
+    for _ in range(rng.randint(1, 4)):
+        i, j, how = rng.randrange(len(now)), rng.randrange(len(now)), rng.randrange(3)
+        if how == 0:
+            del now[i]
+        elif how == 1:
+            now.insert(i, now[j])
+        else:
+            now[i] = now[j]
+    return now
+
+
+def test_one_stub_segment_more_renames_the_later_wires_and_rescans_nothing():
+    obs, extra = _boxes(60), _boxes(3, seed=5)
+    index = oi.OverlapIndex()
+    index.pairs(obs)
+    for step in ([*obs[:4], *extra, *obs[4:]], [*obs[:4], *obs[5:]], obs):
+        now = _renamed(step)
+        assert index.pairs(now) == oi.overlap_pairs(now)
+    assert (index.full, index.updates) == (1, 3)
+
+
+def test_two_obstacles_that_swap_places_cost_one_of_them():
+    obs = _boxes(30)
+    swapped = [obs[29], *obs[1:29], obs[0]]
+    assert sum(k < 0 for k in oi._carried(obs, swapped)) == 2
+    first_last = [*obs[1:], obs[0]]
+    assert sum(k < 0 for k in oi._carried(obs, first_last)) == 1
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_carried_obstacles_are_equal_and_ascend_with_twins_present(seed):
+    rng, obs = random.Random(seed), _boxes(25, seed)
+    for _ in range(60):
+        now = _edited(obs, rng)
+        got = oi._carried(obs, now)
+        kept = [(i, k) for i, k in enumerate(got) if k >= 0]
+        assert [k for _, k in kept] == sorted({k for _, k in kept})
+        assert all(obs[i].bbox == now[k].bbox for i, k in kept)
+        if len(now) > 10:
+            obs = now
