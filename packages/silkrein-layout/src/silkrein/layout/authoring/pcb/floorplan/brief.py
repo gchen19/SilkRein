@@ -71,6 +71,8 @@ class Brief:
             for key, kind in (("fixed", dict), ("edges", dict), *((k, list) for k in LISTS))
             if not isinstance(raw.get(key, kind()), kind)
         ]
+        if type(raw.get("variant", 0)) is not int:
+            bad.append("variant must be a whole number")
         if bad:
             raise BriefError(bad)
         rows = [("fixed", f"fixed.{ref}", row) for ref, row in raw.get("fixed", {}).items()]
@@ -143,10 +145,12 @@ def _misread(key: str, row) -> list[str]:
     if "at_mm" in row and not _numbers(row["at_mm"], 2):
         bad.append("at_mm must be 2 numbers")
     r = row.get("rect_mm")
-    if r is not None and not (_numbers(r, 4) and r[0] != r[2] and r[1] != r[3]):
+    if "rect_mm" in row and not (_numbers(r, 4) and r[0] != r[2] and r[1] != r[3]):
         bad.append(f"rect_mm {r} is not a rectangle; give two opposite corners")
-    if not isinstance(row.get("refs", []), (list, tuple)):
-        bad.append("refs must be a list")
+    refs = row.get("refs", ["-"])
+    if not (isinstance(refs, (list, tuple)) and refs and all(isinstance(r, str) for r in refs)):
+        bad.append("refs must be a list of part names")
+    bad += [f"{k} must be a part or a pad" for k in "ab" if not isinstance(row.get(k, ""), str)]
     bad += [
         f"{k} must be a number"
         for k in ("rotation_deg", "max_mm", "min_mm")

@@ -49,6 +49,9 @@ class Part:
     rot: float
     side: str = "F"
     value: str = ""
+    #: The box without the room kept for the reference text, where that is known: which side is
+    #: which shows only in this one.
+    body: tuple[float, float, float, float] | None = None
 
     @property
     def prefix(self) -> str:

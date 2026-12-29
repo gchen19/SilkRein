@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from ..footprint_geom import _rotate2
 from .brief import EDGES, Brief
 from .cost import State
 from .intents import SMALL_PINS
@@ -34,20 +35,26 @@ class Solution:
     report: dict = field(default_factory=dict)
 
 
-def _edge_turns(part, state, i) -> dict[str, float]:
-    """The rotation that lays ``part`` along each edge with its mating side off the board."""
+def _edge_turns(part) -> dict[str, float]:
+    """The rotation that puts ``part`` at each edge with its mating side, the one away from its
+    pads, off the board; a part whose pads show no such side goes with its long side along it."""
     out = {}
+    bx0, by0, bx1, by1 = part.body or part.box
+    pads = [(p.x, p.y) for p in part.pads] or [((bx0 + bx1) / 2, (by0 + by1) / 2)]
+    inward = (
+        sum(x for x, _ in pads) / len(pads) - (bx0 + bx1) / 2,
+        sum(y for _, y in pads) / len(pads) - (by0 + by1) / 2,
+    )
     for edge, (nx, ny) in OUTWARD.items():
         best = None
         for turn in (0.0, 90.0, 180.0, 270.0):
-            pads, box, *_ = state._turn(i, turn)
-            w, h = box[2] - box[0], box[3] - box[1]
-            along, deep = (w, h) if nx == 0 else (h, w)
-            mid = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
-            out_by = float((pads.mean(0) - mid) @ (nx, ny)) if len(pads) else 0.0
+            w, h = bx1 - bx0, by1 - by0
+            along, deep = (w, h) if (nx == 0) == (turn % 180 == 0) else (h, w)
+            ix, iy = _rotate2(*inward, turn)
+            out_by = ix * nx + iy * ny
             key = (
-                max(out_by, 0.0) if abs(out_by) > ASYMMETRY_MM else 0.0,
-                deep - along if deep > along else 0.0,
+                round(out_by, 3) if abs(out_by) > ASYMMETRY_MM else 0.0,
+                max(deep - along, 0.0),
                 turn,
             )
             if best is None or key < best[0]:
@@ -86,7 +93,7 @@ class Annealer:
             for i, p in enumerate(problem.parts):
                 if p.prefix in CONNECTORS and i not in held and p.ref not in told:
                     self.edge.setdefault(i, EDGES)
-        self.turns = {i: _edge_turns(problem.parts[i], s, i) for i in self.edge}
+        self.turns = {i: _edge_turns(problem.parts[i]) for i in self.edge}
         self.inner = [i for i in range(s.n) if i not in held and i not in self.edge]
         self.free = sorted([*self.inner, *self.edge])
         self.hubs = [

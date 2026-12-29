@@ -16,6 +16,7 @@ from silkrein.parts.authoring.pcb.spec_parse import footprint_parts
 from .. import footprint_geom as geom
 from ..board_score import score_board
 from ..decap_infer import _pin_info
+from ..decap_supply import guessed_pairs, unresolved, with_supply_pins
 from ..explicit_pose_hold import hold_explicit_poses
 from ..placer_constraints import _edge_connector_constraints
 from ..placer_types import BoardPlacement, BoardPlacerConfig
@@ -78,6 +79,7 @@ def _part(spec, net_of) -> Part:
         float(rot) % 360,
         "F",
         str(spec.value or ""),
+        geom._drawn_courtyard_bbox(spec.footprint) or geom.emitted_courtyard_local(spec),
     )
 
 
@@ -201,6 +203,25 @@ def _not_used(circuit, config, others) -> list[str]:
     return out + (["board.backside_decouplers"] if circuit.board.backside_decouplers else [])
 
 
+def _measure_decouplers(report, circuit, got, config) -> None:
+    """The cascade's own report on the capacitors (#1011, SR-2564), which the build's warnings
+    and its docs promise whichever placer ran."""
+    from ..placer_cascade import annotate_decoupler_distances
+
+    parts, nets = circuit.parts, circuit.nets
+    told = {p.ref for p in parts if p.decouples}
+    chosen = {
+        r["part"]: r["pin"]
+        for r in report["links"]
+        if r["kind"] == "decoupling" and r["part"] not in told
+    }
+    report["decouples_inferred"] = dict(sorted(chosen.items()))
+    report["decouples_guessed"] = guessed_pairs(chosen, parts, nets)
+    parts = [replace(p, decouples=chosen.get(p.ref, p.decouples)) for p in parts]
+    report["decouplers_snapped"] = sorted(p.ref for p in parts if p.decouples)
+    annotate_decoupler_distances(report, parts, got.positions, got.rotations, nets, (), config)
+
+
 def place_by_brief(circuit, constraints=None, config=None, **others) -> BoardPlacement:
     """:func:`~..placer_cascade.place_board` for a circuit with a ``placement`` block. ``others``
     are its other options, which mean nothing here and are named when they are given."""
@@ -211,7 +232,8 @@ def place_by_brief(circuit, constraints=None, config=None, **others) -> BoardPla
     )
     problem = problem_from_circuit(circuit)
     brief = whole_brief(circuit, constraints, problem)
-    declared = {p.ref: str(p.decouples) for p in circuit.parts if p.decouples}
+    parts, resolved = with_supply_pins(circuit.parts, circuit.nets)
+    declared = {p.ref: str(p.decouples) for p in parts if p.decouples}
     got = solve(problem, brief, declared=declared, variant=brief.variant)
     box = problem.rect
     score = score_board(
@@ -228,5 +250,8 @@ def place_by_brief(circuit, constraints=None, config=None, **others) -> BoardPla
         "constraints_not_applied": not_applied(constraints),
         "options_not_used": _not_used(circuit, config, others),
         **got.report,
+        "decouples_resolved": resolved,
+        "decouples_unresolved": unresolved(parts, resolved),
     }
+    _measure_decouplers(report, replace(circuit, parts=parts), got, config or BoardPlacerConfig())
     return BoardPlacement(got.positions, got.rotations, box, score, report)

@@ -480,6 +480,12 @@ def test_placer_options_a_block_has_no_use_for_are_named(tmp_path):
         ({"apart": [{"a": "C1", "b": "U1", "min_mm": "3"}]}, "min_mm must be a number"),
         ({"fixed": [{"ref": "J1", "at_mm": [1, 2]}]}, "fixed must be an object"),
         ({"near": {"a": "C1"}}, "near must be a list"),
+        ({"keepouts": [{"rect_mm": None}]}, "not a rectangle"),
+        ({"near": [{"a": 5, "b": "U1", "max_mm": 2}]}, "a must be a part or a pad"),
+        ({"apart": [{"a": "U1", "b": None, "min_mm": 2}]}, "b must be a part or a pad"),
+        ({"group": [{"refs": []}]}, "refs must be a list of part names"),
+        ({"group": [{"refs": [["R1"]]}]}, "refs must be a list of part names"),
+        ({"variant": "1"}, "variant must be a whole number"),
     ],
 )
 def test_a_row_that_says_something_else_is_refused(raw, said):
@@ -588,3 +594,98 @@ def test_a_printed_antenna_takes_the_room_of_its_drawn_copper(tmp_path):
     assert y0 <= -3
     assert x1 >= 8
     assert y1 >= 0
+
+
+def timer(cap, **more):
+    """A 555 with its reset tied to the supply, as most are, and one capacitor."""
+    parts = [
+        {"ref": "U1", "value": "NE555", "footprint": "SOIC-8", "symbol": "Timer:NE555D"},
+        {"ref": "R1", "value": "10k", "footprint": "0603", "symbol": "Device:R"},
+        {"ref": "C1", "value": "100nF", "footprint": "0603", "symbol": "Device:C", **cap},
+    ]
+    nets = [
+        {"name": "+5V", "nodes": [["U1", "4"], ["U1", "8"], ["C1", "1"], ["R1", "1"]]},
+        {"name": "GND", "nodes": [["U1", "1"], ["C1", "2"]]},
+        {"name": "OUT", "nodes": [["U1", "3"], ["R1", "2"]]},
+    ]
+    return {"parts": parts, "nets": nets, "board": {"size_mm": [40, 30]}, "placement": more}
+
+
+def built(raw, tmp_path):
+    from kicad_mcp.authoring.project_builder import build_project
+    from silkrein.layout.authoring.pcb.placement_board import read_placed_board
+
+    got = build_project(raw, tmp_path, project_name="b", schematic=False)
+    assert got["ok"], got.get("reason")
+    return got, read_placed_board(got["files"]["pcb"]).parts
+
+
+def test_a_capacitor_declared_for_a_chip_goes_to_its_supply_pin_not_its_reset(tmp_path):
+    got, parts = built(timer({"decouples": "U1"}), tmp_path)
+    pins = {p.num: p.at for p in parts["U1"].pads}
+    hot = next(p.at for p in parts["C1"].pads if p.net == "+5V")
+    assert math.dist(hot, pins["8"]) < 3 < math.dist(hot, pins["4"])
+    assert got["placement"]["decouplers_snapped"] == ["C1"]
+    assert got["placement"]["decoupler_distances"]["C1"]["to"] == "U1.8"
+
+
+def test_a_capacitor_far_from_its_pin_is_a_warning_here_too(tmp_path):
+    far = {"fixed": {"U1": {"at_mm": [6, 6]}, "C1": {"at_mm": [35, 25]}}}
+    got, _ = built(timer({"decouples": "U1.8"}, **far), tmp_path)
+    assert got["placement"]["decouplers_far"]["C1"]["distance_mm"] > 25
+    assert any("decouplers_far" in w for w in got["warnings"])
+
+
+def test_a_capacitor_that_shares_only_ground_with_its_chip_is_a_warning_here_too(tmp_path):
+    raw = timer({"decouples": "U1"})
+    raw["nets"][0]["nodes"].remove(["C1", "1"])
+    raw["nets"].append({"name": "+3V3", "nodes": [["C1", "1"]]})
+    got, _ = built(raw, tmp_path)
+    assert got["placement"]["decouples_unresolved"] == {"C1": "U1"}
+    assert any("decouples_unresolved" in w for w in got["warnings"])
+
+
+def test_a_declared_capacitor_between_two_signals_goes_to_its_pin(board):
+    """A bootstrap capacitor: neither end is a supply or ground."""
+    parts = [*board.parts, two_pad("C9", "D", "E", "100n")]
+    board = Problem(parts, board.outline, poured=board.poured)
+    link = next(ln for ln in all_links(Netlist(board), {"C9": "U1.5"}) if ln.a[0] == "C9")
+    assert link.b == ("U1", 4) and link.a == ("C9", 0)
+    sol = solve(board, {}, declared={"C9": "U1.5"}, moves=MOVES)
+    assert next(r for r in sol.report["links"] if r["part"] == "C9")["mm"] < 5
+
+
+MOUTHS = [
+    # the footprint's own frame: where its mouth is
+    ("Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12", (0, 1)),
+    ("Connector_JST:JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal", (0, 1)),
+    ("Connector_BarrelJack:BarrelJack_Horizontal", (-1, 0)),
+]
+
+
+@pytest.mark.parametrize("edge, out", [("left", (-1, 0)), ("bottom", (0, 1)), ("top", (0, -1))])
+@pytest.mark.parametrize("footprint, mouth", MOUTHS)
+def test_a_connector_faces_off_the_board_even_when_it_is_deeper_than_wide(
+    tmp_path, footprint, mouth, edge, out
+):
+    raw = timer({}, edges={"J1": edge})
+    raw["parts"].append({"ref": "J1", "value": "IN", "footprint": footprint})
+    raw["nets"][0]["nodes"].append(["J1", "A4" if "USB" in footprint else "1"])
+    _, parts = built(raw, tmp_path)
+    turn = math.radians(parts["J1"].rot)
+    # KiCad turns counter-clockwise on a y-down page
+    x = mouth[0] * math.cos(turn) + mouth[1] * math.sin(turn)
+    y = -mouth[0] * math.sin(turn) + mouth[1] * math.cos(turn)
+    assert (round(x), round(y)) == out
+
+
+def test_the_room_for_a_name_does_not_give_a_header_a_mating_side():
+    from silkrein.layout.authoring.pcb.floorplan.from_circuit import problem_from_circuit
+    from silkrein.layout.authoring.pcb.floorplan.solve import _edge_turns
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+
+    raw = spec(placement={})
+    raw["parts"][-1]["footprint"] = "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
+    part = problem_from_circuit(parse_spec(raw)).by_ref["J1"]
+    turns = _edge_turns(part)
+    assert {turns["top"], turns["bottom"]} <= {90.0, 270.0} and turns["left"] in (0.0, 180.0)

@@ -174,37 +174,27 @@ def _supply_pins(nl: Netlist, rail: str) -> tuple[list, list, list]:
 
 def capacitor_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
     """Which pin each bypass capacitor serves, and the two legs of its loop."""
-    prob, out = nl.problem, []
+    prob, out = nl.problem, declared_links(nl, declared)
+    taken = {ln.b for ln in out}
     on_rail: dict[str, list] = {}
     for part in prob.parts:
         ends = _two_ended(part) if part.prefix == "C" else None
-        if not ends:
+        if not ends or part.ref in declared:
             continue
         nets = [part.pads[i].net for i in ends]
         hot = [i for i, n in zip(ends, nets, strict=True) if n not in nl.ground]
-        if (
-            len(hot) == 1
-            and nets != hot
-            and (part.pads[hot[0]].net in nl.supply or part.ref in declared)
-        ):
+        if len(hot) == 1 and nets != hot and part.pads[hot[0]].net in nl.supply:
             on_rail.setdefault(part.pads[hot[0]].net, []).append((part, hot[0], sum(ends) - hot[0]))
     for rail, caps in on_rail.items():
         loads, sources, entries = _supply_pins(nl, rail)
-        free = _in_turn(loads)
+        free = [at for at in _in_turn(loads) if at not in taken]
         size = {c[0].ref: farads(c[0]) for c in caps}
         in_order = sorted(
             caps, key=lambda c: (size[c[0].ref] is None, size[c[0].ref] or 0.0, c[0].ref)
         )
         for part, hot, cold in in_order:
-            want = declared.get(part.ref)
             big = (size[part.ref] or 0.0) >= BULK_FARADS
-            if want:
-                ref, _, num = want.partition(".")
-                at = next(
-                    (a for a in nl.nets[rail] if a[0] == ref and (not num or nl.pad(a).num == num)),
-                    None,
-                )
-            elif big and (sources or entries):
+            if big and (sources or entries):
                 at = (
                     (sources or entries).pop(0)
                     if len(sources or entries) > 1
@@ -216,15 +206,39 @@ def capacitor_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
                 continue
             if at in free:
                 free.remove(at)
-            kind = "bulk" if big and not want else "decoupling"
-            weight = 1.5 if kind == "bulk" else 3.0
-            out.append(Link((part.ref, hot), at, weight, kind, 6.0 if kind == "bulk" else 3.0))
-            chip = nl.part(at)
-            back = _nearest(
-                chip, nl.pad(at), [i for i, p in enumerate(chip.pads) if p.net in nl.ground]
-            )
-            if back is not None:
-                out.append(Link((part.ref, cold), (at[0], back), weight / 5, kind + " return"))
+            kind, weight, limit = ("bulk", 1.5, 6.0) if big else ("decoupling", 3.0, 3.0)
+            out += [Link((part.ref, hot), at, weight, kind, limit)]
+            out += _return_leg(nl, (part.ref, cold), at, weight, kind)
+    return out
+
+
+def _return_leg(nl: Netlist, cold, at, weight, kind) -> list[Link]:
+    """The capacitor's ground pad to the ground pin nearest the supply pin it serves."""
+    chip = nl.part(at)
+    grounds = [i for i, p in enumerate(chip.pads) if p.net in nl.ground]
+    back = _nearest(chip, nl.pad(at), grounds)
+    return [] if back is None else [Link(cold, (at[0], back), weight / 5, kind + " return")]
+
+
+def declared_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
+    """What the spec says outright: this part belongs at that pin, whatever part or net it is.
+    A target without a pin is the chip's first pad on a net the two share, ground apart."""
+    out, by_ref = [], nl.problem.by_ref
+    for ref, want in sorted(declared.items()):
+        name, _, num = want.partition(".")
+        part, chip = by_ref.get(ref), by_ref.get(name)
+        if part is None or chip is None or not part.pads:
+            continue
+        mine = {p.net for p in part.pads if p.net and (num or p.net not in nl.ground)}
+        pads = [i for i, p in enumerate(chip.pads) if p.num == num or (not num and p.net in mine)]
+        if not pads:
+            continue
+        at = min(pads, key=lambda i: chip.pads[i].net not in mine)
+        hot = next((i for i, p in enumerate(part.pads) if p.net == chip.pads[at].net), 0)
+        out.append(Link((ref, hot), (name, at), 3.0, "decoupling", 3.0))
+        cold = next((i for i, p in enumerate(part.pads) if p.net in nl.ground and i != hot), None)
+        if cold is not None:
+            out += _return_leg(nl, (ref, cold), (name, at), 3.0, "decoupling")
     return out
 
 
