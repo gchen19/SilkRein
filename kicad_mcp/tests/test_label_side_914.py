@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import pytest
 
+from silkrein.schematic.authoring.sch.obstacle_pool import ObstaclePool, make_wire_obstacle
 from silkrein.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph, WireSeg
-from silkrein.schematic.authoring.sch_gd.layer1_geometry import label_side
+from silkrein.schematic.authoring.sch_gd.label_side_swap import side_swap_candidates
 from silkrein.schematic.authoring.sch_gd.layer1_geometry.wire_label import (
     _horizontalize_net_labels,
     _label_bbox,
@@ -65,15 +66,6 @@ def test_pin_text_counts():
     assert _reads(g) == "right"
 
 
-def test_a_wire_under_the_text_counts():
-    """F081: a wire through the name."""
-    g = _sheet()
-    y = AT[1] - 0.5
-    g.wires.append(WireSeg(a=(AT[0] + 2.0, y), b=(AT[0] + 20.0, y), net="OTHER"))
-    _horizontalize_net_labels(g, {})
-    assert _reads(g) == "right"
-
-
 @pytest.mark.parametrize("was", ["", "right"])
 def test_a_tie_keeps_the_side_the_label_has(was):
     g = _sheet(justify=was)
@@ -96,12 +88,28 @@ def test_a_boundary_port_keeps_the_side_it_was_given():
     assert (g.labels[0].justify or "left") == "left"
 
 
-@pytest.mark.parametrize(("a", "b", "want"), [
-    ((-5, 1), (5, 1), 4.0),          # along the text, longer than it
-    ((2, -5), (2, 5), 2.0),          # across it
-    ((0, -5), (0, 5), 0.0),          # on its edge
-    ((1, 1), (3, 1), 2.0),           # inside
-    ((-5, 9), (5, 9), 0.0),          # clear of it
-])
-def test_length_inside(a, b, want):
-    assert label_side.length_inside(a, b, (0.0, 0.0, 4.0, 2.0)) == pytest.approx(want)
+# --- the other side of the anchor, for a label a foreign wire crosses ----------------
+
+def _swaps(*foreign, own=(), **label) -> list[tuple]:
+    """The swap offered to a level label whose own wire comes up from below."""
+    g = _sheet(**{"rotation": 0.0, **label})
+    g.wires.append(WireSeg(a=AT, b=(AT[0], AT[1] + 5.08), net=NET))
+    g.wires.extend(WireSeg(a=a, b=b, net=NET) for a, b in own)
+    pool = ObstaclePool()
+    pool.add(make_wire_obstacle("wire/own", "", AT, (AT[0], AT[1] + 5.08)))
+    for k, x in enumerate(foreign):
+        pool.add(make_wire_obstacle(f"wire/{k}", "", (AT[0] + x, 90.0), (AT[0] + x, 110.0)))
+    return side_swap_candidates(g, pool, 0, "label/x", frozenset())
+
+
+def test_a_crossed_label_is_offered_its_clear_side():
+    assert _swaps(3.0) == [(AT, 0, "right")]
+    assert _swaps(-3.0, justify="right") == [(AT, 0, "")]
+
+
+def test_no_swap_onto_another_wire():
+    assert _swaps(3.0, -3.0) == []
+
+
+def test_no_swap_along_the_labels_own_wire():
+    assert _swaps(3.0, own=[(AT, (AT[0] - 10.16, AT[1]))]) == []

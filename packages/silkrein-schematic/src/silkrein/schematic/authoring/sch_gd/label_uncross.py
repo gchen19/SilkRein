@@ -26,7 +26,9 @@ A. **a per-pin label at the end of a slide stub** goes back to the pin tip,
    reading outward, and the stub is removed;
 B. **a label anchored on its own net's wire** (no owning pin: a port label) is
    walked along that wire, nearest point first up to :data:`WALK_MAX_MM`, at a
-   pose whose text does not run along the wire.
+   pose whose text does not run along the wire;
+C. **any of them, when neither is kept**, is turned to its other side where it
+   stands (:mod:`.label_side_swap`, #914).
 
 A candidate must clear the obstacle pool before it is tried (``label_repose``'s
 rule: nothing blocking under the text zone by the scorer's graze threshold, no
@@ -59,6 +61,7 @@ from types import SimpleNamespace
 
 from . import work_bound
 from .label_repose import _BLOCKING, _EPS, _on_segment, _overlaps, _seg_box
+from .label_side_swap import side_swap_candidates
 
 #: Master switch. False ⇒ the ship step as it was before this pass.
 UNCROSS_LABELS = True
@@ -351,8 +354,10 @@ def uncross_labels(geometry, parts, catalog, circuit,
         snapshot = (lab.at, lab.rotation, lab.justify)
         stub_at = (next(k for k, w in enumerate(geometry.wires) if w is stub)
                    if stub is not None else None)
-        for anchor, rot, justify in work_bound.each("label_uncross", cands[:_MAX_TRIES]):
-            if stub_at is not None:
+        tries = [(*c, stub_at) for c in cands[:_MAX_TRIES]] + [
+            (*c, None) for c in side_swap_candidates(geometry, best.pool, i, uuid, hexn)]
+        for anchor, rot, justify, drop in work_bound.each("label_uncross", tries):
+            if drop is not None:
                 del geometry.wires[stub_at]
             lab.at, lab.rotation, lab.justify = anchor, float(rot), justify
             try:
@@ -363,20 +368,21 @@ def uncross_labels(geometry, parts, catalog, circuit,
                     and not (new.named.get(i, Counter()) - best.named.get(i, Counter()))
                     and _no_worse(new, best)):
                 if diag is not None:
+                    how = ("back at its pin" if drop is not None else
+                           "read the other way" if anchor == snapshot[0] else "along its wire")
                     diag.record(
                         component="label_uncross", subject=lab.net, decision="moved",
                         rule=_KIND,
                         rationale=f"{lab.net} {snapshot[0]} rot {int(snapshot[1])} lay "
                                   f"across a foreign wire → {anchor} rot {rot} "
-                                  f"({'back at its pin' if stub is not None else 'along its wire'}"
-                                  f"; "
+                                  f"({how}; "
                                   f"crossings {best.n} → {new.n})")
                 best = new
                 moved.append(lab.net)
                 break
             lab.at, lab.rotation, lab.justify = snapshot
-            if stub_at is not None:
-                geometry.wires.insert(stub_at, stub)
+            if drop is not None:
+                geometry.wires.insert(drop, stub)
     if moved:
         _offer_flip_again(sheet, best, circuit, diag)
     return sorted(moved)

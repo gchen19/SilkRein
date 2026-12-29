@@ -40,7 +40,7 @@ from ..diagnostics import Diagnostics
 # glue._run_once. Occupancy/IR + the leaf geom helpers resolve to sch_gd modules.
 from ..ir import Geometry, WireSeg
 from ..occupancy import Occupancy as _Occupancy
-from .label_side import SideCosts, drawn_segments, level_pose, sides_of
+from .label_side import cheaper, level_poses
 from .port_label import _writes_same
 
 _XY = tuple[float, float]
@@ -251,8 +251,8 @@ def _horizontalize_net_labels(geometry: Geometry, ref_bboxes: dict,
 
     For each vertical label, pick the side it reads to, left or right of its
     anchor (#914: ``justify`` decides that, not 0 against 180), by what its text
-    would cover there: foreign bodies / power glyphs / sibling labels, pin-name
-    text and wires, in mm² (:mod:`.label_side`). A tie keeps the side it has.
+    would cover there: foreign bodies / power glyphs / sibling labels and
+    pin-name text (not wires: :mod:`.label_side`). A tie keeps the side it has.
     Returns the number of labels flipped.
 
     Escape hatch (SR-107, 2026-07-11): R3's gold rule ("net labels are horizontal")
@@ -287,19 +287,21 @@ def _horizontalize_net_labels(geometry: Geometry, ref_bboxes: dict,
                             rotation=int(round(getattr(ps, "rotation", 0) or 0))))
         except Exception:
             pass
-    segments = drawn_segments(geometry)
     flipped = 0
     for lab in verticals:
         was = int(round(lab.rotation)) % 360
         others = [_label_bbox(o.net, o.at, int(round(o.rotation)) % 360,
                               _glyph_justify(o), _hex)
                   for o in geometry.labels if o is not lab]
-        obstacles = bodies + pwr + others
+        obstacles = bodies + pwr + others + list(pin_text_zones or ())
 
-        cost = SideCosts(lab, obstacles, pin_text_zones, segments, _hex)
-        poses = [level_pose(side) for side in sides_of(lab)]
-        costs = [cost(*pose) for pose in poses]
-        c_keep = cost(was, _glyph_justify(lab))
+        def _cost(r: int, justify: str) -> float:
+            bb = _label_bbox(lab.net, lab.at, r, justify, _hex)
+            return sum(_bbox_overlap_area(bb, ob) for ob in obstacles)
+
+        poses = level_poses(lab)
+        costs = [_cost(*pose) for pose in poses]
+        c_keep = _cost(was, _glyph_justify(lab))
         said = " ".join(f"{j or 'left'}={c:.2f}"
                         for (_r, j), c in zip(poses, costs, strict=True))
         if min(costs) > c_keep and min(costs) > 0:
@@ -312,7 +314,7 @@ def _horizontalize_net_labels(geometry: Geometry, ref_bboxes: dict,
                             rationale=f"{lab.net} stays {was} (covered mm²: {said} "
                                       f"vs {was}={c_keep:.2f})")
             continue
-        rot, lab.justify = poses[costs.index(min(costs))]
+        rot, lab.justify = poses[cheaper(costs)]
         lab.rotation = float(rot)
         flipped += 1
         if diag is not None:
