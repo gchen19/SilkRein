@@ -80,29 +80,6 @@ FILE_S = 10.0               # a file's untimed tests and fixtures, for a scoped 
 ONLY_ENV = "CI_ONLY_FILES"  # space-separated test files; see ``lane_named``
 WORKERS_PER_JOB = 4         # a public repo's hosted runner has 4 vCPU
 
-# Tests that run over an hour each on a hosted runner (run 48593188373,
-# 2026-12-10): flag-on / flag-off pairs of the cluster resnap builds. One of
-# them alone would hold a per-PR job for up to 3 h, so they run nightly, one
-# per job, in heavy.yml's ``hosted-slow`` lane.
-HOSTED_SLOW: dict[str, str] = {
-    "tests/test_output_cap_anchor.py::test_output_cap_min_anchor_grades_to_the_inductor_when_nearer":
-        "> 165 min (cancelled at the job cap)",
-    "tests/test_output_cap_anchor.py::test_output_caps_resnap_to_settled_inductor_on_integrated_buck":
-        "115 min",
-    "tests/test_input_cap_cluster.py::test_input_cap_resnap_off_without_cluster_flag":
-        "> 150 min (cancelled at the job cap)",
-    "tests/test_input_cap_cluster.py::test_input_cap_resnap_is_drc_clean_no_cap_shorts":
-        "> 60 min (its worker died)",
-    "tests/test_side_hint_reliability_gate.py::test_default_off_never_strips": "141 min",
-    "tests/test_side_hint_reliability_gate.py::test_flag_on_gate_fires_and_companions_reach_their_pins":
-        "> 60 min (its worker died)",
-    "tests/test_gate_escape.py::test_gate_escape_flag_false_disables_the_stamp": "94 min",
-    "tests/test_gate_escape.py::test_external_fet_board_stamps_gate_escapes_under_hdi":
-        "> 120 min (its worker died)",
-    "tests/test_config_pullups.py::test_pullup_resnap_is_drc_clean_no_pullup_shorts": "93 min",
-    "tests/test_config_pullups.py::test_pullup_resnap_off_without_cluster_flag": "92 min",
-}
-
 # The tps546c25 auto-select tests (SR-3573), three of the sch_gd_heavy rows. Each
 # runs the whole lever search, 1.4-2.6 h on one core of the old box (3-5.6 h hosted).
 # Each now builds the search's recorded candidates on every core first
@@ -183,16 +160,7 @@ LANES: dict[str, Lane] = {
     "default": Lane(
         markers=default_markers(),
         needs=("freerouting",),
-        deselect=tuple(HOSTED_SLOW),
         shards=(Shard("default", REMAINDER, parts=14, dist="load", balance=True),),
-    ),
-    # Nightly: the per-PR tier's tests that take over an hour on a hosted runner.
-    "hosted-slow": Lane(
-        markers=default_markers(),
-        needs=("freerouting",),
-        scope=tuple(HOSTED_SLOW),
-        shards=(Shard("hosted-slow", tuple(HOSTED_SLOW), parts=len(HOSTED_SLOW),
-                      workers="1"),),
     ),
     # Freerouting + bbox routing tests (17-42 min on the old box), plus the
     # ``krt`` ones: this is the one lane that installs KRT, so in the default

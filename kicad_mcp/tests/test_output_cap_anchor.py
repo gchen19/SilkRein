@@ -50,7 +50,7 @@ def test_output_cap_min_anchor_grades_to_the_inductor_when_nearer(tmp_path):
         # buck route plan) — the placement that strands them far from the IC pin.
         res = build_project(spec, tmp_path / f"s{seed}", project_name="tps546c23",
                             place_board=True, layout_recipes=[rec], refine_seed=seed,
-                            cluster_output_caps=True)
+                            cluster_output_caps=True, schematic=False)
         pcb = Path(res["files"]["pcb"])
         pads = _parse_pads(sexpr.load(pcb))
         sc = score_datasheet_intent(pcb, bound, circuit, part="tps546c23")
@@ -97,7 +97,7 @@ def test_output_caps_resnap_to_settled_inductor_on_integrated_buck(tmp_path):
 
     res = build_project(spec, tmp_path / "b", project_name="tps546c23",
                         place_board=True, layout_recipes=[rec], refine_seed=5,
-                        cluster_output_caps=True)
+                        cluster_output_caps=True, schematic=False)
     pads = _parse_pads(sexpr.load(Path(res["files"]["pcb"])))
 
     seen = False
