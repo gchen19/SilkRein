@@ -3453,6 +3453,8 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
   Whether a diode in series blocks the LED is not looked at. A
   flyback diode is judged across a part that is a relay, a coil or a motor by its library or its
   value; a load behind a connector is not recognised, and a missing diode is not reported.
+  A diode across a load or from a rail to ground whose pins are not named A and K is
+  `not_assessed`; one with more than two pins gets no row.
 - Mermaid emitters produce human-readable diagrams directly from the annotated graph.
 
 ### Phase 12a — Pull-up detection + diff-pair matching caveats

@@ -16,7 +16,7 @@ behind one is never found to get too much.
 **Diodes.** A diode across a relay coil, a solenoid or a motor blocks while the load is on: its
 cathode is on the supply side. The other way round it shorts the switch when that turns on. A
 diode from a rail to ground with its anode on the rail is a short as well. Anode and cathode are
-read from the pin names; a diode without them is ``not_assessed``.
+read from the pin names; a diode without them in one of these two places is ``not_assessed``.
 
 The 30 mA and 0.05 mA are limits for an indicator LED, not from any one datasheet. A power or
 infrared LED is not held to the upper one.
@@ -462,12 +462,19 @@ def _check_diode(c: _Circuit, ref: str, report: _Report) -> None:
         return
     loads = _loads_across(c, ref)
     ends = c.anode_cathode(ref)
-    kinds = None if ends is None else tuple(map(c.graph.net_kind, ends))
     if loads:
         report.load_diodes += 1
         _check_flyback(c, ref, loads[0], ends, nets, report)
-    elif kinds == ("power", "ground") and not any(map(_BELOW_GROUND.search, ends)):
-        report.load_diodes += 1
+        return
+    kinds = [c.graph.net_kind(net) for net in nets]
+    if sorted(map(str, kinds)) != ["ground", "power"] or any(map(_BELOW_GROUND.search, nets)):
+        return
+    report.load_diodes += 1
+    rail, ground = nets if kinds[0] == "power" else nets[::-1]
+    if ends is None:
+        report.ask(ref, f"it is from {rail} to {ground}, and its pins are not named A and K: check "
+                   f"that the cathode is on {rail}")
+    elif ends[0] == rail:
         report.find("diode_shorts_rail", "error", ref, set(nets),
                     f"{ref} conducts from {ends[0]} to {ends[1]}: its anode is on the rail and "
                     "its cathode on ground", "Turn the diode round.")

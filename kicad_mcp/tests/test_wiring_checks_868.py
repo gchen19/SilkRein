@@ -327,6 +327,32 @@ def test_a_diode_from_a_rail_to_ground_shorts_it():
     assert found["kind"] == "diode_shorts_rail"
 
 
+@pytest.mark.parametrize("nets", [
+    {"+3V3": ["D3.1 1 passive"], "GND": ["D3.2 2 passive"]},
+    {"+3V3": ["D3.2 ~ passive"], "GND": ["D3.1 ~ passive"]},
+])
+def test_a_rail_to_ground_diode_without_pin_names_is_not_assessed(nets):
+    """It may short the rail or clamp it: the docstring's promise (#1065)."""
+    rep = check_part_wiring(_graph(nets))
+    (row,) = rep["not_assessed"]
+    assert rep["violations"] == [] and row["ref"] == "D3" and "+3V3" in row["reason"]
+    assert rep["load_diodes"] == rep["checked"] == 1            # looked at, and not judged
+    assert _bring_up(nets)["part_wiring"]["status"] == "partly_assessed"
+
+
+def test_a_rail_to_ground_diode_counts_whichever_way_round_it_is():
+    for anode, cathode in (("GND", "+3V3"), ("+3V3", "GND")):
+        rep = check_part_wiring(_graph({anode: ["D3.2 A passive"], cathode: ["D3.1 K passive"]}))
+        assert rep["load_diodes"] == 1 and rep["not_assessed"] == []
+
+
+def test_an_unnamed_diode_that_is_not_from_rail_to_ground_is_left_alone():
+    for nets in ({"+3V3": ["D3.1 1 passive"], "X": ["D3.2 2 passive"]},
+                 {"VEE": ["D3.1 1 passive"], "GND": ["D3.2 2 passive"]}):
+        rep = check_part_wiring(_graph(nets))
+        assert rep["not_assessed"] == [] and rep["checked"] == 0
+
+
 def test_a_two_way_clamp_and_a_converters_inductor_are_no_flyback_diode():
     rep = check_part_wiring(_graph({
         "+12V": ["K2.1 1 passive", "D4.1 A1 passive", "L1.1 1 passive", "D3.2 A passive"],
