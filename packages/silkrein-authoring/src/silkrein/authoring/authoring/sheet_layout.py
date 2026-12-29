@@ -54,7 +54,8 @@ def spec_reason(spec: Mapping, *, asked: str = "auto") -> str:
         return f"the spec says how {_some(styled)} is drawn (net_style / show_purpose)"
     count = len({str(p.get("ref")) for p in parts})
     if asked == "auto" and count > MAX_PARTS:
-        return f"the sheet has {count} parts; the rule layout draws up to {MAX_PARTS}"
+        return (f"the sheet has {count} parts; 'auto' gives the rule layout up to {MAX_PARTS} "
+                "(sheet_layout='rule' tries it on a sheet of any size)")
     return ""
 
 

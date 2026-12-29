@@ -111,19 +111,45 @@ def _on_digits(d, scene, glyph):
 
 
 def name_wire(d, net) -> bool:
-    """Write the name along the longest level run of the net that has room for it."""
+    """Write the name along the longest level run of the net that has room for it, and off the tip
+    of the ground and supply symbols of other nets where any place on its wire is."""
+    first = None
+    for at, box in _name_places(d, net):
+        if not _at_a_tip(d, net, box):
+            first = at
+            break
+        first = first or at
+    if first is None:
+        return False
+    d.label(net, first, "right")
+    d.named.add(net)
+    return True
+
+
+def _name_places(d, net):
+    """``(point, box)`` of each free place for the name, the best first."""
     scene, wide = Scene(d), drawn_width(net)
     for lo, hi, y in sorted(_level_runs(d, net), key=lambda r: (r[0] - r[1], r[2], r[0])):
         if wide > hi - lo + _REACH:
-            return False
+            return
         steps = [round(lo + k * G, 4) for k in range(int((hi - lo) / G) + 1)]
         middle, column = (lo + hi - wide) / 2, _column(d, y)
         for x in sorted(steps, key=lambda x: (x + wide > hi, x not in column, abs(x - middle), x)):
             box = d.label_box(net, (x, y), "right")
             if box[2] <= hi + _REACH and scene.clear(box, _PAD) and not _on_outline(d, box):
-                d.label(net, (x, y), "right")
-                d.named.add(net)
-                return True
+                yield (x, y), box
+
+
+def _at_a_tip(d, net, box):
+    """Does a ground or supply symbol of another net point at the box from less than a grid step
+    away? It touches nothing, but reads as if it belonged to the name."""
+    for n, at, turn in d.powers:
+        x0, y0, x1, y1 = d.glyph_boxes(n, at, turn)[0]
+        dx, dy = (x0 + x1) / 2 - at[0], (y0 + y1) / 2 - at[1]  # the way it points
+        ahead = (x0 - G * (dx < -_PAD), y0 - G * (dy < -_PAD),
+                 x1 + G * (dx > _PAD), y1 + G * (dy > _PAD))  # fmt: skip
+        if n != net and boxes_overlap(box, ahead):
+            return True
     return False
 
 
