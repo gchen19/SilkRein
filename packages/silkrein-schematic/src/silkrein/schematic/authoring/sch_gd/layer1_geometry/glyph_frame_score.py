@@ -24,8 +24,8 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
+from ...sch import obstacle_pool_from_geometry as _pool_builder
 from ...sch.boundary_score import score_pool
-from ...sch.obstacle_pool_from_geometry import PartRegistryCache, build_pool_from_geometry
 from ...sch.overlap_index import overlap_pairs
 from ...sch.score_cache import ScoreCache
 from ..layer0_invariants.legibility import area_weighted_legibility_cost
@@ -151,7 +151,7 @@ class GlyphScorer:
         self._geometry, self._parts, self._catalog = geometry, parts, catalog
         self._driven, self._weights, self._modes = driven_power_nets, weights, modes
         self._crossing_cost = crossing_cost
-        self._part_cache, self._score_cache = PartRegistryCache(), ScoreCache()
+        self._part_cache, self._score_cache = _pool_builder.PartRegistryCache(), ScoreCache()
         self._frames: dict = {}
         self._last: Frame | None = None
         self._shadow = os.environ.get("KICAD_MCP_GLYPH_FRAME_SHADOW", "0") not in ("", "0")
@@ -194,7 +194,7 @@ class GlyphScorer:
         accepted. The pool keeps the relocated state (correct); the geometry does not."""
         snap = _riders.snap_glyphs(self._geometry)
         try:
-            return build_pool_from_geometry(
+            return _pool_builder.build_pool_from_geometry(
                 self._geometry, self._parts, self._catalog,
                 driven_power_nets=self._driven,
                 part_cache=self._part_cache if reuse else None)
