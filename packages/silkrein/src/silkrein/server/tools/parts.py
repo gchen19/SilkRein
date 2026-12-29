@@ -38,9 +38,8 @@ def fetch_datasheet(
     Pass ``overwrite=True`` to force a re-download when the target file
     already exists.
 
-    Returns ``{ok, url, path, bytes_written, status_code, error}`` — the
-    caller can drop the PDF path straight into Phase 10b's corpus tree
-    or any other extractor input.
+    Returns ``{ok, url, path, bytes_written, status_code, error}`` — the caller can drop the PDF
+    path straight into the datasheet corpus or any other extractor input.
     """
     result = datasheets.fetch_datasheet(
         part_number, manufacturer, out_path,
@@ -49,6 +48,7 @@ def fetch_datasheet(
     return result.to_dict()
 
 
+# Decisions behind it: SR-87
 @mcp.tool()
 def generate_part(
     part_number: str,
@@ -68,74 +68,36 @@ def generate_part(
     allow_cern: bool = True,
     cern_part: str | None = None,
 ) -> dict:
-    """Generate a complete KiCad part (``.kicad_mod`` + ``.kicad_sym``) for
-    ``part_number`` — agent says "make me an LM7805" and gets both files.
+    """Generate a KiCad part (``.kicad_mod`` + ``.kicad_sym``) for a part number.
 
-    A part a database already has comes first; a part built from its datasheet
-    comes after. Sources, in the order they are asked:
-      1. **``ul_bundle``** — an Ultra Librarian export (dir or .zip) you chose
-         for this part. UL has no download API: log in, export the part as a
-         KiCad bundle, pass its path. Or **``cern_part``**, an entry a refusal
-         of source 5 named.
-      2. **KiCad's stock libraries** (``allow_kicad_lib``) — free, local. Taken
-         only when the part number proves the package (``NE555DR`` is KiCad's
-         ``NE555D`` on a reel); otherwise ``warnings`` name the candidates.
-      3. **``ul_dir``** — a folder of UL exports, searched by part number.
-      4. **Checkpoint** — an earlier extraction of this part. Zero API cost.
-      5. **CERN's KiCad libraries** (``allow_cern``) — 20,000 order codes, free,
-         no key; strong on connectors. A part drawn in several ways is not taken:
-         the reason names the entries for ``cern_part``.
-      6. **LCSC / EasyEDA** (``allow_lcsc_fallback``) — exact part number only.
-         Free, no key; community CAD, so compare it with the datasheet.
-      7. **Local PDF** — a ``datasheet.pdf`` in the corpus. One extraction
-         (~$0.50, ~30s), saved as a checkpoint.
-      8. **Fetch + extract** (``allow_fetch``) — downloads the manufacturer's
-         PDF first. If ``manufacturer`` is omitted, the part-number prefix is
-         used to guess (TI ``LM``/``SN``/``TPS``, ST ``STM``, …).
-      9. **DigiKey** (``allow_digikey_fallback``, OFF by default) — its API
-         returned 0 usable CAD in a live test; use ``find_parts`` for metadata.
+    **Check ``verification`` before use.** ``status`` ``"confirmed"`` agrees with an independent
+    reference; ``"unconfirmed"``: compare it with the datasheet (``reasons``). A contradicted part
+    is never served.
 
-    A source that fails is recorded and the next one is asked: the reasons are
-    in ``warnings``, or in ``error`` when none works.
+    Sources, in order (a failed one is in ``warnings``, or in ``error`` when none works):
+    1. ``ul_bundle``: an Ultra Librarian KiCad export (dir or .zip) you downloaded; or
+    ``cern_part``, an entry named by a refusal of source 5.
+    2. KiCad's own libraries (``allow_kicad_lib``), only when the part number proves the package.
+    3. ``ul_dir``: a folder of such exports, searched by part number.
+    4. An earlier extraction (free).
+    5. CERN's libraries (``allow_cern``): free; strong on connectors.
+    6. LCSC / EasyEDA (``allow_lcsc_fallback``): exact number, free, community CAD.
+    7. A ``datasheet.pdf`` in the corpus: one LLM extraction (~$0.50, ~30 s), then kept.
+    8. Fetch the datasheet and extract (``allow_fetch``); ``manufacturer`` is guessed if omitted.
+    9. DigiKey (``allow_digikey_fallback``, off: it rarely has CAD).
 
-    **Check ``verification`` before you use the part.** ``status`` is
-    ``"confirmed"`` (it agrees with an independent reference) or
-    ``"unconfirmed"`` (nothing to compare with, or something needs a look:
-    compare it with the datasheet); ``reasons`` say why. A ``"contradicted"``
-    part is never served: the next source is asked.
+    ``allow_extract=False`` refuses the steps that spend tokens (7, 8); ``allow_fetch=False``
+    refuses PDF and CERN downloads. To build from the datasheet, set ``allow_kicad_lib``,
+    ``allow_cern`` and ``allow_lcsc_fallback`` False. ``allow_pinout_pass``: a second LLM read
+    (~$0.20-0.50) when pins are missing or unnamed.
 
-    Set ``allow_extract=False`` to refuse the API-token-spending steps
-    (7, 8). Set ``allow_fetch=False`` to refuse PDF and CERN downloads
-    (CERN then has only what an earlier call fetched) but still allow LCSC.
-    For a part built from the datasheet, set ``allow_kicad_lib=False``,
-    ``allow_cern=False`` and ``allow_lcsc_fallback=False``.
+    Symbol: ``banking`` ``"auto"`` (by role or in banks), ``"on"``, ``"off"`` (alternating left /
+    right); ``multi_unit`` ``"auto"`` splits from 64 pins, ``"on"``, ``"off"``. See ``banks``
+    (``other_pins``: no rule matched; ``units``).
 
-    **Pinout second pass** (``allow_pinout_pass=True`` default): when an
-    extraction has fewer pins than the package, or pins without names, a second
-    LLM pass reads the pin table (~$0.20-0.50 when triggered).
-
-    **Symbol layout** (``banking="auto"`` default): a converter is drawn by role
-    (input and control left, switch node, output and feedback right, ground
-    bottom), an op-amp or comparator as KiCad's triangles, other parts from 12
-    pins in banks (rails top, ground bottom, control and analog left, IO ports in
-    numeric runs, the rest in "other"). ``"on"`` forces banks; ``"off"`` gives the
-    alternating left/right layout. The
-    classification report is returned in ``banks`` (per-bank side assignments,
-    port groups, and any ``other_pins`` no rule matched).
-
-    **Banked multi-unit symbols** (``multi_unit="auto"`` default, SR-87): large
-    parts (≥64 pins) split their banks across separately-placeable KiCad units —
-    control/analog, IO ports (48-pin ceiling), and a dedicated power unit last
-    with supply pins kept ``power_in``. ``"on"`` / ``"off"`` force it; the unit
-    plan is in ``banks["units"]``.
-
-    Returns a dict with: ``ok``, ``source`` (``"ultralibrarian" |
-    "kicad_builtin" | "checkpoint" | "cern" | "lcsc" | "local_pdf" |
-    "fetched_pdf" | "digikey"``), ``kicad_mod_path``, ``kicad_sym_path``, ``verification``,
-    ``family_canonical``, ``ref_prefix``, ``tokens``, ``estimated_cost_usd``,
-    ``banks``, ``pin_renames``, ``warnings``, ``error``. Both files are usable in
-    KiCad — drop the .pretty into a project's footprint search path and add the
-    .kicad_sym to the symbol library table.
+    Returns ``ok``, ``source``, ``kicad_mod_path``, ``kicad_sym_path``, ``verification``,
+    ``family_canonical``, ``ref_prefix``, ``tokens``, ``estimated_cost_usd``, ``banks``,
+    ``pin_renames``, ``warnings``, ``error``.
     """
     from silkrein.parts.extraction import generate_part as _generate_part
     result = _generate_part(
@@ -277,61 +239,37 @@ def find_parts_all(
     filters: Optional[list] = None,
     part_class: Optional[str] = None,
 ) -> dict:
-    """Unified cross-vendor keyword/parametric part SEARCH — fans one query
-    across DigiKey + Mouser (+ LCSC) and returns a merged, ranked candidate
-    list. The search-side complement to ``resolve_supply`` (which resolves a
-    *known* MPN's supply); this one *discovers* candidates from free text.
+    """Search DigiKey, Mouser and LCSC at once for parts by keyword; one merged, ranked list.
 
-    Each distributor is queried through the same backend the single-vendor
-    tools use (``find_parts`` → DigiKey, ``find_parts_mouser`` → Mouser,
-    LCSC's ID resolver). A source with missing credentials or an error becomes
-    a per-source diagnostic in ``sources`` and never sinks the others.
+    For a known part number's stock and price use ``resolve_supply``. Next step:
+    ``triage_parts(spec, candidates=<candidates>)``.
 
-    **LCSC limitation:** our LCSC backend exposes no parametric keyword-search
-    endpoint — only a best-match *resolve* to a single LCSC part number. So
-    LCSC contributes at most one ID-only candidate (no stock/price/specs), and
-    ``sources["lcsc"]`` says ``"keyword_search": false``.
+    A source with no credentials, or an error, is a note in ``sources`` and never stops the others.
+    LCSC has no keyword search: at most one candidate, with an ID only.
 
-    Dedup/ranking: candidates are deduped by MPN — the same part from two
-    distributors collapses into one candidate carrying every distributor's
-    offer (its own price breaks, MOQ, packaging, lead time) under
-    ``vendor_offers`` and every contributing vendor under ``sources``;
-    ``parameters`` are merged, values that differ are in
-    ``parameter_conflicts`` — and ranked best-first: in-stock → cross-vendor
-    match quality (more distributors carrying the MPN) → Active lifecycle →
-    has supply data → lowest unit price → preferred source.
+    The same MPN from several distributors is one candidate: each offer (price breaks, MOQ,
+    packaging, lead time) in ``vendor_offers``, differing values in ``parameter_conflicts``. Ranked:
+    in stock, more distributors, Active, has supply data, lowest price.
 
-    Each candidate uses ``triage_parts``' candidate shape (``mpn``,
-    ``quantity_available``, ``product_status``, ``unit_price``,
-    ``price_breaks``, ``minimum_order_quantity``, ``parameters`` …) plus the
-    ``sources`` / ``vendor_offers`` merge fields, so the intended pipeline is
-    ``find_parts_all(query) → triage_parts(spec, candidates=<candidates>)``.
-
-    **ToS NOTICE:** when any Mouser data is merged in, the result carries
-    ``display_only: True`` + ``attribution`` and each affected candidate is
-    flagged ``display_only`` — do NOT persist those (Mouser Search API §4).
+    **With Mouser data** the result and those candidates carry ``display_only: True`` +
+    ``attribution``: do NOT store them (Mouser's terms).
 
     Args:
-      query: MPN or free-text (e.g. ``"LM358"``, ``"3.5A buck charger"``).
-      sources: subset of ``["digikey", "mouser", "lcsc"]`` (default: all).
-      limit: max listings per distributor (1-50).
-      manufacturer: floats matching-manufacturer hits to the top (alias-aware).
-      in_stock_only: drop merged candidates with zero/unknown stock.
-      filters: optional parametric constraints (triage ``Constraint`` dicts,
-        e.g. ``[{"field": "voltage_rating", "op": ">=", "value": 25, "unit":
-        "V"}]``; a number needs its unit) — requires ``part_class``. Backends
-        that can push them down do (``sources[x]["filtered"] == "server"``);
-        others are filtered client-side (``"client"``) after the merge.
-        Survivors carry ``filter_status`` + ``filter_checks``; failures are
-        dropped and counted in ``result["filters"]["dropped"]``.
-      part_class: the triage class the ``filters`` target (``ldo``, ``buck``,
-        ``mcu``, ``wireless_soc``, ``wifi_module``, ``cellular_module`` …).
-        Required when ``filters`` is given.
+      query: MPN or free text (``"LM358"``, ``"3.5A buck charger"``).
+      sources: subset of ``["digikey", "mouser", "lcsc"]`` (default all).
+      limit: listings per distributor (1-50).
+      manufacturer: puts that maker's parts first.
+      in_stock_only: drops zero / unknown stock.
+      filters: ``[{"field": "voltage_rating", "op": ">=", "value": 25, "unit": "V"}]``; a number
+        needs its unit; needs ``part_class``. Failures are dropped and counted in
+        ``filters.dropped``; the rest carry ``filter_checks`` and ``filter_status`` (``meets``, or
+        ``marginal``: near the limit or not stated).
+      part_class: the triage class (``ldo``, ``buck``, ``mcu``, ``wireless_soc``, ``wifi_module``,
+        ``cellular_module`` …).
 
-    Returns ``ok``, ``query``, ``count``, ``candidates`` (merged + ranked,
-    each with ``sources`` + ``vendor_offers``), ``sources`` (per-vendor
-    searched/returned/error summary), ``filters`` (when applied), and — when
-    Mouser contributed — ``display_only`` + ``attribution``.
+    Returns ``ok``, ``query``, ``count``, ``candidates`` (``mpn``, ``quantity_available``,
+    ``product_status``, ``unit_price``, ``price_breaks``, ``minimum_order_quantity``, ``parameters``
+    …), ``sources``, ``filters``.
     """
     return _find_parts_all(
         query,
@@ -387,8 +325,8 @@ def find_wireless_module(
 
 @mcp.tool()
 def suggest_dev_kit(part: str) -> dict:
-    """Given a silicon name, pre-certified module, or MPN, return the dev
-    kit(s) to order + the firmware ecosystem for the matching parts.
+    """Suggest the dev kit(s) to order, and the firmware ecosystem, for a silicon name, module or
+    MPN.
 
     ``suggest_dev_kit("nRF52840")`` → the Nordic DK (+ any module built on the
     same silicon); ``suggest_dev_kit("ESP32-C6-WROOM-1")`` → the C6 DevKit.
@@ -400,6 +338,7 @@ def suggest_dev_kit(part: str) -> dict:
     return _sdk(part)
 
 
+# Decisions behind it: SR-584
 @mcp.tool()
 def find_antennas(
     band: str | None = None,
@@ -412,47 +351,32 @@ def find_antennas(
     verified_only: bool = False,
     limit: int = 10,
 ) -> dict:
-    """Find chip / ceramic / flex antennas in the curated, datasheet-sourced
-    catalog (lane A1 of SR-584) — identification only, not on-board RF.
+    """Find chip, ceramic or flex antennas in a curated catalog taken from datasheets.
 
-    A chip antenna is the one part whose datasheet layout section IS the
-    specification: the vendor's copper-free rectangle and the ground plane it
-    was characterised on decide whether the part works at all. Each match
-    therefore carries ``ground_clearance_mm`` (``length_mm`` parallel to the
-    antenna body, ``width_mm`` perpendicular, ``all_layers`` when the vendor
-    states it), ``evb.board_mm`` (the plane every gain/efficiency number was
-    measured on — they do NOT transfer to another board), ``matching`` (EVB
-    starting values; every vendor says re-tune), ``package_mm``, ``bands[]``
-    with per-band gain / efficiency / return loss, ``datasheet.url``, known
-    ``supplier_ids`` (LCSC etc., never invented), and per-entry ``source`` /
-    ``verified`` / ``verified_on`` provenance. Unknown values are ``null``.
+    A chip antenna works only with the vendor's clearance and ground plane, so each match carries
+    ``ground_clearance_mm`` (``length_mm`` along the body, ``width_mm`` across, ``all_layers``),
+    ``evb.board_mm`` (the board its gain and efficiency were measured on: they do NOT transfer to
+    yours), ``matching`` (starting values: re-tune), ``package_mm``, ``bands[]``, ``datasheet.url``,
+    ``supplier_ids`` and ``source`` / ``verified`` / ``verified_on``. Unknown is ``null``. Check
+    ``datasheet.url`` before you commit a layout: numbers drift between revisions.
 
-    AND semantics across the given criteria; ranking is verified first, then
-    smallest known keepout area, then id.
+    All criteria must hold; verified first, then the smallest keepout.
 
     Args:
-      band: frequency token (``"2.4GHz"``, ``"915"``, ``"1575MHz"``), service
-        name (``"ble"``, ``"wifi"``, ``"gnss"``, ``"lora"``), ``"sub-ghz"``, or
-        a band-name substring. Frequency tokens test containment in the
-        entry's band range.
-      frequency_mhz: exact containment test, combinable with ``band``.
-      antenna_type: ``"chip"`` (aliases ``ceramic`` / ``ltcc``) or ``"fpc"``
-        (``flex``: cable-fed dipoles with no host keepout).
-      manufacturer / mpn: case-insensitive substring; ``mpn`` also matches
-        legacy and superseded part numbers (``"AH316M245001-T"`` finds its
-        Taiyo Yuden successor).
-      max_length_mm: package length ceiling.
-      max_clearance_area_mm2: ceiling on the vendor keepout area. Entries whose
-        clearance is unknown are excluded — the catalog cannot say they fit.
-      verified_only: drop entries whose values were not transcribed from a
-        fetched vendor document.
-      limit: max matches (default 10).
+      band: a frequency (``"2.4GHz"``, ``"915"``, ``"1575MHz"``), a service (``"ble"``, ``"wifi"``,
+        ``"gnss"``, ``"lora"``), ``"sub-ghz"``, or part of a band's name.
+      frequency_mhz: must lie in a band; combinable with ``band``.
+      antenna_type: ``"chip"`` (``ceramic``, ``ltcc``) or ``"fpc"`` (``flex``: on a cable, no
+        keepout).
+      manufacturer / mpn: substring; ``mpn`` also matches older part numbers.
+      max_length_mm: package length.
+      max_clearance_area_mm2: vendor keepout area; entries with an unknown one are left out.
+      verified_only: only values read from a vendor document.
+      limit: default 10.
 
-    Returns ``{"ok", "count", "query", "matches", "catalog_size",
-    "provenance"}``; each match adds ``matched_bands`` and
-    ``clearance_area_mm2``. **Provenance matters:** part numbers and
-    recommended layouts drift between datasheet revisions — re-verify against
-    ``datasheet.url`` before committing a layout.
+    Returns ``{"ok", "count", "query", "matches", "catalog_size", "provenance"}``; a match adds
+    ``matched_bands`` and ``clearance_area_mm2``. To check one on a board:
+    ``openems_chip_antenna_check``.
     """
     from silkrein.parts.footprints.antenna_catalog import find_antennas as _fa
     return _fa(band=band, frequency_mhz=frequency_mhz, antenna_type=antenna_type,
@@ -541,9 +465,9 @@ def find_alternates(
     requirement: dict | None = None,
     key_parameters: list | None = None,
 ) -> dict:
-    """Second-source search: classify candidates as replacements for a chosen
-    part without a board change. Offline — fetch candidates with
-    ``find_parts_all`` / ``triage_parts`` (``alternates_for=`` runs this).
+    """Find second-source parts: classify candidates as replacements for a chosen part without a
+    board change. Offline — fetch candidates with ``find_parts_all`` / ``triage_parts``
+    (``alternates_for=`` runs this).
 
     ``original`` and each candidate are part records: PartListing-shaped
     dicts (``mpn``, ``parameters``, ``source``, ``quantity_available``) plus,
@@ -719,8 +643,8 @@ def lookup_parts_mouser(
     exact: bool = True,
     customs_paid: bool = False,
 ) -> dict:
-    """Exact part-number lookup on Mouser — DISPLAY-ONLY. The precise complement
-    to ``find_parts_mouser``: resolve *known* MPNs to live price/stock/lifecycle.
+    """Look up exact part numbers on Mouser — DISPLAY-ONLY. The precise complement to
+    ``find_parts_mouser``: resolve *known* MPNs to live price/stock/lifecycle.
 
     Batches up to 10 part numbers per API call (``ceil(N/10)`` calls for N MPNs),
     so it's the cheap way to price a known set against the rate ceiling. Each PN
@@ -784,7 +708,7 @@ def price_bom_mouser(
     customs_paid: bool = False,
     currency: dict | None = None,
 ) -> dict:
-    """Live BOM sourcing rollup against Mouser — DISPLAY-ONLY.
+    """Price a BOM live against Mouser — DISPLAY-ONLY.
 
     Given BOM lines (each ``{"mpn": str, "qty": int, "ref"/"refs": ...}``;
     ``qty`` is per-board, default 1), batch-look-up every part and price one
@@ -936,18 +860,17 @@ def resolve_circuit_mpns(
     search_limit: int = 10,
     keep_digikey_numbers: bool = False,
 ) -> dict:
-    """Resolve a generic extracted circuit's parts to real buyable MPNs (Phase 11c).
+    """Resolve a generic extracted circuit's parts to real buyable MPNs.
 
-    Bridges Phase 11a/11b (which emit GENERIC parts — passives are class+value,
-    e.g. ``"capacitor" / "10uF"``) to concrete manufacturer part numbers with
-    stock, price, and the real package, so the agent can actually order a board.
+    Bridges the extractors (which emit GENERIC parts — passives are class+value, e.g. ``"capacitor"
+    / "10uF"``) to concrete manufacturer part numbers with stock, price, and the real package, so
+    the agent can actually order a board.
 
-    ``circuit`` is the Phase 11 ``to_spec_dict()`` / ground-truth shape:
-    ``{"parts": [{"ref", "type", "value", ...}],
-    "design_dependent_values": [refs]}``. The primary IC is searched by its
-    part number; passives by value + class (+ package when present). The best
-    candidate is deterministic: in-stock > Active lifecycle > preferred
-    manufacturer > lowest unit price, MPN as the stable tie-break.
+    ``circuit`` is the extractors' ``to_spec_dict()`` / ground-truth shape: ``{"parts": [{"ref",
+    "type", "value", ...}], "design_dependent_values": [refs]}``. The primary IC is searched by its
+    part number; passives by value + class (+ package when present). The best candidate is
+    deterministic: in-stock > Active lifecycle > preferred manufacturer > lowest unit price, MPN as
+    the stable tie-break.
 
     DESIGN-DEPENDENT parts (feedback dividers, current-program resistors named
     in ``design_dependent_values``) are NOT resolved — their value isn't fixed
@@ -997,15 +920,14 @@ def resolve_circuit_footprints(
     backend: str | None = None,
     validate: bool = True,
 ) -> dict:
-    """Resolve a 11c-annotated circuit's parts to REAL footprints (Phase 11d).
+    """Resolve the parts of a circuit that has MPNs to REAL footprints.
 
-    Phase 11c selects concrete MPNs but the emitted board still carries GENERIC
-    catalog land patterns. This fetches each MPN-carrying part's real
-    ``.kicad_mod`` (KiCad's stock libraries, then LCSC; ``backend`` names one),
-    registers it to be emitted verbatim (holes, slots, silk, keepouts), and
-    rewrites that part's ``footprint`` to the owned-library key. A downstream
-    ``build_project(annotated_circuit-derived spec, strict_footprints=True)``
-    then emits the real lands (the entries are registered for this process).
+    ``resolve_circuit_mpns`` selects concrete MPNs but the emitted board still carries GENERIC
+    catalog land patterns. This fetches each MPN-carrying part's real ``.kicad_mod`` (KiCad's stock
+    libraries, then LCSC; ``backend`` names one), registers it to be emitted verbatim (holes, slots,
+    silk, keepouts), and rewrites that part's ``footprint`` to the owned-library key. A downstream
+    ``build_project(annotated_circuit-derived spec, strict_footprints=True)`` then emits the real
+    lands (the entries are registered for this process).
 
     ``circuit`` is the 11c ``annotated_circuit`` shape (parts carrying ``mpn``/
     ``manufacturer``/``package``). ``pretty_dir`` is the user-owned ``.pretty``
@@ -1080,7 +1002,7 @@ def list_corpus_parts(
     with_pdf_only: bool = False,
     with_checkpoint_only: bool = False,
 ) -> dict:
-    """List every part in the Phase 10b corpus with metadata + cache status.
+    """List every part in the local datasheet corpus with metadata + cache status.
 
     Pairs with ``describe_part``: that tool drills into one named part;
     this surveys the catalog. Returns slug + part_number + tier +
@@ -1140,8 +1062,7 @@ def generate_connector(
     include_mount_tabs: Optional[bool] = None,
     polarized: bool | None = None,
 ) -> dict:
-    """Generate a complete connector part (``.kicad_mod`` + ``.kicad_sym``)
-    parametrically — agent says "I need a 4-pin JST PH" and gets both files.
+    """Generate a connector part (``.kicad_mod`` + ``.kicad_sym``) from its series and pin count.
 
     Parametric, no datasheet or LLM. Supported families:
       - ``PIN_HEADER`` (THT) / ``PIN_HEADER_SMT`` — 2.54 mm, 1×N or 2×N
@@ -1186,6 +1107,7 @@ def generate_connector(
 
 
 
+# Decisions behind it: SR-753
 @mcp.tool()
 def extract_isolation_ratings(
     pdf_path: str,
@@ -1193,11 +1115,10 @@ def extract_isolation_ratings(
     first_page: int | None = None,
     last_page: int | None = None,
 ) -> dict:
-    """SR-753 — read a barrier part's safety / insulation table out of its
-    datasheet PDF: certified creepage + clearance, DTI (distance through
-    insulation), rated working voltage (VIORM), transient / impulse / surge
-    / withstand voltages, CTI, material group, pollution degree, and the
-    barrier family (opto / digital isolator / transformer / Y-cap / relay).
+    """Extract a barrier part's safety / insulation table from its datasheet PDF: certified creepage
+    + clearance, DTI (distance through insulation), rated working voltage (VIORM), transient /
+    impulse / surge / withstand voltages, CTI, material group, pollution degree, and the barrier
+    family (opto / digital isolator / transformer / Y-cap / relay).
 
     Deterministic: ``pdftotext -layout`` plus a table parser, never a model
     pass. A fabricated creepage distance is indistinguishable downstream
@@ -1236,6 +1157,7 @@ def extract_isolation_ratings(
     return out
 
 
+# Decisions behind it: SR-753
 @mcp.tool()
 def select_isolation_barrier(
     requirement: dict,
@@ -1244,7 +1166,7 @@ def select_isolation_barrier(
     assume_sinusoidal: bool = False,
     priorities: list | None = None,
 ) -> dict:
-    """SR-753 — filter and rank barrier parts by their isolation ratings.
+    """Filter and rank barrier parts by their isolation ratings.
 
     ``requirement`` is the isolation floor, e.g.::
 

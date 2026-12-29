@@ -2,6 +2,9 @@
 ADDED, ``drc_clean``, and ``ok: False`` when an adopted cooperative finish added them."""
 from __future__ import annotations
 
+import pytest
+from silkrein.route.autorouter import drc_tally, orchestrator
+
 from kicad_mcp.autorouter.orchestrator import drc_verdict
 
 
@@ -17,6 +20,12 @@ def test_clean_route_is_clean():
                            "unconnected_after": 0, "drc_clean": True,
                            "mask_bridge_pad_only": 0}
     assert v["adopted_with_violations"] is None and v["reason"] is None and v["warning"] is None
+
+
+def test_one_open_net_is_not_clean():
+    """#1067: one is enough. The other cases here have none open, or an error as well."""
+    v = drc_verdict(_rep({}, 26), _rep({}, 1), None)
+    assert v["result"]["unconnected_after"] == 1 and v["result"]["drc_clean"] is False
 
 
 def test_sub_rule_rescue_that_adds_errors_is_not_ok():
@@ -39,3 +48,38 @@ def test_plain_fr_that_adds_errors_only_warns():
     v = drc_verdict(_rep({}, 5), _rep({"clearance": 2}, 0), {"adopted": False})
     assert v["adopted_with_violations"] is None
     assert v["warning"] and "clearance" in v["warning"]
+
+
+@pytest.mark.parametrize("name", ["_errors_by_type", "_has_copper_pour", "drc_verdict"])
+def test_orchestrator_still_hands_out_the_moved_helpers(name):
+    # #9: six modules and several tests import these from ``orchestrator``.
+    assert getattr(orchestrator, name) is getattr(drc_tally, name)
+
+
+@pytest.mark.parametrize(("report", "want"), [
+    (None, {}),                                             # a DRC with no report
+    ({}, {}),
+    (_rep({"clearance": 2, "annular_width": 1}, warnings={"via_dangling": 3}),
+     {"annular_width": 1, "clearance": 2}),
+])
+def test_errors_by_type_counts_errors_only_in_type_order(report, want):
+    got = drc_tally._errors_by_type(report)
+    assert list(got.items()) == list(want.items())
+
+
+@pytest.mark.parametrize(("zone", "poured"), [
+    ('(zone (net 1) (net_name "GND") (layer "F.Cu"))', True),       # numeric net table
+    ('(zone (net "GND") (layer "F.Cu"))', True),                    # SES import: name form
+    ('(zone (net 0) (net_name "") (name "ant") (keepout))', False),  # rule area
+    ('(zone (net "") (layer "F.Cu"))', False),
+    ('(segment (net "GND") (layer "F.Cu"))', False),                # copper, not a zone
+    ('(zone (net 0) (net_name "") (keepout)' + " " * 400 + ')(zone (net "GND"))', True),
+])
+def test_has_copper_pour_reads_both_zone_dialects(tmp_path, zone, poured):
+    pcb = tmp_path / "b.kicad_pcb"
+    pcb.write_text(f"(kicad_pcb {zone})")
+    assert drc_tally._has_copper_pour(pcb) is poured
+
+
+def test_has_copper_pour_is_false_for_a_board_it_cannot_read(tmp_path):
+    assert drc_tally._has_copper_pour(tmp_path / "absent.kicad_pcb") is False

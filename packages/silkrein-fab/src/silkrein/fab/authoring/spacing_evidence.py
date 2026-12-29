@@ -86,6 +86,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from silkrein.core.kicad_files import project_error
 from silkrein.core.run_report import no_report_reason, read_report, require_report
 
 # How far above the requirement the probe rule is set. 3x is enough headroom
@@ -799,6 +800,7 @@ def _run_report_mode(cli, pcb: Path, pro_path: Path, rules: list[_DruRule],
                 measured, problems = {}, [
                     f"report-mode DRC failed: {type(exc).__name__}: {exc}",
                     *mark({}, exc, expected=DRC_COULD_NOT_RUN, what="report-mode DRC")]
+                probes = {}         # nothing was looked at within any distance
     return measured, probes, creepage_ok, problems
 
 
@@ -820,6 +822,10 @@ def build_spacing_evidence(pcb: Path | str, *, cli=None,
     preserve (pollution degree, material group, altitude, working-voltage
     basis) **and** cross-check that those inputs still derive the distances
     the board is actually gated on.
+
+    A project that is there and cannot be read may declare isolation net classes, so it is
+    no "none declared" (#1046): ``KiCadFileError`` when nothing else declares a domain, else
+    a report with it in ``errors`` and nothing measured.
     """
     from silkrein.core.cli import KiCadCli
 
@@ -835,13 +841,19 @@ def build_spacing_evidence(pcb: Path | str, *, cli=None,
         rules = parse_isolation_dru(dru_path.read_text())
 
     declared = _declared_pairs(isolation)
-    iso_classes = _iso_netclasses(pro_path)
+    unread = project_error(pro_path)
+    if unread and not rules and not declared:
+        raise unread
+    iso_classes = set() if unread else _iso_netclasses(pro_path)
     if not rules and not declared and not iso_classes:
         return None
 
     cli = cli or KiCadCli()
     warnings: list[str] = []
     errors: list[str] = []
+    if unread:
+        errors.append(f"{unread} The isolation net classes are in it, so no domain-pair "
+                      "distance could be measured")
 
     by_slug, meta_by_slug = _group_by_pair(rules)
 
@@ -923,6 +935,12 @@ def _one_measurement(constraint: str, rule: _DruRule | None, *,
             note=("this kicad-cli does not enforce creepage; the "
                   "absence of a reported distance proves nothing"))
     hit = _minimum(violations, constraint)
+    if hit is None and probe_mm is None:
+        return Measurement(
+            constraint=constraint, required_mm=rule.min_mm, measured_mm=None,
+            probe_mm=None, status="unmeasured", margin_mm=None, drc_rule=rule.name,
+            note="the report-mode DRC gave no report (see the errors), so this pair was not "
+                 "looked at")
     if hit is None:
         return Measurement(
             constraint=constraint, required_mm=rule.min_mm, measured_mm=None,
@@ -1029,12 +1047,13 @@ def _unenforced_pair(pair_spec, domain_a: str, domain_b: str) -> PairEvidence:
 
 
 def _iso_netclasses(pro_path: Path) -> set[str]:
-    """The ``ISO_*`` net classes the project defines, if any."""
+    """The ``ISO_*`` net classes the project defines, if any. The caller has asked
+    :func:`project_error` first."""
     from silkrein.layout.authoring.isolation_rules import NETCLASS_PREFIX
     if not pro_path.exists():
         return set()
     try:
-        doc = json.loads(pro_path.read_text())
+        doc = json.loads(pro_path.read_bytes())
     except (OSError, ValueError):
         return set()
     ns = doc.get("net_settings") or {}

@@ -3,7 +3,8 @@
 :data:`CALLS` are run in order by one real server over stdio, on a fresh copy of a
 committed board. :func:`digest` reduces a result to
 
-* ``outcome``: ``ok``, ``refused`` (the result says ``ok: false``) or ``error``;
+* ``outcome``: ``ok``, ``refused`` (the result says ``ok: false``) or ``error`` (the client
+  is told that the call failed: a refusal, #871);
 * ``fields``: every path in the JSON with the types found there. A list's items share
   the path ``[]``, and a key that is data (a net, a refdes) is ``*``;
 * ``verdicts``: the values that decide something: each true/false/null, each status
@@ -94,6 +95,11 @@ COMMON: list[tuple[str, str, dict]] = [
     *[(t, t, {"pcb": PCB}) for t in (
         "component_heights", "copper_balance_report", "dft_coverage", "plan_test_points",
         "safety_spacing_report")],
+    # The same calls under the name the schema shows since #874; those above use the older one.
+    *[(t + "_new_name", t, {"pcb_path": PCB}) for t in (
+        "component_heights", "dft_coverage", "safety_spacing_report")],
+    ("dft_coverage_max_rows", "dft_coverage", {"pcb_path": PCB, "max_rows": 3}),
+    ("score_schematic_max_rows", "score_schematic", {"sch_path": SCH, "max_rows": 3}),
     # An argument that does not exist, and a file that does not.
     ("refuses_unknown_argument", "check_placement", {"pcb_path": PCB, "no_such_argument": 1}),
     ("refuses_missing_board", "check_ampacity_tool", {"pcb_path": PCB + ".missing"}),
@@ -229,6 +235,12 @@ def _fill(value, names: dict):
     return value
 
 
+def _files(folder: Path) -> dict[str, bytes]:
+    """The project's files, without kicad-cli's own window settings."""
+    return {str(p.relative_to(folder)): p.read_bytes() for p in sorted(folder.rglob("*"))
+            if p.is_file() and p.suffix != ".kicad_prl"}
+
+
 def _environment(home: Path) -> dict[str, str]:
     """The caller's, without its SilkRein settings, supplier keys or caches, and without
     what only some machines have: KiCad's 3D models and the ``gerber`` extra."""
@@ -256,9 +268,15 @@ async def _replay(board: str, tmp: Path) -> dict[str, dict]:
     with (tmp / f"{board}.stderr").open("w") as log:
         async with stdio_client(server, errlog=log) as (r, w), ClientSession(r, w) as session:
             await session.initialize()
+            readers = {t.name for t in (await session.list_tools()).tools
+                       if t.annotations and t.annotations.readOnlyHint}
             for call, tool, args in CALLS[board]:
+                before = _files(project)
                 got = await asyncio.wait_for(
                     session.call_tool(tool, _fill(args, names)), CALL_TIMEOUT_S)
+                if tool in readers and _files(project) != before:
+                    msg = f"{tool} says that it only reads, and it changed the project"
+                    raise AssertionError(msg)
                 texts = [c.text for c in got.content if c.type == "text"]
                 try:
                     # A list comes back as one text block per item.

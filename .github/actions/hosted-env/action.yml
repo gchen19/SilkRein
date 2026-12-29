@@ -59,7 +59,7 @@ runs:
       working-directory: kicad_mcp
       run: |
         python -m venv .venv
-        .venv/bin/pip install -q -e ".[dev,extract,lcsc,gerber]" pypdf pytest-xdist
+        .venv/bin/pip install -q -e ".[dev]"
 
     - name: Provision Freerouting (pinned jar, SHA-256 checked)
       if: inputs.freerouting == 'true'

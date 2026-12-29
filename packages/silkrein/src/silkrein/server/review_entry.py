@@ -31,7 +31,10 @@ from pathlib import Path
 
 from silkrein.core import ignored_checks
 from silkrein.core.check_waivers import RULE
-from silkrein.core.kicad_files import project_file  # noqa: F401 - design_review takes it from here
+from silkrein.core.kicad_files import (
+    project_error,
+    project_file,  # noqa: F401 - design_review takes it from here
+)
 from silkrein.server import design_review as dr
 from silkrein.server import tool_profiles
 from silkrein.server import verify_summary as vs
@@ -124,9 +127,12 @@ def _pinmux(r: dr.Review) -> dict:
     if not count["mcus_checked"]:
         return dr._na("no pin-function data for "
                       + ", ".join(str(m.get("ref")) for m in got["unchecked"]))
+    if got["verdict"] == "not_assessed":
+        return dr._na(got["reason"])
     out = dr._row(len(got["violations"]),
                   [{k: v.get(k) for k in ("ref", "pin", "net", "kind")}
-                   for v in got["violations"]], mcus=count["mcus_checked"])
+                   for v in got["violations"]], mcus=count["mcus_checked"],
+                  pins_checked=count["pins_checked"], not_named=count["not_named"])
     if got["verdict"] == "incomplete":
         left = ((count["undetermined"], "pin(s) undetermined"),
                 (count["mcus_unchecked"], "MCU(s) without pin-function data"))
@@ -266,7 +272,7 @@ def _ampacity(f: _Facts) -> dict:
 UNLOCK: dict[str, Callable[[_Facts], dict]] = {
     "drc": _drc,
     "bring_up": lambda _f: _call("verify", {},
-                                "bring_up.checks gives each sub-check's reason"),
+                                "bring_up.checks has each reason"),
     "fab_profile": lambda f: _again("the fab you will order from; list_fab_profiles has them all",
                                     fab_profile=f.fab_profiles),
     "orientation_marks": lambda _f: _call("audit_assembly_marks", {
@@ -307,7 +313,7 @@ UNLOCK: dict[str, Callable[[_Facts], dict]] = {
         "the smallest IC that needs a capacitor"),
     "pinmux": lambda _f: _call("check_pinmux", {
         "pin_data": {"<MCU ref>": "<pin-function file>"}},
-        "the vendor's pin data; the tool's rows name a pin left undetermined"),
+        "the vendor's pin data; its rows name each undetermined pin"),
 }
 
 _FROM_SCHEMATIC = frozenset({"erc", "bring_up", "legibility", "pinmux", "pin_voltage",
@@ -320,6 +326,9 @@ _ROUTED = frozenset({"reference_plane_crossings", "length_match", "impedance", "
 
 
 def _missing_file(name: str, r: dr.Review) -> str | None:
+    graded = {"erc": r.sch, "drc": r.pcb}.get(name)     # #1046, #1061: a project that is damaged
+    if graded and (why := project_error(graded.with_suffix(".kicad_pro"))):
+        return f"{why.path.name}, whole: {why}"
     if name in _FROM_SCHEMATIC:
         return "the project's .kicad_sch" if r.sch is None else None
     if name in _FROM_BOARD and r.pcb is None:

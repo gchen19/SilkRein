@@ -68,6 +68,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from silkrein.core.authoring.isolation import INSULATION_ENUM
+from silkrein.core.sexpr import dru_literal
 
 # --- the data model ---------------------------------------------------------
 
@@ -732,10 +733,6 @@ def derive_isolation_rules(spec, *, standard: str = DEFAULT_STANDARD,
     return out
 
 
-def _dru_quote(value: str) -> str:
-    return str(value).replace("\\", "\\\\").replace("'", "\\'")
-
-
 def _pair_condition(rule: IsolationRule) -> str:
     """Symmetric net-class condition.
 
@@ -745,7 +742,7 @@ def _pair_condition(rule: IsolationRule) -> str:
     10.0.0 with the segment order swapped — the symmetric form fires either
     way, and it is one token nobody has to remember.
     """
-    a, b = _dru_quote(rule.netclass_a), _dru_quote(rule.netclass_b)
+    a, b = dru_literal(rule.netclass_a), dru_literal(rule.netclass_b)
     return (f"(A.NetClass == '{a}' && B.NetClass == '{b}') || "
             f"(A.NetClass == '{b}' && B.NetClass == '{a}')")
 

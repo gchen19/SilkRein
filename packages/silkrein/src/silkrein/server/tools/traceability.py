@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from silkrein.server import design_record_writers as records
+from silkrein.server import path_names
 from silkrein.server.mcp_app import _cli, _confine, _workspace_root, mcp
 
 
@@ -40,6 +41,7 @@ def _settle_reimported_retirements(delta: dict, still_retired: set[str]) -> None
             delta["unchanged"].append(rid)
 
 
+# Decisions behind it: SR-2591, SR-2674
 @mcp.tool()
 @records.keeps_trace
 def trace_requirements(
@@ -55,10 +57,9 @@ def trace_requirements(
     doorstop_dir: str | None = None,
     default_method: str | None = None,
 ) -> dict:
-    """SR-2591 — start or update a requirements trace: the ONE JSON file that
-    links requirement -> check -> evidence. Creates ``trace_path`` (name it
-    ``<name>.trace.json``) if absent, else updates it. Validated on read and
-    write against the schema returned as ``schema_path``.
+    """Start or update a requirements trace: the ONE JSON file that links requirement -> check ->
+    evidence. Creates ``trace_path`` (name it ``<name>.trace.json``) if absent, else updates it.
+    Validated on read and write against the schema returned as ``schema_path``.
 
     ``requirements``: ``[{id, text, verification_method, rationale?, source?,
     parent?, kind?, parameters?}]``. ``id`` is stable — never renumber or
@@ -75,13 +76,11 @@ def trace_requirements(
     (``<id_prefix>-FILTER-MASK``, ``-GAIN`` …) and the value under
     ``parameters``; ``cost_sensitivity`` comes back in ``skipped``.
 
-    ``reqif_path``: import ReqIF (DOORS, StrictDoc, our export):
-    ``ReqIF.ForeignID`` → id, ``ReqIF.Text`` → text, hierarchy → parent.
-    ``doorstop_dir`` (SR-2674): a Doorstop tree (``.doorstop.yml``
-    documents, YAML items): uid → id, ``links[0]`` → parent, ``active:
-    false`` → retired, ``normative: false`` skipped; extended attribute
-    ``verification_method``. A requirement with no method needs
-    ``default_method`` (for ReqIF, also ``reqif_default_method``).
+    ``reqif_path``: import ReqIF (DOORS, StrictDoc, our export): ``ReqIF.ForeignID`` → id,
+    ``ReqIF.Text`` → text, hierarchy → parent. ``doorstop_dir``: a Doorstop tree (``.doorstop.yml``
+    documents, YAML items): uid → id, ``links[0]`` → parent, ``active: false`` → retired,
+    ``normative: false`` skipped; extended attribute ``verification_method``. A requirement with no
+    method needs ``default_method`` (for ReqIF, also ``reqif_default_method``).
 
     Changing a requirement's text, parameters or method bumps its
     ``revision``; evidence recorded before that is reported stale until the
@@ -144,6 +143,7 @@ def trace_requirements(
                if imports.get("doorstop", {}).get("extra_links") else {})}
 
 
+# Decisions behind it: SR-2591, #208, #589, SR-2644
 @mcp.tool()
 @records.keeps_trace
 def record_trace_check(
@@ -160,34 +160,29 @@ def record_trace_check(
     save_result: bool = True,
     design_files: list[str] | None = None,
 ) -> dict:
-    """SR-2591 — record a check you ALREADY RAN as evidence against requirements
-    in a trace. ``tool`` is the MCP tool's name, ``parameters`` its arguments,
-    ``result`` the dict it returned, whole.
+    """Record a check you ALREADY RAN as evidence against requirements in a trace. ``tool`` is the
+    MCP tool's name, ``parameters`` its arguments, ``result`` the dict it returned, whole.
 
-    **You cannot assert a verdict.** The verdict is ``result`` at
-    ``verdict_field`` — a dotted path (``drc.unconnected_count``; a number
-    indexes a list; a final ``len()`` counts: ``unprotected.len()``). A path
-    not in the result is an error naming the keys. A boolean decides by
-    itself. Anything else needs ``pass_when`` — ``{"op": "eq" | "ne" | "lt" |
-    "le" | "gt" | "ge" | "in" | "truthy" | "falsy", "value": …}`` — stored
-    beside the value; without it the outcome is ``inconclusive``, not pass.
-    ``key_fields`` are more paths into the same result. ``len()`` of a list
-    the result's ``truncated`` names is the count before the cut, or is
-    refused (#208).
+    **You cannot assert a verdict.** The verdict is ``result`` at ``verdict_field`` — a dotted path
+    (``drc.unconnected_count``; a number indexes a list; a final ``len()`` counts:
+    ``unprotected.len()``). A path not in the result is an error naming the keys. A boolean decides
+    by itself. Anything else needs ``pass_when`` — ``{"op": "eq" | "ne" | "lt" | "le" | "gt" | "ge"
+    | "in" | "truthy" | "falsy", "value": …}`` — stored beside the value; without it the outcome is
+    ``inconclusive``, not pass. ``key_fields`` are more paths into the same result. ``len()`` of a
+    list the result's ``truncated`` names is the count before the cut, or is refused.
 
-    ``ok`` often means only "it ran": for ``triage_parts`` read
-    ``selection_ok``, for ``autoroute`` ``drc_clean``. A pass read off such an
-    ``ok``, an ``ok`` beside a false ``within_target`` / ``passed`` / …, or a
-    result with an ``error`` is refused (#589).
+    ``ok`` often means only "it ran": for ``triage_parts`` read ``selection_ok``, for ``autoroute``
+    ``drc_clean``. A pass read off such an ``ok``, an ``ok`` beside a false ``within_target`` /
+    ``passed`` / …, or a result with an ``error`` is refused.
 
     **Evidence is files with SHA-256.** With ``save_result`` (default) the
     result is written to ``<trace>.evidence/<check id>_<tool>.json``.
     ``artifacts`` adds files the tool produced; every file an
     ``export_fab_package`` ``manifest.json`` lists is re-verified too.
 
-    **The design is hashed** (SR-2644): ``design_files`` (sch / pcb / pro /
-    dir), else paths in ``parameters``, else the trace's project; a later edit
-    (sub-sheets and rules too) stales the check (``design_changed``).
+    **The design is hashed**: ``design_files`` (sch / pcb / pro / dir), else paths in
+    ``parameters``, else the trace's project; a later edit (sub-sheets and rules too) stales the
+    check (``design_changed``).
 
     ``requirement_ids`` may be empty. The same tool with the same parameters
     supersedes its earlier record; both stay.
@@ -199,6 +194,10 @@ def record_trace_check(
     from silkrein.analysis import traceability as tr
     path = Path(trace_path)
     trace = tr.load(path)
+    if isinstance(parameters, dict):
+        # #874: one record whichever name of a path argument the call used, so a check that
+        # is run again supersedes the one recorded under the older name.
+        parameters = path_names.to_parameters(parameters, path_names.of(tool))
     files = list(artifacts or [])
     if _workspace_root() is not None:
         files = [str(_confine(f)) for f in files]
@@ -243,15 +242,16 @@ def record_trace_check(
             "warnings": warnings}
 
 
+# Decisions behind it: SR-2591, SR-2674
 @mcp.tool()
 def report_requirements_trace(
     trace_path: str,
     out_dir: str | None = None,
     formats: list[str] | None = None,
 ) -> dict:
-    """SR-2591 — coverage of a requirements trace, both ways, with every
-    evidence file re-hashed; optionally exported. Read-only on the trace;
-    runs no check.
+    """Report a requirements trace's coverage both ways, with every evidence file re-hashed.
+
+    Optionally exported. Read-only on the trace; runs no check.
 
     * ``uncovered`` — active requirements with no check. Each may carry
       ``suggested_checks`` from a table of requirement kinds (``basis:
@@ -275,13 +275,11 @@ def report_requirements_trace(
 
     ``ok`` only when every active requirement is ``verified``.
 
-    ``out_dir`` writes exports named after the trace: ``csv`` (requirement ×
-    check matrix), ``html`` (the same as one page), ``reqif`` (ReqIF 1.2 for
-    DOORS / Polarion / Jama: requirements and checks as spec objects,
-    ``verifies`` relations, ``parent`` as hierarchy) and ``reqifz`` (zip).
-    Only if named in ``formats`` (SR-2674): ``junit`` (failed / stale =
-    failure, inconclusive / uncovered = skipped) and ``xlsx`` (the CSV
-    matrix). The JSON is the source of truth.
+    ``out_dir`` writes exports named after the trace: ``csv`` (requirement × check matrix), ``html``
+    (the same as one page), ``reqif`` (ReqIF 1.2 for DOORS / Polarion / Jama: requirements and
+    checks as spec objects, ``verifies`` relations, ``parent`` as hierarchy) and ``reqifz`` (zip).
+    Only if named in ``formats``: ``junit`` (failed / stale = failure, inconclusive / uncovered =
+    skipped) and ``xlsx`` (the CSV matrix). The JSON is the source of truth.
     """
     from silkrein.analysis import traceability as tr
     path = Path(trace_path)

@@ -14,7 +14,7 @@ net written with ``pins`` for ``nodes`` built an unconnected board and a part ma
   a key that resembles nothing cannot be told from one of those.
 
 A key that starts with ``_`` is the caller's own (``_lib_symbols``, ``_comment``) and is
-never reported. ``sheets``, ``clusters``, ``parts[].ratings`` and ``parts[].spice``
+never reported. ``sheets``, ``clusters``, ``placement``, ``parts[].ratings`` and ``parts[].spice``
 refuse unknown keys in their own parsers; ``properties`` is free-form.
 
 A parser that learns a new key adds it to :data:`KEYS`;
@@ -42,11 +42,11 @@ def _keys(text: str) -> frozenset[str]:
 #: for a part listed once per unit, and ``{pad: {name, type}}``).
 KEYS: dict[str, frozenset[str]] = {
     TOP: _keys("""parts nets metadata annotations junctions review_strictness board
-        placement_prefs isolation clusters sheets draw rf synth_ic_symbols"""),
+        placement placement_prefs isolation clusters sheets draw rf synth_ic_symbols"""),
     PART: _keys("""ref value footprint symbol unit layer at_mm rotation_deg pcb_at_mm
         pcb_rotation_deg sch_at_mm sch_rotation_deg sheet subsystem properties mpn
         manufacturer datasheet_url distributor_pns role edge dnp purpose placement_hint
-        criticality decouples spice label_pins pin_labels pin_map isolation_domain
+        criticality decouples spice label_pins pin_labels pin_map no_connect isolation_domain
         isolation_rating ratings type package unit_price stock units pins"""),
     NET: _keys("""name nodes net_style direction purpose show_purpose length_class driver
         consumers current_a pwr_flag driven_external isolation_domain diff_pair_with

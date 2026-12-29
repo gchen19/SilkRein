@@ -136,7 +136,7 @@ def _default_netclass(pcb_path: Path | str) -> Optional[dict]:
             return None
         pro = siblings[0]
     try:
-        data = json.loads(pro.read_text())
+        data = json.loads(pro.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         return None
     if not isinstance(data, dict):
@@ -241,7 +241,7 @@ def board_hole_rules(pcb_path: Path | str) -> dict:
     rules: dict = {}
     classes: list = []
     try:
-        data = json.loads(pro.read_text())
+        data = json.loads(pro.read_text(encoding="utf-8-sig"))
         rules = (data.get("board", {}).get("design_settings", {}).get("rules", {}) or {})
         classes = data.get("net_settings", {}).get("classes", []) or []
     except (OSError, json.JSONDecodeError, AttributeError):

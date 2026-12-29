@@ -122,4 +122,4 @@ def test_the_library_seams_take_the_bound():
     assert "antenna_depth_max_mm" in inspect.signature(simulate_ifa).parameters
     assert "antenna_depth_max_mm" in inspect.signature(_ifa_layout).parameters
     doc = srv.openems_synthesize_ifa.__doc__
-    assert "antenna_depth_max_mm" in doc and "SR-2626" in doc
+    assert "antenna_depth_max_mm" in doc

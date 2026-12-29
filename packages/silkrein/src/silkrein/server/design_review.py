@@ -42,6 +42,7 @@ from collections.abc import Callable
 
 from silkrein.core.check_waivers import WaiverRefusedError
 from silkrein.core.kicad_files import nothing_placed
+from silkrein.core.report_folder import report_path
 from silkrein.core.run_report import require_report
 from silkrein.server import design_review_rows as rows_
 from silkrein.server import verify_summary as vs
@@ -98,17 +99,28 @@ def _need_routed(r: Review) -> dict | None:
 
 # --- ERC / DRC and verify's own summaries ------------------------------------------
 
+def _full_report(res) -> dict:
+    """Where the kicad-cli JSON with every row is, as ``verify`` names it."""
+    files = getattr(res, "artifacts", None)
+    return {"full_report": str(files[0])} if files else {}
+
+
 def _erc(r: Review) -> dict:
+    from silkrein.core.drc import UnreadableProjectError
     from silkrein.core.erc_severity import erc_completeness
     if not r.sch:
         return _na("no schematic found")
-    report = require_report(r.cli.erc(r.sch), "ERC")   # raises: the row is ``failed``
+    try:
+        res = r.cli.erc(r.sch, report_path=report_path(r.sch, "erc"))
+        report = require_report(res, "ERC")   # raises: the row is ``failed``
+    except UnreadableProjectError as exc:     # #1061
+        return _na(_short(str(exc)))
     comp = erc_completeness(report, r.sch)
     errors = [v for s in report.get("sheets") or () for v in s.get("violations") or ()
               if v.get("severity") == "error"]
     merges = [m for m in comp["net_merge_items"] if m.get("kicad_severity") != "error"]
     return with_ignored(_row(comp["errors"], _by_type(errors + merges),
-                             net_merges=comp["net_merges"]), report, r.sch,
+                             net_merges=comp["net_merges"], **_full_report(res)), report, r.sch,
                         check_waivers(r.waivers, "erc"))
 
 
@@ -127,14 +139,16 @@ def _parity_gap(r: Review, res, cannot: str | None) -> str | None:
 
 
 def _drc(r: Review) -> dict:
-    from silkrein.core.drc import DetachedBoardError
+    from silkrein.core.drc import DetachedBoardError, UnreadableProjectError
     from silkrein.core.schematic import parity_schematic
     if not r.pcb:
         return _na("no PCB found")
     try:
         # a routed board has no sheet of its own name, the only one kicad-cli reads (#194)
         with parity_schematic(r.pcb) as cannot:
-            res = r.cli.drc(r.pcb, rules_from=r.pcb)
+            res = r.cli.drc(r.pcb, report_path=report_path(r.pcb, "drc"), rules_from=r.pcb)
+    except UnreadableProjectError as exc:
+        return _na(_short(str(exc)))
     except DetachedBoardError:
         return _na("no .kicad_pro beside the board, so no rules to grade it by "
                    "(ensure_project_file writes one)")
@@ -153,7 +167,8 @@ def _drc(r: Review) -> dict:
     ungraded = {} if gap else {"parity_warnings": len(parity) - len(graded)}
     out = with_ignored(_row(len(errors) + len(graded) + unconnected, rows,
                             errors=len(errors), unconnected=unconnected,
-                            parity=None if gap else len(parity), **ungraded), rep, r.pcb,
+                            parity=None if gap else len(parity), **ungraded,
+                            **_full_report(res)), rep, r.pcb,
                        check_waivers(r.waivers, "drc"))
     return _not_compared(out, gap) if gap else out
 
@@ -197,7 +212,7 @@ def _partly(checks: dict[str, dict], failed: list[str]) -> dict:
         return {}
     out = {"status": PARTLY, "fully_assessed": len(checks) - len(short),
            "of": len(checks),
-           "reason": f"{len(short)} of {len(checks)} sub-checks not fully assessed: "
+           "reason": f"{len(short)} of {len(checks)} not fully assessed: "
                      + ", ".join(short)}
     if failed:
         out["failed"] = failed

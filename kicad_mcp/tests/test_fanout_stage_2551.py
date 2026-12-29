@@ -32,10 +32,10 @@ from kicad_mcp.authoring import project_builder as pb
 from kicad_mcp.authoring.pcb.bga_escape import report_bga_escape, via_site_checker
 from kicad_mcp.autorouter import fanout_repair, fanout_stage
 from kicad_mcp.autorouter.fanout_prepass import FanoutCopper, stamp_fanout
-from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
 from kicad_mcp.cli import find_kicad_cli
 from kicad_mcp.tools import routing as routing_tools
 
+from .conftest import requires_krt
 from .test_autoroute_stages_1840 import StubBackend
 from .test_autoroute_stages_1840 import board as board  # the fixture
 from .test_bga_fixtures_2549 import _spec, _stock_libraries
@@ -403,15 +403,37 @@ def test_stamped_fanout_copper_is_locked_where_the_routers_read_it():
 
 # --- live: the real KRT bga_fanout, graded by KiCad ------------------------------
 
-def _krt_ready() -> bool:
-    try:
-        return bool(KiCadRoutingToolsBackend().available()[0]) and _has_cli()
-    except Exception:
-        return False
+@_needs_libs
+@pytest.mark.skipif(not _has_cli(), reason="kicad-cli not on PATH")
+@requires_krt
+@pytest.mark.parametrize(("renamed", "declared", "left_out"), [
+    ({"+3V3": "-SOLAR"}, ["GND"], "-SOLAR"),
+    ({"+3V3": "-12V"}, ["-12V", "GND"], None),
+    ({"+3V3": "-SOLAR", "GND": "-BAT"}, ["-BAT"], "-SOLAR"),
+])
+def test_live_fanout_of_a_board_with_a_dashed_pour(bga_board, tmp_path, renamed, declared,
+                                                    left_out):
+    """#1036: ``--plane-net-layers -SOLAR:In2.Cu`` ended ``bga_fanout`` with status 2."""
+    pcb = tmp_path / "in" / bga_board.name
+    pcb.parent.mkdir()
+    text = bga_board.read_text()
+    for old, new in renamed.items():
+        assert f'"{old}"' in text
+        text = text.replace(f'"{old}"', f'"{new}"')
+    pcb.write_text(text)
+    fanout_stage.stage_design_rules(pcb, rules_from=bga_board)
+    r = fanout_stage.public(fanout_stage.fanout_board(pcb, tmp_path / "out" / pcb.name,
+                                                      verify=False))
+    (part,) = [p for p in r["parts"] if p["kind"] == "area_array"]
+    assert part["ok"] is True, part
+    assert sorted(part["plane_net_layers"]) == declared
+    said = [w for w in r["warnings"] if "not declared to KRT" in w]
+    assert [f"net(s) {left_out} not" in w for w in said] == ([True] if left_out else [])
 
 
 @_needs_libs
-@pytest.mark.skipif(not _krt_ready(), reason="pinned KRT checkout or kicad-cli not available")
+@pytest.mark.skipif(not _has_cli(), reason="kicad-cli not on PATH")
+@requires_krt
 @pytest.mark.parametrize("consent", [False, True])
 def test_live_fanout_of_fixture_a_adds_no_drc_error(bga_board, tmp_path, consent):
     out = tmp_path / "live" / bga_board.name

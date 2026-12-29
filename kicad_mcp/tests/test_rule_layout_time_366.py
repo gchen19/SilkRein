@@ -13,6 +13,7 @@ import functools
 import itertools
 import random
 import time
+from types import SimpleNamespace
 
 import pytest
 from silkrein.authoring.authoring import rule_sheet_stage
@@ -23,11 +24,13 @@ from silkrein.schematic.authoring.rule_layout import clock, cost, draw, layout, 
 from silkrein.schematic.authoring.rule_layout.builder import Builder
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
 from silkrein.schematic.authoring.rule_layout.cost import ONE_ROW, _many_tracks, _track_pair
+from silkrein.schematic.authoring.rule_layout.grid import G
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.page_rows import clear_of
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.search import DEADLINE, REQUESTED, Stop, improve
 from silkrein.schematic.authoring.rule_layout.solver import Solver, _Rows
+from silkrein.schematic.authoring.rule_layout.underside import _spot
 from silkrein.schematic.authoring.sch_gd import build_deadline
 from silkrein.schematic.authoring.sch_gd.verification.netlist import KICAD_CLI
 
@@ -522,6 +525,22 @@ def test_a_capacitor_on_an_underside_rail_stands_near_its_pin(tmp_path):
     pin = next(q.at for q in d.pins("K1") if q.net == "+12V")
     cap = next(q.at for q in d.pins("C1") if q.net == "+12V")
     assert abs(pin[0] - cap[0]) + abs(pin[1] - cap[1]) < 50
+
+
+@pytest.mark.parametrize(("free", "chosen"), [
+    ({(4, 2), (0, -6)}, (4, 2)),  # equally near: below the pin, though further to the side
+    ({(0, 6), (0, -5)}, (0, -5))])  # the nearer one, though above the pin
+def test_of_two_places_equally_near_a_pin_the_one_below_is_taken(free, chosen):
+    """``free``: where the upper end of the capacitor may go, in grid steps from the pin."""
+    half, pin = 2, (50, 40)
+    body = SimpleNamespace(xl=1, up=half, xr=1, dn=half)
+
+    def clear(box, _pad):
+        x, top = (box[0] + box[2]) / 2, box[1]
+        return (round(x / G) - pin[0], round(top / G) - pin[1]) in free
+
+    x, y = _spot(None, SimpleNamespace(clear=clear), body, half, pin)
+    assert (x - pin[0], y - half - pin[1]) == chosen
 
 
 def _bypassed(count):

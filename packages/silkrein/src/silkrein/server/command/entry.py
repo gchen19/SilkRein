@@ -11,6 +11,7 @@ import traceback
 from importlib import import_module
 from typing import Any
 
+from silkrein.server import path_names
 from silkrein.server.command import arguments, catalogue
 from silkrein.server.command import verdict as verdicts
 
@@ -120,21 +121,12 @@ def _help(name: str) -> str:
             f"Flags [default]:\n{_flags(tool.parameters)}")
 
 
-def _invalid(exc: Exception) -> dict | None:
-    """pydantic's complaint about an argument, in the command's own words."""
-    if not hasattr(exc, "errors"):
-        return None
-    said = [f"--{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors()]
-    return {"ok": False, "error_type": "input", "error": "invalid_argument",
-            "reason": "; ".join(dict.fromkeys(said)) + ". Nothing was run."}
-
-
 def _call(tool, args: dict) -> Any:
     try:
         return asyncio.run(tool.run(args))
     except Exception as exc:  # the server's last resort; here it is the result
         cause = exc.__cause__ or exc
-        return getattr(cause, "result", None) or _invalid(cause) or {
+        return getattr(cause, "result", None) or {
             "ok": False, "error_type": "internal", "error": type(cause).__name__,
             "reason": str(cause)}
 
@@ -185,7 +177,7 @@ def _run(name: str, words: list[str], out: Any) -> int:
     words, whole, part = _own_flags(words)
     tool = _registered(name)
     try:
-        args = arguments.parse(words, tool.parameters)
+        args = arguments.parse(words, tool.parameters, path_names.of(name))
     except arguments.UsageError as exc:
         many = len(tool.parameters.get("properties", {})) > MANY_FLAGS
         msg = f"{name}: {exc}\n" + (f"All its flags: silkrein help {name}" if many else

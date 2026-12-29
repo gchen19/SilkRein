@@ -315,11 +315,89 @@ def test_what_the_project_file_says(board, said, asks):  # noqa: F811
     assert antenna_corners.required_by_project(board) is asks
 
 
-@pytest.mark.parametrize("text", [None, "{", "[]", "{}", '{"text_variables": null}'])
+@pytest.mark.parametrize("text", [None, "{}", '{"text_variables": null}', '\ufeff{}'])
 def test_a_project_that_says_nothing_does_not_ask(board, text):  # noqa: F811
     pro = board.with_suffix(".kicad_pro")
-    pro.unlink() if text is None else pro.write_text(text)
+    pro.unlink() if text is None else pro.write_text(text, encoding="utf-8")
     assert antenna_corners.required_by_project(board) is False
+    assert antenna_corners.unreadable(board) is None
+
+
+# --- a project file that cannot be read (#981) ------------------------------------------
+
+def _cut(pcb: Path) -> None:
+    """The project file as an interrupted copy leaves it, after it asked for the corners."""
+    _ask(pcb)
+    pro = pcb.with_suffix(".kicad_pro")
+    pro.write_text(pro.read_text()[:-2])
+
+
+@pytest.mark.parametrize("text", ["", "{", "[]", '{"text_variables": {"SILKREIN_ANT', "\xff"])
+def test_a_project_that_cannot_be_read_is_not_one_that_does_not_ask(board, text):  # noqa: F811
+    board.with_suffix(".kicad_pro").write_bytes(text.encode("latin-1"))
+    assert antenna_corners.required_by_project(board) is True
+    said = antenna_corners.unreadable(board)
+    assert said.startswith("ifa.kicad_pro is") and "could not be read whether" in said
+
+
+def test_a_project_that_starts_with_a_byte_order_mark_still_asks(production):
+    pro = production.with_suffix(".kicad_pro")
+    pro.write_bytes(b"\xef\xbb\xbf" + pro.read_bytes())
+    assert antenna_corners.required_by_project(production) is True
+    assert antenna_corners.unreadable(production) is None
+
+
+def test_the_gate_says_so_before_any_solve(board, solve):  # noqa: F811
+    _cut(board)
+    r = _gate(board, stackup=JLC, corners=True)
+    assert (r["ok"], r["passed"], solve["seen"]) == (False, None, [])
+    assert "ifa.kicad_pro is damaged" in r["error"] and "enforce_corners=True" in r["error"]
+    assert "corners_required" not in r                           # nobody knows
+    assert r["corners"]["not_run_because"] == "the project file could not be read"
+    assert not ag.verdict_path_for(board).exists()
+    assert judge("openems_antenna_gate", r)[2] != 0
+    # the call can settle it, and the static rules need no answer
+    assert _gate(board, stackup=JLC, corners=True, enforce_corners=True)["passed"] is True
+    r = _gate(board, stackup=JLC, rules_only=True)
+    assert r["ok"] is True and any("could not be read whether" in w for w in r["warnings"])
+
+
+@pytest.mark.parametrize("named", [[ENTRY], None])
+@pytest.mark.parametrize("corners", [True, False])
+def test_the_export_takes_no_nominal_pass_there(
+        board, solve, tmp_path, corners, named):  # noqa: F811
+    """The issue's case: the corner failed, or was never run, and the project is cut off."""
+    solve["by_core"][THIN] = BAD
+    assert _gate(board, stackup=JLC, corners=corners)["passed"] is True
+    _cut(board)
+    pkg = _package(board, tmp_path, named)
+    assert pkg.antenna_gate["ok"] is False
+    unread, refused = pkg.errors
+    assert "ifa.kicad_pro is damaged" in unread and "could not be read whether" in unread
+    assert "antenna AE1: REFUSED" in refused
+    assert antenna_regions(board)["regions"]["AE1"]["passed"] is False
+
+
+def test_a_verdict_that_holds_at_the_corners_passes_there_and_says_it(
+        board, solve, tmp_path):  # noqa: F811
+    """Whatever the file asks for, this verdict answers it."""
+    _gate(board, stackup=JLC, corners=True)
+    _cut(board)
+    pkg = _package(board, tmp_path, [ENTRY])
+    assert pkg.antenna_gate["ok"] is True and pkg.errors == []
+    assert any("could not be read whether" in w for w in pkg.warnings)
+
+
+def test_an_export_with_no_antenna_or_no_verdict_says_it_too(board, tmp_path):  # noqa: F811
+    _cut(board)
+    (said,) = _package(board, tmp_path, None).errors
+    assert "could not be read whether" in said
+    said, missing = _package(board, tmp_path, [ENTRY]).errors
+    assert "could not be read whether" in said
+    assert "antenna AE1: missing" in missing and "the project may require" in missing
+    pkg = manufacturing.FabPackage("ifa", tmp_path, tmp_path / "manifest.json")
+    manufacturing._export_antenna_evidence(pkg, board, tmp_path)
+    assert len(pkg.errors) == 1 and "could not be read whether" in pkg.errors[0]
 
 
 def test_the_build_carries_the_key_to_the_board_and_writes_nothing_without_it(tmp_path):

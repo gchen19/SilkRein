@@ -21,6 +21,9 @@ for an undeclared main red that every PR inherited.
 the whole test been marked, the pad-short guard would have lost its per-PR
 coverage entirely, which is the protection SR-997 asked for. tps65263 still runs
 on every PR at ~47 s.
+
+Those times are from when every seed also drew its schematic. Since #1066 the
+search builds boards only, and either parameter takes under a minute on a desktop.
 """
 from __future__ import annotations
 
@@ -43,12 +46,12 @@ def _collect(*marker_args: str) -> str:
 
 
 def test_the_expensive_parameter_is_out_of_the_default_tiers():
-    """The fix. `slow` is deselected by `addopts`, so the ~25 min parameter no
+    """The fix. `slow` is deselected by `addopts`, so the slower parameter no
     longer lands in `smoke` / `test` on every PR."""
     got = _collect()
     assert f"{_NODE}[tps59124]" not in got, (
         "the pathological parameter is back in the default suite — a placement "
-        "PR's smoke job will run for an hour again")
+        "PR's smoke job pays for both again")
 
 
 def test_the_CHEAP_parameter_still_runs_on_every_PR():

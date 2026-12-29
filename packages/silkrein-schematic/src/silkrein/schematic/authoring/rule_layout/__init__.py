@@ -27,6 +27,8 @@ from .document import Document, shifted
 from .emission import page, sheet_text, undriven_nets
 from .entry import MAX_PARTS, MAX_SECONDS, Report, Result, draw
 from .held import CannotHoldError, hold
+from .layout import MAX_EVALS
+from .outside import Outside, outside
 from .reading import Substitution
 from .rules import Rule
 from .search import DEADLINE
@@ -35,11 +37,13 @@ from .units import listed_units, unit_letters
 
 __all__ = [
     "DEADLINE",
+    "MAX_EVALS",
     "MAX_PARTS",
     "MAX_SECONDS",
     "CannotHoldError",
     "Document",
     "Drawing",
+    "Outside",
     "Report",
     "Result",
     "Rule",
@@ -50,6 +54,7 @@ __all__ = [
     "listed_units",
     "metrics",
     "named_in_board_block",
+    "outside",
     "page",
     "sheet_text",
     "shifted",

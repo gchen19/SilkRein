@@ -18,8 +18,9 @@ from kicad_mcp.authoring import project_builder as pb
 from kicad_mcp.autorouter import fanout_repair, fanout_stage
 from kicad_mcp.autorouter.plane_layers import segments_by_layer
 
+from .conftest import requires_krt
 from .test_bga_fixtures_2549 import _spec, _stock_libraries
-from .test_fanout_stage_2551 import _fake_krt, _krt_ready
+from .test_fanout_stage_2551 import _fake_krt, _has_cli
 
 FX = "bga216_stm32f429_sdram"
 _LAYERS = """(kicad_pcb
@@ -123,7 +124,8 @@ def test_the_tool_and_the_planner_are_both_kept_off_a_declared_power_layer(
 
 
 @_needs_libs
-@pytest.mark.skipif(not _krt_ready(), reason="pinned KRT checkout or kicad-cli not available")
+@pytest.mark.skipif(not _has_cli(), reason="kicad-cli not on PATH")
+@requires_krt
 def test_live_bga216_fanout_keeps_off_the_declared_power_layers(declared, tmp_path):
     out = tmp_path / "fan" / declared.name
     r = fanout_stage.fanout_board(declared, out, allow_via_in_pad=True, timeout_s=600,

@@ -457,7 +457,12 @@ class KiCadCli:
         report_path: Optional[Path] = None,
         severity: str = "all",
     ) -> CliResult:
+        """``kicad-cli sch erc``. Raises ``UnreadableProjectError`` when the schematic's
+        ``.kicad_pro`` is there and cannot be read (#1061, :mod:`.erc_project`)."""
+        from .erc_project import require_readable_erc_project
+
         sch = Path(sch)
+        require_readable_erc_project(sch)
         if report_path is None:
             report_path = sch.with_suffix(".erc.json")
         report_path = Path(report_path)

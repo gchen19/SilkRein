@@ -161,6 +161,14 @@ def test_only_stock_for_the_order_counts(shop):
     assert not none["buyable"]["ok"] and "in stock" in none["buyable"]["error"]
 
 
+def test_parts_all_too_near_their_self_resonance_are_no_choice(shop):
+    """#1097: this was ``ok`` with a recommended network of no parts."""
+    shop([hit("LQG15HS82NJ02D", code="C1", price=0.02)])
+    out = compare()
+    assert out["ok"] and not out["buyable"]["ok"] and not out["buyable"]["options"]
+    assert "self-resonance" in out["buyable"]["error"]
+
+
 def test_a_shop_that_does_not_answer_leaves_the_rest_standing(shop):
     shop(catalogue(), dies_at=1)
     out = compare(own_parts=[{"value": "3.3nH"}])

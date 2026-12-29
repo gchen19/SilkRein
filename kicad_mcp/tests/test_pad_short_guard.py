@@ -214,21 +214,11 @@ def _emitted_pad_shorts(pcb_path, circuit, clearance=0.0):
     return shorts, grazes
 
 
-#: SR-1357 — MEASURED per parameter, run in isolation on the CI box:
-#:
-#:     tps65263    ~47 s
-#:     tps59124    ~25 min      <- and the whole file lands in the SMOKE tier
-#:
-#: `_best_seed` is a seed SEARCH — many full `build_project` placements per part
-#: — and on tps59124's frozen half-bridge cluster it does not converge quickly.
-#: `.github/ci_affected.py` maps any change under `authoring/pcb/` here, so a
-#: placement PR's `smoke` job inherited it: one such job ran 60m30s before being
-#: cancelled, holding the single-slot runner ahead of two other PRs.
-#:
-#: Only the pathological PARAMETER is marked, not the test. tps65263 still
-#: exercises the pad-short guard on every PR at ~47 s, so the per-PR protection
-#: SR-997 asked for is kept; tps59124 moves to the full tier (`pytest -m slow`,
-#: `-m ""`, nightly) where an hour is affordable.
+#: `_best_seed` is a seed SEARCH: one placed board per seed. With the schematic drawn
+#: for every seed, tps59124 took ~25 min and held up placement PRs (SR-1357), so that
+#: one PARAMETER went to the full tier (`pytest -m slow`, `-m ""`, nightly). Built
+#: board-only (#1066) both take under a minute on a desktop; tps65263 is the one that
+#: runs on every PR (SR-997).
 @pytest.mark.parametrize("part", [
     "tps65263",
     pytest.param("tps59124", marks=pytest.mark.slow),
@@ -253,7 +243,8 @@ def test_overcrowded_multirail_boards_place_short_free(part, tmp_path):
     circuit = parse_spec(spec)
     res = build_project(spec, tmp_path / name, project_name=name, place_board=True,
                         layout_recipes=[rec], extra_lib_symbols=lib,
-                        refine_seed=seed, signal_taxonomy=True, **build_kw)
+                        refine_seed=seed, signal_taxonomy=True, schematic=False,
+                        **build_kw)
     # design-rule clearance (intra-IC synthetic-footprint pads are same-component and
     # excluded from the inter-part scan, so they don't trip this).
     clr = 0.15

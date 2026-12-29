@@ -123,9 +123,13 @@ def open_pin_reason(opts, circuit) -> str:
 
 
 def several_sheets(opts, count: int) -> dict:
-    """The ``sheet_layout`` block of a hierarchy, which the search engine draws."""
+    """The ``sheet_layout`` block of a hierarchy, which the search engine draws; with a warning
+    when the rule layout was asked for (#766)."""
+    said = (f"sheet_layout='rule' was not followed: the design has {count} sheets, and here the "
+            "rule layout draws a single one. compose_sheets draws several by the same rules")
     return {"asked": opts.sheet_layout, "drawn_by": "search",
-            "reason": f"the design has {count} sheets; the rule layout draws a single one"}
+            "reason": f"the design has {count} sheets; the rule layout draws a single one",
+            **({"warnings": [said]} if opts.sheet_layout == "rule" else {})}
 
 
 def with_sheet_layout(result: dict, block: dict) -> dict:

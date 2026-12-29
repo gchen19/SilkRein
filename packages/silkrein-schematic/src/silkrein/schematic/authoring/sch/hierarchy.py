@@ -11,6 +11,7 @@ labels, per-sheet layout tuning, extractor support.
 from __future__ import annotations
 
 import warnings as _warnings
+from collections.abc import Callable
 from pathlib import Path
 from typing import Optional
 
@@ -35,6 +36,7 @@ from .partition import categorize_sheet
 from .power_symbols import power_symbol_for
 from .root_layout import (
     CAPTION_FONT_MM,
+    ROW_GAP,
     order_sub_sheets,
     plan_root_layout,
 )
@@ -449,6 +451,8 @@ def _build_root_sch(
     sub_sheets: list[dict],
     use_trace_solver: bool = False,
     bare_net_names: bool = True,
+    dress: Callable[[dict], list[str]] | None = None,
+    row_gap: float = ROW_GAP,
 ) -> dict:
     """Emit the project-level root ``.kicad_sch``.
 
@@ -500,6 +504,9 @@ def _build_root_sch(
     and a local one on the solver path — KiCad's sheet-path name either way
     — for a caller who asked for sheet-path names.
 
+    ``dress`` (#719) may change the captions and the paper of the planned layout and
+    returns further items for the page; ``row_gap`` makes room for its captions.
+
     Returns ``{ok, path, bytes, sheet_uuid, sub_sheet_count, rail_decisions,
     paper, order, reordered, wire_crossings, flags_on_wire,
     pages: {sheet_name: page_number}}``.
@@ -513,9 +520,12 @@ def _build_root_sch(
         name for sub in sub_sheets for (name, _shape) in sub.get("pins", [])
     })
     ordered = order_sub_sheets(sub_sheets)
-    wire_plan = (plan_root_wires(ordered, flags=bare_net_names and not use_trace_solver)
+    wire_plan = (plan_root_wires(ordered, flags=bare_net_names and not use_trace_solver,
+                                 row_gap=row_gap)
                  if all_net_names else None)
-    layout = wire_plan["layout"] if wire_plan else plan_root_layout(ordered)
+    layout = wire_plan["layout"] if wire_plan else plan_root_layout(
+        ordered, row_gap=row_gap)
+    more = dress(layout) if dress else []
     boxes: list[dict] = layout["boxes"]
 
     sheet_blocks: list[str] = []
@@ -658,6 +668,7 @@ def _build_root_sch(
     lines.extend(label_lines)
     lines.extend(caption_lines)
     lines.extend(sheet_blocks)
+    lines.extend(more)
     lines.append("\t(sheet_instances")
     lines.append('\t\t(path "/"')
     lines.append('\t\t\t(page "1")')

@@ -233,7 +233,8 @@ def test_auto_placement_ranked_below_good(name, tmp_path):
     c = _ctx(name)
     kw = {"extra_lib_symbols": c["lib_symbols"]} if c["lib_symbols"] else {}
     res = build_project(c["spec"], tmp_path / "p", project_name=name,
-                        place_board=True, layout_recipes=[_loose_recipe(c["cfg"])], **kw)
+                        place_board=True, layout_recipes=[_loose_recipe(c["cfg"])],
+                        schematic=False, **kw)
     auto = Path(res["files"]["pcb"])
     sg, sa = _score(c["good"], c), _score(auto, c)
     if name in _CONSIDERATIONS_NAMES:
@@ -280,7 +281,8 @@ def test_tight_decaps_tightens_ams1117_decoupling_loop(tmp_path):
                       ("../packages/silkrein-layout/src/"
                        "silkrein/layout/authoring/recipes/library/ams1117.json")).read_text())
     res = build_project(c["spec"], tmp_path / "p", project_name="ams1117",
-                        place_board=True, layout_recipes=[lib])   # shipped placer
+                        place_board=True, layout_recipes=[lib],   # shipped placer
+                        schematic=False)
     placer = Path(res["files"]["pcb"])
     sg, sp = _score(c["good"], c), _score(placer, c)
     # both decaps bridge now → the loop nears the hand's 5.3 mm (was ~6.7 with only
@@ -316,7 +318,7 @@ def test_tight_decaps_builds_lmr33630_output_cap_column(tmp_path):
                       ("../packages/silkrein-layout/src/"
                        "silkrein/layout/authoring/recipes/library/lmr33630.json")).read_text())
     res = build_project(c["spec"], tmp_path / "p", project_name="lmr33630",
-                        place_board=True, layout_recipes=[lib])
+                        place_board=True, layout_recipes=[lib], schematic=False)
     placer = Path(res["files"]["pcb"])
     s = _score(placer, c)
     assert s.m4_arrange == pytest.approx(1.0), \
@@ -349,7 +351,7 @@ def _build_gold_board(name: str, tmp_path, tag: str = "p") -> Path:
                       ("../packages/silkrein-layout/src/"
                         f"silkrein/layout/authoring/recipes/library/{name}.json")).read_text())
     res = build_project(c["spec"], tmp_path / tag, project_name=name,
-                        place_board=True, layout_recipes=[lib])
+                        place_board=True, layout_recipes=[lib], schematic=False)
     return Path(res["files"]["pcb"])
 
 
@@ -506,7 +508,7 @@ def test_intent_realizer_beats_default_on_pose(name, tmp_path):
         # (place_intent) so this measures intent_ref anchoring alone.
         res = build_project(c["spec"], tmp_path / tag, project_name=tag,
                             place_board=True, layout_recipes=[rec],
-                            place_intent=False, **kw)
+                            place_intent=False, schematic=False, **kw)
         return Path(res["files"]["pcb"])
 
     default = _build(_loose_recipe(c["cfg"]), "def")   # strip any shipped intent
@@ -555,7 +557,7 @@ def test_old_angle_oracle_inverts_on_tps61235(tmp_path):
     c = _ctx("tps61235")
     res = build_project(c["spec"], tmp_path / "p", project_name="tps61235",
                         place_board=True, layout_recipes=[_loose_recipe(c["cfg"])],
-                        extra_lib_symbols=c["lib_symbols"])
+                        extra_lib_symbols=c["lib_symbols"], schematic=False)
     auto = Path(res["files"]["pcb"])
     circ = parse_spec(c["spec"], strict=True)
     ref = get_ref("tps61235_fig39")

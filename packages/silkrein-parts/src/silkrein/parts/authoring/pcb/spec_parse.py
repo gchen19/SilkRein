@@ -6,7 +6,7 @@ original module re-exports every name defined here.
 from __future__ import annotations
 
 import warnings
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from silkrein.core.authoring.isolation import (
     parse_barrier_rating,
@@ -181,6 +181,29 @@ def _parse_pin_map(raw, idx: int) -> dict[str, str]:
     raise ValueError(msg)
 
 
+def _parse_no_connect(raw, idx: int) -> dict[str, str]:
+    """#854: ``parts[].no_connect`` — the pins left open on purpose, with the reason."""
+    if raw is None:
+        return {}
+    if isinstance(raw, dict):
+        return {str(k): str(v or "") for k, v in raw.items()}
+    if isinstance(raw, list) and all(isinstance(p, (str, int)) for p in raw):
+        return {str(p): "" for p in raw}
+    msg = (f"parts[{idx}].no_connect must be a dict of pin → reason or a list of pins, "
+           f"got {raw!r}")
+    raise ValueError(msg)
+
+
+def _check_no_connect(parts: list[PartSpec], pad_owner: dict[tuple[str, str], str]) -> None:
+    """A pin cannot be left open on purpose and be on a net."""
+    for part in parts:
+        for pin in part.no_connect:
+            if net := pad_owner.get((part.ref, pin)):
+                msg = (f"parts[{part.ref!r}].no_connect lists pin {pin}, which is a node of net "
+                       f"{net!r}: remove it from one of the two")
+                raise ValueError(msg)
+
+
 def parse_spec(obj: dict, *, strict: bool = True,
                allow_pad_conflicts: bool = False) -> CircuitSpec:
     """Validate + lift a JSON/dict spec into a ``CircuitSpec``.
@@ -240,11 +263,13 @@ def parse_spec(obj: dict, *, strict: bool = True,
     # read again here, once per spec.
     _library_footprint.refresh_library_footprints(
         p.get("footprint") for p in parts_raw if isinstance(p, dict))
+    missing: list[_MissingFootprint] = []
     for i, p in enumerate(parts_raw):
         _parse_part_entry(
             p=p, i=i, seen_units=seen_units, explicit_unit=explicit_unit, parts=parts,
-            strict=strict
+            strict=strict, missing=missing
         )
+    _refuse_missing_footprints(missing)                                # #1039
 
     # Validate ``decouples`` targets now that every ref is known — a typo
     # should fail loudly, not silently no-op in the orientation pass.
@@ -264,6 +289,8 @@ def parse_spec(obj: dict, *, strict: bool = True,
             n=n, i=i, seen_net_names=seen_net_names, seen_units=seen_units, pad_owner=pad_owner,
             allow_pad_conflicts=allow_pad_conflicts, nets=nets
         )
+
+    _check_no_connect(parts, pad_owner)                                # #854
 
     metadata, annotations, junctions = _parse_sheet_extras(
         obj=obj
@@ -313,6 +340,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
         ),
         board=board,
         placement_prefs=placement_prefs,
+        placement=_parse_placement(obj.get("placement")),              # #162
         isolation=isolation,
         clusters=clusters,
     )
@@ -633,10 +661,11 @@ def _parse_part_entry(
     explicit_unit,
     parts,
     strict,
+    missing,
 ) -> None:
     """Validate ``parts[i]`` and append its PartSpec to ``parts``, recording the unit it declares
     (``seen_units`` / ``explicit_unit``) so the multi-unit pass after the loop can check the
-    group.
+    group. A footprint ``strict`` refuses is added to ``missing``, not raised.
 
     The body of a loop in ``parse_spec`` (SR-1812), extracted verbatim; called once per item.
     """
@@ -648,7 +677,7 @@ def _parse_part_entry(
     )
 
     _parse_part_footprint(
-        p=p, strict=strict, ref=ref, i=i
+        p=p, strict=strict, ref=ref, i=i, missing=missing
     )
 
     at = p.get("at_mm", (100.0, 50.0))
@@ -747,11 +776,34 @@ def _parse_part_entry(
         label_pins=bool(p.get("label_pins", False)),
         pin_labels=pin_labels_val,
         pin_map=pin_map_val,
+        no_connect=_parse_no_connect(p.get("no_connect"), i),
         isolation_domain=(str(iso_domain_val)
                           if iso_domain_val is not None else None),
         isolation_rating=iso_rating_val,
         ratings=ratings_val,
     ))
+
+
+class _MissingFootprint(NamedTuple):
+    """``parts[index]``, whose footprint a strict parse refuses. ``unresolved`` is the miss
+    of a library id; None for an empty field or a name that is no id."""
+
+    index: int
+    ref: str
+    footprint: object
+    unresolved: _library_footprint.FootprintResolutionError | None
+
+    @property
+    def where(self) -> str:
+        return f"parts[{self.index}] ({self.ref})"
+
+    @property
+    def described(self) -> str:
+        return f"{self.where} footprint {self.footprint!r}"
+
+    @property
+    def is_empty(self) -> bool:
+        return self.footprint is None or not str(self.footprint).strip()
 
 
 def _parse_part_footprint(
@@ -760,21 +812,24 @@ def _parse_part_footprint(
     strict,
     ref,
     i,
-):
+    missing,
+) -> None:
     """The part's footprint: resolve a library footprint the catalog does not carry yet, and under
-    ``strict`` refuse one that stays unregistered.
+    ``strict`` note one that stays unregistered in ``missing``, which
+    :func:`_refuse_missing_footprints` raises for once every part was read.
 
-    Extracted verbatim from ``parse_spec``'s part loop (SR-1812).
+    Extracted from ``parse_spec``'s part loop (SR-1812).
     """
     fp_val = p["footprint"]
     if fp_val not in FOOTPRINT_CATALOG:
         # SR-320/SR-315: resolve+register a KiCad library id or a TH catalog
         # alias into the catalog. In STRICT mode (PCB emission) an
-        # unresolvable id raises a clear FootprintResolutionError below. In
+        # unresolvable id is a clear FootprintResolutionError after the loop. In
         # NON-strict mode (schematic round-trip / extraction) footprints may
         # legitimately reference external libraries not installed here, so a
         # resolution miss is tolerated and the footprint left unregistered —
         # sch emission does not need the land geometry.
+        unresolved = None
         try:
             if _library_footprint.is_library_footprint_id(fp_val):
                 _library_footprint.register_library_footprint(fp_val)
@@ -784,31 +839,60 @@ def _parse_part_footprint(
                 # an alias to the library pass-through, registered under the
                 # friendly key.
                 _library_footprint.register_th_alias(fp_val)
-        except _library_footprint.FootprintResolutionError:
-            if strict:
-                raise
+        except _library_footprint.FootprintResolutionError as e:
+            unresolved = e
         except LibIdRefused as e:   # SR-2655: refused in non-strict mode too
             msg = f"parts[{i}] ({ref}) footprint: {e}"
             raise LibIdRefused(msg) from None
-    if strict and fp_val not in FOOTPRINT_CATALOG:
-        # SR-791: typed (still a ValueError subclass, so every existing
-        # ``pytest.raises(ValueError)`` caller is unaffected) and naming the
-        # part ref, not just the spec index.
-        raise UnregisteredFootprintError([(ref, fp_val)], message=(
-            f"parts[{i}] ({ref}) footprint {fp_val!r} not in catalog and "
-            f"could not be resolved as a KiCad library id or a TH catalog "
-            f"family. "
-            f"To use a real KiCad footprint pass its fully-qualified "
-            f"'Lib:Footprint' id (e.g. 'Package_SO:MSOP-8_3x3mm_P0.65mm'). "
-            f"TH families: DIP-<N>, PinHeader_1x<N>, PinHeader_2x<N>, "
-            f"ScrewTerminal_1x<N>, Potentiometer_3386, R_Axial_THT, "
-            f"C_Radial_THT, C_Disc_THT. Or register a land pattern: "
-            f"fetch_footprint(), generate_footprint_qfn / "
-            f"generate_footprint_soic / generate_footprint_bga / "
-            f"generate_footprint_twopad, or "
-            f"pcb_writer.register_footprint(key, entry). "
-            f"Catalog keys: {sorted(FOOTPRINT_CATALOG)}"
-        ))
+        if strict and fp_val not in FOOTPRINT_CATALOG:
+            missing.append(_MissingFootprint(i, ref, fp_val, unresolved))
+
+
+def _refuse_missing_footprints(missing: list[_MissingFootprint]) -> None:
+    """Raise once for every part a strict parse found no footprint for (#1039).
+
+    ``FootprintResolutionError`` when each miss is a library id, else SR-791's
+    ``UnregisteredFootprintError``. Both are ``ValueError``s and carry ``parts``.
+    """
+    if not missing:
+        return
+    pairs = list(dict.fromkeys((str(m.ref), str(m.footprint)) for m in missing))
+    by_id: dict[str, list[_MissingFootprint]] = {}
+    for m in missing:
+        if m.unresolved is not None:
+            by_id.setdefault(m.unresolved.fp_id, []).append(m)
+    reasons = [
+        ms[0].unresolved.reason(" for " + ", ".join(
+            m.where if m.footprint == fp_id else m.described for m in ms))
+        for fp_id, ms in by_id.items()]
+    unnamed = [m for m in missing if m.unresolved is None]
+    if not unnamed:
+        raise _library_footprint.FootprintResolutionError.for_parts(
+            missing[0].unresolved, pairs, reasons)
+    empty = [m.where for m in unnamed if m.is_empty]
+    unknown = [m.described for m in unnamed if not m.is_empty]
+    summary = (f"{len(pairs)} part(s) have a footprint that is not in catalog and could not be "
+               f"resolved as a KiCad library id or a TH catalog family.")
+    remedy = (
+        f"To use a real KiCad footprint pass its fully-qualified "
+        f"'Lib:Footprint' id (e.g. 'Package_SO:MSOP-8_3x3mm_P0.65mm'). "
+        f"TH families: DIP-<N>, PinHeader_1x<N>, PinHeader_2x<N>, "
+        f"ScrewTerminal_1x<N>, Potentiometer_3386, R_Axial_THT, "
+        f"C_Radial_THT, C_Disc_THT. Or register a land pattern: "
+        f"fetch_footprint(), generate_footprint_qfn / "
+        f"generate_footprint_soic / generate_footprint_bga / "
+        f"generate_footprint_twopad, or "
+        f"pcb_writer.register_footprint(key, entry). "
+        f"Catalog keys: {sorted(FOOTPRINT_CATALOG)}"
+    )
+    lines = [
+        summary,
+        *([f"Empty 'footprint' field: {', '.join(empty)}."] if empty else []),
+        *([f"Unknown name: {', '.join(unknown)}."] if unknown else []),
+        *reasons,
+        remedy,
+    ]
+    raise UnregisteredFootprintError(pairs, message="\n".join(lines))
 
 
 def _parse_part_unit(
@@ -942,6 +1026,14 @@ def _parse_placement_prefs(raw, part_refs: "set[str]") -> "Optional[PlacementPre
         keep_together=keep_together,
         **_parse_grouping_prefs(raw),
     )
+
+
+def _parse_placement(raw) -> dict | None:
+    """#162: the placement brief, as written; the placer reads and checks its rows."""
+    if raw is not None and not isinstance(raw, dict):
+        bad = f"placement must be an object, got {type(raw).__name__}"
+        raise ValueError(bad)
+    return raw
 
 
 def _parse_grouping_prefs(raw: dict) -> dict:

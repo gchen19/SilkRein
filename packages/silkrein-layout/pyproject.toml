@@ -33,7 +33,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # reading a layout recipe from a datasheet
-extract = ["anthropic>=0.97.0"]
+extract = ["anthropic>=2.25.0"]
 
 [project.urls]
 Homepage = "https://github.com/gchen19/SilkRein"

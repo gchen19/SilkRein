@@ -9,9 +9,10 @@ router goes on from the via on any layer.
 
 Vias one pitch apart would touch, so every second one sits further out
 (``--stagger``). A dogbone is laid only where it keeps clear of the copper on the
-board and of the dogbones laid before it. Pads are checked by their real rounded
-rectangle and per layer; a circle around a long power pad refuses good places. The
-tolerance is that of KiCadRoutingTools' ``check_drc``. A pad on a net with no other
+board, of the dogbones laid before it and of the board's edge, by the rule
+``plane_escape.py`` goes by. Pads are checked by their real rounded
+rectangle and per layer; a circle around a long power pad refuses good places. Nothing
+is let go of a clearance: KiCad's DRC forgives nothing either. A pad on a net with no other
 pad is left alone, and so is one that has no clean place: the router may still
 reach it on the surface.
 
@@ -35,14 +36,26 @@ from collections import Counter, defaultdict
 from typing import NamedTuple
 
 import krt_adapter as krt
-from copper_geometry import pad_is_fine_pitch, point_to_rect_distance
+from copper_geometry import (
+    BoardEdge,
+    in_foreign_shape,
+    pad_is_fine_pitch,
+    point_segment_distance,
+    point_to_rect_distance,
+    segment_distance,
+)
+from plane_escape import board_edge
 
 #: Boards of this file version and later name a track's net instead of numbering it.
 NAMED_NETS_VERSION = 20250000
 
-# The part of a clearance check_drc forgives. The check here uses the same value, so
-# it accepts what check_drc calls clean, no more and no less.
-_MARGIN = 0.05
+# KiCadRoutingTools' check_drc forgives 5 % of a clearance. That is for grading a
+# finished board; copper is placed at the whole clearance (#937). This is only for the
+# last digit of a sum, below KiCad's own unit of 1 nm.
+_ROUNDING = 1e-7
+# A track is measured at points this far apart (mm). Between two of them it can be nearer
+# to a corner by less than 0.1 um.
+_STEP = 0.01
 
 # uuids are made from the pad's name, so that the same board gives the same file.
 _UUID_NS = uuid.UUID("7d0f9e2a-3c4b-4a1d-8e6f-1a2b3c4d5e6f")
@@ -144,36 +157,14 @@ def _pad_corner_radius(pad) -> float:
     return 0.0
 
 
-def _pt_seg_dist(px, py, ax, ay, bx, by) -> float:
-    dx, dy = bx - ax, by - ay
-    length_sq = dx * dx + dy * dy
-    if length_sq == 0:
-        return math.hypot(px - ax, py - ay)
-    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / length_sq))
-    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
-
-
-def _seg_seg_dist(ax, ay, bx, by, cx, cy, dx, dy) -> float:
-    """Distance between the segments AB and CD, 0 when they cross."""
-    d1 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
-    d2 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax)
-    d3 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx)
-    d4 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx)
-    if ((d1 > 0) != (d2 > 0)) and ((d3 > 0) != (d4 > 0)):
-        return 0.0
-    return min(_pt_seg_dist(cx, cy, ax, ay, bx, by),
-               _pt_seg_dist(dx, dy, ax, ay, bx, by),
-               _pt_seg_dist(ax, ay, cx, cy, dx, dy),
-               _pt_seg_dist(bx, by, cx, cy, dx, dy))
-
-
 class _Obstacles:
-    """The copper and holes on the board, and the dogbones laid so far."""
+    """The copper and holes on the board, its edge, and the dogbones laid so far."""
 
     _CELL = 1.0             # side of a grid cell (mm)
 
-    def __init__(self, pcb, surface="F.Cu"):
+    def __init__(self, pcb, surface="F.Cu", edge: BoardEdge | None = None):
         self.surface = surface
+        self.edge = edge or BoardEdge([], None, [], 0.0)
         self.pads: dict[tuple[int, int], list[_Pad]] = defaultdict(list)
         self.vias: dict[tuple[int, int], list[_Via]] = defaultdict(list)
         self._max_half = 0.0        # half of the largest item, for the search reach
@@ -191,6 +182,7 @@ class _Obstacles:
                 _Via(v.x, v.y, v.size / 2.0, v.drill / 2.0, v.net_id))
         self.tracks = [_Track(s.start_x, s.start_y, s.end_x, s.end_y, s.width / 2.0,
                               s.net_id, s.layer) for s in pcb.segments]
+        self._drawn = [s for s in pcb.segments if getattr(s, "graphic_ring", None)]
         self.new_vias: list[_Via] = []
         self.new_stubs: list[_Track] = []
 
@@ -210,8 +202,9 @@ class _Obstacles:
         A pad of its own net may touch it; a via of its own net may not, and no two
         holes may come too close."""
         x, y = via.x, via.y
-        gap = clearance * (1.0 - _MARGIN)
-        hole_gap = hole_clear * (1.0 - _MARGIN)
+        if not self.edge.clears(x, y, x, y, via.copper):
+            return False
+        gap, hole_gap = clearance - _ROUNDING, hole_clear - _ROUNDING
         reach = via.copper + self._max_half + clearance
         for p in self._near(self.pads, x, y, reach):
             if p.net != via.net and point_to_rect_distance(
@@ -224,9 +217,9 @@ class _Obstacles:
             if (d < via.copper + v.copper + gap
                     or (v.drill > 0 and d < via.drill + v.drill + hole_gap)):
                 return False
-        return not any(
+        return not in_foreign_shape(x, y, via.net, self._drawn) and not any(
             t.net != via.net and t.layer.endswith(".Cu")
-            and _pt_seg_dist(x, y, t.x1, t.y1, t.x2, t.y2) < via.copper + t.half + gap
+            and point_segment_distance(x, y, t.x1, t.y1, t.x2, t.y2) < via.copper + t.half + gap
             for t in (*self.tracks, *self.new_stubs))
 
     def _point_ok(self, x: float, y: float, half: float, net: int, gap: float,
@@ -240,20 +233,24 @@ class _Obstacles:
                    for v in self._near(self.vias, x, y, reach)))
 
     def stub_ok(self, stub: _Track, clearance: float) -> bool:
-        """Whether a track on the surface keeps clear of the copper of other nets."""
+        """Whether a track on the surface keeps clear of the copper of other nets and
+        of the board's edge."""
         x1, y1, x2, y2, half, net, _layer = stub
-        gap = clearance * (1.0 - _MARGIN)
+        if not self.edge.clears(x1, y1, x2, y2, half):
+            return False
+        gap = clearance - _ROUNDING
         reach = half + self._max_half + clearance
-        steps = max(8, int(math.hypot(x2 - x1, y2 - y1) / 0.05))
+        steps = max(8, int(math.hypot(x2 - x1, y2 - y1) / _STEP))
         if not all(self._point_ok(x1 + i / steps * (x2 - x1), y1 + i / steps * (y2 - y1),
                                   half, net, gap, reach) for i in range(steps + 1)):
             return False
-        if any(v.net != net and _pt_seg_dist(v.x, v.y, x1, y1, x2, y2) < half + v.copper + gap
+        if any(v.net != net
+               and point_segment_distance(v.x, v.y, x1, y1, x2, y2) < half + v.copper + gap
                for v in self.new_vias):
             return False
         return not any(
             t.net != net and t.layer == self.surface
-            and _seg_seg_dist(x1, y1, x2, y2, t.x1, t.y1, t.x2, t.y2) < half + t.half + gap
+            and segment_distance(x1, y1, x2, y2, t.x1, t.y1, t.x2, t.y2) < half + t.half + gap
             for t in (*self.tracks, *self.new_stubs))
 
 
@@ -304,14 +301,16 @@ def _jobs(pcb, components, nets, exclude_nets, surface) -> list[_Job]:
 
 def plan_dogbones(pcb, components, nets, exclude_nets, *, via_size, via_drill,
                   stub_width, clearance, hole_clear, stagger, surface="F.Cu",
-                  verbose=False, retry=False) -> tuple[list[dict], int]:
+                  verbose=False, retry=False, edge: BoardEdge | None = None
+                  ) -> tuple[list[dict], int]:
     """``(dogbones, pads left out)``. A dogbone is ``{ref, pad, net_id, pad_xy,
-    via_xy}``.
+    via_xy}``. ``edge`` is the board's (:func:`plane_escape.board_edge`); without it
+    the edge is not looked at.
 
     Every pad first gets the straight place. With ``retry`` the ones that did not
     fit are tried again further out and at a small angle. That second pass comes
     after all pads have had the first, so it only ever adds dogbones."""
-    obst = _Obstacles(pcb, surface)
+    obst = _Obstacles(pcb, surface, edge)
     plan: list[dict] = []
 
     def attempt(job: _Job, places) -> bool:
@@ -340,7 +339,7 @@ def plan_dogbones(pcb, components, nets, exclude_nets, *, via_size, via_drill,
     if verbose:
         for job in left:
             print(f"    skip {job.ref}.{job.pad.pad_number} ({job.pad.net_name})"
-                  " — via collision")
+                  " — no clear place")
     return plan, len(left)
 
 
@@ -409,7 +408,7 @@ def _parser() -> argparse.ArgumentParser:
 
 def main() -> int:
     args = _parser().parse_args()
-    krt.need("parse_kicad_pcb")
+    krt.need("parse_kicad_pcb", "board_edge_geometry")
     print(f"Loading {args.input}...")
     pcb = krt.parse_kicad_pcb(args.input)
     components = args.components or detect_fine_pitch_components(pcb)
@@ -420,19 +419,23 @@ def main() -> int:
         print(f"  inner layer {args.inner_layer!r} not on this board "
               f"({pcb.board_info.copper_layers}); dropping to {inner!r}")
 
-    nets = set(args.nets or ())
+    # Stripped as KRT's own scripts do: a name that starts with a dash is given as
+    # " -SOLAR", or argparse takes it for an option.
+    nets = {n.strip() for n in args.nets or ()}
+    exclude = {n.strip() for n in args.exclude_nets}
     if args.nets_file:
         with open(args.nets_file, encoding="utf-8") as f:
             nets |= {ln.strip() for ln in f if ln.strip()}
     plan, skipped = plan_dogbones(
-        pcb, components, nets, set(args.exclude_nets), via_size=args.via_size,
+        pcb, components, nets, exclude, via_size=args.via_size,
         via_drill=args.via_drill, stub_width=args.stub_width, clearance=args.clearance,
         hole_clear=args.hole_to_hole_clearance, stagger=args.stagger,
-        surface=args.surface, verbose=args.verbose, retry=args.retry)
+        surface=args.surface, verbose=args.verbose, retry=args.retry,
+        edge=board_edge(pcb, args.input))
 
     print("\nDogbone escape fanout:")
     print(f"  dogbones placed: {len(plan)}")
-    print(f"  pads skipped (collision): {skipped}")
+    print(f"  pads skipped (no clear place): {skipped}")
     for ref, n in sorted(Counter(d["ref"] for d in plan).items()):
         print(f"    {ref}: {n}")
     if not plan:

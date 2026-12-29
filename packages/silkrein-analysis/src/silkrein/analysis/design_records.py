@@ -10,6 +10,7 @@ directory beside the project::
     <project>.kicad_mcp.records/
         index/<record>.json      one entry per record   (kicad_mcp.design_record/1)
         changes/<id>.json        one file per change    (kicad_mcp.design_change/1)
+        reports/<board>.drc.json the last ERC / DRC report verify or design_review wrote
 
 **One entry per file, no lock.** Several agents work on one project at once. Two tools
 that update two records write two files, so neither can lose the other's write, on one

@@ -48,6 +48,7 @@ from silkrein.core import sexpr
 from silkrein.core.drc import stage_design_rules
 from silkrein.core.keepout_zone_flags import reopen_areas, shut_areas, shut_copy
 
+from . import krt_net_args
 from . import krt_tools as _krt_tools
 from .dsn_si import FixedVia, FixedWire
 from .fanout_hole_room import keep_with_room, tool_hole_to_hole_mm
@@ -74,7 +75,7 @@ def board_design_rules(pcb: Path) -> dict:
     if not pro.exists():
         return rules
     try:
-        data = json.loads(pro.read_text())
+        data = json.loads(pro.read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError):
         return rules
     classes = data.get("net_settings", {}).get("classes", [])
@@ -107,8 +108,8 @@ def keepout_disallowed_nets(pcb: Path) -> set[str]:
             continue
         if not re.search(r"disallow[^)]*\b(?:track|via)\b", block):
             continue
-        for m in re.finditer(r"NetName\s*==\s*'([^']+)'", block):
-            nets.add(m.group(1))
+        for m in re.finditer(r"NetName\s*==\s*'((?:[^'\\]|\\.)+)'", block):
+            nets.add(sexpr.read_dru_literal(m.group(1)))
     return nets
 
 
@@ -298,12 +299,12 @@ def generate_fanout(
             "--via-size", str(via_size), "--via-drill", str(via_drill),
             "--stub-width", str(stub_width), "--clearance", str(clearance),
             "--hole-to-hole-clearance", str(tool_hole_to_hole_mm(pcb)),
-            "--exclude-nets", *exclude,
+            "--exclude-nets", *krt_net_args.names(exclude),
         ]
         if components:
             cmd += ["--components", *components]
         if nets:
-            cmd += ["--nets", *nets]
+            cmd += ["--nets", *krt_net_args.names(nets)]
         if retry:
             cmd.append("--retry")
         try:
