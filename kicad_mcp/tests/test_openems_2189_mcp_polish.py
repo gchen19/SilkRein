@@ -49,4 +49,4 @@ def test_the_tool_docstring_warns_before_it_is_truncated():
     must sit inside the first 2048, not after the loss-model essay."""
     doc = srv.openems_synthesize_ifa.__doc__
     head = doc[:2048]
-    assert "SR-2189" in head and "rig-dependent" in head and "polish" in head
+    assert "rig-dependent" in head and "polish" in head

@@ -61,6 +61,10 @@ steps run every time, in order**:
    sch_gd's. `"search"` always takes sch_gd, `"rule"` also draws over legacy `at_mm` and
    on larger sheets. Read `result["sheet_layout"]`: who drew it and why, symbols it
    replaced, rules it missed, and `cut_short` when the clock or a stop ended its search.
+   **A design of many parts is drawn as titled blocks on several sheets (#719)**, by the
+   same rules: divide the spec with `clusters`, then `check_sheets(spec_path)` and
+   `compose_sheets(spec_path, out_dir, project_name)`. The skill `hierarchical-schematic`
+   has the steps; `build_project` then makes only the board (`schematic=False`).
    Give a part KiCad's own symbol, not a header strip: the
    spec check names the one that fits (`parts.chip_as_connector`).
    Last, each sheet's visible Reference / Value texts, and nothing else, are moved

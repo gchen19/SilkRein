@@ -358,6 +358,22 @@ def test_a_header_faces_its_circuit_with_its_pins_in_order():
     assert CONNECTOR.pin_order == "physical"
 
 
+@pytest.mark.parametrize("flow", ["input", "output"])
+@pytest.mark.parametrize("symbol", ["Device:FerriteBead", "Device:L", "Device:Fuse", "Device:D"])
+def test_a_connector_is_followed_through_a_part_in_its_line(symbol, flow):
+    """The net of the header has a name that says nothing. Only the pin of the chip behind the
+    part in the line tells which way the power goes (O14)."""
+    spec = {"parts": [{"ref": "J1", "value": "PWR", "symbol": _strip(2),
+                       "footprint": "PinHeader_1x2"},
+                      {"ref": "X1", "value": "", "symbol": symbol, "footprint": ""},
+                      {"ref": "U1", "value": "XR9", "symbol": _strip(2), "footprint": "",
+                       "pins": {"1": {"role": "ground"}, "2": {"role": flow}}}],
+            "nets": [{"name": "RAW", "nodes": [["J1", "1"], ["X1", "1"]]},
+                     {"name": "MID", "nodes": [["X1", "2"], ["U1", "2"]]},
+                     {"name": "GND", "nodes": [["J1", "2"], ["U1", "1"]]}]}
+    assert _part(spec, "J1").flow == flow
+
+
 def test_a_pin_nobody_identifies_gets_no_side():
     part = _part(_spec("Q1", {**FET, "1": "CTL"}, value="XYZ", footprint="", symbol=_strip(3)),
                  "Q1")

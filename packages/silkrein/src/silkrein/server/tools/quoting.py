@@ -114,7 +114,7 @@ def estimate_process_cost_delta(
     gerber_dir: Optional[str] = None,
     overrides: Optional[dict] = None,
 ) -> dict:
-    """What does a process upgrade cost per board, at each build volume?
+    """Estimate what a process upgrade costs per board, at each build volume.
 
     The pricing sibling of ``validate_against_fab``: that says whether a fab
     *can* do it, this says what it *costs*. Board input as in ``quote_board``
@@ -182,7 +182,7 @@ def estimate_pcba_cost(
     overrides: Optional[dict] = None,
     currency: dict | None = None,
 ) -> dict:
-    """Full assembled-unit (PCBA) cost at a build volume: board + assembly + BOM.
+    """Estimate the full assembled-unit (PCBA) cost at a build volume: board + assembly + BOM.
 
     Board input as in ``quote_board`` (one of ``spec``/``pcb``). Components
     come from the ``spec``'s ``parts`` (DNP excluded and reported) or an

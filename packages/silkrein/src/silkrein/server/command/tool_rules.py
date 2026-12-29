@@ -116,6 +116,12 @@ def matches(condition: str, result: dict) -> str | None:
     return said
 
 
+def matching(term: str, result: dict) -> int:
+    """How many of the values at the path of one term hold."""
+    path, op, want = _TERM.match(term).groups()
+    return sum(_holds(v, op, want) for v in values(result, path))
+
+
 def said(conditions: tuple[str, ...], result: dict) -> list[str]:
     """What every condition that holds says."""
     found = (matches(c, result) for c in conditions)
@@ -164,6 +170,8 @@ RULES: dict[str, Rule] = {
                "lethal_other.total>0", "spec_check.counts.error>0", "antenna.rules_ok=false"),
         open=_BUILD),
     "build_pcb": Rule(open=_BUILD),
+    "compose_sheets": Rule(wrong=("erc.errors>0",),
+                           open=("erc.checked=false", "sheets[].not_rendered~.")),
     "place_board": Rule(open=("placement.pcb_pose_overridden>0", "pcb_pose_overridden>0")),
     "place_to_match_datasheet": Rule(
         wrong=("schematic_erc.errors>0",),

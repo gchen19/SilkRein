@@ -61,44 +61,30 @@ def synthesize_filter(request: dict) -> dict:
     return _synthesize_filter(request)
 
 
+# Decisions behind it: #612
 @mcp.tool()
 def synthesize_from_template(name: str, params: Optional[dict] = None) -> dict:
-    """Synthesize a buildable circuit_spec from a named design template.
+    """Synthesize a buildable circuit_spec from a named design template and its parameters.
 
-    A template turns a topology name + parameters into a ``{"parts", "nets"}``
-    circuit_spec for ``build_project``.
+    The ``spec`` goes to ``build_project``. Each ``name`` and its ``params``:
 
-    Available templates (``name``):
+    * ``ne555_astable``: ``vcc`` (V, 5.0); ``freq`` (Hz, 1000) + ``duty`` (high fraction 0.5-0.95,
+      0.6), or ``ra``/``rb``/``c``. ``f=1.44/((Ra+2Rb)C)``, values snapped to E24/E12.
+    * ``ne555_monostable``: ``vcc``; ``pulse_width`` (s, 1e-3) or ``r``/``c``. ``t=1.1*R*C``. TRIG
+      (pulled up) and OUT are open nets: add a connector.
+    * ``ne555_pwm``: fixed-frequency, duty by a pot. ``vcc``, ``freq`` (1000), ``r_pot`` (Ω, 100e3),
+      ``r1`` (Ω, 1e3), ``c_timing``. 4-pin VCC/GND/OUT/CTRL header.
+    * ``ble_soc_antenna``: a Bluetooth SoC with DC/DC, crystals, matching and antenna. ``soc``
+      (``nrf52832``), ``antenna`` (``ceramic`` | ``ufl`` | ``both``), ``antenna_mpn``, ``dcdc``,
+      ``lfxo``, ``board_size_mm`` ([46, 20]). Next: ``plan_rf_frontend(spec,
+      **achieved["plan_args"])``.
 
-    * ``ne555_astable`` — 555 oscillator. ``params``: ``vcc`` (V, def 5.0);
-      either ``freq`` (Hz, def 1000) + ``duty`` (high fraction 0.5-0.95, def
-      0.6), or explicit ``ra``/``rb``/``c``. Solves Ra/Rb/C from
-      ``f=1.44/((Ra+2Rb)C)``, ``D=(Ra+Rb)/(Ra+2Rb)``, snaps E24/E12.
-    * ``ne555_monostable`` — 555 one-shot. ``params``: ``vcc``; either
-      ``pulse_width`` (s, def 1e-3) or explicit ``r``/``c``. ``t=1.1*R*C``.
-      TRIG (pull-up) + OUT exposed.
-    * ``ne555_pwm`` — constant-frequency diode-steered PWM. ``params``: ``vcc``,
-      ``freq`` (Hz, def 1000), ``r_pot`` (Ω, def 100e3), ``r1`` (Ω, def 1e3),
-      optional ``c_timing``. Pot + 2×1N4148 steering + 4-pin VCC/GND/OUT/CTRL
-      breakout header.
+    ``ne555_*`` also take ``mount``: ``"tht"`` (default; real through-hole footprints) or ``"smd"``
+    (chip placeholders). The through-hole one is in each part's ``Fab_Footprint`` either way.
 
-    * ``ble_soc_antenna`` — a Bluetooth SoC with its DC/DC, crystals, matching
-      and antenna (#612). ``params``: ``soc`` (``nrf52832``), ``antenna``
-      (``ceramic`` | ``ufl`` | ``both``), ``antenna_mpn``, ``dcdc``, ``lfxo``,
-      ``board_size_mm`` (def [46, 20]). Next: ``plan_rf_frontend(spec,
-      **achieved["plan_args"])`` places the radio and the antenna together.
-
-    The ``ne555_*`` templates take an optional ``mount`` param: ``"tht"`` (default) emits
-    real through-hole land patterns (DIP-8 / axial R / disc C / DO-35 /
-    3386P pot / 2.54 mm header) in each part's ``footprint``; ``"smd"``
-    emits compact SMD chip placeholders instead. Either way the TH land is
-    mirrored in the part's ``Fab_Footprint`` property.
-
-    Returns ``{ok, template, spec, achieved, notes, available}``: ``spec`` is
-    the buildable dict; ``achieved`` reports the realized freq/duty/pulse-width
-    and snapped component values; ``notes`` carries topology + footprint
-    caveats. Invalid names/params raise a clear error (e.g. an unachievable
-    frequency reports the achievable range).
+    Returns ``{ok, template, spec, achieved, notes, available}``: ``achieved`` has the real freq /
+    duty / pulse width and values, ``notes`` the caveats. A bad name or value is an error (an
+    unreachable frequency says what range is).
     """
     return _synthesize_from_template(name, params)
 
@@ -139,48 +125,40 @@ def size_digital_filter_path(requirements: dict) -> dict:
     return _size_digital_filter_path(requirements)
 
 
+# Decisions behind it: SR-98, SR-95, SR-99, SR-96, SR-89, SR-136
 @mcp.tool()
 def decide_architecture(requirements: dict) -> dict:
-    """Top-down design architect (SR-98): pick a filter realization architecture.
+    """Decide how to realize a filter from its requirements: passive, op-amp, RF, digital or not at
+    all.
 
-    Takes analog/mixed-signal filtering ``requirements`` — a Bode mask plus
-    gain, SNR, impedance, and supply/power/size/cost constraints — validates
-    them, derives the boundary features (transition ratio, required order, Q,
-    frequency regime, power class), and chooses the realization architecture
-    via an ordered, auditable decision table:
+    ``requirements`` keys: ``bode_mask`` ({``kind`` lowpass|highpass|bandpass|bandstop,
+    ``cutoff_hz`` or ``center_hz``+``bandwidth_hz``, optional ``stopband_hz``+``stopband_atten_db``,
+    ``ripple_db``, ``order``}); ``gain_db``; ``snr_db``/``dynamic_range_db``;
+    ``source_impedance_ohm``/``load_impedance_ohm``; ``signal`` ({``v_peak``, ``power_w``,
+    ``f_max_hz``}); ``constraints`` ({``supplies_v``, ``power_budget_w``, ``size_budget_mm2``,
+    ``cost_sensitivity``, ``tunable``, ``reconfigurable``}). Contradictory or unknown keys are an
+    error.
+
+    ``decision.architecture``:
 
         passive   LC/RC network, zero supply power
         active    op-amp (Sallen-Key / MFB) stages
-        rf        distributed / transmission-line techniques (SR-95)
-        digital   ADC -> DSP -> DAC chain (SR-99)
+        rf        distributed / transmission-line techniques
+        digital   ADC -> DSP -> DAC chain
         infeasible  no architecture realizes the mask as constrained
 
-    ``requirements`` keys: ``bode_mask`` ({``kind``
-    lowpass|highpass|bandpass|bandstop, ``cutoff_hz`` or
-    ``center_hz``+``bandwidth_hz``, optional ``stopband_hz``+
-    ``stopband_atten_db``, ``ripple_db``, ``order``}); ``gain_db``;
-    ``snr_db``/``dynamic_range_db``; ``source_impedance_ohm``/
-    ``load_impedance_ohm``; ``signal`` ({``v_peak``, ``power_w``,
-    ``f_max_hz``}); ``constraints`` ({``supplies_v``, ``power_budget_w``,
-    ``size_budget_mm2``, ``cost_sensitivity``, ``tunable``,
-    ``reconfigurable``}).
+    ``decision`` also has the winning ``rule``, the ``rationale`` and the ``runner_up`` with why it
+    lost; ``rules_consulted`` lists every rule tried. Also returned: the normalized requirements,
+    ``features``, ``feature_notes``, ``thresholds``.
 
-    Returns the full audit trail: the normalized requirements echo, derived
-    ``features`` + ``feature_notes``, the ``thresholds`` echo, the
-    ``decision`` (``architecture``, winning ``rule``, formatted
-    ``rationale``, and the ``runner_up`` with why it lost),
-    ``rules_consulted`` (every row in table order with fired/failed status),
-    and a typed ``handoff`` stub for the next step — a ``synthesize_filter``
-    request (SR-96) for analog (with a derived op-amp part requirement in the
-    SR-89 triage shape), ``size_digital_filter_path`` inputs (SR-136/SR-99) for
-    digital, the SR-95 record for rf; ``None`` when infeasible. This module
-    never calls the executors — the handoff is data. Raises ``ValueError``
-    on contradictory intake (stopband inside the passband, gain with no
-    supply power, unknown keys).
+    ``handoff`` is the next call's input, nothing is run: a ``synthesize_filter`` request (with an
+    op-amp requirement for ``triage_parts``), ``size_digital_filter_path`` inputs, a record for rf,
+    or ``None``. ``synthesize_design`` does the whole chain.
     """
     return _decide_architecture(requirements)
 
 
+# Decisions behind it: SR-89, SR-100, SR-95, SR-2644
 @mcp.tool()
 @records.keeps_synthesis
 def synthesize_design(
@@ -194,62 +172,36 @@ def synthesize_design(
     require_real_parts: bool = False,
     trace_path: str | None = None,
 ) -> dict:
-    """Design orchestrator: requirement -> simulated design.
+    """Design a filter from requirements to a simulated circuit: decide, size, build, check.
 
-    ``status`` ``verified``: a built R/L/C sheet met the mask in ngspice.
-    ``verified_generic_model``: so did one with op-amps, on KiCad's generic
-    op-amp and not the picked part's model (``simulation_model``).
+    ``requirements`` is ``decide_architecture``'s (Bode mask + gain / SNR / impedance / signal /
+    constraints). It runs ``synthesize_filter`` or ``size_digital_filter_path`` as decided, plus
+    ``synthesize_power_tree`` for a single-supply bias rail, and returns the merged
+    ``circuit_spec``; ``pipeline`` lists the steps.
 
-    Takes ``decide_architecture``'s ``requirements`` (Bode mask + gain/SNR/
-    impedance/signal/constraints) and RUNS the executors —
-    ``synthesize_filter`` for analog verdicts,
-    ``size_digital_filter_path`` plus the anti-alias/reconstruction
-    filter values for digital verdicts, ``synthesize_power_tree``
-    for the single-supply mid-supply bias rail — and composes the merged
-    buildable ``circuit_spec``. ``pipeline`` lists every step.
+    With ``out_dir`` each attempt is built, must pass ERC with zero errors, and is swept in ngspice
+    (supplies from ``constraints.supplies_v``); the response is checked against the mask
+    (``mask_check``, dB margins). A miss tries the next order, up to ``max_attempts``; see
+    ``attempts``.
 
-    With ``out_dir`` given, each attempt is realized end to end:
-    ``build_project`` emits the .kicad_pro/.kicad_sch/.kicad_pcb, ``kicad-cli
-    sch erc`` gates at ZERO errors, an ngspice AC sweep runs on the BUILT
-    schematic (stimulus at SRC/IN, supplies from
-    ``constraints.supplies_v``, probe OUT), and the measured response is
-    checked against the original Bode mask via ``check_bode_mask`` —
-    per-band margins in dB. A failed mask re-synthesizes at the next
-    order (up to ``max_attempts`` and the analog order ceiling); every
-    verdict is in ``attempts``.
+    ``status``: ``verified`` = a built R/L/C sheet met the mask. ``verified_generic_model`` = one
+    with op-amps did, on KiCad's generic op-amp, NOT the picked part's model. ``spec_emitted`` = no
+    ``out_dir``, nothing built or simulated. ``digital_chain_sized`` = sized, but no spec to build
+    (``residual``). Otherwise ``ok=False`` with ``why``: ``infeasible``; ``rf_handoff_only``; ERC,
+    simulation or mask failures.
 
-    ``part_selection="triage"`` (SR-89; default ``"generic"``) sends the
-    filter's op-amp requirement (its ``opamp_profile``) and the SR-100
-    regulators' to ``triage_parts``. An op-amp is picked only if its
-    numbers pass ``opamp_check``. Candidates per part_class from
-    ``part_candidates`` (``{"opamp": [<PartListing dicts>]}``, offline);
-    an omitted class uses triage's live pull. The op-amp winner's MPN
-    lands in the spec parts (``MPN``/``Manufacturer``/``Package``,
-    BOM-visible); its footprint only if it hosts the generic 8-pin op-amp
-    pin map. Per-part verdicts (winner, rationale, counts, ``refused``,
-    ``unverified``) land in ``result["part_selection"]`` and the
-    ``pipeline`` audit. No candidates / offline / all-fail keeps the
-    generic part, or fails (``status="part_selection_failed"``) if
-    ``require_real_parts``.
+    ``part_selection="triage"`` (default ``"generic"``) picks real op-amps and regulators with
+    ``triage_parts``, from ``part_candidates`` (``{"opamp": [<PartListing dicts>]}``) or a live
+    search. The winner's MPN goes in the spec, its footprint only if it fits the 8-pin op-amp pin
+    map; see ``result["part_selection"]`` (``refused``, ``unverified``). With none found the generic
+    part stays, or with ``require_real_parts`` it fails (``part_selection_failed``).
 
-    Honest failure surfaces (``ok=False`` + ``status`` + ``why``): an
-    ``infeasible`` decision returns the architect's rationale; ``rf``
-    verdicts return the handoff unexecuted (SR-95 has no executor);
-    ``digital`` verdicts size the chain but emit no merged mixed-signal
-    spec (part selection is SR-89 — named in ``residual``); executor
-    ``ValueError``s, ERC errors, sim failures, and mask-fail-at-ceiling
-    are all attributed, never silently degraded.
+    ``trace_path``: writes the requirements to that trace, and ``mask_check`` as evidence for
+    ``REQ-FILTER-MASK``.
 
-    ``trace_path`` (SR-2644): also write the intake as requirements to that
-    trace and the ``mask_check`` as evidence for ``REQ-FILTER-MASK``
-    (``result["trace"]``); no ``mask_check``, no evidence.
-
-    Returns ``{ok, status, why?, architecture, decision, pipeline,
-    attempts, circuit_spec, filter, part_requirements, part_selection?,
-    power?, files?, erc?, mask_check?, simulation_model?, digital?,
-    warnings, residual?}``.
-    Raises ``ValueError`` on contradictory intake (same contract as
-    ``decide_architecture``) or a contradictory knob combination.
+    Returns ``{ok, status, why?, architecture, decision, pipeline, attempts, circuit_spec, filter,
+    part_requirements, part_selection?, power?, files?, erc?, mask_check?, simulation_model?,
+    digital?, warnings, residual?}``. Contradictory requirements or arguments are an error.
     """
     result = _synthesize_design(
         requirements,
@@ -312,6 +264,7 @@ def synthesize_matching_network(request: dict) -> dict:
     return _synthesize_matching_network(request)
 
 
+# Decisions behind it: SR-3159, SR-3500
 @mcp.tool()
 def synthesize_distributed_element(request: dict) -> dict:
     """Synthesize a distributed (transmission-line) RF structure's copper.
@@ -335,20 +288,16 @@ def synthesize_distributed_element(request: dict) -> dict:
     block recomputed from the emitted dimensions (quasi-TEM; bandpass
     dispersive), ``warnings``, and a ``geometry`` copper plan.
 
-    Check ``ok``: a line under the width floor, outside the model's range
-    or unreachable, or a bandpass gap under the floor, is refused —
-    ``ok: False``, ``error`` (``below_width_floor`` |
-    ``below_clearance_floor`` | ``outside_model_range`` | ``unreachable``),
-    ``reason``, ``refused_lines`` / ``refused_sections``, NO ``geometry``.
-    ``stub: "short"`` has no via drawn or modelled: a thick dielectric
-    refuses it (``shorted_stub_via_unmodelled``, ``recommendation``: the
-    open stub), a thin one warns (interim, SR-3159).
+    Check ``ok``: a line under the width floor, outside the model's range or unreachable, or a
+    bandpass gap under the floor, is refused — ``ok: False``, ``error`` (``below_width_floor`` |
+    ``below_clearance_floor`` | ``outside_model_range`` | ``unreachable``), ``reason``,
+    ``refused_lines`` / ``refused_sections``, NO ``geometry``. ``stub: "short"`` has no via drawn or
+    modelled: a thick dielectric refuses it (``shorted_stub_via_unmodelled``, ``recommendation``:
+    the open stub), a thin one warns.
 
-    Mask: ``stackup``'s, else ``fab_profile``'s published coat, else
-    BARE COPPER, warned (SR-3500). Lines and coupled sections are solved
-    under it. Only the stub notch and one 2.4 GHz bandpass are
-    FDTD-gated; a request's own response is not verified by a field
-    solve.
+    Mask: ``stackup``'s, else ``fab_profile``'s published coat, else BARE COPPER, warned. Lines and
+    coupled sections are solved under it. Only the stub notch and one 2.4 GHz bandpass are
+    FDTD-gated; a request's own response is not verified by a field solve.
     """
     return _synthesize_distributed_element(request)
 
@@ -359,39 +308,27 @@ def synthesize_power_tree(
     source: dict,
     options: Optional[dict] = None,
 ) -> dict:
-    """Derive rails, consumption budget, and regulators from declared supply
-    specs — the inverse of ``analyze_power_tree``.
+    """Synthesize rails, a current budget and regulators from what each part needs.
 
-    ``parts``: ``[{"ref", "value"?, "supply_spec": {...}}]`` where each
-    ``supply_spec`` declares the rails a part needs:
-    ``{"rails": [{"name", "v_nom", "v_min"?, "v_max"?, "i_quiescent_a"?,
-    "i_active_a"?, "analog_clean"?, "role"?}], "split_supply"?,
-    "archetype"?}`` (covers op-amp ±V/single, ADC AVDD/DVDD/VREF, MCU
-    core/IO). ``source``: the external input —
-    ``{"v_nom", "v_min"?, "v_max"?, "name"?, "regulated"?, "i_max_a"?}``.
-    ``options``: ``{"headroom"?, "efficiency_floor"?, "package_ceiling"?,
-    "ambient_c"? (default 50), "board"? (``triage_parts``' spec), "verify"?}``.
+    The inverse of ``analyze_power_tree``. ``parts``: ``[{"ref", "value"?, "supply_spec": {"rails":
+    [{"name", "v_nom", "v_min"?, "v_max"?, "i_quiescent_a"?, "i_active_a"?, "analog_clean"?,
+    "role"?}], "split_supply"?, "archetype"?}}]``. ``source``: ``{"v_nom", "v_min"?, "v_max"?,
+    "name"?, "regulated"?, "i_max_a"?}``. ``options``: ``{"headroom"? (default 30 %),
+    "efficiency_floor"?, "package_ceiling"?, "ambient_c"? (50), "board"? (``triage_parts``' spec),
+    "verify"?}``.
 
-    Rails merge only where voltage windows intersect; analog-clean never
-    merges with noisy digital; split/negative and reference rails stay
-    apart — with the merge/don't-merge rationale recorded per rail. Each
-    rail gets a current+power budget (ΣIq + ΣI_active, explicit headroom
-    policy, default 30%) and a regulator from an explicit LDO-vs-switcher
-    decision table (watts at the source's ``v_max`` vs package-realistic
-    θJA limits, noise-sensitive analog → LDO or LDO-post-switcher,
-    efficiency floor), each carrying a ``requirement`` that goes into
-    ``triage_parts`` unchanged, and ``thermal`` (loss, estimated junction
-    temperature). ``ok`` is false when no package can take a linear
-    stage's loss; a switcher's loss is an estimate, not checked, and
-    warned. A ``role="bias"`` rail (mid-supply reference, e.g. Vcc/2) is
-    instead given a passive two-resistor divider descriptor on
-    ``rail["bias_network"]`` (ratio-exact legs, RC-corner decoupling cap,
-    ``buffer_required`` flag) rather than a regulator; the buffered op-amp
-    that flag calls for is not emitted. ``verification`` holds the round-trip
-    oracle for regulator-produced rails: the synthesized
-    delivery is rebuilt as a circuit, re-extracted with the power_tree
-    walker, asserted to match, and every consumer pin is graded
-    in-tolerance by the pin-voltage checker.
+    Rails merge only where their voltage windows overlap; analog-clean never joins noisy digital;
+    split, negative and reference rails stay apart. Each rail says why.
+
+    Per rail: its current and power budget, and a regulator, LDO or switcher, chosen by heat at the
+    source's ``v_max``, noise and efficiency. Its ``requirement`` goes into ``triage_parts``
+    unchanged; ``thermal`` has loss and estimated junction temperature. A ``role="bias"`` rail
+    (Vcc/2) gets a resistor divider instead (``rail["bias_network"]``); if ``buffer_required`` is
+    set, the op-amp buffer is yours to add.
+
+    ``ok`` is false when no package can take a linear stage's loss. A switcher's loss is an estimate
+    that ``ok`` does not check (a warning says so). ``verification``: the regulator rails rebuilt as
+    a circuit, read back, and each consumer pin graded for tolerance.
     """
     opts = options or {}
     return _synthesize_power_tree(

@@ -28,6 +28,7 @@ from kicad_mcp.autorouter import routability as r
 from kicad_mcp.autorouter import planes as pl
 from kicad_mcp.autorouter.base import AutorouterResult
 from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
+from tests.conftest import require_krt
 
 #: SR-1615 — these fake checkouts run under the test interpreter; see the fixture.
 pytestmark = pytest.mark.usefixtures("fake_krt_interpreter_deps_ok")
@@ -121,8 +122,6 @@ def test_route_planes_cmd_full_options(tmp_path, monkeypatch):
         options={"clearance": 0.2, "track_width": 0.3, "via_size": 0.5,
                  "via_drill": 0.3, "zone_clearance": 0.25, "grid_step": 0.05,
                  "board_edge_clearance": 0.4, "skip_existing_zones": True,
-                 "rip_blocker_nets": ["SIG*"], "max_rip_nets": 5,
-                 "reroute_ripped_nets": True,
                  "power_nets": ["VIN"], "power_net_widths": [0.8],
                  "add_gnd_vias": True, "gnd_via_net": "AGND",
                  "gnd_via_distance": 1.5, "add_teardrops": True})
@@ -139,15 +138,41 @@ def test_route_planes_cmd_full_options(tmp_path, monkeypatch):
     assert cmd[cmd.index("--grid-step") + 1] == "0.05"
     assert cmd[cmd.index("--board-edge-clearance") + 1] == "0.4"
     assert "--skip-existing-zones" in cmd
-    assert cmd[cmd.index("--rip-blocker-nets") + 1] == "SIG*"
-    assert cmd[cmd.index("--max-rip-nets") + 1] == "5"
-    assert "--reroute-ripped-nets" in cmd
     assert cmd[cmd.index("--power-nets") + 1] == "VIN"
     assert cmd[cmd.index("--power-nets-widths") + 1] == "0.8"
     assert "--add-gnd-vias" in cmd
     assert cmd[cmd.index("--gnd-via-net") + 1] == "AGND"
     assert cmd[cmd.index("--gnd-via-distance") + 1] == "1.5"
     assert "--add-teardrops" in cmd
+
+
+def test_route_planes_refuses_rip_blocker_nets_before_krt_runs(tmp_path, monkeypatch):
+    """#1042: KRT never took names here. The stub HAS the old on/off switch, and the
+    answer is the same: a name after it would be read as the output file."""
+    b = _backend(tmp_path)
+    script = b.dir / "route_planes.py"
+    script.write_text(script.read_text() + "# --rip-blocker-nets --max-rip-nets\n")
+    out = tmp_path / "out.kicad_pcb"
+    calls: list = []
+    _patch_run(monkeypatch, calls)
+    res = b.route_planes(_src(tmp_path), out, nets=["GND"], plane_layers=["B.Cu"],
+                         options={"rip_blocker_nets": ["SIG*"], "max_rip_nets": 5})
+    assert not res.ok
+    assert "rip_blocker_nets=['SIG*'] cannot be served" in (res.reason or "")
+    assert calls == [] and not out.exists()
+
+
+def test_route_planes_rip_limits_alone_do_nothing(tmp_path, monkeypatch):
+    """They only qualify a rip, and nothing is ripped: the pour runs without them."""
+    b = _backend(tmp_path)
+    calls: list = []
+    _patch_run(monkeypatch, calls)
+    res = b.route_planes(
+        _src(tmp_path), tmp_path / "out.kicad_pcb", nets=["GND"], plane_layers=["B.Cu"],
+        options={"rip_blocker_nets": [], "max_rip_nets": 5, "reroute_ripped_nets": True})
+    assert res.ok
+    (cmd,) = calls
+    assert not {"--rip-blocker-nets", "--max-rip-nets", "--reroute-ripped-nets"} & set(cmd)
 
 
 def test_route_planes_netclass_autoread(tmp_path, monkeypatch):
@@ -620,10 +645,7 @@ def test_stitch_planes_live_pourless_noop(tmp_path):
     assert not out["stitch"]["pours"]  # no pours → clean no-op
 
 
-def test_route_planes_live_gnd_pour(tmp_path):
-    # Pour GND on B.Cu of a tiny two-resistor board and verify the zone
-    # materializes in the output — a real end-to-end route_planes.py run.
-    backend = _live_backend("route_planes.py")
+def _two_resistor_board(tmp_path: Path) -> Path:
     from kicad_mcp.authoring.pcb_writer import build_pcb
 
     spec = {
@@ -639,7 +661,14 @@ def test_route_planes_live_gnd_pour(tmp_path):
     pcb = tmp_path / "tiny.kicad_pcb"
     built = build_pcb(spec, pcb, place_board=True)
     assert built["ok"]
+    return pcb
 
+
+def test_route_planes_live_gnd_pour(tmp_path):
+    # Pour GND on B.Cu of a tiny two-resistor board and verify the zone
+    # materializes in the output — a real end-to-end route_planes.py run.
+    backend = _live_backend("route_planes.py")
+    pcb = _two_resistor_board(tmp_path)
     out = pl.route_planes(pcb, nets=["GND"], plane_layers=["B.Cu"],
                           verify=False, backend=backend, timeout_s=300.0)
     assert out["ok"], out.get("reason")
@@ -647,3 +676,47 @@ def test_route_planes_live_gnd_pour(tmp_path):
     assert routed.exists()
     txt = routed.read_text()
     assert "(zone" in txt and '"GND"' in txt
+
+
+def test_route_planes_live_rip_blocker_nets_is_a_reason_not_a_usage_error(tmp_path):
+    """#1042: on real KRT every name died in argparse (exit 2) and came back as the tail
+    of its usage text."""
+    require_krt()
+    pcb = _two_resistor_board(tmp_path)
+    out = pl.route_planes(pcb, nets=["GND"], plane_layers=["B.Cu"],
+                          rip_blocker_nets=["SIG"], max_rip_nets=5,
+                          reroute_ripped_nets=True, verify=False, timeout_s=300.0)
+    assert not out["ok"]
+    assert "rip_blocker_nets=['SIG'] cannot be served" in out["reason"]
+    assert "unrecognized arguments" not in out["reason"]
+    assert "pcb_out" not in out
+
+
+def test_route_planes_live_takes_every_option_we_send(tmp_path):
+    """The hermetic command tests cannot see a flag that KRT dropped; its own parser
+    can. Every option of the wrapper but the refused one, on real KRT (#1042)."""
+    require_krt()
+    pcb = _two_resistor_board(tmp_path)
+    out = pl.route_planes(
+        pcb, nets=["GND"], plane_layers=["B.Cu"], clearance_mm=0.2, track_width_mm=0.3,
+        via_size_mm=0.5, via_drill_mm=0.3, zone_clearance_mm=0.25,
+        board_edge_clearance_mm=0.4, grid_step_mm=0.05, skip_existing_zones=True,
+        max_rip_nets=5, reroute_ripped_nets=True, power_nets=["SIG"],
+        power_net_widths=[0.8], add_gnd_vias=True, gnd_via_net="GND",
+        gnd_via_distance_mm=1.5, add_teardrops=True, verify=False, timeout_s=300.0)
+    assert out["ok"], out.get("reason")
+    assert "(zone" in Path(out["pcb_out"]).read_text()
+
+
+def test_route_planes_live_leaves_smd_pads_to_repair_planes(tmp_path):
+    """What the docstrings say of the pinned KRT: the pour lays no tap to a pad on
+    another layer, and ``repair_planes`` does (#1042)."""
+    require_krt()
+    poured = pl.route_planes(_two_resistor_board(tmp_path), nets=["GND"],
+                             plane_layers=["B.Cu"], verify=False, timeout_s=300.0)
+    assert poured["ok"], poured.get("reason")
+    text = Path(poured["pcb_out"]).read_text()
+    assert "(via" not in text and "(segment" not in text
+    fixed = pl.repair_planes(poured["pcb_out"], verify=False, timeout_s=300.0)
+    assert fixed["ok"], fixed.get("reason")
+    assert "(via" in Path(fixed["pcb_out"]).read_text()

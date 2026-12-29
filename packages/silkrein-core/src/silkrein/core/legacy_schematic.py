@@ -152,15 +152,15 @@ def diagnose_legacy_erc(
     return out
 
 
-def legacy_erc(cli, sch: Path | str) -> tuple[Any, dict]:
+def legacy_erc(cli, sch: Path | str, report_path: Path | None = None) -> tuple[Any, dict]:
     """Run ERC on a legacy sheet and diagnose it: ``(CliResult, diagnosis)``.
 
     The netlist export that decides whether the symbols linked goes to a temporary
-    directory; the ERC report lands where :meth:`KiCadCli.erc` always puts it.
+    directory; the ERC report goes to ``report_path``, as :meth:`KiCadCli.erc` has it.
     """
     import tempfile
 
-    erc = cli.erc(sch)
+    erc = cli.erc(sch, report_path=report_path)
     count: int | None = None
     with tempfile.TemporaryDirectory(prefix="legacy_sch_") as tmp:
         net = Path(tmp) / "netlist.net"

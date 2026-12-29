@@ -198,6 +198,16 @@ def _fab_figures_are_fresh(monkeypatch):
 
 
 @pytest.fixture(scope="session", autouse=True)
+def _reports_under_pytest_basetemp(tmp_path_factory):
+    """#872: ``verify`` and ``design_review`` keep the last report of each design in the
+    user's cache; a test's designs are not the user's."""
+    from silkrein.core.report_folder import ENV_VAR
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv(ENV_VAR, str(tmp_path_factory.getbasetemp() / "silkrein_reports"))
+        yield
+
+
+@pytest.fixture(scope="session", autouse=True)
 def _tempdir_under_pytest_basetemp(tmp_path_factory):
     """Point in-process ``tempfile`` at pytest's basetemp — issues SR-867 / SR-907.
 
