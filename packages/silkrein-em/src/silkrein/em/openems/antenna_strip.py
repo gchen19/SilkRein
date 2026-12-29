@@ -78,9 +78,10 @@ def _doc() -> dict[str, Any]:
 def strip_band(ground_mm: list, depth_mm: float, f_hz: float, bar_db: float) -> dict[str, Any]:
     """The fractional band an inverted-F holds at ``bar_db`` on a small board, the average of the
     solved ones: ``alone`` and ``with_parts``; ``error_factor`` for each, which nine in ten boards
-    lay within; ``bar_db``, the bar these are for: the nearest solved one where ``bar_db`` lies
-    beyond the two, since the boards were not tuned for it; and ``inside``: whether a ground ``[length, width]`` (away from the strip, along
-    it) and a strip like these were among them, counted in wavelengths."""
+    lay within; ``bar_db``, the bar these are for: the nearest solved one where that asked lies
+    beyond the two, since the boards were not tuned for it; and ``inside``: whether a ground
+    ``[length, width]`` (away from the strip, along it) and a strip like these were among them,
+    counted in wavelengths."""
     doc, at = _doc(), in_wavelengths(ground_mm, depth_mm, f_hz)[0]
     points = np.array(doc["points"])
     ten, ten_parts, six, six_parts = points[:, 3:].mean(axis=0)

@@ -30,11 +30,11 @@ def plan_antenna(board_mm: list, bands: list, antenna_depth_mm: float,
     "s11_max_db": -10}, ...]``.
 
     Each band row: ``asked_pct``, the band's width, and ``holds_pct``, what an inverted-F holds at
-    the bar on the average solved board (``holds_at_db``: -10 to -6 only), ``alone`` and ``with_parts`` (three ideal matching
-    parts); and the call on each: ``shape_alone`` and ``shape_and_parts`` "fits", "too close to
-    call" (single boards differ by more than that) or "does not fit". It is NOT worked out for
-    this board: it cannot rank two outlines or say what a deeper strip adds. For that, solve
-    both with ``construct_antenna``.
+    ``holds_at_db`` (your bar, but -10 to -6 only) on the average solved board, ``alone`` and
+    ``with_parts`` (three ideal matching parts); and the call on each: ``shape_alone`` and
+    ``shape_and_parts`` "fits", "too close to call" (single boards differ by more than that) or
+    "does not fit". It is NOT worked out for this board: it cannot rank two outlines or say what
+    a deeper strip adds. For that, solve both with ``construct_antenna``.
 
     ``options``: trace antennas and catalog ceramics that fit the strip, best first, each with
     the ``call`` that builds or solves it. ``ruled_out``: the others, with the reason.
@@ -236,8 +236,8 @@ def _notes(rows: list) -> list[str]:
             notes.append(f"{name}: no board was solved for {r['bar_db']:g} dB, so holds_pct is at "
                          f"{r['holds_at_db']:g} dB")
         if r["shape_and_parts"] == NO:
-            notes.append(f"{name}: more band at {r['holds_at_db']:g} dB than small boards hold. Lower "
-                         "the bar, or split the band with a switched match")
+            notes.append(f"{name}: more band at {r['holds_at_db']:g} dB than small boards "
+                         "hold. Lower the bar, or split the band with a switched match")
         elif r["shape_alone"] != FITS:
             notes.append(f"{name}: holds_pct is the average of the solved boards, whatever their "
                          "size. To see what a deeper strip or a longer ground adds here, solve "
