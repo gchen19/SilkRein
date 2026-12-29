@@ -295,20 +295,25 @@ def _net_tables(doc: list) -> tuple[dict[int, str], dict[str, int]]:
     then interned to a fresh synthetic id (``max + 1``, in document order), so
     :func:`_extract_net_id` resolves it instead of returning a silent ``None``.
     An empty name is "no net" and is never interned.
+
+    The fresh ids start above every number the board uses, declared or not
+    (#1062): a bare ``(net 17)`` with no such declared net is a net of its own
+    with no name here, never the net that was given the id 17.
     """
     net_names = _declared_nets(doc)
     name_to_id: dict[str, int] = {name: nid for nid, name in net_names.items()}
-    next_id = max(net_names, default=0) + 1
-    for tag in _NET_BEARING_TAGS:
-        for node in sexpr.find_all(doc, tag):
-            nref = sexpr.first(node, "net")
-            if nref is None or len(nref) < 2 or isinstance(nref[1], (int, float)):
-                continue
-            name = str(nref[1])
-            if name and name not in name_to_id:
-                net_names[next_id] = name
-                name_to_id[name] = next_id
-                next_id += 1
+    used = [nref[1] for tag in _NET_BEARING_TAGS for node in sexpr.find_all(doc, tag)
+            if (nref := sexpr.first(node, "net")) is not None and len(nref) > 1]
+    numbers = [int(net) for net in used if isinstance(net, (int, float))]
+    next_id = max([0, *net_names, *numbers]) + 1
+    for net in used:
+        if isinstance(net, (int, float)):
+            continue
+        name = str(net)
+        if name and name not in name_to_id:
+            net_names[next_id] = name
+            name_to_id[name] = next_id
+            next_id += 1
     return net_names, name_to_id
 
 
@@ -983,7 +988,9 @@ def _custom_pad_box(fp_at, pad, world, prot, size, offset):
 
 
 def _footprint_ref(fp: list) -> Optional[str]:
-    for prop in sexpr.find_all(fp, "property"):
-        if len(prop) >= 3 and str(prop[1]) == "Reference":
-            return str(prop[2])
+    """A footprint's reference: a property since KiCad 8, an ``fp_text`` before (#1062)."""
+    for tag, field_name in (("property", "Reference"), ("fp_text", "reference")):
+        for node in sexpr.find_all(fp, tag):
+            if len(node) >= 3 and str(sexpr._sym(node[1]) or node[1]) == field_name:
+                return str(sexpr._sym(node[2]) or node[2])
     return None
