@@ -458,7 +458,7 @@ def export_fab_package(
 
     - ``bom_variants``: raw (default), jlcpcb, lcsc, digikey, mouser, pcbway,
       generic (``bom_columns``={header: field}); gaps → bom_reports.
-    - ``pos_variants=["jlcpcb"]``: JLC P&P; unverified rotations → pos_reports.
+    - ``pos_variants=["jlcpcb"]``: JLC P&P; moves, rotations → pos_reports.
     - ``jlc_catalog=True`` (with ``"jlcpcb"``): type, stock, MOQ; warns
       offline or on a wrong C-code.
     - ``interchange``: ``"ipcd356"`` (bare-board test netlist),
