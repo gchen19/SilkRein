@@ -14,6 +14,7 @@ from silkrein.schematic.authoring.rule_layout import flags as rule_flags
 from silkrein.schematic.authoring.rule_layout.scene import Scene
 from silkrein.schematic.authoring.sch.bbox_touch import overlap_area
 from silkrein.schematic.authoring.sch.label_geometry import bboxes_for_power_symbol_rotations
+from silkrein.schematic.authoring.sch_gd import serialize_emit
 from silkrein.schematic.authoring.sch_gd.flag_own_place import (
     REACH_MM,
     callout_boxes,
@@ -29,6 +30,7 @@ from silkrein.schematic.authoring.sch_gd.verification import golden
 A = (100.33, 100.33)
 FLAG = "power:PWR_FLAG"
 SYMBOL = re.compile(r'\(lib_id "(power:[^"]+)"\)\s*\(at ([-\d.]+) ([-\d.]+) \d+\)')
+WIRE = re.compile(r"\(wire\s+\(pts\s+\(xy ([-\d.]+) ([-\d.]+)\) \(xy ([-\d.]+) ([-\d.]+)\)")
 LABEL = re.compile(r'\((?:global_|hierarchical_)?label "[^"]+"(?:\s*\(shape \w+\))?\s*'
                    r"\(at ([-\d.]+) ([-\d.]+)")
 
@@ -47,6 +49,7 @@ def _rail(at=A):
 
 def _place(ps, geometry, **kw):
     kw.setdefault("moved", [])
+    kw.setdefault("drawn", [])
     return place_flag(ps, "power:+3V3", A, 0, {}, None, geometry, **kw)
 
 
@@ -146,7 +149,7 @@ def test_a_flag_that_names_nothing_leaves_the_label():
     ps = PowerSym(at=A, net="VIN_LIN", sym_at=A, outward=(-1.0, 0.0), lib=FLAG)
     geometry = _geometry(symbols=[ps], labels=[LabelGlyph(at=A, net="VIN_LIN")])
     assert shares_a_label(ps, A, geometry)
-    at, _rot, stub = place_named_flag(ps, A, 0, {}, None, geometry, points=[], moved=[])
+    at, _rot, stub = place_named_flag(ps, A, 0, {}, None, geometry, points=[], moved=[], drawn=[])
     assert stub == [A, at]
     assert at != A
 
@@ -163,6 +166,73 @@ def test_a_flag_handed_to_another_glyph_counts_as_sharing_its_anchor():
     assert ridden_glyph(own, _geometry(symbols=[own, carrier]))[0] is None
 
 
+def _box(x0, y0, x1, y1):
+    return (A[0] + x0, A[1] + y0, A[0] + x1, A[1] + y1)
+
+
+#: Texts that leave the +5V flag at ``A`` one place, 5.08 mm to the right, and the +3V3 flag
+#: 2.54 mm right of and 5.08 mm above ``A`` one place in reach: 5.08 mm down, on that wire.
+_WALLS = [
+    _box(-9, -1, -1.5, 1), _box(-1, 1.5, 1, 9), _box(3.95, -1.2, 4.9, -0.3),
+    _box(-9, -9, 1.2, -4.3), _box(4, -9, 14, -4.3), _box(1.3, -2.3, 2.3, -1.3),
+]
+
+
+def _two_nets():
+    second, spare = (A[0] + 2.54, A[1] - 5.08), (A[0] + 2.54, A[1] - 30.48)
+    symbols = [PowerSym(at=at, net=net, sym_at=at, outward=(0.0, -1.0))
+               for net, at in (("+5V", A), ("+3V3", second), ("+3V3", spare))]
+    return _geometry(symbols=symbols), second, spare
+
+
+def test_the_stub_of_one_flag_is_an_obstacle_for_the_next():
+    """The second flag's cheapest stub ends on the wire just drawn for the first."""
+    geometry, second, spare = _two_nets()
+    first, ps, _ = geometry.power_symbols
+    kw = {"moved": [], "drawn": [], "fields": lambda: _WALLS}
+    wire = [A, (A[0] + 5.08, A[1])]
+    assert place_flag(first, "power:+5V", A, 0, {}, None, geometry, **kw)[2] == wire
+    assert [(w.a, w.b, w.net) for w in kw["drawn"]] == [(*wire, "+5V")]
+
+    onto = (second[0], round(second[1] + 5.08, 4))
+    blind = place_flag(ps, "power:+3V3", second, 0, {}, None, geometry,
+                       **{**kw, "moved": list(kw["moved"]), "drawn": []})
+    assert blind[2] == [second, onto], "the place this test is about is no longer the cheapest"
+    at, _rot, stub = place_flag(ps, "power:+3V3", second, 0, {}, None, geometry, **kw)
+    assert 0 < _apart(at, spare) <= REACH_MM
+    assert not _touch(stub, wire)
+    assert [w.net for w in kw["drawn"]] == ["+5V", "+3V3"]
+
+
+def test_the_stub_of_a_named_flag_is_an_obstacle_too():
+    geometry = _two_nets()[0]
+    first = replace(geometry.power_symbols[0], lib=FLAG)
+    named = replace(geometry, power_symbols=[first, *geometry.power_symbols[1:]],
+                    labels=[LabelGlyph(at=A, net="+5V")])
+    kw = {"points": [], "moved": [], "drawn": []}
+    _at, _rot, stub = place_named_flag(first, A, 0, {}, None, named, **kw)
+    assert [[w.a, w.b] for w in kw["drawn"]] == [stub]
+
+
+def test_the_emitter_shows_each_flag_the_stubs_drawn_before_it(monkeypatch):
+    """One list for the whole sheet, grown by every flag that brings a wire."""
+    seen = []
+
+    def spy(*args, drawn, **kw):
+        before = len(drawn)
+        got = place_flag(*args, drawn=drawn, **kw)
+        seen.append((id(drawn), before, len(drawn), bool(got[2])))
+        return got
+
+    monkeypatch.setattr(serialize_emit, "place_flag", spy)
+    combo = json.loads((golden.GOLDEN_DIR / "mosfet_gate_drive.combo.json").read_text())["combo"]
+    golden.emit_fixed("mosfet_gate_drive", combo)
+    runs = [r for r in seen if r[0] == seen[-1][0]]
+    assert sum(r[3] for r in runs) >= 2, "the sheet no longer draws two stubs"
+    assert [r[2] - r[1] for r in runs] == [int(r[3]) for r in runs]
+    assert [r[1] for r in runs[1:]] == [r[2] for r in runs[:-1]]
+
+
 #: Recorded before this change and not re-recorded with it: their project symbols are not here.
 _NOT_RERECORDED = {"bq25622", "ltm4644", "tps25810"}
 
@@ -172,6 +242,38 @@ def test_no_recorded_sheet_has_a_flag_on_another_mark():
               if p.name.split(".")[0] not in _NOT_RERECORDED]
     assert len(sheets) > 80
     assert {p.name: got for p in sheets if (got := _shared(p.read_text()))} == {}
+
+
+def _touch(s, t):
+    """Do two axis-aligned wires share a point?"""
+    return all(max(min(s[0][i], s[1][i]), min(t[0][i], t[1][i])) - 0.01
+               <= min(max(s[0][i], s[1][i]), max(t[0][i], t[1][i])) for i in (0, 1))
+
+
+def _flag_wires_touched(text):
+    """``(flag, wire, other wire)`` where the last wire before a flag meets a wire anywhere
+    but at its far end. A wire of the net itself may join it there; no other wire may."""
+    wires = [((float(a), float(b)), (float(c), float(d))) for a, b, c, d in WIRE.findall(text)]
+    out = []
+    for lib, x, y in SYMBOL.findall(text):
+        at = (float(x), float(y))
+        ends = [w for w in wires if min(_apart(at, w[0]), _apart(at, w[1])) < 0.01]
+        if lib != FLAG or len(ends) != 1:
+            continue                        # on a corner of its net: no wire of its own
+        wire = ends[0]
+        far = max(wire, key=lambda p: _apart(p, at))
+        out += [(at, wire, other) for other in wires if other is not wire
+                and _touch(wire, other) and not _touch((far, far), other)]
+    return out
+
+
+def test_no_recorded_sheet_has_a_flag_wire_on_another_wire():
+    crossed = """(wire (pts (xy 0 0) (xy 5.08 0))) (wire (pts (xy 2.54 -5.08) (xy 2.54 0)))
+        (symbol (lib_id "power:PWR_FLAG") (at 5.08 0 270))"""
+    assert len(_flag_wires_touched(crossed)) == 1, "the scan sees a stub that ends on a wire"
+    sheets = {p.name: p.read_text() for p in golden.GOLDEN_DIR.glob("*.canon.sch")}
+    assert sum(FLAG in text and bool(WIRE.search(text)) for text in sheets.values()) > 60
+    assert {n: got for n, text in sheets.items() if (got := _flag_wires_touched(text))} == {}
 
 
 # --- the rule layout --------------------------------------------------------------
