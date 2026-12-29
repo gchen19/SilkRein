@@ -117,12 +117,13 @@ def spice_compare_candidates(
     dropout_current_a, output_current_limit_a``; opamp: ``gbw_hz, slew_v_per_s,
     phase_margin_deg, supply_min_v, common_mode_from_vcc_v, output_high_from_vcc_v
     (-1.5 = VCC - 1.5 V), output_current_limit_a``. ``mode``: pulse_skipping |
-    forced_pwm. A vendor model instead: ``model={lib_path | url, subckt, nodes: {port:
-    net}, parts}``, nets VIN SW OUT EN GND | INP INN VCC VEE OUT.
+    forced_pwm. A model file instead: ``model={lib_path | url, subckt, nodes: {port:
+    net}, parts, fidelity}``, nets VIN SW OUT EN GND | INP INN VCC VEE OUT; ``fidelity``:
+    vendor | from_datasheet | generic, else a ``lib_path`` is ``user_supplied``.
 
     A row has droop, overshoot, settling, ripple, switching frequency and efficiency,
-    each with its ``fidelity`` (vendor | from_datasheet | generic) and the assumed
-    numbers it hangs on. ``ranking`` never crosses fidelities. ``status`` other than ok
+    each with its ``fidelity`` and the assumed numbers it hangs on. ``ranking`` never
+    crosses fidelities; generic and user_supplied figures are not ranked. ``status`` other than ok
     (no_regulation, too_short, outside_limits, not_known, …) has reasons and no figures. ``out_dir``
     gets decks, full waveforms and ``overlay.html``.
     """

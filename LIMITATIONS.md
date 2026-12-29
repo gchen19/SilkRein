@@ -1377,7 +1377,8 @@ is brittle, and what to revisit.
   `user_supplied` unless its entry has `fidelity: vendor | from_datasheet | generic`,
   and nothing checks that word against the file. A model from a `url` or a supplier's
   link is still reported as `vendor`, whoever runs the site. `overall` is one word only
-  when every model has it, else `mixed`.
+  when every model has it, else `mixed`. `spice_compare_candidates` takes the same key in
+  a candidate's `model` and reports the same words (#1050).
 - **Comparing two models (A/B) in SPICE (#586) — what it does not cover.**
   ngspice has one name space per deck. Two vendor libraries that each bring a
   different top-level `.subckt CORE` (or `.model`) cannot be simulated in one
@@ -1682,7 +1683,8 @@ is brittle, and what to revisit.
   1 by more than 0.2 % is refused, and one within that reads as 1.
 - **Order.** Rows are ranked within one fidelity, figures within 2 % (or within 0.001 % of
   the output voltage, or 1 ns) tie, and
-  generic figures are not ranked at all. One bench is one operating point: a
+  generic figures are not ranked at all; nor are those of `user_supplied` models, until
+  `model.fidelity` says what they are. One bench is one operating point: a
   part that loses here can win at another input, output or load.
 
 ---
