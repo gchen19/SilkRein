@@ -5,8 +5,8 @@ contract — DRC before → mutate → DRC after → structured delta:
 
 * :func:`route_planes` — CREATE pour zones for named nets on named layers and
   stitch their pads to them (``route_planes.py``: zone creation, obstacle-aware
-  via placement, A*-routed via→pad taps, optional blocker rip-up, multi-net
-  Voronoi planes via ``"A|B"`` net groups).
+  via placement, A*-routed via→pad taps, multi-net Voronoi planes via
+  ``"A|B"`` net groups).
 * :func:`repair_planes` — REPAIR existing pours (``route_disconnected_planes
   .py``: bridge regions that vias/foreign traces have electrically split, and
   tap plane-net pads with no connection to their pour).
@@ -116,6 +116,10 @@ def route_planes(
     drc_after?}``. The input board is never modified; the poured board lands
     at ``out_pcb`` (default: sibling ``<stem>.planes.kicad_pcb``) with both
     rule sidecars.
+
+    ``rip_blocker_nets`` is refused with a ``reason``: KRT takes no names of
+    nets to rip (#1042). ``max_rip_nets`` / ``reroute_ripped_nets`` only qualify
+    it and do nothing alone.
     """
     options = {
         "clearance": clearance_mm,

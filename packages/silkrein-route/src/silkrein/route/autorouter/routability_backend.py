@@ -917,6 +917,22 @@ class KiCadRoutingToolsBackend:
             stats=stats,
             reason=None if ok else ((proc.stderr or stdout)[-300:] or "KRT diff-pair route failed"))
 
+    @staticmethod
+    def _rip_blocker_refusal(options: dict) -> str | None:
+        """Why ``options["rip_blocker_nets"]`` cannot be served, or ``None`` (#1042).
+
+        Not a version question, so ``_script_speaks`` is not asked. KRT's
+        ``--rip-blocker-nets`` never took names: up to 0.18 ``route_planes.py`` had it as
+        an on/off switch, and a name after it was read as the OUTPUT FILE; later versions
+        dropped it (their pour connects no pads, so nothing blocks it). The sniffer would
+        also answer True on 0.25.2, from the sibling ``repair_planes.py``."""
+        nets = options.get("rip_blocker_nets")
+        if not nets:
+            return None
+        return (f"rip_blocker_nets={list(nets)} cannot be served: KRT's route_planes.py "
+                "takes no names of nets to rip. Call again without rip_blocker_nets; "
+                "repair_planes then connects pads the pour did not reach.")
+
     def route_planes(
         self,
         pcb_in: Path,
@@ -945,9 +961,9 @@ class KiCadRoutingToolsBackend:
         * ``skip_existing_zones`` (False) — keep an existing same-net zone and
           only place stitching vias (prefer :meth:`stitch_planes` for a pure
           post-route finish);
-        * ``rip_blocker_nets`` (net patterns whose routed copper may be ripped
-          to make room) + ``max_rip_nets`` (KRT default 3) +
-          ``reroute_ripped_nets`` (False — re-route what was ripped);
+        * ``rip_blocker_nets`` — refused (:meth:`_rip_blocker_refusal`);
+          ``max_rip_nets`` / ``reroute_ripped_nets`` only qualify it and do
+          nothing alone;
         * ``power_nets`` (glob patterns) + ``power_net_widths`` (mm, one per
           pattern) — wide routing for the via→pad taps, same pairing contract
           as :meth:`route_pcb`;
@@ -984,12 +1000,12 @@ class KiCadRoutingToolsBackend:
                        "(or 'A|B' group) per plane layer")
         power_nets = list(options.get("power_nets") or [])
         power_widths = list(options.get("power_net_widths") or [])
-        if bool(power_nets) != bool(power_widths) \
-                or len(power_nets) != len(power_widths):
-            return AutorouterResult(
-                ok=False, backend=self.name,
-                reason=f"power_nets ({len(power_nets)}) and power_net_widths "
-                       f"({len(power_widths)}) must pair one-to-one")
+        why = self._rip_blocker_refusal(options)
+        if len(power_nets) != len(power_widths):
+            why = (f"power_nets ({len(power_nets)}) and power_net_widths "
+                   f"({len(power_widths)}) must pair one-to-one")
+        if why is not None:
+            return AutorouterResult(ok=False, backend=self.name, reason=why)
         pcb_out.parent.mkdir(parents=True, exist_ok=True)
         # Same contract as route_pcb: work on a copy at pcb_out in place
         # (--overwrite); pcb_in is never touched.
@@ -1020,12 +1036,6 @@ class KiCadRoutingToolsBackend:
                 cmd += [flag, str(options[key])]
         if options.get("skip_existing_zones"):
             cmd += ["--skip-existing-zones"]
-        if options.get("rip_blocker_nets"):
-            cmd += ["--rip-blocker-nets", *options["rip_blocker_nets"]]
-            if options.get("max_rip_nets") is not None:
-                cmd += ["--max-rip-nets", str(options["max_rip_nets"])]
-            if options.get("reroute_ripped_nets"):
-                cmd += ["--reroute-ripped-nets"]
         if power_nets:
             cmd += ["--power-nets", *power_nets,
                     "--power-nets-widths", *(str(w) for w in power_widths)]

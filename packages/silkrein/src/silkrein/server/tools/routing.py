@@ -611,9 +611,11 @@ def route_planes(
     ``clearance_mm``/``track_width_mm`` default to the board's own netclass
     rules (an explicit clearance additionally acts as a ceiling over every
     netclass). ``board_edge_clearance_mm`` is the zone's board-edge inset
-    (default: the board's ``min_copper_edge_clearance``). ``rip_blocker_nets``
-    (patterns) lets the tool rip up to ``max_rip_nets`` already-routed
-    blocking nets; ``reroute_ripped_nets`` re-routes what was ripped.
+    (default: the board's ``min_copper_edge_clearance``). The tool rips
+    no routed nets: ``rip_blocker_nets`` is refused with ``ok: false`` and a
+    ``reason``, because KRT takes no names of nets to rip, and
+    ``max_rip_nets`` / ``reroute_ripped_nets`` do nothing. Leave all three
+    out; ``repair_planes`` connects pads the pour did not reach.
     ``power_nets`` + ``power_net_widths`` (one width per pattern, mm) route
     the taps wide. ``add_gnd_vias`` drops a GND return via (``gnd_via_net``,
     default GND) next to each signal via lacking one within
