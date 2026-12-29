@@ -74,7 +74,8 @@ _COIL = re.compile(r"relay|coil(?!craft)|solenoid|valve|motor(?!ola)|electromagn
 _CONTACT = re.compile(r"\d\d|NO\d*|NC\d*|COM\d*", re.IGNORECASE)
 _TWO_WAY = re.compile(r"bi-?directional|^D_TVS(?![A-Za-z])", re.IGNORECASE)
 #: The part number of a two-way TVS ends in CA, whatever symbol it is drawn with.
-_TWO_WAY_TVS = re.compile(r"\b(?:SM|P[46]KE|1\.5KE)[A-Z\d.]*CA\b", re.IGNORECASE)
+#: ``CA`` straight after the voltage; an ordering suffix may follow (``SMAJ5.0CA_R1``, ``...CAHE3``).
+_TWO_WAY_TVS = re.compile(r"\b(?:SM|P[46]KE|1\.5KE)[A-Z\d.]*\dCA", re.IGNORECASE)
 _BELOW_GROUND = re.compile(r"VEE|NEG|MINUS|VBB|VGL|VNN|(?:^|/)-|V-$", re.IGNORECASE)
 
 

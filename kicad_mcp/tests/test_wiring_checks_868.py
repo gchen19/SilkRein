@@ -320,6 +320,8 @@ def test_a_forward_diode_is_a_plain_diode_whatever_its_part_number(part, wired):
     # it blocks both ways, so the pin names of a borrowed symbol say nothing
     ("SMBJ5.0CA", DIODE, False), ("SMBJ5.0CA", DIODE[::-1], False),
     ("SM6T6V8CA", DIODE, False),            # of no listed family
+    ("SMAJ5.0CA_R1_00001", DIODE, False), ("SMBJ5.0CAHE3", DIODE, False),   # an ordering suffix
+    ("SMAJ5.0A", DIODE, True),              # one-way, forward: a plain diode's drop
 ])
 def test_a_diode_with_no_direction_is_known_by_its_part_number(part, pads, high):
     rep = _led(_ahead(pads), D3=part, R1="10")
