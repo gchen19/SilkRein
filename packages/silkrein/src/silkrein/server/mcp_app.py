@@ -371,10 +371,12 @@ def _offloaded_wrapper(mcp_obj: FastMCP, fn, name: str,
 
 
 def _refuse_undeclared(mcp_obj: FastMCP, tool_name: str) -> None:
-    """#656: the tool just registered refuses an argument it does not declare,
-    through the same log and delivery as every other result."""
+    """#656, #871: the tool just registered refuses an argument it does not declare or
+    cannot take, through the same log and delivery as every other result."""
     def answer(refusal: dict, arguments: dict):
-        raised = _undeclared.UndeclaredArgumentError(refusal["reason"])
+        kind = (_undeclared.UndeclaredArgumentError if refusal["error"] == _undeclared.ERROR
+                else _undeclared.InvalidArgumentError)
+        raised = kind(refusal["reason"])
         log = _call_log.ACTIVE
         if log is not None:
             log.record(tool_name, (), arguments, 0.0, refusal, raised)

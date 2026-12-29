@@ -226,3 +226,19 @@ bytes. `scripts/measure_tool_payloads.py` measures the five tools on one board, 
 (`max_rows: int = 0`, complete by default) and say what it cuts in the tool's docstring,
 inside the first 2000 characters, which is what a client delivers. A capped default is a
 decision per tool, recorded here and in `test_verify_is_the_only_registered_tool_capped_by_default`.
+
+## What a client is told about a call
+
+* **A refusal is an error.** A call that did no work (a wrong or missing argument, a tool
+  that is not there, a file of the wrong kind, a missing engine) goes out with
+  `isError: true` and a JSON body: `ok: false`, `reason`, and mostly `error_type` and
+  `error`. `did_you_mean` holds the closest names. A check that ran and found something is
+  an answer: `isError` stays false, also where that check says `ok: false`. So does a refusal
+  that brings a table or a block of its own.
+* **Every tool says what it may do**, in its annotations. `readOnlyHint` is true for a tool
+  that changes no file of the project with any arguments. `destructiveHint` is true for one
+  that can write a design or library file, or change the board open in KiCad. Neither is
+  true for a tool that only writes files of its own; `verify` and `design_review` are among
+  these, for their ERC and DRC reports land beside the board. The table is
+  `silkrein/server/tool_effects.py`; a new tool needs a line in it.
+* **`serverInfo.version`** is SilkRein's release.

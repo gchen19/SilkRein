@@ -3051,7 +3051,7 @@
   }
  },
  "refuses_unknown_argument": {
-  "outcome": "refused",
+  "outcome": "error",
   "fields": {
    ".": "object",
    ".declared": "list",
@@ -3068,7 +3068,7 @@
   }
  },
  "refuses_missing_board": {
-  "outcome": "refused",
+  "outcome": "error",
   "fields": {
    ".": "object",
    ".error": "string",

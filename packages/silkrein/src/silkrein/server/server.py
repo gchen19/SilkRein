@@ -352,6 +352,7 @@ from silkrein.server.tools.traceability import (
     report_requirements_trace,
     trace_requirements,
 )
+from silkrein.server.wire_boundary import install as _install_wire_boundary
 
 _register_openems(mcp, wrap=_keeps_openems_records)
 # #500: every Python sends the same dedented description, the one the docstring
@@ -361,6 +362,8 @@ _drop_schema_titles(mcp)        # #874: each says only the argument's name again
 # #402: the text a client gets at ``initialize``; last, so it names only tools that
 # are registered under this process's tool profile.
 _install_instructions(mcp)
+# #871: what a client sees of every call (refusals as errors, hints, our version).
+_install_wire_boundary(mcp)
 
 
 def main() -> None:
