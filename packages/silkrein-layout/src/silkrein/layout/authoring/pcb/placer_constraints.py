@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Optional
 
 from ..pcb_writer import CircuitSpec, PartSpec
 from . import footprint_geom as geom
+from .mating_side import along_rotation, mating_rotation
 
 if TYPE_CHECKING:
     from silkrein.core.constraints import Constraint
@@ -237,41 +238,29 @@ _BODY_ASYMMETRY_MM = 1.0
 
 def _orient_pads_outward(part: PartSpec, edge: str) -> float:
     """Absolute rotation (deg) that orients ``part`` as an edge connector on
-    ``edge``: its pad-array long axis runs *parallel* to the board edge (a row
-    of pins along the edge), and its mating side faces off the board.
+    ``edge``. Returns one of ``{0, 90, 180, 270}``.
 
-    Returns one of ``{0, 90, 180, 270}``. Two facing rules, in order:
+    A part with a mating side is turned to point it off the board
+    (:func:`.mating_side.mating_rotation`, the rule of the automatic arrangement,
+    :func:`connector_edges.facing_rotation`). Any other part lies with its longer
+    side parallel to the edge (a row of pins along it), facing by two rules:
 
-    * the historical one (SR-337): the pad centroid, measured from the footprint
-      ORIGIN, faces outward; a centroid at the origin breaks the tie toward the
-      lower rotation. This is what fixes the pin order of a pin-1-origin header
-      along its edge, and it is kept for every part the next rule does not
-      claim.
-    * SR-1914: a footprint with a BODY side — its pad centroid more than
-      :data:`_BODY_ASYMMETRY_MM` from its courtyard centre along the edge
-      normal — is turned so the pads are inboard and the body faces out. A
-      horizontal USB receptacle's pads are at its back and its mouth at the
-      front; "pads outward" put the mouth facing INTO the board (measured:
-      USB4105 pads 2.28 mm outward of the courtyard centre on all four edges).
-      The same rule the automatic arrangement uses
-      (:func:`connector_edges.facing_rotation`).
+    * SR-337: the pad centroid, measured from the footprint ORIGIN, faces
+      outward; a centroid at the origin breaks the tie toward the lower rotation.
+      This fixes the pin order of a pin-1-origin header along its edge.
+    * SR-1914: a pad centroid more than :data:`_BODY_ASYMMETRY_MM` from the
+      centre of the placement box along the edge normal is turned inboard.
     """
-    horiz_edge = edge in ("top", "bottom")
-
-    # 1) Long-axis-parallel-to-edge: pick 0° or 90° so the wider courtyard span
-    #    lies along the edge. left/right (vertical edges) want the taller span;
-    #    top/bottom (horizontal edges) want the wider span.
-    base = 0.0
-    for rot in (0.0, 90.0):
-        x0, y0, x1, y1 = geom.courtyard_rect_world(part, at=(0.0, 0.0), rot_deg=rot)
-        w, h = x1 - x0, y1 - y0
-        if (w >= h) if horiz_edge else (h >= w):
-            base = rot
-            break
+    # 1) The mating side decides; without one, the longer side of the body.
+    outward = _EDGE_OUTWARD[edge]
+    facing = mating_rotation(part, outward)
+    if facing is not None:
+        return facing
+    base = along_rotation(part, outward)
 
     # 2) Facing: among ``base`` and ``base+180`` choose the one whose pad
     #    centroid sits further outward. No-op for a centroid-symmetric part.
-    ox, oy = _EDGE_OUTWARD[edge]
+    ox, oy = outward
 
     def _centroid_dot(rot: float) -> float:
         pts = geom.pad_world_positions(part, at=(0.0, 0.0), rot_deg=rot)
