@@ -595,7 +595,7 @@ def build_project(
     first build writes the board and project files before the sheet search. No time limit
     unless ``build_budget_seconds`` is set; ``lever_selection.stopped_early`` = not tried.
     ``place_captions``: Reference / Value texts move to free places.
-    ``sheet_layout``: ``"auto"`` draws a sheet of up to 15 parts by drafting rules if the
+    ``sheet_layout``: ``"auto"`` draws a sheet of up to 18 parts by drafting rules if the
     spec has no ``sch_`` pose, else by search; ``"rule"`` / ``"search"`` force it.
 
     **Where parts go.** ``at_mm`` and ``rotation_deg`` seed the place on a searched
