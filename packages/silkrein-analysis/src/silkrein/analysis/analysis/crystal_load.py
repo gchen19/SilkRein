@@ -29,7 +29,13 @@ from __future__ import annotations
 import math
 import re
 
-from silkrein.analysis.analysis.check_rows import fine, finding, net_role, report, unknown
+from silkrein.analysis.analysis.check_rows import (
+    finding,
+    fine,
+    net_role,
+    report,
+    unknown,
+)
 from silkrein.analysis.analysis.connector_protection import (
     _is_connector,
     _is_dnp,
@@ -204,8 +210,7 @@ def _against_cl(series: float, load: float, stray: float | None, *, inside: bool
 
 
 def _judge(graph: NetGraph, ref: str, given: dict[str, float]) -> dict:
-    comp = graph.components[ref]
-    if _kind(comp) == "unknown":
+    if _kind(graph.components[ref]) == "unknown":
         return unknown("neither symbol nor footprint says whether this is a crystal, a "
                        "resonator or an oscillator", "a crystal symbol or footprint")
     legs = _legs(graph, ref)
@@ -220,16 +225,22 @@ def _judge(graph: NetGraph, ref: str, given: dict[str, float]) -> dict:
     sides, why = _load_caps(graph, legs)
     if why:
         return unknown(why, "what the far side of that capacitor is", chip=chip)
-    row = {"chip": chip, "capacitors": sides}
-    if not all(sides):
-        return {**row, **_missing(graph, chip, sides, legs)}
+    return {"chip": chip, "capacitors": sides,
+            **(_values(graph, ref, chip, sides, given) if all(sides)
+               else _missing(graph, chip, sides, legs))}
+
+
+def _values(graph: NetGraph, ref: str, chip: str, sides: list[list[str]],
+            given: dict[str, float]) -> dict:
+    """The verdict on the capacitors' values, with one or more on each side."""
+    comp = graph.components[ref]
     values = {c: _farads(graph.components[c].get("value")) for side in sides for c in side}
     if lost := [c for c, v in values.items() if not v]:
         text = graph.components[lost[0]].get("value")
-        return {**row, **unknown(f"the value of {lost[0]} ({text}) could not be read",
-                                 f"a value in pF for {lost[0]}")}
+        return unknown(f"the value of {lost[0]} ({text}) could not be read",
+                       f"a value in pF for {lost[0]}")
     c1, c2 = (sum(values[c] for c in side) * 1e12 for side in sides)
-    row.update(c1_pf=round(c1, 3), c2_pf=round(c2, 3))
+    row = {"c1_pf": round(c1, 3), "c2_pf": round(c2, 3)}
     limit = _plausible_max(_hertz(comp.get("value")))
     if max(c1, c2) > limit:
         big = ", ".join(f"{c} ({graph.components[c].get('value')})"

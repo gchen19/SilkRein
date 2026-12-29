@@ -1873,6 +1873,7 @@
    ".crystal_load": "object",
    ".crystal_load.crystals": "list",
    ".crystal_load.findings": "list",
+   ".crystal_load.none_found": "bool",
    ".crystal_load.not_assessed": "list",
    ".crystal_load.reason": "string",
    ".crystal_load.status": "string",
@@ -1901,6 +1902,7 @@
    ".i2c_addresses": "object",
    ".i2c_addresses.buses": "list",
    ".i2c_addresses.findings": "list",
+   ".i2c_addresses.none_found": "bool",
    ".i2c_addresses.not_assessed": "list",
    ".i2c_addresses.pairs": "list",
    ".i2c_addresses.reason": "string",
@@ -1961,6 +1963,7 @@
    ".support_pins.violations": "list",
    ".usb_c_cc": "object",
    ".usb_c_cc.findings": "list",
+   ".usb_c_cc.none_found": "bool",
    ".usb_c_cc.not_assessed": "list",
    ".usb_c_cc.pins": "list",
    ".usb_c_cc.reason": "string",
@@ -1968,9 +1971,11 @@
   },
   "verdicts": {
    ".crystal_load.findings#": 0,
+   ".crystal_load.none_found": true,
    ".crystal_load.not_assessed#": 0,
    ".crystal_load.status": "not_assessed",
    ".i2c_addresses.findings#": 0,
+   ".i2c_addresses.none_found": true,
    ".i2c_addresses.not_assessed#": 0,
    ".i2c_addresses.status": "not_assessed",
    ".i2c_pullups.findings#": 0,
@@ -1984,6 +1989,7 @@
    },
    ".support_pins.violations#": 0,
    ".usb_c_cc.findings#": 0,
+   ".usb_c_cc.none_found": true,
    ".usb_c_cc.not_assessed#": 0,
    ".usb_c_cc.status": "not_assessed"
   }

@@ -53,7 +53,8 @@ def fine(**more) -> dict:
 
 def report(name: str, rows: list[dict], empty: str) -> dict:
     """``{status, <name>, findings, not_assessed}`` of ``rows``; ``empty`` is the reason
-    given when there was nothing to look at."""
+    given when there was nothing to look at, and ``none_found`` is then true: not a pass,
+    and no open question about a part that is there either."""
     keys = ("ref", "refs", "pin", "net")
 
     def picked(status: str, *more: str) -> list[dict]:
@@ -66,8 +67,18 @@ def report(name: str, rows: list[dict], empty: str) -> dict:
     status = (FINDINGS if wrong else NO_FINDINGS if rows and not open_
               else PARTLY if good else NOT_ASSESSED)
     out = {"status": status, name: rows, "findings": wrong, "not_assessed": open_}
-    return out if rows else {**out, "reason": empty}
+    return out if rows else {**out, "reason": empty, "none_found": True}
 
 
-__all__ = ["FINDINGS", "NOT_ASSESSED", "NO_FINDINGS", "PARTLY", "bare_pin_name", "fine", "finding",
-           "net_role", "report", "unknown"]
+__all__ = [
+    "FINDINGS",
+    "NOT_ASSESSED",
+    "NO_FINDINGS",
+    "PARTLY",
+    "bare_pin_name",
+    "finding",
+    "fine",
+    "net_role",
+    "report",
+    "unknown",
+]

@@ -27,7 +27,14 @@ from __future__ import annotations
 
 import re
 
-from silkrein.analysis.analysis.check_rows import bare_pin_name, fine, finding, net_role, report, unknown
+from silkrein.analysis.analysis.check_rows import (
+    bare_pin_name,
+    finding,
+    fine,
+    net_role,
+    report,
+    unknown,
+)
 from silkrein.analysis.analysis.connector_protection import (
     _is_connector,
     _is_dnp,
