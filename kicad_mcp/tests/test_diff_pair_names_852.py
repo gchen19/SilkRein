@@ -9,6 +9,7 @@ from __future__ import annotations
 import importlib
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from silkrein.analysis.analysis.graph import NetGraph
@@ -23,6 +24,7 @@ from silkrein.core.diff_pair_names import (
     unsure_pairs,
 )
 from silkrein.parts.symbols import banking
+from silkrein.server import design_review_rows
 
 #: The package has a function of this name in front of the module.
 annotate = importlib.import_module("silkrein.analysis.analysis.annotate")
@@ -215,3 +217,70 @@ def test_a_pair_the_connector_shows_is_usb_by_its_own_names(far, cls):
     annotate.annotate(graph)
     given = {x.pattern: x.netclass for x in derive_layout_rules(graph).assignments}
     assert [given[n] for n in far] == [cls, cls]
+
+
+# --- a lone half beside a recognised pair (#982) -------------------------------------
+
+def _renamed(tmp_path: Path, **nets: str) -> Path:
+    """The fixture with nets renamed: ``USB_DP`` / ``USB_DN`` stay its one routed pair."""
+    text = (ROOT / USB_UART).read_text(encoding="utf-8")
+    for old, new in nets.items():
+        assert f'"{old}"' in text
+        text = text.replace(f'"{old}"', f'"{new}"')
+    pcb = tmp_path / "usb_uart.kicad_pcb"
+    pcb.write_text(text, encoding="utf-8")
+    return pcb
+
+
+def _match(pcb: Path, groups=None, tolerance_mm: float = 1.0) -> dict:
+    return length_match.analyze_length_match(pcb, groups, tolerance_mm=tolerance_mm)
+
+
+def test_a_lone_half_is_named_beside_a_pair_and_keeps_the_verdict_open(tmp_path):
+    res = _match(_renamed(tmp_path, UART_TX="CANH"))
+    assert [(g["group"], g["matched"]) for g in res["groups"]] == [("USB_DP/USB_DN", True)]
+    (row,) = res["not_checked"]
+    assert (row["group"], row["net"]) == (None, "CANH")
+    assert "one half of a differential pair" in row["why"] and row["why"] in res["warnings"]
+    assert res["all_matched"] is None
+
+
+def test_a_missed_pair_stays_missed_beside_a_lone_half(tmp_path):
+    assert _match(_renamed(tmp_path, UART_TX="CANH"), tolerance_mm=0.0)["all_matched"] is False
+
+
+def test_a_passed_over_plus_and_minus_is_a_warning_and_no_more(tmp_path):
+    res = _match(_renamed(tmp_path, UART_TX="SPK+", UART_RX="SPK-"))
+    assert res["all_matched"] is True and res["not_checked"] == []
+    (said,) = [w for w in res["warnings"] if "SPK+ / SPK-" in w]
+    assert "Not taken for a pair" in said
+
+
+def test_a_board_with_neither_reads_as_before():
+    res = _match(ROOT / USB_UART)
+    assert res["all_matched"] is True and res["not_checked"] == []
+    assert not any("pair" in w for w in res["warnings"])
+
+
+def test_groups_that_were_given_are_all_that_is_asked(tmp_path):
+    pcb = _renamed(tmp_path, UART_TX="CANH", UART_RX="SPK+", VBUS="SPK-")
+    res = _match(pcb, {"usb": ["USB_DP", "USB_DN"]})
+    assert res["all_matched"] is True and res["not_checked"] == []
+    assert not any("CANH" in w or "SPK" in w for w in res["warnings"])
+
+
+def test_with_no_pair_at_all_they_are_said_once(tmp_path):
+    res = _match(_renamed(tmp_path, USB_DN="OTHER"))
+    (row,) = res["not_checked"]
+    assert "USB_DP" in row["why"] and res["all_matched"] is None
+
+
+def test_the_review_row_counts_the_lone_half(tmp_path):
+    pcb = _renamed(tmp_path, UART_TX="CANH")
+    review = SimpleNamespace(pcb=pcb, routed=lambda: True,
+                             args=lambda _name: {"tolerance_mm": 1.0})
+    row = design_review_rows.length_match(review)
+    assert (row["status"], row["unassessed"]) == ("partly_assessed", 1)
+    assert "CANH" in row["unassessed_reasons"][0]["reason"]
+    review.pcb = ROOT / USB_UART
+    assert design_review_rows.length_match(review)["status"] == "pass"

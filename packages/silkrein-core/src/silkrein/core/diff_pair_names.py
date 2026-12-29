@@ -130,15 +130,21 @@ def no_pair_reason(net_names: Iterable[str], why: str = "no differential pair re
     """``why``, and the nets of which a reader may have expected a pair."""
     names = set(net_names)
     legs = half_pairs(names)
-    unsure = [f"{p} / {n}" for p, n in unsure_pairs(names)]
+    unsure = unsure_reason(names)
     if not legs and not unsure:
         return why
     said = [why]
     if legs:
         said.append(f"Nets that look like one half: {_some(legs)}")
     if unsure:
-        said.append(f"Not taken for a pair: {_some(unsure)}")
+        said.append(unsure)
     return ". ".join([*said, "Pass groups=[...]"])
+
+
+def unsure_reason(net_names: Iterable[str]) -> str:
+    """The names :func:`unsure_pairs` passed over, for a report; ``""`` when there are none."""
+    unsure = [f"{p} / {n}" for p, n in unsure_pairs(net_names)]
+    return f"Not taken for a pair: {_some(unsure)}" if unsure else ""
 
 
 def _some(items: list[str], most: int = 6) -> str:
@@ -146,4 +152,5 @@ def _some(items: list[str], most: int = 6) -> str:
     return ", ".join(items[:most]) + more
 
 
-__all__ = ["USB_DATA", "find_diff_pairs", "half_pairs", "no_pair_reason", "unsure_pairs"]
+__all__ = ["USB_DATA", "find_diff_pairs", "half_pairs", "no_pair_reason", "unsure_pairs",
+           "unsure_reason"]
