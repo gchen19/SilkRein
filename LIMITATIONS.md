@@ -2730,7 +2730,8 @@ We adopted the direct-emit path. Much cleaner surface.
 - **`check_spec` forecasts part of the refusals (#403).** `schematic.pose_invalid`,
   `pose_conflict`, `pose_off_sheet` and `motif_not_applicable` come from the build's own
   checks and carry its `code`. A pin without `sch_rotation_deg` may be turned by the engine:
-  a refusal that depends on the rotation is `schematic.pose_doubtful`, a warning.
+  a refusal at its present rotation that another one avoids is `schematic.pose_doubtful`, a
+  warning, and one that only another rotation would cause is not reported.
   `net_split`, `net_merged` and `pose_unroutable` need the emitted sheet and are not
   forecast, so a clean check does not promise that a pinned sheet can be wired.
 

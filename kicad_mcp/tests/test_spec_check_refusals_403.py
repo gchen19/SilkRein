@@ -167,6 +167,19 @@ def test_each_planned_sheet_is_judged_on_its_own():
     assert (f["code"], f["sheet"], f["refs"]) == ("pose_invalid", "b", ["R2"])
 
 
+def test_pins_are_not_judged_when_the_sheets_cannot_be_planned():
+    """R1 on sheet a and R2 on sheet b share a point, which is no conflict. The planner
+    refuses the split U1, and judging its unplanned parts as one sheet would say it is."""
+    spec = _spec(R1=_at(50.8, 50.8), R2=_at(50.8, 50.8))
+    for p, sheet in zip(spec["parts"], ("a", "b"), strict=True):
+        p["sheet"] = sheet
+    spec["parts"] += [{"ref": "U1", "unit": unit, "value": "X", "symbol": "T:Box",
+                       "footprint": "0603", "sheet": sheet} for unit, sheet in ((1, "a"), (2, "b"))]
+    got = _check(spec)
+    assert "U1 spans" in got["sheet_plan_error"]
+    assert [f["code"] for f in got["findings"] if f["severity"] == "error"] == ["sheet_plan"]
+
+
 @_OPAMP
 def test_two_gates_on_one_point_conflict_and_a_supply_unit_on_a_gate_does_not():
     here = ([101.6, 63.5], 0)

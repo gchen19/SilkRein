@@ -592,7 +592,7 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
     findings += [_finding(**row) for row in (*polarity_suspects(circuit, lib_symbols),
                                              *_symbol_rows(circuit, spec))]
     part_sheet = {p.ref: p.sheet for p in planned.parts} if hierarchical else None
-    if schematic:
+    if schematic and plan_error is None:      # no planned sheet: no sheet to judge pins on
         findings += [_finding(**row) for row in refusal_rows(spec, part_sheet)]
     motifs = None
     if forecast:

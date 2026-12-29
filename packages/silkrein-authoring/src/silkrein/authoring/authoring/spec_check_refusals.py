@@ -10,8 +10,11 @@ planned sheet, so a finding has the same ``code``:
   ``sch_gd.declared_motif_steer``.
 
 A pin with no ``sch_rotation_deg`` leaves the rotation to the engine, which may turn the
-symbol. Such a pin is an error only when the build refuses it at every rotation. When it
-depends on the rotation it is ``schematic.pose_doubtful``, a warning.
+symbol. Such a pin is judged at the rotation it has now: refused there and at every other
+rotation it is an error, refused there but not at every other one it is
+``schematic.pose_doubtful``, a warning. One that is fine as it is but would be refused if the
+engine turned it is not reported, and a mirrored symbol is not tried. Where the sheets
+cannot be planned at all, nothing here is reported: which symbols share a sheet is not known.
 
 ``net_split``, ``net_merged`` and ``pose_unroutable`` are facts of the emitted sheet and are
 not forecast.
