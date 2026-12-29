@@ -23,10 +23,9 @@ illegitimate geometric-grading reference.)
 midpoint via or a CCW-rotated island outline strands the inductor pad.
 
 These tests build the genuine part end-to-end (real symbol via ``extra_lib_symbols``
-+ real footprint via the catalog). The recipe schematic can carry
-``power_pin_not_driven`` ERC errors (a minimal hot-loop sub-circuit with no
-on-sheet external supply/load/PWR_FLAG); the PCB grades are route-free reads of the placed board
-and run DRC with ``schematic_parity=False``, so they are unaffected.
++ real footprint via the catalog), board only: the grades are route-free reads of
+the placed board, and DRC runs with ``schematic_parity=False``. One test draws the
+sheet too, because its subject is the net name the board takes from it (#366).
 """
 from __future__ import annotations
 
@@ -150,17 +149,18 @@ def _register():
         _FP, "Connector_Generic:Conn_01x09")
 
 
-def _build_with_sw_vias(tmp_path, cli, sheet_layout="search"):
+def _build_with_sw_vias(tmp_path, cli, **build_kw):
     """Build the recipe board on the real part + stamp the DRC-filtered SW via
-    array. Returns (pcb_path, bound, circuit, n_vias). The search engine's board has the
-    spec's net names (#366), which the tests ask for."""
+    array. Returns (pcb_path, bound, circuit, n_vias). Board only unless ``build_kw`` says
+    otherwise: no test here reads the sheet, and such a board keeps the spec's net names,
+    which the tests ask for (a drawn sheet may rename them, #366)."""
     _register()
     spec = _spec()
     circ = parse_spec(spec, strict=True)
     bound = bind_recipe(circ, library_recipe("tps61235"))[0]
     res = build_project(spec, tmp_path / "p", project_name="tps61235",
                         place_board=True, layout_recipes=["tps61235"],
-                        extra_lib_symbols=LIB_SYMBOLS, sheet_layout=sheet_layout)
+                        extra_lib_symbols=LIB_SYMBOLS, **{"schematic": False, **build_kw})
     pcb = Path(res["files"]["pcb"])
     vias = generate_wide_net_vias(bound, circ, pcb, cli=cli)
     stamp_fixed_wiring_file(pcb, [], vias)
@@ -200,7 +200,7 @@ def test_sw_via_array_connects_inner_layer(tmp_path):
 
 def test_the_sw_vias_land_on_a_board_that_calls_the_net_otherwise(tmp_path):
     """#366: the rule layout draws SW as wire alone, and the board takes KiCad's name for it."""
-    pcb, _b, _c, n = _build_with_sw_vias(tmp_path, KiCadCli(), sheet_layout="auto")
+    pcb, _b, _c, n = _build_with_sw_vias(tmp_path, KiCadCli(), schematic=True)
     assert '"SW"' not in pcb.read_text()
     assert n == 2
 
