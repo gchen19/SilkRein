@@ -71,7 +71,7 @@ def synthesize_from_template(name: str, params: Optional[dict] = None) -> dict:
     * ``ne555_astable``: ``vcc`` (V, 5.0); ``freq`` (Hz, 1000) + ``duty`` (high fraction 0.5-0.95,
       0.6), or ``ra``/``rb``/``c``. ``f=1.44/((Ra+2Rb)C)``, values snapped to E24/E12.
     * ``ne555_monostable``: ``vcc``; ``pulse_width`` (s, 1e-3) or ``r``/``c``. ``t=1.1*R*C``. TRIG
-      (pulled up) + OUT on a header.
+      (pulled up) and OUT are open nets: add a connector.
     * ``ne555_pwm``: fixed-frequency, duty by a pot. ``vcc``, ``freq`` (1000), ``r_pot`` (Ω, 100e3),
       ``r1`` (Ω, 1e3), ``c_timing``. 4-pin VCC/GND/OUT/CTRL header.
     * ``ble_soc_antenna``: a Bluetooth SoC with DC/DC, crystals, matching and antenna. ``soc``
@@ -175,9 +175,9 @@ def synthesize_design(
     """Design a filter from requirements to a simulated circuit: decide, size, build, check.
 
     ``requirements`` is ``decide_architecture``'s (Bode mask + gain / SNR / impedance / signal /
-    constraints). It runs ``synthesize_filter``, ``size_digital_filter_path`` or
-    ``synthesize_power_tree`` as decided and returns the merged ``circuit_spec``; ``pipeline`` lists
-    the steps.
+    constraints). It runs ``synthesize_filter`` or ``size_digital_filter_path`` as decided, plus
+    ``synthesize_power_tree`` for a single-supply bias rail, and returns the merged
+    ``circuit_spec``; ``pipeline`` lists the steps.
 
     With ``out_dir`` each attempt is built, must pass ERC with zero errors, and is swept in ngspice
     (supplies from ``constraints.supplies_v``); the response is checked against the mask
@@ -185,9 +185,10 @@ def synthesize_design(
     ``attempts``.
 
     ``status``: ``verified`` = a built R/L/C sheet met the mask. ``verified_generic_model`` = one
-    with op-amps did, on KiCad's generic op-amp, NOT the picked part's model. Otherwise ``ok=False``
-    with ``why``: ``infeasible``; ``rf`` (handed back, no executor here); ``digital`` sizes the
-    chain but gives no mixed-signal spec (``residual``); ERC, simulation or mask failures.
+    with op-amps did, on KiCad's generic op-amp, NOT the picked part's model. ``spec_emitted`` = no
+    ``out_dir``, nothing built or simulated. ``digital_chain_sized`` = sized, but no spec to build
+    (``residual``). Otherwise ``ok=False`` with ``why``: ``infeasible``; ``rf_handoff_only``; ERC,
+    simulation or mask failures.
 
     ``part_selection="triage"`` (default ``"generic"``) picks real op-amps and regulators with
     ``triage_parts``, from ``part_candidates`` (``{"opamp": [<PartListing dicts>]}``) or a live
@@ -325,9 +326,9 @@ def synthesize_power_tree(
     (Vcc/2) gets a resistor divider instead (``rail["bias_network"]``); if ``buffer_required`` is
     set, the op-amp buffer is yours to add.
 
-    ``ok`` is false when no package can take a linear stage's loss. A switcher's loss is only an
-    estimate, with a warning. ``verification``: the regulator rails rebuilt as a circuit, read back,
-    and each consumer pin graded for tolerance.
+    ``ok`` is false when no package can take a linear stage's loss. A switcher's loss is an estimate
+    that ``ok`` does not check (a warning says so). ``verification``: the regulator rails rebuilt as
+    a circuit, read back, and each consumer pin graded for tolerance.
     """
     opts = options or {}
     return _synthesize_power_tree(

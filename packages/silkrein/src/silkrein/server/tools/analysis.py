@@ -630,7 +630,7 @@ def plan_isolation_layout(spec: dict, standard: str = "iec60601-1",
 
     If the regions and corridors do not fit, or a barrier package is narrower than its creepage:
     ``{ok: false, error, proposals, detail}`` with **creepage-slot proposals** (a routed slot ≥ 1
-    mm), reported, never applied.
+    mm), reported, never applied (``authoring.isolation_layout.emit_creepage_slots`` does).
 
     Returns ``{ok, plan, constraints[, constraints_path]}``.
     """

@@ -745,8 +745,8 @@ def autoroute(
     overwritten), its ``.kicad_pro`` beside it; the path is ``pcb_out``. Freerouting needs Java 25+
     (``autorouter_diagnostics``). With no ``<stem>.kicad_pro`` beside ``pcb_path`` it answers
     ``error: "detached_board"``: pass ``rules_from=`` (the origin board / project) or
-    ``allow_builtin_rules=True``. ``max_rows > 0`` cuts
-    ``drc_before`` / ``drc_after`` to that many rows; all of it in ``full_report``.
+    ``allow_builtin_rules=True``. ``max_rows > 0`` cuts ``drc_before`` / ``drc_after`` to that many
+    rows; all of it goes to ``<routed stem>.autoroute.json`` (``full_report``).
 
     **``engine``** (any ``router_backends`` name too):
     * ``"freerouting"``; ``"krt"`` (KiCadRoutingTools, whole board); ``"krt_guarded"`` (``krt``,
@@ -779,11 +779,12 @@ def autoroute(
       reports it; an outline that is not a rectangle gets neither.
 
     **After the route.**
-    * ``cooperative`` (on): KRT routes what Freerouting left, round its locked copper, kept only if
-      fewer items are open and no DRC error is added; shorts are ripped up and re-routed
-      (``short_repair``). ``result["cooperative"]``: ``adopted``, ``rejected_reason``,
-      ``rolled_back_nets``, ``sub_rule_rescued`` (nets closed only below the rules: DRC flags them).
-      ``route_nets`` picks its nets, e.g. ``["*", "!GND"]``. ``False``: Freerouting alone.
+    * ``cooperative`` (on; Freerouting arm only, skipped if KRT is not built): KRT routes what
+      Freerouting left, round its locked copper, kept only if fewer items are open and no DRC error
+      is added; shorts are ripped up and re-routed (``short_repair``). ``result["cooperative"]``:
+      ``adopted``, ``rejected_reason``, ``rolled_back_nets``, ``sub_rule_rescued`` (nets closed only
+      below the rules: DRC flags them). ``route_nets`` picks its nets (default: all but poured
+      planes), e.g. ``["*", "!GND"]``. ``False``: Freerouting alone.
     * ``confirm_pour`` (off): lays a thin trace (``confirm_width_mm``, default the minimum track)
       through each pour-served net; ``pour_confirm``.
 

@@ -262,7 +262,8 @@ def find_parts_all(
       in_stock_only: drops zero / unknown stock.
       filters: ``[{"field": "voltage_rating", "op": ">=", "value": 25, "unit": "V"}]``; a number
         needs its unit; needs ``part_class``. Failures are dropped and counted in
-        ``filters.dropped``; the rest carry ``filter_checks``.
+        ``filters.dropped``; the rest carry ``filter_checks`` and ``filter_status`` (``meets``, or
+        ``marginal``: near the limit or not stated).
       part_class: the triage class (``ldo``, ``buck``, ``mcu``, ``wireless_soc``, ``wifi_module``,
         ``cellular_module`` …).
 

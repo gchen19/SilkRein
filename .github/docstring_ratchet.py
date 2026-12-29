@@ -53,9 +53,9 @@ WARNING = "⚠"
 # reason in the PR. #874 rewrote the 36 that were here on 2026-12-29 and left three,
 # which need more than BUDGET to say what each argument does.
 OVER_BUDGET: dict[str, int] = {
-    "build_project": 11240,
-    "autoroute": 4602,
-    "openems_synthesize_ifa": 3274,
+    "build_project": 11595,
+    "autoroute": 4728,
+    "openems_synthesize_ifa": 3434,
 }
 
 # Tools whose docstring still carries a ⚠ past the fold, with the offset of the first

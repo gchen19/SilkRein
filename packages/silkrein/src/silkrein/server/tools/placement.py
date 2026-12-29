@@ -51,7 +51,7 @@ def grade_layout_recipe(
 
     Returns ``{ok, grades: [...], comparison?}``, one grade per matched IC. A recipe with copper
     islands adds ``pour_grades`` + ``pours_beat_unconstrained``: each island's DC resistance against
-    the trace it replaces.
+    the trace it replaces (an AC resonance caveat comes with it).
     """
     from silkrein.layout.authoring.pcb_writer import parse_spec
     from silkrein.layout.authoring.recipes import (
@@ -379,7 +379,7 @@ def place_board(
     ``<out_path stem>.constraints.json``, if present, pins parts: ``x_mm`` + ``y_mm`` (+
     ``rotation_deg``); a board ``edge`` (``left`` / ``right`` / ``top`` / ``bottom``, + ``edge_pos``
     0..1; needs an outline); a keep-in ``region`` ``[x0,y0,x1,y1]``. ``lock`` (default true) =
-    exact, false = a seed.
+    exact, false = a seed; a ``region`` is always hard.
 
     Returns ``{ok, path, board_score, legality, report}``. ``legality.legal`` is the verdict:
     * parts the placer may move: stricter than KiCad: any overlap of their
@@ -388,8 +388,8 @@ def place_board(
     * locked parts: only real collisions (``locked_collisions``), or a pad off the outline
       (``locked_off_board_parts``; a courtyard over the edge stays legal). Each overlap note's
       ``kicad``: ``courtyards_overlap``, ``pads_short``, ``pads_clearance`` (closer than the
-      net-class rule), ``pads_overlap`` (same lands, one net: a collision KiCad DRC does NOT
-      report), ``spacing_only`` (harmless to KiCad) or ``unjudged``. ``.kicad_dru`` rules are not
+    net-class rule), ``pads_overlap`` (same lands, one net: a collision DRC does NOT report),
+    ``spacing_only`` or ``unjudged``. ``.kicad_dru`` rules are not
       modelled. Constraints that cannot hold: ``constraint_violations``.
 
     With ``board.size_mm`` / ``outline_polygon``: ``outline_fit`` / ``outline_ok``. Pads off the
@@ -525,8 +525,8 @@ def place_by_rules(
     ``nuisance_k`` (default 0): instead of seeds, builds that many spacing variants in both pack
     orders, drops any worse than the default physically or by more than 0.02 in grade, routes the
     rest with Freerouting and adopts the one with fewest open nets if it beats the default. **3–30
-    min per board.** ``n_seeds`` and ``select_by_routability`` are then ignored; the result adds
-    ``adopted``, ``chosen``, ``candidates``.
+    min per board.** ``n_seeds`` and ``select_by_routability`` are then ignored; the result has
+    ``adopted``, ``chosen``, ``candidates``, not ``seed`` / ``grade`` / ``all_seed_means``.
 
     Returns ``{ok, path, seed, placement_mean, grade, all_seed_means, strip_side_hints?,
     routability?}``. Read ``all_seed_means``: a wide spread means that a single build of this board
@@ -634,7 +634,8 @@ def route_feedback(
     ``<stem>.route_refined.kicad_pcb``) is written only when a move is accepted.
 
     ``strategy``:
-    * ``"nudge"`` (default): one part, 0.5–2 mm, per round, kept if fewer nets are placement-bound.
+    * ``"nudge"`` (default): one part, 0.5–2 mm, per round, kept if fewer nets are placement-bound,
+      or as many with fewer open pads.
     * ``"quench"``: route, move / turn / swap the parts on failed and blocking nets, re-route. ICs
       and ``lock_refs`` stay. A round is kept only if DRC does not rise and the grade against
       ``recipe`` (name or dict; needed for that gate) falls by at most ``grade_tolerance``: raise
@@ -642,9 +643,10 @@ def route_feedback(
       ``zones_to_refill``.
 
     ``max_rounds``, ``max_probes`` (~1-2 s each), ``time_budget_s`` bound it. Read
-    ``stopped_because`` first: ``converged``; ``local_optimum`` (congestion: re-place or re-route,
-    do not retry); ``round_cap`` / ``iter_cap`` / ``time_cap`` (cut short: raise it before
-    concluding); ``no_movable_target``; ``drc_unchecked`` (see ``reason``).
+    ``stopped_because`` first: ``converged`` (no placement-bound net left, not a routed board);
+    ``local_optimum`` (congestion: re-place or re-route, do not retry); ``round_cap`` / ``iter_cap``
+    / ``time_cap`` (cut short: raise it before concluding); ``no_movable_target``; ``drc_unchecked``
+    (see ``reason``).
 
     ``drc_guard`` (on) rejects a move that adds a DRC error (``drc_rejected``). ``route_nets``
     defaults to ``["*", "!GND", "!PGND"]``.
@@ -705,15 +707,15 @@ def describe_placement_context(
       ``pad<N>``: the body extends one way from the point you place, as a pin header does, or
       ``offset``); ``body_center``; ``courtyard`` ``[x0, y0, x1, y1]`` from the origin, the placer's
       keep-apart box; ``kicad_courtyard``, the drawn outline that ``check_placement`` and DRC grade
-      (absent if none); ``pad_rows`` ``{pads: "1-14", at, step, size}``; ``pads`` ``{number: [x, y,
-      w, h]}``; ``drill``.
+      (absent if none); ``pad_rows`` ``{pads: "1-14", at, step, size}`` for regular runs; ``pads``
+      ``{number: [x, y, w, h]}`` for the REST; ``drill``.
     * ``parts[ref]``: ``{pad: net}``.
     * ``net_classes[name]``: ``track``, ``clearance``, ``via`` ``[diameter, drill]``, ``nets``,
       after the fab-floor clamp (``netclass_fab_clamps``).
     * ``board``: ``layers``; ``size_mm``; ``outline`` ``{source, rect_mm: [x0, y0, x1, y1]}``
       (``outline_polygon`` adds its vertices; ``"none"`` = the spec fixes no outline, it will follow
       the parts); ``fab_profile``; ``min`` (fab floors, ``edge_clearance``); ``pours`` ``[{net,
-      layers}]``; ``power_nets``.
+      layers}]``, what ``generate_pours=True`` would pour; ``power_nets``.
     * ``consequences``: what the pours imply. On 2 layers GND is on B.Cu ONLY: every SMD GND pad
       needs a via and room beside it.
 
@@ -751,12 +753,14 @@ def check_placement(
     * ``decouplers`` (with ``spec``): cap-to-pin mm; ``far`` (> 3 mm) warns.
     * ``drc``: KiCad's errors a placement can cause, ``{ran, rules, errors, by_kind, listed_above,
       items: [{kind, items, at, need_mm, actual_mm}]}``. ``footprint_internal``: inside one
-      footprint, no placement fixes them; a warning. ``run_drc=False`` skips it.
+        footprint, no placement fixes them; a warning. ``run_drc=False`` skips it, and ``legal`` is
+        then false: read ``errors``.
     * ``ratsnest``: ``{crossings, length_mm, excluded_nets, warn_above_crossings, warning,
       advisory}``. Only a flag for a gross mess: it does NOT predict the routed result, so do not
       optimise it. Below ``advisory.warn_above`` lower is not better.
 
-    Needs a board saved by KiCad 10. ``ok: False`` with a ``reason`` when it cannot be read.
+    Reads emitted boards and boards saved by KiCad 10. ``ok: False`` with a ``reason`` when it
+    cannot be read.
     """
     from silkrein.layout.authoring.pcb.placement_check import check_placement as _check
     return _check(pcb_path, spec=spec, run_drc=run_drc)

@@ -77,15 +77,16 @@ def build_pcb(
     ``["decouplers_far"]`` (caps > 3 mm from their pin).
 
     With ``board.size_mm`` / ``outline_polygon`` a pad off the board, or placed parts that overlap
-    because they do not fit, make ``ok`` False; KiCad DRC does NOT flag the pad.
+    because they do not fit, make ``ok`` False though the file is written: read ``outline_fit``;
+    KiCad DRC does NOT flag it.
 
     ``strict_footprints=False`` leaves parts whose footprint is not in the catalog OFF the board
     (``skipped_parts``); ``True`` refuses them.
 
     Off by default: ``generate_pours`` (zone outlines until refilled; ``pour_clearance_mm`` is to
     the board EDGE, ``pour_copper_clearance_mm`` to copper; ``pour_power_planes`` from 4 layers),
-    ``generate_stitching`` (``stitch_style="targeted"``: by ground pads), ``switcher_keepouts``,
-    ``fiducials``, ``silk_label_pins`` (``"connectors"`` | ``"all"``; per part
+    ``generate_stitching`` (``stitch_style="targeted"``: by ground pads), ``switcher_keepouts``
+    (areas only), ``fiducials``, ``silk_label_pins`` (``"connectors"`` | ``"all"``; per part
     ``"label_pins": true``).
     """
     placer = _placer_config(placement)
@@ -546,6 +547,7 @@ def build_project(
       any overlap of their spacing envelope (pads + courtyard, grown 0.25 mm a side);
       ``placement.movable_overlaps`` ``{total, collisions, spacing_only, unjudged}`` says how many
       KiCad DRC reports (``collisions``).
+    * ``board.backside_decouplers: true`` puts a BGA's caps on B.Cu under it.
     * With an outline, ``outline_fit``: pads off it or placed parts colliding make ``ok`` False.
 
     **Schematic.**
@@ -555,9 +557,9 @@ def build_project(
     * ``schematic=False``: board only (.kicad_pro, .kicad_pcb, .kicad_dru), spec's net names; parts
       whose pad nets could not be predicted are in ``schematic_sync.not_derived`` + a warning.
     * ``place_captions``: Reference / Value texts move to free places.
-    * ``auto_split``: ``True`` splits a crowded design into sheets; ``False`` keeps the spec's own;
-      ``"force"`` splits a sheet of a spec with >= 2 sheets without first drawing it whole. Notes in
-      ``auto_split.warnings``.
+    * ``auto_split``: ``True`` splits a crowded design into sheets, never one whose parts all name
+      one ``"sheet"``; ``False`` keeps the spec's own; ``"force"`` splits a sheet of a spec with >=
+      2 sheets without first drawing it whole. Notes in ``auto_split.warnings``.
     * ``synth_ic_symbols=True`` (or in the spec): an IC with no real symbol is drawn as a four-side
       box (ground bottom, rails top, inputs left, outputs right), not a connector strip. Pad numbers
       are kept.
@@ -617,8 +619,8 @@ def build_project(
     solves heights, not widths. Geometry under the fab's minimum is refused
     (``validate_against_fab``).
 
-    **Copper and rules (need a ``"board"``).**
-    * ``generate_pours=True``: GND zones (power too on >= 4 layers with ``pour_power_planes``), as
+    **Copper and rules.** Those marked † need a ``"board"``.
+    * ``generate_pours=True`` †: GND zones (power too on >= 4 layers with ``pour_power_planes``), as
       outlines: refill to make copper. A 2-layer board gets GND on B.Cu, pads solid, unless
         ``generate_pours=False`` or ``board.ground_pour: false``. ``pour_clearance_mm`` is to the
         board edge, ``pour_copper_clearance_mm`` to other copper. ``pour_thermal`` (spokes; default
@@ -626,11 +628,13 @@ def build_project(
         when ground lands on 0402 / 0603 parts, whose pads cannot fit 2 spokes
         (``starved_thermal``). ``pour_min_thickness_mm``; ``pour_fill`` ``"solid"`` | ``"hatched"``
         + ``pour_hatch_*``.
-    * ``generate_stitching=True``: GND vias every ``stitch_pitch_mm``; ``stitch_style="targeted"``:
-      by ground pads, the pour edge, then sparse. A VCC/GND pair gets none.
-    * ``crosstalk_rules``: ``.kicad_dru`` spacing that holds coupling under ``crosstalk_k_target``.
-    * ``switcher_keepouts``: keep-outs round switching regulators, with their rules.
-    * ``length_match``: skew rules for diff pairs, and buses in ``bus_groups`` ``{name: [net,
+    * ``generate_stitching=True`` †: GND vias every ``stitch_pitch_mm``;
+      ``stitch_style="targeted"``: by ground pads, the pour edge, then sparse. A VCC/GND pair gets
+      none.
+    * ``crosstalk_rules`` †: ``.kicad_dru`` spacing that holds coupling under
+      ``crosstalk_k_target``.
+    * ``switcher_keepouts`` †: keep-outs round switching regulators, with their rules.
+    * ``length_match`` †: skew rules for diff pairs, and buses in ``bus_groups`` ``{name: [net,
       ...]}``.
     * ``fiducials``: three globals + one beside each fine-pitch part.
     * ``silk_label_pins``: net names at pads of ``"connectors"`` or ``"all"``; per part
@@ -648,7 +652,8 @@ def build_project(
     * ``wide_net_vias``: joins a recipe's inner-layer net with vias. ``return_vias``: a GND via at
       each ``gnd_stitch`` cap; ``None`` = only where GND is poured on one layer.
     * ``thermal_via_field=True``: stamps the recipe's via field under the exposed pad; off, a
-      declared field is only reported (``thermal_via_field_declared``).
+      declared field is only reported (``thermal_via_field_declared``). Refused under a switch-node
+      or unclassified pad (``thermal_via_field_refused``).
     * ``hdi_via_escape``: microvia-in-pad escapes; ``requires_hdi: true`` = the fab must offer HDI.
 
     **Gates.** ``strict_net_merge`` and ``strict_wire_on_pin`` refuse by default;
@@ -659,10 +664,12 @@ def build_project(
     (``skipped_parts``).
 
     **Read in the result.**
-    * ``warnings``; ``spec_check`` (``check_spec``); ``schematic_erc`` (KiCad's ERC of the sheet;
-      expect ``isolated_pin_label`` on external interface pins).
+    * ``warnings`` (also names parts shipped without an MPN because no parts source is set up:
+      ``list_footprint_backends``); ``spec_check`` (``check_spec``); ``schematic_erc`` (KiCad's ERC
+      of the sheet; expect ``isolated_pin_label`` on external interface pins).
     * ``netlist_partition`` ``{checked, ok, merged, split, renamed}``: KiCad's netlist against the
-      spec. ``merged`` = short, ``split`` = open, ``renamed`` = net name differs on the board.
+      spec. ``merged`` = short, ``split`` = open, ``renamed`` = net name differs on the board (only
+      warns).
     * ``lethal_wire_on_pin``, ``lethal_visual_short`` (``plain_crossings`` is no defect),
       ``lethal_wire_on_body``, ``lethal_other``: drawing defects; non-zero = fix the sheet.
     * ``lever_selection`` ``{ran, reason, parts, max_parts, combo}``, per sheet under

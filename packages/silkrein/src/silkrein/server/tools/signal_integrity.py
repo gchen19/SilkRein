@@ -299,27 +299,27 @@ def analyze_pdn_tool(
 
     Pass ``load``: ``{"net", "source": {"ref", "pad"}, "sinks": [{"ref", "pad", "current_a"}, ...],
     "rail_voltage_v", "max_drop_pct"}``. ``source`` is optional: the regulator output, its
-    inductor's pad, or the first connector / battery pad. A sink on the source pad is not judged
-    (``not_checked``).
+    inductor's pad, or the first connector / battery pad. A sink on the source pad is not judged:
+    null verdicts, ``not_checked``.
 
     Or ``discover``, which finds the load pads and splits a stated total: ``{"net_pattern":
     "(?i)^/?\\+?3v3$", "total_current_a": 0.5}``. Keys: ``net_pattern`` (exact name first, else
     regex; ``pattern_mode: "regex"`` forces it), ``total_current_a`` **or** ``per_load_current_a``,
-    ``current_hints`` (``{refdes-or-value regex: amps}``), ``strategy`` (``"consumers"``: pads whose
-    schematic pin is ``power_in``; ``"worst_case_pad"``: all of it at the farthest pad),
-    ``distribution`` (``"per_component"``, ``"per_pad"``), ``include_refs`` / ``exclude_refs``,
-    ``rail_voltage_v``, ``max_drop_pct``. ``discovery`` lists each pad and why. No net, load pad or
-    current is an **error**.
+    ``current_hints`` (``{refdes-or-value regex: amps}``), ``strategy`` (``"consumers"``, the
+    default: pads whose schematic pin is ``power_in``; ``"worst_case_pad"``: all of it at the
+    highest-resistance pad), ``distribution`` (``"per_component"``, the default, or ``"per_pad"``),
+    ``include_refs`` / ``exclude_refs``, ``rail_voltage_v``, ``max_drop_pct``. ``discovery`` lists
+    each pad and why. No net, load pad or current is an **error**.
 
     **The ground return is left out** (``not_included``) unless you name a ``return_net``
     (``"GND"``); the budget then covers both: ``return_drop_mv``, ``loop_drop_mv``. ``return_pad``
     on a sink or source: its pad there.
 
     ``coupled=True``: all sinks draw at once (``self_voltage_drop_mv`` + ``coupling_mv``).
-    ``include_zones``: pours are meshed at ``zone_resolution_mm``, halved until within 5 %
-    (``mesh.convergence``; ``check_convergence`` ``True`` goes past 25k nodes, ``False`` never).
-    ``copper_thickness_m``: default the stackup's. ``out_png``: ``True`` or a path, a heatmap
-    (``png``).
+    ``include_zones``: pours are meshed at ``zone_resolution_mm``, halved until within 5 % or at 25k
+    nodes; ``mesh.convergence`` says how far it still moved (``check_convergence``: ``True`` goes
+    on, ``False`` never refines). ``copper_thickness_m``: default the stackup's. ``out_png``:
+    ``True`` or a path, a heatmap (``png``).
 
     Returns resistance / drop / power per sink, the worst, ``all_within_budget``.
     """
@@ -719,7 +719,8 @@ def check_rf_structure_layout_tool(
       reference net may not.
     * ``antenna_reference_substrate``: the stackup against the one the footprint was drawn for,
       within ``substrate_tol_pct``. A thinner or lower-εr board resonates HIGHER. ``unverified`` =
-      nobody recorded the antenna's stackup: neither a pass nor a defect.
+      nobody recorded the antenna's stackup: neither a pass nor a defect (``rules_unverified`` also
+      counts a net that was not graded).
 
     A rule without its inputs is ``skipped`` with a warning, never guessed: no pour under the net,
     or no ``(stackup)`` in the board; then pass ``dielectric_height_mm`` + ``dielectric_eps_r`` (+

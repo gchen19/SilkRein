@@ -251,8 +251,9 @@ def openems_simulate(
 
     **Loss is off by default:** |S21|, Q and efficiency are then upper bounds. Pass
     ``loss_tangent``, ``copper_conductivity_s_per_m``. ``dielectric_model``: ``"constant_kappa"`` is
-    exact only at ``df_f0_hz`` (default the band's centre; 4.9x high a decade below), ``"debye"``
-    one pole, ``"djordjevic"`` flat over ``df_band_hz`` (use it for a wide band).
+    exact only at ``df_f0_hz`` (default the band's centre; over a decade, 4.9x too high at the low
+    edge, 0.5x at the top), ``"debye"`` one pole, ``"djordjevic"`` flat over ``df_band_hz`` (use it
+    for a wide band).
 
     **An antenna needs all of these, the defaults are wrong for it:** ``honor_copper_keepouts=True``
     (else plane fills the clearance); ``boundary="PML_8"``; ``air_margin_mm``, ``z_air_above_mm``
@@ -811,8 +812,8 @@ def openems_fit_crosstalk_model(
     ``kind``: ``"microstrip"`` or ``"stripline"``; stripline scores against the IPC terms only
     (``errors.shipped_calibrated: None``) and keeps B independent of width.
 
-    ``loo_mean_max`` (0.2026) is the shipped microstrip fit's own leave-one-out error: compare
-    leave-one-out with leave-one-out, never with an in-sample figure.
+    ``loo_mean_max`` (0.2026) is the leave-one-out error a fit must meet, the shipped microstrip
+    fit's own: compare leave-one-out with leave-one-out, never with an in-sample figure.
 
     ``ready=True`` is necessary, not sufficient, to change a shipped default.
 
@@ -1012,35 +1013,38 @@ def openems_synthesize_ifa(
     """Synthesize a PCB inverted-F antenna, tune it against the solver, and optionally emit the
     copper.
 
-    ⚠ **The resonance is rig-dependent.** The tuner's coarse cell reads lower than the gate's 0.30
-    mm one (2.2 % at 2.44 GHz, more below 1 GHz). ``polish=True`` (default, ~2 more solves) finishes
-    on the gate's mesh, and ``best`` / ``converged`` then describe that; ``mesh_bias``
-    ``exceeds_tol`` = only a coarse answer. ``openems_antenna_gate`` on the emitted board is the
-    oracle. ⚠ 2–3 solves of ~2 min plus the polish. After a client abort the solve runs on and its
-    result is
-    dropped: start no other meanwhile. ⚠ The ground is never widened: an arm needing a longer edge
-    than ``gnd_width_mm`` is refused with the edge it needs. It is a bare rectangle: a battery or
-    hand nearby detunes a real board. ⚠ Read ``best.control.checks`` before any number: a tap that
-    misses the arm still gives a plausible ``Zin``. ⚠ Lossless unless you pass ``loss_tangent`` (FR4
-    ~0.02) and ``copper_conductivity_s_per_m`` (5.8e7): efficiency and bandwidth are then upper
-    bounds. Bare copper unless ``fab_profile`` / ``solder_mask``. ``dielectric_model="djordjevic"``
-    when you quote an efficiency. ⚠ Read ``coverage`` / ``bw_10db_hz``, not just the match at f0.
+    ⚠ **The resonance is rig-dependent.** The tuner's coarse mesh misreads the resonance by ~2 %
+    against the gate's 0.30 mm cell, low at 2.44 GHz and high at 868 MHz: never correct for it by
+    hand. ``polish=True`` (default, ~2 more solves) finishes on the gate's mesh, and ``best`` /
+    ``converged`` then describe that; ``mesh_bias`` ``exceeds_tol`` = only a coarse answer.
+    ``openems_antenna_gate`` on the emitted board is the oracle.
+    ⚠ 2–3 solves of ~2 min plus the polish. After a client abort the solve runs on and its result is
+    dropped: start no other meanwhile.
+    ⚠ The ground is never widened: an arm needing a longer edge than ``gnd_width_mm`` is refused
+    with the edge it needs. It is a bare rectangle: a battery or hand nearby detunes a real board.
+    ⚠ Read ``best.control.checks`` before any number: a tap that misses the arm still gives a
+    plausible ``Zin``.
+    ⚠ Lossless unless you pass ``loss_tangent`` (FR4 ~0.02) and ``copper_conductivity_s_per_m``
+    (5.8e7): efficiency and bandwidth are then upper bounds. Bare copper unless ``fab_profile`` /
+    ``solder_mask``. ``dielectric_model="djordjevic"`` when you quote an efficiency.
+    ⚠ Read ``coverage`` / ``bw_10db_hz``, not just the match at f0.
 
     **Objective.** ``band_hz=[lo, hi]`` with ``s11_max_db`` (default ``match_target_db``): ``best``
     ranks on band coverage first, and ``converged`` means covered too. Without it, with
     ``tune_tap``, ``best`` meets ``match_target_db`` at f0, else is the deepest there
     (``best_pick.reason``). ``match`` reports each part. ``tol_pct``: the frequency tolerance;
-    ``mesh-limited`` in ``stop_reason`` = the mesh cannot step finer.
+    ``mesh-limited`` in ``stop_reason`` = the mesh cannot step finer; ``polish`` gets past it.
 
     **Search.** ``height_mm`` is a packaging input, held unless ``tune_height``.
     * ``meander_limbs`` + ``meander_amplitude_mm`` fold the arm: set both, limbs EVEN, gap >= 0.3
       mm.
     * ``tune_tap`` moves the feed to set R (needed sub-GHz) until ``|R − 50| <= r_tol_ohm`` (10).
-      ``feed_frac_bounds`` ``[lo, hi]``: its range; ``arm_iter_per_tap``: arm solves per step.
+      Each step runs the arm loop again: many more solves. ``feed_frac_bounds`` ``[lo, hi]``: its
+      range; ``arm_iter_per_tap``: arm solves per step.
     * ``tune_height`` (needs ``tune_tap``) steps the height until the reactance at the dip is within
-      ``x_tol_ohm`` (10), up to ``height_max_mm`` (default 2x the start: pass your keepout). Its
-      first step works only at 2.4–2.5 GHz. Off, ``height_hint`` says when it would help; the check
-      is ``series_reactance_zeroed_at_the_dip``.
+      ``x_tol_ohm`` (10), up to ``height_max_mm`` (default 2x the start: pass your keepout). Outside
+      2.4–2.5 GHz it takes no reactance step: use ``lumped_match``. Off, ``height_hint`` says when
+      it would help; the check is ``series_reactance_zeroed_at_the_dip``.
     * ``antenna_depth_max_mm`` caps the copper depth. ``max_iter``, ``polish_max_iter``: solve
       limits.
 
@@ -1207,34 +1211,33 @@ def openems_antenna_gate(
 ) -> dict:
     """Grade a board's antenna end to end, static rules plus a full-wave solve: PASS or REFUSED.
 
-    Bars: ``s11_max_db`` in band and ``resonance_tol_pct``; retune on ``resonance.detuning_pct``.
-    The verdict goes to ``<board>.antenna_verdict.json``; ``export_fab_package(antennas=…)`` refuses
+    Retune on ``resonance.detuning_pct``. The verdict goes to ``<board>.antenna_verdict.json``; ``export_fab_package(antennas=…)`` refuses
     a REFUSED one and warns on a missing or stale one.
 
     ⚠ After a client abort the solve runs on and still writes the verdict. ⚠ Read ``engine_health``
-    and ``caveats``: an unhealthy run is a refusal. ⚠ Lossless is not conservative: it grades an
-    under-matched antenna harder than reality, an over-matched one easier. ``loss_tangent``:
+    and ``caveats``: unhealthy is a refusal. ⚠ Lossless is not conservative: an under-matched
+    antenna is graded harder than reality, an over-matched one easier. ``loss_tangent``:
     ``"stackup"`` (the board's, else lossless), a number, or ``0``.
 
     * ``antenna_ref``: the antenna FOOTPRINT's designator (``AE1`` from ``openems_synthesize_ifa``).
       A PASS with ``rules_skipped`` is the |S11| half only.
-    * ``port``: ``{"at": [x, y], "width_mm": w, "axis": "x"|"y"}`` on the feed where a reference
-      plane still exists. Omit it for a synthesized board.
+    * ``port``: ``{"at": [x, y], "width_mm": w, "axis": "x"|"y"}`` on the
+      feed, over a reference plane. Omit it for a synthesized board.
     * ``band_hz`` ``[lo, hi]``: declare the real band; default ±2 % of ``f0_hz``. See ``coverage``.
-      ``also_bands`` ``[{"band_hz", "f0_hz", "s11_max_db"}]``: more bands on ONE solve; all must
-      pass.
+      ``also_bands`` ``[{"band_hz", "f0_hz", "s11_max_db"}]``: more bands, ONE solve; all must
+      pass. A rerun replaces the verdict.
     * ``rules_only=True``: no solve.
     * ``stackup``: ``"board"``, a ``list_fab_profiles`` key, or ``{"fab_profile",
       "finished_thickness_mm", "epsilon_r_tolerance", "entry"}``. ``corners=True``: a solve at each
-      tolerance end; a miss warns, or refuses with ``enforce_corners=True``.
-    * ``matching="board"``: includes the board's L match (``bare``: without).
-      ``parts_model="ideal"``: no real 0402 parts.
-    * ``bodies``: its housing, as ``openems_antenna_in_product``; not recorded.
+      tolerance end; a miss warns. ``enforce_corners=True`` refuses one missed OR not run: pass both.
+    * ``matching="board"``: includes the board's L match (``bare``: without). ``passed`` grades
+      ideal match parts; ``lumped_match.real_part`` real 0402 ones (``parts_model="ideal"``: none).
+    * ``bodies``: as ``openems_antenna_in_product``; not recorded.
     * ``resolution_mm``: default ``max(0.30, λ0/420)``, coarser to fit ``max_cells``. Air margins:
       ``max(30 mm, λ0/4)``. ``copper_conductivity_s_per_m=None``: PEC.
 
     Returns ``{ok, passed, reasons, s11, coverage, resonance, rules, stackup, corners, bands,
-    engine_health, loss_model, caveats, match, lumped_match, port_source, verdict_path, …}``.
+    engine_health, caveats, match, lumped_match, verdict_path, …}``.
     """
     from .antenna_gate import antenna_gate
     try:
