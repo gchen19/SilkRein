@@ -2342,6 +2342,12 @@
    "stencil_review": {"default": false, "type": "boolean"},
    "test_method": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null}
   },
+  "validate_footprint": {
+   "expected_pad_count": {"anyOf": [{"type": "integer"}, {"type": "null"}], "default": null},
+   "include_graphics_checks": {"default": false, "type": "boolean"},
+   "include_mask_paste_checks": {"default": false, "type": "boolean"},
+   "kicad_mod_path": {"required": true, "type": "string"}
+  },
   "verify": {
    "allow_builtin_rules": {"default": false, "type": "boolean"},
    "max_rows": {"default": 5, "type": "integer"},

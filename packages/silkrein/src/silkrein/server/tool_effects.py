@@ -62,7 +62,7 @@ READS = _names("""
     size_digital_filter_path spice_backend_diagnostics suggest_dev_kit suggest_pin_swaps
     synthesize_distributed_element synthesize_filter synthesize_from_template
     synthesize_matching_network synthesize_power_tree triage_parts validate_against_fab
-    verify_boot_sequence_tool
+    validate_footprint verify_boot_sequence_tool
 """)
 
 WRITES = _names("""
