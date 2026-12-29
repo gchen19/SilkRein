@@ -148,7 +148,9 @@ class Annealer:
             return {i: (along, line, turn) if edge in ("top", "bottom") else (line, along, turn)}
         _, box, *_ = self.s._turn(i, turn)
         c = max(self.problem.edge_clearance, 0.25)
-        lo, hi = (x0 + c - box[0], y0 + c - box[1]), (x1 - c - box[2], y1 - c - box[3])
+        # a move is rounded to 0.01 mm: here to the side of the board
+        lo = _up(x0 + c - box[0]), _up(y0 + c - box[1])
+        hi = _down(x1 - c - box[2]), _down(y1 - c - box[3])
         if edge in ("top", "bottom"):
             return {i: (_lerp(lo[0], hi[0], t), lo[1] if edge == "top" else hi[1], turn)}
         return {i: (lo[0] if edge == "left" else hi[0], _lerp(lo[1], hi[1], t), turn)}
@@ -165,13 +167,14 @@ class Annealer:
         lo, hi = (x0 - box[0], y0 - box[1]), (x1 - box[2], y1 - box[3])
         k = 0 if flat else 1
         out = []
-        for along in np.arange(lo[k], hi[k] + 1e-6, TRACK_MM).tolist():
+        for along in np.arange(lo[k], hi[k] + 1e-6, TRACK_MM).round(2).tolist():
             for deep in np.arange(0, hi[1 - k] - lo[1 - k] + 1e-6, RASTER).tolist():
-                line = lo[1 - k] + deep if first else hi[1 - k] - deep
+                # as it will be when the part is moved there
+                line = _up(lo[1 - k] + deep) if first else _down(hi[1 - k] - deep)
                 x, y = (along, line) if flat else (line, along)
                 at = np.array([x, y, x, y])
                 if self.outline.area(box + at) <= ON_BOARD_MM2 and not self.rim.off(copper + at):
-                    out.append((round(along, 2), round(line, 2)))
+                    out.append((along, line))
                     break
         self.tracks[i, edge] = out
         return out
@@ -507,6 +510,14 @@ def _some(tries) -> list:
     near = ROOM_TRIES // 3
     rest = tries[near:]
     return tries[:near] + rest[:: len(rest) // (ROOM_TRIES - near) + 1]
+
+
+def _up(mm: float) -> float:
+    return math.ceil(round(mm * 100, 4)) / 100
+
+
+def _down(mm: float) -> float:
+    return math.floor(round(mm * 100, 4)) / 100
 
 
 def _is_rectangle(problem) -> bool:

@@ -599,7 +599,8 @@ class State:
         ``but`` aside."""
         x0, y0, x1, y1 = self.problem.rect
         xs, ys = np.meshgrid(np.arange(x0, x1, step), np.arange(y0, y1, step))
-        xs, ys = xs.ravel(), ys.ravel()
+        # where a move will put it
+        xs, ys = xs.ravel().round(2), ys.ravel().round(2)
         found = []
         for rot in (0.0, 90.0, 180.0, 270.0):
             free = np.ones(len(xs), bool)

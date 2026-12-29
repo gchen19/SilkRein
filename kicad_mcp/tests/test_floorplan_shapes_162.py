@@ -4,10 +4,13 @@ parts lined up at the end."""
 from __future__ import annotations
 
 import math
+import random
 
+import numpy as np
 import pytest
 from silkrein.layout.authoring.pcb.floorplan import Brief, problem_from_board, solve
 from silkrein.layout.authoring.pcb.floorplan.cost import State
+from silkrein.layout.authoring.pcb.floorplan.edges import Edge, _between
 from silkrein.layout.authoring.pcb.floorplan.problem import Pad, Part, Problem
 from silkrein.layout.authoring.pcb.floorplan.shapes import area, blocks, cover
 from silkrein.layout.authoring.pcb.floorplan.solve import Annealer
@@ -399,6 +402,46 @@ def test_a_board_the_part_just_fits_is_not_refused(slack):
     assert solve(p, moves=200, edge_parts="none").legal
 
 
+def bent(size=(40, 30), r=3.0, at=(0.0, 0.0)):
+    """A board with round corners."""
+    w, h = size
+    out = []
+    for k, (x, y) in enumerate(((w - r, h - r), (r, h - r), (r, r), (w - r, r))):
+        turns = [(k + n / 8) * math.pi / 2 for n in range(9)]
+        out += [(at[0] + x + r * math.cos(t), at[1] + y + r * math.sin(t)) for t in turns]
+    return out
+
+
+def test_a_part_without_copper_has_none_too_near_a_curved_edge():
+    logo = Part("LOGO1", "x", [], (-3, -2, 3, 2), (20, 15), 0.0)
+    p = Problem([logo, small("R1", (8, 8))], bent(), [ring(1)], [])
+    assert not State(p, Brief()).off_board()
+    assert State(p, Brief()).gaps(0)
+    assert solve(p, moves=100).legal
+
+
+@pytest.mark.parametrize("corner", [100.0, 100.127, 101.854])
+@pytest.mark.parametrize("edge", ["left", "right", "top", "bottom"])
+@pytest.mark.parametrize("outline", [bent(), SQUARE])
+def test_an_edge_that_is_on_no_grid_has_its_places(corner, edge, outline):
+    outline = [(x + corner, y + corner) for x, y in outline]
+    for yard in (0.0, 0.25):
+        p = Problem([four("J1", yard, (corner + 20, corner + 15))], outline, [], [])
+        got = Annealer(p, Brief(edges={"J1": edge}))
+        for n in range(11):
+            got.s.try_move(got._edge_pose(0, edge, n / 10))
+            assert not got.s.off_board(), (yard, n)
+
+
+def test_only_the_edges_near_the_copper_are_looked_at_and_the_answer_is_the_same():
+    p = Problem([four("R1", 0.05)], ROUND, [ring(3)], [], edge_clearance=0.4)
+    e, rng = Edge(p), random.Random(1)
+    lows = [(rng.uniform(4, 36), rng.uniform(-1, 31)) for _ in range(500)]
+    rects = np.array([(x, y, x + rng.uniform(0, 3), y + rng.uniform(0, 3)) for x, y in lows])
+    all_of_it = np.maximum(0, e.need - _between(rects, e.rows)).max(1)
+    assert e.lacks(rects) == pytest.approx(np.where(all_of_it < 5e-4, 0, all_of_it))
+
+
 def test_what_the_edge_asks_for_a_keepout_does_not():
     keep = [[(20, 0), (40, 0), (40, 30), (20, 30)]]
     p = Problem([four("R1", 0.05, (20 - 1.35 - 0.02, 15))], SQUARE, [], keep)
@@ -410,6 +453,16 @@ def test_the_places_found_beside_an_edge_are_places():
     found = s.gaps(0, 10**6, 0.25)
     assert len(found) > 1000
     for x, y, rot in found[::37]:
+        s.try_move({0: (x, y, rot)})
+        assert not s.off_board(), (x, y, rot)
+
+
+def test_the_places_found_on_a_board_that_is_on_no_grid_are_places():
+    ell = [(x + 100.127, y + 100.127) for x, y in ELL]
+    s = State(Problem([four("R1", 0.25, half=2.0)], ell, [], []), Brief())
+    found = s.gaps(0, 10**6)
+    assert len(found) > 1000
+    for x, y, rot in found:
         s.try_move({0: (x, y, rot)})
         assert not s.off_board(), (x, y, rot)
 

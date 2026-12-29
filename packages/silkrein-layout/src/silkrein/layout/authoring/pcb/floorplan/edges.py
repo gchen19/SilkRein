@@ -20,6 +20,8 @@ TOO_NEAR = 0.1
 #: A curved edge is read as short straight ones, which cut inside a hollow by up to this part of
 #: their length.
 BENT, BENT_MM = 0.02, 0.02
+#: Copper is held against the edge by neighbourhoods this wide, each with the edges near it.
+TILE_MM = 8.0
 AT_ONCE = 4000
 
 
@@ -88,16 +90,34 @@ class Edge(Map):
     def lacks(self, rects) -> np.ndarray:
         """By how much each rectangle is nearer to an edge than copper may be; 0: far enough."""
         rects = np.asarray(rects, float).reshape(-1, 4)
-        return np.concatenate([np.zeros(0), *map(self._lacks, _parts_of(rects))])
+        out = np.zeros(len(rects))
+        for here in _neighbours(rects):
+            out[here] = self._lacks(rects[here])
+        return out
 
     def _lacks(self, rects):
-        lack = self.need - _between(rects, self.rows)
+        near = self._near(rects)
+        if not near.any():
+            return np.zeros(len(rects))
+        lack = self.need[near] - _between(rects, self.rows[near])
         lack[lack < HAIR_MM] = 0.0
         return lack.max(1)
+
+    def _near(self, rects):
+        """The edges whose box is not too far from all of ``rects`` for any of them to matter."""
+        (x0, y0), (x1, y1) = rects[:, :2].min(0), rects[:, 2:].max(0)
+        ax, ay, bx, by = self.rows.T
+        return (
+            (np.minimum(ax, bx) < x1 + self.need)
+            & (np.maximum(ax, bx) > x0 - self.need)
+            & (np.minimum(ay, by) < y1 + self.need)
+            & (np.maximum(ay, by) > y0 - self.need)
+        )
 
     def off(self, copper) -> float:
         """What a part whose copper is these rectangles costs. Where :meth:`area` of all of it is 0
         that is nothing, and quicker to know."""
+        copper = _real(copper)
         if not len(copper):
             return 0.0
         lack = float(self.lacks(copper).max())
@@ -105,6 +125,7 @@ class Edge(Map):
 
     def clear(self, xs, ys, copper):
         """At which of the points is the copper, drawn round (0, 0), far enough from every edge?"""
+        copper = _real(copper)
         if not len(copper) or not len(xs):
             return np.ones(len(xs), bool)
         whole = np.concatenate([copper[:, :2].min(0), copper[:, 2:].max(0)])
@@ -117,8 +138,23 @@ class Edge(Map):
         return good
 
 
-def _parts_of(rects):
-    return [rects[n : n + AT_ONCE] for n in range(0, len(rects), AT_ONCE)]
+def _real(copper):
+    """Without the box that is nowhere, which stands for a part that has no copper."""
+    return copper[copper[:, 0] <= copper[:, 2]]
+
+
+def _neighbours(rects):
+    """The rows of ``rects`` in groups that lie together, none too large to work on at once."""
+    if not len(rects):
+        return []
+    tile = np.floor(rects[:, :2] / TILE_MM).astype(int)
+    order = np.lexsort(tile.T)
+    turns = np.flatnonzero((np.diff(tile[order], axis=0) != 0).any(1)) + 1
+    return [
+        group[n : n + AT_ONCE]
+        for group in np.split(order, turns)
+        for n in range(0, len(group), AT_ONCE)
+    ]
 
 
 def _from_line(xs, ys, row):

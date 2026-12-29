@@ -64,8 +64,9 @@ is checked against the block's rows again after you edit it.
 Say what the netlist cannot know. A bare contact, a window in the case or a finger beside a button is a
 keepout; without it the placer uses the space.
 
-Resistors, capacitors and other two-pin parts end up in line with a neighbour where that costs next to nothing: it
-never makes a placement illegal, breaks a rule or takes a part past its distance limit. `fixed` puts a row where you want it.
+Resistors, capacitors, inductors, diodes, ferrite beads and LEDs with two pins end up in line with a neighbour
+where that costs little. It may add a crossing or a few tenths of a mm to a connection; it never makes a placement
+illegal, breaks a rule or takes a part past a distance limit it was within. `fixed` puts a row where you want it.
 
 Not covered: parts on the back of the board, heights, and a row or a spacing you ask for. A part is a solid
 rectangle to the placer, so a footprint that is a whole board (header pins round the rim, parts inside) is

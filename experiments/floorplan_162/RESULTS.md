@@ -86,10 +86,11 @@ with the code frozen before a board of it was placed, looked at once, and joined
 | third set (49 to 72), of 24 | `46fa89d5` | 18 | **22** |
 | **fourth set (73 to 96), of 23** | `56070d53` | 14 | **22** |
 
-**The fourth row is the one to go by**: it is the code as it is (later commits only made it faster, same placements). The
-others found faults that were then corrected. Run again on the boards of the first three sets, which it was
-corrected on, the code as it is has 67 of 71 legal (22 of 24, 22 of 23 with h27 refused, 23 of 24), and it names every one it
-gets wrong.
+**The fourth row is the one to go by.** The others found faults that were then corrected. Two reviews after it corrected
+places at an edge and in the gaps on boards that lie on no 0.01 mm grid; run again with those, 21 of the 23 boards come out the
+same, h84 and h86 differ, and it is 22 legal again. The boards of the first three sets, which it was corrected on, were run
+again at `56070d53`: 65 of 70 legal by the rule of each row (22 of 24, 20 of 22, 23 of 24). All it gets wrong it names itself,
+except h28 below.
 
 | placement only | author | before | now |
 |---|---|---|---|
@@ -100,8 +101,9 @@ gets wrong.
 | third set: in line, 23 boards | 44% | 0% | **54%** |
 | third set: pin-to-capacitor (16 boards) | 4.3 mm | **1.9 mm** | 2.3 mm |
 
-- **It costs something.** Board by board the capacitors sit 0.1 mm farther from their pins than before (median; farther on 17
-  boards of 33, nearer on 5), and placing takes about twice as long: 22 s a board, four minutes on the two most crowded.
+- **It costs something.** The capacitors sit 0.1 mm farther from their pins than before (median of boards; farther by more than
+  0.1 mm on 17 boards of 33, nearer by as much on 5), and placing takes about twice as long: 22 s a board, four minutes on the
+  two most crowded. On small circuits given as specs, lining up added about a third to the crossings (140 to 189 over 23 runs).
 - **The one failure of the fourth set**, h75, it reported itself.
 
 Only the second set was routed, with the code of its row:
