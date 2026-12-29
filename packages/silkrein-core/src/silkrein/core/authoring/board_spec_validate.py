@@ -69,7 +69,8 @@ def validate_against_fab(
 ) -> dict:
     """Check a board against its fab profile's capabilities.
 
-    Returns ``{ok, profile, violations[], warnings[]}``. ``violations`` are
+    Returns ``{ok, profile, violations[], warnings[], rules_checked[]}``
+    (:mod:`.fab_rules_checked`). ``violations`` are
     hard ``error`` items (caller should refuse to build); ``warnings`` are
     advisory. When ``routed_pcb`` is given, also scans the routed board's
     track and arc widths, via diameters, drills and rings, pad holes and
@@ -107,6 +108,7 @@ def validate_against_fab(
     (SR-3087), which runs this function first.
     """
     profile = get_fab_profile(board.fab_profile)
+    from .fab_rules_checked import board_file_rules, spec_rules  # lazy: with the scans
     dr = design_rules or resolve_design_rules(board)
     violations: list[dict] = []
     warnings: list[dict] = []
@@ -203,8 +205,12 @@ def validate_against_fab(
     warnings.extend(fab_warnings(board))          # SR-2555: unmet width targets
     warnings.extend(fab_pair_warnings(board))     # SR-3161: unmet differential pairs
 
+    checked = spec_rules(board, profile, size_pkgs)
     not_checked = {} if routed_pcb is None else _grade_board_file(
         routed_pcb, profile, check_fiducials, violations, warnings)
+    if routed_pcb is not None:
+        checked += board_file_rules(routed_pcb, profile)
+        checked += ["fiducials"] if check_fiducials else []
 
     fab_data, age_warnings = age_finding(profile)
     return {
@@ -214,6 +220,7 @@ def validate_against_fab(
         "warnings": [*warnings, *age_warnings],
         "stackup_check": stackup_report,
         "fab_data": fab_data,
+        "rules_checked": checked,
         **not_checked,
     }
 

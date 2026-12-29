@@ -399,6 +399,9 @@ def test_mcp_tool_returns_the_library_result():
     for one in (got, want):
         one.pop("seconds")
         one.pop("server_staleness", None)
+    # the server adds how much was judged (#846)
+    assert got.pop("assessment") == {"verdict": "clean", "judged": 4, "not_judged": 0,
+                                     "unit": "parts"}
     assert got == want
     tool = next(t for t in asyncio.run(mcp.list_tools()) if t.name == "check_spec")
     assert len(tool.description) <= 2000

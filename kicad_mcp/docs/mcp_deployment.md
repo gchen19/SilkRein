@@ -156,6 +156,36 @@ sentence naming a tool the active profile withholds is left out. The text is in
 `packages/silkrein/src/silkrein/server/instructions.py`; whether a client shows it to the
 model is the client's choice.
 
+## What a check judged: the `assessment` block (#846)
+
+`ok` means "the call ran" in most tools and "the design passed" in some, and a result with no
+findings looks the same whether forty nets were judged or none. So the result of every checking
+tool has one more key. No other field changes:
+
+```json
+"assessment": {"verdict": "incomplete", "judged": 3, "not_judged": 4, "unit": "ratings",
+               "why": "unassessed: J1, R1, R2, C1"}
+```
+
+| `verdict` | meaning |
+|---|---|
+| `clean` | nothing wrong in the `judged` things; `not_judged` is what that does not cover |
+| `pass_with_waivers` | clean, but for checks a named person accepted |
+| `findings` | something is wrong |
+| `incomplete` | nothing wrong was found, and it is no pass: `why` says what is open |
+| `not_assessed` | there was nothing to judge, or the tool could not |
+
+- It is the verdict of the command line (`docs/command_line.md`) with one rule added: `clean`
+  needs something that was judged. A SPICE worst case with no limits ends with exit code 0
+  there and is `not_assessed` here.
+- `judged` is null when the result does not say. A thing judged in part counts on both sides.
+- `not_judged` counts what the result lists, sometimes in rows and not in `unit`. Zero does not
+  mean that the check covers everything: its docstring says what it cannot see.
+- A refused call (`ok: false` with a reason) has no block. Nor has a tool that does, describes
+  or computes something, such as `build_project` or `export_pin_map`.
+- Where the counts come from is one table, `COUNTED` in `silkrein/server/assessment.py`. A new
+  checking tool without a row fails `tests/test_assessment_846.py`.
+
 ## Result size: `max_rows` on the tools with long lists (#165)
 
 A tool profile cuts what the server sends on every turn; `max_rows` cuts what one call

@@ -109,6 +109,7 @@ def validate_pcb_against_fab(
         for f in scan_fiducials(pcb, profile):
             result["violations" if f["severity"] == "error" else "warnings"].append(f)
         result["ok"] = not result["violations"]
+        result["rules_checked"].append("fiducials")
     _apply_assembly_reviews(
         result, result["violations"], result["warnings"], pcb, profile,
         stencil_review=stencil_review,
@@ -191,6 +192,7 @@ def _apply_assembly_reviews(
             violations.extend(s_violations)
             warnings.extend(s_warnings)
             result["stencil"] = review
+            result["rules_checked"].append("stencil review")
             result["ok"] = not violations
 
     # SR-761 DFT: opt-in, appended last so the historical keys keep their meaning
@@ -200,6 +202,7 @@ def _apply_assembly_reviews(
                                       violations, warnings)
         if report is not None:
             result["test_coverage"] = report
+            result["rules_checked"].append("test coverage")
         result["ok"] = not violations
 
 

@@ -30,8 +30,10 @@ from mcp.server.fastmcp.exceptions import ToolError
 from silkrein.core import inflight as _inflight
 from silkrein.core.cli import KiCadCliNotFoundError, LazyKiCadCli
 from silkrein.core.kicad_files import KiCadFileError
+from silkrein.server import assessment as _assessment
 from silkrein.server import call_log as _call_log
 from silkrein.server import engine_names as _engine_names
+from silkrein.server import json_types as _json_types
 from silkrein.server import kicad_inputs as _kicad_inputs
 from silkrein.server import server_provenance as _provenance
 from silkrein.server import undeclared_args as _undeclared
@@ -134,6 +136,9 @@ def _deliver(mcp_obj: FastMCP, tool_name: str, result, raised: Exception | None)
     declared output schema untouched. Decided by asking the registered tool
     whether its output can carry the dict, so a future non-dict tool is
     covered without a list to maintain."""
+    result = _json_types.plain(result)
+    if raised is None:      # #846: how much a check judged, beside what it found
+        result = _assessment.attach(tool_name, result)
     result = _provenance.stamp(result)
     if raised is None or not isinstance(result, dict):
         return result
