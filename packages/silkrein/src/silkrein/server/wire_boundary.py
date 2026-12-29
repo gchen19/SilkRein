@@ -10,7 +10,7 @@
 * a tool name that is not served is refused with the closest names that are;
 * a JSON result goes out without indentation (#874): the same value in about 40 % fewer
   bytes, which an agent pays for;
-* every tool carries the hints of :mod:`.tool_effects`;
+* every tool carries the hints of :mod:`.tool_effects` and a title of :mod:`.tool_titles`;
 * ``serverInfo.version`` is SilkRein's release, not the MCP SDK's.
 
 In this process ``mcp.call_tool`` and ``tool.run`` answer as they did: the flag exists only
@@ -28,8 +28,8 @@ from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
-from mcp.types import CallToolResult, TextContent
-from silkrein.server import release_manifest, tool_effects, tool_profiles
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
+from silkrein.server import release_manifest, tool_effects, tool_profiles, tool_titles
 from silkrein.server.command import verdict
 
 
@@ -124,6 +124,9 @@ def install(mcp_obj: FastMCP) -> None:
     low = mcp_obj._mcp_server
     low.version = release_manifest.manifest()["release"] or "unknown"
     for tool in mcp_obj._tool_manager.list_tools():
-        tool.annotations = tool.annotations or tool_effects.annotations(tool.name)
+        tool.title = tool.title or tool_titles.title(tool.name)
+        hints = tool.annotations or tool_effects.annotations(tool.name) or ToolAnnotations()
+        # Clients read the title from either place.
+        tool.annotations = hints.model_copy(update={"title": hints.title or tool.title})
     # FastMCP converts the arguments itself, so the SDK's own check stays off, as it was.
     low.call_tool(validate_input=False)(functools.partial(_call, mcp_obj))
