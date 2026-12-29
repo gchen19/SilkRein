@@ -18,7 +18,7 @@ import warnings
 
 from . import footprint_geom as geom
 from .connector_edges import EDGES
-from .keepout_field import KeepoutField, box_depth
+from .keepout_field import TOL_MM, KeepoutField, box_depth, depth_in, side_of
 from .placer_constraints import _explicit_outline_rect, _resolve_constraints
 from .placer_keepouts import _Slider
 
@@ -89,7 +89,8 @@ def _spread(s, edge: str, row: list[str], cfg, inset: float, later=()) -> list[s
     """Seat ``row`` along ``edge`` when one of it stands on a locked part, whatever the
     parts in ``later`` stand on. Moves ``s.positions``; returns the parts there is no
     room for."""
-    if not any(_on_a_part(s, r, later) for r in row):
+    held = {r: at for r, at in s.positions.items() if r not in later}
+    if not any(_clash(s, r, held, 2 * geom.COURTYARD_CLEARANCE_MM) for r in row):
         return []
     axis = 0 if edge in ("top", "bottom") else 1
     room = (s.outline[axis] + inset, s.outline[axis + 2] - inset)
@@ -105,12 +106,28 @@ def _spread(s, edge: str, row: list[str], cfg, inset: float, later=()) -> list[s
     return [r for r in row if r not in best]
 
 
-def _on_a_part(s, ref: str, but=()) -> bool:
-    """Is ``ref`` on a locked part outside ``but`` by more than their two spacing margins?"""
-    rect = s.rect(ref)
-    return any(o != ref and o not in but and not s.apart(ref, o)
-               and box_depth(rect, s.rect(o)) > 2 * geom.COURTYARD_CLEARANCE_MM
-               for o in s.refs)
+def _clash(s, ref: str, at: dict, spacing: float = 0.0) -> bool:
+    """Is ``ref`` on another part of ``at`` (``{ref: position}``) by more than
+    ``spacing``, or one of the two in a rule area of the other's footprint that bars it?"""
+    rects = {r: s.rect(r, pos) for r, pos in at.items() if r in s.by_ref}
+    if any(o != ref and not s.apart(ref, o) and box_depth(rects[ref], b) > spacing
+           for o, b in rects.items()):
+        return True
+    for ob in s.field.obstacles(s.by_ref, at, s.rotations):
+        others = [ref] if ob.owner != ref else [o for o in rects if o != ref]
+        if ob.owner and any(side_of(s.by_ref[o]) in ob.sides and depth_in(rects[o], ob) > 0.0
+                            for o in others):
+            return True
+    return False
+
+
+def _free(s, ref: str, at: dict) -> bool:
+    """Is ``ref`` clear of the other parts of ``at``, of the holes, cutouts and areas of
+    the board, and inside its outline?"""
+    rect, side = s.rect(ref, at[ref]), side_of(s.by_ref[ref])
+    return not (s.overhang(rect) > TOL_MM
+                or any(side in ob.sides and depth_in(rect, ob) > 0.0 for ob in s.field.fixed)
+                or _clash(s, ref, at))
 
 
 def _seats(s, row: list[str], axis: int, room, gap: float,
@@ -125,13 +142,15 @@ def _seats(s, row: list[str], axis: int, room, gap: float,
     for r in row:
         wish[r], at = at, at + size[r] + gap
 
+    held = {r: pos for r, pos in s.positions.items() if r not in row and r not in later}
+
     def pose(ref, start: float) -> tuple:
         pos = list(s.positions[ref])
         pos[axis] += start - rects[ref][axis]
         return tuple(pos)
 
     def line(order, way: int, wished) -> dict[str, float]:
-        starts, last = {}, None
+        starts, last, at = {}, None, dict(held)
         for r in order:
             if way > 0:
                 start = max(room[0] if last is None else starts[last] + size[last] + gap,
@@ -140,10 +159,10 @@ def _seats(s, row: list[str], axis: int, room, gap: float,
                 start = min((room[1] if last is None else starts[last] - gap) - size[r],
                             wished.get(r, room[1]))
             while (room[0] - _EPS <= start <= room[1] - size[r] + _EPS
-                   and not s.free(r, pose(r, start), (*row, *later))):
+                   and not _free(s, r, {**at, r: pose(r, start)})):
                 start += way * _STEP_MM
             if room[0] - _EPS <= start <= room[1] - size[r] + _EPS:
-                starts[r], last = start, r
+                starts[r], last, at[r] = start, r, pose(r, start)
         return starts
 
     def rank(starts) -> tuple:

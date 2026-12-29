@@ -129,6 +129,25 @@ def test_two_rows_share_a_corner():
     assert all(_inset(boxes[r], "left", (43, 43)) < 3.0 for r in ("J1", "J3"))
 
 
+_MODULE = "RF_Module:ESP32-WROOM-32"
+
+
+@pytest.mark.parametrize("edge", _EDGES)
+@pytest.mark.parametrize("row", [(_MODULE, _MODULE), (_MODULE, _hdr(4)), (_hdr(4), _MODULE)])
+def test_an_antenna_keep_out_moves_with_its_module(edge, row):
+    """The module's footprint bars other parts beside its antenna. A neighbour kept off
+    that area where the module had been, so two of them never got a place."""
+    spec = _spec((130, 130), *((4, {"edge": edge}) for _ in row))
+    for part, footprint in zip(spec["parts"], row, strict=False):
+        part["footprint"] = footprint
+    spec["nets"] = [{"name": "N1", "nodes": [["J1", "1"], ["J2", "1"], ["R1", "1"]]}]
+    placed = place_board(parse_spec(spec))
+    along = 0 if edge in ("top", "bottom") else 1
+    assert placed.positions["J1"][along] < placed.positions["J2"][along]
+    assert not (placed.report.get("footprint_keepouts") or {}).get("unresolved")
+    assert placed.score.lex_tuple()[:2] == (0, 0)
+
+
 def test_connectors_on_an_edge_that_were_clear_do_not_move():
     """One on each edge, and one on each side of the board: both were legal before."""
     one_each = _pins(_spec((60, 60), *((4, {"edge": e}) for e in _EDGES)))[0]
