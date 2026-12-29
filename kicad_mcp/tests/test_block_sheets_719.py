@@ -14,7 +14,7 @@ from silkrein.core.authoring.netlist_partition import _export_netlist
 from silkrein.core.cli import KiCadCli
 from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.block_sheets import Circuit, project
+from silkrein.schematic.authoring.block_sheets import Circuit, between, project
 from silkrein.schematic.authoring.block_sheets.circuit import without_paths
 from silkrein.schematic.authoring.block_sheets.page import pack
 from silkrein.schematic.authoring.block_sheets.same_circuit import signature
@@ -311,6 +311,21 @@ def _wired(nets, sheet="main"):
     return {"parts": [{"ref": r, "value": "4.7" if r == "R9" else "10k", "sheet": sheet,
                        "symbol": "Device:R", "footprint": "0603"} for r in refs],
             "nets": [{"name": n, "nodes": [list(x) for x in on]} for n, on in nets.items()]}
+
+
+def test_a_supply_with_an_output_on_it_gets_no_flag(monkeypatch):
+    """KiCad reports a power output (the flag) that meets an output, and is right to."""
+    types = {("U1", "1"): "output", ("U2", "1"): "power_in", ("U3", "1"): "power_in"}
+    monkeypatch.setattr(between, "pin_type_lookup", lambda *_a: lambda r, p: types.get((r, p)))
+    spec = {"parts": [{"ref": r, "value": "X", "footprint": "0603"} for r in ("U1", "U2", "U3")],
+            "nets": [{"name": "+3V3", "nodes": [["U1", "1"], ["U2", "1"], ["U3", "1"]]}]}
+    where, rank = {"U1": "a", "U2": "a", "U3": "b"}, {"a": 0, "b": 1}.get
+    before = {"b": {"+3V3": True}}
+    assert between.rail_flags(spec, where, {}, before, rank) == {
+        "a": {"+3V3": False}, "b": {"+3V3": False}}
+    types["U1", "1"] = "passive"
+    assert between.rail_flags(spec, where, {"+3V3": "P"}, {}, rank) == {
+        "a": {"+3V3": True}, "b": {"+3V3": False}}
 
 
 def test_a_net_name_loses_its_sheet_and_keeps_its_own_slash():

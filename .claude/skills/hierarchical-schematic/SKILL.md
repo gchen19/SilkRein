@@ -52,7 +52,9 @@ connector that only named signals join become two blocks (`split_block`): give e
 
 - `ok: false` with `parts_not_drawn`: divide the blocks named `declined`, call again.
 - `netlist.ok: false`: do not use the result, report it. It is a fault of the tool.
-- `erc.errors`: a fault of the circuit. Correct the spec, not the sheet.
+- `erc.errors`: a fault of the circuit. Correct the spec, not the sheet. `power_pin_not_driven` on a
+  supply that a regulator makes means that its symbol calls the pin an Output, not a Power output:
+  the wiring is right, say so to the person.
 
 For a large project try the division with `effort="preview"` first.
 
