@@ -71,15 +71,18 @@ COUNTED: dict[str, Counted] = {
                              ("not_assessed", "partly_assessed", "failed", "waived")),
     # the schematic
     "enhanced_erc_report": Counted(
-        "pins, power dependencies, bus lines, crystals and address pairs",
+        "pins, power dependencies, bus lines, crystals, address pairs, op-amps and supplies",
         ("enable_tree.control_pins", "cycles.dependencies", "support_pins.support_pins",
          "i2c_pullups.lines", "open_supply_pins.supply_pins",
          # a row that was left undecided was not judged
          "usb_c_cc.pins", "-usb_c_cc.not_assessed", "crystal_load.crystals",
-         "-crystal_load.not_assessed", "i2c_addresses.pairs", "-i2c_addresses.not_assessed"),
+         "-crystal_load.not_assessed", "i2c_addresses.pairs", "-i2c_addresses.not_assessed",
+         "opamp_inputs.amplifiers", "-opamp_inputs.not_assessed",
+         "decoupling_presence.supplies", "-decoupling_presence.not_assessed"),
         ("enable_tree.undecided", "enable_tree.waits_for_driver",
          "i2c_pullups.status=not_assessed|partly_assessed", "open_supply_pins.undecided",
-         "usb_c_cc.not_assessed", "crystal_load.not_assessed", "i2c_addresses.not_assessed")),
+         "usb_c_cc.not_assessed", "crystal_load.not_assessed", "i2c_addresses.not_assessed",
+         "opamp_inputs.not_assessed", "decoupling_presence.not_assessed")),
     "analyze_enable_tree": Counted("control pins", ("control_pins",),
                                    ("undecided", "waits_for_driver")),
     "analyze_power_tree": Counted(

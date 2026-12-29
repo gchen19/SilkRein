@@ -40,14 +40,19 @@ def _pack(rail="VBAT"):
     return {
         "components": [{"ref": "U1", "value": "X", "lib_id": "x:y"},
                        {"ref": "U2", "value": "Y", "lib_id": "x:z"},
+                       *({"ref": c, "value": "1uF", "lib_id": "Device:C"} for c in ("C1", "C2")),
                        {"ref": "J1", "value": "PACK", "lib_id": "Connector:Conn_01x02_Pin"}],
         "nets": [{"name": rail, "nodes": [_pin("U1", "1", "VCC", "power_in"),
+                                          _pin("C1", "1", None, "passive"),
                                           _pin("J1", "1", "Pin_1", "passive")]},
-                 {"name": "+3V3", "nodes": [_pin("U2", "1", "VCC", "power_in")]},
+                 {"name": "+3V3", "nodes": [_pin("U2", "1", "VCC", "power_in"),
+                                           _pin("C2", "1", None, "passive")]},
                  {"name": "SIG", "nodes": [_pin("U1", "3", "TX", "output"),
                                            _pin("U2", "3", "RX", "input")]},
                  {"name": "GND", "nodes": [_pin("U1", "2", "GND", "power_in"),
                                            _pin("U2", "2", "GND", "power_in"),
+                                           _pin("C1", "2", None, "passive"),
+                                           _pin("C2", "2", None, "passive"),
                                            _pin("J1", "2", "Pin_2", "passive")]}]}
 
 

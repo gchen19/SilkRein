@@ -231,7 +231,7 @@ CIRCUIT_ROWS = [
           touches=("D1", "R6"), review="SCH-16", expect=MISSED, issue="#868"),
     _spec("flyback diode the wrong way round", "supply", '"D1"', ("swap", "D1.1", "D1.2"),
           touches=("D1",), review="SCH-16", expect=MISSED, issue="#868"),
-    # what no check looks for
+    # one part's own wiring, and what no check looks for
     # the finding is on the connector's CC pin and names the resistor in its message
     _anywhere("USB-C CC resistors of 56k", "node", '"J1" & R1 pulls', ("value", "R1", "56k"),
           ("value", "R2", "56k"), touches=("R1", "R2")),
@@ -239,7 +239,12 @@ CIRCUIT_ROWS = [
           touches=("C6", "C7")),
     _anywhere("two sensors at one I2C address", "node", '"U5"', _TWO_SENSORS, touches=("U5",)),
     _anywhere("op-amp inputs exchanged", "supply", '"U2"', ("swap", "U2.3", "U2.4"),
-          touches=("U2",), expect=MISSED, issue="#876"),
+          touches=("U2",)),
+    _anywhere("no capacitor at the regulator's input", "node", '"U2" & no capacitor to ground',
+              ("drop", "C1"), touches=("C1",)),
+    _anywhere("one chip of five without a capacitor of its own", "node",
+              '"U3" & no capacitor to ground', ("drop", "C8"), touches=("C8",),
+              expect=MISSED, issue="#701"),
     _anywhere("inductor of 22 mH for 2.2 uH", "supply", '"L1"', ("value", "L1", "22mH"),
           touches=("L1",), expect=MISSED, issue="#876"),
 ]

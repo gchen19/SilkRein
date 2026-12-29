@@ -3501,6 +3501,23 @@ The same result's `usb_c_cc`, `crystal_load` and `i2c_addresses` (#876), also ro
   strap on a resistor or a GPIO is not decided. Two parts on either side of a level
   shifter are on two nets, so a clash between them is not seen and not reported.
 
+`opamp_inputs` (#876) and `decoupling_presence` (#701), in the same result and the same rows:
+
+- **`opamp_inputs` calls a Schmitt trigger built from an op-amp a finding.** Its netlist is that
+  of an amplifier with IN+ and IN- exchanged. A comparator is left out by its library or
+  description (`skipped`); one in a private library with neither is `not_assessed`.
+- **It follows the wiring, not the gain.** Separate paths from the output to both inputs
+  (Howland pump), a loop through a diode, transistor, resistor network or other chip, and no
+  loop at all are `not_assessed`. A loop that closes behind a connector is not seen. A dual
+  op-amp needs a symbol with units, or pin names with the channel in them.
+- **`decoupling_presence` is per net.** One capacitor to ground anywhere on a rail passes every
+  chip on it: it does not see that one of five chips has none of its own, how close the
+  capacitor will be, or whether its value suits. `design_review`'s `decoupling` row looks at the
+  board. A capacitor under 1 nF does not count, one behind a ferrite bead or up to 10 ohm does
+  (`via`); both limits are the check's own.
+- **A sheet cut out of a larger project reads as having no capacitor** when they are on another
+  sheet. A module without one is `not_assessed`.
+
 ---
 
 ## Connector ESD/EMC coverage check (SR-2590)
