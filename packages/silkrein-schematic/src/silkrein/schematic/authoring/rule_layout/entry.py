@@ -19,7 +19,7 @@ from .rules import Rule, check_rules
 from .search import Stop
 from .sheet import Drawing
 
-MAX_PARTS = 25  # of ten sheets with 16 to 25 parts the owner accepted ten, of those above fewer (#1006)
+MAX_PARTS = 25  # of ten sheets with 16 to 25 parts the owner accepted all (#1006)
 MAX_SECONDS = 120.0
 
 
