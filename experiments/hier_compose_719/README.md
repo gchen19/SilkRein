@@ -4,8 +4,11 @@ Can an agent divide a large design into small blocks, and can the rule layout (#
 whole multi-sheet project? Four DEV projects of `hier_corpus_157`, KiCad 10.0.9, 2026-12-24. The plan
 that rests on this: [`design/hierarchical_schematic_tool_plan_719.md`](../../design/hierarchical_schematic_tool_plan_719.md).
 
-**This is a prototype, not product code.** `compose.py` patches the rule layout from outside. It runs only
-in a checkout of the #366 branch (`a3916fff` here; since then opened as PR #771).
+**The prototype is now the product** (2026-12-29): the tools `check_sheets` and `compose_sheets`, their library
+`silkrein.authoring.sheets`, the drawing code `silkrein.schematic.authoring.block_sheets`, and the skill
+`hierarchical-schematic`. The prototype's own files (`compose.py`, `tidy.py`, `together.py` and the others named
+below) were deleted after the product had drawn 37 of 38 divided projects byte for byte the same; commit `488e4006` has them. The
+numbers below are the prototype's, unless a section says otherwise.
 
 ## Results
 
@@ -411,26 +414,41 @@ circuits belong to others. Rebuild them with the command below.
 - TEST projects of the corpus were not used. The plan's last section reports a slip that opened four of
   their files for counts.
 
+## The product against the prototype (2026-12-29)
+
+Both on the drawing engine that PR #771 brought to `main`, 38 divisions of the DEV projects.
+
+- 37 pairs are byte-identical. In the last one both were wrong: LED rings that differ in one footprint counted as one
+  circuit, so the copies got the footprint of another ring. Now everything written about a part counts.
+- The merged engine drew some blocks worse than the one the owner had judged. Three passes were added for that: a name at each pin in place of
+  a named wire that loops round its own part (`hdev023`, 18 crossings to none), room for names that run up or down
+  (`hdev006`), and neighbouring name wires that end at one line.
+- With these passes every netlist is still the spec's and ERC finds nothing new.
+- Then an agent divided two of the four tuning projects (`pic_programmer`, `kit_dev_coldfire_xilinx_5213`; the sheets
+  were given) with nothing but the two tool descriptions: 2 and 3 calls of `compose_sheets`, both ended with the
+  netlist of the spec and no ERC error. It found faults that the unit tests had missed: a kept block took longer net names
+  without room for them, a declared block of pull-ups was dissolved, `VPP/MCLR` was drawn as `MCLR`, and the power map
+  named a connector as the source of a filtered supply. All are corrected, each but the filter with a jumper has a test.
+
 ## Run it
 
-From `kicad_mcp/` in a checkout of the #366 branch, with KiCad 10.0.9 (`SPEC` is a DEV project's
-`spec.json`, `PLAN` a file of `plans/`):
+From the root of a checkout, with KiCad 10.0.9. `SPEC` is a spec with `parts[].sheet` and `clusters`
+([the skill](../../.claude/skills/hierarchical-schematic/SKILL.md) shows how to write them):
 
 ```bash
-.venv/bin/python ../experiments/hier_compose_719/compose.py SPEC OUT_DIR --plan PLAN --jobs 4 --seconds 60 --evals 2000 --variant D > RUN.json
+silkrein check_sheets SPEC
+```
+
+```bash
+silkrein compose_sheets SPEC OUT_DIR PROJECT_NAME
 ```
 
 | File | What |
 |---|---|
-| `compose.py` | the prototype: ports, one classification, flags, equal blocks once, packing, root, checks |
-| `no_agent_plan.py` | the baseline that divides without a model |
-| `plans/` | `<project>.<large, small or rule>.json` |
-| `summary.py`, `results.json` | the numbers above, from the runs |
+| `plans/` | the divisions of the first test, `<project>.<large, small or rule>.json` |
+| `summary.py`, `results.json` | the first numbers, from the runs of the prototype |
 | `schematizer_arm.py`, `schematizer_results.json` | the outside baseline, and the check that counts both tools alike |
-| `together.py` | repairs a division: `together.py SPEC PLAN OUT` |
-| `pages.py`, `pages_results.json` | further sheets for a large function, the root joined by names; the numbers |
+| `pages_results.json` | further sheets for a large function, the root joined by names; the numbers |
 | `unseen_results.json` | the twenty projects no rule was written for, first pass and after the repair |
-| `tidy.py` | the passes over a finished block, called by `compose.py` |
-| `motifs.py` | the passes that move parts and draw their wires again, called by `tidy.py` |
 | `STAGE_B.md`, `stage_b_results.json` | the rules of the owner's look, fixed before its circuits were opened, and its result; the numbers, plans and key |
 | `joined_pins.py` | joined pins and parts against crossings, for each block |
