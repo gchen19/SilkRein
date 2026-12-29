@@ -5570,7 +5570,16 @@ what it is.
   packs tighter: 57 on 0.25.0, 95 on 0.25.1, 96 on 0.25.2, all 0.175 mm or more where
   0.19 mm is asked. `hole_clearance_guard` removes every one, for 2 open nets on 0.25.2
   where the plain run has none. KRT does hold the same value written as a
-  `hole_clearance` rule in the `.kicad_dru` (#1018). The hole guard
+  `hole_clearance` rule in the `.kicad_dru`. `krt_options={"hole_clearance_rule": True}`
+  gives it that rule for the length of the run, in the rules file beside its own copy
+  (`autorouter/krt_hole_rule.py`, #1018); the caller's file and the shipped one do not
+  change. **It is off by default, so a KRT route still breaks the board's own hole
+  clearance.** On, solar_charger goes from 0 open and 96 hole errors to 2 open and none,
+  headstage-adapter from 8 and 167 to 10 and none; 72 of the 75 boards measured do not
+  change (`design/router_bench/2026-12-29-1018-krt-hole-rule.md`). No MCP tool takes the
+  option: there, write the rule into the board's `.kicad_dru`. Only `route.py` runs have
+  it, not the pair router, the plane steps or the routability probe. When KRT holds the
+  board's own value, `test_krt_hole_rule_1018.py` goes red and this note can go. The hole guard
   (`routability_board_rules.board_hole_rules`) still reads only the
   `.kicad_pro` 0.25, which is the conservative side.
 - **`report_bga_escape` reads the `hole_clearance` rules of the `.kicad_dru`, and no
