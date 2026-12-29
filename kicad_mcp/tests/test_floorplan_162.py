@@ -374,12 +374,14 @@ def test_what_the_sidecar_says_and_the_brief_cannot_hold_is_named():
         Constraint(ref="J1", edge="left", edge_pos=0.2),
         Constraint(ref="C1", relative_to="U1", relative_pin="8"),
         Constraint(ref="R1", rotation_deg=90),
-        Constraint(ref="R2", relative_to="U1", relative_pin="2", max_dist_mm=6),
+        Constraint(ref="R2", relative_to="U1", relative_pin="2", max_dist_mm=6, side="opposite"),
+        Constraint(ref="U1", x_mm=15, y_mm=12, lock=False, layer="F.Cu"),
     ]
     side = Constraints(version=1, path=Path("x"), fixed={c.ref: c for c in rows})
     report = place_board(parse_spec(spec(placement={})), constraints=side).report
     said = report["constraints_not_applied"]
-    assert [m.split(":")[0] for m in said] == ["C1", "J1", "R1"]
+    assert [m.split(":")[0] for m in said] == ["C1", "J1", "R1", "R2", "U1"]
+    assert "side opposite" in said[3] and "lock false" in said[4]
     assert "edge_pos" in said[1] and "max_dist_mm" in said[0] and "rotation" in said[2]
 
 
@@ -456,12 +458,63 @@ def test_the_pad_of_a_plated_mounting_hole_is_kept_clear():
 def test_placer_options_a_block_has_no_use_for_are_named(tmp_path):
     from kicad_mcp.authoring.project_builder import build_project
 
-    raw = spec(placement={}, placement_prefs={"density": "spaced"})
+    prefs = {"density": "spaced", "silk_room": True, "group_by": "function"}
+    raw = spec(placement={}, placement_prefs={**prefs, "reseat_decouplers": True})
+    raw["board"]["backside_decouplers"] = True
     got, _ = _tool(raw, tmp_path, refine=True)
     (said,) = [w for w in got["warnings"] if "placer options" in w]
-    assert "refine" in said and "density" in said
+    for name in ("refine", *prefs, "reseat_decouplers", "backside_decouplers"):
+        assert name in said
     got = build_project(spec(placement={}), tmp_path, project_name="c", schematic=False)
     assert not [w for w in got["warnings"] if "density" in w or "placer options" in w]
+
+
+@pytest.mark.parametrize(
+    "raw, said",
+    [
+        ({"fixed": {"J1": {"at_mm": [5, 18], "rotation": 90}}}, "fixed.J1: unknown key 'rotation'"),
+        ({"near": [{"a": "C1", "b": "U1", "max_mm": 2, "min_mm": 1}]}, "unknown key 'min_mm'"),
+        ({"keepouts": [{"rect_mm": [0, 0, 5, 5], "layers": ["F.Cu"]}]}, "unknown key 'layers'"),
+        ({"regions": [{"refs": "U1", "rect_mm": [0, 0, 5, 5]}]}, "refs must be a list"),
+        ({"fixed": {"J1": {"at_mm": 5}}}, "at_mm must be 2 numbers"),
+        ({"apart": [{"a": "C1", "b": "U1", "min_mm": "3"}]}, "min_mm must be a number"),
+        ({"fixed": [{"ref": "J1", "at_mm": [1, 2]}]}, "fixed must be an object"),
+        ({"near": {"a": "C1"}}, "near must be a list"),
+    ],
+)
+def test_a_row_that_says_something_else_is_refused(raw, said):
+    with pytest.raises(BriefError) as error:
+        Brief.from_dict(raw)
+    assert said in str(error.value)
+
+
+def test_a_row_may_carry_a_reason_and_a_note():
+    row = {"rect_mm": [0, 0, 5, 5], "why": "antenna", "_note": "from the module's datasheet"}
+    assert Brief.from_dict({"keepouts": [row]}).keepouts[0]["why"] == "antenna"
+
+
+@pytest.mark.parametrize("how", ["listed", "role"])
+def test_an_edge_connector_named_the_old_way_goes_to_its_edge(how):
+    """R2 is no connector by its name, so nothing but the spec sends it to the edge."""
+    from silkrein.layout.authoring.pcb.board_placer import place_board
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+
+    raw = spec(placement={})
+    if how == "listed":
+        raw["placement_prefs"] = {"edge_connectors": ["R2"]}
+    else:
+        raw["parts"][3]["role"] = "edge_connector"
+    rows = place_board(parse_spec(raw)).report["constraints"]
+    assert rows == [{"constraint": "edge: R2 left", "met": True, "broken_by_mm": 0.0}]
+
+
+def test_a_part_of_two_units_is_one_body(tmp_path):
+    raw = spec(placement={})
+    raw["parts"][0]["unit"] = 1
+    raw["parts"].insert(1, {**raw["parts"][0], "unit": 2})
+    got, parts = _tool(raw, tmp_path)
+    assert got["ok"] and got["legality"]["legal"]
+    assert sorted(parts) == ["C1", "J1", "R1", "R2", "U1"]
 
 
 def test_names_that_look_alike_are_told_apart():

@@ -34,14 +34,14 @@ from the board's top-left corner. `U1.3` is pad 3 of U1; `U1` alone is its origi
 
 `board.size_mm` or `board.outline_polygon` is required. The board's cutouts and mounting holes are
 kept clear, and so are its keepouts that bar footprints. `pcb_at_mm`, a part's `edge`,
-`placement_prefs.keep_together` and the `.constraints.json` file are read as part of the brief; the
+`placement_prefs.keep_together` and `edge_connectors`, and the `.constraints.json` file are read as part of the brief; the
 block wins where they disagree. What that file says and a brief cannot hold (`edge_pos`, `relative_to`
-without `max_dist_mm`, a rotation without a position) is listed in
+without `max_dist_mm`, a rotation without a position, `lock: false`, `side`, `orient`, `layer`) is listed in
 `result["placement"]["constraints_not_applied"]` and in a warning. So are the default placer's options
 (`refine`, `density` and the like), which mean nothing here (`options_not_used`). Connectors you say nothing about go to an edge.
 
-**What cannot hold is refused before anything is placed**, with every reason in one message: an
-unknown part or pad, two fixed parts that overlap, a region, a board or an edge too small for its parts, two
+**What cannot hold is refused before anything is placed**, with every reason in one message: a key
+no entry has (`why` and keys that start with `_` are free), an unknown part or pad, two fixed parts that overlap, a region, a board or an edge too small for its parts, two
 fixed parts further apart than their `near` limit, a fixed part in a keepout.
 
 **What was asked is answered row by row** in `result["placement"]["constraints"]`: the constraint,
@@ -51,6 +51,9 @@ fixed parts further apart than their `near` limit, a fixed part in a keepout.
 What the netlist asks for needs no key: each bypass capacitor sits at one supply pin (`decouples`
 names it, else it is chosen), a crystal at its pins, an inductor and diode at the switch pin, a
 divider at the feedback pin. `result["placement"]["links"]` has each distance and its limit.
+
+A part's `role` and `subsystem` and a net's `driver`, by which the default placer groups parts, are not
+read (but for `role: "edge_connector"`): use `group`.
 
 The same spec gives the same board. The placer is not a router: route it, and if nets stay open try
 another `variant`.

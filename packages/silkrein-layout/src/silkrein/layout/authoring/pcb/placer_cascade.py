@@ -1415,7 +1415,8 @@ def place_board(
     """
     if circuit.placement is not None:      # #162: the spec's placement brief
         from .floorplan.from_circuit import place_by_brief
-        return place_by_brief(circuit, constraints, config, refine)
+        return place_by_brief(circuit, constraints, config, refine=refine, enclosure=enclosure,
+                              part_heights=part_heights, switcher_keepouts=switcher_keepouts)
     cfg = config or BoardPlacerConfig()
     if refine is not None:
         cfg = replace(cfg, refine=refine)

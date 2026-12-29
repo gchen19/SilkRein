@@ -11,10 +11,13 @@ from __future__ import annotations
 import math
 from dataclasses import fields, replace
 
+from silkrein.parts.authoring.pcb.spec_parse import footprint_parts
+
 from .. import footprint_geom as geom
 from ..board_score import score_board
 from ..decap_infer import _pin_info
 from ..explicit_pose_hold import hold_explicit_poses
+from ..placer_constraints import _edge_connector_constraints
 from ..placer_types import BoardPlacement, BoardPlacerConfig
 from .brief import Brief, BriefError
 from .problem import Pad, Part, Problem, is_ground
@@ -97,9 +100,8 @@ def whole_brief(circuit, constraints, problem) -> Brief:
     own = Brief.from_dict(circuit.placement)
     x0, y0 = problem.rect[:2]
     fixed, edges, regions, near = {}, {}, [], []
-    for p in circuit.parts:
-        if p.edge:
-            edges[p.ref] = p.edge
+    for ref, c in _edge_connector_constraints(circuit).items():
+        edges[ref] = c.edge
     for ref, c in sorted((constraints.fixed if constraints is not None else {}).items()):
         if ref not in problem.by_ref:
             raise BriefError([f"constraints.json: no part {ref!r} on the board"])
@@ -132,6 +134,19 @@ def whole_brief(circuit, constraints, problem) -> Brief:
     )
 
 
+#: Sidecar fields a brief has no place for, with the value that asks for nothing.
+_NO_PLACE = {
+    "layer": "F.Cu",
+    "side": "near",
+    "orient": False,
+    "face_pad": None,
+    "relative_pin2": None,
+    "face_pad2": None,
+    "relative_order": 0,
+    "side_hint": None,
+}
+
+
 def not_applied(constraints) -> list[str]:
     """What the ``.constraints.json`` sidecar says that the brief has no place for."""
     out = []
@@ -145,6 +160,13 @@ def not_applied(constraints) -> list[str]:
             out.append(f"{ref}: relative_offset_mm")
         if c.rotation_deg is not None and not posed:
             out.append(f"{ref}: rotation_deg without a position")
+        if posed and not c.lock:
+            out.append(f"{ref}: lock false (it is held where it is given)")
+        out += [
+            f"{ref}: {name} {value}"
+            for name, plain in _NO_PLACE.items()
+            if (value := getattr(c, name)) and value != plain
+        ]
     return out
 
 
@@ -165,7 +187,7 @@ def brief_warnings(report: dict) -> list[str]:
     return out
 
 
-def _not_used(circuit, config, refine) -> list[str]:
+def _not_used(circuit, config, others) -> list[str]:
     """The cascade's options that somebody set, and that mean nothing here."""
     plain, prefs = BoardPlacerConfig(), circuit.placement_prefs
     out = [
@@ -173,12 +195,16 @@ def _not_used(circuit, config, refine) -> list[str]:
         for f in fields(plain)
         if config is not None and getattr(config, f.name) != getattr(plain, f.name)
     ]
-    out += ["refine"] if refine and "refine" not in out else []
-    return out + (["placement_prefs.density"] if prefs is not None and prefs.density else [])
+    out += [k for k, v in others.items() if v and k not in out]
+    names = ("density", "silk_room", "group_by", "reseat_decouplers")
+    out += [f"placement_prefs.{k}" for k in names if prefs is not None and getattr(prefs, k)]
+    return out + (["board.backside_decouplers"] if circuit.board.backside_decouplers else [])
 
 
-def place_by_brief(circuit, constraints=None, config=None, refine=None) -> BoardPlacement:
-    """:func:`~..placer_cascade.place_board` for a circuit with a ``placement`` block."""
+def place_by_brief(circuit, constraints=None, config=None, **others) -> BoardPlacement:
+    """:func:`~..placer_cascade.place_board` for a circuit with a ``placement`` block. ``others``
+    are its other options, which mean nothing here and are named when they are given."""
+    circuit = replace(circuit, parts=footprint_parts(circuit.parts))
     # ``build_pcb`` has done this already; the ``place_board`` tool has not
     constraints, _ = hold_explicit_poses(
         circuit, place_board=True, extra_constraints=constraints, out_path=""
@@ -200,7 +226,7 @@ def place_by_brief(circuit, constraints=None, config=None, refine=None) -> Board
         "strategy": "floorplan",
         "locked_anchors": sorted(brief.fixed),
         "constraints_not_applied": not_applied(constraints),
-        "options_not_used": _not_used(circuit, config, refine),
+        "options_not_used": _not_used(circuit, config, others),
         **got.report,
     }
     return BoardPlacement(got.positions, got.rotations, box, score, report)

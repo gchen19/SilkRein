@@ -20,14 +20,19 @@ import math
 from dataclasses import dataclass, field
 
 EDGES = ("left", "right", "top", "bottom")
-KEYS = ("fixed", "edges", "regions", "keepouts", "near", "apart", "group", "variant")
+LISTS = ("regions", "keepouts", "near", "apart", "group")
+KEYS = ("fixed", "edges", *LISTS, "variant")
+#: What each entry must say. It may also say ``why``, and a fixed part its ``rotation_deg``; a key
+#: that starts with ``_`` is the caller's own. Anything else is refused, not ignored (#684).
 ROW_NEEDS = {
+    "fixed": ("at_mm",),
     "regions": ("refs", "rect_mm"),
     "keepouts": ("rect_mm",),
     "near": ("a", "b", "max_mm"),
     "apart": ("a", "b", "min_mm"),
     "group": ("refs",),
 }
+ROW_MAY = {"fixed": ("rotation_deg", "why")}
 
 
 class BriefError(ValueError):
@@ -62,22 +67,15 @@ class Brief:
                 [f"unknown key {k!r}; the keys are {', '.join(KEYS)}" for k in unknown]
             )
         bad = [
-            f"{key}[{n}]: needs {', '.join(need)}"
-            for key, need in ROW_NEEDS.items()
-            for n, row in enumerate(raw.get(key) or ())
-            if not set(need) <= set(row)
+            f"{key} must be {'an object' if kind is dict else 'a list'}"
+            for key, kind in (("fixed", dict), ("edges", dict), *((k, list) for k in LISTS))
+            if not isinstance(raw.get(key, kind()), kind)
         ]
-        bad += [
-            f"fixed.{ref}: needs at_mm"
-            for ref, f in (raw.get("fixed") or {}).items()
-            if "at_mm" not in f
-        ]
-        bad += [
-            f"{key}[{n}]: rect_mm {row['rect_mm']} is not a rectangle; give two opposite corners"
-            for key in ("regions", "keepouts")
-            for n, row in enumerate(raw.get(key) or ())
-            if "rect_mm" in row and not _is_rect(row["rect_mm"])
-        ]
+        if bad:
+            raise BriefError(bad)
+        rows = [("fixed", f"fixed.{ref}", row) for ref, row in raw.get("fixed", {}).items()]
+        rows += [(k, f"{k}[{n}]", row) for k in LISTS for n, row in enumerate(raw.get(k, ()))]
+        bad = [f"{where}: {said}" for key, where, row in rows for said in _misread(key, row)]
         if bad:
             raise BriefError(bad)
         return cls(**raw)
@@ -122,8 +120,39 @@ class Brief:
         return bad
 
 
-def _is_rect(r) -> bool:
-    return len(r) == 4 and r[0] != r[2] and r[1] != r[3]
+def _is_number(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _numbers(v, count) -> bool:
+    return isinstance(v, (list, tuple)) and len(v) == count and all(map(_is_number, v))
+
+
+def _misread(key: str, row) -> list[str]:
+    """What is wrong with one entry of ``key``: a key it lacks or does not have, a wrong value."""
+    if not isinstance(row, dict):
+        return [f"needs {', '.join(ROW_NEEDS[key])}"]
+    need, may = ROW_NEEDS[key], ROW_MAY.get(key, ("why",))
+    lacks = [k for k in need if k not in row]
+    bad = [f"needs {', '.join(need)}"] if lacks else []
+    bad += [
+        f"unknown key {k!r}; the keys are {', '.join((*need, *may))}"
+        for k in row
+        if k not in need and k not in may and not str(k).startswith("_")
+    ]
+    if "at_mm" in row and not _numbers(row["at_mm"], 2):
+        bad.append("at_mm must be 2 numbers")
+    r = row.get("rect_mm")
+    if r is not None and not (_numbers(r, 4) and r[0] != r[2] and r[1] != r[3]):
+        bad.append(f"rect_mm {r} is not a rectangle; give two opposite corners")
+    if not isinstance(row.get("refs", []), (list, tuple)):
+        bad.append("refs must be a list")
+    bad += [
+        f"{k} must be a number"
+        for k in ("rotation_deg", "max_mm", "min_mm")
+        if k in row and not _is_number(row[k])
+    ]
+    return bad
 
 
 def _sorted_rect(row: dict) -> dict:

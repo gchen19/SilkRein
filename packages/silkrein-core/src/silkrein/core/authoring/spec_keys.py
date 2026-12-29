@@ -14,7 +14,7 @@ net written with ``pins`` for ``nodes`` built an unconnected board and a part ma
   a key that resembles nothing cannot be told from one of those.
 
 A key that starts with ``_`` is the caller's own (``_lib_symbols``, ``_comment``) and is
-never reported. ``sheets``, ``clusters``, ``parts[].ratings`` and ``parts[].spice``
+never reported. ``sheets``, ``clusters``, ``placement``, ``parts[].ratings`` and ``parts[].spice``
 refuse unknown keys in their own parsers; ``properties`` is free-form.
 
 A parser that learns a new key adds it to :data:`KEYS`;
