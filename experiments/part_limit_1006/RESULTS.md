@@ -1,7 +1,7 @@
 # The registered run of #1006
 
 Both arms drawn on 2026-12-29 at commit `f7e9b8568` (the freeze), one after the other on an idle machine
-with 4 cores, 3 circuits at a time. This part was written before the locked pairs were judged.
+with 4 cores, 3 circuits at a time. "Drawn" and "Measure 1" were written before the locked pairs were judged.
 
 ## Drawn
 
@@ -36,3 +36,28 @@ sheet of it, so the judging does not show it. All other rule sheets have 99 cros
   has as many ERC errors in all, or more (4 to 4, 1 to 2, 2 to 2).
 - The measure did not foresee that one fault can have two names. It is not reworded after the fact: by
   the protocol both bands fail on it. Whether that decides is the owner's call.
+
+## Measure 2, easier to read
+
+Judged on 2026-12-29 by `claude-opus-5-6`, each pair and its mirror, effort `high`, with tiles; $4.52 in all.
+The counts were made again from the raw answers with the sealed key.
+
+| | pairs | rule | search | ties | controls preferred |
+|---|---|---|---|---|---|
+| pilot again, the calibration of the new judge | 31 | 31 | 0 | 0 | 0 of 4 |
+| locked, 16-25 parts | 36 | 36 | 0 | 0 | 0 of 4 |
+| locked, 26-40 parts | 35 | 35 | 0 | 0 | 0 of 4 |
+
+- Calibration: the same answer as `claude-opus-5-5` on 30 of the 31 pilot pairs, the opposite on one
+  (`big029`, the switch matrix); 3 were allowed. So `claude-opus-5-6` judged the locked pairs.
+- No pair got two different answers, and no answer is missing.
+- **Measure 2 holds in both bands**: two thirds were asked for, and the sign test gives 2^-36 and 2^-35.
+- The batches ran partly side by side and not one after the other. Each pair is a request of its own.
+- What the judge says of the search engine's sheets: parts scattered and joined by automatic net names, names
+  printed over pins and bodies. Of the rule sheets, now and then: long detours. On `lock049` it sees a supply
+  wire that runs over the pin of a switch.
+- One model judged. The result is that model's preference, not the agreement of several judges or of people.
+
+## Measure 3
+
+The owner's rating of 20 rule sheets drawn by lot is open. It decides nothing.

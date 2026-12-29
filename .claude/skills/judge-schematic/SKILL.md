@@ -16,8 +16,9 @@ calibration on the same pairs.
 
 **The Opus judge is `claude-opus-5-6` since 2026-12-29** (the owner's choice: the newer model at the same
 price, #1006). The costs, noise floors and agreement figures below were measured with `claude-opus-5-5` and
-have not been measured again. Its first calibration is the re-judged pilot of
-`experiments/part_limit_1006/PREREGISTRATION.md`. Do not add a tally by one to a tally by the other.
+have not been measured again. Its first calibration (`experiments/part_limit_1006/RESULTS.md`, 31 pairs and
+4 controls of 16 to 40 parts, `--tiles`): the same answer as 5.5 on 30, the opposite on 1, no control
+preferred, no pair that depends on the order, $0.04 per pair in both orders. Do not add a tally by one to a tally by the other.
 
 ## The protocol
 
