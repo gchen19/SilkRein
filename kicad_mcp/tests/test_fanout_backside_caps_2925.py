@@ -36,8 +36,9 @@ from kicad_mcp.authoring.pcb.placement_board import read_placed_board
 from kicad_mcp.autorouter import fanout_caps, fanout_stage
 from kicad_mcp.cli import KiCadCli
 
+from .conftest import requires_krt
 from .test_bga_fixtures_2549 import _spec, _stock_libraries
-from .test_fanout_stage_2551 import _fake_krt, _has_cli, _krt_ready, _no_repair, _seg, _via
+from .test_fanout_stage_2551 import _fake_krt, _has_cli, _no_repair, _seg, _via
 
 FX = "bga100_stm32f103"
 pytestmark = pytest.mark.skipif(not _stock_libraries(),
@@ -200,7 +201,8 @@ def test_with_consent_every_stamped_cap_via_and_stub_is_drc_clean(caps_board, tm
 
 # --- live: the real KRT bga_fanout ------------------------------------------------
 
-@pytest.mark.skipif(not _krt_ready(), reason="pinned KRT checkout or kicad-cli not available")
+@pytest.mark.skipif(not _has_cli(), reason="kicad-cli not on PATH")
+@requires_krt
 def test_live_fanout_connects_the_caps_and_adds_no_drc_error(caps_board, tmp_path):
     """Measured 2026-11-25 at the KRT pin: before SR-2925 the stamped board added
     1 clearance error (a B.Cu escape against a cap pad) and 5 of 10 supply
@@ -215,7 +217,8 @@ def test_live_fanout_connects_the_caps_and_adds_no_drc_error(caps_board, tmp_pat
 # --- routed: fanout + Freerouting on fixture a ------------------------------------
 
 @pytest.mark.freerouting
-@pytest.mark.skipif(not _krt_ready(), reason="pinned KRT checkout or kicad-cli not available")
+@pytest.mark.skipif(not _has_cli(), reason="kicad-cli not on PATH")
+@requires_krt
 def test_routed_fixture_a_has_no_drc_error_and_every_cap_connected(caps_board, tmp_path):
     """``autoroute(engine="freerouting", fanout="bga")`` with consent on fixture a
     with ``backside_decouplers``: KiCad's DRC after refill has no error and no

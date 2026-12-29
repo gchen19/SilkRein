@@ -185,7 +185,7 @@ def _is_ours(sf, lid: str) -> bool:
 def erc_gate(erc_delta: dict) -> str | None:
     """Why the edited project's ERC is not acceptable for a power rename."""
     if "error" in erc_delta:
-        return f"ERC could not be compared ({erc_delta['error']})"
+        return f"ERC could not be compared ({erc_delta.get('reason') or erc_delta['error']})"
     b, a = erc_delta.get("by_type", {}).get("power_pin_not_driven", [0, 0])
     if a > b:
         return (f"power_pin_not_driven went {b} -> {a}: the swapped symbol no longer "

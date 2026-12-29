@@ -237,6 +237,31 @@ def value_of(node: list, tag: str, default: Any = None) -> Any:
 
 
 # --- text splicing -------------------------------------------------------------
+def child_spans(block: str) -> list[tuple[str, int, int]]:
+    """``(tag, start, end)`` of every direct list child of the one form ``block``
+    holds: ``block[start:end]`` is the child's own text, parentheses included.
+
+    For an edit that must leave the rest of a file byte for byte. It goes by the
+    tokens, so line breaks and a parenthesis inside a quoted name do not matter
+    (#1060)."""
+    out: list[tuple[str, int, int]] = []
+    depth, start, tag = 0, 0, None
+    for m in _TOKEN.finditer(block):
+        if m.group(1) == "(":
+            depth += 1
+            if depth == 2:
+                start, tag = m.start(), None
+        elif m.group(1) == ")":
+            if depth == 2:
+                out.append((tag or "", start, m.end()))
+            depth -= 1
+            if depth == 0:
+                break
+        elif depth == 2 and tag is None:
+            tag = m.group(0)
+    return out
+
+
 def insert_before_final_paren(text: str, blocks: list[str]) -> str:
     """Splice ``blocks`` in just before the file's last top-level ``)``.
 

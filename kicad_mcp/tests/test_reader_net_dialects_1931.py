@@ -202,7 +202,7 @@ def _unlocked(pcb: Path, tmp_path: Path) -> Path:
 def test_lock_routed_copper_leaves_an_excluded_net_unlocked(pcb, tmp_path):
     board = _unlocked(pcb, tmp_path)
     counts = residual_route.lock_routed_copper(board, exclude_nets=["y"])
-    assert counts == {"segments": 0, "vias": 1, "skipped_excluded": 3}
+    assert counts == {"segments": 0, "vias": 1, "skipped_excluded": 3, "arcs": 0}
     locked = [b for b in re.split(r"\n\t\((?=segment|via)", board.read_text())
               if "(locked yes)" in b]
     assert len(locked) == 1 and re.search(r'\(net (3|"Z")\)', locked[0])
@@ -212,7 +212,7 @@ def test_lock_routed_copper_leaves_an_excluded_net_unlocked(pcb, tmp_path):
 def test_lock_routed_copper_locks_everything_without_an_exclusion(pcb, tmp_path):
     board = _unlocked(pcb, tmp_path)
     assert residual_route.lock_routed_copper(board) == {
-        "segments": 2, "vias": 2, "skipped_excluded": 0}
+        "segments": 2, "vias": 2, "skipped_excluded": 0, "arcs": 0}
     assert board.read_text().count("(locked yes)") == 4
 
 

@@ -98,6 +98,13 @@ def sim_role(ref: str, lib: str | None = None, part: str | None = None) -> str |
     return None
 
 
+def _ref_order(row: dict) -> tuple[str, int, str]:
+    """By reference, ``J2`` before ``J10``."""
+    ref = row["ref"].upper()
+    prefix, number, rest = re.match(r"(\D*)(\d*)(.*)", ref).groups()
+    return prefix, int(number or 0), rest
+
+
 def placeholder_refs(netlist: str) -> list[str]:
     """References whose deck line is still a ``<REF> __<REF>`` placeholder."""
     out = []
@@ -113,7 +120,11 @@ def exclude_unsimulatable(
 ) -> tuple[str, list[dict]]:
     """``(netlist, excluded)``: every placeholder line of a part with a
     no-simulation role is commented out, and listed as ``{ref, role, lib_id,
-    line}``. Other lines, other placeholders included, are untouched."""
+    line}``, in order of reference. Other lines, other placeholders included, are
+    untouched.
+
+    The deck's own order says nothing: kicad-cli writes the parts as it meets them on
+    the sheet, so a part moved on the drawing changes places in the deck (#977)."""
     libraries = libraries or {}
     excluded: list[dict] = []
     lines = netlist.splitlines(keepends=True)
@@ -130,7 +141,7 @@ def exclude_unsimulatable(
                          "lib_id": f"{lib}:{part}" if lib else None,
                          "line": line.strip()})
         lines[i] = f"* excluded from simulation ({role}, no SPICE model): {line.lstrip()}"
-    return "".join(lines), excluded
+    return "".join(lines), sorted(excluded, key=_ref_order)
 
 
 def exclude_with_netlist_file(netlist: str, kicad_netlist=None) -> tuple[str, list[dict]]:

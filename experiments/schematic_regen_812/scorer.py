@@ -78,6 +78,7 @@ SHARE = 0.25  # mm two boxes must share, and a wire must reach into a box
 NEAR = 0.01  # mm within which two drawn points are the same point
 ERC_RUNS = 5
 ERC_STEP = 2.54  # mm between the places the runs put a sheet at: whole steps of KiCad's 50 mil grid
+ERC_UNITS = (1, 100)  # mm in one unit of a position in an ERC report: see `erc_unit`
 MACHINE_TYPES = ("lib_symbol_issues", "lib_symbol_mismatch", "footprint_link_issues")
 KINDS = ("body_body", "text_body", "text_text", "wire_text", "wire_body", "crossings", "wire_overlap")
 PAD = 3  # widths of the pen that `textLength` adds to the advance of the letters
@@ -541,6 +542,44 @@ def compare_netlists(old: Netlist, new: Netlist) -> dict:
 PIN_ITEM = re.compile(r"^Symbol (.+?) (?:Hidden )?[Pp]in (\[[^\]]*\]|\S*) ?\[")
 
 
+def place_said(item: dict) -> Point:
+    """An ERC item's position as the report has it, in the report's own unit."""
+    return tuple(item.get("pos", {}).get(k, 0) for k in ("x", "y"))
+
+
+def anchors(project: Project) -> list[Point]:
+    """The places a sheet gives its objects: symbols, labels, sheet pins, both ends of wires."""
+    found = [nums(at)[:2] for tree in project.trees.values() for node in tree
+             if isinstance(node, list) and node[0] != "lib_symbols"
+             for at in (*kids(node, "at"), *kids(kid(node, "pts"), "xy"),
+                        *(kid(p, "at") for p in kids(node, "pin") if kid(p, "at")))]
+    return [(at[0], at[1]) for at in found if len(at) == 2]
+
+
+def erc_unit(said: list[Point], known: list[Point], by: float) -> int:
+    """The millimetres in one unit of a report's positions: 100 up to KiCad 10.0.1, 1 in 10.0.9.
+
+    Both reports say "mm", so the sheet has to tell: the unit is the one that puts the items beside
+    things that are drawn there. `said` are the positions as reported, `known` the `anchors` of a sheet
+    that stood `by` mm further right. When the better unit still leaves the items half as far from
+    everything as the worse one does, or half as far as they are from the sheet's corner, it is neither.
+    """
+    said = [p for p in said if p != (0, 0)]  # an item without a place says nothing
+    if not said:
+        return 1
+    if not known:
+        raise NotCheckedError("the unit of the places in KiCad's ERC report cannot be told: nothing is drawn")
+
+    def off(unit: int) -> float:
+        return sum(min(math.dist((x * unit - by, y * unit), k) for k in known) for x, y in said)
+
+    best, other = sorted(ERC_UNITS, key=off)
+    if off(best) >= min(off(other), sum(math.hypot(x, y) * best for x, y in said)) / 2:
+        raise NotCheckedError("the unit of the places in KiCad's ERC report cannot be told: "
+                              "they fit the sheet neither in mm nor in hundredths")
+    return best
+
+
 def read_erc(kicad: KiCad, project: Project, in_place: Netlist) -> dict:
     """KiCad's ERC under its default settings, run ERC_RUNS times.
 
@@ -549,7 +588,7 @@ def read_erc(kicad: KiCad, project: Project, in_place: Netlist) -> dict:
     places, others for each item; a part whose x equals its y is one case. One run, or five at one
     place, would hide an error or invent one, so each run gets a copy moved a step further right.
     """
-    symbols = Symbols(project)
+    symbols, known = Symbols(project), anchors(project)
 
     def once(by: float) -> tuple[list[dict], list[str]]:
         root = kicad.stage(project, neutral=True, by=by)
@@ -561,11 +600,13 @@ def read_erc(kicad: KiCad, project: Project, in_place: Netlist) -> dict:
         found = []
         try:
             report = json.loads(out.read_text(encoding="utf-8"))
+            unit = erc_unit([place_said(i) for s in report["sheets"] for v in s["violations"] for i in v["items"]],
+                            known, by)
             for path, uuids, item in ((s["path"], s.get("uuid_path", ""), v)
                                       for s in report["sheets"] for v in s["violations"]):
-                for part in item["items"]:  # KiCad 10 writes hundredths of the unit it names
-                    x, y = (part.get("pos", {}).get(k, 0) * 100 for k in ("x", "y"))
-                    part["at"] = (x - by, y)
+                for part in item["items"]:
+                    x, y = place_said(part)
+                    part["at"] = (x * unit - by, y * unit)
                     part["description"] = symbols.right_reference(part, uuids)
                 found.append({"type": item["type"], "severity": item["severity"], "sheet": path,
                               "says": item["description"], "items": [i["description"] for i in item["items"]],

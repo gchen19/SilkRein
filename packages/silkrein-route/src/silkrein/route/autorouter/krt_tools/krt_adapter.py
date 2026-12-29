@@ -31,8 +31,16 @@ TREE_ENV = "KICAD_ROUTING_TOOLS_DIR"
 EXIT_NO_KRT = 3
 
 
+#: The exit status of a tool that was asked for something it cannot do well.
+EXIT_REFUSED = 4
+
+
 class KrtTreeError(RuntimeError):
     """The KRT tree is missing, or lacks something the tools need."""
+
+
+class RefusedError(RuntimeError):
+    """The request cannot be met on this board; the message says what to ask instead."""
 
 
 class Need(NamedTuple):
@@ -52,8 +60,10 @@ NEEDS: dict[str, Need] = {
                                         "width", "layer", "net_id")),
     "add_tracks_and_vias_to_pcb": Need("kicad_writer", 4),
     # what is connected to what
-    "check_net_connectivity": Need("check_connected", 6),
+    "check_net_connectivity": Need("check_connected", 6, ("return_graph", "pcb_data")),
+    "get_zone_model": Need("plane_fill_model", 2),
     # clearances
+    "board_edge_geometry": Need("check_drc", 1, ("rect_ring",)),
     "check_pad_via_overlap": Need("check_drc", 4, _MARGIN),
     "check_pad_drill_via_overlap": Need("check_drc", 3, _MARGIN),
     "check_via_via_overlap": Need("check_drc", 3, _MARGIN),
@@ -67,7 +77,7 @@ NEEDS: dict[str, Need] = {
     # laying copper
     "GridRouteConfig": Need("routing_config", 0, (
         "track_width", "clearance", "via_size", "via_drill", "grid_step",
-        "hole_to_hole_clearance", "layers")),
+        "hole_to_hole_clearance", "board_edge_clearance", "layers")),
     "build_routing_obstacle_map": Need("plane_obstacle_builder", 4),
     "route_via_to_pad": Need("route_planes", 6),
     "create_plane": Need("route_planes", 4, (
@@ -163,13 +173,14 @@ def need(*names: str) -> None:
 
 
 def run(main: Callable[[], int | None]) -> int:
-    """Run a tool's ``main``. A KRT tree it cannot use ends in one line on stderr
-    instead of a traceback, since that line is what SilkRein reports."""
+    """Run a tool's ``main``. A KRT tree it cannot use, or a request it refuses, ends
+    in one line on stderr instead of a traceback, since that line is what SilkRein
+    reports."""
     try:
         return main() or 0
-    except KrtTreeError as exc:
+    except (KrtTreeError, RefusedError) as exc:
         print(f"{Path(sys.argv[0]).name}: {exc}", file=sys.stderr)
-        return EXIT_NO_KRT
+        return EXIT_REFUSED if isinstance(exc, RefusedError) else EXIT_NO_KRT
 
 
 def _check_all() -> int:

@@ -11,11 +11,9 @@ The two places that lock KRT's copper for Freerouting (``krt_then_fr`` and
 from __future__ import annotations
 
 import re
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from conftest import require_krt
+import pytest
 
 from kicad_mcp.autorouter.residual_route import (
     lock_for_router,
@@ -23,6 +21,7 @@ from kicad_mcp.autorouter.residual_route import (
     locked_copper_uuids,
     unlock_copper,
 )
+from tests.conftest import require_krt
 
 _BOARD = """(kicad_pcb
 \t(version 20241229)
@@ -120,6 +119,7 @@ def _net_of(text: str, block: str) -> str | None:
     return table.get(m.group(1))
 
 
+@pytest.mark.krt
 def test_krt_finish_ships_the_inputs_lock_state(tmp_path):
     """Live, on a toy: route two nets, lock one of the tracks as the user would,
     then let KRT finish the rest with everything locked (the cooperative

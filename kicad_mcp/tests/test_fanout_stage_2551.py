@@ -32,10 +32,10 @@ from kicad_mcp.authoring import project_builder as pb
 from kicad_mcp.authoring.pcb.bga_escape import report_bga_escape, via_site_checker
 from kicad_mcp.autorouter import fanout_repair, fanout_stage
 from kicad_mcp.autorouter.fanout_prepass import FanoutCopper, stamp_fanout
-from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
 from kicad_mcp.cli import find_kicad_cli
 from kicad_mcp.tools import routing as routing_tools
 
+from .conftest import requires_krt
 from .test_autoroute_stages_1840 import StubBackend
 from .test_autoroute_stages_1840 import board as board  # the fixture
 from .test_bga_fixtures_2549 import _spec, _stock_libraries
@@ -403,15 +403,9 @@ def test_stamped_fanout_copper_is_locked_where_the_routers_read_it():
 
 # --- live: the real KRT bga_fanout, graded by KiCad ------------------------------
 
-def _krt_ready() -> bool:
-    try:
-        return bool(KiCadRoutingToolsBackend().available()[0]) and _has_cli()
-    except Exception:
-        return False
-
-
 @_needs_libs
-@pytest.mark.skipif(not _krt_ready(), reason="pinned KRT checkout or kicad-cli not available")
+@pytest.mark.skipif(not _has_cli(), reason="kicad-cli not on PATH")
+@requires_krt
 @pytest.mark.parametrize("consent", [False, True])
 def test_live_fanout_of_fixture_a_adds_no_drc_error(bga_board, tmp_path, consent):
     out = tmp_path / "live" / bga_board.name

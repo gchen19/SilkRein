@@ -521,7 +521,7 @@ def test_acceptance_vendor_gbw_differs_from_generic(tmp_path):
         AC,
         models=[{"mpn": "SYN-OPA", "lib_path": str(lib),
                  "subckt": "SYN_OPA_CLEAN", "ref": "U1", "add": True,
-                 "nodes": VENDOR_NODES}],
+                 "nodes": VENDOR_NODES, "fidelity": "vendor"}],
         probes=["VOUT"],
         out_dir=tmp_path / "vendor_run",
     )
@@ -571,7 +571,7 @@ def test_simulate_pspice_model_end_to_end(tmp_path):
     )
     assert res["ok"], res
     assert res["artifacts"]["compat_mode"] == "psa"
-    assert res["model_fidelity"]["overall"] == "vendor"
+    assert res["model_fidelity"]["overall"] == "user_supplied"      # a local file (#1005)
     assert res["model_fidelity"]["devices"][0]["compat_mode"] == "psa"
     mag0 = res["data"]["VOUT"]["magnitude_db"][0]
     assert abs(mag0 - 20.0) < 0.5
@@ -644,7 +644,7 @@ def test_simulate_preinstantiated_netlist_validated(tmp_path):
         out_dir=tmp_path / "run_ok",
     )
     assert ok["ok"], ok
-    assert ok["model_fidelity"]["overall"] == "vendor"
+    assert ok["model_fidelity"]["overall"] == "user_supplied"       # a local file (#1005)
 
     with pytest.raises(ValueError, match="3 nodes"):
         simulate(

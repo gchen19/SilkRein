@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from kicad_mcp.authoring.sch_gd.pcb_to_spec import extract_spec, extraction_stats
+from tests.conftest import require_krt
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _KRT = _REPO_ROOT / "references" / "KiCadRoutingTools"
@@ -53,12 +54,14 @@ INVENTORY: dict[str, tuple[str, int, int, int, int]] = {
 
 
 def _src(rel: str) -> Path:
+    require_krt()
     p = _KRT / rel
     if not p.exists():
         pytest.skip(f"KRT submodule board missing: {p}")
     return p
 
 
+@pytest.mark.krt
 @pytest.mark.parametrize("name", list(INVENTORY))
 def test_inventory_counts(name: str) -> None:
     rel, parts, nets, pinfunc, custom = INVENTORY[name]
@@ -71,6 +74,7 @@ def test_inventory_counts(name: str) -> None:
     assert st["fidelity"] == ("full" if pinfunc else "placement-only")
 
 
+@pytest.mark.krt
 @pytest.mark.parametrize("name", list(INVENTORY))
 def test_pins_remapped_and_valid(name: str) -> None:
     """Every net node references a known ref and an in-range sequential pin."""
@@ -85,6 +89,7 @@ def test_pins_remapped_and_valid(name: str) -> None:
             assert pin.isdigit() and int(pin) >= 1, f"{name} bad pin {pin!r}"
 
 
+@pytest.mark.krt
 @pytest.mark.parametrize("name", list(INVENTORY))
 def test_loads_through_parse_spec(name: str) -> None:
     """The spec must parse (strict=False) — the entry every emit path uses."""
@@ -135,6 +140,7 @@ def test_emit_bundle_hides_placeholder_pin_numbers(tmp_path: Path) -> None:
         "diverges from production (SR-227)")
 
 
+@pytest.mark.krt
 def test_placeholder_vs_custom_symbol_split() -> None:
     """Placement-only boards use the generic connector; full boards synthesize
     named-pin symbols (the accepted-placeholder vs pin-name-fidelity contract)."""

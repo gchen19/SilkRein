@@ -59,6 +59,7 @@ def _errors(rep, kinds):
             if v.get("severity") == "error" and v.get("type") in kinds]
 
 
+@pytest.mark.krt
 @pytest.mark.slow
 def test_kit_dev_stitch_adds_no_clearance_error(tmp_path):
     from kicad_mcp.autorouter.planes import stitch_planes

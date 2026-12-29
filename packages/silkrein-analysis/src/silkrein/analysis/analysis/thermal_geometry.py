@@ -163,7 +163,14 @@ def _iter_pads(doc: list):
     envelope and the exposed pad's ``at_mm`` are where the metal is. ``area`` is
     ``w · h``, except for a ``custom`` pad (#311): its ``(size …)`` is only the
     anchor, so ``w, h, x, y`` are the box round its copper (anchor ∪ primitives,
-    the envelope can take only a box) and ``area`` is the copper's own."""
+    the envelope can take only a box) and ``area`` is the copper's own.
+
+    For the rectangle round a set of pads (:func:`pad_bbox_area_mm2`) that box is
+    enough while no pad is turned: a box and the copper in it reach equally far on
+    each side, and a comb's notches lie inside
+    (``test_the_heat_rectangle_of_unturned_pads_is_the_copper_s``, #1040). It holds
+    for unturned pads only: the box is in the pad's own frame and the row does not
+    carry the pad's angle, so round a turned pad the two rectangles can differ."""
     for pad in sexpr.find_all(doc, "pad"):
         if len(pad) < 2:
             continue

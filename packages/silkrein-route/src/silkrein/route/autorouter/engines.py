@@ -485,6 +485,7 @@ def route_krt(
         "design_rules": (br.stats or {}).get("design_rules"),
         "sub_rule_rescued": (br.stats or {}).get("sub_rule_rescued"),
         "hole_clearance_guard": (br.stats or {}).get("hole_clearance_guard"),
+        "hole_clearance_rule": (br.stats or {}).get("hole_clearance_rule"),   # #1018
         # SR-1824: plane layers, whether KRT was kept off them, tracks added there.
         "plane_layers": (br.stats or {}).get("plane_layers"),
         # SR-2186: was the full-effort run cut, and is this board its last word?

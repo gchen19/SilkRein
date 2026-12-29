@@ -14,13 +14,17 @@ from __future__ import annotations
 import json
 import math
 import os
-from typing import Any
+from typing import Any, NamedTuple
 
 #: A pad with a neighbour of the same part this close (mm, centre to centre), or
 #: with a side shorter than the second value, is fine-pitch. KRT's own values.
 FINE_PITCH_MM = 0.65
 FINE_PITCH_PAD_SIDE_MM = 0.35
 _PITCH_SLACK_MM = 1e-3                  # so that a pitch of exactly 0.65 counts
+#: KiCad's own copper-to-edge distance, for a board that states none (mm).
+EDGE_CLEARANCE_MM = 0.5
+#: KRT reads a rounded outline as chords, up to this far off the curve (mm).
+_EDGE_CHORD_MM = 0.005
 
 
 def point_in_polygon(x: float, y: float, polygon) -> bool:
@@ -67,6 +71,68 @@ def point_to_rect_distance(px: float, py: float, cx: float, cy: float,
     return math.sqrt(dx * dx + dy * dy)
 
 
+def point_segment_distance(px, py, ax, ay, bx, by) -> float:
+    """Distance from the point P to the segment AB."""
+    dx, dy = bx - ax, by - ay
+    length_sq = dx * dx + dy * dy
+    if length_sq == 0:
+        return math.hypot(px - ax, py - ay)
+    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / length_sq))
+    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+
+
+def segment_distance(ax, ay, bx, by, cx, cy, dx, dy) -> float:
+    """Distance between the segments AB and CD, 0 when they cross."""
+    d1 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+    d2 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax)
+    d3 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx)
+    d4 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx)
+    if ((d1 > 0) != (d2 > 0)) and ((d3 > 0) != (d4 > 0)):
+        return 0.0
+    return min(point_segment_distance(cx, cy, ax, ay, bx, by),
+               point_segment_distance(dx, dy, ax, ay, bx, by),
+               point_segment_distance(ax, ay, cx, cy, dx, dy),
+               point_segment_distance(bx, by, cx, cy, dx, dy))
+
+
+def in_foreign_shape(x: float, y: float, net_id: int, segments) -> bool:
+    """Whether the point lies inside a filled copper drawing that is not of net
+    ``net_id``. The tracks KRT makes of a drawing are only its outline, which can be
+    far away."""
+    rings = {id(ring): ring for seg in segments
+             if seg.net_id != net_id
+             and (ring := getattr(seg, "graphic_ring", None)) is not None}
+    return any(point_in_polygon(x, y, ring) for ring in rings.values())
+
+
+class BoardEdge(NamedTuple):
+    """The edge of a board and the distance copper keeps from it."""
+    rings: list                 # every milled contour
+    outer: list | None          # those that go around the board; None without an outline
+    cutouts: list
+    clearance: float            # mm; 0 when the board does not check it
+
+    def clears(self, x1: float, y1: float, x2: float, y2: float, half: float) -> bool:
+        """Whether copper reaching ``half`` around a line (or a point, given twice)
+        is on the board and far enough from its edge."""
+        for x, y in ((x1, y1), (x2, y2)):
+            if (self.outer and not any(point_in_polygon(x, y, o) for o in self.outer)) or any(
+                    point_in_polygon(x, y, c) for c in self.cutouts):
+                return False
+        need = half + self.clearance + _EDGE_CHORD_MM
+        lo_x, hi_x = min(x1, x2) - need, max(x1, x2) + need
+        lo_y, hi_y = min(y1, y2) - need, max(y1, y2) + need
+        for ring in self.rings:
+            ax, ay = ring[-1]
+            for bx, by in ring:
+                if (max(ax, bx) >= lo_x and min(ax, bx) <= hi_x
+                        and max(ay, by) >= lo_y and min(ay, by) <= hi_y
+                        and segment_distance(x1, y1, x2, y2, ax, ay, bx, by) < need):
+                    return False
+                ax, ay = bx, by
+        return True
+
+
 def expand_pad_layers(pad_layers, copper: list[str]) -> set[str]:
     """The copper layers a pad is on, with ``*.Cu`` and ``F&B.Cu`` written out."""
     out: set[str] = set()
@@ -96,9 +162,8 @@ def pad_is_fine_pitch(pad, pcb) -> bool:
 class DisjointSets:
     """Groups of things that are joined two at a time.
 
-    :meth:`find` names a group by one of its members. The prune tool asks whether
-    that member's position is anchored, so WHICH member it is matters: the larger
-    tree wins, and on a tie the first argument of :meth:`union` does."""
+    :meth:`find` names a group by one of its members: the larger tree wins, and on a
+    tie the first argument of :meth:`union` does."""
 
     def __init__(self) -> None:
         self._parent: dict[Any, Any] = {}
@@ -129,15 +194,31 @@ class DisjointSets:
             rank[a] += 1
 
 
-def board_rules(pcb_path: str) -> dict[str, float]:
-    """The board's own minimums in mm (``min_via_diameter``, ...) from the
-    ``.kicad_pro`` beside it; empty without a project or with one that does not
-    parse."""
+def _board_settings(pcb_path: str, key: str) -> dict[str, Any]:
+    """One table of the design settings in the ``.kicad_pro`` beside the board; empty
+    without a project or with one that does not parse."""
     try:
-        with open(os.path.splitext(pcb_path)[0] + ".kicad_pro", encoding="utf-8") as f:
-            rules = json.load(f)["board"]["design_settings"]["rules"]
-        items = list(rules.items())
-    except (OSError, ValueError, LookupError, TypeError, AttributeError):
+        with open(os.path.splitext(pcb_path)[0] + ".kicad_pro", encoding="utf-8-sig") as f:
+            table = json.load(f)["board"]["design_settings"][key]
+    except (OSError, ValueError, LookupError, TypeError):
         return {}
+    return table if isinstance(table, dict) else {}
+
+
+def board_rules(pcb_path: str) -> dict[str, float]:
+    """The board's own minimums in mm (``min_via_diameter``, ...); empty when it
+    states none."""
+    items = _board_settings(pcb_path, "rules").items()
     return {key: float(value) for key, value in items
             if isinstance(value, (int, float))}
+
+
+def edge_clearance(pcb_path: str | None) -> float:
+    """What KiCad's DRC asks between copper and the board's edge (mm): the board's own
+    figure, else KiCad's. 0 when the project turns the check off."""
+    if not pcb_path:
+        return EDGE_CLEARANCE_MM
+    severity = _board_settings(pcb_path, "rule_severities").get("copper_edge_clearance")
+    if severity == "ignore":
+        return 0.0
+    return max(0.0, board_rules(pcb_path).get("min_copper_edge_clearance", EDGE_CLEARANCE_MM))

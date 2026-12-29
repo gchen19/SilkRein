@@ -16,6 +16,7 @@ from silkrein.core import drc_canon_shim as _drc_canon_shim
 from .. import intent_krt as _intent_krt
 from . import krt_bus as _krt_bus
 from . import krt_deps as _krt_deps
+from . import krt_hole_rule as _krt_hole_rule
 from . import krt_impedance as _krt_impedance
 from . import krt_net_args as _net_args
 from . import krt_pth_layers
@@ -430,6 +431,10 @@ class KiCadRoutingToolsBackend:
         its EXISTING copper pours — the same pass as :meth:`stitch_planes`,
         run inline with route.py's resolved geometry).
 
+        ``hole_clearance_rule`` (False, #1018): while
+        KRT runs, the rules file beside its copy holds the board's ``min_hole_clearance``
+        as a rule, the form KRT holds (:mod:`.krt_hole_rule`). ``stats`` say if it did.
+
         Returns the routed board in ``pcb_out`` with routed/failed-net stats;
         routing-only (no DRC).
 
@@ -546,8 +551,8 @@ class KiCadRoutingToolsBackend:
         # caller opts in — KRT's FORBIDDEN layer cost (-1).
         plane_info, plane_flags, plane_why = self._plane_layer_flags(pcb_in, options)
         cmd += plane_flags
-        # SR-1455: KiCad's copper-to-hole rule, which KRT does not model between a via
-        # drill and a track — a per-net clearance at (hole_clearance − ring floor + grid).
+        # SR-1455: KiCad's copper-to-hole rule by a per-net clearance at (hole_clearance −
+        # ring floor + grid). Opt-in, as is the rule below (#1018).
         guard: dict | None = None
         if (options.get("hole_clearance_guard", False)
                 and self._script_speaks("route.py", "--net-clearances")):
@@ -585,8 +590,14 @@ class KiCadRoutingToolsBackend:
             stop_kw["stop_on_main_pass"] = True
         if options.get("extend_budget"):     # SR-2731: more time for a quick main pass
             stop_kw["extend_budget"] = dict(options["extend_budget"])
-        run = self._run_krt_streamed(cmd, timeout_s, pcb_out, rules_from=pcb_in,
-                                     env_extra=krt_env, **stop_kw)
+        # #1018: the board's hole clearance as a rule, which KRT holds between a via and a
+        # track. The guard above does it by a wider clearance; the two together add nothing.
+        rule_on = options.get("hole_clearance_rule",
+                              _krt_hole_rule.ON_BY_DEFAULT and guard is None)
+        reads = _krt_hole_rule.reads_hole_rules(self.script("route.py"))
+        with _krt_hole_rule.held(pcb_out, pcb_in, enabled=rule_on, reads_rules=reads) as hole_rule:
+            run = self._run_krt_streamed(cmd, timeout_s, pcb_out, rules_from=pcb_in,
+                                         env_extra=krt_env, **stop_kw)
         guide_stats = self._erase_guide(pcb_out, options)     # #632: whatever came of the run
         if run.timed_out and not run.restored_checkpoint:
             if guard_rules:
@@ -658,6 +669,7 @@ class KiCadRoutingToolsBackend:
                                                                  stop_mode)})
         if cut:
             stats["krt_progress"] = run.progress
+        stats["hole_clearance_rule"] = hole_rule
         if guard is not None:
             stats["hole_clearance_guard"] = {k: v for k, v in guard.items()
                                              if k != "clearance_file"}
@@ -918,6 +930,22 @@ class KiCadRoutingToolsBackend:
             stats=stats,
             reason=None if ok else ((proc.stderr or stdout)[-300:] or "KRT diff-pair route failed"))
 
+    @staticmethod
+    def _rip_blocker_refusal(options: dict) -> str | None:
+        """Why ``options["rip_blocker_nets"]`` cannot be served, or ``None`` (#1042).
+
+        Not a version question, so ``_script_speaks`` is not asked. KRT's
+        ``--rip-blocker-nets`` never took names: up to 0.18 ``route_planes.py`` had it as
+        an on/off switch, and a name after it was read as the OUTPUT FILE; later versions
+        dropped it (their pour connects no pads, so nothing blocks it). The sniffer would
+        also answer True on 0.25.2, from the sibling ``repair_planes.py``."""
+        nets = options.get("rip_blocker_nets")
+        if not nets:
+            return None
+        return (f"rip_blocker_nets={list(nets)} cannot be served: KRT's route_planes.py "
+                "takes no names of nets to rip. Call again without rip_blocker_nets; "
+                "repair_planes then connects the pads the pour leaves open.")
+
     def route_planes(
         self,
         pcb_in: Path,
@@ -928,8 +956,9 @@ class KiCadRoutingToolsBackend:
         options: Optional[dict] = None,
         timeout_s: float = 600.0,
     ) -> AutorouterResult:
-        """Create copper pour zones for ``nets`` on ``plane_layers`` and stitch
-        their pads to them, via KRT's ``route_planes.py`` (SR-411 lane 2).
+        """Create copper pour zones for ``nets`` on ``plane_layers``, via KRT's
+        ``route_planes.py`` (SR-411 lane 2). The pinned KRT lays no tap to an SMD pad
+        on another layer here; :meth:`repair_planes` does.
 
         ``nets`` and ``plane_layers`` pair positionally, one net (or
         ``|``-joined group, e.g. ``"VA19|VA11"`` — multi-net Voronoi planes)
@@ -944,14 +973,14 @@ class KiCadRoutingToolsBackend:
           board-edge inset — omitted ⇒ the board's own
           ``min_copper_edge_clearance``, else KRT's 0.5);
         * ``skip_existing_zones`` (False) — keep an existing same-net zone and
-          only place stitching vias (prefer :meth:`stitch_planes` for a pure
-          post-route finish);
-        * ``rip_blocker_nets`` (net patterns whose routed copper may be ripped
-          to make room) + ``max_rip_nets`` (KRT default 3) +
-          ``reroute_ripped_nets`` (False — re-route what was ripped);
+          only place vias under thermal pads (prefer :meth:`stitch_planes` for
+          a pure post-route finish);
+        * ``rip_blocker_nets`` — refused (:meth:`_rip_blocker_refusal`);
+          ``max_rip_nets`` / ``reroute_ripped_nets`` only qualify it and do
+          nothing alone;
         * ``power_nets`` (glob patterns) + ``power_net_widths`` (mm, one per
-          pattern) — wide routing for the via→pad taps, same pairing contract
-          as :meth:`route_pcb`;
+          pattern) — same pairing contract as :meth:`route_pcb`; the pinned
+          KRT accepts them and lays no track to widen;
         * ``add_gnd_vias`` (False) — drop a GND return via next to each signal
           via lacking one, with ``gnd_via_net`` ("GND") + ``gnd_via_distance``
           (mm, 2.0);
@@ -985,12 +1014,12 @@ class KiCadRoutingToolsBackend:
                        "(or 'A|B' group) per plane layer")
         power_nets = list(options.get("power_nets") or [])
         power_widths = list(options.get("power_net_widths") or [])
-        if bool(power_nets) != bool(power_widths) \
-                or len(power_nets) != len(power_widths):
-            return AutorouterResult(
-                ok=False, backend=self.name,
-                reason=f"power_nets ({len(power_nets)}) and power_net_widths "
-                       f"({len(power_widths)}) must pair one-to-one")
+        why = self._rip_blocker_refusal(options)
+        if len(power_nets) != len(power_widths):
+            why = (f"power_nets ({len(power_nets)}) and power_net_widths "
+                   f"({len(power_widths)}) must pair one-to-one")
+        if why is not None:
+            return AutorouterResult(ok=False, backend=self.name, reason=why)
         pcb_out.parent.mkdir(parents=True, exist_ok=True)
         # Same contract as route_pcb: work on a copy at pcb_out in place
         # (--overwrite); pcb_in is never touched.
@@ -1021,12 +1050,6 @@ class KiCadRoutingToolsBackend:
                 cmd += [flag, str(options[key])]
         if options.get("skip_existing_zones"):
             cmd += ["--skip-existing-zones"]
-        if options.get("rip_blocker_nets"):
-            cmd += ["--rip-blocker-nets", *options["rip_blocker_nets"]]
-            if options.get("max_rip_nets") is not None:
-                cmd += ["--max-rip-nets", str(options["max_rip_nets"])]
-            if options.get("reroute_ripped_nets"):
-                cmd += ["--reroute-ripped-nets"]
         if power_nets:
             cmd += ["--power-nets", *_net_args.patterns(power_nets),
                     "--power-nets-widths", *(str(w) for w in power_widths)]
@@ -1327,6 +1350,8 @@ class KiCadRoutingToolsBackend:
             "pads_needing_vias": (summary or {}).get("pads_needing_vias"),
             "escaped_pads": (summary or {}).get("escaped_pads"),
             "escape_vias": (summary or {}).get("escape_vias"),
+            "pads_off_pour": (summary or {}).get("pads_off_pour"),
+            "fill_not_known": (summary or {}).get("fill_not_known"),
             "summary": summary,
             "probe_geometry": {"clearance": clearance,
                                "track_width": track_width},
@@ -1363,8 +1388,9 @@ class KiCadRoutingToolsBackend:
         ``net`` — restrict to a single net name (None ⇒ every net).
         ``dry_run`` — report only; nothing is written, and ``pcb_out`` is left
         absent. Stats carry ``segments_total``, ``removable_stubs``,
-        ``nets_pruned``, ``nets_rejected`` and ``removed`` (segments actually
-        written; None on a dry run).
+        ``nets_pruned``, ``nets_rejected``, ``locked_kept`` (dead ends left because
+        they are locked, #1057) and ``removed`` (segments actually taken out; None on
+        a dry run).
 
         Unlike the other KRT entry points this script emits **no**
         ``JSON_SUMMARY`` line — only human-readable counts — so the numbers here
@@ -1404,6 +1430,7 @@ class KiCadRoutingToolsBackend:
             "nets_pruned": _prune_int(stdout, r"across (\d+) net\(s\)"),
             "nets_rejected": _prune_int(
                 stdout, r"nets rejected by gate:\s*(\d+)") or 0,
+            "locked_kept": _prune_int(stdout, r"kept, locked:\s*(\d+)"),
             "removed": None if dry_run else _prune_int(
                 stdout, r"Removed (\d+) segment"),
             "dry_run": bool(dry_run),
