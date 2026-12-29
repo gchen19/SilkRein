@@ -7722,6 +7722,23 @@ the body off centre. What that leaves:
 - **A connector with no `edge` in a column that fits the board keeps its authored rotation**
   (SR-1899), whatever its mouth faces. Set `edge` to have it turned.
 
+## Several connectors on one edge (#1079)
+
+`"edge": "left"` names the edge and not the place along it. Parts pinned to one edge stand
+side by side in the order of the spec, about its middle, clear of parts placed by hand, mounting
+holes and cutouts (`pcb/edge_seats.py`). What that leaves:
+
+- **A part moves only when it is on another pinned part.** One that is only on a mounting hole or
+  a cutout in the middle of its edge stays there, and `placement.footprint_keepouts` names it as
+  `unresolved`. Use `pcb_at_mm`.
+- **No part is turned on end or sent to another edge to make room.** On an edge
+  without room a Python warning names the parts left over. The build is `ok: false` when one is
+  on another part; one that is only in a board keep-out area makes `placement.legal` false.
+- **A place along the edge cannot be given in the spec.** `edge_pos` is read only from the
+  `.constraints.json` file. Else use `pcb_at_mm`.
+- **Two parts put on each other with `pcb_at_mm` stay there** (SR-1968): `placement.legal` is false
+  and a warning names them, but the build is still `ok`.
+
 ## Board outlines: arcs, rounded corners, cutouts, screw heads (#705)
 
 - **`mounting_holes[].keepout_diameter_mm` is a circle on every copper layer and both sides.**
