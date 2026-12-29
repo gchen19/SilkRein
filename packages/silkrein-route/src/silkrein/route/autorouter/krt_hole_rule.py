@@ -32,7 +32,8 @@ ON_BY_DEFAULT = False
 RULE_NAME = "silkrein_board_hole_clearance"
 _HEADER = "(version 1)\n"
 #: The ``(version N)`` a rules file starts with, blank and comment lines before it allowed.
-_VERSION = re.compile(r"\A(?:[ \t]*(?:#[^\n]*)?\r?\n)*[ \t]*\(\s*version\s+[^\s()]+\s*\)")
+#: A line end is matched one way only (a comment takes its own ``\r``), so no backtracking.
+_VERSION = re.compile(r"\A(?:[ \t\r]*(?:#[^\n]*)?\n)*[ \t]*\(\s*version\s+[^\s()]+\s*\)")
 
 
 def with_rule(text: str, min_mm: float) -> str | None:
