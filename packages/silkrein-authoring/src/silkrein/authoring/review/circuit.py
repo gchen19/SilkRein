@@ -11,7 +11,8 @@ So the drawing is read first and compared with ``kicad-cli``'s netlist:
 * the same nets and no part missing: the drawing's spec is used as it is;
 * otherwise parts and nets are KiCad's, and the drawing's intent fields are put
   back on the parts and nets they belong to;
-* no netlist (kicad-cli absent or failing): the drawing's spec, marked unchecked.
+* no netlist (kicad-cli absent or failing, or it lists no parts): the drawing's
+  spec, marked unchecked.
 
 ``spec["_meta"]`` says which: ``nets_from``, ``netlist_checked``, ``netlist_note``.
 """
@@ -26,6 +27,7 @@ from silkrein.schematic.authoring.sch_extractor import extract_multi_sheet_spec
 from silkrein.schematic.authoring.sch_to_spec import (
     netlist_check,
     pin_number_warnings,
+    sheet_files,
     spec_from_netlist,
 )
 
@@ -61,26 +63,30 @@ def _carry_part_intent(drawing: dict[str, Any], spec: dict[str, Any]) -> None:
                 part[key] = values[0]
 
 
-def _carry_net_intent(drawing: dict[str, Any], spec: dict[str, Any]) -> list[str]:
-    """Copy :data:`NET_INTENT` onto KiCad's nets; return the drawn nets whose
-    claims found no net.
+def _home_net(net: dict[str, Any], nets: list[dict[str, Any]],
+              by_pins: dict[frozenset, dict[str, Any]]) -> dict[str, Any] | None:
+    """The one of KiCad's ``nets`` the drawn ``net`` is, or ``None``.
 
-    The same net is the one with the same pins, else the only one of that name on
-    any sheet (``SDA`` for ``mcu/SDA``). A name two of KiCad's nets have is no
-    match: which of them the claim is about is not known.
+    The one with the same pins, else the only one of that name on any sheet
+    (``SDA`` for ``mcu/SDA``). A name two of KiCad's nets have is no match: which of
+    them a claim is about is not known. Nor is a namesake that shares no pin: KiCad
+    named the drawn net after another of its labels, and that one is a different net.
     """
-    by_pins = {_pins(n): n for n in spec["nets"]}
-    by_name = {n["name"]: n for n in spec["nets"]}
-    by_tail: dict[str, list[dict[str, Any]]] = {}
-    for n in spec["nets"]:
-        by_tail.setdefault(n["name"].rsplit("/", 1)[-1], []).append(n)
+    pins = _pins(net)
+    if pins in by_pins:
+        return by_pins[pins]
+    name = net["name"].replace("{slash}", "/")      # the file's spelling of a "/" in a label
+    named = [n for n in nets if n["name"] == name or n["name"].endswith(f"/{name}")]
+    return named[0] if len(named) == 1 and pins & _pins(named[0]) else None
 
+
+def _carry_net_intent(drawing: dict[str, Any], spec: dict[str, Any]) -> list[str]:
+    """Copy :data:`NET_INTENT` onto KiCad's nets (:func:`_home_net`); return the
+    drawn nets whose claims found no net."""
+    by_pins = {_pins(n): n for n in spec["nets"]}
     lost = []
     for net in drawing["nets"]:
-        tail = by_tail.get(net["name"], [])
-        # a name with a "/" of its own has no entry in ``by_tail``
-        named = by_name.get(net["name"]) if not tail else tail[0] if len(tail) == 1 else None
-        home = by_pins.get(_pins(net)) or named
+        home = _home_net(net, spec["nets"], by_pins)
         if home is None:
             if any(net.get(k) for k in NET_CLAIMS):
                 lost.append(net["name"])
@@ -110,7 +116,17 @@ def read_circuit(sch_path: Path | str) -> dict[str, Any]:
 
     check = netlist_check(drawing, nl)
     nets, parts = check["nets"], check["parts"]
+    if parts["spec"] and not parts["kicad"]:
+        return _stamp(drawing, nets_from="drawing", checked=False, notes=[
+            ("the nets were read from the drawing and NOT compared with KiCad's netlist "
+            f"(it lists no parts; the drawing has {parts['spec']})")])
+
     notes = pin_number_warnings(nets["ambiguous"])
+    # kicad-cli exports the rest of the project without a word about these.
+    gone = {f for f in sheet_files(path).values() if not (path.parent / f).is_file()}
+    if gone:
+        notes.append(f"{len(gone)} sheet file(s) are not on disk, so their parts and nets "
+                     f"were NOT reviewed: {_names(gone)}")
     # Not ``check["exact"]``: the drawing lists a multi-unit part once per unit,
     # which fails the parts test on a sheet whose circuit was read right.
     if nets["identical"] == nets["kicad"] == nets["spec"] and not parts["missing_in_spec"]:
@@ -121,7 +137,8 @@ def read_circuit(sch_path: Path | str) -> dict[str, Any]:
     lost = _carry_net_intent(drawing, spec)
     notes.insert(0, (
         f"parts and nets are KiCad's netlist: the drawing read gave {nets['identical']} of its "
-        f"{nets['kicad']} nets and missed {parts['missing_in_spec']} part(s)"
+        f"{nets['kicad']} nets, {nets['spec'] - nets['identical']} net(s) KiCad does not have, "
+        f"and missed {parts['missing_in_spec']} part(s)"
         + (", whose purpose and other intent fields were not read"
            if parts["missing_in_spec"] else "")))
     if lost:

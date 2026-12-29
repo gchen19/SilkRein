@@ -77,6 +77,17 @@ def test_an_emitted_sheet_keeps_the_drawing_read(tmp_path):
     assert spec["_meta"]["netlist_checked"] is True and spec["_meta"]["netlist_note"] is None
 
 
+@needs_cli
+def test_a_sheet_file_that_is_not_there_is_named(tmp_path):
+    """kicad-cli exports what is left without an error, and the drawing read agrees with it."""
+    root = _project(tmp_path / "root")
+    (root.parent / "chan.kicad_sch").unlink()
+    meta = read_circuit(root)["_meta"]
+    assert meta["nets_from"] == "drawing" and meta["netlist_checked"]
+    assert meta["netlist_note"] == ("1 sheet file(s) are not on disk, so their parts and nets "
+                                    "were NOT reviewed: chan.kicad_sch")
+
+
 # --- hand-written netlists ---------------------------------------------------------
 
 def _drawn(monkeypatch, parts, nets, kicad):
@@ -93,6 +104,7 @@ def _drawn(monkeypatch, parts, nets, kicad):
         "parts": [{"ref": r} for r in refs],
         "nets": [{"name": n.removeprefix("/"), "nodes": [list(p) for p in pins]}
                  for n, pins in kicad.items()]})
+    monkeypatch.setattr(mod, "sheet_files", lambda _p: {})
     return read_circuit("any.kicad_sch")
 
 
@@ -125,6 +137,28 @@ def test_intent_follows_the_part_and_the_net(monkeypatch):
     assert "consumers" not in nets["a/IN"] and "consumers" not in nets["b/IN"]
     assert "1 drawn net(s) match no net of KiCad's and were NOT reviewed: IN" in (
         spec["_meta"]["netlist_note"])
+
+
+def test_a_claim_needs_a_shared_pin_and_a_slash_in_a_label_is_read(monkeypatch):
+    spec = _drawn(
+        monkeypatch, [{"ref": "R1"}, {"ref": "R2"}, {"ref": "R3"}],
+        [{"name": "EN", "nodes": [["R1", "1"]], "consumers": ["R1/1"]},
+         {"name": "SPI{slash}CLK", "nodes": [["R3", "1"]], "driver": "R3/1"}],
+        # the drawn EN also carries the label PWR_EN; /b/EN is another net
+        {"/PWR_EN": [("R1", "1"), ("R2", "1")], "/b/EN": [("R2", "2"), ("R3", "2")],
+         "/a/SPI/CLK": [("R3", "1"), ("R1", "2")]})
+    nets = {n["name"]: n for n in spec["nets"]}
+    assert "consumers" not in nets["b/EN"] and "consumers" not in nets["PWR_EN"]
+    assert nets["a/SPI/CLK"]["driver"] == "R3/1"
+    assert spec["_meta"]["netlist_note"].endswith("were NOT reviewed: EN")
+
+
+def test_an_empty_netlist_does_not_empty_the_review(monkeypatch):
+    parts = [{"ref": "R1"}, {"ref": "R2"}]
+    spec = _drawn(monkeypatch, parts, [{"name": "A", "nodes": [["R1", "1"], ["R2", "1"]]}], {})
+    assert spec["parts"] is parts
+    assert spec["_meta"]["nets_from"] == "drawing" and spec["_meta"]["netlist_checked"] is False
+    assert "it lists no parts" in spec["_meta"]["netlist_note"]
 
 
 def test_no_netlist_reviews_the_drawing_and_says_it_is_unchecked(tmp_path, monkeypatch):
