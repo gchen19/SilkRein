@@ -463,32 +463,34 @@ def route_planes(
     verify: bool = True,
     timeout_s: float = 600.0,
 ) -> dict:
-    """Create copper pour planes for nets and stitch their pads to them, with a DRC delta.
+    """Create copper pour planes for nets, with a DRC delta.
 
-    ``nets`` and ``plane_layers`` pair positionally — one net per layer:
+    SMD pads on other layers stay OPEN, and ``ok: true`` does not say so (read
+    ``drc_after["unconnected_items"]``): run ``repair_planes`` on the result to
+    connect them. The pour joins through-hole pads and pads on its own layer;
+    an exposed / thermal pad gets a via array.
+
+    ``nets`` and ``plane_layers`` pair positionally, one net per layer:
     ``nets=["GND"], plane_layers=["In1.Cu"]`` pours GND on In1. A ``|``-joined
     entry (``nets=["VA19|VA11"]``) shares one layer between several nets as
-    Voronoi-partitioned planes. For each plane the tool creates the zone,
-    classifies its pads, places stitching vias obstacle-aware across all
-    copper layers, and A*-routes via→pad taps.
+    Voronoi-partitioned planes.
 
     ``clearance_mm``/``track_width_mm`` default to the board's own netclass
-    rules (an explicit clearance additionally acts as a ceiling over every
-    netclass). ``board_edge_clearance_mm`` is the zone's board-edge inset
-    (default: the board's ``min_copper_edge_clearance``). ``rip_blocker_nets``
-    (patterns) lets the tool rip up to ``max_rip_nets`` already-routed
-    blocking nets; ``reroute_ripped_nets`` re-routes what was ripped.
-    ``power_nets`` + ``power_net_widths`` (one width per pattern, mm) route
-    the taps wide. ``add_gnd_vias`` drops a GND return via (``gnd_via_net``,
-    default GND) next to each signal via lacking one within
-    ``gnd_via_distance_mm`` (2.0). ``skip_existing_zones`` keeps an existing
-    same-net zone and only places vias — for a pure post-route finish prefer
-    ``stitch_planes``; to repair a broken pour use ``repair_planes``.
+    rules (an explicit clearance also caps every netclass).
+    ``board_edge_clearance_mm`` is the zone's board-edge inset (default: the
+    board's ``min_copper_edge_clearance``). ``add_gnd_vias`` drops a GND return
+    via (``gnd_via_net``, default GND) next to each signal via lacking one
+    within ``gnd_via_distance_mm`` (2.0). ``skip_existing_zones`` keeps an
+    existing same-net zone instead of replacing it.
 
-    The input board is never modified — output lands at ``out_pcb`` (default
+    Leave these out: ``rip_blocker_nets`` is refused with a ``reason`` (KRT
+    takes no names of nets to rip); ``max_rip_nets``, ``reroute_ripped_nets``,
+    ``power_nets`` and ``power_net_widths`` change nothing, as the pour rips
+    nothing and lays no tracks.
+
+    The input board is never modified: output lands at ``out_pcb`` (default
     sibling ``<stem>.planes.kicad_pcb``) with both rule sidecars, and
-    ``drc_delta`` carries the before/after verification (zones are refilled
-    first; kicad-cli DRC is zone-blind on unfilled pours).
+    ``drc_delta`` is measured with the zones refilled.
     """
     return _route_planes(
         pcb_path, nets=nets, plane_layers=plane_layers, out_pcb=out_pcb,
