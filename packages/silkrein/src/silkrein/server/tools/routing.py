@@ -598,15 +598,17 @@ def route_planes(
     verify: bool = True,
     timeout_s: float = 600.0,
 ) -> dict:
-    """CREATE copper pour planes for nets and stitch their pads to them, with
-    a DRC delta (KRT ``route_planes.py``, SR-411 lane 2).
+    """CREATE copper pour planes for nets, with a DRC delta (KRT
+    ``route_planes.py``, SR-411 lane 2). It does NOT connect SMD pads on other
+    layers to the plane: run ``repair_planes`` on the result for that.
 
     ``nets`` and ``plane_layers`` pair positionally — one net per layer:
     ``nets=["GND"], plane_layers=["In1.Cu"]`` pours GND on In1. A ``|``-joined
     entry (``nets=["VA19|VA11"]``) shares one layer between several nets as
-    Voronoi-partitioned planes. For each plane the tool creates the zone,
-    classifies its pads, places stitching vias obstacle-aware across all
-    copper layers, and A*-routes via→pad taps.
+    Voronoi-partitioned planes. The pour itself joins through-hole pads and
+    pads on its own layer, and an exposed / thermal pad gets a via array. Every
+    other pad of the net stays open, and ``ok: true`` does not say otherwise:
+    read ``drc_after["unconnected_items"]``.
 
     ``clearance_mm``/``track_width_mm`` default to the board's own netclass
     rules (an explicit clearance additionally acts as a ceiling over every
@@ -614,13 +616,12 @@ def route_planes(
     (default: the board's ``min_copper_edge_clearance``). The tool rips
     no routed nets: ``rip_blocker_nets`` is refused with ``ok: false`` and a
     ``reason``, because KRT takes no names of nets to rip, and
-    ``max_rip_nets`` / ``reroute_ripped_nets`` do nothing. Leave all three
-    out; ``repair_planes`` connects pads the pour did not reach.
-    ``power_nets`` + ``power_net_widths`` (one width per pattern, mm) route
-    the taps wide. ``add_gnd_vias`` drops a GND return via (``gnd_via_net``,
+    ``max_rip_nets`` / ``reroute_ripped_nets`` do nothing. ``power_nets`` +
+    ``power_net_widths`` (one width per pattern) do nothing either: the pour
+    lays no tracks. Leave all five out. ``add_gnd_vias`` drops a GND return via (``gnd_via_net``,
     default GND) next to each signal via lacking one within
     ``gnd_via_distance_mm`` (2.0). ``skip_existing_zones`` keeps an existing
-    same-net zone and only places vias — for a pure post-route finish prefer
+    same-net zone instead of replacing it — for a pure post-route finish prefer
     ``stitch_planes``; to repair a broken pour use ``repair_planes``.
 
     The input board is never modified — output lands at ``out_pcb`` (default

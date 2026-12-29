@@ -706,3 +706,17 @@ def test_route_planes_live_takes_every_option_we_send(tmp_path):
         gnd_via_distance_mm=1.5, add_teardrops=True, verify=False, timeout_s=300.0)
     assert out["ok"], out.get("reason")
     assert "(zone" in Path(out["pcb_out"]).read_text()
+
+
+def test_route_planes_live_leaves_smd_pads_to_repair_planes(tmp_path):
+    """What the docstrings say of the pinned KRT: the pour lays no tap to a pad on
+    another layer, and ``repair_planes`` does (#1042)."""
+    require_krt()
+    poured = pl.route_planes(_two_resistor_board(tmp_path), nets=["GND"],
+                             plane_layers=["B.Cu"], verify=False, timeout_s=300.0)
+    assert poured["ok"], poured.get("reason")
+    text = Path(poured["pcb_out"]).read_text()
+    assert "(via" not in text and "(segment" not in text
+    fixed = pl.repair_planes(poured["pcb_out"], verify=False, timeout_s=300.0)
+    assert fixed["ok"], fixed.get("reason")
+    assert "(via" in Path(fixed["pcb_out"]).read_text()

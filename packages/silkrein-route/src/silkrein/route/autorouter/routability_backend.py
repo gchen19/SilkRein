@@ -931,7 +931,7 @@ class KiCadRoutingToolsBackend:
             return None
         return (f"rip_blocker_nets={list(nets)} cannot be served: KRT's route_planes.py "
                 "takes no names of nets to rip. Call again without rip_blocker_nets; "
-                "repair_planes then connects pads the pour did not reach.")
+                "repair_planes then connects the pads the pour leaves open.")
 
     def route_planes(
         self,
@@ -943,8 +943,9 @@ class KiCadRoutingToolsBackend:
         options: Optional[dict] = None,
         timeout_s: float = 600.0,
     ) -> AutorouterResult:
-        """Create copper pour zones for ``nets`` on ``plane_layers`` and stitch
-        their pads to them, via KRT's ``route_planes.py`` (SR-411 lane 2).
+        """Create copper pour zones for ``nets`` on ``plane_layers``, via KRT's
+        ``route_planes.py`` (SR-411 lane 2). The pinned KRT lays no tap to an SMD pad
+        on another layer here; :meth:`repair_planes` does.
 
         ``nets`` and ``plane_layers`` pair positionally, one net (or
         ``|``-joined group, e.g. ``"VA19|VA11"`` — multi-net Voronoi planes)
@@ -959,14 +960,14 @@ class KiCadRoutingToolsBackend:
           board-edge inset — omitted ⇒ the board's own
           ``min_copper_edge_clearance``, else KRT's 0.5);
         * ``skip_existing_zones`` (False) — keep an existing same-net zone and
-          only place stitching vias (prefer :meth:`stitch_planes` for a pure
-          post-route finish);
+          only place vias under thermal pads (prefer :meth:`stitch_planes` for
+          a pure post-route finish);
         * ``rip_blocker_nets`` — refused (:meth:`_rip_blocker_refusal`);
           ``max_rip_nets`` / ``reroute_ripped_nets`` only qualify it and do
           nothing alone;
         * ``power_nets`` (glob patterns) + ``power_net_widths`` (mm, one per
-          pattern) — wide routing for the via→pad taps, same pairing contract
-          as :meth:`route_pcb`;
+          pattern) — same pairing contract as :meth:`route_pcb`; the pinned
+          KRT accepts them and lays no track to widen;
         * ``add_gnd_vias`` (False) — drop a GND return via next to each signal
           via lacking one, with ``gnd_via_net`` ("GND") + ``gnd_via_distance``
           (mm, 2.0);
