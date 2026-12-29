@@ -181,9 +181,8 @@ def design_review(project_path: str, fab_profile: str | None = None,
                   inputs: dict | None = None, waivers: dict | None = None,
                   rail_voltages: dict | None = None) -> dict:
     """Review a KiCad board before fabrication: CALL THIS FIRST. One call runs
-    every check the project's files allow, writes nothing in the project folder
-    but its design records, and says for each check it could not run which
-    call and input unlock it.
+    every check the project's files allow, writes only design records, and
+    says for each it could not run which call and input unlock it.
 
     ``project_path``: the project folder, or its .kicad_pro / .kicad_sch /
     .kicad_pcb. Nothing else is needed.
