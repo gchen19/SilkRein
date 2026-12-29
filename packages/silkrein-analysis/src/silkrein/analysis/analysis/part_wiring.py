@@ -356,9 +356,9 @@ def _check_current(c: _Circuit, loop: _Loop, report: _Report) -> None:
     if across is None:
         if loop.ohms * LED_MIN_A > _ANY_SUPPLY_V:
             _too_little(loop, _ANY_SUPPLY_V, report)
-        elif c.highest is None or (c.highest - loop.low) / loop.ohms > LED_MAX_A:
+        else:       # whatever the board's own rails would give: a connector may bring more
             report.ask(ref, f"it has {', '.join(loop.resistors)} in series, but "
-                       " the voltage that drives it is not known, so neither is its current")
+                       "the voltage that drives it is not known, so neither is its current")
         return
     most, least = ((across - v) / loop.ohms for v in (loop.low, loop.high))
     if most <= 0:

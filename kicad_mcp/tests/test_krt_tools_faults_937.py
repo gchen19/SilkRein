@@ -537,3 +537,16 @@ def test_a_locked_dead_end_is_kept_and_counted(tmp_path):
     assert out.read_text().count("(segment") == 5
     assert "(locked yes)" in out.read_text()
     assert (got.stats["removed"], got.stats["locked_kept"]) == (1, 1)
+
+
+def test_a_project_that_starts_with_a_byte_order_mark_keeps_its_rules(tmp_path):
+    """KiCad reads such a project; json.load on plain utf-8 does not, and the board's own
+    edge clearance and minimums were silently KiCad's defaults."""
+    import json
+
+    from silkrein.route.autorouter.krt_tools import copper_geometry
+
+    pcb = tmp_path / "b.kicad_pcb"
+    project = {"board": {"design_settings": {"rules": {"min_copper_edge_clearance": 0.8}}}}
+    pcb.with_suffix(".kicad_pro").write_bytes(b"\xef\xbb\xbf" + json.dumps(project).encode())
+    assert copper_geometry._board_settings(str(pcb), "rules") == {"min_copper_edge_clearance": 0.8}

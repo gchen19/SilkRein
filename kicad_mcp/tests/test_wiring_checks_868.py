@@ -233,6 +233,12 @@ def test_an_led_with_its_resistor_is_clean(nets, values):
     (GOOD_LED, {"R1": "TBD"}, "cannot be read"),
     (GOOD_LED, {"R1": "10", "D1": "LED"}, "forward voltage"),
     ({"A": [PA4, LED], "GND": [LED_K]}, {"D1": "RED 5V"}, "inside the LED"),
+    # a resistor, but a connector drives it: the board's own rails say nothing about J2
+    ({"IN": ["J2.1 Pin_1 passive", R_IN], "A": [R_OUT, LED], "GND": [LED_K],
+      "+3V3": ["U1.1 VDD power_in"]}, {"R1": "330"}, "voltage that drives it is not known"),
+    # nothing on the resistor's far net at all
+    ({"IN": [R_IN], "A": [R_OUT, LED], "GND": [LED_K]}, {"R1": "330"},
+     "voltage that drives it is not known"),
 ])
 def test_an_led_nobody_can_judge_is_said_and_not_accused(nets, values, needs):
     rep = _led(nets, **values)

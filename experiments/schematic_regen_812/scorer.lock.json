@@ -11,7 +11,8 @@
   "seeds.py": "6719ad40d62f822a3c217c27124bc8cb5d7f2c199928ebd2fd6f0ee42b56c8bc",
   "validate.py": "5e06adda981875bea09ace451e5c9ff81df04df0530bcc5659d1fce244b6612d",
   "kicad_facts.py": "1ec66fccccbd62bb370f33a60602ede89fc1de724c86f244bcb899c601a7bfc3",
-  "manifest.json": "5fb1525a45bdf045441ef4d860dcd694a13b6612e2f24b44a292a3fe9f2231e7"
+  "manifest.json": "5fb1525a45bdf045441ef4d860dcd694a13b6612e2f24b44a292a3fe9f2231e7",
+  "changed_since": "validate.py and kicad_facts.py were edited after this proof run (#1059: how kicad-cli is found, and one f-string); the hashes above are those of the files the proof ran with"
  },
  "earlier": [
   {

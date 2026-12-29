@@ -198,7 +198,7 @@ def _board_settings(pcb_path: str, key: str) -> dict[str, Any]:
     """One table of the design settings in the ``.kicad_pro`` beside the board; empty
     without a project or with one that does not parse."""
     try:
-        with open(os.path.splitext(pcb_path)[0] + ".kicad_pro", encoding="utf-8") as f:
+        with open(os.path.splitext(pcb_path)[0] + ".kicad_pro", encoding="utf-8-sig") as f:
             table = json.load(f)["board"]["design_settings"][key]
     except (OSError, ValueError, LookupError, TypeError):
         return {}
