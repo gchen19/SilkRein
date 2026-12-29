@@ -1005,8 +1005,7 @@ def autoroute(
     / ``walled_score`` (``{unconnected, drc_errors, total, by_type}``, default
     mode), ``nudge`` (``{tried, adopted, reason, moved, skipped}``),
     ``band_mm``, ``router_clearance_mm``, ``spared_pads``, ``n_areas``,
-    ``outline_mm``; a non-rectangular outline is reported and left alone
-    (neither wall nor nudge).
+    ``outline_mm``. Any outline shape gets both (#491).
 
     **A short the router wrote (SR-2071).** Freerouting 2.2.4 can lay two nets
     across each other in its own ``.ses`` (seen behind a 0.5 mm edge band). On
@@ -1365,6 +1364,7 @@ def _try_edge_nudge(p: _AutoroutePass, rule_mm: float) -> dict:
         nudge_is_better,
         nudge_off_edge,
     )
+    from .edge_outline import outline_ring
     out = {"tried": False, "adopted": False, "reason": None, "moved": [], "skipped": []}
     named = edge_offender_uuids(p.result.get("drc_after"))
     board = getattr(p, "pcb_out_tmp", None)
@@ -1375,8 +1375,9 @@ def _try_edge_nudge(p: _AutoroutePass, rule_mm: float) -> dict:
         pts = boundary_points_mm(Path(p.dsn_path).read_text())
     except OSError:
         pts = []
-    if not _is_axis_aligned_rect(pts):
-        out["reason"] = "not tried — the outline is not an axis-aligned rectangle"
+    ring = None if _is_axis_aligned_rect(pts) else outline_ring(pts)
+    if ring is None and not _is_axis_aligned_rect(pts):
+        out["reason"] = "not tried — no usable outline in the DSN"
         return out
     board = Path(board)
     saved = board.read_bytes()
@@ -1390,7 +1391,7 @@ def _try_edge_nudge(p: _AutoroutePass, rule_mm: float) -> dict:
     routed = saved.decode("utf-8")
     xs, ys = [q[0] for q in pts], [q[1] for q in pts]
     text, moved = nudge_off_edge(routed, named, (min(xs), min(ys), max(xs), max(ys)),
-                                 rule_mm, protected=input_copper_uuids(routed, given))
+                                 rule_mm, protected=input_copper_uuids(routed, given), ring=ring)
     out["moved"], out["skipped"] = moved["moved"], moved["skipped"]
     if not moved["moved"]:
         out["reason"] = "not tried — no routed track or via named by the errors could be moved"

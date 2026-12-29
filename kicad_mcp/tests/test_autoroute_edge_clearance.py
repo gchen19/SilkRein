@@ -70,10 +70,19 @@ def test_rect_outline_gives_four_bands_inside_it():
             assert 0.0 <= x <= 36.0 and 0.0 <= y <= 24.0, (a["name"], x, y)
 
 
-def test_polygon_outline_is_reported_not_guessed():
+def test_polygon_outline_gets_its_band_too():
+    """#491: this outline used to be reported and left alone; see
+    ``test_edge_outline_491.py`` for the geometry."""
     ek = edge_keepout_areas_from_dsn(_POLY_DSN, 0.5)
+    assert ek["applied"] and ek["areas"], ek["reason"]
+
+
+def test_an_outline_that_crosses_itself_is_reported_not_guessed():
+    dsn = _RECT_DSN.replace("36000 0  0 0  0 -24000  36000 -24000  36000 0",
+                            "0 0  36000 -24000  30000 0  0 -20000  0 0")
+    ek = edge_keepout_areas_from_dsn(dsn, 0.5)
     assert not ek["applied"] and not ek["areas"]
-    assert "not an axis-aligned rectangle" in ek["reason"]
+    assert "crosses itself" in ek["reason"]
 
 
 def test_zero_or_missing_clearance_is_a_noop():

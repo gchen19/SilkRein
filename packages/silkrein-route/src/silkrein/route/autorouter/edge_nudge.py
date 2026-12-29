@@ -17,8 +17,8 @@ routed. The caller grades the result with a fresh DRC and keeps it only when it
 is strictly better (:func:`nudge_is_better`); a nudge that runs a track into a
 neighbour, or off its pad, is thrown away.
 
-Rectangular outlines only (the same limit as the band), top-level
-``(segment …)`` / ``(via …)`` only (Freerouting lays no arcs), and never
+Any outline (:mod:`edge_outline` steps a point off a slanted edge or an arc, #491),
+top-level ``(segment …)`` / ``(via …)`` only (Freerouting lays no arcs), and never
 ``locked`` copper or copper that was on the input board — that is the user's.
 The input board's copper is found by geometry, not uuid
 (:func:`input_copper_uuids`): KiCad's SES import deletes every unlocked track
@@ -29,6 +29,8 @@ Pure functions over board text and DRC reports.
 from __future__ import annotations
 
 import re
+
+from .edge_outline import CHORD_ERROR_MM, clear_point
 
 #: Extra distance (mm) past the rule a nudged point is given: KiCad reports and
 #: compares at 0.1 µm, and a point clamped exactly onto the rule can read as
@@ -178,12 +180,23 @@ def _apply_moves(pcb_text: str, items: list[dict], moves: dict) -> tuple[str, in
     return "".join(out), n_items
 
 
+def _clear_spot(x: float, y: float, inset: float, box, ring) -> tuple[float, float] | None:
+    """The nearest spot ``inset`` clear of the outline; ``None`` when there is none."""
+    if ring is not None:
+        return clear_point(ring, x, y, inset + CHORD_ERROR_MM)
+    x0, y0, x1, y1 = box
+    if x1 - x0 <= 2 * inset or y1 - y0 <= 2 * inset:
+        return None
+    return min(max(x, x0 + inset), x1 - inset), min(max(y, y0 + inset), y1 - inset)
+
+
 def nudge_off_edge(pcb_text: str, uuids, outline_mm, rule_mm: float, *,
                    safety_mm: float = NUDGE_SAFETY_MM,
                    max_nudge_mm: float = MAX_NUDGE_MM,
-                   protected=()) -> tuple[str, dict]:
+                   protected=(), ring=None) -> tuple[str, dict]:
     """``(new_text, info)`` — ``pcb_text`` with the copper named by ``uuids``
-    moved ``rule_mm`` clear of the rectangle ``outline_mm = (x0, y0, x1, y1)``.
+    moved ``rule_mm`` clear of the rectangle ``outline_mm = (x0, y0, x1, y1)``, or
+    of ``ring`` (:func:`.edge_outline.outline_ring`) when the board is not one.
 
     For each named track or via, each of its points (track ends, via centre)
     is clamped into the outline inset by ``rule_mm + r + safety_mm``, where
@@ -198,7 +211,7 @@ def nudge_off_edge(pcb_text: str, uuids, outline_mm, rule_mm: float, *,
     name no top-level track or via: the outline, a pad, a zone).
     The text is returned unchanged when nothing moves.
     """
-    x0, y0, x1, y1 = (float(v) for v in outline_mm)
+    box = tuple(float(v) for v in outline_mm)
     wanted = set(uuids or [])
     items = _copper_items(pcb_text)
     held = set(protected or ())
@@ -231,11 +244,11 @@ def nudge_off_edge(pcb_text: str, uuids, outline_mm, rule_mm: float, *,
                 continue
             r = max(o["half"] for o in here)
             inset = float(rule_mm) + r + safety_mm
-            if x1 - x0 <= 2 * inset or y1 - y0 <= 2 * inset:
+            spot = _clear_spot(x, y, inset, box, ring)
+            if spot is None:
                 skipped.append({"uuid": it["uuid"], "why": "outline too small"})
                 continue
-            nx = min(max(x, x0 + inset), x1 - inset)
-            ny = min(max(y, y0 + inset), y1 - inset)
+            nx, ny = spot
             shift = ((nx - x) ** 2 + (ny - y) ** 2) ** 0.5
             if shift <= 1e-9:
                 continue
