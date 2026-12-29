@@ -51,17 +51,33 @@ class FootprintResolutionError(ValueError):
 
     Carries the tried search roots so the caller (build_project) can surface a
     clear "here's what I looked for" message instead of a silent substitution.
+
+    A strict ``parse_spec`` raises one for all its parts (:meth:`for_parts`,
+    #1039): ``parts`` holds every ``(ref, footprint)`` pair, and ``fp_id`` /
+    ``tried`` are the first id's.
     """
 
-    def __init__(self, fp_id: str, tried: list[str]):
+    HINT = ("Check the Lib:Footprint id (KiCad's footprint chooser shows the exact "
+            "library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir.")
+
+    def __init__(self, fp_id: str, tried: list[str], *, message: str | None = None):
         self.fp_id = fp_id
         self.tried = tried
-        joined = "\n  ".join(tried) if tried else "(no library roots found)"
-        super().__init__(
-            f"could not resolve library footprint {fp_id!r}. Tried:\n  {joined}\n"
-            "Check the Lib:Footprint id (KiCad's footprint chooser shows the exact "
-            "library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir."
-        )
+        self.parts: list[tuple[str, str]] = []
+        super().__init__(message if message is not None else f"{self.reason()}\n{self.HINT}")
+
+    def reason(self, where: str = "") -> str:
+        """The id, ``where`` the spec names it, and what was tried for it."""
+        joined = "\n  ".join(self.tried) if self.tried else "(no library roots found)"
+        return f"could not resolve library footprint {self.fp_id!r}{where}. Tried:\n  {joined}"
+
+    @classmethod
+    def for_parts(cls, first: FootprintResolutionError, parts: list[tuple[str, str]],
+                  reasons: list[str]) -> FootprintResolutionError:
+        """One error for every part in ``parts``; ``reasons`` has a line per id."""
+        err = cls(first.fp_id, first.tried, message="\n".join([*reasons, cls.HINT]))
+        err.parts = parts
+        return err
 
 
 def is_library_footprint_id(footprint: str) -> bool:

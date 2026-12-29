@@ -1373,6 +1373,12 @@ is brittle, and what to revisit.
   the values under `nonphysical`. `dc` / `tran` series are held only to the
   1e6 bound, so a KiCad stand-in warmed to 29-31 C can still return a wrong
   sweep: use `opamp_ideal` or a vendor model above room temperature.
+- **`model_fidelity` is the caller's word (#1005).** A model passed by `lib_path` is
+  `user_supplied` unless its entry has `fidelity: vendor | from_datasheet | generic`,
+  and nothing checks that word against the file. A model from a `url` or a supplier's
+  link is still reported as `vendor`, whoever runs the site. `overall` is one word only
+  when every model has it, else `mixed`. `spice_compare_candidates` takes the same key in
+  a candidate's `model` and reports the same words (#1050).
 - **Comparing two models (A/B) in SPICE (#586) — what it does not cover.**
   ngspice has one name space per deck. Two vendor libraries that each bring a
   different top-level `.subckt CORE` (or `.model`) cannot be simulated in one
@@ -1677,7 +1683,8 @@ is brittle, and what to revisit.
   1 by more than 0.2 % is refused, and one within that reads as 1.
 - **Order.** Rows are ranked within one fidelity, figures within 2 % (or within 0.001 % of
   the output voltage, or 1 ns) tie, and
-  generic figures are not ranked at all. One bench is one operating point: a
+  generic figures are not ranked at all; nor are those of `user_supplied` models, until
+  `model.fidelity` says what they are. One bench is one operating point: a
   part that loses here can win at another input, output or load.
 
 ---
@@ -2263,8 +2270,9 @@ finishes around A's copper, locked. Measured on the 11-board bench in
 
 - **No spatial indexing.** `find_footprints(in_rect_mm=...)` and `describe_region` loop over all footprints and all tracks. Fine for solar_charger's 115 footprints + 1181 tracks (~30ms). Boards with thousands of parts would need an R-tree or grid index.
 - **`describe_region` tests copper, not clearance.** Tracks, arcs and vias are tested at their full width and zones by outline and fill (#249), but footprints still by bounding box, and pads are not listed on their own. An empty result means no copper in the rect, not that a part there would clear its neighbours.
-- **The board queries answer the same from a file and from KiCad, with these differences (#873).** Compared in KiCad 10.0.9 on solar_charger, KiCad's demo boards and two boards made of odd cases. With `pcb_path`: a dielectric in the stackup has its name, its material and the thickness of all its sublayers (KiCad's API calls it `undefined` and gives the first sublayer only); a board saved without a stackup has an empty one and a `stackup_note` (the API makes up a default one); `describe_net` lists a net's unfilled zones too (the API leaves them out); a footprint with nothing but texts has a 0.5 mm box, since text sizes need KiCad's fonts; a pad with a chamfered corner is boxed with the corner. A curve (Bezier) in the outline counts with its bulge (KiCad's Python client takes its two ends). An item the file gives no id (a teardrop zone) has `id: null`, and of pads that share one id KiCad renames all but one on opening. No mode says how many pieces of copper a net is in (#989); `list_unrouted_nets` names missing connections. A board saved by a KiCad older than 6.0 is refused.
+- **The board queries answer the same from a file and from KiCad, with these differences (#873).** Compared in KiCad 10.0.9 on solar_charger, KiCad's demo boards and two boards made of odd cases. With `pcb_path`: a dielectric in the stackup has its name, its material and the thickness of all its sublayers (KiCad's API calls it `undefined` and gives the first sublayer only); a board saved without a stackup has an empty one and a `stackup_note` (the API makes up a default one); `describe_net` lists a net's unfilled zones too (the API leaves them out); a footprint with nothing but texts has a 0.5 mm box, since text sizes need KiCad's fonts; a pad with a chamfered corner is boxed with the corner. A curve (Bezier) in the outline counts with its bulge (KiCad's Python client takes its two ends). An item the file gives no id (a teardrop zone) has `id: null`, and of pads that share one id KiCad renames all but one on opening.. A board saved by a KiCad older than 6.0 is refused.
 - **`describe_net`'s `metrics.track_length_mm` is copper, not a signal path (#873).** It adds up every track of the net, stubs and parallel branches included, and no via height. What a length match needs is the length tools' routed path.
+- **`describe_net`'s `copper_pieces` counts by the zone fills as stored, and gives no number where it is not certain (#989).** `count` is KiCad's `unconnected_items` for the net plus one, compared per net in KiCad 10.0.9 on solar_charger, five more committed boards and KiCad's demo boards, as they are and with tracks and vias removed. It is null, with `not_decided`, for a net with an unfilled zone, a stale fill that shows (another net's copper in it, or copper outside the zone's outline), copper of another net on it, two items within 0.005 mm of touching, or a track on a land that `remove_unused_layers` may have taken off. A zone that is filled on no layer because others of higher priority cover it reads as unfilled. A fill that is stale in a way the file does not show (a track taken away since, a wider clearance) is counted as it is: fill the zones first. The live board is read from the text KiCad gives of it, by the same function; that path has been tested with a stand-in for KiCad only.
 - **`diff_boards` does not compare everything, and says so (#250).** Footprints, pad nets, tracks, arcs, vias, zones (settings, outline, fill), the outline and other `gr_*` drawings are compared. `not_compared` lists what is not: footprint silkscreen / courtyard / fab drawings and 3D models, pad mask / paste / thermal overrides, pad shapes of a part that changed side, via padstacks and tenting, locks. A differing top-level item outside the sections is only named in `other_changed` (`setup` covers the stackup); a KiCad re-save writes its defaults out, so it names `setup` with nothing edited.
 - **`diff_boards` pairs footprints by uuid, then by reference.** A footprint deleted and re-added under another reference has a new uuid, so it is `removed` + `added`, not `renamed`.
 - **`diff_gerbers_vs_pcb` reads Excellon drill files only (#282).** Holes are paired with drill hits by position, size, plating and layer pair; gerber-format (X2) drill files are not read, so such a bundle fails as having no drill file. With gerbonara installed, an Excellon file with trailing zeros suppressed is refused by gerbonara (decimal, the KiCad default, is fine).
@@ -2998,6 +3006,31 @@ Known limitations:
   whose rules it cannot find; `allow_builtin_rules=True` is the declared
   opt-in. Same caveat for `--refill-zones`: the fill geometry comes from the
   netclass clearances, so filling under the defaults voids sub-default copper.
+- **KiCad takes a `.kicad_pro` it cannot read for an empty one, and so do some readers
+  here (#1046).** A file cut in half, empty, not an object, or with a `NaN` in it: the
+  `usb_uart` board has 0 violations with its project and 68 (57 errors) beside such a file,
+  rc 0, no message. Every DRC surface now refuses it (`error: "unreadable_project"`, the
+  `detached_board` shape), `ensure_project_file` does not overwrite it, and the net facts
+  the spec declared (`describe_project`, the PDN rail voltages) and the isolation net
+  classes raise with the file's name. The test is Python's JSON reader, which is stricter
+  than KiCad's in two places: a project with `//` comments or NUL bytes after its end loads
+  in KiCad and is refused here. A project of `{}` is readable and holds no rules: KiCad's
+  defaults apply and nothing says so.
+  **Still silent** on an unreadable project, read one by one:
+  - *ERC*: `kicad-cli sch erc` falls back too (0 → 39, 47 and 45 violations on three
+    fixture sheets), and `project_lowered_checks` / the ignored-check lists see no
+    severity the project set.
+  - *Records and quotes*: `fab_stackup.recorded_decision` (no stackup decision), quoting's
+    minimum spacing (left out), `run_record`'s rules hash (that of an empty project).
+  - *Net classes*: `diff_pair_coupling.nets_by_pair_class`, `add_copper_thieving`'s classes,
+    `panel_project` (the panel gets no project; its DRC then refuses it),
+    `dru_load.unmatched_names` (class names not checked), `route_verdict`'s routed-width
+    check (it stays off; `checked: false`, no reason), `isolation_dsn` (the router gets no isolation
+    rule), the openEMS board export's pour clearances.
+  - *A KiCad or built-in default in the project's place*: `pad_holes.read_hole_floors`,
+    the IFA edge clearance, `rf_frontend_ground.via_rule`, the hot-loop clearance, and in
+    the router the hole-to-hole, neck-down, pour-confirm and fan-out figures. `autoroute`
+    refuses such a board first; the other callers do not all run a DRC.
 - **`pcb drc` cannot see a short between pad-less copper (SR-3375).** KiCad's
   connectivity pass takes the net of every track, via and netted copper
   graphic from the PADS of the copper it is joined to. A piece of copper whose
@@ -3394,13 +3427,27 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
   weighed against the pull.
   With the internal pull alone, a driving or untyped second pin of the strapped chip itself on
   the net also gives `undecided`; beside a fitted pull the chip's own pins change nothing.
+
+- Exchanged bus lines (#868, `check_bus_lines`) are judged by pin against pin, never by a net
+  name. A pin named as a line meets another named pin, or an MCU pin whose functions are known
+  (`(alternate …)` lists, the RP2040 table) and that can only be the other line, on both lines.
+  An ESP32 or nRF pin says nothing: `not_assessed` unless the net name agrees with the pin.
+  TX on TX is a finding only when both pins are outputs by type, or by name with RX on RX
+  between the same two parts; against an STM32 pin it is `not_assessed` here, and `check_pinmux`
+  judges it when the nets are named. A choke or a clamp in the line ends it. RS-485 A / B is
+  judged between two parts of one type only. Pair polarity of Ethernet, PCIe and LVDS is not read.
+- LED current and diode polarity (#868, `check_part_wiring`): 30 mA and 0.05 mA are limits for an
+  indicator LED, with a forward voltage guessed from the colour word in its value. A driver
+  chip, a connector, a bipolar transistor or a node with several parts is `not_assessed`. A
+  flyback diode is judged across a part that is a relay, a coil or a motor by its library or its
+  value; a load behind a connector is not recognised, and a missing diode is not reported.
 - Mermaid emitters produce human-readable diagrams directly from the annotated graph.
 
 ### Phase 12a — Pull-up detection + diff-pair matching caveats
 
 - **Pull-up detection is rule-based (first-match).** For each signal net, scans connected resistors for the first one whose "other pin" lies on a known power rail. Real designs with multiple pull-ups (or sense resistors masquerading as pulls) can confuse this. Works correctly on solar_charger's 14 pulled signals.
 - **What a build writes still reads rail names by the rules from before #853 (`silkrein.core.legacy_emit`, frozen until the owner decides).** Power and Ground net classes, pours, stitching, placement and the synthesised power supply take `3V3_EN` for a power net, and `VSS`, `0V` and `PGND1` for no ground. So `verify` can call a net a ground that the build put in no `Ground` class. Differential pairs are one rule for both (#852).
-- **A differential pair is recognised by name, in one place (#852).** `silkrein.core.diff_pair_names` serves the annotator, length match, impedance, the net-class rules, the design review and the symbol banks. The partner of a net is its name with the polarity marker turned over and every other character the same. `+` / `-`, `POS` / `NEG`, `H` / `L` and `A` / `B` count only behind a signal's name (`TX0+`, `CLK_POS`, `CANH`, `RS485_A`): `BAT+` / `BAT-`, a charge pump's `C1+` / `C1-`, `GATE_H` / `GATE_L` and `BUS_A` / `BUS_B` are not paired, and neither is a differential analog input called `IN+` / `IN-`. When a board has no pair, the length match and the review name the nets that look like one half and the `+` / `-` names they passed over. A pair the names do not show goes in the spec, which comes first in the annotator (#702), or in `groups=[...]`; the length match does not read pairs out of a project's net classes. `DP` / `DN` is taken for USB (90 ohm) where it is the whole name, or the net or its sheet says USB; `D+` / `D-` and `DP` / `DM` also behind another word, unless that names another interface.
+- **A differential pair is recognised by name, in one place (#852).** `silkrein.core.diff_pair_names` serves the annotator, length match, impedance, the net-class rules, the design review and the symbol banks. The partner of a net is its name with the polarity marker turned over and every other character the same. In KiCad's own names (`Net-(J1-D+-PadA6)` / `Net-(J1-D--PadA7)`) the pin is read, at one reference, and the pad may differ (#1047); where a pin name is on several nets, only legs alone in one pad row (`A`, `B`) pair, and the rest are reported as lone halves. `+` / `-`, `POS` / `NEG`, `H` / `L` and `A` / `B` count only behind a signal's name (`TX0+`, `CLK_POS`, `CANH`, `RS485_A`): `BAT+` / `BAT-`, a charge pump's `C1+` / `C1-`, `GATE_H` / `GATE_L` and `BUS_A` / `BUS_B` are not paired, and neither is a differential analog input called `IN+` / `IN-`. When a board has no pair, the length match and the review name the nets that look like one half and the `+` / `-` names they passed over. A pair the names do not show goes in the spec, which comes first in the annotator (#702), or in `groups=[...]`; the length match does not read pairs out of a project's net classes. `DP` / `DN` is taken for USB (90 ohm) where it is the whole name, or the net or its sheet says USB; `D+` / `D-` and `DP` / `DM` also behind another word, unless that names another interface.
 - **Connector-pad structural pairs not matched.** Diff-pair detection is name-substitution-based. Pairs like `Net-(J1-D+-PadA6)` / `Net-(J1-D--PadA7)` can't be matched because the pad numbers differ between the two names. Proper fix is structural connector-pin matching: look at J1's USB-C pinout and match D+ and D- pins by symbol convention. Deferred to a future 12a upgrade.
 - **~~Series passives are not walked~~ — ADDRESSED (Phase 12a close-out; see "Passive-traversal is heuristic" below).** `annotate._build_logical_signal_groups` unions signal nets through series R/L/FB, and the voltage-mismatch check consumes the groups. Original note: A signal passing through a series resistor or ferrite bead is topologically one logical signal; we don't traverse. This means a 3.3V output going through a series termination resistor to a 1.8V-referenced input won't be flagged by the voltage-mismatch check (yet).
 
@@ -5572,7 +5619,16 @@ what it is.
   packs tighter: 57 on 0.25.0, 95 on 0.25.1, 96 on 0.25.2, all 0.175 mm or more where
   0.19 mm is asked. `hole_clearance_guard` removes every one, for 2 open nets on 0.25.2
   where the plain run has none. KRT does hold the same value written as a
-  `hole_clearance` rule in the `.kicad_dru` (#1018). The hole guard
+  `hole_clearance` rule in the `.kicad_dru`. `krt_options={"hole_clearance_rule": True}`
+  gives it that rule for the length of the run, in the rules file beside its own copy
+  (`autorouter/krt_hole_rule.py`, #1018); the caller's file and the shipped one do not
+  change. **It is off by default, so a KRT route still breaks the board's own hole
+  clearance.** On, solar_charger goes from 0 open and 96 hole errors to 2 open and none,
+  headstage-adapter from 8 and 167 to 10 and none; 73 of the 76 boards measured do not
+  change (`design/router_bench/2026-12-29-1018-krt-hole-rule.md`). No MCP tool takes the
+  option: there, write the rule into the board's `.kicad_dru`. Only `route.py` runs have
+  it, not the pair router, the plane steps or the routability probe. When KRT holds the
+  board's own value, `test_krt_hole_rule_1018.py` goes red and this note can go. The hole guard
   (`routability_board_rules.board_hole_rules`) still reads only the
   `.kicad_pro` 0.25, which is the conservative side.
 - **`report_bga_escape` reads the `hole_clearance` rules of the `.kicad_dru`, and no
@@ -5837,6 +5893,14 @@ resolved against the input board and the probe's own output board — so:
   `check_stability=True` re-probes under KRT's `inside_out` net order and marks
   `stable`. It is one alternate order, not a proof: a failure both orders share
   can still be an artefact of how KRT routes the power nets first.
+  - The probes run without KRT's plan of all nets, because the plan hides the order.
+    Measured on KRT 0.25.2 (#1010), one net crossing three others on one layer, no
+    rip-up: with the plan, both orders lay the same copper; without it, `inside_out`
+    fails three nets and `mps` none. So the check says nothing about how a planned run
+    (what `autoroute` makes) would fail.
+  - `inside_out` sorts a ball grid's nets only. On a board without one it is the board's
+    own net order, which can be the one `mps` gives. Then `stability.checked` is `false`,
+    with the reason, and `stable` stays `null`.
 - **The probe is not fast on a dense board.** 150-160 s on the 56-pin-QFN
   rp2040 boards of SR-1883 (KRT's terminal-escalation pass is ~120 s of it);
   1-3 s on the toys.

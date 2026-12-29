@@ -16,6 +16,7 @@ from silkrein.core import drc_canon_shim as _drc_canon_shim
 from .. import intent_krt as _intent_krt
 from . import krt_bus as _krt_bus
 from . import krt_deps as _krt_deps
+from . import krt_hole_rule as _krt_hole_rule
 from . import krt_impedance as _krt_impedance
 from . import krt_pth_layers
 from . import krt_run as _krt_run
@@ -429,6 +430,10 @@ class KiCadRoutingToolsBackend:
         its EXISTING copper pours — the same pass as :meth:`stitch_planes`,
         run inline with route.py's resolved geometry).
 
+        ``hole_clearance_rule`` (False, #1018): while
+        KRT runs, the rules file beside its copy holds the board's ``min_hole_clearance``
+        as a rule, the form KRT holds (:mod:`.krt_hole_rule`). ``stats`` say if it did.
+
         Returns the routed board in ``pcb_out`` with routed/failed-net stats;
         routing-only (no DRC).
 
@@ -545,8 +550,8 @@ class KiCadRoutingToolsBackend:
         # caller opts in — KRT's FORBIDDEN layer cost (-1).
         plane_info, plane_flags, plane_why = self._plane_layer_flags(pcb_in, options)
         cmd += plane_flags
-        # SR-1455: KiCad's copper-to-hole rule, which KRT does not model between a via
-        # drill and a track — a per-net clearance at (hole_clearance − ring floor + grid).
+        # SR-1455: KiCad's copper-to-hole rule by a per-net clearance at (hole_clearance −
+        # ring floor + grid). Opt-in, as is the rule below (#1018).
         guard: dict | None = None
         if (options.get("hole_clearance_guard", False)
                 and self._script_speaks("route.py", "--net-clearances")):
@@ -584,8 +589,14 @@ class KiCadRoutingToolsBackend:
             stop_kw["stop_on_main_pass"] = True
         if options.get("extend_budget"):     # SR-2731: more time for a quick main pass
             stop_kw["extend_budget"] = dict(options["extend_budget"])
-        run = self._run_krt_streamed(cmd, timeout_s, pcb_out, rules_from=pcb_in,
-                                     env_extra=krt_env, **stop_kw)
+        # #1018: the board's hole clearance as a rule, which KRT holds between a via and a
+        # track. The guard above does it by a wider clearance; the two together add nothing.
+        rule_on = options.get("hole_clearance_rule",
+                              _krt_hole_rule.ON_BY_DEFAULT and guard is None)
+        reads = _krt_hole_rule.reads_hole_rules(self.script("route.py"))
+        with _krt_hole_rule.held(pcb_out, pcb_in, enabled=rule_on, reads_rules=reads) as hole_rule:
+            run = self._run_krt_streamed(cmd, timeout_s, pcb_out, rules_from=pcb_in,
+                                         env_extra=krt_env, **stop_kw)
         guide_stats = self._erase_guide(pcb_out, options)     # #632: whatever came of the run
         if run.timed_out and not run.restored_checkpoint:
             if guard_rules:
@@ -657,6 +668,7 @@ class KiCadRoutingToolsBackend:
                                                                  stop_mode)})
         if cut:
             stats["krt_progress"] = run.progress
+        stats["hole_clearance_rule"] = hole_rule
         if guard is not None:
             stats["hole_clearance_guard"] = {k: v for k, v in guard.items()
                                              if k != "clearance_file"}

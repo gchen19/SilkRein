@@ -15,7 +15,7 @@ import math
 from pathlib import Path
 from typing import Optional
 
-from ..diff_pair_names import find_diff_pairs, no_pair_reason
+from ..diff_pair_names import find_diff_pairs, half_pairs, no_pair_reason, unsure_reason
 from ..inputs import COPPER_UM, InputError, number
 from .board_stackup import resolve_board_stackup
 from .mask_material import mask_warning_keys, mask_warning_messages
@@ -295,6 +295,32 @@ def _no_tolerance(groups_report: list[dict], *tolerances: float | None) -> list[
         "no tolerance_mm or tolerance_ps given: the spread is reported, not judged")}]
 
 
+def _not_paired(net_names) -> tuple[list[dict], list[str]]:
+    """``(not_checked rows, warnings)`` of a board on which other pairs were found (#982).
+
+    A lone half (``CANH``) names a pair that nobody compared: a row each, which keeps
+    ``all_matched`` from being ``True``. ``SPK+`` / ``SPK-`` is as often no signal pair at
+    all: a warning, and the verdict stands."""
+    alone = [{"group": None, "net": net, "why": (
+        f"net {net!r} looks like one half of a differential pair, and no single net has the name "
+        "of its other half: that pair was not checked. Name both nets in groups")}
+        for net in half_pairs(net_names)]
+    unsure = unsure_reason(net_names)
+    return alone, [*(row["why"] for row in alone),
+                   *([f"{unsure}. Name them in groups to compare them"] if unsure else [])]
+
+
+def _asked_groups(groups, net_names) -> tuple[dict, list[dict], list[str]]:
+    """``(groups by name, not_checked rows, warnings)``: the caller's groups, else the pairs
+    the net names give. With no pair at all, ``no_pair_reason`` says what was seen."""
+    if groups is None:
+        groups = {f"{p}/{n}": [p, n] for p, n in find_diff_pairs(net_names)}
+        return (groups, *(_not_paired(net_names) if groups else ([], [])))
+    if isinstance(groups, list):
+        groups = {f"group{i}": g for i, g in enumerate(groups)}
+    return groups, [], []
+
+
 def _via_keys(path) -> dict:
     """The via keys of a leg that uses one; ``length_mm`` includes the barrels."""
     return {"via_count": path.via_count,
@@ -342,7 +368,11 @@ def analyze_length_match(
     """Length / propagation-delay matching across net groups.
 
     ``groups`` maps a group name → list of net names (a diff pair, a parallel
-    bus). When omitted, diff pairs are auto-derived from polarity-token names.
+    bus). When omitted, diff pairs are auto-derived from polarity-token names, and what
+    those names leave open is said (#982): a net that names itself one half of a pair
+    (``CANH``, ``USB_DP``) while no net is the other half is in ``not_checked``, so
+    ``all_matched`` is not ``True``; ``SPK+`` / ``SPK-``, which may be no signal pair, is a
+    warning only. With ``groups`` given, those are all that is asked.
     A leg's ``length_mm`` is its route from pad to pad (:mod:`.net_route_path`,
     #688), not the sum of the net's copper. Via barrels are in it, at the delay
     of the leg's dominant layer; a leg that uses one also carries ``via_count``
@@ -375,14 +405,10 @@ def analyze_length_match(
     stackup, stack_prov, warnings = _analysis_stackup(
         pcb_path, dielectric_height_mm, dielectric_eps_r, copper_thickness_mm)
 
-    if groups is None:
-        groups = {f"{p}/{n}": [p, n]
-                  for p, n in find_diff_pairs(list(name_to_id))}
-    elif isinstance(groups, list):
-        groups = {f"group{i}": g for i, g in enumerate(groups)}
-
+    groups, alone, said = _asked_groups(groups, name_to_id)
+    warnings += said
     groups_report: list[dict] = []
-    not_checked: list[dict] = [] if groups else [
+    not_checked: list[dict] = alone if groups else [
         {"group": None, "why": no_pair_reason(
             name_to_id, "no group given and no differential pair recognised")}]
     gaps, unknown = by_board_net("coplanar_gaps", coplanar_gaps, name_to_id)
