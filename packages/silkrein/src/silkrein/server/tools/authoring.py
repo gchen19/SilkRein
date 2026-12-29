@@ -835,10 +835,11 @@ def build_project(
     refusal's ``error`` is ``SchematicBuildError.as_dict()``.
     ``schematic_overrides``: authored poses not kept.
 
-    ``scans_unchecked`` lists the sheets a scan could not read (``[]``: all read);
-    ``schematic_erc`` ``{checked, errors, warnings, by_type}`` is KiCad's ERC of the
-    delivered schematic; ``spec_check`` ``{checked, counts, findings}`` is ``check_spec``
-    on the spec. They never refuse, but a ``strict_*`` gate refuses an unread sheet.
+    ``scans_unchecked``: the sheets a scan could not read (``[]``: all read;
+    a ``strict_*`` gate refuses one). ``schematic_erc`` ``{checked, errors, warnings,
+    by_type}``: KiCad's ERC of it. ``spec_check``: ``check_spec`` on the spec, with
+    ``pins_not_in_spec``. ``pwr_flags`` ``[{net, why, external_pin}]``: the nets
+    with a PWR_FLAG.
 
     ``lethal_visual_short`` — ``{overlay, crossing, total, items}``: a power glyph /
     stub / wire over foreign-net geometry, or two different-net wires crossing without

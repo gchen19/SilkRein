@@ -137,33 +137,30 @@ def describe_circuit(spec: dict) -> dict:
 def check_spec(spec: dict) -> dict:
     """Check a circuit spec BEFORE building it: read-only, no KiCad, no files, seconds.
 
-    Same ``spec`` as ``build_project``. Reports what the build will make of it, using
-    the build's own decisions:
+    Same ``spec`` as ``build_project``, judged by the build's own decisions:
 
     * ``findings`` — ``{rule, severity (error|warning|info), refs, nets, sheet,
       message}``; every message says what to change. Rules: ``structure.*`` (parse
-      refusal, misspelled or unknown keys, pad on two nets, multi-unit part across
-      sheets, empty / one-node nets, parts in no net), ``sheets.*``
-      (mixed sheet / no-sheet parts — drawn flat, 1-2 part sheets, sheets over the
-      25-part page, a subsystem cut across sheets,
-      partitioner / auto-split pages), ``netplan.*`` (per-sheet direction naming an
-      unknown sheet, ``local`` net spanning sheets, direction vs driver,
-      hierarchical net with no direction, power-like name with no power symbol),
-      ``parts.*`` (an LED wired backwards, a strip whose pads disagree with KiCad's own
-      symbol of the part, an IC drawn as a strip with no pin names),
-      ``poses.*`` (no ``at_mm``, stacked parts, overlapping bodies, ``rotation_deg``
-      without ``pcb_rotation_deg`` when ``pcb_at_mm`` is used), ``motif.*``.
+      refusal, bad keys, pad on two nets, one-node nets, a supply pin in no net, a
+      node with no pad, a part with both pins on one net), ``netplan.*`` (a rail
+      nothing feeds, one rail under two spellings, port directions, a ``local`` net
+      over several sheets, power-like name with no power symbol), ``parts.*``
+      (unknown symbol, unreadable value, LED backwards, wrong pinout, an IC drawn
+      as a strip), ``sheets.*`` (parts with no sheet, small or overfull sheets, a
+      subsystem cut across sheets), ``poses.*`` (no ``at_mm``, stacked or
+      overlapping parts, ``rotation_deg`` without ``pcb_rotation_deg``), ``motif.*``.
+    * ``pins_not_in_spec`` — ``{ref: [pin]}``: drawn as no-connect though the spec
+      never says so. Read it. A pin left open on purpose goes in the part's
+      ``no_connect: {pin: reason}``.
     * ``sheets`` — per sheet: parts, nets, cross-sheet nets, subsystems.
     * ``sheet_layout`` — ``drawn_by`` ``rule`` or ``search``. The next two hold for ``search``.
     * ``net_plan`` — per net: ``kind`` (power | global | hierarchical | local),
-      ``sheets``, per-sheet port ``direction`` and its source, ``label`` for local
-      nets (``one_global_label`` | ``plain``).
-    * ``motif_forecast`` — per sheet: Layer-2 motifs that would anchor on the netlist
-      (``matches``), ``unclaimed_refs``, recognizers that could not be forecast
-      (``not_forecast``, with why), and ``lever_gated`` matches (opt-in levers).
+      ``sheets``, port ``direction`` per sheet and its source, ``label``.
+    * ``motif_forecast`` — per sheet: Layer-2 motifs that would anchor (``matches``),
+      ``unclaimed_refs``, ``not_forecast`` with why, ``lever_gated`` (opt-in levers).
 
     ``ok`` is false when any finding is an error. Fix errors before ``build_project``,
-    which runs this check too, without the forecast (``spec_check`` in its result).
+    which runs this check too (``spec_check`` in its result) and does not refuse for it.
     """
     from silkrein.authoring.authoring.spec_check import check_spec as _check_spec
     return _check_spec(spec)
