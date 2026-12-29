@@ -87,6 +87,31 @@ What the numbers show, each checked against the extractor's source:
 These are limits of the extractor on human drawings, written down in
 `LIMITATIONS.md`; they are not fixed here.
 
+## Known faults in a source design
+
+A spec here is what its designer drew, faults included. Do not repair one: it would no longer
+be the netlist of its original, and `spec_sha256` would not match.
+
+* **jetson-agx-thor-baseboard, U54 (AT24CS01): SDA and SCL are exchanged (#1052).** Pad 5 (SDA)
+  is on `I2C_{SYS}.SCL` and pad 6 (SCL) on `I2C_{SYS}.SDA`. The original has it: the two net
+  labels stand on each other's wire in the demo's `peripherals.kicad_sch` (same SHA-256 as in
+  `provenance.json`), kicad-cli's netlist says the same, and the demo's own board has those nets
+  on those pads. The symbol is right: Microchip's datasheet (20006330A, table 2-1) and KiCad's
+  `Memory_EEPROM:AT24CS01-SSHM` also give 5 = SDA, 6 = SCL. Antmicro's own repository has the
+  two labels the right way round (read 2026-12-29). `check_bus_lines` reports
+  `i2c_lines_exchanged` on this spec, and that is a true finding, so an evaluation must not
+  count it as a false alarm. No test or evaluation in this repository needs the spec to be free
+  of it: tests open only the DEV specs, this project is TEST, and none of its fixtures in
+  `../sealed_large_1777/` carries U54.
+
+## The nets depend on the kicad-cli version
+
+"Netlist exact" below was measured with kicad-cli 10.0.0. Read again with 10.0.9 (#1052), two
+projects whose sheet files are unchanged by SHA-256 no longer match, because 10.0.9 joins bus
+members across sheets that the committed spec keeps apart: jetson-agx-thor-baseboard has 833 of
+893 nets (its `I2C_{SYS}` is one bus in 10.0.9 and on the designer's board, but one per sheet in
+the spec), royalblue54L_feather 67 of 68. The specs were not rewritten.
+
 ## Results (2026-12-14, kicad-cli 10.0.0)
 
 Columns: `spec` is the committed, netlist-derived spec; `extractor` is

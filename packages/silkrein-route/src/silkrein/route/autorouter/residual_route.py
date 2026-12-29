@@ -6,8 +6,8 @@ closes the one residual" flow:
 * :func:`add_guide_corridor` appends a User-layer ``gr_line`` polyline to a
   ``.kicad_pcb`` so KiCadRoutingTools' ``--guide-corridor`` can steer a
   single net along it.
-* :func:`lock_routed_copper` marks every ``(segment ...)`` / ``(via ...)``
-  on a board as ``(locked yes)``, optionally excluding the net we still want
+* :func:`lock_routed_copper` marks every ``(segment ...)`` / ``(arc ...)`` /
+  ``(via ...)`` on a board as ``(locked yes)``, optionally excluding the net we still want
   KRT to (re)route. KRT now parses ``(locked yes)`` copper as a real
   obstacle, so this makes Freerouting's committed copper immovable from
   KRT's point of view.
@@ -22,7 +22,8 @@ import re
 from pathlib import Path
 from typing import Iterable, Sequence
 
-from silkrein.core.analysis.pdn_parse import _loads_board_text, _net_tables
+from silkrein.core import sexpr
+from silkrein.core.analysis.pdn_parse import _loads_board_text, _net_name_of, _net_tables
 
 
 def add_guide_corridor(
@@ -110,7 +111,7 @@ def lock_routed_copper(
     pcb_path: Path,
     exclude_nets: Iterable[str] = (),
 ) -> dict:
-    """Mark every track/via on the board ``(locked yes)``, except excluded nets.
+    """Mark every track, arc and via on the board ``(locked yes)``, except excluded nets.
 
     KRT reads ``(locked yes)`` copper as an immovable obstacle. Freerouting
     emits copper without a lock flag, so after FR routes we call this to pin
@@ -122,65 +123,57 @@ def lock_routed_copper(
     SR-1931: it was not, so ``exclude_nets`` did nothing on a tabled board),
     ``(net 9 "PMID")`` and KiCad-10 name-only ``(net "PMID")``.
 
-    Returns counts: ``{"segments": n, "vias": n, "skipped_excluded": n}``.
-    Idempotent: copper already carrying ``(locked yes)`` is left as-is.
+    Each block is read and edited by its S-expression structure, so it may be on
+    one line or on many (#1060). A block with no ``uuid`` is left as it is: a lock
+    on it could not be taken off again (:func:`unlock_copper` goes by uuid).
+
+    Returns counts: ``{"segments": n, "arcs": n, "vias": n, "skipped_excluded": n}``.
+    Idempotent: copper that is already locked is left as-is.
     """
+    from .finish_adoption import _copper_spans
     text = pcb_path.read_text()
     exclude = {n.upper() for n in exclude_nets}
+    id_to_name = _net_tables(_loads_board_text(text))[0] if exclude else {}
 
-    counts = {"segments": 0, "vias": 0, "skipped_excluded": 0}
-
-    id_to_name: dict[int, str] = {}
-    if exclude:
-        id_to_name, _ = _net_tables(_loads_board_text(text))
-
-    def _net_excluded(block: str) -> bool:
-        m = re.search(r'\(net\s+(?:(\d+)\s*)?(?:"([^"]*)")?\)', block)
-        if m is None:
-            return False
-        name = m.group(2)
-        if name is None and m.group(1) is not None:
-            name = id_to_name.get(int(m.group(1)))
-        return bool(name) and name.upper() in exclude
-
-    def _process(kind: str, head_token: str) -> None:
-        nonlocal text
-        # A copper block opens with "(segment"/"(via" at line start (tab
-        # indent) and closes at the matching same-indent ")". We bound the
-        # block on the (uuid ...) line plus the trailing close paren, which
-        # may sit on its own line: ...(uuid "..")\n\t).
-        pat = re.compile(
-            r'(\(' + head_token + r')\b'  # group 1: opening token
-            r'(?:(?!\(segment|\(via).)*?'  # lazily up to, not crossing, next block
-            r'\(uuid\s+"[^"]+"\)\s*\)',
-            re.DOTALL,
-        )
-
-        def repl(mo: re.Match) -> str:
-            block = mo.group(0)
-            if "(locked yes)" in block:
-                return block
-            if _net_excluded(block):
-                counts["skipped_excluded"] += 1
-                return block
-            # KRT's strict copper regex expects (locked yes) BETWEEN the
-            # (layers ..)/(layer ..) token and (net ..). Insert it there so
-            # the locked block still parses as a tracked segment/via.
-            lm = re.search(r'\(layers?\s+[^\n]*\)', block)
-            if not lm:
-                return block  # malformed; leave untouched
-            counts[kind] += 1
-            insert_at = lm.end()
-            return (block[:insert_at] + "\n\t\t(locked yes)"
-                    + block[insert_at:])
-
-        text = pat.sub(repl, text)
-
-    _process("segments", "segment")
-    _process("vias", "via")
-
-    pcb_path.write_text(text)
+    counts = {"segments": 0, "arcs": 0, "vias": 0, "skipped_excluded": 0}
+    out: list[str] = []
+    pos = 0
+    for a, b in _copper_spans(text):
+        block = text[a:b]
+        node = sexpr.loads(block)
+        locked = _with_lock(block, node)
+        if locked is None or not _BLOCK_UUID.search(block):
+            continue
+        if exclude and _net_name_of(node, id_to_name).upper() in exclude:
+            counts["skipped_excluded"] += 1
+            continue
+        counts[f"{sexpr.tag_of(node)}s"] += 1
+        out += (text[pos:a], locked)
+        pos = b
+    pcb_path.write_text("".join(out) + text[pos:])
     return counts
+
+
+def _with_lock(block: str, node: list) -> str | None:
+    """One track, arc or via ``block`` (``node`` is it parsed) with ``(locked yes)``
+    put in, or ``None`` when it is locked already or names no layer."""
+    if any(sexpr._sym(x) == "locked" for x in node[1:]):
+        return None                     # the bare flag older KiCad files carry
+    children = {tag: (start, end) for tag, start, end in sexpr.child_spans(block)}
+    if "locked" in children:
+        if sexpr._sym(sexpr.value_of(node, "locked")) != "no":
+            return None
+        start, end = children["locked"]
+        return f"{block[:start]}(locked yes){block[end:]}"
+    span = children.get("layers") or children.get("layer")
+    if span is None:
+        return None
+    # KRT's strict copper regex expects (locked yes) BETWEEN the (layers ..) /
+    # (layer ..) token and (net ..). On its own line where the layer token ends
+    # one, as KiCad writes a block; beside it on a one-line block.
+    end = span[1]
+    gap = "\n\t\t" if re.match(r"[ \t]*\n", block[end:]) else " "
+    return f"{block[:end]}{gap}(locked yes){block[end:]}"
 
 
 _LOCKED_FLAG = re.compile(r'\s*\(locked\s+yes\)')

@@ -14,7 +14,7 @@ expected V out under 1V stimulus") close in one tool call.
   :mod:`kicad_mcp.spice_models` (issue SR-97) — fetched/cached by MPN,
   compat-probed against ngspice's PSpice/LTspice modes, and wired in via a
   declared, validated pin-order mapping. Every result carries a
-  ``model_fidelity`` provenance block (generic|vendor|mixed).
+  ``model_fidelity`` provenance block (:func:`spice_models.build_fidelity_summary`).
 * Frequency-domain ``noise`` (input/output-referred spectral density +
   integrated RMS totals) and transient ``fourier``/THD (harmonic table +
   total-harmonic-distortion %) are supported (issue SR-97). No PSS / harmonic-
@@ -778,7 +778,7 @@ def simulate(
     * **dict** — a *vendor* model entry (see
       :func:`kicad_mcp.spice_models.resolve_vendor_model`):
       ``{"mpn": …, "lib_path"/"url": …, "subckt": …, "ref": "U1",
-      "nodes": {port: net, …}, "fallback": {…}}``. The model is
+      "nodes": {port: net, …}, "fidelity": …, "fallback": {…}}``. The model is
       fetched/cached by MPN, dry-run through the ngspice compat probe
       (PSpice-flavored models get ``ngbehavior=psa`` etc. applied to the
       real run), and its ``X`` line, emitted from the declared,
@@ -801,8 +801,8 @@ def simulate(
     generic op-amp does not have (:mod:`spice_deck_audit`).
 
     Returns ``{ok, kind, data, ..., artifacts, log}``. Every result carries
-    ``model_fidelity`` (``overall: generic|vendor|mixed`` + per-device
-    records, including any probe-failure fallbacks) so the reviewer knows
+    ``model_fidelity`` (``overall: vendor|from_datasheet|user_supplied|generic|mixed``
+    + per-device records, including any probe-failure fallbacks) so the reviewer knows
     how much to trust the numbers. The specific data shape depends on
     ``kind``:
 

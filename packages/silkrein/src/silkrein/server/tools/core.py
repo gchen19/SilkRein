@@ -70,7 +70,9 @@ def ensure_project_file(pcb_path: str, rules_from: str | None = None,
     KiCad's built-in rules. ``rules_from``: the board / ``.kicad_pro`` / project dir the board came
     from (its sidecars are copied). ``fab_profile``: a ``list_fab_profiles`` key; the project gets
     that fab's floors and default net class, as ``build_project`` writes them. Neither: the generic
-    default profile. Never overwrites. Returns ``{ok, project, source, written}``."""
+    default profile. Never overwrites; a damaged ``.kicad_pro`` there is ``error:
+    "unreadable_project"``: restore it or move it away. Returns ``{ok, project, source, written}``.
+    """
     from silkrein.authoring.project_file import ensure_project_file as _ensure
     return _ensure(pcb_path, rules_from=rules_from, fab_profile=fab_profile)
 
@@ -84,7 +86,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     ``project_path``: the folder, .kicad_pro, .kicad_sch or .kicad_pcb.
 
     ``bring_up``: straps, boot order, power cycles, floating control pins,
-    voltages, open supply pins, USB-C CC, crystal load, I2C addresses; each with
+    voltages, open supply pins, USB-C CC, crystal load, I2C addresses, bus lines, LEDs; each with
     ``status``, counts, ``worst`` rows and the ``tool`` with all. ``not_assessed``: nothing
     recognised (pins go by NAME), not a pass. ``legibility``: LETHAL / HARD
     counts and kinds over all sheets, as ``score_schematic``, ``lens="eyeball"``.
@@ -110,8 +112,8 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     A board with no ``.kicad_pro`` is not graded: ``drc`` is ``{ok: false,
     error: "detached_board", reason}``. Make one with ``ensure_project_file``, or
     ``allow_builtin_rules=True``.
-    A ``.kicad_dru`` KiCad would silently drop is refused too (``error:
-    "rules_file_not_loaded"``; ``reason`` has the line).
+    Nor is one whose ``.kicad_pro`` (``"unreadable_project"``) or ``.kicad_dru``
+    (``"rules_file_not_loaded"``; ``reason`` has the line) KiCad would drop.
     ``drc.design_rules.dru_warnings``: rules naming a net or class the board lacks.
     ``design_records``: its index, if any.
     """
@@ -128,19 +130,25 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         sch, pcb = None, (board if board.exists() else None)
     else:
         sch, pcb = _resolve_sch_pcb(project_path)
+    from silkrein.core.drc import (
+        DesignRulesError,
+        UnreadableProjectError,
+        detached_board_result,
+    )
+    from silkrein.core.erc_project import refused_erc
+    from silkrein.core.run_report import read_report
     index = design_record_hooks.VerifyRun(project_path, sch, pcb)    # before the checks read
     with no_local_settings(sch, pcb, legacy):
-        legacy_diag = None
-        if sch:
-            erc = _cli.erc(sch, report_path=report_path(sch, "erc"))
-        elif legacy:
-            erc, legacy_diag = legacy_erc(_cli, legacy, report_path(legacy, "erc"))
-        else:
-            erc = None
+        legacy_diag = erc = unread = None
+        try:
+            if sch:
+                erc = _cli.erc(sch, report_path=report_path(sch, "erc"))
+            elif legacy:
+                erc, legacy_diag = legacy_erc(_cli, legacy, report_path(legacy, "erc"))
+        except UnreadableProjectError as exc:       # #1061
+            unread = refused_erc(sch or legacy, exc)
         # rules_from=pcb (SR-1202): grade the board where it lives — under whatever
         # .kicad_pro/.kicad_dru sit beside it; with none, refuse (SR-2410).
-        from silkrein.core.drc import DesignRulesError, detached_board_result
-        from silkrein.core.run_report import read_report
         try:
             drc = (_cli.drc(pcb, report_path=report_path(pcb, "drc"), rules_from=pcb,
                             allow_builtin_rules=allow_builtin_rules)
@@ -153,6 +161,8 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
                        else {"skipped": "no PCB found"})
         completeness = (_erc_completeness(read_report(erc), sch) if erc
                         else {"skipped": "no schematic found"})
+        if unread:
+            completeness = {**_erc_completeness(None), "reason": unread["reason"]}
         if legacy_diag is not None:
             completeness["legacy_schematic"] = legacy_diag
             if not legacy_diag["erc_trustworthy"]:
@@ -160,7 +170,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
                 completeness["clean"] = False
                 completeness["trustworthy"] = False
         summary = summarize_verify({
-            "erc": erc.to_dict() if erc else {"skipped": "no schematic found"},
+            "erc": unread or (erc.to_dict() if erc else {"skipped": "no schematic found"}),
             "erc_completeness": completeness,
             "bring_up": verify_summary.bring_up(
                 sch, lambda path: describe_project(path, cli=_cli), legacy=bool(legacy)),

@@ -245,8 +245,7 @@ def check_usb_c_cc(graph: NetGraph, *, rail_voltages: dict[str, float] | None = 
     rows = [row for ref in sorted(names)
             if ref in graph.components and not _is_dnp(graph.components[ref])
             for row in _connector(graph, names, ref, applied)]
-    return report("pins", rows, "no USB-C connector recognised (by a pin named CC1 / CC2, or by "
-                                "its symbol or footprint)")
+    return report("pins", rows, "no USB-C connector recognised by CC pin, symbol or footprint")
 
 
 __all__ = ["RD_OHM", "RP", "check_usb_c_cc"]

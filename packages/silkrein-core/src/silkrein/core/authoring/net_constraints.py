@@ -25,6 +25,8 @@ import math
 import re
 from pathlib import Path
 
+from ..kicad_files import KiCadFileError, project_error
+
 #: The five keys, in the order they are recorded.
 FIELDS = ("diff_pair_with", "impedance_ohm", "max_length_mm", "net_class", "voltage_v")
 
@@ -212,9 +214,16 @@ def constraint_text_variables(circuit) -> dict[str, str]:
 
 def project_net_constraints(path: Path | str) -> dict[str, dict]:
     """The record beside ``path`` (a project, schematic or board file); ``{}`` when the
-    project file is missing, unreadable or carries none."""
+    project file is missing or carries none. One that is there and cannot be read raises
+    :class:`~silkrein.core.kicad_files.KiCadFileError` (#1046): nobody knows what it
+    declared, and an empty answer reads as "nothing"."""
+    pro = Path(path).with_suffix(".kicad_pro")
+    if why := project_error(pro):
+        msg = (f"{why} So the voltages, pairs, impedances and lengths declared for this "
+               "project's nets are not known")
+        raise KiCadFileError(pro, why.code, msg)
     try:
-        doc = json.loads(Path(path).with_suffix(".kicad_pro").read_text(encoding="utf-8"))
+        doc = json.loads(pro.read_bytes())
         got = json.loads(doc["text_variables"][CONSTRAINTS_VAR])
     except (OSError, ValueError, KeyError, TypeError):
         return {}

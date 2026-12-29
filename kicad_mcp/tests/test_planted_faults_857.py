@@ -315,8 +315,9 @@ def test_a_check_that_always_complains_catches_nothing(monkeypatch):
 
 
 def test_a_miss_that_is_caught_now_asks_for_its_row(monkeypatch):
-    row = _row("LED with no resistor", "check_spec")
-    found = {"ok": True, "findings": [{"severity": "warning", "refs": ["D1"], "message": "new"}]}
+    row = _row("inductor of 22 mH for 2.2 uH", "enhanced_erc_report")
+    assert row.expect == MISSED
+    found = {"ok": True, "findings": [{"severity": "warning", "refs": ["L1"], "message": "new"}]}
     monkeypatch.setattr(f"{__name__}._call", lambda *_: found)
     monkeypatch.setattr(f"{__name__}._clean", lambda *_: {"ok": True, "findings": []})
     now, got = verdict(row)
