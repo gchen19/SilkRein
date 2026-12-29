@@ -42,6 +42,9 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from silkrein.core.drc import require_readable_project
+from silkrein.core.kicad_files import project_error
+
 EPS_MM = 0.01
 _NUM = r"(-?[\d.]+(?:[eE]-?\d+)?)"
 
@@ -237,11 +240,21 @@ def clamp_class_vias(pro: dict) -> list[dict]:
     return changed
 
 
-def stage(pcb: Path, staged: Path, *, web: bool = True) -> DerivedRules:
+def _project(pcb: Path, allow_builtin_rules: bool) -> dict | None:
+    """The board's project; ``None`` without one, and for one that cannot be read when the
+    caller asked for KiCad's built-in rules. Else that one is refused (#1061)."""
+    pro_path = pcb.with_suffix(".kicad_pro")
+    require_readable_project(pcb, allow_builtin_rules=allow_builtin_rules)
+    if not pro_path.is_file() or project_error(pro_path):
+        return None
+    return json.loads(pro_path.read_bytes())        # bytes: KiCad reads past a byte-order mark
+
+
+def stage(pcb: Path, staged: Path, *, web: bool = True,
+          allow_builtin_rules: bool = False) -> DerivedRules:
     """Write ``staged`` (and its ``.kicad_pro``, when ``pcb`` has one) with the
     derived rules. ``staged`` must not be ``pcb``."""
-    pro_path = pcb.with_suffix(".kicad_pro")
-    pro = json.loads(pro_path.read_text()) if pro_path.is_file() else None
+    pro = _project(pcb, allow_builtin_rules)
     text, rules = derive(pcb.read_text(errors="replace"), pro, web=web)
     staged.write_text(text)
     if pro is not None:

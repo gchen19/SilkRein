@@ -836,7 +836,8 @@ def _route_derived(pcb_path: str, out_pcb: str | None, max_rows: int, pre, **kw)
     result = route_with_derived_rules(
         lambda src, dst: autoroute(src, out_pcb=dst, **kw),
         pcb_path, out_pcb or str(default_routed_path(pcb_path)), verify=kw["verify"],
-        engine=kw["engine"], best_arms=kw["best_arms"])
+        engine=kw["engine"], best_arms=kw["best_arms"],
+        allow_builtin_rules=kw["allow_builtin_rules"])
     if result is None:
         return None
     if pre:

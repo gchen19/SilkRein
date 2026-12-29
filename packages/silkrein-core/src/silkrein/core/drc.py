@@ -361,6 +361,16 @@ def require_design_rules(
     return staged
 
 
+def require_readable_project(pcb: PathLike, *, allow_builtin_rules: bool = False,
+                             what: str = "autoroute") -> None:
+    """Refuse a board whose ``.kicad_pro`` is there and cannot be read, before a router's
+    staging step parses it (#1061). ``allow_builtin_rules`` warns instead: the caller then
+    goes on as with no project. A board with none is :func:`require_design_rules`'s to refuse."""
+    rules = _rules_beside(Path(pcb))
+    if rules.unreadable:
+        _no_rules(rules, None, allow_builtin_rules, what)
+
+
 def _unstage(staged: Sequence[Path]) -> None:
     """Remove copies this module made; one already gone is not a failure."""
     for path in staged:

@@ -92,6 +92,7 @@ def _erc_report(root_sch: Path | str) -> tuple[dict | None, dict | None]:
     """``(KiCad's report, None)`` or ``(None, why there is none)``. The report goes to a scratch
     directory, and the ``.kicad_prl`` kicad-cli leaves beside a sheet it opens is removed."""
     from silkrein.core.cli import KiCadCli
+    from silkrein.core.drc import UnreadableProjectError
     sch = Path(root_sch)
     prl = sch.with_suffix(".kicad_prl")
     had_prl = prl.exists()
@@ -101,6 +102,8 @@ def _erc_report(root_sch: Path | str) -> tuple[dict | None, dict | None]:
             res = cli.erc(sch, report_path=Path(td) / "erc.json")
     except FileNotFoundError as exc:
         return None, _not_checked(f"kicad-cli not found ({exc})")
+    except UnreadableProjectError as exc:       # #1061: damaged since the build wrote it
+        return None, _not_checked(str(exc), unexpected=True)
     except Exception as exc:
         return None, _not_checked(f"kicad-cli sch erc failed ({type(exc).__name__}: {exc})",
                                   unexpected=True)

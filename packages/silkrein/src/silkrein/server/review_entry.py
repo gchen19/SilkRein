@@ -224,9 +224,6 @@ def _again(source: str, **args) -> dict:
 
 
 def _drc(f: _Facts) -> dict:
-    pcb = f.review.pcb                       # #1046; None when the review has no board
-    if pcb is not None and (why := project_error(pcb.with_suffix(".kicad_pro"))):
-        return {"file": f"{why.path.name}, whole: {why}"}
     return _call("ensure_project_file", {"fab_profile": f.fab_profiles},
                  "the fab you will order from; or rules_from, the project the board came from")
 
@@ -329,6 +326,9 @@ _ROUTED = frozenset({"reference_plane_crossings", "length_match", "impedance", "
 
 
 def _missing_file(name: str, r: dr.Review) -> str | None:
+    graded = {"erc": r.sch, "drc": r.pcb}.get(name)     # #1046, #1061: a project that is damaged
+    if graded and (why := project_error(graded.with_suffix(".kicad_pro"))):
+        return f"{why.path.name}, whole: {why}"
     if name in _FROM_SCHEMATIC:
         return "the project's .kicad_sch" if r.sch is None else None
     if name in _FROM_BOARD and r.pcb is None:

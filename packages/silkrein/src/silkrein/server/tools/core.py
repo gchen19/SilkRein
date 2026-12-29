@@ -132,18 +132,24 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         sch, pcb = None, (board if board.exists() else None)
     else:
         sch, pcb = _resolve_sch_pcb(project_path)
+    from silkrein.core.drc import (
+        DesignRulesError,
+        UnreadableProjectError,
+        detached_board_result,
+    )
+    from silkrein.core.erc_project import refused_erc
+    from silkrein.core.run_report import read_report
     index = design_record_hooks.VerifyRun(project_path, sch, pcb)    # before the checks read
-    legacy_diag = None
-    if sch:
-        erc = _cli.erc(sch)
-    elif legacy:
-        erc, legacy_diag = legacy_erc(_cli, legacy)
-    else:
-        erc = None
+    legacy_diag = erc = unread = None
+    try:
+        if sch:
+            erc = _cli.erc(sch)
+        elif legacy:
+            erc, legacy_diag = legacy_erc(_cli, legacy)
+    except UnreadableProjectError as exc:       # #1061
+        unread = refused_erc(sch or legacy, exc)
     # rules_from=pcb (SR-1202): grade the board where it lives — under whatever
     # .kicad_pro/.kicad_dru sit beside it; with none, refuse (SR-2410).
-    from silkrein.core.drc import DesignRulesError, detached_board_result
-    from silkrein.core.run_report import read_report
     try:
         drc = (_cli.drc(pcb, rules_from=pcb, allow_builtin_rules=allow_builtin_rules)
                if pcb else None)
@@ -155,6 +161,8 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
                    else {"skipped": "no PCB found"})
     completeness = (_erc_completeness(read_report(erc), sch) if erc
                     else {"skipped": "no schematic found"})
+    if unread:
+        completeness = {**_erc_completeness(None), "reason": unread["reason"]}
     if legacy_diag is not None:
         completeness["legacy_schematic"] = legacy_diag
         if not legacy_diag["erc_trustworthy"]:
@@ -162,7 +170,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
             completeness["clean"] = False
             completeness["trustworthy"] = False
     summary = summarize_verify({
-        "erc": erc.to_dict() if erc else {"skipped": "no schematic found"},
+        "erc": unread or (erc.to_dict() if erc else {"skipped": "no schematic found"}),
         "erc_completeness": completeness,
         "bring_up": verify_summary.bring_up(
             sch, lambda path: describe_project(path, cli=_cli), legacy=bool(legacy)),
