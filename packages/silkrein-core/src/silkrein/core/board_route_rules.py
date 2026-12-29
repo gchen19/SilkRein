@@ -19,7 +19,7 @@ from silkrein.core.authoring.impedance_width import (
     DEFAULT_RULE_LAYER,
     DRU_LAYER_CLAUSE_RE,
 )
-from silkrein.core.sexpr import read_dru_literal as _dru_unquote
+from silkrein.core.sexpr_strings import read_dru_literal as _dru_unquote
 
 
 @dataclass

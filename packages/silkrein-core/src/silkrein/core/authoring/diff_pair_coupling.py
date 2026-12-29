@@ -28,7 +28,7 @@ import re
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-from ..sexpr import dru_literal, read_dru_literal
+from ..sexpr_strings import dru_literal, read_dru_literal
 
 #: The gap may move this far from the solved one: 20 %, which moves Zdiff 3-7 %
 #: on the 4- and 2-layer JLC stackups, inside the usual 10 % tolerance. Never

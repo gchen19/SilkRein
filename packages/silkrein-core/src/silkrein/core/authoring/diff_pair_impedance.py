@@ -33,7 +33,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from ..sexpr import dru_literal, read_dru_literal
+from ..sexpr_strings import dru_literal, read_dru_literal
 from .impedance_width import DEFAULT_RULE_LAYER, DRU_LAYER_CLAUSE_RE, dru_layer_clause
 
 #: Class -> default differential target (Ω) when the board declares

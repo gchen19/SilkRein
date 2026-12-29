@@ -31,7 +31,7 @@ import re
 from pathlib import Path
 
 from ..npth_layers import _block_end
-from ..sexpr import dru_literal, read_dru_literal, unescape
+from ..sexpr_strings import dru_literal, read_dru_literal, unescape
 from .dru_owned_rule import _read, _write, rule_spans, without
 
 #: Rule-name prefix; the reference follows, sanitised.
