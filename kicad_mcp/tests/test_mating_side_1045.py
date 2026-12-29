@@ -59,7 +59,7 @@ def _emitted_rotation(pcb) -> float:
         if any(sexpr.tag_of(c) == "property" and c[1:3] == ["Reference", "J1"] for c in kids):
             at = next(c for c in kids if sexpr.tag_of(c) == "at")
             return float(at[3]) if len(at) > 3 else 0.0
-    raise AssertionError("no J1 on the board")
+    pytest.fail("no J1 on the board")
 
 
 @pytest.mark.parametrize("edge", _OUT)
