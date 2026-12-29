@@ -905,7 +905,7 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # #443: (2, 12) -> (2, 11), the strip caption repair.
     # #78: (2, 11) -> (1, 7), BOOT - C5 - SW drawn. #942: (1, 7) -> (1, 5) on the symbol
     # this repository makes, with the combo re-selected on it.
-    "tps56a37": (1, 5),
+    "tps56a37": (1, 4),
     "tps59124": (3, 52),
     # SR-1552: 2 cosmetic -> SOFT strip. SR-1429 on the merge with SR-1709 (2026-09-21):
     # (4, 11) -> (6, 10), a SELECTION move, re-recorded after the selector was
