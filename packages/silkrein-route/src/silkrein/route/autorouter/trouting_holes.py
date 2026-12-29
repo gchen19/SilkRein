@@ -25,6 +25,7 @@ import json
 import math
 import re
 import uuid
+from collections import Counter
 from pathlib import Path
 
 from silkrein.core import sexpr
@@ -86,20 +87,41 @@ def _covering_clearance(shapes: list[DrilledPad], hole_mm: float) -> float:
 
 
 #: What a layer of a ``(padstack …)`` states of its own copper.
-_SHAPE = ("size", "roundrect_rratio", "chamfer_ratio", "chamfer")
+_SHAPE = ("size", "rect_delta", "roundrect_rratio", "chamfer_ratio", "chamfer", "options",
+          "primitives")
 
 
-def _layer_shapes(pad: list) -> list:
-    """A pad node, and again with the shape of each layer its padstack lists."""
+def _layer_shapes(pad: list, copper: set[str]) -> list:
+    """A pad node, and again with the shape of each layer its padstack lists, if
+    it is among the board's ``copper``: KiCad writes one for inner layers there are not."""
     def said(node) -> str:
         return str(node[0]) if isinstance(node, list) and node else ""
     out = [pad]
     for layer in sexpr.first(pad, "padstack") or []:
         shape = sexpr.first(layer, "shape") if said(layer) == "layer" else None
-        if shape and sexpr.first(layer, "size"):
-            out.append([*pad[:3], shape[1], *(n for n in pad[4:] if said(n) not in _SHAPE),
-                        *(n for n in layer if said(n) in _SHAPE)])
+        if not shape or not sexpr.first(layer, "size") \
+                or str(layer[1]).strip('"') not in copper:
+            continue
+        # the front's offset is said in its drill
+        drill = [n for n in sexpr.first(pad, "drill") if said(n) != "offset"]
+        drill += [n for n in layer if said(n) == "offset"]
+        rest = (n for n in pad[4:] if said(n) not in (*_SHAPE, "drill"))
+        out.append([*pad[:3], shape[1], *rest, drill, *(n for n in layer if said(n) in _SHAPE)])
     return out
+
+
+_ID = re.compile(r'\((?:uuid|tstamp)\s+"?([^\s()"]+)"?\s*\)')
+
+
+def _saved_id(name: str | None) -> str | None:
+    """The id KiCad writes for the one it read: lower case, an eight-digit one of an old
+    file at the end of a full one. ``None`` for no id, which it makes up."""
+    if name and re.fullmatch(r"[0-9a-fA-F]{8}", name):
+        name = "0" * 24 + name
+    try:
+        return str(uuid.UUID(name)) if name else None
+    except ValueError:
+        return None
 
 
 def _rewrite(path: Path, text: str) -> None:
@@ -142,8 +164,12 @@ def stage_holes(pcb: Path) -> dict | None:
 
 def _pads(text: str):
     """Every plated pad with a hole: its name, its spans and what it says of itself."""
-    inner = '"In1.Cu"' in text
-    for head, fb, _ in _children(text, text.index("(")):
+    root = list(_children(text, text.index("(")))
+    copper = {name for h, b, e in root if h == "layers"
+              for name in re.findall(r'\(\d+\s+"?([^\s"()]+\.Cu)\b', text[b:e])}
+    if inner := bool(copper - {"F.Cu", "B.Cu"}):
+        copper.add("Inner")
+    for head, fb, _ in root:
         if head not in ("footprint", "module"):
             continue
         _, fp_clr, ref, pads = _read_footprint(text, fb)
@@ -155,7 +181,7 @@ def _pads(text: str):
             on = [h for h in ("remove_unused_layers", "keep_end_layers")
                   if h in spans and not re.search(r"\bno\b", text[slice(*spans[h])])]
             doc = sexpr.loads(f'(kicad_pcb (footprint "x" {at} {text[pb:pe]}))')
-            doc[1][-1:] = _layer_shapes(doc[1][-1])
+            doc[1][-1:] = _layer_shapes(doc[1][-1], copper)
             holes = read_drilled_pads(doc, ref or "?")
             if holes:
                 yield {**_read_pad(text, pb), "fp": fp_clr, "span": (pb, pe), "spans": spans,
@@ -168,6 +194,7 @@ def _stage_pads(text: str, pro: dict, hole_mm: float, least: float) -> tuple[str
     class_clr = class_clearance_of(pro)
     edits: list[tuple[int, int, str]] = []
     undo: dict[str, dict] = {}
+    ids = Counter(_saved_id(name) for name in _ID.findall(text))
     for pad in _pads(text):
         was: dict[str, str] = {}
         # KiCad: a pad's own clearance beats its footprint's beats its net class
@@ -189,11 +216,13 @@ def _stage_pads(text: str, pro: dict, hole_mm: float, least: float) -> tuple[str
         if not was:
             continue
         b, e = pad["spans"].get("uuid") or pad["spans"].get("tstamp") or (end, end)
-        name = _string(text, b, e) if b < e else None
-        if not name or text.count(name) > 1:
-            # an old file has no name for it, and a copied footprint repeats its pads'
-            if name:
-                was["uuid"] = f'(uuid "{name}")'
+        theirs = _string(text, b, e) if b < e else None
+        name = _saved_id(theirs)
+        if not name or ids[name] > 1:
+            # an old file has none, and a copied footprint repeats its pads'. Else it stays:
+            # a group lists its pads by it
+            if theirs:
+                was["uuid"] = f'(uuid "{theirs}")'
             name = str(uuid.uuid5(uuid.NAMESPACE_OID, f"{pad['name']} {len(undo)}"))
             edits.append((b, e, f'(uuid "{name}")'))
         undo[name] = {"name": pad["name"], "was": was}
@@ -210,7 +239,7 @@ def unstage_holes(text: str, undo: dict) -> tuple[str, int]:
         if head not in ("footprint", "module"):
             continue
         for h, pb, pe in _children(text, fb):
-            kept = undo.get(_read_pad(text, pb)["uuid"] or "") if h == "pad" else None
+            kept = undo.get(_saved_id(_read_pad(text, pb)["uuid"])) if h == "pad" else None
             if kept is None:
                 continue
             done += 1

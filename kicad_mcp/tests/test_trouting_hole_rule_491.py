@@ -156,6 +156,37 @@ def test_a_net_that_asks_for_more_is_never_told_less(tmp_path, settings, net):
     assert stage_holes(pcb) is None
 
 
+@pytest.mark.parametrize(("inner_mm", "drill", "back", "told"), [
+    (1.0, "(offset 0.3 0)", "(size 1.5 1.5)", None),              # each layer by its own offset
+    (1.5, "", "(size 1.5 1.5) (offset 0.25 0)", ["H1.1"]),
+    (1.0, "", "(size 1.5 1.5)", None),                            # no inner layer to hold it
+])
+@pytest.mark.parametrize("name", ["Inner", "In1.Cu"])
+def test_a_padstack_is_read_layer_by_layer(tmp_path, name, inner_mm, drill, back, told):
+    pcb = _board(tmp_path, size=1.8 if drill else 1.5, drill=f"1 {drill}", more=(
+        f' (padstack (mode front_inner_back) (layer "{name}" (shape circle) (size {inner_mm}'
+        f' {inner_mm})) (layer "B.Cu" (shape rect) {back}))'))
+    pcb.write_text(pcb.read_text().replace("thru_hole circle", "thru_hole rect"))
+    got = stage_holes(pcb)
+    assert (got and got["pads"]) == told
+
+
+FULL = "2ee88304-1111-4111-8111-11111111abcd"
+
+
+@pytest.mark.parametrize(("state", "saved"), [
+    (f'(uuid "{FULL.upper()}")', FULL), (f'(uuid "{FULL}")', FULL),
+    ("(tstamp 2EE88304)", "00000000-0000-0000-0000-00002ee88304")])
+def test_an_id_is_found_as_kicad_saves_it_and_its_group_keeps_it(tmp_path, state, saved):
+    pcb = _board(tmp_path, more=" " + state)
+    pcb.write_text(pcb.read_text().replace(
+        "\t(gr_rect", f'\t(group "" (uuid "b1") (members "{saved}"))\n\t(gr_rect'))
+    told = stage_holes(pcb)
+    assert state in pcb.read_text()                     # not renamed: the group knows it so
+    text, n = unstage_holes(pcb.read_text().replace(state, f'(uuid "{saved}")'), told["undo"])
+    assert n == 1 and "(clearance" not in text
+
+
 def test_a_smaller_ring_on_an_inner_layer_counts(tmp_path):
     stack = (' (padstack (mode front_inner_back) (layer "Inner" (shape circle) (size {0} {0}))'
              ' (layer "B.Cu" (shape circle) (size 5 5)))')
