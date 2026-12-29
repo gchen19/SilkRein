@@ -1,0 +1,277 @@
+{
+ "sheets": [
+  {
+   "name": "main",
+   "title": "ColdFire MCF5213 core",
+   "purpose": "Microcontroller with supply filtering, reset, abort, boot configuration and BDM debug",
+   "blocks": [
+    {
+     "name": "Supply filters and bulk",
+     "parts": [
+      "L101",
+      "C102",
+      "C103",
+      "L102",
+      "C108",
+      "C109",
+      "VDDA101",
+      "FB101",
+      "GND101",
+      "C118",
+      "C119"
+     ]
+    },
+    {
+     "name": "Reset circuit",
+     "parts": [
+      "RST_SW101",
+      "LV101",
+      "D102",
+      "C105",
+      "R106",
+      "R115",
+      "Q101",
+      "R116",
+      "LED_RST101"
+     ]
+    },
+    {
+     "name": "Abort switch",
+     "parts": [
+      "ABRT_SW101",
+      "R104",
+      "R105",
+      "C104",
+      "U101",
+      "C101",
+      "D101",
+      "R103",
+      "LEDABRT101"
+     ]
+    },
+    {
+     "name": "Boot configuration",
+     "parts": [
+      "JP101",
+      "R101",
+      "R102",
+      "R111",
+      "R112",
+      "ALLPST101"
+     ]
+    },
+    {
+     "name": "IRQ pull-ups",
+     "parts": [
+      "R118",
+      "R119",
+      "R120",
+      "R121",
+      "R122",
+      "R123",
+      "R124"
+     ]
+    },
+    {
+     "name": "MCU, clock and decoupling",
+     "parts": [
+      "U102",
+      "Y101",
+      "R125",
+      "C106",
+      "C107",
+      "R113",
+      "R114",
+      "C110",
+      "C111",
+      "C112",
+      "C113",
+      "C114",
+      "C115",
+      "C116",
+      "C117"
+     ]
+    },
+    {
+     "name": "BDM debug port",
+     "parts": [
+      "BDM_PORT101",
+      "R107",
+      "R108",
+      "R109",
+      "R110",
+      "R117",
+      "CT101",
+      "CLKOUT101",
+      "TA-101"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "xilinx",
+   "title": "Xilinx CPLD",
+   "purpose": "CoolRunner CPLD with JTAG, expansion connector and test LEDs",
+   "blocks": [
+    {
+     "name": "JTAG and expansion connectors",
+     "parts": [
+      "P301",
+      "R301",
+      "P303",
+      "R302"
+     ]
+    },
+    {
+     "name": "CPLD and decoupling",
+     "parts": [
+      "U301",
+      "C301",
+      "C302",
+      "C303",
+      "C304",
+      "C305",
+      "C306",
+      "C307",
+      "C308",
+      "C309",
+      "C310",
+      "C311",
+      "P302"
+     ]
+    },
+    {
+     "name": "Test LEDs",
+     "parts": [
+      "R303",
+      "D301",
+      "R304",
+      "D302"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "inout_user",
+   "title": "Power, user I/O and communications",
+   "purpose": "Power supply, MCU expansion port, buttons, LEDs, RS232 and CAN interfaces",
+   "blocks": [
+    {
+     "name": "Power input and 3.3 V regulator",
+     "parts": [
+      "J201",
+      "TB201",
+      "SW_ONOFF201",
+      "F201",
+      "D201",
+      "C212",
+      "C213",
+      "VR201",
+      "C215",
+      "R207",
+      "LED205"
+     ]
+    },
+    {
+     "name": "MCU port and IRQ buttons",
+     "parts": [
+      "MCU_PORT201",
+      "VX_EN201",
+      "C201",
+      "SW201",
+      "SW202"
+     ]
+    },
+    {
+     "name": "Bus pull-up enables",
+     "parts": [
+      "PULUPEN201",
+      "R211",
+      "R212",
+      "R213",
+      "R214"
+     ]
+    },
+    {
+     "name": "Timer status LEDs",
+     "parts": [
+      "U201",
+      "C202",
+      "JP201",
+      "R201",
+      "R202",
+      "LED201",
+      "R203",
+      "LED202",
+      "R206",
+      "LED203",
+      "R204",
+      "LED204"
+     ]
+    },
+    {
+     "name": "RS232 port 0",
+     "parts": [
+      "UART_EN201",
+      "U202",
+      "C203",
+      "C204",
+      "C205",
+      "C206",
+      "C207",
+      "R205",
+      "UARTCAN201"
+     ]
+    },
+    {
+     "name": "RS232 port 1",
+     "parts": [
+      "UART_EN202",
+      "U203",
+      "C208",
+      "C209",
+      "C210",
+      "C211",
+      "C214",
+      "R208",
+      "UARTCAN202"
+     ]
+    },
+    {
+     "name": "CAN transceiver",
+     "parts": [
+      "CAN_EN201",
+      "U205",
+      "C216",
+      "R210",
+      "RS201",
+      "VREF201",
+      "RCAN201",
+      "RCAN202",
+      "R209",
+      "CAN_TERM201"
+     ]
+    },
+    {
+     "name": "RS232 port 2 / CAN connector select",
+     "parts": [
+      "UART_EN203",
+      "U204",
+      "C217",
+      "C218",
+      "C219",
+      "C220",
+      "C221",
+      "R215",
+      "COM_SEL201",
+      "COM_SEL202",
+      "COM_SEL203",
+      "UARTCAN203"
+     ]
+    }
+   ]
+  }
+ ],
+ "net_names": {},
+ "notes": "No Net-(...) leaves its block. MCU block is capped at 15, so C118 and C119 sit with the supply filters. Assignment of C101, C202, C203, C208, C216, C219 is a guess; the netlist does not say which chip they serve."
+}
