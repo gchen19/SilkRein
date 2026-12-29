@@ -138,10 +138,47 @@ def test_what_cannot_fit_is_left_as_it_was():
     assert run.s.poses() == before
 
 
+def test_a_part_that_gets_room_stays_in_its_region():
+    parts = [
+        block("U1", 8.3, 6.0, (18.3, 5)),
+        block("U2", 8.5, 7.6, (20.2, 5)),
+        block("U3", 6.3, 7.3, (20.4, 5)),
+        block("U4", 4.9, 6.9, (26.9, 5)),
+    ]
+    p = Problem(parts, [(0, 0), (30, 0), (30, 10), (0, 10)], [], [])
+    asked = Brief.from_dict({"regions": [{"refs": ["U4"], "rect_mm": [23.9, 0, 30, 10]}]})
+    run = Annealer(p, asked, edge_parts="none")
+    assert run.s.broken_rules()[0]["met"]
+    run._make_room(0)
+    assert run.s.broken_rules()[0]["met"]
+
+
+def test_deep_in_an_area_a_module_keeps_clear_costs_more_than_outside():
+    u1 = block("U1", 18, 21, (60, 50))
+    u1.bars = (-23, -25.6, 23, -6)
+    p = Problem([u1, small("R1", (30, 80))], [(0, 0), (100, 0), (100, 100), (0, 100)], [], [])
+    s = State(p, Brief())
+    delta, _ = s.try_move({1: (38.5, 25.5, 0.0)})
+    assert s.overlaps()
+    assert delta > 0
+
+
+def test_a_cut_corner_beside_a_keepout_of_the_brief_is_met():
+    can = Part(
+        "C1", "CP", [Pad("1", "A", 0, 0, 1, 1, False)], (-5, -5, 5, 5), (20, 15), 0.0,
+        solids=cover([ring(5)]),
+    )  # fmt: skip
+    s = State(problem(can), Brief.from_dict({"keepouts": [{"rect_mm": [24.3, 19.3, 30, 25]}]}))
+    assert not s.off_board()
+    assert s.keepout_rows()[0]["met"]
+
+
 # ── reading a saved board ─────────────────────────────────────────────────
 
 
 def footprint(ref, at, body, layer="F.Cu"):
+    if layer == "B.Cu":  # written as for the front
+        body = body.replace('"F.', '"@.').replace('"B.', '"F.').replace('"@.', '"B.')
     return (
         f'(footprint "x:{ref}" (layer "{layer}") (at {at[0]} {at[1]}) '
         f'(property "Reference" "{ref}" (at 0 0) (layer "F.SilkS")) {body})'
@@ -149,12 +186,18 @@ def footprint(ref, at, body, layer="F.Cu"):
 
 
 def pad(num, x, net, layers='"F.Cu" "F.Mask"', kind="smd", drill=""):
-    return f'(pad "{num}" {kind} rect (at {x} 0) (size 1 1) {drill} (layers {layers}) (net {net[0]} "{net[1]}"))'
+    return (
+        f'(pad "{num}" {kind} rect (at {x} 0) (size 1 1) {drill} (layers {layers})'
+        f' (net {net[0]} "{net[1]}"))'
+    )
 
 
 def yard(half, layer="F.CrtYd"):
     w, h = half
-    return f'(fp_rect (start -{w} -{h}) (end {w} {h}) (layer "{layer}") (stroke (width 0.05) (type solid)))'
+    return (
+        f'(fp_rect (start -{w} -{h}) (end {w} {h}) (layer "{layer}")'
+        " (stroke (width 0.05) (type solid)))"
+    )
 
 
 def saved(tmp_path, *items):
@@ -213,14 +256,87 @@ def test_what_is_drawn_on_margin_is_an_edge(tmp_path):
 
 def test_a_keepout_of_the_back_leaves_the_front_alone(tmp_path):
     zone = (
-        '(zone (net 0) (net_name "") (layer "B.Cu") (hatch edge 0.5) (keepout (tracks allowed) (vias allowed)'
-        " (pads allowed) (copperpour allowed) (footprints not_allowed)) (polygon (pts (xy 10 10) (xy 30 10) (xy 30 20) (xy 10 20))))"
+        '(zone (net 0) (net_name "") (layer "B.Cu") (hatch edge 0.5) (keepout (tracks allowed)'
+        " (vias allowed) (pads allowed) (copperpour allowed) (footprints not_allowed))"
+        " (polygon (pts (xy 10 10) (xy 30 10) (xy 30 20) (xy 10 20))))"
     )
     body = pad(1, -1, A) + pad(2, 1, B) + yard((2, 1))
     p = saved(
         tmp_path, footprint("C1", (20, 15), body), footprint("C2", (20, 15), body, "B.Cu"), zone
     )
     assert State(p, Brief()).off_board() == ["C2"]
+
+
+ZONE = (
+    '(zone (net 0) (net_name "") (layers "F.Cu" "B.Cu") (hatch edge 0.5) (keepout (tracks allowed)'
+    " (vias allowed) (pads allowed) (copperpour allowed) (footprints not_allowed))"
+    " (polygon (pts (xy {0} {1}) (xy {2} {1}) (xy {2} {3}) (xy {0} {3}))))"
+)
+CAP = pad(1, -1, A) + pad(2, 1, B) + yard((2, 1))
+
+
+def test_an_area_a_part_keeps_clear_is_clear_on_both_sides(tmp_path):
+    module = footprint("U1", (20, 15), CAP + ZONE.format(15, 5, 25, 12))
+    for layer in ("F.Cu", "B.Cu"):
+        p = saved(tmp_path, module, footprint("C1", (20, 8), CAP, layer))
+        assert State(p, Brief()).overlaps(), layer
+
+
+def test_each_of_two_parts_of_one_name_has_its_own_area(tmp_path):
+    holes = [
+        footprint("REF**", (x, y), ZONE.format(x - 2, y - 2, x + 2, y + 2))
+        for x, y in ((4, 4), (36, 4), (4, 26), (36, 26))
+    ]
+    p = saved(tmp_path, *holes, footprint("C1", (20, 15), CAP))
+    assert not State(p, Brief()).overlaps()
+    assert [q.bars for q in p.parts if q.ref != "C1"] == [(-2, -2, 2, 2)] * 4
+
+
+def test_copper_drawn_on_the_back_of_a_front_part_is_on_the_back(tmp_path):
+    poly = '(fp_poly (pts (xy -8 3) (xy 8 3) (xy 8 9) (xy -8 9)) (layer "B.Cu") (fill yes))'
+    for layer, clash in (("B.Cu", True), ("F.Cu", False)):
+        p = saved(
+            tmp_path,
+            footprint("AE1", (20, 15), CAP + poly),
+            footprint("C1", (20, 21), CAP, layer),
+        )
+        assert bool(State(p, Brief()).overlaps()) == clash, layer
+
+
+def test_back_courtyards_of_two_front_parts_meet(tmp_path):
+    body = CAP + yard((6, 4), "B.CrtYd")
+    p = saved(tmp_path, footprint("U1", (14, 15), body), footprint("U2", (22, 15), body))
+    assert State(p, Brief()).overlaps()
+
+
+def test_a_lead_does_not_come_out_on_lettering(tmp_path):
+    text = '(gr_text locked "HELLO" (at 20 15) (layer "B.Cu") (effects (font (size 2 2))))'
+    through = pad(1, 0, A, '"*.Cu"', "thru_hole", "(drill 0.6)") + yard((1, 1))
+    for x, off in ((20, True), (24, True), (30, False)):
+        p = saved(tmp_path, footprint("U1", (x, 15), through), text)
+        assert bool(State(p, Brief()).off_board()) == off, x
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        '(gr_text "x" (at 1 2 unlocked) (layer "F.SilkS"))',
+        '(gr_text "x" (at 1 2) (effects (font (size 1))) (layer "F.Cu"))',
+        '(gr_text (layer "F.Cu"))',
+        '(gr_line (start 1 1) (end 5 5) (width default) (layer "F.Cu"))',
+    ],
+)
+def test_a_graphic_no_one_can_read_is_passed_over(tmp_path, bad):
+    assert saved(tmp_path, footprint("C1", (20, 15), CAP), bad).parts
+
+
+def test_a_courtyard_round_each_row_is_taken_as_drawn(tmp_path):
+    def row(x):
+        return f'(fp_rect (start {x - 1.1} -10) (end {x + 1.1} 10) (layer "F.CrtYd"))'
+
+    socket = pad(1, -7.62, A) + pad(2, 7.62, B) + row(-7.62) + row(7.62)
+    p = saved(tmp_path, footprint("U1", (20, 15), socket), footprint("C1", (20, 15), CAP))
+    assert not State(p, Brief()).overlaps()
 
 
 def test_lettering_in_copper_is_kept_clear(tmp_path):
@@ -280,6 +396,15 @@ def test_a_limit_of_the_brief_is_not_given_up_for_a_line():
     asked = {"regions": [{"refs": ["R2"], "rect_mm": [19.05, 16.2, 22.2, 17.8]}]}
     s, n = tidied(p, asked, free={1})
     assert n == 0 and s.at[1].tolist() == [20.6, 17] and s.broken_rules()[0]["met"]
+
+
+def test_a_line_is_not_paid_for_by_mending_a_rule():
+    parts = [small(f"R{k}", at) for k, at in enumerate([(10, 10), (13.5, 10.9), (10.8, 14.2)])]
+    p = problem(*parts, small("R3", (12.2, 7.7)), size=(20, 20))
+    s = State(p, Brief.from_dict({"near": [{"a": "R1", "b": "R0", "max_mm": 2.7}]}))
+    assert not s.overlaps()
+    line_up(s, {1})
+    assert not s.overlaps()
 
 
 def test_solve_lines_up_and_stays_legal():

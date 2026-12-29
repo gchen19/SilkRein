@@ -388,29 +388,31 @@ class Annealer:
         """Put each part that has no legal place where it fits between the parts at least as big,
         and then the smaller ones it lands on, the biggest first, in the same way. A search of
         single moves cannot: whatever a big part moves onto first costs more than it gains.
-        Leaves everything as it was, and returns ``False``, when that does not make it legal."""
+        Leaves everything as it was, and returns ``False``, when that does not make it legal or
+        breaks a rule that was kept."""
         s = self.s
-        start = s.poses()
+        start, broken = s.poses(), self._broken()
         order = sorted(self.inner, key=lambda i: (-s.parts[i].area, i))
         for n, i in enumerate(order):
             smaller = set(order[n + 1 :])
             if self._fits(i, smaller):
                 continue
-            tries = s.gaps(i, ROOM_TRIES, but=smaller)
-            if not tries and self._give_way(i, order[:n], smaller):
-                tries = s.gaps(i, ROOM_TRIES, but=smaller)
+            tries = s.gaps(i, 10**6, but=smaller) or self._give_way(i, order[:n], smaller)
             if not tries:
                 break
-            s.try_move({i: self._by_cost(i, tries)[0]})
-        if self._legal():
+            s.try_move({i: self._by_cost(i, _some(tries))[0]})
+        if self._legal() and self._broken() <= broken:
             made = s.poses()
             self._anneal(moves, T_START / 10)
             self._repair()
-            if not self._legal():
+            if not (self._legal() and self._broken() <= broken):
                 s.try_move(made)
             return True
         s.try_move(start)
         return False
+
+    def _broken(self) -> set[int]:
+        return {k for k, rule in enumerate(self.s.rules) if rule[2]() > MET_MM}
 
     def _by_cost(self, i, tries) -> list[tuple[float, float, float]]:
         out = []
@@ -420,19 +422,31 @@ class Annealer:
             out.append((delta, p))
         return [p for _, p in sorted(out)]
 
-    def _give_way(self, i, bigger, smaller) -> bool:
-        """Move one of the ``bigger`` parts to the cheapest place that leaves one for part ``i``."""
+    def _give_way(self, i, bigger, smaller) -> list[tuple[float, float, float]]:
+        """Move one of the ``bigger`` parts to the cheapest place that leaves one for part ``i``;
+        returns the places it leaves."""
         s = self.s
         for j in reversed(bigger):
+            places = s.gaps(i, 10**6, but={j, *smaller})
+            if not places:
+                continue
             there = (*s.at[j].tolist(), s.rot[j])
-            every = s.gaps(j, 10**6, but={i, *smaller})
-            some = every[:: len(every) // ROOM_TRIES + 1]
-            for p in self._by_cost(j, some):
+            for p in self._by_cost(j, _some(s.gaps(j, 10**6, but={i, *smaller}))):
                 s.try_move({j: p})
-                if s.gaps(i, 1, but=smaller):
-                    return True
+                if left := self._clear_of(j, i, places):
+                    return left
             s.try_move({j: there})
-        return False
+        return []
+
+    def _clear_of(self, j, i, places) -> list[tuple[float, float, float]]:
+        out = []
+        for rot in (0.0, 90.0, 180.0, 270.0):
+            at = [p for p in places if p[2] == rot]
+            if at:
+                xs, ys = np.array(at)[:, :2].T
+                free = self.s.apart(i, rot, xs, ys, j)
+                out += [p for p, ok in zip(at, free.tolist(), strict=True) if ok]
+        return out
 
     def _fits(self, i, but) -> bool:
         s = self.s
@@ -481,6 +495,13 @@ class Annealer:
                 best, pose = delta, p
         if pose:
             s.try_move({i: pose})
+
+
+def _some(tries) -> list:
+    """The nearest third of ``ROOM_TRIES``, and the rest from everywhere else."""
+    near = ROOM_TRIES // 3
+    rest = tries[near:]
+    return tries[:near] + rest[:: len(rest) // (ROOM_TRIES - near) + 1]
 
 
 def _is_rectangle(problem) -> bool:

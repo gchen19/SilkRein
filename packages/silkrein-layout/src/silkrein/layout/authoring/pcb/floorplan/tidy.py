@@ -18,8 +18,8 @@ KINDS = ("R", "C", "L", "D", "FB", "LED")
 NEAR_MM = 4.0
 IN_LINE_MM = 0.02
 #: How far a part goes to be in line, and what the floorplan's cost may rise for each one that is.
-REACH_MM = 1.5
-WORTH = 2.0
+REACH_MM = 2.5
+WORTH = 4.0
 ROUNDS = 4
 
 
@@ -59,7 +59,7 @@ def _move(s, small, k) -> None:
     i = int(small[k])
     now, at = sum(_in_line(s, small)), _middles(s, small)
     x, y = s.at[i].tolist()
-    ok, best, pose = _sound(s, i), math.inf, None
+    old, best, pose = _faults(s, i), math.inf, None
     for turn in (s.rot[i], (s.rot[i] + 90) % 360):
         middle = s._turn(i, turn)[0].mean(0)
         spots = {(round(x, 2), round(float(q[1] - middle[1]), 2)) for q in _others(s, small, k, at)}
@@ -73,7 +73,7 @@ def _move(s, small, k) -> None:
             if not token:
                 continue
             gain = sum(_in_line(s, small)) - now
-            if gain > 0 and delta <= WORTH * gain and delta < best and _sound(s, i) >= ok:
+            if gain > 0 and delta <= WORTH * gain and delta < best and _faults(s, i) <= old:
                 best, pose = delta, (*spot, turn)
             s.undo(token)
     if pose:
@@ -89,14 +89,15 @@ def _others(s, small, k, at):
     ]
 
 
-def _sound(s, i) -> bool:
-    """Is part ``i`` legal, with every rule on it kept and no distance limit of it exceeded?"""
-    if (s.meet[i] & (s._depths(i) > 1e-6)).any() or s._off(i) > 0.03:
-        return False
-    if any(s.rules[k][2]() > MET_MM for k in s.rules_of[i]):
-        return False
-    return all(
-        not s.links[k].limit_mm
-        or math.dist(s.pads[s.la[k]], s.pads[s.lb[k]]) <= s.links[k].limit_mm
-        for k in map(int, s.links_of[i])
-    )
+def _faults(s, i) -> set:
+    """All that is wrong with part ``i``: whom it overlaps, the rules it breaks, the distance
+    limits it exceeds. A move may take some away and bring none."""
+    out: set = {("over", j) for j in np.flatnonzero(s.meet[i] & (s._depths(i) > 1e-6)).tolist()}
+    if s._off(i) > 0.03:
+        out.add("off the board")
+    out |= {("rule", k) for k in s.rules_of[i] if s.rules[k][2]() > MET_MM}
+    for k in map(int, s.links_of[i]):
+        limit = s.links[k].limit_mm
+        if limit and math.dist(s.pads[s.la[k]], s.pads[s.lb[k]]) > limit:
+            out.add(("limit", k))
+    return out

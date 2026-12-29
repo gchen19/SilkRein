@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 
 from ..footprint_geom import _rotate2
@@ -67,6 +68,8 @@ class Part:
     body: tuple[float, float, float, float] | None = None
     #: The box of the areas its footprint keeps other parts out of: an antenna's, a card's slot.
     bars: tuple[float, float, float, float] | None = None
+    #: The same on the other side of the board.
+    bars_behind: tuple[float, float, float, float] | None = None
     #: What it takes of its own side and of the other one; ``None``: the box, and its leads.
     solids: list[tuple[float, float, float, float]] | None = None
     tails: list[tuple[float, float, float, float]] | None = None
@@ -154,6 +157,8 @@ class Problem:
     keepouts_back: list[list[tuple[float, float]]] | None = None
     #: Lines copper keeps off as it does off the edge.
     lines: list[list[tuple[float, float]]] = field(default_factory=list)
+    #: What is drawn in copper on each side: a part keeps off it, and so do another part's leads.
+    art: dict[str, list[list[tuple[float, float]]]] = field(default_factory=dict)
     #: Parts nobody can name, so nobody can move them.
     stuck: frozenset[str] = frozenset()
 
@@ -188,7 +193,13 @@ def problem_from_board(
     values, pins = values or {}, pins or {}
     named = [(ref, board.parts[ref]) for ref in sorted(board.parts, key=_natural)]
     again = [(f"{bp.ref}#{n}", bp) for n, bp in enumerate(board.namesakes, 2)]
-    parts = [_read(ref, bp, board, values, pins) for ref, bp in (*named, *again)]
+    seen: Counter = Counter()
+    parts = []
+    for ref, bp in (*again, *named):  # the last of a name has the plain one
+        own = [k for k in board.keepouts if k.owner == bp.ref and k.nth == seen[bp.ref]]
+        seen[bp.ref] += 1
+        parts.append(_read(ref, bp, own, values, pins))
+    parts = parts[len(again) :] + parts[: len(again)]
     if board.outline is None:
         bad = "the board has no Edge.Cuts outline"
         raise ValueError(bad)
@@ -196,9 +207,10 @@ def problem_from_board(
     outline = board.outline_polygon or [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
     rules = board.classes["Default"]
     pitch = float(rules.get("track_width") or 0.2) + float(rules.get("clearance") or 0.2)
+    art = {s: [p for ly, p in board.copper_art if ly == f"{s}.Cu"] for s in "FB"}
     front, back = (
         [list(k.outline) for k in board.keepouts if not k.owner and k.bars_footprints_on(side)]
-        + [shape for layer, shape in board.copper_art if layer == f"{side}.Cu"]
+        + art[side]
         for side in "FB"
     )
     return Problem(
@@ -212,12 +224,25 @@ def problem_from_board(
         pitch,
         back,
         board.margin,
+        art,
         frozenset(name for ref, bp in again for name in (ref, bp.ref)),
     )
 
 
-def _read(ref, bp, board, values, pins) -> Part:
-    other = "F.Cu" if bp.side == "B" else "B.Cu"
+def draws_no_courtyard(bp) -> bool:
+    """None, or a stroke that says nothing of the part: far smaller than what its pads span."""
+    if bp.courtyard_source == "pads" or not bp.pads:
+        return bp.courtyard_source == "pads"
+    drawn = shapes.area(bp.courtyard_local)
+    lands = [(*q.copper_local_at, *q.local_size) for q in bp.pads]
+    return 2 * drawn < shapes.area(
+        _hull([(x - w / 2, y - h / 2, x + w / 2, y + h / 2) for x, y, w, h in lands])
+    )
+
+
+def _read(ref, bp, keepouts, values, pins) -> Part:
+    here, there = ("B", "F") if bp.side == "B" else ("F", "B")
+    other = f"{there}.Cu"
     pads = [
         Pad(
             q.num,
@@ -230,11 +255,12 @@ def _read(ref, bp, board, values, pins) -> Part:
         for q in bp.pads
     ]
     solids, tails = _solids(bp, pads), [_land(q, GAP_MM) for q in pads if q.through]
-    behind = bp.courtyard_by_side.get("F" if bp.side == "B" else "B") or []
-    own = [
-        [bp.to_local(*at) for at in k.outline]
-        for k in board.keepouts
-        if k.owner == ref and k.bars_footprints_on(bp.side)
+    if bp.copper_behind_local is not None:
+        tails.append(bp.copper_behind_local)
+    behind = bp.courtyard_by_side.get(there) or []
+    bars = [
+        [bp.to_local(*at) for k in keepouts if k.bars_footprints_on(side) for at in k.outline]
+        for side in (here, there)
     ]
     return Part(
         ref,
@@ -245,7 +271,8 @@ def _read(ref, bp, board, values, pins) -> Part:
         bp.rot % 360.0,
         bp.side,
         values.get(ref, ""),
-        bars=shapes.around([at for area in own for at in area]) if own else None,
+        bars=shapes.around(bars[0]) if bars[0] else None,
+        bars_behind=shapes.around(bars[1]) if bars[1] else None,
         solids=solids,
         tails=[
             *shapes.blocks(tails),
@@ -261,8 +288,7 @@ def _solids(bp, pads) -> list[shapes.Rect]:
     drawn = bp.courtyard_by_side.get(bp.side) or bp.courtyard_pieces_local
     out = shapes.cover([list(map(tuple, p)) for p in drawn]) if drawn else [bp.courtyard_local]
     lands = [_land(q, COURTYARD_MM) for q in pads]
-    sham = lands and 2 * sum(map(shapes.area, out)) < shapes.area(_hull(lands))
-    if bp.courtyard_source == "pads" or sham:
+    if draws_no_courtyard(bp):
         out = [_hull([*lands, *([bp.body_local] if bp.body_local else []), bp.courtyard_local])]
     bare = [_land(q, GAP_MM) for q in pads]
     if bp.drawn_copper_local is not None:

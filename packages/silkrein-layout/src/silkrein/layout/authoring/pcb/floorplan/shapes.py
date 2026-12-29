@@ -7,6 +7,8 @@ Taken as one box each, 17 of 24 boards people built were impossible (``experimen
 
 from __future__ import annotations
 
+from itertools import pairwise
+
 Rect = tuple[float, float, float, float]
 #: Slices a curved courtyard is cut into.
 SLICES = 6
@@ -45,7 +47,7 @@ def _slabs(polygons, box, k) -> list[Rect]:
         cuts = [lo + (hi - lo) * n / SLICES for n in range(SLICES + 1)]
     cuts[0], cuts[-1] = lo, hi
     out: list[Rect] = []
-    for a, b in zip(cuts, cuts[1:], strict=False):
+    for a, b in pairwise(cuts):
         # a hair inside the slice: what only touches it belongs to the next one
         spans = [s for poly in polygons for s in _span(poly, k, a + 1e-4, b - 1e-4)]
         if not spans:

@@ -28,6 +28,7 @@ import json
 import math
 import re
 from dataclasses import dataclass, field
+from itertools import pairwise
 from pathlib import Path
 
 from silkrein.core import sexpr
@@ -171,6 +172,8 @@ class BoardPart:
     body_local: Rect | None = None
     # #162: the box of copper drawn as graphics, not as pads: a printed antenna.
     drawn_copper_local: Rect | None = None
+    # The same on the other side of the board.
+    copper_behind_local: Rect | None = None
 
     @property
     def courtyard_method(self) -> str:
@@ -230,6 +233,7 @@ class BoardKeepout:
     outline: list[tuple[float, float]]    # board mm, arcs flattened
     bars: frozenset[str]          # of tracks | vias | pads | copperpour | footprints
     curved: bool = False          # the outline has arcs, so ``outline`` strays from it
+    nth: int = 0                  # of the footprints called ``owner``, the how-manieth has it
 
     def bars_footprints_on(self, side: str) -> bool:
         """Does it bar a footprint on ``side`` ("F" | "B")? KiCad 10.0.4's DRC
@@ -511,6 +515,7 @@ def _read_part(fp, net_names, name_to_id, ref: str | None = None) -> BoardPart |
     crt_nodes: list = []
     body: list[tuple[float, float]] = []
     copper: list[tuple[float, float]] = []
+    back: list[tuple[float, float]] = []
     for node in fp:
         if not isinstance(node, list):
             continue
@@ -531,9 +536,11 @@ def _read_part(fp, net_names, name_to_id, ref: str | None = None) -> BoardPart |
         elif tag in _DRAWN and any(ly.endswith((".Fab", ".SilkS")) for ly in _layer_names(node)):
             body.extend(_graphic_points(node))
         elif tag in _DRAWN and any(ly.endswith(".Cu") for ly in _layer_names(node)):
-            copper.extend(_graphic_points(node))
+            behind = f"{'F' if part.side == 'B' else 'B'}.Cu"
+            (back if _layer_names(node) == [behind] else copper).extend(_graphic_points(node))
     part.body_local = _bbox(body) if body else None
     part.drawn_copper_local = _bbox(copper) if copper else None
+    part.copper_behind_local = _bbox(back) if back else None
     if crt:
         part.courtyard_local = _bbox(crt)
         part.courtyard_pieces_local = courtyard_pieces(crt_nodes)
@@ -653,18 +660,23 @@ def _read_keepouts(root) -> list[BoardKeepout]:
     zones are children of its ``(footprint …)`` node; a walk of the root's
     ``zone`` nodes alone never sees them."""
     out: list[BoardKeepout] = []
+    seen: dict[str | None, int] = {}
     for node in root:
         if not isinstance(node, list):
             continue
         tag = sexpr.tag_of(node)
-        zones = [(node, "")] if tag == "zone" else []
+        zones, nth = [(node, "")] if tag == "zone" else [], 0
         if tag == "footprint":
-            owner = _footprint_ref(node) or ""
+            owner = _footprint_ref(node)
+            nth = seen.get(owner, 0)
+            seen[owner] = nth + 1
+            owner = owner or ""
             zones = [(z, owner) for z in node
                      if isinstance(z, list) and sexpr.tag_of(z) == "zone"]
         for zone, owner in zones:
             area = _keepout_of(zone, owner)
             if area is not None:
+                area.nth = nth
                 out.append(area)
     return out
 
@@ -684,13 +696,17 @@ def _text_box(node) -> list[tuple[float, float]]:
     font = sexpr.first(effects, "font") or []
     size = sexpr.first(font, "size") or [None, 1.0, 1.0]
     said = [str(w) for w in (sexpr.first(effects, "justify") or [])[1:]]
-    rows = str(node[1]).strip('"').replace("\\n", "\n").split("\n")
+    text = node[2] if str(node[1]) == "locked" and isinstance(node[2], str) else node[1]
+    rows = str(text).strip('"').replace("\\n", "\n").split("\n")
     w, h = max(map(len, rows)) * _num(size[2]), (1.6 * (len(rows) - 1) + 1.2) * _num(size[1])
     flip = -1 if "mirror" in said else 1
     x0 = 0.0 if "left" in said else -w if "right" in said else -w / 2
     y0 = 0.0 if "top" in said else -h if "bottom" in said else -h / 2
     box = ((x0, y0), (x0 + w, y0), (x0 + w, y0 + h), (x0, y0 + h))
     return [(x + a, y + b) for a, b in (_rotate2(flip * u, v, turn) for u, v in box)]
+
+
+_DRAWN_ON_BOARD = ("gr_text", "gr_line", "gr_rect", "gr_arc", "gr_circle", "gr_poly")
 
 
 def _strip(a, b, half: float) -> list[tuple[float, float]]:
@@ -705,16 +721,25 @@ def _read_copper_art(root) -> list[tuple[str, list[tuple[float, float]]]]:
     out = []
     for node in root:
         tag = (sexpr.tag_of(node) or "") if isinstance(node, list) else ""
-        if tag not in ("gr_text", "gr_line", "gr_rect", "gr_arc", "gr_circle", "gr_poly"):
+        if tag not in _DRAWN_ON_BOARD or not any(ly.endswith(".Cu") for ly in _layer_names(node)):
             continue
-        full = str(sexpr.value_of(node, "fill", "no")).strip('"') not in ("no", "none")
-        shapes = [_text_box(node)] if tag == "gr_text" else drawn_paths([node])
-        if tag != "gr_text" and not full:
-            stroke = _number(sexpr.first(node, "stroke") or [], "width")
-            half = max(stroke or _number(node, "width") or 0.0, 0.1) / 2
-            shapes = [_strip(a, b, half) for path in shapes for a, b in zip(path, path[1:])]
+        try:
+            shapes = _art_shapes(node, tag)
+        except (ValueError, IndexError, TypeError):      # KiCad would not load it either
+            continue
         out += [(ly, p) for ly in _layer_names(node) if ly.endswith(".Cu") for p in shapes]
     return out
+
+
+def _art_shapes(node, tag: str) -> list[list[tuple[float, float]]]:
+    if tag == "gr_text":
+        return [_text_box(node)]
+    shapes = drawn_paths([node])
+    if str(sexpr.value_of(node, "fill", "no")).strip('"') not in ("no", "none"):
+        return shapes
+    stroke = _number(sexpr.first(node, "stroke") or [], "width")
+    half = max(stroke or _number(node, "width") or 0.0, 0.1) / 2
+    return [_strip(a, b, half) for path in shapes for a, b in pairwise(path)]
 
 
 def _read_rules(pcb: Path) -> tuple[dict, list, float, float, str]:
