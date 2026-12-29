@@ -1047,11 +1047,13 @@ def _pcb_net_tables(
 
 
 def far_warnings(placement_report: dict) -> list[str]:
-    """SR-2564: the build warning for ``decouplers_far`` (empty when none)."""
+    """The build warnings about capacitors: ``decouplers_far`` (SR-2564) and which chip
+    one was given to when that was a guess, or could not be (#1011)."""
     from .decap_distance import far_warning
+    from .decap_supply import supply_warnings
     msg = far_warning(placement_report.get("decouplers_far") or {},
                       placement_report.get("decoupler_far_bound_mm", 3.0))
-    return [msg] if msg else []
+    return ([msg] if msg else []) + supply_warnings(placement_report)
 
 
 def _hpwl_before_after(placement_report: dict, score) -> dict:
