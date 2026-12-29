@@ -10,16 +10,16 @@ from __future__ import annotations
 import math
 
 import pytest
+from silkrein.layout.authoring.pcb.floorplan.from_circuit import problem_from_circuit
+from silkrein.layout.authoring.pcb.floorplan.problem import edge_turns
+
+from kicad_mcp import sexpr
 from kicad_mcp.authoring import build_project
 from kicad_mcp.authoring.pcb import connector_edges
 from kicad_mcp.authoring.pcb import footprint_geom as geom
 from kicad_mcp.authoring.pcb.board_placer import place_board
 from kicad_mcp.authoring.pcb.placer_constraints import _orient_pads_outward
 from kicad_mcp.authoring.pcb.spec_parse import parse_spec
-from silkrein.layout.authoring.pcb.floorplan.from_circuit import problem_from_circuit
-from silkrein.layout.authoring.pcb.floorplan.problem import edge_turns
-
-from kicad_mcp import sexpr
 
 _OUT = {"left": (-1, 0), "right": (1, 0), "top": (0, -1), "bottom": (0, 1)}
 _USB = "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12"
