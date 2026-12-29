@@ -28,12 +28,13 @@ waits for: take that from the notes or datasheets, then call.""",
     )),
     ("Order of work. After any change, repeat from the check:", (
         """Build: `build_project` writes schematic and board from a JSON spec, often for \
-minutes: `build_status` shows progress, `stop_build` keeps the best sheet.""",
+minutes: `build_status` shows progress, `stop_build` keeps the best.""",
+        "Over 15 parts: `check_sheets`, `compose_sheets`.",
         """Check: `verify` runs ERC and DRC and summarises start-up checks and schematic \
 legibility. "not_assessed" is not a pass.""",
         """Look: `render_schematic`, open the image and look at it. ERC does not \
 judge legibility. `render_pcb` for the board.""",
-        "Route: `autoroute`, then `verify` the routed board.",
+        "Route: `autoroute`, then `verify`.",
         "Release: `export_fab_package`.",
         """Firmware: `check_pinmux`, then `export_pin_map` with out_dir. After a pin change, \
 export again.""",
@@ -45,7 +46,7 @@ what is stale, and say why a record changed with `record_design_change`.""",
     ("Which tool answers what:", (
         """Where a legibility defect is: `score_schematic` with lens "eyeball"; repair it \
 with `refine_region` or `move_symbol`.""",
-        """What is in the schematic: `describe_schematic`. What is on the board: \
+        """What is in the schematic: `describe_schematic`. On the board: \
 `board_summary`, `describe_net` (pcb_path).""",
         """Is the placement sound: `check_placement`. Why a route failed: `explain_route`; \
 retry: `patch_route`.""",

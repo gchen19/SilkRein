@@ -1,0 +1,66 @@
+"""MCP tools — a project's schematic as titled blocks on several sheets (#719).
+
+Importing this module REGISTERS its tools on the shared ``mcp`` instance. The work is
+``silkrein.authoring.sheets``; how an agent uses the two is the ``hierarchical-schematic`` skill.
+"""
+from __future__ import annotations
+
+from silkrein.authoring import sheets as block_sheets
+from silkrein.server.mcp_app import mcp
+
+
+@mcp.tool()
+def check_sheets(spec_path: str) -> dict:
+    """Is the division of a circuit into sheets and titled blocks one that draws well? Call it
+    before ``compose_sheets``, until ``errors`` is empty. Takes seconds and writes nothing.
+
+    ``spec_path``: a JSON file with the spec of ``build_project``. In it, ``parts[].sheet`` puts a
+    part on a sheet, ``sheets`` (``name``, ``title``) orders the sheets, and ``clusters`` makes the
+    blocks: ``{"name": "usb", "title": "USB-C input", "parts": ["J1", "D1", "R1"]}``. For a chip
+    drawn in several units, ``"sections": {"U1B": "Port B: display"}`` titles each. Blocks of 5 to
+    15 parts, one function each, read best. A sheet without clusters is divided by a rule, which
+    knows no titles.
+
+    * ``errors`` — must be corrected: a part on no sheet or in no block, a title used twice.
+    * ``warnings`` — ``big_block``, ``no_title``, ``unnamed_net``, ``split_block`` (chips that only
+      named signals join get a block each), and
+      ``open_net``: a signal that ends at one pin is often a part or pin the spec forgot.
+    * ``sheets[].blocks[]`` — ``parts``, ``joined_pins``, ``nets_out`` (nets that go on elsewhere).
+    * ``moves`` — parts the tool will draw in another block than asked, each with its reason: a
+      crystal at its chip, a protection part at its plug.
+    """
+    return block_sheets.check_sheets(spec_path)
+
+
+@mcp.tool()
+def compose_sheets(
+    spec_path: str,
+    out_dir: str,
+    project_name: str,
+    sheets: list[str] | None = None,
+    effort: str = "full",
+) -> dict:
+    """Draw a circuit of many parts as a KiCad hierarchy: titled blocks on sheets, and a top page
+    that joins them. You say what stands together (see ``check_sheets``); the tool sets every
+    position, wire, name and page size. ``build_project`` is for one small sheet and for the board.
+
+    ``effort="preview"`` is quick, for looking at a division; ``"full"`` (default) takes about a
+    minute per 100 parts. ``sheets`` draws only those named and keeps the others as they were.
+    Unchanged blocks are kept from the last call, so correcting one is cheap.
+
+    * ``ok`` — every part is drawn and ``netlist`` (KiCad's own) equals the spec's nets.
+    * ``erc`` — ``error_list``, ``warning_list`` and the counts of both.
+    * ``sheets[]`` — ``png`` of each page, and its ``blocks``: ``result`` (``drawn``,
+      ``declined`` with ``why``), ``flaws`` (crossings, detours), ``texts`` that touch something.
+      Look at every page once. ``part_of``: a sheet too full for one page became several.
+    * ``parts_not_drawn`` — of declined blocks; their frame on the page says NOT DRAWN. Divide
+      such a block and call again.
+    * ``spec_as_drawn`` — the spec with the sheets, blocks and net names that were drawn.
+    * ``warnings`` — as in ``check_sheets``; ``backed_up`` names copies of files changed by hand.
+
+    The board: ``build_project(<spec_as_drawn>, out_dir, project_name, schematic=False)``, then
+    ``compose_sheets`` again (seconds; it adds the sheets to the project file), then
+    ``sync_board_to_schematic(pcb, in_place=True)`` for the net names.
+    """
+    return block_sheets.compose_sheets(
+        spec_path, out_dir, project_name, sheets=sheets, effort=effort)

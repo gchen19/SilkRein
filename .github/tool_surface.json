@@ -491,6 +491,9 @@
    "targets": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "tolerance_pct": {"default": 10.0, "type": "number"}
   },
+  "check_sheets": {
+   "spec_path": {"required": true, "type": "string"}
+  },
   "check_spec": {
    "spec": {"additionalProperties": true, "required": true, "type": "object"}
   },
@@ -562,6 +565,13 @@
   },
   "component_heights": {
    "pcb": {"required": true, "type": "string"}
+  },
+  "compose_sheets": {
+   "effort": {"default": "full", "type": "string"},
+   "out_dir": {"required": true, "type": "string"},
+   "project_name": {"required": true, "type": "string"},
+   "sheets": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
+   "spec_path": {"required": true, "type": "string"}
   },
   "connect_pins": {
    "apply": {"default": true, "type": "boolean"},

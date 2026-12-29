@@ -1,0 +1,316 @@
+"""#719: ``check_sheets`` and ``compose_sheets``: a circuit divided into titled blocks on sheets."""
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from silkrein.authoring.sheets import check_sheets, compose_sheets
+from silkrein.core.authoring.netlist_partition import _export_netlist
+from silkrein.core.cli import KiCadCli
+from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+from silkrein.parts.authoring.stock_symbols import stock_index
+from silkrein.schematic.authoring.block_sheets import Circuit, project
+from silkrein.schematic.authoring.block_sheets.circuit import without_paths
+from silkrein.schematic.authoring.block_sheets.same_circuit import signature
+from silkrein.schematic.authoring.block_sheets.supply_notes import power_map
+from silkrein.schematic.authoring.rule_layout import bodies
+from silkrein.schematic.authoring.rule_layout.outside import KEY
+
+from tests._two_sheets_719 import BLOCKS, saved, two_sheets
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _needs_kicad():
+    try:
+        KiCadCli()
+    except FileNotFoundError:
+        pytest.skip("kicad-cli is not installed")
+    if "MCU_Microchip_ATtiny:ATtiny1616-S" not in stock_index():
+        pytest.skip("KiCad's symbol libraries are not installed")
+
+
+def _part(spec, ref):
+    return next(p for p in spec["parts"] if p["ref"] == ref)
+
+
+def _codes(entries):
+    return {e["code"] for e in entries}
+
+
+# --- the check
+def test_a_good_division_is_clean_and_says_what_it_moves(tmp_path):
+    got = check_sheets(saved(tmp_path, two_sheets()))
+    assert got["ok"] and got["errors"] == [] and got["warnings"] == []
+    assert [s["name"] for s in got["sheets"]] == ["power", "control"]
+    # the pull-ups of the bus go from the display connector to the controller, with the reason
+    assert got["moves_count"] == 2
+    assert all("pull-up" in m for m in got["moves"])
+    assert list(tmp_path.iterdir()) == [tmp_path / "spec.json"]
+
+
+def _no_sheet(spec):
+    del _part(spec, "D2")["sheet"]
+    spec["clusters"][-1]["parts"].remove("D2")
+    del spec["sheets"]
+
+
+def _no_block(spec):
+    spec["clusters"][-1]["parts"].remove("D2")
+
+
+def _same_title(spec):
+    spec["clusters"][-1]["title"] = "Lamp 1"
+
+
+def _two_blocks(spec):
+    spec["clusters"][-1]["parts"].append("Q1")
+
+
+@pytest.mark.parametrize(("spoil", "code", "named"), [
+    (_no_sheet, "part_without_a_sheet", "D2"),
+    (_no_block, "part_in_no_block", "D2"),
+    (_same_title, "title_used_twice", "Lamp 1"),
+    (_two_blocks, "spec", "Q1"),
+])
+def test_an_error_names_what_is_wrong_and_nothing_is_drawn(tmp_path, spoil, code, named):
+    spec = two_sheets()
+    spoil(spec)
+    path = saved(tmp_path, spec)
+    got = check_sheets(path)
+    assert not got["ok"] and _codes(got["errors"]) == {code}
+    assert named in got["errors"][0]["message"]
+    refused = compose_sheets(path, tmp_path / "out", "lamp")
+    assert refused["errors"] == got["errors"] and not (tmp_path / "out").exists()
+
+
+def test_a_spec_that_cannot_be_read_is_an_error_and_not_a_crash(tmp_path):
+    assert _codes(check_sheets(tmp_path / "none.json")["errors"]) == {"spec_file"}
+    (tmp_path / "bad.json").write_text("{")
+    assert _codes(check_sheets(tmp_path / "bad.json")["errors"]) == {"spec_file"}
+
+
+def test_a_signal_that_ends_at_one_pin_is_reported(tmp_path):
+    """A test copy that had lost a pin was once judged by the owner as another circuit."""
+    spec = two_sheets()
+    lamp = next(n for n in spec["nets"] if n["name"] == "LAMP2")
+    lamp["nodes"] = [x for x in lamp["nodes"] if x[0] == "U2"]
+    got = check_sheets(saved(tmp_path, spec))
+    told = next(w for w in got["warnings"] if w["code"] == "open_net")
+    assert "LAMP2" in told["about"]
+
+
+def test_sheets_without_blocks_are_divided_by_the_rule_and_it_says_so(tmp_path):
+    got = check_sheets(saved(tmp_path, two_sheets(clusters=False)))
+    assert got["ok"] and _codes(got["warnings"]) == {"no_title"}
+    assert sum(b["parts"] for s in got["sheets"] for b in s["blocks"]) == 20
+
+
+def test_sections_name_units_of_the_parts_of_their_cluster():
+    spec = two_sheets()
+    spec["clusters"][2]["sections"] = {"U2B": "Display port"}
+    cluster = parse_spec(spec, strict=False).clusters[2]
+    assert cluster.sections == {"U2B": "Display port"}
+    spec["clusters"][2]["sections"] = {"U1B": "Not in this block"}
+    with pytest.raises(ValueError, match="U1B"):
+        parse_spec(spec, strict=False)
+
+
+# --- the drawing
+@pytest.fixture(scope="module")
+def drawn(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("lamp")
+    path = saved(folder, two_sheets())
+    return path, folder / "out", compose_sheets(path, folder / "out", "lamp", effort="preview")
+
+
+def _drawings(out: Path) -> dict:
+    return {p.name: p.read_bytes() for p in out.iterdir()
+            if p.suffix in (".kicad_sch", ".kicad_pro")}
+
+
+def test_kicad_reads_the_circuit_of_the_spec(drawn):
+    _path, out, got = drawn
+    assert got["ok"], got
+    assert got["netlist"]["ok"] and got["erc"] == {
+        "checked": True, "errors": 0, "error_list": [], "warnings": {},
+        "warning_list": []}
+    pins = {pin for nodes in _export_netlist(out / "lamp.kicad_sch").values() for pin in nodes}
+    assert {(r, str(p)) for n in two_sheets()["nets"] for r, p in n["nodes"]} <= pins
+
+
+def test_every_page_has_a_picture_and_its_titles(drawn):
+    _path, out, got = drawn
+    assert [s["name"] for s in got["sheets"]] == ["(top page)", "power", "control"]
+    assert all(Path(s["png"]).is_file() for s in got["sheets"])
+    text = (out / "control.kicad_sch").read_text() + (out / "power.kicad_sch").read_text()
+    assert all(f'"{title}"' in text for title, _refs in BLOCKS.values())
+    assert "Power map" in (out / "lamp.kicad_sch").read_text()
+
+
+def test_an_equal_block_is_drawn_once(drawn):
+    blocks = {b["title"]: b for s in drawn[2]["sheets"] for b in s.get("blocks", ())}
+    assert blocks["Lamp 2"].get("reused") and not blocks["Lamp 1"].get("reused")
+
+
+def test_a_second_call_keeps_every_block_and_every_file(drawn):
+    path, out, _got = drawn
+    before = _drawings(out)
+    again = compose_sheets(path, out, "lamp", effort="preview", render=False)
+    assert all(b["reused"] for s in again["sheets"] for b in s.get("blocks", ()))
+    assert _drawings(out) == before and again["warnings"] == []
+
+
+def test_the_spec_as_drawn_gives_the_same_sheets_and_moves_nothing(drawn, tmp_path):
+    _path, out, got = drawn
+    assert check_sheets(got["spec_as_drawn"])["moves"] == []
+    again = compose_sheets(got["spec_as_drawn"], tmp_path, "lamp", effort="preview", render=False)
+    assert again["ok"]
+    assert _drawings(tmp_path) == _drawings(out)
+
+
+def test_a_file_changed_by_hand_is_copied_before_it_is_replaced(drawn, tmp_path):
+    path, out, _got = drawn
+    for name, data in _drawings(out).items():
+        (tmp_path / name).write_bytes(data)
+    mine = tmp_path / "power.kicad_sch"
+    mine.write_text(mine.read_text() + "\n")
+    rules = json.loads((tmp_path / "lamp.kicad_pro").read_text())
+    rules["net_settings"] = {"classes": [{"name": "Default", "clearance": 0.33}]}
+    (tmp_path / "lamp.kicad_pro").write_text(json.dumps(rules))
+    got = compose_sheets(path, tmp_path, "lamp", effort="preview", render=False)
+    kept = next(w["about"] for w in got["warnings"] if w["code"] == "backed_up")
+    assert [k.split(".")[0] for k in kept] == ["power"]
+    assert (tmp_path / kept[0]).read_text().endswith("\n\n")
+    # the rules and net classes in the project file are not this tool's
+    now = json.loads((tmp_path / "lamp.kicad_pro").read_text())
+    assert now["net_settings"] == rules["net_settings"] and len(now["sheets"]) == 3
+
+
+def test_a_block_that_is_not_drawn_is_named_and_leaves_a_frame(monkeypatch, tmp_path):
+    real = project.draw_all
+
+    def one_declined(blocks, jobs):
+        return [{**r, "result": "declined", "why": "too hard", "text": ""}
+                if r["block"] == "Controller" else r for r in real(blocks, jobs)]
+
+    monkeypatch.setattr(project, "draw_all", one_declined)
+    got = compose_sheets(saved(tmp_path, two_sheets()), tmp_path / "out", "lamp",
+                         effort="preview", render=False)
+    assert not got["ok"] and got["parts_not_drawn"] == ["C3", "J2", "R3", "R4", "U2"]
+    assert got["netlist"]["ok"], "the parts that are drawn are wired as in the spec"
+    assert "NOT DRAWN: Controller" in (tmp_path / "out" / "control.kicad_sch").read_text()
+    assert "divide" in got["next"]
+
+
+def test_one_sheet_can_be_drawn_alone(tmp_path):
+    path = saved(tmp_path, two_sheets())
+    got = compose_sheets(path, tmp_path / "out", "lamp", sheets=["power"], effort="preview",
+                         render=False)
+    assert [s["name"] for s in got["sheets"]] == ["(top page)", "power"] and not got["ok"]
+    wrong = compose_sheets(path, tmp_path / "out", "lamp", sheets=["radio"])
+    assert "radio" in wrong["errors"][0]["message"]
+
+
+def test_sheets_whose_names_give_one_file_name_get_two(tmp_path):
+    spec = two_sheets()
+    names = {"power": "Main I/O", "control": "main i.o"}
+    for thing in (*spec["parts"], *spec["sheets"]):
+        key = "sheet" if "sheet" in thing else "name"
+        thing[key] = names[thing[key]]
+    got = compose_sheets(saved(tmp_path, spec), tmp_path / "out", "lamp", effort="preview",
+                         render=False)
+    files = [s["file"] for s in got["sheets"]]
+    assert got["ok"] and len({f.lower() for f in files}) == 3
+
+
+# --- what one block has to know
+def test_a_copy_with_another_footprint_is_another_circuit():
+    spec = {"parts": [{"ref": "R1", "symbol": "Device:R", "value": "1k", "footprint": "A:B"}],
+            "nets": [{"name": "X", "nodes": [["R1", "1"]]}]}
+    other = json.loads(json.dumps(spec).replace("R1", "R2").replace('"X"', '"Y"'))
+    assert signature(spec, {}, {})[0] == signature(other, {}, {})[0]
+    other["parts"][0]["footprint"] = "A:C"
+    assert signature(spec, {}, {})[0] != signature(other, {}, {})[0]
+
+
+def test_a_package_that_is_split_keeps_what_the_block_was_told():
+    assert KEY in bodies._KEPT
+
+
+# --- from a shell
+def test_a_kept_block_is_drawn_again_when_its_names_got_longer(drawn, tmp_path):
+    """Names are written where the kept drawing had room for the old ones."""
+    _path, out, _got = drawn
+    copy = tmp_path / "out"
+    shutil.copytree(out, copy)
+    spec = json.loads(json.dumps(two_sheets()))
+    parts = set(BLOCKS["lamp1"][1])
+    net = next(n for n in spec["nets"] if len({r for r, _p in n["nodes"]} - parts) > 0
+               and {r for r, _p in n["nodes"]} & parts and "LAMP" in n["name"].upper())
+    net["name"] += "_WITH_A_LONG_NAME"
+    got = compose_sheets(saved(tmp_path, spec), copy, "lamp", effort="preview", render=False)
+    blocks = {b["title"]: b for s in got["sheets"] for b in s.get("blocks", ())}
+    assert got["ok"] and not blocks["Lamp 1"].get("reused") and blocks["Lamp 2"].get("reused")
+
+
+def test_a_declared_block_of_pull_ups_stays_a_block(tmp_path):
+    spec = two_sheets()
+    rail = next(n for n in spec["nets"] if ["U2", "1"] in [list(x) for x in n["nodes"]])
+    mine = [n for n in spec["nets"] if n is not rail and "GND" not in n["name"]
+            and any(r == "U2" for r, _p in n["nodes"])][:3]
+    refs = [f"R{90 + k}" for k in range(len(mine))]
+    for ref, net in zip(refs, mine, strict=True):
+        spec["parts"].append({**_part(spec, "R5"), "ref": ref})
+        net["nodes"].append([ref, "1"])
+        rail["nodes"].append([ref, "2"])
+    spec["clusters"].append({"name": "pulls", "title": "Pull-ups", "parts": refs})
+    got = check_sheets(saved(tmp_path, spec))
+    titles = {b["title"]: b["parts"] for s in got["sheets"] for b in s["blocks"]}
+    assert len(refs) == 3 and titles["Pull-ups"] == 3
+
+
+def _wired(nets, sheet="main"):
+    refs = sorted({r for on in nets.values() for r, _p in on})
+    return {"parts": [{"ref": r, "value": "4.7" if r == "R9" else "10k", "sheet": sheet,
+                       "symbol": "Device:R", "footprint": "0603"} for r in refs],
+            "nets": [{"name": n, "nodes": [list(x) for x in on]} for n, on in nets.items()]}
+
+
+def test_a_net_name_loses_its_sheet_and_keeps_its_own_slash():
+    spec = _wired({"main/TX": [("R1", "1"), ("R2", "1")], "VPP/MCLR": [("R1", "2"), ("R3", "1")],
+                   "TX2/RX2": [("R2", "2"), ("R3", "2")]})
+    assert [n["name"] for n in without_paths(spec)["nets"]] == ["TX", "VPP_MCLR", "TX2_RX2"]
+
+
+def test_a_supply_behind_a_small_resistor_comes_from_that_resistor():
+    many = [(f"R{k}", "1") for k in range(1, 6)]
+    spec = _wired({"+3V3": [*many, ("R9", "1")], "+3V3_OUT": [("R9", "2"), ("R8", "1")]})
+    assert any("+3V3_OUT from R9" in line
+               for line in power_map(Circuit(spec), dict.fromkeys(("R1", "R8", "R9"), "main")))
+
+
+def test_the_command_has_both_tools_and_their_exit_codes(tmp_path):
+    def run(spec):
+        path = saved(tmp_path, spec)
+        call = [sys.executable, "-m", "silkrein.server.command", "check_sheets", path]
+        return subprocess.run(call, capture_output=True, text=True, check=False).returncode
+
+    assert run(two_sheets()) == 0
+    spec = two_sheets()
+    _no_block(spec)
+    assert run(spec) != 0
+
+
+def test_asking_the_rule_layout_for_a_hierarchy_is_answered():
+    """#766: ``build_project(sheet_layout="rule")`` on several sheets used to say nothing."""
+    from types import SimpleNamespace
+
+    from silkrein.authoring.authoring.sheet_layout import several_sheets, with_sheet_layout
+    asked = with_sheet_layout({}, several_sheets(SimpleNamespace(sheet_layout="rule"), 3))
+    assert "compose_sheets" in asked["warnings"][0]
+    assert "warnings" not in with_sheet_layout(
+        {}, several_sheets(SimpleNamespace(sheet_layout="auto"), 3))
