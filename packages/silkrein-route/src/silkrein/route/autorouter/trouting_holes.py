@@ -46,7 +46,8 @@ from .derived_rules import (
     stated_clearance,
 )
 
-RULE_NAME = "silkrein: board hole clearance (#491)"
+#: What the staged rule is called (#491).
+RULE_NAME = "silkrein: board hole clearance"
 
 _STATED = re.compile(r"\(constraint\s+hole_clearance\b")
 #: The constraints that make Trouting work by the custom rules (its ``rules.ROUTING``).
