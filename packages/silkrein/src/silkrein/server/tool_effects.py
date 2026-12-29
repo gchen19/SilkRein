@@ -9,7 +9,8 @@ arguments. A tool that writes only when it is given ``out_png`` is therefore no 
   not count. A paid or rate-limited lookup may still be behind it.
 * ``WRITES``: adds or replaces files of its own (a report, a render, an export, a record,
   a run folder), or starts or stops something SilkRein runs. No design file changes.
-  ``verify`` and ``design_review`` are here: their ERC and DRC reports land beside the board.
+  ``verify`` and ``design_review`` are here: they leave no report beside the board (#872),
+  but each writes its entry in the project's design record.
 * ``DESIGN``: can write a board, schematic, project, rules or library file, new or in
   place of one that was there.
 * ``LIVE``: changes the board that is open in KiCad, or the batch about to be put on it.
