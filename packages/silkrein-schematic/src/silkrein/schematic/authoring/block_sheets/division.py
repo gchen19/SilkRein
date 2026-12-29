@@ -148,6 +148,12 @@ class _Plan:
             if not users and self.of(givers[0])["sheet"] == here["sheet"]:
                 self.move([r], self.of(givers[0]), "supply")
 
+    def free_name(self, name, sheet, own=None):
+        """``name``, with a number when another block of the sheet has it: a block is known by
+        it."""
+        used = {b["name"] for b in self.blocks if b["sheet"] == sheet and b is not own}
+        return next(w for w in (name, *(f"{name} ({k})" for k in range(2, 99))) if w not in used)
+
     def buttons(self):
         for s in self.sheets:
             loose = [
@@ -170,12 +176,10 @@ class _Plan:
                 None,
             )
             if home is None:
-                home = {"sheet": s, "name": "Buttons", "parts": []}
+                home = {"sheet": s, "name": self.free_name("Buttons", s), "parts": []}
                 self.blocks.append(home)
-            if self.move(loose, home, "buttons"):
-                home["name"] = (
-                    "Buttons and joystick" if len(home["parts"]) > len(loose) else home["name"]
-                )
+            if self.move(loose, home, "buttons") and len(home["parts"]) > len(loose):
+                home["name"] = self.free_name("Buttons and joystick", s, home)
 
     def _of_pull_ups(self, block):
         """Did somebody declare a block of nothing but resistors from signals to supplies?"""

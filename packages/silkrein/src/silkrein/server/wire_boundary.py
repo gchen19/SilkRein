@@ -8,7 +8,9 @@
 * an error raised by a tool that declares a list or a text as its result is the bare JSON
   refusal, without FastMCP's ``Error executing tool`` in front;
 * a tool name that is not served is refused with the closest names that are;
-* every tool carries the hints of :mod:`.tool_effects`;
+* a JSON result goes out without indentation (#874): the same value in about 40 % fewer
+  bytes, which an agent pays for;
+* every tool carries the hints of :mod:`.tool_effects` and a title of :mod:`.tool_titles`;
 * ``serverInfo.version`` is SilkRein's release, not the MCP SDK's.
 
 In this process ``mcp.call_tool`` and ``tool.run`` answer as they did: the flag exists only
@@ -20,13 +22,14 @@ from __future__ import annotations
 import difflib
 import functools
 import json
+import re
 from collections.abc import Iterable
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
-from mcp.types import CallToolResult, TextContent
-from silkrein.server import release_manifest, tool_effects, tool_profiles
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
+from silkrein.server import release_manifest, tool_effects, tool_profiles, tool_titles
 from silkrein.server.command import verdict
 
 
@@ -67,8 +70,32 @@ def unknown_tool(name: str, served: Iterable[str], withheld: Iterable[str] = ())
     return out
 
 
+def _items(result: Any) -> Iterable[Any]:
+    """The results FastMCP writes one text block for each, in its order."""
+    if isinstance(result, list | tuple):
+        for item in result:
+            yield from _items(item)
+    elif result is not None:
+        yield result
+
+
+#: A JSON string, kept; or the whitespace between two tokens, dropped.
+_JSON_SPACE = re.compile(r'("(?:[^"\\]|\\.)*")|\s+')
+
+
+def _compact(blocks: Iterable[Any], result: Any) -> list[Any]:
+    """FastMCP's content ``blocks`` for ``result``, each JSON text without its whitespace.
+    A result that is a text of its own is sent as it is."""
+    blocks, items = list(blocks), list(_items(result))
+    if len(blocks) != len(items):
+        return blocks
+    return [TextContent(type="text", text=_JSON_SPACE.sub(r"\1", block.text))
+            if isinstance(block, TextContent) and not isinstance(item, str | TextContent) else block
+            for block, item in zip(blocks, items, strict=True)]
+
+
 def _error(result: dict) -> CallToolResult:
-    text = json.dumps(result, indent=2, default=str, ensure_ascii=False)
+    text = json.dumps(result, separators=(",", ":"), default=str, ensure_ascii=False)
     return CallToolResult(content=[TextContent(type="text", text=text)], isError=True)
 
 
@@ -86,10 +113,10 @@ async def _call(mcp_obj: FastMCP, name: str, arguments: dict[str, Any]) -> Any:
             return _error(refusal)
         raise
     sent = tool.fn_metadata.convert_result(result)
+    blocks = _compact(sent[0] if isinstance(sent, tuple) else sent, result)
     if is_refusal(name, result):
-        blocks = sent[0] if isinstance(sent, tuple) else sent
-        return CallToolResult(content=list(blocks), isError=True)
-    return sent
+        return CallToolResult(content=blocks, isError=True)
+    return (blocks, *sent[1:]) if isinstance(sent, tuple) else blocks
 
 
 def install(mcp_obj: FastMCP) -> None:
@@ -97,6 +124,9 @@ def install(mcp_obj: FastMCP) -> None:
     low = mcp_obj._mcp_server
     low.version = release_manifest.manifest()["release"] or "unknown"
     for tool in mcp_obj._tool_manager.list_tools():
-        tool.annotations = tool.annotations or tool_effects.annotations(tool.name)
+        tool.title = tool.title or tool_titles.title(tool.name)
+        hints = tool.annotations or tool_effects.annotations(tool.name) or ToolAnnotations()
+        # Clients read the title from either place.
+        tool.annotations = hints.model_copy(update={"title": hints.title or tool.title})
     # FastMCP converts the arguments itself, so the SDK's own check stays off, as it was.
     low.call_tool(validate_input=False)(functools.partial(_call, mcp_obj))

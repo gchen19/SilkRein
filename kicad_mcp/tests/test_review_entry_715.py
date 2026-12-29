@@ -164,7 +164,7 @@ def test_pinmux_verdicts_and_never_the_paid_pass(monkeypatch, verdict, checked, 
         return {"verdict": verdict, "violations": bad if verdict == "violations" else [],
                 "unchecked": [] if checked else [{"ref": "U1"}],
                 "summary": {"mcus_checked": checked, "mcus_unchecked": 1 - checked,
-                            "undetermined": 2}}
+                            "undetermined": 2, "pins_checked": 3, "not_named": 1}}
     monkeypatch.setattr(pinmux, "check_pinmux", fake)
     row = entry._pinmux(dr.Review(sch=Path("x.kicad_sch"), pcb=None))
     assert row["status"] == status

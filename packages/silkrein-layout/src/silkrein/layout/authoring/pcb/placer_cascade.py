@@ -24,6 +24,7 @@ from .companion_infer import companion_report
 from .connector_edges import seat_connectors, settle_against_connectors
 from .crystal_seat import legalize_with_preseat, seat_oscillators
 from .decap_supply import guessed_pairs, unresolved, with_supply_pins
+from .edge_seats import resolve_anchors
 from .enclosure_side_first import SideFirst
 from .enclosure_side_first import as_placed as _as_placed
 from .pin_order import arrange_around_hub, fanout_rules, pin_order_wanted, ratsnest
@@ -61,8 +62,8 @@ from .placer_constraints import (
     _explicit_outline_rect,
     _part_center_half,
     _placement_boxes,
-    _resolve_constraints,
 )
+from .placer_edge_guard import clear_the_edge
 from .placer_envelope_guard import resolve_envelope_overlaps
 from .placer_function_groups import cascade_reseat, function_grouping, snap_followers
 from .placer_global import (
@@ -604,8 +605,8 @@ class _CascadePass:
         # ``{ref: (rect, (hw, hh))}``). Mutates ``rotations`` with any pinned angle.
         # Edge anchors inset by ``edge_anchor_inset_mm`` so pinned copper keeps its
         # board-edge clearance without breaching the connector-on-edge tolerance.
-        locked, soft, regions = _resolve_constraints(
-            constraints, board, by_ref, rotations, edge_margin=cfg.edge_anchor_inset_mm)
+        # Parts pinned to one edge stand side by side (#1079).
+        locked, soft, regions = resolve_anchors(self, constraints, board, by_ref, rotations)
         locked_refs = frozenset(locked)
         soft_refs = frozenset(soft)
         anchored = locked_refs | soft_refs
@@ -1245,7 +1246,7 @@ class _CascadePass:
         score = score_board(
             parts, positions, rotations, outline,
             switcher_keepouts=switcher_keepouts, nets=circuit.nets,
-            edge_tolerance_mm=cfg.edge_tolerance_mm, locked_refs=locked_refs,
+            edge_tolerance_mm=cfg.edge_tolerance_mm, locked_refs=locked_refs - self.edge_full,
             regions=region_rects, relative_anchors=rel_targets, keepouts=self.keepouts,
             back_refs=back_refs(parts))
         report = {
@@ -1287,7 +1288,7 @@ class _CascadePass:
             report["envelope_notes"] = self.envelope_notes
         if self.keepout_report:
             report["footprint_keepouts"] = self.keepout_report    # SR-3528
-        for key in ("function_groups", "decoupler_reseat"):   # #162: only when asked for
+        for key in ("function_groups", "decoupler_reseat", "edge_clearance"):   # #162, #120
             if getattr(self, key, None):
                 report[key] = getattr(self, key)
         if getattr(self, "snap_repairs", None):
@@ -1488,6 +1489,7 @@ def place_board(
                     p.guards()
                     cascade_reseat(p)   # #162: opt-in; before the guard with the last word
                     cascade_guard(p)    # SR-3528: last, on the sides and poses that ship
+                    clear_the_edge(p)   # #120: and then the board's copper-to-edge rule
                     placement, done = _keep_or_fall_back(
                         placement, p.result(), run_cfg, p.expl)
                     if done:

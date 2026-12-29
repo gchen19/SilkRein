@@ -106,12 +106,29 @@ def test_a_path_names_keys_that_exist():
     ("openems_check_connectivity",
      {"ok": True, "passed": False, "ports_connected": True, "ref_isolated": {"GND": None}},
      ("findings", 1, 1)),
+    # a pin whose net names no signal was read, and not judged (#868)
+    ("check_pinmux",
+     {"ok": True, "verdict": "not_assessed", "reason": "no net name says it", "mcus": [],
+      "unchecked": [], "summary": {"pins_checked": 0, "not_named": 3, "undetermined": 0}},
+     ("not_assessed", 0, 3)),
+    ("check_pinmux",
+     {"ok": True, "verdict": "clean", "mcus": [], "unchecked": [],
+      "summary": {"pins_checked": 2, "not_named": 1, "undetermined": 0}}, ("clean", 2, 1)),
 ])
 def test_the_block(tool, result, expected):
     got = assessment.assess(tool, result)
     assert (got["verdict"], got["judged"], got["not_judged"]) == expected
     assert got["unit"] == assessment.COUNTED[tool].unit
     assert ("why" in got) is (got["verdict"] != "clean")
+
+
+def test_the_bundle_counts_the_bus_lines_and_the_leds():
+    """An LED left open is in ``checked`` too, and was not judged (#868)."""
+    where = assessment.COUNTED["enhanced_erc_report"]
+    result = {"bus_lines": {"compared": 4, "not_assessed": [{}]},
+              "part_wiring": {"checked": 3, "not_assessed": [{}, {}]}}
+    assert assessment.count(where.judged, result) == 4 + 3 - 2
+    assert assessment.count(where.not_judged, result) == 1 + 2
 
 
 def test_a_refusal_and_a_tool_that_judges_nothing_have_no_block():

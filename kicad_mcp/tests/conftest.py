@@ -416,6 +416,7 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
     """Fail ONCE, attributed, then restore the CWD — see ``_CWD_GUARD_DOC``."""
     prev = _CWD_STATE["prev_nodeid"]
     _CWD_STATE["prev_nodeid"] = item.nodeid
+    _RUNNING["item"] = item               # read by ``require_krt``
     try:
         os.getcwd()
     except OSError as exc:
@@ -862,10 +863,46 @@ def fake_krt_interpreter_deps_ok(monkeypatch):
     monkeypatch.setattr(krt_deps, "_krt_deps_problem", probe)
 
 
+#: The test now in setup or call. Set by ``pytest_runtest_setup``.
+_RUNNING: dict[str, pytest.Item | None] = {"item": None}
+
+#: The marks the hosted ``routing`` lane collects (``.github/ci_shards.py``).
+#: It is the only full lane with KRT: a KRT test with none of these skips in
+#: every lane that sees it.
+KRT_LANE_MARKS = frozenset({"krt", "freerouting", "bbox"})
+
+
+def _require_krt_lane() -> None:
+    """Fail a KRT test that no CI lane would run (#1008).
+
+    67 of them had no mark: they skipped on every pull request, and the nightly
+    lane never collected them. Checked before KRT is looked for, so the author
+    sees it with or without KRT.
+    """
+    item = _RUNNING["item"]
+    if item is None:
+        pytest.fail("import the KRT gate from tests.conftest, not conftest: "
+                    "this copy does not know which test is running")
+    if not KRT_LANE_MARKS & {m.name for m in item.iter_markers()}:
+        pytest.fail(f"{item.nodeid} needs KiCadRoutingTools but has no lane mark, so no "
+                    "CI lane runs it: add @requires_krt or @pytest.mark.krt (#1008)")
+
+
 def require_krt() -> None:
-    """Skip (or, under ``KICAD_MCP_KRT_REQUIRED``, FAIL) without KRT."""
+    """Skip (or, under ``KICAD_MCP_KRT_REQUIRED``, FAIL) without KRT. The test
+    that calls this, itself or through a fixture, needs ``@pytest.mark.krt``."""
+    _require_krt_lane()
     ok, why = krt_state()
     require_toolchain("KiCadRoutingTools", ok, why, KRT_REQUIRED_ENV)
+
+
+def requires_krt(fn):
+    """:func:`require_krt` as a decorator, with the ``krt`` mark it needs."""
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        require_krt()
+        return fn(*args, **kwargs)
+    return pytest.mark.krt(wrapper)
 
 
 # --- openEMS / CSXCAD python bindings ----------------------------------------

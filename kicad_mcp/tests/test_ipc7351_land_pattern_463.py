@@ -50,6 +50,8 @@ from kicad_mcp.extraction.models import (
     Toleranced,
 )
 
+from ._stock_extraction import STOCK as STOCK_FOOTPRINTS
+
 GW, NL, CHIP = "gull_wing", "no_lead", "chip"
 
 # name: (stock file, lead form, calc kwargs, stock (centre, length, width), tol mm)
@@ -105,13 +107,13 @@ STOCK = {
               (1.4625, 1.125, 1.75), 0.001),
 }
 
+#: Pad 1 in an earlier KiCad 10 library, where it is not the one in STOCK (10.0.9's).
+#: Homebrew installs 10.0.8 on the macOS runner (#1068).
+STOCK_EARLIER = {"TSSOP-14": (2.8625, 1.475, 0.40)}
+
 
 def _stock_root() -> Path | None:
-    for cand in (Path("/usr/share/kicad/footprints"),
-                 Path("/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints")):
-        if cand.is_dir():
-            return cand
-    return None
+    return STOCK_FOOTPRINTS if STOCK_FOOTPRINTS.is_dir() else None
 
 
 def _stock_pad1(path: Path) -> tuple[float, float, float]:
@@ -139,7 +141,9 @@ def test_stock_table_matches_installed_library(name):
     path = root / f"{STOCK[name][0]}.kicad_mod"
     if not path.is_file():
         pytest.skip(f"{path.name} not in this KiCad library")
-    assert _stock_pad1(path) == pytest.approx(STOCK[name][3], abs=1e-6)
+    known = [STOCK[name][3], *([STOCK_EARLIER[name]] if name in STOCK_EARLIER else [])]
+    pad = _stock_pad1(path)
+    assert any(pad == pytest.approx(k, abs=1e-6) for k in known), (pad, known)
     assert "IPC-7351 nominal" in path.read_text() or name[0] != "R"
 
 

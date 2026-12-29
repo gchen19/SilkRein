@@ -262,7 +262,9 @@ a 60 × 34 mm board at 2.4 GHz is an hour-class gate.
      names it, its figure, the limit and the miss. A corner that was not run, or whose run
      gave no verdict, is no pass either (`refused_on: "corners"`: run it, do not retune);
      with `rules_only=True` or no solver `passed` stays null and a warning says that the
-     corners were required and not run. The option starts no solve: pass `corners=True` and
+     corners were required and not run. A project file that is there and cannot be read may
+     ask for them (#981): the gate returns an error before any solve, and the export does
+     not take a PASS without corners. The option starts no solve: pass `corners=True` and
      `stackup=<fab profile>`. The export refuses a PASS recorded without corners, checks the
      recorded antennas when you name none, and makes a missing or stale verdict an error
      (a chip antenna, `mpn`, excepted). No solve has confirmed any of this: made-up sweeps.

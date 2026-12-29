@@ -197,6 +197,16 @@ def _multiset_diff(vb: list[dict], va: list[dict]) -> tuple[list[dict], list[dic
     return added, removed
 
 
+def _erc_report(cli, root: Path, work: Path) -> dict | None:
+    """kicad-cli's ERC report; ``None`` when it gave none; ``{"error", "reason"}`` when the
+    project cannot be read (#1061)."""
+    from silkrein.core.drc import UnreadableProjectError
+    try:
+        return cli.erc(root, report_path=work / "erc.json").report
+    except UnreadableProjectError as exc:
+        return {"error": exc.code, "reason": str(exc)}
+
+
 def _erc_delta(rb, ra) -> dict:
     """ERC before vs after. ``before_count`` / ``after_count`` / ``net`` /
     ``added`` / ``removed`` are the violations of the SHEET; the ones that depend
@@ -205,6 +215,8 @@ def _erc_delta(rb, ra) -> dict:
     from silkrein.core.erc_severity import erc_completeness
     if rb is None or ra is None:
         return {"error": "kicad-cli erc failed"}
+    if refused := next((r for r in (rb, ra) if "error" in r), None):
+        return dict(refused)
 
     all_b, all_a = _erc_items(rb), _erc_items(ra)
 
@@ -295,11 +307,11 @@ def _oracles(sch: Path, text: str, lens: str, cli, work: Path) -> dict:
     target.write_text(text)
     root = _root_of(target)
     with ThreadPoolExecutor(max_workers=2) as ex:
-        erc_f = ex.submit(cli.erc, root, report_path=work / "erc.json")
+        erc_f = ex.submit(_erc_report, cli, root, work)
         net_f = ex.submit(_netlist, cli, root, work)
         with _SCORE_LOCK:              # the scorer is in-process; keep it serial
             score = score_schematic_report(str(target), lens=lens, by_rule=by_rule)
-        out = {"erc": erc_f.result().report, "net": net_f.result(), "score": score}
+        out = {"erc": erc_f.result(), "net": net_f.result(), "score": score}
     if out["erc"] is not None and out["net"] is not None:
         if len(_ORACLE_CACHE) >= _ORACLE_CACHE_MAX:
             _ORACLE_CACHE.pop(next(iter(_ORACLE_CACHE)))

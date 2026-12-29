@@ -27,6 +27,7 @@ from kicad_mcp.authoring.board_spec import (
     validate_against_fab,
 )
 from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
+from tests.conftest import require_krt
 
 RF_WIDE = {"net": "RF", "z0": 50, "width_mm": 0.5}
 USB = {"pair": ["USB_D+", "USB_D-"], "zdiff": 90}
@@ -236,13 +237,11 @@ def test_no_plan_means_no_width_was_solved(board):
 
 @pytest.fixture(scope="module")
 def krt() -> KiCadRoutingToolsBackend:
-    backend = KiCadRoutingToolsBackend()
-    ok, reason = backend.available()
-    if not ok:
-        pytest.skip(f"KRT not available: {reason}")
-    return backend
+    require_krt()
+    return KiCadRoutingToolsBackend()
 
 
+@pytest.mark.krt
 @pytest.mark.parametrize(("route", "nets", "ohms", "width"), [
     (route_diff_pairs, ["USB_D*"], 90, 0.138), (route_length_matched, ["RF"], 50, 0.155)])
 def test_live_the_copper_is_the_builds_width(krt, board, tmp_path, route, nets, ohms, width):
@@ -256,6 +255,7 @@ def test_live_the_copper_is_the_builds_width(krt, board, tmp_path, route, nets, 
     assert not [w for w in out.get("warnings") or () if w.startswith("impedance:")]
 
 
+@pytest.mark.krt
 @pytest.mark.parametrize(("route", "nets", "ohms", "width"), [
     (route_diff_pairs, ["USB_D*"], 100, 0.138), (route_length_matched, ["RF"], 60, 0.155)])
 def test_live_krts_own_width_is_recorded_beside_our_reading(

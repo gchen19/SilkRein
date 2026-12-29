@@ -23,6 +23,7 @@ import pytest
 from kicad_mcp.autorouter import routability as r
 from kicad_mcp.autorouter.routability import diagnose_routability
 from kicad_mcp.autorouter.routability_census import _selected, probe_census
+from tests.conftest import require_krt
 
 HERE = Path(__file__).parent
 STDOUT = (HERE / "datasets/diagnose_census_2572/ufbga81_krt_v0.22.1_stdout.txt").read_text()
@@ -129,15 +130,15 @@ def test_without_the_finalize_anchor_an_overlapping_summary_replaces():
     assert r._reconciled_summary(stdout) == later
 
 
+@pytest.mark.krt
 def test_the_finalize_banner_is_krts_own():
     """Pin the anchor against the resolved KRT checkout, as
     ``test_fixture_markers_match_the_installed_krt_source`` pins the
     reconciliation strings: if KRT rewords it, this fails rather than the
     reader silently falling back to replacing the tally."""
+    require_krt()
     krt = r._find_krt_dir()
     route_py = r._resolve_script(krt, "route.py")
-    if route_py is None or not route_py.exists():
-        pytest.skip("no KRT checkout to pin the anchor against")
     src = route_py.read_text(encoding="utf-8", errors="replace")
     if "Plane finalize (#562)" not in src:
         pytest.skip(f"KRT at {krt} predates the in-run plane finalize (#562)")

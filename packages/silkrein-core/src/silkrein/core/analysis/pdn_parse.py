@@ -22,7 +22,7 @@ from ..pad_rect import (
 from .pdn_constants import (
     _DEFAULT_BOARD_THICKNESS_MM,
 )
-from .pdn_graphics import GRAPHIC_KINDS, outline_points, shape_outlines
+from .pdn_graphics import GRAPHIC_KINDS, joined_ring, outline_points, shape_outlines
 
 # --- .kicad_pcb parsing helpers -------------------------------------------
 
@@ -56,6 +56,9 @@ class _Via:
     net_id: int
     size_mm: float = 0.0         # annular pad diameter; 0 if the board omits it
     drill_mm: float = 0.0        # hole diameter; 0 if the board omits it
+    # #1048: as for a pad, below
+    drops_unused_lands: bool = False
+    keeps_end_lands: bool = False
 
 
 @dataclass
@@ -155,9 +158,11 @@ def pad_rect_of(pad) -> PadRect:
 @dataclass
 class _Zone:
     """A copper pour. ``outline`` is the user-drawn zone boundary polygon
-    (``(polygon (pts …))``) in world mm; ``layers`` is every copper layer the
-    pour fills. The PDN analyzers mesh :func:`zone_copper_polygons` — the
-    fills when present, this outline only as a fallback (#238).
+    (``(polygon (pts …))``) in world mm, its holes joined to it as KiCad joins those
+    of a fill (#1069, :func:`.pdn_graphics.joined_ring`); ``layers`` is every copper
+    layer the pour fills. ``net_id`` is 0 for a pour on no net. The PDN analyzers mesh
+    :func:`zone_copper_polygons` — the fills when present, this outline only as a
+    fallback (#238).
     ``clearance_mm`` is the zone's own copper clearance (``(connect_pads
     (clearance …))`` — where KiCad stores the zone-properties "Clearance");
     0.0 when the board omits it. The openEMS exporter uses it to size honest
@@ -188,6 +193,8 @@ class _Zone:
     priority: int = 0
     # #688: ``(attr (teardrop …))`` — a fillet at a pad or via, not a pour.
     teardrop: bool = False
+    # #1049: the fill's ``(radius …)``: how far its corners are cut or rounded.
+    smoothing_mm: float = 0.0
 
 
 @dataclass
@@ -200,9 +207,9 @@ class _KeepoutArea:
     the outline still spans the whole board, and only the ``filled_polygon``
     (or the rule area) records that the copper stops short.
 
-    ``outline`` is the rule area's polygon in world mm; ``layers`` every copper
-    layer it applies to. The three flags mirror the file's
-    ``(copperpour|tracks|vias not_allowed)`` tokens."""
+    ``outline`` is the rule area's polygon in world mm, holes joined to it as in
+    :class:`_Zone`; ``layers`` every copper layer it applies to. The three flags
+    mirror the file's ``(copperpour|tracks|vias not_allowed)`` tokens."""
     layers: list[str]
     outline: list[tuple[float, float]]
     name: str = ""
@@ -233,8 +240,8 @@ class _GraphicPoly:
     source: str = "fp_poly"
     owner: str | None = None
     net_id: int | None = None
-    #: Stroke width (mm) for an unfilled outline / a ``*_line``; 0.0 for a
-    #: ``(fill yes)`` polygon, which is solid copper inside ``outline``.
+    #: Stroke width (mm) as the file has it. A shape that is not filled comes as one
+    #: two-point ``outline`` per side; three points or more are solid copper inside.
     width_mm: float = 0.0
 
 
@@ -290,20 +297,25 @@ def _net_tables(doc: list) -> tuple[dict[int, str], dict[str, int]]:
     then interned to a fresh synthetic id (``max + 1``, in document order), so
     :func:`_extract_net_id` resolves it instead of returning a silent ``None``.
     An empty name is "no net" and is never interned.
+
+    The fresh ids start above every number the board uses, declared or not
+    (#1062): a bare ``(net 17)`` with no such declared net is a net of its own
+    with no name here, never the net that was given the id 17.
     """
     net_names = _declared_nets(doc)
     name_to_id: dict[str, int] = {name: nid for nid, name in net_names.items()}
-    next_id = max(net_names, default=0) + 1
-    for tag in _NET_BEARING_TAGS:
-        for node in sexpr.find_all(doc, tag):
-            nref = sexpr.first(node, "net")
-            if nref is None or len(nref) < 2 or isinstance(nref[1], (int, float)):
-                continue
-            name = str(nref[1])
-            if name and name not in name_to_id:
-                net_names[next_id] = name
-                name_to_id[name] = next_id
-                next_id += 1
+    used = [nref[1] for tag in _NET_BEARING_TAGS for node in sexpr.find_all(doc, tag)
+            if (nref := sexpr.first(node, "net")) is not None and len(nref) > 1]
+    numbers = [int(net) for net in used if isinstance(net, (int, float))]
+    next_id = max([0, *net_names, *numbers]) + 1
+    for net in used:
+        if isinstance(net, (int, float)):
+            continue
+        name = str(net)
+        if name and name not in name_to_id:
+            net_names[next_id] = name
+            name_to_id[name] = next_id
+            next_id += 1
     return net_names, name_to_id
 
 
@@ -488,6 +500,7 @@ def _parse_pcb(pcb_path: Path | str) -> dict:
             net_id=net_id,
             size_mm=_num(size_spec[1]) if size_spec and len(size_spec) > 1 else 0.0,
             drill_mm=_num(drill_spec[1]) if drill_spec and len(drill_spec) > 1 else 0.0,
+            **_unused_lands(via),
         ))
 
     all_pads = list(_iter_pads(doc, name_to_id))
@@ -530,41 +543,45 @@ def _barred(ko: list, token: str) -> bool:
             and sexpr._sym(node[1]) == "not_allowed")
 
 
+def _zone_layers(zone: list, copper_layers: list[str]) -> list[str]:
+    """The copper layers of a pour or a rule area, in the order of the file."""
+    node = sexpr.first(zone, "layers") or sexpr.first(zone, "layer") or []
+    return list(dict.fromkeys(
+        ly for name in node[1:] for ly in copper_layers_on([name], copper_layers)))
+
+
+def _zone_outline(zone: list) -> list[tuple[float, float]]:
+    """The outline of a pour or a rule area with its holes; empty when it has none."""
+    rings = [outline_points(pts) for p in zone
+             if isinstance(p, list) and sexpr.tag_of(p) == "polygon"
+             and (pts := sexpr.first(p, "pts")) is not None]
+    return joined_ring(rings) if rings else []
+
+
+def _zone_net(zone: list, name_to_id: dict[str, int]) -> int | None:
+    """The net of a pour; 0 for none, which KiCad 10 writes by leaving ``(net …)`` out and
+    older versions as ``(net 0)``. ``None``: it names a net the board does not have."""
+    ref = sexpr.first(zone, "net")
+    if ref is None or len(ref) < 2 or ref[1] == "":
+        return 0
+    return _extract_net_id(zone, name_to_id)
+
+
 def _parse_keepouts(doc: list, copper_layers: list[str]) -> list[_KeepoutArea]:
     """Rule areas that bar copper (issue SR-662).
 
     A keepout is a ``(zone …)`` carrying a ``(keepout …)`` block; it has no net,
-    so :func:`_parse_zones` yields it with an unresolvable net and every
-    consumer drops it. Read separately here, keeping only areas that touch a
-    copper layer.
+    so :func:`_parse_zones` leaves it out. Read separately here, keeping only areas
+    that touch a copper layer.
     """
     out: list[_KeepoutArea] = []
     for z in sexpr.find_all(doc, "zone"):
         ko = sexpr.first(z, "keepout")
         if ko is None:
             continue
-        layers: list[str] = []
-        single, multi = sexpr.first(z, "layer"), sexpr.first(z, "layers")
-        raw = ([str(x).strip('"') for x in multi[1:]] if multi is not None
-               else [str(single[1]).strip('"')]
-               if single is not None and len(single) >= 2 else [])
-        for ly in raw:
-            if ly == "*.Cu":
-                layers.extend(copper_layers)
-            elif ly in copper_layers:
-                layers.append(ly)
-        if not layers:
+        layers, outline = _zone_layers(z, copper_layers), _zone_outline(z)
+        if not layers or len(outline) < 3:
             continue
-        polygon = sexpr.first(z, "polygon")
-        pts = sexpr.first(polygon, "pts") if polygon is not None else None
-        if pts is None:
-            continue
-        outline = [(_num(p[1]), _num(p[2])) for p in pts[1:]
-                   if isinstance(p, list) and sexpr.tag_of(p) == "xy"
-                   and len(p) >= 3]
-        if len(outline) < 3:
-            continue
-
         name_node = sexpr.first(z, "name")
         out.append(_KeepoutArea(
             layers=layers, outline=outline,
@@ -685,8 +702,9 @@ def _parse_zones(
 
     A zone declares its layer(s) two ways — ``(layer "F.Cu")`` (single) or
     ``(layers "In1.Cu" "In2.Cu")`` (multi). We read whichever is present and
-    keep only copper layers. The outline is the first ``(polygon (pts …))``;
-    zones without one (rare — a keepout, or a rule area) are skipped.
+    keep only copper layers. The outline is the first ``(polygon (pts …))``, any
+    other is a hole in it (#1069); zones without one are skipped. A pour without a
+    net is copper all the same: ``net_id`` 0.
 
     Issue SR-712: every ``(filled_polygon (layer L) (pts …))`` is collected into
     ``_Zone.fills[L]`` as well. The outline is what someone drew; the filled
@@ -705,33 +723,9 @@ def _parse_zones(
         # yes and carve clearance against copper that does not exist.
         if sexpr.first(z, "keepout") is not None:
             continue
-        net_id = _extract_net_id(z, name_to_id)
-        if net_id is None:
-            continue
-        layers: list[str] = []
-        single = sexpr.first(z, "layer")
-        multi = sexpr.first(z, "layers")
-        if multi is not None:
-            layers = [str(x).strip('"') for x in multi[1:]]
-        elif single is not None and len(single) >= 2:
-            layers = [str(single[1]).strip('"')]
-        # Expand "*.Cu" / keep only real copper layers.
-        expanded: list[str] = []
-        for ly in layers:
-            if ly == "*.Cu":
-                expanded.extend(copper_layers)
-            elif ly in copper_layers:
-                expanded.append(ly)
-        if not expanded:
-            continue
-        polygon = sexpr.first(z, "polygon")
-        if polygon is None:
-            continue
-        pts = sexpr.first(polygon, "pts")
-        if pts is None:
-            continue
-        outline = outline_points(pts)
-        if len(outline) < 3:
+        net_id = _zone_net(z, name_to_id)
+        expanded, outline = _zone_layers(z, copper_layers), _zone_outline(z)
+        if net_id is None or not expanded or len(outline) < 3:
             continue
         # Zone clearance lives inside (connect_pads (clearance X)) — that's
         # where KiCad stores the zone-properties "Clearance" value.
@@ -772,7 +766,7 @@ _CONNECT_MODES = {"yes": "solid", "no": "none", "thru_hole_only": "thru_hole_onl
 def _zone_thermal(zone: list, connect_pads: list | None) -> dict:
     """A zone's pad-connection settings (#271): ``(connect_pads [yes | no |
     thru_hole_only] …)`` — no keyword is thermal relief — and the ``(fill …)``
-    block's ``thermal_gap`` / ``thermal_bridge_width``."""
+    block's ``thermal_gap`` / ``thermal_bridge_width`` / ``radius``."""
     out: dict = {}
     if connect_pads is not None and len(connect_pads) > 1:
         word = str(sexpr._sym(connect_pads[1]) or "")
@@ -781,10 +775,11 @@ def _zone_thermal(zone: list, connect_pads: list | None) -> dict:
     out["priority"] = int(_num(sexpr.value_of(zone, "priority", 0)))
     fill = sexpr.first(zone, "fill")
     if fill is not None:
-        for key in ("thermal_gap", "thermal_bridge_width"):
+        for key, name in (("thermal_gap", "thermal_gap_mm"), ("radius", "smoothing_mm"),
+                          ("thermal_bridge_width", "thermal_bridge_width_mm")):
             val = sexpr.value_of(fill, key)
             if val is not None:
-                out[f"{key}_mm"] = _num(val)
+                out[name] = _num(val)
     return out
 
 
@@ -904,15 +899,22 @@ def _pad_connection(fp: list, pad: list) -> dict:
                     and sexpr.tag_of(c) == "zone_connect" and len(c) > 1), None)
     if connect is not None:
         out["zone_connect"] = int(_num(connect[1]))
-    for key, name in (("remove_unused_layers", "drops_unused_lands"),
-                      ("keep_end_layers", "keeps_end_lands")):
-        node = sexpr.first(pad, key)          # KiCad 7 wrote the bare token
-        if node is not None:
-            out[name] = len(node) == 1 or str(sexpr._sym(node[1]) or node[1]) == "yes"
+    out |= _unused_lands(pad)
     for key in ("thermal_gap", "thermal_bridge_width"):
         val = sexpr.value_of(pad, key)
         if val is not None:
             out[f"{key}_mm"] = _num(val)
+    return out
+
+
+def _unused_lands(node: list) -> dict:
+    """Whether a pad or a via loses its land on the layers where nothing meets it."""
+    out: dict = {}
+    for key, name in (("remove_unused_layers", "drops_unused_lands"),
+                      ("keep_end_layers", "keeps_end_lands")):
+        said = sexpr.first(node, key)         # KiCad 7 wrote the bare token
+        if said is not None:
+            out[name] = len(said) == 1 or str(sexpr._sym(said[1]) or said[1]) == "yes"
     return out
 
 
@@ -969,7 +971,9 @@ def _custom_pad_box(fp_at, pad, world, prot, size, offset):
 
 
 def _footprint_ref(fp: list) -> Optional[str]:
-    for prop in sexpr.find_all(fp, "property"):
-        if len(prop) >= 3 and str(prop[1]) == "Reference":
-            return str(prop[2])
+    """A footprint's reference: a property since KiCad 8, an ``fp_text`` before (#1062)."""
+    for tag, field_name in (("property", "Reference"), ("fp_text", "reference")):
+        for node in sexpr.find_all(fp, tag):
+            if len(node) >= 3 and str(sexpr._sym(node[1]) or node[1]) == field_name:
+                return str(sexpr._sym(node[2]) or node[2])
     return None

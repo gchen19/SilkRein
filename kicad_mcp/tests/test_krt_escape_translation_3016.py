@@ -106,12 +106,14 @@ def _assert_invariant(board: Path, tmp: Path, offsets) -> None:
     assert req == 57, got
 
 
+@pytest.mark.krt
 def test_krt_escape_count_is_the_same_wherever_the_board_sits(board, tmp_path):
     # 0 is main's lucky phase; +0.2 and -0.3 lost SD_A10 SD_BA0 SD_DQ0 SD_DQ2
     # SD_NCAS + SD_DQ6/PA5 before the fix (48/57)
     _assert_invariant(board, tmp_path, (0.0, 0.2, -0.3))
 
 
+@pytest.mark.krt
 @pytest.mark.slow
 def test_krt_escape_count_is_the_same_across_a_fine_sweep(board, tmp_path):
     _assert_invariant(board, tmp_path, (-0.5, -0.1, 0.05, 0.1, 0.3, 0.45, 0.5, 0.8, 0.123))

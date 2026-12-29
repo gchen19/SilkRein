@@ -20,6 +20,7 @@ from silkrein.route.autorouter.krt_edge import krt_edge_options
 
 from kicad_mcp.autorouter import engines
 from kicad_mcp.tools import routing as routing_tools
+from tests.conftest import require_krt
 from tests.test_pour_confirm_2802 import BOARD
 
 
@@ -130,10 +131,7 @@ _SPEC = Path(__file__).parent / "fixtures" / "g0_node_504.json"
 
 @pytest.mark.krt
 def test_the_g0_board_routes_with_no_edge_errors(tmp_path):
-    from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
-    ok, why = KiCadRoutingToolsBackend().available()
-    if not ok:
-        pytest.skip(f"KRT not available: {why}")
+    require_krt()
     from kicad_mcp.tools.authoring import build_project
     built = build_project(json.loads(_SPEC.read_text()), str(tmp_path), "g0_node",
                           schematic=False)

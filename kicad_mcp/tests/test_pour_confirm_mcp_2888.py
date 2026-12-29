@@ -271,6 +271,7 @@ def test_a_failed_route_is_not_confirmed(monkeypatch, tmp_path):
 
 # --- live: KRT + kicad-cli (no Freerouting) -------------------------------------------
 
+@pytest.mark.krt
 def test_live_fr_arm_post_step_lays_and_grades_the_trace(tmp_path):
     """The FR arm's post-step on a real board: a stand-in "router" ships SR-2802's
     toy as routed (P joined by the pour alone) and grades it; the step lays a
@@ -295,6 +296,7 @@ def test_live_fr_arm_post_step_lays_and_grades_the_trace(tmp_path):
     assert "P" not in str(res["drc_errors_added_by_type"])
 
 
+@pytest.mark.krt
 def test_live_mcp_diagnose_reports_pour_confirm(tmp_path):
     """Through the MCP tool with real KRT: the block rides on the result when
     asked, and is absent by default."""
@@ -307,6 +309,7 @@ def test_live_mcp_diagnose_reports_pour_confirm(tmp_path):
     assert "pour_confirm" not in plain
 
 
+@pytest.mark.krt
 def test_live_mcp_autoroute_krt_confirms_the_pour_net(tmp_path):
     """``autoroute(engine="krt", confirm_pour=True)`` end to end: P is either
     joined by KRT's own track or confirmed by the thin trace — never left on

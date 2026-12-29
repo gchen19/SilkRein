@@ -41,20 +41,27 @@ def detect_plane_nets(pcb_data) -> tuple[list[str], list[str]]:
 
 
 def stitch_planes_to_file(in_path: str, out_path: str, *, track_width: float,
-                          clearance: float, via_size: float, via_drill: float,
+                          clearance: float, via_size: float | None = None,
+                          via_drill: float | None = None,
                           hole_to_hole_clearance: float = 0.25,
                           grid_step: float = 0.1, verbose: bool = False,
                           plane_via_size: float | None = None,
                           plane_via_drill: float | None = None) -> dict:
-    """Stitch the pours of ``in_path``, write ``out_path``, return the counts."""
+    """Stitch the pours of ``in_path``, write ``out_path``, return the counts. A via
+    that cannot be laid is refused before anything is written."""
     pcb = krt.parse_kicad_pcb(in_path)
     net_names, plane_layers = detect_plane_nets(pcb)
     if not net_names:
         if in_path != out_path:
             shutil.copyfile(in_path, out_path)
         return {"pours": 0, "plane_nets": [], "vias": 0, "traces": 0,
-                "pads_needing_vias": 0}
+                "pads_needing_vias": 0, "pads_off_pour": {}, "fill_not_known": []}
 
+    via_size, via_drill = plane_escape.via_to_lay(
+        via_size, via_drill, (STITCH_VIA_SIZE, STITCH_VIA_DRILL),
+        plane_escape.board_via_floor(in_path))
+    plane_via_size, plane_via_drill = plane_escape.escape_via(
+        plane_via_size, plane_via_drill, len(plane_escape.copper_layers(pcb)), in_path)
     laid = krt.create_plane(
         in_path, out_path, net_names, plane_layers,
         via_size=via_size, via_drill=via_drill, track_width=track_width,
@@ -75,24 +82,12 @@ def stitch_planes_to_file(in_path: str, out_path: str, *, track_width: float,
         "pads_needing_vias": laid[2],
         "escaped_pads": escaped["escaped_pads"],
         "escape_vias": escaped["vias"],
+        "pads_off_pour": escaped["pads_off_pour"],
+        "fill_not_known": escaped["fill_not_known"],
         "via_geometry": {"via_size": via_size, "via_drill": via_drill,
                          "plane_via_size": escaped.get("plane_via_size"),
                          "plane_via_drill": escaped.get("plane_via_drill")},
     }
-
-
-def _stitch_via(args) -> tuple[float, float]:
-    """``(size, drill)`` of the stitch via. What the caller names is used as named;
-    the rest is raised to the board's own minimums (SR-1913)."""
-    size, drill = args.via_size, args.via_drill
-    if size is not None and drill is not None:
-        return size, drill
-    default_size, default_drill = plane_escape.raise_to_board_floor(
-        STITCH_VIA_SIZE if size is None else size,
-        STITCH_VIA_DRILL if drill is None else drill,
-        plane_escape.board_via_floor(args.input))
-    return (default_size if size is None else size,
-            default_drill if drill is None else drill)
 
 
 def main() -> int:
@@ -116,11 +111,10 @@ def main() -> int:
     # What both halves use, before the first one writes a board.
     krt.need("create_plane", *plane_escape.KRT_NAMES)
 
-    via_size, via_drill = _stitch_via(args)
     t0 = time.time()
     summary = stitch_planes_to_file(
         args.input, args.output, track_width=args.track_width,
-        clearance=args.clearance, via_size=via_size, via_drill=via_drill,
+        clearance=args.clearance, via_size=args.via_size, via_drill=args.via_drill,
         hole_to_hole_clearance=plane_escape.hole_spacing(args), grid_step=args.grid_step,
         verbose=args.verbose, plane_via_size=args.plane_via_size,
         plane_via_drill=args.plane_via_drill)
@@ -131,6 +125,8 @@ def main() -> int:
         print(f"stitch_planes: {summary['pours']} pour(s) over {summary['plane_nets']} "
               f"-> {summary['vias']} via(s), {summary['traces']} tap(s), "
               f"{summary['pads_needing_vias']} pad(s) needed vias")
+    for net_name, pads in summary["pads_off_pour"].items():
+        print(f"  still off the pour of {net_name}: {', '.join(pads)}")
     print("STITCH_SUMMARY: " + json.dumps(summary))
     return 0
 

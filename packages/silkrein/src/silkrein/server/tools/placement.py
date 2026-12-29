@@ -317,7 +317,7 @@ def grade_route_layout(
     (resolves the recipe's pin functions to this design's refs/nets). One grade
     per matched IC.
 
-    Pass ``baseline_routed_pcb`` (the same circuit routed **without** the recipe)
+    Pass ``baseline_pcb_path`` (the same circuit routed **without** the recipe)
     for the anti-Goodhart verdict: ``beats_baseline`` is true only when the recipe
     route has **strictly better** reference-plane continuity and SW→victim
     clearance **not regressed** — i.e. the recipe's adjacent-layer GND plane buys
@@ -378,7 +378,7 @@ def place_board(
     may leave one net open on a large board). ``refine=True`` shortens wirelength, channels kept.
     ⚠ Not ``refine=True`` with ``"global"`` on a large board: it can undo the routability.
 
-    ``<out_path stem>.constraints.json``, if present, pins parts: ``x_mm`` + ``y_mm`` (+
+    ``<out_pcb stem>.constraints.json``, if present, pins parts: ``x_mm`` + ``y_mm`` (+
     ``rotation_deg``); a board ``edge`` (``left`` / ``right`` / ``top`` / ``bottom``, + ``edge_pos``
     0..1; needs an outline); a keep-in ``region`` ``[x0,y0,x1,y1]``. ``lock`` (default true) =
     exact, false = a seed; a ``region`` is always hard.
@@ -448,8 +448,11 @@ def place_board(
     # SR-3528: a part left in a rule area that bars footprints is not legal.
     from silkrein.layout.authoring.pcb.placer_keepouts import placement_keepout_verdict
     _in_area = placement_keepout_verdict(out["legality"], placed)
+    # #120: copper the placer could not bring in from the board's edge is said too.
     from silkrein.layout.authoring.pcb.floorplan.from_circuit import brief_warnings
-    _said = [*brief_warnings(result.report), *(_in_area or ())]      # #162, SR-3528
+    from silkrein.layout.authoring.pcb.placer_edge_guard import edge_warnings
+    _said = [*brief_warnings(result.report), *(_in_area or ()),       # #162, SR-3528
+             *edge_warnings(result.report)]
     if _said:
         res["warnings"] = [*res.get("warnings", []), *_said]
     for key in ("warnings", "outline_fit", "outline_ok", "reason"):

@@ -26,6 +26,8 @@ Engines (``--engines``, comma-separated):
                 through ``KiCadRoutingToolsBackend``.
 * ``krt_pin_guarded``  same, with ``hole_clearance_guard`` on — the
                 ``engines`` arm ``krt_guarded`` (SR-1529).
+* ``krt_pin_rule`` / ``krt_pin_rule_guarded``  ``krt_pin`` with the board's hole
+                clearance written as a rule (#1018), and with that rule AND the guard.
 * ``krt_dir``   KiCadRoutingTools at ``--krt-dir PATH`` driven directly —
                 flat (``route.py``) or ``py_router/`` (SR-522) layout; passes
                 ``--escalation board`` when the checkout speaks it, so the
@@ -400,17 +402,20 @@ def route_fr(pre: Path, routed: Path, ctx: dict, timeout_s: float, *,
 
 
 def route_krt_backend(pre: Path, routed: Path, ctx: dict, timeout_s: float, *,
-                      krt_dir: Path | None = None, guard: bool = False) -> dict:
+                      krt_dir: Path | None = None, guard: bool = False,
+                      rule: bool | None = None) -> dict:
     krt = KiCadRoutingToolsBackend(krt_dir=krt_dir) if krt_dir else KiCadRoutingToolsBackend()
     ok, why = krt.available()
     if not ok:
         return {"ok": False, "reason": why}
     t0 = time.time()
     res = krt.route_pcb(pre, routed, nets=ctx["route_nets"],
-                        options={"grid_step": 0.05, "max_ripup": 8,
-                                 "hole_clearance_guard": guard}, timeout_s=timeout_s)
+                        options={"grid_step": 0.05, "max_ripup": 8, "hole_clearance_guard": guard}
+                        | ({} if rule is None else {"hole_clearance_rule": rule}),
+                        timeout_s=timeout_s)
     d = {"ok": bool(getattr(res, "ok", False)), "route_secs": round(time.time() - t0, 1),
-         "engine_version": f"krt {krt.version}"}
+         "engine_version": f"krt {krt.version}",
+         "hole_clearance_rule": (getattr(res, "stats", None) or {}).get("hole_clearance_rule")}
     if guard:
         d["hole_clearance_guard"] = (getattr(res, "stats", None) or {}).get("hole_clearance_guard")
     for k in ("reason", "stage"):
@@ -627,6 +632,10 @@ def engine_table(a) -> dict:
         "krt_pin": lambda pre, routed, ctx: route_krt_backend(pre, routed, ctx, a.timeout),
         "krt_pin_guarded": lambda pre, routed, ctx: route_krt_backend(pre, routed, ctx, a.timeout,
                                                                       guard=True),
+        "krt_pin_rule": lambda pre, routed, ctx: route_krt_backend(pre, routed, ctx, a.timeout,
+                                                                   rule=True),
+        "krt_pin_rule_guarded": lambda pre, routed, ctx: route_krt_backend(
+            pre, routed, ctx, a.timeout, guard=True, rule=True),
         "krt_dir": lambda pre, routed, ctx: route_krt_dir(pre, routed, ctx, a.timeout,
                                                           krt_dir=a.krt_dir, escalation="board"),
         "krt_dir_auto": lambda pre, routed, ctx: route_krt_dir(pre, routed, ctx, a.timeout,
