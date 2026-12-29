@@ -106,8 +106,13 @@ _STATUS = (
 #   tie it straight to ``VOUT`` (the internal discharge resistor), which this board does;
 #   KiCad's matrix makes open collector on power output an error. ``passive`` is the pin
 #   as used: a resistor to ground.
+# * BQ25622 and MAX38641 ``GND`` (Ultra Librarian) are typed ``power_out`` (#1078). Both
+#   are the chip's ground return, on one GND net: two power outputs tied together. A
+#   ground pin is ``power_in``, as KiCad's own symbols have it.
 _PIN_TYPE_FIXES = {
-    "MAX38641AELT-:MAX38641AELT+": {"5": ("output", "power_out")},
+    "BQ25622RYKR:BQ25622RYKR": {"15": ("power_out", "power_in")},
+    "MAX38641AELT-:MAX38641AELT+": {"3": ("power_out", "power_in"),
+                                    "5": ("output", "power_out")},
     "Power_Management:TPS22917DBV": {"5": ("open_collector", "passive")},
 }
 

@@ -248,6 +248,22 @@ def test_tools_3_the_nudge_clears_the_board_and_there_is_one_route(route):
     assert out["drc_errors_by_type"] == {} and out["unconnected_after"] == 0
 
 
+@pytest.mark.parametrize(("nudged", "built", "path"), [
+    ({}, [0], "unwalled+nudged"),
+    ({"clearance": 1}, [0, 0.5], "walled"),
+])
+def test_a_board_that_is_not_a_rectangle_is_repaired_the_same_way(
+        route, monkeypatch, nudged, built, path):
+    """#491: a corner cut off the outline used to switch both repairs off, and the
+    board shipped with its edge errors after one route."""
+    cut = _DSN.replace("0 -36000 0 0 64000 0 64000", "0 -36000 0 -4000 4000 0 64000 0 64000")
+    assert cut != _DSN
+    monkeypatch.setitem(globals(), "_DSN", cut)
+    out = route(_graded(0, {"copper_edge_clearance": 2}), _graded(0, nudged), _graded(0, {}))
+    assert _Pass.built == built and out["edge_keepout"]["path"] == path
+    assert out["drc_errors_by_type"] == {}
+
+
 def test_a_nudge_that_costs_an_error_is_undone_and_the_wall_is_tried(route):
     """The nudge ran the via into a neighbour: the routed board goes back byte
     for byte, and the SR-1981 walled re-route is judged against it as before."""
