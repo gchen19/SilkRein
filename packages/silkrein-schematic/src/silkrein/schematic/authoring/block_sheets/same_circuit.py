@@ -1,0 +1,66 @@
+"""The same circuit twice in one project is drawn once: the copy differs in names alone."""
+
+from __future__ import annotations
+
+import collections
+import hashlib
+import re
+
+from .wiring import natural
+
+# what names a part or places it
+_PLACED = {"ref", "sheet", "subsystem", "at_mm", "rotation_deg", "pcb_at_mm", "pcb_rotation_deg"}
+
+
+def _short(thing) -> str:
+    return hashlib.sha1(repr(thing).encode(), usedforsecurity=False).hexdigest()
+
+
+def signature(spec: dict, ports: dict, net_class: dict) -> tuple[str, dict, dict]:
+    """``(what the circuit is without its names, {ref: slot}, {net: slot})``. Two blocks with one
+    signature are the same circuit, part by part and net by net, and need one drawing."""
+    parts = {p["ref"]: p for p in spec["parts"]}
+
+    def rail(net):
+        return net if net_class.get(net, ("S",))[0] != "S" else ""
+
+    # all that is written about a part, and not only its symbol: a copy with another footprint or
+    # part number is another circuit
+    said = {r: [(k, p[k]) for k in sorted(p) if k not in _PLACED] for r, p in parts.items()}
+    look = {r: _short(s) for r, s in said.items()}
+    net = {n["name"]: _short((rail(n["name"]), ports.get(n["name"], "-"))) for n in spec["nets"]}
+    pins = {n["name"]: [(r, str(q)) for r, q in n["nodes"]] for n in spec["nets"]}
+    for _ in range(8):  # each round looks one part further
+        net = {n: _short((net[n], sorted((look[r], q) for r, q in pins[n]))) for n in net}
+        on = collections.defaultdict(list)
+        for n, ps in pins.items():
+            for r, q in ps:
+                on[r].append((q, net[n]))
+        look = {r: _short((look[r], sorted(on[r]))) for r in look}
+    refs = {r: i for i, r in enumerate(sorted(look, key=lambda r: (look[r], natural(r))))}
+    order = sorted(net, key=lambda n: (net[n], sorted((refs[r], q) for r, q in pins[n])))
+    nets = {n: i for i, n in enumerate(order)}
+    exact = sorted((nets[n], rail(n), str(ports.get(n, "-")), sorted((refs[r], q) for r, q in ps))
+                   for n, ps in pins.items())  # fmt: skip
+    what = [said[r] for r in sorted(refs, key=refs.get)]
+    return repr((what, exact)), refs, nets
+
+
+def reworded(text: str, refs: dict, nets: dict) -> str:
+    """The sheet of one copy as that of another: only names change."""
+    for word in ("label", "hierarchical_label"):
+        text = re.sub(
+            rf'\({word} "([^"]+)"', lambda m, w=word: f'({w} "{nets.get(m[1], m[1])}"', text
+        )
+    text = re.sub(
+        r'\(property "Reference" "([^"]+)"',
+        lambda m: f'(property "Reference" "{refs.get(m[1], m[1])}"', text,
+    )  # fmt: skip
+    text = re.sub(
+        r'\(reference "([^"]+)"\)', lambda m: f'(reference "{refs.get(m[1], m[1])}")', text
+    )
+
+    def comment(m):
+        return '(text "' + re.sub(r"[A-Za-z]+\d+", lambda t: refs.get(t[0], t[0]), m[1]) + '"'
+
+    return re.sub(r'\(text "([^"]+)"', comment, text)
