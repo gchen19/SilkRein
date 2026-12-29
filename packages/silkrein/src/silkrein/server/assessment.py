@@ -211,6 +211,7 @@ COUNTED: dict[str, Counted] = {
         "requirements", ("summary.verified", "summary.failed"),
         ("summary.stale", "summary.inconclusive", "summary.unverified")),
     "triage_parts": Counted("candidates", ("counts.candidates",)),
+    "validate_footprint": Counted("pads", ("pad_count",)),
 }
 
 #: Not in ``JUDGES_NOTHING`` of the command line, and no check either.

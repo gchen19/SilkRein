@@ -47,8 +47,10 @@ def test_a_good_footprint_passes_and_is_not_changed(mod):
     before = path.read_bytes()
     out = _call(path, expected_pad_count=2, include_graphics_checks=True,
                 include_mask_paste_checks=True)
+    assessment = out.pop("assessment")
     assert out == {"ok": True, "path": str(path), "pad_count": 2, "issues": [],
                    "parse_error": None}
+    assert (assessment["verdict"], assessment["judged"], assessment["unit"]) == ("clean", 2, "pads")
     assert path.read_bytes() == before
     assert [p.name for p in path.parent.iterdir()] == [path.name]
 
