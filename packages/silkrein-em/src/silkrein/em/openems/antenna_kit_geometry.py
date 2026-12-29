@@ -536,8 +536,8 @@ def _check_connected(shapes: list[Shape], vias: list[dict], port: dict) -> None:
         start = {i for i, s in enumerate(metal) if s.layer == layer and _off(at, s) < 1e-6}
         if "gap_mm" in port:               # no ground under a gap: its pieces are still one
             start = {0} if metal else set()
-        lost = sorted({s.item for i, s in enumerate(metal)
-                       if i not in _reached(metal, vias, start)})
+        reached = _reached(metal, vias, start)
+        lost = sorted({s.item for i, s in enumerate(metal) if i not in reached})
         if lost:
             _refuse(f"{', '.join(lost)} ({role}) is not joined to the {role} at the port"
                     + (": it needs a via with net 'ground'" if role == "ground" else ""))

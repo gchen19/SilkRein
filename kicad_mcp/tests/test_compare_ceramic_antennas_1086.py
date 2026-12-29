@@ -178,7 +178,7 @@ def test_a_part_that_fails_leaves_the_solves_to_the_next(monkeypatch, solver):
     assert len(calls) == 4 and out["ranked"] and len(out["ground_sweep"]) == 3
     monkeypatch.setattr(est, "emerge_solve", lambda *_a, **_k: {"ok": False, "error": "no"})
     out = cc.compare_ceramic_antennas([30, 50], BLE, 8, ground_lengths_mm=[80], max_solves=2)
-    assert "ground length 80 mm: no part solved" in out["not_solved"]
+    assert out["ground_not_solved"] == [{"ground_length_mm": 80, "why": "no part solved"}]
 
 
 def test_a_part_that_radiates_nothing_is_a_row_and_not_an_error(monkeypatch, solver):
@@ -264,7 +264,8 @@ def test_what_is_left_of_the_solves_sweeps_the_ground(solver):
     assert [r["ground_length_mm"] for r in sweep] == [20, 40, 80]
     assert [r["expected_efficiency_pct"] for r in sweep] == sorted(
         r["expected_efficiency_pct"] for r in sweep)
-    assert out["not_solved"] == ["ground length 120 mm"]
+    assert [r["ground_length_mm"] for r in out["ground_not_solved"]] == [120]
+    assert "used up" in out["ground_not_solved"][0]["why"] and not out["not_solved"]
 
 
 def test_without_solving_it_lists_what_fits_and_what_does_not():
@@ -301,6 +302,9 @@ def test_one_failed_solve_of_several_is_counted(monkeypatch, solver):
     listed = cc.compare_ceramic_antennas([30, 50], BLE, 8, max_solves=0)
     assert listed["not_solved"] and listed["solves_failed"] == 0
     assert judge("compare_ceramic_antennas", listed)[2] == 0
+    asked = cc.compare_ceramic_antennas([30, 50], BLE, 8, ground_lengths_mm=[20, 72], max_solves=0)
+    assert [r["ground_length_mm"] for r in asked["ground_not_solved"]] == [20, 72]
+    assert all(r["mpn"] for r in asked["not_solved"])
 
 
 @pytest.mark.parametrize(("kw", "said"), [

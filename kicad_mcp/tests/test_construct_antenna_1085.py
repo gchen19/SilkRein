@@ -14,6 +14,7 @@ from itertools import pairwise
 
 import numpy as np
 import pytest
+from silkrein.analysis.traceability.verdicts import read_instead
 from silkrein.em.openems import antenna_estimate as est
 from silkrein.em.openems import antenna_kit_tool as tool
 from silkrein.em.openems import antenna_kit_tune as tune
@@ -29,6 +30,7 @@ from silkrein.em.openems.antenna_kit_geometry import (
 )
 from silkrein.em.openems.antenna_kit_starters import STARTERS, starter
 from silkrein.em.openems.dual_band_tune import Band
+from silkrein.server.command.verdict import judge
 
 BLE = Band(2.4e9, 2.4835e9, -10.0)
 F0 = BLE.mid_hz
@@ -671,6 +673,9 @@ def test_shifted_figures_speak_of_what_was_asked(solver, tmp_path):
                                  goal="matched", max_solves=1)
     assert out["met"] and not out["bands"][0]["met_by_shape"]
     assert not out["history"][0]["met_by_shape"]
+    # the board has no such parts on it: neither reader of a verdict takes it for a pass
+    assert out["met_by_shape"] is False and judge("construct_antenna", out)[2] == 3
+    assert read_instead("construct_antenna", "ok") == "met_by_shape"
     f = np.linspace(1.68e9, 3.35e9, 801)
     z = 8 + 2j * np.pi * f * 1.2e-9
     rig, span = matching.matching_rig(1.53, 4.4), [[2.4e9, 2.4835e9]]

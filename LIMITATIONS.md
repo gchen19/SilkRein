@@ -5169,8 +5169,9 @@ inside is one tuning reactance with a Q of 100. Record, with every miss:
   real ones hold less. A loop, an inverted L and a ceramic are judged by the same boards and never
   better than "too close to call". Components, a battery and a housing are not in it.
 - **`construct_antenna` tunes with EMerge, and its result is no verdict.** Only
-  `openems_antenna_gate` on the written board is. Copper has no loss and no thickness, and the
-  solver mask only where the drawing declares it.
+  `openems_antenna_gate` on the written board is. Copper has no loss and no thickness, and
+  solder mask is never in the tuning solve: one the drawing declares is only written to the board,
+  and lowers the resonance by 1 to 2 %.
 - **The tuner is local.** It follows the resonance nearest to the band from the drawing it is
   given. A drawing whose own resonance is far off, or that needs another structure, ends as "no
   further gain", with the sensitivities to redraw from.

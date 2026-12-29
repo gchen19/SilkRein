@@ -168,9 +168,9 @@ def construct_antenna(
     1-3 min a solve. ``goal="matched"`` tunes for power through the best pi of real 0402
     parts instead of |S11|.
 
-    Returns ``{ok, met, bands, matched, sensitivities, drawing, board, history, notes, next}``:
-    per band the worst |S11|, Z, Q and efficiency; what a pi network would make of it;
-    per mm of each param the move of the resonance (%), R and X; the tuned drawing.
+    Returns ``{ok, met, met_by_shape, bands, matched, sensitivities, drawing, board, history, notes,
+    next}``: per band the worst |S11|, Z, Q and efficiency; what a pi network would make of it;
+    per mm of each param the move of the resonance (%), R and X.
 
     NOT a verdict: run ``next``, the openEMS gate, before ordering. Not for a patch over ground,
     over two layers or a housing. Needs EMerge (.github/provision_emerge.py).
@@ -293,7 +293,9 @@ def _figures(final: Drawing, found: dict, bands: list[Band], goal: str) -> dict:
             [{"worst_db": v, "met": v <= b.bar_db} for v, b in zip(parts_db, bands, strict=True)]
             if goal == "matched" else [{k: r[k] for k in ("worst_db", "met")} for r in got])
     return {
-        "met": all(r["met"] for r in rows), "bands": rows, "matched": matched,
+        # the board as written has no matching parts on it
+        "met": all(r["met"] for r in rows), "met_by_shape": all(r["met_by_shape"] for r in rows),
+        "bands": rows, "matched": matched,
         "if_shifted": shifted, "never_moved": [k for k in lim if k not in turned],
         "at_limit": [k for k in turned if min(final.values[k] - lim[k]["min"],
                                               lim[k]["max"] - final.values[k]) < 0.02],

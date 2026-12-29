@@ -71,8 +71,8 @@ def compare_ceramic_antennas(
     ``max_solves=0`` lists what fits and the vendors' own figures, at once.
 
     Returns ``{ok, ranked, not_fitting, not_modelled, not_solved, solves_failed, ground_sweep,
-    error, notes, next}``. A ranked row: ``expected_efficiency_pct`` on your board with
-    ``range_pct``, from ``model_efficiency_pct`` and what the model missed
+    ground_not_solved, error, notes, next}``. A ranked row: ``expected_efficiency_pct`` on your
+    board with ``range_pct``, from ``model_efficiency_pct`` and what the model missed
     ``vendor_efficiency_pct`` by; ``q``; and ``s11_worst_db``, about what two matching parts can
     hold over the band. ``close_to_best``
     marks parts the method cannot tell apart.
@@ -257,6 +257,9 @@ def _expected(ask: dict, row: dict, fig: dict) -> dict:
 
 def _solve_all(ask: dict, rows: list[dict], out: dict) -> None:
     left, seen, out["ground_sweep"] = ask["max_solves"], {}, []
+    skipped: list[dict] = []
+    out["ground_not_solved"] = skipped
+    used = f"max_solves={ask['max_solves']} was used up"
     kept, done = len(ask["lengths"]), False      # one for each ground, once a part has solved
     for row in rows:
         rig = row["rig"]
@@ -272,21 +275,21 @@ def _solve_all(ask: dict, rows: list[dict], out: dict) -> None:
     out["solves_failed"] = sum("solve_error" in f for f in seen.values())
     best = _surest(rows)
     if best is None:
-        out["not_solved"] += [f"ground length {v:g} mm: no part solved" for v in ask["lengths"]
-                              if ask["max_solves"]]
+        why = "no part solved" if ask["max_solves"] else used
+        skipped += [{"ground_length_mm": v, "why": why} for v in ask["lengths"]]
         return
     here = {"ground_length_mm": round(ask["ground"], 2), "mpn": best["mpn"],
             **{k: best[k] for k in ("expected_efficiency_pct", "q", "s11_worst_db")}}
     for length in ask["lengths"]:
         if not left:
-            out["not_solved"].append(f"ground length {length:g} mm")
+            skipped.append({"ground_length_mm": length, "why": used})
             continue
         left -= 1
         near = _nearest(best["id"], length)
         fig = _solve(ask, near, length)
         if "solve_error" in fig:
             out["solves_failed"] += 1
-            out["not_solved"].append(f"ground length {length:g} mm: {fig['solve_error']}")
+            skipped.append({"ground_length_mm": length, "why": fig["solve_error"]})
             continue
         out["ground_sweep"].append({
             "ground_length_mm": length, "mpn": best["mpn"], "q": fig["q"],

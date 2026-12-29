@@ -304,7 +304,8 @@ RULES: dict[str, Rule] = {
     "openems_simulate_diff_pair": Rule(
         open=("validation.passive=false", "validation.reciprocal_lt_1dB=false")),
     "openems_synthesize_antenna": Rule(void=("stop_reason~^not solved",)),
-    "construct_antenna": Rule(void=("stop_reason~^not solved",)),
+    "construct_antenna": Rule(void=("stop_reason~^not solved",),
+                              open=("goal=matched & met=true & met_by_shape=false",)),
     "openems_synthesize_ifa": Rule(
         stop=("board.error>0",),
         ignore=("scaling_law", "height_law",
