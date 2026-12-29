@@ -16,13 +16,16 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
 
-KICAD_CLI = os.environ.get("KICAD_CLI", "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli")
+MAC_CLI = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
+# As scorer.py finds it: the variable, then PATH, then the macOS bundle.
+KICAD_CLI = os.environ.get("KICAD_CLI") or shutil.which("kicad-cli") or MAC_CLI
 LABELS = ("label", "global_label", "hierarchical_label")
 OVERLAPS = ("body_body", "text_body", "text_text", "wire_text", "wire_body")
 KINDS = (*OVERLAPS, "crossings", "wire_overlap")
