@@ -51,6 +51,7 @@ from .export_geometry import (  # the pure helpers moved out in SR-1671; re-expo
     _via_antipads,
     _via_barrel_radius_mm,
     _via_radius_mm,
+    netted_pours,
 )
 from .health import SLIVER_PREFIX
 from .mask_coat import board_masks
@@ -364,9 +365,11 @@ def _straight_tracks(tracks: list) -> list:
 
 
 def _parsed_board(pcb_path) -> dict:
-    """The parsed board with every curved track as chords."""
+    """The parsed board with every curved track as chords, and with the pours the
+    export draws: one with no net is not among them (#1106), so no stage cuts a
+    clearance for it. :mod:`.omitted_copper` finds those in the file itself."""
     pcb = _parse_pcb(pcb_path)
-    return {**pcb, "tracks": _straight_tracks(pcb["tracks"])}
+    return {**pcb, "tracks": _straight_tracks(pcb["tracks"]), "zones": netted_pours(pcb)}
 
 
 def _export_inputs(pcb_path, *, region_mm, margin_mm, pour_geometry,
