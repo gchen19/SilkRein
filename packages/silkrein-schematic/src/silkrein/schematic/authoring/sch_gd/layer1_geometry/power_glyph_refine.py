@@ -92,13 +92,13 @@ def _level_again(level, build_pool, lie_down, diag) -> None:
     (``lie_down``), or upright because level covers something, with the record that says so. That
     test does not see wires, so a name that a foreign wire would cross stays upright too."""
     for lab in level:
-        up = lab.rotation
+        up, side = lab.rotation, lab.justify
         if not round(up) % 180:
             continue
         crossed = _label_crossing_cost(build_pool())
         lie_down(lab)
         if lab.rotation != up and _label_crossing_cost(build_pool()) > crossed:
-            lab.rotation = up
+            lab.rotation, lab.justify = up, side
             if diag is not None:
                 diag.record(component="wire_hygiene", subject=lab.net, decision="kept_vertical",
                             rule="net_label_horizontal",

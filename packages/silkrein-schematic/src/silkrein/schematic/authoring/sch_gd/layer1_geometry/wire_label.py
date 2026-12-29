@@ -40,6 +40,7 @@ from ..diagnostics import Diagnostics
 # glue._run_once. Occupancy/IR + the leaf geom helpers resolve to sch_gd modules.
 from ..ir import Geometry, WireSeg
 from ..occupancy import Occupancy as _Occupancy
+from .label_side import SideCosts, drawn_segments, level_pose, sides_of
 from .port_label import _writes_same
 
 _XY = tuple[float, float]
@@ -248,30 +249,24 @@ def _horizontalize_net_labels(geometry: Geometry, ref_bboxes: dict,
     wire_through_body). Deferring to a pure rotation at the very end leaves all
     upstream geometry byte-identical, so routing never sees the change.
 
-    For each vertical label, pick the horizontal side (0 vs 180) whose render
-    footprint overlaps the LEAST total area of foreign bodies / power glyphs /
-    sibling labels; ties resolve to 0. Returns the number of labels flipped.
+    For each vertical label, pick the side it reads to, left or right of its
+    anchor (#914: ``justify`` decides that, not 0 against 180), by what its text
+    would cover there: foreign bodies / power glyphs / sibling labels, pin-name
+    text and wires, in mm² (:mod:`.label_side`). A tie keeps the side it has.
+    Returns the number of labels flipped.
 
     Escape hatch (SR-107, 2026-07-11): R3's gold rule ("net labels are horizontal")
     holds whenever horizontal is NO WORSE — but the unconditional flip was
     measured rotating a slide-cleared vertical label INTO a 3.25 mm² body
-    overlap on bjt_current_mirror (c0=c180=3.25 vs c90=0.00). Keep the vertical
-    iff BOTH horizontal orientations land a strictly positive overlap the
-    vertical avoids (``min(c0, c180) > c_keep and min(c0, c180) > 0``). A
-    vertical that is merely TIED with horizontal still flips (gold's rule wins
-    ties), so R3's validated behaviour is unchanged wherever horizontal is
-    overlap-free or no worse.
+    overlap on bjt_current_mirror. Keep the vertical iff BOTH sides cover
+    something and more of it than the vertical does. A vertical that is merely
+    TIED with horizontal still flips (gold's rule wins ties).
 
-    Fix 1b (SR-107, 2026-07-12): the GUARD comparison (and only the guard) uses an
-    EXTENDED cost that adds overlap with ``pin_text_zones`` — the scorer-faithful
-    per-pad pin-name text bboxes (``pin_text_zones_by_pad``) diagnose flags as
-    ``label_over_pin_text``. Measured on instrumentation_amp: the original guard
-    kept a vertical V+ whose text lands 2.27 mm² on a foreign pin's V+ text (a
-    SOFT the obstacle cost is blind to) to dodge a sub-graze cosmetic body
-    contact — a bad trade. With pin text in the guard's ledger the vertical's
-    cost is no longer zero, so it flips like R3 always did. The rot-0-vs-180
-    CHOICE keeps the original obstacle-only cost untouched (changing the choice
-    cost would shift bytes on fixtures the guard never reaches).
+    Fix 1b (SR-107, 2026-07-12): the ledger includes ``pin_text_zones`` — the
+    scorer-faithful per-pad pin-name text bboxes (``pin_text_zones_by_pad``)
+    diagnose flags as ``label_over_pin_text``. Without them instrumentation_amp
+    kept a vertical V+ whose text lands 2.27 mm² on a foreign pin's V+ text, to
+    dodge a sub-graze cosmetic body contact — a bad trade.
 
     ``only`` names the labels to look at, for a pass that turned some after this one ran."""
     # SR-1293: promoted (global/hier) labels carry a hex chevron and are wider;
@@ -292,6 +287,7 @@ def _horizontalize_net_labels(geometry: Geometry, ref_bboxes: dict,
                             rotation=int(round(getattr(ps, "rotation", 0) or 0))))
         except Exception:
             pass
+    segments = drawn_segments(geometry)
     flipped = 0
     for lab in verticals:
         was = int(round(lab.rotation)) % 360
@@ -300,42 +296,30 @@ def _horizontalize_net_labels(geometry: Geometry, ref_bboxes: dict,
                   for o in geometry.labels if o is not lab]
         obstacles = bodies + pwr + others
 
-        def _cost(r: int) -> float:
-            bb = _label_bbox(lab.net, lab.at, r, _glyph_justify(lab), _hex)
-            return sum(_bbox_overlap_area(bb, ob) for ob in obstacles)
-
-        def _pin_text_cost(r: int) -> float:
-            # Fix 1b: pin-text overlap term for the GUARD ledger only.
-            if not pin_text_zones:
-                return 0.0
-            bb = _label_bbox(lab.net, lab.at, r, hex_nets=_hex)
-            return sum(_bbox_overlap_area(bb, tz) for tz in pin_text_zones)
-
-        c0, c180 = _cost(0), _cost(180)
-        # EXTENDED guard costs (obstacles + pin text). The flip CHOICE below
-        # stays on the original c0/c180 — see the docstring (fix 1b).
-        c0x, c180x = c0 + _pin_text_cost(0), c180 + _pin_text_cost(180)
-        c_keepx = _cost(was) + _pin_text_cost(was)
-        if min(c0x, c180x) > c_keepx and min(c0x, c180x) > 0:
-            # Both horizontal sides overlap something the vertical clears —
+        cost = SideCosts(lab, obstacles, pin_text_zones, segments, _hex)
+        poses = [level_pose(side) for side in sides_of(lab)]
+        costs = [cost(*pose) for pose in poses]
+        c_keep = cost(was, _glyph_justify(lab))
+        said = " ".join(f"{j or 'left'}={c:.2f}"
+                        for (_r, j), c in zip(poses, costs, strict=True))
+        if min(costs) > c_keep and min(costs) > 0:
+            # Both horizontal sides cover something the vertical clears —
             # flipping would MANUFACTURE an overlap (the bjt_current_mirror
             # IREF-into-Qout-body case). Keep the slide-cleared vertical.
             if diag is not None:
                 diag.record(component="wire_hygiene", subject=lab.net,
                             decision="kept_vertical", rule="net_label_horizontal",
-                            rationale=f"{lab.net} stays {was} (overlap-area "
-                                      f"c0x={c0x:.2f} c180x={c180x:.2f} vs "
-                                      f"c{was}x={c_keepx:.2f})")
+                            rationale=f"{lab.net} stays {was} (covered mm²: {said} "
+                                      f"vs {was}={c_keep:.2f})")
             continue
-        lab.rotation = float(0 if c0 <= c180 else 180)
+        rot, lab.justify = poses[costs.index(min(costs))]
+        lab.rotation = float(rot)
         flipped += 1
         if diag is not None:
             diag.record(component="wire_hygiene", subject=lab.net,
                         decision="horizontalized", rule="net_label_horizontal",
-                        rationale=f"{lab.net} {was}->{int(lab.rotation)} "
-                                  f"(overlap-area c0={c0:.2f} c180={c180:.2f}; "
-                                  f"guard c0x={c0x:.2f} c180x={c180x:.2f} "
-                                  f"c{was}x={c_keepx:.2f})")
+                        rationale=f"{lab.net} {was}->{rot} {lab.justify or 'left'} "
+                                  f"(covered mm²: {said} {was}={c_keep:.2f})")
     return flipped
 
 
