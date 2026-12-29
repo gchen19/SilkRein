@@ -419,12 +419,15 @@ def main() -> int:
         print(f"  inner layer {args.inner_layer!r} not on this board "
               f"({pcb.board_info.copper_layers}); dropping to {inner!r}")
 
-    nets = set(args.nets or ())
+    # Stripped as KRT's own scripts do: a name that starts with a dash is given as
+    # " -SOLAR", or argparse takes it for an option.
+    nets = {n.strip() for n in args.nets or ()}
+    exclude = {n.strip() for n in args.exclude_nets}
     if args.nets_file:
         with open(args.nets_file, encoding="utf-8") as f:
             nets |= {ln.strip() for ln in f if ln.strip()}
     plan, skipped = plan_dogbones(
-        pcb, components, nets, set(args.exclude_nets), via_size=args.via_size,
+        pcb, components, nets, exclude, via_size=args.via_size,
         via_drill=args.via_drill, stub_width=args.stub_width, clearance=args.clearance,
         hole_clear=args.hole_to_hole_clearance, stagger=args.stagger,
         surface=args.surface, verbose=args.verbose, retry=args.retry,
