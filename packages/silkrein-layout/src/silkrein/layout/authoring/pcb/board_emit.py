@@ -1046,6 +1046,13 @@ def _pcb_net_tables(
     return net_entries, per_part_pad_nets
 
 
+def placer_warnings(placement_report: dict) -> list[str]:
+    """What the placer says of its own board: a far decoupler (SR-2564) and copper it
+    could not bring in from the board's edge (#120)."""
+    from .placer_edge_guard import edge_warnings
+    return [*far_warnings(placement_report), *edge_warnings(placement_report)]
+
+
 def far_warnings(placement_report: dict) -> list[str]:
     """The build warnings about capacitors: ``decouplers_far`` (SR-2564) and which chip
     one was given to when that was a guess, or could not be (#1011)."""
@@ -1168,7 +1175,7 @@ def _pcb_place(
                 circuit, refine=refine, constraints=constraints)
         placement_report = dict(_placement.report)
         # SR-2564: a decoupler that landed far from its pin is a warning.
-        warnings_out.extend(far_warnings(placement_report))
+        warnings_out.extend(placer_warnings(placement_report))
         # SR-1899: the placer's own tiered verdict (courtyard overlaps, off-board
         # parts, connector-off-edge) was computed and then dropped here.
         placement_report["board_score"] = _placement.score.to_dict()
