@@ -262,20 +262,21 @@ def _library(folder, name, body=None):
     return str(path)
 
 
-def test_a_vendor_model_gives_the_figures_of_the_same_circuit(cache):
+def test_a_model_file_gives_the_figures_of_the_same_circuit(cache):
     lib = _library(cache, "ACMEBUCK")
     head = next(ln for ln in Path(lib).read_text().splitlines()
                 if ln.lower().startswith(".subckt")).split()
     bench = {**BUCK, "settle_s": 0.2e-3, "high_s": 0.1e-3, "recover_s": 0.1e-3}
     res = cmp.compare_candidates(bench, [
-        {"name": "vendor", "mpn": "ACME-1", "model": {
+        {"name": "file", "mpn": "ACME-1", "model": {
             "lib_path": lib, "nodes": dict(zip(head[2:], ("VIN", "SW", "OUT"), strict=True))}},
         {"name": "ours", "parameters": P, "mode": "forced_pwm", "source": "datasheet"},
     ], out_dir=cache / "out")
-    vendor, ours = res["rows"]
-    assert vendor["status"] == "ok", vendor["reasons"]
-    assert (vendor["fidelity"], ours["fidelity"]) == ("vendor", "from_datasheet")
-    a, b = _values(vendor), _values(ours)
+    file, ours = res["rows"]
+    assert file["status"] == "ok", file["reasons"]
+    assert (file["fidelity"], ours["fidelity"]) == ("user_supplied", "from_datasheet")
+    assert "user-supplied model" in Path(res["files"]["overlay"]).read_text()
+    a, b = _values(file), _values(ours)
     assert a["ripple_high_load_v"] == pytest.approx(b["ripple_high_load_v"], rel=0.05)
     assert a["efficiency_high_load"] == pytest.approx(b["efficiency_high_load"], abs=0.003)
     assert a["droop_v"] == pytest.approx(b["droop_v"], rel=0.05)

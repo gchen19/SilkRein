@@ -238,6 +238,7 @@ def _via_nets(pcb) -> set[str]:
     return {{"1": "A", "2": "B"}.get(b.split()[0], b.strip('"')) for b in blocks}
 
 
+@pytest.mark.krt
 @pytest.mark.parametrize("order", [["A", "B"], ["B", "A"]])
 def test_real_krt_routes_the_first_net_of_the_order_first(tmp_path, order):
     require_krt()
@@ -250,6 +251,7 @@ def test_real_krt_routes_the_first_net_of_the_order_first(tmp_path, order):
     assert _via_nets(tmp_path / "out.kicad_pcb") == {order[1]}
 
 
+@pytest.mark.krt
 def test_real_krt_names_the_net_it_closed_below_the_asked_sizes(tmp_path):
     """The T8 toy at a class clearance its boxed pin can leave at: KRT closes the net at
     0.15 mm for a track of 0.25 mm, by the rescue or by the plan."""

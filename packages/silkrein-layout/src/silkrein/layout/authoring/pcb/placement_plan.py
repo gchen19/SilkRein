@@ -114,8 +114,9 @@ def _outline(bp) -> tuple[dict, bool]:
             out["cutouts"] = [{"name": c.name, "polygon": [[_r(x), _r(y)] for x, y in c.polygon]}
                               for c in board.cutouts]
     else:
-        out["note"] = ("no outline requested: rect_mm is the pad bounding box, and "
-                       "Edge.Cuts follows the parts at the outline margin")
+        out["note"] = ("no outline requested: rect_mm is the box Edge.Cuts "
+                       "follows at the outline margin: the pads, or a courtyard "
+                       "that reaches past the margin")
     return out, requested
 
 

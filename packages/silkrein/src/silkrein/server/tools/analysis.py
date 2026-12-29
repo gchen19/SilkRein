@@ -349,22 +349,30 @@ def enhanced_erc_report(
     ``i2c_addresses``: two parts at one address on a bus; ``i2c_addresses``
     (``{"U3": 0x76}``, 7-bit) is for a part the built-in table does not know.
 
+    ``bus_lines``: SDA on SCL, D+ on D-, CANH on CANL, TX on TX, read from the
+    pins and not from the net names. ``part_wiring``: LED with no resistor, too
+    much or too little current, or reversed; reversed flyback diode.
+
     ``opamp_inputs``: does an op-amp's feedback go to IN-, or are its inputs
     exchanged? ``decoupling_presence``: is there a capacitor to ground on each supply net of
     a chip? Per net, not per pin and not how close.
 
-    ``enable_tree.control_pins`` and ``cycles.dependencies`` count what those two
-    looked at: 0 is no pass.
+    ``enable_tree.control_pins``, ``cycles.dependencies``, ``bus_lines.bus_pins``,
+    ``.compared`` and ``part_wiring.checked`` count what those looked at: 0 is no
+    pass.
 
     Each regulator against its load is in ``analyze_power_tree``.
     """
+    from silkrein.analysis.analysis import check_bus_lines
     from silkrein.analysis.analysis.crystal_load import check_crystal_load
     from silkrein.analysis.analysis.decoupling_presence import check_decoupling_presence
     from silkrein.analysis.analysis.i2c_pullups import check_i2c_pullups
     from silkrein.analysis.analysis.opamp_inputs import check_opamp_inputs
     from silkrein.analysis.analysis.usb_c_cc import check_usb_c_cc
     from silkrein.authoring.authoring.i2c_addresses import check_i2c_addresses
-    g = NetGraph.from_describe(describe_project(project_path))
+    from silkrein.authoring.authoring.wiring_checks import part_wiring, schematic_pin_functions
+    described = describe_project(project_path)
+    g = NetGraph.from_describe(described)
     annotate(g, rail_voltages)
     pt = build_power_tree(g)
     et = build_enable_tree(g, causality=pt["causality"])
@@ -384,6 +392,8 @@ def enhanced_erc_report(
         "cycles": {**cycles, "dependencies": verify_summary.dependencies(pt["causality"])},
         "support_pins": check_support_pins(g),
         "open_supply_pins": check_open_supply_pins(g),
+        "bus_lines": check_bus_lines(g, schematic_pin_functions(described.get("source"), g)),
+        "part_wiring": part_wiring(g),
         **rail_voltage_report(g.nets, rail_voltages),
         "i2c_pullups": check_i2c_pullups(
             g, i2c_bus_speed_hz=i2c_bus_speed_hz,

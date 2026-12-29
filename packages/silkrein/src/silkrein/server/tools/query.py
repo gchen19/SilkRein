@@ -53,8 +53,14 @@ def describe_net(net_name: str, pcb_path: Optional[str] = None) -> dict:
 
     ``counts`` has the pads, tracks, vias and zones; ``metrics`` the length of all its
     tracks (``track_length_mm``, and by layer) and the narrowest and widest one. The length is
-    the copper drawn, stubs included and vias not. Whether a connection is missing:
-    ``list_unrouted_nets``.
+    the copper drawn, stubs included and vias not.
+
+    ``copper_pieces.count`` is how many separate pieces the net's copper is in: 1 is a net
+    with nothing missing, by KiCad's own rule. ``pieces`` lists the pads on each (the first
+    12, with ``pad_count``). ``count`` is null when it cannot be told, and ``not_decided``
+    says why: a zone with no fill or a stale one, another net's copper touching this one.
+    ``fills_alone`` counts pour islands joined to nothing, which are in no count. For every
+    open net at once, by KiCad's DRC: ``list_unrouted_nets``.
 
     Pads are resolved back to their parent footprint references. ``tracks``
     lists segments and arcs (``kind``; an arc has ``mid_mm``); any other item
@@ -139,13 +145,12 @@ def check_spec(spec: dict) -> dict:
       node with no pad, a part with both pins on one net), ``netplan.*`` (a rail
       nothing feeds, one rail under two spellings, port directions, a ``local`` net
       over several sheets, power-like name with no power symbol), ``parts.*``
-      (unknown symbol, unreadable value, LED backwards, wrong pinout, an IC drawn
-      as a strip), ``sheets.*`` (parts with no sheet, small or overfull sheets, a
-      subsystem cut across sheets), ``poses.*`` (no ``at_mm``, stacked or
-      overlapping parts, ``rotation_deg`` without ``pcb_rotation_deg``), ``motif.*``,
-      ``schematic.*`` (``sch_at_mm`` off the grid, overlapping or off the sheet; a
-      declared motif its parts cannot form). A finding that forecasts a build refusal
-      also has the refusal's ``code``.
+      (unknown symbol, unreadable value, LED or flyback diode backwards, LED resistor
+      missing or wrong, SDA on SCL, D+ on D-, wrong pinout, an IC drawn as a strip),
+      ``sheets.*`` (parts with no sheet, small or overfull sheets, a subsystem cut
+      across sheets), ``poses.*`` (no ``at_mm``, stacked or overlapping parts,
+      ``rotation_deg`` without ``pcb_rotation_deg``), ``motif.*``, ``schematic.*``
+      (a build refusal forecast, with its ``code``: a bad ``sch_at_mm``, a motif).
     * ``pins_not_in_spec`` — ``{ref: [pin]}``: drawn as no-connect though the spec
       never says so. Read it. A pin left open on purpose goes in the part's
       ``no_connect: {pin: reason}``.
@@ -155,6 +160,7 @@ def check_spec(spec: dict) -> dict:
       ``sheets``, port ``direction`` per sheet and its source, ``label``.
     * ``motif_forecast`` — per sheet: Layer-2 motifs that would anchor (``matches``),
       ``unclaimed_refs``, ``not_forecast`` with why, ``lever_gated`` (opt-in levers).
+    * ``wiring`` — LEDs, load diodes, bus pins seen, ``not_assessed``.
 
     ``ok`` is false when any finding is an error. Fix errors before ``build_project``,
     which runs this check too (``spec_check`` in its result) and does not refuse for it.

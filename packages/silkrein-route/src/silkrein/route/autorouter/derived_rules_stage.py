@@ -41,12 +41,14 @@ def not_held_by(engine: str, best_arms) -> list[dict]:
 
 def route_with_derived_rules(route: Callable[[str, str], dict], pcb_path: str, out_pcb: str, *,
                              verify: bool = True, engine: str = "freerouting",
-                             best_arms=None, cli=None) -> dict | None:
+                             best_arms=None, cli=None,
+                             allow_builtin_rules: bool = False) -> dict | None:
     """Route ``pcb_path`` through ``route(staged_pcb, out_pcb)`` with the derived
     rules staged. Returns ``None`` when the board derives nothing (the caller
     then routes it exactly as before), else the route's result with
     ``derived_rules`` and, under ``verify``, the verdict re-taken on the
-    restored board against ``pcb_path``."""
+    restored board against ``pcb_path``. A ``.kicad_pro`` that cannot be read is refused,
+    or with ``allow_builtin_rules`` taken for none, as KiCad takes it."""
     pcb, target = Path(pcb_path).resolve(), Path(out_pcb).resolve()
     stage_dir = target.parent / (target.stem + ".derived_rules_input")
     if stage_dir.exists():
@@ -56,7 +58,7 @@ def route_with_derived_rules(route: Callable[[str, str], dict], pcb_path: str, o
     for suffix in _SIDECARS:
         if pcb.with_suffix(suffix).exists():
             shutil.copy2(pcb.with_suffix(suffix), staged.with_suffix(suffix))
-    rules = dr.stage(pcb, staged)
+    rules = dr.stage(pcb, staged, allow_builtin_rules=allow_builtin_rules)
     if not rules.pad_rules and not rules.via_classes:
         shutil.rmtree(stage_dir)
         return None

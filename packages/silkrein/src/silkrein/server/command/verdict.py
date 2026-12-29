@@ -61,7 +61,7 @@ _LEFT_OUT = (("not_assessed",), ("not_checked", "unchecked"), ("undetermined",),
 #: How much a check looked at: none is no pass, whatever else it says.
 _LOOKED_AT = ("checked", "assessed", "checked_count", "compared", "checked_nets", "external_count",
               "declared", "straps", "control_pins", "dependencies", "parts_compared",
-              "area_arrays")
+              "area_arrays", "bus_pins")
 #: A block that shows how things were, or could be, not how they are.
 _NOT_THE_RESULT = {"before", "baseline", "bare", "bypass", "ideal", "input"}
 #: Beside ``traceability.verdicts.VERDICT_FIELDS``, the list the design trace reads: false is a

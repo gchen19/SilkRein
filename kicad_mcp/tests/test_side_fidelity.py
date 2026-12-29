@@ -347,6 +347,7 @@ def test_placement_fidelity_routability_opt_in_and_degrades(
     assert pf.n_with_floor >= 9 and pf.side is not None   # geometry intact
 
 
+@pytest.mark.krt
 def test_bq25622_placement_fidelity_routability_floor(bq_board):
     """Phase 19 S3 — lock the KRT routability axis as a corpus floor. At the
     FR-equivalent 0.20 mm probe (the S1 finding — the board's own 0.15 mm makes

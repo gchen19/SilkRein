@@ -279,6 +279,7 @@ def test_diagnose_reports_the_shipped_board(ufbga81_board, tmp_path, monkeypatch
     assert pads["+3V3"] == ["D3"]
 
 
+@pytest.mark.krt
 @pytest.mark.parametrize("undone", [0, 1, 3])
 @pytest.mark.parametrize("graded", [True, False])
 def test_our_reading_is_the_installed_krts(installed_merge, undone, graded):

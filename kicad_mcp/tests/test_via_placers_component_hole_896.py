@@ -28,7 +28,8 @@ from silkrein.route.autorouter.fanout_prepass import (
 )
 
 from ._component_hole_board_896 import AT, DRILL, GAP, PIN, SITE, VIA, errors, pin_board
-from .test_fanout_stage_2551 import _fake_krt, _krt_ready, _no_repair, _seg, _via
+from .conftest import requires_krt
+from .test_fanout_stage_2551 import _fake_krt, _no_repair, _seg, _via
 
 needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
 JLC = ("jlcpcb_2layer", "jlcpcb_4layer")
@@ -197,7 +198,7 @@ def test_an_escape_via_outside_the_field_is_held_to_the_pin_too(tmp_path, monkey
 
 
 @needs_cli
-@pytest.mark.skipif(not _krt_ready(), reason="KRT checkout not provisioned")
+@requires_krt
 @pytest.mark.parametrize("cap", [False, True])
 @pytest.mark.parametrize("profile", JLC)
 def test_the_real_fanout_leaves_no_error_beside_the_pin(tmp_path, profile, cap):

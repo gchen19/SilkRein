@@ -44,6 +44,7 @@ from silkrein.authoring.authoring.spec_check_pinout import pinout_mismatches
 from silkrein.authoring.authoring.spec_check_refusals import refusal_row, refusal_rows
 from silkrein.authoring.authoring.spec_check_supply import SymbolPins, supply_rows
 from silkrein.authoring.authoring.spec_check_values import polarity_suspects
+from silkrein.authoring.authoring.wiring_checks import WIRING_RULES, spec_wiring
 from silkrein.core.authoring.spec_keys import SpecKeyError, spec_key_findings
 from silkrein.core.sch_build_error import SchematicBuildError
 from silkrein.schematic.authoring.part_identity import RULES as SYMBOL_RULES
@@ -87,6 +88,7 @@ RULES: dict[str, str] = {
     "parts.value_wrong_unit": "warning",
     "parts.polarity_suspect": "warning",
     "parts.pinout_mismatch": "warning",
+    **WIRING_RULES,
     **SYMBOL_RULES,
     "poses.stacked": "warning",
     "poses.body_overlap": "warning",
@@ -561,7 +563,7 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
     """Check ``spec`` without building it. Read-only: no KiCad process, no file written.
 
     Returns ``{ok, counts, findings, sheets, hierarchical, auto_split, sheet_layout,
-    net_plan, motif_forecast, pins_not_in_spec, seconds}``. ``ok`` is
+    net_plan, motif_forecast, wiring, pins_not_in_spec, seconds}``. ``ok`` is
     ``False`` when any finding is an ``error``.
     ``forecast=False`` skips the motif forecast (the slowest part on a large spec).
     ``pins_not_in_spec`` is ``{ref: [pin]}``: what the sheet marks no-connect unasked.
@@ -591,6 +593,8 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
     findings += net_findings + _poses(spec, circuit, lib_symbols)
     findings += [_finding(**row) for row in (*polarity_suspects(circuit, lib_symbols),
                                              *_symbol_rows(circuit, spec))]
+    wiring_rows, wiring = spec_wiring(circuit, lib_symbols)
+    findings += [_finding(**row) for row in wiring_rows]
     part_sheet = {p.ref: p.sheet for p in planned.parts} if hierarchical else None
     if schematic and plan_error is None:      # no planned sheet: no sheet to judge pins on
         findings += [_finding(**row) for row in refusal_rows(spec, part_sheet)]
@@ -608,6 +612,7 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
         "sheet_layout": _drawn_by(spec, hierarchical),
         "net_plan": net_plan,
         "motif_forecast": motifs,
+        "wiring": wiring,
         "parts": len({p.ref for p in circuit.parts}),
         "nets": len(circuit.nets),
         "pins_not_in_spec": left_out,

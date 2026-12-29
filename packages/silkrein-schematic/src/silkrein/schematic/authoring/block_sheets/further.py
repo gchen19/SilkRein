@@ -10,6 +10,7 @@ import itertools
 
 from .page import box_of, pack
 from .sections import PAPERS
+from .wiring import natural
 
 _EVERY = 9  # up to this many blocks every division is looked at
 
@@ -93,7 +94,7 @@ def further_sheets(work: list, rows: dict, function: dict, largest: str) -> dict
     and ``signals`` of a block, ``rows[k]`` its drawing."""
     names = [p[0] for p in PAPERS]
     allowed = names[: names.index(largest) + 1]
-    out, said = {}, {}
+    out, said, given = {}, {}, set(function.values())
     for f in dict.fromkeys(function[j["sheet"]] for j in work):
         mine = [k for k, j in enumerate(work) if function[j["sheet"]] == f]
         if any(rows[k]["result"] != "drawn" for k in mine):
@@ -108,8 +109,10 @@ def further_sheets(work: list, rows: dict, function: dict, largest: str) -> dict
             return pack([box_of(rows[mine[i]]) for i in group])[0] in allowed
 
         pages = divide([set(work[k]["signals"]) for k in mine], fits)
-        for i, group in enumerate(pages, 1):
-            name = f"{f}_p{i}" if len(pages) > 1 else f  # the product's name for such a page
+        # the product's name for such a page, unless a sheet of the division has it
+        free = (n for n in (f"{f}_p{i}" for i in itertools.count(1)) if n not in given)
+        for group in pages:
+            name = next(free) if len(pages) > 1 else f
             said[name] = f
             out |= {(work[mine[g]]["sheet"], work[mine[g]]["block"]): name for g in group}
     return {"to": out, "function": said} if out else {}
@@ -119,5 +122,5 @@ def title_of(sheet: str, function: dict, titles: dict) -> str:
     """``Audio (2 of 3)`` for a further sheet, else its title or name."""
     f = function[sheet]
     said = titles.get(f) or f
-    pages = [s for s, g in function.items() if g == f]
-    return said if sheet == f else f"{said} ({sheet.rsplit('_p', 1)[1]} of {len(pages)})"
+    pages = sorted((s for s, g in function.items() if g == f), key=natural)
+    return said if sheet == f else f"{said} ({pages.index(sheet) + 1} of {len(pages)})"

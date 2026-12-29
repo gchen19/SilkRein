@@ -113,10 +113,13 @@ def rail_voltage(pcb_path: Path | str, net: str, given: dict[str, float] | None 
                  board_nets: Collection[str] = ()) -> tuple[float | None, str]:
     """``(volts, source)`` of a rail: ``given`` (:func:`voltages_by_net`), the ``voltage_v``
     the project recorded (#702), then the net's name. ``(None, UNKNOWN)`` where nothing says
-    it: 3.3 V was a guess that passed a 1.0 V rail (#845)."""
+    it: 3.3 V was a guess that passed a 1.0 V rail (#845). A project that is there and cannot
+    be read raises ``KiCadFileError`` unless ``given`` has the rail (#1046)."""
     from .annotate import infer_rail_voltage
     from .declared_nets import board_rail_voltages
     names = [net, resolve_net(net, board_nets) or net]
+    if volts := next((abs(given[n]) for n in names if (given or {}).get(n)), None):
+        return volts, STATED
     stated = board_rail_voltages(pcb_path, names, given)
     volts = next((stated[n] for n in names if stated.get(n)), None)
     if volts is not None:

@@ -102,6 +102,7 @@ _support = _on("enhanced_erc_report", "support_pins.violations")
 _budget = _on("analyze_power_tree", "rail_budget.findings", BUDGET,
               gap=("rail_budget.not_assessed", '"check": "feedback", "ref": "U1"'))
 _pinmux = _on("check_pinmux", "violations")
+_bus = _on("enhanced_erc_report", "bus_lines.violations")
 _clamp = _on("check_connector_protection", "clamp_returns")
 _erc = _on("verify", "erc.report.sheets.violations")
 _spec = _on("check_spec", "findings", SPEC)
@@ -206,6 +207,12 @@ CIRCUIT_ROWS = [
             touches=("U3",), review="SCH-13", expect=MISSED, issue="#868"),
     _pinmux("D+ and D- exchanged at the USB bridge", "node", '"U4', ("swap", "U4.5", "U4.6"),
             touches=("U4",), review="SCH-13", expect=MISSED, issue="#868"),
+    _bus("SDA and SCL exchanged at the MCU", "node", '"U3" & "i2c_lines_exchanged"',
+         ("swap", "U1.17", "U1.18"), touches=("U1",), review="SCH-12"),
+    _bus("SDA and SCL exchanged at the sensor", "node", '"U3" & "i2c_lines_exchanged"',
+         ("swap", "U3.3", "U3.4"), touches=("U3",), review="SCH-13"),
+    _bus("D+ and D- exchanged at the USB bridge", "node", '"U4" & "usb_lines_exchanged"',
+         ("swap", "U4.5", "U4.6"), touches=("U4",), review="SCH-13"),
     _clamp("ESD array with its ground pin open", "node", '"D2" & "return": "open"',
            ("move", "D2.2", None), touches=("D2",), review="SCH-10"),
     _clamp("ESD array with its ground pin on 3.3 V", "node", '"D2" & "return": "not_ground"',
@@ -228,9 +235,11 @@ CIRCUIT_ROWS = [
     _spec("electrolytic capacitor the wrong way round", "supply", '"C6" & polari',
           ("swap", "C6.1", "C6.2"), touches=("C6",), neutral=MISSED, issue="#853"),
     _spec("LED with no resistor", "node", '"D1"', ("drop", "R6"), ("move", "D1.2", "LED_DRV"),
-          touches=("D1", "R6"), review="SCH-16", expect=MISSED, issue="#868"),
+          touches=("D1", "R6"), review="SCH-16", neutral=NOT_ASSESSED,
+          gap=("wiring.not_assessed", '"ref": "D1"')),
     _spec("flyback diode the wrong way round", "supply", '"D1"', ("swap", "D1.1", "D1.2"),
-          touches=("D1",), review="SCH-16", expect=MISSED, issue="#868"),
+          touches=("D1",), review="SCH-16", neutral=NOT_ASSESSED,
+          gap=("wiring.not_assessed", '"ref": "D1"')),
     # one part's own wiring, and what no check looks for
     # the finding is on the connector's CC pin and names the resistor in its message
     _anywhere("USB-C CC resistors of 56k", "node", '"J1" & R1 pulls', ("value", "R1", "56k"),

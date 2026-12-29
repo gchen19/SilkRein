@@ -27,6 +27,7 @@ from kicad_mcp.autorouter import engines, krt_run
 from kicad_mcp.autorouter.base import AutorouterResult
 from kicad_mcp.autorouter.krt_run import describe_progress, krt_progress, run_streamed
 from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
+from tests.conftest import require_krt
 
 # KRT's own words: the SE-loop stop (0.22.1) and the late-phase stop (our KRT patch, SR-2566).
 _SE_STOP = ("CHECKPOINT STOP (KICAD_STOP_FILE): /t/s exists; writing partial board\n")
@@ -313,13 +314,12 @@ _REPRO_BUDGET_S = 300.0
 _SPEC = Path(__file__).parent / "datasets/bga_2549/bga216_stm32f429_sdram.spec.json"
 
 
+@pytest.mark.krt
 @pytest.mark.slow
 def test_bga216_krt_returns_a_partial_board_from_a_late_phase_stop(tmp_path):
     from kicad_mcp.authoring import project_builder as pb
     from kicad_mcp.tools import routing
-    ok, why = KiCadRoutingToolsBackend().available()
-    if not ok:
-        pytest.skip(f"KRT not available: {why}")
+    require_krt()
     spec = json.loads(_SPEC.read_text())
     built = pb.build_project(spec, tmp_path / "b", project_name="bga216", schematic=False,
                              generate_pours=True, pour_power_planes=True, pour_thermal=False)
