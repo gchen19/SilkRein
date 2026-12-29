@@ -12,10 +12,14 @@ from __future__ import annotations
 import math
 
 import pytest
-
 from silkrein.route.autorouter.edge_keepout import BAND_SAFETY_MM, edge_keepout_areas_from_dsn
 from silkrein.route.autorouter.edge_nudge import nudge_off_edge
-from silkrein.route.autorouter.edge_outline import band_areas, clear_point, edge_distance, outline_ring
+from silkrein.route.autorouter.edge_outline import (
+    band_areas,
+    clear_point,
+    edge_distance,
+    outline_ring,
+)
 
 # 0018's own boundary: an L whose inner step is cut by a 45 degree chamfer.
 ADAPTER = [(46.99, 42.291), (43.942, 45.339), (43.942, 48.26), (37.084, 48.26),
@@ -143,8 +147,10 @@ def test_a_point_already_clear_does_not_move_and_a_narrow_board_has_no_room():
 
 
 _TRACK = """(kicad_pcb
-\t(segment (start 46.137 42.3087) (end 44.3994 44.0463) (width 0.25) (layer "F.Cu") (net "A") (uuid "aaaa0001"))
-\t(segment (start 46.137 41.341) (end 46.137 42.3087) (width 0.25) (layer "F.Cu") (net "A") (uuid "aaaa0002"))
+\t(segment (start 46.137 42.3087) (end 44.3994 44.0463) (width 0.25)
+\t\t(layer "F.Cu") (net "A") (uuid "aaaa0001"))
+\t(segment (start 46.137 41.341) (end 46.137 42.3087) (width 0.25)
+\t\t(layer "F.Cu") (net "A") (uuid "aaaa0002"))
 )"""
 
 

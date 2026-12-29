@@ -44,7 +44,8 @@ BOARD = """(kicad_pcb
 \t\t(property "Reference" "J2" (at 0 0 0) (layer "F.SilkS"))
 \t\t(pad "1" smd rect (at 0 0) (size 0.6 0.6) (layers "F.Cu") (net 1 "SIG"))
 \t)
-\t(gr_rect (start 0 0) (end 20 20) (stroke (width 0.05) (type default)) (fill no) (layer "Edge.Cuts"))
+\t(gr_rect (start 0 0) (end 20 20) (stroke (width 0.05) (type default)) (fill no)
+\t\t(layer "Edge.Cuts"))
 )
 """
 

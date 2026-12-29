@@ -256,12 +256,36 @@ def _complement(lo: float, hi: float, windows: list[tuple[float, float]],
     return [(a, b) for a, b in out if b - a > min_len]
 
 
-def _band_reason(areas, band: float, shape: str, rule: float, own: float, spared) -> str:
-    reason = (f"{len(areas)} band(s) of {band:g} mm inside the {shape} "
-              f"({rule:g} mm rule minus {own:g} mm router clearance)")
-    if spared:
-        reason += f"; windows left for {len(spared)} pad(s) already inside the band"
-    return reason
+def _rect_band_areas(box, band: float, halo: float, gap: float, pads) -> tuple[list[dict], list]:
+    """:func:`.edge_outline.band_areas` for the rectangle ``box``: one keep-out a side,
+    cut only where a pad opens a window."""
+    x0, y0, x1, y1 = box
+    win: dict[str, list[tuple[float, float]]] = {"top": [], "bottom": [], "left": [], "right": []}
+    spared = []
+    for name, bx0, by0, bx1, by1 in pads:
+        hit = False
+        for side, dist, lo, hi in (("top", by0 - y0, bx0, bx1), ("bottom", y1 - by1, bx0, bx1),
+                                   ("left", bx0 - x0, by0, by1), ("right", x1 - bx1, by0, by1)):
+            if dist < halo - 1e-9:
+                win[side].append((lo - gap, hi + gap))
+                hit = True
+        if hit:
+            spared.append(name)
+
+    def rect(name, ax0, ay0, ax1, ay1):
+        return {"name": f"edge_clearance_{name}",
+                "polygon": [(ax0, ay0), (ax1, ay0), (ax1, ay1), (ax0, ay1), (ax0, ay0)]}
+
+    areas = []
+    for a, b in _complement(x0, x1, win["top"], band):
+        areas.append(rect("top", a, y0, b, y0 + band))
+    for a, b in _complement(x0, x1, win["bottom"], band):
+        areas.append(rect("bottom", a, y1 - band, b, y1))
+    for a, b in _complement(y0, y1, win["left"], band):
+        areas.append(rect("left", x0, a, x0 + band, b))
+    for a, b in _complement(y0, y1, win["right"], band):
+        areas.append(rect("right", x1 - band, a, x1, b))
+    return areas, sorted(spared)
 
 
 def edge_keepout_areas_from_dsn(dsn_text: str, clearance_mm: float, *,
@@ -311,43 +335,20 @@ def edge_keepout_areas_from_dsn(dsn_text: str, clearance_mm: float, *,
 
     # A pad whose copper comes within band + router clearance of an edge would
     # be inside the wall or in violation against it; give it a window.
-    halo = band + rc
-    gap = rc + def_w * scale
-    if ring is not None:
-        areas, spared = band_areas(ring, band, halo, gap, pad_boxes_mm(dsn_text))
-        return {"areas": areas, "applied": bool(areas),
-                "reason": _band_reason(areas, band, "outline", c, rc, spared),
-                "outline_mm": (x0, y0, x1, y1), "band_mm": band,
-                "router_clearance_mm": round(rc, 6), "spared_pads": spared}
-    win: dict[str, list[tuple[float, float]]] = {"top": [], "bottom": [], "left": [], "right": []}
-    spared = []
-    for name, bx0, by0, bx1, by1 in pad_boxes_mm(dsn_text):
-        hit = False
-        for side, dist, lo, hi in (("top", by0 - y0, bx0, bx1), ("bottom", y1 - by1, bx0, bx1),
-                                   ("left", bx0 - x0, by0, by1), ("right", x1 - bx1, by0, by1)):
-            if dist < halo - 1e-9:
-                win[side].append((lo - gap, hi + gap))
-                hit = True
-        if hit:
-            spared.append(name)
-
-    def rect(name, ax0, ay0, ax1, ay1):
-        return {"name": f"edge_clearance_{name}",
-                "polygon": [(ax0, ay0), (ax1, ay0), (ax1, ay1), (ax0, ay1), (ax0, ay0)]}
-
-    areas = []
-    for a, b in _complement(x0, x1, win["top"], band):
-        areas.append(rect("top", a, y0, b, y0 + band))
-    for a, b in _complement(x0, x1, win["bottom"], band):
-        areas.append(rect("bottom", a, y1 - band, b, y1))
-    for a, b in _complement(y0, y1, win["left"], band):
-        areas.append(rect("left", x0, a, x0 + band, b))
-    for a, b in _complement(y0, y1, win["right"], band):
-        areas.append(rect("right", x1 - band, a, x1, b))
-    return {"areas": areas, "applied": bool(areas),
-            "reason": _band_reason(areas, band, "rectangular outline", c, rc, spared),
+    halo, gap, pads = band + rc, rc + def_w * scale, pad_boxes_mm(dsn_text)
+    if ring is None:
+        shape = "rectangular outline"
+        areas, spared = _rect_band_areas((x0, y0, x1, y1), band, halo, gap, pads)
+    else:
+        shape = "outline"
+        areas, spared = band_areas(ring, band, halo, gap, pads)
+    reason = (f"{len(areas)} band(s) of {band:g} mm inside the {shape} "
+              f"({c:g} mm rule minus {rc:g} mm router clearance)")
+    if spared:
+        reason += f"; windows left for {len(spared)} pad(s) already inside the band"
+    return {"areas": areas, "applied": bool(areas), "reason": reason,
             "outline_mm": (x0, y0, x1, y1), "band_mm": band,
-            "router_clearance_mm": round(rc, 6), "spared_pads": sorted(spared)}
+            "router_clearance_mm": round(rc, 6), "spared_pads": spared}
 
 
 def resolve_edge_keepout(pcb: Path | str, dsn_text: str,
