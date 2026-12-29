@@ -5942,6 +5942,15 @@ flow depends on them, neither is a gate.
   text ("MCU" in a description or keyword) is deliberately not evidence — it
   also describes reset supervisors. A custom symbol for an MCU outside the
   list, in a non-`MCU_` library, is refused; put the part number in its value.
+  The refusal lists the supported families.
+- **Application processors are not covered (#710).** AM335x, i.MX 6/7/8/9,
+  Rockchip RK3xxx, Allwinner, and a Raspberry Pi board or Compute Module are
+  recognised by part number or value (`firmware/processors.py`) and refused by
+  that name: their pin multiplexing data is not built in, so no overlay is
+  written. The exception is a symbol from an `MCU_` library, such as KiCad's
+  `MCU_Module:RaspberryPi-CM3`: it is taken as an MCU of family `other`, with
+  peripherals read from the net names only. On a sheet that also has a
+  supported MCU, that MCU is exported and the processor is not mentioned.
 - **Without a pin-function table the Zephyr skeleton derives a peripheral
   only from a net name that spells peripheral, instance and signal**
   (`USART1_TX`, `I2C0_SDA`). That is every nRF (the instance is firmware's
@@ -5987,7 +5996,8 @@ flow depends on them, neither is a gate.
   compiles alone. A pin on an auto-named `Net-(…)` net gets no define (two on
   `solar_charger`: PC13, PB2), only a comment; label the net. Port/pin are read
   from the pin NAME for the spellings `P<port><pin>`, `Pn.nn`, `GPIOn`/`IOn`
-  and PIC `R<port><pin>`; any other spelling (i.MX RT pad names, LPC `PIOn_m`)
+  (`GPIOn_ADCm` too, on an RP2 part and KiCad's Pico symbols) and PIC
+  `R<port><pin>`; any other spelling (i.MX RT pad names, LPC `PIOn_m`)
   gets `_PKG_PIN` only.
 - **`linux_dts`** (`firmware/pin_map_dts.py`) is an overlay FRAGMENT, not a
   board file: controller and GPIO-bank labels are spelled from the instance

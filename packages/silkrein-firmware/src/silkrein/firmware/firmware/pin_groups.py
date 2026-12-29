@@ -37,7 +37,9 @@ __all__ = ["gpio_coords", "gpio_rows", "group_pins", "leaf", "net_stem", "pin_gr
 _LETTER = re.compile(r"P([A-K])(\d{1,2})(?![A-Z0-9])")    # PA9, PB05 (SAM)
 _DOTTED = re.compile(r"P(\d)\.(\d{1,2})")                  # P0.06, P1.0
 _NUMBERED = re.compile(r"(?:GPIO|IO)(\d{1,2})(?![0-9])")   # GPIO12, IO4
-_PIC = re.compile(r"R([A-K])(\d)(?![0-9])")                # RA0
+# GPIO26_ADC0: KiCad's Raspberry Pi Pico symbols, and RP2040 symbols drawn alike
+_NUMBERED_ADC = re.compile(r"GPIO(\d{1,2})(?:_ADC\d)?")
+_PIC = re.compile(r"R([A-K])(\d{1,2})(?![0-9])")           # RA0, RB15
 _LETTER_FAMILIES = frozenset({"stm32", "gd32", "ch32", "avr", "sam", "efm32"})
 
 
@@ -87,13 +89,17 @@ def _zephyr_coords(family: str, pin_name: str) -> dict | None:
 
 def _spellings(family: str) -> list[tuple[re.Pattern, str]]:
     """The pin-name spellings tried for ``family``, in order."""
-    if family in ("rp2", "esp32"):
+    if family == "rp2":
+        return [(_NUMBERED, "GPIOn"), (_NUMBERED_ADC, "GPIOn")]
+    if family == "esp32":
         return [(_NUMBERED, "GPIOn")]
     if family in _LETTER_FAMILIES:
         return [(_LETTER, "P<port><pin>")]
     out = [(_NUMBERED, "GPIOn"), (_LETTER, "P<port><pin>"), (_DOTTED, "Pn.n")]
     if family == "pic":
         out.append((_PIC, "R<port><pin>"))
+    if family == "other":        # a Pico is known by its MCU_ library only
+        out.append((_NUMBERED_ADC, "GPIOn"))
     return out
 
 
