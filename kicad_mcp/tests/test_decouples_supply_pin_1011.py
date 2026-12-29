@@ -97,14 +97,52 @@ def test_a_saved_board_reads_the_same(tmp_path):
         assert row["distance_mm"] == pytest.approx(placed[row["ref"]]["distance_mm"], abs=0.01)
 
 
-def test_several_capacitors_take_a_pin_each():
-    spec = copy.deepcopy(SPEC)
+def _with_c9(spec):
     spec["parts"].append({"ref": "C9", "value": "10uF", **C0603, "decouples": "U3"})
     spec["nets"][0]["nodes"].append(["C9", "1"])
     spec["nets"][2]["nodes"].append(["C9", "2"])
-    c = _circuit(spec)
+    return spec
+
+
+def test_several_capacitors_share_a_single_supply_pin():
+    c = _circuit(_with_c9(copy.deepcopy(SPEC)))
     named = name_supply_pins(c.parts, c.nets)
-    assert named["C7"] == named["C9"] == "U3.5"        # one supply pin: both go to it
+    assert named["C7"] == named["C9"] == "U3.5"
+
+
+def test_several_capacitors_are_spread_over_the_supply_pins():
+    """Smallest value first, and a pin another part names is left to it."""
+    chip = {"ref": "U9", "value": "ATmega328P-A", "symbol": "MCU_Microchip_ATmega:ATmega328P-A",
+            "footprint": "Package_QFP:TQFP-32_7x7mm_P0.8mm"}
+    caps = [{"ref": r, "value": v, **C0603, "decouples": "U9"}
+            for r, v in (("C1", "10uF"), ("C2", "100nF"))]
+    nets = [{"name": "+5V", "nodes": [["U9", "4"], ["U9", "6"], ["C1", "1"], ["C2", "1"]]},
+            {"name": "GND", "nodes": [["U9", "3"], ["U9", "5"], ["C1", "2"], ["C2", "2"]]}]
+    c = _circuit({"parts": [chip, *caps], "nets": nets})
+    assert name_supply_pins(c.parts, c.nets) == {"C2": "U9.4", "C1": "U9.6"}
+    named = [chip, {**caps[0], "decouples": "U9.4"}, caps[1]]
+    c = _circuit({"parts": named, "nets": nets})
+    assert name_supply_pins(c.parts, c.nets) == {"C2": "U9.6"}
+
+
+@pytest.mark.parametrize("ground", ["GNDA", "GNDD", "GND1", "GND_ISO", "0V", "VSSA", "AGND"])
+def test_a_ground_net_of_any_common_name_is_no_target(ground):
+    spec = _with_c9(copy.deepcopy(SPEC))
+    spec["nets"][2]["name"] = ground
+    c = _circuit(spec)
+    assert name_supply_pins(c.parts, c.nets) == {**WANT, "C9": "U3.5"}
+
+
+def test_a_capacitor_that_shares_only_ground_with_its_chip_is_said():
+    """A wrong ref: there is no pin to seat it at, so it is not ``snapped``."""
+    spec = copy.deepcopy(SPEC)
+    next(p for p in spec["parts"] if p["ref"] == "C3")["decouples"] = "U3"
+    placed = place_board(_circuit(spec))
+    assert placed.report["decouples_unresolved"] == {"C3": "U3"}
+    assert "C3" not in placed.report["decouplers_snapped"]
+    said = [w for w in far_warnings(placed.report) if w.startswith("decouples_unresolved")]
+    assert len(said) == 1 and "C3" in said[0] and "U3" in said[0]
+    assert not place_board(_circuit(SPEC)).report["decouples_unresolved"]
 
 
 def test_a_guessed_pairing_is_said():
@@ -116,3 +154,29 @@ def test_a_guessed_pairing_is_said():
     said = [w for w in far_warnings(placed.report) if w.startswith("decouples_guessed")]
     assert len(said) == 1 and "+5V" in said[0] and "C7->" in said[0]
     assert not place_board(_circuit(SPEC)).report["decouples_guessed"]
+
+
+def test_one_capacitor_on_a_rail_of_two_chips_is_a_guess_too():
+    spec = copy.deepcopy(SPEC)
+    spec["parts"] = [p for p in spec["parts"] if p["ref"] != "C2"]
+    next(p for p in spec["parts"] if p["ref"] == "C7").pop("decouples")
+    for net in spec["nets"]:
+        net["nodes"] = [n for n in net["nodes"] if n[0] != "C2"]
+    report = place_board(_circuit(spec)).report
+    assert set(report["decouples_guessed"]) == {"+5V"}
+    # the 2.5 V rail feeds one chip: nothing to guess
+    assert "C7" in report["decouples_guessed"]["+5V"]
+
+
+def test_a_guess_is_still_said_when_the_capacitors_go_under_an_array(monkeypatch):
+    """The underside path infers the pairs itself, so the cascade it runs infers none."""
+    from silkrein.layout.authoring.pcb import decap_underside
+    spec = copy.deepcopy(SPEC)
+    for part in spec["parts"]:
+        part.pop("decouples", None)
+    circuit = _circuit(spec)
+    monkeypatch.setattr(decap_underside, "wanted_caps", lambda *a, **k: {"C7": 3.0})
+    monkeypatch.setattr(decap_underside, "plan_under", lambda *a, **k: ({}, {}))
+    placed = place_board(circuit)
+    assert "decouplers_under" in placed.report          # it did take that path
+    assert set(placed.report["decouples_guessed"]["+5V"]) == {"C2", "C7"}
