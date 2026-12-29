@@ -98,7 +98,7 @@ def test_the_value_leaves_its_reference_when_no_place_holds_both():
 def test_a_colliding_name_reserves_its_room_and_the_sheet_is_drawn_again(monkeypatch):
     """The value of a header is wider than the header and the capacitor beside it stands under
     it. Were that a collision, the next try would keep the whole width free."""
-    tries, faults = [], iter((1, 1))  # asked twice for each drawing
+    tries = []
 
     def one(*args):
         tries.append((args[5], args[8]))  # the room for wires, and the chips with their own
@@ -106,7 +106,8 @@ def test_a_colliding_name_reserves_its_room_and_the_sheet_is_drawn_again(monkeyp
 
     real = layout._draw
     monkeypatch.setattr(layout, "_draw", one)
-    monkeypatch.setattr(layout, "text_faults", lambda _f: next(faults, 0))
+    # a text collides in the first drawing and none in the next, however often it is asked
+    monkeypatch.setattr(layout, "text_faults", lambda _f: int(len(tries) < 2))
     monkeypatch.setattr(layout, "crowded", lambda _d: {"J1"})
     d = draw(written("""
 J1 | LONG_CONNECTOR_NAME | Connector_Generic:Conn_02x05_Odd_Even | Connector_IDC:IDC-Header_2x05
