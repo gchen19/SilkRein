@@ -25,8 +25,13 @@ def signature(spec: dict, ports: dict, net_class: dict) -> tuple[str, dict, dict
     signature are the same circuit, part by part and net by net, and need one drawing."""
     parts = {p["ref"]: p for p in spec["parts"]}
 
+    # a supply counts by its name, for its symbol joins it to all of that name. The net of a block
+    # has its name on the sheet already, which ``net_class`` does not know, and so has its class
+    classes = {n["name"]: n.get("_class") or net_class.get(n["name"], ("S",))[0]
+               for n in spec["nets"]}  # fmt: skip
+
     def rail(net):
-        return net if net_class.get(net, ("S",))[0] != "S" else ""
+        return net if classes[net] != "S" else ""
 
     # all that is written about a part, and not only its symbol: a copy with another footprint or
     # part number is another circuit

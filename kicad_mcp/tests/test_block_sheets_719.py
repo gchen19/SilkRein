@@ -25,6 +25,7 @@ from silkrein.schematic.authoring.block_sheets.supply_notes import power_map
 from silkrein.schematic.authoring.rule_layout import bodies
 from silkrein.schematic.authoring.rule_layout.outside import KEY
 
+from tests._circuits_366 import written
 from tests._two_sheets_719 import BLOCKS, saved, two_sheets
 
 
@@ -264,6 +265,25 @@ def _signs(spec) -> dict:
     bare = {k: v for k, v in spec.items() if k not in ("clusters", "sheets")}
     work = project._Work(project._divided(bare, divided), divided, project.Options())
     return {j.title: j.sign for j in work.jobs}
+
+
+def test_equal_blocks_with_grounds_of_their_own_keep_them_apart(tmp_path):
+    """Two isolated channels whose far supply and ground have no name: one drawing for both gave
+    both the same ground symbol, and that is a short."""
+    parts, clusters = ["J9 | supply | x2"], [{"name": "in", "title": "Supply", "parts": ["J9"]}]
+    nets = ["+3V3: J9.1 U1.1 C11.1 U2.1 C21.1", "GND: J9.2 U1.4 C11.2 U2.4 C21.2"]
+    for i in "12":
+        parts += [f"U{i} | ISO7721 | Isolator:ISO7721D | Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+                  f"C{i}1 | 100nF", f"C{i}2 | 100nF", f"J{i} | far side | x4"]
+        nets += [f"Net-(U{i}-VCC2): U{i}.8 C{i}2.1 J{i}.1",
+                 f"Net-(U{i}-GND2): U{i}.5 C{i}2.2 J{i}.2",
+                 f"OUT{i}: U{i}.7 J{i}.3", f"IN{i}: U{i}.6 J{i}.4"]
+        clusters.append({"name": f"ch{i}", "title": f"Channel {i}",
+                         "parts": [f"U{i}", f"C{i}1", f"C{i}2", f"J{i}"]})
+    spec = written("\n".join(parts), "\n".join(nets)) | {"clusters": clusters}
+    got = compose_sheets(saved(tmp_path, spec), tmp_path / "out", "iso", effort="preview",
+                         render=False)
+    assert got["netlist"]["merged"] == [] and got["ok"], got["netlist"]
 
 
 @pytest.mark.parametrize(("key", "value"), [
