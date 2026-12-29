@@ -18,6 +18,7 @@ from silkrein.em.openems.antenna_estimate import antenna_estimate
 from silkrein.em.openems.antenna_proximity import check_antenna_proximity
 from silkrein.em.openems.dual_band_tool import synthesize_dual_band_antenna
 from silkrein.em.openems.frame_antenna_tool import frame_antenna_states
+from silkrein.em.openems.match_compare import compare_antenna_match
 from silkrein.em.openems.match_tool import (
     antenna_to_touchstone,
     apply_antenna_match,
@@ -34,7 +35,8 @@ _TOOLS = (
     one_solve_at_a_time(antenna_cross_check),
     one_solve_at_a_time(synthesize_dual_band_antenna),
     design_nfc_coil, frame_antenna_states,
-    find_match_network, tune_antenna_match, apply_antenna_match, antenna_to_touchstone,
+    find_match_network, tune_antenna_match, compare_antenna_match, apply_antenna_match,
+    antenna_to_touchstone,
     check_antenna_proximity,
     check_rf_coexistence, rf_link_budget,
     plan_rf_frontend, route_rf_chain,

@@ -14,7 +14,7 @@ from typing import Optional
 
 from silkrein.core.keepout_zone_flags import shut_copy
 
-from . import krt_pth_layers
+from . import krt_net_args, krt_pth_layers
 from .routability_backend import (
     KiCadRoutingToolsBackend,
 )
@@ -184,7 +184,10 @@ def diagnose_routability(
     produced carries 17 DRC errors against the board's own rules — and
     Freerouting still leaves the net unconnected. We therefore run KRT with
     ``KICAD_NET_RESCUE=0``, and any net a KRT rescues anyway is counted as
-    failed and listed in ``sub_rule_rescued``. Actual *routing* (``route_pcb``
+    failed and listed in ``sub_rule_rescued``. KRT >= 0.25.1 asks the same finer
+    grid and narrower sizes for a boxed net in its plan of the nets together,
+    before the main pass, so the probe runs with ``KICAD_PLAN_TOGETHER=0`` too
+    (#980). Actual *routing* (``route_pcb``
     / the cooperative router) is unaffected: there the rescue is a feature.
 
     **Plane layers are reported, not assumed (SR-1903).** ``plane_layers`` names
@@ -407,7 +410,7 @@ def _probe_once(pcb: Path, backend: KiCadRoutingToolsBackend, *, route_nets,
         if ordering:
             cmd += ["--ordering", ordering]
         if route_nets:
-            cmd += ["--nets", *route_nets]
+            cmd += ["--nets", *krt_net_args.names(route_nets)]
 
         # Diagnostic honesty (SR-1074): KRT's per-net fine-parameter rescue would
         # re-route a failed net BELOW the board's rules (0.127 mm track / vias
@@ -415,7 +418,10 @@ def _probe_once(pcb: Path, backend: KiCadRoutingToolsBackend, *, route_nets,
         # 17 DRC errors on the T8 toy, and the placement_bound classification
         # the caller asked for erased. The probe answers a rules-bound
         # question, so the rescue is off here. Unknown to KRT < 0.16 (inert).
-        env = dict(os.environ, KICAD_NET_RESCUE="0")
+        # #980: KRT 0.25.1's plan of the nets together does the same to a boxed
+        # net before the main pass (T8: 0.15 mm track, 0.1875 mm clearance), and
+        # takes no notice of the net order check_stability changes. Off as well.
+        env = dict(os.environ, KICAD_NET_RESCUE="0", KICAD_PLAN_TOGETHER="0")
         t0 = time.monotonic()
         try:
             proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True,

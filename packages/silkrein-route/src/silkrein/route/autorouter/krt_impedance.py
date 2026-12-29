@@ -143,17 +143,63 @@ def apply_build_geometry(options: dict, geometry: dict | None) -> None:
         options["gap"] = round(geometry["gap_mm"] + _GAP_HEADROOM_MM, 4)
 
 
-def _copper(pcb: Path, patterns: list[str] | None) -> dict[tuple[str, float], float]:
-    """``{(layer, width): mm of track}`` of the selected nets on the routed board."""
+def _copper_by_net(pcb: Path, patterns: list[str] | None) -> dict[str, dict]:
+    """``{net: {(layer, width): mm of track}}`` of the selected nets on the routed board."""
     from silkrein.core.analysis.pdn_parse import _parse_pcb
     got = _parse_pcb(pcb)
     mine = set(_selected([n for n in got["net_names"].values() if n], patterns))
-    out: dict[tuple[str, float], float] = {}
+    out: dict[str, dict] = {}
     for t in got["tracks"]:
-        if got["net_names"].get(t.net_id) in mine:
+        net = got["net_names"].get(t.net_id)
+        if net in mine:
             key = (t.layer, round(t.width_mm, 3))
-            out[key] = out.get(key, 0.0) + math.dist(t.start, t.end)
+            mm = out.setdefault(net, {})
+            mm[key] = mm.get(key, 0.0) + math.dist(t.start, t.end)
     return out
+
+
+def _copper(by_net: dict[str, dict]) -> dict[tuple[str, float], float]:
+    """``{(layer, width): mm of track}`` over all the nets of :func:`_copper_by_net`."""
+    out: dict[tuple[str, float], float] = {}
+    for widths in by_net.values():
+        for key, mm in widths.items():
+            out[key] = out.get(key, 0.0) + mm
+    return out
+
+
+#: A run of another width is laid, not a neck at a pad, from this length on, when it is
+#: also most of what its own net has on the layer.
+_LAID_MIN_MM = 1.0
+
+
+def _as_laid(plan: list[dict], by_net: dict[str, dict]) -> list[dict]:
+    """KRT's plan, plus each width that a net is mostly laid at and that is in no row of
+    the plan. Since 0.25.2 a ``track_width`` rule of the board outranks the width KRT
+    solved, also for one short net of a call whose others are at the solved width; copper
+    that was on the board before the route reads the same. Such a row has the planned width
+    in ``solved_mm`` and no ``krt_ohm``. A net's shorter runs at another width are necks at
+    its pads and get no row, unless nothing on the layer is at the planned width."""
+    rows = list(plan)
+    copper = _copper(by_net)
+    for layer in dict.fromkeys(r["layer"] for r in plan):
+        planned = [r["width_mm"] for r in plan if r["layer"] == layer]
+
+        def other(w: float, planned: list = planned) -> bool:
+            return not any(abs(w - p) <= 0.002 for p in planned)
+        kept: dict[float, float] = {}
+        for widths in by_net.values():
+            here = {w: mm for (lay, w), mm in widths.items() if lay == layer}
+            if not here:
+                continue
+            w = max(here, key=here.get)                    # what this net is mostly laid at
+            if other(w) and here[w] >= _LAID_MIN_MM:
+                kept[w] = kept.get(w, 0.0) + here[w]
+        laid = {w: mm for (lay, w), mm in copper.items() if lay == layer}
+        if not kept and laid and all(map(other, laid)):   # nothing at the planned width
+            kept = {max(laid, key=laid.get): 0.0}
+        rows += [{"layer": layer, "width_mm": w, "krt_ohm": None, "clamped": False,
+                  "solved_mm": planned[0]} for w in sorted(kept, key=lambda w: -laid[w])]
+    return rows
 
 
 def _reading(stack: list, layer: str, width: float, gap: float | None) -> dict:
@@ -184,12 +230,15 @@ def impedance_record(routed: Path | str, ohms: float, patterns: list[str] | None
     ``routed_mm`` (track of these nets at that width on that layer)."""
     from silkrein.core.analysis.tline import parse_stackup
     routed = Path(routed)
-    stack, copper = parse_stackup(routed), _copper(routed, patterns)
+    by_net = _copper_by_net(routed, patterns)
+    stack, copper = parse_stackup(routed), _copper(by_net)
     if geometry is not None:
         width = geometry["width_mm"]
         laid = {lay for lay, w in copper if abs(w - width) <= 0.002}
         plan = [{"layer": lay, "width_mm": width, "krt_ohm": None, "clamped": False}
                 for lay in sorted(laid | {geometry["layer"]})]
+    else:
+        plan = _as_laid(plan, by_net)
     rows = []
     for row in plan:
         read = _reading(stack, row["layer"], row["width_mm"], gap_mm)
@@ -226,11 +275,16 @@ def record_warnings(record: dict) -> list[str]:
         f"{r['width_mm']:g} mm on {r['layer']} reads "
         + (f"{r['reads_ohm']:g} ohm" if r["reads_ohm"] is not None
            else f"nothing ({r['reason']})")
-        + (" (held at the track-width floor)" if r["clamped"] else "") for r in off)
+        + (" (held at the track-width floor)" if r["clamped"] else "")
+        + (f" (KRT solved {r['solved_mm']:g} mm; a track_width rule of the board may hold this "
+           f"width, or the copper was there before the route)" if "solved_mm" in r else "")
+        for r in off)
+    ruled = all("solved_mm" in r for r in off)
+    source = "the board, not from KRT's model" if ruled else record["model"]
     at = f" at a {record['gap_mm']:g} mm gap" if record["gap_mm"] is not None else ""
     why = record.get("build_geometry", {}).get("reason")
     return [(f"impedance: the {ohms:g} ohm target is not met{at} as analyze_impedance reads "
-             f"it: {said}. The width is from {record['model']}"
+             f"it: {said}. The width is from {source}"
              + (f"; the build's own was not used: {why}" if why else ""))]
 
 

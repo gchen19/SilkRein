@@ -54,10 +54,10 @@ class _Cli:
         def __init__(self, report):
             self.report = report
 
-    def erc(self, _sch):
+    def erc(self, _sch, report_path=None):
         return self._Res({"sheets": [{"violations": []}]})
 
-    def drc(self, _pcb, rules_from=None):
+    def drc(self, _pcb, report_path=None, rules_from=None):
         return self._Res({"violations": [], "unconnected_items": []})
 
 

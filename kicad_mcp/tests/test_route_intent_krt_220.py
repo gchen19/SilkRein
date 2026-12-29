@@ -56,7 +56,7 @@ def test_args_pin_soft_costs_order_and_via_cost(tmp_path):
                           "--via-cost", "225",
                           "--ordering", "original"]
     assert a["nets"] == ["CLK", "SDA", "*"]          # ordered names first, then the rest
-    assert a["env"] == {ik.DIRECT_FIRST_ENV: "0"}
+    assert a["env"] == {ik.DIRECT_FIRST_ENV: "0", ik.PLAN_TOGETHER_ENV: "0"}
     assert log == [a] and a["ignored"] == []
     doc = json.loads(out.with_suffix(".intent_soft_costs.json").read_text())
     (lane, quiet) = doc["regions"]
@@ -129,7 +129,8 @@ def test_backend_command_line_carries_the_intent(tmp_path, krt_cmd):
     assert _flag_values(cmd, "--ordering") == ["original"]
     assert _flag_values(cmd, "--nets") == ["CLK", "SDA", "*"]
     assert cmd.count("--nets") == 1
-    assert env == {ik.DIRECT_FIRST_ENV: "0", "KICAD_X": "1"}   # the caller's knobs kept
+    assert env == {ik.DIRECT_FIRST_ENV: "0", ik.PLAN_TOGETHER_ENV: "0",
+                   "KICAD_X": "1"}                   # the caller's knobs kept
     assert len(log) == 1
 
 

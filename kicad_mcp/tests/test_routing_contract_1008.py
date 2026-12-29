@@ -30,6 +30,7 @@ from kicad_mcp.authoring.pcb_writer import build_pcb
 
 from ._component_hole_board_896 import pin_board
 from .conftest import requires_krt
+from .util.product_tree import product_files
 
 ROOT = Path(__file__).resolve().parents[2]
 BUCK = ROOT / "evals/fixtures/planted_defects/buck_5v_2a/project/buck_5v.kicad_pcb"
@@ -124,7 +125,10 @@ def test_copper_past_a_hard_wall_is_reported(board, tmp_path, engine):
     out = _new_board(res, board, before)
     if engine == "freerouting":
         assert res["cooperative"]["stage"] != "krt_unavailable"
-    if _crossed(out, AWAY):
+    crossed = _crossed(out, AWAY)
+    if engine == "krt":
+        assert crossed, "KRT laid nothing past the walls: this case no longer tests the report"
+    if crossed:
         ignored = {e["field"] for e in res["intent_ignored"] if e["target"] == "krt"}
         assert ignored >= {f"keepouts[{i}]" for i in range(4)}, res["intent_ignored"]
 
@@ -201,6 +205,49 @@ def test_fanout_escapes_a_ball_field(tmp_path):
     assert res["drc_errors_added_by_type"] == {}
 
 
+def _two_nets(tmp_path: Path, a: str, b: str) -> Path:
+    """A board with two nets, each between two resistors."""
+    pcb = tmp_path / "two.kicad_pcb"
+    parts = [{"ref": f"R{i}", "value": "1k", "footprint": "0603"} for i in range(1, 5)]
+    nets = [{"name": a, "nodes": [["R1", "1"], ["R3", "1"]]},
+            {"name": b, "nodes": [["R2", "1"], ["R4", "1"]]}]
+    assert build_pcb({"parts": parts, "nets": nets}, pcb, place_board=True)["ok"]
+    return pcb
+
+
+@routes_live
+def test_route_diff_pairs_routes_the_pair(tmp_path):
+    pcb = _two_nets(tmp_path, "D_P", "D_N")
+    before = pcb.read_bytes()
+    res = routing.route_diff_pairs(str(pcb), nets=["D_*"], timeout_s=BUDGET_S,
+                                   out_pcb=str(tmp_path / "r.kicad_pcb"))
+    assert set(_copper(_new_board(res, pcb, before))) == {"D_P", "D_N"}
+    assert res["diff_pairs"]["failed"] == []
+
+
+@routes_live
+def test_route_length_matched_matches_the_group(tmp_path):
+    """0.2 mm, as in ``test_route_length_matched_live``: at the default width no meander fits."""
+    pcb = _two_nets(tmp_path, "DQ0", "DQ1")
+    before = pcb.read_bytes()
+    res = routing.route_length_matched(
+        str(pcb), nets=["DQ*"], length_match_groups=[["DQ0", "DQ1"]], track_width_mm=0.2,
+        length_match_tolerance_mm=0.2, out_pcb=str(tmp_path / "r.kicad_pcb"), timeout_s=BUDGET_S)
+    assert set(_copper(_new_board(res, pcb, before))) == {"DQ0", "DQ1"}
+    [group] = res["match_report"]["groups"]
+    assert group["matched"] is True, group
+
+
+@routes_live
+def test_route_through_waypoints_steers_the_named_net_only(board, tmp_path):
+    before = board.read_bytes()
+    res = routing.route_through_waypoints(
+        str(board), [{"net": "BOOT", "x": 23.6, "y": 14.8}],
+        out_pcb=str(tmp_path / "r.kicad_pcb"), timeout_s=BUDGET_S)
+    assert set(_copper(_new_board(res, board, before))) == {"BOOT"}
+    assert res["waypoints"][0]["steered"], res["waypoints"]
+
+
 @routes_live
 def test_route_feedback_probes_a_real_board(tmp_path):
     from .test_route_feedback_dead_probe_1584 import _boxed_spec
@@ -218,7 +265,6 @@ def test_route_feedback_probes_a_real_board(tmp_path):
 #: Tools under ``@records.routes`` that change copper without a router, so there is no real
 #: one to run them with. Their own tests call them in the default lane.
 NO_ROUTER = {"strip_tracks_and_vias", "delete_tracks", "add_teardrops"}
-TOOLS = ROOT / "packages/silkrein/src/silkrein/server/tools"
 
 
 _LIVE_MARK = re.compile(r"\b(mark\.(freerouting|krt)|requires_krt|routes_live)\b")
@@ -228,14 +274,27 @@ def _is_mark(node: ast.AST) -> bool:
     return bool(_LIVE_MARK.search(ast.unparse(node)))
 
 
-def _calls(node: ast.AST) -> set[str]:
-    return {c.func.attr if isinstance(c.func, ast.Attribute) else getattr(c.func, "id", "")
-            for c in ast.walk(node) if isinstance(c, ast.Call)}
+_SERVER = re.compile(r"(silkrein\.server|kicad_mcp)\.tools(\.|$)")
+
+
+def _server_names(tree: ast.AST) -> set[str]:
+    """What a test file calls the server's tool modules, and the tools it imports from them.
+    The library has functions of the same names, and a call of one is not a call of the tool."""
+    return {a.asname or a.name for n in ast.walk(tree)
+            if isinstance(n, ast.ImportFrom) and _SERVER.match(n.module or "") for a in n.names}
+
+
+def _calls(node: ast.AST, server: set[str]) -> set[str]:
+    """The server tools called in ``node``: ``routing.fanout(...)`` or ``patch_route(...)``."""
+    called = [c.func for c in ast.walk(node) if isinstance(c, ast.Call)]
+    return ({f.attr for f in called if isinstance(f, ast.Attribute)
+             and isinstance(f.value, ast.Name) and f.value.id in server}
+            | {f.id for f in called if isinstance(f, ast.Name) and f.id in server})
 
 
 def routing_tools() -> set[str]:
     """The tools that hand back a routed board: those under ``@records.routes``."""
-    return {fn.name for path in TOOLS.glob("*.py")
+    return {fn.name for path in product_files("server/tools").values()
             for fn in ast.parse(path.read_text(encoding="utf-8")).body
             if isinstance(fn, ast.FunctionDef)
             and any("records.routes" in ast.unparse(d) for d in fn.decorator_list)}
@@ -248,14 +307,27 @@ def called_live(tools: set[str]) -> set[str]:
         text = path.read_text(encoding="utf-8")
         if not any(f"{t}(" in text for t in tools - found):
             continue
-        body = ast.parse(text).body
+        tree = ast.parse(text)
+        body, server = tree.body, _server_names(tree)
         whole_file = any(isinstance(n, ast.Assign) and "pytestmark" in ast.unparse(n.targets[0])
                          and _is_mark(n.value) for n in body)
         for fn in body:
             if (isinstance(fn, ast.FunctionDef) and fn.name.startswith("test_")
                     and (whole_file or any(map(_is_mark, fn.decorator_list)))):
-                found |= tools & _calls(fn)
+                found |= tools & _calls(fn, server)
     return found
+
+
+@pytest.mark.parametrize(("source", "found"), [
+    ("from silkrein.server.tools import routing\nrouting.fanout()", {"fanout"}),
+    ("from kicad_mcp.tools import routing as rt\nrt.fanout()", {"fanout"}),
+    ("from silkrein.server.tools.routing import fanout\nfanout()", {"fanout"}),
+    ("from kicad_mcp.autorouter import fanout as fo\nfo.fanout()", set()),
+    ("from kicad_mcp.autorouter.fanout import fanout\nfanout()", set()),
+])
+def test_a_library_call_is_not_a_call_of_the_tool(source, found):
+    tree = ast.parse(source)
+    assert _calls(tree, _server_names(tree)) == found
 
 
 def test_every_routing_tool_has_a_live_test():

@@ -17,6 +17,7 @@ from .. import intent_krt as _intent_krt
 from . import krt_bus as _krt_bus
 from . import krt_deps as _krt_deps
 from . import krt_impedance as _krt_impedance
+from . import krt_net_args as _net_args
 from . import krt_pth_layers
 from . import krt_run as _krt_run
 from . import krt_tools as _krt_tools
@@ -508,7 +509,7 @@ class KiCadRoutingToolsBackend:
         if options.get("impedance") is not None:
             cmd += ["--impedance", str(options["impedance"])]
         if power_nets:
-            cmd += ["--power-nets", *power_nets,
+            cmd += ["--power-nets", *_net_args.patterns(power_nets),
                     "--power-nets-widths", *(str(w) for w in power_widths)]
             if options.get("power_tap_neckdown", True) is False:
                 cmd += ["--no-power-tap-neckdown"]
@@ -518,7 +519,7 @@ class KiCadRoutingToolsBackend:
                 cmd += ["--neckdown-taper-length",
                         str(options["neckdown_taper_length"])]
         for grp in options.get("length_match_groups") or []:
-            cmd += ["--length-match-group", *grp]
+            cmd += ["--length-match-group", *_net_args.patterns(grp)]
         if options.get("length_match_groups"):
             if options.get("length_match_tolerance") is not None:
                 cmd += ["--length-match-tolerance",
@@ -561,7 +562,7 @@ class KiCadRoutingToolsBackend:
         cmd += ik["flags"] if ik else []
         run_nets = ik["nets"] if ik and ik["nets"] is not None else nets
         if run_nets:
-            cmd += ["--nets", *run_nets]
+            cmd += ["--nets", *_net_args.names(run_nets)]
 
         # SR-1108: the rules the caller wrote are the rules the result is
         # graded against. Snapshot before, restore after — unless the caller
@@ -828,7 +829,7 @@ class KiCadRoutingToolsBackend:
         if self._supports_polarity_swap_nets():
             if fix_polarity:
                 pats = options.get("polarity_swap_nets") or ["*"]
-                cmd += ["--polarity-swap-nets", *pats]
+                cmd += ["--polarity-swap-nets", *_net_args.patterns(pats)]
             # else: omit → 0.18.x default (no swaps)
         elif not fix_polarity:
             cmd += ["--no-fix-polarity"]     # 0.15.x default is swaps-on
@@ -850,7 +851,7 @@ class KiCadRoutingToolsBackend:
         if sch_dir is not None:
             cmd += ["--schematic-dir", str(sch_dir)]
         if nets:
-            cmd += ["--nets", *nets]
+            cmd += ["--nets", *_net_args.names(nets)]
 
         # SR-1108: the rules the caller wrote are the rules the result is
         # graded against. Snapshot before, restore after — unless the caller
@@ -1005,7 +1006,7 @@ class KiCadRoutingToolsBackend:
 
         cmd = [self.python, str(self.script("route_planes.py")), str(pcb_out),
                "--overwrite", "--verbose",
-               "--nets", *nets, "--plane-layers", *plane_layers]
+               "--nets", *_net_args.names(nets), "--plane-layers", *plane_layers]
         cmd += self._escalation_flags(options)
         if clearance is not None:
             cmd += ["--clearance", str(clearance)]
@@ -1027,12 +1028,12 @@ class KiCadRoutingToolsBackend:
             if options.get("reroute_ripped_nets"):
                 cmd += ["--reroute-ripped-nets"]
         if power_nets:
-            cmd += ["--power-nets", *power_nets,
+            cmd += ["--power-nets", *_net_args.patterns(power_nets),
                     "--power-nets-widths", *(str(w) for w in power_widths)]
         if options.get("add_gnd_vias"):
             cmd += ["--add-gnd-vias"]
             if options.get("gnd_via_net") is not None:
-                cmd += ["--gnd-via-net", str(options["gnd_via_net"])]
+                cmd += _net_args.exact_flag("--gnd-via-net", [str(options["gnd_via_net"])])
             if options.get("gnd_via_distance") is not None:
                 cmd += ["--gnd-via-distance", str(options["gnd_via_distance"])]
         if options.get("add_teardrops"):
@@ -1145,6 +1146,10 @@ class KiCadRoutingToolsBackend:
                 reason=f"{self.dir}/route_disconnected_planes.py missing — "
                        "KRT checkout too old for plane repair (update the "
                        "submodule).")
+        try:
+            net_flags = _net_args.exact_flag("--nets", list(nets)) if nets else []
+        except ValueError as exc:
+            return AutorouterResult(ok=False, backend=self.name, reason=str(exc))
         options = options or {}
         pcb_in, pcb_out = Path(pcb_in), Path(pcb_out)
         pcb_out.parent.mkdir(parents=True, exist_ok=True)
@@ -1162,8 +1167,7 @@ class KiCadRoutingToolsBackend:
                str(self.script("route_disconnected_planes.py")), str(pcb_out),
                "--overwrite", "--verbose"]
         cmd += self._escalation_flags(options)
-        if nets:
-            cmd += ["--nets", *nets]
+        cmd += net_flags
         if plane_layers:
             cmd += ["--plane-layers", *plane_layers]
         if clearance is not None:
@@ -1380,7 +1384,7 @@ class KiCadRoutingToolsBackend:
             pcb_out.parent.mkdir(parents=True, exist_ok=True)
             cmd += [str(pcb_out)]
         if net:
-            cmd += ["--net", net]
+            cmd += _net_args.exact_flag("--net", [net])
         if dry_run:
             cmd += ["--dry-run"]
 

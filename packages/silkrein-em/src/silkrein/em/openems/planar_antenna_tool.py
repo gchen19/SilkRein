@@ -79,7 +79,7 @@ def openems_synthesize_antenna(
     ground_mm: list | None = None, s11_max_db: float = -10.0, tol_pct: float = 1.0,
     max_solves: int = 4,
 ) -> dict:
-    """What copper makes a tuned dipole (flex), monopole or slot antenna at f0?
+    """Synthesize the copper of a tuned dipole (flex), monopole or slot antenna at f0.
 
     Writes a real ``.kicad_pcb`` (footprint ``AE1``, stackup, port, keepout) and
     tunes it with openEMS on that file: 1-2 min per solve at 2.4 GHz, 5 at 868 MHz,

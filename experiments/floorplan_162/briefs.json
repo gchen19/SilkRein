@@ -1,0 +1,5 @@
+{"aioc": {"keepouts": [
+  {"rect_mm": [17, 13, 21, 17], "why": "bare contact for the radio plug, drawn on the board as a mask window"},
+  {"rect_mm": [16, 17.5, 21, 19.5], "why": "the same"},
+  {"rect_mm": [17, 24.75, 21, 28.75], "why": "the same"},
+  {"rect_mm": [16, 29.25, 21, 31.25], "why": "the same"}]}}

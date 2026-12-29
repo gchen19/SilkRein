@@ -11,7 +11,8 @@ Two causes, both needed for the fix:
   ``.kicad_dru`` (the grader did — ``_copy_sidecars`` runs after the route).
 * **The neck.** KRT's post-route width neck narrowed every wide segment that
   grazed a foreign pad's bounding circle to the layer default, below the
-  net's own rule minimum (fixed by our KRT patch 04).
+  net's own rule minimum (KRT holds the minimum itself since 0.25.2, KRT#2288;
+  before that it was a patch of ours).
 
 The integration test routes the board with the INSTALLED KRT, so it goes red
 if the submodule is repinned to a KRT without the neck fix.

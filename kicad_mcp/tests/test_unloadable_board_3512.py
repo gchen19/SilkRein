@@ -13,6 +13,7 @@ Two things are pinned, each against KiCad itself and not our own reader:
 """
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -232,6 +233,51 @@ def test_an_exit_that_is_not_a_refusal_is_not_a_verdict(tmp_path, monkeypatch):
     assert out["ok"] is True
     assert out["warnings"] == [f"board load NOT checked: {report['reason']}"]
     assert board_load_check._SEEN == {}                        # asked again next time
+
+
+_TEMP_VARS = ("TMPDIR", "TMP", "TEMP")
+
+
+@needs_kicad
+def test_a_bad_lock_file_in_the_shared_temp_folder_does_not_hide_a_refusal(tmp_path, monkeypatch):
+    """#1022: kicad-cli that meets one says so, and not that the board failed to load."""
+    monkeypatch.setattr(lf, "_quote", _old_quote)
+    pcb = Path(_build(tmp_path)["files"]["pcb"])
+    version = subprocess.run([find_kicad_cli(), "version"], capture_output=True, text=True,
+                             timeout=300, check=True, stdin=subprocess.DEVNULL).stdout
+    major_minor = ".".join(version.split(".")[:2])
+    lock = tmp_path / "t/org.kicad.kicad/instances" / f"kicad-cli-{major_minor}"
+    lock.parent.mkdir(parents=True)
+    lock.write_text("")
+    lock.chmod(0o600)                                          # as KiCad's own, half-written
+    for var in _TEMP_VARS:
+        monkeypatch.setenv(var, str(tmp_path / "t"))
+    loaded, said = _kicad_loads(pcb, tmp_path)
+    assert not loaded
+    if "lock file" not in said.lower():
+        pytest.skip("this KiCad keeps no lock file in the temporary directory")
+    assert "Failed to load board" not in said                  # the defect, in KiCad itself
+    board_load_check._SEEN.clear()
+    load = board_load_check.check_board_loads(pcb)
+    assert load["checked"] is True and load["ok"] is False, load
+    assert "Failed to load board" in load["message"]
+
+
+def test_each_load_check_has_a_temp_folder_of_its_own(tmp_path, monkeypatch):
+    """The same on a machine with no KiCad, or one that keeps its lock elsewhere (#1022)."""
+    seen = []
+
+    def _run(*_a, env, **_k):
+        assert len({env[v] for v in _TEMP_VARS}) == 1 and Path(env["TMPDIR"]).is_dir()
+        seen.append(env["TMPDIR"])
+        return subprocess.CompletedProcess([], 0, stdout="", stderr="")
+    monkeypatch.setattr("silkrein.core.cli.find_kicad_cli", lambda: "kicad-cli")
+    monkeypatch.setattr(board_load_check.subprocess, "run", _run)
+    for name in ("a", "b"):
+        (tmp_path / name).write_text(name)
+        assert board_load_check.check_board_loads(tmp_path / name)["ok"] is True
+    assert len(set(seen)) == 2 and os.environ.get("TMPDIR") not in seen
+    assert not [d for d in seen if Path(d).exists()]
 
 
 @needs_kicad

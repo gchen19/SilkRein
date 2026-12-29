@@ -18,6 +18,7 @@ def planned_spec(spec: dict, placement_plan: str) -> dict:
     return apply_placement_plan(spec, load_placement_plan(placement_plan))[0]
 
 
+# Decisions behind it: #370, #381
 @mcp.tool()
 @records.keeps_placement_plan
 def plan_placement(
@@ -29,7 +30,7 @@ def plan_placement(
     write: bool = True,
     build_project_options: dict | None = None,
 ) -> dict:
-    """Plan a board's placement WITHOUT emitting the board, and check it (#370).
+    """Plan a board's placement WITHOUT emitting the board, and check it.
 
     Runs the first half of ``build_pcb`` — parse, pin binding, the board placer,
     the outline fit — and returns where every part would go, who decided it, and
@@ -37,12 +38,10 @@ def plan_placement(
     WOULD write: its ``.constraints.json`` sidecar is read, and ``write`` puts
     the plan in ``<stem>.placement.json`` beside it. No board is written.
 
-    ``place_board`` / ``placement`` / ``refine`` are ``build_pcb``'s;
-    ``place_board=False`` plans the spec's own poses. Planning a
-    ``build_project`` build? Pass its other keywords as
-    ``build_project_options`` (``{}`` for none): layout recipes, placer
-    overrides and the project's rules then shape the plan as they will the
-    board (#381). Without it a recipe build's plan is wrong.
+    ``place_board`` / ``placement`` / ``refine`` are ``build_pcb``'s; ``place_board=False`` plans
+    the spec's own poses. Planning a ``build_project`` build? Pass its other keywords as
+    ``build_project_options`` (``{}`` for none): layout recipes, placer overrides and the project's
+    rules then shape the plan as they will the board. Without it a recipe build's plan is wrong.
 
     Returns ``{ok, errors, warnings, placed, outline, parts: {ref: {x_mm, y_mm,
     rotation_deg, layer, footprint, source}}, sources, placement, rules,
@@ -87,10 +86,11 @@ def plan_placement(
                  placer=_placer_config(placement, refine=refine), refine=refine)
 
 
+# Decisions behind it: #370
 @mcp.tool()
 @records.keeps_placement_plan
 def check_placement_plan(spec: dict, plan_path: str, write: bool = True) -> dict:
-    """Re-check an edited ``<stem>.placement.json`` against its spec (#370).
+    """Re-check an edited ``<stem>.placement.json`` against its spec.
 
     Applies the plan's poses (``x_mm`` / ``y_mm`` / ``rotation_deg`` /
     ``layer`` per ref) to ``spec`` and runs the ``plan_placement`` rules on

@@ -19,6 +19,7 @@ from typing import Any, Optional
 from silkrein.server.mcp_app import mcp
 
 
+# Decisions behind it: SR-1232
 @mcp.tool()
 def extract_layout_recipe(
     pdf_path: str,
@@ -28,7 +29,7 @@ def extract_layout_recipe(
     model: str | None = None,
     name: str | None = None,
 ) -> dict:
-    """Read a datasheet PDF into a DRAFT layout recipe (SR-1232).
+    """Read a datasheet PDF into a DRAFT layout recipe.
 
     Two modes, mirroring ``extract_datasheet_layout``:
 
@@ -135,6 +136,7 @@ def _recipe_to_dict(recipe, name: str) -> dict:
     return d
 
 
+# Decisions behind it: SR-1232, SR-1014
 @mcp.tool()
 def register_layout_recipe(
     recipe: dict,
@@ -142,9 +144,9 @@ def register_layout_recipe(
     overwrite: bool = False,
     derive: bool = True,
 ) -> dict:
-    """Persist a layout recipe into the bundled library (SR-1232), so every later
-    ``build_project(use_library_recipes=True)`` / ``place_by_rules`` finds it
-    by ``part_match`` without the caller passing the dict each time.
+    """Register a layout recipe in the bundled library, so later builds find it by ``part_match``.
+
+    Used by ``build_project(use_library_recipes=True)`` and ``place_by_rules``.
 
     * validates ``recipe`` with ``LayoutRecipe.from_dict`` (schema errors come
       back as ``ok: False``);
@@ -153,7 +155,7 @@ def register_layout_recipe(
       companions → ``decouple``, ``keepout`` → ``isolation``, …), each tagged
       ``derived="<field>"`` — **only when the recipe carries no transcribed
       rule**; a hand-transcribed block (any rule without ``derived``) is left
-      exactly as written (the SR-1014 editorial rule);
+      exactly as written;
     * writes ``silkrein/layout/authoring/recipes/library/<name>.json``; refuses an
       existing file unless ``overwrite=True``.
 

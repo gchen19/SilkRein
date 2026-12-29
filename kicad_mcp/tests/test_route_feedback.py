@@ -52,13 +52,13 @@ def _catalog_teardown():
 
 
 def test_set_footprint_at_moves_only_the_footprint_anchor():
-    """The text edit rewrites the footprint position, not the local pad/property
-    ``(at …)`` — pads stay footprint-local."""
+    """A move without a turn rewrites the footprint position, not the local pad/property
+    ``(at …)`` — pads stay footprint-local. A turn: ``test_footprint_turn_1028.py``."""
     text = (
-        '(footprint "kicad_mcp:R_0603"\n'
+        '(kicad_pcb\n(footprint "kicad_mcp:R_0603"\n'
         '\t(layer "F.Cu")\n\t(uuid "x")\n\t(at 10.0 20.0 180)\n\t(attr smd)\n'
         '\t(property "Reference" "C3"\n\t\t(at 0 -1.5 0)\n\t)\n'
-        '\t(pad "1" smd roundrect (at -0.8 0)\n\t)\n)\n')
+        '\t(pad "1" smd roundrect (at -0.8 0)\n\t)\n))\n')
     out = _set_footprint_at(text, "C3", 12.5, 20.0, 180.0)
     assert "(at 12.5000 20.0000 180)" in out
     assert "(at 0 -1.5 0)" in out          # property local at untouched

@@ -4,7 +4,8 @@
 
 Writes ``RESULTS/results.json`` (no paths, no circuit) and prints the tables. A failure is what
 PROTOCOL.md section 6 says: a scorer row above its original's, or a build with no schematic. A build
-folder without ``build.json`` (a run cut off, or still going) stops the collection.
+folder without ``build.json`` (a run cut off, or still going) stops the collection, and so does a
+delivered build without ``score.json``.
 """
 from __future__ import annotations
 
@@ -45,9 +46,10 @@ def row(home: Path) -> dict:
     build, score, result = (_load(home / f) for f in ("build.json", "score.json", "result.json"))
     arm, repeat = home.name.rsplit("_", 1)
     delivered = build.get("stage") == "done"
+    refusal = build.get("error") or (build.get("intake") or {}).get("reason") or ""
     said = {"slot": home.parent.name, "arm": arm, "repeat": int(repeat), "delivered": delivered,
             "stage": build.get("stage"), "seconds": build.get("seconds"),
-            "refusal": " ".join(re.sub(r"/\S*/", "", build.get("error") or "")[:300].split()) or None,
+            "refusal": " ".join(re.sub(r"/\S*/", "", refusal)[:300].split()) or None,
             "drawn_by": (result.get("sheet_layout") or {}).get("drawn_by")}
     if not score:
         return said
@@ -73,6 +75,9 @@ def main() -> None:
     if unfinished:
         raise SystemExit(f"no build.json in {', '.join(unfinished)}: the results would leave them out")
     rows = [row(h) for h in homes]
+    unscored = [f"{r['slot']}/{r['arm']}_{r['repeat']}" for r in rows if r["delivered"] and "failures" not in r]
+    if unscored:
+        raise SystemExit(f"no score.json for the delivered {', '.join(unscored)}: `run.py score` makes it from the sheet")
     a.results.mkdir(parents=True, exist_ok=True)
     (a.results / "results.json").write_text(json.dumps(rows, indent=1) + "\n")
     print("| project | run | sheet | by | seconds | faithful | as clean | above the original |")

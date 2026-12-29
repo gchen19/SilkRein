@@ -232,6 +232,12 @@ $PY .github/tool_surface.py    --vs-base origin/main
   `.claude/skills/layout-ruler-guard/SKILL.md`.
 - **Autorouter**: run `pytest -m "freerouting or krt"` (Freerouting tests are
   skipped by default, KRT ones wherever it is not provisioned).
+- **A check** (new, or one that now finds more or less): bring its rows in
+  `kicad_mcp/tests/_planted_table.py`. Each row plants one fault in a clean design
+  and names the check that has to report it; the top of the file says how to add
+  one. A fault that the check misses is written there as a miss with its issue,
+  and is not left out. `tests/test_planted_faults_857.py` runs the table, a second
+  time with every net called N1, N2, ..., and also on the clean designs.
 
 The slow tiers, the openEMS solver runs and paid model evals do not run in
 hosted CI; run the ones your change touches locally and say so in the PR.
