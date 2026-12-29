@@ -53,7 +53,12 @@ CASES = [
     ("build_project", {"ok": T, "lethal_visual_short": {"total": 1}}, 1),
     ("build_project", {"ok": T, "lethal_wire_on_body": {"total": 1}}, 1),
     ("build_project", {"ok": T, "lethal_visual_short": {"total": 0}}, 0),
-    ("build_project", {"ok": T, "spec_check": {"checked": T, "counts": {"error": 1}}}, 1),
+    ("build_project", {"ok": T, "spec_check": {"checked": T, "counts": {
+        "by_severity": {"error": 1, "warning": 0}}}}, 1),
+    ("build_project", {"ok": T, "spec_check": {"checked": T, "counts": {
+        "by_severity": {"error": 0, "warning": 2}}}}, 0),
+    ("place_to_match_datasheet", {"ok": T, "spec_check": {"checked": T, "counts": {
+        "by_severity": {"error": 1}}}}, 1),
     ("build_project", {"ok": T, "antenna": {"rules_ok": F}}, 1),
     ("place_to_match_datasheet", {"ok": T, "schematic_erc": {"checked": T, "errors": 2}}, 1),
     ("move_symbol", {"ok": T, "erc_delta": {"errors_before": 0, "errors_after": 2}}, 1),
@@ -68,8 +73,11 @@ CASES = [
     ("panelize_board", {"ok": T, "warnings": ["panel substrate falls into 2 disconnected pieces"]},
      1),
     ("export_pin_map", {"ok": T, "mcus": [{"ref": "U1", "dtc_check": {"ran": T, "ok": F}}]}, 1),
-    ("export_pin_map", {"ok": T, "mcus": [{"ref": "U1", "compile_check": {
-        "ran": F, "reason": "no C compiler"}}]}, 3),
+    ("export_pin_map", {"ok": T, "mcus": [{"ref": "U1"}], "compile_check": {
+        "ran": F, "reason": "no C compiler"}}, 3),
+    ("export_pin_map", {"ok": T, "mcus": [{"ref": "U1"}], "compile_check": {
+        "ran": T, "ok": F}}, 1),
+    ("place_board", {"ok": T, "report": {"pcb_pose_overridden": ["U1"]}}, 3),
     ("export_pin_map", {"ok": T, "mcus": [{"ref": "U1", "dtc_check": {"ran": T, "ok": T}}]}, 0),
     ("export_pin_map", {"ok": T, "mcus": [{}], "unsupported": [{"ref": "U2"}]}, 3),
     ("export_fab_package", {**PACK, "bom_reports": {"jlcpcb": {"part_check": {

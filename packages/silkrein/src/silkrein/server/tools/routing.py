@@ -181,9 +181,10 @@ def cooperative_route(
     """
     from silkrein.route.autorouter.route_verdict import stamp_clean_verdict
     opts = {"allow_plane_layer_routing": True} if allow_plane_layer_routing else None
-    return stamp_clean_verdict(_cooperative_route(
+    result = _cooperative_route(
         pcb_path, out_pcb=out_pcb, route_nets=route_nets, timeout_s=timeout_s,
-        fr_options=opts, krt_options=opts))
+        fr_options=opts, krt_options=opts)
+    return stamp_clean_verdict(_stamp_absent_route_nets(result, pcb_path, route_nets))
 
 
 # Decisions behind it: #143, SR-3283, SR-3389, SR-3324
@@ -961,12 +962,13 @@ def route_with_intent(
     from silkrein.route.autorouter.orchestrator import default_routed_path
     from silkrein.route.autorouter.route_verdict import stamp_clean_verdict
     from silkrein.route.intent_route import route_with_intent as _route_with_intent
-    return stamp_clean_verdict(_route_with_intent(
+    result = _route_with_intent(
         pcb_path, intent, route_fn=autoroute, engine=engine, out_pcb=out_pcb,
         best_arms=best_arms, default_out=default_routed_path, timeout_s=timeout_s,
         verify=verify, cooperative=cooperative, route_nets=route_nets,
         allow_plane_layer_routing=allow_plane_layer_routing,
-        placement_preflight=placement_preflight))
+        placement_preflight=placement_preflight)
+    return stamp_clean_verdict(_stamp_absent_route_nets(result, pcb_path, route_nets))
 
 
 # Decisions behind it: SR-2551

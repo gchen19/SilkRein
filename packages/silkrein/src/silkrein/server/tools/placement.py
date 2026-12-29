@@ -407,6 +407,10 @@ def place_board(
     constraints = load_constraints(constraints_path_for(out_path))
     result = _place(circuit, config=cfg, refine=refine if cfg is None else None,
                     constraints=constraints)
+    # a pose of the spec the placer did not keep, as build_pcb names it
+    from silkrein.layout.authoring.pcb.pose_override import note_overridden_poses
+    _unkept: list[str] = []
+    note_overridden_poses(circuit.parts, result, result.report, _unkept)
     placed = result.apply_to(circuit)
     res = _build_pcb(placed, out_path)
     out = {
@@ -449,7 +453,7 @@ def place_board(
     from silkrein.layout.authoring.pcb.placer_keepouts import placement_keepout_verdict
     _in_area = placement_keepout_verdict(out["legality"], placed)
     from silkrein.layout.authoring.pcb.floorplan.from_circuit import brief_warnings
-    _said = [*brief_warnings(result.report), *(_in_area or ())]      # #162, SR-3528
+    _said = [*_unkept, *brief_warnings(result.report), *(_in_area or ())]      # #162, SR-3528
     if _said:
         res["warnings"] = [*res.get("warnings", []), *_said]
     for key in ("warnings", "outline_fit", "outline_ok", "reason"):

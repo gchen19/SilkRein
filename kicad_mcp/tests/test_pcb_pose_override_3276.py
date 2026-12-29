@@ -98,6 +98,17 @@ def test_a_stacked_part_keeps_its_rotation(tmp_path):
 
 # --- the warning fires when a pose still is not kept --------------------------
 
+def test_the_place_board_tool_names_it_too(tmp_path):
+    from silkrein.server.command.verdict import judge
+
+    from kicad_mcp.server import place_board
+    (tmp_path / "b.constraints.json").write_text(json.dumps(
+        {"version": 1, "fixed": [{"ref": "U1", "x_mm": 120, "y_mm": 70, "rotation_deg": 0}]}))
+    res = place_board(_spec(**_U1_POSED), str(tmp_path / "b.kicad_pcb"))
+    assert res["report"]["pcb_pose_overridden"] == ["U1"] and len(_override_warnings(res)) == 1
+    assert judge("place_board", res)[2] == 3
+
+
 def test_a_constraint_that_moves_the_part_is_named(tmp_path):
     (tmp_path / "b.constraints.json").write_text(json.dumps(
         {"version": 1, "fixed": [{"ref": "U1", "x_mm": 120, "y_mm": 70, "rotation_deg": 0}]}))

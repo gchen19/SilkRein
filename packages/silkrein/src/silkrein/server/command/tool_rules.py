@@ -139,8 +139,9 @@ def without_ignored(rule: Rule, result: dict) -> dict:
 
 
 _ROUTE = Rule(wrong=("netclass_floor_check.below_floor>0",), open=("route_nets_absent>0",))
-_BUILD = ("placement.pcb_pose_overridden>0", "fiducials.pattern.shape=insufficient",
-          "schematic_sync.synced=false", "draw.entries[].decision=declined", "warnings~^spec: ")
+_BOARD = ("placement.pcb_pose_overridden>0", "fiducials.pattern.shape=insufficient",
+          "warnings~^spec: ")
+_BUILD = (*_BOARD, "schematic_sync.synced=false", "draw.entries[].decision=declined")
 #: an error of ``check_spec`` that did not stop the build
 _SPEC = "spec_check.counts.by_severity.error>0"
 _SYMBOL = Rule(wrong=("lex_delta.regressed=true",))
@@ -171,8 +172,8 @@ RULES: dict[str, Rule] = {
         wrong=("lethal_visual_short.total>0", "lethal_wire_on_body.total>0",
                "lethal_other.total>0", _SPEC, "antenna.rules_ok=false"),
         open=_BUILD),
-    "build_pcb": Rule(open=_BUILD),
-    "place_board": Rule(open=("placement.pcb_pose_overridden>0", "pcb_pose_overridden>0")),
+    "build_pcb": Rule(open=_BOARD),
+    "place_board": Rule(open=("report.pcb_pose_overridden>0",)),
     "place_to_match_datasheet": Rule(
         wrong=("schematic_erc.errors>0", _SPEC),
         open=("warnings~did NOT drive placement",)),
@@ -263,8 +264,7 @@ RULES: dict[str, Rule] = {
     "extract_chip_thermal_data_tool": Rule(open=("composable.value_k_w=null",)),
     "extract_datasheet_layout": Rule(open=("verification.matched=0",)),
     "export_pin_map": Rule(
-        wrong=("mcus[].dtc_check.ok=false", "mcus[].compile_check.ok=false",
-               "compile_check.ok=false"),
+        wrong=("mcus[].dtc_check.ok=false", "compile_check.ok=false"),
         open=("unsupported>0",)),
     # synthesis and simulation
     "synthesize_design": Rule(
