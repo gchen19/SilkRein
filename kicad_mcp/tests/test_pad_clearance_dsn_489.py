@@ -132,6 +132,55 @@ def test_the_switch_turns_it_off(tmp_path, monkeypatch):
     assert pcd.apply(dsn, pcb)["pins"] == 1 and "padclr210" in dsn.read_text()
 
 
+# --- #491: an unplated hole is a keep-out, not a pin -------------------------
+
+def _with_hole(at="", pin_at="-500 0") -> str:
+    """``DSN`` with a 3 mm hole in ``Lib:R`` as pcbnew writes it for a 0.25 mm rule."""
+    return DSN.replace("      (pin Rect[T]Pad_900x900_um 1 -500 0)\n",
+                       f"      (pin Rect[T]Pad_900x900_um 1 {pin_at})\n"
+                       f'      (keepout "" (circle F.Cu 3500{at}))\n'
+                       f'      (keepout "" (circle B.Cu 3500{at}))\n').replace(
+        "      (pin Rect[T]Pad_900x900_um 2 500 0)\n", "").replace(
+        "  (network", "  (padstack Rect[T]Pad_900x900_um (shape (rect F.Cu -450 -450 450 450)))\n"
+                      "  (network", 1)
+
+
+def test_the_holes_that_state_a_clearance_are_read():
+    pads = ('(pad "" np_thru_hole circle (at 3 -4) (size 3 3) (drill 3) (layers "*.Cu"){})\n'
+            '    (pad "1" thru_hole circle (at 0 0) (size 3 3) (drill 1) (layers "*.Cu"))')
+    assert pcd.hole_overrides(_board(pads.format(""))) == []
+    assert pcd.hole_overrides(_board(pads.format(""), "(clearance 1.27)")) == [("R1", 5, 3, 1.27)]
+    assert pcd.hole_overrides(_board(pads.format(" (clearance 1)"), "(clearance 1.27)")) == [
+        ("R1", 5, 3, 1)]
+
+
+@pytest.mark.parametrize("at", ["", " 3000 -4000", " -3000 -4000"])
+def test_a_hole_that_asks_for_more_gets_a_wider_keep_out(at):
+    """Freerouting adds its own 0.15 mm to a keep-out: 3 + 2 * (1.27 - 0.15) mm."""
+    dsn, off = _with_hole(at, "9000 0"), 5.0 if at else 0.0
+    out, info = pcd.widen_holes(dsn, [("R1", off, 3.0, 1.27), ("R2", off, 3.0, 0.5)])
+    assert info == {"widened": 2, "not_widened": 0}
+    assert out == dsn.replace("Cu 3500", "Cu 5240")
+    # the rule the keep-out has already, a hole elsewhere, another footprint: nothing
+    for hole in [("R1", off, 3.0, 0.4), ("R1", off + 1, 3.0, 1.27), ("J1", off, 3.0, 1.27)]:
+        assert pcd.widen_holes(dsn, [hole]) == (dsn, {"widened": 0, "not_widened": 0})
+
+
+def test_a_hole_beside_a_pad_of_its_own_footprint_is_left_as_it_was():
+    """The pad would lie in the wider keep-out, and its own net could not reach it."""
+    dsn = _with_hole("", "3000 0")
+    assert pcd.widen_holes(dsn, [("R1", 0.0, 3.0, 1.27)]) == (dsn, {"widened": 0, "not_widened": 2})
+
+
+def test_the_wider_keep_out_is_written_to_the_file(tmp_path):
+    dsn, pcb = tmp_path / "b.dsn", tmp_path / "b.kicad_pcb"
+    dsn.write_text(_with_hole("", "9000 0"))
+    pcb.write_text(_board('(pad "" np_thru_hole circle (at 0 0) (size 3 3) (drill 3)'
+                          ' (layers "*.Cu") (clearance 1.27))'))
+    assert pcd.apply(dsn, pcb)["holes"] == {"widened": 2, "not_widened": 0}
+    assert "(circle F.Cu 5240)" in dsn.read_text()
+
+
 # --- live: Freerouting keeps the distance ------------------------------------
 
 #: A 12 x 6 mm board. Net A joins two pads 10 mm apart; a through pad of net B

@@ -25,18 +25,33 @@ narrower one would let the router closer than the DSN's class rule already
 does, which is not this module's business. A board with no such pad is left
 byte-identical.
 
+**An unplated hole is no pin (#491).** It reaches the DSN as a round keep-out of its
+image, wide enough for the board's hole clearance and no more, so a mounting hole that
+asks for 1.27 mm got copper at 1.08 mm. That keep-out is made as wide as the hole's own
+clearance needs (:func:`widen_holes`). Not where a pad of the same footprint would then
+lie in it, which would close the pad to its own net, and not for a slot.
+
 The round trip (Freerouting keeps the distance) is checked by
 ``tests/test_pad_clearance_dsn_489.py``; like :mod:`dsn_si`, a jar other than
 the pinned one is not covered.
 """
 from __future__ import annotations
 
+import math
 import os
 import re
 from pathlib import Path
 
 from .derived_rules import _children, _read_footprint, _read_pad
-from .dsn_si import _detect_unit, _find_scope_close, _fmt, _mm_to_unit, _quote_if_needed
+from .dsn_si import (
+    _detect_unit,
+    _find_scope_close,
+    _fmt,
+    _mm_to_unit,
+    _quote_if_needed,
+    _trace_defaults,
+)
+from .edge_keepout import _padstack_extent, _sexpr
 
 _TOKEN = r'(?:"(?:[^"\\]|\\.)*"|[^\s()]+)'
 
@@ -59,6 +74,77 @@ def pad_overrides(pcb_text: str) -> dict[tuple[str, str], float]:
             if clr and clr > 0:
                 key = (ref, m.group(1).strip('"'))
                 out[key] = max(out.get(key, 0.0), clr)
+    return out
+
+
+def hole_overrides(pcb_text: str) -> list[tuple[str, float, float, float]]:
+    """``(reference, from the footprint's origin, drill, clearance)`` in mm of every round
+    unplated hole whose own or footprint clearance is set."""
+    out = []
+    for head, fb, _ in _children(pcb_text, pcb_text.index("(")):
+        if head not in ("footprint", "module"):
+            continue
+        _margin, fp_clr, ref, pads = _read_footprint(pcb_text, fb)
+        for pb, pe in pads:
+            body = pcb_text[pb:pe]
+            if not re.match(rf"\(pad\s+{_TOKEN}\s+np_thru_hole\b", body):
+                continue
+            own = _read_pad(pcb_text, pb)["own"]
+            clr = own if own is not None else fp_clr
+            at = re.search(r"\(at\s+(-?[\d.]+)\s+(-?[\d.]+)", body)
+            drill = re.search(r"\(drill\s+([\d.]+)", body)
+            if ref and clr and at and drill:
+                out.append((ref, math.hypot(float(at[1]), float(at[2])), float(drill[1]), clr))
+    return out
+
+
+def widen_holes(dsn: str, holes: list[tuple[str, float, float, float]]) -> tuple[str, dict]:
+    """``dsn`` with the keep-out of each of ``holes`` (:func:`hole_overrides`) as wide as its
+    clearance needs beside the router's own, and ``{widened, not_widened}`` counts. An image
+    is shared by its footprints, so the one that asks most counts."""
+    unit = _detect_unit(dsn)
+    router = min([_trace_defaults(dsn)[1], *(c for _n, c, _nets in _class_blocks(dsn) if c)])
+    extent = {_unq(m.group(1)): max((math.hypot(x, y) + r for x, y, r in _padstack_extent(
+        _sexpr(dsn[m.start():_find_scope_close(dsn, m.start()) + 1])[0])), default=0.0)
+        for m in re.finditer(rf"\(padstack\s+({_TOKEN})", dsn)}
+    edits, kept = [], 0
+    for im in re.finditer(rf"\(image\s+({_TOKEN})", dsn):
+        end = _find_scope_close(dsn, im.start())
+        refs = _placed_as(dsn, _unq(im.group(1)))
+        asked = [(_mm_to_unit(at, unit), _mm_to_unit(drill, unit), _mm_to_unit(clr, unit))
+                 for ref, at, drill, clr in holes if ref in refs]
+        pins = [(float(m[2]), float(m[3]), extent.get(_unq(m[1]), 0.0))
+                for m in _PIN.finditer(dsn, im.end(), end)] if asked else []
+        for m in _HOLE.finditer(dsn, im.end(), end) if asked else ():
+            wide, x, y = float(m[2]), float(m[3] or 0), float(m[4] or 0)
+            # pcbnew mirrors a back footprint; how far out the hole is stays the same
+            need = max((drill + 2 * (clr - router) for at, drill, clr in asked
+                        if abs(at - math.hypot(x, y)) <= _mm_to_unit(0.002, unit)
+                        and drill <= wide + 1e-6), default=0.0)
+            if need <= wide + 1e-6:
+                continue
+            if any(math.hypot(px - x, py - y) - r < need / 2 + router for px, py, r in pins):
+                kept += 1
+                continue
+            edits.append((m.start(2), m.end(2), _fmt(math.ceil(need))))
+    for b, e, new in reversed(edits):
+        dsn = dsn[:b] + new + dsn[e:]
+    return dsn, {"widened": len(edits), "not_widened": kept}
+
+
+_HOLE = re.compile(rf'(\(keepout\s+{_TOKEN}\s+\(circle\s+{_TOKEN}\s+)([\d.]+)'
+                   r'(?:\s+(-?[\d.]+)\s+(-?[\d.]+))?\s*\)')
+_PIN = re.compile(rf"\(pin\s+({_TOKEN})(?:\s+\(rotate\s+[-\d.]+\))?\s+{_TOKEN}"
+                  r"\s+(-?[\d.]+)\s+(-?[\d.]+)")
+
+
+def _placed_as(dsn: str, image: str) -> set[str]:
+    """The references placed with ``image``."""
+    out: set[str] = set()
+    for cm in re.finditer(rf"\(component\s+({_TOKEN})", dsn):
+        if _unq(cm.group(1)) == image:
+            body = dsn[cm.end():_find_scope_close(dsn, cm.start())]
+            out |= {_unq(r) for r in re.findall(rf"\(place\s+({_TOKEN})", body)}
     return out
 
 
@@ -161,7 +247,7 @@ def augment_text(dsn: str, overrides: dict[tuple[str, str], float]) -> tuple[str
 
 def apply(dsn_path: Path | str, pcb: Path | str) -> dict:
     """Carry ``pcb``'s pad clearance overrides into the DSN at ``dsn_path``.
-    Rewrites the file only when a pin gets a class.
+    Rewrites the file only when a pin gets a class or a hole a wider keep-out (``holes``).
     ``SILKREIN_PAD_CLEARANCE_DSN=off`` skips it (the A/B switch)."""
     if os.environ.get("SILKREIN_PAD_CLEARANCE_DSN", "").lower() == "off":
         return {"pins": 0, "classes": {}, "skipped_not_wider": 0, "off": True}
@@ -172,6 +258,8 @@ def apply(dsn_path: Path | str, pcb: Path | str) -> dict:
         return {"pins": 0, "classes": {}, "skipped_not_wider": 0}
     dsn_path = Path(dsn_path)
     text, info = augment_text(dsn_path.read_text(), overrides)
-    if info["pins"]:
+    if holes := hole_overrides(pcb.read_text(errors="replace")):
+        text, info["holes"] = widen_holes(text, holes)
+    if info["pins"] or info.get("holes", {}).get("widened"):
         dsn_path.write_text(text)
     return info

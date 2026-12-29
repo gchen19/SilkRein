@@ -2023,6 +2023,14 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
 ### Confirmed limitations
 
+- **Freerouting is told an unplated hole's own clearance only where it can be drawn** (#491): the
+  hole reaches it as a round keep-out, made wider for a hole or footprint that states a
+  clearance. A slot, and a hole with a pad of its own footprint inside that distance, keep the
+  board's minimum. Read `hole_clearance` in the DRC delta.
+- **Trouting reads a slot as a round hole of its longer side on a board whose `.kicad_dru` has
+  routing rules** and a plated pad with a thin ring (#491): there it is told the board's hole
+  rule as a custom rule, and it then keeps it from every plated pad. A narrow channel beside a
+  slot can close. On other boards only the thin pad is told, and only for the route.
 - **Trouting writes its board only at the end, and saves nothing when killed
   (SR-3324).** It reads its clock only between negotiation rounds (1-3 min each
   on solar_charger), so it overruns its own `--max-minutes`:
@@ -7665,11 +7673,12 @@ the body off centre. What that leaves:
 - **`mounting_holes[].keepout_diameter_mm` is a circle on every copper layer and both sides.**
   It bars parts, tracks, vias and pours; it is a rule area of its own on the board, so moving
   the hole by hand in KiCad leaves it behind. There is no per-side form.
-- **The router's edge wall is for a rectangle only.** Freerouting is told the board's
-  copper-to-edge rule by bands along a rectangular outline (`edge_keepout.py`). A rounded or
-  arced outline gets none, and a cutout never gets one: KiCad's DSN carries the real shape, so
-  tracks stay on the board, but at the router's own clearance, not the 0.5 mm edge rule. Read
-  `copper_edge_clearance` in the DRC delta. Not run with a router: none was at hand.
+- **The router's edge wall follows the outline and its cutouts, for Freerouting only** (#491).
+  The bands that tell it the board's copper-to-edge rule open beside a pad that sits in them,
+  so copper there can still be under the rule. An outline that crosses itself gets no wall, and
+  `edge_keepout.reason` says so. The repair afterwards moves a track end or via at most 1 mm.
+  The other routers keep the edge rule themselves; `copper_edge_clearance` in the DRC delta says
+  whether they did.
 - **A panel cuts each copy as its bounding box** and says so in `warnings`; cutouts are copied.
 - **Stitching vias still cover the bounding box of an `outline_polygon` of straight sides**, so
   one can land in a notch, as before. With an arc, a corner radius or a cutout they do not.
