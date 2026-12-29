@@ -65,7 +65,7 @@ _KIND = "wire_along_own_pin"
 _KNOWN: frozenset[tuple[str, tuple[float, float]]] = frozenset({
     ("diff_pair_mirror", (110.49, 110.49)),
     ("lm2662", (114.3, 99.82)),  # SR-3292: sheet re-centred -6.35 mm; same C3 comb rail
-    ("tps61235", (180.34, 111.0)),  # SR-2142 moved the bypass row; same site
+    ("tps61235", (176.53, 111.0)),  # #914: same C2 site, sheet laid out 3.81 mm further left
 })
 
 # The reported shape, on the committed opamp_difference golden (which ships the
