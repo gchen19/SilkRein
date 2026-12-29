@@ -3475,6 +3475,23 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 - **The 20 mA Fast-mode Plus sink current** comes from device datasheets, not from
   the specification text; the module's docstring says so.
 
+The same result's `usb_c_cc`, `crystal_load` and `i2c_addresses` (#876), also rows of
+`verify`'s `bring_up` and so of `design_review`:
+
+- **`usb_c_cc` cannot tell what the board means to be.** A correct host pull-up passes
+  on a board that should have been a device. A CC pin with a controller, an MCU pin or a
+  transistor on it is `not_assessed`. A sheet opened without its project, whose CC nets
+  end in a label, reads as having no resistor. The resistor values are those of the USB
+  Type-C specification as ST's AN5225 quotes them; the specification itself was not read.
+- **`crystal_load` passes nothing without the crystal's CL** (`crystals`, or a `CL` field
+  on the symbol); until then only an impossible value, a missing side, or no capacitors
+  beside an STM32 that has none inside is a finding. The 100 pF limit is the check's own.
+  With CL but no stray capacitance, 0 to 10 pF of stray is allowed for.
+- **`i2c_addresses` knows the parts of the small built-in address table**; any other
+  needs `i2c_addresses={"U3": 0x29}`, which `verify` and `design_review` do not take. A
+  strap on a resistor or a GPIO is not decided. Two parts on either side of a level
+  shifter are on two nets, so a clash between them is not seen and not reported.
+
 ---
 
 ## Connector ESD/EMC coverage check (SR-2590)

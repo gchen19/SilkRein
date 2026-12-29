@@ -321,6 +321,8 @@ def enhanced_erc_report(
     i2c_bus_speed_hz: float | dict | None = None,
     i2c_bus_capacitance_pf: float | dict | None = None,
     rail_voltages: dict | None = None,
+    crystals: dict | None = None,
+    i2c_addresses: dict | None = None,
 ) -> dict:
     """Run every power, enable, strap and voltage-domain check and return one bundled report.
 
@@ -338,12 +340,21 @@ def enhanced_erc_report(
     ``support_pins``: bootstrap, compensation and soft-start pins, which ERC
     does not judge because they are passive, and pins of unknown purpose.
 
+    ``usb_c_cc``: the resistor on each CC pin of a USB-C connector.
+    ``crystal_load``: a crystal's load capacitors, against its datasheet CL in
+    ``crystals`` (``{"Y1": {"load_pf": 10, "stray_pf": 4}}``, stray optional).
+    ``i2c_addresses``: two parts at one address on a bus; ``i2c_addresses``
+    (``{"U3": 0x76}``, 7-bit) is for a part the built-in table does not know.
+
     ``enable_tree.control_pins`` and ``cycles.dependencies`` count what those two
     looked at: 0 is no pass.
 
     Each regulator against its load is in ``analyze_power_tree``.
     """
+    from silkrein.analysis.analysis.crystal_load import check_crystal_load
     from silkrein.analysis.analysis.i2c_pullups import check_i2c_pullups
+    from silkrein.analysis.analysis.usb_c_cc import check_usb_c_cc
+    from silkrein.authoring.authoring.i2c_addresses import check_i2c_addresses
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g, rail_voltages)
     pt = build_power_tree(g)
@@ -367,6 +378,9 @@ def enhanced_erc_report(
         "i2c_pullups": check_i2c_pullups(
             g, i2c_bus_speed_hz=i2c_bus_speed_hz,
             i2c_bus_capacitance_pf=i2c_bus_capacitance_pf, rail_voltages=rail_voltages),
+        "usb_c_cc": check_usb_c_cc(g, rail_voltages=rail_voltages),
+        "crystal_load": check_crystal_load(g, crystals=crystals),
+        "i2c_addresses": check_i2c_addresses(g, i2c_addresses=i2c_addresses),
     }
 
 

@@ -559,7 +559,7 @@ def _inside(r: dict, depth: int = 2) -> list[tuple[str, _Read]]:
     """The blocks of a result that judge something, for a result with no verdict of its own."""
     out = []
     for name, block in r.items():
-        if isinstance(block, dict):
+        if isinstance(block, dict) and not block.get("none_found"):
             read = _Read(block)
             if read.judges:
                 out.append((name, read))
@@ -626,6 +626,9 @@ def _general(name: str, r: dict) -> Verdict:
                    if isinstance(v, dict) and v.get("trusted") is False]
     judged = judged or (name in _OK_IS_VERDICT and r.get("ok") is True)
     noted = [f"{count(r['warnings'])} warnings"] if count(r.get("warnings")) else []
+    # as in ``verify``: a check for a part this board does not have is named, and is no gap
+    if idle := [k for k, v in r.items() if isinstance(v, dict) and v.get("none_found")]:
+        noted.append(f"nothing to judge: {_names(idle)}")
     if bad:
         return "FINDINGS", "; ".join(bad + gaps + noted), FINDINGS
     if gaps:
