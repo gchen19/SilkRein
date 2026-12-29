@@ -25,6 +25,10 @@ REFUSES = ("import json, pathlib, sys\n(pathlib.Path(sys.argv[3]) / 'build.json'
            "json.dumps({'arm': sys.argv[4], 'stage': 'build_project', 'error': 'refused'}))\n")
 
 
+def test_the_scorer_is_the_frozen_one():
+    assert run.check_frozen() == json.loads((HERE / "scorer.lock.json").read_text())["sha256"]
+
+
 @pytest.fixture
 def child(tmp_path, monkeypatch):
     """Put a script of ours in the place of ``run.py one``."""
