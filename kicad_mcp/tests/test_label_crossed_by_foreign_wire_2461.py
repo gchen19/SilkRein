@@ -87,7 +87,8 @@ _KNOWN: frozenset[tuple[str, str, tuple[float, float]]] = frozenset({
     ("tps59124", "DRVH2", (201.93, 115.57)),
     ("tps59124", "PGOOD1", (151.13, 143.51)),
     ("tps59124", "PGOOD1", (151.13, 146.05)),
-    # (tps59124 TRIP2 left with #914: it reads to its free side; the narrower sheet is centred 2.54 mm further right.)
+    # (tps59124 TRIP2 left with #914: it reads to its free side, and the narrower
+    # sheet is centred 2.54 mm further right.)
     ("tps61088", "VOUT", (163.83, 115.57)),
 })
 
