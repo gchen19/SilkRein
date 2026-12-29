@@ -31,7 +31,7 @@ from pathlib import Path
 from silkrein.core import sexpr
 from silkrein.core.sexpr import tag_of
 
-from .obstacle_pool import Kind, Obstacle
+from .obstacle_pool import Kind, Obstacle, ObstaclePool
 
 #: Two coordinates closer than this are one point (KiCad's own grid is 0.01 mm
 #: at its finest; the emitter writes two decimals).
@@ -132,6 +132,8 @@ class Sheet:
     wires: list[tuple[Point, Point, int]]     # (start, end, wire component)
     comp_net: dict[int, int]                  # wire component -> index into nets
     obstacles: dict[str, Obstacle]
+    pool: ObstaclePool                        # its bus lines and entries (``bus_ink``)
+    glyph_names: dict[str, BBox]              # power glyph uuid -> visible name text
 
     def pin(self, name: str) -> Pin | None:
         ref, _, num = name.partition(".")
@@ -303,6 +305,29 @@ def _nets_of(parts: dict[str, Part], comp, named: list[tuple[int, str, bool]]) -
     return out
 
 
+def _glyph_name_boxes(tree: list) -> dict[str, BBox]:
+    """``{power glyph uuid: box of its name text as drawn}``, visible names only. The
+    pool models the name at the emitter's own place, inside the glyph's keep-out."""
+    from .obstacle_pool_parser_register import _power_value_text_bbox
+    from .obstacle_pool_parser_sexpr import _find_atom, _xyr
+
+    out: dict[str, BBox] = {}
+    for node in tree[1:]:
+        if not isinstance(node, list) or not node or tag_of(node) != "symbol":
+            continue
+        lib, at, uid = (_find_atom(node, t) for t in ("lib_id", "at", "uuid"))
+        if not (lib and at and uid) or not str(lib[1]).startswith("power:"):
+            continue
+        # KiCad 10 writes a hidden field's (hide yes) on the property, not in (effects …).
+        hidden = any(tag_of(c) == "property" and c[1] == "Value"
+                     and str((_find_atom(c, "hide") or ["", "no"])[1]) == "yes"
+                     for c in node[1:] if isinstance(c, list) and len(c) >= 3)
+        box = None if hidden else _power_value_text_bbox(node, _xyr(at)[2])
+        if box is not None:
+            out[str(uid[1])] = box
+    return out
+
+
 def build_sheet(tree: list) -> Sheet:
     from .obstacle_pool_parser import build_pool_from_sch
 
@@ -325,4 +350,5 @@ def build_sheet(tree: list) -> Sheet:
     return Sheet(parts=parts, nets=nets, glyphs=glyph_rows, labels=label_rows,
                  wires=[(a, b, comp(a)) for a, b in segs],
                  comp_net={c: i for i, net in enumerate(nets) for c in net.comps},
-                 obstacles={o.uuid: o for o in pool.iter_obstacles()})
+                 obstacles={o.uuid: o for o in pool.iter_obstacles()},
+                 pool=pool, glyph_names=_glyph_name_boxes(tree))

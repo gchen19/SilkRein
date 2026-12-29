@@ -3,7 +3,7 @@
 Every kind the boundary scorer prices is an overlap. A sheet whose decouplers
 sit in a corner on their own rail glyphs, whose pull-ups hang on labels and
 whose value text is drawn beside another part's pins scores ``(0, 0, 0, 0)``.
-This module counts five composition shapes on an emitted (or hand-drawn)
+This module counts seven composition shapes on an emitted (or hand-drawn)
 ``.kicad_sch``:
 
 ``caption_far_from_part``
@@ -37,6 +37,12 @@ This module counts five composition shapes on an emitted (or hand-drawn)
     between them would clear every body, pin, caption, glyph, foreign label
     and foreign wire on the sheet. Count only: it overlaps the wire-vs-label
     work tracked elsewhere and says nothing about which is better.
+``text_or_glyph_over_bus``
+    A Reference / Value text, or a power glyph or its name, with a bus line or a
+    bus entry drawn through it (#73, :func:`bus_ink.text_or_glyph_over_bus`).
+``bus_entry_without_wire``
+    A bus entry with no wire end on its free end (#73,
+    :func:`bus_ink.entry_without_wire`). Both read 0 of 0 on a sheet with no bus.
 
 **Nothing here is a scorer kind.** The findings are not ``Violation`` objects,
 are in no tier, and are never returned by ``score_schematic`` /
@@ -61,6 +67,7 @@ import itertools
 import re
 from pathlib import Path
 
+from .bus_ink import entry_without_wire, text_or_glyph_over_bus
 from .composition_sheet import (
     SNAP_MM,
     BBox,
@@ -75,7 +82,8 @@ from .composition_sheet import (
 )
 
 KINDS = ("caption_far_from_part", "decoupler_detached", "pullup_detached",
-         "flow_reversed", "label_where_wire_fits")
+         "flow_reversed", "label_where_wire_fits", "text_or_glyph_over_bus",
+         "bus_entry_without_wire")
 
 #: A caption counts as misplaced when a foreign body / glyph is nearer than its
 #: own body by at least this much: half the 2.54 mm grid, i.e. one caption
@@ -427,7 +435,9 @@ def composition_of_sheet(sheet: Sheet, spec=None) -> dict:
     pulls, n_pull = _pullup_detached(sheet)
     flow, n_flow = _flow_reversed(sheet, spec)
     labels, n_lab = _label_where_wire_fits(sheet)
-    findings = captions + decouplers + pulls + flow + labels
+    over_bus, n_over = text_or_glyph_over_bus(sheet.pool, sheet.glyph_names)
+    bare, n_entry = entry_without_wire(sheet.pool)
+    findings = captions + decouplers + pulls + flow + labels + over_bus + bare
     counts = {k: sum(1 for f in findings if f["kind"] == k) for k in KINDS}
     return {
         "report_only": True,
@@ -437,7 +447,8 @@ def composition_of_sheet(sheet: Sheet, spec=None) -> dict:
         # the denominators: what each detector had to look at on this sheet
         "examined": {"caption_far_from_part": n_cap, "decoupler_detached": n_dec,
                      "pullup_detached": n_pull, "flow_reversed": n_flow,
-                     "label_where_wire_fits": n_lab},
+                     "label_where_wire_fits": n_lab, "text_or_glyph_over_bus": n_over,
+                     "bus_entry_without_wire": n_entry},
         "decoupler_source": source,
         "tolerances_mm": {"caption_nearer_margin": CAPTION_NEARER_MARGIN_MM,
                           "decoupler_reach": DECOUPLER_REACH_MM,
